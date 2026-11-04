@@ -5,6 +5,7 @@ This is an envelope/layout prototype, not an accepted fabrication design.
 """
 import csv, hashlib, json, os, platform, re, sys
 from pathlib import Path
+from datetime import datetime,timezone
 
 
 def export_lists(doc, out):
@@ -23,18 +24,29 @@ def export_lists(doc, out):
 
 def main():
     import FreeCAD as A
-    import Part
+    import Part,freecad
+    wb_root=Path(A.getUserAppDataDir())/'Mod/Gridfinity'
+    wb_source=json.loads((wb_root/'SOURCE.json').read_text())
+    assert wb_source['commit']=='6caeb02812bf3b389110c205c6fd48638353e957'
+    for name,meta in wb_source['files'].items():assert hashlib.sha256((wb_root/name).read_bytes()).hexdigest()==meta['sha256'],name
+    if str(wb_root/'freecad') not in freecad.__path__:freecad.__path__.append(str(wb_root/'freecad'))
+    from freecad.gridfinity_workbench.features import SimpleStorageBin
     from draftmake.make_orthoarray import _make_ortho_array
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from native_profiles import rounded_rectangle
     from native_extrusions import build
     src=Path(os.environ['CX035_FIXTURE_INPUT']); data=json.loads(src.read_text())
     dims=data['fixtures'][0]['variants']['extrusion-2020-L300']['variant']['dims_json']
+    bin_rows=next(f for f in data['fixtures'] if f['assembly']['name']=='mfx-2')['variants']['gridfinity-bin-2x2x6']
+    bin_dims=bin_rows['variant']['dims_json']
+    magnet=next(f['dims_json'] for f in bin_rows['features'] if f['kind']=='magnet')
+    screw=next(f['dims_json'] for f in bin_rows['features'] if f['kind']=='counterbore')
     out=Path(os.environ['CX035_DESK_OUT']);out.mkdir(parents=True,exist_ok=True)
     doc=A.newDocument('DeskPrototype');sheet=doc.addObject('Spreadsheet::Sheet','Parameters')
     defaults={'DeskWidth':1200,'DeskDepth':600,'DeskHeight':750,'GridX':2,'GridY':3,'CassetteRows':3,'HeightUnits':6,
               'SlideFamily':0,'TopMaterial':0,'BoxMaterial':0,'TopThickness':18,'Pitch':42,'PlateHeight':4.75,
               'RowClearance':20,'SlideLength':300,'BearingWidth':12.7,'RunnerWidth':6,'RunnerHeight':8,'SlideHeight':45,
+              'BinWall':bin_dims['wall'],'MagnetDiameter':magnet['d'],'MagnetDepth':magnet['depth'],'ScrewDiameter':screw['d'],'ScrewDepth':screw['depth'],
               'RunningClearance':0.5,'CassetteMargin':10,'FrontThickness':3,'BaseClearance':0.25}
     for i,(key,v) in enumerate(defaults.items(),1):sheet.set('A'+str(i),key);sheet.set('B'+str(i),str(v));sheet.setAlias('B'+str(i),key)
     formulas={'BoxWall':'BoxMaterial == 0 ? 3 : 6','SlideWidth':'SlideFamily == 0 ? BearingWidth : RunnerWidth',
@@ -94,13 +106,21 @@ def main():
     loft=group.newObject('Part::Loft','Pocket');loft.Sections=sections;loft.Ruled=True;loft.Solid=True
     pockets=arr('Grid pockets',loft,nx='Parameters.GridX',ny='Parameters.GridY',dx='Parameters.Pitch',dy='Parameters.Pitch')
     plate=cut('Baseplate',blank,pockets);plates=arr('Baseplates',plate,nz='Parameters.CassetteRows',dz='Parameters.RowPitch');finals.append(plates);print_item(plates,'Parameters.CassetteRows')
-    # Bin production demand is a property on the actual plate array; bins are not yet modeled.
+    # One actual WB 1x1 bin, arrayed across the grid and cassette rows.
+    # WB bin bottom is at -HeightUnits*7; placement makes it rest on the drawer floor.
+    bin_part=doc.addObject('Part::FeaturePython','GridfinityBin');SimpleStorageBin(bin_part)
+    bin_part.xGridUnits=1;bin_part.yGridUnits=1;bin_part.ScrewHoles=True
+    for prop,e in [('HeightUnits','Parameters.HeightUnits'),('WallThickness','Parameters.BinWall'),('MagnetHoleDiameter','Parameters.MagnetDiameter'),('MagnetHoleDepth','Parameters.MagnetDepth'),('ScrewHoleDiameter','Parameters.ScrewDiameter'),('ScrewHoleDepth','Parameters.ScrewDepth'),('Placement.Base.x',px),('Placement.Base.y',py),('Placement.Base.z',f'{pz}+Parameters.HeightUnits*7')]:expr(bin_part,prop,e)
+    bins=arr('Gridfinity bins 1x1',bin_part,nx='Parameters.GridX',ny='Parameters.GridY',nz='Parameters.CassetteRows',dx='Parameters.Pitch',dy='Parameters.Pitch',dz='Parameters.RowPitch');finals.append(bins)
+    print_item(bins,'Parameters.GridX*Parameters.GridY*Parameters.CassetteRows')
     plates.addProperty('App::PropertyInteger','BinDemand','Manufacturing');expr(plates,'BinDemand','Parameters.GridX*Parameters.GridY*Parameters.CassetteRows')
     doc.recompute()
     for o in doc.Objects:
         for key,val in [('PolariRow','proposed:MechSystemDefinition:desk-proto'),('PolariVariant',''),('PolariFeature','')]:
             if key not in o.PropertiesList:o.addProperty('App::PropertyString',key,'Polari');setattr(o,key,val)
         if o.ViewObject:o.ViewObject.Visibility=False
+    bin_part.PolariRow='MechPartFamily:gridfinity-bin'
+    bins.PolariRow='MechPartFamily:gridfinity-bin'
     for o in finals:
         if o.ViewObject:o.ViewObject.Visibility=True
     for g,s in profiles:
@@ -113,16 +133,23 @@ def main():
         lengths=[s.Shape.BoundBox.ZLength for g,s in profiles]
         lists=export_lists(doc,out)
         if abs(sum(lengths)-lists['cut_total_mm'])>1e-7:raise RuntimeError('Cut list differs from geometry')
-        return dict(lists,profile_geometry_total_mm=sum(lengths),plate_solids=len(plates.Shape.Solids),plate_bbox_mm=[plate.Shape.BoundBox.XLength,plate.Shape.BoundBox.YLength],slide_width_mm=slide.Shape.BoundBox.XLength,bin_demand=int(plates.BinDemand))
+        demand=int(bins.PrintQuantity)
+        if len(bins.Shape.Solids)!=demand:raise RuntimeError('Bin print count differs from modeled solids')
+        overlap=bin_part.Shape.common(plate.Shape).Volume
+        shell_overlap=bin_part.Shape.common(shell.Shape).Volume
+        if overlap>1e-7 or shell_overlap>1e-7:raise RuntimeError(f'Bin interference: plate {overlap}, shell {shell_overlap}')
+        gap_to_next=float(sheet.RowPitch)-bin_part.Shape.optimalBoundingBox().ZLength
+        if gap_to_next<0:raise RuntimeError('Bin overlaps next cassette row')
+        return dict(lists,profile_geometry_total_mm=sum(lengths),plate_solids=len(plates.Shape.Solids),plate_bbox_mm=[plate.Shape.BoundBox.XLength,plate.Shape.BoundBox.YLength],slide_width_mm=slide.Shape.BoundBox.XLength,bin_demand=demand,bin_solids=len(bins.Shape.Solids),bin_height_mm=bin_part.Shape.optimalBoundingBox().ZLength,bin_plate_overlap_mm3=overlap,bin_shell_overlap_mm3=shell_overlap,bin_gap_to_next_row_mm=gap_to_next)
     report={'default':measure(),'acceptance':'partial layout prototype; no fabrication or GUI acceptance'}
-    scenarios=[('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1})]
+    scenarios=[('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1}),('small_grid',{'GridX':1,'GridY':2}),('short_bins',{'HeightUnits':3})]
     for name,changes in scenarios:
         for key,v in changes.items():sheet.set(sheet.getCellFromAlias(key),str(v))
         report[name]=measure()
         for key in changes:sheet.set(sheet.getCellFromAlias(key),str(defaults[key]))
         doc.recompute()
     report['restored']=measure();assert report['restored']==report['default']
-    report['limitations']=['Frame is 2020 only; 2040 option not implemented','Brackets, T-nuts and mounting holes not yet modeled','Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved','Bins recorded as demand, not yet modeled or included in PRINT_LIST','Cassette side panels are envelopes without joint design','No assembly solver, interference clearance or fabrication verification','Plate omits magnet support and bin stacking lip','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
+    report['limitations']=['Frame is 2020 only; 2040 option not implemented','Brackets, T-nuts and mounting holes not yet modeled','Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved','Cassette side panels are envelopes without joint design','Bin/plate/shell interference checked; other assembly fits, solver and fabrication verification remain open','Plain plate omits magnet support; bin stacking lip is modeled by pinned WB','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
     doc.recompute();doc.saveAs(str(out/'desk-proto.FCStd'))
     exports=[]
     for o in finals:
@@ -132,7 +159,7 @@ def main():
     Part.export(exports,str(out/'desk-proto.step'));step=out/'desk-proto.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(text)
     for e in exports:doc.removeObject(e.Name)
     (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
-    reference={'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','COMPARE.json']}}
+    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','COMPARE.json']}}
     (out/'REFERENCE.json').write_text(json.dumps(reference,indent=2,sort_keys=True)+'\n');print(json.dumps(report))
 
 if os.environ.get('CX035_DESK_OUT'):main()
