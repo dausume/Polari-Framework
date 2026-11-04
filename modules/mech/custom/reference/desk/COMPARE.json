@@ -2,6 +2,11 @@
   "acceptance": "partial layout prototype; no fabrication or GUI acceptance",
   "default": {
     "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
     "plate_bbox_mm": [
@@ -29,6 +34,11 @@
         "Baseplates",
         "PLA",
         3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
@@ -36,6 +46,11 @@
   },
   "grid": {
     "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
     "plate_bbox_mm": [
@@ -63,6 +78,11 @@
         "Baseplates",
         "PLA",
         3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
@@ -72,15 +92,19 @@
     "Frame is 2020 only; 2040 option not implemented",
     "Brackets, T-nuts and mounting holes not yet modeled",
     "Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved",
-    "Bins recorded as demand, not yet modeled or included in PRINT_LIST",
     "Cassette side panels are envelopes without joint design",
-    "No assembly solver, interference clearance or fabrication verification",
-    "Plate omits magnet support and bin stacking lip",
+    "Bin/plate/shell interference checked; other assembly fits, solver and fabrication verification remain open",
+    "Plain plate omits magnet support; bin stacking lip is modeled by pinned WB",
     "TopMaterial changes specification only; both choices retain 18 mm",
     "Print lists need export_lists rerun after editing; no automatic file writes from GUI"
   ],
   "plywood": {
     "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 26.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
     "plate_bbox_mm": [
@@ -108,6 +132,11 @@
         "Baseplates",
         "PLA",
         3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
@@ -115,6 +144,11 @@
   },
   "restored": {
     "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
     "plate_bbox_mm": [
@@ -142,6 +176,11 @@
         "Baseplates",
         "PLA",
         3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
@@ -149,6 +188,11 @@
   },
   "rows": {
     "bin_demand": 12,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 12,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
     "plate_bbox_mm": [
@@ -176,6 +220,11 @@
         "Baseplates",
         "PLA",
         2
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        12
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
@@ -183,6 +232,11 @@
   },
   "runner": {
     "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
     "plate_bbox_mm": [
@@ -210,13 +264,111 @@
         "Baseplates",
         "PLA",
         3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
     "slide_width_mm": 6.0
   },
+  "short_bins": {
+    "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 25.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "plate_bbox_mm": [
+      83.99999999999999,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 12.700000000000003
+  },
+  "small_grid": {
+    "bin_demand": 6,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 6,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "plate_bbox_mm": [
+      42.0,
+      84.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        6
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 12.700000000000003
+  },
   "width": {
     "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 10608.0,
     "plate_bbox_mm": [
@@ -244,6 +396,11 @@
         "Baseplates",
         "PLA",
         3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
       ]
     ],
     "profile_geometry_total_mm": 10608.0,

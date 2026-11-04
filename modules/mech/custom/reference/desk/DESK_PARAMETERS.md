@@ -2,7 +2,9 @@
 
 `custom/freecad/desk_proto.py` builds one Spreadsheet `Parameters`. Dimensions are
 millimetres, counts and selectors dimensionless. The model uses native Part and
-Sketcher features plus FreeCAD 1.1.4's bundled Draft array. No custom proxy is needed.
+Sketcher features plus FreeCAD 1.1.4's bundled Draft array and the pinned
+Gridfinity Workbench bin proxy. Install that workbench to edit/reopen the bins;
+see `../gridfinity/REPRODUCTION.md`. No project-specific document proxy is needed.
 All unspecified design choices below are **knobs**, not measured capacities.
 
 | Input alias | Default | Proposed admissible domain | Basis |
@@ -19,6 +21,9 @@ All unspecified design choices below are **knobs**, not measured capacities.
 | RowClearance | 20 | positive, subject to bin access | unmeasured clearance knob |
 | SlideLength / BearingWidth / SlideHeight | 300 / 12.7 / 45 | fixed for current slide variant | drawer-slide catalogue envelope |
 | RunnerWidth / RunnerHeight | 6 / 8 | positive | prototype knobs, not a tested printable design |
+| BinWall | 0.95 | positive, below half cell width | catalogue bin wall |
+| MagnetDiameter / MagnetDepth | 6.5 / 2.4 | positive | catalogue magnet feature diameter/depth |
+| ScrewDiameter / ScrewDepth | 3 / 7 | positive | catalogue counterbore feature diameter/depth |
 | RunningClearance | 0.5 | positive | unmeasured bin/box clearance per side |
 | CassetteMargin | 10 | positive | side-panel thickness/layout knob |
 | FrontThickness | 3 | positive | printed front knob |
@@ -43,12 +48,22 @@ not live files: import `desk_proto` in FreeCAD's Python console and call
 `CUT_LIST.csv` is derived from each modeled profile's expression-bound `CutLength`;
 the build asserts its sum equals the native profile shapes' longitudinal lengths.
 `PRINT_LIST.csv` currently includes shells, fronts, baseplates, and runner demand;
-zero quantities mean not selected. It is incomplete: bins are currently recorded
-as `Baseplates.BinDemand` only. Plywood panel cutting is not covered by the profile
+zero quantities mean not selected. It includes actual 1×1 bins: quantity
+`GridX*GridY*CassetteRows` is checked against their modeled solid count. Plywood panel cutting is not covered by the profile
 cut list. The runner's UHMWPE print process is unresolved, not a manufacturing
 recommendation.
 
 Remaining E requirements: 2040 frame selector, brackets and T-nuts with actual
-mounting geometry, modeled bins, resolved runner/slide geometry and cassette
+mounting geometry, resolved runner/slide geometry and cassette
 joints, full manufacturing lists, fit checks, and desktop verification. This
 prototype is not ready to fabricate.
+
+
+Bins are actual `SimpleStorageBin` objects from Gridfinity WB commit
+`6caeb02812bf3b389110c205c6fd48638353e957`, arrayed at the 42-mm pitch and drawer
+row pitch. Their nominal height is `HeightUnits*7`; the workbench lip adds 4 mm
+to their envelope. Their bottoms are placed on the shell floor, within the
+native plate's pockets. The generator verifies bin/plate and bin/shell overlap
+volumes ≤1e-7 mm³ and nonnegative vertical gap to the next row for each edit
+scenario. This is limited geometric clearance evidence, not a fit, loading or
+fabrication certification for the remaining desk components.
