@@ -1,0 +1,17 @@
+{
+  "comparison_repeat_exact": true,
+  "comparison_sha256": "adf7b4d3d5ed132b0c6c99834bb6bc12e81584f31cba96f50ec9380115ad0f06",
+  "date": "2026-11-04T17:50:03.198188+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "fcstd_byte_equality_claimed": false,
+  "script_sha256": "51babbce662884a7bdd8e2f7ff55b4505860466ef7ddb0e8f3ba99193ef0f7aa"
+}

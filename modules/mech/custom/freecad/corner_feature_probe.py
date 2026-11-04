@@ -3,7 +3,8 @@ Verify catalogue angle-bracket feature frames against independent source solids.
 CX035_CORNER_FEATURE_OUT=dir FreeCADCmd this.py; catalogue snapshot is adjacent
 reference/corner-hardware/CATALOGUE_INPUT.json. This is a geometric frame check.
 """
-import hashlib,json,os,sys
+import hashlib,json,os,sys,platform
+from datetime import datetime,timezone
 from pathlib import Path
 import FreeCAD as A
 import Part
@@ -52,7 +53,15 @@ for series,size in [(20,'M4'),(40,'M8')]:
 doc.recompute();doc.saveAs(str(out/'corner-feature-frames.FCStd'))
 A.closeDocument(doc.Name);saved=A.openDocument(str(out/'corner-feature-frames.FCStd'))
 assert len([o for o in saved.Objects if hasattr(o,'PolariVariant') and o.Shape.isValid()])==2
-result=dict(status='match',input_sha256=hashlib.sha256(input_path.read_bytes()).hexdigest(),checks=report,
+result=dict(engine_version=A.Version(),status='match',input_sha256=hashlib.sha256(input_path.read_bytes()).hexdigest(),checks=report,
             scope='Capsule frames and clearance boundary only; no assembly strength or GUI acceptance.')
 (out/'COMPARE.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+files={'COMPARE.json':out/'COMPARE.json','corner-feature-frames.FCStd':out/'corner-feature-frames.FCStd',
+       os.path.relpath(input_path,out):input_path}
+reference={'date':datetime.now(timezone.utc).isoformat(),'machine':platform.node(),'engine_version':A.Version(),
+           'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+           'helper_sha256':hashlib.sha256((Path(__file__).parent/'native_corner_hardware.py').read_bytes()).hexdigest(),
+           'files':{n:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for n,p in files.items()},
+           'source_provenance':'../SOURCE.json','gui_verified':False}
+(out/'REFERENCE.json').write_text(json.dumps(reference,indent=2,sort_keys=True)+'\n')
 print('CX035_CORNER_FEATURE_MATCH',len(report))

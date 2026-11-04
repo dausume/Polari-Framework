@@ -1,28 +1,32 @@
 {
-  "command": "CX035_CORNER_FEATURE_OUT=<output> FreeCADCmd custom/freecad/corner_feature_probe.py",
-  "comparison_repeat_exact": true,
+  "date": "2026-11-04T17:50:01.343478+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
   "files": {
-    "freecad/corner_feature_probe.py": {
-      "bytes": 3779,
-      "sha256": "e2afdc73c5fe45f7e4763e799cb6d7792c7facdc22086d9c1450cc2f22ac83fe"
-    },
-    "freecad/native_corner_hardware.py": {
-      "bytes": 4411,
-      "sha256": "60ab5d6cc813ae6c7f7da76c80f2ee583c870e3b30a394b5a7f8f6558233be38"
-    },
-    "reference/corner-hardware/CATALOGUE_INPUT.json": {
+    "../CATALOGUE_INPUT.json": {
       "bytes": 18803,
       "sha256": "1378f157679027ec1c20fe54517f3504de39bd555843de899c3f4a8f560d9b66"
     },
-    "reference/corner-hardware/feature-frames/COMPARE.json": {
-      "bytes": 2690,
-      "sha256": "b439f8ac93558dd3f46459a63724fa5a7b784ae4ff4c464f329797f7eef7bd54"
+    "COMPARE.json": {
+      "bytes": 2899,
+      "sha256": "adf7b4d3d5ed132b0c6c99834bb6bc12e81584f31cba96f50ec9380115ad0f06"
     },
-    "reference/corner-hardware/feature-frames/corner-feature-frames.FCStd": {
-      "bytes": 70580,
-      "sha256": "e1a41c8dc656a04d7c6712e6f8c6ecdc191bcc66915d990387d4d76066d6a9f5"
+    "corner-feature-frames.FCStd": {
+      "bytes": 70626,
+      "sha256": "8b41e81b60c6b1995717e0897a9b78018a01e93794b913187fce298773bdaf96"
     }
   },
-  "source_provenance": "../SOURCE.json; pinned source tuples and geometry, separate from named-analysis frame coordinates",
-  "status": "match"
+  "gui_verified": false,
+  "helper_sha256": "60ab5d6cc813ae6c7f7da76c80f2ee583c870e3b30a394b5a7f8f6558233be38",
+  "machine": "dausume-DNB20-series",
+  "script_sha256": "51babbce662884a7bdd8e2f7ff55b4505860466ef7ddb0e8f3ba99193ef0f7aa",
+  "source_provenance": "../SOURCE.json"
 }
