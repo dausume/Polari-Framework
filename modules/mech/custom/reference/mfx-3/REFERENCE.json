@@ -1,0 +1,52 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "machine": "dausume-DNB20-series",
+  "date": "2026-11-04T13:34:55.503858+00:00",
+  "script_sha256": "59e4a2dd8894c463973e7f80daa23f600ab38cbd4722844808b70154f9976a4e",
+  "extrusion_helper_sha256": "d78b729fd68b82fe594b7c50e6467fdfe7959a66525e4965faf69c28da5c0301",
+  "motion_helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
+  "source_sha256": "78882a6a5b0e7a153bfd31016dcff4804fb5d681431e502d719f7b030e966a0c",
+  "baseplate_model_sha256": "de925cfd39fa45986c62e67d0a5d89de3a1b950ccaef043742070203f754936f",
+  "gui_verified": false,
+  "raw_step_sha256": "d9cf4fe37efcb60fc086a507e82d7c51334a29b9700715735eedc9c88b718789",
+  "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00",
+  "files": {
+    "motion-1.csv": {
+      "sha256": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
+      "bytes": 635
+    },
+    "COMPARE.json": {
+      "sha256": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
+      "bytes": 6815
+    },
+    "mfx-3.step": {
+      "sha256": "c3e6001427086e788734f9bcbb11aa0fd84748008433fec1e37504255bfcdf2e",
+      "bytes": 261051
+    },
+    "motion-0.csv": {
+      "sha256": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
+      "bytes": 506
+    },
+    "mfx-3.FCStd": {
+      "sha256": "6278a78ef0c0ada4077b1ddbbb7bfbbff2881ab684c1b9e0724faa657642a760",
+      "bytes": 171188
+    },
+    "INPUT.json": {
+      "sha256": "8e2490306d3892b6678637a5fe548ce40ce4220ebad8d4acc56e2fb6c435d5ef",
+      "bytes": 55572
+    },
+    "motion-2.csv": {
+      "sha256": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
+      "bytes": 585
+    }
+  }
+}

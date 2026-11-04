@@ -102,7 +102,11 @@
    "custom/freecad/mathshapes_thread",
    "custom/freecad/mfx1",
    "custom/freecad/native_profiles",
-   "custom/freecad/mfx2"
+   "custom/freecad/mfx2",
+   "custom/freecad/native_extrusions",
+   "custom/freecad/mfx3",
+   "custom/freecad/compare_fixture_motion",
+   "custom/freecad/mfx1_negative"
   ]
  },
  "classes": [
