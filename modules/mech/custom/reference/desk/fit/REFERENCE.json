@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-04T15:42:02.221612+00:00",
+  "date": "2026-11-04T16:18:17.235786+00:00",
   "engine_version": [
     "1",
     "1",
@@ -12,14 +12,14 @@
   ],
   "files": {
     "COMPARE.json": {
-      "bytes": 2837,
-      "sha256": "91da15a5d1097c5a00bd487de2295874f1aa40850f8c4a016936a3afaf979fc9"
+      "bytes": 3019,
+      "sha256": "32b93e4c272502fd41c41748e89c766bfde0ec1bdcd01376a130cd7ef1844851"
     }
   },
   "gridfinity_source_sha256": "6e2d7f05f0ffbb407cbfa4771d8a9b9eaa8373939e39aec270e944f147a150dd",
   "gui_verified": false,
   "machine": "dausume-DNB20-series",
-  "model_sha256": "214921634c6470d188f6a2ff6aebf357f9500037264b441b349cd9380b8e4e4b",
+  "model_sha256": "5ffc85e0c2b3428e5a6313542120e02bb70fd4dd247c6b33dbe04cf54f66c00a",
   "script": "desk_fit_probe.py",
-  "script_sha256": "8ef71148929529e0fb3455eb17ac1c40470ca1b25e4e4011e0b48f9dd7fd9ffa"
+  "script_sha256": "3983a964774562e613fb1d15420c0cc51fc2bd9f68166ff453dd07a8c2666d0a"
 }

@@ -9,8 +9,9 @@ RANGES={'DeskWidth':(600,2000),'DeskDepth':(400,900),'DeskHeight':(600,1000),
 COUNTS={'GridX','GridY','CassetteRows','HeightUnits'}
 SELECTORS=('FrameFamily','SlideFamily','TopMaterial','BoxMaterial')
 POSITIVE=('TopThickness','RowClearance','RunnerWidth','RunnerHeight','RunningClearance',
-          'CassetteMargin','FrontThickness','BaseClearance','BinWall','MagnetDiameter','MagnetDepth','ScrewDiameter','ScrewDepth')
-FIXED={'Pitch':42,'PlateHeight':4.75,'SlideLength':300,'BearingWidth':12.7,'SlideHeight':45}
+          'CassetteMargin','FrontThickness','BaseClearance','BinWall','MagnetDiameter','MagnetDepth','ScrewDiameter','ScrewDepth','RunnerClearance')
+FIXED={'Pitch':42,'PlateHeight':4.75,'SlideLength':300,'BearingWidth':12.7,'SlideHeight':45,
+       'RunnerRailWidth':20,'RunnerHeadWidth':8,'RunnerHeadThickness':1,'RunnerShoeWidth':14,'RunnerShoeThickness':2.5}
 INPUT_NAMES=tuple(RANGES)+SELECTORS+POSITIVE+tuple(FIXED)
 
 
@@ -30,6 +31,9 @@ def validate(values):
         if values[name]<=0:issue('positive',name+' must be positive')
     for name,wanted in FIXED.items():
         if abs(values[name]-wanted)>1e-9:issue('fixed-profile',f'{name} is fixed at {wanted} for the current catalogue profile')
+    if not .25<=values['RunnerClearance']<=.5:issue('runner-clearance','RunnerClearance must be within the measured prototype range 0.25..0.5 mm')
+    if abs(values['RunnerWidth']-(values['RunnerRailWidth']+values['RunnerClearance']+values['RunnerShoeThickness']))>1e-9:issue('runner-stack','RunnerWidth must equal rail width + clearance + shoe thickness')
+    if abs(values['RunnerHeight']-values['RunnerRailWidth'])>1e-9:issue('runner-height','RunnerHeight must equal the 2020 rail height')
     if issues:return {'issues':issues,'margins_mm':margins}
     v=values;wall=3 if v['BoxMaterial']==0 else 6;sw=v['BearingWidth'] if v['SlideFamily']==0 else v['RunnerWidth'];fd=20 if v['FrameFamily']==0 else 40
     width=v['Pitch']*v['GridX']+2*wall+2*v['RunningClearance'];depth=v['Pitch']*v['GridY']+2*wall+2*v['RunningClearance']

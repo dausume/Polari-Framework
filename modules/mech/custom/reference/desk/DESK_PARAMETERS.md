@@ -14,14 +14,17 @@ All unspecified design choices below are **knobs**, not measured capacities.
 | CassetteRows | 3 | integer 1–6, subject to fit | layout knob |
 | HeightUnits | 6 | integer 3–12 | catalogue 7 mm increment |
 | FrameFamily | 0 | 0: 2020; 1: 2040 | catalogue extrusion sections; 2040 long side lies along desk depth for legs |
-| SlideFamily | 0 | 0 bearing envelope; 1 UHMWPE runner envelope | selector; runner capture/fastenings unresolved |
+| SlideFamily | 0 | 0 bearing envelope; 1 native E2020 rail + T-rider | selector; runner fastenings/end stops/process unresolved |
 | TopMaterial | 0 | 0 birch plywood; 1 MDF | specification only, no stiffness/mass claim |
 | BoxMaterial | 0 | 0 PLA 3 mm; 1 plywood 6 mm | handoff requested thicknesses |
 | TopThickness | 18 | positive | handoff choice; both top materials use this thickness |
 | Pitch / PlateHeight | 42 / 4.75 | fixed catalogue constants | Gridfinity catalogue |
 | RowClearance | 20 | positive, subject to bin access | unmeasured clearance knob |
 | SlideLength / BearingWidth / SlideHeight | 300 / 12.7 / 45 | fixed for current slide variant | drawer-slide catalogue envelope |
-| RunnerWidth / RunnerHeight | 6 / 8 | positive | prototype knobs, not a tested printable design |
+| RunnerRailWidth | 20 | fixed | catalogue E2020 rail, independent of desk frame selector |
+| RunnerClearance | 0.5 | 0.25–0.5 | prototype clearance knob; measured geometric controls |
+| RunnerHeadWidth / RunnerHeadThickness | 8 / 1 | fixed for this prototype | design knobs, not a rated standard part |
+| RunnerShoeWidth / RunnerShoeThickness | 14 / 2.5 | fixed for this prototype | design knobs, UHMWPE process unresolved |
 | BinWall | 0.95 | positive, below half cell width | catalogue bin wall |
 | MagnetDiameter / MagnetDepth | 6.5 / 2.4 | positive | catalogue magnet feature diameter/depth |
 | ScrewDiameter / ScrewDepth | 3 / 7 | positive | catalogue counterbore feature diameter/depth |
@@ -32,7 +35,9 @@ All unspecified design choices below are **knobs**, not measured capacities.
 
 Derived aliases: `BoxWall`, `SlideWidth`, `ActualSlideHeight`, `DrawerHeight`,
 `RowPitch`, `DrawerWidth`, `DrawerDepth`, `CassetteWidth`, `CassetteHeight`,
-`FrameWidth`, `FrameDepth`, `LegLength`, `LongLength`, `CrossLength`. Their expressions are saved
+`FrameWidth`, `FrameDepth`, `LegLength`, `LongLength`, `CrossLength`,
+`RunnerWidth`, `RunnerHeight`. RunnerWidth is rail width + clearance + shoe thickness
+(23 mm by default); RunnerHeight equals the 20-mm rail width. Their expressions are saved
 in the sheet. Frame member lengths are 4 × (H − top thickness), 4 × (W − 40), and
 4 × (D − 2*FrameDepth), where FrameDepth is 20 or 40. Cross sections use the
 catalogue's 2020/2040 dimensions and the native extrusion derivation attributed
@@ -45,8 +50,9 @@ The explicit list exporter enforces these domains and checks coupled cassette,
 drawer, slide and bin clearances before writing the CSVs. It also rejects null
 or invalid final manufacturing shapes and positive print quantities that differ
 from modeled solid counts. A refusal leaves existing CSVs untouched.
-`desk_validation_probe.py` exercises six invalid parameter combinations, a null
-shape and a mismatched print count after reopening the saved model; see
+`desk_validation_probe.py` exercises eight invalid parameter combinations, a null
+shape, a mismatched print count, a negative runner print count and a mismatched
+runner cut count after reopening the saved model; see
 `VALIDATION.json`. Spreadsheet edits alone do not invoke this export validation.
 Loading, fastening and the remaining physical fits still need verification; the
 script does not publish a MechSystemDefinition until those gaps are resolved.
@@ -55,14 +61,18 @@ Changing spreadsheet cells recomputes the model. CSV files are explicit exports,
 not live files: import `desk_proto` in FreeCAD's Python console and call
 `desk_proto.export_lists(App.ActiveDocument, output_directory)` after editing.
 `CUT_LIST.csv` is derived from each modeled profile's expression-bound `CutLength`;
-the build asserts its sum equals the native profile shapes' longitudinal lengths.
-`PRINT_LIST.csv` currently includes shells, fronts, baseplates, and runner demand;
+the build asserts its sum equals frame lengths plus selected runner rail lengths.
+Runner rails add two 300-mm E2020 members per cassette row when selected; their
+array solid counts must match CutQuantity. They add 1800 mm to the default
+three-row frame's 9808 mm, for 11608 mm across 18 members. With bearing envelopes,
+the runner rail rows are omitted and the frame remains 9808 mm across 12 members.
+`PRINT_LIST.csv` currently includes shells, fronts, baseplates, and actual T-riders;
 zero quantities mean not selected. It includes actual 1×1 bins: quantity
 `GridX*GridY*CassetteRows` is checked against their modeled solid count. Panel blanks are listed separately in `PANEL_LIST.csv`. The runner's UHMWPE print process is unresolved, not a manufacturing
 recommendation.
 
 Remaining E requirements: brackets and T-nuts with actual
-mounting geometry, resolved runner/slide geometry and cassette
+mounting geometry, bearing-slide internals, runner fastening/end stops and cassette
 joints, full manufacturing lists, fit checks, and desktop verification. This
 prototype is not ready to fabricate.
 
@@ -75,6 +85,21 @@ native plate's pockets. The generator verifies bin/plate and bin/shell overlap
 volumes ≤1e-7 mm³ and nonnegative vertical gap to the next row for each edit
 scenario. This is limited geometric clearance evidence, not a fit, loading or
 fabrication certification for the remaining desk components.
+
+The runner option is a pair of native E2020 rails and mirrored T-riders per row,
+selected through an App::Link to the runner compound. The bearing option selects
+the original envelope array. Hidden templates use the existing native extrusion
+helper and `native_runner.py`; all changes remain ordinary feature expressions.
+Rails run along desk Y. Each rider's outer shoe meets the drawer side; the right
+assembly mirrors the left. Rider length follows DrawerDepth, and rail length
+follows SlideLength. The slot clearance is measured on both sides for the default,
+combined 2040/plywood/3×2/two-row edit, and 0.25-mm clearance edit.
+
+Geometry controls are recorded separately in `../runner-capture`: free travel
+samples and transverse interference with the slot lip. UHMWPE is the requested
+material role, not a validated printing process. Attachment holes, axial stops,
+friction and capacity remain unresolved. No bracket or T-nut geometry has been
+invented to hide the known inner-bracket/E2020 mismatch.
 
 
 `PANEL_LIST.csv` includes the desktop in the selected birch-plywood/MDF material,

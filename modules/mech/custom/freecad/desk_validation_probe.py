@@ -28,7 +28,8 @@ with tempfile.TemporaryDirectory(prefix='cx035-desk-validation-') as directory:
         assert hashes() == before, 'Refusal changed existing exports'
     for changes in [{'CassetteRows':6,'HeightUnits':12,'DeskHeight':600},
                     {'FrameFamily':2}, {'GridX':1.5}, {'RunningClearance':200},
-                    {'BaseClearance':0.5}, {'SlideLength':350}]:
+                    {'BaseClearance':0.5}, {'SlideLength':350},
+                    {'RunnerClearance':.6}, {'RunnerHeadWidth':9}]:
         old = {k:doc.Parameters.getContents(doc.Parameters.getCellFromAlias(k)) for k in changes}
         for k,v in changes.items():
             doc.Parameters.set(doc.Parameters.getCellFromAlias(k), str(v))
@@ -46,9 +47,28 @@ with tempfile.TemporaryDirectory(prefix='cx035-desk-validation-') as directory:
     printable.PrintQuantity += 1
     refused('print quantity differs from modeled solids')
     printable.setExpression('PrintQuantity', expression)
+    doc.Parameters.set(doc.Parameters.getCellFromAlias('SlideFamily'), '1');doc.recompute()
+    with tempfile.TemporaryDirectory(prefix='cx035-runner-restored-') as runner_directory:
+        runner_export=export_lists(doc,runner_directory)
+    runner_export['selected_slide_solids']=len(doc.SelectedSlides.Shape.Solids)
+    runner_export['gaps_mm']=[doc.RunnerRailLeft.Shape.distToShape(doc.RunnerRiderLeft.Shape)[0],doc.RunnerRailRight.Shape.distToShape(doc.RunnerRiderRight.Shape)[0]]
+    assert runner_export['cut_parts']==18 and runner_export['cut_total_mm']==11608
+    assert runner_export['selected_slide_solids']==12 and all(abs(v-.5)<1e-7 for v in runner_export['gaps_mm'])
+    rider=next(o for o in doc.Objects if o.Label.startswith('Runner rider') and 'PrintQuantity' in o.PropertiesList)
+    expression=dict(rider.ExpressionEngine)['PrintQuantity']
+    rider.setExpression('PrintQuantity',None);rider.PrintQuantity=-1
+    refused('negative runner print quantity')
+    rider.setExpression('PrintQuantity',expression)
+    rail=next(o for o in doc.Objects if 'CutQuantity' in o.PropertiesList)
+    expression=dict(rail.ExpressionEngine)['CutQuantity']
+    rail.setExpression('CutQuantity',None);rail.CutQuantity+=1
+    refused('runner cut quantity differs from modeled solids')
+    rail.setExpression('CutQuantity',expression)
+    doc.Parameters.set(doc.Parameters.getCellFromAlias('SlideFamily'), '0')
     assert export_lists(doc, out) == baseline
     assert hashes() == before
 report = {'default':baseline['parameter_validation'], 'rejected':tests,
+          'runner_after_reopen':runner_export,
           'existing_exports_unchanged':True, 'restored_valid_export':True,
           'model_sha256':hashlib.sha256(model.read_bytes()).hexdigest(),
           'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
