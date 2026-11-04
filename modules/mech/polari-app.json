@@ -109,7 +109,8 @@
    "custom/freecad/mfx1_negative",
    "custom/freecad/desk_proto",
    "custom/freecad/gridfinity_workbench",
-   "custom/freecad/fasteners_workbench"
+   "custom/freecad/fasteners_workbench",
+   "custom/freecad/motion_grammar_probe"
   ]
  },
  "classes": [
