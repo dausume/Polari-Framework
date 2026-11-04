@@ -1,0 +1,20 @@
+{
+  "gui_verified": false,
+  "step_normalization": "FILE_NAME timestamp only",
+  "checks": {
+    "inner-brackets.step": {
+      "equal": true,
+      "sha256": [
+        "db9502870d1763003213a1e125a6225c53947292579074b6d4f378418013669a",
+        "db9502870d1763003213a1e125a6225c53947292579074b6d4f378418013669a"
+      ]
+    },
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "e25e209cfa98f77f962c74a4f7ca3336ce002b3868538f0266dc02af7844f0cb",
+        "e25e209cfa98f77f962c74a4f7ca3336ce002b3868538f0266dc02af7844f0cb"
+      ]
+    }
+  }
+}

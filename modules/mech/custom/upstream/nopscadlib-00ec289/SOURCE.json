@@ -89,6 +89,13 @@
    "bytes": 17364,
    "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/screw.scad",
    "purpose": "CX-035 pinned geometry source audit; read as text, not executed"
+  },
+  {
+   "path": "vitamins/screws.scad",
+   "sha256": "0783374a9ee82de4ea7cc58c7afe4215d66dc5446348d3d394b8c3de5cc78f45",
+   "bytes": 10588,
+   "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/screws.scad",
+   "purpose": "CX-035 pinned grub-screw and tap-radius source"
   }
  ],
  "geometry_audit_fetched": "2026-11-04 via GitHub connector at the same pinned commit"
