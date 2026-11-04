@@ -1,0 +1,316 @@
+{
+  "acceptance_complete": false,
+  "assembly": "mfx-2",
+  "current_seed_sha256": {
+    "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
+    "mech_catalog_seed.py": "d1e4925d212d8d28866af3c99695de899ab7ee77aea819d4bb7c0dcacf4f1361",
+    "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
+    "mech_motion_seed.py": "571d65d74e445ab00f4ce38e7b58c23f6650110931f26492a76b0f82aa2a1f94"
+  },
+  "current_variant_snapshot_matches_measured_input": true,
+  "evidence_sha256": {
+    "fasteners/COMPARE.json": "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30",
+    "gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
+    "mfx-1/COMPARE.json": "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
+    "mfx-1/INPUT.json": "41ef908175e4b5ad83d72e292954008d72215050cee19610798ab5cb834c0479",
+    "mfx-1/REFERENCE.json": "d39ba31bfa8f846cff4a6e7e7683363a2011c62a0a0543c823f50d512f9de1d9",
+    "mfx-1/negative/COMBINED.json": "93eed18aafc59e7102c8931f3710e4fdf8bf89faa80608d7dd8bb5bf2a770bd4",
+    "mfx-2/COMPARE.json": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+    "mfx-2/INPUT.json": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",
+    "mfx-2/REFERENCE.json": "25b9bb045b10e02e986c9ca3a9634438a60a15eb99a129c6c086511fb1421654",
+    "mfx-3/COMPARE.json": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
+    "mfx-3/INPUT.json": "8e2490306d3892b6678637a5fe548ce40ce4220ebad8d4acc56e2fb6c435d5ef",
+    "mfx-3/POLARI_COMPARE.json": "a3880977a645f5148ee1a935efd09ac5b472f3ea8226ed6723174cb79155e053",
+    "mfx-3/REFERENCE.json": "cd04977db66964117af187d456d1e0932f98120f7c0a80ca1e5ffb41a2d8ba74",
+    "mfx-3/motion-0.csv": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
+    "mfx-3/motion-1.csv": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
+    "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
+    "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
+  },
+  "generator_sha256": "2af92529d7e00c2f37a3d7e3456dc71f9bde73c3ddc33febf2d86237ff458d7c",
+  "rows": {
+    "bom": {
+      "evidence": [
+        "mfx-2/COMPARE.json"
+      ],
+      "freecad": {
+        "gridfinity-baseplate-2x2": 1,
+        "gridfinity-bin-2x2x6": 1
+      },
+      "polari": {
+        "gridfinity-baseplate-2x2": 1,
+        "gridfinity-bin-2x2x6": 1
+      },
+      "reason": "Native Assembly BOM quantities compared with current composition-node members; BOM equality does not certify physical fit.",
+      "tolerance": 0,
+      "verdict": "match"
+    },
+    "dof": {
+      "evidence": [
+        "mfx-2/COMPARE.json",
+        "motion-grammar/SOURCE_AUDIT.md"
+      ],
+      "freecad": null,
+      "polari": 0,
+      "reason": "FreeCAD solved-rank DOF evidence is unavailable. solve_return is not a remaining-DOF count; Polari is a count, not a rank test.",
+      "tolerance": 0,
+      "verdict": "unverified"
+    },
+    "fit": {
+      "evidence": [
+        "mfx-2/COMPARE.json"
+      ],
+      "freecad": {
+        "gap_mm": 2.262741699796944,
+        "invalid_solid_count": 0,
+        "overlap_mm3": 0.0
+      },
+      "polari": {
+        "_analysis": {
+          "callable": "mech.custom.analyses:assembly_check",
+          "name": "mech-assembly-check",
+          "params": {
+            "assembly": "mfx-2"
+          }
+        },
+        "assembly": "mfx-2",
+        "conflict_count": 0,
+        "conflicts": [],
+        "ok": true
+      },
+      "reason": "Zero Polari row conflicts do not prove seating: the native bin and plate remain separated under the row joint frames.",
+      "tolerance": {
+        "expected_conflicts": 0,
+        "gap_mm": 1e-07,
+        "overlap_mm3": 1e-07
+      },
+      "verdict": "diverges"
+    },
+    "geometry": {
+      "evidence": [
+        "mfx-1/COMPARE.json",
+        "mfx-2/COMPARE.json",
+        "fasteners/COMPARE.json",
+        "gridfinity/COMPARE.json"
+      ],
+      "freecad": {
+        "selected_variants": [
+          {
+            "note": "Smooth screw detail only; modeled threads are a different comparison.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                7.0,
+                7.0,
+                14.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 257.81868910049417
+            },
+            "relative_volume_error": 7.1256372475754076e-12,
+            "variant": "iso4762-M4x10",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                7.0,
+                7.0,
+                14.0
+              ],
+              "ordinary_bbox_mm": [
+                7.5767454020467575,
+                7.5767454020467575,
+                14.0
+              ],
+              "solids": 1,
+              "threaded": false,
+              "valid": true,
+              "volume_mm3": 257.81868909865705
+            }
+          },
+          {
+            "note": "Volume passes independently of profile equivalence: native lip rises 4.4 mm, WB 4 mm; native finishing fillet is missing.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                83.5,
+                83.5,
+                46.4
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 55364.574476782545
+            },
+            "relative_volume_error": 0.008555041983779718,
+            "variant": "gridfinity-bin-2x2x6",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                83.5,
+                83.5,
+                46.0
+              ],
+              "properties": {
+                "BaseProfileBottomChamfer": 0.8,
+                "BaseProfileHeight": 4.75,
+                "BaseProfileTopChamfer": 2.15,
+                "BaseProfileVerticalSection": 1.8,
+                "BinBottomRadius": 0.8,
+                "BinOuterRadius": 3.75,
+                "BinVerticalRadius": 1.6,
+                "Clearance": 0.25,
+                "HeightUnitValue": 7.0,
+                "HeightUnits": 6,
+                "MagnetHoleDepth": 2.4,
+                "MagnetHoleDiameter": 6.5,
+                "MagnetHoles": true,
+                "ScrewHoleDepth": 7.0,
+                "ScrewHoleDiameter": 3.0,
+                "ScrewHoles": true,
+                "StackingLip": true,
+                "StackingLipBottomChamfer": 0.7,
+                "StackingLipTopChamfer": 1.5,
+                "StackingLipTopLedge": 0.4,
+                "StackingLipVerticalSection": 1.8,
+                "TotalHeight": 42.0,
+                "UsableHeight": 35.0,
+                "WallThickness": 0.95,
+                "version": "0.12.4",
+                "xGridSize": 42.0,
+                "xGridUnits": 2.0,
+                "xTotalWidth": 83.5,
+                "yGridSize": 42.0,
+                "yGridUnits": 2.0,
+                "yTotalWidth": 83.5
+              },
+              "solid_count": 1,
+              "valid": true,
+              "volume_mm3": 55842.30776417622,
+              "z_range_mm": [
+                -42.0,
+                4.0
+              ]
+            }
+          },
+          {
+            "note": "No independent extrusion workbench measurement exists. Native source reconstruction does not substitute for it.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                20.0,
+                20.0,
+                300.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 57574.375814768515
+            },
+            "relative_volume_error": null,
+            "variant": "extrusion-2020-L300",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "unverified",
+            "workbench": null
+          }
+        ]
+      },
+      "polari": {
+        "extrusion-2020-L300": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "extrusion-2020-L300"
+            }
+          },
+          "dims": {
+            "H": 20,
+            "L": 300,
+            "W": 20,
+            "cells_x": 1,
+            "cells_y": 1,
+            "centre_bore_tap": 5.0,
+            "cw": 6,
+            "cwi": 12,
+            "d1": -4.2,
+            "d2": 0,
+            "f": 1,
+            "recess": 0,
+            "recess_depth": 0,
+            "series": 20,
+            "slot_count": 4,
+            "sq": 8,
+            "st": 2,
+            "t": 2
+          }
+        },
+        "gridfinity-bin-2x2x6": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "gridfinity-bin-2x2x6"
+            }
+          },
+          "dims": {
+            "base_profile_h": 4.75,
+            "cells": 4,
+            "footprint_x": 83.5,
+            "footprint_y": 83.5,
+            "height": 42,
+            "height_u": 6,
+            "lip_h": 4.4,
+            "wall": 0.95
+          }
+        },
+        "iso4762-M4x10": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "iso4762-M4x10"
+            }
+          },
+          "dims": {
+            "L": 10,
+            "P": 0.7,
+            "b": 20,
+            "d": 4,
+            "da": 4.7,
+            "dk_max": 7,
+            "ds_min": 3.82,
+            "dw": 6.53,
+            "e": 3.44,
+            "k": 4,
+            "lf": 0.6,
+            "r": 0.2,
+            "s_mean": 3.06,
+            "t": 2,
+            "v": 0.4,
+            "w": 1.4
+          }
+        }
+      },
+      "reason": "Screw and bin volume-only checks pass; extrusion workbench counterpart is missing. Bounding boxes and detail-level differences remain explicit.",
+      "tolerance": {
+        "relative_volume": 0.01
+      },
+      "verdict": "unverified"
+    },
+    "mass": {
+      "evidence": [],
+      "freecad": null,
+      "polari": null,
+      "reason": "No load-case mass counterpart is declared for this static fixture. The specified shell/load comparison belongs to mfx-3.",
+      "tolerance": null,
+      "verdict": "no-freecad-form"
+    },
+    "motion": {
+      "evidence": [],
+      "freecad": null,
+      "polari": null,
+      "reason": "This fixed fixture has no motion case; required prescribed/force cases belong to mfx-3.",
+      "tolerance": null,
+      "verdict": "no-freecad-form"
+    }
+  },
+  "source": "Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls"
+}

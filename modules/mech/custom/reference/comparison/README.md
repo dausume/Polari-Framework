@@ -1,0 +1,39 @@
+# CX-035 six-row comparison matrix
+
+Each fixture directory contains a COMPARE.json with DOF, fit, motion, mass, BOM
+and geometry rows. Every row has FreeCAD/Polari values, tolerance, verdict,
+reason and evidence paths relative to `custom/reference`. Evidence hashes and
+current seed hashes are included. These matrices aggregate the measured fixture
+COMPARE files; they do not replace those underlying measurements.
+
+Regenerate from the framework root:
+
+```
+PYTHONPATH=.:modules python3 -m mech.custom.freecad.comparison_matrix
+```
+
+| Row | mfx-1 | mfx-2 | mfx-3 |
+|---|---|---|---|
+| DOF | unverified | unverified | unverified |
+| Fit | diverges | diverges | unverified |
+| Motion | no case | no case | 3 formulas match over 16 frames each |
+| Mass | no load counterpart | no load counterpart | different scope |
+| BOM | matches | matches | matches |
+| Geometry | screw/bin volumes pass; extrusion comparator missing | same shared three-variant evidence | same shared three-variant evidence |
+
+Static fixtures have no declared motion or load counterpart; those rows explain
+their `no-freecad-form` verdict. The mfx-3 force cases also carry that verdict
+because FreeCAD Motion supplies prescribed position, not the corresponding force
+dynamics. Missing required DOF/extrusion evidence remains `unverified`, not a pass.
+
+The mfx-3 mass row compares the measured 0.22043232-kg PLA shell against the
+2.64-kg loaded resultant, explicitly separating its 1.2-kg box/front/baseplate
+knob. These are different scopes; replacing the aggregate with shell mass would
+discard other components. Fit overlaps include nominal thread representations
+and simplified slide envelopes, so raw overlap counts are not all classified as
+physical collisions.
+
+Current variant snapshots match all three measured input snapshots. Two matrix
+generations produce identical bytes. Acceptance remains incomplete: there is no
+solved-rank FreeCAD DOF report, fixture fits are unresolved, and no independent
+extrusion workbench measurement or GUI-saved STEP comparison exists.
