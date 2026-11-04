@@ -1,0 +1,19 @@
+{
+  "clean_profile_repeat": {
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "e0ca2e2f5045846335b622681cb6de6c020eaa21792fc8f5344aa264dfbc1412",
+        "e0ca2e2f5045846335b622681cb6de6c020eaa21792fc8f5344aa264dfbc1412"
+      ]
+    },
+    "extrusion-workbench.step": {
+      "equal": true,
+      "sha256": [
+        "1e7c1eab1a5cbf55b1d4eacf573cda6969f8917b923807bc69b8f898c32174f9",
+        "1e7c1eab1a5cbf55b1d4eacf573cda6969f8917b923807bc69b8f898c32174f9"
+      ]
+    }
+  },
+  "gui_verified": false
+}

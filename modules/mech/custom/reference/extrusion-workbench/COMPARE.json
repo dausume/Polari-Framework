@@ -1,0 +1,180 @@
+{
+  "comparisons": [
+    {
+      "case": "Preset2020",
+      "identity_verdict": "different-profile",
+      "polari_native": {
+        "bbox_mm": [
+          20.0,
+          20.0,
+          300.0
+        ],
+        "solids": 1,
+        "valid": true,
+        "volume_mm3": 57574.375814768515
+      },
+      "relative_volume_error": 0.1379655047718154,
+      "tolerance": 0.01,
+      "volume_verdict": "diverges",
+      "workbench": {
+        "bbox_mm": [
+          20.0,
+          20.0,
+          300.0
+        ],
+        "solids": 1,
+        "valid": true,
+        "volume_mm3": 50594.130993727544
+      }
+    },
+    {
+      "case": "CatalogueParameters",
+      "identity_verdict": "different-generator-detail",
+      "polari_native": {
+        "bbox_mm": [
+          20.0,
+          20.0,
+          300.0
+        ],
+        "solids": 1,
+        "valid": true,
+        "volume_mm3": 57574.375814768515
+      },
+      "relative_volume_error": 0.0044529440109296785,
+      "tolerance": 0.01,
+      "volume_verdict": "match",
+      "workbench": {
+        "bbox_mm": [
+          20.0,
+          20.0,
+          300.0
+        ],
+        "solids": 1,
+        "valid": true,
+        "volume_mm3": 57831.89801869154
+      }
+    }
+  ],
+  "corner_rounding_delta": {
+    "analytic_mm3": 257.5222039230621,
+    "formula": "4*(1-pi/4)*f^2*L",
+    "measured_mm3": 257.5222039230284,
+    "tolerance_mm3": 1e-07,
+    "verdict": "match"
+  },
+  "corrected_catalogue_rows": [],
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "generator": "Bundled BIM ArchProfile._ProfileTSLOT + Part::Extrusion",
+  "gui_verified": false,
+  "limitations": [
+    "Preset2020 is not source-identical to NopSCADlib E2020; equal outer dimensions are insufficient.",
+    "BIM ties spar geometry to WallThickness and does not implement its FilletRadius or TnutSlotDepth inputs.",
+    "Mapped E2020 volume differs exactly by the omitted four corner fillets; volume gate passes, exact shape identity and GUI equivalence are not claimed."
+  ],
+  "parameter_mapping": {
+    "CoreSize": "sq",
+    "FilletRadius": "f; unused by generator",
+    "HoleDiameter": "abs(d1)",
+    "Size": "W",
+    "SlotSize": "cw",
+    "TnutSlotDepth": "(W-sq)/2; unused by generator",
+    "TnutSlotWidth": "cwi",
+    "WallThickness": "t"
+  },
+  "records": {
+    "CatalogueParameters": {
+      "measured": {
+        "bbox_mm": [
+          20.0,
+          20.0,
+          300.0
+        ],
+        "solids": 1,
+        "valid": true,
+        "volume_mm3": 57831.89801869154
+      },
+      "profile": [
+        0,
+        "T-slot",
+        "Catalogue E2020 parameters",
+        "TSLOT",
+        20,
+        6,
+        2,
+        12,
+        6.0,
+        8,
+        4.2,
+        1
+      ]
+    },
+    "Preset2020": {
+      "measured": {
+        "bbox_mm": [
+          20.0,
+          20.0,
+          300.0
+        ],
+        "solids": 1,
+        "valid": true,
+        "volume_mm3": 50594.130993727544
+      },
+      "profile": [
+        1265,
+        "T-slot",
+        "T-slot20x20",
+        "TSLOT",
+        20.0,
+        5.26,
+        1.5,
+        11.99,
+        4.84,
+        7.32,
+        4.19,
+        1.5
+      ]
+    }
+  },
+  "saved_volumes_match": true,
+  "step_valid_solids": 2,
+  "unused_property_control": {
+    "FilletRadius_mm": [
+      1.0,
+      2.0
+    ],
+    "TnutSlotDepth_mm": [
+      6.0,
+      7.0
+    ],
+    "after": {
+      "bbox_mm": [
+        20.0,
+        20.0,
+        300.0
+      ],
+      "solids": 1,
+      "valid": true,
+      "volume_mm3": 57831.89801869154
+    },
+    "before": {
+      "bbox_mm": [
+        20.0,
+        20.0,
+        300.0
+      ],
+      "solids": 1,
+      "valid": true,
+      "volume_mm3": 57831.89801869154
+    },
+    "verdict": "no-geometric-effect"
+  }
+}

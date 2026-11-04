@@ -47,9 +47,16 @@ def build(output=None):
         geometries.append({'variant':variant,'polari_dims_model':native,'workbench':workbench,
                            'relative_volume_error':error,'volume_tolerance':0.01,
                            'volume_verdict':'match' if error<=0.01 else 'diverges','note':notes})
-    geometries.append({'variant':'extrusion-2020-L300','polari_dims_model':measured['mfx-1']['geometry']['beam'],
-                       'workbench':None,'relative_volume_error':None,'volume_tolerance':0.01,
-                       'volume_verdict':'unverified','note':'No independent extrusion workbench measurement exists. Native source reconstruction does not substitute for it.'})
+    extrusion_wb=read('extrusion-workbench/COMPARE.json')
+    extrusion_ref=read('extrusion-workbench/REFERENCE.json')
+    assert extrusion_ref['files']['COMPARE.json']['sha256']==dependencies['extrusion-workbench/COMPARE.json']
+    assert extrusion_ref['native_compare_sha256']==dependencies['mfx-1/COMPARE.json']
+    extrusion=next(r for r in extrusion_wb['comparisons'] if r['case']=='CatalogueParameters')
+    geometries.append({'variant':'extrusion-2020-L300','polari_dims_model':extrusion['polari_native'],
+                       'workbench':extrusion['workbench'],'relative_volume_error':extrusion['relative_volume_error'],
+                       'volume_tolerance':extrusion['tolerance'],'volume_verdict':extrusion['volume_verdict'],
+                       'corner_rounding_delta':extrusion_wb['corner_rounding_delta'],
+                       'note':'Independent bundled BIM TSLOT generator with mapped catalogue parameters passes the 1% volume gate; its omitted corner fillets account for the entire delta. Default BIM preset is a different profile.'})
     reports={}
     for short,assembly in [('mfx-1','mfx-1'),('mfx-2','mfx-2'),('mfx-3','mfx-3-drawer-cassette')]:
         f=fixtures[assembly];m=measured[short];rows={}
@@ -116,9 +123,9 @@ def build(output=None):
                         'Native Assembly BOM quantities compared with current composition-node members; BOM equality does not certify physical fit.',[short+'/COMPARE.json'])
         rows['geometry']=row({'selected_variants':geometries},
                              {g['variant']:{'dims':catalogue[g['variant']]['variant']['dims_json'],'analysis':catalogue[g['variant']]['_analysis']} for g in geometries},
-                             {'relative_volume':0.01},'unverified',
-                             'Screw and bin volume-only checks pass; extrusion workbench counterpart is missing. Bounding boxes and detail-level differences remain explicit.',
-                             ['mfx-1/COMPARE.json','mfx-2/COMPARE.json','fasteners/COMPARE.json','gridfinity/COMPARE.json'])
+                             {'relative_volume':0.01},'match' if all(g['volume_verdict']=='match' for g in geometries) else 'diverges',
+                             'All three selected variants pass the independent workbench 1% volume gate. This is a volume verdict; bin lip and extrusion corner detail differences remain explicit, and GUI equivalence is unverified.',
+                             ['mfx-1/COMPARE.json','mfx-2/COMPARE.json','fasteners/COMPARE.json','gridfinity/COMPARE.json','extrusion-workbench/COMPARE.json'])
         assert set(rows)=={'dof','fit','motion','mass','bom','geometry'}
         reports[short]={'assembly':assembly,'acceptance_complete':False,'current_variant_snapshot_matches_measured_input':same_variants,
                         'current_geometry_dims_and_features_match_measured_input':same_geometry_inputs,'variant_changed_fields':metadata_changes,
