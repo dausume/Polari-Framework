@@ -1,0 +1,452 @@
+{
+  "original_seed": {
+    "name": "demo-cylinder-top-pad",
+    "display_name": "square pad 1\u00d71\u00d70.5 raised off the top cap",
+    "anchor_ref": "demo-cylinder-top-toward",
+    "mode": "planar_square",
+    "t": 0.5,
+    "offset_eq": "",
+    "extent_json": "{\"side\": 1.0}",
+    "surface_eq_ref": "",
+    "surface_eq_json": "",
+    "parameters_json": "{}",
+    "op": "add",
+    "result_shape_ref": "",
+    "approx_reason": "",
+    "provenance_id": "ms-anchor",
+    "notes": "exact: four side planes + two slab planes; result volume = \u03c0\u00b71\u00b2\u00b74 + 0.5."
+  },
+  "probe_row": {
+    "name": "cx035-square-pad",
+    "display_name": "square pad 1\u00d71\u00d70.5 raised off the top cap",
+    "anchor_ref": "demo-cylinder-top-toward",
+    "mode": "planar_square",
+    "t": 0.5,
+    "offset_eq": "",
+    "extent_json": "{\"side\": 2.0}",
+    "surface_eq_ref": "",
+    "surface_eq_json": "",
+    "parameters_json": "{}",
+    "op": "add",
+    "result_shape_ref": "",
+    "approx_reason": "",
+    "provenance_id": "ms-anchor",
+    "notes": "exact: four side planes + two slab planes; result volume = \u03c0\u00b71\u00b2\u00b74 + 0.5."
+  },
+  "override_basis": "knob: handoff F explicitly requests side 2 cm",
+  "parent": {
+    "name": "demo-cylinder",
+    "display_name": "Demo cylinder (r1 h4)",
+    "family": "primitive",
+    "primitive_kind": "cylinder",
+    "parameters_json": "{\"radius\": 1.0, \"height\": 4.0, \"axis\": \"z\", \"center\": [0.0, 0.0, 0.0]}",
+    "provenance_id": "shape-1"
+  },
+  "anchor": {
+    "ray_origin_json": "[0.0, 0.0, 10.0]",
+    "ray_dir_json": "[0.0, 0.0, -1.0]",
+    "hit_json": "[0.0, 0.0, 2.0]",
+    "normal_json": "[0.0, 0.0, 1.0]",
+    "normal_eq_ref": "demo-cylinder--grad",
+    "basis": "exact",
+    "name": "demo-cylinder-top-toward",
+    "display_name": "demo-cylinder top cap, looking down the axis, toward",
+    "shape_ref": "demo-cylinder",
+    "reference": "toward",
+    "frame_json": "{\"a\": [0.0, 0.0, 1.0], \"b\": [1.0, 0.0, 0.0], \"c\": [0.0, 1.0, 0.0], \"origin\": [0.0, 0.0, 2.0], \"matrix\": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -2, 0, 0, 0, 1], \"mode\": \"toward\", \"note\": \"ray is along the normal: no \\\"most toward\\\" tangent exists; b is an arbitrary in-plane direction\"}",
+    "provenance_id": "ms-anchor",
+    "notes": "w grows OUT of the cap \u2014 for pads that rise off it."
+  },
+  "length_unit": "cm",
+  "mm_per_unit": 10,
+  "result_analysis": {
+    "ok": true,
+    "offset": "cx035-square-pad",
+    "resultShape": "cx035-square-pad--result",
+    "solidShape": "cx035-square-pad--solid",
+    "surfaceShapes": [
+      "cx035-square-pad--surf--slab-base",
+      "cx035-square-pad--surf--slab-top",
+      "cx035-square-pad--surf--side+b",
+      "cx035-square-pad--surf--side-b",
+      "cx035-square-pad--surf--side+c",
+      "cx035-square-pad--surf--side-c"
+    ],
+    "persisted": false,
+    "note": "exact: planes + (disk) a cylinder quadric about the reference axis; the csg difference/union is the existing max/min path",
+    "rows": [
+      {
+        "name": "cx035-square-pad--surf--slab-base",
+        "display_name": "cx035-square-pad slab-base",
+        "family": "quadric",
+        "primitive_kind": "",
+        "csg_json": "",
+        "parameters_json": {},
+        "provenance_id": "ms-anchor",
+        "quadric_matrix_json": [
+          0.0,
+          0.0,
+          0.0,
+          -0.0,
+          0.0,
+          0.0,
+          0.0,
+          -0.0,
+          0.0,
+          0.0,
+          0.0,
+          -0.5,
+          -0.0,
+          -0.0,
+          -0.5,
+          2.0
+        ],
+        "bounds_json": [
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -2.0,
+            2.5
+          ]
+        ],
+        "notes": "bounding surface \"slab-base\" of anchored offset \"cx035-square-pad\" in the WORLD frame (emitted; the offset row is the source of truth)"
+      },
+      {
+        "name": "cx035-square-pad--surf--slab-top",
+        "display_name": "cx035-square-pad slab-top",
+        "family": "quadric",
+        "primitive_kind": "",
+        "csg_json": "",
+        "parameters_json": {},
+        "provenance_id": "ms-anchor",
+        "quadric_matrix_json": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          0.0,
+          0.0,
+          0.5,
+          -2.5
+        ],
+        "bounds_json": [
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -2.0,
+            2.5
+          ]
+        ],
+        "notes": "bounding surface \"slab-top\" of anchored offset \"cx035-square-pad\" in the WORLD frame (emitted; the offset row is the source of truth)"
+      },
+      {
+        "name": "cx035-square-pad--surf--side+b",
+        "display_name": "cx035-square-pad side+b",
+        "family": "quadric",
+        "primitive_kind": "",
+        "csg_json": "",
+        "parameters_json": {},
+        "provenance_id": "ms-anchor",
+        "quadric_matrix_json": [
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "bounds_json": [
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -2.0,
+            2.5
+          ]
+        ],
+        "notes": "bounding surface \"side+b\" of anchored offset \"cx035-square-pad\" in the WORLD frame (emitted; the offset row is the source of truth)"
+      },
+      {
+        "name": "cx035-square-pad--surf--side-b",
+        "display_name": "cx035-square-pad side-b",
+        "family": "quadric",
+        "primitive_kind": "",
+        "csg_json": "",
+        "parameters_json": {},
+        "provenance_id": "ms-anchor",
+        "quadric_matrix_json": [
+          0.0,
+          0.0,
+          0.0,
+          -0.5,
+          0.0,
+          0.0,
+          0.0,
+          -0.0,
+          0.0,
+          0.0,
+          0.0,
+          -0.0,
+          -0.5,
+          -0.0,
+          -0.0,
+          -1.0
+        ],
+        "bounds_json": [
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -2.0,
+            2.5
+          ]
+        ],
+        "notes": "bounding surface \"side-b\" of anchored offset \"cx035-square-pad\" in the WORLD frame (emitted; the offset row is the source of truth)"
+      },
+      {
+        "name": "cx035-square-pad--surf--side+c",
+        "display_name": "cx035-square-pad side+c",
+        "family": "quadric",
+        "primitive_kind": "",
+        "csg_json": "",
+        "parameters_json": {},
+        "provenance_id": "ms-anchor",
+        "quadric_matrix_json": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          0.0,
+          -1.0
+        ],
+        "bounds_json": [
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -2.0,
+            2.5
+          ]
+        ],
+        "notes": "bounding surface \"side+c\" of anchored offset \"cx035-square-pad\" in the WORLD frame (emitted; the offset row is the source of truth)"
+      },
+      {
+        "name": "cx035-square-pad--surf--side-c",
+        "display_name": "cx035-square-pad side-c",
+        "family": "quadric",
+        "primitive_kind": "",
+        "csg_json": "",
+        "parameters_json": {},
+        "provenance_id": "ms-anchor",
+        "quadric_matrix_json": [
+          0.0,
+          0.0,
+          0.0,
+          -0.0,
+          0.0,
+          0.0,
+          0.0,
+          -0.5,
+          0.0,
+          0.0,
+          0.0,
+          -0.0,
+          -0.0,
+          -0.5,
+          -0.0,
+          -1.0
+        ],
+        "bounds_json": [
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -2.0,
+            2.5
+          ]
+        ],
+        "notes": "bounding surface \"side-c\" of anchored offset \"cx035-square-pad\" in the WORLD frame (emitted; the offset row is the source of truth)"
+      },
+      {
+        "name": "cx035-square-pad--solid",
+        "display_name": "cx035-square-pad solid",
+        "family": "csg",
+        "primitive_kind": "",
+        "quadric_matrix_json": "",
+        "parameters_json": {},
+        "bounds_json": [
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -2.0,
+            2.5
+          ]
+        ],
+        "provenance_id": "ms-anchor",
+        "csg_json": {
+          "op": "intersection",
+          "shapes": [
+            "cx035-square-pad--surf--slab-base",
+            "cx035-square-pad--surf--slab-top",
+            "cx035-square-pad--surf--side+b",
+            "cx035-square-pad--surf--side-b",
+            "cx035-square-pad--surf--side+c",
+            "cx035-square-pad--surf--side-c"
+          ]
+        },
+        "notes": "the planar_square patch of \"cx035-square-pad\": intersection of its surfaces"
+      },
+      {
+        "name": "cx035-square-pad--result",
+        "display_name": "demo-cylinder add cx035-square-pad",
+        "family": "csg",
+        "primitive_kind": "",
+        "quadric_matrix_json": "",
+        "parameters_json": {},
+        "bounds_json": [
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -2.0,
+            2.5
+          ]
+        ],
+        "provenance_id": "ms-anchor",
+        "csg_json": {
+          "op": "union",
+          "shapes": [
+            "demo-cylinder",
+            "cx035-square-pad--solid"
+          ]
+        },
+        "notes": "anchored offset result: parent \"demo-cylinder\" add \"cx035-square-pad\""
+      }
+    ],
+    "rowNames": [
+      "cx035-square-pad--surf--slab-base",
+      "cx035-square-pad--surf--slab-top",
+      "cx035-square-pad--surf--side+b",
+      "cx035-square-pad--surf--side-b",
+      "cx035-square-pad--surf--side+c",
+      "cx035-square-pad--surf--side-c",
+      "cx035-square-pad--solid",
+      "cx035-square-pad--result"
+    ],
+    "_analysis": {
+      "name": "ms-offset-result",
+      "callable": "mathshapes.custom.shape_anchor_analyses:offset_result",
+      "params": {
+        "offset": "cx035-square-pad"
+      }
+    }
+  },
+  "sample_analysis": {
+    "ok": true,
+    "offset": "cx035-square-pad",
+    "op": "add",
+    "mode": "planar_square",
+    "resolution": 72,
+    "bounds": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -2.0,
+        2.5
+      ]
+    ],
+    "parentVolume": 12.530864197530864,
+    "offsetVolume": 2.0,
+    "resultVolume": 14.530864197530864,
+    "deltaVolume": 2.0,
+    "approxReason": "",
+    "method": "grid-sample (N=72); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+    "unusedResultIsNoop": false,
+    "_analysis": {
+      "name": "ms-offset-sample",
+      "callable": "mathshapes.custom.shape_anchor_analyses:sample_offset",
+      "params": {
+        "offset": "cx035-square-pad",
+        "grid": 72
+      }
+    }
+  },
+  "script_sha256": "2021707919ae7e9a8df2c38cc0f2f9a9eb4bb50118423cdc2690ad9a4232f48c"
+}

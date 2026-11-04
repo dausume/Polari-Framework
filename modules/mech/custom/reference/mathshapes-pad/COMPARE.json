@@ -1,0 +1,19 @@
+{
+  "pad_delta_volume_mm3": {
+    "polari": 2000.0,
+    "freecad": 2000.0000000000018,
+    "tolerance": 1e-08,
+    "verdict": "pass",
+    "note": "grid-sample (N=72); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form"
+  },
+  "total_volume_mm3": {
+    "polari": 14530.864197530864,
+    "freecad": 14566.370614359173,
+    "tolerance_relative": 0.02,
+    "note": "Polari parent cylinder volume is sampled; FreeCAD is analytic",
+    "relative_error": 0.002437560993629283,
+    "verdict": "pass"
+  },
+  "step_reimport_delta_mm3": 1.8189894035458565e-12,
+  "spreadsheet_side_10_delta_mm3": 500.00000000000546
+}
