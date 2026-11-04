@@ -132,7 +132,10 @@ def build(output=None):
                         'rows':rows,'source':'Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls',
                         'current_seed_sha256':current['source_sha256'],'generator_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
         if short=='mfx-1':
-            reports[short]['negative_control']=read('mfx-1/negative/COMBINED.json')
+            reports[short]['clearance_coupon_control']=read('mfx-1/negative/COMBINED.json')
+            reports[short]['negative_control']=read('threaded-bracket-negative/COMPARE.json')
+            negative_ref=read('threaded-bracket-negative/REFERENCE.json')
+            assert negative_ref['files']['COMPARE.json']['sha256']==dependencies['threaded-bracket-negative/COMPARE.json']
             reports[short]['source_corner_profile_controls']=bracket_fit
     for name,report in reports.items():
         report['evidence_sha256']=dependencies

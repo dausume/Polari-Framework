@@ -34,9 +34,11 @@
     "mfx-3/shell-load/COMPARE.json": "13cb7f6adfa5201e37828a606aa430b5de2b74f4dca683359bcd4e28234a0582",
     "mfx-3/shell-load/INPUT.json": "5afe50160badd2fde5bddcb95f9bb12639b378771823ba84e11d71739dea637a",
     "mfx-3/shell-load/REFERENCE.json": "6efe7947b2e18860692fb21895f737dffbb8412abf3fa0307dec9dd0435380fd",
-    "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
+    "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd",
+    "threaded-bracket-negative/COMPARE.json": "601d977c1fad3cbb27ba7eaccbddd919573ad95ec5dc8a187c862e693c2aa839",
+    "threaded-bracket-negative/REFERENCE.json": "4aa878686a94c833047cba7ef5552f5564f7fffb3abdc3049ac87265ba3ba7c7"
   },
-  "generator_sha256": "7df348e09f3cbf5aaa757f5f86bc3e50ff314309ea539a378f2925fe8b9f9d6d",
+  "generator_sha256": "0e3d64fccf7568045c11bb54de4fc6a745c7b0cf08527b9199507d030f1687a8",
   "rows": {
     "bom": {
       "evidence": [
