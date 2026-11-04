@@ -1,0 +1,114 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "freecad_verdict": "Both solids are valid and both overlap the pre-tap pilot; raw interference alone does not distinguish the intended M4 fit from the wrong M5 screw.",
+  "gui_verified": false,
+  "overlap_tolerance_mm3": 1e-07,
+  "polari_verdict": "M4 thread identity accepted but aluminium engagement knob fails (4.7 versus 8 mm); M5 refused by M4x0.7 versus M5x0.8 thread keys",
+  "records": {
+    "M4": {
+      "bbox_mm": [
+        4.0,
+        6.0,
+        4.000000000000002
+      ],
+      "bracket_pilot_overlap_mm3": 18.72507031264032,
+      "geometry_valid": true,
+      "polari": {
+        "_analysis": {
+          "callable": "mech.custom.analyses:pairing",
+          "name": "mech-pairing",
+          "params": {
+            "feature_a": "hole:0",
+            "feature_b": "thread",
+            "variant_a": "bracket-inner-20",
+            "variant_b": "iso4026-M4x6"
+          }
+        },
+        "dofCommon": [
+          "rz"
+        ],
+        "engagement": {
+          "available_mm": 4.7,
+          "basis": "knob",
+          "d_mm": 4.0,
+          "factor": 2.0,
+          "material_class": "aluminium",
+          "ok": false,
+          "reason": "engagement 4.7 mm < 8 mm (2 x d4, aluminium, knob)",
+          "required_mm": 8.0
+        },
+        "featureA": "hole:0",
+        "featureB": "thread",
+        "key": "M4x0.7",
+        "kinds": [
+          "thread",
+          "thread"
+        ],
+        "ok": true,
+        "reason": "",
+        "roles": [
+          "female",
+          "male"
+        ],
+        "variantA": "bracket-inner-20",
+        "variantB": "iso4026-M4x6"
+      },
+      "raw_overlap_detected": true,
+      "volume_mm3": 66.95197078300505
+    },
+    "M5": {
+      "bbox_mm": [
+        5.0,
+        6.000000000000001,
+        5.000000000000002
+      ],
+      "bracket_pilot_overlap_mm3": 51.91206970699951,
+      "geometry_valid": true,
+      "polari": {
+        "_analysis": {
+          "callable": "mech.custom.analyses:pairing",
+          "name": "mech-pairing",
+          "params": {
+            "feature_a": "hole:0",
+            "feature_b": "thread",
+            "variant_a": "bracket-inner-20",
+            "variant_b": "iso4026-M5x6"
+          }
+        },
+        "dofCommon": [
+          "rz"
+        ],
+        "engagement": null,
+        "featureA": "hole:0",
+        "featureB": "thread",
+        "key": "M4x0.7",
+        "kinds": [
+          "thread",
+          "thread"
+        ],
+        "ok": false,
+        "reason": "key mismatch: M4x0.7 (female) vs M5x0.8 (male)",
+        "roles": [
+          "female",
+          "male"
+        ],
+        "variantA": "bracket-inner-20",
+        "variantB": "iso4026-M5x6"
+      },
+      "raw_overlap_detected": true,
+      "volume_mm3": 102.36153357495407
+    }
+  },
+  "saved_wrong_thread_preserved": true,
+  "scope": "Actual source-derived bracket body and actual WB smooth ISO4026 screws. Female helical threads absent; no claim of thread-flank contact or automatic FreeCAD semantic thread validation.",
+  "step_solids": 5
+}

@@ -1,0 +1,77 @@
+{
+  "analysis": "mech-pairing",
+  "cases": {
+    "M4": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:pairing",
+        "name": "mech-pairing",
+        "params": {
+          "feature_a": "hole:0",
+          "feature_b": "thread",
+          "variant_a": "bracket-inner-20",
+          "variant_b": "iso4026-M4x6"
+        }
+      },
+      "dofCommon": [
+        "rz"
+      ],
+      "engagement": {
+        "available_mm": 4.7,
+        "basis": "knob",
+        "d_mm": 4.0,
+        "factor": 2.0,
+        "material_class": "aluminium",
+        "ok": false,
+        "reason": "engagement 4.7 mm < 8 mm (2 x d4, aluminium, knob)",
+        "required_mm": 8.0
+      },
+      "featureA": "hole:0",
+      "featureB": "thread",
+      "key": "M4x0.7",
+      "kinds": [
+        "thread",
+        "thread"
+      ],
+      "ok": true,
+      "reason": "",
+      "roles": [
+        "female",
+        "male"
+      ],
+      "variantA": "bracket-inner-20",
+      "variantB": "iso4026-M4x6"
+    },
+    "M5": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:pairing",
+        "name": "mech-pairing",
+        "params": {
+          "feature_a": "hole:0",
+          "feature_b": "thread",
+          "variant_a": "bracket-inner-20",
+          "variant_b": "iso4026-M5x6"
+        }
+      },
+      "dofCommon": [
+        "rz"
+      ],
+      "engagement": null,
+      "featureA": "hole:0",
+      "featureB": "thread",
+      "key": "M4x0.7",
+      "kinds": [
+        "thread",
+        "thread"
+      ],
+      "ok": false,
+      "reason": "key mismatch: M4x0.7 (female) vs M5x0.8 (male)",
+      "roles": [
+        "female",
+        "male"
+      ],
+      "variantA": "bracket-inner-20",
+      "variantB": "iso4026-M5x6"
+    }
+  },
+  "seed_sha256": "a14b63d40c45387f138a884e290b84955732c2dc7b57bbbbc912424d83dddf4f"
+}
