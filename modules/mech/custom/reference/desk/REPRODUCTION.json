@@ -1,10 +1,11 @@
 {
-  "date": "2026-11-04T14:35:27.817175+00:00",
+  "date": "2026-11-04T14:42:37.275809+00:00",
   "clean_profile_repeat_equal": {
     "desk-proto.step": "37b08bff296ac11e81ffdf2badb8c18273fe30dcbe7b144feca0773518c29b4a",
-    "COMPARE.json": "2f127027f290b78a1db183dddedb22be9e0ff95dc796ae4ec0e87264660d7798",
+    "COMPARE.json": "cc5343533e2a0aa77e180db0079bfd0efb7d0d419162f20f81709d65e6685785",
     "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
-    "PRINT_LIST.csv": "8c71946ed62dcd44c630f125b6794c9a5c3e0b3ca5c6a82e2a9dc7b64a5d6de9"
+    "PRINT_LIST.csv": "8c71946ed62dcd44c630f125b6794c9a5c3e0b3ca5c6a82e2a9dc7b64a5d6de9",
+    "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae"
   },
   "saved_model_edit": {
     "FrameFamily": 1,

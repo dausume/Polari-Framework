@@ -22,6 +22,21 @@ def export_lists(doc, out):
             if 'PrintQuantity' in obj.PropertiesList:
                 quantity=int(obj.PrintQuantity)
                 if quantity<0 or (quantity>0 and quantity!=len(obj.Shape.Solids)):raise ValueError('Print quantity differs from modeled solids: '+obj.Name)
+    # Panel blanks reproduce the current solid envelopes. No kerf/joinery allowance.
+    def dims(obj):return [float(obj.Length),float(obj.Width),float(obj.Height)]
+    top=dims(doc.Desktop);side=dims(doc.CassetteSide)
+    panels=[['Desktop','birch plywood' if int(doc.Parameters.TopMaterial)==0 else 'MDF',*top,1,'rectangular blank; mounting unresolved'],
+            ['Cassette sides','birch plywood (prototype choice)',side[1],side[2],side[0],2,'envelope blank; joints unresolved']]
+    shell_panel_volume=0.0
+    if int(doc.Parameters.BoxMaterial)==1:
+        width,depth,height=dims(doc.DrawerOuter);wall=float(doc.Parameters.BoxWall);rows=int(doc.Parameters.CassetteRows)
+        drawer_panels=[['Drawer bottoms','plywood',width,depth,wall,rows,'full footprint; butt-joint layout'],
+                       ['Drawer sides','plywood',depth,height-wall,wall,2*rows,'above bottom; butt-joint layout'],
+                       ['Drawer ends','plywood',width-2*wall,height-wall,wall,2*rows,'between sides; butt-joint layout']]
+        shell_panel_volume=sum(p[2]*p[3]*p[4]*p[5] for p in drawer_panels)
+        modeled_volume=doc.DrawerShell.Shape.Volume*rows
+        if abs(shell_panel_volume-modeled_volume)>1e-6:raise ValueError('Panel blanks differ from modeled drawer-shell volume')
+        panels.extend(drawer_panels)
     out.mkdir(parents=True,exist_ok=True)
     cut=[];prints=[]
     for o in doc.Objects:
@@ -31,7 +46,9 @@ def export_lists(doc, out):
             prints.append([o.Label,o.PrintMaterial,int(o.PrintQuantity)])
     for name,header,rows in [('CUT_LIST.csv',['part','profile','length_mm','quantity'],cut),('PRINT_LIST.csv',['part','material','quantity'],prints)]:
         with (out/name).open('w',newline='') as f:w=csv.writer(f);w.writerow(header);w.writerows(rows)
-    return {'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':len(cut),'prints':prints,'parameter_validation':validation}
+    with (out/'PANEL_LIST.csv').open('w',newline='') as f:
+        w=csv.writer(f);w.writerow(['part','material','length_mm','width_mm','thickness_mm','quantity','basis']);w.writerows(panels)
+    return {'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':len(cut),'prints':prints,'panels':panels,'drawer_panel_volume_mm3':shell_panel_volume,'parameter_validation':validation}
 
 
 def main():
@@ -171,7 +188,7 @@ def main():
         if gap_to_next<0:raise RuntimeError('Bin overlaps next cassette row')
         return dict(lists,frame_family=int(sheet.FrameFamily),frame_section_mm=[20,float(sheet.FrameDepth)],frame_profile_labels=sorted({link.Profile for link in profiles}),frame_envelope_mm=frame_envelope,profile_geometry_total_mm=sum(lengths),plate_solids=len(plates.Shape.Solids),plate_bbox_mm=[plate.Shape.BoundBox.XLength,plate.Shape.BoundBox.YLength],slide_width_mm=slide.Shape.BoundBox.XLength,bin_demand=demand,bin_solids=len(bins.Shape.Solids),bin_height_mm=bin_part.Shape.optimalBoundingBox().ZLength,bin_plate_overlap_mm3=overlap,bin_shell_overlap_mm3=shell_overlap,bin_gap_to_next_row_mm=gap_to_next)
     report={'default':measure(),'acceptance':'partial layout prototype; no fabrication or GUI acceptance'}
-    scenarios=[('frame2040',{'FrameFamily':1}),('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1}),('small_grid',{'GridX':1,'GridY':2}),('short_bins',{'HeightUnits':3})]
+    scenarios=[('mdf',{'TopMaterial':1}),('frame2040',{'FrameFamily':1}),('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1}),('small_grid',{'GridX':1,'GridY':2}),('short_bins',{'HeightUnits':3})]
     for name,changes in scenarios:
         for key,v in changes.items():sheet.set(sheet.getCellFromAlias(key),str(v))
         report[name]=measure()
@@ -187,7 +204,7 @@ def main():
     Part.export(exports,str(out/'desk-proto.step'));step=out/'desk-proto.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(text)
     for e in exports:doc.removeObject(e.Name)
     (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
-    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','desk_validation.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','COMPARE.json']}}
+    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','desk_validation.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','PANEL_LIST.csv','COMPARE.json']}}
     (out/'REFERENCE.json').write_text(json.dumps(reference,indent=2,sort_keys=True)+'\n');print(json.dumps(report))
 
 if os.environ.get('CX035_DESK_OUT'):main()

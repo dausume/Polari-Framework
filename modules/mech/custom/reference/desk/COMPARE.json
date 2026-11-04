@@ -9,6 +9,7 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -21,6 +22,26 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -79,6 +100,7 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9648.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -91,6 +113,26 @@
     "frame_section_mm": [
       20,
       40.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -149,6 +191,7 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -161,6 +204,26 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -219,15 +282,16 @@
     "TopMaterial changes specification only; both choices retain 18 mm",
     "Print lists need export_lists rerun after editing; no automatic file writes from GUI"
   ],
-  "plywood": {
+  "mdf": {
     "bin_demand": 18,
-    "bin_gap_to_next_row_mm": 26.749999900000006,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
     "bin_height_mm": 46.000000099999994,
     "bin_plate_overlap_mm3": 0.0,
     "bin_shell_overlap_mm3": 0.0,
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -240,6 +304,144 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "MDF",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
+    ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1013.6,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
+    "plate_bbox_mm": [
+      83.99999999999999,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 12.700000000000003
+  },
+  "plywood": {
+    "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 26.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 619686.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        218.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ],
+      [
+        "Drawer bottoms",
+        "plywood",
+        97.0,
+        139.0,
+        6.0,
+        3,
+        "full footprint; butt-joint layout"
+      ],
+      [
+        "Drawer sides",
+        "plywood",
+        139.0,
+        46.75,
+        6.0,
+        6,
+        "above bottom; butt-joint layout"
+      ],
+      [
+        "Drawer ends",
+        "plywood",
+        85.0,
+        46.75,
+        6.0,
+        6,
+        "between sides; butt-joint layout"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -298,6 +500,7 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -310,6 +513,26 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -368,6 +591,7 @@
     "bin_solids": 12,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -380,6 +604,26 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        139.5,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -438,6 +682,7 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -450,6 +695,26 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -508,6 +773,7 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -520,6 +786,26 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        146.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -578,6 +864,7 @@
     "bin_solids": 6,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
       600.0,
@@ -590,6 +877,26 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
@@ -648,6 +955,7 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 10608.0,
+    "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1400.0,
       600.0,
@@ -660,6 +968,26 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1400.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
     ],
     "parameter_validation": {
       "issues": [],
