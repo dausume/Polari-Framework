@@ -95,7 +95,8 @@
    "custom/analyses",
    "custom/registry/build_registry",
    "custom/registry/build_seed",
-   "custom/freecad/relay_probe"
+   "custom/freecad/relay_probe",
+   "custom/freecad/relay_restore_probe"
   ]
  },
  "classes": [
