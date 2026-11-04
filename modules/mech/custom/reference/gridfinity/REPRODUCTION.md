@@ -39,10 +39,20 @@ not treating 4.25 mm as a universal Gridfinity thickness.
 The generator has no lid class or command at this commit. The catalogue's
 hand-derived lid therefore remains unverified. No catalogue numbers were changed:
 the workbench's 1-mm wall and 6.2-mm magnet default differ from the correctly
-imported Gridfinity-rebuilt values. The native mfx-2 probe also lacks its lip;
-its 6.672% volume shortfall against the catalogue-configured workbench bin is not
-proof that one imported dimension is wrong. C's 1% geometry acceptance remains
-open, and GUI equivalence remains unverified while the desktop is locked.
+imported Gridfinity-rebuilt values. The native mfx-2 probe now includes the
+sharp catalogue lip (4.4 mm rise) and has volume 55364.574476782545 mm³ versus
+55842.30776417622 mm³ for the workbench. Its 0.856% volume difference passes
+C's 1% volume-only tolerance. Full shape equivalence remains open: the workbench
+lip rises 4.0 mm, and the native catalogue lip omits its 0.6-mm finishing fillet.
+No catalogue dimension was changed merely to match this different generator.
+GUI equivalence remains unverified while the desktop is locked.
+
+The isolation measurement toggles only the actual workbench lip. Without it,
+volume is 52307.04427430077 mm³ versus the native body 52116.41825002987 mm³,
+a 0.364% difference. The lip adds 3535.26348987545 mm³ in the workbench and
+3248.156226752675 mm³ in the native catalogue-profile body. Native overall
+height is 46.4 mm, while the workbench is 46 mm; both use nominal HeightUnits=6.
+
 
 The catalogue-configured bin uses all 16 screw pockets at the catalogue
 7-mm depth (the workbench default is 6 mm). The corrected native mfx-2 bin

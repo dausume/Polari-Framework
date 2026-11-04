@@ -18,10 +18,15 @@ def main():
     out=Path(os.environ['CX035_MFX2_OUT']);out.mkdir(parents=True,exist_ok=True)
     doc=A.newDocument('mfx2');sheet=doc.addObject('Spreadsheet::Sheet','Parameters');asm=doc.addObject('Assembly::AssemblyObject','Assembly')
     vd={k:v['variant']['dims_json'] for k,v in fixture['variants'].items()};bin_dims=vd['gridfinity-bin-2x2x6'];plate_dims=vd['gridfinity-baseplate-2x2']
+    constants_path=Path(__file__).parent.parent/'reference/gridfinity/INPUT.json'
+    constants=json.loads(constants_path.read_text())['constants']
+    lip_steps=json.loads(constants['lip_steps']) if isinstance(constants['lip_steps'],str) else constants['lip_steps']
     parameters={'BinWidth':bin_dims['footprint_x'],'BinDepth':bin_dims['footprint_y'],'Height':bin_dims['height'],
         'Wall':bin_dims['wall'],'PlateWidth':plate_dims['footprint_x'],'PlateDepth':plate_dims['footprint_y'],
         'PlateHeight':plate_dims['thickness'],'Pitch':42,'BaseTop':41.5,'Radius':3.75,'BaseHeight':4.75,'FloorTop':7,
-        'MagnetDiameter':6.5,'MagnetDepth':2.4,'ScrewDiameter':3,'PocketClearance':0.25}
+        'MagnetDiameter':6.5,'MagnetDepth':2.4,'ScrewDiameter':3,'PocketClearance':0.25,
+        'LipHeight':bin_dims['lip_h'],'LipDepth':constants['lip_x'],'LipSupport':constants['lip_support_h'],
+        'LipBottom':lip_steps[0],'LipVertical':lip_steps[1]}
     for i,(key,v) in enumerate(parameters.items(),1):sheet.set('A'+str(i),key);sheet.set('B'+str(i),str(v));sheet.setAlias('B'+str(i),key)
     doc.recompute()
     def rr(group,name,w,h,r,z,x='Parameters.Pitch/2',y='Parameters.Pitch/2'):
@@ -59,6 +64,19 @@ def main():
                 c.addProperty('App::PropertyString','PolariFeature','Polari');c.PolariFeature=feature['name']
                 holes.append(c);hole_tools.append((feature,c))
             solid=cut(g,solid,fuse(g,holes))
+            # Sharp source lip polygon, swept around the rounded bin outline via
+            # concentric native loft sections. The 0.6-mm finishing fillet remains
+            # a separate unimplemented source detail, not silently approximated.
+            body_without_lip=solid
+            lip_bottom='Parameters.Height-Parameters.LipSupport-Parameters.LipDepth'
+            lip_outer=ext(g,rr(g,'LipOutline','Parameters.BinWidth','Parameters.BinDepth','Parameters.Radius',lip_bottom),
+                          'Parameters.LipHeight+Parameters.LipSupport+Parameters.LipDepth')
+            sections=[]
+            for inset,z in [('0',lip_bottom),('Parameters.LipDepth','Parameters.Height-Parameters.LipSupport'),
+                            ('Parameters.LipDepth','Parameters.Height'),('Parameters.LipDepth-Parameters.LipBottom','Parameters.Height+Parameters.LipBottom'),
+                            ('Parameters.LipDepth-Parameters.LipBottom','Parameters.Height+Parameters.LipBottom+Parameters.LipVertical'),('0','Parameters.Height+Parameters.LipHeight')]:
+                sections.append(rr(g,'LipCavitySection',f'Parameters.BinWidth-2*({inset})',f'Parameters.BinDepth-2*({inset})',f'Parameters.Radius-({inset})',z))
+            solid=fuse(g,[solid,cut(g,lip_outer,loft(g,sections))])
         else:
             outer=ext(g,rr(g,'PlateOutline','Parameters.PlateWidth','Parameters.PlateDepth','Parameters.Radius','0'),'Parameters.PlateHeight')
             pockets=[base(g,str(x*42),str(y*42),'Parameters.PocketClearance') for x in range(2) for y in range(2)]
@@ -106,18 +124,20 @@ def main():
     text,count=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r"\g<1>2000-01-01T00:00:00",step.read_text(),count=1)
     if count!=1:raise RuntimeError('STEP header unknown')
     step.write_text(text);reimport=Part.Shape();reimport.read(str(step))
-    report={'acceptance':'partial; lip and plate magnet-support geometry unresolved','geometry':geometry,'bin_pockets':hole_checks,'solve_return':rc,
+    report={'acceptance':'partial; lip finishing and plate magnet-support geometry unresolved','geometry':geometry,'bin_pockets':hole_checks,'solve_return':rc,
+            'bin_without_lip_volume_mm3':body_without_lip.Shape.Volume,
+            'lip_added_volume_mm3':shapes['bin'].Shape.Volume-body_without_lip.Shape.Volume,
             'placements_after_solve':{n:list(g.Placement.Base) for n,g in parts.items()},'polari_dof':fixture['polari_dof'],'freecad_remaining_dof':None,
             'bom_cells':{c:str(bom.get(c)) for c in bom.getNonEmptyCells()},'polari_bom':fixture['composition_node'],
             'overlap_mm3':exports[0].Shape.common(exports[1].Shape).Volume,'gap_mm':exports[0].Shape.distToShape(exports[1].Shape)[0],
             'step_volume_mm3':reimport.Volume,'sum_part_volume_mm3':sum(g['volume_mm3'] for g in geometry.values()),
-            'limitations':['Stacking lip is not yet generated; height is the catalogue 42-mm nominal body',
+            'limitations':['Stacking lip follows sharp catalogue polygon: 4.4 mm above nominal height; 0.6-mm finishing fillet not yet generated',
                            '4.75-mm skeleton plate has no floor supporting magnet sockets; no floor thickness is in its row',
                            'Joint frames use catalogue feature origins, including plate magnet z=4.75 versus bin z=0',
                            'Pocket clearance 0.25 mm per side is a knob derived from the 0.5-mm grid gap, not measured',
                            'No workbench or GUI equivalence claimed']}
     cell=sheet.getCellFromAlias('Height');sheet.set(cell,'49');doc.recompute();report['edited_bin_height_mm']=shapes['bin'].Shape.BoundBox.ZLength
-    if abs(report['edited_bin_height_mm']-49)>1e-7:raise RuntimeError('Spreadsheet height did not regenerate')
+    if abs(report['edited_bin_height_mm']-(49+bin_dims['lip_h']))>1e-7:raise RuntimeError('Spreadsheet height did not regenerate')
     sheet.set(cell,'42');doc.recompute()
     native_counts={str(bom.get(c)):int(bom.get('C'+c[1:])) for c in bom.getNonEmptyCells() if c.startswith('B') and c!='B1'}
     expected={m['ref'].removeprefix('pc-mech-'):m['quantity'] for m in json.loads(fixture['composition_node']['members_json'])}
@@ -127,7 +147,7 @@ def main():
     (out/'COMPARE.json').write_text(json.dumps(report,indent=2)+'\n');(out/'INPUT.json').write_text(json.dumps(fixture,indent=2)+'\n')
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     ref={'engine_version':A.Version(),'machine':platform.node(),'date':datetime.now(timezone.utc).isoformat(),
-         'script_sha256':sha(Path(__file__)),'profile_helper_sha256':sha(Path(__file__).with_name('native_profiles.py')),'source_sha256':sha(src),
+         'script_sha256':sha(Path(__file__)),'profile_helper_sha256':sha(Path(__file__).with_name('native_profiles.py')),'source_sha256':sha(src),'gridfinity_constants_sha256':sha(constants_path),
          'raw_step_sha256':raw_sha,'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00','gui_verified':False,
          'parameter_basis':{'catalogue_dimensions':'cited: fixture INPUT variant dims_json',
                             'base_profile_and_pockets':'cited: vendored gridfinity-rebuilt standard.scad',

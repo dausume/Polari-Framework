@@ -9,20 +9,20 @@
     "generator": "Baseplate; plain skeleton, no magnet sockets"
   },
   "catalogue_knob_bin_vs_mfx2": {
-    "note": "mfx-2 native probe lacks stacking lip and does not implement the complete WB profile/fillets; a volume difference does not prove a catalogue dimension is wrong.",
+    "note": "Volume-only gate. Native sharp catalogue lip rises 4.4 mm; WB lip rises 4.0 mm. Finishing fillets/profile differences remain; a volume match does not establish complete shape equivalence.",
     "polari_parameter_model": {
       "bbox_mm": [
         83.5,
         83.5,
-        42.0
+        46.4
       ],
       "solids": 1,
       "valid": true,
-      "volume_mm3": 52116.41825002987
+      "volume_mm3": 55364.574476782545
     },
-    "relative_volume_error": 0.06672162493500262,
+    "relative_volume_error": 0.008555041983779718,
     "tolerance": 0.01,
-    "verdict": "different",
+    "verdict": "match",
     "workbench": {
       "bbox_mm": [
         83.5,
@@ -72,6 +72,15 @@
     }
   },
   "constant_comparisons": [
+    {
+      "abs_error": 0.40000000000000036,
+      "field": "lip_height",
+      "note": "Catalogue polygon rises 4.4 mm; WB top ledge reduces its top chamfer and total rise to 4.0 mm.",
+      "polari": 4.4,
+      "tolerance": 1e-07,
+      "verdict": "different",
+      "workbench": 4.0
+    },
     {
       "abs_error": 0.0,
       "field": "grid",
@@ -314,6 +323,59 @@
     "catalogue_status": "hand-derived design still unverified",
     "evidence": "features.py exports no lid class; commands.py has no lid command; source hashes in SOURCE.json",
     "verdict": "no-workbench-generator"
+  },
+  "lip_isolation": {
+    "native_lip_added_volume_mm3": 3248.156226752675,
+    "native_without_lip_volume_mm3": 52116.41825002987,
+    "without_lip_relative_volume_error": 0.0036443662018303055,
+    "workbench_lip_added_volume_mm3": 3535.2634898754477,
+    "workbench_without_lip": {
+      "bbox_mm": [
+        83.5,
+        83.5,
+        42.0
+      ],
+      "properties": {
+        "BaseProfileBottomChamfer": 0.8,
+        "BaseProfileHeight": 4.75,
+        "BaseProfileTopChamfer": 2.15,
+        "BaseProfileVerticalSection": 1.8,
+        "BinBottomRadius": 0.8,
+        "BinOuterRadius": 3.75,
+        "BinVerticalRadius": 1.6,
+        "Clearance": 0.25,
+        "HeightUnitValue": 7.0,
+        "HeightUnits": 6,
+        "MagnetHoleDepth": 2.4,
+        "MagnetHoleDiameter": 6.5,
+        "MagnetHoles": true,
+        "ScrewHoleDepth": 7.0,
+        "ScrewHoleDiameter": 3.0,
+        "ScrewHoles": true,
+        "StackingLip": false,
+        "StackingLipBottomChamfer": 0.7,
+        "StackingLipTopChamfer": 1.5,
+        "StackingLipTopLedge": 0.4,
+        "StackingLipVerticalSection": 1.8,
+        "TotalHeight": 42.0,
+        "UsableHeight": 35.0,
+        "WallThickness": 0.95,
+        "version": "0.12.4",
+        "xGridSize": 42.0,
+        "xGridUnits": 2.0,
+        "xTotalWidth": 83.5,
+        "yGridSize": 42.0,
+        "yGridUnits": 2.0,
+        "yTotalWidth": 83.5
+      },
+      "solid_count": 1,
+      "valid": true,
+      "volume_mm3": 52307.04427430077,
+      "z_range_mm": [
+        -42.0,
+        0.0
+      ]
+    }
   },
   "magnet_depth_note": "Catalogue magnet_h=2 is magnet thickness; magnet_hole_depth=2.4 is the socket depth. Handoff shorthand 2 must not be substituted for the pocket depth.",
   "records": {

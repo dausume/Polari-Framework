@@ -1,5 +1,5 @@
 {
-  "acceptance": "partial; lip and plate magnet-support geometry unresolved",
+  "acceptance": "partial; lip finishing and plate magnet-support geometry unresolved",
   "geometry": {
     "plate": {
       "valid": true,
@@ -13,12 +13,12 @@
     },
     "bin": {
       "valid": true,
-      "volume_mm3": 52116.41825002987,
+      "volume_mm3": 55364.574476782545,
       "solids": 1,
       "bbox_mm": [
         83.5,
         83.5,
-        42.0
+        46.4
       ]
     }
   },
@@ -281,6 +281,8 @@
     }
   ],
   "solve_return": 0,
+  "bin_without_lip_volume_mm3": 52116.41825002987,
+  "lip_added_volume_mm3": 3248.156226752675,
   "placements_after_solve": {
     "plate": [
       0.0,
@@ -372,16 +374,16 @@
   },
   "overlap_mm3": 0.0,
   "gap_mm": 2.262741699796944,
-  "step_volume_mm3": 57406.79067079748,
-  "sum_part_volume_mm3": 57406.79067079735,
+  "step_volume_mm3": 60654.94689754932,
+  "sum_part_volume_mm3": 60654.94689755003,
   "limitations": [
-    "Stacking lip is not yet generated; height is the catalogue 42-mm nominal body",
+    "Stacking lip follows sharp catalogue polygon: 4.4 mm above nominal height; 0.6-mm finishing fillet not yet generated",
     "4.75-mm skeleton plate has no floor supporting magnet sockets; no floor thickness is in its row",
     "Joint frames use catalogue feature origins, including plate magnet z=4.75 versus bin z=0",
     "Pocket clearance 0.25 mm per side is a knob derived from the 0.5-mm grid gap, not measured",
     "No workbench or GUI equivalence claimed"
   ],
-  "edited_bin_height_mm": 49.0,
+  "edited_bin_height_mm": 53.4,
   "bom_comparison": {
     "polari": {
       "gridfinity-baseplate-2x2": 1,

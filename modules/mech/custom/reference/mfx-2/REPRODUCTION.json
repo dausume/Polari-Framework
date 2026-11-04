@@ -1,16 +1,16 @@
 {
   "step_sha256": [
-    "e432c62a8ce97b69aa89575e97e8dea9786bb84da0e4f6adc34cd53669e3c752",
-    "e432c62a8ce97b69aa89575e97e8dea9786bb84da0e4f6adc34cd53669e3c752"
+    "e35bceb5cecc6e907ddd8e6a444361df77729494e73c76d9c4190f131f905df7",
+    "e35bceb5cecc6e907ddd8e6a444361df77729494e73c76d9c4190f131f905df7"
   ],
   "compare_sha256": [
-    "7f690139845853e6f8b41dccb3bb7f7c3cb7696f758e66dabef706d8b4114547",
-    "7f690139845853e6f8b41dccb3bb7f7c3cb7696f758e66dabef706d8b4114547"
+    "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+    "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e"
   ],
   "clean_profile": [
-    "/tmp/cx035-mfx2-pockets2-repeat-user.cfg",
-    "/tmp/cx035-mfx2-pockets2-repeat-system.cfg"
+    "/tmp/cx035-mfx2-lip-repeat-user.cfg",
+    "/tmp/cx035-mfx2-lip-repeat-system.cfg"
   ],
-  "script_sha256": "1432716aec6953464f9c5c5500020b41fa6c815e8da18e0985055454332080a0",
-  "note": "Timestamp-normalized STEP and comparison JSON are byte-identical; GUI and workbench validation remain open."
+  "script_sha256": "041eb51751bfc17e92e084bf63322ddbebc34b5c3d064115dd8e2fdb285ec2ca",
+  "note": "Sharp catalogue lip included; STEP and COMPARE match in clean profiles. GUI, lip finishing, physical seating and plate magnet support remain open."
 }

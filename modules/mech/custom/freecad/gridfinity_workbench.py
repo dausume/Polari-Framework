@@ -44,10 +44,14 @@ def main():
     if len(screw_depths)!=1:raise RuntimeError('Catalogue screw depths differ')
     o=doc.addObject('Part::FeaturePython','CatalogueBin2x2x6');features.SimpleStorageBin(o);o.WallThickness=gf['wall'];o.MagnetHoleDiameter=gf['magnet_d'];o.MagnetHoleDepth=gf['magnet_hole_depth'];o.ScrewHoles=True;o.ScrewHoleDiameter=gf['screw_d'];o.ScrewHoleDepth=screw_depths.pop()
     records[o.Name]=record(o);objects.append(o)
+    o.StackingLip=False;without_lip=record(o)
+    o.StackingLip=True;assert abs(record(o)['volume_mm3']-records[o.Name]['volume_mm3'])<1e-7
     rows=[]
     def compare(name,polari,wb,note=''):
         err=abs(polari-wb);rows.append({'field':name,'polari':polari,'workbench':wb,'abs_error':err,'tolerance':1e-7,'verdict':'match' if err<=1e-7 else 'different','note':note})
     bp=records['Bin2x2x6']['properties'];pp=records['Plate2x2']['properties']
+    compare('lip_height',gf['lip_h'],sum(bp[n] for n in ['StackingLipBottomChamfer','StackingLipVerticalSection','StackingLipTopChamfer']),
+            'Catalogue polygon rises 4.4 mm; WB top ledge reduces its top chamfer and total rise to 4.0 mm.')
     for key,p in [('grid','xGridSize'),('height_unit','HeightUnitValue'),('base_profile_h','BaseProfileHeight'),('base_top_radius','BinOuterRadius'),('wall','WallThickness'),('magnet_d','MagnetHoleDiameter'),('magnet_hole_depth','MagnetHoleDepth'),('screw_d','ScrewHoleDiameter')]:compare(key,gf[key],bp[p])
     compare('base_top',gf['base_top'],records['Bin1x1x3']['bbox_mm'][0])
     for key,wb in zip(['bottom_chamfer','vertical_section','top_chamfer'],[bp['BaseProfileBottomChamfer'],bp['BaseProfileVerticalSection'],bp['BaseProfileTopChamfer']]):
@@ -60,7 +64,10 @@ def main():
     mfx=json.loads((Path(__file__).parent.parent/'reference/mfx-2/COMPARE.json').read_text());native=mfx['geometry']['bin'];wb=records['CatalogueBin2x2x6']
     volume_error=abs(native['volume_mm3']-wb['volume_mm3'])/wb['volume_mm3']
     report={'engine':'Stu142 Gridfinity Workbench','version':bp['version'],'records':records,'constant_comparisons':rows,
-        'catalogue_knob_bin_vs_mfx2':{'polari_parameter_model':native,'workbench':wb,'relative_volume_error':volume_error,'tolerance':0.01,'verdict':'match' if volume_error<=0.01 else 'different','note':'mfx-2 native probe lacks stacking lip and does not implement the complete WB profile/fillets; a volume difference does not prove a catalogue dimension is wrong.'},
+        'catalogue_knob_bin_vs_mfx2':{'polari_parameter_model':native,'workbench':wb,'relative_volume_error':volume_error,'tolerance':0.01,'verdict':'match' if volume_error<=0.01 else 'different','note':'Volume-only gate. Native sharp catalogue lip rises 4.4 mm; WB lip rises 4.0 mm. Finishing fillets/profile differences remain; a volume match does not establish complete shape equivalence.'},
+        'lip_isolation':{'workbench_without_lip':without_lip,'workbench_lip_added_volume_mm3':wb['volume_mm3']-without_lip['volume_mm3'],
+                         'native_without_lip_volume_mm3':mfx['bin_without_lip_volume_mm3'],'native_lip_added_volume_mm3':mfx['lip_added_volume_mm3'],
+                         'without_lip_relative_volume_error':abs(mfx['bin_without_lip_volume_mm3']-without_lip['volume_mm3'])/without_lip['volume_mm3']},
         'baseplate_3x2':{'basis':'derived','dimensions_mm':records['Plate3x2']['bbox_mm'],'generator':'Baseplate; plain skeleton, no magnet sockets'},
         'lid':{'verdict':'no-workbench-generator','evidence':'features.py exports no lid class; commands.py has no lid command; source hashes in SOURCE.json','catalogue_status':'hand-derived design still unverified'},
         'magnet_depth_note':'Catalogue magnet_h=2 is magnet thickness; magnet_hole_depth=2.4 is the socket depth. Handoff shorthand 2 must not be substituted for the pocket depth.',
