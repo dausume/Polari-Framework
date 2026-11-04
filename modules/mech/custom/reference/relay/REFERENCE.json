@@ -1,0 +1,167 @@
+{
+  "task": "CX-035",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "machine": "dausume-DNB20-series",
+  "date": "2026-11-04T13:00:06.350261+00:00",
+  "script": "relay_probe.py",
+  "script_sha256": "c09a0952c1d9c8ce8c300a914114958b6b816b830d9f55a07666a1716df24272",
+  "runs": [
+    {
+      "formula": "100*time",
+      "length_max_enabled": true,
+      "length_max_mm": 250.0,
+      "end_s": 3,
+      "step_s": 0.1,
+      "frames": 32,
+      "final_z_mm": 300.0000000000001,
+      "csv": "formula-0.csv",
+      "status": "generated",
+      "final_joint_distance_mm": 0.0,
+      "simulation_properties": {
+        "ExpressionEngine": {
+          "type": "App::PropertyExpressionEngine",
+          "value": "[]"
+        },
+        "Group": {
+          "type": "App::PropertyLinkList",
+          "value": "[<App::FeaturePython object>]"
+        },
+        "Label": {
+          "type": "App::PropertyString",
+          "value": "Simulation"
+        },
+        "Label2": {
+          "type": "App::PropertyString",
+          "value": ""
+        },
+        "Proxy": {
+          "type": "App::PropertyPythonObject",
+          "value": "None"
+        },
+        "Visibility": {
+          "type": "App::PropertyBool",
+          "value": "True"
+        },
+        "_GroupTouched": {
+          "type": "App::PropertyBool",
+          "value": "False"
+        },
+        "aTimeStart": {
+          "type": "App::PropertyTime",
+          "value": "0.0 s"
+        },
+        "bTimeEnd": {
+          "type": "App::PropertyTime",
+          "value": "3.0 s"
+        },
+        "cTimeStepOutput": {
+          "type": "App::PropertyTime",
+          "value": "0.1 s"
+        },
+        "fGlobalErrorTolerance": {
+          "type": "App::PropertyFloat",
+          "value": "1e-06"
+        },
+        "jFramesPerSecond": {
+          "type": "App::PropertyInteger",
+          "value": "10"
+        }
+      },
+      "assembly_dof_api_candidates": [
+        "getTypeIdOfProperty"
+      ]
+    },
+    {
+      "formula": "50*sin(time)",
+      "length_max_enabled": true,
+      "length_max_mm": 250.0,
+      "end_s": 3,
+      "step_s": 0.1,
+      "frames": 32,
+      "final_z_mm": 7.056000402993296,
+      "csv": "formula-1.csv",
+      "status": "generated",
+      "final_joint_distance_mm": 0.0
+    },
+    {
+      "formula": "10*time+20*time^2",
+      "length_max_enabled": true,
+      "length_max_mm": 250.0,
+      "end_s": 3,
+      "step_s": 0.1,
+      "frames": 32,
+      "final_z_mm": 210.00000000000017,
+      "csv": "formula-2.csv",
+      "status": "generated",
+      "final_joint_distance_mm": 0.0
+    },
+    {
+      "formula": "min(100*time,250)",
+      "length_max_enabled": true,
+      "length_max_mm": 250.0,
+      "end_s": 3,
+      "step_s": 0.1,
+      "status": "refused",
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'min(100*time,250)' refused? (min/max are not in the formula language)",
+      "frames": 0
+    },
+    {
+      "formula": "max(time,0)",
+      "length_max_enabled": true,
+      "length_max_mm": 250.0,
+      "end_s": 3,
+      "step_s": 0.1,
+      "status": "refused",
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'max(time,0)' refused? (min/max are not in the formula language)",
+      "frames": 0
+    },
+    {
+      "formula": "arctan(time)",
+      "length_max_enabled": true,
+      "length_max_mm": 250.0,
+      "end_s": 3,
+      "step_s": 0.1,
+      "status": "refused",
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'arctan(time)' refused? (min/max are not in the formula language)",
+      "frames": 0
+    },
+    {
+      "formula": "exp(time)",
+      "length_max_enabled": true,
+      "length_max_mm": 250.0,
+      "end_s": 3,
+      "step_s": 0.1,
+      "status": "refused",
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'exp(time)' refused? (min/max are not in the formula language)",
+      "frames": 0
+    }
+  ],
+  "gui_verified": false,
+  "files": {
+    "formula-0.csv": {
+      "sha256": "1be34fe3f8ffe1c685043a2339031e9ef6bcbbea3b09596fad1d0ba0b8b5baa8",
+      "bytes": 1263
+    },
+    "formula-1.csv": {
+      "sha256": "5d8f86bfc219499e825bd8c16d1e4f0eea3fbd9c169563607f7589f5ab516dde",
+      "bytes": 1386
+    },
+    "formula-2.csv": {
+      "sha256": "bbe84807955e293a475c18473df86558202fb50ab412d2ff14f002aef7bf9b7a",
+      "bytes": 1340
+    },
+    "relay.FCStd": {
+      "sha256": "3bb9b388fbf9b7cf1fd1f56d4883b67fb98977ab7c6c5fce3b0234cb3b5b972d",
+      "bytes": 5740
+    }
+  }
+}
