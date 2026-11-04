@@ -122,7 +122,9 @@
    "custom/freecad/bracket_slot_fit",
    "custom/freecad/mfx3_fit_probe",
    "custom/freecad/mathshapes_iso_thread",
-   "custom/freecad/mathshapes_comparison"
+   "custom/freecad/mathshapes_comparison",
+   "custom/freecad/native_runner",
+   "custom/freecad/runner_capture_probe"
   ]
  },
  "classes": [
