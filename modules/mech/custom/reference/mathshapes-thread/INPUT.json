@@ -1,0 +1,148 @@
+{
+  "row": {
+    "name": "demo-m5-internal-thread",
+    "display_name": "M5 internal thread groove (\u00a78.5 thread equation)",
+    "anchor_ref": "demo-cylinder-top-axis",
+    "mode": "custom",
+    "t": 0.0,
+    "offset_eq": "",
+    "extent_json": "{\"w\": [0.0, 4.0]}",
+    "surface_eq_ref": "",
+    "surface_eq_json": "{\"expr\": \"lmax(abs(frac((w - (P/(2*pi))*atan2(v, u))/P) - 0.5) - h/P, sqrt(u*u + v*v) - (r + depth), r - sqrt(u*u + v*v))\", \"operands\": {}}",
+    "parameters_json": "{\"P\": 0.08, \"h\": 0.02, \"r\": 0.2067, \"depth\": 0.0433}",
+    "op": "subtract",
+    "result_shape_ref": "",
+    "approx_reason": "",
+    "provenance_id": "ms-anchor",
+    "notes": "helical band r..r+depth = minor..major radius, ridge half-width h = P/4 (a 50 % duty); subtracted = the groove an external M5 ridge occupies. 50 turns over 4 cm."
+  },
+  "anchor": {
+    "ray_origin_json": "[0.0, 0.0, 10.0]",
+    "ray_dir_json": "[0.0, 0.0, -1.0]",
+    "hit_json": "[0.0, 0.0, 2.0]",
+    "normal_json": "[0.0, 0.0, 1.0]",
+    "normal_eq_ref": "demo-cylinder--grad",
+    "basis": "exact",
+    "name": "demo-cylinder-top-axis",
+    "display_name": "demo-cylinder top cap, looking down the axis, away",
+    "shape_ref": "demo-cylinder",
+    "reference": "away",
+    "frame_json": "{\"a\": [0.0, 0.0, -1.0], \"b\": [1.0, 0.0, 0.0], \"c\": [0.0, -1.0, 0.0], \"origin\": [0.0, 0.0, 2.0], \"matrix\": [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 2, 0, 0, 0, 1], \"mode\": \"away\", \"note\": \"ray is along the normal: no \\\"most toward\\\" tangent exists; b is an arbitrary in-plane direction\"}",
+    "provenance_id": "ms-anchor",
+    "notes": "w runs down the cylinder axis into the part \u2014 the thread axis of the M5 example."
+  },
+  "mm_per_unit": 10,
+  "length_unit": "cm",
+  "samples": [
+    {
+      "ok": true,
+      "offset": "demo-m5-internal-thread",
+      "op": "subtract",
+      "mode": "custom",
+      "resolution": 48,
+      "bounds": [
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          2.0
+        ]
+      ],
+      "parentVolume": 12.527777777777777,
+      "offsetVolume": 0.1111111111111111,
+      "resultVolume": 12.416666666666666,
+      "deltaVolume": -0.1111111111111111,
+      "approxReason": "",
+      "method": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "unusedResultIsNoop": false,
+      "_analysis": {
+        "name": "ms-offset-sample",
+        "callable": "mathshapes.custom.shape_anchor_analyses:sample_offset",
+        "params": {
+          "offset": "demo-m5-internal-thread",
+          "grid": 48
+        }
+      }
+    },
+    {
+      "ok": true,
+      "offset": "demo-m5-internal-thread",
+      "op": "subtract",
+      "mode": "custom",
+      "resolution": 64,
+      "bounds": [
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          2.0
+        ]
+      ],
+      "parentVolume": 12.609375,
+      "offsetVolume": 0.1328125,
+      "resultVolume": 12.4765625,
+      "deltaVolume": -0.1328125,
+      "approxReason": "",
+      "method": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "unusedResultIsNoop": false,
+      "_analysis": {
+        "name": "ms-offset-sample",
+        "callable": "mathshapes.custom.shape_anchor_analyses:sample_offset",
+        "params": {
+          "offset": "demo-m5-internal-thread",
+          "grid": 64
+        }
+      }
+    },
+    {
+      "ok": true,
+      "offset": "demo-m5-internal-thread",
+      "op": "subtract",
+      "mode": "custom",
+      "resolution": 80,
+      "bounds": [
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -2.0,
+          2.0
+        ]
+      ],
+      "parentVolume": 12.560000000000002,
+      "offsetVolume": 0.13500000000000004,
+      "resultVolume": 12.425000000000002,
+      "deltaVolume": -0.13500000000000004,
+      "approxReason": "",
+      "method": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "unusedResultIsNoop": false,
+      "_analysis": {
+        "name": "ms-offset-sample",
+        "callable": "mathshapes.custom.shape_anchor_analyses:sample_offset",
+        "params": {
+          "offset": "demo-m5-internal-thread",
+          "grid": 80
+        }
+      }
+    }
+  ],
+  "script_sha256": "d4e754f55f5589ed17fcc79d8334a9af9d6f01b838f3db4071b66c7c8487f11d",
+  "profile_note": "The actual seed uses a constant radial band and constant axial duty: rectangular, not ISO 68-1 flanks."
+}
