@@ -1,17 +1,17 @@
 {
   "clean_profile_repeat": {
-    "bracket-slot-fit.step": {
-      "equal": true,
-      "sha256": [
-        "991954fbbb95638b62d4de8f5d0c595be34b00d1c733d189b33f9d80c16d0179",
-        "991954fbbb95638b62d4de8f5d0c595be34b00d1c733d189b33f9d80c16d0179"
-      ]
-    },
     "COMPARE.json": {
       "equal": true,
       "sha256": [
-        "9f2b1148a80399d06d2e4769dbbd22e4721af7df15b35b537183cd9b2e366c2d",
-        "9f2b1148a80399d06d2e4769dbbd22e4721af7df15b35b537183cd9b2e366c2d"
+        "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5",
+        "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5"
+      ]
+    },
+    "bracket-slot-fit.step": {
+      "equal": true,
+      "sha256": [
+        "e1880151018c27dd56da7a0edfe084b352ffc5b498a21b43e6d687aacf7dc794",
+        "e1880151018c27dd56da7a0edfe084b352ffc5b498a21b43e6d687aacf7dc794"
       ]
     }
   },

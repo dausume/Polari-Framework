@@ -3,6 +3,8 @@
 """@module mech.custom.freecad.native_extrusions
 Native rectangular B-slot extrusion features; expressions retain row dimensions.
 Supports one column of square cells (2020, 2040, 2060, 2080).
+Optional recess/recess_depth expressions reproduce the source face cuts.
+Supply both for a recessed profile; omit both for existing unrecessed callers.
 Geometry derivation/provenance: reference/mfx-1/SOURCE.json.
 """
 import math
@@ -46,4 +48,16 @@ def build(doc,group,p,cells=1):
             pieces.append(box(t,f'{W}-{cw}',f'{side}*({W}/2-{t}/2)-{t}/2',f'({cy})-({W}-{cw})/2'))
             for end in [-1,1]:pieces.append(box(length,st,f'{side}*({W}/2-({length})/2)-({length})/2',f'({cy})+{end}*({inner}-{st}/2)-{st}/2'))
     o=group.newObject('Part::Cut','ExtrusionProfile');o.Base=fuse(pieces);o.Tool=bores[0] if len(bores)==1 else fuse(bores);o.Refine=True
+    if ('recess' in p)!=('recess_depth' in p):raise ValueError('Both recess dimensions are required')
+    if 'recess' in p:
+        # Source extrusion.scad removes a rectangle centered on each face,
+        # width recess_depth*2 normal to the face and recess along it.
+        cuts=[];rw=p['recess'];rd=p['recess_depth']
+        for i in range(cells):
+            cy=f'{i}*{W}+({W}-{H})/2'
+            for angle,co,si in [(0,1,0),(90,0,1),(180,-1,0),(270,0,-1)]:
+                x=f'({W}/2-({rd}))*{co}-(-({rw})/2)*{si}'
+                y=f'({cy})+({W}/2-({rd}))*{si}+(-({rw})/2)*{co}'
+                cuts.append(box(f'2*({rd})',rw,x,y,angle))
+        cut=group.newObject('Part::Cut','RecessedExtrusion');cut.Base=o;cut.Tool=fuse(cuts);cut.Refine=True;o=cut
     doc.recompute();return o

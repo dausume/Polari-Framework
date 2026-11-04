@@ -30,6 +30,10 @@
         }
       ],
       "profile": "E2020t",
+      "profile_recess_mm": [
+        7.2,
+        0.5
+      ],
       "profile_slot_internal_mm": 11,
       "profile_slot_opening_mm": 6.2,
       "profile_spar_mm": 1.5,
@@ -66,6 +70,7 @@
         }
       ],
       "profile": "E2020",
+      "profile_recess_mm": null,
       "profile_slot_internal_mm": 12,
       "profile_slot_opening_mm": 6,
       "profile_spar_mm": 2,
@@ -102,6 +107,7 @@
         }
       ],
       "profile": "E2020",
+      "profile_recess_mm": null,
       "profile_slot_internal_mm": 12,
       "profile_slot_opening_mm": 6,
       "profile_spar_mm": 2,
@@ -112,7 +118,7 @@
     }
   ],
   "save_reopen_volumes_match": true,
-  "scope": "Native source-derived geometry controls, no grub screws or force/capacity claim. E2020t is a distinct upstream profile, not silently substituted for catalogue E2020. Recess/corner-hole details not represented by the native extrusion helper remain a limitation.",
+  "scope": "Native source-derived geometry controls, including E2020t face recesses; no grub screws or force/capacity claim. E2020t is a distinct upstream profile, not silently substituted for catalogue E2020. No independent OpenSCAD/workbench equivalence is claimed.",
   "step_reimport_valid": true,
   "step_solids": 9
 }

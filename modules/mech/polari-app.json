@@ -124,7 +124,8 @@
    "custom/freecad/mathshapes_iso_thread",
    "custom/freecad/mathshapes_comparison",
    "custom/freecad/native_runner",
-   "custom/freecad/runner_capture_probe"
+   "custom/freecad/runner_capture_probe",
+   "custom/freecad/extrusion_recess_probe"
   ]
  },
  "classes": [

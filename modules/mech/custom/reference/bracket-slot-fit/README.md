@@ -23,8 +23,7 @@ All nine native bodies are valid single solids; the two beams do not overlap
 in any control. STEP reimports as nine valid solids, saved-model volumes survive
 reopening, and two clean-profile STEP/COMPARE outputs are byte-identical.
 
-This measures the native source-derived representations. The extrusion helper
-does not model recess/corner-hole details; no independent OpenSCAD or workbench
-equivalence is claimed. There are no grub screws, preload, capacity or solved
+This measures the native source-derived representations. E2020t includes its 7.2 × 0.5-mm face recesses. No independent OpenSCAD or
+workbench equivalence is claimed. There are no grub screws, preload, capacity or solved
 Assembly DOF claims here. E2020t is a distinct upstream profile and is not
 silently substituted for the catalogue's E2020 or the desk's current members.
