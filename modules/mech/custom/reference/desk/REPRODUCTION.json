@@ -1,43 +1,22 @@
 {
-  "date": "2026-11-04T14:18:00.233677+00:00",
-  "clean_profile_repeat": {
-    "desk-proto.step": {
-      "equal": true,
-      "sha256": [
-        "155ce37a3f7663ebbd5660f692c5b11bc0e81bfc1477baa75bb80b0f52e2c8f0",
-        "155ce37a3f7663ebbd5660f692c5b11bc0e81bfc1477baa75bb80b0f52e2c8f0"
-      ]
-    },
-    "COMPARE.json": {
-      "equal": true,
-      "sha256": [
-        "65251403719af4363a232233dbc47b2927fb95ce5a10dd8e70c99b177dffd4d0",
-        "65251403719af4363a232233dbc47b2927fb95ce5a10dd8e70c99b177dffd4d0"
-      ]
-    },
-    "CUT_LIST.csv": {
-      "equal": true,
-      "sha256": [
-        "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
-        "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
-      ]
-    },
-    "PRINT_LIST.csv": {
-      "equal": true,
-      "sha256": [
-        "8c71946ed62dcd44c630f125b6794c9a5c3e0b3ca5c6a82e2a9dc7b64a5d6de9",
-        "8c71946ed62dcd44c630f125b6794c9a5c3e0b3ca5c6a82e2a9dc7b64a5d6de9"
-      ]
-    }
+  "date": "2026-11-04T14:25:53.456360+00:00",
+  "clean_profile_repeat_equal": {
+    "desk-proto.step": "37b08bff296ac11e81ffdf2badb8c18273fe30dcbe7b144feca0773518c29b4a",
+    "COMPARE.json": "3c419540b0fca69b85bd918fc5fd4df1ca8154677ac7d4b860614ff19f42f735",
+    "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "PRINT_LIST.csv": "8c71946ed62dcd44c630f125b6794c9a5c3e0b3ca5c6a82e2a9dc7b64a5d6de9"
   },
   "saved_model_edit": {
-    "GridX": 1,
-    "GridY": 2,
-    "CassetteRows": 2,
-    "HeightUnits": 3,
-    "bin_count": 4,
-    "bin_envelope_height_mm": 25,
-    "print_quantity": 4,
+    "FrameFamily": 1,
+    "DeskWidth": 1400,
+    "selected_profile": "extrusion-2040",
+    "link_count": 12,
+    "frame_envelope_mm": [
+      1400,
+      600,
+      732
+    ],
+    "cut_total_mm": 10448,
     "passed": true
   },
   "gui_verified": false,

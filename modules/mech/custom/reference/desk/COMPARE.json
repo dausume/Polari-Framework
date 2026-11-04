@@ -9,6 +9,19 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -44,6 +57,63 @@
     "profile_geometry_total_mm": 9808.0,
     "slide_width_mm": 12.700000000000003
   },
+  "frame2040": {
+    "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 9648.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 1,
+    "frame_profile_labels": [
+      "extrusion-2040"
+    ],
+    "frame_section_mm": [
+      20,
+      40.0
+    ],
+    "plate_bbox_mm": [
+      83.99999999999999,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
+      ]
+    ],
+    "profile_geometry_total_mm": 9648.0,
+    "slide_width_mm": 12.700000000000003
+  },
   "grid": {
     "bin_demand": 18,
     "bin_gap_to_next_row_mm": 23.749999900000006,
@@ -53,6 +123,19 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       125.99999999999999,
       84.0
@@ -89,7 +172,6 @@
     "slide_width_mm": 12.700000000000003
   },
   "limitations": [
-    "Frame is 2020 only; 2040 option not implemented",
     "Brackets, T-nuts and mounting holes not yet modeled",
     "Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved",
     "Cassette side panels are envelopes without joint design",
@@ -107,6 +189,19 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -151,6 +246,19 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -195,6 +303,19 @@
     "bin_solids": 12,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -239,6 +360,19 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       84.0,
       126.0
@@ -283,6 +417,19 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -327,6 +474,19 @@
     "bin_solids": 6,
     "cut_parts": 12,
     "cut_total_mm": 9808.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       42.0,
       84.0
@@ -371,6 +531,19 @@
     "bin_solids": 18,
     "cut_parts": 12,
     "cut_total_mm": 10608.0,
+    "frame_envelope_mm": [
+      1400.0,
+      600.0,
+      732.0000000000003
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
