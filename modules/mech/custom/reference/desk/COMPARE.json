@@ -22,6 +22,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1013.6,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -79,6 +92,19 @@
       20,
       40.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1013.6,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 387.0,
+        "slide_rear_to_frame": 220.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -136,6 +162,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 971.6,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 209.0,
+        "drawer_rear_to_frame": 449.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       125.99999999999999,
       84.0
@@ -202,6 +241,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1007.6,
+        "cassette_top_to_desktop": 393.75,
+        "drawer_depth_within_cassette": 161.0,
+        "drawer_rear_to_frame": 401.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -259,6 +311,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1013.6,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -316,6 +381,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1013.6,
+        "cassette_top_to_desktop": 472.5,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -373,6 +451,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1027.0,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       84.0,
       126.0
@@ -430,6 +521,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1013.6,
+        "cassette_top_to_desktop": 465.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
@@ -487,6 +591,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1055.6,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 209.0,
+        "drawer_rear_to_frame": 449.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       42.0,
       84.0
@@ -544,6 +661,19 @@
       20,
       20.0
     ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1213.6,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
     "plate_bbox_mm": [
       83.99999999999999,
       126.0
