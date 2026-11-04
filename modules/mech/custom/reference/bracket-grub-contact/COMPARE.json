@@ -1,0 +1,81 @@
+{
+  "baseline": [
+    {
+      "gap_mm": 8.881784197001252e-16,
+      "member": "XMember",
+      "nominal_thread_pilot_overlap_mm3": 18.72507031264032,
+      "overlap_mm3": 0.0,
+      "screw": "ScrewX"
+    },
+    {
+      "gap_mm": 8.881784197001252e-16,
+      "member": "YMember",
+      "nominal_thread_pilot_overlap_mm3": 18.725070312640323,
+      "overlap_mm3": 0.0,
+      "screw": "ScrewY"
+    }
+  ],
+  "basis": "Pinned extrusion_bracket.scad screw depth=(profile width-central square)/2; standard M4x6 screw seats at core.",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "gap_tolerance_mm": 1e-07,
+  "gui_verified": false,
+  "overinsert_1mm": [
+    {
+      "gap_mm": 9.155133597044473e-16,
+      "member": "XMember",
+      "nominal_thread_pilot_overlap_mm3": 16.73343146995824,
+      "overlap_mm3": 9.473865345981702,
+      "screw": "ScrewX"
+    },
+    {
+      "gap_mm": 9.930136612989092e-16,
+      "member": "YMember",
+      "nominal_thread_pilot_overlap_mm3": 16.733431469958283,
+      "overlap_mm3": 9.473865345981698,
+      "screw": "ScrewY"
+    }
+  ],
+  "overlap_tolerance_mm3": 1e-07,
+  "parameters": {
+    "CoreDepth": 6.1,
+    "HolePositionX": 13.5,
+    "HolePositionY": 13.5,
+    "Insertion": 0,
+    "ScrewLength": 6
+  },
+  "saved_volumes_match": true,
+  "scope": "Smooth nominal screws against native source-derived E2020t. Pilot/thread overlap is intentional, not a contact error. No thread engagement profile, preload, force, capacity or desk attachment acceptance.",
+  "step_valid_solids": 5,
+  "volumes_mm3": {
+    "InnerBracket": 1610.281931605658,
+    "ScrewX": 66.95197078300505,
+    "ScrewY": 66.95197078300505,
+    "XMember": 6750.948143584692,
+    "YMember": 3503.656631480664
+  },
+  "withdraw_1mm": [
+    {
+      "gap_mm": 1.0000000000000009,
+      "member": "XMember",
+      "nominal_thread_pilot_overlap_mm3": 14.927408393226049,
+      "overlap_mm3": 0.0,
+      "screw": "ScrewX"
+    },
+    {
+      "gap_mm": 1.0000000000000009,
+      "member": "YMember",
+      "nominal_thread_pilot_overlap_mm3": 14.927408393226024,
+      "overlap_mm3": 0.0,
+      "screw": "ScrewY"
+    }
+  ]
+}
