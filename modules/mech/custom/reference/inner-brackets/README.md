@@ -39,5 +39,8 @@ The probe checks that each catalogue hole cylinder coincides in full volume
 with exactly one independently source-derived pilot cylinder and leaves zero
 material. CATALOGUE.json also records the four fastening-mode conflicts in the
 still-legacy mfx-1 fixture. Analysis `ok` means execution succeeded; acceptance
-requires inspecting `conflict_count`, which is four here. Fixture integration
-and direct grub-screw engagement checks remain outstanding.
+requires inspecting `conflict_count`, which is four here. Fixture integration and geometric verification of grub seating/contact remain
+outstanding. Direct-grub fit checks now use each leg's explicit fastener_feature
+mapping, reject wrong thread keys/head styles, and evaluate engagement in the
+bracket material. Engagement is bounded by min(screw length, threaded depth);
+this is not a claim that the screw actually seats at that depth.

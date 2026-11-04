@@ -48,7 +48,7 @@
   "source": "offline real seed rows through named AnalysisDefinition calls",
   "source_sha256": {
     "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
-    "mech_catalog_seed.py": "099bb0b530f5dd0f3e4c44e26ab80716fbcf00d9c81f2fad00d6ca84b0d3e037",
+    "mech_catalog_seed.py": "d1e4925d212d8d28866af3c99695de899ab7ee77aea819d4bb7c0dcacf4f1361",
     "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
     "mech_motion_seed.py": "571d65d74e445ab00f4ce38e7b58c23f6650110931f26492a76b0f82aa2a1f94"
   },
@@ -70,6 +70,7 @@
           ],
           "basis": "cited",
           "dims_json": {
+            "fastener_feature": "bracket-inner-20:hole:0",
             "length": 21,
             "slot_w": 6,
             "thickness": 4.7
@@ -134,6 +135,7 @@
           ],
           "basis": "cited",
           "dims_json": {
+            "fastener_feature": "bracket-inner-20:hole:1",
             "length": 16,
             "slot_w": 6,
             "thickness": 4.7
@@ -252,6 +254,7 @@
           ],
           "basis": "cited",
           "dims_json": {
+            "fastener_feature": "bracket-inner-40:hole:0",
             "length": 27,
             "slot_w": 10,
             "thickness": 8.5
@@ -316,6 +319,7 @@
           ],
           "basis": "cited",
           "dims_json": {
+            "fastener_feature": "bracket-inner-40:hole:1",
             "length": 28,
             "slot_w": 10,
             "thickness": 8.5

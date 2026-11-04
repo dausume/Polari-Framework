@@ -1049,7 +1049,8 @@ def import_brackets(b):
         for i, (ax, org, length) in enumerate(legs):
             feats.append(_feature(vname, 'leg:%d' % i, 'slot', key, 'rider', org, ax,
                                   length, {'slot_w': row['slot_w'],
-                                           'length': length, 'thickness': row['thickness']}, ('tz',)))
+                                           'length': length, 'thickness': row['thickness'],
+                                           'fastener_feature': vname + ':hole:%d' % i}, ('tz',)))
             hole, axis = holes[i]
             feats.append(_feature(vname, 'hole:%d' % i, 'thread', tk, 'female', hole,
                                   axis, row['thickness'],
