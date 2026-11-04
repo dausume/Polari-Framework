@@ -1,112 +1,228 @@
 {
-  "pad": {
-    "comparison": {
-      "pad_delta_volume_mm3": {
-        "polari": 2000.0,
-        "freecad": 2000.0000000000018,
-        "tolerance": 1e-08,
-        "verdict": "pass",
-        "note": "grid-sample (N=72); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form"
-      },
-      "total_volume_mm3": {
-        "polari": 14530.864197530864,
-        "freecad": 14566.370614359173,
-        "tolerance_relative": 0.02,
-        "note": "Polari parent cylinder volume is sampled; FreeCAD is analytic",
-        "relative_error": 0.002437560993629283,
+  "corrected_seed_rows": [],
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "evidence_sha256": {
+    "mathshapes-iso-thread/COMPARE.json": "b00eb9ad1a48e90660d162d6fba4534c23e386204dcdd74ce4a236b08b2538d6",
+    "mathshapes-iso-thread/REFERENCE.json": "d034b57b32f5095a32c8c181d7ef450b03073220d9d7438e736d515778e7e802",
+    "mathshapes-pad/COMPARE.json": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
+    "mathshapes-pad/INPUT.json": "2b8ad443d99135cb11edfc2555461abcfe800a27a90bf50cfa56eaf83c124f41",
+    "mathshapes-pad/REFERENCE.json": "087073ecff9dc5b90497e770d79a039872ec91e8314fb628c09107434cc0c14c",
+    "mathshapes-thread/COMPARE.json": "50691b495f6a567a373ab335eecafaa6ad6aef5d4fe43e6a0f69b8acd58b443a",
+    "mathshapes-thread/INPUT.json": "c30528b77c09de18d29bcd099f88ab1335de6ceb4513c38577de310b34477c1f",
+    "mathshapes-thread/REFERENCE.json": "51fca13f60f187a6461f4413c532a47185523a9c5e1a57fc468dcec2066c7451"
+  },
+  "generator_sha256": "28e526df6df2605cee71458c1f341c52af86354286b2bdf0b73ccf7e364f4d29",
+  "gui_verified": false,
+  "internal_thread": {
+    "actual_seed_field": {
+      "analytic_rectangular_band_mm3": 124.25068059986003,
+      "iso_profile_note": "The actual seed uses a constant radial band and constant axial duty: rectangular, not ISO 68-1 flanks.",
+      "iso_profile_verdict": "not-iso-profile",
+      "major_diameter_mm": {
+        "freecad": 5.000028190466811,
+        "polari": 5.0,
+        "tolerance": 0.01,
         "verdict": "pass"
       },
-      "step_reimport_delta_mm3": 1.8189894035458565e-12,
-      "spreadsheet_side_10_delta_mm3": 500.00000000000546
-    },
-    "reference_path": "../mathshapes-pad/REFERENCE.json",
-    "reference_sha256": "087073ecff9dc5b90497e770d79a039872ec91e8314fb628c09107434cc0c14c",
-    "comparison_sha256": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc"
-  },
-  "thread": {
-    "comparison": {
+      "minor_diameter_mm": {
+        "freecad": 4.1339608894861435,
+        "polari": 4.134,
+        "tolerance": 0.01,
+        "verdict": "pass"
+      },
+      "pitch_mm": {
+        "freecad": 0.8000000000000007,
+        "polari": 0.8,
+        "tolerance": 1e-05,
+        "verdict": "pass"
+      },
       "removed_volume_mm3": [
         {
-          "grid": 48,
-          "polari": 111.1111111111111,
-          "freecad": 124.26293553902039,
-          "tolerance_relative": 0.02,
-          "relative_error": 0.10583867482978802,
-          "verdict": "diverges",
-          "note": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
           "cell_edges_mm": [
             0.4166666666666667,
             0.4166666666666667,
             0.8333333333333334
           ],
+          "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence.",
+          "freecad": 124.26293553902039,
+          "grid": 48,
           "groove_axial_width_mm": 0.4,
-          "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence."
+          "note": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+          "polari": 111.1111111111111,
+          "relative_error": 0.10583867482978802,
+          "tolerance_relative": 0.02,
+          "verdict": "diverges"
         },
         {
-          "grid": 64,
-          "polari": 132.8125,
-          "freecad": 124.26293553902039,
-          "tolerance_relative": 0.02,
-          "relative_error": 0.0688022089925191,
-          "verdict": "diverges",
-          "note": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
           "cell_edges_mm": [
             0.3125,
             0.3125,
             0.625
           ],
+          "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence.",
+          "freecad": 124.26293553902039,
+          "grid": 64,
           "groove_axial_width_mm": 0.4,
-          "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence."
+          "note": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+          "polari": 132.8125,
+          "relative_error": 0.0688022089925191,
+          "tolerance_relative": 0.02,
+          "verdict": "diverges"
         },
         {
-          "grid": 80,
-          "polari": 135.00000000000003,
-          "freecad": 124.26293553902039,
-          "tolerance_relative": 0.02,
-          "relative_error": 0.08640601008180789,
-          "verdict": "diverges",
-          "note": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
           "cell_edges_mm": [
             0.25,
             0.25,
             0.5
           ],
+          "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence.",
+          "freecad": 124.26293553902039,
+          "grid": 80,
           "groove_axial_width_mm": 0.4,
-          "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence."
+          "note": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+          "polari": 135.00000000000003,
+          "relative_error": 0.08640601008180789,
+          "tolerance_relative": 0.02,
+          "verdict": "diverges"
         }
       ],
-      "minor_diameter_mm": {
-        "polari": 4.134,
-        "freecad": 4.1339608894861435,
-        "tolerance": 0.01,
-        "verdict": "pass"
-      },
+      "step_reimport_delta_mm3": 1.1796748395909162e-06,
+      "sweep_vs_analytic_relative_error": 9.863076082313896e-05
+    },
+    "dimensional_comparisons": {
       "major_diameter_mm": {
+        "freecad": 5.057803321477744,
         "polari": 5.0,
-        "freecad": 5.000028190466811,
+        "tolerance": 0.01,
+        "verdict": "diverges"
+      },
+      "minor_diameter_mm": {
+        "freecad": 4.133972946409463,
+        "polari": 4.134,
         "tolerance": 0.01,
         "verdict": "pass"
       },
       "pitch_mm": {
+        "freecad_max": 0.7999988361383219,
+        "freecad_min": 0.7999988180670385,
+        "intervals": 47,
         "polari": 0.8,
-        "freecad": 0.8000000000000007,
         "tolerance": 1e-05,
         "verdict": "pass"
-      },
-      "analytic_rectangular_band_mm3": 124.25068059986003,
-      "sweep_vs_analytic_relative_error": 9.863076082313896e-05,
-      "iso_profile_verdict": "not-iso-profile",
-      "iso_profile_note": "The actual seed uses a constant radial band and constant axial duty: rectangular, not ISO 68-1 flanks.",
-      "step_reimport_delta_mm3": 1.1796748395909162e-06
+      }
     },
-    "reference_path": "../mathshapes-thread/REFERENCE.json",
-    "reference_sha256": "51fca13f60f187a6461f4413c532a47185523a9c5e1a57fc468dcec2066c7451",
-    "comparison_sha256": "50691b495f6a567a373ab335eecafaa6ad6aef5d4fe43e6a0f69b8acd58b443a"
+    "offset": "demo-m5-internal-thread",
+    "reason": "MathShapes uses a rectangular radial band with constant axial duty. The workbench metric tap uses sloping flanks and a rounded tip extending beyond nominal major radius; those are different fields. Grid sampling adds a separate discretization error.",
+    "verdict": "profile-and-sampling-divergence",
+    "workbench_metric_counterpart": {
+      "bore_volume_mm3": 536.8902036642392,
+      "diameter": "M5",
+      "dimension_table": {
+        "P": 0.8,
+        "tunEx": 510.0,
+        "tunIn": 510.0
+      },
+      "engine_version": [
+        "1",
+        "1",
+        "4",
+        "20260928 (Git shallow)",
+        "Unknown",
+        "2026/09/28 13:46:34",
+        "(HEAD detached at 4fd3bf320)",
+        "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+      ],
+      "full_tap_volume_mm3": 644.7950283164027,
+      "groove_volume_mm3": 107.90398071217999,
+      "gui_verified": false,
+      "length_mm": 40.0,
+      "major_diameter_mm": {
+        "freecad": 5.057803321477744,
+        "polari": 5.0
+      },
+      "minor_diameter_mm": {
+        "freecad": 4.133972946409463,
+        "polari": 4.134
+      },
+      "pitch_mm": {
+        "freecad_max": 0.7999988361383219,
+        "freecad_min": 0.7999988180670385,
+        "intervals": 47,
+        "polari": 0.8
+      },
+      "profile_reason": "MathShapes uses a rectangular radial band with constant axial duty. The workbench metric tap uses sloping flanks and a rounded tip extending beyond nominal major radius; those are different fields. Grid sampling adds a separate discretization error.",
+      "removed_volume_comparisons": [
+        {
+          "freecad_mm3": 107.90398071217999,
+          "grid": 48,
+          "method": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+          "polari_mm3": 111.1111111111111,
+          "relative_error": 0.02972207677384694,
+          "tolerance_relative": 0.02,
+          "verdict": "diverges"
+        },
+        {
+          "freecad_mm3": 107.90398071217999,
+          "grid": 64,
+          "method": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+          "polari_mm3": 132.8125,
+          "relative_error": 0.23083966989373905,
+          "tolerance_relative": 0.02,
+          "verdict": "diverges"
+        },
+        {
+          "freecad_mm3": 107.90398071217999,
+          "grid": 80,
+          "method": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+          "polari_mm3": 135.00000000000003,
+          "relative_error": 0.2511123232802244,
+          "tolerance_relative": 0.02,
+          "verdict": "diverges"
+        }
+      ],
+      "restore_volume_delta_mm3": 0.0,
+      "source_geometry": "screw_maker.py CreateInnerThreadCutter and FsFunctions/FSmakeScrewTap.py; measured as implemented, not ISO gauge certification",
+      "step_reimport_relative_error": 0.00011069023658454355,
+      "step_reimport_tolerance_basis": "knob: 0.1% round-trip volume check, separate from the handoff 2% field comparison",
+      "step_reimport_tolerance_relative": 0.001,
+      "step_reimport_volume_delta_mm3": 0.011943917153445227,
+      "workbench_type": "ScrewTap"
+    }
   },
-  "acceptance": {
-    "headless_models_generated": true,
-    "desktop_verified": false,
-    "iso_thread_profile_validated": false,
-    "note": "Thread reproduces the seed rectangular groove; sampled volume divergence and non-ISO flank profile are recorded, not passed off as ISO validation."
-  }
+  "planar_pad": {
+    "comparison": {
+      "pad_delta_volume_mm3": {
+        "freecad": 2000.0000000000018,
+        "note": "grid-sample (N=72); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+        "polari": 2000.0,
+        "tolerance": 1e-08,
+        "verdict": "pass"
+      },
+      "spreadsheet_side_10_delta_mm3": 500.00000000000546,
+      "step_reimport_delta_mm3": 1.8189894035458565e-12,
+      "total_volume_mm3": {
+        "freecad": 14566.370614359173,
+        "note": "Polari parent cylinder volume is sampled; FreeCAD is analytic",
+        "polari": 14530.864197530864,
+        "relative_error": 0.002437560993629283,
+        "tolerance_relative": 0.02,
+        "verdict": "pass"
+      }
+    },
+    "extent": {
+      "side": 2.0
+    },
+    "override_basis": "knob: handoff F explicitly requests side 2 cm",
+    "thickness_cm": 0.5
+  },
+  "units": "mm and mm^3; source MathShapes units are cm (scale 10)"
 }

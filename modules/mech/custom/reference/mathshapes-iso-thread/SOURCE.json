@@ -1,0 +1,1988 @@
+{
+  "url": "https://github.com/shaise/FreeCAD_FastenersWB",
+  "commit": "fddd07af422b7d3a69098b32333711c5eeae184c",
+  "licence": "GPL-2.0-only",
+  "licence_file": "LICENSE",
+  "files": {
+    "CountersunkHoles.py": {
+      "git_blob": "50f68e61597265e9997103f069bff418829512ac",
+      "sha256": "923c5213116457bec2a1a1bcb2fe6cd991ccf7bcec8ee27ecec6974bbbfb7943"
+    },
+    "DlgChangeParams.ui": {
+      "git_blob": "44865be034f071f20abcac0e1572edce3e38e8e4",
+      "sha256": "c47bc9503939ca563ea241fe522ea0d4bf534aa96ea425b73d2131656a5d818c"
+    },
+    "DlgCountersunkHoles.ui": {
+      "git_blob": "db0c012690c93c2e144a939acda9cd430aae2811",
+      "sha256": "03f025c864108bd8dbef98e521d527c0976d7fdc680509fbd2c3c9885f7dc071"
+    },
+    "FS3dpSettings.py": {
+      "git_blob": "390aa398d915574abc21681feda50c288227dad6",
+      "sha256": "70b02fb989f6cc472f339c39e2825ef00cd0fe685c9990a0d8390b0c70879ef0"
+    },
+    "FSAliases.py": {
+      "git_blob": "6a0ddf7cf981be6e1c5000253fa0a941eaa35da3",
+      "sha256": "11030d2bf4175948af9c0502b6c45adcf5e4082522eaad360c05529e28e7079e"
+    },
+    "FSChangeParams.py": {
+      "git_blob": "22d66a5e043cd9eff744473884f755956151ce08",
+      "sha256": "0deac0a24580c345dc0256ff4e6dd985c4b728b660968ba99a421e4db56e915f"
+    },
+    "FSScrewCalc.py": {
+      "git_blob": "e38e11ecb76db6218f7e5996959138b7c2f23f9d",
+      "sha256": "023f3684a91a4abe04afcb13acd02dc1eb3ba479a3e3a8f1e35a37b122b706fb"
+    },
+    "FSSearchCmd.py": {
+      "git_blob": "9b7add83a541c72083a4a7c49fd509eb85803b4d",
+      "sha256": "f0198c5c1ff629878257959cbab357b1390d325fa5f63b0a2e21a4a5b7a1e0f1"
+    },
+    "FSprefs.ui": {
+      "git_blob": "3c4185121d19086707fc5080d3091d52686e4e52",
+      "sha256": "6826a3815064528c215665c0301c9919ef7b8de0d1591346cdbdb2c19a7ef003"
+    },
+    "FSutils.py": {
+      "git_blob": "c08156284f4c36f974b3c7544de9f35282bbb044",
+      "sha256": "e41882a656c0daae17890c4cb94af09d8d8e4689226c67963379d1691e6fcd30"
+    },
+    "FastenerBase.py": {
+      "git_blob": "b54595008fed243962b177988900b6a525fb7e1d",
+      "sha256": "d59d47415b82b0ba14f2fafe0a6c6c585cd045145b3d889bcf203290bf1a5797"
+    },
+    "FastenersCmd.py": {
+      "git_blob": "79366669b6364373a02f0cd44bec863065ba2f1a",
+      "sha256": "89f3ef5d38bee30fed839168741c004e1a86cf88dc9310883a0b69e1f83d0abf"
+    },
+    "FsData/4pwti.csv": {
+      "git_blob": "385b523fab0a0626af78b015946c3da7ddc62780",
+      "sha256": "0e8c7d015d149fc5da3656252e3138e7da3a38c4a95406c4bfa821627c464fe8"
+    },
+    "FsData/DIN84def.csv": {
+      "git_blob": "528e7def28b4b9a9353f2fe43466b104e2aae8b8",
+      "sha256": "ea2ac76cde7d9753f3673ef208a668c3501ae73e6c96f67c591ab60b0f871537"
+    },
+    "FsData/DIN934.csv": {
+      "git_blob": "31ad11750f43a5fc6490e60f7581ee42a20ea812",
+      "sha256": "3d1216e8eaf75401cd79fe1b15e9e151b0f53ed601c1e9ac76953fae348c6269"
+    },
+    "FsData/DiaList.csv": {
+      "git_blob": "810d7f632b482277876700efd79ebd1ae8c1f737",
+      "sha256": "8a817cca6bd5f57a24dff4aeac0aba7ba6685231059b906f5c7952460bf64d43"
+    },
+    "FsData/GN505.4def.csv": {
+      "git_blob": "7539ac9b86c2c8ddb58e6e90a57ac6ce4329b6c5",
+      "sha256": "561ddcbb2608ba5cd4de7096ffd0e50b4b18d5a4c6a4bfd09548486cc84b65f2"
+    },
+    "FsData/GN505def.csv": {
+      "git_blob": "55c8c307b36e707bc04d38f4031f69257ddbde1e",
+      "sha256": "43b70a31ece4de409f09cfa182a39195f413960d805a4cd39df1c65a86b4c2cd"
+    },
+    "FsData/GN506def.csv": {
+      "git_blob": "834accc37fd9fc80691b2e3ed4088358ecd5bc2a",
+      "sha256": "d55b1ead3aec5980f8843f8f8d38e9b22168ee2332a50053f7b4b6aeb05e31d0"
+    },
+    "FsData/GN507def.csv": {
+      "git_blob": "602515d71c339c9cdeb2dcc51f536ca67278138b",
+      "sha256": "0d9c8ce2fccabdc060484aedfe2494cd5bba89609b34ebd7622d7ecca5ef9ef3"
+    },
+    "FsData/gost1144def.csv": {
+      "git_blob": "8ccb9e5d2ca9dc57f0f1cfd6e17e1a34a055afe7",
+      "sha256": "d03493b9d7d0dc7fdad197fdc04aac2cd2bb99e18c555334732918744ffe6699"
+    },
+    "FsData/gost11860def.csv": {
+      "git_blob": "124001ff0e1210ab4232a2fc4c70893bd9ee1c3f",
+      "sha256": "cea9d736ed011ecd67575b7e129c9533f6309e31cbe67a8228ee58eced0cc320"
+    },
+    "FsData/inch_fs_length.csv": {
+      "git_blob": "76cf420561183b6f838f73561c488a0318fa12df",
+      "sha256": "c3007cbb0d55adc1cfcc1b3136e675b4a8685e798e456c7d87c885707954dd12"
+    },
+    "FsData/inch_screw_hole_chart.csv": {
+      "git_blob": "22d32fd154c8f89129c1e7745ac7d6364dff2fe5",
+      "sha256": "977da817ee97fc983b0be1010793823c19543036a967d723cc3431c43e2af87b"
+    },
+    "FsData/iso10511def.csv": {
+      "git_blob": "94a1b27cda4153d931917050e1aeaed3c28b0bb9",
+      "sha256": "185bea6ba922260261a19ed4dde2b3c454a0321872b999dc070fd7b58041d6ce"
+    },
+    "FsData/iso10512def.csv": {
+      "git_blob": "dcb36bc2aefd91b197b6552a8b0b9bfdeb5e5e45",
+      "sha256": "d54a6e3a2c9f5743077918328c0227bec94e2abfcd9628cc1a25aedd4ed0a3dc"
+    },
+    "FsData/iso10513def.csv": {
+      "git_blob": "7db9edd178271b81fcbb49dc61c03ce0b27fd7ec",
+      "sha256": "33adbd80634760a3b78734b47566799529f35506ba101cf40c62aaaa0c7084d6"
+    },
+    "FsData/iso10642def.csv": {
+      "git_blob": "5a65b528f0b4b5125f8b62db03685cee4777417e",
+      "sha256": "0ba049a03049d0be61f34504586861b7347c922c5dc56d4cfcba4a5973adcc06"
+    },
+    "FsData/iso10663def.csv": {
+      "git_blob": "5c629f15825d5ad1b19d3f3194ad91c8cf015e2a",
+      "sha256": "53ea2c7aeae92f6156c5b986e9269ecd23d61fa1035e4a0eda9fb836663a0f77"
+    },
+    "FsData/iso10664def.csv": {
+      "git_blob": "285ce161abbc204b02dd11baacd67f8d3878772e",
+      "sha256": "abacf16b9c9a87af10a750310668c252c9c23cd63c7b52a3f6133404b6cd6855"
+    },
+    "FsData/iso1207def.csv": {
+      "git_blob": "86bfab8044e3fbff6ebc95b2ebe2cbe6f0321701",
+      "sha256": "d1bf1c5cff38b0bf26a8b7bd93638576d2637e9461b7521994875e9ea0f951f9"
+    },
+    "FsData/iso12125def.csv": {
+      "git_blob": "1cfbe536aecb9e1e4c8c322a01021724a227e4fe",
+      "sha256": "a6a3692d4c28b1baf66bef9741eca5e3ad83d26be7c311f5c4d1ef79e9e20a2a"
+    },
+    "FsData/iso12126def.csv": {
+      "git_blob": "9dc6d6ce5f5ceeb439e346ad60502437a0b2157c",
+      "sha256": "27d5ecca9fe3fca2687d45a2ecbde38755c7f8623b0d82b145aa97efc80bb674"
+    },
+    "FsData/iso1234def.csv": {
+      "git_blob": "4e658ae240d238c4d840a9624364ab4642b33d34",
+      "sha256": "58c19b240804732c74dd597eacd5187bc9ea8769dbfff4065a162b245e1e2d56"
+    },
+    "FsData/iso13337def.csv": {
+      "git_blob": "3b587b3801b59e68832e42d39af9cf98cd4e46a1",
+      "sha256": "b1280ac2d5fd30419f1cd00a677459f72fabd8b8357a7578e00c7b98e4f7b47a"
+    },
+    "FsData/iso14579def.csv": {
+      "git_blob": "6b2b38ed5a6d2cf9adb08932c6ed41b1fca74f12",
+      "sha256": "4e9107263d033a230ae10e5f0c0f072607b2e04c80294fce3af2fbcea4aa8d1f"
+    },
+    "FsData/iso14580def.csv": {
+      "git_blob": "160b3897737a602a8e0c478a4f4273d33308c3ad",
+      "sha256": "70295fa798fbf22af856624b8b6c34206efcdfe669e9e762045f4a166bc536e1"
+    },
+    "FsData/iso14581def.csv": {
+      "git_blob": "3e2e32571620524be28249774eabdaf87c61933a",
+      "sha256": "7a3e8696f8d181645fc683eaaaf3c8c08c1ae2e9abfa628a15572e42a86a5791"
+    },
+    "FsData/iso14582def.csv": {
+      "git_blob": "58ceedbdd62cb552b8db076aecde007514ee753f",
+      "sha256": "6b73f94bb1dd8d75238e9b77b4d1b6da4f0a51cbabf610a0e6013564a7988b65"
+    },
+    "FsData/iso14583def.csv": {
+      "git_blob": "8bfcde5f5a6a86882b51377ff2afbc50dc8579ca",
+      "sha256": "a4adbd7aad43ae60778363f908f8eac64bccf43164f75f0629f46d3c6f2559b7"
+    },
+    "FsData/iso14584def.csv": {
+      "git_blob": "e5880e03a81ba7672db4102a2a17a96661e99a5a",
+      "sha256": "f71e67ed3a2d4df85f2c6ca4459e83c2a562ea733d4190c3816ca84ce02cc130"
+    },
+    "FsData/iso1478def.csv": {
+      "git_blob": "cae511e84de143390f718ae4493cd4c5e0250edd",
+      "sha256": "89c6842e73d3698dc1af1b2dcad02ab6df0816d4d6106a241ddd277e07dc49e6"
+    },
+    "FsData/iso15071def.csv": {
+      "git_blob": "8854d52edbd181350e6cb481f5f59b44d8315e25",
+      "sha256": "bb9620fe7584d804764e7428c93e3574eb7c9dbd1e42ae421d1eb69720cfb47f"
+    },
+    "FsData/iso15072def.csv": {
+      "git_blob": "ef9311554ca2abef11497b169bfa0c48c27844ae",
+      "sha256": "ffa9907de5c6991c135ca3a6191befe8556981c4c69b9e2d87a1fa324faf6ed7"
+    },
+    "FsData/iso1580def.csv": {
+      "git_blob": "81ec3fc1b0549e3fa709d84f718db26ca6cf6f1c",
+      "sha256": "42a786c569e0df52e358de7b2c64bb0ea2c831cd8a4472d8153889be5acb6d11"
+    },
+    "FsData/iso2009def.csv": {
+      "git_blob": "ad42da083fe2f5d3fcf96cf259c78c2bc8b6751e",
+      "sha256": "cf17eb9c6878fd4008adb6f711ae41ad528b6918bbb9b68ec62f2a560decf294"
+    },
+    "FsData/iso21670def.csv": {
+      "git_blob": "a7fcbe8dee3a749840ade0fd35ed57831435831b",
+      "sha256": "e74d3fa050f5384d710e771c2b3deffb5ff1c8a53e1c0b9ba79774d6b49eb583"
+    },
+    "FsData/iso2338def.csv": {
+      "git_blob": "a0343910cbc863a62cf6bbdd4e3e37ec7ab5e9df",
+      "sha256": "2312436ebe617ce63f4d12d5c6efced648b5715fa8ecef0b1d4a211c74438e2f"
+    },
+    "FsData/iso2339def.csv": {
+      "git_blob": "b5d01bdacb221f76068150bf6efcfb81919cc015",
+      "sha256": "d2471fa75b7a0aadbf09d3056b422ce4dcd8d3504391ec6be62ceff96433d391"
+    },
+    "FsData/iso2340def.csv": {
+      "git_blob": "27ac86ad672b3b7c676f93f28c0b854f5bbbeca7",
+      "sha256": "00584bd0fc47c3902c8d58738c57fd6df349f8ba5f9a4113f358cfb36b6f3d3d"
+    },
+    "FsData/iso2341def.csv": {
+      "git_blob": "19405c395e7bae0ac41faa861309cc48de97a998",
+      "sha256": "fb02d4a906459c5a256796e3e4ffb0763d6b813005ae3b7e77a401ef71498ada"
+    },
+    "FsData/iso2342.csv": {
+      "git_blob": "36c7b53ad2fec0684a5142657426377a66736bca",
+      "sha256": "716efbc57310c1e2de7cf29e02bb85cd769f392084c368d68127474225fd2033"
+    },
+    "FsData/iso262def.csv": {
+      "git_blob": "bb8e18a7173c17b7aeb777fd6d24c9054768b164",
+      "sha256": "9f3d49d49714d6eba4404de62cddfd1aaab58701889c5e9c05376fa6b9e1664f"
+    },
+    "FsData/iso2936def.csv": {
+      "git_blob": "033089f863d441679279f4286324b2da133fd4fa",
+      "sha256": "f1cf39bc6d0fb026ab6544a29d663615269d2f367d343bc1d173b26d90287845"
+    },
+    "FsData/iso4014head.csv": {
+      "git_blob": "c996bd20a1f649282ae77ae34bfff40a97b481ca",
+      "sha256": "1983c656e0e4d8e56f1565dedc30b9bc8002c9c8cd92bae327a04de3abea6e48"
+    },
+    "FsData/iso4015def.csv": {
+      "git_blob": "c78a0efa95a824582ae4642a3e7a91934dce865b",
+      "sha256": "5bb18ceb5de427aa353252c742740804407a2041d19deca2c888156f276fad92"
+    },
+    "FsData/iso4016def.csv": {
+      "git_blob": "0e838e4438d6cbcf0dae0098832427a49f7a8cde",
+      "sha256": "4d4737198cb824b422328bef9f58d056128bfc9a1f3e5c5a622aada8d87e256d"
+    },
+    "FsData/iso4017head.csv": {
+      "git_blob": "fd371954e8ac4b03c275dccdf87c663ef38f4df1",
+      "sha256": "29d988b332675aa1b593471f800c88c3c63392c9ea2ca7b5b9fbd924fc7661ad"
+    },
+    "FsData/iso4018def.csv": {
+      "git_blob": "1df5791c4cd74819400f564db7e2b5a33800caed",
+      "sha256": "303d023fb0d99b5f4320f7165a9d1998a41d48035365a2f68df8cf2eeb20c8a7"
+    },
+    "FsData/iso4026def.csv": {
+      "git_blob": "476534127a17539b61f44a1015982d6a480bb783",
+      "sha256": "31e96a8f91f4fda164056d9c657b8880056d9ac94d5e151fc43011f05f81a107"
+    },
+    "FsData/iso4028def.csv": {
+      "git_blob": "383c6f8b247a977c9eddac2ccb6cf30b1f30f034",
+      "sha256": "f78eaf46a6d51fa4274a137382e7d6f68ba960fe86f2d08f21817247a1272ddf"
+    },
+    "FsData/iso4032def.csv": {
+      "git_blob": "8bca349ec44f89bfcfc1f7d2a467f335cd67cc31",
+      "sha256": "f932277db18b95ad519689f5b61114b4160209dcc1e59a2f20048c15b9c9de71"
+    },
+    "FsData/iso4033def.csv": {
+      "git_blob": "1e3245fa31dcdcb4ac98719406f04d3a1b44700b",
+      "sha256": "f4ac8efe8122dd9c76fafe598860a4161395bebab2843075a06919f9c306283e"
+    },
+    "FsData/iso4034def.csv": {
+      "git_blob": "a3262c0814e5daafa58c825099163ffd046f1f24",
+      "sha256": "478674bd90fe4439d55797ce5651bb503ea05a54dce3fe413400c3ff7486dc50"
+    },
+    "FsData/iso4035def.csv": {
+      "git_blob": "1dd8c86619778734684ffe052bd60cf2705c5dd7",
+      "sha256": "5da0b145ecba41968f8157fd9dd0323eb8176a3285431719a34fb11bbce79556"
+    },
+    "FsData/iso4036def.csv": {
+      "git_blob": "b398173f4cc6cb8b4d91406e9fe2fd3a07ebd03c",
+      "sha256": "cf5f84a36b694640940b707fa938015af67d2c74238b7e99d48e91c1e2fb4023"
+    },
+    "FsData/iso4161def.csv": {
+      "git_blob": "38315318c3fc908ab81a5efd9e31a33f8fe832e8",
+      "sha256": "75761a556a00f4927eb435c599154c23c9a03b28298e7bee77eb559ed2278a51"
+    },
+    "FsData/iso4162def.csv": {
+      "git_blob": "154c51df5f44476086cc706f4a887b76741f2d51",
+      "sha256": "98d832c15bf2de57cb59826a549fcb001830ee2629b125d0eb7eb77b2c964db2"
+    },
+    "FsData/iso4757def.csv": {
+      "git_blob": "f820e8fe447ba450a27ec8c6517eae922aa27c92",
+      "sha256": "36f962eed481767384248d092347e0af408cd445531a3395580c1a599ea08d58"
+    },
+    "FsData/iso4762def.csv": {
+      "git_blob": "1ae075b84e00bba60af65dfcabaf5da8a6b14a57",
+      "sha256": "b7620e4ac90cac13bc713236cfff37aced0dd7cabd674f8a3474a76f9e2a27da"
+    },
+    "FsData/iso4766def.csv": {
+      "git_blob": "0500946414e0ef966208687e6a3589a4ce44b9b2",
+      "sha256": "af91649f24b32ae2b2dd1ef968eae442816ad86f59324c1f932501e22ec8136c"
+    },
+    "FsData/iso68def.csv": {
+      "git_blob": "eca0cf613e5145edb9ee15ba1eca7a2d0a074283",
+      "sha256": "b2ef4aca97fba83df55afae07718c5960d813cc3eb1e191fb657e9ceee517007"
+    },
+    "FsData/iso7040def.csv": {
+      "git_blob": "19e9f7d635b762aac20be51e011fab0ffdb4fcd4",
+      "sha256": "0f5f4c80d24db227e664af166dd90c5b09fe42760f3ef8515dc989c434160bff"
+    },
+    "FsData/iso7041def.csv": {
+      "git_blob": "e00d2b93fb321597a18267a1da29d6b144e3a944",
+      "sha256": "a4fa7e144c390fc98e3bd10ced3a7256dafbf0df1e33200278268f1f2c16d486"
+    },
+    "FsData/iso7043def.csv": {
+      "git_blob": "b7519ed359adc8b192ee619a32afab49b1b7fe21",
+      "sha256": "a3f4a8e7bb88e022275b5b2c5203226e73e7293347d7332121d3e38cefb3aade"
+    },
+    "FsData/iso7044def.csv": {
+      "git_blob": "c4bd91a22d12e45c90dfe97435361c11886ab6fc",
+      "sha256": "a17986f91cbfd1417607ba26b7c01b361b01cf3cb3a4648b54fe97298fe55a66"
+    },
+    "FsData/iso7045def.csv": {
+      "git_blob": "d710468faf81e8e29d6434eba3eae5961379a7e3",
+      "sha256": "ea6cff4ab0069c9418c5261ba113f0bae39718eea2d1939e592a02cb1230e914"
+    },
+    "FsData/iso7046def.csv": {
+      "git_blob": "3a9ea47f669cb474390fea4c9857ba5f116ba50b",
+      "sha256": "83e53a6aa838e274847fbe58bc63d82929039e2ea2b8813394d315fca4bb9d79"
+    },
+    "FsData/iso7048def.csv": {
+      "git_blob": "2f520044d902a234c6ade3996b20f9759bbd9124",
+      "sha256": "48d1f6eb20153f04d0dfef2a1c61c7fb88ba9ddec25b811b9470462aa2deb6a8"
+    },
+    "FsData/iso7049head.csv": {
+      "git_blob": "5d93a0bb10f86223ed86b55bca77d4fc7a0a47c7",
+      "sha256": "cbcdc38688ef2eab26cf63bba3ce2de812eff97258a57d4947c0281e8fead774"
+    },
+    "FsData/iso7089def.csv": {
+      "git_blob": "7636e5284f8dda323d79aad441694a7611b9bf19",
+      "sha256": "ec31876ef1992b778c98df84570966f36d82719f75c36e658ff8bf75b8845e5b"
+    },
+    "FsData/iso7090def.csv": {
+      "git_blob": "834230de6cb53bae4a6897e5bedcf93f7ac8224b",
+      "sha256": "b6e7de0a53b922e76ab986403fc96c8034ef9bb3a8bfc42ebcfc8ca68a67defe"
+    },
+    "FsData/iso7091def.csv": {
+      "git_blob": "69fcef72af4498fccd57d5278a35327ecb863ca1",
+      "sha256": "ef3798f3a1e2a4734eafe07c36aed86b9b42cd442ce692528f16f7e63ee28422"
+    },
+    "FsData/iso7092def.csv": {
+      "git_blob": "5d28bb1b83871427afc36cc5575232be1b3347ff",
+      "sha256": "f310d73b6c436c9f231e779ec6f12a57a51c3b7ca9fe0d63c3ab445ee71f1632"
+    },
+    "FsData/iso7093def.csv": {
+      "git_blob": "159e31b57e98e9f72a802348205acb5034274d4f",
+      "sha256": "0da537ae078dd47365d960b1006fff4d22bb45d9e132e581ed41c9a8b3c75971"
+    },
+    "FsData/iso7094def.csv": {
+      "git_blob": "189f76d8b7afaf8c61ff3be27b68c94faa0901e1",
+      "sha256": "a2379a83d978dbb35326e61862f432d7a27f625550a05f4cbfe9f93a3eb71686"
+    },
+    "FsData/iso7379def.csv": {
+      "git_blob": "620c5f2e69a7c8180bf109afd29305a363564a3e",
+      "sha256": "2f1ecf1b96e64dae8258c2310c12ddc89d483a29c51ff58df64f7c971e77796c"
+    },
+    "FsData/iso7380def.csv": {
+      "git_blob": "9506f66d77483156007f031c65435bded4c2e355",
+      "sha256": "74fe0a67ba1a049c20e4e0bb4b0fcf20563a477c9fdad147368ddcde75782f48"
+    },
+    "FsData/iso7434def.csv": {
+      "git_blob": "758245944b0b29a31a03fad047b3dc5054d6e060",
+      "sha256": "1c4188ee398143452bdff9897e6fae41d8aa572771de31129f6b9b17e584891d"
+    },
+    "FsData/iso7435def.csv": {
+      "git_blob": "dddf580907cf9da36130d41d640ae29ee44f190d",
+      "sha256": "81423a4fadc38c0d537ab6ecec1f6580786cc046af6f0f2f67b89054e1ac8e57"
+    },
+    "FsData/iso7436def.csv": {
+      "git_blob": "03022b8cc38b0c1634c066ad7b8a311547237da6",
+      "sha256": "445600103a07659842d501dafe95f6dc0a43edaaae46a9723dca628e7918bea3"
+    },
+    "FsData/iso7719def.csv": {
+      "git_blob": "8a76230feda2fd5a79e5bea0e7b30c693b4938e7",
+      "sha256": "743d57006e3c693733801754278c95999f651a19271a1c122fc8b8cd6487052b"
+    },
+    "FsData/iso7720def.csv": {
+      "git_blob": "2ea1fe98a10a8cf032261bd9c33886f232df89c5",
+      "sha256": "30df4590e1cc4b8029d798e09b227326fbf16b778717f1a16e696022be0a0da9"
+    },
+    "FsData/iso8673def.csv": {
+      "git_blob": "456358a90bbda8d669ccc41bbcdae8ae44c31d79",
+      "sha256": "543335af6d2d1f624b899c360459d703e86b1011badf67c9d349e6b13a90454d"
+    },
+    "FsData/iso8674def.csv": {
+      "git_blob": "61c057df20f82dcf3cd67c3d75e9235606deb3fd",
+      "sha256": "c5b30b4c0cfa7cd656d7025a873c0b3d68c13fc947e200a453ec37bf80343afd"
+    },
+    "FsData/iso8675def.csv": {
+      "git_blob": "9b6b8a8daf771b9cd6b6a757263b35b5670ced5a",
+      "sha256": "8deea03547e20111363545e5854b99622ff96655c9479933bbaa2ef9f93fa805"
+    },
+    "FsData/iso8676def.csv": {
+      "git_blob": "f3795a902fb62a112e1cfa4cc16db9e0f0b706e1",
+      "sha256": "01e1c4baf770395539a9a3511cd6bcbb9af8c7455e1531218184e3dbff0beee8"
+    },
+    "FsData/iso8733def.csv": {
+      "git_blob": "99b2d1c7a7a5ec2f667df3df4f64e9b66556e235",
+      "sha256": "56532888baf5442ef56059a5e16f5784f91f2b9ed75017baf24f3445ca632f6e"
+    },
+    "FsData/iso8734def.csv": {
+      "git_blob": "7c712cf046450da3d03e34a51f8e0cb225148afc",
+      "sha256": "4dfe009e8da29df5700ff6fd9e50a9382ab2007ffd9ba9522648b7517a454305"
+    },
+    "FsData/iso8735def.csv": {
+      "git_blob": "8abaa3d0731a4ff0cbbe3864de7c3f6f6c73b7d6",
+      "sha256": "a854a60fa0e2fcd9a74de0424ee72c6070096008dab36f1bfe98477ac27c95cd"
+    },
+    "FsData/iso8736def.csv": {
+      "git_blob": "bcd308291e1fe4b9f4254039071fa9cba7c1b504",
+      "sha256": "17b76e637bc4fa8bb84b5125e9279e0735086f9b5a069c7a9069d6f4cd79942e"
+    },
+    "FsData/iso8737def.csv": {
+      "git_blob": "a0194e751af9db570fb60a39d66503e5734184f7",
+      "sha256": "b11ae0b088c59bdb8c006e2fc4b2b7c706c7e765e2592c1d95fccc783a4d3f9c"
+    },
+    "FsData/iso8738def.csv": {
+      "git_blob": "1720f9bc47365558238476e222fd3d40a5d73e3e",
+      "sha256": "81d3eebdc4539fdd77208cb4209c5c1aa419e20657529e81f8a4a2d579d080de"
+    },
+    "FsData/iso8739def.csv": {
+      "git_blob": "b03d54db29028e10bba751c7250e5857ae32db5f",
+      "sha256": "e8f8ccd76dd4bdb306ab97dbd472e64e06942869e289b416006961d2b2da8bb3"
+    },
+    "FsData/iso8740def.csv": {
+      "git_blob": "baa864871d9141a7b81960db3f6001ed9b0faf54",
+      "sha256": "9b26aa2f2488ae54076956171fa5c89635f17a3a429b93e2f2b37de9269e37e2"
+    },
+    "FsData/iso8741def.csv": {
+      "git_blob": "6b82612b477782223d1993d0056d437a19e9c020",
+      "sha256": "2a4ff36f13f35f3ed92f358860b4bb62df4b3e2ce163109a3206eea2e1838c91"
+    },
+    "FsData/iso8742def.csv": {
+      "git_blob": "7a998208127a8a8d63750c1609fef2c58535920c",
+      "sha256": "5063487d55e28bb2ce277b97d9e22b785371391645c41e1a076f34ede2eef765"
+    },
+    "FsData/iso8744def.csv": {
+      "git_blob": "131a97b26218f892a9e45c95e75d2c28d17ec527",
+      "sha256": "8d20cd2ca292377b6bb7b99d5bbd3e07f701fa2acd68e6fd1aeeeb23fa1e603e"
+    },
+    "FsData/iso8745def.csv": {
+      "git_blob": "4985a69c0f1b88e52f17530958eec4395508a90a",
+      "sha256": "dd4321961be47d061ac9c87a4f7660b71d3d7e190cad5ed35d326ec2d8b687aa"
+    },
+    "FsData/iso8746def.csv": {
+      "git_blob": "97c2f121fe87a6b4fcfdeaf2ffadb3f40faba320",
+      "sha256": "1bcdea2b200fcb473bacfe5879baa3823d1b4e0f9fbd42de65f7bfd69e4dd858"
+    },
+    "FsData/iso8747def.csv": {
+      "git_blob": "30bebca48ffe3463ed8303821d5624b55051bb95",
+      "sha256": "b89d0feb746df90dcba5e4056660a5666ecab850278c0d36f66ed72a1699fca6"
+    },
+    "FsData/iso8748def.csv": {
+      "git_blob": "e00fb1001e354f349c322e026bae06c6c2179cf3",
+      "sha256": "0ec101791a58578cc8fe20c6e790b9b7e2c07bebcf6172a65b1afc302f3ac6a7"
+    },
+    "FsData/iso8750def.csv": {
+      "git_blob": "460e6965179e42571476478d6a9f821dc0ff25b6",
+      "sha256": "c39a862368a40c271c74219b9859d90970eedb83b3e8aef0c584cb19414e79e0"
+    },
+    "FsData/iso8751def.csv": {
+      "git_blob": "ebe1509d80b33367541bfb61c57aec655b90678b",
+      "sha256": "cb2b39206ab8c9689d281fe948d6eed5483c9be77918a841c551826de4a29abc"
+    },
+    "FsData/iso8752def.csv": {
+      "git_blob": "24b4165014b24c371608ad0a9d4dbe52ab3bca9b",
+      "sha256": "6abb71bd0561aeac52a8a85206caae9e239a3bca45d056036781cd0d5656e768"
+    },
+    "FsData/iso8765def.csv": {
+      "git_blob": "f6924cb10e769f85f22d7f92a81212abe0df303b",
+      "sha256": "afdfb3f2953b7843cf1fda6179fa117f8099381ec24c3561dda0c0eeb2cbd50d"
+    },
+    "FsData/iso888length.csv": {
+      "git_blob": "4188eb13bb39476f637ecfd962b6beccc61f1343",
+      "sha256": "8f97af15364f8e1da35d7c0e455901ff7c48a55742a6eed2ea84de4f7dd12341"
+    },
+    "FsData/nyloc_def.csv": {
+      "git_blob": "e272796b10ec7758d7834ad305368abb0f43daa4",
+      "sha256": "e8ddf82bdf342de1a5af29df833de3151300652cb3cfbd4492a00ff63dc2f296"
+    },
+    "FsData/saej483a1def.csv": {
+      "git_blob": "d8c5f54f72fcc859064792b6e3f47d09ebedf944",
+      "sha256": "af1de921177ef965136a04cf6057e052651fc80c007afe3d667b0e231445ac51"
+    },
+    "FsData/saej483a2def.csv": {
+      "git_blob": "405f061af1a8d8b5e1b39c3391887ec621b3d45f",
+      "sha256": "1866a71db3586229fe95b494433c3d6c8a19c527840da820d242303560c41b40"
+    },
+    "FsData/GroundScrewdef.csv": {
+      "git_blob": "b16036a62060d1b962948f86bcee6f7ce920831c",
+      "sha256": "f567734ed7af17ce33f571e54c56f7c18d03428f1ed37c6508d29ec0716565b5"
+    },
+    "FsData/HeatInserts.csv": {
+      "git_blob": "cb0270b34a0113710d71a174dd47b87b9f7eb881",
+      "sha256": "967d69f73f9b28eec6a17258f8470f5fd7724d7412ff2880cdca26d739e9bac5"
+    },
+    "FsData/NFE27-619def.csv": {
+      "git_blob": "ea9d47de8b5d5ff5c0d876f20b45534c68108347",
+      "sha256": "24bdcae4a4390c2b9024c072c9606b38edc37c7d5dc9c1fcc6ff4fc3301633e9"
+    },
+    "FsData/PEMFasteners.csv": {
+      "git_blob": "81800b0983d78a7c0533c8d832204a057f9f9e9d",
+      "sha256": "645bda02909294d38b91cbb97f9b643c4f4712ae760676413a0f82082c40fbd4"
+    },
+    "FsData/PcbSpacer.csv": {
+      "git_blob": "8f7af70fb5c5df0a447b4587d7f82f2a7497de0f",
+      "sha256": "72c2cb8a82cc3dc1900b8ccc8b574e84c105a07b4b6112a2158e98465b935d4a"
+    },
+    "FsData/PcbStandoff.csv": {
+      "git_blob": "085a018b9eaa054014cb2ceb5acedb9598461a95",
+      "sha256": "28c9a5bb1305081d7e517aca2118e3006c4896d59d7223c94fa9fce347b51be3"
+    },
+    "FsData/Raised_countersunk_def.csv": {
+      "git_blob": "be1676332207848eef94448fad3f084dfba0a1f6",
+      "sha256": "e68472a81da3cd2f3e6186ab8a5a0a3875097096e8efdd7bab6ac5fbf24ba788"
+    },
+    "FsData/asmeb18.2.1.1def.csv": {
+      "git_blob": "207d5f5153db45d8472303bef7bf8877cc04419e",
+      "sha256": "c22a8d7d8d6bebfd93c7a6b26f17310b840f77ef37477f36e63735732138ce47"
+    },
+    "FsData/asmeb18.2.1.6def.csv": {
+      "git_blob": "4164b70b0168a83bae4ed0daad5ba9e92e0e5c64",
+      "sha256": "93c9575ee70799cd8bbd818cfb966f8ca8e6234bdae843f0c299f9723cc93b98"
+    },
+    "FsData/asmeb18.2.1.8def.csv": {
+      "git_blob": "def9b6b231fc90daa8bb08ce3c43c90e4d3047e9",
+      "sha256": "5858f7e729aa0201c976277739de4cbeed15df2e1eee850dc075d04fd09d549f"
+    },
+    "FsData/asmeb18.2.2.12def.csv": {
+      "git_blob": "f9f1b3138bed671ec9e9a6e1287470ccfefb3f3a",
+      "sha256": "034aa41e7fd6d57012a1a002552dad97b7d5f6c740f8413f35194c1140b43a4b"
+    },
+    "FsData/asmeb18.2.2.13def.csv": {
+      "git_blob": "7c322582588461f5cc7b5b7ffb79619b510f6602",
+      "sha256": "d29e6580e83c155ebe72cd4ce83f5dcf72cc1ccb375976e9d403f87223be02e8"
+    },
+    "FsData/asmeb18.2.2.1def.csv": {
+      "git_blob": "f2c831f07fd5dd029d6fe109784a4d210e6f5689",
+      "sha256": "b58bf883d3efe530f1e49866e8d0afa36b80938d7885397f69aab67a6b986e0c"
+    },
+    "FsData/asmeb18.2.2.2def.csv": {
+      "git_blob": "3649a29894c71b96be03c8229c6ed00a20b15a4b",
+      "sha256": "ee53063b160b85264822235414279d4c857e29f8b150d83711e8d3f0160bee8b"
+    },
+    "FsData/asmeb18.2.2.4def.csv": {
+      "git_blob": "5f8c3c4937aa38feb310548b9b25a00f280f203e",
+      "sha256": "a7d09e3ab94eeaefc7158ec6ad9576129c1bcb931b2db7009920ebc9ae6d888f"
+    },
+    "FsData/asmeb18.2.2.5def.csv": {
+      "git_blob": "774454b9014570b69ff02343a80ab56a1246f17e",
+      "sha256": "91b20d7a58a14bc6be93cc2fc38f5bd23b52ab17ef383d79ab24a6e3a5e1b828"
+    },
+    "FsData/asmeb18.21.1.12adef.csv": {
+      "git_blob": "f49a5c09630647faa0f54f90742fe453e3648f3e",
+      "sha256": "b7445ae894bb0734be8afd81e167219cc27b4c77c112c6a184caf3cdabf15a93"
+    },
+    "FsData/asmeb18.21.1.12bdef.csv": {
+      "git_blob": "8970f8d6ee30423b783104d329095ce346bb507d",
+      "sha256": "33448b66957b3d6144efc0a236943c8476a354ee2905f856ab35c085008cd5f5"
+    },
+    "FsData/asmeb18.21.1.12cdef.csv": {
+      "git_blob": "0a65b4bd55556d9d39975ead60556fe920461bb9",
+      "sha256": "8b361482b62db0446f9ad44b7434d0a5347cc22c9c2a5237219d25082bdf2389"
+    },
+    "FsData/asmeb18.3.1adef.csv": {
+      "git_blob": "e18e21abf2176dded7e8e56b2422c03f53fc3d4d",
+      "sha256": "7439e08f1b75edced92f6b916d0f709bbac5f26e3155449a35a4e6031d2b1ee5"
+    },
+    "FsData/square_nut_def.csv": {
+      "git_blob": "ae0f755aba871be35e3668af73220e6f8f2676d7",
+      "sha256": "63712fad1fbca4b58d77ab3b470a949342ab9c2e18e751a6bf8c642bbae914ef"
+    },
+    "FsData/standard_diameters.csv": {
+      "git_blob": "3ccf13e2c1ad29769b83e757c29165585388e90c",
+      "sha256": "7bb26984188c76767c47fac6351fd9cc69bc56941137ac3d8b1758a000c8d017"
+    },
+    "FsData/tuningTable.csv": {
+      "git_blob": "bbfd0d6520582d63238eb2338bc5eb751b249279",
+      "sha256": "ccd5ea242b09829806b25799d0a035885cb7162671d47d14851f0326466cc0b5"
+    },
+    "FsData/wn14xxdef.csv": {
+      "git_blob": "eeaf7d30bf2c7dcc1cfeddd46375555bb6817dbc",
+      "sha256": "1e5dfd76a94c4029305453f192d1922905e77b2934edef39c704618e052ce197"
+    },
+    "FsFunctions/FSmakeAllMetalFlangedLockNut.py": {
+      "git_blob": "3ebab3b5c4e0e43f64d97da5a778e6064b3e708e",
+      "sha256": "6b2cbd5add1ed9b8dc19f97894cce51a5f5d0d3a43b1a998c89f448d787df583"
+    },
+    "FsFunctions/FSmakeAllMetalLockNut.py": {
+      "git_blob": "b659798ff6f61418229cb32af30587aef533defc",
+      "sha256": "b09b79a5850c7e6b58b75d2bda2f8e1840bf4d41c7834e7684638ca38eeddd32"
+    },
+    "FsFunctions/FSmakeButtonHeadScrew.py": {
+      "git_blob": "402d0f6c2b406398b52320e88814dc9755d8e8fe",
+      "sha256": "20f4103d947ddcc0a7f492dbda045bbf4c50e159c6f0ff32dd69e1b587edf871"
+    },
+    "FsFunctions/FSmakeCarriageBolt.py": {
+      "git_blob": "c576b43221bd5b320148186209d85cc9c6d9a1c7",
+      "sha256": "8dc1587c1260ffd6dc95a8171dbd69d177777e18d850df2bc27cae50b30003ea"
+    },
+    "FsFunctions/FSmakeCastleNut.py": {
+      "git_blob": "c47471d56dcf2b8466a29660dcfec8c4b839672a",
+      "sha256": "73ac87349e885758823c54442ebef0d0efae30eb593f492fffd59457153deff3"
+    },
+    "FsFunctions/FSmakeCenterGroovedPin.py": {
+      "git_blob": "c7b31bd33062295a46c34875ab226afd8220986f",
+      "sha256": "09e993ca3f6f22fd1d5754f9baf1b07c6a57c00410932c4fa27ad1988cd45001"
+    },
+    "FsFunctions/FSmakeCheeseHeadScrew.py": {
+      "git_blob": "acbcc45aca65b3b6040c02d5516a42f8efe701d2",
+      "sha256": "216a4a3ae65ad048b29cd9e967e663bc39412a71b240c66a6000a058e0f1123b"
+    },
+    "FsFunctions/FSmakeClevisPin.py": {
+      "git_blob": "b686546c860f6297be7a81efcbc5264c2cc0b4d1",
+      "sha256": "234c575abdcd3b52e60ff13b25edc3a70231176f3609e7fded8dc963becffdbd"
+    },
+    "FsFunctions/FSmakeCoiledSpringPin.py": {
+      "git_blob": "6f8337c00f85231481b2f43d382365c9aa4f13a0",
+      "sha256": "89d8fec99f50146c04aadaab309f6689d62a41c89d6e2af1ae81fce3d3cc5e54"
+    },
+    "FsFunctions/FSmakeCountersunkHeadScrew.py": {
+      "git_blob": "80baad911da461a55fe66f0db5972f8f5748140f",
+      "sha256": "8f679b6c3e98e9bb2c998a6f242fd89655039d7ba40868fe4198674376228d2e"
+    },
+    "FsFunctions/FSmakeCskHeadGroovedPin.py": {
+      "git_blob": "52fe8f568941adee7c708582ca4cd7c6f7539d3b",
+      "sha256": "d2d9819cba74d272f31fefcbda0fe183497d83a04147c5c36fca6fda197fdb10"
+    },
+    "FsFunctions/FSmakeCupNut.py": {
+      "git_blob": "20f6c84f80a0e9013026334e3e464e53bd93cebf",
+      "sha256": "fa91fb377e37f84e3cadf628c2c6be48cd4329df905c46cb8e5c8235655da5fe"
+    },
+    "FsFunctions/FSmakeCylinderHeadScrew.py": {
+      "git_blob": "d075618624cc79e0d7a5bdc9c950dac5455ce37e",
+      "sha256": "cf4835b3f71305ef025d2350d563ac066fe94ca18dc49330b170ae973628904f"
+    },
+    "FsFunctions/FSmakeDowelPin.py": {
+      "git_blob": "23581838cc148012659f4103dfb6db501507b24e",
+      "sha256": "016d02ad5e4a27c64893b7647cd09f11d578194c3e199db34fca8ee16829c2a7"
+    },
+    "FsFunctions/FSmakeEClip.py": {
+      "git_blob": "855b2e6f203754c5c6b050f5c1466a7e571a4624",
+      "sha256": "6c3682fbd09756648d3b96650c8b097b6cc80523130abc7e5c9f58f01ab8fcca"
+    },
+    "FsFunctions/FSmakeExternalRetainingRing.py": {
+      "git_blob": "06324e0afcae23ef5851a66403517c8785de6ccb",
+      "sha256": "42d59f7850be23a6bfb9a313b26c1c9a0d3fb85c04465bda01fec777aff1d731"
+    },
+    "FsFunctions/FSmakeExternalThreadedTaperPin.py": {
+      "git_blob": "84883e2fe87ffbca007645eb9d3bbf0c5824ab1d",
+      "sha256": "4c7e1b063a742302ab94c263e41189c158db43bb89d3086a7ea0d30f4181ad89"
+    },
+    "FsFunctions/FSmakeFlangedButtonHeadScrew.py": {
+      "git_blob": "cb222493dabe4b58946bd8d6959183cfae339dfd",
+      "sha256": "cf85635d402b12a118d82f46ed132f2424fc8a68c26492cd77a46322c9178c38"
+    },
+    "FsFunctions/FSmakeFlangedNylocNut.py": {
+      "git_blob": "68873eca63f444e16fea940212c26653d23f0540",
+      "sha256": "41dad28501be0a7f3c24744897023d09d5aa65c34311811d85491e8d57ea1652"
+    },
+    "FsFunctions/FSmakeFlangedPanHeadScrew.py": {
+      "git_blob": "db5c9f1917e0365948fb46354af4a19955af5f28",
+      "sha256": "74c5adf6c62771c91b52180db900fce84a9cfd75c2197d559805b2095f18a9ef"
+    },
+    "FsFunctions/FSmakeFlangedSquareHeadBolt.py": {
+      "git_blob": "9bf8d847db38df0632ccaffa2e894238a4327e85",
+      "sha256": "193cd1065285b4025156ee11b763416bbacd54ceb25d195bdc86d3be3533a73b"
+    },
+    "FsFunctions/FSmakeGroovedParallelPin.py": {
+      "git_blob": "4117beb0735066dd59220d7db4bebcf202c6dfb1",
+      "sha256": "6e66c7fd57dbc2433f3408a3042482474552ed91f457b9f736c3dae97069bcd2"
+    },
+    "FsFunctions/FSmakeGroundScrew.py": {
+      "git_blob": "5ba6328094adb6eb14573fed0e70dca22795bdbe",
+      "sha256": "0156b6a24481c5e16b876f0d94b9eccfb1824a192b505aa36b2de9946b27dbc9"
+    },
+    "FsFunctions/FSmakeHeadlessClevisPin.py": {
+      "git_blob": "d8fdc99e8b58f05a70238fa82b80c9ce08db03e8",
+      "sha256": "595ee3c047d20485f1a2d0eb8dca7addd87c384035b568284fc67f9e19f65cfc"
+    },
+    "FsFunctions/FSmakeHeadlessScrew.py": {
+      "git_blob": "b8b02bc3a9dfabc1d4f74a07a080eaa57f240310",
+      "sha256": "3963113361efd9fa4a547d15ede88f6702321683efd2ee7839f9f9961d51b34c"
+    },
+    "FsFunctions/FSmakeHeatInsert.py": {
+      "git_blob": "91b7611fe515755b56c1ea957b3f55b855caa49e",
+      "sha256": "ee7fee9688a8baf864efbfdfd2d108f923dc35aa97b8e2f9b5d19d3377ed4e5e"
+    },
+    "FsFunctions/FSmakeHexHeadBolt.py": {
+      "git_blob": "08a80a78e695b1ee8aa012eea17c62e0efde2b7a",
+      "sha256": "0194cba5dcf2d4578b8ef96975ff878182e2b291f4b04d688c3a9e4d5fb2700e"
+    },
+    "FsFunctions/FSmakeHexHeadWithFlange.py": {
+      "git_blob": "dc9a68a0ef4c16f95acb320774f31cae969148b4",
+      "sha256": "10e7c4220d71669a1f1154dc60dc77a32f501b3027107231c171edb6c161dc7e"
+    },
+    "FsFunctions/FSmakeHexKey.py": {
+      "git_blob": "23e71bdd164ca0851f5005f3601b01fb75c05f74",
+      "sha256": "b792b20063d59e3c2aca87d455d5eeed467feda6ce57558187ca8b194fc39565"
+    },
+    "FsFunctions/FSmakeHexNut.py": {
+      "git_blob": "d7d58d294c131a323eafc6ac786d1680bc2e5732",
+      "sha256": "5cef3a43e9fb3ccadef35ac433b1105aad36479859c686ecefbd6c4b7cbac794"
+    },
+    "FsFunctions/FSmakeHexNutSpherical.py": {
+      "git_blob": "ad7d2e83f2e433faa0b18c345ae58af1e088dd9c",
+      "sha256": "56c6846fc9282ed2032fb0951b44780ab5278e416940d2763d7737810b7476c3"
+    },
+    "FsFunctions/FSmakeHexNutWFlange.py": {
+      "git_blob": "81b1f91645cffb5f22aa4adb1a34a12a6e3074da",
+      "sha256": "3c783091631dace3d1e4e6f3756cb7584e9eadeb6a31ddf11008f13c2c417b3f"
+    },
+    "FsFunctions/FSmakeInternalRetainingRing.py": {
+      "git_blob": "fddb5319b4c2251be0204b5c79446307c0097b62",
+      "sha256": "1989f55f5821a7e1fff8503778140455bc1c363b150ce99f0162eee334e9c6e6"
+    },
+    "FsFunctions/FSmakeInternalThreadedDowelPin.py": {
+      "git_blob": "05ee39d04d54fb41f88f8aec12d54079f15aa8b6",
+      "sha256": "a5d84eba09bf1912c4a8d8e1d466e467a314ab124ffb3ec8039d454f359677f4"
+    },
+    "FsFunctions/FSmakeInternalThreadedTaperPin.py": {
+      "git_blob": "953cc72040134a8e662096134680497f21be2034",
+      "sha256": "cbde403b3fedbebc89723777f6c476e3de3366be45b0d99854f6d274cd74e01a"
+    },
+    "FsFunctions/FSmakeNail.py": {
+      "git_blob": "1a0b783795e3e905659de29c2af3af7c62f66c89",
+      "sha256": "1353cc24fce0553a2b333aebd07f408a4269c56f30d50d23ca27ccb641f99446"
+    },
+    "FsFunctions/FSmakeNylocNut.py": {
+      "git_blob": "773940bd337beb95adc2877779f77c29f1423485",
+      "sha256": "5448c80af20a46a495e5e26c3a73a26a58a594e97caf969660ec15924f1d2428"
+    },
+    "FsFunctions/FSmakePCBSpacer.py": {
+      "git_blob": "1b2338f16e3eaa8991f35fbbc7280f799e0d1974",
+      "sha256": "2668b07939082e2ffbc849848234db676d76071535580548f7e508f73720126d"
+    },
+    "FsFunctions/FSmakePCBStandoff.py": {
+      "git_blob": "db1eafbb684eddb80d39a13bd095ffda813c0b1f",
+      "sha256": "ad1e0693f552fb55b0c5cb8eae938906053f897001a67b5926601124bc656c2b"
+    },
+    "FsFunctions/FSmakePEMPressNut.py": {
+      "git_blob": "677064f7017f7566cc5163b701c27669082adbf6",
+      "sha256": "7c185803611f74bc9e3b1aef5c16f57b39fee98a1844a6029ac6043831810147"
+    },
+    "FsFunctions/FSmakePEMStandoff.py": {
+      "git_blob": "6a60d47a07999bb2fc92b06087ebfd600ee74317",
+      "sha256": "5deeb504c7c45ad167b2749dc2b163ad5c601591c63a7f6062e25613d03299e3"
+    },
+    "FsFunctions/FSmakePEMStud.py": {
+      "git_blob": "3be314c01b83b604e7bd9e5d961188515f0fd9ef",
+      "sha256": "151ba7d9ce0e52f0f25c4a892ca7be609afcecf3c89f264bc643e438244d1188"
+    },
+    "FsFunctions/FSmakePalNut.py": {
+      "git_blob": "841334f92e51cab8ce69729895634439027a62cc",
+      "sha256": "308e90ee31cfb133d394f807186f4cdd7b579b6ec387809372a95ec6d9632c03"
+    },
+    "FsFunctions/FSmakePanHeadScrew.py": {
+      "git_blob": "b1833670544d76978044f85914ed2243de954ed3",
+      "sha256": "210a23d1f2a17229f70957a20553004f9e3aea600bbc13062fd712d246f9aa60"
+    },
+    "FsFunctions/FSmakePilotedGroovedDowelPin.py": {
+      "git_blob": "c79b11c0fc75fc0ac51a3c32b0f32792f75eed5e",
+      "sha256": "a6744ea05747a4697be20893be829869ccdd154f745aa81694ae607b2c35e3ee"
+    },
+    "FsFunctions/FSmakeRaisedCountersunkScrew.py": {
+      "git_blob": "84ffa6bf270e986954884a37ce2fe8aa46f37549",
+      "sha256": "f3b6df05a68c8ba3b368bbcfbba7605431cba0347474fd5b54be4a7619fa09d6"
+    },
+    "FsFunctions/FSmakeReducedShankHexHeadBolt.py": {
+      "git_blob": "5d955cc8e9ac2faab83ea75288c2daafa931c261",
+      "sha256": "14fec5c0e8dab1eebcc5321d718fb985c7ade12a780834405c6d932712332457"
+    },
+    "FsFunctions/FSmakeReverseTaperGroovedPin.py": {
+      "git_blob": "cead0b6e8713d78ee02a3120205e16e1c4f2d819",
+      "sha256": "2b297b331e8b8fbfc0c007c3fd55e69bdda5b170a2200132978741b3667de49e"
+    },
+    "FsFunctions/FSmakeRoundHeadGroovedPin.py": {
+      "git_blob": "fc79782adee7ec63f206e1a10fdd69cfbc23c45a",
+      "sha256": "8dca6d62d5ca783100efe7a04227ccb6720da61469115e8a8774004fdae22e0f"
+    },
+    "FsFunctions/FSmakeRoundHeadScrew.py": {
+      "git_blob": "83c2e5b52af7b0cc92946cf3f322274088f4ed57",
+      "sha256": "cc9845fd111d9e617a90734a8748d765406cbc8dd1299c404e935e5b588936a3"
+    },
+    "FsFunctions/FSmakeScrewDie.py": {
+      "git_blob": "4d6bf7734d71acf8728349ef15210898978e226e",
+      "sha256": "196fffdafceea2d468f306735aad5cd92ef553c93f173acd2a62c9baf493f2de"
+    },
+    "FsFunctions/FSmakeScrewTap.py": {
+      "git_blob": "b416ba482d9de7d5ff82e29bb9c7212ebb79551d",
+      "sha256": "c21a762eba3e21063e68e441277bdb6da2041c4f9125d23fb2c91ed5712b194c"
+    },
+    "FsFunctions/FSmakeSelfTappingScrew.py": {
+      "git_blob": "beb74da36ff3ef208f1b0acc609f5303fbaac40b",
+      "sha256": "07d64242df3d007d0f25442416a443f947c3dc820952d42c391e11ca2a6a0156"
+    },
+    "FsFunctions/FSmakeSetScrew.py": {
+      "git_blob": "aa585598aa0c95a5eba2d599cfda500d1db48aa6",
+      "sha256": "d013420bc85b9ae4c2b23d1efbbdb05bb391f8d407a1c1f80176008abc60178a"
+    },
+    "FsFunctions/FSmakeShoulderScrew.py": {
+      "git_blob": "3590e7b8b8d4dc54cab401e8c94eecd66f16dcdb",
+      "sha256": "0db83d70c1e79b79c49123cd7fda19d54ff4dd39235fe373c5979e699620b899"
+    },
+    "FsFunctions/FSmakeSlottedSpringPin.py": {
+      "git_blob": "38c3c0bddd66ae82561559c68dc44e716815d5ac",
+      "sha256": "c027e667d805edf13cda563d16fbc731e682d521ae1ecfc7e4efddb28c2a72a5"
+    },
+    "FsFunctions/FSmakeSphericalWasher.py": {
+      "git_blob": "8f6f21a66fa3bd88eec053d3bd1a32f62f6ced93",
+      "sha256": "65d813bb1919496d258fcb81594946ea31fadbdb0d576c9bfb8378932b1c01fb"
+    },
+    "FsFunctions/FSmakeSplitPin.py": {
+      "git_blob": "8a8f8fb60ade7e5de44afb24e9c566e6e9c24a70",
+      "sha256": "195bf905935fc7321e5da486cae7e056d8ff9ece2ab57dfd9a16aade26b653ef"
+    },
+    "FsFunctions/FSmakeSquareBolt.py": {
+      "git_blob": "3b451be2ac2c198a5fac73dd67ac2581cc0be86f",
+      "sha256": "f8be0f42c8ec23e5667e3fc33b161816da3a7339c2866cff04361bd9004b36de"
+    },
+    "FsFunctions/FSmakeSquareNut.py": {
+      "git_blob": "dc392d82f03b367ca7c7db7d38fa2c35cbb2b029",
+      "sha256": "c800eff351d633070d94ab5cc99de7a1ef82f8e7c6d287c12ec6ff1012d7dafb"
+    },
+    "FsFunctions/FSmakeTSlot.py": {
+      "git_blob": "fef0c3012dd4240260e6275738d3fe189df79333",
+      "sha256": "18a203a06aa47abc82a868bce2b2ac7698cd28919997d982909a76c43c384f4a"
+    },
+    "FsFunctions/FSmakeTaperGroovedPin.py": {
+      "git_blob": "994cb854251c2bd96273a662f9c2eec112ba5ab3",
+      "sha256": "738eaceeafc6815466a92db2da9a5ed2038a69ee996c6989ba4fa2efabc56126"
+    },
+    "FsFunctions/FSmakeTaperedPin.py": {
+      "git_blob": "7bef40d3a9866245adf4f919c1ebdc806331d265",
+      "sha256": "351848e1fe1d1da98c69544239fa38448a7765bd990632747a24feb0003216c1"
+    },
+    "FsFunctions/FSmakeTeeNut.py": {
+      "git_blob": "f755cd4fb8cc913712d9032c51338587544f6d86",
+      "sha256": "03c83418badadbd13cfbcbc2c38134b0174be46923a4b4bbe91debae0cb5dd31"
+    },
+    "FsFunctions/FSmakeThinCupNut.py": {
+      "git_blob": "7361f18a7196b3e6a59b0fa98ce5c4eca01a1ddc",
+      "sha256": "278fc779edcac3f1e27626c10e0b4ad8e5d01d5b146169e05c7d2ac6e32b53b7"
+    },
+    "FsFunctions/FSmakeThreadedRod.py": {
+      "git_blob": "d14c2f43997a22561b5a5908526dea9775f3f484",
+      "sha256": "8d07ca16c8976704227022bc9f78fc05d359ebd7dc71026c70dd8c64bfc0b99f"
+    },
+    "FsFunctions/FSmakeThumbScrew.py": {
+      "git_blob": "3a59d695272080730bc827983f3681c62d3d5dbb",
+      "sha256": "13b0a7df0ae6905c66562385380b039a97a8e36e00e127a2ca797d856aa49432"
+    },
+    "FsFunctions/FSmakeTrapezoidRod.py": {
+      "git_blob": "e296856e2ba0be429bbe8419fc93b325bd82b318",
+      "sha256": "e0d8337775b19a02a0c69b202de6a74f7ac4f346b32d27ff668e482dc82695a6"
+    },
+    "FsFunctions/FSmakeWNScrew.py": {
+      "git_blob": "7404ec4509cce03cc28d673f2bffb3e13b8c3eec",
+      "sha256": "1eee5e29b5dde8993fec816b1041bfc8b086fcc5802ee60bf7695d18a7790472"
+    },
+    "FsFunctions/FSmakeWasher.py": {
+      "git_blob": "d7bb5e7aa24221a1d3806b394bb045f2e7336bcb",
+      "sha256": "7108b546d81ea30965faa9a6aebe75c0f8cf990a6a99c6fbe243817c19b15509"
+    },
+    "FsFunctions/FSmakeWeldNut.py": {
+      "git_blob": "9e9f91d0823ce067c46f8d5fa24606078cf4a1a1",
+      "sha256": "d90e4d70eaf82cd95d4f14c1fbf453db7fd770440085266f1510a3b04be16d53"
+    },
+    "FsFunctions/FSmakeWingNut.py": {
+      "git_blob": "ceed592082ef2588f086341dcada0c904223ec6f",
+      "sha256": "1016f82583d011177b911d0bbad7970b4aa3480bb5794520275f79c9bbe969bc"
+    },
+    "FsFunctions/FSmakeWoodScrew.py": {
+      "git_blob": "833c172364acee4b720dfd5da061c6d3a05c4c12",
+      "sha256": "97b96c540f79b1b63ee771cb272b19eeb66e13cb685fa8e3ba0710acf438c2d1"
+    },
+    "FsFunctions/__init__.py": {
+      "git_blob": "da4eafb33fab9a0b9f01c7e75c793b92036766f9",
+      "sha256": "93cc3cc6f847fb110c5a5b063f766b38120c264596ce3e9b7593a87b572f930e"
+    },
+    "GrammaticalTools.py": {
+      "git_blob": "92ef5b5d56a3dc78f57b156f80e75f0ad6c06521",
+      "sha256": "51f87391971a161d7563a4859b9561dcc9ff48c14a21e89ab3ced17fa30d0f7f"
+    },
+    "Icons/4PWTI.svg": {
+      "git_blob": "d1c4b60062deeaee4983b59e55d02e30da34325f",
+      "sha256": "15ba84b97278252783a468130daabe0e7448000304c1ec786a0ab44aa065bd4f"
+    },
+    "Icons/ASMEB18.2.1.1.svg": {
+      "git_blob": "a42d7b1052d0e01ada2aca4878b514f08a977bc1",
+      "sha256": "a42d75dabd4e65d32eab6fb5924fb5dcd04639a59e8bad4d1589b7be84005b3f"
+    },
+    "Icons/ASMEB18.2.1.6.svg": {
+      "git_blob": "40e6739a12a93dfc9e0ca855e1db7b8ed9ad3e90",
+      "sha256": "e2709d5777e11ef789a807a018699b78fbb364c56b7ee9a65dc9b8ef64538070"
+    },
+    "Icons/ASMEB18.2.1.8.svg": {
+      "git_blob": "e33049cba3e3e3ed1c6a9d6760bf5d4077fa88a3",
+      "sha256": "2dcb0480c335b7635596eb2843c0ddd83cbc36fc42eb5436491d6a040cf4d68b"
+    },
+    "Icons/ASMEB18.2.2.12.svg": {
+      "git_blob": "0be80bb1226da49f90bfcbb86931b4d1c8ca11e4",
+      "sha256": "717afdcfd69fde1fe71c829bd8140b486578db9928991941ea84ec9d4d69c474"
+    },
+    "Icons/ASMEB18.2.2.13.svg": {
+      "git_blob": "37bc0eb35b5ba3672ca5e8fdf52787e8a2208dc0",
+      "sha256": "b89feae704b9915380a0506cfcf5d413317fff0eb3c733fd3d89502e55706dd0"
+    },
+    "Icons/ASMEB18.2.2.1A.svg": {
+      "git_blob": "4b2b91f889d022384e86c643dd0f3501edf13b3a",
+      "sha256": "a149c9d638e32c710dc3c4dd052de5faeda4593091e381ab041c6233150b2d0f"
+    },
+    "Icons/ASMEB18.2.2.1B.svg": {
+      "git_blob": "45b114b4a8eb654df3133525dfd378a79b52cc05",
+      "sha256": "3b31934254426b9e9ab0a9b9efdab88bf5189e34e10b144c8afbf3c1bb881daa"
+    },
+    "Icons/ASMEB18.2.2.2.svg": {
+      "git_blob": "c728a522aabb28dba52be5038675f5b5341a6cc2",
+      "sha256": "dbab10e529380fb08b70e4f4cb03d1997acfe0fcb8fe25da2f81a22aea16dd0e"
+    },
+    "Icons/ASMEB18.2.2.4B.svg": {
+      "git_blob": "db361760090f94adda86d240874168d6b96f40e5",
+      "sha256": "e4f6b77569a71ab021a1ae7eb987f68850ab7dc15179fde539c873797843e008"
+    },
+    "Icons/ASMEB18.2.2.5.svg": {
+      "git_blob": "e6557e4919e50ce2403be060507354ebc30ea052",
+      "sha256": "6c5d13b1fec4a7a49d6222c71327f0fb3eae82404ba520fad25df7efc84a8841"
+    },
+    "Icons/ASMEB18.21.1.12A.svg": {
+      "git_blob": "9e31d0b4e1a6d0e892cabaa922cb92c3830aca68",
+      "sha256": "7eba9875f6b1958006c6a111a6d795dbf0b30c415105bc1357699109879ae787"
+    },
+    "Icons/ASMEB18.21.1.12B.svg": {
+      "git_blob": "ee9b000ac997b6962e222c54d0f544b47e512538",
+      "sha256": "c63a9e26b24a097307dd9e6983d3b1421cc06c05807ad5095ce2cbd48a706c0b"
+    },
+    "Icons/ASMEB18.21.1.12C.svg": {
+      "git_blob": "ae652b004f76bdd772d926e150c5d50ee20a10dc",
+      "sha256": "98ac9a6ca9c2f1c66f0681b3d1839d9d0541354646152ea0d24018b2f8ba0ca0"
+    },
+    "Icons/ASMEB18.3.1A.svg": {
+      "git_blob": "579c44794353dcfee2259f74b975ea33a02065c3",
+      "sha256": "8e546fa40b68359fff3ffd43a014ce67409430739edee15430d2a12159e05e52"
+    },
+    "Icons/ASMEB18.3.1G.svg": {
+      "git_blob": "6f350ac880b8976aa134e9e7d1e1fb3b7210e9e1",
+      "sha256": "2c2c84e58488c0c83064ce6b05af3d4282f72b8545241121c0c296bd715a7984"
+    },
+    "Icons/ASMEB18.3.2.svg": {
+      "git_blob": "90bfa439bb44f5b8af783c09a415ac96aee6f2fe",
+      "sha256": "7afdc8bfdd30676db4d654586a17f19e825769f60aaecaaf6724ea14f28d9fe6"
+    },
+    "Icons/ASMEB18.3.3A.svg": {
+      "git_blob": "d7033f6dd6e8f3f6dfcb333c0d9cef6b81033804",
+      "sha256": "a25ab141446da4bad7b951ef5bdb55fb1def68f91faefb88d32dfdba5580337c"
+    },
+    "Icons/ASMEB18.3.3B.svg": {
+      "git_blob": "635812f3ed3cab163503e8efaff4a5e7a87858f7",
+      "sha256": "7c97c8c7d0ed9f898b3f7909521aca61515e38473ff89c9c5f1ab33e67051f87"
+    },
+    "Icons/ASMEB18.3.4.svg": {
+      "git_blob": "ef769aacaf9f59728e1629d7188bea28a5b6e1eb",
+      "sha256": "deaf2dd82028eb3596fb09874303d1e35564ff4e23b8a51ecb55a5dfee0a7c52"
+    },
+    "Icons/ASMEB18.3.5A.svg": {
+      "git_blob": "f911c17c91e0f2914d5a9868660ad62e78068630",
+      "sha256": "8f6dbf90ad0a960028ec1a23cfcd0520ecdc69d66dc43bda3c3ae9d95faa6250"
+    },
+    "Icons/ASMEB18.3.5B.svg": {
+      "git_blob": "90f248396469a0bcf300985a6ea2585ee8e1a2f0",
+      "sha256": "6eb1529d1e2d3855fa79d38043cc420a92e2631e9a6894b000946bdc192822d5"
+    },
+    "Icons/ASMEB18.3.5C.svg": {
+      "git_blob": "bd3cdd1e28656c54808bbc39b1a03f132d54e6fb",
+      "sha256": "f739f44862a837b6506a3984a98a1ce0efc3ee393c94b718044fa129ba9e0616"
+    },
+    "Icons/ASMEB18.3.5D.svg": {
+      "git_blob": "7520beef9c7f70cadddab5af8f9f1e7af323bc52",
+      "sha256": "a3823e55e1c08925bdcf37aeca7f1b56450fe523f396d55379526f2d8db0603d"
+    },
+    "Icons/ASMEB18.5.2.svg": {
+      "git_blob": "9456377c28594102b0393f68baf3276fdf3660fd",
+      "sha256": "f53b8a586d1fb3e5aa9193c89f18ebd5ee43019e7d05489c1923ae13ca6bbffe"
+    },
+    "Icons/ASMEB18.6.1.2.svg": {
+      "git_blob": "01305bcf1d72d95eda9d955f6fd7e922368a23da",
+      "sha256": "4e036c86bce79839ad42cb2b8ea30b9c5fb5258f8d690da3ec82608828cb3d55"
+    },
+    "Icons/ASMEB18.6.1.3.svg": {
+      "git_blob": "e6e7d73065cbcb097029833371dd1944f47e0d48",
+      "sha256": "84738792fe4916fd7d3b32dcb06b035e1ed76b87c842309e4d94cb046496e6a9"
+    },
+    "Icons/ASMEB18.6.1.4.svg": {
+      "git_blob": "3397c0d820c60bac661160d76099d3743de8de1c",
+      "sha256": "c1ae9966878acdb793d9c35651ce1050cc4cce0627ba0fa9525668a047472258"
+    },
+    "Icons/ASMEB18.6.1.5.svg": {
+      "git_blob": "90769a9c7a9ff7fc56ad3fdbb559f82965e72373",
+      "sha256": "e32461b5b6eb8a5d9cf9074db7a127a5fe2b4639d6b45116a7f4fcc18f6d0156"
+    },
+    "Icons/ASMEB18.6.3.10A.svg": {
+      "git_blob": "19359b466375f08d159fd8ae8fa47d86514dcc78",
+      "sha256": "a4ec6f3f23504f6efb804eec6948566d5365fe31d76486cbd6081e8288f7b2d6"
+    },
+    "Icons/ASMEB18.6.3.10B.svg": {
+      "git_blob": "4b9dfbe80ad7405b0ff36caa200edcbedd3bd190",
+      "sha256": "2459a39c8c41181510395f711a513c9961d8d3d63fd9855817a31eb1bdf6aca6"
+    },
+    "Icons/ASMEB18.6.3.12A.svg": {
+      "git_blob": "279e6c018cdb70c59a404bf5d170d542dcf6a779",
+      "sha256": "8be01c4643bf2eb2f4c6c1c3378cff9a80ef2eda1a237e9e3f68f14cae124786"
+    },
+    "Icons/ASMEB18.6.3.12C.svg": {
+      "git_blob": "e892a41ac0ed65eff1a8c7987e7a5fbbeb5591fd",
+      "sha256": "b9b7ea9adac15a6de1fea3a2ab72f5cc151b7e9d21e08f17e575240f0cd432a9"
+    },
+    "Icons/ASMEB18.6.3.16A.svg": {
+      "git_blob": "4098f43fb8a69a9bd04db9f5ff8f3cde7d04b3c1",
+      "sha256": "2d20f16148b24e6c7650619cea62b1e3e37297fbe87f46ddea7b6912cb49b2fc"
+    },
+    "Icons/ASMEB18.6.3.16B.svg": {
+      "git_blob": "183297ab1140ede148efd535d73949467d86a932",
+      "sha256": "db518ec2b9744afbc7844bb4439d26f4535f2e647422a6a5dbb11ba15ff38b6b"
+    },
+    "Icons/ASMEB18.6.3.1A.svg": {
+      "git_blob": "a5e70085c339d57873a9207ef52039af19a90b68",
+      "sha256": "43eee8dd2ab20e0185a18d2c7aca1b11f7ef7e7202d0eac2a6da399cbc5f73ed"
+    },
+    "Icons/ASMEB18.6.3.1B.svg": {
+      "git_blob": "041a9733b6f6959b298dacffbbd7d1bb746698b5",
+      "sha256": "527bd89f4bca4016115a0d840ae5414e53a60371c37c2010ada4997ef3b9bb53"
+    },
+    "Icons/ASMEB18.6.3.4A.svg": {
+      "git_blob": "d3638b1cb47f7d5f0ca596ff98a3e9b16bb157d4",
+      "sha256": "67e2bacf62c9665cd894eec8992fa3b02c3adf121c25ed1796476ccfa54a5d23"
+    },
+    "Icons/ASMEB18.6.3.4B.svg": {
+      "git_blob": "fc7a1f7260ea2fa5cfd85f3ebbe51b3095790483",
+      "sha256": "fd05774dd517f555c14e1b51d1d6928d9fa4911f0ddc32921b5a14bc6fb0e36d"
+    },
+    "Icons/ASMEB18.6.3.9A.svg": {
+      "git_blob": "2c0aa3e1809bf93910af39bd61f33376e6cfe7d1",
+      "sha256": "8b7ead43be1c0c8c795da31c81c3bcefbfd9d5bd1f2f425054d38c2e797622d2"
+    },
+    "Icons/ASMEB18.6.3.9B.svg": {
+      "git_blob": "2b25a79712faa26636de46a981be3f7e0d1aed03",
+      "sha256": "1d99cab58756ad7b6a47b34b4858fd81d4e6ec9f889cc1b6ae44c546be395c5a"
+    },
+    "Icons/ASMEB18.6.9A.svg": {
+      "git_blob": "56bfc4f43952df68bc45f07418b1e102969eb264",
+      "sha256": "c5e1e3e727b30586d3570809c1ab48accd69417ae6aa9c27ddc90b64e4a491c1"
+    },
+    "Icons/DIN103.svg": {
+      "git_blob": "2ea31db7866f1685672222e00f0175935c6a01f3",
+      "sha256": "eb49c1661214d31cc95e1958e8d3b15cb1d432319a17311829e0a9ea9785cc0b"
+    },
+    "Icons/DIN1143.svg": {
+      "git_blob": "4ff7de21345d49abc9aca3b4917e4750fc10da7c",
+      "sha256": "3d0ff93cced90b21497397d7a07ed585d97fd710d7b575f0797a608a28989d52"
+    },
+    "Icons/DIN1144-A.svg": {
+      "git_blob": "8f761f19d6e6cad95bec5ecca06dfc34c26ae2b7",
+      "sha256": "d144e6cea2ed12f02545cab48b0a505f45644a18e0ddfb3ae99acfdd4d924acc"
+    },
+    "Icons/DIN1151-A.svg": {
+      "git_blob": "23ad8c8284dd72a2263f546aed9943ca8666d24e",
+      "sha256": "f273a18992ea757f8dd1af5fb69fa20e28dfc9fa0a04eb347d124a846db32535"
+    },
+    "Icons/DIN1151-B.svg": {
+      "git_blob": "b6ef57786de1e798834f136ba6c1ca2bc7f63285",
+      "sha256": "4d9347cef0869d88493944e6db54ba69dbd1049551eb531f084f3cc0a8967bba"
+    },
+    "Icons/DIN1152.svg": {
+      "git_blob": "758950b35c48d22e602c95e3634fca4095f91892",
+      "sha256": "aa917e51278edb96444f20ff9e16efde2e3b53f7e6f66cb361791c44df0aaca9"
+    },
+    "Icons/DIN1587.svg": {
+      "git_blob": "976e1479b7a3e0853d2a55baf364e80d70298a09",
+      "sha256": "d21ab9b50ac87f9e607ff9f0f5ba7b186954e5dc9001a571bbfcb8cd41375a3c"
+    },
+    "Icons/DIN315.svg": {
+      "git_blob": "e457099446d5556526677adf0d5588eee463704d",
+      "sha256": "499bf6547455fe8d0cab3b44a4ae5b98d0ef3f3e7c96e62fe4203f95e07336a1"
+    },
+    "Icons/DIN464.svg": {
+      "git_blob": "a29ae3914bbf5608808dd53b04caeb36b7210257",
+      "sha256": "ed13bb84312303d494868d00482ee79c4f46a70baf40418487cdfafd402373e8"
+    },
+    "Icons/DIN465.svg": {
+      "git_blob": "6a0c6ff49a0d6d2d4ba1ba6290271a5751cc4a97",
+      "sha256": "5c9d7311d844e0500cc9d1361f0c1e70847471c3506a8293d50e2ada94647cfd"
+    },
+    "Icons/DIN471.svg": {
+      "git_blob": "0f1f1f854b33cc4f3931bd25a900bf7c91891a64",
+      "sha256": "2f0b8f6ce9d172c716df263b88af214d4d1e9b437e23558e9a3955fbeb134a41"
+    },
+    "Icons/DIN472.svg": {
+      "git_blob": "f085ac0987418ee160e690f5305b6b0c1f68f2d2",
+      "sha256": "48a61ce82f99c12c3f9e9a443dfb21bc4cbc57373e05029a2b944069da2f5344"
+    },
+    "Icons/DIN478.svg": {
+      "git_blob": "64e070bafadf5d2e3c1b9d0f25cc4a83bb67f856",
+      "sha256": "71090d7a391d6ff96d9e351cc87057164292da68be3347c8f3a44f5acea94ac4"
+    },
+    "Icons/DIN508.svg": {
+      "git_blob": "7407aa072b0cb3a0bb5955614977106eb09af941",
+      "sha256": "12e69c67345c32df1dd6ce72897bcc58d0e2de2506bf5da3afc7e766f2c8260f"
+    },
+    "Icons/DIN557.svg": {
+      "git_blob": "fadb419eb5a915e0ebd122d4f8eee283dd057fd3",
+      "sha256": "f31d1db1286727c5266c801495564e34ad98e218d7cabde7f48cf17b40a290af"
+    },
+    "Icons/DIN562.svg": {
+      "git_blob": "d471b445c3f97127843cf1e6d791df0628d74cd3",
+      "sha256": "9d7509a94014931326ab9c24d2be0e2e1bbb773bb904f548f5ca9e117e15d781"
+    },
+    "Icons/DIN571.svg": {
+      "git_blob": "1fe64e7ba83d13c34af44b6b24b30867b0621114",
+      "sha256": "70df78757d8ecfc50c9d1f63d8099804f2b93031da0358dd33dea6265e0a3503"
+    },
+    "Icons/DIN603.svg": {
+      "git_blob": "3fd99a8bb0d3cdca84be7fac40f8600160ccc7bc",
+      "sha256": "61cf5eaf4e4e96253e54732ce395d885f06f46905ce7492ed40dc3f3379ee8fb"
+    },
+    "Icons/DIN6319C.svg": {
+      "git_blob": "1b14e63e75d79a94321d587c2524e0b4fc324a07",
+      "sha256": "fe65cbca883693a3b24f419cca6c0b778d8e2c2fafefbf5bbce2aca32e5e4735"
+    },
+    "Icons/DIN6319D.svg": {
+      "git_blob": "8eef281a281d5453a43bcbe21bd10e57fbd588d7",
+      "sha256": "95619087c40f478ac849c7a4e67a0ace34d729b2d0953b6c79cb14dc16676340"
+    },
+    "Icons/DIN6319G.svg": {
+      "git_blob": "3ee8b379bc74d145fedeb0eff87e9b065385d079",
+      "sha256": "d9f9e1e321c418fa1e25700c52de8876398ed123f2c756bb55d9276642108eb8"
+    },
+    "Icons/DIN6330.svg": {
+      "git_blob": "77581643cfe69e3fde4cef0495cde186e7686909",
+      "sha256": "13d57de7192f0b84f67d4438c96791c6080fe122c760c49bddbf1bb4790d0847"
+    },
+    "Icons/DIN6331.svg": {
+      "git_blob": "853a5c98b7b6f5a62691f2ddc4b9b05c994536a6",
+      "sha256": "c21590dcfb0f8f68d71c135188b280ff20cadeb05f84d46cd8ddbfac2450fa81"
+    },
+    "Icons/DIN6334.svg": {
+      "git_blob": "f4b4e4de3461e2dc182d4101546050991648344d",
+      "sha256": "089ac9c5ee918f0819711eb3491aee15b8f3e2fa4a1ac413f1fa801c4d4024a8"
+    },
+    "Icons/DIN6340.svg": {
+      "git_blob": "81b7620e08c2e6611689fbe1c96614ce7e4e0c34",
+      "sha256": "cce3d0bf36febd8060003e133b64d036f0c7c823366c298b9980b78ef3c1dcd7"
+    },
+    "Icons/DIN653.svg": {
+      "git_blob": "58886360bb81a922b309e72ff920795fe89038de",
+      "sha256": "bb125aca7a34687adad058e6f5be5c645885fae6acdd2ad42c94c3b403cc8079"
+    },
+    "Icons/DIN6799.svg": {
+      "git_blob": "e9ca660768b466282b5b9a3cc5c30655450367c8",
+      "sha256": "30ad407b1ea6bf72cfcdce824f0cfd52ff467a12dc2dfdb1b78686c10bede810"
+    },
+    "Icons/DIN6912.svg": {
+      "git_blob": "63c8420aef950b98da324f3027abc76061949078",
+      "sha256": "033556bd3e70bef244b040654fa40affcd7a013ece379f449b934afa031cba0a"
+    },
+    "Icons/DIN7967.svg": {
+      "git_blob": "9f456a2d6b6eaf135e365d889c6381d6c3a418f0",
+      "sha256": "64fd3632c116bedc747e28becd5f5626d2603ce0754fe42ae6b9aa0248a2287f"
+    },
+    "Icons/DIN7984.svg": {
+      "git_blob": "197e9d45a481248d4f23b51ee4b58f976b7e1c3c",
+      "sha256": "f60cd988095d03564f6c68c9772fa4cd7f90a057b94ca491dab415c93268cd9e"
+    },
+    "Icons/DIN7996.svg": {
+      "git_blob": "61fe2ba5f9d83b4a609be92e57318d9566068111",
+      "sha256": "7dd640ee4ce6acadf513ea0e9efb2cee37107122413cb6068217ef6ee592df94"
+    },
+    "Icons/DIN917.svg": {
+      "git_blob": "866861703b88fc88eff2ab4697e2ccd5b1eb01ee",
+      "sha256": "22406d997b5e7fc06d44b58ed96101baf18252a11edc3f117d7168c686056e2f"
+    },
+    "Icons/DIN928.svg": {
+      "git_blob": "e5fbb79c967d5903529f7bfcd3a191cc504ea9fc",
+      "sha256": "8a58d8ed28c4e3779f200ea421ea5eac7e87445aecf89979e4cdc0a6425d3e05"
+    },
+    "Icons/DIN929.svg": {
+      "git_blob": "f05d41dbdeed8d2f1f7308936b8dc8422953a4bf",
+      "sha256": "3d758d1ba6dc91845faa496eb766db7bfabe9b6591d3c158cdc2f73a4d107817"
+    },
+    "Icons/DIN935.svg": {
+      "git_blob": "a0db7e47aa6fbe583778065c36198ab26e836ea2",
+      "sha256": "8d28d12fb1af86674f7c0d38ded82af4d736ce39e0362dfdc3f6901a38fdda9c"
+    },
+    "Icons/DIN96.svg": {
+      "git_blob": "42d853d49b0fc7ec26e105832cd93b129e4a44ef",
+      "sha256": "364be306f9b2a9aa9b90199979655406e97b6132d5705973a7cfa48da569f8d0"
+    },
+    "Icons/DIN967.svg": {
+      "git_blob": "a116fe4a399b99e38fd13e269422ff1f8b1a9b0e",
+      "sha256": "0127ac6a9cda46561fbe79d39d437cb0b558c2aed0d3634d9f6477d235f9c2b6"
+    },
+    "Icons/DIN985.svg": {
+      "git_blob": "36e15ddbab6b1ac8fabc8a9cd3306d44b3a6a72c",
+      "sha256": "58863956d07f88c7f2efa84896d7479769cb3ff56603b94c714cc0fc860fb77c"
+    },
+    "Icons/EN1661.svg": {
+      "git_blob": "c38cb22779451dacac163daeee8eb6ba09e952de",
+      "sha256": "2e0e9b6d0ead2d4a58a8ca4c0075b979b8f5f30f388bb0164eb07affe227bf68"
+    },
+    "Icons/EN1662.svg": {
+      "git_blob": "86a21f858fca0099b16700f7b1a84bee403869a8",
+      "sha256": "0391c273fca95ea2ae84c7bb77df052880b75b83dddb2599b41f008d0e7cd7e2"
+    },
+    "Icons/EN1665.svg": {
+      "git_blob": "1425364cfe40c480651642ab09aa044c990e96b5",
+      "sha256": "f0cc27a35395842459535b6338b02bfc18eca52c7800b17e5575773c80696267"
+    },
+    "Icons/FNLogo.svg": {
+      "git_blob": "8710de1d6448a7842fd1c2aa3bb6bfef4f4f6ebb",
+      "sha256": "46fa573c01c211ad883ba547b05086c6bb8219ab7727c4a1a4671aa8f11a1e1a"
+    },
+    "Icons/GN505.4.svg": {
+      "git_blob": "b37cae516ac7fedb2e737c714153dad35597a95f",
+      "sha256": "d964a01bbec962dc8b2f8b6dd168985228384400d21bdb1cf964d547b96b0711"
+    },
+    "Icons/GN505.svg": {
+      "git_blob": "56863650f1fad7821c6563a96f5ef64dfbcbf548",
+      "sha256": "7becb6439687d5e13f7e54af3e5cafc00edc32fe494992520d06c1b233d31102"
+    },
+    "Icons/GN506.svg": {
+      "git_blob": "009ed7c77ddcbea874f1bdfb8d79efbaf9cfcc83",
+      "sha256": "47665495208586fcf466b2a2dcf1e03e21e305523e6b24d76aba36b2f397aad5"
+    },
+    "Icons/GN507.svg": {
+      "git_blob": "40449fda9e363064b495e1ca44075ca8e5a55fb3",
+      "sha256": "b8c216e53e2b870c67cbf933fecdf1e4e7dd7db2478f38bf9636f7f6fcb65035"
+    },
+    "Icons/GroundScrew.svg": {
+      "git_blob": "96533fdc1b9bf1083b7ba218393307a42238cf06",
+      "sha256": "803f7106ce0665af3ed289c2d5a38d9f841301c57ffea453cb7c15dc5d83bfcc"
+    },
+    "Icons/HexNut.svg": {
+      "git_blob": "440e206e759c421e15c4e5a6efe25bb506101243",
+      "sha256": "05aa676d02c008105f043da77a1558d58e52414c99541a3da7e163b625e0b222"
+    },
+    "Icons/ISO10642.svg": {
+      "git_blob": "233114fb279b8358dfba1b0fe39c09cb75d4f93e",
+      "sha256": "f2406a9958153ca30e529226f419d0d6ed23b9eea7070f6cbfe703c77f3443f6"
+    },
+    "Icons/ISO1207.svg": {
+      "git_blob": "610d9d67284aa5bc336c17bb4064d6b4dbd331f0",
+      "sha256": "5671296e6bfe9aa731b88cb45830f5023ea697b9089541826a374f6f072b33f3"
+    },
+    "Icons/ISO1234.svg": {
+      "git_blob": "91a29cbced2cf6083b270063e3c73f1e265d32f0",
+      "sha256": "0ebff49a7810d51b6853e349f77a6f2f482cf7f2261e65567ae73e46373479ae"
+    },
+    "Icons/ISO13337.svg": {
+      "git_blob": "42845b703405bb39486a2a3e7716c8b75e5b0763",
+      "sha256": "4bdd584e77978b63ad33fdd7e0148fd5862c0178b6b222cbefe12e3d567e4315"
+    },
+    "Icons/ISO14579.svg": {
+      "git_blob": "8004516942c99dd85a43f6b99e04fa2168ce3157",
+      "sha256": "bf4986b79cba1a2358fe2efc70cae03e591e289827442a1c09d68754fb5f3fa9"
+    },
+    "Icons/ISO14580.svg": {
+      "git_blob": "2427eb09292fec9b0af924a8c04b0ef83a666554",
+      "sha256": "3baf54431410e0e1f123f83b3c0ae1aa176d793641e50f1dd5e42058a8ec5a89"
+    },
+    "Icons/ISO14581.svg": {
+      "git_blob": "f8df6efd7897fd7b7da48dbb6de551bcfc856776",
+      "sha256": "f91f8e3d0677b3da457b68989302e6faaa3326ee336c23c9c140699a7996d3bb"
+    },
+    "Icons/ISO14582.svg": {
+      "git_blob": "3cf2c79efa47e4f39158766075e1dfe333f7fabe",
+      "sha256": "9fc24f8f5bce1167b49e05865d42a4bf431ece8b4e3d0df361b2ebbc2fc58982"
+    },
+    "Icons/ISO14583.svg": {
+      "git_blob": "3f0592475a32b6036a782c0d1f7d22ba4c8f7d5a",
+      "sha256": "3faf43c368704d795a9c6a4f79449a3ee30a40ac1168864a267d9faab6ba88c9"
+    },
+    "Icons/ISO14584.svg": {
+      "git_blob": "f3d5be34f1ff013c539aa5491e6b43e7a4b7b61c",
+      "sha256": "85dc5a010af689ed97ae061d70445f105d3c40e31d9ed0ad96974695fded2480"
+    },
+    "Icons/ISO1580.svg": {
+      "git_blob": "854c5c1706b2182ea835dec0faf3955c487dd9c1",
+      "sha256": "04fd159d27cbfb815026c31cd50ab50298b442ae493a3ab73e6cb6c2226ffc86"
+    },
+    "Icons/ISO2009.svg": {
+      "git_blob": "7b21cfaf6637011d991140843ff66a8820c4ffc0",
+      "sha256": "3f739fd274239c54ce83244a445fbccaed63950ebe6c6e269c8dcbeab4fd8fa4"
+    },
+    "Icons/ISO2010.svg": {
+      "git_blob": "d8f3f3634069acce7ce7e025462a7ccb22e8037d",
+      "sha256": "c1c61a3eb92d5ba8eb813f9266147283577d52c3b503c7f7cec043b4b0adb4a9"
+    },
+    "Icons/ISO21670.svg": {
+      "git_blob": "b76be8964c1c692cc630c60d181ab64275c00997",
+      "sha256": "c4af017b2688a6b7d9f47e13fe5be4491ee347ba34b0947ef0b97eab5a4ea572"
+    },
+    "Icons/ISO2338.svg": {
+      "git_blob": "c057f48b9b10e0b68b2ee1a144de5c9916ab4dae",
+      "sha256": "b6821a47b9916ac2365f3971a556a08629e7c6a3674c31c52c2bc01e3eec48a6"
+    },
+    "Icons/ISO2339.svg": {
+      "git_blob": "0812e6740f8ba4afbd4df5aa6576f93784897975",
+      "sha256": "d92455b2e72fd97bfc8bff722898cdc0a544d6419b013bbf2b94bac29b7a0dac"
+    },
+    "Icons/ISO2340A.svg": {
+      "git_blob": "8e5cc09673e5c376046737cfa68acfcbeb2454b1",
+      "sha256": "2deaeab4e7aabdfa6c88908ebc528a54c8461ec6fe9b9740f6140d6b52712084"
+    },
+    "Icons/ISO2340B.svg": {
+      "git_blob": "4687b91437903af05956811940c76084940b9e8f",
+      "sha256": "d3a00df9781f39d8ed70b776eeee3b8f39984dcb4ba4f0d987899ae93e30562f"
+    },
+    "Icons/ISO2341A.svg": {
+      "git_blob": "1f7d6f5673b1e37999c87efbb6dfdb42d34cf3fb",
+      "sha256": "7b2823ef95ff54c71669b8dfb54393eeb266f63fe49944e5f8638d6122628597"
+    },
+    "Icons/ISO2341B.svg": {
+      "git_blob": "5121f4626b76294dedf85cfa2032da77e0924e0b",
+      "sha256": "ca784e1643c7a3f525f00a7589672263ff90104a0b15497eb49028c67506c46a"
+    },
+    "Icons/ISO2342.svg": {
+      "git_blob": "af6f8ebbd9272990db8d37882c692dca8fd8c88c",
+      "sha256": "84d4c85a05ee63754316033a17b144c579789fb81bc2a3b5e56eb927d717a07d"
+    },
+    "Icons/ISO2936.svg": {
+      "git_blob": "258c0ae00cc7b7335e4d5c78ad27a46a59400ad5",
+      "sha256": "8feb67eb806abcc8febec14eabd591ce2fa682f8ae43aac712bf6b596fae9cbd"
+    },
+    "Icons/ISO4014.svg": {
+      "git_blob": "a2731ea19c577cc07d11ab6175d481ef1268cfdc",
+      "sha256": "faafa5dabc32899f095da31560c462b8fad9d928fe5951be80c8e1f5c8dce32d"
+    },
+    "Icons/ISO4017.svg": {
+      "git_blob": "a9aa5231b4a875dd497925f1ed35d3263d31b906",
+      "sha256": "6423a6f71d991e399824627c956eaf449c6c1b089f4f6de1b644cf847c395e61"
+    },
+    "Icons/ISO4026.svg": {
+      "git_blob": "5bc57836ad09eb61cd089212d215a0cf26a5639a",
+      "sha256": "7b8668e838a2551946763e1251c617a35328b45c653d3ba2dc0c7ff6fe42e85c"
+    },
+    "Icons/ISO4027.svg": {
+      "git_blob": "ea5ee315ef3f59a7d97ca1a9ba09d96a17694d5e",
+      "sha256": "bcdfa6777b158b028292fdc02c4f3c732ed04cb91c981727db07bf691f2bfa4a"
+    },
+    "Icons/ISO4028.svg": {
+      "git_blob": "f96b06bc38e25def40b31d737a4e44c33705ba62",
+      "sha256": "4594809df4b948076a54376219ae624e05e747441d93605bd764c407f168a9c4"
+    },
+    "Icons/ISO4029.svg": {
+      "git_blob": "a4ddd7bd5cc443bea5b9b1e0c7f3e08c8733ddba",
+      "sha256": "c6d51fc91e081611f1beba88c02cf5e528a6824897dbc1e4faa6c147a0520953"
+    },
+    "Icons/ISO4032.svg": {
+      "git_blob": "d3408337e1561f01ca6cdda370f7496ffe262217",
+      "sha256": "0ecf03f91f9b29401d25e7a9c100dcaef9c9593c2bdb9e927d6edef908745233"
+    },
+    "Icons/ISO4033.svg": {
+      "git_blob": "b48f623b518d9d5a8282dba09d22ae73cbb2314c",
+      "sha256": "6a8372d4247462dd59b21ef1858a808521bea386e4bf48a3afef946e81ddd867"
+    },
+    "Icons/ISO4034.svg": {
+      "git_blob": "df322d2255dbded9ea27464159213b48ea025c46",
+      "sha256": "492c1737c5bd0f38022e39e474974cebd2bb2c95eadbfe971e2e6b2f2d68755a"
+    },
+    "FsData/asmeb18.3.1gdef.csv": {
+      "git_blob": "05c37b8c8c786536d3e91d6bb0fcfdf114700087",
+      "sha256": "258e8e6c3d55c5eace2c7d6ef0844f3a36ea57f6e86372f384bf6939c808c447"
+    },
+    "FsData/asmeb18.3.2def.csv": {
+      "git_blob": "d3ed46ae02378f71928b5cd05957a47ed53e30d9",
+      "sha256": "685a009b78e264eb53a98174f1ac8071132ee855f5b767ad1980edcc5cf7bf18"
+    },
+    "FsData/asmeb18.3.3adef.csv": {
+      "git_blob": "d3990a91e4cd39f64e7f6057f541ea42698ff685",
+      "sha256": "1ab0a26076ae5b6a2d1acfa4daa3599c8b49797274d31ea1bf3fe55d31cf031f"
+    },
+    "FsData/asmeb18.3.3bdef.csv": {
+      "git_blob": "79a7626c85287d52d7e759db316ed0f183fb10d7",
+      "sha256": "013d2c484a0ebda40319af0ccf8dbe3d479aa79a82d8e0973af9244c2681262f"
+    },
+    "FsData/asmeb18.3.4def.csv": {
+      "git_blob": "74bddad57589cde2cf301b92c0f7d641cb92c100",
+      "sha256": "5a511ef843ea8e91110dd0e4826ecad7b765b42a8a40dc5a279fa935ead0eb2b"
+    },
+    "FsData/asmeb18.3.5def.csv": {
+      "git_blob": "6ff8f402c966929daee485206f50dfb365e9b01b",
+      "sha256": "9ca47ee5b5dcecdfadcfbd90418d39f316b5eb4195b9d18c00d53fd101a496cb"
+    },
+    "FsData/asmeb18.5.2def.csv": {
+      "git_blob": "6d31fe05f682e59a21aeea6c7de7be45d253ada5",
+      "sha256": "fc62dd38729fe2fb47293ed07c4e007a342f629a95c547dde8f7f21d06dfb374"
+    },
+    "FsData/asmeb18.6.1.2def.csv": {
+      "git_blob": "7e9b29bde9f851f1540dca69ca47415b61f858d2",
+      "sha256": "38d6afa7385774bddf9a4cedff24cec5092f3ed062059aeac1f087d1ac38b143"
+    },
+    "FsData/asmeb18.6.1.3def.csv": {
+      "git_blob": "d6d34ce368e76705fb707758e514b441d7a58eb7",
+      "sha256": "72df151205908a85562536bbc0eaf9e11be4ea9b442b778aac497ad0ba1c1310"
+    },
+    "FsData/asmeb18.6.1.4def.csv": {
+      "git_blob": "3eabfd17dee916977702f51eadf28e112913d2b3",
+      "sha256": "cc836f4af5d23fa9f6939e7a969b6a6654121e9feab062b903e664859898064b"
+    },
+    "FsData/asmeb18.6.3.10adef.csv": {
+      "git_blob": "2cec23a89af9d04bf03424d0ed3511a634070079",
+      "sha256": "09161661d6e885c105695773c88f09b90266de1d96ff15da86c1c3937f8c7cac"
+    },
+    "FsData/asmeb18.6.3.12adef.csv": {
+      "git_blob": "871563c46612754a7cc4f130dedc07e4a8a086c6",
+      "sha256": "b17ce8c0eecc5b031d6476a5c54d2d8978601bb16be8f62158a1b86154bd9d74"
+    },
+    "FsData/asmeb18.6.3.16adef.csv": {
+      "git_blob": "59ec9934c5afbb58ec2112d566574594f6dabc0b",
+      "sha256": "9bb4aea47980979056c9e8d80f579f688428d41c001ee401b66d05ce5ecb2072"
+    },
+    "FsData/asmeb18.6.3.1adef.csv": {
+      "git_blob": "b3fc7f6ae41dec3b558eb057ee8e7586d0dcb5fe",
+      "sha256": "b83f4307bdbd8749a1931523bb39029a19097bc07e9793fcd9e60704a0599061"
+    },
+    "FsData/asmeb18.6.3.4adef.csv": {
+      "git_blob": "8d4f3bcd4ccc7efa068cf8f7588d2e20fc6768e1",
+      "sha256": "2077dcface1839a15ddab7a0865ca65ee3cdb8fcf0566f765d9f53a16520a544"
+    },
+    "FsData/asmeb18.6.3.9adef.csv": {
+      "git_blob": "6dab38c1efdfc7f4c77ee3435d14bb656c0f29cd",
+      "sha256": "aafbc95f988366477c071a1b7de93d244958ebedeb1c55f1185d2bf593155867"
+    },
+    "FsData/asmeb18.6.3.9bdef.csv": {
+      "git_blob": "f731dbcbf66cba45fc8c2b3e070f13d6ea3b2738",
+      "sha256": "0e7726665e1e72f55fdcdf5470fab5f70f23b71ed02c89b6a7c9e4a7e840d545"
+    },
+    "FsData/asmeb18.6.3.xx-extra.csv": {
+      "git_blob": "99ba57cb802f7111286e653f6afb8175ed51612d",
+      "sha256": "43471888e089406bdb1ba9e6531af0d4c2ea44bc7c815314b91da6fb9f902367"
+    },
+    "FsData/asmeb18.6.9adef.csv": {
+      "git_blob": "ccb5ec7c5d377e4882cf611e1c457e2e0054ac8e",
+      "sha256": "882cd9aec6c9aa26f73871f0ab8dfefb058c609ef8b1c8f40e8818beee5c471f"
+    },
+    "FsData/bspthreaddef.csv": {
+      "git_blob": "17fee70192cd8565e29481f6f0966531a3e61441",
+      "sha256": "77ec5fd25d8f4ed7f7c7e94d66313b6759c6944f74e548014a4820a3a7071606"
+    },
+    "Icons/ISO4035.svg": {
+      "git_blob": "9edd782bec0527e6249ecec84df0449c03c18009",
+      "sha256": "b1deec5df6ca18a72ea4ead008d9d0876ffb60d70c60ff1d6c7a423fe2fb91f6"
+    },
+    "Icons/ISO4762.svg": {
+      "git_blob": "fe3438815ec04994a0696585410d51d3a5133b69",
+      "sha256": "72281170e2661c7dd07af8c90ad09677e4ad42cea2be055cc7b578a6ee861c2b"
+    },
+    "Icons/ISO4766.svg": {
+      "git_blob": "b49a506d91de16f91c9cb0d0332797e7ca33cd30",
+      "sha256": "fa7e7db7e65f432cbd528c98f83fd5ff8ba959059dcd12e555cb22d5b9d86510"
+    },
+    "Icons/ISO7043.svg": {
+      "git_blob": "87cba7d2151beec1df07dcb478438dbc9106cff1",
+      "sha256": "b0aab007a3c7dd70446ee410119603d48664ce3188e86e6e9d8ff1314f776b3f"
+    },
+    "Icons/ISO7044.svg": {
+      "git_blob": "21fee89bc2c1d901f7b1f769cceaaa0e39856c97",
+      "sha256": "e04790da98716001706fd278c06ec6d70cbe4e00c88d078dfeadf8b9f6ecab7f"
+    },
+    "Icons/ISO7045.svg": {
+      "git_blob": "b78a2f938adec7fbced083498609e6ee470b6742",
+      "sha256": "6f47f9550c2f6abc77fb943b732aea7f0ad4b2309c2683df184b020d53eadc9a"
+    },
+    "Icons/ISO7046.svg": {
+      "git_blob": "eda7e31dc08be26093ab469c15276ec26a4a1214",
+      "sha256": "c92c50c8ff3935a53b451c6b7f784c72ac4f21695bcd0ae0a4aca92a2de0100d"
+    },
+    "Icons/ISO7047.svg": {
+      "git_blob": "0bc0057530829fefe61520d7e25fe868b05094e2",
+      "sha256": "d9f862619469bd56122ca6edaa9df9cc42879880a59370e76f3e7cc5e104a41f"
+    },
+    "Icons/ISO7048.svg": {
+      "git_blob": "300e078949aa299753df1037cc68c84a1b477877",
+      "sha256": "78f22f5c249298dce13d4ec48928b742b2c85cfcf94348324ac33d148e51def5"
+    },
+    "Icons/ISO7049-F.svg": {
+      "git_blob": "148c16d06ca9e43698964fd41b620c076c07f7bc",
+      "sha256": "a96eb7f5d1f8d94a7741908c3ee124249c03e2be84fdba25faa8f8401861a332"
+    },
+    "Icons/ISO7089.svg": {
+      "git_blob": "4d25a72b84cee86588a434656d313f6e310e1dcb",
+      "sha256": "d1d13c8bd9bd9f5cb9d92a4cfe901d2154edb6186423540091beb2cbdbf25f20"
+    },
+    "Icons/ISO7090.svg": {
+      "git_blob": "c47fa3834b1586d7d3e3be71bf43a0db97939dc0",
+      "sha256": "02f2f0047bd4b3de753aaf4de42d0b49433780cae5a5ad3c3ffcdaf09757e75f"
+    },
+    "Icons/ISO7092.svg": {
+      "git_blob": "355d34ed60972c321ebe622a51cb2f7623900977",
+      "sha256": "ca76993bbae7795ca7656cea8ee2d5a9c14a5b20d7117d5bc8bd703836ceba51"
+    },
+    "Icons/ISO7093-1.svg": {
+      "git_blob": "132e0f23957a14568408111f2df3adf7081d8667",
+      "sha256": "b1972f705bd966a1ef60137bf5adb46dd558e6a687c0bfd3819b356c6ba2f9bf"
+    },
+    "Icons/ISO7094.svg": {
+      "git_blob": "acdcd9e7ec42f3ed762b049528862faf78e4bd7e",
+      "sha256": "e7905c77bbe0b55902c721dddb454090a86ad4916bb0f3dd8bf36805c55de457"
+    },
+    "Icons/ISO7379.svg": {
+      "git_blob": "a57a381a9618bd4fdbcd044d8f77f0e1b89bc747",
+      "sha256": "75d52e9e7debf2df0c50c6eeb001001a57c5551af10eaa603aa21c0c89d02cec"
+    },
+    "Icons/ISO7380-2.svg": {
+      "git_blob": "d57c06a6efcbe17601ba0f6214f411966ce4680b",
+      "sha256": "b15f141e41e04906371cdcc4d7f777e8e480329f6a264bf07f980bfd1182ef7f"
+    },
+    "Icons/ISO7380.svg": {
+      "git_blob": "e136d59e91f60fbf62b68b81caae4481ea148cf9",
+      "sha256": "46dfeea830dac92655a6de7c1ab856edb7c08639574025352811f883a7a0f7a5"
+    },
+    "Icons/ISO7434.svg": {
+      "git_blob": "70146c14e851eec78ce866c36f863425aa8fbbb3",
+      "sha256": "9da1118bc591693aea3ffb92746696d444f20c11332e9fada6f654c513e9a9ba"
+    },
+    "Icons/ISO7435.svg": {
+      "git_blob": "2368af540f3041cdbf2d0e5bb82075d7d6cee2c6",
+      "sha256": "4e8d1594125daf6f816a4cf1c5d6015eb38811b42503ccb2761857eec6b5119f"
+    },
+    "Icons/ISO7436.svg": {
+      "git_blob": "eff8e92c23b07415addfcdf9a51b43d3b0841533",
+      "sha256": "3ba8cde724217e1925a64904b5c83f2505d54c3681f6a10095669b692eb9869e"
+    },
+    "Icons/ISO7719.svg": {
+      "git_blob": "389c49ea49a3656c0bc3edf40498e03e4cb5f45e",
+      "sha256": "e07a3e0efed3dd0fce28d03a14b11ed64a23696893186e4da0bb10d137d2543d"
+    },
+    "Icons/ISO8673.svg": {
+      "git_blob": "fa336ef2dc0a28a0f2a5881a5a5a2b0bdc5a216c",
+      "sha256": "6a57f9b48c5b9b64ae82abb639a511b7404d23468fda5b7a115367b897aecc76"
+    },
+    "Icons/ISO8674.svg": {
+      "git_blob": "24ebd9cf65db7b618654c4626f06c24bbb24a8e9",
+      "sha256": "545fa824611340a9cedb74c8910c75e5f7998a629d6e1cb3e9fff1c261853d20"
+    },
+    "Icons/ISO8675.svg": {
+      "git_blob": "31ed7e9d3487ef34e1aea98bf8cdc4f799c47ada",
+      "sha256": "5690a29b9ff309dcd1921bc96cb5c79ae9f65676ca106dc57628e4ec0d91aae6"
+    },
+    "Icons/ISO8676.svg": {
+      "git_blob": "b1e7dcf1d5e07f554393027e68dbd6946033f529",
+      "sha256": "db8a1c61c3c7083b978504ca73bd21c87c2accf025e5a86be061d7d28097fd1b"
+    },
+    "Icons/ISO8733.svg": {
+      "git_blob": "c87bc8e3dacd70cb9dc1a8c86bdab94f539c654c",
+      "sha256": "2afec217c2fe3e078bf5a30b3e4fb3e140246b260b0751b247fc4f18e42c55fe"
+    },
+    "Icons/ISO8734.svg": {
+      "git_blob": "c057f48b9b10e0b68b2ee1a144de5c9916ab4dae",
+      "sha256": "b6821a47b9916ac2365f3971a556a08629e7c6a3674c31c52c2bc01e3eec48a6"
+    },
+    "Icons/ISO8735.svg": {
+      "git_blob": "c87bc8e3dacd70cb9dc1a8c86bdab94f539c654c",
+      "sha256": "2afec217c2fe3e078bf5a30b3e4fb3e140246b260b0751b247fc4f18e42c55fe"
+    },
+    "Icons/ISO8736.svg": {
+      "git_blob": "e10b4f0c4e6851f15e517c1e41d3213539eaf32f",
+      "sha256": "994d63810ae12d7b17d1927293ec449525449eeb0d11a819d5d06f654f41c156"
+    },
+    "Icons/ISO8737.svg": {
+      "git_blob": "c2e31e2e1b4e2b32ff7df769f2e86e50db0f45db",
+      "sha256": "5b890f03f34aaccfcae005224f30dd12d3820445f6b08779eb598cd62c2b69e9"
+    },
+    "Icons/ISO8738.svg": {
+      "git_blob": "acdcd9e7ec42f3ed762b049528862faf78e4bd7e",
+      "sha256": "e7905c77bbe0b55902c721dddb454090a86ad4916bb0f3dd8bf36805c55de457"
+    },
+    "Icons/ISO8739.svg": {
+      "git_blob": "c502d2548d0d22d390803539659405ed1c4358af",
+      "sha256": "b5e400c164f6666983ab0553f112db221c5f385bb9530f96586e0dfd6f9b7082"
+    },
+    "Icons/ISO8740.svg": {
+      "git_blob": "ed3494960878b6beac91496b430852dfd4167dd7",
+      "sha256": "fde8024391418f090e9be19ddb38e9ec4198c4e38a7bcc52122647b9c6bf7a52"
+    },
+    "Icons/ISO8741.svg": {
+      "git_blob": "6390bfbc3488eb0a8883cf82142d80d2640358e3",
+      "sha256": "526e2f2e926cb72a27149370b7a454bb69b9ea835675c814ef1a986805f1654e"
+    },
+    "Icons/ISO8742.svg": {
+      "git_blob": "ed888424125bcf9a587430fb5cb8df6f34b7f6b7",
+      "sha256": "56a4ed1a02d91bb97c1f81c3582f098dcbb5f43a3df2a82b48ff94fc3fab1d4e"
+    },
+    "Icons/ISO8743.svg": {
+      "git_blob": "05a39d66e6beda26c6a9274bf2ea8de4327d023b",
+      "sha256": "58a2bc016ad9706c0bcbc7a3c6b0e5ac8a01677a8fbcfea849fca467817c0f12"
+    },
+    "Icons/ISO8744.svg": {
+      "git_blob": "ed07bb9d2884a53f8c0b169ac2f512890134418d",
+      "sha256": "bfa6545c60b83bb572f2472e0b3270d0c8add4a76cac105ada2880484ce20cf9"
+    },
+    "Icons/ISO8745.svg": {
+      "git_blob": "51eb118f0d785e81a0cb4c1ba4e245108c8f72ba",
+      "sha256": "3aea417a7fee104ed7bfd625e091d4157486b50a3261dd7df8000b2112aafdc8"
+    },
+    "Icons/ISO8746.svg": {
+      "git_blob": "4d47ddcf3eb2f9897b2d79a4224b46903df34f9d",
+      "sha256": "0f0b03dc19a63c0ecdffdfa6a3fa680e6c609b331edbbd22e1f540d86a5073eb"
+    },
+    "Icons/ISO8747.svg": {
+      "git_blob": "4bc4b5e6d705f01dc5e97b8d5d8dce9d6ae4e21f",
+      "sha256": "d7d5d942ca9c27b1ba61f22641b36618915c71f976d12dc7f09aaa0d360d86d7"
+    },
+    "Icons/ISO8748.svg": {
+      "git_blob": "bb1c910d2a562bde18c4f69f1035769d53dda129",
+      "sha256": "f66a88eab1089e1e92a09332a7dd8ccaac3f7bb928634cf3e9c4ada46094ffb0"
+    },
+    "Icons/ISO8750.svg": {
+      "git_blob": "da07fe8931c26e94dddc21476b0c5822f406790d",
+      "sha256": "6c8f00881f904d494f4e5abb1cf20c36f755449c0c07b9fc78010a2eb7297c24"
+    },
+    "Icons/ISO8751.svg": {
+      "git_blob": "dcc0ba6cefc6b6e9571f55a9f42221c4be5fabb6",
+      "sha256": "f09bf289ae34629eb95bb144f94f1d8ddf47889f377c7add5da1166fbe065cd6"
+    },
+    "Icons/ISO8752.svg": {
+      "git_blob": "da9fe8fbec0b40dfeb1d1b4cf2fde7cdcfc9d66f",
+      "sha256": "5de1c6cfaea7cd553948e40e5238232cecffcec4f89a623f9ca48cb6d3a5fb0e"
+    },
+    "Icons/IUTHeatInsert.svg": {
+      "git_blob": "04a3607107e8945ba768ffe262736e1622f82637",
+      "sha256": "dbba5041f1e36238fa71b2655a30d1eda1b23ef7d6683cd88314de6d05a5033b"
+    },
+    "Icons/Icon3dPrint.svg": {
+      "git_blob": "2783d2ad113e8a7615d494c3588c5b49f8052fa4",
+      "sha256": "4fe4f1e657a5053ed9e5c8c804564f942688a0edeae170f9549d582f09a7372a"
+    },
+    "Icons/IconBOM.svg": {
+      "git_blob": "63582e33062147561232fd251fd911e1c2129488",
+      "sha256": "1761e1b2e7dd2acc3d98847ee16a74e749058c752c2061965d7be6d4409e5e4b"
+    },
+    "Icons/IconCSHole.svg": {
+      "git_blob": "42eb43ff123124f257c920aff37a6f7e3b6ec5a8",
+      "sha256": "5ffb948b2e6cbd2502331ca807353508600e0b38ff08170b76e4f9344d12c7ae"
+    },
+    "Icons/IconChangeParam.svg": {
+      "git_blob": "7267066ffffbc6cf7d45d4ea1d98126080b2b4d4",
+      "sha256": "960071483aa29d9b1972ba91c2f69b6876992c3746dcc844c53f8750bcf30a5d"
+    },
+    "Icons/IconFlip.svg": {
+      "git_blob": "dd21994f57a3c8bbbd1c6d9fb16a8920c89d1913",
+      "sha256": "b9b941c7ed02742bc54c14d84f306f41d0473bd6ce4512e7c5ab1394e39948ec"
+    },
+    "Icons/IconMatchTypeInner.svg": {
+      "git_blob": "0133b539addb6a5f718e813ddd64166616e06814",
+      "sha256": "d2d3f31cfac674772972a3b3b506b91723e7fec76ee5f524b3fbb00ad139c447"
+    },
+    "Icons/IconMatchTypeOuter.svg": {
+      "git_blob": "da08893c5f0a343d7cb3cb7b7a42a21cf7f422c2",
+      "sha256": "5619540d380d57804686fa8f0b4074772307a92d7f61fd4ac85ea24000fd3922"
+    },
+    "Icons/IconMove.svg": {
+      "git_blob": "908869824f4a6de32bbd15552a7eea01c70e837d",
+      "sha256": "d10dbe5b92cc030899bf0ebfaf1c714017666b94a4b8442249b3e5b2b4dfbf73"
+    },
+    "Icons/IconRestore.svg": {
+      "git_blob": "dc47377f858c14103a6285f8bb5708f797cb0257",
+      "sha256": "432672f9025332c7f523a7fdea81a0ea732114ec68e236013ac514eebe9e6aa4"
+    },
+    "Icons/IconScrewCalc.svg": {
+      "git_blob": "8872c469988be3c7aefa74d6bfcc2284508b3da1",
+      "sha256": "2501cc5c4e34957afc96fb1a06f1c0110ae34ffe8597f71494e0115dd3601517"
+    },
+    "Icons/IconSearch.svg": {
+      "git_blob": "3e9c45ff6eafa89ffd927eb267fa5bd5da6ff2cd",
+      "sha256": "e460b54004f8ce38fea8612fb6b66be7d20cb1e3041aaf39ccdbac0cd439c145"
+    },
+    "Icons/IconShape.svg": {
+      "git_blob": "99344dfe4deb357fe6f1acd4d6e07297084b9b82",
+      "sha256": "87ba5bfe4b720faf2526bf4e2940217bfc054e15ec93a632e9497d13daeb9620"
+    },
+    "Icons/NFE27-619.svg": {
+      "git_blob": "facffe0b6762e8fe4d98ac695894eb5024272a55",
+      "sha256": "5fac012ec668a4b5381324024b017ac2c96a62b8f461737a376bac05551df769"
+    },
+    "Icons/PCBSpacer.svg": {
+      "git_blob": "768561bd4883e803ab537f351f0b161f27698b86",
+      "sha256": "6eb3709f87368296fb4e4f186bc445ddab73e70cf5343d5c3cadfbd611757b7d"
+    },
+    "Icons/PCBStandoff.svg": {
+      "git_blob": "39620c52f03518add38693378bfe2a3f60e58125",
+      "sha256": "322bb739e47ca544b115547b262bde9b66410cd3dcbff21e0009587706c42295"
+    },
+    "Icons/PEMBLStandoff.svg": {
+      "git_blob": "c487fbf80076583e4099efcad76792255c15d39f",
+      "sha256": "0f2748d83d65eee9d69318475f5d0c1d2513aa577f64b21963315bb986bf7d57"
+    },
+    "Icons/PEMPressNut.svg": {
+      "git_blob": "dbee1a23e51bd94c8f991783b7b62d82a512ca2d",
+      "sha256": "f1b12338666469debf748a72f7af78788cb61eb7fd789689c62e7897fc94db03"
+    },
+    "Icons/PEMStandoff.svg": {
+      "git_blob": "ec7061bda58b4ee6ef1c91536d4ddee325b0b232",
+      "sha256": "34069dc90f7694930c936cf85e803f205f55e3422f7e5a797b999604f8ccf57c"
+    },
+    "Icons/PEMStud.svg": {
+      "git_blob": "dbc47b85c1776a0dc3d0c506ff8bfe8b9be4d0e2",
+      "sha256": "4359f388eed69a734158794de337ba7794166ef64b8749a5a69efd77ef012f78"
+    },
+    "Icons/SAEJ483a1.svg": {
+      "git_blob": "4ac2caf6dbe95afa6648548ff53475eaf30cb2b9",
+      "sha256": "d4a14e982d5eb8c60a78e6b93e4d61e333ef0a0bd3aa0cbe4b4be0a9871a64b1"
+    },
+    "Icons/SAEJ483a2.svg": {
+      "git_blob": "9511253fa51658f40fc71dfb2fe167c9c09168db",
+      "sha256": "eaa25a8924b0e054457eb3420e91aed5a69d92cf9349fd4f8e46e649a5aaa8c4"
+    },
+    "Icons/ScrewDie.svg": {
+      "git_blob": "121c9cabe161ca37d47be74137c72e78eb0a0217",
+      "sha256": "5f60e9303552f130bcb4e7d7decb47d957110bbb1ff2267a4a577a009a409b5d"
+    },
+    "Icons/ScrewDieBSPP.svg": {
+      "git_blob": "c084716880bbaf773e808d359f6f09f39b2031e2",
+      "sha256": "bcc48ea98c274c950f83e384aba57f8887607c351b281f9103161c110b846489"
+    },
+    "Icons/ScrewDieInch.svg": {
+      "git_blob": "0681b620b4f2f7bf1e551c3cf1ff503fe365c595",
+      "sha256": "40fb7bccce04802f82130c9a5e01e4440d6a90ee89f7b13ee66ad505ee11e428"
+    },
+    "Icons/ScrewTap.svg": {
+      "git_blob": "f788d9ec808d50d3c9f1d993b209a63fe12e7d74",
+      "sha256": "f5e038f522981eef3c32e52249f497dc71f32da9e017a8a1b24185e713561f30"
+    },
+    "Icons/ScrewTapBSPP.svg": {
+      "git_blob": "c9289dd3828c892a5c07175959d7d87d43b19fd4",
+      "sha256": "1bd6eba0310efdef1e114ac71790e07041a8cdfb38b9a973e4f84d8a2bde9d36"
+    },
+    "Icons/ScrewTapInch.svg": {
+      "git_blob": "68210f34ed485c8681db15a94e81b6ea776f1327",
+      "sha256": "fdfa7a9345ede5a47e2454d5ba3c9c0aa2be51d455d23a073531e355bcb0c8fb"
+    },
+    "Icons/ScrewTapOld.svg": {
+      "git_blob": "6a3515aa43d2b5ebdbfaf2602b07dc0fa22389df",
+      "sha256": "46b283f0424fa1543e57ceda10eda67e4e38df8988f45860fa975de918c2251b"
+    },
+    "Icons/ThreadedRod.svg": {
+      "git_blob": "8f31916629ce8594f0c6c0501c9c4b36ef28b865",
+      "sha256": "15ff25ff72cf29de8f0e9b5e9573c67317a351cdb784b9e26336f9f58de5e58c"
+    },
+    "Icons/ThreadedRodInch.svg": {
+      "git_blob": "160a3ab7182e20937dac68d712ad33944497e3af",
+      "sha256": "b2de9e953b2759e872dc294b1853b25db7aa260eceecc775a8a496dbef9caf85"
+    },
+    "Icons/WN1411A.svg": {
+      "git_blob": "9cb102fcc079b106661bf2eeee36f7d35a31d0c0",
+      "sha256": "4049e15ef02284f92e47c81e8a7c8d7183128f50a5b77ff3510622ab2ab4b75b"
+    },
+    "Icons/WN1412A.svg": {
+      "git_blob": "4623f4cf4f3fe7f66b7184ab24932d58abfdcecd",
+      "sha256": "068ca2dd784775b5971ea038cae41d453324542b9de34419a649408c31387f8f"
+    },
+    "Icons/WN1413A.svg": {
+      "git_blob": "94f34979033cf2de6d37df78dde61c308949bdf1",
+      "sha256": "cd31f90709d90028b675f4e119294ec5a4ae95ef53bb330e87e4d3f94ef692ed"
+    },
+    "Icons/WN1423.svg": {
+      "git_blob": "6564b5ed784e9126211709d881f9a5c11389dc4c",
+      "sha256": "a4d7732a0f92f9edb96e4ee4aee31148646d50421be726ae3fe09a4c299dfcb0"
+    },
+    "Icons/WN1446.svg": {
+      "git_blob": "a6d0652a31d662ddadca4901b0ef2c6aeee25621",
+      "sha256": "809a74e9260bdca8b41cde1bbb54f5695433f75e89a61e32fd779513fc83b335"
+    },
+    "Icons/WN1447.svg": {
+      "git_blob": "5338b52ffbef262f4f69d24cd0b0ccc955ec7603",
+      "sha256": "e01fbee9ac011f0fe688f4d7f464f23691752c71edcf6a60d6aebc76acb164a9"
+    },
+    "Icons/WN1451.svg": {
+      "git_blob": "f62960d594bcbc5b27f06eaa2a33140cd3138ade",
+      "sha256": "a56eaaf14499ee94e09ffed343a55a3aeecd02e5c01f262f0a3b7d0e7133b89e"
+    },
+    "Icons/WN1452.svg": {
+      "git_blob": "917ebeecd841ad307c527fe9ad7ecea735e0c10d",
+      "sha256": "0a1c48d16115af1c56de668e79a039ececf8bc0c5306dc08e74da7b03189f4dc"
+    },
+    "Icons/WN1453.svg": {
+      "git_blob": "61ed1e1b2b82b0e013efa716390451556f809717",
+      "sha256": "810ce29cb634c9e1356463434df914f04a17154312f9bbda0c126d9fdf350157"
+    },
+    "Icons/preferences-fasteners.svg": {
+      "git_blob": "8710de1d6448a7842fd1c2aa3bb6bfef4f4f6ebb",
+      "sha256": "46fa573c01c211ad883ba547b05086c6bb8219ab7727c4a1a4671aa8f11a1e1a"
+    },
+    "Init.py": {
+      "git_blob": "416c7e3eb9f7b64b5a81419f3f65910d98ddd3a7",
+      "sha256": "3bc260067198400137c185b00e2d57421ba691148a2bb27742974621aad82cfd"
+    },
+    "InitGui.py": {
+      "git_blob": "ae5c2614686f53ff61a13dbb0cef0f28bd72361e",
+      "sha256": "b0eb127393de020d9148ec13d315407163c87ab32c766a87771452ee2bf5bb21"
+    },
+    "LICENSE": {
+      "git_blob": "8cdb8451d9b90c1d4000c6f22eb86471a4568be6",
+      "sha256": "c03cea027b4b40e4402fabd08557736727ec3d5bc54ad64ab6472de432198cad"
+    },
+    "PEMInserts.py": {
+      "git_blob": "5ebd1491b361b419b78db6329d21c53349563716",
+      "sha256": "9357bc707063d2bd9bec639139f4728bbfa8f099937f570e84210350e0864f87"
+    },
+    "ScrewMaker.py": {
+      "git_blob": "b2f098acf480410c448f464f417b4c5542e0e9fe",
+      "sha256": "91cae0a632e11c7d88a72a4a6af9d272e26c81443335738536869ee6d282bc7e"
+    },
+    "Widget3DPrintSettings.ui": {
+      "git_blob": "589543f227aed65b917faa5f1179ce723d156f2c",
+      "sha256": "d8964e325d9034a4220029a329a012d4db51c009a5407421edf7a2239113d7a2"
+    },
+    "WidgetScrewCalc.ui": {
+      "git_blob": "5600573e7c3f6b8656f80cfcda2077738a0fdf84",
+      "sha256": "aed6aac6e3305bd20106d0c806ec60c097b07f856665cd6c5517a92b1524555c"
+    },
+    "package.xml": {
+      "git_blob": "892f145df4e50db6ef1eb42bf08401324455bfa7",
+      "sha256": "76b190b97139790d19b06aeed2cc51178260165d9792b20f22375d54993cfbca"
+    },
+    "screw_maker.py": {
+      "git_blob": "36f78e618f1c3b6a746db6320f9ea90907130c91",
+      "sha256": "d3f957d0331e08ebd162c02925cb0172f5536946f737ee7bd473d9afe5488754"
+    },
+    "FsData/din103def.csv": {
+      "git_blob": "cad0a22b05e025e2fce0194628f16e59d1e5d4c2",
+      "sha256": "39dd7a8d63643f384a6e31f904e6eb49e5e2ab0985a1c5d9079d62aa11870759"
+    },
+    "FsData/din1143def.csv": {
+      "git_blob": "6b91f82aa308d648e3ac984f6e25d8ebcce06242",
+      "sha256": "949f3ca473e760c597cdda49d368bf93ca16da188caae97a5efccde133a5cf01"
+    },
+    "FsData/din1144def.csv": {
+      "git_blob": "7f61825c9c516b22df396d027d2c5701dee76148",
+      "sha256": "cf7ab8f762e513042a7ba321df57b67ffd88e1a69e3adfc1726455e102da39c1"
+    },
+    "FsData/din1151def.csv": {
+      "git_blob": "1f262516671a86f335c19f34118df4dee812e4d0",
+      "sha256": "ee567338b4c2ca17529928b80241db1dbb91c34bdace3f3bb5267b904d226f63"
+    },
+    "FsData/din1152def.csv": {
+      "git_blob": "6d5958ba61a24663cc5cc6e0a58be6746fe6813f",
+      "sha256": "38f3e732d6d971d083194340c5c22fb2ce88b78bea51db5be4c4a254e54424f9"
+    },
+    "FsData/din1160def.csv": {
+      "git_blob": "17da31ee4be1eaaf55e2c812ac4909d1a8f375ce",
+      "sha256": "62cf02fda4bbbdd49d3a42ad9d95f11fd055a1c56f3bb0b4c1ceb0c5bb7a58b7"
+    },
+    "FsData/din1587def.csv": {
+      "git_blob": "e593a2bcf59caffa4d12ceb2195bb54467adaab8",
+      "sha256": "eea2a81976e32de18faec5d47396f9cc491ce83c4ed93290e3e273dc0e09f0bd"
+    },
+    "FsData/din315def.csv": {
+      "git_blob": "43f3e11cbf0fe040b06a4bba5ad5af3a03377b0c",
+      "sha256": "91f6cce7339e801a6d329ebb1fbada542fe36e9230772c19db9b4856f006af98"
+    },
+    "FsData/din464def.csv": {
+      "git_blob": "7abc859994d2cb944acb1142b4a3ebed8aac1343",
+      "sha256": "999f4e8ad80ca4bbf93b06a2e08168c56da2bc518baa6a1e8ea3433194f151a6"
+    },
+    "FsData/din471def.csv": {
+      "git_blob": "f57550a8c095794139560c3746d46be1fb7ce2f7",
+      "sha256": "c6750214f46a4fd943b7cc580045189a0a766d8b524324f4690e2484d1ac12b5"
+    },
+    "FsData/din472def.csv": {
+      "git_blob": "5ba6b42329836049b8a20eed471ba39627011ca9",
+      "sha256": "33f49a3fb3e329e69676d7d1df9dbf792a34cf48124d65808d32804d257bd40e"
+    },
+    "FsData/din478def.csv": {
+      "git_blob": "736323cce755598951e2ddfb27afcc71ff00c5bf",
+      "sha256": "254bfa29f5eb072c8584fe6399b089bd2d76d86826f806d13607a88da73dd5b6"
+    },
+    "FsData/din508def.csv": {
+      "git_blob": "3724f8114b2ab78756eeb705df3ce8668cbd6171",
+      "sha256": "8a8f1824c5351e78ba4e4407d2e417828f1a39c24ed0a20953284d94f2d34f10"
+    },
+    "FsData/din571def.csv": {
+      "git_blob": "0de6d94c3b977bedc9472823268e1e10bf65eb56",
+      "sha256": "413637325ab4e31999d565cf892380bfe9e8cd27a9a39f5b3b153af44330ff3e"
+    },
+    "FsData/din603def.csv": {
+      "git_blob": "fcc4094f3e743188bf7c39c9ed0257921209ffec",
+      "sha256": "e8ea1708e491cee8012417850aa502ceb4253f08c4348bf31b576edb6e90a4d0"
+    },
+    "FsData/din6319cdef.csv": {
+      "git_blob": "d37c36021ab60c446d5008dd3d10135c844c3086",
+      "sha256": "895e67d9c782f4aa6da175b368cce7d0696579566ff6d8b0a6d8b1a747e215e7"
+    },
+    "FsData/din6319ddef.csv": {
+      "git_blob": "3d8c5765fdf252dea3d890f5df6b67fd341d0b80",
+      "sha256": "f43731d975a10a54d8706977c4b277b32c228292d769d709da26556f2402ad7a"
+    },
+    "FsData/din6319gdef.csv": {
+      "git_blob": "1befadc05eeb7b0f8ab5f1c460d8f838816d7f49",
+      "sha256": "00d1b897bb40e3e4c5efc2932bee6fa818d96a109cf365755098e1696b130a02"
+    },
+    "FsData/din6330def.csv": {
+      "git_blob": "6eb5e8badff6371950cb25b9baf09a53993db73d",
+      "sha256": "adca8e4a6321252d911e17f353b48aea47dd0b28127fa0699e67c363391bc6d6"
+    },
+    "FsData/din6331def.csv": {
+      "git_blob": "d933fa0633dcb31c045c15277f3abe7d599612e0",
+      "sha256": "5392137a0f3cb545e5b603e8c374763a5d26a24b6c8fcb4a1f9d10f9b5825723"
+    },
+    "FsData/din6334def.csv": {
+      "git_blob": "96f6f2e39c3a71df99cf4affb89692ca38ff9fb9",
+      "sha256": "ec922a787721286bed388a46f315b5f0c8a179952fe843e63c288fd0420e475c"
+    },
+    "FsData/din6340def.csv": {
+      "git_blob": "5ace8c50a610e7fc2c6f3e610eac50e908135901",
+      "sha256": "8b6e24b69e8b965092fbd444c2727589889877b45a703021c0142697ab919de3"
+    },
+    "FsData/din653def.csv": {
+      "git_blob": "1e4f49b0a52a54ae3608742a31f027fcbaa97238",
+      "sha256": "fa5d5f387d952e73fee605a6b21a72ec406e30562240d100949ee756ef42be78"
+    },
+    "FsData/din6799def.csv": {
+      "git_blob": "39adcf1e50d127bb9c038d008477028da18e8f44",
+      "sha256": "2c457b182c4558353c4c516f2cd78803a4c41fdd0e48f4085634deff70e783f7"
+    },
+    "FsData/din6912def.csv": {
+      "git_blob": "0bf662beefe51bb388b1bf3d9759fe42769dab39",
+      "sha256": "2eab26e42dc11797318d0ce4bb7243c76e990250ad3daad082bee7f235d9ef98"
+    },
+    "FsData/din7967def.csv": {
+      "git_blob": "b5b23518971a23a633b53b4d12bf758872d885e4",
+      "sha256": "993b872ff5873c9bf2318bed404735c6bec7326547bda614cc04d445d74ffe56"
+    },
+    "FsData/din7979def.csv": {
+      "git_blob": "b537db687c1c56b12407419a361afb83ca135fe9",
+      "sha256": "e4ffeaa1f42cc39e9bad3a7e88c103cd54231b478aa5d32ef1a233289d472bbc"
+    },
+    "FsData/din7984def.csv": {
+      "git_blob": "5626a5dad51d1cc91d55a0aaaa999b16c7763767",
+      "sha256": "b22142cb70ab15bef409e10d3042c37223075b86dd096c7894e1b9821aab1705"
+    },
+    "FsData/din7996def.csv": {
+      "git_blob": "83da6559a341a1799a284878ec279d6d0b121324",
+      "sha256": "da93bca0dbc8e6b3a6054607fd6012d0a7e523440aabd3f200293cd5e8e20f01"
+    },
+    "FsData/din917head.csv": {
+      "git_blob": "3afe0d2cb70e6278287c6f20547ef4313ddded5f",
+      "sha256": "bb794a6a85cbba37fdca0b67aa234ae9a37df6f8a8135c1580517f6f1a1e00b6"
+    },
+    "FsData/din928def.csv": {
+      "git_blob": "d5b219e33725966acd20a2b829758ac160da5ee8",
+      "sha256": "0a170775a863c986e60f39cce07eb4213043ab5e67a29a6987375e3886e304e2"
+    },
+    "FsData/din929def.csv": {
+      "git_blob": "2bb6361ce43a1d4e3fd18f1d9942039765ad5bcc",
+      "sha256": "dd6216fad66fbf86aecbc849c6b2ada483a55b2bb4c1209ddd0c10821dc9bf5b"
+    },
+    "FsData/din933def.csv": {
+      "git_blob": "49be2a60d608683466f7c3dfecf33784cb9dba3f",
+      "sha256": "775df2dc21ff1556f7d2c5d5b507add4cc90538538f12e991afb3615e42c6b5b"
+    },
+    "FsData/din935def.csv": {
+      "git_blob": "73953d3ad17dec9483f1ec014c587ed8282c25a8",
+      "sha256": "a1b41ba65b033fea0ceb39ff7f9565ad500cde2f33278a47f191e5f26a62cbeb"
+    },
+    "FsData/din961def.csv": {
+      "git_blob": "1554b4b0d81c66edf39157eecb7a1a4608dd4f0c",
+      "sha256": "26e4d83b69d7bb8568faee9223e36c0e8c1b629196195ec539984100232a0261"
+    },
+    "FsData/din967def.csv": {
+      "git_blob": "82b4e9b403260ef4167acf4b7fcc243540e14e36",
+      "sha256": "282375fb1fc0ff235c4b40719709c0fd3060d7be14b39e423e849f29ecf83682"
+    },
+    "FsData/din96def.csv": {
+      "git_blob": "7c25590c56e54099f6ee5bd0cfc1efa42719f75d",
+      "sha256": "61f7be1da288eb91fa08282db133a244846202fb434678eba1f321d787ac4f45"
+    },
+    "FsData/en1661def.csv": {
+      "git_blob": "4131bedd9aa0ff326d03d7b471bced9f18b92377",
+      "sha256": "87f7e50ed72277b4ac4f79d2cd9482681246086a0f584789315195542b843018"
+    },
+    "FsData/en1662def.csv": {
+      "git_blob": "e5ad91547ef811a0676e47eb853f2ce8985a77c3",
+      "sha256": "a35c4ce8ad8e66364518c183e7e4acb08e60128c7c0601556947c566adf6c135"
+    },
+    "FsData/en1665def.csv": {
+      "git_blob": "966d60ed8c2c2c4e59c4907865cf7956355711c6",
+      "sha256": "a49389fac46afd8dad9bcc5085400de6d5b16fff33bef29db5ef2d7bcc636307"
+    }
+  }
+}

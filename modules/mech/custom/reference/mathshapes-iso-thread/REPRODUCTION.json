@@ -1,0 +1,19 @@
+{
+  "clean_user_profile_repeat": {
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "b00eb9ad1a48e90660d162d6fba4534c23e386204dcdd74ce4a236b08b2538d6",
+        "b00eb9ad1a48e90660d162d6fba4534c23e386204dcdd74ce4a236b08b2538d6"
+      ]
+    },
+    "metric-thread.step": {
+      "equal": true,
+      "sha256": [
+        "4ca1184ac2211e069e417a0159af848315e5df3595abf669e6b2b2cb228cb11f",
+        "4ca1184ac2211e069e417a0159af848315e5df3595abf669e6b2b2cb228cb11f"
+      ]
+    }
+  },
+  "gui_verified": false
+}
