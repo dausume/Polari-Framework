@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-04T17:18:33.679408+00:00",
+  "date": "2026-11-04T17:26:07.137297+00:00",
   "engine_version": [
     "1",
     "1",
@@ -11,7 +11,7 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "source_reference": "SOURCE.json",
-  "source_sha256": "5944425563a9d84c6d5e19e399057104996fdeff3416078b51039288ea65d5f4",
+  "source_sha256": "41c87c8de002cde6568964e26fefd3162d8e1bbf137368b1b775fd99347ed9cd",
   "cases": {
     "e2020": {
       "reference_sha256": "d17913de48596b50515e8a2f2bc21b8ce1f58c3298e912922071790bb074aaed",
@@ -20,20 +20,28 @@
     "e2020t": {
       "reference_sha256": "fe0085f53fd02bcd8ae142a5f69c3aed1fcc24837b5a4f6ec26daf0bc27381cd",
       "comparison_sha256": "1b31d09e7993a286ea3f2cf70c7cf5a1e946aa8a00b4d030f360a825da56ffe4"
+    },
+    "e2020-hammer": {
+      "reference_sha256": "6a45e5e3d790f83878e89119374fc14b5b0746f2234ec49861a6a71e6b478f2c",
+      "comparison_sha256": "bbd4d3b7c9dd9dbc078133eeb1dee23b1a5331f2e8e718bc1ba36bfa16165aa7"
+    },
+    "e2020-hammer-relieved": {
+      "reference_sha256": "c634c49a5bca6f1ec6fc7bcf1aef2a8853e727a427227c15b9f6832efebf65d2",
+      "comparison_sha256": "ebb29d380800b180df65ee4d8de2e571f022d6d19f63ba58948de04a9c02348e"
     }
   },
   "files": {
     "COMPARE.json": {
-      "sha256": "e84caa1b6bdc869b4406aae213eb9e6411eab83f2b48abd045b4688074015d28",
-      "bytes": 1460
+      "sha256": "5e0fdfd4df5de237aef596de0c6d9c45ad3c8c8ca930afaea401ac68777754ad",
+      "bytes": 2174
     },
     "SOURCE.json": {
-      "sha256": "5944425563a9d84c6d5e19e399057104996fdeff3416078b51039288ea65d5f4",
-      "bytes": 2713
+      "sha256": "41c87c8de002cde6568964e26fefd3162d8e1bbf137368b1b775fd99347ed9cd",
+      "bytes": 3359
     },
     "REPRODUCTION.json": {
-      "sha256": "147bfe4b2a6634080b2d39edab5d76170eaf18ae8df62fddc9a4d87f86bf0320",
-      "bytes": 1087
+      "sha256": "621569d3edddd3624171edab1ea635331b0a7587ba303179f80599c9f51f910f",
+      "bytes": 2132
     }
   }
 }

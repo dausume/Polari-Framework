@@ -8,6 +8,18 @@
       "sha256": "d354264e37de1f81ca201a1e3a6314a3923940f850a36fbc068ee5bb5d0dc7d5",
       "bytes": 5975,
       "git_blob": "7dbebb03e2945e676a37c1591a5c0267b3df4ab6"
+    },
+    "upstream/fillet.scad": {
+      "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/utils/fillet.scad",
+      "sha256": "ff67d0dc13af7f940c7a8bfa20ff20a8cb91a77e10d1c1d648bc01b1df55393f",
+      "bytes": 1141,
+      "git_blob": "2a0667ed8126616dcb2402d865f65d0ade331d18"
+    },
+    "upstream/global_defs.scad": {
+      "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/global_defs.scad",
+      "sha256": "5e0da5e636c46edeca7f20060cff4ed83e76c5bb35bb86be5c64734a2898731e",
+      "bytes": 3927,
+      "git_blob": "c9c73f1d23749e99fe2f007ac6b79faebabe612e"
     }
   },
   "geometry_sources": {

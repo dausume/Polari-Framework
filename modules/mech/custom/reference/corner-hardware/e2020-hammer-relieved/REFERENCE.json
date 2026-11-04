@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-04T17:25:36.282994+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": {
+      "bytes": 5898,
+      "sha256": "ebb29d380800b180df65ee4d8de2e571f022d6d19f63ba58948de04a9c02348e"
+    },
+    "corner-hardware.FCStd": {
+      "bytes": 184834,
+      "sha256": "f4283bb51c285082cfaee05c673fd27527eac7401c055ebbcd2f506da9ff7ca0"
+    },
+    "corner-hardware.step": {
+      "bytes": 267254,
+      "sha256": "6884397b9af7b3d1a3961c7a8c16dee53c6f52e5d5bbfe2f21dc5dd103b94368"
+    }
+  },
+  "helpers": {
+    "native_corner_hardware.py": "60ab5d6cc813ae6c7f7da76c80f2ee583c870e3b30a394b5a7f8f6558233be38",
+    "native_extrusions.py": "4bb1094fdf3340f3ec6a754df6aaa357132c7123fe63ec9dd810c95e22a95a25"
+  },
+  "machine": "dausume-DNB20-series",
+  "script_sha256": "9e49790aff3f24223bf9c85eea01058cb7a21de0e41cc46cc572ea08c8db9a19",
+  "source_files": {
+    "vitamins/extrusion_bracket.scad": "dbb9204fc6725ac5dcdd8e2c6bffd6aab3c41f24d56ecf2f09a833af093e2edc",
+    "vitamins/extrusion_brackets.scad": "e5daef7b980af730a10f81ca361b706e45066213b8358a10b9ba37c1fda2be1b",
+    "vitamins/extrusions.scad": "63cad768d99c770215e83b3c2b71b01a9c2e4e5109afed1c9ae7fea0eb06ecd1",
+    "vitamins/nut.scad": "2fe42e9b0dbb266747f150b366e6230b875c0bebc6fce2d5a68bde792d0d9269",
+    "vitamins/nuts.scad": "86487a7a91e0efd2ab5a348d2e4f272fddff8738a3f4814d6281266ff6cdee71",
+    "vitamins/screws.scad": "0783374a9ee82de4ea7cc58c7afe4215d66dc5446348d3d394b8c3de5cc78f45"
+  },
+  "utility_source_sha256": "41c87c8de002cde6568964e26fefd3162d8e1bbf137368b1b775fd99347ed9cd",
+  "workbench_source_sha256": "0349fd242ad9fec9da12131a21b2b3bcf4abde24893a955dd21f594a22c3c898"
+}

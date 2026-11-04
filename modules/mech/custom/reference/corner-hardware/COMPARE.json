@@ -31,6 +31,29 @@
       "raw_overlap_count": 4,
       "report_sha256": "daa8dcb496427a20b3cb35c174c81d3dc6468de8b5483e6f7f8e6efa90f7aa8c"
     },
+    "e2020-hammer": {
+      "overlapping_pairs": [
+        {
+          "a": "WasherX",
+          "b": "ScrewX",
+          "gap_mm": 0.0,
+          "overlap_mm3": 0.001428900934824312
+        },
+        {
+          "a": "WasherY",
+          "b": "ScrewY",
+          "gap_mm": 0.0,
+          "overlap_mm3": 0.0014289009348254361
+        }
+      ],
+      "raw_overlap_count": 2,
+      "report_sha256": "bbd4d3b7c9dd9dbc078133eeb1dee23b1a5331f2e8e718bc1ba36bfa16165aa7"
+    },
+    "e2020-hammer-relieved": {
+      "overlapping_pairs": [],
+      "raw_overlap_count": 0,
+      "report_sha256": "ebb29d380800b180df65ee4d8de2e571f022d6d19f63ba58948de04a9c02348e"
+    },
     "e2020t": {
       "overlapping_pairs": [
         {
@@ -51,5 +74,5 @@
     }
   },
   "overlap_tolerance_mm3": 1e-07,
-  "scope": "Angle-bracket hardware candidate; E2020 T-nut interference is absent with source-default E2020t. Small WB washer/screw-fillet overlaps remain in both."
+  "scope": "Candidate comparison: cited hammer nut clears E2020; explicitly machined 4.5-mm washer bore removes nominal washer/screw fillet overlap. No hidden-bracket substitution, capacity or full-desk acceptance."
 }
