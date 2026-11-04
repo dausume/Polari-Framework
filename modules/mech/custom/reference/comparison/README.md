@@ -46,5 +46,7 @@ false for mfx-1; mfx-2/3 feature rows still match their measured inputs.
 Full variant metadata differs for mfx-1/3 because the extrusion source_profile
 selector was added; the exact changed fields are listed without overwriting the
 historical inputs. Two matrix generations produce identical bytes. Acceptance remains incomplete: there is no
-solved-rank FreeCAD DOF report, fixture fits are unresolved, and no independent
-extrusion workbench measurement or GUI-saved STEP comparison exists.
+solved-rank FreeCAD DOF report, fixture fits are unresolved, and GUI-saved STEP comparison remains unavailable. The independent BIM extrusion
+comparison now passes the 1% volume gate (0.4453% error); omitted corner fillets
+account for its entire volume difference. All three selected variant volume
+checks pass, with detail differences kept explicit.

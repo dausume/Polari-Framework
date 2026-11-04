@@ -11,6 +11,8 @@
   "current_variant_snapshot_matches_measured_input": false,
   "evidence_sha256": {
     "bracket-slot-fit/COMPARE.json": "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5",
+    "extrusion-workbench/COMPARE.json": "e0ca2e2f5045846335b622681cb6de6c020eaa21792fc8f5344aa264dfbc1412",
+    "extrusion-workbench/REFERENCE.json": "1ebc67a847fa7b5c6bfc4c6fd8bf89e2815bdbb0e2f8fe0b9b596534d16ace87",
     "fasteners/COMPARE.json": "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30",
     "gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
     "mfx-1/COMPARE.json": "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
@@ -34,7 +36,7 @@
     "mfx-3/shell-load/REFERENCE.json": "a145650effec12bb06de5f79e4dd55c54d3892e014bf1ceb4f0e972c02cb9687",
     "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
   },
-  "generator_sha256": "7e629e51345acb60465f256b2fa3c36af6e0eef9f2f17f2c63dde98e3026e4f3",
+  "generator_sha256": "7df348e09f3cbf5aaa757f5f86bc3e50ff314309ea539a378f2925fe8b9f9d6d",
   "negative_control": {
     "equivalence": "No cross-engine equivalence claimed: this coupon tests legacy clearance; current Polari bracket is threaded and rejects the old fixture fastening mode.",
     "expected": "M4 clear; M5 interferes",
@@ -568,7 +570,8 @@
         "mfx-1/COMPARE.json",
         "mfx-2/COMPARE.json",
         "fasteners/COMPARE.json",
-        "gridfinity/COMPARE.json"
+        "gridfinity/COMPARE.json",
+        "extrusion-workbench/COMPARE.json"
       ],
       "freecad": {
         "selected_variants": [
@@ -670,7 +673,14 @@
             }
           },
           {
-            "note": "No independent extrusion workbench measurement exists. Native source reconstruction does not substitute for it.",
+            "corner_rounding_delta": {
+              "analytic_mm3": 257.5222039230621,
+              "formula": "4*(1-pi/4)*f^2*L",
+              "measured_mm3": 257.5222039230284,
+              "tolerance_mm3": 1e-07,
+              "verdict": "match"
+            },
+            "note": "Independent bundled BIM TSLOT generator with mapped catalogue parameters passes the 1% volume gate; its omitted corner fillets account for the entire delta. Default BIM preset is a different profile.",
             "polari_dims_model": {
               "bbox_mm": [
                 20.0,
@@ -681,11 +691,20 @@
               "valid": true,
               "volume_mm3": 57574.375814768515
             },
-            "relative_volume_error": null,
+            "relative_volume_error": 0.0044529440109296785,
             "variant": "extrusion-2020-L300",
             "volume_tolerance": 0.01,
-            "volume_verdict": "unverified",
-            "workbench": null
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                20.0,
+                20.0,
+                300.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 57831.89801869154
+            }
           }
         ]
       },
@@ -766,11 +785,11 @@
           }
         }
       },
-      "reason": "Screw and bin volume-only checks pass; extrusion workbench counterpart is missing. Bounding boxes and detail-level differences remain explicit.",
+      "reason": "All three selected variants pass the independent workbench 1% volume gate. This is a volume verdict; bin lip and extrusion corner detail differences remain explicit, and GUI equivalence is unverified.",
       "tolerance": {
         "relative_volume": 0.01
       },
-      "verdict": "unverified"
+      "verdict": "match"
     },
     "mass": {
       "evidence": [],
