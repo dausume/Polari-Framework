@@ -290,17 +290,19 @@ SEED_MECH_CONTACTS = [
 # composition rows (what the splice writes)
 # ---------------------------------------------------------------
 
-def _components():
+def _components(instances=None):
     seen = {}
-    for i in SEED_MECH_PART_INSTANCES:
-        v = i['variant_ref']
-        seen.setdefault(v, {
-            'name': f'pc-mech-{v}', 'display_name': v,
+    for i in SEED_MECH_PART_INSTANCES if instances is None else instances:
+        v = i['variant_ref'] or i['name']
+        seen.setdefault(i['component_ref'], {
+            'name': i['component_ref'], 'display_name': v,
             'material_ref': '', 'material_condition': '',
             'shape_ref': '', 'shape_units': 'mm', 'coating_ref': '',
             'coating_build_mm': 0.0, 'process_state_ref': '',
             'quantity': 1, 'is_prior': True, 'provenance_id': PROV,
-            'notes': f'mech catalogue variant {v}; material_ref is '
+            'notes': (f'mech catalogue variant {v}; ' if i['variant_ref']
+                      else f'generated mech body {v}, geometry unresolved; ')
+                     + 'material_ref is '
                      f'UNSTATED until MechMaterialOption rows land '
                      f'(mxc-1) — resolve via the instance\'s '
                      f'material_option_ref or the family preference'})
@@ -310,11 +312,13 @@ def _components():
 SEED_MECH_PART_COMPONENTS = _components()
 
 
-def _nodes():
+def _nodes(assemblies=None, instances=None):
     out = []
-    for a in SEED_MECH_ASSEMBLIES:
+    assemblies = SEED_MECH_ASSEMBLIES if assemblies is None else assemblies
+    instances = SEED_MECH_PART_INSTANCES if instances is None else instances
+    for a in assemblies:
         counts = {}
-        for i in SEED_MECH_PART_INSTANCES:
+        for i in instances:
             if i['assembly_ref'] == a['name']:
                 counts[i['component_ref']] = counts.get(
                     i['component_ref'], 0) + i['quantity']

@@ -52,6 +52,23 @@ check('9 solutions seeded, each DirectInvocation → AnalysisCall → ReturnValu
     [s['stateClass'] for s in __import__('json').loads(sol['definition'])['stateInstances']]
     == ['DirectInvocation', 'AnalysisCall', 'ReturnValue'] for sol in SEED_MECH_SOLUTIONS))
 
+print('== composition splice through the manifest seed path ==')
+import json
+nodes = mgr.objectTables['CompositionNode']
+components = mgr.objectTables['PartComponentDefinition']
+interfaces = mgr.objectTables['InterfaceDefinition']
+check('all fixture assembly node references resolve through mech_seed_pairs',
+      all(a.node_ref in nodes for a in mgr.objectTables['MechAssembly'].values()))
+check('fixture BOM totals are 11, 2 and 5 physical instances',
+      [sum(m['quantity'] for m in json.loads(nodes[n].members_json))
+       for n in ('node-mfx-1', 'node-mfx-2', 'node-mfx-3')] == [11, 2, 5])
+check('all BOM members and instance component references resolve',
+      all(m['ref'] in components for n in nodes.values() for m in json.loads(n.members_json))
+      and all(i.component_ref in components for i in mgr.objectTables['MechPartInstance'].values()))
+check('all joint interface references resolve, including drawer slider tz',
+      all(j.interface_ref in interfaces for j in mgr.objectTables['MechJoint'].values())
+      and set(json.loads(interfaces['if-mfx-3-slide'].dof_removed_json)) == {'tx', 'ty', 'rx', 'ry', 'rz'})
+
 print('== catalogue ==')
 fam = call_analysis(mgr, 'mech-catalogue-family', {})
 check('family list: 25 families, 401 variants', fam['ok'] and fam['count'] == 25

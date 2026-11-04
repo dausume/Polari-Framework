@@ -1,0 +1,47 @@
+"""@module mech.custom.freecad.export_fixture_rows
+Export the real seeded fixture rows and named-analysis results for FreeCAD.
+Run from framework: PYTHONPATH=.:modules python3 -m
+mech.custom.freecad.export_fixture_rows /path/to/fixture_rows.json
+This is an offline seed snapshot, not a claim to have read a live manager.
+"""
+import hashlib
+import json
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+
+def export():
+    from mech.mech_motion_seed import mech_seed_pairs
+    from polariNoCode.analysis_calls import call_analysis
+    tables = {name: {r['name']: SimpleNamespace(**r) for r in rows}
+              for name, cls, rows in mech_seed_pairs()}
+    tables['SimulationRun'] = {}
+    manager = SimpleNamespace(idList=[], objectTables=tables)
+    fixtures = []
+    for assembly in tables['MechAssembly'].values():
+        instances = [vars(i) for i in tables['MechPartInstance'].values() if i.assembly_ref == assembly.name]
+        joints = [vars(j) for j in tables['MechJoint'].values() if j.assembly_ref == assembly.name]
+        variants = {i['variant_ref']: call_analysis(manager, 'mech-catalogue-variant', {'variant': i['variant_ref']})
+                    for i in instances if i['variant_ref']}
+        node = tables['CompositionNode'].get(assembly.node_ref)
+        fixtures.append({'assembly': vars(assembly), 'instances': instances, 'joints': joints,
+                         'variants': variants, 'composition_node': vars(node) if node else None,
+                         'gaps': ([f'CompositionNode {assembly.node_ref} is not in mech composition seeds'] if node is None else [])
+                                 + [f"{i['name']}: no variant or geometry generator" for i in instances if not i['variant_ref']],
+                         'polari_dof': call_analysis(manager, 'mech-assembly-dof', {'assembly': assembly.name}),
+                         'polari_fit': call_analysis(manager, 'mech-assembly-check', {'assembly': assembly.name})})
+    sources = {}
+    for module in ['mech_catalog_seed.py', 'mech_assembly_seed.py', 'mech_motion_seed.py', 'mech_material_seed.py']:
+        p = Path(__file__).resolve().parents[2]/module
+        sources[module] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return {'source': 'offline real seed rows through named AnalysisDefinition calls',
+            'source_sha256': sources, 'fixtures': fixtures,
+            'materials': [vars(r) for r in tables['MechMaterialOption'].values()],
+            'preferences': [vars(r) for r in tables['MechMaterialPreference'].values()]}
+
+
+if __name__ == '__main__':
+    output = Path(sys.argv[1])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(export(), indent=2, sort_keys=True)+'\n')
