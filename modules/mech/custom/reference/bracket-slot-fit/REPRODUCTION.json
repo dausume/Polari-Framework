@@ -1,0 +1,19 @@
+{
+  "clean_profile_repeat": {
+    "bracket-slot-fit.step": {
+      "equal": true,
+      "sha256": [
+        "991954fbbb95638b62d4de8f5d0c595be34b00d1c733d189b33f9d80c16d0179",
+        "991954fbbb95638b62d4de8f5d0c595be34b00d1c733d189b33f9d80c16d0179"
+      ]
+    },
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "9f2b1148a80399d06d2e4769dbbd22e4721af7df15b35b537183cd9b2e366c2d",
+        "9f2b1148a80399d06d2e4769dbbd22e4721af7df15b35b537183cd9b2e366c2d"
+      ]
+    }
+  },
+  "gui_verified": false
+}

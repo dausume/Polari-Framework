@@ -117,7 +117,8 @@
    "custom/freecad/native_brackets",
    "custom/freecad/bracket_probe",
    "custom/freecad/screw_reproduction_probe",
-   "custom/freecad/comparison_matrix"
+   "custom/freecad/comparison_matrix",
+   "custom/freecad/bracket_slot_fit"
   ]
  },
  "classes": [

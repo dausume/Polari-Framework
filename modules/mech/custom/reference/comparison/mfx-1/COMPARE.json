@@ -9,6 +9,7 @@
   },
   "current_variant_snapshot_matches_measured_input": true,
   "evidence_sha256": {
+    "bracket-slot-fit/COMPARE.json": "9f2b1148a80399d06d2e4769dbbd22e4721af7df15b35b537183cd9b2e366c2d",
     "fasteners/COMPARE.json": "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30",
     "gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
     "mfx-1/COMPARE.json": "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
@@ -27,7 +28,7 @@
     "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
     "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
   },
-  "generator_sha256": "2af92529d7e00c2f37a3d7e3456dc71f9bde73c3ddc33febf2d86237ff458d7c",
+  "generator_sha256": "0bbe8e0124c8cde68db889525137269555ee9d0a7519625f704f2962b8c4fbed",
   "negative_control": {
     "equivalence": "No cross-engine equivalence claimed: this coupon tests legacy clearance; current Polari bracket is threaded and rejects the old fixture fastening mode.",
     "expected": "M4 clear; M5 interferes",
@@ -750,5 +751,123 @@
       "verdict": "no-freecad-form"
     }
   },
-  "source": "Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls"
+  "source": "Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls",
+  "source_corner_profile_controls": {
+    "basis": "Pinned tests/extrusion_brackets.scad inner_bracket_test, before its common outer display rotation.",
+    "gui_verified": false,
+    "records": [
+      {
+        "adapted_offset": false,
+        "bracket_translation_mm": [
+          0,
+          0,
+          0
+        ],
+        "pairs": [
+          {
+            "a": "Bracket",
+            "b": "XMember",
+            "gap_mm": 1.1102230246251565e-14,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "Bracket",
+            "b": "YMember",
+            "gap_mm": 1.336885555457667e-14,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "XMember",
+            "b": "YMember",
+            "gap_mm": 8.114832495942637e-17,
+            "overlap_mm3": 0.0
+          }
+        ],
+        "profile": "E2020t",
+        "profile_slot_internal_mm": 11,
+        "profile_slot_opening_mm": 6.2,
+        "profile_spar_mm": 1.5,
+        "profile_tab_mm": 1.8,
+        "tolerance_mm3": 1e-07,
+        "valid_single_solids": true,
+        "verdict": "clear"
+      },
+      {
+        "adapted_offset": false,
+        "bracket_translation_mm": [
+          0,
+          0,
+          0
+        ],
+        "pairs": [
+          {
+            "a": "Bracket",
+            "b": "XMember",
+            "gap_mm": 9.155133597044475e-16,
+            "overlap_mm3": 16.800000000001248
+          },
+          {
+            "a": "Bracket",
+            "b": "YMember",
+            "gap_mm": 0.0,
+            "overlap_mm3": 15.202583002030975
+          },
+          {
+            "a": "XMember",
+            "b": "YMember",
+            "gap_mm": 6.41321103837997e-17,
+            "overlap_mm3": 0.0
+          }
+        ],
+        "profile": "E2020",
+        "profile_slot_internal_mm": 12,
+        "profile_slot_opening_mm": 6,
+        "profile_spar_mm": 2,
+        "profile_tab_mm": 2,
+        "tolerance_mm3": 1e-07,
+        "valid_single_solids": true,
+        "verdict": "interference"
+      },
+      {
+        "adapted_offset": true,
+        "bracket_translation_mm": [
+          -0.19999999999999996,
+          -0.19999999999999996,
+          0
+        ],
+        "pairs": [
+          {
+            "a": "Bracket",
+            "b": "XMember",
+            "gap_mm": 0.0,
+            "overlap_mm3": 9.920057685087873
+          },
+          {
+            "a": "Bracket",
+            "b": "YMember",
+            "gap_mm": 0.0,
+            "overlap_mm3": 12.838357979165949
+          },
+          {
+            "a": "XMember",
+            "b": "YMember",
+            "gap_mm": 6.41321103837997e-17,
+            "overlap_mm3": 0.0
+          }
+        ],
+        "profile": "E2020",
+        "profile_slot_internal_mm": 12,
+        "profile_slot_opening_mm": 6,
+        "profile_spar_mm": 2,
+        "profile_tab_mm": 2,
+        "tolerance_mm3": 1e-07,
+        "valid_single_solids": true,
+        "verdict": "interference"
+      }
+    ],
+    "save_reopen_volumes_match": true,
+    "scope": "Native source-derived geometry controls, no grub screws or force/capacity claim. E2020t is a distinct upstream profile, not silently substituted for catalogue E2020. Recess/corner-hole details not represented by the native extrusion helper remain a limitation.",
+    "step_reimport_valid": true,
+    "step_solids": 9
+  }
 }

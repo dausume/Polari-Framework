@@ -9,6 +9,7 @@
   },
   "current_variant_snapshot_matches_measured_input": true,
   "evidence_sha256": {
+    "bracket-slot-fit/COMPARE.json": "9f2b1148a80399d06d2e4769dbbd22e4721af7df15b35b537183cd9b2e366c2d",
     "fasteners/COMPARE.json": "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30",
     "gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
     "mfx-1/COMPARE.json": "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
@@ -27,7 +28,7 @@
     "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
     "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
   },
-  "generator_sha256": "2af92529d7e00c2f37a3d7e3456dc71f9bde73c3ddc33febf2d86237ff458d7c",
+  "generator_sha256": "0bbe8e0124c8cde68db889525137269555ee9d0a7519625f704f2962b8c4fbed",
   "rows": {
     "bom": {
       "evidence": [
