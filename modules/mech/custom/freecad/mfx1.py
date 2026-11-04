@@ -18,6 +18,7 @@ def main():
     import Part, JointObject
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from native_screws import iso4762
+    from native_brackets import build as inner_bracket
     src=Path(os.environ['CX035_FIXTURE_INPUT']);data=json.loads(src.read_text())
     fixture=next(f for f in data['fixtures'] if f['assembly']['name']=='mfx-1')
     out=Path(os.environ['CX035_MFX1_OUT']);out.mkdir(parents=True,exist_ok=True)
@@ -31,6 +32,7 @@ def main():
                 n+=1;alias=name.replace('-','_')+'_'+key
                 sheet.set('A'+str(n),alias);sheet.set('B'+str(n),str(value));sheet.setAlias('B'+str(n),alias)
                 params[name][key]='Parameters.'+alias
+    doc.recompute()
     def expr(obj,prop,value):
         if isinstance(value,str):obj.setExpression(prop,value)
         else:setattr(obj,prop,value)
@@ -81,11 +83,9 @@ def main():
             upper=box(group,p['width_top'],p['length'],p['height']+'-'+p['thickness'],'-'+p['width_top']+'/2','-'+p['length']+'/2',p['thickness'])
             solid=cut(group,fuse(group,[lower,upper]),cyl(group,p['d']+'/2',p['height']))
         else:
-            a=box(group,p['size_x'],p['slot_w'],p['thickness'])
-            b=box(group,p['slot_w'],p['size_y'],p['thickness'])
-            holes=[cyl(group,f'({p["screw_d"]}+0.5)/2',p['thickness'],p['screw_offset_a'],p['slot_w']+'/2'),
-                   cyl(group,f'({p["screw_d"]}+0.5)/2',p['thickness'],p['slot_w']+'/2',p['screw_offset_b'])]
-            solid=cut(group,fuse(group,[a,b]),fuse(group,holes))
+            bp={k:p[k] for k in ['size_x','size_y','thickness','stem_width','tab_width','tab_height','extrusion_tab']}
+            bp.update(offset_a=p['screw_offset_a'],offset_b=p['screw_offset_b'],pilot_radius=p['pilot_d']+'/2')
+            solid=inner_bracket(doc,group,bp)
         origin=json.loads(inst['placement_json'])['origin'];group.Placement.Base=A.Vector(*origin)
         parts[inst['name']]=group;solids[inst['name']]=solid;initial[inst['name']]=origin
     doc.recompute()
@@ -152,13 +152,14 @@ def main():
     assert abs(edited_screw_height-16)<1e-7
     sheet.set(screw_cell,'10');doc.recompute()
     report={'acceptance':'partial; geometry and coordinate gaps remain','spreadsheet_screw_edited_height_mm':edited_screw_height,'bbox_method':'optimalBoundingBox','pair_geometry':pair_checks,'spreadsheet_beam_edited_length_mm':edited_length,'geometry':geometry,'solve_return':rc,'placements_after_solve':{n:list(p.Placement.Base) for n,p in parts.items()},
-            'polari_dof':fixture['polari_dof'],'freecad_remaining_dof':None,
+            'polari_dof':fixture['polari_dof'],'polari_fit':fixture['polari_fit'],'freecad_remaining_dof':None,
             'bom_identity_by_label':{p.Label:p.PolariVariant for p in parts.values()},
             'dof_note':'solve return is recorded; no remaining-DOF Python API was found; do not equate success with zero DOF',
             'bom_cells':{c:str(bom.get(c)) for c in bom.getNonEmptyCells()},'polari_bom':fixture['composition_node'],
             'step_volume_mm3':reimport.Volume,'sum_part_volume_mm3':sum(g['volume_mm3'] for g in geometry.values()),
             'limitations':['Cosmetic screw threads; native smooth screw now includes end/head chamfers, fillets and drilled socket',
-                           'Bracket is an L footprint reconstructed from dims; needs upstream geometry verification',
+                           'Bracket is source-derived pre-tap body; internal helical threads are not modeled',
+                           'Legacy cap screws and separate T-nuts conflict with integrated-grub brackets; fixture not physically accepted',
                            'T-nut bore uses nominal diameter; no modeled internal thread',
                            'Native placement rows preserved, including their unresolved frame conventions',
                            'No workbench volume equivalence or GUI acceptance claimed']}
@@ -175,7 +176,7 @@ def main():
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     ref={'engine_version':A.Version(),'machine':platform.node(),'date':datetime.now(timezone.utc).isoformat(),
          'raw_step_sha256':raw_step_sha,'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00',
-         'script_sha256':sha(Path(__file__)),'native_screw_helper_sha256':sha(Path(__file__).parent/'native_screws.py'),'source_sha256':sha(src),'gui_verified':False,
+         'script_sha256':sha(Path(__file__)),'native_bracket_helper_sha256':sha(Path(__file__).parent/'native_brackets.py'),'native_screw_helper_sha256':sha(Path(__file__).parent/'native_screws.py'),'source_sha256':sha(src),'gui_verified':False,
          'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir() if p.suffix in ('.FCStd','.step') or p.name in ('INPUT.json','COMPARE.json')}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2)+'\n');A.closeDocument(doc.Name)
 

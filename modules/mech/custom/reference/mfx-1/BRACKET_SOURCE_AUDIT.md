@@ -1,5 +1,9 @@
 # CX-035 inner-bracket source audit
 
+Update: the catalogue correction and source-derived native body are now integrated
+into mfx-1. The mismatch below describes the original implementation. The legacy
+cap-screw/T-nut layout still fails four fastening-mode checks; see COMPARE.json.
+
 Source: NopSCADlib commit `00ec2898c0a2cdebd446f0175671b633d5ae7d5f`.
 The four geometry files are preserved under `custom/upstream/nopscadlib-00ec289/vitamins`,
 with SHA256, source URLs and GPL-3.0-or-later licensing in the adjacent SOURCE.json

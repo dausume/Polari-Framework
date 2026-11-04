@@ -332,8 +332,41 @@
       }
     },
     "assembly": "mfx-1",
-    "conflict_count": 0,
-    "conflicts": [],
+    "conflict_count": 4,
+    "conflicts": [
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J1:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J2\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J2:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J3:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J4\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J4:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      }
+    ],
     "ok": true
   },
   "variants": {
@@ -348,20 +381,21 @@
       "features": [
         {
           "axis_json": [
+            1,
             0,
-            0,
-            1
+            0
           ],
           "basis": "cited",
           "dims_json": {
-            "length": 26,
+            "fastener_feature": "bracket-inner-20:hole:0",
+            "length": 21,
             "slot_w": 6,
             "thickness": 4.7
           },
           "dof_free_json": [
             "tz"
           ],
-          "extent_mm": 26,
+          "extent_mm": 21,
           "is_prior": true,
           "key": "slot-B6/20",
           "kind": "slot",
@@ -369,8 +403,8 @@
           "name": "bracket-inner-20:leg:0",
           "notes": "",
           "origin_json": [
-            0,
-            0,
+            9,
+            -1.8,
             0
           ],
           "provenance_id": "mxc-1",
@@ -380,50 +414,53 @@
         {
           "axis_json": [
             0,
-            1,
+            -1,
             0
           ],
           "basis": "cited",
           "dims_json": {
             "d": 4.0,
-            "depth": 4.7
+            "depth": 4.7,
+            "engagement_available_mm": 4.7,
+            "pilot_d": 3.3,
+            "pitch": 0.7
           },
           "dof_free_json": [
-            "tz",
             "rz"
           ],
           "extent_mm": 4.7,
           "is_prior": true,
           "key": "M4x0.7",
-          "kind": "bore",
+          "kind": "thread",
           "load_rating_json": {},
           "name": "bracket-inner-20:hole:0",
           "notes": "",
           "origin_json": [
-            0,
-            0,
-            7
+            13.5,
+            -0.7999999999999998,
+            0
           ],
           "provenance_id": "mxc-1",
-          "role": "socket",
+          "role": "female",
           "variant_ref": "bracket-inner-20"
         },
         {
           "axis_json": [
-            1,
             0,
+            1,
             0
           ],
           "basis": "cited",
           "dims_json": {
-            "length": 26,
+            "fastener_feature": "bracket-inner-20:hole:1",
+            "length": 16,
             "slot_w": 6,
             "thickness": 4.7
           },
           "dof_free_json": [
-            "tx"
+            "tz"
           ],
-          "extent_mm": 26,
+          "extent_mm": 16,
           "is_prior": true,
           "key": "slot-B6/20",
           "kind": "slot",
@@ -431,8 +468,8 @@
           "name": "bracket-inner-20:leg:1",
           "notes": "",
           "origin_json": [
-            0,
-            0,
+            -1.8,
+            12.5,
             0
           ],
           "provenance_id": "mxc-1",
@@ -441,33 +478,35 @@
         },
         {
           "axis_json": [
+            -1,
             0,
-            1,
             0
           ],
           "basis": "cited",
           "dims_json": {
             "d": 4.0,
-            "depth": 4.7
+            "depth": 4.7,
+            "engagement_available_mm": 4.7,
+            "pilot_d": 3.3,
+            "pitch": 0.7
           },
           "dof_free_json": [
-            "tz",
             "rz"
           ],
           "extent_mm": 4.7,
           "is_prior": true,
           "key": "M4x0.7",
-          "kind": "bore",
+          "kind": "thread",
           "load_rating_json": {},
           "name": "bracket-inner-20:hole:1",
           "notes": "",
           "origin_json": [
-            7,
-            0,
+            -0.7999999999999998,
+            13.5,
             0
           ],
           "provenance_id": "mxc-1",
-          "role": "socket",
+          "role": "female",
           "variant_ref": "bracket-inner-20"
         }
       ],
@@ -480,7 +519,10 @@
         "designation": "Inner corner bracket 20-series",
         "dims_json": {
           "P": 0.7,
+          "extrusion_tab": 1.8,
+          "fastening_mode": "integrated-grub",
           "hole_count": 2,
+          "pilot_d": 3.3,
           "screw_d": 4.0,
           "screw_offset_a": 7,
           "screw_offset_b": 6,
@@ -488,7 +530,11 @@
           "size_x": 26,
           "size_y": 25,
           "slot_w": 6,
-          "thickness": 4.7
+          "stem_width": 6,
+          "tab_height": 3.7,
+          "tab_width": 10,
+          "thickness": 4.7,
+          "thread_depth": 4.7
         },
         "family_ref": "bracket-inner",
         "interfaces_json": [

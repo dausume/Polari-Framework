@@ -21,7 +21,8 @@ Both models restore and reopen with their original volumes. Clean-profile STEP
 and COMPARE bytes match, with only the STEP timestamp normalized.
 
 These are pre-tap bodies: no helical internal threads or grub screws are included.
-They are not yet substituted into mfx-1 or the desk. This
+The native bodies are now used in mfx-1; its legacy fastening layout still fails.
+Desk integration remains outstanding. This
 does not claim independent OpenSCAD/workbench volume equivalence or GUI review.
 The earlier flat-L fixture and its clearance control remain historical comparison
 evidence until the coordinated catalogue/fixture correction is implemented.
@@ -39,8 +40,8 @@ The probe checks that each catalogue hole cylinder coincides in full volume
 with exactly one independently source-derived pilot cylinder and leaves zero
 material. CATALOGUE.json also records the four fastening-mode conflicts in the
 still-legacy mfx-1 fixture. Analysis `ok` means execution succeeded; acceptance
-requires inspecting `conflict_count`, which is four here. Fixture integration and geometric verification of grub seating/contact remain
-outstanding. Direct-grub fit checks now use each leg's explicit fastener_feature
+requires inspecting `conflict_count`, which is four here. Correcting the fixture fastening layout and geometrically verifying grub
+seating/contact remain outstanding. Direct-grub fit checks now use each leg's explicit fastener_feature
 mapping, reject wrong thread keys/head styles, and evaluate engagement in the
 bracket material. Engagement is bounded by min(screw length, threaded depth);
 this is not a claim that the screw actually seats at that depth.
