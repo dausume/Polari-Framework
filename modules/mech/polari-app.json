@@ -121,6 +121,7 @@
    "custom/freecad/comparison_matrix",
    "custom/freecad/bracket_slot_fit",
    "custom/freecad/bracket_grub_contact",
+   "custom/freecad/shell_load_probe",
    "custom/freecad/mfx3_fit_probe",
    "custom/freecad/mathshapes_iso_thread",
    "custom/freecad/mathshapes_comparison",
