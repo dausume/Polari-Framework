@@ -1,0 +1,10 @@
+{
+  "upstream_geometry_url": "https://github.com/nophead/NopSCADlib/blob/master/vitamins/extrusion.scad",
+  "geometry_revision": "unpinned web inspection 2026-11-04; upstream equivalence not verified",
+  "dimension_commit": "00ec2898c0a2cdebd446f0175671b633d5ae7d5f",
+  "licence": "GPL-3.0-or-later",
+  "licence_statement": "upstream extrusion.scad header; full text in custom/upstream/nopscadlib-00ec289/COPYING",
+  "derived_files": {
+    "mfx1.py": "cb2c26999f458c8d2f8b1110d49191924f6694679dfc6a9ef0c82c8f0d85e7b8"
+  }
+}

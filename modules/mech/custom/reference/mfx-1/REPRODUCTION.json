@@ -1,0 +1,15 @@
+{
+  "step_sha256": [
+    "c433607f2e8f17e5d39ae2167076a613afbb44594977a978d64ec7743304890e",
+    "c433607f2e8f17e5d39ae2167076a613afbb44594977a978d64ec7743304890e"
+  ],
+  "compare_sha256": [
+    "5a2b14f8236bfa9b231ae4db7522a1ae2e0b67712eef61863b8140a773df2ebe",
+    "5a2b14f8236bfa9b231ae4db7522a1ae2e0b67712eef61863b8140a773df2ebe"
+  ],
+  "clean_profile": [
+    "/tmp/cx035-mfx1-final-user.cfg",
+    "/tmp/cx035-mfx1-final-system.cfg"
+  ],
+  "note": "Final run differs from clean-profile script only by added licence attribution comments. Normalization changes STEP timestamp only; no GUI acceptance."
+}
