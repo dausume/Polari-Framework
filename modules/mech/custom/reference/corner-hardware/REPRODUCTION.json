@@ -1,0 +1,37 @@
+{
+  "isolated_profile_repeats": {
+    "e2020": {
+      "COMPARE.json": {
+        "equal": true,
+        "sha256": [
+          "daa8dcb496427a20b3cb35c174c81d3dc6468de8b5483e6f7f8e6efa90f7aa8c",
+          "daa8dcb496427a20b3cb35c174c81d3dc6468de8b5483e6f7f8e6efa90f7aa8c"
+        ]
+      },
+      "corner-hardware.step": {
+        "equal": true,
+        "sha256": [
+          "740b3523acb6844e708535777c8256a24a70d3e28956365f1d052a72f3e8c318",
+          "740b3523acb6844e708535777c8256a24a70d3e28956365f1d052a72f3e8c318"
+        ]
+      }
+    },
+    "e2020t": {
+      "COMPARE.json": {
+        "equal": true,
+        "sha256": [
+          "1b31d09e7993a286ea3f2cf70c7cf5a1e946aa8a00b4d030f360a825da56ffe4",
+          "1b31d09e7993a286ea3f2cf70c7cf5a1e946aa8a00b4d030f360a825da56ffe4"
+        ]
+      },
+      "corner-hardware.step": {
+        "equal": true,
+        "sha256": [
+          "de8e602c9ae744f63e7586f407c54998e4aa11f9d9cfda2d0c468234fe32cfbc",
+          "de8e602c9ae744f63e7586f407c54998e4aa11f9d9cfda2d0c468234fe32cfbc"
+        ]
+      }
+    }
+  },
+  "gui_verified": false
+}

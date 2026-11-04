@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-04T17:18:33.679408+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "source_reference": "SOURCE.json",
+  "source_sha256": "5944425563a9d84c6d5e19e399057104996fdeff3416078b51039288ea65d5f4",
+  "cases": {
+    "e2020": {
+      "reference_sha256": "d17913de48596b50515e8a2f2bc21b8ce1f58c3298e912922071790bb074aaed",
+      "comparison_sha256": "daa8dcb496427a20b3cb35c174c81d3dc6468de8b5483e6f7f8e6efa90f7aa8c"
+    },
+    "e2020t": {
+      "reference_sha256": "fe0085f53fd02bcd8ae142a5f69c3aed1fcc24837b5a4f6ec26daf0bc27381cd",
+      "comparison_sha256": "1b31d09e7993a286ea3f2cf70c7cf5a1e946aa8a00b4d030f360a825da56ffe4"
+    }
+  },
+  "files": {
+    "COMPARE.json": {
+      "sha256": "e84caa1b6bdc869b4406aae213eb9e6411eab83f2b48abd045b4688074015d28",
+      "bytes": 1460
+    },
+    "SOURCE.json": {
+      "sha256": "5944425563a9d84c6d5e19e399057104996fdeff3416078b51039288ea65d5f4",
+      "bytes": 2713
+    },
+    "REPRODUCTION.json": {
+      "sha256": "147bfe4b2a6634080b2d39edab5d76170eaf18ae8df62fddc9a4d87f86bf0320",
+      "bytes": 1087
+    }
+  }
+}
