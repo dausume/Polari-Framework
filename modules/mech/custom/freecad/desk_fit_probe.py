@@ -47,6 +47,7 @@ def measure():
 
 scenarios = [('default', {}), ('frame2040', {'FrameFamily':1}),
              ('runner', {'SlideFamily':1}),
+             ('runner_combined', {'SlideFamily':1, 'FrameFamily':1, 'GridX':3, 'GridY':2, 'BoxMaterial':1, 'CassetteRows':2}),
              ('combined', {'DeskWidth':1400, 'FrameFamily':1, 'GridX':3, 'GridY':2, 'BoxMaterial':1, 'CassetteRows':2})]
 results = {}
 for name, changes in scenarios:

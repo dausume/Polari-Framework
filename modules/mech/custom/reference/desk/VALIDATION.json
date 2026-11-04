@@ -23,7 +23,7 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "existing_exports_unchanged": true,
-  "model_sha256": "214921634c6470d188f6a2ff6aebf357f9500037264b441b349cd9380b8e4e4b",
+  "model_sha256": "5ffc85e0c2b3428e5a6313542120e02bb70fd4dd247c6b33dbe04cf54f66c00a",
   "rejected": [
     {
       "case": {
@@ -64,14 +64,109 @@
       "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"SlideLength is fixed at 300 for the current catalogue profile\"}]"
     },
     {
+      "case": {
+        "RunnerClearance": 0.6
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"runner-clearance\", \"message\": \"RunnerClearance must be within the measured prototype range 0.25..0.5 mm\"}]"
+    },
+    {
+      "case": {
+        "RunnerHeadWidth": 9
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"RunnerHeadWidth is fixed at 8 for the current catalogue profile\"}]"
+    },
+    {
       "case": "null manufacturing shape",
       "refusal": "Invalid manufacturing shape: InvalidManufacturingProbe"
     },
     {
       "case": "print quantity differs from modeled solids",
       "refusal": "Print quantity differs from modeled solids: Array"
+    },
+    {
+      "case": "negative runner print quantity",
+      "refusal": "Negative print quantity: Array004"
+    },
+    {
+      "case": "runner cut quantity differs from modeled solids",
+      "refusal": "Cut quantity differs from modeled solids: Array003"
     }
   ],
   "restored_valid_export": true,
-  "script_sha256": "871edb8dda8b2b0dc688c0a47fe308f3913cc8c84313eb217bf6ee43f4bbdaf0"
+  "runner_after_reopen": {
+    "cut_parts": 18,
+    "cut_total_mm": 11608.0,
+    "drawer_panel_volume_mm3": 0.0,
+    "gaps_mm": [
+      0.5,
+      0.5
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
+    ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 993.0,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        3
+      ],
+      [
+        "Runner rider right",
+        "UHMWPE; process unresolved",
+        3
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
+      ]
+    ],
+    "selected_slide_solids": 12
+  },
+  "script_sha256": "80f5ef949a2f7194900fbfc96f17bd7ef20189ec38868f67a52b3e7c2dcaa74c"
 }

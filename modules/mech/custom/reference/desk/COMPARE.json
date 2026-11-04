@@ -73,7 +73,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -89,7 +94,10 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   },
   "frame2040": {
     "bin_demand": 18,
@@ -164,7 +172,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -180,7 +193,10 @@
       ]
     ],
     "profile_geometry_total_mm": 9648.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   },
   "grid": {
     "bin_demand": 18,
@@ -255,7 +271,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -271,13 +292,16 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   },
   "limitations": [
     "Brackets, T-nuts and mounting holes not yet modeled",
-    "Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved",
+    "Bearing slides remain envelopes; runner capture geometry modeled but fastenings, end stops, friction and UHMWPE process unresolved",
     "Cassette side panels are envelopes without joint design",
-    "Bin/plate/shell interference checked; other assembly fits, solver and fabrication verification remain open",
+    "Bin/plate/shell and runner slot interference checked; other assembly fits, solver and fabrication verification remain open",
     "Plain plate omits magnet support; bin stacking lip is modeled by pinned WB",
     "TopMaterial changes specification only; both choices retain 18 mm",
     "Print lists need export_lists rerun after editing; no automatic file writes from GUI"
@@ -355,7 +379,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -371,7 +400,10 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   },
   "plywood": {
     "bin_demand": 18,
@@ -473,7 +505,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -489,7 +526,10 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   },
   "restored": {
     "bin_demand": 18,
@@ -564,7 +604,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -580,7 +625,10 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   },
   "rows": {
     "bin_demand": 12,
@@ -655,7 +703,12 @@
         2
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -671,7 +724,10 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 4,
+    "slide_width_mm": 12.7
   },
   "runner": {
     "bin_demand": 18,
@@ -680,8 +736,8 @@
     "bin_plate_overlap_mm3": 0.0,
     "bin_shell_overlap_mm3": 0.0,
     "bin_solids": 18,
-    "cut_parts": 12,
-    "cut_total_mm": 9808.0,
+    "cut_parts": 18,
+    "cut_total_mm": 11608.0,
     "drawer_panel_volume_mm3": 0.0,
     "frame_envelope_mm": [
       1200.0,
@@ -721,7 +777,7 @@
       "margins_mm": {
         "bin_top_to_next_drawer_floor": 20.75,
         "bin_wall_to_half_cell": 19.8,
-        "cassette_right_to_frame": 1027.0,
+        "cassette_right_to_frame": 993.0,
         "cassette_top_to_desktop": 402.75,
         "drawer_depth_within_cassette": 167.0,
         "drawer_rear_to_frame": 407.0,
@@ -746,9 +802,14 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
         "UHMWPE; process unresolved",
-        6
+        3
+      ],
+      [
+        "Runner rider right",
+        "UHMWPE; process unresolved",
+        3
       ],
       [
         "Baseplates",
@@ -762,7 +823,262 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 6.0
+    "runner_cut_total_mm": 1800.0,
+    "runner_fit": [
+      {
+        "gap_mm": 0.5,
+        "overlap_mm3": 0.0
+      },
+      {
+        "gap_mm": 0.4999999999999716,
+        "overlap_mm3": 0.0
+      }
+    ],
+    "selected_slide_solids": 12,
+    "slide_width_mm": 23.0
+  },
+  "runner_clearance": {
+    "bin_demand": 18,
+    "bin_gap_to_next_row_mm": 23.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 18,
+    "cut_parts": 18,
+    "cut_total_mm": 11608.0,
+    "drawer_panel_volume_mm3": 0.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 0,
+    "frame_profile_labels": [
+      "extrusion-2020"
+    ],
+    "frame_section_mm": [
+      20,
+      20.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
+    ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 993.5,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
+    "plate_bbox_mm": [
+      84.0,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        3
+      ],
+      [
+        "Runner rider right",
+        "UHMWPE; process unresolved",
+        3
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "runner_cut_total_mm": 1800.0,
+    "runner_fit": [
+      {
+        "gap_mm": 0.25,
+        "overlap_mm3": 0.0
+      },
+      {
+        "gap_mm": 0.24999999999997158,
+        "overlap_mm3": 0.0
+      }
+    ],
+    "selected_slide_solids": 12,
+    "slide_width_mm": 22.75
+  },
+  "runner_combined": {
+    "bin_demand": 12,
+    "bin_gap_to_next_row_mm": 26.749999900000006,
+    "bin_height_mm": 46.000000099999994,
+    "bin_plate_overlap_mm3": 0.0,
+    "bin_shell_overlap_mm3": 0.0,
+    "bin_solids": 12,
+    "cut_parts": 16,
+    "cut_total_mm": 10848.0,
+    "drawer_panel_volume_mm3": 413124.0,
+    "frame_envelope_mm": [
+      1200.0,
+      600.0,
+      732.0000000000002
+    ],
+    "frame_family": 1,
+    "frame_profile_labels": [
+      "extrusion-2040"
+    ],
+    "frame_section_mm": [
+      20,
+      40.0
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        145.5,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ],
+      [
+        "Drawer bottoms",
+        "plywood",
+        139.0,
+        97.0,
+        6.0,
+        2,
+        "full footprint; butt-joint layout"
+      ],
+      [
+        "Drawer sides",
+        "plywood",
+        97.0,
+        46.75,
+        6.0,
+        4,
+        "above bottom; butt-joint layout"
+      ],
+      [
+        "Drawer ends",
+        "plywood",
+        127.0,
+        46.75,
+        6.0,
+        4,
+        "between sides; butt-joint layout"
+      ]
+    ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 945.0,
+        "cassette_top_to_desktop": 466.5,
+        "drawer_depth_within_cassette": 203.0,
+        "drawer_rear_to_frame": 423.0,
+        "slide_rear_to_frame": 220.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
+    "plate_bbox_mm": [
+      126.0,
+      84.0
+    ],
+    "plate_solids": 2,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        0
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        2
+      ],
+      [
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        2
+      ],
+      [
+        "Runner rider right",
+        "UHMWPE; process unresolved",
+        2
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        2
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        12
+      ]
+    ],
+    "profile_geometry_total_mm": 9648.0,
+    "runner_cut_total_mm": 1200.0,
+    "runner_fit": [
+      {
+        "gap_mm": 0.5,
+        "overlap_mm3": 0.0
+      },
+      {
+        "gap_mm": 0.5,
+        "overlap_mm3": 0.0
+      }
+    ],
+    "selected_slide_solids": 8,
+    "slide_width_mm": 23.0
   },
   "short_bins": {
     "bin_demand": 18,
@@ -837,7 +1153,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -853,7 +1174,10 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   },
   "small_grid": {
     "bin_demand": 6,
@@ -928,7 +1252,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -944,7 +1273,10 @@
       ]
     ],
     "profile_geometry_total_mm": 9808.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   },
   "width": {
     "bin_demand": 18,
@@ -1019,7 +1351,12 @@
         3
       ],
       [
-        "Slide or runner envelopes",
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Runner rider right",
         "UHMWPE; process unresolved",
         0
       ],
@@ -1035,6 +1372,9 @@
       ]
     ],
     "profile_geometry_total_mm": 10608.0,
-    "slide_width_mm": 12.700000000000003
+    "runner_cut_total_mm": 0.0,
+    "runner_fit": [],
+    "selected_slide_solids": 6,
+    "slide_width_mm": 12.7
   }
 }

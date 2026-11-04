@@ -41,14 +41,21 @@ def export_lists(doc, out):
     cut=[];prints=[]
     for o in doc.Objects:
         if 'CutLength' in o.PropertiesList:
-            cut.append([o.Label,o.Profile,float(o.CutLength),1])
+            quantity=int(o.CutQuantity) if 'CutQuantity' in o.PropertiesList else 1
+            if quantity<0:raise ValueError('Negative cut quantity: '+o.Name)
+            if quantity and 'CutQuantity' in o.PropertiesList:
+                if quantity!=len(o.Shape.Solids):raise ValueError('Cut quantity differs from modeled solids: '+o.Name)
+                if abs(o.Base.Shape.BoundBox.YLength-float(o.CutLength))>1e-7:raise ValueError('Runner cut length differs from geometry: '+o.Name)
+            if quantity:cut.append([o.Label,o.Profile,float(o.CutLength),quantity])
         if 'PrintQuantity' in o.PropertiesList:
+            if int(o.PrintQuantity)<0:raise ValueError('Negative print quantity: '+o.Name)
+            if int(o.PrintQuantity)>0 and int(o.PrintQuantity)!=len(o.Shape.Solids):raise ValueError('Print quantity differs from modeled solids: '+o.Name)
             prints.append([o.Label,o.PrintMaterial,int(o.PrintQuantity)])
     for name,header,rows in [('CUT_LIST.csv',['part','profile','length_mm','quantity'],cut),('PRINT_LIST.csv',['part','material','quantity'],prints)]:
         with (out/name).open('w',newline='') as f:w=csv.writer(f);w.writerow(header);w.writerows(rows)
     with (out/'PANEL_LIST.csv').open('w',newline='') as f:
         w=csv.writer(f);w.writerow(['part','material','length_mm','width_mm','thickness_mm','quantity','basis']);w.writerows(panels)
-    return {'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':len(cut),'prints':prints,'panels':panels,'drawer_panel_volume_mm3':shell_panel_volume,'parameter_validation':validation}
+    return {'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':sum(r[3] for r in cut),'prints':prints,'panels':panels,'drawer_panel_volume_mm3':shell_panel_volume,'parameter_validation':validation}
 
 
 def main():
@@ -64,6 +71,7 @@ def main():
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from native_profiles import rounded_rectangle
     from native_extrusions import build
+    from native_runner import build as build_runner
     src=Path(os.environ['CX035_FIXTURE_INPUT']); data=json.loads(src.read_text())
     dims_by_family={0:data['fixtures'][0]['variants']['extrusion-2020-L300']['variant']['dims_json'],1:next(f for f in data['fixtures'] if f['assembly']['name']=='mfx-3-drawer-cassette')['variants']['extrusion-2040-L300']['variant']['dims_json']}
     bin_rows=next(f for f in data['fixtures'] if f['assembly']['name']=='mfx-2')['variants']['gridfinity-bin-2x2x6']
@@ -74,11 +82,13 @@ def main():
     doc=A.newDocument('DeskPrototype');sheet=doc.addObject('Spreadsheet::Sheet','Parameters')
     defaults={'DeskWidth':1200,'DeskDepth':600,'DeskHeight':750,'GridX':2,'GridY':3,'CassetteRows':3,'HeightUnits':6,
               'FrameFamily':0,'SlideFamily':0,'TopMaterial':0,'BoxMaterial':0,'TopThickness':18,'Pitch':42,'PlateHeight':4.75,
-              'RowClearance':20,'SlideLength':300,'BearingWidth':12.7,'RunnerWidth':6,'RunnerHeight':8,'SlideHeight':45,
+              'RowClearance':20,'SlideLength':300,'BearingWidth':12.7,'SlideHeight':45,
+              'RunnerRailWidth':20,'RunnerClearance':.5,'RunnerHeadWidth':8,'RunnerHeadThickness':1,'RunnerShoeWidth':14,'RunnerShoeThickness':2.5,
               'BinWall':bin_dims['wall'],'MagnetDiameter':magnet['d'],'MagnetDepth':magnet['depth'],'ScrewDiameter':screw['d'],'ScrewDepth':screw['depth'],
               'RunningClearance':0.5,'CassetteMargin':10,'FrontThickness':3,'BaseClearance':0.25}
     for i,(key,v) in enumerate(defaults.items(),1):sheet.set('A'+str(i),key);sheet.set('B'+str(i),str(v));sheet.setAlias('B'+str(i),key)
     formulas={'BoxWall':'BoxMaterial == 0 ? 3 : 6','SlideWidth':'SlideFamily == 0 ? BearingWidth : RunnerWidth',
+              'RunnerWidth':'RunnerRailWidth + RunnerClearance + RunnerShoeThickness','RunnerHeight':'RunnerRailWidth',
               'ActualSlideHeight':'SlideFamily == 0 ? SlideHeight : RunnerHeight','DrawerHeight':'HeightUnits * 7 + PlateHeight + BoxWall',
               'RowPitch':'DrawerHeight + RowClearance','DrawerWidth':'Pitch * GridX + 2 * BoxWall + 2 * RunningClearance',
               'DrawerDepth':'Pitch * GridY + 2 * BoxWall + 2 * RunningClearance','CassetteWidth':'DrawerWidth + 2 * SlideWidth + 2 * CassetteMargin',
@@ -131,10 +141,42 @@ def main():
     print_item(shells,'Parameters.BoxMaterial == 0 ? Parameters.CassetteRows : 0')
     front=box('Front','Parameters.DrawerWidth+2*Parameters.SlideWidth','Parameters.FrontThickness','Parameters.DrawerHeight','40','40-Parameters.FrontThickness',z)
     fronts=arr('Drawer fronts',front,nz='Parameters.CassetteRows',dz='Parameters.RowPitch');finals.append(fronts);print_item(fronts,'Parameters.CassetteRows')
-    slide=box('SlideEnvelope','Parameters.SlideWidth','Parameters.SlideLength','Parameters.ActualSlideHeight','40','40',f'{z}+Parameters.BoxWall')
-    slides=arr('Slide or runner envelopes',slide,nx='2',nz='Parameters.CassetteRows',dx='Parameters.DrawerWidth+Parameters.SlideWidth',dz='Parameters.RowPitch');finals.append(slides)
-    print_item(slides,'Parameters.SlideFamily == 1 ? 2 * Parameters.CassetteRows : 0','UHMWPE; process unresolved')
-    # Explicit side-panel cassette envelopes. Fixings and runner slot capture remain unresolved.
+    slide=box('SlideEnvelope','Parameters.BearingWidth','Parameters.SlideLength','Parameters.SlideHeight','40','40',f'{z}+Parameters.BoxWall')
+    slides=arr('Bearing slide envelopes',slide,nx='2',nz='Parameters.CassetteRows',dx='Parameters.DrawerWidth+Parameters.SlideWidth',dz='Parameters.RowPitch')
+    # Actual native rail/rider pairs. Hidden templates feed oriented links; a
+    # single final link selects the bearing array or the complete runner set.
+    rail_group=doc.addObject('App::Part','RunnerRailTemplate')
+    rp={k:str(dims_by_family[0][k]) for k in ['W','H','sq','cw','cwi','t','st','f','d1']};rp['L']='Parameters.SlideLength'
+    rail_template=build(doc,rail_group,rp)
+    rider_group=doc.addObject('App::Part','RunnerTemplate')
+    pp={'W':'Parameters.RunnerRailWidth','cw':str(dims_by_family[0]['cw']),'t':str(dims_by_family[0]['t']),'L':'Parameters.DrawerDepth',
+        'clearance':'Parameters.RunnerClearance','head_width':'Parameters.RunnerHeadWidth','head_thickness':'Parameters.RunnerHeadThickness',
+        'shoe_width':'Parameters.RunnerShoeWidth','shoe_thickness':'Parameters.RunnerShoeThickness'}
+    rider_template=build_runner(doc,rider_group,pp)
+    runner_components=[];runner_rails=[];runner_riders=[]
+    left_rotation=A.Rotation(A.Vector(1,1,1),-120)
+    for side,rail_x,rotation in [('left','40+Parameters.RunnerRailWidth/2',left_rotation),
+                                ('right','40+2*Parameters.SlideWidth+Parameters.DrawerWidth-Parameters.RunnerRailWidth/2',A.Rotation(A.Vector(0,1,0),180)*left_rotation)]:
+        links=[]
+        for label,template in [('Rail',rail_template),('Rider',rider_template)]:
+            link=doc.addObject('App::Link','Runner'+label+side.title());link.setLink(template);link.Placement.Rotation=rotation
+            for axis,value in [('x',rail_x),('y','40'),('z',f'{z}+Parameters.BoxWall+Parameters.RunnerRailWidth/2')]:expr(link,'Placement.Base.'+axis,value)
+            array=arr('Runner '+label.lower()+' '+side,link,nz='Parameters.CassetteRows',dz='Parameters.RowPitch')
+            runner_components.append(array);links.append(link)
+            if label=='Rail':
+                array.addProperty('App::PropertyLength','CutLength','Manufacturing');expr(array,'CutLength','Parameters.SlideLength')
+                array.addProperty('App::PropertyInteger','CutQuantity','Manufacturing');expr(array,'CutQuantity','Parameters.SlideFamily == 1 ? Parameters.CassetteRows : 0')
+                array.addProperty('App::PropertyString','Profile','Manufacturing');array.Profile='extrusion-2020'
+                runner_rails.append(array)
+            else:
+                print_item(array,'Parameters.SlideFamily == 1 ? Parameters.CassetteRows : 0','UHMWPE; process unresolved');runner_riders.append(array)
+        # A pair at row zero is retained for geometric checks below.
+        if side=='left':left_rail,left_rider=links
+        else:right_rail,right_rider=links
+    runner_set=doc.addObject('Part::Compound','RunnerSet');runner_set.Links=runner_components
+    selected_slides=doc.addObject('App::Link','SelectedSlides');selected_slides.setLink(slides)
+    expr(selected_slides,'LinkedObject',f'Parameters.SlideFamily == 0 ? {slides.Name}._self : {runner_set.Name}._self');finals.append(selected_slides)
+    # Explicit side-panel cassette envelopes. Mounting hardware remains unresolved.
     panel=box('CassetteSide','Parameters.CassetteMargin','Parameters.SlideLength','Parameters.CassetteHeight','40-Parameters.CassetteMargin','40','120')
     panels=arr('Cassette side panels',panel,nx='2',dx='Parameters.CassetteMargin+Parameters.DrawerWidth+2*Parameters.SlideWidth');finals.append(panels)
     # Skeleton baseplate with native four-section pockets and a spreadsheet-sized Draft array.
@@ -166,6 +208,8 @@ def main():
         o.addProperty('App::PropertyBool','ManufacturingFinal','Manufacturing');o.ManufacturingFinal=True
         if o.ViewObject:o.ViewObject.Visibility=True
     for link in profiles:link.PolariRow='MechPartFamily:extrusion';expr(link,'PolariVariant','Parameters.FrameFamily == 0 ? <<extrusion-2020-parametric>> : <<extrusion-2040-parametric>>')
+    for obj in runner_rails+[rail_template,left_rail,right_rail]:obj.PolariRow='MechPartFamily:extrusion';obj.PolariVariant='extrusion-2020-parametric'
+    for obj in runner_riders+[rider_template,left_rider,right_rider]:obj.PolariRow='proposed:UHMWPE-slot-runner'
     def measure():
         doc.recompute()
         invalid=[o.Name for o in finals if o.Shape.isNull() or not o.Shape.isValid()]
@@ -178,7 +222,17 @@ def main():
         frame_envelope=[frame_bound.XLength,frame_bound.YLength,frame_bound.ZLength]
         if any(abs(a-b)>1e-7 for a,b in zip(frame_envelope,[float(sheet.DeskWidth),float(sheet.DeskDepth),float(sheet.LegLength)])):raise RuntimeError('Selected frame does not preserve desk envelope')
         lists=export_lists(doc,out)
-        if abs(sum(lengths)-lists['cut_total_mm'])>1e-7:raise RuntimeError('Cut list differs from geometry')
+        runner_cut=sum(float(a.CutLength)*int(a.CutQuantity) for a in runner_rails)
+        if abs(sum(lengths)+runner_cut-lists['cut_total_mm'])>1e-7:raise RuntimeError('Cut list differs from geometry')
+        runner_fit=[]
+        if int(sheet.SlideFamily)==1:
+            for rail_link,rider_link in [(left_rail,left_rider),(right_rail,right_rider)]:
+                gap=rail_link.Shape.distToShape(rider_link.Shape)[0];collision=rail_link.Shape.common(rider_link.Shape).Volume
+                if collision>1e-7 or abs(gap-float(sheet.RunnerClearance))>1e-7:raise RuntimeError('Runner slot geometry disagrees with clearance')
+                runner_fit.append({'gap_mm':gap,'overlap_mm3':collision})
+            for rail_array in runner_rails:
+                if len(rail_array.Shape.Solids)!=int(rail_array.CutQuantity):raise RuntimeError('Runner cut quantity differs from solids')
+            if abs(rail_template.Shape.BoundBox.ZLength-float(sheet.SlideLength))>1e-7:raise RuntimeError('Runner cut length differs from geometry')
         demand=int(bins.PrintQuantity)
         if len(bins.Shape.Solids)!=demand:raise RuntimeError('Bin print count differs from modeled solids')
         overlap=bin_part.Shape.common(plate.Shape).Volume
@@ -186,16 +240,16 @@ def main():
         if overlap>1e-7 or shell_overlap>1e-7:raise RuntimeError(f'Bin interference: plate {overlap}, shell {shell_overlap}')
         gap_to_next=float(sheet.RowPitch)-bin_part.Shape.optimalBoundingBox().ZLength
         if gap_to_next<0:raise RuntimeError('Bin overlaps next cassette row')
-        return dict(lists,frame_family=int(sheet.FrameFamily),frame_section_mm=[20,float(sheet.FrameDepth)],frame_profile_labels=sorted({link.Profile for link in profiles}),frame_envelope_mm=frame_envelope,profile_geometry_total_mm=sum(lengths),plate_solids=len(plates.Shape.Solids),plate_bbox_mm=[plate.Shape.BoundBox.XLength,plate.Shape.BoundBox.YLength],slide_width_mm=slide.Shape.BoundBox.XLength,bin_demand=demand,bin_solids=len(bins.Shape.Solids),bin_height_mm=bin_part.Shape.optimalBoundingBox().ZLength,bin_plate_overlap_mm3=overlap,bin_shell_overlap_mm3=shell_overlap,bin_gap_to_next_row_mm=gap_to_next)
+        return dict(lists,frame_family=int(sheet.FrameFamily),frame_section_mm=[20,float(sheet.FrameDepth)],frame_profile_labels=sorted({link.Profile for link in profiles}),frame_envelope_mm=frame_envelope,profile_geometry_total_mm=sum(lengths),runner_cut_total_mm=runner_cut,runner_fit=runner_fit,selected_slide_solids=len(selected_slides.Shape.Solids),plate_solids=len(plates.Shape.Solids),plate_bbox_mm=[plate.Shape.BoundBox.XLength,plate.Shape.BoundBox.YLength],slide_width_mm=float(sheet.SlideWidth),bin_demand=demand,bin_solids=len(bins.Shape.Solids),bin_height_mm=bin_part.Shape.optimalBoundingBox().ZLength,bin_plate_overlap_mm3=overlap,bin_shell_overlap_mm3=shell_overlap,bin_gap_to_next_row_mm=gap_to_next)
     report={'default':measure(),'acceptance':'partial layout prototype; no fabrication or GUI acceptance'}
-    scenarios=[('mdf',{'TopMaterial':1}),('frame2040',{'FrameFamily':1}),('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1}),('small_grid',{'GridX':1,'GridY':2}),('short_bins',{'HeightUnits':3})]
+    scenarios=[('mdf',{'TopMaterial':1}),('frame2040',{'FrameFamily':1}),('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('runner_combined',{'SlideFamily':1,'FrameFamily':1,'GridX':3,'GridY':2,'BoxMaterial':1,'CassetteRows':2}),('runner_clearance',{'SlideFamily':1,'RunnerClearance':.25}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1}),('small_grid',{'GridX':1,'GridY':2}),('short_bins',{'HeightUnits':3})]
     for name,changes in scenarios:
         for key,v in changes.items():sheet.set(sheet.getCellFromAlias(key),str(v))
         report[name]=measure()
         for key in changes:sheet.set(sheet.getCellFromAlias(key),str(defaults[key]))
         doc.recompute()
     report['restored']=measure();assert report['restored']==report['default']
-    report['limitations']=['Brackets, T-nuts and mounting holes not yet modeled','Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved','Cassette side panels are envelopes without joint design','Bin/plate/shell interference checked; other assembly fits, solver and fabrication verification remain open','Plain plate omits magnet support; bin stacking lip is modeled by pinned WB','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
+    report['limitations']=['Brackets, T-nuts and mounting holes not yet modeled','Bearing slides remain envelopes; runner capture geometry modeled but fastenings, end stops, friction and UHMWPE process unresolved','Cassette side panels are envelopes without joint design','Bin/plate/shell and runner slot interference checked; other assembly fits, solver and fabrication verification remain open','Plain plate omits magnet support; bin stacking lip is modeled by pinned WB','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
     doc.recompute();doc.saveAs(str(out/'desk-proto.FCStd'))
     exports=[]
     for o in finals:
@@ -204,7 +258,7 @@ def main():
     Part.export(exports,str(out/'desk-proto.step'));step=out/'desk-proto.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(text)
     for e in exports:doc.removeObject(e.Name)
     (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
-    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','desk_validation.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','PANEL_LIST.csv','COMPARE.json']}}
+    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','native_runner.py','desk_validation.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','PANEL_LIST.csv','COMPARE.json']}}
     (out/'REFERENCE.json').write_text(json.dumps(reference,indent=2,sort_keys=True)+'\n');print(json.dumps(report))
 
 if os.environ.get('CX035_DESK_OUT'):main()

@@ -9,7 +9,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "model_sha256": "214921634c6470d188f6a2ff6aebf357f9500037264b441b349cd9380b8e4e4b",
+  "model_sha256": "5ffc85e0c2b3428e5a6313542120e02bb70fd4dd247c6b33dbe04cf54f66c00a",
   "negative_control": {
     "change": "Desktop lowered 1 mm",
     "result": {
@@ -106,11 +106,19 @@
       "verdict": "no-measured-overlap"
     },
     "runner": {
-      "boolean_pairs": 98,
+      "boolean_pairs": 107,
       "objects": 19,
       "overlaps": [],
-      "pairs": 1128,
-      "solids": 48,
+      "pairs": 1431,
+      "solids": 54,
+      "verdict": "no-measured-overlap"
+    },
+    "runner_combined": {
+      "boolean_pairs": 82,
+      "objects": 19,
+      "overlaps": [],
+      "pairs": 820,
+      "solids": 41,
       "verdict": "no-measured-overlap"
     }
   },
