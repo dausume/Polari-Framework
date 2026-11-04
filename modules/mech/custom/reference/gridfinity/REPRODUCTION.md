@@ -40,6 +40,12 @@ The generator has no lid class or command at this commit. The catalogue's
 hand-derived lid therefore remains unverified. No catalogue numbers were changed:
 the workbench's 1-mm wall and 6.2-mm magnet default differ from the correctly
 imported Gridfinity-rebuilt values. The native mfx-2 probe also lacks its lip;
-its 5.931% volume shortfall against the catalogue-configured workbench bin is not
+its 6.672% volume shortfall against the catalogue-configured workbench bin is not
 proof that one imported dimension is wrong. C's 1% geometry acceptance remains
 open, and GUI equivalence remains unverified while the desktop is locked.
+
+The catalogue-configured bin uses all 16 screw pockets at the catalogue
+7-mm depth (the workbench default is 6 mm). The corrected native mfx-2 bin
+includes all 16 magnet and 16 counterbore pockets; its checks prove each tool
+intersects uncut material and leaves zero residual material after subtraction.
+Socket axes point outward, so cylindrical depth runs in the opposite direction.

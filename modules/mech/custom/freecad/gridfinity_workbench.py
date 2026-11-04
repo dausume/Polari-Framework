@@ -39,7 +39,10 @@ def main():
         records[o.Name]=record(o);objects.append(o)
     o=doc.addObject('Part::FeaturePython','MagnetPlate2x2');features.MagnetBaseplate(o);o.xGridUnits=2;o.yGridUnits=2;records[o.Name]=record(o);objects.append(o)
     # Same workbench topology, with explicit catalogue knobs, distinguishes parameter differences from missing features.
-    o=doc.addObject('Part::FeaturePython','CatalogueBin2x2x6');features.SimpleStorageBin(o);o.WallThickness=gf['wall'];o.MagnetHoleDiameter=gf['magnet_d'];o.MagnetHoleDepth=gf['magnet_hole_depth'];o.ScrewHoles=True;o.ScrewHoleDiameter=gf['screw_d']
+    fixture=json.loads((Path(__file__).parent.parent/'reference/mfx-2/INPUT.json').read_text())
+    screw_depths={f['dims_json']['depth'] for f in fixture['variants']['gridfinity-bin-2x2x6']['features'] if f['kind']=='counterbore'}
+    if len(screw_depths)!=1:raise RuntimeError('Catalogue screw depths differ')
+    o=doc.addObject('Part::FeaturePython','CatalogueBin2x2x6');features.SimpleStorageBin(o);o.WallThickness=gf['wall'];o.MagnetHoleDiameter=gf['magnet_d'];o.MagnetHoleDepth=gf['magnet_hole_depth'];o.ScrewHoles=True;o.ScrewHoleDiameter=gf['screw_d'];o.ScrewHoleDepth=screw_depths.pop()
     records[o.Name]=record(o);objects.append(o)
     rows=[]
     def compare(name,polari,wb,note=''):
