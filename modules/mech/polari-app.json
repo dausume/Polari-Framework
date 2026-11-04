@@ -110,7 +110,8 @@
    "custom/freecad/desk_proto",
    "custom/freecad/gridfinity_workbench",
    "custom/freecad/fasteners_workbench",
-   "custom/freecad/motion_grammar_probe"
+   "custom/freecad/motion_grammar_probe",
+   "custom/freecad/native_screws"
   ]
  },
  "classes": [

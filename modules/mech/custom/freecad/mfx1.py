@@ -5,10 +5,10 @@
 """@module mech.custom.freecad.mfx1
 CX-035 mfx-1 native feature-tree fixture from exported Polari rows.
 CX035_FIXTURE_INPUT=fixture_rows.json CX035_MFX1_OUT=dir FreeCADCmd this.py.
-Screw threads are cosmetic; end chamfers and bracket corner finishing remain
-unmodelled. These limitations are recorded, never treated as WB equivalence.
+Screw threads are cosmetic; smooth screw finishing matches the pinned WB.
+Bracket finishing and physical assembly placement remain unresolved.
 """
-import json, os, math, hashlib, platform, re
+import json, os, math, hashlib, platform, re, sys
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 def main():
     import FreeCAD as A
     import Part, JointObject
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from native_screws import iso4762
     src=Path(os.environ['CX035_FIXTURE_INPUT']);data=json.loads(src.read_text())
     fixture=next(f for f in data['fixtures'] if f['assembly']['name']=='mfx-1')
     out=Path(os.environ['CX035_MFX1_OUT']);out.mkdir(parents=True,exist_ok=True)
@@ -73,12 +75,7 @@ def main():
                                corner_box(f'{inner}-{f}',f'{inner}-{f}',x,y)])
             solid=cut(group,fuse(group,pieces),cyl(group,f'abs({p["d1"]})/2',L))
         elif variant.startswith('iso4762'):
-            shank=cyl(group,p['d']+'/2',p['L'],z='-'+p['L'])
-            head=cyl(group,p['dk_max']+'/2',p['k'])
-            socket=group.newObject('Part::Prism','HexSocket');socket.Polygon=6
-            expr(socket,'Circumradius',p['s_mean']+'/sqrt(3)');expr(socket,'Height',p['t'])
-            pos(socket,z=p['k']+'-'+p['t'])
-            solid=cut(group,fuse(group,[shank,head]),socket)
+            solid=iso4762(doc,group,p)
         elif variant.startswith('tnut'):
             lower=box(group,p['width_bottom'],p['length'],p['thickness'],'-'+p['width_bottom']+'/2','-'+p['length']+'/2')
             upper=box(group,p['width_top'],p['length'],p['height']+'-'+p['thickness'],'-'+p['width_top']+'/2','-'+p['length']+'/2',p['thickness'])
@@ -95,7 +92,7 @@ def main():
     geometry={}
     for name,obj in solids.items():
         geometry[name]={'valid':obj.Shape.isValid(),'volume_mm3':obj.Shape.Volume,'solids':len(obj.Shape.Solids),
-                        'bbox_mm':[obj.Shape.BoundBox.XLength,obj.Shape.BoundBox.YLength,obj.Shape.BoundBox.ZLength]}
+                        'bbox_mm':[obj.Shape.optimalBoundingBox().XLength,obj.Shape.optimalBoundingBox().YLength,obj.Shape.optimalBoundingBox().ZLength]}
     if geometry['beam']['solids']!=1 or any(abs(a-b)>1e-7 for a,b in zip(geometry['beam']['bbox_mm'],[20,20,300])):
         raise RuntimeError('Extrusion cross-section or cut length is wrong: '+str(geometry['beam']))
     jg=assembly.newObject('Assembly::JointGroup','Joints')
@@ -150,13 +147,17 @@ def main():
     edited_length=solids['beam'].Shape.BoundBox.ZLength
     sheet.set(cell,'300');doc.recompute()
     if abs(edited_length-350)>1e-7: raise RuntimeError('Spreadsheet extrusion regeneration failed')
-    report={'acceptance':'partial; geometry and coordinate gaps remain','pair_geometry':pair_checks,'spreadsheet_beam_edited_length_mm':edited_length,'geometry':geometry,'solve_return':rc,'placements_after_solve':{n:list(p.Placement.Base) for n,p in parts.items()},
+    screw_cell=sheet.getCellFromAlias('iso4762_M4x10_L');sheet.set(screw_cell,'12');doc.recompute()
+    edited_screw_height=solids['screw-1'].Shape.optimalBoundingBox().ZLength
+    assert abs(edited_screw_height-16)<1e-7
+    sheet.set(screw_cell,'10');doc.recompute()
+    report={'acceptance':'partial; geometry and coordinate gaps remain','spreadsheet_screw_edited_height_mm':edited_screw_height,'bbox_method':'optimalBoundingBox','pair_geometry':pair_checks,'spreadsheet_beam_edited_length_mm':edited_length,'geometry':geometry,'solve_return':rc,'placements_after_solve':{n:list(p.Placement.Base) for n,p in parts.items()},
             'polari_dof':fixture['polari_dof'],'freecad_remaining_dof':None,
             'bom_identity_by_label':{p.Label:p.PolariVariant for p in parts.values()},
             'dof_note':'solve return is recorded; no remaining-DOF Python API was found; do not equate success with zero DOF',
             'bom_cells':{c:str(bom.get(c)) for c in bom.getNonEmptyCells()},'polari_bom':fixture['composition_node'],
             'step_volume_mm3':reimport.Volume,'sum_part_volume_mm3':sum(g['volume_mm3'] for g in geometry.values()),
-            'limitations':['Cosmetic screw threads; screw end/head chamfers and finishing fillets unmodelled',
+            'limitations':['Cosmetic screw threads; native smooth screw now includes end/head chamfers, fillets and drilled socket',
                            'Bracket is an L footprint reconstructed from dims; needs upstream geometry verification',
                            'T-nut bore uses nominal diameter; no modeled internal thread',
                            'Native placement rows preserved, including their unresolved frame conventions',
@@ -174,7 +175,7 @@ def main():
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     ref={'engine_version':A.Version(),'machine':platform.node(),'date':datetime.now(timezone.utc).isoformat(),
          'raw_step_sha256':raw_step_sha,'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00',
-         'script_sha256':sha(Path(__file__)),'source_sha256':sha(src),'gui_verified':False,
+         'script_sha256':sha(Path(__file__)),'native_screw_helper_sha256':sha(Path(__file__).parent/'native_screws.py'),'source_sha256':sha(src),'gui_verified':False,
          'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir() if p.suffix in ('.FCStd','.step') or p.name in ('INPUT.json','COMPARE.json')}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2)+'\n');A.closeDocument(doc.Name)
 

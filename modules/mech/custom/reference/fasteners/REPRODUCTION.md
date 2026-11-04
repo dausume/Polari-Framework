@@ -24,10 +24,17 @@ Use fresh configuration paths for a clean-profile run. The script creates actual
 and exports/reimports STEP. Both models are valid single solids. The input comes
 from mfx-1's recorded Polari variant, and the comparison is against its recorded
 native parameter-driven screw. The unthreaded volumes are 257.81868909865705 mm³
-(workbench) and 263.3835152277397 mm³ (native probe); the native probe omits head
-rounding, shank fillet and chamfers. Both use the catalogue 3.06-mm socket width.
-The threaded workbench screw is 234.04911574913376 mm³. The native probe's
+(workbench) and 257.8186891004943 mm³ (native probe), relative difference
+7.13e-12. The native probe now includes head rounding, shank fillet, chamfers
+and the drilled/chamfered hex recess as a fully constrained sketch, revolution,
+and native CSG features. Both use the catalogue 3.06-mm socket width.
+The threaded workbench screw is 234.04911574913376 mm³; the native probe's
 cosmetic-thread representation is not a modelled-thread equivalent.
+
+All four screws in mfx-1 remain editable after save/reopen: changing shank length
+10→12 mm produces 16-mm overall height and valid solids. The helper is
+`custom/freecad/native_screws.py`, attributed to the pinned source in
+`../mfx-1/SOURCE.json`. No catalogue dimension was changed.
 
 `optimalBoundingBox()` measures the actual 7×7×14-mm envelope. Ordinary
 `BoundBox` is conservative for the curved surfaces (head width about 7.5767 mm)
@@ -37,4 +44,5 @@ numbers: no imported row was corrected by this probe.
 
 STEP normalizes only FILE_NAME's wall-clock timestamp. Rebuild equality is
 recorded in REPRODUCTION.json; FCStd byte equality and GUI equivalence are not
-claimed. C's 1% native-model volume gate remains open.
+claimed. C's 1% smooth-screw geometry gate now passes; the broader fixture,
+threaded representation and GUI gates remain open.

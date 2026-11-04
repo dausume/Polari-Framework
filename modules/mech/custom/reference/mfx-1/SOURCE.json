@@ -5,6 +5,17 @@
   "licence": "GPL-3.0-or-later",
   "licence_statement": "upstream extrusion.scad header; full text in custom/upstream/nopscadlib-00ec289/COPYING",
   "derived_files": {
-    "mfx1.py": "cb2c26999f458c8d2f8b1110d49191924f6694679dfc6a9ef0c82c8f0d85e7b8"
+    "mfx1.py": "c754ee1eaf80afbdf25b53a836fc8193eb081b2f307bd7a69043c13a67ff5781"
+  },
+  "native_screw": {
+    "helper": "custom/freecad/native_screws.py",
+    "sha256": "93a5d9686cd88d9766c88d6f15a026c0ee1766864a7a656cd11afab0e345447e",
+    "source": "../fasteners/SOURCE.json",
+    "source_paths": [
+      "FsFunctions/FSmakeCylinderHeadScrew.py",
+      "screw_maker.py"
+    ],
+    "licence": "LGPL-2.0-or-later (individual source file headers)",
+    "scope": "Native sketch/revolution and CSG adaptation of smooth ISO4762 profile and drilled hex recess; no source proxy needed on reopen"
   }
 }
