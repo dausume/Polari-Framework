@@ -91,3 +91,10 @@ These are rectangular blanks without kerf, grain orientation, joinery allowances
 holes or fastening design. They complete the panel quantities for the present
 geometry, not a fabrication-ready cutting plan. A material switch changes the
 specification; no material strength or mass certification is implied.
+
+`desk_fit_probe.py` independently reopens the saved model and checks every pair
+of final solids, including members within arrays, for BRep overlap above
+1e-7 mm³. Its default, 2040, runner-envelope and combined-edit cases, deliberate
+desktop collision and restoration check are recorded under `fit/`. This checks
+the current envelope/layout geometry; the missing hardware and motion paths
+remain outside that evidence.

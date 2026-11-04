@@ -1,0 +1,118 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "model_sha256": "214921634c6470d188f6a2ff6aebf357f9500037264b441b349cd9380b8e4e4b",
+  "negative_control": {
+    "change": "Desktop lowered 1 mm",
+    "result": {
+      "boolean_pairs": 95,
+      "objects": 19,
+      "overlaps": [
+        {
+          "a": "Leg",
+          "a_solid": 0,
+          "b": "Desktop",
+          "b_solid": 0,
+          "overlap_mm3": 191.91458604923554
+        },
+        {
+          "a": "Leg001",
+          "a_solid": 0,
+          "b": "Desktop",
+          "b_solid": 0,
+          "overlap_mm3": 191.91458604923545
+        },
+        {
+          "a": "Leg002",
+          "a_solid": 0,
+          "b": "Desktop",
+          "b_solid": 0,
+          "overlap_mm3": 191.91458604923568
+        },
+        {
+          "a": "Leg003",
+          "a_solid": 0,
+          "b": "Desktop",
+          "b_solid": 0,
+          "overlap_mm3": 191.91458604923574
+        },
+        {
+          "a": "LongRail002",
+          "a_solid": 0,
+          "b": "Desktop",
+          "b_solid": 0,
+          "overlap_mm3": 15742.123739083174
+        },
+        {
+          "a": "LongRail003",
+          "a_solid": 0,
+          "b": "Desktop",
+          "b_solid": 0,
+          "overlap_mm3": 15742.123739083163
+        },
+        {
+          "a": "CrossRail002",
+          "a_solid": 0,
+          "b": "Desktop",
+          "b_solid": 0,
+          "overlap_mm3": 7599.645943005382
+        },
+        {
+          "a": "CrossRail003",
+          "a_solid": 0,
+          "b": "Desktop",
+          "b_solid": 0,
+          "overlap_mm3": 7599.645943005391
+        }
+      ],
+      "pairs": 1128,
+      "solids": 48,
+      "verdict": "interference"
+    }
+  },
+  "overlap_tolerance_mm3": 1e-07,
+  "restored_matches_default": true,
+  "scenarios": {
+    "combined": {
+      "boolean_pairs": 74,
+      "objects": 19,
+      "overlaps": [],
+      "pairs": 666,
+      "solids": 37,
+      "verdict": "no-measured-overlap"
+    },
+    "default": {
+      "boolean_pairs": 95,
+      "objects": 19,
+      "overlaps": [],
+      "pairs": 1128,
+      "solids": 48,
+      "verdict": "no-measured-overlap"
+    },
+    "frame2040": {
+      "boolean_pairs": 95,
+      "objects": 19,
+      "overlaps": [],
+      "pairs": 1128,
+      "solids": 48,
+      "verdict": "no-measured-overlap"
+    },
+    "runner": {
+      "boolean_pairs": 98,
+      "objects": 19,
+      "overlaps": [],
+      "pairs": 1128,
+      "solids": 48,
+      "verdict": "no-measured-overlap"
+    }
+  },
+  "scope": "All solid pairs of current ManufacturingFinal objects, including within arrays; no missing hardware, swept motion, contact strength, solver DOF or fabrication acceptance"
+}
