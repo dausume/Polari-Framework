@@ -1,0 +1,38 @@
+{
+  "bracket_reference_sha256": "204699412320a495288f45d4972f990929d41c40a0ce02131655ffb760da7303",
+  "catalogue_sha256": "6b7e0b5dccfa0cd98f2e8c1c543099f4e8a134f78774ae8a6904af5433cfb002",
+  "date": "2026-11-04T16:47:14.411958+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": {
+      "bytes": 2272,
+      "sha256": "07c177eccd61b9a0f79364da04935528c4d9f74aa6ee6a0d32f056f81284df63"
+    },
+    "grub-contact.FCStd": {
+      "bytes": 50669,
+      "sha256": "1916747e15efb520ed486a8e7eedb0b00b1affa1f916a567455a98a27de6be8a"
+    },
+    "grub-contact.step": {
+      "bytes": 260749,
+      "sha256": "fdeccf8e4ac358e69c628cefd7fc59b467195aa62d02d2d586a4a0739630b716"
+    }
+  },
+  "input_model_sha256": "c5952db4918c12a98dfdfdca8e4b28f6d5840333a6a1f3bafae3e1b222e68198",
+  "machine": "dausume-DNB20-series",
+  "script_sha256": "1e61fb0ab747f4b7b5d5dea9b3a4ca33a08d083bb3ef60a2d7fd653359ca0e13",
+  "source_sha256": {
+    "vitamins/extrusion_bracket.scad": "dbb9204fc6725ac5dcdd8e2c6bffd6aab3c41f24d56ecf2f09a833af093e2edc",
+    "vitamins/extrusion_brackets.scad": "e5daef7b980af730a10f81ca361b706e45066213b8358a10b9ba37c1fda2be1b",
+    "vitamins/extrusions.scad": "63cad768d99c770215e83b3c2b71b01a9c2e4e5109afed1c9ae7fea0eb06ecd1"
+  },
+  "workbench_source_manifest_sha256": "0349fd242ad9fec9da12131a21b2b3bcf4abde24893a955dd21f594a22c3c898"
+}
