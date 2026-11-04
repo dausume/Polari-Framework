@@ -95,6 +95,16 @@
       "volume_mm3": 9151.529222362706
     }
   ],
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
   "input_sha256": "1378f157679027ec1c20fe54517f3504de39bd555843de899c3f4a8f560d9b66",
   "scope": "Capsule frames and clearance boundary only; no assembly strength or GUI acceptance.",
   "status": "match"
