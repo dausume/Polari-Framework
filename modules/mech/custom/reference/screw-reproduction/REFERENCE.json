@@ -1,0 +1,21 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": "d42a61ef939b854f217d1112fb93d00e8dea19540498d08a8c5ea240cdfbcab1",
+    "native-screw.FCStd": "10ca19eb89c21d35414ce790eeb69396903b92d1370ae54e66f99339545b998e",
+    "native-screw.step": "894eb1723d740c83599a2522ea879f31d7908bf27b54e3c61abd837e7ea48a84"
+  },
+  "fixture_input_sha256": "41ef908175e4b5ad83d72e292954008d72215050cee19610798ab5cb834c0479",
+  "helper_sha256": "3e27a9ab97a0761b7ff769d489b48ef3b4ccee93b50c201c46e057f074ff5016",
+  "script_sha256": "37856f194acf4c04d0108f70c15d641903e75378f0a4ad2c39ec3b94333755f3",
+  "workbench_comparison_sha256": "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30"
+}

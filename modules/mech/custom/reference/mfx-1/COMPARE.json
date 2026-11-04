@@ -187,7 +187,7 @@
       "a": "tnut-1",
       "b": "screw-1",
       "gap_mm": 0.0,
-      "overlap_mm3": 73.11032362939903
+      "overlap_mm3": 73.11032340042807
     },
     {
       "a": "tnut-1",
@@ -228,7 +228,7 @@
     {
       "a": "tnut-2",
       "b": "screw-2",
-      "gap_mm": 4.232453381814316e-16,
+      "gap_mm": 0.0,
       "overlap_mm3": 0.0
     },
     {
@@ -265,7 +265,7 @@
       "a": "tnut-3",
       "b": "screw-3",
       "gap_mm": 0.0,
-      "overlap_mm3": 73.11032362940156
+      "overlap_mm3": 73.1103234004306
     },
     {
       "a": "tnut-3",
@@ -294,7 +294,7 @@
     {
       "a": "tnut-4",
       "b": "screw-4",
-      "gap_mm": 4.232453381814316e-16,
+      "gap_mm": 0.0,
       "overlap_mm3": 0.0
     },
     {
@@ -408,7 +408,7 @@
     },
     "screw-1": {
       "valid": true,
-      "volume_mm3": 257.8186891004943,
+      "volume_mm3": 257.81868910049417,
       "solids": 1,
       "bbox_mm": [
         7.0,
@@ -418,7 +418,7 @@
     },
     "screw-2": {
       "valid": true,
-      "volume_mm3": 257.8186891004943,
+      "volume_mm3": 257.81868910049417,
       "solids": 1,
       "bbox_mm": [
         7.0,
@@ -428,7 +428,7 @@
     },
     "screw-3": {
       "valid": true,
-      "volume_mm3": 257.8186891004943,
+      "volume_mm3": 257.81868910049417,
       "solids": 1,
       "bbox_mm": [
         7.0,
@@ -438,7 +438,7 @@
     },
     "screw-4": {
       "valid": true,
-      "volume_mm3": 257.8186891004943,
+      "volume_mm3": 257.81868910049417,
       "solids": 1,
       "bbox_mm": [
         7.0,
@@ -685,7 +685,7 @@
     "notes": "members = the BOM of mfx-1 (no BOM row in mech, D-mxc-8); quantities summed from the instances",
     "provenance_id": "mxc-2"
   },
-  "step_volume_mm3": 63481.9666670448,
+  "step_volume_mm3": 66393.1862320755,
   "sum_part_volume_mm3": 63481.96666683187,
   "limitations": [
     "Cosmetic screw threads; native smooth screw now includes end/head chamfers, fillets and drilled socket",

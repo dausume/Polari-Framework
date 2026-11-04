@@ -2,13 +2,13 @@
 # Profile/recess adaptation of Fasteners WB, Ulrich Brammer and contributors.
 # Pinned source and per-file hashes: reference/fasteners/SOURCE.json.
 """@module mech.custom.freecad.native_screws
-ISO4762 smooth screw: constrained native sketch/revolution and native socket CSG.
+ISO4762 smooth screw: analytic native CSG, with sketch/revolution reference.
 No workbench proxy or imported solid is required to edit the saved document.
 """
 import math
 
 
-def iso4762(doc,group,p):
+def iso4762_sketch(doc,group,p):
     import FreeCAD as A
     import Part,Sketcher
     doc.recompute()
@@ -40,6 +40,12 @@ def iso4762(doc,group,p):
     doc.recompute()
     if not sk.FullyConstrained or len(sk.Shape.Wires)!=1 or not sk.Shape.Wires[0].isClosed():raise RuntimeError('Screw profile not fully constrained and closed')
     rev=group.newObject('Part::Revolution','ScrewBlank');rev.Source=sk;rev.Axis=A.Vector(0,0,1);rev.Angle=360;rev.Solid=True
+    return _socket(doc,group,p,rev)
+
+
+def _socket(doc,group,p,rev):
+    import FreeCAD as A
+    k,s,t=[p[n] for n in ['k','s_mean','t']]
     # WB hex socket is a prism clipped by a pointed drill cone, plus its mouth chamfer.
     prism=group.newObject('Part::Prism','HexSocket');prism.Polygon=6
     prism.setExpression('Circumradius',f'{s}/sqrt(3)');prism.setExpression('Height',f'3*{t}');prism.setExpression('Placement.Base.z',f'{k}-2*{t}')
@@ -55,3 +61,26 @@ def iso4762(doc,group,p):
     doc.recompute()
     if not final.Shape.isValid() or len(final.Shape.Solids)!=1:raise RuntimeError('Invalid native screw')
     return final
+
+
+def iso4762(doc,group,p):
+    """Analytic native CSG profile: same smooth surface without sketch solve residue."""
+    def feature(kind,name,values):
+        o=group.newObject(kind,name)
+        for key,value in values.items():o.setExpression(key,str(value))
+        return o
+    d,L,dk,k,r,v,dw=[p[n] for n in ['d','L','dk_max','k','r','v','dw']]
+    stem=feature('Part::Cylinder','Shank',{'Radius':f'{d}/2','Height':f'{L}-{r}-{d}/10','Placement.Base.z':f'-{L}+{d}/10'})
+    tip=feature('Part::Cone','ShankChamfer',{'Radius1':f'{d}*0.4','Radius2':f'{d}/2','Height':f'{d}/10','Placement.Base.z':f'-{L}'})
+    neck=feature('Part::Cylinder','NeckBlank',{'Radius':f'{d}/2+{r}','Height':r,'Placement.Base.z':f'-{r}'})
+    fillet=feature('Part::Torus','NeckFilletTool',{'Radius1':f'{d}/2+{r}','Radius2':r,'Placement.Base.z':f'-{r}'})
+    neckcut=group.newObject('Part::Cut','Neck');neckcut.Base=neck;neckcut.Tool=fillet;neckcut.Refine=True
+    under=feature('Part::Cone','HeadUnderChamfer',{'Radius1':f'{dw}/2','Radius2':f'{dk}/2','Height':f'({dk}-{dw})/2'})
+    head=feature('Part::Cylinder','HeadSide',{'Radius':f'{dk}/2','Height':f'{k}-{v}-({dk}-{dw})/2','Placement.Base.z':f'({dk}-{dw})/2'})
+    cap=feature('Part::Cylinder','HeadCap',{'Radius':f'{dk}/2-{v}','Height':v,'Placement.Base.z':f'{k}-{v}'})
+    edge=feature('Part::Torus','HeadEdge',{'Radius1':f'{dk}/2-{v}','Radius2':v,'Placement.Base.z':f'{k}-{v}'})
+    edge.Angle1=-180;edge.Angle2=0;edge.Angle3=360
+    blank=group.newObject('Part::MultiFuse','ScrewBlank');blank.Shapes=[stem,tip,neckcut,under,head,cap,edge];blank.Refine=True
+    doc.recompute()
+    if not blank.Shape.isValid() or len(blank.Shape.Solids)!=1:raise RuntimeError('Invalid analytic screw blank')
+    return _socket(doc,group,p,blank)

@@ -1,3 +1,5 @@
+HISTORICAL: sketch-based screw differences before analytic CSG correction.
+Current three-run evidence is in REPRODUCTION.json.
 --- 
 +++ 
 @@ -5273,12 +5273,12 @@
