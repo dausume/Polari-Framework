@@ -96,6 +96,13 @@
    "bytes": 10588,
    "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/screws.scad",
    "purpose": "CX-035 pinned grub-screw and tap-radius source"
+  },
+  {
+   "path": "tests/extrusion_brackets.scad",
+   "sha256": "fd7fe47e66db110d07a0908e9cea67a8f91d7547043f59580cabeb92980d9afa",
+   "bytes": 4568,
+   "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/tests/extrusion_brackets.scad",
+   "purpose": "CX-035 source corner assembly placements; inspected as text, not executed"
   }
  ],
  "geometry_audit_fetched": "2026-11-04 via GitHub connector at the same pinned commit"

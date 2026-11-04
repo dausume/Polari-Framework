@@ -28,6 +28,7 @@ def build(output=None):
         assert reference['files']['COMPARE.json']['sha256']==dependencies[name+'/COMPARE.json'], name+' comparison hash differs'
     wb=read('fasteners/COMPARE.json');gf=read('gridfinity/COMPARE.json')
     motion=read('mfx-3/POLARI_COMPARE.json')
+    bracket_fit=read('bracket-slot-fit/COMPARE.json')
     for i,item in enumerate(motion['position']):
         p=root/f'mfx-3/motion-{i}.csv';sha=hashlib.sha256(p.read_bytes()).hexdigest()
         assert sha==item['comparison']['csv_sha256'];dependencies[str(p.relative_to(root))]=sha
@@ -97,6 +98,7 @@ def build(output=None):
                         'current_seed_sha256':current['source_sha256'],'generator_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
         if short=='mfx-1':
             reports[short]['negative_control']=read('mfx-1/negative/COMBINED.json')
+            reports[short]['source_corner_profile_controls']=bracket_fit
     for name,report in reports.items():
         report['evidence_sha256']=dependencies
         target=output/name;target.mkdir(parents=True,exist_ok=True)
