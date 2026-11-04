@@ -1,10 +1,9 @@
 {
-  "date": "2026-11-04T15:11:44.621131+00:00",
+  "date": "2026-11-04T16:59:51.022041+00:00",
   "clean_profile_repeat": {
     "mfx-1.step": {
       "equal": true,
       "sha256": [
-        "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6",
         "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6",
         "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6"
       ]
@@ -12,19 +11,11 @@
     "COMPARE.json": {
       "equal": true,
       "sha256": [
-        "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
-        "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
-        "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690"
+        "d72bfb2d9be2c25e2fead2ea2cd03f568a00207cbe22294505bd9e41681ddd7a",
+        "d72bfb2d9be2c25e2fead2ea2cd03f568a00207cbe22294505bd9e41681ddd7a"
       ]
     }
   },
   "gui_verified": false,
-  "note": "Three clean-profile builds match. Native analytic screw CSG removes sketch-solver numerical residue without rounding STEP geometry. Four fixture fastening conflicts remain; no GUI acceptance.",
-  "saved_bracket_edit": {
-    "count": 2,
-    "size_x_mm": 28,
-    "resulting_y_envelope_mm": 28,
-    "restored": true
-  },
-  "all_sketches_fully_constrained": true
+  "note": "Two fresh full builds after identity repairs; STEP geometry unchanged from preceding committed model. mfx-1 report now carries eight current fit conflicts."
 }

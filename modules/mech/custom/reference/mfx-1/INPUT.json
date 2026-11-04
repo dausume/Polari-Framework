@@ -332,13 +332,29 @@
       }
     },
     "assembly": "mfx-1",
-    "conflict_count": 4,
+    "conflict_count": 8,
     "conflicts": [
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J1\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J1:mate-axis:bracket-inner-20:leg:0:source_profile",
+        "notes": "",
+        "severity": "error"
+      },
       {
         "assembly_ref": "mfx-1",
         "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
         "kind": "wrong_pairing",
         "name": "mfx-1:mfx-1:J1:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J2\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J2:mate-axis:bracket-inner-20:leg:1:source_profile",
         "notes": "",
         "severity": "error"
       },
@@ -352,9 +368,25 @@
       },
       {
         "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J3\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J3:mate-axis:bracket-inner-20:leg:0:source_profile",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
         "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
         "kind": "wrong_pairing",
         "name": "mfx-1:mfx-1:J3:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J4\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J4:mate-axis:bracket-inner-20:leg:1:source_profile",
         "notes": "",
         "severity": "error"
       },
@@ -389,6 +421,11 @@
           "dims_json": {
             "fastener_feature": "bracket-inner-20:hole:0",
             "length": 21,
+            "mate_axes": {
+              "source_profile": [
+                "E2020t"
+              ]
+            },
             "slot_w": 6,
             "thickness": 4.7
           },
@@ -454,6 +491,11 @@
           "dims_json": {
             "fastener_feature": "bracket-inner-20:hole:1",
             "length": 16,
+            "mate_axes": {
+              "source_profile": [
+                "E2020t"
+              ]
+            },
             "slot_w": 6,
             "thickness": 4.7
           },
@@ -831,7 +873,8 @@
           "cut_length": 300,
           "open_faces": 4,
           "series": 20,
-          "slot_type": "B6"
+          "slot_type": "B6",
+          "source_profile": "E2020"
         },
         "designation": "T-slot 2020 x 300",
         "dims_json": {

@@ -6,34 +6,34 @@
     "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
     "mech_catalog_seed.py": "a14b63d40c45387f138a884e290b84955732c2dc7b57bbbbc912424d83dddf4f",
     "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
-    "mech_motion_seed.py": "c8b154bd837504de7452f12f3410a932beefb9964596e81eef21c670d6169d5e"
+    "mech_motion_seed.py": "89ee6d8c9d592590cf132f171defd5a124fa762742dae370722a500c5e044dcc"
   },
-  "current_variant_snapshot_matches_measured_input": false,
+  "current_variant_snapshot_matches_measured_input": true,
   "evidence_sha256": {
     "bracket-slot-fit/COMPARE.json": "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5",
     "extrusion-workbench/COMPARE.json": "e0ca2e2f5045846335b622681cb6de6c020eaa21792fc8f5344aa264dfbc1412",
-    "extrusion-workbench/REFERENCE.json": "1ebc67a847fa7b5c6bfc4c6fd8bf89e2815bdbb0e2f8fe0b9b596534d16ace87",
+    "extrusion-workbench/REFERENCE.json": "3365fc7e8d1c1a55a8f085a9c9569f9582bbf7c907d823e08ea3a7c0703d5374",
     "fasteners/COMPARE.json": "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30",
     "gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
-    "mfx-1/COMPARE.json": "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
-    "mfx-1/INPUT.json": "41ef908175e4b5ad83d72e292954008d72215050cee19610798ab5cb834c0479",
-    "mfx-1/REFERENCE.json": "d39ba31bfa8f846cff4a6e7e7683363a2011c62a0a0543c823f50d512f9de1d9",
+    "mfx-1/COMPARE.json": "d72bfb2d9be2c25e2fead2ea2cd03f568a00207cbe22294505bd9e41681ddd7a",
+    "mfx-1/INPUT.json": "de5d21eb830c2186a08c5d17d5b5b1cb794133511a3856b143956404c96f1b85",
+    "mfx-1/REFERENCE.json": "29a7b92642cf6a8920aeae6710064418388a06f6cd6d3db54af22580f821acbc",
     "mfx-1/negative/COMBINED.json": "93eed18aafc59e7102c8931f3710e4fdf8bf89faa80608d7dd8bb5bf2a770bd4",
     "mfx-2/COMPARE.json": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
     "mfx-2/INPUT.json": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",
     "mfx-2/REFERENCE.json": "25b9bb045b10e02e986c9ca3a9634438a60a15eb99a129c6c086511fb1421654",
     "mfx-3/COMPARE.json": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
-    "mfx-3/INPUT.json": "8e2490306d3892b6678637a5fe548ce40ce4220ebad8d4acc56e2fb6c435d5ef",
+    "mfx-3/INPUT.json": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",
     "mfx-3/POLARI_COMPARE.json": "a3880977a645f5148ee1a935efd09ac5b472f3ea8226ed6723174cb79155e053",
-    "mfx-3/REFERENCE.json": "cd04977db66964117af187d456d1e0932f98120f7c0a80ca1e5ffb41a2d8ba74",
-    "mfx-3/fit/COMPARE.json": "e1cc658fd6b8f318b0accd0890b91835295d120b5b054c365af8b74ce248cc6a",
-    "mfx-3/fit/REFERENCE.json": "9b8bbfc812fc918dd96972636dbae545dc2e0dfd09cb1fc4db7a44ec57105c6e",
+    "mfx-3/REFERENCE.json": "dedb2f33104a1dcb536e1eb326ebd96f44aedb3c4ef154e36d5defd055b98bbb",
+    "mfx-3/fit/COMPARE.json": "119823da4313ac02c3635ed5166540eeaafc8bdd744cb9bb8ff039b72b8aa91a",
+    "mfx-3/fit/REFERENCE.json": "c3def8cbcdf4da6c8bacdbfc731642b6a0801e9a0d975495f5a8d635f7509175",
     "mfx-3/motion-0.csv": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
     "mfx-3/motion-1.csv": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
     "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
     "mfx-3/shell-load/COMPARE.json": "13cb7f6adfa5201e37828a606aa430b5de2b74f4dca683359bcd4e28234a0582",
-    "mfx-3/shell-load/INPUT.json": "0706bd5cbc4647c4eb36e7498cf3b378b2e8e723fd1bebca7789bc0ad42fb7e0",
-    "mfx-3/shell-load/REFERENCE.json": "a145650effec12bb06de5f79e4dd55c54d3892e014bf1ceb4f0e972c02cb9687",
+    "mfx-3/shell-load/INPUT.json": "5afe50160badd2fde5bddcb95f9bb12639b378771823ba84e11d71739dea637a",
+    "mfx-3/shell-load/REFERENCE.json": "6efe7947b2e18860692fb21895f737dffbb8412abf3fa0307dec9dd0435380fd",
     "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
   },
   "generator_sha256": "7df348e09f3cbf5aaa757f5f86bc3e50ff314309ea539a378f2925fe8b9f9d6d",
@@ -151,7 +151,7 @@
             "(HEAD detached at 4fd3bf320)",
             "4fd3bf320d9566a27e60069fc8387448aaa3a094"
           ],
-          "model_sha256": "6278a78ef0c0ada4077b1ddbbb7bfbbff2881ab684c1b9e0724faa657642a760",
+          "model_sha256": "5739ccd03087b1c0ae9392a181cbd6cdafe2c23472ebad25402ebd1c347b485b",
           "native_overlapping_pairs": 3,
           "overlap_tolerance_mm3": 1e-07,
           "pair_samples": 260,
@@ -760,9 +760,5 @@
     }
   },
   "source": "Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls",
-  "variant_changed_fields": {
-    "extrusion-2040-L300": [
-      "axis_values_json"
-    ]
-  }
+  "variant_changed_fields": {}
 }

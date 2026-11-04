@@ -1,0 +1,121 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "fixtures": {
+    "mfx-1": {
+      "feature_identity_objects": 0,
+      "identity_sha256": "504d4ff8d29f180abfd4bf0bda16c387ea10ffcceb8887caa1707f5018871493",
+      "missing_or_unresolved": [],
+      "object_types": {
+        "App::FeaturePython": 13,
+        "App::Line": 36,
+        "App::Origin": 12,
+        "App::Part": 11,
+        "App::Plane": 36,
+        "App::Point": 12,
+        "Assembly::AssemblyObject": 1,
+        "Assembly::BomGroup": 1,
+        "Assembly::BomObject": 1,
+        "Assembly::JointGroup": 1,
+        "Part::Box": 29,
+        "Part::Common": 4,
+        "Part::Cone": 16,
+        "Part::Cut": 17,
+        "Part::Cylinder": 29,
+        "Part::Extrusion": 4,
+        "Part::Fuse": 4,
+        "Part::MultiFuse": 11,
+        "Part::Prism": 4,
+        "Part::Torus": 8,
+        "Sketcher::SketchObject": 4,
+        "Spreadsheet::Sheet": 1
+      },
+      "objects": 255,
+      "reopened_identity_equal": true,
+      "required_fields": [
+        "PolariRow",
+        "PolariVariant",
+        "PolariFeature"
+      ],
+      "variant_identity_objects": 141,
+      "verdict": "match"
+    },
+    "mfx-2": {
+      "feature_identity_objects": 32,
+      "identity_sha256": "75c62179e8d4537b4747d878c33aefaebb8a3d47ce856281b20fd0f7caec84ec",
+      "missing_or_unresolved": [],
+      "object_types": {
+        "App::FeaturePython": 5,
+        "App::Line": 9,
+        "App::Origin": 3,
+        "App::Part": 2,
+        "App::Plane": 9,
+        "App::Point": 3,
+        "Assembly::AssemblyObject": 1,
+        "Assembly::BomGroup": 1,
+        "Assembly::BomObject": 1,
+        "Assembly::JointGroup": 1,
+        "Part::Cut": 4,
+        "Part::Cylinder": 32,
+        "Part::Extrusion": 4,
+        "Part::Loft": 9,
+        "Part::MultiFuse": 4,
+        "Sketcher::SketchObject": 42,
+        "Spreadsheet::Sheet": 1
+      },
+      "objects": 131,
+      "reopened_identity_equal": true,
+      "required_fields": [
+        "PolariRow",
+        "PolariVariant",
+        "PolariFeature"
+      ],
+      "variant_identity_objects": 97,
+      "verdict": "match"
+    },
+    "mfx-3": {
+      "feature_identity_objects": 0,
+      "identity_sha256": "9bab435479127a7f8de42ddce3d87beceddce7d214ff4e64203b4e9a9c8d48e4",
+      "missing_or_unresolved": [],
+      "object_types": {
+        "App::FeaturePython": 5,
+        "App::Line": 18,
+        "App::Origin": 6,
+        "App::Part": 5,
+        "App::Plane": 18,
+        "App::Point": 6,
+        "Assembly::AssemblyObject": 1,
+        "Assembly::BomGroup": 1,
+        "Assembly::BomObject": 1,
+        "Assembly::JointGroup": 1,
+        "Part::Box": 32,
+        "Part::Cut": 3,
+        "Part::Cylinder": 6,
+        "Part::Extrusion": 1,
+        "Part::Loft": 4,
+        "Part::MultiFuse": 3,
+        "Sketcher::SketchObject": 17,
+        "Spreadsheet::Sheet": 1
+      },
+      "objects": 129,
+      "reopened_identity_equal": true,
+      "required_fields": [
+        "PolariRow",
+        "PolariVariant",
+        "PolariFeature"
+      ],
+      "variant_identity_objects": 67,
+      "verdict": "match"
+    }
+  },
+  "gui_verified": false,
+  "scope": "Saved and reopened identity coverage against each recorded fixture input. Not an importer, solver-rank report, physical fit proof or GUI export comparison."
+}
