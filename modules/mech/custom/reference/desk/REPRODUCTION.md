@@ -9,8 +9,8 @@ CX035_FIXTURE_INPUT=/tmp/desk-input.json CX035_DESK_OUT=/tmp/desk-reference \
   modules/mech/custom/freecad/desk_proto.py
 ```
 
-Use fresh config paths for a clean-profile run. The generator checks eight edits,
-restores defaults, saves the FCStd, exports the final shapes, and writes both CSVs
+Use fresh config paths for a clean-profile run. The generator checks eleven edits,
+restores defaults, saves the FCStd, exports the final shapes, and writes cut, print, panel and hardware CSVs
 and comparison data. Only the STEP header's timestamp is normalized. Model-file
 bytes are not claimed deterministic. Read DESK_PARAMETERS before interpreting
 this as manufacturing output: several E requirements remain unfinished.
@@ -30,3 +30,10 @@ profiles for each of the three cut lengths remain in hidden template groups;
 only the twelve selected links enter STEP and CUT_LIST. Profile labels and
 cut lengths update from the same sheet. The Gridfinity bins still require their
 pinned workbench dependency as described above.
+
+Frame hardware additionally requires pinned Fasteners WB commit
+`fddd07af422b7d3a69098b32333711c5eeae184c`. Its source files are verified by the
+builder. The named-analysis hardware snapshot is
+`../corner-hardware/CATALOGUE_INPUT.json`; its hash and helper hashes are recorded
+in REFERENCE. Regenerate that snapshot with `export_fixture_rows --corner-hardware`
+when changing the catalogue, before rebuilding this model.

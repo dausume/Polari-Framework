@@ -36,6 +36,10 @@ with tempfile.TemporaryDirectory(prefix='cx035-desk-validation-') as directory:
         refused(changes)
         for k,v in old.items():
             doc.Parameters.set(doc.Parameters.getCellFromAlias(k), v)
+    hardware=next(o for o in doc.Objects if 'HardwareSetQuantity' in o.PropertiesList)
+    hardware.HardwareSetQuantity=2
+    refused('hardware set quantity differs from modeled solids')
+    hardware.HardwareSetQuantity=1
     invalid = doc.addObject('Part::Feature', 'InvalidManufacturingProbe')
     invalid.addProperty('App::PropertyBool', 'ManufacturingFinal')
     invalid.ManufacturingFinal = True

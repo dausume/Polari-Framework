@@ -9,12 +9,12 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "model_sha256": "5ffc85e0c2b3428e5a6313542120e02bb70fd4dd247c6b33dbe04cf54f66c00a",
+  "model_sha256": "442ca375734e7942a1298d80d4fdb31173c89991ec56cd7dcef78c2520935e4d",
   "negative_control": {
     "change": "Desktop lowered 1 mm",
     "result": {
-      "boolean_pairs": 95,
-      "objects": 19,
+      "boolean_pairs": 351,
+      "objects": 35,
       "overlaps": [
         {
           "a": "Leg",
@@ -73,8 +73,8 @@
           "overlap_mm3": 7599.645943005391
         }
       ],
-      "pairs": 1128,
-      "solids": 48,
+      "pairs": 12720,
+      "solids": 160,
       "verdict": "interference"
     }
   },
@@ -82,43 +82,43 @@
   "restored_matches_default": true,
   "scenarios": {
     "combined": {
-      "boolean_pairs": 74,
-      "objects": 19,
+      "boolean_pairs": 314,
+      "objects": 35,
       "overlaps": [],
-      "pairs": 666,
-      "solids": 37,
+      "pairs": 11026,
+      "solids": 149,
       "verdict": "no-measured-overlap"
     },
     "default": {
-      "boolean_pairs": 95,
-      "objects": 19,
+      "boolean_pairs": 351,
+      "objects": 35,
       "overlaps": [],
-      "pairs": 1128,
-      "solids": 48,
+      "pairs": 12720,
+      "solids": 160,
       "verdict": "no-measured-overlap"
     },
     "frame2040": {
-      "boolean_pairs": 95,
-      "objects": 19,
+      "boolean_pairs": 335,
+      "objects": 35,
       "overlaps": [],
-      "pairs": 1128,
-      "solids": 48,
+      "pairs": 12720,
+      "solids": 160,
       "verdict": "no-measured-overlap"
     },
     "runner": {
-      "boolean_pairs": 107,
-      "objects": 19,
+      "boolean_pairs": 363,
+      "objects": 35,
       "overlaps": [],
-      "pairs": 1431,
-      "solids": 54,
+      "pairs": 13695,
+      "solids": 166,
       "verdict": "no-measured-overlap"
     },
     "runner_combined": {
-      "boolean_pairs": 82,
-      "objects": 19,
+      "boolean_pairs": 322,
+      "objects": 35,
       "overlaps": [],
-      "pairs": 820,
-      "solids": 41,
+      "pairs": 11628,
+      "solids": 153,
       "verdict": "no-measured-overlap"
     }
   },

@@ -23,7 +23,7 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "existing_exports_unchanged": true,
-  "model_sha256": "5ffc85e0c2b3428e5a6313542120e02bb70fd4dd247c6b33dbe04cf54f66c00a",
+  "model_sha256": "442ca375734e7942a1298d80d4fdb31173c89991ec56cd7dcef78c2520935e4d",
   "rejected": [
     {
       "case": {
@@ -76,6 +76,10 @@
       "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"RunnerHeadWidth is fixed at 8 for the current catalogue profile\"}]"
     },
     {
+      "case": "hardware set quantity differs from modeled solids",
+      "refusal": "Hardware set quantity differs from modeled solids: LongRailHardware"
+    },
+    {
       "case": "null manufacturing shape",
       "refusal": "Invalid manufacturing shape: InvalidManufacturingProbe"
     },
@@ -100,6 +104,28 @@
     "gaps_mm": [
       0.5,
       0.5
+    ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
     ],
     "panels": [
       [
@@ -168,5 +194,5 @@
     ],
     "selected_slide_solids": 12
   },
-  "script_sha256": "80f5ef949a2f7194900fbfc96f17bd7ef20189ec38868f67a52b3e7c2dcaa74c"
+  "script_sha256": "9a7a180e122598f7ef2dcef4fab7be2bbbcc8726a4c43fc801bab20840322e3c"
 }
