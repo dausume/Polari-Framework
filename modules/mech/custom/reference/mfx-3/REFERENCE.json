@@ -10,14 +10,14 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "machine": "dausume-DNB20-series",
-  "date": "2026-11-04T13:34:55.503858+00:00",
-  "script_sha256": "59e4a2dd8894c463973e7f80daa23f600ab38cbd4722844808b70154f9976a4e",
-  "extrusion_helper_sha256": "d78b729fd68b82fe594b7c50e6467fdfe7959a66525e4965faf69c28da5c0301",
+  "date": "2026-11-04T16:59:39.354929+00:00",
+  "script_sha256": "1a4fc427ae9dc228488d1666f61f5a698bafeb1fc6cff0f61bb5fbc4495f0b99",
+  "extrusion_helper_sha256": "4bb1094fdf3340f3ec6a754df6aaa357132c7123fe63ec9dd810c95e22a95a25",
   "motion_helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
-  "source_sha256": "78882a6a5b0e7a153bfd31016dcff4804fb5d681431e502d719f7b030e966a0c",
-  "baseplate_model_sha256": "de925cfd39fa45986c62e67d0a5d89de3a1b950ccaef043742070203f754936f",
+  "source_sha256": "242d2566649c8824ce9e199f0b79e5e3ab66d1658dff93503cd6c4115e5c508b",
+  "baseplate_model_sha256": "f803c85faeaf0f40876a02cc6354c0181ad66a9e448ba204a5e6ee6f024f511b",
   "gui_verified": false,
-  "raw_step_sha256": "d9cf4fe37efcb60fc086a507e82d7c51334a29b9700715735eedc9c88b718789",
+  "raw_step_sha256": "19c4dd1d5873f80c8a93f8101e8df34a81600526705f4879bf146ed887134d3e",
   "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00",
   "files": {
     "motion-1.csv": {
@@ -37,12 +37,12 @@
       "bytes": 506
     },
     "mfx-3.FCStd": {
-      "sha256": "6278a78ef0c0ada4077b1ddbbb7bfbbff2881ab684c1b9e0724faa657642a760",
-      "bytes": 171188
+      "sha256": "5739ccd03087b1c0ae9392a181cbd6cdafe2c23472ebad25402ebd1c347b485b",
+      "bytes": 171362
     },
     "INPUT.json": {
-      "sha256": "8e2490306d3892b6678637a5fe548ce40ce4220ebad8d4acc56e2fb6c435d5ef",
-      "bytes": 55572
+      "sha256": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",
+      "bytes": 55609
     },
     "motion-2.csv": {
       "sha256": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",

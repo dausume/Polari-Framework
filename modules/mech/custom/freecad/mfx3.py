@@ -39,7 +39,14 @@ def main():
         name=inst['name']
         if name!='baseplate':
             g=asm.newObject('App::Part',name.replace('-','_'));parts[name]=g
-            if name=='cabinet':shapes[name]=extrusion(doc,g,params[inst['variant_ref']],cells=2)
+            if name=='cabinet':
+                # Zero-valued catalogue recess fields mean no recess, not a
+                # request for degenerate native cutter boxes.
+                vp=params[inst['variant_ref']];vd=f['variants'][inst['variant_ref']]['variant']['dims_json']
+                ep={k:vp[k] for k in ['W','H','sq','cw','cwi','t','st','f','d1','L']}
+                if vd.get('recess',0)>0 and vd.get('recess_depth',0)>0:
+                    ep.update(recess=vp['recess'],recess_depth=vp['recess_depth'])
+                shapes[name]=extrusion(doc,g,ep,cells=int(vd['cells_y']))
             elif name.startswith('slide'):
                 p=params[inst['variant_ref']];shapes[name]=box(g,p['thickness_per_side'],p['height'],p['length'],'-'+p['thickness_per_side']+'/2','-'+p['height']+'/2')
             else:
@@ -74,7 +81,7 @@ def main():
     for o in doc.Objects:
         for key in ['PolariRow','PolariVariant','PolariFeature']:
             if key not in o.PropertiesList:o.addProperty('App::PropertyString',key,'Polari')
-        if not o.PolariRow:o.PolariRow='MechAssembly:mfx-3-drawer-cassette'
+        if not o.PolariRow or o.PolariRow.startswith('MechAssembly:'):o.PolariRow='MechAssembly:mfx-3-drawer-cassette'
         if o.ViewObject:o.ViewObject.Visibility=False
     for n,g in parts.items():
         for o in g.Group:o.PolariRow=g.PolariRow;o.PolariVariant=g.PolariVariant

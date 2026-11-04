@@ -97,15 +97,17 @@ def main():
         raise RuntimeError('Extrusion cross-section or cut length is wrong: '+str(geometry['beam']))
     jg=assembly.newObject('Assembly::JointGroup','Joints')
     g=jg.newObject('App::FeaturePython','Grounded');JointObject.GroundedJoint(g,parts['beam'])
-    def fixed(name,a,b,origin):
+    def fixed(name,a,b,origin,source_joint=None):
         j=jg.newObject('App::FeaturePython',name.replace('-','_').replace(':','_'));JointObject.Joint(j,JointObject.JointTypes.index('Fixed'))
         j.Detach1=j.Detach2=True;j.Reference1=(parts[a],['','']);j.Reference2=(parts[b],['',''])
         world=A.Placement(A.Vector(*origin),A.Rotation())
         j.Placement1=parts[a].Placement.inverse()*world;j.Placement2=parts[b].Placement.inverse()*world
-        j.addProperty('App::PropertyString','PolariRow','Polari');j.PolariRow='MechJoint:'+name
+        j.addProperty('App::PropertyString','PolariRow','Polari');j.PolariRow='MechJoint:'+(source_joint or name)
+        if source_joint:
+            j.addProperty('App::PropertyString','PolariFastener','Polari');j.PolariFastener='MechPartInstance:'+b
     for j in fixture['joints']:
         origin=json.loads(j['limits_json']).get('origin',[0,0,0]);fixed(j['name'],j['instance_a'],j['instance_b'],origin)
-        for fastener in json.loads(j['fastener_refs_json']):fixed(j['name']+'_'+fastener,j['instance_a'],fastener,origin)
+        for fastener in json.loads(j['fastener_refs_json']):fixed(j['name']+'_'+fastener,j['instance_a'],fastener,origin,source_joint=j['name'])
     doc.recompute();rc=assembly.solve();doc.recompute()
     bg=assembly.newObject('Assembly::BomGroup','Boms');bom=bg.newObject('Assembly::BomObject','BOM');bom.onlyParts=True;bom.detailParts=False
     bom.columnsNames=['Index','Name','Quantity'];doc.recompute()

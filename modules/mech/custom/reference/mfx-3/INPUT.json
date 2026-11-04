@@ -959,7 +959,8 @@
           "cut_length": 300,
           "open_faces": 6,
           "series": 20,
-          "slot_type": "B6"
+          "slot_type": "B6",
+          "source_profile": "E2040"
         },
         "designation": "T-slot 2040 x 300",
         "dims_json": {
