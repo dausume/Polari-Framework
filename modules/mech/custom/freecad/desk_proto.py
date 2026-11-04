@@ -10,7 +10,19 @@ from datetime import datetime,timezone
 
 def export_lists(doc, out):
     """Recompute and export current model values; call again after spreadsheet edits."""
-    doc.recompute(); out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from desk_validation import INPUT_NAMES,validate
+    doc.Parameters.recompute()
+    validation=validate({name:float(getattr(doc.Parameters,name)) for name in INPUT_NAMES})
+    if validation['issues']:raise ValueError('Desk parameters refused: '+json.dumps(validation['issues']))
+    doc.recompute(); out=Path(out)
+    for obj in doc.Objects:
+        if 'ManufacturingFinal' in obj.PropertiesList and obj.ManufacturingFinal:
+            if obj.Shape.isNull() or not obj.Shape.isValid():raise ValueError('Invalid manufacturing shape: '+obj.Name)
+            if 'PrintQuantity' in obj.PropertiesList:
+                quantity=int(obj.PrintQuantity)
+                if quantity<0 or (quantity>0 and quantity!=len(obj.Shape.Solids)):raise ValueError('Print quantity differs from modeled solids: '+obj.Name)
+    out.mkdir(parents=True,exist_ok=True)
     cut=[];prints=[]
     for o in doc.Objects:
         if 'CutLength' in o.PropertiesList:
@@ -19,7 +31,7 @@ def export_lists(doc, out):
             prints.append([o.Label,o.PrintMaterial,int(o.PrintQuantity)])
     for name,header,rows in [('CUT_LIST.csv',['part','profile','length_mm','quantity'],cut),('PRINT_LIST.csv',['part','material','quantity'],prints)]:
         with (out/name).open('w',newline='') as f:w=csv.writer(f);w.writerow(header);w.writerows(rows)
-    return {'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':len(cut),'prints':prints}
+    return {'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':len(cut),'prints':prints,'parameter_validation':validation}
 
 
 def main():
@@ -134,6 +146,7 @@ def main():
     bin_part.PolariRow='MechPartFamily:gridfinity-bin'
     bins.PolariRow='MechPartFamily:gridfinity-bin'
     for o in finals:
+        o.addProperty('App::PropertyBool','ManufacturingFinal','Manufacturing');o.ManufacturingFinal=True
         if o.ViewObject:o.ViewObject.Visibility=True
     for link in profiles:link.PolariRow='MechPartFamily:extrusion';expr(link,'PolariVariant','Parameters.FrameFamily == 0 ? <<extrusion-2020-parametric>> : <<extrusion-2040-parametric>>')
     def measure():
@@ -174,7 +187,7 @@ def main():
     Part.export(exports,str(out/'desk-proto.step'));step=out/'desk-proto.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(text)
     for e in exports:doc.removeObject(e.Name)
     (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
-    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','COMPARE.json']}}
+    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','desk_validation.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','COMPARE.json']}}
     (out/'REFERENCE.json').write_text(json.dumps(reference,indent=2,sort_keys=True)+'\n');print(json.dumps(report))
 
 if os.environ.get('CX035_DESK_OUT'):main()

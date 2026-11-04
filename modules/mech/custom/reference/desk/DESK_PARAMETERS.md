@@ -7,7 +7,7 @@ Gridfinity Workbench bin proxy. Install that workbench to edit/reopen the bins;
 see `../gridfinity/REPRODUCTION.md`. No project-specific document proxy is needed.
 All unspecified design choices below are **knobs**, not measured capacities.
 
-| Input alias | Default | Proposed admissible domain | Basis |
+| Input alias | Default | Export admissible domain | Basis |
 |---|---:|---|---|
 | DeskWidth / DeskDepth / DeskHeight | 1200 / 600 / 750 | 600–2000 / 400–900 / 600–1000 | ergonomic layout knobs; not structural ratings |
 | GridX / GridY | 2 / 3 | integer 1–6, subject to fit | 42 mm catalogue grid, default handoff request |
@@ -28,7 +28,7 @@ All unspecified design choices below are **knobs**, not measured capacities.
 | RunningClearance | 0.5 | positive | unmeasured bin/box clearance per side |
 | CassetteMargin | 10 | positive | side-panel thickness/layout knob |
 | FrontThickness | 3 | positive | printed front knob |
-| BaseClearance | 0.25 | positive | pocket offset per side, same as mfx-2 probe |
+| BaseClearance | 0.25 | 0 < value ≤ 0.25 | pocket offset per side, same as mfx-2 probe |
 
 Derived aliases: `BoxWall`, `SlideWidth`, `ActualSlideHeight`, `DrawerHeight`,
 `RowPitch`, `DrawerWidth`, `DrawerDepth`, `CassetteWidth`, `CassetteHeight`,
@@ -41,11 +41,15 @@ twelve App::Links select the actual profile through spreadsheet expressions.
 CUT_LIST profile labels follow that same selector. Upper rails align with the
 leg tops; the 2040 cross rails use their 40-mm vertical section for placement.
 
-The proposed domains above are not yet enforced. A valid design must also fit its
-cassette within the frame, keep the bin height beneath the next drawer, keep slide
-length within desk depth, and satisfy loading/fastening constraints. These checks
-are acceptance work still outstanding. The current script intentionally does not
-publish a MechSystemDefinition until those gaps are resolved.
+The explicit list exporter enforces these domains and checks coupled cassette,
+drawer, slide and bin clearances before writing either CSV. It also rejects null
+or invalid final manufacturing shapes and positive print quantities that differ
+from modeled solid counts. A refusal leaves existing CSVs untouched.
+`desk_validation_probe.py` exercises six invalid parameter combinations, a null
+shape and a mismatched print count after reopening the saved model; see
+`VALIDATION.json`. Spreadsheet edits alone do not invoke this export validation.
+Loading, fastening and the remaining physical fits still need verification; the
+script does not publish a MechSystemDefinition until those gaps are resolved.
 
 Changing spreadsheet cells recomputes the model. CSV files are explicit exports,
 not live files: import `desk_proto` in FreeCAD's Python console and call

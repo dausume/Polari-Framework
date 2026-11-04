@@ -1,0 +1,77 @@
+{
+  "default": {
+    "issues": [],
+    "margins_mm": {
+      "bin_top_to_next_drawer_floor": 20.75,
+      "bin_wall_to_half_cell": 19.8,
+      "cassette_right_to_frame": 1013.6,
+      "cassette_top_to_desktop": 402.75,
+      "drawer_depth_within_cassette": 167.0,
+      "drawer_rear_to_frame": 407.0,
+      "slide_rear_to_frame": 240.0
+    },
+    "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+  },
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "existing_exports_unchanged": true,
+  "model_sha256": "a8771741c5f65c8b9a38df10da922629db1bd5443a6e10a1e893484cd4bb59bb",
+  "rejected": [
+    {
+      "case": {
+        "CassetteRows": 6,
+        "DeskHeight": 600,
+        "HeightUnits": 12
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"fit:cassette_top_to_desktop\", \"message\": \"cassette_top_to_desktop: -208.5 mm clearance\"}]"
+    },
+    {
+      "case": {
+        "FrameFamily": 2
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"selector\", \"message\": \"FrameFamily must be 0 or 1\"}]"
+    },
+    {
+      "case": {
+        "GridX": 1.5
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"integer-count\", \"message\": \"GridX must be an integer\"}]"
+    },
+    {
+      "case": {
+        "RunningClearance": 200
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"fit:drawer_depth_within_cassette\", \"message\": \"drawer_depth_within_cassette: -232 mm clearance\"}]"
+    },
+    {
+      "case": {
+        "BaseClearance": 0.5
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"plate-mouth-overlap\", \"message\": \"BaseClearance exceeds half the 0.5-mm cell gap; adjacent pocket mouths overlap\"}]"
+    },
+    {
+      "case": {
+        "SlideLength": 350
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"SlideLength is fixed at 300 for the current catalogue profile\"}]"
+    },
+    {
+      "case": "null manufacturing shape",
+      "refusal": "Invalid manufacturing shape: InvalidManufacturingProbe"
+    },
+    {
+      "case": "print quantity differs from modeled solids",
+      "refusal": "Print quantity differs from modeled solids: Array"
+    }
+  ],
+  "restored_valid_export": true,
+  "script_sha256": "871edb8dda8b2b0dc688c0a47fe308f3913cc8c84313eb217bf6ee43f4bbdaf0"
+}
