@@ -1,0 +1,16 @@
+{
+  "step_sha256": [
+    "71df402deaba2e7f2f83205c15658725ddeea4d374aa40fd4d329a5361f2162a",
+    "71df402deaba2e7f2f83205c15658725ddeea4d374aa40fd4d329a5361f2162a"
+  ],
+  "compare_sha256": [
+    "abd4e79bc58d47a714d467c9dcc4b836ae902815e6240fa25349982e3fcd34dd",
+    "abd4e79bc58d47a714d467c9dcc4b836ae902815e6240fa25349982e3fcd34dd"
+  ],
+  "clean_profile": [
+    "/tmp/cx035-mfx2-user.cfg",
+    "/tmp/cx035-mfx2-system.cfg"
+  ],
+  "script_sha256": "c73b47dd571a0124ea6c1bd6fd709083958f296dc04f916b8782a8e1920e218a",
+  "note": "Timestamp-normalized STEP and comparison JSON are byte-identical; GUI and workbench validation remain open."
+}

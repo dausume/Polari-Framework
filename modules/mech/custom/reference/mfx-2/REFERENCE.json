@@ -1,0 +1,44 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "machine": "dausume-DNB20-series",
+  "date": "2026-11-04T13:29:55.128009+00:00",
+  "script_sha256": "c73b47dd571a0124ea6c1bd6fd709083958f296dc04f916b8782a8e1920e218a",
+  "profile_helper_sha256": "5243088fee29888752987adb01bc6fb381c907d20d05b234277f58a8cb664208",
+  "source_sha256": "78882a6a5b0e7a153bfd31016dcff4804fb5d681431e502d719f7b030e966a0c",
+  "raw_step_sha256": "d486b4b5c60daacdaae83df696ab0c03e683740e85531c788e18e476b1e2d647",
+  "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00",
+  "gui_verified": false,
+  "parameter_basis": {
+    "catalogue_dimensions": "cited: fixture INPUT variant dims_json",
+    "base_profile_and_pockets": "cited: vendored gridfinity-rebuilt standard.scad",
+    "PocketClearance": "knob: half the 0.5 mm grid gap; not measured"
+  },
+  "standard_sha256": "6beb251db2a0f88be0c38e2fc48cb135cb45a3dbbb4ad4283ac758367954c786",
+  "files": {
+    "COMPARE.json": {
+      "sha256": "abd4e79bc58d47a714d467c9dcc4b836ae902815e6240fa25349982e3fcd34dd",
+      "bytes": 3766
+    },
+    "mfx-2.step": {
+      "sha256": "71df402deaba2e7f2f83205c15658725ddeea4d374aa40fd4d329a5361f2162a",
+      "bytes": 291117
+    },
+    "mfx-2.FCStd": {
+      "sha256": "de925cfd39fa45986c62e67d0a5d89de3a1b950ccaef043742070203f754936f",
+      "bytes": 217137
+    },
+    "INPUT.json": {
+      "sha256": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",
+      "bytes": 65043
+    }
+  }
+}
