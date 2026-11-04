@@ -274,7 +274,39 @@ def seed_mech_motion(manager):
         pairs.append(('SimulationDefinition', SimulationDefinition, SEED_MECH_SIM_DEFINITIONS))
     except ImportError:
         print('[MechMotionSeed] core simulations not importable — SimulationDefinition not seeded', flush=True)
-    return upsert_seed_pairs(manager, pairs, tag='MechMotionSeed')
+    return upsert_seed_pairs(manager, composition_seed_pairs() + pairs, tag='MechMotionSeed')
+
+
+def composition_seed_pairs():
+    """Composition splice for all fixtures, shared by direct and manifest seeds.
+
+    Derive BOM members from instance quantities; joint_interface remains the
+    sole writer of InterfaceDefinition semantics. Generated bodies keep an
+    empty shape_ref until a generator exists.
+    """
+    from mech.mech_assembly_seed import (
+        _components, _nodes, SEED_MECH_ASSEMBLIES, SEED_MECH_PART_INSTANCES,
+        SEED_MECH_JOINTS,
+    )
+    from mech.mech_catalog_seed import SEED_FEATURES
+    from mech.custom.joint_interface import interface_spec
+    from composition.component_basis import PartComponentDefinition
+    from composition.node_basis import CompositionNode
+    from composition.interface_basis import InterfaceDefinition
+    assemblies = SEED_MECH_ASSEMBLIES + SEED_MECH_MOTION_ASSEMBLIES
+    instances = SEED_MECH_PART_INSTANCES + SEED_MECH_MOTION_INSTANCES
+    joints = SEED_MECH_JOINTS + SEED_MECH_MOTION_JOINTS
+    features = {f['name']: f for f in SEED_FEATURES}
+    by_assembly = {a['name']: a for a in assemblies}
+    interfaces = [interface_spec(j, by_assembly[j['assembly_ref']],
+                                {i['name']: i for i in instances
+                                 if i['assembly_ref'] == j['assembly_ref']}, features)
+                  for j in joints]
+    return [
+        ('PartComponentDefinition', PartComponentDefinition, _components(instances)),
+        ('CompositionNode', CompositionNode, _nodes(assemblies, instances)),
+        ('InterfaceDefinition', InterfaceDefinition, interfaces),
+    ]
 
 
 #: polari-app.json `seedPairs` target (mxc-1/2/4 together, in dependency order).
@@ -307,7 +339,7 @@ def mech_seed_pairs():
         ('MechMotionRun', MechMotionRun, []),            # made by run_polari, never seeded
         ('MechMotionSimState', MechMotionSimState, []),
         ('MechMotionVector', MechMotionVector, []),
-    ] + mech_analysis_seed_pairs()   # the engines as rows, last (they read everything above)
+    ] + composition_seed_pairs() + mech_analysis_seed_pairs()
 
 
 class _LazySeedPairs(list):
