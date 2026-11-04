@@ -1,0 +1,140 @@
+{
+  "acceptance": "partial; lip and plate magnet-support geometry unresolved",
+  "geometry": {
+    "plate": {
+      "valid": true,
+      "volume_mm3": 5290.372420767484,
+      "solids": 1,
+      "bbox_mm": [
+        84.0,
+        84.0,
+        4.75
+      ]
+    },
+    "bin": {
+      "valid": true,
+      "volume_mm3": 52636.66599346432,
+      "solids": 1,
+      "bbox_mm": [
+        83.5,
+        83.5,
+        42.0
+      ]
+    }
+  },
+  "solve_return": 0,
+  "placements_after_solve": {
+    "plate": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bin": [
+      -4.137829219583879e-19,
+      -2.440549426217752e-18,
+      4.75
+    ]
+  },
+  "polari_dof": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_dof",
+      "name": "mech-assembly-dof",
+      "params": {
+        "assembly": "mfx-2"
+      }
+    },
+    "assembly": "mfx-2",
+    "assembly_mobility": 0,
+    "ground": "plate",
+    "groups": [
+      [
+        "bin",
+        "plate"
+      ]
+    ],
+    "instances": {
+      "bin": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "bin",
+          "plate"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "plate": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "bin",
+          "plate"
+        ],
+        "path": [],
+        "unintended": []
+      }
+    },
+    "invalid_joints": [],
+    "joint_count": 4,
+    "loops": [],
+    "note": "a Gr\u00fcbler/Kutzbach COUNT over rigid groups with axes taken as labelled in each joint frame \u2014 NOT a rank test: parallel axes, singularities, single-slide droop and the consistency of closed loops are invisible to it (loops are listed, not solved); parallel full fixes on one body pair are reported as over_constrained, not hidden",
+    "ok": true,
+    "over_constrained": [],
+    "redundant_pairs": [],
+    "under_constrained": [],
+    "valid_joint_count": 4
+  },
+  "freecad_remaining_dof": null,
+  "bom_cells": {
+    "A1": "Index",
+    "B1": "Name",
+    "C1": "Quantity",
+    "A2": "1",
+    "B2": "gridfinity-baseplate-2x2",
+    "C2": "1",
+    "A3": "2",
+    "B3": "gridfinity-bin-2x2x6",
+    "C3": "1"
+  },
+  "polari_bom": {
+    "bulk_failure_mode_refs_json": "[]",
+    "declared_level": "assembly",
+    "display_name": "mfx-2: 2x2 bin on a 2x2 baseplate",
+    "functional_ref": "",
+    "genealogy_ref": "",
+    "is_prior": true,
+    "members_json": "[{\"ref\": \"pc-mech-gridfinity-baseplate-2x2\", \"kind\": \"component\", \"quantity\": 1}, {\"ref\": \"pc-mech-gridfinity-bin-2x2x6\", \"kind\": \"component\", \"quantity\": 1}]",
+    "name": "node-mfx-2",
+    "notes": "members = the BOM of mfx-2 (no BOM row in mech, D-mxc-8); quantities summed from the instances",
+    "provenance_id": "mxc-2"
+  },
+  "overlap_mm3": 0.0,
+  "gap_mm": 2.262741699796944,
+  "step_volume_mm3": 57927.038414231836,
+  "sum_part_volume_mm3": 57927.0384142318,
+  "limitations": [
+    "Stacking lip is not yet generated; height is the catalogue 42-mm nominal body",
+    "4.75-mm skeleton plate has no floor supporting magnet sockets; no floor thickness is in its row",
+    "Joint frames use catalogue feature origins, including plate magnet z=4.75 versus bin z=0",
+    "Pocket clearance 0.25 mm per side is a knob derived from the 0.5-mm grid gap, not measured",
+    "No workbench or GUI equivalence claimed"
+  ],
+  "edited_bin_height_mm": 49.0,
+  "bom_comparison": {
+    "polari": {
+      "gridfinity-baseplate-2x2": 1,
+      "gridfinity-bin-2x2x6": 1
+    },
+    "freecad": {
+      "gridfinity-baseplate-2x2": 1,
+      "gridfinity-bin-2x2x6": 1
+    },
+    "tolerance": 0,
+    "verdict": "pass"
+  },
+  "sketches_fully_constrained": true
+}

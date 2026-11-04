@@ -100,7 +100,9 @@
    "custom/freecad/export_fixture_rows",
    "custom/freecad/mathshapes_pad",
    "custom/freecad/mathshapes_thread",
-   "custom/freecad/mfx1"
+   "custom/freecad/mfx1",
+   "custom/freecad/native_profiles",
+   "custom/freecad/mfx2"
   ]
  },
  "classes": [
