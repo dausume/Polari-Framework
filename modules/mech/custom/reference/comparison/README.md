@@ -19,12 +19,12 @@ PYTHONPATH=.:modules python3 -m mech.custom.freecad.comparison_matrix
 | Motion | no case | no case | 3 formulas match over 16 frames each |
 | Mass | no load counterpart | no load counterpart | different scope |
 | BOM | matches | matches | matches |
-| Geometry | screw/bin volumes pass; extrusion comparator missing | same shared three-variant evidence | same shared three-variant evidence |
+| Geometry | screw/bin/extrusion volumes pass; detail differences recorded | same shared three-variant evidence | same shared three-variant evidence |
 
 Static fixtures have no declared motion or load counterpart; those rows explain
 their `no-freecad-form` verdict. The mfx-3 force cases also carry that verdict
 because FreeCAD Motion supplies prescribed position, not the corresponding force
-dynamics. Missing required DOF/extrusion evidence remains `unverified`, not a pass.
+dynamics. Missing required solved-rank DOF evidence remains `unverified`, not a pass.
 
 The mfx-3 mass row compares the measured 0.22043232-kg PLA shell against the
 2.64-kg loaded resultant, explicitly separating its 1.2-kg box/front/baseplate
