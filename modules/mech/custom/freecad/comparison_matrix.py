@@ -29,6 +29,11 @@ def build(output=None):
     wb=read('fasteners/COMPARE.json');gf=read('gridfinity/COMPARE.json')
     motion=read('mfx-3/POLARI_COMPARE.json')
     bracket_fit=read('bracket-slot-fit/COMPARE.json')
+    drawer_fit=read('mfx-3/fit/COMPARE.json')
+    drawer_fit_ref=read('mfx-3/fit/REFERENCE.json')
+    assert drawer_fit_ref['files']['COMPARE.json']['sha256']==dependencies['mfx-3/fit/COMPARE.json']
+    model_sha=hashlib.sha256((root/'mfx-3/mfx-3.FCStd').read_bytes()).hexdigest()
+    assert drawer_fit['model_sha256']==drawer_fit_ref['model_sha256']==model_sha
     for i,item in enumerate(motion['position']):
         p=root/f'mfx-3/motion-{i}.csv';sha=hashlib.sha256(p.read_bytes()).hexdigest()
         assert sha==item['comparison']['csv_sha256'];dependencies[str(p.relative_to(root))]=sha
@@ -64,6 +69,11 @@ def build(output=None):
             fit_verdict='diverges' if f['polari_fit']['conflict_count'] else 'unverified'
         rows['fit']=row(physical,f['polari_fit'],{'overlap_mm3':1e-7,'gap_mm':1e-7,'expected_conflicts':0},fit_verdict,fit_reason,[short+'/COMPARE.json'])
         if short=='mfx-3':
+            rows['fit']['freecad']['sampled_travel']=drawer_fit
+            rows['fit']['evidence'].append('mfx-3/fit/COMPARE.json')
+            if drawer_fit['native_overlapping_pairs']:
+                rows['fit']['verdict']='diverges'
+                rows['fit']['reason']='Native cabinet, drawer and baseplate solids overlap under the saved seed placements, independently of slide-envelope collisions; Polari reports no row conflicts. Empty mate features and drawer dimensional/frame knobs leave this fixture physically unresolved. Travel evidence is sampled, not continuous.'
             fc=[];po=[];errors=[]
             for item in motion['position']:
                 c=item['comparison'];samples=c['samples']
