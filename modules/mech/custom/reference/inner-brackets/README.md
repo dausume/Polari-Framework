@@ -1,0 +1,27 @@
+# Native inner-bracket bodies, CX-035
+
+Run `CX035_BRACKET_OUT=/output/path FreeCADCmd custom/freecad/bracket_probe.py`
+from modules/mech with the pinned FreeCAD 1.1.4 runtime. The probe reads the
+vendored NopSCADlib tuples and tap radii at commit
+`00ec2898c0a2cdebd446f0175671b633d5ae7d5f`; hashes are in REFERENCE.json.
+
+Both bodies use fully constrained, spreadsheet-driven Sketcher cross sections,
+native extrusions, cylindrical pilot cuts and boolean unions. They need no custom
+document proxy. The stepped/chamfered T sections and placement transforms follow
+the pinned geometry source; the nut table's second tab width equals its stem
+width for these two supported sizes. GPL-3.0-or-later attribution and full licence
+are preserved with the upstream source and helper.
+
+The 20-series body has envelope 25×26×10 mm, volume 1610.2819316056582 mm³;
+the 40-series body has envelope 31×38×18.6 mm, volume 6228.340780556084 mm³.
+The 3.3/5-mm tap pilots remove exactly pi*r²*thickness from each leg, within
+1e-7 mm³. Independent source-derived hole-axis probes have zero residual material.
+Increasing size_x by 2 mm increases the corresponding envelope dimension by 2 mm.
+Both models restore and reopen with their original volumes. Clean-profile STEP
+and COMPARE bytes match, with only the STEP timestamp normalized.
+
+These are pre-tap bodies: no helical internal threads or grub screws are included.
+They are not yet substituted into mfx-1, the catalogue frames or the desk. This
+does not claim independent OpenSCAD/workbench volume equivalence or GUI review.
+The earlier flat-L fixture and its clearance control remain historical comparison
+evidence until the coordinated catalogue/fixture correction is implemented.
