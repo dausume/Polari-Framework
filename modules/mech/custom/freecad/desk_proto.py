@@ -22,6 +22,10 @@ def export_lists(doc, out):
             if 'PrintQuantity' in obj.PropertiesList:
                 quantity=int(obj.PrintQuantity)
                 if quantity<0 or (quantity>0 and quantity!=len(obj.Shape.Solids)):raise ValueError('Print quantity differs from modeled solids: '+obj.Name)
+    hardware_sets=[o for o in doc.Objects if 'HardwareSetQuantity' in o.PropertiesList]
+    for o in hardware_sets:
+        if int(o.HardwareSetQuantity)!=1 or len(o.Shape.Solids)!=7:
+            raise ValueError('Hardware set quantity differs from modeled solids: '+o.Name)
     # Panel blanks reproduce the current solid envelopes. No kerf/joinery allowance.
     def dims(obj):return [float(obj.Length),float(obj.Width),float(obj.Height)]
     top=dims(doc.Desktop);side=dims(doc.CassetteSide)
@@ -55,7 +59,11 @@ def export_lists(doc, out):
         with (out/name).open('w',newline='') as f:w=csv.writer(f);w.writerow(header);w.writerows(rows)
     with (out/'PANEL_LIST.csv').open('w',newline='') as f:
         w=csv.writer(f);w.writerow(['part','material','length_mm','width_mm','thickness_mm','quantity','basis']);w.writerows(panels)
-    return {'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':sum(r[3] for r in cut),'prints':prints,'panels':panels,'drawer_panel_volume_mm3':shell_panel_volume,'parameter_validation':validation}
+    sets=sum(int(o.HardwareSetQuantity) for o in doc.Objects if 'HardwareSetQuantity' in o.PropertiesList)
+    hardware=[['bracket-corner-20',sets,'source gusseted angle bracket'],['tnut-hammer-slot6-M4',2*sets,'nominal threaded native geometry'],['iso4762-M4x8',2*sets,'ISO4762 M4x8'],['iso7089-M4',2*sets,'ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)']]
+    with (out/'HARDWARE_LIST.csv').open('w',newline='') as f:
+        w=csv.writer(f);w.writerow(['variant','quantity','operation_or_basis']);w.writerows(hardware)
+    return {'hardware':hardware,'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':sum(r[3] for r in cut),'prints':prints,'panels':panels,'drawer_panel_volume_mm3':shell_panel_volume,'parameter_validation':validation}
 
 
 def main():
@@ -132,6 +140,8 @@ def main():
         cross_z='100' if level=='lower' else 'Parameters.LegLength-Parameters.FrameDepth/2'
         for y in ['Parameters.FrameDepth/2','Parameters.DeskDepth-Parameters.FrameDepth/2']:beam('LongRail','Parameters.LongLength',['Parameters.FrameWidth',y,long_z],along_x)
         for x in ['Parameters.FrameWidth/2','Parameters.DeskWidth-Parameters.FrameWidth/2']:beam('CrossRail','Parameters.CrossLength',[x,'Parameters.FrameDepth',cross_z],along_y)
+    from desk_frame_hardware import build as build_frame_hardware
+    hardware=build_frame_hardware(doc,finals)
     top=box('Desktop','Parameters.DeskWidth','Parameters.DeskDepth','Parameters.TopThickness','0','0','Parameters.LegLength');finals.append(top)
     # Drawer grows from front-left frame clearance; arrays create any number of rows.
     x='40+Parameters.SlideWidth';y='40';z='120'
@@ -249,7 +259,7 @@ def main():
         for key in changes:sheet.set(sheet.getCellFromAlias(key),str(defaults[key]))
         doc.recompute()
     report['restored']=measure();assert report['restored']==report['default']
-    report['limitations']=['Brackets, T-nuts and mounting holes not yet modeled','Bearing slides remain envelopes; runner capture geometry modeled but fastenings, end stops, friction and UHMWPE process unresolved','Cassette side panels are envelopes without joint design','Bin/plate/shell and runner slot interference checked; other assembly fits, solver and fabrication verification remain open','Plain plate omits magnet support; bin stacking lip is modeled by pinned WB','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
+    report['limitations']=['Frame has 16 angle brackets and 32 M4 stacks; strength, preload and insertion access unverified; desktop/cassette fastenings remain unresolved','Bearing slides remain envelopes; runner capture geometry modeled but fastenings, end stops, friction and UHMWPE process unresolved','Cassette side panels are envelopes without joint design','Bin/plate/shell and runner slot interference checked; other assembly fits, solver and fabrication verification remain open','Plain plate omits magnet support; bin stacking lip is modeled by pinned WB','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
     doc.recompute();doc.saveAs(str(out/'desk-proto.FCStd'))
     exports=[]
     for o in finals:
@@ -258,7 +268,7 @@ def main():
     Part.export(exports,str(out/'desk-proto.step'));step=out/'desk-proto.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(text)
     for e in exports:doc.removeObject(e.Name)
     (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
-    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','native_runner.py','desk_validation.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','PANEL_LIST.csv','COMPARE.json']}}
+    reference={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'hardware_catalogue_sha256':hardware['source_sha256'],'fasteners_source_sha256':hardware['fasteners_source_sha256'],'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','native_runner.py','desk_validation.py','native_corner_hardware.py','desk_frame_hardware.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','PANEL_LIST.csv','HARDWARE_LIST.csv','COMPARE.json']}}
     (out/'REFERENCE.json').write_text(json.dumps(reference,indent=2,sort_keys=True)+'\n');print(json.dumps(report))
 
 if os.environ.get('CX035_DESK_OUT'):main()

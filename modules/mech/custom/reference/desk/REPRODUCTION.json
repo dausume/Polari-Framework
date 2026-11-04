@@ -1,13 +1,20 @@
 {
   "clean_profile_repeat_equal": {
-    "COMPARE.json": "c29dff305d5d4cda977ce755876c96d68c9324b9826054e18217c7bbb7d5e43d",
+    "COMPARE.json": "efc080f4ac7f80390c3cf1302502f0cf2dac48d42889e070812b8a809bdf8691",
     "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
     "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
     "PRINT_LIST.csv": "12be843dcd723445a7448af93f317caf5cd69d0e4fc94c715d63710ef540aadc",
-    "desk-proto.step": "37b08bff296ac11e81ffdf2badb8c18273fe30dcbe7b144feca0773518c29b4a"
+    "desk-proto.step": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353"
   },
   "fcstd_byte_equality_claimed": false,
   "gui_verified": false,
+  "repeat_fit_scenarios_and_negative_control_equal": true,
+  "saved_model_checks": {
+    "STEP_CHECK.json": "286e039f18124cbadc4ffcf5b184823d927f008d0f51d6a158d4965f9144056f",
+    "VALIDATION.json": "86a8696f8282e822aaa0256fa4e4e0a272363aaeb498e8b73c1361879d698471",
+    "fit/COMPARE.json": "6b5b9b02ea82d2d054931b2d161f166f80e320a24bff7ca8566ec0f4c3d54eaa"
+  },
   "saved_model_runner_edit": {
     "cut_parts": 18,
     "cut_total_mm": 11608.0,
@@ -17,8 +24,7 @@
       0.5
     ],
     "passed": true,
-    "selected_slide_solids": 12,
-    "sha256": "10c076a8d72ae4d2fbed5de4394593fd03099a8784baf5beb2b02f5ee5902fa6"
+    "selected_slide_solids": 12
   },
   "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00"
 }

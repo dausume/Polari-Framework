@@ -23,6 +23,28 @@
       20,
       20.0
     ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
+    ],
     "panels": [
       [
         "Desktop",
@@ -121,6 +143,28 @@
     "frame_section_mm": [
       20,
       40.0
+    ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
     ],
     "panels": [
       [
@@ -221,6 +265,28 @@
       20,
       20.0
     ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
+    ],
     "panels": [
       [
         "Desktop",
@@ -298,7 +364,7 @@
     "slide_width_mm": 12.7
   },
   "limitations": [
-    "Brackets, T-nuts and mounting holes not yet modeled",
+    "Frame has 16 angle brackets and 32 M4 stacks; strength, preload and insertion access unverified; desktop/cassette fastenings remain unresolved",
     "Bearing slides remain envelopes; runner capture geometry modeled but fastenings, end stops, friction and UHMWPE process unresolved",
     "Cassette side panels are envelopes without joint design",
     "Bin/plate/shell and runner slot interference checked; other assembly fits, solver and fabrication verification remain open",
@@ -328,6 +394,28 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
     ],
     "panels": [
       [
@@ -427,6 +515,28 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
     ],
     "panels": [
       [
@@ -554,6 +664,28 @@
       20,
       20.0
     ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
+    ],
     "panels": [
       [
         "Desktop",
@@ -653,6 +785,28 @@
       20,
       20.0
     ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
+    ],
     "panels": [
       [
         "Desktop",
@@ -751,6 +905,28 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
     ],
     "panels": [
       [
@@ -860,6 +1036,28 @@
       20,
       20.0
     ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
+    ],
     "panels": [
       [
         "Desktop",
@@ -967,6 +1165,28 @@
     "frame_section_mm": [
       20,
       40.0
+    ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
     ],
     "panels": [
       [
@@ -1103,6 +1323,28 @@
       20,
       20.0
     ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
+    ],
     "panels": [
       [
         "Desktop",
@@ -1202,6 +1444,28 @@
       20,
       20.0
     ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
+    ],
     "panels": [
       [
         "Desktop",
@@ -1300,6 +1564,28 @@
     "frame_section_mm": [
       20,
       20.0
+    ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
     ],
     "panels": [
       [

@@ -1,9 +1,9 @@
 """@module mech.custom.freecad.desk_fit_probe
 Measure pairwise solid overlap in the saved parametric desk, including arrays.
 CX035_DESK_MODEL and CX035_DESK_FIT_OUT override the input and output paths.
-No hardware, loading or Assembly rank acceptance is inferred from empty overlaps.
+No loading or Assembly rank acceptance is inferred from empty overlaps.
 """
-import hashlib, itertools, json, os, platform
+import hashlib, itertools, json, os, platform, sys
 from datetime import datetime, timezone
 from pathlib import Path
 import FreeCAD as A
@@ -19,6 +19,12 @@ for name, meta in wb_source['files'].items():
     assert hashlib.sha256((wb_root/name).read_bytes()).hexdigest() == meta['sha256'], name
 if str(wb_root/'freecad') not in freecad.__path__:
     freecad.__path__.append(str(wb_root/'freecad'))
+fasteners=Path(A.getUserAppDataDir())/'Mod/Fasteners'
+fasteners_source=json.loads((fasteners/'SOURCE.json').read_text())
+assert fasteners_source['commit']=='fddd07af422b7d3a69098b32333711c5eeae184c'
+for name,meta in fasteners_source['files'].items():
+    assert hashlib.sha256((fasteners/name).read_bytes()).hexdigest()==meta['sha256']
+sys.path.insert(0,str(fasteners))
 doc = A.openDocument(str(model))
 tolerance = 1e-7
 

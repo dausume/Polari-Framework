@@ -1,8 +1,10 @@
 {
-  "date": "2026-11-04T16:16:04.868800+00:00",
+  "date": "2026-11-04T17:43:53.200104+00:00",
   "dependencies_sha256": {
+    "desk_frame_hardware.py": "ce8640bdbda93e542b1704449fb83b8543f8d8a9c16f529935d0c96791a1c662",
     "desk_validation.py": "54705751df29ab336699fe766b0612c1241d2ba93d9d0df14c527b99225740cc",
-    "native_extrusions.py": "d78b729fd68b82fe594b7c50e6467fdfe7959a66525e4965faf69c28da5c0301",
+    "native_corner_hardware.py": "60ab5d6cc813ae6c7f7da76c80f2ee583c870e3b30a394b5a7f8f6558233be38",
+    "native_extrusions.py": "4bb1094fdf3340f3ec6a754df6aaa357132c7123fe63ec9dd810c95e22a95a25",
     "native_profiles.py": "5243088fee29888752987adb01bc6fb381c907d20d05b234277f58a8cb664208",
     "native_runner.py": "0f03ec2347563520282fbfa4898e0656fdf2170cb1c9a5608c5aec1e51280245"
   },
@@ -16,14 +18,19 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
+  "fasteners_source_sha256": "0349fd242ad9fec9da12131a21b2b3bcf4abde24893a955dd21f594a22c3c898",
   "files": {
     "COMPARE.json": {
-      "bytes": 29835,
-      "sha256": "c29dff305d5d4cda977ce755876c96d68c9324b9826054e18217c7bbb7d5e43d"
+      "bytes": 35399,
+      "sha256": "efc080f4ac7f80390c3cf1302502f0cf2dac48d42889e070812b8a809bdf8691"
     },
     "CUT_LIST.csv": {
       "bytes": 444,
       "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+    },
+    "HARDWARE_LIST.csv": {
+      "bytes": 250,
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979"
     },
     "PANEL_LIST.csv": {
       "bytes": 247,
@@ -34,18 +41,19 @@
       "sha256": "12be843dcd723445a7448af93f317caf5cd69d0e4fc94c715d63710ef540aadc"
     },
     "desk-proto.FCStd": {
-      "bytes": 592564,
-      "sha256": "5ffc85e0c2b3428e5a6313542120e02bb70fd4dd247c6b33dbe04cf54f66c00a"
+      "bytes": 714806,
+      "sha256": "442ca375734e7942a1298d80d4fdb31173c89991ec56cd7dcef78c2520935e4d"
     },
     "desk-proto.step": {
-      "bytes": 4951651,
-      "sha256": "37b08bff296ac11e81ffdf2badb8c18273fe30dcbe7b144feca0773518c29b4a"
+      "bytes": 7177298,
+      "sha256": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353"
     }
   },
   "gridfinity_source_reference": "../gridfinity/SOURCE.json",
   "gridfinity_source_sha256": "6e2d7f05f0ffbb407cbfa4771d8a9b9eaa8373939e39aec270e944f147a150dd",
   "gridfinity_workbench_commit": "6caeb02812bf3b389110c205c6fd48638353e957",
-  "input_sha256": "26e23ef6bff6188b00d6e7a50a455a19ea64c67ca7daade1dbd0675e674b816c",
+  "hardware_catalogue_sha256": "1378f157679027ec1c20fe54517f3504de39bd555843de899c3f4a8f560d9b66",
+  "input_sha256": "5728fe888691cefb8e024b02a76129d627b56358f7fb0760355ec0c17a8122d1",
   "machine": "dausume-DNB20-series",
-  "script_sha256": "3b18c86e8a9ccea4da2cd25c8395e73acbc49174856f799a616170b66b7626a5"
+  "script_sha256": "628feb6d7c6b578b7b0e72b185e18af2c9e8c68ecadae49be318c913589f3b30"
 }

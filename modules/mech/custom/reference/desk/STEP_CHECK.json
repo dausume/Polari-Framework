@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-04T17:44:58.104322+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "max_sorted_solid_volume_error_mm3": 1.8449754861649126e-06,
+  "model_sha256": "442ca375734e7942a1298d80d4fdb31173c89991ec56cd7dcef78c2520935e4d",
+  "native_solids": 160,
+  "native_volume_mm3": 17881115.190999985,
+  "scope": "Solid validity, count and per-solid volume preservation; no semantic STEP identity or assembly-solver claim.",
+  "script_sha256": "cfeea6f613423fedccba25027851eb7368957e5e05d87fc20186c9a17889a2f9",
+  "status": "match",
+  "step_sha256": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353",
+  "step_solids": 160,
+  "step_volume_mm3": 17881115.191038486,
+  "tolerance_mm3": 1e-05
+}

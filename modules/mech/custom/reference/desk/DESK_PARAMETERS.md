@@ -3,7 +3,7 @@
 `custom/freecad/desk_proto.py` builds one Spreadsheet `Parameters`. Dimensions are
 millimetres, counts and selectors dimensionless. The model uses native Part and
 Sketcher features plus FreeCAD 1.1.4's bundled Draft array and the pinned
-Gridfinity Workbench bin proxy. Install that workbench to edit/reopen the bins;
+Gridfinity Workbench bin proxy and Fasteners Workbench screw/washer proxies. Install both pinned workbenches to edit/reopen;
 see `../gridfinity/REPRODUCTION.md`. No project-specific document proxy is needed.
 All unspecified design choices below are **knobs**, not measured capacities.
 
@@ -71,8 +71,8 @@ zero quantities mean not selected. It includes actual 1×1 bins: quantity
 `GridX*GridY*CassetteRows` is checked against their modeled solid count. Panel blanks are listed separately in `PANEL_LIST.csv`. The runner's UHMWPE print process is unresolved, not a manufacturing
 recommendation.
 
-Remaining E requirements: brackets and T-nuts with actual
-mounting geometry, bearing-slide internals, runner fastening/end stops and cassette
+Remaining E requirements: resolve the requested hidden inner brackets versus the
+separate angle-bracket candidate, desktop/cassette mounting, bearing-slide internals, runner fastening/end stops and cassette
 joints, full manufacturing lists, fit checks, and desktop verification. This
 prototype is not ready to fabricate.
 
@@ -121,5 +121,20 @@ specification; no material strength or mass certification is implied.
 of final solids, including members within arrays, for BRep overlap above
 1e-7 mm³. Its default, 2040, runner-envelope and combined-edit cases, deliberate
 desktop collision and restoration check are recorded under `fit/`. This checks
-the current envelope/layout geometry; the missing hardware and motion paths
+the current envelope/layout geometry; unmodeled mountings and motion paths
 remain outside that evidence.
+
+
+The frame hardware candidate uses 16 catalogue `bracket-corner-20` gusseted angles,
+32 `tnut-hammer-slot6-M4`, 32 `iso4762-M4x8` and 32 `iso7089-M4` blanks whose
+bores are explicitly machined to 4.5 mm (prototype clearance knob). The operation
+is in `HARDWARE_LIST.csv`; it does not change the catalogue washer dimension.
+Native templates and Fasteners proxies feed seven-solid App::Link sets at the
+ends of all eight rails. Placements follow desk dimensions and the 2020/2040
+selector, using the inner channel on each 2040 long face. Both source profiles
+have 2 mm outer lips. Hardware quantities are checked against modeled solids.
+
+These are separate angle brackets, not the requested hidden inner brackets.
+D-astra-12 records the candidate and the source mismatch; the change does not
+close that acceptance requirement. Preload, capacity, insertion/tool access,
+frame racking, desktop/cassette fastenings and runner stops remain unverified.
