@@ -373,9 +373,10 @@ def _placement_origin(instance):
 
 
 def check_fastened_joint(joint, instances, manager, assembly_name):
-    """Fit checks for one fixed joint realised by [screw, nut]:
-    feature pairing, screw<->nut thread, nut<->slot, clearance hole
-    in the clamped part, thread engagement in the nut's material."""
+    """Check screw/nut clamp stacks or explicitly mapped integrated grub threads.
+    Engagement uses the material of the body carrying the female thread.
+    Direct-grub engagement is an upper bound; seating requires geometry checks.
+    """
     out = []
     jn = _g(joint, 'name')
     fasteners = loads(_g(joint, 'fastener_refs_json', '[]'), [])
@@ -387,7 +388,56 @@ def check_fastened_joint(joint, instances, manager, assembly_name):
             screws.append((fn, v))
         elif _feature(manager, v, 'thread', 'female') is not None:
             nuts.append((fn, v))
-    if not screws or not nuts:
+    if not screws:
+        return out
+    # Integrated threaded legs do not have a separate female fastener instance.
+    for side in ('a', 'b'):
+        body = instances.get(_g(joint, 'instance_' + side))
+        variant = named(manager, 'MechPartVariant', _g(body, 'variant_ref')) if body else None
+        params = variant_params(variant) if variant else {}
+        if params.get('fastening_mode') != 'integrated-grub':
+            continue
+        def bad(suffix, why):
+            return _conflict(assembly_name, f'{jn}:{suffix}', 'wrong_pairing',
+                             {'joint': jn, 'part': _g(body, 'name'), 'why': why})
+        if nuts:
+            return [bad('fastening-mode', 'Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode')]
+        if len(screws) != 1:
+            return [bad('fastening-mode', 'One grub screw is required per mapped threaded leg')]
+        screw_name, screw_v = screws[0]
+        screw_variant = named(manager, 'MechPartVariant', screw_v)
+        if _g(screw_variant, 'family_ref') != 'iso4026':
+            out.append(bad('fastening-mode', 'Integrated bracket leg requires an ISO 4026 grub screw, not a headed clamping screw'))
+        selected = named(manager, 'MechFeature', _g(joint, 'feature_' + side))
+        dims = loads(_g(selected, 'dims_json', '{}'), {})
+        thread_name = _g(selected, 'name') if _g(selected, 'kind') == 'thread' else dims.get('fastener_feature')
+        female = named(manager, 'MechFeature', thread_name) if thread_name else None
+        if female is None or _g(female, 'variant_ref') != _g(body, 'variant_ref') or _g(female, 'kind') != 'thread' or _g(female, 'role') != 'female':
+            return out + [bad('thread-feature', 'Joint feature has no valid female-thread mapping on this bracket')]
+        male = _feature(manager, screw_v, 'thread', 'male')
+        pair = feature_pairing(male, female)
+        if not pair['ok']:
+            return out + [bad('thread', pair['why'])]
+        sp = variant_params(screw_variant)
+        fd = loads(_g(female, 'dims_json', '{}'), {})
+        depth = fd.get('engagement_available_mm', _g(female, 'extent_mm', -1))
+        length = sp.get('length')
+        if length is None or float(length) <= 0 or depth is None or float(depth) <= 0:
+            return out + [bad('engagement-data', 'Positive screw length and female engagement depth are required')]
+        d, _ = parse_thread(_g(male, 'key'))
+        cls, basis = material_class_for(manager, body, variant)
+        actual = min(float(length), float(depth))
+        eng = thread_engagement(d, actual, cls)
+        eng.update({'joint': jn, 'screw': screw_name, 'threaded_body': _g(body, 'name'),
+                    'female_feature': thread_name, 'screw_length': length,
+                    'female_depth': depth, 'class_basis': basis,
+                    'engagement_basis': 'upper bound min(screw length, threaded leg depth); seating and extrusion contact still require geometry verification'})
+        if eng['ok'] is False or eng['ok'] is None:
+            out.append(_conflict(assembly_name, f'{jn}:engagement', 'thread_engagement_short', eng,
+                                 severity='warning' if eng['ok'] is None else 'error',
+                                 notes='unassessed: material class unknown' if eng['ok'] is None else ''))
+        return out
+    if not nuts:
         return out
     screw_name, screw_v = screws[0]
     nut_name, nut_v = nuts[0]
@@ -435,10 +485,6 @@ def check_fastened_joint(joint, instances, manager, assembly_name):
             break
     cp = variant_params(named(manager, 'MechPartVariant',
                               _g(clamped, 'variant_ref'))) if clamped else {}
-    if cp.get('fastening_mode') == 'integrated-grub':
-        out.append(_conflict(assembly_name, f'{jn}:fastening-mode', 'wrong_pairing',
-                             {'joint': jn, 'part': _g(clamped, 'name'),
-                              'why': 'Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode'}))
     if cp.get('hole_d') is not None and d is not None:
         ch = clearance_hole(d, float(cp['hole_d']))
         if ch['ok'] is False:
