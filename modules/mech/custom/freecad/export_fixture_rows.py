@@ -41,7 +41,23 @@ def export():
             'preferences': [vars(r) for r in tables['MechMaterialPreference'].values()]}
 
 
+def export_inner_brackets():
+    """Named-analysis snapshot for the source-derived bracket geometry probe."""
+    from mech.mech_motion_seed import mech_seed_pairs
+    from polariNoCode.analysis_calls import call_analysis
+    snapshot = export()
+    fixture = next(f for f in snapshot['fixtures'] if f['assembly']['name'] == 'mfx-1')
+    manager = SimpleNamespace(idList=[], objectTables={
+        name: {r['name']: SimpleNamespace(**r) for r in rows}
+        for name, cls, rows in mech_seed_pairs()})
+    return {'source': snapshot['source'], 'source_sha256': snapshot['source_sha256'],
+            'legacy_fixture_fit': fixture['polari_fit'],
+            'variants': {str(series): call_analysis(manager, 'mech-catalogue-variant',
+                         {'variant': f'bracket-inner-{series}'}) for series in (20, 40)}}
+
+
 if __name__ == '__main__':
     output = Path(sys.argv[1])
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(export(), indent=2, sort_keys=True)+'\n')
+    output.write_text(json.dumps(export_inner_brackets() if '--inner-brackets' in sys.argv[2:]
+                                else export(), indent=2, sort_keys=True)+'\n')

@@ -505,9 +505,8 @@ if _pairs is not None:
           rr1['ok'] and rr1['assembly_mobility'] == 0
           and rr1['valid_joint_count'] == 4, extra=str(rr1))
     cr1 = check_assembly(_asm(mr, 'mfx-1'), mr)
-    check('real seeds: check_assembly(mfx-1) -> 0 conflicts (M4 in the M4 '
-          'bracket, steel T-nut from the family default)',
-          cr1 == [], extra=str(cr1))
+    check('real seeds: legacy mfx-1 screw/nut stacks conflict with four integrated-grub joints',
+          len(cr1) == 4 and all(c['kind'] == 'wrong_pairing' and 'integrated female threads' in json.loads(c['detail_json'])['why'] for c in cr1), extra=str(cr1))
     cr2 = check_assembly(_asm(mr, 'mfx-2'), mr)
     check('real seeds: check_assembly(mfx-2) -> 0 conflicts',
           cr2 == [], extra=str(cr2))

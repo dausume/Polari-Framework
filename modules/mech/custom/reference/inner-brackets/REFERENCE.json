@@ -1,4 +1,5 @@
 {
+  "catalogue_sha256": "1874acfc4e52ca615a72771a212590b52698f0cb00575240f60bcbe853ee1900",
   "commit": "00ec2898c0a2cdebd446f0175671b633d5ae7d5f",
   "engine_version": [
     "1",
@@ -11,13 +12,13 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "files": {
-    "COMPARE.json": "e25e209cfa98f77f962c74a4f7ca3336ce002b3868538f0266dc02af7844f0cb",
-    "inner-brackets.FCStd": "b7712332eb090bf62da8e6c65ddf3dd0d7b63eae2b58e4b6a57c79f9b6966084",
+    "COMPARE.json": "204699412320a495288f45d4972f990929d41c40a0ce02131655ffb760da7303",
+    "inner-brackets.FCStd": "b127b43c89558c2f87bfe760d6f5345db5ed68184ff1162e41c9212ada343434",
     "inner-brackets.step": "db9502870d1763003213a1e125a6225c53947292579074b6d4f378418013669a"
   },
   "helper_sha256": "d14eedc43e1604b213963289f5567d838d896b940d506ee43450c259184d145f",
   "licence": "GPL-3.0-or-later",
-  "script_sha256": "76b136becbd794932b5a3238cd1c2954373e909fb139e24672992eff635afb46",
+  "script_sha256": "cd9927b62f1f80e274a52f3ae3927ec68f734b2089330993b649d7754caf8c2d",
   "source_sha256": {
     "extrusion_bracket.scad": "dbb9204fc6725ac5dcdd8e2c6bffd6aab3c41f24d56ecf2f09a833af093e2edc",
     "extrusion_brackets.scad": "e5daef7b980af730a10f81ca361b706e45066213b8358a10b9ba37c1fda2be1b",

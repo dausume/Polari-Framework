@@ -1007,21 +1007,32 @@ def import_brackets(b):
                          'series': W, 'slot_w': round(ext[v[3]][6]),
                          'screw_d': float(size[1:]), 'P': COARSE_PITCH[size],
                          'hole_count': 2, 'preferred': 1}
+        raw_nut = parse_scad_tuples(os.path.join(UPSTREAM, NOP_DIR, 'vitamins', 'nuts.scad'))[v[2]]
+        screw_source = open(os.path.join(UPSTREAM, NOP_DIR, 'vitamins', 'screws.scad')).read()
+        tap = re.search(r'M%s_tap_radius\s*=\s*([^;]+);' % _num(float(size[1:])), screw_source)
+        if not tap:
+            raise ValueError('Missing pinned tap radius for inner bracket ' + series)
+        table[series].update({'stem_width': raw_nut[2], 'tab_width': raw_nut[8],
+                             'tab_height': raw_nut[3], 'extrusion_tab': ext[v[3]][8],
+                             'pilot_d': _num(2 * _arith(tap.group(1))),
+                             'fastening_mode': 'integrated-grub',
+                             'thread_depth': v[1][2]})
     tmpl = [
         {'kind': 'slot', 'key': 'slot-B{slot_w}/{series}', 'role': 'rider',
          'count': 2, 'dims': ['size_x', 'thickness'], 'dof_free': ['tz'],
          'origin_rule': 'one leg in each profile slot; legs at 90 deg'},
-        {'kind': 'bore', 'key': 'M{screw_d}x{P}', 'role': 'socket', 'count': 2,
+        {'kind': 'thread', 'key': 'M{screw_d}x{P}', 'role': 'female', 'count': 2,
          'dims': ['screw_d'], 'dof_free': ['tz', 'rz'],
-         'origin_rule': 'one clearance hole per leg at screw_offset from the end'},
+         'origin_rule': 'inner entry face; offsets measured from source leg ends; axis into tapped leg'},
     ]
     b.families.append(_family(
         'bracket-inner', 'Inner corner bracket (hidden, in-slot)', 'frame',
         'at-bracket', '', ['series', 'hole_count'], '<series>', table,
         {'kind': 'none'}, tmpl, src, 'bracket',
-        notes='the legs sit INSIDE the two slots and pull them together with '
-              'one screw + T-nut per leg; NopSCADlib pairs the 20-series one '
-              'with an M4 sliding nut (hole takes M4; M5 is the common kit size)'))
+        notes='source-derived T-shaped legs contain female threads for grub screws; '
+              'the sliding-nut tuple defines their cross section, not separate T-nuts. '
+              'Geometry and transforms: pinned extrusion_bracket.scad and nut.scad; '
+              'pilot diameters: screws.scad. No clearance-hole interpretation.'))
     for series, row in table.items():
         vname = 'bracket-inner-%s' % series
         key = _slot_key(row['slot_w'], row['series'])
@@ -1029,16 +1040,22 @@ def import_brackets(b):
         dims = dict(row)
         dims.pop('preferred', None)
         feats = []
-        for i, (ax, org) in enumerate((((0, 0, 1), (0, 0, 0)), ((1, 0, 0), (0, 0, 0)))):
+        offset = row['extrusion_tab'] + row['tab_height']
+        entry = row['thickness'] - offset
+        legs = [((1, 0, 0), ((row['size_y'] + 4)/2-offset, -row['extrusion_tab'], 0), row['size_y']-4),
+                ((0, 1, 0), (-row['extrusion_tab'], (row['size_x'] + 10)/2-offset, 0), row['size_x']-10)]
+        holes = [((row['size_y']-row['screw_offset_b']-offset, entry, 0), (0, -1, 0)),
+                 ((entry, row['size_x']-row['screw_offset_a']-offset, 0), (-1, 0, 0))]
+        for i, (ax, org, length) in enumerate(legs):
             feats.append(_feature(vname, 'leg:%d' % i, 'slot', key, 'rider', org, ax,
-                                  row['size_x'], {'slot_w': row['slot_w'],
-                                                  'length': row['size_x'],
-                                                  'thickness': row['thickness']}, ('tz',) if i == 0 else ('tx',)))
-            hole = [c * row['screw_offset_a'] for c in ax]
-            feats.append(_feature(vname, 'hole:%d' % i, 'bore', tk, 'socket', hole,
-                                  (0, 1, 0), row['thickness'],
-                                  {'d': row['screw_d'], 'depth': row['thickness']},
-                                  ('tz', 'rz')))
+                                  length, {'slot_w': row['slot_w'],
+                                           'length': length, 'thickness': row['thickness']}, ('tz',)))
+            hole, axis = holes[i]
+            feats.append(_feature(vname, 'hole:%d' % i, 'thread', tk, 'female', hole,
+                                  axis, row['thickness'],
+                                  {'d': row['screw_d'], 'pitch': row['P'], 'pilot_d': row['pilot_d'],
+                                   'depth': row['thickness'], 'engagement_available_mm': row['thickness']},
+                                  ('rz',)))
         b.add(_variant(vname, 'bracket-inner', series,
                        'Inner corner bracket %s-series' % series,
                        {'series': row['series'], 'hole_count': 2},

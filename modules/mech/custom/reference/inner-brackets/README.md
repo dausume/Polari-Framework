@@ -21,7 +21,23 @@ Both models restore and reopen with their original volumes. Clean-profile STEP
 and COMPARE bytes match, with only the STEP timestamp normalized.
 
 These are pre-tap bodies: no helical internal threads or grub screws are included.
-They are not yet substituted into mfx-1, the catalogue frames or the desk. This
+They are not yet substituted into mfx-1 or the desk. This
 does not claim independent OpenSCAD/workbench volume equivalence or GUI review.
 The earlier flat-L fixture and its clearance control remain historical comparison
 evidence until the coordinated catalogue/fixture correction is implemented.
+
+
+Catalogue integration checkpoint: the importer now exposes female thread holes
+with the source-derived entry frames and pilot diameters. Regenerate their
+named-analysis snapshot from the framework root:
+
+```
+PYTHONPATH=.:modules python3 -m mech.custom.freecad.export_fixture_rows modules/mech/custom/reference/inner-brackets/CATALOGUE.json --inner-brackets
+```
+
+The probe checks that each catalogue hole cylinder coincides in full volume
+with exactly one independently source-derived pilot cylinder and leaves zero
+material. CATALOGUE.json also records the four fastening-mode conflicts in the
+still-legacy mfx-1 fixture. Analysis `ok` means execution succeeded; acceptance
+requires inspecting `conflict_count`, which is four here. Fixture integration
+and direct grub-screw engagement checks remain outstanding.

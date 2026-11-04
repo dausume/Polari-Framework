@@ -1,6 +1,18 @@
 {
   "brackets": {
     "20": {
+      "catalogue_holes": [
+        {
+          "feature": "bracket-inner-20:hole:0",
+          "matches_source_axis": true,
+          "residual_material_mm3": 0.0
+        },
+        {
+          "feature": "bracket-inner-20:hole:1",
+          "matches_source_axis": true,
+          "residual_material_mm3": 0.0
+        }
+      ],
       "dimensions_mm": [
         25.00000000000001,
         25.999999999999993,
@@ -55,6 +67,18 @@
       "volume_mm3": 1610.2819316056582
     },
     "40": {
+      "catalogue_holes": [
+        {
+          "feature": "bracket-inner-40:hole:0",
+          "matches_source_axis": true,
+          "residual_material_mm3": 0.0
+        },
+        {
+          "feature": "bracket-inner-40:hole:1",
+          "matches_source_axis": true,
+          "residual_material_mm3": 0.0
+        }
+      ],
       "dimensions_mm": [
         31.000000000000014,
         37.99999999999999,
@@ -112,5 +136,5 @@
   "edit_and_restore": true,
   "gui_verified": false,
   "save_reopen": true,
-  "scope": "Source-derived pre-tap body only; no helical thread or grub screws. Not yet integrated into catalogue frames or mfx-1. No independent OpenSCAD/workbench volume equivalence claimed."
+  "scope": "Source-derived pre-tap body only; no helical thread or grub screws. Catalogue pilot frames verified; not yet integrated into mfx-1. No independent OpenSCAD/workbench volume equivalence claimed."
 }
