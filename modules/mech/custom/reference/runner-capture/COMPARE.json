@@ -1,0 +1,134 @@
+{
+  "basis": {
+    "clearance_head_shoe": "design knobs; no manufacturing or load rating",
+    "material": "UHMWPE requested role; process and friction unresolved",
+    "profile": "catalogue E2020 source dimensions",
+    "rider_length": "derived from desk default drawer depth: 3*42+2*3+2*0.5 mm"
+  },
+  "clearance_edit_025": {
+    "displacement_mm": [
+      0,
+      0,
+      0
+    ],
+    "gap_mm": 0.24999999999999822,
+    "overlap_mm3": 0.0,
+    "rail_volume_mm3": 57574.375814768515,
+    "rider_volume_mm3": 7547.749999999999
+  },
+  "engaged_length_at_250_mm": 50,
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "gui_verified": false,
+  "parameters": {
+    "Clearance": 0.5,
+    "HeadThickness": 1,
+    "HeadWidth": 8,
+    "Profile_H": 20,
+    "Profile_W": 20,
+    "Profile_cw": 6,
+    "Profile_cwi": 12,
+    "Profile_d1": -4.2,
+    "Profile_f": 1,
+    "Profile_sq": 8,
+    "Profile_st": 2,
+    "Profile_t": 2,
+    "RailLength": 300,
+    "RiderLength": 133,
+    "ShoeThickness": 2.5,
+    "ShoeWidth": 14
+  },
+  "restore_rider_volume_delta_mm3": 0.0,
+  "scope": "Geometric clearance and collision under selected transverse displacements; not force, elastic deformation, lifetime, fastener, print-process or end-stop proof",
+  "step_reimport_solids": 2,
+  "step_reimport_valid": true,
+  "transverse_capture_controls": {
+    "inward": {
+      "displacement_mm": [
+        0,
+        -1,
+        0
+      ],
+      "gap_mm": 0.0,
+      "overlap_mm3": 531.9999999999999,
+      "rail_volume_mm3": 57574.375814768515,
+      "rider_volume_mm3": 7714.0
+    },
+    "lateral": {
+      "displacement_mm": [
+        1,
+        0,
+        0
+      ],
+      "gap_mm": 0.0,
+      "overlap_mm3": 132.99999999999943,
+      "rail_volume_mm3": 57574.375814768515,
+      "rider_volume_mm3": 7714.0
+    },
+    "outward": {
+      "displacement_mm": [
+        0,
+        1,
+        0
+      ],
+      "gap_mm": 0.0,
+      "overlap_mm3": 133.0,
+      "rail_volume_mm3": 57574.375814768515,
+      "rider_volume_mm3": 7714.0
+    },
+    "outward_at_250": {
+      "displacement_mm": [
+        0,
+        1,
+        250
+      ],
+      "gap_mm": 0.0,
+      "overlap_mm3": 50.0000000000001,
+      "rail_volume_mm3": 57574.375814768515,
+      "rider_volume_mm3": 7714.0
+    }
+  },
+  "travel_samples": [
+    {
+      "displacement_mm": [
+        0,
+        0,
+        0
+      ],
+      "gap_mm": 0.4999999999999982,
+      "overlap_mm3": 0.0,
+      "rail_volume_mm3": 57574.375814768515,
+      "rider_volume_mm3": 7714.0
+    },
+    {
+      "displacement_mm": [
+        0,
+        0,
+        125
+      ],
+      "gap_mm": 0.4999999999999982,
+      "overlap_mm3": 0.0,
+      "rail_volume_mm3": 57574.375814768515,
+      "rider_volume_mm3": 7714.0
+    },
+    {
+      "displacement_mm": [
+        0,
+        0,
+        250
+      ],
+      "gap_mm": 0.4999999999999982,
+      "overlap_mm3": 0.0,
+      "rail_volume_mm3": 57574.375814768515,
+      "rider_volume_mm3": 7714.0
+    }
+  ]
+}
