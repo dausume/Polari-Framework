@@ -36,7 +36,7 @@ def main():
     from native_profiles import rounded_rectangle
     from native_extrusions import build
     src=Path(os.environ['CX035_FIXTURE_INPUT']); data=json.loads(src.read_text())
-    dims=data['fixtures'][0]['variants']['extrusion-2020-L300']['variant']['dims_json']
+    dims_by_family={0:data['fixtures'][0]['variants']['extrusion-2020-L300']['variant']['dims_json'],1:next(f for f in data['fixtures'] if f['assembly']['name']=='mfx-3-drawer-cassette')['variants']['extrusion-2040-L300']['variant']['dims_json']}
     bin_rows=next(f for f in data['fixtures'] if f['assembly']['name']=='mfx-2')['variants']['gridfinity-bin-2x2x6']
     bin_dims=bin_rows['variant']['dims_json']
     magnet=next(f['dims_json'] for f in bin_rows['features'] if f['kind']=='magnet')
@@ -44,7 +44,7 @@ def main():
     out=Path(os.environ['CX035_DESK_OUT']);out.mkdir(parents=True,exist_ok=True)
     doc=A.newDocument('DeskPrototype');sheet=doc.addObject('Spreadsheet::Sheet','Parameters')
     defaults={'DeskWidth':1200,'DeskDepth':600,'DeskHeight':750,'GridX':2,'GridY':3,'CassetteRows':3,'HeightUnits':6,
-              'SlideFamily':0,'TopMaterial':0,'BoxMaterial':0,'TopThickness':18,'Pitch':42,'PlateHeight':4.75,
+              'FrameFamily':0,'SlideFamily':0,'TopMaterial':0,'BoxMaterial':0,'TopThickness':18,'Pitch':42,'PlateHeight':4.75,
               'RowClearance':20,'SlideLength':300,'BearingWidth':12.7,'RunnerWidth':6,'RunnerHeight':8,'SlideHeight':45,
               'BinWall':bin_dims['wall'],'MagnetDiameter':magnet['d'],'MagnetDepth':magnet['depth'],'ScrewDiameter':screw['d'],'ScrewDepth':screw['depth'],
               'RunningClearance':0.5,'CassetteMargin':10,'FrontThickness':3,'BaseClearance':0.25}
@@ -53,7 +53,7 @@ def main():
               'ActualSlideHeight':'SlideFamily == 0 ? SlideHeight : RunnerHeight','DrawerHeight':'HeightUnits * 7 + PlateHeight + BoxWall',
               'RowPitch':'DrawerHeight + RowClearance','DrawerWidth':'Pitch * GridX + 2 * BoxWall + 2 * RunningClearance',
               'DrawerDepth':'Pitch * GridY + 2 * BoxWall + 2 * RunningClearance','CassetteWidth':'DrawerWidth + 2 * SlideWidth + 2 * CassetteMargin',
-              'CassetteHeight':'RowPitch * CassetteRows','FrameWidth':'20','LegLength':'DeskHeight - TopThickness','LongLength':'DeskWidth - 40','CrossLength':'DeskDepth - 40'}
+              'CassetteHeight':'RowPitch * CassetteRows','FrameWidth':'20','FrameDepth':'FrameFamily == 0 ? 20 : 40','LegLength':'DeskHeight - TopThickness','LongLength':'DeskWidth - 2*FrameWidth','CrossLength':'DeskDepth - 2*FrameDepth'}
     for i,(key,v) in enumerate(formulas.items(),len(defaults)+1):sheet.set('A'+str(i),key);sheet.set('B'+str(i),'='+v);sheet.setAlias('B'+str(i),key)
     doc.recompute()
     def expr(o,key,v):o.setExpression(key,str(v));return o
@@ -69,18 +69,30 @@ def main():
     def print_item(o,quantity,material='PLA'):
         o.addProperty('App::PropertyInteger','PrintQuantity','Manufacturing');expr(o,'PrintQuantity',quantity)
         o.addProperty('App::PropertyString','PrintMaterial','Manufacturing');o.PrintMaterial=material
-    finals=[];profiles=[]
+    finals=[];profiles=[];profile_templates={}
     def beam(name,length,pos,rotation):
-        g=doc.addObject('App::Part',name);p={k:str(dims[k]) for k in ['W','H','sq','cw','cwi','t','st','f','d1']};p['L']=length;s=build(doc,g,p)
-        for key,v in zip(['x','y','z'],pos):expr(g,'Placement.Base.'+key,v)
-        g.Placement.Rotation=rotation;g.addProperty('App::PropertyLength','CutLength','Manufacturing');expr(g,'CutLength',length)
-        g.addProperty('App::PropertyString','Profile','Manufacturing');g.Profile='extrusion-2020';profiles.append((g,s));finals.append(s)
+        # Three cut lengths, each with both catalogue cross sections. Links select
+        # the actual native solid; hidden templates never enter exported lists.
+        if length not in profile_templates:
+            options=[]
+            for family,dims in dims_by_family.items():
+                g=doc.addObject('App::Part','ProfileTemplate');p={k:str(dims[k]) for k in ['W','H','sq','cw','cwi','t','st','f','d1']};p['L']=length
+                options.append(build(doc,g,p,cells=int(dims['cells_y'])))
+            profile_templates[length]=options
+        a,b=profile_templates[length];link=doc.addObject('App::Link',name);link.setLink(a)
+        expr(link,'LinkedObject',f'Parameters.FrameFamily == 0 ? {a.Name}._self : {b.Name}._self')
+        for key,v in zip(['x','y','z'],pos):expr(link,'Placement.Base.'+key,v)
+        link.Placement.Rotation=rotation;link.addProperty('App::PropertyLength','CutLength','Manufacturing');expr(link,'CutLength',length)
+        link.addProperty('App::PropertyString','Profile','Manufacturing');expr(link,'Profile','Parameters.FrameFamily == 0 ? <<extrusion-2020>> : <<extrusion-2040>>')
+        profiles.append(link);finals.append(link)
     identity=A.Rotation();along_x=A.Rotation(A.Vector(0,0,1),A.Vector(1,0,0));along_y=A.Rotation(A.Vector(0,0,1),A.Vector(0,1,0))
-    for x in ['10','Parameters.DeskWidth-10']:
-        for y in ['10','Parameters.DeskDepth-10']:beam('Leg','Parameters.LegLength',[x,y,'0'],identity)
-    for z in ['100','Parameters.LegLength-10']:
-        for y in ['10','Parameters.DeskDepth-10']:beam('LongRail','Parameters.LongLength',['20',y,z],along_x)
-        for x in ['10','Parameters.DeskWidth-10']:beam('CrossRail','Parameters.CrossLength',[x,'20',z],along_y)
+    for x in ['Parameters.FrameWidth/2','Parameters.DeskWidth-Parameters.FrameWidth/2']:
+        for y in ['Parameters.FrameDepth/2','Parameters.DeskDepth-Parameters.FrameDepth/2']:beam('Leg','Parameters.LegLength',[x,y,'0'],identity)
+    for level in ['lower','upper']:
+        long_z='100' if level=='lower' else 'Parameters.LegLength-Parameters.FrameWidth/2'
+        cross_z='100' if level=='lower' else 'Parameters.LegLength-Parameters.FrameDepth/2'
+        for y in ['Parameters.FrameDepth/2','Parameters.DeskDepth-Parameters.FrameDepth/2']:beam('LongRail','Parameters.LongLength',['Parameters.FrameWidth',y,long_z],along_x)
+        for x in ['Parameters.FrameWidth/2','Parameters.DeskWidth-Parameters.FrameWidth/2']:beam('CrossRail','Parameters.CrossLength',[x,'Parameters.FrameDepth',cross_z],along_y)
     top=box('Desktop','Parameters.DeskWidth','Parameters.DeskDepth','Parameters.TopThickness','0','0','Parameters.LegLength');finals.append(top)
     # Drawer grows from front-left frame clearance; arrays create any number of rows.
     x='40+Parameters.SlideWidth';y='40';z='120'
@@ -123,14 +135,18 @@ def main():
     bins.PolariRow='MechPartFamily:gridfinity-bin'
     for o in finals:
         if o.ViewObject:o.ViewObject.Visibility=True
-    for g,s in profiles:
-        if g.ViewObject:g.ViewObject.Visibility=True
-        g.PolariVariant='extrusion-2020-parametric'
+    for link in profiles:link.PolariRow='MechPartFamily:extrusion';expr(link,'PolariVariant','Parameters.FrameFamily == 0 ? <<extrusion-2020-parametric>> : <<extrusion-2040-parametric>>')
     def measure():
         doc.recompute()
         invalid=[o.Name for o in finals if o.Shape.isNull() or not o.Shape.isValid()]
         if invalid:raise RuntimeError('Invalid final shapes '+str(invalid))
-        lengths=[s.Shape.BoundBox.ZLength for g,s in profiles]
+        lengths=[link.LinkedObject.Shape.BoundBox.ZLength for link in profiles]
+        for link in profiles:
+            bound=link.LinkedObject.Shape.optimalBoundingBox()
+            if abs(bound.XLength-20)>1e-7 or abs(bound.YLength-float(sheet.FrameDepth))>1e-7:raise RuntimeError('Selected frame geometry disagrees with spreadsheet')
+        frame_bound=Part.makeCompound([link.Shape for link in profiles]).BoundBox
+        frame_envelope=[frame_bound.XLength,frame_bound.YLength,frame_bound.ZLength]
+        if any(abs(a-b)>1e-7 for a,b in zip(frame_envelope,[float(sheet.DeskWidth),float(sheet.DeskDepth),float(sheet.LegLength)])):raise RuntimeError('Selected frame does not preserve desk envelope')
         lists=export_lists(doc,out)
         if abs(sum(lengths)-lists['cut_total_mm'])>1e-7:raise RuntimeError('Cut list differs from geometry')
         demand=int(bins.PrintQuantity)
@@ -140,21 +156,20 @@ def main():
         if overlap>1e-7 or shell_overlap>1e-7:raise RuntimeError(f'Bin interference: plate {overlap}, shell {shell_overlap}')
         gap_to_next=float(sheet.RowPitch)-bin_part.Shape.optimalBoundingBox().ZLength
         if gap_to_next<0:raise RuntimeError('Bin overlaps next cassette row')
-        return dict(lists,profile_geometry_total_mm=sum(lengths),plate_solids=len(plates.Shape.Solids),plate_bbox_mm=[plate.Shape.BoundBox.XLength,plate.Shape.BoundBox.YLength],slide_width_mm=slide.Shape.BoundBox.XLength,bin_demand=demand,bin_solids=len(bins.Shape.Solids),bin_height_mm=bin_part.Shape.optimalBoundingBox().ZLength,bin_plate_overlap_mm3=overlap,bin_shell_overlap_mm3=shell_overlap,bin_gap_to_next_row_mm=gap_to_next)
+        return dict(lists,frame_family=int(sheet.FrameFamily),frame_section_mm=[20,float(sheet.FrameDepth)],frame_profile_labels=sorted({link.Profile for link in profiles}),frame_envelope_mm=frame_envelope,profile_geometry_total_mm=sum(lengths),plate_solids=len(plates.Shape.Solids),plate_bbox_mm=[plate.Shape.BoundBox.XLength,plate.Shape.BoundBox.YLength],slide_width_mm=slide.Shape.BoundBox.XLength,bin_demand=demand,bin_solids=len(bins.Shape.Solids),bin_height_mm=bin_part.Shape.optimalBoundingBox().ZLength,bin_plate_overlap_mm3=overlap,bin_shell_overlap_mm3=shell_overlap,bin_gap_to_next_row_mm=gap_to_next)
     report={'default':measure(),'acceptance':'partial layout prototype; no fabrication or GUI acceptance'}
-    scenarios=[('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1}),('small_grid',{'GridX':1,'GridY':2}),('short_bins',{'HeightUnits':3})]
+    scenarios=[('frame2040',{'FrameFamily':1}),('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1}),('small_grid',{'GridX':1,'GridY':2}),('short_bins',{'HeightUnits':3})]
     for name,changes in scenarios:
         for key,v in changes.items():sheet.set(sheet.getCellFromAlias(key),str(v))
         report[name]=measure()
         for key in changes:sheet.set(sheet.getCellFromAlias(key),str(defaults[key]))
         doc.recompute()
     report['restored']=measure();assert report['restored']==report['default']
-    report['limitations']=['Frame is 2020 only; 2040 option not implemented','Brackets, T-nuts and mounting holes not yet modeled','Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved','Cassette side panels are envelopes without joint design','Bin/plate/shell interference checked; other assembly fits, solver and fabrication verification remain open','Plain plate omits magnet support; bin stacking lip is modeled by pinned WB','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
+    report['limitations']=['Brackets, T-nuts and mounting holes not yet modeled','Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved','Cassette side panels are envelopes without joint design','Bin/plate/shell interference checked; other assembly fits, solver and fabrication verification remain open','Plain plate omits magnet support; bin stacking lip is modeled by pinned WB','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
     doc.recompute();doc.saveAs(str(out/'desk-proto.FCStd'))
     exports=[]
     for o in finals:
         e=doc.addObject('Part::Feature','ExportShape');shape=o.Shape.copy()
-        if o in [s for g,s in profiles]:shape.Placement=next(g.Placement for g,s in profiles if s==o)*shape.Placement
         e.Shape=shape;exports.append(e)
     Part.export(exports,str(out/'desk-proto.step'));step=out/'desk-proto.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(text)
     for e in exports:doc.removeObject(e.Name)

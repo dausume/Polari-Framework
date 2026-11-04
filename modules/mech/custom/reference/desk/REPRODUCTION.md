@@ -9,7 +9,7 @@ CX035_FIXTURE_INPUT=/tmp/desk-input.json CX035_DESK_OUT=/tmp/desk-reference \
   modules/mech/custom/freecad/desk_proto.py
 ```
 
-Use fresh config paths for a clean-profile run. The generator checks seven edits,
+Use fresh config paths for a clean-profile run. The generator checks eight edits,
 restores defaults, saves the FCStd, exports the final shapes, and writes both CSVs
 and comparison data. Only the STEP header's timestamp is normalized. Model-file
 bytes are not claimed deterministic. Read DESK_PARAMETERS before interpreting
@@ -22,3 +22,11 @@ by FreeCAD itself. The bins use the approved pinned Gridfinity Workbench in the 
 its installation and source hashes are documented in `../gridfinity/`. The
 generator verifies those hashes before creating bins. No proprietary geometry
 is used.
+
+
+FrameFamily switches native App::Links between 2020 and 2040 profiles via their
+`LinkedObject` expressions. It does not require a Python proxy. The native
+profiles for each of the three cut lengths remain in hidden template groups;
+only the twelve selected links enter STEP and CUT_LIST. Profile labels and
+cut lengths update from the same sheet. The Gridfinity bins still require their
+pinned workbench dependency as described above.

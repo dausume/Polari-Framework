@@ -13,6 +13,7 @@ All unspecified design choices below are **knobs**, not measured capacities.
 | GridX / GridY | 2 / 3 | integer 1–6, subject to fit | 42 mm catalogue grid, default handoff request |
 | CassetteRows | 3 | integer 1–6, subject to fit | layout knob |
 | HeightUnits | 6 | integer 3–12 | catalogue 7 mm increment |
+| FrameFamily | 0 | 0: 2020; 1: 2040 | catalogue extrusion sections; 2040 long side lies along desk depth for legs |
 | SlideFamily | 0 | 0 bearing envelope; 1 UHMWPE runner envelope | selector; runner capture/fastenings unresolved |
 | TopMaterial | 0 | 0 birch plywood; 1 MDF | specification only, no stiffness/mass claim |
 | BoxMaterial | 0 | 0 PLA 3 mm; 1 plywood 6 mm | handoff requested thicknesses |
@@ -31,10 +32,14 @@ All unspecified design choices below are **knobs**, not measured capacities.
 
 Derived aliases: `BoxWall`, `SlideWidth`, `ActualSlideHeight`, `DrawerHeight`,
 `RowPitch`, `DrawerWidth`, `DrawerDepth`, `CassetteWidth`, `CassetteHeight`,
-`FrameWidth`, `LegLength`, `LongLength`, `CrossLength`. Their expressions are saved
+`FrameWidth`, `FrameDepth`, `LegLength`, `LongLength`, `CrossLength`. Their expressions are saved
 in the sheet. Frame member lengths are 4 × (H − top thickness), 4 × (W − 40), and
-4 × (D − 40). Cross sections use the catalogue's 2020 dimensions and the native
-extrusion derivation attributed in `../mfx-1/SOURCE.json`.
+4 × (D − 2*FrameDepth), where FrameDepth is 20 or 40. Cross sections use the
+catalogue's 2020/2040 dimensions and the native extrusion derivation attributed
+in `../mfx-1/SOURCE.json`. Three cut lengths each have two hidden native templates;
+twelve App::Links select the actual profile through spreadsheet expressions.
+CUT_LIST profile labels follow that same selector. Upper rails align with the
+leg tops; the 2040 cross rails use their 40-mm vertical section for placement.
 
 The proposed domains above are not yet enforced. A valid design must also fit its
 cassette within the frame, keep the bin height beneath the next drawer, keep slide
@@ -53,7 +58,7 @@ zero quantities mean not selected. It includes actual 1×1 bins: quantity
 cut list. The runner's UHMWPE print process is unresolved, not a manufacturing
 recommendation.
 
-Remaining E requirements: 2040 frame selector, brackets and T-nuts with actual
+Remaining E requirements: brackets and T-nuts with actual
 mounting geometry, resolved runner/slide geometry and cassette
 joints, full manufacturing lists, fit checks, and desktop verification. This
 prototype is not ready to fabricate.
