@@ -23,10 +23,14 @@
   "python_version": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
   "related_geometry_reference": {
     "path": "../bracket-slot-fit/REFERENCE.json",
-    "sha256": "93a4088e17183ea7f7d40086f319a742017b01a04c442e09abbf63c5954ac0c8"
+    "sha256": "2ba54ea9a480bdacdb1fd7d735438d952cfdb1867f2b55b72ace5a762fd9f8b7"
   },
   "source_manifest": "modules/mech/custom/upstream/nopscadlib-00ec289/SOURCE.json",
   "source_manifest_sha256": "bb909a0a79e607bb10db69243927854d5b6c521f03c13cafae318162dbf54614",
   "source_seed_sha256": "14a22539bfb829d0b734cf360e9bdb172932d50502602e34dae09c6ca2c83b87",
-  "tuple_source_sha256": "63cad768d99c770215e83b3c2b71b01a9c2e4e5109afed1c9ae7fea0eb06ecd1"
+  "tuple_source_sha256": "63cad768d99c770215e83b3c2b71b01a9c2e4e5109afed1c9ae7fea0eb06ecd1",
+  "native_geometry_reference": {
+    "path": "native/REFERENCE.json",
+    "sha256": "b91ebdeac2e1b73c555900f5917f207e4d5a2d44231e8ffe9d58a778b0edb712"
+  }
 }

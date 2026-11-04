@@ -1,0 +1,19 @@
+{
+  "clean_profile_repeat": {
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "3dfb098a969c33a23dd5162f27ef106ebbb0d3f6e8732b7a15385b8032257dc3",
+        "3dfb098a969c33a23dd5162f27ef106ebbb0d3f6e8732b7a15385b8032257dc3"
+      ]
+    },
+    "extrusion-recess.step": {
+      "equal": true,
+      "sha256": [
+        "257d8c3c85ae436f831b12d36b0a732d0c22552198b0f6e965b4a1545ff592e9",
+        "257d8c3c85ae436f831b12d36b0a732d0c22552198b0f6e965b4a1545ff592e9"
+      ]
+    }
+  },
+  "gui_verified": false
+}

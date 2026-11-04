@@ -25,6 +25,7 @@ PYTHONPATH=.:modules python3 -m mech.custom.freecad.export_fixture_rows modules/
 
 This is catalogue availability, not desk substitution or physical fit approval.
 The shared `slot-B6/20` lookup remains coarse. The existing bracket-slot-fit
-probe supplies native profile comparison evidence and explicitly omits E2020t
-recess detail. Full native geometry and selected desk hardware must be verified
-before integration. No existing fixture or desk profile has been replaced.
+probe supplies native profile comparison evidence including E2020t face
+recesses. The [native recess probe](native/README.md) verifies removed volume
+and parameter edits. Independent workbench equivalence and selected desk
+hardware still require verification before integration. No existing fixture or desk profile has been replaced.

@@ -5,6 +5,7 @@ Native corner fit controls using pinned NopSCADlib test placements.
 """
 import hashlib,json,os,re,sys
 from pathlib import Path
+from datetime import datetime,timezone
 import FreeCAD as A
 import Part
 sys.path.insert(0,str(Path(__file__).parent));sys.path.insert(0,str(Path(__file__).parent.parent))
@@ -27,6 +28,8 @@ for index,(profile,adapt) in enumerate([('E2020t',False),('E2020',False),('E2020
                                        ('YMember',source['size_x']-offset,(-W/2,0,0),A.Rotation(A.Vector(1,0,0),-90))]:
         g=case.newObject('App::Part',name)
         p={k:str(dims[k]) for k in ['W','H','sq','cw','cwi','t','st','f','d1']};p['L']=str(length)
+        if dims['recess']:
+            p.update(recess=str(dims['recess'][0]),recess_depth=str(dims['recess'][1]))
         obj=extrusion(doc,g,p);g.Placement=A.Placement(A.Vector(*origin),rotation)
         objects[name]=obj
         for child in g.Group:
@@ -45,6 +48,7 @@ for index,(profile,adapt) in enumerate([('E2020t',False),('E2020',False),('E2020
     verdict='clear' if all(p['overlap_mm3']<1e-7 for p in pairs) else 'interference'
     records.append({'profile':profile,'adapted_offset':adapt,'bracket_translation_mm':[shift,shift,0],
                     'profile_tab_mm':dims['t'],'profile_spar_mm':dims['st'],'profile_slot_opening_mm':dims['cw'],'profile_slot_internal_mm':dims['cwi'],
+                    'profile_recess_mm':dims['recess'] or None,
                     'pairs':pairs,'valid_single_solids':valid,'tolerance_mm3':1e-7,'verdict':verdict})
     finals.extend((case,obj) for obj in objects.values())
 assert records[0]['verdict']=='clear' and all(r['verdict']=='interference' for r in records[1:])
@@ -63,11 +67,11 @@ A.closeDocument(doc.Name);doc=A.openDocument(str(out/'bracket-slot-fit.FCStd'));
 assert all(abs(doc.getObject(name).Shape.Volume-volume)<1e-7 for name,volume in volumes.items());A.closeDocument(doc.Name)
 report={'records':records,'gui_verified':False,'basis':'Pinned tests/extrusion_brackets.scad inner_bracket_test, before its common outer display rotation.',
         'step_reimport_valid':True,'step_solids':9,'save_reopen_volumes_match':True,
-        'scope':'Native source-derived geometry controls, no grub screws or force/capacity claim. E2020t is a distinct upstream profile, not silently substituted for catalogue E2020. Recess/corner-hole details not represented by the native extrusion helper remain a limitation.'}
+        'scope':'Native source-derived geometry controls, including E2020t face recesses; no grub screws or force/capacity claim. E2020t is a distinct upstream profile, not silently substituted for catalogue E2020. No independent OpenSCAD/workbench equivalence is claimed.'}
 (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-ref={'engine_version':A.Version(),'commit':'00ec2898c0a2cdebd446f0175671b633d5ae7d5f','script_sha256':sha(Path(__file__)),
-     'source_sha256':{n:sha(up/n) for n in ['tests/extrusion_brackets.scad','vitamins/extrusions.scad']},
+ref={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'commit':'00ec2898c0a2cdebd446f0175671b633d5ae7d5f','script_sha256':sha(Path(__file__)),
+     'source_sha256':{n:sha(up/n) for n in ['tests/extrusion_brackets.scad','vitamins/extrusions.scad','vitamins/extrusion.scad']},
      'helper_sha256':{n:sha(Path(__file__).parent/n) for n in ['native_extrusions.py','native_brackets.py']},
      'bracket_reference_sha256':sha(root/'reference/inner-brackets/COMPARE.json'),
      'files':{n:sha(out/n) for n in ['bracket-slot-fit.FCStd','bracket-slot-fit.step','COMPARE.json']}}

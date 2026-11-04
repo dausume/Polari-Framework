@@ -10,7 +10,7 @@
   },
   "current_variant_snapshot_matches_measured_input": false,
   "evidence_sha256": {
-    "bracket-slot-fit/COMPARE.json": "9f2b1148a80399d06d2e4769dbbd22e4721af7df15b35b537183cd9b2e366c2d",
+    "bracket-slot-fit/COMPARE.json": "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5",
     "fasteners/COMPARE.json": "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30",
     "gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
     "mfx-1/COMPARE.json": "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
