@@ -10,24 +10,25 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "machine": "dausume-DNB20-series",
-  "date": "2026-11-04T13:24:01.827360+00:00",
-  "raw_step_sha256": "157bc2e54404ccd3d3ce10e38af0131962dc4f258f55a8e9ad8b7f213721ea77",
+  "date": "2026-11-04T14:07:14.047799+00:00",
+  "raw_step_sha256": "fc4deb57e35914decd015c95ed968132d0cf329d48b5493e80534979482ea32b",
   "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00",
-  "script_sha256": "cb2c26999f458c8d2f8b1110d49191924f6694679dfc6a9ef0c82c8f0d85e7b8",
+  "script_sha256": "c754ee1eaf80afbdf25b53a836fc8193eb081b2f307bd7a69043c13a67ff5781",
+  "native_screw_helper_sha256": "93a5d9686cd88d9766c88d6f15a026c0ee1766864a7a656cd11afab0e345447e",
   "source_sha256": "78882a6a5b0e7a153bfd31016dcff4804fb5d681431e502d719f7b030e966a0c",
   "gui_verified": false,
   "files": {
     "mfx-1.step": {
-      "sha256": "c433607f2e8f17e5d39ae2167076a613afbb44594977a978d64ec7743304890e",
-      "bytes": 189911
+      "sha256": "ceefd488ed76a54c49a279ae0f8957e881b8b1a9df4506a38d8d4967babf6668",
+      "bytes": 223654
     },
     "COMPARE.json": {
-      "sha256": "5a2b14f8236bfa9b231ae4db7522a1ae2e0b67712eef61863b8140a773df2ebe",
-      "bytes": 13795
+      "sha256": "bbdd97d012378f1fb6b9c4ccfc2e931f90b49b53fd4390e81185dc105c795ed5",
+      "bytes": 13934
     },
     "mfx-1.FCStd": {
-      "sha256": "4012ea946cea0c8c6be272f6efa7a81c21de3900f8dafab02d7944c5967a9175",
-      "bytes": 129686
+      "sha256": "90c8dc93167917eafd8b06610460f1c6143b359b180d3372c787c7fd58e35c5b",
+      "bytes": 201341
     },
     "INPUT.json": {
       "sha256": "15376898738df67fe3be02347f1f58dc0ce627848d77564a60b2fc7907a6e443",

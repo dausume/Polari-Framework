@@ -10,9 +10,9 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "machine": "dausume-DNB20-series",
-  "date": "2026-11-04T13:36:10.325303+00:00",
+  "date": "2026-11-04T14:07:39.764235+00:00",
   "script_sha256": "dbc7b5204bea305e18d5770577f36dab063531ead5aeedb202bdd57a9b5fbff9",
-  "model_sha256": "4012ea946cea0c8c6be272f6efa7a81c21de3900f8dafab02d7944c5967a9175",
+  "model_sha256": "90c8dc93167917eafd8b06610460f1c6143b359b180d3372c787c7fd58e35c5b",
   "inputs_sha256": "15376898738df67fe3be02347f1f58dc0ce627848d77564a60b2fc7907a6e443",
   "files": {
     "COMPARE.json": {

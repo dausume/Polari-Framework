@@ -1,5 +1,7 @@
 {
   "acceptance": "partial; geometry and coordinate gaps remain",
+  "spreadsheet_screw_edited_height_mm": 16.0,
+  "bbox_method": "optimalBoundingBox",
   "pair_geometry": [
     {
       "a": "beam",
@@ -100,19 +102,19 @@
     {
       "a": "bracket-1",
       "b": "screw-2",
-      "gap_mm": 6.5069193939989765,
+      "gap_mm": 6.521980144097343,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "screw-3",
-      "gap_mm": 170.60553918322816,
+      "gap_mm": 170.6197941759959,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "screw-4",
-      "gap_mm": 170.78738291798396,
+      "gap_mm": 170.7879573886112,
       "overlap_mm3": 0.0
     },
     {
@@ -142,13 +144,13 @@
     {
       "a": "bracket-2",
       "b": "screw-1",
-      "gap_mm": 196.59158171193394,
+      "gap_mm": 196.60398473127387,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-2",
       "b": "screw-2",
-      "gap_mm": 196.7500726617018,
+      "gap_mm": 196.7505713267053,
       "overlap_mm3": 0.0
     },
     {
@@ -160,7 +162,7 @@
     {
       "a": "bracket-2",
       "b": "screw-4",
-      "gap_mm": 6.5069193939989765,
+      "gap_mm": 6.521980144097343,
       "overlap_mm3": 0.0
     },
     {
@@ -185,12 +187,12 @@
       "a": "tnut-1",
       "b": "screw-1",
       "gap_mm": 0.0,
-      "overlap_mm3": 76.10233201998437
+      "overlap_mm3": 73.11032362939903
     },
     {
       "a": "tnut-1",
       "b": "screw-2",
-      "gap_mm": 2.5179356624028344,
+      "gap_mm": 2.596150997149434,
       "overlap_mm3": 0.0
     },
     {
@@ -202,7 +204,7 @@
     {
       "a": "tnut-1",
       "b": "screw-4",
-      "gap_mm": 191.88493058820046,
+      "gap_mm": 191.898913003275,
       "overlap_mm3": 0.0
     },
     {
@@ -220,25 +222,25 @@
     {
       "a": "tnut-2",
       "b": "screw-1",
-      "gap_mm": 8.48528137423857,
+      "gap_mm": 8.650966799187808,
       "overlap_mm3": 0.0
     },
     {
       "a": "tnut-2",
       "b": "screw-2",
-      "gap_mm": 0.0,
+      "gap_mm": 4.232453381814316e-16,
       "overlap_mm3": 0.0
     },
     {
       "a": "tnut-2",
       "b": "screw-3",
-      "gap_mm": 191.8251315345117,
+      "gap_mm": 191.83783734405776,
       "overlap_mm3": 0.0
     },
     {
       "a": "tnut-2",
       "b": "screw-4",
-      "gap_mm": 191.50441248180158,
+      "gap_mm": 191.50615192468362,
       "overlap_mm3": 0.0
     },
     {
@@ -256,49 +258,49 @@
     {
       "a": "tnut-3",
       "b": "screw-2",
-      "gap_mm": 191.88493058820046,
+      "gap_mm": 191.898913003275,
       "overlap_mm3": 0.0
     },
     {
       "a": "tnut-3",
       "b": "screw-3",
       "gap_mm": 0.0,
-      "overlap_mm3": 76.10233201998447
+      "overlap_mm3": 73.11032362940156
     },
     {
       "a": "tnut-3",
       "b": "screw-4",
-      "gap_mm": 2.5179356624028344,
+      "gap_mm": 2.596150997149434,
       "overlap_mm3": 0.0
     },
     {
       "a": "tnut-4",
       "b": "screw-1",
-      "gap_mm": 191.82513153451168,
+      "gap_mm": 191.83783734405776,
       "overlap_mm3": 0.0
     },
     {
       "a": "tnut-4",
       "b": "screw-2",
-      "gap_mm": 191.50441248180158,
+      "gap_mm": 191.50615192468362,
       "overlap_mm3": 0.0
     },
     {
       "a": "tnut-4",
       "b": "screw-3",
-      "gap_mm": 8.48528137423857,
+      "gap_mm": 8.650966799187808,
       "overlap_mm3": 0.0
     },
     {
       "a": "tnut-4",
       "b": "screw-4",
-      "gap_mm": 0.0,
+      "gap_mm": 4.232453381814316e-16,
       "overlap_mm3": 0.0
     },
     {
       "a": "screw-1",
       "b": "screw-2",
-      "gap_mm": 9.5524865872714,
+      "gap_mm": 9.662305898749054,
       "overlap_mm3": 0.0
     },
     {
@@ -310,13 +312,13 @@
     {
       "a": "screw-1",
       "b": "screw-4",
-      "gap_mm": 193.87402106311606,
+      "gap_mm": 193.91036677733544,
       "overlap_mm3": 0.0
     },
     {
       "a": "screw-2",
       "b": "screw-3",
-      "gap_mm": 193.87402106311606,
+      "gap_mm": 193.9103667773355,
       "overlap_mm3": 0.0
     },
     {
@@ -328,7 +330,7 @@
     {
       "a": "screw-3",
       "b": "screw-4",
-      "gap_mm": 9.5524865872714,
+      "gap_mm": 9.662305898749054,
       "overlap_mm3": 0.0
     }
   ],
@@ -406,7 +408,7 @@
     },
     "screw-1": {
       "valid": true,
-      "volume_mm3": 263.3835152277397,
+      "volume_mm3": 257.8186891004943,
       "solids": 1,
       "bbox_mm": [
         7.0,
@@ -416,7 +418,7 @@
     },
     "screw-2": {
       "valid": true,
-      "volume_mm3": 263.3835152277397,
+      "volume_mm3": 257.8186891004943,
       "solids": 1,
       "bbox_mm": [
         7.0,
@@ -426,7 +428,7 @@
     },
     "screw-3": {
       "valid": true,
-      "volume_mm3": 263.3835152277397,
+      "volume_mm3": 257.8186891004943,
       "solids": 1,
       "bbox_mm": [
         7.0,
@@ -436,7 +438,7 @@
     },
     "screw-4": {
       "valid": true,
-      "volume_mm3": 263.3835152277397,
+      "volume_mm3": 257.8186891004943,
       "solids": 1,
       "bbox_mm": [
         7.0,
@@ -637,10 +639,10 @@
     "notes": "members = the BOM of mfx-1 (no BOM row in mech, D-mxc-8); quantities summed from the instances",
     "provenance_id": "mxc-2"
   },
-  "step_volume_mm3": 62522.6610273234,
-  "sum_part_volume_mm3": 62522.661027324124,
+  "step_volume_mm3": 62500.40172302864,
+  "sum_part_volume_mm3": 62500.40172281515,
   "limitations": [
-    "Cosmetic screw threads; screw end/head chamfers and finishing fillets unmodelled",
+    "Cosmetic screw threads; native smooth screw now includes end/head chamfers, fillets and drilled socket",
     "Bracket is an L footprint reconstructed from dims; needs upstream geometry verification",
     "T-nut bore uses nominal diameter; no modeled internal thread",
     "Native placement rows preserved, including their unresolved frame conventions",

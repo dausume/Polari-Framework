@@ -31,11 +31,11 @@ def main():
     native_path=Path(__file__).parent.parent/'reference/mfx-1/COMPARE.json';native=json.loads(native_path.read_text())['geometry']['screw-1']
     rows=[]
     for name,rec in records.items():
-        err=abs(native['volume_mm3']-rec['volume_mm3'])/rec['volume_mm3'];rows.append({'case':name,'polari_parameter_model':native,'workbench':rec,'relative_volume_error':err,'tolerance':0.01,'verdict':'match' if err<=0.01 else 'different','note':'Native probe uses a smooth shank, unfilleted cylindrical cap and ideal s_mean=3.06-mm hex socket. Workbench also uses chamfers and radii; threaded case additionally cuts the helix. Parameter agreement is not geometry equivalence.'})
+        err=abs(native['volume_mm3']-rec['volume_mm3'])/rec['volume_mm3'];rows.append({'case':name,'polari_parameter_model':native,'workbench':rec,'relative_volume_error':err,'tolerance':0.01,'verdict':'match' if err<=0.01 else 'different','note':'Native probe now includes the WB smooth-profile rounding, chamfers and drilled socket using native editable features. Its threads remain cosmetic; the threaded WB case is intentionally a different detail level.'})
     table=dict(zip(FsTitles['ISO4762def'],FsData['ISO4762def']['M4']))
     report={'variant':'iso4762-M4x10','records':records,'comparisons':rows,'catalogue_dims':dims,'workbench_dimension_table':table,'corrected_catalogue_rows':[],
         'bounding_box_note':'Ordinary BoundBox is conservative for curved surfaces. optimalBoundingBox reports the tight 7x7x14-mm envelope; using the conservative box would create a false head-diameter mismatch.',
-        'gui_verified':False,'remaining':'Native probe omits geometry; C 1% acceptance not met. This is not evidence of a wrong imported catalogue dimension.'}
+        'gui_verified':False,'remaining':'Smooth screw geometry comparison passes if its recorded relative error is within 1%; modeled-thread and GUI equivalence remain unverified.'}
     doc.recompute();doc.saveAs(str(out/'fasteners.FCStd'));Part.export(objects,str(out/'fasteners.step'))
     step=out/'fasteners.step';s,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(s)
     imported=Part.Shape();imported.read(str(step));report['step_reimport']={'valid':imported.isValid(),'solids':len(imported.Solids),'volume_mm3':imported.Volume,'sum_parts_mm3':sum(r['volume_mm3'] for r in records.values())}

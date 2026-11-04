@@ -21,7 +21,7 @@
   "comparisons": [
     {
       "case": "M4x10Unthreaded",
-      "note": "Native probe uses a smooth shank, unfilleted cylindrical cap and ideal s_mean=3.06-mm hex socket. Workbench also uses chamfers and radii; threaded case additionally cuts the helix. Parameter agreement is not geometry equivalence.",
+      "note": "Native probe now includes the WB smooth-profile rounding, chamfers and drilled socket using native editable features. Its threads remain cosmetic; the threaded WB case is intentionally a different detail level.",
       "polari_parameter_model": {
         "bbox_mm": [
           7.0,
@@ -30,11 +30,11 @@
         ],
         "solids": 1,
         "valid": true,
-        "volume_mm3": 263.3835152277397
+        "volume_mm3": 257.8186891004943
       },
-      "relative_volume_error": 0.02158426198091944,
+      "relative_volume_error": 7.126078204117848e-12,
       "tolerance": 0.01,
-      "verdict": "different",
+      "verdict": "match",
       "workbench": {
         "bbox_mm": [
           7.0,
@@ -54,7 +54,7 @@
     },
     {
       "case": "M4x10Threaded",
-      "note": "Native probe uses a smooth shank, unfilleted cylindrical cap and ideal s_mean=3.06-mm hex socket. Workbench also uses chamfers and radii; threaded case additionally cuts the helix. Parameter agreement is not geometry equivalence.",
+      "note": "Native probe now includes the WB smooth-profile rounding, chamfers and drilled socket using native editable features. Its threads remain cosmetic; the threaded WB case is intentionally a different detail level.",
       "polari_parameter_model": {
         "bbox_mm": [
           7.0,
@@ -63,9 +63,9 @@
         ],
         "solids": 1,
         "valid": true,
-        "volume_mm3": 263.3835152277397
+        "volume_mm3": 257.8186891004943
       },
-      "relative_volume_error": 0.12533437430307612,
+      "relative_volume_error": 0.10155805662960936,
       "tolerance": 0.01,
       "verdict": "different",
       "workbench": {
@@ -122,7 +122,7 @@
       "volume_mm3": 257.81868909865705
     }
   },
-  "remaining": "Native probe omits geometry; C 1% acceptance not met. This is not evidence of a wrong imported catalogue dimension.",
+  "remaining": "Smooth screw geometry comparison passes if its recorded relative error is within 1%; modeled-thread and GUI equivalence remain unverified.",
   "restore_volumes_match": true,
   "step_reimport": {
     "solids": 2,

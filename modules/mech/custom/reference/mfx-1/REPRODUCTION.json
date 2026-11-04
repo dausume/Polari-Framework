@@ -1,15 +1,28 @@
 {
-  "step_sha256": [
-    "c433607f2e8f17e5d39ae2167076a613afbb44594977a978d64ec7743304890e",
-    "c433607f2e8f17e5d39ae2167076a613afbb44594977a978d64ec7743304890e"
-  ],
-  "compare_sha256": [
-    "5a2b14f8236bfa9b231ae4db7522a1ae2e0b67712eef61863b8140a773df2ebe",
-    "5a2b14f8236bfa9b231ae4db7522a1ae2e0b67712eef61863b8140a773df2ebe"
-  ],
-  "clean_profile": [
-    "/tmp/cx035-mfx1-final-user.cfg",
-    "/tmp/cx035-mfx1-final-system.cfg"
-  ],
-  "note": "Final run differs from clean-profile script only by added licence attribution comments. Normalization changes STEP timestamp only; no GUI acceptance."
+  "date": "2026-11-04T14:10:26.065365+00:00",
+  "clean_profile_repeat": {
+    "mfx-1.step": {
+      "equal": false,
+      "sha256": [
+        "ceefd488ed76a54c49a279ae0f8957e881b8b1a9df4506a38d8d4967babf6668",
+        "b5a70bab704e1d7b6695928f52e1fe68da6804ae874dc30aa883ce5fb6e52f03"
+      ]
+    },
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "bbdd97d012378f1fb6b9c4ccfc2e931f90b49b53fd4390e81185dc105c795ed5",
+        "bbdd97d012378f1fb6b9c4ccfc2e931f90b49b53fd4390e81185dc105c795ed5"
+      ]
+    }
+  },
+  "gui_verified": false,
+  "native_mfx1_screws_saved_reopened_and_edited": {
+    "passed": true,
+    "shank_length_mm": 12,
+    "overall_height_mm": 16,
+    "count": 4,
+    "sketches_fully_constrained": true
+  },
+  "note": "Native screw geometry passes the 1% smooth-WB volume gate, but mfx-1 STEP byte gate is still open: sketch/Boolean numerical residue varies around 1e-16 mm and 1e-32 direction components. Geometry text was not rounded to mask it. COMPARE is identical."
 }
