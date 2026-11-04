@@ -1,0 +1,666 @@
+{
+  "acceptance": "partial; geometry and coordinate gaps remain",
+  "pair_geometry": [
+    {
+      "a": "beam",
+      "b": "bracket-1",
+      "gap_mm": 40.01219330881976,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "bracket-2",
+      "gap_mm": 240.00207467986658,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "tnut-1",
+      "gap_mm": 35.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "tnut-2",
+      "gap_mm": 35.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "tnut-3",
+      "gap_mm": 235.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "tnut-4",
+      "gap_mm": 235.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "screw-1",
+      "gap_mm": 36.93669871020132,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "screw-2",
+      "gap_mm": 36.61234224026316,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "screw-3",
+      "gap_mm": 236.57467722678797,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "beam",
+      "b": "screw-4",
+      "gap_mm": 236.51874926763534,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "bracket-2",
+      "gap_mm": 174.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "tnut-1",
+      "gap_mm": 5.3,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "tnut-2",
+      "gap_mm": 4.5,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "tnut-3",
+      "gap_mm": 169.11738526833958,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "tnut-4",
+      "gap_mm": 169.05990062696713,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "screw-1",
+      "gap_mm": 6.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "screw-2",
+      "gap_mm": 6.5069193939989765,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "screw-3",
+      "gap_mm": 170.60553918322816,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-1",
+      "b": "screw-4",
+      "gap_mm": 170.78738291798396,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-2",
+      "b": "tnut-1",
+      "gap_mm": 195.1017426882702,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-2",
+      "b": "tnut-2",
+      "gap_mm": 195.05191616592748,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-2",
+      "b": "tnut-3",
+      "gap_mm": 5.3,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-2",
+      "b": "tnut-4",
+      "gap_mm": 4.5,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-2",
+      "b": "screw-1",
+      "gap_mm": 196.59158171193394,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-2",
+      "b": "screw-2",
+      "gap_mm": 196.7500726617018,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-2",
+      "b": "screw-3",
+      "gap_mm": 6.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "bracket-2",
+      "b": "screw-4",
+      "gap_mm": 6.5069193939989765,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-1",
+      "b": "tnut-2",
+      "gap_mm": 5.3,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-1",
+      "b": "tnut-3",
+      "gap_mm": 190.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-1",
+      "b": "tnut-4",
+      "gap_mm": 190.10441867563205,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-1",
+      "b": "screw-1",
+      "gap_mm": 0.0,
+      "overlap_mm3": 76.10233201998437
+    },
+    {
+      "a": "tnut-1",
+      "b": "screw-2",
+      "gap_mm": 2.5179356624028344,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-1",
+      "b": "screw-3",
+      "gap_mm": 191.5,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-1",
+      "b": "screw-4",
+      "gap_mm": 191.88493058820046,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-2",
+      "b": "tnut-3",
+      "gap_mm": 190.10441867563205,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-2",
+      "b": "tnut-4",
+      "gap_mm": 190.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-2",
+      "b": "screw-1",
+      "gap_mm": 8.48528137423857,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-2",
+      "b": "screw-2",
+      "gap_mm": 0.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-2",
+      "b": "screw-3",
+      "gap_mm": 191.8251315345117,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-2",
+      "b": "screw-4",
+      "gap_mm": 191.50441248180158,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-3",
+      "b": "tnut-4",
+      "gap_mm": 5.3,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-3",
+      "b": "screw-1",
+      "gap_mm": 191.5,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-3",
+      "b": "screw-2",
+      "gap_mm": 191.88493058820046,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-3",
+      "b": "screw-3",
+      "gap_mm": 0.0,
+      "overlap_mm3": 76.10233201998447
+    },
+    {
+      "a": "tnut-3",
+      "b": "screw-4",
+      "gap_mm": 2.5179356624028344,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-4",
+      "b": "screw-1",
+      "gap_mm": 191.82513153451168,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-4",
+      "b": "screw-2",
+      "gap_mm": 191.50441248180158,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-4",
+      "b": "screw-3",
+      "gap_mm": 8.48528137423857,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "tnut-4",
+      "b": "screw-4",
+      "gap_mm": 0.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "screw-1",
+      "b": "screw-2",
+      "gap_mm": 9.5524865872714,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "screw-1",
+      "b": "screw-3",
+      "gap_mm": 193.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "screw-1",
+      "b": "screw-4",
+      "gap_mm": 193.87402106311606,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "screw-2",
+      "b": "screw-3",
+      "gap_mm": 193.87402106311606,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "screw-2",
+      "b": "screw-4",
+      "gap_mm": 193.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "screw-3",
+      "b": "screw-4",
+      "gap_mm": 9.5524865872714,
+      "overlap_mm3": 0.0
+    }
+  ],
+  "spreadsheet_beam_edited_length_mm": 350.0,
+  "geometry": {
+    "beam": {
+      "valid": true,
+      "volume_mm3": 57574.375814768515,
+      "solids": 1,
+      "bbox_mm": [
+        20.0,
+        20.0,
+        300.0
+      ]
+    },
+    "bracket-1": {
+      "valid": true,
+      "volume_mm3": 1119.499459597296,
+      "solids": 1,
+      "bbox_mm": [
+        26.0,
+        25.0,
+        4.7
+      ]
+    },
+    "bracket-2": {
+      "valid": true,
+      "volume_mm3": 1119.499459597296,
+      "solids": 1,
+      "bbox_mm": [
+        26.0,
+        25.0,
+        4.7
+      ]
+    },
+    "tnut-1": {
+      "valid": true,
+      "volume_mm3": 413.938058112512,
+      "solids": 1,
+      "bbox_mm": [
+        10.0,
+        11.0,
+        4.7
+      ]
+    },
+    "tnut-2": {
+      "valid": true,
+      "volume_mm3": 413.938058112512,
+      "solids": 1,
+      "bbox_mm": [
+        10.0,
+        11.0,
+        4.7
+      ]
+    },
+    "tnut-3": {
+      "valid": true,
+      "volume_mm3": 413.938058112512,
+      "solids": 1,
+      "bbox_mm": [
+        10.0,
+        11.0,
+        4.7
+      ]
+    },
+    "tnut-4": {
+      "valid": true,
+      "volume_mm3": 413.938058112512,
+      "solids": 1,
+      "bbox_mm": [
+        10.0,
+        11.0,
+        4.7
+      ]
+    },
+    "screw-1": {
+      "valid": true,
+      "volume_mm3": 263.3835152277397,
+      "solids": 1,
+      "bbox_mm": [
+        7.0,
+        7.0,
+        14.0
+      ]
+    },
+    "screw-2": {
+      "valid": true,
+      "volume_mm3": 263.3835152277397,
+      "solids": 1,
+      "bbox_mm": [
+        7.0,
+        7.0,
+        14.0
+      ]
+    },
+    "screw-3": {
+      "valid": true,
+      "volume_mm3": 263.3835152277397,
+      "solids": 1,
+      "bbox_mm": [
+        7.0,
+        7.0,
+        14.0
+      ]
+    },
+    "screw-4": {
+      "valid": true,
+      "volume_mm3": 263.3835152277397,
+      "solids": 1,
+      "bbox_mm": [
+        7.0,
+        7.0,
+        14.0
+      ]
+    }
+  },
+  "solve_return": 0,
+  "placements_after_solve": {
+    "beam": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bracket-1": [
+      50.0,
+      10.0,
+      10.0
+    ],
+    "bracket-2": [
+      250.0,
+      10.0,
+      10.0
+    ],
+    "tnut-1": [
+      50.0,
+      10.0,
+      0.0
+    ],
+    "tnut-2": [
+      50.0,
+      0.0,
+      10.0
+    ],
+    "tnut-3": [
+      250.0,
+      10.0,
+      0.0
+    ],
+    "tnut-4": [
+      250.0,
+      0.0,
+      10.0
+    ],
+    "screw-1": [
+      50.0,
+      15.0,
+      0.0
+    ],
+    "screw-2": [
+      50.0,
+      0.0,
+      15.0
+    ],
+    "screw-3": [
+      250.0,
+      15.0,
+      0.0
+    ],
+    "screw-4": [
+      250.0,
+      0.0,
+      15.0
+    ]
+  },
+  "polari_dof": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_dof",
+      "name": "mech-assembly-dof",
+      "params": {
+        "assembly": "mfx-1"
+      }
+    },
+    "assembly": "mfx-1",
+    "assembly_mobility": 0,
+    "ground": "beam",
+    "groups": [
+      [
+        "beam",
+        "bracket-1",
+        "bracket-2"
+      ]
+    ],
+    "instances": {
+      "beam": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "beam",
+          "bracket-1",
+          "bracket-2"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "bracket-1": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "beam",
+          "bracket-1",
+          "bracket-2"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "bracket-2": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "beam",
+          "bracket-1",
+          "bracket-2"
+        ],
+        "path": [],
+        "unintended": []
+      }
+    },
+    "invalid_joints": [],
+    "joint_count": 4,
+    "loops": [],
+    "note": "a Gr\u00fcbler/Kutzbach COUNT over rigid groups with axes taken as labelled in each joint frame \u2014 NOT a rank test: parallel axes, singularities, single-slide droop and the consistency of closed loops are invisible to it (loops are listed, not solved); parallel full fixes on one body pair are reported as over_constrained, not hidden",
+    "ok": true,
+    "over_constrained": [],
+    "redundant_pairs": [],
+    "under_constrained": [],
+    "valid_joint_count": 4
+  },
+  "freecad_remaining_dof": null,
+  "bom_identity_by_label": {
+    "extrusion-2020-L300": "extrusion-2020-L300",
+    "bracket-inner-20": "bracket-inner-20",
+    "bracket-inner-001": "bracket-inner-20",
+    "tnut-sliding-slot6-M4": "tnut-sliding-slot6-M4",
+    "tnut-sliding-slot6-M001": "tnut-sliding-slot6-M4",
+    "tnut-sliding-slot6-M002": "tnut-sliding-slot6-M4",
+    "tnut-sliding-slot6-M003": "tnut-sliding-slot6-M4",
+    "iso4762-M4x10": "iso4762-M4x10",
+    "iso4762-M4x001": "iso4762-M4x10",
+    "iso4762-M4x002": "iso4762-M4x10",
+    "iso4762-M4x003": "iso4762-M4x10"
+  },
+  "dof_note": "solve return is recorded; no remaining-DOF Python API was found; do not equate success with zero DOF",
+  "bom_cells": {
+    "A1": "Index",
+    "B1": "Name",
+    "C1": "Quantity",
+    "A2": "1",
+    "B2": "extrusion-2020-L300",
+    "C2": "1",
+    "A3": "2",
+    "B3": "bracket-inner-20",
+    "C3": "1",
+    "A4": "3",
+    "B4": "bracket-inner-001",
+    "C4": "1",
+    "A5": "4",
+    "B5": "tnut-sliding-slot6-M4",
+    "C5": "1",
+    "A6": "5",
+    "B6": "tnut-sliding-slot6-M001",
+    "C6": "1",
+    "A7": "6",
+    "B7": "tnut-sliding-slot6-M002",
+    "C7": "1",
+    "A8": "7",
+    "B8": "tnut-sliding-slot6-M003",
+    "C8": "1",
+    "A9": "8",
+    "B9": "iso4762-M4x10",
+    "C9": "1",
+    "A10": "9",
+    "B10": "iso4762-M4x001",
+    "C10": "1",
+    "A11": "10",
+    "B11": "iso4762-M4x002",
+    "C11": "1",
+    "A12": "11",
+    "B12": "iso4762-M4x003",
+    "C12": "1"
+  },
+  "polari_bom": {
+    "bulk_failure_mode_refs_json": "[]",
+    "declared_level": "assembly",
+    "display_name": "mfx-1: 2020 beam + 2 inner brackets",
+    "functional_ref": "",
+    "genealogy_ref": "",
+    "is_prior": true,
+    "members_json": "[{\"ref\": \"pc-mech-extrusion-2020-L300\", \"kind\": \"component\", \"quantity\": 1}, {\"ref\": \"pc-mech-bracket-inner-20\", \"kind\": \"component\", \"quantity\": 2}, {\"ref\": \"pc-mech-tnut-sliding-slot6-M4\", \"kind\": \"component\", \"quantity\": 4}, {\"ref\": \"pc-mech-iso4762-M4x10\", \"kind\": \"component\", \"quantity\": 4}]",
+    "name": "node-mfx-1",
+    "notes": "members = the BOM of mfx-1 (no BOM row in mech, D-mxc-8); quantities summed from the instances",
+    "provenance_id": "mxc-2"
+  },
+  "step_volume_mm3": 62522.6610273234,
+  "sum_part_volume_mm3": 62522.661027324124,
+  "limitations": [
+    "Cosmetic screw threads; screw end/head chamfers and finishing fillets unmodelled",
+    "Bracket is an L footprint reconstructed from dims; needs upstream geometry verification",
+    "T-nut bore uses nominal diameter; no modeled internal thread",
+    "Native placement rows preserved, including their unresolved frame conventions",
+    "No workbench volume equivalence or GUI acceptance claimed"
+  ],
+  "bom_comparison": {
+    "polari": {
+      "extrusion-2020-L300": 1,
+      "bracket-inner-20": 2,
+      "tnut-sliding-slot6-M4": 4,
+      "iso4762-M4x10": 4
+    },
+    "freecad": {
+      "extrusion-2020-L300": 1,
+      "bracket-inner-20": 2,
+      "tnut-sliding-slot6-M4": 4,
+      "iso4762-M4x10": 4
+    },
+    "tolerance": 0,
+    "verdict": "pass",
+    "note": "Native BOM labels mapped through each part PolariVariant; FreeCAD makes duplicate labels unique."
+  }
+}
