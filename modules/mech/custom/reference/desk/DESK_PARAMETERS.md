@@ -42,7 +42,7 @@ CUT_LIST profile labels follow that same selector. Upper rails align with the
 leg tops; the 2040 cross rails use their 40-mm vertical section for placement.
 
 The explicit list exporter enforces these domains and checks coupled cassette,
-drawer, slide and bin clearances before writing either CSV. It also rejects null
+drawer, slide and bin clearances before writing the CSVs. It also rejects null
 or invalid final manufacturing shapes and positive print quantities that differ
 from modeled solid counts. A refusal leaves existing CSVs untouched.
 `desk_validation_probe.py` exercises six invalid parameter combinations, a null
@@ -58,8 +58,7 @@ not live files: import `desk_proto` in FreeCAD's Python console and call
 the build asserts its sum equals the native profile shapes' longitudinal lengths.
 `PRINT_LIST.csv` currently includes shells, fronts, baseplates, and runner demand;
 zero quantities mean not selected. It includes actual 1×1 bins: quantity
-`GridX*GridY*CassetteRows` is checked against their modeled solid count. Plywood panel cutting is not covered by the profile
-cut list. The runner's UHMWPE print process is unresolved, not a manufacturing
+`GridX*GridY*CassetteRows` is checked against their modeled solid count. Panel blanks are listed separately in `PANEL_LIST.csv`. The runner's UHMWPE print process is unresolved, not a manufacturing
 recommendation.
 
 Remaining E requirements: brackets and T-nuts with actual
@@ -76,3 +75,19 @@ native plate's pockets. The generator verifies bin/plate and bin/shell overlap
 volumes ≤1e-7 mm³ and nonnegative vertical gap to the next row for each edit
 scenario. This is limited geometric clearance evidence, not a fit, loading or
 fabrication certification for the remaining desk components.
+
+
+`PANEL_LIST.csv` includes the desktop in the selected birch-plywood/MDF material,
+two cassette-side blanks, and (when BoxMaterial=1) five plywood panels per
+drawer. The cassette sides use birch plywood as an explicit prototype choice;
+their thickness is CassetteMargin, not a measured stock thickness. Drawer panels
+use a full-footprint bottom, two full-depth sides above the bottom, and two ends
+between the sides. The sum of their blank volumes must equal the modeled shell
+volume. Dimensions come from the native box features and current spreadsheet;
+changing rows, wall material, grid or desktop dimensions updates the export.
+Printed drawer fronts remain in PRINT_LIST for either shell material.
+
+These are rectangular blanks without kerf, grain orientation, joinery allowances,
+holes or fastening design. They complete the panel quantities for the present
+geometry, not a fabrication-ready cutting plan. A material switch changes the
+specification; no material strength or mass certification is implied.

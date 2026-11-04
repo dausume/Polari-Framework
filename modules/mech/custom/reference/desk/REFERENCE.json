@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-04T14:33:02.418842+00:00",
+  "date": "2026-11-04T14:42:26.712488+00:00",
   "dependencies_sha256": {
     "desk_validation.py": "511660614e93a041ec9c10bb7283eeb6990247847d0cb0c625e4629ea9bd9879",
     "native_extrusions.py": "d78b729fd68b82fe594b7c50e6467fdfe7959a66525e4965faf69c28da5c0301",
@@ -17,20 +17,24 @@
   ],
   "files": {
     "COMPARE.json": {
-      "bytes": 16285,
-      "sha256": "2f127027f290b78a1db183dddedb22be9e0ff95dc796ae4ec0e87264660d7798"
+      "bytes": 22830,
+      "sha256": "cc5343533e2a0aa77e180db0079bfd0efb7d0d419162f20f81709d65e6685785"
     },
     "CUT_LIST.csv": {
       "bytes": 444,
       "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+    },
+    "PANEL_LIST.csv": {
+      "bytes": 247,
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae"
     },
     "PRINT_LIST.csv": {
       "bytes": 168,
       "sha256": "8c71946ed62dcd44c630f125b6794c9a5c3e0b3ca5c6a82e2a9dc7b64a5d6de9"
     },
     "desk-proto.FCStd": {
-      "bytes": 484562,
-      "sha256": "a8771741c5f65c8b9a38df10da922629db1bd5443a6e10a1e893484cd4bb59bb"
+      "bytes": 484332,
+      "sha256": "214921634c6470d188f6a2ff6aebf357f9500037264b441b349cd9380b8e4e4b"
     },
     "desk-proto.step": {
       "bytes": 4951651,
@@ -42,5 +46,5 @@
   "gridfinity_workbench_commit": "6caeb02812bf3b389110c205c6fd48638353e957",
   "input_sha256": "78882a6a5b0e7a153bfd31016dcff4804fb5d681431e502d719f7b030e966a0c",
   "machine": "dausume-DNB20-series",
-  "script_sha256": "a2b989d4ca6984881bcf84cbae1b53ca19ec4e397e74378de7365322dc179c99"
+  "script_sha256": "6729b3d22438b250ecf7e51742337fdaa6484c1201d0b0fb7037d8e8a82b7d0e"
 }
