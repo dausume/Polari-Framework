@@ -510,7 +510,45 @@ if _pairs is not None:
           and rr1['valid_joint_count'] == 4, extra=str(rr1))
     cr1 = check_assembly(_asm(mr, 'mfx-1'), mr)
     check('real seeds: legacy mfx-1 screw/nut stacks conflict with four integrated-grub joints',
-          len(cr1) == 4 and all(c['kind'] == 'wrong_pairing' and 'integrated female threads' in json.loads(c['detail_json'])['why'] for c in cr1), extra=str(cr1))
+          sum('integrated female threads' in json.loads(c['detail_json'])['why'] for c in cr1) == 4, extra=str(cr1))
+    profile_conflicts = [c for c in cr1 if json.loads(c['detail_json']).get('axis') == 'source_profile']
+    check('real seeds: four bracket legs additionally refuse E2020 against cited E2020t requirement',
+          len(cr1) == 8 and len(profile_conflicts) == 4
+          and all(json.loads(c['detail_json'])['actual'] == 'E2020' for c in profile_conflicts))
+    from mech.custom.fit_checks import feature_axis_requirements
+    leg = mr.objectTables['MechFeature']['bracket-inner-20:leg:0']
+    matching = mr.objectTables['MechPartVariant']['extrusion-2020t-L300']
+    check('exact source profile satisfies identity requirement without changing coarse lookup',
+          feature_axis_requirements(leg, matching)[0]['ok'] is True)
+    check('missing source profile is unassessed, not a fit pass',
+          feature_axis_requirements(leg, {})[0]['ok'] is None)
+    leg40 = mr.objectTables['MechFeature']['bracket-inner-40:leg:0']
+    profile40 = mr.objectTables['MechPartVariant']['extrusion-4040-L300']
+    check('40-series bracket also retains cited E4040t rather than accepting E4040 by series',
+          feature_axis_requirements(leg40, profile40)[0]['ok'] is False
+          and feature_axis_requirements(leg40, profile40)[0]['allowed'] == ['E4040t'])
+    reversed_mates = copy.deepcopy(mr)
+    for joint in reversed_mates.objectTables['MechJoint'].values():
+        if joint.assembly_ref == 'mfx-1':
+            joint.instance_a, joint.instance_b = joint.instance_b, joint.instance_a
+            joint.feature_a, joint.feature_b = joint.feature_b, joint.feature_a
+    reversed_conflicts = check_assembly(_asm(reversed_mates, 'mfx-1'), reversed_mates)
+    check('profile constraints are enforced with joint sides reversed',
+          sum(json.loads(c['detail_json']).get('axis') == 'source_profile' for c in reversed_conflicts) == 4)
+    missing_profile = copy.deepcopy(mr)
+    missing_profile.objectTables['MechPartVariant']['extrusion-2020-L300'].axis_values_json = '{}'
+    missing_conflicts = [c for c in check_assembly(_asm(missing_profile, 'mfx-1'), missing_profile)
+                         if json.loads(c['detail_json']).get('axis') == 'source_profile']
+    check('assembly reports missing profile identities as four unassessed warnings',
+          len(missing_conflicts) == 4 and all(c['severity'] == 'warning'
+              and json.loads(c['detail_json'])['ok'] is None for c in missing_conflicts))
+    swapped = copy.deepcopy(mr)
+    for instance in swapped.objectTables['MechPartInstance'].values():
+        if instance.variant_ref == 'extrusion-2020-L300':
+            instance.variant_ref = 'extrusion-2020t-L300'
+    swapped_conflicts = check_assembly(_asm(swapped, 'mfx-1'), swapped)
+    check('assembly walker removes only profile failures when matching profile is selected',
+          len(swapped_conflicts) == 4 and not any(json.loads(c['detail_json']).get('axis') for c in swapped_conflicts))
     cr2 = check_assembly(_asm(mr, 'mfx-2'), mr)
     check('real seeds: check_assembly(mfx-2) -> 0 conflicts',
           cr2 == [], extra=str(cr2))
