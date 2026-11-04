@@ -1,0 +1,135 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "model_sha256": "6278a78ef0c0ada4077b1ddbbb7bfbbff2881ab684c1b9e0724faa657642a760",
+  "native_overlapping_pairs": 3,
+  "overlap_tolerance_mm3": 1e-07,
+  "pair_samples": 260,
+  "pairs": {
+    "baseplate / cabinet": {
+      "a": "baseplate",
+      "b": "cabinet",
+      "first_overlap_travel_mm": 0.0,
+      "last_overlap_travel_mm": 250.00000000000009,
+      "max_overlap_mm3": 108.16771311003203,
+      "min_gap_mm": 0.0,
+      "overlapping_samples": 26,
+      "representation": "native-solid-pair",
+      "samples": 26
+    },
+    "baseplate / drawer-box": {
+      "a": "baseplate",
+      "b": "drawer-box",
+      "first_overlap_travel_mm": 0.0,
+      "last_overlap_travel_mm": 250.00000000000009,
+      "max_overlap_mm3": 98.65500000000155,
+      "min_gap_mm": 0.0,
+      "overlapping_samples": 26,
+      "representation": "native-solid-pair",
+      "samples": 26
+    },
+    "baseplate / slide-left": {
+      "a": "baseplate",
+      "b": "slide-left",
+      "first_overlap_travel_mm": null,
+      "last_overlap_travel_mm": null,
+      "max_overlap_mm3": 0.0,
+      "min_gap_mm": 1.5,
+      "overlapping_samples": 0,
+      "representation": "includes-slide-envelope",
+      "samples": 26
+    },
+    "baseplate / slide-right": {
+      "a": "baseplate",
+      "b": "slide-right",
+      "first_overlap_travel_mm": 0.0,
+      "last_overlap_travel_mm": 250.00000000000009,
+      "max_overlap_mm3": 132.61975000000555,
+      "min_gap_mm": 0.0,
+      "overlapping_samples": 26,
+      "representation": "includes-slide-envelope",
+      "samples": 26
+    },
+    "cabinet / drawer-box": {
+      "a": "cabinet",
+      "b": "drawer-box",
+      "first_overlap_travel_mm": 0.0,
+      "last_overlap_travel_mm": 250.00000000000009,
+      "max_overlap_mm3": 5685.561438506941,
+      "min_gap_mm": 0.0,
+      "overlapping_samples": 26,
+      "representation": "native-solid-pair",
+      "samples": 26
+    },
+    "cabinet / slide-left": {
+      "a": "cabinet",
+      "b": "slide-left",
+      "first_overlap_travel_mm": null,
+      "last_overlap_travel_mm": null,
+      "max_overlap_mm3": 0.0,
+      "min_gap_mm": 2.5,
+      "overlapping_samples": 0,
+      "representation": "includes-slide-envelope",
+      "samples": 26
+    },
+    "cabinet / slide-right": {
+      "a": "cabinet",
+      "b": "slide-right",
+      "first_overlap_travel_mm": null,
+      "last_overlap_travel_mm": null,
+      "max_overlap_mm3": 0.0,
+      "min_gap_mm": 2.5,
+      "overlapping_samples": 0,
+      "representation": "includes-slide-envelope",
+      "samples": 26
+    },
+    "drawer-box / slide-left": {
+      "a": "drawer-box",
+      "b": "slide-left",
+      "first_overlap_travel_mm": null,
+      "last_overlap_travel_mm": null,
+      "max_overlap_mm3": 0.0,
+      "min_gap_mm": 22.5,
+      "overlapping_samples": 0,
+      "representation": "includes-slide-envelope",
+      "samples": 26
+    },
+    "drawer-box / slide-right": {
+      "a": "drawer-box",
+      "b": "slide-right",
+      "first_overlap_travel_mm": 0.0,
+      "last_overlap_travel_mm": 250.00000000000009,
+      "max_overlap_mm3": 1714.4999999999927,
+      "min_gap_mm": 0.0,
+      "overlapping_samples": 26,
+      "representation": "includes-slide-envelope",
+      "samples": 26
+    },
+    "slide-left / slide-right": {
+      "a": "slide-left",
+      "b": "slide-right",
+      "first_overlap_travel_mm": null,
+      "last_overlap_travel_mm": null,
+      "max_overlap_mm3": 0.0,
+      "min_gap_mm": 45.0,
+      "overlapping_samples": 0,
+      "representation": "includes-slide-envelope",
+      "samples": 26
+    }
+  },
+  "position_samples": 26,
+  "scope": "Saved row placements and native drawer dimensional knobs; slide envelopes are not raceways. Discrete samples, not continuous swept-volume or remaining-DOF evidence.",
+  "step_mm": 10,
+  "travel_mm": [
+    0,
+    250
+  ]
+}

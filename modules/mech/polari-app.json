@@ -119,7 +119,8 @@
    "custom/freecad/bracket_probe",
    "custom/freecad/screw_reproduction_probe",
    "custom/freecad/comparison_matrix",
-   "custom/freecad/bracket_slot_fit"
+   "custom/freecad/bracket_slot_fit",
+   "custom/freecad/mfx3_fit_probe"
   ]
  },
  "classes": [

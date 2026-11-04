@@ -15,7 +15,7 @@ PYTHONPATH=.:modules python3 -m mech.custom.freecad.comparison_matrix
 | Row | mfx-1 | mfx-2 | mfx-3 |
 |---|---|---|---|
 | DOF | unverified | unverified | unverified |
-| Fit | diverges | diverges | unverified |
+| Fit | diverges | diverges | diverges |
 | Motion | no case | no case | 3 formulas match over 16 frames each |
 | Mass | no load counterpart | no load counterpart | different scope |
 | BOM | matches | matches | matches |
@@ -32,6 +32,11 @@ knob. These are different scopes; replacing the aggregate with shell mass would
 discard other components. Fit overlaps include nominal thread representations
 and simplified slide envelopes, so raw overlap counts are not all classified as
 physical collisions.
+
+The mfx-3 fit row now includes `mfx-3/fit`: three native-solid pairs overlap
+through all 26 sampled travel positions from 0 to 250 mm, independently of the
+slide-envelope overlaps. Polari's named row fit analysis reports zero conflicts.
+This establishes a discrepancy in the underdefined fixture, not slide defects.
 
 Current variant snapshots match all three measured input snapshots. Two matrix
 generations produce identical bytes. Acceptance remains incomplete: there is no

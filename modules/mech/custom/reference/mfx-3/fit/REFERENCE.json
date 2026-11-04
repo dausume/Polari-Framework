@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-04T15:45:32.443169+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": {
+      "bytes": 4017,
+      "sha256": "e1cc658fd6b8f318b0accd0890b91835295d120b5b054c365af8b74ce248cc6a"
+    },
+    "samples.csv": {
+      "bytes": 16001,
+      "sha256": "9d246fb3915378324fd43c3c76fae66b6c8067d1994475c8bce4c735de022b7b"
+    }
+  },
+  "gui_verified": false,
+  "machine": "dausume-DNB20-series",
+  "model_sha256": "6278a78ef0c0ada4077b1ddbbb7bfbbff2881ab684c1b9e0724faa657642a760",
+  "motion_helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
+  "script_sha256": "e7b1f1a4e61b37fc48ebf7b9039edc3585a75974003ad47e0e23b1953a99952c"
+}

@@ -23,12 +23,14 @@
     "mfx-3/INPUT.json": "8e2490306d3892b6678637a5fe548ce40ce4220ebad8d4acc56e2fb6c435d5ef",
     "mfx-3/POLARI_COMPARE.json": "a3880977a645f5148ee1a935efd09ac5b472f3ea8226ed6723174cb79155e053",
     "mfx-3/REFERENCE.json": "cd04977db66964117af187d456d1e0932f98120f7c0a80ca1e5ffb41a2d8ba74",
+    "mfx-3/fit/COMPARE.json": "e1cc658fd6b8f318b0accd0890b91835295d120b5b054c365af8b74ce248cc6a",
+    "mfx-3/fit/REFERENCE.json": "9b8bbfc812fc918dd96972636dbae545dc2e0dfd09cb1fc4db7a44ec57105c6e",
     "mfx-3/motion-0.csv": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
     "mfx-3/motion-1.csv": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
     "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
     "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
   },
-  "generator_sha256": "0bbe8e0124c8cde68db889525137269555ee9d0a7519625f704f2962b8c4fbed",
+  "generator_sha256": "1c3e251b7a2124d94f3c30c4cacf7a99a4baae6acf0d1fa142d9006ed1f4490c",
   "negative_control": {
     "equivalence": "No cross-engine equivalence claimed: this coupon tests legacy clearance; current Polari bracket is threaded and rejects the old fixture fastening mode.",
     "expected": "M4 clear; M5 interferes",
