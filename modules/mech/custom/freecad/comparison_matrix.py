@@ -98,6 +98,16 @@ def build(output=None):
                             {'loaded_total_kg':motion['loaded_resultant']['total_mass_kg'],'aggregate_box_knob_kg':mass['polari_box_load_kg']},None,'different-scope',
                             'FreeCAD measures the 3-mm PLA shell only. Polari load includes box/front/baseplate aggregate and eight loaded bins; do not replace its 1.2-kg aggregate with shell mass.',
                             ['mfx-3/COMPARE.json','mfx-3/POLARI_COMPARE.json'])
+            shell=read('mfx-3/shell-load/COMPARE.json')
+            shell_ref=read('mfx-3/shell-load/REFERENCE.json')
+            shell_input=read('mfx-3/shell-load/INPUT.json')
+            from mech.mech_motion_seed import SEED_MECH_LOAD_CASES
+            assert shell_input==next(c for c in SEED_MECH_LOAD_CASES if c['name']=='mfx-3-shell-derived')
+            assert shell_ref['files']['COMPARE.json']['sha256']==dependencies['mfx-3/shell-load/COMPARE.json']
+            assert shell_ref['input_sha256']==dependencies['mfx-3/shell-load/INPUT.json']
+            assert shell_ref['model_sha256']==model_sha
+            rows['mass']['shell_only_load_case']=shell
+            rows['mass']['evidence'].append('mfx-3/shell-load/COMPARE.json')
         else:
             rows['motion']=row(None,None,None,'no-freecad-form','This fixed fixture has no motion case; required prescribed/force cases belong to mfx-3.',[])
             rows['mass']=row(None,None,None,'no-freecad-form','No load-case mass counterpart is declared for this static fixture. The specified shell/load comparison belongs to mfx-3.',[])

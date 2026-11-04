@@ -6,7 +6,7 @@
     "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
     "mech_catalog_seed.py": "a14b63d40c45387f138a884e290b84955732c2dc7b57bbbbc912424d83dddf4f",
     "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
-    "mech_motion_seed.py": "571d65d74e445ab00f4ce38e7b58c23f6650110931f26492a76b0f82aa2a1f94"
+    "mech_motion_seed.py": "c8b154bd837504de7452f12f3410a932beefb9964596e81eef21c670d6169d5e"
   },
   "current_variant_snapshot_matches_measured_input": true,
   "evidence_sha256": {
@@ -29,9 +29,12 @@
     "mfx-3/motion-0.csv": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
     "mfx-3/motion-1.csv": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
     "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
+    "mfx-3/shell-load/COMPARE.json": "13cb7f6adfa5201e37828a606aa430b5de2b74f4dca683359bcd4e28234a0582",
+    "mfx-3/shell-load/INPUT.json": "0706bd5cbc4647c4eb36e7498cf3b378b2e8e723fd1bebca7789bc0ad42fb7e0",
+    "mfx-3/shell-load/REFERENCE.json": "a145650effec12bb06de5f79e4dd55c54d3892e014bf1ceb4f0e972c02cb9687",
     "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
   },
-  "generator_sha256": "8f62ad27ce9d5cb9537bd19b7cceec4842a222855d16bdfe55cc6efae98f5315",
+  "generator_sha256": "7e629e51345acb60465f256b2fa3c36af6e0eef9f2f17f2c63dde98e3026e4f3",
   "rows": {
     "bom": {
       "evidence": [

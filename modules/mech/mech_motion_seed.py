@@ -68,7 +68,28 @@ _BOX = {'instance': 'drawer-box', 'kind': 'mass', 'value': BOX_MASS_KG,
         'point_json': {'x_mm': -125.0, 'y_mm': 0.0, 'z_mm': 10.0},
         'basis': 'knob — printed box + front + baseplate, COM mid-depth'}
 
+# CX-035 shell-only derivation; _BOX includes front and baseplate and stays a knob.
+SHELL_VOLUME_MM3 = 90.0 * 45.0 * 300.0 - 84.0 * 42.0 * 294.0
+SHELL_DENSITY_KG_M3 = 1240.0  # MechMaterialOption:pla, textbook-prior
+SHELL_MASS_KG = SHELL_VOLUME_MM3 * SHELL_DENSITY_KG_M3 / 1e9
+SHELL_CENTROID_HEIGHT_MM = (90*45*300*22.5 - 84*42*294*24.0) / SHELL_VOLUME_MM3
+SHELL_REFERENCE = 'custom/reference/mfx-3/REFERENCE.json'
+SHELL_REFERENCE_SHA256 = 'cd04977db66964117af187d456d1e0932f98120f7c0a80ca1e5ffb41a2d8ba74'
+_SHELL = {'instance': 'drawer-box', 'kind': 'mass', 'value': SHELL_MASS_KG,
+          'point_json': {'x_mm': -150.0, 'y_mm': 0.0, 'z_mm': SHELL_CENTROID_HEIGHT_MM},
+          'basis': 'derived', 'source_reference': SHELL_REFERENCE,
+          'source_sha256': SHELL_REFERENCE_SHA256,
+          'derivation': {'volume_mm3': SHELL_VOLUME_MM3, 'density_kg_m3': SHELL_DENSITY_KG_M3,
+                         'material_ref': 'MechMaterialOption:pla', 'density_basis': 'textbook-prior',
+                         'formula': '(90*45*300 - 84*42*294) * 1240 / 1e9',
+                         'scope': '3-mm open-top PLA shell only; load frame x outward from front, y across width, z vertical'}}
+
 SEED_MECH_LOAD_CASES = [
+    {
+        'name': 'mfx-3-shell-derived', 'assembly_ref': ASSEMBLY,
+        'loads_json': json.dumps([_SHELL]), 'resultant_json': '{}',
+        'notes': 'CX-035 derived native shell mass only; excludes front, plate, slides and bins; does not replace aggregate cases',
+    },
     {
         'name': 'mfx-3-empty', 'assembly_ref': ASSEMBLY,
         'loads_json': json.dumps([_BOX]), 'resultant_json': '{}',

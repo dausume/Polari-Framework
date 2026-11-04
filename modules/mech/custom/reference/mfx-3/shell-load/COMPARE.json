@@ -1,0 +1,35 @@
+{
+  "centroid": {
+    "freecad_load_frame_mm": {
+      "x_mm": -150.0,
+      "y_mm": -7.105427357601002e-15,
+      "z_mm": 13.747873633049831
+    },
+    "polari_mm": {
+      "x_mm": -150.0,
+      "y_mm": 0.0,
+      "z_mm": 13.747873633049817
+    },
+    "tolerance_mm": 1e-07,
+    "verdict": "match"
+  },
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "gui_verified": false,
+  "load_case": "mfx-3-shell-derived",
+  "mass": {
+    "freecad_kg": 0.22043232000000004,
+    "polari_kg": 0.22043232,
+    "tolerance_kg": 1e-12,
+    "verdict": "match"
+  },
+  "scope": "Shell only; 1240 kg/m3 is a textbook prior, not measured density. No aggregate load or fixture placement correction."
+}
