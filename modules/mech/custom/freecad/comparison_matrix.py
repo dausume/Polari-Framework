@@ -71,7 +71,7 @@ def build(output=None):
         else:
             pairs=m['pair_geometry'];physical.update(overlapping_pair_count=sum(p['overlap_mm3']>1e-7 for p in pairs),
                 max_overlap_mm3=max((p['overlap_mm3'] for p in pairs),default=0),pair_checks=pairs)
-            fit_reason=('Legacy cap-screw/T-nut stacks conflict with corrected threaded brackets; nominal-thread overlaps and unresolved placements require physical interpretation.' if short=='mfx-1' else
+            fit_reason=('Legacy cap-screw/T-nut stacks and E2020 profiles violate the corrected bracket requirements (integrated grub screws and source E2020t); nominal-thread overlaps and unresolved placements require physical interpretation.' if short=='mfx-1' else
                         'Slide envelopes and row placements are not resolved raceway/mounting geometry. Overlap counts alone cannot establish physical fit.')
             fit_verdict='diverges' if f['polari_fit']['conflict_count'] else 'unverified'
         rows['fit']=row(physical,f['polari_fit'],{'overlap_mm3':1e-7,'gap_mm':1e-7,'expected_conflicts':0},fit_verdict,fit_reason,[short+'/COMPARE.json'])

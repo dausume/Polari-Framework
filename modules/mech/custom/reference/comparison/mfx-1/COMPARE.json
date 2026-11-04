@@ -1,10 +1,10 @@
 {
   "acceptance_complete": false,
   "assembly": "mfx-1",
-  "current_geometry_dims_and_features_match_measured_input": true,
+  "current_geometry_dims_and_features_match_measured_input": false,
   "current_seed_sha256": {
     "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
-    "mech_catalog_seed.py": "14a22539bfb829d0b734cf360e9bdb172932d50502602e34dae09c6ca2c83b87",
+    "mech_catalog_seed.py": "a14b63d40c45387f138a884e290b84955732c2dc7b57bbbbc912424d83dddf4f",
     "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
     "mech_motion_seed.py": "571d65d74e445ab00f4ce38e7b58c23f6650110931f26492a76b0f82aa2a1f94"
   },
@@ -31,7 +31,7 @@
     "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
     "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
   },
-  "generator_sha256": "5949e3e855aa5cafbc917fe2fb3d42b75205fb87e06e4c2b75269331bcef1dbe",
+  "generator_sha256": "8f62ad27ce9d5cb9537bd19b7cceec4842a222855d16bdfe55cc6efae98f5315",
   "negative_control": {
     "equivalence": "No cross-engine equivalence claimed: this coupon tests legacy clearance; current Polari bracket is threaded and rejects the old fixture fastening mode.",
     "expected": "M4 clear; M5 interferes",
@@ -483,13 +483,29 @@
           }
         },
         "assembly": "mfx-1",
-        "conflict_count": 4,
+        "conflict_count": 8,
         "conflicts": [
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J1\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J1:mate-axis:bracket-inner-20:leg:0:source_profile",
+            "notes": "",
+            "severity": "error"
+          },
           {
             "assembly_ref": "mfx-1",
             "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
             "kind": "wrong_pairing",
             "name": "mfx-1:mfx-1:J1:fastening-mode",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J2\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J2:mate-axis:bracket-inner-20:leg:1:source_profile",
             "notes": "",
             "severity": "error"
           },
@@ -503,9 +519,25 @@
           },
           {
             "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J3\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J3:mate-axis:bracket-inner-20:leg:0:source_profile",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
             "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
             "kind": "wrong_pairing",
             "name": "mfx-1:mfx-1:J3:fastening-mode",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J4\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J4:mate-axis:bracket-inner-20:leg:1:source_profile",
             "notes": "",
             "severity": "error"
           },
@@ -520,7 +552,7 @@
         ],
         "ok": true
       },
-      "reason": "Legacy cap-screw/T-nut stacks conflict with corrected threaded brackets; nominal-thread overlaps and unresolved placements require physical interpretation.",
+      "reason": "Legacy cap-screw/T-nut stacks and E2020 profiles violate the corrected bracket requirements (integrated grub screws and source E2020t); nominal-thread overlaps and unresolved placements require physical interpretation.",
       "tolerance": {
         "expected_conflicts": 0,
         "gap_mm": 1e-07,

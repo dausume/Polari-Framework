@@ -98,7 +98,8 @@ check('mfx-1 mobility 0, nothing under-constrained', d1['ok'] and d1['assembly_m
 d3 = call_analysis(mgr, 'mech-assembly-dof', {'assembly': 'mfx-3-drawer-cassette'})
 check('mfx-3 mobility 1 (the drawer along tz)', d3['ok'] and d3['assembly_mobility'] == 1, str(d3.get('assembly_mobility')))
 c1 = call_analysis(mgr, 'mech-assembly-check', {'assembly': 'mfx-1'})
-check('mfx-1 named analysis exposes four legacy fastening-mode conflicts', c1['ok'] and c1['conflict_count'] == 4 and all(c['kind'] == 'wrong_pairing' for c in c1['conflicts']),
+check('mfx-1 named analysis exposes four fastening and four profile conflicts', c1['ok'] and c1['conflict_count'] == 8 and all(c['kind'] == 'wrong_pairing' for c in c1['conflicts'])
+      and sum(json.loads(c['detail_json']).get('axis') == 'source_profile' for c in c1['conflicts']) == 4,
       str([c['kind'] for c in c1.get('conflicts', [])]))
 c3 = call_analysis(mgr, 'mech-assembly-check', {'assembly': 'mfx-3-drawer-cassette'})
 check('mfx-3 fit checks: no conflicts', c3['ok'] and c3['conflict_count'] == 0, str([c['kind'] for c in c3.get('conflicts', [])]))

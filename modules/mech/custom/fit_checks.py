@@ -168,6 +168,30 @@ def feature_pairing(feature_a, feature_b):
     return {'ok': True, 'why': ''}
 
 
+def feature_axis_requirements(feature, counterpart_variant):
+    """Separate from key/role lookup: cited feature constraints on mate axes.
+
+    Feature dims_json.mate_axes maps axis names to lists of allowed values;
+    counterpart values come from variant axis_values_json.
+    A missing axis is unassessed; a non-listed value fails the declared source
+    requirement. Passing says only that the identity requirement is satisfied,
+    not that placement, load capacity or geometric clearance is proven.
+    """
+    dims = loads(_g(feature, 'dims_json', '{}'), {})
+    requirements = dims.get('mate_axes', {})
+    axes = loads(_g(counterpart_variant, 'axis_values_json', '{}'), {})
+    results = []
+    for axis, allowed in requirements.items():
+        actual = axes.get(axis)
+        ok = None if actual is None else actual in allowed
+        results.append({'axis': axis, 'allowed': allowed, 'actual': actual,
+                        'ok': ok, 'basis': _g(feature, 'basis'),
+                        'why': ('mate axis %s is missing; requirement %s is unassessed' % (axis, allowed)
+                                if actual is None else
+                                'mate axis %s=%s; cited requirement %s' % (axis, actual, allowed))})
+    return results
+
+
 def grid_occupancy(plate_cells, bins):
     """plate_cells = (nx, ny); bins = [{'name', 'origin': (cx, cy),
     'cells': (nx, ny)}] in plate cell coordinates. -> {ok, overflow:
@@ -654,6 +678,18 @@ def check_assembly(assembly, manager):
                                       'feature_a': _g(j, 'feature_a'),
                                       'feature_b': _g(j, 'feature_b'),
                                       'why': pair['why']}))
+        for feature, mate_side in ((fa, 'instance_b'), (fb, 'instance_a')):
+            if feature is None:
+                continue
+            mate = instances.get(_g(j, mate_side))
+            variant = named(manager, 'MechPartVariant', _g(mate, 'variant_ref'))
+            for requirement in feature_axis_requirements(feature, variant):
+                if requirement['ok'] is not True:
+                    out.append(_conflict(a_name,
+                        f'{_g(j, "name")}:mate-axis:{_g(feature, "name")}:{requirement["axis"]}',
+                        'wrong_pairing', {'joint': _g(j, 'name'),
+                        'feature': _g(feature, 'name'), 'mate_variant': _g(mate, 'variant_ref'),
+                        **requirement}, severity='warning' if requirement['ok'] is None else 'error'))
         if _g(j, 'kind') == 'fixed':
             out.extend(check_fastened_joint(j, instances, manager, a_name))
     out.extend(check_grid(a_name, joints, instances, manager))

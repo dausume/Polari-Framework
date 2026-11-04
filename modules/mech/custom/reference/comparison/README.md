@@ -38,7 +38,11 @@ through all 26 sampled travel positions from 0 to 250 mm, independently of the
 slide-envelope overlaps. Polari's named row fit analysis reports zero conflicts.
 This establishes a discrepancy in the underdefined fixture, not slide defects.
 
-Current geometry dimensions and feature rows match all three measured inputs.
+Current geometry dimensions are preserved. The mfx-1 feature rows now add cited
+mate-axis constraints; its historical measured input remains unchanged. Its
+current named fit analysis reports four profile mismatches in addition to four
+fastening-mode conflicts. The full geometry-and-feature equality flag is therefore
+false for mfx-1; mfx-2/3 feature rows still match their measured inputs.
 Full variant metadata differs for mfx-1/3 because the extrusion source_profile
 selector was added; the exact changed fields are listed without overwriting the
 historical inputs. Two matrix generations produce identical bytes. Acceptance remains incomplete: there is no
