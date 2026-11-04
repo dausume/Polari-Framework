@@ -1,0 +1,63 @@
+{
+  "scope": "local shaft/hole clearance control using the actual mfx-1 native bracket solid; not the baseline world-space placement",
+  "measurements": [
+    {
+      "shaft_diameter_mm": 4,
+      "bracket_clearance_mm": 4.5,
+      "freecad_interference_mm3": 0.0,
+      "tolerance_mm3": 1e-08,
+      "verdict": "clear"
+    },
+    {
+      "shaft_diameter_mm": 5,
+      "bracket_clearance_mm": 4.5,
+      "freecad_interference_mm3": 17.534013997848025,
+      "tolerance_mm3": 1e-08,
+      "verdict": "interference"
+    }
+  ],
+  "expected": "M4 clear; M5 interferes",
+  "passed": true,
+  "polari": {
+    "change": "screw-1 variant M4x10 -> M5x10; bracket and T-nut remain M4",
+    "polari": {
+      "ok": true,
+      "assembly": "mfx-1",
+      "conflict_count": 3,
+      "conflicts": [
+        {
+          "name": "mfx-1:mfx-1:J1:thread",
+          "assembly_ref": "mfx-1",
+          "kind": "wrong_pairing",
+          "severity": "error",
+          "detail_json": "{\"joint\": \"mfx-1:J1\", \"screw\": \"screw-1\", \"nut\": \"tnut-1\", \"why\": \"key mismatch: \\\"M5x0.8\\\" vs \\\"M4x0.7\\\"\"}",
+          "notes": ""
+        },
+        {
+          "name": "mfx-1:mfx-1:J1:hole",
+          "assembly_ref": "mfx-1",
+          "kind": "clearance_hole_small",
+          "severity": "error",
+          "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"ok\": false, \"required\": 5.5, \"actual\": 4.5, \"series\": {\"fine\": 5.3, \"medium\": 5.5, \"coarse\": 5.8}, \"loose\": false}",
+          "notes": ""
+        },
+        {
+          "name": "mfx-1:mfx-1:J1:engagement",
+          "assembly_ref": "mfx-1",
+          "kind": "thread_engagement_short",
+          "severity": "error",
+          "detail_json": "{\"ok\": false, \"required\": 5.0, \"actual\": 4.7, \"factor\": 1.0, \"d\": 5.0, \"class\": \"steel\", \"basis\": \"shop rule of thumb (Machinery's Handbook order of magnitude): 1\\u00b7d steel-in-steel, 2\\u00b7d in aluminium, 2.5\\u00b7d in plastic \\u2014 a KNOB until a pull-out test replaces it\", \"joint\": \"mfx-1:J1\", \"screw\": \"screw-1\", \"nut\": \"tnut-1\", \"screw_length\": 10, \"stack\": 4.7, \"female_depth\": 4.7, \"class_basis\": \"family tnut-sliding default material steel_carbon (instance material_option_ref is '')\"}",
+          "notes": ""
+        }
+      ],
+      "_analysis": {
+        "name": "mech-assembly-check",
+        "callable": "mech.custom.analyses:assembly_check",
+        "params": {
+          "assembly": "mfx-1"
+        }
+      }
+    }
+  },
+  "polari_source_sha256": "a3880977a645f5148ee1a935efd09ac5b472f3ea8226ed6723174cb79155e053"
+}

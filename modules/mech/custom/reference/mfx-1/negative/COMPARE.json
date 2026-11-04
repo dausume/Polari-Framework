@@ -1,0 +1,21 @@
+{
+  "scope": "local shaft/hole clearance control using the actual mfx-1 native bracket solid; not the baseline world-space placement",
+  "measurements": [
+    {
+      "shaft_diameter_mm": 4,
+      "bracket_clearance_mm": 4.5,
+      "freecad_interference_mm3": 0.0,
+      "tolerance_mm3": 1e-08,
+      "verdict": "clear"
+    },
+    {
+      "shaft_diameter_mm": 5,
+      "bracket_clearance_mm": 4.5,
+      "freecad_interference_mm3": 17.534013997848025,
+      "tolerance_mm3": 1e-08,
+      "verdict": "interference"
+    }
+  ],
+  "expected": "M4 clear; M5 interferes",
+  "passed": true
+}
