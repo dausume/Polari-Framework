@@ -1,0 +1,120 @@
+{
+  "_analysis": {
+    "callable": "mech.custom.analyses:catalogue_variant",
+    "name": "mech-catalogue-variant",
+    "params": {
+      "variant": "iso4762-M4x10"
+    }
+  },
+  "features": [
+    {
+      "axis_json": [
+        0,
+        0,
+        -1
+      ],
+      "basis": "cited",
+      "dims_json": {
+        "L": 10,
+        "d": 4,
+        "pitch": 0.7,
+        "thread_length": 10
+      },
+      "dof_free_json": [
+        "rz"
+      ],
+      "extent_mm": 10,
+      "is_prior": true,
+      "key": "M4x0.7",
+      "kind": "thread",
+      "load_rating_json": {},
+      "name": "iso4762-M4x10:thread",
+      "notes": "helical: tz is coupled to rz by the pitch",
+      "origin_json": [
+        0,
+        0,
+        0
+      ],
+      "provenance_id": "mxc-1",
+      "role": "male",
+      "variant_ref": "iso4762-M4x10"
+    },
+    {
+      "axis_json": [
+        0,
+        0,
+        -1
+      ],
+      "basis": "derived",
+      "dims_json": {
+        "dk": 7,
+        "k": 4,
+        "normal_z": -1
+      },
+      "dof_free_json": [
+        "tx",
+        "ty",
+        "rz"
+      ],
+      "extent_mm": -1,
+      "is_prior": true,
+      "key": "plane",
+      "kind": "face",
+      "load_rating_json": {},
+      "name": "iso4762-M4x10:head-seat",
+      "notes": "",
+      "origin_json": [
+        0,
+        0,
+        0
+      ],
+      "provenance_id": "mxc-1",
+      "role": "plane",
+      "variant_ref": "iso4762-M4x10"
+    }
+  ],
+  "ok": true,
+  "variant": {
+    "axis_values_json": {
+      "drive": "hex socket",
+      "head_form": "cap",
+      "nominal_length": 10,
+      "standard": "ISO 4762",
+      "thread": "M4",
+      "thread_extent": "full"
+    },
+    "designation": "ISO 4762 M4x10",
+    "dims_json": {
+      "L": 10,
+      "P": 0.7,
+      "b": 20,
+      "d": 4,
+      "da": 4.7,
+      "dk_max": 7,
+      "ds_min": 3.82,
+      "dw": 6.53,
+      "e": 3.44,
+      "k": 4,
+      "lf": 0.6,
+      "r": 0.2,
+      "s_mean": 3.06,
+      "t": 2,
+      "v": 0.4,
+      "w": 1.4
+    },
+    "family_ref": "iso4762",
+    "interfaces_json": [
+      "iso4762-M4x10:thread",
+      "iso4762-M4x10:head-seat"
+    ],
+    "is_prior": true,
+    "item_ref": "",
+    "length_mm": 10,
+    "mass_g": -1,
+    "mass_g_basis": "undetermined",
+    "name": "iso4762-M4x10",
+    "notes": "",
+    "provenance_id": "mxc-1",
+    "size_key": "M4"
+  }
+}
