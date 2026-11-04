@@ -1,0 +1,36 @@
+{
+  "default": {
+    "bbox_mm": [
+      7.0,
+      7.0,
+      14.0
+    ],
+    "directional_shape_differences_mm3": [
+      0.0,
+      0.0
+    ],
+    "reference_volume_mm3": 257.8186891004943,
+    "volume_mm3": 257.81868910049417
+  },
+  "edited": {
+    "bbox_mm": [
+      7.0,
+      7.0,
+      16.0
+    ],
+    "directional_shape_differences_mm3": [
+      0.0,
+      0.0
+    ],
+    "reference_volume_mm3": 282.95143032921266,
+    "volume_mm3": 282.95143032921266
+  },
+  "gui_verified": false,
+  "normalization": "STEP FILE_NAME timestamp only; no geometric text rounding",
+  "pinned_smooth_workbench": {
+    "relative_volume_error": 7.1256372475754076e-12,
+    "tolerance": 0.01,
+    "volume_mm3": 257.81868909865705
+  },
+  "saved_reopened_edited": true
+}

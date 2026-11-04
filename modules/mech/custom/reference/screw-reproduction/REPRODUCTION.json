@@ -1,0 +1,19 @@
+{
+  "checks": {
+    "native-screw.step": {
+      "equal": true,
+      "sha256": [
+        "894eb1723d740c83599a2522ea879f31d7908bf27b54e3c61abd837e7ea48a84",
+        "894eb1723d740c83599a2522ea879f31d7908bf27b54e3c61abd837e7ea48a84"
+      ]
+    },
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "d42a61ef939b854f217d1112fb93d00e8dea19540498d08a8c5ea240cdfbcab1",
+        "d42a61ef939b854f217d1112fb93d00e8dea19540498d08a8c5ea240cdfbcab1"
+      ]
+    }
+  },
+  "gui_verified": false
+}

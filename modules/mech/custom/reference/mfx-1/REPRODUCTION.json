@@ -1,23 +1,25 @@
 {
-  "date": "2026-11-04T15:05:40.079184+00:00",
+  "date": "2026-11-04T15:11:44.621131+00:00",
   "clean_profile_repeat": {
     "mfx-1.step": {
-      "equal": false,
+      "equal": true,
       "sha256": [
-        "3f98ad19dff55a33198899834f298f7291db8a34706f92562a21f327d029855d",
-        "d20a0256e046c850d6bed042635715bd4e431ca793970b9d3383e6204bfc0903"
+        "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6",
+        "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6",
+        "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6"
       ]
     },
     "COMPARE.json": {
       "equal": true,
       "sha256": [
-        "0bfed8c9a8197501e86788fe3956121df79ef7951f5a6006a57099402dcd8707",
-        "0bfed8c9a8197501e86788fe3956121df79ef7951f5a6006a57099402dcd8707"
+        "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
+        "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690",
+        "4f0fc1fffee057afb873f964b86ef5e7b2db0e1b9ec8378c5f00439be901b690"
       ]
     }
   },
   "gui_verified": false,
-  "note": "Current source-derived brackets, legacy fasteners and placements retained; see COMPARE polari_fit conflicts. STEP equality reported without rounding geometry.",
+  "note": "Three clean-profile builds match. Native analytic screw CSG removes sketch-solver numerical residue without rounding STEP geometry. Four fixture fastening conflicts remain; no GUI acceptance.",
   "saved_bracket_edit": {
     "count": 2,
     "size_x_mm": 28,

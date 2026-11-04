@@ -9,14 +9,14 @@
   },
   "native_screw": {
     "helper": "custom/freecad/native_screws.py",
-    "sha256": "93a5d9686cd88d9766c88d6f15a026c0ee1766864a7a656cd11afab0e345447e",
+    "sha256": "3e27a9ab97a0761b7ff769d489b48ef3b4ccee93b50c201c46e057f074ff5016",
     "source": "../fasteners/SOURCE.json",
     "source_paths": [
       "FsFunctions/FSmakeCylinderHeadScrew.py",
       "screw_maker.py"
     ],
     "licence": "LGPL-2.0-or-later (individual source file headers)",
-    "scope": "Native sketch/revolution and CSG adaptation of smooth ISO4762 profile and drilled hex recess; no source proxy needed on reopen"
+    "scope": "Analytic cylinders/cones/tori and socket CSG reproduce the smooth WB profile; sketch implementation retained as comparison reference. No proxy or geometry-text rounding."
   },
   "native_bracket": {
     "helper": "custom/freecad/native_brackets.py",
