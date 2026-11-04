@@ -1,5 +1,5 @@
 {
-  "scope": "local shaft/hole clearance control using the actual mfx-1 native bracket solid; not the baseline world-space placement",
+  "scope": "standalone 10x10 clearance coupon; 4.5-mm hole is the legacy nominal+0.5 knob, not the corrected inner-bracket thread",
   "measurements": [
     {
       "shaft_diameter_mm": 4,
@@ -11,7 +11,7 @@
     {
       "shaft_diameter_mm": 5,
       "bracket_clearance_mm": 4.5,
-      "freecad_interference_mm3": 17.534013997848025,
+      "freecad_interference_mm3": 17.534013997848028,
       "tolerance_mm3": 1e-08,
       "verdict": "interference"
     }

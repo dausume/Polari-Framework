@@ -1,28 +1,28 @@
 {
-  "date": "2026-11-04T14:10:26.065365+00:00",
+  "date": "2026-11-04T15:05:40.079184+00:00",
   "clean_profile_repeat": {
     "mfx-1.step": {
       "equal": false,
       "sha256": [
-        "ceefd488ed76a54c49a279ae0f8957e881b8b1a9df4506a38d8d4967babf6668",
-        "b5a70bab704e1d7b6695928f52e1fe68da6804ae874dc30aa883ce5fb6e52f03"
+        "3f98ad19dff55a33198899834f298f7291db8a34706f92562a21f327d029855d",
+        "d20a0256e046c850d6bed042635715bd4e431ca793970b9d3383e6204bfc0903"
       ]
     },
     "COMPARE.json": {
       "equal": true,
       "sha256": [
-        "bbdd97d012378f1fb6b9c4ccfc2e931f90b49b53fd4390e81185dc105c795ed5",
-        "bbdd97d012378f1fb6b9c4ccfc2e931f90b49b53fd4390e81185dc105c795ed5"
+        "0bfed8c9a8197501e86788fe3956121df79ef7951f5a6006a57099402dcd8707",
+        "0bfed8c9a8197501e86788fe3956121df79ef7951f5a6006a57099402dcd8707"
       ]
     }
   },
   "gui_verified": false,
-  "native_mfx1_screws_saved_reopened_and_edited": {
-    "passed": true,
-    "shank_length_mm": 12,
-    "overall_height_mm": 16,
-    "count": 4,
-    "sketches_fully_constrained": true
+  "note": "Current source-derived brackets, legacy fasteners and placements retained; see COMPARE polari_fit conflicts. STEP equality reported without rounding geometry.",
+  "saved_bracket_edit": {
+    "count": 2,
+    "size_x_mm": 28,
+    "resulting_y_envelope_mm": 28,
+    "restored": true
   },
-  "note": "Native screw geometry passes the 1% smooth-WB volume gate, but mfx-1 STEP byte gate is still open: sketch/Boolean numerical residue varies around 1e-16 mm and 1e-32 direction components. Geometry text was not rounded to mask it. COMPARE is identical."
+  "all_sketches_fully_constrained": true
 }

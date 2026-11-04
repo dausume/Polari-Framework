@@ -6,13 +6,13 @@
     {
       "a": "beam",
       "b": "bracket-1",
-      "gap_mm": 40.01219330881976,
+      "gap_mm": 34.5,
       "overlap_mm3": 0.0
     },
     {
       "a": "beam",
       "b": "bracket-2",
-      "gap_mm": 240.00207467986658,
+      "gap_mm": 234.5,
       "overlap_mm3": 0.0
     },
     {
@@ -66,103 +66,103 @@
     {
       "a": "bracket-1",
       "b": "bracket-2",
-      "gap_mm": 174.0,
+      "gap_mm": 175.0,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "tnut-1",
-      "gap_mm": 5.3,
+      "gap_mm": 0.2999999999999847,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "tnut-2",
-      "gap_mm": 4.5,
-      "overlap_mm3": 0.0
+      "gap_mm": 0.0,
+      "overlap_mm3": 33.15999999999972
     },
     {
       "a": "bracket-1",
       "b": "tnut-3",
-      "gap_mm": 169.11738526833958,
+      "gap_mm": 175.50481474876977,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "tnut-4",
-      "gap_mm": 169.05990062696713,
+      "gap_mm": 175.5,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "screw-1",
-      "gap_mm": 6.0,
+      "gap_mm": 0.9999999999999858,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "screw-2",
-      "gap_mm": 6.521980144097343,
+      "gap_mm": 2.2874904371384956,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "screw-3",
-      "gap_mm": 170.6197941759959,
+      "gap_mm": 177.12572320192467,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-1",
       "b": "screw-4",
-      "gap_mm": 170.7879573886112,
+      "gap_mm": 177.07019124266748,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-2",
       "b": "tnut-1",
-      "gap_mm": 195.1017426882702,
+      "gap_mm": 189.52873133116256,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-2",
       "b": "tnut-2",
-      "gap_mm": 195.05191616592748,
+      "gap_mm": 189.5,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-2",
       "b": "tnut-3",
-      "gap_mm": 5.3,
+      "gap_mm": 0.2999999999999847,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-2",
       "b": "tnut-4",
-      "gap_mm": 4.5,
-      "overlap_mm3": 0.0
+      "gap_mm": 0.0,
+      "overlap_mm3": 33.159999999999734
     },
     {
       "a": "bracket-2",
       "b": "screw-1",
-      "gap_mm": 196.60398473127387,
+      "gap_mm": 191.03019615515208,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-2",
       "b": "screw-2",
-      "gap_mm": 196.7505713267053,
+      "gap_mm": 191.0651220863297,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-2",
       "b": "screw-3",
-      "gap_mm": 6.0,
+      "gap_mm": 0.9999999999999858,
       "overlap_mm3": 0.0
     },
     {
       "a": "bracket-2",
       "b": "screw-4",
-      "gap_mm": 6.521980144097343,
+      "gap_mm": 2.2874904371384956,
       "overlap_mm3": 0.0
     },
     {
@@ -348,22 +348,22 @@
     },
     "bracket-1": {
       "valid": true,
-      "volume_mm3": 1119.499459597296,
+      "volume_mm3": 1610.2819316056582,
       "solids": 1,
       "bbox_mm": [
-        26.0,
-        25.0,
-        4.7
+        25.00000000000001,
+        25.999999999999993,
+        10.000000000000014
       ]
     },
     "bracket-2": {
       "valid": true,
-      "volume_mm3": 1119.499459597296,
+      "volume_mm3": 1610.2819316056582,
       "solids": 1,
       "bbox_mm": [
-        26.0,
-        25.0,
-        4.7
+        25.00000000000001,
+        25.999999999999993,
+        10.000000000000014
       ]
     },
     "tnut-1": {
@@ -574,6 +574,52 @@
     "under_constrained": [],
     "valid_joint_count": 4
   },
+  "polari_fit": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_check",
+      "name": "mech-assembly-check",
+      "params": {
+        "assembly": "mfx-1"
+      }
+    },
+    "assembly": "mfx-1",
+    "conflict_count": 4,
+    "conflicts": [
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J1:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J2\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J2:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J3:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J4\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J4:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      }
+    ],
+    "ok": true
+  },
   "freecad_remaining_dof": null,
   "bom_identity_by_label": {
     "extrusion-2020-L300": "extrusion-2020-L300",
@@ -639,11 +685,12 @@
     "notes": "members = the BOM of mfx-1 (no BOM row in mech, D-mxc-8); quantities summed from the instances",
     "provenance_id": "mxc-2"
   },
-  "step_volume_mm3": 62500.40172302864,
-  "sum_part_volume_mm3": 62500.40172281515,
+  "step_volume_mm3": 63481.9666670448,
+  "sum_part_volume_mm3": 63481.96666683187,
   "limitations": [
     "Cosmetic screw threads; native smooth screw now includes end/head chamfers, fillets and drilled socket",
-    "Bracket is an L footprint reconstructed from dims; needs upstream geometry verification",
+    "Bracket is source-derived pre-tap body; internal helical threads are not modeled",
+    "Legacy cap screws and separate T-nuts conflict with integrated-grub brackets; fixture not physically accepted",
     "T-nut bore uses nominal diameter; no modeled internal thread",
     "Native placement rows preserved, including their unresolved frame conventions",
     "No workbench volume equivalence or GUI acceptance claimed"
