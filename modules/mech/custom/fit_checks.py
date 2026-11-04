@@ -282,7 +282,10 @@ def variant_params(variant):
     if 'thread_depth' not in out and dims.get('m') not in (None, -1):
         out.setdefault('thread_depth', dims['m'])        # a nut's height m (ISO 4032)
     if dims.get('screw_d') and dims.get('P'):
-        out.setdefault('hole_d', dims['screw_d'] + 0.5)  # bracket hole ≈ medium clearance
+        if dims.get('fastening_mode') == 'integrated-grub':
+            out.setdefault('thread', f"M{dims['screw_d']:g}x{dims['P']:g}")
+        else:
+            out.setdefault('hole_d', dims['screw_d'] + 0.5)  # outer bracket clearance approximation
     for k in ('grid_x', 'grid_y'):
         if axis.get(k) is not None:
             out.setdefault(k, axis[k])
@@ -432,6 +435,10 @@ def check_fastened_joint(joint, instances, manager, assembly_name):
             break
     cp = variant_params(named(manager, 'MechPartVariant',
                               _g(clamped, 'variant_ref'))) if clamped else {}
+    if cp.get('fastening_mode') == 'integrated-grub':
+        out.append(_conflict(assembly_name, f'{jn}:fastening-mode', 'wrong_pairing',
+                             {'joint': jn, 'part': _g(clamped, 'name'),
+                              'why': 'Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode'}))
     if cp.get('hole_d') is not None and d is not None:
         ch = clearance_hole(d, float(cp['hole_d']))
         if ch['ok'] is False:

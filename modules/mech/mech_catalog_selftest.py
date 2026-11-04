@@ -226,8 +226,14 @@ check('features_compatible is symmetric and ROLE_PAIRS has the five pairs of the
 check('the inner bracket rides two slot-B6/20 channels and takes M4 screws; the washer '
       'socket takes the M5 screw male',
       {f.key for f in feats_of('bracket-inner-20') if f.kind == 'slot'} == {'slot-B6/20'}
-      and {f.key for f in feats_of('bracket-inner-20') if f.kind == 'bore'} == {'M4x0.7'}
+      and {f.key for f in feats_of('bracket-inner-20') if f.kind == 'thread' and f.role == 'female'} == {'M4x0.7'}
       and check_pairing(mgr, 'iso7089-M5', 'bore', 'iso4762-M5x10', 'thread')['ok'])
+
+check('pinned inner-bracket pilots are 3.3/5 mm and M5 cannot pair with its M4 thread',
+      J(FEAT['bracket-inner-20:hole:0'], 'dims_json')['pilot_d'] == 3.3
+      and J(FEAT['bracket-inner-40:hole:0'], 'dims_json')['pilot_d'] == 5
+      and check_pairing(mgr, 'bracket-inner-20', 'hole:0', 'iso4026-M4x6', 'thread')['ok']
+      and not check_pairing(mgr, 'bracket-inner-20', 'hole:0', 'iso4026-M5x6', 'thread')['ok'])
 
 print('== suite: thread engagement knobs (hand-computed) ==')
 check('knobs are the plan\'s: steel 1.0 d, aluminium 2.0 d, plastic 2.5 d',

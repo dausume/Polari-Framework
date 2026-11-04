@@ -13,6 +13,8 @@ from native_brackets import build
 from catalog_import import parse_scad_tuples
 
 root=Path(__file__).parent.parent/'upstream/nopscadlib-00ec289'
+catalogue_path=Path(__file__).parent.parent/'reference/inner-brackets/CATALOGUE.json'
+catalogue=json.loads(catalogue_path.read_text())
 brackets=parse_scad_tuples(str(root/'vitamins/extrusion_brackets.scad'))
 nuts=parse_scad_tuples(str(root/'vitamins/nuts.scad'))
 extrusions=parse_scad_tuples(str(root/'vitamins/extrusions.scad'))
@@ -44,6 +46,20 @@ for series in [20,40]:
         assert residual<1e-7
         holes.append({'origin_mm':origin,'inward_axis':axis,'pilot_diameter_mm':2*v['pilot_radius'],'length_mm':v['thickness'],'residual_material_mm3':residual})
     results[str(series)]={'dimensions_mm':actual,'volume_mm3':body.Shape.Volume,'valid':body.Shape.isValid(),'solids':len(body.Shape.Solids),'holes':holes,'source_values':v}
+    catalogue_holes=[]
+    for f in catalogue['variants'][str(series)]['features']:
+        if f['kind']!='thread':continue
+        assert f['role']=='female' and abs(f['dims_json']['pilot_d']-2*v['pilot_radius'])<1e-9
+        probe=Part.makeCylinder(f['dims_json']['pilot_d']/2,f['extent_mm'],A.Vector(*f['origin_json']),A.Vector(*f['axis_json']))
+        residual=body.Shape.common(probe).Volume
+        assert residual<1e-7
+        # The row cylinder must occupy the same space as a source-axis probe,
+        # not merely miss the solid at an unrelated origin.
+        matches=[h for h in holes if abs(probe.common(Part.makeCylinder(h['pilot_diameter_mm']/2,h['length_mm'],A.Vector(*h['origin_mm']),A.Vector(*h['inward_axis']))).Volume-probe.Volume)<1e-7]
+        assert len(matches)==1
+        catalogue_holes.append({'feature':f['name'],'residual_material_mm3':residual,'matches_source_axis':True})
+    assert len(catalogue_holes)==2
+    results[str(series)]['catalogue_holes']=catalogue_holes
     cell=sheet.getCellFromAlias(f'B{series}_size_x');sheet.set(cell,str(v['size_x']+2));doc.recompute()
     assert body.Shape.isValid() and abs(body.Shape.optimalBoundingBox().YLength-v['size_x']-2)<1e-7
     sheet.set(cell,str(v['size_x']));doc.recompute()
@@ -52,9 +68,9 @@ Part.export(list(bodies.values()),str(out/'inner-brackets.step'))
 p=out/'inner-brackets.step';s,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',p.read_text(),count=1);assert n==1;p.write_text(s)
 names={k:v.Name for k,v in bodies.items()};A.closeDocument(doc.Name);doc=A.openDocument(str(out/'inner-brackets.FCStd'));doc.recompute()
 for k,name in names.items():assert abs(doc.getObject(name).Shape.Volume-results[str(k)]['volume_mm3'])<1e-7
-report={'brackets':results,'edit_and_restore':True,'save_reopen':True,'gui_verified':False,'scope':'Source-derived pre-tap body only; no helical thread or grub screws. Not yet integrated into catalogue frames or mfx-1. No independent OpenSCAD/workbench volume equivalence claimed.'}
+report={'brackets':results,'edit_and_restore':True,'save_reopen':True,'gui_verified':False,'scope':'Source-derived pre-tap body only; no helical thread or grub screws. Catalogue pilot frames verified; not yet integrated into mfx-1. No independent OpenSCAD/workbench volume equivalence claimed.'}
 (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-ref={'commit':'00ec2898c0a2cdebd446f0175671b633d5ae7d5f','licence':'GPL-3.0-or-later','engine_version':A.Version(),'script_sha256':sha(Path(__file__)),'helper_sha256':sha(Path(__file__).with_name('native_brackets.py')),'source_sha256':{name:sha(root/'vitamins'/name) for name in ['extrusion_brackets.scad','extrusion_bracket.scad','extrusions.scad','nuts.scad','nut.scad','screw.scad','screws.scad']},'files':{name:sha(out/name) for name in ['inner-brackets.FCStd','inner-brackets.step','COMPARE.json']}}
+ref={'commit':'00ec2898c0a2cdebd446f0175671b633d5ae7d5f','licence':'GPL-3.0-or-later','engine_version':A.Version(),'script_sha256':sha(Path(__file__)),'catalogue_sha256':sha(catalogue_path),'helper_sha256':sha(Path(__file__).with_name('native_brackets.py')),'source_sha256':{name:sha(root/'vitamins'/name) for name in ['extrusion_brackets.scad','extrusion_bracket.scad','extrusions.scad','nuts.scad','nut.scad','screw.scad','screws.scad']},'files':{name:sha(out/name) for name in ['inner-brackets.FCStd','inner-brackets.step','COMPARE.json']}}
 (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2,sort_keys=True)+'\n')
 A.closeDocument(doc.Name);print('BRACKET_COMPLETE',json.dumps(report))
