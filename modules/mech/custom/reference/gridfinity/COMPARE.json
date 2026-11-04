@@ -18,9 +18,9 @@
       ],
       "solids": 1,
       "valid": true,
-      "volume_mm3": 52636.66599346432
+      "volume_mm3": 52116.41825002987
     },
-    "relative_volume_error": 0.059310429445155376,
+    "relative_volume_error": 0.06672162493500262,
     "tolerance": 0.01,
     "verdict": "different",
     "workbench": {
@@ -43,7 +43,7 @@
         "MagnetHoleDepth": 2.4,
         "MagnetHoleDiameter": 6.5,
         "MagnetHoles": true,
-        "ScrewHoleDepth": 6.0,
+        "ScrewHoleDepth": 7.0,
         "ScrewHoleDiameter": 3.0,
         "ScrewHoles": true,
         "StackingLip": true,
@@ -64,7 +64,7 @@
       },
       "solid_count": 1,
       "valid": true,
-      "volume_mm3": 55955.40509970549,
+      "volume_mm3": 55842.30776417622,
       "z_range_mm": [
         -42.0,
         4.0
@@ -478,7 +478,7 @@
         "MagnetHoleDepth": 2.4,
         "MagnetHoleDiameter": 6.5,
         "MagnetHoles": true,
-        "ScrewHoleDepth": 6.0,
+        "ScrewHoleDepth": 7.0,
         "ScrewHoleDiameter": 3.0,
         "ScrewHoles": true,
         "StackingLip": true,
@@ -499,7 +499,7 @@
       },
       "solid_count": 1,
       "valid": true,
-      "volume_mm3": 55955.40509970549,
+      "volume_mm3": 55842.30776417622,
       "z_range_mm": [
         -42.0,
         4.0
@@ -611,9 +611,9 @@
   "restored_volumes_match": true,
   "step_reimport": {
     "solids": 7,
-    "sum_parts_mm3": 234580.43440165627,
+    "sum_parts_mm3": 234467.33706612702,
     "valid": true,
-    "volume_mm3": 234580.4344151334
+    "volume_mm3": 234467.33707960616
   },
   "version": "0.12.4"
 }

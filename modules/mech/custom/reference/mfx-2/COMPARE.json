@@ -13,7 +13,7 @@
     },
     "bin": {
       "valid": true,
-      "volume_mm3": 52636.66599346432,
+      "volume_mm3": 52116.41825002987,
       "solids": 1,
       "bbox_mm": [
         83.5,
@@ -22,6 +22,264 @@
       ]
     }
   },
+  "bin_pockets": [
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:0,0:ne",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850124,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:0,0:ne",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403924,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:0,0:nw",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850124,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:0,0:nw",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403923,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:0,0:sw",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850124,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:0,0:sw",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403923,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:0,0:se",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850124,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:0,0:se",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403924,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:1,0:ne",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850123,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:1,0:ne",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.480084294039216,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:1,0:nw",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850126,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:1,0:nw",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403923,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:1,0:sw",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850124,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:1,0:sw",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403923,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:1,0:se",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850123,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:1,0:se",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.480084294039216,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:0,1:ne",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850126,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:0,1:ne",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403926,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:0,1:nw",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850126,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:0,1:nw",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403926,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:0,1:sw",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850127,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:0,1:sw",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403923,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:0,1:se",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850127,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:0,1:se",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403924,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:1,1:ne",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850123,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:1,1:ne",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.480084294039244,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:1,1:nw",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850126,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:1,1:nw",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403926,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:1,1:sw",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850126,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:1,1:sw",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.48008429403923,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:magnet:1,1:se",
+      "kind": "magnet",
+      "diameter_mm": 6.5,
+      "depth_mm": 2.4,
+      "material_before_cut_mm3": 79.63937376850123,
+      "residual_material_mm3": 0.0
+    },
+    {
+      "feature": "gridfinity-bin-2x2x6:screw:1,1:se",
+      "kind": "counterbore",
+      "diameter_mm": 3.0,
+      "depth_mm": 7.0,
+      "material_before_cut_mm3": 49.480084294039216,
+      "residual_material_mm3": 0.0
+    }
+  ],
   "solve_return": 0,
   "placements_after_solve": {
     "plate": [
@@ -114,8 +372,8 @@
   },
   "overlap_mm3": 0.0,
   "gap_mm": 2.262741699796944,
-  "step_volume_mm3": 57927.038414231836,
-  "sum_part_volume_mm3": 57927.0384142318,
+  "step_volume_mm3": 57406.79067079748,
+  "sum_part_volume_mm3": 57406.79067079735,
   "limitations": [
     "Stacking lip is not yet generated; height is the catalogue 42-mm nominal body",
     "4.75-mm skeleton plate has no floor supporting magnet sockets; no floor thickness is in its row",

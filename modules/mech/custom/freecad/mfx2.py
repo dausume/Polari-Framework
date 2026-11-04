@@ -40,7 +40,7 @@ def main():
             width=f'Parameters.BaseTop-2*({inset})+2*({clearance})';radius=f'Parameters.Radius-({inset})+({clearance})'
             profiles.append(rr(group,'BaseSection',width,width,radius,z,x,y))
         return loft(group,profiles)
-    parts={};shapes={}
+    parts={};shapes={};hole_tools=[]
     for inst in fixture['instances']:
         name=inst['name'];g=asm.newObject('App::Part',name);g.Label=inst['variant_ref'];parts[name]=g
         for key,v in [('PolariRow','MechPartInstance:'+name),('PolariVariant',inst['variant_ref']),('PolariFeature','')]:g.addProperty('App::PropertyString',key,'Polari');setattr(g,key,v)
@@ -49,12 +49,15 @@ def main():
             feet=[base(g,str(x*42),str(y*42)) for x in range(2) for y in range(2)]
             inner=ext(g,rr(g,'Cavity','Parameters.BinWidth-2*Parameters.Wall','Parameters.BinDepth-2*Parameters.Wall','Parameters.Radius-Parameters.Wall','Parameters.FloorTop'),'Parameters.Height')
             solid=cut(g,fuse(g,[outer]+feet),inner)
-            holes=[]
+            unperforated_bin=solid;holes=[]
             for feature in fixture['variants'][inst['variant_ref']]['features']:
-                if feature['kind'] not in ('magnet','screw'):continue
+                if feature['kind'] not in ('magnet','counterbore'):continue
                 c=g.newObject('Part::Cylinder','Pocket');c.Radius=feature['dims_json']['d']/2
-                c.Height=feature['dims_json'].get('depth',5)
-                c.Placement.Base=A.Vector(*feature['origin_json']);holes.append(c)
+                c.Height=feature['dims_json']['depth']
+                # Socket axes point out of the part; pocket depth runs inward.
+                c.Placement=A.Placement(A.Vector(*feature['origin_json']),A.Rotation(A.Vector(0,0,1),-A.Vector(*feature['axis_json'])))
+                c.addProperty('App::PropertyString','PolariFeature','Polari');c.PolariFeature=feature['name']
+                holes.append(c);hole_tools.append((feature,c))
             solid=cut(g,solid,fuse(g,holes))
         else:
             outer=ext(g,rr(g,'PlateOutline','Parameters.PlateWidth','Parameters.PlateDepth','Parameters.Radius','0'),'Parameters.PlateHeight')
@@ -65,6 +68,14 @@ def main():
     geometry={n:{'valid':s.Shape.isValid(),'volume_mm3':s.Shape.Volume,'solids':len(s.Shape.Solids),
                  'bbox_mm':[s.Shape.BoundBox.XLength,s.Shape.BoundBox.YLength,s.Shape.BoundBox.ZLength]} for n,s in shapes.items()}
     if not all(g['valid'] and g['solids']==1 for g in geometry.values()):raise RuntimeError(str(geometry))
+    hole_checks=[{'feature':f['name'],'kind':f['kind'],'diameter_mm':2*c.Radius.Value,
+                  'depth_mm':c.Height.Value,'material_before_cut_mm3':unperforated_bin.Shape.common(c.Shape).Volume,
+                  'residual_material_mm3':shapes['bin'].Shape.common(c.Shape).Volume}
+                 for f,c in hole_tools]
+    if any(h['residual_material_mm3']>1e-7 for h in hole_checks):raise RuntimeError('Uncut bin pocket')
+    if any(h['material_before_cut_mm3']<=1e-7 for h in hole_checks):raise RuntimeError('Pocket tool missed bin material')
+    expected_holes=[f['name'] for f in fixture['variants']['gridfinity-bin-2x2x6']['features'] if f['kind'] in ('magnet','counterbore')]
+    if sorted(h['feature'] for h in hole_checks)!=sorted(expected_holes):raise RuntimeError('Missing catalogue pockets')
     jg=asm.newObject('Assembly::JointGroup','Joints');ground=jg.newObject('App::FeaturePython','Grounded');JointObject.GroundedJoint(ground,parts['plate'])
     for row in fixture['joints']:
         j=jg.newObject('App::FeaturePython',row['name'].replace(':','_').replace('-','_'));JointObject.Joint(j,JointObject.JointTypes.index('Fixed'))
@@ -95,7 +106,7 @@ def main():
     text,count=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r"\g<1>2000-01-01T00:00:00",step.read_text(),count=1)
     if count!=1:raise RuntimeError('STEP header unknown')
     step.write_text(text);reimport=Part.Shape();reimport.read(str(step))
-    report={'acceptance':'partial; lip and plate magnet-support geometry unresolved','geometry':geometry,'solve_return':rc,
+    report={'acceptance':'partial; lip and plate magnet-support geometry unresolved','geometry':geometry,'bin_pockets':hole_checks,'solve_return':rc,
             'placements_after_solve':{n:list(g.Placement.Base) for n,g in parts.items()},'polari_dof':fixture['polari_dof'],'freecad_remaining_dof':None,
             'bom_cells':{c:str(bom.get(c)) for c in bom.getNonEmptyCells()},'polari_bom':fixture['composition_node'],
             'overlap_mm3':exports[0].Shape.common(exports[1].Shape).Volume,'gap_mm':exports[0].Shape.distToShape(exports[1].Shape)[0],
