@@ -4,7 +4,7 @@
   "current_geometry_dims_and_features_match_measured_input": true,
   "current_seed_sha256": {
     "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
-    "mech_catalog_seed.py": "a14b63d40c45387f138a884e290b84955732c2dc7b57bbbbc912424d83dddf4f",
+    "mech_catalog_seed.py": "20a8846c244ee9d7de888437fdd11a02caa8a052d632ee9e628da6a31ccd9816",
     "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
     "mech_motion_seed.py": "89ee6d8c9d592590cf132f171defd5a124fa762742dae370722a500c5e044dcc"
   },

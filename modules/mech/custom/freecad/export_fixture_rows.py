@@ -70,8 +70,22 @@ def export_extrusion_profiles():
             'note': 'Distinct E2020/E2020t source profiles. The coarse slot key is not geometric fit certification; no fixture or desk selection is substituted.'}
 
 
+def export_corner_hardware():
+    from mech.mech_motion_seed import mech_seed_pairs
+    from polariNoCode.analysis_calls import call_analysis
+    manager = SimpleNamespace(idList=[], objectTables={
+        name: {r['name']: SimpleNamespace(**r) for r in rows}
+        for name, cls, rows in mech_seed_pairs()})
+    names = ['bracket-corner-20', 'bracket-corner-40', 'tnut-hammer-slot6-M4',
+             'iso4762-M4x8', 'iso7089-M4']
+    return {'source': 'offline real seed rows through named AnalysisDefinition calls',
+            'source_sha256': export()['source_sha256'],
+            'variants': {name: call_analysis(manager, 'mech-catalogue-variant', {'variant': name}) for name in names},
+            'note': 'Source angle-bracket hardware; washer bore machining is a separate prototype operation, not a catalogue substitution.'}
+
+
 if __name__ == '__main__':
     output = Path(sys.argv[1])
     output.parent.mkdir(parents=True, exist_ok=True)
-    result = export_extrusion_profiles() if '--extrusion-profiles' in sys.argv[2:] else export_inner_brackets() if '--inner-brackets' in sys.argv[2:] else export()
+    result = export_corner_hardware() if '--corner-hardware' in sys.argv[2:] else export_extrusion_profiles() if '--extrusion-profiles' in sys.argv[2:] else export_inner_brackets() if '--inner-brackets' in sys.argv[2:] else export()
     output.write_text(json.dumps(result, indent=2, sort_keys=True)+'\n')

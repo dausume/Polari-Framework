@@ -57,3 +57,21 @@ Reproduce with `CX035_CORNER_NUT=M4_hammer_nut` and optionally
 `CX035_WASHER_RELIEF=4.5`, in addition to the output/profile variables above.
 Both new cases preserve saved volumes, import nine valid STEP solids, and
 repeat STEP/COMPARE exactly with isolated user profiles.
+
+### Catalogue feature frames
+
+`CATALOGUE_INPUT.json` now supplies named-analysis rows for both angle brackets,
+M4 hammer nuts, M4x8 cap screws and M4 washers. The importer retains the source
+capsule diameters (4.4/8.4 mm), 3 mm centre travel, and entry frames through the
+X/Y flanges. It no longer substitutes nominal screw diameter plus 0.5 mm.
+
+`feature-frames/COMPARE.json` tests both brackets against solids built separately
+from pinned source tuples: 12 undersized probes clear, all 12 oversized controls
+intersect, and extended probes along the old hole:0 axis hit gussets. Corrected
+extended probes clear. These checks establish geometry, not strength or assembly
+insertion access. The saved native document reopens with both bracket solids.
+
+Reproduce the snapshot from framework with
+`PYTHONPATH=.:modules python3 -m mech.custom.freecad.export_fixture_rows modules/mech/custom/reference/corner-hardware/CATALOGUE_INPUT.json --corner-hardware`,
+then run `CX035_CORNER_FEATURE_OUT=<output> FreeCADCmd custom/freecad/corner_feature_probe.py`
+from `modules/mech`. The output directory may be temporary for repeat comparison.

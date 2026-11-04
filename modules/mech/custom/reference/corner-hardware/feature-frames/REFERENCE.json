@@ -1,0 +1,28 @@
+{
+  "command": "CX035_CORNER_FEATURE_OUT=<output> FreeCADCmd custom/freecad/corner_feature_probe.py",
+  "comparison_repeat_exact": true,
+  "files": {
+    "freecad/corner_feature_probe.py": {
+      "bytes": 3779,
+      "sha256": "e2afdc73c5fe45f7e4763e799cb6d7792c7facdc22086d9c1450cc2f22ac83fe"
+    },
+    "freecad/native_corner_hardware.py": {
+      "bytes": 4411,
+      "sha256": "60ab5d6cc813ae6c7f7da76c80f2ee583c870e3b30a394b5a7f8f6558233be38"
+    },
+    "reference/corner-hardware/CATALOGUE_INPUT.json": {
+      "bytes": 18803,
+      "sha256": "1378f157679027ec1c20fe54517f3504de39bd555843de899c3f4a8f560d9b66"
+    },
+    "reference/corner-hardware/feature-frames/COMPARE.json": {
+      "bytes": 2690,
+      "sha256": "b439f8ac93558dd3f46459a63724fa5a7b784ae4ff4c464f329797f7eef7bd54"
+    },
+    "reference/corner-hardware/feature-frames/corner-feature-frames.FCStd": {
+      "bytes": 70580,
+      "sha256": "e1a41c8dc656a04d7c6712e6f8c6ecdc191bcc66915d990387d4d76066d6a9f5"
+    }
+  },
+  "source_provenance": "../SOURCE.json; pinned source tuples and geometry, separate from named-analysis frame coordinates",
+  "status": "match"
+}

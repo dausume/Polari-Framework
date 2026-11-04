@@ -196,6 +196,25 @@ check('the 2020 centre bore is a bore-4.2 socket at both ends, noted as the M5 t
       and 'M5' in FEAT['extrusion-2020-L300:bore:0:end0'].notes
       and FEAT['extrusion-2020-L300:bore:0:endL'].role == 'socket')
 
+print('== suite: source angle-bracket capsule frames ==')
+from mech.custom.fit_checks import variant_params
+for series, diam in [(20, 4.4), (40, 8.4)]:
+    name = 'bracket-corner-%d' % series
+    check('%s preserves source clearance and 3 mm capsule travel' % name,
+          J(VAR[name], 'dims_json')['hole_d'] == diam
+          and variant_params(VAR[name])['hole_d'] == diam
+          and all(J(FEAT[name+':hole:'+str(i)], 'dims_json')['d'] == diam
+                  and J(FEAT[name+':hole:'+str(i)], 'dims_json')['slot_travel_mm'] == 3 for i in [0, 1]))
+    check('%s entry frames point through the X/Y flanges with width along Z' % name,
+          J(FEAT[name+':hole:0'], 'origin_json') == [2, 19.5, 0]
+          and J(FEAT[name+':hole:0'], 'axis_json') == [-1, 0, 0]
+          and J(FEAT[name+':hole:1'], 'origin_json') == [19.5, 2, 0]
+          and J(FEAT[name+':hole:1'], 'axis_json') == [0, -1, 0]
+          and J(FEAT[name+':face:0'], 'axis_json') == [-1, 0, 0]
+          and J(FEAT[name+':face:1'], 'axis_json') == [0, -1, 0])
+check('missing clearance stays unknown rather than inventing nominal diameter plus 0.5',
+      'hole_d' not in variant_params(types.SimpleNamespace(axis_values_json='{}', dims_json='{"screw_d":4,"P":0.7}')))
+
 print('== suite: the T-nut / slot / screw lookup (plan §3.2 example) ==')
 r1 = check_pairing(mgr, 'tnut-sliding-slot6-M5', 'slot', 'extrusion-2020-L300', 'slot:+x:0')
 check('T-nut slot6-M5 rider pairs with the 2020 slot-B6/20 channel; common DOF = tz (slides)',

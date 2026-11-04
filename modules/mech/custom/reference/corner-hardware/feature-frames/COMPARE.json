@@ -1,0 +1,101 @@
+{
+  "checks": [
+    {
+      "feature": "bracket-corner-20:hole:0",
+      "samples": [
+        {
+          "offset_mm": -1.5,
+          "oversize_overlap_mm3": 1.5933946732599866,
+          "undersize_overlap_mm3": 0.0
+        },
+        {
+          "offset_mm": 0,
+          "oversize_overlap_mm3": 0.359355958288797,
+          "undersize_overlap_mm3": 0.0
+        },
+        {
+          "offset_mm": 1.5,
+          "oversize_overlap_mm3": 1.5933946732599902,
+          "undersize_overlap_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "feature": "bracket-corner-20:hole:1",
+      "samples": [
+        {
+          "offset_mm": -1.5,
+          "oversize_overlap_mm3": 1.593394673259953,
+          "undersize_overlap_mm3": 0.0
+        },
+        {
+          "offset_mm": 0,
+          "oversize_overlap_mm3": 0.3593559582890821,
+          "undersize_overlap_mm3": 0.0
+        },
+        {
+          "offset_mm": 1.5,
+          "oversize_overlap_mm3": 1.5933946732599533,
+          "undersize_overlap_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "correct_frame_overlap_mm3": 0.0,
+      "extended_ray_length_mm": 20,
+      "old_frame_overlap_mm3": 57.707060792459764,
+      "variant": "bracket-corner-20",
+      "volume_mm3": 3900.3787662264995
+    },
+    {
+      "feature": "bracket-corner-40:hole:0",
+      "samples": [
+        {
+          "offset_mm": -1.5,
+          "oversize_overlap_mm3": 2.916785787191479,
+          "undersize_overlap_mm3": 0.0
+        },
+        {
+          "offset_mm": 0,
+          "oversize_overlap_mm3": 0.4928640632796411,
+          "undersize_overlap_mm3": 0.0
+        },
+        {
+          "offset_mm": 1.5,
+          "oversize_overlap_mm3": 2.916785787191485,
+          "undersize_overlap_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "feature": "bracket-corner-40:hole:1",
+      "samples": [
+        {
+          "offset_mm": -1.5,
+          "oversize_overlap_mm3": 2.916785787188484,
+          "undersize_overlap_mm3": 0.0
+        },
+        {
+          "offset_mm": 0,
+          "oversize_overlap_mm3": 0.4928640632741654,
+          "undersize_overlap_mm3": 0.0
+        },
+        {
+          "offset_mm": 1.5,
+          "oversize_overlap_mm3": 2.9167857871884975,
+          "undersize_overlap_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "correct_frame_overlap_mm3": 0.0,
+      "extended_ray_length_mm": 35,
+      "old_frame_overlap_mm3": 251.30805986933353,
+      "variant": "bracket-corner-40",
+      "volume_mm3": 9151.529222362706
+    }
+  ],
+  "input_sha256": "1378f157679027ec1c20fe54517f3504de39bd555843de899c3f4a8f560d9b66",
+  "scope": "Capsule frames and clearance boundary only; no assembly strength or GUI acceptance.",
+  "status": "match"
+}

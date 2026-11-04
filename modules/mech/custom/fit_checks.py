@@ -308,8 +308,8 @@ def variant_params(variant):
     if dims.get('screw_d') and dims.get('P'):
         if dims.get('fastening_mode') == 'integrated-grub':
             out.setdefault('thread', f"M{dims['screw_d']:g}x{dims['P']:g}")
-        else:
-            out.setdefault('hole_d', dims['screw_d'] + 0.5)  # outer bracket clearance approximation
+        # Clearance dimensions must come from the source row. A nominal screw
+        # diameter alone does not establish a manufactured hole diameter.
     for k in ('grid_x', 'grid_y'):
         if axis.get(k) is not None:
             out.setdefault(k, axis[k])
