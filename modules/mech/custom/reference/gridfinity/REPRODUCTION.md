@@ -1,0 +1,45 @@
+# CX-035 Gridfinity workbench measurements
+
+The actual LGPL-2.1 Stu142 workbench is pinned to
+`6caeb02812bf3b389110c205c6fd48638353e957` (reported version 0.12.4), running on
+FreeCAD 1.1.4. SOURCE.json records the Git blob and SHA256 of all 34 installed
+runtime source/icon/package/licence files. These were retrieved through the GitHub
+connector, written with original bytes (including CRLF), and verified against
+Git blob hashes. No workbench code was modified. Website media and development
+files are not needed for this runtime install.
+
+For another machine, clone that commit into
+`<FreeCAD.getUserAppDataDir()>/Mod/Gridfinity`, and copy this SOURCE.json into its
+root. On this install the user directory is `~/.local/share/FreeCAD/v1-1/`.
+The generation script verifies every installed file in SOURCE before importing
+it. From the framework root:
+
+```sh
+CX035_GRIDFINITY_OUT=/tmp/gridfinity-reference \
+  ~/opt/freecad/bin/freecadcmd -u /tmp/gf-user.cfg -s /tmp/gf-system.cfg \
+  modules/mech/custom/freecad/gridfinity_workbench.py
+```
+
+Use new config paths for a clean-profile run. INPUT.json contains constants read
+by `mech.custom.catalog_import.gridfinity_constants()` from the pinned
+Gridfinity-rebuilt source, plus that importer's hash. The reference contains the
+three requested bins, two plain baseplates, a magnetic baseplate for contrast,
+and a bin with catalogue wall/magnet/screw settings applied to the workbench.
+The script asserts valid single solids, saves and restores the workbench proxies,
+reimports STEP, and measures dimensions, properties and volumes. Only STEP's
+FILE_NAME timestamp is normalized; FCStd byte equality is not claimed.
+
+The nominal bin height (`TotalHeight`, 21/42 mm) is not its bounding-box height
+(25/46 mm): the workbench's stacking lip projects 4 mm above nominal top z=0.
+The plain baseplate uses its own mating profile, 0.7 + 1.8 + 1.75 = 4.25 mm.
+The magnetic version adds material and is 7.05 mm thick. The 3×2 plain plate is
+126×84×4.25 mm; adding that variant requires selecting this generator/profile,
+not treating 4.25 mm as a universal Gridfinity thickness.
+
+The generator has no lid class or command at this commit. The catalogue's
+hand-derived lid therefore remains unverified. No catalogue numbers were changed:
+the workbench's 1-mm wall and 6.2-mm magnet default differ from the correctly
+imported Gridfinity-rebuilt values. The native mfx-2 probe also lacks its lip;
+its 5.931% volume shortfall against the catalogue-configured workbench bin is not
+proof that one imported dimension is wrong. C's 1% geometry acceptance remains
+open, and GUI equivalence remains unverified while the desktop is locked.

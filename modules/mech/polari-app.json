@@ -107,7 +107,8 @@
    "custom/freecad/mfx3",
    "custom/freecad/compare_fixture_motion",
    "custom/freecad/mfx1_negative",
-   "custom/freecad/desk_proto"
+   "custom/freecad/desk_proto",
+   "custom/freecad/gridfinity_workbench"
   ]
  },
  "classes": [
