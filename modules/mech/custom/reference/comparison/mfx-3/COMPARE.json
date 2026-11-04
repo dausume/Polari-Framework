@@ -1,13 +1,14 @@
 {
   "acceptance_complete": false,
   "assembly": "mfx-3-drawer-cassette",
+  "current_geometry_dims_and_features_match_measured_input": true,
   "current_seed_sha256": {
     "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
-    "mech_catalog_seed.py": "d1e4925d212d8d28866af3c99695de899ab7ee77aea819d4bb7c0dcacf4f1361",
+    "mech_catalog_seed.py": "14a22539bfb829d0b734cf360e9bdb172932d50502602e34dae09c6ca2c83b87",
     "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
     "mech_motion_seed.py": "571d65d74e445ab00f4ce38e7b58c23f6650110931f26492a76b0f82aa2a1f94"
   },
-  "current_variant_snapshot_matches_measured_input": true,
+  "current_variant_snapshot_matches_measured_input": false,
   "evidence_sha256": {
     "bracket-slot-fit/COMPARE.json": "9f2b1148a80399d06d2e4769dbbd22e4721af7df15b35b537183cd9b2e366c2d",
     "fasteners/COMPARE.json": "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30",
@@ -30,7 +31,7 @@
     "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
     "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd"
   },
-  "generator_sha256": "1c3e251b7a2124d94f3c30c4cacf7a99a4baae6acf0d1fa142d9006ed1f4490c",
+  "generator_sha256": "5949e3e855aa5cafbc917fe2fb3d42b75205fb87e06e4c2b75269331bcef1dbe",
   "rows": {
     "bom": {
       "evidence": [
@@ -700,5 +701,10 @@
       "verdict": "match"
     }
   },
-  "source": "Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls"
+  "source": "Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls",
+  "variant_changed_fields": {
+    "extrusion-2040-L300": [
+      "axis_values_json"
+    ]
+  }
 }

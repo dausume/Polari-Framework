@@ -54,6 +54,13 @@ def build(output=None):
     for short,assembly in [('mfx-1','mfx-1'),('mfx-2','mfx-2'),('mfx-3','mfx-3-drawer-cassette')]:
         f=fixtures[assembly];m=measured[short];rows={}
         same_variants=inputs[short]['variants']==f['variants']
+        same_geometry_inputs=set(inputs[short]['variants'])==set(f['variants']) and all(
+            old['variant']['dims_json']==f['variants'][name]['variant']['dims_json'] and old['features']==f['variants'][name]['features']
+            for name,old in inputs[short]['variants'].items())
+        metadata_changes={name:sorted(k for k in set(old['variant'])|set(f['variants'][name]['variant'])
+                                     if old['variant'].get(k)!=f['variants'][name]['variant'].get(k))
+                          for name,old in inputs[short]['variants'].items() if name in f['variants']}
+        metadata_changes={name:keys for name,keys in metadata_changes.items() if keys}
         rows['dof']=row(m['freecad_remaining_dof'],f['polari_dof']['assembly_mobility'],0,'unverified',
                         'FreeCAD solved-rank DOF evidence is unavailable. solve_return is not a remaining-DOF count; Polari is a count, not a rank test.',[short+'/COMPARE.json','motion-grammar/SOURCE_AUDIT.md'])
         physical={'invalid_solid_count':sum(not g['valid'] for g in m['geometry'].values())}
@@ -104,6 +111,7 @@ def build(output=None):
                              ['mfx-1/COMPARE.json','mfx-2/COMPARE.json','fasteners/COMPARE.json','gridfinity/COMPARE.json'])
         assert set(rows)=={'dof','fit','motion','mass','bom','geometry'}
         reports[short]={'assembly':assembly,'acceptance_complete':False,'current_variant_snapshot_matches_measured_input':same_variants,
+                        'current_geometry_dims_and_features_match_measured_input':same_geometry_inputs,'variant_changed_fields':metadata_changes,
                         'rows':rows,'source':'Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls',
                         'current_seed_sha256':current['source_sha256'],'generator_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
         if short=='mfx-1':

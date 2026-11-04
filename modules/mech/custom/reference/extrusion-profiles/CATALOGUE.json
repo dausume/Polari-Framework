@@ -1,0 +1,981 @@
+{
+  "note": "Distinct E2020/E2020t source profiles. The coarse slot key is not geometric fit certification; no fixture or desk selection is substituted.",
+  "source": "offline real seed rows through named AnalysisDefinition calls",
+  "source_sha256": {
+    "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
+    "mech_catalog_seed.py": "14a22539bfb829d0b734cf360e9bdb172932d50502602e34dae09c6ca2c83b87",
+    "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
+    "mech_motion_seed.py": "571d65d74e445ab00f4ce38e7b58c23f6650110931f26492a76b0f82aa2a1f94"
+  },
+  "variants": {
+    "extrusion-2020-L300": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "extrusion-2020-L300"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:slot:+x:0",
+          "notes": "",
+          "origin_json": [
+            10,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:slot:-x:0",
+          "notes": "",
+          "origin_json": [
+            -10,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:slot:+y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:slot:-y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            -10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.2,
+            "tap": 5.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-4.2",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:bore:0:end0",
+          "notes": "tap drill for M5",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.2,
+            "tap": 5.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-4.2",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:bore:0:endL",
+          "notes": "tap drill for M5",
+          "origin_json": [
+            0,
+            0,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 20,
+            "W": 20,
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:end:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 20,
+            "W": 20,
+            "normal_z": 1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:end:L",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2020-L300"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "cross_section": "1x1",
+          "cut_length": 300,
+          "open_faces": 4,
+          "series": 20,
+          "slot_type": "B6",
+          "source_profile": "E2020"
+        },
+        "designation": "T-slot 2020 x 300",
+        "dims_json": {
+          "H": 20,
+          "L": 300,
+          "W": 20,
+          "cells_x": 1,
+          "cells_y": 1,
+          "centre_bore_tap": 5.0,
+          "cw": 6,
+          "cwi": 12,
+          "d1": -4.2,
+          "d2": 0,
+          "f": 1,
+          "recess": 0,
+          "recess_depth": 0,
+          "series": 20,
+          "slot_count": 4,
+          "sq": 8,
+          "st": 2,
+          "t": 2
+        },
+        "family_ref": "extrusion",
+        "interfaces_json": [
+          "extrusion-2020-L300:slot:+x:0",
+          "extrusion-2020-L300:slot:-x:0",
+          "extrusion-2020-L300:slot:+y:0",
+          "extrusion-2020-L300:slot:-y:0",
+          "extrusion-2020-L300:bore:0:end0",
+          "extrusion-2020-L300:bore:0:endL",
+          "extrusion-2020-L300:end:0",
+          "extrusion-2020-L300:end:L"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": 300,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "extrusion-2020-L300",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "2020"
+      }
+    },
+    "extrusion-2020t-L300": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "extrusion-2020t-L300"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 3.9,
+            "inner_width": 11,
+            "opening": 6.2,
+            "slot_top": 1.5,
+            "wall": 1.8
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L300:slot:+x:0",
+          "notes": "",
+          "origin_json": [
+            10,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020t-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 3.9,
+            "inner_width": 11,
+            "opening": 6.2,
+            "slot_top": 1.5,
+            "wall": 1.8
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L300:slot:-x:0",
+          "notes": "",
+          "origin_json": [
+            -10,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020t-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 3.9,
+            "inner_width": 11,
+            "opening": 6.2,
+            "slot_top": 1.5,
+            "wall": 1.8
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L300:slot:+y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020t-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 3.9,
+            "inner_width": 11,
+            "opening": 6.2,
+            "slot_top": 1.5,
+            "wall": 1.8
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L300:slot:-y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            -10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020t-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 5,
+            "tap": 6.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-5",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L300:bore:0:end0",
+          "notes": "tap drill for M6",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2020t-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 5,
+            "tap": 6.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-5",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L300:bore:0:endL",
+          "notes": "tap drill for M6",
+          "origin_json": [
+            0,
+            0,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2020t-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 20,
+            "W": 20,
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L300:end:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2020t-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 20,
+            "W": 20,
+            "normal_z": 1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L300:end:L",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2020t-L300"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "cross_section": "1x1",
+          "cut_length": 300,
+          "open_faces": 4,
+          "series": 20,
+          "slot_type": "B6",
+          "source_profile": "E2020t"
+        },
+        "designation": "T-slot 2020t x 300",
+        "dims_json": {
+          "H": 20,
+          "L": 300,
+          "W": 20,
+          "cells_x": 1,
+          "cells_y": 1,
+          "centre_bore_tap": 6.0,
+          "cw": 6.2,
+          "cwi": 11,
+          "d1": -5,
+          "d2": 0,
+          "f": 1.5,
+          "recess": 7.2,
+          "recess_depth": 0.5,
+          "series": 20,
+          "slot_count": 4,
+          "sq": 7.8,
+          "st": 1.5,
+          "t": 1.8
+        },
+        "family_ref": "extrusion",
+        "interfaces_json": [
+          "extrusion-2020t-L300:slot:+x:0",
+          "extrusion-2020t-L300:slot:-x:0",
+          "extrusion-2020t-L300:slot:+y:0",
+          "extrusion-2020t-L300:slot:-y:0",
+          "extrusion-2020t-L300:bore:0:end0",
+          "extrusion-2020t-L300:bore:0:endL",
+          "extrusion-2020t-L300:end:0",
+          "extrusion-2020t-L300:end:L"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": 300,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "extrusion-2020t-L300",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "2020t"
+      }
+    },
+    "extrusion-2020t-L500": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "extrusion-2020t-L500"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 3.9,
+            "inner_width": 11,
+            "opening": 6.2,
+            "slot_top": 1.5,
+            "wall": 1.8
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 500,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L500:slot:+x:0",
+          "notes": "",
+          "origin_json": [
+            10,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020t-L500"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 3.9,
+            "inner_width": 11,
+            "opening": 6.2,
+            "slot_top": 1.5,
+            "wall": 1.8
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 500,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L500:slot:-x:0",
+          "notes": "",
+          "origin_json": [
+            -10,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020t-L500"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 3.9,
+            "inner_width": 11,
+            "opening": 6.2,
+            "slot_top": 1.5,
+            "wall": 1.8
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 500,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L500:slot:+y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020t-L500"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 3.9,
+            "inner_width": 11,
+            "opening": 6.2,
+            "slot_top": 1.5,
+            "wall": 1.8
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 500,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L500:slot:-y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            -10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020t-L500"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 5,
+            "tap": 6.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 500,
+          "is_prior": true,
+          "key": "bore-5",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L500:bore:0:end0",
+          "notes": "tap drill for M6",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2020t-L500"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 5,
+            "tap": 6.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 500,
+          "is_prior": true,
+          "key": "bore-5",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L500:bore:0:endL",
+          "notes": "tap drill for M6",
+          "origin_json": [
+            0,
+            0,
+            500
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2020t-L500"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 20,
+            "W": 20,
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L500:end:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2020t-L500"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 20,
+            "W": 20,
+            "normal_z": 1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2020t-L500:end:L",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            500
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2020t-L500"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "cross_section": "1x1",
+          "cut_length": 500,
+          "open_faces": 4,
+          "series": 20,
+          "slot_type": "B6",
+          "source_profile": "E2020t"
+        },
+        "designation": "T-slot 2020t x 500",
+        "dims_json": {
+          "H": 20,
+          "L": 500,
+          "W": 20,
+          "cells_x": 1,
+          "cells_y": 1,
+          "centre_bore_tap": 6.0,
+          "cw": 6.2,
+          "cwi": 11,
+          "d1": -5,
+          "d2": 0,
+          "f": 1.5,
+          "recess": 7.2,
+          "recess_depth": 0.5,
+          "series": 20,
+          "slot_count": 4,
+          "sq": 7.8,
+          "st": 1.5,
+          "t": 1.8
+        },
+        "family_ref": "extrusion",
+        "interfaces_json": [
+          "extrusion-2020t-L500:slot:+x:0",
+          "extrusion-2020t-L500:slot:-x:0",
+          "extrusion-2020t-L500:slot:+y:0",
+          "extrusion-2020t-L500:slot:-y:0",
+          "extrusion-2020t-L500:bore:0:end0",
+          "extrusion-2020t-L500:bore:0:endL",
+          "extrusion-2020t-L500:end:0",
+          "extrusion-2020t-L500:end:L"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": 500,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "extrusion-2020t-L500",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "2020t"
+      }
+    }
+  }
+}

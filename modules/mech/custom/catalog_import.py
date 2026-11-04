@@ -748,7 +748,7 @@ def _screw_ref_key(ref):
 
 # ---- extrusions --------------------------------------------------------
 
-EXTRUSION_SIZES = ['1515', '2020', '2040', '2060', '2080', '3030', '4040', '4080']
+EXTRUSION_SIZES = ['1515', '2020', '2020t', '2040', '2060', '2080', '3030', '4040', '4080']
 EXTRUSION_FIELDS = ['W', 'H', 'd1', 'd2', 'sq', 'cw', 'cwi', 't', 'st', 'f',
                     'recess']
 EXTRUSION_LENGTH_RULE = {'kind': 'continuous', 'min': 100, 'max': 1000,
@@ -809,14 +809,16 @@ def import_extrusions(b):
     ]
     b.families.append(_family(
         'extrusion', 'Aluminium T-slot extrusion (B-type)', 'frame',
-        'at-extrusion', '', ['series', 'cross_section', 'slot_type',
+        'at-extrusion', '', ['source_profile', 'series', 'cross_section', 'slot_type',
                              'open_faces', 'cut_length'],
         '<series><cells>-L<cut_length>', table, EXTRUSION_LENGTH_RULE, tmpl,
         src, 'extrusion',
-        notes='sizes 1515 2020 2040 2060 2080 3030 4040 4080 from '
+        notes='sizes 1515 2020 2020t 2040 2060 2080 3030 4040 4080 from '
               'NopSCADlib E-tuples; all faces open (the 3/2/1-slot '
               'topologies of BOLTS/FrameForge are not seeded in mxc-1); '
-              'slot key = slot-B<opening>/<series>'))
+              'slot key = slot-B<opening>/<series>; source_profile preserves '
+              'distinct source cross sections that share that coarse key. '
+              'E2020t is the inner-20 bracket source profile, not an alias for E2020.'))
     for size, row in table.items():
         W, H, cw, series = row['W'], row['H'], row['cw'], row['series']
         key = _slot_key(cw, series)
@@ -864,7 +866,7 @@ def import_extrusions(b):
                                 {'W': W, 'H': H, 'normal_z': 1}))
             b.add(_variant(vname, 'extrusion', size,
                            'T-slot %s x %d' % (size, L),
-                           {'series': series,
+                           {'source_profile': 'E'+size, 'series': series,
                             'cross_section': '%dx%d' % (row['cells_x'], row['cells_y']),
                             'slot_type': 'B%d' % round(cw),
                             'open_faces': row['slot_count'],
