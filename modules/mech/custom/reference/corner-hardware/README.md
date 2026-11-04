@@ -31,3 +31,29 @@ model reopens with unchanged volumes. STEP imports as nine valid solids. Two
 isolated-profile builds of each case produce identical STEP/COMPARE bytes,
 normalizing only STEP FILE_NAME time. SOURCE pins the upstream geometry, GPL
 licence, right-triangle definition and its verified Git blob hash.
+
+
+## E2020 hammer-nut and washer controls
+
+The cited M4 hammer nut is 5.5 mm long and 4.5 mm high, with a 3.25-mm tab.
+Its source-defined opposite stem corner reliefs are modeled, including the
+1/128-mm CSG epsilon from pinned `global_defs.scad`; `fillet.scad` is retained
+verbatim with its Git blob verified. This nut clears the E2020 profile.
+
+| E2020 hardware choice | Raw overlapping pairs (of 36) |
+|---|---:|
+| Sliding nut, unmodified ISO7089 washer | 4 |
+| Hammer nut, unmodified ISO7089 washer | 2 (washer/screw only) |
+| Hammer nut, washer bore machined to 4.5 mm | 0 |
+
+The last washer is an explicit prototype modification, not an ISO7089 default
+or a catalogue correction. The 4.5-mm bore is a machining knob corresponding
+to the existing ISO273 medium-clearance value for M4. Saved-model spreadsheet
+editing back to 4.3 mm restores the interference; restoring 4.5 mm clears it.
+Nominal zero overlap does not prove preload, capacity, manufacturing tolerances
+or insertion access. The current desk has not been replaced by this candidate.
+
+Reproduce with `CX035_CORNER_NUT=M4_hammer_nut` and optionally
+`CX035_WASHER_RELIEF=4.5`, in addition to the output/profile variables above.
+Both new cases preserve saved volumes, import nine valid STEP solids, and
+repeat STEP/COMPARE exactly with isolated user profiles.

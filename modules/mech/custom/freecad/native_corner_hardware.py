@@ -48,4 +48,18 @@ def tnut(doc,group,d):
     s.Placement=A.Placement(A.Vector(-length/2,0,0),A.Rotation(A.Vector(1,1,1),120))
     e=group.newObject('Part::Extrusion','NutBlank');e.Base=s;e.DirMode='Normal';e.LengthFwd=length;e.Solid=True
     hole=group.newObject('Part::Cylinder','NutBore');hole.Radius=diameter/2;hole.Height=total;hole.Placement.Base.z=-stem
-    cut=group.newObject('Part::Cut','SlidingNut');cut.Base=e;cut.Tool=hole;cut.Refine=True;doc.recompute();return cut
+    cut=group.newObject('Part::Cut','SlidingNut');cut.Base=e;cut.Tool=hole;cut.Refine=True
+    if d.get('hammer',False):
+        # Pinned nut.scad clips opposite stem corners with fillet(1),
+        # whose quarter-circle radius includes global_defs.scad's CSG eps.
+        eps=d['csg_epsilon'];tools=[]
+        for sign in [-1,1]:
+            cornerx, cornery=sign*length/2,sign*width/2
+            x=cornerx-1 if sign>0 else cornerx-eps
+            y=cornery-1 if sign>0 else cornery-eps
+            square=group.newObject('Part::Box','HammerCornerBox');square.Length=1+eps;square.Width=1+eps;square.Height=stem;square.Placement.Base=A.Vector(x,y,-stem)
+            circle=group.newObject('Part::Cylinder','HammerCornerRound');circle.Radius=1+eps;circle.Height=stem;circle.Placement.Base=A.Vector(cornerx-sign,cornery-sign,-stem)
+            tool=group.newObject('Part::Cut','HammerCornerTool');tool.Base=square;tool.Tool=circle;tools.append(tool)
+        union=group.newObject('Part::MultiFuse','HammerCornerTools');union.Shapes=tools
+        final=group.newObject('Part::Cut','HammerNut');final.Base=cut;final.Tool=union;final.Refine=True;cut=final
+    doc.recompute();return cut
