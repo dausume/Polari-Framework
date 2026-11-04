@@ -1,0 +1,54 @@
+# CX-035 desk prototype parameter contract (draft, not mxc-5 acceptance)
+
+`custom/freecad/desk_proto.py` builds one Spreadsheet `Parameters`. Dimensions are
+millimetres, counts and selectors dimensionless. The model uses native Part and
+Sketcher features plus FreeCAD 1.1.4's bundled Draft array. No custom proxy is needed.
+All unspecified design choices below are **knobs**, not measured capacities.
+
+| Input alias | Default | Proposed admissible domain | Basis |
+|---|---:|---|---|
+| DeskWidth / DeskDepth / DeskHeight | 1200 / 600 / 750 | 600–2000 / 400–900 / 600–1000 | ergonomic layout knobs; not structural ratings |
+| GridX / GridY | 2 / 3 | integer 1–6, subject to fit | 42 mm catalogue grid, default handoff request |
+| CassetteRows | 3 | integer 1–6, subject to fit | layout knob |
+| HeightUnits | 6 | integer 3–12 | catalogue 7 mm increment |
+| SlideFamily | 0 | 0 bearing envelope; 1 UHMWPE runner envelope | selector; runner capture/fastenings unresolved |
+| TopMaterial | 0 | 0 birch plywood; 1 MDF | specification only, no stiffness/mass claim |
+| BoxMaterial | 0 | 0 PLA 3 mm; 1 plywood 6 mm | handoff requested thicknesses |
+| TopThickness | 18 | positive | handoff choice; both top materials use this thickness |
+| Pitch / PlateHeight | 42 / 4.75 | fixed catalogue constants | Gridfinity catalogue |
+| RowClearance | 20 | positive, subject to bin access | unmeasured clearance knob |
+| SlideLength / BearingWidth / SlideHeight | 300 / 12.7 / 45 | fixed for current slide variant | drawer-slide catalogue envelope |
+| RunnerWidth / RunnerHeight | 6 / 8 | positive | prototype knobs, not a tested printable design |
+| RunningClearance | 0.5 | positive | unmeasured bin/box clearance per side |
+| CassetteMargin | 10 | positive | side-panel thickness/layout knob |
+| FrontThickness | 3 | positive | printed front knob |
+| BaseClearance | 0.25 | positive | pocket offset per side, same as mfx-2 probe |
+
+Derived aliases: `BoxWall`, `SlideWidth`, `ActualSlideHeight`, `DrawerHeight`,
+`RowPitch`, `DrawerWidth`, `DrawerDepth`, `CassetteWidth`, `CassetteHeight`,
+`FrameWidth`, `LegLength`, `LongLength`, `CrossLength`. Their expressions are saved
+in the sheet. Frame member lengths are 4 × (H − top thickness), 4 × (W − 40), and
+4 × (D − 40). Cross sections use the catalogue's 2020 dimensions and the native
+extrusion derivation attributed in `../mfx-1/SOURCE.json`.
+
+The proposed domains above are not yet enforced. A valid design must also fit its
+cassette within the frame, keep the bin height beneath the next drawer, keep slide
+length within desk depth, and satisfy loading/fastening constraints. These checks
+are acceptance work still outstanding. The current script intentionally does not
+publish a MechSystemDefinition until those gaps are resolved.
+
+Changing spreadsheet cells recomputes the model. CSV files are explicit exports,
+not live files: import `desk_proto` in FreeCAD's Python console and call
+`desk_proto.export_lists(App.ActiveDocument, output_directory)` after editing.
+`CUT_LIST.csv` is derived from each modeled profile's expression-bound `CutLength`;
+the build asserts its sum equals the native profile shapes' longitudinal lengths.
+`PRINT_LIST.csv` currently includes shells, fronts, baseplates, and runner demand;
+zero quantities mean not selected. It is incomplete: bins are currently recorded
+as `Baseplates.BinDemand` only. Plywood panel cutting is not covered by the profile
+cut list. The runner's UHMWPE print process is unresolved, not a manufacturing
+recommendation.
+
+Remaining E requirements: 2040 frame selector, brackets and T-nuts with actual
+mounting geometry, modeled bins, resolved runner/slide geometry and cassette
+joints, full manufacturing lists, fit checks, and desktop verification. This
+prototype is not ready to fabricate.

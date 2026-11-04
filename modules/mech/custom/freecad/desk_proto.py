@@ -1,0 +1,138 @@
+"""@module mech.custom.freecad.desk_proto
+CX-035 editable desk prototype; native Part/Sketch features and bundled Draft arrays.
+CX035_FIXTURE_INPUT=fixture_rows.json CX035_DESK_OUT=dir FreeCADCmd this.py.
+This is an envelope/layout prototype, not an accepted fabrication design.
+"""
+import csv, hashlib, json, os, platform, re, sys
+from pathlib import Path
+
+
+def export_lists(doc, out):
+    """Recompute and export current model values; call again after spreadsheet edits."""
+    doc.recompute(); out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    cut=[];prints=[]
+    for o in doc.Objects:
+        if 'CutLength' in o.PropertiesList:
+            cut.append([o.Label,o.Profile,float(o.CutLength),1])
+        if 'PrintQuantity' in o.PropertiesList:
+            prints.append([o.Label,o.PrintMaterial,int(o.PrintQuantity)])
+    for name,header,rows in [('CUT_LIST.csv',['part','profile','length_mm','quantity'],cut),('PRINT_LIST.csv',['part','material','quantity'],prints)]:
+        with (out/name).open('w',newline='') as f:w=csv.writer(f);w.writerow(header);w.writerows(rows)
+    return {'cut_total_mm':sum(r[2]*r[3] for r in cut),'cut_parts':len(cut),'prints':prints}
+
+
+def main():
+    import FreeCAD as A
+    import Part
+    from draftmake.make_orthoarray import _make_ortho_array
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from native_profiles import rounded_rectangle
+    from native_extrusions import build
+    src=Path(os.environ['CX035_FIXTURE_INPUT']); data=json.loads(src.read_text())
+    dims=data['fixtures'][0]['variants']['extrusion-2020-L300']['variant']['dims_json']
+    out=Path(os.environ['CX035_DESK_OUT']);out.mkdir(parents=True,exist_ok=True)
+    doc=A.newDocument('DeskPrototype');sheet=doc.addObject('Spreadsheet::Sheet','Parameters')
+    defaults={'DeskWidth':1200,'DeskDepth':600,'DeskHeight':750,'GridX':2,'GridY':3,'CassetteRows':3,'HeightUnits':6,
+              'SlideFamily':0,'TopMaterial':0,'BoxMaterial':0,'TopThickness':18,'Pitch':42,'PlateHeight':4.75,
+              'RowClearance':20,'SlideLength':300,'BearingWidth':12.7,'RunnerWidth':6,'RunnerHeight':8,'SlideHeight':45,
+              'RunningClearance':0.5,'CassetteMargin':10,'FrontThickness':3,'BaseClearance':0.25}
+    for i,(key,v) in enumerate(defaults.items(),1):sheet.set('A'+str(i),key);sheet.set('B'+str(i),str(v));sheet.setAlias('B'+str(i),key)
+    formulas={'BoxWall':'BoxMaterial == 0 ? 3 : 6','SlideWidth':'SlideFamily == 0 ? BearingWidth : RunnerWidth',
+              'ActualSlideHeight':'SlideFamily == 0 ? SlideHeight : RunnerHeight','DrawerHeight':'HeightUnits * 7 + PlateHeight + BoxWall',
+              'RowPitch':'DrawerHeight + RowClearance','DrawerWidth':'Pitch * GridX + 2 * BoxWall + 2 * RunningClearance',
+              'DrawerDepth':'Pitch * GridY + 2 * BoxWall + 2 * RunningClearance','CassetteWidth':'DrawerWidth + 2 * SlideWidth + 2 * CassetteMargin',
+              'CassetteHeight':'RowPitch * CassetteRows','FrameWidth':'20','LegLength':'DeskHeight - TopThickness','LongLength':'DeskWidth - 40','CrossLength':'DeskDepth - 40'}
+    for i,(key,v) in enumerate(formulas.items(),len(defaults)+1):sheet.set('A'+str(i),key);sheet.set('B'+str(i),'='+v);sheet.setAlias('B'+str(i),key)
+    doc.recompute()
+    def expr(o,key,v):o.setExpression(key,str(v));return o
+    def box(name,l,w,h,x='0',y='0',z='0'):
+        o=doc.addObject('Part::Box',name)
+        for key,v in [('Length',l),('Width',w),('Height',h),('Placement.Base.x',x),('Placement.Base.y',y),('Placement.Base.z',z)]:expr(o,key,v)
+        return o
+    def cut(name,a,b):o=doc.addObject('Part::Cut',name);o.Base=a;o.Tool=b;o.Refine=True;return o
+    def arr(name,base,nx='1',ny='1',nz='1',dx='0',dy='0',dz='0'):
+        o=_make_ortho_array(base,n_x=1,n_y=1,n_z=1,use_link=False);o.Label=name
+        for key,v in [('NumberX',nx),('NumberY',ny),('NumberZ',nz),('IntervalX.x',dx),('IntervalY.y',dy),('IntervalZ.z',dz)]:expr(o,key,v)
+        return o
+    def print_item(o,quantity,material='PLA'):
+        o.addProperty('App::PropertyInteger','PrintQuantity','Manufacturing');expr(o,'PrintQuantity',quantity)
+        o.addProperty('App::PropertyString','PrintMaterial','Manufacturing');o.PrintMaterial=material
+    finals=[];profiles=[]
+    def beam(name,length,pos,rotation):
+        g=doc.addObject('App::Part',name);p={k:str(dims[k]) for k in ['W','H','sq','cw','cwi','t','st','f','d1']};p['L']=length;s=build(doc,g,p)
+        for key,v in zip(['x','y','z'],pos):expr(g,'Placement.Base.'+key,v)
+        g.Placement.Rotation=rotation;g.addProperty('App::PropertyLength','CutLength','Manufacturing');expr(g,'CutLength',length)
+        g.addProperty('App::PropertyString','Profile','Manufacturing');g.Profile='extrusion-2020';profiles.append((g,s));finals.append(s)
+    identity=A.Rotation();along_x=A.Rotation(A.Vector(0,0,1),A.Vector(1,0,0));along_y=A.Rotation(A.Vector(0,0,1),A.Vector(0,1,0))
+    for x in ['10','Parameters.DeskWidth-10']:
+        for y in ['10','Parameters.DeskDepth-10']:beam('Leg','Parameters.LegLength',[x,y,'0'],identity)
+    for z in ['100','Parameters.LegLength-10']:
+        for y in ['10','Parameters.DeskDepth-10']:beam('LongRail','Parameters.LongLength',['20',y,z],along_x)
+        for x in ['10','Parameters.DeskWidth-10']:beam('CrossRail','Parameters.CrossLength',[x,'20',z],along_y)
+    top=box('Desktop','Parameters.DeskWidth','Parameters.DeskDepth','Parameters.TopThickness','0','0','Parameters.LegLength');finals.append(top)
+    # Drawer grows from front-left frame clearance; arrays create any number of rows.
+    x='40+Parameters.SlideWidth';y='40';z='120'
+    outer=box('DrawerOuter','Parameters.DrawerWidth','Parameters.DrawerDepth','Parameters.DrawerHeight',x,y,z)
+    inner=box('DrawerVoid','Parameters.DrawerWidth-2*Parameters.BoxWall','Parameters.DrawerDepth-2*Parameters.BoxWall','Parameters.DrawerHeight',f'{x}+Parameters.BoxWall',f'{y}+Parameters.BoxWall',f'{z}+Parameters.BoxWall')
+    shell=cut('DrawerShell',outer,inner);shells=arr('Drawer shells',shell,nz='Parameters.CassetteRows',dz='Parameters.RowPitch');finals.append(shells)
+    print_item(shells,'Parameters.BoxMaterial == 0 ? Parameters.CassetteRows : 0')
+    front=box('Front','Parameters.DrawerWidth+2*Parameters.SlideWidth','Parameters.FrontThickness','Parameters.DrawerHeight','40','40-Parameters.FrontThickness',z)
+    fronts=arr('Drawer fronts',front,nz='Parameters.CassetteRows',dz='Parameters.RowPitch');finals.append(fronts);print_item(fronts,'Parameters.CassetteRows')
+    slide=box('SlideEnvelope','Parameters.SlideWidth','Parameters.SlideLength','Parameters.ActualSlideHeight','40','40',f'{z}+Parameters.BoxWall')
+    slides=arr('Slide or runner envelopes',slide,nx='2',nz='Parameters.CassetteRows',dx='Parameters.DrawerWidth+Parameters.SlideWidth',dz='Parameters.RowPitch');finals.append(slides)
+    print_item(slides,'Parameters.SlideFamily == 1 ? 2 * Parameters.CassetteRows : 0','UHMWPE; process unresolved')
+    # Explicit side-panel cassette envelopes. Fixings and runner slot capture remain unresolved.
+    panel=box('CassetteSide','Parameters.CassetteMargin','Parameters.SlideLength','Parameters.CassetteHeight','40-Parameters.CassetteMargin','40','120')
+    panels=arr('Cassette side panels',panel,nx='2',dx='Parameters.CassetteMargin+Parameters.DrawerWidth+2*Parameters.SlideWidth');finals.append(panels)
+    # Skeleton baseplate with native four-section pockets and a spreadsheet-sized Draft array.
+    group=doc.addObject('App::DocumentObjectGroup','PlateFeatures')
+    px=f'{x}+Parameters.BoxWall+Parameters.RunningClearance';py=f'{y}+Parameters.BoxWall+Parameters.RunningClearance';pz=f'{z}+Parameters.BoxWall'
+    blank=box('PlateBlank','Parameters.Pitch*Parameters.GridX','Parameters.Pitch*Parameters.GridY','Parameters.PlateHeight',px,py,pz)
+    sections=[]
+    for inset,level in [('2.95','0'),('2.15','0.8'),('2.15','2.6'),('0','Parameters.PlateHeight')]:
+        sections.append(rounded_rectangle(doc,group,'PocketSection',f'41.5-2*{inset}+2*Parameters.BaseClearance',f'41.5-2*{inset}+2*Parameters.BaseClearance',f'3.75-{inset}+Parameters.BaseClearance',f'{pz}+{level}',f'{px}+21',f'{py}+21'))
+    loft=group.newObject('Part::Loft','Pocket');loft.Sections=sections;loft.Ruled=True;loft.Solid=True
+    pockets=arr('Grid pockets',loft,nx='Parameters.GridX',ny='Parameters.GridY',dx='Parameters.Pitch',dy='Parameters.Pitch')
+    plate=cut('Baseplate',blank,pockets);plates=arr('Baseplates',plate,nz='Parameters.CassetteRows',dz='Parameters.RowPitch');finals.append(plates);print_item(plates,'Parameters.CassetteRows')
+    # Bin production demand is a property on the actual plate array; bins are not yet modeled.
+    plates.addProperty('App::PropertyInteger','BinDemand','Manufacturing');expr(plates,'BinDemand','Parameters.GridX*Parameters.GridY*Parameters.CassetteRows')
+    doc.recompute()
+    for o in doc.Objects:
+        for key,val in [('PolariRow','proposed:MechSystemDefinition:desk-proto'),('PolariVariant',''),('PolariFeature','')]:
+            if key not in o.PropertiesList:o.addProperty('App::PropertyString',key,'Polari');setattr(o,key,val)
+        if o.ViewObject:o.ViewObject.Visibility=False
+    for o in finals:
+        if o.ViewObject:o.ViewObject.Visibility=True
+    for g,s in profiles:
+        if g.ViewObject:g.ViewObject.Visibility=True
+        g.PolariVariant='extrusion-2020-parametric'
+    def measure():
+        doc.recompute()
+        invalid=[o.Name for o in finals if o.Shape.isNull() or not o.Shape.isValid()]
+        if invalid:raise RuntimeError('Invalid final shapes '+str(invalid))
+        lengths=[s.Shape.BoundBox.ZLength for g,s in profiles]
+        lists=export_lists(doc,out)
+        if abs(sum(lengths)-lists['cut_total_mm'])>1e-7:raise RuntimeError('Cut list differs from geometry')
+        return dict(lists,profile_geometry_total_mm=sum(lengths),plate_solids=len(plates.Shape.Solids),plate_bbox_mm=[plate.Shape.BoundBox.XLength,plate.Shape.BoundBox.YLength],slide_width_mm=slide.Shape.BoundBox.XLength,bin_demand=int(plates.BinDemand))
+    report={'default':measure(),'acceptance':'partial layout prototype; no fabrication or GUI acceptance'}
+    scenarios=[('width',{'DeskWidth':1400}),('grid',{'GridX':3,'GridY':2}),('runner',{'SlideFamily':1}),('rows',{'CassetteRows':2}),('plywood',{'BoxMaterial':1})]
+    for name,changes in scenarios:
+        for key,v in changes.items():sheet.set(sheet.getCellFromAlias(key),str(v))
+        report[name]=measure()
+        for key in changes:sheet.set(sheet.getCellFromAlias(key),str(defaults[key]))
+        doc.recompute()
+    report['restored']=measure();assert report['restored']==report['default']
+    report['limitations']=['Frame is 2020 only; 2040 option not implemented','Brackets, T-nuts and mounting holes not yet modeled','Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved','Bins recorded as demand, not yet modeled or included in PRINT_LIST','Cassette side panels are envelopes without joint design','No assembly solver, interference clearance or fabrication verification','Plate omits magnet support and bin stacking lip','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
+    doc.recompute();doc.saveAs(str(out/'desk-proto.FCStd'))
+    exports=[]
+    for o in finals:
+        e=doc.addObject('Part::Feature','ExportShape');shape=o.Shape.copy()
+        if o in [s for g,s in profiles]:shape.Placement=next(g.Placement for g,s in profiles if s==o)*shape.Placement
+        e.Shape=shape;exports.append(e)
+    Part.export(exports,str(out/'desk-proto.step'));step=out/'desk-proto.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(text)
+    for e in exports:doc.removeObject(e.Name)
+    (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+    reference={'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','COMPARE.json']}}
+    (out/'REFERENCE.json').write_text(json.dumps(reference,indent=2,sort_keys=True)+'\n');print(json.dumps(report))
+
+if os.environ.get('CX035_DESK_OUT'):main()

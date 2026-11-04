@@ -106,7 +106,8 @@
    "custom/freecad/native_extrusions",
    "custom/freecad/mfx3",
    "custom/freecad/compare_fixture_motion",
-   "custom/freecad/mfx1_negative"
+   "custom/freecad/mfx1_negative",
+   "custom/freecad/desk_proto"
   ]
  },
  "classes": [

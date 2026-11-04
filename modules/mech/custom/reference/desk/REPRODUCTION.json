@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-04T13:47:12.122520+00:00",
+  "clean_profile_repeat_equal": {
+    "desk-proto.step": "6490bc142befcc0d876e73a4389711f34b00f7b1b58395ed6aa505cd47a34a49",
+    "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "PRINT_LIST.csv": "33fad34487cb8292a2bf50c42ef5bb0437044bbe402a469eb60a0658afa588a9",
+    "COMPARE.json": "c1dda44311c1e94e92ba8bb657b39f767dc099a79d5ee35eb3a03909c398b56c"
+  },
+  "saved_model_edit": {
+    "DeskWidth": 1400,
+    "GridX": 3,
+    "cut_total_mm": 10608,
+    "baseplate_width_mm": 126,
+    "passed": true
+  },
+  "gui_verified": false,
+  "step_normalization": "FILE_NAME timestamp only, fixed 2000-01-01T00:00:00",
+  "fcstd_byte_equality_claimed": false
+}

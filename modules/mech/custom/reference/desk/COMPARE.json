@@ -1,0 +1,252 @@
+{
+  "acceptance": "partial layout prototype; no fabrication or GUI acceptance",
+  "default": {
+    "bin_demand": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "plate_bbox_mm": [
+      83.99999999999999,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 12.700000000000003
+  },
+  "grid": {
+    "bin_demand": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "plate_bbox_mm": [
+      125.99999999999999,
+      84.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 12.700000000000003
+  },
+  "limitations": [
+    "Frame is 2020 only; 2040 option not implemented",
+    "Brackets, T-nuts and mounting holes not yet modeled",
+    "Slide-family switch changes envelopes only; raceways and printed runner slot capture unresolved",
+    "Bins recorded as demand, not yet modeled or included in PRINT_LIST",
+    "Cassette side panels are envelopes without joint design",
+    "No assembly solver, interference clearance or fabrication verification",
+    "Plate omits magnet support and bin stacking lip",
+    "TopMaterial changes specification only; both choices retain 18 mm",
+    "Print lists need export_lists rerun after editing; no automatic file writes from GUI"
+  ],
+  "plywood": {
+    "bin_demand": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "plate_bbox_mm": [
+      83.99999999999999,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        0
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 12.700000000000003
+  },
+  "restored": {
+    "bin_demand": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "plate_bbox_mm": [
+      83.99999999999999,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 12.700000000000003
+  },
+  "rows": {
+    "bin_demand": 12,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "plate_bbox_mm": [
+      83.99999999999999,
+      126.0
+    ],
+    "plate_solids": 2,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        2
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        2
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        2
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 12.700000000000003
+  },
+  "runner": {
+    "bin_demand": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 9808.0,
+    "plate_bbox_mm": [
+      84.0,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        6
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ]
+    ],
+    "profile_geometry_total_mm": 9808.0,
+    "slide_width_mm": 6.0
+  },
+  "width": {
+    "bin_demand": 18,
+    "cut_parts": 12,
+    "cut_total_mm": 10608.0,
+    "plate_bbox_mm": [
+      83.99999999999999,
+      126.0
+    ],
+    "plate_solids": 3,
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3
+      ],
+      [
+        "Slide or runner envelopes",
+        "UHMWPE; process unresolved",
+        0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3
+      ]
+    ],
+    "profile_geometry_total_mm": 10608.0,
+    "slide_width_mm": 12.700000000000003
+  }
+}
