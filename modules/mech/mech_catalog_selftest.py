@@ -93,8 +93,8 @@ def feats_of(vname):
 
 
 print('== suite: what was seeded (counts stated, not assumed) ==')
-check('21 dimension sources, 25 families, 401 variants, 1277 features',
-      (len(SRC), len(FAM), len(VAR), len(FEAT)) == (21, 25, 401, 1277),
+check('21 dimension sources, 25 families, 403 variants, 1293 features',
+      (len(SRC), len(FAM), len(VAR), len(FEAT)) == (21, 25, 403, 1293),
       extra=str((len(SRC), len(FAM), len(VAR), len(FEAT))))
 CONTRACT = ['iso4762', 'iso7380-1', 'iso10642', 'iso4026', 'iso4032',
             'iso4035', 'iso7089', 'iso7093', 'din508', 'tnut-sliding',
@@ -178,10 +178,19 @@ check('slot keys follow the series: 3030 -> slot-B8/30, 4040 -> slot-B10/40, 151
       and {f.key for f in feats_of('extrusion-4040-L300') if f.kind == 'slot'} == {'slot-B10/40'}
       and {f.key for f in feats_of('extrusion-1515-L300') if f.kind == 'slot'} == {'slot-B6/15'})
 lr = J(FAM['extrusion'], 'length_rule_json')
-check('length rule continuous 100..1000 step 100; only L300 and L500 seeded (8 sizes x 2 = 16)',
+check('length rule continuous 100..1000 step 100; only L300 and L500 seeded (9 profiles x 2 = 18)',
       lr == {'kind': 'continuous', 'min': 100, 'max': 1000, 'step': 100, 'notes': lr.get('notes')}
       and sorted({v.length_mm for v in variants_of('extrusion')}) == [300, 500]
-      and len(variants_of('extrusion')) == 16)
+      and len(variants_of('extrusion')) == 18)
+check('E2020t retains its distinct 6.2 opening, 11 channel, 1.8 lip, 1.5 spar and 7.2x0.5 recess',
+      all(e['2020t'][k]==v for k,v in {'cw':6.2,'cwi':11,'t':1.8,'st':1.5,'recess':7.2,'recess_depth':.5,'d1':-5}.items()))
+check('2020 and 2020t remain distinct source-profile choices at both cut lengths',
+      'source_profile' in J(FAM['extrusion'],'variant_axes_json')
+      and all(J(VAR['extrusion-'+size+'-L'+str(length)],'axis_values_json')['source_profile']=='E'+size
+              for size in ['2020','2020t'] for length in [300,500]))
+check('E2020t remains a coarse B6/20 lookup, with its exact opening retained in feature dimensions',
+      all(f.key=='slot-B6/20' and J(f,'dims_json')['opening']==6.2
+          for f in feats_of('extrusion-2020t-L300') if f.kind=='slot'))
 check('the 2020 centre bore is a bore-4.2 socket at both ends, noted as the M5 tap drill',
       FEAT['extrusion-2020-L300:bore:0:end0'].key == 'bore-4.2'
       and 'M5' in FEAT['extrusion-2020-L300:bore:0:end0'].notes

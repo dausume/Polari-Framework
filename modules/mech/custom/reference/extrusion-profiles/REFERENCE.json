@@ -1,0 +1,32 @@
+{
+  "baseline_audit": {
+    "all_existing_dimensions_and_features_unchanged": true,
+    "commit": "a353baaf",
+    "existing_feature_count": 1277,
+    "existing_variant_count": 401,
+    "existing_variants_with_source_profile_axis_added": 16,
+    "new_variants": [
+      "extrusion-2020t-L300",
+      "extrusion-2020t-L500"
+    ],
+    "seed_sha256": "d1e4925d212d8d28866af3c99695de899ab7ee77aea819d4bb7c0dcacf4f1361"
+  },
+  "date": "2026-11-04T16:28:59.899684+00:00",
+  "execution": "system Python named catalogue analyses; no new FreeCAD measurement",
+  "exporter_sha256": "a8c99382ef4cfb434d53c73c5ab0c972e8220ba99811df1197110cc499fecef3",
+  "files": {
+    "CATALOGUE.json": {
+      "bytes": 23958,
+      "sha256": "6b7e0b5dccfa0cd98f2e8c1c543099f4e8a134f78774ae8a6904af5433cfb002"
+    }
+  },
+  "python_version": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+  "related_geometry_reference": {
+    "path": "../bracket-slot-fit/REFERENCE.json",
+    "sha256": "93a4088e17183ea7f7d40086f319a742017b01a04c442e09abbf63c5954ac0c8"
+  },
+  "source_manifest": "modules/mech/custom/upstream/nopscadlib-00ec289/SOURCE.json",
+  "source_manifest_sha256": "bb909a0a79e607bb10db69243927854d5b6c521f03c13cafae318162dbf54614",
+  "source_seed_sha256": "14a22539bfb829d0b734cf360e9bdb172932d50502602e34dae09c6ca2c83b87",
+  "tuple_source_sha256": "63cad768d99c770215e83b3c2b71b01a9c2e4e5109afed1c9ae7fea0eb06ecd1"
+}

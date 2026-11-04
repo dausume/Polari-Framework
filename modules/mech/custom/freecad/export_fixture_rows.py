@@ -56,8 +56,22 @@ def export_inner_brackets():
                          {'variant': f'bracket-inner-{series}'}) for series in (20, 40)}}
 
 
+def export_extrusion_profiles():
+    """Keep source-distinct profiles explicit for subsequent native generators."""
+    from mech.mech_motion_seed import mech_seed_pairs
+    from polariNoCode.analysis_calls import call_analysis
+    manager = SimpleNamespace(idList=[], objectTables={
+        name: {r['name']: SimpleNamespace(**r) for r in rows}
+        for name, cls, rows in mech_seed_pairs()})
+    names = ['extrusion-2020-L300', 'extrusion-2020t-L300', 'extrusion-2020t-L500']
+    return {'source': 'offline real seed rows through named AnalysisDefinition calls',
+            'source_sha256': export()['source_sha256'],
+            'variants': {name: call_analysis(manager, 'mech-catalogue-variant', {'variant': name}) for name in names},
+            'note': 'Distinct E2020/E2020t source profiles. The coarse slot key is not geometric fit certification; no fixture or desk selection is substituted.'}
+
+
 if __name__ == '__main__':
     output = Path(sys.argv[1])
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(export_inner_brackets() if '--inner-brackets' in sys.argv[2:]
-                                else export(), indent=2, sort_keys=True)+'\n')
+    result = export_extrusion_profiles() if '--extrusion-profiles' in sys.argv[2:] else export_inner_brackets() if '--inner-brackets' in sys.argv[2:] else export()
+    output.write_text(json.dumps(result, indent=2, sort_keys=True)+'\n')
