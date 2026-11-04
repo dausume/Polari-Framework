@@ -98,7 +98,8 @@
    "custom/freecad/relay_probe",
    "custom/freecad/relay_restore_probe",
    "custom/freecad/export_fixture_rows",
-   "custom/freecad/mathshapes_pad"
+   "custom/freecad/mathshapes_pad",
+   "custom/freecad/mathshapes_thread"
   ]
  },
  "classes": [

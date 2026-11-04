@@ -1,0 +1,75 @@
+{
+  "removed_volume_mm3": [
+    {
+      "grid": 48,
+      "polari": 111.1111111111111,
+      "freecad": 124.26293553902039,
+      "tolerance_relative": 0.02,
+      "relative_error": 0.10583867482978802,
+      "verdict": "diverges",
+      "note": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "cell_edges_mm": [
+        0.4166666666666667,
+        0.4166666666666667,
+        0.8333333333333334
+      ],
+      "groove_axial_width_mm": 0.4,
+      "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence."
+    },
+    {
+      "grid": 64,
+      "polari": 132.8125,
+      "freecad": 124.26293553902039,
+      "tolerance_relative": 0.02,
+      "relative_error": 0.0688022089925191,
+      "verdict": "diverges",
+      "note": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "cell_edges_mm": [
+        0.3125,
+        0.3125,
+        0.625
+      ],
+      "groove_axial_width_mm": 0.4,
+      "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence."
+    },
+    {
+      "grid": 80,
+      "polari": 135.00000000000003,
+      "freecad": 124.26293553902039,
+      "tolerance_relative": 0.02,
+      "relative_error": 0.08640601008180789,
+      "verdict": "diverges",
+      "note": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "cell_edges_mm": [
+        0.25,
+        0.25,
+        0.5
+      ],
+      "groove_axial_width_mm": 0.4,
+      "explanation": "Whole-parent grid undersamples radial depth and axial groove width; grid changes are not monotonic convergence."
+    }
+  ],
+  "minor_diameter_mm": {
+    "polari": 4.134,
+    "freecad": 4.1339608894861435,
+    "tolerance": 0.01,
+    "verdict": "pass"
+  },
+  "major_diameter_mm": {
+    "polari": 5.0,
+    "freecad": 5.000028190466811,
+    "tolerance": 0.01,
+    "verdict": "pass"
+  },
+  "pitch_mm": {
+    "polari": 0.8,
+    "freecad": 0.8000000000000007,
+    "tolerance": 1e-05,
+    "verdict": "pass"
+  },
+  "analytic_rectangular_band_mm3": 124.25068059986003,
+  "sweep_vs_analytic_relative_error": 9.863076082313896e-05,
+  "iso_profile_verdict": "not-iso-profile",
+  "iso_profile_note": "The actual seed uses a constant radial band and constant axial duty: rectangular, not ISO 68-1 flanks.",
+  "step_reimport_delta_mm3": 1.1796748395909162e-06
+}
