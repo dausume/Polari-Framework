@@ -1,0 +1,52 @@
+{
+  "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/utils/core/global.scad",
+  "commit": "00ec2898c0a2cdebd446f0175671b633d5ae7d5f",
+  "licence": "GPL-3.0-or-later",
+  "licence_statement": "File header; repository COPYING retained under custom/upstream/nopscadlib-00ec289",
+  "files": {
+    "upstream/global.scad": {
+      "sha256": "d354264e37de1f81ca201a1e3a6314a3923940f850a36fbc068ee5bb5d0dc7d5",
+      "bytes": 5975,
+      "git_blob": "7dbebb03e2945e676a37c1591a5c0267b3df4ab6"
+    }
+  },
+  "geometry_sources": {
+    "vitamins/extrusion_bracket.scad": {
+      "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/extrusion_bracket.scad",
+      "path": "custom/upstream/nopscadlib-00ec289/vitamins/extrusion_bracket.scad",
+      "sha256": "dbb9204fc6725ac5dcdd8e2c6bffd6aab3c41f24d56ecf2f09a833af093e2edc",
+      "bytes": 14962
+    },
+    "vitamins/extrusion_brackets.scad": {
+      "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/extrusion_brackets.scad",
+      "path": "custom/upstream/nopscadlib-00ec289/vitamins/extrusion_brackets.scad",
+      "sha256": "e5daef7b980af730a10f81ca361b706e45066213b8358a10b9ba37c1fda2be1b",
+      "bytes": 2221
+    },
+    "vitamins/extrusions.scad": {
+      "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/extrusions.scad",
+      "path": "custom/upstream/nopscadlib-00ec289/vitamins/extrusions.scad",
+      "sha256": "63cad768d99c770215e83b3c2b71b01a9c2e4e5109afed1c9ae7fea0eb06ecd1",
+      "bytes": 2302
+    },
+    "vitamins/nut.scad": {
+      "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/nut.scad",
+      "path": "custom/upstream/nopscadlib-00ec289/vitamins/nut.scad",
+      "sha256": "2fe42e9b0dbb266747f150b366e6230b875c0bebc6fce2d5a68bde792d0d9269",
+      "bytes": 14602
+    },
+    "vitamins/nuts.scad": {
+      "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/nuts.scad",
+      "path": "custom/upstream/nopscadlib-00ec289/vitamins/nuts.scad",
+      "sha256": "86487a7a91e0efd2ab5a348d2e4f272fddff8738a3f4814d6281266ff6cdee71",
+      "bytes": 5061
+    },
+    "vitamins/screws.scad": {
+      "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins/screws.scad",
+      "path": "custom/upstream/nopscadlib-00ec289/vitamins/screws.scad",
+      "sha256": "0783374a9ee82de4ea7cc58c7afe4215d66dc5446348d3d394b8c3de5cc78f45",
+      "bytes": 10588
+    }
+  },
+  "fasteners_reference": "custom/reference/fasteners/SOURCE.json"
+}

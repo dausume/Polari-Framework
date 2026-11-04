@@ -125,6 +125,8 @@
    "custom/freecad/extrusion_workbench",
    "custom/freecad/fixture_identity_audit",
    "custom/freecad/threaded_bracket_negative",
+   "custom/freecad/native_corner_hardware",
+   "custom/freecad/corner_hardware_probe",
    "custom/freecad/mfx3_fit_probe",
    "custom/freecad/mathshapes_iso_thread",
    "custom/freecad/mathshapes_comparison",
