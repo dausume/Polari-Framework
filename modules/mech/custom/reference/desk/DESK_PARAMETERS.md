@@ -165,3 +165,23 @@ the exporter refuses mixed-size rows before replacing any CSV. Zero-quantity
 rows describe unselected candidates. The 2×3 → 3×2 edit now changes the plate
 and front dimensions even though print counts remain equal. GUI/headless evidence
 is recorded in ../desk-dimensional-gui and ../desk-dimensional-headless.
+
+
+## Current native STEP export contract — 2026-11-05
+
+After editing supported spreadsheet parameters, call
+`desk_proto.export_step(App.ActiveDocument, step_path)` for a reproducible
+geometry-only manufacturing STEP. Generated static rotations are preserved as
+full-precision `GeneratorRotationQuaternion` strings and restored before native
+regeneration; these are generator parameters, not additional user-facing desk
+inputs. Direct manual placement edits are outside this spreadsheet contract.
+The exporter validates these parameters before writing and uses stable product
+identities through the shared native STEP writer; it does not rewrite STEP text.
+
+`../desk-step-parity/REFERENCE.json` indexes the current fresh build and five
+GUI/reopened-headless cases. Raw STEP and all four CSV files match in every
+case; default and restored STEP also match the fresh build. The earlier edit
+references above remain historical evidence. Seven malformed rotation inputs
+preserve existing STEP; fourteen list refusals preserve existing CSVs. This
+byte-reproduction result does not resolve the hidden-bracket choice or physical
+prototype limitations.
