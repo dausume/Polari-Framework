@@ -116,15 +116,17 @@ def main():
         if g.ViewObject:g.ViewObject.Visibility=True
         if shapes[n].ViewObject:shapes[n].ViewObject.Visibility=True
     if asm.ViewObject:asm.ViewObject.Visibility=True
+    from native_step import regenerate, export_shapes
+    regenerate(doc)
     from native_gui import save_document
     gui_state=save_document(doc,out/'mfx-2.FCStd')
     exports=[]
     for n,s in shapes.items():
         e=doc.addObject('Part::Feature','ExportShape');shape=s.Shape.copy();shape.Placement=parts[n].Placement*shape.Placement;e.Shape=shape;e.Label=parts[n].Label;exports.append(e)
-    Part.export(exports,str(out/'mfx-2.step'));step=out/'mfx-2.step';raw_sha=hashlib.sha256(step.read_bytes()).hexdigest()
-    text,count=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r"\g<1>2000-01-01T00:00:00",step.read_text(),count=1)
-    if count!=1:raise RuntimeError('STEP header unknown')
-    step.write_text(text);reimport=Part.Shape();reimport.read(str(step))
+    step=out/'mfx-2.step'
+    step_export=export_shapes([(parts[name].PolariRow,e.Shape) for name,e in zip(shapes,exports)],step)
+    raw_sha=step_export['sha256']
+    reimport=Part.Shape();reimport.read(str(step))
     report={'acceptance':'partial; lip finishing and plate magnet-support geometry unresolved','geometry':geometry,'bin_pockets':hole_checks,'solve_return':rc,
             'bin_without_lip_volume_mm3':body_without_lip.Shape.Volume,
             'lip_added_volume_mm3':shapes['bin'].Shape.Volume-body_without_lip.Shape.Volume,
@@ -149,7 +151,7 @@ def main():
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     ref={'engine_version':A.Version(),'machine':platform.node(),'date':datetime.now(timezone.utc).isoformat(),
          'script_sha256':sha(Path(__file__)),'profile_helper_sha256':sha(Path(__file__).with_name('native_profiles.py')),'source_sha256':sha(src),'gridfinity_constants_sha256':sha(constants_path),
-         'raw_step_sha256':raw_sha,'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00','gui_verified':False,'gui_state':gui_state,'gui_helper_sha256':hashlib.sha256((Path(__file__).parent/'native_gui.py').read_bytes()).hexdigest(),
+         'raw_step_sha256':raw_sha,'step_normalization':'none','step_export':step_export,'step_helper_sha256':sha(Path(__file__).with_name('native_step.py')),'gui_verified':False,'gui_state':gui_state,'gui_helper_sha256':hashlib.sha256((Path(__file__).parent/'native_gui.py').read_bytes()).hexdigest(),
          'parameter_basis':{'catalogue_dimensions':'cited: fixture INPUT variant dims_json',
                             'base_profile_and_pockets':'cited: vendored gridfinity-rebuilt standard.scad',
                             'PocketClearance':'knob: half the 0.5 mm grid gap; not measured'},

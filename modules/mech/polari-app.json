@@ -153,7 +153,10 @@
    "custom/freecad/mathshapes_gui_probe",
    "custom/freecad/mathshapes_gui_compare",
    "custom/freecad/handoff_audit",
-   "custom/freecad/rotation_roundtrip_probe"
+   "custom/freecad/rotation_roundtrip_probe",
+   "custom/freecad/native_step",
+   "custom/freecad/fixture_step_probe",
+   "custom/freecad/fixture_step_compare"
   ]
  },
  "classes": [
