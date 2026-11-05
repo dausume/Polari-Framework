@@ -147,7 +147,9 @@
    "custom/freecad/runner_capture_probe",
    "custom/freecad/extrusion_recess_probe",
    "custom/freecad/flat_step_probe",
-   "custom/freecad/flat_step_compare"
+   "custom/freecad/flat_step_compare",
+   "custom/freecad/gridfinity_gui_probe",
+   "custom/freecad/gridfinity_gui_compare"
   ]
  },
  "classes": [
