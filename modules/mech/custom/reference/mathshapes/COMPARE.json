@@ -11,6 +11,10 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "evidence_sha256": {
+    "mathshapes-gui/COMPARE.json": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
+    "mathshapes-gui/GUI_REFERENCE.json": "e41d56fb9673bd57c313697cd4efc19ff6b1c9b566e91f443f50ddcda7461ef1",
+    "mathshapes-gui/HEADLESS_REFERENCE.json": "be3552564dfd35c66ceb7eee0c0bb8e983741ec14b73880086913eca919894ae",
+    "mathshapes-gui/REFERENCE.json": "2c2c06c697f6b0444d591c09e9df40ba6be614d3e6ec3e9769772602916751d8",
     "mathshapes-iso-thread/COMPARE.json": "b00eb9ad1a48e90660d162d6fba4534c23e386204dcdd74ce4a236b08b2538d6",
     "mathshapes-iso-thread/REFERENCE.json": "d034b57b32f5095a32c8c181d7ef450b03073220d9d7438e736d515778e7e802",
     "mathshapes-pad/COMPARE.json": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
@@ -20,8 +24,32 @@
     "mathshapes-thread/INPUT.json": "c30528b77c09de18d29bcd099f88ab1335de6ceb4513c38577de310b34477c1f",
     "mathshapes-thread/REFERENCE.json": "51fca13f60f187a6461f4413c532a47185523a9c5e1a57fc468dcec2066c7451"
   },
-  "generator_sha256": "28e526df6df2605cee71458c1f341c52af86354286b2bdf0b73ccf7e364f4d29",
-  "gui_verified": false,
+  "generator_sha256": "7ce1058eb4f9f2a5d61fa6f2922981e81cd8929045407ce89fc73ed247458b67",
+  "gui_evidence": {
+    "headless_regeneration_verified": true,
+    "method": "Pad command on existing constrained sketch, task-panel height entry; Fasteners FSScrewTap with property assignment and native Part_Cut. Headless mode forces saved features to regenerate. Not physical-display evidence.",
+    "native_commands_verified": true,
+    "observations": {
+      "pad": {
+        "geometry_verdict": "match",
+        "gui_volume_mm3": 14566.370614359172,
+        "raw_step_equal": false,
+        "regenerated_headless_volume_mm3": 14566.370614359173,
+        "timestamp_normalized_step_equal": false,
+        "tolerance_mm3": 1e-07
+      },
+      "thread": {
+        "geometry_verdict": "match",
+        "gui_volume_mm3": 107.90398071217999,
+        "raw_step_equal": false,
+        "regenerated_headless_volume_mm3": 107.90398071217999,
+        "timestamp_normalized_step_equal": true,
+        "tolerance_mm3": 1e-07
+      }
+    },
+    "raw_step_byte_gate_passed": false,
+    "scope": "Counterpart commands and saved-feature regeneration only; thread field divergence is retained."
+  },
   "internal_thread": {
     "actual_seed_field": {
       "analytic_rectangular_band_mm3": 124.25068059986003,

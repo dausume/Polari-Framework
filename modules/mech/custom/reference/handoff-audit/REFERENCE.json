@@ -1,0 +1,453 @@
+{
+  "date": "2026-11-05T03:20:36.670113+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "1f8088f57a6b1eb3d3dd78196357b09a13fe96c917e60556ae5460d487d5b2b4",
+  "acceptance_complete": false,
+  "scope": "Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.",
+  "requirements": [
+    {
+      "id": "A.a",
+      "status": "verified-difference",
+      "note": "Native/property-built objects compared; saved native Python proxies fail headless restoration, while kinematics reproduce.",
+      "evidence": [
+        "gui-relay/REFERENCE.json",
+        "gui-relay-restore/REFERENCE.json"
+      ]
+    },
+    {
+      "id": "A.b",
+      "status": "verified",
+      "note": "32-frame sequence and GUI label offset observed; native editor/playback agrees within 1e-9 mm.",
+      "evidence": [
+        "gui-relay/REFERENCE.json",
+        "gui-editor/REFERENCE.json"
+      ]
+    },
+    {
+      "id": "A.c",
+      "status": "verified-limitation",
+      "note": "Enabled 250-mm LengthMax does not constrain the 300-mm commanded motion; Distance remains a separate property.",
+      "evidence": [
+        "gui-relay/REFERENCE.json"
+      ]
+    },
+    {
+      "id": "A.d",
+      "status": "documented",
+      "note": "GUI editor/help and earlier source/runtime formula probes document supported grammar and failed expressions; no new grammar probe in this audit.",
+      "evidence": [
+        "gui-editor/REFERENCE.json",
+        "relay/REFERENCE.json"
+      ]
+    },
+    {
+      "id": "B.models",
+      "status": "verified-artifacts",
+      "note": "Three native FCStd/STEP pairs and builders exist; their indexed output hashes verify.",
+      "evidence": [
+        "mfx-1/REFERENCE.json",
+        "mfx-2/REFERENCE.json",
+        "mfx-3/REFERENCE.json"
+      ]
+    },
+    {
+      "id": "B.spreadsheets-joints",
+      "status": "recorded-not-reexecuted",
+      "note": "Saved builder/reference evidence contains parameter sheets and mapped native joints; this audit does not recreate every GUI construction operation.",
+      "evidence": [
+        "mfx-1/COMPARE.json",
+        "mfx-2/COMPARE.json",
+        "mfx-3/COMPARE.json"
+      ]
+    },
+    {
+      "id": "B.identities",
+      "status": "verified-record",
+      "note": "All saved identity checks pass and survive reopen; no missing identities in the pinned audit.",
+      "evidence": [
+        "fixture-identity/COMPARE.json"
+      ]
+    },
+    {
+      "id": "B.solved-rank",
+      "status": "unavailable",
+      "note": "Requested native solver remaining-DOF report is unavailable in pinned 1.1.4; mobility counts are not substituted.",
+      "evidence": [
+        "comparison/mfx-1/COMPARE.json",
+        "comparison/mfx-2/COMPARE.json",
+        "comparison/mfx-3/COMPARE.json"
+      ]
+    },
+    {
+      "id": "B.exact-STEP",
+      "status": "unmet",
+      "note": "Native GUI/headless raw STEP bytes differ; timestamp-only and same-exporter diagnostics are not a waiver.",
+      "evidence": [
+        "gui-integrated-build/REFERENCE.json",
+        "flat-step-parity/COMPARE.json"
+      ]
+    },
+    {
+      "id": "C.dof",
+      "status": "partial",
+      "note": "Per-fixture verdicts: {\"mfx-1\": \"unverified\", \"mfx-2\": \"unverified\", \"mfx-3\": \"unverified\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "evidence": [
+        "comparison/mfx-1/COMPARE.json",
+        "comparison/mfx-2/COMPARE.json",
+        "comparison/mfx-3/COMPARE.json"
+      ]
+    },
+    {
+      "id": "C.fit",
+      "status": "recorded-divergence",
+      "note": "Per-fixture verdicts: {\"mfx-1\": \"diverges\", \"mfx-2\": \"diverges\", \"mfx-3\": \"diverges\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "evidence": [
+        "comparison/mfx-1/COMPARE.json",
+        "comparison/mfx-2/COMPARE.json",
+        "comparison/mfx-3/COMPARE.json"
+      ]
+    },
+    {
+      "id": "C.motion",
+      "status": "recorded",
+      "note": "Per-fixture verdicts: {\"mfx-1\": \"no-freecad-form\", \"mfx-2\": \"no-freecad-form\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "evidence": [
+        "comparison/mfx-1/COMPARE.json",
+        "comparison/mfx-2/COMPARE.json",
+        "comparison/mfx-3/COMPARE.json"
+      ]
+    },
+    {
+      "id": "C.mass",
+      "status": "recorded-divergence",
+      "note": "Per-fixture verdicts: {\"mfx-1\": \"no-freecad-form\", \"mfx-2\": \"no-freecad-form\", \"mfx-3\": \"different-scope\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "evidence": [
+        "comparison/mfx-1/COMPARE.json",
+        "comparison/mfx-2/COMPARE.json",
+        "comparison/mfx-3/COMPARE.json"
+      ]
+    },
+    {
+      "id": "C.bom",
+      "status": "recorded",
+      "note": "Per-fixture verdicts: {\"mfx-1\": \"match\", \"mfx-2\": \"match\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "evidence": [
+        "comparison/mfx-1/COMPARE.json",
+        "comparison/mfx-2/COMPARE.json",
+        "comparison/mfx-3/COMPARE.json"
+      ]
+    },
+    {
+      "id": "C.geometry",
+      "status": "recorded",
+      "note": "Per-fixture verdicts: {\"mfx-1\": \"match\", \"mfx-2\": \"match\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "evidence": [
+        "comparison/mfx-1/COMPARE.json",
+        "comparison/mfx-2/COMPARE.json",
+        "comparison/mfx-3/COMPARE.json"
+      ]
+    },
+    {
+      "id": "C.negative-control",
+      "status": "recorded",
+      "note": "Actual threaded-bracket negative and legacy clearance coupon remain distinct; not all baseline fits meet original expectations.",
+      "evidence": [
+        "comparison/mfx-1/COMPARE.json",
+        "threaded-bracket-negative/COMPARE.json"
+      ]
+    },
+    {
+      "id": "D.sizes",
+      "status": "verified",
+      "note": "Five required native GUI command products regenerate headlessly and match independent headless measurements.",
+      "evidence": [
+        "gridfinity-gui/COMPARE.json"
+      ]
+    },
+    {
+      "id": "D.constants-lid",
+      "status": "documented",
+      "note": "Every requested constant is compared in the original report; style differences and absent lid generator are explicit.",
+      "evidence": [
+        "gridfinity/COMPARE.json"
+      ]
+    },
+    {
+      "id": "E.model-lists",
+      "status": "verified-artifacts",
+      "note": "Canonical model and four lists rebuilt; print rows now carry per-solid dimensions/volume. Prior-model GUI input retained and linked to rebuild.",
+      "evidence": [
+        "desk/REFERENCE.json",
+        "desk/PRINT_DIMENSIONS_REBUILD.json"
+      ]
+    },
+    {
+      "id": "E.edits",
+      "status": "verified-scoped",
+      "note": "Five GUI/headless Spreadsheet API edit cases match CSV bytes; geometry-derived cut sums match. Not keyboard/cell-editor testing.",
+      "evidence": [
+        "desk-dimensional-gui/COMPARE.json"
+      ]
+    },
+    {
+      "id": "E.refusals",
+      "status": "verified",
+      "note": "Fourteen refused exports preserve prior CSVs, including mixed-size print rows.",
+      "evidence": [
+        "desk-dimensional-gui/VALIDATION.json"
+      ]
+    },
+    {
+      "id": "E.literal-hardware",
+      "status": "unmet",
+      "note": "Angle-bracket candidate is not requested hidden inner bracket; source bracket/profile/fastening incompatibility requires a decision, not silent substitution.",
+      "evidence": [
+        "desk/COMPARE.json",
+        "comparison/mfx-1/COMPARE.json"
+      ]
+    },
+    {
+      "id": "E.physical-detail",
+      "status": "documented-limitation",
+      "note": "Mounting, stops, cassette joints, bearing internals and UHMWPE process remain unresolved. These are recorded prototype limits, not an added fabrication-certification gate beyond the handoff.",
+      "evidence": [
+        "desk/COMPARE.json"
+      ]
+    },
+    {
+      "id": "F.pad",
+      "status": "verified-geometry",
+      "note": "Native Pad task uses 5 mm; added 2000 mm3 matches Polari and saved features regenerate headlessly.",
+      "evidence": [
+        "mathshapes-gui/COMPARE.json",
+        "mathshapes/COMPARE.json"
+      ]
+    },
+    {
+      "id": "F.thread",
+      "status": "explained-divergence",
+      "note": "Native M5 tap/cut and regeneration match original workbench dimensions/volume. Rectangular field and sampling differences remain named.",
+      "evidence": [
+        "mathshapes-gui/COMPARE.json",
+        "mathshapes/COMPARE.json"
+      ]
+    },
+    {
+      "id": "global.byte-reproduction",
+      "status": "unmet",
+      "note": "Raw STEP equality is not proved by volume/property agreement; tiny coordinate differences remain in some timestamp-normalized pairs.",
+      "evidence": [
+        "flat-step-parity/COMPARE.json",
+        "gridfinity-gui/COMPARE.json",
+        "mathshapes-gui/COMPARE.json"
+      ]
+    },
+    {
+      "id": "G.findings-plan",
+      "status": "in-progress",
+      "note": "Current findings and plan are maintained; decision recommendations and unverified gates are retained. Final completion report not yet justified.",
+      "evidence": []
+    }
+  ],
+  "matrix_verdicts": {
+    "mfx-1": {
+      "bom": "match",
+      "dof": "unverified",
+      "fit": "diverges",
+      "geometry": "match",
+      "mass": "no-freecad-form",
+      "motion": "no-freecad-form"
+    },
+    "mfx-2": {
+      "bom": "match",
+      "dof": "unverified",
+      "fit": "diverges",
+      "geometry": "match",
+      "mass": "no-freecad-form",
+      "motion": "no-freecad-form"
+    },
+    "mfx-3": {
+      "bom": "match",
+      "dof": "unverified",
+      "fit": "diverges",
+      "geometry": "match",
+      "mass": "different-scope",
+      "motion": "match"
+    }
+  },
+  "evidence_sha256": {
+    "mfx-1/REFERENCE.json": "c3cb87668ac058e332998960482bade2a0fd7b8c27205c8fe55793521a81dca1",
+    "mfx-2/REFERENCE.json": "5e9c42547a506ebb87e1a164b035efeb58118441d5c327ca285ebcdb58300739",
+    "mfx-3/REFERENCE.json": "39c2e5a3e2b3be72e286e8e7f9924272e3b01b6fad88eb520f423b24245e55f3",
+    "gridfinity/REFERENCE.json": "5e9ff28a3aa85027462fdad37d282ee183ddabc562ab9e2ba89fd77414fca680",
+    "desk/REFERENCE.json": "3e1f0d04bca44540bc09e48ed50d236d89e636e4e86f1a3478700765b36708bf",
+    "mathshapes/REFERENCE.json": "695df72c8750dababc8c616b62af89b18ece52f9fec3950e0185946ec6ae0ba7",
+    "gridfinity-gui/REFERENCE.json": "b3b368f82c8c673fbe0485c41d66f5a644beaa47f319275447aeaf98b906d584",
+    "mathshapes-gui/REFERENCE.json": "2c2c06c697f6b0444d591c09e9df40ba6be614d3e6ec3e9769772602916751d8",
+    "gui-relay/REFERENCE.json": "86598c713782152b5a31fe6cbee192bd4658cf8fbda6ded2d201460f054ef3a8",
+    "gui-editor/REFERENCE.json": "7387049046e4b09fdf9315d13976912d2cb50726cc9f7edd417098039f650214",
+    "gui-relay-restore/REFERENCE.json": "d4ea68c90fc607c28c15c8a9363c7625772f9497456640cdfa96ecd054683982",
+    "comparison/mfx-1/COMPARE.json": "d23ccd25a83f8da092fb8b96b418ca24ae41ac4b6629d7deab91aff34bbdeb95",
+    "comparison/mfx-2/COMPARE.json": "8624b21cc45930cb98a2ae23b1075ec8e1883175d166dcae5af2ca88534f9bd7",
+    "comparison/mfx-3/COMPARE.json": "f8a0c3f72b352e152547e1a378f2c89f9d7faf45be80bb7e6d39c8dec91251e9",
+    "fixture-identity/COMPARE.json": "4f3e07091f4bb2e06efeec150185bc23c5e522fd8278b69a95e8132d2fa26af4",
+    "gridfinity-gui/COMPARE.json": "5fda6f53f7b98d19aaf2c971564a3176142c8448760f939d4cdc26a651cd5b66",
+    "mathshapes-gui/COMPARE.json": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
+    "desk-dimensional-gui/COMPARE.json": "58972932d49a4d400c15ef0abfec7f0a25054217eff6058329187eece9e94efe",
+    "desk-dimensional-gui/VALIDATION.json": "eab69a231e51814596195dec0af59fe95a0fbb1baccc314ee2e87fa234d0aa1f",
+    "desk/PRINT_DIMENSIONS_REBUILD.json": "86d804293f3017cf73ebc2333acbd5d8efb953530a435f4f88419dde087fe0ce",
+    "relay/REFERENCE.json": "9a6216d97e48981ee9d1fc2bfaf46e4128f44b91b8fafb1fcef70801f3b5feaf",
+    "mfx-1/COMPARE.json": "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",
+    "mfx-2/COMPARE.json": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+    "mfx-3/COMPARE.json": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
+    "gui-integrated-build/REFERENCE.json": "7f27acf940d974a203dfbdf9673ec77a91d5195541c2cc09cd114db08614afa2",
+    "flat-step-parity/COMPARE.json": "c15d4b34e4325d8d7d47d4839cc09f69bfc05756cfd9434da14f42f34f31bdbb",
+    "threaded-bracket-negative/COMPARE.json": "601d977c1fad3cbb27ba7eaccbddd919573ad95ec5dc8a187c862e693c2aa839",
+    "gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
+    "desk/COMPARE.json": "37d85b7680385041805c36c329813727c0daf05dcd97ede72e7de6acea62b590",
+    "mathshapes/COMPARE.json": "79b2c7b5be49d155ea7b707d81a8cfcf17fe7a9beb9e3257cfd71cad0d92235b"
+  },
+  "verified_indexed_files": {
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-1/mfx-1.step": "1e84144b6a6d582de446fee6ddd2c7837cb3c77f2d5dcffcb056c99aaf6a9c6c",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-1/COMPARE.json": "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-1/mfx-1.FCStd": "3d641e13a14b60f909aadbbd6669a03046dbba247c3da1ad4f2312029f2d565b",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-1/INPUT.json": "de5d21eb830c2186a08c5d17d5b5b1cb794133511a3856b143956404c96f1b85",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-2/COMPARE.json": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-2/mfx-2.step": "e35bceb5cecc6e907ddd8e6a444361df77729494e73c76d9c4190f131f905df7",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-2/mfx-2.FCStd": "29ba7484857fa23c47736df0fe1ec479d08b0a0cea644915faa0f57a2b25ed3b",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-2/INPUT.json": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/motion-1.csv": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/COMPARE.json": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/mfx-3.step": "c3e6001427086e788734f9bcbb11aa0fd84748008433fec1e37504255bfcdf2e",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/motion-0.csv": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/mfx-3.FCStd": "4fb86d69848952e7c55d71aacfaa9205eb089338d3de6c7f636af19bd37312db",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/INPUT.json": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/gridfinity.step": "37b9c3f251c041e47e86b2c29f6edc98659aa1c023f96e979d186f9c3b836a6b",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/SOURCE.json": "6e2d7f05f0ffbb407cbfa4771d8a9b9eaa8373939e39aec270e944f147a150dd",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/gridfinity.FCStd": "ab8c6a05cb7e91008d4afd326960ba55d84cc4275444bc8617b0eb26dccf14ff",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/INPUT.json": "263aefd9f3ed8dbc5ffefdeaa5c20c8ffdf6a2d778ec3ce4be082752b5921ea3",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/COMPARE.json": "37d85b7680385041805c36c329813727c0daf05dcd97ede72e7de6acea62b590",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.FCStd": "9ae4aeff040920ae0caef9ba26cd34742f39fc2ca75d9e67e92b09c23e616614",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.step": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes/COMPARE.json": "79b2c7b5be49d155ea7b707d81a8cfcf17fe7a9beb9e3257cfd71cad0d92235b",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.headless.step": "8c28b6e380e1f7b1eee370e67267d0e0a3d637aae25d3702b1cf3dfd59ab879c",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/COMPARE.json": "5fda6f53f7b98d19aaf2c971564a3176142c8448760f939d4cdc26a651cd5b66",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.headless.step": "7788a66fa6625c7531cf253a26ac4e95138ff79948cf5931246fbd1815ee37b0",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.FCStd": "6f06e5fc40449c6823294047f35e5f5d4207370ed9e3cfecc084503e1da771a2",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.headless.step": "3cbf874124dd64336e84108c3462a6ad779f1c362cc9cae61f833f508e96286f",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.step": "cf7122bc07c963f0394f85488f369c04ac6fbf9501e5d27890bd3af08b365b6a",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.FCStd": "fba404b95b5227b13f65af5c5ce1ab430f0fc34e277b899c0bc56e2a6e1232b1",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.step": "f8ae38bb0a820a5dc4a92317da54da01daa7f9213517ef9a8207da56806ce96e",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.step": "471614952fb7a1af8071cdaec1322a6a59b41398376c8c49b8b452b148861bfd",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.FCStd": "35ba85783baf4cd6a0e578349ae346fc9f01fab4c82b855ce3cd54c6388e5c3e",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.step": "5284238b30f1d17079ad5dee57dd88a635c122591d267aba8e20969704e4c492",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.FCStd": "938ab8d1c46e9c7d6b6646fdae0e312dee7d209989ef072795ece6a5ebad6c97",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.FCStd": "c48867182055f4883d657958c506ee805289f10e35ca3b2a94d88551dbb4978c",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.headless.step": "05b36ee3b475a1795d727af5541ce359b8cb02d7917a3a871ee3d090ae0df7f5",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/GUI_REFERENCE.json": "6ae906e6fe9129bb4d6463dfd1e3a82f5d7cdd4e048ed7e86a1d0cd27af74aea",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.headless.step": "c9cf631c435fad027bd0cb45a8b228ad2cbc653f018750668a99f411c1c83459",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.step": "f198e1a09e79bdf079171575842557ced9462a9f42334b344ede5ce0be0c7df1",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/HEADLESS_REFERENCE.json": "ceae090fdd79cc9bddcc1911d8649cd36c1dee28285c63d7039b136ba23dc202",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/COMPARE.json": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.headless.step": "7575e088feb1b6806d9ed4096ced2fedc201533c89687581a6fa8520ee5dc072",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.FCStd": "1d3ee00fd422fa2397ef48ac658304f04d81b8a497d65224dea5299ac53c9037",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.gui.step": "b20896815d2797ba9e5b1da0c4f8d197101f49838f17c7f4caa36ad02e1d7bc8",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.gui.step": "f8f26388cbb802451b55f7696dcbc10f4712ef00bb3b7d593debb95ebbbc007c",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.headless.step": "56df4d3ea69a1c6d41013df6d2dcd2ab59dcc8138b632853b22141fcc3aabac7",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.FCStd": "5f0558cb84b4a11d174ce85ccbdb835bad8ea368042d7664e4b12d78cac76758",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/GUI_REFERENCE.json": "e41d56fb9673bd57c313697cd4efc19ff6b1c9b566e91f443f50ddcda7461ef1",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/HEADLESS_REFERENCE.json": "be3552564dfd35c66ceb7eee0c0bb8e983741ec14b73880086913eca919894ae",
+    "/home/dausume/collab/mech-freecad/shots/gui-relay/native-simulation.png": "3f8ea1a347d62e7ce5f6417312377d6d8f9de79699956e3e3f5caca07f87825c",
+    "/home/dausume/collab/mech-freecad/gui-session/relocated-relay/native-relay.FCStd": "f80c4130e0e480d5949ef4a36ca93218f0439b2de7b80766499c4acbc0552411",
+    "/home/dausume/collab/mech-freecad/shots/gui-editor/motion-editor-help.png": "0bdea00a508fde5cad91eaa4e36461ab3423f0cc97dd5ff1d94e0e9e54278da7",
+    "/home/dausume/collab/mech-freecad/shots/gui-editor/playback-stopped.png": "847e9b2c4d88272f4b5e2df55d4e30248afc60658182abbffd3a5b433087b901",
+    "/home/dausume/collab/mech-freecad/gui-session/relocated-editor/editor-relay.FCStd": "f29e396798d874790a3f819f3a45a63149654e3c3f65d2ac4e3d12f05a362146"
+  },
+  "external_documents": {
+    "handoffs/MECH_FREECAD_DESKTOP_HANDOFF.md": {
+      "path": "/home/dausume/mech-suite/AI-Notes/handoffs/MECH_FREECAD_DESKTOP_HANDOFF.md",
+      "sha256": "4f26d36bb353ef96043dd003747ee6c585e7da9f4d5058631052885a0f852436"
+    },
+    "handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md": {
+      "path": "/home/dausume/mech-suite/AI-Notes/handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md",
+      "sha256": "d664aa75a2d01bfea336da6e45aa67f947a474db8e476b27d78a8e7181d01158"
+    },
+    "plans/MECH_FREECAD_INTERCHANGE_PLAN.md": {
+      "path": "/home/dausume/mech-suite/AI-Notes/plans/MECH_FREECAD_INTERCHANGE_PLAN.md",
+      "sha256": "ae56a6d600f4e7103f80d782f5572d2309c62e16a2183ea8a6755c9180b08132"
+    }
+  },
+  "tests": {
+    "catalog": {
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "mech.mech_catalog_selftest"
+      ],
+      "exit_code": 0,
+      "passed": 63,
+      "total": 63,
+      "log_sha256": "3c2a7b98fc5c3bd16bff85c2575925f25f32edc0369da6388e28f94b7c087ea6"
+    },
+    "assembly": {
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "mech.mech_assembly_selftest"
+      ],
+      "exit_code": 0,
+      "passed": 96,
+      "total": 96,
+      "log_sha256": "e31c7fcaa0f1a4bf59ecbbf1a8114ae1197a8a270b3efa5c9efb85ce472f62ec"
+    },
+    "motion": {
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "mech.mech_motion_selftest"
+      ],
+      "exit_code": 0,
+      "passed": 41,
+      "total": 41,
+      "log_sha256": "d72ff0f8340ac803ebfa57655fe03a4801dc48d8a32fca2ea61aed5dbdfe91ec"
+    },
+    "analysis": {
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "mech.mech_analysis_selftest"
+      ],
+      "exit_code": 0,
+      "passed": 25,
+      "total": 25,
+      "log_sha256": "8238a5f17a19f85bdc17ae4fa8f3207f3b7d40e5175a7f8362ec283942acd9a4"
+    }
+  },
+  "manifest": {
+    "package": "mech",
+    "id": "mech",
+    "kind": "polari-app",
+    "ok": true,
+    "findings": []
+  },
+  "remaining_decisions": [
+    "D-astra-3: STEP reproducibility policy",
+    "D-astra-9: unavailable native solved-rank report",
+    "D-astra-10/11: literal hardware/profile compatibility"
+  ]
+}

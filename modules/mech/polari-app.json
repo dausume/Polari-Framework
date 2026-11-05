@@ -151,7 +151,8 @@
    "custom/freecad/gridfinity_gui_probe",
    "custom/freecad/gridfinity_gui_compare",
    "custom/freecad/mathshapes_gui_probe",
-   "custom/freecad/mathshapes_gui_compare"
+   "custom/freecad/mathshapes_gui_compare",
+   "custom/freecad/handoff_audit"
   ]
  },
  "classes": [

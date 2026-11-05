@@ -20,5 +20,9 @@ All three field volume samples differ from the workbench beyond 2%; the report
 names the profile and discretization reasons. It does not relabel the seed as
 ISO geometry or change its numbers to manufacture a passing comparison.
 
-GUI verification is still missing. The JSON aggregator checks evidence hashes
-and matching engine versions; it supplies no new geometric measurements itself.
+Native GUI counterpart commands and forced headless regeneration are now
+verified in ../mathshapes-gui. The aggregate checks their reference/artifact and
+external screenshot hashes, matching engine versions, and measured volume pairs.
+The ambiguous gui_verified boolean is replaced by scoped gui_evidence fields.
+Raw STEP byte equality remains false; the thread field divergence is unchanged.
+The aggregator supplies no new geometric measurements itself.

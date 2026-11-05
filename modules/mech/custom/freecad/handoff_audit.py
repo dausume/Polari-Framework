@@ -1,0 +1,99 @@
+"""@module mech.custom.freecad.handoff_audit
+Current CX-035 artifact/dependency and requirement checkpoint, not a completion
+certificate. Runs existing mech checks; preserves explicit unresolved gates.
+"""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,subprocess,os,re,sys
+source=Path(__file__).resolve();repo=source.parents[4];refs=source.parents[1]/'reference'
+suite=Path(os.environ.get('CX035_SUITE',str(repo.parent/'mech-suite')))
+out=refs/'handoff-audit';out.mkdir(parents=True,exist_ok=True)
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+evidence={};verified_files={}
+def read(relative):
+ p=refs/relative;evidence[relative]=sha(p);return json.loads(p.read_text())
+def index(relative):
+ data=read(relative)
+ for name,meta in data.get('files',{}).items():
+  p=Path(meta['path']) if 'path' in meta else (refs/relative).parent/name
+  assert sha(p)==meta['sha256'],str(p)
+  if 'bytes' in meta:assert p.stat().st_size==meta['bytes'],str(p)
+  verified_files[str(p)]=sha(p)
+ return data
+for folder in ['mfx-1','mfx-2','mfx-3','gridfinity','desk','mathshapes','gridfinity-gui','mathshapes-gui']:
+ index(folder+'/REFERENCE.json')
+a=index('gui-relay/REFERENCE.json');editor=index('gui-editor/REFERENCE.json');restore=read('gui-relay-restore/REFERENCE.json')
+assert a['frames']==editor['frames']==restore['frames']==32
+assert editor['max_position_error_mm']<=1e-9 and not editor['timer_active_after_stop']
+assert restore['kinematics_verdict']=='pass' and restore['proxy_restore_verdict']=='fail'
+matrices={}
+for name in ['mfx-1','mfx-2','mfx-3']:
+ data=read('comparison/'+name+'/COMPARE.json')
+ assert set(data['rows'])=={'dof','fit','motion','mass','bom','geometry'}
+ for path,h in data['evidence_sha256'].items():assert sha(refs/path)==h,path
+ matrices[name]={k:v['verdict'] for k,v in data['rows'].items()}
+ assert not data['acceptance_complete']
+identity=read('fixture-identity/COMPARE.json')
+for name,record in identity['fixtures'].items():
+ assert record['verdict']=='match' and not record['missing_or_unresolved'] and record['reopened_identity_equal']
+grid=read('gridfinity-gui/COMPARE.json');maths=read('mathshapes-gui/COMPARE.json')
+assert len(grid['cases'])==5 and len(maths['cases'])==2
+for case in grid['cases']:assert case['verdict']=='geometry-and-properties-match'
+for case in maths['cases']:assert case['verdict']=='native-GUI-and-headless-match'
+desk=read('desk-dimensional-gui/COMPARE.json');refusals=read('desk-dimensional-gui/VALIDATION.json')
+assert len(desk['cases'])==5 and all(c['csv_byte_equality'] for c in desk['cases'])
+assert len(refusals['rejected'])==14 and refusals['existing_exports_unchanged']
+bridge=read('desk/PRINT_DIMENSIONS_REBUILD.json')
+assert bridge['model_sha256']==sha(refs/'desk/desk-proto.FCStd')
+assert bridge['previous_model_sha256']==sha(refs/'desk-dimensional-gui/input.FCStd')
+assert bridge['unchanged_geometry_step_sha256']==sha(refs/'desk/desk-proto.step')
+requirements=[]
+def req(id,status,note,paths):requirements.append(dict(id=id,status=status,note=note,evidence=paths))
+req('A.a','verified-difference','Native/property-built objects compared; saved native Python proxies fail headless restoration, while kinematics reproduce.',['gui-relay/REFERENCE.json','gui-relay-restore/REFERENCE.json'])
+req('A.b','verified','32-frame sequence and GUI label offset observed; native editor/playback agrees within 1e-9 mm.',['gui-relay/REFERENCE.json','gui-editor/REFERENCE.json'])
+req('A.c','verified-limitation','Enabled 250-mm LengthMax does not constrain the 300-mm commanded motion; Distance remains a separate property.',['gui-relay/REFERENCE.json'])
+req('A.d','documented','GUI editor/help and earlier source/runtime formula probes document supported grammar and failed expressions; no new grammar probe in this audit.',['gui-editor/REFERENCE.json','relay/REFERENCE.json'])
+req('B.models','verified-artifacts','Three native FCStd/STEP pairs and builders exist; their indexed output hashes verify.',['mfx-1/REFERENCE.json','mfx-2/REFERENCE.json','mfx-3/REFERENCE.json'])
+req('B.spreadsheets-joints','recorded-not-reexecuted','Saved builder/reference evidence contains parameter sheets and mapped native joints; this audit does not recreate every GUI construction operation.',['mfx-1/COMPARE.json','mfx-2/COMPARE.json','mfx-3/COMPARE.json'])
+req('B.identities','verified-record','All saved identity checks pass and survive reopen; no missing identities in the pinned audit.',['fixture-identity/COMPARE.json'])
+req('B.solved-rank','unavailable','Requested native solver remaining-DOF report is unavailable in pinned 1.1.4; mobility counts are not substituted.',['comparison/mfx-1/COMPARE.json','comparison/mfx-2/COMPARE.json','comparison/mfx-3/COMPARE.json'])
+req('B.exact-STEP','unmet','Native GUI/headless raw STEP bytes differ; timestamp-only and same-exporter diagnostics are not a waiver.',['gui-integrated-build/REFERENCE.json','flat-step-parity/COMPARE.json'])
+for key in ['dof','fit','motion','mass','bom','geometry']:
+ req('C.'+key,'partial' if key=='dof' else 'recorded-divergence' if key in ['fit','mass'] else 'recorded',
+     'Per-fixture verdicts: '+json.dumps({n:v[key] for n,v in matrices.items()})+'. Divergence/no-counterpart reasons remain in each matrix.',
+     ['comparison/'+n+'/COMPARE.json' for n in matrices])
+req('C.negative-control','recorded','Actual threaded-bracket negative and legacy clearance coupon remain distinct; not all baseline fits meet original expectations.',['comparison/mfx-1/COMPARE.json','threaded-bracket-negative/COMPARE.json'])
+req('D.sizes','verified','Five required native GUI command products regenerate headlessly and match independent headless measurements.',['gridfinity-gui/COMPARE.json'])
+req('D.constants-lid','documented','Every requested constant is compared in the original report; style differences and absent lid generator are explicit.',['gridfinity/COMPARE.json'])
+req('E.model-lists','verified-artifacts','Canonical model and four lists rebuilt; print rows now carry per-solid dimensions/volume. Prior-model GUI input retained and linked to rebuild.',['desk/REFERENCE.json','desk/PRINT_DIMENSIONS_REBUILD.json'])
+req('E.edits','verified-scoped','Five GUI/headless Spreadsheet API edit cases match CSV bytes; geometry-derived cut sums match. Not keyboard/cell-editor testing.',['desk-dimensional-gui/COMPARE.json'])
+req('E.refusals','verified','Fourteen refused exports preserve prior CSVs, including mixed-size print rows.',['desk-dimensional-gui/VALIDATION.json'])
+req('E.literal-hardware','unmet','Angle-bracket candidate is not requested hidden inner bracket; source bracket/profile/fastening incompatibility requires a decision, not silent substitution.',['desk/COMPARE.json','comparison/mfx-1/COMPARE.json'])
+req('E.physical-detail','documented-limitation','Mounting, stops, cassette joints, bearing internals and UHMWPE process remain unresolved. These are recorded prototype limits, not an added fabrication-certification gate beyond the handoff.',['desk/COMPARE.json'])
+req('F.pad','verified-geometry','Native Pad task uses 5 mm; added 2000 mm3 matches Polari and saved features regenerate headlessly.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
+req('F.thread','explained-divergence','Native M5 tap/cut and regeneration match original workbench dimensions/volume. Rectangular field and sampling differences remain named.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
+req('global.byte-reproduction','unmet','Raw STEP equality is not proved by volume/property agreement; tiny coordinate differences remain in some timestamp-normalized pairs.',['flat-step-parity/COMPARE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json'])
+req('G.findings-plan','in-progress','Current findings and plan are maintained; decision recommendations and unverified gates are retained. Final completion report not yet justified.',[])
+# Resolve and hash every cited artifact, including records not needed above.
+for row in requirements:
+ for path in row['evidence']:
+  if path not in evidence:read(path)
+external={}
+for name in ['handoffs/MECH_FREECAD_DESKTOP_HANDOFF.md','handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md','plans/MECH_FREECAD_INTERCHANGE_PLAN.md']:
+ p=suite/'AI-Notes'/name;external[name]=dict(path=str(p),sha256=sha(p))
+checks={}
+for kind in ['catalog','assembly','motion','analysis']:
+ command=[sys.executable,'-m','mech.mech_'+kind+'_selftest']
+ p=subprocess.run(command,cwd=repo,env=dict(os.environ,PYTHONPATH='.:modules'),capture_output=True,text=True)
+ log=out/(kind+'.txt');log.write_text(p.stdout+p.stderr)
+ match=re.search(r'(\d+)/(\d+) checks passed',p.stdout)
+ assert p.returncode==0 and match and match[1]==match[2],kind
+ checks[kind]=dict(command=command,exit_code=p.returncode,passed=int(match[1]),total=int(match[2]),log_sha256=sha(log))
+sys.path.insert(0,str(repo));from moduleService.manifests import conform
+manifest=conform('mech');assert manifest['ok']
+report=dict(date=datetime.now(timezone.utc).isoformat(),engine_version=a['engine_version'],script_sha256=sha(source),acceptance_complete=False,
+ scope='Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.',
+ requirements=requirements,matrix_verdicts=matrices,evidence_sha256=evidence,verified_indexed_files=verified_files,external_documents=external,tests=checks,manifest=manifest,
+ remaining_decisions=['D-astra-3: STEP reproducibility policy','D-astra-9: unavailable native solved-rank report','D-astra-10/11: literal hardware/profile compatibility'])
+(out/'REFERENCE.json').write_text(json.dumps(report,indent=2)+'\n')
+print('CX-035 checkpoint:',len(requirements),'requirements;',sum(v['passed'] for v in checks.values()),'checks; acceptance_complete=False')
