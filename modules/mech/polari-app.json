@@ -100,6 +100,8 @@
    "custom/freecad/gui_relay_restore",
    "custom/freecad/gui_editor_probe",
    "custom/freecad/gui_step_probe",
+   "custom/freecad/native_gui",
+   "custom/freecad/step_validity_probe",
    "custom/freecad/relay_restore_probe",
    "custom/freecad/export_fixture_rows",
    "custom/freecad/mathshapes_pad",

@@ -1,0 +1,293 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "gui_up": 0,
+  "date": "2026-11-05T02:09:08.171804+00:00",
+  "script_sha256": "5fda136c3137ca1398cc907a54ee53dd79f003d957fa9f15054cb44a78fba874",
+  "cases": [
+    {
+      "fixture": "mfx-1",
+      "kind": "headless",
+      "input": "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-1/mfx-1.step",
+      "sha256": "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6",
+      "valid": false,
+      "solid_count": 11,
+      "solids": [
+        {
+          "index": 0,
+          "valid": true,
+          "volume_mm3": 57574.3758147677,
+          "check_error": null
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "volume_mm3": 1610.281931605657,
+          "check_error": null
+        },
+        {
+          "index": 2,
+          "valid": true,
+          "volume_mm3": 1610.2819316056568,
+          "check_error": null
+        },
+        {
+          "index": 3,
+          "valid": true,
+          "volume_mm3": 413.938058112512,
+          "check_error": null
+        },
+        {
+          "index": 4,
+          "valid": true,
+          "volume_mm3": 413.9380581125118,
+          "check_error": null
+        },
+        {
+          "index": 5,
+          "valid": true,
+          "volume_mm3": 413.93805811251195,
+          "check_error": null
+        },
+        {
+          "index": 6,
+          "valid": true,
+          "volume_mm3": 413.9380581125117,
+          "check_error": null
+        },
+        {
+          "index": 7,
+          "valid": false,
+          "volume_mm3": 241.74399954029727,
+          "check_error": "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        },
+        {
+          "index": 8,
+          "valid": false,
+          "volume_mm3": 241.74399954029755,
+          "check_error": "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        },
+        {
+          "index": 9,
+          "valid": false,
+          "volume_mm3": 241.74399954031392,
+          "check_error": "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        },
+        {
+          "index": 10,
+          "valid": false,
+          "volume_mm3": 241.74399954031418,
+          "check_error": "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        }
+      ]
+    },
+    {
+      "fixture": "mfx-1",
+      "kind": "gui_reopened",
+      "input": "/home/dausume/mech-fw/modules/mech/custom/reference/gui-step-reopened/mfx-1.step",
+      "sha256": "8376ec807147c431babdd9160bc509d9827e6c6fb5f92c9041d6176409990ea0",
+      "valid": false,
+      "solid_count": 11,
+      "solids": [
+        {
+          "index": 0,
+          "valid": true,
+          "volume_mm3": 57574.3758147677,
+          "check_error": null
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "volume_mm3": 1610.2819316056543,
+          "check_error": null
+        },
+        {
+          "index": 2,
+          "valid": true,
+          "volume_mm3": 1610.2819316056543,
+          "check_error": null
+        },
+        {
+          "index": 3,
+          "valid": true,
+          "volume_mm3": 413.938058112512,
+          "check_error": null
+        },
+        {
+          "index": 4,
+          "valid": true,
+          "volume_mm3": 413.93805811251184,
+          "check_error": null
+        },
+        {
+          "index": 5,
+          "valid": true,
+          "volume_mm3": 413.93805811251195,
+          "check_error": null
+        },
+        {
+          "index": 6,
+          "valid": true,
+          "volume_mm3": 413.9380581125118,
+          "check_error": null
+        },
+        {
+          "index": 7,
+          "valid": false,
+          "volume_mm3": 241.74399954029724,
+          "check_error": "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        },
+        {
+          "index": 8,
+          "valid": false,
+          "volume_mm3": 241.74399954029747,
+          "check_error": "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        },
+        {
+          "index": 9,
+          "valid": false,
+          "volume_mm3": 241.74399954029738,
+          "check_error": "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        },
+        {
+          "index": 10,
+          "valid": false,
+          "volume_mm3": 241.74399954029764,
+          "check_error": "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        }
+      ]
+    },
+    {
+      "fixture": "mfx-2",
+      "kind": "headless",
+      "input": "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-2/mfx-2.step",
+      "sha256": "e35bceb5cecc6e907ddd8e6a444361df77729494e73c76d9c4190f131f905df7",
+      "valid": true,
+      "solid_count": 2,
+      "solids": [
+        {
+          "index": 0,
+          "valid": true,
+          "volume_mm3": 5290.372420767032,
+          "check_error": null
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "volume_mm3": 55364.57447678169,
+          "check_error": null
+        }
+      ]
+    },
+    {
+      "fixture": "mfx-2",
+      "kind": "gui_reopened",
+      "input": "/home/dausume/mech-fw/modules/mech/custom/reference/gui-step-reopened/mfx-2.step",
+      "sha256": "00d349791f18eae042a63f19ea654b36e1950f6fed1a6b904bcbfe2f41d15fa0",
+      "valid": true,
+      "solid_count": 2,
+      "solids": [
+        {
+          "index": 0,
+          "valid": true,
+          "volume_mm3": 5290.372420767032,
+          "check_error": null
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "volume_mm3": 55364.57447678166,
+          "check_error": null
+        }
+      ]
+    },
+    {
+      "fixture": "mfx-3",
+      "kind": "headless",
+      "input": "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/mfx-3.step",
+      "sha256": "c3e6001427086e788734f9bcbb11aa0fd84748008433fec1e37504255bfcdf2e",
+      "valid": true,
+      "solid_count": 5,
+      "solids": [
+        {
+          "index": 0,
+          "valid": true,
+          "volume_mm3": 5290.372420767053,
+          "check_error": null
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "volume_mm3": 103200.3863831275,
+          "check_error": null
+        },
+        {
+          "index": 2,
+          "valid": true,
+          "volume_mm3": 171450.0,
+          "check_error": null
+        },
+        {
+          "index": 3,
+          "valid": true,
+          "volume_mm3": 171450.0,
+          "check_error": null
+        },
+        {
+          "index": 4,
+          "valid": true,
+          "volume_mm3": 177768.00000000003,
+          "check_error": null
+        }
+      ]
+    },
+    {
+      "fixture": "mfx-3",
+      "kind": "gui_reopened",
+      "input": "/home/dausume/mech-fw/modules/mech/custom/reference/gui-step-reopened/mfx-3.step",
+      "sha256": "a896610ba9f57a6cde9c9f70178fffd5339ecb5f2ea80f587081bed40b1642ed",
+      "valid": true,
+      "solid_count": 5,
+      "solids": [
+        {
+          "index": 0,
+          "valid": true,
+          "volume_mm3": 5290.372420767052,
+          "check_error": null
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "volume_mm3": 103200.38638312752,
+          "check_error": null
+        },
+        {
+          "index": 2,
+          "valid": true,
+          "volume_mm3": 171450.0,
+          "check_error": null
+        },
+        {
+          "index": 3,
+          "valid": true,
+          "volume_mm3": 171450.0,
+          "check_error": null
+        },
+        {
+          "index": 4,
+          "valid": true,
+          "volume_mm3": 177768.00000000003,
+          "check_error": null
+        }
+      ]
+    }
+  ]
+}
