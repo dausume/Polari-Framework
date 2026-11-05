@@ -1,0 +1,742 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "date": "2026-11-05T02:13:46.988995+00:00",
+  "script_sha256": "785a3c00ff4799b2ee19495e11a947fa66ab909ac61404d69b75458fab685308",
+  "input": "/home/dausume/mech-fw/modules/mech/custom/reference/gui-step-prepared/mfx-1.FCStd",
+  "input_sha256": "72b794a87f0b20bea59d0c7aedc1eafe376f9b1941ad2f7534df3c3975acc02e",
+  "cases": [
+    {
+      "name": "local",
+      "precision_mm": null,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.81868910049417,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029715,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "local-None.step",
+      "sha256": "99b5b102d53de625d22772267682ac73b75411b75a0c584586cbe782ceead344",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "name": "local",
+      "precision_mm": 1e-07,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.81868910049417,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029715,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "local-1e-07.step",
+      "sha256": "8b259ef75e66ac85fd4db0fba9e7ebae7e6835780d056de1a7704c288f03610b",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "name": "local",
+      "precision_mm": 1e-05,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.81868910049417,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029715,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "local-1e-05.step",
+      "sha256": "577225d7a2219129efaf14f249c0a0b985abc05a9c7341521c7286fa145147a3",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029715,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "name": "world",
+      "precision_mm": null,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.8186891004942,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029727,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "world-None.step",
+      "sha256": "ab1311a53b6292088eb1beca93375822746ed24bbcd31547d80f8ea877bf1593",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "name": "world",
+      "precision_mm": 1e-07,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.8186891004942,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029727,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "world-1e-07.step",
+      "sha256": "efa178e54c29a0ad93020eb9d995f5b3f102fe5f324404ecf3946bcdac65b9bf",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "name": "world",
+      "precision_mm": 1e-05,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.8186891004942,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029727,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "world-1e-05.step",
+      "sha256": "25069f19e5d753d47fe25568686879e040f61db9f071d08b72f9ce4ed476c3b6",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "name": "world-refined",
+      "precision_mm": null,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.8186891004942,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029727,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "world-refined-None.step",
+      "sha256": "a913d77b5b5600ad31b5b830adabd47afc1aa01755dc241a3cfe93d6092634e5",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "name": "world-refined",
+      "precision_mm": 1e-07,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.8186891004942,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029727,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "world-refined-1e-07.step",
+      "sha256": "26ff07f977e6dea266d31a4ed8ce0252616f1d7b75ce0ea7b672fb747fcb0f36",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    },
+    {
+      "name": "world-refined",
+      "precision_mm": 1e-05,
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.8186891004942,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029727,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "file": "world-refined-1e-05.step",
+      "sha256": "d59b9c53d1afcf74a9fb12adc21c52042e3d82f7cd795b9c6e08caab1c5b36e0",
+      "repairs": [
+        {
+          "tolerance_mm": 1e-07,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-06,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        },
+        {
+          "tolerance_mm": 1e-05,
+          "fix_return": false,
+          "result": {
+            "valid": false,
+            "volume_mm3": 241.74399954029727,
+            "solids": 1,
+            "faces": 18,
+            "edges": 37,
+            "errors": [
+              "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+            ]
+          },
+          "volume_change_mm3": 0.0
+        }
+      ]
+    }
+  ],
+  "torus_variants": [
+    {
+      "angles_deg": [
+        -180,
+        0
+      ],
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.81868910049417,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": false,
+        "volume_mm3": 241.74399954029715,
+        "solids": 1,
+        "faces": 18,
+        "edges": 37,
+        "errors": [
+          "Self-intersecting wire\nUnorientable shape\nNo error\nNo error\n"
+        ]
+      },
+      "baseline_volume_mm3": 257.81868910049417,
+      "symmetric_difference_mm3": 0.0,
+      "import_volume_error_mm3": 16.074689560197015,
+      "file": "torus--180-0.step",
+      "sha256": "3b137fe859a1635b6c039894108849e12abce9d2ead548bb457f9ddd8759356e"
+    },
+    {
+      "angles_deg": [
+        0,
+        180
+      ],
+      "native": {
+        "valid": true,
+        "volume_mm3": 255.23698592251253,
+        "solids": 1,
+        "faces": 19,
+        "edges": 37,
+        "errors": []
+      },
+      "imported": {
+        "valid": true,
+        "volume_mm3": 255.2369859755035,
+        "solids": 1,
+        "faces": 19,
+        "edges": 37,
+        "errors": []
+      },
+      "baseline_volume_mm3": 257.81868910049417,
+      "symmetric_difference_mm3": 2.5817031780233233,
+      "import_volume_error_mm3": 5.299096983435447e-08,
+      "file": "torus-0-180.step",
+      "sha256": "239cdafe9a7718c511658139c120b6ce66be09a8527d305352c7a855e6958420"
+    },
+    {
+      "angles_deg": [
+        -90,
+        90
+      ],
+      "native": {
+        "valid": true,
+        "volume_mm3": 257.81868910049417,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "imported": {
+        "valid": true,
+        "volume_mm3": 257.81868915352663,
+        "solids": 1,
+        "faces": 18,
+        "edges": 36,
+        "errors": []
+      },
+      "baseline_volume_mm3": 257.81868910049417,
+      "symmetric_difference_mm3": 0.0,
+      "import_volume_error_mm3": 5.303246553012286e-08,
+      "file": "torus--90-90.step",
+      "sha256": "1967853dcc28b0a44f3a7816b83ae3bb577d4e28cde7d02f642431584dafc074"
+    }
+  ]
+}

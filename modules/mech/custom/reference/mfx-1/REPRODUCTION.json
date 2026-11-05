@@ -1,21 +1,33 @@
 {
-  "date": "2026-11-04T16:59:51.022041+00:00",
+  "date": "2026-11-05T02:15:08.939158+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "00fdb193775b262f6ab9d90f2de97e95c67f5198e61e9c984f74477d7f4980cd",
+  "helper_sha256": "d8fe2ac99dfae3ef1ffad06ae4eb2039713ead6ec3ff881cfa999e324cfcc91a",
   "clean_profile_repeat": {
     "mfx-1.step": {
       "equal": true,
       "sha256": [
-        "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6",
-        "64685fe20ab1e1314464bef2b42fb6e4c2b3e230c164e0afb84342a15e757cb6"
+        "1e84144b6a6d582de446fee6ddd2c7837cb3c77f2d5dcffcb056c99aaf6a9c6c",
+        "1e84144b6a6d582de446fee6ddd2c7837cb3c77f2d5dcffcb056c99aaf6a9c6c"
       ]
     },
     "COMPARE.json": {
       "equal": true,
       "sha256": [
-        "d72bfb2d9be2c25e2fead2ea2cd03f568a00207cbe22294505bd9e41681ddd7a",
-        "d72bfb2d9be2c25e2fead2ea2cd03f568a00207cbe22294505bd9e41681ddd7a"
+        "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",
+        "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf"
       ]
     }
   },
   "gui_verified": false,
-  "note": "Two fresh full builds after identity repairs; STEP geometry unchanged from preceding committed model. mfx-1 report now carries eight current fit conflicts."
+  "note": "Two fresh-profile builds after torus STEP repair. Native exterior unchanged; all imported solids valid, per-part volume checked. Timestamp normalization only; GUI serialization gate separate."
 }

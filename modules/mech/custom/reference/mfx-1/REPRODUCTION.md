@@ -32,3 +32,14 @@ results differ around 1e-16 mm in near-zero circle coordinates and 1e-32 in
 direction components. COMPARE is identical, but STEP hashes differ. The exact
 text diff is preserved in REBUILD_DIFF.txt. No geometry-coordinate rounding is
 applied; the handoff's STEP byte gate remains open despite the volume match.
+
+## STEP torus correction, 2026-11-05 UTC
+
+The current analytic native screw uses outer head-torus meridian -90..90 degrees.
+It preserves the old native exterior (zero symmetric-difference volume) but fixes
+self-intersecting STEP wires and a 16.0747 mm³ import-volume loss per M4 screw.
+All 11 imported fixture solids now validate; maximum per-part relative volume
+error is 2.057e-10. Two fresh-profile STEP/COMPARE builds repeat exactly after
+timestamp normalization. Earlier sketch-description and byte-discrepancy notes
+above are historical, superseded by the analytic helper and this reproduction.
+GUI/headless exporter serialization remains a separate unresolved comparison.
