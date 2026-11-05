@@ -8,6 +8,7 @@ def prepare(doc):
     if not App.GuiUp:
         raise RuntimeError('Native view providers require the FreeCAD GUI runtime')
     parts=[o for o in doc.Objects if o.TypeId=='App::Part' and getattr(o,'PolariRow','').startswith('MechPartInstance:')]
+    manufacturing=[o for o in doc.Objects if getattr(o,'ManufacturingFinal',False)]
     final={}
     for part in parts:
         candidates=[o for o in part.Group if hasattr(o,'Shape') and not o.Shape.isNull() and len(o.Shape.Solids)>0]
@@ -34,13 +35,14 @@ def prepare(doc):
             obj.touch()
     for obj in doc.Objects:
         if obj.ViewObject:obj.ViewObject.Visibility=False
+    for obj in manufacturing:obj.ViewObject.Visibility=True
     for part in parts:
         part.ViewObject.Visibility=True
         final[part.Name].ViewObject.Visibility=True
     for obj in doc.Objects:
         if obj.TypeId=='Assembly::AssemblyObject':obj.ViewObject.Visibility=True
     doc.recompute()
-    return {'finished_shapes':{k:v.Name for k,v in final.items()},'joint_view_providers':providers}
+    return {'finished_shapes':{k:v.Name for k,v in final.items()},'manufacturing_finals':[o.Name for o in manufacturing],'joint_view_providers':providers}
 
 
 def write_headless_view_state(doc, filename):
@@ -59,6 +61,8 @@ def write_headless_view_state(doc, filename):
     if App.GuiUp:
         raise RuntimeError('Use prepare() before GUI save instead')
     parts=[o for o in doc.Objects if o.TypeId=='App::Part' and getattr(o,'PolariRow','').startswith('MechPartInstance:')]
+    manufacturing=[o for o in doc.Objects if getattr(o,'ManufacturingFinal',False)]
+    if not parts and not manufacturing:raise RuntimeError('No declared final parts for GUI state')
     bounds=App.BoundBox()
     visible={o.Name for o in doc.Objects if o.TypeId=='Assembly::AssemblyObject'}
     for part in parts:
@@ -69,6 +73,9 @@ def write_headless_view_state(doc, filename):
         shape=tips[0].Shape.copy()
         shape.Placement=part.getGlobalPlacement()*shape.Placement
         bounds.add(shape.BoundBox)
+    for obj in manufacturing:
+        visible.add(obj.Name)
+        bounds.add(obj.Shape.BoundBox)
     root=ET.Element('Document',SchemaVersion='1',HasExpansion='1')
     ET.SubElement(root,'Expand')
     providers=ET.SubElement(root,'ViewProviderData',Count=str(len(doc.Objects)))

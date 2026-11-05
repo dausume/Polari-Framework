@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-04T17:44:58.104322+00:00",
+  "date": "2026-11-05T02:39:42.873984+00:00",
   "engine_version": [
     "1",
     "1",
@@ -11,7 +11,7 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "max_sorted_solid_volume_error_mm3": 1.8449754861649126e-06,
-  "model_sha256": "442ca375734e7942a1298d80d4fdb31173c89991ec56cd7dcef78c2520935e4d",
+  "model_sha256": "346d305eef18c02e3ec1d3227cb10472d071cdb059dba1394990acccd93cd80b",
   "native_solids": 160,
   "native_volume_mm3": 17881115.190999985,
   "scope": "Solid validity, count and per-solid volume preservation; no semantic STEP identity or assembly-solver claim.",

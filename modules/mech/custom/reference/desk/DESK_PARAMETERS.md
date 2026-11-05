@@ -73,7 +73,7 @@ recommendation.
 
 Remaining E requirements: resolve the requested hidden inner brackets versus the
 separate angle-bracket candidate, desktop/cassette mounting, bearing-slide internals, runner fastening/end stops and cassette
-joints, full manufacturing lists, fit checks, and desktop verification. This
+joints and full manufacturing details. GUI Spreadsheet API edits and list parity are now verified as described below; this does not establish fabrication readiness. This
 prototype is not ready to fabricate.
 
 
@@ -138,3 +138,17 @@ These are separate angle brackets, not the requested hidden inner brackets.
 D-astra-12 records the candidate and the source mismatch; the change does not
 close that acceptance requirement. Preload, capacity, insertion/tool access,
 frame racking, desktop/cassette fastenings and runner stops remain unverified.
+
+
+## GUI/headless edit verification — 2026-11-05
+
+The canonical headless build now embeds native GUI visibility/camera metadata,
+so opening it displays all 35 ManufacturingFinal objects without a repair macro.
+`../desk-gui-edits` and `../desk-headless-edits` record independent pinned GUI and
+FreeCADCmd runs of default, width 1400, grid 3×2, runner, and restored settings.
+Actual Spreadsheet cells are changed programmatically, not through keyboard input.
+Four exported CSVs agree byte-for-byte in every case. The geometry-derived profile
+sum independently matches each cut list (9808/10608/9808/11608/9808 mm).
+The grid edit swaps drawer X/Y dimensions; six-cell quantities stay unchanged.
+Lists remain explicit exports and do not yet include every manufacturing detail.
+The angle-bracket candidate does not fulfill the requested hidden-bracket choice.
