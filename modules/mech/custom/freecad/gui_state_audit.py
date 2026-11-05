@@ -11,8 +11,8 @@ from native_gui import write_headless_view_state
 root=source.parents[1]/'reference';out=Path(os.environ['CX035_GUI_AUDIT_OUT']);out.mkdir(parents=True,exist_ok=True)
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 rows=[]
-for name in ['mfx-1','mfx-2','mfx-3']:
-    file=root/name/(name+'.FCStd');doc=App.openDocument(str(file))
+for name,filename in [('mfx-1','mfx-1.FCStd'),('mfx-2','mfx-2.FCStd'),('mfx-3','mfx-3.FCStd'),('desk','desk-proto.FCStd')]:
+    file=root/name/filename;doc=App.openDocument(str(file))
     with tempfile.TemporaryDirectory(prefix='cx035-gui-state-') as tmp:
         target=Path(tmp)/(name+'.FCStd')
         with zipfile.ZipFile(file) as src,zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED) as dst:

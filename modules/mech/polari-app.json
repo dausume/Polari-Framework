@@ -116,6 +116,8 @@
    "custom/freecad/compare_fixture_motion",
    "custom/freecad/mfx1_negative",
    "custom/freecad/desk_proto",
+   "custom/freecad/desk_gui_probe",
+   "custom/freecad/desk_gui_compare",
    "custom/freecad/desk_frame_hardware",
    "custom/freecad/gridfinity_workbench",
    "custom/freecad/fasteners_workbench",
