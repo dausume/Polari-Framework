@@ -1,0 +1,131 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "date": "2026-11-05T01:55:11.444641+00:00",
+  "platform": "xcb",
+  "display": ":93",
+  "method": "Native Qt editor and timer playback on private Xvfb",
+  "script_sha256": "980aed5fb3184c8bf8ae227d858f6b896fe6043b18414d1ed1b0cc7df95455e6",
+  "playback": [
+    {
+      "frame": 2,
+      "label": "0.20 s",
+      "z_mm": 10.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 3,
+      "label": "0.30 s",
+      "z_mm": 20.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 4,
+      "label": "0.40 s",
+      "z_mm": 30.000000000000004,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 5,
+      "label": "0.50 s",
+      "z_mm": 40.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 6,
+      "label": "0.60 s",
+      "z_mm": 50.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 7,
+      "label": "0.70 s",
+      "z_mm": 60.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 8,
+      "label": "0.80 s",
+      "z_mm": 70.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 9,
+      "label": "0.90 s",
+      "z_mm": 80.0,
+      "distance_mm": 0.0
+    }
+  ],
+  "editor_labels": [
+    {
+      "text": "In capital are variables that you need to replace with actual values. More details about each example in its tooltip.",
+      "tooltip": ""
+    },
+    {
+      "text": " - Linear: C + VEL*time",
+      "tooltip": "C is a constant offset.\nVEL is a velocity or slope or gradient of the straight line."
+    },
+    {
+      "text": " - Quadratic: C + VEL*time + ACC*time^2",
+      "tooltip": "C is a constant offset.\nVEL is the velocity or slope or gradient of the straight line.\nACC is the acceleration or coefficient of the second order. The function is a parabola."
+    },
+    {
+      "text": " - Harmonic: C + AMP*sin(VEL*time - PHASE)",
+      "tooltip": "C is a constant offset.\nAMP is the amplitude of the sine wave.\nVEL is the angular velocity in radians per second.\nPHASE is the phase of the sine wave."
+    },
+    {
+      "text": " - Exponential: C*exp(time/TIMEC)",
+      "tooltip": "C is a constant.\nTIMEC is the time constant of the exponential function."
+    },
+    {
+      "text": " - Smooth Step: L1 + (L2 - L1)*((1/2) + (1/pi)*arctan(SLOPE*(time - T0)))",
+      "tooltip": "L1 is step level before time = T0.\nL2 is step level after time = T0.\nSLOPE defines the steepness of the transition between L1 and L2 about time = T0. Higher values gives sharper cornered steps. SLOPE = 1000 or greater are suitable."
+    },
+    {
+      "text": " - Smooth Square Impulse: (H/pi)*(arctan(SLOPE*(time - T1)) - arctan(SLOPE*(time - T2)))",
+      "tooltip": "H is the height of the impulse.\nT1 is the start of the impulse.\nT2 is the end of the impulse.\nSLOPE defines the steepness of the transition between 0 and H about time = T1 and T2. Higher values gives sharper cornered impulses. SLOPE = 1000 or greater are suitable."
+    },
+    {
+      "text": " - Smooth Ramp Top Impulse: ((1/pi)*(arctan(1000*(time - T1)) - arctan(1000*(time - T2))))*(((H2 - H1)/(T2 - T1))*(time - T1) + H1)",
+      "tooltip": "This is similar to the square impulse but the top has a sloping ramp. It is good for building a smooth piecewise linear function by adding a series of these.\nT1 is the start of the impulse.\nT2 is the end of the impulse.\nH1 is the height at T1 at the beginning of the ramp.\nH2 is the height at T2 at the end of the ramp.\nSLOPE defines the steepness of the transition between 0 and H1 and H2 to 0 about time = T1 and T2 respectively. Higher values gives sharper cornered impulses. SLOPE = 1000 or greater are suitable."
+    },
+    {
+      "text": "Joint",
+      "tooltip": ""
+    },
+    {
+      "text": "Motion Type",
+      "tooltip": ""
+    },
+    {
+      "text": "Formula",
+      "tooltip": ""
+    }
+  ],
+  "accepted_formula": "100*time",
+  "frames": 32,
+  "timer_active_after_stop": false,
+  "max_position_error_mm": 3.552713678800501e-15,
+  "files": {
+    "motion-editor-help.png": {
+      "sha256": "0bdea00a508fde5cad91eaa4e36461ab3423f0cc97dd5ff1d94e0e9e54278da7",
+      "bytes": 32914
+    },
+    "playback-stopped.png": {
+      "sha256": "e61a3d54cd0435c83e518586b87df278222129b19707ab25514a1f9d670c2ac2",
+      "bytes": 106886
+    },
+    "editor-relay.FCStd": {
+      "sha256": "bae0c7290ee51805917ea84cd78225d11ce18af8fe61459ef023b0c15d44bc70",
+      "bytes": 12193
+    }
+  }
+}
