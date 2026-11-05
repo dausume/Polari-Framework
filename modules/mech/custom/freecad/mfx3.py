@@ -88,7 +88,9 @@ def main():
         if g.ViewObject:g.ViewObject.Visibility=True
         if shapes[n].ViewObject:shapes[n].ViewObject.Visibility=True
     if asm.ViewObject:asm.ViewObject.Visibility=True
-    model=out/'mfx-3.FCStd';doc.saveAs(str(model))
+    model=out/'mfx-3.FCStd'
+    from native_gui import save_document
+    gui_state=save_document(doc,model)
     exports=[]
     for n,s in shapes.items():
         e=doc.addObject('Part::Feature','ExportShape');shape=s.Shape.copy();shape.Placement=parts[n].Placement*shape.Placement;e.Shape=shape;e.Label=parts[n].Label;exports.append(e)
@@ -133,7 +135,7 @@ def main():
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     ref={'engine_version':A.Version(),'machine':platform.node(),'date':datetime.now(timezone.utc).isoformat(),'script_sha256':sha(Path(__file__)),
          'extrusion_helper_sha256':sha(Path(__file__).with_name('native_extrusions.py')),'motion_helper_sha256':sha(Path(__file__).resolve().parents[1]/'freecad_motion.py'),
-         'source_sha256':sha(src),'baseplate_model_sha256':sha(plate_file),'gui_verified':False,'raw_step_sha256':raw,
+         'source_sha256':sha(src),'baseplate_model_sha256':sha(plate_file),'gui_verified':False,'gui_state':gui_state,'gui_helper_sha256':hashlib.sha256((Path(__file__).parent/'native_gui.py').read_bytes()).hexdigest(),'raw_step_sha256':raw,
          'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00',
          'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir() if p.suffix in ('.FCStd','.step','.csv') or p.name in ('INPUT.json','COMPARE.json')}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2)+'\n')

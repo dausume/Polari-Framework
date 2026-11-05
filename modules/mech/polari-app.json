@@ -101,6 +101,7 @@
    "custom/freecad/gui_editor_probe",
    "custom/freecad/gui_step_probe",
    "custom/freecad/native_gui",
+   "custom/freecad/gui_state_audit",
    "custom/freecad/step_validity_probe",
    "custom/freecad/screw_step_probe",
    "custom/freecad/relay_restore_probe",

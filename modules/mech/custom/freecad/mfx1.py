@@ -123,7 +123,8 @@ def main():
     for name,group in parts.items():
         for obj in group.Group:
             obj.PolariRow=group.PolariRow;obj.PolariVariant=group.PolariVariant
-    doc.saveAs(str(out/'mfx-1.FCStd'))
+    from native_gui import save_document
+    gui_state=save_document(doc,out/'mfx-1.FCStd')
     exports=[]
     for name,shapeobj in solids.items():
         e=doc.addObject('Part::Feature','ExportShape');e.Label=parts[name].Label
@@ -185,7 +186,7 @@ def main():
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     ref={'engine_version':A.Version(),'machine':platform.node(),'date':datetime.now(timezone.utc).isoformat(),
          'raw_step_sha256':raw_step_sha,'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00',
-         'script_sha256':sha(Path(__file__)),'native_bracket_helper_sha256':sha(Path(__file__).parent/'native_brackets.py'),'native_screw_helper_sha256':sha(Path(__file__).parent/'native_screws.py'),'source_sha256':sha(src),'gui_verified':False,
+         'script_sha256':sha(Path(__file__)),'native_bracket_helper_sha256':sha(Path(__file__).parent/'native_brackets.py'),'native_screw_helper_sha256':sha(Path(__file__).parent/'native_screws.py'),'source_sha256':sha(src),'gui_verified':False,'gui_state':gui_state,'gui_helper_sha256':hashlib.sha256((Path(__file__).parent/'native_gui.py').read_bytes()).hexdigest(),
          'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir() if p.suffix in ('.FCStd','.step') or p.name in ('INPUT.json','COMPARE.json')}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2)+'\n');A.closeDocument(doc.Name)
 

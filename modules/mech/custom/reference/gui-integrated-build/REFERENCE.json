@@ -1,0 +1,205 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "date": "2026-11-05T02:22:46.344441+00:00",
+  "script_sha256": "6cd1855b8ea247ace224564a08c271373a7d1f627ccbfd6367a8ceae97c241e1",
+  "method": "Native Std_Export file dialog and STEP settings; private Xvfb Qt xcb",
+  "fixtures": [
+    {
+      "preparation": null,
+      "name": "mfx-1",
+      "input_sha256": "3d641e13a14b60f909aadbbd6669a03046dbba247c3da1ad4f2312029f2d565b",
+      "selected_parts": [
+        "MechPartInstance:beam",
+        "MechPartInstance:bracket-1",
+        "MechPartInstance:bracket-2",
+        "MechPartInstance:tnut-1",
+        "MechPartInstance:tnut-2",
+        "MechPartInstance:tnut-3",
+        "MechPartInstance:tnut-4",
+        "MechPartInstance:screw-1",
+        "MechPartInstance:screw-2",
+        "MechPartInstance:screw-3",
+        "MechPartInstance:screw-4"
+      ],
+      "object_errors": {},
+      "visible_shapes": [
+        "Assembly",
+        "beam",
+        "Cut",
+        "bracket_1",
+        "BracketUnion",
+        "bracket_2",
+        "BracketUnion001",
+        "tnut_1",
+        "Cut001",
+        "tnut_2",
+        "Cut002",
+        "tnut_3",
+        "Cut003",
+        "tnut_4",
+        "Cut004",
+        "screw_1",
+        "Screw",
+        "screw_2",
+        "Screw001",
+        "screw_3",
+        "Screw002",
+        "screw_4",
+        "Screw003"
+      ],
+      "format": "STEP with colors (*.step *.stp)",
+      "settings": {
+        "checkBoxExportLegacy": false,
+        "checkBoxKeepPlacement": false,
+        "checkBoxExportHiddenObj": false,
+        "checkBoxPcurves": false,
+        "": false,
+        "comboBoxUnits": "Millimeter",
+        "comboBoxSchema": "AP214 International Standard"
+      },
+      "gui_sha256": "31a627241114de004d86408d8dbd8299a043ff4439a11e3e0160342364e64a38",
+      "headless_sha256": "1e84144b6a6d582de446fee6ddd2c7837cb3c77f2d5dcffcb056c99aaf6a9c6c",
+      "raw_bytes_equal": false,
+      "timestamp_normalized_equal": false,
+      "gui_solids": 11,
+      "headless_solids": 11,
+      "gui_volume_mm3": 63481.966667043576,
+      "headless_volume_mm3": 63481.96666704478,
+      "volume_relative_error": 1.8911402235487055e-14,
+      "gui_valid": true
+    },
+    {
+      "preparation": null,
+      "name": "mfx-2",
+      "input_sha256": "29ba7484857fa23c47736df0fe1ec479d08b0a0cea644915faa0f57a2b25ed3b",
+      "selected_parts": [
+        "MechPartInstance:plate",
+        "MechPartInstance:bin"
+      ],
+      "object_errors": {},
+      "visible_shapes": [
+        "Assembly",
+        "plate",
+        "Cut",
+        "bin",
+        "Union003"
+      ],
+      "format": "STEP with colors (*.step *.stp)",
+      "settings": {
+        "checkBoxExportLegacy": false,
+        "checkBoxKeepPlacement": false,
+        "checkBoxExportHiddenObj": false,
+        "checkBoxPcurves": false,
+        "": false,
+        "comboBoxUnits": "Millimeter",
+        "comboBoxSchema": "AP214 International Standard"
+      },
+      "gui_sha256": "c714ddf6ef2e16fe39ebafe8b224a04b21a8bba070b8f9adc1cc53f2cd82d182",
+      "headless_sha256": "e35bceb5cecc6e907ddd8e6a444361df77729494e73c76d9c4190f131f905df7",
+      "raw_bytes_equal": false,
+      "timestamp_normalized_equal": false,
+      "gui_solids": 2,
+      "headless_solids": 2,
+      "gui_volume_mm3": 60654.946897549264,
+      "headless_volume_mm3": 60654.94689754932,
+      "volume_relative_error": 9.596523266566277e-16,
+      "gui_valid": true
+    },
+    {
+      "preparation": null,
+      "name": "mfx-3",
+      "input_sha256": "4fb86d69848952e7c55d71aacfaa9205eb089338d3de6c7f636af19bd37312db",
+      "selected_parts": [
+        "MechPartInstance:baseplate",
+        "MechPartInstance:cabinet",
+        "MechPartInstance:slide-left",
+        "MechPartInstance:slide-right",
+        "MechPartInstance:drawer-box"
+      ],
+      "object_errors": {},
+      "visible_shapes": [
+        "Cut",
+        "plate",
+        "Assembly",
+        "cabinet",
+        "ExtrusionProfile",
+        "slide_left",
+        "Block",
+        "slide_right",
+        "Block001",
+        "drawer_box",
+        "DrawerShell"
+      ],
+      "format": "STEP with colors (*.step *.stp)",
+      "settings": {
+        "checkBoxExportLegacy": false,
+        "checkBoxKeepPlacement": false,
+        "checkBoxExportHiddenObj": false,
+        "checkBoxPcurves": false,
+        "": false,
+        "comboBoxUnits": "Millimeter",
+        "comboBoxSchema": "AP214 International Standard"
+      },
+      "gui_sha256": "fc5f64e087093640026d3e2f162630d8bf2eb8be85ef89dd8aa4036186a0d8c4",
+      "headless_sha256": "c3e6001427086e788734f9bcbb11aa0fd84748008433fec1e37504255bfcdf2e",
+      "raw_bytes_equal": false,
+      "timestamp_normalized_equal": false,
+      "gui_solids": 5,
+      "headless_solids": 5,
+      "gui_volume_mm3": 629158.7588038872,
+      "headless_volume_mm3": 629158.7588038872,
+      "volume_relative_error": 0.0,
+      "gui_valid": true
+    }
+  ],
+  "native_gui_helper_sha256": null,
+  "files": {
+    "mfx-1.step": {
+      "sha256": "31a627241114de004d86408d8dbd8299a043ff4439a11e3e0160342364e64a38",
+      "bytes": 322370
+    },
+    "mfx-3.step": {
+      "sha256": "fc5f64e087093640026d3e2f162630d8bf2eb8be85ef89dd8aa4036186a0d8c4",
+      "bytes": 279771
+    },
+    "mfx-2.step": {
+      "sha256": "c714ddf6ef2e16fe39ebafe8b224a04b21a8bba070b8f9adc1cc53f2cd82d182",
+      "bytes": 361584
+    }
+  },
+  "screenshots": {
+    "mfx-3-model.png": {
+      "path": "/home/dausume/collab/mech-freecad/shots/gui-integrated-build/mfx-3-model.png",
+      "sha256": "ea6c6b4dbce0aee851181c4ce201d3ac92c7ffa6b3d908406892ebe9b8d38ea6"
+    },
+    "mfx-1-model.png": {
+      "path": "/home/dausume/collab/mech-freecad/shots/gui-integrated-build/mfx-1-model.png",
+      "sha256": "c4aa403d82aebc6ef325405cec5687912b11e58164f718f37105a15229c902da"
+    },
+    "mfx-2-settings.png": {
+      "path": "/home/dausume/collab/mech-freecad/shots/gui-integrated-build/mfx-2-settings.png",
+      "sha256": "29090a1e96899a7e037efc6df007f3bcade0ad174a47119cd58ddb1be156bc31"
+    },
+    "mfx-1-settings.png": {
+      "path": "/home/dausume/collab/mech-freecad/shots/gui-integrated-build/mfx-1-settings.png",
+      "sha256": "29090a1e96899a7e037efc6df007f3bcade0ad174a47119cd58ddb1be156bc31"
+    },
+    "mfx-2-model.png": {
+      "path": "/home/dausume/collab/mech-freecad/shots/gui-integrated-build/mfx-2-model.png",
+      "sha256": "661abdb4eba0fed884da303f9753176de9869d5a74cbccc4c03b1d79b3340bf5"
+    },
+    "mfx-3-settings.png": {
+      "path": "/home/dausume/collab/mech-freecad/shots/gui-integrated-build/mfx-3-settings.png",
+      "sha256": "29090a1e96899a7e037efc6df007f3bcade0ad174a47119cd58ddb1be156bc31"
+    }
+  }
+}
