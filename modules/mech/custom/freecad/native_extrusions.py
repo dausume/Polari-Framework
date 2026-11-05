@@ -30,14 +30,14 @@ def build(doc,group,p,cells=1):
         bores.append(cylinder(f'abs({p["d1"]})/2','0',cy))
         length=f'{W}/sqrt(2)-({W}-{cwi})/sqrt(2)-{sq}/2+{st}*(1+tan(22.5 deg))'
         for angle in [45,135,225,315]:
-            co,si=math.cos(math.radians(angle)),math.sin(math.radians(angle))
+            co,si=f'cos({angle} deg)',f'sin({angle} deg)'
             x=f'({sq}/2-{st}/2)*{co}+{st}/2*{si}'
             y=f'({cy})+({sq}/2-{st}/2)*{si}-{st}/2*{co}'
             pieces.append(box(length,st,x,y,angle))
     for side in [-1,1]:
         cy=f'{side}*({W}-{H})/2'
         for angle in [0+(180 if side<0 else 0),90+(180 if side<0 else 0)]:
-            co,si=math.cos(math.radians(angle)),math.sin(math.radians(angle))
+            co,si=f'cos({angle} deg)',f'sin({angle} deg)'
             def corner(l,w,x,y):return box(l,w,f'({x})*{co}-({y})*{si}',f'({cy})+({x})*{si}+({y})*{co}',angle)
             x=y=f'-{W}/2+{f}'
             pieces.extend([corner(f'{cs}-{f}',t,f'-{W}/2+{f}',f'-{W}/2'),corner(t,f'{cs}-{f}',f'-{W}/2',f'-{W}/2+{f}'),

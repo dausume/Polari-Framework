@@ -18,7 +18,7 @@ def main():
     from freecad_motion import run_motion
     src=Path(os.environ['CX035_FIXTURE_INPUT']);data=json.loads(src.read_text());f=next(x for x in data['fixtures'] if x['assembly']['name']=='mfx-3-drawer-cassette')
     out=Path(os.environ['CX035_MFX3_OUT']);out.mkdir(parents=True,exist_ok=True)
-    plate_file=Path(__file__).resolve().parents[1]/'reference/mfx-2/mfx-2.FCStd'
+    plate_file=Path(os.environ.get('CX035_MFX2_MODEL',str(Path(__file__).resolve().parents[1]/'reference/mfx-2/mfx-2.FCStd')))
     source=A.openDocument(str(plate_file));doc=A.newDocument('mfx3');plate=doc.copyObject(source.getObject('plate'),True);A.closeDocument(source.Name)
     sheet=doc.getObject('Parameters');asm=doc.addObject('Assembly::AssemblyObject','Assembly');asm.addObject(plate)
     shapes={'baseplate':plate.Group[-1]};parts={'baseplate':plate}
@@ -89,6 +89,8 @@ def main():
         if shapes[n].ViewObject:shapes[n].ViewObject.Visibility=True
     if asm.ViewObject:asm.ViewObject.Visibility=True
     model=out/'mfx-3.FCStd'
+    from native_step import regenerate, export_shapes
+    regenerate(doc)
     from native_gui import save_document
     gui_state=save_document(doc,model)
     exports=[]
@@ -98,10 +100,10 @@ def main():
     for i,a in enumerate(exports):
         for b in exports[i+1:]:
             gap=a.Shape.distToShape(b.Shape)[0];pairs.append({'a':a.Label,'b':b.Label,'gap_mm':gap,'overlap_mm3':a.Shape.common(b.Shape).Volume if gap<1e-7 else 0})
-    Part.export(exports,str(out/'mfx-3.step'));step=out/'mfx-3.step';raw=hashlib.sha256(step.read_bytes()).hexdigest()
-    text,count=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r"\g<1>2000-01-01T00:00:00",step.read_text(),count=1)
-    if count!=1:raise RuntimeError('STEP header unknown')
-    step.write_text(text);imported=Part.Shape();imported.read(str(step))
+    step=out/'mfx-3.step'
+    step_export=export_shapes([(parts[name].PolariRow,e.Shape) for name,e in zip(shapes,exports)],step)
+    raw=step_export['sha256']
+    imported=Part.Shape();imported.read(str(step))
     pla=next(m for m in data['materials'] if m['name']=='pla');density=json.loads(pla['properties_json'])['density_kg_m3']
     identities={g.Label:g.PolariVariant or n for n,g in parts.items()};counts={}
     for c in bom.getNonEmptyCells():
@@ -136,7 +138,7 @@ def main():
     ref={'engine_version':A.Version(),'machine':platform.node(),'date':datetime.now(timezone.utc).isoformat(),'script_sha256':sha(Path(__file__)),
          'extrusion_helper_sha256':sha(Path(__file__).with_name('native_extrusions.py')),'motion_helper_sha256':sha(Path(__file__).resolve().parents[1]/'freecad_motion.py'),
          'source_sha256':sha(src),'baseplate_model_sha256':sha(plate_file),'gui_verified':False,'gui_state':gui_state,'gui_helper_sha256':hashlib.sha256((Path(__file__).parent/'native_gui.py').read_bytes()).hexdigest(),'raw_step_sha256':raw,
-         'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00',
+         'step_normalization':'none','step_export':step_export,'step_helper_sha256':sha(Path(__file__).with_name('native_step.py')),
          'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir() if p.suffix in ('.FCStd','.step','.csv') or p.name in ('INPUT.json','COMPARE.json')}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2)+'\n')
 

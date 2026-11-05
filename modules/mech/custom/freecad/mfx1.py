@@ -63,11 +63,12 @@ def main():
             # four rounded corner blocks and lips (all seed dimensions).
             spar=f'{W}/sqrt(2)-({W}-{cwi})/sqrt(2)-{sq}/2+{st}*(1+tan(22.5 deg))'
             for angle in [45,135,225,315]:
-                a=math.radians(angle);x=f'({sq}/2-{st}/2)*{math.cos(a)}+{st}/2*{math.sin(a)}';y=f'({sq}/2-{st}/2)*{math.sin(a)}-{st}/2*{math.cos(a)}'
+                co,si=f'cos({angle} deg)',f'sin({angle} deg)'
+                x=f'({sq}/2-{st}/2)*{co}+{st}/2*{si}';y=f'({sq}/2-{st}/2)*{si}-{st}/2*{co}'
                 pieces.append(box(group,spar,st,L,x,y,angle=angle))
             for angle in [0,90,180,270]:
                 cs=f'({W}-{cw})/2';inner=f'({W}-{cwi})/2'
-                co,si=math.cos(math.radians(angle)),math.sin(math.radians(angle))
+                co,si=f'cos({angle} deg)',f'sin({angle} deg)'
                 def corner_box(l,w,x,y):
                     return box(group,l,w,L,f'({x})*{co}-({y})*{si}',f'({x})*{si}+({y})*{co}',angle=angle)
                 x=y=f'-{W}/2+{f}'
@@ -123,18 +124,17 @@ def main():
     for name,group in parts.items():
         for obj in group.Group:
             obj.PolariRow=group.PolariRow;obj.PolariVariant=group.PolariVariant
+    from native_step import regenerate, export_shapes
+    regenerate(doc)
     from native_gui import save_document
     gui_state=save_document(doc,out/'mfx-1.FCStd')
     exports=[]
     for name,shapeobj in solids.items():
         e=doc.addObject('Part::Feature','ExportShape');e.Label=parts[name].Label
         shape=shapeobj.Shape.copy();shape.Placement=parts[name].Placement*shape.Placement;e.Shape=shape;exports.append(e)
-    Part.export(exports,str(out/'mfx-1.step'))
     step_path=out/'mfx-1.step'
-    raw_step_sha=hashlib.sha256(step_path.read_bytes()).hexdigest()
-    text,count=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r"\g<1>2000-01-01T00:00:00",step_path.read_text(),count=1)
-    if count!=1: raise RuntimeError('Unrecognized STEP header')
-    step_path.write_text(text)
+    step_export=export_shapes([(parts[name].PolariRow,e.Shape) for name,e in zip(solids,exports)],step_path)
+    raw_step_sha=step_export['sha256']
     reimport=Part.Shape();reimport.read(str(step_path))
     if not reimport.isValid() or len(reimport.Solids)!=len(exports):
         raise RuntimeError('STEP must preserve valid finished solids')
@@ -185,7 +185,7 @@ def main():
     (out/'INPUT.json').write_text(json.dumps(fixture,indent=2)+'\n')
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     ref={'engine_version':A.Version(),'machine':platform.node(),'date':datetime.now(timezone.utc).isoformat(),
-         'raw_step_sha256':raw_step_sha,'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00',
+         'raw_step_sha256':raw_step_sha,'step_normalization':'none','step_export':step_export,'step_helper_sha256':sha(Path(__file__).with_name('native_step.py')),
          'script_sha256':sha(Path(__file__)),'native_bracket_helper_sha256':sha(Path(__file__).parent/'native_brackets.py'),'native_screw_helper_sha256':sha(Path(__file__).parent/'native_screws.py'),'source_sha256':sha(src),'gui_verified':False,'gui_state':gui_state,'gui_helper_sha256':hashlib.sha256((Path(__file__).parent/'native_gui.py').read_bytes()).hexdigest(),
          'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir() if p.suffix in ('.FCStd','.step') or p.name in ('INPUT.json','COMPARE.json')}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2)+'\n');A.closeDocument(doc.Name)
