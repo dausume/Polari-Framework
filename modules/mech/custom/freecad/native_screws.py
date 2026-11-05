@@ -79,7 +79,11 @@ def iso4762(doc,group,p):
     head=feature('Part::Cylinder','HeadSide',{'Radius':f'{dk}/2','Height':f'{k}-{v}-({dk}-{dw})/2','Placement.Base.z':f'({dk}-{dw})/2'})
     cap=feature('Part::Cylinder','HeadCap',{'Radius':f'{dk}/2-{v}','Height':v,'Placement.Base.z':f'{k}-{v}'})
     edge=feature('Part::Torus','HeadEdge',{'Radius1':f'{dk}/2-{v}','Radius2':v,'Placement.Base.z':f'{k}-{v}'})
-    edge.Angle1=-180;edge.Angle2=0;edge.Angle3=360
+    # Use the outer meridian half. The other half is buried in cap/head.
+    # -180..0 yields the same native exterior, but OCCT 7.8 STEP transfer
+    # makes a self-intersecting toroidal wire and changes imported volume.
+    # -90..90 preserves the exterior and survives STEP round-trip.
+    edge.Angle1=-90;edge.Angle2=90;edge.Angle3=360
     blank=group.newObject('Part::MultiFuse','ScrewBlank');blank.Shapes=[stem,tip,neckcut,under,head,cap,edge];blank.Refine=True
     doc.recompute()
     if not blank.Shape.isValid() or len(blank.Shape.Solids)!=1:raise RuntimeError('Invalid analytic screw blank')

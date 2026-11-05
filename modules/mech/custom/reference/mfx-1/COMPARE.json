@@ -717,7 +717,21 @@
     "notes": "members = the BOM of mfx-1 (no BOM row in mech, D-mxc-8); quantities summed from the instances",
     "provenance_id": "mxc-2"
   },
-  "step_volume_mm3": 66393.1862320755,
+  "step_valid": true,
+  "step_per_part_relative_volume_errors": [
+    2.0563104395677697e-10,
+    2.056312644350482e-10,
+    2.0569630552505758e-10,
+    2.0569630552505758e-10,
+    1.3732349018595798e-16,
+    1.3732349018595795e-16,
+    0.0,
+    0.0,
+    8.472069554298902e-16,
+    9.884081146682049e-16,
+    1.4153991967022078e-14
+  ],
+  "step_volume_mm3": 63481.96666704478,
   "sum_part_volume_mm3": 63481.96666683187,
   "limitations": [
     "Cosmetic screw threads; native smooth screw now includes end/head chamfers, fillets and drilled socket",

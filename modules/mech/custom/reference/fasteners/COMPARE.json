@@ -30,9 +30,9 @@
         ],
         "solids": 1,
         "valid": true,
-        "volume_mm3": 257.8186891004943
+        "volume_mm3": 257.81868910049417
       },
-      "relative_volume_error": 7.126078204117848e-12,
+      "relative_volume_error": 7.1256372475754076e-12,
       "tolerance": 0.01,
       "verdict": "match",
       "workbench": {
@@ -63,9 +63,9 @@
         ],
         "solids": 1,
         "valid": true,
-        "volume_mm3": 257.8186891004943
+        "volume_mm3": 257.81868910049417
       },
-      "relative_volume_error": 0.10155805662960936,
+      "relative_volume_error": 0.10155805662960887,
       "tolerance": 0.01,
       "verdict": "different",
       "workbench": {

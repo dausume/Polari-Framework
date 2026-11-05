@@ -135,6 +135,13 @@ def main():
     if count!=1: raise RuntimeError('Unrecognized STEP header')
     step_path.write_text(text)
     reimport=Part.Shape();reimport.read(str(step_path))
+    if not reimport.isValid() or len(reimport.Solids)!=len(exports):
+        raise RuntimeError('STEP must preserve valid finished solids')
+    native_volumes=sorted(e.Shape.Volume for e in exports)
+    imported_volumes=sorted(s.Volume for s in reimport.Solids)
+    step_part_errors=[abs(a-b)/a for a,b in zip(native_volumes,imported_volumes)]
+    if max(step_part_errors)>0.001:
+        raise RuntimeError('Per-part STEP volume exceeds 0.1% tolerance')
     world_shapes={name:e.Shape for name,e in zip(solids,exports)}
     pair_checks=[]
     for i,a in enumerate(world_shapes):
@@ -158,7 +165,7 @@ def main():
             'bom_identity_by_label':{p.Label:p.PolariVariant for p in parts.values()},
             'dof_note':'solve return is recorded; no remaining-DOF Python API was found; do not equate success with zero DOF',
             'bom_cells':{c:str(bom.get(c)) for c in bom.getNonEmptyCells()},'polari_bom':fixture['composition_node'],
-            'step_volume_mm3':reimport.Volume,'sum_part_volume_mm3':sum(g['volume_mm3'] for g in geometry.values()),
+            'step_valid':reimport.isValid(),'step_per_part_relative_volume_errors':step_part_errors,'step_volume_mm3':reimport.Volume,'sum_part_volume_mm3':sum(g['volume_mm3'] for g in geometry.values()),
             'limitations':['Cosmetic screw threads; native smooth screw now includes end/head chamfers, fillets and drilled socket',
                            'Bracket is source-derived pre-tap body; internal helical threads are not modeled',
                            'Legacy cap screws and separate T-nuts conflict with integrated-grub brackets; fixture not physically accepted',
