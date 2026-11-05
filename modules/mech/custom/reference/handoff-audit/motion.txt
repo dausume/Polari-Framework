@@ -1,0 +1,58 @@
+== suite: the formula language is FreeCAD's ==
+[92mPASS[0m: '100*time' at 0.5 s = 50
+[92mPASS[0m: '2*(time+1)^2 - cos(0)' at 1 s = 7  [7.0]
+[92mPASS[0m: min() refused by name (FreeCAD gives 0 frames for it)
+
+== suite: the integrator, hand-computed ==
+[92mPASS[0m: frictionless F=2 N on 0.5 kg: x(1 s) = ½(F/m)t² = 2000 mm to 1e-6  [2000.000000000]
+[92mPASS[0m: static friction holds 1 kg at F = 2.9 N < μ_s·N = 2.942 N (x stays 0, friction = −F)
+[92mPASS[0m: F = 3.0 N breaks away: x(0.5 s) = ½(3−μ_k N)t² = 129.834 mm  [129.8338]
+[92mPASS[0m: hard stop at 250 mm: q_end = 250, v = 0, at_limit set  [first hit t=0.110 s (hand 0.110)]
+[92mPASS[0m: hard stop time ≈ √(2·0.25/41.67) = 0.110 s
+[92mPASS[0m: rotary: J θ̈ = T, J 1e-5, T 1e-4 → θ(1 s) = 5 rad  [5.000000000]
+[92mPASS[0m: reflected inertia through a 12:1 train scales by 1/144
+[92mPASS[0m: position drive '100*time': q(1.0 s) = 100 mm, v = 100 mm/s, required pull = μ_k·N = 0.235 N  [drive=0.2354]
+
+== suite: the mfx-3 drawer runs ==
+[92mPASS[0m: derived shell-only load is 0.22043232 kg and carries a derived basis
+[92mPASS[0m: shell-only full-extension moment uses symmetric 300-mm depth centroid
+[92mPASS[0m: derived shell provenance pins the FreeCAD reference and its measured mass report
+[92mPASS[0m: FreeCAD shell probe input is the current derived load case
+[92mPASS[0m: resultant: 1.2 + 8×0.18 = 2.64 kg, W = 25.890 N
+[92mPASS[0m: moment about the front edge at full extension = 3.816 N·m (box 1.471 + bins 2.345)  [3.8152]
+[92mPASS[0m: closed, every mass is inside the cabinet: moment negative  [-2.6572]
+[92mPASS[0m: '100*time' reproduces the FreeCAD CSV steady portion within 0.1 mm (16 frames)  [max err 0.0000 mm]
+      pre-motion frames reported, not asserted: [{'frame': 0, 'z': 20.0, 'note': 'pre-motion placement (the solved assembly before the formula applies)'}]
+      force to follow 100 mm/s with the empty box: 0.235 N (impulsive start force required to follow the formula (peak after the start 123.235 incl. the impulsive start))
+[92mPASS[0m: unloaded ball-slide drawer (μ_k 0.02, 1.2 kg) opens 250 mm under 5 N: t = √(2·0.25/3.9705) = 0.355 s (no detent)  [0.3550 s]
+[92mPASS[0m: …and within the 1.5 s duration with the 3 N detent (run row ok on "opens fully")  [0.3900 s]
+      COMPUTED: 5 N unloaded opens fully at t = 0.3900 s (detent) / 0.3550 s (no detent)
+      minimum pull to open the empty drawer within 1.5 s: 3.353 N
+[92mPASS[0m: loaded (2.64 kg) needs < 20 N: the pull is the breakaway μ_s·W + detent = 3.777 N (sliding only 0.518 N)  [3.777 N]
+      COMPUTED: loaded pull needed = 3.777 N (knob 20 N); minimum constant pull to arrive in 1.5 s = 3.777 N
+[92mPASS[0m: no bind: W = 25.9 N on the slides < 343 N dynamic rating (knob), tip moment 3.816 N·m stated  [load on the slides vs dynamic rating (knob); tip moment at full extension 3.815 N·m]
+[92mPASS[0m: stays closed: detent 3 N > 2 N knob
+[92mPASS[0m: smooth is the SLIDING phase: loaded run passes (< 500 m/s³) while the hard-stop step (738 m/s³) is reported, not counted  [sliding peak 45.6, breakaway 8.9, stop 738.0 m/s³ (hand 738.0)]
+[92mPASS[0m: loaded ball-slide run: every check passes (run row ok)  [opens fully=ok, smooth=ok, no bind=ok, hand effort=ok, stays closed=ok]
+[92mPASS[0m: runner normal at 250 mm = W + 2·M/overlap = 25.89 + 2·3.816/0.05 = 178.5 N  [178.50 N]
+[92mPASS[0m: legacy wooden runner (μ 0.35) needs > 20 N: quasi-static pull peaks at μ_k·N(250) = 62.5 N  [62.47 N]
+      COMPUTED: legacy runner pull needed = 62.47 N slowly (breakaway 12.94 N; a constant 17.86 N still arrives in 1.5 s by coasting) vs ball slide loaded 3.777 N
+[92mPASS[0m: the legacy run reports it: run row ok = False
+
+== suite: rows ride core simulations ==
+[92mPASS[0m: build_series reads the MechMotionSimState rows back as a (t, q) series  [151 steps, q_end=250.0]
+[92mPASS[0m: the run names its SimulationRun and the SimulationRun is complete with the step count
+[92mPASS[0m: vector '<run>:position_mm' extracted from the rows
+[92mPASS[0m: every check lands in report_json with its number
+[92mPASS[0m: fem_model_ref is named only (empty here) — no stress code in mech
+
+== suite: reproducible by sha256, confirmations voided on change ==
+[92mPASS[0m: same inputs → same sha (and the run row carries it)  [b5b691ae76]
+[92mPASS[0m: the sha covers the rows: an unrelated motion case hashes differently
+[92mPASS[0m: row classes accept every field run_polari writes (constructor signatures)
+[92mPASS[0m: a confirmation holds for the run's inputs sha (StructNodeConfirmation keys)
+[92mPASS[0m: changing μ → different sha
+[92mPASS[0m: …and the prior confirmation is reported voided (never deleted)  [inputs sha256 changed b5b691ae76 → 29aa19bd36]
+[92mPASS[0m: a run with no confirmation is untouched
+
+41/41 checks passed

@@ -1,0 +1,34 @@
+== rows ==
+[92mPASS[0m: 9 analyses seeded, one callable each, all resolvable
+[92mPASS[0m: 9 solutions seeded, each DirectInvocation → AnalysisCall → ReturnValue
+== composition splice through the manifest seed path ==
+[92mPASS[0m: all fixture assembly node references resolve through mech_seed_pairs
+[92mPASS[0m: fixture BOM totals are 11, 2 and 5 physical instances
+[92mPASS[0m: all BOM members and instance component references resolve
+[92mPASS[0m: all joint interface references resolve, including drawer slider tz
+== catalogue ==
+[92mPASS[0m: family list: 25 families, 403 variants
+[92mPASS[0m: provenance stamped under _analysis
+[92mPASS[0m: iso4762-M5x10: head Ø 8.5, k 5, 2 features
+[92mPASS[0m: T-nut slot6-M5 rider pairs with 2020 slot-B6/20 channel
+[92mPASS[0m: M6 slot-8 T-nut in a B6/20 slot refused with a reason
+[92mPASS[0m: unknown variant refuses by name with a suggestion
+== materials ==
+[92mPASS[0m: bearing preference: steel_carbon default viable, legacy list present
+== assemblies ==
+[92mPASS[0m: mfx-1 mobility 0, nothing under-constrained
+[92mPASS[0m: mfx-3 mobility 1 (the drawer along tz)
+[92mPASS[0m: mfx-1 named analysis exposes four fastening and four profile conflicts
+[92mPASS[0m: mfx-3 fit checks: no conflicts
+== motion ==
+[92mPASS[0m: loaded drawer: every check passes
+[92mPASS[0m: loaded drawer: hand effort 3.777 N
+[92mPASS[0m: run row landed with inputs_sha256
+[92mPASS[0m: 151 MechMotionSimState rows landed for it
+[92mPASS[0m: wooden runner: hand effort fails at 62.47 N, stays closed fails, the rest pass
+[92mPASS[0m: '100*time' matches the FreeCAD reference within 1e-9 mm over 16 frames
+[92mPASS[0m: unknown motion case refuses by name
+== as no-code solutions (the real engine) ==
+[92mPASS[0m: mech-run-assembly-dof via SolutionExecutionEngine returns mobility 0
+
+25/25 checks passed
