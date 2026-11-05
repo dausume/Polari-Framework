@@ -11,6 +11,8 @@ import sys,traceback,json,os,hashlib
 from datetime import datetime, timezone
 out=Path(os.environ['CX035_GUI_OUT']); out.mkdir(parents=True,exist_ok=True)
 source=Path(__file__).resolve()
+shots=Path(os.environ.get('CX035_GUI_SHOTS',str(Path.home()/'collab/mech-freecad/shots/gui-relay')))
+shots.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(source.parents[1]))
 def start():
     global doc,asm,rail,slide,joint,command,panel
@@ -41,7 +43,7 @@ def capture():
             panel.form.frameSlider.setValue(f)
             Gui.updateGui()
             rows.append({'frame':f,'label':panel.form.FrameTimeLabel.text(),'z_mm':slide.Placement.Base.z,'distance_mm':joint.Distance.Value})
-        Gui.getMainWindow().grab().save(str(out/'native-simulation.png'))
+        Gui.getMainWindow().grab().save(str(shots/'native-simulation.png'))
         data={'engine_version':App.Version(),'display':os.environ.get('DISPLAY'), 'platform':QtWidgets.QApplication.platformName(), 'observation_method':os.environ.get('CX035_GUI_METHOD','unspecified GUI display'),'frames':asm.numberOfFrames(),'samples':rows,'max_enabled':joint.EnableLengthMax,'max_mm':joint.LengthMax.Value}
         def props(obj):
             return {p:{'type':obj.getTypeIdOfProperty(p),'value':str(getattr(obj,p)),
@@ -59,8 +61,8 @@ def capture():
         data['date']=datetime.now(timezone.utc).isoformat()
         data['script_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
         data['helper_sha256']=hashlib.sha256((source.parents[1]/'freecad_motion.py').read_bytes()).hexdigest()
-        data['files']={p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size}
-                       for p in [out/'native-simulation.png',out/'native-relay.FCStd']}
+        data['files']={p.name:{'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size}
+                       for p in [shots/'native-simulation.png',out/'native-relay.FCStd']}
         (out/'REFERENCE.json').write_text(json.dumps(data,indent=2)+'\n')
         App.closeDocument(doc.Name)
         QtCore.QTimer.singleShot(100,Gui.getMainWindow().close)

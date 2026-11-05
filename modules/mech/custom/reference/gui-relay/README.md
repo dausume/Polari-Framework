@@ -33,3 +33,5 @@ LengthMax 250 mm; joint Distance remains zero. The native Simulation has a
 Python Proxy and LockDynamic properties; the property-built object has neither.
 Native playback defaults to 30 fps versus the helper's 10 fps. These distinctions
 remain explicit; matching sampled kinematics does not make the objects identical.
+
+Screenshots live outside Git in ~/collab/mech-freecad/shots/gui-relay/; REFERENCE records their absolute paths and hashes.

@@ -9,11 +9,11 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "date": "2026-11-05T01:55:11.444641+00:00",
+  "date": "2026-11-05T01:57:49.847193+00:00",
   "platform": "xcb",
   "display": ":93",
-  "method": "Native Qt editor and timer playback on private Xvfb",
-  "script_sha256": "980aed5fb3184c8bf8ae227d858f6b896fe6043b18414d1ed1b0cc7df95455e6",
+  "method": "Native Qt xcb on private Xvfb",
+  "script_sha256": "9f01c7e06b84f60fff6cb5bd0dc63a21226d13705f7d59d95929b99f636b5a7a",
   "playback": [
     {
       "frame": 2,
@@ -116,16 +116,19 @@
   "max_position_error_mm": 3.552713678800501e-15,
   "files": {
     "motion-editor-help.png": {
+      "path": "/home/dausume/collab/mech-freecad/shots/gui-editor/motion-editor-help.png",
       "sha256": "0bdea00a508fde5cad91eaa4e36461ab3423f0cc97dd5ff1d94e0e9e54278da7",
       "bytes": 32914
     },
     "playback-stopped.png": {
-      "sha256": "e61a3d54cd0435c83e518586b87df278222129b19707ab25514a1f9d670c2ac2",
-      "bytes": 106886
+      "path": "/home/dausume/collab/mech-freecad/shots/gui-editor/playback-stopped.png",
+      "sha256": "847e9b2c4d88272f4b5e2df55d4e30248afc60658182abbffd3a5b433087b901",
+      "bytes": 106596
     },
     "editor-relay.FCStd": {
-      "sha256": "bae0c7290ee51805917ea84cd78225d11ce18af8fe61459ef023b0c15d44bc70",
-      "bytes": 12193
+      "path": "/home/dausume/collab/mech-freecad/gui-session/relocated-editor/editor-relay.FCStd",
+      "sha256": "f29e396798d874790a3f819f3a45a63149654e3c3f65d2ac4e3d12f05a362146",
+      "bytes": 12122
     }
   }
 }
