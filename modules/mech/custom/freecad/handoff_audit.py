@@ -4,7 +4,8 @@ certificate. Runs existing mech checks; preserves explicit unresolved gates.
 """
 from pathlib import Path
 from datetime import datetime,timezone
-import json,hashlib,subprocess,os,re,sys
+import json,hashlib,subprocess,os,re,sys,zipfile
+import xml.etree.ElementTree as ET
 source=Path(__file__).resolve();repo=source.parents[4];refs=source.parents[1]/'reference'
 suite=Path(os.environ.get('CX035_SUITE',str(repo.parent/'mech-suite')))
 out=refs/'handoff-audit';out.mkdir(parents=True,exist_ok=True)
@@ -80,6 +81,42 @@ bridge=read('desk/PRINT_DIMENSIONS_REBUILD.json')
 assert bridge['model_sha256']==sha(previous_desk)
 assert bridge['previous_model_sha256']==sha(refs/'desk-dimensional-gui/input.FCStd')
 assert bridge['unchanged_geometry_step_sha256']==sha(previous_desk.with_suffix('.step'))
+# Inspect current saved parameter/joint structure independently of builder claims.
+structures={}
+for name in ['mfx-1','mfx-2','mfx-3']:
+ model=refs/name/(name+'.FCStd');inputs=read(name+'/INPUT.json')
+ with zipfile.ZipFile(model) as archive:tree=ET.fromstring(archive.read('Document.xml'))
+ types={o.get('name'):o.get('type') for o in tree.find('Objects') if o.get('name')}
+ objects={o.get('name'):{p.get('name'):p for p in o.find('Properties')} for o in tree.find('ObjectData')}
+ sheets=[n for n,t in types.items() if t=='Spreadsheet::Sheet'];assert len(sheets)==1
+ cells=objects[sheets[0]]['cells'].find('Cells')
+ aliases={c.get('alias'):dict(address=c.get('address'),content=c.get('content')) for c in cells if c.get('alias')}
+ assert aliases
+ expressions={n:[dict(e.attrib) for e in p['ExpressionEngine'].iter('Expression')] for n,p in objects.items() if 'ExpressionEngine' in p}
+ expressions={n:e for n,e in expressions.items() if e};assert expressions
+ joints={}
+ for row in inputs['joints']:
+  expected='Slider' if row['kind']=='slider' else 'Fixed'
+  matches=[]
+  for obj,props in objects.items():
+   if 'JointType' not in props or props['PolariRow'].find('String').get('value')!='MechJoint:'+row['name']:continue
+   enum=props['JointType'];actual=enum.find('CustomEnumList')[int(enum.find('Integer').get('value'))].get('value')
+   assert actual==expected
+   targets=[]
+   for key in ['Reference1','Reference2']:
+    link=props[key].find('XLink');target=link.get('name');assert target in objects and len(link.findall('Sub'))==2
+    targets.append(objects[target]['PolariRow'].find('String').get('value'))
+   limits={k:float(props[k].find('Float').get('value')) for k in ['LengthMin','LengthMax']}
+   enabled={k:props[k].find('Bool').get('value')=='true' for k in ['EnableLengthMin','EnableLengthMax']}
+   if row['kind']=='slider':
+    wanted=json.loads(row['limits_json'])
+    assert limits=={'LengthMin':wanted['length_min'],'LengthMax':wanted['length_max']} and all(enabled.values())
+   matches.append(dict(object=obj,type=actual,targets=targets,limits=limits,enabled=enabled))
+  primary=[m for m in matches if m['targets']==['MechPartInstance:'+row['instance_a'],'MechPartInstance:'+row['instance_b']]]
+  assert len(primary)==1,(name,row['name'],matches)
+  joints[row['name']]=dict(input_kind=row['kind'],input_limits=json.loads(row['limits_json'] or '{}'),primary=primary[0]['object'],mapped=matches)
+ structures[name]=dict(model_sha256=sha(model),sheet=sheets[0],aliases=aliases,expressions=expressions,joints=joints,
+                       scope='Saved structure only: named aliases, native expression records, joint type/instance mapping and enabled slider limits. Not solved rank, connector geometry or complete parameter sensitivity.')
 requirements=[]
 def req(id,status,note,paths):requirements.append(dict(id=id,status=status,note=note,evidence=paths))
 req('A.a','verified-difference','Native/property-built objects compared; saved native Python proxies fail headless restoration, while kinematics reproduce.',['gui-relay/REFERENCE.json','gui-relay-restore/REFERENCE.json'])
@@ -87,7 +124,7 @@ req('A.b','verified','32-frame sequence and GUI label offset observed; native ed
 req('A.c','verified-limitation','Enabled 250-mm LengthMax does not constrain the 300-mm commanded motion; Distance remains a separate property.',['gui-relay/REFERENCE.json'])
 req('A.d','documented','GUI editor/help and earlier source/runtime formula probes document supported grammar and failed expressions; no new grammar probe in this audit.',['gui-editor/REFERENCE.json','relay/REFERENCE.json'])
 req('B.models','verified-artifacts','Three native FCStd/STEP pairs and builders exist; their indexed output hashes verify.',['mfx-1/REFERENCE.json','mfx-2/REFERENCE.json','mfx-3/REFERENCE.json'])
-req('B.spreadsheets-joints','recorded-not-reexecuted','Saved builder/reference evidence contains parameter sheets and mapped native joints; this audit does not recreate every GUI construction operation.',['mfx-1/COMPARE.json','mfx-2/COMPARE.json','mfx-3/COMPARE.json'])
+req('B.spreadsheets-joints','verified-scoped','Current FCStd XML has one named-parameter sheet per fixture, native expressions, every input joint mapped to the expected native type/instance pair, and enabled slider limits 0..250 mm. Connector geometry, solved rank and full parameter sensitivity are separate.',['mfx-1/COMPARE.json','mfx-2/COMPARE.json','mfx-3/COMPARE.json'])
 req('B.identities','verified-record','All saved identity checks pass and survive reopen; no missing identities in the pinned audit.',['fixture-identity/COMPARE.json'])
 req('B.solved-rank','unavailable','Requested native solver remaining-DOF report is unavailable in pinned 1.1.4; mobility counts are not substituted.',['comparison/mfx-1/COMPARE.json','comparison/mfx-2/COMPARE.json','comparison/mfx-3/COMPARE.json'])
 req('B.exact-STEP','verified','Promoted fresh-builder STEP equals GUI and regenerated GUI-save headless exports byte-for-byte; repeated exports also match. Native geometry-only writer sets metadata before serialization; no output rewriting.',['canonical-step-build/REFERENCE.json'])
@@ -126,7 +163,7 @@ sys.path.insert(0,str(repo));from moduleService.manifests import conform
 manifest=conform('mech');assert manifest['ok']
 report=dict(date=datetime.now(timezone.utc).isoformat(),engine_version=a['engine_version'],script_sha256=sha(source),acceptance_complete=False,
  scope='Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.',
- requirements=requirements,matrix_verdicts=matrices,evidence_sha256=evidence,verified_indexed_files=verified_files,external_documents=external,tests=checks,manifest=manifest,
+ requirements=requirements,saved_fixture_structure=structures,matrix_verdicts=matrices,evidence_sha256=evidence,verified_indexed_files=verified_files,external_documents=external,tests=checks,manifest=manifest,
  remaining_decisions=['D-astra-9: unavailable native solved-rank report','D-astra-10/11: literal hardware/profile compatibility'])
 (out/'REFERENCE.json').write_text(json.dumps(report,indent=2)+'\n')
 print('CX-035 checkpoint:',len(requirements),'requirements;',sum(v['passed'] for v in checks.values()),'checks; acceptance_complete=False')
