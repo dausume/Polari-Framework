@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T04:50:11.352764+00:00",
+  "date": "2026-11-05T04:51:11.883362+00:00",
   "engine_version": [
     "1",
     "1",
@@ -10,7 +10,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "script_sha256": "f300749ceac855b614365e9af4adb3978da8069812f4d929c2d1a6c66688dbce",
+  "script_sha256": "c7a7896040cf25a18b645bd37b430646b632faeea7a7d336cf805f259ef3ddbf",
   "acceptance_complete": false,
   "scope": "Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.",
   "requirements": [
@@ -255,8 +255,8 @@
     },
     {
       "id": "G.findings-plan",
-      "status": "in-progress",
-      "note": "Current findings and plan are maintained; decision recommendations and unverified gates are retained. Final completion report not yet justified.",
+      "status": "blocked-handoff",
+      "note": "Findings, corrected-row history, plan updates and explicit decision-dependent handoff are recorded. Full A-G acceptance remains prohibited by B/C native solved-rank and E literal hardware requirements.",
       "evidence": []
     }
   ],
@@ -8380,7 +8380,7 @@
     },
     "handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md",
-      "sha256": "0e3333fde471c4eae5abbdf9eb6dc9c88f3c1e33a73d184c678b34de41a0e844"
+      "sha256": "7322fa9ed5428c20396dde02547eec09176454d2dd62e1bb6ac7a02f3eb59a60"
     },
     "plans/MECH_FREECAD_INTERCHANGE_PLAN.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/plans/MECH_FREECAD_INTERCHANGE_PLAN.md",
@@ -8442,6 +8442,6 @@
   },
   "remaining_decisions": [
     "D-astra-9: unavailable native solved-rank report",
-    "D-astra-10/11: literal hardware/profile compatibility"
+    "D-astra-10/11/12: literal hardware/profile compatibility and distinct angle candidate"
   ]
 }

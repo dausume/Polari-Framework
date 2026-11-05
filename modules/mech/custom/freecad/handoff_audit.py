@@ -159,7 +159,7 @@ req('E.physical-detail','documented-limitation','Mounting, stops, cassette joint
 req('F.pad','verified-geometry','Native Pad task uses 5 mm; added 2000 mm3 matches Polari; raw STEP matches fresh build, native GUI and regenerated GUI save.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
 req('F.thread','explained-divergence','Native M5 tap/cut and regeneration match fresh workbench build in dimensions/volume and raw STEP bytes. Rectangular field and sampling differences remain named.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
 req('global.byte-reproduction','verified-scoped','Required fixture, Gridfinity, MathShapes counterpart and desk STEP exports match fresh/GUI/reopened headless paths; all four desk CSV lists match in five edit cases. This does not reclassify historical diagnostic failures or close separate solver/hardware requirements.',['canonical-step-build/REFERENCE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json','desk-step-parity/REFERENCE.json'])
-req('G.findings-plan','in-progress','Current findings and plan are maintained; decision recommendations and unverified gates are retained. Final completion report not yet justified.',[])
+req('G.findings-plan','blocked-handoff','Findings, corrected-row history, plan updates and explicit decision-dependent handoff are recorded. Full A-G acceptance remains prohibited by B/C native solved-rank and E literal hardware requirements.',[])
 # Resolve and hash every cited artifact, including records not needed above.
 for row in requirements:
  for path in row['evidence']:
@@ -180,6 +180,6 @@ manifest=conform('mech');assert manifest['ok']
 report=dict(date=datetime.now(timezone.utc).isoformat(),engine_version=a['engine_version'],script_sha256=sha(source),acceptance_complete=False,
  scope='Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.',
  requirements=requirements,current_matrix_reproduction=matrix_reproduction,saved_fixture_structure=structures,matrix_verdicts=matrices,evidence_sha256=evidence,verified_indexed_files=verified_files,external_documents=external,tests=checks,manifest=manifest,
- remaining_decisions=['D-astra-9: unavailable native solved-rank report','D-astra-10/11: literal hardware/profile compatibility'])
+ remaining_decisions=['D-astra-9: unavailable native solved-rank report','D-astra-10/11/12: literal hardware/profile compatibility and distinct angle candidate'])
 (out/'REFERENCE.json').write_text(json.dumps(report,indent=2)+'\n')
 print('CX-035 checkpoint:',len(requirements),'requirements;',sum(v['passed'] for v in checks.values()),'checks; acceptance_complete=False')
