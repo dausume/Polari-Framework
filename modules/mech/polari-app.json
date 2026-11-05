@@ -152,7 +152,8 @@
    "custom/freecad/gridfinity_gui_compare",
    "custom/freecad/mathshapes_gui_probe",
    "custom/freecad/mathshapes_gui_compare",
-   "custom/freecad/handoff_audit"
+   "custom/freecad/handoff_audit",
+   "custom/freecad/rotation_roundtrip_probe"
   ]
  },
  "classes": [
