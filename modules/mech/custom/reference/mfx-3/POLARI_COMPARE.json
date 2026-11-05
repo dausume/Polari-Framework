@@ -450,8 +450,8 @@
           "worker": "",
           "simulation_run_ref": "open-pull-5n@mfx-3-empty-sim",
           "fem_model_ref": "",
-          "started": "2026-11-04T08:35:43",
-          "finished": "2026-11-04T08:35:44",
+          "started": "2026-11-04T22:54:23",
+          "finished": "2026-11-04T22:54:23",
           "ok": true,
           "report_json": {
             "checks": [
@@ -734,8 +734,8 @@
           "worker": "",
           "simulation_run_ref": "open-pull-loaded@mfx-3-8-bins-sim",
           "fem_model_ref": "",
-          "started": "2026-11-04T08:35:44",
-          "finished": "2026-11-04T08:35:44",
+          "started": "2026-11-04T22:54:23",
+          "finished": "2026-11-04T22:54:23",
           "ok": true,
           "report_json": {
             "checks": [
@@ -1018,8 +1018,8 @@
           "worker": "",
           "simulation_run_ref": "legacy-wooden-runner@mfx-3-8-bins-sim",
           "fem_model_ref": "",
-          "started": "2026-11-04T08:35:44",
-          "finished": "2026-11-04T08:35:44",
+          "started": "2026-11-04T22:54:23",
+          "finished": "2026-11-04T22:54:24",
           "ok": false,
           "report_json": {
             "checks": [
@@ -1290,30 +1290,70 @@
     "polari": {
       "ok": true,
       "assembly": "mfx-1",
-      "conflict_count": 3,
+      "conflict_count": 8,
       "conflicts": [
         {
-          "name": "mfx-1:mfx-1:J1:thread",
+          "name": "mfx-1:mfx-1:J1:mate-axis:bracket-inner-20:leg:0:source_profile",
           "assembly_ref": "mfx-1",
           "kind": "wrong_pairing",
           "severity": "error",
-          "detail_json": "{\"joint\": \"mfx-1:J1\", \"screw\": \"screw-1\", \"nut\": \"tnut-1\", \"why\": \"key mismatch: \\\"M5x0.8\\\" vs \\\"M4x0.7\\\"\"}",
+          "detail_json": "{\"joint\": \"mfx-1:J1\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
           "notes": ""
         },
         {
-          "name": "mfx-1:mfx-1:J1:hole",
+          "name": "mfx-1:mfx-1:J1:fastening-mode",
           "assembly_ref": "mfx-1",
-          "kind": "clearance_hole_small",
+          "kind": "wrong_pairing",
           "severity": "error",
-          "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"ok\": false, \"required\": 5.5, \"actual\": 4.5, \"series\": {\"fine\": 5.3, \"medium\": 5.5, \"coarse\": 5.8}, \"loose\": false}",
+          "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
           "notes": ""
         },
         {
-          "name": "mfx-1:mfx-1:J1:engagement",
+          "name": "mfx-1:mfx-1:J2:mate-axis:bracket-inner-20:leg:1:source_profile",
           "assembly_ref": "mfx-1",
-          "kind": "thread_engagement_short",
+          "kind": "wrong_pairing",
           "severity": "error",
-          "detail_json": "{\"ok\": false, \"required\": 5.0, \"actual\": 4.7, \"factor\": 1.0, \"d\": 5.0, \"class\": \"steel\", \"basis\": \"shop rule of thumb (Machinery's Handbook order of magnitude): 1\\u00b7d steel-in-steel, 2\\u00b7d in aluminium, 2.5\\u00b7d in plastic \\u2014 a KNOB until a pull-out test replaces it\", \"joint\": \"mfx-1:J1\", \"screw\": \"screw-1\", \"nut\": \"tnut-1\", \"screw_length\": 10, \"stack\": 4.7, \"female_depth\": 4.7, \"class_basis\": \"family tnut-sliding default material steel_carbon (instance material_option_ref is '')\"}",
+          "detail_json": "{\"joint\": \"mfx-1:J2\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+          "notes": ""
+        },
+        {
+          "name": "mfx-1:mfx-1:J2:fastening-mode",
+          "assembly_ref": "mfx-1",
+          "kind": "wrong_pairing",
+          "severity": "error",
+          "detail_json": "{\"joint\": \"mfx-1:J2\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+          "notes": ""
+        },
+        {
+          "name": "mfx-1:mfx-1:J3:mate-axis:bracket-inner-20:leg:0:source_profile",
+          "assembly_ref": "mfx-1",
+          "kind": "wrong_pairing",
+          "severity": "error",
+          "detail_json": "{\"joint\": \"mfx-1:J3\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+          "notes": ""
+        },
+        {
+          "name": "mfx-1:mfx-1:J3:fastening-mode",
+          "assembly_ref": "mfx-1",
+          "kind": "wrong_pairing",
+          "severity": "error",
+          "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+          "notes": ""
+        },
+        {
+          "name": "mfx-1:mfx-1:J4:mate-axis:bracket-inner-20:leg:1:source_profile",
+          "assembly_ref": "mfx-1",
+          "kind": "wrong_pairing",
+          "severity": "error",
+          "detail_json": "{\"joint\": \"mfx-1:J4\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+          "notes": ""
+        },
+        {
+          "name": "mfx-1:mfx-1:J4:fastening-mode",
+          "assembly_ref": "mfx-1",
+          "kind": "wrong_pairing",
+          "severity": "error",
+          "detail_json": "{\"joint\": \"mfx-1:J4\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
           "notes": ""
         }
       ],
@@ -1334,5 +1374,5 @@
     "basis": "\u03a3 F_i (x_i + x) about the cabinet front edge; masses \u00d7 g = 9.80665 m/s\u00b2"
   },
   "script_sha256": "1a7b44aa3cf88fa1dab6831fa4abc8ebc6159044337432c3166cd10a39296819",
-  "freecad_reference_sha256": "cd04977db66964117af187d456d1e0932f98120f7c0a80ca1e5ffb41a2d8ba74"
+  "freecad_reference_sha256": "d95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31"
 }

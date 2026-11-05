@@ -74,7 +74,7 @@ SHELL_DENSITY_KG_M3 = 1240.0  # MechMaterialOption:pla, textbook-prior
 SHELL_MASS_KG = SHELL_VOLUME_MM3 * SHELL_DENSITY_KG_M3 / 1e9
 SHELL_CENTROID_HEIGHT_MM = (90*45*300*22.5 - 84*42*294*24.0) / SHELL_VOLUME_MM3
 SHELL_REFERENCE = 'custom/reference/mfx-3/REFERENCE.json'
-SHELL_REFERENCE_SHA256 = '39c2e5a3e2b3be72e286e8e7f9924272e3b01b6fad88eb520f423b24245e55f3'
+SHELL_REFERENCE_SHA256 = 'd95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31'
 _SHELL = {'instance': 'drawer-box', 'kind': 'mass', 'value': SHELL_MASS_KG,
           'point_json': {'x_mm': -150.0, 'y_mm': 0.0, 'z_mm': SHELL_CENTROID_HEIGHT_MM},
           'basis': 'derived', 'source_reference': SHELL_REFERENCE,
