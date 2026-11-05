@@ -1,0 +1,586 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "display": ":93",
+  "platform": "xcb",
+  "observation_method": "Native Qt task panel on isolated Xvfb; no physical-desktop claim",
+  "frames": 32,
+  "samples": [
+    {
+      "frame": 0,
+      "label": "0.00 s",
+      "z_mm": 20.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 1,
+      "label": "0.10 s",
+      "z_mm": 0.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 2,
+      "label": "0.20 s",
+      "z_mm": 10.0,
+      "distance_mm": 0.0
+    },
+    {
+      "frame": 31,
+      "label": "3.10 s",
+      "z_mm": 300.0000000000001,
+      "distance_mm": 0.0
+    }
+  ],
+  "max_enabled": true,
+  "max_mm": 250.0,
+  "native_simulation_properties": {
+    "ExpressionEngine": {
+      "type": "App::PropertyExpressionEngine",
+      "value": "[]",
+      "status": [
+        26
+      ]
+    },
+    "Group": {
+      "type": "App::PropertyLinkList",
+      "value": "[<App::FeaturePython object>]",
+      "status": []
+    },
+    "Label": {
+      "type": "App::PropertyString",
+      "value": "Simulation",
+      "status": [
+        27
+      ]
+    },
+    "Label2": {
+      "type": "App::PropertyString",
+      "value": "",
+      "status": [
+        "Output",
+        26
+      ]
+    },
+    "Proxy": {
+      "type": "App::PropertyPythonObject",
+      "value": "<CommandCreateSimulation.Simulation object at 0x7bfbee24a2d0>",
+      "status": []
+    },
+    "Visibility": {
+      "type": "App::PropertyBool",
+      "value": "True",
+      "status": [
+        "Hidden",
+        "Output",
+        "NoModify"
+      ]
+    },
+    "_GroupTouched": {
+      "type": "App::PropertyBool",
+      "value": "False",
+      "status": [
+        25,
+        26
+      ]
+    },
+    "aTimeStart": {
+      "type": "App::PropertyTime",
+      "value": "0.0 s",
+      "status": [
+        "LockDynamic",
+        21
+      ]
+    },
+    "bTimeEnd": {
+      "type": "App::PropertyTime",
+      "value": "3.0 s",
+      "status": [
+        "LockDynamic",
+        21
+      ]
+    },
+    "cTimeStepOutput": {
+      "type": "App::PropertyTime",
+      "value": "0.1 s",
+      "status": [
+        "LockDynamic",
+        21
+      ]
+    },
+    "fGlobalErrorTolerance": {
+      "type": "App::PropertyFloat",
+      "value": "1e-06",
+      "status": [
+        "LockDynamic",
+        21
+      ]
+    },
+    "jFramesPerSecond": {
+      "type": "App::PropertyInteger",
+      "value": "30",
+      "status": [
+        "LockDynamic",
+        21
+      ]
+    }
+  },
+  "native_motion_properties": {
+    "ExpressionEngine": {
+      "type": "App::PropertyExpressionEngine",
+      "value": "[]",
+      "status": [
+        26
+      ]
+    },
+    "Formula": {
+      "type": "App::PropertyString",
+      "value": "100*time",
+      "status": [
+        "LockDynamic",
+        21
+      ]
+    },
+    "Joint": {
+      "type": "App::PropertyXLinkSubHidden",
+      "value": "(<App::FeaturePython object>, [])",
+      "status": [
+        "LockDynamic",
+        21
+      ]
+    },
+    "Label": {
+      "type": "App::PropertyString",
+      "value": "Slider (Linear)",
+      "status": [
+        27
+      ]
+    },
+    "Label2": {
+      "type": "App::PropertyString",
+      "value": "",
+      "status": [
+        "Output",
+        26
+      ]
+    },
+    "MotionType": {
+      "type": "App::PropertyEnumeration",
+      "value": "Linear",
+      "status": [
+        "LockDynamic",
+        21
+      ]
+    },
+    "Proxy": {
+      "type": "App::PropertyPythonObject",
+      "value": "<CommandCreateSimulation.Motion object at 0x7bfbee28c8d0>",
+      "status": []
+    },
+    "Visibility": {
+      "type": "App::PropertyBool",
+      "value": "True",
+      "status": [
+        "Hidden",
+        "Output",
+        "NoModify"
+      ]
+    }
+  },
+  "scripted_simulation_properties": {
+    "ExpressionEngine": {
+      "type": "App::PropertyExpressionEngine",
+      "value": "[]",
+      "status": [
+        26
+      ]
+    },
+    "Group": {
+      "type": "App::PropertyLinkList",
+      "value": "[<App::FeaturePython object>]",
+      "status": []
+    },
+    "Label": {
+      "type": "App::PropertyString",
+      "value": "Simulation001",
+      "status": [
+        27
+      ]
+    },
+    "Label2": {
+      "type": "App::PropertyString",
+      "value": "",
+      "status": [
+        "Output",
+        26
+      ]
+    },
+    "Proxy": {
+      "type": "App::PropertyPythonObject",
+      "value": "None",
+      "status": []
+    },
+    "Visibility": {
+      "type": "App::PropertyBool",
+      "value": "True",
+      "status": [
+        "Hidden",
+        "Output",
+        "NoModify"
+      ]
+    },
+    "_GroupTouched": {
+      "type": "App::PropertyBool",
+      "value": "False",
+      "status": [
+        25,
+        26
+      ]
+    },
+    "aTimeStart": {
+      "type": "App::PropertyTime",
+      "value": "0.0 s",
+      "status": [
+        21
+      ]
+    },
+    "bTimeEnd": {
+      "type": "App::PropertyTime",
+      "value": "3.0 s",
+      "status": [
+        21
+      ]
+    },
+    "cTimeStepOutput": {
+      "type": "App::PropertyTime",
+      "value": "0.1 s",
+      "status": [
+        21
+      ]
+    },
+    "fGlobalErrorTolerance": {
+      "type": "App::PropertyFloat",
+      "value": "1e-06",
+      "status": [
+        21
+      ]
+    },
+    "jFramesPerSecond": {
+      "type": "App::PropertyInteger",
+      "value": "10",
+      "status": [
+        21
+      ]
+    }
+  },
+  "headless_helper_samples": [
+    {
+      "frame": 0,
+      "t_s": null,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 20.0,
+      "joint_distance": "0.0 mm",
+      "note": "pre-motion placement"
+    },
+    {
+      "frame": 1,
+      "t_s": 0.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 2,
+      "t_s": 0.1,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 10.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 3,
+      "t_s": 0.2,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 20.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 4,
+      "t_s": 0.3,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 30.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 5,
+      "t_s": 0.4,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 40.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 6,
+      "t_s": 0.5,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 50.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 7,
+      "t_s": 0.6,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 60.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 8,
+      "t_s": 0.7,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 70.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 9,
+      "t_s": 0.8,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 80.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 10,
+      "t_s": 0.9,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 90.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 11,
+      "t_s": 1.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 100.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 12,
+      "t_s": 1.1,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 110.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 13,
+      "t_s": 1.2,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 120.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 14,
+      "t_s": 1.3,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 130.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 15,
+      "t_s": 1.4,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 140.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 16,
+      "t_s": 1.5,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 150.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 17,
+      "t_s": 1.6,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 160.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 18,
+      "t_s": 1.7,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 170.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 19,
+      "t_s": 1.8,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 180.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 20,
+      "t_s": 1.9,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 190.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 21,
+      "t_s": 2.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 200.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 22,
+      "t_s": 2.1,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 210.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 23,
+      "t_s": 2.2,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 220.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 24,
+      "t_s": 2.3,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 230.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 25,
+      "t_s": 2.4,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 240.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 26,
+      "t_s": 2.5,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 250.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 27,
+      "t_s": 2.6,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 260.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 28,
+      "t_s": 2.7,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 270.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 29,
+      "t_s": 2.8,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 280.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 30,
+      "t_s": 2.9,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 290.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    },
+    {
+      "frame": 31,
+      "t_s": 3.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 300.0,
+      "joint_distance": "0.0 mm",
+      "note": ""
+    }
+  ],
+  "date": "2026-11-05T01:51:24.724473+00:00",
+  "script_sha256": "067c07fd6cd534d1d1ab676da13a439e26cf763e4fc9da63c6f8688c81f3aa6a",
+  "helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
+  "files": {
+    "native-simulation.png": {
+      "sha256": "a8b3dd6878f305a7ca2d0fa20562a1d6471ee5448aed4163edd9fed8c4423fc1",
+      "bytes": 104447
+    },
+    "native-relay.FCStd": {
+      "sha256": "96d2c0da9fe99fa21bcbbf3b9c8e31de98d16b864ddfd0677b4681442d4bb882",
+      "bytes": 11801
+    }
+  }
+}
