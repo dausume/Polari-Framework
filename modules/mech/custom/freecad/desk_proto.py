@@ -54,8 +54,21 @@ def export_lists(doc, out):
         if 'PrintQuantity' in o.PropertiesList:
             if int(o.PrintQuantity)<0:raise ValueError('Negative print quantity: '+o.Name)
             if int(o.PrintQuantity)>0 and int(o.PrintQuantity)!=len(o.Shape.Solids):raise ValueError('Print quantity differs from modeled solids: '+o.Name)
-            prints.append([o.Label,o.PrintMaterial,int(o.PrintQuantity)])
-    for name,header,rows in [('CUT_LIST.csv',['part','profile','length_mm','quantity'],cut),('PRINT_LIST.csv',['part','material','quantity'],prints)]:
+            # Each row describes one repeated solid in model axes, not the
+            # bounding box of an array spanning several cassette rows.
+            solids=o.Shape.Solids
+            if not solids:raise ValueError('Print geometry has no solid: '+o.Name)
+            measures=[]
+            for solid in solids:
+                bb=solid.BoundBox
+                measures.append([bb.XLength,bb.YLength,bb.ZLength,solid.Volume])
+            first=measures[0]
+            if any(abs(a-b)>1e-6 for row in measures[1:] for a,b in zip(first,row)):
+                raise ValueError('Print row contains unequal solid dimensions/volumes: '+o.Name)
+            # Report measured dimensions/volume at 1e-6 mm / mm3 precision;
+            # do not serialize sub-tolerance recomputation noise as a new part.
+            prints.append([o.Label,o.PrintMaterial,int(o.PrintQuantity),o.Name,*[round(v,6) for v in first]])
+    for name,header,rows in [('CUT_LIST.csv',['part','profile','length_mm','quantity'],cut),('PRINT_LIST.csv',['part','material','quantity','source_object','size_x_mm','size_y_mm','size_z_mm','solid_volume_mm3'],prints)]:
         with (out/name).open('w',newline='') as f:w=csv.writer(f);w.writerow(header);w.writerows(rows)
     with (out/'PANEL_LIST.csv').open('w',newline='') as f:
         w=csv.writer(f);w.writerow(['part','material','length_mm','width_mm','thickness_mm','quantity','basis']);w.writerows(panels)

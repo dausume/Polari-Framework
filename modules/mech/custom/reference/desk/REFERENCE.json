@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T02:34:28.008848+00:00",
+  "date": "2026-11-05T02:55:24.723609+00:00",
   "dependencies_sha256": {
     "desk_frame_hardware.py": "ce8640bdbda93e542b1704449fb83b8543f8d8a9c16f529935d0c96791a1c662",
     "desk_validation.py": "54705751df29ab336699fe766b0612c1241d2ba93d9d0df14c527b99225740cc",
@@ -22,8 +22,8 @@
   "fasteners_source_sha256": "0349fd242ad9fec9da12131a21b2b3bcf4abde24893a955dd21f594a22c3c898",
   "files": {
     "COMPARE.json": {
-      "bytes": 35399,
-      "sha256": "efc080f4ac7f80390c3cf1302502f0cf2dac48d42889e070812b8a809bdf8691"
+      "bytes": 41652,
+      "sha256": "37d85b7680385041805c36c329813727c0daf05dcd97ede72e7de6acea62b590"
     },
     "CUT_LIST.csv": {
       "bytes": 444,
@@ -38,12 +38,12 @@
       "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae"
     },
     "PRINT_LIST.csv": {
-      "bytes": 209,
-      "sha256": "12be843dcd723445a7448af93f317caf5cd69d0e4fc94c715d63710ef540aadc"
+      "bytes": 469,
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d"
     },
     "desk-proto.FCStd": {
-      "bytes": 732594,
-      "sha256": "346d305eef18c02e3ec1d3227cb10472d071cdb059dba1394990acccd93cd80b"
+      "bytes": 732676,
+      "sha256": "9ae4aeff040920ae0caef9ba26cd34742f39fc2ca75d9e67e92b09c23e616614"
     },
     "desk-proto.step": {
       "bytes": 7177298,
@@ -100,5 +100,5 @@
   "hardware_catalogue_sha256": "1378f157679027ec1c20fe54517f3504de39bd555843de899c3f4a8f560d9b66",
   "input_sha256": "5728fe888691cefb8e024b02a76129d627b56358f7fb0760355ec0c17a8122d1",
   "machine": "dausume-DNB20-series",
-  "script_sha256": "e7c22f50557054ee98697abdddd60cc25c7d8965253461412551d497dd57a90c"
+  "script_sha256": "aabb20d8026bab014ae8c99d6671f22b0a981d22c802a4cfd5d2ea809af7b45b"
 }

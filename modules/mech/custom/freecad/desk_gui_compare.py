@@ -4,9 +4,10 @@ Run with the framework Python; inputs are reference/desk-{gui,headless}-edits.
 """
 from pathlib import Path
 from datetime import datetime,timezone
-import json,hashlib
+import json,hashlib,os
 root=Path(__file__).resolve().parents[1]/'reference'
-paths=[root/'desk-gui-edits',root/'desk-headless-edits']
+paths=[Path(os.environ.get('CX035_DESK_GUI_REFERENCE',str(root/'desk-gui-edits'))),
+       Path(os.environ.get('CX035_DESK_HEADLESS_REFERENCE',str(root/'desk-headless-edits')))]
 a,b=[json.loads((p/'REFERENCE.json').read_text()) for p in paths]
 assert a['gui_up']==1 and b['gui_up']==0 and a['input_sha256']==b['input_sha256']
 rows=[]
