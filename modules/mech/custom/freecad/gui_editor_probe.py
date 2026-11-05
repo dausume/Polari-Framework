@@ -9,6 +9,8 @@ from pathlib import Path
 from datetime import datetime, timezone
 import os, sys, json, hashlib, traceback
 source=Path(__file__).resolve()
+shots=Path(os.environ.get('CX035_GUI_SHOTS',str(Path.home()/'collab/mech-freecad/shots/gui-editor')))
+shots.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(source.parents[1]))
 out=Path(os.environ['CX035_GUI_OUT']);out.mkdir(parents=True,exist_ok=True)
 data={'engine_version':App.Version(),'date':datetime.now(timezone.utc).isoformat(),
@@ -35,7 +37,7 @@ def edit_dialog():
     help_button.click()
     Gui.updateGui()
     data['editor_labels']=[{'text':w.text(),'tooltip':w.toolTip()} for w in dialog.findChildren(QtWidgets.QLabel)]
-    dialog.grab().save(str(out/'motion-editor-help.png'))
+    dialog.grab().save(str(shots/'motion-editor-help.png'))
     dialog.findChild(QtWidgets.QDialogButtonBox).button(QtWidgets.QDialogButtonBox.Ok).click()
 
 @guarded
@@ -73,14 +75,14 @@ def record_frame(frame):
 def finish():
     panel.form.StopButton.click()
     data['timer_active_after_stop']=panel.animationTimer.isActive()
-    Gui.getMainWindow().grab().save(str(out/'playback-stopped.png'))
+    Gui.getMainWindow().grab().save(str(shots/'playback-stopped.png'))
     assert len(data['playback'])>=3
     data['max_position_error_mm']=max(abs(r['z_mm']-(r['frame']-1)*10) for r in data['playback'])
     assert data['max_position_error_mm']<1e-9 and not data['timer_active_after_stop']
     panel.accept();Gui.activeDocument().resetEdit()
     doc.recompute();doc.saveAs(str(out/'editor-relay.FCStd'))
-    data['files']={p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size}
-                   for p in [out/'motion-editor-help.png',out/'playback-stopped.png',out/'editor-relay.FCStd']}
+    data['files']={p.name:{'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size}
+                   for p in [shots/'motion-editor-help.png',shots/'playback-stopped.png',out/'editor-relay.FCStd']}
     (out/'REFERENCE.json').write_text(json.dumps(data,indent=2)+'\n')
     App.closeDocument(doc.Name)
     QtCore.QTimer.singleShot(100,Gui.getMainWindow().close)

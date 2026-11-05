@@ -18,3 +18,5 @@ Kinematics reproduce exactly at observed playback frames. Simulation and Motion
 Python proxies fail to restore: CommandCreateSimulation.py references QtCore in
 its class declaration although QtCore is imported only when GuiUp is true.
 Persistent object properties still feed the C++ solver. No proxy was substituted.
+
+Screenshots live outside Git in ~/collab/mech-freecad/shots/gui-editor/; REFERENCE records their absolute paths and hashes.
