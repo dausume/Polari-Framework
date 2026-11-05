@@ -152,3 +152,16 @@ sum independently matches each cut list (9808/10608/9808/11608/9808 mm).
 The grid edit swaps drawer X/Y dimensions; six-cell quantities stay unchanged.
 Lists remain explicit exports and do not yet include every manufacturing detail.
 The angle-bracket candidate does not fulfill the requested hidden-bracket choice.
+
+
+## Dimensioned print list
+
+PRINT_LIST.csv retains part/material/quantity and adds source_object plus
+size_x_mm, size_y_mm, size_z_mm and solid_volume_mm3. Each measurement is for
+one repeated solid in model axes, reported to 1e-6 mm or 1e-6 mm³. These are
+geometry-derived envelopes, not slicer orientation or process instructions.
+All solids represented by one row must agree within 1e-6 in those measures;
+the exporter refuses mixed-size rows before replacing any CSV. Zero-quantity
+rows describe unselected candidates. The 2×3 → 3×2 edit now changes the plate
+and front dimensions even though print counts remain equal. GUI/headless evidence
+is recorded in ../desk-dimensional-gui and ../desk-dimensional-headless.

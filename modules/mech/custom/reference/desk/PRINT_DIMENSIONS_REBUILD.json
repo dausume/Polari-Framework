@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-05T02:56:07.742957+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "aabb20d8026bab014ae8c99d6671f22b0a981d22c802a4cfd5d2ea809af7b45b",
+  "previous_model_sha256": "346d305eef18c02e3ec1d3227cb10472d071cdb059dba1394990acccd93cd80b",
+  "model_sha256": "9ae4aeff040920ae0caef9ba26cd34742f39fc2ca75d9e67e92b09c23e616614",
+  "archived_previous_model": "../desk-dimensional-gui/input.FCStd",
+  "unchanged_geometry_step_sha256": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353",
+  "non_print_comparison_fields_unchanged": true,
+  "note": "Full builder rerun; only print-list fields change in numerical scenario comparisons. GUI/headless edit and fourteen refusal controls use the archived pre-rebuild model with current exporter. Refreshed STEP_CHECK uses the rebuilt canonical model. Prior GUI_METADATA_REBUILD, full fit and refusal records remain historical, not claims of current reruns."
+}

@@ -3,6 +3,7 @@ Reopen desk model and prove refused exports preserve existing CSVs.
 Run with FreeCADCmd; CX035_DESK_MODEL and CX035_VALIDATION_OUT override paths.
 """
 import hashlib, json, os, sys, tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 import FreeCAD as A
 
@@ -36,6 +37,14 @@ with tempfile.TemporaryDirectory(prefix='cx035-desk-validation-') as directory:
         refused(changes)
         for k,v in old.items():
             doc.Parameters.set(doc.Parameters.getCellFromAlias(k), v)
+    # A matching quantity alone must not disguise mixed-size printable parts.
+    import Part
+    mixed=doc.addObject('Part::Feature','MixedPrintControl')
+    mixed.Shape=Part.makeCompound([Part.makeBox(2,3,4),Part.makeBox(5,3,4,A.Vector(10,0,0))])
+    mixed.addProperty('App::PropertyInteger','PrintQuantity');mixed.PrintQuantity=2
+    mixed.addProperty('App::PropertyString','PrintMaterial');mixed.PrintMaterial='control'
+    refused('mixed solid dimensions under one print row')
+    doc.removeObject(mixed.Name)
     hardware=next(o for o in doc.Objects if 'HardwareSetQuantity' in o.PropertiesList)
     hardware.HardwareSetQuantity=2
     refused('hardware set quantity differs from modeled solids')
@@ -76,7 +85,9 @@ report = {'default':baseline['parameter_validation'], 'rejected':tests,
           'existing_exports_unchanged':True, 'restored_valid_export':True,
           'model_sha256':hashlib.sha256(model.read_bytes()).hexdigest(),
           'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-          'engine_version':A.Version()}
+          'engine_version':A.Version(),
+          'date':datetime.now(timezone.utc).isoformat(),
+          'exporter_sha256':hashlib.sha256(Path(__file__).with_name('desk_proto.py').read_bytes()).hexdigest()}
 target = Path(os.environ.get('CX035_VALIDATION_OUT', str(model.parent/'VALIDATION.json')))
 target.write_text(json.dumps(report, indent=2, sort_keys=True)+'\n')
 A.closeDocument(doc.Name)

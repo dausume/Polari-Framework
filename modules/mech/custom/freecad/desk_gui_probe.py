@@ -11,7 +11,7 @@ source=Path(__file__).resolve();sys.path.insert(0,str(source.parent))
 from desk_proto import export_lists
 out=Path(os.environ['CX035_DESK_GUI_OUT']);out.mkdir(parents=True,exist_ok=True)
 model=Path(os.environ['CX035_DESK_GUI_MODEL'])
-shots=Path.home()/'collab/mech-freecad/shots/desk-gui-integrated'
+shots=Path.home()/'collab/mech-freecad/shots'/out.name
 
 def run():
     doc=App.openDocument(str(model));doc.recompute();sheet=doc.Parameters
