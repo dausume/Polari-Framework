@@ -4,7 +4,7 @@ certificate. Runs existing mech checks; preserves explicit unresolved gates.
 """
 from pathlib import Path
 from datetime import datetime,timezone
-import json,hashlib,subprocess,os,re,sys,zipfile
+import json,hashlib,subprocess,os,re,sys,zipfile,tempfile
 import xml.etree.ElementTree as ET
 source=Path(__file__).resolve();repo=source.parents[4];refs=source.parents[1]/'reference'
 suite=Path(os.environ.get('CX035_SUITE',str(repo.parent/'mech-suite')))
@@ -44,6 +44,22 @@ for name in ['mfx-1','mfx-2','mfx-3']:
  for path,h in data['evidence_sha256'].items():assert sha(refs/path)==h,path
  matrices[name]={k:v['verdict'] for k,v in data['rows'].items()}
  assert not data['acceptance_complete']
+# Rebuild matrices through current named Polari analyses, not only stored hashes.
+with tempfile.TemporaryDirectory(prefix='cx035-matrix-audit-') as directory:
+ command=[sys.executable,'-m','mech.custom.freecad.comparison_matrix',directory]
+ result=subprocess.run(command,cwd=repo,env=dict(os.environ,PYTHONPATH='.:modules'),capture_output=True,text=True)
+ assert result.returncode==0,result.stdout+result.stderr
+ matrix_reproduction={}
+ for name in matrices:
+  rebuilt=Path(directory)/name/'COMPARE.json';canonical=refs/'comparison'/name/'COMPARE.json'
+  assert rebuilt.read_bytes()==canonical.read_bytes(),name+' current analysis differs from committed matrix'
+  matrix_reproduction[name]=dict(raw_bytes_equal=True,sha256=sha(canonical))
+source_manifest=read('motion-grammar/SOURCE.json')
+source_root=Path(os.environ.get('CX035_PINNED_SOURCE',str(repo.parent/'collab/mech-freecad/pinned-source')))
+for item in source_manifest['files']:
+ p=source_root/item['repo']/item['path']
+ assert sha(p)==item['sha256'] and p.stat().st_size==item['bytes'],str(p)
+ verified_files[str(p)]=sha(p)
 identity=read('fixture-identity/COMPARE.json')
 for name,record in identity['fixtures'].items():
  assert record['verdict']=='match' and not record['missing_or_unresolved'] and record['reopened_identity_equal']
@@ -130,7 +146,7 @@ req('B.solved-rank','unavailable','Requested native solver remaining-DOF report 
 req('B.exact-STEP','verified','Promoted fresh-builder STEP equals GUI and regenerated GUI-save headless exports byte-for-byte; repeated exports also match. Native geometry-only writer sets metadata before serialization; no output rewriting.',['canonical-step-build/REFERENCE.json'])
 for key in ['dof','fit','motion','mass','bom','geometry']:
  req('C.'+key,'partial' if key=='dof' else 'recorded-divergence' if key in ['fit','mass'] else 'recorded',
-     'Per-fixture verdicts: '+json.dumps({n:v[key] for n,v in matrices.items()})+'. Divergence/no-counterpart reasons remain in each matrix.',
+     'Rebuilt byte-identically through current named analyses. Per-fixture verdicts: '+json.dumps({n:v[key] for n,v in matrices.items()})+'. Divergence/no-counterpart reasons remain in each matrix.',
      ['comparison/'+n+'/COMPARE.json' for n in matrices])
 req('C.negative-control','recorded','Actual threaded-bracket negative and legacy clearance coupon remain distinct; not all baseline fits meet original expectations.',['comparison/mfx-1/COMPARE.json','threaded-bracket-negative/COMPARE.json'])
 req('D.sizes','verified','Five required native GUI command products match independent fresh headless generation and regenerated GUI saves in properties, geometry and raw STEP bytes; combined seven-part STEP also matches.',['gridfinity-gui/COMPARE.json'])
@@ -163,7 +179,7 @@ sys.path.insert(0,str(repo));from moduleService.manifests import conform
 manifest=conform('mech');assert manifest['ok']
 report=dict(date=datetime.now(timezone.utc).isoformat(),engine_version=a['engine_version'],script_sha256=sha(source),acceptance_complete=False,
  scope='Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.',
- requirements=requirements,saved_fixture_structure=structures,matrix_verdicts=matrices,evidence_sha256=evidence,verified_indexed_files=verified_files,external_documents=external,tests=checks,manifest=manifest,
+ requirements=requirements,current_matrix_reproduction=matrix_reproduction,saved_fixture_structure=structures,matrix_verdicts=matrices,evidence_sha256=evidence,verified_indexed_files=verified_files,external_documents=external,tests=checks,manifest=manifest,
  remaining_decisions=['D-astra-9: unavailable native solved-rank report','D-astra-10/11: literal hardware/profile compatibility'])
 (out/'REFERENCE.json').write_text(json.dumps(report,indent=2)+'\n')
 print('CX-035 checkpoint:',len(requirements),'requirements;',sum(v['passed'] for v in checks.values()),'checks; acceptance_complete=False')

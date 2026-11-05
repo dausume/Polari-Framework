@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T04:48:15.650561+00:00",
+  "date": "2026-11-05T04:50:11.352764+00:00",
   "engine_version": [
     "1",
     "1",
@@ -10,7 +10,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "script_sha256": "8afe1aba53421f629be1053a646f4b0f4ada6da12bac4da9367ba8cd7aed4061",
+  "script_sha256": "f300749ceac855b614365e9af4adb3978da8069812f4d929c2d1a6c66688dbce",
   "acceptance_complete": false,
   "scope": "Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.",
   "requirements": [
@@ -98,7 +98,7 @@
     {
       "id": "C.dof",
       "status": "partial",
-      "note": "Per-fixture verdicts: {\"mfx-1\": \"unverified\", \"mfx-2\": \"unverified\", \"mfx-3\": \"unverified\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "note": "Rebuilt byte-identically through current named analyses. Per-fixture verdicts: {\"mfx-1\": \"unverified\", \"mfx-2\": \"unverified\", \"mfx-3\": \"unverified\"}. Divergence/no-counterpart reasons remain in each matrix.",
       "evidence": [
         "comparison/mfx-1/COMPARE.json",
         "comparison/mfx-2/COMPARE.json",
@@ -108,7 +108,7 @@
     {
       "id": "C.fit",
       "status": "recorded-divergence",
-      "note": "Per-fixture verdicts: {\"mfx-1\": \"diverges\", \"mfx-2\": \"diverges\", \"mfx-3\": \"diverges\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "note": "Rebuilt byte-identically through current named analyses. Per-fixture verdicts: {\"mfx-1\": \"diverges\", \"mfx-2\": \"diverges\", \"mfx-3\": \"diverges\"}. Divergence/no-counterpart reasons remain in each matrix.",
       "evidence": [
         "comparison/mfx-1/COMPARE.json",
         "comparison/mfx-2/COMPARE.json",
@@ -118,7 +118,7 @@
     {
       "id": "C.motion",
       "status": "recorded",
-      "note": "Per-fixture verdicts: {\"mfx-1\": \"no-freecad-form\", \"mfx-2\": \"no-freecad-form\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "note": "Rebuilt byte-identically through current named analyses. Per-fixture verdicts: {\"mfx-1\": \"no-freecad-form\", \"mfx-2\": \"no-freecad-form\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
       "evidence": [
         "comparison/mfx-1/COMPARE.json",
         "comparison/mfx-2/COMPARE.json",
@@ -128,7 +128,7 @@
     {
       "id": "C.mass",
       "status": "recorded-divergence",
-      "note": "Per-fixture verdicts: {\"mfx-1\": \"no-freecad-form\", \"mfx-2\": \"no-freecad-form\", \"mfx-3\": \"different-scope\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "note": "Rebuilt byte-identically through current named analyses. Per-fixture verdicts: {\"mfx-1\": \"no-freecad-form\", \"mfx-2\": \"no-freecad-form\", \"mfx-3\": \"different-scope\"}. Divergence/no-counterpart reasons remain in each matrix.",
       "evidence": [
         "comparison/mfx-1/COMPARE.json",
         "comparison/mfx-2/COMPARE.json",
@@ -138,7 +138,7 @@
     {
       "id": "C.bom",
       "status": "recorded",
-      "note": "Per-fixture verdicts: {\"mfx-1\": \"match\", \"mfx-2\": \"match\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "note": "Rebuilt byte-identically through current named analyses. Per-fixture verdicts: {\"mfx-1\": \"match\", \"mfx-2\": \"match\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
       "evidence": [
         "comparison/mfx-1/COMPARE.json",
         "comparison/mfx-2/COMPARE.json",
@@ -148,7 +148,7 @@
     {
       "id": "C.geometry",
       "status": "recorded",
-      "note": "Per-fixture verdicts: {\"mfx-1\": \"match\", \"mfx-2\": \"match\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
+      "note": "Rebuilt byte-identically through current named analyses. Per-fixture verdicts: {\"mfx-1\": \"match\", \"mfx-2\": \"match\", \"mfx-3\": \"match\"}. Divergence/no-counterpart reasons remain in each matrix.",
       "evidence": [
         "comparison/mfx-1/COMPARE.json",
         "comparison/mfx-2/COMPARE.json",
@@ -260,6 +260,20 @@
       "evidence": []
     }
   ],
+  "current_matrix_reproduction": {
+    "mfx-1": {
+      "raw_bytes_equal": true,
+      "sha256": "45264b476a928fd2adf42944d7e26fb6bb95b165caad1d6a2b51fd9448c03a9c"
+    },
+    "mfx-2": {
+      "raw_bytes_equal": true,
+      "sha256": "45aadb19aaba35e345ba91acbc2fc5331df9d284a3c5acff9a89a51fc7faf02f"
+    },
+    "mfx-3": {
+      "raw_bytes_equal": true,
+      "sha256": "61863e37bc89a98910fa2d799272b572879bfc12b284c7f93682b11ce65a7ca5"
+    }
+  },
   "saved_fixture_structure": {
     "mfx-1": {
       "model_sha256": "60725de3460589bf1f89989eb3b3b23de2c48f9a2841e94ca5389d1bc1774c1f",
@@ -8078,6 +8092,7 @@
     "comparison/mfx-1/COMPARE.json": "45264b476a928fd2adf42944d7e26fb6bb95b165caad1d6a2b51fd9448c03a9c",
     "comparison/mfx-2/COMPARE.json": "45aadb19aaba35e345ba91acbc2fc5331df9d284a3c5acff9a89a51fc7faf02f",
     "comparison/mfx-3/COMPARE.json": "61863e37bc89a98910fa2d799272b572879bfc12b284c7f93682b11ce65a7ca5",
+    "motion-grammar/SOURCE.json": "7e37b638705697ea63d02d57e7c9d7120078c6fc1295e33ce4b064d3b6a6ef1e",
     "fixture-identity/COMPARE.json": "4f3e07091f4bb2e06efeec150185bc23c5e522fd8278b69a95e8132d2fa26af4",
     "gridfinity-gui/COMPARE.json": "d0fa5cdee2c7935764a8aa8c4a422ff57f92f1b289e67eb0442de498add1278a",
     "mathshapes-gui/COMPARE.json": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
@@ -8225,6 +8240,27 @@
     "/home/dausume/collab/mech-freecad/shots/gui-editor/motion-editor-help.png": "0bdea00a508fde5cad91eaa4e36461ab3423f0cc97dd5ff1d94e0e9e54278da7",
     "/home/dausume/collab/mech-freecad/shots/gui-editor/playback-stopped.png": "847e9b2c4d88272f4b5e2df55d4e30248afc60658182abbffd3a5b433087b901",
     "/home/dausume/collab/mech-freecad/gui-session/relocated-editor/editor-relay.FCStd": "f29e396798d874790a3f819f3a45a63149654e3c3f65d2ac4e3d12f05a362146",
+    "/home/dausume/collab/mech-freecad/pinned-source/FreeCAD/src/Mod/Assembly/App/AssemblyObject.cpp": "fbb01d244611d92ed12c3ad332f647dad0a1d4c8f2bc2344b905d6249f0eba62",
+    "/home/dausume/collab/mech-freecad/pinned-source/FreeCAD/src/Mod/Assembly/App/AssemblyObject.h": "95ecb7d745165afb74ae2ce6f5dc5ef0fb708f881fbaf99748afc9de9d377d33",
+    "/home/dausume/collab/mech-freecad/pinned-source/FreeCAD/src/Mod/Assembly/App/AssemblyObject.pyi": "bbe95452f88c7af66e5b09971394acfbfb3681b8a92252af7f060dfe1523ce5b",
+    "/home/dausume/collab/mech-freecad/pinned-source/FreeCAD/src/Mod/Assembly/App/AssemblyObjectPyImp.cpp": "0868067847bd24999e9ad1f3bf062c7a7e9f512586fb37d18956bd44452d7dd6",
+    "/home/dausume/collab/mech-freecad/pinned-source/FreeCAD/src/Mod/Assembly/Gui/TaskAssemblyMessages.cpp": "7a6dac9d15c8a21172f91654c01fb5d5c685d22c7018d054a8774427eec8c753",
+    "/home/dausume/collab/mech-freecad/pinned-source/FreeCAD/src/Mod/Assembly/Gui/ViewProviderAssembly.cpp": "4cd0dc208f229782866df72266563034857efb8a0572c0058227491a50dab744",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/SymbolicParser.cpp": "f3dac600dcffa1fed491c86d11c22683387ebede13c84b773795b1655b7b8f66",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/SymbolicParser.h": "a9f5a13dcb072ad6d7586232524e839af515545c6868185f53c897e8158a5508",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/ArcTan.cpp": "2e762771a87ecc8149b9d388896603594a773f8106d0b760cd24deb7d297aa46",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/ArcTan.h": "443c51d0062093fccf736167026c707de8f9e26820a6fde9f60696727eb870a4",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/ArcSine.cpp": "d82142f1e40c0bfb9009d8ee682e307391c8c30bd1ec8af563f0789aa645d2fc",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/ArcSine.h": "a31589298af60e0bdc5d1b620d7668190a9e776c0e222a840ee6e3037edcb11f",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/Abs.cpp": "7ff0cebb72fc19b16c4bd1ab496640af10634cf5735ff9e86f8148010b2ef4cc",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/Exponential.cpp": "e7733623623aca65298be40581827262909ed10cc9b73de44d1437c8d61951ad",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/Symbolic.cpp": "765f46f5664ea05911de344241d6dbb2c69ee8f99fea0231fbc846092c54c016",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/FunctionX.cpp": "56a5f5a465517f47f4235a22819d1bc03669da6d7e0c95f326e6c2fac3337cdf",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/FunctionX.h": "29063b92a23756c139afa9440b11db7cb14852340ede7118589d0474aa37d91b",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/Sine.cpp": "17546bd5ba2c139c48b7a632b7a5808dc54fbdd6f734798d1519b45d7fc2d14b",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/ASMTAssembly.cpp": "d3e8bae68d32310fc214cb52aaa439d77814160a9bf2a68152de2a2f104e7547",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/ExternalSystem.cpp": "290ee7579a973314554cb1f65dd799798ba051dfebf62710871e25b89ccd67d6",
+    "/home/dausume/collab/mech-freecad/pinned-source/OndselSolver/OndselSolver/ExternalSystem.h": "d6ed252b1d6ddca2d4c8f1ba582f6017fa76f5b1af87078d5c7b9f9f29312e51",
     "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin1x1x3.step": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
     "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin2x2x6.step": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
     "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin3x2x6.step": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
@@ -8344,7 +8380,7 @@
     },
     "handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md",
-      "sha256": "a8bcff94236afe515ba20da1461ff27c2b05d0e9e2bd1067a6c68905d1a2a3e6"
+      "sha256": "0e3333fde471c4eae5abbdf9eb6dc9c88f3c1e33a73d184c678b34de41a0e844"
     },
     "plans/MECH_FREECAD_INTERCHANGE_PLAN.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/plans/MECH_FREECAD_INTERCHANGE_PLAN.md",
