@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T03:55:47.668805+00:00",
+  "date": "2026-11-05T04:01:21.999330+00:00",
   "engine_version": [
     "1",
     "1",
@@ -10,7 +10,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "script_sha256": "02cfdbccd4b1c1f63ecee317e5058727a4b82911285823fb7e218fed60a724d7",
+  "script_sha256": "b0c8b2e592963ca44278ee363a3ff1389bd56a623c294a53b06feb78b6dd04e0",
   "acceptance_complete": false,
   "scope": "Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.",
   "requirements": [
@@ -167,7 +167,7 @@
     {
       "id": "D.sizes",
       "status": "verified",
-      "note": "Five required native GUI command products regenerate headlessly and match independent headless measurements.",
+      "note": "Five required native GUI command products match independent fresh headless generation and regenerated GUI saves in properties, geometry and raw STEP bytes; combined seven-part STEP also matches.",
       "evidence": [
         "gridfinity-gui/COMPARE.json"
       ]
@@ -243,7 +243,7 @@
     {
       "id": "global.byte-reproduction",
       "status": "partial",
-      "note": "The three fixtures now pass raw STEP equality. Gridfinity, desk and MathShapes still need the same measured export contract; geometry/property agreement alone does not close their byte gate.",
+      "note": "The three fixtures and Gridfinity now pass raw STEP equality. Desk and MathShapes still need the same measured export contract; geometry/property agreement alone does not close their byte gate.",
       "evidence": [
         "canonical-step-build/REFERENCE.json",
         "gridfinity-gui/COMPARE.json",
@@ -287,20 +287,20 @@
     "mfx-1/REFERENCE.json": "ef31ff728289e355ff041f1482176a0ed4afa5b6ee834075a90a77cb45ba1785",
     "mfx-2/REFERENCE.json": "433fa9bf1c88f35ec868a983620bd361f57ef8b53c3b979b5d33895fde2485f2",
     "mfx-3/REFERENCE.json": "d95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31",
-    "gridfinity/REFERENCE.json": "5e9ff28a3aa85027462fdad37d282ee183ddabc562ab9e2ba89fd77414fca680",
+    "gridfinity/REFERENCE.json": "44a6d3423888fd10b40b3e82422417104fb2bf7e757a4aa840c720d7c2d3d455",
     "desk/REFERENCE.json": "3e1f0d04bca44540bc09e48ed50d236d89e636e4e86f1a3478700765b36708bf",
     "mathshapes/REFERENCE.json": "695df72c8750dababc8c616b62af89b18ece52f9fec3950e0185946ec6ae0ba7",
-    "gridfinity-gui/REFERENCE.json": "b3b368f82c8c673fbe0485c41d66f5a644beaa47f319275447aeaf98b906d584",
+    "gridfinity-gui/REFERENCE.json": "be17967a342a2c3a02b08017e3f97ce63991e3445ce3c05efcab863c100bfdd3",
     "mathshapes-gui/REFERENCE.json": "2c2c06c697f6b0444d591c09e9df40ba6be614d3e6ec3e9769772602916751d8",
     "canonical-step-build/REFERENCE.json": "2d2b77d1c2cfa09a332c12e8d6c6ba2c078f407a95179f316d27a2c3f158e269",
     "gui-relay/REFERENCE.json": "86598c713782152b5a31fe6cbee192bd4658cf8fbda6ded2d201460f054ef3a8",
     "gui-editor/REFERENCE.json": "7387049046e4b09fdf9315d13976912d2cb50726cc9f7edd417098039f650214",
     "gui-relay-restore/REFERENCE.json": "d4ea68c90fc607c28c15c8a9363c7625772f9497456640cdfa96ecd054683982",
-    "comparison/mfx-1/COMPARE.json": "a16bcd7a97fbba706f9b4c77418e64f37f7cbe4a55900f0357bcdb6b8186f037",
-    "comparison/mfx-2/COMPARE.json": "36ab22700c540ccb991634197197cad45fecd261e8c888ac0c75bc1bd296382b",
-    "comparison/mfx-3/COMPARE.json": "a684a704f26e018be059c20e13967d8b69e2d73063097ca34dcc45ecfb9f07e7",
+    "comparison/mfx-1/COMPARE.json": "45264b476a928fd2adf42944d7e26fb6bb95b165caad1d6a2b51fd9448c03a9c",
+    "comparison/mfx-2/COMPARE.json": "45aadb19aaba35e345ba91acbc2fc5331df9d284a3c5acff9a89a51fc7faf02f",
+    "comparison/mfx-3/COMPARE.json": "61863e37bc89a98910fa2d799272b572879bfc12b284c7f93682b11ce65a7ca5",
     "fixture-identity/COMPARE.json": "4f3e07091f4bb2e06efeec150185bc23c5e522fd8278b69a95e8132d2fa26af4",
-    "gridfinity-gui/COMPARE.json": "5fda6f53f7b98d19aaf2c971564a3176142c8448760f939d4cdc26a651cd5b66",
+    "gridfinity-gui/COMPARE.json": "d0fa5cdee2c7935764a8aa8c4a422ff57f92f1b289e67eb0442de498add1278a",
     "mathshapes-gui/COMPARE.json": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
     "desk-dimensional-gui/COMPARE.json": "58972932d49a4d400c15ef0abfec7f0a25054217eff6058329187eece9e94efe",
     "desk-dimensional-gui/VALIDATION.json": "eab69a231e51814596195dec0af59fe95a0fbb1baccc314ee2e87fa234d0aa1f",
@@ -310,7 +310,7 @@
     "mfx-2/COMPARE.json": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
     "mfx-3/COMPARE.json": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
     "threaded-bracket-negative/COMPARE.json": "601d977c1fad3cbb27ba7eaccbddd919573ad95ec5dc8a187c862e693c2aa839",
-    "gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
+    "gridfinity/COMPARE.json": "bd5221ac5fc307a242f8eade109635310ec566fdfd25d095cff1ef75646727b1",
     "desk/COMPARE.json": "37d85b7680385041805c36c329813727c0daf05dcd97ede72e7de6acea62b590",
     "mathshapes/COMPARE.json": "79b2c7b5be49d155ea7b707d81a8cfcf17fe7a9beb9e3257cfd71cad0d92235b"
   },
@@ -330,10 +330,10 @@
     "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/mfx-3.FCStd": "48262f9480feb721c7e47209a1a4e4852e095e7687df5b8e9460c89691a7721c",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/INPUT.json": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/COMPARE.json": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/gridfinity.step": "37b9c3f251c041e47e86b2c29f6edc98659aa1c023f96e979d186f9c3b836a6b",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/COMPARE.json": "bd5221ac5fc307a242f8eade109635310ec566fdfd25d095cff1ef75646727b1",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/gridfinity.step": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
     "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/SOURCE.json": "6e2d7f05f0ffbb407cbfa4771d8a9b9eaa8373939e39aec270e944f147a150dd",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/gridfinity.FCStd": "ab8c6a05cb7e91008d4afd326960ba55d84cc4275444bc8617b0eb26dccf14ff",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/gridfinity.FCStd": "688f130dcd709cd919bb5fb0afb2d24b833ea82aa24b83a28dbde76df9045cb1",
     "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity/INPUT.json": "263aefd9f3ed8dbc5ffefdeaa5c20c8ffdf6a2d778ec3ce4be082752b5921ea3",
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/COMPARE.json": "37d85b7680385041805c36c329813727c0daf05dcd97ede72e7de6acea62b590",
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
@@ -343,24 +343,27 @@
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.FCStd": "9ae4aeff040920ae0caef9ba26cd34742f39fc2ca75d9e67e92b09c23e616614",
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.step": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes/COMPARE.json": "79b2c7b5be49d155ea7b707d81a8cfcf17fe7a9beb9e3257cfd71cad0d92235b",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.headless.step": "8c28b6e380e1f7b1eee370e67267d0e0a3d637aae25d3702b1cf3dfd59ab879c",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/COMPARE.json": "5fda6f53f7b98d19aaf2c971564a3176142c8448760f939d4cdc26a651cd5b66",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.headless.step": "7788a66fa6625c7531cf253a26ac4e95138ff79948cf5931246fbd1815ee37b0",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.FCStd": "6f06e5fc40449c6823294047f35e5f5d4207370ed9e3cfecc084503e1da771a2",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.headless.step": "3cbf874124dd64336e84108c3462a6ad779f1c362cc9cae61f833f508e96286f",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.step": "cf7122bc07c963f0394f85488f369c04ac6fbf9501e5d27890bd3af08b365b6a",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.FCStd": "fba404b95b5227b13f65af5c5ce1ab430f0fc34e277b899c0bc56e2a6e1232b1",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.step": "f8ae38bb0a820a5dc4a92317da54da01daa7f9213517ef9a8207da56806ce96e",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.step": "471614952fb7a1af8071cdaec1322a6a59b41398376c8c49b8b452b148861bfd",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.FCStd": "35ba85783baf4cd6a0e578349ae346fc9f01fab4c82b855ce3cd54c6388e5c3e",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.step": "5284238b30f1d17079ad5dee57dd88a635c122591d267aba8e20969704e4c492",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.FCStd": "938ab8d1c46e9c7d6b6646fdae0e312dee7d209989ef072795ece6a5ebad6c97",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.FCStd": "c48867182055f4883d657958c506ee805289f10e35ca3b2a94d88551dbb4978c",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.headless.step": "05b36ee3b475a1795d727af5541ce359b8cb02d7917a3a871ee3d090ae0df7f5",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/GUI_REFERENCE.json": "6ae906e6fe9129bb4d6463dfd1e3a82f5d7cdd4e048ed7e86a1d0cd27af74aea",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.headless.step": "c9cf631c435fad027bd0cb45a8b228ad2cbc653f018750668a99f411c1c83459",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.step": "f198e1a09e79bdf079171575842557ced9462a9f42334b344ede5ce0be0c7df1",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/HEADLESS_REFERENCE.json": "ceae090fdd79cc9bddcc1911d8649cd36c1dee28285c63d7039b136ba23dc202",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.headless.step": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/COMPARE.json": "d0fa5cdee2c7935764a8aa8c4a422ff57f92f1b289e67eb0442de498add1278a",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/gridfinity-all.step": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.headless.step": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.FCStd": "3c506a5bfeee22542624fbdf9db67f1ae99abe071b3d363917e8b00c59e1ce82",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.headless.step": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.step": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.FCStd": "34e389a7964b236e010dcd31343f3b3e894bc731fa5a58b2f7b544e435a545e9",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/gridfinity-all.FCStd": "27b772081c3ff94b9b1daf295c1265da1f549f4a9190dd932e986b5fa384bc25",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.step": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.step": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/gridfinity-all.headless.step": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.FCStd": "913ab70e4dc65643c9ae8bce89336e2fcf29fae8b82b57eee507310cb2906431",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin1x1x3.step": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.FCStd": "bd157f03ec868a2e6b6d12e62a43da4891b8f198f3f2f1dde42e39b78b9297f1",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.FCStd": "79ffae7bfa608bf04e2462e74b938af9786537f51ec2a0af128e6af6c466024c",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate3x2.headless.step": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/GUI_REFERENCE.json": "177e101bcc4216d71656793641d16c3e7b2ceea5bc763532d798e6816677910e",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.headless.step": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.step": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/HEADLESS_REFERENCE.json": "bfbdb00fa15d7a52fc5dc1ef5a835596080f6f5985465c0c098d13d3d37c7910",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/COMPARE.json": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.headless.step": "7575e088feb1b6806d9ed4096ced2fedc201533c89687581a6fa8520ee5dc072",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.FCStd": "1d3ee00fd422fa2397ef48ac658304f04d81b8a497d65224dea5299ac53c9037",
@@ -429,7 +432,12 @@
     "/home/dausume/collab/mech-freecad/gui-session/relocated-relay/native-relay.FCStd": "f80c4130e0e480d5949ef4a36ca93218f0439b2de7b80766499c4acbc0552411",
     "/home/dausume/collab/mech-freecad/shots/gui-editor/motion-editor-help.png": "0bdea00a508fde5cad91eaa4e36461ab3423f0cc97dd5ff1d94e0e9e54278da7",
     "/home/dausume/collab/mech-freecad/shots/gui-editor/playback-stopped.png": "847e9b2c4d88272f4b5e2df55d4e30248afc60658182abbffd3a5b433087b901",
-    "/home/dausume/collab/mech-freecad/gui-session/relocated-editor/editor-relay.FCStd": "f29e396798d874790a3f819f3a45a63149654e3c3f65d2ac4e3d12f05a362146"
+    "/home/dausume/collab/mech-freecad/gui-session/relocated-editor/editor-relay.FCStd": "f29e396798d874790a3f819f3a45a63149654e3c3f65d2ac4e3d12f05a362146",
+    "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin1x1x3.step": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+    "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin2x2x6.step": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+    "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin3x2x6.step": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+    "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate2x2.step": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+    "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate3x2.step": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8"
   },
   "external_documents": {
     "handoffs/MECH_FREECAD_DESKTOP_HANDOFF.md": {
@@ -438,11 +446,11 @@
     },
     "handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md",
-      "sha256": "fbdce39c6a49f4fe15554f93dc2f7b1f0b758b98cfc011a688b5f8922394a68d"
+      "sha256": "d9e92f70aebb2ecfc924d4493d4b7d43927f0abb0cc6267db744943406349d6c"
     },
     "plans/MECH_FREECAD_INTERCHANGE_PLAN.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/plans/MECH_FREECAD_INTERCHANGE_PLAN.md",
-      "sha256": "b8d20ffc3cbec9968e42637c5d06eac0c4cc5d4374a389e72ec60183f5d0daff"
+      "sha256": "7b46802f58f73dd0058176e4be3ce5d969f95074baf19c4fb93fe595277d5791"
     }
   },
   "tests": {

@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T03:01:18.752011+00:00",
+  "date": "2026-11-05T04:00:43.059159+00:00",
   "engine_version": [
     "1",
     "1",
@@ -10,80 +10,92 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "script_sha256": "c42da4802cca9a0dbc4c87726359bdc67ac20497568f0d786dce48f626aeff6d",
-  "method": "Five requested sizes from native commands; regeneration through saved native proxies. Raw STEP equality reported separately and not inferred from geometry.",
+  "script_sha256": "fc3e0f5e83aa6c6ad10869f9b722219b9f215fa917cd86d135b3c6af5454f672",
+  "method": "Five requested sizes from native commands; regeneration through saved native proxies. Raw STEP bytes match independent fresh build, native GUI and regenerated saved GUI model.",
   "files": {
     "Bin3x2x6.headless.step": {
-      "sha256": "8c28b6e380e1f7b1eee370e67267d0e0a3d637aae25d3702b1cf3dfd59ab879c",
-      "bytes": 287822
+      "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+      "bytes": 287849
     },
     "COMPARE.json": {
-      "sha256": "5fda6f53f7b98d19aaf2c971564a3176142c8448760f939d4cdc26a651cd5b66",
-      "bytes": 23230
+      "sha256": "d0fa5cdee2c7935764a8aa8c4a422ff57f92f1b289e67eb0442de498add1278a",
+      "bytes": 29665
+    },
+    "gridfinity-all.step": {
+      "sha256": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+      "bytes": 1840745
     },
     "Bin2x2x6.headless.step": {
-      "sha256": "7788a66fa6625c7531cf253a26ac4e95138ff79948cf5931246fbd1815ee37b0",
-      "bytes": 215593
+      "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+      "bytes": 215604
     },
     "Bin3x2x6.FCStd": {
-      "sha256": "6f06e5fc40449c6823294047f35e5f5d4207370ed9e3cfecc084503e1da771a2",
-      "bytes": 27223
+      "sha256": "3c506a5bfeee22542624fbdf9db67f1ae99abe071b3d363917e8b00c59e1ce82",
+      "bytes": 27227
     },
     "Bin1x1x3.headless.step": {
-      "sha256": "3cbf874124dd64336e84108c3462a6ad779f1c362cc9cae61f833f508e96286f",
-      "bytes": 107246
+      "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+      "bytes": 107257
     },
     "Plate3x2.step": {
-      "sha256": "cf7122bc07c963f0394f85488f369c04ac6fbf9501e5d27890bd3af08b365b6a",
-      "bytes": 179405
+      "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+      "bytes": 179416
     },
     "Bin1x1x3.FCStd": {
-      "sha256": "fba404b95b5227b13f65af5c5ce1ab430f0fc34e277b899c0bc56e2a6e1232b1",
-      "bytes": 21404
+      "sha256": "34e389a7964b236e010dcd31343f3b3e894bc731fa5a58b2f7b544e435a545e9",
+      "bytes": 21403
+    },
+    "gridfinity-all.FCStd": {
+      "sha256": "27b772081c3ff94b9b1daf295c1265da1f549f4a9190dd932e986b5fa384bc25",
+      "bytes": 159128
     },
     "Plate2x2.step": {
-      "sha256": "f8ae38bb0a820a5dc4a92317da54da01daa7f9213517ef9a8207da56806ce96e",
-      "bytes": 123000
+      "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+      "bytes": 123011
     },
     "Bin3x2x6.step": {
-      "sha256": "471614952fb7a1af8071cdaec1322a6a59b41398376c8c49b8b452b148861bfd",
-      "bytes": 287822
+      "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+      "bytes": 287849
+    },
+    "gridfinity-all.headless.step": {
+      "sha256": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+      "bytes": 1840745
     },
     "Bin2x2x6.FCStd": {
-      "sha256": "35ba85783baf4cd6a0e578349ae346fc9f01fab4c82b855ce3cd54c6388e5c3e",
-      "bytes": 24832
+      "sha256": "913ab70e4dc65643c9ae8bce89336e2fcf29fae8b82b57eee507310cb2906431",
+      "bytes": 24826
     },
     "Bin1x1x3.step": {
-      "sha256": "5284238b30f1d17079ad5dee57dd88a635c122591d267aba8e20969704e4c492",
-      "bytes": 107246
+      "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+      "bytes": 107257
     },
     "Plate2x2.FCStd": {
-      "sha256": "938ab8d1c46e9c7d6b6646fdae0e312dee7d209989ef072795ece6a5ebad6c97",
-      "bytes": 12161
+      "sha256": "bd157f03ec868a2e6b6d12e62a43da4891b8f198f3f2f1dde42e39b78b9297f1",
+      "bytes": 19790
     },
     "Plate3x2.FCStd": {
-      "sha256": "c48867182055f4883d657958c506ee805289f10e35ca3b2a94d88551dbb4978c",
-      "bytes": 14129
+      "sha256": "79ffae7bfa608bf04e2462e74b938af9786537f51ec2a0af128e6af6c466024c",
+      "bytes": 14126
     },
     "Plate3x2.headless.step": {
-      "sha256": "05b36ee3b475a1795d727af5541ce359b8cb02d7917a3a871ee3d090ae0df7f5",
-      "bytes": 179405
+      "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+      "bytes": 179416
     },
     "GUI_REFERENCE.json": {
-      "sha256": "6ae906e6fe9129bb4d6463dfd1e3a82f5d7cdd4e048ed7e86a1d0cd27af74aea",
-      "bytes": 10699
+      "sha256": "177e101bcc4216d71656793641d16c3e7b2ceea5bc763532d798e6816677910e",
+      "bytes": 14739
     },
     "Plate2x2.headless.step": {
-      "sha256": "c9cf631c435fad027bd0cb45a8b228ad2cbc653f018750668a99f411c1c83459",
-      "bytes": 123000
+      "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+      "bytes": 123011
     },
     "Bin2x2x6.step": {
-      "sha256": "f198e1a09e79bdf079171575842557ced9462a9f42334b344ede5ce0be0c7df1",
-      "bytes": 215593
+      "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+      "bytes": 215604
     },
     "HEADLESS_REFERENCE.json": {
-      "sha256": "ceae090fdd79cc9bddcc1911d8649cd36c1dee28285c63d7039b136ba23dc202",
-      "bytes": 10502
+      "sha256": "bfbdb00fa15d7a52fc5dc1ef5a835596080f6f5985465c0c098d13d3d37c7910",
+      "bytes": 14659
     }
   }
 }

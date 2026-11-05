@@ -48,7 +48,14 @@ for name,record in identity['fixtures'].items():
  assert record['verdict']=='match' and not record['missing_or_unresolved'] and record['reopened_identity_equal']
 grid=read('gridfinity-gui/COMPARE.json');maths=read('mathshapes-gui/COMPARE.json')
 assert len(grid['cases'])==5 and len(maths['cases'])==2
-for case in grid['cases']:assert case['verdict']=='geometry-and-properties-match'
+assert grid['combined_raw_step_equal']
+assert grid['fresh_reference_sha256']==sha(refs/'gridfinity/REFERENCE.json')
+grid_fresh=read('gridfinity/REFERENCE.json')
+for part in grid_fresh['part_step_exports'].values():
+ p=Path(part['path']);assert sha(p)==part['export']['sha256'];verified_files[str(p)]=sha(p)
+for case in grid['cases']:
+ assert case['verdict']=='geometry-and-properties-match' and case['raw_step_equal']
+ name=case['name'];assert case['fresh_build_step_sha256']==sha(refs/'gridfinity-gui'/(name+'.step'))==sha(refs/'gridfinity-gui'/(name+'.headless.step'))
 for case in maths['cases']:assert case['verdict']=='native-GUI-and-headless-match'
 desk=read('desk-dimensional-gui/COMPARE.json');refusals=read('desk-dimensional-gui/VALIDATION.json')
 assert len(desk['cases'])==5 and all(c['csv_byte_equality'] for c in desk['cases'])
@@ -73,7 +80,7 @@ for key in ['dof','fit','motion','mass','bom','geometry']:
      'Per-fixture verdicts: '+json.dumps({n:v[key] for n,v in matrices.items()})+'. Divergence/no-counterpart reasons remain in each matrix.',
      ['comparison/'+n+'/COMPARE.json' for n in matrices])
 req('C.negative-control','recorded','Actual threaded-bracket negative and legacy clearance coupon remain distinct; not all baseline fits meet original expectations.',['comparison/mfx-1/COMPARE.json','threaded-bracket-negative/COMPARE.json'])
-req('D.sizes','verified','Five required native GUI command products regenerate headlessly and match independent headless measurements.',['gridfinity-gui/COMPARE.json'])
+req('D.sizes','verified','Five required native GUI command products match independent fresh headless generation and regenerated GUI saves in properties, geometry and raw STEP bytes; combined seven-part STEP also matches.',['gridfinity-gui/COMPARE.json'])
 req('D.constants-lid','documented','Every requested constant is compared in the original report; style differences and absent lid generator are explicit.',['gridfinity/COMPARE.json'])
 req('E.model-lists','verified-artifacts','Canonical model and four lists rebuilt; print rows now carry per-solid dimensions/volume. Prior-model GUI input retained and linked to rebuild.',['desk/REFERENCE.json','desk/PRINT_DIMENSIONS_REBUILD.json'])
 req('E.edits','verified-scoped','Five GUI/headless Spreadsheet API edit cases match CSV bytes; geometry-derived cut sums match. Not keyboard/cell-editor testing.',['desk-dimensional-gui/COMPARE.json'])
@@ -82,7 +89,7 @@ req('E.literal-hardware','unmet','Angle-bracket candidate is not requested hidde
 req('E.physical-detail','documented-limitation','Mounting, stops, cassette joints, bearing internals and UHMWPE process remain unresolved. These are recorded prototype limits, not an added fabrication-certification gate beyond the handoff.',['desk/COMPARE.json'])
 req('F.pad','verified-geometry','Native Pad task uses 5 mm; added 2000 mm3 matches Polari and saved features regenerate headlessly.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
 req('F.thread','explained-divergence','Native M5 tap/cut and regeneration match original workbench dimensions/volume. Rectangular field and sampling differences remain named.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
-req('global.byte-reproduction','partial','The three fixtures now pass raw STEP equality. Gridfinity, desk and MathShapes still need the same measured export contract; geometry/property agreement alone does not close their byte gate.',['canonical-step-build/REFERENCE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json'])
+req('global.byte-reproduction','partial','The three fixtures and Gridfinity now pass raw STEP equality. Desk and MathShapes still need the same measured export contract; geometry/property agreement alone does not close their byte gate.',['canonical-step-build/REFERENCE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json'])
 req('G.findings-plan','in-progress','Current findings and plan are maintained; decision recommendations and unverified gates are retained. Final completion report not yet justified.',[])
 # Resolve and hash every cited artifact, including records not needed above.
 for row in requirements:

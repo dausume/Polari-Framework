@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T03:01:18.752011+00:00",
+  "date": "2026-11-05T04:00:43.059159+00:00",
   "engine_version": [
     "1",
     "1",
@@ -10,10 +10,10 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "script_sha256": "c42da4802cca9a0dbc4c87726359bdc67ac20497568f0d786dce48f626aeff6d",
+  "script_sha256": "fc3e0f5e83aa6c6ad10869f9b722219b9f215fa917cd86d135b3c6af5454f672",
   "reference_sha256": [
-    "6ae906e6fe9129bb4d6463dfd1e3a82f5d7cdd4e048ed7e86a1d0cd27af74aea",
-    "ceae090fdd79cc9bddcc1911d8649cd36c1dee28285c63d7039b136ba23dc202"
+    "177e101bcc4216d71656793641d16c3e7b2ceea5bc763532d798e6816677910e",
+    "bfbdb00fa15d7a52fc5dc1ef5a835596080f6f5985465c0c098d13d3d37c7910"
   ],
   "cases": [
     {
@@ -111,7 +111,21 @@
           "yTotalWidth": 41.5
         },
         "errors": {},
-        "model_sha256": "fba404b95b5227b13f65af5c5ce1ab430f0fc34e277b899c0bc56e2a6e1232b1",
+        "model_sha256": "34e389a7964b236e010dcd31343f3b3e894bc731fa5a58b2f7b544e435a545e9",
+        "step_export": {
+          "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+          "products": [
+            "reference:gridfinity:Bin1x1x3"
+          ],
+          "per_solid_relative_volume_errors": [
+            1.1658144773763202e-10
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
@@ -166,17 +180,33 @@
           "yTotalWidth": 41.5
         },
         "errors": {},
-        "model_sha256": "fba404b95b5227b13f65af5c5ce1ab430f0fc34e277b899c0bc56e2a6e1232b1",
+        "model_sha256": "34e389a7964b236e010dcd31343f3b3e894bc731fa5a58b2f7b544e435a545e9",
+        "step_export": {
+          "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+          "products": [
+            "reference:gridfinity:Bin1x1x3"
+          ],
+          "per_solid_relative_volume_errors": [
+            1.1658144773763202e-10
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
         "step_volume_mm3": 14375.57964560578,
         "step_volume_error_mm3": 1.6759258869569749e-06,
-        "raw_step_equal": false,
+        "raw_step_equal": true,
         "timestamp_normalized_step_equal": true
       },
       "volume_tolerance_mm3": 1e-07,
       "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+      "raw_step_equal": true,
       "verdict": "geometry-and-properties-match"
     },
     {
@@ -274,12 +304,26 @@
           "yTotalWidth": 83.5
         },
         "errors": {},
-        "model_sha256": "35ba85783baf4cd6a0e578349ae346fc9f01fab4c82b855ce3cd54c6388e5c3e",
+        "model_sha256": "913ab70e4dc65643c9ae8bce89336e2fcf29fae8b82b57eee507310cb2906431",
+        "step_export": {
+          "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+          "products": [
+            "reference:gridfinity:Bin2x2x6"
+          ],
+          "per_solid_relative_volume_errors": [
+            5.601295360572607e-11
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
-        "step_volume_mm3": 57028.36729929655,
-        "step_volume_error_mm3": 3.194349119439721e-06,
+        "step_volume_mm3": 57028.36729929653,
+        "step_volume_error_mm3": 3.1943272915668786e-06,
         "view_proxy": "ViewProviderGridfinity",
         "visible": true
       },
@@ -329,17 +373,33 @@
           "yTotalWidth": 83.5
         },
         "errors": {},
-        "model_sha256": "35ba85783baf4cd6a0e578349ae346fc9f01fab4c82b855ce3cd54c6388e5c3e",
+        "model_sha256": "913ab70e4dc65643c9ae8bce89336e2fcf29fae8b82b57eee507310cb2906431",
+        "step_export": {
+          "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+          "products": [
+            "reference:gridfinity:Bin2x2x6"
+          ],
+          "per_solid_relative_volume_errors": [
+            5.601295360572607e-11
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
-        "step_volume_mm3": 57028.36729929655,
-        "step_volume_error_mm3": 3.194349119439721e-06,
-        "raw_step_equal": false,
+        "step_volume_mm3": 57028.36729929653,
+        "step_volume_error_mm3": 3.1943272915668786e-06,
+        "raw_step_equal": true,
         "timestamp_normalized_step_equal": true
       },
       "volume_tolerance_mm3": 1e-07,
       "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+      "raw_step_equal": true,
       "verdict": "geometry-and-properties-match"
     },
     {
@@ -437,12 +497,26 @@
           "yTotalWidth": 83.5
         },
         "errors": {},
-        "model_sha256": "6f06e5fc40449c6823294047f35e5f5d4207370ed9e3cfecc084503e1da771a2",
+        "model_sha256": "3c506a5bfeee22542624fbdf9db67f1ae99abe071b3d363917e8b00c59e1ce82",
+        "step_export": {
+          "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+          "products": [
+            "reference:gridfinity:Bin3x2x6"
+          ],
+          "per_solid_relative_volume_errors": [
+            4.619329719682308e-11
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
-        "step_volume_mm3": 81984.21884252598,
-        "step_volume_error_mm3": 3.787135938182473e-06,
+        "step_volume_mm3": 81984.21884252597,
+        "step_volume_error_mm3": 3.787121386267245e-06,
         "view_proxy": "ViewProviderGridfinity",
         "visible": true
       },
@@ -492,17 +566,33 @@
           "yTotalWidth": 83.5
         },
         "errors": {},
-        "model_sha256": "6f06e5fc40449c6823294047f35e5f5d4207370ed9e3cfecc084503e1da771a2",
+        "model_sha256": "3c506a5bfeee22542624fbdf9db67f1ae99abe071b3d363917e8b00c59e1ce82",
+        "step_export": {
+          "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+          "products": [
+            "reference:gridfinity:Bin3x2x6"
+          ],
+          "per_solid_relative_volume_errors": [
+            4.619329719682308e-11
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
-        "step_volume_mm3": 81984.21884252598,
-        "step_volume_error_mm3": 3.787135938182473e-06,
-        "raw_step_equal": false,
+        "step_volume_mm3": 81984.21884252597,
+        "step_volume_error_mm3": 3.787121386267245e-06,
+        "raw_step_equal": true,
         "timestamp_normalized_step_equal": true
       },
       "volume_tolerance_mm3": 1e-07,
       "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+      "raw_step_equal": true,
       "verdict": "geometry-and-properties-match"
     },
     {
@@ -570,7 +660,21 @@
           "yTotalWidth": 84.0
         },
         "errors": {},
-        "model_sha256": "938ab8d1c46e9c7d6b6646fdae0e312dee7d209989ef072795ece6a5ebad6c97",
+        "model_sha256": "bd157f03ec868a2e6b6d12e62a43da4891b8f198f3f2f1dde42e39b78b9297f1",
+        "step_export": {
+          "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+          "products": [
+            "reference:gridfinity:Plate2x2"
+          ],
+          "per_solid_relative_volume_errors": [
+            6.539966928200602e-14
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
@@ -610,17 +714,33 @@
           "yTotalWidth": 84.0
         },
         "errors": {},
-        "model_sha256": "938ab8d1c46e9c7d6b6646fdae0e312dee7d209989ef072795ece6a5ebad6c97",
+        "model_sha256": "bd157f03ec868a2e6b6d12e62a43da4891b8f198f3f2f1dde42e39b78b9297f1",
+        "step_export": {
+          "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+          "products": [
+            "reference:gridfinity:Plate2x2"
+          ],
+          "per_solid_relative_volume_errors": [
+            6.539966928200602e-14
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
         "step_volume_mm3": 5034.231604782203,
         "step_volume_error_mm3": 3.292370820418e-10,
-        "raw_step_equal": false,
+        "raw_step_equal": true,
         "timestamp_normalized_step_equal": true
       },
       "volume_tolerance_mm3": 1e-07,
       "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+      "raw_step_equal": true,
       "verdict": "geometry-and-properties-match"
     },
     {
@@ -688,7 +808,21 @@
           "yTotalWidth": 84.0
         },
         "errors": {},
-        "model_sha256": "c48867182055f4883d657958c506ee805289f10e35ca3b2a94d88551dbb4978c",
+        "model_sha256": "79ffae7bfa608bf04e2462e74b938af9786537f51ec2a0af128e6af6c466024c",
+        "step_export": {
+          "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+          "products": [
+            "reference:gridfinity:Plate3x2"
+          ],
+          "per_solid_relative_volume_errors": [
+            5.998883396091406e-14
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
@@ -728,19 +862,37 @@
           "yTotalWidth": 84.0
         },
         "errors": {},
-        "model_sha256": "c48867182055f4883d657958c506ee805289f10e35ca3b2a94d88551dbb4978c",
+        "model_sha256": "79ffae7bfa608bf04e2462e74b938af9786537f51ec2a0af128e6af6c466024c",
+        "step_export": {
+          "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+          "products": [
+            "reference:gridfinity:Plate3x2"
+          ],
+          "per_solid_relative_volume_errors": [
+            5.998883396091406e-14
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
         "volume_error_mm3": 0.0,
         "bbox_error_mm": 0.0,
         "step_valid": true,
         "step_volume_mm3": 7580.533256951269,
         "step_volume_error_mm3": 4.547473508864641e-10,
-        "raw_step_equal": false,
+        "raw_step_equal": true,
         "timestamp_normalized_step_equal": true
       },
       "volume_tolerance_mm3": 1e-07,
       "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+      "raw_step_equal": true,
       "verdict": "geometry-and-properties-match"
     }
   ],
-  "scope": "Five requested sizes from native commands; regeneration through saved native proxies. Raw STEP equality reported separately and not inferred from geometry."
+  "combined_raw_step_equal": true,
+  "fresh_reference_sha256": "44a6d3423888fd10b40b3e82422417104fb2bf7e757a4aa840c720d7c2d3d455",
+  "scope": "Five requested sizes from native commands; regeneration through saved native proxies. Raw STEP bytes match independent fresh build, native GUI and regenerated saved GUI model."
 }
