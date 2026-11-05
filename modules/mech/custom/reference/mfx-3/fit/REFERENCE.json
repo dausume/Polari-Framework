@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-04T17:00:45.824244+00:00",
+  "date": "2026-11-05T02:24:54.119144+00:00",
   "engine_version": [
     "1",
     "1",
@@ -13,7 +13,7 @@
   "files": {
     "COMPARE.json": {
       "bytes": 4017,
-      "sha256": "119823da4313ac02c3635ed5166540eeaafc8bdd744cb9bb8ff039b72b8aa91a"
+      "sha256": "ddc64f3895855d34d76e41802cdc024f5cf2513e45275a096dd1ac838c3fb899"
     },
     "samples.csv": {
       "bytes": 16001,
@@ -22,7 +22,7 @@
   },
   "gui_verified": false,
   "machine": "dausume-DNB20-series",
-  "model_sha256": "5739ccd03087b1c0ae9392a181cbd6cdafe2c23472ebad25402ebd1c347b485b",
+  "model_sha256": "4fb86d69848952e7c55d71aacfaa9205eb089338d3de6c7f636af19bd37312db",
   "motion_helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
   "script_sha256": "e7b1f1a4e61b37fc48ebf7b9039edc3585a75974003ad47e0e23b1953a99952c"
 }

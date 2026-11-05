@@ -10,14 +10,35 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "machine": "dausume-DNB20-series",
-  "date": "2026-11-04T16:59:39.354929+00:00",
-  "script_sha256": "1a4fc427ae9dc228488d1666f61f5a698bafeb1fc6cff0f61bb5fbc4495f0b99",
+  "date": "2026-11-05T02:22:11.586975+00:00",
+  "script_sha256": "cb69a2f7e1d263e3d9c1afacdde029b4b9eca974203cf66f0651c79faf5031ea",
   "extrusion_helper_sha256": "4bb1094fdf3340f3ec6a754df6aaa357132c7123fe63ec9dd810c95e22a95a25",
   "motion_helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
-  "source_sha256": "242d2566649c8824ce9e199f0b79e5e3ab66d1658dff93503cd6c4115e5c508b",
+  "source_sha256": "5728fe888691cefb8e024b02a76129d627b56358f7fb0760355ec0c17a8122d1",
   "baseplate_model_sha256": "f803c85faeaf0f40876a02cc6354c0181ad66a9e448ba204a5e6ee6f024f511b",
   "gui_verified": false,
-  "raw_step_sha256": "19c4dd1d5873f80c8a93f8101e8df34a81600526705f4879bf146ed887134d3e",
+  "gui_state": {
+    "mode": "headless native GUI metadata",
+    "state": {
+      "schema": 1,
+      "visible_objects": [
+        "Assembly",
+        "Block",
+        "Block001",
+        "Cut",
+        "DrawerShell",
+        "ExtrusionProfile",
+        "cabinet",
+        "drawer_box",
+        "plate",
+        "slide_left",
+        "slide_right"
+      ],
+      "view_provider_count": 129
+    }
+  },
+  "gui_helper_sha256": "74e047f3e43cf9d0cc4441400c5290cc66dd03264d960608ec8a49c526ca8b9e",
+  "raw_step_sha256": "835749ce763c77b968e5a505f6a07ad67c884434057d3e6dad80d4159c85723b",
   "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00",
   "files": {
     "motion-1.csv": {
@@ -37,8 +58,8 @@
       "bytes": 506
     },
     "mfx-3.FCStd": {
-      "sha256": "5739ccd03087b1c0ae9392a181cbd6cdafe2c23472ebad25402ebd1c347b485b",
-      "bytes": 171362
+      "sha256": "4fb86d69848952e7c55d71aacfaa9205eb089338d3de6c7f636af19bd37312db",
+      "bytes": 176036
     },
     "INPUT.json": {
       "sha256": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",

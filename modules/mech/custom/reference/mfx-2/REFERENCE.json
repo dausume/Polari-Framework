@@ -10,14 +10,29 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "machine": "dausume-DNB20-series",
-  "date": "2026-11-04T15:16:48.163894+00:00",
-  "script_sha256": "041eb51751bfc17e92e084bf63322ddbebc34b5c3d064115dd8e2fdb285ec2ca",
+  "date": "2026-11-05T02:22:15.830914+00:00",
+  "script_sha256": "20b5f763a89925fa7d8566b5139bfb9a2c68cd8cca67a3679ad0fae00efb8913",
   "profile_helper_sha256": "5243088fee29888752987adb01bc6fb381c907d20d05b234277f58a8cb664208",
-  "source_sha256": "26e23ef6bff6188b00d6e7a50a455a19ea64c67ca7daade1dbd0675e674b816c",
+  "source_sha256": "5728fe888691cefb8e024b02a76129d627b56358f7fb0760355ec0c17a8122d1",
   "gridfinity_constants_sha256": "263aefd9f3ed8dbc5ffefdeaa5c20c8ffdf6a2d778ec3ce4be082752b5921ea3",
-  "raw_step_sha256": "06d6c0283bdcdc45f5b7a52ebdc5d6ede0031122e707d0cec38197bda48863e7",
+  "raw_step_sha256": "1c130e536d95f753d9dc99ead5613a85e6a4c940b79c13629334f5de17aeff3b",
   "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00",
   "gui_verified": false,
+  "gui_state": {
+    "mode": "headless native GUI metadata",
+    "state": {
+      "schema": 1,
+      "visible_objects": [
+        "Assembly",
+        "Cut",
+        "Union003",
+        "bin",
+        "plate"
+      ],
+      "view_provider_count": 131
+    }
+  },
+  "gui_helper_sha256": "74e047f3e43cf9d0cc4441400c5290cc66dd03264d960608ec8a49c526ca8b9e",
   "parameter_basis": {
     "catalogue_dimensions": "cited: fixture INPUT variant dims_json",
     "base_profile_and_pockets": "cited: vendored gridfinity-rebuilt standard.scad",
@@ -34,8 +49,8 @@
       "bytes": 355063
     },
     "mfx-2.FCStd": {
-      "sha256": "f803c85faeaf0f40876a02cc6354c0181ad66a9e448ba204a5e6ee6f024f511b",
-      "bytes": 299595
+      "sha256": "29ba7484857fa23c47736df0fe1ec479d08b0a0cea644915faa0f57a2b25ed3b",
+      "bytes": 306261
     },
     "INPUT.json": {
       "sha256": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",

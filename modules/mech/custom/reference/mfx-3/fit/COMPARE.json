@@ -9,7 +9,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "model_sha256": "5739ccd03087b1c0ae9392a181cbd6cdafe2c23472ebad25402ebd1c347b485b",
+  "model_sha256": "4fb86d69848952e7c55d71aacfaa9205eb089338d3de6c7f636af19bd37312db",
   "native_overlapping_pairs": 3,
   "overlap_tolerance_mm3": 1e-07,
   "pair_samples": 260,
