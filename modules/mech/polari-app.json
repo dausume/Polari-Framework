@@ -149,7 +149,9 @@
    "custom/freecad/flat_step_probe",
    "custom/freecad/flat_step_compare",
    "custom/freecad/gridfinity_gui_probe",
-   "custom/freecad/gridfinity_gui_compare"
+   "custom/freecad/gridfinity_gui_compare",
+   "custom/freecad/mathshapes_gui_probe",
+   "custom/freecad/mathshapes_gui_compare"
   ]
  },
  "classes": [
