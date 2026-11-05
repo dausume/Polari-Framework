@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T04:08:45.462815+00:00",
+  "date": "2026-11-05T04:45:22.526481+00:00",
   "engine_version": [
     "1",
     "1",
@@ -10,7 +10,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "script_sha256": "57c3dcea594a6e82bfaa6cdcd9a1e7e6556f7c89da89e46eeb6eee618acf1a01",
+  "script_sha256": "fb1a77e7369587af97a44f649923413c4b4a61ea0f20ae0522f10dd02831950a",
   "acceptance_complete": false,
   "scope": "Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.",
   "requirements": [
@@ -183,26 +183,28 @@
     {
       "id": "E.model-lists",
       "status": "verified-artifacts",
-      "note": "Canonical model and four lists rebuilt; print rows now carry per-solid dimensions/volume. Prior-model GUI input retained and linked to rebuild.",
+      "note": "Canonical model and four dimensioned lists promoted from measured fresh build; default lists remain byte-identical to prior model. Historical rebuild links to archived prior artifacts.",
       "evidence": [
         "desk/REFERENCE.json",
+        "desk-step-parity/REFERENCE.json",
         "desk/PRINT_DIMENSIONS_REBUILD.json"
       ]
     },
     {
       "id": "E.edits",
       "status": "verified-scoped",
-      "note": "Five GUI/headless Spreadsheet API edit cases match CSV bytes; geometry-derived cut sums match. Not keyboard/cell-editor testing.",
+      "note": "Five GUI Spreadsheet API edit cases match reopened headless saves in raw STEP and all four CSV bytes; default/restored STEP equals fresh build. Geometry-derived cut sums match. Not keyboard/cell-editor testing.",
       "evidence": [
-        "desk-dimensional-gui/COMPARE.json"
+        "desk-step-parity/REFERENCE.json"
       ]
     },
     {
       "id": "E.refusals",
       "status": "verified",
-      "note": "Fourteen refused exports preserve prior CSVs, including mixed-size print rows.",
+      "note": "Fourteen refused exports preserve prior CSVs, including mixed-size print rows; seven malformed generated-rotation inputs preserve prior STEP.",
       "evidence": [
-        "desk-dimensional-gui/VALIDATION.json"
+        "desk/VALIDATION.json",
+        "desk-step-parity/REFERENCE.json"
       ]
     },
     {
@@ -242,12 +244,13 @@
     },
     {
       "id": "global.byte-reproduction",
-      "status": "partial",
-      "note": "The three fixtures, Gridfinity and MathShapes counterpart probes now pass raw STEP equality. Desk still needs the same measured export contract; geometry/property agreement alone does not close its byte gate.",
+      "status": "verified-scoped",
+      "note": "Required fixture, Gridfinity, MathShapes counterpart and desk STEP exports match fresh/GUI/reopened headless paths; all four desk CSV lists match in five edit cases. This does not reclassify historical diagnostic failures or close separate solver/hardware requirements.",
       "evidence": [
         "canonical-step-build/REFERENCE.json",
         "gridfinity-gui/COMPARE.json",
-        "mathshapes-gui/COMPARE.json"
+        "mathshapes-gui/COMPARE.json",
+        "desk-step-parity/REFERENCE.json"
       ]
     },
     {
@@ -288,7 +291,7 @@
     "mfx-2/REFERENCE.json": "433fa9bf1c88f35ec868a983620bd361f57ef8b53c3b979b5d33895fde2485f2",
     "mfx-3/REFERENCE.json": "d95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31",
     "gridfinity/REFERENCE.json": "44a6d3423888fd10b40b3e82422417104fb2bf7e757a4aa840c720d7c2d3d455",
-    "desk/REFERENCE.json": "3e1f0d04bca44540bc09e48ed50d236d89e636e4e86f1a3478700765b36708bf",
+    "desk/REFERENCE.json": "76817f41f25d6d2eab0794949818f93c7eaa1472b4422de1ea4d73560f9679c4",
     "mathshapes/REFERENCE.json": "c923b6be7df03dd615a2b480ff235651f916bf9ade3ffbad2bbf65e36dd7d1b7",
     "mathshapes-pad/REFERENCE.json": "4e24f5779d413772129130811deb1bbf258e75e54b5d7dacf2585d1897f3ba01",
     "mathshapes-iso-thread/REFERENCE.json": "fc51f5edb0a1314d70cf77e20f329b788c8abb4701837ff18837a6798ef8d222",
@@ -306,6 +309,9 @@
     "mathshapes-gui/COMPARE.json": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
     "desk-dimensional-gui/COMPARE.json": "58972932d49a4d400c15ef0abfec7f0a25054217eff6058329187eece9e94efe",
     "desk-dimensional-gui/VALIDATION.json": "eab69a231e51814596195dec0af59fe95a0fbb1baccc314ee2e87fa234d0aa1f",
+    "desk-step-parity/REFERENCE.json": "4202c726447a30786e7a9efe26ab0e4b17998c9f8161766a983b246fc462f12d",
+    "desk/VALIDATION.json": "7d440880e5553a7ed08552957782fa4aebc5fa0b8aff635413920ac8fe067c46",
+    "desk/STEP_CHECK.json": "665aeebbed322ac0791420532f8ef6f9a3a62bb5c9cb48e54339016908061a97",
     "desk/PRINT_DIMENSIONS_REBUILD.json": "86d804293f3017cf73ebc2333acbd5d8efb953530a435f4f88419dde087fe0ce",
     "relay/REFERENCE.json": "9a6216d97e48981ee9d1fc2bfaf46e4128f44b91b8fafb1fcef70801f3b5feaf",
     "mfx-1/COMPARE.json": "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",
@@ -342,8 +348,8 @@
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.FCStd": "9ae4aeff040920ae0caef9ba26cd34742f39fc2ca75d9e67e92b09c23e616614",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.step": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.FCStd": "0c1ccd1427f79f224670afcc7b16fae97006b04927ff898c77c0c511687d00e5",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.step": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes/COMPARE.json": "a56be4f58615aa0f13a0142f063efbc59101eb20b32f29c0c929a8a69ccceecc",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-pad/COMPARE.json": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
     "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-pad/mathshapes-pad.FCStd": "d5fa8b1c9fafe24982c2f58ab64d4c4b984974f34cb0c6e0bcd870bb749b2d3c",
@@ -446,7 +452,113 @@
     "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin2x2x6.step": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
     "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin3x2x6.step": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
     "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate2x2.step": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
-    "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate3x2.step": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8"
+    "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate3x2.step": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+    "/home/dausume/collab/mech-freecad/desk-exact/ROTATION_DIAGNOSTIC.json": "10d5100b8021748f560eec61078254ae9de7c46948e930d393502b5a0757f785",
+    "/home/dausume/collab/mech-freecad/desk-exact/first-builder.py": "13b640798d40f2b17d12d962c23dd8e553ff776a1c65dedb254bf8fe1e5c7047",
+    "/home/dausume/collab/mech-freecad/desk-exact/build/desk-proto.FCStd": "38e5571ef438185efff89cfcd2f0d90fdc9775cfe5a31ab3f22b023c162069a2",
+    "/home/dausume/collab/mech-freecad/desk-exact/build/desk-proto.step": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+    "/home/dausume/collab/mech-freecad/desk-exact-gui/default/desk.FCStd": "71a131fa1dd72b78e9c5eae62dea06713f032a559560b7e63e092fc8b87861cf",
+    "/home/dausume/collab/mech-freecad/desk-exact-gui/default/desk.step": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+    "/home/dausume/collab/mech-freecad/desk-exact/rotation-ledger.py": "b5916f3c91664989d5e1079228588714faaf2ac0a6e4b4d54e1875e92f778ad2",
+    "/home/dausume/collab/mech-freecad/desk-exact/rotation-ledger.json": "ef773edd1ada3a4e5835941dba68ed5ac9a54f7e72ff766b47a1f804d66f121b",
+    "/home/dausume/collab/mech-freecad/desk-exact/LEDGER_RESULT.json": "04523372906fdf9403cd6f6a1ca21f0b1a94cd2bafbdf0b7570a77a4a1b97954",
+    "/home/dausume/collab/mech-freecad/desk-exact/metadata-probe.py": "80b09498e4cd1903a612fafb4c5ecb2d51ecf6efca8bf3f28bab5f227c33b52b",
+    "/home/dausume/collab/mech-freecad/desk-exact/METADATA_RESULT.json": "7e120ad344765e3c298ea23f063dde251ea3c82c05dd2666b951af949ce1f0e6",
+    "/home/dausume/collab/mech-freecad/desk-exact/ledger-0.step": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+    "/home/dausume/collab/mech-freecad/desk-exact/ledger-1.step": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+    "/home/dausume/collab/mech-freecad/desk-exact/ledger-2.step": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+    "/home/dausume/collab/mech-freecad/desk-exact/ROTATION_REFUSALS.json": "80e18a4e57a9469d9cd90686954f89328b940c505bd2810d4bf07939f08e44ac",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_proto.py": "5d9de5f8d255f947d13ffc2be0b1cfcc70390745c79564cc8e9f498b196d0bfb",
+    "/home/dausume/collab/mech-freecad/desk-exact/rotation-refusals.py": "68971b3e45490be82f687efc390e8f0eb98e81bb65799075a40a722107517f88",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/REFERENCE.json": "76817f41f25d6d2eab0794949818f93c7eaa1472b4422de1ea4d73560f9679c4",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_frame_hardware.py": "ce8640bdbda93e542b1704449fb83b8543f8d8a9c16f529935d0c96791a1c662",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_validation.py": "54705751df29ab336699fe766b0612c1241d2ba93d9d0df14c527b99225740cc",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_corner_hardware.py": "60ab5d6cc813ae6c7f7da76c80f2ee583c870e3b30a394b5a7f8f6558233be38",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_gui.py": "16a8b89f760ec1dc801e2dceb69be8ee8b5783e5c8109ff387eeb9f71d44ba8c",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_profiles.py": "5243088fee29888752987adb01bc6fb381c907d20d05b234277f58a8cb664208",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_runner.py": "0f03ec2347563520282fbfa4898e0656fdf2170cb1c9a5608c5aec1e51280245",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/COMPARE.json": "37d85b7680385041805c36c329813727c0daf05dcd97ede72e7de6acea62b590",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/desk-proto.FCStd": "0c1ccd1427f79f224670afcc7b16fae97006b04927ff898c77c0c511687d00e5",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/desk-proto.step": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/COMPARE.json": "bf5c82186cac024c419188ea83bc86bfe1a25ef8de4a34f6af57e8a27d4b632c",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_gui_compare.py": "97d4fe5de003f2b775b848ad511bfa6c7a7904e6e20a674e245b2b03c2995966",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/desk.FCStd": "09d3da40c68ce0b309b0cc9a80eafe602a007e50527d6918846352762d183aca",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/desk.step": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/desk.step": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/desk.FCStd": "028fcae696cea4136e50c46c409573263dde4c6b5607853cfcbf59a301c70c63",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/desk.step": "86f38f5e92d4c0a8c923e885c94a0d036ccfd16954a550580b0127ab47c6b263",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/desk.step": "86f38f5e92d4c0a8c923e885c94a0d036ccfd16954a550580b0127ab47c6b263",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/PANEL_LIST.csv": "54311f5499fd10df31b38cce4d2b7d351c52e1994f1698e7dbcefd7413dc7617",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/PANEL_LIST.csv": "54311f5499fd10df31b38cce4d2b7d351c52e1994f1698e7dbcefd7413dc7617",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/CUT_LIST.csv": "d5f9976d26d41292ffa518ce78732fc53ffb6ebaea50e502dded986ab3f82dd4",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/CUT_LIST.csv": "d5f9976d26d41292ffa518ce78732fc53ffb6ebaea50e502dded986ab3f82dd4",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/desk.FCStd": "1056cfbb4ba6c0bb3946426b64ba22c4d1371d9395d20847bc4b2c51697a05f6",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/desk.step": "b6fe8185e90428820035494d87f5506d982255c68767e2933387c0fd72471b95",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/desk.step": "b6fe8185e90428820035494d87f5506d982255c68767e2933387c0fd72471b95",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/PRINT_LIST.csv": "b9cb55c437e19e9422d0a1485b2e132410e2d0c8304377dc3bc6b97f354da3bd",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/PRINT_LIST.csv": "b9cb55c437e19e9422d0a1485b2e132410e2d0c8304377dc3bc6b97f354da3bd",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/desk.FCStd": "e6ccc78cefd9c527cc7ab622192235172b3182f853bd890df01ecf8de42df7cc",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/desk.step": "1a6013a655c86b595220883d4b7ca87504dae8e19de3ae418dd7f3bc0613207d",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/desk.step": "1a6013a655c86b595220883d4b7ca87504dae8e19de3ae418dd7f3bc0613207d",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/PRINT_LIST.csv": "ae0fec5c709b2baad33d48ddd9bfeb39d100d4f61974863665fc6013de07f06f",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/PRINT_LIST.csv": "ae0fec5c709b2baad33d48ddd9bfeb39d100d4f61974863665fc6013de07f06f",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/CUT_LIST.csv": "c55f6c6f1d55c4ce721fc2533dabd1b4eebb351d3e4ad637a41332d8ac4f7da1",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/CUT_LIST.csv": "c55f6c6f1d55c4ce721fc2533dabd1b4eebb351d3e4ad637a41332d8ac4f7da1",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/desk.FCStd": "466d302e7c9099923d2008ce768604cabd59f1c12cb84f626972a30d32a9ad04",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/desk.step": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/desk.step": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/REFERENCE.json": "24d38a14e88e59a265dc44bdb54a2577fdc8ccbc4b2e9a308fc040f24b2abe03",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_gui_probe.py": "554a1b7466f019e92354b5fdb4c315b5524720e87e75875efcb9c85424ee4d59",
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/default.png": "3c7a038e5400bb9c92db14c0e2bac30b7505eb172f5fffcdd5a4de9d5961fbf1",
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/width.png": "5d2fa49521c79c443670e195143d0dfb8fda194421904bb04a7557bfb62d67a6",
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/grid.png": "cdcbaf8e49b4e3481f766d056b08ab234f3ea0d3358c897aaee513fd09fc1395",
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/runner.png": "ac2948353d2fffbbcde66313da0398d73f1bc51a456cef2f0c3bde91da8a0b4e",
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/restored.png": "3c7a038e5400bb9c92db14c0e2bac30b7505eb172f5fffcdd5a4de9d5961fbf1",
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/REFERENCE.json": "1856546cdf898dabbb914367726313f6eee28fcd765a8d4bbabf6d663eb5f4c6",
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/VALIDATION.json": "7d440880e5553a7ed08552957782fa4aebc5fa0b8aff635413920ac8fe067c46",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_validation_probe.py": "5b87af07e07971ec1de1a10323029cce10c1af8b7cc4d05e56588c068a7e54ca",
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/STEP_CHECK.json": "665aeebbed322ac0791420532f8ef6f9a3a62bb5c9cb48e54339016908061a97",
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_step_probe.py": "d95c58c155bf102f9f9f59d7ab145bf8db45644874bb926d72766acc0c08332a",
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/desk-proto.FCStd": "9ae4aeff040920ae0caef9ba26cd34742f39fc2ca75d9e67e92b09c23e616614",
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/desk-proto.step": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353"
   },
   "external_documents": {
     "handoffs/MECH_FREECAD_DESKTOP_HANDOFF.md": {
@@ -455,11 +567,11 @@
     },
     "handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md",
-      "sha256": "af7ed01630599bedbbe119d8dfc30016c24d8edffe9ca74430e547b8d7a83169"
+      "sha256": "247ba6adecf141c56e28b24e94a8c48d51f63d811ea1a3af48aff730c938c272"
     },
     "plans/MECH_FREECAD_INTERCHANGE_PLAN.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/plans/MECH_FREECAD_INTERCHANGE_PLAN.md",
-      "sha256": "5c71073ea64343947f82075622dde367d44ccf3b04f211357bab670faaedd410"
+      "sha256": "7fbae0377142283426c22616d9b9b60eee0349c5564b826f350af9e498daf5a6"
     }
   },
   "tests": {
@@ -516,7 +628,6 @@
     "findings": []
   },
   "remaining_decisions": [
-    "D-astra-3: STEP reproducibility policy",
     "D-astra-9: unavailable native solved-rank report",
     "D-astra-10/11: literal hardware/profile compatibility"
   ]

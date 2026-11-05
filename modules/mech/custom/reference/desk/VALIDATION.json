@@ -1,4 +1,5 @@
 {
+  "date": "2026-11-05T04:29:57.933212+00:00",
   "default": {
     "issues": [],
     "margins_mm": {
@@ -23,7 +24,8 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "existing_exports_unchanged": true,
-  "model_sha256": "442ca375734e7942a1298d80d4fdb31173c89991ec56cd7dcef78c2520935e4d",
+  "exporter_sha256": "5d9de5f8d255f947d13ffc2be0b1cfcc70390745c79564cc8e9f498b196d0bfb",
+  "model_sha256": "0c1ccd1427f79f224670afcc7b16fae97006b04927ff898c77c0c511687d00e5",
   "rejected": [
     {
       "case": {
@@ -74,6 +76,10 @@
         "RunnerHeadWidth": 9
       },
       "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"RunnerHeadWidth is fixed at 8 for the current catalogue profile\"}]"
+    },
+    {
+      "case": "mixed solid dimensions under one print row",
+      "refusal": "Print row contains unequal solid dimensions/volumes: MixedPrintControl"
     },
     {
       "case": "hardware set quantity differs from modeled solids",
@@ -164,35 +170,65 @@
       [
         "Drawer shells",
         "PLA",
-        3
+        3,
+        "Array",
+        91.0,
+        133.0,
+        49.75,
+        97458.0
       ],
       [
         "Drawer fronts",
         "PLA",
-        3
+        3,
+        "Array001",
+        137.0,
+        3.0,
+        49.75,
+        20447.25
       ],
       [
         "Runner rider left",
         "UHMWPE; process unresolved",
-        3
+        3,
+        "Array004",
+        6.5,
+        133.0,
+        14.0,
+        7714.0
       ],
       [
         "Runner rider right",
         "UHMWPE; process unresolved",
-        3
+        3,
+        "Array006",
+        6.5,
+        133.0,
+        14.0,
+        7714.0
       ],
       [
         "Baseplates",
         "PLA",
-        3
+        3,
+        "Array009",
+        84.0,
+        126.0,
+        4.75,
+        8021.567023
       ],
       [
         "Gridfinity bins 1x1",
         "PLA",
-        18
+        18,
+        "Array010",
+        41.5,
+        41.5,
+        46.0,
+        17248.69514
       ]
     ],
     "selected_slide_solids": 12
   },
-  "script_sha256": "9a7a180e122598f7ef2dcef4fab7be2bbbcc8726a4c43fc801bab20840322e3c"
+  "script_sha256": "5b87af07e07971ec1de1a10323029cce10c1af8b7cc4d05e56588c068a7e54ca"
 }

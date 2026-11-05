@@ -3,9 +3,33 @@ CX-035 editable desk prototype; native Part/Sketch features and bundled Draft ar
 CX035_FIXTURE_INPUT=fixture_rows.json CX035_DESK_OUT=dir FreeCADCmd this.py.
 This is an envelope/layout prototype, not an accepted fabrication design.
 """
-import csv, hashlib, json, os, platform, re, sys
+import csv, hashlib, json, os, platform, re, sys, math
 from pathlib import Path
 from datetime import datetime,timezone
+
+
+def export_step(doc, path):
+    """Export actual manufacturing solids with stable object/solid identities."""
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from native_step import regenerate,export_shapes
+    import FreeCAD as A
+    rotations=[]
+    for obj in doc.Objects:
+        if not hasattr(obj,'GeneratorRotationQuaternion'):continue
+        q=json.loads(obj.GeneratorRotationQuaternion)
+        if not isinstance(q,list) or len(q)!=4 or any(type(v) not in (int,float) or not math.isfinite(v) for v in q) or abs(sum(v*v for v in q)-1)>1e-12:
+            raise ValueError('Invalid generated rotation parameters: '+obj.Name)
+        rotations.append((obj,q))
+    for obj,q in rotations:obj.Placement.Rotation=A.Rotation(*q)
+    regenerate(doc)
+    items=[]
+    for obj in sorted(doc.Objects,key=lambda o:o.Name):
+        if not getattr(obj,'ManufacturingFinal',False):continue
+        if obj.Shape.isNull() or not obj.Shape.isValid():raise ValueError('Invalid final shape: '+obj.Name)
+        for index,solid in enumerate(obj.Shape.Solids):
+            identity=getattr(obj,'PolariRow','reference:desk')+'|'+obj.Name+'|solid-'+str(index)
+            items.append((identity,solid))
+    return export_shapes(items,path)
 
 
 def export_lists(doc, out):
@@ -275,15 +299,16 @@ def main():
     report['limitations']=['Frame has 16 angle brackets and 32 M4 stacks; strength, preload and insertion access unverified; desktop/cassette fastenings remain unresolved','Bearing slides remain envelopes; runner capture geometry modeled but fastenings, end stops, friction and UHMWPE process unresolved','Cassette side panels are envelopes without joint design','Bin/plate/shell and runner slot interference checked; other assembly fits, solver and fabrication verification remain open','Plain plate omits magnet support; bin stacking lip is modeled by pinned WB','TopMaterial changes specification only; both choices retain 18 mm','Print lists need export_lists rerun after editing; no automatic file writes from GUI']
     doc.recompute()
     from native_gui import save_document
+    # The native Placement XML rounds/restores composed quaternions differently.
+    # Preserve generated parameters, not rounded or rewritten output geometry.
+    for obj in doc.Objects:
+        if not hasattr(obj,'Placement'):continue
+        obj.addProperty('App::PropertyString','GeneratorRotationQuaternion','Generator','Generated rotation parameters preserved at full precision for regeneration')
+        obj.GeneratorRotationQuaternion=json.dumps(list(obj.Placement.Rotation.Q))
+    step_export=export_step(doc,out/'desk-proto.step')
     gui_state=save_document(doc,out/'desk-proto.FCStd')
-    exports=[]
-    for o in finals:
-        e=doc.addObject('Part::Feature','ExportShape');shape=o.Shape.copy()
-        e.Shape=shape;exports.append(e)
-    Part.export(exports,str(out/'desk-proto.step'));step=out/'desk-proto.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(text)
-    for e in exports:doc.removeObject(e.Name)
     (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
-    reference={'gui_state':gui_state,'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'hardware_catalogue_sha256':hardware['source_sha256'],'fasteners_source_sha256':hardware['fasteners_source_sha256'],'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','native_runner.py','desk_validation.py','native_corner_hardware.py','desk_frame_hardware.py','native_gui.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','PANEL_LIST.csv','HARDWARE_LIST.csv','COMPARE.json']}}
+    reference={'step_export':step_export,'step_normalization':'none','gui_state':gui_state,'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'input_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'gridfinity_source_reference':'../gridfinity/SOURCE.json','gridfinity_workbench_commit':wb_source['commit'],'gridfinity_source_sha256':hashlib.sha256((wb_root/'SOURCE.json').read_bytes()).hexdigest(),'hardware_catalogue_sha256':hardware['source_sha256'],'fasteners_source_sha256':hardware['fasteners_source_sha256'],'dependencies_sha256':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in ['native_profiles.py','native_extrusions.py','native_runner.py','desk_validation.py','native_corner_hardware.py','desk_frame_hardware.py','native_gui.py','native_step.py']},'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(out.iterdir()) if p.name in ['desk-proto.FCStd','desk-proto.step','CUT_LIST.csv','PRINT_LIST.csv','PANEL_LIST.csv','HARDWARE_LIST.csv','COMPARE.json']}}
     (out/'REFERENCE.json').write_text(json.dumps(reference,indent=2,sort_keys=True)+'\n');print(json.dumps(report))
 
 if os.environ.get('CX035_DESK_OUT'):main()

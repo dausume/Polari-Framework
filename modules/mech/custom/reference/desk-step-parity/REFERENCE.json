@@ -1,0 +1,1337 @@
+{
+  "date": "2026-11-05T04:40:00.214861+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "78b255fa0e31346bd4edd61f4d7dc7b2144d3685b9b721f8514c4e6adc2efb2c",
+  "files": {
+    "/home/dausume/collab/mech-freecad/desk-exact/ROTATION_DIAGNOSTIC.json": {
+      "sha256": "10d5100b8021748f560eec61078254ae9de7c46948e930d393502b5a0757f785",
+      "bytes": 11903
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/first-builder.py": {
+      "sha256": "13b640798d40f2b17d12d962c23dd8e553ff776a1c65dedb254bf8fe1e5c7047",
+      "bytes": 28554
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/build/desk-proto.FCStd": {
+      "sha256": "38e5571ef438185efff89cfcd2f0d90fdc9775cfe5a31ab3f22b023c162069a2",
+      "bytes": 732868
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/build/desk-proto.step": {
+      "sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+      "bytes": 7370380
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-gui/default/desk.FCStd": {
+      "sha256": "71a131fa1dd72b78e9c5eae62dea06713f032a559560b7e63e092fc8b87861cf",
+      "bytes": 876082
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-gui/default/desk.step": {
+      "sha256": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+      "bytes": 7433966
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/rotation-ledger.py": {
+      "sha256": "b5916f3c91664989d5e1079228588714faaf2ac0a6e4b4d54e1875e92f778ad2",
+      "bytes": 1192
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/rotation-ledger.json": {
+      "sha256": "ef773edd1ada3a4e5835941dba68ed5ac9a54f7e72ff766b47a1f804d66f121b",
+      "bytes": 31053
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/LEDGER_RESULT.json": {
+      "sha256": "04523372906fdf9403cd6f6a1ca21f0b1a94cd2bafbdf0b7570a77a4a1b97954",
+      "bytes": 253
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/metadata-probe.py": {
+      "sha256": "80b09498e4cd1903a612fafb4c5ecb2d51ecf6efca8bf3f28bab5f227c33b52b",
+      "bytes": 973
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/METADATA_RESULT.json": {
+      "sha256": "7e120ad344765e3c298ea23f063dde251ea3c82c05dd2666b951af949ce1f0e6",
+      "bytes": 43
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/ledger-0.step": {
+      "sha256": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+      "bytes": 7433966
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/ledger-1.step": {
+      "sha256": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+      "bytes": 7433966
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/ledger-2.step": {
+      "sha256": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+      "bytes": 7433966
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/ROTATION_REFUSALS.json": {
+      "sha256": "80e18a4e57a9469d9cd90686954f89328b940c505bd2810d4bf07939f08e44ac",
+      "bytes": 260
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_proto.py": {
+      "sha256": "5d9de5f8d255f947d13ffc2be0b1cfcc70390745c79564cc8e9f498b196d0bfb",
+      "bytes": 29570
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/rotation-refusals.py": {
+      "sha256": "68971b3e45490be82f687efc390e8f0eb98e81bb65799075a40a722107517f88",
+      "bytes": 1103
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/REFERENCE.json": {
+      "sha256": "76817f41f25d6d2eab0794949818f93c7eaa1472b4422de1ea4d73560f9679c4",
+      "bytes": 20217
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_frame_hardware.py": {
+      "sha256": "ce8640bdbda93e542b1704449fb83b8543f8d8a9c16f529935d0c96791a1c662",
+      "bytes": 5485
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_validation.py": {
+      "sha256": "54705751df29ab336699fe766b0612c1241d2ba93d9d0df14c527b99225740cc",
+      "bytes": 4132
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_corner_hardware.py": {
+      "sha256": "60ab5d6cc813ae6c7f7da76c80f2ee583c870e3b30a394b5a7f8f6558233be38",
+      "bytes": 4411
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_extrusions.py": {
+      "sha256": "fc1cd6f7f56f7ac55cd2d33467ca5482adbe5f46d22f097c85ea29619d9842bb",
+      "bytes": 3844
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_gui.py": {
+      "sha256": "16a8b89f760ec1dc801e2dceb69be8ee8b5783e5c8109ff387eeb9f71d44ba8c",
+      "bytes": 7111
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_profiles.py": {
+      "sha256": "5243088fee29888752987adb01bc6fb381c907d20d05b234277f58a8cb664208",
+      "bytes": 2347
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_runner.py": {
+      "sha256": "0f03ec2347563520282fbfa4898e0656fdf2170cb1c9a5608c5aec1e51280245",
+      "bytes": 1370
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_step.py": {
+      "sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
+      "bytes": 4357
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/COMPARE.json": {
+      "sha256": "37d85b7680385041805c36c329813727c0daf05dcd97ede72e7de6acea62b590",
+      "bytes": 41652
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/CUT_LIST.csv": {
+      "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/PRINT_LIST.csv": {
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+      "bytes": 469
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/desk-proto.FCStd": {
+      "sha256": "0c1ccd1427f79f224670afcc7b16fae97006b04927ff898c77c0c511687d00e5",
+      "bytes": 736121
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/desk-proto.step": {
+      "sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+      "bytes": 7370380
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/COMPARE.json": {
+      "sha256": "bf5c82186cac024c419188ea83bc86bfe1a25ef8de4a34f6af57e8a27d4b632c",
+      "bytes": 5732
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_gui_compare.py": {
+      "sha256": "97d4fe5de003f2b775b848ad511bfa6c7a7904e6e20a674e245b2b03c2995966",
+      "bytes": 3994
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/desk.FCStd": {
+      "sha256": "09d3da40c68ce0b309b0cc9a80eafe602a007e50527d6918846352762d183aca",
+      "bytes": 879461
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/desk.step": {
+      "sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+      "bytes": 7370380
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/desk.step": {
+      "sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+      "bytes": 7370380
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/PRINT_LIST.csv": {
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+      "bytes": 469
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/PRINT_LIST.csv": {
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+      "bytes": 469
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/default/CUT_LIST.csv": {
+      "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/default/CUT_LIST.csv": {
+      "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/desk.FCStd": {
+      "sha256": "028fcae696cea4136e50c46c409573263dde4c6b5607853cfcbf59a301c70c63",
+      "bytes": 884065
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/desk.step": {
+      "sha256": "86f38f5e92d4c0a8c923e885c94a0d036ccfd16954a550580b0127ab47c6b263",
+      "bytes": 7370380
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/desk.step": {
+      "sha256": "86f38f5e92d4c0a8c923e885c94a0d036ccfd16954a550580b0127ab47c6b263",
+      "bytes": 7370380
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/PANEL_LIST.csv": {
+      "sha256": "54311f5499fd10df31b38cce4d2b7d351c52e1994f1698e7dbcefd7413dc7617",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/PANEL_LIST.csv": {
+      "sha256": "54311f5499fd10df31b38cce4d2b7d351c52e1994f1698e7dbcefd7413dc7617",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/PRINT_LIST.csv": {
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+      "bytes": 469
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/PRINT_LIST.csv": {
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+      "bytes": 469
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/width/CUT_LIST.csv": {
+      "sha256": "d5f9976d26d41292ffa518ce78732fc53ffb6ebaea50e502dded986ab3f82dd4",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/width/CUT_LIST.csv": {
+      "sha256": "d5f9976d26d41292ffa518ce78732fc53ffb6ebaea50e502dded986ab3f82dd4",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/desk.FCStd": {
+      "sha256": "1056cfbb4ba6c0bb3946426b64ba22c4d1371d9395d20847bc4b2c51697a05f6",
+      "bytes": 883588
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/desk.step": {
+      "sha256": "b6fe8185e90428820035494d87f5506d982255c68767e2933387c0fd72471b95",
+      "bytes": 7368557
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/desk.step": {
+      "sha256": "b6fe8185e90428820035494d87f5506d982255c68767e2933387c0fd72471b95",
+      "bytes": 7368557
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/PRINT_LIST.csv": {
+      "sha256": "b9cb55c437e19e9422d0a1485b2e132410e2d0c8304377dc3bc6b97f354da3bd",
+      "bytes": 467
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/PRINT_LIST.csv": {
+      "sha256": "b9cb55c437e19e9422d0a1485b2e132410e2d0c8304377dc3bc6b97f354da3bd",
+      "bytes": 467
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/grid/CUT_LIST.csv": {
+      "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/grid/CUT_LIST.csv": {
+      "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/desk.FCStd": {
+      "sha256": "e6ccc78cefd9c527cc7ab622192235172b3182f853bd890df01ecf8de42df7cc",
+      "bytes": 883316
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/desk.step": {
+      "sha256": "1a6013a655c86b595220883d4b7ca87504dae8e19de3ae418dd7f3bc0613207d",
+      "bytes": 7953035
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/desk.step": {
+      "sha256": "1a6013a655c86b595220883d4b7ca87504dae8e19de3ae418dd7f3bc0613207d",
+      "bytes": 7953035
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/PRINT_LIST.csv": {
+      "sha256": "ae0fec5c709b2baad33d48ddd9bfeb39d100d4f61974863665fc6013de07f06f",
+      "bytes": 470
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/PRINT_LIST.csv": {
+      "sha256": "ae0fec5c709b2baad33d48ddd9bfeb39d100d4f61974863665fc6013de07f06f",
+      "bytes": 470
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/runner/CUT_LIST.csv": {
+      "sha256": "c55f6c6f1d55c4ce721fc2533dabd1b4eebb351d3e4ad637a41332d8ac4f7da1",
+      "bytes": 527
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/runner/CUT_LIST.csv": {
+      "sha256": "c55f6c6f1d55c4ce721fc2533dabd1b4eebb351d3e4ad637a41332d8ac4f7da1",
+      "bytes": 527
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/desk.FCStd": {
+      "sha256": "466d302e7c9099923d2008ce768604cabd59f1c12cb84f626972a30d32a9ad04",
+      "bytes": 883737
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/desk.step": {
+      "sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+      "bytes": 7370380
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/desk.step": {
+      "sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+      "bytes": 7370380
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/PRINT_LIST.csv": {
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+      "bytes": 469
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/PRINT_LIST.csv": {
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+      "bytes": 469
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/restored/CUT_LIST.csv": {
+      "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/restored/CUT_LIST.csv": {
+      "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-gui/REFERENCE.json": {
+      "sha256": "24d38a14e88e59a265dc44bdb54a2577fdc8ccbc4b2e9a308fc040f24b2abe03",
+      "bytes": 110223
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_gui_probe.py": {
+      "sha256": "554a1b7466f019e92354b5fdb4c315b5524720e87e75875efcb9c85424ee4d59",
+      "bytes": 5092
+    },
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/default.png": {
+      "sha256": "3c7a038e5400bb9c92db14c0e2bac30b7505eb172f5fffcdd5a4de9d5961fbf1",
+      "bytes": 130895
+    },
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/width.png": {
+      "sha256": "5d2fa49521c79c443670e195143d0dfb8fda194421904bb04a7557bfb62d67a6",
+      "bytes": 125731
+    },
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/grid.png": {
+      "sha256": "cdcbaf8e49b4e3481f766d056b08ab234f3ea0d3358c897aaee513fd09fc1395",
+      "bytes": 131080
+    },
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/runner.png": {
+      "sha256": "ac2948353d2fffbbcde66313da0398d73f1bc51a456cef2f0c3bde91da8a0b4e",
+      "bytes": 131408
+    },
+    "/home/dausume/collab/mech-freecad/shots/desk-exact-final-gui/restored.png": {
+      "sha256": "3c7a038e5400bb9c92db14c0e2bac30b7505eb172f5fffcdd5a4de9d5961fbf1",
+      "bytes": 130895
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact-final-headless/REFERENCE.json": {
+      "sha256": "1856546cdf898dabbb914367726313f6eee28fcd765a8d4bbabf6d663eb5f4c6",
+      "bytes": 109106
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/CUT_LIST.csv": {
+      "sha256": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+      "bytes": 444
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/PRINT_LIST.csv": {
+      "sha256": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+      "bytes": 469
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/PANEL_LIST.csv": {
+      "sha256": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+      "bytes": 247
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/HARDWARE_LIST.csv": {
+      "sha256": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+      "bytes": 250
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/VALIDATION.json": {
+      "sha256": "7d440880e5553a7ed08552957782fa4aebc5fa0b8aff635413920ac8fe067c46",
+      "bytes": 6184
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_validation_probe.py": {
+      "sha256": "5b87af07e07971ec1de1a10323029cce10c1af8b7cc4d05e56588c068a7e54ca",
+      "bytes": 5460
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/final-build/STEP_CHECK.json": {
+      "sha256": "665aeebbed322ac0791420532f8ef6f9a3a62bb5c9cb48e54339016908061a97",
+      "bytes": 1093
+    },
+    "/home/dausume/mech-fw/modules/mech/custom/freecad/desk_step_probe.py": {
+      "sha256": "d95c58c155bf102f9f9f59d7ab145bf8db45644874bb926d72766acc0c08332a",
+      "bytes": 2450
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/desk-proto.FCStd": {
+      "sha256": "9ae4aeff040920ae0caef9ba26cd34742f39fc2ca75d9e67e92b09c23e616614",
+      "bytes": 732676
+    },
+    "/home/dausume/collab/mech-freecad/desk-exact/previous/desk-proto.step": {
+      "sha256": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353",
+      "bytes": 7177298
+    }
+  },
+  "cases": [
+    {
+      "case": "default",
+      "gui_solids": 160,
+      "headless_solids": 160,
+      "gui_cut_geometry_mm": 9808.0,
+      "headless_cut_geometry_mm": 9808.0,
+      "cut_list_mm": 9808.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match",
+      "raw_step_equal": true,
+      "raw_step_sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+      "gui_model_sha256": "09d3da40c68ce0b309b0cc9a80eafe602a007e50527d6918846352762d183aca"
+    },
+    {
+      "case": "width",
+      "gui_solids": 160,
+      "headless_solids": 160,
+      "gui_cut_geometry_mm": 10608.0,
+      "headless_cut_geometry_mm": 10608.0,
+      "cut_list_mm": 10608.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "54311f5499fd10df31b38cce4d2b7d351c52e1994f1698e7dbcefd7413dc7617",
+        "PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+        "CUT_LIST.csv": "d5f9976d26d41292ffa518ce78732fc53ffb6ebaea50e502dded986ab3f82dd4"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match",
+      "raw_step_equal": true,
+      "raw_step_sha256": "86f38f5e92d4c0a8c923e885c94a0d036ccfd16954a550580b0127ab47c6b263",
+      "gui_model_sha256": "028fcae696cea4136e50c46c409573263dde4c6b5607853cfcbf59a301c70c63"
+    },
+    {
+      "case": "grid",
+      "gui_solids": 160,
+      "headless_solids": 160,
+      "gui_cut_geometry_mm": 9808.0,
+      "headless_cut_geometry_mm": 9808.0,
+      "cut_list_mm": 9808.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "b9cb55c437e19e9422d0a1485b2e132410e2d0c8304377dc3bc6b97f354da3bd",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match",
+      "raw_step_equal": true,
+      "raw_step_sha256": "b6fe8185e90428820035494d87f5506d982255c68767e2933387c0fd72471b95",
+      "gui_model_sha256": "1056cfbb4ba6c0bb3946426b64ba22c4d1371d9395d20847bc4b2c51697a05f6"
+    },
+    {
+      "case": "runner",
+      "gui_solids": 166,
+      "headless_solids": 166,
+      "gui_cut_geometry_mm": 11608.0,
+      "headless_cut_geometry_mm": 11608.0,
+      "cut_list_mm": 11608.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "ae0fec5c709b2baad33d48ddd9bfeb39d100d4f61974863665fc6013de07f06f",
+        "CUT_LIST.csv": "c55f6c6f1d55c4ce721fc2533dabd1b4eebb351d3e4ad637a41332d8ac4f7da1"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match",
+      "raw_step_equal": true,
+      "raw_step_sha256": "1a6013a655c86b595220883d4b7ca87504dae8e19de3ae418dd7f3bc0613207d",
+      "gui_model_sha256": "e6ccc78cefd9c527cc7ab622192235172b3182f853bd890df01ecf8de42df7cc"
+    },
+    {
+      "case": "restored",
+      "gui_solids": 160,
+      "headless_solids": 160,
+      "gui_cut_geometry_mm": 9808.0,
+      "headless_cut_geometry_mm": 9808.0,
+      "cut_list_mm": 9808.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match",
+      "raw_step_equal": true,
+      "raw_step_sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+      "gui_model_sha256": "466d302e7c9099923d2008ce768604cabd59f1c12cb84f626972a30d32a9ad04"
+    }
+  ],
+  "model_sha256": "0c1ccd1427f79f224670afcc7b16fae97006b04927ff898c77c0c511687d00e5",
+  "step_sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+  "previous_model": "/home/dausume/collab/mech-freecad/desk-exact/previous/desk-proto.FCStd",
+  "validation": {
+    "date": "2026-11-05T04:29:57.933212+00:00",
+    "default": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 1013.6,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
+    "engine_version": [
+      "1",
+      "1",
+      "4",
+      "20260928 (Git shallow)",
+      "Unknown",
+      "2026/09/28 13:46:34",
+      "(HEAD detached at 4fd3bf320)",
+      "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+    ],
+    "existing_exports_unchanged": true,
+    "exporter_sha256": "5d9de5f8d255f947d13ffc2be0b1cfcc70390745c79564cc8e9f498b196d0bfb",
+    "model_sha256": "0c1ccd1427f79f224670afcc7b16fae97006b04927ff898c77c0c511687d00e5",
+    "rejected": [
+      {
+        "case": {
+          "CassetteRows": 6,
+          "DeskHeight": 600,
+          "HeightUnits": 12
+        },
+        "refusal": "Desk parameters refused: [{\"code\": \"fit:cassette_top_to_desktop\", \"message\": \"cassette_top_to_desktop: -208.5 mm clearance\"}]"
+      },
+      {
+        "case": {
+          "FrameFamily": 2
+        },
+        "refusal": "Desk parameters refused: [{\"code\": \"selector\", \"message\": \"FrameFamily must be 0 or 1\"}]"
+      },
+      {
+        "case": {
+          "GridX": 1.5
+        },
+        "refusal": "Desk parameters refused: [{\"code\": \"integer-count\", \"message\": \"GridX must be an integer\"}]"
+      },
+      {
+        "case": {
+          "RunningClearance": 200
+        },
+        "refusal": "Desk parameters refused: [{\"code\": \"fit:drawer_depth_within_cassette\", \"message\": \"drawer_depth_within_cassette: -232 mm clearance\"}]"
+      },
+      {
+        "case": {
+          "BaseClearance": 0.5
+        },
+        "refusal": "Desk parameters refused: [{\"code\": \"plate-mouth-overlap\", \"message\": \"BaseClearance exceeds half the 0.5-mm cell gap; adjacent pocket mouths overlap\"}]"
+      },
+      {
+        "case": {
+          "SlideLength": 350
+        },
+        "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"SlideLength is fixed at 300 for the current catalogue profile\"}]"
+      },
+      {
+        "case": {
+          "RunnerClearance": 0.6
+        },
+        "refusal": "Desk parameters refused: [{\"code\": \"runner-clearance\", \"message\": \"RunnerClearance must be within the measured prototype range 0.25..0.5 mm\"}]"
+      },
+      {
+        "case": {
+          "RunnerHeadWidth": 9
+        },
+        "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"RunnerHeadWidth is fixed at 8 for the current catalogue profile\"}]"
+      },
+      {
+        "case": "mixed solid dimensions under one print row",
+        "refusal": "Print row contains unequal solid dimensions/volumes: MixedPrintControl"
+      },
+      {
+        "case": "hardware set quantity differs from modeled solids",
+        "refusal": "Hardware set quantity differs from modeled solids: LongRailHardware"
+      },
+      {
+        "case": "null manufacturing shape",
+        "refusal": "Invalid manufacturing shape: InvalidManufacturingProbe"
+      },
+      {
+        "case": "print quantity differs from modeled solids",
+        "refusal": "Print quantity differs from modeled solids: Array"
+      },
+      {
+        "case": "negative runner print quantity",
+        "refusal": "Negative print quantity: Array004"
+      },
+      {
+        "case": "runner cut quantity differs from modeled solids",
+        "refusal": "Cut quantity differs from modeled solids: Array003"
+      }
+    ],
+    "restored_valid_export": true,
+    "runner_after_reopen": {
+      "cut_parts": 18,
+      "cut_total_mm": 11608.0,
+      "drawer_panel_volume_mm3": 0.0,
+      "gaps_mm": [
+        0.5,
+        0.5
+      ],
+      "hardware": [
+        [
+          "bracket-corner-20",
+          16,
+          "source gusseted angle bracket"
+        ],
+        [
+          "tnut-hammer-slot6-M4",
+          32,
+          "nominal threaded native geometry"
+        ],
+        [
+          "iso4762-M4x8",
+          32,
+          "ISO4762 M4x8"
+        ],
+        [
+          "iso7089-M4",
+          32,
+          "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+        ]
+      ],
+      "panels": [
+        [
+          "Desktop",
+          "birch plywood",
+          1200.0,
+          600.0,
+          18.0,
+          1,
+          "rectangular blank; mounting unresolved"
+        ],
+        [
+          "Cassette sides",
+          "birch plywood (prototype choice)",
+          300.0,
+          209.25,
+          10.0,
+          2,
+          "envelope blank; joints unresolved"
+        ]
+      ],
+      "parameter_validation": {
+        "issues": [],
+        "margins_mm": {
+          "bin_top_to_next_drawer_floor": 20.75,
+          "bin_wall_to_half_cell": 19.8,
+          "cassette_right_to_frame": 993.0,
+          "cassette_top_to_desktop": 402.75,
+          "drawer_depth_within_cassette": 167.0,
+          "drawer_rear_to_frame": 407.0,
+          "slide_rear_to_frame": 240.0
+        },
+        "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+      },
+      "prints": [
+        [
+          "Drawer shells",
+          "PLA",
+          3,
+          "Array",
+          91.0,
+          133.0,
+          49.75,
+          97458.0
+        ],
+        [
+          "Drawer fronts",
+          "PLA",
+          3,
+          "Array001",
+          137.0,
+          3.0,
+          49.75,
+          20447.25
+        ],
+        [
+          "Runner rider left",
+          "UHMWPE; process unresolved",
+          3,
+          "Array004",
+          6.5,
+          133.0,
+          14.0,
+          7714.0
+        ],
+        [
+          "Runner rider right",
+          "UHMWPE; process unresolved",
+          3,
+          "Array006",
+          6.5,
+          133.0,
+          14.0,
+          7714.0
+        ],
+        [
+          "Baseplates",
+          "PLA",
+          3,
+          "Array009",
+          84.0,
+          126.0,
+          4.75,
+          8021.567023
+        ],
+        [
+          "Gridfinity bins 1x1",
+          "PLA",
+          18,
+          "Array010",
+          41.5,
+          41.5,
+          46.0,
+          17248.69514
+        ]
+      ],
+      "selected_slide_solids": 12
+    },
+    "script_sha256": "5b87af07e07971ec1de1a10323029cce10c1af8b7cc4d05e56588c068a7e54ca"
+  },
+  "rotation_diagnostic": {
+    "scope": "Initial shared-writer desk trial: generated quaternions drift after native save/reopen. External replay of original declared quaternions restores identical raw STEP over three cycles. No STEP output rewriting.",
+    "initial_raw_equal": false,
+    "placement_changes": [
+      {
+        "object": "XZ_Plane",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane001",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane002",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane003",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane004",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane005",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane006",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane007",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "HammerNut",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.5000000000000001",
+            "0.5000000000000002"
+          ],
+          "Q1": [
+            "-0.4999999999999999",
+            "-0.5000000000000000"
+          ],
+          "Q2": [
+            "-0.4999999999999999",
+            "-0.5000000000000000"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane008",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware001",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware001",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware002",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware002",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware003",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware003",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "CrossRailHardware001",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "0.0000000000000000",
+            "0.0000000000000001"
+          ]
+        }
+      },
+      {
+        "object": "CrossRailHardware001",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "0.0000000000000000",
+            "0.0000000000000001"
+          ]
+        }
+      },
+      {
+        "object": "CrossRailHardware003",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "0.0000000000000000",
+            "0.0000000000000001"
+          ]
+        }
+      },
+      {
+        "object": "CrossRailHardware003",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "0.0000000000000000",
+            "0.0000000000000001"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware004",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware004",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware005",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware005",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware006",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware006",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware007",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "LongRailHardware007",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "CrossRailHardware005",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "0.0000000000000000",
+            "0.0000000000000001"
+          ]
+        }
+      },
+      {
+        "object": "CrossRailHardware005",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "0.0000000000000000",
+            "0.0000000000000001"
+          ]
+        }
+      },
+      {
+        "object": "CrossRailHardware007",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q3": [
+            "0.0000000000000000",
+            "0.0000000000000001"
+          ]
+        }
+      },
+      {
+        "object": "CrossRailHardware007",
+        "property": "Placement",
+        "changes": {
+          "Q3": [
+            "0.0000000000000000",
+            "0.0000000000000001"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane009",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "XZ_Plane010",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.7071067811865475",
+            "0.7071067811865476"
+          ]
+        }
+      },
+      {
+        "object": "RunnerRailRight",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q0": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ],
+          "Q1": [
+            "-0.5000000000000002",
+            "-0.5000000000000001"
+          ],
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "RunnerRailRight",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ],
+          "Q1": [
+            "-0.5000000000000002",
+            "-0.5000000000000001"
+          ],
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "RunnerRiderRight",
+        "property": "LinkPlacement",
+        "changes": {
+          "Q0": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ],
+          "Q1": [
+            "-0.5000000000000002",
+            "-0.5000000000000001"
+          ],
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      },
+      {
+        "object": "RunnerRiderRight",
+        "property": "Placement",
+        "changes": {
+          "Q0": [
+            "0.5000000000000000",
+            "0.4999999999999999"
+          ],
+          "Q1": [
+            "-0.5000000000000002",
+            "-0.5000000000000001"
+          ],
+          "Q3": [
+            "-0.5000000000000000",
+            "-0.5000000000000002"
+          ]
+        }
+      }
+    ],
+    "ledger": {
+      "hashes": [
+        "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+        "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+        "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90"
+      ],
+      "equal": true
+    },
+    "metadata": {
+      "objects": 424,
+      "strings_preserved": true
+    },
+    "files": {
+      "/home/dausume/collab/mech-freecad/desk-exact/first-builder.py": {
+        "sha256": "13b640798d40f2b17d12d962c23dd8e553ff776a1c65dedb254bf8fe1e5c7047",
+        "bytes": 28554
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/build/desk-proto.FCStd": {
+        "sha256": "38e5571ef438185efff89cfcd2f0d90fdc9775cfe5a31ab3f22b023c162069a2",
+        "bytes": 732868
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/build/desk-proto.step": {
+        "sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+        "bytes": 7370380
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact-gui/default/desk.FCStd": {
+        "sha256": "71a131fa1dd72b78e9c5eae62dea06713f032a559560b7e63e092fc8b87861cf",
+        "bytes": 876082
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact-gui/default/desk.step": {
+        "sha256": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+        "bytes": 7433966
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/rotation-ledger.py": {
+        "sha256": "b5916f3c91664989d5e1079228588714faaf2ac0a6e4b4d54e1875e92f778ad2",
+        "bytes": 1192
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/rotation-ledger.json": {
+        "sha256": "ef773edd1ada3a4e5835941dba68ed5ac9a54f7e72ff766b47a1f804d66f121b",
+        "bytes": 31053
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/LEDGER_RESULT.json": {
+        "sha256": "04523372906fdf9403cd6f6a1ca21f0b1a94cd2bafbdf0b7570a77a4a1b97954",
+        "bytes": 253
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/metadata-probe.py": {
+        "sha256": "80b09498e4cd1903a612fafb4c5ecb2d51ecf6efca8bf3f28bab5f227c33b52b",
+        "bytes": 973
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/METADATA_RESULT.json": {
+        "sha256": "7e120ad344765e3c298ea23f063dde251ea3c82c05dd2666b951af949ce1f0e6",
+        "bytes": 43
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/ledger-0.step": {
+        "sha256": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+        "bytes": 7433966
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/ledger-1.step": {
+        "sha256": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+        "bytes": 7433966
+      },
+      "/home/dausume/collab/mech-freecad/desk-exact/ledger-2.step": {
+        "sha256": "0e5f526fb18d510bb58849d25731394a5bf2a4d212193265c96e5d580313ff90",
+        "bytes": 7433966
+      }
+    }
+  },
+  "rotation_refusals": {
+    "rejected": [
+      "{",
+      "[]",
+      "[0,0,0,0]",
+      "[0,0,0,2]",
+      "[0,0,0,true]",
+      "[0,0,0,\"1\"]",
+      "[0,0,0,NaN]"
+    ],
+    "existing_step_unchanged": true,
+    "exporter_sha256": "5d9de5f8d255f947d13ffc2be0b1cfcc70390745c79564cc8e9f498b196d0bfb"
+  },
+  "step_check": {
+    "bbox_tolerance_basis": "knob: numerical STEP round-trip tolerance, not physical fit tolerance",
+    "bbox_tolerance_mm": 1e-05,
+    "date": "2026-11-05T04:29:15.303874+00:00",
+    "engine_version": [
+      "1",
+      "1",
+      "4",
+      "20260928 (Git shallow)",
+      "Unknown",
+      "2026/09/28 13:46:34",
+      "(HEAD detached at 4fd3bf320)",
+      "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+    ],
+    "max_sorted_solid_bbox_error_mm": 1.000000082740371e-07,
+    "max_sorted_solid_volume_error_mm3": 1.8449791241437197e-06,
+    "model_sha256": "0c1ccd1427f79f224670afcc7b16fae97006b04927ff898c77c0c511687d00e5",
+    "native_solids": 160,
+    "native_volume_mm3": 17881115.190999985,
+    "scope": "Solid validity, count, per-solid volume and world-space bounding-box preservation; no semantic STEP identity or assembly-solver claim.",
+    "script_sha256": "d95c58c155bf102f9f9f59d7ab145bf8db45644874bb926d72766acc0c08332a",
+    "status": "match",
+    "step_sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+    "step_solids": 160,
+    "step_volume_mm3": 17881115.191038486,
+    "tolerance_mm3": 1e-05
+  },
+  "acceptance_complete": false,
+  "canonical_outputs_promoted": true,
+  "scope": "Fresh default build, five GUI Spreadsheet API edits, regenerated GUI saves, raw STEP and four CSV lists; 14 refusal cases and world-space STEP geometry checks. Literal hidden hardware and solver-rank requirements remain separate."
+}
