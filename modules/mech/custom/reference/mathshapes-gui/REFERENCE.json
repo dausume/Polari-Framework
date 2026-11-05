@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T03:12:23.110045+00:00",
+  "date": "2026-11-05T04:07:24.246934+00:00",
   "engine_version": [
     "1",
     "1",
@@ -10,44 +10,44 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "script_sha256": "9bfd5f21c1f5cb347d6a89f23e3fef03a76cb97a07632ac1a98538058defd2af",
-  "scope": "Native command/edit/geometry observations supplement original Polari comparison. Thread field divergence and raw STEP gates remain explicit.",
+  "script_sha256": "e40abc5db2e8011656a22c3cb83cadc6fa3228d45ec27e6a081e1ad9ec144ea7",
+  "scope": "Native command/edit/geometry observations supplement original Polari comparison. Raw STEP bytes match fresh builds and GUI/headless paths. Thread field divergence remains explicit.",
   "files": {
     "COMPARE.json": {
-      "sha256": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
-      "bytes": 6331
+      "sha256": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
+      "bytes": 9108
     },
     "thread.headless.step": {
-      "sha256": "7575e088feb1b6806d9ed4096ced2fedc201533c89687581a6fa8520ee5dc072",
-      "bytes": 2051755
+      "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+      "bytes": 2051783
     },
     "pad.FCStd": {
-      "sha256": "1d3ee00fd422fa2397ef48ac658304f04d81b8a497d65224dea5299ac53c9037",
-      "bytes": 22701
+      "sha256": "736953fc9382fa73524c8e20d74e09d7eb92f4043249bd02d72c17b631841c23",
+      "bytes": 22819
     },
     "pad.gui.step": {
-      "sha256": "b20896815d2797ba9e5b1da0c4f8d197101f49838f17c7f4caa36ad02e1d7bc8",
-      "bytes": 11619
+      "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+      "bytes": 11658
     },
     "thread.gui.step": {
-      "sha256": "f8f26388cbb802451b55f7696dcbc10f4712ef00bb3b7d593debb95ebbbc007c",
-      "bytes": 2051755
+      "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+      "bytes": 2051783
     },
     "pad.headless.step": {
-      "sha256": "56df4d3ea69a1c6d41013df6d2dcd2ab59dcc8138b632853b22141fcc3aabac7",
-      "bytes": 11643
+      "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+      "bytes": 11658
     },
     "thread.FCStd": {
-      "sha256": "5f0558cb84b4a11d174ce85ccbdb835bad8ea368042d7664e4b12d78cac76758",
-      "bytes": 2109122
+      "sha256": "9f3902cb2534fc383d5c05176fbc6db76a440230a925bfa716d0641d7a769e2a",
+      "bytes": 2109124
     },
     "GUI_REFERENCE.json": {
-      "sha256": "e41d56fb9673bd57c313697cd4efc19ff6b1c9b566e91f443f50ddcda7461ef1",
-      "bytes": 4803
+      "sha256": "f84172d85c857c48d2f089e0a9b05f079d21d3a0549efc16656de3b8c2951205",
+      "bytes": 6008
     },
     "HEADLESS_REFERENCE.json": {
-      "sha256": "be3552564dfd35c66ceb7eee0c0bb8e983741ec14b73880086913eca919894ae",
-      "bytes": 4570
+      "sha256": "64de4efc85ee453ff7e6e8c0ce7ae542b93625a28b9ece16c4838b54230c22a1",
+      "bytes": 5742
     }
   }
 }

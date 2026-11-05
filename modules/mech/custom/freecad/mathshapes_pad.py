@@ -9,6 +9,7 @@ import json
 import math
 import os
 import re
+import sys
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -46,6 +47,8 @@ def build():
     import FreeCAD as App
     import Part
     import Sketcher
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from native_step import regenerate,export_shapes
     source = Path(os.environ['CX035_PAD_INPUT'])
     data = json.loads(source.read_text())
     out = Path(os.environ['CX035_PAD_OUT']); out.mkdir(parents=True, exist_ok=True)
@@ -89,18 +92,12 @@ def build():
         obj.addProperty('App::PropertyString','PolariAnchor','Polari');obj.PolariAnchor=data['probe_row']['anchor_ref']
     doc.recompute()
     if pad.Shape.isNull() or not pad.Shape.isValid(): raise RuntimeError('Pad geometry invalid')
+    regenerate(doc)
     total=pad.Shape.Volume; delta=total-base_volume
     doc.saveAs(str(out/'mathshapes-pad.FCStd'))
-    Part.export([body],str(out/'mathshapes-pad.step'))
-    # OCCT inserts wall-clock time in STEP metadata. Canonicalize only that
-    # header field, preserving every DATA entity, for byte-reproducible export.
     step_path=out/'mathshapes-pad.step'
-    text=step_path.read_text()
-    raw_step_sha=sha(step_path)
-    text,count=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",
-                       r"\g<1>2000-01-01T00:00:00",text,count=1)
-    if count != 1: raise RuntimeError('Unrecognized STEP header; refusing normalization')
-    step_path.write_text(text)
+    step_export=export_shapes([(pad.PolariRow,pad.Shape)],step_path)
+    raw_step_sha=step_export['sha256']
     restored=Part.Shape();restored.read(str(step_path))
     polari=data['sample_analysis']['deltaVolume']*scale**3
     cmp={'pad_delta_volume_mm3':{'polari':polari,'freecad':delta,'tolerance':1e-8,
@@ -123,7 +120,7 @@ def build():
     ref={'engine_version':App.Version(),'date':datetime.now(timezone.utc).isoformat(),
          'script_sha256':sha(__file__),'input_sha256':sha(source),'gui_verified':False,
          'raw_step_sha256':raw_step_sha,
-         'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00; DATA entities unchanged',
+         'step_normalization':'none','step_export':step_export,'step_helper_sha256':sha(Path(__file__).with_name('native_step.py')),
          'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir()
                   if p.suffix in ('.FCStd','.step') or p.name=='COMPARE.json'}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2)+'\n')

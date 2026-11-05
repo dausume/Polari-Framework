@@ -7,6 +7,8 @@ from datetime import datetime,timezone
 import FreeCAD as App,Part
 import os,sys,json,hashlib,traceback,math,re
 source=Path(__file__).resolve();refs=source.parents[1]/'reference'
+sys.path.insert(0,str(source.parent))
+from native_step import regenerate,export_shapes
 out=Path(os.environ['CX035_MATHSHAPES_GUI_OUT']);out.mkdir(parents=True,exist_ok=True)
 shots=Path.home()/'collab/mech-freecad/shots'/out.name;shots.mkdir(parents=True,exist_ok=True)
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -25,7 +27,7 @@ def shot(name):
  loop=QtCore.QEventLoop();QtCore.QTimer.singleShot(300,loop.quit);loop.exec()
  p=shots/(name+'.png');Gui.getMainWindow().grab().save(str(p));screenshots[name]=dict(path=str(p),sha256=sha(p))
 def measure(doc,kind,obj):
- doc.recompute();shape=obj.Shape
+ regenerate(doc);shape=obj.Shape
  errors={o.Name:list(o.State) for o in doc.Objects if 'Invalid' in o.State or 'Error' in o.State}
  assert not errors and shape.isValid() and len(shape.Solids)==1
  expected=pad_reference['total_volume_mm3']['freecad'] if kind=='pad' else thread_reference['groove_volume_mm3']
@@ -54,7 +56,7 @@ def measure(doc,kind,obj):
  if App.GuiUp:
   doc.saveAs(str(out/(kind+'.FCStd')));shot(kind)
   row['visible']=obj.ViewObject.Visibility
- Part.export([obj],str(out/(kind+('.gui.step' if App.GuiUp else '.headless.step'))))
+ row['step_export']=export_shapes([(obj.PolariRow,obj.Shape)],out/(kind+('.gui.step' if App.GuiUp else '.headless.step')))
  imported=Part.Shape();imported.read(str(out/(kind+('.gui.step' if App.GuiUp else '.headless.step'))))
  row['step_valid']=imported.isValid();row['step_volume_mm3']=imported.Volume;row['step_relative_error']=abs(imported.Volume-shape.Volume)/shape.Volume
  assert row['step_valid'] and row['step_relative_error']<.001
@@ -63,10 +65,11 @@ def measure(doc,kind,obj):
   a=(out/(kind+'.gui.step')).read_text();b=(out/(kind+'.headless.step')).read_text()
   normalize=lambda s:re.sub(r"(FILE_NAME\([^,]*,\s*')[^']+",r'\g<1>2000-01-01T00:00:00',s,count=1)
   row['raw_step_equal']=a==b;row['timestamp_normalized_step_equal']=normalize(a)==normalize(b)
+  assert row['raw_step_equal'],kind
  records[kind]=row
  App.closeDocument(doc.Name)
 def finish():
- data=dict(engine_version=App.Version(),gui_up=App.GuiUp,date=datetime.now(timezone.utc).isoformat(),script_sha256=sha(source),workbench_commit=origin['commit'],workbench_source_sha256=sha(wb/'SOURCE.json'),baseline_sha256={n:sha(refs/n/'COMPARE.json') for n in ['mathshapes-pad','mathshapes-iso-thread']},input_pad_sha256=sha(refs/'mathshapes-pad/mathshapes-pad.FCStd'),cases=records,screenshots=screenshots,interactions=interactions,files={p.name:dict(sha256=sha(p),bytes=p.stat().st_size) for p in out.iterdir() if p.suffix in ['.FCStd','.step'] and (not App.GuiUp or '.headless.' not in p.name)},method='Pad command on existing constrained sketch, task-panel height entry; Fasteners FSScrewTap with property assignment and native Part_Cut. Headless mode forces saved features to regenerate. Not physical-display evidence.')
+ data=dict(step_helper_sha256=sha(source.with_name('native_step.py')),engine_version=App.Version(),gui_up=App.GuiUp,date=datetime.now(timezone.utc).isoformat(),script_sha256=sha(source),workbench_commit=origin['commit'],workbench_source_sha256=sha(wb/'SOURCE.json'),baseline_sha256={n:sha(refs/n/'COMPARE.json') for n in ['mathshapes-pad','mathshapes-iso-thread']},input_pad_sha256=sha(refs/'mathshapes-pad/mathshapes-pad.FCStd'),cases=records,screenshots=screenshots,interactions=interactions,files={p.name:dict(sha256=sha(p),bytes=p.stat().st_size) for p in out.iterdir() if p.suffix in ['.FCStd','.step'] and (not App.GuiUp or '.headless.' not in p.name)},method='Pad command on existing constrained sketch, task-panel height entry; Fasteners FSScrewTap with property assignment and native Part_Cut. Headless mode forces saved features to regenerate. Not physical-display evidence.')
  (out/('GUI_REFERENCE.json' if App.GuiUp else 'HEADLESS_REFERENCE.json')).write_text(json.dumps(data,indent=2)+'\n')
  if App.GuiUp:Gui.getMainWindow().close()
 def thread():

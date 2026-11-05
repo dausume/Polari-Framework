@@ -1,8 +1,9 @@
 ISO-10303-21;
 HEADER;
-FILE_DESCRIPTION(('FreeCAD Model'),'2;1');
-FILE_NAME('Open CASCADE Shape Model','2026-11-04T22:09:00',('FreeCAD'),(
-    'FreeCAD'),'Open CASCADE STEP processor 7.8','FreeCAD','Unknown');
+FILE_DESCRIPTION(('Open CASCADE Model'),'2;1');
+FILE_NAME('Polari identified solids','2000-01-01T00:00:00',('Author'),(
+    'Open CASCADE'),'Open CASCADE STEP processor 7.8','Open CASCADE 7.8'
+  ,'Unknown');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
 ENDSEC;
 DATA;
@@ -14,8 +15,8 @@ DATA;
 #4 = PRODUCT_DEFINITION_SHAPE('','',#5);
 #5 = PRODUCT_DEFINITION('design','',#6,#9);
 #6 = PRODUCT_DEFINITION_FORMATION('','',#7);
-#7 = PRODUCT('Open CASCADE STEP translator 7.8 1',
-  'Open CASCADE STEP translator 7.8 1','',(#8));
+#7 = PRODUCT('AnchoredOffset:cx035-square-pad',
+  'AnchoredOffset:cx035-square-pad','',(#8));
 #8 = PRODUCT_CONTEXT('',#2,'mechanical');
 #9 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #10 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#15),#290);
@@ -49,7 +50,7 @@ DATA;
 #37 = ORIENTED_EDGE('',*,*,#38,.T.);
 #38 = EDGE_CURVE('',#31,#39,#41,.T.);
 #39 = VERTEX_POINT('',#40);
-#40 = CARTESIAN_POINT('',(2.045871982308E-13,10.,20.));
+#40 = CARTESIAN_POINT('',(-9.766900999704E-13,10.,20.));
 #41 = CIRCLE('',#42,10.);
 #42 = AXIS2_PLACEMENT_3D('',#43,#44,#45);
 #43 = CARTESIAN_POINT('',(0.,0.,20.));
@@ -58,7 +59,7 @@ DATA;
 #46 = ORIENTED_EDGE('',*,*,#47,.T.);
 #47 = EDGE_CURVE('',#39,#48,#50,.T.);
 #48 = VERTEX_POINT('',#49);
-#49 = CARTESIAN_POINT('',(-10.,-7.381282377727E-15,20.));
+#49 = CARTESIAN_POINT('',(-10.,1.038228601628E-14,20.));
 #50 = CIRCLE('',#51,10.);
 #51 = AXIS2_PLACEMENT_3D('',#52,#53,#54);
 #52 = CARTESIAN_POINT('',(0.,0.,20.));
@@ -67,7 +68,7 @@ DATA;
 #55 = ORIENTED_EDGE('',*,*,#56,.T.);
 #56 = EDGE_CURVE('',#48,#57,#59,.T.);
 #57 = VERTEX_POINT('',#58);
-#58 = CARTESIAN_POINT('',(1.75829020421E-13,-10.,20.));
+#58 = CARTESIAN_POINT('',(-9.788029251892E-13,-10.,20.));
 #59 = CIRCLE('',#60,10.);
 #60 = AXIS2_PLACEMENT_3D('',#61,#62,#63);
 #61 = CARTESIAN_POINT('',(0.,0.,20.));
@@ -92,7 +93,7 @@ DATA;
 #80 = ORIENTED_EDGE('',*,*,#21,.T.);
 #81 = PLANE('',#82);
 #82 = AXIS2_PLACEMENT_3D('',#83,#84,#85);
-#83 = CARTESIAN_POINT('',(-5.5E-16,6.9E-16,-20.));
+#83 = CARTESIAN_POINT('',(-5.469760530158E-16,6.857365063158E-16,-20.));
 #84 = DIRECTION('',(0.,0.,1.));
 #85 = DIRECTION('',(1.,0.,0.));
 #86 = ADVANCED_FACE('',(#87),#104,.F.);

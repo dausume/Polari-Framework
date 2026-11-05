@@ -1,4 +1,5 @@
 {
+  "step_helper_sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
   "engine_version": [
     "1",
     "1",
@@ -10,31 +11,45 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "gui_up": 1,
-  "date": "2026-11-05T03:10:01.187612+00:00",
-  "script_sha256": "2e52d6c2d0588c3ca8d7300dbb72a33970b07778e99124ae1da3382a9a00ea81",
+  "date": "2026-11-05T04:05:57.052607+00:00",
+  "script_sha256": "e2fc3171803c6d3bf98c47332c583084e70d30e8ce779f9adf97eeffdb2f3173",
   "workbench_commit": "fddd07af422b7d3a69098b32333711c5eeae184c",
   "workbench_source_sha256": "0349fd242ad9fec9da12131a21b2b3bcf4abde24893a955dd21f594a22c3c898",
   "baseline_sha256": {
     "mathshapes-pad": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
-    "mathshapes-iso-thread": "b00eb9ad1a48e90660d162d6fba4534c23e386204dcdd74ce4a236b08b2538d6"
+    "mathshapes-iso-thread": "b60eedbadc4017c1813d98ceeefcb9a8787487b6139ccc306961466897393588"
   },
-  "input_pad_sha256": "881eebc2bd2e871d3b4836d5ed8bc87c1c5e2257bfdd98149627a326c328795c",
+  "input_pad_sha256": "d5fa8b1c9fafe24982c2f58ab64d4c4b984974f34cb0c6e0bcd870bb749b2d3c",
   "cases": {
     "pad": {
-      "volume_mm3": 14566.370614359172,
+      "volume_mm3": 14566.370614359173,
       "baseline_volume_mm3": 14566.370614359173,
-      "volume_error_mm3": 1.8189894035458565e-12,
+      "volume_error_mm3": 0.0,
       "valid": true,
       "solids": 1,
       "errors": {},
       "pad_length_mm": 5.0,
-      "delta_volume_mm3": 2000.0,
+      "delta_volume_mm3": 2000.0000000000018,
       "polari_delta_volume_mm3": 2000.0,
       "visible": true,
+      "step_export": {
+        "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+        "products": [
+          "AnchoredOffset:cx035-square-pad"
+        ],
+        "per_solid_relative_volume_errors": [
+          1.2487595240455718e-16
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      },
       "step_valid": true,
       "step_volume_mm3": 14566.370614359172,
-      "step_relative_error": 0.0,
-      "model_sha256": "1d3ee00fd422fa2397ef48ac658304f04d81b8a497d65224dea5299ac53c9037"
+      "step_relative_error": 1.2487595240455718e-16,
+      "model_sha256": "736953fc9382fa73524c8e20d74e09d7eb92f4043249bd02d72c17b631841c23"
     },
     "thread": {
       "volume_mm3": 107.90398071217999,
@@ -82,23 +97,37 @@
         }
       ],
       "visible": true,
+      "step_export": {
+        "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+        "products": [
+          "AnchoredOffset:demo-m5-internal-thread"
+        ],
+        "per_solid_relative_volume_errors": [
+          0.00011069023824052775
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      },
       "step_valid": true,
-      "step_volume_mm3": 107.89203679502654,
-      "step_relative_error": 0.00011069023658454355,
-      "model_sha256": "5f0558cb84b4a11d174ce85ccbdb835bad8ea368042d7664e4b12d78cac76758"
+      "step_volume_mm3": 107.89203679484785,
+      "step_relative_error": 0.00011069023824052775,
+      "model_sha256": "9f3902cb2534fc383d5c05176fbc6db76a440230a925bfa716d0641d7a769e2a"
     }
   },
   "screenshots": {
     "pad-task": {
-      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-gui/pad-task.png",
-      "sha256": "ab34382d828862816c3ff70018af34332f24cd67a40262f9463271c38c037611"
+      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-exact-gui/pad-task.png",
+      "sha256": "6c316b5852d47fd8d4b21ea46fbb2baf5b6cfd7e7f773f3ac14466845f5d2b24"
     },
     "pad": {
-      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-gui/pad.png",
+      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-exact-gui/pad.png",
       "sha256": "1563d92ba6b368543908931ae59e5b16155ec8e20a8f1fecf87d07f4ced19bba"
     },
     "thread": {
-      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-gui/thread.png",
+      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-exact-gui/thread.png",
       "sha256": "809ef188791f34228c38bebe3905de1b17f99dc1e02c036bd770292d4c09082e"
     }
   },
@@ -108,20 +137,20 @@
   },
   "files": {
     "pad.FCStd": {
-      "sha256": "1d3ee00fd422fa2397ef48ac658304f04d81b8a497d65224dea5299ac53c9037",
-      "bytes": 22701
+      "sha256": "736953fc9382fa73524c8e20d74e09d7eb92f4043249bd02d72c17b631841c23",
+      "bytes": 22819
     },
     "pad.gui.step": {
-      "sha256": "b20896815d2797ba9e5b1da0c4f8d197101f49838f17c7f4caa36ad02e1d7bc8",
-      "bytes": 11619
+      "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+      "bytes": 11658
     },
     "thread.gui.step": {
-      "sha256": "f8f26388cbb802451b55f7696dcbc10f4712ef00bb3b7d593debb95ebbbc007c",
-      "bytes": 2051755
+      "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+      "bytes": 2051783
     },
     "thread.FCStd": {
-      "sha256": "5f0558cb84b4a11d174ce85ccbdb835bad8ea368042d7664e4b12d78cac76758",
-      "bytes": 2109122
+      "sha256": "9f3902cb2534fc383d5c05176fbc6db76a440230a925bfa716d0641d7a769e2a",
+      "bytes": 2109124
     }
   },
   "method": "Pad command on existing constrained sketch, task-panel height entry; Fasteners FSScrewTap with property assignment and native Part_Cut. Headless mode forces saved features to regenerate. Not physical-display evidence."
