@@ -64,9 +64,13 @@ for phase in ['before', 'after']:
 index(root / 'conformance.txt')
 index(source.with_name('native_extrusions.py'))
 report = dict(date=datetime.now(timezone.utc).isoformat(), script_sha256=sha(source),
-              engine_version=modes['gui']['engine_version'], cases=cases, files=files,
+              engine_version=modes['gui']['engine_version'], build_root=str(root), cases=cases, files=files,
               refusals=refusals, fresh_baseplate_dependency=True, acceptance_complete=False,
-              scope='Fresh revised builders, GUI saves and reopened GUI saves with native regeneration. Exact raw geometry-only STEP; no output rewriting. Historical canonical reference directories not yet replaced; full dependency promotion and remaining handoff gates are outstanding.')
+              canonical_outputs_promoted=all(
+                  sha(refs / name / filename) == sha(root / name / filename)
+                  for name in ['mfx-1', 'mfx-2', 'mfx-3']
+                  for filename in [name + '.FCStd', name + '.step', 'REFERENCE.json']),
+              scope='Fresh revised builders, GUI saves and reopened GUI saves with native regeneration. Exact raw geometry-only STEP; no output rewriting. Canonical-output promotion is checked separately from dependency audits and remaining handoff gates.')
 out = refs / 'canonical-step-build'
 out.mkdir(parents=True, exist_ok=True)
 (out / 'REFERENCE.json').write_text(json.dumps(report, indent=2) + '\n')

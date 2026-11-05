@@ -22,6 +22,16 @@ def index(relative):
  return data
 for folder in ['mfx-1','mfx-2','mfx-3','gridfinity','desk','mathshapes','gridfinity-gui','mathshapes-gui']:
  index(folder+'/REFERENCE.json')
+step=index('canonical-step-build/REFERENCE.json')
+assert step['canonical_outputs_promoted'] and len(step['cases'])==3
+for case in step['cases']:
+ name=case['name']
+ assert case['raw_step_sha256']==sha(refs/name/(name+'.step'))
+ candidate=Path(step['build_root'])/name/(name+'.FCStd')
+ assert sha(candidate)==sha(refs/name/(name+'.FCStd'))
+ for record in case['records'].values():
+  assert record['canonical_build_equal'] and record['repeat_equal']
+  assert record['result']['sha256']==case['raw_step_sha256']
 a=index('gui-relay/REFERENCE.json');editor=index('gui-editor/REFERENCE.json');restore=read('gui-relay-restore/REFERENCE.json')
 assert a['frames']==editor['frames']==restore['frames']==32
 assert editor['max_position_error_mm']<=1e-9 and not editor['timer_active_after_stop']
@@ -57,7 +67,7 @@ req('B.models','verified-artifacts','Three native FCStd/STEP pairs and builders 
 req('B.spreadsheets-joints','recorded-not-reexecuted','Saved builder/reference evidence contains parameter sheets and mapped native joints; this audit does not recreate every GUI construction operation.',['mfx-1/COMPARE.json','mfx-2/COMPARE.json','mfx-3/COMPARE.json'])
 req('B.identities','verified-record','All saved identity checks pass and survive reopen; no missing identities in the pinned audit.',['fixture-identity/COMPARE.json'])
 req('B.solved-rank','unavailable','Requested native solver remaining-DOF report is unavailable in pinned 1.1.4; mobility counts are not substituted.',['comparison/mfx-1/COMPARE.json','comparison/mfx-2/COMPARE.json','comparison/mfx-3/COMPARE.json'])
-req('B.exact-STEP','unmet','Native GUI/headless raw STEP bytes differ; timestamp-only and same-exporter diagnostics are not a waiver.',['gui-integrated-build/REFERENCE.json','flat-step-parity/COMPARE.json'])
+req('B.exact-STEP','verified','Promoted fresh-builder STEP equals GUI and regenerated GUI-save headless exports byte-for-byte; repeated exports also match. Native geometry-only writer sets metadata before serialization; no output rewriting.',['canonical-step-build/REFERENCE.json'])
 for key in ['dof','fit','motion','mass','bom','geometry']:
  req('C.'+key,'partial' if key=='dof' else 'recorded-divergence' if key in ['fit','mass'] else 'recorded',
      'Per-fixture verdicts: '+json.dumps({n:v[key] for n,v in matrices.items()})+'. Divergence/no-counterpart reasons remain in each matrix.',
@@ -72,7 +82,7 @@ req('E.literal-hardware','unmet','Angle-bracket candidate is not requested hidde
 req('E.physical-detail','documented-limitation','Mounting, stops, cassette joints, bearing internals and UHMWPE process remain unresolved. These are recorded prototype limits, not an added fabrication-certification gate beyond the handoff.',['desk/COMPARE.json'])
 req('F.pad','verified-geometry','Native Pad task uses 5 mm; added 2000 mm3 matches Polari and saved features regenerate headlessly.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
 req('F.thread','explained-divergence','Native M5 tap/cut and regeneration match original workbench dimensions/volume. Rectangular field and sampling differences remain named.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
-req('global.byte-reproduction','unmet','Raw STEP equality is not proved by volume/property agreement; tiny coordinate differences remain in some timestamp-normalized pairs.',['flat-step-parity/COMPARE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json'])
+req('global.byte-reproduction','partial','The three fixtures now pass raw STEP equality. Gridfinity, desk and MathShapes still need the same measured export contract; geometry/property agreement alone does not close their byte gate.',['canonical-step-build/REFERENCE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json'])
 req('G.findings-plan','in-progress','Current findings and plan are maintained; decision recommendations and unverified gates are retained. Final completion report not yet justified.',[])
 # Resolve and hash every cited artifact, including records not needed above.
 for row in requirements:

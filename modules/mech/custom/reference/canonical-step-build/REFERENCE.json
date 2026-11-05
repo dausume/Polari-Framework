@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-05T03:52:44.368961+00:00",
-  "script_sha256": "ee3ba0a391cb726678dd4d543b6169fe3c562abf1f53f2634892f75718196a93",
+  "date": "2026-11-05T03:55:19.389679+00:00",
+  "script_sha256": "f5611c4d7a55ff4b0f44ccf1ce2aa47307a3185df84577d2cde66cd7dc0379dc",
   "engine_version": [
     "1",
     "1",
@@ -11,6 +11,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
+  "build_root": "/home/dausume/collab/mech-freecad/canonical-step",
   "cases": [
     {
       "name": "mfx-1",
@@ -462,5 +463,6 @@
   },
   "fresh_baseplate_dependency": true,
   "acceptance_complete": false,
-  "scope": "Fresh revised builders, GUI saves and reopened GUI saves with native regeneration. Exact raw geometry-only STEP; no output rewriting. Historical canonical reference directories not yet replaced; full dependency promotion and remaining handoff gates are outstanding."
+  "canonical_outputs_promoted": true,
+  "scope": "Fresh revised builders, GUI saves and reopened GUI saves with native regeneration. Exact raw geometry-only STEP; no output rewriting. Canonical-output promotion is checked separately from dependency audits and remaining handoff gates."
 }
