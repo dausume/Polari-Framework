@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-05T04:01:21.999330+00:00",
+  "date": "2026-11-05T04:08:45.462815+00:00",
   "engine_version": [
     "1",
     "1",
@@ -10,7 +10,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "script_sha256": "b0c8b2e592963ca44278ee363a3ff1389bd56a623c294a53b06feb78b6dd04e0",
+  "script_sha256": "57c3dcea594a6e82bfaa6cdcd9a1e7e6556f7c89da89e46eeb6eee618acf1a01",
   "acceptance_complete": false,
   "scope": "Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.",
   "requirements": [
@@ -225,7 +225,7 @@
     {
       "id": "F.pad",
       "status": "verified-geometry",
-      "note": "Native Pad task uses 5 mm; added 2000 mm3 matches Polari and saved features regenerate headlessly.",
+      "note": "Native Pad task uses 5 mm; added 2000 mm3 matches Polari; raw STEP matches fresh build, native GUI and regenerated GUI save.",
       "evidence": [
         "mathshapes-gui/COMPARE.json",
         "mathshapes/COMPARE.json"
@@ -234,7 +234,7 @@
     {
       "id": "F.thread",
       "status": "explained-divergence",
-      "note": "Native M5 tap/cut and regeneration match original workbench dimensions/volume. Rectangular field and sampling differences remain named.",
+      "note": "Native M5 tap/cut and regeneration match fresh workbench build in dimensions/volume and raw STEP bytes. Rectangular field and sampling differences remain named.",
       "evidence": [
         "mathshapes-gui/COMPARE.json",
         "mathshapes/COMPARE.json"
@@ -243,7 +243,7 @@
     {
       "id": "global.byte-reproduction",
       "status": "partial",
-      "note": "The three fixtures and Gridfinity now pass raw STEP equality. Desk and MathShapes still need the same measured export contract; geometry/property agreement alone does not close their byte gate.",
+      "note": "The three fixtures, Gridfinity and MathShapes counterpart probes now pass raw STEP equality. Desk still needs the same measured export contract; geometry/property agreement alone does not close its byte gate.",
       "evidence": [
         "canonical-step-build/REFERENCE.json",
         "gridfinity-gui/COMPARE.json",
@@ -289,9 +289,11 @@
     "mfx-3/REFERENCE.json": "d95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31",
     "gridfinity/REFERENCE.json": "44a6d3423888fd10b40b3e82422417104fb2bf7e757a4aa840c720d7c2d3d455",
     "desk/REFERENCE.json": "3e1f0d04bca44540bc09e48ed50d236d89e636e4e86f1a3478700765b36708bf",
-    "mathshapes/REFERENCE.json": "695df72c8750dababc8c616b62af89b18ece52f9fec3950e0185946ec6ae0ba7",
+    "mathshapes/REFERENCE.json": "c923b6be7df03dd615a2b480ff235651f916bf9ade3ffbad2bbf65e36dd7d1b7",
+    "mathshapes-pad/REFERENCE.json": "4e24f5779d413772129130811deb1bbf258e75e54b5d7dacf2585d1897f3ba01",
+    "mathshapes-iso-thread/REFERENCE.json": "fc51f5edb0a1314d70cf77e20f329b788c8abb4701837ff18837a6798ef8d222",
     "gridfinity-gui/REFERENCE.json": "be17967a342a2c3a02b08017e3f97ce63991e3445ce3c05efcab863c100bfdd3",
-    "mathshapes-gui/REFERENCE.json": "2c2c06c697f6b0444d591c09e9df40ba6be614d3e6ec3e9769772602916751d8",
+    "mathshapes-gui/REFERENCE.json": "365bd2314b92db7864d33f98b8eea70819156aa0f0de3b34a0219d296b55c08c",
     "canonical-step-build/REFERENCE.json": "2d2b77d1c2cfa09a332c12e8d6c6ba2c078f407a95179f316d27a2c3f158e269",
     "gui-relay/REFERENCE.json": "86598c713782152b5a31fe6cbee192bd4658cf8fbda6ded2d201460f054ef3a8",
     "gui-editor/REFERENCE.json": "7387049046e4b09fdf9315d13976912d2cb50726cc9f7edd417098039f650214",
@@ -301,7 +303,7 @@
     "comparison/mfx-3/COMPARE.json": "61863e37bc89a98910fa2d799272b572879bfc12b284c7f93682b11ce65a7ca5",
     "fixture-identity/COMPARE.json": "4f3e07091f4bb2e06efeec150185bc23c5e522fd8278b69a95e8132d2fa26af4",
     "gridfinity-gui/COMPARE.json": "d0fa5cdee2c7935764a8aa8c4a422ff57f92f1b289e67eb0442de498add1278a",
-    "mathshapes-gui/COMPARE.json": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
+    "mathshapes-gui/COMPARE.json": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
     "desk-dimensional-gui/COMPARE.json": "58972932d49a4d400c15ef0abfec7f0a25054217eff6058329187eece9e94efe",
     "desk-dimensional-gui/VALIDATION.json": "eab69a231e51814596195dec0af59fe95a0fbb1baccc314ee2e87fa234d0aa1f",
     "desk/PRINT_DIMENSIONS_REBUILD.json": "86d804293f3017cf73ebc2333acbd5d8efb953530a435f4f88419dde087fe0ce",
@@ -312,7 +314,7 @@
     "threaded-bracket-negative/COMPARE.json": "601d977c1fad3cbb27ba7eaccbddd919573ad95ec5dc8a187c862e693c2aa839",
     "gridfinity/COMPARE.json": "bd5221ac5fc307a242f8eade109635310ec566fdfd25d095cff1ef75646727b1",
     "desk/COMPARE.json": "37d85b7680385041805c36c329813727c0daf05dcd97ede72e7de6acea62b590",
-    "mathshapes/COMPARE.json": "79b2c7b5be49d155ea7b707d81a8cfcf17fe7a9beb9e3257cfd71cad0d92235b"
+    "mathshapes/COMPARE.json": "a56be4f58615aa0f13a0142f063efbc59101eb20b32f29c0c929a8a69ccceecc"
   },
   "verified_indexed_files": {
     "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-1/mfx-1.step": "97266d34df677a90eb26129a21ca01304a13371be22fa490e8f103b7d90a8374",
@@ -342,7 +344,14 @@
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.FCStd": "9ae4aeff040920ae0caef9ba26cd34742f39fc2ca75d9e67e92b09c23e616614",
     "/home/dausume/mech-fw/modules/mech/custom/reference/desk/desk-proto.step": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes/COMPARE.json": "79b2c7b5be49d155ea7b707d81a8cfcf17fe7a9beb9e3257cfd71cad0d92235b",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes/COMPARE.json": "a56be4f58615aa0f13a0142f063efbc59101eb20b32f29c0c929a8a69ccceecc",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-pad/COMPARE.json": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-pad/mathshapes-pad.FCStd": "d5fa8b1c9fafe24982c2f58ab64d4c4b984974f34cb0c6e0bcd870bb749b2d3c",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-pad/mathshapes-pad.step": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-iso-thread/COMPARE.json": "b60eedbadc4017c1813d98ceeefcb9a8787487b6139ccc306961466897393588",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-iso-thread/SOURCE.json": "0349fd242ad9fec9da12131a21b2b3bcf4abde24893a955dd21f594a22c3c898",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-iso-thread/metric-thread.FCStd": "061a39a2353393545df6fea9c5d0d694eb531177dae17066c5b4307b0517b942",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-iso-thread/metric-thread.step": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
     "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin3x2x6.headless.step": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
     "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/COMPARE.json": "d0fa5cdee2c7935764a8aa8c4a422ff57f92f1b289e67eb0442de498add1278a",
     "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/gridfinity-all.step": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
@@ -364,15 +373,15 @@
     "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Plate2x2.headless.step": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
     "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/Bin2x2x6.step": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
     "/home/dausume/mech-fw/modules/mech/custom/reference/gridfinity-gui/HEADLESS_REFERENCE.json": "bfbdb00fa15d7a52fc5dc1ef5a835596080f6f5985465c0c098d13d3d37c7910",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/COMPARE.json": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.headless.step": "7575e088feb1b6806d9ed4096ced2fedc201533c89687581a6fa8520ee5dc072",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.FCStd": "1d3ee00fd422fa2397ef48ac658304f04d81b8a497d65224dea5299ac53c9037",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.gui.step": "b20896815d2797ba9e5b1da0c4f8d197101f49838f17c7f4caa36ad02e1d7bc8",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.gui.step": "f8f26388cbb802451b55f7696dcbc10f4712ef00bb3b7d593debb95ebbbc007c",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.headless.step": "56df4d3ea69a1c6d41013df6d2dcd2ab59dcc8138b632853b22141fcc3aabac7",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.FCStd": "5f0558cb84b4a11d174ce85ccbdb835bad8ea368042d7664e4b12d78cac76758",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/GUI_REFERENCE.json": "e41d56fb9673bd57c313697cd4efc19ff6b1c9b566e91f443f50ddcda7461ef1",
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/HEADLESS_REFERENCE.json": "be3552564dfd35c66ceb7eee0c0bb8e983741ec14b73880086913eca919894ae",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/COMPARE.json": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.headless.step": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.FCStd": "736953fc9382fa73524c8e20d74e09d7eb92f4043249bd02d72c17b631841c23",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.gui.step": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.gui.step": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/pad.headless.step": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/thread.FCStd": "9f3902cb2534fc383d5c05176fbc6db76a440230a925bfa716d0641d7a769e2a",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/GUI_REFERENCE.json": "f84172d85c857c48d2f089e0a9b05f079d21d3a0549efc16656de3b8c2951205",
+    "/home/dausume/mech-fw/modules/mech/custom/reference/mathshapes-gui/HEADLESS_REFERENCE.json": "64de4efc85ee453ff7e6e8c0ce7ae542b93625a28b9ece16c4838b54230c22a1",
     "/home/dausume/collab/mech-freecad/canonical-step/gui/RESULT.json": "7d713da8d00fa272844b82150ee05a8730021f03e7114fcd410b403631b9c22d",
     "/home/dausume/collab/mech-freecad/canonical-step/reopened/RESULT.json": "df4c1312ddd21e4b02d5a5ecdfbc17b96a79e0f4376ad29552945f033967f069",
     "/home/dausume/mech-fw/modules/mech/custom/freecad/fixture_step_probe.py": "f51b5440f3340a8a8dab440196f18789013eb854fccf174028bc3a7c5722a464",
@@ -446,11 +455,11 @@
     },
     "handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/handoffs/MECH_FREECAD_DESKTOP_FINDINGS.md",
-      "sha256": "d9e92f70aebb2ecfc924d4493d4b7d43927f0abb0cc6267db744943406349d6c"
+      "sha256": "af7ed01630599bedbbe119d8dfc30016c24d8edffe9ca74430e547b8d7a83169"
     },
     "plans/MECH_FREECAD_INTERCHANGE_PLAN.md": {
       "path": "/home/dausume/mech-suite/AI-Notes/plans/MECH_FREECAD_INTERCHANGE_PLAN.md",
-      "sha256": "7b46802f58f73dd0058176e4be3ce5d969f95074baf19c4fb93fe595277d5791"
+      "sha256": "5c71073ea64343947f82075622dde367d44ccf3b04f211357bab670faaedd410"
     }
   },
   "tests": {

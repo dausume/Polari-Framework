@@ -33,5 +33,7 @@
   ],
   "step_byte_equal": true,
   "compare_byte_equal": true,
-  "note": "FCStd contains variable metadata; byte equality claimed only for timestamp-normalized STEP and comparison JSON. Desktop observation pending."
+  "note": "FCStd contains variable metadata; byte equality claimed only for timestamp-normalized STEP and comparison JSON. Desktop observation pending.",
+  "status": "Historical normalized-STEP experiment; superseded by exact raw comparison in ../mathshapes-gui/COMPARE.json",
+  "historical_artifact_directory": "/home/dausume/collab/mech-freecad/mathshapes-exact/previous/mathshapes-pad"
 }

@@ -9,24 +9,39 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "date": "2026-11-04T13:12:13.907385+00:00",
-  "script_sha256": "2021707919ae7e9a8df2c38cc0f2f9a9eb4bb50118423cdc2690ad9a4232f48c",
-  "input_sha256": "2b8ad443d99135cb11edfc2555461abcfe800a27a90bf50cfa56eaf83c124f41",
+  "date": "2026-11-05T04:03:32.758329+00:00",
+  "script_sha256": "950c0fac61c7775ddbbde87ce558e0908e6066a89f49400236cd979b66e5c757",
+  "input_sha256": "a0bba61d8633434baccf215c0071858d8130e3323098cce4e53462181b9ec6fc",
   "gui_verified": false,
-  "raw_step_sha256": "4b74a28aba330333c8f2da1cce2256a28793abf7d1b054bc3bd71750addea7f9",
-  "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00; DATA entities unchanged",
+  "raw_step_sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+  "step_normalization": "none",
+  "step_export": {
+    "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+    "products": [
+      "AnchoredOffset:cx035-square-pad"
+    ],
+    "per_solid_relative_volume_errors": [
+      1.2487595240455718e-16
+    ],
+    "schema": "AP214IS",
+    "units": "mm",
+    "timestamp": "2000-01-01T00:00:00",
+    "normalization": "none; writer metadata set before serialization",
+    "scope": "Identified world-space solids; no colors or assembly hierarchy"
+  },
+  "step_helper_sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
   "files": {
     "COMPARE.json": {
       "sha256": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
       "bytes": 639
     },
     "mathshapes-pad.FCStd": {
-      "sha256": "881eebc2bd2e871d3b4836d5ed8bc87c1c5e2257bfdd98149627a326c328795c",
-      "bytes": 13599
+      "sha256": "d5fa8b1c9fafe24982c2f58ab64d4c4b984974f34cb0c6e0bcd870bb749b2d3c",
+      "bytes": 13683
     },
     "mathshapes-pad.step": {
-      "sha256": "091ecc2b3eac13ade2250bccc3d60f7efe886ae7ec473dcda110be19bfa5b497",
-      "bytes": 11643
+      "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+      "bytes": 11658
     }
   }
 }

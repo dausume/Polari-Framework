@@ -64,11 +64,11 @@
       "verdict": "diverges"
     }
   ],
-  "restore_volume_delta_mm3": 0.0,
+  "restore_volume_delta_mm3": 1.1368683772161603e-13,
   "source_geometry": "screw_maker.py CreateInnerThreadCutter and FsFunctions/FSmakeScrewTap.py; measured as implemented, not ISO gauge certification",
-  "step_reimport_relative_error": 0.00011069023658454355,
+  "step_reimport_relative_error": 0.00011069023824052775,
   "step_reimport_tolerance_basis": "knob: 0.1% round-trip volume check, separate from the handoff 2% field comparison",
   "step_reimport_tolerance_relative": 0.001,
-  "step_reimport_volume_delta_mm3": 0.011943917153445227,
+  "step_reimport_volume_delta_mm3": 0.011943917332132514,
   "workbench_type": "ScrewTap"
 }

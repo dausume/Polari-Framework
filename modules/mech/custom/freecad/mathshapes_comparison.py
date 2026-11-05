@@ -45,16 +45,21 @@ def build(output=None):
     observations={}
     for name,g in gui['cases'].items():
         h=regenerated['cases'][name]
+        counterpart=next(case for case in gui_comparison['cases'] if case['probe']==name)
+        folder,filename=('mathshapes-pad','mathshapes-pad.step') if name=='pad' else ('mathshapes-iso-thread','metric-thread.step')
+        assert counterpart['fresh_reference_sha256']==dependencies[folder+'/REFERENCE.json']
+        assert counterpart['raw_step_equal'] and h['raw_step_equal']
+        assert counterpart['fresh_step_sha256']==hashlib.sha256((root/folder/filename).read_bytes()).hexdigest()==g['step_export']['sha256']==h['step_export']['sha256']
         assert g['model_sha256']==h['model_sha256'] and g['visible']
         assert g['valid'] and h['valid'] and abs(g['volume_mm3']-h['volume_mm3'])<1e-7
         observations[name]={'gui_volume_mm3':g['volume_mm3'],'regenerated_headless_volume_mm3':h['volume_mm3'],
                             'tolerance_mm3':1e-7,'geometry_verdict':'match',
-                            'raw_step_equal':h['raw_step_equal'],
+                            'raw_step_equal':h['raw_step_equal'],'fresh_build_step_sha256':counterpart['fresh_step_sha256'],
                             'timestamp_normalized_step_equal':h['timestamp_normalized_step_equal']}
     gui_evidence={'native_commands_verified':True,'headless_regeneration_verified':True,
                   'method':gui['method'],'observations':observations,
                   'raw_step_byte_gate_passed':all(r['raw_step_equal'] for r in observations.values()),
-                  'scope':'Counterpart commands and saved-feature regeneration only; thread field divergence is retained.'}
+                  'scope':'Fresh counterpart builds, native commands and saved-feature regeneration have identical raw STEP; thread field divergence is retained.'}
     dimensions={}
     for key in ('minor_diameter_mm','major_diameter_mm'):
         values=metric[key];tolerance=rect[key]['tolerance']

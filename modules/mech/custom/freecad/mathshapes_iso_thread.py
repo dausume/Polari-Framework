@@ -11,6 +11,8 @@ from pathlib import Path
 def main():
     import FreeCAD as A
     import Part
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from native_step import regenerate,export_shapes
     root=Path(A.getUserAppDataDir())/'Mod/Fasteners'
     source=json.loads((root/'SOURCE.json').read_text())
     assert source['commit']=='fddd07af422b7d3a69098b32333711c5eeae184c'
@@ -64,10 +66,10 @@ def main():
     for obj in (tap,bore,groove):
         obj.addProperty('App::PropertyString','PolariRow','Polari');obj.PolariRow='AnchoredOffset:demo-m5-internal-thread'
         obj.addProperty('App::PropertyString','ComparisonRole','Polari');obj.ComparisonRole='independent workbench counterpart; not the rectangular seed field'
+    regenerate(doc)
     doc.saveAs(str(out/'metric-thread.FCStd'))
-    Part.export([groove],str(out/'metric-thread.step'))
-    step=out/'metric-thread.step';text,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1)
-    assert n==1;step.write_text(text)
+    step=out/'metric-thread.step'
+    step_export=export_shapes([(groove.PolariRow,groove.Shape)],step)
     imported=Part.Shape();imported.read(str(step));assert imported.isValid()
     report['step_reimport_volume_delta_mm3']=abs(imported.Volume-volume)
     report['step_reimport_relative_error']=report['step_reimport_volume_delta_mm3']/volume
@@ -82,7 +84,7 @@ def main():
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     ref={'date':datetime.now(timezone.utc).isoformat(),'engine_version':A.Version(),'machine':platform.node(),
          'script_sha256':sha(Path(__file__)),'input_sha256':sha(inp),'workbench_commit':source['commit'],
-         'gui_verified':False,'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir() if p.name in ['COMPARE.json','SOURCE.json','metric-thread.FCStd','metric-thread.step']}}
+         'gui_verified':False,'step_normalization':'none','step_export':step_export,'step_helper_sha256':sha(Path(__file__).with_name('native_step.py')),'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in out.iterdir() if p.name in ['COMPARE.json','SOURCE.json','metric-thread.FCStd','metric-thread.step']}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2,sort_keys=True)+'\n')
     print('ISO_THREAD_PASS',json.dumps(report),flush=True)
 

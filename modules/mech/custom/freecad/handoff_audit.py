@@ -20,7 +20,7 @@ def index(relative):
   if 'bytes' in meta:assert p.stat().st_size==meta['bytes'],str(p)
   verified_files[str(p)]=sha(p)
  return data
-for folder in ['mfx-1','mfx-2','mfx-3','gridfinity','desk','mathshapes','gridfinity-gui','mathshapes-gui']:
+for folder in ['mfx-1','mfx-2','mfx-3','gridfinity','desk','mathshapes','mathshapes-pad','mathshapes-iso-thread','gridfinity-gui','mathshapes-gui']:
  index(folder+'/REFERENCE.json')
 step=index('canonical-step-build/REFERENCE.json')
 assert step['canonical_outputs_promoted'] and len(step['cases'])==3
@@ -56,7 +56,11 @@ for part in grid_fresh['part_step_exports'].values():
 for case in grid['cases']:
  assert case['verdict']=='geometry-and-properties-match' and case['raw_step_equal']
  name=case['name'];assert case['fresh_build_step_sha256']==sha(refs/'gridfinity-gui'/(name+'.step'))==sha(refs/'gridfinity-gui'/(name+'.headless.step'))
-for case in maths['cases']:assert case['verdict']=='native-GUI-and-headless-match'
+for case in maths['cases']:
+ assert case['verdict']=='native-GUI-and-headless-match' and case['raw_step_equal']
+ name=case['probe'];folder,filename=('mathshapes-pad','mathshapes-pad.step') if name=='pad' else ('mathshapes-iso-thread','metric-thread.step')
+ assert case['fresh_reference_sha256']==sha(refs/folder/'REFERENCE.json')
+ assert case['fresh_step_sha256']==sha(refs/folder/filename)==sha(refs/'mathshapes-gui'/(name+'.gui.step'))==sha(refs/'mathshapes-gui'/(name+'.headless.step'))
 desk=read('desk-dimensional-gui/COMPARE.json');refusals=read('desk-dimensional-gui/VALIDATION.json')
 assert len(desk['cases'])==5 and all(c['csv_byte_equality'] for c in desk['cases'])
 assert len(refusals['rejected'])==14 and refusals['existing_exports_unchanged']
@@ -87,9 +91,9 @@ req('E.edits','verified-scoped','Five GUI/headless Spreadsheet API edit cases ma
 req('E.refusals','verified','Fourteen refused exports preserve prior CSVs, including mixed-size print rows.',['desk-dimensional-gui/VALIDATION.json'])
 req('E.literal-hardware','unmet','Angle-bracket candidate is not requested hidden inner bracket; source bracket/profile/fastening incompatibility requires a decision, not silent substitution.',['desk/COMPARE.json','comparison/mfx-1/COMPARE.json'])
 req('E.physical-detail','documented-limitation','Mounting, stops, cassette joints, bearing internals and UHMWPE process remain unresolved. These are recorded prototype limits, not an added fabrication-certification gate beyond the handoff.',['desk/COMPARE.json'])
-req('F.pad','verified-geometry','Native Pad task uses 5 mm; added 2000 mm3 matches Polari and saved features regenerate headlessly.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
-req('F.thread','explained-divergence','Native M5 tap/cut and regeneration match original workbench dimensions/volume. Rectangular field and sampling differences remain named.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
-req('global.byte-reproduction','partial','The three fixtures and Gridfinity now pass raw STEP equality. Desk and MathShapes still need the same measured export contract; geometry/property agreement alone does not close their byte gate.',['canonical-step-build/REFERENCE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json'])
+req('F.pad','verified-geometry','Native Pad task uses 5 mm; added 2000 mm3 matches Polari; raw STEP matches fresh build, native GUI and regenerated GUI save.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
+req('F.thread','explained-divergence','Native M5 tap/cut and regeneration match fresh workbench build in dimensions/volume and raw STEP bytes. Rectangular field and sampling differences remain named.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
+req('global.byte-reproduction','partial','The three fixtures, Gridfinity and MathShapes counterpart probes now pass raw STEP equality. Desk still needs the same measured export contract; geometry/property agreement alone does not close its byte gate.',['canonical-step-build/REFERENCE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json'])
 req('G.findings-plan','in-progress','Current findings and plan are maintained; decision recommendations and unverified gates are retained. Final completion report not yet justified.',[])
 # Resolve and hash every cited artifact, including records not needed above.
 for row in requirements:

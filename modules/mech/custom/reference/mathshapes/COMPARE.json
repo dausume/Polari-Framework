@@ -11,44 +11,46 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "evidence_sha256": {
-    "mathshapes-gui/COMPARE.json": "1cb371290f702af0027a830c8cb70d921896fc952505c06dde75b1f12c9cf432",
-    "mathshapes-gui/GUI_REFERENCE.json": "e41d56fb9673bd57c313697cd4efc19ff6b1c9b566e91f443f50ddcda7461ef1",
-    "mathshapes-gui/HEADLESS_REFERENCE.json": "be3552564dfd35c66ceb7eee0c0bb8e983741ec14b73880086913eca919894ae",
-    "mathshapes-gui/REFERENCE.json": "2c2c06c697f6b0444d591c09e9df40ba6be614d3e6ec3e9769772602916751d8",
-    "mathshapes-iso-thread/COMPARE.json": "b00eb9ad1a48e90660d162d6fba4534c23e386204dcdd74ce4a236b08b2538d6",
-    "mathshapes-iso-thread/REFERENCE.json": "d034b57b32f5095a32c8c181d7ef450b03073220d9d7438e736d515778e7e802",
+    "mathshapes-gui/COMPARE.json": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
+    "mathshapes-gui/GUI_REFERENCE.json": "f84172d85c857c48d2f089e0a9b05f079d21d3a0549efc16656de3b8c2951205",
+    "mathshapes-gui/HEADLESS_REFERENCE.json": "64de4efc85ee453ff7e6e8c0ce7ae542b93625a28b9ece16c4838b54230c22a1",
+    "mathshapes-gui/REFERENCE.json": "365bd2314b92db7864d33f98b8eea70819156aa0f0de3b34a0219d296b55c08c",
+    "mathshapes-iso-thread/COMPARE.json": "b60eedbadc4017c1813d98ceeefcb9a8787487b6139ccc306961466897393588",
+    "mathshapes-iso-thread/REFERENCE.json": "fc51f5edb0a1314d70cf77e20f329b788c8abb4701837ff18837a6798ef8d222",
     "mathshapes-pad/COMPARE.json": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
-    "mathshapes-pad/INPUT.json": "2b8ad443d99135cb11edfc2555461abcfe800a27a90bf50cfa56eaf83c124f41",
-    "mathshapes-pad/REFERENCE.json": "087073ecff9dc5b90497e770d79a039872ec91e8314fb628c09107434cc0c14c",
+    "mathshapes-pad/INPUT.json": "a0bba61d8633434baccf215c0071858d8130e3323098cce4e53462181b9ec6fc",
+    "mathshapes-pad/REFERENCE.json": "4e24f5779d413772129130811deb1bbf258e75e54b5d7dacf2585d1897f3ba01",
     "mathshapes-thread/COMPARE.json": "50691b495f6a567a373ab335eecafaa6ad6aef5d4fe43e6a0f69b8acd58b443a",
     "mathshapes-thread/INPUT.json": "c30528b77c09de18d29bcd099f88ab1335de6ceb4513c38577de310b34477c1f",
     "mathshapes-thread/REFERENCE.json": "51fca13f60f187a6461f4413c532a47185523a9c5e1a57fc468dcec2066c7451"
   },
-  "generator_sha256": "7ce1058eb4f9f2a5d61fa6f2922981e81cd8929045407ce89fc73ed247458b67",
+  "generator_sha256": "2bd4c54735a3d12c19d92f2358bf2b2f0632c439907a77990c76d216c17fba62",
   "gui_evidence": {
     "headless_regeneration_verified": true,
     "method": "Pad command on existing constrained sketch, task-panel height entry; Fasteners FSScrewTap with property assignment and native Part_Cut. Headless mode forces saved features to regenerate. Not physical-display evidence.",
     "native_commands_verified": true,
     "observations": {
       "pad": {
+        "fresh_build_step_sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
         "geometry_verdict": "match",
-        "gui_volume_mm3": 14566.370614359172,
-        "raw_step_equal": false,
+        "gui_volume_mm3": 14566.370614359173,
+        "raw_step_equal": true,
         "regenerated_headless_volume_mm3": 14566.370614359173,
-        "timestamp_normalized_step_equal": false,
+        "timestamp_normalized_step_equal": true,
         "tolerance_mm3": 1e-07
       },
       "thread": {
+        "fresh_build_step_sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
         "geometry_verdict": "match",
         "gui_volume_mm3": 107.90398071217999,
-        "raw_step_equal": false,
+        "raw_step_equal": true,
         "regenerated_headless_volume_mm3": 107.90398071217999,
         "timestamp_normalized_step_equal": true,
         "tolerance_mm3": 1e-07
       }
     },
-    "raw_step_byte_gate_passed": false,
-    "scope": "Counterpart commands and saved-feature regeneration only; thread field divergence is retained."
+    "raw_step_byte_gate_passed": true,
+    "scope": "Fresh counterpart builds, native commands and saved-feature regeneration have identical raw STEP; thread field divergence is retained."
   },
   "internal_thread": {
     "actual_seed_field": {
@@ -217,12 +219,12 @@
           "verdict": "diverges"
         }
       ],
-      "restore_volume_delta_mm3": 0.0,
+      "restore_volume_delta_mm3": 1.1368683772161603e-13,
       "source_geometry": "screw_maker.py CreateInnerThreadCutter and FsFunctions/FSmakeScrewTap.py; measured as implemented, not ISO gauge certification",
-      "step_reimport_relative_error": 0.00011069023658454355,
+      "step_reimport_relative_error": 0.00011069023824052775,
       "step_reimport_tolerance_basis": "knob: 0.1% round-trip volume check, separate from the handoff 2% field comparison",
       "step_reimport_tolerance_relative": 0.001,
-      "step_reimport_volume_delta_mm3": 0.011943917153445227,
+      "step_reimport_volume_delta_mm3": 0.011943917332132514,
       "workbench_type": "ScrewTap"
     }
   },
