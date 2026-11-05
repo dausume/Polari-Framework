@@ -156,7 +156,8 @@
    "custom/freecad/rotation_roundtrip_probe",
    "custom/freecad/native_step",
    "custom/freecad/fixture_step_probe",
-   "custom/freecad/fixture_step_compare"
+   "custom/freecad/fixture_step_compare",
+   "custom/freecad/desk_step_compare"
   ]
  },
  "classes": [

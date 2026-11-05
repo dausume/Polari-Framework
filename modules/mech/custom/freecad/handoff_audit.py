@@ -64,10 +64,22 @@ for case in maths['cases']:
 desk=read('desk-dimensional-gui/COMPARE.json');refusals=read('desk-dimensional-gui/VALIDATION.json')
 assert len(desk['cases'])==5 and all(c['csv_byte_equality'] for c in desk['cases'])
 assert len(refusals['rejected'])==14 and refusals['existing_exports_unchanged']
+desk_current=index('desk-step-parity/REFERENCE.json')
+assert desk_current['canonical_outputs_promoted']
+assert desk_current['script_sha256']==sha(source.with_name('desk_step_compare.py'))
+assert desk_current['model_sha256']==sha(refs/'desk/desk-proto.FCStd')
+assert desk_current['step_sha256']==sha(refs/'desk/desk-proto.step')
+assert len(desk_current['cases'])==5 and all(c['raw_step_equal'] and c['csv_byte_equality'] for c in desk_current['cases'])
+assert len(desk_current['validation']['rejected'])==14 and desk_current['validation']['existing_exports_unchanged']
+assert len(desk_current['rotation_refusals']['rejected'])==7 and desk_current['rotation_refusals']['existing_step_unchanged']
+assert desk_current['validation']==read('desk/VALIDATION.json')
+assert desk_current['step_check']==read('desk/STEP_CHECK.json')
+# The earlier dimension-list rebuild describes the archived model, not today's STEP.
+previous_desk=Path(desk_current['previous_model'])
 bridge=read('desk/PRINT_DIMENSIONS_REBUILD.json')
-assert bridge['model_sha256']==sha(refs/'desk/desk-proto.FCStd')
+assert bridge['model_sha256']==sha(previous_desk)
 assert bridge['previous_model_sha256']==sha(refs/'desk-dimensional-gui/input.FCStd')
-assert bridge['unchanged_geometry_step_sha256']==sha(refs/'desk/desk-proto.step')
+assert bridge['unchanged_geometry_step_sha256']==sha(previous_desk.with_suffix('.step'))
 requirements=[]
 def req(id,status,note,paths):requirements.append(dict(id=id,status=status,note=note,evidence=paths))
 req('A.a','verified-difference','Native/property-built objects compared; saved native Python proxies fail headless restoration, while kinematics reproduce.',['gui-relay/REFERENCE.json','gui-relay-restore/REFERENCE.json'])
@@ -86,14 +98,14 @@ for key in ['dof','fit','motion','mass','bom','geometry']:
 req('C.negative-control','recorded','Actual threaded-bracket negative and legacy clearance coupon remain distinct; not all baseline fits meet original expectations.',['comparison/mfx-1/COMPARE.json','threaded-bracket-negative/COMPARE.json'])
 req('D.sizes','verified','Five required native GUI command products match independent fresh headless generation and regenerated GUI saves in properties, geometry and raw STEP bytes; combined seven-part STEP also matches.',['gridfinity-gui/COMPARE.json'])
 req('D.constants-lid','documented','Every requested constant is compared in the original report; style differences and absent lid generator are explicit.',['gridfinity/COMPARE.json'])
-req('E.model-lists','verified-artifacts','Canonical model and four lists rebuilt; print rows now carry per-solid dimensions/volume. Prior-model GUI input retained and linked to rebuild.',['desk/REFERENCE.json','desk/PRINT_DIMENSIONS_REBUILD.json'])
-req('E.edits','verified-scoped','Five GUI/headless Spreadsheet API edit cases match CSV bytes; geometry-derived cut sums match. Not keyboard/cell-editor testing.',['desk-dimensional-gui/COMPARE.json'])
-req('E.refusals','verified','Fourteen refused exports preserve prior CSVs, including mixed-size print rows.',['desk-dimensional-gui/VALIDATION.json'])
+req('E.model-lists','verified-artifacts','Canonical model and four dimensioned lists promoted from measured fresh build; default lists remain byte-identical to prior model. Historical rebuild links to archived prior artifacts.',['desk/REFERENCE.json','desk-step-parity/REFERENCE.json','desk/PRINT_DIMENSIONS_REBUILD.json'])
+req('E.edits','verified-scoped','Five GUI Spreadsheet API edit cases match reopened headless saves in raw STEP and all four CSV bytes; default/restored STEP equals fresh build. Geometry-derived cut sums match. Not keyboard/cell-editor testing.',['desk-step-parity/REFERENCE.json'])
+req('E.refusals','verified','Fourteen refused exports preserve prior CSVs, including mixed-size print rows; seven malformed generated-rotation inputs preserve prior STEP.',['desk/VALIDATION.json','desk-step-parity/REFERENCE.json'])
 req('E.literal-hardware','unmet','Angle-bracket candidate is not requested hidden inner bracket; source bracket/profile/fastening incompatibility requires a decision, not silent substitution.',['desk/COMPARE.json','comparison/mfx-1/COMPARE.json'])
 req('E.physical-detail','documented-limitation','Mounting, stops, cassette joints, bearing internals and UHMWPE process remain unresolved. These are recorded prototype limits, not an added fabrication-certification gate beyond the handoff.',['desk/COMPARE.json'])
 req('F.pad','verified-geometry','Native Pad task uses 5 mm; added 2000 mm3 matches Polari; raw STEP matches fresh build, native GUI and regenerated GUI save.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
 req('F.thread','explained-divergence','Native M5 tap/cut and regeneration match fresh workbench build in dimensions/volume and raw STEP bytes. Rectangular field and sampling differences remain named.',['mathshapes-gui/COMPARE.json','mathshapes/COMPARE.json'])
-req('global.byte-reproduction','partial','The three fixtures, Gridfinity and MathShapes counterpart probes now pass raw STEP equality. Desk still needs the same measured export contract; geometry/property agreement alone does not close its byte gate.',['canonical-step-build/REFERENCE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json'])
+req('global.byte-reproduction','verified-scoped','Required fixture, Gridfinity, MathShapes counterpart and desk STEP exports match fresh/GUI/reopened headless paths; all four desk CSV lists match in five edit cases. This does not reclassify historical diagnostic failures or close separate solver/hardware requirements.',['canonical-step-build/REFERENCE.json','gridfinity-gui/COMPARE.json','mathshapes-gui/COMPARE.json','desk-step-parity/REFERENCE.json'])
 req('G.findings-plan','in-progress','Current findings and plan are maintained; decision recommendations and unverified gates are retained. Final completion report not yet justified.',[])
 # Resolve and hash every cited artifact, including records not needed above.
 for row in requirements:
@@ -115,6 +127,6 @@ manifest=conform('mech');assert manifest['ok']
 report=dict(date=datetime.now(timezone.utc).isoformat(),engine_version=a['engine_version'],script_sha256=sha(source),acceptance_complete=False,
  scope='Current artifact/dependency integrity and requirement checkpoint. Recorded historical observations are not newly reexecuted geometry tests. Unmet/unavailable/partial requirements prohibit completion.',
  requirements=requirements,matrix_verdicts=matrices,evidence_sha256=evidence,verified_indexed_files=verified_files,external_documents=external,tests=checks,manifest=manifest,
- remaining_decisions=['D-astra-3: STEP reproducibility policy','D-astra-9: unavailable native solved-rank report','D-astra-10/11: literal hardware/profile compatibility'])
+ remaining_decisions=['D-astra-9: unavailable native solved-rank report','D-astra-10/11: literal hardware/profile compatibility'])
 (out/'REFERENCE.json').write_text(json.dumps(report,indent=2)+'\n')
 print('CX-035 checkpoint:',len(requirements),'requirements;',sum(v['passed'] for v in checks.values()),'checks; acceptance_complete=False')
