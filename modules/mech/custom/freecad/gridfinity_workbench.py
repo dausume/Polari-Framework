@@ -3,7 +3,7 @@ CX-035 actual Stu142 workbench measurements, not a replacement geometry generato
 CX035_GRIDFINITY_OUT=dir [CX035_GRIDFINITY_INPUT=file] FreeCADCmd this.py.
 Install the pinned workbench under FreeCAD's user Mod/Gridfinity directory first.
 """
-import hashlib,json,os,platform,re
+import hashlib,json,os,platform,re,sys
 from pathlib import Path
 from datetime import datetime,timezone
 
@@ -11,6 +11,8 @@ from datetime import datetime,timezone
 def main():
     import FreeCAD as A
     import Part,freecad
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from native_step import regenerate,export_shapes
     root=Path(A.getUserAppDataDir())/'Mod/Gridfinity'
     source=json.loads((root/'SOURCE.json').read_text())
     if source['commit']!='6caeb02812bf3b389110c205c6fd48638353e957':raise RuntimeError('Workbench commit differs')
@@ -74,12 +76,19 @@ def main():
         'corrections_applied':[],'gui_verified':False}
     for obj in objects:
         for key,v in [('PolariRow','reference:gridfinity:'+obj.Name),('PolariVariant',''),('PolariFeature','')]:obj.addProperty('App::PropertyString',key,'Polari');setattr(obj,key,v)
-    doc.recompute();doc.saveAs(str(out/'gridfinity.FCStd'));Part.export(objects,str(out/'gridfinity.step'))
-    step=out/'gridfinity.step';s,n=re.subn(r"(FILE_NAME\('Open CASCADE Shape Model',')[^']+",r'\g<1>2000-01-01T00:00:00',step.read_text(),count=1);assert n==1;step.write_text(s)
+    regenerate(doc);doc.saveAs(str(out/'gridfinity.FCStd'))
+    step=out/'gridfinity.step'
+    step_export=export_shapes([(o.PolariRow,o.Shape) for o in objects],step)
+    part_dir=Path(os.environ.get('CX035_GRIDFINITY_PART_STEPS',str(out/'part-steps')));part_dir.mkdir(parents=True,exist_ok=True)
+    part_exports={}
+    for obj in objects:
+        if obj.Name not in ['Bin1x1x3','Bin2x2x6','Bin3x2x6','Plate2x2','Plate3x2']:continue
+        path=part_dir/(obj.Name+'.step')
+        part_exports[obj.Name]=dict(path=str(path),export=export_shapes([(obj.PolariRow,obj.Shape)],path))
     shape=Part.Shape();shape.read(str(step));report['step_reimport']={'valid':shape.isValid(),'solids':len(shape.Solids),'volume_mm3':shape.Volume,'sum_parts_mm3':sum(r['volume_mm3'] for r in records.values())}
     A.closeDocument(doc.Name);doc=A.openDocument(str(out/'gridfinity.FCStd'));doc.recompute();report['restored_volumes_match']=all(abs(doc.getObject(n).Shape.Volume-r['volume_mm3'])<1e-7 for n,r in records.items());assert report['restored_volumes_match'];A.closeDocument(doc.Name)
     (out/'COMPARE.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
-    ref={'engine_version':A.Version(),'date':datetime.now(timezone.utc).isoformat(),'machine':platform.node(),'workbench_commit':source['commit'],'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'mfx2_compare_sha256':hashlib.sha256((Path(__file__).parent.parent/'reference/mfx-2/COMPARE.json').read_bytes()).hexdigest(),'gui_verified':False,'step_normalization':'FILE_NAME timestamp only -> 2000-01-01T00:00:00','files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in out.iterdir() if p.name in ['INPUT.json','SOURCE.json','COMPARE.json','gridfinity.FCStd','gridfinity.step']}}
+    ref={'engine_version':A.Version(),'date':datetime.now(timezone.utc).isoformat(),'machine':platform.node(),'workbench_commit':source['commit'],'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'mfx2_compare_sha256':hashlib.sha256((Path(__file__).parent.parent/'reference/mfx-2/COMPARE.json').read_bytes()).hexdigest(),'gui_verified':False,'step_normalization':'none','step_export':step_export,'part_step_exports':part_exports,'step_helper_sha256':hashlib.sha256(Path(__file__).with_name('native_step.py').read_bytes()).hexdigest(),'files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in out.iterdir() if p.name in ['INPUT.json','SOURCE.json','COMPARE.json','gridfinity.FCStd','gridfinity.step']}}
     (out/'REFERENCE.json').write_text(json.dumps(ref,indent=2)+'\n');print('GRIDFINITY_COMPLETE',json.dumps({'rows':rows,'volume_error':volume_error}))
 
 if os.environ.get('CX035_GRIDFINITY_OUT'):main()

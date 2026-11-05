@@ -1,4 +1,31 @@
 {
+  "combined_step_export": {
+    "sha256": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+    "products": [
+      "reference:gridfinity:Bin1x1x3",
+      "reference:gridfinity:Bin2x2x6",
+      "reference:gridfinity:Bin3x2x6",
+      "reference:gridfinity:Plate2x2",
+      "reference:gridfinity:Plate3x2",
+      "reference:gridfinity:MagnetPlate2x2",
+      "reference:gridfinity:CatalogueBin2x2x6"
+    ],
+    "per_solid_relative_volume_errors": [
+      6.539966928200602e-14,
+      5.998883396091406e-14,
+      3.61719831650974e-14,
+      1.1658144773763202e-10,
+      5.1705633799654414e-11,
+      5.601295360572607e-11,
+      4.619329719682308e-11
+    ],
+    "schema": "AP214IS",
+    "units": "mm",
+    "timestamp": "2000-01-01T00:00:00",
+    "normalization": "none; writer metadata set before serialization",
+    "scope": "Identified world-space solids; no colors or assembly hierarchy"
+  },
+  "step_helper_sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
   "engine_version": [
     "1",
     "1",
@@ -9,71 +36,83 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "date": "2026-11-05T03:00:11.704972+00:00",
-  "script_sha256": "c421dca2cb104d0492ff322de85e01df32d4511d4098085ca3e9e1c60944301b",
+  "date": "2026-11-05T04:00:06.673732+00:00",
+  "script_sha256": "a4a7e31d44b26724464542e2b869eb75e4d61611cd819d49d6eeb7ab9c0b6084",
   "workbench_source_sha256": "6e2d7f05f0ffbb407cbfa4771d8a9b9eaa8373939e39aec270e944f147a150dd",
   "workbench_commit": "6caeb02812bf3b389110c205c6fd48638353e957",
-  "baseline_sha256": "a4bf073d03aebb23e82adf08ac858c207a3b8e1732a7e495f0107ac43f5c1096",
+  "baseline_sha256": "bd5221ac5fc307a242f8eade109635310ec566fdfd25d095cff1ef75646727b1",
   "files": {
     "Bin3x2x6.headless.step": {
-      "sha256": "8c28b6e380e1f7b1eee370e67267d0e0a3d637aae25d3702b1cf3dfd59ab879c",
-      "bytes": 287822
+      "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+      "bytes": 287849
+    },
+    "gridfinity-all.step": {
+      "sha256": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+      "bytes": 1840745
     },
     "Bin2x2x6.headless.step": {
-      "sha256": "7788a66fa6625c7531cf253a26ac4e95138ff79948cf5931246fbd1815ee37b0",
-      "bytes": 215593
+      "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+      "bytes": 215604
     },
     "Bin3x2x6.FCStd": {
-      "sha256": "6f06e5fc40449c6823294047f35e5f5d4207370ed9e3cfecc084503e1da771a2",
-      "bytes": 27223
+      "sha256": "3c506a5bfeee22542624fbdf9db67f1ae99abe071b3d363917e8b00c59e1ce82",
+      "bytes": 27227
     },
     "Bin1x1x3.headless.step": {
-      "sha256": "3cbf874124dd64336e84108c3462a6ad779f1c362cc9cae61f833f508e96286f",
-      "bytes": 107246
+      "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+      "bytes": 107257
     },
     "Plate3x2.step": {
-      "sha256": "cf7122bc07c963f0394f85488f369c04ac6fbf9501e5d27890bd3af08b365b6a",
-      "bytes": 179405
+      "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+      "bytes": 179416
     },
     "Bin1x1x3.FCStd": {
-      "sha256": "fba404b95b5227b13f65af5c5ce1ab430f0fc34e277b899c0bc56e2a6e1232b1",
-      "bytes": 21404
+      "sha256": "34e389a7964b236e010dcd31343f3b3e894bc731fa5a58b2f7b544e435a545e9",
+      "bytes": 21403
+    },
+    "gridfinity-all.FCStd": {
+      "sha256": "27b772081c3ff94b9b1daf295c1265da1f549f4a9190dd932e986b5fa384bc25",
+      "bytes": 159128
     },
     "Plate2x2.step": {
-      "sha256": "f8ae38bb0a820a5dc4a92317da54da01daa7f9213517ef9a8207da56806ce96e",
-      "bytes": 123000
+      "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+      "bytes": 123011
     },
     "Bin3x2x6.step": {
-      "sha256": "471614952fb7a1af8071cdaec1322a6a59b41398376c8c49b8b452b148861bfd",
-      "bytes": 287822
+      "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+      "bytes": 287849
+    },
+    "gridfinity-all.headless.step": {
+      "sha256": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+      "bytes": 1840745
     },
     "Bin2x2x6.FCStd": {
-      "sha256": "35ba85783baf4cd6a0e578349ae346fc9f01fab4c82b855ce3cd54c6388e5c3e",
-      "bytes": 24832
+      "sha256": "913ab70e4dc65643c9ae8bce89336e2fcf29fae8b82b57eee507310cb2906431",
+      "bytes": 24826
     },
     "Bin1x1x3.step": {
-      "sha256": "5284238b30f1d17079ad5dee57dd88a635c122591d267aba8e20969704e4c492",
-      "bytes": 107246
+      "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+      "bytes": 107257
     },
     "Plate2x2.FCStd": {
-      "sha256": "938ab8d1c46e9c7d6b6646fdae0e312dee7d209989ef072795ece6a5ebad6c97",
-      "bytes": 12161
+      "sha256": "bd157f03ec868a2e6b6d12e62a43da4891b8f198f3f2f1dde42e39b78b9297f1",
+      "bytes": 19790
     },
     "Plate3x2.FCStd": {
-      "sha256": "c48867182055f4883d657958c506ee805289f10e35ca3b2a94d88551dbb4978c",
-      "bytes": 14129
+      "sha256": "79ffae7bfa608bf04e2462e74b938af9786537f51ec2a0af128e6af6c466024c",
+      "bytes": 14126
     },
     "Plate3x2.headless.step": {
-      "sha256": "05b36ee3b475a1795d727af5541ce359b8cb02d7917a3a871ee3d090ae0df7f5",
-      "bytes": 179405
+      "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+      "bytes": 179416
     },
     "Plate2x2.headless.step": {
-      "sha256": "c9cf631c435fad027bd0cb45a8b228ad2cbc653f018750668a99f411c1c83459",
-      "bytes": 123000
+      "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+      "bytes": 123011
     },
     "Bin2x2x6.step": {
-      "sha256": "f198e1a09e79bdf079171575842557ced9462a9f42334b344ede5ce0be0c7df1",
-      "bytes": 215593
+      "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+      "bytes": 215604
     }
   },
   "gui_up": 0,
@@ -124,13 +163,27 @@
         "yTotalWidth": 41.5
       },
       "errors": {},
-      "model_sha256": "fba404b95b5227b13f65af5c5ce1ab430f0fc34e277b899c0bc56e2a6e1232b1",
+      "model_sha256": "34e389a7964b236e010dcd31343f3b3e894bc731fa5a58b2f7b544e435a545e9",
+      "step_export": {
+        "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+        "products": [
+          "reference:gridfinity:Bin1x1x3"
+        ],
+        "per_solid_relative_volume_errors": [
+          1.1658144773763202e-10
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      },
       "volume_error_mm3": 0.0,
       "bbox_error_mm": 0.0,
       "step_valid": true,
       "step_volume_mm3": 14375.57964560578,
       "step_volume_error_mm3": 1.6759258869569749e-06,
-      "raw_step_equal": false,
+      "raw_step_equal": true,
       "timestamp_normalized_step_equal": true
     },
     "Bin2x2x6": {
@@ -179,13 +232,27 @@
         "yTotalWidth": 83.5
       },
       "errors": {},
-      "model_sha256": "35ba85783baf4cd6a0e578349ae346fc9f01fab4c82b855ce3cd54c6388e5c3e",
+      "model_sha256": "913ab70e4dc65643c9ae8bce89336e2fcf29fae8b82b57eee507310cb2906431",
+      "step_export": {
+        "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+        "products": [
+          "reference:gridfinity:Bin2x2x6"
+        ],
+        "per_solid_relative_volume_errors": [
+          5.601295360572607e-11
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      },
       "volume_error_mm3": 0.0,
       "bbox_error_mm": 0.0,
       "step_valid": true,
-      "step_volume_mm3": 57028.36729929655,
-      "step_volume_error_mm3": 3.194349119439721e-06,
-      "raw_step_equal": false,
+      "step_volume_mm3": 57028.36729929653,
+      "step_volume_error_mm3": 3.1943272915668786e-06,
+      "raw_step_equal": true,
       "timestamp_normalized_step_equal": true
     },
     "Bin3x2x6": {
@@ -234,13 +301,27 @@
         "yTotalWidth": 83.5
       },
       "errors": {},
-      "model_sha256": "6f06e5fc40449c6823294047f35e5f5d4207370ed9e3cfecc084503e1da771a2",
+      "model_sha256": "3c506a5bfeee22542624fbdf9db67f1ae99abe071b3d363917e8b00c59e1ce82",
+      "step_export": {
+        "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+        "products": [
+          "reference:gridfinity:Bin3x2x6"
+        ],
+        "per_solid_relative_volume_errors": [
+          4.619329719682308e-11
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      },
       "volume_error_mm3": 0.0,
       "bbox_error_mm": 0.0,
       "step_valid": true,
-      "step_volume_mm3": 81984.21884252598,
-      "step_volume_error_mm3": 3.787135938182473e-06,
-      "raw_step_equal": false,
+      "step_volume_mm3": 81984.21884252597,
+      "step_volume_error_mm3": 3.787121386267245e-06,
+      "raw_step_equal": true,
       "timestamp_normalized_step_equal": true
     },
     "Plate2x2": {
@@ -274,13 +355,27 @@
         "yTotalWidth": 84.0
       },
       "errors": {},
-      "model_sha256": "938ab8d1c46e9c7d6b6646fdae0e312dee7d209989ef072795ece6a5ebad6c97",
+      "model_sha256": "bd157f03ec868a2e6b6d12e62a43da4891b8f198f3f2f1dde42e39b78b9297f1",
+      "step_export": {
+        "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+        "products": [
+          "reference:gridfinity:Plate2x2"
+        ],
+        "per_solid_relative_volume_errors": [
+          6.539966928200602e-14
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      },
       "volume_error_mm3": 0.0,
       "bbox_error_mm": 0.0,
       "step_valid": true,
       "step_volume_mm3": 5034.231604782203,
       "step_volume_error_mm3": 3.292370820418e-10,
-      "raw_step_equal": false,
+      "raw_step_equal": true,
       "timestamp_normalized_step_equal": true
     },
     "Plate3x2": {
@@ -314,16 +409,30 @@
         "yTotalWidth": 84.0
       },
       "errors": {},
-      "model_sha256": "c48867182055f4883d657958c506ee805289f10e35ca3b2a94d88551dbb4978c",
+      "model_sha256": "79ffae7bfa608bf04e2462e74b938af9786537f51ec2a0af128e6af6c466024c",
+      "step_export": {
+        "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+        "products": [
+          "reference:gridfinity:Plate3x2"
+        ],
+        "per_solid_relative_volume_errors": [
+          5.998883396091406e-14
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      },
       "volume_error_mm3": 0.0,
       "bbox_error_mm": 0.0,
       "step_valid": true,
       "step_volume_mm3": 7580.533256951269,
       "step_volume_error_mm3": 4.547473508864641e-10,
-      "raw_step_equal": false,
+      "raw_step_equal": true,
       "timestamp_normalized_step_equal": true
     }
   },
   "screenshots": {},
-  "scope": "Native GUI commands and parameter assignment, compared to existing independent headless workbench generation; headless mode restores GUI saves, touches objects and regenerates through native workbench proxies. No raw STEP-byte or keyboard interaction claim."
+  "scope": "Native GUI commands and parameter assignment, compared to existing independent headless workbench generation; headless mode restores GUI saves, touches objects and regenerates through native workbench proxies. Exact raw STEP equality checked using shared native writer; no keyboard interaction claim."
 }
