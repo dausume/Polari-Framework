@@ -1,0 +1,167 @@
+{
+  "date": "2026-11-05T03:12:23.110045+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "9bfd5f21c1f5cb347d6a89f23e3fef03a76cb97a07632ac1a98538058defd2af",
+  "reference_sha256": [
+    "e41d56fb9673bd57c313697cd4efc19ff6b1c9b566e91f443f50ddcda7461ef1",
+    "be3552564dfd35c66ceb7eee0c0bb8e983741ec14b73880086913eca919894ae"
+  ],
+  "cases": [
+    {
+      "probe": "pad",
+      "gui": {
+        "volume_mm3": 14566.370614359172,
+        "baseline_volume_mm3": 14566.370614359173,
+        "volume_error_mm3": 1.8189894035458565e-12,
+        "valid": true,
+        "solids": 1,
+        "errors": {},
+        "pad_length_mm": 5.0,
+        "delta_volume_mm3": 2000.0,
+        "polari_delta_volume_mm3": 2000.0,
+        "visible": true,
+        "step_valid": true,
+        "step_volume_mm3": 14566.370614359172,
+        "step_relative_error": 0.0,
+        "model_sha256": "1d3ee00fd422fa2397ef48ac658304f04d81b8a497d65224dea5299ac53c9037"
+      },
+      "regenerated_headless": {
+        "volume_mm3": 14566.370614359173,
+        "baseline_volume_mm3": 14566.370614359173,
+        "volume_error_mm3": 0.0,
+        "valid": true,
+        "solids": 1,
+        "errors": {},
+        "pad_length_mm": 5.0,
+        "delta_volume_mm3": 2000.0000000000018,
+        "polari_delta_volume_mm3": 2000.0,
+        "step_valid": true,
+        "step_volume_mm3": 14566.370614359172,
+        "step_relative_error": 1.2487595240455718e-16,
+        "model_sha256": "1d3ee00fd422fa2397ef48ac658304f04d81b8a497d65224dea5299ac53c9037",
+        "raw_step_equal": false,
+        "timestamp_normalized_step_equal": false
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "verdict": "native-GUI-and-headless-match"
+    },
+    {
+      "probe": "thread",
+      "gui": {
+        "volume_mm3": 107.90398071217999,
+        "baseline_volume_mm3": 107.90398071217999,
+        "volume_error_mm3": 0.0,
+        "valid": true,
+        "solids": 1,
+        "errors": {},
+        "tap_volume_mm3": 644.7950283164027,
+        "tap_diameter": "M5",
+        "tap_length_mm": 40.0,
+        "tap_proxy": "FSScrewObject",
+        "minor_diameter_mm": 4.133972946409463,
+        "major_diameter_mm": 5.057803321477744,
+        "pitch_min_mm": 0.7999988180670385,
+        "pitch_max_mm": 0.7999988361383219,
+        "pitch_intervals": 47,
+        "existing_field_comparisons": [
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 48,
+            "method": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 111.1111111111111,
+            "relative_error": 0.02972207677384694,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          },
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 64,
+            "method": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 132.8125,
+            "relative_error": 0.23083966989373905,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          },
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 80,
+            "method": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 135.00000000000003,
+            "relative_error": 0.2511123232802244,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          }
+        ],
+        "visible": true,
+        "step_valid": true,
+        "step_volume_mm3": 107.89203679502654,
+        "step_relative_error": 0.00011069023658454355,
+        "model_sha256": "5f0558cb84b4a11d174ce85ccbdb835bad8ea368042d7664e4b12d78cac76758"
+      },
+      "regenerated_headless": {
+        "volume_mm3": 107.90398071217999,
+        "baseline_volume_mm3": 107.90398071217999,
+        "volume_error_mm3": 0.0,
+        "valid": true,
+        "solids": 1,
+        "errors": {},
+        "tap_volume_mm3": 644.7950283164027,
+        "tap_diameter": "M5",
+        "tap_length_mm": 40.0,
+        "tap_proxy": "FSScrewObject",
+        "minor_diameter_mm": 4.133972946409463,
+        "major_diameter_mm": 5.057803321477744,
+        "pitch_min_mm": 0.7999988180670385,
+        "pitch_max_mm": 0.7999988361383219,
+        "pitch_intervals": 47,
+        "existing_field_comparisons": [
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 48,
+            "method": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 111.1111111111111,
+            "relative_error": 0.02972207677384694,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          },
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 64,
+            "method": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 132.8125,
+            "relative_error": 0.23083966989373905,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          },
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 80,
+            "method": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 135.00000000000003,
+            "relative_error": 0.2511123232802244,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          }
+        ],
+        "step_valid": true,
+        "step_volume_mm3": 107.89203679502654,
+        "step_relative_error": 0.00011069023658454355,
+        "model_sha256": "5f0558cb84b4a11d174ce85ccbdb835bad8ea368042d7664e4b12d78cac76758",
+        "raw_step_equal": false,
+        "timestamp_normalized_step_equal": true
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "verdict": "native-GUI-and-headless-match"
+    }
+  ],
+  "scope": "Native command/edit/geometry observations supplement original Polari comparison. Thread field divergence and raw STEP gates remain explicit."
+}
