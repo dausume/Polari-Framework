@@ -1,0 +1,68 @@
+{
+  "gui_up": 0,
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "date": "2026-11-05T02:47:24.497032+00:00",
+  "script_sha256": "b70f25b6348c85830152c4f32dac20e7b675a5bf45159e642d4b9f550ffd510b",
+  "rows": [
+    {
+      "name": "mfx-1",
+      "valid": true,
+      "solids": 11,
+      "volume_mm3": 63481.96666704478,
+      "input_sha256": "3d641e13a14b60f909aadbbd6669a03046dbba247c3da1ad4f2312029f2d565b",
+      "canonical_equal": false
+    },
+    {
+      "name": "mfx-2",
+      "valid": true,
+      "solids": 2,
+      "volume_mm3": 60654.94689754932,
+      "input_sha256": "29ba7484857fa23c47736df0fe1ec479d08b0a0cea644915faa0f57a2b25ed3b",
+      "canonical_equal": false
+    },
+    {
+      "name": "mfx-3",
+      "valid": true,
+      "solids": 5,
+      "volume_mm3": 629158.7588038874,
+      "input_sha256": "4fb86d69848952e7c55d71aacfaa9205eb089338d3de6c7f636af19bd37312db",
+      "canonical_equal": false
+    }
+  ],
+  "files": {
+    "mfx-1.step": {
+      "sha256": "7d5bb9214faa46a1609fe4d28b99283b1d546cf652ae9935ee33c9627744a72a",
+      "bytes": 282209
+    },
+    "mfx-3.step": {
+      "sha256": "3dba5428358218d4c5de4bb177bbf77ae1555bfabc164f28ba7bf2dcf7a5eabd",
+      "bytes": 261052
+    },
+    "mfx-2.normalized.step": {
+      "sha256": "92e59ed7d7730c6ca8e59fa520a2f5c980e8984cfb26d4353df1a582d65ae873",
+      "bytes": 355063
+    },
+    "mfx-1.normalized.step": {
+      "sha256": "bb24fafce046daa8fe4790ff787ca93b6555b241e5759062c5feee757a466678",
+      "bytes": 282209
+    },
+    "mfx-2.step": {
+      "sha256": "ba24d254683c6c8ef1fe6a9f1f480382c24601fc7d3c3b8557d52590bcb778cb",
+      "bytes": 355063
+    },
+    "mfx-3.normalized.step": {
+      "sha256": "0cb65b82af82dcef533345a891ba5a6b20d52dc2310ffd2b60b7de95f80c12f6",
+      "bytes": 261052
+    }
+  },
+  "scope": "Part.export of finished shapes after opening and recomputing canonical files; not Std_Export or a fresh geometry build; timestamp-only normalization kept separately"
+}

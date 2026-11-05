@@ -145,7 +145,9 @@
    "custom/freecad/mathshapes_comparison",
    "custom/freecad/native_runner",
    "custom/freecad/runner_capture_probe",
-   "custom/freecad/extrusion_recess_probe"
+   "custom/freecad/extrusion_recess_probe",
+   "custom/freecad/flat_step_probe",
+   "custom/freecad/flat_step_compare"
   ]
  },
  "classes": [

@@ -1,0 +1,108 @@
+{
+  "date": "2026-11-05T02:47:56.607225+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "2a05fe1c90864a64f2c6a012d6bc1c783c2d0f1a1c79173eb305eda67a4e7185",
+  "reference_sha256": [
+    "4f1d218877a80d4f6b9f0ce15ffeb4357a486b02cee974c321c9d98c6b4b859c",
+    "5f0b0394e6b0398601fd9ebc625cb6d5c3199ef5dd04ea028a61c2206e334350"
+  ],
+  "cases": [
+    {
+      "fixture": "mfx-1",
+      "gui": {
+        "name": "mfx-1",
+        "valid": true,
+        "solids": 11,
+        "volume_mm3": 63481.96666704478,
+        "input_sha256": "3d641e13a14b60f909aadbbd6669a03046dbba247c3da1ad4f2312029f2d565b",
+        "canonical_equal": false
+      },
+      "headless": {
+        "name": "mfx-1",
+        "valid": true,
+        "solids": 11,
+        "volume_mm3": 63481.96666704478,
+        "input_sha256": "3d641e13a14b60f909aadbbd6669a03046dbba247c3da1ad4f2312029f2d565b",
+        "canonical_equal": false
+      },
+      "raw_byte_equality": false,
+      "timestamp_normalized_equality": true,
+      "raw_sha256": [
+        "8fc63c484b54e92910654ae66212c66b65b8975088299d4f59cadcdcca3b8641",
+        "7d5bb9214faa46a1609fe4d28b99283b1d546cf652ae9935ee33c9627744a72a"
+      ],
+      "normalized_sha256": [
+        "bb24fafce046daa8fe4790ff787ca93b6555b241e5759062c5feee757a466678",
+        "bb24fafce046daa8fe4790ff787ca93b6555b241e5759062c5feee757a466678"
+      ]
+    },
+    {
+      "fixture": "mfx-2",
+      "gui": {
+        "name": "mfx-2",
+        "valid": true,
+        "solids": 2,
+        "volume_mm3": 60654.94689754932,
+        "input_sha256": "29ba7484857fa23c47736df0fe1ec479d08b0a0cea644915faa0f57a2b25ed3b",
+        "canonical_equal": false
+      },
+      "headless": {
+        "name": "mfx-2",
+        "valid": true,
+        "solids": 2,
+        "volume_mm3": 60654.94689754932,
+        "input_sha256": "29ba7484857fa23c47736df0fe1ec479d08b0a0cea644915faa0f57a2b25ed3b",
+        "canonical_equal": false
+      },
+      "raw_byte_equality": false,
+      "timestamp_normalized_equality": true,
+      "raw_sha256": [
+        "957826d1ec307b8c50fef0cad683b8089d94d382e27a842b0ef06d855613fdb8",
+        "ba24d254683c6c8ef1fe6a9f1f480382c24601fc7d3c3b8557d52590bcb778cb"
+      ],
+      "normalized_sha256": [
+        "92e59ed7d7730c6ca8e59fa520a2f5c980e8984cfb26d4353df1a582d65ae873",
+        "92e59ed7d7730c6ca8e59fa520a2f5c980e8984cfb26d4353df1a582d65ae873"
+      ]
+    },
+    {
+      "fixture": "mfx-3",
+      "gui": {
+        "name": "mfx-3",
+        "valid": true,
+        "solids": 5,
+        "volume_mm3": 629158.7588038874,
+        "input_sha256": "4fb86d69848952e7c55d71aacfaa9205eb089338d3de6c7f636af19bd37312db",
+        "canonical_equal": false
+      },
+      "headless": {
+        "name": "mfx-3",
+        "valid": true,
+        "solids": 5,
+        "volume_mm3": 629158.7588038874,
+        "input_sha256": "4fb86d69848952e7c55d71aacfaa9205eb089338d3de6c7f636af19bd37312db",
+        "canonical_equal": false
+      },
+      "raw_byte_equality": false,
+      "timestamp_normalized_equality": true,
+      "raw_sha256": [
+        "2ad3571d0353f80aca3b298f1ed5af3ea950a3bb8b9db005cb312a3aec6ce3a0",
+        "3dba5428358218d4c5de4bb177bbf77ae1555bfabc164f28ba7bf2dcf7a5eabd"
+      ],
+      "normalized_sha256": [
+        "0cb65b82af82dcef533345a891ba5a6b20d52dc2310ffd2b60b7de95f80c12f6",
+        "0cb65b82af82dcef533345a891ba5a6b20d52dc2310ffd2b60b7de95f80c12f6"
+      ]
+    }
+  ],
+  "scope": "Same geometry-only exporter and reopened models isolate runtime differences; not native colored Std_Export or clean builder equality. Raw-byte acceptance remains separate from timestamp-only normalized content."
+}
