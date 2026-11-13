@@ -93,7 +93,8 @@
       "circuit_states_selftest",
       "electrodevice_selftest",
       "layout_selftest",
-      "level_bridge_selftest"
+      "level_bridge_selftest",
+      "noise_selftest"
     ],
     "custom": [
       "custom/board_family",
@@ -119,6 +120,7 @@
       "custom/layout_words",
       "custom/ngspice_shared",
       "custom/ngspice_shared_runner",
+      "custom/noise_seed",
       "custom/photo_derive",
       "custom/spice_run",
       "custom/switching"
@@ -250,7 +252,8 @@
     "circuit_states_selftest",
     "electrodevice_selftest",
     "layout_selftest",
-    "level_bridge_selftest"
+    "level_bridge_selftest",
+    "noise_selftest"
   ],
   "security": {
     "profile": "web-app",
