@@ -29,6 +29,8 @@ class MechMotionCase(treeObject):
         #: Position (mm or deg) or velocity formula of `time`, FreeCAD
         #: Motion syntax, e.g. '100*time'. For a force drive it may hold a
         #: force-of-time formula; empty = the constant force_n / torque_nm.
+        #: Rotary position/velocity formulas are authored in deg / deg/s
+        #: and converted to rad / rad/s by the engine. Torque is N·m.
         self.formula = formula
         #: Constant drive force (N) for a linear force drive; -1 = undetermined.
         self.force_n = force_n

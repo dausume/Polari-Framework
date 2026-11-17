@@ -13,7 +13,10 @@ class MechMotionSimState(treeObject):
     """One recorded step of the 1-DOF engine. Identity is composite on
     (simulation_run_ref, step); rows are named '<run>-mech-motion-<step>'.
     `q` is mm for a linear joint and rad for a rotary one; `drive`,
-    `friction`, `normal`, `side_force` are N (linear) or N·m (rotary)."""
+    `friction` are N (linear) or N·m (rotary); `side_force` is always N.
+    For the reduced rotary adapter, `normal`, `side_force`, and
+    `tip_moment_nm` are zero placeholders, not solved bearing reactions;
+    the run report explicitly marks that limitation."""
 
     simulation_definition_name = 'mech-motion-1dof'
 
