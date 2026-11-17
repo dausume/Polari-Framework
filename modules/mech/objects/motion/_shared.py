@@ -9,7 +9,7 @@ DRIVE_KINDS = ('position', 'velocity', 'force')
 #: extracted from the MechMotionSimState rows of a run.
 SIGNALS = ('position_mm', 'angle_rad', 'velocity_mm_s', 'velocity_rad_s',
            'accel_mm_s2', 'accel_rad_s2', 'pull_n', 'torque_nm',
-           'friction_n', 'normal_n', 'side_force_n', 'tip_moment_nm',
+           'friction_n', 'friction_torque_nm', 'normal_n', 'side_force_n', 'tip_moment_nm',
            'power_w', 'deflection_mm')
 
 #: Check names a MechMotionCase.checks_json entry may use. Every check
