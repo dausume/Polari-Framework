@@ -21,6 +21,7 @@ NOTE=('Sharp regular polygon envelope with basic flat-truncated internal thread.
 PROFILES={'square':4,'hex':6}
 COMMIT='fddd07af422b7d3a69098b32333711c5eeae184c'
 TABLES={
+ 'ISO4035-M3':{'profile':'hex','file':'FsData/iso4035def.csv','block':'ISO4035def','af_column':'s_nom','height_column':'m','sha256':'5da0b145ecba41968f8157fd9dd0323eb8176a3285431719a34fb11bbce79556','af_mm':5.5,'height_mm':1.8},
  'ISO4032-M3':{'profile':'hex','file':'FsData/iso4032def.csv','block':'ISO4032def','af_column':'s_nom','height_column':'m','sha256':'f932277db18b95ad519689f5b61114b4160209dcc1e59a2f20048c15b9c9de71','af_mm':5.5,'height_mm':2.4},
  'DIN562-M3':{'profile':'square','file':'FsData/square_nut_def.csv','block':'DIN562def','af_column':'s','height_column':'m','sha256':'63712fad1fbca4b58d77ab3b470a949342ab9c2e18e751a6bf8c642bbae914ef','af_mm':5.5,'height_mm':1.8},
 }

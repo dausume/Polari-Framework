@@ -68,6 +68,25 @@ class NutFieldTests(unittest.TestCase):
         if os.environ.get('NUT_SQUARE_TABLE'):
             b=standard_example('DIN562-M3',source_table_path=os.environ['NUT_SQUARE_TABLE'],handedness='RH',phase_rad=0)
             self.assertEqual((b['af_mm'],b['height_mm']),(5.5,1.8));self.assertEqual(b['source']['sha256'],TABLES['DIN562-M3']['sha256'])
+    def test_thin_hex_pinned_example_and_distinct_finite_caps(self):
+        table=ROOT/'custom/upstream/fasteners-wb-fddd07a/FsData/iso4035def.csv'
+        regular=nut_rows(spec(phase=0),name='regular-comparison')
+        for hand in ['RH','LH']:
+            thin=standard_example('ISO4035-M3',source_table_path=table,handedness=hand,phase_rad=0)
+            self.assertEqual((thin['af_mm'],thin['height_mm'],thin['thread']['pitch_mm']),(5.5,1.8,.5))
+            bundle=nut_rows(thin,name='thin-'+hand)
+            self.assert_field(bundle,[2,0,1.79],True)
+            self.assert_field(bundle,[2,0,1.81],False)
+            self.assert_field(regular,[2,0,1.81],True)
+            for theta in [.17,1.4,3.8]:
+                r=boundary_radius_mm(thin['thread'],theta,.63)
+                for delta in [-.002,.002]:
+                    self.assert_field(bundle,[(r+delta)*math.cos(theta),(r+delta)*math.sin(theta),.63],delta>0)
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'wrong.csv';p.write_text(table.read_text()+'\n')
+            with self.assertRaisesRegex(ValueError,'hash mismatch'):
+                standard_example('ISO4035-M3',source_table_path=p,handedness='RH',phase_rad=0)
+
     def test_refusals_and_no_mutation(self):
         kwargs=dict(profile='hex',size='M3',pitch_mm=.5,af_mm=5.5,height_mm=2.4,phase_rad=0,units='mm',handedness='RH')
         for change in [dict(profile='circle'),dict(af_mm=3),dict(af_mm=True),dict(af_mm=float('nan')),dict(height_mm=0),dict(phase_rad=float('inf')),dict(units='cm'),dict(handedness='right'),dict(pitch_mm=.4)]:
