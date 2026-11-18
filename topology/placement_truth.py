@@ -39,8 +39,9 @@ from polariApiServer.lazy_boot import top_module
 
 
 def _instance_name():
-    return (os.environ.get('POLARI_INSTANCE_NAME')
-            or os.environ.get('POLARI_INSTANCE_ID') or 'local')
+    # tpl-0: one derivation of "who am I" (knob, else the isle origin, else 'local')
+    from topology.topology_self import instance_name
+    return instance_name()
 
 
 def live_module_set(polServer):
@@ -102,6 +103,11 @@ def sync_assignment_row(manager, module, state, source):
             found.notes = f'{source} (dyn-2b row sync)'
         if manager.db is not None:
             manager.db.saveInstanceInDB(found)
+        try:
+            from topology.topology_peering import local_changed
+            local_changed()                  # tpl-2: a module went live / away here; peers hear now
+        except Exception:  # noqa: BLE001
+            pass
         return {'synced': True, 'row': found.name, 'state': state}
     except Exception as exc:
         return {'synced': False, 'reason': f'{type(exc).__name__}: '

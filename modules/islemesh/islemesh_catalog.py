@@ -93,6 +93,21 @@ SEED_CATALOG = [
         'provides_engine': 'cad', 'category': 'engine',
         'source': 'official',
     },
+    {
+        # storage migration (STORAGE-MIGRATION-CONTRACT.md, Isle-Mesh): the app that SERVES a migrated dataset read-only. Its versioned
+        # release (isle-cli/releases/isle-content-host: release.json + docker-compose.yml + nginx.conf) is published by `isle store publish`
+        # into isle-catalog-releases.json; this row is the catalog entry that release attaches to (without it the release is unreachable:
+        # GET /api/islemesh/catalog/isle-content-host answered 404 after release 86, defect 2).
+        'name': 'isle-content-host',
+        'title': 'Isle content host (migrated dataset, read-only)',
+        'description': 'Serves a storage dataset that was migrated off the core, read-only over HTTP (nginx), from the device that now holds it; '
+                       'the storage cutover points the dataset\'s address here. Its health path is /.well-known/isle-storage/current.',
+        'kind': 'mesh-app',
+        'source_ref': 'isle-cli/releases/isle-content-host (versioned release: release.json, docker-compose.yml, nginx.conf)',
+        'service': 'content', 'port': 80,
+        'category': 'infrastructure',   # = release.json (isle-content-host 2026.11.1); the store groups by it
+        'source': 'official',
+    },
     # ti-3a: the hardware engine workers (slice of TEST_ISLE_PLAN) — deploying one binds its
     # consumer through the EngineProviderBinding row, key = provides_engine.
     {
@@ -415,28 +430,29 @@ def install_plan(entry):
     name = entry.get('name', '')
     ref = entry.get('source_ref', '')
     if kind == 'mesh-app':
-        # arbitrary compose/image → the deploy pipeline
-        args = ['isle app deploy %s' % name]
-        # a compose REF is a file path (.yml/.yaml) or a URL;
-        # anything else is an IMAGE (the CLI synthesizes a one-
-        # service compose). 'odoo:16' and 'traefik/whoami:latest'
-        # are both images; 'stack.yml' / 'https://…' are compose.
-        if ref.endswith(('.yml', '.yaml')) or '://' in ref:
-            args.append('--compose %s' % ref)
-        else:
-            args.append('--image %s' % ref)
-        if entry.get('service'):
-            args.append('--service %s' % entry['service'])
-        if entry.get('port'):
-            args.append('--port %d' % entry['port'])
-        if entry.get('domain'):
-            args.append('--domain %s' % entry['domain'])
-        if entry.get('provides_engine'):
-            args.append('--engine %s' % entry['provides_engine'])
-        return {'ok': True, 'steps': [' '.join(args)],
-                'note': 'deploys %s as an .isle app%s' % (
-                    name, ' (+ engine %s)' % entry['provides_engine']
-                    if entry.get('provides_engine') else '')}
+        # A source checkout reference is provenance, not an installable release.
+        # Publication writes only verified immutable manifest descriptors here.
+        import json, os, re
+        from pathlib import Path
+        from urllib.parse import urlsplit
+        try:
+            db = os.environ.get('DATABASE_PATH')
+            if not db:
+                raise ValueError('No release publication directory')
+            index = Path(db).parent / 'isle-catalog-releases.json'
+            release = json.loads(index.read_text())[name]
+            url = urlsplit(release['url'])
+            if (url.scheme != 'https' or not (url.hostname or '').endswith('.isle')
+                    or url.username or url.password or url.fragment
+                    or not re.fullmatch('[a-f0-9]{64}', release['sha256'])
+                    or type(release['size']) is not int or not 0 < release['size'] <= 2*1024*1024):
+                raise ValueError('Invalid published descriptor')
+        except (OSError, ValueError, KeyError, TypeError):
+            return {'ok': False, 'steps': [], 'note':
+                    'A verified versioned release has not been published for this app.'}
+        return {'ok': True, 'protocol': 1, 'release': release,
+                'steps': ['isle store require-protocol 1'],
+                'note': 'The shared store operation resolves and verifies this release, then deploys it locally.'}
     if kind == 'polari-app':
         # ONE command: build + install a native launcher sharing the
         # one polari-shell-core runtime (feels native, §32). The
