@@ -175,3 +175,25 @@ unregistered thread region. The second checks the isolated source square-nut
 swept envelope, controls, strict witnesses and native endpoint optimal bounds.
 It uses `optimalBoundingBox(False,False)`; the ordinary bounding box can include
 loose spline control-point bounds. Neither probe certifies forces or assembly.
+
+Canonical square loading:
+1. `build_slot_loading.py ROOT OUT [--canonical-helper REFERENCE_FILE]` uses
+   root-owned `custom.chassis.slot_loading.validate_contract/sample_motion`.
+   Optional reference loading supports an isolated consumer worktree; no helper
+   implementation is copied into this adapter. Two canonical operations produce
+   144 display frames, no rotation or extrapolation, and nine refusal checks.
+2. `verify_slot_loading.py ROOT OUT [--canonical-helper REFERENCE_FILE]` reimports
+   both source meshes and checks all 144 evaluated poses and every nut vertex
+   against the source-local sweep. It reports strict native-envelope containment
+   separately from a quantified float32 display budget.
+3. Run `check_slot_display_bound.py` with FreeCAD and `CHASSIS_ROOT`. This checks
+   the explicitly enlarged display envelope against the cached isolated beam.
+   It does not alter the canonical native sweep, source meshes or physical fit.
+4. `render_slot_loading.py ROOT OUT [--closeup | --video]` refuses stale/missing
+   reopen or display-envelope evidence. The short video keeps both operation
+   labels and the unchanged overview camera. Stills may use a close-up camera.
+
+The original native sweep has a1e-6mm numerical margin. Blender float32 poses
+can slightly exceed that box, so strict containment is not silently rounded to
+true. The separately checked larger display envelope retains nominal clearance;
+this allowance is not a manufacturing tolerance, contact model or fit certificate.
