@@ -6,13 +6,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from display_labels import label
 from contracts import sha,geometry_digest
 from stage_contracts import load_frame,stage_plan
+from stage_membership import reviewed_plan
 from build_chassis import mesh
 from build_scenes import setup,material,finish_view
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('manual',type=Path);p.add_argument('out',type=Path)
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('manual',type=Path);p.add_argument('out',type=Path);p.add_argument('--membership-review',action='store_true')
     args=p.parse_args(sys.argv[sys.argv.index('--')+1:]);out=args.out;out.mkdir(parents=True,exist_ok=True)
     package,_=load_frame(args.root);plan=stage_plan(args.root,args.manual)
+    if args.membership_review:plan=reviewed_plan(args.root,args.manual,plan)
     scene=setup('Manual stages - appearance only',.49,(0,0,.17),(.48,-.64,.46))
     mats=[material('Early beam display',(.12,.22,.30),.7,.4),material('Late brace display',(.55,.28,.06),.65,.35),material('Support display',(.2,.05,.04),0,.65)]
     records=[]
