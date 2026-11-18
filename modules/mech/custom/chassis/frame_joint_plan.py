@@ -6,11 +6,26 @@ from .frame_hardware_rows import validate as validate_context
 
 
 def build(context, audit):
+    """Pure structural planning only; use build_pinned for file provenance."""
     validate_context(context)
     process.require(context['source']['upstream_master_sha256']==audit['source_sha256'],'source mismatch')
     bindings={x['source_occurrence_key']:x for x in context['geometry_bindings']}
     requirements={x['id']:x for x in context['manual_unplaced_requirements']}
     process.require(len(requirements)==14,'fourteen unplaced requirements required')
+    if 'manual_sha256' in context['source']:
+        process.require(context['source']['manual_sha256']==audit['manual_sha256'],'manual identity mismatch')
+    joints=audit['manual_blind_corner_joints']
+    process.require(len(joints)==14 and {j['id'] for j in joints}==set(requirements),'audit requirement identities mismatch')
+    def pages(records):return [{'page':p['page'],'sha256':p['sha256']} for p in records]
+    for joint in joints:
+        req=requirements[joint['id']]
+        process.require(joint['fastener']=='M3x10 BHCS' and type(joint['count']) is int and joint['count']==1,'audit requirement fastener/count mismatch')
+        process.require(joint['fastener_source_occurrence'] is None and joint['proposed_pose'] is None and joint.get('planned_instance_ref') is None,'audit requirement was promoted')
+        process.require(pages(joint['manual_pages'])==pages(req['manual_pages']) and joint['page_dependencies']==req['page_dependencies'],'audit requirement manual ordering/evidence mismatch')
+        pairs={b['role']:b for b in req['beam_pair']}
+        for role in ['threaded_end_beam','head_capture_and_access_beam']:
+            beam=joint[role];existing=pairs[role]
+            process.require(all(beam[key]==existing[key] for key in ['source_occurrence_key','source_pd','manual_designation']),'audit requirement beam pair mismatch')
     ops=[];facts={};used=set();physical=[];stages=[]
     ns='voron.v02.early-frame.'
     def ref(record):
@@ -89,7 +104,19 @@ def build(context, audit):
 
 
 def build_pinned(context_path, context_sha256, audit_path, audit_sha256):
+    """Verify caller's context anchor AND its existing audit provenance link.
+
+    A caller-supplied audit hash alone is not authority to replace the audit
+    already used to construct the source context. Old frozen context packages
+    carry this link in source_evidence; new builders also store it in source.
+    """
     def read(path,pin):
         raw=Path(path).read_bytes();process.require(hashlib.sha256(raw).hexdigest()==pin,'input hash mismatch');return json.loads(raw)
-    out=build(read(context_path,context_sha256),read(audit_path,audit_sha256))
-    out['input_pins']={'context_sha256':context_sha256,'audit_sha256':audit_sha256};return out
+    context=read(context_path,context_sha256)
+    links=[r['sha256'] for r in context.get('source_evidence',[]) if Path(r['path']).name=='JOINT-AUDIT.json']
+    if context.get('source',{}).get('joint_audit_sha256'):links.append(context['source']['joint_audit_sha256'])
+    process.require(bool(links) and len(set(links))==1,'context requires one consistent trusted audit crosslink')
+    process.require(audit_sha256==links[0],'audit hash differs from trusted context audit crosslink')
+    out=build(context,read(audit_path,audit_sha256))
+    out['input_pins']={'context_sha256':context_sha256,'audit_sha256':audit_sha256,'context_audit_crosslink_verified':True}
+    return out

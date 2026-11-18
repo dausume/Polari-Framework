@@ -65,4 +65,37 @@ class FrameHardwareRowsTests(unittest.TestCase):
             for path,rec in json.loads((root/'MANIFEST.json').read_text())['files'].items():base._asset(root,dict(path=path,sha256=rec['sha256']))
             self.assertTrue(all(x['world_mesh']['units']=='mm' and not x['collision_approved'] for x in b['geometry_bindings'][-8:]))
 
+
+    def test_quantity_variant_and_requirement_invariants(self):
+        alterations=[
+            lambda b:b['rows']['MechPartInstance'][0].update(quantity=2),
+            lambda b:b['rows']['PartComponentDefinition'][0].update(quantity=True),
+            lambda b:b['rows']['MechPartVariant'].pop(),
+            lambda b:b['counts'].update(variant_definitions=999),
+            lambda b:b['rows']['MechPartInstance'][0].update(variant_ref='missing-variant'),
+            lambda b:b['manual_unplaced_requirements'][0].update(count_in_this_manual_scope=9),
+            lambda b:b['manual_unplaced_requirements'][0].update(count_in_this_manual_scope=True),
+            lambda b:b['manual_unplaced_requirements'][0].update(candidate_variant_ref='iso7380-1-M2x99'),
+            lambda b:b['manual_unplaced_requirements'][1].update(id=b['manual_unplaced_requirements'][0]['id'])]
+        for alter in alterations:
+            b=copy.deepcopy(self.bundle);alter(b)
+            with self.assertRaises(ValueError):validate(b)
+        old=copy.deepcopy(self.old);old['rows']['MechPartInstance'][0]['quantity']=2
+        with self.assertRaisesRegex(ValueError,'quantity'):merge(old,self.inventory,self.audit,self.selected)
+
+    def test_empty_manifests_and_unlisted_assets_refused(self):
+        import shutil
+        from .frame_hardware_rows import _manifest_asset
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            for name,files in [('late-support-rows',['ROWS.json']),('early-frame-hardware-source',['INVENTORY.json']),('early-frame-joint-audit',['JOINT-AUDIT.json','SOURCE-HARDWARE-8.json'])]:
+                d=root/name;d.mkdir()
+                for file in files:shutil.copy2(self.root/name/file,d/file)
+                (d/'MANIFEST.json').write_text('{"files":{}}')
+            with self.assertRaisesRegex(ValueError,'missing from manifest'):
+                build(base_dir=root/'late-support-rows',base_manifest_sha256=base._sha(root/'late-support-rows/MANIFEST.json'),hardware_dir=root/'early-frame-hardware-source',hardware_manifest_sha256=base._sha(root/'early-frame-hardware-source/MANIFEST.json'),joint_dir=root/'early-frame-joint-audit',joint_manifest_sha256=base._sha(root/'early-frame-joint-audit/MANIFEST.json'))
+            asset=root/'exists.stl';asset.write_bytes(b'present but not pinned');record={'path':'exists.stl','sha256':base._sha(asset)}
+            with self.assertRaisesRegex(ValueError,'missing from manifest'):_manifest_asset(root,{},record)
+            with self.assertRaisesRegex(ValueError,'manifest hash mismatch'):_manifest_asset(root,{'exists.stl':{'sha256':'0'*64}},record)
+
 if __name__=='__main__':unittest.main()

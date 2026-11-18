@@ -8,9 +8,38 @@ EXTENSION_SCHEMA='polari.frame-hardware-source-extension.v1'
 NOTE='Exact original source hardware pose, not certified seated fit; source B/nut overlap remains. No procurement or physics approval.'
 
 
+def _scope(bundle, count, variants_count):
+    """Structural source-count invariants, independent of file provenance."""
+    rows=bundle['rows'];bindings=bundle['geometry_bindings'];counts=bundle['counts']
+    _require(type(counts['unique_source_occurrences']) is int and counts['unique_source_occurrences']==count,'source occurrence count mismatch')
+    _require(type(counts['variant_definitions']) is int and counts['variant_definitions']==variants_count,'source variant count mismatch')
+    variants={v['name']:v for v in rows['MechPartVariant']}
+    _require(len(variants)==len(rows['MechPartVariant'])==variants_count,'missing/duplicate source variant')
+    _require(len(rows['MechPartInstance'])==len(rows['PartComponentDefinition'])==len(bindings)==count,'source row counts disagree')
+    for cls in ['MechPartInstance','PartComponentDefinition']:
+        _require(all(type(x['quantity']) is int and x['quantity']==1 for x in rows[cls]),'source row quantity must be integer1')
+    _require(all(i['variant_ref'] in variants for i in rows['MechPartInstance']),'unresolved source variant reference')
+    pds=set()
+    for b in bindings:
+        pd=b['source_pd'];_require(type(pd) is int,'source PD must be integer')
+        pds.add(pd);name='voron-v02-exact-source-pd'+str(pd)
+        _require(b['variant_ref']==name and name in variants and variants[name]['size_key']==str(pd),'source PD/variant identity mismatch')
+        _require(type(b['source_occurrence_count']) is int and b['source_occurrence_count']==1,'source binding quantity must be integer1')
+    _require(len(pds)==variants_count,'source PD count disagrees with variants')
+
+
+def _manifest_asset(root, files, record):
+    """Consumed files must belong to the verified manifest, not merely exist."""
+    relative=record['path'];_require(relative in files,'consumed asset missing from manifest: '+relative)
+    entry=files[relative];digest=entry['sha256'] if isinstance(entry,dict) else entry
+    _require(digest==record['sha256'],'consumed asset manifest hash mismatch: '+relative)
+    return base._asset(root,record)
+
+
 def merge(bundle, inventory, audit, selected):
     """Pure merge after package hash verification; preserves all original canonical refs."""
     base.validate(bundle)
+    _scope(bundle,123,50)
     _require(bundle['counts']['unique_source_occurrences']==123 and len(bundle['geometry_bindings'])==123,'expected frozen123 base')
     _require(bundle['source']['upstream_master_sha256']==inventory['upstream_source_sha256']==audit['source_sha256']==selected['source_sha256']==base.SOURCE_SHA,'upstream source mismatch')
     original={x['source_occurrence_key']:x for x in bundle['geometry_bindings']}
@@ -52,7 +81,7 @@ def merge(bundle, inventory, audit, selected):
     requirements=[];allkeys={x['source_occurrence_key']:x for x in bindings}
     joints=audit['manual_blind_corner_joints'];_require(len(joints)==14 and len({j['id'] for j in joints})==14,'expected fourteen distinct manual requirements')
     for joint in joints:
-        _require(joint['fastener']=='M3x10 BHCS' and joint['count']==1 and joint['fastener_source_occurrence'] is None and joint['proposed_pose'] is None,'manual requirement must remain unplaced and source-absent')
+        _require(joint['fastener']=='M3x10 BHCS' and type(joint['count']) is int and joint['count']==1 and joint['fastener_source_occurrence'] is None and joint['proposed_pose'] is None,'manual requirement must remain unplaced and source-absent')
         pair=[]
         for role in ['threaded_end_beam','head_capture_and_access_beam']:
             b=joint[role];k=b['source_occurrence_key'];_require(k in allkeys and allkeys[k]['source_pd']==b['source_pd'],'manual beam identity mismatch')
@@ -69,24 +98,43 @@ def merge(bundle, inventory, audit, selected):
 
 def validate(bundle):
     base.validate(bundle)
+    _scope(bundle,131,52)
     _require(bundle['extension_schema']==EXTENSION_SCHEMA and bundle['context_revision']==2,'wrong extension revision')
     _require(len(bundle['geometry_bindings'])==bundle['counts']['unique_source_occurrences']==131,'expected source131')
     rows=bundle['rows'];members=json.loads(rows['CompositionNode'][0]['members_json'])
     _require(len(members)==131 and len({m['ref'] for m in members})==131,'duplicate/missing composition members')
-    _require({m['ref'] for m in members}=={x['name'] for x in rows['PartComponentDefinition']} and all(m['quantity']==1 for m in members),'composition quantity/reference mismatch')
-    req=bundle['manual_unplaced_requirements'];_require(len(req)==14,'missing manual requirements')
+    _require({m['ref'] for m in members}=={x['name'] for x in rows['PartComponentDefinition']} and all(type(m['quantity']) is int and m['quantity']==1 for m in members),'composition quantity/reference mismatch')
+    req=bundle['manual_unplaced_requirements'];_require(len(req)==14 and len({x['id'] for x in req})==14,'missing/duplicate manual requirements')
+    indexed={b['source_occurrence_key']:b for b in bundle['geometry_bindings']}
+    for requirement in req:
+        _require(type(requirement['count_in_this_manual_scope']) is int and requirement['count_in_this_manual_scope']==1,'manual requirement count must be integer1')
+        _require(requirement['candidate_variant_ref']=='iso7380-1-M3x10' and requirement['classification']=='manual-missing-source-fastener-requirement','manual requirement candidate/classification mismatch')
+        _require(type(requirement['new_canonical_instances']) is int and requirement['new_canonical_instances']==0 and requirement['physical_fit_verified'] is False,'manual requirement cannot imply physical completion')
+        pair=requirement['beam_pair'];_require(len(pair)==2 and {b['role'] for b in pair}=={'threaded_end_beam','head_capture_and_access_beam'} and len({b['source_occurrence_key'] for b in pair})==2,'invalid manual beam pair')
+        for beam in pair:
+            actual=indexed.get(beam['source_occurrence_key'])
+            _require(actual is not None and type(beam['source_pd']) is int and actual['source_pd']==beam['source_pd'] and actual['instance_ref']==beam['instance_ref'],'manual requirement beam identity mismatch')
     _require(all(x['placement'] is None and x['installed_instance_ref'] is None and x['new_canonical_instances']==0 for x in req),'manual requirements cannot become placed instances')
     return True
 
 
 def build(*,base_dir,base_manifest_sha256,hardware_dir,hardware_manifest_sha256,joint_dir,joint_manifest_sha256):
     br,hr,jr=[Path(p).resolve() for p in [base_dir,hardware_dir,joint_dir]]
-    for root,pin in [(br,base_manifest_sha256),(hr,hardware_manifest_sha256),(jr,joint_manifest_sha256)]:base._manifest(root,'MANIFEST.json',pin)
+    manifests={root:base._manifest(root,'MANIFEST.json',pin) for root,pin in [(br,base_manifest_sha256),(hr,hardware_manifest_sha256),(jr,joint_manifest_sha256)]}
+    for root,names in [(br,['ROWS.json']),(hr,['INVENTORY.json']),(jr,['JOINT-AUDIT.json','SOURCE-HARDWARE-8.json'])]:
+        for name in names:_manifest_asset(root,manifests[root],{'path':name,'sha256':_sha(root/name)})
     bundle=json.loads((br/'ROWS.json').read_text());inventory=json.loads((hr/'INVENTORY.json').read_text())
     audit=json.loads((jr/'JOINT-AUDIT.json').read_text());selected=json.loads((jr/'SOURCE-HARDWARE-8.json').read_text())
     _require(inventory['inputs']['early-frame-joint-audit/SOURCE-HARDWARE-8.json']==_sha(jr/'SOURCE-HARDWARE-8.json'),'hardware selection pin mismatch')
     _require(inventory['inputs']['late-support-rows/ROWS.json']==_sha(br/'ROWS.json')==audit['inputs']['late-support-rows/ROWS.json'],'frozen base identity mismatch')
+    for binding in bundle['geometry_bindings']:
+        _manifest_asset(br,manifests[br],binding['world_mesh'])
+        if binding['local_native']:_manifest_asset(br,manifests[br],binding['local_native']['asset'])
+    for occurrence in inventory['occurrences']:_manifest_asset(hr,manifests[hr],occurrence['world_mesh'])
+    for definition in inventory['definitions']:_manifest_asset(hr,manifests[hr],definition['local_step'])
     out=merge(bundle,inventory,audit,selected)
+    out['source']['joint_audit_sha256']=_sha(jr/'JOINT-AUDIT.json')
+    out['source']['manual_sha256']=audit['manual_sha256']
     out['source'].update(base123_manifest_sha256=base_manifest_sha256,early_hardware_manifest_sha256=hardware_manifest_sha256,joint_audit_manifest_sha256=joint_manifest_sha256)
     out['roots']={**{k:str(br) for k in bundle['roots']},'early-hardware':str(hr)}
     out['_export_sources']={'base':str(br),'hardware':str(hr),'joint':str(jr)}

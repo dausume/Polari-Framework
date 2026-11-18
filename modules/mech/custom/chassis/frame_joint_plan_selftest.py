@@ -39,4 +39,28 @@ class FrameJointPlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):build(c,self.audit)
         with self.assertRaisesRegex(ValueError,'hash'):build_pinned(self.root/'frame-hardware-rows/ROWS.json','0'*64,self.root/'early-frame-joint-audit/JOINT-AUDIT.json','0'*64)
 
+
+    def test_audit_requirement_crosschecks(self):
+        for mode in ['pair','count','fastener','page','dependencies']:
+            a=copy.deepcopy(self.audit);j=a['manual_blind_corner_joints'][0]
+            if mode=='pair':j['head_capture_and_access_beam']=copy.deepcopy(a['manual_blind_corner_joints'][1]['head_capture_and_access_beam'])
+            if mode=='count':j['count']=9
+            if mode=='fastener':j['fastener']='M2x99'
+            if mode=='page':j['manual_pages'][1]['page']=66
+            if mode=='dependencies':j['page_dependencies']=[]
+            with self.subTest(mode=mode),self.assertRaises(ValueError):build(self.context,a)
+    def test_pinned_context_audit_crosslink(self):
+        import tempfile,hashlib
+        sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        context=self.root/'frame-hardware-rows/ROWS.json';audit=self.root/'early-frame-joint-audit/JOINT-AUDIT.json'
+        original=build_pinned(context,sha(context),audit,sha(audit));self.assertTrue(original['input_pins']['context_audit_crosslink_verified'])
+        with tempfile.TemporaryDirectory() as temp:
+            bad=Path(temp)/'audit.json';a=copy.deepcopy(self.audit);a['manual_sha256']='0'*64
+            a['manual_blind_corner_joints'][0]['head_capture_and_access_beam']=copy.deepcopy(a['manual_blind_corner_joints'][1]['head_capture_and_access_beam'])
+            bad.write_text(json.dumps(a))
+            with self.assertRaisesRegex(ValueError,'trusted context audit crosslink'):build_pinned(context,sha(context),bad,sha(bad))
+            c=copy.deepcopy(self.context);c['source_evidence']=[r for r in c['source_evidence'] if Path(r['path']).name!='JOINT-AUDIT.json'];c['source'].pop('joint_audit_sha256',None)
+            unlinked=Path(temp)/'context.json';unlinked.write_text(json.dumps(c))
+            with self.assertRaisesRegex(ValueError,'trusted audit crosslink'):build_pinned(unlinked,sha(unlinked),audit,sha(audit))
+
 if __name__=='__main__':unittest.main()
