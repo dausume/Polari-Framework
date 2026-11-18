@@ -160,3 +160,18 @@ choose a slot pose, prescribe insertion or establish fit/torque.
 Stage planning now reads the authoritative root `ASSEMBLY-ROADMAP.json`.
 Earlier artifacts retain their original input hashes; rebuild changed inputs
 into a new artifact directory rather than overwriting a frozen review snapshot.
+
+`build_stages.py ... --membership-review` verifies every source/page hash in
+`stage-membership-review.json`, then applies resolved E/B source memberships to
+preparation-group displays. Temporary H identity becomes known while temporary
+poses stay null and hidden. Use a new directory such as `econ-stages-v2`; the
+review binds the frozen original STAGES file. Membership resolution is not an
+installation trajectory or completion claim.
+
+FreeCAD probes `check_nut_representations.py` and `check_slot_envelope.py` use
+`CHASSIS_ROOT` and write only owned review artifacts. The first compares selected
+native nut exterior corner points to actual final math fields, away from the
+unregistered thread region. The second checks the isolated source square-nut
+swept envelope, controls, strict witnesses and native endpoint optimal bounds.
+It uses `optimalBoundingBox(False,False)`; the ordinary bounding box can include
+loose spline control-point bounds. Neither probe certifies forces or assembly.
