@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 
 PIN = 'fddd07af422b7d3a69098b32333711c5eeae184c'
-PHYSICAL = {'ISO7380-1', 'ISO4762', 'ISO4032', 'DIN562'}
+PHYSICAL = {'ISO7380-1', 'ISO4762', 'ISO4032', 'ISO4035', 'DIN562'}
 
 
 def sha(path):

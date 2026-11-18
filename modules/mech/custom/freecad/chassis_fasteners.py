@@ -86,7 +86,7 @@ def build(out, wb):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     tables = {name: dict(zip(FsTitles[name], FsData[name]['M3']))
-              for name in ('ISO7380-1def', 'ISO4032def', 'ScrewTapdef', 'DIN562def')}
+              for name in ('ISO7380-1def', 'ISO4032def', 'ISO4035def', 'ScrewTapdef', 'DIN562def')}
     assert tables['ISO7380-1def']['P'] == .5
     tables_m2 = {name: dict(zip(FsTitles[name], FsData[name]['M2']))
                  for name in ('ISO4762def', 'ISO4032def')}
@@ -110,7 +110,8 @@ def build(out, wb):
              ('iso7380-1-M3x8', 'ISO7380-1', 'M3', 8),
              ('iso4762-M2x6', 'ISO4762', 'M2', 6),
              ('iso4032-M2', 'ISO4032', 'M2', None),
-             ('din562-M3', 'DIN562', 'M3', None)]
+             ('din562-M3', 'DIN562', 'M3', None),
+             ('iso4035-M3', 'ISO4035', 'M3', None)]
     default = [c[0] for c in cases[:4]] + ['coupon-M3x0.5-8x8x6']
     selected = set(os.environ.get('CHASSIS_FASTENERS_CASES', ','.join(default)).split(','))
     allowed = {c[0] for c in cases} | {'coupon-M3x0.5-8x8x6'}
@@ -136,7 +137,7 @@ def build(out, wb):
         obj.Thread = True
         if hasattr(obj, 'LeftHanded'):
             obj.LeftHanded = False
-        role = 'internal-threaded nominal nut' if wb_type in ('ISO4032', 'DIN562') else ('nominal internal-thread cutter, not a fluted tap' if wb_type == 'ScrewTap' else 'external-threaded nominal screw')
+        role = 'internal-threaded nominal nut' if wb_type in ('ISO4032', 'ISO4035', 'DIN562') else ('nominal internal-thread cutter, not a fluted tap' if wb_type == 'ScrewTap' else 'external-threaded nominal screw')
         annotate(obj, identity, role)
         doc.recompute()
         assert obj.Type == wb_type and obj.Thread
@@ -153,7 +154,7 @@ def build(out, wb):
             dk = table['dk'] if wb_type == 'ISO7380-1' else table['dk_max']
             assert abs((b[3] - b[0]) - dk) < 1e-4
             rec['pitch_probe'] = pitch_probe(shape, -length, 0, nominal_diameter, pitch)
-        elif wb_type in ('ISO4032', 'DIN562'):
+        elif wb_type in ('ISO4032', 'ISO4035', 'DIN562'):
             assert abs((b[5] - b[2]) - table['m']) < 1e-5
             if wb_type == 'DIN562':
                 assert max(abs(b[i + 3] - b[i] - table['s']) for i in (0, 1)) < 1e-5
