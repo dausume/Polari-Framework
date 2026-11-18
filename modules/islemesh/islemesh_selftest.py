@@ -318,6 +318,18 @@ def main():
           'names the consumer',
           not bound and to == 'topology' and 'not present' in note,
           f'{bound} {to!r} {note!r}')
+    # pol-core 2026-11-06: a FRESH live server has the class registered
+    # (objectTyping) but no objectTables key until its first row - the
+    # first engine must bind there, not wait forever.
+    fresh = type('M', (), {'objectTables': {}, 'idList': [], 'objectTyping': [
+        type('T', (), {'className': 'EngineProviderBinding'})()]})()
+    first = {}
+    bound, to, note = bind_engine(fresh, 'board-engines', 'board', 'https://board-engines.isle',
+                                  lambda row: first.__setitem__(getattr(row, 'name', ''), row))
+    check('first engine on a fresh server (class registered, table empty) binds its row',
+          bound and to == 'EngineProviderBinding:board'
+          and getattr(first.get('board'), 'url', '') == 'https://board-engines.isle',
+          f'{bound} {to!r} {note!r}')
 
     # ---- ai-3: the reasoning binder ----------------------------------
     # NEVER exercise the real set_active here — in-container this
@@ -402,14 +414,23 @@ def main():
     check('seed catalog is never mock',
           all(not e.get('is_mock') for e in SEED_CATALOG))
     by_name = {e['name']: e for e in SEED_CATALOG}
-    mesh = install_plan(by_name['whoami'])
-    check('mesh-app plan calls isle app deploy',
-          mesh['ok'] and 'isle app deploy whoami' in mesh['steps'][0]
-          and '--image traefik/whoami' in mesh['steps'][0])
-    odoo = install_plan(by_name['odoo'])
-    check('engine app plan: image ref + --engine business-ops',
-          '--image odoo:16' in odoo['steps'][0]
-          and '--engine business-ops' in odoo['steps'][0])
+    ch = by_name.get('isle-content-host') or {}
+    check('defect 2 (release 86): isle-content-host has a catalog entry (mesh-app, service content:80, category infrastructure as its release.json says) for its published release to attach to',
+          ch.get('kind') == 'mesh-app' and ch.get('service') == 'content' and ch.get('port') == 80 and ch.get('source') == 'official'
+          and ch.get('category') == 'infrastructure')
+    import os, tempfile
+    from pathlib import Path
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as directory:
+        with patch.dict(os.environ, {'DATABASE_PATH':str(Path(directory)/'db.sqlite')}):
+            unpublished=install_plan(by_name['whoami'])
+            check('unpublished source refs are not installable',not unpublished['ok'] and not unpublished['steps'])
+            release={'url':'https://apt.isle/catalog/fixture/v1/manifest.json','sha256':'a'*64,'size':1024}
+            Path(directory,'isle-catalog-releases.json').write_text(json.dumps({n:release for n,e in by_name.items() if e['kind']=='mesh-app'}))
+            published={n:install_plan(e) for n,e in by_name.items() if e['kind']=='mesh-app'}
+    mesh=published['whoami'];odoo=published['odoo']
+    check('unrelated mesh apps share verified artifact protocol',mesh['ok'] and odoo['ok'] and mesh['protocol']==odoo['protocol']==1)
+    check('old clients fail protocol guard instead of claiming empty install',mesh['steps']==['isle store require-protocol 1'])
     # ti-3a: the hardware engine workers are isle apps
     hw = {'board-engines': ('docker-compose.board-engines.yml', 'board-engines', 9830, 'board'),
           'formal-engines': ('docker-compose.formal-engines.yml', 'formal-engines', 9840, 'formal'),
@@ -419,13 +440,10 @@ def main():
           'scope-engines': ('docker-compose.scope-engines.yml', 'scope-engines', 9880, 'scope')}    # osc-5
     for hname, (ref, svc, port, eng) in hw.items():
         e = by_name.get(hname, {})
-        step = (install_plan(e)['steps'] or [''])[0] if e else ''
-        check('ti-3a: %s tile = mesh-app / engine / %s, plan = isle app deploy --compose %s --service %s --port %d --engine %s'
-              % (hname, eng, ref, svc, port, eng),
-              e.get('kind') == 'mesh-app' and e.get('category') == 'engine' and e.get('source') == 'official'
-              and e.get('provides_engine') == eng
-              and step.startswith('isle app deploy %s ' % hname) and '--compose %s' % ref in step
-              and '--service %s' % svc in step and '--port %d' % port in step and step.rstrip().endswith('--engine %s' % eng), step)
+        plan=published.get(hname,{})
+        check('ti-3a: %s retains hardware engine identity and uses a published release' % hname,
+              e.get('kind')=='mesh-app' and e.get('category')=='engine' and e.get('source')=='official'
+              and e.get('provides_engine')==eng and plan.get('ok') and plan.get('release')==release)
     check('ti-3a: esp tile says it is the QEMU-based worker', 'QEMU' in by_name['esp-engines']['description'])
     from islemesh.custom.islemesh_engines import _BINDERS
     check('ti-3a: every hardware tile engine key has a binder (the binding row is the wiring)',
@@ -708,6 +726,192 @@ def main():
           and 'replicated' in PLACEMENTS)
     check('mock banner is loud and self-describing',
           'MOCK NETWORK' in MOCK_BANNER)
+
+    # ---- fix 11 (econ Claude, 2026-11-06): the registry CONSUMER ------------
+    # sync_from_registry pulls the isle core's /api/islemesh/engines and binds through the
+    # same binder as ingest/engine. Nothing here touches the network: fetch is a stub.
+    from islemesh.custom.islemesh_engines import (
+        sync_from_registry, record_engine, REGISTRY_MARK, REGISTRY_KNOB)
+
+    def live_mgr():
+        m = type('M', (), {'objectTables': {}, 'idList': [], 'objectTyping': [
+            type('T', (), {'className': 'EngineProviderBinding'})()]})()
+        return m
+
+    def table_save(m):  # stands in for the DB: rows land in objectTables by class + name
+        def save(row):
+            m.objectTables.setdefault(type(row).__name__, {})[getattr(row, 'name', '')] = row
+        return save
+
+    r0 = sync_from_registry(live_mgr(), 'boot', env={})
+    check('fix 11: knob unset -> ok, words say so, nothing pulled',
+          r0['ok'] and 'ISLE_CORE_API unset' in r0['words'] and r0['seen'] == 0, r0['words'])
+    check('fix 11: the knob is the agreed name', REGISTRY_KNOB == 'ISLE_CORE_API')
+
+    m1 = live_mgr()
+    r1 = sync_from_registry(m1, 'boot', save=table_save(m1), env={'ISLE_CORE_API': 'https://api.polari.isle/'},
+                            fetch=lambda origin: (None, 'registry unreachable at %s: URLError: boom' % origin))
+    check('fix 11: an outage is ok=False with words, nothing bound, boot not stopped',
+          r1['ok'] is False and 'unreachable' in r1['words'] and not m1.objectTables.get('EngineProviderBinding'),
+          r1['words'])
+    check('fix 11: origin is normalised without the trailing slash', r1['origin'] == 'https://api.polari.isle')
+
+    registry = [
+        {'name': 'board-engines@board', 'app': 'board-engines', 'provides': 'board',
+         'url': 'https://board-engines.isle', 'bound': True, 'bound_to': '', 'note': '', 'is_mock': False},
+        {'name': 'fake@scope', 'app': 'fake', 'provides': 'scope', 'url': 'https://fake.isle',
+         'is_mock': True},
+        {'name': 'half@cad', 'app': 'half', 'provides': 'cad', 'url': ''},
+    ]
+    m2 = live_mgr(); save2 = table_save(m2)
+    r2 = sync_from_registry(m2, 'boot', save=save2, env={'ISLE_CORE_API': 'https://api.polari.isle'},
+                            fetch=lambda origin: (registry, ''))
+    binding = (m2.objectTables.get('EngineProviderBinding') or {}).get('board')
+    engine = (m2.objectTables.get('IsleEngine') or {}).get('board-engines@board')
+    check('fix 11: a real registry entry binds through the SAME binder as ingest/engine',
+          r2['ok'] and len(r2['bound']) == 1 and r2['bound'][0]['bound_to'] == 'EngineProviderBinding:board'
+          and binding is not None and getattr(binding, 'url', '') == 'https://board-engines.isle', r2['words'])
+    check('fix 11: ... and records the IsleEngine row, marked as registry-sourced',
+          engine is not None and getattr(engine, 'bound', False) and getattr(engine, 'url', '') == 'https://board-engines.isle'
+          and getattr(engine, 'notes', '').startswith(REGISTRY_MARK))
+    check('fix 11: a missing device field (installed core80 backend) stays unknown, never a guessed host',
+          getattr(engine, 'device_name', '') == 'unknown' and r2['bound'][0]['device'] == 'unknown')
+    check('fix 11: a mock entry is skipped, never bound, never recorded',
+          r2['skipped_mock'] == ['fake@scope'] and 'fake@scope' not in (m2.objectTables.get('IsleEngine') or {})
+          and 'scope' not in (m2.objectTables.get('EngineProviderBinding') or {}))
+    check('fix 11: an entry lacking a url is reported UNCERTAIN (binding preserved), never bound',
+          any(u['engine'] == 'half@cad' and 'lacks url' in u['note'] for u in r2['uncertain'])
+          and 'cad' not in (m2.objectTables.get('EngineProviderBinding') or {}))
+    check('fix 11: words summarise the pull, and an incomplete entry makes the snapshot non-authoritative',
+          r2['words'].startswith('3 listed, 1 bound, 0 unbound, 1 mock skipped, 0 retired, 1 uncertain, 0 failed')
+          and r2['authoritative'] is False and 'not authoritative' in r2['words'], r2['words'])
+    # a direct ingest (no registry mark) must never be retired by a pull that does not list it
+    record_engine(m2, save2, 'hand', 'msci', 'http://msci.isle:9500', 'pol-core', True,
+                  'EngineProviderBinding:msci', 'wired by ingest')
+    m2.objectTables['EngineProviderBinding']['msci'] = type('B', (), {'name': 'msci', 'url': 'http://msci.isle:9500'})()
+    r3 = sync_from_registry(m2, 'refresh', save=save2, delete=lambda row: None,
+                            env={'ISLE_CORE_API': 'https://api.polari.isle'}, fetch=lambda origin: ([], ''))
+    engine = m2.objectTables['IsleEngine']['board-engines@board']
+    check('fix 11: an entry the registry no longer lists is retired: row unbound, binding dropped',
+          r3['retired'] == ['board-engines@board'] and not getattr(engine, 'bound', True)
+          and 'retired:' in getattr(engine, 'notes', '')
+          and 'board' not in m2.objectTables['EngineProviderBinding'], r3['words'])
+    check('fix 11: a row from a direct ingest is NOT retired by the registry pull',
+          'msci' in m2.objectTables['EngineProviderBinding']
+          and getattr(m2.objectTables['IsleEngine']['hand@msci'], 'bound', False))
+    r4 = sync_from_registry(m2, 'refresh', save=save2, delete=lambda row: None,
+                            env={'ISLE_CORE_API': 'https://api.polari.isle'}, fetch=lambda origin: ([], ''))
+    check('fix 11: a second empty pull retires nothing again (idempotent)', r4['retired'] == [])
+    # a binding someone set by hand to ANOTHER url is never clobbered by a retirement
+    from islemesh.custom.islemesh_engines import retire_binding
+    m2.objectTables['EngineProviderBinding']['board'] = type('B', (), {'name': 'board', 'url': 'https://elsewhere.isle'})()
+    check('fix 11: retire_binding leaves a binding that points elsewhere alone',
+          retire_binding(m2, 'board', 'https://board-engines.isle') == 'absent'
+          and 'board' in m2.objectTables['EngineProviderBinding'])
+
+    # ---- Codex review controls 2026-11-06 (BUILD-OWNER-REVIEW): the two reproduced defects ----
+    def seeded():
+        m = live_mgr(); sv = table_save(m)
+        sync_from_registry(m, 'boot', save=sv, env={'ISLE_CORE_API': 'https://api.polari.isle'},
+                           fetch=lambda o: ([{'app': 'worker', 'provides': 'board', 'url': 'https://worker.isle'}], ''))
+        return m, sv
+    m5, sv5 = seeded()
+    r5 = sync_from_registry(m5, 'refresh', save=sv5, env={'ISLE_CORE_API': 'https://api.polari.isle'},
+                            fetch=lambda o: ([{'app': 'worker', 'provides': 'board', 'url': ''}], ''))
+    check('review 1: a known engine returned WITHOUT a url is uncertain, NOT retired; its binding stays',
+          r5['ok'] and r5['retired'] == [] and r5['authoritative'] is False
+          and any(u['engine'] == 'worker@board' for u in r5['uncertain'])
+          and 'board' in m5.objectTables['EngineProviderBinding']
+          and getattr(m5.objectTables['IsleEngine']['worker@board'], 'bound', False), r5['words'])
+    m5b, sv5b = seeded()
+    r5b = sync_from_registry(m5b, 'refresh', save=sv5b, env={'ISLE_CORE_API': 'https://api.polari.isle'},
+                             fetch=lambda o: (['not-an-object', {'app': 'other', 'provides': 'cad', 'url': 'https://c.isle'}], ''))
+    check('review 1b: a non-object entry anywhere makes the snapshot non-authoritative: nothing retired',
+          r5b['retired'] == [] and 'board' in m5b.objectTables['EngineProviderBinding']
+          and any('not an object' in u['note'] for u in r5b['uncertain']), r5b['words'])
+    m5c, sv5c = seeded()
+    r5c = sync_from_registry(m5c, 'refresh', save=sv5c, env={'ISLE_CORE_API': 'https://api.polari.isle'},
+                             fetch=lambda o: ([{'app': 'worker', 'provides': 'board', 'url': 'ftp://worker.isle'}], ''))
+    check('review 1c: a malformed url is uncertain too; the https binding is kept',
+          r5c['retired'] == [] and getattr(m5c.objectTables['EngineProviderBinding']['board'], 'url', '') == 'https://worker.isle')
+    m6, sv6 = seeded()
+    def fail_delete(row): raise RuntimeError('database write failed')
+    r6 = sync_from_registry(m6, 'refresh', save=sv6, delete=fail_delete, env={'ISLE_CORE_API': 'https://api.polari.isle'},
+                            fetch=lambda o: ([], ''))
+    check('review 2: a failed durable delete is NOT a retirement: ok False, failed names it, binding kept, row still bound',
+          r6['ok'] is False and r6['retired'] == [] and any(f['engine'] == 'worker@board' and 'database write failed' in f['note'] for f in r6['failed'])
+          and 'board' in m6.objectTables['EngineProviderBinding']
+          and getattr(m6.objectTables['IsleEngine']['worker@board'], 'bound', False), r6['words'])
+    m6b, sv6b = seeded()
+    ok_delete = lambda row: None
+    r6b = sync_from_registry(m6b, 'refresh', save=sv6b, delete=ok_delete, env={'ISLE_CORE_API': 'https://api.polari.isle'},
+                             fetch=lambda o: ([], ''))
+    check('review 2b: with a working delete the authoritative empty list retires it (durable first, then memory)',
+          r6b['ok'] and r6b['retired'] == ['worker@board'] and 'board' not in m6b.objectTables['EngineProviderBinding'])
+    m7 = live_mgr()
+    def failing_save(row): raise RuntimeError('disk full')
+    r7 = sync_from_registry(m7, 'boot', save=failing_save, env={'ISLE_CORE_API': 'https://api.polari.isle'},
+                            fetch=lambda o: ([{'app': 'worker', 'provides': 'board', 'url': 'https://worker.isle'}], ''))
+    check('review 2c: a bind whose rows cannot be persisted is reported in failed (ok False), not in bound',
+          r7['ok'] is False and r7['bound'] == [] and any('disk full' in f['note'] for f in r7['failed']), r7['words'])
+
+    # ---- live blocker 2026-11-06 (Codex core boot log: NameError os): the PRODUCTION DEFAULTS must run ----
+    # Every earlier case injected env= and fetch=, so registry_origin()'s os.environ path and fetch_registry()'s
+    # json decode never executed. These cases mock ONLY the HTTP boundary (polariApiServer.outbound.http_request).
+    import os as _os
+    from islemesh.custom.islemesh_engines import registry_origin, fetch_registry
+    from polariApiServer import outbound as _outbound
+    _saved_env = _os.environ.get('ISLE_CORE_API'); _saved_http = _outbound.http_request
+    try:
+        _os.environ.pop('ISLE_CORE_API', None)
+        check('defaults: registry_origin() reads the real environment (unset -> empty)', registry_origin() == '')
+        _os.environ['ISLE_CORE_API'] = 'https://api.polari.isle/'
+        check('defaults: registry_origin() reads the real environment (set -> origin, no trailing slash)',
+              registry_origin() == 'https://api.polari.isle')
+
+        class _Resp:
+            def __init__(self, body): self._b = body
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return self._b
+        calls = []
+        def fake_http(kind, name, method, url, **kw):
+            calls.append((kind, method, url, kw.get('lib'), kw.get('timeout')))
+            return _Resp(b'{"ok": true, "engines": [{"name": "board-engines@board", "app": "board-engines", "provides": "board", "url": "https://board-engines.isle", "bound": false, "is_mock": false}]}')
+        _outbound.http_request = fake_http
+        entries, words = fetch_registry('https://api.polari.isle')
+        check('defaults: fetch_registry decodes a real JSON body through the outbound seam',
+              words == '' and isinstance(entries, list) and entries[0]['app'] == 'board-engines', words)
+        check('defaults: ... via GET <origin>/api/islemesh/engines with lib=urllib and a timeout',
+              calls and calls[0][0] == 'peer' and calls[0][1] == 'GET' and calls[0][2] == 'https://api.polari.isle/api/islemesh/engines'
+              and calls[0][3] == 'urllib' and calls[0][4], str(calls))
+        _outbound.http_request = lambda *a, **k: _Resp(b'not json')
+        entries, words = fetch_registry('https://api.polari.isle')
+        check('defaults: a non-JSON body is words, not a crash', entries is None and 'unreachable' in words, words)
+        _outbound.http_request = lambda *a, **k: _Resp(b'{"ok": false}')
+        entries, words = fetch_registry('https://api.polari.isle')
+        check('defaults: a body without ok/engines is words', entries is None and 'without ok/engines' in words, words)
+        def boom(*a, **k): raise OSError('[Errno 111] Connection refused')
+        _outbound.http_request = boom
+        entries, words = fetch_registry('https://api.polari.isle')
+        check('defaults: a transport error is words naming the url', entries is None and 'Connection refused' in words and '/api/islemesh/engines' in words, words)
+        # the whole default path, as after_boot calls it: sync_from_registry(manager, source) and nothing else
+        _outbound.http_request = fake_http
+        m9 = live_mgr()
+        m9.db = type('DB', (), {'saveInstanceInDB': staticmethod(lambda row: None),
+                                'deleteRowsWhere': staticmethod(lambda *a: 0)})()
+        r9 = sync_from_registry(m9, 'boot')
+        check('defaults: sync_from_registry(manager, source) with NO injection pulls, binds and persists through the real defaults',
+              r9['ok'] and r9['origin'] == 'https://api.polari.isle' and len(r9['bound']) == 1
+              and r9['bound'][0]['engine'] == 'board-engines@board', r9['words'])
+        _outbound.http_request = boom
+        r9b = sync_from_registry(m9, 'boot')
+        check('defaults: ... and an outage through the real defaults is ok False with words, nothing raised',
+              r9b['ok'] is False and 'Connection refused' in r9b['words'], r9b['words'])
+    finally:
+        _outbound.http_request = _saved_http
+        if _saved_env is None: _os.environ.pop('ISLE_CORE_API', None)
+        else: _os.environ['ISLE_CORE_API'] = _saved_env
 
     failed = sum(1 for _, ok in _results if not ok)
     print(f'\n{len(_results) - failed}/{len(_results)} checks passed')

@@ -7,11 +7,16 @@ Solution, each role resolves to the Hardware Event that Solution's own firmware 
 press-ADC0 on uno-light-analog), and each execution's isotope resolves from the variant's own route knobs (button_route int0 -> read-button:ext-interrupt).
 The SAME states, every route; nothing drawn twice. The nodes go in through the same doors the canvas writes (bench_topology.define / connect).
 
+bss-11: a node may say `"expect": "hold"` - a FAULT EDGE: its requirements must be met AND KEPT to the end of the window (a bouncing press toggles once; a
+long press released with bounce toggles once; a held button never repeats; a release changes nothing; idle time changes nothing). The fault roles bounce /
+long-press / held / idle resolve like the others (bench_events offers them beside every button's press).
+
     specs()                        the shipped specs: [{name, bench_system, title, nodes}]
     load(name)                     one spec, or a refusal in words
     routes_of(variant)             {job: 'job:route'} from the variant's knobs (derived; '' for a job the variant does not use)
     resolve(manager, bs)           {role: HardwareEvent name} for a Bench Solution (a role the firmware does not offer is absent, said in words)
     apply(manager, bs, spec='')    define every node and edge of the spec on the Bench Solution (idempotent) -> {spec, roles, routes, nodes, skipped, words}
+    apply_shipped(manager)         tpl-0: at boot, every Bench Solution whose System ships a spec and lacks it gets it (fix 13)
 """
 import json
 import os
@@ -26,7 +31,8 @@ DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'topologies')
 BUTTON_ROUTES = {'int0': 'ext-interrupt', 'pcint': 'pin-change-interrupt', 'adc': 'analog-threshold'}
 LED_ROUTES = {'gpio': 'gpio-out', 'pwm': 'pwm', 'transistor': 'transistor-switch'}
 SENSE_ROUTES = {'int1': 'ext-interrupt', 'poll': 'gpio-poll', 'pcint': 'pin-change-interrupt'}
-ROLE_PREFIX = {'press': 'press-', 'release': 'release-', 'command': 'command-', 'period': 'period-', 'level': 'level-', 'reset': 'reset'}
+ROLE_PREFIX = {'press': 'press-', 'release': 'release-', 'command': 'command-', 'period': 'period-', 'level': 'level-', 'reset': 'reset',
+               'bounce': 'bounce-', 'long-press': 'long-press-', 'held': 'held-', 'idle': 'idle'}   # bss-11: the fault roles (bench_events.FAULT_PRESSES + idle)
 
 
 def specs():
@@ -73,7 +79,7 @@ def resolve(manager, bs):
     events = E.offered(manager, bs)
     out, words = {}, []
     for role, prefix in ROLE_PREFIX.items():
-        hits = [e['name'] for e in events if (e['name'].split(':', 1)[1] == prefix if prefix == 'reset' else e['name'].split(':', 1)[1].startswith(prefix))]
+        hits = [e['name'] for e in events if (e['name'].split(':', 1)[1] == prefix if prefix in ('reset', 'idle') else e['name'].split(':', 1)[1].startswith(prefix))]
         if len(hits) == 1:
             out[role] = hits[0]
         elif len(hits) > 1:
@@ -124,7 +130,8 @@ def apply(manager, bs, spec=''):
             x = {'atom': x} if isinstance(x, str) else x
             iso = routes.get(x.get('job', ''), '') if x.get('job') else x.get('isotope', '')
             execs.append({'atom': x['atom'], 'isotope': iso})
-        view = T.define(manager, bs, slug, n.get('title', ''), frm, 'trigger', ev, requirements=reqs, executions=execs, collaterals=n.get('collaterals') or ())
+        view = T.define(manager, bs, slug, n.get('title', ''), frm, 'trigger', ev, requirements=reqs, executions=execs, collaterals=n.get('collaterals') or (),
+                        expect=n.get('expect', 'reach'))
         for x in view['executions']:
             if x['isotope']:
                 R.upsert(manager, 'StructNodeExecution', x['name'], notes='isotope: from the route knobs of %s (bench_topology_spec.routes_of)' % variant)
@@ -145,3 +152,25 @@ def apply(manager, bs, spec=''):
                         ', '.join('%s = %s' % (k, v.split(':', 1)[1]) for k, v in sorted(roles.items())),
                         ('; skipped: ' + '; '.join('%s (%s)' % (s['node'], s['why']) for s in skipped)) if skipped else '',
                         ('; ' + '; '.join(words)) if words else '')}
+
+
+def apply_shipped(manager):
+    """tpl-0 / manual fix 13: on a FRESH backend every Bench Solution whose Bench System ships a spec gets it, at boot, with no
+    hand POST. A Bench Solution that already holds the spec's first node is left exactly as it is (its owner may have edited it;
+    re-applying stays a deliberate POST apply-spec). -> [{bench_solution, spec, applied, words}]"""
+    shipped = {s['name'] for s in specs()}
+    out = []
+    for row in R.rows(manager, 'BenchSolution'):
+        bs, name = row.get('name', ''), row.get('system', '')
+        if name not in shipped:
+            continue
+        first = (load(name).get('nodes') or [{}])[0].get('slug', '')
+        if first and R.get(manager, 'StructNode', '%s:%s' % (bs, first)) is not None:
+            out.append({'bench_solution': bs, 'spec': name, 'applied': False, 'words': 'already holds %s; left as it is' % name})
+            continue
+        try:
+            done = apply(manager, bs, name)
+            out.append({'bench_solution': bs, 'spec': name, 'applied': True, 'words': done['words']})
+        except R.ConfigRefused as e:
+            out.append({'bench_solution': bs, 'spec': name, 'applied': False, 'words': 'refused: %s' % e.why})
+    return out

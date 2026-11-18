@@ -63,6 +63,21 @@ class TopologyAPI(treeObject):
         if polServer is not None:
             add = polServer.falconServer.add_route
             add('/api/topology/summary', self, suffix='summary')
+            # tpl-4: which features need an isle, whether this backend has one, and each fallback
+            add('/api/topology/isle-needs', self, suffix='isle_needs')
+            # tpl-6: the example snapshot's rows — plan (GET), apply bound to the plan, backups, restore
+            # tpl-2: this backend's own rows (OPEN for now, D-tpl2-a), its peers, and a pull now
+            add('/api/topology/self', self, suffix='self_description')
+            add('/api/topology/peers', self, suffix='peers')
+            add('/api/topology/peers/pull', self, suffix='peers_pull')
+            add('/api/topology/peers/add', self, suffix='peers_add')        # rel-87: operator-only
+            add('/api/topology/peers/remove', self, suffix='peers_remove')  # rel-87: operator-only
+            add('/api/topology/self/digest', self, suffix='self_digest')
+            add('/api/topology/peers/nudge', self, suffix='peers_nudge')
+            add('/api/topology/example-rows', self, suffix='example_rows')
+            add('/api/topology/example-rows/retire', self, suffix='example_rows_retire')
+            add('/api/topology/example-rows/backups', self, suffix='example_rows_backups')
+            add('/api/topology/example-rows/restore', self, suffix='example_rows_restore')
             add('/api/topology/graph', self, suffix='graph')
             add('/api/topology/module-graph', self,
                 suffix='module_graph')
@@ -160,6 +175,114 @@ class TopologyAPI(treeObject):
         if not report.get('ok'):
             response.status = '409 Conflict'
         response.media = report
+
+    def on_get_isle_needs(self, request, response):
+        from topology.topology_isle_needs import isle_needs
+        response.media = isle_needs(self.manager)
+
+    # ---- tpl-2: peering without an isle ----
+
+    def on_get_self_description(self, request, response):
+        from topology.topology_peering import self_description
+        response.media = self_description(self.manager)
+
+    def on_get_peers(self, request, response):
+        from topology.topology_peering import peers_report
+        response.media = peers_report(self.manager)
+
+    def on_get_self_digest(self, request, response):
+        from topology.topology_peering import self_digest
+        response.media = self_digest(self.manager)
+
+    def on_post_peers_nudge(self, request, response):
+        """A peer says it changed. The body names only the sender; it can trigger a pull of a peer this backend ALREADY
+        names, at most once per NUDGE_MIN_S, and nothing else, so it stays open like the reads."""
+        from topology.topology_peering import nudge
+        payload, err = self._payload(request)
+        if err:
+            return self._refuse(response, err)
+        result = nudge(self.manager, (payload or {}).get('from'))
+        if not result.get('ok') and result.get('pulled') is None:
+            response.status = '404 Not Found'
+        response.media = result
+
+    def on_post_peers_add(self, request, response):
+        """rel-87: name a peer backend ({name, url}). Host operator (docker exec) or a Polari administrator only."""
+        from topology.topology_peering import add_peer
+        if self._operator_only(request, response):
+            return
+        payload, err = self._payload(request)
+        if err:
+            return self._refuse(response, err)
+        result = add_peer((payload or {}).get('name'), (payload or {}).get('url'))
+        if not result.get('ok'):
+            response.status = '409 Conflict'
+        response.media = result
+
+    def on_post_peers_remove(self, request, response):
+        """rel-87: stop naming a peer ({peer: name or url}). Host operator or a Polari administrator only."""
+        from topology.topology_peering import remove_peer
+        if self._operator_only(request, response):
+            return
+        payload, err = self._payload(request)
+        if err:
+            return self._refuse(response, err)
+        result = remove_peer((payload or {}).get('peer'))
+        if not result.get('ok'):
+            response.status = '404 Not Found'
+        response.media = result
+
+    def on_post_peers_pull(self, request, response):
+        """Pull every configured/agreed peer now (what the timer does). It takes no input: it can only refresh copies
+        from the peers this backend already names, so it stays open like the reads."""
+        from topology.topology_peering import pull_peers
+        response.media = pull_peers(self.manager)
+
+    # ---- tpl-6: retire the 2026-07-09 example rows (plan / apply bound to the plan / backups / restore) ----
+
+    def on_get_example_rows(self, request, response):
+        """The dry-run plan (never changes anything) plus every row's provenance."""
+        from topology import topology_example_retire as R
+        p = R.plan(self.manager)
+        p['provenance'] = R.provenance(self.manager)
+        response.media = p
+
+    def _operator_only(self, request, response):
+        """tpl-6 execute doors: fail closed unless the host operator or a Polari administrator (operator_gate). True = refused."""
+        from topology import topology_example_retire as R
+        allowed, _how, words = R.operator_gate(request)
+        if not allowed:
+            response.status = '403 Forbidden'
+            response.media = {'ok': False, 'denied': True, 'words': words}
+        return not allowed
+
+    def on_post_example_rows_retire(self, request, response):
+        from topology import topology_example_retire as R
+        if self._operator_only(request, response):
+            return
+        payload, err = self._payload(request)
+        if err:
+            return self._refuse(response, err)
+        receipt = R.apply(self.manager, str((payload or {}).get('planDigest') or ''))
+        if not receipt.get('ok'):
+            response.status = '409 Conflict'
+        response.media = receipt
+
+    def on_get_example_rows_backups(self, request, response):
+        from topology import topology_example_retire as R
+        response.media = R.list_backups()
+
+    def on_post_example_rows_restore(self, request, response):
+        from topology import topology_example_retire as R
+        if self._operator_only(request, response):
+            return
+        payload, err = self._payload(request)
+        if err:
+            return self._refuse(response, err)
+        result = R.restore(self.manager, str((payload or {}).get('backup') or ''))
+        if not result.get('ok'):
+            response.status = '409 Conflict'
+        response.media = result
 
     def on_get_summary(self, request, response):
         active = active_topology_name(self.manager)
