@@ -1,18 +1,16 @@
 """Render only a reopened scene whose float32 display envelope was checked."""
-import argparse,json,sys,math
+import argparse,sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from contracts import read,sha
+from display_bound import validate_display_files
 
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('out',type=Path);p.add_argument('--video',action='store_true');p.add_argument('--closeup',action='store_true');p.add_argument('--frame',type=int,default=29)
     args=p.parse_args(sys.argv[sys.argv.index('--')+1:]);root=args.root;out=args.out;blend=out/'square-slot-loading.blend'
-    report=read(out/'LOADING-REOPEN.json');bound=read(out/'DISPLAY-BOUND.json')
-    if report['blend_sha256']!=sha(blend) or report['contract_sha256']!=sha(root/'assembly/SLOT-LOADING.json') or report['frames_checked']!=144:raise ValueError('Unverified/stale animation')
-    if bound['passed'] is not True or bound['reopen_report_sha256']!=sha(out/'LOADING-REOPEN.json') or bound['contract_sha256']!=report['contract_sha256'] or not math.isfinite(bound['minimum_distance_mm']) or bound['minimum_distance_mm']<=0:raise ValueError('Display envelope not accepted')
+    validate_display_files(root,out)
     if not 1<=args.frame<=144:raise ValueError('Frame outside checked range')
     bpy.ops.wm.open_mainfile(filepath=str(blend));scene=bpy.context.scene;scene.frame_set(args.frame)
     if args.video:
