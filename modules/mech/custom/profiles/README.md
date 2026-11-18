@@ -32,6 +32,9 @@ MAKERBEAM_OUT=/absolute/output QT_QPA_PLATFORM=offscreen freecad.cmd \
 
 The generator writes FCStd/STEP/STL, profile/row JSON and ASSETS.json for
 80/100/200 mm. Edit the native `Parameters.Length` cell to change cut length.
+FreeCAD spreadsheet edits are exploratory and do not automatically update Polari
+rows or exported frame JSON. Regenerate through the canonical profile specification
+at the chosen length before publishing a bound assembly.
 Other spreadsheet dimensions remain editable, but such changes create a custom
 design outside the pinned profile identity. Native validity, STEP reimport,
 mesh closure/volume, length scaling and saved-file recomputation are checked.
