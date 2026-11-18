@@ -47,5 +47,9 @@ class CornerTests(unittest.TestCase):
         members=json.loads(rows['CompositionNode'][0]['members_json'])
         self.assertEqual({m['ref'] for m in members},{i['component_ref'] for i in rows['MechPartInstance']})
         self.assertEqual(sum(m['quantity'] for m in members),2)
+        variants={v['name']:v for v in rows['MechPartVariant']}
+        self.assertEqual([variants[i['variant_ref']]['length_mm'] for i in rows['MechPartInstance']],[200,100])
+        for v in variants.values():
+            self.assertEqual(set(json.loads(v['interfaces_json'])),{f['name'] for f in rows['MechFeature'] if f['variant_ref']==v['name']})
 
 if __name__=='__main__':unittest.main()

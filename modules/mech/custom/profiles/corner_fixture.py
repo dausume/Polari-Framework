@@ -23,29 +23,35 @@ def fixture_rows():
     from mech.custom.joint_interface import interface_spec
     rows=opt_in_rows(200)
     variant=rows['MechPartVariant'][0]['name']
+    second=opt_in_rows(100)
+    variant_b=second['MechPartVariant'][0]['name']
+    rows['MechPartVariant']+=second['MechPartVariant']
+    rows['MechFeature']+=second['MechFeature']
     components=[dict(name=NAME+'-component-'+s,display_name='Beam '+s,
                      material_ref='',shape_ref='',shape_units='mm',quantity=1,
                      notes=ASSUMPTION) for s in ['A','B']]
     node=dict(name=NAME+'-node',members_json=_j([dict(ref=c['name'],kind='component',quantity=1) for c in components]),notes=ASSUMPTION)
     asm=dict(name=NAME,kind='frame',node_ref=node['name'],ground_instance=NAME+'-A',
-             parameters_json=_j({'assumption':ASSUMPTION,'length_mm':200,'slot_axial_position_mm':100,
+             parameters_json=_j({'assumption':ASSUMPTION,'beam_lengths_mm':{'A':200,'B':100},'slot_axial_position_mm':100,
                                  'profile_source':profile_spec(200)['source']}),notes=ASSUMPTION)
     poses=[{'origin':[0,0,0],'rotation':[1,0,0,0],'placement_basis':'given'},
            {'origin':[7.5,0,100],'rotation':[math.sqrt(.5),0,math.sqrt(.5),0],'placement_basis':'given'}]
-    instances=[dict(name=NAME+'-'+s,assembly_ref=NAME,variant_ref=variant,
+    instances=[dict(name=NAME+'-'+s,assembly_ref=NAME,variant_ref=variant if s=='A' else variant_b,
                     component_ref=c['name'],placement_json=_j(p),quantity_role='body',quantity=1,
                     notes=ASSUMPTION) for s,c,p in zip(['A','B'],components,poses)]
     # Dedicated theoretical reference faces keep slot/end classification distinct
     # from an assertion that a physical channel and bare end form a fixed joint.
     features=[]
     for side,origin,normal in [('A',[7.5,0,100],[1,0,0]),('B',[0,0,0],[0,0,-1])]:
-        features.append(dict(name=variant+':ideal-corner-'+side,variant_ref=variant,
+        feature_variant=variant if side=='A' else variant_b
+        features.append(dict(name=feature_variant+':ideal-corner-'+side,variant_ref=feature_variant,
                              kind='face',key='ideal-fixture:makerbeam-xl-nop-corner',role='plane',
                              origin_json=_j(origin),axis_json=_j(normal),extent_mm=-1,
                              dims_json=_j({'reference_only':True,'normal':normal}),
                              dof_free_json='["tx","ty","rz"]',basis='knob',notes=ASSUMPTION))
     rows['MechFeature']+=features
-    rows['MechPartVariant'][0]['interfaces_json']=_j([f['name'] for f in rows['MechFeature']])
+    for v in rows['MechPartVariant']:
+        v['interfaces_json']=_j([f['name'] for f in rows['MechFeature'] if f['variant_ref']==v['name']])
     joint=dict(name=NAME+'-fixed',assembly_ref=NAME,kind='fixed',instance_a=instances[0]['name'],
                instance_b=instances[1]['name'],feature_a=features[0]['name'],feature_b=features[1]['name'],
                interface_ref=NAME+'-interface',dof_json='[]',limits_json='{}',preload_json='{}',
