@@ -54,7 +54,9 @@ def build(root):
                     {'manual_pages':[56,57], 'action':'fit rear upright, position and tighten joints',
                      'blocked_on':['reserved nuts accounted','all fastening instances','contact and tightening model']}])
     from .process import validate
+    from .corner_rows import resolve_part_refs
     validate(recipe)
+    resolve_part_refs(recipe, json.loads((root/'assembly/ROWS.json').read_text()))
     return dict(schema='polari.chassis-scene.v1', assembly_ref=recipe['assembly_ref'],
                 units={'geometry':'mm', 'blender_scale':.001, 'rotation':'rad'},
                 transforms='Rigid active quaternion wxyz; translation mm. Apply source-global mesh pose identity. Animation offsets never overwrite final_pose.',
