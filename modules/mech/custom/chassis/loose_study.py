@@ -74,6 +74,13 @@ def build(root):
        mesh_absolute_path=str(mesh),mesh={'path':str(mesh.relative_to(root)),'units':'mm','coordinates':'whole-printer source frame; derived loose placement already applied','sha256':_sha(mesh)},
        placement_policy='world mesh + identity instance; no additional placement',nominal_catalogue_variant='iso7380-1-M3x10',
        evidence={'fit_sha256':_sha(fitpath),'step_sha256':_sha(step)},underhead_point_mm=fit['underhead_point_mm'],screw_tip_direction=fit['screw_tip_direction']))
+    # One portable root-relative asset contract for every world-space mesh.
+    for binding in bindings:
+        asset_path=Path(binding.pop('mesh_absolute_path')).resolve()
+        _require(asset_path.is_relative_to(root),'Asset escapes artifact root')
+        relative=asset_path.relative_to(root).as_posix()
+        binding['asset']={'path':relative,'sha256':_sha(asset_path),'units':'mm','coordinates':'world'}
+        binding['mesh']['path']=relative
     bv=next(i['variant_ref'] for i in rows['MechPartInstance'] if i['name']==B)
     datum=json.loads((root/'source/corner/DATUMS.json').read_text())
     features=[]
@@ -81,7 +88,10 @@ def build(root):
         features.append(dict(name=ASSEMBLY+'-'+name,variant_ref=v,kind='thread',key='M3x0.5',role=role,
              origin_json=_j(origin),axis_json=_j(fit['screw_tip_direction']),extent_mm=-1,
              dims_json=_j({'pitch':.5,'nominal_diameter_mm':3,'handedness':'RH','thread_geometry_verified_in_source':False,
-                          'engagement_available_mm':None}),dof_free_json='["tz","rz"]',load_rating_json='{}',basis='knob',
+                          'engagement_available_mm':None,
+                          'axis_convention':'feature axis follows screw tip -worldX; WB local +Z maps +worldX',
+                          'wb_local_positive_z_world':[1,0,0],
+                          'rh_phase_convention':'RH phase about WB local +Z (+worldX); rotation expressed about tip axis -worldX changes sign. No helical joint is asserted.'}),dof_free_json='["tz","rz"]',load_rating_json='{}',basis='knob',
              notes='Planned nominal thread reference in world-mesh frame; B source bore is untapped geometry. No source tapping, fit, actual engagement length or retention claim.'))
     rows['MechFeature']=features
     for v in rows['MechPartVariant']:v['interfaces_json']=_j([f['name'] for f in features if f['variant_ref']==v['name']])
@@ -106,7 +116,7 @@ def build(root):
             'axis_yz_mm':fit['underhead_point_mm'][1:],'socket_insertion_depth_mm':socket['socket_insertion_depth_mm'],'rotate_or_tighten':False,
             'scope':'straight convex shaft insertion envelope only; no handle/rotating sweep'}]}
     return {'schema':'polari.corner-loose-study.v1','assembly_ref':ASSEMBLY,'rows':rows,'geometry_bindings':bindings,'recipe':recipe,'animation_plan':animation,
-       'evidence':{fitid:{'path':str(fitpath),'sha256':_sha(fitpath)},socketid:{'path':str(socketpath),'sha256':_sha(socketpath)}},
+       'evidence':{fitid:{'path':fitpath.relative_to(root).as_posix(),'sha256':_sha(fitpath)},socketid:{'path':socketpath.relative_to(root).as_posix(),'sha256':_sha(socketpath)}},
        'source_rows_snapshot_sha256':_sha(root/'assembly/ROWS.json') if (root/'assembly/ROWS.json').exists() else None,
        'geometry_status':{'head':'continuous nominal zero-overlap bound, minimum distance0; no positive clearance','shaft':'12sampled actual poses clear; conservative continuous bound intersects and is inconclusive','tight_seat':'not verified; original lip-plane head intersects source fillets'},
        'physical_completion_verified':False,'quantity_scope':'Only this hypothetical scenario has four planned bodies; source corner remains3beams.'}

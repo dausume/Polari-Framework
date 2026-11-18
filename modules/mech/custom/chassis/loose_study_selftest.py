@@ -48,6 +48,24 @@ class LooseStudyTests(unittest.TestCase):
             self.assertIn(f['kind'],FEATURE_KINDS);self.assertIn(f['role'],FEATURE_ROLES)
             self.assertIn(f['variant_ref'],variants);self.assertEqual(f['basis'],'knob')
         self.assertEqual({f['role'] for f in rows['MechFeature']},{'male','female'})
+    def test_portable_paths(self):
+        import hashlib
+        r=self.result
+        for b in r['geometry_bindings']:
+            self.assertNotIn('mesh_absolute_path',b)
+            a=b['asset'];path=Path(a['path'])
+            self.assertFalse(path.is_absolute());self.assertNotIn('..',path.parts)
+            self.assertEqual(a['units'],'mm');self.assertEqual(a['coordinates'],'world')
+            self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),a['sha256'])
+            self.assertEqual(b['mesh']['path'],a['path'])
+        for e in r['evidence'].values():
+            path=Path(e['path']);self.assertFalse(path.is_absolute());self.assertNotIn('..',path.parts)
+            self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),e['sha256'])
+        for f in r['rows']['MechFeature']:
+            dims=json.loads(f['dims_json'])
+            self.assertEqual(dims['wb_local_positive_z_world'],[1,0,0])
+            self.assertIn('changes sign',dims['rh_phase_convention'])
+
     def test_evidence_limitations_preserved(self):
         r=self.result
         self.assertIn('distance0',r['geometry_status']['head'])
