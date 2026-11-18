@@ -145,3 +145,18 @@ the matched source occurrence pose. Millimetres convert once; local-to-world
 placement applies once. Exported evidence includes input hashes, float32 vertex
 loss, local/world bounds and exact reopened vertex/face digests. The native BRep
 failures remain; Blender float32 display inherits no Mesh64 fit qualification.
+
+`build_nut_comparison.py ROOT OUT --render` compares pinned native RH hex/square
+nut tessellations with four supplied polygon/thread math fields. It evaluates the
+actual final MatrixEquation field at thread boundaries, polygon flats and end
+caps, then samples that boundary for a separate Blender display. Hex math gets
+an explicitly recorded +30-degree visual alignment; its thread phase remains
+unregistered to the native nut. LH has no supplied physical asset. The square
+candidate stays uncatalogued, with no new canonical family or assigned quantity.
+The scene and report retain source hashes, actual rows, field references, exact
+reopened mesh digests and float32 display limitations. This comparison does not
+choose a slot pose, prescribe insertion or establish fit/torque.
+
+Stage planning now reads the authoritative root `ASSEMBLY-ROADMAP.json`.
+Earlier artifacts retain their original input hashes; rebuild changed inputs
+into a new artifact directory rather than overwriting a frozen review snapshot.

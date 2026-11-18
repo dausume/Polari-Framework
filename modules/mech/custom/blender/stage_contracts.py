@@ -33,7 +33,7 @@ def validate_stage(stage,known):
 
 
 def stage_plan(root,manual):
-    root=Path(root);package,inventory=load_frame(root);roadmap=read(root/'process/ASSEMBLY-ROADMAP.json')
+    root=Path(root);package,inventory=load_frame(root);roadmap=read(root/'ASSEMBLY-ROADMAP.json')
     if roadmap['schema']!='polari.assembly-manual-roadmap.v1' or sha(manual)!=roadmap['manual_sha256']:raise ValueError('Manual provenance mismatch')
     groups={}
     for b in package['geometry_bindings']:
@@ -70,7 +70,7 @@ def stage_plan(root,manual):
         append(op,add,ambiguous,external)
     if visible!=allrefs:raise ValueError('Final stage omits source occurrence')
     return dict(schema='polari.blender-chassis-stages/1',stages=stages,final_source_instances=sorted(allrefs),
-        source_hashes={'manual':sha(manual),'roadmap':sha(root/'process/ASSEMBLY-ROADMAP.json'),'frame_rows':sha(root/'frame-source/ROWS.json'),'frame_inventory':sha(root/'frame-source/INVENTORY.json')},
+        source_hashes={'manual':sha(manual),'roadmap':sha(root/'ASSEMBLY-ROADMAP.json'),'frame_rows':sha(root/'frame-source/ROWS.json'),'frame_inventory':sha(root/'frame-source/INVENTORY.json')},
         stage_counts=dict(Counter(b['assembly_stage'] for b in package['geometry_bindings'])),
         roadmap_correction='Elevated B warning superseded by frame-source reconciliation v2: two late braces at original source poses',
         quantity_authority='CompositionNode.members_json; reservations and audit counts are not added',physical_completion_verified=False)
