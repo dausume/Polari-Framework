@@ -12,6 +12,7 @@ def fixture():
     item = dict(workbench_type='ISO4032', diameter='M3', nominal_length_mm=None,
                 thread=True, right_handed=True, valid=True, solids=1)
     report = dict(source_commit=PIN, units='mm', dimension_tables={'M3': {'ISO4032def': table}},
+                  thread_generation_mode='standard, unscaled; user 3D-print compensation refused',
                   items={'iso4032-M3': item})
     return report, [variant]
 
@@ -44,6 +45,10 @@ class CatalogAssetTests(unittest.TestCase):
             with self.assertRaises(ValueError): match(bad, variants)
         with self.assertRaises(ValueError): match(dict(report, units='cm'), variants)
         with self.assertRaises(ValueError): match(report, variants + variants)
+        with self.assertRaises(ValueError): match(dict(report, thread_generation_mode='3D-print scaled'), variants)
+        for table in ({}, {'P': .5, 's_nom': 5.5}):
+            bad = copy.deepcopy(report); bad['dimension_tables']['M3']['ISO4032def'] = table
+            with self.assertRaises(ValueError): match(bad, variants)
 
     def test_cutter_not_hardware(self):
         report, variants = fixture()

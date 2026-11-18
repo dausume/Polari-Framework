@@ -20,6 +20,8 @@ def sha(path):
 def match(report, variants):
     if report.get('source_commit') != PIN or report.get('units') != 'mm':
         raise ValueError('Pinned source and millimetres required')
+    if report.get('thread_generation_mode') != 'standard, unscaled; user 3D-print compensation refused':
+        raise ValueError('Explicit nominal unscaled thread generation required')
     by_name = {r['name']: r for r in variants}
     if len(by_name) != len(variants):
         raise ValueError('Duplicate catalogue identities')
@@ -62,7 +64,7 @@ def match(report, variants):
         dims = json.loads(variant['dims_json'])
         # The importer omits the preferred-size metadata, not geometric dimensions.
         keys = set(table) - {'preferred'}
-        if not keys <= dims.keys() or any(type(table[k]) not in (int, float) or
+        if keys != set(dims) - {'d', 'L'} or any(type(table[k]) not in (int, float) or
                 not math.isfinite(table[k]) or type(dims[k]) not in (int, float) or dims[k] != table[k] for k in keys):
             raise ValueError('Generated dimension table differs from catalogue')
         if dims['d'] != float(diameter[1:]) or variant['length_mm'] != (-1 if length is None else length):
