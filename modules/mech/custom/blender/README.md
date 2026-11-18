@@ -107,3 +107,24 @@ The slide's continuous shaft clearance remains unresolved; playback is condition
 M3x12 and M3 nut solids at 30-degree phase samples and both helical travel signs.
 This measures nominal overlap, not friction, thread strength, preload or torque.
 The reverse travel sign is not a manufactured left-handed counterpart.
+
+`verify_loose.py ROOT OUT` independently reopens the 216-frame scene, reimports
+all four hash-verified source meshes, compares exact mesh topology/vertices,
+reconstructs every prescribed pose and visibility state, and checks each driver
+vertex against its outside rotation cylinder or full insertion prism. Bound
+reports must match study/native-beam/screw hashes and pass measurement/control
+validation. This is presentation and envelope validation, not completion of the
+unresolved beam-slide clearance or tightening physics.
+
+`build_frame_overview.py FRAME_SOURCE OUT --render` verifies the supplied source
+manifest and preserves all nineteen occurrence poses, with early/late/support
+stage metadata. It saves and reopens the native Blender scene before accepting
+geometry and identity placement. Appearance colors carry no physical material
+assignment; no joints, hardware or prepared variants are inferred.
+
+`check_kernel_witness.py` runs under FreeCAD with `CHASSIS_ROOT`. It reads cached
+prepared-beam and screw solids and tests a strict interior witness separately
+from Boolean intersection. The portable FreeCAD/OCC 7.8.1 run reproduced a point
+inside both solids with zero Boolean intersection volume: prepared thread fit
+must remain unaccepted. This finding is not a new physics model or a repair to
+the supplied source geometry.

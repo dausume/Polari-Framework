@@ -87,3 +87,25 @@ def access_timeline(scene,states,datum,access):
         physical_completion_verified=False,evidence=access,
         geometry_claim='15mm shaft segment remains within the source-verified 64.9mm convex envelope',
         no_claim=['socket engagement','screw insertion','head-slot fit','handle clearance','torque','preload'])
+
+
+def validate_loose_bound(root, report):
+    """Bind independent bound measurements to the actual solids and study."""
+    root=Path(root)
+    if report['schema']!='polari.blender-loose-tool-bound/1':raise ValueError('Unknown loose bound schema')
+    for key,path in [('study_sha256','assembly/LOOSE-STUDY.json'),('source_sha256','source/corner/Source_rear_right_blind_corner.FCStd'),('screw_sha256','joint-fit/WB_M3x10_loose_insertion_common_frame.step')]:
+        if report[key]!=sha(root/path):raise ValueError('Stale loose bound '+key)
+    if report['shaft_length_mm']!=25.0:raise ValueError('Unsupported physical shaft length')
+    cases={c['case']:c for c in report['cases']}
+    if len(report['cases'])!=3 or set(cases)!={'outside-roll-bound','complete-translation','wrong-roll-negative'}:raise ValueError('Missing bound controls')
+    expected={'Part__Feature011','Part__Feature010','Part__Feature001','candidate-screw'}
+    for name,case in cases.items():
+        contacts=case['contacts']
+        if len(contacts)!=4 or {c['object'] for c in contacts}!=expected:raise ValueError('Incomplete bound contact inventory')
+        values=[c[k] for c in contacts for k in ('overlap_mm3','distance_mm')]+[case['total_overlap_mm3']]
+        if any(type(v) not in (int,float) or not math.isfinite(v) or v<0 for v in values):raise ValueError('Nonfinite/negative bound measurement')
+        total=sum(c['overlap_mm3'] for c in contacts)
+        if abs(total-case['total_overlap_mm3'])>1e-9:raise ValueError('Incorrect bound sum')
+        if (total>1e-6)!=(name=='wrong-roll-negative'):raise ValueError('Bound control failed')
+    if report['passed'] is not True:raise ValueError('Bound report not passed')
+    return report

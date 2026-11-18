@@ -4,7 +4,7 @@ from pathlib import Path
 import bpy
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from contracts import read,verified,sha,geometry_digest
-from chassis_contracts import replay
+from chassis_contracts import replay,validate_loose_bound
 from build_chassis import mesh
 from build_scenes import setup,material,finish_view
 
@@ -12,7 +12,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('out',type=Path);p.add_argument('--render',action='store_true');p.add_argument('--video',action='store_true')
     args=p.parse_args(sys.argv[sys.argv.index('--')+1:]);root=args.root.resolve();out=args.out.resolve();out.mkdir(exist_ok=True)
     study=read(root/'assembly/LOOSE-STUDY.json');bound=read(root/'econ-loose-tool/REPORT.json')
-    if not bound['passed'] or bound['study_sha256']!=sha(root/'assembly/LOOSE-STUDY.json'):raise ValueError('Independent tool bounds absent/stale')
+    validate_loose_bound(root,bound)
     for e in study['evidence'].values():verified(root,e['path'],e['sha256'])
     states=replay(study['recipe'],verified_evidence=study['evidence'])
     refs=set(study['recipe']['part_refs']);rows=study['rows']['MechPartInstance']
@@ -65,7 +65,7 @@ def main():
     if args.render:
         scene.render.filepath=str(out/'loose-chassis.png');bpy.ops.render.render(write_still=True)
     if args.video:
-        scene.render.resolution_x=640;scene.render.resolution_y=480;scene.cycles.samples=4
+        scene.render.resolution_x=640;scene.render.resolution_y=480;scene.cycles.samples=4;scene.cycles.use_denoising=False
         scene.render.image_settings.file_format='FFMPEG';scene.render.ffmpeg.format='MPEG4';scene.render.ffmpeg.codec='H264';scene.render.filepath=str(out/'loose-chassis.mp4');bpy.ops.render.render(animation=True)
     print('LOOSE_BUILD_PASS',len(frames),flush=True)
 if __name__=='__main__':main()
