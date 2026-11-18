@@ -128,3 +128,20 @@ from Boolean intersection. The portable FreeCAD/OCC 7.8.1 run reproduced a point
 inside both solids with zero Boolean intersection volume: prepared thread fit
 must remain unaccepted. This finding is not a new physics model or a repair to
 the supplied source geometry.
+
+`build_stages.py ROOT PINNED_MANUAL_PDF OUT` exports `STAGES.json`, a native
+23-stage appearance timeline, three labelled PNGs and a 552-frame reopen report.
+Intermediate occurrence ambiguities remain unassigned, temporary H squaring has
+no fabricated trajectory, and all nineteen final source poses stay unchanged.
+Visibility binds full Polari instance references, not Blender's truncated object
+names. Hardware reservations, audit observations and preparation requirements do
+not become installed hardware. The support-context page range is a dependency
+window, not an asserted exact installation page. No long video is generated.
+
+`build_prepared_display.py ROOT OUT` uses only hash-bound indexed float64 PLY
+for D/H approximations. In each comparison scene frame 1 shows the unchanged
+source tessellation and frame 2 shows the separately prepared approximation at
+the matched source occurrence pose. Millimetres convert once; local-to-world
+placement applies once. Exported evidence includes input hashes, float32 vertex
+loss, local/world bounds and exact reopened vertex/face digests. The native BRep
+failures remain; Blender float32 display inherits no Mesh64 fit qualification.
