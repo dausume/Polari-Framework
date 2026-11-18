@@ -40,13 +40,13 @@ def main():
  add('heat-insert','M3x5x4-IUT-style-candidate.stl','IUT candidate',gold,'IUT-style-M3x5x4-candidate',(.008,0,0),datum='Candidate local +Z axis, Z[-4,0]mm; top datum Z0; display X offset only')
  label(scene,'LEFT / CENTER: source PD2452904 / PD2452933 | 5.56 x 3.8 mm, smooth bore\nRIGHT: IUT candidate | 5 x 4 mm, modeled thread; not source equivalent\nGold is cosmetic. Fit, thermal process and retention UNRESOLVED.',.029)
  for side,selected,target in [('A',rows[:9],(.078,.095,.272)),('B',rows[9:],(-.078,.095,.272))]:
-  scene=setup('Source '+side+' pockets',.105,target,(target[0]+(.09 if side=='A' else -.09),target[1]+.13,target[2]-.08));scene.cycles.samples=20;scene.cycles.transparent_max_bounces=32
+  scene=setup('Source '+side+' pockets',.135,target,(target[0]+(.09 if side=='A' else -.09),target[1]+.13,target[2]-.08));scene.cycles.samples=20;scene.cycles.transparent_max_bounces=32
   ghost=material(side+' translucent host',(.12,.34,.5),0,.65);nt=ghost.node_tree;bs=nt.nodes.get('Principled BSDF');output=nt.nodes.get('Material Output');transparent=nt.nodes.new('ShaderNodeBsdfTransparent');mix=nt.nodes.new('ShaderNodeMixShader');mix.inputs[0].default_value=.18;nt.links.new(transparent.outputs[0],mix.inputs[1]);nt.links.new(bs.outputs[0],mix.inputs[2]);nt.links.new(mix.outputs[0],output.inputs['Surface'])
   for row in selected:
    mesh=row['world_mesh'];assert mesh['units']=='mm' and mesh['placement_baked'] is True
    p=asset('heat-insert-source',mesh['path']);assert sha(p)==mesh['sha256']
    add('heat-insert-source',mesh['path'],side+' '+row['name'],gold if row['role']=='insert' else ghost,row['source_occurrence_key'])
-  label(scene,side+' DRIVE | 4 exact source inserts; source poses, translucent printed context\n3 lower pockets D4.7 / 1 upper D4.6 mm; face span is NOT usable depth\nNo thermal deformation, seating, force or retention proof.',.105)
+  label(scene,side+' DRIVE | 4 exact source inserts; source poses, translucent printed context\n3 lower pockets D4.7 / 1 upper D4.6 mm; face span is NOT usable depth\nNo thermal deformation, seating, force or retention proof.',.135)
  for scene in [s for s in bpy.data.scenes if s.name in ['Insert comparison','Source A pockets','Source B pockets']]:scene.frame_start=scene.frame_end=1
  bpy.context.window.scene=bpy.data.scenes['Insert comparison'];bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'heat-insert-inspection.blend'))
  report=dict(schema='blender.heat-insert-representations.v1',inputs=inputs,source_occurrences=rows,pocket_allocation=pockets,comparison=comparison,objects=objects,unresolved={'fit':None,'thermal_properties':None,'retention':None,'usable_insertion_depth':None,'seating_process':None},candidate_rebound_to_source=False,source_world_poses='identity; all18 source meshes already placed in mm, converted once to metres',comparison_layout='two source definitions rotated +90deg around X to share candidate Z axis; translations display-only',blend_sha256=sha(OUT/'heat-insert-inspection.blend'))

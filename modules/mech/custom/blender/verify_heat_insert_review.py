@@ -34,5 +34,8 @@ def main():
  (OUT/'REOPEN.json').write_text(json.dumps(result,indent=2)+'\n');print('HEAT_INSERT_REOPEN_PASS',flush=True)
  if '--render' in sys.argv:
   for name,filename in [('Insert comparison','comparison'),('Source A pockets','source-A'),('Source B pockets','source-B')]:
-   scene=bpy.data.scenes[name];bpy.context.window.scene=scene;scene.render.filepath=str(OUT/(filename+'.png'));bpy.ops.render.render(write_still=True)
+   if '--scene' in sys.argv and name!=sys.argv[sys.argv.index('--scene')+1]:continue
+   scene=bpy.data.scenes[name];bpy.context.window.scene=scene
+   if name.startswith('Source '):scene.cycles.samples=8;scene.render.resolution_percentage=75;scene.cycles.use_denoising=True
+   scene.render.filepath=str(OUT/(filename+'.png'));bpy.ops.render.render(write_still=True)
 if __name__=='__main__':main()
