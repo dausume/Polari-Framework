@@ -5,6 +5,9 @@ Native rectangular B-slot extrusion features; expressions retain row dimensions.
 Supports one column of square cells (2020, 2040, 2060, 2080).
 Optional recess/recess_depth expressions reproduce the source face cuts.
 Supply both for a recessed profile; omit both for existing unrecessed callers.
+Optional d2 reproduces circular corner bores (negative source diameter).
+Corner cuts act on corner material before the profile union, as upstream does.
+Callers must validate signed dimensions: square bores/round cores are not supported.
 Geometry derivation/provenance: reference/mfx-1/SOURCE.json.
 """
 import math
@@ -40,8 +43,15 @@ def build(doc,group,p,cells=1):
             co,si=f'cos({angle} deg)',f'sin({angle} deg)'
             def corner(l,w,x,y):return box(l,w,f'({x})*{co}-({y})*{si}',f'({cy})+({x})*{si}+({y})*{co}',angle)
             x=y=f'-{W}/2+{f}'
-            pieces.extend([corner(f'{cs}-{f}',t,f'-{W}/2+{f}',f'-{W}/2'),corner(t,f'{cs}-{f}',f'-{W}/2',f'-{W}/2+{f}'),
-                           cylinder(f,f'({x})*{co}-({y})*{si}',f'({cy})+({x})*{si}+({y})*{co}'),corner(f'{inner}-{f}',f'{inner}-{f}',x,y)])
+            corner_parts=[corner(f'{cs}-{f}',t,f'-{W}/2+{f}',f'-{W}/2'),corner(t,f'{cs}-{f}',f'-{W}/2',f'-{W}/2+{f}'),
+                          cylinder(f,f'({x})*{co}-({y})*{si}',f'({cy})+({x})*{si}+({y})*{co}'),corner(f'{inner}-{f}',f'{inner}-{f}',x,y)]
+            if 'd2' in p:
+                h=f'-{W}/2+({inner})/2'
+                bore=cylinder(f'abs({p["d2"]})/2',f'({h})*{co}-({h})*{si}',f'({cy})+({h})*{si}+({h})*{co}')
+                cut=group.newObject('Part::Cut','CornerBore');cut.Base=fuse(corner_parts);cut.Tool=bore;cut.Refine=True
+                pieces.append(cut)
+            else:
+                pieces.extend(corner_parts)
     for i in range(cells-1):
         cy=f'{i}*{W}+(2*{W}-{H})/2';length=f'{inner}+{st}*tan(22.5 deg)-{st}/sqrt(2)'
         for side in [-1,1]:
