@@ -11,7 +11,7 @@ From the framework root, with the isle-core handoff present:
 ```sh
 python3 -m unittest discover -s modules/mech/custom/blender -p 'test_*.py' -v
 blender -b -t 2 --python-exit-code 1 --python modules/mech/custom/blender/build_scenes.py -- \
-  /path/to/makerbeam-20261118 /path/to/output
+  /path/to/makerbeam-20261118 /path/to/output --input-lock /path/to/SOURCE-LOCK.json
 blender -b -t 2 --python-exit-code 1 --python modules/mech/custom/blender/verify_scene.py -- \
   /path/to/output/voron-assembly-studies.blend
 ```
@@ -21,6 +21,9 @@ for the 168-frame, 24fps continuous fastener motion study. Rendering requires a
 working Blender rendering build: econ's distro 3.0.1 currently renders even the
 factory default cube black with Cycles CPU. Do not accept those black images.
 File/geometry and animation checks work independently of this render defect.
+The supplied `SOURCE-LOCK.json` pins the adopted source manifests and corrected
+fixture. Keep it independent of future input updates; intentional source changes
+need a newly reviewed lock. Do not regenerate it automatically to bypass errors.
 
 Blender 3.0 STL import is supported, with a branch for Blender 4's importer.
 Verification must use evaluated dependency-graph objects: raw object fields in
@@ -35,6 +38,10 @@ are converted to metres once. Gallery display placement does not alter them.
 Fixture objects instead take the source row quaternion `[w,x,y,z]` and origin.
 The corrected source fixture uses A L200 / B L100. Each copy retains provenance,
 source hash and local bounds; .blend reopen checks them independently.
+An exact vertex/face representation digest also detects internal geometry changes
+that leave bounds unchanged. Fixture membership, finite translation and unit
+quaternion are checked before import. Playback requires all 168 ordered frames,
+agreement with the independently rebuilt catalogue plan, and coupled driver spin.
 
 The fastener study consumes `SEED_PART_VARIANTS` and `SEED_FEATURES`, with
 `MechPartVariant:` / `MechFeature:` references carried into the output JSON.
@@ -75,3 +82,28 @@ canonical part bindings. Chassis work supersedes the earlier B-idler task.
 Consumer playback must keep source global geometry, actual final pose and
 presentation/approach offset separate. Unknown seating, collisions or torque
 remain blocked/unverified; planned-state replay is not physical completion.
+
+`build_chassis.py -- ROOT OUTPUT` consumes the canonical `assembly/SCENE.json`
+and runs the lead's process evaluator. It verifies all source/evidence hashes,
+preserves world-coordinate meshes with identity placement, and separates the
+provisional head-fit candidate into a diagnostic scene. The 15mm tool shaft
+replays inside a FreeCAD-verified convex hex envelope; its cross-section and
+phase match the source BRep sweep. `verify_chassis.py -- ROOT FILE.blend`
+independently checks source STL bounds and every shaft vertex at every frame.
+Its `--video` renders the six-second access/withdrawal sequence. This does not
+include socket engagement, an unverified driver handle or a tightened joint.
+
+`check_loose_tool.py` runs under FreeCAD with `CHASSIS_ROOT`: independently
+checks a 25mm shaft's full translational envelope, an outside rotational cylinder,
+and a wrong-roll negative control against three source beams and the loose screw.
+`build_loose.py ROOT OUT [--render] [--video]` consumes `assembly/LOOSE-STUDY.json`
+and that report, keeping the four-body scenario separate from the three-body
+source assembly. It preserves recipe operation order, animates E's specified
+slide, shows the rear upright without inventing an insertion path, rolls the tool
+outside, and inserts without tightening. Geometry hashes must match exactly.
+The slide's continuous shaft clearance remains unresolved; playback is conditional.
+
+`check_nut_phase.py` runs under FreeCAD with `CHASSIS_ROOT` and compares pinned
+M3x12 and M3 nut solids at 30-degree phase samples and both helical travel signs.
+This measures nominal overlap, not friction, thread strength, preload or torque.
+The reverse travel sign is not a manufactured left-handed counterpart.

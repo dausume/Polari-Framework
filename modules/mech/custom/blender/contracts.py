@@ -8,6 +8,7 @@ import json
 import math
 from pathlib import Path
 import runpy
+import struct
 
 
 def sha(path):
@@ -16,6 +17,47 @@ def sha(path):
 
 def read(path):
     return json.loads(Path(path).read_text())
+
+
+def geometry_digest(vertices, faces):
+    """Exact Blender float32 coordinates plus ordered face topology."""
+    h=hashlib.sha256();h.update(struct.pack('<II',len(vertices),len(faces)))
+    for v in vertices:h.update(struct.pack('<3f',*v))
+    for face in faces:
+        h.update(struct.pack('<I',len(face)));h.update(struct.pack('<'+'I'*len(face),*face))
+    return h.hexdigest()
+
+
+def validate_fixture(fixture, expected_hash, path, assets):
+    if sha(path)!=expected_hash or fixture.get('schema')!='polari.ideal-corner-fixture.v1':
+        raise ValueError('Fixture schema/hash mismatch')
+    assemblies=fixture['rows']['MechAssembly']
+    if len(assemblies)!=1:raise ValueError('Expected one fixture assembly')
+    known={a['row_ref'] for a in assets}
+    instances=fixture['rows']['MechPartInstance']
+    if len(instances)!=2 or len({r['name'] for r in instances})!=2:raise ValueError('Expected two distinct fixture instances')
+    for row in instances:
+        if row['assembly_ref']!=assemblies[0]['name'] or 'MechPartVariant:'+row['variant_ref'] not in known:
+            raise ValueError('Fixture membership/variant mismatch')
+        p=json.loads(row['placement_json']);v=p['origin'];q=p['rotation']
+        if len(v)!=3 or len(q)!=4 or any(type(x) not in (int,float) or not math.isfinite(x) for x in v+q):
+            raise ValueError('Invalid fixture transform')
+        if abs(sum(x*x for x in q)-1)>1e-8:raise ValueError('Fixture quaternion must be unit wxyz')
+    return fixture
+
+
+def validate_playback_plan(stored, expected):
+    states=stored.get('states',[])
+    if len(states)!=168 or [s.get('frame') for s in states]!=list(range(1,169)):
+        raise ValueError('Expected 168 unique ordered frames')
+    if states!=expected['states'] or stored.get('row_refs')!=expected['row_refs']:
+        raise ValueError('Playback differs from independently rebuilt catalogue plan')
+    return states
+
+
+def check_spin(screw_angle, driver_angle, expected):
+    if not all(math.isfinite(x) and abs(x-expected)<1e-5 for x in (screw_angle,driver_angle)):
+        raise ValueError('Screw/driver rotation is detached from prescribed phase')
 
 
 def verified(root, relative, digest):

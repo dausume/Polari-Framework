@@ -3,12 +3,45 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from contracts import beam_assets, bounds_check, fastener_plan, verified, sha
+from contracts import beam_assets, bounds_check, fastener_plan, verified, sha, geometry_digest, validate_playback_plan,check_spin,validate_fixture
 
 REPO=Path(__file__).resolve().parents[4]
 
 
 class Contracts(unittest.TestCase):
+    def test_fixture_transform_membership_and_hash(self):
+        base={'schema':'polari.ideal-corner-fixture.v1','rows':{
+            'MechAssembly':[{'name':'assembly'}],
+            'MechPartInstance':[{'name':n,'assembly_ref':'assembly','variant_ref':'beam',
+                'placement_json':json.dumps({'origin':[0,0,0],'rotation':[1,0,0,0]})} for n in ('A','B')]}}
+        assets=[{'row_ref':'MechPartVariant:beam'}]
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'fixture.json';path.write_text(json.dumps(base));digest=sha(path)
+            validate_fixture(base,digest,path,assets)
+            for change in ('nonfinite','short-origin','nonunit','wrong-assembly','wrong-variant'):
+                bad=copy.deepcopy(base);r=bad['rows']['MechPartInstance'][0];p=json.loads(r['placement_json'])
+                if change=='nonfinite':p['origin'][0]=float('nan')
+                if change=='short-origin':p['origin']=[0,0]
+                if change=='nonunit':p['rotation']=[2,0,0,0]
+                if change=='wrong-assembly':r['assembly_ref']='other'
+                if change=='wrong-variant':r['variant_ref']='other'
+                r['placement_json']=json.dumps(p);path.write_text(json.dumps(bad))
+                with self.assertRaises(ValueError):validate_fixture(bad,sha(path),path,assets)
+            with self.assertRaisesRegex(ValueError,'hash'):validate_fixture(base,digest,path,assets)
+
+    def test_empty_truncated_and_reordered_playback_rejected(self):
+        p=fastener_plan(REPO)
+        for states in ([],p['states'][:-1],list(reversed(p['states']))):
+            changed=copy.deepcopy(p);changed['states']=states
+            with self.assertRaises(ValueError):validate_playback_plan(changed,p)
+
+    def test_detached_driver_spin_rejected(self):
+        with self.assertRaisesRegex(ValueError,'rotation is detached'):check_spin(-2,0,-2)
+
+    def test_same_bounds_interior_mutation_changes_geometry_digest(self):
+        verts=[(0,0,0),(1,1,1),(.5,.5,.5)];faces=[(0,1,2)]
+        digest=geometry_digest(verts,faces);verts[2]=(.6,.5,.5)
+        self.assertNotEqual(digest,geometry_digest(verts,faces))
     def test_thread_travel_and_phase(self):
         p=fastener_plan(REPO)
         self.assertAlmostEqual(p['turns'],4.8)

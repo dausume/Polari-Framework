@@ -12,7 +12,7 @@ import bpy
 from mathutils import Vector, Quaternion
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from contracts import beam_assets, bounds_check, fastener_plan, read, sha
+from contracts import beam_assets, bounds_check, fastener_plan, read, sha, geometry_digest, validate_fixture
 
 REPO = Path(__file__).resolve().parents[4]
 SHAPES = runpy.run_path(str(REPO/'modules/mathshapes/custom/shape_geometry.py'))
@@ -44,7 +44,7 @@ def setup(name, scale, target, camera):
     scene.world=bpy.data.worlds.new(name+' world');scene.world.use_nodes=True
     scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.12,.16,.22,1)
     scene.world.node_tree.nodes['Background'].inputs[1].default_value=.5
-    scene.view_settings.view_transform='Standard'
+    scene.view_settings.view_transform='Filmic' if bpy.app.build_options.opencolorio else 'Standard'
     bpy.ops.object.camera_add(location=camera);cam=bpy.context.object
     cam.name=name+' camera';cam.rotation_euler=(Vector(target)-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type='ORTHO';cam.data.ortho_scale=scale;cam.data.clip_start=.00001;scene.camera=cam
@@ -81,6 +81,7 @@ def import_beam(row, position, mat):
     o['source_units']='mm';o['mesh_units']='m';o['unit_conversion_count']=1
     o['expected_bounds_mm']=row['bounds_mm'];o['bounds_error_mm']=error
     o['PolariRow']=row['row_ref'];o['mesh_sha256']=row['mesh_sha256']
+    o['geometry_digest']=geometry_digest([tuple(v.co) for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons])
     return o
 
 
@@ -118,7 +119,7 @@ def curve(name, points_mm, radius_mm, mat):
 
 def fastener_scene(out):
     plan=fastener_plan(REPO)
-    scene=setup('03 Fastener motion study',.043,(0,0,.009),(.025,-.045,.035))
+    scene=setup('03 Fastener motion study',.060,(0,0,.015),(.025,-.055,.040))
     scene.render.fps=24;scene.frame_end=168
     dark=material('Blackened hardware appearance',(.07,.09,.12),.8,.3)
     steel=material('Steel appearance',(.48,.58,.67),.85,.27)
@@ -177,15 +178,19 @@ def finish_view(scene):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('input',type=Path);p.add_argument('output',type=Path);p.add_argument('--render',action='store_true')
+    p.add_argument('--input-lock',type=Path,required=True,help='Previously adopted source manifest, including fixture SHA256')
     args=p.parse_args(sys.argv[sys.argv.index('--')+1:]);out=args.output.resolve();out.mkdir(parents=True,exist_ok=True)
     assets=beam_assets(args.input)
+    lock=read(args.input_lock)
+    for rel,digest in lock.items():
+        if sha(args.input/rel)!=digest:raise ValueError('Input lock mismatch: '+rel)
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
-    overview=setup('01 Beam source comparison',.46,(0,0,.105),(.32,-.52,.35))
+    overview=setup('01 Beam source comparison',.40,(0,0,.105),(0,-.52,.32))
     silver=material('NopSCADlib silver appearance',(.43,.55,.64),.8,.32)
     orange=material('Voron reference copper appearance',(.72,.29,.10),.8,.32)
     imported={}
     for i,row in enumerate(assets):
-        loc=((i%3-1)*.05,0 if i<3 else .08,0)
+        loc=((i-2.5)*.043,0,0)
         imported[row['id']]=import_beam(row,loc,silver if i<3 else orange)
         text(str(row['length_mm'])+' mm',(loc[0]-.012,loc[1]-.018,-.002),.007)
     text('SOURCE GEOMETRY / 80 - 100 - 200 mm',(-.10,-.05,.235),.010,rotation=(math.pi/2,0,0))
@@ -200,7 +205,7 @@ def main():
     text('112.7802 mm2',(.003,-.017,.09),.0018)
     text('Corner bores: +/-5.175 mm versus +/-5.000 mm',(-.025,.015,.09),.0017)
     fixture=read(args.input/'native/corner-fixture.json')
-    if fixture['schema']!='polari.ideal-corner-fixture.v1':raise ValueError('Unknown fixture schema')
+    validate_fixture(fixture,lock['native/corner-fixture.json'],args.input/'native/corner-fixture.json',assets)
     corner=setup('04 Ideal corner fixture',.5,(.07,0,.11),(.4,-.5,.4))
     for row in fixture['rows']['MechPartInstance']:
         source=next(a for a in assets if a['row_ref']=='MechPartVariant:'+row['variant_ref'])
@@ -222,6 +227,8 @@ def main():
     manifest=dict(blender_version=bpy.app.version_string,assets=assets,
         script_sha256=sha(__file__),contracts_sha256=sha(Path(__file__).with_name('contracts.py')),
         source_manifest_sha256=sha(args.input/'native/ASSETS.json'),
+        input_lock=lock,input_lock_sha256=sha(args.input_lock),
+        geometry_digests={key:o['geometry_digest'] for key,o in imported.items()},
         scenes=[s.name for s in (overview,section,corner,motion)],
         outputs={p.name:sha(p) for p in out.iterdir() if p.suffix in ('.blend','.png','.json') and p.name!='MANIFEST.json'},
         limitations=['No physical contact solve','Nominal fastener envelopes, not reconstructed ISO flanks'],
