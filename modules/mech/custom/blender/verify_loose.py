@@ -24,6 +24,10 @@ def main():
         if digest(reference)!=digest(originals[binding['instance_ref']]):raise ValueError('Reopened source geometry changed')
         bpy.data.objects.remove(reference,do_unlink=True)
     plan=study['animation_plan'];t=plan['tools_separate'][0];tool=bpy.data.objects['Separate tool - no BOM quantity']
+    radius=t['across_flats_mm']/math.sqrt(3)
+    expected_vertices=[(x*.001,radius*math.cos(i*math.pi/3)*.001,radius*math.sin(i*math.pi/3)*.001) for x in (0,bound['shaft_length_mm']) for i in range(6)]
+    expected_faces=[tuple(reversed(range(6))),tuple(range(6,12))]+[(i,(i+1)%6,(i+1)%6+6,i+6) for i in range(6)]
+    if digest(tool)!=geometry_digest(expected_vertices,expected_faces):raise ValueError('Physical shaft geometry changed')
     durations=[24,72,24,24,72];cursor=1;maximum=0.
     for index,(op,duration) in enumerate(zip(study['recipe']['operations'],durations)):
         if scene.timeline_markers[op['id']].frame!=cursor:raise ValueError('Wrong operation marker')
