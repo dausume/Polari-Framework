@@ -66,7 +66,9 @@
    "mech_assembly_basis",
    "mech_motion_basis"
   ],
-  "api": [],
+  "api": [
+   "parametric_api"
+  ],
   "seed": [
    "mech_catalog_seed",
    "mech_material_seed",
@@ -79,7 +81,8 @@
    "mech_material_selftest",
    "mech_assembly_selftest",
    "mech_motion_selftest",
-   "mech_analysis_selftest"
+   "mech_analysis_selftest",
+   "custom/parametric_parts_selftest"
   ],
   "custom": [
    "custom/catalog_import",
@@ -157,7 +160,13 @@
    "custom/freecad/native_step",
    "custom/freecad/fixture_step_probe",
    "custom/freecad/fixture_step_compare",
-   "custom/freecad/desk_step_compare"
+   "custom/freecad/desk_step_compare",
+   "custom/parametric_parts",
+   "custom/freecad/compact_parts",
+   "custom/freecad/compact_parts_selftest"
+  ],
+  "endpoints": [
+   "mech_endpoints"
   ]
  },
  "classes": [
@@ -257,7 +266,7 @@
    ]
   ]
  ],
- "endpoints": null,
+ "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
  "seedPairs": "mech.mech_motion_seed:MECH_SEED_PAIRS",
  "pages": [],
  "derivedSeeds": false,
