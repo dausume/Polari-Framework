@@ -67,7 +67,8 @@
    "mech_motion_basis"
   ],
   "api": [
-   "parametric_api"
+   "parametric_api",
+   "implementation_api"
   ],
   "seed": [
    "mech_catalog_seed",
@@ -82,7 +83,9 @@
    "mech_assembly_selftest",
    "mech_motion_selftest",
    "mech_analysis_selftest",
-   "custom/parametric_parts_selftest"
+   "custom/parametric_parts_selftest",
+   "custom/implementation_groups_selftest",
+   "custom/cad_generation_selftest"
   ],
   "custom": [
    "custom/catalog_import",
@@ -163,7 +166,9 @@
    "custom/freecad/desk_step_compare",
    "custom/parametric_parts",
    "custom/freecad/compact_parts",
-   "custom/freecad/compact_parts_selftest"
+   "custom/freecad/compact_parts_selftest",
+   "custom/implementation_groups",
+   "custom/cad_generation"
   ],
   "endpoints": [
    "mech_endpoints"
