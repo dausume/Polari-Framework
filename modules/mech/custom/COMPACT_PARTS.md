@@ -1,7 +1,8 @@
 # Compact part pilot
 
-The pilot provides two stateless configurable families: `annular-spacer` and
-`drilled-plate`. It adapts existing MathShapes primitives/CSG and native FreeCAD
+The pilot provides four stateless configurable families: `annular-spacer`,
+`drilled-plate`, `solid-round-rod` and `rectangular-tube`.
+It adapts existing MathShapes primitives/CSG and native FreeCAD
 primitives/cuts. It does not introduce a geometry kernel or solver.
 
 `GET /api/mech/parametric/families` supplies parameter JSON schemas, defaults and
@@ -26,7 +27,14 @@ The mech manifest admits these routes through `mech_endpoints`.
 ```
 
 Spacer parameters are `inner_diameter_mm`, `outer_diameter_mm`, `thickness_mm`,
-with an empty features array. Version 1 supports dimensions from 0.01 to 10000 mm,
+with an empty features array. A solid round rod takes `diameter_mm` and `length_mm`.
+A rectangular tube takes `width_mm`, `height_mm`, `wall_mm` and `length_mm`:
+the wall is uniform, both ends are open, corners are sharp, and both inner
+section dimensions must be at least 0.01 mm. Rods and tubes require an empty
+features array. They are ideal geometric families, not source-backed stock,
+T-slot extrusion, T-junction or vendor product definitions.
+
+Version 1 supports dimensions from 0.01 to 10000 mm,
 at most 32 disjoint through-holes, and at least 0.01 mm walls/clearances. These are
 computational support limits, not manufacturing recommendations. Arbitrary code,
 unknown fields, nonfinite numbers, invalid booleans and unknown families are
@@ -40,9 +48,12 @@ placing in a mechanical mm scene. No occurrence placement is baked into geometry
 The sampled preview can omit thin walls/small holes and is never native geometry
 verification. Preview resolution is bounded to 8–48.
 
-The SHA-256 geometry revision covers the normalized recipe and allowlisted
-`compact-primitives-1` adapter version. Feature order does not change identity;
-feature IDs are stable. Bump the generator version when geometry semantics change.
+The SHA-256 geometry revision covers the normalized recipe and the allowlisted
+family adapter version. Existing spacer and plate definitions retain
+`compact-primitives-1`; rods use `compact-round-rod-1` and rectangular tubes use
+`compact-rectangular-tube-1`. Adding a family does not change existing revisions.
+Feature order does not change identity; feature IDs are stable. Bump only the
+affected family's generator version when geometry semantics change.
 Future source-backed families must also include pinned dimension-source and engine
 contracts in the revision. Do not add vendor profiles under this generic identity.
 
@@ -74,7 +85,13 @@ candidate_interfaces=...)` compares valid single solids in the same local frame,
 bounds, volume, both directional Boolean differences, and validated named
 interface coverage. Explicit tolerances/residuals accompany the result; no
 automatic realignment or topology-index identity is assumed. Pilot interfaces
-require bottom/top planes and complete finite plane/bore definitions. A successful
+require bottom/top planes and complete finite plane/bore/axial definitions.
+A rod's `axis` is an `axial` interface with positive `diameter_mm` and `length_mm`;
+it is not a bore or a female mating feature. Rectangular tubes expose named
+`inner-x-positive`, `inner-x-negative`, `inner-y-positive`, `inner-y-negative`
+planes at the inner walls, with normals pointing into the cavity. Plane origins
+are datums, not claims that a fastener or mating object can occupy those points.
+A successful
 check means nominal geometry and interface equivalence within the stated limits,
 not identical feature history, manufacturing tolerance, material equivalence,
 thread fit, load capacity or simulation validation.
@@ -97,10 +114,14 @@ from mech.custom.freecad.compact_parts_selftest import run
 run('/absolute/new-output-directory')
 ```
 
-The native suite saves/reopens both families, regenerates again from their compact
+The native suite saves/reopens all four families plus changed rod/tube dimension
+cases, regenerates again from their compact
 recipes, checks analytic volume and tests file regeneration/refusal to overwrite.
 Negative controls reject an equal-volume moved hole, wrong placement, renamed
-interface and malformed semantic coverage. Use a new output directory per run.
+interface and malformed semantic coverage. It also rejects changed rod length,
+changed tube wall and malformed axial interfaces. The contract suite preserves
+the original spacer/plate revision pins and refuses unsupported features,
+collapsed tube interiors and out-of-domain dimensions. Use a new output directory per run.
 
 Next families should bind existing fastener/profile generators and source tables
 rather than add another geometry implementation. Native CAD generation remains a

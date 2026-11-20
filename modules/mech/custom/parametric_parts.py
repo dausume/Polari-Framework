@@ -12,6 +12,14 @@ import re
 
 SCHEMA = 'polari.compact-part.v1'
 VERSION = 'compact-primitives-1'
+# Pin each family independently: extending the registry must not invalidate
+# existing spacer/plate recipes or their already-generated representations.
+FAMILY_GENERATORS = {
+    'annular-spacer': VERSION,
+    'drilled-plate': VERSION,
+    'solid-round-rod': 'compact-round-rod-1',
+    'rectangular-tube': 'compact-rectangular-tube-1',
+}
 MIN_DIMENSION_MM = 0.01
 MAX_DIMENSION_MM = 10000
 MAX_HOLES = 32
@@ -27,6 +35,8 @@ def family_schemas():
     for family, title, dims, defaults in [
         ('annular-spacer', 'Annular spacer', ['inner_diameter_mm', 'outer_diameter_mm', 'thickness_mm'], [3, 7, 2]),
         ('drilled-plate', 'Plate with through-holes', ['width_mm', 'height_mm', 'thickness_mm'], [40, 20, 6]),
+        ('solid-round-rod', 'Solid round rod', ['diameter_mm', 'length_mm'], [8, 100]),
+        ('rectangular-tube', 'Rectangular tube', ['width_mm', 'height_mm', 'wall_mm', 'length_mm'], [20, 10, 1, 100]),
     ]:
         feature = dict(type='object', additionalProperties=False,
             required=['id', 'kind', 'x_mm', 'y_mm', 'diameter_mm'], properties={
@@ -35,7 +45,13 @@ def family_schemas():
                 'x_mm': _number_schema('X position (mm)', False),
                 'y_mm': _number_schema('Y position (mm)', False),
                 'diameter_mm': _number_schema('Diameter (mm)')})
-        result.append(dict(id=family, title=title, generator=VERSION,
+        constraints = {
+            'annular-spacer': ['Dimensions 0.01 to 10000 mm; wall at least 0.01 mm.', 'Bore smaller than outer diameter.'],
+            'drilled-plate': ['Holes need at least 0.01 mm edge clearance.', 'Holes need at least 0.01 mm separation.', 'Feature IDs unique and stable.'],
+            'solid-round-rod': ['Diameter and length 0.01 to 10000 mm.', 'No additional features in v1.'],
+            'rectangular-tube': ['Dimensions 0.01 to 10000 mm.', 'Uniform wall; inner width and height each at least 0.01 mm.', 'No additional features in v1.'],
+        }
+        result.append(dict(id=family, title=title, generator=FAMILY_GENERATORS[family],
             schema=dict(type='object', additionalProperties=False,
                 required=['schema', 'family', 'units', 'parameters', 'features'], properties={
                     'schema': dict(const=SCHEMA), 'family': dict(const=family), 'units': dict(const='mm'),
@@ -43,8 +59,7 @@ def family_schemas():
                         properties={d: _number_schema(d.replace('_mm','').replace('_',' ').capitalize()+' (mm)') for d in dims}),
                     'features': dict(type='array', maxItems=MAX_HOLES if family=='drilled-plate' else 0, items=feature)}),
             default=dict(schema=SCHEMA, family=family, units='mm', parameters=dict(zip(dims, defaults)), features=[]),
-            constraints=['Dimensions 0.01 to 10000 mm; wall at least 0.01 mm.', 'Bore smaller than outer diameter.'] if family=='annular-spacer' else
-                ['Holes need at least 0.01 mm edge clearance.', 'Holes need at least 0.01 mm separation.', 'Feature IDs unique and stable.'],
+            constraints=constraints[family],
             frame='Centered XY; bottom face Z=0; through-holes parallel to +Z.',
             qualification='Ideal sharp geometry; no manufacturing tolerance or physical qualification.'))
     return result
@@ -88,6 +103,12 @@ def normalize(recipe):
             raise ValueError('Spacer wall must be at least 0.01 mm')
         if fs:
             raise ValueError('Spacer does not support additional features in v1')
+    elif recipe['family'] in ('solid-round-rod', 'rectangular-tube'):
+        if fs:
+            raise ValueError('Rod and tube do not support additional features in v1')
+        if recipe['family']=='rectangular-tube':
+            if min(p['width_mm']-2*p['wall_mm'], p['height_mm']-2*p['wall_mm']) < MIN_DIMENSION_MM:
+                raise ValueError('Tube inner width and height must each be at least 0.01 mm')
     else:
         for f in fs:
             _keys(f, ['id','kind','x_mm','y_mm','diameter_mm'], 'Hole')
@@ -112,18 +133,20 @@ def canonical_json(value):
 
 
 def revision(recipe):
-    return hashlib.sha256(canonical_json(dict(generator=VERSION,recipe=normalize(recipe))).encode()).hexdigest()
+    recipe=normalize(recipe)
+    return hashlib.sha256(canonical_json(dict(generator=FAMILY_GENERATORS[recipe['family']],recipe=recipe)).encode()).hexdigest()
 
 
 def compile_recipe(recipe):
     """Emit real MathShapeDefinition rows plus stable part-local interfaces."""
     recipe=normalize(recipe); p=recipe['parameters']; rev=revision(recipe)
-    name='compact-'+rev; rows=[]; t=p['thickness_mm']; interfaces=[
+    generator=FAMILY_GENERATORS[recipe['family']]
+    name='compact-'+rev; rows=[]; t=p.get('thickness_mm',p.get('length_mm')); interfaces=[
         dict(id='bottom',kind='plane',origin_mm=[0,0,0],axis=[0,0,-1]),
         dict(id='top',kind='plane',origin_mm=[0,0,t],axis=[0,0,1])]
     def primitive(suffix, kind, params):
         n=name+'-'+suffix
-        rows.append(dict(name=n,family='primitive',primitive_kind=kind,parameters_json=canonical_json(params),provenance_id=VERSION))
+        rows.append(dict(name=n,family='primitive',primitive_kind=kind,parameters_json=canonical_json(params),provenance_id=generator))
         return n
     if recipe['family']=='annular-spacer':
         outer=p['outer_diameter_mm']; inner=p['inner_diameter_mm']
@@ -131,6 +154,23 @@ def compile_recipe(recipe):
         holes=[primitive('base-bore','cylinder',dict(radius=inner/20,height=t/10,axis='z',center=[0,0,t/20]))]
         bounds=[[-outer/20,outer/20],[-outer/20,outer/20],[0,t/10]]
         interfaces.append(dict(id='axis',kind='bore',origin_mm=[0,0,0],axis=[0,0,1],diameter_mm=inner,depth_mm=t))
+    elif recipe['family']=='solid-round-rod':
+        diameter=p['diameter_mm']
+        base=primitive('base-blank','cylinder',dict(radius=diameter/20,height=t/10,axis='z',center=[0,0,t/20]))
+        holes=[]
+        bounds=[[-diameter/20,diameter/20],[-diameter/20,diameter/20],[0,t/10]]
+        interfaces.append(dict(id='axis',kind='axial',origin_mm=[0,0,0],axis=[0,0,1],diameter_mm=diameter,length_mm=t))
+    elif recipe['family']=='rectangular-tube':
+        w,h,wall=p['width_mm'],p['height_mm'],p['wall_mm']
+        iw,ih=w-2*wall,h-2*wall
+        base=primitive('base-blank','box',dict(size=[w/10,h/10,t/10],center=[0,0,t/20]))
+        holes=[primitive('base-interior','box',dict(size=[iw/10,ih/10,t/10],center=[0,0,t/20]))]
+        bounds=[[-w/20,w/20],[-h/20,h/20],[0,t/10]]
+        # Inner-wall normals point out of material into the tube cavity.
+        for suffix,origin,axis in [
+                ('x-positive',[iw/2,0,0],[-1,0,0]), ('x-negative',[-iw/2,0,0],[1,0,0]),
+                ('y-positive',[0,ih/2,0],[0,-1,0]), ('y-negative',[0,-ih/2,0],[0,1,0])]:
+            interfaces.append(dict(id='inner-'+suffix,kind='plane',origin_mm=origin,axis=axis))
     else:
         w,h=p['width_mm'],p['height_mm']
         base=primitive('base-blank','box',dict(size=[w/10,h/10,t/10],center=[0,0,t/20])); holes=[]
@@ -138,8 +178,8 @@ def compile_recipe(recipe):
         for f in recipe['features']:
             holes.append(primitive('feature-'+f['id'],'cylinder',dict(radius=f['diameter_mm']/20,height=t/10,axis='z',center=[f['x_mm']/10,f['y_mm']/10,t/20])))
             interfaces.append(dict(id=f['id'],kind='bore',origin_mm=[f['x_mm'],f['y_mm'],0],axis=[0,0,1],diameter_mm=f['diameter_mm'],depth_mm=t))
-    rows.append(dict(name=name,family='csg',csg_json=canonical_json(dict(op='difference' if holes else 'union',shapes=[base]+holes)),parameters_json='{}',bounds_json=canonical_json(bounds),provenance_id=VERSION))
-    return dict(recipe=copy.deepcopy(recipe),revision=rev,generator=VERSION,shape_ref=name,
+    rows.append(dict(name=name,family='csg',csg_json=canonical_json(dict(op='difference' if holes else 'union',shapes=[base]+holes)),parameters_json='{}',bounds_json=canonical_json(bounds),provenance_id=generator))
+    return dict(recipe=copy.deepcopy(recipe),revision=rev,generator=generator,shape_ref=name,
                 rows={'MathShapeDefinition':rows},shape_units='cm',mm_per_shape_unit=10,interfaces=interfaces,
                 verification=dict(status='not-checked',scope='Ideal nominal geometry only; material and finish are separate bindings.'))
 

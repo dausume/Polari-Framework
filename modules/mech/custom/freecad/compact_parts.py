@@ -13,20 +13,29 @@ from ..parametric_parts import compile_recipe, canonical_json
 
 def build(doc, recipe):
     import FreeCAD as A
-    compiled=compile_recipe(recipe); p=compiled['recipe']['parameters']; t=p['thickness_mm']
+    compiled=compile_recipe(recipe); p=compiled['recipe']['parameters']; t=p.get('thickness_mm',p.get('length_mm'))
     group=doc.addObject('App::Part','CompactPart')
     group.Label=compiled['recipe']['family']
     def cylinder(label, radius, x=0, y=0):
         obj=doc.addObject('Part::Cylinder',label); group.addObject(obj)
         obj.Radius=radius; obj.Height=t; obj.Placement.Base=A.Vector(x,y,0)
         return obj
+    def box(label, width, height):
+        obj=doc.addObject('Part::Box',label); group.addObject(obj)
+        obj.Length=width; obj.Width=height; obj.Height=t
+        obj.Placement.Base=A.Vector(-width/2,-height/2,0)
+        return obj
     if compiled['recipe']['family']=='annular-spacer':
         result=cylinder('Blank',p['outer_diameter_mm']/2)
         tools=[cylinder('Bore',p['inner_diameter_mm']/2)]
+    elif compiled['recipe']['family']=='solid-round-rod':
+        result=cylinder('Blank',p['diameter_mm']/2)
+        tools=[]
+    elif compiled['recipe']['family']=='rectangular-tube':
+        result=box('Blank',p['width_mm'],p['height_mm'])
+        tools=[box('Interior',p['width_mm']-2*p['wall_mm'],p['height_mm']-2*p['wall_mm'])]
     else:
-        result=doc.addObject('Part::Box','Blank'); group.addObject(result)
-        result.Length=p['width_mm']; result.Width=p['height_mm']; result.Height=t
-        result.Placement.Base=A.Vector(-p['width_mm']/2,-p['height_mm']/2,0)
+        result=box('Blank',p['width_mm'],p['height_mm'])
         tools=[]
         for f in compiled['recipe']['features']:
             tool=cylinder('Hole',f['diameter_mm']/2,f['x_mm'],f['y_mm'])
@@ -82,6 +91,7 @@ def compare(reference, candidate, *, reference_interfaces, candidate_interfaces,
                 kind=v.get('kind')
                 fields={'id','kind','origin_mm','axis'}
                 if kind=='bore':fields.update(['diameter_mm','depth_mm'])
+                elif kind=='axial':fields.update(['diameter_mm','length_mm'])
                 elif kind!='plane':raise ValueError('Unsupported interface kind')
                 if set(v)!=fields:raise ValueError('Incomplete interface definition')
                 for key in ['origin_mm','axis']:
@@ -91,6 +101,8 @@ def compare(reference, candidate, *, reference_interfaces, candidate_interfaces,
                 if abs(math.hypot(*v['axis'])-1)>1e-9:raise ValueError('Unit interface axis required')
                 if kind=='bore' and any(isinstance(v[k],bool) or not isinstance(v[k],(int,float)) or not math.isfinite(v[k]) or v[k]<=0 for k in ['diameter_mm','depth_mm']):
                     raise ValueError('Positive finite bore dimensions required')
+                if kind=='axial' and any(isinstance(v[k],bool) or not isinstance(v[k],(int,float)) or not math.isfinite(v[k]) or v[k]<=0 for k in ['diameter_mm','length_mm']):
+                    raise ValueError('Positive finite axial dimensions required')
                 result[v['id']]=v
             if any(result.get(k,{}).get('kind')!='plane' for k in ['bottom','top']):
                 raise ValueError('Pilot interface coverage requires bottom and top planes')

@@ -65,6 +65,58 @@ class CompactPartsTests(unittest.TestCase):
         for n in [True,4,100,24.5]:
             with self.assertRaises(ValueError):preview(self.spacer,n)
 
+    def test_existing_family_revision_compatibility(self):
+        # Pinned before adding the rod/tube families. Extending the registry
+        # must not invalidate previously stored spacer/plate definitions.
+        expected={
+            'annular-spacer':'12789c4c2d6025c43a6876643b548b88d448ba07ba22c05bdb08dfbe1963b2ef',
+            'drilled-plate':'04fb685d08570b77271f1dde02f864fcd83096a95119dd391a5db20a3c5c1f73',
+        }
+        for family in family_schemas():
+            if family['id'] in expected:
+                self.assertEqual(revision(family['default']),expected[family['id']])
+
+    def test_rod_and_tube_geometry_and_semantics(self):
+        families={s['id']:s['default'] for s in family_schemas()}
+        rod=compile_recipe(families['solid-round-rod'])
+        tube=compile_recipe(families['rectangular-tube'])
+        for compiled, inside, outside in [
+            (rod,[0,0,5],[.5,0,5]),
+            (tube,[.95,0,5],[0,0,5]),
+        ]:
+            manager=manager_from_rows(compiled['rows'])
+            self.assertTrue(evaluate_point(manager,compiled['shape_ref'],*inside)['inside'])
+            self.assertFalse(evaluate_point(manager,compiled['shape_ref'],*outside)['inside'])
+            self.assertFalse(evaluate_point(manager,compiled['shape_ref'],0,0,11)['inside'])
+            self.assertEqual(compiled['interfaces'][1]['origin_mm'],[0,0,100])
+            result=preview(compiled['recipe'],8)
+            self.assertTrue(result['mesh']['points'])
+        self.assertEqual(rod['interfaces'][-1]['kind'],'axial')
+        self.assertEqual(rod['interfaces'][-1]['diameter_mm'],8)
+        self.assertEqual(len(tube['interfaces']),6)
+        self.assertEqual(tube['interfaces'][2]['origin_mm'],[9,0,0])
+        self.assertEqual(tube['interfaces'][2]['axis'],[-1,0,0])
+        changed=copy.deepcopy(families['solid-round-rod']);changed['parameters']['length_mm']=120
+        self.assertNotEqual(revision(changed),rod['revision'])
+        changed=copy.deepcopy(families['rectangular-tube']);changed['parameters']['wall_mm']=2
+        self.assertNotEqual(revision(changed),tube['revision'])
+        changed=compile_recipe(changed)
+        self.assertTrue(evaluate_point(manager_from_rows(changed['rows']),changed['shape_ref'],.85,0,5)['inside'])
+        self.assertFalse(evaluate_point(manager_from_rows(tube['rows']),tube['shape_ref'],.85,0,5)['inside'])
+
+    def test_rod_and_tube_invalid_geometry(self):
+        families={s['id']:s['default'] for s in family_schemas()}
+        cases=[]
+        for family in ['solid-round-rod','rectangular-tube']:
+            for value in [False,0,.001,float('nan'),10001]:
+                r=copy.deepcopy(families[family]);r['parameters']['length_mm']=value;cases.append(r)
+            r=copy.deepcopy(families[family]);r['features']=self.plate['features'];cases.append(r)
+        for wall in [0.001,5,6,4.999]:
+            r=copy.deepcopy(families['rectangular-tube']);r['parameters']['wall_mm']=wall;cases.append(r)
+        r=copy.deepcopy(families['solid-round-rod']);r['parameters']['diameter_mm']=-1;cases.append(r)
+        for r in cases:
+            with self.subTest(recipe=r),self.assertRaises(ValueError):normalize(r)
+
     def test_manifest_admits_real_routes(self):
         import importlib
         from pathlib import Path
@@ -77,7 +129,8 @@ class CompactPartsTests(unittest.TestCase):
         client=testing.TestClient(app)
         families=client.simulate_get('/api/mech/parametric/families')
         self.assertEqual(families.status_code,200)
-        self.assertEqual(len(families.json['families']),2)
+        self.assertEqual({f['id'] for f in families.json['families']},
+                         {'annular-spacer','drilled-plate','solid-round-rod','rectangular-tube'})
         result=client.simulate_post('/api/mech/parametric/preview',json={'recipe':self.spacer,'resolution':8})
         self.assertEqual(result.status_code,200)
         self.assertTrue(result.json['ok'])

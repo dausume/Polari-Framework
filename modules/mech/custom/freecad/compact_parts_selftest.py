@@ -18,17 +18,29 @@ from .compact_parts import build, compare, regenerate_file
 
 def run(output_dir):
     output=Path(output_dir);output.mkdir(parents=True,exist_ok=True)
-    spacer=family_schemas()[0]['default'];plate=family_schemas()[1]['default']
+    families={s['id']:s['default'] for s in family_schemas()}
+    spacer=families['annular-spacer'];plate=families['drilled-plate']
     plate['features']=[dict(id='mount-A',kind='through-hole',x_mm=-10,y_mm=0,diameter_mm=3),
                        dict(id='mount-B',kind='through-hole',x_mm=10,y_mm=0,diameter_mm=3)]
     reports=[]
     file_regeneration=[]
-    for recipe in [spacer,plate]:
-        name=recipe['family']; c=compile_recipe(recipe);p=recipe['parameters'];t=p['thickness_mm']
+    rod_variant=copy.deepcopy(families['solid-round-rod']);rod_variant['parameters'].update(diameter_mm=5,length_mm=37)
+    tube_variant=copy.deepcopy(families['rectangular-tube']);tube_variant['parameters'].update(width_mm=12,height_mm=8,wall_mm=.5,length_mm=43)
+    cases=[(s['family'],s) for s in families.values()]+[('solid-round-rod-variant',rod_variant),('rectangular-tube-variant',tube_variant)]
+    for name,recipe in cases:
+        family=recipe['family']; c=compile_recipe(recipe);p=recipe['parameters'];t=p.get('thickness_mm',p.get('length_mm'))
         # Independent reference construction through the existing CAD kernel.
-        if name=='annular-spacer':
+        if family=='annular-spacer':
             reference=Part.makeCylinder(p['outer_diameter_mm']/2,t).cut(Part.makeCylinder(p['inner_diameter_mm']/2,t))
             expected_volume=math.pi*(p['outer_diameter_mm']**2-p['inner_diameter_mm']**2)*t/4
+        elif family=='solid-round-rod':
+            reference=Part.makeCylinder(p['diameter_mm']/2,t)
+            expected_volume=math.pi*p['diameter_mm']**2*t/4
+        elif family=='rectangular-tube':
+            w,h,wall=p['width_mm'],p['height_mm'],p['wall_mm']
+            iw,ih=w-2*wall,h-2*wall
+            reference=Part.makeBox(w,h,t,A.Vector(-w/2,-h/2,0)).cut(Part.makeBox(iw,ih,t,A.Vector(-iw/2,-ih/2,0)))
+            expected_volume=(w*h-iw*ih)*t
         else:
             reference=Part.makeBox(p['width_mm'],p['height_mm'],t,A.Vector(-p['width_mm']/2,-p['height_mm']/2,0))
             for f in recipe['features']:
@@ -50,7 +62,7 @@ def run(output_dir):
         second=A.newDocument('Regenerated');again=build(second,json.loads(obj.CompactRecipe))
         again_report=compare(reference,again.Shape,reference_interfaces=c['interfaces'],candidate_interfaces=json.loads(again.InterfacesJSON))
         assert again_report['equivalent'],again_report
-        reports.append(dict(family=name,round_trip=report,second_generation=again_report,analytic_volume_mm3=expected_volume,
+        reports.append(dict(family=family,case=name,round_trip=report,second_generation=again_report,analytic_volume_mm3=expected_volume,
                             recipe_sha256=hashlib.sha256(recipe_path.read_bytes()).hexdigest(),
                             reference_sha256=hashlib.sha256(refpath.read_bytes()).hexdigest(),
                             generated_sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
@@ -81,8 +93,24 @@ def run(output_dir):
     placement=compare(a.Shape,moved,reference_interfaces=interfaces,candidate_interfaces=interfaces)
     assert not placement['equivalent']
     A.closeDocument(changed_doc.Name);A.closeDocument(baseline.Name)
+    new_family_controls={}
+    for family,change in [('solid-round-rod',dict(length_mm=101)),('rectangular-tube',dict(wall_mm=2))]:
+        doc=A.newDocument('FamilyControl');before=build(doc,families[family])
+        altered=copy.deepcopy(families[family]);altered['parameters'].update(change)
+        after=build(doc,altered)
+        frames=json.loads(before.InterfacesJSON)
+        mismatch=compare(before.Shape,after.Shape,reference_interfaces=frames,candidate_interfaces=frames)
+        assert not mismatch['equivalent'],mismatch
+        new_family_controls[family]=mismatch
+        if family=='solid-round-rod':
+            for malformed_axis in [dict(kind='bore'),dict(length_mm=0),dict(diameter_mm=float('nan'))]:
+                invalid=copy.deepcopy(frames);invalid[-1].update(malformed_axis)
+                refused=compare(before.Shape,before.Shape,reference_interfaces=invalid,candidate_interfaces=invalid)
+                assert not refused['equivalent'] and refused.get('error'),refused
+                malformed.append(refused)
+        A.closeDocument(doc.Name)
     result=dict(ok=True,freecad_version=A.Version(),scope='Independent ideal native reference fixtures, not imported vendor model certification',
-                positives=reports,file_regeneration=file_regeneration,controls=dict(same_volume_moved_hole=bad,renamed_interface=semantic,wrong_frame=placement,malformed_interfaces=malformed))
+                positives=reports,file_regeneration=file_regeneration,controls=dict(same_volume_moved_hole=bad,renamed_interface=semantic,wrong_frame=placement,malformed_interfaces=malformed,new_families=new_family_controls))
     (output/'EQUIVALENCE.json').write_text(json.dumps(result,indent=2)+'\n')
     print('COMPACT_NATIVE_EQUIVALENCE_PASS',str(output/'EQUIVALENCE.json'))
     return result
