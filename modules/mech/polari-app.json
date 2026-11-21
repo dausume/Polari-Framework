@@ -68,7 +68,8 @@
   ],
   "api": [
    "parametric_api",
-   "implementation_api"
+   "implementation_api",
+   "category_api"
   ],
   "seed": [
    "mech_catalog_seed",
@@ -85,7 +86,12 @@
    "mech_analysis_selftest",
    "custom/parametric_parts_selftest",
    "custom/implementation_groups_selftest",
-   "custom/cad_generation_selftest"
+   "custom/cad_generation_selftest",
+   "custom/mechanical_categories_selftest",
+   "custom/families/priority_1_2_selftest",
+   "custom/families/mechanical_curves_selftest",
+   "custom/families/analytic_profile_selftest",
+   "custom/families/source_features_selftest"
   ],
   "custom": [
    "custom/catalog_import",
@@ -168,7 +174,14 @@
    "custom/freecad/compact_parts",
    "custom/freecad/compact_parts_selftest",
    "custom/implementation_groups",
-   "custom/cad_generation"
+   "custom/cad_generation",
+   "custom/mechanical_categories",
+   "custom/families/fasteners",
+   "custom/families/extrusions",
+   "custom/families/mechanical_curves",
+   "custom/families/rotating_profiles",
+   "custom/families/analytic_profile",
+   "custom/families/source_features"
   ],
   "endpoints": [
    "mech_endpoints"
