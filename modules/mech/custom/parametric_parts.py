@@ -20,6 +20,7 @@ FAMILY_GENERATORS = {
     'solid-round-rod': 'compact-round-rod-1',
     'rectangular-tube': 'compact-rectangular-tube-1',
     'voron-deck-panel': 'compact-voron-deck-1',
+    'voron-mgn7-rail': 'compact-voron-rail-1',
 }
 MIN_DIMENSION_MM = 0.01
 MAX_DIMENSION_MM = 10000
@@ -72,6 +73,20 @@ def family_schemas():
         constraints=['Fixed source outline; thickness 0.5 to 12 mm.', 'Edited thickness is a new design, not source-qualified.'],
         frame='Source XZ outline at Y=0; thickness along +Y.',
         qualification='Exact native profile; source comparison and physical qualification are separate.'))
+    from .families.voron_profiles import definitions
+    rail=next(d for d in definitions() if d['family_id']=='voron-mgn7-rail')
+    props=copy.deepcopy(rail['parameter_schema']['properties'])
+    for key,field in props.items():
+        field['title']=key.replace('_mm','').replace('_',' ').capitalize()+(' (mm)' if key.endswith('_mm') else '')
+    result.append(dict(id='voron-mgn7-rail',title='Voron MGN7 rail',generator=FAMILY_GENERATORS['voron-mgn7-rail'],
+        schema=dict(type='object',additionalProperties=False,required=['schema','family','units','parameters','features'],
+            properties=dict(schema=dict(const=SCHEMA),family=dict(const='voron-mgn7-rail'),units=dict(const='mm'),
+                parameters=dict(type='object',additionalProperties=False,required=list(props),properties=props),features=dict(type='array',maxItems=0))),
+        default=dict(schema=SCHEMA,family='voron-mgn7-rail',units='mm',parameters=rail['default_recipe']['parameters'],features=[]),
+        constraints=['Fixed grooved section and hole diameters; length 10 to 500 mm.',
+            'Hole count is an integer from 1 to 32; entries must fit inside the rail and cannot overlap.',
+            'Station i = first hole + i × pitch. Edited designs are not source-qualified.'],
+        frame=rail['frame'],qualification='Full native rail; carriage mechanics, fit and physical qualification are separate.'))
     return result
 
 
@@ -106,7 +121,12 @@ def normalize(recipe):
     if not isinstance(fs, list) or len(fs)>MAX_HOLES:
         raise ValueError('Features must be a list with at most 32 entries')
     features = []
-    if recipe['family']=='voron-deck-panel':
+    if recipe['family']=='voron-mgn7-rail':
+        from .families import voron_profiles
+        if fs:raise ValueError('Rail supports only its bounded mounting pattern')
+        r=voron_profiles.default_recipe('voron-mgn7-rail');r['parameters']=p
+        p=voron_profiles.normalize(r)['parameters']
+    elif recipe['family']=='voron-deck-panel':
         if fs or not 0.5<=p['thickness_mm']<=12:
             raise ValueError('Deck supports only thickness 0.5 to 12 mm and no added features')
     elif recipe['family']=='annular-spacer':
@@ -149,6 +169,7 @@ def revision(recipe):
     recipe=normalize(recipe)
     identity=dict(generator=FAMILY_GENERATORS[recipe['family']],recipe=recipe)
     if recipe['family']=='voron-deck-panel':identity['analytic_profile']=deck_profile(recipe)
+    if recipe['family']=='voron-mgn7-rail':identity['rail_definition']=rail_definition(recipe)
     return hashlib.sha256(canonical_json(identity).encode()).hexdigest()
 
 
@@ -158,10 +179,21 @@ def deck_profile(recipe):
     return voron_profiles.compile_recipe(r)['analytic_profile']
 
 
+def rail_definition(recipe):
+    from .families import voron_profiles
+    r=voron_profiles.default_recipe('voron-mgn7-rail');r['parameters']=recipe['parameters']
+    return voron_profiles.compile_recipe(r)
+
+
 def compile_recipe(recipe):
     """Emit primitive MathShape rows or a pinned analytic profile plus local datums."""
     recipe=normalize(recipe); p=recipe['parameters']; rev=revision(recipe)
     generator=FAMILY_GENERATORS[recipe['family']]
+    if recipe['family']=='voron-mgn7-rail':
+        definition=rail_definition(recipe)
+        return dict(recipe=recipe,revision=rev,generator=generator,shape_ref='compact-'+rev,
+            rail_definition=definition,shape_units='cm',mm_per_shape_unit=10,
+            interfaces=definition['features'],verification=dict(status='not-checked',scope='Full nominal rail; source equivalence, carriage interfaces and physical qualification not checked.'))
     if recipe['family']=='voron-deck-panel':
         t=p['thickness_mm']
         return dict(recipe=recipe,revision=rev,generator=generator,shape_ref='compact-'+rev,
@@ -218,7 +250,7 @@ def preview(recipe, resolution=24):
     if isinstance(resolution,bool) or not isinstance(resolution,int) or not 8<=resolution<=48:
         raise ValueError('Resolution must be an integer from 8 to 48')
     out=compile_recipe(recipe)
-    if 'analytic_profile' in out:
+    if 'analytic_profile' in out or 'rail_definition' in out:
         from .cad_generation import native_preview
         return native_preview(recipe)
     mesh=sample_surface(manager_from_rows(out['rows']),out['shape_ref'],n=resolution)

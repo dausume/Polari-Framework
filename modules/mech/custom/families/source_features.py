@@ -69,7 +69,7 @@ def normalize(family,parameters):
     return p
 
 
-def build(family_id,parameters):
+def build(family_id,parameters,*,emit_equations=True):
     p=normalize(family_id,parameters);identity=hashlib.sha256(_j(dict(family=family_id,parameters=p,version=VERSION,source=SOURCES[family_id])).encode()).hexdigest()
     prefix='source-feature-'+identity;rows=[];cuts=[];features=[]
     def primitive(suffix,kind,params):
@@ -124,6 +124,10 @@ def build(family_id,parameters):
             features.append(dict(id=key,kind='chamfered-through-hole',origin_mm=center,axis=[1,0,0],radius_mm=r,entry_chamfer_mm=ch))
         coverage=dict(kind='source-derived-whole-solid-candidate',omitted=[],source_equivalence=False,qualification='Default must be compared to pinned source; edited parameters are new designs.')
     result=csg('solid','difference',[blank]+cuts,bounds)
+    if not emit_equations:
+        # Native workers need the same CSG nodes, not the Matrix emitter runtime.
+        return dict(schema='polari.native-source-features.v1',parameters=p,features=features,
+            math_bundle=dict(rows=dict(MathShapeDefinition=rows),shape_ref=result,shape_units='cm',mm_per_shape_unit=10))
     from ..threads.metric_basic import manager_from_rows
     from mathshapes.custom.shape_equations import shape_equation_rows
     emitted=shape_equation_rows(manager_from_rows({'MathShapeDefinition':rows}),result)

@@ -14,10 +14,13 @@ from ..parametric_parts import compile_recipe, canonical_json
 def build(doc, recipe):
     import FreeCAD as A
     compiled=compile_recipe(recipe); p=compiled['recipe']['parameters']; t=p.get('thickness_mm',p.get('length_mm'))
-    if 'analytic_profile' in compiled:
+    if 'analytic_profile' in compiled or 'rail_definition' in compiled:
         from ..families.analytic_profile import shape
         result=doc.addObject('Part::Feature','CompactPart')
-        result.Shape=shape(compiled['analytic_profile'])
+        if 'rail_definition' in compiled:
+            from ..families.voron_profiles import native_shape
+            result.Shape=native_shape(compiled['rail_definition']['recipe'])
+        else:result.Shape=shape(compiled['analytic_profile'])
         for key,value in [('CompactRecipe',canonical_json(compiled['recipe'])),('GeometryRevision',compiled['revision']),('InterfacesJSON',canonical_json(compiled['interfaces']))]:
             result.addProperty('App::PropertyString',key,'Polari');setattr(result,key,value);result.setEditorMode(key,1)
         doc.recompute()

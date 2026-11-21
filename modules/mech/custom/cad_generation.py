@@ -16,6 +16,9 @@ MAX_ARTIFACT_BYTES = 16 * 1024 * 1024
 
 def generation_plan(recipe):
     compiled=compile_recipe(recipe)
+    if 'rail_definition' in compiled:
+        return dict(schema='polari.native-rail-plan.v1',units='mm',rail_definition=compiled['rail_definition'],
+            recipe=compiled['recipe'],generator=compiled['generator'],geometry_revision=compiled['revision'],interfaces=compiled['interfaces'])
     if 'analytic_profile' in compiled:
         return dict(schema='polari.native-profile-plan.v1',units='mm',
             analytic_profile=compiled['analytic_profile'],recipe=compiled['recipe'],generator=compiled['generator'],

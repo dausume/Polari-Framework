@@ -133,7 +133,7 @@ def native_shape(recipe):
     compiled=compile_recipe(recipe)
     if compiled['cut_parameters'] is None:
         return profile.shape(compiled['analytic_profile'])
-    definition=source_features.build('mgn7-rail-mount-pattern', compiled['cut_parameters'])
+    definition=source_features.build('mgn7-rail-mount-pattern', compiled['cut_parameters'],emit_equations=False)
     return source_features.native_shape(definition,rail_profile_recipe=compiled['analytic_profile'])
 
 

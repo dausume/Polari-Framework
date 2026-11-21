@@ -17,7 +17,7 @@ DATA=[
   ['Source-specific profiles','Cut lengths','Drilled and tapped features'],['rectangular-tube'],
   ['Keep actual Voron profiles distinct from Nop MakerBeamXL.','Establish source-backed machining positions.']),
  ('linear-guides','Linear rails and carriages','linear-rails-carriages',
-  ['Rails','Carriages','Mounting patterns'],[],
+  ['Rails','Carriages','Mounting patterns'],['voron-mgn7-rail'],
   ['Recover source rail section and mounting-hole pattern.','Retain multi-solid carriage internals until modeled.']),
  ('rotating-drive','Pulleys, idlers, bearings and shafts','pulleys-idlers-bearings-shafts',
   ['Pulleys','Idlers','Bearings','Shafts','Mechanical spacers'],['solid-round-rod','annular-spacer'],
