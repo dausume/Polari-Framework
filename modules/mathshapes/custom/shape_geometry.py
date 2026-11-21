@@ -361,19 +361,29 @@ def cone_quadric_matrix(base_radius, top_radius, height, axis='z',
     Q[ai][ai] = -slope * slope
     Q[ai][3] = Q[3][ai] = slope * m
     Q[3][3] = -m * m
+    # Translate the perpendicular axes as well as the axial coordinate.
+    # (u-cu)^2 + (v-cv)^2 requires linear terms and the matching constant;
+    # omitting them silently moves every off-axis bore back to the origin.
+    for index in perp:
+        if float(center[index]) != 0.0:
+            Q[index][3] = Q[3][index] = -float(center[index])
+            Q[3][3] += float(center[index]) ** 2
     return Q
 
 
 def radius_at_z(Q, axis, z):
     """Radius of a cone_quadric_matrix's lateral surface at a given z —
     the exact algebraic inverse of its construction (Q is normalized
-    to 1 on both perpendicular-axis diagonal entries, so x²+y² at the
-    surface is just -(Q[ai][ai]z² + 2·Q[ai][3]z + Q[3][3])). Used to
+    to 1 on both perpendicular-axis diagonal entries). Completing their
+    translated squares adds the squared linear coefficients to the negative
+    axial polynomial. The result is radius about the cylinder/cone axis,
+    not distance from the global coordinate origin. Used to
     DERIVE numeric mesh/render parameters FROM the quadric equation
     (rather than compute them independently) so the equation stays the
     single source of truth end to end."""
     ai = _axis_index(axis)
     val = -(Q[ai][ai] * z * z + 2.0 * Q[ai][3] * z + Q[3][3])
+    val += sum(Q[index][3] ** 2 for index in _perp_axes(axis))
     return math.sqrt(max(0.0, val))
 
 
