@@ -127,5 +127,63 @@ class ImplementationGroupTests(unittest.TestCase):
         with patch.dict(os.environ,{'POLARI_PART_IMPLEMENTATIONS_DIR':''}):
             self.assertFalse(client.simulate_get('/api/mech/implementations').json['configured'])
 
+    def solid_only(self):
+        self.report['scope']='nominal-solid-only'
+        self.report['result'].pop('interfaces_equal')
+        self.report['result']['semantic_interfaces_checked']=False
+        self.write_report()
+        self.group['comparisons'][0].update(scope='nominal-solid-only',evidence=self.asset('report.json'))
+
+    def test_solid_only_does_not_claim_interfaces(self):
+        self.solid_only();result=self.evaluate()
+        self.assertEqual(result['reproductions'][0]['status'],'recorded-solid-reproduction')
+        self.assertEqual(result['comparison_summary'][0]['scope'],'nominal-solid-only')
+        self.assertIn('interfaces not checked',result['reproductions'][0]['scope'])
+        self.group['comparisons'][0]['scope']=SCOPE
+        with self.assertRaises(ValueError):self.evaluate()
+
+    def test_solid_only_rejects_semantic_claim_and_loosened_tolerance(self):
+        self.solid_only()
+        for change in [dict(interfaces_equal=True),dict(semantic_interfaces_checked=True),dict(volume_tolerance_mm3=1),dict(length_tolerance_mm=.01)]:
+            report=copy.deepcopy(self.report);self.report['result'].update(change);self.write_report()
+            self.group['comparisons'][0]['evidence']=self.asset('report.json')
+            with self.assertRaises(ValueError):self.evaluate()
+            self.report=report
+
+    def test_solid_only_edit_or_frame_change_invalidates_reproduction(self):
+        self.solid_only()
+        self.group['implementations'][1]['recipe']['parameters']['thickness_mm']=3
+        self.assertEqual(self.evaluate()['reproductions'][0]['status'],'not-established')
+        self.group['implementations'][0]['to_part'][0][3]=1
+        self.assertEqual(self.evaluate()['comparison_summary'][0]['status'],'stale')
+
+    def test_unassigned_existing_family_is_preserved(self):
+        self.rows['MechPartVariant'][0]['family_ref']='';self.group['family_ref']=''
+        self.assertEqual(self.evaluate()['family_ref'],'')
+        self.group['family_ref']='spacers'
+        with self.assertRaises(ValueError):self.evaluate()
+
+    def test_isolated_step_source_download_and_format(self):
+        from types import SimpleNamespace
+        import falcon
+        from falcon import testing
+        from mech.implementation_api import PartImplementationsAPI
+        raw=b'ISO-10303-21;\nHEADER;ENDSEC;DATA;ENDSEC;\nEND-ISO-10303-21;'
+        (self.root/'source.step').write_bytes(raw)
+        node=self.group['implementations'][0]
+        node.update(asset=self.asset('source.step',format='STEP'),object_ref='whole-file',authorship='imported')
+        self.group['relations']=[];self.group['comparisons']=[];self.library()
+        app=falcon.App();PartImplementationsAPI(polServer=SimpleNamespace(falconServer=app));client=testing.TestClient(app)
+        with patch.dict(os.environ,{'POLARI_PART_IMPLEMENTATIONS_DIR':str(self.root)}):
+            response=client.simulate_get('/api/mech/implementations/spacer-3-7-2/assets/manual')
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.content,raw)
+            self.assertTrue(response.headers['content-disposition'].endswith('.step"'))
+        node['object_ref']='Solid'
+        with self.assertRaises(ValueError):self.evaluate()
+        node['object_ref']='whole-file';(self.root/'source.step').write_bytes(b'not STEP')
+        node['asset']=self.asset('source.step',format='STEP')
+        with self.assertRaises(ValueError):self.evaluate()
+
 
 if __name__=='__main__':unittest.main()

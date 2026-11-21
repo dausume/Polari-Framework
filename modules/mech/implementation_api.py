@@ -42,7 +42,8 @@ class PartImplementationsAPI(treeObject):
             path=_file(root,node['asset'])
             response.data=path.read_bytes()
             response.content_type='application/octet-stream'
-            response.set_header('Content-Disposition','attachment; filename="'+group_id+'-'+implementation_id+'.FCStd"')
+            extension='.step' if node['asset']['format']=='STEP' else '.FCStd'
+            response.set_header('Content-Disposition','attachment; filename="'+group_id+'-'+implementation_id+extension+'"')
             response.set_header('ETag','"'+node['asset']['sha256']+'"')
         except (ValueError,OSError,KeyError,TypeError):
             response.status='503 Service Unavailable'
