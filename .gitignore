@@ -90,3 +90,5 @@ freetype/*.tar.gz
 !modules/mech/custom/upstream/**/SOURCE.json
 !modules/mech/custom/registry/*.json
 !modules/mech/custom/reference/*.json
+# Source-pinned analytic recipes are generator inputs, not generated CAD output.
+!modules/mech/custom/families/profile_recipes/*.json
