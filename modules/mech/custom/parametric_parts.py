@@ -19,6 +19,7 @@ FAMILY_GENERATORS = {
     'drilled-plate': VERSION,
     'solid-round-rod': 'compact-round-rod-1',
     'rectangular-tube': 'compact-rectangular-tube-1',
+    'voron-deck-panel': 'compact-voron-deck-1',
 }
 MIN_DIMENSION_MM = 0.01
 MAX_DIMENSION_MM = 10000
@@ -62,6 +63,15 @@ def family_schemas():
             constraints=constraints[family],
             frame='Centered XY; bottom face Z=0; through-holes parallel to +Z.',
             qualification='Ideal sharp geometry; no manufacturing tolerance or physical qualification.'))
+    result.append(dict(id='voron-deck-panel', title='Voron 0.2 deck panel', generator=FAMILY_GENERATORS['voron-deck-panel'],
+        schema=dict(type='object',additionalProperties=False,required=['schema','family','units','parameters','features'],
+            properties=dict(schema=dict(const=SCHEMA),family=dict(const='voron-deck-panel'),units=dict(const='mm'),
+                parameters=dict(type='object',additionalProperties=False,required=['thickness_mm'],properties=dict(thickness_mm=dict(type='number',title='Thickness (mm)',minimum=0.5,maximum=12))),
+                features=dict(type='array',maxItems=0))),
+        default=dict(schema=SCHEMA,family='voron-deck-panel',units='mm',parameters=dict(thickness_mm=3),features=[]),
+        constraints=['Fixed source outline; thickness 0.5 to 12 mm.', 'Edited thickness is a new design, not source-qualified.'],
+        frame='Source XZ outline at Y=0; thickness along +Y.',
+        qualification='Exact native profile; source comparison and physical qualification are separate.'))
     return result
 
 
@@ -96,7 +106,10 @@ def normalize(recipe):
     if not isinstance(fs, list) or len(fs)>MAX_HOLES:
         raise ValueError('Features must be a list with at most 32 entries')
     features = []
-    if recipe['family']=='annular-spacer':
+    if recipe['family']=='voron-deck-panel':
+        if fs or not 0.5<=p['thickness_mm']<=12:
+            raise ValueError('Deck supports only thickness 0.5 to 12 mm and no added features')
+    elif recipe['family']=='annular-spacer':
         from .profiles.annular_spacer import specification
         specification(**p, units='mm')
         if (p['outer_diameter_mm']-p['inner_diameter_mm'])/2 < MIN_DIMENSION_MM:
@@ -134,13 +147,28 @@ def canonical_json(value):
 
 def revision(recipe):
     recipe=normalize(recipe)
-    return hashlib.sha256(canonical_json(dict(generator=FAMILY_GENERATORS[recipe['family']],recipe=recipe)).encode()).hexdigest()
+    identity=dict(generator=FAMILY_GENERATORS[recipe['family']],recipe=recipe)
+    if recipe['family']=='voron-deck-panel':identity['analytic_profile']=deck_profile(recipe)
+    return hashlib.sha256(canonical_json(identity).encode()).hexdigest()
+
+
+def deck_profile(recipe):
+    from .families import voron_profiles
+    r=voron_profiles.default_recipe('voron-deck-panel');r['parameters']=recipe['parameters']
+    return voron_profiles.compile_recipe(r)['analytic_profile']
 
 
 def compile_recipe(recipe):
-    """Emit real MathShapeDefinition rows plus stable part-local interfaces."""
+    """Emit primitive MathShape rows or a pinned analytic profile plus local datums."""
     recipe=normalize(recipe); p=recipe['parameters']; rev=revision(recipe)
     generator=FAMILY_GENERATORS[recipe['family']]
+    if recipe['family']=='voron-deck-panel':
+        t=p['thickness_mm']
+        return dict(recipe=recipe,revision=rev,generator=generator,shape_ref='compact-'+rev,
+            analytic_profile=deck_profile(recipe),shape_units='cm',mm_per_shape_unit=10,
+            interfaces=[dict(id='bottom',kind='plane',origin_mm=[0,0,0],axis=[0,-1,0]),
+                        dict(id='top',kind='plane',origin_mm=[0,t,0],axis=[0,1,0])],
+            verification=dict(status='not-checked',scope='Nominal source profile; source equivalence and physical qualification not checked.'))
     name='compact-'+rev; rows=[]; t=p.get('thickness_mm',p.get('length_mm')); interfaces=[
         dict(id='bottom',kind='plane',origin_mm=[0,0,0],axis=[0,0,-1]),
         dict(id='top',kind='plane',origin_mm=[0,0,t],axis=[0,0,1])]
@@ -190,6 +218,9 @@ def preview(recipe, resolution=24):
     if isinstance(resolution,bool) or not isinstance(resolution,int) or not 8<=resolution<=48:
         raise ValueError('Resolution must be an integer from 8 to 48')
     out=compile_recipe(recipe)
+    if 'analytic_profile' in out:
+        from .cad_generation import native_preview
+        return native_preview(recipe)
     mesh=sample_surface(manager_from_rows(out['rows']),out['shape_ref'],n=resolution)
     if not mesh.get('ok'):
         raise ValueError('Existing shape sampler refused: '+str(mesh))

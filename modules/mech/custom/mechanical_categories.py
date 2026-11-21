@@ -26,7 +26,7 @@ DATA=[
   ['Structural mounts','Brackets','Mechanical tensioners','Mounting interfaces'],[],
   ['Derive repeated bores, slots and insert pockets.','Retain complex printed source bodies until feature recipes are established.']),
  ('plates-panels','Structural plates and panels','structural-plates-panels',
-  ['Structural bed substrate','Deck panel','Enclosure panels'],['drilled-plate'],
+  ['Structural bed substrate','Deck panel','Enclosure panels'],['drilled-plate', 'voron-deck-panel'],
   ['Reproduce actual perimeter and hole/counterbore patterns.','Functional bed layers remain outside configurable mechanical scope.']),
  ('compliant-articulated','Springs, preload and chain links','springs-preload-chain',
   ['Mechanical springs','Mechanical preload hardware','Cable-chain links'],[],

@@ -14,6 +14,14 @@ from ..parametric_parts import compile_recipe, canonical_json
 def build(doc, recipe):
     import FreeCAD as A
     compiled=compile_recipe(recipe); p=compiled['recipe']['parameters']; t=p.get('thickness_mm',p.get('length_mm'))
+    if 'analytic_profile' in compiled:
+        from ..families.analytic_profile import shape
+        result=doc.addObject('Part::Feature','CompactPart')
+        result.Shape=shape(compiled['analytic_profile'])
+        for key,value in [('CompactRecipe',canonical_json(compiled['recipe'])),('GeometryRevision',compiled['revision']),('InterfacesJSON',canonical_json(compiled['interfaces']))]:
+            result.addProperty('App::PropertyString',key,'Polari');setattr(result,key,value);result.setEditorMode(key,1)
+        doc.recompute()
+        return result
     group=doc.addObject('App::Part','CompactPart')
     group.Label=compiled['recipe']['family']
     def cylinder(label, radius, x=0, y=0):

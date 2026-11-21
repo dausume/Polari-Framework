@@ -24,6 +24,11 @@ class GenerationTests(unittest.TestCase):
     def test_plans_reuse_compiled_cm_rows(self):
         for family in family_schemas():
             plan=generation_plan(family['default'])
+            if family['id']=='voron-deck-panel':
+                self.assertEqual(plan['schema'],'polari.native-profile-plan.v1')
+                self.assertEqual(plan['units'],'mm')
+                self.assertEqual(plan['analytic_profile']['extrusion']['length_mm'],3)
+                continue
             self.assertEqual(plan['units'],'cm')
             self.assertEqual(plan['nodes'][-1]['id'],plan['root'])
             self.assertEqual(len(plan['nodes']),len({n['id'] for n in plan['nodes']}))

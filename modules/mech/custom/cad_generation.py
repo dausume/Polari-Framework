@@ -16,6 +16,10 @@ MAX_ARTIFACT_BYTES = 16 * 1024 * 1024
 
 def generation_plan(recipe):
     compiled=compile_recipe(recipe)
+    if 'analytic_profile' in compiled:
+        return dict(schema='polari.native-profile-plan.v1',units='mm',
+            analytic_profile=compiled['analytic_profile'],recipe=compiled['recipe'],generator=compiled['generator'],
+            geometry_revision=compiled['revision'],interfaces=compiled['interfaces'])
     nodes=[]
     for row in compiled['rows']['MathShapeDefinition']:
         if row['family']=='primitive':
@@ -61,3 +65,24 @@ def generate(recipe):
         return result
     except (ValueError,TypeError,KeyError,zipfile.BadZipFile) as exc:
         return dict(ok=False,status='invalid-worker-output',error=str(exc))
+
+
+def native_preview(recipe):
+    """Tessellation of the generated exact native solid, expressed in renderer cm."""
+    import math
+    from mathshapes import cad_remote
+    payload=generation_plan(recipe)
+    result=cad_remote.remote_post('/cad/preview',payload,payload_classes=('MathShapeDefinition',))
+    if not isinstance(result,dict) or result.get('ok') is not True:
+        raise ValueError(result.get('error','Native preview unavailable') if isinstance(result,dict) else 'Invalid native preview response')
+    if result.get('geometry_revision')!=payload['geometry_revision'] or result.get('plan_sha256')!=hashlib.sha256(canonical_json(payload).encode()).hexdigest():
+        raise ValueError('Native preview revision/plan mismatch')
+    mesh=result.get('mesh');points=mesh.get('points') if isinstance(mesh,dict) else None;triangles=mesh.get('triangles') if isinstance(mesh,dict) else None
+    if result.get('shape_units')!='cm' or not isinstance(points,list) or not 3<=len(points)<=200000 or not isinstance(triangles,list) or not 1<=len(triangles)<=400000:
+        raise ValueError('Invalid bounded native mesh')
+    if any(not isinstance(p,list) or len(p)!=3 or any(isinstance(x,bool) or not isinstance(x,(int,float)) or not math.isfinite(x) or abs(x)>1000 for x in p) for p in points):
+        raise ValueError('Invalid native mesh coordinates')
+    if any(not isinstance(t,list) or len(t)!=3 or any(type(i) is not int or not 0<=i<len(points) for i in t) for t in triangles):
+        raise ValueError('Invalid native mesh triangles')
+    return dict(ok=True,**compile_recipe(recipe),mesh=mesh,preview_only=True,preview_kind='native-tessellation',
+        preview_warnings=['Tessellated from the full native solid at 0.1 mm deflection; source equivalence, fit and physical suitability are not checked.'])
