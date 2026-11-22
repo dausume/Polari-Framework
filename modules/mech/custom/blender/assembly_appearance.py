@@ -37,7 +37,7 @@ def apply(package,quality="source"):
         m.blend_method='BLEND' if color[3]<1 else 'OPAQUE'
         m.use_screen_refraction=color[3]<1;m.show_transparent_back=False
         m.shadow_method='NONE' if color[3]<1 else 'OPAQUE'
-        if quality=='low' and ref=='glass':
+        if quality in ('low','balanced') and ref=='glass':
             bsdf.inputs['Transmission'].default_value=0;bsdf.inputs['Alpha'].default_value=.12
             m.blend_method='BLEND';m.shadow_method='NONE';m.use_screen_refraction=False
             m['optical_mode']='cheap-transparent-preview'
@@ -71,7 +71,7 @@ def apply(package,quality="source"):
             light.rotation_euler=(Vector((0,0,.15))-light.location).to_track_quat('-Z','Y').to_euler()
         s['appearance_definition_sha256']=hashlib.sha256(config_path.read_bytes()).hexdigest()
         s['appearance_is_physical_validation']=False
-        if quality=='low':
+        if quality in ('low','balanced'):
             s.render.engine='BLENDER_EEVEE';s.eevee.use_gtao=False;s.eevee.taa_render_samples=8
             s.render.resolution_percentage=50
             for light in s.objects:
@@ -82,13 +82,13 @@ def apply(package,quality="source"):
             for m in o.data.materials:
                 m.use_nodes=True;bsdf=m.node_tree.nodes.get('Principled BSDF')
                 bsdf.inputs['Emission'].default_value=(.75,.82,.9,1);bsdf.inputs['Emission Strength'].default_value=.8
-                if quality=='low':
+                if quality in ('low','balanced'):
                     emission=m.node_tree.nodes.new('ShaderNodeEmission');emission.inputs['Color'].default_value=(.8,.85,.9,1);emission.inputs['Strength'].default_value=1
                     output=m.node_tree.nodes.get('Material Output');m.node_tree.links.new(emission.outputs[0],output.inputs['Surface'])
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type=='VIEW_3D':
-                area.spaces.active.shading.type='MATERIAL' if quality=='low' else 'RENDERED'
+                area.spaces.active.shading.type='MATERIAL' if quality in ('low','balanced') else 'RENDERED'
                 area.spaces.active.shading.use_scene_world=False
                 area.spaces.active.shading.use_scene_lights=False
     text=bpy.data.texts.get('appearance/materials.json') or bpy.data.texts.new('appearance/materials.json');text.clear();text.write(config_path.read_text())
