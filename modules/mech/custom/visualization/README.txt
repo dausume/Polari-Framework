@@ -38,6 +38,16 @@ transmission/refraction remains an explicit offline-quality rendering mode.
 Three.js renderer APIs: https://threejs.org/docs/pages/WebGLRenderer
 WebGL resource guidance: https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices
 
+VALIDATION DOMAINS
+Display LODs have no clearance, contact, fit or interference acceptance requirement.
+Approximation can close small gaps or introduce overlaps without invalidating the
+visualization. Only visible appearance and rendering cost decide display quality.
+Physical checks run on full-fidelity simulation geometry and retain their own
+results; neither display acceptance nor display rejection changes those results.
+Fidelity reports label validation_domain=visual_appearance and clearance_validation=
+not_applicable. Surface deviation in mm measures shape approximation, not clearance
+or manufacturing tolerance. Hole checks measure appearance, not fastener fit.
+
 BALANCED FEATURE FIDELITY
 The balanced display restores selected skirts, printed toolhead parts, hotend and
 bed surfaces directly from source meshes. build_balanced_lod.py increases triangle

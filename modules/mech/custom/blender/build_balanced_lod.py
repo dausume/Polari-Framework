@@ -43,7 +43,7 @@ for o in objects.values():
     for face in o.data.polygons:face.use_smooth=True
 triangles=sum(r['triangles'] for r in bindings.values())
 (out/'balanced-bindings.json').write_text(json.dumps({**low,'simplification_policy':'balanced-v1-feature-checked','instances':bindings},indent=2)+'\n')
-(out/'BALANCED-FIDELITY.json').write_text(json.dumps({'thresholds':{'sampled_max_surface_error_mm':.35,'silhouette_iou_min':.98,'hole_occlusion_max':.08,'visible_hole_counts_equal':True},'parts':report,'total_triangles':triangles,'scope':'only selected visible features tested; other parts reuse low LOD; thresholds are display criteria'},indent=2)+'\n')
+(out/'BALANCED-FIDELITY.json').write_text(json.dumps({'validation_domain':'visual_appearance','clearance_validation':'not_applicable','physical_geometry_usable':False,'thresholds':{'sampled_max_surface_error_mm':.35,'silhouette_iou_min':.98,'hole_occlusion_max':.08,'visible_hole_counts_equal':True},'parts':report,'total_triangles':triangles,'scope':'only selected visible features tested; other parts reuse low LOD; thresholds are display criteria'},indent=2)+'\n')
 bpy.data.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'voron-balanced.blend'))
 groups={}
