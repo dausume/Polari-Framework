@@ -48,7 +48,7 @@ def compare(source,display,resolution=192):
     intersection=sum(x and y for x,y in zip(*masks));union=sum(x or y for x,y in zip(*masks))
     void_pixels={i for h in source_holes for i in h}
     occluded=sum(masks[1][i] for i in void_pixels)
-    result={'sampled_max_surface_error_mm':max(distances),'sampled_p95_surface_error_mm':distances[int(.95*(len(distances)-1))],
+    result={'validation_domain':'visual_appearance', 'clearance_validation':'not_applicable', 'physical_geometry_usable':False, 'sampled_max_surface_error_mm':max(distances),'sampled_p95_surface_error_mm':distances[int(.95*(len(distances)-1))],
       'surface_samples':len(distances),'projection_axis':axis,'projection_resolution':n,'silhouette_iou':intersection/union if union else 1,
       'source_visible_holes':len(source_holes),'display_visible_holes':len(display_holes),
       'source_hole_pixels_occluded_fraction':occluded/len(void_pixels) if void_pixels else 0,
