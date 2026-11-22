@@ -4,6 +4,8 @@ blender -b -t 2 --python this.py -- PACKAGE [TARGET_STAGE]
 import bpy
 import json
 import math
+import os
+import hashlib
 from pathlib import Path
 import sys
 from mathutils import Vector
@@ -23,7 +25,16 @@ index, stages = validate(package)
 selection = replay(package,args[1] if len(args)>1 else None)
 source = package/index['source_package_ref']
 bindings = read(package/index['occurrences_ref'])
+visual_quality=os.environ.get('POLARI_VISUALIZATION_LOD','low' if (package/'visualization/low-bindings.json').exists() else 'source')
+if visual_quality not in ('low','source'): raise ValueError('unknown visualization LOD')
+preview_bindings={}
+if visual_quality=='low':
+    preview=read(package/'visualization/low-bindings.json')
+    if preview['source_bindings_sha256']!=hashlib.sha256((package/index['occurrences_ref']).read_bytes()).hexdigest():raise ValueError('stale visualization LOD')
+    preview_bindings=preview['instances']
+    if set(preview_bindings)!=set(bindings):raise ValueError('incomplete visualization LOD')
 out = package/'demos'
+if visual_quality=='low':out=out/'preview-low'
 if len(args)>1: out = out/'branches'/args[1]
 out.mkdir(parents=True,exist_ok=True)
 selected = selection['stage_refs']
@@ -37,7 +48,10 @@ for k,c in enumerate(colors):
     m = bpy.data.materials.new('Review appearance '+str(k));m.diffuse_color=c;materials.append(m)
 required=set(stages[selection['target_stage_ref']]['output_instance_refs'])
 for k,(ref,b) in enumerate((r,b) for r,b in bindings.items() if r in required):
-    bpy.ops.import_mesh.stl(filepath=str(source/b['asset']['path']))
+    asset=preview_bindings[ref]['asset'] if preview_bindings else b['asset']
+    path=(package if preview_bindings else source)/asset['path']
+    if hashlib.sha256(path.read_bytes()).hexdigest()!=asset['sha256']:raise ValueError('changed mesh '+ref)
+    bpy.ops.import_mesh.stl(filepath=str(path))
     obj = bpy.context.object
     for v in obj.data.vertices: v.co *= .001
     obj.data.update(); meshes[ref] = obj.data
@@ -66,7 +80,7 @@ def scene_new(name):
     sh.show_shadows=False;sh.show_cavity=False;s.display.render_aa='OFF'
     s['motion_type']='PrescribedMotion';s['physics_simulation']=False
     s['source_definition_revision']=index['source_definition_revision']
-    s['physical_completion']=False
+    s['physical_completion']=False;s['visualization_lod']=visual_quality
     return s
 
 
@@ -103,6 +117,9 @@ def add_objects(s,refs):
         obj=bpy.data.objects.new(bindings[ref]['label'].split(' / ')[-1][:35],meshes[ref]);s.collection.objects.link(obj)
         obj['instance_ref']=ref;obj['asset_sha256']=bindings[ref]['asset']['sha256']
         obj['source_world_mesh']=True;obj['motion_type']='PrescribedMotion'
+        obj['visualization_lod']=visual_quality
+        obj['physical_geometry_usable']=False
+        if preview_bindings:obj['render_asset_sha256']=preview_bindings[ref]['asset']['sha256']
         objects[ref]=obj
     return objects
 
@@ -134,11 +151,12 @@ def caption(s,cam,stage,k,start=None):
     scale=cam.data.ortho_scale; top=scale*.625/2
     typ='PHASED / parts to module' if stage['kind']=='preassembly' else 'PHASED / child modules to parent'
     label=stage['label'].replace('xyz-movement-assemblies/','motion / ')
+    if visual_quality=='low':label=label.replace('Complete pinned Voron 0.2 CAD snapshot','Voron 0.2 - lightweight visualization')
     lines=[('Stage %02d / %02d   %s'%(k+1,len(selected),typ),top*.88,.021),
            (label,top*.73,.024),
            ('%d geometry units | %d child stages | %d unbound branches'%(len(stage['output_instance_refs']),len(stage['child_stage_refs']),len(stage['unbound_branch_refs'])),-top*.72,.016),
            ('PHASED VISUALIZATION | '+('full pinned CAD; geometry unproved' if index.get('source_coverage')=='full-pinned-CAD-display' else 'partial source; geometry unproved'),-top*.84,.015),
-           ('Parts may phase through geometry. This is not a real assembly method.',-top*.94,.012)]
+           (('Display LOD; precision physics geometry retained separately.' if visual_quality=='low' else 'Parts may phase through geometry. This is not a real assembly method.'),-top*.94,.012)]
     if not stage['output_instance_refs']:
         lines.append(('AWAITING PART DEFINITIONS / GEOMETRY',0,.026))
     for n,(body,y,size) in enumerate(lines):
@@ -203,7 +221,7 @@ if (package/'appearance/materials.json').exists():
     import importlib.util
     appearance_spec=importlib.util.spec_from_file_location('assembly_appearance',Path(__file__).with_name('assembly_appearance.py'))
     appearance_module=importlib.util.module_from_spec(appearance_spec);appearance_spec.loader.exec_module(appearance_module)
-    appearance_module.apply(package)
+    appearance_module.apply(package,quality=visual_quality)
 filename='assembly-tree.blend' if len(args)==1 else args[1]+'.blend'
 bpy.ops.wm.save_as_mainfile(filepath=str(out/filename))
 write(out/('scene-index.json' if len(args)==1 else args[1]+'-scene-index.json'),{'blend':filename,'continuous_scene':whole.name,'stage_scenes':scene_map,'checks':render_checks,'replay':selection})

@@ -15,7 +15,7 @@ except ImportError:
 def linear(c):
     return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
 
-def apply(package):
+def apply(package,quality="source"):
     p=Path(package);config_path=p/'appearance/materials.json'
     config=json.loads(config_path.read_text())
     if hashlib.sha256((p/'bindings/occurrences.json').read_bytes()).hexdigest()!=config['source_bindings_sha256']:
@@ -37,6 +37,10 @@ def apply(package):
         m.blend_method='BLEND' if color[3]<1 else 'OPAQUE'
         m.use_screen_refraction=color[3]<1;m.show_transparent_back=False
         m.shadow_method='NONE' if color[3]<1 else 'OPAQUE'
+        if quality=='low' and ref=='glass':
+            bsdf.inputs['Transmission'].default_value=0;bsdf.inputs['Alpha'].default_value=.12
+            m.blend_method='BLEND';m.shadow_method='NONE';m.use_screen_refraction=False
+            m['optical_mode']='cheap-transparent-preview'
         m['appearance_ref']=ref;m['physical_material_verified']=False
         m['material_option_ref']=spec.get('material_option_ref') or '';m['formulation_ref']=spec.get('formulation_ref') or '';m['color_origin']=spec['color_origin']
         materials[ref]=m
@@ -67,16 +71,24 @@ def apply(package):
             light.rotation_euler=(Vector((0,0,.15))-light.location).to_track_quat('-Z','Y').to_euler()
         s['appearance_definition_sha256']=hashlib.sha256(config_path.read_bytes()).hexdigest()
         s['appearance_is_physical_validation']=False
+        if quality=='low':
+            s.render.engine='BLENDER_EEVEE';s.eevee.use_gtao=False;s.eevee.taa_render_samples=8
+            s.render.resolution_percentage=50
+            for light in s.objects:
+                if light.type=='LIGHT':light.data.use_shadow=False
     # Captions need to remain legible under material-aware rendering.
     for o in bpy.data.objects:
         if o.type=='FONT':
             for m in o.data.materials:
                 m.use_nodes=True;bsdf=m.node_tree.nodes.get('Principled BSDF')
                 bsdf.inputs['Emission'].default_value=(.75,.82,.9,1);bsdf.inputs['Emission Strength'].default_value=.8
+                if quality=='low':
+                    emission=m.node_tree.nodes.new('ShaderNodeEmission');emission.inputs['Color'].default_value=(.8,.85,.9,1);emission.inputs['Strength'].default_value=1
+                    output=m.node_tree.nodes.get('Material Output');m.node_tree.links.new(emission.outputs[0],output.inputs['Surface'])
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type=='VIEW_3D':
-                area.spaces.active.shading.type='RENDERED'
+                area.spaces.active.shading.type='MATERIAL' if quality=='low' else 'RENDERED'
                 area.spaces.active.shading.use_scene_world=False
                 area.spaces.active.shading.use_scene_lights=False
     text=bpy.data.texts.get('appearance/materials.json') or bpy.data.texts.new('appearance/materials.json');text.clear();text.write(config_path.read_text())
