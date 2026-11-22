@@ -113,26 +113,32 @@ def animate(objects,stage,first):
         motion=PrescribedAssemblyMotion(**{k:tuple(record[k]) if k in ('moving_instance_refs','offset_mm') else record[k] for k in PrescribedAssemblyMotion.__dataclass_fields__})
         for ref in motion.moving_instance_refs:
             obj=objects[ref]
-            # Baking the equation avoids Blender interpolation changing its meaning.
-            for t in range(LENGTH):
-                obj.location=Vector(motion.offset(t/FPS))*.001
-                obj.keyframe_insert('location',frame=first+t)
+            times=sorted(set((0.,motion.start_seconds,motion.start_seconds+motion.duration_seconds,(LENGTH-1)/FPS)))
+            for seconds in times:
+                obj.location=Vector(motion.offset(seconds))*.001
+                obj.keyframe_insert('location',frame=first+seconds*FPS)
     for obj in objects.values():
         if obj.animation_data:
             for fc in obj.animation_data.action.fcurves:
                 if fc.data_path=='location':
-                    for key in fc.keyframe_points:key.interpolation='LINEAR'
+                    keys=fc.keyframe_points
+                    for k,key in enumerate(keys):
+                        key.interpolation='BEZIER';key.handle_left_type='FREE';key.handle_right_type='FREE'
+                        before=keys[k-1].co.x if k else key.co.x-1
+                        after=keys[k+1].co.x if k+1<len(keys) else key.co.x+1
+                        key.handle_left=(key.co.x-(key.co.x-before)/3,key.co.y)
+                        key.handle_right=(key.co.x+(after-key.co.x)/3,key.co.y)
 
 
 def caption(s,cam,stage,k,start=None):
     scale=cam.data.ortho_scale; top=scale*.625/2
-    typ='PRE-ASSEMBLY / parts to module' if stage['kind']=='preassembly' else 'INTEGRATION / child modules to parent'
+    typ='PHASED / parts to module' if stage['kind']=='preassembly' else 'PHASED / child modules to parent'
     label=stage['label'].replace('xyz-movement-assemblies/','motion / ')
     lines=[('Stage %02d / %02d   %s'%(k+1,len(selected),typ),top*.88,.021),
            (label,top*.73,.024),
-           ('%d bound parts | %d child stages | %d unbound branches'%(len(stage['output_instance_refs']),len(stage['child_stage_refs']),len(stage['unbound_branch_refs'])),-top*.72,.016),
-           ('PRESCRIBED ASSEMBLY REVIEW  |  source snapshot incomplete',-top*.84,.015),
-           ('Exploded-view paths; physical installation and contact remain unqualified.',-top*.94,.012)]
+           ('%d geometry units | %d child stages | %d unbound branches'%(len(stage['output_instance_refs']),len(stage['child_stage_refs']),len(stage['unbound_branch_refs'])),-top*.72,.016),
+           ('PHASED VISUALIZATION | '+('full pinned CAD; geometry unproved' if index.get('source_coverage')=='full-pinned-CAD-display' else 'partial source; geometry unproved'),-top*.84,.015),
+           ('Parts may phase through geometry. This is not a real assembly method.',-top*.94,.012)]
     if not stage['output_instance_refs']:
         lines.append(('AWAITING PART DEFINITIONS / GEOMETRY',0,.026))
     for n,(body,y,size) in enumerate(lines):

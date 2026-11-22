@@ -130,7 +130,8 @@ def compile_package(source, destination):
                  'workflow_node_refs':[w['id'] for w in scopes],
                  'checklist_step_refs':list(dict.fromkeys(s for w in scopes for s in w['step_refs'])),
                  'unbound_branch_refs':gaps, 'geometry_status':'unbound' if not output else ('partial' if gaps else 'bound-source-snapshot'),
-                 'physical_readiness':'unqualified', 'duration_seconds':6,
+                 'physical_readiness':'unqualified', 'visualization_phase':'phased-composition',
+                 'real_assembly_method_ref':None, 'geometry_proof_status':'not-assessed', 'duration_seconds':6,
                  'motion_approach_ref':'approaches/'+ref+'.json',
                  'source_definition_revision':model['definition_revision']}
         stages[ref] = stage
@@ -152,7 +153,9 @@ def compile_package(source, destination):
              'stage_index':{r:('stages/integrations/' if stages[r]['kind']=='integration' else 'stages/preassemblies/')+r+'.json' for r in order},
              'bottom_up_order':order,'occurrences_ref':'bindings/occurrences.json',
              'physical_completion_verified':False,
-             'limits':['Source package is an incomplete printer snapshot.',
+             'visualization_phase':'phased-composition', 'real_assembly_method_ref':None,
+             'source_coverage':'full-pinned-CAD-display' if model['schema']=='polari.source-display-package.v1' else 'partial-source-snapshot',
+             'limits':['Source CAD coverage does not establish complete manufacturing hardware or physical assemblability.',
                        'Exploded translations are presentation choices, not verified installation paths.',
                        'Composition order is not a substitute for checklist dependency order.']}
     write(destination/'workflow/assembly-tree.json',tree)
@@ -174,6 +177,8 @@ def validate(package):
     known_steps = {s['id'] for s in read(package/index['checklist_ref'])['steps']}
     for ref in index['bottom_up_order']:
         s = read(package/index['stage_index'][ref]); stages[ref] = s
+        if s.get('visualization_phase','phased-composition') != 'phased-composition' or s.get('real_assembly_method_ref') is not None:
+            raise ValueError('phased visualization cannot claim a real assembly method')
         if s['id'] != ref or s['source_definition_revision'] != source_model['definition_revision']:
             raise ValueError('stage identity or revision mismatch')
         canonical = read(source/source_model['object_index'][ref])

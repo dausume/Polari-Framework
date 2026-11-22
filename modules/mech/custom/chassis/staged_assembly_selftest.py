@@ -45,6 +45,10 @@ class PackageTests(unittest.TestCase):
         ref=self.index['root_stage_ref'];path=self.p/self.index['stage_index'][ref]
         stage=read(path);stage['direct_instance_refs'].append('invented');write(path,stage)
         with self.assertRaises(ValueError):validate(self.p)
+    def test_phased_scene_cannot_claim_real_method(self):
+        ref=self.index['root_stage_ref'];path=self.p/self.index['stage_index'][ref]
+        stage=read(path);stage['real_assembly_method_ref']='imaginary-insertion-method';write(path,stage)
+        with self.assertRaises(ValueError):validate(self.p)
     def test_physics_relabel_rejected(self):
         ref=self.index['bottom_up_order'][0];s=read(self.p/self.index['stage_index'][ref]);p=self.p/s['motion_approach_ref']
         a=read(p);a['simulation_result_refs']=['invented-simulation'];write(p,a)
