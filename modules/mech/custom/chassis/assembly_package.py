@@ -59,7 +59,19 @@ class AssetStore:
         return result
 
 
-def compile_package(library, chassis, rail_root, rear_root, output, *, native_binding_overlay=None, detail_recipe_files=()):
+def _check_profile(root, binding):
+    from mech.custom.families.analytic_profile import normalize
+    profile = json.loads(_file(root, binding['analytic_profile_asset']).read_text())
+    recipe = normalize(profile['recipe'])
+    native = next(rep for rep in binding['representations'] if rep['kind'] == 'native-cad')
+    require(recipe['source']['sha256'] == native['asset']['sha256'], 'Profile source mismatch')
+    comparison = profile['comparison']
+    require(comparison['scope'] == 'nominal-solid-only' and comparison['equivalent'] is True,
+            'Profile lacks a passing nominal solid comparison')
+
+
+def compile_package(library, chassis, rail_root, rear_root, output, *, native_binding_overlay=None, detail_recipe_files=(),
+                    native_source_root=None):
     library, chassis, output = Path(library), Path(chassis), Path(output).resolve()
     require(not output.exists() or not any(output.iterdir()), 'output must be a new empty revision directory')
     output.mkdir(parents=True, exist_ok=True)
@@ -89,6 +101,8 @@ def compile_package(library, chassis, rail_root, rear_root, output, *, native_bi
     source_bindings = {}
     asset_roots = {'bindings.json': chassis / 'frame-hardware-rows',
                    'rail-carrier.json': Path(rail_root), 'rear-z.json': Path(rear_root)}
+    if native_source_root is not None:
+        asset_roots['native-branches.json'] = Path(native_source_root)
     for name, source_root in asset_roots.items():
         index = json.loads((library / 'assets' / name).read_text())
         write(output, 'sources/asset-indices/' + name, index)
@@ -98,15 +112,16 @@ def compile_package(library, chassis, rail_root, rear_root, output, *, native_bi
             require(objects[ref]['row']['variant_ref'] == variant and
                     objects[ref]['row']['component_ref'] == component, 'source identity mismatch')
             reps = []
-            mesh = item['world_mesh']
-            reps.append({'id': 'source-world-mesh', 'kind': 'mesh', 'variant_ref': variant,
-                         'component_ref': component, 'instance_ref': ref, 'units': mesh['units'],
-                         'asset': store.import_file(source_root / mesh['path'], mesh['sha256'], 'STL'),
-                         'frame': {'coordinates': 'world', 'transform_policy': 'world-mesh-identity',
-                                   'to_component': None, 'basis': 'Source asset-index placement baked into world mesh'},
-                         'qualification': {'geometry_model': 'source-occurrence-' + ref, 'coverage': 'whole-part',
-                                           'status': 'source-display-tessellation',
-                                           'limits': [mesh.get('qualification', 'No contact or fit qualification')]}})
+            if name != 'native-branches.json':
+                mesh = item['world_mesh']
+                reps.append({'id': 'source-world-mesh', 'kind': 'mesh', 'variant_ref': variant,
+                             'component_ref': component, 'instance_ref': ref, 'units': mesh['units'],
+                             'asset': store.import_file(source_root / mesh['path'], mesh['sha256'], 'STL'),
+                             'frame': {'coordinates': 'world', 'transform_policy': 'world-mesh-identity',
+                                       'to_component': None, 'basis': 'Source asset-index placement baked into world mesh'},
+                             'qualification': {'geometry_model': 'source-occurrence-' + ref, 'coverage': 'whole-part',
+                                               'status': 'source-display-tessellation',
+                                               'limits': [mesh.get('qualification', 'No contact or fit qualification')]}})
             native = item.get('local_native')
             if native:
                 asset = native['asset']
@@ -123,6 +138,13 @@ def compile_package(library, chassis, rail_root, rear_root, output, *, native_bi
                           representations=reps, package_dir=output)
             result.update(instance_ref=ref, source_pd=item['source_pd'],
                           exact_math_binding_ref=None, material_binding_ref=None)
+            if name == 'native-branches.json':
+                require(native is not None, 'Missing local source solid')
+                profile = item.get('analytic_profile')
+                if profile:
+                    asset = store.import_file(_file(source_root, profile), profile['sha256'], 'JSON')
+                    result['analytic_profile_asset'] = asset
+                    _check_profile(output, result)
             source_bindings[ref] = write(output, 'bindings/occurrences/' + key(ref) + '.json', result)
     require(set(source_bindings) == {r['name'] for r in rows['MechPartInstance']}, 'incomplete source bindings')
 
@@ -266,6 +288,8 @@ def load_package(root):
                 'source math/material qualification not implemented in this revision')
         bind(rows, variant_ref=data['variant_ref'], component_ref=data['component_ref'],
              representations=data['representations'], package_dir=root)
+        if 'analytic_profile_asset' in data:
+            _check_profile(root, data)
         bindings[ref] = data
     for ref, item in model['candidate_definition_index'].items():
         data = read(item['binding_ref'])
@@ -339,6 +363,7 @@ def assess(root, run_snapshot=None, *, evidence_resolver=None):
                 'source_variants': len({b['variant_ref'] for b in bindings.values()}),
                 'source_mesh_bindings': sum(any(r['kind'] == 'mesh' for r in b['representations']) for b in bindings.values()),
                 'source_native_bindings': sum(any(r['kind'] == 'native-cad' for r in b['representations']) for b in bindings.values()),
+                'source_profile_recipe_bindings': sum('analytic_profile_asset' in b for b in bindings.values()),
                 'source_exact_math_bindings': sum(bool(b['exact_math_binding_ref']) for b in bindings.values()),
                 'standalone_candidate_definitions_bound': len(model['candidate_definition_index']),
                 'source_to_candidate_study_associations': len(model['source_candidate_association_index']),
