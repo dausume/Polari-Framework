@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {admission,pixelRatio,PreviewGovernor} from './browser_budget.mjs';
+test('reject oversized and unknown assets before upload',()=>{assert.equal(admission({}).allowed,false);assert.equal(admission({triangles:80001,drawCalls:1,downloadBytes:1,geometryBytes:1}).allowed,false);assert.equal(admission({triangles:1,drawCalls:1,downloadBytes:1,geometryBytes:1}).allowed,true);});
+test('cap actual render pixels including high DPI',()=>{const d=pixelRatio(3840,2160,3);assert.ok(3840*2160*d*d<=600001);assert.equal(pixelRatio(0,10),0);});
+test('degrade and then stop under sustained load',()=>{const g=new PreviewGovernor('balanced');for(let i=0;i<29;i++)assert.equal(g.sample(60),'keep');assert.equal(g.sample(60),'load-low-lod');for(let i=0;i<29;i++)g.sample(60);assert.equal(g.sample(60),'show-still-preview');assert.equal(g.shouldRender(5000),false);});
+test('idle/hidden views do not render; animations capped',()=>{const g=new PreviewGovernor();assert.equal(g.shouldRender(0),true);assert.equal(g.shouldRender(100),false);g.invalidate();assert.equal(g.shouldRender(100,{visible:false}),false);assert.equal(g.shouldRender(101),true);assert.equal(g.shouldRender(110,{animating:true}),false);assert.equal(g.shouldRender(150,{animating:true}),true);});
+test('context loss stays paused until explicit retry',()=>{const g=new PreviewGovernor();g.loseContext();assert.equal(g.shouldRender(1000),false);g.retry();assert.equal(g.shouldRender(1001),true);assert.equal(g.profile,'low');});
