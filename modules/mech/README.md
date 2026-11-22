@@ -33,3 +33,11 @@ PYTHONPATH=.:modules python3 -m mech.mech_motion_selftest     # 37
 PYTHONPATH=.:modules python3 -m mech.mech_analysis_selftest   # 21 — the engines as rows, over the full real seed set
 ```
 In-container: `pol modules selftest mech`.
+
+## Rendering modes
+
+The native `/display/mech-rendering` page uses persisted rendering objects and Python
+engine solutions. It separates full-fidelity simulation from per-part display
+levels and shape aggregation, and separates real-time work, offline multi-camera
+recording, and finished-media playback. See [the rendering contract](custom/visualization/README.txt)
+for resource thresholds, provenance, worker integration and verification.

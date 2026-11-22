@@ -59,13 +59,27 @@
    "objects/motion/MechMotionSimState",
    "objects/motion/MechMotionVector",
    "objects/motion/_shared",
-   "objects/material/RenderingMaterial"
+   "objects/material/RenderingMaterial",
+   "objects/visualization/RenderModeDefinition",
+   "objects/visualization/RenderBenchmark",
+   "objects/visualization/RenderSourceModel",
+   "objects/visualization/RenderPartOverride",
+   "objects/visualization/RenderControl",
+   "objects/visualization/RenderCamera",
+   "objects/visualization/RenderRecordingJob",
+   "objects/visualization/RenderResourceBudget",
+   "objects/visualization/RenderFidelityLevel",
+   "objects/visualization/RenderAggregationPolicy",
+   "objects/visualization/RenderSession",
+   "objects/visualization/RenderPartAsset",
+   "objects/visualization/RenderAssessment"
   ],
   "basis": [
    "mech_catalog_basis",
    "mech_material_basis",
    "mech_assembly_basis",
-   "mech_motion_basis"
+   "mech_motion_basis",
+   "mech_visualization_basis"
   ],
   "api": [
    "parametric_api",
@@ -78,7 +92,8 @@
    "mech_material_seed",
    "mech_assembly_seed",
    "mech_motion_seed",
-   "mech_analysis_seed"
+   "mech_analysis_seed",
+   "mech_visualization_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
@@ -95,7 +110,8 @@
    "custom/families/mechanical_curves_selftest",
    "custom/families/analytic_profile_selftest",
    "custom/families/source_features_selftest",
-   "custom/rendering_materials_selftest"
+   "custom/rendering_materials_selftest",
+   "custom/visualization/selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -194,10 +210,18 @@
    "custom/families/rotating_profiles",
    "custom/families/analytic_profile",
    "custom/families/source_features",
-   "custom/rendering_materials"
+   "custom/rendering_materials",
+   "custom/visualization/modes",
+   "custom/visualization/engine",
+   "custom/visualization/package_import",
+   "custom/visualization/blender_worker",
+   "custom/blender/derive_display_level"
   ],
   "endpoints": [
    "mech_endpoints"
+  ],
+  "page": [
+   "mech_visualization_page"
   ]
  },
  "classes": [
@@ -217,7 +241,20 @@
   "MechPartFamily",
   "MechPartInstance",
   "MechPartVariant",
-  "RenderingMaterial"
+  "RenderingMaterial",
+  "RenderModeDefinition",
+  "RenderBenchmark",
+  "RenderSourceModel",
+  "RenderPartOverride",
+  "RenderControl",
+  "RenderCamera",
+  "RenderRecordingJob",
+  "RenderResourceBudget",
+  "RenderFidelityLevel",
+  "RenderAggregationPolicy",
+  "RenderSession",
+  "RenderPartAsset",
+  "RenderAssessment"
  ],
  "imports": [
   [
@@ -297,11 +334,44 @@
     "SEED_MECH_ANALYSES",
     "SEED_MECH_SOLUTIONS"
    ]
+  ],
+  [
+   "mech.mech_visualization_basis",
+   [
+    "RenderModeDefinition",
+    "RenderBenchmark",
+    "RenderSourceModel",
+    "RenderPartOverride",
+    "RenderControl",
+    "RenderCamera",
+    "RenderRecordingJob",
+    "RenderResourceBudget",
+    "RenderFidelityLevel",
+    "RenderAggregationPolicy",
+    "RenderSession",
+    "RenderPartAsset",
+    "RenderAssessment"
+   ]
+  ],
+  [
+   "mech.mech_visualization_seed",
+   [
+    "SEED_RENDER_ANALYSES",
+    "SEED_RENDER_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_visualization_page",
+   [
+    "SEED_MECH_RENDER_PAGE_DISPLAYS"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
  "seedPairs": "mech.mech_motion_seed:MECH_SEED_PAIRS",
- "pages": [],
+ "pages": [
+  "mech.mech_visualization_page:SEED_MECH_RENDER_PAGE_DISPLAYS"
+ ],
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
@@ -309,7 +379,8 @@
   "mech_material_selftest",
   "mech_assembly_selftest",
   "mech_motion_selftest",
-  "mech_analysis_selftest"
+  "mech_analysis_selftest",
+  "custom/visualization/selftest"
  ],
  "security": {
   "profile": "web-app",
