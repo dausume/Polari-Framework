@@ -58,7 +58,8 @@
    "objects/motion/MechMotionRun",
    "objects/motion/MechMotionSimState",
    "objects/motion/MechMotionVector",
-   "objects/motion/_shared"
+   "objects/motion/_shared",
+   "objects/material/RenderingMaterial"
   ],
   "basis": [
    "mech_catalog_basis",
@@ -93,7 +94,8 @@
    "custom/families/priority_1_2_selftest",
    "custom/families/mechanical_curves_selftest",
    "custom/families/analytic_profile_selftest",
-   "custom/families/source_features_selftest"
+   "custom/families/source_features_selftest",
+   "custom/rendering_materials_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -191,7 +193,8 @@
    "custom/families/mechanical_curves",
    "custom/families/rotating_profiles",
    "custom/families/analytic_profile",
-   "custom/families/source_features"
+   "custom/families/source_features",
+   "custom/rendering_materials"
   ],
   "endpoints": [
    "mech_endpoints"
@@ -213,7 +216,8 @@
   "MechMotionVector",
   "MechPartFamily",
   "MechPartInstance",
-  "MechPartVariant"
+  "MechPartVariant",
+  "RenderingMaterial"
  ],
  "imports": [
   [
@@ -238,7 +242,8 @@
    "mech.mech_material_basis",
    [
     "MechMaterialOption",
-    "MechMaterialPreference"
+    "MechMaterialPreference",
+    "RenderingMaterial"
    ]
   ],
   [

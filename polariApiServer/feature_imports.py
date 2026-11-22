@@ -736,7 +736,7 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_PART_VARIANTS',
         )),
         ('mech.mech_material_basis', (
-            'MechMaterialOption', 'MechMaterialPreference',
+            'MechMaterialOption', 'MechMaterialPreference', 'RenderingMaterial',
         )),
         ('mech.mech_material_seed', (
             'SEED_MECH_MATERIAL_OPTIONS', 'SEED_MECH_MATERIAL_PREFERENCES',

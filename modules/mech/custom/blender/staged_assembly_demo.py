@@ -199,6 +199,11 @@ for screen in bpy.data.screens:
             area.spaces.active.overlay.show_overlays=False
             area.spaces.active.shading.color_type='MATERIAL'
             area.spaces.active.clip_start=.001
+if (package/'appearance/materials.json').exists():
+    import importlib.util
+    appearance_spec=importlib.util.spec_from_file_location('assembly_appearance',Path(__file__).with_name('assembly_appearance.py'))
+    appearance_module=importlib.util.module_from_spec(appearance_spec);appearance_spec.loader.exec_module(appearance_module)
+    appearance_module.apply(package)
 filename='assembly-tree.blend' if len(args)==1 else args[1]+'.blend'
 bpy.ops.wm.save_as_mainfile(filepath=str(out/filename))
 write(out/('scene-index.json' if len(args)==1 else args[1]+'-scene-index.json'),{'blend':filename,'continuous_scene':whole.name,'stage_scenes':scene_map,'checks':render_checks,'replay':selection})
