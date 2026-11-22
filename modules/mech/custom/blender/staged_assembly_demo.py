@@ -25,16 +25,16 @@ index, stages = validate(package)
 selection = replay(package,args[1] if len(args)>1 else None)
 source = package/index['source_package_ref']
 bindings = read(package/index['occurrences_ref'])
-visual_quality=os.environ.get('POLARI_VISUALIZATION_LOD','low' if (package/'visualization/low-bindings.json').exists() else 'source')
-if visual_quality not in ('low','source'): raise ValueError('unknown visualization LOD')
+visual_quality=os.environ.get('POLARI_VISUALIZATION_LOD','balanced' if (package/'visualization/balanced-bindings.json').exists() else 'low' if (package/'visualization/low-bindings.json').exists() else 'source')
+if visual_quality not in ('low','balanced','source'): raise ValueError('unknown visualization LOD')
 preview_bindings={}
-if visual_quality=='low':
-    preview=read(package/'visualization/low-bindings.json')
+if visual_quality in ('low','balanced'):
+    preview=read(package/('visualization/'+visual_quality+'-bindings.json'))
     if preview['source_bindings_sha256']!=hashlib.sha256((package/index['occurrences_ref']).read_bytes()).hexdigest():raise ValueError('stale visualization LOD')
     preview_bindings=preview['instances']
     if set(preview_bindings)!=set(bindings):raise ValueError('incomplete visualization LOD')
 out = package/'demos'
-if visual_quality=='low':out=out/'preview-low'
+if visual_quality in ('low','balanced'):out=out/('preview-'+visual_quality)
 if len(args)>1: out = out/'branches'/args[1]
 out.mkdir(parents=True,exist_ok=True)
 selected = selection['stage_refs']
@@ -54,7 +54,11 @@ for k,(ref,b) in enumerate((r,b) for r,b in bindings.items() if r in required):
     bpy.ops.import_mesh.stl(filepath=str(path))
     obj = bpy.context.object
     for v in obj.data.vertices: v.co *= .001
-    obj.data.update(); meshes[ref] = obj.data
+    obj.data.update()
+    if visual_quality=='balanced':
+        obj.data.use_auto_smooth=True;obj.data.auto_smooth_angle=math.radians(30)
+        for face in obj.data.polygons:face.use_smooth=True
+    meshes[ref] = obj.data
     coords = [v.co for v in obj.data.vertices]
     bounds[ref] = ([min(v[i] for v in coords) for i in range(3)], [max(v[i] for v in coords) for i in range(3)])
     label = b['label'].lower()
@@ -151,12 +155,12 @@ def caption(s,cam,stage,k,start=None):
     scale=cam.data.ortho_scale; top=scale*.625/2
     typ='PHASED / parts to module' if stage['kind']=='preassembly' else 'PHASED / child modules to parent'
     label=stage['label'].replace('xyz-movement-assemblies/','motion / ')
-    if visual_quality=='low':label=label.replace('Complete pinned Voron 0.2 CAD snapshot','Voron 0.2 - lightweight visualization')
+    if visual_quality in ('low','balanced'):label=label.replace('Complete pinned Voron 0.2 CAD snapshot','Voron 0.2 - '+visual_quality+' preview')
     lines=[('Stage %02d / %02d   %s'%(k+1,len(selected),typ),top*.88,.021),
            (label,top*.73,.024),
            ('%d geometry units | %d child stages | %d unbound branches'%(len(stage['output_instance_refs']),len(stage['child_stage_refs']),len(stage['unbound_branch_refs'])),-top*.72,.016),
            ('PHASED VISUALIZATION | '+('full pinned CAD; geometry unproved' if index.get('source_coverage')=='full-pinned-CAD-display' else 'partial source; geometry unproved'),-top*.84,.015),
-           (('Display LOD; precision physics geometry retained separately.' if visual_quality=='low' else 'Parts may phase through geometry. This is not a real assembly method.'),-top*.94,.012)]
+           (('Display LOD; precision physics geometry retained separately.' if visual_quality in ('low','balanced') else 'Parts may phase through geometry. This is not a real assembly method.'),-top*.94,.012)]
     if not stage['output_instance_refs']:
         lines.append(('AWAITING PART DEFINITIONS / GEOMETRY',0,.026))
     for n,(body,y,size) in enumerate(lines):

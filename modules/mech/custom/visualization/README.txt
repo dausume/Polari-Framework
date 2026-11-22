@@ -37,3 +37,26 @@ transmission/refraction remains an explicit offline-quality rendering mode.
 
 Three.js renderer APIs: https://threejs.org/docs/pages/WebGLRenderer
 WebGL resource guidance: https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices
+
+BALANCED FEATURE FIDELITY
+The balanced display restores selected skirts, printed toolhead parts, hotend and
+bed surfaces directly from source meshes. build_balanced_lod.py increases triangle
+allocation until sampled bidirectional surface deviation, projected silhouette
+and visible-hole checks pass. Current display thresholds: sampled maximum 0.35 mm,
+silhouette intersection-over-union >=0.98, equal enclosed-hole counts, <=8% of source
+hole pixels occluded. These are display thresholds, not manufacturing tolerances.
+Checks use deterministic vertex/face samples and one 192x192 projection along the
+smallest source bounding-box axis. They do not prove an exact Hausdorff bound,
+all-angle silhouette equivalence, or preservation of every tiny/hidden feature.
+
+A projected-error helper converts mm error to pixels at a specified view span.
+Zooming in increases pixel error and may require focused detail. The 33 tested
+visible parts are recorded individually; untested parts retain the low LOD.
+The low LOD fails these stricter visual checks on 22 of those parts. A fidelity-
+required browser view should choose a passing asset within its resource budget,
+or use the balanced still preview. display_quality.mjs makes this choice explicit;
+it never silently treats a cheap but distorted mesh as fidelity-qualified.
+
+Desktop assembly builds prefer balanced when present; explicit low and source
+levels remain selectable with POLARI_VISUALIZATION_LOD. Browser budgets remain
+separate, and real-device performance testing is still required.
