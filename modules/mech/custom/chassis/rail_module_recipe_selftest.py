@@ -22,6 +22,7 @@ class RecipeTests(unittest.TestCase):
         d=r.build(*fixture());r.validate(d)
         self.assertEqual([x['mount_id'] for x in d['center_out_access_sequence']],['mount-06','mount-04','mount-08','mount-02','mount-10'])
         self.assertEqual([x['q_mm'] for x in d['center_out_access_sequence']],[40,40,0,0,0])
+        self.assertEqual([o['id'].split(':')[-1] for o in d['recipe']['operations'][:4]],['verify-pair','retain-carriage','prepare-lubrication','approve-candidate'])
         self.assertEqual(len(d['recipe']['part_refs']),19)
         self.assertFalse(d['execution_ready'])
     def test_unverified_recipe_fails_existing_replay(self):

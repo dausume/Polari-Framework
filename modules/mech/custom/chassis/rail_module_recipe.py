@@ -60,8 +60,9 @@ def build(mounting, slider, observation, scene_refs, assembly_ref):
         if extra:op.update(extra)
         ops.append(op)
     add('verify-pair','inspect',{rail,carriage},'Verify existing matched pair identity; preserve source carriage.',('matched-pair-observation',))
-    add('approve-candidate','prepare',parts,'Confirm candidate even-hole pattern, all-ten-nut loading, strip orientation and isolated-stage membership.',('hole-selection','nut-strip-orientation','stage-membership'))
     add('retain-carriage','prepare',{rail,carriage},'Establish actual temporary retention before handling.',('temporary-retention',))
+    add('prepare-lubrication','prepare',{rail,carriage},'Prepare and lubricate matched rail using a separately qualified product procedure.',('product-lubrication-procedure',))
+    add('approve-candidate','prepare',parts,'Confirm candidate even-hole pattern, all-ten-nut loading, strip orientation and isolated-stage membership.',('hole-selection','nut-strip-orientation','stage-membership'))
     add('load-nut-strip','insert',nuts|{adapter,host},'Load existing nuts/adapter into isolated host before rail engagement.',('nut-capture','continuous-strip-insertion','fixture-access'))
     add('align-rail','position',{host,rail,carriage},'Set rail centering and source nominal end offset using a qualified alignment method.',('rail-alignment','alignment-fixture'))
     current_q=0
