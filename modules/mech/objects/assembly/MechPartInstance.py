@@ -16,7 +16,8 @@ class MechPartInstance(treeObject):
                  component_ref='', placement_json='{}',
                  material_option_ref='', quantity_role='body',
                  quantity=1, notes='', is_prior=True, provenance_id='',
-                 manager=None):
+                 manager=None, rendering_material_ref='', material_formulation_ref='',
+                 material_assignment_status='unconfirmed'):
         self.name = name
         self.assembly_ref = assembly_ref
         #: MechPartVariant by NAME (catalogue, mxc-1).
@@ -32,6 +33,11 @@ class MechPartInstance(treeObject):
         #: MechMaterialOption by NAME; '' = the family's default
         #: preference (MechMaterialPreference), never a silent guess.
         self.material_option_ref = material_option_ref
+        #: Independent optical representation, referencing the same physical material.
+        self.rendering_material_ref = rendering_material_ref
+        #: materials_science.Formulation ID for pigments, fillers and other constituents.
+        self.material_formulation_ref = material_formulation_ref
+        self.material_assignment_status = material_assignment_status
         #: INSTANCE_ROLES: 'body' = a rigid body in the DOF graph;
         #: 'fastener' = hardware OF a joint (screw, T-nut), carried
         #: on that joint's fastener_refs_json and excluded from the

@@ -1,0 +1,26 @@
+RenderingMaterial is an optical representation linked to MechMaterialOption,
+not a fourth physical material identity. MechMaterialOption.msci_material_ref
+continues to bridge the canonical MaterialsScienceMaterial where available.
+
+A MechPartInstance can independently reference a RenderingMaterial and a
+materials_science.Formulation. Its physical material remains material_option_ref.
+custom/rendering_materials.py validates assignment consistency, adapts rendering
+records to row constructors, and screens physical inputs using the existing
+properties with units/provenance. It does not run or certify FEM.
+
+Bulk polymer pigment/filler combinations belong in Formulation and its existing
+FormulationComponent records. RGB alone neither defines a recipe nor qualifies
+mechanical properties. Different colors can share a base material but require
+separate formulation/process evidence where their physics differs. FDM process,
+orientation and anisotropy must be characterized. A surface coating references
+its own finish material; it is not silently mixed into the bulk constitutive law.
+
+Assembly packages can carry appearance/materials.json and a pinned physical
+catalog snapshot. Blender assembly_appearance.py resolves that layer without
+changing native geometry or motion. The rendering layer owns color, roughness,
+metallic response, transmission and IOR; each optical definition has provenance
+and qualification. Artist-selected optical priors remain marked preview.
+
+No known physical material is manufactured from a generic appearance role.
+Unknown panel glass, mixed purchased units and unknown formulations stay explicit.
+Mechanical input screening treats absent data and unqualified priors as blockers.

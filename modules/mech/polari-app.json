@@ -58,7 +58,8 @@
    "objects/motion/MechMotionRun",
    "objects/motion/MechMotionSimState",
    "objects/motion/MechMotionVector",
-   "objects/motion/_shared"
+   "objects/motion/_shared",
+   "objects/material/RenderingMaterial"
   ],
   "basis": [
    "mech_catalog_basis",
@@ -79,7 +80,8 @@
    "mech_material_selftest",
    "mech_assembly_selftest",
    "mech_motion_selftest",
-   "mech_analysis_selftest"
+   "mech_analysis_selftest",
+   "custom/rendering_materials_selftest"
   ],
   "custom": [
    "custom/catalog_import",
@@ -157,7 +159,8 @@
    "custom/freecad/native_step",
    "custom/freecad/fixture_step_probe",
    "custom/freecad/fixture_step_compare",
-   "custom/freecad/desk_step_compare"
+   "custom/freecad/desk_step_compare",
+   "custom/rendering_materials"
   ]
  },
  "classes": [
@@ -176,7 +179,8 @@
   "MechMotionVector",
   "MechPartFamily",
   "MechPartInstance",
-  "MechPartVariant"
+  "MechPartVariant",
+  "RenderingMaterial"
  ],
  "imports": [
   [
@@ -201,7 +205,8 @@
    "mech.mech_material_basis",
    [
     "MechMaterialOption",
-    "MechMaterialPreference"
+    "MechMaterialPreference",
+    "RenderingMaterial"
    ]
   ],
   [

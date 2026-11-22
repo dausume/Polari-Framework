@@ -44,3 +44,5 @@ from mech.objects.material._shared import (  # noqa: F401
 )
 from mech.objects.material.MechMaterialOption import MechMaterialOption  # noqa: F401
 from mech.objects.material.MechMaterialPreference import MechMaterialPreference  # noqa: F401
+
+from mech.objects.material.RenderingMaterial import RenderingMaterial  # noqa: F401
