@@ -10,7 +10,12 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path[:0] = [str(ROOT),str(ROOT/'modules')]
-from mech.custom.chassis.staged_assembly import read, write, validate, replay, PrescribedAssemblyMotion
+try:
+    from mech.custom.chassis.staged_assembly import read, write, validate, replay, PrescribedAssemblyMotion
+except ModuleNotFoundError:
+    # Standalone delivery keeps the core module alongside this builder.
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from staged_assembly import read, write, validate, replay, PrescribedAssemblyMotion
 
 args = sys.argv[sys.argv.index('--')+1:]
 package = Path(args[0]).resolve()
