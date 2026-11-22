@@ -287,7 +287,11 @@ def validate_model(manager, model_row) -> Dict:
                              'schema': {k: entry.get(k) for k in
                                         ('type', 'min', 'max', 'unit')}}})
     # FEM section honesty (only for FEM models).
-    if getattr(model_row, 'physics_ref', ''):
+    if getattr(template, 'engine_key', '') == 'fem.elasticity-2d':
+        from materialsScience.engines.elasticity_model import section_errors
+        for message in section_errors(model_row):
+            findings.append(dict(level='error', param='elasticity', message=message, evidence={}))
+    elif getattr(model_row, 'physics_ref', ''):
         domain = _parse(getattr(model_row, 'domain_json', ''), {})
         shape = domain.get('shape')
         if shape and shape not in _FEM_SUPPORTED['domainShapes']:
