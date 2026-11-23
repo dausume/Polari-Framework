@@ -1,0 +1,293 @@
+{
+  "acceptance": "partial: drawer dimensional knobs and catalogue envelopes, not a validated physical cassette",
+  "geometry": {
+    "baseplate": {
+      "valid": true,
+      "volume_mm3": 5290.372420767484,
+      "solids": 1,
+      "bbox_mm": [
+        84.0,
+        84.0,
+        4.75
+      ]
+    },
+    "cabinet": {
+      "valid": true,
+      "volume_mm3": 103200.38638315549,
+      "solids": 1,
+      "bbox_mm": [
+        20.0,
+        40.0,
+        300.0
+      ]
+    },
+    "slide-left": {
+      "valid": true,
+      "volume_mm3": 171450.0,
+      "solids": 1,
+      "bbox_mm": [
+        12.7,
+        45.0,
+        300.0
+      ]
+    },
+    "slide-right": {
+      "valid": true,
+      "volume_mm3": 171450.0,
+      "solids": 1,
+      "bbox_mm": [
+        12.7,
+        45.0,
+        300.0
+      ]
+    },
+    "drawer-box": {
+      "valid": true,
+      "volume_mm3": 177768.00000000003,
+      "solids": 1,
+      "bbox_mm": [
+        90.0,
+        45.0,
+        300.0
+      ]
+    }
+  },
+  "solve_return": 0,
+  "polari_dof": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_dof",
+      "name": "mech-assembly-dof",
+      "params": {
+        "assembly": "mfx-3-drawer-cassette"
+      }
+    },
+    "assembly": "mfx-3-drawer-cassette",
+    "assembly_mobility": 1,
+    "ground": "cabinet",
+    "groups": [
+      [
+        "cabinet",
+        "slide-left",
+        "slide-right"
+      ],
+      [
+        "baseplate",
+        "drawer-box"
+      ]
+    ],
+    "instances": {
+      "baseplate": {
+        "designed_free": [
+          "tz"
+        ],
+        "free": [
+          "tz"
+        ],
+        "free_count": 1,
+        "ground": false,
+        "group": [
+          "baseplate",
+          "drawer-box"
+        ],
+        "path": [
+          [
+            "mfx-3-slide"
+          ]
+        ],
+        "unintended": []
+      },
+      "cabinet": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "cabinet",
+          "slide-left",
+          "slide-right"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "drawer-box": {
+        "designed_free": [
+          "tz"
+        ],
+        "free": [
+          "tz"
+        ],
+        "free_count": 1,
+        "ground": false,
+        "group": [
+          "baseplate",
+          "drawer-box"
+        ],
+        "path": [
+          [
+            "mfx-3-slide"
+          ]
+        ],
+        "unintended": []
+      },
+      "slide-left": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "cabinet",
+          "slide-left",
+          "slide-right"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "slide-right": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "cabinet",
+          "slide-left",
+          "slide-right"
+        ],
+        "path": [],
+        "unintended": []
+      }
+    },
+    "invalid_joints": [],
+    "joint_count": 4,
+    "loops": [],
+    "note": "a Gr\u00fcbler/Kutzbach COUNT over rigid groups with axes taken as labelled in each joint frame \u2014 NOT a rank test: parallel axes, singularities, single-slide droop and the consistency of closed loops are invisible to it (loops are listed, not solved); parallel full fixes on one body pair are reported as over_constrained, not hidden",
+    "ok": true,
+    "over_constrained": [],
+    "redundant_pairs": [],
+    "under_constrained": [],
+    "valid_joint_count": 4
+  },
+  "freecad_remaining_dof": null,
+  "pair_geometry": [
+    {
+      "a": "gridfinity-baseplate-2x001",
+      "b": "extrusion-2040-L301",
+      "gap_mm": 0.0,
+      "overlap_mm3": 108.16771310959858
+    },
+    {
+      "a": "gridfinity-baseplate-2x001",
+      "b": "drawer-slide-L302",
+      "gap_mm": 1.5,
+      "overlap_mm3": 0
+    },
+    {
+      "a": "gridfinity-baseplate-2x001",
+      "b": "drawer-slide-L303",
+      "gap_mm": 0.0,
+      "overlap_mm3": 132.61974999999964
+    },
+    {
+      "a": "gridfinity-baseplate-2x001",
+      "b": "drawer-box001",
+      "gap_mm": 0.0,
+      "overlap_mm3": 98.65500000000014
+    },
+    {
+      "a": "extrusion-2040-L301",
+      "b": "drawer-slide-L302",
+      "gap_mm": 2.5,
+      "overlap_mm3": 0
+    },
+    {
+      "a": "extrusion-2040-L301",
+      "b": "drawer-slide-L303",
+      "gap_mm": 2.5,
+      "overlap_mm3": 0
+    },
+    {
+      "a": "extrusion-2040-L301",
+      "b": "drawer-box001",
+      "gap_mm": 0.0,
+      "overlap_mm3": 5685.561438506946
+    },
+    {
+      "a": "drawer-slide-L302",
+      "b": "drawer-slide-L303",
+      "gap_mm": 45.0,
+      "overlap_mm3": 0
+    },
+    {
+      "a": "drawer-slide-L302",
+      "b": "drawer-box001",
+      "gap_mm": 22.5,
+      "overlap_mm3": 0
+    },
+    {
+      "a": "drawer-slide-L303",
+      "b": "drawer-box001",
+      "gap_mm": 0.0,
+      "overlap_mm3": 1714.4999999999927
+    }
+  ],
+  "bom_comparison": {
+    "polari": {
+      "extrusion-2040-L300": 1,
+      "drawer-slide-L300": 2,
+      "drawer-box": 1,
+      "gridfinity-baseplate-2x2": 1
+    },
+    "freecad": {
+      "gridfinity-baseplate-2x2": 1,
+      "extrusion-2040-L300": 1,
+      "drawer-slide-L300": 2,
+      "drawer-box": 1
+    },
+    "tolerance": 0,
+    "verdict": "pass"
+  },
+  "mass": {
+    "shell_volume_mm3": 177768.00000000003,
+    "density_kg_m3": {
+      "provenance": "textbook-prior",
+      "unit": "kg/m3",
+      "value": 1240.0
+    },
+    "material_row": "MechMaterialOption:pla",
+    "derived_shell_kg": 0.22043232000000004,
+    "polari_box_load_kg": 1.2,
+    "verdict": "different-scope",
+    "note": "Polari 1.2 kg knob includes box, front and baseplate. This mass is the shell only; do not replace the aggregate load."
+  },
+  "step_volume_mm3": 629158.7588038872,
+  "sum_part_volume_mm3": 629158.758803923,
+  "parameters_basis": {
+    "BoxWall": "knob: handoff requests 3-mm PLA",
+    "BoxWidth": "derived: 84-mm baseplate plus two 3-mm walls",
+    "BoxHeight": "knob: 45 mm slide envelope; no drawer height row",
+    "BoxDepth": "cited: assembly depth_mm 300",
+    "drawer_frame": "knob: width X, open top +Y, depth Z to follow slider tz"
+  },
+  "limitations": [
+    "Slides are catalogue envelopes, not internal raceway geometry",
+    "Copied baseplate retains mfx-2 skeleton/magnet-support gap",
+    "Seed placements and empty mate features do not define a physically fitted cassette",
+    "No GUI, workbench or remaining-DOF report acceptance"
+  ],
+  "motion_files": [
+    {
+      "formula": "100*time",
+      "csv": "motion-0.csv",
+      "frames": 17
+    },
+    {
+      "formula": "50*sin(time)",
+      "csv": "motion-1.csv",
+      "frames": 17
+    },
+    {
+      "formula": "10*time+20*time^2",
+      "csv": "motion-2.csv",
+      "frames": 17
+    }
+  ]
+}

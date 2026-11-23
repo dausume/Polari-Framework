@@ -3,7 +3,7 @@
 
 Seeds for the engine-model layer:
 
-  SEED_ENGINE_MODEL_TEMPLATES — the 5-row catalog covering every
+  SEED_ENGINE_MODEL_TEMPLATES — the catalog covering every
   ENGINE_REGISTRY entry, with typed section-tagged parameter schemas
   (FEM: domain/materials/boundaryConditions/sourceTerms/mesh/solver;
   DFT: structure/method/accuracy) transcribed from the verified engine
@@ -27,10 +27,12 @@ key the registry lambda actually reads.
 import json
 
 from materialsScience.scale_execution import ENGINE_REGISTRY
+from materialsScience.engines.elasticity_model import INPUT_KEYS, TEMPLATE
 
 # The camelCase input keys each registry lambda reads — schema keys must
 # be a subset (assertion below keeps template and engine in lockstep).
 _REGISTRY_INPUT_KEYS = {
+    'fem.elasticity-2d': INPUT_KEYS,
     'fem.conduction': {'thermalConductivity', 'heatSource', 'refine'},
     'fem.effective-conductivity': {'matrixK', 'inclusionK',
                                    'volumeFraction', 'refine'},
@@ -70,6 +72,7 @@ def _schema(entries):
 
 
 SEED_ENGINE_MODEL_TEMPLATES = [
+    TEMPLATE,
     {
         'name': 'fem-steady-conduction',
         'display_name': 'FEM — steady heat conduction',

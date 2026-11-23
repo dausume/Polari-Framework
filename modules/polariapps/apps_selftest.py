@@ -74,12 +74,12 @@ if __name__ == '__main__':
               'dmv-policy-analysis', 'engine-cad', 'engine-msci',
               'judicial-lean', 'nutrition-planner', 'uno_core_demo',
               'wax-print-shop'])
-    check('eleven discipline apps seeded (nav-1 + mtg-3 collaboration '
+    check('twelve discipline apps seeded (nav-1 + mtg-3 collaboration '
           '+ ret-1b archipelago + the Hardware App home, 2026-10-11)',
           sorted(s['name'] for s in discipline_apps)
           == ['app-archipelago', 'app-business', 'app-collaboration',
               'app-hardware', 'app-magnetics', 'app-materials-science',
-              'app-mechanical', 'app-policy',
+              'app-mech-assembly', 'app-mechanical', 'app-policy',
               'app-scorecards-data-analysis',
               'app-software-engineering', 'app-topology-network'])
     # ai-4: the two linkage apps ride the CORE seam — an empty

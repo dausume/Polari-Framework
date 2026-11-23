@@ -1,0 +1,7 @@
+part,material,quantity,source_object,size_x_mm,size_y_mm,size_z_mm,solid_volume_mm3
+Drawer shells,PLA,3,Array,91.0,133.0,49.75,97458.0
+Drawer fronts,PLA,3,Array001,116.4,3.0,49.75,17372.7
+Runner rider left,UHMWPE; process unresolved,0,Array004,6.5,133.0,14.0,7714.0
+Runner rider right,UHMWPE; process unresolved,0,Array006,6.5,133.0,14.0,7714.0
+Baseplates,PLA,3,Array009,84.0,126.0,4.75,8021.567023
+Gridfinity bins 1x1,PLA,18,Array010,41.5,41.5,46.0,17248.69514

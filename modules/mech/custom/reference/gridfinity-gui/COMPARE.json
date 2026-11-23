@@ -1,0 +1,898 @@
+{
+  "date": "2026-11-05T04:00:43.059159+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "fc3e0f5e83aa6c6ad10869f9b722219b9f215fa917cd86d135b3c6af5454f672",
+  "reference_sha256": [
+    "177e101bcc4216d71656793641d16c3e7b2ceea5bc763532d798e6816677910e",
+    "bfbdb00fa15d7a52fc5dc1ef5a835596080f6f5985465c0c098d13d3d37c7910"
+  ],
+  "cases": [
+    {
+      "name": "Bin1x1x3",
+      "original_headless": {
+        "bbox_mm": [
+          41.5,
+          41.5,
+          25.0
+        ],
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 3,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 21.0,
+          "UsableHeight": 14.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 1.0,
+          "xTotalWidth": 41.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 1.0,
+          "yTotalWidth": 41.5
+        },
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 14375.579643929854,
+        "z_range_mm": [
+          -21.0,
+          4.0
+        ]
+      },
+      "gui": {
+        "command": "CreateSimpleStorageBin",
+        "object": "SimpleStorageBin",
+        "application_proxy": "SimpleStorageBin",
+        "volume_mm3": 14375.579643929854,
+        "bbox_mm": [
+          41.5,
+          41.5,
+          25.0
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 3,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 21.0,
+          "UsableHeight": 14.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 1.0,
+          "xTotalWidth": 41.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 1.0,
+          "yTotalWidth": 41.5
+        },
+        "errors": {},
+        "model_sha256": "34e389a7964b236e010dcd31343f3b3e894bc731fa5a58b2f7b544e435a545e9",
+        "step_export": {
+          "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+          "products": [
+            "reference:gridfinity:Bin1x1x3"
+          ],
+          "per_solid_relative_volume_errors": [
+            1.1658144773763202e-10
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 14375.57964560578,
+        "step_volume_error_mm3": 1.6759258869569749e-06,
+        "view_proxy": "ViewProviderGridfinity",
+        "visible": true
+      },
+      "regenerated_headless": {
+        "command": "CreateSimpleStorageBin",
+        "object": "SimpleStorageBin",
+        "application_proxy": "SimpleStorageBin",
+        "volume_mm3": 14375.579643929854,
+        "bbox_mm": [
+          41.5,
+          41.5,
+          25.0
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 3,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 21.0,
+          "UsableHeight": 14.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 1.0,
+          "xTotalWidth": 41.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 1.0,
+          "yTotalWidth": 41.5
+        },
+        "errors": {},
+        "model_sha256": "34e389a7964b236e010dcd31343f3b3e894bc731fa5a58b2f7b544e435a545e9",
+        "step_export": {
+          "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+          "products": [
+            "reference:gridfinity:Bin1x1x3"
+          ],
+          "per_solid_relative_volume_errors": [
+            1.1658144773763202e-10
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 14375.57964560578,
+        "step_volume_error_mm3": 1.6759258869569749e-06,
+        "raw_step_equal": true,
+        "timestamp_normalized_step_equal": true
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+      "raw_step_equal": true,
+      "verdict": "geometry-and-properties-match"
+    },
+    {
+      "name": "Bin2x2x6",
+      "original_headless": {
+        "bbox_mm": [
+          83.5,
+          83.5,
+          46.0
+        ],
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 6,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 42.0,
+          "UsableHeight": 35.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 2.0,
+          "xTotalWidth": 83.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 83.5
+        },
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 57028.3672961022,
+        "z_range_mm": [
+          -42.0,
+          4.0
+        ]
+      },
+      "gui": {
+        "command": "CreateSimpleStorageBin",
+        "object": "SimpleStorageBin",
+        "application_proxy": "SimpleStorageBin",
+        "volume_mm3": 57028.3672961022,
+        "bbox_mm": [
+          83.5,
+          83.5,
+          46.0
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 6,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 42.0,
+          "UsableHeight": 35.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 2.0,
+          "xTotalWidth": 83.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 83.5
+        },
+        "errors": {},
+        "model_sha256": "913ab70e4dc65643c9ae8bce89336e2fcf29fae8b82b57eee507310cb2906431",
+        "step_export": {
+          "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+          "products": [
+            "reference:gridfinity:Bin2x2x6"
+          ],
+          "per_solid_relative_volume_errors": [
+            5.601295360572607e-11
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 57028.36729929653,
+        "step_volume_error_mm3": 3.1943272915668786e-06,
+        "view_proxy": "ViewProviderGridfinity",
+        "visible": true
+      },
+      "regenerated_headless": {
+        "command": "CreateSimpleStorageBin",
+        "object": "SimpleStorageBin",
+        "application_proxy": "SimpleStorageBin",
+        "volume_mm3": 57028.3672961022,
+        "bbox_mm": [
+          83.5,
+          83.5,
+          46.0
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 6,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 42.0,
+          "UsableHeight": 35.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 2.0,
+          "xTotalWidth": 83.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 83.5
+        },
+        "errors": {},
+        "model_sha256": "913ab70e4dc65643c9ae8bce89336e2fcf29fae8b82b57eee507310cb2906431",
+        "step_export": {
+          "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+          "products": [
+            "reference:gridfinity:Bin2x2x6"
+          ],
+          "per_solid_relative_volume_errors": [
+            5.601295360572607e-11
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 57028.36729929653,
+        "step_volume_error_mm3": 3.1943272915668786e-06,
+        "raw_step_equal": true,
+        "timestamp_normalized_step_equal": true
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+      "raw_step_equal": true,
+      "verdict": "geometry-and-properties-match"
+    },
+    {
+      "name": "Bin3x2x6",
+      "original_headless": {
+        "bbox_mm": [
+          125.5,
+          83.5,
+          46.0
+        ],
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 6,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 42.0,
+          "UsableHeight": 35.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 3.0,
+          "xTotalWidth": 125.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 83.5
+        },
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 81984.21883873885,
+        "z_range_mm": [
+          -42.0,
+          4.0
+        ]
+      },
+      "gui": {
+        "command": "CreateSimpleStorageBin",
+        "object": "SimpleStorageBin",
+        "application_proxy": "SimpleStorageBin",
+        "volume_mm3": 81984.21883873885,
+        "bbox_mm": [
+          125.5,
+          83.5,
+          46.0
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 6,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 42.0,
+          "UsableHeight": 35.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 3.0,
+          "xTotalWidth": 125.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 83.5
+        },
+        "errors": {},
+        "model_sha256": "3c506a5bfeee22542624fbdf9db67f1ae99abe071b3d363917e8b00c59e1ce82",
+        "step_export": {
+          "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+          "products": [
+            "reference:gridfinity:Bin3x2x6"
+          ],
+          "per_solid_relative_volume_errors": [
+            4.619329719682308e-11
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 81984.21884252597,
+        "step_volume_error_mm3": 3.787121386267245e-06,
+        "view_proxy": "ViewProviderGridfinity",
+        "visible": true
+      },
+      "regenerated_headless": {
+        "command": "CreateSimpleStorageBin",
+        "object": "SimpleStorageBin",
+        "application_proxy": "SimpleStorageBin",
+        "volume_mm3": 81984.21883873885,
+        "bbox_mm": [
+          125.5,
+          83.5,
+          46.0
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.8,
+          "BaseProfileHeight": 4.75,
+          "BaseProfileTopChamfer": 2.15,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 0.8,
+          "BinOuterRadius": 3.75,
+          "BinVerticalRadius": 1.6,
+          "Clearance": 0.25,
+          "HeightUnitValue": 7.0,
+          "HeightUnits": 6,
+          "MagnetHoleDepth": 2.4,
+          "MagnetHoleDiameter": 6.2,
+          "MagnetHoles": true,
+          "ScrewHoleDepth": 6.0,
+          "ScrewHoleDiameter": 3.0,
+          "ScrewHoles": false,
+          "StackingLip": true,
+          "StackingLipBottomChamfer": 0.7,
+          "StackingLipTopChamfer": 1.5,
+          "StackingLipTopLedge": 0.4,
+          "StackingLipVerticalSection": 1.8,
+          "TotalHeight": 42.0,
+          "UsableHeight": 35.0,
+          "WallThickness": 1.0,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 3.0,
+          "xTotalWidth": 125.5,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 83.5
+        },
+        "errors": {},
+        "model_sha256": "3c506a5bfeee22542624fbdf9db67f1ae99abe071b3d363917e8b00c59e1ce82",
+        "step_export": {
+          "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+          "products": [
+            "reference:gridfinity:Bin3x2x6"
+          ],
+          "per_solid_relative_volume_errors": [
+            4.619329719682308e-11
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 81984.21884252597,
+        "step_volume_error_mm3": 3.787121386267245e-06,
+        "raw_step_equal": true,
+        "timestamp_normalized_step_equal": true
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+      "raw_step_equal": true,
+      "verdict": "geometry-and-properties-match"
+    },
+    {
+      "name": "Plate2x2",
+      "original_headless": {
+        "bbox_mm": [
+          84.0,
+          84.0,
+          4.25
+        ],
+        "properties": {
+          "BaseProfileBottomChamfer": 0.7,
+          "BaseProfileHeight": 4.25,
+          "BaseProfileTopChamfer": 1.75,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 1.15,
+          "BinOuterRadius": 4.0,
+          "BinVerticalRadius": 1.85,
+          "Clearance": 0.25,
+          "TotalHeight": 4.25,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 2.0,
+          "xTotalWidth": 84.0,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 84.0
+        },
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 5034.2316047825325,
+        "z_range_mm": [
+          0.0,
+          4.25
+        ]
+      },
+      "gui": {
+        "command": "CreateBaseplate",
+        "object": "Baseplate",
+        "application_proxy": "Baseplate",
+        "volume_mm3": 5034.2316047825325,
+        "bbox_mm": [
+          84.0,
+          84.0,
+          4.25
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.7,
+          "BaseProfileHeight": 4.25,
+          "BaseProfileTopChamfer": 1.75,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 1.15,
+          "BinOuterRadius": 4.0,
+          "BinVerticalRadius": 1.85,
+          "Clearance": 0.25,
+          "TotalHeight": 4.25,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 2.0,
+          "xTotalWidth": 84.0,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 84.0
+        },
+        "errors": {},
+        "model_sha256": "bd157f03ec868a2e6b6d12e62a43da4891b8f198f3f2f1dde42e39b78b9297f1",
+        "step_export": {
+          "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+          "products": [
+            "reference:gridfinity:Plate2x2"
+          ],
+          "per_solid_relative_volume_errors": [
+            6.539966928200602e-14
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 5034.231604782203,
+        "step_volume_error_mm3": 3.292370820418e-10,
+        "view_proxy": "ViewProviderGridfinity",
+        "visible": true
+      },
+      "regenerated_headless": {
+        "command": "CreateBaseplate",
+        "object": "Baseplate",
+        "application_proxy": "Baseplate",
+        "volume_mm3": 5034.2316047825325,
+        "bbox_mm": [
+          84.0,
+          84.0,
+          4.25
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.7,
+          "BaseProfileHeight": 4.25,
+          "BaseProfileTopChamfer": 1.75,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 1.15,
+          "BinOuterRadius": 4.0,
+          "BinVerticalRadius": 1.85,
+          "Clearance": 0.25,
+          "TotalHeight": 4.25,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 2.0,
+          "xTotalWidth": 84.0,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 84.0
+        },
+        "errors": {},
+        "model_sha256": "bd157f03ec868a2e6b6d12e62a43da4891b8f198f3f2f1dde42e39b78b9297f1",
+        "step_export": {
+          "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+          "products": [
+            "reference:gridfinity:Plate2x2"
+          ],
+          "per_solid_relative_volume_errors": [
+            6.539966928200602e-14
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 5034.231604782203,
+        "step_volume_error_mm3": 3.292370820418e-10,
+        "raw_step_equal": true,
+        "timestamp_normalized_step_equal": true
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+      "raw_step_equal": true,
+      "verdict": "geometry-and-properties-match"
+    },
+    {
+      "name": "Plate3x2",
+      "original_headless": {
+        "bbox_mm": [
+          126.0,
+          84.0,
+          4.25
+        ],
+        "properties": {
+          "BaseProfileBottomChamfer": 0.7,
+          "BaseProfileHeight": 4.25,
+          "BaseProfileTopChamfer": 1.75,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 1.15,
+          "BinOuterRadius": 4.0,
+          "BinVerticalRadius": 1.85,
+          "Clearance": 0.25,
+          "TotalHeight": 4.25,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 3.0,
+          "xTotalWidth": 126.0,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 84.0
+        },
+        "solid_count": 1,
+        "valid": true,
+        "volume_mm3": 7580.533256951724,
+        "z_range_mm": [
+          0.0,
+          4.25
+        ]
+      },
+      "gui": {
+        "command": "CreateBaseplate",
+        "object": "Baseplate",
+        "application_proxy": "Baseplate",
+        "volume_mm3": 7580.533256951724,
+        "bbox_mm": [
+          126.0,
+          84.0,
+          4.25
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.7,
+          "BaseProfileHeight": 4.25,
+          "BaseProfileTopChamfer": 1.75,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 1.15,
+          "BinOuterRadius": 4.0,
+          "BinVerticalRadius": 1.85,
+          "Clearance": 0.25,
+          "TotalHeight": 4.25,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 3.0,
+          "xTotalWidth": 126.0,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 84.0
+        },
+        "errors": {},
+        "model_sha256": "79ffae7bfa608bf04e2462e74b938af9786537f51ec2a0af128e6af6c466024c",
+        "step_export": {
+          "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+          "products": [
+            "reference:gridfinity:Plate3x2"
+          ],
+          "per_solid_relative_volume_errors": [
+            5.998883396091406e-14
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 7580.533256951269,
+        "step_volume_error_mm3": 4.547473508864641e-10,
+        "view_proxy": "ViewProviderGridfinity",
+        "visible": true
+      },
+      "regenerated_headless": {
+        "command": "CreateBaseplate",
+        "object": "Baseplate",
+        "application_proxy": "Baseplate",
+        "volume_mm3": 7580.533256951724,
+        "bbox_mm": [
+          126.0,
+          84.0,
+          4.25
+        ],
+        "valid": true,
+        "solids": 1,
+        "properties": {
+          "BaseProfileBottomChamfer": 0.7,
+          "BaseProfileHeight": 4.25,
+          "BaseProfileTopChamfer": 1.75,
+          "BaseProfileVerticalSection": 1.8,
+          "BinBottomRadius": 1.15,
+          "BinOuterRadius": 4.0,
+          "BinVerticalRadius": 1.85,
+          "Clearance": 0.25,
+          "TotalHeight": 4.25,
+          "version": "0.12.4",
+          "xGridSize": 42.0,
+          "xGridUnits": 3.0,
+          "xTotalWidth": 126.0,
+          "yGridSize": 42.0,
+          "yGridUnits": 2.0,
+          "yTotalWidth": 84.0
+        },
+        "errors": {},
+        "model_sha256": "79ffae7bfa608bf04e2462e74b938af9786537f51ec2a0af128e6af6c466024c",
+        "step_export": {
+          "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+          "products": [
+            "reference:gridfinity:Plate3x2"
+          ],
+          "per_solid_relative_volume_errors": [
+            5.998883396091406e-14
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "volume_error_mm3": 0.0,
+        "bbox_error_mm": 0.0,
+        "step_valid": true,
+        "step_volume_mm3": 7580.533256951269,
+        "step_volume_error_mm3": 4.547473508864641e-10,
+        "raw_step_equal": true,
+        "timestamp_normalized_step_equal": true
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "bbox_tolerance_mm": 1e-07,
+      "fresh_build_step_sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+      "raw_step_equal": true,
+      "verdict": "geometry-and-properties-match"
+    }
+  ],
+  "combined_raw_step_equal": true,
+  "fresh_reference_sha256": "44a6d3423888fd10b40b3e82422417104fb2bf7e757a4aa840c720d7c2d3d455",
+  "scope": "Five requested sizes from native commands; regeneration through saved native proxies. Raw STEP bytes match independent fresh build, native GUI and regenerated saved GUI model."
+}

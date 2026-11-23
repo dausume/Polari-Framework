@@ -1,0 +1,150 @@
+{
+  "bounding_box_note": "Ordinary BoundBox is conservative for curved surfaces. optimalBoundingBox reports the tight 7x7x14-mm envelope; using the conservative box would create a false head-diameter mismatch.",
+  "catalogue_dims": {
+    "L": 10,
+    "P": 0.7,
+    "b": 20,
+    "d": 4,
+    "da": 4.7,
+    "dk_max": 7,
+    "ds_min": 3.82,
+    "dw": 6.53,
+    "e": 3.44,
+    "k": 4,
+    "lf": 0.6,
+    "r": 0.2,
+    "s_mean": 3.06,
+    "t": 2,
+    "v": 0.4,
+    "w": 1.4
+  },
+  "comparisons": [
+    {
+      "case": "M4x10Unthreaded",
+      "note": "Native probe now includes the WB smooth-profile rounding, chamfers and drilled socket using native editable features. Its threads remain cosmetic; the threaded WB case is intentionally a different detail level.",
+      "polari_parameter_model": {
+        "bbox_mm": [
+          7.0,
+          7.0,
+          14.0
+        ],
+        "solids": 1,
+        "valid": true,
+        "volume_mm3": 257.81868910049417
+      },
+      "relative_volume_error": 7.1256372475754076e-12,
+      "tolerance": 0.01,
+      "verdict": "match",
+      "workbench": {
+        "bbox_mm": [
+          7.0,
+          7.0,
+          14.0
+        ],
+        "ordinary_bbox_mm": [
+          7.5767454020467575,
+          7.5767454020467575,
+          14.0
+        ],
+        "solids": 1,
+        "threaded": false,
+        "valid": true,
+        "volume_mm3": 257.81868909865705
+      }
+    },
+    {
+      "case": "M4x10Threaded",
+      "note": "Native probe now includes the WB smooth-profile rounding, chamfers and drilled socket using native editable features. Its threads remain cosmetic; the threaded WB case is intentionally a different detail level.",
+      "polari_parameter_model": {
+        "bbox_mm": [
+          7.0,
+          7.0,
+          14.0
+        ],
+        "solids": 1,
+        "valid": true,
+        "volume_mm3": 257.81868910049417
+      },
+      "relative_volume_error": 0.10155805662960887,
+      "tolerance": 0.01,
+      "verdict": "different",
+      "workbench": {
+        "bbox_mm": [
+          7.0,
+          7.0,
+          14.0000001
+        ],
+        "ordinary_bbox_mm": [
+          7.5767454020467575,
+          7.5767454020467575,
+          14.752499817822729
+        ],
+        "solids": 1,
+        "threaded": true,
+        "valid": true,
+        "volume_mm3": 234.04911574913376
+      }
+    }
+  ],
+  "corrected_catalogue_rows": [],
+  "gui_verified": false,
+  "records": {
+    "M4x10Threaded": {
+      "bbox_mm": [
+        7.0,
+        7.0,
+        14.0000001
+      ],
+      "ordinary_bbox_mm": [
+        7.5767454020467575,
+        7.5767454020467575,
+        14.752499817822729
+      ],
+      "solids": 1,
+      "threaded": true,
+      "valid": true,
+      "volume_mm3": 234.04911574913376
+    },
+    "M4x10Unthreaded": {
+      "bbox_mm": [
+        7.0,
+        7.0,
+        14.0
+      ],
+      "ordinary_bbox_mm": [
+        7.5767454020467575,
+        7.5767454020467575,
+        14.0
+      ],
+      "solids": 1,
+      "threaded": false,
+      "valid": true,
+      "volume_mm3": 257.81868909865705
+    }
+  },
+  "remaining": "Smooth screw geometry comparison passes if its recorded relative error is within 1%; modeled-thread and GUI equivalence remain unverified.",
+  "restore_volumes_match": true,
+  "step_reimport": {
+    "solids": 2,
+    "sum_parts_mm3": 491.8678048477908,
+    "valid": true,
+    "volume_mm3": 491.8670558280346
+  },
+  "variant": "iso4762-M4x10",
+  "workbench_dimension_table": {
+    "P": 0.7,
+    "b": 20.0,
+    "da": 4.7,
+    "dk_max": 7.0,
+    "ds_min": 3.82,
+    "dw": 6.53,
+    "e": 3.44,
+    "k": 4.0,
+    "lf": 0.6,
+    "r": 0.2,
+    "s_mean": 3.06,
+    "t": 2.0,
+    "v": 0.4,
+    "w": 1.4
+  }
+}

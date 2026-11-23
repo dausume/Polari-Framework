@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-04T17:47:05.160059+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": {
+      "bytes": 3038,
+      "sha256": "6b5b9b02ea82d2d054931b2d161f166f80e320a24bff7ca8566ec0f4c3d54eaa"
+    }
+  },
+  "gridfinity_source_sha256": "6e2d7f05f0ffbb407cbfa4771d8a9b9eaa8373939e39aec270e944f147a150dd",
+  "gui_verified": false,
+  "machine": "dausume-DNB20-series",
+  "model_sha256": "442ca375734e7942a1298d80d4fdb31173c89991ec56cd7dcef78c2520935e4d",
+  "script": "desk_fit_probe.py",
+  "script_sha256": "8cc1b21a17a9f5c9135f72a624bb31a3dff6a1b2eb0ee37ea6c1db6d3b5f2cc5"
+}

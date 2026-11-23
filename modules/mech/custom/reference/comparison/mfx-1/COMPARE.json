@@ -1,0 +1,1053 @@
+{
+  "acceptance_complete": false,
+  "assembly": "mfx-1",
+  "clearance_coupon_control": {
+    "equivalence": "No cross-engine equivalence claimed: this coupon tests legacy clearance; current Polari bracket is threaded and rejects the old fixture fastening mode.",
+    "expected": "M4 clear; M5 interferes",
+    "historical_note": "Supersedes the earlier combined record based on an approximate flat-L bracket. Earlier evidence remains in git history.",
+    "measurements": [
+      {
+        "bracket_clearance_mm": 4.5,
+        "freecad_interference_mm3": 0.0,
+        "shaft_diameter_mm": 4,
+        "tolerance_mm3": 1e-08,
+        "verdict": "clear"
+      },
+      {
+        "bracket_clearance_mm": 4.5,
+        "freecad_interference_mm3": 17.534013997848028,
+        "shaft_diameter_mm": 5,
+        "tolerance_mm3": 1e-08,
+        "verdict": "interference"
+      }
+    ],
+    "passed": true,
+    "polari_current_baseline": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:assembly_check",
+        "name": "mech-assembly-check",
+        "params": {
+          "assembly": "mfx-1"
+        }
+      },
+      "assembly": "mfx-1",
+      "conflict_count": 4,
+      "conflicts": [
+        {
+          "assembly_ref": "mfx-1",
+          "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+          "kind": "wrong_pairing",
+          "name": "mfx-1:mfx-1:J1:fastening-mode",
+          "notes": "",
+          "severity": "error"
+        },
+        {
+          "assembly_ref": "mfx-1",
+          "detail_json": "{\"joint\": \"mfx-1:J2\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+          "kind": "wrong_pairing",
+          "name": "mfx-1:mfx-1:J2:fastening-mode",
+          "notes": "",
+          "severity": "error"
+        },
+        {
+          "assembly_ref": "mfx-1",
+          "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+          "kind": "wrong_pairing",
+          "name": "mfx-1:mfx-1:J3:fastening-mode",
+          "notes": "",
+          "severity": "error"
+        },
+        {
+          "assembly_ref": "mfx-1",
+          "detail_json": "{\"joint\": \"mfx-1:J4\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+          "kind": "wrong_pairing",
+          "name": "mfx-1:mfx-1:J4:fastening-mode",
+          "notes": "",
+          "severity": "error"
+        }
+      ],
+      "ok": true
+    },
+    "scope": "standalone 10x10 clearance coupon; 4.5-mm hole is the legacy nominal+0.5 knob, not the corrected inner-bracket thread"
+  },
+  "current_geometry_dims_and_features_match_measured_input": true,
+  "current_seed_sha256": {
+    "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
+    "mech_catalog_seed.py": "20a8846c244ee9d7de888437fdd11a02caa8a052d632ee9e628da6a31ccd9816",
+    "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
+    "mech_motion_seed.py": "9fa53a9364224a4c41f4d46002e8519839037191454943e1aa9108c55133c2a4"
+  },
+  "current_variant_snapshot_matches_measured_input": true,
+  "evidence_sha256": {
+    "bracket-slot-fit/COMPARE.json": "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5",
+    "extrusion-workbench/COMPARE.json": "e0ca2e2f5045846335b622681cb6de6c020eaa21792fc8f5344aa264dfbc1412",
+    "extrusion-workbench/REFERENCE.json": "bce945d5460348d0cf943035bbc37be6ae0bdd9de507f71120734390e4a75fee",
+    "fasteners/COMPARE.json": "b9e3ccb99a8e70aa50b44a045c22df8e138d192482db00155f41cc90b925b345",
+    "gridfinity/COMPARE.json": "bd5221ac5fc307a242f8eade109635310ec566fdfd25d095cff1ef75646727b1",
+    "mfx-1/COMPARE.json": "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",
+    "mfx-1/INPUT.json": "de5d21eb830c2186a08c5d17d5b5b1cb794133511a3856b143956404c96f1b85",
+    "mfx-1/REFERENCE.json": "ef31ff728289e355ff041f1482176a0ed4afa5b6ee834075a90a77cb45ba1785",
+    "mfx-1/negative/COMBINED.json": "93eed18aafc59e7102c8931f3710e4fdf8bf89faa80608d7dd8bb5bf2a770bd4",
+    "mfx-2/COMPARE.json": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+    "mfx-2/INPUT.json": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",
+    "mfx-2/REFERENCE.json": "433fa9bf1c88f35ec868a983620bd361f57ef8b53c3b979b5d33895fde2485f2",
+    "mfx-3/COMPARE.json": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
+    "mfx-3/INPUT.json": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",
+    "mfx-3/POLARI_COMPARE.json": "67582bdaa0278d07096004adb2b5471bd0185aa31d25a46bec3382bedd24c513",
+    "mfx-3/REFERENCE.json": "d95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31",
+    "mfx-3/fit/COMPARE.json": "d42977d2fec9c897d9fc9e65ef5e3d78092549f309f55863b0b8f6df2066a4b1",
+    "mfx-3/fit/REFERENCE.json": "374851da8830f07b22391568b5cf2b2d7bd718607840a80321e1f72050b0395b",
+    "mfx-3/motion-0.csv": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
+    "mfx-3/motion-1.csv": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
+    "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
+    "mfx-3/shell-load/COMPARE.json": "13cb7f6adfa5201e37828a606aa430b5de2b74f4dca683359bcd4e28234a0582",
+    "mfx-3/shell-load/INPUT.json": "49944838184f08fd4193bedf242e275cfcb29fc5e56d2d38092f3db6cb8cf3fb",
+    "mfx-3/shell-load/REFERENCE.json": "940ac4579d06ba0f9c46f5122e2adb20469b5803d93d9def833027ed398b2403",
+    "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd",
+    "threaded-bracket-negative/COMPARE.json": "601d977c1fad3cbb27ba7eaccbddd919573ad95ec5dc8a187c862e693c2aa839",
+    "threaded-bracket-negative/REFERENCE.json": "4aa878686a94c833047cba7ef5552f5564f7fffb3abdc3049ac87265ba3ba7c7"
+  },
+  "generator_sha256": "0e3d64fccf7568045c11bb54de4fc6a745c7b0cf08527b9199507d030f1687a8",
+  "negative_control": {
+    "engine_version": [
+      "1",
+      "1",
+      "4",
+      "20260928 (Git shallow)",
+      "Unknown",
+      "2026/09/28 13:46:34",
+      "(HEAD detached at 4fd3bf320)",
+      "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+    ],
+    "freecad_verdict": "Both solids are valid and both overlap the pre-tap pilot; raw interference alone does not distinguish the intended M4 fit from the wrong M5 screw.",
+    "gui_verified": false,
+    "overlap_tolerance_mm3": 1e-07,
+    "polari_verdict": "M4 thread identity accepted but aluminium engagement knob fails (4.7 versus 8 mm); M5 refused by M4x0.7 versus M5x0.8 thread keys",
+    "records": {
+      "M4": {
+        "bbox_mm": [
+          4.0,
+          6.0,
+          4.000000000000002
+        ],
+        "bracket_pilot_overlap_mm3": 18.72507031264032,
+        "geometry_valid": true,
+        "polari": {
+          "_analysis": {
+            "callable": "mech.custom.analyses:pairing",
+            "name": "mech-pairing",
+            "params": {
+              "feature_a": "hole:0",
+              "feature_b": "thread",
+              "variant_a": "bracket-inner-20",
+              "variant_b": "iso4026-M4x6"
+            }
+          },
+          "dofCommon": [
+            "rz"
+          ],
+          "engagement": {
+            "available_mm": 4.7,
+            "basis": "knob",
+            "d_mm": 4.0,
+            "factor": 2.0,
+            "material_class": "aluminium",
+            "ok": false,
+            "reason": "engagement 4.7 mm < 8 mm (2 x d4, aluminium, knob)",
+            "required_mm": 8.0
+          },
+          "featureA": "hole:0",
+          "featureB": "thread",
+          "key": "M4x0.7",
+          "kinds": [
+            "thread",
+            "thread"
+          ],
+          "ok": true,
+          "reason": "",
+          "roles": [
+            "female",
+            "male"
+          ],
+          "variantA": "bracket-inner-20",
+          "variantB": "iso4026-M4x6"
+        },
+        "raw_overlap_detected": true,
+        "volume_mm3": 66.95197078300505
+      },
+      "M5": {
+        "bbox_mm": [
+          5.0,
+          6.000000000000001,
+          5.000000000000002
+        ],
+        "bracket_pilot_overlap_mm3": 51.91206970699951,
+        "geometry_valid": true,
+        "polari": {
+          "_analysis": {
+            "callable": "mech.custom.analyses:pairing",
+            "name": "mech-pairing",
+            "params": {
+              "feature_a": "hole:0",
+              "feature_b": "thread",
+              "variant_a": "bracket-inner-20",
+              "variant_b": "iso4026-M5x6"
+            }
+          },
+          "dofCommon": [
+            "rz"
+          ],
+          "engagement": null,
+          "featureA": "hole:0",
+          "featureB": "thread",
+          "key": "M4x0.7",
+          "kinds": [
+            "thread",
+            "thread"
+          ],
+          "ok": false,
+          "reason": "key mismatch: M4x0.7 (female) vs M5x0.8 (male)",
+          "roles": [
+            "female",
+            "male"
+          ],
+          "variantA": "bracket-inner-20",
+          "variantB": "iso4026-M5x6"
+        },
+        "raw_overlap_detected": true,
+        "volume_mm3": 102.36153357495407
+      }
+    },
+    "saved_wrong_thread_preserved": true,
+    "scope": "Actual source-derived bracket body and actual WB smooth ISO4026 screws. Female helical threads absent; no claim of thread-flank contact or automatic FreeCAD semantic thread validation.",
+    "step_solids": 5
+  },
+  "rows": {
+    "bom": {
+      "evidence": [
+        "mfx-1/COMPARE.json"
+      ],
+      "freecad": {
+        "bracket-inner-20": 2,
+        "extrusion-2020-L300": 1,
+        "iso4762-M4x10": 4,
+        "tnut-sliding-slot6-M4": 4
+      },
+      "polari": {
+        "bracket-inner-20": 2,
+        "extrusion-2020-L300": 1,
+        "iso4762-M4x10": 4,
+        "tnut-sliding-slot6-M4": 4
+      },
+      "reason": "Native Assembly BOM quantities compared with current composition-node members; BOM equality does not certify physical fit.",
+      "tolerance": 0,
+      "verdict": "match"
+    },
+    "dof": {
+      "evidence": [
+        "mfx-1/COMPARE.json",
+        "motion-grammar/SOURCE_AUDIT.md"
+      ],
+      "freecad": null,
+      "polari": 0,
+      "reason": "FreeCAD solved-rank DOF evidence is unavailable. solve_return is not a remaining-DOF count; Polari is a count, not a rank test.",
+      "tolerance": 0,
+      "verdict": "unverified"
+    },
+    "fit": {
+      "evidence": [
+        "mfx-1/COMPARE.json"
+      ],
+      "freecad": {
+        "invalid_solid_count": 0,
+        "max_overlap_mm3": 73.1103234004306,
+        "overlapping_pair_count": 4,
+        "pair_checks": [
+          {
+            "a": "beam",
+            "b": "bracket-1",
+            "gap_mm": 34.5,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "bracket-2",
+            "gap_mm": 234.5,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "tnut-1",
+            "gap_mm": 35.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "tnut-2",
+            "gap_mm": 35.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "tnut-3",
+            "gap_mm": 235.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "tnut-4",
+            "gap_mm": 235.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "screw-1",
+            "gap_mm": 36.93669871020132,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "screw-2",
+            "gap_mm": 36.61234224026316,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "screw-3",
+            "gap_mm": 236.57467722678797,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "beam",
+            "b": "screw-4",
+            "gap_mm": 236.51874926763534,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-1",
+            "b": "bracket-2",
+            "gap_mm": 175.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-1",
+            "b": "tnut-1",
+            "gap_mm": 0.2999999999999847,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-1",
+            "b": "tnut-2",
+            "gap_mm": 0.0,
+            "overlap_mm3": 33.15999999999972
+          },
+          {
+            "a": "bracket-1",
+            "b": "tnut-3",
+            "gap_mm": 175.50481474876977,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-1",
+            "b": "tnut-4",
+            "gap_mm": 175.5,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-1",
+            "b": "screw-1",
+            "gap_mm": 0.9999999999999858,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-1",
+            "b": "screw-2",
+            "gap_mm": 2.2874904371384956,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-1",
+            "b": "screw-3",
+            "gap_mm": 177.12572320192467,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-1",
+            "b": "screw-4",
+            "gap_mm": 177.07019124266748,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-2",
+            "b": "tnut-1",
+            "gap_mm": 189.52873133116256,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-2",
+            "b": "tnut-2",
+            "gap_mm": 189.5,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-2",
+            "b": "tnut-3",
+            "gap_mm": 0.2999999999999847,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-2",
+            "b": "tnut-4",
+            "gap_mm": 0.0,
+            "overlap_mm3": 33.159999999999734
+          },
+          {
+            "a": "bracket-2",
+            "b": "screw-1",
+            "gap_mm": 191.03019615515208,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-2",
+            "b": "screw-2",
+            "gap_mm": 191.0651220863297,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-2",
+            "b": "screw-3",
+            "gap_mm": 0.9999999999999858,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "bracket-2",
+            "b": "screw-4",
+            "gap_mm": 2.2874904371384956,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-1",
+            "b": "tnut-2",
+            "gap_mm": 5.3,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-1",
+            "b": "tnut-3",
+            "gap_mm": 190.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-1",
+            "b": "tnut-4",
+            "gap_mm": 190.10441867563205,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-1",
+            "b": "screw-1",
+            "gap_mm": 0.0,
+            "overlap_mm3": 73.11032340042807
+          },
+          {
+            "a": "tnut-1",
+            "b": "screw-2",
+            "gap_mm": 2.596150997149434,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-1",
+            "b": "screw-3",
+            "gap_mm": 191.5,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-1",
+            "b": "screw-4",
+            "gap_mm": 191.898913003275,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-2",
+            "b": "tnut-3",
+            "gap_mm": 190.10441867563205,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-2",
+            "b": "tnut-4",
+            "gap_mm": 190.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-2",
+            "b": "screw-1",
+            "gap_mm": 8.650966799187808,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-2",
+            "b": "screw-2",
+            "gap_mm": 0.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-2",
+            "b": "screw-3",
+            "gap_mm": 191.83783734405776,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-2",
+            "b": "screw-4",
+            "gap_mm": 191.50615192468362,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-3",
+            "b": "tnut-4",
+            "gap_mm": 5.3,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-3",
+            "b": "screw-1",
+            "gap_mm": 191.5,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-3",
+            "b": "screw-2",
+            "gap_mm": 191.898913003275,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-3",
+            "b": "screw-3",
+            "gap_mm": 0.0,
+            "overlap_mm3": 73.1103234004306
+          },
+          {
+            "a": "tnut-3",
+            "b": "screw-4",
+            "gap_mm": 2.596150997149434,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-4",
+            "b": "screw-1",
+            "gap_mm": 191.83783734405776,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-4",
+            "b": "screw-2",
+            "gap_mm": 191.50615192468362,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-4",
+            "b": "screw-3",
+            "gap_mm": 8.650966799187808,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "tnut-4",
+            "b": "screw-4",
+            "gap_mm": 0.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "screw-1",
+            "b": "screw-2",
+            "gap_mm": 9.662305898749054,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "screw-1",
+            "b": "screw-3",
+            "gap_mm": 193.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "screw-1",
+            "b": "screw-4",
+            "gap_mm": 193.91036677733544,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "screw-2",
+            "b": "screw-3",
+            "gap_mm": 193.9103667773355,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "screw-2",
+            "b": "screw-4",
+            "gap_mm": 193.0,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "screw-3",
+            "b": "screw-4",
+            "gap_mm": 9.662305898749054,
+            "overlap_mm3": 0.0
+          }
+        ]
+      },
+      "polari": {
+        "_analysis": {
+          "callable": "mech.custom.analyses:assembly_check",
+          "name": "mech-assembly-check",
+          "params": {
+            "assembly": "mfx-1"
+          }
+        },
+        "assembly": "mfx-1",
+        "conflict_count": 8,
+        "conflicts": [
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J1\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J1:mate-axis:bracket-inner-20:leg:0:source_profile",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J1:fastening-mode",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J2\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J2:mate-axis:bracket-inner-20:leg:1:source_profile",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J2\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J2:fastening-mode",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J3\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J3:mate-axis:bracket-inner-20:leg:0:source_profile",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J3:fastening-mode",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J4\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J4:mate-axis:bracket-inner-20:leg:1:source_profile",
+            "notes": "",
+            "severity": "error"
+          },
+          {
+            "assembly_ref": "mfx-1",
+            "detail_json": "{\"joint\": \"mfx-1:J4\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+            "kind": "wrong_pairing",
+            "name": "mfx-1:mfx-1:J4:fastening-mode",
+            "notes": "",
+            "severity": "error"
+          }
+        ],
+        "ok": true
+      },
+      "reason": "Legacy cap-screw/T-nut stacks and E2020 profiles violate the corrected bracket requirements (integrated grub screws and source E2020t); nominal-thread overlaps and unresolved placements require physical interpretation.",
+      "tolerance": {
+        "expected_conflicts": 0,
+        "gap_mm": 1e-07,
+        "overlap_mm3": 1e-07
+      },
+      "verdict": "diverges"
+    },
+    "geometry": {
+      "evidence": [
+        "mfx-1/COMPARE.json",
+        "mfx-2/COMPARE.json",
+        "fasteners/COMPARE.json",
+        "gridfinity/COMPARE.json",
+        "extrusion-workbench/COMPARE.json"
+      ],
+      "freecad": {
+        "selected_variants": [
+          {
+            "note": "Smooth screw detail only; modeled threads are a different comparison.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                7.0,
+                7.0,
+                14.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 257.81868910049417
+            },
+            "relative_volume_error": 7.1256372475754076e-12,
+            "variant": "iso4762-M4x10",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                7.0,
+                7.0,
+                14.0
+              ],
+              "ordinary_bbox_mm": [
+                7.5767454020467575,
+                7.5767454020467575,
+                14.0
+              ],
+              "solids": 1,
+              "threaded": false,
+              "valid": true,
+              "volume_mm3": 257.81868909865705
+            }
+          },
+          {
+            "note": "Volume passes independently of profile equivalence: native lip rises 4.4 mm, WB 4 mm; native finishing fillet is missing.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                83.5,
+                83.5,
+                46.4
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 55364.574476782545
+            },
+            "relative_volume_error": 0.008555041983779718,
+            "variant": "gridfinity-bin-2x2x6",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                83.5,
+                83.5,
+                46.0
+              ],
+              "properties": {
+                "BaseProfileBottomChamfer": 0.8,
+                "BaseProfileHeight": 4.75,
+                "BaseProfileTopChamfer": 2.15,
+                "BaseProfileVerticalSection": 1.8,
+                "BinBottomRadius": 0.8,
+                "BinOuterRadius": 3.75,
+                "BinVerticalRadius": 1.6,
+                "Clearance": 0.25,
+                "HeightUnitValue": 7.0,
+                "HeightUnits": 6,
+                "MagnetHoleDepth": 2.4,
+                "MagnetHoleDiameter": 6.5,
+                "MagnetHoles": true,
+                "ScrewHoleDepth": 7.0,
+                "ScrewHoleDiameter": 3.0,
+                "ScrewHoles": true,
+                "StackingLip": true,
+                "StackingLipBottomChamfer": 0.7,
+                "StackingLipTopChamfer": 1.5,
+                "StackingLipTopLedge": 0.4,
+                "StackingLipVerticalSection": 1.8,
+                "TotalHeight": 42.0,
+                "UsableHeight": 35.0,
+                "WallThickness": 0.95,
+                "version": "0.12.4",
+                "xGridSize": 42.0,
+                "xGridUnits": 2.0,
+                "xTotalWidth": 83.5,
+                "yGridSize": 42.0,
+                "yGridUnits": 2.0,
+                "yTotalWidth": 83.5
+              },
+              "solid_count": 1,
+              "valid": true,
+              "volume_mm3": 55842.30776417622,
+              "z_range_mm": [
+                -42.0,
+                4.0
+              ]
+            }
+          },
+          {
+            "corner_rounding_delta": {
+              "analytic_mm3": 257.5222039230621,
+              "formula": "4*(1-pi/4)*f^2*L",
+              "measured_mm3": 257.5222039230284,
+              "tolerance_mm3": 1e-07,
+              "verdict": "match"
+            },
+            "note": "Independent bundled BIM TSLOT generator with mapped catalogue parameters passes the 1% volume gate; its omitted corner fillets account for the entire delta. Default BIM preset is a different profile.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                20.0,
+                20.0,
+                300.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 57574.375814768515
+            },
+            "relative_volume_error": 0.0044529440109296785,
+            "variant": "extrusion-2020-L300",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                20.0,
+                20.0,
+                300.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 57831.89801869154
+            }
+          }
+        ]
+      },
+      "polari": {
+        "extrusion-2020-L300": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "extrusion-2020-L300"
+            }
+          },
+          "dims": {
+            "H": 20,
+            "L": 300,
+            "W": 20,
+            "cells_x": 1,
+            "cells_y": 1,
+            "centre_bore_tap": 5.0,
+            "cw": 6,
+            "cwi": 12,
+            "d1": -4.2,
+            "d2": 0,
+            "f": 1,
+            "recess": 0,
+            "recess_depth": 0,
+            "series": 20,
+            "slot_count": 4,
+            "sq": 8,
+            "st": 2,
+            "t": 2
+          }
+        },
+        "gridfinity-bin-2x2x6": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "gridfinity-bin-2x2x6"
+            }
+          },
+          "dims": {
+            "base_profile_h": 4.75,
+            "cells": 4,
+            "footprint_x": 83.5,
+            "footprint_y": 83.5,
+            "height": 42,
+            "height_u": 6,
+            "lip_h": 4.4,
+            "wall": 0.95
+          }
+        },
+        "iso4762-M4x10": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "iso4762-M4x10"
+            }
+          },
+          "dims": {
+            "L": 10,
+            "P": 0.7,
+            "b": 20,
+            "d": 4,
+            "da": 4.7,
+            "dk_max": 7,
+            "ds_min": 3.82,
+            "dw": 6.53,
+            "e": 3.44,
+            "k": 4,
+            "lf": 0.6,
+            "r": 0.2,
+            "s_mean": 3.06,
+            "t": 2,
+            "v": 0.4,
+            "w": 1.4
+          }
+        }
+      },
+      "reason": "All three selected variants pass the independent workbench 1% volume gate. This is a volume verdict; bin lip and extrusion corner detail differences remain explicit, and GUI equivalence is unverified.",
+      "tolerance": {
+        "relative_volume": 0.01
+      },
+      "verdict": "match"
+    },
+    "mass": {
+      "evidence": [],
+      "freecad": null,
+      "polari": null,
+      "reason": "No load-case mass counterpart is declared for this static fixture. The specified shell/load comparison belongs to mfx-3.",
+      "tolerance": null,
+      "verdict": "no-freecad-form"
+    },
+    "motion": {
+      "evidence": [],
+      "freecad": null,
+      "polari": null,
+      "reason": "This fixed fixture has no motion case; required prescribed/force cases belong to mfx-3.",
+      "tolerance": null,
+      "verdict": "no-freecad-form"
+    }
+  },
+  "source": "Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls",
+  "source_corner_profile_controls": {
+    "basis": "Pinned tests/extrusion_brackets.scad inner_bracket_test, before its common outer display rotation.",
+    "gui_verified": false,
+    "records": [
+      {
+        "adapted_offset": false,
+        "bracket_translation_mm": [
+          0,
+          0,
+          0
+        ],
+        "pairs": [
+          {
+            "a": "Bracket",
+            "b": "XMember",
+            "gap_mm": 1.1102230246251565e-14,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "Bracket",
+            "b": "YMember",
+            "gap_mm": 1.336885555457667e-14,
+            "overlap_mm3": 0.0
+          },
+          {
+            "a": "XMember",
+            "b": "YMember",
+            "gap_mm": 8.114832495942637e-17,
+            "overlap_mm3": 0.0
+          }
+        ],
+        "profile": "E2020t",
+        "profile_recess_mm": [
+          7.2,
+          0.5
+        ],
+        "profile_slot_internal_mm": 11,
+        "profile_slot_opening_mm": 6.2,
+        "profile_spar_mm": 1.5,
+        "profile_tab_mm": 1.8,
+        "tolerance_mm3": 1e-07,
+        "valid_single_solids": true,
+        "verdict": "clear"
+      },
+      {
+        "adapted_offset": false,
+        "bracket_translation_mm": [
+          0,
+          0,
+          0
+        ],
+        "pairs": [
+          {
+            "a": "Bracket",
+            "b": "XMember",
+            "gap_mm": 9.155133597044475e-16,
+            "overlap_mm3": 16.800000000001248
+          },
+          {
+            "a": "Bracket",
+            "b": "YMember",
+            "gap_mm": 0.0,
+            "overlap_mm3": 15.202583002030975
+          },
+          {
+            "a": "XMember",
+            "b": "YMember",
+            "gap_mm": 6.41321103837997e-17,
+            "overlap_mm3": 0.0
+          }
+        ],
+        "profile": "E2020",
+        "profile_recess_mm": null,
+        "profile_slot_internal_mm": 12,
+        "profile_slot_opening_mm": 6,
+        "profile_spar_mm": 2,
+        "profile_tab_mm": 2,
+        "tolerance_mm3": 1e-07,
+        "valid_single_solids": true,
+        "verdict": "interference"
+      },
+      {
+        "adapted_offset": true,
+        "bracket_translation_mm": [
+          -0.19999999999999996,
+          -0.19999999999999996,
+          0
+        ],
+        "pairs": [
+          {
+            "a": "Bracket",
+            "b": "XMember",
+            "gap_mm": 0.0,
+            "overlap_mm3": 9.920057685087873
+          },
+          {
+            "a": "Bracket",
+            "b": "YMember",
+            "gap_mm": 0.0,
+            "overlap_mm3": 12.838357979165949
+          },
+          {
+            "a": "XMember",
+            "b": "YMember",
+            "gap_mm": 6.41321103837997e-17,
+            "overlap_mm3": 0.0
+          }
+        ],
+        "profile": "E2020",
+        "profile_recess_mm": null,
+        "profile_slot_internal_mm": 12,
+        "profile_slot_opening_mm": 6,
+        "profile_spar_mm": 2,
+        "profile_tab_mm": 2,
+        "tolerance_mm3": 1e-07,
+        "valid_single_solids": true,
+        "verdict": "interference"
+      }
+    ],
+    "save_reopen_volumes_match": true,
+    "scope": "Native source-derived geometry controls, including E2020t face recesses; no grub screws or force/capacity claim. E2020t is a distinct upstream profile, not silently substituted for catalogue E2020. No independent OpenSCAD/workbench equivalence is claimed.",
+    "step_reimport_valid": true,
+    "step_solids": 9
+  },
+  "variant_changed_fields": {}
+}

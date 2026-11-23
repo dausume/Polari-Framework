@@ -1,0 +1,1156 @@
+{
+  "assembly": {
+    "display_name": "mfx-1: 2020 beam + 2 inner brackets",
+    "generator": "",
+    "generator_version": "",
+    "ground_instance": "beam",
+    "is_prior": true,
+    "kind": "frame",
+    "name": "mfx-1",
+    "node_ref": "node-mfx-1",
+    "notes": "fit-check fixture: both legs of each bracket fastened to the ONE beam (+y and +z slots). Hand count: 2 fastener positions per bracket -> fixed in six -> mobility 0.",
+    "parameters_json": "{\"beam_length_mm\": 300, \"brackets\": 2, \"fasteners_per_bracket\": 2}",
+    "provenance": "MECH_FREECAD_INTERCHANGE_PLAN \u00a74 mxc-2",
+    "provenance_id": "mxc-2",
+    "system_ref": ""
+  },
+  "composition_node": {
+    "bulk_failure_mode_refs_json": "[]",
+    "declared_level": "assembly",
+    "display_name": "mfx-1: 2020 beam + 2 inner brackets",
+    "functional_ref": "",
+    "genealogy_ref": "",
+    "is_prior": true,
+    "members_json": "[{\"ref\": \"pc-mech-extrusion-2020-L300\", \"kind\": \"component\", \"quantity\": 1}, {\"ref\": \"pc-mech-bracket-inner-20\", \"kind\": \"component\", \"quantity\": 2}, {\"ref\": \"pc-mech-tnut-sliding-slot6-M4\", \"kind\": \"component\", \"quantity\": 4}, {\"ref\": \"pc-mech-iso4762-M4x10\", \"kind\": \"component\", \"quantity\": 4}]",
+    "name": "node-mfx-1",
+    "notes": "members = the BOM of mfx-1 (no BOM row in mech, D-mxc-8); quantities summed from the instances",
+    "provenance_id": "mxc-2"
+  },
+  "gaps": [],
+  "instances": [
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-extrusion-2020-L300",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "beam",
+      "notes": "ground",
+      "placement_json": "{\"origin\": [0, 0, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "body",
+      "variant_ref": "extrusion-2020-L300"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-bracket-inner-20",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "bracket-1",
+      "notes": "",
+      "placement_json": "{\"origin\": [50, 10, 10], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "body",
+      "variant_ref": "bracket-inner-20"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-bracket-inner-20",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "bracket-2",
+      "notes": "",
+      "placement_json": "{\"origin\": [250, 10, 10], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "body",
+      "variant_ref": "bracket-inner-20"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-tnut-sliding-slot6-M4",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "tnut-1",
+      "notes": "",
+      "placement_json": "{\"origin\": [50.0, 10, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "fastener",
+      "variant_ref": "tnut-sliding-slot6-M4"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-tnut-sliding-slot6-M4",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "tnut-2",
+      "notes": "",
+      "placement_json": "{\"origin\": [50.0, 0, 10], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "fastener",
+      "variant_ref": "tnut-sliding-slot6-M4"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-tnut-sliding-slot6-M4",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "tnut-3",
+      "notes": "",
+      "placement_json": "{\"origin\": [250.0, 10, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "fastener",
+      "variant_ref": "tnut-sliding-slot6-M4"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-tnut-sliding-slot6-M4",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "tnut-4",
+      "notes": "",
+      "placement_json": "{\"origin\": [250.0, 0, 10], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "fastener",
+      "variant_ref": "tnut-sliding-slot6-M4"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-iso4762-M4x10",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "screw-1",
+      "notes": "",
+      "placement_json": "{\"origin\": [50.0, 15, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "fastener",
+      "variant_ref": "iso4762-M4x10"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-iso4762-M4x10",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "screw-2",
+      "notes": "",
+      "placement_json": "{\"origin\": [50.0, 0, 15], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "fastener",
+      "variant_ref": "iso4762-M4x10"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-iso4762-M4x10",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "screw-3",
+      "notes": "",
+      "placement_json": "{\"origin\": [250.0, 15, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "fastener",
+      "variant_ref": "iso4762-M4x10"
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "component_ref": "pc-mech-iso4762-M4x10",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "screw-4",
+      "notes": "",
+      "placement_json": "{\"origin\": [250.0, 0, 15], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-2",
+      "quantity": 1,
+      "quantity_role": "fastener",
+      "variant_ref": "iso4762-M4x10"
+    }
+  ],
+  "joints": [
+    {
+      "assembly_ref": "mfx-1",
+      "dof_json": "",
+      "fastener_refs_json": "[\"screw-1\", \"tnut-1\"]",
+      "feature_a": "bracket-inner-20:leg:0",
+      "feature_b": "extrusion-2020-L300:slot:+y:0",
+      "instance_a": "bracket-1",
+      "instance_b": "beam",
+      "interface_ref": "if-mfx-1:J1",
+      "invalid_reason": "",
+      "is_prior": true,
+      "kind": "fixed",
+      "limits_json": "{\"origin\": [50, 10, 0]}",
+      "name": "mfx-1:J1",
+      "notes": "",
+      "preload_json": "{\"torque_nm\": 2.0, \"clamp_n\": 2600, \"basis\": \"knob: M4 8.8 dry, K=0.2, ~65% proof\"}",
+      "provenance_id": "mxc-2",
+      "ratio": 0.0,
+      "valid": true
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "dof_json": "",
+      "fastener_refs_json": "[\"screw-2\", \"tnut-2\"]",
+      "feature_a": "bracket-inner-20:leg:1",
+      "feature_b": "extrusion-2020-L300:slot:+x:0",
+      "instance_a": "bracket-1",
+      "instance_b": "beam",
+      "interface_ref": "if-mfx-1:J2",
+      "invalid_reason": "",
+      "is_prior": true,
+      "kind": "fixed",
+      "limits_json": "{\"origin\": [50, 0, 10]}",
+      "name": "mfx-1:J2",
+      "notes": "",
+      "preload_json": "{\"torque_nm\": 2.0, \"clamp_n\": 2600, \"basis\": \"knob: M4 8.8 dry, K=0.2, ~65% proof\"}",
+      "provenance_id": "mxc-2",
+      "ratio": 0.0,
+      "valid": true
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "dof_json": "",
+      "fastener_refs_json": "[\"screw-3\", \"tnut-3\"]",
+      "feature_a": "bracket-inner-20:leg:0",
+      "feature_b": "extrusion-2020-L300:slot:+y:0",
+      "instance_a": "bracket-2",
+      "instance_b": "beam",
+      "interface_ref": "if-mfx-1:J3",
+      "invalid_reason": "",
+      "is_prior": true,
+      "kind": "fixed",
+      "limits_json": "{\"origin\": [250, 10, 0]}",
+      "name": "mfx-1:J3",
+      "notes": "",
+      "preload_json": "{\"torque_nm\": 2.0, \"clamp_n\": 2600, \"basis\": \"knob: M4 8.8 dry, K=0.2, ~65% proof\"}",
+      "provenance_id": "mxc-2",
+      "ratio": 0.0,
+      "valid": true
+    },
+    {
+      "assembly_ref": "mfx-1",
+      "dof_json": "",
+      "fastener_refs_json": "[\"screw-4\", \"tnut-4\"]",
+      "feature_a": "bracket-inner-20:leg:1",
+      "feature_b": "extrusion-2020-L300:slot:+x:0",
+      "instance_a": "bracket-2",
+      "instance_b": "beam",
+      "interface_ref": "if-mfx-1:J4",
+      "invalid_reason": "",
+      "is_prior": true,
+      "kind": "fixed",
+      "limits_json": "{\"origin\": [250, 0, 10]}",
+      "name": "mfx-1:J4",
+      "notes": "",
+      "preload_json": "{\"torque_nm\": 2.0, \"clamp_n\": 2600, \"basis\": \"knob: M4 8.8 dry, K=0.2, ~65% proof\"}",
+      "provenance_id": "mxc-2",
+      "ratio": 0.0,
+      "valid": true
+    }
+  ],
+  "polari_dof": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_dof",
+      "name": "mech-assembly-dof",
+      "params": {
+        "assembly": "mfx-1"
+      }
+    },
+    "assembly": "mfx-1",
+    "assembly_mobility": 0,
+    "ground": "beam",
+    "groups": [
+      [
+        "beam",
+        "bracket-1",
+        "bracket-2"
+      ]
+    ],
+    "instances": {
+      "beam": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "beam",
+          "bracket-1",
+          "bracket-2"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "bracket-1": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "beam",
+          "bracket-1",
+          "bracket-2"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "bracket-2": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "beam",
+          "bracket-1",
+          "bracket-2"
+        ],
+        "path": [],
+        "unintended": []
+      }
+    },
+    "invalid_joints": [],
+    "joint_count": 4,
+    "loops": [],
+    "note": "a Gr\u00fcbler/Kutzbach COUNT over rigid groups with axes taken as labelled in each joint frame \u2014 NOT a rank test: parallel axes, singularities, single-slide droop and the consistency of closed loops are invisible to it (loops are listed, not solved); parallel full fixes on one body pair are reported as over_constrained, not hidden",
+    "ok": true,
+    "over_constrained": [],
+    "redundant_pairs": [],
+    "under_constrained": [],
+    "valid_joint_count": 4
+  },
+  "polari_fit": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_check",
+      "name": "mech-assembly-check",
+      "params": {
+        "assembly": "mfx-1"
+      }
+    },
+    "assembly": "mfx-1",
+    "conflict_count": 8,
+    "conflicts": [
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J1\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J1:mate-axis:bracket-inner-20:leg:0:source_profile",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J1:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J2\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J2:mate-axis:bracket-inner-20:leg:1:source_profile",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J2\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J2:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J3\", \"feature\": \"bracket-inner-20:leg:0\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J3:mate-axis:bracket-inner-20:leg:0:source_profile",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J3:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J4\", \"feature\": \"bracket-inner-20:leg:1\", \"mate_variant\": \"extrusion-2020-L300\", \"axis\": \"source_profile\", \"allowed\": [\"E2020t\"], \"actual\": \"E2020\", \"ok\": false, \"basis\": \"cited\", \"why\": \"mate axis source_profile=E2020; cited requirement ['E2020t']\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J4:mate-axis:bracket-inner-20:leg:1:source_profile",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J4\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J4:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      }
+    ],
+    "ok": true
+  },
+  "variants": {
+    "bracket-inner-20": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "bracket-inner-20"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            1,
+            0,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "fastener_feature": "bracket-inner-20:hole:0",
+            "length": 21,
+            "mate_axes": {
+              "source_profile": [
+                "E2020t"
+              ]
+            },
+            "slot_w": 6,
+            "thickness": 4.7
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 21,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "bracket-inner-20:leg:0",
+          "notes": "",
+          "origin_json": [
+            9,
+            -1.8,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "bracket-inner-20"
+        },
+        {
+          "axis_json": [
+            0,
+            -1,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.0,
+            "depth": 4.7,
+            "engagement_available_mm": 4.7,
+            "pilot_d": 3.3,
+            "pitch": 0.7
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 4.7,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "thread",
+          "load_rating_json": {},
+          "name": "bracket-inner-20:hole:0",
+          "notes": "",
+          "origin_json": [
+            13.5,
+            -0.7999999999999998,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "female",
+          "variant_ref": "bracket-inner-20"
+        },
+        {
+          "axis_json": [
+            0,
+            1,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "fastener_feature": "bracket-inner-20:hole:1",
+            "length": 16,
+            "mate_axes": {
+              "source_profile": [
+                "E2020t"
+              ]
+            },
+            "slot_w": 6,
+            "thickness": 4.7
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 16,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "bracket-inner-20:leg:1",
+          "notes": "",
+          "origin_json": [
+            -1.8,
+            12.5,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "bracket-inner-20"
+        },
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.0,
+            "depth": 4.7,
+            "engagement_available_mm": 4.7,
+            "pilot_d": 3.3,
+            "pitch": 0.7
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 4.7,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "thread",
+          "load_rating_json": {},
+          "name": "bracket-inner-20:hole:1",
+          "notes": "",
+          "origin_json": [
+            -0.7999999999999998,
+            13.5,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "female",
+          "variant_ref": "bracket-inner-20"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "hole_count": 2,
+          "series": 20
+        },
+        "designation": "Inner corner bracket 20-series",
+        "dims_json": {
+          "P": 0.7,
+          "extrusion_tab": 1.8,
+          "fastening_mode": "integrated-grub",
+          "hole_count": 2,
+          "pilot_d": 3.3,
+          "screw_d": 4.0,
+          "screw_offset_a": 7,
+          "screw_offset_b": 6,
+          "series": 20,
+          "size_x": 26,
+          "size_y": 25,
+          "slot_w": 6,
+          "stem_width": 6,
+          "tab_height": 3.7,
+          "tab_width": 10,
+          "thickness": 4.7,
+          "thread_depth": 4.7
+        },
+        "family_ref": "bracket-inner",
+        "interfaces_json": [
+          "bracket-inner-20:leg:0",
+          "bracket-inner-20:hole:0",
+          "bracket-inner-20:leg:1",
+          "bracket-inner-20:hole:1"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "bracket-inner-20",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "20"
+      }
+    },
+    "extrusion-2020-L300": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "extrusion-2020-L300"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:slot:+x:0",
+          "notes": "",
+          "origin_json": [
+            10,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:slot:-x:0",
+          "notes": "",
+          "origin_json": [
+            -10,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:slot:+y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:slot:-y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            -10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.2,
+            "tap": 5.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-4.2",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:bore:0:end0",
+          "notes": "tap drill for M5",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.2,
+            "tap": 5.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-4.2",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:bore:0:endL",
+          "notes": "tap drill for M5",
+          "origin_json": [
+            0,
+            0,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 20,
+            "W": 20,
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:end:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2020-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 20,
+            "W": 20,
+            "normal_z": 1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2020-L300:end:L",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2020-L300"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "cross_section": "1x1",
+          "cut_length": 300,
+          "open_faces": 4,
+          "series": 20,
+          "slot_type": "B6",
+          "source_profile": "E2020"
+        },
+        "designation": "T-slot 2020 x 300",
+        "dims_json": {
+          "H": 20,
+          "L": 300,
+          "W": 20,
+          "cells_x": 1,
+          "cells_y": 1,
+          "centre_bore_tap": 5.0,
+          "cw": 6,
+          "cwi": 12,
+          "d1": -4.2,
+          "d2": 0,
+          "f": 1,
+          "recess": 0,
+          "recess_depth": 0,
+          "series": 20,
+          "slot_count": 4,
+          "sq": 8,
+          "st": 2,
+          "t": 2
+        },
+        "family_ref": "extrusion",
+        "interfaces_json": [
+          "extrusion-2020-L300:slot:+x:0",
+          "extrusion-2020-L300:slot:-x:0",
+          "extrusion-2020-L300:slot:+y:0",
+          "extrusion-2020-L300:slot:-y:0",
+          "extrusion-2020-L300:bore:0:end0",
+          "extrusion-2020-L300:bore:0:endL",
+          "extrusion-2020-L300:end:0",
+          "extrusion-2020-L300:end:L"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": 300,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "extrusion-2020-L300",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "2020"
+      }
+    },
+    "iso4762-M4x10": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "iso4762-M4x10"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "L": 10,
+            "d": 4,
+            "pitch": 0.7,
+            "thread_length": 10
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 10,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "thread",
+          "load_rating_json": {},
+          "name": "iso4762-M4x10:thread",
+          "notes": "helical: tz is coupled to rz by the pitch",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "male",
+          "variant_ref": "iso4762-M4x10"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "dk": 7,
+            "k": 4,
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "iso4762-M4x10:head-seat",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "iso4762-M4x10"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "drive": "hex socket",
+          "head_form": "cap",
+          "nominal_length": 10,
+          "standard": "ISO 4762",
+          "thread": "M4",
+          "thread_extent": "full"
+        },
+        "designation": "ISO 4762 M4x10",
+        "dims_json": {
+          "L": 10,
+          "P": 0.7,
+          "b": 20,
+          "d": 4,
+          "da": 4.7,
+          "dk_max": 7,
+          "ds_min": 3.82,
+          "dw": 6.53,
+          "e": 3.44,
+          "k": 4,
+          "lf": 0.6,
+          "r": 0.2,
+          "s_mean": 3.06,
+          "t": 2,
+          "v": 0.4,
+          "w": 1.4
+        },
+        "family_ref": "iso4762",
+        "interfaces_json": [
+          "iso4762-M4x10:thread",
+          "iso4762-M4x10:head-seat"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": 10,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "iso4762-M4x10",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "M4"
+      }
+    },
+    "tnut-sliding-slot6-M4": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "tnut-sliding-slot6-M4"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4,
+            "engagement_available_mm": 4.7,
+            "pitch": 0.7
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 4.7,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "thread",
+          "load_rating_json": {
+            "axial_n": -1,
+            "basis": "undetermined",
+            "moment_nm": -1,
+            "shear_n": -1
+          },
+          "name": "tnut-sliding-slot6-M4:thread",
+          "notes": "slip load in the slot: undetermined until measured",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "female",
+          "variant_ref": "tnut-sliding-slot6-M4"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "length": 11,
+            "slot_w": 6,
+            "width_bottom": 10
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 11,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "tnut-sliding-slot6-M4:slot",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "tnut-sliding-slot6-M4"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "insertion": "slide",
+          "slot_type": "B6",
+          "thread": "M4"
+        },
+        "designation": "Sliding T-nut M4 slot 6",
+        "dims_json": {
+          "P": 0.7,
+          "ball": 0,
+          "d": 4,
+          "height": 4.7,
+          "length": 11,
+          "series": 20,
+          "slot_w": 6,
+          "thickness": 3.7,
+          "width_bottom": 10,
+          "width_top": 6
+        },
+        "family_ref": "tnut-sliding",
+        "interfaces_json": [
+          "tnut-sliding-slot6-M4:thread",
+          "tnut-sliding-slot6-M4:slot"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "tnut-sliding-slot6-M4",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "slot6-M4"
+      }
+    }
+  }
+}

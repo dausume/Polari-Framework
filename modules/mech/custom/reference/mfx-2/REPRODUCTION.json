@@ -1,0 +1,16 @@
+{
+  "step_sha256": [
+    "e35bceb5cecc6e907ddd8e6a444361df77729494e73c76d9c4190f131f905df7",
+    "e35bceb5cecc6e907ddd8e6a444361df77729494e73c76d9c4190f131f905df7"
+  ],
+  "compare_sha256": [
+    "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+    "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e"
+  ],
+  "clean_profile": [
+    "/tmp/cx035-mfx2-lip-repeat-user.cfg",
+    "/tmp/cx035-mfx2-lip-repeat-system.cfg"
+  ],
+  "script_sha256": "041eb51751bfc17e92e084bf63322ddbebc34b5c3d064115dd8e2fdb285ec2ca",
+  "note": "Sharp catalogue lip included; STEP and COMPARE match in clean profiles. GUI, lip finishing, physical seating and plate magnet support remain open."
+}

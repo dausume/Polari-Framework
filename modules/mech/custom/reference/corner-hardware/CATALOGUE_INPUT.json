@@ -1,0 +1,764 @@
+{
+  "note": "Source angle-bracket hardware; washer bore machining is a separate prototype operation, not a catalogue substitution.",
+  "source": "offline real seed rows through named AnalysisDefinition calls",
+  "source_sha256": {
+    "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
+    "mech_catalog_seed.py": "20a8846c244ee9d7de888437fdd11a02caa8a052d632ee9e628da6a31ccd9816",
+    "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
+    "mech_motion_seed.py": "89ee6d8c9d592590cf132f171defd5a124fa762742dae370722a500c5e044dcc"
+  },
+  "variants": {
+    "bracket-corner-20": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "bracket-corner-20"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "normal_x": -1,
+            "size_y": 28,
+            "size_z": 20
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "bracket-corner-20:face:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "bracket-corner-20"
+        },
+        {
+          "axis_json": [
+            0,
+            -1,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "normal_y": -1,
+            "size_x": 28,
+            "size_z": 20
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "bracket-corner-20:face:1",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "bracket-corner-20"
+        },
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 4.4,
+            "depth": 2,
+            "nominal_screw_d": 4.0,
+            "slot_travel_axis": [
+              0,
+              1,
+              0
+            ],
+            "slot_travel_mm": 3.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 2,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "bracket-corner-20:hole:0",
+          "notes": "Source capsule centre at inner flange entry; key denotes screw size, not bore diameter.",
+          "origin_json": [
+            2,
+            19.5,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "bracket-corner-20"
+        },
+        {
+          "axis_json": [
+            0,
+            -1,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 4.4,
+            "depth": 2,
+            "nominal_screw_d": 4.0,
+            "slot_travel_axis": [
+              1,
+              0,
+              0
+            ],
+            "slot_travel_mm": 3.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 2,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "bracket-corner-20:hole:1",
+          "notes": "Source capsule centre at inner flange entry; key denotes screw size, not bore diameter.",
+          "origin_json": [
+            19.5,
+            2,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "bracket-corner-20"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "hole_count": 2,
+          "series": 20
+        },
+        "designation": "Corner bracket 20-series",
+        "dims_json": {
+          "P": 0.7,
+          "base_thickness": 2,
+          "hole_count": 2,
+          "hole_d": 4.4,
+          "hole_offset": 19.5,
+          "screw_d": 4.0,
+          "series": 20,
+          "side_thickness": 3,
+          "size_x": 28,
+          "size_y": 28,
+          "size_z": 20,
+          "slot_travel_mm": 3.0
+        },
+        "family_ref": "bracket-corner",
+        "interfaces_json": [
+          "bracket-corner-20:face:0",
+          "bracket-corner-20:face:1",
+          "bracket-corner-20:hole:0",
+          "bracket-corner-20:hole:1"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "bracket-corner-20",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "20"
+      }
+    },
+    "bracket-corner-40": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "bracket-corner-40"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "normal_x": -1,
+            "size_y": 40,
+            "size_z": 35
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "bracket-corner-40:face:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "bracket-corner-40"
+        },
+        {
+          "axis_json": [
+            0,
+            -1,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "normal_y": -1,
+            "size_x": 40,
+            "size_z": 35
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "bracket-corner-40:face:1",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "bracket-corner-40"
+        },
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 8.4,
+            "depth": 2,
+            "nominal_screw_d": 8.0,
+            "slot_travel_axis": [
+              0,
+              1,
+              0
+            ],
+            "slot_travel_mm": 3.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 2,
+          "is_prior": true,
+          "key": "M8x1.25",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "bracket-corner-40:hole:0",
+          "notes": "Source capsule centre at inner flange entry; key denotes screw size, not bore diameter.",
+          "origin_json": [
+            2,
+            19.5,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "bracket-corner-40"
+        },
+        {
+          "axis_json": [
+            0,
+            -1,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 8.4,
+            "depth": 2,
+            "nominal_screw_d": 8.0,
+            "slot_travel_axis": [
+              1,
+              0,
+              0
+            ],
+            "slot_travel_mm": 3.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 2,
+          "is_prior": true,
+          "key": "M8x1.25",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "bracket-corner-40:hole:1",
+          "notes": "Source capsule centre at inner flange entry; key denotes screw size, not bore diameter.",
+          "origin_json": [
+            19.5,
+            2,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "bracket-corner-40"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "hole_count": 2,
+          "series": 40
+        },
+        "designation": "Corner bracket 40-series",
+        "dims_json": {
+          "P": 1.25,
+          "base_thickness": 2,
+          "hole_count": 2,
+          "hole_d": 8.4,
+          "hole_offset": 19.5,
+          "screw_d": 8.0,
+          "series": 40,
+          "side_thickness": 3,
+          "size_x": 40,
+          "size_y": 40,
+          "size_z": 35,
+          "slot_travel_mm": 3.0
+        },
+        "family_ref": "bracket-corner",
+        "interfaces_json": [
+          "bracket-corner-40:face:0",
+          "bracket-corner-40:face:1",
+          "bracket-corner-40:hole:0",
+          "bracket-corner-40:hole:1"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "bracket-corner-40",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "40"
+      }
+    },
+    "iso4762-M4x8": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "iso4762-M4x8"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "L": 8,
+            "d": 4,
+            "pitch": 0.7,
+            "thread_length": 8
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 8,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "thread",
+          "load_rating_json": {},
+          "name": "iso4762-M4x8:thread",
+          "notes": "helical: tz is coupled to rz by the pitch",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "male",
+          "variant_ref": "iso4762-M4x8"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "dk": 7,
+            "k": 4,
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "iso4762-M4x8:head-seat",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "iso4762-M4x8"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "drive": "hex socket",
+          "head_form": "cap",
+          "nominal_length": 8,
+          "standard": "ISO 4762",
+          "thread": "M4",
+          "thread_extent": "full"
+        },
+        "designation": "ISO 4762 M4x8",
+        "dims_json": {
+          "L": 8,
+          "P": 0.7,
+          "b": 20,
+          "d": 4,
+          "da": 4.7,
+          "dk_max": 7,
+          "ds_min": 3.82,
+          "dw": 6.53,
+          "e": 3.44,
+          "k": 4,
+          "lf": 0.6,
+          "r": 0.2,
+          "s_mean": 3.06,
+          "t": 2,
+          "v": 0.4,
+          "w": 1.4
+        },
+        "family_ref": "iso4762",
+        "interfaces_json": [
+          "iso4762-M4x8:thread",
+          "iso4762-M4x8:head-seat"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": 8,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "iso4762-M4x8",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "M4"
+      }
+    },
+    "iso7089-M4": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "iso7089-M4"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d1": 4.3,
+            "d2": 9,
+            "h": 0.8
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 0.8,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "iso7089-M4:bore",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "iso7089-M4"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d2": 9,
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "iso7089-M4:face-bottom",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "iso7089-M4"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d2": 9,
+            "normal_z": 1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "iso7089-M4:face-top",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0.8
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "iso7089-M4"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "standard": "ISO 7089",
+          "thread": "M4"
+        },
+        "designation": "ISO 7089 M4",
+        "dims_json": {
+          "d": 4,
+          "d1_min": 4.3,
+          "d2_max": 9,
+          "h": 0.8,
+          "h_max": 0.9
+        },
+        "family_ref": "iso7089",
+        "interfaces_json": [
+          "iso7089-M4:bore",
+          "iso7089-M4:face-bottom",
+          "iso7089-M4:face-top"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "iso7089-M4",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "M4"
+      }
+    },
+    "tnut-hammer-slot6-M4": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "tnut-hammer-slot6-M4"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4,
+            "engagement_available_mm": 4.5,
+            "pitch": 0.7
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 4.5,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "thread",
+          "load_rating_json": {
+            "axial_n": -1,
+            "basis": "undetermined",
+            "moment_nm": -1,
+            "shear_n": -1
+          },
+          "name": "tnut-hammer-slot6-M4:thread",
+          "notes": "slip load in the slot: undetermined until measured",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "female",
+          "variant_ref": "tnut-hammer-slot6-M4"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "length": 5.5,
+            "slot_w": 6,
+            "width_bottom": 10
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 5.5,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "tnut-hammer-slot6-M4:slot",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "tnut-hammer-slot6-M4"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "insertion": "roll_in",
+          "slot_type": "B6",
+          "thread": "M4"
+        },
+        "designation": "Hammer / roll-in T-nut M4 slot 6",
+        "dims_json": {
+          "P": 0.7,
+          "ball": 0,
+          "d": 4,
+          "height": 4.5,
+          "length": 5.5,
+          "series": 20,
+          "slot_w": 6,
+          "thickness": 3.25,
+          "width_bottom": 10,
+          "width_top": 6
+        },
+        "family_ref": "tnut-hammer",
+        "interfaces_json": [
+          "tnut-hammer-slot6-M4:thread",
+          "tnut-hammer-slot6-M4:slot"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "tnut-hammer-slot6-M4",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "slot6-M4"
+      }
+    }
+  }
+}

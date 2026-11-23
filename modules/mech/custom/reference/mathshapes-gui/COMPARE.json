@@ -1,0 +1,229 @@
+{
+  "date": "2026-11-05T04:07:24.246934+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "e40abc5db2e8011656a22c3cb83cadc6fa3228d45ec27e6a081e1ad9ec144ea7",
+  "reference_sha256": [
+    "f84172d85c857c48d2f089e0a9b05f079d21d3a0549efc16656de3b8c2951205",
+    "64de4efc85ee453ff7e6e8c0ce7ae542b93625a28b9ece16c4838b54230c22a1"
+  ],
+  "cases": [
+    {
+      "probe": "pad",
+      "gui": {
+        "volume_mm3": 14566.370614359173,
+        "baseline_volume_mm3": 14566.370614359173,
+        "volume_error_mm3": 0.0,
+        "valid": true,
+        "solids": 1,
+        "errors": {},
+        "pad_length_mm": 5.0,
+        "delta_volume_mm3": 2000.0000000000018,
+        "polari_delta_volume_mm3": 2000.0,
+        "visible": true,
+        "step_export": {
+          "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+          "products": [
+            "AnchoredOffset:cx035-square-pad"
+          ],
+          "per_solid_relative_volume_errors": [
+            1.2487595240455718e-16
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "step_valid": true,
+        "step_volume_mm3": 14566.370614359172,
+        "step_relative_error": 1.2487595240455718e-16,
+        "model_sha256": "736953fc9382fa73524c8e20d74e09d7eb92f4043249bd02d72c17b631841c23"
+      },
+      "regenerated_headless": {
+        "volume_mm3": 14566.370614359173,
+        "baseline_volume_mm3": 14566.370614359173,
+        "volume_error_mm3": 0.0,
+        "valid": true,
+        "solids": 1,
+        "errors": {},
+        "pad_length_mm": 5.0,
+        "delta_volume_mm3": 2000.0000000000018,
+        "polari_delta_volume_mm3": 2000.0,
+        "step_export": {
+          "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+          "products": [
+            "AnchoredOffset:cx035-square-pad"
+          ],
+          "per_solid_relative_volume_errors": [
+            1.2487595240455718e-16
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "step_valid": true,
+        "step_volume_mm3": 14566.370614359172,
+        "step_relative_error": 1.2487595240455718e-16,
+        "model_sha256": "736953fc9382fa73524c8e20d74e09d7eb92f4043249bd02d72c17b631841c23",
+        "raw_step_equal": true,
+        "timestamp_normalized_step_equal": true
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "fresh_reference_sha256": "4e24f5779d413772129130811deb1bbf258e75e54b5d7dacf2585d1897f3ba01",
+      "fresh_step_sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+      "raw_step_equal": true,
+      "verdict": "native-GUI-and-headless-match"
+    },
+    {
+      "probe": "thread",
+      "gui": {
+        "volume_mm3": 107.90398071217999,
+        "baseline_volume_mm3": 107.90398071217999,
+        "volume_error_mm3": 0.0,
+        "valid": true,
+        "solids": 1,
+        "errors": {},
+        "tap_volume_mm3": 644.7950283164027,
+        "tap_diameter": "M5",
+        "tap_length_mm": 40.0,
+        "tap_proxy": "FSScrewObject",
+        "minor_diameter_mm": 4.133972946409463,
+        "major_diameter_mm": 5.057803321477744,
+        "pitch_min_mm": 0.7999988180670385,
+        "pitch_max_mm": 0.7999988361383219,
+        "pitch_intervals": 47,
+        "existing_field_comparisons": [
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 48,
+            "method": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 111.1111111111111,
+            "relative_error": 0.02972207677384694,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          },
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 64,
+            "method": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 132.8125,
+            "relative_error": 0.23083966989373905,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          },
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 80,
+            "method": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 135.00000000000003,
+            "relative_error": 0.2511123232802244,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          }
+        ],
+        "visible": true,
+        "step_export": {
+          "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+          "products": [
+            "AnchoredOffset:demo-m5-internal-thread"
+          ],
+          "per_solid_relative_volume_errors": [
+            0.00011069023824052775
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "step_valid": true,
+        "step_volume_mm3": 107.89203679484785,
+        "step_relative_error": 0.00011069023824052775,
+        "model_sha256": "9f3902cb2534fc383d5c05176fbc6db76a440230a925bfa716d0641d7a769e2a"
+      },
+      "regenerated_headless": {
+        "volume_mm3": 107.90398071217999,
+        "baseline_volume_mm3": 107.90398071217999,
+        "volume_error_mm3": 0.0,
+        "valid": true,
+        "solids": 1,
+        "errors": {},
+        "tap_volume_mm3": 644.7950283164027,
+        "tap_diameter": "M5",
+        "tap_length_mm": 40.0,
+        "tap_proxy": "FSScrewObject",
+        "minor_diameter_mm": 4.133972946409463,
+        "major_diameter_mm": 5.057803321477744,
+        "pitch_min_mm": 0.7999988180670385,
+        "pitch_max_mm": 0.7999988361383219,
+        "pitch_intervals": 47,
+        "existing_field_comparisons": [
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 48,
+            "method": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 111.1111111111111,
+            "relative_error": 0.02972207677384694,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          },
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 64,
+            "method": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 132.8125,
+            "relative_error": 0.23083966989373905,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          },
+          {
+            "freecad_mm3": 107.90398071217999,
+            "grid": 80,
+            "method": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+            "polari_mm3": 135.00000000000003,
+            "relative_error": 0.2511123232802244,
+            "tolerance_relative": 0.02,
+            "verdict": "diverges"
+          }
+        ],
+        "step_export": {
+          "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+          "products": [
+            "AnchoredOffset:demo-m5-internal-thread"
+          ],
+          "per_solid_relative_volume_errors": [
+            0.00011069023824052775
+          ],
+          "schema": "AP214IS",
+          "units": "mm",
+          "timestamp": "2000-01-01T00:00:00",
+          "normalization": "none; writer metadata set before serialization",
+          "scope": "Identified world-space solids; no colors or assembly hierarchy"
+        },
+        "step_valid": true,
+        "step_volume_mm3": 107.89203679484785,
+        "step_relative_error": 0.00011069023824052775,
+        "model_sha256": "9f3902cb2534fc383d5c05176fbc6db76a440230a925bfa716d0641d7a769e2a",
+        "raw_step_equal": true,
+        "timestamp_normalized_step_equal": true
+      },
+      "volume_tolerance_mm3": 1e-07,
+      "fresh_reference_sha256": "fc51f5edb0a1314d70cf77e20f329b788c8abb4701837ff18837a6798ef8d222",
+      "fresh_step_sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+      "raw_step_equal": true,
+      "verdict": "native-GUI-and-headless-match"
+    }
+  ],
+  "scope": "Native command/edit/geometry observations supplement original Polari comparison. Raw STEP bytes match fresh builds and GUI/headless paths. Thread field divergence remains explicit."
+}

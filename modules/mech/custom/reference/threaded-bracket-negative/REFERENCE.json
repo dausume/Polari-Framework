@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-04T17:05:01.738578+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": {
+      "bytes": 3235,
+      "sha256": "601d977c1fad3cbb27ba7eaccbddd919573ad95ec5dc8a187c862e693c2aa839"
+    },
+    "wrong-thread.FCStd": {
+      "bytes": 50735,
+      "sha256": "933d0e141861e9395ab6d7df4bc1ae22e1ef79db32c45968d4755b7f6ee1824b"
+    },
+    "wrong-thread.step": {
+      "bytes": 260873,
+      "sha256": "9b14c14d02e312b068d0e92e3854f6c62ef1f7befcae8141e623622852b2a9f7"
+    }
+  },
+  "input_sha256": "3d7961e57878ae09df2728af45fa06b64551581ffe50c2accdc787bfdf69a1be",
+  "machine": "dausume-DNB20-series",
+  "model_sha256": "1916747e15efb520ed486a8e7eedb0b00b1affa1f916a567455a98a27de6be8a",
+  "script_sha256": "814bb5b953c421397c82df371ccd6e9d8b3a6ae24cc0e625c90544266e9b06d6",
+  "workbench_source_sha256": "0349fd242ad9fec9da12131a21b2b3bcf4abde24893a955dd21f594a22c3c898"
+}

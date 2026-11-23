@@ -68,7 +68,28 @@ _BOX = {'instance': 'drawer-box', 'kind': 'mass', 'value': BOX_MASS_KG,
         'point_json': {'x_mm': -125.0, 'y_mm': 0.0, 'z_mm': 10.0},
         'basis': 'knob — printed box + front + baseplate, COM mid-depth'}
 
+# CX-035 shell-only derivation; _BOX includes front and baseplate and stays a knob.
+SHELL_VOLUME_MM3 = 90.0 * 45.0 * 300.0 - 84.0 * 42.0 * 294.0
+SHELL_DENSITY_KG_M3 = 1240.0  # MechMaterialOption:pla, textbook-prior
+SHELL_MASS_KG = SHELL_VOLUME_MM3 * SHELL_DENSITY_KG_M3 / 1e9
+SHELL_CENTROID_HEIGHT_MM = (90*45*300*22.5 - 84*42*294*24.0) / SHELL_VOLUME_MM3
+SHELL_REFERENCE = 'custom/reference/mfx-3/REFERENCE.json'
+SHELL_REFERENCE_SHA256 = 'd95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31'
+_SHELL = {'instance': 'drawer-box', 'kind': 'mass', 'value': SHELL_MASS_KG,
+          'point_json': {'x_mm': -150.0, 'y_mm': 0.0, 'z_mm': SHELL_CENTROID_HEIGHT_MM},
+          'basis': 'derived', 'source_reference': SHELL_REFERENCE,
+          'source_sha256': SHELL_REFERENCE_SHA256,
+          'derivation': {'volume_mm3': SHELL_VOLUME_MM3, 'density_kg_m3': SHELL_DENSITY_KG_M3,
+                         'material_ref': 'MechMaterialOption:pla', 'density_basis': 'textbook-prior',
+                         'formula': '(90*45*300 - 84*42*294) * 1240 / 1e9',
+                         'scope': '3-mm open-top PLA shell only; load frame x outward from front, y across width, z vertical'}}
+
 SEED_MECH_LOAD_CASES = [
+    {
+        'name': 'mfx-3-shell-derived', 'assembly_ref': ASSEMBLY,
+        'loads_json': json.dumps([_SHELL]), 'resultant_json': '{}',
+        'notes': 'CX-035 derived native shell mass only; excludes front, plate, slides and bins; does not replace aggregate cases',
+    },
     {
         'name': 'mfx-3-empty', 'assembly_ref': ASSEMBLY,
         'loads_json': json.dumps([_BOX]), 'resultant_json': '{}',
@@ -274,7 +295,39 @@ def seed_mech_motion(manager):
         pairs.append(('SimulationDefinition', SimulationDefinition, SEED_MECH_SIM_DEFINITIONS))
     except ImportError:
         print('[MechMotionSeed] core simulations not importable — SimulationDefinition not seeded', flush=True)
-    return upsert_seed_pairs(manager, pairs, tag='MechMotionSeed')
+    return upsert_seed_pairs(manager, composition_seed_pairs() + pairs, tag='MechMotionSeed')
+
+
+def composition_seed_pairs():
+    """Composition splice for all fixtures, shared by direct and manifest seeds.
+
+    Derive BOM members from instance quantities; joint_interface remains the
+    sole writer of InterfaceDefinition semantics. Generated bodies keep an
+    empty shape_ref until a generator exists.
+    """
+    from mech.mech_assembly_seed import (
+        _components, _nodes, SEED_MECH_ASSEMBLIES, SEED_MECH_PART_INSTANCES,
+        SEED_MECH_JOINTS,
+    )
+    from mech.mech_catalog_seed import SEED_FEATURES
+    from mech.custom.joint_interface import interface_spec
+    from composition.component_basis import PartComponentDefinition
+    from composition.node_basis import CompositionNode
+    from composition.interface_basis import InterfaceDefinition
+    assemblies = SEED_MECH_ASSEMBLIES + SEED_MECH_MOTION_ASSEMBLIES
+    instances = SEED_MECH_PART_INSTANCES + SEED_MECH_MOTION_INSTANCES
+    joints = SEED_MECH_JOINTS + SEED_MECH_MOTION_JOINTS
+    features = {f['name']: f for f in SEED_FEATURES}
+    by_assembly = {a['name']: a for a in assemblies}
+    interfaces = [interface_spec(j, by_assembly[j['assembly_ref']],
+                                {i['name']: i for i in instances
+                                 if i['assembly_ref'] == j['assembly_ref']}, features)
+                  for j in joints]
+    return [
+        ('PartComponentDefinition', PartComponentDefinition, _components(instances)),
+        ('CompositionNode', CompositionNode, _nodes(assemblies, instances)),
+        ('InterfaceDefinition', InterfaceDefinition, interfaces),
+    ]
 
 
 #: polari-app.json `seedPairs` target (mxc-1/2/4 together, in dependency order).
@@ -307,7 +360,7 @@ def mech_seed_pairs():
         ('MechMotionRun', MechMotionRun, []),            # made by run_polari, never seeded
         ('MechMotionSimState', MechMotionSimState, []),
         ('MechMotionVector', MechMotionVector, []),
-    ] + mech_analysis_seed_pairs()   # the engines as rows, last (they read everything above)
+    ] + composition_seed_pairs() + mech_analysis_seed_pairs()
 
 
 class _LazySeedPairs(list):

@@ -162,7 +162,7 @@ def motion_run(manager, motion_case='', load_case='', fem_model=''):
     rows on the manager. Returns the report (every check with its number)
     and the run's inputs_sha256; a run whose checks fail is still a
     completed run (report.ok False)."""
-    from mech.custom.motion_runs import run_polari
+    from mech.custom.motion_runs import RotaryModelError, run_polari
     case = _row(manager, 'MechMotionCase', motion_case)
     if case is None:
         return _missing('MechMotionCase', motion_case, [_g(c, 'name') for c in _rows(manager, 'MechMotionCase')])
@@ -171,7 +171,11 @@ def motion_run(manager, motion_case='', load_case='', fem_model=''):
     if load is None:
         return _missing('MechLoadCase', load_case or f'<any on {_g(case, "assembly_ref")}>',
                         [_g(l, 'name') for l in _rows(manager, 'MechLoadCase')])
-    out = run_polari(manager, case, load, fem_model_ref=fem_model)
+    try:
+        out = run_polari(manager, case, load, fem_model_ref=fem_model)
+    except RotaryModelError as exc:
+        return {'ok': False, 'error': str(exc),
+                'suggestion': {'knob': 'MechLoadCase.rotary_dynamics_json / MechJoint angular limits'}}
     if 'error' in out:
         return out
     result = out.get('result') or {}
@@ -194,6 +198,10 @@ def freecad_compare(manager, run='', csv='', tol_mm=0.1):
                     key=lambda s: _g(s, 'step', 0))
     steps = [{'t_s': float(_g(s, 't_s', 0.0)), 'q': float(_g(s, 'q', 0.0))} for s in states]
     case = _row(manager, 'MechMotionCase', _g(row, 'motion_case_ref'))
+    joint = _row(manager, 'MechJoint', _g(case, 'joint_ref'))
+    from mech.custom.motion_runs import ROTARY_JOINT_KINDS
+    if _g(joint, 'kind') in ROTARY_JOINT_KINDS:
+        return {'ok': False, 'error': 'rotary FreeCAD comparison unsupported: CSV contract is linear mm, not angles'}
     step_s = float(_g(case, 'step_s', 0) or 0) or None
     try:
         return compare_to_freecad(steps, csv or _REF_CSV, step_s=step_s, tol_mm=float(tol_mm))

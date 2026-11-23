@@ -1,0 +1,30 @@
+{
+  "bracket_reference_sha256": "204699412320a495288f45d4972f990929d41c40a0ce02131655ffb760da7303",
+  "commit": "00ec2898c0a2cdebd446f0175671b633d5ae7d5f",
+  "date": "2026-11-04T16:33:53.796807+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5",
+    "bracket-slot-fit.FCStd": "c5952db4918c12a98dfdfdca8e4b28f6d5840333a6a1f3bafae3e1b222e68198",
+    "bracket-slot-fit.step": "e1880151018c27dd56da7a0edfe084b352ffc5b498a21b43e6d687aacf7dc794"
+  },
+  "helper_sha256": {
+    "native_brackets.py": "d14eedc43e1604b213963289f5567d838d896b940d506ee43450c259184d145f",
+    "native_extrusions.py": "4bb1094fdf3340f3ec6a754df6aaa357132c7123fe63ec9dd810c95e22a95a25"
+  },
+  "script_sha256": "3643f80e81f8ef80dfd8c519427f0ae6cc4d34517be1994e0d4b39a6a72b8282",
+  "source_sha256": {
+    "tests/extrusion_brackets.scad": "fd7fe47e66db110d07a0908e9cea67a8f91d7547043f59580cabeb92980d9afa",
+    "vitamins/extrusion.scad": "55f8be03d8fa0b9e40853b7003ff02dab4c6d85136848290ace91aeb8b513c7e",
+    "vitamins/extrusions.scad": "63cad768d99c770215e83b3c2b71b01a9c2e4e5109afed1c9ae7fea0eb06ecd1"
+  }
+}

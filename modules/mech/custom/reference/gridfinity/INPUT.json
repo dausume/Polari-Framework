@@ -1,0 +1,30 @@
+{
+  "constants": {
+    "grid": 42,
+    "height_unit": 7,
+    "base_top": 41.5,
+    "base_gap": 0.5,
+    "base_profile_h": 4.75,
+    "base_profile_x": 2.95,
+    "base_profile_steps": "[0.8, 1.8, 2.1500000000000004]",
+    "base_top_radius": 3.75,
+    "lip_h": 4.4,
+    "lip_x": 2.5999999999999996,
+    "lip_steps": "[0.7, 1.8, 1.8999999999999997]",
+    "lip_fillet_r": 0.6,
+    "lip_support_h": 1.2,
+    "magnet_d": 6.5,
+    "magnet_h": 2,
+    "magnet_hole_depth": 2.4,
+    "screw_d": 3,
+    "hole_from_side": 8,
+    "hole_from_bottom_edge": 4.8,
+    "wall": 0.95,
+    "divider": 1.2,
+    "inner_fillet_r": 2.8,
+    "baseplate_counterbore_d": 5.5,
+    "baseplate_counterbore_h": 3,
+    "layer_height": 0.2
+  },
+  "catalog_import_sha256": "ed0fdd9ed5a2b4caac71756bfc69396b37515f20783f95072e7464c76f7c9e44"
+}

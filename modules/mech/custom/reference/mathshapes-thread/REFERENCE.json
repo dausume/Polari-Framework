@@ -1,0 +1,37 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "date": "2026-11-04T13:17:18.372942+00:00",
+  "machine": "dausume-DNB20-series",
+  "script_sha256": "d4e754f55f5589ed17fcc79d8334a9af9d6f01b838f3db4071b66c7c8487f11d",
+  "input_sha256": "c30528b77c09de18d29bcd099f88ab1335de6ceb4513c38577de310b34477c1f",
+  "gui_verified": false,
+  "raw_step_sha256": "87b04bef21cef5b02e0bf883a0d39fe9fba54e3f69320c07cf864a32833b197f",
+  "step_normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00; DATA entities unchanged",
+  "files": {
+    "COMPARE.json": {
+      "sha256": "50691b495f6a567a373ab335eecafaa6ad6aef5d4fe43e6a0f69b8acd58b443a",
+      "bytes": 2525
+    },
+    "mathshapes-thread.FCStd": {
+      "sha256": "23023f59144a681f066baf38ef308ccc8f9531edfc1f5d9b32b786e967067c65",
+      "bytes": 366153
+    },
+    "mathshapes-thread.step": {
+      "sha256": "f9e497bbbab32342f37c7a98bfe602696406bb12d4e0b62e1ed91f71a0511658",
+      "bytes": 586223
+    },
+    "INPUT.json": {
+      "sha256": "c30528b77c09de18d29bcd099f88ab1335de6ceb4513c38577de310b34477c1f",
+      "bytes": 4713
+    }
+  }
+}

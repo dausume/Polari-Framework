@@ -748,7 +748,7 @@ def _screw_ref_key(ref):
 
 # ---- extrusions --------------------------------------------------------
 
-EXTRUSION_SIZES = ['1515', '2020', '2040', '2060', '2080', '3030', '4040', '4080']
+EXTRUSION_SIZES = ['1515', '2020', '2020t', '2040', '2060', '2080', '3030', '4040', '4080']
 EXTRUSION_FIELDS = ['W', 'H', 'd1', 'd2', 'sq', 'cw', 'cwi', 't', 'st', 'f',
                     'recess']
 EXTRUSION_LENGTH_RULE = {'kind': 'continuous', 'min': 100, 'max': 1000,
@@ -809,14 +809,16 @@ def import_extrusions(b):
     ]
     b.families.append(_family(
         'extrusion', 'Aluminium T-slot extrusion (B-type)', 'frame',
-        'at-extrusion', '', ['series', 'cross_section', 'slot_type',
+        'at-extrusion', '', ['source_profile', 'series', 'cross_section', 'slot_type',
                              'open_faces', 'cut_length'],
         '<series><cells>-L<cut_length>', table, EXTRUSION_LENGTH_RULE, tmpl,
         src, 'extrusion',
-        notes='sizes 1515 2020 2040 2060 2080 3030 4040 4080 from '
+        notes='sizes 1515 2020 2020t 2040 2060 2080 3030 4040 4080 from '
               'NopSCADlib E-tuples; all faces open (the 3/2/1-slot '
               'topologies of BOLTS/FrameForge are not seeded in mxc-1); '
-              'slot key = slot-B<opening>/<series>'))
+              'slot key = slot-B<opening>/<series>; source_profile preserves '
+              'distinct source cross sections that share that coarse key. '
+              'E2020t is the inner-20 bracket source profile, not an alias for E2020.'))
     for size, row in table.items():
         W, H, cw, series = row['W'], row['H'], row['cw'], row['series']
         key = _slot_key(cw, series)
@@ -864,7 +866,7 @@ def import_extrusions(b):
                                 {'W': W, 'H': H, 'normal_z': 1}))
             b.add(_variant(vname, 'extrusion', size,
                            'T-slot %s x %d' % (size, L),
-                           {'series': series,
+                           {'source_profile': 'E'+size, 'series': series,
                             'cross_section': '%dx%d' % (row['cells_x'], row['cells_y']),
                             'slot_type': 'B%d' % round(cw),
                             'open_faces': row['slot_count'],
@@ -1007,21 +1009,32 @@ def import_brackets(b):
                          'series': W, 'slot_w': round(ext[v[3]][6]),
                          'screw_d': float(size[1:]), 'P': COARSE_PITCH[size],
                          'hole_count': 2, 'preferred': 1}
+        raw_nut = parse_scad_tuples(os.path.join(UPSTREAM, NOP_DIR, 'vitamins', 'nuts.scad'))[v[2]]
+        screw_source = open(os.path.join(UPSTREAM, NOP_DIR, 'vitamins', 'screws.scad')).read()
+        tap = re.search(r'M%s_tap_radius\s*=\s*([^;]+);' % _num(float(size[1:])), screw_source)
+        if not tap:
+            raise ValueError('Missing pinned tap radius for inner bracket ' + series)
+        table[series].update({'stem_width': raw_nut[2], 'tab_width': raw_nut[8],
+                             'tab_height': raw_nut[3], 'extrusion_tab': ext[v[3]][8],
+                             'pilot_d': _num(2 * _arith(tap.group(1))),
+                             'fastening_mode': 'integrated-grub',
+                             'thread_depth': v[1][2]})
     tmpl = [
         {'kind': 'slot', 'key': 'slot-B{slot_w}/{series}', 'role': 'rider',
          'count': 2, 'dims': ['size_x', 'thickness'], 'dof_free': ['tz'],
          'origin_rule': 'one leg in each profile slot; legs at 90 deg'},
-        {'kind': 'bore', 'key': 'M{screw_d}x{P}', 'role': 'socket', 'count': 2,
+        {'kind': 'thread', 'key': 'M{screw_d}x{P}', 'role': 'female', 'count': 2,
          'dims': ['screw_d'], 'dof_free': ['tz', 'rz'],
-         'origin_rule': 'one clearance hole per leg at screw_offset from the end'},
+         'origin_rule': 'inner entry face; offsets measured from source leg ends; axis into tapped leg'},
     ]
     b.families.append(_family(
         'bracket-inner', 'Inner corner bracket (hidden, in-slot)', 'frame',
         'at-bracket', '', ['series', 'hole_count'], '<series>', table,
         {'kind': 'none'}, tmpl, src, 'bracket',
-        notes='the legs sit INSIDE the two slots and pull them together with '
-              'one screw + T-nut per leg; NopSCADlib pairs the 20-series one '
-              'with an M4 sliding nut (hole takes M4; M5 is the common kit size)'))
+        notes='source-derived T-shaped legs contain female threads for grub screws; '
+              'the sliding-nut tuple defines their cross section, not separate T-nuts. '
+              'Geometry and transforms: pinned extrusion_bracket.scad and nut.scad; '
+              'pilot diameters: screws.scad. No clearance-hole interpretation.'))
     for series, row in table.items():
         vname = 'bracket-inner-%s' % series
         key = _slot_key(row['slot_w'], row['series'])
@@ -1029,27 +1042,44 @@ def import_brackets(b):
         dims = dict(row)
         dims.pop('preferred', None)
         feats = []
-        for i, (ax, org) in enumerate((((0, 0, 1), (0, 0, 0)), ((1, 0, 0), (0, 0, 0)))):
+        offset = row['extrusion_tab'] + row['tab_height']
+        entry = row['thickness'] - offset
+        legs = [((1, 0, 0), ((row['size_y'] + 4)/2-offset, -row['extrusion_tab'], 0), row['size_y']-4),
+                ((0, 1, 0), (-row['extrusion_tab'], (row['size_x'] + 10)/2-offset, 0), row['size_x']-10)]
+        holes = [((row['size_y']-row['screw_offset_b']-offset, entry, 0), (0, -1, 0)),
+                 ((entry, row['size_x']-row['screw_offset_a']-offset, 0), (-1, 0, 0))]
+        for i, (ax, org, length) in enumerate(legs):
             feats.append(_feature(vname, 'leg:%d' % i, 'slot', key, 'rider', org, ax,
-                                  row['size_x'], {'slot_w': row['slot_w'],
-                                                  'length': row['size_x'],
-                                                  'thickness': row['thickness']}, ('tz',) if i == 0 else ('tx',)))
-            hole = [c * row['screw_offset_a'] for c in ax]
-            feats.append(_feature(vname, 'hole:%d' % i, 'bore', tk, 'socket', hole,
-                                  (0, 1, 0), row['thickness'],
-                                  {'d': row['screw_d'], 'depth': row['thickness']},
-                                  ('tz', 'rz')))
+                                  length, {'slot_w': row['slot_w'],
+                                           'length': length, 'thickness': row['thickness'],
+                                           'fastener_feature': vname + ':hole:%d' % i,
+                                           'mate_axes': {'source_profile': [tup['E'+series+'_inner_corner_bracket'][3]]}}, ('tz',)))
+            hole, axis = holes[i]
+            feats.append(_feature(vname, 'hole:%d' % i, 'thread', tk, 'female', hole,
+                                  axis, row['thickness'],
+                                  {'d': row['screw_d'], 'pitch': row['P'], 'pilot_d': row['pilot_d'],
+                                   'depth': row['thickness'], 'engagement_available_mm': row['thickness']},
+                                  ('rz',)))
         b.add(_variant(vname, 'bracket-inner', series,
                        'Inner corner bracket %s-series' % series,
                        {'series': row['series'], 'hole_count': 2},
                        dims, -1, feats), feats)
 
-    # L corner brackets: two faces on the profiles, one hole each
+    # Angle brackets: positive XY legs, width centred about Z, two capsule holes.
+    geometry = open(os.path.join(UPSTREAM, NOP_DIR, 'vitamins', 'extrusion_bracket.scad')).read()
+    offsets = re.findall(r'hole_offset\(type\) ([+-]) ([0-9.]+), 0', geometry)
+    if offsets != [('+', '1.5'), ('-', '1.5')]:
+        raise ValueError('Pinned corner-bracket capsule construction changed')
+    travel = sum(float(value) for sign, value in offsets)
     table = {}
     for series, name in (('20', 'E20_corner_bracket'), ('40', 'E40_corner_bracket')):
         v = tup[name]
         tk, size = _screw_ref_key(v[5])
-        table[series] = {'size_x': v[1][0], 'size_y': v[1][1], 'size_z': v[1][2],
+        clearance = re.search(r'%s_clearance_radius\s*=\s*([^;]+);' % size, screw_source)
+        if not clearance:
+            raise ValueError('Missing pinned clearance radius for corner bracket ' + series)
+        table[series] = {'hole_d': 2 * _arith(clearance.group(1)), 'slot_travel_mm': travel,
+                         'size_x': v[1][0], 'size_y': v[1][1], 'size_z': v[1][2],
                          'base_thickness': v[2], 'side_thickness': v[3],
                          'hole_offset': v[4], 'series': ext[v[6]][1],
                          'screw_d': float(size[1:]), 'P': COARSE_PITCH[size],
@@ -1059,31 +1089,36 @@ def import_brackets(b):
          'dims': ['size_x', 'size_z'], 'dof_free': ['tx', 'ty', 'rz'],
          'origin_rule': 'the two outer faces that land on the profiles'},
         {'kind': 'bore', 'key': 'M{screw_d}x{P}', 'role': 'socket', 'count': 2,
-         'dims': ['screw_d', 'base_thickness'], 'dof_free': ['tz', 'rz'],
-         'origin_rule': 'one hole per face at hole_offset from the corner'},
+         'dims': ['hole_d', 'slot_travel_mm', 'base_thickness'], 'dof_free': ['tz', 'rz'],
+         'origin_rule': 'capsule centre at inner flange entry, axis outward through flange; positive XY legs, Z-centred width'},
     ]
     b.families.append(_family(
-        'bracket-corner', 'Outer L corner bracket', 'frame', 'at-bracket', '',
+        'bracket-corner', 'Gusseted angle corner bracket', 'frame', 'at-bracket', '',
         ['series', 'hole_count'], '<series>', table, {'kind': 'none'}, tmpl,
         src, 'bracket',
-        notes='cast L bracket bolted across the outside corner of two profiles'))
+        notes='gusseted angle bracket seated inside a right-angle profile junction; '
+              'pinned extrusion_bracket.scad supplies transforms and 3 mm capsule travel, '
+              'screws.scad supplies clearance diameters; nominal thread key is lookup only'))
     for series, row in table.items():
         vname = 'bracket-corner-%s' % series
         tk = thread_key('M%s' % _num(row['screw_d']), row['P'])
         dims = dict(row)
         dims.pop('preferred', None)
         feats = [
-            _plane(vname, 'face:0', (0, 0, 0), (0, 0, -1),
-                   {'size_x': row['size_x'], 'size_z': row['size_z'], 'normal_z': -1}),
-            _plane(vname, 'face:1', (0, 0, 0), (-1, 0, 0),
-                   {'size_x': row['size_y'], 'size_z': row['size_z'], 'normal_x': -1}),
-            _feature(vname, 'hole:0', 'bore', tk, 'socket', (row['hole_offset'], 0, 0),
-                     (0, 0, -1), row['base_thickness'],
-                     {'d': row['screw_d'], 'depth': row['base_thickness']}, ('tz', 'rz')),
-            _feature(vname, 'hole:1', 'bore', tk, 'socket', (0, 0, row['hole_offset']),
-                     (-1, 0, 0), row['base_thickness'],
-                     {'d': row['screw_d'], 'depth': row['base_thickness']}, ('tz', 'rz')),
+            _plane(vname, 'face:0', (0, 0, 0), (-1, 0, 0),
+                   {'size_y': row['size_y'], 'size_z': row['size_z'], 'normal_x': -1}),
+            _plane(vname, 'face:1', (0, 0, 0), (0, -1, 0),
+                   {'size_x': row['size_x'], 'size_z': row['size_z'], 'normal_y': -1}),
         ]
+        holes = [((row['base_thickness'], row['hole_offset'], 0), (-1, 0, 0), (0, 1, 0)),
+                 ((row['hole_offset'], row['base_thickness'], 0), (0, -1, 0), (1, 0, 0))]
+        for i, (origin, axis, travel_axis) in enumerate(holes):
+            feats.append(_feature(vname, 'hole:%d' % i, 'bore', tk, 'socket', origin,
+                         axis, row['base_thickness'],
+                         {'d': row['hole_d'], 'nominal_screw_d': row['screw_d'],
+                          'depth': row['base_thickness'], 'slot_travel_mm': row['slot_travel_mm'],
+                          'slot_travel_axis': list(travel_axis)}, ('tz', 'rz'), basis='derived',
+                         notes='Source capsule centre at inner flange entry; key denotes screw size, not bore diameter.'))
         b.add(_variant(vname, 'bracket-corner', series,
                        'Corner bracket %s-series' % series,
                        {'series': row['series'], 'hole_count': 2},

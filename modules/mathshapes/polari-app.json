@@ -69,6 +69,7 @@
    "shape4_selftest",
    "shape_anchor_selftest",
    "shape_equations_selftest",
+   "translated_axial_selftest",
    "shapes_selftest",
    "soil_selftest",
    "winding_selftest"
@@ -157,6 +158,7 @@
   "shape4_selftest",
   "shape_anchor_selftest",
   "shape_equations_selftest",
+   "translated_axial_selftest",
   "shapes_selftest",
   "soil_selftest",
   "winding_selftest"
