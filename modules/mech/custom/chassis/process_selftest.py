@@ -52,6 +52,25 @@ class ProcessTests(unittest.TestCase):
             replay(r)
         self.assertEqual(len(replay(r, verified_evidence=['clearance-sha256:fixture'])['states']), 3)
 
+    def test_optional_tool_use_preserves_gates_and_validates_selection(self):
+        r = specimen()
+        r['tool_refs'] = ['calipers']
+        op = r['operations'][0]
+        op['required_evidence'] = ['measured-width']
+        op['tool_use'] = dict(method='tool', tool_refs=['calipers'], approach='Across the open slot.',
+                              workholding='Beam flat.', acceptance='Record slot width.')
+        with self.assertRaisesRegex(ValueError, 'physical evidence'):
+            replay(r)
+        self.assertEqual(len(replay(r, verified_evidence=['measured-width'])['states']), 3)
+        for field, value in [('tool_refs', ['unknown']), ('method', 'hand'), ('approach', ' ')]:
+            bad = copy.deepcopy(r)
+            bad['operations'][0]['tool_use'][field] = value
+            with self.assertRaises(ValueError):
+                replay(bad, verified_evidence=['measured-width'])
+        r['tool_refs'] = 'calipers'
+        with self.assertRaisesRegex(ValueError, 'tool catalog'):
+            replay(r)
+
     def test_screw_motion(self):
         self.assertAlmostEqual(screw_motion(pair(), 4 * math.pi)['travel_mm'], 1)
         p = pair(); p['external']['handedness'] = p['internal']['handedness'] = 'LH'

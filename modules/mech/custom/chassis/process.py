@@ -49,6 +49,11 @@ def validate(recipe):
     require(bool(recipe['assembly_ref']), 'assembly reference required')
     parts = set(recipe['part_refs'])
     require(len(parts) == len(recipe['part_refs']), 'duplicate part references')
+    if 'tool_refs' in recipe:
+        tools = recipe['tool_refs']
+        require(isinstance(tools, list) and all(isinstance(t, str) and t.strip() for t in tools),
+                'tool catalog must be a list of names')
+        require(len(tools) == len(set(tools)), 'duplicate tool names')
     operations = recipe['operations']
     ids = [op['id'] for op in operations]
     require(len(ids) == len(set(ids)), 'duplicate operation ids')
@@ -61,6 +66,19 @@ def validate(recipe):
         require(bool(op['evidence']), 'operation evidence required')
         require(op['kind'] in ('prepare', 'insert', 'position', 'engage', 'inspect', 'close', 'remove'),
                 'unknown operation kind')
+        if 'tool_use' in op:
+            use = op['tool_use']
+            require(isinstance(use, dict), 'tool_use must be a mapping')
+            require(use.get('method') in ('hand', 'tool'), 'unknown assembly method')
+            refs = use.get('tool_refs')
+            require(isinstance(refs, list) and all(isinstance(ref, str) and ref for ref in refs),
+                    'tool references must be named')
+            require(len(set(refs)) == len(refs) and set(refs) <= set(recipe.get('tool_refs', [])),
+                    'unknown or duplicate tool reference')
+            require(bool(refs) == (use['method'] == 'tool'), 'tool selection differs from method')
+            for field in ('approach', 'workholding', 'acceptance'):
+                require(isinstance(use.get(field), str) and bool(use[field].strip()),
+                        'missing tool-use ' + field)
         if 'motion' in op:
             require(op['motion']['kind'] == 'screw', 'unsupported motion')
             screw_motion(op['motion']['pair'], op['motion']['angle_rad'])
