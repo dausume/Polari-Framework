@@ -12,4 +12,4 @@ DOF_AXES = ('tx', 'ty', 'tz', 'rx', 'ry', 'rz')
 #: behaviour now.
 RETENTION_SCHEMES = ('snap', 'groove', 'fastener', 'adhesive',
                      'mortar', 'press', 'wound', 'monolithic',
-                     'magnetic', 'none')
+                     'magnetic', 'solder', 'none')

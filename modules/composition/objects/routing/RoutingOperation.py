@@ -21,7 +21,8 @@ class RoutingOperation(treeObject):
                  reversibility_spent='',
                  dfa_justification_json='{}', qualifying_act='',
                  is_prior=True, provenance_id='', notes='',
-                 manager=None):
+                 manager=None, join_inputs_json='[]', join_output_node_ref='',
+                 join_method='', tool_use_json='{}'):
         self.name = name
         self.display_name = display_name
         self.routing_ref = routing_ref
@@ -34,6 +35,11 @@ class RoutingOperation(treeObject):
         self.purpose_class = (purpose_class
                               if purpose_class in PURPOSE_CLASSES
                               else 'physics')
+        # Ordinary assembly transitions: one occurrence or prior node per input.
+        self.join_inputs_json = join_inputs_json
+        self.join_output_node_ref = join_output_node_ref
+        self.join_method = join_method
+        self.tool_use_json = tool_use_json
         # ---- promote-kind record (empty on other kinds) ----
         #: Source-assembly separable interfaces this promotion
         #: DELETES ([] when promoting an in-process winding that

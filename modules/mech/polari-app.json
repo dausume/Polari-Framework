@@ -69,6 +69,7 @@
   "api": [
    "parametric_api",
    "implementation_api",
+   "bench_api",
    "category_api"
   ],
   "seed": [
@@ -85,6 +86,7 @@
    "mech_motion_selftest",
    "mech_analysis_selftest",
    "custom/parametric_parts_selftest",
+   "custom/assembly_bench_selftest",
    "custom/implementation_groups_selftest",
    "custom/cad_generation_selftest",
    "custom/mechanical_categories_selftest",
@@ -94,6 +96,11 @@
    "custom/families/source_features_selftest"
   ],
   "custom": [
+   "custom/bench_catalog",
+   "custom/families/fixture_parts",
+   "custom/bench_store",
+   "custom/bench_design",
+   "custom/chassis/process",
    "custom/catalog_import",
    "custom/compatibility",
    "custom/material_registry",

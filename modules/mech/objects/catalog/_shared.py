@@ -5,7 +5,7 @@
 #: counterbore).
 FEATURE_KINDS = ('thread', 'slot', 'bore', 'shaft', 'face', 'hole_pattern',
                  'grid_cell', 'belt_tooth', 'rail', 'pocket', 'lip',
-                 'magnet', 'counterbore')
+                 'magnet', 'counterbore', 'key', 'bond', 'solder')
 
 #: MechFeature.role — which SIDE of a pairing the feature is. Pairings are
 #: data in custom/compatibility.ROLE_PAIRS, never code per family.
