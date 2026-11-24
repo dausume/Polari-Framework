@@ -126,12 +126,19 @@ class Catalog:
         if source_dir:
             from .mechanical_categories import categories
 
+            source_hashes = {}
             for category in categories(source_dir)["categories"]:
                 for row in category["parts"]:
                     part = "voron-0.2-" + row["id"]
                     self.add_part(part, row["name"], category["title"], {}, part)
                     self.parts[part]["definition_refs"] = row["definition_refs"]
                     self.parts[part]["definition_status"] = row["status"]
+                    source_hashes[part] = {
+                        ref["sha256"] for ref in row["source_refs"] if ref["format"] == "STEP"
+                    }
+            from .bench_rail_interfaces import register_mounts
+
+            register_mounts(self, source_hashes)
         components = live_rows(manager, "PartComponentDefinition", [])
         instances = live_rows(manager, "MechPartInstance", [])
         variants = {}

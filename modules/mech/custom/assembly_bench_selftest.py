@@ -179,6 +179,40 @@ class AssemblyBenchTest(unittest.TestCase):
         self.assertEqual({m["part"] for m in mates}, {"plate", "tab"})
         self.assertEqual(len({m["feature"] for m in mates}), 2)
 
+    def test_pinned_voron_mounts_bind_each_clearance_bore(self):
+        from mech.custom.bench_rail_interfaces import RAIL_MOUNTS, register_mounts
+
+        catalog = Catalog()
+        group = RAIL_MOUNTS[0]
+        parts = [f"voron-0.2-pd-{pd}" for pd, _ in group]
+        rail, screw, nut = parts
+        for part in parts:
+            catalog.add_part(part, part, "Voron", {}, "test")
+        hashes = {part: {digest} for part, (_, digest) in zip(parts, group)}
+        register_mounts(catalog, {**hashes, screw: {"different-source"}})
+        self.assertEqual(catalog.inspect(rail)["mates"], [])
+        register_mounts(catalog, hashes)
+        bores = catalog.inspect(rail)["mates"]
+        self.assertEqual(len(bores), 10)
+        self.assertEqual({m["method"] for m in bores}, {"pass"})
+        self.assertEqual({m["part"] for m in bores}, {screw})
+        mate = catalog.inspect(nut)["mates"][0]
+        self.assertEqual((mate["method"], mate["part"]), ("thread", screw))
+        from mech.custom.bench_design import compile_design
+
+        body = design(
+            [("r", rail), ("s", screw), ("n", nut)],
+            [
+                ("r", "s", bores[0]["feature"], bores[0]["mate_feature"], "pass"),
+                ("n", "s", mate["feature"], mate["mate_feature"], "thread"),
+            ],
+        )
+        objects = compile_design(catalog, body)
+        self.assertEqual(objects["MechJoint"][1]["ratio"], 0.4)
+        self.assertEqual(
+            json.loads(objects["RoutingOperation"][1]["join_inputs_json"])[1]["kind"], "assembly"
+        )
+
     def test_draft_fixture_visible_from_host(self):
         fixture = "printed-screw~9~2~6~14~0.32"
         result = self.client.simulate_post(BASE + "/parts/rack-cheek", json={"fixtures": [fixture]})

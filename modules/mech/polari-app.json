@@ -97,6 +97,7 @@
   ],
   "custom": [
    "custom/bench_catalog",
+   "custom/bench_rail_interfaces",
    "custom/families/fixture_parts",
    "custom/bench_store",
    "custom/bench_design",
