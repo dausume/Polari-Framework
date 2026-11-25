@@ -107,10 +107,13 @@ def _leaf_area_m2(canopy_profile):
     return total_mm2 / 1_000_000.0
 
 
-def _evaporation_rate_ml_hr(vpd_kpa, surface_area_m2):
+def evaporation_rate_ml_hr(vpd_kpa, surface_area_m2):
     mm_per_day = EVAPORATION_MM_PER_DAY_PER_KPA * max(0.0, vpd_kpa)
     l_per_day = mm_per_day * surface_area_m2   # 1mm over 1m^2 = 1L
     return l_per_day * 1000.0 / 24.0
+
+
+_evaporation_rate_ml_hr = evaporation_rate_ml_hr
 
 
 def transpiration_rate_ml_hr(vpd_kpa, leaf_area_m2, stomatal_factor):

@@ -10,7 +10,7 @@ import json
 import math
 from collections import defaultdict
 from .pot_flow_geometry import bounded, cavity_l, geometry, named, rows
-from .water_level import transpiration_rate_ml_hr
+from .water_level import evaporation_rate_ml_hr, transpiration_rate_ml_hr
 
 
 class Solution:
@@ -148,6 +148,15 @@ def run(manager, scenario):
         )
         if hourly <= 0:
             raise ValueError("Use positive transpiration demand for this comparison.")
+        evaporation = 0.0
+        if g.get("cover_scope") == "fill-tube":
+            radius = (
+                g["bottom_radius"]
+                + (g["top_radius"] - g["bottom_radius"]) * g["media_top"] / g["height"]
+                - g["wall"]
+            )
+            exposed_m2 = math.pi * (radius**2 - 8**2) / 1e6
+            evaporation = evaporation_rate_ml_hr(vpd, exposed_m2) / 1000
         pots.append(
             dict(
                 g=g,
@@ -160,6 +169,8 @@ def run(manager, scenario):
                 needs=needs,
                 uptake=defaultdict(float),
                 hourly=hourly,
+                evaporation=evaporation,
+                evaporated=0.0,
                 used=0.0,
                 dry_hours=0.0,
                 out=0.0,
@@ -252,7 +263,13 @@ def run(manager, scenario):
             sump.transfer(dest, overflow)
             p["out"] += overflow
             want = p["hourly"] * dt
-            used = min(want, root.l)
+            # Share available root water between plant uptake and exposed-surface loss.
+            loss = p["evaporation"] * dt
+            available = min(1.0, root.l / (want + loss))
+            evaporated = loss * available
+            root.l -= evaporated
+            p["evaporated"] += evaporated
+            used = min(want, root.l) if loss == 0 else min(want * available, root.l)
             root.l -= used
             p["used"] += used
             p["dry_hours"] += dt * (1 - used / want)
@@ -279,6 +296,7 @@ def run(manager, scenario):
                 dry_equivalent_hours=p["dry_hours"],
                 root_capacity_l=p["root_cap"],
                 retained_capacity_l=p["sump_cap"],
+                evaporated_l=p["evaporated"],
                 root_remaining_l=p["root"].l,
                 sump_remaining_l=p["sump"].l,
                 overflow_l=p["out"],
@@ -300,7 +318,7 @@ def run(manager, scenario):
         source_remaining_mg=[dict(s.m) for s in stocks],
         water_residual_l=initial
         - sum(s.l for s in final)
-        - sum(p["used"] for p in pots),
+        - sum(p["used"] + p["evaporated"] for p in pots),
         nutrient_residual_mg=residuals,
     )
 

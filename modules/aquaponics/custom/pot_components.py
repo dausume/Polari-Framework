@@ -15,6 +15,7 @@ def build(manager, variant, overrides=None):
     deck = g["deck_z"]
     tip = g["inlet_z"]
     feeds = g["feed_y"]
+    open_pot = g.get("cover_scope") == "fill-tube"
     bolt_r = r + 13
     bolts = [
         [round(bolt_r * math.cos(a), 5), round(bolt_r * math.sin(a), 5)]
@@ -45,7 +46,7 @@ def build(manager, variant, overrides=None):
             wall=w,
             rt=r,
             rb=rb,
-            bolts=bolts,
+            **({"guide_y": feeds[0]} if open_pot else {"bolts": bolts}),
             deck=deck,
             overflow_z=g["outlet_lip_z"] + 5,
             bore=10,
@@ -72,48 +73,66 @@ def build(manager, variant, overrides=None):
             (0, 0, b + 1),
         )
         seat("deck", "wick", "wick-" + str(g["wick_diameter"]))
-    part("gasket", "rim-gasket", dict(ro=r, ri=r - w), (0, 0, h))
-    seat("body", "gasket", rim_key)
-    part("lid", "clamp-lid", dict(radius=r, bolts=bolts, feed_y=feeds), (0, 0, h + 1))
-    seat("gasket", "lid", "lid-" + rim_key)
-    part("collar", "slit-stem-diaphragm", dict(radius=15, slit=0.2), (0, 0, h + 4))
-    seat("lid", "collar", "bonded-stem-flange-30", bond=True)
-    fixture = dict(zip(PARAMETERS, PRESETS[1]))
-    screw, insert = fixture_ids(fixture)
-    for i, (x, y) in enumerate(bolts):
-        ins, knob = f"insert-{i}", f"knob-{i}"
-        assembly.part(ins, "", {}, VERSION, (x, y, h), existing=insert)
-        assembly.part(
-            knob,
-            "",
-            {},
-            VERSION,
-            (x, y, h + 4),
-            existing=screw,
-            rotation_deg=360 * 4 / fixture["pitch"],
+    if not open_pot:
+        part("gasket", "rim-gasket", dict(ro=r, ri=r - w), (0, 0, h))
+        seat("body", "gasket", rim_key)
+        part(
+            "lid", "clamp-lid", dict(radius=r, bolts=bolts, feed_y=feeds), (0, 0, h + 1)
         )
-        socket = assembly.feature(
-            ids["body"], ins, "key", "keyed-fixture-14-6", "socket"
-        )
-        assembly.join("key-" + ins, "body", ins, "key", socket, insert + ":key")
-        assembly.join(
-            "turn-" + knob, ins, knob, "thread", insert + ":thread", screw + ":thread"
-        )
+        seat("gasket", "lid", "lid-" + rim_key)
+        part("collar", "slit-stem-diaphragm", dict(radius=15, slit=0.2), (0, 0, h + 4))
+        seat("lid", "collar", "bonded-stem-flange-30", bond=True)
+        fixture = dict(zip(PARAMETERS, PRESETS[1]))
+        screw, insert = fixture_ids(fixture)
+        for i, (x, y) in enumerate(bolts):
+            ins, knob = f"insert-{i}", f"knob-{i}"
+            assembly.part(ins, "", {}, VERSION, (x, y, h), existing=insert)
+            assembly.part(
+                knob,
+                "",
+                {},
+                VERSION,
+                (x, y, h + 4),
+                existing=screw,
+                rotation_deg=360 * 4 / fixture["pitch"],
+            )
+            socket = assembly.feature(
+                ids["body"], ins, "key", "keyed-fixture-14-6", "socket"
+            )
+            assembly.join("key-" + ins, "body", ins, "key", socket, insert + ":key")
+            assembly.join(
+                "turn-" + knob,
+                ins,
+                knob,
+                "thread",
+                insert + ":thread",
+                screw + ":thread",
+            )
     for i, (mode, y) in enumerate(zip(g["ports"], feeds)):
         port = f"inlet-{i}"
-        part(port, "feed-drop", dict(length=h + 4 - tip), (0, y, tip))
-        seat("lid", port, "feed-drop-seat-16", bond=True)
+        seat_z = h if open_pot else h + 4
+        part(port, "feed-drop", dict(length=seat_z - tip), (0, y, tip))
+        seat("body" if open_pot else "lid", port, "feed-drop-seat-16", bond=True)
         screen = f"screen-{i}"
         part(
             screen,
             "inlet-screen",
             dict(radius=6.9, aperture=g["mesh_aperture"]),
-            (0, y, h + 5),
+            (0, y, seat_z + 1),
         )
         seat(port, screen, "screen-seat-13.8", bond=True)
         adapter = f"adapter-{i}"
-        part(adapter, "feed-" + mode, dict(bore=10), (0, y, h + 5.5))
+        part(adapter, "feed-" + mode, dict(bore=10), (0, y, seat_z + 1.5))
         seat(port, adapter, "adapter-seat-16", bond=True)
+        if open_pot:
+            # A removable elastomer stopper seats only against the funnel's upper bore.
+            part(
+                "fill-cap",
+                "tapered-fill-stopper",
+                dict(mouth_radius=15, nose_radius=10, depth=6),
+                (0, y, seat_z + 1.5 + 12 - 6),
+            )
+            seat(adapter, "fill-cap", "tapered-funnel-30x20x6")
     z = g["outlet_lip_z"] + 5
     part(
         "overflow",

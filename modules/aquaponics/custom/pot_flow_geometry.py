@@ -91,11 +91,22 @@ def geometry(manager, variant, overrides=None):
         raise ValueError(
             "Feed termination must reach the sump for wicking, or clear the medium for top feeding."
         )
-    offset = round((r - w) * 0.57, 4)
-    if offset < 25 or offset + 10 >= min(r, rb + (r - rb) * tip / h) - w:
-        raise ValueError(
-            "Feed fittings need clearance from the stem collar and vessel wall."
-        )
+    scope = getattr(variant, "cover_scope", "rim")
+    if scope not in ("rim", "fill-tube"):
+        raise ValueError("Unknown pot cover scope.")
+    open_pot = scope == "fill-tube"
+    if open_pot:
+        if ports != ["manual"] or variant.root_feed != "wick":
+            raise ValueError(
+                "The capped fill tube requires a manually filled wick reservoir."
+            )
+        offset = min(r, rb + (r - rb) * tip / h) - w - 13
+    else:
+        offset = round((r - w) * 0.57, 4)
+        if offset < 25 or offset + 10 >= min(r, rb + (r - rb) * tip / h) - w:
+            raise ValueError(
+                "Feed fittings need clearance from the stem collar and vessel wall."
+            )
     feeds = [-offset, offset] if len(ports) == 2 else [offset]
     return dict(
         height=h,
@@ -114,4 +125,5 @@ def geometry(manager, variant, overrides=None):
         wick_diameter=wick,
         mesh_aperture=mesh,
         source_pot=source.name,
+        **({"cover_scope": scope} if open_pot else {}),
     )

@@ -18,7 +18,9 @@ class PotFlowVariant(treeObject):
         wick_diameter_mm=10.0,
         mesh_aperture_mm=0.30,
         manager=None,
+        cover_scope="rim",
     ):
+        self.cover_scope = cover_scope
         self.name = name
         self.display_name = display_name
         self.pot_name = pot_name

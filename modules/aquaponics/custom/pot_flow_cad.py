@@ -28,15 +28,24 @@ def component_shape(family, d):
     if family == "pot-body":
         h, b, w, rt, rb = (d[k] for k in ("height", "base", "wall", "rt", "rb"))
         radius = lambda z: rb + (rt - rb) * z / h
-        body = cone(rb, rt, h).fuse(
-            flange(rt, d["bolts"], 6).translated(App.Vector(0, 0, h - 6))
-        )
+        body = cone(rb, rt, h)
+        if d.get("bolts"):
+            body = body.fuse(
+                flange(rt, d["bolts"], 6).translated(App.Vector(0, 0, h - 6))
+            )
         body = body.cut(cone(radius(b) - w, radius(h + 1) - w, h + 1 - b, b))
+        if "guide_y" in d:
+            y = d["guide_y"]
+            # A local rim lug carries the fill tube. The rest of the soil surface is open.
+            pad = cylinder(11, 3, y=y, z=h - 3)
+            arm = Part.makeBox(18, rt - y, 3, App.Vector(-9, y, h - 3))
+            lug = pad.fuse(arm).common(cone(rb, rt, h))
+            body = body.fuse(lug).cut(cylinder(8.15, 3, y=y, z=h - 3))
         shelf = cylinder(radius(d["deck"]) - w + 1, 2, z=d["deck"] - 2).cut(
             cylinder(radius(d["deck"]) - w - 4, 2, z=d["deck"] - 2)
         )
         body = body.fuse(shelf)
-        for x, y in d["bolts"]:
+        for x, y in d.get("bolts", []):
             body = body.cut(
                 hex_face(14.5)
                 .extrude(App.Vector(0, 0, 8))
@@ -85,6 +94,12 @@ def component_shape(family, d):
         )
     if family == "feed-manual":
         return cone(10, 17, 12).cut(cone(5, 15, 12))
+    if family == "tapered-fill-stopper":
+        depth, radius = d["depth"], d["mouth_radius"]
+        plug = cone(d["nose_radius"], radius, depth)
+        return plug.fuse(cylinder(radius + 3, 3, z=depth)).fuse(
+            cylinder(5, 7, z=depth + 3)
+        )
     if family == "feed-tube":
         return ring(6, 5, 17).fuse(ring(10, 5, 2))
     if family == "feed-aqueduct":

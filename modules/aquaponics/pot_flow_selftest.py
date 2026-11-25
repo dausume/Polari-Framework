@@ -108,12 +108,17 @@ class PotFlowTests(unittest.TestCase):
                     for s in replay(data["process"])["states"]
                 )
             )
-            self.assertTrue(
-                any(
-                    "printed-screw~10" in row["variant_ref"]
-                    for row in rows["MechPartInstance"]
+            labels = {part["id"] for part in data["design"]["parts"]}
+            if v.get("cover_scope") == "fill-tube":
+                self.assertTrue(
+                    {"fill-cap", "inlet-0", "wick", "exit-screen"} <= labels
                 )
-            )
+                self.assertTrue({"lid", "gasket", "collar"}.isdisjoint(labels))
+                self.assertLess(
+                    data["geometry"]["inlet_z"], data["geometry"]["outlet_lip_z"]
+                )
+            else:
+                self.assertTrue({"lid", "gasket", "collar", "knob-0"} <= labels)
             self.assertEqual(
                 rows["MechAssembly"][0]["node_ref"],
                 rows["RoutingOperation"][-1]["join_output_node_ref"],

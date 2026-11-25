@@ -52,6 +52,17 @@ SEED_POT_FLOW_VARIANTS = [
         0.92,
         0.12,
     ),
+    dict(
+        variant(
+            "open-manual-wick",
+            "Open soil • capped reservoir fill tube",
+            "wick",
+            ["manual"],
+            0.10,
+            0.18,
+        ),
+        cover_scope="fill-tube",
+    ),
 ]
 
 
