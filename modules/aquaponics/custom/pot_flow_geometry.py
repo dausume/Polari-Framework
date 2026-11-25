@@ -50,10 +50,13 @@ def hydraulic_family(feed):
 
 
 def geometry(manager, variant, overrides=None):
+    from .bottom_feed_design import DESIGN_FIELDS, design_channel
     knobs = {k: getattr(variant, k) for k in KNOBS}
     if overrides is not None:
-        if not isinstance(overrides, dict) or set(overrides) - KNOBS:
+        if not isinstance(overrides, dict) or set(overrides) - KNOBS - DESIGN_FIELDS:
             raise ValueError("Unknown geometry knob.")
+        if DESIGN_FIELDS.intersection(overrides) and (variant.root_feed != "soil-contact" or "target_pct" not in overrides):
+            raise ValueError("Saturation design inputs require a bottom-feed pot and a target percentage.")
         knobs.update(overrides)
     scale = bounded(knobs["size_scale"], 0.65, 1.6, "size_scale")
     inlet = bounded(knobs["inlet_fraction"], 0.03, 0.98, "inlet_fraction")
@@ -128,7 +131,7 @@ def geometry(manager, variant, overrides=None):
                 "Feed fittings need clearance from the stem collar and vessel wall."
             )
     feeds = [-offset, offset] if len(ports) == 2 else [offset]
-    return dict(
+    g = dict(
         height=h,
         base=b,
         wall=w,
@@ -150,3 +153,7 @@ def geometry(manager, variant, overrides=None):
         source_pot=source.name,
         **({"cover_scope": scope} if open_pot else {}),
     )
+    if overrides and "target_pct" in overrides:
+        g["channel"] = design_channel(manager, g, overrides)
+        g["feed_y"] = [g["channel"]["mouth_y_mm"]]
+    return g

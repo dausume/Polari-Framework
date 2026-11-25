@@ -45,6 +45,7 @@ class PotFlowAPI:
             ("/scenarios", "scenarios"),
             ("/variants", "variants"),
             ("/variants/{name}", "assembly"),
+            ("/variants/{name}/geometry", "geometry"),
             ("/variants/{name}/cad", "cad"),
             ("/variants/{name}/bench/{key}", "bench"),
             ("/variants/{name}/soil-pulse", "soil_pulse"),
@@ -81,6 +82,9 @@ class PotFlowAPI:
                 for v in rows(self.manager, "PotFlowVariant")
             ]
         }
+
+    def on_post_geometry(self, req, resp, name):
+        self.answer(resp, lambda: geometry(self.manager, named(self.manager, "PotFlowVariant", name), req.media))
 
     def on_get_assembly(self, req, resp, name):
         self.answer(resp, lambda: self.assembly(name))
@@ -148,6 +152,9 @@ class PotFlowAPI:
             if not isinstance(spec, dict):
                 raise ValueError("A soil pulse scenario is required.")
             g = geometry(self.manager, named(self.manager, "PotFlowVariant", name), spec.get("knobs"))
+            if "channel" in g:
+                defaults = {k: g["channel"][k] for k in ("initial_vol", "medium", "residual_vol", "alpha_per_mm", "n")}
+                spec = {"primed": True, **defaults, **spec}
             medium = named(self.manager, "SoilDefinition", spec["medium"])
             return simulate(g, medium, spec)
         self.answer(resp, solve)

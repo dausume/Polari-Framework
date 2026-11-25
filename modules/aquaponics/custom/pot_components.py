@@ -17,13 +17,19 @@ def build(manager, variant, overrides=None):
     feeds = g["feed_y"]
     open_pot = g.get("cover_scope") == "fill-tube"
     bottom = "distributor" in g
+    channel = g.get("channel")
+    connection = {}
+    if channel:
+        connection = dict(port_y=min(rb + (r-rb)*z/h for z in (b, b+6)) - w - 5,
+                          port_end=max(rb, r) + 7, port_z=b+3)
     bolt_r = r + 13
     bolts = [
         [round(bolt_r * math.cos(a), 5), round(bolt_r * math.sin(a), 5)]
         for a in (0, 2 * math.pi / 3, 4 * math.pi / 3)
     ]
     aid = "pot-" + revision([variant.name, g, VERSION])
-    assembly = ParametricAssembly(aid, variant.display_name)
+    title = f"Bottom-feed pot • {channel['target_pct']:g}% saturated soil" if channel else variant.display_name
+    assembly = ParametricAssembly(aid, title)
     ids = {}
 
     def part(occ, family, dims, xyz=(0, 0, 0)):
@@ -47,7 +53,7 @@ def build(manager, variant, overrides=None):
             wall=w,
             rt=r,
             rb=rb,
-            **({"guide_y": feeds[0]} if open_pot else {"bolts": bolts}),
+            **(connection if channel else ({"guide_y": feeds[0]} if open_pot else {"bolts": bolts})),
             **({"deck": deck} if deck is not None else {}),
             **({} if bottom else {"overflow_z": g["outlet_lip_z"] + 5}),
             bore=10,
@@ -62,7 +68,7 @@ def build(manager, variant, overrides=None):
             dict(
                 radius=deck_r,
                 wick=g["wick_diameter"] if g["feed"] == "wick" else 0,
-                feed_y=feeds if g["feed"] != "top" else [],
+                feed_y=feeds if g["feed"] != "top" and not channel else [],
                 **({"distributor": g["distributor"]} if bottom else {}),
             ),
             (0, 0, deck),
@@ -114,9 +120,19 @@ def build(manager, variant, overrides=None):
     for i, (mode, y) in enumerate(zip(g["ports"], feeds)):
         port = f"inlet-{i}"
         seat_z = h if open_pot else h + 4
-        part(port, "feed-drop", dict(length=seat_z - tip), (0, y, tip))
-        support = "deck" if bottom else ("body" if open_pot else "lid")
-        seat(support, port, "feed-drop-seat-16", bond=True)
+        screen_parent = port
+        if channel:
+            profile = dict(definition=channel["math_shape"], wall=channel["wall_mm"])
+            key = channel["math_shape"]["name"]
+            part(port, "perimeter-feed", dict(**profile, **connection, base=b, height=h))
+            seat("body", port, "bottom-feed-spigot-4.8", bond=True)
+            part("channel-cover", "perimeter-cover", dict(**profile, mouth_y=y), (0, 0, h))
+            seat(port, "channel-cover", key + "-cover", bond=True)
+            screen_parent = "channel-cover"
+        else:
+            part(port, "feed-drop", dict(length=seat_z - tip), (0, y, tip))
+            support = "deck" if bottom else ("body" if open_pot else "lid")
+            seat(support, port, "feed-drop-seat-16", bond=True)
         screen = f"screen-{i}"
         part(
             screen,
@@ -124,10 +140,10 @@ def build(manager, variant, overrides=None):
             dict(radius=6.9, aperture=g["mesh_aperture"]),
             (0, y, seat_z + 1),
         )
-        seat(port, screen, "screen-seat-13.8", bond=True)
+        seat(screen_parent, screen, "screen-seat-13.8", bond=True)
         adapter = f"adapter-{i}"
         part(adapter, "feed-" + mode, dict(bore=10), (0, y, seat_z + 1.5))
-        seat(port, adapter, "adapter-seat-16", bond=True)
+        seat(screen_parent, adapter, "adapter-seat-16", bond=True)
         if open_pot:
             # A removable elastomer stopper seats only against the funnel's upper bore.
             part(

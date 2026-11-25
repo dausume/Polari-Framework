@@ -28,10 +28,11 @@ def simulate(g, medium, spec):
     m = 1 - 1 / n
     # Small positive saturated storage regularizes inversion at positive head.
     specific_storage = 1e-6
+    channel = g.get("channel")
     tube_r = 8.0
     if bottom:
         d = g["distributor"]
-        tube_r = d["tube_outer_radius"]
+        tube_r = 0 if channel else d["tube_outer_radius"]
         floor = g["deck_z"] + d["plate_mm"]
     else:
         floor = g["soil_base_z"]
@@ -48,6 +49,8 @@ def simulate(g, medium, spec):
     dose = spec.get("dose_ml")
     if bottom:
         bore = math.pi * d["tube_bore_radius"]**2
+        if channel:
+            bore = channel["area_mm2"]
         openings = d["holes"] * math.pi * d["hole_radius"]**2
         contact_path = bounded(spec.get("contact_path_mm", d["plate_mm"]), 0.1, 100, "contact_path_mm")
         prime = (1000*cavity_l(g, g["base"], g["deck_z"])
@@ -58,6 +61,12 @@ def simulate(g, medium, spec):
         inner = g["bottom_radius"] - g["wall"] + (g["top_radius"] - g["bottom_radius"])*deck_z/g["height"]
         prime -= (1000*cavity_l(g, deck_z-2, deck_z)
                   - 2*math.pi*(inner-4)**2/1000)
+        if channel:
+            # External chamber from its inner base to the soil datum, plus the plenum.
+            # The short spigot-to-shell junction is approximated as a straight circular bore.
+            prime = (1000*cavity_l(g, g["base"], deck_z-2) + 2*math.pi*(inner-4)**2/1000
+                     + (bore*(floor-g["base"]-1) + openings*d["plate_mm"])/1000)
+            prime += math.pi * 1.5**2 * (max(g["top_radius"], g["bottom_radius"])+3-inner)/1000
         # The reference fill mark is the top of the straight tube below the funnel.
         column_capacity = bore * (g["height"] - floor) / 1000
         primed = spec["primed"]
@@ -116,11 +125,46 @@ def simulate(g, medium, spec):
         return y[-2]
     empty.terminal = True
     empty.direction = -1
+    def bottom_jacobian(rhs):
+        """Difference disjoint three-cell stencils together, including the channel balance."""
+        from scipy.sparse import diags
+        def jac(t, y):
+            base_rate = rhs(t, y)
+            lower = np.zeros(cells-1)
+            main = np.zeros(cells)
+            upper = np.zeros(cells-1)
+            # A bounded perturbation also works when a steady flux is identically zero.
+            step = 1e-9
+            for group in range(3):
+                indices = np.arange(group, cells, 3)
+                perturbed = y.copy()
+                perturbed[indices] += step
+                slopes = (rhs(t, perturbed) - base_rate)/step
+                main[indices] = slopes[indices]
+                right = indices[indices < cells-1]
+                left = indices[indices > 0]
+                lower[right] = slopes[right+1]
+                upper[left-1] = slopes[left-1]
+                if group == 0:
+                    channel_from_soil = slopes[cells]
+            matrix = diags([np.r_[lower, 0., 0.], np.r_[main, 0., 0.], np.r_[upper, 0., 0.]],
+                           [-1, 0, 1], shape=(cells+2, cells+2), format="lil")
+            perturbed = y.copy()
+            water_step = max(1e-7, abs(y[cells])*1e-7)
+            perturbed[cells] += water_step
+            slopes = (rhs(t, perturbed) - base_rate)/water_step
+            matrix[cells, 0] = channel_from_soil
+            matrix[0, cells] = slopes[0]
+            matrix[cells, cells] = slopes[cells]
+            return matrix.tocsc()
+        return jac
+
     segments = []
     def integrate(begin, end, active):
-        sol = solve_ivp(derivative(active), (begin, end), state, method="BDF",
+        rhs = derivative(active)
+        sol = solve_ivp(rhs, (begin, end), state, method="BDF",
                         events=empty if bottom and active else None,
-                        dense_output=True, rtol=2e-6, atol=1e-9)
+                        dense_output=True, jac=bottom_jacobian(rhs) if bottom else None, rtol=2e-6, atol=1e-9)
         if not sol.success:
             raise ValueError("Soil flow integration failed: " + sol.message)
         segments.append(sol)
@@ -138,6 +182,7 @@ def simulate(g, medium, spec):
         gain = float(np.sum(theta*volumes - initial_storage)/1000)
         samples.append(dict(hours=t, soil_gain_ml=gain, remaining_dose_ml=max(0., y[-2]),
                             outlet_ml=y[-1], balance_error_ml=dose-retained-y[-2]-y[-1]-gain,
+                            saturated_pct=float(100*volumes[theta >= saturated].sum()/volumes.sum()),
                             saturated_soil_ml=float(volumes[theta >= saturated].sum()/1000),
                             near_saturated_soil_ml=float(volumes[theta >= 0.95*saturated].sum()/1000),
                             theta_vol=theta.tolist()))

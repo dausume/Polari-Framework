@@ -107,6 +107,35 @@ class PotFlowTests(unittest.TestCase):
             self.assertGreater(r["samples"][-1]["outlet_ml"], 0)
             self.assertGreater(r["boundary"]["inlet_elevation_mm"], r["boundary"]["outlet_lip_mm"])
 
+    def test_sized_channels_round_arc_and_ring(self):
+        from mathshapes.custom.shape_geometry import primitive_properties
+        import json
+        path = self.base + "/variants/open-manual-bottom-fed"
+        for target, shape in ((1, "round"), (20, "arc"), (95, "ring")):
+            knobs = {"target_pct": target}
+            post = self.client.simulate_post(path+"/geometry", json=knobs)
+            self.assertEqual(post.status_code, 200, post.text)
+            g = post.json
+            c = g["channel"]
+            self.assertEqual(c["profile"], shape)
+            row = c["math_shape"]
+            volume = primitive_properties(row["primitive_kind"], json.loads(row["parameters_json"]))[0]
+            self.assertAlmostEqual(volume, c["usable_ml"])
+            plan = self.client.simulate_post(path, json=knobs).json
+            self.assertEqual(plan["geometry"], g)
+            self.assertIn(row["name"], str(plan["objects"]["MechPartVariant"]))
+            if shape != "arc":
+                r = self.client.simulate_post(path+"/soil-pulse", json={"knobs": knobs, "cells": 100, "hours": 24})
+                self.assertEqual(r.status_code, 200, r.text[:250])
+                last = r.json["samples"][-1]
+                self.assertAlmostEqual(last["saturated_pct"], target, delta=1.01)
+                self.assertAlmostEqual(last["soil_gain_ml"], c["equilibrium_gain_ml"], delta=0.5)
+                self.assertLess(abs(last["balance_error_ml"]), 1e-5)
+        for value in (0.99, 95.01, True, None):
+            self.assertEqual(self.client.simulate_post(path+"/geometry", json={"target_pct": value}).status_code, 400)
+        other = self.base + "/variants/aqueduct-buried-entry/geometry"
+        self.assertEqual(self.client.simulate_post(other, json={"target_pct": 50}).status_code, 400)
+
     @unittest.skipUnless(feature_available("mech"), "requires mech")
     def test_each_family_uses_real_bench_compiler(self):
         from mech.custom.bench_catalog import Catalog
