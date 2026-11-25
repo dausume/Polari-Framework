@@ -84,6 +84,29 @@ class PotFlowTests(unittest.TestCase):
         self.client = TestClient(app)
         self.base = "/api/aquaponics/pot-flow"
 
+    def test_finite_bottom_dose_and_aqueduct_boundaries(self):
+        base = self.base + "/variants/"
+        def pulse(key, **kwargs):
+            spec = dict(medium="coir-perlite-mix", initial_vol=0.30, residual_vol=0.06,
+                        alpha_per_mm=0.012, n=1.65, cells=32, hours=0.5)
+            result = self.client.simulate_post(base + key + "/soil-pulse", json={**spec, **kwargs})
+            self.assertEqual(result.status_code, 200, result.text[:300])
+            r = result.json
+            self.assertLess(max(abs(s["balance_error_ml"]) for s in r["samples"]), 1e-5)
+            return r
+
+        key = "open-manual-bottom-fed"
+        dry = pulse(key, primed=False, dose_ml=10)
+        self.assertAlmostEqual(dry["samples"][-1]["soil_gain_ml"], 0)
+        wet = pulse(key, primed=True, dose_ml=1, hours=12)
+        self.assertAlmostEqual(wet["samples"][-1]["soil_gain_ml"], 1, places=4)
+        self.assertEqual(wet["samples"][-1]["outlet_ml"], 0)
+        for variant in ("aqueduct-surface-entry", "aqueduct-buried-entry"):
+            r = pulse(variant, initial_vol=0.65, dose_ml=5, delivery_hours=0.1, outlet_path_mm=40)
+            self.assertEqual(r["model"], "aqueduct")
+            self.assertGreater(r["samples"][-1]["outlet_ml"], 0)
+            self.assertGreater(r["boundary"]["inlet_elevation_mm"], r["boundary"]["outlet_lip_mm"])
+
     @unittest.skipUnless(feature_available("mech"), "requires mech")
     def test_each_family_uses_real_bench_compiler(self):
         from mech.custom.bench_catalog import Catalog
@@ -111,19 +134,17 @@ class PotFlowTests(unittest.TestCase):
             labels = {part["id"] for part in data["design"]["parts"]}
             if v.get("cover_scope") == "fill-tube":
                 self.assertTrue(
-                    {"fill-cap", "inlet-0", "exit-screen"} <= labels
+                    {"fill-cap", "inlet-0"} <= labels
                 )
                 self.assertEqual("wick" in labels, v["root_feed"] == "wick")
                 if v["root_feed"] == "soil-contact":
                     g = data["geometry"]
-                    pocket = g["soil_pocket"]
-                    floor = g["deck_z"] - pocket["depth"]
-                    self.assertLess(g["base"], floor)
-                    self.assertLess(floor + pocket["wall"], g["outlet_lip_z"])
+                    self.assertTrue({"overflow", "exit-screen"}.isdisjoint(labels))
+                    self.assertLess(g["base"], g["inlet_z"])
+                    self.assertLess(g["inlet_z"], g["deck_z"])
+                else:
+                    self.assertLess(data["geometry"]["inlet_z"], data["geometry"]["outlet_lip_z"])
                 self.assertTrue({"lid", "gasket", "collar"}.isdisjoint(labels))
-                self.assertLess(
-                    data["geometry"]["inlet_z"], data["geometry"]["outlet_lip_z"]
-                )
             else:
                 self.assertTrue({"lid", "gasket", "collar", "knob-0"} <= labels)
             self.assertEqual(

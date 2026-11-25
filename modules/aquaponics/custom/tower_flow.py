@@ -92,7 +92,9 @@ def run(manager, scenario):
         v = named(manager, "PotFlowVariant", tier["variant"])
         g = geometry(manager, v, tier.get("knobs"))
         if g["feed"] == "soil-contact":
-            raise ValueError("Soil-pocket capillary transfer is not modeled by the wick solver.")
+            raise ValueError("Use the bottom-feed dose model for this closed pot.")
+        if "soil_base_z" in g:
+            raise ValueError("Use the aqueduct soil-throughflow model for this pot.")
         plant = named(manager, "PlantDefinition", tier["plant"])
         if plant.name not in roots:
             raise ValueError("Plant root flux missing.")

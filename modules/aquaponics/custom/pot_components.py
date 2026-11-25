@@ -12,10 +12,11 @@ def build(manager, variant, overrides=None):
     g = geometry(manager, variant, overrides)
     r, h, b, w = g["top_radius"], g["height"], g["base"], g["wall"]
     rb = g["bottom_radius"]
-    deck = g["deck_z"]
+    deck = g.get("deck_z")
     tip = g["inlet_z"]
     feeds = g["feed_y"]
     open_pot = g.get("cover_scope") == "fill-tube"
+    bottom = "distributor" in g
     bolt_r = r + 13
     bolts = [
         [round(bolt_r * math.cos(a), 5), round(bolt_r * math.sin(a), 5)]
@@ -47,25 +48,26 @@ def build(manager, variant, overrides=None):
             rt=r,
             rb=rb,
             **({"guide_y": feeds[0]} if open_pot else {"bolts": bolts}),
-            deck=deck,
-            overflow_z=g["outlet_lip_z"] + 5,
+            **({"deck": deck} if deck is not None else {}),
+            **({} if bottom else {"overflow_z": g["outlet_lip_z"] + 5}),
             bore=10,
         ),
     )
     rim_key = "rim-" + revision([r, w, bolts])
-    deck_r = min(rb + (r - rb) * z / h for z in (deck, deck + 3)) - w - 0.4
-    part(
-        "deck",
-        "media-deck",
-        dict(
-            radius=deck_r,
-            wick=g["wick_diameter"] if g["feed"] == "wick" else 0,
-            feed_y=feeds if g["feed"] != "top" else [],
-            **({"soil_pocket": g["soil_pocket"]} if "soil_pocket" in g else {}),
-        ),
-        (0, 0, deck),
-    )
-    seat("body", "deck", "deck-" + revision([deck_r]))
+    if deck is not None:
+        deck_r = min(rb + (r - rb) * z / h for z in (deck, deck + 3)) - w - 0.4
+        part(
+            "deck",
+            "media-deck",
+            dict(
+                radius=deck_r,
+                wick=g["wick_diameter"] if g["feed"] == "wick" else 0,
+                feed_y=feeds if g["feed"] != "top" else [],
+                **({"distributor": g["distributor"]} if bottom else {}),
+            ),
+            (0, 0, deck),
+        )
+        seat("body", "deck", "deck-" + revision([deck_r]), bond=bottom)
     if g["feed"] == "wick":
         part(
             "wick",
@@ -113,7 +115,8 @@ def build(manager, variant, overrides=None):
         port = f"inlet-{i}"
         seat_z = h if open_pot else h + 4
         part(port, "feed-drop", dict(length=seat_z - tip), (0, y, tip))
-        seat("body" if open_pot else "lid", port, "feed-drop-seat-16", bond=True)
+        support = "deck" if bottom else ("body" if open_pot else "lid")
+        seat(support, port, "feed-drop-seat-16", bond=True)
         screen = f"screen-{i}"
         part(
             screen,
@@ -130,10 +133,12 @@ def build(manager, variant, overrides=None):
             part(
                 "fill-cap",
                 "tapered-fill-stopper",
-                dict(mouth_radius=15, nose_radius=10, depth=6),
+                dict(mouth_radius=15, nose_radius=10, depth=6, **({"vent_radius": 1} if bottom else {})),
                 (0, y, seat_z + 1.5 + 12 - 6),
             )
             seat(adapter, "fill-cap", "tapered-funnel-30x20x6")
+    if bottom:
+        return g, assembly
     z = g["outlet_lip_z"] + 5
     part(
         "overflow",
@@ -146,7 +151,7 @@ def build(manager, variant, overrides=None):
         "exit-screen",
         "outlet-screen",
         dict(radius=4.98, aperture=g["mesh_aperture"]),
-        (rb + (r - rb) * z / h + 6, 0, z),
+        (rb + (r - rb) * z / h + (6 if deck is not None else -w - 1), 0, z),
     )
     seat("overflow", "exit-screen", "outlet-screen-seat-10", bond=True)
     return g, assembly

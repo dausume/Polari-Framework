@@ -52,6 +52,10 @@ SEED_POT_FLOW_VARIANTS = [
         0.92,
         0.12,
     ),
+    variant("aqueduct-surface-entry", "Aqueduct • surface inlet and low soil outlet",
+            "surface-through", ["aqueduct"], 0.92, 0.08),
+    variant("aqueduct-buried-entry", "Aqueduct • buried inlet and low soil outlet",
+            "buried-through", ["aqueduct"], 0.55, 0.08),
     dict(
         variant(
             "open-manual-wick",
@@ -66,7 +70,7 @@ SEED_POT_FLOW_VARIANTS = [
     dict(
         variant(
             "open-manual-bottom-fed",
-            "Open soil • bottom-fed through a perforated soil pocket",
+            "Bottom-feed • manual fill beneath the soil plate",
             "soil-contact",
             ["manual"],
             0.10,

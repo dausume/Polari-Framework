@@ -41,6 +41,14 @@ def cavity_l(g, z0, z1):
     return math.pi * (z1 - z0) * (r0 * r0 + r0 * r1 + r1 * r1) / 3e6
 
 
+def hydraulic_family(feed):
+    if feed == "soil-contact":
+        return "bottom-feed"
+    if feed in ("surface-through", "buried-through"):
+        return "aqueduct"
+    return "wick-reservoir" if feed == "wick" else "top-fed-sump"
+
+
 def geometry(manager, variant, overrides=None):
     knobs = {k: getattr(variant, k) for k in KNOBS}
     if overrides is not None:
@@ -61,7 +69,7 @@ def geometry(manager, variant, overrides=None):
         or any(p not in ("manual", "tube", "aqueduct") for p in ports)
     ):
         raise ValueError("Use one or two manual, tube or aqueduct inlets.")
-    if variant.root_feed not in ("wick", "top", "soil-contact"):
+    if variant.root_feed not in ("wick", "top", "soil-contact", "surface-through", "buried-through"):
         raise ValueError("Unknown root feed.")
     source = named(manager, "PotDefinition", variant.pot_name)
     from aquaponics.custom.pot_geometry import pot_core_dimensions, validate_pot
@@ -81,14 +89,24 @@ def geometry(manager, variant, overrides=None):
         and 3 <= b < h / 4
     ):
         raise ValueError("Vessel dimensions outside this hardware family.")
+    bottom = variant.root_feed == "soil-contact"
+    if bottom and overrides and {"inlet_fraction", "outlet_fraction"} & overrides.keys():
+        raise ValueError("Bottom-feed geometry uses a closed distribution chamber.")
     weir = b + (h - b) * outlet
     tip = b + (h - b) * inlet
-    deck = weir + 12
+    deck = b + 6 if bottom else weir + 12
+    if bottom:
+        tip = b + 2
     media_top = h - 32
+    through = hydraulic_family(variant.root_feed) == "aqueduct"
+    if through and not b + 3 < weir < min(tip - 10, media_top - 10):
+        raise ValueError("The screened outlet must be in soil below the inlet.")
+    if variant.root_feed == "buried-through" and tip >= media_top:
+        raise ValueError("Buried inlet must terminate inside the soil.")
     if (
         deck + 20 >= media_top
-        or (variant.root_feed != "top" and not b + 3 <= tip < weir)
-        or (variant.root_feed == "top" and not media_top + 3 < tip < h - 2)
+        or (variant.root_feed == "wick" and not b + 3 <= tip < weir)
+        or (variant.root_feed in ("top", "surface-through") and not media_top + 3 < tip < h - 2)
     ):
         raise ValueError(
             "Feed termination must reach the sump for bottom feeding, or clear the medium for top feeding."
@@ -120,18 +138,13 @@ def geometry(manager, variant, overrides=None):
         feed_y=feeds,
         feed=variant.root_feed,
         inlet_z=tip,
-        outlet_lip_z=weir,
-        outlet_bore=10.0,
-        deck_z=deck,
+        **({} if bottom else {"outlet_lip_z": weir, "outlet_bore": 10.0}),
+        **({"soil_base_z": b} if through else {"deck_z": deck}),
         media_top=media_top,
         **(
-            {"soil_pocket": {
-                "radius": round((min(r, rb) - w) * 0.24, 3),
-                "depth": deck - (b + 2),
-                "wall": 2.0,
-                "hole_radius": 1.0,
-            }}
-            if variant.root_feed == "soil-contact" else {"wick_diameter": wick}
+            {"distributor": {"holes": 12, "hole_radius": 1.5, "plate_mm": 3.0,
+                             "tube_bore_radius": 5.0, "tube_outer_radius": 8.0}}
+            if bottom else {"wick_diameter": wick}
         ),
         mesh_aperture=mesh,
         source_pot=source.name,

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 import json
-from aquaponics.custom.pot_flow_geometry import named, rows
+from aquaponics.custom.pot_flow_geometry import named, rows, geometry, hydraulic_family
 from moduleService.module_loading import feature_available
 from aquaponics.custom.tower_flow import compare, run
 import falcon
@@ -47,6 +47,7 @@ class PotFlowAPI:
             ("/variants/{name}", "assembly"),
             ("/variants/{name}/cad", "cad"),
             ("/variants/{name}/bench/{key}", "bench"),
+            ("/variants/{name}/soil-pulse", "soil_pulse"),
             ("/simulate", "simulate"),
             ("/compare", "compare"),
         ]:
@@ -74,6 +75,7 @@ class PotFlowAPI:
                     title=v.display_name,
                     pot=v.pot_name,
                     root_feed=v.root_feed,
+                    hydraulic_model=hydraulic_family(v.root_feed),
                     interfaces=json.loads(v.interfaces_json),
                 )
                 for v in rows(self.manager, "PotFlowVariant")
@@ -138,6 +140,17 @@ class PotFlowAPI:
             resp.media = action()
         except (ValueError, TypeError, KeyError, AttributeError) as exc:
             self.error(resp, exc)
+
+    def on_post_soil_pulse(self, req, resp, name):
+        from aquaponics.custom.soil_pulse import simulate
+        def solve():
+            spec = req.media
+            if not isinstance(spec, dict):
+                raise ValueError("A soil pulse scenario is required.")
+            g = geometry(self.manager, named(self.manager, "PotFlowVariant", name), spec.get("knobs"))
+            medium = named(self.manager, "SoilDefinition", spec["medium"])
+            return simulate(g, medium, spec)
+        self.answer(resp, solve)
 
     def on_post_simulate(self, req, resp):
         self.answer(resp, lambda: run(self.manager, req.media))

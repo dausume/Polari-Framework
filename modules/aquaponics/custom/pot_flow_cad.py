@@ -41,16 +41,19 @@ def component_shape(family, d):
             arm = Part.makeBox(18, rt - y, 3, App.Vector(-9, y, h - 3))
             lug = pad.fuse(arm).common(cone(rb, rt, h))
             body = body.fuse(lug).cut(cylinder(8.15, 3, y=y, z=h - 3))
-        shelf = cylinder(radius(d["deck"]) - w + 1, 2, z=d["deck"] - 2).cut(
-            cylinder(radius(d["deck"]) - w - 4, 2, z=d["deck"] - 2)
-        )
-        body = body.fuse(shelf)
+        if "deck" in d:
+            shelf = cylinder(radius(d["deck"]) - w + 1, 2, z=d["deck"] - 2).cut(
+                cylinder(radius(d["deck"]) - w - 4, 2, z=d["deck"] - 2)
+            )
+            body = body.fuse(shelf)
         for x, y in d.get("bolts", []):
             body = body.cut(
                 hex_face(14.5)
                 .extrude(App.Vector(0, 0, 8))
                 .translated(App.Vector(x, y, h - 7))
             )
+        if "overflow_z" not in d:
+            return body
         z = d["overflow_z"]
         bore = Part.makeCylinder(
             7.15, rt + rb, App.Vector(0, 0, z), App.Vector(1, 0, 0)
@@ -73,31 +76,17 @@ def component_shape(family, d):
         deck = cylinder(d["radius"], 3)
         if d["wick"]:
             deck = deck.cut(cylinder(d["wick"] / 2 + 0.15, 3))
+        distributor = d.get("distributor", {})
         for y in d["feed_y"]:
-            deck = deck.cut(cylinder(8.3, 3, y=y))
-        for i in range(12):
-            phi = 2 * math.pi * (i + 0.5) / 12
+            deck = deck.cut(cylinder(distributor.get("tube_outer_radius", 8.3), 3, y=y))
+        holes = distributor.get("holes", 12)
+        for i in range(holes):
+            phi = 2 * math.pi * (i + 0.5) / holes
             deck = deck.cut(
-                cylinder(
-                    1.5,
-                    3,
-                    0.78 * d["radius"] * math.cos(phi),
-                    0.78 * d["radius"] * math.sin(phi),
-                )
+                cylinder(distributor.get("hole_radius", 1.5), 3,
+                         0.78 * d["radius"] * math.cos(phi),
+                         0.78 * d["radius"] * math.sin(phi))
             )
-        if "soil_pocket" in d:
-            pocket = d["soil_pocket"]
-            r, depth, wall = (pocket[k] for k in ("radius", "depth", "wall"))
-            # A continuous column of planting medium fills this recess from above.
-            deck = deck.fuse(cylinder(r, depth, z=-depth))
-            deck = deck.cut(cylinder(r - wall, depth + 3 - wall, z=wall-depth))
-            holes = [(0, 0)] + [
-                (0.62 * r * math.cos(i * math.pi / 3), 0.62 * r * math.sin(i * math.pi / 3))
-                for i in range(6)
-            ]
-            for x, y in holes:
-                deck = deck.cut(cylinder(pocket["hole_radius"], wall, x, y, -depth))
-            deck = deck.removeSplitter()
         return deck
     if family == "capillary-wick":
         return cylinder(d["diameter"] / 2, d["length"])
@@ -110,9 +99,12 @@ def component_shape(family, d):
     if family == "tapered-fill-stopper":
         depth, radius = d["depth"], d["mouth_radius"]
         plug = cone(d["nose_radius"], radius, depth)
-        return plug.fuse(cylinder(radius + 3, 3, z=depth)).fuse(
+        stopper = plug.fuse(cylinder(radius + 3, 3, z=depth)).fuse(
             cylinder(5, 7, z=depth + 3)
         )
+        if "vent_radius" in d:
+            stopper = stopper.cut(cylinder(d["vent_radius"], depth + 10))
+        return stopper
     if family == "feed-tube":
         return ring(6, 5, 17).fuse(ring(10, 5, 2))
     if family == "feed-aqueduct":
