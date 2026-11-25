@@ -39,3 +39,5 @@ from objectTreeDecorators import treeObject, treeObjectInit
 from aquaponics.objects.pot._shared import HOLE_KINDS, IDEAL_SIDE_SEPARATION_DEG, MAX_ABS_ANGLE_DEG, MAX_WALL_THICKNESS_FRACTION, MIN_BASE_THICKNESS_MM, MIN_HOLE_DIAMETER_MM, MIN_OUTPUT_DOWNHILL_DEG, MIN_SIDE_SEPARATION_DEG, MIN_WALL_THICKNESS_MM, POT_SHAPES, RECOMMENDED_OUTPUT_DOWNHILL_DEG  # noqa: F401
 from aquaponics.objects.pot.PotDefinition import PotDefinition  # noqa: F401
 from aquaponics.objects.pot.PotHole import PotHole  # noqa: F401
+from aquaponics.objects.pot.PotFlowVariant import PotFlowVariant  # noqa: F401
+from aquaponics.objects.pot.PotFlowScenario import PotFlowScenario  # noqa: F401

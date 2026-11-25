@@ -1,6 +1,7 @@
 """Compile a bench design into occurrence-level join operations and nested composition nodes."""
 
 import json
+import math
 import re
 from .bench_catalog import METHODS
 from .chassis import process
@@ -56,7 +57,7 @@ def compile_design(catalog, design):
         return dict(ref=ref, kind="node" if ref in group_members else "component", quantity=1)
 
     for item in parts:
-        if not isinstance(item, dict) or set(item) != {"id", "part"}:
+        if not isinstance(item, dict) or set(item) - {"placement"} != {"id", "part"}:
             raise ValueError("Invalid part occurrence.")
         key = short_id(item.get("id"))
         if key in instances:
@@ -69,12 +70,43 @@ def compile_design(catalog, design):
         rows["PartComponentDefinition"].append(
             dict(name=component, display_name=catalog.summary(part)["name"], shape_units="mm")
         )
+        placement = item.get("placement")
+        if "placement" in item:
+            if not isinstance(placement, dict) or set(placement) != {
+                "origin",
+                "rotation",
+            }:
+                raise ValueError("Placement requires an origin and quaternion.")
+            for field, length in (("origin", 3), ("rotation", 4)):
+                coords = placement[field]
+                if (
+                    not isinstance(coords, list)
+                    or len(coords) != length
+                    or not all(
+                        type(v) in (float, int) and abs(v) < 1e9 and math.isfinite(v)
+                        for v in coords
+                    )
+                ):
+                    raise ValueError("Invalid placement coordinates.")
+            if not math.isclose(
+                sum(v * v for v in placement["rotation"]), 1, abs_tol=1e-6
+            ):
+                raise ValueError("Placement rotation must be a unit quaternion.")
         rows["MechPartInstance"].append(
             dict(
                 name=scope + "/part/" + key,
                 assembly_ref=scope,
                 variant_ref=part,
                 component_ref=component,
+                **(
+                    {
+                        "placement_json": json.dumps(
+                            {**placement, "placement_basis": "given"}
+                        )
+                    }
+                    if placement
+                    else {}
+                ),
             )
         )
     for index, step in enumerate(steps, 1):
@@ -155,6 +187,7 @@ def compile_design(catalog, design):
             "thread": "screw",
             "fit": "cylindrical",
             "seat": "grid",
+            "mount": "fixed",
             "mesh": "belt",
             "key": "slider",
             "slide": "slider",

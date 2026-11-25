@@ -946,7 +946,7 @@ class polariServer(treeObject):
             QualificationRelevanceVote,
             FactualClaim, AccuracyPolicy, BiasPolicy,
             CostCategory, SurvivalCostProfile,
-            PotDefinition, PotHole,
+            PotDefinition, PotHole, PotFlowVariant, PotFlowScenario,
             DeviceMaterialDefinition, PrinterAssemblyDefinition,
             WaxFeedstockDefinition, PrintConditionDefinition,
             # wp-r: geopolymer-wax-mold-reuse-cycles tracking.
@@ -3081,6 +3081,8 @@ class polariServer(treeObject):
             # before holes — holes reference their pot).
             ('PotDefinition', PotDefinition, SEED_POTS),
             ('PotHole', PotHole, SEED_POT_HOLES),
+            ('PotFlowVariant', PotFlowVariant, SEED_POT_FLOW_VARIANTS),
+            ('PotFlowScenario', PotFlowScenario, SEED_POT_FLOW_SCENARIOS),
             # aqp-2: species vocab before profiles; soils/waters
             # reference profiles.
             ('NutrientSpecies', NutrientSpecies,

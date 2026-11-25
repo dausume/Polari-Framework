@@ -21,7 +21,7 @@ _results = []
 # contract). sim-space-viewer (2026-07-14): the editor alone renders
 # nothing — this bare viewer is what actually shows the re-derived
 # scene next to it.
-REGISTERED_COMPONENTS = {'pot-geometry-editor', 'sim-space-viewer'}
+REGISTERED_COMPONENTS = {'pot-geometry-editor', 'sim-space-viewer', 'pot-flow-study'}
 
 
 def check(label, cond, extra=''):
@@ -40,7 +40,7 @@ def _component_names(page):
 if __name__ == '__main__':
     print('\nAquaponics pages\n')
     names = [p['name'] for p in SEED_AQUAPONICS_PAGE_DISPLAYS]
-    check('pot-geometry page seeded', names == ['pot-geometry'],
+    check('pot-geometry page seeded', names == ['pot-geometry', 'pot-flow'],
           f'names={names}')
     for page in SEED_AQUAPONICS_PAGE_DISPLAYS:
         json.loads(page['definition'])

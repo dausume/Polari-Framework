@@ -38,6 +38,8 @@ def construct_zones_endpoints(polServer):
 
 def construct_aquaponics_endpoints(polServer):
     manager = polServer.manager
+    from aquaponics.pot_flow_api import PotFlowAPI
+    PotFlowAPI(polServer)
     from aquaponics.pot_api import AquaponicsPotAPI
     aquaponicsPotEndpoint = AquaponicsPotAPI(
         polServer=polServer, manager=manager)

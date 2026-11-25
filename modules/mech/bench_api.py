@@ -7,6 +7,13 @@ from .custom import bench_store as store
 from .custom.chassis.process import replay
 
 
+def save_design(catalog, design, revision, definitions=()):
+    rows = compile_design(catalog, design)
+    process = process_plan(rows)
+    rev = store.save(design, rows, revision, definitions)
+    return {"revision": rev, "objects": rows, "process": process}
+
+
 class AssemblyBenchAPI:
     def __init__(self, polServer):
         self.manager = polServer.manager
@@ -25,7 +32,9 @@ class AssemblyBenchAPI:
             app.add_route(base + path, self, suffix=suffix)
 
     def catalog(self):
-        return Catalog(self.manager)
+        catalog = Catalog(self.manager)
+        store.restore_catalog(catalog)
+        return catalog
 
     @staticmethod
     def body(req):
@@ -124,9 +133,6 @@ class AssemblyBenchAPI:
             design = data.get("design")
             if not isinstance(design, dict) or design.get("id") != short_id(key):
                 raise ValueError("Assembly identity mismatch.")
-            rows = compile_design(self.catalog(), design)
-            process = process_plan(rows)
-            rev = store.save(design, rows, data.get("revision"))
-            resp.media = {"revision": rev, "objects": rows, "process": process}
+            resp.media = save_design(self.catalog(), design, data.get("revision"))
         except (TypeError, ValueError) as e:
             self.fail(resp, e)

@@ -60,7 +60,9 @@
       "objects/vermicompost/VermicompostProfile",
       "objects/vermicompost/_shared",
       "objects/water_batch/WaterBatchSchedule",
-      "objects/water_batch/_shared"
+      "objects/water_batch/_shared",
+      "objects/pot/PotFlowVariant",
+      "objects/pot/PotFlowScenario"
     ],
     "basis": [
       "atmosphere_basis",
@@ -87,7 +89,8 @@
       "pot_system_api",
       "vermicompost_api",
       "water_batch_api",
-      "water_level_api"
+      "water_level_api",
+      "pot_flow_api"
     ],
     "seed": [
       "atmosphere_seed",
@@ -101,7 +104,8 @@
       "pot_seed",
       "pot_system_seed",
       "vermicompost_seed",
-      "water_batch_seed"
+      "water_batch_seed",
+      "pot_flow_seed"
     ],
     "page": [
       "aquaponics_page"
@@ -122,7 +126,8 @@
       "system_selftest",
       "vermicompost_selftest",
       "water_batch_selftest",
-      "water_level_selftest"
+      "water_level_selftest",
+      "pot_flow_selftest"
     ],
     "custom": [
       "custom/atmosphere_analysis",
@@ -135,7 +140,11 @@
       "custom/plant_skeleton",
       "custom/pot_geometry",
       "custom/vermicompost_analysis",
-      "custom/water_level"
+      "custom/water_level",
+      "custom/pot_components",
+      "custom/tower_flow",
+      "custom/pot_flow_cad",
+      "custom/pot_flow_geometry"
     ]
   },
   "classes": [
@@ -169,14 +178,18 @@
     "StressResponseCurve",
     "VermicompostProfile",
     "WaterBatchSchedule",
-    "WaterDefinition"
+    "WaterDefinition",
+    "PotFlowVariant",
+    "PotFlowScenario"
   ],
   "imports": [
     [
       "aquaponics.pot_basis",
       [
         "PotDefinition",
-        "PotHole"
+        "PotHole",
+        "PotFlowVariant",
+        "PotFlowScenario"
       ]
     ],
     [
@@ -341,6 +354,13 @@
       [
         "SEED_AQUAPONICS_PAGE_DISPLAYS"
       ]
+    ],
+    [
+      "aquaponics.pot_flow_seed",
+      [
+        "SEED_POT_FLOW_VARIANTS",
+        "SEED_POT_FLOW_SCENARIOS"
+      ]
     ]
   ],
   "endpoints": "polariApiServer.module_endpoints:construct_aquaponics_endpoints",
@@ -366,7 +386,8 @@
     "system_selftest",
     "vermicompost_selftest",
     "water_batch_selftest",
-    "water_level_selftest"
+    "water_level_selftest",
+    "pot_flow_selftest"
   ],
   "security": {
     "profile": "web-app",

@@ -75,4 +75,15 @@ SEED_AQUAPONICS_PAGE_DISPLAYS = [
             ],
         }]}),
     },
+    {
+        'name': 'pot-flow', 'description': 'Compare planted tower scenarios and open a pot in the Assembly Bench.',
+        'source_class': 'PotFlowVariant', 'isPage': True, 'pageRoute': 'pot-flow',
+        'linkedSolutions': '[]',
+        'definition': json.dumps({'rows': [{
+            'index': 0, 'rowSegments': 12, 'autoHeight': True,
+            'items': [{'id': 'pot-flow-study', 'index': 0, 'type': 'component',
+                       'rowSegmentsUsed': 12, 'visible': True,
+                       'componentProps': {'componentName': 'pot-flow-study', 'inputs': {}}}],
+        }]}),
+    },
 ]

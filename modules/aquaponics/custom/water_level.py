@@ -113,12 +113,15 @@ def _evaporation_rate_ml_hr(vpd_kpa, surface_area_m2):
     return l_per_day * 1000.0 / 24.0
 
 
-def _transpiration_rate_ml_hr(vpd_kpa, leaf_area_m2, stomatal_factor):
+def transpiration_rate_ml_hr(vpd_kpa, leaf_area_m2, stomatal_factor):
     mm_per_day = (TRANSPIRATION_MM_PER_DAY_PER_KPA * max(0.0, vpd_kpa)
                  * max(0.0, min(1.0, stomatal_factor)))
     l_per_day = mm_per_day * leaf_area_m2
     return l_per_day * 1000.0 / 24.0
 
+
+# Compatibility with earlier water-level diagnostics.
+_transpiration_rate_ml_hr = transpiration_rate_ml_hr
 
 def water_level_trajectory(manager, planting_name, hours,
                            sample_hours=1.0, water_name_override=None):
@@ -186,7 +189,7 @@ def water_level_trajectory(manager, planting_name, hours,
         drain_ml_hr = (drain_result.get('outflowRateMlS', 0.0) * 3600.0
                        if drain_result.get('ok') else 0.0)
         evap_ml_hr = _evaporation_rate_ml_hr(vpd_kpa, surface_area_m2)
-        transp_ml_hr = _transpiration_rate_ml_hr(
+        transp_ml_hr = transpiration_rate_ml_hr(
             vpd_kpa, leaf_area_m2, stomatal_factor)
         trajectory.append({
             'hours': round(t_hr, 2),

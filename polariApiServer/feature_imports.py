@@ -210,8 +210,9 @@ FEATURE_IMPORT_BLOCKS = (
     )),
     ('aquaponics', (
         ('aquaponics.pot_basis', (
-            'PotDefinition', 'PotHole',
+            'PotDefinition', 'PotHole', 'PotFlowVariant', 'PotFlowScenario',
         )),
+        ('aquaponics.pot_flow_seed', ('SEED_POT_FLOW_VARIANTS','SEED_POT_FLOW_SCENARIOS')),
         ('aquaponics.pot_seed', (
             'SEED_POTS', 'SEED_POT_HOLES',
         )),

@@ -101,6 +101,8 @@
    "custom/families/fixture_parts",
    "custom/bench_store",
    "custom/bench_design",
+   "custom/assembly_cad",
+   "custom/parametric_assembly",
    "custom/chassis/process",
    "custom/catalog_import",
    "custom/compatibility",

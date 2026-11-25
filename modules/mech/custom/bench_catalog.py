@@ -16,6 +16,7 @@ METHODS = {
     "pass": ("Pass through clearance hole", "none", True),
     "seat": ("Seat in grid", "groove", True),
     "fit": ("Fit shaft into bore", "none", True),
+    "mount": ("Seat mating surfaces", "none", True),
     "key": ("Seat keyed insert", "groove", True),
     "mesh": ("Mesh belt teeth", "groove", True),
     "bond": ("Adhesive bond", "adhesive", False),
@@ -110,6 +111,17 @@ def live_rows(manager, cls, seeds):
     return result
 
 
+def part_feature(part, tag, kind, key, role, **dimensions):
+    return dict(
+        name=f"{part}:{tag}",
+        variant_ref=part,
+        kind=kind,
+        key=key,
+        role=role,
+        dims_json=json.dumps(dimensions),
+    )
+
+
 class Catalog:
     def __init__(self, manager=None):
         self.parts = live_rows(manager, "MechPartVariant", SEED_PART_VARIANTS)
@@ -188,12 +200,13 @@ class Catalog:
         for values in PRESETS:
             self.add_fixture(dict(zip(PARAMETERS, values)))
 
+        for provide in getattr(manager, "_assembly_bench_providers", {}).values():
+            provide(self)
+
     def add_declared_pair(self, source, method, first, second):
         for part, role in [(first, "male"), (second, "socket")]:
-            name = f"{part}:{method}:{source}"
-            self.features[name] = dict(
-                name=name, variant_ref=part, kind=method, key=source, role=role, dims_json="{}"
-            )
+            feature = part_feature(part, f"{method}:{source}", method, source, role)
+            self.features[feature["name"]] = feature
 
     def add_part(self, part, name, family, dims, source):
         self.parts[part] = dict(
@@ -205,10 +218,8 @@ class Catalog:
         )
 
     def add_feature(self, part, kind, key, role, **dims):
-        name = part + ":" + kind
-        self.features[name] = dict(
-            name=name, variant_ref=part, kind=kind, key=key, role=role, dims_json=json.dumps(dims)
-        )
+        feature = part_feature(part, kind, kind, key, role, **dims)
+        self.features[feature["name"]] = feature
 
     def add_fixture(self, params):
         screw, insert = fixture_ids(params)
@@ -295,6 +306,8 @@ class Catalog:
         kinds = {a["kind"], b["kind"]}
         if a["kind"] == b["kind"] and a["kind"] in ("bond", "solder", "key"):
             return a["kind"]
+        if kinds == {"mount_face"}:
+            return "mount"
         if "thread" in kinds and kinds <= {"thread", "hole_pattern"}:
             if any(f["kind"] == "hole_pattern" and f["role"] == "socket" for f in (a, b)):
                 return "pass"

@@ -31,6 +31,10 @@ def database():
             db.execute(
                 "CREATE TABLE IF NOT EXISTS uses (part TEXT, design TEXT, occurrence TEXT, PRIMARY KEY(part, design, occurrence))"
             )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS generated_catalog "
+                "(kind TEXT, name TEXT, definition TEXT, PRIMARY KEY(kind,name))"
+            )
             yield db
     finally:
         db.close()
@@ -98,7 +102,16 @@ def load(key):
         )
 
 
-def save(design, objects, revision):
+def restore_catalog(catalog):
+    with database() as db:
+        for kind, name, definition in db.execute(
+            "SELECT kind,name,definition FROM generated_catalog"
+        ):
+            table = catalog.parts if kind == "MechPartVariant" else catalog.features
+            table.setdefault(name, json.loads(definition))
+
+
+def save(design, objects, revision, definitions=()):
     if type(revision) is not int or revision < 0:
         raise ValueError("Expected non-negative revision.")
     key = design["id"]
@@ -114,6 +127,11 @@ def save(design, objects, revision):
         )
         db.execute("DELETE FROM uses WHERE design=?", (key,))
         db.executemany(
-            "INSERT INTO uses VALUES (?,?,?)", [(p["part"], key, p["id"]) for p in design["parts"]]
+            "INSERT INTO uses VALUES (?,?,?)",
+            [(p["part"], key, p["id"]) for p in design["parts"]],
+        )
+        db.executemany(
+            "INSERT OR IGNORE INTO generated_catalog VALUES (?,?,?)",
+            [(kind, row["name"], json.dumps(row)) for kind, row in definitions],
         )
         return new

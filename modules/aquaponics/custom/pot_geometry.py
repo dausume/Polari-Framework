@@ -331,3 +331,57 @@ def generate_holes(pot, n_pairs=1, input_diameter_mm=10.0,
     place('output', n_pairs, 180.0, out_h, output_diameter_mm,
           output_downhill_deg)
     return specs
+
+
+def pot_core_dimensions(pot, scale=1.0):
+    """The pot's derived geometry (clamped thickness, wall z-range,
+    inner/outer radii at the wall's bottom/top) — everything BOTH
+    pot_shape_from_definition (wall/bottom) and soil_modify's
+    soil_shape_from_definition (soil, which must sit exactly on the
+    same floor and never poke past the same inner wall) need. A single
+    source for this so the two can never compute a different floor/
+    radius for what is physically the same interior."""
+    H = _f(pot, 'height_mm', 250.0) * scale / 10.0
+    base_r = _f(pot, 'outer_base_diameter_mm', 200.0) * scale / 20.0   # dia→r, mm→cm
+    top_r = _f(pot, 'outer_top_diameter_mm', 200.0) * scale / 20.0
+    # Scan-region sizing ONLY (see _quadric_bounds_json) — kept TIGHT
+    # (no padding, matching how the old primitive-family bounds worked:
+    # rad = max(base_r, top_r), exactly). A thin wall (~mm) is a small
+    # fraction of the pot's own radius; padding this out further starves
+    # _grid_properties' fixed grid-cell count and can silently zero out
+    # the reported volume (found live: 0.0 cm³ with a 3x+5cm pad, fixed
+    # by using the exact radius).
+    xy_cap = max(base_r, top_r)
+
+    wall_th_mm_raw = _f(pot, 'wall_thickness_mm', 8.0) * scale
+    base_th_mm_raw = _f(pot, 'base_thickness_mm', 12.0) * scale
+    wall_clamped = wall_th_mm_raw < MIN_WALL_THICKNESS_MM
+    base_clamped = base_th_mm_raw < MIN_BASE_THICKNESS_MM
+    wall_th = max(MIN_WALL_THICKNESS_MM, wall_th_mm_raw) / 10.0
+    base_th = max(MIN_BASE_THICKNESS_MM, base_th_mm_raw) / 10.0
+
+    def outer_radius_at(z):
+        frac = (z + H / 2.0) / H if H > 1e-9 else 0.0
+        return base_r + (top_r - base_r) * frac
+
+    wall_height = max(0.01, H - base_th)
+    wall_bottom_z = -H / 2.0 + base_th
+    wall_center_z = wall_bottom_z + wall_height / 2.0
+    wall_bottom_outer_r = outer_radius_at(wall_bottom_z)
+    wall_top_outer_r = top_r
+    wall_bottom_inner_r = max(0.01, wall_bottom_outer_r - wall_th)
+    wall_top_inner_r = max(0.01, wall_top_outer_r - wall_th)
+
+    return {
+        'H': H, 'base_r': base_r, 'top_r': top_r, 'xy_cap': xy_cap,
+        'wall_th_mm_raw': wall_th_mm_raw, 'base_th_mm_raw': base_th_mm_raw,
+        'wall_clamped': wall_clamped, 'base_clamped': base_clamped,
+        'wall_th': wall_th, 'base_th': base_th,
+        'outer_radius_at': outer_radius_at,
+        'wall_height': wall_height, 'wall_bottom_z': wall_bottom_z,
+        'wall_center_z': wall_center_z,
+        'wall_bottom_outer_r': wall_bottom_outer_r,
+        'wall_top_outer_r': wall_top_outer_r,
+        'wall_bottom_inner_r': wall_bottom_inner_r,
+        'wall_top_inner_r': wall_top_inner_r,
+    }

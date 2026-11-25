@@ -1,0 +1,254 @@
+"""Cross-module regression tests for sized assemblies and conservative nutrient/water replay."""
+
+import tempfile
+import os
+from unittest.mock import patch
+from types import SimpleNamespace as Row
+import unittest
+import falcon
+from falcon.testing import TestClient
+
+from aquaponics.pot_seed import SEED_POTS, SEED_POT_HOLES
+from aquaponics.pot_flow_seed import SEED_POT_FLOW_VARIANTS, SEED_POT_FLOW_SCENARIOS
+from aquaponics.plant_seed import SEED_PLANTS, SEED_PLANT_PARTS
+from aquaponics.media_seed import SEED_NUTRIENT_PROFILES, SEED_SOILS, SEED_WATERS
+from aquaponics.pot_flow_api import PotFlowAPI, hardware
+from aquaponics.custom.tower_flow import run, compare
+from moduleService.module_loading import feature_available
+
+
+def fixture():
+    groups = dict(
+        PotDefinition=SEED_POTS,
+        PotHole=SEED_POT_HOLES,
+        PotFlowVariant=SEED_POT_FLOW_VARIANTS,
+        PotFlowScenario=SEED_POT_FLOW_SCENARIOS,
+        PlantPart=SEED_PLANT_PARTS,
+        PlantDefinition=SEED_PLANTS,
+        NutrientProfile=SEED_NUTRIENT_PROFILES,
+        SoilDefinition=SEED_SOILS,
+        WaterDefinition=SEED_WATERS,
+    )
+    return Row(
+        objectTables={
+            cls: {r["name"]: Row(**r) for r in data} for cls, data in groups.items()
+        }
+    )
+
+
+def example(variant="dual-top"):
+    return dict(
+        hours=72,
+        step_minutes=30,
+        network="cascade",
+        tier_spacing_mm=500,
+        initial_root_fraction=0.15,
+        tiers=[
+            dict(plant=p, variant=variant)
+            for p in ["sweet-basil", "dwarf-pepper", "sweet-basil"]
+        ],
+        sources=[
+            dict(
+                water="hydroponic-reservoir",
+                source_surface_z_mm=1600,
+                duration_hours=3,
+                capacity_l=12,
+                dose_l=3,
+                interval_hours=12,
+                port=0,
+                interface="tube",
+            ),
+            dict(
+                water="tilapia-aquaponic-loop",
+                source_surface_z_mm=1600,
+                duration_hours=2,
+                capacity_l=9,
+                dose_l=2.2,
+                interval_hours=12,
+                start_hour=6,
+                port=1,
+                interface="aqueduct",
+            ),
+        ],
+    )
+
+
+class PotFlowTests(unittest.TestCase):
+    def setUp(self):
+        gate = patch("aquaponics.pot_flow_api.feature_available", return_value=True)
+        gate.start()
+        self.addCleanup(gate.stop)
+        self.manager = fixture()
+        app = falcon.App()
+        PotFlowAPI(Row(manager=self.manager, falconServer=app))
+        self.client = TestClient(app)
+        self.base = "/api/aquaponics/pot-flow"
+
+    @unittest.skipUnless(feature_available("mech"), "requires mech")
+    def test_each_family_uses_real_bench_compiler(self):
+        from mech.custom.bench_catalog import Catalog
+        from mech.custom.bench_design import compile_design
+        from mech.custom.chassis.process import replay
+
+        cat = Catalog(self.manager)
+        for v in SEED_POT_FLOW_VARIANTS:
+            doc = self.client.simulate_get(self.base + "/variants/" + v["name"])
+            self.assertEqual(doc.status_code, 200, doc.text[:400])
+            data = doc.json
+            rows = compile_design(cat, data["design"])
+            self.assertEqual(
+                rows["MechPartInstance"], data["objects"]["MechPartInstance"]
+            )
+            self.assertEqual(
+                len(rows["RoutingOperation"]), len(rows["MechPartInstance"]) - 1
+            )
+            self.assertTrue(
+                all(
+                    not s["physical_completion_verified"]
+                    for s in replay(data["process"])["states"]
+                )
+            )
+            self.assertTrue(
+                any(
+                    "printed-screw~10" in row["variant_ref"]
+                    for row in rows["MechPartInstance"]
+                )
+            )
+            self.assertEqual(
+                rows["MechAssembly"][0]["node_ref"],
+                rows["RoutingOperation"][-1]["join_output_node_ref"],
+            )
+            macro = self.client.simulate_get(
+                self.base + "/variants/" + v["name"] + "/cad"
+            )
+            self.assertEqual(macro.status_code, 200, macro.text[:300])
+            compile(macro.text, "download.FCMacro", "exec")
+
+    @unittest.skipUnless(feature_available("mech"), "requires mech")
+    def test_growth_and_shared_parts(self):
+        g, a = hardware(self.manager, "dual-top")
+        h, b = hardware(self.manager, "dual-top", {"size_scale": 1.2})
+        self.assertAlmostEqual(h["height"], 1.2 * g["height"])
+        self.assertNotEqual(a.design["id"], b.design["id"])
+        defs = lambda plan: {p["id"]: p["part"] for p in plan.design["parts"]}
+        self.assertNotEqual(defs(a)["lid"], defs(b)["lid"])
+        self.assertEqual(defs(a)["knob-0"], defs(b)["knob-0"])
+        self.assertEqual(
+            next(
+                o["placement"]["origin"][2]
+                for o in a.design["parts"]
+                if o["id"] == "lid"
+            ),
+            g["height"] + 1,
+        )
+        self.assertEqual(
+            next(
+                o["placement"]["origin"][2]
+                for o in b.design["parts"]
+                if o["id"] == "lid"
+            ),
+            h["height"] + 1,
+        )
+        with self.assertRaises(ValueError):
+            hardware(self.manager, "dual-top", {"inlet_fraction": 0.1})
+
+    @unittest.skipUnless(feature_available("mech"), "requires mech")
+    def test_saved_candidate_is_searchable_after_generator_changes(self):
+        from mech.bench_api import AssemblyBenchAPI
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, {"POLARI_ASSEMBLY_BENCH_DB": tmp + "/trial.sqlite"}),
+        ):
+            path = self.base + "/variants/manual-wick/bench/test-copy"
+            saved = self.client.simulate_post(path, json={"size_scale": 0.85})
+            self.assertEqual(saved.status_code, 200, saved.text[:300])
+            self.assertEqual(
+                self.client.simulate_post(path, json={"size_scale": 1}).status_code, 409
+            )
+            design = saved.json["design"]
+            app = falcon.App()
+            AssemblyBenchAPI(Row(manager=None, falconServer=app))
+            client = TestClient(app)
+            prefix = "/api/mech/assembly-bench"
+            self.assertEqual(
+                client.simulate_post(prefix + "/replay", json=design).status_code, 200
+            )
+            body = next(p["part"] for p in design["parts"] if p["id"] == "body")
+            inspected = client.simulate_get(prefix + "/parts/" + body).json
+            self.assertTrue(inspected["mates"])
+            self.assertEqual(inspected["used_by"][0]["id"], "test-copy")
+
+    def test_native_studies_and_independent_module_gate(self):
+        studies = self.client.simulate_get(self.base + "/scenarios").json["scenarios"]
+        self.assertEqual(len(studies), 3)
+        with patch("aquaponics.pot_flow_api.feature_available", return_value=False):
+            study = next(s for s in studies if s["name"] == "two-feed-return")
+            result = self.client.simulate_post(self.base + "/compare", json=study)
+            self.assertEqual(result.status_code, 200, result.text[:300])
+            self.assertEqual(
+                self.client.simulate_get(
+                    self.base + "/variants/manual-wick"
+                ).status_code,
+                503,
+            )
+        for candidate in result.json["ranked"]:
+            if "plants" in candidate["candidate"]:
+                self.assertEqual(
+                    [t["plant"] for t in candidate["result"]["tiers"]],
+                    candidate["candidate"]["plants"],
+                )
+        low = example()
+        low["sources"][0]["source_surface_z_mm"] = 0
+        self.assertEqual(
+            self.client.simulate_post(self.base + "/simulate", json=low).status_code,
+            400,
+        )
+
+    def test_species_and_water_balance(self):
+        for network in ("parallel", "cascade"):
+            for ret in (None, 0):
+                r = run(self.manager, dict(example(), network=network, return_to=ret))
+                self.assertLess(abs(r["water_residual_l"]), 1e-9)
+                self.assertLess(max(map(abs, r["nutrient_residual_mg"].values())), 1e-8)
+                for t in r["tiers"]:
+                    self.assertTrue(0 <= t["water_served"] <= 1.000001)
+                    self.assertGreaterEqual(min(t["nutrient_served"].values()), 0)
+                if ret == 0:
+                    self.assertLessEqual(
+                        r["source_remaining_l"][0],
+                        example()["sources"][0]["capacity_l"] + 1e-9,
+                    )
+
+    def test_control_and_ranking(self):
+        s = example()
+        for src in s["sources"]:
+            src["capacity_l"] = 0
+        s["initial_root_fraction"] = 0
+        dry = run(self.manager, s)
+        self.assertEqual(dry["worst_water"], 0)
+        self.assertEqual(dry["worst_nutrient"], 0)
+        s = example()
+        ranked = compare(
+            self.manager,
+            s,
+            [dict(variant="dual-top", knobs={"size_scale": k}) for k in (0.75, 1, 1.2)],
+        )
+        self.assertEqual(
+            ranked,
+            sorted(ranked, key=lambda r: r["result"]["worst_nutrient"], reverse=True),
+        )
+        s["sources"][1]["port"] = 0
+        self.assertEqual(
+            self.client.simulate_post(self.base + "/simulate", json=s).status_code, 400
+        )
+        self.assertEqual(
+            self.client.simulate_post(
+                self.base + "/simulate", json=dict(example(), tier_spacing_mm=10)
+            ).status_code,
+            400,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
