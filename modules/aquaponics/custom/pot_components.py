@@ -60,7 +60,8 @@ def build(manager, variant, overrides=None):
         dict(
             radius=deck_r,
             wick=g["wick_diameter"] if g["feed"] == "wick" else 0,
-            feed_y=feeds if g["feed"] == "wick" else [],
+            feed_y=feeds if g["feed"] != "top" else [],
+            **({"soil_pocket": g["soil_pocket"]} if "soil_pocket" in g else {}),
         ),
         (0, 0, deck),
     )

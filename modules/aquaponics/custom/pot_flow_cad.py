@@ -85,6 +85,19 @@ def component_shape(family, d):
                     0.78 * d["radius"] * math.sin(phi),
                 )
             )
+        if "soil_pocket" in d:
+            pocket = d["soil_pocket"]
+            r, depth, wall = (pocket[k] for k in ("radius", "depth", "wall"))
+            # A continuous column of planting medium fills this recess from above.
+            deck = deck.fuse(cylinder(r, depth, z=-depth))
+            deck = deck.cut(cylinder(r - wall, depth + 3 - wall, z=wall-depth))
+            holes = [(0, 0)] + [
+                (0.62 * r * math.cos(i * math.pi / 3), 0.62 * r * math.sin(i * math.pi / 3))
+                for i in range(6)
+            ]
+            for x, y in holes:
+                deck = deck.cut(cylinder(pocket["hole_radius"], wall, x, y, -depth))
+            deck = deck.removeSplitter()
         return deck
     if family == "capillary-wick":
         return cylinder(d["diameter"] / 2, d["length"])

@@ -50,6 +50,8 @@ def geometry(manager, variant, overrides=None):
     scale = bounded(knobs["size_scale"], 0.65, 1.6, "size_scale")
     inlet = bounded(knobs["inlet_fraction"], 0.03, 0.98, "inlet_fraction")
     outlet = bounded(knobs["outlet_fraction"], 0.06, 0.48, "outlet_fraction")
+    if variant.root_feed == "soil-contact" and overrides and "wick_diameter_mm" in overrides:
+        raise ValueError("This variant has no wick diameter.")
     wick = bounded(knobs["wick_diameter_mm"], 4, 24, "wick_diameter_mm")
     mesh = bounded(knobs["mesh_aperture_mm"], 0.1, 0.5, "mesh_aperture_mm")
     ports = json.loads(variant.interfaces_json)
@@ -59,7 +61,7 @@ def geometry(manager, variant, overrides=None):
         or any(p not in ("manual", "tube", "aqueduct") for p in ports)
     ):
         raise ValueError("Use one or two manual, tube or aqueduct inlets.")
-    if variant.root_feed not in ("wick", "top"):
+    if variant.root_feed not in ("wick", "top", "soil-contact"):
         raise ValueError("Unknown root feed.")
     source = named(manager, "PotDefinition", variant.pot_name)
     from aquaponics.custom.pot_geometry import pot_core_dimensions, validate_pot
@@ -85,20 +87,20 @@ def geometry(manager, variant, overrides=None):
     media_top = h - 32
     if (
         deck + 20 >= media_top
-        or (variant.root_feed == "wick" and not b + 3 <= tip < weir)
+        or (variant.root_feed != "top" and not b + 3 <= tip < weir)
         or (variant.root_feed == "top" and not media_top + 3 < tip < h - 2)
     ):
         raise ValueError(
-            "Feed termination must reach the sump for wicking, or clear the medium for top feeding."
+            "Feed termination must reach the sump for bottom feeding, or clear the medium for top feeding."
         )
     scope = getattr(variant, "cover_scope", "rim")
     if scope not in ("rim", "fill-tube"):
         raise ValueError("Unknown pot cover scope.")
     open_pot = scope == "fill-tube"
     if open_pot:
-        if ports != ["manual"] or variant.root_feed != "wick":
+        if ports != ["manual"] or variant.root_feed == "top":
             raise ValueError(
-                "The capped fill tube requires a manually filled wick reservoir."
+                "The capped fill tube requires a manually filled bottom reservoir."
             )
         offset = min(r, rb + (r - rb) * tip / h) - w - 13
     else:
@@ -122,7 +124,15 @@ def geometry(manager, variant, overrides=None):
         outlet_bore=10.0,
         deck_z=deck,
         media_top=media_top,
-        wick_diameter=wick,
+        **(
+            {"soil_pocket": {
+                "radius": round((min(r, rb) - w) * 0.24, 3),
+                "depth": deck - (b + 2),
+                "wall": 2.0,
+                "hole_radius": 1.0,
+            }}
+            if variant.root_feed == "soil-contact" else {"wick_diameter": wick}
+        ),
         mesh_aperture=mesh,
         source_pot=source.name,
         **({"cover_scope": scope} if open_pot else {}),

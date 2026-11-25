@@ -111,8 +111,15 @@ class PotFlowTests(unittest.TestCase):
             labels = {part["id"] for part in data["design"]["parts"]}
             if v.get("cover_scope") == "fill-tube":
                 self.assertTrue(
-                    {"fill-cap", "inlet-0", "wick", "exit-screen"} <= labels
+                    {"fill-cap", "inlet-0", "exit-screen"} <= labels
                 )
+                self.assertEqual("wick" in labels, v["root_feed"] == "wick")
+                if v["root_feed"] == "soil-contact":
+                    g = data["geometry"]
+                    pocket = g["soil_pocket"]
+                    floor = g["deck_z"] - pocket["depth"]
+                    self.assertLess(g["base"], floor)
+                    self.assertLess(floor + pocket["wall"], g["outlet_lip_z"])
                 self.assertTrue({"lid", "gasket", "collar"}.isdisjoint(labels))
                 self.assertLess(
                     data["geometry"]["inlet_z"], data["geometry"]["outlet_lip_z"]
