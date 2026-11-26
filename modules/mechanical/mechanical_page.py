@@ -13,13 +13,14 @@ actions through /executeSolutionStepped), like board's workbench page and mech's
   motion     motion cases with `Run` (`mech-run-motion-run`) and the runs they landed
   engines    this app's requires.engines, resolved on this instance
 
+Every table reads a row class through the generic CRUDE door; every button runs a seeded solution
+(mech-run-app-refresh, mech-run-design-check, mech-run-assembly-check, mech-run-motion-run). No custom door.
+
 Nothing on this page writes a design. Designs are made and saved on the Bench; this page reads them back.
 """
 from polariApiServer.module_pages_seed import _page, _row, _table, _tab
 
-_D = '{scope:design}'
-_REV = 'rev=r{scope:rev}'
-_DESIGN_Q = 'design=%s&%s' % (_D, _REV)
+_D = '{scope:design}'   # holds the selected design's check_key (design@r<revision>)
 _PICK = 'Pick a design in the table above.'
 
 
@@ -30,24 +31,28 @@ def _run(solution, label, params):
 
 def _checks_tab():
     return _tab('checks', 'Designs and checks', [
-        _row(0, [_table('mech-designs', 0, 12, 'Saved Bench designs - click one to check it', '',
-                        columns='name,revision,occurrences,joins,ground,ground_basis,planned_steps,mobility,dof_status,open',
-                        column_formats='open:view:/assembly-bench?design={id}',
-                        data_path='/api/mechanical/designs?' + _REV, select_field='id', select_scope='design',
-                        selected_value=_D, empty_text='No saved designs yet. Make one on the Assembly Bench.',
-                        description='One row per design saved on the Bench (any app may save one). Mobility is the '
-                                    'nominal count of free joint coordinates; open = edit it on the Bench.')], min_height=220),
-        _row(1, [_table('mech-design-checks', 0, 12, 'Checks', '', columns='check,result,detail,engine',
-                        data_path='/api/mechanical/design-checks?' + _DESIGN_Q, empty_text=_PICK,
+        _row(0, [_table('mech-designs', 0, 12, 'Saved Bench designs - click one to see its checks', 'MechDesignSummary',
+                        columns='display_name,revision,occurrences,joins,ground,ground_basis,planned_steps,mobility,'
+                                'dof_status,checked_at,design_ref',
+                        column_formats='design_ref:view:/assembly-bench?design={design_ref}',
+                        select_field='check_key', select_scope='design', selected_value=_D,
+                        row_action=_run('mech-run-design-check', 'Check', dict(design='{design_ref}')),
+                        empty_text='No checked designs yet. Make one on the Assembly Bench, then press Refresh above.',
+                        description='One row per design saved on the Bench (any app may save one). Check re-runs '
+                                    'every assembly engine on the design\'s current revision; older revisions keep '
+                                    'their results. Mobility is the nominal count of free joint coordinates '
+                                    '(-1 = refused).')], min_height=220),
+        _row(1, [_table('mech-design-checks', 0, 12, 'Checks', 'MechDesignCheck', columns='check,result,detail,engine',
+                        filter_field='check_key', filter_value=_D, empty_text=_PICK,
                         description='Every row names the engine that answered it. Planned and counted, never measured.')]),
-        _row(2, [_table('mech-design-steps', 0, 6, 'Planned join sequence', '',
+        _row(2, [_table('mech-design-steps', 0, 6, 'Planned join sequence', 'MechDesignStep',
                         columns='sequence,operation,method,summary,requires,status',
-                        data_path='/api/mechanical/design-steps?' + _DESIGN_Q, empty_text=_PICK,
+                        filter_field='check_key', filter_value=_D, empty_text=_PICK,
                         description='The Bench joins in order, replayed through the process planner. A gate without '
                                     'evidence refuses instead of passing.'),
-                 _table('mech-design-dof', 1, 6, 'Freedom per occurrence', '',
-                        columns='occurrence,part,ground,group,free,free_count,unintended',
-                        data_path='/api/mechanical/design-dof?' + _DESIGN_Q, empty_text=_PICK,
+                 _table('mech-design-dof', 1, 6, 'Freedom per occurrence', 'MechDesignFreedom',
+                        columns='occurrence,part,ground,rigid_group,free,free_count,unintended',
+                        filter_field='check_key', filter_value=_D, empty_text=_PICK,
                         description='Bodies fixed to each other share a rigid group. free = axes left relative to the ground.')],
              css_class='side-by-side'),
     ], description='Make or edit a design on the Assembly Bench; check it here.')
@@ -82,8 +87,9 @@ def _motion_tab():
 
 def _engines_tab():
     return _tab('engines', 'Engines', [
-        _row(0, [_table('mech-engines', 0, 12, 'Engines this app uses', '', columns='engine,kind,where,state,used_for',
-                        data_path='/api/mechanical/engines?' + _REV,
+        _row(0, [_table('mech-engines', 0, 12, 'Engines this app uses', 'MechAppEngine',
+                        columns='engine,kind,location,state,used_for,checked_at',
+                        empty_text='Press Refresh on the pieces table to resolve the engines on this instance.',
                         description='A worker runs on the isle and binds through EngineProviderBinding when deployed; '
                                     'a system engine is a binary probed on this host.')])])
 
@@ -93,9 +99,21 @@ SEED_MECHANICAL_PAGE_DISPLAYS = [_page(
     'Mechanical assembly: pick parts, put them together on the Bench, then check each saved design through the DOF '
     'count and the join sequence, run motion cases, and prepare displays. Everything here is nominal until measured.',
     'MechAssembly',
-    [_row(0, [_table('mech-pieces', 0, 12, 'The pieces of this app', '', columns='piece,what,count,counts,open',
-                     column_formats='open:view:{route}', data_path='/api/mechanical/pieces?' + _REV,
-                     description='Open a piece where it lives. Counts are live on this instance.')], min_height=200)],
+    [_row(0, [_table('mech-pieces', 0, 12, 'The pieces of this app', 'MechAppPiece', columns='title,what,count,count_key,route',
+                     column_formats='route:view:{route}',
+                     row_action=_run('mech-run-app-refresh', 'Refresh', {}),
+                     description='Open a piece where it lives. Refresh recounts every piece, resolves the engines and '
+                                 'summarises every saved design (-1 = not counted yet).')], min_height=200)],
     title='Mechanical assembly',
     tabs=[_checks_tab(), _fixtures_tab(), _motion_tab(), _engines_tab()],
     scope_query=['design'])]
+
+
+# Re-read the CRUDE tables after an engine solution changes rows (the shape /display/mech-rendering uses).
+import json as _json  # noqa: E402
+for _display in SEED_MECHANICAL_PAGE_DISPLAYS:
+    _definition = _json.loads(_display['definition'])
+    for _r in _definition['rows'] + [r for t in _definition.get('tabs') or [] for r in t['rows']]:
+        for _item in _r['items']:
+            _item['componentProps']['inputs']['refreshKey'] = '{scope:rev}'
+    _display['definition'] = _json.dumps(_definition)

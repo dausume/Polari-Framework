@@ -1454,7 +1454,9 @@ class polariServer(treeObject):
             RenderModeDefinition, RenderBenchmark, RenderSourceModel, RenderPartOverride, RenderControl, RenderCamera,
             RenderRecordingJob, RenderResourceBudget, RenderFidelityLevel, RenderAggregationPolicy, RenderSession,
             RenderPartAsset, RenderAssessment,
-            ShapeAnchor, AnchoredOffset]
+            ShapeAnchor, AnchoredOffset,
+            # the Mechanical assembly app's result rows (modules/mechanical, mech-run-app-refresh / mech-run-design-check)
+            MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom]
         # modsplit-1: each instance registers ONLY its assigned
         # modules' classes (POLARI_MODULES env; unset = all). Seeds,
         # CRUDE endpoints, and boot restore all key off the typing
@@ -3488,7 +3490,7 @@ class polariServer(treeObject):
           + list(TENSORMATH_SEED_PAIRS or []) + list(TENSORTREE_SEED_PAIRS or []) + list(COMPUTELOD_SEED_PAIRS or []) + list(MATHPROOFS_SEED_PAIRS or []) + list(BOARD_SEED_PAIRS or []) + list(INSTRUMENTS_SEED_PAIRS or []) + list(FIRMWAREFAULTS_SEED_PAIRS or []) + list(CMOD_SEED_PAIRS or []) + list(HAL_SEED_PAIRS or []) \
           + list(HWNOCODE_SEED_PAIRS or []) \
           + list(UNO_CORE_DEMO_SEED_PAIRS or []) \
-          + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) \
+          + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) + list(MECHANICAL_SEED_PAIRS or []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),
               ('SuitePart', SuitePart, SEED_PRINTING_PARTS or []),

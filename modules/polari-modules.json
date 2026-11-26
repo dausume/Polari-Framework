@@ -825,7 +825,7 @@
     "mathshapes"
    ],
    "wave": 4,
-   "description": "The mechanical assembly app as data: one manifest over mech (parts, generators, the Assembly Bench, DOF count and join-sequence replay, the 1-DOF motion engine, display and recording) and one front page, /display/mechanical, that takes each saved Bench design through those engines. Owns no rows; admitted from its polari-app.json (sap-3).",
+   "description": "The mechanical assembly app as data: one manifest over mech (parts, generators, the Assembly Bench, DOF count and join-sequence replay, the 1-DOF motion engine, display and recording) and one front page, /display/mechanical, that takes each saved Bench design through those engines. Owns only result rows written by its two engines (mech-run-app-refresh, mech-run-design-check); admitted from its polari-app.json (sap-3).",
    "tier": "optional"
   },
   "hal": {

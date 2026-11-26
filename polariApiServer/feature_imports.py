@@ -772,8 +772,12 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('mech.mech_visualization_page', ('SEED_MECH_RENDER_PAGE_DISPLAYS',)),
     )),
-    # the Mechanical assembly app (modules/mechanical): owns no rows, one page over mech
+    # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech
     ('mechanical', (
+        ('mechanical.mechanical_app_basis', (
+            'MechAppPiece', 'MechAppEngine', 'MechDesignSummary', 'MechDesignCheck', 'MechDesignStep', 'MechDesignFreedom',
+        )),
+        ('mechanical.mechanical_seed', ('MECHANICAL_SEED_PAIRS',)),
         ('mechanical.mechanical_page', ('SEED_MECHANICAL_PAGE_DISPLAYS',)),
     )),
     ('climate', (

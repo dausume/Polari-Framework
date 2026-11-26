@@ -7,7 +7,7 @@ closure, worker tiles, every page door registered), then takes one real Bench de
   manifest     validates and conforms (moduleService.manifests), declares only pieces that exist
   closure      every required module is present, and mech's own requires are inside this app's
   engines      the worker engine resolves to a catalog tile that provides it (islemesh, ea-0)
-  page         every table door is a route this app registers; every action names a solution mech seeds;
+  page         no table reads a custom door (every table is a row class); every action names a seeded solution;
                every class table names a class mech or this app's closure declares; the pieces' in-app routes
   round trip   a rack joint saved through the Bench's own door -> /designs, checks, steps, dof (mobility 2 with
                the default ground; a named ground is used and said so; a foreign ground is refused)
@@ -70,17 +70,19 @@ class PageTest(unittest.TestCase):
         MechanicalAppAPI(SimpleNamespace(manager=None, falconServer=app))
         self.router = app._router
 
-    def test_every_table_door_is_registered(self):
-        doors = [inputs.get('dataPath') for _, inputs in _items(_page()) if inputs.get('dataPath')]
-        self.assertGreaterEqual(len(doors), 5)
-        for door in doors:
-            path = door.split('?')[0]
-            self.assertTrue(path.startswith(BASE), door)
-            self.assertIsNotNone(self.router.find(path), 'page door %s is not a registered route' % path)
+    def test_no_table_reads_a_custom_door(self):
+        # Every table reads a row class through the generic CRUDE door (Dustin's rule: rows + no-code pages, no
+        # custom API). The old /api/mechanical/* doors stay registered (RoundTripTest) until they are ruled out.
+        items = list(_items(_page()))
+        self.assertTrue(items)
+        for item_id, inputs in items:
+            self.assertFalse(inputs.get('dataPath'), '%s reads a custom door %s' % (item_id, inputs.get('dataPath')))
+            self.assertTrue(inputs.get('className'), '%s names no row class' % item_id)
 
     def test_every_action_names_a_seeded_solution(self):
         from mech.mech_analysis_seed import SEED_MECH_SOLUTIONS
-        seeded = {s['name'] for s in SEED_MECH_SOLUTIONS}
+        from mechanical.mechanical_seed import SEED_MECH_APP_SOLUTIONS
+        seeded = {s['name'] for s in SEED_MECH_SOLUTIONS + SEED_MECH_APP_SOLUTIONS}
         actions = [inputs['rowAction'] for _, inputs in _items(_page()) if inputs.get('rowAction')]
         self.assertTrue(actions)
         for action in actions:
@@ -88,7 +90,7 @@ class PageTest(unittest.TestCase):
             self.assertIn(action['body_template']['solutionName'], seeded)
 
     def test_every_class_table_is_declared(self):
-        declared = set()
+        declared = set(manifest().get('classes') or [])
         for module in manifest()['requires']['modules']:
             declared |= set(manifests.load(module).get('classes') or [])
         classes = {inputs['className'] for _, inputs in _items(_page()) if inputs.get('className')}

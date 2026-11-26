@@ -3,7 +3,7 @@
  "id": "mechanical",
  "package": "mechanical",
  "title": "Mechanical assembly",
- "description": "The mechanical assembly app as data: one manifest naming the pieces that already exist in mech (the parts library and generators, the Assembly Bench, the DOF count and join-sequence replay, the 1-DOF motion engine, display and recording) and the engines they run on, plus one front page (/display/mechanical) that takes each saved Bench design through those engines and says which engine answered each check. It owns no rows and writes nothing: designs are made on the Bench, parts and runs stay mech's. Shaped after the Electronics app (ELECTRONICS_APP_PLAN.md): the app is the manifest, its pieces are the modules it requires.",
+ "description": "The mechanical assembly app as data: one manifest naming the pieces that already exist in mech (the parts library and generators, the Assembly Bench, the DOF count and join-sequence replay, the 1-DOF motion engine, display and recording) and the engines they run on, plus one front page (/display/mechanical) that takes each saved Bench design through those engines and says which engine answered each check. It owns only RESULT rows, written by its two engines (mech-run-app-refresh, mech-run-design-check) and read by the page through generic CRUDE tables; it never writes a design: designs are made on the Bench, parts and runs stay mech's. Shaped after the Electronics app (ELECTRONICS_APP_PLAN.md): the app is the manifest, its pieces are the modules it requires.",
  "version": "0.1.0",
  "kind": "official",
  "wave": 4,
@@ -59,8 +59,17 @@
   ]
  },
  "files": {
-  "objects": [],
-  "basis": [],
+  "objects": [
+   "objects/app/MechAppPiece",
+   "objects/app/MechAppEngine",
+   "objects/app/MechDesignSummary",
+   "objects/app/MechDesignCheck",
+   "objects/app/MechDesignStep",
+   "objects/app/MechDesignFreedom"
+  ],
+  "basis": [
+   "mechanical_app_basis"
+  ],
   "api": [
    "mechanical_api"
   ],
@@ -71,14 +80,43 @@
    "mechanical_page"
   ],
   "selftests": [
-   "mechanical_selftest"
+   "mechanical_selftest",
+   "mechanical_rows_selftest"
   ],
   "custom": [
-   "custom/design_checks"
+   "custom/design_checks",
+   "custom/app_engine"
+  ],
+  "seed": [
+   "mechanical_seed"
   ]
  },
- "classes": [],
+ "classes": [
+  "MechAppPiece",
+  "MechAppEngine",
+  "MechDesignSummary",
+  "MechDesignCheck",
+  "MechDesignStep",
+  "MechDesignFreedom"
+ ],
  "imports": [
+  [
+   "mechanical.mechanical_app_basis",
+   [
+    "MechAppPiece",
+    "MechAppEngine",
+    "MechDesignSummary",
+    "MechDesignCheck",
+    "MechDesignStep",
+    "MechDesignFreedom"
+   ]
+  ],
+  [
+   "mechanical.mechanical_seed",
+   [
+    "MECHANICAL_SEED_PAIRS"
+   ]
+  ],
   [
    "mechanical.mechanical_page",
    [
@@ -87,7 +125,7 @@
   ]
  ],
  "endpoints": "mechanical.mechanical_endpoints:construct_mechanical_endpoints",
- "seedPairs": null,
+ "seedPairs": "mechanical.mechanical_seed:MECHANICAL_SEED_PAIRS",
  "pages": [
   "mechanical.mechanical_page:SEED_MECHANICAL_PAGE_DISPLAYS"
  ],
@@ -95,7 +133,8 @@
  "featureModule": true,
  "coreRequired": false,
  "selftests": [
-  "mechanical_selftest"
+  "mechanical_selftest",
+  "mechanical_rows_selftest"
  ],
  "security": {
   "profile": "web-app",

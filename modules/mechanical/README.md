@@ -2,7 +2,7 @@
 
 One manifest that names the pieces `mech` already has and the engines they run on, plus one front page. It is
 shaped after the Electronics app (`AI-Notes/plans/ELECTRONICS_APP_PLAN.md`): the app is the manifest; its pieces are
-the modules it requires. It owns no rows and writes nothing.
+the modules it requires. It owns only result rows (MechApp*, MechDesign*), written by its two engines and read by the page through generic CRUDE tables; it never writes a design.
 
 | piece | where it lives | owner |
 |---|---|---|
