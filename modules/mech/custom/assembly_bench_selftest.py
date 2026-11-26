@@ -42,6 +42,14 @@ def rack():
 
 
 class AssemblyBenchTest(unittest.TestCase):
+    #: the manager the Bench runs with; bench_rows_selftest reruns this whole suite with a stub object tree and
+    #: POLARI_BENCH_STORE=rows to prove the row store answers exactly like the SQLite one
+    STORE_ENV = {}
+
+    @staticmethod
+    def make_manager():
+        return None
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -49,11 +57,13 @@ class AssemblyBenchTest(unittest.TestCase):
             os.environ,
             POLARI_ASSEMBLY_BENCH_DB=str(Path(temp.name) / "bench.sqlite"),
             POLARI_MECHANICAL_LIBRARY_DIR="",
+            **self.STORE_ENV,
         )
         env.start()
         self.addCleanup(env.stop)
         app = falcon.App()
-        AssemblyBenchAPI(SimpleNamespace(manager=None, falconServer=app))
+        self.manager = self.make_manager()
+        AssemblyBenchAPI(SimpleNamespace(manager=self.manager, falconServer=app))
         self.client = TestClient(app)
 
     def compile(self, body):

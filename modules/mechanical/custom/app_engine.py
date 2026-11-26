@@ -37,8 +37,10 @@ def _g(row, key, default=None):
 
 
 def _save(manager, cls, fields):
-    """Upsert one row by name. A real manager: the treeObject registers itself in objectTables on construction and
-    is persisted through manager.db; a SimpleNamespace stub manager (selftests) keeps plain dicts."""
+    """Create or update one row the Polari way: a new row is constructed with manager= (it registers itself in the
+    object tree), an existing one is updated through its attributes (the tree's tracked setter). Persistence is
+    Polari's: one schedule_persist per engine call (_persist), never a direct DB write. A SimpleNamespace stub
+    manager (selftests) keeps plain dicts."""
     table = _tables(manager).setdefault(cls.__name__, {})
     row = next((r for r in table.values() if _g(r, 'name') == fields['name']), None)
     if row is None:
@@ -53,10 +55,16 @@ def _save(manager, cls, fields):
                 row[k] = v
             else:
                 setattr(row, k, v)
-    db = getattr(manager, 'db', None)
-    if db is not None and hasattr(db, 'saveInstanceInDB'):
-        db.saveInstanceInDB(row)
     return row
+
+
+def _persist(manager, reason):
+    """ONE trailing persist per engine call through Polari's debounce (ledger section 51). Never raises."""
+    try:
+        from polariApiServer.persist_debounce import schedule_persist
+        schedule_persist(manager, reason=reason)
+    except Exception:                                      # noqa: BLE001 - a stub manager cannot persist
+        pass
 
 
 def revision_key(design, revision):
@@ -92,6 +100,7 @@ def refresh_app(manager, **_):
     designs = doors.design_rows(manager)
     for d in designs:
         _save(manager, rows.MechDesignSummary, _summary_fields(d, at))
+    _persist(manager, 'mech-app-refresh')
     return {'ok': True, 'pieces': len(pieces), 'engines': len(engines), 'designs': len(designs)}
 
 
@@ -105,7 +114,7 @@ def check_design(manager, design='', **_):
         return {'ok': False, 'refusal': 'Pick a design (design=<Bench design id>).'}
     key = short_id(design)
     try:
-        meta = next(d for d in store.saved() if d['id'] == key)
+        meta = next(d for d in store.saved(manager=manager) if d['id'] == key)
     except StopIteration:
         return {'ok': False, 'refusal': 'No saved design %r on this instance.' % design}
     try:
@@ -114,6 +123,7 @@ def check_design(manager, design='', **_):
         _save(manager, rows.MechDesignSummary, _summary_fields(
             {'id': key, 'name': meta['name'], 'revision': meta['revision'],
              'dof_status': 'does not compile: %s' % exc}, _now()))
+        _persist(manager, 'mech-design-check')
         return {'ok': False, 'refusal': 'Design %r does not compile: %s' % (key, exc)}
     at, rev = _now(), meta['revision']
     ck = revision_key(key, rev)
@@ -130,5 +140,6 @@ def check_design(manager, design='', **_):
         _save(manager, rows.MechDesignFreedom, dict(
             name=n, design_ref=key, check_key=ck, revision=rev, occurrence=f['occurrence'], part=f['part'], ground=f['ground'],
             rigid_group=f['group'], free=f['free'], free_count=f['free_count'], unintended=f['unintended']))
+    _persist(manager, 'mech-design-check')
     return {'ok': True, 'design': key, 'revision': rev, 'checks': len(design_checks.check_rows(result)),
             'mobility': result['dof'].get('assembly_mobility')}

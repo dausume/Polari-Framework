@@ -72,14 +72,17 @@
    "objects/visualization/RenderAggregationPolicy",
    "objects/visualization/RenderSession",
    "objects/visualization/RenderPartAsset",
-   "objects/visualization/RenderAssessment"
+   "objects/visualization/RenderAssessment",
+   "objects/bench/MechBenchDesign",
+   "objects/bench/MechBenchGeneratedPart"
   ],
   "basis": [
    "mech_catalog_basis",
    "mech_material_basis",
    "mech_assembly_basis",
    "mech_motion_basis",
-   "mech_visualization_basis"
+   "mech_visualization_basis",
+   "mech_bench_basis"
   ],
   "api": [
    "parametric_api",
@@ -93,7 +96,8 @@
    "mech_assembly_seed",
    "mech_motion_seed",
    "mech_analysis_seed",
-   "mech_visualization_seed"
+   "mech_visualization_seed",
+   "mech_bench_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
@@ -111,7 +115,8 @@
    "custom/families/analytic_profile_selftest",
    "custom/families/source_features_selftest",
    "custom/rendering_materials_selftest",
-   "custom/visualization/selftest"
+   "custom/visualization/selftest",
+   "custom/bench_rows_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -215,7 +220,8 @@
    "custom/visualization/engine",
    "custom/visualization/package_import",
    "custom/visualization/blender_worker",
-   "custom/blender/derive_display_level"
+   "custom/blender/derive_display_level",
+   "custom/bench_rows"
   ],
   "endpoints": [
    "mech_endpoints"
@@ -254,7 +260,9 @@
   "RenderAggregationPolicy",
   "RenderSession",
   "RenderPartAsset",
-  "RenderAssessment"
+  "RenderAssessment",
+  "MechBenchDesign",
+  "MechBenchGeneratedPart"
  ],
  "imports": [
   [
@@ -364,6 +372,13 @@
    [
     "SEED_MECH_RENDER_PAGE_DISPLAYS"
    ]
+  ],
+  [
+   "mech.mech_bench_basis",
+   [
+    "MechBenchDesign",
+    "MechBenchGeneratedPart"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
@@ -379,7 +394,8 @@
   "mech_assembly_selftest",
   "mech_motion_selftest",
   "mech_analysis_selftest",
-  "custom/visualization/selftest"
+  "custom/visualization/selftest",
+  "custom/bench_rows_selftest"
  ],
  "security": {
   "profile": "web-app",

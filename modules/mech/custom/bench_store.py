@@ -1,4 +1,12 @@
-"""Atomic design snapshots and a reverse occurrence index for the bench."""
+"""Atomic design snapshots and a reverse occurrence index for the bench.
+
+Two backends behind one set of functions (saved, used_by, live_fixture_ids, load, restore_catalog, save):
+  sqlite  this file's private SQLite store (the original; still the default)
+  rows    custom/bench_rows - MechBenchDesign / MechBenchGeneratedPart rows in the object tree (Polari persists them)
+Knob: POLARI_BENCH_STORE=sqlite|rows. `rows` needs the manager, so every function takes `manager=` and refuses
+honestly when rows is selected without one (never a silent fall-back to SQLite). Move an instance's existing designs
+with the mech-run-bench-import-sqlite solution before switching it to rows.
+"""
 
 import json
 import os
@@ -9,6 +17,50 @@ import sqlite3
 
 class RevisionConflict(ValueError):
     pass
+
+
+def backend():
+    value = (os.environ.get("POLARI_BENCH_STORE") or "sqlite").strip().lower()
+    if value not in ("sqlite", "rows"):
+        raise ValueError("POLARI_BENCH_STORE must be sqlite or rows, not %r." % value)
+    return value
+
+
+def _rows(manager):
+    if manager is None or getattr(manager, "objectTables", None) is None:
+        raise RuntimeError(
+            "POLARI_BENCH_STORE=rows needs the Polari manager (object tree); this caller passed none. "
+            "Pass manager=, or set POLARI_BENCH_STORE=sqlite.")
+    from mech.custom import bench_rows
+    return bench_rows
+
+
+def saved(manager=None):
+    return _rows(manager).saved(manager) if backend() == "rows" else _sqlite_saved()
+
+
+def used_by(part, manager=None):
+    return _rows(manager).used_by(manager, part) if backend() == "rows" else _sqlite_used_by(part)
+
+
+def live_fixture_ids(manager=None):
+    return _rows(manager).live_fixture_ids(manager) if backend() == "rows" else _sqlite_live_fixture_ids()
+
+
+def load(key, manager=None):
+    return _rows(manager).load(manager, key) if backend() == "rows" else _sqlite_load(key)
+
+
+def restore_catalog(catalog, manager=None):
+    if backend() == "rows":
+        return _rows(manager).restore_catalog(manager, catalog)
+    return _sqlite_restore_catalog(catalog)
+
+
+def save(design, objects, revision, definitions=(), manager=None):
+    if backend() == "rows":
+        return _rows(manager).save(manager, design, objects, revision, definitions)
+    return _sqlite_save(design, objects, revision, definitions)
 
 
 @contextmanager
@@ -40,14 +92,14 @@ def database():
         db.close()
 
 
-def saved():
+def _sqlite_saved():
     with database() as db:
         return [
             dict(r) for r in db.execute("SELECT id,name,revision FROM designs ORDER BY name,id")
         ]
 
 
-def used_by(part):
+def _sqlite_used_by(part):
     with database() as db:
         rows = db.execute(
             "SELECT d.id,d.name,d.body,u.occurrence FROM uses u JOIN designs d ON u.design=d.id "
@@ -83,14 +135,14 @@ def used_by(part):
         return result
 
 
-def live_fixture_ids():
+def _sqlite_live_fixture_ids():
     with database() as db:
         return [
             r[0] for r in db.execute("SELECT DISTINCT part FROM uses WHERE part GLOB 'printed-*~*'")
         ]
 
 
-def load(key):
+def _sqlite_load(key):
     with database() as db:
         row = db.execute("SELECT body,objects,revision FROM designs WHERE id=?", (key,)).fetchone()
         if row is None:
@@ -102,7 +154,7 @@ def load(key):
         )
 
 
-def restore_catalog(catalog):
+def _sqlite_restore_catalog(catalog):
     with database() as db:
         for kind, name, definition in db.execute(
             "SELECT kind,name,definition FROM generated_catalog"
@@ -111,7 +163,7 @@ def restore_catalog(catalog):
             table.setdefault(name, json.loads(definition))
 
 
-def save(design, objects, revision, definitions=()):
+def _sqlite_save(design, objects, revision, definitions=()):
     if type(revision) is not int or revision < 0:
         raise ValueError("Expected non-negative revision.")
     key = design["id"]
@@ -135,3 +187,9 @@ def save(design, objects, revision, definitions=()):
             [(kind, row["name"], json.dumps(row)) for kind, row in definitions],
         )
         return new
+
+
+def _sqlite_generated():
+    """(kind, name, definition_json) of every generated catalog entry in the SQLite store (bench_rows.import_sqlite)."""
+    with database() as db:
+        return [tuple(r) for r in db.execute("SELECT kind,name,definition FROM generated_catalog ORDER BY kind,name")]

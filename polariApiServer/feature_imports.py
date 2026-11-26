@@ -770,6 +770,8 @@ FEATURE_IMPORT_BLOCKS = (
             'RenderCamera', 'RenderRecordingJob', 'RenderResourceBudget', 'RenderFidelityLevel',
             'RenderAggregationPolicy', 'RenderSession', 'RenderPartAsset', 'RenderAssessment',
         )),
+        # the Assembly Bench store as rows (POLARI_BENCH_STORE=rows; custom/bench_rows)
+        ('mech.mech_bench_basis', ('MechBenchDesign', 'MechBenchGeneratedPart')),
         ('mech.mech_visualization_page', ('SEED_MECH_RENDER_PAGE_DISPLAYS',)),
     )),
     # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech

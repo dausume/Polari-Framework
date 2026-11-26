@@ -110,16 +110,21 @@ class PageTest(unittest.TestCase):
 
 class RoundTripTest(unittest.TestCase):
     """One design saved through the Bench's own PUT, read back through this app's doors."""
+    STORE_ENV = {}
+
+    @staticmethod
+    def make_manager():
+        return None
 
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         env = patch.dict(os.environ, POLARI_ASSEMBLY_BENCH_DB=str(Path(temp.name) / 'bench.sqlite'),
-                         POLARI_MECHANICAL_LIBRARY_DIR='')
+                         POLARI_MECHANICAL_LIBRARY_DIR='', **self.STORE_ENV)
         env.start()
         self.addCleanup(env.stop)
         app = falcon.App()
-        server = SimpleNamespace(manager=None, falconServer=app)
+        server = SimpleNamespace(manager=self.make_manager(), falconServer=app)
         AssemblyBenchAPI(server)
         MechanicalAppAPI(server)
         self.client = TestClient(app)

@@ -1453,7 +1453,7 @@ class polariServer(treeObject):
             MechLoadCase, MechMotionCase, MechMotionRun, MechMotionSimState, MechMotionVector,
             RenderModeDefinition, RenderBenchmark, RenderSourceModel, RenderPartOverride, RenderControl, RenderCamera,
             RenderRecordingJob, RenderResourceBudget, RenderFidelityLevel, RenderAggregationPolicy, RenderSession,
-            RenderPartAsset, RenderAssessment,
+            RenderPartAsset, RenderAssessment, MechBenchDesign, MechBenchGeneratedPart,
             ShapeAnchor, AnchoredOffset,
             # the Mechanical assembly app's result rows (modules/mechanical, mech-run-app-refresh / mech-run-design-check)
             MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom]

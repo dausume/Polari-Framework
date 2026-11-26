@@ -7,10 +7,10 @@ from .custom import bench_store as store
 from .custom.chassis.process import replay
 
 
-def save_design(catalog, design, revision, definitions=()):
+def save_design(catalog, design, revision, definitions=(), manager=None):
     rows = compile_design(catalog, design)
     process = process_plan(rows)
-    rev = store.save(design, rows, revision, definitions)
+    rev = store.save(design, rows, revision, definitions, manager=manager)
     return {"revision": rev, "objects": rows, "process": process}
 
 
@@ -33,7 +33,7 @@ class AssemblyBenchAPI:
 
     def catalog(self):
         catalog = Catalog(self.manager)
-        store.restore_catalog(catalog)
+        store.restore_catalog(catalog, manager=self.manager)
         return catalog
 
     @staticmethod
@@ -55,7 +55,7 @@ class AssemblyBenchAPI:
 
     def on_get_parts(self, req, resp):
         catalog = self.catalog()
-        for part in store.live_fixture_ids():
+        for part in store.live_fixture_ids(manager=self.manager):
             catalog.resolve(part)
         resp.media = {"parts": [catalog.summary(k) for k in catalog.parts]}
 
@@ -74,9 +74,9 @@ class AssemblyBenchAPI:
     def inspect(self, resp, part, drafts):
         try:
             catalog = self.catalog()
-            for key in store.live_fixture_ids() + drafts:
+            for key in store.live_fixture_ids(manager=self.manager) + drafts:
                 catalog.resolve(key)
-            resp.media = {**catalog.inspect(part), "used_by": store.used_by(part)}
+            resp.media = {**catalog.inspect(part), "used_by": store.used_by(part, manager=self.manager)}
         except ValueError as e:
             self.fail(resp, e)
 
@@ -115,11 +115,11 @@ class AssemblyBenchAPI:
             self.fail(resp, e)
 
     def on_get_designs(self, req, resp):
-        resp.media = {"designs": store.saved()}
+        resp.media = {"designs": store.saved(manager=self.manager)}
 
     def on_get_design(self, req, resp, key):
         try:
-            snapshot = store.load(short_id(key))
+            snapshot = store.load(short_id(key), manager=self.manager)
             resp.media = {**snapshot, "process": process_plan(snapshot["objects"])}
         except KeyError:
             resp.status = "404 Not Found"
@@ -133,6 +133,6 @@ class AssemblyBenchAPI:
             design = data.get("design")
             if not isinstance(design, dict) or design.get("id") != short_id(key):
                 raise ValueError("Assembly identity mismatch.")
-            resp.media = save_design(self.catalog(), design, data.get("revision"))
+            resp.media = save_design(self.catalog(), design, data.get("revision"), manager=self.manager)
         except (TypeError, ValueError) as e:
             self.fail(resp, e)

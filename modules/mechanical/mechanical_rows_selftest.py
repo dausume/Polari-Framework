@@ -39,19 +39,21 @@ def _rows_of(manager, cls, **match):
 
 
 class Harness(unittest.TestCase):
+    STORE_ENV = {}
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         env = patch.dict(os.environ, POLARI_ASSEMBLY_BENCH_DB=str(Path(temp.name) / 'bench.sqlite'),
-                         POLARI_MECHANICAL_LIBRARY_DIR='')
+                         POLARI_MECHANICAL_LIBRARY_DIR='', **self.STORE_ENV)
         env.start()
         self.addCleanup(env.stop)
         app = falcon.App()
-        server = SimpleNamespace(manager=None, falconServer=app)
+        self.mgr = SimpleNamespace(objectTables={})
+        server = SimpleNamespace(manager=self.mgr if self.STORE_ENV else None, falconServer=app)
         AssemblyBenchAPI(server)
         MechanicalAppAPI(server)
         self.client = TestClient(app)
-        self.mgr = SimpleNamespace(objectTables={})
 
     def save(self, body, revision=0):
         out = self.client.simulate_put('/api/mech/assembly-bench/designs/' + body['id'],

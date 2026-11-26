@@ -45,8 +45,8 @@ def manifest():
 def catalog(manager):
     """The Bench's catalog, built exactly as AssemblyBenchAPI builds it (live tables + restored fixtures)."""
     cat = Catalog(manager)
-    store.restore_catalog(cat)
-    for part in store.live_fixture_ids():
+    store.restore_catalog(cat, manager=manager)
+    for part in store.live_fixture_ids(manager=manager):
         cat.resolve(part)
     return cat
 
@@ -57,7 +57,7 @@ def _table_count(manager, cls):
 
 
 def counts(manager):
-    designs = store.saved()
+    designs = store.saved(manager=manager)
     try:
         from mech.custom.parametric_parts import family_schemas
         family_count = len(family_schemas())
@@ -100,8 +100,8 @@ def engine_rows(manager, which=shutil.which):
 
 def design_rows(manager):
     cat, out = catalog(manager), []
-    for d in store.saved():
-        snap = store.load(d['id'])
+    for d in store.saved(manager=manager):
+        snap = store.load(d['id'], manager=manager)
         try:
             out.append(design_checks.summary_row(d['id'], d['name'], d['revision'], design_checks.run(cat, snap['design'])))
         except ValueError as exc:   # a saved design the current catalog can no longer compile says so in its row
@@ -110,7 +110,7 @@ def design_rows(manager):
 
 
 def design_result(manager, key):
-    return design_checks.run(catalog(manager), store.load(short_id(key))['design'])
+    return design_checks.run(catalog(manager), store.load(short_id(key), manager=manager)['design'])
 
 
 class MechanicalAppAPI:

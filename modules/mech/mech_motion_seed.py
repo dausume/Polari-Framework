@@ -345,6 +345,7 @@ def mech_seed_pairs():
     from mech.mech_motion_basis import MechLoadCase, MechMotionCase, MechMotionRun, MechMotionSimState, MechMotionVector
     from mech.mech_analysis_seed import mech_analysis_seed_pairs
     from mech.mech_visualization_seed import visualization_seed_pairs
+    from mech.mech_bench_seed import bench_seed_pairs
     return [
         ('DimensionSource', DimensionSource, SEED_DIMENSION_SOURCES),
         ('MechPartFamily', MechPartFamily, SEED_PART_FAMILIES),
@@ -361,7 +362,7 @@ def mech_seed_pairs():
         ('MechMotionRun', MechMotionRun, []),            # made by run_polari, never seeded
         ('MechMotionSimState', MechMotionSimState, []),
         ('MechMotionVector', MechMotionVector, []),
-    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs()
+    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs()
 
 
 class _LazySeedPairs(list):

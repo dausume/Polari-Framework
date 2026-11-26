@@ -90,4 +90,4 @@ class ParametricAssembly:
             ("MechFeature", feature) for feature in self.interfaces.values()
         )
         design = dict(self.design, id=design_id)
-        return dict(design=design, **save_design(catalog, design, 0, definitions))
+        return dict(design=design, **save_design(catalog, design, 0, definitions, manager=manager))
