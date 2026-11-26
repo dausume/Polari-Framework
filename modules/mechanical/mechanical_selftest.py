@@ -110,7 +110,7 @@ class PageTest(unittest.TestCase):
 
 class RoundTripTest(unittest.TestCase):
     """One design saved through the Bench's own PUT, read back through this app's doors."""
-    STORE_ENV = {}
+    STORE_ENV = {'POLARI_BENCH_STORE': 'sqlite'}
 
     @staticmethod
     def make_manager():

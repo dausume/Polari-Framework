@@ -72,8 +72,12 @@ def bench_fixture(manager, params=None, **_):
         return _refuse(exc)
 
 
-def bench_compile(manager, design=None, **_):
+def bench_compile(manager, design=None, objects=None, **_):
+    """Compile a design, or - given the `objects` a saved design compiled to - plan those exactly as stored (what
+    the door's GET /designs/{key} returned beside the snapshot)."""
     try:
+        if isinstance(objects, dict) and objects:
+            return {'ok': True, 'objects': objects, 'process': process_plan(objects)}
         rows = compile_design(_catalog(manager), design)
         return {'ok': True, 'objects': rows, 'process': process_plan(rows)}
     except (ValueError, TypeError) as exc:

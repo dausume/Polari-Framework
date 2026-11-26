@@ -83,6 +83,26 @@ def _summary_fields(row, checked_at):
                 dof_status=row.get('dof_status', ''), physically_verified=False, checked_at=checked_at)
 
 
+def _catalog(manager):
+    from mech.custom.bench_analyses import _catalog as bench_catalog
+    return bench_catalog(manager)
+
+
+def _design_summaries(manager):
+    """Every saved Bench design (MechBenchDesign rows) with its check summary - design_rows of the old door, over
+    the object tree instead of the store."""
+    from mech.custom import bench_rows
+    cat, out = _catalog(manager), []
+    for d in bench_rows.saved(manager):
+        try:
+            out.append(design_checks.summary_row(d['id'], d['name'], d['revision'],
+                                                 design_checks.run(cat, bench_rows.load(manager, d['id'])['design'])))
+        except ValueError as exc:
+            out.append({'id': d['id'], 'name': d['name'], 'revision': d['revision'],
+                        'dof_status': 'does not compile: %s' % exc})
+    return out
+
+
 def refresh_app(manager, **_):
     """Pieces + engines + every design's summary, persisted. -> {ok, pieces, engines, designs}."""
     from mechanical import mechanical_api as doors      # the very functions the doors ran
@@ -97,7 +117,7 @@ def refresh_app(manager, **_):
         _save(manager, rows.MechAppEngine, dict(
             name=e['engine'], engine=e['engine'], kind=e['kind'], location=e['where'], state=e['state'],
             used_for=e['used_for'], checked_at=at))
-    designs = doors.design_rows(manager)
+    designs = _design_summaries(manager)
     for d in designs:
         _save(manager, rows.MechDesignSummary, _summary_fields(d, at))
     _persist(manager, 'mech-app-refresh')
@@ -107,18 +127,17 @@ def refresh_app(manager, **_):
 def check_design(manager, design='', **_):
     """One saved design through every assembly engine, persisted as rows. An unknown or uncompilable design is an
     honest refusal (ok False + why), never an exception and never a silent empty result."""
-    from mechanical import mechanical_api as doors
-    from mech.custom import bench_store as store
+    from mech.custom import bench_rows
     from mech.custom.bench_design import short_id
     if not design:
         return {'ok': False, 'refusal': 'Pick a design (design=<Bench design id>).'}
     key = short_id(design)
     try:
-        meta = next(d for d in store.saved(manager=manager) if d['id'] == key)
+        meta = next(d for d in bench_rows.saved(manager) if d['id'] == key)
     except StopIteration:
         return {'ok': False, 'refusal': 'No saved design %r on this instance.' % design}
     try:
-        result = doors.design_result(manager, key)
+        result = design_checks.run(_catalog(manager), bench_rows.load(manager, key)['design'])
     except ValueError as exc:
         _save(manager, rows.MechDesignSummary, _summary_fields(
             {'id': key, 'name': meta['name'], 'revision': meta['revision'],

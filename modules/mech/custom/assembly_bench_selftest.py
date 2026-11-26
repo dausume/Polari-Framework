@@ -44,7 +44,7 @@ def rack():
 class AssemblyBenchTest(unittest.TestCase):
     #: the manager the Bench runs with; bench_rows_selftest reruns this whole suite with a stub object tree and
     #: POLARI_BENCH_STORE=rows to prove the row store answers exactly like the SQLite one
-    STORE_ENV = {}
+    STORE_ENV = {'POLARI_BENCH_STORE': 'sqlite'}
 
     @staticmethod
     def make_manager():

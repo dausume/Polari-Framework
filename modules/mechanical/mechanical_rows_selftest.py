@@ -39,7 +39,8 @@ def _rows_of(manager, cls, **match):
 
 
 class Harness(unittest.TestCase):
-    STORE_ENV = {}
+    #: the app engine reads MechBenchDesign rows, so the doors it is compared with must read them too
+    STORE_ENV = {'POLARI_BENCH_STORE': 'rows'}
 
     def setUp(self):
         temp = TemporaryDirectory()

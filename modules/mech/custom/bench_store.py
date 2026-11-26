@@ -1,11 +1,12 @@
 """Atomic design snapshots and a reverse occurrence index for the bench.
 
 Two backends behind one set of functions (saved, used_by, live_fixture_ids, load, restore_catalog, save):
-  sqlite  this file's private SQLite store (the original; still the default)
-  rows    custom/bench_rows - MechBenchDesign / MechBenchGeneratedPart rows in the object tree (Polari persists them)
+  rows    custom/bench_rows - MechBenchDesign / MechBenchGeneratedPart rows in the object tree (Polari persists them);
+          the DEFAULT, so the doors, the mech-run-bench-* solutions and the Mechanical app all see the same designs
+  sqlite  this file's private SQLite store (the original; kept, selectable)
 Knob: POLARI_BENCH_STORE=sqlite|rows. `rows` needs the manager, so every function takes `manager=` and refuses
-honestly when rows is selected without one (never a silent fall-back to SQLite). Move an instance's existing designs
-with the mech-run-bench-import-sqlite solution before switching it to rows.
+honestly when rows is selected without one (never a silent fall-back to SQLite). An instance that saved designs in SQLite
+before this change moves them with the mech-run-bench-import-sqlite solution (idempotent).
 """
 
 import json
@@ -20,7 +21,7 @@ class RevisionConflict(ValueError):
 
 
 def backend():
-    value = (os.environ.get("POLARI_BENCH_STORE") or "sqlite").strip().lower()
+    value = (os.environ.get("POLARI_BENCH_STORE") or "rows").strip().lower()
     if value not in ("sqlite", "rows"):
         raise ValueError("POLARI_BENCH_STORE must be sqlite or rows, not %r." % value)
     return value

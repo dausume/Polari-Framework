@@ -230,7 +230,7 @@ class PotFlowTests(unittest.TestCase):
             )
             design = saved.json["design"]
             app = falcon.App()
-            AssemblyBenchAPI(Row(manager=None, falconServer=app))
+            AssemblyBenchAPI(Row(manager=self.manager, falconServer=app))  # one object tree, as on a server
             client = TestClient(app)
             prefix = "/api/mech/assembly-bench"
             self.assertEqual(
