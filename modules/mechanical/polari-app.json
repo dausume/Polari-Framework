@@ -1,0 +1,112 @@
+{
+ "schema": "polari-app/1",
+ "id": "mechanical",
+ "package": "mechanical",
+ "title": "Mechanical assembly",
+ "description": "The mechanical assembly app as data: one manifest naming the pieces that already exist in mech (the parts library and generators, the Assembly Bench, the DOF count and join-sequence replay, the 1-DOF motion engine, display and recording) and the engines they run on, plus one front page (/display/mechanical) that takes each saved Bench design through those engines and says which engine answered each check. It owns no rows and writes nothing: designs are made on the Bench, parts and runs stay mech's. Shaped after the Electronics app (ELECTRONICS_APP_PLAN.md): the app is the manifest, its pieces are the modules it requires.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "assembly",
+   "bench",
+   "parts",
+   "motion"
+  ],
+  "roles": [
+   "operators"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech",
+   "composition",
+   "mathshapes"
+  ],
+  "libraries": [],
+  "engines": [
+   {
+    "name": "cad",
+    "kind": "worker",
+    "tile": "cad-engines",
+    "placement": "any-member",
+    "note": "part generators and CAD preview/generate (mech parametric parts through mathshapes.cad_remote)"
+   },
+   {
+    "name": "freecad",
+    "kind": "system",
+    "probe": "freecadcmd",
+    "note": "the native relay for motion comparison and revision-bound FCStd review files (custom/freecad_motion, custom/freecad/*); never FEM (D-mxc-7)"
+   },
+   {
+    "name": "blender",
+    "kind": "system",
+    "probe": "blender",
+    "note": "display meshes, LOD derivation and recordings on a trusted worker host (custom/visualization/blender_worker); never simulation geometry"
+   }
+  ]
+ },
+ "files": {
+  "objects": [],
+  "basis": [],
+  "api": [
+   "mechanical_api"
+  ],
+  "endpoints": [
+   "mechanical_endpoints"
+  ],
+  "page": [
+   "mechanical_page"
+  ],
+  "selftests": [
+   "mechanical_selftest"
+  ],
+  "custom": [
+   "custom/design_checks"
+  ]
+ },
+ "classes": [],
+ "imports": [
+  [
+   "mechanical.mechanical_page",
+   [
+    "SEED_MECHANICAL_PAGE_DISPLAYS"
+   ]
+  ]
+ ],
+ "endpoints": "mechanical.mechanical_endpoints:construct_mechanical_endpoints",
+ "seedPairs": null,
+ "pages": [
+  "mechanical.mechanical_page:SEED_MECHANICAL_PAGE_DISPLAYS"
+ ],
+ "derivedSeeds": false,
+ "featureModule": true,
+ "coreRequired": false,
+ "selftests": [
+  "mechanical_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ }
+}

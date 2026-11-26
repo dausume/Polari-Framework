@@ -38,7 +38,7 @@ FEATURE_MODULES = frozenset({
     'iso', 'cicd', 'appstore', 'aquaponics', 'biomining', 'bizops', 'climate',
     'cntfet', 'collab', 'computerparts', 'computers', 'dmvdata',
     'electrodevice', 'gears', 'grpcbridge', 'household', 'hwdigital',
-    'mech',
+    'mech', 'mechanical',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',
@@ -97,6 +97,8 @@ FEATURE_REQUIRES = {
     'gears': ('mathshapes',),
     # mxc-1 (MECH_FREECAD_INTERCHANGE_PLAN): joints over composition's interfaces, shapes via mathshapes
     'mech': ('composition', 'mathshapes'),
+    # the Mechanical assembly app: one page over mech
+    'mechanical': ('mech', 'composition', 'mathshapes'),
     # mesh-1: the fit engine reads OrganModel rows.
     'meshassets': ('plant_morphology',),
     'mathshapes': ('aquaponics', 'plant_morphology'),

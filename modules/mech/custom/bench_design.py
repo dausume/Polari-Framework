@@ -19,8 +19,25 @@ def named(value):
     return value.strip()
 
 
+def ground_occurrence(design, occurrences):
+    """The fixed body the DOF count is relative to: the design's `ground` occurrence, else its first occurrence.
+
+    mech's dof_solver refuses an assembly with no ground_instance, so a design that does not name one still gets the first
+    occurrence; `ground_basis` says which of the two happened, so a page never presents the default as a choice."""
+    ground = design.get("ground")
+    if ground is None:
+        return next(iter(occurrences), None)
+    if short_id(ground) not in occurrences:
+        raise ValueError("The ground must be one of the design's occurrences.")
+    return ground
+
+
+def ground_basis(design):
+    return "named" if design.get("ground") is not None else "first-occurrence-default"
+
+
 def compile_design(catalog, design):
-    if not isinstance(design, dict) or set(design) != {"id", "name", "parts", "steps"}:
+    if not isinstance(design, dict) or set(design) - {"ground"} != {"id", "name", "parts", "steps"}:
         raise ValueError("Expected an assembly design.")
     scope = "bench-" + short_id(design.get("id"))
     title = named(design.get("name"))
@@ -255,7 +272,11 @@ def compile_design(catalog, design):
         rows["CompositionNode"].append(
             dict(name=root, display_name=title, members_json=json.dumps([member(r) for r in roots]))
         )
-    rows["MechAssembly"].append(dict(name=scope, display_name=title, kind="generic", node_ref=root))
+    ground = ground_occurrence(design, instances)
+    rows["MechAssembly"].append(
+        dict(name=scope, display_name=title, kind="generic", node_ref=root,
+             ground_instance=scope + "/part/" + ground if ground else "")
+    )
     rows["FunctionalPartDefinition"].append(dict(name=scope + "/function", display_name=title))
     rows["ConstructionVariantDefinition"].append(
         dict(

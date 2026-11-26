@@ -1443,7 +1443,18 @@ class polariServer(treeObject):
             # ucd-1: the uno-button-clock demo's own derived ledger row (SimRigTempDerived's sibling)
             ButtonClockDerived,
             # ucd-2: the UNO core demo's own readiness row — one per composed part + the composition's weakest-link status
-            DemoReadiness]
+            DemoReadiness,
+            # mxc-1/2/4 (MECH_FREECAD_INTERCHANGE_PLAN): mech's catalogue, materials, assemblies and motion rows, its
+            # display/recording rows (econ visualization), and mathshapes' ms-anchor rows - imported since dev-mech but
+            # never registered, so none of them came online
+            DimensionSource, MechPartFamily, MechPartVariant, MechFeature,
+            MechMaterialOption, MechMaterialPreference, RenderingMaterial,
+            MechAssembly, MechPartInstance, MechJoint, MechContact, MechConflict,
+            MechLoadCase, MechMotionCase, MechMotionRun, MechMotionSimState, MechMotionVector,
+            RenderModeDefinition, RenderBenchmark, RenderSourceModel, RenderPartOverride, RenderControl, RenderCamera,
+            RenderRecordingJob, RenderResourceBudget, RenderFidelityLevel, RenderAggregationPolicy, RenderSession,
+            RenderPartAsset, RenderAssessment,
+            ShapeAnchor, AnchoredOffset]
         # modsplit-1: each instance registers ONLY its assigned
         # modules' classes (POLARI_MODULES env; unset = all). Seeds,
         # CRUDE endpoints, and boot restore all key off the typing
@@ -2538,6 +2549,9 @@ class polariServer(treeObject):
              + (SEED_HWNOCODE_PAGE_DISPLAYS or [])
              # ucd-2: /display/uno-core-demo-readiness
              + (SEED_UNO_CORE_DEMO_PAGE_DISPLAYS or [])
+             # /display/mech-rendering (mech display and recording) + /display/mechanical (the Mechanical assembly app)
+             + (SEED_MECH_RENDER_PAGE_DISPLAYS or [])
+             + (SEED_MECHANICAL_PAGE_DISPLAYS or [])
              # ci-8: /display/cicd, cicd-stages, cicd-runs, cicd-releases
              + (SEED_CICD_PAGE_DISPLAYS or [])
              + (SEED_CNTFET_PAGE_DISPLAYS or [])
@@ -3474,6 +3488,7 @@ class polariServer(treeObject):
           + list(TENSORMATH_SEED_PAIRS or []) + list(TENSORTREE_SEED_PAIRS or []) + list(COMPUTELOD_SEED_PAIRS or []) + list(MATHPROOFS_SEED_PAIRS or []) + list(BOARD_SEED_PAIRS or []) + list(INSTRUMENTS_SEED_PAIRS or []) + list(FIRMWAREFAULTS_SEED_PAIRS or []) + list(CMOD_SEED_PAIRS or []) + list(HAL_SEED_PAIRS or []) \
           + list(HWNOCODE_SEED_PAIRS or []) \
           + list(UNO_CORE_DEMO_SEED_PAIRS or []) \
+          + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),
               ('SuitePart', SuitePart, SEED_PRINTING_PARTS or []),

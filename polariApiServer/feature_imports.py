@@ -538,6 +538,8 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_SHAPE_ANCHORS', 'SEED_ANCHORED_OFFSETS',
             # the engine as rows: analyses + one solution each
             'SEED_SHAPE_ANCHOR_ANALYSES', 'SEED_SHAPE_ANCHOR_SOLUTIONS',
+            # the rows above, as seed triples polariServer's seed_pairs actually applies
+            'SHAPE_ANCHOR_SEED_PAIRS',
         )),
         ('mathshapes.tower_basis', (
             'AquaponicTowerDefinition',
@@ -760,6 +762,19 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech.mech_analysis_seed', (
             'SEED_MECH_ANALYSES', 'SEED_MECH_SOLUTIONS',
         )),
+        # every mech seed (catalog, materials, assemblies, motion, analyses, visualization) as the triples seed_pairs applies
+        ('mech.mech_motion_seed', ('MECH_SEED_PAIRS',)),
+        # display and recording (econ, 2026-11-22): the Render* rows and /display/mech-rendering
+        ('mech.mech_visualization_basis', (
+            'RenderModeDefinition', 'RenderBenchmark', 'RenderSourceModel', 'RenderPartOverride', 'RenderControl',
+            'RenderCamera', 'RenderRecordingJob', 'RenderResourceBudget', 'RenderFidelityLevel',
+            'RenderAggregationPolicy', 'RenderSession', 'RenderPartAsset', 'RenderAssessment',
+        )),
+        ('mech.mech_visualization_page', ('SEED_MECH_RENDER_PAGE_DISPLAYS',)),
+    )),
+    # the Mechanical assembly app (modules/mechanical): owns no rows, one page over mech
+    ('mechanical', (
+        ('mechanical.mechanical_page', ('SEED_MECHANICAL_PAGE_DISPLAYS',)),
     )),
     ('climate', (
         ('climate.climate_basis', (

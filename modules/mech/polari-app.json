@@ -336,6 +336,12 @@
    ]
   ],
   [
+   "mech.mech_motion_seed",
+   [
+    "MECH_SEED_PAIRS"
+   ]
+  ],
+  [
    "mech.mech_visualization_basis",
    [
     "RenderModeDefinition",
@@ -351,13 +357,6 @@
     "RenderSession",
     "RenderPartAsset",
     "RenderAssessment"
-   ]
-  ],
-  [
-   "mech.mech_visualization_seed",
-   [
-    "SEED_RENDER_ANALYSES",
-    "SEED_RENDER_SOLUTIONS"
    ]
   ],
   [

@@ -505,6 +505,18 @@ def construct_suiteapps_endpoints(polServer):
     suiteAppsEndpoint = SuiteAppsAPI(polServer=polServer, manager=manager)
 
 
+def construct_mech_endpoints(polServer):
+    # mxc: parametric parts, implementation groups, categories and the Assembly Bench (/api/mech/*)
+    from mech.mech_endpoints import construct_mech_endpoints as construct
+    return construct(polServer)
+
+
+def construct_mechanical_endpoints(polServer):
+    # the Mechanical assembly app's read-only page doors (/api/mechanical/*)
+    from mechanical.mechanical_endpoints import construct_mechanical_endpoints as construct
+    return construct(polServer)
+
+
 def construct_uno_core_demo_endpoints(polServer):
     # ucd-2: GET /api/uno-core-demo/readiness
     manager = polServer.manager
@@ -627,6 +639,8 @@ MODULE_ENDPOINT_CONSTRUCTORS = {
     'hal': construct_hal_endpoints,
     'hwnocode': construct_hwnocode_endpoints,
     'uno_core_demo': construct_uno_core_demo_endpoints,
+    'mech': construct_mech_endpoints,
+    'mechanical': construct_mechanical_endpoints,
     'cicd': construct_cicd_endpoints,
     'printcam': construct_printcam_endpoints,
     'terms': construct_terms_endpoints,
