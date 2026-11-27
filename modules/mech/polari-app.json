@@ -74,7 +74,13 @@
    "objects/visualization/RenderPartAsset",
    "objects/visualization/RenderAssessment",
    "objects/bench/MechBenchDesign",
-   "objects/bench/MechBenchGeneratedPart"
+   "objects/bench/MechBenchGeneratedPart",
+   "objects/library/MechLibrarySource",
+   "objects/library/MechLibraryCategory",
+   "objects/library/MechLibrarySourcePart",
+   "objects/library/MechLibraryDefinition",
+   "objects/library/MechImplementationGroup",
+   "objects/library/MechImplementation"
   ],
   "basis": [
    "mech_catalog_basis",
@@ -82,7 +88,8 @@
    "mech_assembly_basis",
    "mech_motion_basis",
    "mech_visualization_basis",
-   "mech_bench_basis"
+   "mech_bench_basis",
+   "mech_library_basis"
   ],
   "api": [
    "parametric_api",
@@ -97,7 +104,8 @@
    "mech_motion_seed",
    "mech_analysis_seed",
    "mech_visualization_seed",
-   "mech_bench_seed"
+   "mech_bench_seed",
+   "mech_library_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
@@ -116,7 +124,8 @@
    "custom/families/source_features_selftest",
    "custom/rendering_materials_selftest",
    "custom/visualization/selftest",
-   "custom/bench_rows_selftest"
+   "custom/bench_rows_selftest",
+   "custom/library_rows_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -221,13 +230,16 @@
    "custom/visualization/package_import",
    "custom/visualization/blender_worker",
    "custom/blender/derive_display_level",
-   "custom/bench_rows"
+   "custom/bench_rows",
+   "custom/bench_analyses",
+   "custom/library_rows"
   ],
   "endpoints": [
    "mech_endpoints"
   ],
   "page": [
-   "mech_visualization_page"
+   "mech_visualization_page",
+   "mech_library_page"
   ]
  },
  "classes": [
@@ -262,7 +274,13 @@
   "RenderPartAsset",
   "RenderAssessment",
   "MechBenchDesign",
-  "MechBenchGeneratedPart"
+  "MechBenchGeneratedPart",
+  "MechLibrarySource",
+  "MechLibraryCategory",
+  "MechLibrarySourcePart",
+  "MechLibraryDefinition",
+  "MechImplementationGroup",
+  "MechImplementation"
  ],
  "imports": [
   [
@@ -379,11 +397,29 @@
     "MechBenchDesign",
     "MechBenchGeneratedPart"
    ]
+  ],
+  [
+   "mech.mech_library_basis",
+   [
+    "MechLibrarySource",
+    "MechLibraryCategory",
+    "MechLibrarySourcePart",
+    "MechLibraryDefinition",
+    "MechImplementationGroup",
+    "MechImplementation"
+   ]
+  ],
+  [
+   "mech.mech_library_page",
+   [
+    "SEED_MECH_LIBRARY_PAGE_DISPLAYS"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
  "seedPairs": "mech.mech_motion_seed:MECH_SEED_PAIRS",
  "pages": [
+  "mech.mech_library_page:SEED_MECH_LIBRARY_PAGE_DISPLAYS",
   "mech.mech_visualization_page:SEED_MECH_RENDER_PAGE_DISPLAYS"
  ],
  "derivedSeeds": false,
@@ -395,7 +431,8 @@
   "mech_motion_selftest",
   "mech_analysis_selftest",
   "custom/visualization/selftest",
-  "custom/bench_rows_selftest"
+  "custom/bench_rows_selftest",
+  "custom/library_rows_selftest"
  ],
  "security": {
   "profile": "web-app",

@@ -772,7 +772,11 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         # the Assembly Bench store as rows (POLARI_BENCH_STORE=rows; custom/bench_rows)
         ('mech.mech_bench_basis', ('MechBenchDesign', 'MechBenchGeneratedPart')),
+        # the parts library as rows (mech-run-library-refresh; custom/library_rows)
+        ('mech.mech_library_basis', ('MechLibrarySource', 'MechLibraryCategory', 'MechLibrarySourcePart',
+                                     'MechLibraryDefinition', 'MechImplementationGroup', 'MechImplementation')),
         ('mech.mech_visualization_page', ('SEED_MECH_RENDER_PAGE_DISPLAYS',)),
+        ('mech.mech_library_page', ('SEED_MECH_LIBRARY_PAGE_DISPLAYS',)),
     )),
     # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech
     ('mechanical', (

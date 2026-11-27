@@ -1,4 +1,10 @@
-"""Read-only implementation library and pinned native assets."""
+"""Read-only implementation library and pinned native assets.
+
+SUPERSEDED (2026-11-27): the parts library now lives on the object tree - MechLibrary* / MechImplementation* rows
+listed by mech-run-library-refresh, downloads through mech-run-library-definition / mech-run-library-asset
+(custom/library_rows), page /display/mech-library. custom/library_rows_selftest runs this door's suite unchanged
+against those analyses. Kept, still routed, until Dustin rules on removing it.
+"""
 import os
 from pathlib import Path
 from objectTreeDecorators import treeObject, treeObjectInit

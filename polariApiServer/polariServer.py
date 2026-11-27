@@ -1454,6 +1454,8 @@ class polariServer(treeObject):
             RenderModeDefinition, RenderBenchmark, RenderSourceModel, RenderPartOverride, RenderControl, RenderCamera,
             RenderRecordingJob, RenderResourceBudget, RenderFidelityLevel, RenderAggregationPolicy, RenderSession,
             RenderPartAsset, RenderAssessment, MechBenchDesign, MechBenchGeneratedPart,
+            MechLibrarySource, MechLibraryCategory, MechLibrarySourcePart, MechLibraryDefinition,
+            MechImplementationGroup, MechImplementation,
             ShapeAnchor, AnchoredOffset,
             # the Mechanical assembly app's result rows (modules/mechanical, mech-run-app-refresh / mech-run-design-check)
             MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom]
@@ -2553,6 +2555,7 @@ class polariServer(treeObject):
              + (SEED_UNO_CORE_DEMO_PAGE_DISPLAYS or [])
              # /display/mech-rendering (mech display and recording) + /display/mechanical (the Mechanical assembly app)
              + (SEED_MECH_RENDER_PAGE_DISPLAYS or [])
+             + (SEED_MECH_LIBRARY_PAGE_DISPLAYS or [])
              + (SEED_MECHANICAL_PAGE_DISPLAYS or [])
              # ci-8: /display/cicd, cicd-stages, cicd-runs, cicd-releases
              + (SEED_CICD_PAGE_DISPLAYS or [])
