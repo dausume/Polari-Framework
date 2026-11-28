@@ -1,0 +1,318 @@
+"""
+@module mech.custom.material_core
+
+mat-2 / mat-7 (MATERIALS_UNIFICATION_PLAN): mech contributes its materials to the ONE material model.
+
+* Every MechMaterialOption gets a core MaterialsScienceMaterial (kebab name in CORE_NAMES; its registry id and any
+  name other tables already use become aliases). Its properties_json becomes sections + values through the
+  materialsScience vocabulary. Its status, feedstocks, forms and realisation fill the environment and sourcing
+  sections. MechMaterialOption keeps only mech facets (roles, preferences) and now points at its core row through
+  msci_material_ref. properties_json stays as a mirror until the parity selftest has run long enough to retire it
+  (D-mat-5, Dustin's call).
+* NEW_MATERIALS adds the profile and fitting materials mech needs: wood/PP (item KH 8, anthracite finish), wood/PE
+  (item WFC 8), glass/PU pultruded (80/20 FRP), stainless 304 / 316L, aluminium 6060-T66 / 6063-T5/T6 / 6105-T5,
+  S235 / S355 / SPHC, PA6-GF30, and printed PLA / PETG by orientation. Every value names its basis: cited (source
+  given), knob (a stated assumption), derived (rule given), or a prior to verify (is_prior=True and a note).
+
+Seeds are produced here, from the frozen option seed, and upserted by name through mech's seed pairs.
+"""
+import json
+
+from materialsScience.material_view import basis_of, normalize_properties, section_seed_rows
+
+CORE_NAMES = {
+    'tpu_mdi': 'tpu-mdi', 'tpc_et': 'tpc-et', 'epdm_peroxide': 'epdm-peroxide-cured', 'cm': 'chlorinated-polyethylene-cm',
+    'natural_rubber': 'natural-rubber', 'silicone_vmq': 'silicone-vmq', 'aem': 'ethylene-acrylic-aem', 'neoprene_cr': 'neoprene-cr',
+    'sbr': 'sbr', 'nbr_hnbr': 'nbr-hnbr', 'acm': 'polyacrylate-acm', 'sebs_sbs': 'sebs-sbs', 'tpu_tdi': 'tpu-tdi', 'fkm': 'fkm',
+    'pla': 'pla', 'petg': 'petg', 'pp': 'polypropylene', 'uhmwpe': 'uhmwpe', 'pa66': 'pa66', 'pa6': 'pa6', 'pa11': 'pa11',
+    'peek': 'peek', 'pom': 'pom', 'abs': 'abs', 'pc_bpa': 'polycarbonate-bpa', 'pvc': 'pvc', 'ptfe': 'ptfe',
+    'birch_plywood': 'birch-plywood', 'mdf': 'mdf', 'al_6063': 'aluminium-6063', 'al_6061': 'aluminium-6061-t6',
+    'al_diecast': 'aluminium-diecast', 'steel_carbon': 'carbon-steel', 'stainless_a2_a4': 'stainless-304',
+    'brass_lead_free': 'brass-lead-free', 'brass_leaded': 'brass-leaded', 'zinc_alloy': 'zamak', 'ndfeb': 'ndfeb',
+    'glass_fibre_cord': 'glass-fibre', 'aramid_cord': 'aramid-fibre', 'steel_cord': 'steel-cord',
+    'zinc_trivalent': 'zinc-trivalent-plating', 'black_oxide': 'black-oxide', 'anodise': 'anodise', 'nitriding': 'nitriding',
+    'nickel_plating': 'nickel-plating', 'zinc_hexavalent': 'zinc-hexavalent-plating', 'hard_chrome': 'hard-chrome',
+    'cadmium_plating': 'cadmium-plating', 'accel_nitrosamine': 'accel-nitrosamine',
+    'accel_nitrosamine_safe': 'accel-nitrosamine-safe', 'ppd6': 'ppd6', 'carbon_black': 'carbon-black',
+}
+# names other tables already use for these materials (waxprint DeviceMaterialDefinition, magnetics opt-*, ...)
+EXTRA_ALIASES = {
+    'aluminium-6061-t6': ['aluminum-6061', '6061-t6'], 'stainless-304': ['1.4301', 'aisi-304', 'a2', 'stainless-a2'],
+    'brass-leaded': ['brass', 'cuzn39pb3'], 'ptfe': ['teflon'], 'ndfeb': ['opt-ndfeb'],
+    'aluminium-6063': ['6063', 'en-aw-6063'], 'carbon-steel': ['steel', 'c45'],
+}
+CATEGORY = {'polymer': 'structural', 'elastomer': 'structural', 'metal': 'structural', 'wood': 'structural',
+            'ceramic': 'structural', 'composite': 'composite', 'fibre': 'filler', 'coating': '', 'additive': 'filler'}
+PROV = 'mat-2-mech'
+
+
+def _option_core(opt):
+    name = CORE_NAMES[opt['name']]
+    msm = dict(name=name, display_name=opt['display_name'], description='Contributed by mech (MechMaterialOption %s).' % opt['name'],
+               material_kind='pure', category=CATEGORY.get(opt['material_class'], ''),
+               tags_json=json.dumps(sorted({opt['material_class'], 'mech'})),
+               aliases_json=json.dumps([opt['name']] + EXTRA_ALIASES.get(name, [])), provenance_id=PROV)
+    entries, unknown, _ = normalize_properties(json.loads(opt['properties_json']))
+    if unknown:
+        raise ValueError('%s: properties outside the vocabulary: %s' % (opt['name'], unknown))
+    by_section = {}
+    for e in entries:
+        prov = e.pop('source')
+        e['basis'] = basis_of(prov)
+        e['is_prior'] = 'prior' in prov or 'knob' in prov
+        e['source'] = 'mech registry (%s)' % prov if prov else 'mech registry'
+        e.pop('from_key')
+        by_section.setdefault(e['section'], []).append(e)
+    env = [dict(property='polariStatus', kind='text', text_value=opt['status'], source='mech registry'),
+           dict(property='worstFeedstockIarc', kind='text', text_value=opt['worst_feedstock_iarc'], source='mech registry (IARC rows not yet checked against the monographs)'),
+           dict(property='feedstocks', kind='text', text_value=opt['feedstocks_json'], source='mech registry')]
+    if opt.get('end_of_life'):
+        env.append(dict(property='endOfLife', kind='text', text_value=opt['end_of_life'], source='mech registry'))
+    if opt.get('caveats_json') not in (None, '', '[]'):
+        env.append(dict(property='caveats', kind='text', text_value=opt['caveats_json'], source='mech registry'))
+    by_section.setdefault('environment', []).extend(env)
+    src = [dict(property='realizationLevel', kind='text', text_value=opt['realization_level'], source='mech registry'),
+           dict(property='bioOption', kind='text', text_value='yes' if opt.get('bio_option') else 'no', source='mech registry')]
+    if opt.get('forms_json') not in (None, '', '[]'):
+        src.append(dict(property='forms', kind='text', text_value=opt['forms_json'], source='mech registry'))
+    if opt.get('item_ref'):
+        src.append(dict(property='catalogueRef', kind='text', text_value=opt['item_ref'], source='mech registry'))
+    by_section.setdefault('sourcing', []).extend(src)
+    return msm, by_section
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# mat-7: new materials. (section, condition, model, [values]) per material; values use canonical keys and units.
+
+def V(prop, value=None, *, low=None, high=None, text=None, direction='', basis='cited', source='', prior=False, note='', cond=None):
+    d = dict(property=prop, direction=direction, basis=basis, source=source, is_prior=prior, notes=note)
+    if text is not None:
+        d.update(kind='text', text_value=text)
+    elif low is not None:
+        d.update(kind='range', low=low, high=high)
+    else:
+        d.update(kind='value', value=value)
+    if cond:
+        d['conditions'] = cond
+    return d
+
+
+KH = 'item Profile KH 8 datasheet, version 04/2024 (klefinghaus.de DOK_DATA_Datenblatt-Profil-8-KH_SEN_AIN_V3.pdf)'
+WFC = 'item Profile WFC 8 40x40 datasheet (klefinghaus.de DOK_PROD_72459_SEN_AIN_V1.pdf)'
+FRP = '80/20 FRP profiles: 8020.net/blog/what-are-frp-profiles.html and 8020.net/1515frp-black.html'
+VERIFY = 'value from the standard as remembered, not re-read in this session: verify against the table before design use'
+
+NEW_MATERIALS = [
+    dict(name='wood-fibre', display_name='Wood fibre (sawmill residue)', kind='pure', category='filler', aliases=[],
+         tags=['wood', 'bio', 'mech'], description='Constituent identity for wood-plastic composites; no properties held yet.',
+         sections=[]),
+    dict(name='polyethylene-recycled', display_name='Recycled polyethylene', kind='pure', category='matrix', aliases=['rpe'],
+         tags=['polymer', 'recycled', 'mech'], description='Matrix of item WFC 8.', sections=[]),
+    dict(name='polyurethane-rigid', display_name='Rigid polyurethane resin (pultrusion matrix)', kind='pure', category='matrix',
+         aliases=['pu-resin'], tags=['polymer', 'thermoset', 'mech'], description='Matrix of glass/PU pultrusions.',
+         sections=[('physical', '', '', [V('density', 1150.0, basis='knob', prior=True, note='typical rigid PU resin; assumption')]),
+                   ('elastic', '', 'isotropic', [V('youngsModulus', 3.0e9, basis='knob', prior=True, note='typical rigid PU resin; assumption'),
+                                                 V('poissonsRatio', 0.35, basis='knob', prior=True)])]),
+    dict(name='wood-pp-composite', display_name='Wood / polypropylene composite (item KH 8)', kind='composite', category='composite',
+         aliases=['item-kh-8', 'kh-8'], tags=['wood', 'polymer', 'composite', 'electrically-insulating', 'mech'],
+         description='Extruded wood-PP composite of the item KH 8 profiles. "Anthracite" is its colour (finish), not a material.',
+         constituents=[('wood-fibre', 'filler', -1, -1, 'particle', '', 'fractions not published'),
+                       ('polypropylene', 'matrix', -1, -1, '', '', 'fractions not published')],
+         sections=[
+             ('physical', '', '', [V('density', 1170.0, source=KH, cond={'standard': 'DIN 1306'}),
+                                   V('waterAbsorption', 1.17, source=KH, cond={'standard': 'DIN EN ISO 62', 'temperature_c': 23, 'rh_pct': 50})]),
+             ('elastic', '', 'isotropic', [V('flexuralModulus', 6.2e9, source=KH, cond={'standard': 'DIN EN ISO 178', 'rate_mm_min': 2}),
+                                           V('poissonsRatio', 0.3, basis='knob', prior=True, note='not published; typical WPC 0.3')]),
+             ('strength', '', '', [V('flexuralStrength', 80e6, source=KH, cond={'standard': 'DIN EN ISO 178'}),
+                                   V('tensileStrength', 40e6, source=KH, cond={'standard': 'DIN EN ISO 527', 'rate_mm_min': 1}),
+                                   V('elongationAtBreak', 1.59, source=KH, cond={'standard': 'DIN EN ISO 527'})]),
+             ('thermal', '', '', [V('thermalExpansion', low=16e-6, high=31e-6, direction='1', source=KH, note='length (extrusion direction)'),
+                                  V('thermalExpansion', low=20e-6, high=70e-6, direction='2', source=KH, note='width'),
+                                  V('thermalConductivity', 0.349, source=KH, cond={'standard': 'DIN EN ISO 22007-1'}),
+                                  V('vicatSoftening', 85.0, source=KH, cond={'standard': 'ISO 306'}),
+                                  V('calorificValue', 6.3 * 3.6e6, source=KH, cond={'standard': 'DIN 51900'})]),
+             ('electrical', '', '', [V('relativePermittivity', 4.4, source=KH), V('dissipationFactor', 126e-4, source=KH, cond={'frequency_hz': 1e4}),
+                                     V('surfaceResistance', 1e11, source=KH, note='lower bound (>= 1e11 ohm)')]),
+             ('environment', '', '', [V('flameClass', text='B2 (DIN 4102-1)', source=KH)]),
+             ('appearance', 'anthracite', 'pbr', [V('baseColorSrgb', text='[0.039, 0.039, 0.039]', source=KH + ': anthracite similar to RAL 9005'),
+                                                  V('metallic', 0.0, basis='knob'), V('roughness', 0.6, basis='knob', prior=True)]),
+             ('process', 'extrusion', 'extrusion', [])],
+         axes='1 = extrusion direction'),
+    dict(name='wood-pe-composite', display_name='Wood / recycled-PE composite (item WFC 8)', kind='composite', category='composite',
+         aliases=['item-wfc-8', 'wfc-8'], tags=['wood', 'recycled', 'composite', 'electrically-insulating', 'mech'],
+         description='75 % sawmill wood fibre + 25 % recycled PE (item WFC 8). No modulus is published: FEM refuses until one is held.',
+         constituents=[('wood-fibre', 'filler', -1, 0.75, 'particle', '', WFC), ('polyethylene-recycled', 'matrix', -1, 0.25, '', '', WFC)],
+         sections=[
+             ('physical', '', '', [V('density', 1.20 / 9.21e-4, basis='derived', source=WFC, note='1.20 kg/m over 9.21 cm2 section')]),
+             ('strength', '', '', [V('slotPullOutForce', 750.0, source=WFC, note='permissible groove extraction force, Line 8 profile')]),
+             ('appearance', 'natural', 'pbr', [V('baseColorSrgb', text='[0.55, 0.42, 0.30]', basis='knob', prior=True), V('roughness', 0.75, basis='knob', prior=True)]),
+             ('process', 'extrusion', 'extrusion', [])]),
+    dict(name='glass-pu-pultruded', display_name='Glass-fibre / polyurethane, pultruded (80/20 FRP)', kind='composite', category='composite',
+         aliases=['8020-frp', 'frp-glass-pu'], tags=['composite', 'fibre-reinforced', 'electrically-insulating', 'mech'],
+         description='80 % fiberglass + 20 % polyurethane resin, pultruded (80/20). Stiffness is directional; it is derived from '
+                     'the constituents by rules of mixtures until a datasheet value is held.',
+         constituents=[('glass-fibre', 'fibre', -1, 0.80, 'continuous-fibre', '1', FRP), ('polyurethane-rigid', 'matrix', -1, 0.20, '', '', FRP)],
+         sections=[
+             ('strength', '', '', [V('tensileStrength', 171000 * 6894.76, direction='1', source=FRP,
+                                     note='listed as "yield strength 171,000 psi"; for a pultrusion this is the axial ultimate')]),
+             ('process', 'pultrusion', 'pultrusion', [])],
+         axes='1 = pultrusion direction'),
+    dict(name='stainless-316l', display_name='Stainless steel 1.4404 / 316L (A4)', kind='pure', category='structural',
+         aliases=['1.4404', 'aisi-316l', 'a4', 'stainless-a4'], tags=['metal', 'stainless', 'mech'],
+         description='Austenitic Cr-Ni-Mo stainless.',
+         sections=[
+             ('physical', '', '', [V('density', 8000.0, source='Euro Inox / Cedinox technical tables, Cr-Ni-Mo group typical at 20 C')]),
+             ('elastic', '', 'isotropic', [V('youngsModulus', 200e9, source='Euro Inox / Cedinox technical tables, Cr-Ni-Mo group'),
+                                           V('poissonsRatio', 0.3, source='Euro Inox / Cedinox technical tables')]),
+             ('thermal', '', '', [V('thermalConductivity', 15.0, source='Euro Inox / Cedinox technical tables, 20 C'),
+                                  V('thermalExpansion', 16.0e-6, source='Euro Inox / Cedinox technical tables, 20-100 C')]),
+             ('strength', 'annealed', '', [V('yieldStrength', 240e6, prior=True, source='EN 10088-2 (cold-rolled strip, minimum)', note=VERIFY),
+                                           V('tensileStrength', low=530e6, high=680e6, prior=True, source='EN 10088-2', note=VERIFY)])]),
+    dict(name='aluminium-6060', display_name='Aluminium EN AW-6060 (extrusion)', kind='pure', category='structural',
+         aliases=['en-aw-6060', '6060'], tags=['metal', 'aluminium', 'extrusion', 'mech'], description='Common item / Bosch profile alloy class (AlMgSi).',
+         sections=[
+             ('physical', '', '', [V('density', 2700.0, source='Hydro EN AW-6060 alloy datasheet')]),
+             ('elastic', '', 'isotropic', [V('youngsModulus', 69.5e9, prior=True, source='Hydro EN AW-6060 alloy datasheet', note=VERIFY),
+                                           V('poissonsRatio', 0.33, prior=True, source='typical wrought aluminium')]),
+             ('strength', 'T5', '', [V('yieldStrength', 120e6, source='Hydro EN AW-6060 datasheet (EN 755-2:2016), t <= 5 mm, minimum'),
+                                     V('tensileStrength', 160e6, source='Hydro EN AW-6060 datasheet (EN 755-2:2016), t <= 5 mm, minimum')]),
+             ('strength', 'T66', '', [V('yieldStrength', 150e6, prior=True, source='Hydro EN AW-6060 datasheet row 5 < t <= 25 mm',
+                                        note='temper label of that row not confirmed (T6 or T66): verify EN 755-2 Table 47'),
+                                      V('tensileStrength', 195e6, prior=True, source='Hydro EN AW-6060 datasheet', note='as above')]),
+             ('process', 'extrusion', 'extrusion', [])]),
+    dict(name='aluminium-6105-t5', display_name='Aluminium 6105-T5 (extrusion)', kind='pure', category='structural',
+         aliases=['6105-t5', 'aa-6105'], tags=['metal', 'aluminium', 'extrusion', 'mech'], description='OpenBuilds / 8020 plate and profile alloy.',
+         sections=[
+             ('physical', '', '', [V('density', 2690.0, source='en.wikipedia.org/wiki/6105_aluminium_alloy')]),
+             ('elastic', '', 'isotropic', [V('youngsModulus', low=68e9, high=70e9, source='makeitfrom.com 6105-T5 (68 GPa); Wikipedia 6105 (70 GPa)'),
+                                           V('poissonsRatio', 0.33, prior=True, source='typical wrought aluminium')]),
+             ('strength', 'T5', '', [V('yieldStrength', 35000 * 6894.76, source='ASTM B221 T5 minimum, thin sections (as reproduced in an extrusion property table)'),
+                                     V('tensileStrength', 38000 * 6894.76, source='same table, minimum'),
+                                     V('elongationAtBreak', 8.0, source='same table, minimum, t <= 0.124 in')]),
+             ('process', 'extrusion', 'extrusion', [])]),
+    dict(name='steel-s235', display_name='Structural steel S235', kind='pure', category='structural', aliases=['s235', 's235jr'],
+         tags=['metal', 'steel', 'structural', 'mech'], description='EN 10025-2 non-alloy structural steel.',
+         sections=[
+             ('physical', '', '', [V('density', 7850.0, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
+             ('elastic', '', 'isotropic', [V('youngsModulus', 210e9, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY),
+                                           V('poissonsRatio', 0.3, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
+             ('thermal', '', '', [V('thermalExpansion', 12e-6, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
+             ('strength', '', '', [V('yieldStrength', 235e6, prior=True, source='EN 10025-2, t <= 16 mm, minimum', note=VERIFY),
+                                   V('tensileStrength', low=360e6, high=510e6, prior=True, source='EN 10025-2', note=VERIFY)])]),
+    dict(name='steel-s355', display_name='Structural steel S355', kind='pure', category='structural', aliases=['s355', 's355j2'],
+         tags=['metal', 'steel', 'structural', 'mech'], description='EN 10025-2 non-alloy structural steel.',
+         sections=[
+             ('physical', '', '', [V('density', 7850.0, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
+             ('elastic', '', 'isotropic', [V('youngsModulus', 210e9, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY),
+                                           V('poissonsRatio', 0.3, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
+             ('thermal', '', '', [V('thermalExpansion', 12e-6, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
+             ('strength', '', '', [V('yieldStrength', 355e6, prior=True, source='EN 10025-2, t <= 16 mm, minimum', note=VERIFY),
+                                   V('tensileStrength', low=470e6, high=630e6, prior=True, source='EN 10025-2', note=VERIFY)])]),
+    dict(name='steel-sphc', display_name='Hot-rolled steel sheet SPHC', kind='pure', category='structural', aliases=['sphc'],
+         tags=['metal', 'steel', 'sheet', 'mech'], description='JIS G 3131 commercial hot-rolled sheet (Misumi steel plates).',
+         sections=[
+             ('physical', '', '', [V('density', 7850.0, prior=True, source='typical carbon steel')]),
+             ('elastic', '', 'isotropic', [V('youngsModulus', 205e9, prior=True, source='typical carbon steel'), V('poissonsRatio', 0.29, prior=True, source='typical carbon steel')]),
+             ('strength', '', '', [V('tensileStrength', 270e6, prior=True, source='JIS G 3131 SPHC minimum', note=VERIFY)])]),
+    dict(name='pa6-gf30', display_name='PA6 with 30 % short glass fibre', kind='composite', category='composite', aliases=['pa6gf30', 'pa-gf30'],
+         tags=['polymer', 'fibre-reinforced', 'composite', 'mech'], description='Injection-moulded glass-filled nylon (brackets, glass-filled nylon profiles).',
+         constituents=[('pa6', 'matrix', -1, 0.70, '', '', 'GF30 = 30 wt% glass by designation'),
+                       ('glass-fibre', 'fibre', -1, 0.30, 'short-fibre', 'random-2d', 'GF30 = 30 wt% glass by designation')],
+         sections=[
+             ('physical', '', '', [V('density', 1360.0, prior=True, source='typical PA6-GF30 datasheet value', note='verify against the supplier datasheet')]),
+             ('elastic', 'dry', 'isotropic', [V('youngsModulus', 9.5e9, prior=True, source='typical PA6-GF30, dry as moulded', note='verify against the supplier datasheet'),
+                                              V('poissonsRatio', 0.35, prior=True, source='typical')]),
+             ('elastic', 'conditioned', 'isotropic', [V('youngsModulus', 6.2e9, prior=True, source='typical PA6-GF30, conditioned (ISO 1110)', note='verify'),
+                                                      V('poissonsRatio', 0.38, prior=True, source='typical')]),
+             ('strength', 'dry', '', [V('tensileStrength', 185e6, prior=True, source='typical PA6-GF30, dry', note='verify')]),
+             ('strength', 'conditioned', '', [V('tensileStrength', 115e6, prior=True, source='typical PA6-GF30, conditioned', note='verify')])]),
+]
+
+# printed orientation knock-downs (Polari knobs, stated as assumptions until measured coupons replace them)
+PRINT_FACTORS = {'printed-XY': dict(E=0.95, strength=0.85), 'printed-Z': dict(E=0.80, strength=0.55)}
+
+# extra values for migrated materials (added only where the option holds no value for that key)
+EXTRA_VALUES = {
+    'stainless-304': [('thermal', '', '', [V('thermalConductivity', 15.0, prior=True, source='EN 10088-1 Annex E typical', note=VERIFY),
+                                           V('thermalExpansion', 16.0e-6, prior=True, source='EN 10088-1 Annex E typical, 20-100 C', note=VERIFY)])],
+    'aluminium-6063': [('strength', 'T6', '', [V('yieldStrength', 214e6, prior=True, source='Aluminum Association typical 6063-T6', note=VERIFY),
+                                               V('tensileStrength', 241e6, prior=True, source='Aluminum Association typical 6063-T6', note=VERIFY)]),
+                       ('process', 'extrusion', 'extrusion', [])],
+}
+
+
+# mat-9: deliberate absences (not gaps). (material or material_class, section, condition, reason)
+NOT_APPLICABLE = [
+    ('@coating', 'elastic', '', 'a surface coating, not a bulk structural material: use the substrate'),
+    ('@coating', 'strength', '', 'a surface coating, not a bulk structural material: use the substrate'),
+    ('@additive', 'elastic', '', 'a compounding additive, not a material a part is made of'),
+    ('@additive', 'strength', '', 'a compounding additive, not a material a part is made of'),
+    ('glass-pu-pultruded', 'process', 'casting', 'thermoset pultrusion: cannot be re-melted or cast'),
+    ('glass-pu-pultruded', 'process', 'fdm-print', 'thermoset pultrusion: cannot be re-melted or printed'),
+    ('glass-pu-pultruded', 'process', 'extrusion', 'made by pultrusion, not extrusion'),
+]
+
+
+def core_seed_rows(options):
+    """{class: rows} for MaterialsScienceMaterial, MaterialConstituent, MaterialSection, MaterialPropertyValue."""
+    out = {'MaterialsScienceMaterial': [], 'MaterialConstituent': [], 'MaterialSection': [], 'MaterialPropertyValue': []}
+
+    def add_sections(material, sections, contributed='mech', axes=''):
+        for section, condition, model, values in sections:
+            srow, vrows = section_seed_rows(material, section, values, condition=condition, model=model, contributed_by=contributed,
+                                            axes_note=axes, provenance_id=PROV)
+            if srow['name'] in {r['name'] for r in out['MaterialSection']}:
+                have = {r['name'] for r in out['MaterialPropertyValue']}
+                vrows = [v for v in vrows if v['name'] not in have]
+            else:
+                out['MaterialSection'].append(srow)
+            out['MaterialPropertyValue'].extend(vrows)
+    by_name = {}
+    for opt in options:
+        msm, by_section = _option_core(opt)
+        out['MaterialsScienceMaterial'].append(msm)
+        by_name[msm['name']] = by_section
+        model = {'elastic': 'isotropic'}
+        add_sections(msm['name'], [(sec, '', model.get(sec, ''), vals) for sec, vals in sorted(by_section.items())])
+    for name, extra in EXTRA_VALUES.items():
+        add_sections(name, extra)
+    for base in ('pla', 'petg'):                        # printed orientations, from the bulk prior and stated knobs
+        vals = {v['property']: v for v in by_name[base].get('elastic', []) + by_name[base].get('strength', [])}
+        for cond, f in PRINT_FACTORS.items():
+            note = 'knob: bulk prior x %s (FDM orientation knock-down, assumption until coupons are measured)'
+            add_sections(base, [('elastic', cond, 'isotropic', [
+                V('youngsModulus', vals['youngsModulus']['value'] * f['E'], basis='knob', prior=True, note=note % f['E']),
+                V('poissonsRatio', vals['poissonsRatio']['value'], basis='knob', prior=True, note='bulk value')]),
+                ('strength', cond, '', [V('tensileStrength', vals['tensileStrength']['value'] * f['strength'], basis='knob', prior=True,
+                                          note=note % f['strength'])]),
+                ('process', 'fdm-print', 'fdm-print', [])])
+    classes = {CORE_NAMES[o['name']]: o['material_class'] for o in options}
+    for who, section, condition, reason in NOT_APPLICABLE:
+        targets = [n for n, c in classes.items() if '@' + c == who] if who.startswith('@') else [who]
+        for t in targets:
+            srow, _ = section_seed_rows(t, section, [], condition=condition, contributed_by='mech', provenance_id=PROV,
+                                        status='not-applicable')
+            srow['notes'] = reason
+            out['MaterialSection'] = [r for r in out['MaterialSection'] if r['name'] != srow['name']] + [srow]
+            out['MaterialPropertyValue'] = [v for v in out['MaterialPropertyValue'] if v['section_name'] != srow['name']]
+    for m in NEW_MATERIALS:
+        out['MaterialsScienceMaterial'].append(dict(
+            name=m['name'], display_name=m['display_name'], description=m['description'], material_kind=m['kind'],
+            category=m['category'], tags_json=json.dumps(sorted(m['tags'])), aliases_json=json.dumps(m['aliases']), provenance_id=PROV))
+        for (cname, role, vf, wf, form, orient, src) in m.get('constituents', []):
+            out['MaterialConstituent'].append(dict(
+                name='%s|%s' % (m['name'], cname), material_name=m['name'], constituent_name=cname, role=role, volume_fraction=float(vf),
+                weight_fraction=float(wf), form=form, orientation=orient, basis='cited' if wf >= 0 or vf >= 0 else 'undetermined',
+                source=src, provenance_id=PROV))
+        add_sections(m['name'], m['sections'], axes=m.get('axes', ''))
+    return out
+
+
+def core_seed_pairs(options):
+    from materialsScience.materials_basis import MaterialsScienceMaterial
+    from materialsScience.material_sections import MaterialConstituent, MaterialPropertyValue, MaterialSection
+    rows = core_seed_rows(options)
+    return [('MaterialsScienceMaterial', MaterialsScienceMaterial, rows['MaterialsScienceMaterial']),
+            ('MaterialConstituent', MaterialConstituent, rows['MaterialConstituent']),
+            ('MaterialSection', MaterialSection, rows['MaterialSection']),
+            ('MaterialPropertyValue', MaterialPropertyValue, rows['MaterialPropertyValue'])]

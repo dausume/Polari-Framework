@@ -86,5 +86,43 @@ def material_prop(manager, material_ref, key, condition=''):
             if not isinstance(sub, dict):
                 return None, ''
             return sub.get('value'), sub.get('provenance', '')
+        if condition:                         # mat-2: the core model may hold this condition (printed-Z, T6, conditioned...)
+            core = _core_prop(manager, material_ref, key, condition)
+            if core[0] is not None and core[1] and _core_condition_hit(manager, material_ref, key, condition):
+                return core
         return entry.get('value'), entry.get('provenance', '')
-    return None, ''
+    return _core_prop(manager, material_ref, key, condition)
+
+
+def _core_condition_hit(manager, material_ref, key, condition):
+    try:
+        from materialsScience.material_view import value as core_value
+        hit = core_value(manager, material_ref, key, condition=condition)
+    except (ImportError, KeyError):
+        return False
+    return bool(hit) and hit.get('condition') == condition
+
+
+def _core_prop(manager, material_ref, key, condition=''):
+    """mat-2 fallback: the ONE material model (materialsScience core +
+    sections). Any core material - wood/PP, glass/PU, bio-steel, waxes,
+    a module's contributed rows - answers in the unit the caller's key
+    spells (youngs_modulus_gpa -> GPa). Unknown key or no value =
+    (None, ''), the same UNASSESSED as above."""
+    try:
+        from materialsScience.material_view import value as core_value
+        from materialsScience.material_vocabulary import canonical
+    except ImportError:                                   # core package absent: honest unassessed
+        return None, ''
+    c = canonical(key)
+    if c is None:
+        return None, ''
+    try:
+        hit = core_value(manager, material_ref, key, condition=condition)
+    except KeyError:
+        return None, ''
+    if not hit:
+        return None, ''
+    if 'text' in hit:
+        return hit['text'], 'core:%s %s' % (hit.get('basis', ''), hit.get('source', ''))
+    return hit['value'] / c[2], 'core:%s %s' % (hit.get('basis', ''), hit.get('source', ''))

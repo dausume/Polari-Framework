@@ -122,6 +122,17 @@ from materialsScience.thermal_windows import (
 from materialsScience.property_meanings import (
     MaterialPropertyMeaning, SEED_PROPERTY_MEANINGS,
 )
+# mat-0/mat-1 (MATERIALS_UNIFICATION_PLAN): one material model - the core
+# MaterialsScienceMaterial plus section / value / constituent sub-objects,
+# and the vocabulary that maps every module's property spellings.
+from materialsScience.material_sections import (
+    MaterialConstituent, MaterialSection, MaterialPropertyValue,
+    MaterialPhysicsRequirement, MaterialCoverage,
+)
+from materialsScience.material_coverage import requirement_rows as material_requirement_rows
+from materialsScience.material_vocabulary import (
+    merge_meaning_seeds, upgrade_meaning_rows,
+)
 # mp-3 (MODULE_PROJECTS_PLAN): feature modules may be ABSENT from a
 # checkout (pol modules get/drop) — the core must boot without them.
 # dyn-1 (DYNAMIC_MODULES_PLAN): those guarded imports now live as
@@ -906,6 +917,8 @@ class polariServer(treeObject):
             FormulationCandidateResult,
             EngineModelTemplate, FEMModelDefinition, DFTModelDefinition,
             MaterialPropertyMeaning,
+            MaterialConstituent, MaterialSection, MaterialPropertyValue,
+            MaterialPhysicsRequirement, MaterialCoverage,
             ScoreTerm, ScoreContext, ScoreSubject, ContextualizedValue,
             ScoreConcept, ScoreGroup, AgreementPolicy,
             ScoreAssertion, AssertionValidityVote, MediaEvidence,
@@ -2720,10 +2733,21 @@ class polariServer(treeObject):
              SEED_THERMAL_PROFILES),
             # Property meanings the material detail view explains with.
             ('MaterialPropertyMeaning', MaterialPropertyMeaning,
-             SEED_PROPERTY_MEANINGS + SEED_POT_PROPERTY_MEANINGS
-             + SEED_DIELECTRIC_PROPERTY_MEANINGS
-             + SEED_BIO_ALLOY_PROPERTY_MEANINGS
-             + (SEED_CMC_PROPERTY_MEANINGS or [])),
+             merge_meaning_seeds(
+                 SEED_PROPERTY_MEANINGS + SEED_POT_PROPERTY_MEANINGS
+                 + SEED_DIELECTRIC_PROPERTY_MEANINGS
+                 + SEED_BIO_ALLOY_PROPERTY_MEANINGS
+                 + (SEED_CMC_PROPERTY_MEANINGS or []))),
+            # mat-1: the core sub-object tables register here; modules
+            # contribute their materials' rows through their own seeds.
+            ('MaterialConstituent', MaterialConstituent, []),
+            ('MaterialSection', MaterialSection, []),
+            ('MaterialPropertyValue', MaterialPropertyValue, []),
+            # mat-9: what each physics needs from a material, and the
+            # graded coverage rows (written by the coverage refresh).
+            ('MaterialPhysicsRequirement', MaterialPhysicsRequirement,
+             material_requirement_rows()),
+            ('MaterialCoverage', MaterialCoverage, []),
             # pspp (pspp-1): evidence vocabulary + book datasets —
             # claims have no seeds (they are earned, never seeded).
             ('EvidenceMethod', EvidenceMethod,
@@ -4392,6 +4416,7 @@ class polariServer(treeObject):
                 upgrade_material_category_rows,
             )
             upgrade_material_category_rows(self.manager)
+            upgrade_meaning_rows(self.manager)
         except Exception as e:
             print(f'[SeedSimulations] material category pass failed: '
                   f'{e}', flush=True)

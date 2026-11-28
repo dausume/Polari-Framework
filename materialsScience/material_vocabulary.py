@@ -1,0 +1,190 @@
+"""
+@cross-cutting
+@module materialsScience.material_vocabulary
+
+mat-0 (MATERIALS_UNIFICATION_PLAN): the property vocabulary of the ONE material model. Every property a material
+section holds has one canonical key (camelCase, as MaterialPropertyMeaning already uses), one SECTION it belongs to,
+one canonical unit, and the other spellings live data uses, each with its factor to the canonical unit:
+
+  mech / magnetics properties_json   youngs_modulus_gpa (x1e9), youngs_modulus_mpa (x1e6), yield_mpa, density_kg_m3 ...
+  FEM materials                      youngsModulus (Pa), poissonsRatio, thermalConductivity ...
+  scale-row parameters_json          thermalConductivity_WmK, densityXerogel_gcm3 (x1000) ...
+  typed process columns              melt_point_c, density_kg_m3, specific_heat_j_kgk ...
+
+`canonical(key)` returns (canonical_key, section, factor, unit), or None for an unknown key. The engine
+(material_view) never guesses: an unknown spelling is reported, not dropped.
+
+Canonical units are SI, except temperatures, which are degC (as every Polari row records them), and dimensionless
+ratios. A property that differs by direction carries `directional=True`; its values name the direction ('1', '2', '3'
+for material axes, or 'L', 'R', 'T' for wood), and isotropic values leave it ''.
+"""
+
+SECTIONS = {
+    'physical': 'Density, moisture and other bulk facts',
+    'elastic': 'Stiffness: isotropic or orthotropic constants (FEM reads this)',
+    'strength': 'Yield, ultimate, compressive, flexural, elongation, fatigue',
+    'tribology': 'Friction and hardness',
+    'thermal': 'Conduction, heat capacity, expansion, transition and service temperatures',
+    'electrical': 'Resistivity, permittivity, dielectric loss, surface resistance',
+    'magnetic': 'Remanence, coercivity, permeability',
+    'appearance': 'Rendering surface: colour, metallic, roughness, transmission, ior (per finish)',
+    'process': 'One section per process kind (condition = the process): temperatures, speeds, shrinkage',
+    'environment': 'Safety, feedstock hazards, flame class, recyclability, status',
+    'sourcing': 'Forms, realisation level, bio route, catalogue refs',
+}
+
+# key: (section, unit, directional, {alias: factor_to_unit}, meaning)
+VOCAB = {
+    # physical
+    'density': ('physical', 'kg/m3', False, {'density_kg_m3': 1, 'density': 1, 'densityKgM3': 1, 'specificGravity': 1000,
+                                               'density_g_cm3': 1000, 'densityXerogel_gcm3': 1000}, 'Mass per volume'),
+    'waterAbsorption': ('physical', '%', False, {'water_absorption_pct': 1}, 'Mass gain at the stated humidity (ISO 62)'),
+    # elastic
+    'youngsModulus': ('elastic', 'Pa', True, {'youngs_modulus_gpa': 1e9, 'youngs_modulus_mpa': 1e6, 'youngs_modulus_pa': 1,
+                                              'youngsModulus': 1, 'youngsModulus_GPa': 1e9, 'E': 1}, 'Tensile stiffness'),
+    'poissonsRatio': ('elastic', '-', True, {'poisson_ratio': 1, 'poissonsRatio': 1, 'poissonRatio': 1, 'nu': 1},
+                      'Lateral contraction per axial strain (directional: nu_ij = the pair, e.g. "12")'),
+    'shearModulus': ('elastic', 'Pa', True, {'shear_modulus_gpa': 1e9, 'shear_modulus_mpa': 1e6, 'G': 1}, 'Shear stiffness'),
+    'flexuralModulus': ('elastic', 'Pa', True, {'flexural_modulus_mpa': 1e6, 'bending_modulus_mpa': 1e6},
+                        'Bending stiffness from a 3-point test (ISO 178); used as E when no tensile E is held'),
+    # strength
+    'yieldStrength': ('strength', 'Pa', True, {'yield_mpa': 1e6, 'yield_strength_mpa': 1e6}, '0.2 % proof or yield stress'),
+    'tensileStrength': ('strength', 'Pa', True, {'tensile_mpa': 1e6, 'uts_mpa': 1e6}, 'Ultimate tensile stress'),
+    'compressiveStrength': ('strength', 'Pa', True, {'compressive_mpa': 1e6, 'compressive_strength_mpa': 1e6},
+                            'Ultimate compressive stress'),
+    'flexuralStrength': ('strength', 'Pa', True, {'bending_strength_mpa': 1e6, 'flexural_strength_mpa': 1e6},
+                         'Bending strength (ISO 178)'),
+    'shearStrength': ('strength', 'Pa', True, {'shear_strength_mpa': 1e6}, 'Ultimate shear stress'),
+    'elongationAtBreak': ('strength', '%', True, {'elongation_pct': 1, 'tensile_expansion_pct': 1}, 'Strain at break'),
+    'enduranceLimitRatio': ('strength', '-', False, {'endurance_limit_ratio': 1}, 'Fatigue limit / UTS'),
+    'fatigueClass': ('strength', 'text', False, {'fatigue_class': 1}, 'Fatigue behaviour category'),
+    'slotPullOutForce': ('strength', 'N', False, {'groove_extraction_n': 1}, 'Permissible groove extraction force of a profile'),
+    # tribology
+    'frictionCoefficient': ('tribology', '-', False, {'friction_coefficient': 1}, 'Typical dry friction coefficient'),
+    'frictionTable': ('tribology', 'json', False, {'friction_json': 1}, 'Per counter-material mu_static / mu_kinetic'),
+    'hardnessHV': ('tribology', 'HV', False, {'hardness_hv': 1}, 'Vickers hardness'),
+    'hardnessShoreA': ('tribology', 'Shore A', False, {'hardness_shore_a': 1}, 'Shore A'),
+    'hardnessShoreD': ('tribology', 'Shore D', False, {'hardness_shore_d': 1}, 'Shore D'),
+    'hardnessRockwellR': ('tribology', 'HRR', False, {'hardness_rockwell_r': 1}, 'Rockwell R'),
+    # thermal
+    'thermalConductivity': ('thermal', 'W/m.K', True, {'thermal_conductivity_w_mk': 1, 'thermalConductivity_WmK': 1, 'k': 1,
+                                                       'effectiveK': 1}, 'Heat conduction'),
+    'specificHeat': ('thermal', 'J/kg.K', False, {'specific_heat_j_kgk': 1, 'specificHeat': 1}, 'Heat capacity per mass'),
+    'thermalExpansion': ('thermal', '1/K', True, {'alpha_per_k': 1, 'cte_per_k': 1, 'thermalExpansion': 1}, 'Linear CTE'),
+    'meltingPoint': ('thermal', 'degC', False, {'melt_point_c': 1, 'melt_temp_c': 1}, 'Melting point'),
+    'solidus': ('thermal', 'degC', False, {'solidus_c': 1}, 'Solidus'),
+    'liquidus': ('thermal', 'degC', False, {'liquidus_c': 1}, 'Liquidus'),
+    'glassTransition': ('thermal', 'degC', False, {'tg_c': 1}, 'Glass transition'),
+    'vicatSoftening': ('thermal', 'degC', False, {'vicat_c': 1}, 'Vicat softening temperature (ISO 306)'),
+    'heatDeflection': ('thermal', 'degC', False, {'hdt_c': 1}, 'Heat deflection temperature'),
+    'softeningPoint': ('thermal', 'degC', False, {'soften_temp_c': 1}, 'Softening point'),
+    'maxServiceTemperature': ('thermal', 'degC', False, {'max_service_temp_c': 1}, 'Maximum continuous service temperature'),
+    'latentHeatFusion': ('thermal', 'J/kg', False, {'latent_heat_fusion_j_kg': 1}, 'Latent heat of fusion'),
+    'calorificValue': ('thermal', 'J/kg', False, {'calorific_kwh_kg': 3.6e6}, 'Energy content (DIN 51900)'),
+    # electrical
+    'electricalResistivity': ('electrical', 'ohm.m', False, {'resistivity_ohm_m': 1}, 'Volume resistivity'),
+    'relativePermittivity': ('electrical', '-', False, {'permittivity': 1, 'eps_r': 1}, 'Relative permittivity'),
+    'dissipationFactor': ('electrical', '-', False, {'tan_delta': 1}, 'Dielectric loss tangent'),
+    'surfaceResistance': ('electrical', 'ohm', False, {'surface_resistance_ohm': 1}, 'Surface resistance (IEC 60093)'),
+    # magnetic
+    'remanence': ('magnetic', 'T', False, {'b_r_t': 1}, 'Remanent flux density'),
+    'coercivity': ('magnetic', 'A/m', False, {'h_c_ka_m': 1e3, 'h_c_a_m': 1}, 'Coercive field'),
+    'relativePermeability': ('magnetic', '-', False, {'mu_r_eff': 1, 'mu_r': 1}, 'Relative permeability'),
+    # appearance (condition = finish)
+    'baseColorSrgb': ('appearance', 'json', False, {'base_color_srgb': 1}, 'Base colour, sRGB 0..1 triple'),
+    'metallic': ('appearance', '-', False, {'metalness': 1}, 'PBR metallic 0..1'),
+    'roughness': ('appearance', '-', False, {}, 'PBR roughness 0..1'),
+    'transmission': ('appearance', '-', False, {}, 'PBR transmission 0..1'),
+    'indexOfRefraction': ('appearance', '-', False, {'ior': 1}, 'Index of refraction'),
+    # process (condition = process kind)
+    'nozzleTemperature': ('process', 'degC', False, {'print_temp_c': 1, 'nozzle_temp_c': 1}, 'Extrusion / nozzle temperature'),
+    'bedTemperature': ('process', 'degC', False, {'bed_temp_c': 1}, 'Bed temperature'),
+    'printSpeed': ('process', 'mm/s', False, {'print_speed_mm_s': 1}, 'Print speed'),
+    'pourTemperature': ('process', 'degC', False, {'recommended_pour_c': 1}, 'Recommended pour temperature'),
+    'solidificationShrinkage': ('process', '%', False, {'solidification_shrink_pct': 1}, 'Volumetric solidification shrinkage'),
+    'dryingTemperature': ('process', 'degC', False, {'drying_temp_c': 1}, 'Drying temperature'),
+    'removalTemperature': ('process', 'degC', False, {'removal_temp_c': 1}, 'Removal (burn-out / melt-out) temperature'),
+    # environment
+    'flameClass': ('environment', 'text', False, {'flame_class': 1}, 'Flame class and standard, e.g. "B2 DIN 4102-1"'),
+    'worstFeedstockIarc': ('environment', 'text', False, {'worst_feedstock_iarc': 1}, 'Worst IARC group among feedstocks'),
+    'feedstocks': ('environment', 'json', False, {'feedstocks_json': 1}, 'Feedstocks [{name, iarc}]'),
+    'polariStatus': ('environment', 'text', False, {'polari_status': 1}, 'polari_preferred | acceptable | legacy_harmful'),
+    'endOfLife': ('environment', 'text', False, {'end_of_life': 1}, 'Recycling / disposal route'),
+    'caveats': ('environment', 'json', False, {'caveats_json': 1}, 'Caveats list'),
+    # sourcing
+    'forms': ('sourcing', 'json', False, {'forms_json': 1}, 'Forms it is bought or made in'),
+    'realizationLevel': ('sourcing', 'text', False, {'realization_level': 1}, 'How far it is realised (literature ... in hand)'),
+    'catalogueRef': ('sourcing', 'text', False, {'item_ref': 1}, 'Catalogue / product reference'),
+    'bioOption': ('sourcing', 'text', False, {'bio_option': 1}, 'Whether a bio route exists'),
+}
+
+_INDEX = {}
+for _k, (_sec, _unit, _dir, _aliases, _m) in VOCAB.items():
+    _INDEX[_k] = (_k, _sec, 1.0, _unit)
+    for _a, _f in _aliases.items():
+        _INDEX.setdefault(_a, (_k, _sec, float(_f), _unit))
+
+
+def canonical(key):
+    """(canonical_key, section, factor_to_canonical_unit, unit) or None for an unknown spelling."""
+    return _INDEX.get(key)
+
+
+def meaning_rows():
+    """Vocabulary as MaterialPropertyMeaning seed rows (section / canonical unit / unit-aware aliases)."""
+    import json
+    rows = []
+    for k, (sec, unit, directional, aliases, meaning) in VOCAB.items():
+        rows.append(dict(name=k, display_name=k, units=unit, meaning=meaning, section=sec, canonical_unit=unit,
+                         directional='yes' if directional else 'no', aliases_json=json.dumps(sorted(aliases)),
+                         unit_aliases_json=json.dumps(aliases, sort_keys=True), provenance_id='mat-0-vocabulary'))
+    return rows
+
+
+def merge_meaning_seeds(seeds):
+    """Base MaterialPropertyMeaning seeds + the vocabulary: existing names gain section / canonical unit / unit
+    aliases (when empty); vocabulary keys not seeded yet are appended."""
+    import json
+    by_name = {}
+    out = []
+    for s in seeds:
+        s = dict(s)
+        by_name[s['name']] = s
+        out.append(s)
+    for row in meaning_rows():
+        s = by_name.get(row['name'])
+        if s is None:
+            out.append(row)
+            continue
+        for k in ('section', 'canonical_unit', 'directional', 'unit_aliases_json'):
+            if not s.get(k) or s.get(k) in ('{}', 'no'):
+                s[k] = row[k]
+        merged = sorted(set(json.loads(s.get('aliases_json') or '[]')) | set(json.loads(row['aliases_json'])))
+        s['aliases_json'] = json.dumps(merged)
+    return out
+
+
+def upgrade_meaning_rows(manager):
+    """Additive-only: fill section / canonical unit / unit aliases on EXISTING meaning rows where empty, then let
+    Polari persist (schedule_persist). Returns the number of rows changed."""
+    table = (getattr(manager, 'objectTables', None) or {}).get('MaterialPropertyMeaning') or {}
+    rows = {r['name']: r for r in meaning_rows()}
+    changed = 0
+    for row in (table.values() if isinstance(table, dict) else table):
+        want = rows.get(getattr(row, 'name', ''))
+        if not want:
+            continue
+        touched = False
+        for k in ('section', 'canonical_unit', 'unit_aliases_json'):
+            if not (getattr(row, k, '') or '') or getattr(row, k, '') == '{}':
+                setattr(row, k, want[k])
+                touched = True
+        if touched:
+            changed += 1
+    if changed:
+        try:
+            from polariApiServer.persist_debounce import schedule_persist
+            schedule_persist(manager, reason='mat-0 meaning vocabulary')
+        except Exception:                                            # selftest stub managers have no persistence
+            pass
+    return changed

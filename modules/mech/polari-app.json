@@ -80,7 +80,20 @@
    "objects/library/MechLibrarySourcePart",
    "objects/library/MechLibraryDefinition",
    "objects/library/MechImplementationGroup",
-   "objects/library/MechImplementation"
+   "objects/library/MechImplementation",
+   "objects/extrusion/MechExtrusionSystem",
+   "objects/extrusion/MechExtrusionSideKind",
+   "objects/extrusion/MechExtrusionSupportKind",
+   "objects/extrusion/MechExtrusionProfile",
+   "objects/extrusion/MechExtrusionElement",
+   "objects/extrusion/MechExtrusionParameter",
+   "objects/extrusion/MechExtrusionSlot",
+   "objects/extrusion/MechExtrusionBeam",
+   "objects/extrusion/MechExtrusionSegment",
+   "objects/extrusion/MechExtrusionTransition",
+   "objects/extrusion/MechExtrusionSlotRun",
+   "objects/extrusion/MechExtrusionSegmentCell",
+   "objects/extrusion/MechExtrusionFitting"
   ],
   "basis": [
    "mech_catalog_basis",
@@ -89,7 +102,8 @@
    "mech_motion_basis",
    "mech_visualization_basis",
    "mech_bench_basis",
-   "mech_library_basis"
+   "mech_library_basis",
+   "mech_extrusion_basis"
   ],
   "api": [
    "parametric_api",
@@ -105,7 +119,9 @@
    "mech_analysis_seed",
    "mech_visualization_seed",
    "mech_bench_seed",
-   "mech_library_seed"
+   "mech_library_seed",
+   "mech_extrusion_seed",
+   "mech_material_model_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
@@ -125,7 +141,9 @@
    "custom/rendering_materials_selftest",
    "custom/visualization/selftest",
    "custom/bench_rows_selftest",
-   "custom/library_rows_selftest"
+   "custom/library_rows_selftest",
+   "custom/extrusion_rows_selftest",
+   "custom/material_core_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -232,14 +250,22 @@
    "custom/blender/derive_display_level",
    "custom/bench_rows",
    "custom/bench_analyses",
-   "custom/library_rows"
+   "custom/library_rows",
+   "custom/extrusion_rows",
+   "custom/families/extrusion_lattice",
+   "custom/families/corner_cube",
+   "custom/families/extrusion_beam",
+   "custom/families/extrusion_fittings",
+   "custom/material_core"
   ],
   "endpoints": [
    "mech_endpoints"
   ],
   "page": [
    "mech_visualization_page",
-   "mech_library_page"
+   "mech_library_page",
+   "mech_extrusion_page",
+   "mech_material_model_page"
   ]
  },
  "classes": [
@@ -280,7 +306,20 @@
   "MechLibrarySourcePart",
   "MechLibraryDefinition",
   "MechImplementationGroup",
-  "MechImplementation"
+  "MechImplementation",
+  "MechExtrusionSystem",
+  "MechExtrusionSideKind",
+  "MechExtrusionSupportKind",
+  "MechExtrusionProfile",
+  "MechExtrusionElement",
+  "MechExtrusionParameter",
+  "MechExtrusionSlot",
+  "MechExtrusionBeam",
+  "MechExtrusionSegment",
+  "MechExtrusionTransition",
+  "MechExtrusionSlotRun",
+  "MechExtrusionSegmentCell",
+  "MechExtrusionFitting"
  ],
  "imports": [
   [
@@ -414,13 +453,45 @@
    [
     "SEED_MECH_LIBRARY_PAGE_DISPLAYS"
    ]
+  ],
+  [
+   "mech.mech_extrusion_basis",
+   [
+    "MechExtrusionSystem",
+    "MechExtrusionSideKind",
+    "MechExtrusionSupportKind",
+    "MechExtrusionProfile",
+    "MechExtrusionElement",
+    "MechExtrusionParameter",
+    "MechExtrusionSlot",
+    "MechExtrusionBeam",
+    "MechExtrusionSegment",
+    "MechExtrusionTransition",
+    "MechExtrusionSlotRun",
+    "MechExtrusionSegmentCell",
+    "MechExtrusionFitting"
+   ]
+  ],
+  [
+   "mech.mech_extrusion_page",
+   [
+    "SEED_MECH_EXTRUSION_PAGE_DISPLAYS"
+   ]
+  ],
+  [
+   "mech.mech_material_model_page",
+   [
+    "SEED_MATERIAL_MODEL_PAGE_DISPLAYS"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
  "seedPairs": "mech.mech_motion_seed:MECH_SEED_PAIRS",
  "pages": [
   "mech.mech_library_page:SEED_MECH_LIBRARY_PAGE_DISPLAYS",
-  "mech.mech_visualization_page:SEED_MECH_RENDER_PAGE_DISPLAYS"
+  "mech.mech_visualization_page:SEED_MECH_RENDER_PAGE_DISPLAYS",
+  "mech.mech_extrusion_page:SEED_MECH_EXTRUSION_PAGE_DISPLAYS",
+  "mech.mech_material_model_page:SEED_MATERIAL_MODEL_PAGE_DISPLAYS"
  ],
  "derivedSeeds": false,
  "initialData": false,
@@ -432,7 +503,9 @@
   "mech_analysis_selftest",
   "custom/visualization/selftest",
   "custom/bench_rows_selftest",
-  "custom/library_rows_selftest"
+  "custom/library_rows_selftest",
+  "custom/extrusion_rows_selftest",
+  "custom/material_core_selftest"
  ],
  "security": {
   "profile": "web-app",
