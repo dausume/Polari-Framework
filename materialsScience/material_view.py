@@ -7,6 +7,7 @@ mat-1 engine of the ONE material model (pure functions over manager.objectTables
   resolve(manager, ref)                          a core MaterialsScienceMaterial row from its name or any alias
                                                  (old snake ids, opt-* ids), or from a module option row's
                                                  msci_material_ref / material_ref
+  resolve_text(manager, text)                    free text ('PLA (generic)') -> core name, or an honest "names nothing"
   view(manager, ref, sections=None, condition='') {material, sections: {section: {condition: {model, values}}},
                                                  constituents}; only the requested sections are loaded
   value(manager, ref, key, ...)                  one canonical value (SI) with its basis, or None
@@ -61,6 +62,42 @@ def resolve(manager, ref):
                 if target and target != ref:
                     return resolve(manager, target)
     return None
+
+
+# qualifiers that do not change which material is meant ('PLA (generic)' is PLA). Any other qualifier
+# ('PLA (carbon fibre)') is NOT dropped: that text stays unresolved until someone adds it as an alias.
+GENERIC_QUALIFIERS = ('generic', 'standard', 'basic', 'unbranded', 'any brand')
+
+
+def resolve_text(manager, text):
+    """Free text naming a material (PrintProfile.material, a lot label ...) -> {ok, material, matched_by, tried} or
+    {ok False, error, tried}. Tries the text as given, then normalised forms (lower case, a generic qualifier in
+    parentheses dropped, spaces / underscores -> '-'); each form goes through resolve(), i.e. name or aliases_json.
+    Nothing is written: the stored text stays as it is."""
+    import re
+    raw = (text or '').strip()
+    if not raw:
+        return dict(ok=False, error='No material text given.', tried=[])
+    forms = [raw, raw.lower()]
+    qual = re.findall(r'\(([^)]*)\)', raw)
+    bare = re.sub(r'\s*\([^)]*\)\s*', ' ', raw).strip().lower()
+    if qual and all(q.strip().lower() in GENERIC_QUALIFIERS for q in qual):
+        forms.append(bare)
+    forms = forms + [re.sub(r'[\s_]+', '-', f) for f in forms]
+    tried = []
+    for f in forms:
+        if f in tried:
+            continue
+        tried.append(f)
+        m = resolve(manager, f)
+        if m is not None:
+            return dict(ok=True, material=_g(m, 'name'), matched_by=f, tried=tried, text=raw)
+    hint = ''
+    if qual and not all(q.strip().lower() in GENERIC_QUALIFIERS for q in qual):
+        hint = ' The qualifier %s is not a generic one, so it was not dropped; add the text as an alias of the material ' \
+               'it means.' % ', '.join(repr(q) for q in qual)
+    return dict(ok=False, error='%r names no core material (tried %s).%s' % (raw, ', '.join(repr(t) for t in tried), hint),
+                tried=tried, text=raw)
 
 
 def _num(x, default=-1.0):

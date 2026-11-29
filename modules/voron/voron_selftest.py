@@ -18,7 +18,7 @@ def main():
     from voron.custom import provision
     from voron.custom.provision import render_provision
     from islemesh.islemesh_catalog import install_plan
-    check('three row classes', VORON_CLASSES == [PrinterDefinition, PrinterBoard, PrinterState] and len(VORON_SEED_PAIRS) == 3)
+    check('three row classes; 3 + 2 = 5 seed pairs (voron\'s 3 + mech\'s ManufacturingCapability / ManufacturingLimit by name, dma-6)', VORON_CLASSES == [PrinterDefinition, PrinterBoard, PrinterState] and len(VORON_SEED_PAIRS) == 5)
     printer = PrinterDefinition(**SEED_PRINTERS[0])
     boards = [PrinterBoard(**b) for b in SEED_PRINTER_BOARDS]
     state = PrinterState(name='s', printer=printer.name)

@@ -732,6 +732,7 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech.mech_catalog_basis', (
             'DimensionSource', 'MechFeature', 'MechPartFamily',
             'MechPartVariant',
+            'MechFeatureKind',   # dma-1: the feature-kind vocabulary as rows
         )),
         ('mech.mech_catalog_seed', (
             'SEED_DIMENSION_SOURCES', 'SEED_FEATURES', 'SEED_PART_FAMILIES',
@@ -777,6 +778,29 @@ FEATURE_IMPORT_BLOCKS = (
                                      'MechLibraryDefinition', 'MechImplementationGroup', 'MechImplementation')),
         ('mech.mech_visualization_page', ('SEED_MECH_RENDER_PAGE_DISPLAYS',)),
         ('mech.mech_library_page', ('SEED_MECH_LIBRARY_PAGE_DISPLAYS',)),
+        # configurable extrusion profiles as rows (custom/extrusion_rows) + their page; mat-9's material-model page.
+        # These were in mech's polari-app.json `imports` but never threaded here, so the classes never came online.
+        ('mech.mech_extrusion_basis', (
+            'MechExtrusionSystem', 'MechExtrusionSideKind', 'MechExtrusionSupportKind', 'MechExtrusionProfile',
+            'MechExtrusionElement', 'MechExtrusionParameter', 'MechExtrusionSlot', 'MechExtrusionBeam',
+            'MechExtrusionSegment', 'MechExtrusionTransition', 'MechExtrusionSlotRun', 'MechExtrusionSegmentCell',
+            'MechExtrusionFitting',
+        )),
+        ('mech.mech_extrusion_page', ('SEED_MECH_EXTRUSION_PAGE_DISPLAYS',)),
+        ('mech.mech_material_model_page', ('SEED_MATERIAL_MODEL_PAGE_DISPLAYS',)),
+        # dma-3: manufacturing capabilities + their limits; dma-4: the route extension row; cft-2/cft-4/pfp-1/pfp-1b/
+        # agg-0 analyses; dma-6: access profiles + tool access. Their rows ride MECH_SEED_PAIRS (mech_motion_seed).
+        ('mech.mech_capability_basis', ('ManufacturingCapability', 'ManufacturingLimit')),
+        ('mech.mech_capability_seed', ('SEED_CAPABILITY_ANALYSES', 'SEED_CAPABILITY_SOLUTIONS')),
+        ('mech.mech_route_basis', ('MechAssemblyOperation',)),
+        ('mech.mech_route_seed', ('SEED_ROUTE_ANALYSES', 'SEED_ROUTE_SOLUTIONS')),
+        ('mech.mech_reactions_seed', ('SEED_REACTIONS_ANALYSES', 'SEED_REACTIONS_SOLUTIONS')),
+        ('mech.mech_joint_fastening_seed', ('SEED_JOINT_FASTENING_ANALYSES', 'SEED_JOINT_FASTENING_SOLUTIONS')),
+        ('mech.mech_access_basis', ('AccessProfile', 'ToolAccess')),
+        ('mech.mech_access_seed', ('SEED_ACCESS_ANALYSES', 'SEED_ACCESS_SOLUTIONS')),
+        ('mech.mech_furniture_seed', ('SEED_FURNITURE_ANALYSES', 'SEED_FURNITURE_SOLUTIONS')),
+        ('mech.mech_lattice_rules_seed', ('SEED_LATTICE_RULES_ANALYSES', 'SEED_LATTICE_RULES_SOLUTIONS')),
+        ('mech.mech_beam_split_seed', ('SEED_BEAM_SPLIT_ANALYSES', 'SEED_BEAM_SPLIT_SOLUTIONS')),
     )),
     # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech
     ('mechanical', (
@@ -785,6 +809,15 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('mechanical.mechanical_seed', ('MECHANICAL_SEED_PAIRS',)),
         ('mechanical.mechanical_page', ('SEED_MECHANICAL_PAGE_DISPLAYS',)),
+    )),
+    # dma-6: optional sample tool-access profiles + the Nova Labs fleet. Owns no classes: every row is one of mech's
+    # (by name), so its pairs must sit in the boot seed literal - the manifest-admission path (sap-3) only runs on a
+    # live POST /modules/shopprofiles/admit, and that is a no-op for an enabled module with no classes of its own.
+    ('shopprofiles', (
+        ('shopprofiles.shopprofiles_seed', (
+            'SHOPPROFILES_SEED_PAIRS', 'SEED_SHOP_CAPABILITIES', 'SEED_SHOP_LIMITS', 'SEED_SHOP_PROFILES',
+            'SEED_SHOP_TOOL_ACCESS',
+        )),
     )),
     ('climate', (
         ('climate.climate_basis', (

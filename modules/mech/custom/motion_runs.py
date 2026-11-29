@@ -40,7 +40,7 @@ import math
 from types import SimpleNamespace
 
 from mech.custom.motion_engine import (
-    ENGINE_VERSION, integrate, jerk_profile, minimum_constant_drive,
+    ENGINE_VERSION, GHOST_LABEL, StopModelError, integrate, jerk_profile, minimum_constant_drive,
     quasi_static_pull, required_drive, time_to_reach,
 )
 from mech.mech_motion_basis import (
@@ -330,6 +330,53 @@ def _set(row, key, value):
 
 
 # ---------------------------------------------------------------------------
+# cft-6: compliant stops, read from the joint's limits_json
+# ---------------------------------------------------------------------------
+#: The additive, optional keys of MechJoint.limits_json that make a limit a
+#: compliant stop (absent = the hard stop; there is no default stiffness):
+#:   "stop_max" / "stop_min": {stiffness_n_per_m, damping_n_s_per_m,
+#:                             stiffness_basis, damping_basis}        (linear)
+#:                            {stiffness_nm_per_rad, damping_nm_s_per_rad,
+#:                             stiffness_basis, damping_basis}        (rotary)
+#: stop_max sits at length_max / angle_max, stop_min at length_min / angle_min.
+#: The stiffness is the stop and the structure behind it lumped together.
+STOP_KEYS = {'linear': ('stiffness_n_per_m', 'damping_n_s_per_m'),
+             'rotary': ('stiffness_nm_per_rad', 'damping_nm_s_per_rad')}
+
+
+def stops_from_limits(limits, coord):
+    """The engine's model['stops'] from limits_json's stop_max / stop_min,
+    or None when neither is given (the hard stop, the model unchanged).
+    A key in the other coordinate's units is refused, never converted."""
+    if not isinstance(limits, dict) or not any(k in limits for k in ('stop_max', 'stop_min')):
+        return None
+    k_key, c_key = STOP_KEYS[coord]
+    other = STOP_KEYS['rotary' if coord == 'linear' else 'linear']
+    out = {}
+    for side in ('max', 'min'):
+        spec = limits.get('stop_' + side)
+        if spec is None:
+            continue
+        if not isinstance(spec, dict):
+            raise StopModelError(f'MechJoint.limits_json.stop_{side} must be an object')
+        wrong = [k for k in other if k in spec]
+        if wrong:
+            raise StopModelError(f'MechJoint.limits_json.stop_{side}.{wrong[0]} is in {"rotary" if coord == "linear" else "linear"} '
+                                 f'units; a {coord} joint takes {k_key} and {c_key}')
+        for key in (k_key, c_key, 'stiffness_basis', 'damping_basis'):
+            if key not in spec:
+                raise StopModelError(f'MechJoint.limits_json.stop_{side}.{key} is missing; a compliant stop needs '
+                                     f'{k_key}, {c_key} and both bases (no default exists)')
+        out[side] = {'stiffness': spec[k_key], 'damping': spec[c_key],
+                     'stiffness_basis': spec['stiffness_basis'], 'damping_basis': spec['damping_basis']}
+    return out
+
+
+STOP_HONESTY = ('compliant stop (cft-6): linear spring-damper F = max(0, k·x + c·ẋ) on the one dof, the stiffness '
+                'of the stop and structure lumped, no plasticity; k and c are as their bases state')
+
+
+# ---------------------------------------------------------------------------
 # the model the drawer hands to the engine
 # ---------------------------------------------------------------------------
 def _rotary_model(manager, motion_case, load_case, joint, limits, knobs):
@@ -360,6 +407,25 @@ def _rotary_model(manager, motion_case, load_case, joint, limits, knobs):
             raise RotaryModelError(f'rotary_dynamics_json.{key} must state the basis')
     if values['kinetic_friction_nm'] > values['static_friction_nm']:
         raise RotaryModelError('rotary kinetic_friction_nm must not exceed static_friction_nm')
+    # dma-7: an optional CONSTANT load torque about the joint axis (N·m),
+    # signed: positive resists +q rotation and drives −q when nothing holds
+    # it — a potential-type load such as a weight on a cable over a drum
+    # on the hinge axis, or a door's hanging load whose moment arm is
+    # constant. It is NOT a loss (it does not flip with the direction of
+    # motion; the losses are the friction / viscous terms above). A
+    # gravity moment of an offset mass about a horizontal axis varies as
+    # cos θ and is only approximated by a constant over a small swing;
+    # the basis must say which. Absent = 0 (rows from before dma-7).
+    # Spatial loads_json and contact_ref stay refused below.
+    load_torque = 0.0
+    if 'load_torque_nm' in dynamics:
+        value = dynamics['load_torque_nm']
+        if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value):
+            raise RotaryModelError('rotary_dynamics_json.load_torque_nm must be an explicit finite number (N·m)')
+        basis = dynamics.get('load_torque_basis')
+        if not isinstance(basis, str) or not basis.strip():
+            raise RotaryModelError('rotary_dynamics_json.load_torque_basis must state the basis of load_torque_nm')
+        load_torque = float(value)
     # The integrator treats -c*omega explicitly. A numerical step small
     # relative to J/c is required; refuse rather than launch an unbounded
     # implicit substep loop. The 0.05 bound is a conservative numerical
@@ -416,8 +482,11 @@ def _rotary_model(manager, motion_case, load_case, joint, limits, knobs):
              'friction': {'static': values['static_friction_nm'],
                           'kinetic': values['kinetic_friction_nm']},
              'viscous_c': values['viscous_nm_s_per_rad'], 'detent': None,
-             'load': 0.0, 'gravity_component': 0.0,
+             'load': load_torque, 'gravity_component': 0.0,
              'side_force': 0.0, 'tip_moment_fn': lambda q: 0.0}
+    stops = stops_from_limits(limits, 'rotary')
+    if stops is not None:
+        model['stops'] = stops
     ctx = {'joint': _get(joint, 'name', ''), 'joint_kind': _get(joint, 'kind'),
            'limits': limits, 'contact': '', 'mu': {'basis': dynamics['loss_basis']},
            'running_gear': 'rotary-reduced', 'normal_closed_n': None, 'normal_full_n': None,
@@ -426,7 +495,11 @@ def _rotary_model(manager, motion_case, load_case, joint, limits, knobs):
                          'basis': 'not resolved: reduced rotary inertia and loss-torque model'},
            'detent': None, 'slide_rating': None, 'slide_rating_row': '',
            'rotary_dynamics': dynamics, 'knobs': knobs,
-           'damping_step_ratio': damping_ratio}
+           'damping_step_ratio': damping_ratio,
+           'load_torque': {'value_nm': load_torque,
+                           'basis': dynamics.get('load_torque_basis', 'none stated: 0 N·m'),
+                           'model': ('constant signed torque about the joint axis, + resists +q; '
+                                     'J·q̈ = τ_drive − τ_load − τ_friction(sign q̇) − c·q̇')}}
     return model, ctx
 
 
@@ -478,6 +551,9 @@ def build_model(manager, motion_case, load_case, knobs=None):
         'side_force': W,
         'tip_moment_fn': moment_fn,
     }
+    stops = stops_from_limits(limits, 'linear')
+    if stops is not None:
+        model['stops'] = stops
     rating, rating_row = _find_slide_rating(manager, _get(motion_case, 'assembly_ref', ''))
     ctx = {
         'joint': _get(joint, 'name', ''), 'joint_kind': jkind, 'limits': limits,
@@ -643,9 +719,17 @@ def run_polari(manager, motion_case, load_case, knobs=None, fem_model_ref='',
     sha, sha_knobs = run_inputs_sha(manager, motion_case, load_case, knobs)
     started = _now()
 
-    result = integrate(model, drive, duration, dt, step_s)
+    try:
+        result = integrate(model, drive, duration, dt, step_s)
+    except StopModelError as exc:
+        raise StopModelError(f'{exc} (the run step is min(MechMotionCase.step_s, knob engine_dt_s) = '
+                             f'{dt:.6g} s; set either at or below the suggested step)') from exc
+    compliant = 'stops' in model
     checks = _checks(motion_case, model, ctx, result, drive, duration, dt)
     ok = all(c['ok'] for c in checks) if checks else True
+    # dma-7 / R-8: a position or velocity drive IS the ghost actuator.
+    ghost = drive['kind'] in ('position', 'velocity')
+    drive_source = 'ghost' if ghost else 'force-drive'
 
     # --- core SimulationRun + per-step state rows (what build_series reads)
     sim_run = _upsert(manager, _SimulationRunCls(), {
@@ -653,14 +737,15 @@ def run_polari(manager, motion_case, load_case, knobs=None, fem_model_ref='',
         'started_at': started, 'completed_at': _now(),
         'total_steps': int(round(duration / dt)), 'recorded_steps': len(result['steps']),
         'last_recorded_step': result['steps'][-1]['step'] if result['steps'] else 0,
-        'error_message': '', 'label': f'mech motion {run_name}',
+        'error_message': '',
+        'label': f'mech motion {run_name}' + (f' — {GHOST_LABEL}' if ghost else ''),
         'initial_conditions_overrides_json': '{}', 'time_step_seconds': step_s,
         'field_save_overrides_json': '{}',
         'parameter_overrides_json': json.dumps({'motion_case': mc_name, 'load_case': lc_name}),
         'coupled_run_refs_json': '{}',
     })
     for s in result['steps']:
-        _upsert(manager, MechMotionSimState, {
+        state = {
             'name': f"{sim_run_name}-mech-motion-{s['step']}",
             'simulation_run_ref': sim_run_name, 'run_ref': run_name,
             'step': s['step'], 'time': s['t_s'], 't_s': s['t_s'], 'q': s['q'],
@@ -668,14 +753,21 @@ def run_polari(manager, motion_case, load_case, knobs=None, fem_model_ref='',
             'friction': s['friction'], 'normal': s['normal'], 'side_force': s['side_force'],
             'tip_moment_nm': s['tip_moment_nm'], 'power_w': s['power_w'],
             'at_limit': bool(s['at_limit']),
-        })
+        }
+        if compliant:
+            state['stop_force'] = s['stop_force']
+        _upsert(manager, MechMotionSimState, state)
     if write_vectors:
         fields = ROTARY_SIGNAL_FIELDS if model['coord'] == 'rotary' else SIGNAL_FIELDS
+        if compliant:
+            fields = fields + ((('stop_torque_nm', 'stop_force', 'N·m') if model['coord'] == 'rotary'
+                                else ('stop_force_n', 'stop_force', 'N')),)
         for signal, field, units in fields:
             _upsert(manager, MechMotionVector, {
                 'name': f'{run_name}:{signal}', 'run_ref': run_name, 'signal': signal,
                 'samples_json': json.dumps([[s['t_s'], s[field]] for s in result['steps']]),
-                'units': units, 'basis': 'polari engine',
+                'units': units,
+                'basis': 'polari engine' + (f'; {GHOST_LABEL}' if ghost else ''),
             })
 
     # --- the mech run row: every check with its number
@@ -697,17 +789,28 @@ def run_polari(manager, motion_case, load_case, knobs=None, fem_model_ref='',
                                  damping_step_ratio=ctx['damping_step_ratio'],
                                  damping_step_ratio_max=ROTARY_DAMPING_STEP_RATIO_MAX,
                                  rotary_dynamics=ctx['rotary_dynamics'])
+        report['summary']['load_torque'] = ctx['load_torque']
         report['honesty'] = ('reduced rigid 1-DOF rotary model; explicit inertia and loss torques; '
                              'no bearing reactions, spatial loads, compliance, preload/contact '
                              'or backlash physics; zero reaction channels are unsupported placeholders. '
                              'Empty checks mean execution completed, not physical validation')
+    if compliant:
+        report['honesty'] = report['honesty'] + '. ' + STOP_HONESTY
+    report['drive_source'] = drive_source
+    report['summary']['drive_source'] = drive_source
+    if ghost:
+        report['ghost_label'] = GHOST_LABEL
+        report['summary']['ghost_label'] = GHOST_LABEL
+        report['honesty'] = GHOST_LABEL + '. ' + report['honesty']
     provenance = {
         'rows': {'MechMotionCase': mc_name, 'MechLoadCase': lc_name,
                  'MechJoint': ctx['joint'], 'MechContact': ctx['contact'],
                  'slide_rating_row': ctx['slide_rating_row'], 'SimulationRun': sim_run_name},
         'knobs': sha_knobs, 'engine_version': ENGINE_VERSION,
-        'contact_basis': ctx['mu']['basis'],
+        'contact_basis': ctx['mu']['basis'], 'drive_source': drive_source,
     }
+    if ghost:
+        provenance['ghost_label'] = GHOST_LABEL
     if model['coord'] == 'rotary':
         provenance['rotary_dynamics'] = ctx['rotary_dynamics']
         provenance['rotary_adapter_version'] = ROTARY_ADAPTER_VERSION
@@ -718,6 +821,7 @@ def run_polari(manager, motion_case, load_case, knobs=None, fem_model_ref='',
         'started': started, 'finished': _now(), 'ok': ok,
         'report_json': json.dumps(report), 'provenance_json': json.dumps(provenance),
         'freecad_artifact_sha': '', 'inputs_sha256': sha,
+        'drive_source': drive_source,
     })
     if not hasattr(run, 'confirmation_json') or not getattr(run, 'confirmation_json', ''):
         setattr(run, 'confirmation_json', '{}')
@@ -729,8 +833,12 @@ def run_polari(manager, motion_case, load_case, knobs=None, fem_model_ref='',
         'moment_nm_full': ctx['resultant']['moment_nm_full'],
         'basis': ctx['resultant']['basis'],
     }))
-    return {'run': run, 'result': result, 'report': report, 'model': model,
-            'context': ctx, 'sim_run': sim_run, 'inputs_sha256': sha}
+    out = {'run': run, 'result': result, 'report': report, 'model': model,
+           'context': ctx, 'sim_run': sim_run, 'inputs_sha256': sha,
+           'drive_source': drive_source}
+    if ghost:
+        out['ghost_label'] = GHOST_LABEL
+    return out
 
 
 def _SimulationRunCls():

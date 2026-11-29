@@ -35,7 +35,11 @@ from mech.objects.catalog._shared import (  # noqa: F401
     BASES, CATEGORIES, DOF_AXES, FEATURE_KINDS, FEATURE_ROLES,
     LENGTH_RULE_KINDS, VARIANT_AXES,
 )
+from mech.objects.catalog._shared import (  # noqa: F401
+    RESERVED_FEATURE_KINDS, VARIANT_SOURCE_KINDS, VARIANT_SOURCE_KINDS_RESERVED,
+)
 from mech.objects.catalog.DimensionSource import DimensionSource  # noqa: F401
 from mech.objects.catalog.MechPartFamily import MechPartFamily  # noqa: F401
 from mech.objects.catalog.MechPartVariant import MechPartVariant  # noqa: F401
 from mech.objects.catalog.MechFeature import MechFeature  # noqa: F401
+from mech.objects.catalog.MechFeatureKind import MechFeatureKind  # noqa: F401

@@ -43,6 +43,7 @@
    "objects/catalog/MechFeature",
    "objects/catalog/MechPartFamily",
    "objects/catalog/MechPartVariant",
+   "objects/catalog/MechFeatureKind",
    "objects/catalog/_shared",
    "objects/material/MechMaterialOption",
    "objects/material/MechMaterialPreference",
@@ -93,7 +94,15 @@
    "objects/extrusion/MechExtrusionTransition",
    "objects/extrusion/MechExtrusionSlotRun",
    "objects/extrusion/MechExtrusionSegmentCell",
-   "objects/extrusion/MechExtrusionFitting"
+   "objects/extrusion/MechExtrusionFitting",
+   "objects/manufacturing/ManufacturingCapability",
+   "objects/manufacturing/ManufacturingLimit",
+   "objects/manufacturing/_shared",
+   "objects/route/MechAssemblyOperation",
+   "objects/route/_shared",
+   "objects/access/AccessProfile",
+   "objects/access/ToolAccess",
+   "objects/access/_shared"
   ],
   "basis": [
    "mech_catalog_basis",
@@ -103,7 +112,10 @@
    "mech_visualization_basis",
    "mech_bench_basis",
    "mech_library_basis",
-   "mech_extrusion_basis"
+   "mech_extrusion_basis",
+   "mech_capability_basis",
+   "mech_route_basis",
+   "mech_access_basis"
   ],
   "api": [
    "parametric_api",
@@ -121,13 +133,25 @@
    "mech_bench_seed",
    "mech_library_seed",
    "mech_extrusion_seed",
-   "mech_material_model_seed"
+   "mech_material_model_seed",
+   "mech_capability_seed",
+   "mech_part_source_seed",
+   "mech_route_seed",
+   "mech_reactions_seed",
+   "mech_joint_fastening_seed",
+   "mech_access_seed",
+   "mech_furniture_seed",
+   "mech_lattice_rules_seed",
+   "mech_beam_split_seed",
+   "mech_frame_corner_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
    "mech_material_selftest",
    "mech_assembly_selftest",
    "mech_motion_selftest",
+   "mech_ghost_selftest",
+   "mech_stop_selftest",
    "mech_analysis_selftest",
    "custom/parametric_parts_selftest",
    "custom/assembly_bench_selftest",
@@ -143,7 +167,23 @@
    "custom/bench_rows_selftest",
    "custom/library_rows_selftest",
    "custom/extrusion_rows_selftest",
-   "custom/material_core_selftest"
+   "custom/material_core_selftest",
+   "custom/material_printing_selftest",
+   "mech_capability_selftest",
+   "mech_vocab_selftest",
+   "mech_part_source_selftest",
+   "mech_route_selftest",
+   "mech_feasibility_selftest",
+   "mech_reactions_selftest",
+   "mech_joint_fastening_selftest",
+   "mech_access_selftest",
+   "mech_furniture_selftest",
+   "mech_corner3_selftest",
+   "mech_lattice_rules_selftest",
+   "mech_beam_split_selftest",
+   "mech_bracket_frame_selftest",
+   "mech_fastening_selftest",
+   "mech_contact_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -254,9 +294,30 @@
    "custom/extrusion_rows",
    "custom/families/extrusion_lattice",
    "custom/families/corner_cube",
+   "custom/families/corner_cube_3way",
+   "custom/families/corner_cube_3way_probe",
+   "custom/freecad/corner3_probe",
+   "custom/families/corner_bracket_probe",
+   "custom/freecad/corner_bracket_probe",
    "custom/families/extrusion_beam",
    "custom/families/extrusion_fittings",
-   "custom/material_core"
+   "custom/material_core",
+   "custom/material_printing",
+   "custom/capability_coverage",
+   "custom/part_source",
+   "custom/part_route",
+   "custom/part_feasibility",
+   "custom/reactions",
+   "custom/fastener_classes",
+   "custom/joint_fastening",
+   "custom/profile_feasibility",
+   "custom/furniture_frames",
+   "custom/frame_brackets",
+   "custom/frame_corner_compare",
+   "custom/lattice_print_rules",
+   "custom/beam_split",
+   "custom/fastening",
+   "custom/contact_forces"
   ],
   "endpoints": [
    "mech_endpoints"
@@ -285,6 +346,7 @@
   "MechPartFamily",
   "MechPartInstance",
   "MechPartVariant",
+  "MechFeatureKind",
   "RenderingMaterial",
   "RenderModeDefinition",
   "RenderBenchmark",
@@ -319,7 +381,12 @@
   "MechExtrusionTransition",
   "MechExtrusionSlotRun",
   "MechExtrusionSegmentCell",
-  "MechExtrusionFitting"
+  "MechExtrusionFitting",
+  "ManufacturingCapability",
+  "ManufacturingLimit",
+  "MechAssemblyOperation",
+  "AccessProfile",
+  "ToolAccess"
  ],
  "imports": [
   [
@@ -328,7 +395,8 @@
     "DimensionSource",
     "MechFeature",
     "MechPartFamily",
-    "MechPartVariant"
+    "MechPartVariant",
+    "MechFeatureKind"
    ]
   ],
   [
@@ -425,12 +493,6 @@
    ]
   ],
   [
-   "mech.mech_visualization_page",
-   [
-    "SEED_MECH_RENDER_PAGE_DISPLAYS"
-   ]
-  ],
-  [
    "mech.mech_bench_basis",
    [
     "MechBenchDesign",
@@ -446,6 +508,12 @@
     "MechLibraryDefinition",
     "MechImplementationGroup",
     "MechImplementation"
+   ]
+  ],
+  [
+   "mech.mech_visualization_page",
+   [
+    "SEED_MECH_RENDER_PAGE_DISPLAYS"
    ]
   ],
   [
@@ -483,6 +551,89 @@
    [
     "SEED_MATERIAL_MODEL_PAGE_DISPLAYS"
    ]
+  ],
+  [
+   "mech.mech_capability_basis",
+   [
+    "ManufacturingCapability",
+    "ManufacturingLimit"
+   ]
+  ],
+  [
+   "mech.mech_capability_seed",
+   [
+    "SEED_CAPABILITY_ANALYSES",
+    "SEED_CAPABILITY_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_route_basis",
+   [
+    "MechAssemblyOperation"
+   ]
+  ],
+  [
+   "mech.mech_route_seed",
+   [
+    "SEED_ROUTE_ANALYSES",
+    "SEED_ROUTE_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_reactions_seed",
+   [
+    "SEED_REACTIONS_ANALYSES",
+    "SEED_REACTIONS_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_joint_fastening_seed",
+   [
+    "SEED_JOINT_FASTENING_ANALYSES",
+    "SEED_JOINT_FASTENING_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_access_basis",
+   [
+    "AccessProfile",
+    "ToolAccess"
+   ]
+  ],
+  [
+   "mech.mech_access_seed",
+   [
+    "SEED_ACCESS_ANALYSES",
+    "SEED_ACCESS_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_furniture_seed",
+   [
+    "SEED_FURNITURE_ANALYSES",
+    "SEED_FURNITURE_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_lattice_rules_seed",
+   [
+    "SEED_LATTICE_RULES_ANALYSES",
+    "SEED_LATTICE_RULES_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_beam_split_seed",
+   [
+    "SEED_BEAM_SPLIT_ANALYSES",
+    "SEED_BEAM_SPLIT_SOLUTIONS"
+   ]
+  ],
+  [
+   "mech.mech_frame_corner_seed",
+   [
+    "SEED_FRAME_CORNER_ANALYSES",
+    "SEED_FRAME_CORNER_SOLUTIONS"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
@@ -500,12 +651,30 @@
   "mech_material_selftest",
   "mech_assembly_selftest",
   "mech_motion_selftest",
+  "mech_ghost_selftest",
+  "mech_stop_selftest",
   "mech_analysis_selftest",
   "custom/visualization/selftest",
   "custom/bench_rows_selftest",
   "custom/library_rows_selftest",
   "custom/extrusion_rows_selftest",
-  "custom/material_core_selftest"
+  "custom/material_core_selftest",
+  "custom/material_printing_selftest",
+  "mech_capability_selftest",
+  "mech_vocab_selftest",
+  "mech_part_source_selftest",
+  "mech_route_selftest",
+  "mech_feasibility_selftest",
+  "mech_reactions_selftest",
+  "mech_joint_fastening_selftest",
+  "mech_access_selftest",
+  "mech_furniture_selftest",
+  "mech_corner3_selftest",
+  "mech_lattice_rules_selftest",
+  "mech_beam_split_selftest",
+  "mech_bracket_frame_selftest",
+  "mech_fastening_selftest",
+  "mech_contact_selftest"
  ],
  "security": {
   "profile": "web-app",

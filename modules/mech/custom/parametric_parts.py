@@ -21,7 +21,16 @@ FAMILY_GENERATORS = {
     'rectangular-tube': 'compact-rectangular-tube-1',
     'voron-deck-panel': 'compact-voron-deck-1',
     'voron-mgn7-rail': 'compact-voron-rail-1',
+    # pfp-1b (EMBEDDED_PLAN_SET_REVIEW_R1 §4): printed furniture families, appended; nothing above changes.
+    'panel': 'compact-panel-1',
+    'shelf-bracket': 'compact-shelf-bracket-1',
+    # bracket corner (EMBEDDED_PLAN_SET_REVIEW_R1 §8, Dustin 2026-11-28): appended; nothing above changes.
+    'corner-bracket': 'compact-corner-bracket-1',
 }
+#: corner-bracket parameters that may be 0 (no alignment tab); every other dimension is strictly positive.
+CORNER_BRACKET_OPTIONAL = ('tab_width_mm', 'tab_depth_mm')
+#: Panel edge interfaces (mount faces): id -> (outward axis, which half-size it sits at). Reserved as hole ids.
+PANEL_EDGES = {'edge-xp': (1, 0), 'edge-xn': (-1, 0), 'edge-yp': (0, 1), 'edge-yn': (0, -1)}
 MIN_DIMENSION_MM = 0.01
 MAX_DIMENSION_MM = 10000
 MAX_HOLES = 32
@@ -87,7 +96,111 @@ def family_schemas():
             'Hole count is an integer from 1 to 32; entries must fit inside the rail and cannot overlap.',
             'Station i = first hole + i × pitch. Edited designs are not source-qualified.'],
         frame=rail['frame'],qualification='Full native rail; carriage mechanics, fit and physical qualification are separate.'))
+    result.extend(_furniture_schemas())
     return result
+
+
+def _furniture_schemas():
+    """pfp-1b: panel (plain or drilled) and shelf-bracket, in the same schema form as the primitive families."""
+    hole = dict(type='object', additionalProperties=False, required=['id', 'kind', 'x_mm', 'y_mm', 'diameter_mm'],
+                properties={'id': dict(type='string', pattern='^[A-Za-z][A-Za-z0-9_-]{0,47}$'),
+                            'kind': dict(const='through-hole'),
+                            'x_mm': _number_schema('X position (mm)', False),
+                            'y_mm': _number_schema('Y position (mm)', False),
+                            'diameter_mm': _number_schema('Diameter (mm)')})
+    out = []
+    for family, title, dims, defaults, max_features, constraints, frame in [
+        ('panel', 'Panel (plain, or drilled with a hole pattern)', ['width_mm', 'height_mm', 'thickness_mm'],
+         [300, 240, 4], MAX_HOLES,
+         ['Dimensions 0.01 to 10000 mm.', 'No features = a plain panel; through-holes as drilled-plate (edge clearance '
+          'and separation at least 0.01 mm).', 'Hole IDs unique; bottom, top, axis and the four edge IDs are reserved.',
+          'panel_holes_for_bracket() gives the holes that pair with a shelf-bracket placed under the panel.'],
+         'Centered XY; bottom face Z=0; through-holes parallel to +Z; edge mount faces edge-xp/xn/yp/yn.'),
+        ('shelf-bracket', 'Shelf bracket (L, two holes per leg)',
+         ['width_mm', 'leg_a_mm', 'leg_b_mm', 'thickness_mm', 'hole_diameter_mm', 'hole_inset_mm'],
+         [20, 40, 40, 4, 3.4, 5], 0,
+         ['Leg A (wall leg) and leg B (shelf leg) each longer than thickness + hole diameter + 0.02 mm.',
+          'Holes: x = +/-(width/2 - inset), at the middle of each leg beyond the thickness; inset leaves 0.01 mm edge '
+          'and the two holes 0.01 mm apart.', 'No added features in v1.'],
+         'Leg B on Z 0..t over Y 0..leg_b (shelf seat leg-b-top at Z=t); leg A on Y 0..t over Z 0..leg_a (mount face '
+         'leg-a-back at Y=0); X centred; holes through each leg.'),
+        ('corner-bracket', 'Frame corner bracket (L, two in-line holes per leg, optional slot tab; new design)',
+         ['width_mm', 'leg_a_mm', 'leg_b_mm', 'thickness_mm', 'hole_diameter_mm', 'hole_first_mm', 'hole_pitch_mm',
+          'tab_width_mm', 'tab_depth_mm'],
+         [27, 51.3, 51.3, 6, 6.6, 15.05, 30, 0, 0], 0,
+         ['Holes on the width centreline (X = 0), the line of the beam slot: hole 1 at hole_first from the outer '
+          'corner, hole 2 one pitch further; hole 1 leaves 0.01 mm to the other leg (first - d/2 - t), hole 2 0.01 mm '
+          'to the leg end, holes 0.01 mm apart, width at least d + 0.02.',
+          'tab_depth 0 = no tab; a tab (width at least d + 0.02 and below the bracket width) runs the full length of '
+          'each leg on its mount face, centred, and the holes pass through it.',
+          'No added features in v1. A new Polari design, never a source claim.'],
+         'Outer corner at the origin, X centred. Leg A (post leg) on Y 0..t over Z 0..leg_a, mount face leg-a-mount at '
+         'Y=0 (normal -Y); leg B (rail leg) on Z 0..t over Y 0..leg_b, mount face leg-b-mount at Z=0 (normal -Z). '
+         'Holes hole-a1/a2, hole-b1/b2 from the mount face along its normal; tabs tab-a (Y -tab_depth..0) and tab-b '
+         '(Z -tab_depth..0).'),
+    ]:
+        out.append(dict(id=family, title=title, generator=FAMILY_GENERATORS[family],
+            schema=dict(type='object', additionalProperties=False,
+                required=['schema', 'family', 'units', 'parameters', 'features'], properties={
+                    'schema': dict(const=SCHEMA), 'family': dict(const=family), 'units': dict(const='mm'),
+                    'parameters': dict(type='object', additionalProperties=False, required=dims,
+                        properties={d: dict(_number_schema(d.replace('_mm', '').replace('_', ' ').capitalize() + ' (mm)'),
+                                            **({'minimum': 0} if d in CORNER_BRACKET_OPTIONAL else {}))
+                                    for d in dims}),
+                    'features': dict(type='array', maxItems=max_features, items=hole)}),
+            default=dict(schema=SCHEMA, family=family, units='mm', parameters=dict(zip(dims, defaults)), features=[]),
+            constraints=constraints, frame=frame,
+            qualification='Ideal sharp geometry; no manufacturing tolerance or physical qualification.'))
+    return out
+
+
+def _bracket_holes(p):
+    """[(id, origin_mm, axis)] of the shelf-bracket's four through-holes (two per leg)."""
+    t, xh = p['thickness_mm'], p['width_mm'] / 2 - p['hole_inset_mm']
+    yb, za = (p['leg_b_mm'] + t) / 2, (p['leg_a_mm'] + t) / 2
+    return [('hole-b1', [-xh, yb, 0.0], [0, 0, 1]), ('hole-b2', [xh, yb, 0.0], [0, 0, 1]),
+            ('hole-a1', [-xh, 0.0, za], [0, 1, 0]), ('hole-a2', [xh, 0.0, za], [0, 1, 0])]
+
+
+def corner_bracket_holes(p):
+    """[(id, origin_mm on the mount face, axis = the mount face normal)] of the corner-bracket's four holes."""
+    f, q = p['hole_first_mm'], p['hole_pitch_mm']
+    return [('hole-a1', [0.0, 0.0, f], [0, -1, 0]), ('hole-a2', [0.0, 0.0, f + q], [0, -1, 0]),
+            ('hole-b1', [0.0, f, 0.0], [0, 0, -1]), ('hole-b2', [0.0, f + q, 0.0], [0, 0, -1])]
+
+
+def closed_form_volume(recipe):
+    """mm3 of a pfp-1b family by closed form (-1 for a family not listed here; part_source owns the others).
+    panel:         (width x height - sum(pi/4 d^2)) x thickness
+    shelf-bracket: t x (width x (leg_a + leg_b - t) - 4 x pi/4 d^2)   (two legs overlap in one t x t x width block)
+    corner-bracket: t x w x (a + b - t) + td x tw x (a + b) - 4 x pi/4 d^2 x (t + td)
+                   (legs overlap in one t x t x w block; a tab of tw x td runs each leg; each hole goes through leg
+                   and tab)"""
+    recipe = normalize(recipe)
+    p, fam = recipe['parameters'], recipe['family']
+    if fam == 'panel':
+        return (p['width_mm'] * p['height_mm'] - sum(math.pi / 4 * f['diameter_mm'] ** 2 for f in recipe['features'])) \
+            * p['thickness_mm']
+    if fam == 'shelf-bracket':
+        t, w, d = p['thickness_mm'], p['width_mm'], p['hole_diameter_mm']
+        return t * (w * (p['leg_a_mm'] + p['leg_b_mm'] - t) - 4 * math.pi / 4 * d ** 2)
+    if fam == 'corner-bracket':
+        t, w, d, a, b = p['thickness_mm'], p['width_mm'], p['hole_diameter_mm'], p['leg_a_mm'], p['leg_b_mm']
+        td, tw = p['tab_depth_mm'], p['tab_width_mm'] if p['tab_depth_mm'] > 0 else 0.0
+        return t * w * (a + b - t) + td * tw * (a + b) - 4 * math.pi / 4 * d ** 2 * (t + td)
+    return -1.0
+
+
+def panel_holes_for_bracket(bracket, x_mm, y_mm, facing=1, prefix='b'):
+    """Through-hole features for a panel resting on leg B of `bracket` (a shelf-bracket recipe), with the bracket's
+    origin (its inner corner line) at panel (x_mm, y_mm) and its +Y (leg B direction) along panel +Y (facing=1) or -Y
+    (facing=-1). Each hole has the bracket hole's diameter at the same XY, so the panel bore and the bracket bore carry
+    the same key and pair (socket / socket, one screw through both)."""
+    p = normalize(bracket)['parameters']
+    s = 1 if facing >= 0 else -1
+    return [dict(id='%s-%s' % (prefix, hid), kind='through-hole', x_mm=round(x_mm + s * o[0], 6),
+                 y_mm=round(y_mm + s * o[1], 6), diameter_mm=p['hole_diameter_mm'])
+            for hid, o, _axis in _bracket_holes(p) if hid.startswith('hole-b')]
 
 
 def _keys(obj, expected, label):
@@ -116,7 +229,8 @@ def normalize(recipe):
         raise ValueError('Unsupported family')
     dims = schema['schema']['properties']['parameters']['required']
     _keys(recipe['parameters'], dims, 'Parameters')
-    p = {k: _num(recipe['parameters'][k], k) for k in dims}
+    p = {k: _num(recipe['parameters'][k], k, not (recipe['family'] == 'corner-bracket' and k in CORNER_BRACKET_OPTIONAL))
+         for k in dims}
     fs = recipe['features']
     if not isinstance(fs, list) or len(fs)>MAX_HOLES:
         raise ValueError('Features must be a list with at most 32 entries')
@@ -142,12 +256,44 @@ def normalize(recipe):
         if recipe['family']=='rectangular-tube':
             if min(p['width_mm']-2*p['wall_mm'], p['height_mm']-2*p['wall_mm']) < MIN_DIMENSION_MM:
                 raise ValueError('Tube inner width and height must each be at least 0.01 mm')
+    elif recipe['family']=='shelf-bracket':
+        if fs:
+            raise ValueError('Shelf bracket holes come from its parameters; no added features in v1')
+        t, d = p['thickness_mm'], p['hole_diameter_mm']
+        for leg in ('leg_a_mm', 'leg_b_mm'):
+            if p[leg]-t < d+2*MIN_DIMENSION_MM:
+                raise ValueError('Each bracket leg must exceed thickness + hole diameter + 0.02 mm')
+        if p['hole_inset_mm']-d/2 < MIN_DIMENSION_MM:
+            raise ValueError('Bracket hole inset must leave 0.01 mm to the edge')
+        if p['width_mm']-2*p['hole_inset_mm']-d < MIN_DIMENSION_MM:
+            raise ValueError('Bracket holes on one leg cannot overlap or touch')
+    elif recipe['family']=='corner-bracket':
+        if fs:
+            raise ValueError('Corner bracket holes come from its parameters; no added features in v1')
+        t, d, w = p['thickness_mm'], p['hole_diameter_mm'], p['width_mm']
+        f, q, td, tw = p['hole_first_mm'], p['hole_pitch_mm'], p['tab_depth_mm'], p['tab_width_mm']
+        if td < 0 or tw < 0:
+            raise ValueError('Tab width and depth must be 0 or more')
+        if w-d < 2*MIN_DIMENSION_MM:
+            raise ValueError('Corner bracket width must exceed the hole diameter + 0.02 mm')
+        if f-d/2-t < MIN_DIMENSION_MM:
+            raise ValueError('Hole 1 must leave 0.01 mm to the other leg (hole_first - d/2 - thickness)')
+        if q-d < MIN_DIMENSION_MM:
+            raise ValueError('The two holes on a leg cannot overlap or touch')
+        for leg in ('leg_a_mm', 'leg_b_mm'):
+            if p[leg]-(f+q+d/2) < MIN_DIMENSION_MM:
+                raise ValueError('Hole 2 must leave 0.01 mm to the end of each leg')
+        if td > 0 and not (d+2*MIN_DIMENSION_MM <= tw <= w-2*MIN_DIMENSION_MM):
+            raise ValueError('A tab must be wider than the hole + 0.02 mm and narrower than the bracket - 0.02 mm')
+        if td == 0:
+            p['tab_width_mm'] = 0.0                  # no tab: its width means nothing, keep one identity
     else:
+        reserved = {'bottom','top','axis'} | (set(PANEL_EDGES) if recipe['family']=='panel' else set())
         for f in fs:
             _keys(f, ['id','kind','x_mm','y_mm','diameter_mm'], 'Hole')
             if not isinstance(f['id'], str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,47}', f['id']):
                 raise ValueError('Invalid feature ID')
-            if f['id'] in {'bottom','top','axis'} or any(h['id']==f['id'] for h in features):
+            if f['id'] in reserved or any(h['id']==f['id'] for h in features):
                 raise ValueError('Duplicate or reserved feature ID')
             if f['kind']!='through-hole':
                 raise ValueError('Only through-hole supported')
@@ -231,6 +377,47 @@ def compile_recipe(recipe):
                 ('x-positive',[iw/2,0,0],[-1,0,0]), ('x-negative',[-iw/2,0,0],[1,0,0]),
                 ('y-positive',[0,ih/2,0],[0,-1,0]), ('y-negative',[0,-ih/2,0],[0,1,0])]:
             interfaces.append(dict(id='inner-'+suffix,kind='plane',origin_mm=origin,axis=axis))
+    elif recipe['family']=='shelf-bracket':
+        w,a,b,d=p['width_mm'],p['leg_a_mm'],p['leg_b_mm'],p['hole_diameter_mm']
+        leg_b=primitive('leg-b','box',dict(size=[w/10,b/10,t/10],center=[0,b/20,t/20]))
+        leg_a=primitive('leg-a','box',dict(size=[w/10,t/10,a/10],center=[0,t/20,a/20]))
+        bounds=[[-w/20,w/20],[0,b/10],[0,a/10]]
+        rows.append(dict(name=name+'-body',family='csg',csg_json=canonical_json(dict(op='union',shapes=[leg_b,leg_a])),
+                         parameters_json='{}',bounds_json=canonical_json(bounds),provenance_id=generator))
+        base=name+'-body'; holes=[]
+        interfaces=[dict(id='leg-a-back',kind='plane',origin_mm=[0,0,(a+t)/2],axis=[0,-1,0]),
+                    dict(id='leg-b-top',kind='plane',origin_mm=[0,(b+t)/2,t],axis=[0,0,1])]
+        for hid,origin,axis in _bracket_holes(p):
+            ax='z' if axis[2] else 'y'
+            centre=[origin[0]/10,origin[1]/10+(t/20 if ax=='y' else 0),t/20 if ax=='z' else origin[2]/10]
+            holes.append(primitive('feature-'+hid,'cylinder',dict(radius=d/20,height=t/10,axis=ax,center=centre)))
+            interfaces.append(dict(id=hid,kind='bore',origin_mm=origin,axis=axis,diameter_mm=d,depth_mm=t))
+    elif recipe['family']=='corner-bracket':
+        w,a,b,d=p['width_mm'],p['leg_a_mm'],p['leg_b_mm'],p['hole_diameter_mm']
+        td,tw=p['tab_depth_mm'],p['tab_width_mm']
+        parts=[primitive('leg-a','box',dict(size=[w/10,t/10,a/10],center=[0,t/20,a/20])),
+               primitive('leg-b','box',dict(size=[w/10,b/10,t/10],center=[0,b/20,t/20]))]
+        if td>0:
+            parts.append(primitive('tab-a','box',dict(size=[tw/10,td/10,a/10],center=[0,-td/20,a/20])))
+            parts.append(primitive('tab-b','box',dict(size=[tw/10,b/10,td/10],center=[0,b/20,-td/20])))
+        bounds=[[-w/20,w/20],[-td/10,b/10],[-td/10,a/10]]
+        rows.append(dict(name=name+'-body',family='csg',csg_json=canonical_json(dict(op='union',shapes=parts)),
+                         parameters_json='{}',bounds_json=canonical_json(bounds),provenance_id=generator))
+        base=name+'-body'; holes=[]
+        interfaces=[dict(id='leg-a-mount',kind='plane',origin_mm=[0,0,a/2],axis=[0,-1,0]),
+                    dict(id='leg-b-mount',kind='plane',origin_mm=[0,b/2,0],axis=[0,0,-1])]
+        for hid,origin,axis in corner_bracket_holes(p):
+            ax='y' if axis[1] else 'z'
+            mid=(t-td)/20                            # the hole runs from the tab face (-td) to the inner face (t)
+            centre=[0,mid,origin[2]/10] if ax=='y' else [0,origin[1]/10,mid]
+            holes.append(primitive('feature-'+hid,'cylinder',dict(radius=d/20,height=(t+td)/10,axis=ax,center=centre)))
+            interfaces.append(dict(id=hid,kind='bore',origin_mm=origin,axis=axis,diameter_mm=d,depth_mm=t+td,
+                                   leg_thickness_mm=t))
+        if td>0:
+            interfaces.append(dict(id='tab-a',kind='slot-key',origin_mm=[0,-td/2,a/2],axis=[0,-1,0],width_mm=tw,
+                                   depth_mm=td,length_mm=a))
+            interfaces.append(dict(id='tab-b',kind='slot-key',origin_mm=[0,b/2,-td/2],axis=[0,0,-1],width_mm=tw,
+                                   depth_mm=td,length_mm=b))
     else:
         w,h=p['width_mm'],p['height_mm']
         base=primitive('base-blank','box',dict(size=[w/10,h/10,t/10],center=[0,0,t/20])); holes=[]
@@ -238,6 +425,9 @@ def compile_recipe(recipe):
         for f in recipe['features']:
             holes.append(primitive('feature-'+f['id'],'cylinder',dict(radius=f['diameter_mm']/20,height=t/10,axis='z',center=[f['x_mm']/10,f['y_mm']/10,t/20])))
             interfaces.append(dict(id=f['id'],kind='bore',origin_mm=[f['x_mm'],f['y_mm'],0],axis=[0,0,1],diameter_mm=f['diameter_mm'],depth_mm=t))
+        if recipe['family']=='panel':                    # pfp-1b: the four edge mount faces
+            for eid,(ex,ey) in sorted(PANEL_EDGES.items()):
+                interfaces.append(dict(id=eid,kind='plane',origin_mm=[ex*w/2,ey*h/2,t/2],axis=[ex,ey,0]))
     rows.append(dict(name=name,family='csg',csg_json=canonical_json(dict(op='difference' if holes else 'union',shapes=[base]+holes)),parameters_json='{}',bounds_json=canonical_json(bounds),provenance_id=generator))
     return dict(recipe=copy.deepcopy(recipe),revision=rev,generator=generator,shape_ref=name,
                 rows={'MathShapeDefinition':rows},shape_units='cm',mm_per_shape_unit=10,interfaces=interfaces,

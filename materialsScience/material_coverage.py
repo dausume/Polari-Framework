@@ -68,6 +68,9 @@ PHYSICS_REQUIREMENTS = {
                            [('pourTemperature', '')], [('solidificationShrinkage', '')]], sections=['process@casting']),
     'fdm-printing': dict(display='FDM printing', consumers='printing_suite, waxprint',
                          slots=[[('nozzleTemperature', '')]], sections=['process@fdm-print'], optional=['bedTemperature', 'printSpeed']),
+    'creep': dict(display='Sustained load (creep)', consumers='long-term deflection and rupture of loaded polymer parts '
+                                                              '(shelves, brackets); pfp-3',
+                  slots=[[('creepModulus', '')], [('creepRuptureStrength', '')]]),
     'extrusion-process': dict(display='Made by extrusion', consumers='extrusion profiles and beams',
                               slots=[], sections=['process@extrusion']),
     'rendering-pbr': dict(display='Physically based rendering', consumers='mech rendering, simSpace3D',
@@ -137,6 +140,11 @@ def evaluate(manager, material, physics, condition=''):
             excluded.append(dict(what=sec, reason=na_sections.get(sec) or na_whole.get(sec.split('@')[0])))
         elif sec not in present_sections:
             missing.append(dict(property='', section=sec, message='%s has no %s section' % (name, sec)))
+    # process slots live in the section of their process kind (condition = 'fdm-print' for 'process@fdm-print')
+    proc_cond = next((s_.split('@', 1)[1] for s_ in req.get('sections', []) if s_.startswith('process@')), '')
+
+    def _cond(prop):
+        return proc_cond if VOCAB[prop][0] == 'process' and proc_cond else condition
     derived = None
     for slot in req['slots']:
         hit = None
@@ -144,7 +152,7 @@ def evaluate(manager, material, physics, condition=''):
             sec = VOCAB[prop][0]
             if sec in na_whole:
                 continue
-            v = mv.value(manager, name, prop, direction=direction, condition=condition)
+            v = mv.value(manager, name, prop, direction=direction, condition=_cond(prop))
             if v is not None:
                 hit = (i, prop, direction, v)
                 break
@@ -179,14 +187,14 @@ def evaluate(manager, material, physics, condition=''):
             reasons.append('basis %s' % v.get('basis'))
         if v.get('is_prior'):
             reasons.append('prior (verify)')
-        if v.get('condition') != condition and condition:
-            reasons.append('condition %r not held; default used' % condition)
+        if v.get('condition') != _cond(prop) and _cond(prop):
+            reasons.append('condition %r not held; default used' % _cond(prop))
         if reasons:
             provisional.append(dict(property=prop + (':' + direction if direction else ''), why='; '.join(reasons)))
     status = 'excluded' if excluded else 'invalid' if missing else 'provisional' if provisional else 'valid'
     return dict(ok=True, material=name, physics=physics, condition=condition, status=status, missing=missing,
                 provisional=provisional, excluded=excluded, optional_held=[o for o in req.get('optional', [])
-                                                                          if mv.value(manager, name, o) is not None])
+                                                                          if mv.value(manager, name, o, condition=_cond(o)) is not None])
 
 
 def assert_valid(manager, material, physics, condition='', allow_provisional=True):

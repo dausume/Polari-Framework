@@ -1469,6 +1469,15 @@ class polariServer(treeObject):
             RenderPartAsset, RenderAssessment, MechBenchDesign, MechBenchGeneratedPart,
             MechLibrarySource, MechLibraryCategory, MechLibrarySourcePart, MechLibraryDefinition,
             MechImplementationGroup, MechImplementation,
+            # mech's configurable extrusion rows (custom/extrusion_rows) - in mech's manifest since they landed, never
+            # registered here (selftest_manifests' defClassList check named them)
+            MechExtrusionSystem, MechExtrusionSideKind, MechExtrusionSupportKind, MechExtrusionProfile,
+            MechExtrusionElement, MechExtrusionParameter, MechExtrusionSlot, MechExtrusionBeam, MechExtrusionSegment,
+            MechExtrusionTransition, MechExtrusionSlotRun, MechExtrusionSegmentCell, MechExtrusionFitting,
+            # dma-1 feature kinds; dma-2 rides MechPartFamily/Variant/Feature; dma-3 capabilities + limits (voron and
+            # shopprofiles seed rows of these by name); dma-4 the route extension row; dma-6 access profiles + tool access
+            MechFeatureKind, ManufacturingCapability, ManufacturingLimit, MechAssemblyOperation,
+            AccessProfile, ToolAccess,
             ShapeAnchor, AnchoredOffset,
             # the Mechanical assembly app's result rows (modules/mechanical, mech-run-app-refresh / mech-run-design-check)
             MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom]
@@ -2513,6 +2522,9 @@ class polariServer(treeObject):
         only_classes (mlb-1): the per-module admission pass filters the
         seed pairs to that module's class names; the boot-side hooks at
         the tail run only for the class scope that owns them."""
+        # dma-6: shopprofiles owns no classes (its rows are mech's), so the class-typing gate the seed pass applies
+        # would let its sample rows in whenever mech is on; gate them on the module itself (POLARI_MODULES).
+        from polariApiServer.module_gating import module_enabled as _module_enabled
         seed_pairs = [
             ('Mesh3DDefinition', Mesh3DDefinition, SEED_MESHES_3D),
             # Textures BEFORE materials — materials reference them.
@@ -3518,6 +3530,7 @@ class polariServer(treeObject):
           + list(HWNOCODE_SEED_PAIRS or []) \
           + list(UNO_CORE_DEMO_SEED_PAIRS or []) \
           + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) + list(MECHANICAL_SEED_PAIRS or []) \
+          + (list(SHOPPROFILES_SEED_PAIRS or []) if _module_enabled('shopprofiles') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),
               ('SuitePart', SuitePart, SEED_PRINTING_PARTS or []),

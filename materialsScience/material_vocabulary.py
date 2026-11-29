@@ -104,6 +104,16 @@ VOCAB = {
     'solidificationShrinkage': ('process', '%', False, {'solidification_shrink_pct': 1}, 'Volumetric solidification shrinkage'),
     'dryingTemperature': ('process', 'degC', False, {'drying_temp_c': 1}, 'Drying temperature'),
     'removalTemperature': ('process', 'degC', False, {'removal_temp_c': 1}, 'Removal (burn-out / melt-out) temperature'),
+    # dma-8: further printing-process facts held by the printable reference classes
+    'dryingTime': ('process', 's', False, {'drying_time_h': 3600, 'drying_time_s': 1}, 'Drying time before processing'),
+    'dryingRecommended': ('process', 'text', False, {'drying_recommended': 1}, 'Whether drying before processing is advised (yes | no)'),
+    'enclosureRecommended': ('process', 'text', False, {'enclosure_recommended': 1}, 'Whether a heated / closed chamber is advised (yes | no)'),
+    'warpingTendency': ('process', 'text', False, {'warping_tendency': 1}, 'Warping tendency while printing (low | medium | high)'),
+    # dma-8 (R-16): sustained load on a polymer. ISO 899-1 (tensile creep) / ISO 899-2 (flexural creep)
+    'creepModulus': ('elastic', 'Pa', True, {'creep_modulus_mpa': 1e6}, 'Apparent (creep) modulus at a stated stress, '
+                     'load duration and temperature (ISO 899); state them in the value conditions'),
+    'creepRuptureStrength': ('strength', 'Pa', True, {'creep_rupture_mpa': 1e6}, 'Stress that causes rupture after a stated '
+                             'load duration and temperature (ISO 899)'),
     # environment
     'flameClass': ('environment', 'text', False, {'flame_class': 1}, 'Flame class and standard, e.g. "B2 DIN 4102-1"'),
     'worstFeedstockIarc': ('environment', 'text', False, {'worst_feedstock_iarc': 1}, 'Worst IARC group among feedstocks'),

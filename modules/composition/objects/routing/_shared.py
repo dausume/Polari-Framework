@@ -3,7 +3,9 @@ import json
 from composition.custom.data_refs import named, resolve_named, rows
 from composition.node_basis import owned_interfaces
 
-OPERATION_KINDS = ('shape', 'join', 'condition-change', 'promote')
+#: 'procure' (EMBEDDED_PLAN_SET_REVIEW_R1 R-3, 2026-11-28): ordering a part or its stock is a step too;
+#: its capability is a supplier offering (mech ManufacturingCapability, operation kind procure).
+OPERATION_KINDS = ('shape', 'join', 'condition-change', 'promote', 'procure')
 PURPOSE_CLASSES = ('physics', 'tolerance', 'yield', 'rate')
 def _loads(text, default):
     try:

@@ -130,7 +130,9 @@ class CompactPartsTests(unittest.TestCase):
         families=client.simulate_get('/api/mech/parametric/families')
         self.assertEqual(families.status_code,200)
         self.assertEqual({f['id'] for f in families.json['families']},
-                         {'annular-spacer','drilled-plate','solid-round-rod','rectangular-tube','voron-deck-panel','voron-mgn7-rail'})
+                         {'annular-spacer','drilled-plate','solid-round-rod','rectangular-tube','voron-deck-panel','voron-mgn7-rail',
+                          # pfp-1b: 6 earlier families + panel + shelf-bracket = 8; bracket corner: + corner-bracket = 9
+                          'panel','shelf-bracket','corner-bracket'})
         result=client.simulate_post('/api/mech/parametric/preview',json={'recipe':self.spacer,'resolution':8})
         self.assertEqual(result.status_code,200)
         self.assertTrue(result.json['ok'])

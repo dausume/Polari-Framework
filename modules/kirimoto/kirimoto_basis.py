@@ -19,7 +19,7 @@ SEED_KIRIMOTO_CATALOG = [{
 
 SEED_SLICER_INSTANCES = [{'name': 'kirimoto', 'domain': 'kirimoto.isle', 'upstream_commit': KIRIMOTO_UPSTREAM['commit'], 'moonraker_targets_json': '["voron-2.4-350"]',
                           'notes': 'the row the isle updates after isle app deploy kirimoto'}]
-SEED_SLICER_PROFILES = [{'name': 'voron-2.4-350@kirimoto', 'printer': 'voron-2.4-350', 'bed_x_mm': 350.0, 'bed_y_mm': 350.0, 'bed_z_mm': 340.0,
+SEED_SLICER_PROFILES = [{'name': 'voron-2.4-350@kirimoto', 'printer': 'voron-2.4-350', 'bed_x_mm': 350.0, 'bed_y_mm': 350.0, 'bed_z_mm': 310.0,
                          'nozzle_mm': 0.4, 'gcode_flavor': 'klipper', 'notes': 'derived from the seeded PrinterDefinition bed'}]
 
 KIRIMOTO_SEED_PAIRS = [('SlicerInstance', SlicerInstance, SEED_SLICER_INSTANCES), ('SlicerProfile', SlicerProfile, SEED_SLICER_PROFILES)]

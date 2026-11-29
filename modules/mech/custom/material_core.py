@@ -11,7 +11,8 @@ mat-2 / mat-7 (MATERIALS_UNIFICATION_PLAN): mech contributes its materials to th
   (D-mat-5, Dustin's call).
 * NEW_MATERIALS adds the profile and fitting materials mech needs: wood/PP (item KH 8, anthracite finish), wood/PE
   (item WFC 8), glass/PU pultruded (80/20 FRP), stainless 304 / 316L, aluminium 6060-T66 / 6063-T5/T6 / 6105-T5,
-  S235 / S355 / SPHC, PA6-GF30, and printed PLA / PETG by orientation. Every value names its basis: cited (source
+  S235 / S355 / SPHC, PA6-GF30, and printed PLA / PETG by orientation. dma-8 (material_printing) adds ABS printed
+  conditions, a new ASA, and process@fdm-print values migrated from the printable reference classes. Every value names its basis: cited (source
   given), knob (a stated assumption), derived (rule given), or a prior to verify (is_prior=True and a note).
 
 Seeds are produced here, from the frozen option seed, and upserted by name through mech's seed pairs.
@@ -231,6 +232,19 @@ NEW_MATERIALS = [
 # printed orientation knock-downs (Polari knobs, stated as assumptions until measured coupons replace them)
 PRINT_FACTORS = {'printed-XY': dict(E=0.95, strength=0.85), 'printed-Z': dict(E=0.80, strength=0.55)}
 
+
+def printed_sections(E, nu, uts):
+    """elastic / strength sections per printed orientation (bulk value x the PRINT_FACTORS knob) + the fdm-print route."""
+    note = 'knob: bulk prior x %s (FDM orientation knock-down, assumption until coupons are measured)'
+    out = []
+    for cond, f in PRINT_FACTORS.items():
+        out += [('elastic', cond, 'isotropic', [
+            V('youngsModulus', E * f['E'], basis='knob', prior=True, note=note % f['E']),
+            V('poissonsRatio', nu, basis='knob', prior=True, note='bulk value')]),
+            ('strength', cond, '', [V('tensileStrength', uts * f['strength'], basis='knob', prior=True, note=note % f['strength'])]),
+            ('process', 'fdm-print', 'fdm-print', [])]
+    return out
+
 # extra values for migrated materials (added only where the option holds no value for that key)
 EXTRA_VALUES = {
     'stainless-304': [('thermal', '', '', [V('thermalConductivity', 15.0, prior=True, source='EN 10088-1 Annex E typical', note=VERIFY),
@@ -276,16 +290,13 @@ def core_seed_rows(options):
         add_sections(msm['name'], [(sec, '', model.get(sec, ''), vals) for sec, vals in sorted(by_section.items())])
     for name, extra in EXTRA_VALUES.items():
         add_sections(name, extra)
-    for base in ('pla', 'petg'):                        # printed orientations, from the bulk prior and stated knobs
+    from mech.custom.material_printing import CLASS_DEFAULTS, fdm_process_values, printing_new_materials
+    for base in ('pla', 'petg', 'abs'):                 # printed orientations, from the bulk prior and stated knobs (abs: dma-8)
         vals = {v['property']: v for v in by_name[base].get('elastic', []) + by_name[base].get('strength', [])}
-        for cond, f in PRINT_FACTORS.items():
-            note = 'knob: bulk prior x %s (FDM orientation knock-down, assumption until coupons are measured)'
-            add_sections(base, [('elastic', cond, 'isotropic', [
-                V('youngsModulus', vals['youngsModulus']['value'] * f['E'], basis='knob', prior=True, note=note % f['E']),
-                V('poissonsRatio', vals['poissonsRatio']['value'], basis='knob', prior=True, note='bulk value')]),
-                ('strength', cond, '', [V('tensileStrength', vals['tensileStrength']['value'] * f['strength'], basis='knob', prior=True,
-                                          note=note % f['strength'])]),
-                ('process', 'fdm-print', 'fdm-print', [])])
+        add_sections(base, printed_sections(vals['youngsModulus']['value'], vals['poissonsRatio']['value'],
+                                            vals['tensileStrength']['value']))
+    for base in CLASS_DEFAULTS:                         # dma-8: process@fdm-print values from the printable reference classes
+        add_sections(base, [('process', 'fdm-print', 'fdm-print', fdm_process_values(base))])
     classes = {CORE_NAMES[o['name']]: o['material_class'] for o in options}
     for who, section, condition, reason in NOT_APPLICABLE:
         targets = [n for n, c in classes.items() if '@' + c == who] if who.startswith('@') else [who]
@@ -295,7 +306,7 @@ def core_seed_rows(options):
             srow['notes'] = reason
             out['MaterialSection'] = [r for r in out['MaterialSection'] if r['name'] != srow['name']] + [srow]
             out['MaterialPropertyValue'] = [v for v in out['MaterialPropertyValue'] if v['section_name'] != srow['name']]
-    for m in NEW_MATERIALS:
+    for m in NEW_MATERIALS + printing_new_materials():
         out['MaterialsScienceMaterial'].append(dict(
             name=m['name'], display_name=m['display_name'], description=m['description'], material_kind=m['kind'],
             category=m['category'], tags_json=json.dumps(sorted(m['tags'])), aliases_json=json.dumps(m['aliases']), provenance_id=PROV))

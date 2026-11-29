@@ -55,7 +55,10 @@ MOTION_KINDS = ('revolute', 'cylindrical', 'slider', 'ball',
                 'rack_pinion', 'screw', 'gears', 'belt')
 
 ASSEMBLY_KINDS = ('desk', 'drawer_cassette', 'frame', 'clock_movement',
-                  'printer', 'generic')
+                  'printer', 'generic',
+                  # pfp-1b: printed furniture pieces (an unknown kind
+                  # still becomes 'generic' in MechAssembly)
+                  'cubby', 'shelf_unit', 'cabinet')
 CONTACT_KINDS = ('sliding', 'rolling', 'static')
 CONFLICT_KINDS = ('interference', 'thread_engagement_short',
                   'clearance_hole_small', 'slide_overload',

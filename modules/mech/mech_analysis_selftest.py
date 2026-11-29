@@ -71,8 +71,11 @@ check('all joint interface references resolve, including drawer slider tz',
 
 print('== catalogue ==')
 fam = call_analysis(mgr, 'mech-catalogue-family', {})
-check('family list: 25 families, 403 variants', fam['ok'] and fam['count'] == 25
-      and sum(f['variant_count'] for f in fam['families']) == 403, str(fam.get('count')))
+# dma-2 seeds the corner cube: 25 catalogue families + 1 (tslot-corner-cube) = 26; 403 variants + 9 cube sizes = 412
+# the three-way cube adds 1 family (tslot-corner-cube-3way) and 2 variants (2020, 3030): 26 + 1 = 27, 412 + 2 = 414
+check('family list: 25 + 1 corner cube + 1 three-way cube = 27 families, 403 + 9 + 2 = 414 variants',
+      fam['ok'] and fam['count'] == 25 + 1 + 1
+      and sum(f['variant_count'] for f in fam['families']) == 403 + 9 + 2, str(fam.get('count')))
 check('provenance stamped under _analysis', fam['_analysis']['name'] == 'mech-catalogue-family')
 var = call_analysis(mgr, 'mech-catalogue-variant', {'variant': 'iso4762-M5x10'})
 check('iso4762-M5x10: head Ø 8.5, k 5, 2 features', var['ok'] and var['variant']['dims_json']['dk_max'] == 8.5

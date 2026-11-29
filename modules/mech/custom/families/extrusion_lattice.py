@@ -396,9 +396,10 @@ def _slot_parts(fr, sysd, kind, grow=0.0):
     return parts
 
 
-def profile_tree(spec):
-    """The whole profile as one 2D tree, plus its interface features."""
-    sysd = SYSTEMS[spec['system']]
+def profile_tree(spec, system=None):
+    """The whole profile as one 2D tree, plus its interface features. `system` (optional, pfp-1): the system values
+    as a dict with the SYSTEMS keys, e.g. read from a MechExtrusionSystem row; default SYSTEMS[spec['system']]."""
+    sysd = system if system is not None else SYSTEMS[spec['system']]
     p, tw, tt, rc = sysd['pitch_mm'], sysd['wall_mm'], sysd['tie_mm'], sysd['core_radius_mm']
     nx, ny = spec['nx'], spec['ny']
     x0, y0 = -nx * p / 2, -ny * p / 2

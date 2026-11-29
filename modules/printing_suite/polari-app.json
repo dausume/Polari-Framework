@@ -55,11 +55,13 @@
     ],
     "selftests": [
       "pipeline_selftest",
-      "printing_suite_selftest"
+      "printing_suite_selftest",
+      "material_ref_selftest"
     ],
     "custom": [
       "custom/adapters",
-      "custom/pipeline"
+      "custom/pipeline",
+      "custom/material_ref"
     ]
   },
   "classes": [
@@ -107,7 +109,8 @@
   "initialData": false,
   "selftests": [
     "pipeline_selftest",
-    "printing_suite_selftest"
+    "printing_suite_selftest",
+    "material_ref_selftest"
   ],
   "security": {
     "profile": "web-app",

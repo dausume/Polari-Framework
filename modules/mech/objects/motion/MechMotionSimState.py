@@ -24,12 +24,14 @@ class MechMotionSimState(treeObject):
         'q': 0.0, 'q_dot': 0.0, 'q_ddot': 0.0, 'drive': 0.0,
         'friction': 0.0, 'normal': 0.0, 'side_force': 0.0,
         'tip_moment_nm': 0.0, 'power_w': 0.0, 'at_limit': False,
+        'stop_force': 0.0,
     }
 
     field_save_policy = {
         'q': 'core', 'q_dot': 'core', 'q_ddot': 'core', 'drive': 'core',
         'friction': 'core', 'normal': 'core', 'side_force': 'core',
         'tip_moment_nm': 'core', 'power_w': 'core', 'at_limit': 'core',
+        'stop_force': 'core',
     }
 
     @treeObjectInit
@@ -37,7 +39,7 @@ class MechMotionSimState(treeObject):
                  step=0, time=0.0, t_s=0.0, q=0.0, q_dot=0.0,
                  q_ddot=0.0, drive=0.0, friction=0.0, normal=0.0,
                  side_force=0.0, tip_moment_nm=0.0, power_w=0.0,
-                 at_limit=False, manager=None):
+                 at_limit=False, stop_force=0.0, manager=None):
         self.name = name
         #: core SimulationRun name — what build_series / run_scope filter on.
         self.simulation_run_ref = simulation_run_ref
@@ -68,5 +70,10 @@ class MechMotionSimState(treeObject):
         self.tip_moment_nm = tip_moment_nm
         #: drive × velocity (W).
         self.power_w = power_w
-        #: True on the step a hard stop (joint limit) was hit.
+        #: True on the step a hard stop (joint limit) was hit — or, for a
+        #: compliant stop (cft-6), while the body is past the limit.
         self.at_limit = at_limit
+        #: cft-6: compressive force (N) / torque (N·m) of a COMPLIANT stop,
+        #: max(0, k·x + c·ẋ), never negative. 0 when not in contact, and 0
+        #: (not written) for a hard stop, which has no finite force.
+        self.stop_force = stop_force

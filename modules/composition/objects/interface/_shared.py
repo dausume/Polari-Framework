@@ -10,6 +10,12 @@ DOF_AXES = ('tx', 'ty', 'tz', 'rx', 'ry', 'rz')
 #: InterfaceDefinition does not validate against this tuple (it never
 #: did), so nothing refused those rows before and nothing changes
 #: behaviour now.
+#: 'crimp', 'header-mate', 'screw-terminal', 'press-fit-pin' appended
+#: (embedded review R-12, slice dma-1): the electrical retentions a
+#: wire or board joint needs. Data only, same as above; appended after
+#: 'none' so no existing position moves.
 RETENTION_SCHEMES = ('snap', 'groove', 'fastener', 'adhesive',
                      'mortar', 'press', 'wound', 'monolithic',
-                     'magnetic', 'solder', 'none')
+                     'magnetic', 'solder', 'none',
+                     'crimp', 'header-mate', 'screw-terminal',
+                     'press-fit-pin')

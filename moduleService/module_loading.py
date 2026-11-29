@@ -39,6 +39,8 @@ FEATURE_MODULES = frozenset({
     'cntfet', 'collab', 'computerparts', 'computers', 'dmvdata',
     'electrodevice', 'gears', 'grpcbridge', 'household', 'hwdigital',
     'mech', 'mechanical',
+    # dma-6 (DATA_MODEL_ALIGNMENT_PLAN §1a): optional sample tool-access profiles + the Nova Labs fleet, rows of mech's classes
+    'shopprofiles',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',
@@ -99,6 +101,8 @@ FEATURE_REQUIRES = {
     'mech': ('composition', 'mathshapes'),
     # the Mechanical assembly app: one page over mech
     'mechanical': ('mech', 'composition', 'mathshapes'),
+    # dma-6: sample profiles are rows of mech's AccessProfile / ToolAccess / ManufacturingCapability classes
+    'shopprofiles': ('mech',),
     # mesh-1: the fit engine reads OrganModel rows.
     'meshassets': ('plant_morphology',),
     'mathshapes': ('aquaponics', 'plant_morphology'),
