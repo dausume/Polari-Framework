@@ -850,6 +850,18 @@
    "wave": 4,
    "description": "OPTIONAL sample data for mech's manufacturing feasibility (dma-6): access profiles dustin, starter-voron-0.2 and makerspace-member (AccessProfile + ToolAccess rows) and the Nova Labs fleet (ManufacturingCapability + ManufacturingLimit rows, shared-access with the sign-off each needs), all rows of mech's classes referenced by name; the Voron and SV08 capabilities come from voron. Owns no classes; admitted from its polari-app.json (sap-3).",
    "tier": "optional"
+  },
+  "shelving": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/shelving",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 4,
+   "description": "Kept results of mech's cubby / shelf-unit generators and checks (Dustin 2026-11-29): ShelvingDesign, ShelvingInterior, ShelvingLoadCheck, ShelvingOptionStudy, ShelvingOptionResult, ShelvingStowageResult, ShelvingCostResult rows written by its analyses, which run mech's analyses by name. Imports nothing from mech.",
+   "tier": "optional"
   }
  }
 }

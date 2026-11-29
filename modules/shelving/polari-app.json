@@ -1,0 +1,108 @@
+{
+ "schema": "polari-app/1",
+ "id": "shelving",
+ "package": "shelving",
+ "title": "Shelving (cubby and shelf-unit results)",
+ "description": "Stores and organises the results of mech's cubby / shelf-unit generators and checks (Dustin 2026-11-29: \"make a module for shelving specifically that stores that data\"): ShelvingDesign + ShelvingInterior (a design at one revision and its interior), ShelvingLoadCheck, ShelvingOptionStudy + ShelvingOptionResult (the floor panel check, option study and hybrid ladder, every option kept), ShelvingStowageResult, ShelvingCostResult. Its analyses run mech's analyses by NAME (call_analysis) and read mech rows by class name; it imports nothing from mech, and mech does not import it. Rows keyed '<id>@r<revision>': same inputs update, changed inputs add a revision.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "shelving",
+   "furniture",
+   "cubby",
+   "load",
+   "cost"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/shelving/ShelvingCostResult",
+   "objects/shelving/ShelvingDesign",
+   "objects/shelving/ShelvingInterior",
+   "objects/shelving/ShelvingLoadCheck",
+   "objects/shelving/ShelvingOptionResult",
+   "objects/shelving/ShelvingOptionStudy",
+   "objects/shelving/ShelvingStowageResult"
+  ],
+  "basis": [
+   "shelving_basis"
+  ],
+  "seed": [
+   "shelving_seed"
+  ],
+  "selftests": [
+   "shelving_selftest"
+  ],
+  "custom": [
+   "custom/shelving_records"
+  ]
+ },
+ "classes": [
+  "ShelvingCostResult",
+  "ShelvingDesign",
+  "ShelvingInterior",
+  "ShelvingLoadCheck",
+  "ShelvingOptionResult",
+  "ShelvingOptionStudy",
+  "ShelvingStowageResult"
+ ],
+ "imports": [
+  [
+   "shelving.shelving_basis",
+   [
+    "ShelvingCostResult",
+    "ShelvingDesign",
+    "ShelvingInterior",
+    "ShelvingLoadCheck",
+    "ShelvingOptionResult",
+    "ShelvingOptionStudy",
+    "ShelvingStowageResult"
+   ]
+  ],
+  [
+   "shelving.shelving_seed",
+   [
+    "SHELVING_SEED_PAIRS",
+    "SEED_SHELVING_ANALYSES",
+    "SEED_SHELVING_SOLUTIONS"
+   ]
+  ]
+ ],
+ "seedPairs": "shelving.shelving_seed:SHELVING_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "shelving_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

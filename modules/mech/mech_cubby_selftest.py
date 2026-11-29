@@ -143,6 +143,8 @@ check('brackets with standard 30-4 posts: no T-nut row fits the p30-s8 slot, so 
 print('\n== 2. the smallest honest changes: both corner options assemble ==')
 cube = gen()
 brk = gen(corner='bracket')
+cube4 = gen(floor_thickness_mm=4)          # the 4 mm floor of before the 7.6 mm ruling (Dustin 2026-11-29), kept covered
+brk4 = gen(corner='bracket', floor_thickness_mm=4)
 d_c, d_b = dof(cube['assembly']), dof(brk['assembly'])
 P = 30
 check('three-way (default: x-rails turned a quarter, slots on the sides; the mirror-image cube at the 4 left-handed '
@@ -152,10 +154,29 @@ check('three-way (default: x-rails turned a quarter, slots on the sides; the mir
       and cube['counts']['cubes-mirrored'] == 4 and cube['instances_by_variant'].get('iso7380-1-M8x12') == 24
       and cube['counts']['bodies'] == 25 and cube['counts']['joints'] == 53, str(cube.get('counts')))
 check('brackets (default: posts 30-4-sloped, the flat-printable slot on all four faces, printed standing): 0 invalid; '
-      '16 brackets; 84 screw positions = 16 x 4 + 2 x 4 + 3 x 4, each screw + sloped T-nut + ISO 4035 M5',
+      '16 brackets; 84 screw positions = 16 x 4 + 2 x 4 + 3 x 4, each screw + sloped T-nut + ISO 4035 M5; the 4 floor '
+      'screws go through the 7.6 mm floor: ISO 7380-1 length in [7.6 + 7.0 (lip 2 + nut body 5), 7.6 + 9 (slot '
+      'depth)] = [14.6, 16.6] -> M5x16 (8.4 mm past the panel, inside [7, 9]); the other 80 stay M5x12 (4 mm panels: '
+      '[11, 13]; 5 mm bracket legs: [12, 14], the first held length 12)',
       brk['ok'] and brk['counts']['invalid_joints'] == 0 and brk['counts']['brackets'] == 16
-      and brk['counts']['screw-positions'] == 84 and brk['instances_by_variant'].get('iso7380-1-M5x12') == 84
-      and brk['instances_by_variant'].get('iso4035-M5') == 84, str(brk.get('counts')))
+      and brk['counts']['screw-positions'] == 84 and brk['instances_by_variant'].get('iso7380-1-M5x12') == 80
+      and brk['instances_by_variant'].get('iso7380-1-M5x16') == 4
+      and brk['instances_by_variant'].get('iso4035-M5') == 84, str(brk.get('instances_by_variant')))
+check('the 4 mm floor (floor_thickness_mm=4) still builds the assembly of before: bracket 84 x M5x12, 0 invalid; '
+      'three-way 24 x M8x12, 53 joints, 0 invalid',
+      brk4['ok'] and brk4['instances_by_variant'].get('iso7380-1-M5x12') == 84
+      and 'iso7380-1-M5x16' not in brk4['instances_by_variant'] and brk4['counts']['invalid_joints'] == 0
+      and cube4['counts']['joints'] == 53 and cube4['counts']['invalid_joints'] == 0)
+fl = cube['layout']['floor']
+check('three-way floor 7.6 mm enters the p30-s8-flat slot: opening 8 - 2 x capture play 0.2 = 7.6 (fits exactly, '
+      'used as asked); the panel sits centred on the slot: z 15 - 3.8 = 11.2 .. 18.8',
+      fl['used_mm'] == 7.6 and fl['max_mm'] == 7.6 and fl['fits']
+      and cube['layout']['panel_supports']['bottom']['lo'][2] == 11.2
+      and cube['layout']['panel_supports']['bottom']['hi'][2] == 18.8)
+c9 = gen(floor_thickness_mm=9)
+check('a 9 mm floor asked of the three-way cubby is cut to 7.6 (the slot), named in layout floor',
+      c9['layout']['floor']['used_mm'] == 7.6 and 'does not enter' in c9['layout']['floor']['why']
+      and c9['layout']['panels']['bottom']['size_mm'][2] == 7.6)
 check('mobility by hand = 0 for both: every beam end is a screw (5 DOF, rz by friction) + a key (removes rz) on one '
       'pair, every bracket leg two screws at two positions, every panel a full capture or two screws on one beam: '
       'all pairs full -> one rigid group; mech-assembly-dof agrees (mobility 0, 1 group, nothing under-constrained)',
@@ -170,9 +191,13 @@ check('lengths: three-way posts 250 - 2 x 30 = 190, x-rails 240 - 60 = 180, y-ra
       and all(Lb['post-%d%d' % (i, j)] == 250 for i in (0, 1) for j in (0, 1)))
 lay_c, lay_b = cube['layout']['panels'], brk['layout']['panels']
 check('panel sizes by hand: three-way bottom / top 180 x 150, back 190 x 190, sides 150 x 200; brackets bottom 180 x '
-      '200, top 240 x 200, sides 200 x 200, back 240 x 200 (all 4 mm) - each fits 250 x 220 lying flat',
-      lay_c['bottom']['size_mm'] == [180, 150, 4] and lay_c['back']['size_mm'] == [190, 190, 4]
-      and lay_c['side-0']['size_mm'] == [150, 200, 4] and lay_b['bottom']['size_mm'] == [180, 200, 4]
+      '200, top 240 x 200, sides 200 x 200, back 240 x 200 (the floors 7.6 mm, the rest 4 mm; 4 mm floors with '
+      'floor_thickness_mm=4) - each fits 250 x 220 lying flat',
+      lay_c['bottom']['size_mm'] == [180, 150, 7.6] and lay_c['top']['size_mm'] == [180, 150, 4]
+      and lay_c['back']['size_mm'] == [190, 190, 4]
+      and cube4['layout']['panels']['bottom']['size_mm'] == [180, 150, 4]
+      and brk4['layout']['panels']['bottom']['size_mm'] == [180, 200, 4]
+      and lay_c['side-0']['size_mm'] == [150, 200, 4] and lay_b['bottom']['size_mm'] == [180, 200, 7.6]
       and lay_b['top']['size_mm'] == [240, 200, 4] and lay_b['side-0']['size_mm'] == [200, 200, 4]
       and lay_b['back']['size_mm'] == [240, 200, 4])
 
@@ -196,9 +221,17 @@ check('beam masses by hand: m = A x L x rho: post 30-4 %.2f mm^2 x 190 x %g = %.
           prof_area('30-4'), RHO, prof_area('30-4') * 190 * RHO, mp, prof_area('30-2-flat'),
           prof_area('30-2-flat') * 180 * RHO, mx),
       close(mp, prof_area('30-4') * 190 * RHO, 0.1) and close(mx, prof_area('30-2-flat') * 180 * RHO, 0.1))
-pb = next(v for v, n in cube['instances_by_variant'].items() if v.startswith('gen-panel') and n == 2
-          and close(vmass(v), 180 * 150 * 4 * RHO, 0.01))
-check('panel mass by hand: 180 x 150 x 4 x rho = %.3f g (two such: bottom, top)' % (180 * 150 * 4 * RHO), bool(pb))
+pb = next((v for v, n in cube4['instances_by_variant'].items() if v.startswith('gen-panel') and n == 2
+           and close(vmass(v), 180 * 150 * 4 * RHO, 0.01)), None)
+pf = next((v for v, n in cube['instances_by_variant'].items() if v.startswith('gen-panel') and n == 1
+           and close(vmass(v), 180 * 150 * 7.6 * RHO, 0.01)), None)
+check('panel mass by hand: 180 x 150 x 4 x rho = %.3f g (two such with the 4 mm floor: bottom, top); the 7.6 mm floor '
+      '180 x 150 x 7.6 x rho = %.3f g; the default assembly is heavier by 180 x 150 x 3.6 x rho = %.3f g (bracket: '
+      '(180 x 200 - 4 holes x pi/4 x 5.5^2) x 3.6 x rho = %.3f g)' % (
+          180 * 150 * 4 * RHO, 180 * 150 * 7.6 * RHO, 180 * 150 * 3.6 * RHO,
+          (180 * 200 - 4 * math.pi / 4 * 5.5 ** 2) * 3.6 * RHO),
+      bool(pb) and bool(pf) and close(cube['mass_g'] - cube4['mass_g'], 180 * 150 * 3.6 * RHO, 0.02)
+      and close(brk['mass_g'] - brk4['mass_g'], (180 * 200 - 4 * math.pi / 4 * 5.5 ** 2) * 3.6 * RHO, 0.02))
 hand = sum(n * vmass(v) for v, n in cube['instances_by_variant'].items() if vmass(v) >= 0)
 check('assembly mass = the sum over instances of the variant masses (screws hold no mass: named): %.2f g' % hand,
       close(cube['mass_g'], hand, 0.01) and cube['mass_undetermined'] == ['iso7380-1-M8x12'])

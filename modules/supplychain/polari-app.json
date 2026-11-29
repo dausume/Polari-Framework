@@ -53,7 +53,8 @@
     "seed": [
       "chain_seed",
       "magnetic_sourcing_seed",
-      "sourcing_seed"
+      "sourcing_seed",
+      "mech_parts_sourcing_seed"
     ],
     "selftests": [
       "chain_selftest",

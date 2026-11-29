@@ -187,6 +187,8 @@ class Builder:
         self.members, self.invalid, self.nuts, self.counts = {}, [], {}, {}
         self.parts_made = {}
         self.clamps = {}
+        self.floor_info = None
+        self.bodies = []        # cost/stowage: every body's world box (body_box), for layout['interior']
 
     # -- parts
     def beam(self, profile, length):
@@ -216,6 +218,11 @@ class Builder:
         mb.feats = _features(self.m, v)
         self.members[occ] = mb
         self.pa.part(occ, '', {}, '', placement=tuple(start), existing=v, rotation=R)
+        prow = next((r for r in _all(self.m, 'MechExtrusionProfile') if _g(r, 'name') == profile), None)
+        pw = float(_g(prow, 'width_mm') or self.P) if prow is not None else self.P
+        ph = float(_g(prow, 'height_mm') or self.P) if prow is not None else self.P
+        self.bodies.append(body_box(occ, role, start, R, [-pw / 2, -ph / 2, 0.0], [pw / 2, ph / 2, length],
+                                    'beam %s %g x %g, %g long' % (profile, pw, ph, length)))
         self.counts[role] = self.counts.get(role, 0) + 1
         return mb
 
@@ -310,6 +317,10 @@ class Builder:
         R = _cols(_cross(legB, legA), legB, legA)
         self.pa.part(occ, '', {}, '', placement=tuple(C), existing=bvar, rotation=R)
         self.counts['brackets'] = self.counts.get('brackets', 0) + 1
+        self.bodies.append(body_box(occ, 'bracket', C, R, [-bp['width_mm'] / 2, -bp['tab_depth_mm'], -bp['tab_depth_mm']],
+                                    [bp['width_mm'] / 2, bp['leg_b_mm'], bp['leg_a_mm']],
+                                    'corner bracket %g wide, legs %g / %g' % (bp['width_mm'], bp['leg_a_mm'],
+                                                                              bp['leg_b_mm'])))
         t = bp['thickness_mm']
         for leg, mb, ldir, odir in (('a', memA, legA, legB), ('b', memB, legB, legA)):
             for i, f in enumerate((bp['hole_first_mm'], bp['hole_first_mm'] + bp['hole_pitch_mm']), 1):
@@ -365,6 +376,8 @@ def cube_corner(b, c, ends, cube_v, screw_v, cocc, mirror_v=None):
     R, p, cv = best
     b.pa.part(cocc, '', {}, '', placement=tuple(c), existing=cv, rotation=R)
     b.counts['cubes'] = b.counts.get('cubes', 0) + 1
+    b.bodies.append(body_box(cocc, 'cube', c, R_POST, [-b.P / 2] * 3, [b.P / 2] * 3,
+                             'corner cube: its body taken as the P-cube at the corner (keys enter the rail slots)'))
     if cv != cube_v:
         b.counts['cubes-mirrored'] = b.counts.get('cubes-mirrored', 0) + 1
     for e in p:
@@ -484,6 +497,9 @@ def place_panel(b, occ, orient, origin, w, h, t, material, holes=()):
     v = b.recipe('parametric:panel', panel_recipe(w, h, t, holes), material)
     b.pa.part(occ, '', {}, '', placement=tuple(origin), existing=v, rotation=PANEL_R[orient])
     b.counts['panels'] = b.counts.get('panels', 0) + 1
+    b.bodies.append(body_box(occ, 'panel', origin, PANEL_R[orient], [-w / 2, -h / 2, 0.0], [w / 2, h / 2, t],
+                             'panel %g x %g x %g (%s)' % (w, h, t, orient), extra=dict(orient=orient, size=[w, h, t],
+                                                                                         material=material)))
     return v
 
 
@@ -600,7 +616,15 @@ def _setup(manager, generator, params_in, defaults):
 CUBBY_DEFAULTS = dict(width_mm=240.0, depth_mm=200.0, height_mm=250.0, profile_mm=30, corner='three-way',
                       post_profile='auto', rail_profile=FLAT_RAIL, x_rail_slots='auto', beam_material='pla',
                       panel_material='pla', bracket_material='pla', panel_thickness_mm=4.0, panel_insert_mm=5.0,
-                      foot_mm=0.0, panels='bottom,top,back,sides', cube_mirror='yes', kind='cubby')
+                      foot_mm=0.0, panels='bottom,top,back,sides', cube_mirror='yes', kind='cubby',
+                      floor_thickness_mm=7.6)
+#: floor_thickness_mm (Dustin 2026-11-29: "yes do the 7.6mm panel"): the BOTTOM panel's thickness only (top, back
+#: and sides keep panel_thickness_mm). 7.6 = the p30-s8-flat slot opening 8 - 2 x the capture play 0.2: the thickest
+#: panel the three-way slot takes (a thicker request is cut to it there and named in layout['floor']). When it equals
+#: panel_thickness_mm the key is left out of the hashed parameters, so floor_thickness_mm=4 gives back the assembly
+#: (name, parts, positions) the generator made before the parameter existed; regenerate() reads an assembly stored
+#: without the key as floor = panel_thickness_mm.
+CAPTURE_PLAY_MM = 0.2
 
 
 def cubby(manager, **params):
@@ -609,8 +633,13 @@ def cubby(manager, **params):
     try:
         p, name, full = _setup(manager, 'cubby', params, CUBBY_DEFAULTS)
         W, D, H = (_num(p[k], k) for k in ('width_mm', 'depth_mm', 'height_mm'))
+        _num(p['floor_thickness_mm'], 'floor_thickness_mm')
     except (ValueError, TypeError) as e:
         return dict(ok=False, error=str(e), suggestion=dict(knob='parameters'))
+    if abs(float(p['floor_thickness_mm']) - float(p['panel_thickness_mm'])) < 1e-9:
+        from mech.custom.parametric_assembly import revision
+        full = {k: v for k, v in full.items() if k != 'floor_thickness_mm'}
+        name = 'pa-%s@%s' % ('cubby', revision(full)[:12])
     P = 30.0
     pa = ParametricAssembly(name, 'Cubby %g x %g x %g (%s corners)' % (W, D, H, p['corner']))
     b = Builder(manager, pa, P, p['beam_material'], [])
@@ -621,12 +650,15 @@ def cubby(manager, **params):
             out = _cubby_cube(b, p, W, D, H, P, t, e, panels)
         else:
             out = _cubby_bracket(b, p, W, D, H, P, t, panels)
+        out['floor'] = b.floor_info
     except ValueError as exc:
         return dict(ok=False, error=str(exc), suggestion=dict(knob='parameters'))
     note = ('cubby %g x %g x %g, %s corners, posts %s (standing), rails %s (lying; x-rails slots %s). %s' % (
         W, D, H, p['corner'], p['post_profile'], p['rail_profile'], p['x_rail_slots'], ' '.join(b.notes))).strip()
     if b.invalid:
         note += ' %d joint(s) cannot be made (see invalid).' % len(b.invalid)
+    out['interior'] = cubby_interior(b, W, D, H)
+    out['panel_supports'] = {k: panel_supports(b, 'panel-%s' % k) for k in ('bottom', 'top') if k in out['panels']}
     written = _write(b, name, p['kind'], out['ground'], full, 'cubby', note)
     return _summary(b, name, written, full, 'cubby', dict(layout=out))
 
@@ -703,15 +735,38 @@ def _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp):
                 b.bracket('bracket-%d-%d%d-%s' % (li, ix, iy, axis), C, [0, 0, -1], rd, post, rail, bvar, bp)
 
 
+def _floor_t(b, p, t, slot_member=None):
+    """The bottom panel's thickness: floor_thickness_mm, cut to the slot (opening - 2 x play) when captured."""
+    req = float(p.get('floor_thickness_mm', t))
+    info = dict(requested_mm=req, used_mm=req, panel_thickness_mm=t)
+    if slot_member is not None:
+        sysd = b.system_of(slot_member)
+        tmax = sysd['slot_opening_mm'] - 2 * CAPTURE_PLAY_MM
+        info.update(slot=sysd['name'], slot_opening_mm=sysd['slot_opening_mm'], play_mm=CAPTURE_PLAY_MM,
+                    max_mm=round(tmax, 6), fits=req <= tmax + 1e-9,
+                    rule='slot opening %g - 2 x play %g = %g' % (sysd['slot_opening_mm'], CAPTURE_PLAY_MM, tmax))
+        if req > tmax + 1e-9:
+            info['used_mm'] = round(tmax, 6)
+            info['why'] = ('%g mm does not enter the %g mm %s slot opening with %g mm play each side: the largest '
+                           'that fits, %g mm, is used' % (req, sysd['slot_opening_mm'], sysd['name'], CAPTURE_PLAY_MM,
+                                                          tmax))
+            b.notes.append(info['why'])
+    b.floor_info = info
+    return info['used_mm']
+
+
 def _cubby_cube(b, p, W, D, H, P, t, e, panels):
     h = P / 2
     posts, rails = _frame_cube(b, p, W, D, H, P, [0.0, H - P], p['x_rail_slots'])
     mat = p['panel_material']
     lay = dict(ground='cube-0-00', panels={})
+    tf = _floor_t(b, p, t, rails[('x', 0, 0)])
+    t_top = t
     if 'bottom' in panels or 'top' in panels:
         for key, li in (('bottom', 0), ('top', 1)):
             if key not in panels:
                 continue
+            t = tf if key == 'bottom' else t_top
             zc = (h if li == 0 else H - h) - t / 2
             w, d = W - 2 * P, D - 2 * P + 2 * e
             pv = place_panel(b, 'panel-%s' % key, 'horizontal', (W / 2, D / 2, zc), w, d, t, mat)
@@ -720,6 +775,7 @@ def _cubby_cube(b, p, W, D, H, P, t, e, panels):
                                               (bk, [0, -1, 0], [W / 2, D - P, zc + t / 2])], 0.2,
                     [(rails[('y', li, 0)], 'its x ends bear on the y-rails\' inner faces (rail-y-%d0 / %d1)' % (li, li))])
             lay['panels'][key] = dict(size_mm=[w, d, t], held='in the inner side slots of the two x-rails')
+        t = t_top
     if 'back' in panels:
         w, hh = W - 2 * P + 2 * e, H - 2 * P
         org = (W / 2, D - h + t / 2, P + hh / 2)
@@ -758,10 +814,12 @@ def _cubby_bracket(b, p, W, D, H, P, t, panels):
     mat = p['panel_material']
     lay = dict(ground='post-00', foot_mm=foot, panels={}, bracket=bvar, bracket_leg_mm=leg)
     q = (W - 2 * P) / 4.0
+    tf, t_top = _floor_t(b, p, t), t
     # bottom: resting on the bottom x-rails' top faces, 2 screws into each x-rail top slot
     for key, zb, wp, dp, cx in (('bottom', foot + P, W - 2 * P, D, W / 2), ('top', H, W, D, W / 2)):
         if key not in panels:
             continue
+        t = tf if key == 'bottom' else t_top
         holes = []
         for j, (yr, iy) in enumerate(((h, 0), (D - h, 1))):
             for k, xr in enumerate((W / 2 - q, W / 2 + q)):
@@ -774,6 +832,7 @@ def _cubby_bracket(b, p, W, D, H, P, t, panels):
                 b.fasten_into_slot('%s-s%d%d' % (occ, j, k), occ, '%s:s%d%d' % (pv, j, k), rails[('x', li, iy)],
                                    [0, 0, 1], [xr, yr, zb], t, [0, 0, -1])
         lay['panels'][key] = dict(size_mm=[wp, dp, t], held='screwed into the x-rails\' top slots (4 screws)')
+    t = t_top
     # sides and back: outside the frame, screwed into the posts' outer slots
     zlo, zhi = foot, H
     zq = [zlo + (zhi - zlo) / 4.0, zlo + 3 * (zhi - zlo) / 4.0]
@@ -888,6 +947,8 @@ def shelf_unit(manager, **params):
                bed[0], bed[1], ' '.join(b.notes))).strip()
     if b.invalid:
         note += ' %d joint(s) cannot be made (see invalid).' % len(b.invalid)
+    out['interior'] = shelf_interior(b, W, D, H, out)
+    out['panel_supports'] = {t_['occ']: panel_supports(b, t_['occ']) for lv in out['levels'] for t_ in lv['tiles']}
     written = _write(b, name, p['kind'], out['ground'], full, 'shelf-unit', note)
     res = _summary(b, name, written, full, 'shelf-unit', dict(layout=out))
     if not written['created']:
@@ -949,6 +1010,8 @@ def _plate(b, occ, centre, holes_xy, material, t=6.0):
                               diameter_mm=5.5) for i, (x, y) in enumerate(holes_xy)])
     v = b.recipe('parametric:drilled-plate', rec, material)
     b.pa.part(occ, '', {}, '', placement=(cx, cy, centre[2] - t), existing=v, rotation=R_POST)
+    b.bodies.append(body_box(occ, 'plate', (cx, cy, centre[2] - t), R_POST, [-w / 2, -d / 2, 0.0], [w / 2, d / 2, t],
+                             'joint plate %g x %g x %g' % (w, d, t)))
     b.counts['joint-plates'] = b.counts.get('joint-plates', 0) + 1
     return v, (cx, cy, w, d)
 
@@ -1112,4 +1175,263 @@ def _split_members(manager, b, name, p, out, W, D, H, P):
         res['members'][occ] = entry
         if mb.role in ('rail-x', 'rail-mid') and r.get('ok'):
             done_x.setdefault(mb.level, []).append((mb.start[0], r.get('joints_mm') or []))
+    return res
+
+
+# ---- the generated geometry as boxes: interior, entry opening, panel supports (cost/stowage, Dustin 2026-11-29) ----
+#
+# Every body the generators place (beams, panels, brackets, cubes, joint plates) is recorded as its world axis-aligned
+# box (body_box: the part's local box through its placement and rotation; every rotation used here is a signed
+# permutation, so the box is exact for beams, panels and plates, and the bracket's L is taken as its bounding box).
+# The interior is then SEARCHED among those boxes, never written as a constant:
+#   best_box     the largest empty axis-aligned box that contains a seed point, each face either the face of a body or
+#                the outer envelope; candidates are the body faces on each side of the seed (exhaustive over them)
+#   opening      the clear rectangle (x by z) through the depth of the front frame (y 0 .. the front members' depth)
+#   clear_box    the largest empty box OPEN TO THE FRONT (its y_lo is the front plane): what an item can be slid
+#                straight into; packing uses this box
+#   enclosed_box the largest empty box anywhere around the centre (may sit behind a narrower opening: information)
+#   floor_well   the empty box under the clear box (seeded just below its floor), ceiling_recess the one above it
+# Each face names the bodies that bound it ('envelope' = the outer bound / the open front).
+
+_EPS = 1e-6
+
+
+def body_box(occ, kind, origin, R, lo, hi, what, extra=None):
+    corners = [[(lo, hi)[i >> k & 1][k] for k in range(3)] for i in range(8)]
+    pts = [[origin[r] + sum(R[r][k] * c[k] for k in range(3)) for r in range(3)] for c in corners]
+    out = dict(occ=occ, kind=kind, lo=[round(min(p[r] for p in pts), 6) for r in range(3)],
+               hi=[round(max(p[r] for p in pts), 6) for r in range(3)], what=what)
+    if extra:
+        out.update(extra)
+    return out
+
+
+def _overlap(o, lo, hi, axes=(0, 1, 2)):
+    return all(o['lo'][a] < hi[a] - _EPS and o['hi'][a] > lo[a] + _EPS for a in axes)
+
+
+def best_box(obs, env_lo, env_hi, seed, fix=None, score_axes=(0, 1, 2)):
+    """The largest empty box containing `seed` (score = product of the extents on score_axes). fix: {axis: (lo, hi)}
+    with either bound None to leave it free. -> dict(lo, hi, size) or None when the seed is inside a body."""
+    fix = fix or {}
+    if any(all(o['lo'][a] < seed[a] < o['hi'][a] for a in range(3)) for o in obs):
+        return None
+    cands = []
+    for a in range(3):
+        flo, fhi = fix.get(a, (None, None))
+        los = [flo] if flo is not None else sorted({env_lo[a]} | {o['hi'][a] for o in obs
+                                                                  if env_lo[a] <= o['hi'][a] <= seed[a]})
+        his = [fhi] if fhi is not None else sorted({env_hi[a]} | {o['lo'][a] for o in obs
+                                                                  if seed[a] <= o['lo'][a] <= env_hi[a]})
+        cands.append([(l, h) for l in los for h in his if h > l + _EPS])
+    best = None
+    for zl, zh in cands[2]:
+        oz = [o for o in obs if o['lo'][2] < zh - _EPS and o['hi'][2] > zl + _EPS]
+        for yl, yh in cands[1]:
+            oy = [o for o in oz if o['lo'][1] < yh - _EPS and o['hi'][1] > yl + _EPS]
+            for xl, xh in cands[0]:
+                if any(o['lo'][0] < xh - _EPS and o['hi'][0] > xl + _EPS for o in oy):
+                    continue
+                size = [xh - xl, yh - yl, zh - zl]
+                sc = 1.0
+                for a in score_axes:
+                    sc *= size[a]
+                if best is None or sc > best[0] + 1e-9:
+                    best = (sc, [xl, yl, zl], [xh, yh, zh])
+    if best is None:
+        return None
+    lo, hi = best[1], best[2]
+    return dict(lo=[round(v, 6) for v in lo], hi=[round(v, 6) for v in hi],
+                size=[round(hi[a] - lo[a], 6) for a in range(3)])
+
+
+def bounded_by(obs, box):
+    """{'-x': [occ...], '+x': ..., '-y', '+y', '-z', '+z'}: the bodies whose face is that face of the box and that
+    overlap it across the face; 'envelope' when none."""
+    out = {}
+    for a, ax in enumerate('xyz'):
+        others = [k for k in range(3) if k != a]
+        for side, face, other in (('-', box['lo'][a], 'hi'), ('+', box['hi'][a], 'lo')):
+            hit = sorted(o['occ'] for o in obs if abs(o[other][a] - face) < 1e-4 and _overlap(o, box['lo'], box['hi'],
+                                                                                              others))
+            out[side + ax] = hit or ['envelope']
+    return out
+
+
+def _litres(size):
+    return round(size[0] * size[1] * size[2] / 1e6, 4)
+
+
+def _described(obs, box, words):
+    if box is None:
+        return None
+    return dict(box, volume_l=_litres(box['size']), bounded_by=bounded_by(obs, box), note=words)
+
+
+def _space(obs, env_lo, env_hi, seed, z_range, front_depth):
+    """opening / clear box / enclosed box / floor well / ceiling recess of one space (module comment above)."""
+    W = env_hi[0]
+    zl, zh = z_range
+    sub = [o for o in obs if o['lo'][2] < zh + _EPS and o['hi'][2] > zl - _EPS]
+    lo_e, hi_e = [env_lo[0], env_lo[1], zl], [env_hi[0], env_hi[1], zh]
+    op = best_box(sub, lo_e, hi_e, [seed[0], front_depth / 2.0, seed[2]], fix={1: (env_lo[1], front_depth)},
+                  score_axes=(0, 2))
+    clear = best_box(sub, lo_e, hi_e, seed, fix={1: (env_lo[1], None)})
+    encl = best_box(sub, lo_e, hi_e, seed)
+    out = dict(
+        opening=None if op is None else dict(width_mm=op['size'][0], height_mm=op['size'][2], x_mm=[op['lo'][0],
+                                             op['hi'][0]], z_mm=[op['lo'][2], op['hi'][2]],
+                                             depth_mm=front_depth, bounded_by=bounded_by(sub, op),
+                                             note='the clear rectangle through the front frame depth (y 0 .. %g)'
+                                                  % front_depth),
+        clear_box=_described(sub, clear, 'largest empty box open to the front (an item slides straight in); '
+                                         'packing uses this box'),
+        enclosed_box=_described(sub, encl, 'largest empty box around the centre, open to the front or not '
+                                           '(information: it may sit behind a narrower opening)'))
+    if clear is not None:
+        well = best_box(sub, lo_e, hi_e, [seed[0], seed[1], clear['lo'][2] - 0.5], fix={2: (None, clear['lo'][2])})
+        rec = best_box(sub, lo_e, hi_e, [seed[0], seed[1], clear['hi'][2] + 0.5], fix={2: (clear['hi'][2], None)})
+        out['floor_well'] = _described(sub, well, 'the empty box below the clear box floor (a well inside a lip); not '
+                                                  'used by packing') if well else None
+        out['ceiling_recess'] = _described(sub, rec, 'the empty box above the clear box; not used by packing') \
+            if rec else None
+        out['volume_l'] = dict(clear_box=_litres(clear['size']),
+                               floor_well=_litres(well['size']) if well else 0.0,
+                               ceiling_recess=_litres(rec['size']) if rec else 0.0)
+        out['volume_l']['total'] = round(sum(out['volume_l'].values()), 4)
+    _ = W
+    return out
+
+
+def _front_depth(b):
+    return max([o['hi'][1] for o in b.bodies if o['kind'] in ('post', 'rail-x') and o['lo'][1] <= _EPS] or [b.P])
+
+
+def cubby_interior(b, W, D, H):
+    out = _space(b.bodies, [0.0, 0.0, 0.0], [W, D, H], [W / 2.0, D / 2.0, H / 2.0], (0.0, H), _front_depth(b))
+    out['method'] = ('searched among the boxes of every generated body (beams, panels, brackets, cubes): '
+                     'furniture_units.best_box; the front (y = 0) is open')
+    return out
+
+
+def shelf_interior(b, W, D, H, lay):
+    """One space per pair of consecutive levels: from the lower level's tile tops to the upper level's rail
+    bottoms (the bodies in between bound it)."""
+    P = b.P
+    zs = lay['levels_z']
+    spaces = []
+    fd = _front_depth(b)
+    for li in range(len(zs) - 1):
+        tops = [o['hi'][2] for o in b.bodies if o['kind'] == 'panel' and o['occ'].startswith('tile-%d-' % li)]
+        z0 = max(tops) if tops else zs[li] + P
+        z1 = zs[li + 1]
+        sp = _space(b.bodies, [0.0, 0.0, 0.0], [W, D, H], [W / 2.0, D / 2.0, (z0 + z1) / 2.0], (zs[li], z1 + P), fd)
+        sp.update(space=li, between_levels=[li, li + 1])
+        spaces.append(sp)
+    return dict(spaces=spaces, method='per shelf space, searched among the generated bodies as for the cubby; '
+                                      'the front and sides are open (the envelope bounds them)')
+
+
+def panel_supports(b, occ):
+    """How a panel is held, read from the generated geometry and its joints: the bodies it bears on (touching from
+    below) or is captured by (its edge inside the member's box: a slot capture), per panel edge, the clear span
+    between opposite supports, the bearing / engagement length, and the panel's joints."""
+    p = next((o for o in b.bodies if o['occ'] == occ), None)
+    if p is None:
+        return dict(ok=False, error='no body %s' % occ)
+    sups = []
+    for o in b.bodies:
+        if o is p or o['kind'] == 'panel':
+            continue
+        plan = _overlap(o, p['lo'], p['hi'], (0, 1))
+        if not plan:
+            continue
+        inside = o['lo'][2] < p['lo'][2] + _EPS and o['hi'][2] > p['hi'][2] - _EPS
+        below = abs(o['hi'][2] - p['lo'][2]) < 1e-4
+        if not (inside or below):
+            continue
+        olo = [max(o['lo'][a], p['lo'][a]) for a in range(2)]
+        ohi = [min(o['hi'][a], p['hi'][a]) for a in range(2)]
+        edges = []
+        for a, ax in ((0, 'x'), (1, 'y')):
+            if olo[a] <= p['lo'][a] + 1e-4 and ohi[a] < p['hi'][a] - 1e-4:
+                edges.append('-' + ax)
+            if ohi[a] >= p['hi'][a] - 1e-4 and olo[a] > p['lo'][a] + 1e-4:
+                edges.append('+' + ax)
+        mb = b.members.get(o['occ'])
+        ent = dict(body=o['occ'], kind='slot-capture' if inside else 'resting', edges=edges,
+                   overlap_mm=dict(x=[round(olo[0], 6), round(ohi[0], 6)], y=[round(olo[1], 6), round(ohi[1], 6)]))
+        if inside and mb is not None:
+            sysd = b.system_of(mb)
+            if sysd:
+                ent['slot'] = dict((k, sysd[k]) for k in ('name', 'slot_opening_mm', 'slot_lip_mm', 'slot_depth_mm',
+                                                          'slot_undercut_mm'))
+        if mb is not None:
+            ent['member'] = dict(profile=mb.profile, length_mm=mb.length, role=mb.role, material=b.beam_material)
+        sups.append(ent)
+    by_edge = {e: [s for s in sups if e in s['edges']] for e in ('-x', '+x', '-y', '+y')}
+    sides = [e for e, v in by_edge.items() if v]
+    out = dict(ok=True, panel=occ, size_mm=p.get('size'), material=p.get('material'), lo=p['lo'], hi=p['hi'],
+               supports=sups, supported_edges=sorted(sides))
+    spans = {}
+    for a, ax in ((0, 'x'), (1, 'y')):
+        lo_s, hi_s = by_edge['-' + ax], by_edge['+' + ax]
+        if lo_s and hi_s:
+            inner_lo = max(s['overlap_mm'][ax][1] for s in lo_s)
+            inner_hi = min(s['overlap_mm'][ax][0] for s in hi_s)
+            bear = min([s['overlap_mm'][ax][1] - s['overlap_mm'][ax][0] for s in lo_s + hi_s])
+            spans[ax] = dict(clear_span_mm=round(inner_hi - inner_lo, 6), bearing_mm=round(bear, 6),
+                             strip_width_mm=round(p['hi'][1 - a] - p['lo'][1 - a], 6),
+                             support_faces_mm=[round(inner_lo, 6), round(inner_hi, 6)])
+    out['spans'] = spans
+    if set(spans) == {'x', 'y'}:
+        out['mode'] = 'four-edge'
+    elif spans:
+        ax = next(iter(spans))
+        out['mode'] = 'one-way along %s' % ax
+    else:
+        out['mode'] = 'unsupported'
+    # the room under the panel between its supports (for ribs or an added joist): the highest body below it there
+    if spans:
+        ax = 'y' if 'y' in spans else 'x'
+        a = 0 if ax == 'x' else 1
+        reg_lo, reg_hi = list(p['lo']), list(p['hi'])
+        reg_lo[a], reg_hi[a] = spans[ax]['support_faces_mm']
+        below = [o['hi'][2] for o in b.bodies if o is not p and o['hi'][2] <= p['lo'][2] + 1e-4
+                 and _overlap(o, reg_lo, reg_hi, (0, 1))]
+        out['room_below_mm'] = round(p['lo'][2] - (max(below) if below else 0.0), 6)
+        out['room_below_basis'] = ('down to the highest body under the clear span' if below else
+                                   'down to the floor plane z = 0 (no body under the clear span)')
+    out['joints'] = [dict(joint=j['name'], kind=j['kind'], member=j['b'], valid=j['valid'],
+                          fasteners=len(j.get('fasteners') or ()), capture='capture' in j)
+                     for j in b.pa.joints if j['a'] == occ]
+    return out
+
+
+def regenerate(manager, assembly):
+    """The generator result (with its layout) of an existing generated assembly, from its stored parameters: the
+    name is a hash of the parameters, so the same name comes back and nothing is written (write_rows leaves an
+    existing assembly exactly as it is). -> result dict, or dict(ok=False, error)."""
+    import importlib
+    from mech.custom.parametric_assembly import GENERATORS
+    row = next((a for a in _all(manager, 'MechAssembly') if _g(a, 'name') == assembly), None)
+    if row is None:
+        return dict(ok=False, error='no MechAssembly named %r' % assembly)
+    gen = _g(row, 'generator', '') or ''
+    if gen not in ('cubby', 'shelf-unit'):
+        return dict(ok=False, error='assembly %s was not made by the cubby or shelf-unit generator (generator %r): '
+                                    'no generated geometry to read' % (assembly, gen))
+    params = _jl(row, 'parameters_json', {})
+    params = {k: v for k, v in params.items() if k not in ('generator', 'generator_version')}
+    if gen == 'cubby' and 'floor_thickness_mm' not in params:     # stored before the parameter: floor = panel
+        params['floor_thickness_mm'] = params.get('panel_thickness_mm', 4.0)
+    mod, fn = GENERATORS[gen].split(':')
+    res = getattr(importlib.import_module(mod), fn)(manager, **params)
+    if res.get('ok') and res.get('assembly') != assembly and gen == 'shelf-unit' and 'joist_profile' in params:
+        # shelf_unit hashes its name before it resolves joist_profile 'auto' (and stores the resolved value): retry
+        # with 'auto', which resolves to the same profile
+        res = getattr(importlib.import_module(mod), fn)(manager, **dict(params, joist_profile='auto'))
+    if not res.get('ok') or res.get('assembly') != assembly:
+        return dict(ok=False, error='regenerating %s from its stored parameters gave %s (%s)' % (
+            assembly, res.get('assembly'), res.get('error', 'a different parameter hash')))
     return res

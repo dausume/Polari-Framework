@@ -1493,7 +1493,10 @@ class polariServer(treeObject):
             MechBeamStudy, MechBeamStrategyResult,
             ShapeAnchor, AnchoredOffset,
             # the Mechanical assembly app's result rows (modules/mechanical, mech-run-app-refresh / mech-run-design-check)
-            MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom]
+            MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom,
+            # shelving: kept cubby / shelf-unit results (designs, interiors, load checks, option studies, stowage, cost)
+            ShelvingDesign, ShelvingInterior, ShelvingLoadCheck, ShelvingOptionStudy, ShelvingOptionResult,
+            ShelvingStowageResult, ShelvingCostResult]
         # modsplit-1: each instance registers ONLY its assigned
         # modules' classes (POLARI_MODULES env; unset = all). Seeds,
         # CRUDE endpoints, and boot restore all key off the typing
@@ -3560,6 +3563,7 @@ class polariServer(treeObject):
           + list(WAXPRINT_CORE_SEED_PAIRS or []) \
           + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) + list(MECHANICAL_SEED_PAIRS or []) \
           + (list(SHOPPROFILES_SEED_PAIRS or []) if _module_enabled('shopprofiles') else []) \
+          + (list(SHELVING_SEED_PAIRS or []) if _module_enabled('shelving') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),
               ('SuitePart', SuitePart, SEED_PRINTING_PARTS or []),

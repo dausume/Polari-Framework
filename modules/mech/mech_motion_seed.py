@@ -370,7 +370,8 @@ def mech_seed_pairs():
     from mech.mech_part_source_seed import corner_cube3_rows  # three-way cube: its own family, after the two-way rows
     for _acc, _rows in zip((cube_sources, cube_families, cube_variants, cube_features), corner_cube3_rows()):
         _acc.extend(_rows)
-    return [
+    from mech.mech_cost_stowage_seed import cost_stowage_seed_pairs  # BOM cost / stowage / floor panel (no rows)
+    pairs = [
         ('DimensionSource', DimensionSource, SEED_DIMENSION_SOURCES + cube_sources),
         ('MechPartFamily', MechPartFamily, SEED_PART_FAMILIES + cube_families),
         ('MechPartVariant', MechPartVariant, SEED_PART_VARIANTS + cube_variants),
@@ -387,6 +388,11 @@ def mech_seed_pairs():
         ('MechMotionSimState', MechMotionSimState, []),
         ('MechMotionVector', MechMotionVector, []),
     ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs() + library_seed_pairs() + extrusion_seed_pairs() + core_seed_pairs(SEED_MECH_MATERIAL_OPTIONS) + material_appearance_seed_pairs() + printing_more_seed_pairs() + material_model_seed_pairs() + capability_seed_pairs() + part_source_seed_pairs() + route_seed_pairs() + reactions_seed_pairs() + joint_fastening_seed_pairs() + access_seed_pairs() + furniture_seed_pairs() + lattice_rules_seed_pairs() + beam_split_seed_pairs() + frame_corner_seed_pairs() + beam_strategy_seed_pairs() + shelving_seed_pairs()
+    # cost / stowage / floor panel: appended to the LAST existing entry of the same class (no new class entry)
+    for cname, cls, rows in cost_stowage_seed_pairs():
+        i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+        pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+    return pairs
 
 
 class _LazySeedPairs(list):

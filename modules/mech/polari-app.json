@@ -148,7 +148,8 @@
    "mech_beam_split_seed",
    "mech_frame_corner_seed",
    "mech_beam_strategy_seed",
-   "mech_shelving_seed"
+   "mech_shelving_seed",
+   "mech_cost_stowage_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
@@ -195,7 +196,10 @@
    "mech_flat_slot_selftest",
    "mech_splice_selftest",
    "mech_cubby_selftest",
-   "mech_shelf_selftest"
+   "mech_shelf_selftest",
+   "mech_bom_cost_selftest",
+   "mech_stowage_selftest",
+   "mech_panel_load_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -340,7 +344,10 @@
    "custom/beam_splice",
    "custom/furniture_units",
    "custom/manufacturing_report",
-   "custom/shelf_checks"
+   "custom/shelf_checks",
+   "custom/bom_cost",
+   "custom/stowage",
+   "custom/panel_load"
   ],
   "endpoints": [
    "mech_endpoints"
@@ -727,7 +734,10 @@
   "mech_flat_slot_selftest",
   "mech_splice_selftest",
   "mech_cubby_selftest",
-  "mech_shelf_selftest"
+  "mech_shelf_selftest",
+  "mech_bom_cost_selftest",
+  "mech_stowage_selftest",
+  "mech_panel_load_selftest"
  ],
  "security": {
   "profile": "web-app",

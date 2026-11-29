@@ -828,6 +828,14 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_SHOP_TOOL_ACCESS',
         )),
     )),
+    # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
+    # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
+    ('shelving', (
+        ('shelving.shelving_basis', (
+            'ShelvingCostResult', 'ShelvingDesign', 'ShelvingInterior', 'ShelvingLoadCheck', 'ShelvingOptionResult', 'ShelvingOptionStudy', 'ShelvingStowageResult',
+        )),
+        ('shelving.shelving_seed', ('SHELVING_SEED_PAIRS', 'SEED_SHELVING_ANALYSES', 'SEED_SHELVING_SOLUTIONS')),
+    )),
     ('climate', (
         ('climate.climate_basis', (
             'AtmosphericObservation', 'AtmosphericSeriesDefinition',

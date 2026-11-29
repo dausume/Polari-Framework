@@ -81,6 +81,8 @@ DEFAULTS = {
     'printing_suite': ('polari', ['making-mechanics', 'fabrication'], ['suite', 'printing']),
     # dma-6: optional sample tool-access profiles + the Nova Labs fleet (rows of mech's classes)
     'shopprofiles': ('polari', ['making-mechanics'], ['manufacturing', 'access', 'makerspace', 'sample']),
+    # shelving: kept results of mech's cubby / shelf-unit generators and checks
+    'shelving': ('polari', ['making-mechanics'], ['shelving', 'furniture', 'cubby', 'load', 'cost']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),
