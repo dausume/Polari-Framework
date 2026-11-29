@@ -360,8 +360,9 @@ check('generator kind=wardrobe -> generic, the same assembly as kind=generic, an
       rw['kind'] == 'generic' and rw['assembly'] == rg['assembly'] and 'became generic' in rw['notes'])
 
 print('\n== refusals and the old builder API ==')
-check('unknown generator refuses and lists the generators',
-      generate(m, generator='nope')['suggestion']['evidence'] == ['open-frame'])
+check('unknown generator refuses and lists the generators (sorted: cubby, open-frame, shelf-unit; cubby and '
+      'shelf-unit added by pfp-2 / pfp-3)',
+      generate(m, generator='nope')['suggestion']['evidence'] == ['cubby', 'open-frame', 'shelf-unit'])
 small = generate(m, generator='open-frame', **dict(F1, height_mm=60))
 check('height 60 = 2P leaves L_z = 0: refused, naming z', small['ok'] is False and "along z" in small['error'])
 check('profile 25 has no profile + cube pair: refused with the sizes that exist (20, 30)',

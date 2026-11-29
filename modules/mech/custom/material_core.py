@@ -255,6 +255,58 @@ EXTRA_VALUES = {
 }
 
 
+# cite-1 (AI-Notes/evaluations/PRINTED_MATERIAL_DATA_R1.md): metal values READ from a named standard on 2026-11-28.
+# core_seed_rows adds CITED_VALUES (and material_printing.cited_printed_values) BEFORE the priors, so for the same
+# material / key / condition the cited row governs and the prior it replaces is written into its notes; the prior
+# entries above stay where they are.
+AA_1967 = ('Aluminum Association, Aluminum Construction Manual, Specifications for Aluminum Structures (second printing Nov '
+           '1968; incorporated by reference in 24 CFR 200 Subpart S), Table 3.3.1a "Minimum mechanical properties for '
+           'aluminum alloys" (https://law.resource.org/pub/us/cfr/ibr/001/aa.construct.manual.1967.pdf, read 2026-11-28)')
+ASM_AA = ('ASM / MatWeb material data sheets "Aluminum 6063-T5" and "Aluminum 6063-T6", values marked "AA; Typical" '
+          '(copies at https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-6063-T5.pdf and ...-6063-T6.pdf, '
+          'read 2026-11-28)')
+EC9_GITTER = ('EN 1999-1-1 Table 3.2b and EN 755-2 Table 37 (EN AW-6060), as reproduced in R. Gitter, "Design of Aluminium '
+              'structures: Selection of Structural Alloys", EUROCODES Background and Applications workshop, Brussels 2008, '
+              'Tables A.3 / A.4 (https://www.is-argebau.de/Dokumente/42310430.pdf, read 2026-11-28)')
+EC9_SHEAR = ('EN 1999-1-1 clause 6.2.6, design shear resistance V_Rd = A_v f_o / (sqrt(3) gamma_M1), as quoted in European '
+             'Aluminium, "Design of aluminium structures: Introduction to Eurocode 9 with worked examples", Nov 2020, p. 40 '
+             '(https://european-aluminium.eu/wp-content/uploads/2022/08/design-of-aluminium-structure-introduction-to-'
+             'eurocode-9-with-worked-examples-1.pdf, read 2026-11-28)')
+KSI = 6894757.29
+CITED_VALUES = {
+    'aluminium-6063': [
+        ('strength', '', '', [V('shearStrength', 13 * KSI, source=AA_1967, cond={'temper': 'T5', 'product': 'extrusions',
+                                                                                  'thickness_in': 'up thru 0.500', 'basis': 'minimum expected'},
+                                note='AA 1967 Table 3.3.1a row "6063-T5 Extrusions up thru 0.500": Ftu 22, Fty 16, Fcy 16, Fsu 13, '
+                                     'Fsy 9, Fbu 46, Fby 26 ksi; Fsu = 13 ksi x 6.894757 MPa/ksi = 89.63 MPa (minimum expected; '
+                                     'over 0.500 in: 12 ksi). The unconditioned 6063 section is T5 (the registry values are '
+                                     '6063-T5). ASM/MatWeb "AA; Typical" 6063-T5 shear strength 117 MPa (17000 psi) is higher: '
+                                     'the minimum is entered. Old edition: the current Aluminum Design Manual was not read.')]),
+        ('strength', 'T6', '', [V('shearStrength', 19 * KSI, source=AA_1967, cond={'temper': 'T6', 'product': 'extrusions',
+                                                                                     'thickness_in': 'all', 'basis': 'minimum expected'},
+                                  note='AA 1967 Table 3.3.1a row "6063-T6 Extrusions All": Ftu 30, Fty 25, Fcy 25, Fsu 19, Fsy 14, '
+                                       'Fbu 63, Fby 40 ksi; Fsu = 19 ksi = 131.0 MPa (minimum expected). ASM/MatWeb "AA; Typical" '
+                                       '6063-T6: 152 MPa (22000 psi); the minimum is entered.')])],
+    'aluminium-6060': [
+        ('strength', 'T66', '', [
+            V('yieldStrength', 150e6, source=EC9_GITTER, cond={'product': 'EP (extruded profile)', 'thickness_mm': '3 < t <= 25'},
+              note='EN 1999-1-1 Table 3.2b row 6060 T66 EP 3 < t <= 25: f_o 150, f_u 195 N/mm2 (t <= 3: 160 / 215); EN 755-2 '
+                   'Table 37 extruded profile T66 3 < e <= 25: Rp0,2 150, Rm 195 MPa. Confirms the temper label of the Hydro row '
+                   'that was a prior. The thicker band (lower values) is entered.'),
+            V('tensileStrength', 195e6, source=EC9_GITTER, cond={'product': 'EP (extruded profile)', 'thickness_mm': '3 < t <= 25'},
+              note='as yieldStrength: f_u 195 N/mm2 (t <= 3: 215).'),
+            V('shearStrength', 150e6 / 3 ** 0.5, basis='derived', source=EC9_SHEAR + '; f_o from ' + EC9_GITTER,
+              note='DERIVED, a stand-in: no ultimate shear strength of 6060 was found in a source that could be opened. EN 1999-1-1 '
+                   '6.2.6 resists shear with f_o / sqrt(3) (a shear YIELD, von Mises): 150 / 1.7320508 = 86.60 MPa. It is below '
+                   'any ultimate shear strength, so a thread-strip check against it is conservative; replace it with a cited '
+                   'ultimate value when one is read.')]),
+        ('strength', 'T5', '', [
+            V('shearStrength', 120e6 / 3 ** 0.5, basis='derived', source=EC9_SHEAR + '; f_o = the T5 yieldStrength held (Hydro, EN 755-2)',
+              note='DERIVED stand-in as for T66: f_o / sqrt(3) = 120 / 1.7320508 = 69.28 MPa (t <= 5 mm); a shear yield, below '
+                   'the ultimate.')])],
+}
+
+
 # mat-9: deliberate absences (not gaps). (material or material_class, section, condition, reason)
 NOT_APPLICABLE = [
     ('@coating', 'elastic', '', 'a surface coating, not a bulk structural material: use the substrate'),
@@ -271,16 +323,26 @@ def core_seed_rows(options):
     """{class: rows} for MaterialsScienceMaterial, MaterialConstituent, MaterialSection, MaterialPropertyValue."""
     out = {'MaterialsScienceMaterial': [], 'MaterialConstituent': [], 'MaterialSection': [], 'MaterialPropertyValue': []}
 
-    def add_sections(material, sections, contributed='mech', axes=''):
+    cited = {}                                          # cite-1: value-row name -> the cited row that governs it
+
+    def add_sections(material, sections, contributed='mech', axes='', governing=False):
         for section, condition, model, values in sections:
             srow, vrows = section_seed_rows(material, section, values, condition=condition, model=model, contributed_by=contributed,
                                             axes_note=axes, provenance_id=PROV)
             if srow['name'] in {r['name'] for r in out['MaterialSection']}:
                 have = {r['name'] for r in out['MaterialPropertyValue']}
+                for v in vrows:                         # a prior for a key a cited row already holds: say what it replaced
+                    held = cited.get(v['name'])
+                    if held is not None and v['name'] in have and 'supersedes' not in held['notes']:
+                        was = ('%g..%g' % (v['low'], v['high'])) if v['kind'] == 'range' else '%g' % v['value']
+                        held['notes'] += ' [supersedes the %s%s value %s %s: %s]' % (
+                            v['basis'], ' prior' if v['is_prior'] else '', was, v['unit'], v['notes'] or v['source'])
                 vrows = [v for v in vrows if v['name'] not in have]
             else:
                 out['MaterialSection'].append(srow)
             out['MaterialPropertyValue'].extend(vrows)
+            if governing:
+                cited.update({v['name']: v for v in vrows})
     by_name = {}
     for opt in options:
         msm, by_section = _option_core(opt)
@@ -288,9 +350,11 @@ def core_seed_rows(options):
         by_name[msm['name']] = by_section
         model = {'elastic': 'isotropic'}
         add_sections(msm['name'], [(sec, '', model.get(sec, ''), vals) for sec, vals in sorted(by_section.items())])
+    from mech.custom.material_printing import CLASS_DEFAULTS, cited_printed_values, fdm_process_values, printing_new_materials
+    for name, secs in list(CITED_VALUES.items()) + list(cited_printed_values().items()):   # cite-1: before the priors
+        add_sections(name, secs, governing=True)
     for name, extra in EXTRA_VALUES.items():
         add_sections(name, extra)
-    from mech.custom.material_printing import CLASS_DEFAULTS, fdm_process_values, printing_new_materials
     for base in ('pla', 'petg', 'abs'):                 # printed orientations, from the bulk prior and stated knobs (abs: dma-8)
         vals = {v['property']: v for v in by_name[base].get('elastic', []) + by_name[base].get('strength', [])}
         add_sections(base, printed_sections(vals['youngsModulus']['value'], vals['poissonsRatio']['value'],

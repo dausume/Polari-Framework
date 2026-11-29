@@ -43,6 +43,12 @@ class WaxFeedstockDefinition(treeObject):
 
         notes: str = '',
         provenance_id: str = '',
+        # mat-4: the core MaterialsScienceMaterial this feedstock IS (a blend is its own material; wax_material_ref
+        # stays the base wax). Its facts live in the core (waxprint.custom.material_process); this row is a mirror.
+        material_ref: str = '',
+        # mat-4: the core section condition this row's values sit under ('wax-print'); material_view.value reads it
+        # first and falls back to the material's default state (mat-3 facet_condition).
+        msci_condition: str = '',
         manager=None,
     ):
         self.name = name
@@ -63,3 +69,5 @@ class WaxFeedstockDefinition(treeObject):
         self.viscosity_activation_k = viscosity_activation_k
         self.notes = notes
         self.provenance_id = provenance_id
+        self.material_ref = material_ref
+        self.msci_condition = msci_condition

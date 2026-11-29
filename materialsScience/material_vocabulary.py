@@ -101,7 +101,9 @@ VOCAB = {
     'bedTemperature': ('process', 'degC', False, {'bed_temp_c': 1}, 'Bed temperature'),
     'printSpeed': ('process', 'mm/s', False, {'print_speed_mm_s': 1}, 'Print speed'),
     'pourTemperature': ('process', 'degC', False, {'recommended_pour_c': 1}, 'Recommended pour temperature'),
-    'solidificationShrinkage': ('process', '%', False, {'solidification_shrink_pct': 1}, 'Volumetric solidification shrinkage'),
+    'solidificationShrinkage': ('process', '%', False, {'solidification_shrink_pct': 1}, 'Linear solidification shrinkage (pattern-maker '
+                                'allowance; mat-4: both casting rows state linear %, the earlier "volumetric" meaning '
+                                'matched no data)'),
     'dryingTemperature': ('process', 'degC', False, {'drying_temp_c': 1}, 'Drying temperature'),
     'removalTemperature': ('process', 'degC', False, {'removal_temp_c': 1}, 'Removal (burn-out / melt-out) temperature'),
     # dma-8: further printing-process facts held by the printable reference classes
@@ -126,6 +128,62 @@ VOCAB = {
     'realizationLevel': ('sourcing', 'text', False, {'realization_level': 1}, 'How far it is realised (literature ... in hand)'),
     'catalogueRef': ('sourcing', 'text', False, {'item_ref': 1}, 'Catalogue / product reference'),
     'bioOption': ('sourcing', 'text', False, {'bio_option': 1}, 'Whether a bio route exists'),
+    # mat-3 (magnetics): what MagneticMaterialOption.properties_json holds beyond the keys above, plus the core-loss
+    # coefficients the core-loss requirement asks for (no option holds them yet: they are the named gap)
+    'saturationFluxDensity': ('magnetic', 'T', False, {'b_sat_t': 1, 'saturation_t': 1}, 'Saturation flux density B_sat'),
+    'curieTemperature': ('magnetic', 'degC', False, {'curie_temp_c': 1}, 'Curie temperature (magnetic order lost)'),
+    'maxEnergyProduct': ('magnetic', 'J/m3', False, {'bh_max_kj_m3': 1e3}, 'Maximum energy product (BH)max of a permanent magnet'),
+    'steinmetzCoefficient': ('magnetic', 'W/m3', False, {'steinmetz_k': 1}, 'Steinmetz core-loss coefficient k in '
+                             'P_v = k f^alpha B^beta (f in Hz, B peak in T, P_v in W/m3); state the frequency band in the conditions'),
+    'steinmetzFrequencyExponent': ('magnetic', '-', False, {'steinmetz_alpha': 1}, 'Steinmetz frequency exponent alpha'),
+    'steinmetzFluxExponent': ('magnetic', '-', False, {'steinmetz_beta': 1}, 'Steinmetz flux-density exponent beta'),
+    'electricalConductivity': ('electrical', 'S/m', False, {'sigma_s_m': 1, 'conductivity_s_m': 1},
+                               'Electrical conductivity (the reciprocal of electricalResistivity; eddy currents scale with it)'),
+    'failureClass': ('strength', 'text', False, {'failure_class': 1}, 'brittle | ductile: decides the failure criterion '
+                     '(max principal stress vs von Mises)'),
+    'weibullModulus': ('strength', '-', False, {'weibull_modulus': 1}, 'Weibull modulus m of brittle strength scatter'),
+    'crackGrowthExponent': ('strength', '-', False, {'scg_exponent_n': 1}, 'Subcritical crack-growth exponent n '
+                            '(allowable = strength x N^(-1/n)); lower is worse'),
+    # mat-3 (MSM scale-row L0 values): further facts the L0 MeasuredProperties rows hold
+    'openPorosity': ('physical', '-', False, {'open_porosity': 1}, 'Connected (open) void fraction 0..1 water can enter'),
+    'hydraulicPermeability': ('physical', 'm2', False, {'hydraulic_permeability': 1}, 'Intrinsic (Darcy) permeability to liquid water'),
+    'dielectricStrength': ('electrical', 'V/m', False, {'dielectric_strength_kv_mm': 1e6}, 'Breakdown field strength'),
+    'bandGap': ('electrical', 'eV', False, {'bandgap_ev': 1}, 'Electronic band gap. Unit eV (the unit every source uses; '
+                '1 eV = 1.602176634e-19 J), an exception to SI like degC'),
+    'bandGapType': ('electrical', 'text', False, {'bandgap_type': 1}, 'direct | indirect'),
+    'cureTemperature': ('process', 'degC', False, {'cure_temp_c': 1}, 'Cure temperature (condition = the curing process)'),
+    'cureTime': ('process', 's', False, {'cure_time_h': 3600}, 'Cure time'),
+    'gelationTime': ('process', 's', False, {'gelation_time_h': 3600}, 'Sol-gel gelation time'),
+    # mat-3 (appearance): what Material3DDefinition rows and the mech finish binding hold beyond the PBR keys above
+    'opacity': ('appearance', '-', False, {}, 'Render opacity 0..1 (1 = opaque); a preview value, not optical transmission'),
+    'emissiveColorSrgb': ('appearance', 'json', False, {}, 'Emissive colour, sRGB 0..1 triple'),
+    'emissiveIntensity': ('appearance', '-', False, {'emissive_intensity': 1}, 'Emissive intensity'),
+    'renderMaterialRef': ('appearance', 'text', False, {}, 'Material3DDefinition row that renders this finish / phase'),
+    'renderTextureRef': ('appearance', 'text', False, {'map_texture_ref': 1}, 'Texture3DDefinition the render material maps'),
+    # mat-4 (process sections): facts the casting / waxprint process tables hold (MasterFeedstockDefinition,
+    # WaxFeedstockDefinition, DeviceMaterialDefinition) and ThermalProcessingProfile's smoking point
+    'nozzleDiameter': ('process', 'm', False, {'nozzle_diameter_mm': 1e-3}, 'Nozzle diameter of the print recipe'),
+    'layerHeight': ('process', 'm', False, {'layer_height_mm': 1e-3}, 'Layer height of the print recipe'),
+    'pelletDiameter': ('process', 'm', False, {'pellet_diameter_mm': 1e-3}, 'Pellet diameter of a pellet-fed feedstock'),
+    'makeRoutes': ('process', 'json', False, {'make_routes_json': 1}, 'Routes a part / master is made by in this material '
+                   '(casting MAKE_ROUTES: auger-pellet-print, fdm-voron, cnc ...)'),
+    'removalRoute': ('process', 'text', False, {'removal_route': 1}, 'How a sacrificial master leaves the mold '
+                     '(melt-out | burn-out | ...)'),
+    'removalNotes': ('process', 'text', False, {'removal_notes': 1}, 'Notes on removing a sacrificial master'),
+    'minMeltTemperature': ('process', 'degC', False, {'safe_melt_min_c': 1}, 'Lowest melt temperature at which the melt '
+                           'flows (below it the melt is too stiff)'),
+    'maxMeltTemperature': ('process', 'degC', False, {'safe_melt_max_c': 1}, 'Thermal-degradation / volatilisation ceiling '
+                           'of the melt: the hard safety limit a melt gate refuses to cross'),
+    'meltViscosity': ('process', 'Pa.s', False, {'viscosity_ref_pa_s': 1}, 'Melt viscosity at meltViscosityTemperature '
+                      '(the reference of eta(T) = eta_ref exp(B (1/T - 1/T_ref)))'),
+    'meltViscosityTemperature': ('process', 'degC', False, {'viscosity_ref_temp_c': 1}, 'Reference temperature of meltViscosity'),
+    'meltViscosityActivation': ('process', 'K', False, {'viscosity_activation_k': 1}, 'Arrhenius B of the melt viscosity '
+                                '(eta(T) = eta_ref exp(B (1/T - 1/T_ref)), T in K)'),
+    'bedAdhesionFactor': ('process', '-', False, {'bed_adhesion_factor': 1}, 'First-layer adhesion quality 0..1 of a print '
+                          'bed surface (waxprint wp-3)'),
+    'meltFlowNote': ('process', 'text', False, {'mfi_note': 1}, 'Melt-flow estimate in prose (ranges at temperature, verbatim)'),
+    'smokePoint': ('thermal', 'degC', False, {'smoke_point_c': 1}, 'Volatile-emission (smoking) onset; a range when the '
+                   'source gives one (thermal_windows no-volatiles rule)'),
 }
 
 _INDEX = {}

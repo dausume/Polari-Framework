@@ -49,6 +49,11 @@ class Material3DDefinition(treeObject):
         # NOTE (migration): added 2026-07-06; existing volumes gain the
         # column via the boot schema sync (managedDB._syncTableColumns).
         map_texture_ref: str = '',
+        # mat-3 (MATERIALS_UNIFICATION_PLAN): the core MaterialsScienceMaterial this render material depicts, and the
+        # appearance condition (finish / phase) it is in the core ('' = not a substance's appearance, e.g. a
+        # force-arrow or field-band colour). The core's appearance section holds the same values.
+        msci_material_ref: str = '',
+        msci_condition: str = '',
         manager=None,
     ):
         self.name = name
@@ -65,3 +70,5 @@ class Material3DDefinition(treeObject):
         self.flat_shading = flat_shading
         self.wireframe = wireframe
         self.map_texture_ref = map_texture_ref
+        self.msci_material_ref = msci_material_ref
+        self.msci_condition = msci_condition

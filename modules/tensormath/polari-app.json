@@ -85,7 +85,8 @@
    "tensormath_seed"
   ],
   "selftests": [
-   "tensormath_selftest"
+   "tensormath_selftest",
+   "fem_field_core_selftest"
   ],
   "custom": [
    "custom/fem_field",
@@ -143,7 +144,8 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
-  "tensormath_selftest"
+  "tensormath_selftest",
+  "fem_field_core_selftest"
  ],
  "security": {
   "profile": "web-app",

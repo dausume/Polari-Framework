@@ -7,6 +7,7 @@ seedPairs, D-mat-4):
   mech-material-coverage  -> mech-run-material-coverage   grade one material (or all) against every physics
                                                           requirement; writes MaterialCoverage rows
   mech-material-view      -> mech-run-material-view       one material's sections, values, constituents and gaps (JSON)
+  mech-material-derive    -> mech-run-material-derive     mat-5 rule of mixtures (density, E bounds) as derived values
 """
 import json
 
@@ -18,6 +19,9 @@ _OPS = (
      'whole-vocabulary gaps. Programs read the MaterialCoverage rows before trusting a material.'),
     ('mech-material-view', 'mech.mech_material_model_seed:material_view_json', {'material': 'material name or alias'},
      'One material from the one material model as JSON: every section and value with its basis, constituents, gaps.'),
+    ('mech-material-derive', 'materialsScience.material_view:refresh_derived', {'material': 'material (blank = all with constituents)'},
+     'mat-5: rule of mixtures from each mixture\'s constituents - density (linear) and E (Reuss lower / Voigt upper bound) - '
+     'written as derived values with their inputs, only where the material states no value of its own.'),
 )
 SEED_MATERIAL_MODEL_ANALYSES = [dict(
     name=n, domain='mech', callable_ref=ref, description=d, params_json=json.dumps(p), enabled=True, is_prior=False,

@@ -97,10 +97,15 @@ class NewMaterials(unittest.TestCase):
         hd = mv.derive(M, 'pa6-gf30')['derived']['youngsModulus']
         self.assertTrue(2.6e9 < hd['value'] < 15e9 and 'Halpin-Tsai' in hd['source'])
         z, xy = (mv.fem_elastic(M, 'pla', condition=c)['E'] for c in ('printed-Z', 'printed-XY'))
-        self.assertAlmostEqual(z, 3.5e9 * 0.80)
-        self.assertAlmostEqual(xy, 3.5e9 * 0.95)
+        # cite-1 (PRINTED_MATERIAL_DATA_R1): the knob priors 3.5e9 x 0.80 / x 0.95 are replaced by cited values:
+        # printed-Z = Bambu PLA Basic TDS V2.0 "Young's Modulus (Z) 2160 +- 90 MPa" -> 2.16e9 Pa;
+        # printed-XY = Prusament PLA TDS v1.1 "Tensile Modulus Horizontal 2.3 +- 0.1 GPa" -> 2.3e9 Pa
+        self.assertAlmostEqual(z, 2.16e9)
+        self.assertAlmostEqual(xy, 2.3e9)
         self.assertEqual(mv.value(M, 'aluminium-6060', 'yieldStrength', condition='T5')['value'], 120e6)
-        self.assertTrue(mv.value(M, 'aluminium-6060', 'yieldStrength', condition='T66')['is_prior'])
+        # cite-1: the T66 row is now cited (EN 1999-1-1 Table 3.2b / EN 755-2 Table 37 via Gitter 2008: EP 3 < t <= 25
+        # f_o 150 N/mm2, same number as the prior), so it is no longer a prior
+        self.assertFalse(mv.value(M, 'aluminium-6060', 'yieldStrength', condition='T66')['is_prior'])
 
     def test_every_value_states_its_basis(self):
         for r in M.objectTables['MaterialPropertyValue'].values():

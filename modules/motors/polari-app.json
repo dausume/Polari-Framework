@@ -87,7 +87,8 @@
     "selftests": [
       "m1_selftest",
       "m2_selftest",
-      "motors_selftest"
+      "motors_selftest",
+      "motor_stress_core_selftest"
     ],
     "custom": [
       "custom/bench_campaign",
@@ -218,7 +219,8 @@
   "selftests": [
     "m1_selftest",
     "m2_selftest",
-    "motors_selftest"
+    "motors_selftest",
+    "motor_stress_core_selftest"
   ],
   "security": {
     "profile": "web-app",

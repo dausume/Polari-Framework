@@ -236,6 +236,8 @@ FEATURE_IMPORT_BLOCKS = (
         ('waxprint.sim_seed', (
             'SEED_WAXPRINT_STATE_ROWS', 'SEED_WAXPRINT_PAGE_DISPLAYS',
         )),
+        # mat-4 / mat-5: feedstock + device-part facts in the one core model
+        ('waxprint.custom.material_process', ('WAXPRINT_CORE_SEED_PAIRS',)),
     )),
     ('pspp', (
         ('pspp.evidence_methods_basis', (
@@ -668,6 +670,8 @@ FEATURE_IMPORT_BLOCKS = (
             'FieldThresholdBand', 'FieldViewDefinition', 'FieldViewGroup',
             'SEED_FIELD_BANDS', 'SEED_FIELD_GROUPS', 'SEED_FIELD_VIEWS',
         )),
+        # mat-3: the options' materials in the one core model (new core materials, sections, values)
+        ('magnetics.magnet_core_seed', ('MAGNETICS_SEED_PAIRS',)),
     )),
     ('motors', (
         ('motors.motor_basis', (
@@ -804,6 +808,8 @@ FEATURE_IMPORT_BLOCKS = (
         # beam strategy study (EMBEDDED_PLAN_SET_REVIEW_R1 §8): its two kept-result classes + its analyses
         ('mech.mech_study_basis', ('MechBeamStudy', 'MechBeamStrategyResult')),
         ('mech.mech_beam_strategy_seed', ('SEED_BEAM_STRATEGY_ANALYSES', 'SEED_BEAM_STRATEGY_SOLUTIONS')),
+        # the test shelving (EMBEDDED_PLAN_SET_REVIEW_R1 agg-1 / pfp-2 / pfp-3): analyses only, no new row class
+        ('mech.mech_shelving_seed', ('SEED_SHELVING_ANALYSES', 'SEED_SHELVING_SOLUTIONS')),
     )),
     # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech
     ('mechanical', (

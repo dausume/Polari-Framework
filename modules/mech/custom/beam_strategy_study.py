@@ -36,6 +36,11 @@ THE JOINT MODEL (slice agg-1's core, minimal and stated):
                     (a beam splice under a continuous strongback, a strongback butt joint under the continuous beam)
                     leaves only the other part acting over a zone of length l_j centred on the joint
   pinned            a hinge in a simply supported span is a mechanism: reported as such, never a number
+  splice (agg-1)    with splice_json (a named splice definition, custom/beam_splice: core stud or splice plate), the
+                    one-part printed strategies (S1, S1z, S2, S6) take k_theta FROM THE JOINT MODEL as the headline
+                    (delta_splice_mm, the joint's own checks at each splice, its parts in the parts list); the knob
+                    value stays in every result, labelled as the stand-in. The composite strategies (S3, S4, S5) keep
+                    their own joint treatment. Without splice_json nothing changes (same revisions).
 The splice hardware (core stud, splice plates) is agg-1 and is not modelled: at every splice its tension check is
 named `not-evaluated`; the closing force a core stud on the neutral axis would need is given (F = M A c / I, the same
 law as post-tensioning). A joint in the middle fifth of the span (|x - L/2| <= L/10) is FLAGGED: there the moment is
@@ -632,10 +637,43 @@ def _single_layout(ctx, led, p, joints, closure=True):
     stf['passes_rigid'] = stf['delta_rigid_mm'] is not None and stf['delta_rigid_mm'] <= ctx.dlim
     stf['passes_knob'] = stf['delta_knob_mm'] is not None and stf['delta_knob_mm'] <= ctx.dlim
     checks += _deflection_checks(ctx, stf)
+    if getattr(ctx, 'splice', None) and getattr(ctx, 'splice_profile', None) and joints:
+        checks += _splice_layout(ctx, led, p, joints, EI, stf, jr)
     return dict(stiffness=stf, strength=dict(checks=checks, peak_tension_mpa=_f(st[0]['tension'], 4),
                                              peak_compression_mpa=_f(st[0]['compression'], 4),
                                              condition=p['condition'] or 'unconditioned'),
                 joints=jr, checks=checks, parts_struct=[p])
+
+
+def _splice_layout(ctx, led, p, joints, EI, stf, jr):
+    """agg-1: a NAMED SPLICE DEFINITION (beam_splice) in place of the knob joint: k_theta from the joint model,
+    the spliced deflection, and the joint's checks at each splice. The knob values stay (labelled)."""
+    from mech.custom import beam_splice as bs
+    sp = ctx.splice
+    d = bs.define(ctx.manager, led, sp['kind'], ctx.splice_profile, p['material'], p['condition'], 'N', sp['knobs'])
+    stf['splice'] = dict(kind=sp['kind'], profile=ctx.splice_profile, ok=bool(d.get('ok')))
+    if not d.get('ok'):
+        stf.update(delta_splice_mm=None, passes_splice=False)
+        stf['splice'].update(refused=d.get('why'))
+        return [_check('deflection, %s splice' % sp['kind'], 'beam', 'mid-span', None, ctx.dlim, units='mm',
+                       missing='splice %s refused on %s: %s' % (sp['kind'], ctx.splice_profile, d.get('why')))]
+    k = d['k_theta']
+    sd = bm.deflection(ctx.L, ctx.load, EI, springs=[(x, k) for x in joints]) if k is not None else None
+    stf.update(delta_splice_mm=_f(sd['delta'], 4) if sd and sd.get('ok') else None)
+    stf['passes_splice'] = stf['delta_splice_mm'] is not None and stf['delta_splice_mm'] <= ctx.dlim
+    stf['splice'].update(k_theta=_f(k, 1), bound=d['k_theta_bound'], formula=d.get('formula'),
+                         parts=[dict(role=q['role'], count=q['count'], label=q.get('label')) for q in d['parts']])
+    out = [_check('deflection, %s splice' % sp['kind'], 'beam', 'mid-span', stf['delta_splice_mm'], ctx.dlim,
+                  units='mm', missing='splice k_theta', formula='unit-load method with k_theta = %s (%s)' % (
+                      ('%.4g' % k) if k is not None else '?', d['k_theta_bound']))]
+    for j in jr:
+        x = j['at_mm']
+        for c in bs.joint_checks(d, bm.moment(ctx.L, ctx.load, x), bm.shear(ctx.L, ctx.load, x),
+                                 'splice at %g mm' % x, p['material'], p['condition']):
+            out.append(dict(c, part=p['name']))
+        j['splice'] = sp['kind']
+    ctx.splice_used = d
+    return out
 
 
 # ---- S1 / S1z / S2 / S6: one printed part with splices ---------------------------------------------------------
@@ -692,7 +730,14 @@ def _finish_spliced(ctx, led, res, label, plain, piece_item):
     rho = head['beam_part']['rho']
     n = head['pieces']
     items = [piece_item(head, rho)]
-    if n > 1:
+    used = head['layout']['stiffness'].get('splice') if getattr(ctx, 'splice', None) else None
+    if n > 1 and used and used.get('ok'):
+        for q in used.get('parts') or []:
+            items.append(dict(item='splice %s: %s x %d per joint x %d joints' % (ctx.splice['kind'], q['label'],
+                                                                                q['count'], n - 1),
+                              kind='fastener' if q['role'] in ('screw', 'captive nut', 'stud') else 'splice',
+                              count=q['count'] * (n - 1), mass_g=None, why='splice part mass: mech-beam-splice'))
+    elif n > 1:
         items.append(dict(item='splice hardware x %d (kind not chosen: agg-1)' % (n - 1), kind='splice', count=n - 1,
                           mass_g=None, why='splice kind not chosen (agg-1)'))
     out.update(status='evaluated', stiffness=dict(lay['stiffness'], scenario=head['scenario']),
@@ -745,7 +790,12 @@ def _plain_spliced(ctx, name, how_it_works):
 def _s1(ctx, bound, forbidden_extra=(), key='S1'):
     led = Ledger()
     led.knob('joint_length_mm', ctx.knobs['joint_length_mm'], 'mm', KNOBS['joint_length_mm'][2])
-    res = _spliced_printed(ctx, led, ctx.beam_shape, ctx.beam_variant, 'real', 'standing', 'beam', forbidden_extra)
+    ctx.splice_profile = ctx.profile                       # agg-1: a stated splice definition applies here
+    try:
+        res = _spliced_printed(ctx, led, ctx.beam_shape, ctx.beam_variant, 'real', 'standing', 'beam',
+                               forbidden_extra)
+    finally:
+        ctx.splice_profile = None
     if res['status'] != 'evaluated':
         return dict(status='refused', explanation=res.get('error')), led
     how = ('It is printed standing on end, so its layers stack along the length: the bending tension at the bottom '
@@ -1020,6 +1070,8 @@ def _composite_layout(ctx, led, parts, bound, beam_joints, stiff_joints):
     stf['passes_rigid'] = stf['delta_rigid_mm'] is not None and stf['delta_rigid_mm'] <= ctx.dlim
     stf['passes_knob'] = stf['delta_knob_mm'] is not None and stf['delta_knob_mm'] <= ctx.dlim
     checks += _deflection_checks(ctx, stf)
+    if getattr(ctx, 'splice', None) and getattr(ctx, 'splice_profile', None) and joints:
+        checks += _splice_layout(ctx, led, p, joints, EI, stf, jr)
     stf['partial'] = dict(method='EN 1995-1-1 Annex B gamma method (beam_mechanics.gamma_method)',
                           status='not-evaluated',
                           missing='slip modulus K of one screw + T-nut in the printed slot (no test, no row)',
@@ -1269,7 +1321,11 @@ def _flat_strategy(ctx, profile, key, name, how):
     if variant is None:
         return dict(status='refused', explanation='profile %s: %s' % (profile, made.get('error'))), led
     sect_shape = shape
-    res = _spliced_printed(ctx, led, sect_shape, variant, 'flat', 'flat', 'beam')
+    ctx.splice_profile = profile                           # agg-1: a stated splice definition applies here
+    try:
+        res = _spliced_printed(ctx, led, sect_shape, variant, 'flat', 'flat', 'beam')
+    finally:
+        ctx.splice_profile = None
     if res['status'] != 'evaluated':
         return dict(status='refused', explanation=res.get('error')), led
     res['view'] = 'flat view: knob rows %s' % ', '.join(sorted({n.split(':', 1)[1] for n in ctx.flat_added})) \
@@ -1468,8 +1524,12 @@ def _clean(obj):
 
 def beam_strategy_study(manager, study='', span_mm=0.0, material='', profile='30-4', access_profile='', capability='',
                         load_kg=0.0, load_n=0.0, load_kind='udl', load_basis='', deflection_ratio=200.0,
-                        deflection_basis='', forbidden_json='[]', strategies='', knobs_json='{}', **_):
-    """mech-beam-strategy-study: evaluate every registered strategy for one beam duty and keep each result."""
+                        deflection_basis='', forbidden_json='[]', strategies='', knobs_json='{}', splice_json='',
+                        **_):
+    """mech-beam-strategy-study: evaluate every registered strategy for one beam duty and keep each result.
+    splice_json (agg-1, optional): a named splice definition {"kind": "core-stud" | "splice-plate", "knobs": {...}}
+    (custom/beam_splice) used for the joints of the one-part printed strategies (S1, S1z, S2, S6) IN PLACE OF the
+    knob joint as the headline; the knob value stays in each result, labelled. Hashed only when given."""
     from mech import mech_study_basis as srows
     study, material, profile, access_profile, capability = (str(x or '').strip() for x in (
         study, material, profile, access_profile, capability))
@@ -1515,6 +1575,18 @@ def beam_strategy_study(manager, study='', span_mm=0.0, material='', profile='30
         unknown = sorted(set(given) - set(KNOBS))
         if unknown:
             errs.append(('knobs_json', 'unknown knobs %s (known: %s)' % (unknown, ', '.join(KNOBS))))
+    splice = None
+    if splice_json not in (None, ''):
+        try:
+            sj = json.loads(splice_json) if isinstance(splice_json, str) else dict(splice_json)
+            if isinstance(sj, str):
+                sj = dict(kind=sj)
+            from mech.custom import beam_splice as _bs
+            assert sj.get('kind') in _bs.SPLICE_KINDS
+            splice = dict(kind=sj['kind'], knobs=_bs.knobs(sj.get('knobs') or {}))
+        except (ValueError, AssertionError, TypeError, AttributeError) as e:
+            errs.append(('splice_json', 'a splice definition {"kind": "core-stud" | "splice-plate", "knobs": {}} '
+                                        '(%s)' % e))
     if errs:
         return dict(ok=False, status='refused', knob=', '.join(k for k, _ in errs),
                     error='; '.join('%s: %s' % e for e in errs))
@@ -1530,6 +1602,7 @@ def beam_strategy_study(manager, study='', span_mm=0.0, material='', profile='30
     ctx = _Ctx()
     ctx.manager, ctx.L, ctx.material, ctx.profile = manager, L, material, profile
     ctx.access_profile, ctx.capability, ctx.forbidden, ctx.knobs = access_profile, capability, forbidden, knobs
+    ctx.splice, ctx.splice_profile = splice, None
     ctx.load = dict(kind='udl', w=W / L) if load_kind == 'udl' else dict(kind='point-mid', P=W)
     ctx.W, ctx.Mmax, ctx.dlim = W, bm.m_max(L, ctx.load), L / ratio
     ctx.scenario_names = list(SHOWN_SCENARIOS) if access_profile else ['capability']
@@ -1567,6 +1640,9 @@ def beam_strategy_study(manager, study='', span_mm=0.0, material='', profile='30
                                            s.get('pieces')) for s in r['makeability'].get('scenarios', [])]
                                for r in results},
                   flat_view_knob_rows=sorted(ctx.flat_added), section_resolution=info['resolution'])
+    if splice:                              # agg-1: hashed only when given, so earlier revisions are unchanged
+        inputs['splice'] = splice
+        duty['splice'] = splice
     rev = hashlib.sha256(_j(_clean(inputs)).encode()).hexdigest()[:12]
     tag = '%s@r%s' % (study, rev)
     created = []
@@ -1636,13 +1712,18 @@ def _assemble(ctx, sdef, bound, out, led):
         description=sdef['description'], kind=sdef['kind'], status=status, parts=parts,
         makeability=out.get('makeability') or {}, stiffness=stf, strength=out.get('strength') or {},
         joints=dict(joints=out.get('joints') or [], extra=out.get('joints_extra'),
-                    model=('rigid (upper bound) and knob l_j = %g mm (headline); pinned = mechanism' %
+                    model=(('rigid (upper bound), splice %s (headline: custom/beam_splice) and knob l_j = %g mm '
+                            '(kept for comparison: the stand-in); pinned = mechanism' % (
+                                ctx.splice['kind'], ctx.knobs['joint_length_mm']))
+                           if stf.get('splice') else
+                           'rigid (upper bound) and knob l_j = %g mm (headline); pinned = mechanism' %
                            ctx.knobs['joint_length_mm'])),
         checks=checks, grade=grade, gaps=dict(gaps, open_checks=open_checks, entries=list(led.entries.items())),
         long_term=lt, explanation=out.get('explanation') or '', read=read,
         section=out.get('section'), section_source=out.get('section_source', ''),
         mass_g=_f(mass, 1) if mass is not None else -1.0,
-        delta_mm=_f(stf.get('delta_knob_mm'), 4) if stf.get('delta_knob_mm') is not None else -1.0,
+        delta_mm=(_f(stf.get('delta_splice_mm'), 4) if stf.get('delta_splice_mm') is not None else -1.0)
+        if stf.get('splice') else (_f(stf.get('delta_knob_mm'), 4) if stf.get('delta_knob_mm') is not None else -1.0),
         delta_rigid_mm=stf.get('delta_rigid_mm'),
         ei=_f(stf.get('EI'), 1) if stf.get('EI') else -1.0,
         part_count=parts.get('part_count', -1) if parts.get('items') else -1,

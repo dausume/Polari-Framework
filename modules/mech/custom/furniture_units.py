@@ -1,0 +1,1115 @@
+"""
+@module mech.custom.furniture_units
+
+pfp-2 (the cubby) and pfp-3 (the 600 x 300 x 800 shelf unit), EMBEDDED_PLAN_SET_REVIEW_R1 §4; PRINTED_FURNITURE_PROOF_PLAN
+§2. Two generators of mech-parametric-assembly (parametric_assembly.GENERATORS 'cubby', 'shelf-unit'), built with the
+ruled construction (Dustin 2026-11-28):
+  * POSTS: four-slot lattice beams printed STANDING (their length along z on the machine);
+  * RAILS: two-slot flat-printable beams `30-2-flat` (p30-s8-flat, 45 deg lip undersides, open slots on N and S,
+    covered channels on E and W) printed LYING FLAT;
+  * corners by the THREE-WAY CUBE (corner_cube_3way) or by BRACKETS (corner-bracket recipe), both kept;
+  * long members spliced (custom/beam_splice) through mech-beam-split, splices out of the middle fifth.
+The 30 mm system only (profile_mm 30): the 20 mm flat preset exists but its sloped nut is M3 and no 20 mm cubby is
+needed by the proof; asked for, the generator refuses naming the knob.
+
+WHAT THE ROWS SAY ABOUT THE RULED CONSTRUCTION (worked out from the feature rows, every joint written, the ones that
+cannot be made written invalid with the reason):
+  three-way cube   the cube's keys sit cyclically (+X key toward -Y, +Y toward -Z, +Z toward -X; corner_cube_3way
+                   KEY_LAYOUT). Whichever proper rotation a corner uses, the key on the face that meets an x-rail
+                   points along the assembly y axis, the y-rail's key along z, the post's key along x. So an x-rail
+                   with its slots top and bottom (x_rail_slots='top-bottom', the ruling's words) meets its key with a
+                   COVERED side face: the 2.5 mm key bears on the covered skin, the rail end cannot seat on the cube
+                   face, and that end does not assemble (screw and key both invalid, named). The y-rails (slots top /
+                   bottom) and the four-slot posts take their keys. The rail END TAP exists on the flat profile
+                   (p30-s8-flat end_tap M8 in the 6.8 mm core bore, a `thread` feature at each end), so the cube screw
+                   has a thread. SMALLEST HONEST CHANGE: turn the x-rails a quarter on their axis
+                   (x_rail_slots='sides': open slots facing +-y). Every key then lands in a slot; the x-rails bend
+                   about the other axis of the section (stiffer for 30-2-flat: covered channels top and bottom); their
+                   top face is then covered (flat, a good bearing face) and their inner side slot faces the shelf.
+                   A cube with a different key layout (both rail keys toward -Z) would keep the rails slots-up, but it
+                   is a new design needing its own probe: named, not built.
+  brackets         the bracket's rail leg needs a slot on the rail's horizontal face and its post leg a slot on the
+                   post face: x and y rails with slots top and bottom give the first. The post leg's screws thread
+                   into a T-nut in the post slot, and on the STANDARD printed slot (p30-s8) NO T-nut row fits
+                   (frame_brackets.tnut_fit names why per catalogue row): every post-leg screw is invalid. SMALLEST
+                   HONEST CHANGE: the posts in the same four-slot layout but with the flat-printable slot's sloped lips
+                   (profile `30-4-sloped`, system p30-s8-flat, written by this generator: flat_slot.four_slot), still
+                   printed STANDING (a standing prism has no overhang, so the side slots print), which takes the
+                   tslot-nut-sloped recipe nut (M5). Brackets are placed UNDER each rail (rail leg on the rail's bottom
+                   face, post leg down the post), so the rail tops stay clear for panels and tiles; the bottom ring is
+                   therefore raised by foot_mm (>= the bracket leg) off the floor.
+  panels           kept to what the rows can hold: (a) CAPTURED in slots (cube corners: the x-rails' inner side slots
+                   hold the bottom and top panels, the posts' and y-rails' slots hold the side panels, the posts'
+                   slots the back panel; edges with no slot bear on covered faces as stops), written as one 'fixed'
+                   joint with no fastener per panel (a geometric capture, play = slot clearance, stated); a panel that
+                   needs slots it does not find is written invalid; (b) SCREWED through drilled holes into T-nuts in a
+                   slot (bracket corners: bottom panel on the x-rails' top slots, top panel likewise, side and back
+                   panels on the posts' outer slots).
+
+THE CUBBY (default 240 x 200 x 250 mm, P 30): chosen so that every part is ONE piece on a 250 x 220 x 270 mm machine
+(Prusa CORE One, the machine of profile `dustin` now): posts 190 (cube) / 250 (bracket) <= 270 standing; rails 180
+(x) and 140 (y) lying; panels <= 200 x 240 lying; 240 wide so the outer back panel (240 x 200) fits the 250 x 220 bed.
+THE SHELF UNIT (default 600 x 300 x 800, 3 levels: bottom, middle, top; two bays about 340 mm clear): x-rails 540 mm
+(the shelf beams), y-rails 240, posts 740 (cube: between the cubes) / 800 (bracket). The three-way cube cannot serve
+a level in the MIDDLE of a post (it has three mating faces, no fourth for the post continuing up), so the middle
+level uses brackets under its rails in both options, and so the shelf's posts are 30-4-sloped in both (a bracket's
+post leg needs a T-nut in the post slot). Shelf surfaces are TILES resting on the level's beams (agg-2,
+minimum honest version): the tiled area x in [P, W - P] x y in [0, D]; the fewest tiles that fit the bed of the
+stated tile capability lying flat, seams on beams: every tile edge lands on a beam:
+  x edges  on END JOISTS (four-slot, standing, x in [P, 2P] and [W - 2P, W - P], doubler-plated under the y-rails)
+           and on SEAM JOISTS (four-slot, at each seam x), split by the mid rails;
+  y edges  on the front and back x-rails, and on MID RAILS (30-2-flat, along x between the end joists) at each y seam.
+  Tiles are screwed into the end joists' top slots (two screws per tile) and clamped at seams by a screw through the
+  seam gap (gap = the M5 clearance 5.5 mm) with an ISO 7093 large washer bearing on both tile edges (two clamps per
+  tile per seam). Joist ends: a joint plate under the bottom slots (drilled-plate, 2 + 2 screws) where the rail has a
+  bottom slot, a horizontal corner bracket in the rail's inner side slot otherwise (the turned x-rails of the cube
+  rings). Long members are spliced through mech-beam-split (splice plate where the member's bottom face is slotted,
+  core stud otherwise; posts: core stud), the placement rule applied and the parallel rails of a level staggered.
+
+Every part comes from mech-part-from-source; rows through ParametricAssembly.write_rows; the assembly name is
+'pa-<generator>@<12 hex>' of the parameters (changed parameters -> a new assembly; rows never edited).
+"""
+import json
+import math
+
+from mech.custom.library_rows import _all, _g
+
+VERSION = 'pfp-2-units-1'
+PROV = 'pfp-2'
+SLOPED_POST = '30-4-sloped'
+FLAT_RAIL = '30-2-flat'
+STD_POST = '30-4'
+EPS = 1e-9
+
+# beam rotations (row-major; columns = the beam's local X, Y, Z in assembly axes; local Z = the beam axis)
+R_POST = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+R_X = {'top-bottom': [[0, 0, 1], [1, 0, 0], [0, 1, 0]],        # local Y (the N face) -> +z
+       'sides': [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]}            # local Y -> +y (furniture_frames BEAM_R['x'])
+R_Y = {'top-bottom': [[1, 0, 0], [0, 0, 1], [0, -1, 0]],       # local Y -> -z (furniture_frames BEAM_R['y'])
+       'sides': [[0, 1, 0], [0, 0, 1], [1, 0, 0]]}             # local Y -> +x
+
+
+def _mv(R, v):
+    return [sum(R[i][k] * v[k] for k in range(3)) for i in range(3)]
+
+
+def _tv(R, v):
+    return [sum(R[k][i] * v[k] for k in range(3)) for i in range(3)]
+
+
+def _cross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def _dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
+def _cols(c0, c1, c2):
+    return [[c0[i], c1[i], c2[i]] for i in range(3)]
+
+
+def _jl(row, key, default):
+    try:
+        return json.loads(_g(row, key) or '')
+    except (TypeError, ValueError):
+        return default
+
+
+def _features(manager, variant):
+    return [f for f in _all(manager, 'MechFeature') if _g(f, 'variant_ref') == variant]
+
+
+def _variant(manager, name):
+    return next((v for v in _all(manager, 'MechPartVariant') if _g(v, 'name') == name), None)
+
+
+def ensure_sloped_post_profile(manager):
+    """The four-slot profile on the flat-printable system (sloped lips on all four faces, printed standing): written
+    once as a MechExtrusionProfile row (a new design; flat_slot.four_slot) and evaluated. -> name."""
+    from mech import mech_extrusion_basis as xb
+    from mech.custom import extrusion_rows as ops
+    from mech.custom import flat_slot as fs
+    from mech.custom.library_rows import _put
+    row = next((r for r in _all(manager, 'MechExtrusionProfile') if _g(r, 'name') == SLOPED_POST), None)
+    if row is None:
+        row = _put(manager, xb.MechExtrusionProfile, dict(
+            name=SLOPED_POST, label='30x30, four sloped-lip slots (p30-s8-flat), printed standing (new design)',
+            like='30-4', listed='yes', editable='no', spec_json=json.dumps(fs.four_slot('p30-s8-flat'), sort_keys=True)))
+    if _g(row, 'status') != 'valid':
+        ops._evaluate_row(manager, row)
+    return SLOPED_POST
+
+
+# ---- one member (a placed beam) ------------------------------------------------------------------------------
+
+class Member:
+    def __init__(self, occ, role, profile, length, start, R, variant, beam_row, level=None):
+        self.occ, self.role, self.profile, self.length, self.start, self.R = occ, role, profile, length, start, R
+        self.variant, self.beam_row, self.level = variant, beam_row, level
+        self.axis = [R[i][2] for i in range(3)]
+        self.feats = []
+
+    def along(self, point):
+        return _dot([point[i] - self.start[i] for i in range(3)], self.axis)
+
+    def slot(self, out_dir, point):
+        """The slot feature on the face with assembly outward normal out_dir that covers point, or None."""
+        local = [round(v) for v in _tv(self.R, out_dir)]
+        z = self.along(point)
+        for f in self.feats:
+            if _g(f, 'kind') != 'slot':
+                continue
+            o, ext = _jl(f, 'origin_json', [0, 0, 0]), float(_g(f, 'extent_mm') or 0)
+            if [round(v) for v in _jl(f, 'dims_json', {}).get('outward', [])][:2] == local[:2] \
+                    and o[2] - 1e-6 <= z <= o[2] + ext + 1e-6:
+                return f
+        return None
+
+    def tap(self, where):
+        z = 0.0 if where == 'start' else self.length
+        return next((f for f in self.feats if _g(f, 'kind') == 'thread'
+                     and abs(_jl(f, 'origin_json', [0, 0, -1])[2] - z) < 1e-6), None)
+
+    def face_kind(self, out_dir):
+        """'slot' | 'covered' (the profile side kind of that face, from the variant's profile spec)."""
+        local = [round(v) for v in _tv(self.R, out_dir)]
+        return 'slot' if any([round(v) for v in _jl(f, 'dims_json', {}).get('outward', [])][:2] == local[:2]
+                             for f in self.feats if _g(f, 'kind') == 'slot') else 'covered'
+
+
+class Builder:
+    """Shared frame / panel / fastener placement for both generators."""
+
+    def __init__(self, manager, pa, P, beam_material, notes):
+        from mech.custom.parametric_assembly import ParametricAssembly  # noqa: F401
+        self.m, self.pa, self.P, self.beam_material, self.notes = manager, pa, P, beam_material, notes
+        self.members, self.invalid, self.nuts, self.counts = {}, [], {}, {}
+        self.parts_made = {}
+        self.clamps = {}
+
+    # -- parts
+    def beam(self, profile, length):
+        from mech.custom.furniture_frames import _beam_row
+        from mech.custom.part_source import part_from_source
+        bname, err = _beam_row(self.m, profile, length, self.beam_material)
+        if err:
+            raise ValueError(err)
+        out = part_from_source(self.m, source='MechExtrusionBeam:' + bname)
+        if not out.get('ok'):
+            raise ValueError('beam %s: %s' % (bname, out.get('error')))
+        return out['variant'], bname
+
+    def recipe(self, source, recipe, material):
+        from mech.custom.part_source import part_from_source
+        key = (source, json.dumps(recipe, sort_keys=True), material)
+        if key not in self.parts_made:
+            out = part_from_source(self.m, source=source, recipe=json.dumps(recipe), material=material)
+            if not out.get('ok'):
+                raise ValueError('%s: %s' % (source, out.get('error')))
+            self.parts_made[key] = out['variant']
+        return self.parts_made[key]
+
+    def add_member(self, occ, role, profile, length, start, R, level=None):
+        v, bname = self.beam(profile, length)
+        mb = Member(occ, role, profile, length, list(start), R, v, bname, level)
+        mb.feats = _features(self.m, v)
+        self.members[occ] = mb
+        self.pa.part(occ, '', {}, '', placement=tuple(start), existing=v, rotation=R)
+        self.counts[role] = self.counts.get(role, 0) + 1
+        return mb
+
+    def system_of(self, mb):
+        from mech.custom.frame_brackets import system_row
+        series = _jl(_variant(self.m, mb.variant), 'axis_values_json', {}).get('series', '')
+        return system_row(self.m, series)
+
+    def nut(self, mb):
+        """(fit, problems) of the T-nut for this member's slot system (cached per system)."""
+        from mech.custom.beam_splice import nut_for_face
+        sysd = self.system_of(mb)
+        key = sysd['name'] if sysd else '?'
+        if key not in self.nuts:
+            fit, probs, _s = nut_for_face(self.m, key)
+            self.nuts[key] = (fit, probs, sysd)
+        return self.nuts[key]
+
+    def screw_for(self, fit, sysd, through_mm):
+        """The ISO 7380-1 screw whose tip lands in the nut: L in [through + nut depth, through + slot depth]."""
+        from mech.custom.frame_brackets import screw_head
+        head = screw_head(self.m, fit['thread'])
+        lo = through_mm + fit.get('screw_min_depth_mm', sysd['slot_lip_mm'] + fit['body_mm'][1])
+        hi = through_mm + sysd['slot_depth_mm']
+        L = next((x for x in (head or {}).get('lengths', []) if lo - 1e-9 <= x <= hi + 1e-9), None)
+        return ('iso7380-1-%sx%g' % (fit['thread'], L)) if L is not None else None, (lo, hi)
+
+    def fasten_into_slot(self, jname, body_occ, body_feat, mb, out_dir, point, through_mm, axis_into, washer=None,
+                         extra_bodies=()):
+        """One screw + T-nut (+ captive steel nut, + washer) position into the slot of member mb on its face out_dir
+        at point. Writes the joint (body <-> member) and, for clamps, a second joint per extra body sharing the screw.
+        Invalid (named) when the face has no slot there or no T-nut fits."""
+        slot = mb.slot(out_dir, point)
+        fit, probs, sysd = self.nut(mb)
+        why = ''
+        if slot is None:
+            why = 'no slot on the %s face of %s at %.1f mm (that face is %s)' % (
+                _face_name(out_dir), mb.occ, mb.along(point), mb.face_kind(out_dir))
+        elif fit is None:
+            why = 'no T-nut fits the %s slot of %s: %s' % (sysd['name'] if sysd else '?', mb.occ, '; '.join(probs)[:400])
+        screw = None
+        if not why:
+            screw, rng = self.screw_for(fit, sysd, through_mm + (washer[1] if washer else 0.0))
+            if screw is None:
+                why = 'no ISO 7380-1 %s length in [%g, %g]' % (fit['thread'], rng[0], rng[1])
+        bodies = [(body_occ, body_feat)] + list(extra_bodies)
+        if why:
+            for i, (b, bf) in enumerate(bodies):
+                self.pa.fasten(jname + ('' if i == 0 else '-%d' % i), 'fixed', b, bf, mb.occ,
+                               _g(slot, 'name') if slot else '', origin=point, valid=False, invalid_reason=why)
+                self.invalid.append(dict(joint=jname + ('' if i == 0 else '-%d' % i), body=b, member=mb.occ, why=why))
+            return False
+        z = [-v for v in axis_into]
+        x = [1, 0, 0] if abs(z[0]) < 0.9 else [0, 1, 0]
+        rot = _cols(x, _cross(z, x), z)
+        tag = jname.replace('/', '-')
+        occs = []
+        socc = 'screw-' + tag
+        self.pa.part(socc, '', {}, '', placement=tuple(point), existing=screw, rotation=rot, role='fastener')
+        occs.append(socc)
+        nocc = 'tnut-' + tag
+        self.pa.part(nocc, '', {}, '', placement=tuple(point), existing=fit['variant'], rotation=rot, role='fastener')
+        occs.append(nocc)
+        if fit['variant'].startswith('gen-tslot-nut-sloped'):
+            cocc = 'nut-' + tag
+            self.pa.part(cocc, '', {}, '', placement=tuple(point), existing='iso4035-%s' % fit['thread'], rotation=rot,
+                         role='fastener')
+            occs.append(cocc)
+        if washer:
+            wocc = 'washer-' + tag
+            self.pa.part(wocc, '', {}, '', placement=tuple(point), existing=washer[0], rotation=rot, role='fastener')
+            occs.append(wocc)
+        for i, (b, bf) in enumerate(bodies):
+            self.pa.fasten(jname + ('' if i == 0 else '-%d' % i), 'fixed', b, bf, mb.occ, _g(slot, 'name'),
+                           fasteners=tuple(occs), origin=point,
+                           notes='%s into %s in the %s slot of %s' % (screw, fit['variant'], _face_name(out_dir), mb.occ))
+        self.counts['screw-positions'] = self.counts.get('screw-positions', 0) + 1
+        return True
+
+    # -- bracket (corner-bracket recipe)
+    def bracket_recipe(self, material):
+        from mech.custom import frame_brackets as fb
+        from mech.custom.beam_splice import nut_for_face
+        fit, probs, sysd = nut_for_face(self.m, 'p30-s8-flat')
+        head = fb.screw_head(self.m, fit['thread'] if fit else 'M5')
+        rec, derivation = fb.design(self.P, sysd, head, 0.0)
+        v = self.recipe('parametric:corner-bracket', rec, material)
+        return v, rec['parameters'], derivation
+
+    def bracket(self, occ, C, legA, legB, memA, memB, bvar, bp):
+        """A corner bracket with leg A on member A (along legA) and leg B on member B (along legB)."""
+        R = _cols(_cross(legB, legA), legB, legA)
+        self.pa.part(occ, '', {}, '', placement=tuple(C), existing=bvar, rotation=R)
+        self.counts['brackets'] = self.counts.get('brackets', 0) + 1
+        t = bp['thickness_mm']
+        for leg, mb, ldir, odir in (('a', memA, legA, legB), ('b', memB, legB, legA)):
+            for i, f in enumerate((bp['hole_first_mm'], bp['hole_first_mm'] + bp['hole_pitch_mm']), 1):
+                pt = [C[k] + f * ldir[k] for k in range(3)]
+                self.fasten_into_slot('%s-%s%d' % (occ, leg, i), occ, '%s:hole-%s%d' % (bvar, leg, i), mb, odir, pt,
+                                      t, [-v for v in odir])
+
+
+def _face_name(d):
+    i = next(k for k in range(3) if abs(d[k]) > 0.5)
+    return ('+' if d[i] > 0 else '-') + 'xyz'[i]
+
+
+def _num(v, name, positive=True):
+    x = float(v)
+    if positive and not x > 0:
+        raise ValueError('%s must be positive' % name)
+    return x
+
+
+# ---- three-way cube corners ---------------------------------------------------------------------------------------
+
+def cube_corner(b, c, ends, cube_v, screw_v, cocc, mirror_v=None):
+    """One three-way cube at corner centre c; ends = [(member, 'start'|'end', direction from the cube to the beam)].
+    The proper rotation that seats and fastens the most ends; a key that meets a covered face makes that end
+    unseatable (both its joints invalid, named)."""
+    from mech.custom.furniture_frames import _candidates, _face_fastening, _key_side, _label
+    ex, ey, ez = (ends[0][2], ends[1][2], ends[2][2])
+    h = b.P / 2.0
+
+    def plan(R, cube_f):
+        out = []
+        for mb, where, wd in ends:
+            d = [round(v) for v in _tv(R, wd)]
+            s, k = _face_fastening(cube_f, d)
+            at = [c[i] + h * wd[i] for i in range(3)]
+            keys = []
+            for key in k:
+                side = [round(v) for v in _mv(R, _key_side(key, d))]
+                keys.append((key, side, mb.slot(side, [at[i] + 0.5 * mb.axis[i] * (1 if where == 'start' else -1)
+                                                       for i in range(3)])))
+            out.append(dict(mb=mb, where=where, wd=wd, d=d, screw=s, keys=keys, at=at, tap=mb.tap(where)))
+        return out
+    best, score = None, None
+    for cv in [cube_v] + ([mirror_v] if mirror_v else []):
+        cube_f = _features(b.m, cv)
+        for R in _candidates(ex, ey, ez):
+            p = plan(R, cube_f)
+            sc = (sum(1 for e in p if e['screw'] and e['keys'] and all(x[2] is not None for x in e['keys'])),
+                  sum(1 for e in p if e['screw']))
+            if score is None or sc > score:
+                best, score = (R, p, cv), sc
+    R, p, cv = best
+    b.pa.part(cocc, '', {}, '', placement=tuple(c), existing=cv, rotation=R)
+    b.counts['cubes'] = b.counts.get('cubes', 0) + 1
+    if cv != cube_v:
+        b.counts['cubes-mirrored'] = b.counts.get('cubes-mirrored', 0) + 1
+    for e in p:
+        mb, lab = e['mb'], _label(e['d'])
+        blocked = [x for x in e['keys'] if x[2] is None]
+        if not e['screw']:
+            why = 'the cube has no screw on its %s face' % lab
+        elif e['tap'] is None:
+            why = '%s has no end tap at its %s end' % (mb.occ, e['where'])
+        elif blocked:
+            why = ('the cube key %s faces %s, where %s has a COVERED face (no slot): the %g mm key bears on the '
+                   'covered skin, so the %s end cannot seat on the cube face and does not assemble' % (
+                       _g(blocked[0][0], 'name').rsplit(':', 1)[-1], _face_name(blocked[0][1]), mb.occ,
+                       float(_jl(blocked[0][0], 'dims_json', {}).get('depth', 2.5)), e['where']))
+        else:
+            why = ''
+        seat = _jl(e['screw'][0], 'origin_json', [0, 0, 0]) if e['screw'] else [0, 0, 0]
+        if why:
+            b.pa.fasten('%s-%s-screw' % (cocc, lab), 'fixed', mb.occ, _g(e['tap'], 'name') if e['tap'] else '', cocc,
+                        _g(e['screw'][0], 'name') if e['screw'] else '', origin=e['at'], valid=False, invalid_reason=why)
+            b.invalid.append(dict(joint='%s-%s-screw' % (cocc, lab), body=cocc, member=mb.occ, why=why))
+            for key, side, slot in e['keys']:
+                b.pa.fasten('%s-%s-key' % (cocc, lab), 'slider', cocc, _g(key, 'name'), mb.occ,
+                            _g(slot, 'name') if slot else '', valid=False, invalid_reason=why)
+                b.invalid.append(dict(joint='%s-%s-key' % (cocc, lab), body=cocc, member=mb.occ, why=why))
+            continue
+        socc = 'screw-%s-%s' % (cocc, lab[1:].lower())
+        b.pa.part(socc, '', {}, '', placement=tuple(c[i] + _mv(R, seat)[i] for i in range(3)), existing=screw_v,
+                  rotation=R, role='fastener')
+        b.pa.fasten('%s-%s-screw' % (cocc, lab), 'fixed', mb.occ, _g(e['tap'], 'name'), cocc, _g(e['screw'][0], 'name'),
+                    fasteners=(socc,), origin=e['at'],
+                    notes='%s %s end into the cube %s face: screw into its end tap' % (mb.occ, e['where'], lab))
+        for key, side, slot in e['keys']:
+            b.pa.fasten('%s-%s-key' % (cocc, lab), 'slider', cocc, _g(key, 'name'), mb.occ, _g(slot, 'name'),
+                        notes='cube key in the %s slot of %s' % (_face_name(side), mb.occ))
+
+
+MIRROR = [[0, 1, 0], [1, 0, 0], [0, 0, 1]]          # the reflection x <-> y
+
+
+def _swap_xy_text(t):
+    return t.translate(str.maketrans({'x': 'y', 'y': 'x', 'X': 'Y', 'Y': 'X'}))
+
+
+def mirror_cube_variant(manager, cube_v):
+    """The MIRROR IMAGE of a three-way cube variant (reflection x <-> y): its keys sit anti-cyclically (+X key toward
+    -Z, +Y toward -X, +Z toward -Y). Written as its own MechPartVariant + MechFeature rows (`<cube>~mirror-xy`,
+    source_ref mirror:<cube>), never as a family configuration. Every distance and clearance the FreeCAD probe
+    measured on the original (screw-screw, screw-cube, hex key and insertion sweeps) is preserved by a reflection, so
+    they hold for the mirror; its own probe is NOT run (named). Printed as the slicer's mirror of the same model."""
+    from mech import mech_catalog_basis as catalog
+    from mech.custom.library_rows import _persist, _put
+    name = cube_v + '~mirror-xy'
+    if _variant(manager, name) is not None:
+        return name
+    src = _variant(manager, cube_v)
+    fields = {k: _g(src, k) for k in ('family_ref', 'size_key', 'designation', 'axis_values_json', 'dims_json',
+                                      'length_mm', 'mass_g', 'mass_g_basis', 'is_prior')}
+    feats = []
+    for f in _features(manager, cube_v):
+        tag = _g(f, 'name').rsplit(':', 1)[-1]
+        if tag.startswith('face:') or tag in ('screw-x', 'screw-y', 'key-x', 'key-y'):
+            tag = _swap_xy_text(tag)
+        dims = _jl(f, 'dims_json', {})
+        for k in ('face', 'side', 'access_from'):
+            if isinstance(dims.get(k), str):
+                dims[k] = _swap_xy_text(dims[k])
+        if isinstance(dims.get('normal'), list):
+            dims['normal'] = _mv(MIRROR, dims['normal'])
+        feats.append(dict(
+            name='%s:%s' % (name, tag), variant_ref=name, kind=_g(f, 'kind'), key=_g(f, 'key'), role=_g(f, 'role'),
+            origin_json=json.dumps(_mv(MIRROR, _jl(f, 'origin_json', [0, 0, 0]))),
+            axis_json=json.dumps([float(v) for v in _mv(MIRROR, _jl(f, 'axis_json', [0, 0, 1]))]),
+            extent_mm=_g(f, 'extent_mm'), dims_json=json.dumps(dims, sort_keys=True), dof_free_json=_g(f, 'dof_free_json'),
+            load_rating_json=_g(f, 'load_rating_json'), basis=_g(f, 'basis'), is_prior=True, provenance_id=PROV,
+            notes='mirror image (x <-> y) of %s' % _g(f, 'name')))
+    _put(manager, catalog.MechPartVariant, dict(
+        fields, name=name, source_kind='generated', source_ref='mirror:' + cube_v, item_ref='', provenance_id=PROV,
+        interfaces_json=json.dumps([x['name'] for x in feats]),
+        notes='MIRROR IMAGE (reflection x <-> y) of %s: keys anti-cyclic (+X toward -Z, +Y toward -X, +Z toward -Y). '
+              'The probe of the original holds by symmetry (a reflection keeps every distance); its own FreeCAD probe '
+              'is not run. Print the mirrored model.' % cube_v))
+    for x in feats:
+        _put(manager, catalog.MechFeature, x)
+    _persist(manager, 'mech-parametric-assembly')
+    return name
+
+
+def _cube_parts(b):
+    from mech.custom.part_source import part_from_source
+    out = part_from_source(b.m, source='tslot-corner-cube-3way:3030')
+    if not out.get('ok'):
+        raise ValueError('three-way cube: %s' % out.get('error'))
+    cdims = _jl(_variant(b.m, out['variant']), 'dims_json', {})
+    screw_v = 'iso7380-1-%sx%g' % (cdims.get('screw', '?'), float(cdims.get('screw_length_mm', -1)))
+    if _variant(b.m, screw_v) is None:
+        raise ValueError('the cube names screw %s, which is not a catalogue MechPartVariant' % screw_v)
+    return out['variant'], screw_v
+
+
+# ---- panels ---------------------------------------------------------------------------------------------------
+
+def panel_recipe(w, h, t, holes=()):
+    return dict(schema='polari.compact-part.v1', family='panel', units='mm',
+                parameters=dict(width_mm=float(w), height_mm=float(h), thickness_mm=float(t)),
+                features=[dict(id=hid, kind='through-hole', x_mm=round(x, 6), y_mm=round(y, 6), diameter_mm=d)
+                          for hid, x, y, d in holes])
+
+
+#: panel orientation -> rotation (columns: panel local X, Y, Z = its normal) for the four placements used
+PANEL_R = {'horizontal': _cols([1, 0, 0], [0, 1, 0], [0, 0, 1]),
+           'xz': _cols([1, 0, 0], [0, 0, 1], [0, -1, 0]),          # back panels: normal -y
+           'yz': _cols([0, 1, 0], [0, 0, 1], [1, 0, 0])}           # side panels: normal +x
+
+
+def place_panel(b, occ, orient, origin, w, h, t, material, holes=()):
+    v = b.recipe('parametric:panel', panel_recipe(w, h, t, holes), material)
+    b.pa.part(occ, '', {}, '', placement=tuple(origin), existing=v, rotation=PANEL_R[orient])
+    b.counts['panels'] = b.counts.get('panels', 0) + 1
+    return v
+
+
+def panel_point(orient, origin, x, y):
+    R = PANEL_R[orient]
+    return [origin[i] + R[i][0] * x + R[i][1] * y for i in range(3)]
+
+
+def capture(b, occ, pv, edges, play_mm, stops):
+    """A panel held by its edges in slots: edges = [(member, outward normal of the member face, point)], stops =
+    [(member or None, words)]. Captured when two or more edges find a slot and every other in-plane direction is
+    stopped; written as one 'fixed' joint without fasteners (a geometric capture) to the first slot member."""
+    found = [(mb, d, pt, mb.slot(d, pt)) for mb, d, pt in edges]
+    held = [x for x in found if x[3] is not None]
+    missing = [x for x in found if x[3] is None]
+    limits = dict(capture=[dict(member=mb.occ, face=_face_name(d), slot=_g(s, 'name') if s else '',
+                                at_mm=round(mb.along(pt), 3)) for mb, d, pt, s in found],
+                  stops=[w for _m, w in stops], play_mm=play_mm)
+    if missing or len(held) < 2:
+        why = 'panel %s is not held: its edge(s) %s meet a face with no slot (%s)' % (
+            occ, ', '.join('%s %s' % (mb.occ, _face_name(d)) for mb, d, _p, _s in missing) or '-',
+            ', '.join('%s is %s' % (mb.occ, mb.face_kind(d)) for mb, d, _p, _s in missing) or 'fewer than two slot edges')
+        anchor = (missing or held)[0][0]
+        b.pa.fasten('%s-capture' % occ, 'fixed', occ, '%s:bottom' % pv, anchor.occ, '', valid=False, invalid_reason=why)
+        b.invalid.append(dict(joint='%s-capture' % occ, body=occ, member=anchor.occ, why=why))
+        return False
+    mb0 = held[0][0]
+    b.pa.joints.append(dict(name='%s-capture' % occ, kind='fixed', a=occ, fa='%s:bottom' % pv, b=mb0.occ,
+                            fb=_g(held[0][3], 'name'), fasteners=[], origin=None, valid=True, invalid_reason='',
+                            notes='captured: %d edge(s) in slots (%s), stopped by %s; play %g mm (the slot clearance); '
+                                  'a geometric capture with no fastener (it holds while the frame is closed)' % (
+                                      len(held), ', '.join('%s %s' % (mb.occ, _face_name(d)) for mb, d, _p, _s in held),
+                                      '; '.join(w for _m, w in stops) or 'its slots', play_mm),
+                            capture=limits))
+    return True
+
+
+def _write(b, name, kind, ground, params, generator, note):
+    """write_rows with the capture limits (dof_json '[]', limits_json capture) on capture joints."""
+    import json as _json
+    rows = b.pa.assembly_rows(name, kind=kind, ground=ground, parameters=params, generator=generator,
+                              generator_version=VERSION, notes=note, provenance_id=PROV)
+    caps = {j['name']: j for j in b.pa.joints if j.get('capture')}
+    for r in rows['MechJoint']:
+        short = r['name'].rsplit('/joint/', 1)[-1]
+        if short in caps:
+            r['dof_json'] = '[]'
+            r['limits_json'] = _json.dumps(caps[short]['capture'], sort_keys=True)
+    from mech import mech_assembly_basis as basis
+    from mech.custom.library_rows import _persist, _put
+    if any(_g(r, 'name') == name for r in _all(b.m, 'MechAssembly')):
+        return dict(created=False, rows=rows)
+    for cls in ('MechAssembly', 'MechPartInstance', 'MechJoint'):
+        for fields in rows[cls]:
+            _put(b.m, getattr(basis, cls), fields)
+    _persist(b.m, 'mech-parametric-assembly')
+    return dict(created=True, rows=rows)
+
+
+def _summary(b, name, written, params, generator, extra):
+    rows = written['rows']
+    variants = {_g(v, 'name'): v for v in _all(b.m, 'MechPartVariant')}
+    mass, undetermined, count = 0.0, [], {}
+    for i in rows['MechPartInstance']:
+        mm = float(_g(variants[i['variant_ref']], 'mass_g') or -1)
+        if mm >= 0:
+            mass += mm
+        else:
+            undetermined.append(i['variant_ref'])
+        count[i['variant_ref']] = count.get(i['variant_ref'], 0) + 1
+    bodies = [i for i in rows['MechPartInstance'] if i['quantity_role'] == 'body']
+    return dict(dict(ok=True, assembly=name, generator=generator, version=VERSION, parameters=params,
+                     created=written['created'],
+                     counts=dict(b.counts, instances=len(rows['MechPartInstance']), bodies=len(bodies),
+                                 fasteners=len(rows['MechPartInstance']) - len(bodies), joints=len(rows['MechJoint']),
+                                 invalid_joints=sum(1 for j in rows['MechJoint'] if not j['valid'])),
+                     instances_by_variant=count, mass_g=round(mass, 2),
+                     mass_basis='sum of variant mass_g over instances; variants with undetermined mass excluded: %s' %
+                                ', '.join(sorted(set(undetermined))),
+                     mass_undetermined=sorted(set(undetermined)), invalid=b.invalid,
+                     members={k: dict(role=v.role, profile=v.profile, length_mm=v.length, variant=v.variant,
+                                      beam=v.beam_row, level=v.level) for k, v in b.members.items()},
+                     ground=rows['MechAssembly'][0]['ground_instance'], notes=b.notes), **extra)
+
+
+def _setup(manager, generator, params_in, defaults):
+    from mech.custom.parametric_assembly import revision
+    p = dict(defaults)
+    p.update({k: v for k, v in params_in.items() if k in defaults and v not in (None, '')})
+    unknown = sorted(k for k in params_in if k not in defaults and k not in ('generator', 'parameters_json'))
+    if unknown:
+        raise ValueError('unknown parameters %s (known: %s)' % (unknown, ', '.join(sorted(defaults))))
+    if int(float(p['profile_mm'])) != 30:
+        raise ValueError('profile_mm %r: only the 30 mm system is built (flat rail 30-2-flat, sloped nut M5); the 20 '
+                         'mm flat preset exists but its M3 nut and a 20 mm unit are not needed by the proof' % p['profile_mm'])
+    if p['corner'] not in ('three-way', 'bracket'):
+        raise ValueError("corner must be 'three-way' or 'bracket'")
+    if p['x_rail_slots'] in ('', 'auto'):
+        p['x_rail_slots'] = 'sides' if p['corner'] == 'three-way' else 'top-bottom'
+    if p['post_profile'] in ('', 'auto'):
+        # brackets screw into the post slots, so a post carrying any bracket takes the sloped-lip four-slot profile;
+        # a three-way cubby (cubes only) keeps the standard 30-4; the shelf's middle level is on brackets
+        p['post_profile'] = STD_POST if (p['corner'] == 'three-way' and generator == 'cubby') else SLOPED_POST
+    if p['x_rail_slots'] not in R_X:
+        raise ValueError("x_rail_slots must be 'top-bottom' (the ruling's words) or 'sides' (turned a quarter)")
+    if p['post_profile'] == SLOPED_POST:
+        ensure_sloped_post_profile(manager)
+    full = dict(p, generator=generator, generator_version=VERSION)
+    return p, 'pa-%s@%s' % (generator, revision(full)[:12]), full
+
+
+# ---- the cubby --------------------------------------------------------------------------------------------------
+
+CUBBY_DEFAULTS = dict(width_mm=240.0, depth_mm=200.0, height_mm=250.0, profile_mm=30, corner='three-way',
+                      post_profile='auto', rail_profile=FLAT_RAIL, x_rail_slots='auto', beam_material='pla',
+                      panel_material='pla', bracket_material='pla', panel_thickness_mm=4.0, panel_insert_mm=5.0,
+                      foot_mm=0.0, panels='bottom,top,back,sides', cube_mirror='yes', kind='cubby')
+
+
+def cubby(manager, **params):
+    """mech-parametric-assembly generator 'cubby' (module doc)."""
+    from mech.custom.parametric_assembly import ParametricAssembly
+    try:
+        p, name, full = _setup(manager, 'cubby', params, CUBBY_DEFAULTS)
+        W, D, H = (_num(p[k], k) for k in ('width_mm', 'depth_mm', 'height_mm'))
+    except (ValueError, TypeError) as e:
+        return dict(ok=False, error=str(e), suggestion=dict(knob='parameters'))
+    P = 30.0
+    pa = ParametricAssembly(name, 'Cubby %g x %g x %g (%s corners)' % (W, D, H, p['corner']))
+    b = Builder(manager, pa, P, p['beam_material'], [])
+    t, e = float(p['panel_thickness_mm']), float(p['panel_insert_mm'])
+    panels = {x.strip() for x in str(p['panels']).split(',') if x.strip()}
+    try:
+        if p['corner'] == 'three-way':
+            out = _cubby_cube(b, p, W, D, H, P, t, e, panels)
+        else:
+            out = _cubby_bracket(b, p, W, D, H, P, t, panels)
+    except ValueError as exc:
+        return dict(ok=False, error=str(exc), suggestion=dict(knob='parameters'))
+    note = ('cubby %g x %g x %g, %s corners, posts %s (standing), rails %s (lying; x-rails slots %s). %s' % (
+        W, D, H, p['corner'], p['post_profile'], p['rail_profile'], p['x_rail_slots'], ' '.join(b.notes))).strip()
+    if b.invalid:
+        note += ' %d joint(s) cannot be made (see invalid).' % len(b.invalid)
+    written = _write(b, name, p['kind'], out['ground'], full, 'cubby', note)
+    return _summary(b, name, written, full, 'cubby', dict(layout=out))
+
+
+def _frame_cube(b, p, W, D, H, P, levels, rail_slots):
+    """Posts between bottom and top cubes; rails at each z in `levels` (rail bottom z). Cube rings at z = 0 and
+    z = H - P; any other level gets brackets under its rails. Returns the members by key."""
+    h = P / 2
+    posts = {}
+    for ix, x in ((0, h), (1, W - h)):
+        for iy, y in ((0, h), (1, D - h)):
+            posts[(ix, iy)] = b.add_member('post-%d%d' % (ix, iy), 'post', p['post_profile'], H - 2 * P, (x, y, P),
+                                           R_POST)
+    rails = {}
+    for li, z in enumerate(levels):
+        ring = z in (0.0, H - P)
+        xs = rail_slots if ring else 'top-bottom'
+        for iy, y in ((0, h), (1, D - h)):
+            rails[('x', li, iy)] = b.add_member('rail-x-%d%d' % (li, iy), 'rail-x', p['rail_profile'], W - 2 * P,
+                                                (P, y, z + h), R_X[xs], level=li)
+        for ix, x in ((0, h), (1, W - h)):
+            rails[('y', li, ix)] = b.add_member('rail-y-%d%d' % (li, ix), 'rail-y', p['rail_profile'], D - 2 * P,
+                                                (x, P, z + h), R_Y['top-bottom'], level=li)
+    cube_v, screw_v = _cube_parts(b)
+    mirror_v = mirror_cube_variant(b.m, cube_v) if p.get('cube_mirror', 'yes') == 'yes' else None
+    for li, z in enumerate(levels):
+        if z not in (0.0, H - P):
+            continue
+        top = z > 0
+        for ix, cx in ((0, h), (1, W - h)):
+            for iy, cy in ((0, h), (1, D - h)):
+                c = [cx, cy, z + h]
+                ex, ey, ez = [1 if ix == 0 else -1, 0, 0], [0, 1 if iy == 0 else -1, 0], [0, 0, -1 if top else 1]
+                ends = [(rails[('x', li, iy)], 'start' if ix == 0 else 'end', ex),
+                        (rails[('y', li, ix)], 'start' if iy == 0 else 'end', ey),
+                        (posts[(ix, iy)], 'end' if top else 'start', ez)]
+                cube_corner(b, c, ends, cube_v, screw_v, 'cube-%d-%d%d' % (li, ix, iy), mirror_v)
+    return posts, rails
+
+
+def _frame_bracket(b, p, W, D, H, P, levels, rail_slots, z0=0.0):
+    """Posts full height from z0; rails at each level with a bracket under each rail end."""
+    h = P / 2
+    posts = {}
+    for ix, x in ((0, h), (1, W - h)):
+        for iy, y in ((0, h), (1, D - h)):
+            posts[(ix, iy)] = b.add_member('post-%d%d' % (ix, iy), 'post', p['post_profile'], H - z0, (x, y, z0), R_POST)
+    rails = {}
+    for li, z in enumerate(levels):
+        for iy, y in ((0, h), (1, D - h)):
+            rails[('x', li, iy)] = b.add_member('rail-x-%d%d' % (li, iy), 'rail-x', p['rail_profile'], W - 2 * P,
+                                                (P, y, z + h), R_X[rail_slots], level=li)
+        for ix, x in ((0, h), (1, W - h)):
+            rails[('y', li, ix)] = b.add_member('rail-y-%d%d' % (li, ix), 'rail-y', p['rail_profile'], D - 2 * P,
+                                                (x, P, z + h), R_Y['top-bottom'], level=li)
+    bvar, bp, _der = b.bracket_recipe(p['bracket_material'])
+    for li, z in enumerate(levels):
+        _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp)
+    return posts, rails, bvar, bp
+
+
+def _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp):
+    h = P / 2
+    for ix in (0, 1):
+        for iy in (0, 1):
+            post = posts[(ix, iy)]
+            for axis in ('x', 'y'):
+                if axis == 'x':
+                    rail, rd = rails[('x', li, iy)], [1 if ix == 0 else -1, 0, 0]
+                    C = [P if ix == 0 else W - P, h if iy == 0 else D - h, z]
+                else:
+                    rail, rd = rails[('y', li, ix)], [0, 1 if iy == 0 else -1, 0]
+                    C = [h if ix == 0 else W - h, P if iy == 0 else D - P, z]
+                b.bracket('bracket-%d-%d%d-%s' % (li, ix, iy, axis), C, [0, 0, -1], rd, post, rail, bvar, bp)
+
+
+def _cubby_cube(b, p, W, D, H, P, t, e, panels):
+    h = P / 2
+    posts, rails = _frame_cube(b, p, W, D, H, P, [0.0, H - P], p['x_rail_slots'])
+    mat = p['panel_material']
+    lay = dict(ground='cube-0-00', panels={})
+    if 'bottom' in panels or 'top' in panels:
+        for key, li in (('bottom', 0), ('top', 1)):
+            if key not in panels:
+                continue
+            zc = (h if li == 0 else H - h) - t / 2
+            w, d = W - 2 * P, D - 2 * P + 2 * e
+            pv = place_panel(b, 'panel-%s' % key, 'horizontal', (W / 2, D / 2, zc), w, d, t, mat)
+            fr, bk = rails[('x', li, 0)], rails[('x', li, 1)]
+            capture(b, 'panel-%s' % key, pv, [(fr, [0, 1, 0], [W / 2, P, zc + t / 2]),
+                                              (bk, [0, -1, 0], [W / 2, D - P, zc + t / 2])], 0.2,
+                    [(rails[('y', li, 0)], 'its x ends bear on the y-rails\' inner faces (rail-y-%d0 / %d1)' % (li, li))])
+            lay['panels'][key] = dict(size_mm=[w, d, t], held='in the inner side slots of the two x-rails')
+    if 'back' in panels:
+        w, hh = W - 2 * P + 2 * e, H - 2 * P
+        org = (W / 2, D - h + t / 2, P + hh / 2)
+        pv = place_panel(b, 'panel-back', 'xz', org, w, hh, t, mat)
+        capture(b, 'panel-back', pv, [(posts[(0, 1)], [1, 0, 0], [P, D - h, H / 2]),
+                                      (posts[(1, 1)], [-1, 0, 0], [W - P, D - h, H / 2])], 0.2,
+                [(rails[('x', 0, 1)], 'its bottom edge rests on the back bottom x-rail, its top edge under the top one')])
+        lay['panels']['back'] = dict(size_mm=[w, hh, t], held='in the facing slots of the two back posts', origin=org)
+    if 'sides' in panels:
+        for ix, x in ((0, h), (1, W - h)):
+            w, hh = D - 2 * P + 2 * e, H - 2 * P + 2 * e
+            occ = 'panel-side-%d' % ix
+            pv = place_panel(b, occ, 'yz', (x - t / 2, D / 2, H / 2), w, hh, t, mat)
+            capture(b, occ, pv, [(posts[(ix, 0)], [0, 1, 0], [x, P, H / 2]),
+                                 (posts[(ix, 1)], [0, -1, 0], [x, D - P, H / 2]),
+                                 (rails[('y', 0, ix)], [0, 0, 1], [x, D / 2, P]),
+                                 (rails[('y', 1, ix)], [0, 0, -1], [x, D / 2, H - P])], 0.2, [])
+            lay['panels']['side-%d' % ix] = dict(size_mm=[w, hh, t], held='in the posts\' and y-rails\' slots')
+    return lay
+
+
+def _hole(x, y, d=5.5, hid='h'):
+    return (hid, x, y, d)
+
+
+def _cubby_bracket(b, p, W, D, H, P, t, panels):
+    h = P / 2
+    bvar0, bp0, _d = b.bracket_recipe(p['bracket_material'])
+    leg = max(bp0['leg_a_mm'], bp0['leg_b_mm'])
+    foot = float(p['foot_mm'] or 0) or math.ceil(leg + 1.0)
+    if foot + 1e-9 < leg:
+        raise ValueError('foot_mm %g is shorter than the bracket leg %g under the bottom rail' % (foot, leg))
+    posts, rails, bvar, bp = _frame_bracket(b, p, W, D, H, P, [foot, H - P], p['x_rail_slots'])
+    b.notes.append('bottom ring raised %g mm (the bracket leg %g + 1, rounded up) so its brackets sit under it' % (
+        foot, leg))
+    mat = p['panel_material']
+    lay = dict(ground='post-00', foot_mm=foot, panels={}, bracket=bvar, bracket_leg_mm=leg)
+    q = (W - 2 * P) / 4.0
+    # bottom: resting on the bottom x-rails' top faces, 2 screws into each x-rail top slot
+    for key, zb, wp, dp, cx in (('bottom', foot + P, W - 2 * P, D, W / 2), ('top', H, W, D, W / 2)):
+        if key not in panels:
+            continue
+        holes = []
+        for j, (yr, iy) in enumerate(((h, 0), (D - h, 1))):
+            for k, xr in enumerate((W / 2 - q, W / 2 + q)):
+                holes.append(_hole(xr - cx, yr - D / 2, hid='s%d%d' % (j, k)))
+        occ = 'panel-%s' % key
+        pv = place_panel(b, occ, 'horizontal', (cx, D / 2, zb), wp, dp, t, mat, holes)
+        li = 0 if key == 'bottom' else 1
+        for j, (yr, iy) in enumerate(((h, 0), (D - h, 1))):
+            for k, xr in enumerate((W / 2 - q, W / 2 + q)):
+                b.fasten_into_slot('%s-s%d%d' % (occ, j, k), occ, '%s:s%d%d' % (pv, j, k), rails[('x', li, iy)],
+                                   [0, 0, 1], [xr, yr, zb], t, [0, 0, -1])
+        lay['panels'][key] = dict(size_mm=[wp, dp, t], held='screwed into the x-rails\' top slots (4 screws)')
+    # sides and back: outside the frame, screwed into the posts' outer slots
+    zlo, zhi = foot, H
+    zq = [zlo + (zhi - zlo) / 4.0, zlo + 3 * (zhi - zlo) / 4.0]
+    if 'sides' in panels:
+        for ix, xo, out in ((0, 0.0, [-1, 0, 0]), (1, W, [1, 0, 0])):
+            holes = [_hole(yy - D / 2, zz - (zlo + zhi) / 2, hid='s%d%d' % (j, k))
+                     for j, yy in enumerate((h, D - h)) for k, zz in enumerate(zq)]
+            occ = 'panel-side-%d' % ix
+            origin = (xo - t if ix == 0 else xo, D / 2, (zlo + zhi) / 2)
+            pv = place_panel(b, occ, 'yz', origin, D, zhi - zlo, t, mat, holes)
+            for j, (yy, iy) in enumerate(((h, 0), (D - h, 1))):
+                for k, zz in enumerate(zq):
+                    b.fasten_into_slot('%s-s%d%d' % (occ, j, k), occ, '%s:s%d%d' % (pv, j, k), posts[(ix, iy)], out,
+                                       [xo, yy, zz], t, [-v for v in out])
+            lay['panels']['side-%d' % ix] = dict(size_mm=[D, zhi - zlo, t], held='screwed into the posts\' outer slots')
+    if 'back' in panels:
+        holes = [_hole(xx - W / 2, zz - (zlo + zhi) / 2, hid='s%d%d' % (j, k))
+                 for j, xx in enumerate((h, W - h)) for k, zz in enumerate(zq)]
+        occ = 'panel-back'
+        pv = place_panel(b, occ, 'xz', (W / 2, D + t, (zlo + zhi) / 2), W, zhi - zlo, t, mat, holes)
+        for j, (xx, ix) in enumerate(((h, 0), (W - h, 1))):
+            for k, zz in enumerate(zq):
+                b.fasten_into_slot('%s-s%d%d' % (occ, j, k), occ, '%s:s%d%d' % (pv, j, k), posts[(ix, 1)], [0, 1, 0],
+                                   [xx, D, zz], t, [0, -1, 0])
+        lay['panels']['back'] = dict(size_mm=[W, zhi - zlo, t], held='screwed into the back posts\' outer slots')
+    return lay
+
+
+# ---- the shelf unit -----------------------------------------------------------------------------------------------
+
+SHELF_DEFAULTS = dict(width_mm=600.0, depth_mm=300.0, height_mm=800.0, profile_mm=30, corner='three-way', levels=3,
+                      post_profile='auto', rail_profile=FLAT_RAIL, x_rail_slots='auto', beam_material='pla',
+                      panel_material='pla', bracket_material='pla', tile_thickness_mm=4.0, foot_mm=0.0,
+                      tile_capability='', split_capability='', joist_profile='auto', cube_mirror='yes',
+                      kind='shelf_unit')
+
+
+def tile_plan(W, D, P, X, Y, gap_seam=5.5, gap_mid=1.0):
+    """The fewest tiles of the area x in [P, W - P] x y in [0, D] that fit an X x Y bed lying flat (axis-aligned,
+    either way round), seams at equal spacing: n_x columns (x seams on joists), n_y rows (y seams on mid rails).
+    -> dict(n_x, n_y, x_seams, y_seams, tiles=[{i, j, x0, x1, y0, y1, w, d}], rule)."""
+    span_x, best = W - 2 * P, None
+    for n_y in range(1, 20):
+        for n_x in range(1, 40):
+            wx, dy = span_x / n_x, D / n_y
+            if (wx <= X + EPS and dy <= Y + EPS) or (wx <= Y + EPS and dy <= X + EPS):
+                if best is None or n_x * n_y < best[0] * best[1] or (n_x * n_y == best[0] * best[1] and n_y < best[1]):
+                    best = (n_x, n_y)
+                break
+    if best is None:
+        return dict(ok=False, error='no tile grid fits a %g x %g bed' % (X, Y))
+    n_x, n_y = best
+    xs = [P + k * span_x / n_x for k in range(1, n_x)]
+    ys = [j * D / n_y for j in range(1, n_y)]
+    xb = [P] + xs + [W - P]
+    yb = [0.0] + ys + [D]
+    tiles = []
+    for i in range(n_x):
+        x0 = xb[i] + (gap_seam / 2 if i > 0 else 0.0)
+        x1 = xb[i + 1] - (gap_seam / 2 if i < n_x - 1 else 0.0)
+        for j in range(n_y):
+            y0 = yb[j] + (gap_mid / 2 if j > 0 else 0.0)
+            y1 = yb[j + 1] - (gap_mid / 2 if j < n_y - 1 else 0.0)
+            tiles.append(dict(i=i, j=j, x0=round(x0, 6), x1=round(x1, 6), y0=round(y0, 6), y1=round(y1, 6),
+                              w=round(x1 - x0, 6), d=round(y1 - y0, 6)))
+    return dict(ok=True, n_x=n_x, n_y=n_y, x_seams=xs, y_seams=ys, tiles=tiles, count=len(tiles),
+                rule='fewest n_x x n_y with (W - 2P) / n_x and D / n_y fitting %g x %g lying flat: %d x %d = %d tiles' % (
+                    X, Y, n_x, n_y, n_x * n_y))
+
+
+def _bed(manager, capability):
+    from mech.custom.part_feasibility import _Limits
+    lim = _Limits(manager, capability, '')
+    env = [lim.get('dimension:build_%s' % a, need=False) for a in 'xyz']
+    if None in env:
+        return None
+    return tuple(float(e['value']) for e in env)
+
+
+def shelf_unit(manager, **params):
+    """mech-parametric-assembly generator 'shelf-unit' (module doc)."""
+    from mech.custom.parametric_assembly import ParametricAssembly
+    try:
+        p, name, full = _setup(manager, 'shelf-unit', params, SHELF_DEFAULTS)
+        W, D, H = (_num(p[k], k) for k in ('width_mm', 'depth_mm', 'height_mm'))
+        nlev = int(p['levels'])
+        if nlev < 2:
+            raise ValueError('levels must be >= 2 (bottom and top)')
+    except (ValueError, TypeError) as e:
+        return dict(ok=False, error=str(e), suggestion=dict(knob='parameters'))
+    if not p['tile_capability'] or not p['split_capability']:
+        return dict(ok=False, error='state tile_capability (the machine whose bed sizes the shelf tiles) and '
+                                    'split_capability (the machine the long members are split for); no default '
+                                    'machine (mech seeds none)', suggestion=dict(knob='tile_capability / split_capability'))
+    bed = _bed(manager, p['tile_capability'])
+    if bed is None:
+        return dict(ok=False, error='capability %r states no build_x / build_y / build_z' % p['tile_capability'],
+                    suggestion=dict(knob='tile_capability'))
+    P = 30.0
+    joist_profile = p['joist_profile'] if p['joist_profile'] not in ('', 'auto') else SLOPED_POST
+    if joist_profile == SLOPED_POST:
+        ensure_sloped_post_profile(manager)
+    full['joist_profile'] = joist_profile
+    pa = ParametricAssembly(name, 'Shelf unit %g x %g x %g, %d levels (%s corners)' % (W, D, H, nlev, p['corner']))
+    b = Builder(manager, pa, P, p['beam_material'], [])
+    try:
+        out = _shelf(b, p, W, D, H, P, nlev, bed, joist_profile)
+    except ValueError as exc:
+        return dict(ok=False, error=str(exc), suggestion=dict(knob='parameters'))
+    note = ('shelf unit %g x %g x %g, %d levels, %s corners, posts %s, rails %s, joists %s; tiles for %s (%g x %g). %s'
+            % (W, D, H, nlev, p['corner'], p['post_profile'], p['rail_profile'], joist_profile, p['tile_capability'],
+               bed[0], bed[1], ' '.join(b.notes))).strip()
+    if b.invalid:
+        note += ' %d joint(s) cannot be made (see invalid).' % len(b.invalid)
+    written = _write(b, name, p['kind'], out['ground'], full, 'shelf-unit', note)
+    res = _summary(b, name, written, full, 'shelf-unit', dict(layout=out))
+    if not written['created']:
+        res['splits'] = out.get('splits_planned')
+        return res
+    res['splits'] = _split_members(manager, b, name, p, out, W, D, H, P)
+    return res
+
+
+def _levels(H, P, nlev, foot, cube):
+    """Rail-bottom z of each level: bottom (0 with cubes, else foot), top H - P, the others equally between."""
+    z0 = 0.0 if cube else foot
+    zt = H - P
+    return [z0 + k * (zt - z0) / (nlev - 1) for k in range(nlev)]
+
+
+def _shelf(b, p, W, D, H, P, nlev, bed, joist_profile):
+    h = P / 2
+    cube = p['corner'] == 'three-way'
+    bvar, bp, _der = b.bracket_recipe(p['bracket_material'])
+    leg = max(bp['leg_a_mm'], bp['leg_b_mm'])
+    foot = float(p['foot_mm'] or 0) or math.ceil(leg + 1.0)
+    levels = _levels(H, P, nlev, foot, cube)
+    if cube:
+        posts, rails = _frame_cube(b, p, W, D, H, P, levels, p['x_rail_slots'])
+        for li, z in enumerate(levels):
+            if z not in (0.0, H - P):
+                _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp)
+        ground = 'cube-0-00'
+    else:
+        posts, rails, bvar, bp = _frame_bracket(b, p, W, D, H, P, levels, p['x_rail_slots'])
+        ground = 'post-00'
+        b.notes.append('bottom level raised %g mm so its brackets sit under it' % foot)
+    plan = tile_plan(W, D, P, bed[0], bed[1])
+    if not plan['ok']:
+        raise ValueError(plan['error'])
+    t = float(p['tile_thickness_mm'])
+    washer = next((v for v in _all(b.m, 'MechPartVariant') if _g(v, 'name') == 'iso7093-M5'), None)
+    wh = float(_jl(washer, 'dims_json', {}).get('h', 1.0)) if washer is not None else 1.0
+    lay = dict(ground=ground, levels_z=levels, foot_mm=None if cube else foot, tile_plan=plan, levels=[],
+               bracket=bvar, bracket_leg_mm=leg)
+    for li, z in enumerate(levels):
+        lay['levels'].append(_shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile,
+                                          ('iso7093-M5', wh), bvar, bp, leg, cube and z in (0.0, H - P)))
+    lay['splits_planned'] = dict(posts=len(posts), rails=sum(1 for k in rails if k[0] == 'x'))
+    return lay
+
+
+def _plate(b, occ, centre, holes_xy, material, t=6.0):
+    """A drilled joint plate (printed flat) under bottom faces: holes_xy are absolute (x, y); returns its variant."""
+    xs = [x for x, _y in holes_xy]
+    ys = [y for _x, y in holes_xy]
+    e2 = 8.0
+    w, d = max(xs) - min(xs) + 2 * e2, max(ys) - min(ys) + 2 * e2
+    cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    rec = dict(schema='polari.compact-part.v1', family='drilled-plate', units='mm',
+               parameters=dict(width_mm=w, height_mm=d, thickness_mm=t),
+               features=[dict(id='h%d' % i, kind='through-hole', x_mm=round(x - cx, 6), y_mm=round(y - cy, 6),
+                              diameter_mm=5.5) for i, (x, y) in enumerate(holes_xy)])
+    v = b.recipe('parametric:drilled-plate', rec, material)
+    b.pa.part(occ, '', {}, '', placement=(cx, cy, centre[2] - t), existing=v, rotation=R_POST)
+    b.counts['joint-plates'] = b.counts.get('joint-plates', 0) + 1
+    return v, (cx, cy, w, d)
+
+
+def _plate_join(b, occ, mA, holesA, mB, holesB, zb, material, t=6.0):
+    pv, box = _plate(b, occ, (0, 0, zb), holesA + holesB, material, t)
+    i = 0
+    for mb, hs in ((mA, holesA), (mB, holesB)):
+        for (x, y) in hs:
+            b.fasten_into_slot('%s-h%d' % (occ, i), occ, '%s:h%d' % (pv, i), mb, [0, 0, -1], [x, y, zb], t, [0, 0, 1])
+            i += 1
+    return box
+
+
+def _shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile, washer, bvar, bp, leg, cube_ring):
+    h = P / 2
+    zb, zt, zc = z, z + P, z + h
+    mat = p['panel_material']
+    out = dict(level=li, z_bottom=z, joists=[], mid_rails=[], tiles=[], plates=[])
+    # end joists (alongside the y-rails, inside)
+    ends = {}
+    for ix, x in ((0, P + h), (1, W - P - h)):
+        mb = b.add_member('joist-end-%d-%d' % (li, ix), 'joist', joist_profile, D - 2 * P, (x, P, zc),
+                          R_Y['top-bottom'], level=li)
+        ends[ix] = mb
+        out['joists'].append(mb.occ)
+        yr = rails[('y', li, ix)]
+        clear = (leg + 2.0) if not cube_ring else 2.0
+        for side, yc in (('f', P + clear + 18.0), ('b', D - P - clear - 18.0)):
+            holes_r = [(h if ix == 0 else W - h, yc - 10), (h if ix == 0 else W - h, yc + 10)]
+            holes_j = [(x, yc - 10), (x, yc + 10)]
+            out['plates'].append(_plate_join(b, 'plate-end-%d-%d%s' % (li, ix, side), yr, holes_r, mb, holes_j, zb, mat))
+    # mid rails (between the end joists)
+    mids = []
+    for j, ys in enumerate(plan['y_seams']):
+        mb = b.add_member('rail-mid-%d-%d' % (li, j), 'rail-mid', p['rail_profile'], W - 4 * P, (2 * P, ys, zc),
+                          R_X['top-bottom'], level=li)
+        mids.append(mb)
+        out['mid_rails'].append(mb.occ)
+        for ix, xj, sgn in ((0, P + h, 1), (1, W - P - h, -1)):
+            holes_j = [(xj, ys - 10), (xj, ys + 10)]
+            x_face = 2 * P if ix == 0 else W - 2 * P
+            holes_m = [(x_face + sgn * 10, ys), (x_face + sgn * 30, ys)]
+            out['plates'].append(_plate_join(b, 'plate-mid-%d-%d%d' % (li, j, ix), ends[ix], holes_j, mb, holes_m, zb,
+                                             mat))
+    # seam joists (split by the mid rails)
+    xr_front, xr_back = rails[('x', li, 0)], rails[('x', li, 1)]
+    supports_y = [(xr_front, P, 'front')] + [(m, None, 'mid') for m in mids] + [(xr_back, D - P, 'back')]
+    ylines = [P] + [ys for ys in plan['y_seams']] + [D - P]
+    seams = {}
+    for k, xs in enumerate(plan['x_seams']):
+        for j in range(len(ylines) - 1):
+            y0 = ylines[j] + (h if j > 0 else 0.0)
+            y1 = ylines[j + 1] - (h if j + 1 < len(ylines) - 1 else 0.0)
+            mb = b.add_member('joist-%d-%d%d' % (li, k, j), 'joist', joist_profile, y1 - y0, (xs, y0, zc),
+                              R_Y['top-bottom'], level=li)
+            seams[(k, j)] = mb
+            out['joists'].append(mb.occ)
+            for end, yface, sup, dirn in (('s', y0, supports_y[j][0], 1), ('e', y1, supports_y[j + 1][0], -1)):
+                _joist_join(b, 'join-%d-%d%d%s' % (li, k, j, end), mb, sup, xs, yface, dirn, zb, zc, mat, bvar, bp)
+    # tiles
+    for tl in plan['tiles']:
+        i, j = tl['i'], tl['j']
+        occ = 'tile-%d-%d%d' % (li, i, j)
+        cx, cy = (tl['x0'] + tl['x1']) / 2, (tl['y0'] + tl['y1']) / 2
+        holes, fixes = [], []
+        jseg = j                                         # joist segment under this tile row
+        yj0 = ylines[jseg] + (h if jseg > 0 else 0.0)
+        yj1 = ylines[jseg + 1] - (h if jseg + 1 < len(ylines) - 1 else 0.0)
+        yq = [yj0 + (yj1 - yj0) / 4.0, yj0 + 3 * (yj1 - yj0) / 4.0]
+        if i == 0:
+            fixes.append(('end', ends[0], P + h))
+        if i == plan['n_x'] - 1:
+            fixes.append(('end', ends[1], W - P - h))
+        for nk, side in ((i - 1, 'lo'), (i, 'hi')):
+            if 0 <= nk < len(plan['x_seams']) and not (side == 'lo' and i == 0) and not (side == 'hi' and i == plan['n_x'] - 1):
+                fixes.append(('seam', seams[(nk, jseg)], plan['x_seams'][nk]))
+        for kind, mb, xx in fixes:
+            if kind == 'end':
+                for q, yy in enumerate(yq):
+                    holes.append(_hole(xx - cx, yy - cy, hid='e%d%d' % (0 if xx < W / 2 else 1, q)))
+        pv = place_panel(b, occ, 'horizontal', (cx, cy, zt), tl['w'], tl['d'], t, mat, holes)
+        b.counts['tiles'] = b.counts.get('tiles', 0) + 1
+        for kind, mb, xx in fixes:
+            for q, yy in enumerate(yq):
+                if kind == 'end':
+                    hid = 'e%d%d' % (0 if xx < W / 2 else 1, q)
+                    b.fasten_into_slot('%s-%s' % (occ, hid), occ, '%s:%s' % (pv, hid), mb, [0, 0, 1], [xx, yy, zt], t,
+                                       [0, 0, -1])
+                else:
+                    cname = 'clamp-%d-%s-%d' % (li, mb.occ.split('-', 1)[1], q)
+                    if cname in b.clamps:
+                        b.pa.fasten('%s-%s' % (occ, cname), 'fixed', occ, '%s:bottom' % pv, mb.occ,
+                                    b.clamps[cname][1], fasteners=b.clamps[cname][0],
+                                    origin=[xx, yy, zt], notes='seam clamp (shared screw and washer)')
+                        continue
+                    ok = b.fasten_into_slot(cname, occ, '%s:bottom' % pv, mb, [0, 0, 1], [xx, yy, zt], t, [0, 0, -1],
+                                            washer=washer)
+                    if ok:
+                        j_ = b.pa.joints[-1]
+                        b.clamps[cname] = (tuple(j_['fasteners']), j_['fb'])
+                        b.counts['seam-clamps'] = b.counts.get('seam-clamps', 0) + 1
+        out['tiles'].append(dict(occ=occ, size_mm=[tl['w'], tl['d'], t], fixed_to=[mb.occ for _k, mb, _x in fixes]))
+    return out
+
+
+def _joist_join(b, occ, joist, sup, xs, yface, dirn, zb, zc, mat, bvar, bp):
+    """A seam-joist end against a rail's inner face at y = yface: a joint plate under both bottoms when the rail has a
+    bottom slot, else a horizontal corner bracket in the rail's inner side slot (joist side slot + rail side slot)."""
+    h = b.P / 2
+    if sup.face_kind([0, 0, -1]) == 'slot':
+        yr = sup.start[1]
+        holes_r = [(xs - 10, yr), (xs + 10, yr)]
+        holes_j = [(xs, yface + dirn * 10), (xs, yface + dirn * 30)]
+        _plate_join(b, 'plate-' + occ, sup, holes_r, joist, holes_j, zb, mat)
+        return 'plate'
+    C = [xs + h, yface, zc]
+    b.bracket('bracket-' + occ, C, [1, 0, 0], [0, dirn, 0], sup, joist, bvar, bp)
+    return 'bracket'
+
+
+def _split_members(manager, b, name, p, out, W, D, H, P):
+    """Splice the long members through mech-beam-split (instance re-pointed at the aggregate node). Posts: core stud,
+    the middle fifth of their length and their bracket / rail zones forbidden. Rails: a splice plate when the member's
+    bottom face is slotted, else a core stud; parallel members of one level staggered."""
+    from mech.custom.beam_split import beam_split
+    cap = p['split_capability']
+    res = dict(capability=cap, members={})
+    leg = out.get('bracket_leg_mm') or 0.0
+    done_x, one_piece = {}, {}
+    for occ, mb in sorted(b.members.items()):
+        inst = '%s/part/%s' % (name, occ)
+        forb, kind, up, stagger = [], 'core-stud', 'N', []
+        if mb.role == 'post':
+            for z in out['levels_z']:
+                lo, hi = z - leg - 5.0 - mb.start[2], z + P + 5.0 - mb.start[2]
+                if hi > 0 and lo < mb.length:
+                    forb.append([max(0.0, lo), min(mb.length, hi)])
+        elif mb.role in ('rail-x', 'rail-mid', 'rail-y', 'joist'):
+            bottom = mb.face_kind([0, 0, -1])
+            if mb.role in ('rail-x', 'rail-mid') and bottom == 'slot':
+                kind = 'splice-plate'
+            if mb.role in ('rail-x', 'rail-mid') and bottom != 'slot':
+                up = 'W' if mb.R == R_X['sides'] else 'N'
+            if mb.role in ('rail-x', 'rail-mid'):
+                stagger = [s0 + x - mb.start[0] for s0, js in done_x.get(mb.level, []) for x in js]
+        stg = [x for x in stagger if 0 < x < mb.length]
+        ck = (mb.beam_row, kind, up, json.dumps(forb), json.dumps(stg))
+        if ck in one_piece:                      # the same beam row already fits whole: no node, no call
+            r = one_piece[ck]
+        else:
+            r = beam_split(manager, beam=mb.beam_row, capability=cap, material=p['beam_material'],
+                           forbidden_json=json.dumps(forb), instance=inst, assembly=name, splice=kind, up_face=up,
+                           stagger_json=json.dumps(stg), print_limits='knob')
+            if r.get('verdict') == 'one-piece':
+                one_piece[ck] = r
+        entry = dict(role=mb.role, length_mm=mb.length, splice=kind, verdict=r.get('verdict'), ok=r.get('ok'),
+                     pieces=r.get('n', 1 if r.get('verdict') == 'one-piece' else None), lengths_mm=r.get('lengths_mm'),
+                     joints_mm=r.get('joints_mm', []), node=r.get('node', ''), error=r.get('error', ''),
+                     forbidden=forb, up_face=up, rule=(r.get('splice') or {}).get('rule'))
+        res['members'][occ] = entry
+        if mb.role in ('rail-x', 'rail-mid') and r.get('ok'):
+            done_x.setdefault(mb.level, []).append((mb.start[0], r.get('joints_mm') or []))
+    return res

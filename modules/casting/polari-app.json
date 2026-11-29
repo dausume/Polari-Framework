@@ -77,10 +77,12 @@
       "sim_seed"
     ],
     "selftests": [
-      "casting_selftest"
+      "casting_selftest",
+      "material_process_selftest"
     ],
     "custom": [
       "custom/chain_analysis",
+      "custom/material_process",
       "custom/mesh_voxelize",
       "custom/mold_geometry",
       "custom/pour_loading",
@@ -182,7 +184,8 @@
   "derivedSeeds": false,
   "initialData": false,
   "selftests": [
-    "casting_selftest"
+    "casting_selftest",
+    "material_process_selftest"
   ],
   "security": {
     "profile": "web-app",

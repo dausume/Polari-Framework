@@ -23,6 +23,13 @@ Shared numbers (M5x0.8, mm / N / MPa):
   tension while tightening per newton: sigma/F = 1/14.1825 = 0.0705094; tau/F = 1.342240/15.0669 = 0.0890851
     sigma_red/F = sqrt(0.0705094^2 + 3*0.0890851^2) = 0.169647 MPa/N -> F_lim = 450/0.169647 = 2652.57 N
     T = 2652.57 * 2.508615e-3 = 6.6543 -> rounded down 6.65 N*m; F_max = 6.65/2.508615e-3 = 2650.87 N
+  cite-1 (AI-Notes/evaluations/PRINTED_MATERIAL_DATA_R1.md): the core now holds CITED strengths, so the seeded corner
+  joint is no longer bounded by the screw alone:
+    pla printed-XY compressiveStrength 26.87 MPa (Pastor-Artigues et al., Materials 2020, Table 5, ASTM D695 prism)
+    al 6063 (T5) shearStrength 13 ksi = 89.63 MPa (AA Specifications for Aluminum Structures 1967, Table 3.3.1a, min.)
+    pla printed-Z compressiveStrength 78.06 MPa (Amza et al., Polymers 2021, Table 3, cube along Z; held as a prior)
+    strip 89.63 x 76.968 = 6898.79 N; head 26.87 x 28.5813 = 767.98 N -> head governs:
+    T = 767.98 x 2.508615e-3 = 1.92657 -> 1.92 N*m; F_max = 1.92/2.508615e-3 = 765.36 N
 """
 import copy
 import importlib
@@ -133,8 +140,9 @@ print('\n== the corner joint from seeded parts (real core, no tool) ==')
 m = build(manager())
 before = copy.deepcopy(vars(m.objectTables['MechJoint']['cj-x']))
 r = run(m, joint='cj-x', clamped_condition='printed-XY')
-check('it returns a torque: 6.65 N*m (2652.57 N x 2.508615 mm = 6.6543, rounded down)',
-      r.get('ok') and r['torque_nm'] == 6.65 and near(r['lever_m'], LEVER * 1e-3, 1e-6), r.get('torque_nm'))
+check('it returns a torque: 1.92 N*m (cite-1: head limit 26.87 MPa x 28.5813 mm^2 = 767.98 N x 2.508615 mm = 1.92657, '
+      'rounded down; was 6.65 N*m from the screw alone)',
+      r.get('ok') and r['torque_nm'] == 1.92 and near(r['lever_m'], LEVER * 1e-3, 1e-6), r.get('torque_nm'))
 check('geometry from the rows: L_e = 8 - 2.4 = 5.6 mm, D_m = (8.03 + 5.3)/2 = 6.665 mm, 7.0 run-in turns',
       r['inputs']['engaged_length']['value'] == 5.6 and near(r['inputs']['mean_bearing_diameter']['value'], 6.665)
       and near(r['turns']['run_in'], 7.0, 1e-12))
@@ -147,25 +155,26 @@ check('every provisional input is listed by name: %s' % ', '.join(sorted(PROV)),
       PROV <= set(r['provisional']) and 'textbook-prior' in r['provisional']['mu_thread']
       and 'upper bound' in r['provisional']['engaged_length'], sorted(r['provisional']))
 c1 = chk(r, 'screw-tension-tightening')
-check('screw tension while tightening governs (the only check with its data): F_lim = 450/0.169647 = 2652.57 N; '
-      'at F_max 2650.87 N sigma_red = 2650.87 x 0.169647 = 449.71 MPa against 450 MPa, both numbers given',
-      r['governing'] == 'screw-tension-tightening' and near(r['preload_limits_n']['screw-tension-tightening'], 2652.57)
-      and near(r['preload_n']['max'], 2650.87) and near(c1['demand'] / MPA, 449.71) and c1['capacity'] == 450e6
+check('cite-1: crushing under the head now governs; screw tension F_lim = 450/0.169647 = 2652.57 N is not the '
+      'smallest; at F_max 765.36 N sigma_red = 765.36 x 0.169647 = 129.84 MPa against 450 MPa, both numbers given',
+      r['governing'] == 'head-bearing' and near(r['preload_limits_n']['screw-tension-tightening'], 2652.57)
+      and near(r['preload_n']['max'], 765.36) and near(c1['demand'] / MPA, 129.84) and c1['capacity'] == 450e6
       and c1['status'] == 'pass', '%s %s' % (c1.get('demand'), r['preload_limits_n']))
 t = r['torque_terms_nm']
-check('torque terms at 2650.87 N: pitch 0.1272 x = 0.33719, thread 1.215040 x = 3.22091, head 1.166375 x = 3.09190; '
-      'sum 6.65', near(t['pitch'], 0.33719) and near(t['thread_friction'], 3.22091) and near(t['head_friction'], 3.09190)
-      and near(sum(t.values()), 6.65, 1e-9))
-check('thread stripping and crushing are NOT evaluated, each naming its gap: al_6063 shearStrength, pla '
-      'compressiveStrength (neither is in the core)',
-      chk(r, 'thread-strip')['status'] == 'not-evaluated' and 'tapped_shear_strength' in chk(r, 'thread-strip')['missing']
-      and chk(r, 'head-bearing')['status'] == 'not-evaluated'
-      and 'clamped_compressive_strength' in chk(r, 'head-bearing')['missing']
-      and 'compressiveStrength' in r['missing']['clamped_compressive_strength']
-      and 'shearStrength' in r['missing']['tapped_shear_strength'])
-check('one grade, invalid (two checks not evaluated); status incomplete; the torque says what bounds it and what not',
-      r['grade'] == 'invalid' and r['status'] == 'incomplete' and r['bounded_by'] == ['screw-tension-tightening']
-      and r['not_bounded_by'] == ['thread-strip', 'head-bearing'] and 'may exceed' in r['warning'])
+check('torque terms at 765.36 N (cite-1): pitch 0.1272 x = 0.097354, thread 1.215040 x = 0.929946, head 1.166375 x = '
+      '0.892700; sum 1.92', near(t['pitch'], 0.097354) and near(t['thread_friction'], 0.929946)
+      and near(t['head_friction'], 0.892700) and near(sum(t.values()), 1.92, 1e-9))
+check('cite-1: thread stripping and crushing ARE evaluated from cited core values: strip 89.63 MPa x 76.968 = '
+      '6898.79 N >= 765.36 N; head p = 765.36/28.5813 = 26.778 MPa <= 26.87 MPa (pla printed-XY); both pass',
+      chk(r, 'thread-strip')['status'] == 'pass' and near(chk(r, 'thread-strip')['capacity'], 6898.79)
+      and chk(r, 'head-bearing')['status'] == 'pass' and near(chk(r, 'head-bearing')['demand'] / MPA, 26.778)
+      and chk(r, 'head-bearing')['capacity'] == 26.87e6
+      and 'cited' in r['inputs']['clamped_compressive_strength']['basis']
+      and 'cited' in r['inputs']['tapped_shear_strength']['basis'])
+check('cite-1: one grade, provisional (every check evaluated; friction, class and engagement still priors); status '
+      'pass; the torque is bounded by all three checks',
+      r['grade'] == 'provisional' and r['status'] == 'pass'
+      and r['bounded_by'] == ['screw-tension-tightening', 'thread-strip', 'head-bearing'] and r['not_bounded_by'] == [])
 check('no tool: uncontrolled torque, no F_min (tightening_factor named missing), a torque driver suggested',
       r['torque_control'] == 'uncontrolled torque' and r['preload_n']['min'] is None
       and 'tightening_factor' in r['missing'] and 'torque-driver' in r['tool']['suggestion'])
@@ -191,8 +200,9 @@ check('class 10.9 stated on the variant: 830 MPa from ISO 898-1, screw_limit not
 mb = build(manager(), screw='iso7380-1-M5x8')
 rb = run(mb, joint='cj-x', clamped_condition='printed-XY')
 check('ISO 7380-1 button head of unknown class: its allowed classes are not in the table -> tension not-evaluated, '
-      'naming the missing class list; no check bounds the torque, so no torque',
-      rb['status'] == 'not-evaluated' and rb['torque_nm'] is None
+      'naming the missing class list; cite-1: strip and head now bound it: head 26.87 x pi/4 (9.5^2 - 5.3^2) = 26.87 x '
+      '48.8199 = 1311.80 N x lever 2.637240 mm = 3.4595 -> 3.45 N*m, incomplete (tension not bounded)',
+      rb['status'] == 'incomplete' and rb['torque_nm'] == 3.45 and rb['not_bounded_by'] == ['screw-tension-tightening']
       and 'allowed property classes of ISO 7380-1' in rb['missing']['screw_limit'])
 check('the button head has no dw: dk 9.5 stands in for the bearing face, provisional and said',
       rb['inputs']['head_bearing_diameter']['value'] == 9.5 and 'dk' in rb['provisional']['head_bearing_diameter'])
@@ -209,10 +219,10 @@ check('the steel-on-steel joint allows 10.30 N*m, governed by screw tension (8.8
       and near(rss['preload_limits_n']['screw-tension-tightening'], 2943.20), rss.get('torque_nm'))
 rz = run(build(manager()), joint='cj-x', torque_nm=10.3, clamped_condition='printed-Z')
 cz = chk(rz, 'head-bearing')
-check('TRUE IN THE CORE TODAY: pla holds no compressiveStrength (printed-Z or unconditioned), so crushing under '
-      'the head at 10.30 N*m is not-evaluated and names clamped_compressive_strength',
-      cz['status'] == 'not-evaluated' and 'clamped_compressive_strength' in cz['missing']
-      and 'printed-Z' in rz['missing']['clamped_compressive_strength'])
+check('cite-1: pla printed-Z now holds compressiveStrength 78.06 MPa (Amza 2021 cube along Z, held as a prior), so '
+      'crushing under the head at 10.30 N*m is evaluated: p = 4105.85/28.5813 = 143.65 MPa > 78.06 -> fails, provisional',
+      cz['status'] == 'fail' and near(cz['demand'] / MPA, 143.65, 1e-4) and cz['capacity'] == 78.06e6
+      and cz['grade'] == 'provisional')
 check('...and the same torque on pla already breaks the A2-70 screw limit: F = 10.3/2.508615e-3 = 4105.9 N, '
       'sigma_red = 4105.9 x 0.169647 = 696.6 MPa > 450 -> screw tension fails, both numbers given',
       chk(rz, 'screw-tension-tightening')['status'] == 'fail' and near(rz['preload_n']['max'], 4105.85, 1e-4)
@@ -297,9 +307,9 @@ check('the tool range 0.5..3.0 N*m caps the 3.58 N*m: T = 3.00, F_max = 3/2.5086
 print('\n== apply ==')
 ra = run(m, joint='cj-x', clamped_condition='printed-XY', apply=True)
 pre = json.loads(m.objectTables['MechJoint']['cj-x'].preload_json)
-check('apply=True writes {torque_nm, clamp_n, clamp_n_min, basis, grade}: 6.65 N*m, 2650.9 N, None, invalid',
-      set(pre) == {'torque_nm', 'clamp_n', 'clamp_n_min', 'basis', 'grade'} and pre['torque_nm'] == 6.65
-      and pre['clamp_n'] == 2650.9 and pre['clamp_n_min'] is None and pre['grade'] == 'invalid'
+check('apply=True writes {torque_nm, clamp_n, clamp_n_min, basis, grade}: cite-1: 1.92 N*m, 765.4 N, None, provisional',
+      set(pre) == {'torque_nm', 'clamp_n', 'clamp_n_min', 'basis', 'grade'} and pre['torque_nm'] == 1.92
+      and pre['clamp_n'] == 765.4 and pre['clamp_n_min'] is None and pre['grade'] == 'provisional'
       and 'mech-joint-fastening' in pre['basis'] and ra['applied'])
 after = vars(m.objectTables['MechJoint']['cj-x'])
 check('apply changed preload_json and nothing else on the joint',

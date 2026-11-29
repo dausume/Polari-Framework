@@ -62,7 +62,23 @@ PHYSICS_REQUIREMENTS = {
     'electrostatic': dict(display='Electrostatics / dielectric', consumers='dielectric / insulation checks',
                           slots=[[('relativePermittivity', '')]], optional=['dissipationFactor']),
     'electrical-conduction': dict(display='Electrical conduction', consumers='current-carrying roles',
-                                  slots=[[('electricalResistivity', '')]], optional=['surfaceResistance']),
+                                  slots=[[('electricalResistivity', ''), ('electricalConductivity', '')]],
+                                  optional=['surfaceResistance']),
+    # mat-3 (magnetics): what the magnetic designs and motor checks read
+    'soft-magnetic-core': dict(display='Soft-magnetic flux path', consumers='magnetics flux-path roles, motor stator / core '
+                                                                            'reluctance (mag-3 circuits)',
+                               slots=[[('relativePermeability', '')], [('saturationFluxDensity', '')]],
+                               optional=['coercivity', 'electricalConductivity']),
+    'permanent-magnet': dict(display='Permanent magnet', consumers='motor rotor / torque-magnet roles, Maxwell pull (motor_stress)',
+                             slots=[[('remanence', '')], [('coercivity', '')], [('relativePermeability', '')]],
+                             optional=['curieTemperature', 'maxEnergyProduct']),
+    'core-loss': dict(display='Core loss (Steinmetz + eddy)', consumers='AC magnetics: motor / inductor core loss',
+                      slots=[[('steinmetzCoefficient', '')], [('steinmetzFrequencyExponent', '')], [('steinmetzFluxExponent', '')],
+                             [('electricalConductivity', ''), ('electricalResistivity', '')]],
+                      optional=['saturationFluxDensity']),
+    'failure-criterion': dict(display='Failure criterion (brittle or ductile)', consumers='motor_stress verdicts (Rankine vs '
+                                                                                         'von Mises)',
+                              slots=[[('failureClass', '')]], optional=['weibullModulus', 'crackGrowthExponent']),
     'casting': dict(display='Casting / solidification', consumers='casting module, mold fill',
                     slots=[[('liquidus', ''), ('meltingPoint', '')], [('solidus', ''), ('meltingPoint', '')],
                            [('pourTemperature', '')], [('solidificationShrinkage', '')]], sections=['process@casting']),
@@ -78,6 +94,21 @@ PHYSICS_REQUIREMENTS = {
     'fire-safety': dict(display='Fire classification', consumers='enclosure / building checks', slots=[[('flameClass', '')]]),
     'hazard-screen': dict(display='Feedstock hazard screen', consumers='material preference / Polari status',
                           slots=[[('worstFeedstockIarc', '')], [('polariStatus', '')]]),
+    # mat-4: what the waxprint melt / bead model and the casting master gates read (no existing requirement covered them)
+    'wax-auger-printing': dict(display='Wax pellet (auger) printing', consumers='waxprint auger_melt / bead model / melt gate '
+                                                                               '(WaxFeedstockDefinition columns)',
+                               slots=[[('meltingPoint', '')], [('density', '')], [('specificHeat', '')],
+                                      [('latentHeatFusion', '')], [('thermalConductivity', '')], [('maxMeltTemperature', '')],
+                                      [('meltViscosity', '')], [('meltViscosityTemperature', '')],
+                                      [('meltViscosityActivation', '')]],
+                               sections=['process@wax-print'], optional=['minMeltTemperature', 'pelletDiameter']),
+    'lost-wax-master': dict(display='Sacrificial casting master', consumers='casting wax_feasibility / chain_analysis / '
+                                                                           'pour_loading (MasterFeedstockDefinition columns)',
+                            slots=[[('softeningPoint', '')], [('compressiveStrength', '')], [('removalTemperature', '')]],
+                            sections=['process@lost-wax-cast'], optional=['removalRoute', 'density', 'meltingPoint']),
+    'melt-processing-window': dict(display='No-volatiles melt window', consumers='thermal_windows.processing_window / '
+                                                                                 'printable_verdict / machinable_verdict',
+                                   slots=[[('smokePoint', '')]], optional=['meltingPoint']),
 }
 
 TRUSTED = ('measured', 'cited')

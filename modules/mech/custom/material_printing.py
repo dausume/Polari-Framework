@@ -109,3 +109,209 @@ def printing_new_materials():
                   ('strength', '', '', [b['tensileStrength']]),
                   ('process', 'fdm-print', 'fdm-print', list(ASA_FDM))]
                  + printed_sections(b['youngsModulus']['value'], b['poissonsRatio']['value'], b['tensileStrength']['value']))]
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# cite-1 (AI-Notes/evaluations/PRINTED_MATERIAL_DATA_R1.md): printed-specimen values READ from a named datasheet or
+# paper on 2026-11-28 (each source string carries its URL). They are entered for the same material / key / condition
+# as the knob priors above (material_core.printed_sections, ASA_BULK) and govern them: material_core.core_seed_rows
+# adds CITED_PRINTED before the priors, so the cited row keeps the name and the prior it replaces is written into the
+# cited row's notes ("supersedes ..."). The prior code (PRINT_FACTORS, printed_sections, ASA_BULK) stays as it is: it
+# still serves every material / key / condition no source was found for (poissonsRatio, abs density, ...).
+#
+# Mapping of specimen orientation to condition (stated per value as well):
+#   printed-XY  specimens whose loaded axis lies in the layer plane: Prusament "Horizontal" (flat) and "Vertical xz"
+#               (on edge), Polymaker / Bambu "X-Y", Ultimaker "printed in the XY plane", ASTM D695 "X/Y-axis" cylinders
+#   printed-Z   specimens whose loaded axis runs along the build direction, across the layers (upright):
+#               Polymaker / Bambu "Z", ASTM D695 "Z-axis" cylinders, cubes loaded "along the Z-axis"
+# One brand and one print setting is not "the" value of the material: where sources differ, the most conservative
+# (lowest) value read is entered and the range read is in the note. Prusament's "Interlayer Adhesion" (Prusa Polymers
+# in-house method, not ISO 527) is NOT used as a printed-Z tensile strength: it is a different test; it is quoted in
+# the printed-Z tensile notes because it is far lower and a designer must see it.
+READ = 'read 2026-11-28'
+SRC_PRUSA_PLA = ('Prusa Polymers, Technical datasheet Prusament PLA, version 1.1, 27-07-2022 (copy served by MatterHackers, '
+                 'https://www.matterhackers.com/r/xFvGl8, %s)' % READ)
+SRC_PRUSA_PETG = ('Prusa Polymers, Technical datasheet Prusament PETG, version 1.1, 16-02-2022 (https://storage.googleapis.com/'
+                  'prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf, %s)' % READ)
+SRC_PRUSA_ASA = ('Prusa Polymers, Technical datasheet Prusament ASA, version 1.1, 20-05-2024 (https://storage.googleapis.com/'
+                 'prusa3d-content-prod-14e8-wordpress-prusament-prod/2024/05/bc8551ef-tds_prusament-asa_2024_en.pdf, %s)' % READ)
+SRC_POLY_PLA = ('Polymaker, Technical Data Sheet PolyLite PLA V5.4 (https://cdn.shopify.com/s/files/1/0548/7299/7945/files/'
+                'PolyLite_PLA_TDS_EN_V5.4.pdf?v=1731949179, %s)' % READ)
+SRC_POLY_PETG = ('Polymaker, Technical Data Sheet PolyLite PETG V5.4 (https://cdn.shopify.com/s/files/1/0548/7299/7945/files/'
+                 'PolyLite_PETG_TDS_EN_V5.4.pdf?v=1731954068, %s)' % READ)
+SRC_POLY_ABS = ('Polymaker, Technical Data Sheet PolyLite ABS V5.5 (https://cdn.shopify.com/s/files/1/0548/7299/7945/files/'
+                'PolyLite_ABS_TDS_EN_V5.4.pdf?v=1731955200, %s)' % READ)
+SRC_POLY_ASA = ('Polymaker, Technical Data Sheet Polymaker ASA (tested on PolyLite ASA, SKU PF01046) '
+                '(https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyLite_ASA_TDS_EN_V5.4.pdf?v=1731955208 and the same '
+                'table on https://wiki.polymaker.com/polymaker-products/more-about-our-products/documents/technical-data-sheets/'
+                'abs-asa/polymaker-tm-asa, %s)' % READ)
+SRC_BAMBU_PLA = ('Bambu Lab, Bambu Filament Technical Data Sheet V2.0, PLA Basic (https://cdn.shopify.com/s/files/1/0380/5149/'
+                 'files/Bambu_PLA_Basic_Technical_Data_Sheet.pdf, %s)' % READ)
+SRC_BAMBU_PETG = ('Bambu Lab, Bambu Filament Technical Data Sheet V2.0, PETG Basic (https://cdn.shopify.com/s/files/1/0380/5149/'
+                  'files/Bambu_PETG_Basic_Technical_Data_Sheet.pdf, %s)' % READ)
+SRC_PASTOR = ('Pastor-Artigues M-M. et al., "Elastic Asymmetry of PLA Material in FDM-Printed Parts", Materials 2020, 13(1):15, '
+              'doi:10.3390/ma13010015, Table 5 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6981541/, %s)' % READ)
+SRC_AMZA = ('Amza C.G. et al., "Accelerated Aging Effect on Mechanical Properties of Common 3D-Printing Polymers", Polymers '
+            '2021, 13(23):4132, doi:10.3390/polym13234132, Table 3 (https://pmc.ncbi.nlm.nih.gov/articles/PMC8659210/, %s)' % READ)
+SRC_MERCADO = ('Mercado-Colmenero J.M., Martin-Donate C., compressive characterisation of MEX PETG to ASTM D695-15, '
+               'Polymer Testing 2024, doi:10.1016/j.polymertesting.2024.108389, Tables 6 and 7 (read in the author copy '
+               'https://arxiv.org/pdf/2508.13164, %s)' % READ)
+SRC_WASEEM = ('Waseem M. et al., "Multi-Response Optimization of Tensile Creep Behavior of PLA 3D Printed Parts", Polymers '
+              '2020, 12(12):2962, doi:10.3390/polym12122962, Table 3 (https://pmc.ncbi.nlm.nih.gov/articles/PMC7764475/, %s)' % READ)
+
+
+def _printed(material, cond, key, value, source, note, cond_extra, prior=False):
+    """One cited printed value as (section, condition, model, [V]) with its print-setting conditions."""
+    from materialsScience.material_vocabulary import VOCAB
+    section = VOCAB[key][0]
+    c = dict(cond_extra)
+    return (section, cond, 'isotropic' if section == 'elastic' else '',
+            [V(key, value, basis='cited', source=source, prior=prior, note=note, cond=c)])
+
+
+_PRUSA_SET = dict(printer='Original Prusa i3 MK3', layer_mm=0.20, perimeters=2, infill_pct=100, infill='rectilinear',
+                  top_bottom_layers=0)
+_POLY_SET = dict(shells=2, top_bottom_layers=3, infill_pct=100, cooling_fan='as stated in the TDS')
+_BAMBU_SET = dict(infill_pct=100, conditioning='annealed and dried before testing (TDS footnote)')
+Z_NOTE = ('printed-Z = the TDS "Z" specimen (loaded axis along the build direction, across the layers); Z values depend '
+          'most on print settings of all the numbers here')
+
+
+def _cited_printed():
+    out = {m: [] for m in ('pla', 'petg', 'abs', 'asa')}
+    P = lambda m, *a, **k: out[m].append(_printed(m, *a, **k))  # noqa: E731
+    # ---- PLA ----
+    P('pla', 'printed-XY', 'youngsModulus', 2.3e9, SRC_PRUSA_PLA,
+      'Prusament PLA "Tensile Modulus [GPa] Horizontal 2.3 +- 0.1 (Vertical xz 2.4 +- 0.1), ISO 527-1"; 2.3 GPa = 2.3e9 Pa. '
+      'Lowest of the in-plane moduli read: Prusament 2.3 / 2.4, Ultimaker PLA 2346.5 MPa (XY), Bambu PLA Basic '
+      '2680 +- 130 MPa (X-Y), Polymaker PolyLite PLA 3426.9 +- 64.8 MPa (X-Y). printed-XY = Horizontal (flat) specimen.',
+      dict(_PRUSA_SET, standard='ISO 527-1', orientation='Horizontal', nozzle_c=215, bed_c=60))
+    P('pla', 'printed-XY', 'tensileStrength', 39e6, SRC_BAMBU_PLA,
+      'Bambu PLA Basic "Tensile Strength (X-Y) ISO 527, GB/T 1040 39 +- 2 MPa"; 39 MPa = 3.9e7 Pa. Lowest in-plane '
+      'strength read: Bambu 39, Ultimaker 49.5 (yield, XY), Prusament 51 +- 3 (yield, Horizontal), Polymaker 52.3 +- 0.3.',
+      dict(_BAMBU_SET, standard='ISO 527 / GB/T 1040', orientation='X-Y', nozzle_c=220, bed_c=35, speed_mm_s=200))
+    P('pla', 'printed-Z', 'youngsModulus', 2.16e9, SRC_BAMBU_PLA,
+      'Bambu PLA Basic "Young\'s Modulus (Z) ISO 527, GB/T 1040 2160 +- 90 MPa"; = 2.16e9 Pa. Range read: Bambu 2160, '
+      'Polymaker PolyLite PLA 3064.9 +- 83.4 MPa (Z). ' + Z_NOTE,
+      dict(_BAMBU_SET, standard='ISO 527 / GB/T 1040', orientation='Z', nozzle_c=220, bed_c=35, speed_mm_s=200))
+    P('pla', 'printed-Z', 'tensileStrength', 35e6, SRC_BAMBU_PLA,
+      'Bambu PLA Basic "Tensile Strength (Z) ISO 527, GB/T 1040 35 +- 3 MPa"; = 3.5e7 Pa. Range read: Bambu 35, Polymaker '
+      '40.5 +- 0.5 MPa (Z). WARNING: Prusament PLA states "Interlayer Adhesion [MPa] 17 +- 3" (Prusa Polymers in-house '
+      'method, not ISO 527): a different test, not entered, but half this value. ' + Z_NOTE,
+      dict(_BAMBU_SET, standard='ISO 527 / GB/T 1040', orientation='Z', nozzle_c=220, bed_c=35, speed_mm_s=200))
+    P('pla', 'printed-XY', 'compressiveStrength', 26.87e6, SRC_PASTOR,
+      'Pastor-Artigues Table 5 "Compressive yield point strength from compression test (ASTM D695)", mean of 6: prism '
+      'L = 2a 26.87 (SD 1.92), cylinder L = 2D 41.86, prism L = 4a 34.02, cylinder L = 4D 43.77 MPa; the lowest (a '
+      'printed prism, which like a real part has corners) is entered: 26.87 MPa = 2.687e7 Pa. Compressive yield is the '
+      'peak before softening, used as the compressive strength. Layers "oriented in the direction of the stresses" '
+      '(loaded in the layer plane) -> printed-XY. 90 % infill, 0.1 mm layers, 205 C, 50 mm/s, raster 45 deg.',
+      dict(standard='ASTM D695-02a', specimen='prism 2a (and cylinders, see note)', infill_pct=90, layer_mm=0.1, nozzle_c=205,
+           speed_mm_s=50, raster_deg=45, filament='BCN3D PLA 2.85 mm (Table 1: the printer maker\'s filament)', printer='BCN3D Sigma v17'))
+    P('pla', 'printed-Z', 'compressiveStrength', 78.06e6, SRC_AMZA,
+      'Amza Table 3 "Compressive str. PLA (Control) 78.06 +- 0.55" MPa; = 7.806e7 Pa. 15 x 15 x 15 mm cubes, 100 % grid '
+      'infill 45/-45, 0.2 mm layers, loaded at 1 mm/min "along the Z-axis" (across the layers) -> printed-Z. No standard '
+      'named and a cube (L/D = 1) whose platen friction raises the apparent strength: entered as a prior (provisional) '
+      'until a standard-geometry Z test is read or measured. The ASTM D695 in-plane tests (Pastor-Artigues) gave '
+      '26.9-43.8 MPa.',
+      dict(standard='none named (cube, 1 mm/min, preload 5 N, ISO 291 atmosphere stated)', specimen='cube 15 mm',
+           infill_pct=100, layer_mm=0.2, nozzle_c=205, bed_c=45, filament='Fillamentum PLA Extrafill',
+           printer='Creality Ender-3'), prior=True)
+    P('pla', 'printed-XY', 'creepRuptureStrength', 15e6, SRC_WASEEM,
+      'Waseem: "constant stress of 15 MPa", "constant room temperature, i.e., 25 C", specimens to ASTM D2990 printed '
+      '"in a flat orientation" (-> printed-XY); Table 3 rupture times 1.176-2.250 h over 39 runs (layer 0.1-0.3 mm, '
+      'infill 10-100 %, linear / hexagonal / diamond), 1.176-2.240 h at 100 % infill. Entered: 15 MPa = 1.5e7 Pa '
+      'ruptures at about 1.2 h (the shortest at 100 % infill). ONE stress, ONE temperature, a ~1 h time scale: this '
+      'says 15 MPa sustained is far too much for printed PLA, it gives no long-term allowable, and the creep '
+      'requirement stays invalid (no creepModulus). The paper\'s creep-rate column (0.06-0.11 "1/s") is not entered.',
+      dict(standard='ASTM D2990 specimen geometry', temperature_c=25, stress_pa=15e6, rupture_time_h=1.176,
+           duration_range_h='1.176-2.250', printer='MakerBot', orientation='flat'))
+    # ---- PETG ----
+    P('petg', 'printed-XY', 'youngsModulus', 1.46e9, SRC_BAMBU_PETG,
+      'Bambu PETG Basic "Young\'s Modulus (X-Y) ISO 527, GB/T 1040 1460 +- 190 MPa"; = 1.46e9 Pa. Range read: Bambu 1460, '
+      'Prusament PETG 1.5 +- 0.1 GPa (Horizontal) / 1.6 (Vertical xz), Polymaker PolyLite PETG 2116.8 +- 68.1 MPa (X-Y).',
+      dict(_BAMBU_SET, standard='ISO 527 / GB/T 1040', orientation='X-Y', nozzle_c=255, bed_c=70, speed_mm_s=150))
+    P('petg', 'printed-XY', 'tensileStrength', 47e6, SRC_PRUSA_PETG,
+      'Prusament PETG "Tensile Yield Strength [MPa] Horizontal 47 +- 2 (Vertical xz 50 +- 1), ISO 527-1"; = 4.7e7 Pa. Range '
+      'read: Prusament 47 / 50, Bambu PETG Basic 48 +- 5 (X-Y), Polymaker PolyLite PETG 50.8 +- 0.9 (X-Y).',
+      dict(_PRUSA_SET, standard='ISO 527-1', orientation='Horizontal', nozzle_c=250, bed_c=80))
+    P('petg', 'printed-Z', 'youngsModulus', 1.12e9, SRC_BAMBU_PETG,
+      'Bambu PETG Basic "Young\'s Modulus (Z) ISO 527, GB/T 1040 1120 +- 130 MPa"; = 1.12e9 Pa. Range read: Bambu 1120, '
+      'Polymaker PolyLite PETG 1898.7 +- 98.5 MPa (Z). ' + Z_NOTE,
+      dict(_BAMBU_SET, standard='ISO 527 / GB/T 1040', orientation='Z', nozzle_c=255, bed_c=70, speed_mm_s=150))
+    P('petg', 'printed-Z', 'tensileStrength', 39e6, SRC_BAMBU_PETG,
+      'Bambu PETG Basic "Tensile Strength (Z) ISO 527, GB/T 1040 39 +- 3 MPa"; = 3.9e7 Pa. Range read: Bambu 39, Polymaker '
+      'PolyLite PETG V5.4 42.8 +- 2.8 (Z). WARNING: Prusament PETG states "Interlayer Adhesion [MPa] 18 +- 4" (in-house '
+      'method, not entered). ' + Z_NOTE,
+      dict(_BAMBU_SET, standard='ISO 527 / GB/T 1040', orientation='Z', nozzle_c=255, bed_c=70, speed_mm_s=150))
+    P('petg', 'printed-XY', 'compressiveStrength', 34.51e6, SRC_MERCADO,
+      'Mercado-Colmenero Table 7 "X/Y-axis printed specimens", ultimate stress: concentric 43.24, zig-zag 34.51, lines '
+      '0/90 36.24, lines 45/-45 40.05 MPa (6 specimens each, ASTM D695-15 cylinders 50.8 mm high); the lowest pattern is '
+      'entered: 34.51 MPa = 3.451e7 Pa. X/Y-axis cylinder (axis in the layer plane) -> printed-XY.',
+      dict(standard='ASTM D695-15', specimen='cylinder, height 50.8 mm', infill_pct=100, layer_mm=0.15, nozzle_c=235,
+           bed_c=70, speed_mm_s=48, filament='Smart Materials 3D PETG', printer='Ultimaker S5'))
+    P('petg', 'printed-Z', 'compressiveStrength', 27.15e6, SRC_MERCADO,
+      'Mercado-Colmenero Table 6 "Z-axis printed specimens", ultimate stress: concentric 33.53, zig-zag 39.02, lines 0/90 & '
+      '45/-45 27.15 MPa (ASTM D695-15); the lowest is entered: 27.15 MPa = 2.715e7 Pa. Z-axis cylinder (axis along the '
+      'build direction) -> printed-Z. Amza (cube, no standard) gave 65.94 +- 9.0 MPa for PrimaSelect PETG along Z.',
+      dict(standard='ASTM D695-15', specimen='cylinder, height 50.8 mm', infill_pct=100, layer_mm=0.15, nozzle_c=235,
+           bed_c=70, speed_mm_s=48, filament='Smart Materials 3D PETG', printer='Ultimaker S5'))
+    # ---- ABS (one source read) ----
+    for cond, E, Eq, ts, tq in (('printed-XY', 2246.6e6, '2246.6 +- 58.2', 33.4e6, '33.4 +- 0.6'),
+                                ('printed-Z', 2080.9e6, '2080.9 +- 92.7', 29.7e6, '29.7 +- 0.3')):
+        o = 'X-Y' if cond == 'printed-XY' else 'Z'
+        s = dict(_POLY_SET, standard='ISO 527 / GB/T 1040', orientation=o, nozzle_c=260, bed_c=90, chamber_c=90)
+        P('abs', cond, 'youngsModulus', E, SRC_POLY_ABS, 'PolyLite ABS "Young\'s modulus (%s) %s MPa"; one source read (no '
+          'second ABS datasheet could be opened). %s' % (o, Eq, Z_NOTE if o == 'Z' else 'printed-XY = the TDS "X-Y" specimen.'), s)
+        P('abs', cond, 'tensileStrength', ts, SRC_POLY_ABS, 'PolyLite ABS "Tensile strength (%s) %s MPa"; one source read. %s'
+          % (o, tq, Z_NOTE if o == 'Z' else 'printed-XY = the TDS "X-Y" specimen.'), s)
+    # ---- ASA ----
+    P('asa', 'printed-XY', 'youngsModulus', 1.6e9, SRC_PRUSA_ASA,
+      'Prusament ASA "Tensile Modulus [GPa] Horizontal 1.6 +- 0.1 (Vertical xz 1.7 +- 0.1), ISO 527-1"; = 1.6e9 Pa. Range '
+      'read: Prusament 1.6 / 1.7, Polymaker ASA 2379 +- 157 MPa (X-Y). NOTE the printed-Z modulus entered (Polymaker, '
+      '1965 MPa) is higher than this: two brands; the lowest per condition is kept.',
+      dict(_PRUSA_SET, printer='Original Prusa i3 MK3S', standard='ISO 527-1', orientation='Horizontal', nozzle_c=265, bed_c=110))
+    P('asa', 'printed-XY', 'tensileStrength', 42e6, SRC_PRUSA_ASA,
+      'Prusament ASA "Tensile Yield Strength [MPa] Horizontal 42 +- 1 (Vertical xz 45 +- 2), ISO 527-1"; = 4.2e7 Pa. Range '
+      'read: Prusament 42 / 45, Polymaker ASA 43.8 +- 0.8 (X-Y).',
+      dict(_PRUSA_SET, printer='Original Prusa i3 MK3S', standard='ISO 527-1', orientation='Horizontal', nozzle_c=265, bed_c=110))
+    sz = dict(_POLY_SET, standard='ISO 527 / GB/T 1040', orientation='Z', nozzle_c=260, bed_c=90, chamber_c=90)
+    P('asa', 'printed-Z', 'youngsModulus', 1965e6, SRC_POLY_ASA,
+      'Polymaker ASA "Young\'s modulus (Z) ISO 527, GB/T 1040 1965 +- 136 MPa"; = 1.965e9 Pa; the only Z value read. ' + Z_NOTE, sz)
+    P('asa', 'printed-Z', 'tensileStrength', 32e6, SRC_POLY_ASA,
+      'Polymaker ASA "Tensile strength (Z) ISO 527, GB/T 1040 32 +- 1.8 MPa"; = 3.2e7 Pa; the only Z value read. WARNING: '
+      'Prusament ASA states "Interlayer Adhesion [MPa] 11 +- 1" (in-house method, not entered). ' + Z_NOTE, sz)
+    return out
+
+
+def _cited_bulk():
+    """Unconditioned facts read from the same datasheets (thermal, density): filament / specimen properties."""
+    t = lambda *a, **k: V(*a, basis='cited', **k)  # noqa: E731
+    return {
+        'asa': [('physical', '', '', [t('density', 1070.0, source=SRC_PRUSA_ASA, cond={'standard': 'ISO 1183'},
+                                        note='Prusament ASA "Density [g/cm3] 1.07, ISO 1183"; 1.07 g/cm3 = 1070 kg/m3. Polymaker '
+                                             'ASA states 1.13 g/cm3 at 23 C (ISO 1183).')]),
+                ('thermal', '', '', [
+                    t('glassTransition', 98.0, source=SRC_POLY_ASA, cond={'method': 'DSC, 10 C/min'},
+                      note='Polymaker ASA "Glass transition temp. DSC, 10 C/min 98 C"; the only Tg read.'),
+                    t('vicatSoftening', 105.0, source=SRC_POLY_ASA, cond={'standard': 'ISO 306, GB/T 1633'},
+                      note='Polymaker ASA "Vicat softening temp. ISO 306, GB/T 1633 105 C"; the only Vicat read.'),
+                    t('heatDeflection', 86.0, source=SRC_PRUSA_ASA, cond={'standard': 'ISO 75', 'load_mpa': 1.8},
+                      note='Prusament ASA "Heat Deflection Temperature (1.80 MPa) [C] 86, ISO 75" (0.45 MPa: 93 C). Polymaker '
+                           'ASA: 100 C at 1.8 MPa, 103 C at 0.45 MPa. The lowest, at 1.8 MPa, is entered. No maximum '
+                           'service temperature is stated by either datasheet: maxServiceTemperature stays absent.')])],
+        'abs': [('thermal', '', '', [
+            t('glassTransition', 101.0, source=SRC_POLY_ABS, cond={'method': 'DSC, 10 C/min'},
+              note='PolyLite ABS "Glass transition temperature DSC, 10 C/min 101 C".'),
+            t('vicatSoftening', 104.0, source=SRC_POLY_ABS, cond={'standard': 'ISO 306, GB/T 1633'},
+              note='PolyLite ABS "Vicat softening temperature ISO 306, GB/T 1633 104 C".'),
+            t('heatDeflection', 98.0, source=SRC_POLY_ABS, cond={'standard': 'ISO 75', 'load_mpa': 1.8},
+              note='PolyLite ABS "Heat deflection temperature ISO 75 1.8MPa 98 C" (0.45 MPa: 100 C).')])],
+    }
+
+
+def cited_printed_values():
+    """{material: [(section, condition, model, [V])]}: every cite-1 printing value (material_core adds these first)."""
+    out = _cited_printed()
+    for m, secs in _cited_bulk().items():
+        out[m] = out.get(m, []) + secs
+    return out

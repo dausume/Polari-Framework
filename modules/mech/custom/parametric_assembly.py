@@ -203,6 +203,9 @@ class ParametricAssembly:
 #: generator key -> 'module:function'; function(manager, **parameters) -> dict (ok, assembly, ...).
 GENERATORS = {
     "open-frame": "mech.custom.furniture_frames:open_frame",
+    # pfp-2 / pfp-3 (test shelving, Dustin 2026-11-28): custom/furniture_units; appended, nothing above changes
+    "cubby": "mech.custom.furniture_units:cubby",
+    "shelf-unit": "mech.custom.furniture_units:shelf_unit",
 }
 
 

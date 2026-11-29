@@ -349,6 +349,8 @@ def mech_seed_pairs():
     from mech.mech_library_seed import library_seed_pairs
     from mech.mech_extrusion_seed import extrusion_seed_pairs
     from mech.custom.material_core import core_seed_pairs  # mat-2: mech's materials in the one core model
+    from mech.custom.material_appearance import appearance_seed_pairs as material_appearance_seed_pairs  # mat-3: finishes
+    from mech.custom.material_printing_more import printing_more_seed_pairs  # mat-4: nylon / tpu / pha fdm-print
     from mech.mech_material_model_seed import material_model_seed_pairs  # mat-9: coverage solutions
     from mech.mech_capability_seed import capability_seed_pairs  # dma-3: capability rows (no machine seeds)
     from mech.mech_part_source_seed import corner_cube_rows, part_source_seed_pairs  # dma-1/dma-2
@@ -361,6 +363,7 @@ def mech_seed_pairs():
     from mech.mech_beam_split_seed import beam_split_seed_pairs  # agg-0: beam split -> aggregate part (no rows)
     from mech.mech_frame_corner_seed import frame_corner_seed_pairs  # bracket corner: corner comparison (no rows)
     from mech.mech_beam_strategy_seed import beam_strategy_seed_pairs  # beam strategy study: 2 result classes (no rows)
+    from mech.mech_shelving_seed import shelving_seed_pairs  # agg-1 / pfp-2 / pfp-3: test shelving analyses (no rows)
     # dma-2: the corner cube rows ride the catalogue's own entries (one entry per class keeps
     # by-class consumers of these pairs whole); feature kinds + the analysis ride part_source_seed_pairs.
     cube_sources, cube_families, cube_variants, cube_features = corner_cube_rows()
@@ -383,7 +386,7 @@ def mech_seed_pairs():
         ('MechMotionRun', MechMotionRun, []),            # made by run_polari, never seeded
         ('MechMotionSimState', MechMotionSimState, []),
         ('MechMotionVector', MechMotionVector, []),
-    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs() + library_seed_pairs() + extrusion_seed_pairs() + core_seed_pairs(SEED_MECH_MATERIAL_OPTIONS) + material_model_seed_pairs() + capability_seed_pairs() + part_source_seed_pairs() + route_seed_pairs() + reactions_seed_pairs() + joint_fastening_seed_pairs() + access_seed_pairs() + furniture_seed_pairs() + lattice_rules_seed_pairs() + beam_split_seed_pairs() + frame_corner_seed_pairs() + beam_strategy_seed_pairs()
+    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs() + library_seed_pairs() + extrusion_seed_pairs() + core_seed_pairs(SEED_MECH_MATERIAL_OPTIONS) + material_appearance_seed_pairs() + printing_more_seed_pairs() + material_model_seed_pairs() + capability_seed_pairs() + part_source_seed_pairs() + route_seed_pairs() + reactions_seed_pairs() + joint_fastening_seed_pairs() + access_seed_pairs() + furniture_seed_pairs() + lattice_rules_seed_pairs() + beam_split_seed_pairs() + frame_corner_seed_pairs() + beam_strategy_seed_pairs() + shelving_seed_pairs()
 
 
 class _LazySeedPairs(list):

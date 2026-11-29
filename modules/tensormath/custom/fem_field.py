@@ -81,8 +81,7 @@ def seed_field_rows(cases=None):
             mesh = json.loads(case['mesh_json']); solver = json.loads(case['solver_json'])
             opt_name = mats[0]['material_option']
             opt = next(o for o in SEED_MATERIAL_OPTIONS if o.get('name') == opt_name)
-            props = json.loads(opt['properties_json']) if isinstance(opt.get('properties_json'), str) else opt.get('properties_json', {})
-            E, nu = props['youngs_modulus_mpa'], props['poisson_ratio']
+            E, nu = _seed_option_elastic(opt_name, opt)
             prov = '%s: E = %s MPa (%s), nu = %s (%s)' % (opt_name, E['value'], E.get('provenance', '?'), nu['value'], nu.get('provenance', '?'))
             r = solve_elasticity_2d(width=float(dom.get('width', 1.0)), height=float(dom.get('height', 1.0)), youngs_modulus=float(E['value']) * 1e6, poisson_ratio=float(nu['value']),
                                     tractions=tuple(bcs.get('tractions', [])), fixed_edges=tuple(bcs.get('fixed_edges', [])), assumption=str(solver.get('assumption', 'plane-stress')),
@@ -94,6 +93,24 @@ def seed_field_rows(cases=None):
         except Exception as exc:
             print('[tensormath.fem_field] seed field for %s skipped: %s' % (case.get('name'), exc), flush=True)
     return out
+
+
+def _seed_option_elastic(opt_name, opt):
+    """mat-6: E (MPa) and nu of a seed option through the ONE material model (a stub of the core built from the seeds:
+    magnetics.custom.material_core.core_stub_manager), falling back to the option's properties_json."""
+    from types import SimpleNamespace
+    from tensormath.custom.tensor_ops import option_elastic
+    try:
+        from magnetics.custom.material_core import core_stub_manager
+        manager = core_stub_manager()
+    except Exception as exc:   # pragma: no cover - environment-dependent
+        print('[tensormath.fem_field] core view unavailable (%s); reading the option row' % exc, flush=True)
+        manager = SimpleNamespace(objectTables={})
+    props = json.loads(opt['properties_json']) if isinstance(opt.get('properties_json'), str) else opt.get('properties_json', {})
+    E, nu = option_elastic(manager, opt_name, SimpleNamespace(properties_json=json.dumps(props)))
+    if not E or not nu:
+        raise KeyError('youngs_modulus_mpa / poisson_ratio')
+    return E, nu
 
 
 class LazySeedRows(list):

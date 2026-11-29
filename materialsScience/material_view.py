@@ -13,6 +13,9 @@ mat-1 engine of the ONE material model (pure functions over manager.objectTables
   value(manager, ref, key, ...)                  one canonical value (SI) with its basis, or None
   require(manager, ref, keys, ...)               [] or the missing keys, each with its section: an honest refusal
   derive(manager, ref)                           rules-of-mixtures estimates from constituents, tagged 'derived'
+  rule_of_mixtures(manager, ref)                 mat-5: density (linear) and E Voigt / Reuss bounds with every input,
+                                                 mass -> volume fractions through densities; never over a stated value
+  refresh_derived(manager, material='')          mat-5 AnalysisCall: writes those as 'derived' values where none is stated
   fem_elastic(manager, ref, condition='')        what the FEM engines need: isotropic {E, nu} or orthotropic
                                                  {E1, E2, nu12, G12, ...}, plus where each number came from
   normalize_properties(props)                    a module's properties_json -> canonical rows (migration helper)
@@ -44,6 +47,13 @@ def _loads(text, default):
 
 # ---------------------------------------------------------------------------------------------------------------
 
+# Module facet tables whose rows point at a core material through msci_material_ref / material_ref, so their row
+# names resolve as aliases of it. mat-4 adds the process tables (casting master feedstocks and metal thermal rows,
+# waxprint feedstocks and device-part materials); their old names keep resolving without being copied as aliases.
+FACET_CLASSES = ('MechMaterialOption', 'MagneticMaterialOption', 'MasterFeedstockDefinition',
+                 'CastingMaterialThermalProfile', 'WaxFeedstockDefinition', 'DeviceMaterialDefinition')
+
+
 def resolve(manager, ref):
     """Core material row for a name, an alias, or a module option row that points at one; None if unknown."""
     if not ref:
@@ -55,13 +65,49 @@ def resolve(manager, ref):
     for m in mats:
         if ref in _loads(_g(m, 'aliases_json'), []):
             return m
-    for cls in ('MechMaterialOption', 'MagneticMaterialOption'):       # module facets point at the core by name
+    for cls in FACET_CLASSES:                                          # module facets point at the core by name
         for o in _rows(manager, cls):
             if _g(o, 'name') == ref:
                 target = _g(o, 'msci_material_ref') or _g(o, 'material_ref')
                 if target and target != ref:
                     return resolve(manager, target)
     return None
+
+
+def facet_condition(manager, ref):
+    """mat-3: the section condition a module facet row records for its values (msci_condition), '' when none.
+    A facet's values sit under a condition named after it when the core's default state is another contributor's."""
+    for cls in FACET_CLASSES:
+        for o in _rows(manager, cls):
+            if _g(o, 'name') == ref:
+                return _g(o, 'msci_condition', '') or ''
+    return ''
+
+
+def facet_value(manager, ref, key, condition=''):
+    """mat-3 / mat-6 reader for module code that speaks its old unit-in-the-key spelling ('youngs_modulus_mpa'):
+    (value in that unit, provenance) from the core, or None when the core holds nothing for it (the caller then reads
+    its own row). The provenance is the facet's own tag when the value row was contributed from that facet (source
+    '<module> <Class> <ids> (<tag>)'), else 'core:<basis> <source>'. Ranges come back as [low, high]."""
+    import re
+    c = canonical(key)
+    if c is None or resolve(manager, ref) is None:
+        return None
+    try:
+        hit = value(manager, ref, key, condition=condition)
+    except KeyError:
+        return None
+    if not hit:
+        return None
+    src = hit.get('source') or ''
+    tag = re.search(r'\(([^()]*)\)\s*$', src)
+    prov = tag.group(1) if tag and re.search(r'(^|[\s,])%s([\s,]|$)' % re.escape(ref), src) else \
+        'core:%s %s' % (hit.get('basis', ''), src)
+    if 'text' in hit:
+        return hit['text'], prov
+    if 'low' in hit:
+        return [hit['low'] / c[2], hit['high'] / c[2]], prov
+    return hit['value'] / c[2], prov
 
 
 # qualifiers that do not change which material is meant ('PLA (generic)' is PLA). Any other qualifier
@@ -167,6 +213,7 @@ def value(manager, ref, key, direction='', condition='', section=None):
     v = view(manager, ref, sections=[sec])
     if not v.get('ok'):
         return None
+    condition = condition or facet_condition(manager, ref)          # mat-3: a facet's own condition, then the default
     conds = v['sections'].get(sec, {})
     for cond in ([condition, ''] if condition else ['']):
         vals = conds.get(cond, {}).get('values', {})
@@ -246,10 +293,185 @@ def derive(manager, ref):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# mat-5: rule of mixtures with its inputs and bounds (reported by rule_of_mixtures, written by refresh_derived)
+
+ROM_PROVENANCE = 'mat-5-rule-of-mixtures'
+_TRUSTED_FRACTION = ('cited', 'measured')
+
+
+def _constituent_rows(manager, name):
+    return [c for c in _rows(manager, 'MaterialConstituent') if _g(c, 'material_name') == name]
+
+
+def _stated(manager, ref, key):
+    """The material's own (non-derived) value of key in its default state, or None."""
+    v = value(manager, ref, key)
+    return v if v is not None and v.get('basis') != 'derived' else None
+
+
+def rule_of_mixtures(manager, ref):
+    """Rules of mixtures from the material's MaterialConstituent rows. Nothing is written.
+
+      density   rho = sum V_i rho_i            linear rule (exact for a void-free mixture)
+      E Voigt   E_V = sum V_i E_i              upper bound (iso-strain)
+      E Reuss   1 / E_R = sum V_i / E_i        lower bound (iso-stress)
+
+    Fractions: the volume fractions when every constituent states one; otherwise the mass fractions converted
+    through the constituent densities, V_i = (w_i / rho_i) / sum_j (w_j / rho_j). Fractions must sum to 1 (a partial
+    constituent list is refused, naming the sum). Every result is basis 'derived' and lists its inputs (constituent,
+    fraction and its basis, the constituent value with its basis and source). A result never replaces a stated value:
+    when the material holds its own non-derived value for the key, the result comes back with applied False and the
+    stated value beside it."""
+    m = resolve(manager, ref)
+    if m is None:
+        return dict(ok=False, error='Unknown material %r.' % ref)
+    name = _g(m, 'name')
+    rows = _constituent_rows(manager, name)
+    if not rows:
+        return dict(ok=False, material=name, error='No constituents recorded for %s.' % name)
+    parts = []
+    for c in rows:
+        cname = _g(c, 'constituent_name')
+        p = dict(constituent=cname, role=_g(c, 'role') or '', form=_g(c, 'form') or '',
+                 volume_fraction=_num(_g(c, 'volume_fraction')), weight_fraction=_num(_g(c, 'weight_fraction')),
+                 fraction_basis=_g(c, 'basis') or '', fraction_source=_g(c, 'source') or '')
+        for key in ('density', 'youngsModulus'):
+            v = value(manager, cname, key) if resolve(manager, cname) is not None else None
+            p[key] = v if v is not None and 'value' in v else None
+        parts.append(p)
+    missing_core = [p['constituent'] for p in parts if resolve(manager, p['constituent']) is None]
+    if missing_core:
+        return dict(ok=False, material=name, error='%s: constituent(s) %s are not core materials.' % (name, ', '.join(missing_core)))
+    if all(p['volume_fraction'] >= 0 for p in parts):
+        vf, how = [p['volume_fraction'] for p in parts], 'volume fractions as stated'
+    elif all(p['weight_fraction'] >= 0 for p in parts):
+        lacking = [p['constituent'] for p in parts if p['density'] is None]
+        if lacking:
+            return dict(ok=False, material=name, fractions=parts, error='%s states mass fractions only, and %s hold(s) no '
+                        'density to convert them to volume fractions.' % (name, ', '.join(lacking)))
+        inv = [p['weight_fraction'] / p['density']['value'] for p in parts]
+        vf, how = [x / sum(inv) for x in inv], 'volume fractions from mass fractions: V_i = (w_i/rho_i) / sum(w_j/rho_j)'
+    else:
+        return dict(ok=False, material=name, fractions=parts, error='%s: fractions not stated for %s.' % (
+            name, ', '.join(p['constituent'] for p in parts if p['volume_fraction'] < 0 and p['weight_fraction'] < 0)))
+    basis_sum = sum(p['weight_fraction'] for p in parts) if how.startswith('volume fractions from') else sum(vf)
+    if abs(basis_sum - 1.0) > 1e-6:
+        return dict(ok=False, material=name, fractions=parts, error='%s: constituent fractions sum to %.4g, not 1 (the '
+                    'constituent list is incomplete).' % (name, basis_sum))
+    for p, f in zip(parts, vf):
+        p['volume_fraction_used'] = f
+    derived, refused = {}, {}
+    for key in ('density', 'youngsModulus'):
+        lacking = [p['constituent'] for p in parts if p[key] is None]
+        if lacking:
+            refused[key] = 'no %s held for %s' % (key, ', '.join(lacking))
+            continue
+        inputs = [dict(constituent=p['constituent'], volume_fraction=f, fraction_basis=p['fraction_basis'],
+                       value=p[key]['value'], unit=p[key]['unit'], basis=p[key]['basis'], source=p[key].get('source') or '',
+                       is_prior=p[key]['is_prior'], **({'range': [p[key]['low'], p[key]['high']]} if 'low' in p[key] else {}))
+                  for p, f in zip(parts, vf)]
+        ranged = [i['constituent'] for i in inputs if 'range' in i]
+        prior = any(i['is_prior'] for i in inputs) or any(p['fraction_basis'] not in _TRUSTED_FRACTION for p in parts)
+        if key == 'density':
+            out = dict(value=sum(i['volume_fraction'] * i['value'] for i in inputs), unit='kg/m3', bound='linear',
+                       rule='linear rule of mixtures, rho = sum V_i rho_i')
+        else:
+            voigt = sum(i['volume_fraction'] * i['value'] for i in inputs)
+            reuss = 1.0 / sum(i['volume_fraction'] / i['value'] for i in inputs)
+            out = dict(low=reuss, high=voigt, value=(voigt + reuss) / 2, unit='Pa', bound='reuss-lower / voigt-upper',
+                       voigt=dict(value=voigt, bound='upper', rule='Voigt, E = sum V_i E_i'),
+                       reuss=dict(value=reuss, bound='lower', rule='Reuss, 1/E = sum V_i / E_i'),
+                       rule='Voigt (upper) and Reuss (lower) bounds; the midpoint is not a prediction')
+        if ranged:
+            out['rule'] += '; range inputs taken at their midpoint: %s' % ', '.join(ranged)
+        out.update(basis='derived', is_prior=prior or bool(ranged), inputs=inputs, fractions=how)
+        held = _stated(manager, name, key)
+        out['applied'] = held is None
+        if held is not None:
+            out['stated'] = dict(value=held.get('value'), basis=held['basis'], source=held.get('source') or '')
+        derived[key] = out
+    return dict(ok=True, material=name, fractions=parts, fraction_rule=how, derived=derived, refused=refused)
+
+
+def _put_row(manager, cls_name, fields):
+    """Create or update one row by name (stub managers keep dicts; a live manager builds the row class)."""
+    table = manager.objectTables.setdefault(cls_name, {})
+    row = next((r for r in table.values() if _g(r, 'name') == fields['name']), None)
+    if row is None:
+        if type(manager).__name__ == 'SimpleNamespace':
+            table[fields['name']] = dict(fields)
+            return
+        from materialsScience import material_sections as ms
+        getattr(ms, cls_name)(manager=manager, **fields)
+        return
+    for k, v in fields.items():
+        if isinstance(row, dict):
+            row[k] = v
+        elif getattr(row, k, None) != v:
+            setattr(row, k, v)
+
+
+def refresh_derived(manager, material='', **_):
+    """AnalysisCall (mat-5): write rule-of-mixtures density and E bounds as basis 'derived' values in the default
+    section of every material with constituents (or one). A value is written only where the material holds no
+    stated value; a row it wrote earlier (provenance mat-5-rule-of-mixtures) is updated; any other row is never
+    touched. Composites with a fibre constituent are skipped for E (directional: derive() gives the orthotropic
+    estimate) and say so."""
+    names = sorted({_g(c, 'material_name') for c in _rows(manager, 'MaterialConstituent')})
+    if material:
+        m = resolve(manager, material)
+        if m is None:
+            return dict(ok=False, status=404, error='Unknown material %r.' % material)
+        names = [_g(m, 'name')]
+    written, kept, skipped = [], [], {}
+    for name in names:
+        r = rule_of_mixtures(manager, name)
+        if not r.get('ok'):
+            skipped[name] = r.get('error')
+            continue
+        fibre = any(p['role'] == 'fibre' for p in r['fractions'])
+        for key, why in r['refused'].items():
+            skipped['%s:%s' % (name, key)] = why
+        for key, d in r['derived'].items():
+            if key == 'youngsModulus' and fibre:
+                skipped['%s:%s' % (name, key)] = 'fibre constituent: directional, use derive() (orthotropic estimate)'
+                continue
+            section = VOCAB[key][0]
+            vname = '%s#%s:%s' % (name, section, key)
+            existing = next((v for v in _rows(manager, 'MaterialPropertyValue') if _g(v, 'name') == vname), None)
+            if not d['applied'] or (existing is not None and _g(existing, 'provenance_id') != ROM_PROVENANCE):
+                kept.append(vname)
+                continue
+            inputs = '; '.join('%s V=%.4g %s=%.6g %s (%s)' % (i['constituent'], i['volume_fraction'], key, i['value'], i['unit'],
+                                                              i['basis']) for i in d['inputs'])
+            sname = '%s#%s' % (name, section)
+            if not any(_g(s, 'name') == sname for s in _rows(manager, 'MaterialSection')):
+                _put_row(manager, 'MaterialSection', dict(name=sname, material_name=name, section=section, condition='',
+                                                          model='isotropic' if section == 'elastic' else '', status='partial',
+                                                          contributed_by='materialsScience', provenance_id=ROM_PROVENANCE,
+                                                          notes='holds rule-of-mixtures values only'))
+            fields = dict(name=vname, section_name=sname, material_name=name, section=section, property=key,
+                          kind='range' if 'low' in d else 'value', value=float(d['value']), low=float(d.get('low', 0.0)),
+                          high=float(d.get('high', 0.0)), unit=d['unit'], direction='', conditions_json='{}', basis='derived',
+                          is_prior=bool(d['is_prior']), source='%s (%s): %s' % (d['rule'], d['fractions'], inputs),
+                          provenance_id=ROM_PROVENANCE, notes='bound: %s' % d['bound'])
+            _put_row(manager, 'MaterialPropertyValue', fields)
+            written.append(vname)
+    if written:
+        try:
+            from polariApiServer.persist_debounce import schedule_persist
+            schedule_persist(manager, reason='mat-5 rule of mixtures')
+        except Exception:                                            # selftest stub managers have no persistence
+            pass
+    return dict(ok=True, written=written, kept_stated=kept, skipped=skipped)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # FEM
 
 def fem_elastic(manager, ref, condition=''):
     """Elastic constants plus their coverage grade (valid | provisional | invalid | excluded) for the FEM engines."""
+    condition = condition or facet_condition(manager, ref)          # mat-3: a facet's own condition first
     out = _fem_elastic(manager, ref, condition)
     try:
         from materialsScience.material_coverage import evaluate

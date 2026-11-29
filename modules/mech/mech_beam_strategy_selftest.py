@@ -248,10 +248,10 @@ check('duty: W = 10 x 9.80665 = 98.0665 N, w = 0.181605 N/mm, M = 98.0665 x 540 
       close(S['duty']['load_total_n'], 98.0665, 1e-6) and close(S['duty']['M_max_nmm'], Mh, 1e-6)
       and close(S['duty']['deflection_limit_mm'], 2.7))
 I = det['S1']['stiffness']['I_mm4']
-E_z = 2800.0
+E_z = 2160.0   # cite-1: pla printed-Z E = Bambu PLA Basic TDS V2.0 "Young's Modulus (Z) 2160 +- 90 MPa" (was the knob 3500 x 0.80 = 2800)
 d1 = 5 * w * L ** 4 / (384 * E_z * I)
-print('     S1: delta = 5 x %.6f x 540^4 / (384 x 2800 x %.1f) = %.4f mm (pla printed-Z E = 2800 MPa, a knob prior)'
-      % (w, I, d1))
+print('     S1: delta = 5 x %.6f x 540^4 / (384 x 2160 x %.1f) = %.4f mm (pla printed-Z E = 2160 MPa, cited: Bambu PLA '
+      'Basic TDS V2.0)' % (w, I, d1))
 check('S1 standing (printed-Z): rigid-splice deflection = the monolithic hand value %.4f mm exactly' % d1,
       close(det['S1']['stiffness']['delta_rigid_mm'], d1, 5e-5)
       and det['S1']['stiffness']['delta_rigid_mm'] == det['S1']['stiffness']['closed_form_mm'],
@@ -268,11 +268,13 @@ check('knob splice k = E I / 30: delta = %.4f + 6619.489 x 135 / (E I / 30) = %.
       close(det['S1']['stiffness']['delta_knob_mm'], dk, 1e-5))
 c_b = det['S1']['stiffness']['I_mm4']
 s1t = next(c for c in det['S1']['checks'] if c['check'] == 'bending tension')
-check('S1 peak tension M c / I = 6619.489 x 15 / I = %.4f MPa against pla printed-Z 33 MPa (pass, a prior)'
-      % (Mh * 15 / I), close(s1t['demand'], Mh * 15 / I, 1e-4) and s1t['capacity'] == 33.0 and s1t['status'] == 'pass')
-check('S1 compression side is not evaluated: pla holds no compressive strength (named)',
-      any(c['check'] == 'bending compression' and c['status'] == 'not-evaluated' and 'compressive' in c['missing']
-          for c in det['S1']['checks']))
+check('S1 peak tension M c / I = 6619.489 x 15 / I = %.4f MPa against pla printed-Z 35 MPa (pass; cite-1: Bambu PLA '
+      'Basic TDS "Tensile Strength (Z) 35 +- 3 MPa", was the knob 60 x 0.55 = 33)'
+      % (Mh * 15 / I), close(s1t['demand'], Mh * 15 / I, 1e-4) and s1t['capacity'] == 35.0 and s1t['status'] == 'pass')
+check('S1 compression side is evaluated (cite-1): %.4f MPa against pla printed-Z compressive 78.06 MPa (Amza 2021 '
+      'Table 3, cube along Z, held as a prior) -> pass' % (Mh * 15 / I),
+      any(c['check'] == 'bending compression' and c['status'] == 'pass' and close(c['capacity'], 78.06, 1e-9)
+          and close(c['demand'], Mh * 15 / I, 1e-4) for c in det['S1']['checks']))
 z = det['S1z']['makeability']['scenarios'][0]
 check('S1z keeps the splices out of 216..324 mm: now 3 pieces, no joint strictly inside the middle fifth',
       z['pieces'] == 3 and all(not (216 < x < 324) for x in z['joints_mm'])
@@ -291,9 +293,11 @@ rod = s3['strength']['rod']
 lever = 0.159 * 1 + 0.577 * 0.57 * (6 - 0.6495) + 0.57 * (9.5 + 6.4) / 2 / 2
 check('S3 torque from fastening.py = P x (0.159 + 0.577 x 0.57 x 5.3505 + 0.57 x 3.975) mm = %.4f N m (mu steel on '
       'steel 0.57, a prior)' % (P_h * lever / 1000), close(rod['torque_nm'], P_h * lever / 1000, 1e-4), str(rod))
-check('S3 rod M6 passes the 6.8 mm core bore; the compression side is named not-evaluated (no compressive strength)',
+check('S3 rod M6 passes the 6.8 mm core bore; cite-1: the top fibre compression with preload is evaluated, '
+      '2 x %.4f = %.4f MPa against pla printed-Z 78.06 MPa -> pass' % (Mh * 15 / I, 2 * Mh * 15 / I),
       any(c['check'] == 'rod passes the core bore' and c['status'] == 'pass' for c in s3['checks'])
-      and any(c['check'].startswith('top fibre compression') and c['status'] == 'not-evaluated' for c in s3['checks']))
+      and any(c['check'].startswith('top fibre compression') and c['status'] == 'pass' and close(c['capacity'], 78.06, 1e-9)
+              and close(c['demand'], 2 * Mh * 15 / I, 1e-4) for c in s3['checks']))
 I_rod = math.pi * (6 - 0.9382) ** 4 / 64
 check('S3 states the rod adds little to E I: unbonded 0; bonded E_rod I_rod = 200000 x pi x 5.0618^4 / 64 = %.4g '
       'N mm^2 = %.2f %% of the beam (on the neutral axis only its own I counts)' % (
@@ -442,9 +446,10 @@ if not fe.elastic_capability().get('available'):
 else:
     fc = call_analysis(m, 'mech-beam-fem-cross-check', {'material': 'pla', 'condition': 'printed-Z', 'length_mm': 300,
                                                         'depth_mm': 30, 'load_n': 100, 'refines_json': '[20, 40, 80]'})
-    eb = 100 * 300 ** 3 / (3 * 2800 * (30 ** 3 / 12))
-    tim = eb + 100 * 300 / ((5 / 6) * (2800 / (2 * 1.36)) * 30)
-    print('     beam theory P L^3 / (3 E I) = 100 x 2.7e7 / (3 x 2800 x 2250) = %.4f mm; + shear P L / (5/6 G A) = '
+    # cite-1: pla printed-Z E = 2160 MPa (Bambu PLA Basic TDS V2.0, Z), was the knob 2800; nu 0.36 stays the bulk prior
+    eb = 100 * 300 ** 3 / (3 * 2160 * (30 ** 3 / 12))
+    tim = eb + 100 * 300 / ((5 / 6) * (2160 / (2 * 1.36)) * 30)
+    print('     beam theory P L^3 / (3 E I) = 100 x 2.7e7 / (3 x 2160 x 2250) = %.4f mm; + shear P L / (5/6 G A) = '
           '%.4f mm; FEM %s' % (eb, tim, [(x['refine'], x['tip_mm']) for x in fc['runs']]))
     check('cantilever 300 x 30, P 100 N: Euler-Bernoulli = %.4f mm, Timoshenko = %.4f mm by hand' % (eb, tim),
           close(fc['euler_bernoulli_mm'], eb, 1e-6) and close(fc['timoshenko_mm'], tim, 1e-6))

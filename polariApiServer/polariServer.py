@@ -130,6 +130,17 @@ from materialsScience.material_sections import (
     MaterialPhysicsRequirement, MaterialCoverage,
 )
 from materialsScience.material_coverage import requirement_rows as material_requirement_rows
+# mat-3: the MSM scale-row L0 values and the render appearances as core sections
+# (pure builders over the seed lists the seed pass below already holds).
+from materialsScience.scale_l0_values import l0_seed_pairs as material_l0_seed_pairs
+from materialsScience.material_appearance import (
+    appearance_seed_pairs as material_appearance_seed_pairs,
+    with_core_refs as material3d_with_core_refs,
+)
+# mat-4 / mat-5: materialsScience's own contribution - ThermalProcessingProfile
+# facts as core values, the materials only those profiles named, and the
+# composites' MaterialConstituent rows.
+from materialsScience.material_process_seed import MSCI_MATERIAL_PROCESS_SEED_PAIRS
 from materialsScience.material_vocabulary import (
     merge_meaning_seeds, upgrade_meaning_rows,
 )
@@ -2531,10 +2542,13 @@ class polariServer(treeObject):
             ('Mesh3DDefinition', Mesh3DDefinition, SEED_MESHES_3D),
             # Textures BEFORE materials — materials reference them.
             ('Texture3DDefinition', Texture3DDefinition, SEED_TEXTURES_3D),
+            # mat-3: the rows that depict a substance carry msci_material_ref /
+            # msci_condition (copies; the seed constants are unchanged).
             ('Material3DDefinition', Material3DDefinition,
-             SEED_MATERIALS_3D + SEED_MOTOR_MATERIALS_3D
-             # fv-4: device region + banded-field materials.
-             + (SEED_FET_FIELD_MATERIALS_3D or [])),
+             material3d_with_core_refs(
+                 SEED_MATERIALS_3D + SEED_MOTOR_MATERIALS_3D
+                 # fv-4: device region + banded-field materials.
+                 + (SEED_FET_FIELD_MATERIALS_3D or []))),
             ('MaterialPhaseAppearance', MaterialPhaseAppearance,
              SEED_MATERIAL_PHASE_APPEARANCES),
             ('SimSpaceDefinition', SimSpaceDefinition,
@@ -2757,6 +2771,17 @@ class polariServer(treeObject):
             ('MaterialConstituent', MaterialConstituent, []),
             ('MaterialSection', MaterialSection, []),
             ('MaterialPropertyValue', MaterialPropertyValue, []),
+            # mat-3: the L0 MeasuredProperties values of the scale rows, and
+            # the substance appearances of the Material3D rows (finish / phase
+            # = the section condition), as core sections + values.
+            *material_l0_seed_pairs(
+                SEED_MS_SCALE_DEFINITIONS + SEED_STANDARD_SCALE_DEFINITIONS
+                + SEED_POT_SCALE_DEFINITIONS + SEED_L2_L3_SCALE_ROWS),
+            *material_appearance_seed_pairs(
+                SEED_MATERIALS_3D + SEED_MOTOR_MATERIALS_3D
+                + (SEED_FET_FIELD_MATERIALS_3D or [])),
+            # mat-4 / mat-5: thermal-window values, their materials, constituents.
+            *MSCI_MATERIAL_PROCESS_SEED_PAIRS,
             # mat-9: what each physics needs from a material, and the
             # graded coverage rows (written by the coverage refresh).
             ('MaterialPhysicsRequirement', MaterialPhysicsRequirement,
@@ -3531,6 +3556,8 @@ class polariServer(treeObject):
           + list(TENSORMATH_SEED_PAIRS or []) + list(TENSORTREE_SEED_PAIRS or []) + list(COMPUTELOD_SEED_PAIRS or []) + list(MATHPROOFS_SEED_PAIRS or []) + list(BOARD_SEED_PAIRS or []) + list(INSTRUMENTS_SEED_PAIRS or []) + list(FIRMWAREFAULTS_SEED_PAIRS or []) + list(CMOD_SEED_PAIRS or []) + list(HAL_SEED_PAIRS or []) \
           + list(HWNOCODE_SEED_PAIRS or []) \
           + list(UNO_CORE_DEMO_SEED_PAIRS or []) \
+          + list(MAGNETICS_SEED_PAIRS or []) \
+          + list(WAXPRINT_CORE_SEED_PAIRS or []) \
           + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) + list(MECHANICAL_SEED_PAIRS or []) \
           + (list(SHOPPROFILES_SEED_PAIRS or []) if _module_enabled('shopprofiles') else []) \
           + list(PCB_SEED_PAIRS or []) \

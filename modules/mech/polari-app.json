@@ -147,7 +147,8 @@
    "mech_lattice_rules_seed",
    "mech_beam_split_seed",
    "mech_frame_corner_seed",
-   "mech_beam_strategy_seed"
+   "mech_beam_strategy_seed",
+   "mech_shelving_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
@@ -172,7 +173,9 @@
    "custom/library_rows_selftest",
    "custom/extrusion_rows_selftest",
    "custom/material_core_selftest",
+   "custom/material_appearance_selftest",
    "custom/material_printing_selftest",
+   "custom/material_printing_more_selftest",
    "mech_capability_selftest",
    "mech_vocab_selftest",
    "mech_part_source_selftest",
@@ -189,7 +192,10 @@
    "mech_fastening_selftest",
    "mech_contact_selftest",
    "mech_beam_strategy_selftest",
-   "mech_flat_slot_selftest"
+   "mech_flat_slot_selftest",
+   "mech_splice_selftest",
+   "mech_cubby_selftest",
+   "mech_shelf_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -308,7 +314,9 @@
    "custom/families/extrusion_beam",
    "custom/families/extrusion_fittings",
    "custom/material_core",
+   "custom/material_appearance",
    "custom/material_printing",
+   "custom/material_printing_more",
    "custom/capability_coverage",
    "custom/part_source",
    "custom/part_route",
@@ -328,7 +336,11 @@
    "custom/beam_strategy_study",
    "custom/flat_slot",
    "custom/freecad/flat_slot_probe",
-   "custom/families/flat_slot_probe"
+   "custom/families/flat_slot_probe",
+   "custom/beam_splice",
+   "custom/furniture_units",
+   "custom/manufacturing_report",
+   "custom/shelf_checks"
   ],
   "endpoints": [
    "mech_endpoints"
@@ -661,6 +673,13 @@
     "SEED_BEAM_STRATEGY_ANALYSES",
     "SEED_BEAM_STRATEGY_SOLUTIONS"
    ]
+  ],
+  [
+   "mech.mech_shelving_seed",
+   [
+    "SEED_SHELVING_ANALYSES",
+    "SEED_SHELVING_SOLUTIONS"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
@@ -686,7 +705,9 @@
   "custom/library_rows_selftest",
   "custom/extrusion_rows_selftest",
   "custom/material_core_selftest",
+  "custom/material_appearance_selftest",
   "custom/material_printing_selftest",
+  "custom/material_printing_more_selftest",
   "mech_capability_selftest",
   "mech_vocab_selftest",
   "mech_part_source_selftest",
@@ -703,7 +724,10 @@
   "mech_fastening_selftest",
   "mech_contact_selftest",
   "mech_beam_strategy_selftest",
-  "mech_flat_slot_selftest"
+  "mech_flat_slot_selftest",
+  "mech_splice_selftest",
+  "mech_cubby_selftest",
+  "mech_shelf_selftest"
  ],
  "security": {
   "profile": "web-app",

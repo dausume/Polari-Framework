@@ -89,14 +89,23 @@ def fdm_grade():
 
 def printed_conditions():
     bulk = {'abs': (2.2e9, 0.35, 42e6), 'asa': (2.3e9, 0.35, 45e6)}       # abs: mech registry prior; asa: material_printing prior
+    # cite-1 (PRINTED_MATERIAL_DATA_R1): E and tensile in each printed condition are now cited values that replace the
+    # bulk x PRINT_FACTORS knob priors (nu stays the bulk knob):
+    #   abs XY  PolyLite ABS TDS V5.5 "Young's modulus (X-Y) 2246.6 MPa", "Tensile strength (X-Y) 33.4 MPa"
+    #   abs Z   same TDS "(Z) 2080.9 MPa", "(Z) 29.7 MPa"
+    #   asa XY  Prusament ASA TDS v1.1 Horizontal "Tensile Modulus 1.6 GPa", "Tensile Yield Strength 42 MPa"
+    #   asa Z   Polymaker ASA TDS "(Z) 1965 MPa", "(Z) 32 MPa"
+    cited = {('abs', 'printed-XY'): (2246.6e6, 33.4e6), ('abs', 'printed-Z'): (2080.9e6, 29.7e6),
+             ('asa', 'printed-XY'): (1.6e9, 42e6), ('asa', 'printed-Z'): (1965e6, 32e6)}
     for mat, (E, nu, uts) in bulk.items():
         for cond, f in mc.PRINT_FACTORS.items():
             el = mv.fem_elastic(M, mat, condition=cond)
-            check('%s %s: E = %.3g x %s = %.4g Pa' % (mat, cond, E, f['E'], E * f['E']),
-                  el['ok'] and abs(el['E'] - E * f['E']) < 1e-3 and el['nu'] == nu, el)
+            ce, cts = cited[(mat, cond)]
+            check('%s %s: E = %.5g Pa cited (replaces the knob %.3g x %s = %.4g Pa)' % (mat, cond, ce, E, f['E'], E * f['E']),
+                  el['ok'] and abs(el['E'] - ce) < 1e-3 and el['nu'] == nu, el)
             ts = mv.value(M, mat, 'tensileStrength', condition=cond)
-            check('%s %s: tensile = %.3g x %s, resolved in its own condition' % (mat, cond, uts, f['strength']),
-                  ts['condition'] == cond and abs(ts['value'] - uts * f['strength']) < 1e-3, ts)
+            check('%s %s: tensile = %.4g Pa cited (replaces %.3g x %s), resolved in its own condition' % (
+                mat, cond, cts, uts, f['strength']), ts['condition'] == cond and abs(ts['value'] - cts) < 1e-3, ts)
             for key in ('youngsModulus', 'tensileStrength'):
                 v = mv.value(M, mat, key, condition=cond)
                 check('%s %s %s reports its status (basis %s, prior %s)' % (mat, cond, key, v['basis'], v['is_prior']),
@@ -104,9 +113,13 @@ def printed_conditions():
             g = cov.evaluate(M, mat, 'linear-elastic', cond)
             check('%s %s linear-elastic is provisional and says why' % (mat, cond), g['status'] == 'provisional' and g['provisional'], g)
     asa = [r for r in M.objectTables['MaterialPropertyValue'].values() if r.material_name == 'asa']
-    check('every asa value is a prior with its basis stated (no invented citation)',
-          asa and all(r.is_prior and r.basis in ('knob', 'undetermined') and r.notes for r in asa),
-          [(r.name, r.basis, r.is_prior) for r in asa if not (r.is_prior and r.basis in ('knob', 'undetermined'))])
+    # cite-1: asa now also holds values read from named datasheets; each cited one names its URL and the date read
+    check('every asa value is a prior with its basis stated, or cited with its URL and date read (no invented citation)',
+          asa and all((r.is_prior and r.basis in ('knob', 'undetermined') and r.notes)
+                      or (r.basis == 'cited' and 'https://' in r.source and 'read 2026-11-28' in r.source and r.notes)
+                      for r in asa),
+          [(r.name, r.basis, r.is_prior) for r in asa if not (r.is_prior and r.basis in ('knob', 'undetermined'))
+           and not (r.basis == 'cited' and 'https://' in r.source)])
     check('asa resolves by its long name alias', mv.resolve(M, 'acrylonitrile-styrene-acrylate').name == 'asa')
 
 
