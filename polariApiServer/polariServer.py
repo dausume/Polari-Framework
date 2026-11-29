@@ -1478,6 +1478,8 @@ class polariServer(treeObject):
             # shopprofiles seed rows of these by name); dma-4 the route extension row; dma-6 access profiles + tool access
             MechFeatureKind, ManufacturingCapability, ManufacturingLimit, MechAssemblyOperation,
             AccessProfile, ToolAccess,
+            # beam strategy study: one study row per input revision + one kept result row per strategy
+            MechBeamStudy, MechBeamStrategyResult,
             ShapeAnchor, AnchoredOffset,
             # the Mechanical assembly app's result rows (modules/mechanical, mech-run-app-refresh / mech-run-design-check)
             MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom]

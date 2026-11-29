@@ -21,6 +21,18 @@ grid of cells. Every element of the grid is configured on its own, and each choi
 Requirements are checked before any geometry is built (`check`), so a refused configuration says which element
 breaks which rule.
 
+FLAT-PRINTABLE SLOT (Dustin 2026-11-28: "you can extend the profile rules to allow flat printable slots if they are
+feasible in the real world"; evidence: suite AI-Notes/evaluations/FLAT_PRINTABLE_SLOT_EVALUATION.md; helpers and the
+matching T-nut: mech.custom.flat_slot). Optional system value slot_lip_underside_deg (deg from the face plane): absent
+or 0 = the flat lip underside n = lip, exactly as before (no system before 2026-11-28 holds the key, so their trees,
+identities, areas and drawings are byte-identical); > 0 adds one sloped plane per side to the undercut,
+n >= lip + (|s| - w/2) tan(theta), so the cavity is the hexagon between those and the 45 deg floor flanks
+(undercut_shape: widest 2 (w/2 + (d - lip)/(1 + tan theta)), 10 mm on p20-s6 and 15 on p30-s8 at 45 deg, instead
+of the cited 12 / 16.5). Lying flat at a 45 deg limit: a top-face slot's lips become self-supporting roofs, a bed-face
+slot is the floor bridge of width w as before, but a side-face slot's upper lip still starts in mid-air (an island,
+at any angle: see flat_slot). Seeded: systems p20-s6-flat, p30-s8-flat and presets 20x20-2-flat, 30-2-flat (open
+slots on N and S only), new designs.
+
 Geometry is ONE tree of 2D primitives (half-planes, boxes, circles, CSG) prismatically extruded along +z. The same
 tree is emitted as MathShapeDefinition rows (cm, like every family), plus Matrix equation rows when asked, and is
 evaluated in numpy for section properties: area, centroid, second moments and mass per metre. Nothing is copied from
@@ -67,6 +79,20 @@ SYSTEMS = {
     'p50-s10': dict(label='50 mm pitch, slot 10', pitch_mm=50.0, slot_opening_mm=10.0, slot_lip_mm=5.5, slot_depth_mm=12.5,
                     slot_undercut_mm=20.0, bore_mm=10.2, end_tap='M12', wall_mm=3.0, tie_mm=3.0, core_radius_mm=8.0,
                     corner_radius_mm=2.0, source='slot: Misumi HFS8-5050 (S1), Rexroth 50x50 (S8); tap M12; rest: Polari design'),
+    # flat-printable slot (Dustin 2026-11-28, FLAT-PRINTABLE SLOT below): NEW designs, appended; nothing above changes.
+    # Every value as p20-s6 / p30-s8 except the 45 deg lip underside (Polari design, not a source claim).
+    'p20-s6-flat': dict(label='20 mm pitch, slot 6, flat-printable (45 deg lip underside; new design)', pitch_mm=20.0,
+                        slot_opening_mm=6.0, slot_lip_mm=2.0, slot_depth_mm=6.0, slot_undercut_mm=12.0, bore_mm=4.2,
+                        end_tap='M5', wall_mm=1.5, tie_mm=1.5, core_radius_mm=3.6, corner_radius_mm=1.0,
+                        source='as p20-s6 (slot: Misumi 5 series (S4); bore/tap: Misumi HFS5 (S4, S5)); 45 deg lip '
+                               'underside: Polari design 2026-11-28, new design (the cited undercut 12 is not reached: '
+                               'widest point 10); rest: Polari design', slot_lip_underside_deg=45.0),
+    'p30-s8-flat': dict(label='30 mm pitch, slot 8, flat-printable (45 deg lip underside; new design)', pitch_mm=30.0,
+                        slot_opening_mm=8.0, slot_lip_mm=2.0, slot_depth_mm=9.0, slot_undercut_mm=16.5, bore_mm=6.8,
+                        end_tap='M8', wall_mm=2.0, tie_mm=2.0, core_radius_mm=5.0, corner_radius_mm=1.5,
+                        source='as p30-s8 (slot: Misumi 6 series (S3), Rexroth 30x30 (S2); tap M8 (S2, S5)); 45 deg '
+                               'lip underside: Polari design 2026-11-28, new design (the cited undercut 16.5 is not '
+                               'reached: widest point 15); rest: Polari design', slot_lip_underside_deg=45.0),
 }
 
 SIDE_KINDS = {
@@ -113,6 +139,53 @@ MAX_CELLS = 8
 
 def _screw_d(sysd):
     return float(sysd['end_tap'].lstrip('M'))
+
+
+def lip_underside_deg(sysd):
+    """The system's lip-underside angle from the face plane (FLAT-PRINTABLE SLOT): 0 = flat (every system before
+    2026-11-28, which do not hold the key at all), > 0 = sloped. A missing, empty or non-numeric value is 0."""
+    try:
+        v = float((sysd or {}).get('slot_lip_underside_deg') or 0.0)
+    except (TypeError, ValueError, AttributeError):
+        return 0.0
+    return v if math.isfinite(v) else 0.0
+
+
+def undercut_shape(sysd):
+    """The slot cavity's cross-section in the face frame (n = depth from the face, s = along the face), pure.
+    Flat lips (theta 0): the undercut is W wide from n = lip down to where the 45 deg floor flanks n + |s| = d + w/2
+    cut it. Sloped lips (theta > 0): the ceiling is n = lip + (|s| - w/2) tan theta, so the cavity is the hexagon
+    between the two sloped ceilings and the two floor flanks, clipped at |s| <= W/2. Where a ceiling meets a flank,
+    lip + (s - w/2) t = d + w/2 - s  ->  s* = w/2 + (d - lip) / (1 + t); the widest point is 2 min(s*, W/2).
+    Returns the polygon (half, s >= 0, from the opening edge round to the floor centre) and the widest point."""
+    w, lip, d, W = (float(sysd[k]) for k in ('slot_opening_mm', 'slot_lip_mm', 'slot_depth_mm', 'slot_undercut_mm'))
+    theta = lip_underside_deg(sysd)
+    t = math.tan(math.radians(theta))
+    if theta <= 0:
+        s_edge = W / 2
+        n_edge = d + w / 2 - s_edge                     # where the flank meets the undercut side wall
+        half = [(w / 2, lip), (W / 2, lip), (W / 2, max(lip, n_edge)), (w / 2, d), (0.0, d)]
+        return dict(theta_deg=0.0, widest_mm=W, widest_depth_mm=[lip, max(lip, n_edge)], half_polygon=half,
+                    area_mm2=None, words='flat lip underside at n = lip; undercut %g wide' % W)
+    s_star = w / 2 + (d - lip) / (1 + t)
+    if s_star <= W / 2:
+        n_star = d + w / 2 - s_star
+        half = [(w / 2, lip), (s_star, n_star), (w / 2, d), (0.0, d)]
+        widest, at = 2 * s_star, [n_star, n_star]
+    else:
+        n1, n2 = lip + (W / 2 - w / 2) * t, d + w / 2 - W / 2
+        half = [(w / 2, lip), (W / 2, n1), (W / 2, n2), (w / 2, d), (0.0, d)]
+        widest, at = W, [n1, n2]
+    pts = [(0.0, lip)] + half                           # closed half polygon from the opening centre line
+    a = 0.0
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+        a += x0 * y1 - x1 * y0
+    return dict(theta_deg=theta, widest_mm=round(widest, 6), widest_depth_mm=[round(v, 6) for v in at],
+                half_polygon=[(round(x, 6), round(y, 6)) for x, y in half], area_mm2=round(abs(a), 6),
+                words='lip underside sloped %g deg from the face: cavity widens from the %g mm opening at depth %g to '
+                      '%.3f mm at depth %.3f, then narrows on the 45 deg floor flanks to %g at the floor (depth %g); '
+                      'the cited undercut %g is %s' % (theta, w, lip, widest, at[0], w, d, W,
+                                                     'not reached' if widest < W - 1e-9 else 'reached'))
 
 
 def core_radius(sysd, kind):
@@ -278,6 +351,10 @@ def check(spec):
             bad('slot-fits', 'side ' + k, 'The %s channel plus walls does not fit this system\'s pitch.' % v)
         if v == 'v-slot' and sysd['slot_lip_mm'] < 1.5:
             bad('v-lip', 'side ' + k, 'V-slot lead-in needs a lip of at least 1.5 mm.')
+    if 'slot_lip_underside_deg' in sysd:                 # flat-printable slot: only systems that hold the key
+        th = sysd['slot_lip_underside_deg']
+        if isinstance(th, bool) or not isinstance(th, (int, float)) or not math.isfinite(th) or not 0 <= th <= 80:
+            bad('lip-underside', 'system ' + spec['system'], 'slot_lip_underside_deg must be 0..80 deg (0 = flat).')
     for k, v in spec['boundaries'].items():
         i, j, s = k.split(',')
         di, dj = OUT[s]
@@ -386,6 +463,12 @@ def _slot_parts(fr, sysd, kind, grow=0.0):
     g = grow
     under = _and(fr.hp(1, 0, -(d + g)), fr.hp(-1, 0, lip - 0.01 - g), fr.hp(0, 1, -(W / 2 + g)), fr.hp(0, -1, -(W / 2 + g)),
                  fr.hp(1 / R2, 1 / R2, -(d + wf / 2) / R2 - g), fr.hp(1 / R2, -1 / R2, -(d + wf / 2) / R2 - g))
+    theta = lip_underside_deg(sysd)
+    if theta > 0:                                               # flat-printable slot (module doc FLAT-PRINTABLE SLOT)
+        c, sn = math.cos(math.radians(theta)), math.sin(math.radians(theta))
+        # lip underside n >= lip + (|s| - w/2) tan(theta), one sloped plane per side, unit normal (-cos, +-sin)
+        under = _and(*under[1], fr.hp(-c, sn, c * (lip - 0.01) - sn * w / 2 - g),
+                     fr.hp(-c, -sn, c * (lip - 0.01) - sn * w / 2 - g))
     parts = [under]
     style = SIDE_KINDS[kind]['opening']
     if style == 'straight':
@@ -423,6 +506,10 @@ def profile_tree(spec, system=None):
             entry = dict(id='slot-' + key.replace(',', '-'), cell=[i, j], side=s, kind=kind, face_centre_mm=face,
                          outward=list(OUT[s]), opening_mm=sysd['slot_opening_mm'] if SIDE_KINDS[kind]['slotted'] else 0.0,
                          depth_mm=sysd['slot_depth_mm'], undercut_mm=sysd['slot_undercut_mm'])
+            if lip_underside_deg(sysd) > 0:              # only on sloped systems, so flat profiles are unchanged
+                shape = undercut_shape(sysd)
+                entry.update(lip_underside_deg=shape['theta_deg'], undercut_widest_mm=shape['widest_mm'],
+                             undercut_widest_depth_mm=shape['widest_depth_mm'])
             (features['slots'] if SIDE_KINDS[kind]['slotted'] else features['channels']).append(entry)
     # pockets
     pockets = []
@@ -793,6 +880,13 @@ def presets():
     out['45x45-4'] = dict(label='45x45, four open slots (slot 10)', spec=default_spec('p45-s10'), like='45 series layout')
     out['50x50-4'] = dict(label='50x50, four open slots (slot 10)', spec=default_spec('p50-s10'), like='50 series layout')
     out['40x40-4-s10'] = dict(label='40x40, four open slots (slot 10)', spec=default_spec('p40-s10'), like='Misumi HFS8-4040 layout')
+    # flat-printable slot (FLAT-PRINTABLE SLOT): NEW designs, appended. Open sloped t-slots on N and S only (the bed and
+    # top faces when the beam lies on S or N), covered channels on E and W: the layout that prints lying flat.
+    for key, system, label in (('20x20-2-flat', 'p20-s6-flat', '20x20, two opposite flat-printable slots (new design)'),
+                               ('30-2-flat', 'p30-s8-flat', '30x30, two opposite flat-printable slots (new design)')):
+        out[key] = dict(label=label, spec=_sides(default_spec(system), lambda i, j, s: 't-slot' if s in 'NS' else
+                                                 'covered-slot'),
+                        like='two opposite open slots (as 30-2-opposite), 45 deg lip undersides: a Polari design')
     for v in out.values():
         v['spec'] = normalize(v['spec'])
     return out

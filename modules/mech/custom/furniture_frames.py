@@ -35,6 +35,9 @@ the three beams, every beam end is screw + key, and the frame is one rigid group
 flush with the outer faces, so the beam lengths are the same formula. The default stays 'two-way', and 'corner' is
 only added to the hashed parameters when it is not the default, so every earlier assembly name is unchanged.
 
+profile='' (flat-printable slot, 2026-11-28; corner='bracket' only): another one-cell P x P lattice profile row by name
+(e.g. a 45 deg lip-underside profile, custom/flat_slot), instead of the PROFILES preset; hashed only when given.
+
 corner='bracket' (Dustin 2026-11-28: both corner options, "so we have two structural options") is the other layout:
 posts full height, rails butting into the post faces, one L bracket per rail end with screws into T-nuts in the
 slots. Its beam lengths, bracket choice, T-nut fit and joints are custom/frame_brackets.py (module doc there); the
@@ -163,7 +166,7 @@ def _num(v, name):
 
 def open_frame(manager, width_mm=400, depth_mm=300, height_mm=350, profile_mm=30, kind='frame', beam_material='',
                cube_variant='', corner='two-way', bracket_variant='', tnut_variant='', screws_per_leg=2,
-               bracket_tab_mm=0, bracket_material='pla', **_):
+               bracket_tab_mm=0, bracket_material='pla', profile='', **_):
     from mech.custom.part_source import part_from_source
     from mech.objects.assembly._shared import ASSEMBLY_KINDS
     try:
@@ -187,8 +190,19 @@ def open_frame(manager, width_mm=400, depth_mm=300, height_mm=350, profile_mm=30
         base = dict(generator=GENERATOR, generator_version=VERSION, width_mm=W, depth_mm=D, height_mm=H, profile_mm=P,
                     kind=kind_used, beam_material=beam_material or '', cube_variant='')
         notes = [] if kind_used == kind else ['kind %r is not an assembly kind; it became generic' % kind]
+        use = PROFILES[P][0]
+        if profile:                 # flat-printable slot: another square P profile (hashed only when given)
+            prow = next((r for r in _all(manager, 'MechExtrusionProfile') if _g(r, 'name') == profile), None)
+            sysrow = prow is not None and next((r for r in _all(manager, 'MechExtrusionSystem')
+                                                if _g(r, 'name') == _g(prow, 'system_ref')), None)
+            spec = json.loads(_g(prow, 'spec_json') or '{}') if prow is not None else {}
+            if prow is None or not sysrow or float(_g(sysrow, 'pitch_mm') or 0) != P or \
+                    (spec.get('nx'), spec.get('ny')) != (1, 1):
+                return dict(ok=False, error='profile %r is not a loaded one-cell %d mm lattice profile' % (profile, P),
+                            suggestion=dict(knob='profile'))
+            use, base['profile'] = profile, profile
         return frame_brackets.bracket_frame(
-            manager, W, D, H, P, PROFILES[P][0], kind_used, kind, beam_material, base, _beam_row, part_from_source,
+            manager, W, D, H, P, use, kind_used, kind, beam_material, base, _beam_row, part_from_source,
             bracket_variant=bracket_variant, tnut_variant=tnut_variant, screws_per_leg=screws_per_leg,
             bracket_tab_mm=bracket_tab_mm, bracket_material=bracket_material, generator=GENERATOR, version=VERSION,
             prov=PROV, beam_r=BEAM_R, notes=notes)

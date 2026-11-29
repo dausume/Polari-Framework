@@ -42,7 +42,11 @@ height <= depth - lip; stem height <= lip; and the body's bounding-box corner un
 extrusion_lattice._slot_parts, whose floor is as wide as the opening: lip + thickness + width/2 <= depth + opening/2,
 since the rows record no chamfer or rounding of the body). When no T-nut fits, every bracket screw position is written
 as an INVALID joint with the reason (no screw, no nut placed), exactly as the generator does for an unfastenable beam
-end, and the result lists what is missing. A sliding nut goes in from a beam end: the rail nuts must be in the rail
+end, and the result lists what is missing. For a sloped slot (system slot_lip_underside_deg > 0, flat-printable slot) a flat-shouldered catalogue nut is refused
+(it would touch each lip on an edge), and a nut of the recipe family tslot-nut-sloped (custom/flat_slot, a new design
+with a captive ISO 4035 nut) is checked by flat_slot.fit: body section inside the hexagonal cavity with its clearance,
+45 deg shoulders = the lip angle, stem in the opening, pocket walls; the screw must then reach the captive nut's
+bottom (screw_min_depth_mm). A sliding nut goes in from a beam end: the rail nuts must be in the rail
 before the rail is fitted between two posts; the post nuts go in from the post's open bottom or top end.
 """
 import json
@@ -59,7 +63,7 @@ HEAD_GAP_MM = 0.5
 END_MARGIN_MM = 1.0
 TAB_CLEARANCE_MM = 0.4
 CATALOGUE_BRACKET_FAMILIES = ('bracket-corner', 'bracket-inner')
-TNUT_FAMILIES = ('tnut-sliding', 'tnut-hammer')
+TNUT_FAMILIES = ('tnut-sliding', 'tnut-hammer', 'tslot-nut-sloped')   # + the flat-printable slot's recipe nut (flat_slot)
 
 
 def _jl(row, key, default):
@@ -84,7 +88,14 @@ def system_row(manager, name):
         return None
     keys = ('name', 'pitch_mm', 'slot_opening_mm', 'slot_lip_mm', 'slot_depth_mm', 'slot_undercut_mm',
             'corner_radius_mm', 'end_tap')
-    return {k: (_g(row, k) if k in ('name', 'end_tap') else float(_g(row, k))) for k in keys}
+    out = {k: (_g(row, k) if k in ('name', 'end_tap') else float(_g(row, k))) for k in keys}
+    try:                                                 # flat-printable slot: only a row that slopes its lips
+        theta = float(_g(row, 'slot_lip_underside_deg') or 0.0)
+    except (TypeError, ValueError):
+        theta = 0.0
+    if theta > 0:
+        out['slot_lip_underside_deg'] = theta
+    return out
 
 
 def slot_threads_key(sysd):
@@ -92,10 +103,41 @@ def slot_threads_key(sysd):
     return 'slot-B%g/%g' % (sysd['slot_opening_mm'], sysd['pitch_mm'])
 
 
+def _sloped_tnut_fit(nut, d, sysd):
+    """tnut_fit for the flat-printable slot's recipe nut (family tslot-nut-sloped): the body section against the
+    sloped cavity (flat_slot.fit), the thread against SLOT_THREADS; the screw must reach through the captive nut."""
+    from mech.custom import flat_slot
+    from mech.custom.fit_checks import SLOT_THREADS
+    from mech.custom.parametric_parts import SLOPED_NUT_DIMS
+    p = {k: float(d[k]) for k in SLOPED_NUT_DIMS}
+    thread = 'M%g' % p['screw_d_mm']
+    problems = []
+    allowed = SLOT_THREADS.get(slot_threads_key(sysd))
+    if allowed is None:
+        problems.append('%s is not in fit_checks.SLOT_THREADS: the thread is unassessed' % slot_threads_key(sysd))
+    elif thread not in allowed:
+        problems.append('thread %s: the %s slot takes %s (fit_checks.SLOT_THREADS)' % (
+            thread, slot_threads_key(sysd), ', '.join(allowed)))
+    geo, words = flat_slot.fit(p, sysd)
+    problems += geo
+    bottom = p['nut_top_mm'] + p['nut_height_mm']
+    lip = sysd['slot_lip_mm']
+    return dict(variant=_g(nut, 'name'), thread=thread, ok=not problems, problems=problems,
+                insertion='slide (from a beam end: the body is wider than the opening both ways)',
+                stem_mm=p['stem_height_mm'], body_mm=[round(2 * flat_slot.body_polygon(p)['shoulder_end'][0], 6),
+                                                     round(bottom - lip, 6)],
+                flank_mm=dict(min_clearance=words['min_clearance_mm'], clearance=p['clearance_mm']),
+                length_mm=p['length_mm'], thread_depth_mm=p['nut_height_mm'],
+                screw_min_depth_mm=bottom, bearing_area_mm2=words['bearing_area_mm2'],
+                shoulder_deg=p['shoulder_deg'], captive_nut_af_mm=p['nut_af_mm'])
+
+
 def tnut_fit(nut, sysd):
     """-> {variant, thread, ok, problems, insertion, stem_mm, ...}: one T-nut row against one lattice slot."""
     from mech.custom.fit_checks import SLOT_THREADS
     d = _jl(nut, 'dims_json', {})
+    if 'shoulder_deg' in d:                              # the flat-printable slot's recipe nut
+        return _sloped_tnut_fit(nut, d, sysd)
     ax = _jl(nut, 'axis_values_json', {})
     w, lip, depth, under = (sysd['slot_opening_mm'], sysd['slot_lip_mm'], sysd['slot_depth_mm'],
                             sysd['slot_undercut_mm'])
@@ -124,6 +166,11 @@ def tnut_fit(nut, sysd):
         problems.append('body corner hits the 45 deg undercut flank: lip + thickness + width/2 = %g + %g + %g = %g > '
                         'depth + opening/2 = %g + %g = %g (the row records no chamfer or rounding, so its bounding box '
                         'is checked)' % (lip, body_h, body_w / 2, round(corner, 6), depth, w / 2, limit))
+    theta = float(sysd.get('slot_lip_underside_deg') or 0.0)
+    if theta > 0:                                        # a flat-shouldered catalogue nut in a sloped slot
+        problems.append('the slot lip underside slopes %g deg: this flat-shouldered body would touch each lip only '
+                        'along an edge (no bearing face); it needs %g deg shoulders (family tslot-nut-sloped)' % (
+                            theta, theta))
     return dict(variant=_g(nut, 'name'), thread=thread, ok=not problems, problems=problems,
                 insertion=ax.get('insertion', 'undetermined'), stem_mm=stem_h, body_mm=[body_w, body_h],
                 flank_mm=dict(corner=round(corner, 6), limit=limit),
@@ -135,7 +182,8 @@ def tnut_candidates(manager, sysd):
     threads first)."""
     out = [tnut_fit(v, sysd) for v in _all(manager, 'MechPartVariant')
            if _g(v, 'family_ref') in TNUT_FAMILIES
-           and abs(float(_jl(v, 'dims_json', {}).get('slot_w', -1)) - sysd['slot_opening_mm']) < 1e-9]
+           and abs(float(_jl(v, 'dims_json', {}).get('slot_w', _jl(v, 'dims_json', {}).get('slot_opening_mm', -1)))
+                   - sysd['slot_opening_mm']) < 1e-9]
     return sorted(out, key=lambda c: (not c['ok'], -float(c['thread'][1:]), c['variant']))
 
 
@@ -382,7 +430,7 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
         fasten_problems.append('T-nut %s does not fit the %s slot: %s' % (nut['variant'], series,
                                                                           '; '.join(nut['problems'])))
     else:
-        lo, hi = t + lip + nut['body_mm'][1], t + depth
+        lo, hi = t + nut.get('screw_min_depth_mm', lip + nut['body_mm'][1]), t + depth
         L = next((x for x in head['lengths'] if lo - 1e-9 <= x <= hi + 1e-9), None)
         if L is None:
             fasten_problems.append('no ISO 7380-1 %s length in [t + lip + nut thickness, t + depth] = [%g, %g] '

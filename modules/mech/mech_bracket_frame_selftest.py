@@ -103,9 +103,10 @@ check('mech_analysis_seed is untouched: still 9 analyses, not the comparison',
       len(SEED_MECH_ANALYSES) == 9 and not any(a['name'] == 'mech-frame-corner-comparison' for a in SEED_MECH_ANALYSES))
 
 print('\n== the corner-bracket recipe (parametric_parts, a new design) ==')
-check('family_schemas: corner-bracket appended after shelf-bracket (8 earlier + 1 = 9)',
-      [s['id'] for s in pp.family_schemas()][-3:] == ['panel', 'shelf-bracket', 'corner-bracket']
-      and len(pp.family_schemas()) == 9 and pp.FAMILY_GENERATORS['corner-bracket'] == 'compact-corner-bracket-1')
+check('family_schemas: corner-bracket appended after shelf-bracket (8 earlier + 1 = 9), then the flat-printable '
+      'slot\'s tslot-nut-sloped (9 + 1 = 10)',
+      [s['id'] for s in pp.family_schemas()][-4:] == ['panel', 'shelf-bracket', 'corner-bracket', 'tslot-nut-sloped']
+      and len(pp.family_schemas()) == 10 and pp.FAMILY_GENERATORS['corner-bracket'] == 'compact-corner-bracket-1')
 sys30 = dict(SYSTEMS['p30-s8'], name='p30-s8')
 sys20 = dict(SYSTEMS['p20-s6'], name='p20-s6')
 h6, h5 = fb.screw_head(m, 'M6'), fb.screw_head(m, 'M5')

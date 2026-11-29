@@ -30,6 +30,10 @@ def generation_plan(recipe):
         elif row['family']=='csg':
             csg=json.loads(row['csg_json'])
             nodes.append(dict(id=row['name'],kind='csg',op=csg['op'],children=csg['shapes']))
+        elif row['family']=='quadric':
+            # flat-printable slot T-nut (tslot-nut-sloped): a plane half-space, material where p^T Q p <= 0 (cm).
+            # Carried in the plan as data; the CAD worker's support for it is NOT claimed (it builds families by hand).
+            nodes.append(dict(id=row['name'],kind='half-space',quadric=json.loads(row['quadric_matrix_json'])))
         else:
             raise ValueError('Unsupported native generation shape family')
     return dict(schema=PLAN_SCHEMA,units=compiled['shape_units'],nodes=nodes,root=compiled['shape_ref'],

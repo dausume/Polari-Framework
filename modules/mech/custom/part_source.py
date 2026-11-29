@@ -142,15 +142,19 @@ def _from_beam(manager, name):
                       'area_mm2': -1}, dof_free=('tx', 'ty', 'rz'), notes='beam start face; the part datum is its centre'),
              _feature(v, 'end:end', 'face', 'plane', 'plane', (0, 0, L), (0, 0, 1), dims={'normal': [0, 0, 1],
                       'area_mm2': -1}, dof_free=('tx', 'ty', 'rz'), notes='beam end face')]
+    sloped = {}
+    if el.lip_underside_deg(sysd) > 0:          # flat-printable slot: only on sloped systems (flat rows unchanged)
+        sh = el.undercut_shape(sysd)
+        sloped = {'lip_underside_deg': sh['theta_deg'], 'inner_width_effective': sh['widest_mm']}
     for r in a['slot_runs']:                    # one channel per continuous run of one open slot
         i, j, s = r['side'].split(',')
         ox, oy = el.OUT[s]
         cx, cy = x0 + (int(i) + 0.5) * p + ox * p / 2, y0 + (int(j) + 0.5) * p + oy * p / 2
         feats.append(_feature(v, 'slot:%s:%g' % (r['side'], r['start_mm']), 'slot', key, 'channel',
                               (cx, cy, r['start_mm']), (0, 0, 1), extent=r['end_mm'] - r['start_mm'],
-                              dims={'opening': sysd['slot_opening_mm'], 'depth': sysd['slot_depth_mm'],
-                                    'inner_width': sysd['slot_undercut_mm'], 'side_kind': r['kind'],
-                                    'outward': [ox, oy, 0], 'ends': r['ends']},
+                              dims=dict({'opening': sysd['slot_opening_mm'], 'depth': sysd['slot_depth_mm'],
+                                         'inner_width': sysd['slot_undercut_mm'], 'side_kind': r['kind'],
+                                         'outward': [ox, oy, 0], 'ends': r['ends']}, **sloped),
                               dof_free=('tz',), notes='slot run %g..%g mm, %s' % (r['start_mm'], r['end_mm'], r['ends'])))
     for where, z, ax in (('start', 0.0, -1), ('end', L, 1)):
         for b in a['end_bores'][where]:

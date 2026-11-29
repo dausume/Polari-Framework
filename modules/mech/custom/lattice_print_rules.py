@@ -73,6 +73,12 @@ cantilever of the slot depth (6 mm on p20-s6, mech_lattice_rules_selftest). What
   3. consequences to state on the row: the undercut is no longer W; its widest point is d + w - lip (10 mm on p20-s6
      instead of 12) at depth (d + lip) / 2, and a flat-shouldered T-nut would bear only on the lip edge, so the nut
      needs 45 deg shoulders and a width <= that widest point (no nut drawing in the tables: no source yet).
+UPDATE 2026-11-28 (Dustin: "extend the profile rules to allow flat printable slots if they are feasible in the real
+world"): item 1 is now the system value slot_lip_underside_deg (extrusion_lattice FLAT-PRINTABLE SLOT; system_values
+carries it only when > 0). Result: top-face lips pass at 45 deg; side-face upper lips stay islands at ANY angle (the
+lip's lowest point has air outside and the opening-to-undercut passage inside), so a profile prints lying flat only
+with open slots on the bed and top faces: seeded presets 20x20-2-flat, 30-2-flat (custom/flat_slot,
+mech_flat_slot_selftest, AI-Notes/evaluations/FLAT_PRINTABLE_SLOT_EVALUATION.md).
 Also found: with smooth sides instead of slots, the x-tie pockets meet the wall in flat ceilings (14.9 mm on 2020,
 23 mm on 3030 lying on S), so a flat-printable section needs its pockets checked too.
 
@@ -129,6 +135,11 @@ def system_values(row):
     for k in GEOMETRY_KEYS + ('corner_radius_mm',):
         if _num(sysd.get(k)) is not None:
             sysd[k] = float(sysd[k])
+    # flat-printable slot (extrusion_lattice FLAT-PRINTABLE SLOT): carried only when the row slopes its lips, so a
+    # flat-lip row gives exactly the dict it gave before
+    theta = _num(_g(row, 'slot_lip_underside_deg'))
+    if theta is not None and theta > 0:
+        sysd['slot_lip_underside_deg'] = theta
     return sysd, missing
 
 

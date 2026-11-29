@@ -102,7 +102,9 @@
    "objects/route/_shared",
    "objects/access/AccessProfile",
    "objects/access/ToolAccess",
-   "objects/access/_shared"
+   "objects/access/_shared",
+   "objects/study/MechBeamStudy",
+   "objects/study/MechBeamStrategyResult"
   ],
   "basis": [
    "mech_catalog_basis",
@@ -115,7 +117,8 @@
    "mech_extrusion_basis",
    "mech_capability_basis",
    "mech_route_basis",
-   "mech_access_basis"
+   "mech_access_basis",
+   "mech_study_basis"
   ],
   "api": [
    "parametric_api",
@@ -143,7 +146,8 @@
    "mech_furniture_seed",
    "mech_lattice_rules_seed",
    "mech_beam_split_seed",
-   "mech_frame_corner_seed"
+   "mech_frame_corner_seed",
+   "mech_beam_strategy_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
@@ -183,7 +187,9 @@
    "mech_beam_split_selftest",
    "mech_bracket_frame_selftest",
    "mech_fastening_selftest",
-   "mech_contact_selftest"
+   "mech_contact_selftest",
+   "mech_beam_strategy_selftest",
+   "mech_flat_slot_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -317,7 +323,12 @@
    "custom/lattice_print_rules",
    "custom/beam_split",
    "custom/fastening",
-   "custom/contact_forces"
+   "custom/contact_forces",
+   "custom/beam_mechanics",
+   "custom/beam_strategy_study",
+   "custom/flat_slot",
+   "custom/freecad/flat_slot_probe",
+   "custom/families/flat_slot_probe"
   ],
   "endpoints": [
    "mech_endpoints"
@@ -386,7 +397,9 @@
   "ManufacturingLimit",
   "MechAssemblyOperation",
   "AccessProfile",
-  "ToolAccess"
+  "ToolAccess",
+  "MechBeamStudy",
+  "MechBeamStrategyResult"
  ],
  "imports": [
   [
@@ -634,6 +647,20 @@
     "SEED_FRAME_CORNER_ANALYSES",
     "SEED_FRAME_CORNER_SOLUTIONS"
    ]
+  ],
+  [
+   "mech.mech_study_basis",
+   [
+    "MechBeamStudy",
+    "MechBeamStrategyResult"
+   ]
+  ],
+  [
+   "mech.mech_beam_strategy_seed",
+   [
+    "SEED_BEAM_STRATEGY_ANALYSES",
+    "SEED_BEAM_STRATEGY_SOLUTIONS"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
@@ -674,7 +701,9 @@
   "mech_beam_split_selftest",
   "mech_bracket_frame_selftest",
   "mech_fastening_selftest",
-  "mech_contact_selftest"
+  "mech_contact_selftest",
+  "mech_beam_strategy_selftest",
+  "mech_flat_slot_selftest"
  ],
  "security": {
   "profile": "web-app",

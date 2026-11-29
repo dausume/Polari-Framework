@@ -129,8 +129,9 @@ def regions(res, kind):
 
 
 print('== the seeded profiles ==')
-check('mech-extrusion-refresh wrote 16 presets, all valid, including 20x20-4 on p20-s6',
-      refreshed['presets'] == 16 and refreshed['valid'] == 16
+check('mech-extrusion-refresh wrote 18 presets (16 + the 2 flat-printable-slot presets 20x20-2-flat and 30-2-flat), '
+      'all valid, including 20x20-4 on p20-s6',
+      refreshed['presets'] == 18 and refreshed['valid'] == 18
       and m.objectTables['MechExtrusionProfile']['20x20-4']['system_ref'] == 'p20-s6')
 
 print('== a 0.6 mm tie on a 0.4 mm nozzle at multiple 2 refuses ==')

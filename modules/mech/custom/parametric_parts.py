@@ -26,7 +26,15 @@ FAMILY_GENERATORS = {
     'shelf-bracket': 'compact-shelf-bracket-1',
     # bracket corner (EMBEDDED_PLAN_SET_REVIEW_R1 §8, Dustin 2026-11-28): appended; nothing above changes.
     'corner-bracket': 'compact-corner-bracket-1',
+    # flat-printable slot (Dustin 2026-11-28, custom/flat_slot): appended; nothing above changes.
+    'tslot-nut-sloped': 'compact-tslot-nut-sloped-1',
 }
+#: tslot-nut-sloped parameters, in order (all strictly positive); see custom/flat_slot (module doc, nut_design).
+SLOPED_NUT_DIMS = ['slot_opening_mm', 'slot_lip_mm', 'slot_depth_mm', 'slot_undercut_mm', 'shoulder_deg', 'clearance_mm',
+                   'stem_height_mm', 'length_mm', 'screw_d_mm', 'hole_diameter_mm', 'nut_af_mm', 'nut_height_mm',
+                   'nut_top_mm', 'wall_mm']
+#: its default: the 30 mm flat-printable slot (p30-s8-flat) with a captive ISO 4035 M5 thin nut (flat_slot.nut_design)
+SLOPED_NUT_DEFAULT = [8.0, 2.0, 9.0, 16.5, 45.0, 0.2, 1.5, 11.5, 5.0, 5.5, 8.2, 2.8, 4.2, 0.8]
 #: corner-bracket parameters that may be 0 (no alignment tab); every other dimension is strictly positive.
 CORNER_BRACKET_OPTIONAL = ('tab_width_mm', 'tab_depth_mm')
 #: Panel edge interfaces (mount faces): id -> (outward axis, which half-size it sits at). Reserved as hole ids.
@@ -97,7 +105,37 @@ def family_schemas():
             'Station i = first hole + i × pitch. Edited designs are not source-qualified.'],
         frame=rail['frame'],qualification='Full native rail; carriage mechanics, fit and physical qualification are separate.'))
     result.extend(_furniture_schemas())
+    result.append(_sloped_nut_schema())
     return result
+
+
+def _sloped_nut_schema():
+    """flat-printable slot: the sloped-shoulder T-nut with a captive hex nut (custom/flat_slot, a NEW design)."""
+    props = {d: dict(_number_schema(d.replace('_mm', '').replace('_deg', ' (deg)').replace('_', ' ').capitalize()
+                                    + (' (mm)' if d.endswith('_mm') else ''))) for d in SLOPED_NUT_DIMS}
+    props['shoulder_deg'].update(minimum=1, maximum=80)
+    return dict(id='tslot-nut-sloped', title='Sloped-shoulder T-nut for a flat-printable slot (captive hex nut; new design)',
+                generator=FAMILY_GENERATORS['tslot-nut-sloped'],
+                schema=dict(type='object', additionalProperties=False,
+                            required=['schema', 'family', 'units', 'parameters', 'features'], properties={
+                                'schema': dict(const=SCHEMA), 'family': dict(const='tslot-nut-sloped'),
+                                'units': dict(const='mm'),
+                                'parameters': dict(type='object', additionalProperties=False, required=SLOPED_NUT_DIMS,
+                                                   properties=props),
+                                'features': dict(type='array', maxItems=0)}),
+                default=dict(schema=SCHEMA, family='tslot-nut-sloped', units='mm',
+                             parameters=dict(zip(SLOPED_NUT_DIMS, SLOPED_NUT_DEFAULT)), features=[]),
+                constraints=['Shoulders = the slot lip underside offset by the clearance (bearing faces); the stem sits in '
+                             'the opening; the body bottom is the captive nut bottom (nut_top + nut height).',
+                             'Stem top below the face (stem height < lip); clearance hole leaves 0.01 mm to the stem '
+                             'side; the hexagonal pocket (across flats nut_af, corners along the length) keeps wall_mm '
+                             'each side over its height and fits the length with wall_mm at each corner.',
+                             'No added features in v1. A new Polari design, never a source claim; slot fit is '
+                             'frame_brackets.tnut_fit (flat_slot.fit).'],
+                frame='x across the slot, y along it (centred, -length/2..length/2), z out of the beam: z = lip - depth, '
+                      'so z = 0 is the lip-underside plane at the opening edge and the stem top is at z = stem height. '
+                      'Screw axis z through x = y = 0; pocket open at the bottom face.',
+                qualification='Ideal sharp geometry; no manufacturing tolerance or physical qualification.')
 
 
 def _furniture_schemas():
@@ -184,6 +222,9 @@ def closed_form_volume(recipe):
     if fam == 'shelf-bracket':
         t, w, d = p['thickness_mm'], p['width_mm'], p['hole_diameter_mm']
         return t * (w * (p['leg_a_mm'] + p['leg_b_mm'] - t) - 4 * math.pi / 4 * d ** 2)
+    if fam == 'tslot-nut-sloped':                    # flat_slot.nut_volume (the formula is in its doc)
+        from mech.custom.flat_slot import nut_volume
+        return nut_volume(p)
     if fam == 'corner-bracket':
         t, w, d, a, b = p['thickness_mm'], p['width_mm'], p['hole_diameter_mm'], p['leg_a_mm'], p['leg_b_mm']
         td, tw = p['tab_depth_mm'], p['tab_width_mm'] if p['tab_depth_mm'] > 0 else 0.0
@@ -287,6 +328,10 @@ def normalize(recipe):
             raise ValueError('A tab must be wider than the hole + 0.02 mm and narrower than the bracket - 0.02 mm')
         if td == 0:
             p['tab_width_mm'] = 0.0                  # no tab: its width means nothing, keep one identity
+    elif recipe['family']=='tslot-nut-sloped':
+        if fs:
+            raise ValueError('Sloped T-nut has no added features in v1')
+        _sloped_nut_check(p)
     else:
         reserved = {'bottom','top','axis'} | (set(PANEL_EDGES) if recipe['family']=='panel' else set())
         for f in fs:
@@ -305,6 +350,85 @@ def normalize(recipe):
                 raise ValueError('Holes cannot overlap or touch')
             features.append(h)
     return dict(schema=SCHEMA, family=recipe['family'], units='mm', parameters=p, features=sorted(features,key=lambda f:f['id']))
+
+
+def _sloped_nut_check(p):
+    from mech.custom import flat_slot
+    w, lip, d = p['slot_opening_mm'], p['slot_lip_mm'], p['slot_depth_mm']
+    if not 1 <= p['shoulder_deg'] <= 80:
+        raise ValueError('Shoulder angle must be 1 to 80 deg')
+    if d - lip < 2 * MIN_DIMENSION_MM:
+        raise ValueError('Slot depth must exceed the lip')
+    if p['stem_height_mm'] > lip - MIN_DIMENSION_MM:
+        raise ValueError('Stem must stay below the face (stem height < lip)')
+    if w / 2 - p['clearance_mm'] - p['hole_diameter_mm'] / 2 < MIN_DIMENSION_MM:
+        raise ValueError('Clearance hole must leave 0.01 mm to the stem side')
+    if p['nut_af_mm'] - p['hole_diameter_mm'] < 2 * MIN_DIMENSION_MM:
+        raise ValueError('Pocket must be wider than the clearance hole')
+    if p['nut_top_mm'] - (lip - p['stem_height_mm']) < MIN_DIMENSION_MM or p['nut_top_mm'] < lip:
+        raise ValueError('Pocket top must lie below the stem top and the lip')
+    if p['nut_top_mm'] + p['nut_height_mm'] > d - p['clearance_mm'] + 1e-9:
+        raise ValueError('Body bottom (pocket bottom) must keep the clearance to the slot floor')
+    for n in (p['nut_top_mm'], p['nut_top_mm'] + p['nut_height_mm']):
+        if flat_slot.half_width(p, n) - p['nut_af_mm'] / 2 < p['wall_mm'] - 1e-9:
+            raise ValueError('Pocket must keep wall_mm each side over its height (depth %g)' % n)
+    if 2 * p['nut_af_mm'] / math.sqrt(3) + 2 * p['wall_mm'] > p['length_mm'] + 1e-9:
+        raise ValueError('Pocket corners must keep wall_mm to the nut ends (length >= 2 s / sqrt 3 + 2 wall)')
+
+
+def _sloped_nut_rows(p, name, primitive, rows):
+    """MathShape rows (cm) of the sloped T-nut in its recipe frame (family schema `frame`): quadric half-spaces like
+    extrusion_lattice, boxes and cylinders. Returns (shape_ref of the body before the final difference row, bounds)."""
+    from mech.custom import flat_slot
+    w, lip, d, W = p['slot_opening_mm'], p['slot_lip_mm'], p['slot_depth_mm'], p['slot_undercut_mm']
+    th, c, L = p['shoulder_deg'], p['clearance_mm'], p['length_mm']
+    t, co = math.tan(math.radians(th)), math.cos(math.radians(th))
+    poly = flat_slot.body_polygon(p)
+    n_top, n_bot, xs = poly['top'], poly['bottom'], poly['stem_side']
+    xmax = max(x for x, _n in poly['half'])
+    bounds = [[-xmax / 10, xmax / 10], [-L / 20, L / 20], [(lip - n_bot) / 10, (lip - n_top) / 10]]
+    count = [0]
+
+    def plane(nx, ny, nz, dd):                       # material where nx x + ny y + nz z + dd <= 0 (mm); row in cm
+        k = math.sqrt(nx * nx + ny * ny + nz * nz)
+        nx, ny, nz, dd = nx / k, ny / k, nz / k, dd / k
+        m = [0.0] * 16
+        m[3] = m[12] = nx / 2
+        m[7] = m[13] = ny / 2
+        m[11] = m[14] = nz / 2
+        m[15] = dd / 10
+        count[0] += 1
+        nm = '%s-hp-%02d' % (name, count[0])
+        rows.append(dict(name=nm, family='quadric', quadric_matrix_json=canonical_json(m), parameters_json='{}',
+                         bounds_json=canonical_json(bounds), provenance_id=FAMILY_GENERATORS['tslot-nut-sloped']))
+        return nm
+
+    def csg(suffix, op, kids):
+        nm = name + '-' + suffix
+        rows.append(dict(name=nm, family='csg', csg_json=canonical_json(dict(op=op, shapes=kids)), parameters_json='{}',
+                         bounds_json=canonical_json(bounds), provenance_id=FAMILY_GENERATORS['tslot-nut-sloped']))
+        return nm
+    stem = primitive('stem', 'box', dict(size=[2 * xs / 10, L / 10, (n_bot - n_top) / 10],
+                                         center=[0, 0, (lip - (n_top + n_bot) / 2) / 10]))
+    r2 = math.sqrt(2)
+    lower = csg('lower', 'intersection', [
+        plane(t, 0, 1, c / co - w / 2 * t), plane(-t, 0, 1, c / co - w / 2 * t),          # shoulders (the lips + c)
+        plane(1, 0, -1, lip - d - w / 2 + c * r2), plane(-1, 0, -1, lip - d - w / 2 + c * r2),   # floor flanks + c
+        plane(1, 0, 0, -(W / 2 - c)), plane(-1, 0, 0, -(W / 2 - c)),                   # undercut sides + c
+        plane(0, 0, 1, 0.0), plane(0, 0, -1, lip - n_bot)])                             # lip plane, body bottom
+    slab = primitive('length', 'box', dict(size=[2 * xmax / 10 + 0.2, L / 10, (n_bot - n_top) / 10 + 0.2],
+                                           center=[0, 0, (lip - (n_top + n_bot) / 2) / 10]))
+    body = csg('body', 'intersection', [csg('section', 'union', [stem, lower]), slab])
+    hole = primitive('feature-hole', 'cylinder', dict(radius=p['hole_diameter_mm'] / 20, height=(n_bot - n_top) / 10 + 0.2,
+                                                      axis='z', center=[0, 0, (lip - (n_top + n_bot) / 2) / 10]))
+    s2, s3 = p['nut_af_mm'] / 2, math.sqrt(3) / 2
+    zt, zb = lip - p['nut_top_mm'], lip - n_bot - 0.1      # pocket from its top down through the open bottom face
+    pz = primitive('pocket-z', 'box', dict(size=[2 * s2 / 10 + 0.2, 4 * s2 / 10 + 0.2, (zt - zb) / 10],
+                                           center=[0, 0, (zt + zb) / 20]))
+    pocket = csg('feature-pocket', 'intersection', [
+        plane(1, 0, 0, -s2), plane(-1, 0, 0, -s2), plane(0.5, s3, 0, -s2), plane(-0.5, -s3, 0, -s2),
+        plane(-0.5, s3, 0, -s2), plane(0.5, -s3, 0, -s2), pz])
+    return body, [hole, pocket], bounds
 
 
 def canonical_json(value):
@@ -418,6 +542,20 @@ def compile_recipe(recipe):
                                    depth_mm=td,length_mm=a))
             interfaces.append(dict(id='tab-b',kind='slot-key',origin_mm=[0,b/2,-td/2],axis=[0,0,-1],width_mm=tw,
                                    depth_mm=td,length_mm=b))
+    elif recipe['family']=='tslot-nut-sloped':
+        from mech.custom import flat_slot
+        base,holes,bounds=_sloped_nut_rows(p,name,primitive,rows)
+        poly=flat_slot.body_polygon(p); lip=p['slot_lip_mm']
+        xb,nb=poly['shoulder_end']; xs,ys=poly['stem_side'],poly['shoulder_start']
+        k=math.hypot(math.tan(math.radians(p['shoulder_deg'])),1.0)
+        nrm=[math.tan(math.radians(p['shoulder_deg']))/k,0.0,1.0/k]
+        interfaces=[dict(id='stem-top',kind='plane',origin_mm=[0,0,lip-poly['top']],axis=[0,0,1]),
+                    dict(id='shoulder-a',kind='plane',origin_mm=[(xs+xb)/2,0,lip-(ys+nb)/2],axis=nrm,
+                         bearing_area_mm2=round(flat_slot.bearing_area(p)/2,6)),
+                    dict(id='shoulder-b',kind='plane',origin_mm=[-(xs+xb)/2,0,lip-(ys+nb)/2],axis=[-nrm[0],0,nrm[2]],
+                         bearing_area_mm2=round(flat_slot.bearing_area(p)/2,6)),
+                    dict(id='thread',kind='bore',origin_mm=[0,0,lip-p['nut_top_mm']],axis=[0,0,1],
+                         diameter_mm=p['screw_d_mm'],depth_mm=p['nut_height_mm'],captive_nut_af_mm=p['nut_af_mm'])]
     else:
         w,h=p['width_mm'],p['height_mm']
         base=primitive('base-blank','box',dict(size=[w/10,h/10,t/10],center=[0,0,t/20])); holes=[]

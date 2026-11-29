@@ -801,6 +801,9 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech.mech_furniture_seed', ('SEED_FURNITURE_ANALYSES', 'SEED_FURNITURE_SOLUTIONS')),
         ('mech.mech_lattice_rules_seed', ('SEED_LATTICE_RULES_ANALYSES', 'SEED_LATTICE_RULES_SOLUTIONS')),
         ('mech.mech_beam_split_seed', ('SEED_BEAM_SPLIT_ANALYSES', 'SEED_BEAM_SPLIT_SOLUTIONS')),
+        # beam strategy study (EMBEDDED_PLAN_SET_REVIEW_R1 §8): its two kept-result classes + its analyses
+        ('mech.mech_study_basis', ('MechBeamStudy', 'MechBeamStrategyResult')),
+        ('mech.mech_beam_strategy_seed', ('SEED_BEAM_STRATEGY_ANALYSES', 'SEED_BEAM_STRATEGY_SOLUTIONS')),
     )),
     # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech
     ('mechanical', (

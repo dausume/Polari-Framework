@@ -360,6 +360,7 @@ def mech_seed_pairs():
     from mech.mech_lattice_rules_seed import lattice_rules_seed_pairs  # pfp-1: printed-lattice rules (no rows)
     from mech.mech_beam_split_seed import beam_split_seed_pairs  # agg-0: beam split -> aggregate part (no rows)
     from mech.mech_frame_corner_seed import frame_corner_seed_pairs  # bracket corner: corner comparison (no rows)
+    from mech.mech_beam_strategy_seed import beam_strategy_seed_pairs  # beam strategy study: 2 result classes (no rows)
     # dma-2: the corner cube rows ride the catalogue's own entries (one entry per class keeps
     # by-class consumers of these pairs whole); feature kinds + the analysis ride part_source_seed_pairs.
     cube_sources, cube_families, cube_variants, cube_features = corner_cube_rows()
@@ -382,7 +383,7 @@ def mech_seed_pairs():
         ('MechMotionRun', MechMotionRun, []),            # made by run_polari, never seeded
         ('MechMotionSimState', MechMotionSimState, []),
         ('MechMotionVector', MechMotionVector, []),
-    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs() + library_seed_pairs() + extrusion_seed_pairs() + core_seed_pairs(SEED_MECH_MATERIAL_OPTIONS) + material_model_seed_pairs() + capability_seed_pairs() + part_source_seed_pairs() + route_seed_pairs() + reactions_seed_pairs() + joint_fastening_seed_pairs() + access_seed_pairs() + furniture_seed_pairs() + lattice_rules_seed_pairs() + beam_split_seed_pairs() + frame_corner_seed_pairs()
+    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs() + library_seed_pairs() + extrusion_seed_pairs() + core_seed_pairs(SEED_MECH_MATERIAL_OPTIONS) + material_model_seed_pairs() + capability_seed_pairs() + part_source_seed_pairs() + route_seed_pairs() + reactions_seed_pairs() + joint_fastening_seed_pairs() + access_seed_pairs() + furniture_seed_pairs() + lattice_rules_seed_pairs() + beam_split_seed_pairs() + frame_corner_seed_pairs() + beam_strategy_seed_pairs()
 
 
 class _LazySeedPairs(list):
