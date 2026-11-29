@@ -63,8 +63,13 @@ stated tile capability lying flat, seams on beams: every tile edge lands on a be
   seam gap (gap = the M5 clearance 5.5 mm) with an ISO 7093 large washer bearing on both tile edges (two clamps per
   tile per seam). Joist ends: a joint plate under the bottom slots (drilled-plate, 2 + 2 screws) where the rail has a
   bottom slot, a horizontal corner bracket in the rail's inner side slot otherwise (the turned x-rails of the cube
-  rings). Long members are spliced through mech-beam-split (splice plate where the member's bottom face is slotted,
-  core stud otherwise; posts: core stud), the placement rule applied and the parallel rails of a level staggered.
+  rings). Where two joists meet a mid rail from either side, mid_joist_plate='shared' (the default since 2026-11-29)
+  joins both with ONE plate (36 x 106 x 6 at P 30: the rail's two screws once, two per joist); 'separate' gives each
+  end its own 36 x 61 plate as before, and those two overlap by 16 mm under the rail (and put their rail screws in the
+  same two places): every joist body is overlap-checked (check_joist_overlaps), so 'separate' writes them as named
+  invalid joints (6 in the default unit). Long members are spliced through mech-beam-split (splice plate where the
+  member's bottom face is slotted, core stud otherwise; posts: core stud), the placement rule applied and the parallel
+  rails of a level staggered.
 
 Every part comes from mech-part-from-source; rows through ParametricAssembly.write_rows; the assembly name is
 'pa-<generator>@<12 hex>' of the parameters (changed parameters -> a new assembly; rows never edited).
@@ -654,7 +659,7 @@ def _same(a, b):
 # Every default reproduces the assemblies made before these parameters existed (left out of the hash at the default).
 SUPPORT_DEFAULTS = dict(support_material='', rib_count=0, rib_width_mm=4.0, rib_depth_mm=0.0, support_joists=0,
                         support_joist_profile='auto', four_edge='no')
-LEGACY_DEFAULTS = dict(SUPPORT_DEFAULTS, top_brackets='below')
+LEGACY_DEFAULTS = dict(SUPPORT_DEFAULTS, top_brackets='below', mid_joist_plate='separate')
 
 
 def support_spec(p):
@@ -1075,7 +1080,13 @@ SHELF_DEFAULTS = dict(width_mm=600.0, depth_mm=300.0, height_mm=800.0, profile_m
                       post_profile='auto', rail_profile=FLAT_RAIL, x_rail_slots='auto', beam_material='pla',
                       panel_material='pla', bracket_material='pla', tile_thickness_mm=4.0, foot_mm=0.0,
                       tile_capability='', split_capability='', joist_profile='auto', cube_mirror='yes',
-                      kind='shelf_unit', **SUPPORT_DEFAULTS)
+                      kind='shelf_unit', mid_joist_plate='shared', **SUPPORT_DEFAULTS)
+#: mid_joist_plate (Dustin 2026-11-29: "yes" to one shared plate across the mid rail): where two joists (seam joists, and
+#: support joists) meet a mid rail from either side, 'shared' joins both with ONE drilled plate under the rail and both
+#: joists (rail screws once, two screws per joist; _shared_mid_plate), 'separate' gives each joist end its own plate as
+#: before (the two plates then overlap under the rail and put their rail screws in the same two places: every joist
+#: body is now overlap-checked, so those overlaps come out as named invalid joints). 'separate' is left out of the
+#: hashed parameters, so it gives back the assembly name made before the parameter existed.
 
 
 def tile_plan(W, D, P, X, Y, gap_seam=5.5, gap_mid=1.0):
@@ -1129,6 +1140,8 @@ def shelf_unit(manager, **params):
         nlev = int(p['levels'])
         if nlev < 2:
             raise ValueError('levels must be >= 2 (bottom and top)')
+        if str(p['mid_joist_plate']).strip() not in ('shared', 'separate'):
+            raise ValueError("mid_joist_plate must be 'shared' or 'separate'")
     except (ValueError, TypeError) as e:
         return dict(ok=False, error=str(e), suggestion=dict(knob='parameters'))
     if not p['tile_capability'] or not p['split_capability']:
@@ -1202,7 +1215,33 @@ def _shelf(b, p, W, D, H, P, nlev, bed, joist_profile):
         lay['levels'].append(_shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile,
                                           ('iso7093-M5', wh), bvar, bp, leg, cube and z in (0.0, H - P)))
     lay['splits_planned'] = dict(posts=len(posts), rails=sum(1 for k in rails if k[0] == 'x'))
+    lay['joist_overlaps'] = check_joist_overlaps(b)
     return lay
+
+
+JOIST_BODY_PREFIXES = ('joist-', 'plate-join-', 'bracket-join-', 'plate-end-', 'plate-mid-', 'plate-seam-')
+
+
+def check_joist_overlaps(b):
+    """Every joist and its joint hardware (end / mid / join plates and brackets, shared seam plates) checked for overlap
+    with any other body, as place_joists does for the support joists (whose own bodies it already checked; skipped
+    here). Each overlapping pair is written once, as an invalid joint on the later-placed body naming the other.
+    -> [{body, hits}]."""
+    done = getattr(b, 'overlap_checked', set())       # the support joists' bodies: place_joists checked them against
+    order = {o['occ']: i for i, o in enumerate(b.bodies)}   # every body placed before them (and later bodies sit apart)
+    mine = lambda occ: occ.startswith(JOIST_BODY_PREFIXES)
+    out = []
+    for i, o in enumerate(b.bodies):
+        if not mine(o['occ']) or o['occ'] in done:
+            continue
+        hit = [h for h in collisions(b, o) if h not in done and not (mine(h) and order.get(h, -1) > i)]
+        if not hit:
+            continue
+        why = '%s overlaps %s (joist hardware in the same place)' % (o['occ'], ', '.join(sorted(set(hit))))
+        b.pa.fasten('%s-collision' % o['occ'], 'fixed', o['occ'], '', hit[0], '', valid=False, invalid_reason=why)
+        b.invalid.append(dict(joint='%s-collision' % o['occ'], body=o['occ'], member=hit[0], why=why))
+        out.append(dict(body=o['occ'], hits=sorted(set(hit))))
+    return out
 
 
 def _plate(b, occ, centre, holes_xy, material, t=6.0):
@@ -1225,9 +1264,15 @@ def _plate(b, occ, centre, holes_xy, material, t=6.0):
 
 
 def _plate_join(b, occ, mA, holesA, mB, holesB, zb, material, t=6.0):
-    pv, box = _plate(b, occ, (0, 0, zb), holesA + holesB, material, t)
+    return _plate_join_n(b, occ, ((mA, holesA), (mB, holesB)), zb, material, t)
+
+
+def _plate_join_n(b, occ, member_holes, zb, material, t=6.0):
+    """One drilled plate under the bottoms of several members: [(member, holes)], the holes in that order (so two
+    members give exactly what _plate_join gave)."""
+    pv, box = _plate(b, occ, (0, 0, zb), [xy for _m, hs in member_holes for xy in hs], material, t)
     i = 0
-    for mb, hs in ((mA, holesA), (mB, holesB)):
+    for mb, hs in member_holes:
         for (x, y) in hs:
             b.fasten_into_slot('%s-h%d' % (occ, i), occ, '%s:h%d' % (pv, i), mb, [0, 0, -1], [x, y, zb], t, [0, 0, 1])
             i += 1
@@ -1270,6 +1315,10 @@ def _shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile, washer,
     supports_y = [(xr_front, P, 'front')] + [(m, None, 'mid') for m in mids] + [(xr_back, D - P, 'back')]
     ylines = [P] + [ys for ys in plan['y_seams']] + [D - P]
     seams = {}
+    # mid_joist_plate 'shared': at a mid rail with a slotted bottom, the joist ends on either side share one plate
+    shared = {j for j in range(1, len(ylines) - 1)
+              if p.get('mid_joist_plate', 'separate') == 'shared' and mids[j - 1].face_kind([0, 0, -1]) == 'slot'}
+    out['shared_mid_plates'] = []
     for k, xs in enumerate(plan['x_seams']):
         for j in range(len(ylines) - 1):
             y0 = ylines[j] + (h if j > 0 else 0.0)
@@ -1278,7 +1327,12 @@ def _shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile, washer,
                               R_Y['top-bottom'], level=li)
             seams[(k, j)] = mb
             out['joists'].append(mb.occ)
+            if j in shared:
+                out['shared_mid_plates'].append(_shared_mid_plate(
+                    b, 'plate-seam-%d-%d%d' % (li, k, j - 1), mids[j - 1], xs, seams[(k, j - 1)], mb, zb, mat))
             for end, yface, sup, dirn in (('s', y0, supports_y[j][0], 1), ('e', y1, supports_y[j + 1][0], -1)):
+                if (end == 's' and j in shared) or (end == 'e' and j + 1 in shared):
+                    continue
                 _joist_join(b, 'join-%d-%d%d%s' % (li, k, j, end), mb, sup, xs, yface, dirn, zb, zc, mat, bvar, bp)
     # support options (shared with the cubby): extra joists under each tile column, ribs in the tile recipe
     sp = support_spec(p)
@@ -1287,15 +1341,26 @@ def _shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile, washer,
         raise ValueError('ribs and support_joists together: the ribs run along the span and would cross the joists '
                          '(not generated)')
     if sp['joists']:
+        sj_h = _profile_hw(b, sp['joist_profile'])[1]
+        sj_shared = shared if abs(zt - sj_h - zb) < 1e-6 else set()   # the joist bottoms level with the mid rail's
+        if shared and not sj_shared:
+            b.notes.append('support joists %s (%g tall): their bottoms are not level with the mid rail bottom, so they '
+                           'keep separate plates at the mid rail' % (sp['joist_profile'], sj_h))
         for i in range(plan['n_x']):
             xa, xb_ = xfaces[2 * i], xfaces[2 * i + 1]
             pos = [xa + (xb_ - xa) * (k + 1) / (sp['joists'] + 1) for k in range(sp['joists'])]
+            col = {}
             for j in range(len(ylines) - 1):
                 y0 = ylines[j] + (h if j > 0 else 0.0)
                 y1 = ylines[j + 1] - (h if j + 1 < len(ylines) - 1 else 0.0)
-                out['joists'] += [m_.occ for m_ in place_joists(
+                col[j] = place_joists(
                     b, sp, 'joist-%d-c%d-%d' % (li, i, j), 'y', pos, y0, y1, supports_y[j][0], supports_y[j + 1][0],
-                    zt, None, mat, bvar, bp, level=li)]
+                    zt, None, mat, bvar, bp, level=li, skip_lo=j in sj_shared, skip_hi=j + 1 in sj_shared)
+                out['joists'] += [m_.occ for m_ in col[j]]
+                if j in sj_shared:
+                    for q, (m_lo, m_hi) in enumerate(zip(col[j - 1], col[j])):
+                        out['shared_mid_plates'].append(_shared_mid_plate(
+                            b, 'plate-seam-%d-c%d-%d-%d' % (li, i, j - 1, q), mids[j - 1], pos[q], m_lo, m_hi, zb, mat))
     if sp['four_edge'] == 'yes':
         b.notes.append('four_edge: the shelf tiles already rest on four beams (rails and joists); nothing added')
     # tiles
@@ -1358,6 +1423,24 @@ def _shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile, washer,
     return out
 
 
+def _shared_mid_plate(b, occ, rail, pos, joist_lo, joist_hi, zb, mat):
+    """mid_joist_plate 'shared': ONE drilled plate (printed flat, 6 mm, _plate) under a mid rail (along x, centre line
+    y = yr, bottom face slotted) and the two joists (along y, at x = pos) that end on its faces y = yr -+ P/2 from
+    either side. Holes: the rail's two (pos -+ 10, yr), exactly where each separate plate put them, then each joist's
+    two at 10 and 30 mm from the rail face, exactly where each separate plate put them; each hole a screw + T-nut into
+    the member's bottom slot (Builder.fasten_into_slot: the screw length chosen from the catalogue for the 6 mm plate).
+    The plate is 36 x (2 x (P/2 + 30) + 16) = 36 x 106 for P 30, against two 36 x 61 plates that overlapped by 16 under
+    the rail. -> dict(occ, rail, joists, box=(cx, cy, w, d))."""
+    h = b.P / 2
+    yr = rail.start[1]
+    holes_r = [(pos - 10, yr), (pos + 10, yr)]
+    holes_lo = [(pos, yr - h - 10), (pos, yr - h - 30)]
+    holes_hi = [(pos, yr + h + 10), (pos, yr + h + 30)]
+    box = _plate_join_n(b, occ, ((rail, holes_r), (joist_lo, holes_lo), (joist_hi, holes_hi)), zb, mat)
+    b.counts['shared-mid-plates'] = b.counts.get('shared-mid-plates', 0) + 1
+    return dict(occ=occ, rail=rail.occ, joists=[joist_lo.occ, joist_hi.occ], box=box)
+
+
 def _joist_join(b, occ, joist, sup, xs, yface, dirn, zb, zc, mat, bvar, bp):
     """A seam-joist end against a rail's inner face at y = yface: a joint plate under both bottoms when the rail has a
     bottom slot, else a horizontal corner bracket in the rail's inner side slot (joist side slot + rail side slot)."""
@@ -1396,7 +1479,7 @@ def _profile_hw(b, profile):
 
 
 def place_joists(b, sp, tag, along, positions, face_lo, face_hi, sup_lo, sup_hi, z_top, room, mat, bvar, bp,
-                 level=None):
+                 level=None, skip_lo=False, skip_hi=False):
     """support_joists: one joist member per position (at x = pos when along 'y', y = pos when along 'x'), running from
     the inner face face_lo of rail sup_lo to face_hi of sup_hi, its top at z_top (the panel's underside), each end
     joined by _joist_join_axis; refused when the profile is taller than the room under the panel. A joist or plate
@@ -1422,10 +1505,16 @@ def place_joists(b, sp, tag, along, positions, face_lo, face_hi, sup_lo, sup_hi,
         else:
             mb = b.add_member(occ, 'joist', sp['joist_profile'], face_hi - face_lo, (face_lo, pos, zc),
                               R_X['top-bottom'], level=level)
-        _joist_join_axis(b, 'join-%s-s' % occ, mb, sup_lo, along, pos, face_lo, 1, zb, zc, mat, bvar, bp)
-        _joist_join_axis(b, 'join-%s-e' % occ, mb, sup_hi, along, pos, face_hi, -1, zb, zc, mat, bvar, bp)
+        # skip_lo / skip_hi: that end is joined by the caller (the shelf unit's shared mid-rail plate)
+        if not skip_lo:
+            _joist_join_axis(b, 'join-%s-s' % occ, mb, sup_lo, along, pos, face_lo, 1, zb, zc, mat, bvar, bp)
+        if not skip_hi:
+            _joist_join_axis(b, 'join-%s-e' % occ, mb, sup_hi, along, pos, face_hi, -1, zb, zc, mat, bvar, bp)
         new = b.bodies[before:]
         mine = {o['occ'] for o in new}
+        if not hasattr(b, 'overlap_checked'):
+            b.overlap_checked = set()
+        b.overlap_checked |= mine
         for o in new:
             hit = collisions(b, o, skip=mine)
             if hit:
@@ -1762,6 +1851,8 @@ def regenerate(manager, assembly):
     params = {k: v for k, v in params.items() if k not in ('generator', 'generator_version')}
     if gen == 'cubby' and 'floor_thickness_mm' not in params:     # stored before the parameter: floor = panel
         params['floor_thickness_mm'] = params.get('panel_thickness_mm', 4.0)
+    if gen == 'shelf-unit' and 'mid_joist_plate' not in params:   # stored without the key: 'separate' (legacy)
+        params['mid_joist_plate'] = 'separate'
     mod, fn = GENERATORS[gen].split(':')
     res = getattr(importlib.import_module(mod), fn)(manager, **params)
     if res.get('ok') and res.get('assembly') != assembly and gen == 'shelf-unit' and 'joist_profile' in params:

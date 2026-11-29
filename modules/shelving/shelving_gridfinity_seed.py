@@ -23,7 +23,7 @@ _OPS = (
       'capability': 'ManufacturingCapability the Gridfinity parts are printed on',
       'parts_json': 'JSON [{name, l_mm, w_mm, h_mm, count, mass_g, upright_only, bulk, packing_fraction}] (inputs)',
       'profile': 'AccessProfile for mech-bom-cost (default dustin)',
-      'fit_clearance_mm': 'plate clearance each side (uncited knob, default 0)', 'pad': "'fill' | 'none'",
+      'fit_clearance_mm': 'extra plate clearance each side (uncited knob; default 0 = no extra allowance beyond the standard\'s own clearance)', 'pad': "'fill' | 'none'",
       'lip': "'yes' | 'no'", 'heights_json': 'JSON bin heights (u) to try',
       'rate_g_per_h_json': 'JSON {material: g/h} print-rate knob'},
      'The Gridfinity grid of every shelf space of one recorded design (mech-gridfinity-layout) and, given part kinds, '

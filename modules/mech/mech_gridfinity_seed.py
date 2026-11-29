@@ -28,7 +28,7 @@ _LAYOUT_PARAMS = {
     'floor_json': 'JSON {size_mm: [X, Y], clear_height_mm, opening_height_mm} instead of an assembly',
     'capability': 'ManufacturingCapability the baseplate is printed on (mech-part-feasibility)',
     'material': "printed material (default 'pla')",
-    'fit_clearance_mm': 'clearance each side between the plate and the floor walls (uncited knob, default 0)',
+    'fit_clearance_mm': 'EXTRA allowance each side between the plate and the floor walls (uncited knob; default 0 = no extra allowance beyond the standard\'s own bin-to-plate clearance, which the result reports)',
     'pad': "'fill' (default: solid edge padding fills the leftover) | 'none'",
     'lip': "'yes' (default: bins with the stacking lip) | 'no'",
 }

@@ -168,6 +168,38 @@ check('one ShelvingBinPlacement per bin placed (%d), each naming its layout, var
       len(PL) == len(direct['bins']) and all(p is not None and g(p, 'layout_ref') == g(GL, 'name')
                                              and g(p, 'variant_ref').startswith('gen-gridfinity-bin@') for p in PL)
       and close(sum(g(p, 'bin_mass_g') for p in PL), direct['mass']['bins_g'], 1e-3))
+bpj = jl(GL, 'baseplate_json') or {}
+clj = bpj.get('clearance') or {}
+check('the layout row keeps what the clearance is (in baseplate_json): bin to plate the standard\'s own, (42 - 41.5) / 2 '
+      '= 0.25 per side at the walls and 0 on the 45 deg faces; extra allowance fit_clearance_mm 0 (none set), so the '
+      'plate meets the floor edges with 0 per side; the words say so',
+      clj.get('bin_to_plate_per_side_at_walls_mm') == 0.25 and clj.get('bin_to_plate_on_chamfers_mm') == 0.0
+      and clj.get('extra_fit_clearance_mm') == 0 and clj.get('plate_to_floor_per_side_mm') == 0
+      and 'none set' in (g(GL, 'words') or ''), str(clj))
+# explicit fit_clearance_mm: 0 gives the default's row (the old numbers); 0.1 a new revision, by hand: the well 180 x 140
+# keeps 4 x 3 cells and the height units, the padding 6 / 7 -> 5.9 / 6.9, the plate 180 x 140 -> 179.8 x 139.8
+r0 = run('shelving-gridfinity-record', design_ref=dc['design'], capability=CAP, parts_json=json.dumps(PARTS),
+         fit_clearance_mm=0)
+GL0 = row('ShelvingGridLayout', (r0.get('layouts') or [''])[0])
+check('fit_clearance_mm=0 given explicitly: the same numbers as the default (cells, height units, baseplate, masses; '
+      'the row revision hashes the inputs as given, so it may differ: %s)' % (r0.get('layouts') or ['?'])[0],
+      GL0 is not None and all(g(GL0, k) == g(GL, k) for k in ('cells_x', 'cells_y', 'height_units', 'baseplate_json',
+                                                               'baseplate_mass_g', 'total_mass_g', 'stored_json')))
+r01 = run('shelving-gridfinity-record', design_ref=dc['design'], capability=CAP, parts_json=json.dumps(PARTS),
+          fit_clearance_mm=0.1)
+GL01 = row('ShelvingGridLayout', (r01.get('layouts') or [''])[0])
+bp01 = jl(GL01, 'baseplate_json') if GL01 is not None else {}
+check('fit_clearance_mm=0.1 (a parameter run, not the default): a new revision; cells %s and %s height units as at 0; '
+      'padding %s (was %s); plate %s (was %s)' % (
+          [g(GL01, 'cells_x'), g(GL01, 'cells_y')] if GL01 is not None else '?', g(GL01, 'height_units'),
+          (bp01 or {}).get('pad_mm'), bpj.get('pad_mm'), (bp01 or {}).get('outer_mm'), bpj.get('outer_mm')),
+      GL01 is not None and r01['layouts'] != r1['layouts']
+      and [g(GL01, 'cells_x'), g(GL01, 'cells_y')] == [g(GL, 'cells_x'), g(GL, 'cells_y')]
+      and g(GL01, 'height_units') == g(GL, 'height_units')
+      and all(close(a - b, 0.1, 1e-9) for a, b in zip(bpj['pad_mm'], bp01['pad_mm']))
+      and all(close(a - b, 0.2, 1e-9) for a, b in zip(bpj['outer_mm'], bp01['outer_mm']))
+      and bp01['clearance']['plate_to_floor_per_side_mm'] == 0.1
+      and bp01['clearance']['bin_to_plate_per_side_at_walls_mm'] == 0.25)
 n_layout, n_place = len(rows('ShelvingGridLayout')), len(rows('ShelvingBinPlacement'))
 
 # ---------------------------------------------------------------------------------------------------------------------

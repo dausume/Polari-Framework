@@ -143,6 +143,17 @@ for name, r in (('three-way', cube), ('bracket', brk)):
           r['ok'] and roles == {'post': 4, 'rail-x': 6, 'rail-y': 6, 'rail-mid': 3, 'joist': 18}
           and r['counts']['tiles'] == 18 and r['counts']['invalid_joints'] == 0,
           str((roles, r.get('counts'), r.get('invalid', [])[:3])))
+    # mid_joist_plate 'shared' (the default since 2026-11-29): per level the 2 seam joists x 2 rows meet the mid rail
+    # (y 135..165) from either side at x 210 and 390: one plate each, holes (x -+ 10, 150) in the rail and (x, 150 -+ 25),
+    # (x, 150 -+ 45) in the joists -> 36 x 106 (x -+ 18, y 150 -+ 53), 6 per unit; every joist body overlap-checked: none
+    smp = [x for lv in r['layout']['levels'] for x in lv['shared_mid_plates']]
+    check('%s: 6 shared mid-rail plates (2 per level), each 36 x 106 centred on (210 | 390, 150) by hand, holding the mid '
+          'rail and both seam joists; no joist body overlaps another (joist_overlaps empty)' % name,
+          len(smp) == 6 and r['counts'].get('shared-mid-plates') == 6
+          and sorted({x['box'][0] for x in smp}) == [210.0, 390.0]
+          and all(close(x['box'][1], 150.0) and close(x['box'][2], 36.0) and close(x['box'][3], 106.0) for x in smp)
+          and all(len(x['joists']) == 2 and x['rail'].startswith('rail-mid-') for x in smp)
+          and r['layout']['joist_overlaps'] == [], str(smp[:1]))
 check('lengths by hand: x-rails 540, y-rails 240, mid rails 480; posts 740 (three-way) / 800 (bracket)',
       all(v['length_mm'] == 540 for v in cube['members'].values() if v['role'] == 'rail-x')
       and all(v['length_mm'] == 240 for v in cube['members'].values() if v['role'] == 'rail-y')
@@ -163,6 +174,36 @@ for name, r in (('three-way', cube), ('bracket', brk)):
           'tile screws / clamps at two positions per joist)' % name,
           d.get('assembly_mobility') == 0 and len(d.get('groups') or []) == 1 and not d.get('under_constrained'),
           str((d.get('assembly_mobility'), len(d.get('groups') or []), (d.get('under_constrained') or [])[:2])))
+
+# mid_joist_plate='separate' (each seam joist end its own plate, as before 2026-11-29): the same assembly name as
+# before the parameter existed (recorded from the generator at commit 583d2076d), the same mass; the overlap check now
+# runs on every joist, so the two 36 x 61 plates under the mid rail (y 150 - 53 .. 150 + 8 and 150 - 8 .. 150 + 53:
+# 16 mm overlap) come out as one invalid joint per pair: 2 seams x 3 levels = 6
+OLD = {'three-way': ('pa-shelf-unit@3517a9d8abbb', 9938.46), 'bracket': ('pa-shelf-unit@d43f2455cfe5', 10186.06)}
+for corner in ('three-way', 'bracket'):
+    S_ = quiet(call_analysis, m, 'mech-parametric-assembly', dict(
+        generator='shelf-unit', corner=corner, tile_capability=C1, split_capability=C1, mid_joist_plate='separate'))
+    U[corner + ':separate'] = S_
+    coll = [x for x in S_.get('invalid', []) if x['joint'].endswith('-collision')]
+    sh = U[corner]
+    print('     %s separate: %s, %d invalid; shared: %s' % (corner, S_.get('assembly'), len(coll), sh['assembly']))
+    check('%s, mid_joist_plate=separate: the assembly of before (%s, %.2f g); 6 invalid joints, each plate-join-L-K1s '
+          'overlapping plate-join-L-K0e under the mid rail; shared (default) is a new name, %.2f g lighter (%d fewer '
+          'plates, %d fewer fastener instances)' % (
+              corner, OLD[corner][0], OLD[corner][1], S_.get('mass_g', 0) - sh['mass_g'],
+              S_['counts'].get('joint-plates', 0) - sh['counts'].get('joint-plates', 0),
+              S_['counts']['fasteners'] - sh['counts']['fasteners']),
+          S_.get('ok') and S_['assembly'] == OLD[corner][0] and close(S_['mass_g'], OLD[corner][1], 1e-9, 0.005)
+          and S_['counts']['invalid_joints'] == len(coll) == 6
+          and sorted(x['body'] for x in coll) == sorted('plate-join-%d-%d1s' % (li, k) for li in range(3) for k in range(2))
+          and all('plate-join-%s0e' % x['body'][len('plate-join-'):-2] in x['why'] for x in coll)
+          and sh['assembly'] != S_['assembly'] and sh['counts']['invalid_joints'] == 0
+          and S_['counts'].get('joint-plates', 0) - sh['counts'].get('joint-plates', 0) == 6
+          and S_['counts']['fasteners'] - sh['counts']['fasteners'] == 36 and S_['mass_g'] > sh['mass_g'],
+          str((S_.get('assembly'), S_.get('counts'), coll[:2])))
+    d = quiet(call_analysis, m, 'mech-assembly-dof', dict(assembly=S_['assembly']))
+    check('%s separate: mobility %s by mech-assembly-dof (the overlap is a placement fault, not a missing joint)' % (
+        corner, d.get('assembly_mobility')), d.get('assembly_mobility') == 0)
 
 # ---------------------------------------------------------------------------------------------------------------------
 print('\n== 3. splices: the placement rule on every split member ==')
@@ -327,20 +368,31 @@ if SJ.get('ok'):
     hj, alj = tile_four_edge(min(sub, 109.0), max(sub, 109.0), mvt['E_mpa'], mvt['nu'])
     print('     support_joists=1: %s' % tj.get('words'))
     coll = [x for x in SJ['invalid'] if 'overlaps' in x['why']]
+    smj = [x for lv in SJ['layout']['levels'] for x in lv['shared_mid_plates'] if '-c' in x['occ']]
     check('shelf, support_joists=1: one more 30-4-sloped joist under each tile column (x 127.5 in column 0), joined '
-          'like the seam joists; the two joint plates meeting under the mid rail from either side overlap, so %d joints '
-          'are written invalid, named (%s; the seam joists\' plates have the same overlap, which the generator did not '
-          'look for before); the tile check reads the joist as an interior support of the x span (sub-spans %s) -> '
+          'like the seam joists; at the mid rail the two halves share one plate (mid_joist_plate shared, the default): '
+          '%d shared support-joist plates (3 columns x 3 levels = 9), %d invalid joints (was 9: the two plates '
+          'overlapped); the tile check reads the joist as an interior support of the x span (sub-spans %s) -> '
           'the plate %.1f x 109 by hand %.3f kg: the check %.3f kg (%s)' % (
-              SJ['counts']['invalid_joints'], coll[0]['why'] if coll else '', tj['supports']['spans']['x'].get(
+              len(smj), SJ['counts']['invalid_joints'], tj['supports']['spans']['x'].get(
                   'sub_spans_mm'), sub, hj, tj['allowable_udl_kg'], tj['governing']),
-          SJ['counts']['invalid_joints'] == len(coll) == 9
-          and all('rail-mid' in x['why'] or 'plate-join-joist' in x['why'] for x in coll)
+          SJ['counts']['invalid_joints'] == len(coll) == 0 and len(smj) == 9
           and tj['supports']['spans']['x'].get('sub_spans_mm') == [52.5, 52.5]
           and tj['allowable_udl_kg'] > t00['allowable_udl_kg']
           and (close(tj['allowable_udl_kg'], hj, rel=1e-2) or tj['governing'].startswith('joist')))
 else:
     check('shelf, support_joists=1 generated', False, SJ.get('error'))
+SJs = quiet(call_analysis, m, 'mech-parametric-assembly', dict(
+    generator='shelf-unit', corner='three-way', tile_capability=C1, split_capability=C1, support_joists=1,
+    mid_joist_plate='separate'))
+colls = [x for x in SJs.get('invalid', []) if 'overlaps' in x['why']]
+check('shelf, support_joists=1 with mid_joist_plate=separate: the 9 support-joist plate overlaps of before (named by '
+      'place_joists, the mid rail or the other plate) plus the 6 seam-joist ones the check now finds = %d invalid' %
+      (SJs.get('counts') or {}).get('invalid_joints', -1),
+      SJs.get('ok') and SJs['counts']['invalid_joints'] == len(colls) == 15
+      and sum(1 for x in colls if '-c' in x['body']) == 9
+      and sum(1 for x in colls if x['body'].startswith('plate-join-') and '-c' not in x['body']) == 6,
+      str((SJs.get('error'), [x['body'] for x in colls][:16])))
 SR = quiet(call_analysis, m, 'mech-parametric-assembly', dict(
     generator='shelf-unit', corner='bracket', tile_capability=C1, split_capability=C1, rib_count=3, rib_width_mm=4,
     rib_depth_mm=10))

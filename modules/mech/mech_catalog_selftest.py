@@ -303,6 +303,19 @@ check('the lid is hand-derived and says so: knob basis on its features, a note o
       and 'hand-derived' in VAR['gridfinity-lid-2x2'].notes
       and 'HAND-DERIVED' in FAM['gridfinity-lid'].notes)
 
+_gf_mit = ('https://github.com/kennetek/gridfinity-rebuilt-openscad/blob/'
+           '910e22d8607fd7f5f51ad5e5cbc5287a76810bfd/src/core/standard.scad')
+check('re-pointed 2026-11-29: the three mxc-1 Gridfinity families name the MIT standard.scad at 910e22d as their '
+      'standard URL, no row or source cites the gridfinity.xyz page (CC BY-NC-SA drawing) as a source, and the old '
+      'baseplate\'s 4.75 is described as the bin foot height (BASE_PROFILE_HEIGHT), not the MIT plate height 5',
+      all(FAM[k].standard_url == _gf_mit and 'MIT' in FAM[k].standard
+          for k in ('gridfinity-bin', 'gridfinity-baseplate', 'gridfinity-lid'))
+      and not any('gridfinity.xyz' in str(getattr(r, 'standard_url', '')) or 'gridfinity.xyz' in str(getattr(r, 'url', ''))
+                  for r in list(FAM.values()) + list(SRC.values()))
+      and 'not cited' in SRC['gridfinity-rebuilt:standard.scad'].license_statement
+      and J(VAR['gridfinity-baseplate-2x2'], 'dims_json')['thickness'] == 4.75
+      and 'BASE_PROFILE_HEIGHT' in FAM['gridfinity-baseplate'].notes and 'BASEPLATE_HEIGHT' in FAM['gridfinity-baseplate'].notes)
+
 print('== suite: bearings, rods, rails, belts, slides ==')
 check('bearing-ball-608: id 8 / od 22 / w 7; its bore-8H7 socket takes the rod-8 shaft male, '
       'the LM8UU bore does too; two bearings do not pair (socket vs male on different keys)',

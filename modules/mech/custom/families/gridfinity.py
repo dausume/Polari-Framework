@@ -126,8 +126,77 @@ SPEC_GAPS = [
     'magnet diameter: no acceptable source fetched states the magnet itself (S2 gives the hole 6.5 and the height 2); not held',
     'pocket floor height: taken at 1 u = 7 mm (S2 BASE_HEIGHT, where its bin infill starts); not a separate constant',
     'internal fillets, label tabs, scoops, weighted / skeleton baseplates: not modelled',
-    'print tolerance of a baseplate in a pocket: a knob (fit_clearance_mm); no source states one',
+    'print tolerance of a baseplate in a pocket: a knob (fit_clearance_mm, an EXTRA allowance per side between the '
+    'plate and the floor edges, none by default); no source states one. The bin-to-plate clearance is the '
+    'standard\'s own (builtin_clearance: 0.25 per side at the walls from the 0.5 gap, 0 on the 45 deg faces)',
 ]
+
+
+def _inset_at(pts, z):
+    """piecewise-linear inset at height z from [(z, inset)] (held constant past the ends)."""
+    if z <= pts[0][0]:
+        return pts[0][1]
+    for (z0, i0), (z1, i1) in zip(pts, pts[1:]):
+        if z0 <= z <= z1:
+            return i0 if z1 == z0 else i0 + (i1 - i0) * (z - z0) / (z1 - z0)
+    return pts[-1][1]
+
+
+def builtin_clearance(extra_mm=0.0):
+    """The clearance the standard itself builds in between a bin's foot and a baseplate socket, worked out from the
+    two cited profiles (S2 BASE_PROFILE / BASE_TOP_DIMENSIONS, S2B _BASEPLATE_PROFILE / BASEPLATE_HEIGHT), with the
+    bin's bottom on the plate's support (the open-frame socket goes through to z 0). Insets are measured inward from
+    the 42 mm cell outline; the lateral gap per side at height z is foot inset - socket inset (>= 0: no overlap).
+    extra_mm is fit_clearance_mm: an extra print allowance, applied by mech-gridfinity-layout between the plate and the
+    floor edges only (it does not change the socket)."""
+    P, cell = v('pitch_mm'), v('bin_cell_mm')
+    fb, fv, ft = v('foot_profile_mm')
+    sb, sv, st = v('plate_profile_mm')
+    Hp, Hf = v('plate_height_mm'), v('foot_height_mm')
+    off = (P - cell) / 2.0                                         # 0.25: half the 0.5 gap
+    foot = [(0.0, off + fb + ft), (fb, off + ft), (fb + fv, off + ft), (fb + fv + ft, off), (Hp, off)]
+    s_prof = sb + sv + st                                          # 4.65
+    clr = Hp - s_prof                                              # 0.35
+    sock = [(0.0, sb + st), (clr, sb + st), (clr + sb, st), (clr + sb + sv, st), (Hp, 0.0)]
+    zs = sorted(set([round(z, 9) for z, _ in foot + sock]))
+    prof = [dict(z_mm=round(z, 6), foot_inset_mm=round(_inset_at(foot, z), 6),
+                 socket_inset_mm=round(_inset_at(sock, z), 6),
+                 gap_mm=round(_inset_at(foot, z) - _inset_at(sock, z), 6)) for z in zs]
+    gmin = min(p['gap_mm'] for p in prof)
+    zero = []
+    for a, b in zip(prof, prof[1:]):
+        if abs(a['gap_mm']) < 1e-9 and abs(b['gap_mm']) < 1e-9:
+            zero.append([a['z_mm'], b['z_mm']])
+    wall = [p['gap_mm'] for p in prof if clr + sb - 1e-9 <= p['z_mm'] <= fb + fv + 1e-9]   # z 1.05 .. 2.6
+    extra = float(extra_mm or 0.0)
+    words = ('built-in bin-to-plate clearance (the standard\'s own, from the cited profiles): lateral %g per side at '
+             'the plate top and along the vertical walls (z %g..%g: (%g - %g) / 2, standard.scad GRID_DIMENSIONS_MM - '
+             'BASE_TOP_DIMENSIONS); 0 on both 45 deg faces (z %s: the foot chamfers 0.8 / 2.15 and the socket '
+             'chamfers 0.7 / 2.15 lie on the same planes, so the bin is located by them and an oversize foot rides '
+             'up rather than jams); %g per side at the very bottom tapering to 0 at z %g; vertically the foot is %g '
+             'high (standard.scad BASE_PROFILE_HEIGHT) against a socket profile of %g + %g + %g = %g plus %g '
+             'clearance = %g (gridfinity-baseplate.scad _BASEPLATE_PROFILE, BASEPLATE_HEIGHT), so with the bin '
+             'bottom on the support the foot top is %g below the plate top. Extra allowance fit_clearance_mm: %s '
+             '(plate to floor edges only).' % (
+                 off, clr + sb, fb + fv, P, cell, ', '.join('%g..%g' % tuple(z) for z in zero), prof[0]['gap_mm'],
+                 clr, Hf, sb, sv, st, s_prof, clr, Hp, round(Hp - Hf, 6),
+                 'none set (0)' if not extra else '%g per side' % extra))
+    return dict(
+        lateral_per_side_at_walls_mm=round(min(wall), 6), lateral_per_side_at_plate_top_mm=prof[-1]['gap_mm'],
+        lateral_per_side_on_chamfers_mm=0.0 if zero else None, zero_gap_bands_z_mm=zero,
+        lateral_per_side_at_bottom_mm=prof[0]['gap_mm'], min_gap_mm=gmin, profile=prof,
+        foot_height_mm=Hf, socket_profile_height_mm=round(s_prof, 6), socket_bottom_clearance_mm=round(clr, 6),
+        plate_height_mm=Hp, foot_top_below_plate_top_mm=round(Hp - Hf, 6),
+        bin_to_bin_gap_mm=round(P - cell, 6),
+        extra_fit_clearance_mm=extra, extra_applies_to='the baseplate against the floor edges (per side)',
+        total_bin_to_plate_per_side_at_walls_mm=round(min(wall), 6),
+        total_plate_to_floor_per_side_mm=extra,
+        sources={'0.25 per side': 'standard.scad GRID_DIMENSIONS_MM 42, BASE_TOP_DIMENSIONS 41.5 (BASE_GAP_MM)',
+                 'foot': 'standard.scad BASE_PROFILE 0.8 / 1.8 / 2.15 (BASE_PROFILE_HEIGHT 4.75)',
+                 'socket': 'gridfinity-baseplate.scad _BASEPLATE_PROFILE 0.7 / 1.8 / 2.15, BASEPLATE_HEIGHT 5'},
+        basis='derived from the cited constants (MIT, gridfinity-rebuilt-openscad 910e22d); nominal geometry, no '
+              'print tolerance', words=words)
+
 
 
 def v(key):
@@ -355,9 +424,11 @@ def gridfinity_part(manager, kind='bin', nx=1, ny=1, u=3, wall_mm='', dividers_x
     except (ValueError, TypeError) as e:
         return dict(ok=False, status=400, knob='parameters', error=str(e))
     f, created = write_variant(manager, geo, material or '')
+    cl = builtin_clearance(0.0)
     return dict(ok=True, variant=f['name'], created=created, kind=kind, geometry=geo, mass_g=f['mass_g'],
                 mass_g_basis=f['mass_g_basis'], bbox_mm=geo['bbox_mm'], volume_mm3=geo['volume_mm3'],
-                pocket_mm=geo.get('pocket_mm'), notes=f['notes'], spec_gaps=SPEC_GAPS)
+                pocket_mm=geo.get('pocket_mm'), notes=f['notes'], spec_gaps=SPEC_GAPS, clearance=cl,
+                words='%s; %s' % (f['designation'], cl['words']))
 
 
 # ---- the source rows and families (seeded by mech_gridfinity_seed) ------------------------------------------------------

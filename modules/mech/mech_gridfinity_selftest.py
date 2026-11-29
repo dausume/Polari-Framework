@@ -190,6 +190,41 @@ L2 = run('mech-gridfinity-layout', floor_json=json.dumps(dict(size_mm=[200, 150]
 check('pad none + fit_clearance 1 (a knob): cells floor((200 - 2) / 42) = 4; no padding, gap 16 each side; no opening: '
       'only the seated check (13), named', L2['cells'] == [4, 3] and L2['baseplate']['pad_mm'] == [0, 0, 0, 0]
       and L2['height_units'] == 13 and any('opening' in x for x in L2['gaps']) and L2['knobs'])
+# the standard's own bin-to-plate clearance, by hand from the cited constants (insets inward from the 42 cell outline,
+# bin bottom on the support): foot inset = (42 - 41.5) / 2 + profile inset: 0.25 + 2.95 = 3.2 at z 0, 0.25 + 2.15 = 2.4
+# at z 0.8 .. 2.6, 0.25 at z 4.75; socket inset 0.7 + 2.15 = 2.85 at z 0 .. 0.35 (5 - 4.65), 2.15 at z 1.05 .. 2.85, 0 at
+# z 5. Gap = foot - socket: 0.35 at z 0; 3.2 - 0.35 - 2.85 = 0 at z 0.35; 2.4 - 2.4 = 0 at z 0.8; 2.4 - 2.15 = 0.25 at
+# z 1.05 .. 2.6; 2.15 - 2.15 = 0 at z 2.85; 0.25 - 0.25 = 0 at z 4.75; 0.25 - 0 = 0.25 at z 5.
+BC = gf.builtin_clearance(0.0)
+hand_gap = {0.0: 0.35, 0.35: 0.0, 0.8: 0.0, 1.05: 0.25, 2.6: 0.25, 2.85: 0.0, 4.75: 0.0, 5.0: 0.25}
+check('built-in bin-to-plate clearance from the cited profiles (hand): 0.25 per side at the walls and the plate top '
+      '((42 - 41.5) / 2), 0 on both 45 deg faces (z 0.35..0.8 and 2.85..4.75: foot and socket chamfers coincide), '
+      '0.35 at the bottom; foot 4.75 vs socket 0.7 + 1.8 + 2.15 = 4.65 + 0.35 = 5, foot top 0.25 below the plate top; '
+      'extra allowance none set; reported in the layout result and words',
+      all(close(x['gap_mm'], hand_gap[x['z_mm']], 1e-9) for x in BC['profile']) and len(BC['profile']) == 8
+      and BC['lateral_per_side_at_walls_mm'] == 0.25 and BC['zero_gap_bands_z_mm'] == [[0.35, 0.8], [2.85, 4.75]]
+      and close(BC['socket_profile_height_mm'], 4.65, 1e-9) and close(BC['socket_bottom_clearance_mm'], 0.35, 1e-9)
+      and close(BC['foot_top_below_plate_top_mm'], 0.25, 1e-9) and BC['min_gap_mm'] >= 0
+      and L['clearance']['extra_fit_clearance_mm'] == 0 and 'standard\'s own' in L['words']
+      and 'none set' in L['words'])
+# an explicit extra allowance of 0.1 (a parameter test, not the default): cells floor((200 - 0.2) / 42) = 4,
+# floor((150 - 0.2) / 42) = 3 (unchanged); padding (32 - 0.2) / 2 = 15.9 and (24 - 0.2) / 2 = 11.9 (was 16 / 12);
+# plate 199.8 x 149.8 (was 200 x 150), shifted 0.1 in from each floor edge; height units unchanged (12); plate volume
+# down by 5 x (200 x 150 - 199.8 x 149.8) = 5 x 69.96 = 349.8 mm3 (the rounded corners and sockets unchanged)
+L01 = run('mech-gridfinity-layout', floor_json=json.dumps(dict(size_mm=[200, 150], clear_height_mm=100,
+                                                               opening_height_mm=100)), capability=CAP,
+          fit_clearance_mm=0.1)
+check('fit_clearance_mm = 0.1 (explicit): cells 4 x 3 and 12 units as at 0; padding 15.9 / 11.9 (was 16 / 12); plate '
+      '199.8 x 149.8 (was 200 x 150) starting 0.1 in from the floor edge; volume %.1f -> %.1f mm3 (-349.8 by hand); the '
+      'socket clearance is unchanged (the extra applies plate to floor only)' % (L['baseplate']['volume_mm3'],
+                                                                              L01['baseplate']['volume_mm3']),
+      L01['cells'] == [4, 3] and L01['height_units'] == 12
+      and close(L01['x']['padding_each_side_mm'], 15.9, 1e-9) and close(L01['y']['padding_each_side_mm'], 11.9, 1e-9)
+      and close(L01['baseplate']['outer_mm'][0], 199.8, 1e-9) and close(L01['baseplate']['outer_mm'][1], 149.8, 1e-9)
+      and close(L01['baseplate']['plate_rect_mm'][0][0], 0.1, 1e-9)
+      and close(L['baseplate']['volume_mm3'] - L01['baseplate']['volume_mm3'], 349.8, 1e-3)
+      and L01['clearance']['lateral_per_side_at_walls_mm'] == 0.25
+      and L01['clearance']['total_plate_to_floor_per_side_mm'] == 0.1 and L01['knobs'])
 check('the 200 x 150 plate prints in one piece on %s (its bed is 250 x 220): one tile, verdict feasible' % CAP,
       L['print']['verdict'] == 'one piece' and len(L['print']['tiles']) == 1)
 Lb = run('mech-gridfinity-layout', floor_json=json.dumps(dict(size_mm=[540, 300], clear_height_mm=300)), capability=CAP)
@@ -352,6 +387,17 @@ check('three-way, auto -> well: the floor is the well %g x %g read from the inte
       and close(LW['x']['leftover_mm'], well['size'][0] - 42 * nx_h, 1e-6)
       and close(LW['y']['leftover_mm'], well['size'][1] - 42 * ny_h, 1e-6) and LW['height_units'] == min(se, en)
       and LW['height_detail']['seated']['u'] == se and LW['height_detail']['entry']['u'] == en)
+LW01 = run('mech-gridfinity-layout', assembly=CUBE['assembly'], capability=CAP, fit_clearance_mm=0.1)
+print('     three-way (well), fit_clearance_mm 0.1: ' + LW01['words'])
+check('three-way well with an explicit 0.1 allowance: cells and units as at 0 (%d x %d, %d u); the plate %g x %g -> %g '
+      'x %g (0.2 less per axis), volume -%.1f mm3 = 5 x (0.2 x (%g + %g) - 0.04) by hand' % (
+          LW['cells'][0], LW['cells'][1], LW['height_units'], LW['baseplate']['outer_mm'][0],
+          LW['baseplate']['outer_mm'][1], LW01['baseplate']['outer_mm'][0], LW01['baseplate']['outer_mm'][1],
+          LW['baseplate']['volume_mm3'] - LW01['baseplate']['volume_mm3'], well['size'][0], well['size'][1]),
+      LW01['cells'] == LW['cells'] and LW01['height_units'] == LW['height_units']
+      and close(LW['baseplate']['outer_mm'][0] - LW01['baseplate']['outer_mm'][0], 0.2, 1e-9)
+      and close(LW['baseplate']['volume_mm3'] - LW01['baseplate']['volume_mm3'],
+                5 * (0.2 * (well['size'][0] + well['size'][1]) - 0.04), 1e-3))
 LF = run('mech-gridfinity-layout', assembly=CUBE['assembly'], capability=CAP, mode='flat')
 print('     three-way (flat on the rail tops): ' + LF['words'])
 check('three-way, mode flat: the plate on the clear box floor %g x %g spans the floor well, so it is reported '

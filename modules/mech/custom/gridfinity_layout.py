@@ -16,9 +16,14 @@ mech-gridfinity-layout  gridfinity_layout(manager, assembly='', space=0, mode='a
                   under the clear box, a flat plate SPANS the well: it is reported unsupported over the well and the
                   floor check is not made (the load goes to the rails, not the panel)
     mode 'auto'   'well' when the interior has a floor well, else 'flat'
-  CELLS n = floor((side - 2 x fit_clearance) / 42) per axis (fit_clearance_mm: an uncited print-tolerance knob, 0 by
-  default, a zero-clearance fit); the leftover m = side - 42 n; margins m / 2 each side; pad='fill' turns the leftover
-  less the clearance into solid edge padding on the plate (each side (m - 2 c) / 2), pad='none' leaves it as margin.
+  CELLS n = floor((side - 2 x fit_clearance) / 42) per axis (fit_clearance_mm: an uncited EXTRA print allowance per side
+  between the plate and the floor edges, 0 by default = no extra allowance beyond the standard's own clearance); the
+  leftover m = side - 42 n; margins m / 2 each side; pad='fill' turns the leftover less the clearance into solid edge
+  padding on the plate (each side (m - 2 c) / 2), pad='none' leaves it as margin.
+  CLEARANCE (reported, nothing adjusted): bin to plate is the standard's own, families/gridfinity.builtin_clearance
+  from the cited profiles: 0.25 per side at the plate top and the vertical walls (the 0.5 gap), 0 on both 45 deg faces
+  (foot and socket chamfers coincide: the bin is located by them), 0.35 tapering to 0 at the bottom; foot 4.75 against
+  a socket profile 4.65 + 0.35 = 5. fit_clearance_mm does not change the socket; it applies plate to floor only.
   HEIGHT UNITS, two checks, the smaller governs (both reported):
     seated   the bin on the plate: 7u + 4.65 (with lip; 7u + 0.25 without) above the plate support must stay under
              the clear box top (families/gridfinity: seated height, conservative by up to 0.25)
@@ -327,11 +332,15 @@ def gridfinity_layout(manager, assembly='', space=0, mode='auto', floor_json='',
     cx, cy = cells_and_margins(fl['size_mm'], clr, pad)
     nx, ny = cx['cells'], cy['cells']
     knobs = []
+    clearance = gf.builtin_clearance(clr)
     if clr:
-        knobs.append('fit_clearance_mm = %g (uncited print-tolerance knob)' % clr)
+        knobs.append('fit_clearance_mm = %g (uncited extra print allowance per side, plate to floor edges; the bins '
+                     'keep the standard\'s own clearance in the sockets)' % clr)
     else:
-        gaps.append('fit_clearance_mm = 0: the padded plate is a zero-clearance fit in the floor (a print needs a '
-                    'tolerance: knob fit_clearance_mm)')
+        gaps.append('fit_clearance_mm = 0: no extra allowance beyond the standard\'s own clearance. The bins have the '
+                    'standard\'s clearance in their sockets (0.25 per side at the walls, 0 on the 45 deg faces: '
+                    'see clearance); the padded plate itself meets the floor edges with no allowance (a print may '
+                    'need one: knob fit_clearance_mm)')
     if nx < 1 or ny < 1:
         return dict(ok=True, floor=fl, cells=[nx, ny], x=cx, y=cy, fits=False, height_units=0, lip=lip_b,
                     baseplate=None, print=None, knobs=knobs, gaps=gaps + [
@@ -360,12 +369,21 @@ def gridfinity_layout(manager, assembly='', space=0, mode='auto', floor_json='',
                  cx['padding_each_side_mm'], cy['padding_each_side_mm'], u_max, hdet['governs'],
                  whole['outer_mm'][0], whole['outer_mm'][1], whole['height_mm'], plate_mass, material,
                  pr['verdict'] + ('' if not pr.get('split') else ' %d x %d tiles' % tuple(pr['split']))))
+    words += ('; clearance: bin to plate the standard\'s own, %g per side at the walls and 0 on the 45 deg faces; '
+              'extra allowance fit_clearance_mm %s; plate to floor %g per side' % (
+                  clearance['lateral_per_side_at_walls_mm'], 'none set' if not clr else '%g' % clr, clr))
     return dict(ok=True, floor=fl, x=cx, y=cy, cells=[nx, ny], height_units=u_max, height_detail=hdet,
                 lip=lip_b, baseplate=dict(outer_mm=whole['outer_mm'], height_mm=whole['height_mm'], pad_mm=list(padv),
                                           volume_mm3=round(whole['volume_mm3'], 3), mass_g=plate_mass,
                                           mass_basis=mass_basis, material=material, plate_rect_mm=plate_rect,
-                                          grid_origin_mm=grid_origin),
-                print=pr, knobs=knobs, gaps=gaps, spec_gaps=gf.SPEC_GAPS, fits=u_max >= 2,
+                                          grid_origin_mm=grid_origin,
+                                          clearance=dict(
+                                              bin_to_plate_per_side_at_walls_mm=clearance['lateral_per_side_at_walls_mm'],
+                                              bin_to_plate_on_chamfers_mm=clearance['lateral_per_side_on_chamfers_mm'],
+                                              extra_fit_clearance_mm=clr, plate_to_floor_per_side_mm=clr,
+                                              basis='the standard\'s own (families/gridfinity.builtin_clearance, cited '
+                                                    'constants) + the extra allowance fit_clearance_mm')),
+                print=pr, knobs=knobs, gaps=gaps, spec_gaps=gf.SPEC_GAPS, fits=u_max >= 2, clearance=clearance,
                 parameters=dict(assembly=assembly, space=int(space), mode=mode, floor_json=floor_json,
                                 capability=capability, material=material, fit_clearance_mm=clr, pad=pad,
                                 lip='yes' if lip_b else 'no'),
@@ -634,6 +652,11 @@ def gridfinity_fill(manager, layout_json='', parts_json='', capability='', profi
                  '' if floor.get('allowable_kg') is None else ' (%.2f kg against an allowable %.2f kg)' % (
                      total_g / 1000.0, floor['allowable_kg']),
                  cost.get('printed_mass_g') or 0, cost.get('cost_words', 'not priced'), cost.get('hours_words', '-')))
+    cl = (lay.get('baseplate') or {}).get('clearance')
+    if cl:
+        words += ('; bin-to-plate clearance the standard\'s own (%g per side at the walls, 0 on the 45 deg faces), extra '
+                  'allowance %s' % (cl['bin_to_plate_per_side_at_walls_mm'], 'none set' if not cl[
+                      'extra_fit_clearance_mm'] else '%g per side, plate to floor' % cl['extra_fit_clearance_mm']))
     return dict(ok=True, layout=dict((k, lay[k]) for k in ('floor', 'cells', 'height_units', 'baseplate', 'print',
                                                            'parameters', 'x', 'y') if k in lay),
                 parts=[dict(items[n], input=True) for n in items], bins=placed, not_placed=missed,

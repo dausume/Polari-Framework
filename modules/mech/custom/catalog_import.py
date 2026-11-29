@@ -86,10 +86,11 @@ GF_LICENCE = {
     'license_spdx': 'MIT',
     'license_url': 'custom/upstream/%s/LICENSE' % GF_DIR,
     'license_statement': 'LICENSE: "MIT License  Copyright (c) 2023 Kenneth '
-                         'Hodson". The Gridfinity spec page '
-                         '(gridfinity.xyz/specification) names no licence '
-                         '(D-mxc-1): geometry is taken from this MIT source '
-                         'and the spec is cited.',
+                         'Hodson". Every Gridfinity number in these rows is '
+                         'read from this MIT file (standard.scad at 910e22d). '
+                         'The gridfinity.xyz specification page is NOT a '
+                         'source: its drawing is CC BY-NC-SA (non-commercial; '
+                         'ruled out 2026-11-29), so it is not cited.',
     'verification_method': 'file',
 }
 HAND_LICENCE = {
@@ -1559,7 +1560,12 @@ def import_pulleys(b):
 # 3. Gridfinity (constants from gridfinity-rebuilt standard.scad)
 # --------------------------------------------------------------------
 
-GF_SPEC = 'https://gridfinity.xyz/specification/'
+#: The standard/reference URL of the mxc-1 Gridfinity rows: the MIT source the numbers are read from (re-pointed
+#: 2026-11-29 from the gridfinity.xyz specification page, whose drawing is CC BY-NC-SA and must not be a source).
+#: The same file as DimensionSource gridfinity-rebuilt:standard.scad (and the families in families/gridfinity.py).
+GF_STANDARD = 'Gridfinity (gridfinity-rebuilt-openscad 910e22d, MIT)'
+GF_SPEC = ('https://github.com/kennetek/gridfinity-rebuilt-openscad/blob/'
+           '910e22d8607fd7f5f51ad5e5cbc5287a76810bfd/src/core/standard.scad')
 
 
 def gridfinity_constants():
@@ -1606,8 +1612,13 @@ def _gf_source(b, rows, what):
                   'STACKING_LIP_LINE, MAGNET_HOLE_RADIUS/MAGNET_HEIGHT/'
                   'MAGNET_HOLE_DEPTH, SCREW_HOLE_RADIUS, d_hole_from_side, '
                   'HOLE_DISTANCE_FROM_BOTTOM_EDGE, d_wall, d_div, r_f2, '
-                  'BASEPLATE_SCREW_COUNTERBORE_*, LAYER_HEIGHT. Spec cited: '
-                  + GF_SPEC))
+                  'BASEPLATE_SCREW_COUNTERBORE_*, LAYER_HEIGHT. Every value is '
+                  'in this MIT file; the gridfinity.xyz specification page (CC '
+                  'BY-NC-SA drawing) is not cited. Key names kept from mxc-1: '
+                  'magnet_d is the magnet HOLE diameter (MAGNET_HOLE_RADIUS x 2 '
+                  '= 6.5), not the magnet (a named gap); height_unit is '
+                  'BASE_HEIGHT = 7; base_profile_h is BASE_PROFILE_HEIGHT = '
+                  'BASE_PROFILE[3].y = 4.75 (the bin foot).'))
     return src
 
 
@@ -1667,7 +1678,7 @@ def import_gridfinity(b):
     ]
     b.families.append(_family(
         'gridfinity-bin', 'Gridfinity bin', 'storage', 'at-gridfinity-bin',
-        'Gridfinity 1.0', axes, '<grid_x>x<grid_y>x<height_u>', table,
+        GF_STANDARD, axes, '<grid_x>x<grid_y>x<height_u>', table,
         {'kind': 'stepped', 'series': [2, 3, 4, 5, 6, 7, 8, 9, 10, 12],
          'per_size': {'height_u': [2, 20]}, 'notes': 'height = height_u * 7 mm'},
         bin_tmpl, src, 'printed',
@@ -1704,11 +1715,19 @@ def import_gridfinity(b):
     ]
     b.families.append(_family(
         'gridfinity-baseplate', 'Gridfinity baseplate', 'storage', 'at-gridfinity-bin',
-        'Gridfinity 1.0', ['grid_x', 'grid_y'], '<grid_x>x<grid_y>', table,
+        GF_STANDARD, ['grid_x', 'grid_y'], '<grid_x>x<grid_y>', table,
         {'kind': 'none'}, plate_tmpl, src, 'printed',
         notes='footprint = grid*n exactly (no gap: the plate is the grid); '
-              'thickness = base_profile_h (4.75) for the thin plate, more '
-              'when weighted/skeletonised (not seeded)', standard_url=GF_SPEC))
+              'thickness = base_profile_h = 4.75: that is the BIN FOOT\'s '
+              'profile height (standard.scad BASE_PROFILE_HEIGHT), taken as '
+              'this thin plate\'s thickness so a seated foot is flush with '
+              'its top (derived, not a cited baseplate height). The MIT '
+              'baseplate height is 5 (gridfinity-baseplate.scad '
+              'BASEPLATE_HEIGHT: socket profile 0.7 + 1.8 + 2.15 = 4.65 plus '
+              '0.35 clearance), held by the generated family '
+              'gridfinity-baseplate-gen. 4.75 is kept here so the mfx-2 / '
+              'motion fixtures that use these variants reproduce; weighted/'
+              'skeletonised plates not seeded', standard_url=GF_SPEC))
     for nx, ny in GF_PLATE_SEED:
         code = '%dx%d' % (nx, ny)
         vname = 'gridfinity-baseplate-%s' % code
@@ -1731,7 +1750,7 @@ def import_gridfinity(b):
     ]
     b.families.append(_family(
         'gridfinity-lid', 'Gridfinity lid (stackable)', 'storage', 'at-gridfinity-bin',
-        'Gridfinity 1.0', ['grid_x', 'grid_y'], '<grid_x>x<grid_y>', table,
+        GF_STANDARD, ['grid_x', 'grid_y'], '<grid_x>x<grid_y>', table,
         {'kind': 'none'}, lid_tmpl, src, 'printed',
         notes='HAND-DERIVED from the same constants (no lid in '
               'gridfinity-rebuilt standard.scad): a plate one height unit (7) '
