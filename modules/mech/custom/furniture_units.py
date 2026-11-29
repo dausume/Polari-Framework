@@ -317,10 +317,14 @@ class Builder:
         R = _cols(_cross(legB, legA), legB, legA)
         self.pa.part(occ, '', {}, '', placement=tuple(C), existing=bvar, rotation=R)
         self.counts['brackets'] = self.counts.get('brackets', 0) + 1
-        self.bodies.append(body_box(occ, 'bracket', C, R, [-bp['width_mm'] / 2, -bp['tab_depth_mm'], -bp['tab_depth_mm']],
-                                    [bp['width_mm'] / 2, bp['leg_b_mm'], bp['leg_a_mm']],
-                                    'corner bracket %g wide, legs %g / %g' % (bp['width_mm'], bp['leg_a_mm'],
-                                                                              bp['leg_b_mm'])))
+        # the bracket is an L of two plates (parametric_parts corner-bracket: leg A on Y 0..t over Z 0..leg_a, leg B on
+        # Z 0..t over Y 0..leg_b, tabs behind the mount faces): one box per leg, not the L's bounding box (the inside
+        # of the L is empty: an item may pass there)
+        w2, td, tk = bp['width_mm'] / 2, bp['tab_depth_mm'], bp['thickness_mm']
+        for leg, lo, hi in (('a', [-w2, -td, -td], [w2, tk, bp['leg_a_mm']]),
+                            ('b', [-w2, -td, -td], [w2, bp['leg_b_mm'], tk])):
+            self.bodies.append(body_box(occ, 'bracket', C, R, lo, hi, 'corner bracket %g wide, leg %s (legs %g / %g, '
+                                        '%g thick)' % (bp['width_mm'], leg, bp['leg_a_mm'], bp['leg_b_mm'], tk)))
         t = bp['thickness_mm']
         for leg, mb, ldir, odir in (('a', memA, legA, legB), ('b', memB, legB, legA)):
             for i, f in enumerate((bp['hole_first_mm'], bp['hole_first_mm'] + bp['hole_pitch_mm']), 1):
@@ -480,9 +484,9 @@ def _cube_parts(b):
 
 # ---- panels ---------------------------------------------------------------------------------------------------
 
-def panel_recipe(w, h, t, holes=()):
+def panel_recipe(w, h, t, holes=(), ribs=None):
     return dict(schema='polari.compact-part.v1', family='panel', units='mm',
-                parameters=dict(width_mm=float(w), height_mm=float(h), thickness_mm=float(t)),
+                parameters=dict(dict(width_mm=float(w), height_mm=float(h), thickness_mm=float(t)), **(ribs or {})),
                 features=[dict(id=hid, kind='through-hole', x_mm=round(x, 6), y_mm=round(y, 6), diameter_mm=d)
                           for hid, x, y, d in holes])
 
@@ -493,13 +497,21 @@ PANEL_R = {'horizontal': _cols([1, 0, 0], [0, 1, 0], [0, 0, 1]),
            'yz': _cols([0, 1, 0], [0, 0, 1], [1, 0, 0])}           # side panels: normal +x
 
 
-def place_panel(b, occ, orient, origin, w, h, t, material, holes=()):
-    v = b.recipe('parametric:panel', panel_recipe(w, h, t, holes), material)
+def place_panel(b, occ, orient, origin, w, h, t, material, holes=(), ribs=None):
+    v = b.recipe('parametric:panel', panel_recipe(w, h, t, holes, ribs), material)
     b.pa.part(occ, '', {}, '', placement=tuple(origin), existing=v, rotation=PANEL_R[orient])
     b.counts['panels'] = b.counts.get('panels', 0) + 1
+    extra = dict(orient=orient, size=[w, h, t], material=material)
+    if ribs:
+        from mech.custom.parametric_parts import panel_rib_boxes
+        extra['ribs'] = dict(count=int(ribs['rib_count']), width_mm=ribs['rib_width_mm'],
+                             height_mm=ribs['rib_depth_mm'], length_mm=ribs['rib_length_mm'],
+                             along='xy'[int(ribs['rib_along'])])
+        for k, (lo, hi) in enumerate(panel_rib_boxes(dict(width_mm=w, height_mm=h, thickness_mm=t, **ribs))):
+            b.bodies.append(body_box('%s:rib-%d' % (occ, k), 'rib', origin, PANEL_R[orient], lo, hi,
+                                     'rib %d of %s (in its recipe)' % (k, occ), extra=dict(part_of=occ)))
     b.bodies.append(body_box(occ, 'panel', origin, PANEL_R[orient], [-w / 2, -h / 2, 0.0], [w / 2, h / 2, t],
-                             'panel %g x %g x %g (%s)' % (w, h, t, orient), extra=dict(orient=orient, size=[w, h, t],
-                                                                                         material=material)))
+                             'panel %g x %g x %g (%s)' % (w, h, t, orient), extra=extra))
     return v
 
 
@@ -608,7 +620,82 @@ def _setup(manager, generator, params_in, defaults):
     if p['post_profile'] == SLOPED_POST:
         ensure_sloped_post_profile(manager)
     full = dict(p, generator=generator, generator_version=VERSION)
+    for k, v in LEGACY_DEFAULTS.items():                 # parameters added later: left out of the hash at their default
+        if k in full and _same(full[k], v):
+            del full[k]
     return p, 'pa-%s@%s' % (generator, revision(full)[:12]), full
+
+
+def _same(a, b):
+    try:
+        return abs(float(a) - float(b)) < 1e-9
+    except (TypeError, ValueError):
+        return str(a).strip() == str(b).strip()
+
+
+# ---- floor / shelf supports shared by both generators (Dustin 2026-11-29: "we want generalizable solutions for these
+# supports so we can re-usably define shelves for different scenarios") ----------------------------------------------
+#
+# One set of parameters, implemented once (support_spec, rib_params, place_joists) and used by both generators for the
+# panel that carries the load: the cubby's bottom panel, the shelf unit's tiles (every level).
+#   support_material   '' = panel_material (printed); a held sheet material (aluminium-6061-t6, steel-s235, ...)
+#                      makes the panel line route procure (manufacturing_report: not a printed polymer)
+#   rib_count, rib_width_mm, rib_depth_mm   ribs under the panel, generated IN the panel recipe (parametric_parts
+#                      panel rib_* parameters: mass, volume, cost and the print box include them), running along the
+#                      span between the supports (rib length = the clear span, so the edges stay plain to enter a slot /
+#                      rest on a rail), equally spaced across the panel; depth at most the room under the panel
+#   support_joists, support_joist_profile   real joist members under the panel at equal spacing across the span,
+#                      their ends joined to the side rails as the shelf unit joins its joists (_joist_join: a joint
+#                      plate under both bottoms where the rail's bottom face is slotted, else a horizontal bracket in
+#                      its inner side slot); refused, named, when the profile does not fit the room under the panel
+#   four_edge          'yes': the panel captured on all four edges (needs slots on the side rails' inner faces at the
+#                      panel level: generated where the rail orientation allows it, else the joints come out invalid,
+#                      named); the shelf tiles already rest on four beams
+# Every default reproduces the assemblies made before these parameters existed (left out of the hash at the default).
+SUPPORT_DEFAULTS = dict(support_material='', rib_count=0, rib_width_mm=4.0, rib_depth_mm=0.0, support_joists=0,
+                        support_joist_profile='auto', four_edge='no')
+LEGACY_DEFAULTS = dict(SUPPORT_DEFAULTS, top_brackets='below')
+
+
+def support_spec(p):
+    """The parsed support options (module comment above); raises ValueError naming the bad one."""
+    n = int(float(p.get('rib_count') or 0))
+    rw, rd = float(p.get('rib_width_mm') or 0), float(p.get('rib_depth_mm') or 0)
+    if n < 0 or (n and (rw <= 0 or rd <= 0)):
+        raise ValueError('ribs: rib_count %s needs a positive rib_width_mm and rib_depth_mm (got %g x %g)' % (n, rw, rd))
+    nj = int(float(p.get('support_joists') or 0))
+    if nj < 0:
+        raise ValueError('support_joists must be 0 or more')
+    fe = str(p.get('four_edge') or 'no').strip()
+    if fe not in ('no', 'yes'):
+        raise ValueError("four_edge must be 'no' or 'yes'")
+    jp = str(p.get('support_joist_profile') or 'auto').strip()
+    return dict(material=str(p.get('support_material') or '').strip() or p['panel_material'], ribs=n, rib_width_mm=rw,
+                rib_depth_mm=rd, joists=nj, joist_profile=SLOPED_POST if jp in ('', 'auto') else jp, four_edge=fe)
+
+
+def rib_params(sp, along, length_mm, room_mm, what, offset_mm=0.0):
+    """The panel-recipe rib parameters (along: 0 = the panel's local X, 1 = local Y), or {} without ribs; refused,
+    named, when the ribs are deeper than the room under the panel."""
+    if not sp['ribs']:
+        return {}
+    if sp['rib_depth_mm'] > room_mm + 1e-9:
+        raise ValueError('ribs %g mm deep do not fit the %g mm room under %s' % (sp['rib_depth_mm'], room_mm, what))
+    return dict(rib_count=float(sp['ribs']), rib_width_mm=sp['rib_width_mm'], rib_depth_mm=sp['rib_depth_mm'],
+                rib_length_mm=float(length_mm), rib_along=float(along), rib_offset_mm=round(float(offset_mm), 6))
+
+
+def room_under(b, lo, hi, z_bottom):
+    """The clear height under a panel region (x, y in [lo, hi]) down to the highest body there, or to z = 0."""
+    below = [o['hi'][2] for o in b.bodies if o['hi'][2] <= z_bottom + 1e-4 and o['kind'] != 'rib'
+             and all(o['lo'][a] < hi[a] - _EPS and o['hi'][a] > lo[a] + _EPS for a in (0, 1))]
+    return round(z_bottom - (max(below) if below else 0.0), 6)
+
+
+def collisions(b, box, skip=()):
+    """Bodies whose box overlaps `box` (a body_box) by more than contact."""
+    return [o['occ'] for o in b.bodies if o['occ'] not in skip and o['occ'] != box['occ']
+            and all(o['lo'][a] < box['hi'][a] - 1e-3 and o['hi'][a] > box['lo'][a] + 1e-3 for a in range(3))]
 
 
 # ---- the cubby --------------------------------------------------------------------------------------------------
@@ -617,7 +704,7 @@ CUBBY_DEFAULTS = dict(width_mm=240.0, depth_mm=200.0, height_mm=250.0, profile_m
                       post_profile='auto', rail_profile=FLAT_RAIL, x_rail_slots='auto', beam_material='pla',
                       panel_material='pla', bracket_material='pla', panel_thickness_mm=4.0, panel_insert_mm=5.0,
                       foot_mm=0.0, panels='bottom,top,back,sides', cube_mirror='yes', kind='cubby',
-                      floor_thickness_mm=7.6)
+                      floor_thickness_mm=7.6, top_brackets='below', **SUPPORT_DEFAULTS)
 #: floor_thickness_mm (Dustin 2026-11-29: "yes do the 7.6mm panel"): the BOTTOM panel's thickness only (top, back
 #: and sides keep panel_thickness_mm). 7.6 = the p30-s8-flat slot opening 8 - 2 x the capture play 0.2: the thickest
 #: panel the three-way slot takes (a thicker request is cut to it there and named in layout['floor']). When it equals
@@ -663,9 +750,10 @@ def cubby(manager, **params):
     return _summary(b, name, written, full, 'cubby', dict(layout=out))
 
 
-def _frame_cube(b, p, W, D, H, P, levels, rail_slots):
+def _frame_cube(b, p, W, D, H, P, levels, rail_slots, y_slots=None):
     """Posts between bottom and top cubes; rails at each z in `levels` (rail bottom z). Cube rings at z = 0 and
-    z = H - P; any other level gets brackets under its rails. Returns the members by key."""
+    z = H - P; any other level gets brackets under its rails. y_slots {level index: 'sides'} turns that level's
+    y-rails a quarter (four_edge). Returns the members by key."""
     h = P / 2
     posts = {}
     for ix, x in ((0, h), (1, W - h)):
@@ -681,7 +769,7 @@ def _frame_cube(b, p, W, D, H, P, levels, rail_slots):
                                                 (P, y, z + h), R_X[xs], level=li)
         for ix, x in ((0, h), (1, W - h)):
             rails[('y', li, ix)] = b.add_member('rail-y-%d%d' % (li, ix), 'rail-y', p['rail_profile'], D - 2 * P,
-                                                (x, P, z + h), R_Y['top-bottom'], level=li)
+                                                (x, P, z + h), R_Y[(y_slots or {}).get(li, 'top-bottom')], level=li)
     cube_v, screw_v = _cube_parts(b)
     mirror_v = mirror_cube_variant(b.m, cube_v) if p.get('cube_mirror', 'yes') == 'yes' else None
     for li, z in enumerate(levels):
@@ -699,8 +787,9 @@ def _frame_cube(b, p, W, D, H, P, levels, rail_slots):
     return posts, rails
 
 
-def _frame_bracket(b, p, W, D, H, P, levels, rail_slots, z0=0.0):
-    """Posts full height from z0; rails at each level with a bracket under each rail end."""
+def _frame_bracket(b, p, W, D, H, P, levels, rail_slots, z0=0.0, up_levels=()):
+    """Posts full height from z0; rails at each level with a bracket under each rail end (ABOVE it, its post leg up
+    the post, for the level indices in up_levels: top_brackets='above')."""
     h = P / 2
     posts = {}
     for ix, x in ((0, h), (1, W - h)):
@@ -716,11 +805,13 @@ def _frame_bracket(b, p, W, D, H, P, levels, rail_slots, z0=0.0):
                                                 (x, P, z + h), R_Y['top-bottom'], level=li)
     bvar, bp, _der = b.bracket_recipe(p['bracket_material'])
     for li, z in enumerate(levels):
-        _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp)
+        _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp, up=li in up_levels)
     return posts, rails, bvar, bp
 
 
-def _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp):
+def _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp, up=False):
+    """A bracket at each rail end of level li: under the rail (rail leg on its bottom face, post leg down the post), or
+    with up=True above it (rail leg on its top face, post leg up the post)."""
     h = P / 2
     for ix in (0, 1):
         for iy in (0, 1):
@@ -732,7 +823,10 @@ def _level_brackets(b, posts, rails, li, z, W, D, P, bvar, bp):
                 else:
                     rail, rd = rails[('y', li, ix)], [0, 1 if iy == 0 else -1, 0]
                     C = [h if ix == 0 else W - h, P if iy == 0 else D - P, z]
-                b.bracket('bracket-%d-%d%d-%s' % (li, ix, iy, axis), C, [0, 0, -1], rd, post, rail, bvar, bp)
+                if up:
+                    C[2] = z + P
+                b.bracket('bracket-%d-%d%d-%s' % (li, ix, iy, axis), C, [0, 0, 1 if up else -1], rd, post, rail, bvar,
+                          bp)
 
 
 def _floor_t(b, p, t, slot_member=None):
@@ -757,7 +851,9 @@ def _floor_t(b, p, t, slot_member=None):
 
 def _cubby_cube(b, p, W, D, H, P, t, e, panels):
     h = P / 2
-    posts, rails = _frame_cube(b, p, W, D, H, P, [0.0, H - P], p['x_rail_slots'])
+    sp = support_spec(p)
+    four = sp['four_edge'] == 'yes'
+    posts, rails = _frame_cube(b, p, W, D, H, P, [0.0, H - P], p['x_rail_slots'], y_slots={0: 'sides'} if four else None)
     mat = p['panel_material']
     lay = dict(ground='cube-0-00', panels={})
     tf = _floor_t(b, p, t, rails[('x', 0, 0)])
@@ -768,13 +864,29 @@ def _cubby_cube(b, p, W, D, H, P, t, e, panels):
                 continue
             t = tf if key == 'bottom' else t_top
             zc = (h if li == 0 else H - h) - t / 2
-            w, d = W - 2 * P, D - 2 * P + 2 * e
-            pv = place_panel(b, 'panel-%s' % key, 'horizontal', (W / 2, D / 2, zc), w, d, t, mat)
+            w, d = W - 2 * P + (2 * e if four and key == 'bottom' else 0.0), D - 2 * P + 2 * e
+            ribs = None
+            if key == 'bottom':
+                room = room_under(b, [P, P], [W - P, D - P], zc)
+                if sp['joists']:
+                    place_joists(b, sp, 'joist-floor', 'x', [P + (D - 2 * P) * (k + 1) / (sp['joists'] + 1)
+                                                            for k in range(sp['joists'])], P, W - P,
+                                 rails[('y', 0, 0)], rails[('y', 0, 1)], zc, room, mat, None, None, level=0)
+                ribs = rib_params(sp, 1, D - 2 * P, room, 'the floor (down to the floor plane)')
+            pv = place_panel(b, 'panel-%s' % key, 'horizontal', (W / 2, D / 2, zc), w, d, t,
+                             sp['material'] if key == 'bottom' else mat, ribs=ribs)
             fr, bk = rails[('x', li, 0)], rails[('x', li, 1)]
-            capture(b, 'panel-%s' % key, pv, [(fr, [0, 1, 0], [W / 2, P, zc + t / 2]),
-                                              (bk, [0, -1, 0], [W / 2, D - P, zc + t / 2])], 0.2,
-                    [(rails[('y', li, 0)], 'its x ends bear on the y-rails\' inner faces (rail-y-%d0 / %d1)' % (li, li))])
-            lay['panels'][key] = dict(size_mm=[w, d, t], held='in the inner side slots of the two x-rails')
+            edges = [(fr, [0, 1, 0], [W / 2, P, zc + t / 2]), (bk, [0, -1, 0], [W / 2, D - P, zc + t / 2])]
+            stops = [(rails[('y', li, 0)], 'its x ends bear on the y-rails\' inner faces (rail-y-%d0 / %d1)' % (li, li))]
+            if four and key == 'bottom':
+                edges += [(rails[('y', 0, 0)], [1, 0, 0], [P, D / 2, zc + t / 2]),
+                          (rails[('y', 0, 1)], [-1, 0, 0], [W - P, D / 2, zc + t / 2])]
+                stops = []
+            capture(b, 'panel-%s' % key, pv, edges, 0.2, stops)
+            lay['panels'][key] = dict(size_mm=[w, d, t], held='in the inner side slots of the %s' % (
+                'x-rails and y-rails (four edges)' if four and key == 'bottom' else 'two x-rails'))
+            if key == 'bottom':
+                lay['panels'][key]['material'] = sp['material']
         t = t_top
     if 'back' in panels:
         w, hh = W - 2 * P + 2 * e, H - 2 * P
@@ -789,16 +901,77 @@ def _cubby_cube(b, p, W, D, H, P, t, e, panels):
             w, hh = D - 2 * P + 2 * e, H - 2 * P + 2 * e
             occ = 'panel-side-%d' % ix
             pv = place_panel(b, occ, 'yz', (x - t / 2, D / 2, H / 2), w, hh, t, mat)
-            capture(b, occ, pv, [(posts[(ix, 0)], [0, 1, 0], [x, P, H / 2]),
-                                 (posts[(ix, 1)], [0, -1, 0], [x, D - P, H / 2]),
-                                 (rails[('y', 0, ix)], [0, 0, 1], [x, D / 2, P]),
-                                 (rails[('y', 1, ix)], [0, 0, -1], [x, D / 2, H - P])], 0.2, [])
+            sedges = [(posts[(ix, 0)], [0, 1, 0], [x, P, H / 2]), (posts[(ix, 1)], [0, -1, 0], [x, D - P, H / 2]),
+                      (rails[('y', 0, ix)], [0, 0, 1], [x, D / 2, P]),
+                      (rails[('y', 1, ix)], [0, 0, -1], [x, D / 2, H - P])]
+            sstops = []
+            if four:            # the bottom y-rails are turned (their slots face +-x): the side panel stands on them
+                sedges = sedges[:2] + sedges[3:]
+                sstops = [(rails[('y', 0, ix)], 'its bottom edge stands on the turned y-rail rail-y-0%d (covered top)'
+                           % ix)]
+            capture(b, occ, pv, sedges, 0.2, sstops)
             lay['panels']['side-%d' % ix] = dict(size_mm=[w, hh, t], held='in the posts\' and y-rails\' slots')
     return lay
 
 
 def _hole(x, y, d=5.5, hid='h'):
     return (hid, x, y, d)
+
+
+def _top_on_post_taps(b, posts, W, D, H, P, t, mat):
+    """top_brackets='above': the top panel (W x D x t at z = H) rests on the four post tops and is held by one ISO
+    7380-1 screw per post through a drilled hole into the post's end tap (the `thread` feature at its top end). Screw
+    length L in [t + engagement, t + tap depth], engagement = ceil(1.5 d) (beam_splice's stud_engagement_per_d knob,
+    printed threads); no held length = the joint written invalid with the range."""
+    import math as _m
+    from mech.custom.beam_splice import SPLICE_KNOBS as _SPLICE_KNOBS
+    from mech.custom.frame_brackets import _iso273_medium, screw_head
+    h = P / 2
+    holes, fix = [], []
+    for ix in (0, 1):
+        for iy in (0, 1):
+            mb = posts[(ix, iy)]
+            tap = mb.tap('end')
+            size = str(_jl(tap, 'dims_json', {}).get('end_tap') or '') if tap is not None else ''
+            try:
+                d = float(size.lstrip('M'))
+            except ValueError:
+                d = -1.0
+            x, y = (h if ix == 0 else W - h), (h if iy == 0 else D - h)
+            hid = 'p%d%d' % (ix, iy)
+            holes.append(_hole(x - W / 2, y - D / 2, d=_iso273_medium(d), hid=hid))
+            fix.append((hid, mb, tap, d, size, [x, y, H]))
+    occ = 'panel-top'
+    pv = place_panel(b, occ, 'horizontal', (W / 2, D / 2, H), W, D, t, mat, holes)
+    per_d = float(_SPLICE_KNOBS.get('stud_engagement_per_d', (1.5,))[0])
+    for hid, mb, tap, d, size, pt in fix:
+        jn = '%s-%s' % (occ, hid)
+        why, screw = '', None
+        if tap is None or d <= 0:
+            why = '%s has no end tap (with a thread size) at its top end' % mb.occ
+        else:
+            # the tap depth is not modelled on the beam rows (-1, as for the corner cubes' screws into the same taps):
+            # the shortest held length giving the engagement is used and the depth is named in the joint notes
+            eng = _m.ceil(per_d * d - 1e-9)
+            lo = t + eng
+            L = next((x for x in (screw_head(b.m, size) or {}).get('lengths', []) if x >= lo - 1e-9), None)
+            if L is None:
+                why = 'no ISO 7380-1 %s length >= t %g + engagement %g = %g' % (size, t, eng, lo)
+            else:
+                screw = 'iso7380-1-%sx%g' % (size, L)
+        if why:
+            b.pa.fasten(jn, 'fixed', occ, '%s:%s' % (pv, hid), mb.occ, _g(tap, 'name') if tap is not None else '',
+                        origin=pt, valid=False, invalid_reason=why)
+            b.invalid.append(dict(joint=jn, body=occ, member=mb.occ, why=why))
+            continue
+        socc = 'screw-' + jn
+        b.pa.part(socc, '', {}, '', placement=tuple(pt), existing=screw, rotation=R_POST, role='fastener')
+        b.pa.fasten(jn, 'fixed', occ, '%s:%s' % (pv, hid), mb.occ, _g(tap, 'name'), fasteners=(socc,), origin=pt,
+                    notes='%s through the top panel into the end tap of %s (engagement >= %g = ceil(%g d), the '
+                          'core-stud knob; the tap depth is not modelled on the beam rows)' % (
+                        screw, mb.occ, _m.ceil(per_d * d - 1e-9), per_d))
+        b.counts['screw-positions'] = b.counts.get('screw-positions', 0) + 1
+    return dict(size_mm=[W, D, t], held='resting on the four post tops, screwed into their end taps (4 screws)')
 
 
 def _cubby_bracket(b, p, W, D, H, P, t, panels):
@@ -808,30 +981,65 @@ def _cubby_bracket(b, p, W, D, H, P, t, panels):
     foot = float(p['foot_mm'] or 0) or math.ceil(leg + 1.0)
     if foot + 1e-9 < leg:
         raise ValueError('foot_mm %g is shorter than the bracket leg %g under the bottom rail' % (foot, leg))
-    posts, rails, bvar, bp = _frame_bracket(b, p, W, D, H, P, [foot, H - P], p['x_rail_slots'])
+    tb = str(p.get('top_brackets') or 'below')
+    if tb not in ('below', 'above'):
+        raise ValueError("top_brackets must be 'below' (under the top rails, as before) or 'above'")
+    # 'above': the top ring's brackets sit on the rails' top faces with their post leg UP the post. The posts end at
+    # H (the outer height), so the post leg needs leg_a of post above the rail top: the top rails drop by leg_a and
+    # the top panel rests on the post tops (screwed into their end taps), leg_a above the rails.
+    z_top = H - P - (bp0['leg_a_mm'] if tb == 'above' else 0.0)
+    posts, rails, bvar, bp = _frame_bracket(b, p, W, D, H, P, [foot, z_top], p['x_rail_slots'],
+                                            up_levels=(1,) if tb == 'above' else ())
     b.notes.append('bottom ring raised %g mm (the bracket leg %g + 1, rounded up) so its brackets sit under it' % (
         foot, leg))
+    if tb == 'above':
+        b.notes.append('top_brackets above: the top rails dropped by the bracket post leg %g mm (rail top at %g) so '
+                       'the leg ends at the post top %g; the top panel rests on the post tops, screwed into their '
+                       'end taps' % (bp0['leg_a_mm'], z_top + P, H))
     mat = p['panel_material']
     lay = dict(ground='post-00', foot_mm=foot, panels={}, bracket=bvar, bracket_leg_mm=leg)
     q = (W - 2 * P) / 4.0
     tf, t_top = _floor_t(b, p, t), t
+    sp = support_spec(p)
+    if sp['four_edge'] == 'yes':
+        raise ValueError('four_edge on the bracket cubby: the floor rests on the x-rail tops; a fourth and third edge '
+                         'on the y-rails needs the panel widened over them, through the corner posts, and the panel '
+                         'recipe holds no corner-notch feature (named; not generated)')
+    floor_ribs = None
+    if 'bottom' in panels:
+        zf = foot + P
+        room = room_under(b, [P, P], [W - P, D - P], zf)
+        if sp['joists'] and sp['ribs']:
+            raise ValueError('ribs and support_joists together: the ribs run along the span and would cross the '
+                             'joists (not generated)')
+        if sp['joists']:
+            place_joists(b, sp, 'joist-floor', 'x', [P + (D - 2 * P) * (k + 1) / (sp['joists'] + 1)
+                                                    for k in range(sp['joists'])], P, W - P,
+                         rails[('y', 0, 0)], rails[('y', 0, 1)], zf, room, mat, bvar, bp, level=0)
+        floor_ribs = rib_params(sp, 1, D - 2 * P, room, 'the floor (down to the floor plane)')
     # bottom: resting on the bottom x-rails' top faces, 2 screws into each x-rail top slot
     for key, zb, wp, dp, cx in (('bottom', foot + P, W - 2 * P, D, W / 2), ('top', H, W, D, W / 2)):
         if key not in panels:
             continue
         t = tf if key == 'bottom' else t_top
+        if key == 'top' and tb == 'above':
+            lay['panels'][key] = _top_on_post_taps(b, posts, W, D, H, P, t, mat)
+            continue
         holes = []
         for j, (yr, iy) in enumerate(((h, 0), (D - h, 1))):
             for k, xr in enumerate((W / 2 - q, W / 2 + q)):
                 holes.append(_hole(xr - cx, yr - D / 2, hid='s%d%d' % (j, k)))
         occ = 'panel-%s' % key
-        pv = place_panel(b, occ, 'horizontal', (cx, D / 2, zb), wp, dp, t, mat, holes)
+        pv = place_panel(b, occ, 'horizontal', (cx, D / 2, zb), wp, dp, t, sp['material'] if key == 'bottom' else mat,
+                         holes, ribs=floor_ribs if key == 'bottom' else None)
         li = 0 if key == 'bottom' else 1
         for j, (yr, iy) in enumerate(((h, 0), (D - h, 1))):
             for k, xr in enumerate((W / 2 - q, W / 2 + q)):
                 b.fasten_into_slot('%s-s%d%d' % (occ, j, k), occ, '%s:s%d%d' % (pv, j, k), rails[('x', li, iy)],
                                    [0, 0, 1], [xr, yr, zb], t, [0, 0, -1])
         lay['panels'][key] = dict(size_mm=[wp, dp, t], held='screwed into the x-rails\' top slots (4 screws)')
+        if key == 'bottom':
+            lay['panels'][key]['material'] = sp['material']
     t = t_top
     # sides and back: outside the frame, screwed into the posts' outer slots
     zlo, zhi = foot, H
@@ -867,7 +1075,7 @@ SHELF_DEFAULTS = dict(width_mm=600.0, depth_mm=300.0, height_mm=800.0, profile_m
                       post_profile='auto', rail_profile=FLAT_RAIL, x_rail_slots='auto', beam_material='pla',
                       panel_material='pla', bracket_material='pla', tile_thickness_mm=4.0, foot_mm=0.0,
                       tile_capability='', split_capability='', joist_profile='auto', cube_mirror='yes',
-                      kind='shelf_unit')
+                      kind='shelf_unit', **SUPPORT_DEFAULTS)
 
 
 def tile_plan(W, D, P, X, Y, gap_seam=5.5, gap_mid=1.0):
@@ -1072,6 +1280,24 @@ def _shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile, washer,
             out['joists'].append(mb.occ)
             for end, yface, sup, dirn in (('s', y0, supports_y[j][0], 1), ('e', y1, supports_y[j + 1][0], -1)):
                 _joist_join(b, 'join-%d-%d%d%s' % (li, k, j, end), mb, sup, xs, yface, dirn, zb, zc, mat, bvar, bp)
+    # support options (shared with the cubby): extra joists under each tile column, ribs in the tile recipe
+    sp = support_spec(p)
+    xfaces = [P + P] + [v for xs in plan['x_seams'] for v in (xs - h, xs + h)] + [W - 2 * P]
+    if sp['joists'] and sp['ribs']:
+        raise ValueError('ribs and support_joists together: the ribs run along the span and would cross the joists '
+                         '(not generated)')
+    if sp['joists']:
+        for i in range(plan['n_x']):
+            xa, xb_ = xfaces[2 * i], xfaces[2 * i + 1]
+            pos = [xa + (xb_ - xa) * (k + 1) / (sp['joists'] + 1) for k in range(sp['joists'])]
+            for j in range(len(ylines) - 1):
+                y0 = ylines[j] + (h if j > 0 else 0.0)
+                y1 = ylines[j + 1] - (h if j + 1 < len(ylines) - 1 else 0.0)
+                out['joists'] += [m_.occ for m_ in place_joists(
+                    b, sp, 'joist-%d-c%d-%d' % (li, i, j), 'y', pos, y0, y1, supports_y[j][0], supports_y[j + 1][0],
+                    zt, None, mat, bvar, bp, level=li)]
+    if sp['four_edge'] == 'yes':
+        b.notes.append('four_edge: the shelf tiles already rest on four beams (rails and joists); nothing added')
     # tiles
     for tl in plan['tiles']:
         i, j = tl['i'], tl['j']
@@ -1093,7 +1319,21 @@ def _shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile, washer,
             if kind == 'end':
                 for q, yy in enumerate(yq):
                     holes.append(_hole(xx - cx, yy - cy, hid='e%d%d' % (0 if xx < W / 2 else 1, q)))
-        pv = place_panel(b, occ, 'horizontal', (cx, cy, zt), tl['w'], tl['d'], t, mat, holes)
+        ribs = None
+        if sp['ribs']:
+            from mech.custom.parametric_parts import panel_rib_boxes
+            ribs = rib_params(sp, 1, yj1 - yj0, 1e9, occ, offset_mm=(yj0 + yj1) / 2 - cy)
+            room = min(room_under(b, [cx + lo[0], cy + lo[1]], [cx + hi[0], cy + hi[1]], zt) for lo, hi in
+                       panel_rib_boxes(dict(width_mm=tl['w'], height_mm=tl['d'], thickness_mm=t, **ribs)))
+            ribs = rib_params(sp, 1, yj1 - yj0, room, '%s (under its ribs\' footprints)' % occ,
+                              offset_mm=(yj0 + yj1) / 2 - cy)
+        pv = place_panel(b, occ, 'horizontal', (cx, cy, zt), tl['w'], tl['d'], t, sp['material'], holes, ribs=ribs)
+        if ribs:
+            hit = sorted({h_ for o in b.bodies if o.get('part_of') == occ for h_ in collisions(b, o, skip={occ})
+                          if not h_.startswith(occ + ':')})
+            if hit:
+                raise ValueError('ribs of %s overlap %s (the joists under the tile): not generated' % (occ,
+                                                                                                      ', '.join(hit)))
         b.counts['tiles'] = b.counts.get('tiles', 0) + 1
         for kind, mb, xx in fixes:
             for q, yy in enumerate(yq):
@@ -1121,16 +1361,81 @@ def _shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile, washer,
 def _joist_join(b, occ, joist, sup, xs, yface, dirn, zb, zc, mat, bvar, bp):
     """A seam-joist end against a rail's inner face at y = yface: a joint plate under both bottoms when the rail has a
     bottom slot, else a horizontal corner bracket in the rail's inner side slot (joist side slot + rail side slot)."""
+    return _joist_join_axis(b, occ, joist, sup, 'y', xs, yface, dirn, zb, zc, mat, bvar, bp)
+
+
+def _joist_join_axis(b, occ, joist, sup, along, pos, face, dirn, zb, zc, mat, bvar, bp):
+    """_joist_join for a joist running along `along` ('y': at x = pos, its end at y = face; 'x': at y = pos, its end at
+    x = face), dirn the direction from the rail face into the joist. The 'y' case is the shelf unit's seam joist
+    (same holes, same order)."""
     h = b.P / 2
     if sup.face_kind([0, 0, -1]) == 'slot':
-        yr = sup.start[1]
-        holes_r = [(xs - 10, yr), (xs + 10, yr)]
-        holes_j = [(xs, yface + dirn * 10), (xs, yface + dirn * 30)]
+        if along == 'y':
+            yr = sup.start[1]
+            holes_r = [(pos - 10, yr), (pos + 10, yr)]
+            holes_j = [(pos, face + dirn * 10), (pos, face + dirn * 30)]
+        else:
+            xr = sup.start[0]
+            holes_r = [(xr, pos - 10), (xr, pos + 10)]
+            holes_j = [(face + dirn * 10, pos), (face + dirn * 30, pos)]
         _plate_join(b, 'plate-' + occ, sup, holes_r, joist, holes_j, zb, mat)
         return 'plate'
-    C = [xs + h, yface, zc]
-    b.bracket('bracket-' + occ, C, [1, 0, 0], [0, dirn, 0], sup, joist, bvar, bp)
+    if along == 'y':
+        C, legA, legB = [pos + h, face, zc], [1, 0, 0], [0, dirn, 0]
+    else:
+        C, legA, legB = [face, pos + h, zc], [0, 1, 0], [dirn, 0, 0]
+    b.bracket('bracket-' + occ, C, legA, legB, sup, joist, bvar, bp)
     return 'bracket'
+
+
+def _profile_hw(b, profile):
+    prow = next((r for r in _all(b.m, 'MechExtrusionProfile') if _g(r, 'name') == profile), None)
+    if prow is None:
+        raise ValueError('support_joist_profile %r: no MechExtrusionProfile row' % profile)
+    return float(_g(prow, 'width_mm') or b.P), float(_g(prow, 'height_mm') or b.P)
+
+
+def place_joists(b, sp, tag, along, positions, face_lo, face_hi, sup_lo, sup_hi, z_top, room, mat, bvar, bp,
+                 level=None):
+    """support_joists: one joist member per position (at x = pos when along 'y', y = pos when along 'x'), running from
+    the inner face face_lo of rail sup_lo to face_hi of sup_hi, its top at z_top (the panel's underside), each end
+    joined by _joist_join_axis; refused when the profile is taller than the room under the panel. A joist or plate
+    that overlaps a body already placed is written as an invalid joint naming the body. -> [members]."""
+    if sp['joist_profile'] == SLOPED_POST:
+        ensure_sloped_post_profile(b.m)
+    pw, ph = _profile_hw(b, sp['joist_profile'])
+    if room is None:            # the room under each joist's own footprint
+        room = min(room_under(b, [pos - pw / 2, face_lo] if along == 'y' else [face_lo, pos - pw / 2],
+                              [pos + pw / 2, face_hi] if along == 'y' else [face_hi, pos + pw / 2], z_top)
+                   for pos in positions)
+    if ph > room + 1e-9:
+        raise ValueError('support_joists: the %s joist is %g mm tall and the room under the panel is %g mm' % (
+            sp['joist_profile'], ph, room))
+    zc, zb = z_top - ph / 2, z_top - ph
+    out = []
+    for k, pos in enumerate(positions):
+        before = len(b.bodies)
+        occ = '%s-%d' % (tag, k)
+        if along == 'y':
+            mb = b.add_member(occ, 'joist', sp['joist_profile'], face_hi - face_lo, (pos, face_lo, zc), R_Y['top-bottom'],
+                              level=level)
+        else:
+            mb = b.add_member(occ, 'joist', sp['joist_profile'], face_hi - face_lo, (face_lo, pos, zc),
+                              R_X['top-bottom'], level=level)
+        _joist_join_axis(b, 'join-%s-s' % occ, mb, sup_lo, along, pos, face_lo, 1, zb, zc, mat, bvar, bp)
+        _joist_join_axis(b, 'join-%s-e' % occ, mb, sup_hi, along, pos, face_hi, -1, zb, zc, mat, bvar, bp)
+        new = b.bodies[before:]
+        mine = {o['occ'] for o in new}
+        for o in new:
+            hit = collisions(b, o, skip=mine)
+            if hit:
+                why = '%s overlaps %s (the support joist does not fit there)' % (o['occ'], ', '.join(sorted(set(hit))))
+                b.pa.fasten('%s-collision' % o['occ'], 'fixed', o['occ'], '', hit[0], '', valid=False,
+                            invalid_reason=why)
+                b.invalid.append(dict(joint='%s-collision' % o['occ'], body=o['occ'], member=hit[0], why=why))
+        b.counts['support-joists'] = b.counts.get('support-joists', 0) + 1
+        out.append(mb)
+    return out
 
 
 def _split_members(manager, b, name, p, out, W, D, H, P):
@@ -1341,7 +1646,7 @@ def panel_supports(b, occ):
         return dict(ok=False, error='no body %s' % occ)
     sups = []
     for o in b.bodies:
-        if o is p or o['kind'] == 'panel':
+        if o is p or o['kind'] in ('panel', 'rib'):
             continue
         plan = _overlap(o, p['lo'], p['hi'], (0, 1))
         if not plan:
@@ -1353,7 +1658,14 @@ def panel_supports(b, occ):
         olo = [max(o['lo'][a], p['lo'][a]) for a in range(2)]
         ohi = [min(o['hi'][a], p['hi'][a]) for a in range(2)]
         edges = []
+        # a support holds the edges ACROSS its long direction only: a member running along x under the panel holds
+        # a -y / +y edge, never an x edge (a rail perpendicular to the edge that merely runs out past the panel's +x
+        # side is not an x-edge support: that misreading gave the shelf tiles a 0 mm x span, fixed 2026-11-29)
+        ext = [ohi[0] - olo[0], ohi[1] - olo[1]]
+        long_ax = 0 if ext[0] > ext[1] + 1e-6 else (1 if ext[1] > ext[0] + 1e-6 else None)
         for a, ax in ((0, 'x'), (1, 'y')):
+            if long_ax == a:
+                continue
             if olo[a] <= p['lo'][a] + 1e-4 and ohi[a] < p['hi'][a] - 1e-4:
                 edges.append('-' + ax)
             if ohi[a] >= p['hi'][a] - 1e-4 and olo[a] > p['lo'][a] + 1e-4:
@@ -1373,6 +1685,8 @@ def panel_supports(b, occ):
     sides = [e for e, v in by_edge.items() if v]
     out = dict(ok=True, panel=occ, size_mm=p.get('size'), material=p.get('material'), lo=p['lo'], hi=p['hi'],
                supports=sups, supported_edges=sorted(sides))
+    if p.get('ribs'):
+        out['ribs'] = dict(p['ribs'])
     spans = {}
     for a, ax in ((0, 'x'), (1, 'y')):
         lo_s, hi_s = by_edge['-' + ax], by_edge['+' + ax]
@@ -1383,6 +1697,27 @@ def panel_supports(b, occ):
             spans[ax] = dict(clear_span_mm=round(inner_hi - inner_lo, 6), bearing_mm=round(bear, 6),
                              strip_width_mm=round(p['hi'][1 - a] - p['lo'][1 - a], 6),
                              support_faces_mm=[round(inner_lo, 6), round(inner_hi, 6)])
+    for a, ax in ((0, 'x'), (1, 'y')):
+        if ax in spans:
+            inner_lo, inner_hi = spans[ax]['support_faces_mm']
+            # interior line supports (a support joist): resting, touching no edge, across the whole clear width
+            # of the other direction (or the whole panel when that direction has no supports)
+            o_ax = 'yx'[a]
+            need = (spans[o_ax]['support_faces_mm'][1] - spans[o_ax]['support_faces_mm'][0]) if o_ax in spans \
+                else (p['hi'][1 - a] - p['lo'][1 - a])
+            inner = sorted((s for s in sups if not s['edges'] and s['kind'] == 'resting'
+                            and inner_lo - 1e-6 <= s['overlap_mm'][ax][0] and s['overlap_mm'][ax][1] <= inner_hi + 1e-6
+                            and s['overlap_mm'][o_ax][1] - s['overlap_mm'][o_ax][0] >= 0.999 * need),
+                           key=lambda s: s['overlap_mm'][ax][0])
+            if inner:
+                cuts = [inner_lo] + [v for s in inner for v in s['overlap_mm'][ax]] + [inner_hi]
+                subs = [round(cuts[2 * i + 1] - cuts[2 * i], 6) for i in range(len(inner) + 1)]
+                spans[ax].update(full_clear_span_mm=spans[ax]['clear_span_mm'], clear_span_mm=max(subs),
+                                 sub_spans_mm=subs,
+                                 interior_supports=[dict(body=s['body'], at_mm=s['overlap_mm'][ax],
+                                                         member=s.get('member')) for s in inner],
+                                 rule='continuous over %d interior support(s): the governing clear span is the '
+                                      'largest of %s' % (len(inner), subs))
     out['spans'] = spans
     if set(spans) == {'x', 'y'}:
         out['mode'] = 'four-edge'
@@ -1396,9 +1731,11 @@ def panel_supports(b, occ):
         ax = 'y' if 'y' in spans else 'x'
         a = 0 if ax == 'x' else 1
         reg_lo, reg_hi = list(p['lo']), list(p['hi'])
-        reg_lo[a], reg_hi[a] = spans[ax]['support_faces_mm']
+        for ax_, a_ in (('x', 0), ('y', 1)):           # between the supports on each supported direction
+            if ax_ in spans:
+                reg_lo[a_], reg_hi[a_] = spans[ax_]['support_faces_mm']
         below = [o['hi'][2] for o in b.bodies if o is not p and o['hi'][2] <= p['lo'][2] + 1e-4
-                 and _overlap(o, reg_lo, reg_hi, (0, 1))]
+                 and o.get('part_of') != occ and _overlap(o, reg_lo, reg_hi, (0, 1))]
         out['room_below_mm'] = round(p['lo'][2] - (max(below) if below else 0.0), 6)
         out['room_below_basis'] = ('down to the highest body under the clear span' if below else
                                    'down to the floor plane z = 0 (no body under the clear span)')

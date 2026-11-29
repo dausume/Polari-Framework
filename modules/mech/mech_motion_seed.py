@@ -392,6 +392,11 @@ def mech_seed_pairs():
     for cname, cls, rows in cost_stowage_seed_pairs():
         i = max(k for k, e in enumerate(pairs) if e[0] == cname)
         pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+    # Gridfinity in shelf spaces (analyses, 1 DimensionSource, 2 families): appended the same way (no new class entry)
+    from mech.mech_gridfinity_seed import gridfinity_seed_pairs
+    for cname, cls, rows in gridfinity_seed_pairs():
+        i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+        pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
     return pairs
 
 

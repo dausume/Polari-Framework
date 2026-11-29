@@ -10,3 +10,4 @@ from shelving.objects.shelving.ShelvingOptionStudy import ShelvingOptionStudy
 from shelving.objects.shelving.ShelvingOptionResult import ShelvingOptionResult
 from shelving.objects.shelving.ShelvingStowageResult import ShelvingStowageResult
 from shelving.objects.shelving.ShelvingCostResult import ShelvingCostResult
+from shelving.objects.shelving.ShelvingScenario import ShelvingScenario

@@ -90,9 +90,20 @@ def shelving_seed_pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     from shelving import shelving_basis as b
-    return [('AnalysisDefinition', AnalysisDefinition, SEED_SHELVING_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_SHELVING_SOLUTIONS)] + [
+    pairs = [('AnalysisDefinition', AnalysisDefinition, SEED_SHELVING_ANALYSES),
+             ('SolutionDefinition', SolutionDefinition, SEED_SHELVING_SOLUTIONS)] + [
         (c, getattr(b, c), []) for c in SHELVING_CLASSES]
+    # Gridfinity (shelving_gridfinity_seed): its analysis appended to the existing entries, its 2 classes as new ones
+    from shelving.shelving_gridfinity_seed import shelving_gridfinity_seed_pairs
+    # Scenarios (shelving_scenario_seed): shelving-design-for-scenario + ShelvingScenario, appended the same way
+    from shelving.shelving_scenario_seed import shelving_scenario_seed_pairs
+    for cname, cls, rows in shelving_gridfinity_seed_pairs() + shelving_scenario_seed_pairs():
+        hit = [k for k, e in enumerate(pairs) if e[0] == cname]
+        if hit:
+            pairs[hit[-1]] = (cname, pairs[hit[-1]][1], list(pairs[hit[-1]][2]) + list(rows))
+        else:
+            pairs.append((cname, cls, list(rows)))
+    return pairs
 
 
 SHELVING_CLASSES = ('ShelvingDesign', 'ShelvingInterior', 'ShelvingLoadCheck', 'ShelvingOptionStudy',

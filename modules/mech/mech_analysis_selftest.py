@@ -73,8 +73,11 @@ print('== catalogue ==')
 fam = call_analysis(mgr, 'mech-catalogue-family', {})
 # dma-2 seeds the corner cube: 25 catalogue families + 1 (tslot-corner-cube) = 26; 403 variants + 9 cube sizes = 412
 # the three-way cube adds 1 family (tslot-corner-cube-3way) and 2 variants (2020, 3030): 26 + 1 = 27, 412 + 2 = 414
-check('family list: 25 + 1 corner cube + 1 three-way cube = 27 families, 403 + 9 + 2 = 414 variants',
-      fam['ok'] and fam['count'] == 25 + 1 + 1
+# Gridfinity in shelf spaces (mech_gridfinity_seed) adds 2 generated families (gridfinity-bin-gen,
+# gridfinity-baseplate-gen) and no seeded variant (the variants are written when a bin / plate is generated)
+check('family list: 25 + 1 corner cube + 1 three-way cube + 2 Gridfinity generated = 29 families, 403 + 9 + 2 = 414 '
+      'variants',
+      fam['ok'] and fam['count'] == 25 + 1 + 1 + 2
       and sum(f['variant_count'] for f in fam['families']) == 403 + 9 + 2, str(fam.get('count')))
 check('provenance stamped under _analysis', fam['_analysis']['name'] == 'mech-catalogue-family')
 var = call_analysis(mgr, 'mech-catalogue-variant', {'variant': 'iso4762-M5x10'})

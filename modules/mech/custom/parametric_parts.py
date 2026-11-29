@@ -37,6 +37,13 @@ SLOPED_NUT_DIMS = ['slot_opening_mm', 'slot_lip_mm', 'slot_depth_mm', 'slot_unde
 SLOPED_NUT_DEFAULT = [8.0, 2.0, 9.0, 16.5, 45.0, 0.2, 1.5, 11.5, 5.0, 5.5, 8.2, 2.8, 4.2, 0.8]
 #: corner-bracket parameters that may be 0 (no alignment tab); every other dimension is strictly positive.
 CORNER_BRACKET_OPTIONAL = ('tab_width_mm', 'tab_depth_mm')
+#: panel parameters that may be given together for ribs under the panel (all or none; Dustin 2026-11-29 reusable
+#: floor supports): rib_count ribs rib_width x rib_depth, rib_length long, running along the panel's local X
+#: (rib_along 0) or Y (1), centred at rib_offset_mm from the panel centre along their length (0 = centred; a
+#: support that is not symmetric under the panel), equally spaced across it (centres at
+#: (k + 1) / (count + 1) of the other side), hanging BELOW the bottom face (Z -rib_depth..0). A panel without them is
+#: unchanged (same recipe, same revision).
+PANEL_RIB_OPTIONAL = ('rib_count', 'rib_width_mm', 'rib_depth_mm', 'rib_length_mm', 'rib_along', 'rib_offset_mm')
 #: Panel edge interfaces (mount faces): id -> (outward axis, which half-size it sits at). Reserved as hole ids.
 PANEL_EDGES = {'edge-xp': (1, 0), 'edge-xn': (-1, 0), 'edge-yp': (0, 1), 'edge-yn': (0, -1)}
 MIN_DIMENSION_MM = 0.01
@@ -217,8 +224,9 @@ def closed_form_volume(recipe):
     recipe = normalize(recipe)
     p, fam = recipe['parameters'], recipe['family']
     if fam == 'panel':
+        ribs = p.get('rib_count', 0) * p.get('rib_width_mm', 0) * p.get('rib_depth_mm', 0) * p.get('rib_length_mm', 0)
         return (p['width_mm'] * p['height_mm'] - sum(math.pi / 4 * f['diameter_mm'] ** 2 for f in recipe['features'])) \
-            * p['thickness_mm']
+            * p['thickness_mm'] + ribs
     if fam == 'shelf-bracket':
         t, w, d = p['thickness_mm'], p['width_mm'], p['hole_diameter_mm']
         return t * (w * (p['leg_a_mm'] + p['leg_b_mm'] - t) - 4 * math.pi / 4 * d ** 2)
@@ -230,6 +238,23 @@ def closed_form_volume(recipe):
         td, tw = p['tab_depth_mm'], p['tab_width_mm'] if p['tab_depth_mm'] > 0 else 0.0
         return t * w * (a + b - t) + td * tw * (a + b) - 4 * math.pi / 4 * d ** 2 * (t + td)
     return -1.0
+
+
+def panel_rib_boxes(p):
+    """[(lo, hi)] in the panel's local frame (mm) of each rib of a ribbed panel's parameters (PANEL_RIB_OPTIONAL)."""
+    if not p.get('rib_count'):
+        return []
+    n, rw, rd, rl = int(p['rib_count']), p['rib_width_mm'], p['rib_depth_mm'], p['rib_length_mm']
+    a = int(p['rib_along'])
+    across = p['height_mm'] if a == 0 else p['width_mm']
+    out = []
+    for k in range(n):
+        c = -across / 2 + across * (k + 1) / (n + 1)
+        lo, hi = [0.0, 0.0, -rd], [0.0, 0.0, 0.0]
+        lo[a], hi[a] = p.get('rib_offset_mm', 0.0) - rl / 2, p.get('rib_offset_mm', 0.0) + rl / 2
+        lo[1 - a], hi[1 - a] = c - rw / 2, c + rw / 2
+        out.append((lo, hi))
+    return out
 
 
 def panel_holes_for_bracket(bracket, x_mm, y_mm, facing=1, prefix='b'):
@@ -269,9 +294,22 @@ def normalize(recipe):
     if schema is None:
         raise ValueError('Unsupported family')
     dims = schema['schema']['properties']['parameters']['required']
+    ribbed = recipe['family'] == 'panel' and isinstance(recipe.get('parameters'), dict) and \
+        any(k in recipe['parameters'] for k in PANEL_RIB_OPTIONAL)
+    if ribbed:
+        dims = list(dims) + list(PANEL_RIB_OPTIONAL)
     _keys(recipe['parameters'], dims, 'Parameters')
-    p = {k: _num(recipe['parameters'][k], k, not (recipe['family'] == 'corner-bracket' and k in CORNER_BRACKET_OPTIONAL))
+    p = {k: _num(recipe['parameters'][k], k, not (recipe['family'] == 'corner-bracket' and k in CORNER_BRACKET_OPTIONAL)
+                 and k not in ('rib_along', 'rib_offset_mm'))
          for k in dims}
+    if ribbed:
+        n = p['rib_count']
+        if n != int(n) or n < 1 or p['rib_along'] not in (0.0, 1.0):
+            raise ValueError('Panel ribs: rib_count a whole number >= 1, rib_along 0 (local X) or 1 (local Y)')
+        along_len = p['width_mm'] if p['rib_along'] == 0 else p['height_mm']
+        across = p['height_mm'] if p['rib_along'] == 0 else p['width_mm']
+        if abs(p['rib_offset_mm']) + p['rib_length_mm'] / 2 > along_len / 2 + 1e-9 or n * p['rib_width_mm'] > across + 1e-9:
+            raise ValueError('Panel ribs must lie within the panel (length <= its side, count x width <= the other)')
     fs = recipe['features']
     if not isinstance(fs, list) or len(fs)>MAX_HOLES:
         raise ValueError('Features must be a list with at most 32 entries')
@@ -560,6 +598,15 @@ def compile_recipe(recipe):
         w,h=p['width_mm'],p['height_mm']
         base=primitive('base-blank','box',dict(size=[w/10,h/10,t/10],center=[0,0,t/20])); holes=[]
         bounds=[[-w/20,w/20],[-h/20,h/20],[0,t/10]]
+        if recipe['family']=='panel' and p.get('rib_count'):    # ribs under the bottom face, in one body with it
+            ribs=[primitive('rib-%d'%k,'box',dict(size=[(hi[i]-lo[i])/10 for i in range(3)],
+                                                  center=[(hi[i]+lo[i])/20 for i in range(3)]))
+                  for k,(lo,hi) in enumerate(panel_rib_boxes(p))]
+            rows.append(dict(name=name+'-body',family='csg',csg_json=canonical_json(dict(op='union',shapes=[base]+ribs)),
+                             parameters_json='{}',bounds_json=canonical_json([[-w/20,w/20],[-h/20,h/20],
+                                                                               [-p['rib_depth_mm']/10,t/10]]),
+                             provenance_id=generator))
+            base=name+'-body'; bounds=[[-w/20,w/20],[-h/20,h/20],[-p['rib_depth_mm']/10,t/10]]
         for f in recipe['features']:
             holes.append(primitive('feature-'+f['id'],'cylinder',dict(radius=f['diameter_mm']/20,height=t/10,axis='z',center=[f['x_mm']/10,f['y_mm']/10,t/20])))
             interfaces.append(dict(id=f['id'],kind='bore',origin_mm=[f['x_mm'],f['y_mm'],0],axis=[0,0,1],diameter_mm=f['diameter_mm'],depth_mm=t))

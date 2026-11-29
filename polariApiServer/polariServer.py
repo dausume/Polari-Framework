@@ -1496,7 +1496,11 @@ class polariServer(treeObject):
             MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom,
             # shelving: kept cubby / shelf-unit results (designs, interiors, load checks, option studies, stowage, cost)
             ShelvingDesign, ShelvingInterior, ShelvingLoadCheck, ShelvingOptionStudy, ShelvingOptionResult,
-            ShelvingStowageResult, ShelvingCostResult]
+            ShelvingStowageResult, ShelvingCostResult,
+            # shelving: Gridfinity grid per shelf space + the bins placed (shelving-gridfinity-record)
+            ShelvingGridLayout, ShelvingBinPlacement,
+            # shelving: a reusable requirement (shelving-design-for-scenario)
+            ShelvingScenario]
         # modsplit-1: each instance registers ONLY its assigned
         # modules' classes (POLARI_MODULES env; unset = all). Seeds,
         # CRUDE endpoints, and boot restore all key off the typing

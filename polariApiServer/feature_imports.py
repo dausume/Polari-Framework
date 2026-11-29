@@ -835,6 +835,14 @@ FEATURE_IMPORT_BLOCKS = (
             'ShelvingCostResult', 'ShelvingDesign', 'ShelvingInterior', 'ShelvingLoadCheck', 'ShelvingOptionResult', 'ShelvingOptionStudy', 'ShelvingStowageResult',
         )),
         ('shelving.shelving_seed', ('SHELVING_SEED_PAIRS', 'SEED_SHELVING_ANALYSES', 'SEED_SHELVING_SOLUTIONS')),
+        # Gridfinity in the shelf spaces: the grid per space and the bins placed (shelving-gridfinity-record)
+        ('shelving.objects.shelving.ShelvingGridLayout', ('ShelvingGridLayout',)),
+        ('shelving.objects.shelving.ShelvingBinPlacement', ('ShelvingBinPlacement',)),
+        ('shelving.shelving_gridfinity_seed', ('SEED_SHELVING_GRIDFINITY_ANALYSES',
+                                               'SEED_SHELVING_GRIDFINITY_SOLUTIONS')),
+        # reusable scenarios: a requirement row + the ordered support-option search (shelving-design-for-scenario)
+        ('shelving.objects.shelving.ShelvingScenario', ('ShelvingScenario',)),
+        ('shelving.shelving_scenario_seed', ('SEED_SHELVING_SCENARIO_ANALYSES', 'SEED_SHELVING_SCENARIO_SOLUTIONS')),
     )),
     ('climate', (
         ('climate.climate_basis', (

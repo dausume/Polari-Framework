@@ -280,12 +280,148 @@ for label, asm in OPTIONS:
           hl.get('ok') and len(hl['steps']) >= 2 and all(hl['steps'][i + 1]['allowable_kg'] > hl['steps'][i]['allowable_kg']
                                                          for i in range(len(hl['steps']) - 1))
           and 'S0' in hl['rail_strategies'], str(hl.get('error') or hl.get('words'))[:300])
+    s0 = hl['steps'][0]
+    check('%s hybrid ladder printed hours by mech-bom-cost print_rate: no device rate held, so the stated default '
+          '8 g/h (level default, provisional): %.1f g / 8 = %.3f h (step 0 %s h)' % (
+              label, s0['printed_mass_g'], s0['printed_mass_g'] / 8.0, s0['printed_hours']),
+          all(close(s_['printed_hours'], s_['printed_mass_g'] / 8.0, 1e-3) and s_['hours_basis']['level'] == 'default'
+              and s_['hours_basis']['grade'] == 'provisional' and not s_['printed_hours_gap'] for s_ in hl['steps']))
+    r76 = next(r for r in st['tier1']['ranked'] if r['key'] == 'pla-t7.6')
+    check('%s option study: each printed option carries printed hours = its panel mass / 8 g/h (pla-t7.6: %.1f g -> '
+          '%.3f h)' % (label, r76['panel_mass_g'], r76['printed_hours']),
+          close(r76['printed_hours'], r76['panel_mass_g'] / 8.0, 1e-3) and r76['hours_basis']['level'] == 'default')
     hj = run('mech-panel-hybrid-ladder', assembly=asm, panel='bottom', capability=cap,
              start_json=json.dumps(dict(material='pla', thickness_mm=4.0, span_mm=(140 - 30) / 2.0,
                                         joist=dict(width_mm=30.0, height_mm=min(30.0, sup['room_below_mm']
                                                                                 if label == 'three-way' else 30.0),
                                                    length_mm=180.0), change='PLA + printed joist at mid-span')))
     print('     %s ladder from the printed joist design change: %s' % (label, hj.get('words', hj.get('error'))[:600]))
+
+# ---------------------------------------------------------------------------------------------------------------------
+print('\n== 6. generated supports (the shared support options) read by the check, against the study ==')
+HEAD_NAMES = {'three-way': 'pa-cubby@b4276d0b7b7c', 'bracket': 'pa-cubby@98dbce585267'}   # commit ea0fa2b84
+check('defaults reproduce the assemblies of before the support options and top_brackets: three-way %s, bracket %s; '
+      'top_brackets=below and the support defaults given explicitly give the same names' % (
+          CUBE['assembly'], BRK['assembly']),
+      CUBE['assembly'] == HEAD_NAMES['three-way'] and BRK['assembly'] == HEAD_NAMES['bracket']
+      and gen(corner='bracket', top_brackets='below', rib_count=0, support_joists=0, four_edge='no',
+              support_material='')['assembly'] == HEAD_NAMES['bracket'])
+RHO = float(mv.value(m, 'pla', 'density')['value']) * 1e-9 * 1e3        # g/mm^3
+EZ = float(mv.value(m, 'pla', 'youngsModulus', condition='printed-Z')['value']) / 1e6
+
+
+def ribbed_I(b_, t_, n, rw, rh):
+    """by hand: plate b x t on top of n ribs rw x rh (parallel axis)."""
+    A1, y1 = b_ * t_, rh + t_ / 2
+    A2, y2 = n * rw * rh, rh / 2
+    yc = (A1 * y1 + A2 * y2) / (A1 + A2)
+    return b_ * t_ ** 3 / 12 + A1 * (y1 - yc) ** 2 + n * rw * rh ** 3 / 12 + A2 * (y2 - yc) ** 2
+
+
+def defl_allow(L, I_, E_=None):
+    return (L / 200.0) / (5 * G * L ** 3 / (384 * (E_ or E) * I_))
+
+
+STUDY = {}
+for label, asm in OPTIONS:
+    st = run('mech-panel-option-study', assembly=asm, panel='bottom')
+    STUDY[label] = {r['key']: r for t in ('tier1', 'tier2') for r in st[t]['ranked'] + st[t]['not_ranked']}
+# ribs 3 x 4 x 10 (three-way: L 145; bracket: L 147.6)
+for label, L in (('three-way', 145.0), ('bracket', 147.6)):
+    R = gen(corner=label, rib_count=3, rib_width_mm=4, rib_depth_mm=10)
+    r = plc(R['assembly'], load_kg=2.0)
+    hand = defl_allow(L, ribbed_I(180, 7.6, 3, 4, 10))
+    sk = STUDY[label]['pla-t7.6-ribs3x4x10']['allowable_kg']
+    base = CUBE if label == 'three-way' else BRK
+    dm = R['mass_g'] - base['mass_g']
+    check('%s, rib_count=3 (4 x 10): generated in the panel recipe (assembly mass + 3 x 4 x 10 x 140 x rho = %.2f g, '
+          'got %.2f), read back by the check as the ribbed section: allowable %.3f kg = the study\'s '
+          'pla-t7.6-ribs3x4x10 %.3f kg = by hand (L %g, I %.1f mm^4) %.3f kg; 0 invalid joints' % (
+              label, 3 * 4 * 10 * 140 * RHO, dm, r['allowable_udl_kg'], sk, L, ribbed_I(180, 7.6, 3, 4, 10), hand),
+          R['counts']['invalid_joints'] == 0 and close(dm, 3 * 4 * 10 * 140 * RHO, 0.05)
+          and close(r['allowable_udl_kg'], sk, 1e-3) and close(r['allowable_udl_kg'], hand, 1e-3 * hand)
+          and r['ribs']['count'] == 3 and r['governing'] == 'deflection')
+# a support joist (bracket: room 80 under the floor)
+J1 = gen(corner='bracket', support_joists=1)
+rj = plc(J1['assembly'], load_kg=2.0)
+sj = STUDY['bracket']['pla-t7.6-joist-30-4-sloped']
+prow = next(x for x in T['MechExtrusionProfile'].values() if g(x, 'name') == '30-4-sloped')
+IX = float(g(prow, 'ixx_mm4'))
+Lp = 55 + 2 * min(3.8, 15.0)
+hand_panel = defl_allow(Lp, 180 * 7.6 ** 3 / 12)
+hand_joist = (180 / 200.0) / (5 * 0.625 * G * 180 ** 3 / (384 * EZ * IX))
+d1 = run('mech-assembly-dof', assembly=J1['assembly'])
+check('bracket, support_joists=1: a real 30-4-sloped member at y 100 (85..115) plated to both y-rails, 0 invalid joints, '
+      'mobility %s; the check reads it from the geometry (sub-spans %s, the joist as an interior support): allowable '
+      '%.3f kg = the study\'s pla-t7.6-joist-30-4-sloped %.3f kg = by hand min(panel L %g: %.3f, joist 0.625 W on 180 '
+      'mm, E printed-Z %g, ixx %.0f: %.3f) kg' % (
+          d1.get('assembly_mobility'), rj['supports']['spans']['y'].get('sub_spans_mm'), rj['allowable_udl_kg'],
+          sj['allowable_kg'], Lp, hand_panel, EZ, IX, hand_joist),
+      J1['counts']['invalid_joints'] == 0 and d1.get('assembly_mobility') == 0
+      and rj['supports']['spans']['y'].get('sub_spans_mm') == [55.0, 55.0]
+      and close(rj['allowable_udl_kg'], sj['allowable_kg'], 1e-3)
+      and close(rj['allowable_udl_kg'], min(hand_panel, hand_joist), 1e-3 * min(hand_panel, hand_joist)))
+check('the study\'s older solid 30 x 30 joist option (pla-t7.6-joist, %.3f kg) agrees with the generated profile joist '
+      'here because the PANEL governs both (the joist\'s own allowable differs: solid bar vs the 30-4-sloped section)'
+      % STUDY['bracket']['pla-t7.6-joist']['allowable_kg'],
+      close(STUDY['bracket']['pla-t7.6-joist']['allowable_kg'], rj['allowable_udl_kg'], 1e-3))
+J2 = gen(corner='bracket', support_joists=2)
+check('bracket, support_joists=2: generated, but the joists\' end plates overlap the y-rail brackets: %d invalid joints '
+      'named (%s)' % (J2['counts']['invalid_joints'], J2['invalid'][0]['why'] if J2['invalid'] else ''),
+      J2['counts']['invalid_joints'] > 0 and all('overlaps bracket' in x['why'] for x in J2['invalid']))
+JC = gen(corner='three-way', support_joists=1)
+check('three-way, support_joists=1: refused, named (%s)' % JC.get('error'),
+      not JC.get('ok') and 'room under the panel is 11.2' in (JC.get('error') or ''))
+# four-edge
+F4 = gen(corner='three-way', four_edge='yes')
+rf = plc(F4['assembly'], load_kg=2.0)
+nu_ = rf['material_values']['nu']
+a_, b_ = 140 + 5.0, 180 + 5.0
+D_ = E * 7.6 ** 3 / (12 * (1 - nu_ ** 2))
+alpha = 0.00564 + (b_ / a_ - 1.2) / 0.1 * (0.00638 - 0.00564)        # Timoshenko Table 8, b/a 1.2 / 1.3, linear
+hand_f = (a_ / 200.0) / (alpha * (G / (a_ * b_)) * a_ ** 4 / D_)
+sf = STUDY['three-way']['pla-t7.6-four-edge']['allowable_kg']
+check('three-way, four_edge=yes: the bottom y-rails turned a quarter (slots inward) and the floor widened to 190 to enter '
+      'them; the check reads four-edge from the geometry (spans x 180, y 140): allowable %.3f kg = by hand (Navier, '
+      'w = alpha q a^4 / D, a 145, b 185, alpha %.5f interpolated in Timoshenko Table 8) %.3f kg; the study predicted '
+      '%.3f kg because it took the x span as the panel width less two bearings (170), the generated panel spans the '
+      '180 between the y-rail faces' % (rf['allowable_udl_kg'], alpha, hand_f, sf),
+      rf['mode'] == 'four-edge' and rf['supports']['spans']['x']['clear_span_mm'] == 180
+      and close(rf['allowable_udl_kg'], hand_f, 0.01 * hand_f) and sf > rf['allowable_udl_kg'])
+check('three-way, four_edge=yes: the turned y-rails meet the cube keys with a covered face, so %d joints come out '
+      'invalid, named (the option is not a valid assembly with this cube)' % F4['counts']['invalid_joints'],
+      F4['counts']['invalid_joints'] > 0 and all('COVERED' in x['why'] for x in F4['invalid']))
+FB = gen(corner='bracket', four_edge='yes')
+check('bracket, four_edge=yes: refused, named (%s)' % (FB.get('error') or '')[:90],
+      not FB.get('ok') and 'corner-notch' in (FB.get('error') or ''))
+# a sheet floor
+AL = gen(corner='three-way', support_material='aluminium-6061-t6')
+ra = plc(AL['assembly'], load_kg=2.0)
+bom = run('mech-bom-cost', assembly=AL['assembly'], profile='dustin')
+fl = [x for x in bom['lines'] if x['variant'].startswith('gen-panel@') and x['material'] == 'aluminium-6061-t6']
+check('three-way, support_material=aluminium-6061-t6: the floor line routes procure (not printed), unpriced (no sheet '
+      'price held: a named gap); the check reads the sheet: allowable %.2f kg = the study\'s tier-2 aluminium-6061-t6-t7.6 '
+      '%.2f kg' % (ra['allowable_udl_kg'], STUDY['three-way']['aluminium-6061-t6-t7.6']['allowable_kg']),
+      AL['counts']['invalid_joints'] == 0 and fl and fl[0]['route'] == 'procure' and fl[0].get('cost') is None
+      and close(ra['allowable_udl_kg'], STUDY['three-way']['aluminium-6061-t6-t7.6']['allowable_kg'], 1e-3))
+# top brackets above (item 2)
+TA = gen(corner='bracket', top_brackets='above')
+da = run('mech-assembly-dof', assembly=TA['assembly'])
+ib, ia = BRK['layout']['interior'], TA['layout']['interior']
+check('top_brackets=above: 0 invalid joints; the top rails drop by the bracket post leg %.2f (rail top %.2f) and the top '
+      'panel rests on the post tops with one M8 screw per post end tap; opening %g x %g (z %s) against below %g x %g '
+      '(z %s): no height gained, because the post leg above the rail needs the same %.2f of post the leg below took'
+      % (TA['layout']['bracket_leg_mm'], 250 - TA['layout']['bracket_leg_mm'], ia['opening']['width_mm'],
+         ia['opening']['height_mm'], ia['opening']['z_mm'], ib['opening']['width_mm'], ib['opening']['height_mm'],
+         ib['opening']['z_mm'], TA['layout']['bracket_leg_mm']),
+      TA['counts']['invalid_joints'] == 0 and close(ia['opening']['height_mm'], 220 - 48.75 - 87.6, 1e-6)
+      and ia['opening']['width_mm'] == 180 and close(ib['opening']['height_mm'], 215 - 87.6, 1e-6)
+      and ib['opening']['width_mm'] == 170)
+check('top_brackets=above: mech-assembly-dof counts mobility %s: the top panel\'s four single-screw joints (one per '
+      'post) are each read as a pivot (%s), so "above" is not a mobility-0 assembly as generated; the default stays '
+      'below' % (da.get('assembly_mobility'), (da.get('under_constrained') or [{}])[0].get('why', '')[:80]),
+      da.get('assembly_mobility') == 1 and (da.get('under_constrained') or [{}])[0].get('instance', '').endswith(
+          '/part/panel-top'))
 
 # ---------------------------------------------------------------------------------------------------------------------
 print('\n== 5. the FEM cross-check (recorded) ==')

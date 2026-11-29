@@ -17,7 +17,7 @@ _OPS = (
       'requested': "limits wanted, 'group:key[@material][#condition]', comma-separated or a JSON list ('' = every limit row)",
       'material': "default material scope for the requests ('' = any)",
       'condition': "default condition scope for the requests ('' = any)"},
-     "One manufacturing capability's limits grouped (material, dimension, scale, tolerance, lead-time, force-torque) "
+     "One manufacturing capability's limits grouped (material, dimension, scale, tolerance, lead-time, force-torque, rate) "
      'and graded with the material-coverage words: valid when every limit used is cited, provisional when any is '
      'not (listed by key with why), invalid when a requested limit has no row (listed as a named gap, never 0).'),
 )

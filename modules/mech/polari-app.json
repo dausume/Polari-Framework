@@ -149,7 +149,8 @@
    "mech_frame_corner_seed",
    "mech_beam_strategy_seed",
    "mech_shelving_seed",
-   "mech_cost_stowage_seed"
+   "mech_cost_stowage_seed",
+   "mech_gridfinity_seed"
   ],
   "selftests": [
    "mech_catalog_selftest",
@@ -199,7 +200,8 @@
    "mech_shelf_selftest",
    "mech_bom_cost_selftest",
    "mech_stowage_selftest",
-   "mech_panel_load_selftest"
+   "mech_panel_load_selftest",
+   "mech_gridfinity_selftest"
   ],
   "custom": [
    "custom/bench_catalog",
@@ -347,7 +349,9 @@
    "custom/shelf_checks",
    "custom/bom_cost",
    "custom/stowage",
-   "custom/panel_load"
+   "custom/panel_load",
+   "custom/families/gridfinity",
+   "custom/gridfinity_layout"
   ],
   "endpoints": [
    "mech_endpoints"
@@ -737,7 +741,8 @@
   "mech_shelf_selftest",
   "mech_bom_cost_selftest",
   "mech_stowage_selftest",
-  "mech_panel_load_selftest"
+  "mech_panel_load_selftest",
+  "mech_gridfinity_selftest"
  ],
  "security": {
   "profile": "web-app",

@@ -277,6 +277,88 @@ for name, r in (('three-way', cube), ('bracket', brk)):
           'says so)' % (name, Lpost, math.ceil(Lpost / 120)),
           pv and pv[0]['scenarios']['now']['pieces'] == math.ceil(Lpost / 120.0) and 'note' in pv[0]['scenarios']['now'])
 
+# ---------------------------------------------------------------------------------------------------------------------
+print('\n== 6. the shelf tiles under mech-panel-load-check (fixed 2026-11-29) and the shared support options ==')
+GR = 9.80665
+
+
+def tile_four_edge(a_short, b_long, E_, nu_, t_=4.0):
+    """by hand: simply supported plate, uniform load, w = alpha q a^4 / D, alpha by linear interpolation in
+    Timoshenko & Woinowsky-Krieger Table 8 (b/a 1.0 .. 2.0 by 0.1: 0.00406, 0.00485, 0.00564, 0.00638, 0.00705,
+    0.00772, 0.00830, 0.00883, 0.00931, 0.00974, 0.01013); allowable = (a / 200) / w at 1 kg."""
+    tab = [0.00406, 0.00485, 0.00564, 0.00638, 0.00705, 0.00772, 0.00830, 0.00883, 0.00931, 0.00974, 0.01013]
+    r = b_long / a_short
+    k = min(int((r - 1.0) / 0.1), 9)
+    alpha = tab[k] + (r - 1.0 - 0.1 * k) / 0.1 * (tab[k + 1] - tab[k])
+    D_ = E_ * t_ ** 3 / (12 * (1 - nu_ ** 2))
+    return (a_short / 200.0) / (alpha * (GR / (a_short * b_long)) * a_short ** 4 / D_), alpha
+
+
+t00 = quiet(call_analysis, m, 'mech-panel-load-check', dict(assembly=cube['assembly'], panel='tile-0-00', load_kg=2.0))
+mvt = t00['material_values']
+sp00 = t00['supports']['spans']
+h00, al00 = tile_four_edge(105 + 4.0, 135 + 4.0, mvt['E_mpa'], mvt['nu'])
+print('     %s' % t00['words'])
+check('tile-0-00 (177.25 x 149.5 x 4): its supports read from the geometry, each support holding only the edges ACROSS '
+      'its long direction: x between the end joist (x 30..60) and the seam joist (195..225) = 135, y between the front '
+      'rail (0..30) and the mid rail (135..165) = 105 -> four-edge; the plate 109 x 139 (L = clear + 2 min(t/2, '
+      'bearing/2)): allowable by hand (alpha %.5f) %.3f kg, the check %.3f kg (deflection). It was 1324.89 kg: the mid '
+      'rail and the end joist were read as x-edge supports too, so both clear spans came out 0' % (
+          al00, h00, t00['allowable_udl_kg']),
+      t00['mode'] == 'four-edge' and sp00['x']['clear_span_mm'] == 135 and sp00['y']['clear_span_mm'] == 105
+      and close(t00['allowable_udl_kg'], h00, rel=1e-2) and t00['governing'] == 'deflection')
+I_strip = 177.25 * 4 ** 3 / 12
+strip1 = (109 / 200.0) / (5 * GR * 109 ** 3 / (384 * mvt['E_mpa'] * I_strip))
+check('for comparison, the same tile as a one-way strip over y (L 109, b 177.25, I %.1f): %.3f kg by hand; the four '
+      'edges raise it to %.3f kg' % (I_strip, strip1, t00['allowable_udl_kg']), strip1 < t00['allowable_udl_kg'])
+tg = quiet(call_analysis, m, 'mech-panel-load-check', dict(assembly=cube['assembly'], panel='governing', load_kg=2.0))
+hg, alg = tile_four_edge(109.0, 150 + 4.0, mvt['E_mpa'], mvt['nu'])
+check('panel=governing: all 18 tiles checked; the governing tile is a middle-column one (%s: its x span between the '
+      'seam joists is 375 - 225 = 150): by hand (plate 109 x 154, alpha %.5f) %.3f kg, the check %.3f kg; the corner '
+      'tiles %.3f kg' % (tg['panel'], alg, hg, tg['allowable_udl_kg'], t00['allowable_udl_kg']),
+      len(tg['per_panel']) == 18 and tg['panel'].startswith('tile-') and tg['panel'].split('-')[2][0] == '1'
+      and close(tg['allowable_udl_kg'], hg, rel=1e-2)
+      and tg['allowable_udl_kg'] == min(x['allowable_kg'] for x in tg['per_panel']))
+SJ = quiet(call_analysis, m, 'mech-parametric-assembly', dict(
+    generator='shelf-unit', corner='three-way', tile_capability=C1, split_capability=C1, support_joists=1))
+if SJ.get('ok'):
+    tj = quiet(call_analysis, m, 'mech-panel-load-check', dict(assembly=SJ['assembly'], panel='tile-0-00', load_kg=2.0))
+    sub = (135 - 30) / 2.0 + 4.0
+    hj, alj = tile_four_edge(min(sub, 109.0), max(sub, 109.0), mvt['E_mpa'], mvt['nu'])
+    print('     support_joists=1: %s' % tj.get('words'))
+    coll = [x for x in SJ['invalid'] if 'overlaps' in x['why']]
+    check('shelf, support_joists=1: one more 30-4-sloped joist under each tile column (x 127.5 in column 0), joined '
+          'like the seam joists; the two joint plates meeting under the mid rail from either side overlap, so %d joints '
+          'are written invalid, named (%s; the seam joists\' plates have the same overlap, which the generator did not '
+          'look for before); the tile check reads the joist as an interior support of the x span (sub-spans %s) -> '
+          'the plate %.1f x 109 by hand %.3f kg: the check %.3f kg (%s)' % (
+              SJ['counts']['invalid_joints'], coll[0]['why'] if coll else '', tj['supports']['spans']['x'].get(
+                  'sub_spans_mm'), sub, hj, tj['allowable_udl_kg'], tj['governing']),
+          SJ['counts']['invalid_joints'] == len(coll) == 9
+          and all('rail-mid' in x['why'] or 'plate-join-joist' in x['why'] for x in coll)
+          and tj['supports']['spans']['x'].get('sub_spans_mm') == [52.5, 52.5]
+          and tj['allowable_udl_kg'] > t00['allowable_udl_kg']
+          and (close(tj['allowable_udl_kg'], hj, rel=1e-2) or tj['governing'].startswith('joist')))
+else:
+    check('shelf, support_joists=1 generated', False, SJ.get('error'))
+SR = quiet(call_analysis, m, 'mech-parametric-assembly', dict(
+    generator='shelf-unit', corner='bracket', tile_capability=C1, split_capability=C1, rib_count=3, rib_width_mm=4,
+    rib_depth_mm=10))
+if SR.get('ok'):
+    tr = quiet(call_analysis, m, 'mech-panel-load-check', dict(assembly=SR['assembly'], panel='tile-0-00', load_kg=2.0))
+    A1, y1, A2, y2 = 177.25 * 4, 10.0 + 2.0, 3 * 4 * 10, 5.0          # plate centroid at rib depth + t / 2
+    yc = (A1 * y1 + A2 * y2) / (A1 + A2)
+    Ir = 177.25 * 64 / 12 + A1 * (y1 - yc) ** 2 + 3 * 4 * 1000 / 12 + A2 * (y2 - yc) ** 2
+    rib1 = (109 / 200.0) / (5 * GR * 109 ** 3 / (384 * mvt['E_mpa'] * Ir))
+    check('shelf (bracket corners), rib_count=3 (4 x 10) in every tile recipe, along y over the clear span 105: 0 '
+          'invalid joints; the four-edge ribbed tile is the higher of two lower bounds, the plain four-edge plate %.3f '
+          'and the ribbed one-way strip by hand (I %.1f) %.3f kg: the check %.3f kg (bounds %s)' % (
+              h00, Ir, rib1, tr['allowable_udl_kg'], tr.get('bounds')),
+          SR['counts']['invalid_joints'] == 0 and close(tr['allowable_udl_kg'], max(h00, rib1), rel=1e-2)
+          and tr.get('bounds') is not None)
+else:
+    check('shelf (bracket), rib_count=3 generated', False, SR.get('error'))
+
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 if not all(_results):
     sys.exit(1)

@@ -206,6 +206,21 @@ check('no machine rate and no knob: the stated default 8 g/h (Dustin 2026-11-29)
       and all(x['print_time']['level'] == 'default' for x in r['lines'] if x['route'] == 'print')
       and len(r['print_time']['default_rate_lines']) == sum(1 for x in r['lines'] if x['route'] == 'print')
       and r['totals']['USD']['materials_cost'] > 0, str(r['print_time'].get('total_h')))
+from mech.custom.bom_cost import time_display  # noqa: E402
+td = {h: time_display(h) for h in (24.0, 24.01, 268.11, 7.5)}
+check('time display (Dustin: "over 24 hours, convert the units to days"; a day = 24 h of continuous printing): 24 h -> '
+      '"24 h"; 24.01 h -> 24.01 / 24 = 1.00 days; 268.11 h -> 268.11 / 24 = 11.17 days; 7.5 h stays hours',
+      td[24.0]['text'] == '24 h' and td[24.0]['unit'] == 'h' and td[24.01]['unit'] == 'days'
+      and td[24.01]['value'] == 1.0 and td[268.11]['text'] == '11.17 days' and td[7.5]['text'] == '7.5 h')
+check('the run\'s print time is stored in hours (total_h %.4f = mass / 8) and shown as %s beside it; each line too' % (
+    r['print_time']['total_h'], r['print_time']['display']['text']),
+      close(r['print_time']['total_h'], mass / 8.0, 1e-2)
+      and r['print_time']['display'] == time_display(r['print_time']['total_h'])
+      and r['print_time']['display']['unit'] == ('days' if r['print_time']['total_h'] > 24 else 'h')
+      and r['print_time']['display']['text'] in r['words']
+      and all(x['print_time']['display'] == time_display(x['print_time']['hours']) or
+              abs(x['print_time']['display']['value'] - time_display(x['print_time']['hours'])['value']) <= 0.01
+              for x in r['lines'] if x['route'] == 'print'))
 rk = bom(CUBE['assembly'], rate_g_per_h_json=json.dumps({'pla': 100.0}))
 check('knob 100 g/h (TEST INPUT): time = %.3f g / 100 = %.4f h; money identical to the run without a rate' % (
     mass, mass / 100),
@@ -220,6 +235,19 @@ del m.objectTables['ManufacturingLimit']['fx-rate']
 check('a device rate row (fixture, 50 g/h on %s) is preferred to the knob: time = mass / 50 = %.4f h' % (
     cap, mass / 50), close(rd['print_time']['total_h'], mass / 50.0, 1e-3)
       and all(x['print_time']['level'] == 'device' for x in rd['lines'] if x['route'] == 'print'))
+m.objectTables['ManufacturingLimit']['fx-rate'] = types.SimpleNamespace(
+    name='fx-rate', capability_ref=cap, group='scale', key='deposition_rate_g_per_h', kind='value', value=50.0,
+    unit='g/h', material_scope='pla', condition_scope='', basis='knob', source='TEST FIXTURE', is_prior=True)
+m.objectTables['ManufacturingLimit']['fx-rate-g'] = types.SimpleNamespace(
+    name='fx-rate-g', capability_ref=cap, group='rate', key='deposition_rate_g_per_h', kind='value', value=25.0,
+    unit='g/h', material_scope='', condition_scope='', basis='knob', source='TEST FIXTURE', is_prior=True)
+rg = bom(CUBE['assembly'])
+del m.objectTables['ManufacturingLimit']['fx-rate'], m.objectTables['ManufacturingLimit']['fx-rate-g']
+check('the limit group `rate` is preferred: a rate-group row (25 g/h, any material) beside the old scale-group row (50 '
+      'g/h, pla) gives time = mass / 25 = %.4f h, level device, group rate; with no row the default 8 g/h' % (mass / 25),
+      close(rg['print_time']['total_h'], mass / 25.0, 1e-3)
+      and all(x['print_time']['level'] == 'device' and x['print_time']['basis']['group'] == 'rate'
+              for x in rg['lines'] if x['route'] == 'print'))
 
 # ---------------------------------------------------------------------------------------------------------------------
 print('\n== 5. both cubby options on the SEEDED prices ==')

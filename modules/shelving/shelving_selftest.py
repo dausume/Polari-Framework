@@ -171,8 +171,10 @@ ib = row('ShelvingInterior', db['interiors'][0])
 check('three-way interior row: clear box 180 x 183 x 190 = 6.2586 L; floor well 180 x 140 x (30 - 18.8 = 11.2)',
       jl(ic, 'clear_box_json')['size'] == [180, 183, 190] and close(g(ic, 'clear_volume_l'), 6.2586, 1e-4)
       and close(jl(ic, 'floor_well_json')['size'][2], 11.2, 1e-6))
-check('bracket interior row: opening 180 x (220 - 48.75 - 87.6 = 83.65); no floor well (empty JSON)',
-      close(jl(ib, 'opening_json')['height_mm'], 83.65, 1e-6) and jl(ib, 'floor_well_json') == {})
+check('bracket interior row: opening 170 x (220 - 5 - 87.6 = 127.4) (the top-ring brackets as their two 5 mm legs); '
+      'no floor well (empty JSON)',
+      close(jl(ib, 'opening_json')['height_mm'], 127.4, 1e-6) and jl(ib, 'opening_json')['width_mm'] == 170
+      and jl(ib, 'floor_well_json') == {})
 ds = run('shelving-design-record', design='shelf-600', generator='shelf-unit',
          parameters_json=json.dumps(dict(tile_capability=CAP, split_capability=CAP)), profile='dustin')
 DS = row('ShelvingDesign', ds['design']) if ds.get('ok') else None
@@ -285,6 +287,77 @@ if DS is not None:
         print('       ladder: %s' % ('ok' if lsh['ladder_ok'] else 'not run: %s' % lsh['ladder_error']))
     check('shelf-unit tile load study recorded (tile-0-00: the tiles stay as they are; information)',
           lsh.get('ok') and row('ShelvingLoadCheck', lsh['load_check']) is not None, str(lsh.get('error'))[:300])
+
+# ---------------------------------------------------------------------------------------------------------------------
+print('\n== 7. scenarios: shelving-design-for-scenario (an ordered list of the generators\' support options) ==')
+
+
+def scen(**p):
+    r = run('shelving-design-for-scenario', **p)
+    print('     %s' % (r.get('words') or r.get('error')))
+    for x in r.get('tried') or []:
+        print('       %d %-8s %-26s %-9s %-10s %s %s' % (x['order'], x['tier'], x['option'], x['corner'], x['status'],
+                                                       x['allowable_level_kg'], '; '.join(x['why'])[:120]))
+    return r
+
+
+def ribbed_I(b_, t_, n, rw, rh):
+    A1, y1, A2, y2 = b_ * t_, rh + t_ / 2, n * rw * rh, rh / 2
+    yc = (A1 * y1 + A2 * y2) / (A1 + A2)
+    return b_ * t_ ** 3 / 12 + A1 * (y1 - yc) ** 2 + n * rw * rh ** 3 / 12 + A2 * (y2 - yc) ** 2
+
+
+s20 = scen(scenario='cubby-20kg', kind='cubby', target_load_kg=20, corner='three-way', profile='dustin')
+check('20 kg on the default three-way cubby: met by the first candidate, the as-generated 7.6 mm floor (%.4f kg by hand '
+      '= (L/200) / (5 g L^3 / (384 E I)), L 145, I 180 x 7.6^3 / 12); ShelvingScenario points to the search; the '
+      'design, cost (print hours at the stated 8 g/h default) and load-check rows recorded' % a_hand,
+      s20.get('met') and len(s20['tried']) == 1 and s20['selected']['option'] == 'as generated'
+      and close(s20['selected']['allowable_level_kg'], a_hand, 1e-3)
+      and g(row('ShelvingScenario', 'cubby-20kg'), 'search_ref') == s20['rows']['search']
+      and row('ShelvingDesign', s20['rows']['design']) is not None and s20['rows']['cost']
+      and close(s20['print_hours'], g(row('ShelvingDesign', s20['rows']['design']), 'printed_mass_g') / 8.0, 1e-2)
+      and row('ShelvingLoadCheck', s20['rows']['load_check']) is not None, str(s20.get('error')))
+s60 = scen(scenario='cubby-60kg', kind='cubby', target_load_kg=60, corner='three-way', profile='dustin')
+a_rib = (L7 / 200) / (5 * G * L7 ** 3 / (384 * E * ribbed_I(180, 7.6, 3, 4, 10)))
+lc60 = row('ShelvingLoadCheck', s60['rows'].get('load_check')) if s60.get('ok') else None
+check('60 kg all printed: the 7.6 mm floor (%.2f kg) fails, so the next printed option, 3 ribs 4 x 10 (room 11.2 - 1 = '
+      '10.2 -> min(10, 10.2)), is generated: by hand (L/200) / (5 g L^3 / (384 E I_ribbed)) = %.3f kg >= 60; the '
+      'generated design\'s own check row says %s kg' % (a_hand, a_rib, g(lc60, 'allowable_kg')),
+      s60.get('met') and [x['option'] for x in s60['tried']] == ['as generated', 'ribs 3 x 4 x 10']
+      and s60['tried'][0]['status'] == 'failed' and close(s60['selected']['allowable_level_kg'], a_rib, 1e-2)
+      and g(lc60, 'allowable_kg') >= 60 and s60['selected']['params'].get('rib_count') == 3)
+s150 = scen(scenario='cubby-150kg', kind='cubby', target_load_kg=150, corner='three-way', profile='dustin')
+best = s150.get('selected') or {}
+check('150 kg all printed on the three-way cubby: NOT met; every printed option tried in order (as generated, ribs 10, '
+      'ribs 10.2, four-edge: invalid cube-key joints, 1 and 2 joists: refused, no room), each with why it failed; the '
+      'best found is named (%s, %s kg) and recorded' % (best.get('option'), best.get('allowable_level_kg')),
+      s150.get('ok') and not s150['met'] and [x['option'] for x in s150['tried']] == [
+          'as generated', 'ribs 3 x 4 x 10', 'ribs 3 x 4 x 10.2', 'four-edge capture', '1 support joist',
+          '2 support joists'] and all(x['why'] for x in s150['tried'])
+      and best.get('option', '').startswith('ribs') and best.get('why_not_met')
+      and g(row('ShelvingScenario', 'cubby-150kg'), 'status') == 'not-met'
+      and 'invalid joint' in ' '.join(s150['tried'][3]['why']) and 'room under the panel' in
+      ' '.join(s150['tried'][4]['why']))
+s150h = scen(scenario='cubby-150kg-hybrid', kind='cubby', target_load_kg=150, corner='three-way',
+             constraint='hybrid allowed', profile='dustin')
+check('150 kg, hybrid allowed: the printed options fail as above, then only the governing element (the floor panel) is '
+      'swapped: the first sheet in order, aluminium-6061-t6 at 7.6 mm, %s kg >= 150 (as the study\'s tier-2 row); the '
+      'floor line routes procure, unpriced (named)' % (s150h.get('selected') or {}).get('allowable_level_kg'),
+      s150h.get('met') and s150h['selected']['tier'] == 'hybrid'
+      and s150h['selected']['params'].get('support_material') == 'aluminium-6061-t6'
+      and s150h['selected']['allowable_level_kg'] >= 150
+      and any(c_['unpriced'] for c_ in s150h.get('cost') or []))
+if DS is not None:
+    ssh = scen(scenario='shelf-10kg', kind='shelf-unit', target_load_kg=10, corner='three-way', capability=CAP,
+               profile='dustin')
+    sel = ssh.get('selected') or {}
+    t0 = ssh['tried'][0] if ssh.get('tried') else {}
+    check('shelf unit, 10 kg per level: met by the as-generated 4 mm tiles; per level = the governing tile (%s, %s kg) x '
+          '%s tiles = %s kg; the shelf beams are named as not checked by the search (mech-shelf-unit-check does)' % (
+              sel.get('panel'), t0.get('allowable_panel_kg'), t0.get('tiles_per_level'), sel.get('allowable_level_kg')),
+          ssh.get('met') and sel.get('option') == 'as generated' and sel.get('allowable_level_kg') >= 10
+          and t0.get('tiles_per_level') == 6 and abs(t0['allowable_panel_kg'] * 6 - sel['allowable_level_kg']) < 1e-3
+          and any('shelf beams' in x for x in ssh['not_checked']), str(ssh.get('error')))
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 if not all(_results):

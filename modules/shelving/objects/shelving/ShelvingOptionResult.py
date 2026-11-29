@@ -16,7 +16,7 @@ class ShelvingOptionResult(treeObject):
                  change='', allowable_kg=-1.0, allowable_strength_kg=-1.0, governing='', governs_next='',
                  panel_mass_g=-1.0, printed_mass_g=-1.0, non_printed_mass_g=-1.0, non_printed_count=-1, cost=-1.0,
                  currency='', cost_grade='', cost_gap='', printed_hours=-1.0, hours_gap='', missing_json='[]',
-                 detail_json='{}', is_prior=True, provenance_id='', notes='', manager=None):
+                 detail_json='{}', is_prior=True, provenance_id='', notes='', hours_basis_json='{}', manager=None):
         #: the row key (see the class docstring).
         self.name = name
         #: ShelvingOptionStudy name
@@ -63,6 +63,8 @@ class ShelvingOptionResult(treeObject):
         self.printed_hours = printed_hours
         #: why there are no hours
         self.hours_gap = hours_gap
+        #: JSON: how the hours were found (mech-bom-cost print_rate: rate g/h, level device | knob | default, grade)
+        self.hours_basis_json = hours_basis_json
         #: JSON: the missing values of a not-evaluated option
         self.missing_json = missing_json
         #: JSON: the rest of the result (sag at the masses, gaps, material values, ladder elements)

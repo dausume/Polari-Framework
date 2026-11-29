@@ -41,19 +41,27 @@
    "objects/shelving/ShelvingLoadCheck",
    "objects/shelving/ShelvingOptionResult",
    "objects/shelving/ShelvingOptionStudy",
-   "objects/shelving/ShelvingStowageResult"
+   "objects/shelving/ShelvingStowageResult",
+   "objects/shelving/ShelvingGridLayout",
+   "objects/shelving/ShelvingBinPlacement",
+   "objects/shelving/ShelvingScenario"
   ],
   "basis": [
    "shelving_basis"
   ],
   "seed": [
-   "shelving_seed"
+   "shelving_seed",
+   "shelving_gridfinity_seed",
+   "shelving_scenario_seed"
   ],
   "selftests": [
-   "shelving_selftest"
+   "shelving_selftest",
+   "shelving_gridfinity_selftest"
   ],
   "custom": [
-   "custom/shelving_records"
+   "custom/shelving_records",
+   "custom/shelving_gridfinity",
+   "custom/shelving_scenario"
   ]
  },
  "classes": [
@@ -63,7 +71,10 @@
   "ShelvingLoadCheck",
   "ShelvingOptionResult",
   "ShelvingOptionStudy",
-  "ShelvingStowageResult"
+  "ShelvingStowageResult",
+  "ShelvingGridLayout",
+  "ShelvingBinPlacement",
+  "ShelvingScenario"
  ],
  "imports": [
   [
@@ -85,6 +96,38 @@
     "SEED_SHELVING_ANALYSES",
     "SEED_SHELVING_SOLUTIONS"
    ]
+  ],
+  [
+   "shelving.objects.shelving.ShelvingGridLayout",
+   [
+    "ShelvingGridLayout"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.ShelvingBinPlacement",
+   [
+    "ShelvingBinPlacement"
+   ]
+  ],
+  [
+   "shelving.shelving_gridfinity_seed",
+   [
+    "SEED_SHELVING_GRIDFINITY_ANALYSES",
+    "SEED_SHELVING_GRIDFINITY_SOLUTIONS"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.ShelvingScenario",
+   [
+    "ShelvingScenario"
+   ]
+  ],
+  [
+   "shelving.shelving_scenario_seed",
+   [
+    "SEED_SHELVING_SCENARIO_ANALYSES",
+    "SEED_SHELVING_SCENARIO_SOLUTIONS"
+   ]
   ]
  ],
  "seedPairs": "shelving.shelving_seed:SHELVING_SEED_PAIRS",
@@ -92,7 +135,8 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
-  "shelving_selftest"
+  "shelving_selftest",
+  "shelving_gridfinity_selftest"
  ],
  "security": {
   "profile": "web-app",

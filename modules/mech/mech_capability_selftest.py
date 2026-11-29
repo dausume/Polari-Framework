@@ -96,8 +96,8 @@ check('ManufacturingLimit: capability_ref, group, key, value / text, unit, mater
                                    'material_scope', 'condition_scope', 'basis', 'source'} <= set(lim_fields), str(lim_fields))
 check('operation kinds: the four routing kinds and procure',
       set(OPERATION_KINDS) == {'shape', 'join', 'condition-change', 'promote', 'procure'}, str(OPERATION_KINDS))
-check('limit groups: material, dimension, scale, tolerance, lead-time, force-torque',
-      LIMIT_GROUPS == ('material', 'dimension', 'scale', 'tolerance', 'lead-time', 'force-torque'))
+check('limit groups: material, dimension, scale, tolerance, lead-time, force-torque, rate',
+      LIMIT_GROUPS == ('material', 'dimension', 'scale', 'tolerance', 'lead-time', 'force-torque', 'rate'))
 
 print('== seeds: no machines in mech ==')
 pairs = {n: rows for n, c, rows in capability_seed_pairs()}

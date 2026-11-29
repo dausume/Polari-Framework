@@ -41,9 +41,11 @@ specific first (print_rate):
   1 measured time for this part on this device   no row class exists yet; none recorded (the level is named)
   2 device rate for the material                 a ManufacturingLimit of the line's capability (the report's 'now'
                                                  capability, or `capability`) with key 'deposition_rate_g_per_h',
-                                                 material_scope = the material (or empty = any); read in ANY limit
-                                                 group (LIMIT_GROUPS holds no rate/time group; adding one is a
-                                                 vocabulary change left to a ruling); its basis decides the grade
+                                                 material_scope = the material (or empty = any), in the limit
+                                                 group `rate` (added 2026-11-29, Dustin "go with your
+                                                 recommendations"); a row with that key in another group is still
+                                                 read (rows written before the group existed), after the `rate`
+                                                 rows; its basis decides the grade. No device rate is seeded.
   3 material average                             no such value in the material vocabulary; none held (named)
   4 knob                                         rate_g_per_h_json {"<material>": g/h}: stated, uncited (provisional)
 No device seed holds a deposition rate or a volumetric flow limit, and no manufacturer page fetched 2026-11-29
@@ -127,8 +129,24 @@ def _cited(pv):
 
 
 RATE_KEY = 'deposition_rate_g_per_h'
+RATE_GROUP = 'rate'                      # mech.objects.manufacturing._shared.LIMIT_GROUPS
 #: Dustin 2026-11-29: the rate used when the machine holds no more specific one (stated, not measured or cited).
 DEFAULT_RATE_G_PER_H = 8.0
+
+
+def time_display(hours):
+    """How an hours figure is SHOWN (Dustin 2026-11-29: "If it is over 24 hours, convert the units to days"): hours
+    when hours <= 24 (exactly 24 stays "24 h"), else days = hours / 24 to 2 decimals. A day here is 24 h of
+    continuous printing, not a working day. Hours stay the stored number everywhere; this is display only.
+    -> dict(value, unit, text) or None for None."""
+    if hours is None:
+        return None
+    h = float(hours)
+    if h > 24.0:
+        d = round(h / 24.0, 2)
+        return dict(value=d, unit='days', text='%.2f days' % d,
+                    note='1 day = 24 h of continuous printing (not a working day); %.2f h' % h)
+    return dict(value=round(h, 2), unit='h', text='%g h' % round(h, 2), note='')
 
 
 def print_rate(manager, material, capability='', knobs=None):
@@ -137,12 +155,14 @@ def print_rate(manager, material, capability='', knobs=None):
     if capability:
         rows = [r for r in _all(manager, 'ManufacturingLimit') if _g(r, 'capability_ref') == capability
                 and _g(r, 'key') == RATE_KEY and (_g(r, 'material_scope') or '') in (material, '')]
-        rows.sort(key=lambda r: 0 if (_g(r, 'material_scope') or '') == material else 1)
+        rows.sort(key=lambda r: (0 if (_g(r, 'group') or '') == RATE_GROUP else 1,
+                                 0 if (_g(r, 'material_scope') or '') == material else 1))
         if rows:
             r = rows[0]
             v = _num(_g(r, 'value'))
             if v and v > 0:
                 return v, 'device', dict(row=_g(r, 'name'), capability=capability, basis=_g(r, 'basis') or '',
+                                         group=_g(r, 'group') or '',
                                          source=_g(r, 'source') or '', is_prior=bool(_g(r, 'is_prior', False)),
                                          scope=_g(r, 'material_scope') or '(any material)')
     if material in knobs:
@@ -227,7 +247,8 @@ def bom_cost(manager, assembly='', profile='', currency='', infill_fraction=1.0,
             else:
                 g_used = p['mass_g'] * infill * (1.0 + waste)
                 line['print_time'] = dict(hours=round(g_used / rate, 4), rate_g_per_h=rate, level=level, basis=basis,
-                                          capability=cap, formula='%.3f g / %g g/h' % (g_used, rate))
+                                          capability=cap, formula='%.3f g / %g g/h' % (g_used, rate),
+                                          display=time_display(g_used / rate))
         else:
             line['volume_cm3'] = None
             line['volume_note'] = 'bought part: no volume held'
@@ -290,10 +311,12 @@ def bom_cost(manager, assembly='', profile='', currency='', infill_fraction=1.0,
     time_account = dict(
         default_rate_lines=t_default,
         unit='h', total_h=round(sum(x['hours'] for x in t_known), 4) if t_known else None,
+        display=time_display(sum(x['hours'] for x in t_known)) if t_known else None,
+        display_rule='shown in hours up to 24 h, in days (24 h of continuous printing each) above; stored in hours',
         complete=not t_missing, missing=t_missing,
         grade='valid' if (t_known and not t_missing and not t_prov and not knobs) else 'provisional',
-        lookup_order=['measured part time on the device (none recorded)', 'device rate: ManufacturingLimit %s' %
-                      RATE_KEY, 'material average (none held)', 'knob rate_g_per_h_json',
+        lookup_order=['measured part time on the device (none recorded)', 'device rate: ManufacturingLimit %s:%s' %
+                      (RATE_GROUP, RATE_KEY), 'material average (none held)', 'knob rate_g_per_h_json',
                       'default %g g/h (stated by Dustin 2026-11-29)' % DEFAULT_RATE_G_PER_H],
         note='an AVERAGE deposition rate per material, not a per-part slice; mass is the solid upper bound%s; this '
              'account is separate from money and never added to it' % (
@@ -314,7 +337,7 @@ def bom_cost(manager, assembly='', profile='', currency='', infill_fraction=1.0,
                  '%.1f' % sum(v for v in vol if v) if vol else '0',
                  '' if not knobs else '; ' + ', '.join(knobs), len(lines), len(unpriced), grade, excluded))
     words += (' Print time (separate account): %s.' % (
-        '%.2f h%s' % (time_account['total_h'], '' if time_account['complete'] else ' for the lines with a rate, '
+        '%s%s' % (time_account['display']['text'], '' if time_account['complete'] else ' for the lines with a rate, '
                       '%d line(s) without' % len(t_missing)) + (
             ' (%d line(s) at the stated default %g g/h)' % (len(t_default), DEFAULT_RATE_G_PER_H) if t_default else '')
         if time_account['total_h'] is not None else

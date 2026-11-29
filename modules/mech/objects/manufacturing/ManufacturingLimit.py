@@ -21,7 +21,7 @@ class ManufacturingLimit(treeObject):
         self.name = name
         #: ManufacturingCapability name.
         self.capability_ref = capability_ref
-        #: material | dimension | scale | tolerance | lead-time | force-torque  (_shared.LIMIT_GROUPS)
+        #: material | dimension | scale | tolerance | lead-time | force-torque | rate  (_shared.LIMIT_GROUPS)
         self.group = group
         #: Limit key within its group, e.g. build_x, min_wall, nozzle_diameter, hole_diameter_tol, processes.
         self.key = key

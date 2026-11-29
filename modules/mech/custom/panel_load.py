@@ -226,7 +226,30 @@ def _rail_inputs(manager, led, sup):
 def evaluate(manager, sup, load_kg=0.0, point_kg=0.0, material='', condition='', thickness_mm=0.0, supports='',
              span_mm=0.0, ribs=None, joist=None, safety_factor=2.0, deflection_ratio=200.0, self_weight=False,
              led=None):
-    """The check on a supports description (from context()) with overrides; pure apart from reading values."""
+    """The check on a supports description (from context()) with overrides; pure apart from reading values.
+    A RIBBED panel held on four edges: the four-edge plate is checked plain (ribs ignored) and the ribbed section as a
+    one-way strip (two edges ignored); each ignores something that only helps, so each is a lower bound, and the
+    higher of the two allowables is reported (both kept in `bounds`)."""
+    a = _evaluate(manager, sup, load_kg, point_kg, material, condition, thickness_mm, supports, span_mm, ribs, joist,
+                  safety_factor, deflection_ratio, self_weight, led)
+    has_ribs = bool(ribs) or (ribs is None and sup.get('ribs'))
+    if a.get('mode') != 'four-edge' or not has_ribs or supports == 'one-way' or a.get('status') != 'evaluated':
+        return a
+    b_ = _evaluate(manager, sup, load_kg, point_kg, material, condition, thickness_mm, 'one-way', span_mm, ribs, joist,
+                   safety_factor, deflection_ratio, self_weight, None)
+    if b_.get('status') != 'evaluated':
+        return a
+    best = b_ if (b_.get('allowable_udl_kg') or 0) > (a.get('allowable_udl_kg') or 0) else a
+    best = dict(best, bounds=dict(four_edge_plain_kg=a.get('allowable_udl_kg'),
+                                  one_way_ribbed_kg=b_.get('allowable_udl_kg'),
+                                  rule='ribbed panel on four edges: the higher of two lower bounds (plain four-edge '
+                                       'plate; ribbed one-way strip)'))
+    return best
+
+
+def _evaluate(manager, sup, load_kg=0.0, point_kg=0.0, material='', condition='', thickness_mm=0.0, supports='',
+              span_mm=0.0, ribs=None, joist=None, safety_factor=2.0, deflection_ratio=200.0, self_weight=False,
+              led=None):
     from mech.custom.beam_strategy_study import Ledger
     led = led or Ledger()
     size = list(sup.get('size_mm') or [0, 0, 0])
@@ -243,6 +266,8 @@ def evaluate(manager, sup, load_kg=0.0, point_kg=0.0, material='', condition='',
     mode = sup.get('mode', '')
     if supports == 'four-edge':
         mode = 'four-edge'
+    elif supports == 'one-way' and mode == 'four-edge':
+        mode = 'one-way along %s' % ('y' if 'y' in sup['spans'] else 'x')
     W = float(load_kg or 0) * G
     P = float(point_kg or 0) * G
     out = dict(material=material, condition=condition, thickness_mm=t, generated_thickness_mm=t0, mode=mode,
@@ -268,7 +293,15 @@ def evaluate(manager, sup, load_kg=0.0, point_kg=0.0, material='', condition='',
     bearing = sp['bearing_mm']
     L = clear + 2 * min(t / 2.0, bearing / 2.0)
     b = sp['strip_width_mm']
-    rails = _rail_inputs(manager, led, sup)
+    if ribs is None and sup.get('ribs'):          # ribs generated in the panel recipe (read from the geometry)
+        gr = sup['ribs']
+        ribs = dict(count=gr['count'], width_mm=gr['width_mm'], height_mm=gr['height_mm'], from_geometry=True)
+    gj = next((sup['spans'][a_] for a_ in (span_ax, 'x', 'y') if a_ in sup['spans']
+               and sup['spans'][a_].get('interior_supports')), None)
+    if joist is None and gj is not None and not (span_mm and float(span_mm) > 0):
+        joist = joist_from_geometry(gj)
+    inner_bodies = {j['body'] for a_ in sup['spans'].values() for j in a_.get('interior_supports') or []}
+    rails = [x for x in _rail_inputs(manager, led, sup) if x['body'] not in inner_bodies]
     kind = rails[0]['kind'] if rails else ''
     # section
     sec = bm.rect(b, t, 0.0, label='panel %g x %g' % (b, t))
@@ -276,7 +309,7 @@ def evaluate(manager, sup, load_kg=0.0, point_kg=0.0, material='', condition='',
     if ribs:
         n, rw, rh = int(ribs['count']), float(ribs['width_mm']), float(ribs['height_mm'])
         room = sup.get('room_below_mm')
-        if room is not None and rh > room + 1e-9:
+        if room is not None and rh > room + 1e-9 and not ribs.get('from_geometry'):
             out.update(status='refused', missing=['ribs %g mm deep do not fit the %g mm room under the panel' % (
                 rh, room)], grade='invalid', gaps=led.gaps(), always=gaps_always, allowable_udl_kg=None,
                 governing=None)
@@ -367,35 +400,38 @@ def evaluate(manager, sup, load_kg=0.0, point_kg=0.0, material='', condition='',
 
     W_tot = W + sw_N
     res, checks = run(W_tot, P)
-    # joist (an added printed joist under the floor at mid-span): the panel part is the plain check at the half span
+    # joist(s) under the panel (an added printed joist at mid-span, or the generated support joists): the panel part is
+    # the plain check at the sub-span; each joist carries the largest interior reaction of the continuous strip
     if joist:
-        jw, jh = float(joist['width_mm']), float(joist['height_mm'])
-        Lj = float(joist.get('length_mm') or b)
-        jsec = bm.rect(jw, jh, 0.0, label='joist %g x %g' % (jw, jh))
-        Ej = mat['E']
-        Rj = 0.625 * (W_tot + P)
-        dj = bm.closed_form_deflection(Lj, dict(kind='udl', w=Rj / Lj), Ej * jsec['I'])
+        jp = joist_props(manager, led, joist, mat, material, condition)
+        jw, jh, Lj = jp['width_mm'], jp['height_mm'], float(joist.get('length_mm') or b)
+        Rj = jp['coef'] * (W_tot + P)
+        dj = bm.closed_form_deflection(Lj, dict(kind='udl', w=Rj / Lj), jp['E'] * jp['I'])
         Mj = bm.m_max(Lj, dict(kind='udl', w=Rj / Lj))
-        sj = Mj * (jh / 2.0) / jsec['I']
-        checks.append(_check('joist bending tension', sj, mat['ft'] / SF, formula='joist M c / I, M = R_j L_j / 8, '
-                             'R_j = 0.625 (W + P) (the middle reaction of a two-span continuous strip)'))
-        checks.append(_check('joist bending compression', sj, mat['fc'] / SF if mat['fc'] else None,
-                             missing='%s compressive strength (%s)' % (material, condition)))
+        sj = Mj * jp['c'] / jp['I']
+        checks.append(_check('joist bending tension', sj, jp['ft'] / SF if jp['ft'] else None,
+                             formula='joist M c / I, M = R_j L_j / 8, R_j = %.4g (W + P) (%s)' % (jp['coef'],
+                                                                                                jp['coef_rule'])))
+        checks.append(_check('joist bending compression', sj, jp['fc'] / SF if jp['fc'] else None,
+                             missing='%s compressive strength (%s)' % (jp['material'], jp['condition'])))
         checks.append(_check('joist deflection', dj, Lj / ratio, units='mm', formula='5 w L^4 / (384 E I) vs L / ratio'))
         res['joist'] = dict(width_mm=jw, height_mm=jh, length_mm=Lj, reaction_N=_f(Rj, 4), delta_mm=_f(dj, 5),
-                            sigma_mpa=_f(sj, 4), material=material, condition=condition,
-                            note=joist.get('note', ''))
+                            sigma_mpa=_f(sj, 4), material=jp['material'], condition=jp['condition'],
+                            I_mm4=_f(jp['I'], 3), E_mpa=_f(jp['E'], 2), count=jp['count'], section=jp['section'],
+                            coefficient=jp['coef'], note=joist.get('note', ''))
         res['total_sag_mm'] = res['total_sag_mm'] + dj
-        if mass_g is not None and mat['rho'] is not None:
+        if jp.get('mass_g') is not None:
+            out['joist_mass_g'] = _f(jp['mass_g'] * jp['count'], 3)
+        elif mass_g is not None and mat['rho'] is not None:
             out['joist_mass_g'] = _f(jw * jh * Lj * mat['rho'], 3)
     # allowable uniform load: the unit-load utilisation of each check, scaled
     unit_res, unit_checks = run(G, 0.0)
     if joist:
-        Rj1 = 0.625 * G
-        dj1 = bm.closed_form_deflection(Lj, dict(kind='udl', w=Rj1 / Lj), mat['E'] * jsec['I'])
-        sj1 = bm.m_max(Lj, dict(kind='udl', w=Rj1 / Lj)) * (jh / 2.0) / jsec['I']
-        unit_checks += [_check('joist bending tension', sj1, mat['ft'] / SF),
-                        _check('joist bending compression', sj1, mat['fc'] / SF if mat['fc'] else None),
+        Rj1 = jp['coef'] * G
+        dj1 = bm.closed_form_deflection(Lj, dict(kind='udl', w=Rj1 / Lj), jp['E'] * jp['I'])
+        sj1 = bm.m_max(Lj, dict(kind='udl', w=Rj1 / Lj)) * jp['c'] / jp['I']
+        unit_checks += [_check('joist bending tension', sj1, jp['ft'] / SF if jp['ft'] else None),
+                        _check('joist bending compression', sj1, jp['fc'] / SF if jp['fc'] else None),
                         _check('joist deflection', dj1, Lj / ratio, units='mm')]
     allow, gov = None, None
     per = []
@@ -430,13 +466,111 @@ def evaluate(manager, sup, load_kg=0.0, point_kg=0.0, material='', condition='',
     return out
 
 
+def continuous_reactions(n_spans):
+    """Support reactions of a strip continuous over n_spans equal spans l under a uniform w, simply supported at the
+    ends, as fractions of the total load W = n w l: the three-moment equation M_(i-1) + 4 M_i + M_(i+1) = -w l^2 / 2
+    (M_0 = M_n = 0), then R_i = w l + (M_(i-1) - 2 M_i + M_(i+1)) / l. Two spans: 0.1875, 0.625, 0.1875."""
+    n = int(n_spans)
+    if n <= 1:
+        return [0.5, 0.5]
+    m = n - 1                                        # interior moments, in units of w l^2 (Thomas algorithm)
+    a, bb, c, d = [1.0] * m, [4.0] * m, [1.0] * m, [-0.5] * m
+    for i in range(1, m):
+        f = a[i] / bb[i - 1]
+        bb[i] -= f * c[i - 1]
+        d[i] -= f * d[i - 1]
+    M = [0.0] * m
+    M[-1] = d[-1] / bb[-1]
+    for i in range(m - 2, -1, -1):
+        M[i] = (d[i] - c[i] * M[i + 1]) / bb[i]
+    Mf = [0.0] + M + [0.0]
+    R = [0.5 + Mf[1]] + [1.0 + Mf[i - 1] - 2 * Mf[i] + Mf[i + 1] for i in range(1, n)] + [0.5 + Mf[n - 1]]
+    return [r / n for r in R]
+
+
+#: the generators' default support joist profile (furniture_units.SLOPED_POST)
+JOIST_PROFILE = '30-4-sloped'
+#: four-slot lattice profiles are printed STANDING (the beam axis along the machine Z), the flat rail lying flat
+STANDING_PROFILES = ('30-4', '30-4-sloped')
+
+
+def joist_from_geometry(sp):
+    """The joist description of the generated support joists under a panel (panel_supports interior_supports)."""
+    inner = sp['interior_supports']
+    mb = inner[0].get('member') or {}
+    w = inner[0]['at_mm'][1] - inner[0]['at_mm'][0]
+    return dict(profile=mb.get('profile'), material=mb.get('material'), length_mm=mb.get('length_mm'),
+                width_mm=w, count=len(inner), from_geometry=True,
+                note='%d generated support joist(s) %s (%s), read from the geometry' % (
+                    len(inner), mb.get('profile'), ', '.join(j['body'] for j in inner)))
+
+
+def joist_props(manager, led, joist, mat, material, condition):
+    """Section, material and reaction coefficient of a joist description: a solid bar width x height in the panel
+    material (the study's added joist), or a profile member (`profile`: its MechExtrusionProfile ixx about the
+    horizontal axis, c = height / 2, E and strengths of its own material, printed-Z for a four-slot profile printed
+    standing, else printed-XY); count joists at equal spacing -> the largest interior reaction coefficient."""
+    from mech.custom.beam_strategy_study import read_material
+    n = int(joist.get('count') or 1)
+    co = continuous_reactions(n + 1)
+    coef = max(co[1:-1])
+    rule = 'the largest interior reaction of a strip continuous over %d equal spans (three-moment equation)' % (n + 1)
+    if joist.get('profile'):
+        prow = next((r for r in _all(manager, 'MechExtrusionProfile') if _g(r, 'name') == joist['profile']), None)
+        if prow is None:
+            raise ValueError('joist profile %r has no MechExtrusionProfile row' % joist['profile'])
+        I = float(_g(prow, 'ixx_mm4') or -1)
+        h = float(_g(prow, 'height_mm') or -1)
+        jm = joist.get('material') or material
+        cond = joist.get('condition') or ('printed-Z' if joist['profile'] in STANDING_PROFILES else 'printed-XY')
+        E = read_material(manager, led, 'joist', jm, 'youngsModulus', cond)
+        ft = read_material(manager, led, 'joist', jm, 'tensileStrength', cond)
+        fc = read_material(manager, led, 'joist', jm, 'compressiveStrength', cond, required=False)
+        rho = read_material(manager, led, 'joist', jm, 'density', cond, required=False)
+        area = float(_g(prow, 'area_mm2') or -1)
+        return dict(I=I, c=h / 2.0, E=E, ft=ft, fc=fc, coef=coef, coef_rule=rule, count=n, material=jm,
+                    condition=cond, width_mm=float(_g(prow, 'width_mm') or -1), height_mm=h,
+                    section='profile %s ixx %.6g mm^4' % (joist['profile'], I),
+                    mass_g=area * float(joist.get('length_mm') or 0) * rho if (rho and area > 0) else None)
+    jw, jh = float(joist['width_mm']), float(joist['height_mm'])
+    sec = bm.rect(jw, jh, 0.0, label='joist %g x %g' % (jw, jh))
+    return dict(I=sec['I'], c=jh / 2.0, E=mat['E'], ft=mat['ft'], fc=mat['fc'], coef=coef, coef_rule=rule, count=n,
+                material=material, condition=condition, width_mm=jw, height_mm=jh,
+                section='solid bar %g x %g (panel material)' % (jw, jh), mass_g=None)
+
+
 def panel_load_check(manager, assembly='', panel='bottom', load_kg=0.0, point_kg=0.0, material='', condition='',
                      thickness_mm=0.0, supports='', span_mm=0.0, ribs_json='', joist_json='', safety_factor=2.0,
                      deflection_ratio=200.0, include_self_weight='no', **_):
     """mech-panel-load-check (module doc)."""
-    ctx, err = context(manager, str(assembly or '').strip(), str(panel or 'bottom').strip())
-    if ctx is None:
-        return dict(ok=False, status=404, knob='assembly / panel', error=err)
+    panel = str(panel or 'bottom').strip()
+    per_panel = None
+    if panel == 'governing':
+        # every load-bearing panel of the design (the cubby's bottom, every shelf tile) checked as generated; the one
+        # with the lowest allowable uniform load is the one reported (ties: the first by name)
+        from mech.custom.furniture_units import regenerate
+        res = regenerate(manager, str(assembly or '').strip())
+        if not res.get('ok'):
+            return dict(ok=False, status=404, knob='assembly', error=res.get('error'))
+        sups = (res.get('layout') or {}).get('panel_supports') or {}
+        names = [k for k in sorted(sups) if k.startswith('tile-')] or [k for k in ('bottom',) if k in sups]
+        per_panel = []
+        for k in names:
+            r = evaluate(manager, sups[k], 0.0, 0.0, material, condition, float(thickness_mm or 0),
+                         str(supports or '').strip(), float(span_mm or 0), _jl(ribs_json, None), _jl(joist_json, None),
+                         float(safety_factor), float(deflection_ratio))
+            per_panel.append(dict(panel=k, allowable_kg=r.get('allowable_udl_kg'), governing=r.get('governing'),
+                                  mode=r.get('mode')))
+        ev = [x for x in per_panel if x['allowable_kg'] is not None]
+        if not ev:
+            return dict(ok=False, status=422, knob='panel', error='no panel of %s could be evaluated' % assembly,
+                        per_panel=per_panel)
+        panel = min(ev, key=lambda x: (x['allowable_kg'], x['panel']))['panel']
+        ctx = dict(result=res, supports=sups[panel])
+    else:
+        ctx, err = context(manager, str(assembly or '').strip(), panel)
+        if ctx is None:
+            return dict(ok=False, status=404, knob='assembly / panel', error=err)
     try:
         out = evaluate(manager, ctx['supports'], float(load_kg or 0), float(point_kg or 0), material, condition,
                        float(thickness_mm or 0), str(supports or '').strip(), float(span_mm or 0),
@@ -445,6 +579,9 @@ def panel_load_check(manager, assembly='', panel='bottom', load_kg=0.0, point_kg
     except (TypeError, ValueError, KeyError) as e:
         return dict(ok=False, status=400, knob='parameters', error=str(e))
     sup = ctx['supports']
+    if per_panel is not None:
+        out['per_panel'] = per_panel
+        out['governing_panel'] = panel
     out.update(ok=True, assembly=assembly, panel=panel, supports=dict(
         mode=sup['mode'], spans=sup['spans'], supported_edges=sup['supported_edges'],
         bodies=[(s['body'], s['kind'], s['edges']) for s in sup['supports']], joints=sup['joints'],
@@ -462,6 +599,22 @@ def panel_load_check(manager, assembly='', panel='bottom', load_kg=0.0, point_kg
 
 
 # ---- the option study --------------------------------------------------------------------------------------------
+
+def _hours(manager, material, mass_g, capability='', knobs=None):
+    """Printed hours of mass_g by mech-bom-cost's print_rate lookup (device rate in the limit group `rate` -> the
+    rate_g_per_h_json knob -> the stated default 8 g/h, level 'default'): a separate time account, never money.
+    -> (hours or None, basis dict)."""
+    from mech.custom.bom_cost import print_rate, time_display
+    if mass_g is None:
+        return None, dict(missing='mass undetermined')
+    rate, level, basis = print_rate(manager, material, capability, knobs or {})
+    if not rate:
+        return None, dict(missing='no rate')
+    grade = 'valid' if level == 'device' and basis.get('basis') in ('cited', 'measured') else 'provisional'
+    return round(mass_g / rate, 4), dict(rate_g_per_h=rate, level=level, grade=grade, capability=capability,
+                                         formula='%.3f g / %g g/h' % (mass_g, rate),
+                                         display=time_display(mass_g / rate), **basis)
+
 
 def _cost(manager, material, mass_g):
     from mech.custom.bom_cost import best_price
@@ -523,6 +676,9 @@ def default_options(manager, sup):
     clear = sup['spans'][span_ax]['clear_span_mm']
     jh = min(room, 30.0)
     jw = 30.0
+    frame_mat = next((x['member']['material'] for x in sup['supports'] if x.get('member')), 'pla')
+    prow = next((r for r in _all(manager, 'MechExtrusionProfile') if _g(r, 'name') == JOIST_PROFILE), None)
+    jprof = (JOIST_PROFILE, float(_g(prow, 'height_mm') or 0), float(_g(prow, 'width_mm') or 0)) if prow else None
     for mat in PRINTED:
         for t, note in thick:
             opts.append(dict(tier=1, key='%s-t%g' % (mat, t), material=mat, thickness_mm=t,
@@ -542,6 +698,16 @@ def default_options(manager, sup):
                                              'joists use joint plates or brackets in slotted faces)' % (jw, jh)),
                              change='DESIGN CHANGE: an added printed joist %g x %g at mid-span halves the clear span '
                                     'to (%g - %g) / 2 = %g mm' % (jw, jh, clear, jw, (clear - jw) / 2.0)))
+        if jprof and room >= jprof[1] - 1e-9:
+            opts.append(dict(tier=1, key='%s-t%g-joist-%s' % (mat, t0, jprof[0]), material=mat, thickness_mm=t0,
+                             span_mm=(clear - jprof[2]) / 2.0,
+                             joist=dict(profile=jprof[0], material=frame_mat,
+                                        length_mm=sup['spans'][span_ax]['strip_width_mm'],
+                                        note='the generators\' support joist (support_joists=1): a %s member at '
+                                             'mid-span, its ends plated to the side rails' % jprof[0]),
+                             change='generator option support_joists=1 (support_joist_profile %s): one %s joist at '
+                                    'mid-span, clear span (%g - %g) / 2 = %g mm' % (
+                                        jprof[0], jprof[0], clear, jprof[2], (clear - jprof[2]) / 2.0)))
         opts.append(dict(tier=1, key='%s-t%g-four-edge' % (mat, t0), material=mat, thickness_mm=t0,
                          supports='four-edge',
                          change=('DESIGN CHANGE: slots on the side rails\' inner faces at the panel level and the '
@@ -562,7 +728,7 @@ def default_options(manager, sup):
 
 
 def panel_option_study(manager, assembly='', panel='bottom', masses_kg_json='[]', options_json='',
-                       safety_factor=2.0, deflection_ratio=200.0, **_):
+                       safety_factor=2.0, deflection_ratio=200.0, capability='', rate_g_per_h_json='', **_):
     """mech-panel-option-study: the panel check over a list of options, ranked by allowable uniform load, every
     result kept, in two tiers. Tier 1 (all printed): every polymer in PRINTED that the core holds E and strength for
     (printed-XY), the thicknesses the slot takes (thicker = a stepped edge, a design change), printed ribs, an added
@@ -575,14 +741,16 @@ def panel_option_study(manager, assembly='', panel='bottom', masses_kg_json='[]'
         return dict(ok=False, status=404, knob='assembly / panel', error=err)
     sup = ctx['supports']
     masses = [float(x) for x in _jl(masses_kg_json, [])]
+    rate_knobs = _jl(rate_g_per_h_json, {}) or {}
     opts = _jl(options_json, None) or default_options(manager, sup)
     rows = []
     for o in opts:
         if o.get('absent'):
             rows.append(dict(o, status='not-evaluated', missing=['no material row held for %s' % o['material']]))
             continue
+        o_ribs = o.get('ribs', False if o.get('tier') == 2 else None)       # a bought sheet carries no printed ribs
         r = evaluate(manager, sup, 0.0, 0.0, o['material'], o.get('condition', ''), o.get('thickness_mm', 0),
-                     o.get('supports', ''), o.get('span_mm', 0), o.get('ribs'), o.get('joist'), safety_factor,
+                     o.get('supports', ''), o.get('span_mm', 0), o_ribs, o.get('joist'), safety_factor,
                      deflection_ratio)
         row = dict(o, status=r['status'], allowable_kg=r.get('allowable_udl_kg'), governing=r.get('governing'),
                    allowable_strength_kg=r.get('allowable_strength_kg'),
@@ -593,7 +761,7 @@ def panel_option_study(manager, assembly='', panel='bottom', masses_kg_json='[]'
             sag = {}
             for mkg in masses:
                 rr = evaluate(manager, sup, mkg, 0.0, o['material'], o.get('condition', ''), o.get('thickness_mm', 0),
-                              o.get('supports', ''), o.get('span_mm', 0), o.get('ribs'), o.get('joist'),
+                              o.get('supports', ''), o.get('span_mm', 0), o_ribs, o.get('joist'),
                               safety_factor, deflection_ratio)
                 sag['%g' % mkg] = dict(panel_mm=rr['results']['delta'], total_mm=rr['results']['total_sag_mm'],
                                        verdict=rr['verdict'])
@@ -604,6 +772,8 @@ def panel_option_study(manager, assembly='', panel='bottom', masses_kg_json='[]'
                 row['cost'] = c
                 if c is None:
                     row['cost_gap'] = why
+                row['printed_hours'], row['hours_basis'] = _hours(manager, o['material'], m_tot, capability,
+                                                                  rate_knobs)
             else:
                 row['cost'] = None
                 row['cost_gap'] = 'no price row for sheet %s (Task 1 priced filament only)' % o['material']
@@ -695,7 +865,7 @@ def _rail_study(manager, sup, capability, tag):
 
 
 def hybrid_ladder(manager, assembly='', panel='bottom', capability='', start_json='', max_steps=4, min_gain=0.05,
-                  safety_factor=2.0, deflection_ratio=200.0, rate_g_per_h=0.0, **_):
+                  safety_factor=2.0, deflection_ratio=200.0, rate_g_per_h=0.0, rate_g_per_h_json='', **_):
     """mech-panel-hybrid-ladder (comment block above)."""
     from mech.custom.bom_cost import best_price
     ctx, err = context(manager, str(assembly or '').strip(), str(panel or 'bottom').strip())
@@ -719,6 +889,9 @@ def hybrid_ladder(manager, assembly='', panel='bottom', capability='', start_jso
     base_printed = float(res.get('mass_g') or 0.0)
     rail_base = rs['strategies']['S2']
     price, _a, pwhy = best_price(manager, 'filament-%s' % sup.get('material'), 'kg')
+    rate_knobs = dict(_jl(rate_g_per_h_json, {}) or {})
+    if rate_g_per_h and float(rate_g_per_h) > 0:          # the old single-number knob: the frame material's rate
+        rate_knobs.setdefault(sup.get('material'), float(rate_g_per_h))
     steps = []
 
     def account(st, pe):
@@ -741,10 +914,10 @@ def hybrid_ladder(manager, assembly='', panel='bottom', capability='', start_jso
                     non_printed=None if nonp_n else 0.0,
                     non_printed_gap=('no price rows for the non-printed parts (sheet, extrusion, rod, bar, '
                                      'fasteners): cost not evaluated' if nonp_n else ''))
-        hours = round(printed / float(rate_g_per_h), 3) if rate_g_per_h and float(rate_g_per_h) > 0 else None
+        hours, hb = _hours(manager, sup.get('material'), printed, capability, rate_knobs)
         return dict(printed_mass_g=_f(printed, 2), non_printed_mass_g=_f(nonp, 2), non_printed_count=nonp_n,
-                    non_printed_mass_unknown=sorted(set(unknown)), cost=cost, printed_hours=hours,
-                    printed_hours_gap='' if hours is not None else 'no deposition rate held (give rate_g_per_h)')
+                    non_printed_mass_unknown=sorted(set(unknown)), cost=cost, printed_hours=hours, hours_basis=hb,
+                    printed_hours_gap='' if hours is not None else hb.get('missing', ''))
 
     prev = None
     for k in range(int(max_steps) + 1):
@@ -777,11 +950,11 @@ def hybrid_ladder(manager, assembly='', panel='bottom', capability='', start_jso
                 if mat == state['material']:
                     continue
                 r = evaluate(manager, sup, 0.0, 0.0, mat, '', state['thickness_mm'], state['supports'],
-                             state['span_mm'], None, state['joist'], safety_factor, deflection_ratio)
+                             state['span_mm'], False, state['joist'], safety_factor, deflection_ratio)
                 if r.get('allowable_udl_kg') and (best is None or r['allowable_udl_kg'] > best[1]):
                     best = (mat, r['allowable_udl_kg'])
             if best and best[1] > gov['allowable_kg']:
-                nxt = dict(state, material=best[0], condition='', ribs=None,
+                nxt = dict(state, material=best[0], condition='', ribs=False,
                            change='panel -> %s sheet %g mm' % (best[0], state['thickness_mm']))
         else:
             cands = [v for v in rs['strategies'].values() if v['bought'] and v['allowable_rail_kg']]
@@ -793,10 +966,12 @@ def hybrid_ladder(manager, assembly='', panel='bottom', capability='', start_jso
             break
         step['next_swap'] = nxt['change']
         state = nxt
-    words = '; '.join('step %d %s: %s kg (%s, %s)%s' % (
+    words = '; '.join('step %d %s: %s kg (%s, %s)%s%s' % (
         s['step'], s['state']['change'], s['allowable_kg'], (s['governing'] or {}).get('element'),
         (s['governing'] or {}).get('check'), '' if s['cost']['printed'] is None else ', printed %s %.2f' % (
-            s['cost']['currency'], s['cost']['printed'])) for s in steps)
+            s['cost']['currency'], s['cost']['printed']),
+        ', printing %s' % s['hours_basis']['display']['text'] if (s.get('hours_basis') or {}).get('display') else '')
+        for s in steps)
     return dict(ok=True, assembly=assembly, panel=panel, capability=capability, rail_study=rs['study_row'],
                 rail_strategies=rs['strategies'], steps=steps, words=words,
                 knee='not named: the ladder has %d step(s); a knee is named only when the numbers show one '

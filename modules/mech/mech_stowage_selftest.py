@@ -131,22 +131,29 @@ check('three-way floor well inside the lip: the 7.6 mm floor is centred in the r
       and close(ic['floor_well']['volume_l'], 180 * 140 * 11.2 / 1e6, 1e-4))
 CUBE4 = gen(corner='three-way', floor_thickness_mm=4)       # the 4 mm floor of before the ruling, kept covered
 BRK4 = gen(corner='bracket', floor_thickness_mm=4)
-check('the 4 mm floor (floor_thickness_mm=4): well 180 x 140 x (30 - 17 = 13); bracket clear box height 220 - 48.75 - '
-      '84 = 87.25',
+check('the 4 mm floor (floor_thickness_mm=4): well 180 x 140 x (30 - 17 = 13); bracket clear box 170 x 200 x (220 - '
+      '5 - 84 = 131) (the brackets as their two 5 mm legs, 2026-11-29)',
       CUBE4['layout']['interior']['floor_well']['size'] == [180, 140, 13]
-      and BRK4['layout']['interior']['clear_box']['size'] == [180, 200, 87.25])
+      and BRK4['layout']['interior']['clear_box']['size'] == [170, 200, 131])
 leg = BRK['layout']['bracket_leg_mm']
 foot = BRK['layout']['foot_mm']
-check('bracket, by hand: floor = foot %g + 30 + 7.6 = %g (the panel rests on the bottom rails); the top-ring brackets '
-      'hang %g below the top rails (z 220): clear box open to the front 180 x 200 x (220 - %g - %g = %g)' % (
-          foot, foot + 37.6, leg, leg, foot + 37.6, 220 - leg - foot - 37.6),
+tb = 5.0                                                     # the bracket thickness (= the M5 screw d, frame_brackets)
+check('bracket, by hand: floor = foot %g + 30 + 7.6 = %g (the panel rests on the bottom rails); each top-ring bracket '
+      'is an L of two %g mm plates (rail leg under the top rail at z 220 - %g, post leg on the post face, %g long): the '
+      'clear box open to the front is 170 (x 35 .. 205, inside the post legs) x 200 x (220 - %g - %g = %g); the full '
+      'width 180 reaches only up to the post legs\' ends (220 - %g - %g = %g)' % (
+          foot, foot + 37.6, tb, tb, leg, tb, foot + 37.6, 220 - tb - foot - 37.6, leg, foot + 37.6,
+          220 - leg - foot - 37.6),
       close(ib['clear_box']['lo'][2], foot + 37.6, 1e-6)
-      and close(ib['clear_box']['size'][2], 220 - leg - foot - 37.6, 1e-6)
-      and ib['clear_box']['size'][:2] == [180, 200] and any(x.startswith('bracket-1') for x in
-                                                            ib['clear_box']['bounded_by']['+z']))
-check('bracket: the larger box behind the opening (between the rails, up to the top panel) is reported as the '
-      'enclosed box: 180 x 140 x (250 - %g) (information; packing uses the open-front box)' % (foot + 37.6),
-      ib['enclosed_box']['size'][:2] == [180, 140] and close(ib['enclosed_box']['size'][2], 250 - foot - 37.6, 1e-6))
+      and close(ib['clear_box']['size'][2], 220 - tb - foot - 37.6, 1e-6)
+      and ib['clear_box']['size'][:2] == [170, 200] and any(x.startswith('bracket-1') for x in
+                                                            ib['clear_box']['bounded_by']['+z'])
+      and ib['opening']['width_mm'] == 170 and close(ib['opening']['height_mm'], 220 - tb - foot - 37.6, 1e-6))
+check('bracket: the largest box anywhere (the enclosed box) is now the open-front clear box itself, 170 x 200 x 127.4 = '
+      '%.4f L, larger than the box between the rails up to the top panel, 180 x 140 x (250 - %g) = %.4f L' % (
+          170 * 200 * 127.4 / 1e6, foot + 37.6, 180 * 140 * (250 - foot - 37.6) / 1e6),
+      ib['enclosed_box']['size'] == ib['clear_box']['size']
+      and 170 * 200 * 127.4 > 180 * 140 * (250 - foot - 37.6))
 
 # ---------------------------------------------------------------------------------------------------------------------
 print('\n== 2. packing by hand (TEST box 100 x 90 x 50, TEST item 45 x 30 x 20) ==')
@@ -195,13 +202,13 @@ check('the 200 x 200 x 67 spool fits neither option: two of its sides are 200 an
       '(three-way 180 x 183 x 190; bracket 180 x 200 x %g)' % ib['clear_box']['size'][2],
       all(x['count'] == 0 for x in sp))
 bn = table[('bracket', 'NEMA 17 motor')]
-check('bracket NEMA 17 by hand in 180 x 200 x 83.65: standing (42.3, 42.3, 72) 4 x 4 x 1 = 16; lying along y '
-      '(42.3, 72, 42.3) 4 x 2 x 1 = 8; lying along x (72, 42.3, 42.3) 2 x 4 x 1 = 8 -> 16, 5.6 kg',
-      bn['count'] == 16 and sorted(r['count'] for r in bn['packing']['all']) == [8, 8, 16]
-      and bn['total_mass_g'] == 5600)
+check('bracket NEMA 17 by hand in 170 x 200 x 127.4: standing (42.3, 42.3, 72) 4 x 4 x 1 = 16; lying along y '
+      '(42.3, 72, 42.3) 4 x 2 x 3 = 24; lying along x (72, 42.3, 42.3) 2 x 4 x 3 = 24 -> 24, 8.4 kg',
+      bn['count'] == 24 and sorted(r['count'] for r in bn['packing']['all']) == [16, 24, 24]
+      and bn['total_mass_g'] == 8400)
 cb = table[('bracket', '330 ml can')]
-check('bracket: the upright can (115 tall) does not fit under the 83.65 mm bracket line: 0 (upright only)',
-      cb['count'] == 0)
+check('bracket: the upright can (115 tall) fits under the 127.4 mm top-bracket rail legs: floor(170/66) = 2, '
+      'floor(200/66) = 3, floor(127.4/115) = 1 -> 6 (upright only)', cb['count'] == 6)
 fl = c['floor']
 check('three-way NEMA 17 on the 7.6 mm floor: 11.2 kg passes (allowable %.3f kg, %s): safe count 32 = the geometric '
       'count; creep named' % (fl['allowable_udl_kg'], fl['governing']),

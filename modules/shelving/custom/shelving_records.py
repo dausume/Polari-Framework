@@ -200,17 +200,20 @@ def _tier(o):
 
 
 def load_study(manager, design_ref='', panel='', load_kg=0.0, masses_kg_json='[]', capability='', **_):
-    """shelving-load-study (module doc). panel defaults to 'bottom' (cubby) or the first tile (shelf unit)."""
+    """shelving-load-study (module doc). panel defaults to 'bottom' (cubby) or, for a shelf unit, the GOVERNING tile:
+    mech-panel-load-check panel='governing' checks every tile as generated and reports the one with the lowest
+    allowable load (ruled 2026-11-29: "go with your recommendations")."""
     d, err = _design_row(manager, design_ref)
     if err:
         return err
     asm = _g(d, 'assembly_ref')
     if not panel:
-        panel = 'bottom' if _g(d, 'kind') == 'cubby' else 'tile-0-00'
+        panel = 'bottom' if _g(d, 'kind') == 'cubby' else 'governing'
     written = []
     chk = _run(manager, 'mech-panel-load-check', assembly=asm, panel=panel, load_kg=float(load_kg or 0))
     if not chk.get('ok'):
         return dict(ok=False, status=422, knob='panel', error=chk.get('error'))
+    panel = chk.get('panel') or panel
     crev = _rev('load', asm, panel, load_kg, chk.get('allowable_udl_kg'), chk.get('checks'))
     cname = '%s:load:%s@r%s' % (design_ref, panel, crev)
     gaps = dict(chk.get('gaps') or {}, always=chk.get('always') or [], not_evaluated=chk.get('not_evaluated') or [])
@@ -224,7 +227,8 @@ def load_study(manager, design_ref='', panel='', load_kg=0.0, masses_kg_json='[]
         grade=chk.get('grade') or '', gaps_json=_j(gaps),
         knobs_json=_j([e for e in (chk.get('gaps') or {}).get('knobs', [])]), words=chk.get('words') or '',
         is_prior=True, provenance_id=PROV, notes='mech-panel-load-check'), written)
-    st = _run(manager, 'mech-panel-option-study', assembly=asm, panel=panel, masses_kg_json=masses_kg_json or '[]')
+    st = _run(manager, 'mech-panel-option-study', assembly=asm, panel=panel, masses_kg_json=masses_kg_json or '[]',
+              capability=capability)
     if not st.get('ok'):
         return dict(ok=False, status=422, knob='panel', error=st.get('error'), load_check=cname)
     ld = _run(manager, 'mech-panel-hybrid-ladder', assembly=asm, panel=panel, capability=capability) \
@@ -243,7 +247,8 @@ def load_study(manager, design_ref='', panel='', load_kg=0.0, masses_kg_json='[]
         rn = '%s:%s' % (sname, key)
         refs.append(rn)
         detail = {k: r.get(k) for k in ('sag_at', 'gaps', 'ribs', 'joist', 'supports', 'span_mm', 'condition',
-                                        'beyond_best_printed_kg')}
+                                        'beyond_best_printed_kg', 'hours_basis')}
+        hb = r.get('hours_basis') or {}
         detail['material_values'] = mv
         _put(manager, 'ShelvingOptionResult', dict(
             name=rn, study_ref=sname, key=key, tier=tier, status=r.get('status', ''), rank=rank,
@@ -254,10 +259,11 @@ def load_study(manager, design_ref='', panel='', load_kg=0.0, masses_kg_json='[]
             printed_mass_g=-1.0, non_printed_mass_g=-1.0, non_printed_count=-1,
             cost=_num(cost.get('cost')) if cost else -1.0, currency=cost.get('currency', '') if cost else '',
             cost_grade=('estimate' if cost.get('is_estimate') else 'priced') if cost else 'gap',
-            cost_gap=r.get('cost_gap', '') if not cost else '', printed_hours=-1.0,
-            hours_gap='no deposition rate held' if tier == 'printed' else 'not printed',
-            missing_json=_j(r.get('missing') or []), detail_json=_j(detail), is_prior=True, provenance_id=PROV,
-            notes='mech-panel-option-study'), written)
+            cost_gap=r.get('cost_gap', '') if not cost else '', printed_hours=_num(r.get('printed_hours')),
+            hours_gap=('' if r.get('printed_hours') is not None else (hb.get('missing') or 'not evaluated'))
+            if tier == 'printed' else 'not printed',
+            missing_json=_j(r.get('missing') or []), detail_json=_j(detail), hours_basis_json=_j(hb),
+            is_prior=True, provenance_id=PROV, notes='mech-panel-option-study'), written)
 
     counts = {}
     for t, tier in (('tier1', 1), ('tier2', 2)):
@@ -285,8 +291,10 @@ def load_study(manager, design_ref='', panel='', load_kg=0.0, masses_kg_json='[]
                 'printed_basis', '')),
             printed_hours=_num(s_.get('printed_hours')), hours_gap=s_.get('printed_hours_gap') or '',
             missing_json=_j(s_.get('not_chained') or []), detail_json=_j(dict(elements=s_['elements'],
-                                                                            next_swap=s_.get('next_swap'))),
-            is_prior=True, provenance_id=PROV, notes='mech-panel-hybrid-ladder'), written)
+                                                                            next_swap=s_.get('next_swap'),
+                                                                            hours_basis=s_.get('hours_basis'))),
+            hours_basis_json=_j(s_.get('hours_basis') or {}), is_prior=True, provenance_id=PROV,
+            notes='mech-panel-hybrid-ladder'), written)
     counts['hybrid'] = dict(steps=len(steps), error='' if ld.get('ok') else ld.get('error'))
     b1 = st.get('best_printed') or {}
     ag = st.get('as_generated') or {}
@@ -301,8 +309,11 @@ def load_study(manager, design_ref='', panel='', load_kg=0.0, masses_kg_json='[]
     _persist(manager, 'shelving-load-study')
     return dict(ok=True, load_check=cname, study=sname, results=refs, written=written,
                 ladder_ok=bool(ld.get('ok')), ladder_error='' if ld.get('ok') else ld.get('error'),
-                words='%s: allowable %s kg (%s); %s' % (cname, chk.get('allowable_udl_kg'), chk.get('governing'),
-                                                        st.get('words')))
+                words='%s: allowable %s kg (%s); %s%s' % (
+                    cname, chk.get('allowable_udl_kg'), chk.get('governing'), st.get('words'),
+                    ('; ladder printing ' + '; '.join('step %d %s' % (s_['step'], s_['hours_basis']['display']['text'])
+                                                      for s_ in steps if (s_.get('hours_basis') or {}).get('display')))
+                    if steps else ''))
 
 
 # ---- stowage --------------------------------------------------------------------------------------------------------

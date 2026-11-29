@@ -53,7 +53,7 @@ _OPS = (
      'and the floor panel check at that mass with the safe count capped at its allowable load.'),
     ('mech-panel-load-check', 'mech.custom.panel_load:panel_load_check',
      {'assembly': 'MechAssembly name (cubby or shelf-unit)',
-      'panel': "panel occurrence: 'bottom' (default), 'top', or a shelf tile occurrence",
+      'panel': "panel occurrence: 'bottom' (default), 'top', a shelf tile occurrence, or 'governing' (every load-bearing panel checked, the lowest allowable reported)",
       'load_kg': 'uniformly distributed load (kg)', 'point_kg': 'point load at the centre (kg)',
       'material': 'override the panel material', 'condition': 'override its condition (printed polymers: printed-XY)',
       'thickness_mm': 'override the thickness', 'supports': "'' (as generated) | 'four-edge'",
@@ -68,7 +68,9 @@ _OPS = (
      {'assembly': 'MechAssembly name', 'panel': "panel occurrence (default 'bottom')",
       'masses_kg_json': 'JSON list of loads (kg) at which each option\'s sag is reported',
       'options_json': 'JSON list of options (default: the generated tier 1 / tier 2 list)',
-      'safety_factor': 'knob, default 2.0', 'deflection_ratio': 'knob, default 200'},
+      'safety_factor': 'knob, default 2.0', 'deflection_ratio': 'knob, default 200',
+      'capability': 'ManufacturingCapability for the printed-hours rate (its rate:deposition_rate_g_per_h)',
+      'rate_g_per_h_json': 'JSON {material: g/h} (knob) where no device rate is held; else the stated default 8 g/h'},
      'The panel check over a list of options ranked by allowable load, every result kept, in two tiers: all printed '
      '(polymers with held values, thicknesses the slot takes, ribs, an added joist, four-edge support with the '
      'geometry change it needs) and not printed (sheet materials with held values); per option the governing check, '
@@ -80,7 +82,8 @@ _OPS = (
                     'supports, span_mm, change)',
       'max_steps': 'steps (default 4)', 'min_gain': 'stop below this relative gain (knob, default 0.05)',
       'safety_factor': 'knob, default 2.0', 'deflection_ratio': 'knob, default 200',
-      'rate_g_per_h': 'average deposition rate for printed hours per step (knob; none held)'},
+      'rate_g_per_h': 'average deposition rate for printed hours per step (knob; the frame material)',
+      'rate_g_per_h_json': 'JSON {material: g/h} (knob); without a device rate or knob the stated default 8 g/h'},
      'The floor load path (panel -> rails -> corner joints): the governing element, then only that element replaced '
      'by the strongest non-printed alternative the model holds (a sheet panel; a rail strategy of '
      'mech-beam-strategy-study with bought parts), repeated; each step keeps the allowable load, governing element, '

@@ -83,6 +83,9 @@ def recipe_bbox(v):
     from its recipe parameters; None when the family is not listed here."""
     fam, d = _g(v, 'family_ref', ''), _jl(v, 'dims_json', {})
     try:
+        if fam == 'panel' and d.get('rib_depth_mm'):
+            return [d['width_mm'], d['height_mm'], d['thickness_mm'] + d['rib_depth_mm']], \
+                'width x height x (thickness + rib depth)'
         if fam in ('panel', 'drilled-plate'):
             return [d['width_mm'], d['height_mm'], d['thickness_mm']], 'width x height x thickness'
         if fam == 'corner-bracket':
