@@ -62,6 +62,14 @@ VOCAB = {
     # tribology
     'frictionCoefficient': ('tribology', '-', False, {'friction_coefficient': 1}, 'Typical dry friction coefficient'),
     'frictionTable': ('tribology', 'json', False, {'friction_json': 1}, 'Per counter-material mu_static / mu_kinetic'),
+    # mat-11 (interactions): a material against ITSELF is an inherent property of that material (Dustin 2026-11-29),
+    # held in its tribology section; the section condition names the material state (printed-XY ...) and, when the
+    # contact state is not the default, the state too ('rolling', 'printed-XY+lubricated'; see INTERACTION_KINDS).
+    # Two different materials are a relational MaterialInteraction row instead (material_interaction.py).
+    'frictionStaticSelf': ('tribology', '-', False, {'mu_static_self': 1}, 'Static friction coefficient of the material '
+                           'on itself (self-interaction, kind friction)'),
+    'frictionKineticSelf': ('tribology', '-', False, {'mu_kinetic_self': 1}, 'Kinetic (sliding) friction coefficient of '
+                            'the material on itself (self-interaction, kind friction)'),
     'hardnessHV': ('tribology', 'HV', False, {'hardness_hv': 1}, 'Vickers hardness'),
     'hardnessShoreA': ('tribology', 'Shore A', False, {'hardness_shore_a': 1}, 'Shore A'),
     'hardnessShoreD': ('tribology', 'Shore D', False, {'hardness_shore_d': 1}, 'Shore D'),
@@ -185,6 +193,44 @@ VOCAB = {
     'smokePoint': ('thermal', 'degC', False, {'smoke_point_c': 1}, 'Volatile-emission (smoking) onset; a range when the '
                    'source gives one (thermal_windows no-volatiles rule)'),
 }
+
+# mat-11: the open vocabulary of INTERACTION physics between two materials (MaterialInteraction.kind). Each kind names
+# its properties: (unit, meaning, self-interaction VOCAB key or None). A material against itself reads the self key
+# (an inherent material property); two materials read relational rows. Only friction holds data so far; the other kinds
+# are documented so later domains (thermal contact, galvanic, mold-metal) add rows without a new shape.
+INTERACTION_KINDS = {
+    'friction': dict(description='Dry / lubricated / rolling contact friction between two surfaces', properties={
+        'mu_static': ('-', 'Static friction coefficient (onset of sliding)', 'frictionStaticSelf'),
+        'mu_kinetic': ('-', 'Kinetic friction coefficient (while sliding)', 'frictionKineticSelf')}),
+    'restitution': dict(description='Impact: rebound velocity / approach velocity', properties={
+        'coefficient': ('-', 'Coefficient of restitution', None)}),
+    'adhesion': dict(description='Bond across an interface (layer bonding, glue line, coating, print bed)', properties={
+        'strength': ('Pa', 'Interface (adhesive / layer) strength', None)}),
+    'thermal-contact': dict(description='Heat flow across a contact (thermal contact conductance)', properties={
+        'conductance': ('W/m2.K', 'Interface (contact) heat transfer coefficient', None)}),
+    'galvanic': dict(description='Electrochemical compatibility of two metals in an electrolyte', properties={
+        'potential_difference': ('V', 'Corrosion-potential difference in the stated electrolyte', None),
+        'compatibility': ('text', 'Compatibility class from the stated table', None)}),
+    'mold-metal': dict(description='A melt against a mold / master material (wetting, reaction, heat transfer)', properties={
+        'compatibility': ('text', 'Compatibility statement', None)}),
+}
+# contact states (MaterialInteraction.state; '' = as the source states it, normally dry)
+INTERACTION_STATES = {'': 'as the source states it (normally dry)', 'dry': 'dry, clean', 'lubricated': 'lubricated',
+                      'rolling': 'rolling contact (ball / roller in raceway)'}
+
+
+def interaction_property(kind, prop):
+    """Canonical interaction property of a kind from its own name or its self-interaction VOCAB key, else None."""
+    spec = INTERACTION_KINDS.get(kind)
+    if spec is None:
+        return None
+    if prop in spec['properties']:
+        return prop
+    for k, (_u, _m, self_key) in spec['properties'].items():
+        if self_key and prop in ([self_key] + list(VOCAB[self_key][3])):
+            return k
+    return None
+
 
 _INDEX = {}
 for _k, (_sec, _unit, _dir, _aliases, _m) in VOCAB.items():

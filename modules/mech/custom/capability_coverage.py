@@ -158,3 +158,37 @@ def capability_coverage(manager, capability='', requested='', material='', condi
                 process=_g(cap, 'process'), tool_ref=_g(cap, 'tool_ref', ''), status=status, limits=grouped,
                 used=used, uncited=uncited, missing=missing, warnings=warnings,
                 limit_count=len(limits), requested_count=None if reqs is None else len(reqs))
+
+
+# ---- tool x material junction limits (2026-11-30, Dustin: the minimum feasible thread "should actually be a
+# manufacturing tool and material junction based property not just a material property") ---------------------------
+#
+# Home: the existing ManufacturingLimit row, which already carries material_scope / condition_scope next to its
+# capability_ref, so a (tool or process class) x material value needs no new class. A process CLASS is an ordinary
+# ManufacturingCapability row named 'process:<process>' with no tool_ref. Reader order (stated): the specific machine's
+# capability x material -> the process class x material -> a named gap. A row with no material_scope is NOT used as a
+# material value (no material-only or tool-only fallback for a junction key).
+JUNCTION_KEYS = ('min_thread_d_mm',)
+
+
+def junction_limit(manager, key, material, capability='', process='', condition=''):
+    """-> dict(value, unit, basis, source, credibility, resolved_by, capability, reasons) or dict(value=None, gap=...)."""
+    from mech.custom.library_rows import _all as _rows_all
+    lims = [r for r in _rows_all(manager, 'ManufacturingLimit') if _g(r, 'key') == key]
+    tried = []
+    for cap, how in ((capability, 'machine x material'), ('process:%s' % process if process else '', 'process class x material')):
+        if not cap:
+            continue
+        tried.append(cap)
+        hits = [r for r in lims if _g(r, 'capability_ref') == cap and (_g(r, 'material_scope') or '') == material
+                and (_g(r, 'condition_scope') or '') in (condition, '')]
+        hits.sort(key=lambda r: (_g(r, 'condition_scope') or '') != condition)
+        if hits:
+            lim = limit_view(hits[0])
+            why = uncited_reasons(lim)
+            return dict(value=lim['value'], unit=lim['unit'], basis=lim['basis'], source=lim['source'],
+                        credibility='trusted' if not why else 'provisional', reasons=why, resolved_by=how,
+                        capability=cap, material=material, condition=_g(hits[0], 'condition_scope') or '')
+    return dict(value=None, gap='no %s limit for material %s on %s' % (key, material or '?', ' or '.join(tried) or
+                                                                      'any tool'), material=material, capability='',
+                resolved_by='none', credibility='invalid')

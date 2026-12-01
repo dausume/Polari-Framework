@@ -397,6 +397,20 @@ def mech_seed_pairs():
     for cname, cls, rows in gridfinity_seed_pairs():
         i = max(k for k, e in enumerate(pairs) if e[0] == cname)
         pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+    # assembly step animation (4 analyses, no rows): appended the same way (no new class entry)
+    from mech.mech_animation_seed import animation_seed_pairs
+    for cname, cls, rows in animation_seed_pairs():
+        i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+        pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+    # assembly steps + step proofs (asi-0/0a/2/2a; 12 analyses, 8 solutions): appended to the existing class entries;
+    # MechAssemblyRun is a new row class (seeded empty), so it gets its own entry
+    from mech.mech_assembly_steps_seed import assembly_steps_seed_pairs
+    for cname, cls, rows in assembly_steps_seed_pairs():
+        if any(e[0] == cname for e in pairs):
+            i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+            pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+        else:
+            pairs.append((cname, cls, list(rows)))
     return pairs
 
 

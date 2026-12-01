@@ -624,3 +624,201 @@ def section_seed_rows(material, section, values, *, condition='', model='', cont
             is_prior=bool(v.get('is_prior', False)), source=v.get('source', source), provenance_id=provenance_id,
             notes=v.get('notes', '')))
     return srow, vrows
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# mat-11: interactions between materials (Dustin 2026-11-29). A material against itself = its own inherent property
+# (VOCAB self key, e.g. frictionStaticSelf, in its tribology section); two materials = MaterialInteraction rows.
+# interaction() is the ONE reader; its signature and result shape are a contract other code is written against.
+
+INTERACTION_CLASS = 'MaterialInteraction'
+_BASIS_RANK = ('measured', 'cited', 'derived', 'knob', 'undetermined', 'missing')
+_GRADE_RANK = ('valid', 'provisional', 'invalid')
+
+
+def _join_cond(condition, state):
+    """Self-interaction section condition: the material condition, '+<state>' when a contact state is named."""
+    return '+'.join(x for x in (condition or '', state or '') if x)
+
+
+def interaction_seed_row(material_a, material_b, kind, prop, value=None, *, low=None, high=None, text=None,
+                         condition_a='', condition_b='', state='', basis='cited', is_prior=False, source='',
+                         conditions=None, derivation=None, contributed_by='', provenance_id='', notes=''):
+    """Seed dict for one MaterialInteraction row: the pair stored sorted (conditions follow their material)."""
+    from materialsScience.material_vocabulary import INTERACTION_KINDS, INTERACTION_STATES
+    if kind not in INTERACTION_KINDS or prop not in INTERACTION_KINDS[kind]['properties']:
+        raise ValueError('Unknown interaction %s:%s' % (kind, prop))
+    if state not in INTERACTION_STATES:
+        raise ValueError('Unknown contact state %r' % state)
+    if material_b < material_a:
+        material_a, material_b, condition_a, condition_b = material_b, material_a, condition_b, condition_a
+    name = '%s~%s#%s:%s' % (material_a, material_b, kind, prop)
+    if condition_a or condition_b:
+        name += '@%s|%s' % (condition_a, condition_b)
+    if state:
+        name += '[%s]' % state
+    vk = 'text' if text is not None else 'range' if low is not None else 'value'
+    return dict(name=name, material_a_ref=material_a, material_b_ref=material_b, kind=kind, property=prop,
+                condition_a=condition_a, condition_b=condition_b, state=state, value_kind=vk,
+                value=float(value if value is not None else ((low + high) / 2 if low is not None else 0.0)),
+                low=float(low if low is not None else 0.0), high=float(high if high is not None else 0.0),
+                text_value=text or '', unit=INTERACTION_KINDS[kind]['properties'][prop][0],
+                conditions_json=json.dumps(conditions or {}, sort_keys=True), basis=basis, is_prior=bool(is_prior),
+                source=source, derivation_json=json.dumps(derivation or {}, sort_keys=True), contributed_by=contributed_by,
+                provenance_id=provenance_id, notes=notes)
+
+
+def _grade(basis, is_prior, extra):
+    """material_coverage's rule, not a new one: held + basis in TRUSTED + not a prior + asked condition -> valid;
+    held otherwise -> provisional (each reason listed); not held -> invalid."""
+    from materialsScience.material_coverage import TRUSTED
+    reasons = list(extra)
+    if basis not in TRUSTED:
+        reasons.append('basis %s' % basis)
+    if is_prior:
+        reasons.append('prior (verify)')
+    return ('provisional' if reasons else 'valid'), reasons
+
+
+def _label(name, cond):
+    return name + ('@' + cond if cond else '')
+
+
+def _interaction_one(manager, na, nb, kind, prop, ca, cb, state):
+    from materialsScience.material_vocabulary import INTERACTION_KINDS
+    unit, _meaning, self_key = INTERACTION_KINDS[kind]['properties'][prop]
+    levels = []
+    base = dict(material_a=na, material_b=nb, kind=kind, property=prop, condition_a=ca, condition_b=cb, state=state,
+                value=None, min=None, max=None, unit=unit, basis='missing', is_prior=False, credibility='invalid',
+                reasons=[], source='', source_row=None, self=False, derived=False, derivation=None, gaps=[], levels=levels)
+
+    def _hit(val, lo, hi, basis, prior, source, row_cls, row_name, extra, is_self, cond_used, text=None):
+        cred, reasons = _grade(basis, prior, extra)
+        return dict(base, value=text if text is not None else val, min=lo, max=hi, basis=basis, is_prior=bool(prior),
+                    credibility=cred, reasons=reasons, source=source or '', source_row={'class': row_cls, 'name': row_name},
+                    self=is_self, held_condition=cond_used)
+
+    # (a) the material against itself, in one condition: its own inherent property
+    if na == nb and ca == cb:
+        if self_key is None:
+            levels.append(dict(level='self', found=False, why='kind %s has no self-interaction property in the '
+                                                               'vocabulary yet' % kind))
+        else:
+            sec = VOCAB[self_key][0]
+            v = view(manager, na, sections=[sec])
+            conds = v['sections'].get(sec, {}) if v.get('ok') else {}
+            wanted = _join_cond(ca, state)
+            for cand in ([wanted, _join_cond('', state)] if ca else [wanted]):
+                hit = conds.get(cand, {}).get('values', {}).get(self_key)
+                if hit and hit.get('not_applicable'):
+                    levels.append(dict(level='self', found=False, condition=cand, why='declared not applicable: %s'
+                                       % hit.get('reason')))
+                    break
+                if hit:
+                    levels.append(dict(level='self', found=True, condition=cand))
+                    extra = [] if cand == wanted else ['condition %r not held for %s; general value used' % (ca, na)]
+                    sname = '%s#%s' % (na, sec) + ('@' + cand if cand else '')
+                    return _hit(hit.get('value'), hit.get('low'), hit.get('high'), hit.get('basis'), hit.get('is_prior'),
+                                hit.get('source'), 'MaterialPropertyValue', '%s:%s' % (sname, self_key), extra, True,
+                                cand, hit.get('text'))
+            else:
+                levels.append(dict(level='self', found=False, condition=wanted, property=self_key))
+    # (b) a relational row for the pair, most specific conditions first; the contact state must match exactly
+    rows = []
+    for r in _rows(manager, INTERACTION_CLASS):
+        if _g(r, 'kind') != kind or _g(r, 'property') != prop or (_g(r, 'state') or '') != state:
+            continue
+        ra, rb = _g(r, 'material_a_ref'), _g(r, 'material_b_ref')
+        cra, crb = _g(r, 'condition_a') or '', _g(r, 'condition_b') or ''
+        if (ra, rb) == (na, nb):
+            rows.append(((cra, crb), r))
+        if (rb, ra) == (na, nb) and ra != rb:
+            rows.append(((crb, cra), r))
+        elif ra == rb == na:
+            rows.append(((crb, cra), r))
+    order = []
+    for c in ((ca, cb), (ca, ''), ('', cb), ('', '')):
+        if c not in order:
+            order.append(c)
+    for c in order:
+        match = sorted((r for cc, r in rows if cc == c), key=lambda r: _g(r, 'name'))
+        if not match:
+            continue
+        r = match[0]
+        levels.append(dict(level='pair', found=True, conditions=list(c)))
+        extra = []
+        if c[0] != ca:
+            extra.append('condition %r not held for %s; general row used' % (ca, na))
+        if c[1] != cb:
+            extra.append('condition %r not held for %s; general row used' % (cb, nb))
+        vk = _g(r, 'value_kind') or 'value'
+        if vk == 'not-applicable':
+            levels[-1].update(found=False, why='declared not applicable: %s' % (_g(r, 'notes') or ''))
+            break
+        lo, hi = (_g(r, 'low'), _g(r, 'high')) if vk == 'range' else (None, None)
+        out = _hit(_g(r, 'value'), lo, hi, _g(r, 'basis'), _g(r, 'is_prior'), _g(r, 'source'), INTERACTION_CLASS,
+                   _g(r, 'name'), extra, False, list(c), _g(r, 'text_value') if vk == 'text' else None)
+        der = _loads(_g(r, 'derivation_json'), {})
+        if der:
+            out.update(derived=True, derivation=der)
+        return out
+    else:
+        levels.append(dict(level='pair', found=False, conditions=[list(c) for c in order]))
+    # (c) derivation from the two materials' own properties: no cited rule is implemented for any kind yet, so none is
+    # produced (Dustin 2026-11-29 scope: derivation is later work; no invented averages)
+    levels.append(dict(level='derived', found=False, why='no cited derivation rule implemented for kind %s' % kind))
+    # (d) nothing held: a named gap, never a default
+    base['gaps'] = ['%s %s: no %spair value held for %s / %s%s' % (
+        kind, prop, 'self or ' if na == nb else '', _label(na, ca), _label(nb, cb), (' [%s]' % state) if state else '')]
+    base['reasons'] = ['not held']
+    return base
+
+
+def interaction(manager, material_a, material_b, kind, property=None, condition_a='', condition_b='', state=''):
+    """The physics of material_a against material_b for one kind (material_vocabulary.INTERACTION_KINDS), with its
+    provenance and credibility. Resolution, each level recorded in 'levels': (a) a == b in one condition -> the
+    material's own self-interaction property; (b) a MaterialInteraction row for the pair, order-independent, most
+    specific conditions first (state must match exactly); (c) derived (no rule implemented yet); (d) value None and a
+    named gap. property=None returns every property of the kind: value / min / max are then {property: number}, and
+    'properties' holds each single result. Unknown kind or property raises KeyError (as value() does)."""
+    from materialsScience.material_vocabulary import INTERACTION_KINDS, interaction_property
+    if kind not in INTERACTION_KINDS:
+        raise KeyError('Unknown interaction kind %r (known: %s).' % (kind, ', '.join(sorted(INTERACTION_KINDS))))
+    if property is not None:
+        p = interaction_property(kind, property)
+        if p is None:
+            raise KeyError('Unknown property %r of interaction kind %r.' % (property, kind))
+        props = [p]
+    else:
+        props = list(INTERACTION_KINDS[kind]['properties'])
+    ca, cb, state = condition_a or '', condition_b or '', state or ''
+    ma, mb = resolve(manager, material_a), resolve(manager, material_b)
+    if ma is None or mb is None:
+        unknown = [str(x) for x, m in ((material_a, ma), (material_b, mb)) if m is None]
+        res = dict(material_a=_g(ma, 'name') if ma else material_a, material_b=_g(mb, 'name') if mb else material_b,
+                   kind=kind, property=property, condition_a=ca, condition_b=cb, state=state, value=None, min=None,
+                   max=None, unit=None, basis='missing', is_prior=False, credibility='invalid', reasons=['not held'],
+                   source='', source_row=None, self=False, derived=False, derivation=None, levels=[],
+                   gaps=['%s: unknown material %s (no core MaterialsScienceMaterial or alias)' % (kind, ', '.join(unknown))])
+        return res
+    na, nb = _g(ma, 'name'), _g(mb, 'name')
+    parts = {p: _interaction_one(manager, na, nb, kind, p, ca, cb, state) for p in props}
+    if property is not None:
+        return parts[props[0]]
+    held = {p: r for p, r in parts.items() if r['value'] is not None}
+    units = sorted({r['unit'] for r in parts.values() if r['unit']})
+    return dict(material_a=na, material_b=nb, kind=kind, property=None, condition_a=ca, condition_b=cb, state=state,
+                value={p: r['value'] for p, r in held.items()} or None,
+                min={p: r['min'] for p, r in held.items() if r['min'] is not None} or None,
+                max={p: r['max'] for p, r in held.items() if r['max'] is not None} or None,
+                unit=units[0] if len(units) == 1 else {p: r['unit'] for p, r in parts.items()},
+                basis=max((r['basis'] for r in parts.values()), key=_BASIS_RANK.index),
+                is_prior=any(r['is_prior'] for r in held.values()),
+                credibility=max((r['credibility'] for r in parts.values()), key=_GRADE_RANK.index),
+                reasons=sorted({x for r in parts.values() for x in r['reasons']}),
+                source='; '.join(dict.fromkeys(r['source'] for r in held.values() if r['source'])),
+                source_row=[r['source_row'] for r in held.values()] or None,
+                self=bool(held) and all(r['self'] for r in held.values()),
+                derived=any(r['derived'] for r in held.values()),
+                derivation={p: r['derivation'] for p, r in held.items() if r['derivation']} or None,
+                gaps=[g for r in parts.values() for g in r['gaps']], properties=parts)

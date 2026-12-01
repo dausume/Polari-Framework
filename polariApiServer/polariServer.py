@@ -130,6 +130,8 @@ from materialsScience.material_sections import (
     MaterialPhysicsRequirement, MaterialCoverage,
 )
 from materialsScience.material_coverage import requirement_rows as material_requirement_rows
+# mat-11: relational interaction rows between two core materials (friction ...).
+from materialsScience.material_interaction import MaterialInteraction
 # mat-3: the MSM scale-row L0 values and the render appearances as core sections
 # (pure builders over the seed lists the seed pass below already holds).
 from materialsScience.scale_l0_values import l0_seed_pairs as material_l0_seed_pairs
@@ -930,6 +932,7 @@ class polariServer(treeObject):
             MaterialPropertyMeaning,
             MaterialConstituent, MaterialSection, MaterialPropertyValue,
             MaterialPhysicsRequirement, MaterialCoverage,
+            MaterialInteraction,
             ScoreTerm, ScoreContext, ScoreSubject, ContextualizedValue,
             ScoreConcept, ScoreGroup, AgreementPolicy,
             ScoreAssertion, AssertionValidityVote, MediaEvidence,
@@ -1487,7 +1490,7 @@ class polariServer(treeObject):
             MechExtrusionTransition, MechExtrusionSlotRun, MechExtrusionSegmentCell, MechExtrusionFitting,
             # dma-1 feature kinds; dma-2 rides MechPartFamily/Variant/Feature; dma-3 capabilities + limits (voron and
             # shopprofiles seed rows of these by name); dma-4 the route extension row; dma-6 access profiles + tool access
-            MechFeatureKind, ManufacturingCapability, ManufacturingLimit, MechAssemblyOperation,
+            MechFeatureKind, ManufacturingCapability, ManufacturingLimit, MechAssemblyOperation, MechAssemblyRun,
             AccessProfile, ToolAccess,
             # beam strategy study: one study row per input revision + one kept result row per strategy
             MechBeamStudy, MechBeamStrategyResult,
@@ -2794,6 +2797,8 @@ class polariServer(treeObject):
             ('MaterialPhysicsRequirement', MaterialPhysicsRequirement,
              material_requirement_rows()),
             ('MaterialCoverage', MaterialCoverage, []),
+            # mat-11: pair interactions; modules contribute rows via their seeds.
+            ('MaterialInteraction', MaterialInteraction, []),
             # pspp (pspp-1): evidence vocabulary + book datasets —
             # claims have no seeds (they are earned, never seeded).
             ('EvidenceMethod', EvidenceMethod,

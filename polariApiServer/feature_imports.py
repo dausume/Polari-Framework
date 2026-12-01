@@ -796,7 +796,10 @@ FEATURE_IMPORT_BLOCKS = (
         # agg-0 analyses; dma-6: access profiles + tool access. Their rows ride MECH_SEED_PAIRS (mech_motion_seed).
         ('mech.mech_capability_basis', ('ManufacturingCapability', 'ManufacturingLimit')),
         ('mech.mech_capability_seed', ('SEED_CAPABILITY_ANALYSES', 'SEED_CAPABILITY_SOLUTIONS')),
-        ('mech.mech_route_basis', ('MechAssemblyOperation',)),
+        ('mech.mech_route_basis', ('MechAssemblyOperation', 'MechAssemblyRun')),
+        # asi-0/0a/2/2a: the assembly-step engine (analyses + step-kind solutions; MechAssemblyRun proof rows)
+        ('mech.mech_assembly_steps_seed', ('SEED_ASSEMBLY_STEPS_ANALYSES', 'SEED_ASSEMBLY_STEPS_SOLUTIONS',
+                                           'SEED_STEP_KIND_SOLUTIONS')),
         ('mech.mech_route_seed', ('SEED_ROUTE_ANALYSES', 'SEED_ROUTE_SOLUTIONS')),
         ('mech.mech_reactions_seed', ('SEED_REACTIONS_ANALYSES', 'SEED_REACTIONS_SOLUTIONS')),
         ('mech.mech_joint_fastening_seed', ('SEED_JOINT_FASTENING_ANALYSES', 'SEED_JOINT_FASTENING_SOLUTIONS')),
