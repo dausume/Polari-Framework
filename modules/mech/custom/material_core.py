@@ -320,7 +320,8 @@ NOT_APPLICABLE = [
 
 
 def core_seed_rows(options):
-    """{class: rows} for MaterialsScienceMaterial, MaterialConstituent, MaterialSection, MaterialPropertyValue."""
+    """{class: rows} for MaterialsScienceMaterial, MaterialConstituent, MaterialSection, MaterialPropertyValue,
+    MaterialInteraction (mat-11)."""
     out = {'MaterialsScienceMaterial': [], 'MaterialConstituent': [], 'MaterialSection': [], 'MaterialPropertyValue': []}
 
     cited = {}                                          # cite-1: value-row name -> the cited row that governs it
@@ -380,14 +381,64 @@ def core_seed_rows(options):
                 weight_fraction=float(wf), form=form, orientation=orient, basis='cited' if wf >= 0 or vf >= 0 else 'undetermined',
                 source=src, provenance_id=PROV))
         add_sections(m['name'], m['sections'], axes=m.get('axes', ''))
+    friction_interaction_rows(options, out)
+    return out
+
+
+def friction_interaction_rows(options, out):
+    """mat-11: MechMaterialOption friction_json (the mirror, kept) -> the core. A material against itself becomes its
+    own frictionStaticSelf / frictionKineticSelf (tribology section; a '@<state>' key such as '@rolling' becomes the
+    section condition); two materials become MaterialInteraction rows (kind friction, mu_static / mu_kinetic, pair
+    sorted). Each keeps the mirror's basis: a 'knob' tag -> basis knob, else basis_of(tag); 'prior' / 'knob' -> is_prior.
+    A pair written from both sides must agree (it is one physical pair); a disagreement raises."""
+    from materialsScience.material_view import interaction_seed_row
+    out.setdefault('MaterialInteraction', [])
+    pairs = {r['name']: r for r in out['MaterialInteraction']}
+    sections = {r['name'] for r in out['MaterialSection']}
+    for opt in options:
+        fj = json.loads(opt['properties_json']).get('friction_json') or {}
+        for key, e in sorted((fj.get('value') or {}).items()):
+            counter, _, state = key.partition('@')
+            a, b = CORE_NAMES[opt['name']], CORE_NAMES[counter]
+            tag = e.get('basis') or fj.get('provenance') or ''
+            basis = 'knob' if 'knob' in tag else basis_of(tag)
+            prior = 'prior' in tag or 'knob' in tag
+            src = 'mech MechMaterialOption %s friction_json[%s] (%s)' % (opt['name'], key, tag)
+            vals = (('mu_static', 'frictionStaticSelf', e['mu_static']), ('mu_kinetic', 'frictionKineticSelf', e['mu_kinetic']))
+            if a == b:
+                srow, vrows = section_seed_rows(a, 'tribology', [
+                    dict(property=sk, value=float(v), basis=basis, is_prior=prior, source=src, notes=e.get('note', ''))
+                    for _p, sk, v in vals], condition=state, contributed_by='mech', provenance_id='mat-11-mech-friction')
+                if srow['name'] not in sections:
+                    sections.add(srow['name'])
+                    out['MaterialSection'].append(srow)
+                have = {r['name'] for r in out['MaterialPropertyValue']}
+                out['MaterialPropertyValue'].extend(v for v in vrows if v['name'] not in have)
+                continue
+            for p, _sk, v in vals:
+                row = interaction_seed_row(a, b, 'friction', p, float(v), state=state, basis=basis, is_prior=prior,
+                                           source=src, contributed_by='mech', provenance_id='mat-11-mech-friction',
+                                           notes=e.get('note', ''))
+                held = pairs.get(row['name'])
+                if held is None:
+                    pairs[row['name']] = row
+                    out['MaterialInteraction'].append(row)
+                elif (held['value'], held['basis'], held['is_prior']) != (row['value'], row['basis'], row['is_prior']):
+                    raise ValueError('friction_json disagrees across sides for %s: %s vs %s' % (row['name'], held['source'], src))
+                else:
+                    held['source'] += '; ' + src
+                    if row['notes'] and row['notes'] not in held['notes']:
+                        held['notes'] = '; '.join(x for x in (held['notes'], row['notes']) if x)
     return out
 
 
 def core_seed_pairs(options):
     from materialsScience.materials_basis import MaterialsScienceMaterial
     from materialsScience.material_sections import MaterialConstituent, MaterialPropertyValue, MaterialSection
+    from materialsScience.material_interaction import MaterialInteraction
     rows = core_seed_rows(options)
     return [('MaterialsScienceMaterial', MaterialsScienceMaterial, rows['MaterialsScienceMaterial']),
             ('MaterialConstituent', MaterialConstituent, rows['MaterialConstituent']),
             ('MaterialSection', MaterialSection, rows['MaterialSection']),
-            ('MaterialPropertyValue', MaterialPropertyValue, rows['MaterialPropertyValue'])]
+            ('MaterialPropertyValue', MaterialPropertyValue, rows['MaterialPropertyValue']),
+            ('MaterialInteraction', MaterialInteraction, rows['MaterialInteraction'])]

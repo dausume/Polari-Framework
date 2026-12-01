@@ -14,6 +14,7 @@
   "extends": "",
   "catalogKinds": [],
   "agentTier": "member",
+  "realization": "",
   "category": "polari",
   "subcategories": [
    "making-mechanics"
@@ -69,9 +70,9 @@
    "shape4_selftest",
    "shape_anchor_selftest",
    "shape_equations_selftest",
-   "translated_axial_selftest",
    "shapes_selftest",
    "soil_selftest",
+   "translated_axial_selftest",
    "winding_selftest"
   ],
   "custom": [
@@ -79,6 +80,7 @@
    "custom/cad_minio",
    "custom/gear_geometry",
    "custom/growth_prediction",
+   "custom/perimeter_channel",
    "custom/pot_scene",
    "custom/shape2d_bridge",
    "custom/shape_analysis",
@@ -159,7 +161,7 @@
   "shape4_selftest",
   "shape_anchor_selftest",
   "shape_equations_selftest",
-   "translated_axial_selftest",
+  "translated_axial_selftest",
   "shapes_selftest",
   "soil_selftest",
   "winding_selftest"

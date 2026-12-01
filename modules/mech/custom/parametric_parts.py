@@ -44,6 +44,10 @@ CORNER_BRACKET_OPTIONAL = ('tab_width_mm', 'tab_depth_mm')
 #: (k + 1) / (count + 1) of the other side), hanging BELOW the bottom face (Z -rib_depth..0). A panel without them is
 #: unchanged (same recipe, same revision).
 PANEL_RIB_OPTIONAL = ('rib_count', 'rib_width_mm', 'rib_depth_mm', 'rib_length_mm', 'rib_along', 'rib_offset_mm')
+#: asi-2 (2026-11-29): an optional square notch n x n cut out of each of the panel's four corners (through its
+#: thickness), so a panel let into slots on all four edges clears the corner parts there. Absent = the panel as before
+#: (same recipe, same revision).
+PANEL_NOTCH_OPTIONAL = ('corner_notch_mm',)
 #: Panel edge interfaces (mount faces): id -> (outward axis, which half-size it sits at). Reserved as hole ids.
 PANEL_EDGES = {'edge-xp': (1, 0), 'edge-xn': (-1, 0), 'edge-yp': (0, 1), 'edge-yn': (0, -1)}
 MIN_DIMENSION_MM = 0.01
@@ -225,8 +229,9 @@ def closed_form_volume(recipe):
     p, fam = recipe['parameters'], recipe['family']
     if fam == 'panel':
         ribs = p.get('rib_count', 0) * p.get('rib_width_mm', 0) * p.get('rib_depth_mm', 0) * p.get('rib_length_mm', 0)
+        notch = 4 * p.get('corner_notch_mm', 0.0) ** 2 * p['thickness_mm']       # ribs stop short of the corners
         return (p['width_mm'] * p['height_mm'] - sum(math.pi / 4 * f['diameter_mm'] ** 2 for f in recipe['features'])) \
-            * p['thickness_mm'] + ribs
+            * p['thickness_mm'] + ribs - notch
     if fam == 'shelf-bracket':
         t, w, d = p['thickness_mm'], p['width_mm'], p['hole_diameter_mm']
         return t * (w * (p['leg_a_mm'] + p['leg_b_mm'] - t) - 4 * math.pi / 4 * d ** 2)
@@ -298,6 +303,10 @@ def normalize(recipe):
         any(k in recipe['parameters'] for k in PANEL_RIB_OPTIONAL)
     if ribbed:
         dims = list(dims) + list(PANEL_RIB_OPTIONAL)
+    notched = recipe['family'] == 'panel' and isinstance(recipe.get('parameters'), dict) and \
+        'corner_notch_mm' in recipe['parameters']
+    if notched:
+        dims = list(dims) + list(PANEL_NOTCH_OPTIONAL)
     _keys(recipe['parameters'], dims, 'Parameters')
     p = {k: _num(recipe['parameters'][k], k, not (recipe['family'] == 'corner-bracket' and k in CORNER_BRACKET_OPTIONAL)
                  and k not in ('rib_along', 'rib_offset_mm'))
@@ -310,6 +319,8 @@ def normalize(recipe):
         across = p['height_mm'] if p['rib_along'] == 0 else p['width_mm']
         if abs(p['rib_offset_mm']) + p['rib_length_mm'] / 2 > along_len / 2 + 1e-9 or n * p['rib_width_mm'] > across + 1e-9:
             raise ValueError('Panel ribs must lie within the panel (length <= its side, count x width <= the other)')
+    if notched and not 0 < p['corner_notch_mm'] < min(p['width_mm'], p['height_mm']) / 2:
+        raise ValueError('Panel corner notch must be > 0 and under half the shorter side')
     fs = recipe['features']
     if not isinstance(fs, list) or len(fs)>MAX_HOLES:
         raise ValueError('Features must be a list with at most 32 entries')
@@ -610,6 +621,12 @@ def compile_recipe(recipe):
         for f in recipe['features']:
             holes.append(primitive('feature-'+f['id'],'cylinder',dict(radius=f['diameter_mm']/20,height=t/10,axis='z',center=[f['x_mm']/10,f['y_mm']/10,t/20])))
             interfaces.append(dict(id=f['id'],kind='bore',origin_mm=[f['x_mm'],f['y_mm'],0],axis=[0,0,1],diameter_mm=f['diameter_mm'],depth_mm=t))
+        if recipe['family']=='panel' and p.get('corner_notch_mm'):    # asi-2: corner notches, through
+            n=p['corner_notch_mm']; zlo=-p.get('rib_depth_mm',0.0) if p.get('rib_count') else 0.0
+            for k,(sx,sy) in enumerate(((1,1),(1,-1),(-1,1),(-1,-1))):
+                holes.append(primitive('notch-%d'%k,'box',dict(size=[(n+1)/10,(n+1)/10,(t-zlo+2)/10],
+                                                               center=[sx*(w/2-n/2+0.5)/10,sy*(h/2-n/2+0.5)/10,
+                                                                       (t+zlo)/20])))
         if recipe['family']=='panel':                    # pfp-1b: the four edge mount faces
             for eid,(ex,ey) in sorted(PANEL_EDGES.items()):
                 interfaces.append(dict(id=eid,kind='plane',origin_mm=[ex*w/2,ey*h/2,t/2],axis=[ex,ey,0]))

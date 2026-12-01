@@ -489,9 +489,11 @@ def _cube_parts(b):
 
 # ---- panels ---------------------------------------------------------------------------------------------------
 
-def panel_recipe(w, h, t, holes=(), ribs=None):
+def panel_recipe(w, h, t, holes=(), ribs=None, notch_mm=0.0):
+    extra = dict(corner_notch_mm=float(notch_mm)) if notch_mm else {}
     return dict(schema='polari.compact-part.v1', family='panel', units='mm',
-                parameters=dict(dict(width_mm=float(w), height_mm=float(h), thickness_mm=float(t)), **(ribs or {})),
+                parameters=dict(dict(width_mm=float(w), height_mm=float(h), thickness_mm=float(t)), **(ribs or {}),
+                                **extra),
                 features=[dict(id=hid, kind='through-hole', x_mm=round(x, 6), y_mm=round(y, 6), diameter_mm=d)
                           for hid, x, y, d in holes])
 
@@ -502,8 +504,8 @@ PANEL_R = {'horizontal': _cols([1, 0, 0], [0, 1, 0], [0, 0, 1]),
            'yz': _cols([0, 1, 0], [0, 0, 1], [1, 0, 0])}           # side panels: normal +x
 
 
-def place_panel(b, occ, orient, origin, w, h, t, material, holes=(), ribs=None):
-    v = b.recipe('parametric:panel', panel_recipe(w, h, t, holes, ribs), material)
+def place_panel(b, occ, orient, origin, w, h, t, material, holes=(), ribs=None, notch_mm=0.0):
+    v = b.recipe('parametric:panel', panel_recipe(w, h, t, holes, ribs, notch_mm), material)
     b.pa.part(occ, '', {}, '', placement=tuple(origin), existing=v, rotation=PANEL_R[orient])
     b.counts['panels'] = b.counts.get('panels', 0) + 1
     extra = dict(orient=orient, size=[w, h, t], material=material)
@@ -544,12 +546,19 @@ def capture(b, occ, pv, edges, play_mm, stops):
         b.invalid.append(dict(joint='%s-capture' % occ, body=occ, member=anchor.occ, why=why))
         return False
     mb0 = held[0][0]
+    # the side play a panel really has in each slot: (slot opening - panel thickness) / 2 from the rows (2026-11-29:
+    # the note used to state play_mm for every panel, true only where the thickness is cut to the opening)
+    t_p = float(_jl(_variant(b.m, pv), 'dims_json', {}).get('thickness_mm', 0) or 0)
+    sides = sorted({round((float(_jl(s_, 'dims_json', {}).get('opening', 0) or 0) - t_p) / 2.0, 4)
+                    for _m, _d, _p, s_ in held if s_ is not None and t_p})
     b.pa.joints.append(dict(name='%s-capture' % occ, kind='fixed', a=occ, fa='%s:bottom' % pv, b=mb0.occ,
                             fb=_g(held[0][3], 'name'), fasteners=[], origin=None, valid=True, invalid_reason='',
-                            notes='captured: %d edge(s) in slots (%s), stopped by %s; play %g mm (the slot clearance); '
-                                  'a geometric capture with no fastener (it holds while the frame is closed)' % (
+                            notes='captured: %d edge(s) in slots (%s), stopped by %s; side play in the slot %s mm '
+                                  '(opening - panel thickness) / 2 (design play stated %g mm); a geometric capture '
+                                  'with no fastener (it holds while the frame is closed)' % (
                                       len(held), ', '.join('%s %s' % (mb.occ, _face_name(d)) for mb, d, _p, _s in held),
-                                      '; '.join(w for _m, w in stops) or 'its slots', play_mm),
+                                      '; '.join(w for _m, w in stops) or 'its slots',
+                                      ' / '.join('%g' % x for x in sides) or '?', play_mm),
                             capture=limits))
     return True
 
@@ -560,11 +569,14 @@ def _write(b, name, kind, ground, params, generator, note):
     rows = b.pa.assembly_rows(name, kind=kind, ground=ground, parameters=params, generator=generator,
                               generator_version=VERSION, notes=note, provenance_id=PROV)
     caps = {j['name']: j for j in b.pa.joints if j.get('capture')}
+    rests = {j['name']: j for j in b.pa.joints if j.get('rest')}
     for r in rows['MechJoint']:
         short = r['name'].rsplit('/joint/', 1)[-1]
         if short in caps:
             r['dof_json'] = '[]'
             r['limits_json'] = _json.dumps(caps[short]['capture'], sort_keys=True)
+        if short in rests:
+            r['limits_json'] = _json.dumps(dict(rests[short]['rest'], origin=rests[short]['origin']), sort_keys=True)
     from mech import mech_assembly_basis as basis
     from mech.custom.library_rows import _persist, _put
     if any(_g(r, 'name') == name for r in _all(b.m, 'MechAssembly')):
@@ -659,7 +671,10 @@ def _same(a, b):
 # Every default reproduces the assemblies made before these parameters existed (left out of the hash at the default).
 SUPPORT_DEFAULTS = dict(support_material='', rib_count=0, rib_width_mm=4.0, rib_depth_mm=0.0, support_joists=0,
                         support_joist_profile='auto', four_edge='no')
-LEGACY_DEFAULTS = dict(SUPPORT_DEFAULTS, top_brackets='below', mid_joist_plate='separate')
+LEGACY_DEFAULTS = dict(SUPPORT_DEFAULTS, top_brackets='below', mid_joist_plate='separate',
+                       side_panel_notch='no', corner_feet='no')
+#: stated clearance (knob) added to the panel insert for the side-panel corner notch
+SIDE_NOTCH_CLEARANCE_MM = 0.5
 
 
 def support_spec(p):
@@ -709,7 +724,7 @@ CUBBY_DEFAULTS = dict(width_mm=240.0, depth_mm=200.0, height_mm=250.0, profile_m
                       post_profile='auto', rail_profile=FLAT_RAIL, x_rail_slots='auto', beam_material='pla',
                       panel_material='pla', bracket_material='pla', panel_thickness_mm=4.0, panel_insert_mm=5.0,
                       foot_mm=0.0, panels='bottom,top,back,sides', cube_mirror='yes', kind='cubby',
-                      floor_thickness_mm=7.6, top_brackets='below', **SUPPORT_DEFAULTS)
+                      floor_thickness_mm=7.6, top_brackets='below', side_panel_notch='no', **SUPPORT_DEFAULTS)
 #: floor_thickness_mm (Dustin 2026-11-29: "yes do the 7.6mm panel"): the BOTTOM panel's thickness only (top, back
 #: and sides keep panel_thickness_mm). 7.6 = the p30-s8-flat slot opening 8 - 2 x the capture play 0.2: the thickest
 #: panel the three-way slot takes (a thicker request is cut to it there and named in layout['floor']). When it equals
@@ -905,7 +920,11 @@ def _cubby_cube(b, p, W, D, H, P, t, e, panels):
         for ix, x in ((0, h), (1, W - h)):
             w, hh = D - 2 * P + 2 * e, H - 2 * P + 2 * e
             occ = 'panel-side-%d' % ix
-            pv = place_panel(b, occ, 'yz', (x - t / 2, D / 2, H / 2), w, hh, t, mat)
+            # side_panel_notch (asi-2 finding, 2026-11-29): a side panel let e into the slots on all four edges has
+            # its e x e corner squares inside the corner cubes (99.5 mm3 B-rep overlap each); 'yes' notches each
+            # corner e + SIDE_NOTCH_CLEARANCE_MM square
+            notch = (e + SIDE_NOTCH_CLEARANCE_MM) if str(p.get('side_panel_notch', 'no')) == 'yes' else 0.0
+            pv = place_panel(b, occ, 'yz', (x - t / 2, D / 2, H / 2), w, hh, t, mat, notch_mm=notch)
             sedges = [(posts[(ix, 0)], [0, 1, 0], [x, P, H / 2]), (posts[(ix, 1)], [0, -1, 0], [x, D - P, H / 2]),
                       (rails[('y', 0, ix)], [0, 0, 1], [x, D / 2, P]),
                       (rails[('y', 1, ix)], [0, 0, -1], [x, D / 2, H - P])]
@@ -917,6 +936,54 @@ def _cubby_cube(b, p, W, D, H, P, t, e, panels):
             capture(b, occ, pv, sedges, 0.2, sstops)
             lay['panels']['side-%d' % ix] = dict(size_mm=[w, hh, t], held='in the posts\' and y-rails\' slots')
     return lay
+
+
+#: stated knob: the clearance the feet keep under the lowest part that hangs below the cubes' bottom faces
+FOOT_MARGIN_MM = 2.0
+
+
+def corner_feet(b, p, W, D, P):
+    """corner_feet='yes' (asi-2 finding, 2026-11-29: the three-way shelf's bottom joist plates hang 6 mm under the
+    corner cubes and their M5 heads a further k, so the unit stands on screw heads): one printed foot under each
+    bottom corner cube, a drilled-plate recipe P x P x H with a through hole that keeps the cube's bottom screw access
+    open (the cube's counterbore diameter + 2 x 0.2). H = the deepest part under the cubes' bottom plane (the plate
+    bottoms from the bodies, plus the head height k of the plate screws from the catalogue) + FOOT_MARGIN_MM, rounded
+    up to 0.5 mm. Each foot RESTS under its cube (a 'slider' joint, free to separate along z: held by weight; its
+    sideways hold is friction, a named gap), written with limits {rest: true}. The existing parts do not move: the
+    floor becomes z = -H."""
+    from mech.custom.frame_brackets import screw_head
+    lowest = min([o['lo'][2] for o in b.bodies] + [0.0])
+    head = screw_head(b.m, 'M5')
+    k = head['k'] if (head and lowest < 0) else 0.0
+    H = math.ceil((-lowest + k + FOOT_MARGIN_MM) * 2 - 1e-9) / 2
+    cube_v = next((pp['part'] for pp in b.pa.design['parts'] if pp['id'] == 'cube-0-00'), None)
+    cb = 15.0
+    if cube_v:
+        f = next((x for x in _features(b.m, cube_v) if _g(x, 'kind') == 'counterbore'), None)
+        cb = float(_jl(f, 'dims_json', {}).get('counterbore', cb)) if f is not None else cb
+    hole = round(cb + 0.4, 6)
+    rec = dict(schema='polari.compact-part.v1', family='drilled-plate', units='mm',
+               parameters=dict(width_mm=float(P), height_mm=float(P), thickness_mm=float(H)),
+               features=[dict(id='access', kind='through-hole', x_mm=0.0, y_mm=0.0, diameter_mm=hole)])
+    v = b.recipe('parametric:drilled-plate', rec, p['panel_material'])
+    h = P / 2
+    out = dict(height_mm=H, basis='deepest part %g mm below the cube bottoms + screw head k %g + margin %g (knob) -> '
+                                  'rounded up to 0.5' % (-lowest, k, FOOT_MARGIN_MM), variant=v, hole_mm=hole, feet=[])
+    for ix, cx in ((0, h), (1, W - h)):
+        for iy, cy in ((0, h), (1, D - h)):
+            occ = 'foot-%d%d' % (ix, iy)
+            cube = 'cube-0-%d%d' % (ix, iy)
+            b.pa.part(occ, '', {}, '', placement=(cx, cy, -H), existing=v, rotation=R_POST)
+            b.bodies.append(body_box(occ, 'foot', (cx, cy, -H), R_POST, [-h, -h, 0.0], [h, h, H],
+                                     'foot %g x %g x %g under %s' % (P, P, H, cube)))
+            b.pa.joints.append(dict(name='%s-rest' % occ, kind='slider', a=cube, fa='', b=occ, fb='%s:top' % v,
+                                    fasteners=[], origin=[cx, cy, 0.0], valid=True, invalid_reason='',
+                                    notes='%s rests on %s under gravity (free to lift off along z; sideways held by '
+                                          'friction only)' % (cube, occ),
+                                    rest=dict(rest=True, support=occ, supported=cube, up=[0, 0, 1])))
+            out['feet'].append(occ)
+            b.counts['feet'] = b.counts.get('feet', 0) + 1
+    return out
 
 
 def _hole(x, y, d=5.5, hid='h'):
@@ -1080,7 +1147,7 @@ SHELF_DEFAULTS = dict(width_mm=600.0, depth_mm=300.0, height_mm=800.0, profile_m
                       post_profile='auto', rail_profile=FLAT_RAIL, x_rail_slots='auto', beam_material='pla',
                       panel_material='pla', bracket_material='pla', tile_thickness_mm=4.0, foot_mm=0.0,
                       tile_capability='', split_capability='', joist_profile='auto', cube_mirror='yes',
-                      kind='shelf_unit', mid_joist_plate='shared', **SUPPORT_DEFAULTS)
+                      kind='shelf_unit', mid_joist_plate='shared', corner_feet='no', **SUPPORT_DEFAULTS)
 #: mid_joist_plate (Dustin 2026-11-29: "yes" to one shared plate across the mid rail): where two joists (seam joists, and
 #: support joists) meet a mid rail from either side, 'shared' joins both with ONE drilled plate under the rail and both
 #: joists (rail screws once, two screws per joist; _shared_mid_plate), 'separate' gives each joist end its own plate as
@@ -1216,6 +1283,8 @@ def _shelf(b, p, W, D, H, P, nlev, bed, joist_profile):
                                           ('iso7093-M5', wh), bvar, bp, leg, cube and z in (0.0, H - P)))
     lay['splits_planned'] = dict(posts=len(posts), rails=sum(1 for k in rails if k[0] == 'x'))
     lay['joist_overlaps'] = check_joist_overlaps(b)
+    if cube and str(p.get('corner_feet', 'no')) == 'yes':
+        lay['feet'] = corner_feet(b, p, W, D, P)
     return lay
 
 
