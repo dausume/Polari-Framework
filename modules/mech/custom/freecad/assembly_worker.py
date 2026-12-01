@@ -39,7 +39,7 @@ import os
 import sys
 import traceback
 
-sys.path.append(os.path.expanduser('~/opt/freecad/squashfs-root/usr/lib'))
+sys.path.append(os.path.join(sys.prefix, 'lib'))
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRAMEWORK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
 for p in (FRAMEWORK, os.path.join(FRAMEWORK, 'modules')):
@@ -66,6 +66,19 @@ def _hexagon(af, z0, h):
 
 def build_spec(spec):
     kind = spec['kind']
+    if kind == 'voron-native':
+        from mech.custom.voron.build_rows import asset_path
+        path = str(asset_path(spec))
+        if spec['format'] == 'STEP':
+            return Part.read(path)
+        doc = A.openDocument(path)
+        try:
+            return doc.getObject(spec['object_ref']).Shape.copy()
+        finally:
+            A.closeDocument(doc.Name)
+    if kind == 'formed-steel':
+        from mech.custom.families import formed_steel
+        return formed_steel.native_shape(formed_steel.build(spec['family'], spec['parameters']))
     if kind == 'csg':
         from mech.custom.families import corner_cube as cc
         return cc.native_shape(dict(math_bundle=dict(rows=dict(MathShapeDefinition=spec['rows']),
@@ -131,7 +144,9 @@ def op_build(req):
                 cached = 'built'
             if not os.path.exists(stl):
                 import MeshPart
-                mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.05, AngularDeflection=0.26)
+                # Meshing attaches triangulation and can change OCC's validity result.
+                # Keep the proof solid independent of whether the display STL was cached.
+                mesh = MeshPart.meshFromShape(Shape=shape.copy(), LinearDeflection=0.05, AngularDeflection=0.26)
                 mesh.write(stl)
             SHAPES[key] = shape
             out[key] = dict(props(shape), cached=cached, brep=brep, stl=stl)

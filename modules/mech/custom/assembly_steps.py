@@ -921,6 +921,8 @@ def plan(manager, assembly, down=(0, 0, -1), oracle=None, model=None, prefer='co
     model = model or assembly_model(manager, assembly)
     if not model.get('ok'):
         return dict(ok=False, error=model.get('error'))
+    if model.get('parameters', {}).get('method_status') == 'source-checklist':
+        return dict(ok=False, refused=True, error='Source-checklist routing only; physical joint graph and step proofs pending')
     ctx = Ctx(manager, model, down)
     log = []
     if model['ground'] in ctx.supports:          # a foot named as ground: plan from the part that stands on it

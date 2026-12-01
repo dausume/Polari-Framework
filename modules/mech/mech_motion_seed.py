@@ -370,6 +370,9 @@ def mech_seed_pairs():
     from mech.mech_part_source_seed import corner_cube3_rows  # three-way cube: its own family, after the two-way rows
     for _acc, _rows in zip((cube_sources, cube_families, cube_variants, cube_features), corner_cube3_rows()):
         _acc.extend(_rows)
+    from mech.mech_formed_steel_seed import catalogue_rows
+    for group, steel in zip((cube_sources, cube_families, cube_variants, cube_features), catalogue_rows()):
+        group.extend(steel)
     from mech.mech_cost_stowage_seed import cost_stowage_seed_pairs  # BOM cost / stowage / floor panel (no rows)
     pairs = [
         ('DimensionSource', DimensionSource, SEED_DIMENSION_SOURCES + cube_sources),

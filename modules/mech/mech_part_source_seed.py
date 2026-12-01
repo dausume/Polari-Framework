@@ -57,10 +57,10 @@ SEED_MECH_FEATURE_KINDS = [
 _OPS = (
     ('mech-part-from-source', 'part_from_source',
      {'source': "'MechExtrusionBeam:<name>' | 'MechExtrusionFitting:<name>' | 'tslot-corner-cube:<configuration>' | "
-                "'tslot-corner-cube-3way:<configuration>' | 'parametric:<family>'",
+                "'tslot-corner-cube-3way:<configuration>' | 'parametric:<family>' | 'formed-steel:<family>'",
       'material': "core material for a corner cube or a parametric recipe ('' = the cube's default pla; a recipe "
                   "then has no mass)",
-      'recipe': "parametric_parts recipe JSON ('' = the family default)"},
+      'recipe': "parametric_parts recipe or formed-steel parameter object (section, length_mm and optional dimensions)"},
      'A generated part as a catalogue part: one MechPartVariant (source_kind generated) with its MechFeature rows '
      '(end faces, slot runs, end taps, holes, keys) and its mass, from a lattice beam, an extrusion fitting, a corner '
      'cube or a parametric_parts recipe. Geometry comes from the generator that owns the part.'),

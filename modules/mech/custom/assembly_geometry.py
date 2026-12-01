@@ -38,7 +38,7 @@ import time
 from mech.custom.library_rows import _all, _g
 
 VERSION = 'asm-geometry-1'
-FREECAD_PY = os.path.expanduser('~/opt/freecad/squashfs-root/usr/bin/python')
+FREECAD_PY = os.environ.get('POLARI_ASSEMBLY_FREECAD_PY', os.path.expanduser('~/opt/freecad/squashfs-root/usr/bin/python'))
 WORKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'freecad', 'assembly_worker.py')
 DEFAULT_ROOT = os.environ.get('ASM_OUT_ROOT', '/tmp/claude-1000/-home-dausume/25cc2314-3f48-4e1c-81e6-8d3daa50155b/'
                                               'scratchpad/assembly')
@@ -125,6 +125,8 @@ class Worker:
             except Exception:
                 self.p.kill()
                 self.p.wait()
+        self.p.stdin.close()
+        self.p.stdout.close()
 
 
 _WORKER = {}
@@ -199,6 +201,26 @@ def variant_spec(manager, name):
     src = _g(v, 'source_ref') or ''
     fam = _g(v, 'family_ref') or ''
     dims = _jl(_g(v, 'dims_json'), {})
+    if src.startswith('voron-native:'):
+        from mech.custom.voron.build_rows import asset_path
+        try:
+            asset = dims['native']
+            path = asset_path(asset)
+        except (OSError, ValueError, KeyError) as exc:
+            return dict(gap='Unresolved native asset %s: %s' % (src, exc))
+        return dict(spec=dict(kind='voron-native', path=str(path), **asset), source=src, material='',
+                    how='Pinned native product geometry; transform on occurrence')
+    if src.startswith('formed-steel:'):
+        from mech.custom.families import formed_steel
+        params = {k: val for k, val in dims.items() if k != 'volume_mm3'}
+        try:
+            model = formed_steel.build(fam, params)
+        except (TypeError, ValueError) as exc:
+            return dict(gap='Invalid formed-steel dimensions: %s' % exc)
+        if src != 'formed-steel:' + fam or model['identity'][:12] != _g(v, 'size_key'):
+            return dict(gap='Formed-steel source identity differs from variant')
+        return dict(spec=dict(kind='formed-steel', family=fam, parameters=params),
+                    source=src, material='steel', how='revision-checked nominal formed section')
     if src.startswith('MechExtrusionBeam:'):
         from mech.custom import extrusion_rows as er
         from mech.custom.families import extrusion_beam as eb
@@ -472,6 +494,8 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
         if 'error' in p:
             gaps.append('%s: the worker refused its solid: %s' % (name, p['error']))
             continue
+        if not p['valid'] or p['solids'] < 1 or p['volume_mm3'] <= 0:
+            gaps.append('%s: invalid or empty native solid; source geometry retained for inspection' % name)
         v = _variant(manager, name)
         fam = (_g(v, 'family_ref') or '') if v is not None else ''
         rho, rbasis, prov = density(manager, specs[name].get('material', ''), fam)
@@ -491,7 +515,7 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
             variants[name]['mass_vs_rows_pct'] = round(dev, 3)
     if place:
         w('place', bodies={bid: dict(key=keyed[b['variant']], pos=b['pos'], rot=b['rot'])
-                           for bid, b in model['bodies'].items() if b['variant'] in keyed})
+                           for bid, b in model['bodies'].items() if b['variant'] in variants})
     if jigs in ('saddle', 'solid'):                  # placed in the worker; chosen per join by the proof session
         model['saddle_cands'] = cands                # against what is there at that join's fit step
         for k in [k for k in model['bodies'] if k.startswith('cand')]:

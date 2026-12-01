@@ -437,7 +437,16 @@ def _from_recipe(manager, family, recipe, material):
 def part_from_source(manager, source='', material='', recipe='', **_):
     """mech-part-from-source: a generated part -> MechPartVariant + MechFeature rows + mass (see module doc)."""
     cls, _sep, ref = (source or '').partition(':')
-    if cls == 'MechExtrusionBeam':
+    if cls == 'formed-steel':
+        from mech.mech_formed_steel_seed import steel_rows
+        if material not in ('', 'steel'):
+            return dict(ok=False, error='Formed-stock models use the steel material')
+        try:
+            options = json.loads(recipe) if isinstance(recipe,str) and recipe else ({} if recipe == '' else recipe)
+            made, err = steel_rows(ref, options, manager), None
+        except (ValueError, TypeError) as exc:
+            return dict(ok=False, error=str(exc))
+    elif cls == 'MechExtrusionBeam':
         made, err = _from_beam(manager, ref)
     elif cls == 'MechExtrusionFitting':
         made, err = _from_fitting(manager, ref)
@@ -449,7 +458,7 @@ def part_from_source(manager, source='', material='', recipe='', **_):
         made, err = _from_recipe(manager, ref, recipe, material)
     else:
         return dict(ok=False, error='unknown source %r' % source,
-                    suggestion=dict(knob='source', evidence=['MechExtrusionBeam:<name>', 'MechExtrusionFitting:<name>',
+                    suggestion=dict(knob='source', evidence=['formed-steel:<family>', 'MechExtrusionBeam:<name>', 'MechExtrusionFitting:<name>',
                                                              'tslot-corner-cube:<configuration>',
                                                              'tslot-corner-cube-3way:<configuration>', 'parametric:<family>']))
     if err:
