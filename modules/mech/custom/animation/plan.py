@@ -644,6 +644,24 @@ class Planner:
         g['visibility_ok'] = True
         return dict(base, type='A-focal (jig triple, continued)', guarantee=g, cutaway=base.get('cutaway', []))
 
+    def rigid_groups(self, tl, st, moving):
+        """Moving bodies grouped by the rigid motion they share over the step (same rotation and same displacement
+        of the group's frame, compared at t_move0 and t_move1 to 0.05 mm / 1e-3)."""
+        tr = tl['motion']['tracks']
+        groups = []
+        for b in moving:
+            p0, q0 = kf.sample(tr[b], st['t_move0'])
+            p1, q1 = kf.sample(tr[b], st['t_move1'])
+            R = np.array(kf.quat_to_mat(q1)) @ np.array(kf.quat_to_mat(q0)).T
+            t = np.asarray(p1) - R @ np.asarray(p0)
+            for g in groups:
+                if np.abs(g[0] - R).max() < 1e-3 and np.linalg.norm(g[1] - t) < 0.05:
+                    g[2].append(b)
+                    break
+            else:
+                groups.append([R, t, [b]])
+        return [g[2] for g in groups]
+
     def moves_rigidly(self, tl, st, moving, tol=0.05):
         """True when the moving bodies keep their relative poses over the step (a carried sub-assembly: turned and
         carried from its bench slot as one piece): checked at 5 instants of the motion."""
@@ -1044,6 +1062,13 @@ class Planner:
             # a rigid carry (a rail with its pre-loaded nuts): the part to read is the carried piece as a whole
             cs = np.concatenate([self.corners(b, *kf.sample(tl['motion']['tracks'][b], st['t_move1'])) for b in moving])
             px_min = dr.part_px(cam, cs, self.size, self.up)
+        elif len(moving) > 2 and len(self.rigid_groups(tl, st, moving)) < len(moving):
+            # several rigid pieces (r12/r13 riser steps: the lifted sub-assembly + each riser block): each piece is
+            # read as a whole
+            for grp in self.rigid_groups(tl, st, moving):
+                cs = np.concatenate([self.corners(b, *kf.sample(tl['motion']['tracks'][b], st['t_move1'])) for b in grp])
+                px = dr.part_px(cam, cs, self.size, self.up)
+                px_min = px if px_min is None else min(px_min, px)
         else:
             for b in moving:
                 pos, q = kf.sample(tl['motion']['tracks'][b], st['t_move1'])

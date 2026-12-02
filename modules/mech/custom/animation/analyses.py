@@ -89,7 +89,7 @@ def assembly_animation(manager=None, script='', out='', preset='standard', worke
         nj = json.loads((root / n['dir'] / 'node.json').read_text())
         vids[nid] = dict(video=str(root / n['dir'] / 'video.mp4'), stills=str(root / n['dir'] / 'stills'),
                          bytes=nj['video']['bytes'], duration_s=nj['video']['duration_s'], frames=nj['video']['n_frames'], grade=nj['grade'],
-                         guarantee_failures=[g['id'] for g in nj['segments'] if g.get('shot') and not g['shot']['guarantee']['ok']])
+                         guarantee_failures=[g['id'] for g in nj['segments'] if g.get('shot') and not (g['shot'].get('guarantee') or {}).get('ok', True)])
     return dict(ok=True, index=str(root / 'index.json'), nodes=vids, nodes_built=idx['nodes_built'], nodes_reused=idx['nodes_reused'],
                 jobs=idx['jobs'], rows=rows, note='Replay of the recorded motion; display meshes only.')
 
