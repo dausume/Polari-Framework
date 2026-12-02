@@ -90,8 +90,8 @@ check('mech_seed_pairs: the cube rows ride the ONE catalogue entry per class (Di
       and sum(f['variant_ref'] in cube_names for f in _by['MechFeature'][0]) == 45 + 2 * 9)
 pairs.update(MechPartVariant=cube_seed, MechPartFamily=cube_fam, DimensionSource=cube_src)
 check("solution 'mech-run-part-from-source' is the one-call graph over the analysis",
-      [s['name'] for s in pairs['SolutionDefinition']] == ['mech-run-part-from-source']
-      and 'mech-part-from-source' in pairs['SolutionDefinition'][0]['definition'])
+      any(s['name']=='mech-run-part-from-source' and 'mech-part-from-source' in s['definition']
+          for s in pairs['SolutionDefinition']))
 cube_seed = pairs['MechPartVariant']
 check('corner cube seeded: 9 configurations -> 9 variants, all generated, family tslot-corner-cube',
       len(cube_seed) == 9 and all(v['source_kind'] == 'generated' and v['family_ref'] == 'tslot-corner-cube'

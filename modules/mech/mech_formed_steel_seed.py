@@ -16,15 +16,20 @@ def steel_rows(family, options, manager=None):
         feats.append(_feature(name, 'channel', 'slot', 'strut-throat-%g' % throat, 'channel', [w/2,h,0],
                               [0,0,1], L, dict(opening_mm=throat), ('tz',),
                               notes='Channel nut fit and lip bearing require a mating fitting and tolerance check.'))
-    for row in model['punches']:
+    for index, row in enumerate(model['punches']):
         if not row['stations_mm']:
             continue
         web = row['face'] == 'web'
         mid, start = row['transverse_mm'], row['stations_mm'][0]
-        feats.append(_feature(name, row['face']+'-punches','hole_pattern',
-                              'obround-%gx%g-p%g' % (p['slot_width_mm'],p['slot_length_mm'],p['pitch_mm']),
+        width = row.get('width_mm', p.get('slot_width_mm'))
+        length = row.get('length_mm', p.get('slot_length_mm'))
+        key = ('obround-%gx%g-p%g' % (width,length,p['pitch_mm']) if p['pattern'] != 'explicit'
+               else 'pierced-%gx%g' % (width,length))
+        tag = row['face']+'-punches' + ('-%d' % index if p['pattern']=='explicit' else '')
+        feats.append(_feature(name, tag,'hole_pattern',
+                              key,
                               'socket', [mid,0,start] if web else [0,mid,start], [0,1,0] if web else [1,0,0],
-                              t, dict(row,width_mm=p['slot_width_mm'],length_mm=p['slot_length_mm'])))
+                              t, dict(row,width_mm=width,length_mm=length)))
     if model['copies'] == 2:
         # Back-to-back channel uses a second copy rotated 180 degrees about Z.
         for feature in list(feats[2:]):
@@ -68,7 +73,8 @@ def catalogue_rows():
                              interfaces_json=json.dumps([dict(kind='face', key='plane', role='plane', count=2)] +
                                  ([dict(kind='hole_pattern',role='socket',key='obround-{slot_width_mm}x{slot_length_mm}-p{pitch_mm}',
                                        count_rule='one per punched wall with stations',notes='on each punched wall')]
-                                  if family != fs.TUBE else []) +
+                                  if family != fs.TUBE else [dict(kind='hole_pattern',role='socket',key='pierced-{width_mm}x{length_mm}',
+                                      count_rule='one per explicit pierced row')]) +
                                  ([dict(kind='slot',role='channel',key='strut-throat-{opening_mm}',
                                        count_rule='one per channel',notes='one opening per returned-lip channel')]
                                   if family == fs.STRUT else [])),

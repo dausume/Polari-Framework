@@ -17,6 +17,7 @@ VERSION = 'compact-primitives-1'
 FAMILY_GENERATORS = {
     'annular-spacer': VERSION,
     'drilled-plate': VERSION,
+    'hex-nut-carrier': 'compact-hex-nut-carrier-1',
     'solid-round-rod': 'compact-round-rod-1',
     'rectangular-tube': 'compact-rectangular-tube-1',
     'voron-deck-panel': 'compact-voron-deck-1',
@@ -67,6 +68,8 @@ def family_schemas():
         ('drilled-plate', 'Plate with through-holes', ['width_mm', 'height_mm', 'thickness_mm'], [40, 20, 6]),
         ('solid-round-rod', 'Solid round rod', ['diameter_mm', 'length_mm'], [8, 100]),
         ('rectangular-tube', 'Rectangular tube', ['width_mm', 'height_mm', 'wall_mm', 'length_mm'], [20, 10, 1, 100]),
+        ('hex-nut-carrier', 'Sliding backing shoe with an open hex-nut track',
+         ['width_mm','length_mm','thickness_mm','floor_mm','track_width_mm','hole_mm'], [32,20,8,2,10.2,6.6]),
     ]:
         feature = dict(type='object', additionalProperties=False,
             required=['id', 'kind', 'x_mm', 'y_mm', 'diameter_mm'], properties={
@@ -77,6 +80,7 @@ def family_schemas():
                 'diameter_mm': _number_schema('Diameter (mm)')})
         constraints = {
             'annular-spacer': ['Dimensions 0.01 to 10000 mm; wall at least 0.01 mm.', 'Bore smaller than outer diameter.'],
+            'hex-nut-carrier': ['Two parallel retaining faces hold opposite nut flats; the nut enters from an end.'],
             'drilled-plate': ['Holes need at least 0.01 mm edge clearance.', 'Holes need at least 0.01 mm separation.', 'Feature IDs unique and stable.'],
             'solid-round-rod': ['Diameter and length 0.01 to 10000 mm.', 'No additional features in v1.'],
             'rectangular-tube': ['Dimensions 0.01 to 10000 mm.', 'Uniform wall; inner width and height each at least 0.01 mm.', 'No additional features in v1.'],
@@ -227,6 +231,10 @@ def closed_form_volume(recipe):
                    and tab)"""
     recipe = normalize(recipe)
     p, fam = recipe['parameters'], recipe['family']
+    if fam == 'hex-nut-carrier':
+        floor, height = p['floor_mm'], p['thickness_mm']
+        return (p['width_mm']*p['length_mm']*height - p['track_width_mm']*p['length_mm']*(height-floor)
+                - math.pi*p['hole_mm']**2/4*floor)
     if fam == 'panel':
         ribs = p.get('rib_count', 0) * p.get('rib_width_mm', 0) * p.get('rib_depth_mm', 0) * p.get('rib_length_mm', 0)
         notch = 4 * p.get('corner_notch_mm', 0.0) ** 2 * p['thickness_mm']       # ribs stop short of the corners
@@ -333,6 +341,10 @@ def normalize(recipe):
     elif recipe['family']=='voron-deck-panel':
         if fs or not 0.5<=p['thickness_mm']<=12:
             raise ValueError('Deck supports only thickness 0.5 to 12 mm and no added features')
+    elif recipe['family']=='hex-nut-carrier':
+        if (fs or p['floor_mm'] >= p['thickness_mm'] or p['track_width_mm'] >= p['width_mm']
+                or p['hole_mm'] >= min(p['length_mm'],p['track_width_mm'])):
+            raise ValueError('Carrier needs a floor, two retaining faces and a bore inside the track')
     elif recipe['family']=='annular-spacer':
         from .profiles.annular_spacer import specification
         specification(**p, units='mm')
@@ -550,6 +562,18 @@ def compile_recipe(recipe):
                 ('x-positive',[iw/2,0,0],[-1,0,0]), ('x-negative',[-iw/2,0,0],[1,0,0]),
                 ('y-positive',[0,ih/2,0],[0,-1,0]), ('y-negative',[0,-ih/2,0],[0,1,0])]:
             interfaces.append(dict(id='inner-'+suffix,kind='plane',origin_mm=origin,axis=axis))
+    elif recipe['family']=='hex-nut-carrier':
+        w, length, floor = p['width_mm'], p['length_mm'], p['floor_mm']
+        bounds = [[-w/20,w/20],[-length/20,length/20],[0,t/10]]
+        base = primitive('blank','box',dict(size=[w/10,length/10,t/10],center=[0,0,t/20]))
+        holes = [primitive('track','box',dict(size=[p['track_width_mm']/10,length/10,(t-floor)/10],
+                                              center=[0,0,(t+floor)/20])),
+                 primitive('bore','cylinder',dict(radius=p['hole_mm']/20,height=floor/10,
+                                                   axis='z',center=[0,0,floor/20]))]
+        interfaces = [dict(id='bearing',kind='plane',origin_mm=[0,0,0],axis=[0,0,-1]),
+                      dict(id='nut-seat',kind='plane',origin_mm=[0,0,floor],axis=[0,0,1]),
+                      dict(id='clearance',kind='bore',diameter_mm=p['hole_mm'],depth_mm=floor,
+                           origin_mm=[0,0,0],axis=[0,0,1])]
     elif recipe['family']=='shelf-bracket':
         w,a,b,d=p['width_mm'],p['leg_a_mm'],p['leg_b_mm'],p['hole_diameter_mm']
         leg_b=primitive('leg-b','box',dict(size=[w/10,b/10,t/10],center=[0,b/20,t/20]))

@@ -288,7 +288,19 @@ def variant_spec(manager, name):
                     source='catalogue %s: d %g, L %g, dk %g, k %g, socket s %s t %s' % (
                         name, dims['d'], dims['L'], dims['dk'], dims['k'], dims.get('s_mean'), dims.get('t_min')),
                     material='', how='catalogue dims; thread as the nominal-diameter cylinder (stated)')
-    if fam in ('iso4035', 'gen-nut-hex'):
+    if fam == 'iso4762':
+        return dict(spec=dict(kind='screw-iso4762',d=dims['d'],L=dims['L'],dk=dims['dk_max'],
+                              k=dims['k'],s=dims['s_mean'],t=dims['t']),
+                    source='catalogue '+name, material='steel', how='Nominal socket head and cylindrical shank')
+    if fam in ('tnut-sliding','tnut-hammer'):
+        base = dict(kind='box',size=[dims['width_bottom'],dims['length'],dims['thickness']],
+                    origin=[-dims['width_bottom']/2,-dims['length']/2,0])
+        stem = dict(kind='box',size=[dims['width_top'],dims['length'],dims['height']-dims['thickness']],
+                    origin=[-dims['width_top']/2,-dims['length']/2,dims['thickness']])
+        return dict(spec=dict(kind='cut',base=dict(kind='fuse',base=base,tool=stem),
+                              tool=dict(kind='cylinder',r=dims['d']/2,h=dims['height'])),
+                    source='catalogue '+name,material='',how='Rectangular bounding profile, nominal bore; roll-in path unresolved')
+    if fam in ('iso4035', 'iso4032', 'gen-nut-hex'):
         return dict(spec=dict(kind='nut-hex', d=dims['d'], s=dims['s_nom'], m=dims['m']),
                     source='catalogue %s: s %g, m %g, bore = nominal d %g' % (name, dims['s_nom'], dims['m'], dims['d']),
                     material='', how='catalogue dims; bore nominal (thread not modelled)')

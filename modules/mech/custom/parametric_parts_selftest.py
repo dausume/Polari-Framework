@@ -133,7 +133,7 @@ class CompactPartsTests(unittest.TestCase):
                          {'annular-spacer','drilled-plate','solid-round-rod','rectangular-tube','voron-deck-panel','voron-mgn7-rail',
                           # pfp-1b: 6 earlier families + panel + shelf-bracket = 8; bracket corner: + corner-bracket = 9;
                           # flat-printable slot: + tslot-nut-sloped = 10
-                          'panel','shelf-bracket','corner-bracket','tslot-nut-sloped'})
+                          'panel','shelf-bracket','corner-bracket','tslot-nut-sloped','hex-nut-carrier'})
         result=client.simulate_post('/api/mech/parametric/preview',json={'recipe':self.spacer,'resolution':8})
         self.assertEqual(result.status_code,200)
         self.assertTrue(result.json['ok'])

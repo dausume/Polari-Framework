@@ -154,6 +154,7 @@ def _from_beam(manager, name):
                               (cx, cy, r['start_mm']), (0, 0, 1), extent=r['end_mm'] - r['start_mm'],
                               dims=dict({'opening': sysd['slot_opening_mm'], 'depth': sysd['slot_depth_mm'],
                                          'inner_width': sysd['slot_undercut_mm'], 'side_kind': r['kind'],
+                                         'slot_lip_mm': sysd['slot_lip_mm'], 'pitch_mm': p,
                                          'outward': [ox, oy, 0], 'ends': r['ends']}, **sloped),
                               dof_free=('tz',), notes='slot run %g..%g mm, %s' % (r['start_mm'], r['end_mm'], r['ends'])))
     for where, z, ax in (('start', 0.0, -1), ('end', L, 1)):

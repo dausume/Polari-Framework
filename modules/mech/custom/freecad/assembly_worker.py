@@ -98,6 +98,11 @@ def build_spec(spec):
         return Part.makeBox(*spec['size'], V(spec.get('origin', [0, 0, 0])))
     if kind == 'cylinder':
         return Part.makeCylinder(spec['r'], spec['h'], V(spec.get('origin', [0, 0, 0])), V(spec.get('axis', [0, 0, 1])))
+    if kind == 'screw-iso4762':
+        k = spec['k']
+        head = Part.makeCylinder(spec['dk']/2,k,A.Vector(0,0,-k))
+        socket = _hexagon(spec['s'],-k-0.01,spec['t']+0.01)
+        return head.cut(socket).fuse(Part.makeCylinder(spec['d']/2,spec['L'])).removeSplitter()
     if kind == 'screw-iso7380':
         d, L, dk, k = spec['d'], spec['L'], spec['dk'], spec['k']
         R = ((dk / 2.0) ** 2 + k * k) / (2.0 * k)

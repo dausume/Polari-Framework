@@ -45,6 +45,12 @@ def build(doc, recipe):
     elif compiled['recipe']['family']=='rectangular-tube':
         result=box('Blank',p['width_mm'],p['height_mm'])
         tools=[box('Interior',p['width_mm']-2*p['wall_mm'],p['height_mm']-2*p['wall_mm'])]
+    elif compiled['recipe']['family']=='hex-nut-carrier':
+        result = box('Blank',p['width_mm'],p['length_mm'])
+        track = box('NutTrack',p['track_width_mm'],p['length_mm'])
+        track.Height = t-p['floor_mm']
+        track.Placement.Base = A.Vector(-p['track_width_mm']/2,-p['length_mm']/2,p['floor_mm'])
+        tools = [track,cylinder('Clearance',p['hole_mm']/2)]
     else:
         result=box('Blank',p['width_mm'],p['height_mm'])
         tools=[]
