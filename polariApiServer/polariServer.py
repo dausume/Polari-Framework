@@ -1164,6 +1164,8 @@ class polariServer(treeObject):
             MeshAppRealization, IsleProtocolPermit, IsleEngine,
             IsleCatalogEntry, IsleIngestReceipt,
             IsleStoragePlacementView, IsleStorageReceipt, IsleStorageWitness,
+            # each device's drives (link + measured speed), partitions, Docker volumes and network links
+            IsleStorageDrive, IsleStoragePartition, IsleStorageVolume, IsleNetworkLink,
             # vpn (vpn-1): the isle-vpn mirror + proposal inbox.
             *(VPN_CLASSES or []),
             # mqtt-1: brokers / topic bindings / message ledger.

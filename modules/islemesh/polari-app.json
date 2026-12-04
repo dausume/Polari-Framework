@@ -51,9 +51,13 @@
       "objects/islemesh/IsleDevice",
       "objects/islemesh/IsleEngine",
       "objects/islemesh/IsleIngestReceipt",
+      "objects/islemesh/IsleNetworkLink",
       "objects/islemesh/IsleProtocolPermit",
+      "objects/islemesh/IsleStorageDrive",
+      "objects/islemesh/IsleStoragePartition",
       "objects/islemesh/IsleStoragePlacementView",
       "objects/islemesh/IsleStorageReceipt",
+      "objects/islemesh/IsleStorageVolume",
       "objects/islemesh/IsleStorageWitness",
       "objects/islemesh/IsleUplink",
       "objects/islemesh/MeshAppRealization"
@@ -80,6 +84,7 @@
       "islemesh_selftest",
       "islemesh_storage_doors_selftest",
       "islemesh_storage_plan_selftest",
+      "islemesh_storage_profile_selftest",
       "islemesh_storage_removal_selftest"
     ],
     "custom": [
@@ -94,6 +99,7 @@
       "custom/islemesh_planning",
       "custom/islemesh_roles",
       "custom/islemesh_storage_plan",
+      "custom/islemesh_storage_profile",
       "custom/islemesh_test_requirements",
       "custom/islemesh_usage"
     ]
@@ -106,9 +112,13 @@
     "IsleEngine",
     "IsleIngestReceipt",
     "IsleMeshAPI",
+    "IsleNetworkLink",
     "IsleProtocolPermit",
+    "IsleStorageDrive",
+    "IsleStoragePartition",
     "IsleStoragePlacementView",
     "IsleStorageReceipt",
+    "IsleStorageVolume",
     "IsleStorageWitness",
     "IsleUplink",
     "MeshAppRealization"
@@ -123,9 +133,13 @@
         "IsleDevice",
         "IsleEngine",
         "IsleIngestReceipt",
+        "IsleNetworkLink",
         "IsleProtocolPermit",
+        "IsleStorageDrive",
+        "IsleStoragePartition",
         "IsleStoragePlacementView",
         "IsleStorageReceipt",
+        "IsleStorageVolume",
         "IsleStorageWitness",
         "IsleUplink",
         "MeshAppRealization"

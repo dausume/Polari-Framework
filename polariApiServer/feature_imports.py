@@ -907,8 +907,9 @@ FEATURE_IMPORT_BLOCKS = (
     ('islemesh', (
         ('islemesh.islemesh_basis', (
             'IsleApp', 'IsleAppService', 'IsleCatalogEntry', 'IsleDevice',
-            'IsleEngine', 'IsleIngestReceipt', 'IsleProtocolPermit',
-            'IsleStoragePlacementView', 'IsleStorageReceipt', 'IsleStorageWitness',
+            'IsleEngine', 'IsleIngestReceipt', 'IsleNetworkLink', 'IsleProtocolPermit',
+            'IsleStorageDrive', 'IsleStoragePartition',
+            'IsleStoragePlacementView', 'IsleStorageReceipt', 'IsleStorageVolume', 'IsleStorageWitness',
             'IsleUplink', 'MeshAppRealization',
         )),
         ('islemesh.islemesh_catalog', (
