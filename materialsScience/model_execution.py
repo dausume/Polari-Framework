@@ -214,6 +214,19 @@ def _execute_model_body(manager, name, stage_context=None) -> Dict:
             report['persisted'] = True
         except Exception:
             report['persisted'] = False
+        # mpe-2: a run that returned a field leaves a FieldResultSet (VTU +
+        # manifest) named after the study; a failed export is reported, never
+        # a failed run.
+        try:
+            from materialsScience.field_results import persist_from_run
+            from materialsScience.multiphysics_resolver import study_keys
+            field_result = persist_from_run(
+                manager, name, engine_key, payload, picked=picked,
+                reduction=study_keys(model)['reduction'])
+        except Exception as e:                   # noqa: BLE001
+            field_result = {'ok': False, 'error': str(e)}
+        if field_result is not None:
+            report['fieldResult'] = field_result
     else:
         report['error'] = result.get('error', 'engine refused')
         for k in ('suggestion', 'suggestions'):

@@ -84,7 +84,7 @@ SEED_PHYSICS_INTERFACES = [
            ['magnetic_force_N', 'inductance_H', 'B_T'], ['current_density_A_m2', 'temperature_K'],
            _dims(analytic={'assumption': 'dipole / straight wire / long solenoid in air'},
                  lumped={'assumption': 'reluctance network: R = l/(mu A) per element (Hopkinson analogy)'},
-                 **{'2d_planar': {}, '2d_axisymmetric': {'planned': 'mpe-3'}, '3d': {'planned': 'mpe-5'}}),
+                 **{'2d_planar': {}, '2d_axisymmetric': {}, '3d': {'planned': 'mpe-5'}}),
            lumped='magnetic circuit (MagneticCircuitDefinition)',
            validity=[{'quantity': 'peak_B_over_Bsat', 'max': 0.8, 'applies_to_linearity': 'linear',
                       'why': 'linear magnetics ignores saturation'}]),
@@ -153,7 +153,7 @@ SEED_PHYSICS_INTERFACES = [
            ['displacement_m', 'stress_Pa'], ['body_force_N_m3', 'magnetic_force_N', 'temperature_K'],
            _dims(analytic={'assumption': 'beam / plate / thick-cylinder closed forms'},
                  **{'2d_planar': {'assumption': 'plane stress or plane strain'},
-                    '2d_axisymmetric': {'planned': 'mpe-3'},
+                    '2d_axisymmetric': {'assumption': 'a solid of revolution under axisymmetric loads'},
                     '2d_plate': {'gap': 'G5 (plate bending element missing)'}, '3d': {'planned': 'mpe-5'}}),
            validity=[{'quantity': 'max_strain', 'max': 0.01, 'applies_to_linearity': 'linear',
                       'why': 'small-strain assumption'}]),
@@ -325,6 +325,18 @@ SEED_IMPLEMENTATION_CELLS = [
           'Magnetostatics — 2-D planar, linear, inductance', ['fem'],
           reference={'kind': 'analytic', 'case': 'straight round wire B inside/outside', 'status': 'owed'},
           notes='Linear only; rectangle regions; inductance_mesh_convergence exists.'),
+    _cell('magnetostatics', '2d-axisymmetric', 'T1',
+          'materialsScience.engines.fem_axisym_magnetostatic:solve_axisym_magnetostatic',
+          'Magnetostatics — 2-D axisymmetric, linear (A_phi), inductance and axis field', ['fem'],
+          reference={'kind': 'analytic', 'case': 'finite solenoid: centre B (Biot-Savart sheet) and L (Lorenz / '
+                                                  'Nagaoka)', 'status': 'passed (selftest_axisym_magnetostatic)'},
+          notes='mpe-3. Linear only; rectangle sections; the box confines the flux (grow it and watch L settle).'),
+    _cell('linear-elasticity', '2d-axisymmetric', 'T1',
+          'materialsScience.engines.fem_axisym_elasticity:solve_axisym_elasticity',
+          'Linear elasticity — 2-D axisymmetric tube / cylinder under pressure (P2)', ['fem'],
+          reference={'kind': 'analytic', 'case': 'Lame thick cylinder, open / closed / plane-strain ends',
+                     'status': 'passed (selftest_axisym_elasticity)'},
+          notes='mpe-3. Isotropic, small strain; rectangle section [r_in, r_out] x [0, length].'),
     _cell('heat-conduction', '2d-plate', 'T1', 'materialsScience.engines.fem_plate_thermal:solve_plate_conduction_2d',
           'Heat — thin plate, steady', ['fem'],
           reference={'kind': 'analytic', 'case': 'long fin cosh profile', 'status': 'owed'}),
@@ -395,6 +407,70 @@ def _analytic_cells():
 
 
 SEED_IMPLEMENTATION_CELLS += _analytic_cells()
+
+#: mpe-2: the study inputs of the 2-D planar magnetostatic cell, so a study naming (magnetostatics, 2d-planar) resolves to
+#: it and runs (its field then leaves a FieldResultSet). Named regions per §2.5: domain.box, materials.regions (iron
+#: rectangles with mu_r), sourceTerms.coil (turns, current, the conductor windows). Keys are the engine's own parameter
+#: names (fem_engine.solve_magnetostatic_2d).
+MAGNETOSTATIC_2D_STUDY = [
+    ('width', 'domain.box.width_m', 'number', 'm', True, None),
+    ('height', 'domain.box.height_m', 'number', 'm', True, None),
+    ('depth', 'domain.depth_m', 'number', 'm', False, None),
+    ('regions', 'materials.regions', 'list', '[{x0,y0,x1,y1 (m), mu_r}]', False, None),
+    ('coils', 'sourceTerms.coil.windows', 'list', '[{x0,y0,x1,y1 (m), sign}]', True, None),
+    ('turns', 'sourceTerms.coil.turns', 'number', '1', True, None),
+    ('current', 'sourceTerms.coil.current_a', 'number', 'A', True, None),
+    ('flux_cut', 'solver.flux_cut', 'list', '[[x,y],[x,y]] (m)', False, None),
+    ('refine', 'mesh.refine', 'integer', '1', False, 3),
+    ('include_field', 'solver.include_field', 'boolean', '', False, True),
+]
+
+
+def _with_study(cells, ref, entries):
+    for row in cells:
+        if row['implementation_ref'] == ref:
+            row.update(parameter_schema_json=json.dumps([
+                dict({'section': path.split('.')[0], 'key': k, 'type': t, 'unit': unit, 'required': req,
+                      'description': '%s (%s)' % (k, unit)}, **({'default': d} if d is not None else {}))
+                for k, path, t, unit, req, d in entries]),
+                section_map_json=json.dumps({k: path for k, path, *_rest in entries}),
+                _converge=('engine_key', 'description', 'parameter_schema_json', 'section_map_json'))
+    return cells
+
+
+_with_study(SEED_IMPLEMENTATION_CELLS, 'materialsScience.engines.fem_engine:solve_magnetostatic_2d',
+            MAGNETOSTATIC_2D_STUDY)
+
+#: mpe-3: the axisymmetric magnetostatic cell's study inputs. The section box and every rectangle are in the study's
+#: (r, z) section metres; domain.reduction.axis (required by study_problems) places that section in the world.
+AXISYM_MAGNETOSTATIC_STUDY = [
+    ('r_max', 'domain.box.r_max_m', 'number', 'm', True, None),
+    ('z_max', 'domain.box.z_max_m', 'number', 'm', True, None),
+    ('regions', 'materials.regions', 'list', '[{r0,z0,r1,z1 (m), mu_r}]', False, None),
+    ('coils', 'sourceTerms.coil.sections', 'list', '[{r0,z0,r1,z1 (m), sign}]', True, None),
+    ('turns', 'sourceTerms.coil.turns', 'number', '1', True, None),
+    ('current', 'sourceTerms.coil.current_a', 'number', 'A', True, None),
+    ('refine', 'mesh.refine', 'integer', '1', False, 8),
+    ('include_field', 'solver.include_field', 'boolean', '', False, True),
+]
+_with_study(SEED_IMPLEMENTATION_CELLS, 'materialsScience.engines.fem_axisym_magnetostatic:solve_axisym_magnetostatic',
+            AXISYM_MAGNETOSTATIC_STUDY)
+
+#: mpe-3: the axisymmetric elasticity cell's study inputs (a tube: bore, outside, length; E and nu of the wall material)
+AXISYM_ELASTICITY_STUDY = [
+    ('r_in', 'domain.tube.r_inner_m', 'number', 'm', True, None),
+    ('r_out', 'domain.tube.r_outer_m', 'number', 'm', True, None),
+    ('length', 'domain.tube.length_m', 'number', 'm', True, None),
+    ('youngs_modulus', 'materials.wall.E_Pa', 'number', 'Pa', True, None),
+    ('poisson_ratio', 'materials.wall.nu', 'number', '1', True, None),
+    ('p_inner', 'sourceTerms.pressure.bore_Pa', 'number', 'Pa', False, None),
+    ('p_outer', 'sourceTerms.pressure.outside_Pa', 'number', 'Pa', False, None),
+    ('ends', 'domain.tube.ends', 'string', 'open | closed | plane-strain', False, 'open'),
+    ('refine', 'mesh.refine', 'integer', '1', False, 4),
+    ('include_field', 'solver.include_field', 'boolean', '', False, True),
+]
+_with_study(SEED_IMPLEMENTATION_CELLS, 'materialsScience.engines.fem_axisym_elasticity:solve_axisym_elasticity',
+            AXISYM_ELASTICITY_STUDY)
 # Codex's stepper engine (motors.custom.stepper_dynamics) is listed once it is in the tree: until Codex commits it a
 # cell naming it would be a dangling reference (CLAUDE-CODEX-WORK-SPLIT.md). Without it electromechanical x lumped is a gap.
 if importlib.util.find_spec('motors') is not None and importlib.util.find_spec('motors.custom.stepper_dynamics'):

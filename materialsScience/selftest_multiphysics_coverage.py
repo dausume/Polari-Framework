@@ -119,7 +119,8 @@ EXPECTED = {   # hand table after mpe-1 (adapters + closed-form cells); plan §3
     ('electro-thermal', 'lumped'): 'needs-capability',    # settle needs ngspice
     # stepper: Codex's, not adapted yet; listed only once its engine is in the tree (physics_interface_seed)
     ('electromechanical', 'lumped'): ('catalog-only' if STEPPER_PRESENT else 'gap'),
-    ('magnetostatics', '2d-axisymmetric'): 'planned',      # mpe-3
+    ('magnetostatics', '2d-axisymmetric'): 'runnable',     # mpe-3 built: fem.axisym-magnetostatic (T1)
+    ('linear-elasticity', '2d-axisymmetric'): 'runnable',  # mpe-3 built: fem.axisym-elasticity (T1, P2)
     ('magnetostatics', '3d'): 'planned',                   # mpe-5
     ('magnetoquasistatics', '3d'): 'planned',              # mpe-7
     ('magnetoquasistatics', 'lumped'): 'gap',

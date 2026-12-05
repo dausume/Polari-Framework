@@ -39,6 +39,7 @@ import hashlib
 import json
 import math
 import os
+from types import SimpleNamespace
 
 from objectTreeDecorators import treeObject, treeObjectInit
 
@@ -393,8 +394,9 @@ def curl_az(points, cells, a_z):
     e1, e2 = p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]
     d1, d2 = a[t[:, 1]] - a[t[:, 0]], a[t[:, 2]] - a[t[:, 0]]
     det = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
-    gx = (d1 * e2[:, 1] - d2 * e1[:, 1]) / det
-    gy = (e1[:, 0] * d2 - e2[:, 0] * d1) / det
+    with np.errstate(divide='ignore', invalid='ignore'):     # degenerate triangles -> non-finite, refused by validate
+        gx = (d1 * e2[:, 1] - d2 * e1[:, 1]) / det
+        gy = (e1[:, 0] * d2 - e2[:, 0] * d1) / det
     return np.stack([gy, -gx, np.zeros_like(gx)], axis=1)
 
 
@@ -463,3 +465,160 @@ def from_magnetostatic_2d(result, name, model_ref='', run_ref='', step=0, region
         arrays['region_id'] = np.asarray(region_of_cell, dtype=np.int32)
     manifest['labels'] = [x for x in manifest['labels'] if x]
     return manifest, pts, tris, arrays
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# runs leave field results (mpe-2): model_execution calls persist_from_run after a successful run
+
+def _export_magnetostatic_2d(result, name, model_ref, accountability, reduction=None):
+    return from_magnetostatic_2d(result, name, model_ref=model_ref, accountability=accountability)
+
+
+def from_axisym_magnetostatic(result, name, model_ref='', run_ref='', step=0, reduction=None, accountability=None,
+                              labels=()):
+    """A field result from fem_axisym_magnetostatic.solve_axisym_magnetostatic(include_field=True), values unchanged:
+    A_phi (point, Wb/m) as solved and B (cell, T) in basis (r, theta, z) as the engine evaluated it. Points are the
+    (r, z) section; the study's axis (reduction.axis) places it in the world and is copied into the frame.
+    -> (manifest, points, cells, arrays)"""
+    import numpy as np
+    from importlib.metadata import version
+    fld = (result or {}).get('field')
+    if not (result or {}).get('ok') or not fld:
+        raise ValueError('needs an ok result solved with include_field=True')
+    p2 = np.asarray(fld['points'], dtype=float)
+    pts = np.column_stack([p2, np.zeros(len(p2))])
+    tris = np.asarray(fld['triangles'], dtype=np.int64)
+    brz = np.asarray(fld['B_rz_cell'], dtype=float)
+    arrays = {'A_phi_Wb_m': np.asarray(fld['aPhi'], dtype=float),
+              'B_T': np.stack([brz[:, 0], np.zeros(len(brz)), brz[:, 1]], axis=1)}
+    axis = ((reduction or {}).get('axis') or {})
+    origin, direction = axis.get('point') or [0.0, 0.0, 0.0], axis.get('direction') or [0.0, 0.0, 1.0]
+    zero = [1.0, 0.0, 0.0] if abs(direction[0]) < 0.9 * math.sqrt(sum(d * d for d in direction)) else [0.0, 1.0, 0.0]
+    fields = [field('A_phi_Wb_m', 'Wb/m', 'point', description='azimuthal magnetic vector potential A_phi (P1 nodal)'),
+              field('B_T', 'T', 'cell', kind='vector', basis='cylindrical',
+                    description='B = curl(A_phi e_phi) per cell: B_r = -dA/dz, B_z = dA/dr + A/r at the centroid')]
+    manifest = {'name': name, 'model_ref': model_ref, 'run_ref': run_ref, 'step': int(step),
+                'sample': {'kind': 'static', 'time_s': None}, 'dimension': '2d-axisymmetric',
+                'reduction': {'axis': {'point': list(origin), 'direction': list(direction)}},
+                'frame': axisymmetric_frame(origin=origin, direction=direction, zero_angle=zero),
+                'fields': fields,
+                'solver': {'tier': 'T1', 'library': 'scikit-fem', 'version': version('scikit-fem'),
+                           'linearity': 'linear', 'method': result.get('method', '')},
+                'accountability': accountability or {'level': 'AP0', 'points': {}},
+                'labels': [x for x in list(labels) + [result.get('validity', '')] + list(result.get('warnings') or [])
+                           if x],
+                'render_labels': [REVOLVED_LABEL],
+                'notes': 'inductanceH=%r peakBT=%r; section z is measured from the box bottom along the axis'
+                         % (result.get('inductanceH'), result.get('peakBT'))}
+    return manifest, pts, tris, arrays
+
+
+def _export_axisym_magnetostatic(result, name, model_ref, accountability, reduction=None):
+    return from_axisym_magnetostatic(result, name, model_ref=model_ref, reduction=reduction,
+                                     accountability=accountability)
+
+
+def from_axisym_elasticity(result, name, model_ref='', run_ref='', step=0, reduction=None, accountability=None,
+                           labels=()):
+    """A field result from fem_axisym_elasticity.solve_axisym_elasticity(include_field=True), values unchanged:
+    u (point, m) in basis (r, theta, z) at the mesh vertices, the stress components sigma_rr / sigma_tt / sigma_zz /
+    sigma_rz and von Mises (cell, Pa, each the mean over the cell). -> (manifest, points, cells, arrays)"""
+    import numpy as np
+    from importlib.metadata import version
+    fld = (result or {}).get('field')
+    if not (result or {}).get('ok') or not fld:
+        raise ValueError('needs an ok result solved with include_field=True')
+    p2 = np.asarray(fld['points'], dtype=float)
+    pts = np.column_stack([p2, np.zeros(len(p2))])
+    tris = np.asarray(fld['triangles'], dtype=np.int64)
+    u = np.asarray(fld['u_rz'], dtype=float)
+    sc = np.asarray(fld['stress_cell'], dtype=float)
+    arrays = {'u_m': np.stack([u[:, 0], np.zeros(len(u)), u[:, 1]], axis=1),
+              'sigma_rr_Pa': sc[:, 0], 'sigma_tt_Pa': sc[:, 1], 'sigma_zz_Pa': sc[:, 2], 'sigma_rz_Pa': sc[:, 3],
+              'sigma_vm_Pa': np.asarray(fld['vm_cell'], dtype=float)}
+    axis = ((reduction or {}).get('axis') or {})
+    origin, direction = axis.get('point') or [0.0, 0.0, 0.0], axis.get('direction') or [0.0, 0.0, 1.0]
+    zero = [1.0, 0.0, 0.0] if abs(direction[0]) < 0.9 * math.sqrt(sum(d * d for d in direction)) else [0.0, 1.0, 0.0]
+    fields = [field('u_m', 'm', 'point', kind='vector', basis='cylindrical',
+                    description='displacement at the vertices (show magnification explicitly)')]
+    for k, d in (('sigma_rr_Pa', 'radial stress'), ('sigma_tt_Pa', 'hoop stress'), ('sigma_zz_Pa', 'axial stress'),
+                 ('sigma_rz_Pa', 'r-z shear stress'), ('sigma_vm_Pa', 'von Mises stress')):
+        fields.append(field(k, 'Pa', 'cell', description=d + ' (mean over the cell)'))
+    manifest = {'name': name, 'model_ref': model_ref, 'run_ref': run_ref, 'step': int(step),
+                'sample': {'kind': 'static', 'time_s': None}, 'dimension': '2d-axisymmetric',
+                'reduction': {'axis': {'point': list(origin), 'direction': list(direction)}},
+                'frame': axisymmetric_frame(origin=origin, direction=direction, zero_angle=zero),
+                'fields': fields,
+                'solver': {'tier': 'T1', 'library': 'scikit-fem', 'version': version('scikit-fem'),
+                           'linearity': 'linear', 'method': result.get('method', '')},
+                'accountability': accountability or {'level': 'AP0', 'points': {}},
+                'labels': [x for x in list(labels) + [result.get('validity', '')] + list(result.get('warnings') or [])
+                           if x] + ['ends: %s' % result.get('ends', '')],
+                'render_labels': [REVOLVED_LABEL],
+                'notes': 'uRInnerM=%r sigmaVmMaxPa=%r; section z is measured from the z = 0 end along the axis'
+                         % (result.get('uRInnerM'), result.get('sigmaVmMaxPa'))}
+    return manifest, pts, tris, arrays
+
+
+def _export_axisym_elasticity(result, name, model_ref, accountability, reduction=None):
+    return from_axisym_elasticity(result, name, model_ref=model_ref, reduction=reduction, accountability=accountability)
+
+
+#: registry key -> exporter(result, name, model_ref, accountability, reduction) -> (manifest, points, cells, arrays).
+#: An engine listed here leaves a FieldResultSet when its run returns a field; the others return scalars only.
+FIELD_EXPORTERS = {
+    'fem.magnetostatic-2d': _export_magnetostatic_2d,
+    'fem.axisym-magnetostatic': _export_axisym_magnetostatic,
+    'fem.axisym-elasticity': _export_axisym_elasticity,
+}
+
+
+def _run_accountability(picked):
+    """What a single run can claim. AP1 needs the study to state its physics (resolved through domain.physics +
+    dimension); AP2 needs a reference compared in this run, which a run alone never does."""
+    if picked and picked.get('ok'):
+        ap1 = {'state': 'passed', 'reason': 'the study states physics %s, dimension %s; the cell states its assumption'
+                                            % (picked.get('physics'), picked.get('dimension'))}
+    else:
+        ap1 = {'state': 'not-yet', 'reason': 'the study names an engine template, not its physics and dimension'}
+    pts = {'AP1': ap1, 'AP2': {'state': 'not-yet', 'reason': 'no reference compared in this run'}}
+    return {'level': accountability_level(pts), 'points': pts}
+
+
+def _existing(manager, model_name):
+    table = (getattr(manager, 'objectTables', None) or {}).get('FieldResultSet') or {}
+    return [r for r in table.values()
+            if (r.get('model_ref') if isinstance(r, dict) else getattr(r, 'model_ref', '')) == model_name]
+
+
+def persist_from_run(manager, model_name, engine_key, payload, picked=None, out_dir='', reduction=None):
+    """Write the run's field (if its engine has an exporter and the run returned one) and add the FieldResultSet row.
+    -> None (nothing to export), {'ok': True, 'name', 'vtu', 'manifest', 'sha256', 'persisted'} or a refusal."""
+    exporter = FIELD_EXPORTERS.get(engine_key)
+    if exporter is None or not (payload or {}).get('field'):
+        return None
+    step = len(_existing(manager, model_name))
+    name = '%s-field-%d' % (model_name, step)
+    try:
+        m, p, t, arrays = exporter(dict(payload, ok=True), name, model_name, _run_accountability(picked),
+                                   reduction=reduction)
+    except Exception as e:                                   # a malformed field never fails the run itself
+        return {'ok': False, 'error': 'field export failed: %s: %s' % (type(e).__name__, e)}
+    m['step'] = step
+    w = write_field_result(out_dir or os.path.join(results_dir(), model_name), m, p, t, arrays)
+    if not w['ok']:
+        return {'ok': False, 'error': w['error']}
+    out = {'ok': True, 'name': name, 'vtu': w['vtu'], 'manifest': w['manifest_path'], 'sha256': w['sha256'],
+           'accountability': m['accountability']['level']}
+    table = getattr(manager, 'objectTables', None)
+    try:
+        if not hasattr(manager, 'getObjectTyping'):          # a plain table manager (selftests) holds dict rows
+            table.setdefault('FieldResultSet', {})[name] = dict(w['row'])
+            manager.db.saveInstanceInDB(SimpleNamespace(**w['row']))
+        else:
+            row = FieldResultSet(manager=manager, **w['row'])
+            manager.db.saveInstanceInDB(row)
+        out['persisted'] = True
+    except Exception as e:
+        out.update(persisted=False, persist_error='%s: %s' % (type(e).__name__, e))
+    return out

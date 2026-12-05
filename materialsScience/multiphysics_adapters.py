@@ -109,6 +109,12 @@ ADAPTERS = {
     'analytic.wire-field': (_point_field('wire_field'), 'magnetics.custom.field_views:wire_field'),
     'fem.magnetostatic-2d': (lambda i: _normalise(_call('materialsScience.engines.fem_engine:solve_magnetostatic_2d', i)),
                              'materialsScience.engines.fem_engine:solve_magnetostatic_2d'),
+    'fem.axisym-magnetostatic': (lambda i: _normalise(_call(
+        'materialsScience.engines.fem_axisym_magnetostatic:solve_axisym_magnetostatic', i)),
+        'materialsScience.engines.fem_axisym_magnetostatic:solve_axisym_magnetostatic'),
+    'fem.axisym-elasticity': (lambda i: _normalise(_call(
+        'materialsScience.engines.fem_axisym_elasticity:solve_axisym_elasticity', i)),
+        'materialsScience.engines.fem_axisym_elasticity:solve_axisym_elasticity'),
     'fem.plate-conduction': (lambda i: _normalise(_call(
         'materialsScience.engines.fem_plate_thermal:solve_plate_conduction_2d', i, positional=('grid',))),
         'materialsScience.engines.fem_plate_thermal:solve_plate_conduction_2d'),

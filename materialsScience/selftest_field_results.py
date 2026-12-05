@@ -231,6 +231,89 @@ def run(tmp):
     check('every fixture manifest is plain JSON (round-trips)', all(
         json.loads(json.dumps(g['manifest'])) == g['manifest'] for g in got.values()))
 
+    run_studies(tmp)
+
+
+class _DB:
+    def __init__(self):
+        self.saved = []
+
+    def saveInstanceInDB(self, row):
+        self.saved.append(row.name)
+
+
+class _Mgr:
+    """A plain table manager (no getObjectTyping), as in selftest_multiphysics_resolver."""
+    def __init__(self, rows):
+        from types import SimpleNamespace
+        self.objectTables, self.db = {}, _DB()
+        for cls, items in rows.items():
+            self.objectTables[cls] = {i: SimpleNamespace(**{'enabled': True, **{k: v for k, v in r.items()
+                                                                               if k != '_converge'}})
+                                      for i, r in enumerate(items)}
+
+
+def _study(name, include_field=True):
+    a = ff.F1_ARGS
+    return {'name': name, 'display_name': name, 'description': '', 'physics_ref': '',
+            'domain_json': json.dumps({'physics': 'magnetostatics', 'dimension': '2d-planar',
+                                       'box': {'width_m': a['width'], 'height_m': a['height']},
+                                       'depth_m': a['depth']}),
+            'materials_json': json.dumps({'regions': a['regions']}),
+            'boundary_conditions_json': '[]',
+            'source_terms_json': json.dumps({'coil': {'windows': a['coils'], 'turns': a['turns'],
+                                                      'current_a': a['current']}}),
+            'mesh_json': json.dumps({'refine': a['refine']}),
+            'solver_json': json.dumps({'flux_cut': [list(p) for p in a['flux_cut']],
+                                       'include_field': include_field}),
+            'last_result_json': '{}', 'last_executed_at': '', 'notes': ''}
+
+
+def run_studies(tmp):
+    """A (magnetostatics, 2d-planar) study runs through model_execution and leaves a FieldResultSet."""
+    from materialsScience import model_execution as mx
+    from materialsScience.engine_model_seed import SEED_ENGINE_MODEL_TEMPLATES
+    from materialsScience.engines.fem_engine import solve_magnetostatic_2d
+    from materialsScience.physics_interface_seed import SEED_IMPLEMENTATION_CELLS, SEED_PHYSICS_INTERFACES
+    os.environ['POLARI_FIELD_RESULTS_DIR'] = os.path.join(tmp, 'runs')
+    mgr = _Mgr({'PhysicsInterface': SEED_PHYSICS_INTERFACES,
+                'EngineModelTemplate': SEED_ENGINE_MODEL_TEMPLATES + SEED_IMPLEMENTATION_CELLS,
+                'FEMModelDefinition': [_study('slot-pair'), _study('slot-pair-scalars', include_field=False)]})
+    res = mx._execute_model_body(mgr, 'slot-pair')
+    direct = solve_magnetostatic_2d(**ff.F1_ARGS)
+    check('study run: (magnetostatics, 2d-planar) resolves to the scikit-fem cell',
+          res.get('ok') and res.get('resolver', {}).get('template', '').endswith('solve_magnetostatic_2d'),
+          res.get('error') or res.get('resolver'))
+    check('study run: same inductance as the engine called directly (0.017119 H)',
+          res.get('ok') and res['result']['inductanceH'] == direct['inductanceH'] and
+          abs(direct['inductanceH'] - 0.017119281936) < 1e-9)
+    fres = res.get('fieldResult') or {}
+    check('study run: left a field result slot-pair-field-0, persisted', fres.get('ok') and
+          fres.get('name') == 'slot-pair-field-0' and fres.get('persisted'), fres)
+    rd = fr.read_field_result(fres.get('manifest', '')) if fres.get('ok') else {'ok': False}
+    check('study run: its file reads back clean', rd['ok'], rd.get('error'))
+    check('study run: max |curl A_z| = the engine peakBT', rd['ok'] and close(
+        float(np.linalg.norm(rd['arrays']['B_T'], axis=1).max()), direct['peakBT'], 1e-9))
+    check('study run: AP1 passed (physics + dimension stated), AP2 not-yet -> level AP1',
+          rd['ok'] and rd['manifest']['accountability']['level'] == 'AP1' and
+          rd['manifest']['model_ref'] == 'slot-pair')
+    rows = mgr.objectTables.get('FieldResultSet', {})
+    check('study run: FieldResultSet row points at the file and its hash',
+          rows.get('slot-pair-field-0', {}).get('sha256') == fres.get('sha256') and
+          'slot-pair-field-0' in mgr.db.saved)
+    res2 = mx._execute_model_body(mgr, 'slot-pair')
+    check('study run again: step 1, a new file (field-0 is not overwritten)',
+          (res2.get('fieldResult') or {}).get('name') == 'slot-pair-field-1' and
+          fr.read_field_result(fres['manifest'])['ok'])
+    res3 = mx._execute_model_body(mgr, 'slot-pair-scalars')
+    check('a study that asks for no field gets its scalars and no field result',
+          res3.get('ok') and 'fieldResult' not in res3 and 'field' not in res3['result'], res3.get('error'))
+    check('persist_from_run: an engine without an exporter returns None',
+          fr.persist_from_run(mgr, 'x', 'fem.conduction', {'field': {'x': 1}}) is None)
+    bad = fr.persist_from_run(mgr, 'x', 'fem.magnetostatic-2d', {'field': {'aZ': [0.0], 'points': [[0, 0]],
+                                                                          'triangles': [[0, 0, 0]]}})
+    check('persist_from_run: a malformed field is refused, not raised', bad and not bad['ok'], bad)
+
 
 if __name__ == '__main__':
     raise SystemExit(0 if main() else 1)
