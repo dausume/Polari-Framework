@@ -804,7 +804,9 @@ def _preserve_hand_set(pkg, manifest):
         # who created the row, and dropping the stanza would quietly un-opt a class from owner-defined
         # permissions on the next regeneration. `realization` joins them too (D-ucd-2): a hardware-app's kvm-vs-
         # bridge choice is a design decision generate() cannot derive, so a regeneration must never blank it.
-        app.update({k: v for k, v in (old.get('app') or {}).items() if k in ('kind', 'family', 'extends', 'agentTier', 'category', 'subcategories', 'tags', 'roles', 'flows', 'owned', 'realization')})
+        # `submersion` joins them too (sub-3, ruling S5): submersible or constant is the owner's mark, never derived,
+        # and a regeneration that dropped it would block turning submersible isles on.
+        app.update({k: v for k, v in (old.get('app') or {}).items() if k in ('kind', 'family', 'extends', 'agentTier', 'category', 'subcategories', 'tags', 'roles', 'flows', 'owned', 'realization', 'submersion')})
         manifest['app'] = app
         # `parts` (ucd-2): nothing derives which no-code parts a module composes — survives a regeneration like
         # the security stanza does.
@@ -860,6 +862,8 @@ def validate(manifest):
     problems.extend(role_findings(app.get('roles')))
     problems.extend(flow_findings(app.get('flows')))
     problems.extend(owned_findings(app.get('owned')))
+    from polariSubmersion.marks import mark_findings
+    problems.extend(mark_findings(app))
     problems.extend(parts_findings(manifest.get('parts')))
     problems.extend(engine_findings((manifest.get('requires') or {}).get('engines')))
     pkg = manifest.get('package', '')

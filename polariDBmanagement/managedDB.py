@@ -91,6 +91,26 @@ class managedDatabase(managedFile):
             self.__dict__['_instanceScope'] = cached
         return cached
 
+    @property
+    def isleLedger(self):
+        """Submersible isles (polariSubmersion/ledger.py): the change record, or None (the default: POLARI_ISLE_NAME
+        unset, and every save is byte for byte what it was).  With the name set but the marks incomplete it raises
+        Refused, every time: nothing is saved on an isle that is only half turned on."""
+        if '_isleLedger' not in self.__dict__:
+            from polariSubmersion.ledger import Ledger, Refused
+            try:
+                self.__dict__['_isleLedger'] = Ledger.from_env()
+            except Refused as e:
+                self.__dict__['_isleLedger'] = e
+        ledger = self.__dict__['_isleLedger']
+        if isinstance(ledger, Exception):
+            raise ledger
+        return ledger
+
+    def _trackedBy(self, className):
+        ledger = self.isleLedger
+        return ledger if ledger is not None and ledger.tracks(className) else None
+
     def _scopedCacheTable(self, tableName):
         """Cache key namespace: shared tables cache per instance."""
         scope = self.instanceScope
@@ -150,6 +170,15 @@ class managedDatabase(managedFile):
         # Get actual table columns from the DB schema
         dbConnection = self.adapter.connect()
         dbCursor = dbConnection.cursor()
+        from polariSubmersion.ledger import Refused
+        try:
+            ledger = self._trackedBy(className)
+            if ledger is not None:
+                ledger.ensure(dbConnection, self.adapter, className)
+        except Refused as e:
+            print(f'[DB-Save] REFUSED {className}: {e}', flush=True)
+            dbConnection.close()
+            return False
         tableColumns = self.adapter.tableColumns(dbConnection, className)
         if _db_log_verbose():
             print(f'[DB-Save] Table columns for {className}: {tableColumns}', flush=True)
@@ -210,6 +239,16 @@ class managedDatabase(managedFile):
             if _db_log_verbose():
                 print(f'[DB-Save] SKIP: no columns to save for {className}', flush=True)
             return False
+        if ledger is not None:
+            # the change record shares the row's transaction: both commit, or neither
+            try:
+                rowList, valueList = ledger.track_row(dbCursor, self.adapter, className, rowList, valueList,
+                                                      tableColumns, scope)
+            except Refused as e:
+                print(f'[DB-Save] REFUSED {className}: {e}', flush=True)
+                dbConnection.rollback()
+                dbConnection.close()
+                return False
         # Upsert-by-primary-key to handle re-persisting on restart
         commandString = self.adapter.replaceSQL(className, rowList)
         valueTuple = tuple(valueList)
@@ -230,6 +269,11 @@ class managedDatabase(managedFile):
         except Exception as e:
             print(f'[DB-Save] INSERT failed for {className}: {e}', flush=True)
             dbConnection.close()
+            if ledger is not None:
+                # the OOPS retry writes the row without its change record: for a tracked class that would be a
+                # change no other isle ever hears of, so the save fails loudly instead
+                print(f'[DB-Save] {className} is tracked by the isle ledger: no schema-stability retry', flush=True)
+                return False
             # Schema-stability OOPS path: capture the payload, record
             # the deviation, destabilize, adapt (widen the named column
             # or coerce), retry — never silent data loss.
@@ -253,6 +297,9 @@ class managedDatabase(managedFile):
         try:
             dbConnection = self.adapter.connect()
             dbCursor = dbConnection.cursor()
+            ledger = self._trackedBy(className)
+            if ledger is not None:
+                ledger.ensure(dbConnection, self.adapter, className)
             tableColumns = self.adapter.tableColumns(dbConnection,
                                                      className)
         except Exception as e:
@@ -349,8 +396,15 @@ class managedDatabase(managedFile):
 
     def _writeClassBatch(self, dbCursor, className, allCols, rows):
         """The DELETE (scoped) + executemany REPLACE pair. Raises on
-        failure; commits nothing — the caller owns the transaction."""
+        failure; commits nothing — the caller owns the transaction.
+        A class tracked by the isle ledger writes its change record on
+        the same cursor, so it commits or rolls back with the rows."""
         scope = self.instanceScope
+        ledger = self._trackedBy(className)
+        if ledger is not None:
+            allCols, rows = ledger.track_class(dbCursor, self.adapter,
+                                               className, allCols, rows,
+                                               scope)
         if scope:
             dbCursor.execute(
                 f'DELETE FROM {className} WHERE _instance_id = '
@@ -494,6 +548,10 @@ class managedDatabase(managedFile):
             return (False, None, 'no table')
         try:
             conn = self.adapter.connect()
+            ledger = self._trackedBy(className)
+            if ledger is not None:
+                # schema first, outside the tree transaction (a DDL statement commits on MariaDB)
+                ledger.ensure(conn, self.adapter, className)
             tableColumns = self.adapter.tableColumns(conn, className)
             conn.close()
         except Exception as e:
