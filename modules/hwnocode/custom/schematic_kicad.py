@@ -133,14 +133,20 @@ def libs_from(fetch, d):
 
 def netlist_nets(netlist_text):
     """{net name: sorted ['REF.PIN', ...]} from KiCad's `sch export netlist --format kicadsexpr` (KiCad prefixes a local label's net with '/';
-    unconnected-pin nets are left out)."""
-    import re
+    unconnected-pin nets are left out).
+
+    Read as an s-expression tree (the reader pcb.custom.kicad_connect uses), not by regex: KiCad 10.0.6 writes each net across several
+    lines with a (class "Default") field, which the earlier single-line pattern never matched, so every net read as empty (found on econ,
+    the only device with kicad-cli, 2026-12-04)."""
+    from pcb.custom import sexpr as S
     out = {}
-    for m in re.finditer(r'\(net \(code "\d+"\) \(name "([^"]*)"\)(.*?)\)\s*(?=\(net |\)\s*\)\s*$)', netlist_text, re.S):
-        name = m.group(1).lstrip('/')
-        if name.startswith('unconnected-'):
+    tree = S.parse(netlist_text) if netlist_text.strip() else []
+    nets = S.find(tree, 'nets') if isinstance(tree, list) else []
+    for net in (S.find(nets[0], 'net') if nets else []):
+        name = S.value(net, 'name').lstrip('/')
+        if not name or name.startswith('unconnected-'):
             continue
-        out[name] = sorted('%s.%s' % n for n in re.findall(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"\)', m.group(2)))
+        out[name] = sorted('%s.%s' % (S.value(nd, 'ref'), S.value(nd, 'pin')) for nd in S.find(net, 'node'))
     return out
 
 

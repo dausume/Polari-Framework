@@ -213,9 +213,21 @@ def kicad(tables):
     if r['how'] == 'refused':
         print('  [SKIP] the KiCad render (sheet, check, netlist, drawing): no pcb engine here - %s' % r['why'][:90])
         return
+    # Every footprint the sheet names must exist in the engine's installed KiCad libraries. This is the real footprint check: the
+    # engine runs kicad-cli with HOME=/tmp (reproducible runs), so KiCad has no library tables there and its ERC can only warn
+    # "the current configuration does not include the footprint library" (footprint_link_issues), the same way it warns
+    # lib_symbol_issues for the embedded symbols. Found when this render first ran with KiCad present (econ, KiCad 10.0.6, 2026-12-04).
+    missing_fp = []
+    for c in d['components']:
+        try:
+            E.library('footprint', *c['footprint'].split(':', 1))
+        except Exception as e:
+            missing_fp.append((c['ref'], c['footprint'], str(e)[:80]))
+    check('every footprint on the sheet exists in the installed KiCad libraries', not missing_fp, missing_fp)
     res = K.render(rec, tables)
     check('rendered by KiCad: its own netlist has the same nets as the rows; the only errors are the header pins left unconnected on purpose',
-          res['parity'][0] and set(res['erc']['by_type']) <= {'error pin_not_connected', 'warning lib_symbol_issues'} and res['svg'], (res['parity'], res['erc']))
+          res['parity'][0] and set(res['erc']['by_type']) <= {'error pin_not_connected', 'warning lib_symbol_issues', 'warning footprint_link_issues'}
+          and res['svg'], (res['parity'], res['erc']))
 
 
 def main():
