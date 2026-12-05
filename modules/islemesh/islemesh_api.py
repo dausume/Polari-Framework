@@ -41,6 +41,7 @@ from islemesh.islemesh_basis import (
     IsleApp, IsleAppService, IsleDevice, IsleEngine,
     IsleIngestReceipt, IsleProtocolPermit, IsleStoragePlacementView, IsleStorageReceipt,
     IsleStorageWitness, IsleUplink, MeshAppRealization,
+    IsleNetworkLink, IsleStorageDrive, IsleStoragePartition, IsleStorageVolume,
 )
 from islemesh.custom.islemesh_engines import (MUTATION_LOCK as _MUTATION_LOCK, bind_engine, record_engine,
                                                sync_from_registry, _TrackedSave, _default_save)
@@ -62,6 +63,8 @@ from islemesh.custom.islemesh_parse import parse_fragments, parse_registry
 _REGISTRY_CLASSES = ('IsleApp', 'IsleAppService')
 _FRAGMENT_CLASSES = ('IsleProtocolPermit',)
 _DEVICE_CLASSES = ('IsleUplink',)
+#: a device's storage profile rows (custom/islemesh_storage_profile.py): replaced only when the report carries the fact
+_PROFILE_CLASSES = ('IsleStorageDrive', 'IsleStoragePartition', 'IsleStorageVolume', 'IsleNetworkLink')
 
 #: The islemesh mutation lock lives in custom/islemesh_engines (every mutator imports it); every
 #: mutating door here takes it for its WHOLE replace+insert+dedup+receipt sequence (_serialized).
@@ -569,7 +572,7 @@ class IsleMeshAPI(treeObject):
                     self._pop_and_delete(table, key)
                 self._replace_device_rows(
                     _REGISTRY_CLASSES + _FRAGMENT_CLASSES
-                    + _DEVICE_CLASSES, device_name)
+                    + _DEVICE_CLASSES + _PROFILE_CLASSES, device_name)
                 self._receipt(device_name, 'device', b'retire',
                               {'retired': len(doomed)}, is_mock,
                               notes='device retired')
@@ -648,6 +651,16 @@ class IsleMeshAPI(treeObject):
                 UsageStore().ingest(device_name,report.get('facts',{}).get('resources.detail_json',{}))
             except (OSError,ValueError,TypeError,KeyError):
                 pass  # Resource history must not interrupt device membership reports.
+        profile = {}
+        told = report.get('facts', {}) if evidence_json and not is_mock and isinstance(report, dict) else {}
+        if isinstance(told, dict) and ('isle.storage_drives' in told or 'isle.network_links' in told):
+            # Drives, partitions, Docker volumes and network links, as rows (isle storage survey); a fact that
+            # cannot be read leaves the device's rows as they were.
+            try:
+                from islemesh.custom import islemesh_storage_profile as profiles
+                profile = profiles.ingest(self, device_name, told, {name: globals()[name] for name in profiles.CLASSES})
+            except Exception as e:  # noqa: BLE001 - recorded, so the report answers not persisted
+                self._record_failure('storage profile rows not kept: %s: %s' % (type(e).__name__, e))
         uplinks = payload.get('uplinks') or []
         # Capability-only and partial fact reports do not replace topology.
         # An explicit empty array still authoritatively clears the uplinks.
@@ -671,7 +684,7 @@ class IsleMeshAPI(treeObject):
                 measured_at=uplink.get('measured_at', ''),
                 is_mock=is_mock, manager=self.manager))
             kept += 1
-        counts = {'IsleDevice': 1, 'IsleUplink': kept}
+        counts = dict({'IsleDevice': 1, 'IsleUplink': kept}, **profile)
         receipt = self._receipt(
             device_name, 'device',
             json.dumps(payload, sort_keys=True).encode(), counts,
