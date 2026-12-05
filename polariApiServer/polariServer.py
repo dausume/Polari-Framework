@@ -268,6 +268,14 @@ from materialsScience.dft_model_definition import DFTModelDefinition
 from materialsScience.engine_model_seed import (
     SEED_DFT_MODELS, SEED_ENGINE_MODEL_TEMPLATES, SEED_FEM_MODELS,
 )
+# mpe-0 (MULTIPHYSICS_ENGINE_PLAN.md): the physics map - PhysicsInterface rows, the existing engines as tagged cells,
+# and the coverage analysis. orl-0 (OPEN_ROUTES_LOCALIZABILITY_PLAN.md): MaterialNote, notes on a core material.
+from materialsScience.physics_interface import PhysicsInterface
+from materialsScience.physics_interface_seed import physics_seed_pairs
+from materialsScience.material_notes import MaterialNote
+# mpe-2: FieldResultSet, a field result (VTU + manifest) for the viewers (SIM_VISUALIZATION_CONTRACT.md)
+from materialsScience.field_results import FieldResultSet
+from materialsScience.material_notes_seed import SEED_MATERIAL_NOTES
 # Standard material families (sol-gel / geopolymer / alumina / CNT /
 # N-doped CNT) as coherent identities + piecemeal scale rows, with
 # executable levels backed by configured FEM/DFT models (msci-20).
@@ -929,6 +937,7 @@ class polariServer(treeObject):
             FormulationSearchDefinition, FormulationSearchRun,
             FormulationCandidateResult,
             EngineModelTemplate, FEMModelDefinition, DFTModelDefinition,
+            PhysicsInterface, MaterialNote, FieldResultSet,
             MaterialPropertyMeaning,
             MaterialConstituent, MaterialSection, MaterialPropertyValue,
             MaterialPhysicsRequirement, MaterialCoverage,
@@ -3513,6 +3522,10 @@ class polariServer(treeObject):
              SEED_MESO_MODELS),
             ('DFTModelDefinition', DFTModelDefinition,
              SEED_DFT_MODELS + SEED_STANDARD_DFT_MODELS),
+            # mpe-0: the physics map after the engine catalog it tags (cells, coverage analysis + solution).
+            *physics_seed_pairs(),
+            # orl-0: notes on core materials (by material name).
+            ('MaterialNote', MaterialNote, SEED_MATERIAL_NOTES),
             # Topology orchestration (top-1): machines + targets
             # before the definition; the definition before the
             # instances; instances before assignments/edges/

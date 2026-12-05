@@ -118,10 +118,18 @@ def _has_pyscf():
 def _seeds():
     print('\nCatalog seeds\n')
     names = [t['name'] for t in SEED_ENGINE_MODEL_TEMPLATES]
-    check('14 templates cover every ENGINE_REGISTRY entry',
+    # mpe-1: the multiphysics cells (physics_interface_seed) carry the
+    # adapter / closed-form keys; together the two seeds still give
+    # EVERY registry entry a template row.
+    from materialsScience.physics_interface_seed import \
+        SEED_IMPLEMENTATION_CELLS
+    check('14 templates + the multiphysics cells cover every '
+          'ENGINE_REGISTRY entry',
           len(names) == 14 and
-          {t['engine_key'] for t in SEED_ENGINE_MODEL_TEMPLATES}
-          == set(ENGINE_REGISTRY), f'names={names}')
+          ({t['engine_key'] for t in SEED_ENGINE_MODEL_TEMPLATES}
+           | {t['engine_key'] for t in SEED_IMPLEMENTATION_CELLS
+              if t['engine_key']}) == set(ENGINE_REGISTRY),
+          f'names={names}')
     check('every schema entry carries a section',
           all(e.get('section')
               for t in SEED_ENGINE_MODEL_TEMPLATES

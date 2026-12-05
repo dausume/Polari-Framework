@@ -168,6 +168,13 @@ ENGINE_REGISTRY = {
             fit_sigma=bool(inputs.get('fitSigmaToStructure', False))),
 }
 
+# mpe-1 (MULTIPHYSICS_ENGINE_PLAN.md): the multiphysics cells - adapters over existing engines (imported lazily inside
+# each adapter) and the closed-form reference cells. Additive: an existing key is never replaced.
+from materialsScience.multiphysics_adapters import registry_entries as _mpe_entries  # noqa: E402
+_mpe = _mpe_entries()
+assert not set(_mpe) & set(ENGINE_REGISTRY), sorted(set(_mpe) & set(ENGINE_REGISTRY))
+ENGINE_REGISTRY.update(_mpe)
+
 
 def _resolve_structure_input(manager, engine_key, inputs):
     """ssp.* engines are pure (no manager): an EngineComputation row

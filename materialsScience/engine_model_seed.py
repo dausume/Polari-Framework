@@ -846,6 +846,15 @@ for _tpl in SEED_ENGINE_MODEL_TEMPLATES:
     assert _map_keys == _keys, (
         f"{_tpl['name']}: section_map keys != schema keys")
 
+# mpe-0 (MULTIPHYSICS_ENGINE_PLAN §2.4): additive multiphysics tags make
+# the FEM templates cells of the physics x dimension grid. Templates
+# without a tag (DFT, MD, meso, ssp) are not field physics and stay as-is.
+from materialsScience.physics_interface_seed import CELL_TAGS as _CELL_TAGS  # noqa: E402
+for _tpl in SEED_ENGINE_MODEL_TEMPLATES:
+    _tpl.update(_CELL_TAGS.get(_tpl['name'], {}))
+assert set(_CELL_TAGS) <= {_t['name'] for _t in SEED_ENGINE_MODEL_TEMPLATES}, (
+    'CELL_TAGS names a template that is not seeded')
+
 
 SEED_FEM_MODELS = [{
     'name': 'wax-thermal-continuum',

@@ -66,6 +66,15 @@ class EngineModelTemplate(treeObject):
         capability_requirements_json: str = '[]',
         notes: str = '',
         enabled: bool = True,
+        # mpe-0 (MULTIPHYSICS_ENGINE_PLAN §2.4) — additive, optional: a tagged template is one cell of the
+        # physics x dimension grid. Untagged rows (DFT, MD, ...) are unaffected.
+        physics_interface: str = '',           # PhysicsInterface name
+        dimension: str = '',                   # physics_interface.DIMENSIONS
+        tier: str = '',                        # physics_interface.TIERS
+        linearity: str = '',                   # physics_interface.LINEARITY
+        time_mode: str = '',                   # physics_interface.TIME_MODES
+        reference_check_json: str = '{}',      # {"kind": analytic|cross-tier|cross-dimension|measured, "case", "ref"}
+        implementation_ref: str = '',          # module:function when no ENGINE_REGISTRY key yet (catalog-only)
         manager=None,
     ):
         self.name = name
@@ -80,3 +89,10 @@ class EngineModelTemplate(treeObject):
         self.capability_requirements_json = capability_requirements_json
         self.notes = notes
         self.enabled = enabled
+        self.physics_interface = physics_interface
+        self.dimension = dimension
+        self.tier = tier
+        self.linearity = linearity
+        self.time_mode = time_mode
+        self.reference_check_json = reference_check_json
+        self.implementation_ref = implementation_ref
