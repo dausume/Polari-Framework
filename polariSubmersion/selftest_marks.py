@@ -9,7 +9,7 @@ Made-up modules only (a temporary modules folder), so the result does not depend
 Pinned:
   - unmarked modules block turning submersion on, by name; so does a wrong word in a manifest;
   - a module the core requires cannot be submersible; a constant module cannot require a submersible one;
-  - the mark command writes the manifest, refuses the two cases above, and can take a mark off again;
+  - the constant / submersible / unmark commands write the manifest, refuse the two cases above, and can take a mark off again;
   - an isle holds the submersible modules it names, what those require, and every constant module;
   - a change is owed to every other isle that holds the class; a class no module claims is the core's (all isles);
   - a class only one isle holds is not followed at all;
@@ -93,20 +93,22 @@ def test_marks(tmp):
     check('the two right words and no word are not', not any('submersion' in p for mark in K.MARKS + (None,) for p in M.validate(
         dict(M.load('gears'), app=dict({'kind': 'polari-app', 'agentTier': 'member'}, **({'submersion': mark} if mark else {}))))))
 
-    code, out = command('mark', 'submersible', 'core_res')
+    code, out = command('submersible', 'core_res')
     check('a module the core requires cannot be marked submersible', code == 1 and 'required by the core' in out and not K.mark_of(M.load('core_res')), out)
-    code, out = command('mark', 'constant', 'core_res', 'people', 'gears')
+    code, out = command('constant', 'core_res', 'people', 'gears')
     check('marking writes the manifest', code == 0 and [K.mark_of(M.load(p)) for p in ('core_res', 'people', 'gears')] == ['constant'] * 3, out)
-    code, out = command('mark', 'submersible', 'shapes')
+    code, out = command('submersible', 'shapes')
     check('a module a constant one requires cannot be marked submersible', code == 1 and 'gears' in out and not K.mark_of(M.load('shapes')), out)
-    code, out = command('mark', 'none', 'gears')
+    code, out = command('unmark', 'gears')
     check('a mark can be taken off', code == 0 and 'submersion' not in M.load('gears')['app'], out)
-    code, out = command('mark', 'submersible', 'shapes', 'farm', 'town')
+    code, out = command('submersible', 'shapes', 'farm', 'town')
     check('then it can be', code == 0 and K.mark_of(M.load('shapes')) == 'submersible', out)
-    code, out = command('mark', 'constant', 'gears')
+    code, out = command('constant', 'gears')
     check('a constant module cannot require a submersible one', code == 1 and 'cannot require' in out and not K.mark_of(M.load('gears')), out)
-    code, out = command('mark', 'submersible', 'gears', 'nothere')
+    code, out = command('submersible', 'gears', 'nothere')
     check('an unknown module is refused, the known one is marked', code == 1 and 'nothere is not a module' in out and K.mark_of(M.load('gears')) == 'submersible')
+    check('the word alone, or the old two-word form, changes nothing', command('constant')[0] == 2 and command('mark', 'constant', 'gears')[0] == 2
+          and K.mark_of(M.load('gears')) == 'submersible')
     marks = K.survey(M.all_manifests())
     check('the survey: two constant, four submersible, none unmarked',
           (marks['constant'], marks['submersible'], marks['unmarked']) == (['core_res', 'people'], ['farm', 'gears', 'shapes', 'town'], []), str(marks))

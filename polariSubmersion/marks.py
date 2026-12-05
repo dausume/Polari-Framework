@@ -23,7 +23,9 @@ POLARI_ISLE_SETS: JSON {"main": [...], "<isle>": [...]}.
 Run from polari-framework/ (or `pol modules submersion ...`):
   PYTHONPATH=.:modules python3 -m polariSubmersion.marks list
   PYTHONPATH=.:modules python3 -m polariSubmersion.marks check
-  PYTHONPATH=.:modules python3 -m polariSubmersion.marks mark submersible|constant|none <module>...
+  PYTHONPATH=.:modules python3 -m polariSubmersion.marks constant <module>...
+  PYTHONPATH=.:modules python3 -m polariSubmersion.marks submersible <module>...
+  PYTHONPATH=.:modules python3 -m polariSubmersion.marks unmark <module>...
   PYTHONPATH=.:modules python3 -m polariSubmersion.marks sets '{"main": [], "x": ["gears"]}'
 """
 import json
@@ -228,25 +230,26 @@ def _cmd_check(_args):
     return 1 if found else 0
 
 
-def _cmd_mark(args):
-    if len(args) < 2 or args[0] not in MARKS + ('none',):
-        print('usage: mark submersible|constant|none <module>...')
+def _cmd_mark(mark, args):
+    """`constant a b c`, `submersible a b c`, `unmark a b c`: the word, then the list of modules it goes on."""
+    if not args:
+        print('usage: %s <module>...' % (mark or 'unmark'))
         return 2
     M, manifests = _load()
-    mark, failed = args[0], 0
-    for pkg in args[1:]:
-        why = mark_refusal(pkg, mark, manifests) if mark != 'none' else ('' if pkg in manifests else f'{pkg} is not a module here')
+    failed = 0
+    for pkg in args:
+        why = mark_refusal(pkg, mark, manifests) if mark else ('' if pkg in manifests else f'{pkg} is not a module here')
         if why:
             print('REFUSED: ' + why)
             failed = 1
             continue
         app = manifests[pkg].setdefault('app', {})
-        if mark == 'none':
+        if not mark:
             app.pop('submersion', None)
         else:
             app['submersion'] = mark
         M.write(pkg, manifests[pkg])
-        print('%s: %s' % (pkg, 'unmarked' if mark == 'none' else mark))
+        print('%s: %s' % (pkg, mark or 'unmarked'))
     return failed
 
 
@@ -275,9 +278,10 @@ def _cmd_sets(args):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    commands = {'list': _cmd_list, 'check': _cmd_check, 'mark': _cmd_mark, 'sets': _cmd_sets}
+    commands = {'list': _cmd_list, 'check': _cmd_check, 'sets': _cmd_sets, 'unmark': lambda a: _cmd_mark('', a)}
+    commands.update({word: (lambda a, word=word: _cmd_mark(word, a)) for word in MARKS})
     if not argv or argv[0] not in commands:
-        print('usage: python3 -m polariSubmersion.marks list | check | mark submersible|constant|none <module>... | sets [<json>]')
+        print('usage: python3 -m polariSubmersion.marks list | check | constant <module>... | submersible <module>... | unmark <module>... | sets [<json>]')
         return 2
     return commands[argv[0]](argv[1:])
 
