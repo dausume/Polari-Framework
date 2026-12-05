@@ -93,12 +93,19 @@ class managedDatabase(managedFile):
 
     @property
     def isleLedger(self):
-        """Submersible isles (isle_ledger.py): the change record, or None (the default: POLARI_ISLE_NAME unset, and
-        every save is byte for byte what it was)."""
+        """Submersible isles (polariSubmersion/ledger.py): the change record, or None (the default: POLARI_ISLE_NAME
+        unset, and every save is byte for byte what it was).  With the name set but the marks incomplete it raises
+        Refused, every time: nothing is saved on an isle that is only half turned on."""
         if '_isleLedger' not in self.__dict__:
-            from polariDBmanagement.isle_ledger import Ledger
-            self.__dict__['_isleLedger'] = Ledger.from_env()
-        return self.__dict__['_isleLedger']
+            from polariSubmersion.ledger import Ledger, Refused
+            try:
+                self.__dict__['_isleLedger'] = Ledger.from_env()
+            except Refused as e:
+                self.__dict__['_isleLedger'] = e
+        ledger = self.__dict__['_isleLedger']
+        if isinstance(ledger, Exception):
+            raise ledger
+        return ledger
 
     def _trackedBy(self, className):
         ledger = self.isleLedger
@@ -163,15 +170,15 @@ class managedDatabase(managedFile):
         # Get actual table columns from the DB schema
         dbConnection = self.adapter.connect()
         dbCursor = dbConnection.cursor()
-        ledger = self._trackedBy(className)
-        if ledger is not None:
-            from polariDBmanagement.isle_ledger import Refused
-            try:
+        from polariSubmersion.ledger import Refused
+        try:
+            ledger = self._trackedBy(className)
+            if ledger is not None:
                 ledger.ensure(dbConnection, self.adapter, className)
-            except Refused as e:
-                print(f'[DB-Save] REFUSED {className}: {e}', flush=True)
-                dbConnection.close()
-                return False
+        except Refused as e:
+            print(f'[DB-Save] REFUSED {className}: {e}', flush=True)
+            dbConnection.close()
+            return False
         tableColumns = self.adapter.tableColumns(dbConnection, className)
         if _db_log_verbose():
             print(f'[DB-Save] Table columns for {className}: {tableColumns}', flush=True)

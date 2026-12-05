@@ -1,4 +1,4 @@
-"""selftest_isle_ledger - submersible isles sub-1 + sub-2: row identity, row version, the change record and the
+"""selftest_ledger - submersible isles sub-1 + sub-2: row identity, row version, the change record and the
 submersion stack, through the real managedDB save paths on real SQLite files.
 
 Three isles (main, x, y) start from one database.  Each is surfaced in turn: it takes what it is owed, its app saves
@@ -14,7 +14,7 @@ rows (single-row save and whole-class batch), and its changes go to the stack.  
     never applied silently;
   - an untracked class and a class without an id.
 
-Run:  PYTHONPATH=.:modules python3 polariDBmanagement/selftest_isle_ledger.py
+Run:  PYTHONPATH=.:modules python3 polariSubmersion/selftest_ledger.py
 """
 import itertools
 import os
@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from polariDBmanagement.managedDB import managedDatabase as managedDB
 from polariDBmanagement.sqlite_adapter import SqliteAdapter
-from polariDBmanagement import isle_ledger as L
+from polariSubmersion import ledger as L
 
 PASS = FAIL = 0
 ISLES = ('main', 'x', 'y')
@@ -138,9 +138,17 @@ def test_off_by_default(tmp):
     check('the managedDB property reads it as off', db.isleLedger is None)
     db.saveInstanceInDB(Widget('w1', 'one', 'L'))
     check('a save adds no column and no change record', list(rows(db)[0]) == ['id', 'name', 'size'] and not deltas(db))
-    env = {'POLARI_ISLE_NAME': 'x', 'POLARI_ISLE_TRACKED': 'Widget, Gadget', 'POLARI_ISLE_OWED': '{"Widget": ["main", "x"]}'}
-    led = L.Ledger.from_env(env)
-    check('from the environment: tracked classes and owed-to map', led.tracked == {'Widget', 'Gadget'} and led.owed('Widget') == ['main'])
+    try:
+        L.Ledger.from_env({'POLARI_ISLE_NAME': 'x', 'POLARI_ISLE_TRACKED': 'Widget', 'POLARI_ISLE_OWED': '{"Widget": ["main"]}'}, {})
+        ok = False
+    except L.Refused:
+        ok = True
+    check('a name alone turns nothing on, and classes cannot be named by hand (selftest_marks has the rest)', ok)
+    led = L.Ledger('x', ['Widget', 'Gadget'], {'Widget': ['main', 'x']})
+    fn = L.Ledger('x', lambda c: c == 'Widget', lambda c: ['main', 'x', 'y'])
+    check('tracked classes and owed-to lists, given as collections or as functions',
+          led.tracks('Gadget') and not led.tracks('Other') and led.owed('Widget') == ['main']
+          and fn.tracks('Widget') and not fn.tracks('Gadget') and fn.owed('Widget') == ['main', 'y'])
     for bad in ('base', 'a/b', ' '):
         try:
             L.Ledger(bad, [], {}); ok = False

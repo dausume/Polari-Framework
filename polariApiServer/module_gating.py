@@ -35,6 +35,8 @@ CORE_PACKAGES = frozenset({
     # mlb: the module system itself (loading, gating, boot records)
     # must register everywhere — you can't lazily boot the lazy-boot.
     'moduleService',
+    # sub: submersible isles are custom code in the core (ruling S6, 2026-12-04)
+    'polariSubmersion',
 })
 
 # Opt-in packages NEVER ride the unset-knob monolithic default (acct-0:

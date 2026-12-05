@@ -1,5 +1,5 @@
 """
-@module polariDBmanagement.isle_ledger
+@module polariSubmersion.ledger
 
 Submersible isles, steps sub-1 and sub-2 (AI-Notes/plans/SUBMERSIBLE_ISLES_PLAN.md, sections 5.1 to 5.4).
 
@@ -23,9 +23,9 @@ The change record (sub-2):
   Nothing is applied silently: a delta whose base version is not the version the target row holds (or whose row the
   target does not hold) is HELD, with every later delta to the same row, and reported.
 
-Off unless POLARI_ISLE_NAME is set: then managedDB behaves byte for byte as before.  Until sub-3 derives them from the
-module marks and manifests, the tracked classes and owed-to map come from POLARI_ISLE_TRACKED (comma list) and
-POLARI_ISLE_OWED (JSON {class: [isle, ...]}).
+Off unless POLARI_ISLE_NAME is set: then managedDB behaves byte for byte as before.  When it is set, the tracked
+classes and the owed-to lists come from the module marks and manifests (polariSubmersion/marks.py, sub-3); there is
+no way to name them by hand, so submersion cannot be turned on around the marks.
 """
 from datetime import datetime, timezone
 import json
@@ -73,34 +73,35 @@ def _rows(cur):
     return [dict(zip(names, r)) for r in cur.fetchall()]
 
 
+def isle_name(isle):
+    """An isle name is a plain word: it is the first half of a row key."""
+    if not isinstance(isle, str) or not isle.strip() or '/' in isle or isle.strip() == BASE:
+        raise Refused(f"an isle name is a plain word, not '{isle}'")
+    return isle.strip()
+
+
 class Ledger:
-    """The write side, inside the surfaced isle's instance."""
+    """The write side, inside the surfaced isle's instance.  `tracked` and `owed_to` are each a collection or a
+    function of the class name (marks.IsleSets gives functions, the selftest gives collections)."""
 
     def __init__(self, isle, tracked, owed_to, cause=''):
-        if not isinstance(isle, str) or not isle.strip() or '/' in isle or isle == BASE:
-            raise Refused(f"an isle name is a plain word, not '{isle}'")
-        self.isle = isle.strip()
-        self.tracked = set(tracked or ())
+        self.isle = isle_name(isle)
+        self._tracks = tracked if callable(tracked) else set(tracked or ()).__contains__
         self._owed = owed_to if callable(owed_to) else (lambda c, m=dict(owed_to or {}): m.get(c, ()))
         self.cause = cause
 
     @classmethod
-    def from_env(cls, env=None):
+    def from_env(cls, env=None, manifests=None):
+        """None when POLARI_ISLE_NAME is unset.  Otherwise the ledger the marks allow, or Refused."""
         env = os.environ if env is None else env
         isle = (env.get('POLARI_ISLE_NAME') or '').strip()
         if not isle:
             return None
-        tracked = [c.strip() for c in (env.get('POLARI_ISLE_TRACKED') or '').split(',') if c.strip()]
-        try:
-            owed = json.loads(env.get('POLARI_ISLE_OWED') or '{}')
-        except ValueError:
-            raise Refused('POLARI_ISLE_OWED is not JSON')
-        if not isinstance(owed, dict):
-            raise Refused('POLARI_ISLE_OWED is not a JSON object')
-        return cls(isle, tracked, owed, cause=(env.get('POLARI_ISLE_CAUSE') or ''))
+        from polariSubmersion.marks import IsleSets
+        return IsleSets.from_env(env, manifests).ledger(isle, cause=(env.get('POLARI_ISLE_CAUSE') or ''))
 
     def tracks(self, className):
-        return className in self.tracked
+        return bool(self._tracks(className))
 
     def owed(self, className):
         return sorted({i for i in self._owed(className) or () if isinstance(i, str) and i and i != self.isle})
