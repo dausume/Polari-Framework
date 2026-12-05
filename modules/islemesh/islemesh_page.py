@@ -151,3 +151,35 @@ SEED_ISLEMESH_PAGE_DISPLAYS += [
             ], min_height=240),
         ]),
 ]
+
+# Isle storage (2026-12-04): every device's drives with what connects them and how fast they read
+# (`sudo isle storage drive measure`), their partitions, the Docker volumes each holds by app, and the network
+# links; filled from each device's report (custom/islemesh_storage_profile.py). The ground for placing data.
+SEED_ISLEMESH_PAGE_DISPLAYS += [
+    _page(
+        'isle-storage', 'isle-storage',
+        'Isle storage: every drive of every device with its link (SATA, USB, PCIe), the ceiling that link '
+        'allows and the speeds measured on it; drives that share one USB connection; every partition with its '
+        'roles and free space; the Docker volumes each partition holds, by app; and the network links between '
+        'devices. As each device last reported it (isle storage survey --isle).',
+        'IsleStorageDrive',
+        [
+            _row(0, [
+                _table('isle-storage-drives', 0, 12, 'Drives', 'IsleStorageDrive',
+                       columns='device_name,drive_name,model,medium,size_bytes,free_bytes,bus,link_rate,'
+                               'link_ceiling_mbps,shared_link,sequential_start_mbps,sequential_middle_mbps,'
+                               'sequential_end_mbps,random_reads_per_second,limited_by,measured_at'),
+            ]),
+            _row(1, [
+                _table('isle-storage-partitions', 0, 7, 'Partitions', 'IsleStoragePartition',
+                       columns='device_name,partition_name,filesystem,size_bytes,available_bytes,roles,'
+                               'role_state,volume_bytes,system'),
+                _table('isle-storage-network', 1, 5, 'Network links', 'IsleNetworkLink',
+                       columns='device_name,interface,kind,speed_mbps,ceiling_mbps,carries_isle'),
+            ]),
+            _row(2, [
+                _table('isle-storage-volumes', 0, 12, 'Docker volumes', 'IsleStorageVolume',
+                       columns='device_name,app,volume_name,size_bytes,in_use,partition'),
+            ]),
+        ]),
+]

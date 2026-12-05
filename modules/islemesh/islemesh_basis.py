@@ -40,3 +40,7 @@ from islemesh.objects.islemesh.IsleIngestReceipt import IsleIngestReceipt  # noq
 from islemesh.objects.islemesh.IsleStoragePlacementView import IsleStoragePlacementView  # noqa: F401
 from islemesh.objects.islemesh.IsleStorageReceipt import IsleStorageReceipt  # noqa: F401
 from islemesh.objects.islemesh.IsleStorageWitness import IsleStorageWitness  # noqa: F401
+from islemesh.objects.islemesh.IsleNetworkLink import IsleNetworkLink  # noqa: F401
+from islemesh.objects.islemesh.IsleStorageDrive import IsleStorageDrive  # noqa: F401
+from islemesh.objects.islemesh.IsleStoragePartition import IsleStoragePartition  # noqa: F401
+from islemesh.objects.islemesh.IsleStorageVolume import IsleStorageVolume  # noqa: F401

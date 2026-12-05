@@ -1191,6 +1191,8 @@ class polariServer(treeObject):
             MeshAppRealization, IsleProtocolPermit, IsleEngine,
             IsleCatalogEntry, IsleIngestReceipt,
             IsleStoragePlacementView, IsleStorageReceipt, IsleStorageWitness,
+            # each device's drives (link + measured speed), partitions, Docker volumes and network links
+            IsleStorageDrive, IsleStoragePartition, IsleStorageVolume, IsleNetworkLink,
             # vpn (vpn-1): the isle-vpn mirror + proposal inbox.
             *(VPN_CLASSES or []),
             # mqtt-1: brokers / topic bindings / message ledger.
@@ -1469,6 +1471,9 @@ class polariServer(treeObject):
             FirmwareRunState,
             # ucd-1: the uno-button-clock demo's own derived ledger row (SimRigTempDerived's sibling)
             ButtonClockDerived,
+            # cb-1 / cb-2 (COMPONENT_BINDING_PLAN.md): schematic components (+ ports, parts) and the rough HardwareFeature row, a prototype
+            SchematicComponent, SchematicComponentPort, SchematicComponentPart, HardwareFeature,
+            SchematicComponentCheck,   # cb-3: the schematic solver's decisions
             # ucd-2: the UNO core demo's own readiness row — one per composed part + the composition's weakest-link status
             DemoReadiness,
             # mxc-1/2/4 (MECH_FREECAD_INTERCHANGE_PLAN): mech's catalogue, materials, assemblies and motion rows, its
