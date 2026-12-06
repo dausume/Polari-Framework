@@ -1,0 +1,130 @@
+{
+ "schema": "polari-app/1",
+ "id": "electronics",
+ "package": "electronics",
+ "title": "Electronics bench",
+ "description": "The Electronics bench as one app, as data (ea-1): one manifest that names the modules the bench is made of (boards, C firmware, instruments, hardware no-code, PCB, fault scenarios, proofs, the light test) and the six engine workers they run on as catalog tiles. It adds no objects and no compute of its own: the app is the manifest, its pieces are the modules it requires.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": null,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "hardware",
+  "subcategories": [
+   "chip-simulation"
+  ],
+  "tags": [
+   "electronics",
+   "bench",
+   "boards",
+   "firmware",
+   "instruments",
+   "pcb"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "board",
+   "cmod",
+   "electrodevice",
+   "firmwarefaults",
+   "grpcbridge",
+   "hwdigital",
+   "hwmap",
+   "hwnocode",
+   "instruments",
+   "mathproofs",
+   "pcb",
+   "scoring",
+   "uno_core_demo"
+  ],
+  "libraries": [],
+  "engines": [
+   {
+    "name": "board",
+    "kind": "worker",
+    "tile": "board-engines",
+    "placement": "any-member",
+    "note": "AVR compile, the board twins and their runs (board, cmod, firmwarefaults, hwnocode)"
+   },
+   {
+    "name": "scope",
+    "kind": "worker",
+    "tile": "scope-engines",
+    "placement": "any-member",
+    "note": "oscilloscope and meter emulation and capture (instruments)"
+   },
+   {
+    "name": "formal",
+    "kind": "worker",
+    "tile": "formal-engines",
+    "placement": "any-member",
+    "note": "proofs over firmware (mathproofs, firmwarefaults)"
+   },
+   {
+    "name": "esp",
+    "kind": "worker",
+    "tile": "esp-engines",
+    "placement": "any-member",
+    "note": "the ESP32 toolchain and its emulator (board)"
+   },
+   {
+    "name": "pcb",
+    "kind": "worker",
+    "tile": "pcb-engines",
+    "placement": "any-member",
+    "note": "KiCad checks and exports (pcb)"
+   },
+   {
+    "name": "bridge",
+    "kind": "worker",
+    "tile": "bridge-engines",
+    "placement": "with-usb-boards",
+    "note": "the link to a real board over USB (grpcbridge, uno_core_demo)"
+   }
+  ]
+ },
+ "files": {
+  "selftests": [
+   "electronics_selftest"
+  ]
+ },
+ "classes": [],
+ "imports": [],
+ "endpoints": null,
+ "seedPairs": null,
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "electronics_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

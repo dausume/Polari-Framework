@@ -435,19 +435,20 @@ def resolve_app_placement(app_name, modules_needed, instances):
                 return (-len(mods & set(modules_needed)),
                         len(mods))
             best = sorted(deployed, key=score)[0].get('name', '')
-        for m in missing:
-            if best:
-                plan.append({
-                    'action': 'add-module', 'module': m,
-                    'target': best,
-                    'cmd': 'isle polari module add %s --to %s'
-                           % (m, best)})
-            else:
-                plan.append({
-                    'action': 'deploy-instance', 'module': m,
-                    'target': '(new)',
-                    'cmd': 'isle polari instance deploy --modules %s'
-                           % m})
+        for m in (missing if best else ()):
+            plan.append({
+                'action': 'add-module', 'module': m,
+                'target': best,
+                'cmd': 'isle polari module add %s --to %s'
+                       % (m, best)})
+        if not best:
+            # no instance to add to: ONE new instance that carries all of
+            # them (the verb takes the list), never an instance per module
+            plan.append({
+                'action': 'deploy-instance', 'module': ', '.join(missing),
+                'modules': list(missing), 'target': '(new)',
+                'cmd': 'isle polari instance deploy --modules %s'
+                       % ','.join(missing)})
     return {
         'app': app_name,
         'modules_needed': list(modules_needed),

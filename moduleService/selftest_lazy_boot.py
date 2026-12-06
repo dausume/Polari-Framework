@@ -246,6 +246,8 @@ def test_admission_worker():
             ('restore', frozenset(only_tables or ()))),
         persistTree=lambda: calls.append(('persist',)),
     )
+    from polariApiServer.lazy_boot import apps_as_data_enabled
+    data_apps = apps_as_data_enabled()
     worker = AdmissionWorker(manager)
     worker.run()  # run() must swallow nothing silently — statuses tell
 
@@ -254,7 +256,14 @@ def test_admission_worker():
     check('feature modules planned (core class excluded)',
           set(m for m in mods
               if mods[m]['status'] != 'disabled')
-          == {'scoring', 'plant_morphology', 'aquaponics'})
+          == {'scoring', 'plant_morphology', 'aquaponics'} | data_apps)
+    check('an app as data (a manifest, no class) is admitted although '
+          'the class list never shows it',
+          'electronics' in data_apps and 'electronics' in mods)
+    check('with nothing to load it still waits on its modules: one of '
+          'them failed, so it is BLOCKED and says which',
+          mods['electronics']['status'] == 'blocked'
+          and 'scoring' in mods['electronics']['error'])
     check('warm-restore of feature tables deferred at jumpstart',
           ('jumpstart', frozenset({'ScoreTerm', 'PlantDefinition',
                                    'PotDefinition'})) in calls)

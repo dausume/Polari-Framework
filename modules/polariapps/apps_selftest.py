@@ -71,9 +71,9 @@ if __name__ == '__main__':
           'sep-4 engine tiles + the ai-4 linkage apps)',
           sorted(s['name'] for s in use_case_apps)
           == ['ai-assistant-reasoning', 'ai-voice',
-              'dmv-policy-analysis', 'engine-cad', 'engine-msci',
-              'judicial-lean', 'nutrition-planner', 'uno_core_demo',
-              'wax-print-shop'])
+              'dmv-policy-analysis', 'electronics', 'engine-cad',
+              'engine-msci', 'judicial-lean', 'nutrition-planner',
+              'uno_core_demo', 'wax-print-shop'])
     check('eleven discipline apps seeded (nav-1 + mtg-3 collaboration '
           '+ ret-1b archipelago + the Hardware App home, 2026-10-11)',
           sorted(s['name'] for s in discipline_apps)
@@ -257,10 +257,10 @@ if __name__ == '__main__':
     reqs = {'composition': ['mathshapes']}
     result = apps_nav(navmgr, feature_check=gate, requires_map=reqs)
     napps = {a['name']: a for a in result['apps']}
-    check('nav payload covers all 20 apps (14 + sep-4 engine '
-          'tiles + ai-4 linkage apps + the Hardware App home), gating readable',
+    check('nav payload covers all 21 apps (14 + sep-4 engine '
+          'tiles + ai-4 linkage apps + the Hardware App home + the Electronics bench), gating readable',
           result['ok'] and result['gatingReadable']
-          and len(napps) == 20)
+          and len(napps) == 21)
     check('discipline apps sort before use-case apps',
           [a['discipline'] != '' for a in result['apps']].index(False)
           == 11)

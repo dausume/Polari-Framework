@@ -636,6 +636,14 @@ def main():
     rp3 = resolve_app_placement('fresh', ['x'], [])
     check('appplan: no instances → deploy-instance plan',
           rp3['plan'][0]['action'] == 'deploy-instance')
+    rp4 = resolve_app_placement('fresh', ['x', 'y', 'z'], [])
+    check('appplan: no instances, several modules → ONE new instance '
+          'that carries them all',
+          len(rp4['plan']) == 1
+          and rp4['plan'][0]['modules'] == ['x', 'y', 'z']
+          and rp4['plan'][0]['cmd']
+          == 'isle polari instance deploy --modules x,y,z',
+          str(rp4['plan']))
 
     # ---- network resource ledger (scale-without-collision) ----------
     from islemesh.custom.islemesh_netledger import (

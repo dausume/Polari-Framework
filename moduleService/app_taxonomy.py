@@ -114,6 +114,8 @@ DEFAULTS = {
     'hardwareapps': ('polari', ['platform-operations', 'network-devices'], ['hardware apps', 'kvm']),
     # ucd-2: the UNO core demo — a Hardware Bridge App (the manifest's own category/tags win; this is the fallback)
     'uno_core_demo': ('hardware', [], ['uno', 'firmware', 'bridge', 'demo']),
+    # ea-1: the Electronics bench as one app, as data (the manifest's own category/tags win; this is the fallback)
+    'electronics': ('hardware', ['chip-simulation'], ['electronics', 'bench', 'boards', 'firmware', 'instruments', 'pcb']),
     'islemesh': ('polari', ['platform-operations', 'isle-guests'], ['isle', 'mesh']),
     'vpn': ('network', ['vpn-links'], ['wireguard', 'vpn']),
     'reticulum': ('network', ['mesh-radio', 'network-devices'], ['reticulum', 'lora', 'mesh']),

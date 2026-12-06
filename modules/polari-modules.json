@@ -726,6 +726,29 @@
    "tier": "optional",
    "description": "The light test: the simplest proof that data and signals travel in both directions between a Polari screen and a board. One light on an Arduino UNO can be switched from a Polari screen and from the pushbutton on the board; every change of the light is reported back up as one small record (LightState), so the screen's indicator always follows. This module composes the test's parts by manifest \u2014 the firmware (uno-light), the serial link, the cross-domain solution that ties them together and the two Purposes (the screen switches the light, the button switches it) \u2014 and works out each part's readiness from the rows themselves, never from a typed-in claim."
   },
+  "electronics": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/electronics",
+   "repo": "",
+   "requires": [
+    "board",
+    "cmod",
+    "instruments",
+    "hwnocode",
+    "electrodevice",
+    "hwdigital",
+    "grpcbridge",
+    "pcb",
+    "firmwarefaults",
+    "scoring",
+    "hwmap",
+    "mathproofs",
+    "uno_core_demo"
+   ],
+   "tier": "optional",
+   "description": "The Electronics bench as one app, as data (ea-1): one manifest that names the modules the bench is made of (boards, C firmware, instruments, hardware no-code, PCB, fault scenarios, proofs, the light test) and the six engine workers they run on as catalog tiles. It adds no objects and no compute of its own: the app is the manifest, its pieces are the modules it requires."
+  },
   "video": {
    "kind": "official",
    "downloaded": true,

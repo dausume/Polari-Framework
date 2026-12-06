@@ -62,6 +62,24 @@ def is_core_module(name):
     return name in CORE_PACKAGES
 
 
+def apps_as_data_enabled():
+    """Feature modules that are an app as data and nothing else (the manifest names no class - ea-1: `electronics`),
+    where this instance's gate admits them. They have nothing to load, so the class list never shows them; without
+    this the health view would call an enabled module "not enabled"."""
+    out = set()
+    try:
+        from moduleService.manifests import load
+        from moduleService.module_loading import FEATURE_MODULES
+        from polariApiServer.module_gating import module_enabled
+        for m in FEATURE_MODULES:
+            manifest = load(m)
+            if manifest is not None and not manifest.get('classes') and module_enabled(m):
+                out.add(m)
+    except Exception as exc:   # the boot goes on without them; say so
+        print('[LazyBoot] apps as data not listed: %s: %s' % (type(exc).__name__, exc), flush=True)
+    return out
+
+
 #: Lifecycle states a module moves through during admission.
 LIFECYCLE = ('pending', 'loading', 'online', 'failed', 'blocked',
              'disabled')
@@ -375,7 +393,7 @@ class AdmissionWorker:
             m = top_module(cls)
             if not is_core_module(m):
                 mods.add(m)
-        return mods
+        return mods | apps_as_data_enabled()
 
     def class_names_for(self, modules):
         return {cls.__name__ for cls in self.polServer.defClassList

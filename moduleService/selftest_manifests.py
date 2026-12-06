@@ -105,6 +105,93 @@ def worker_contract(pkgs):
     check('ea-0: hand-set worker engines survive regeneration', M.worker_engines(fresh) == [good], str(fresh['requires']))
 
 
+def seeds_of_a_module_not_carried():
+    """A module may seed rows of ANOTHER module's class (board's pin-view shapes are mathshapes rows). On an instance
+    that does not carry that module the seed step skips them, so health must not call the seeding module degraded."""
+    import os
+    import sys
+    import types
+    from moduleService.module_registrar import ModuleRegistrar
+    own = type('OwnRow', (), {'__module__': 'board.board_basis'})
+    other = type('ShapeRow', (), {'__module__': 'mathshapes.shape_basis'})
+    probe = types.ModuleType('seedprobe_fixture')
+    probe.PAIRS = [('OwnRow', own, [{'name': 'a'}, {'name': 'b'}]), ('ShapeRow', other, [{'name': 's1'}])]
+    sys.modules['seedprobe_fixture'] = probe
+    srv = types.SimpleNamespace(
+        manager=types.SimpleNamespace(objectTypingDict={}, objectTables={'OwnRow': {'1': types.SimpleNamespace(name='a'),
+                                                                                    '2': types.SimpleNamespace(name='b')}}),
+        falconServer=types.SimpleNamespace(_router=types.SimpleNamespace(_roots=[])))
+    before = os.environ.get('POLARI_MODULES')
+
+    def verify(knob):
+        if knob is None:
+            os.environ.pop('POLARI_MODULES', None)
+        else:
+            os.environ['POLARI_MODULES'] = knob
+        reg = ModuleRegistrar(srv)
+        reg._row('seedprobe')['expected'] = {'seeds': {'ref': 'seedprobe_fixture:PAIRS'}}
+        return reg.verify('seedprobe')
+    try:
+        out = verify('board')
+        check('registrar: rows of a class whose module this instance does not carry are not owed, and are named',
+              out['state'] == 'online' and out['confirmed'].get('seeds') == {'count': 2, 'of': 2, 'notCarriedHere': ['ShapeRow']}
+              and not out['missing'].get('seeds'), str({k: out.get(k) for k in ('state', 'confirmed', 'missing')}))
+        out = verify('board,mathshapes')
+        check('registrar: with that module carried, its missing row is still called missing',
+              out['state'] == 'degraded' and out['missing'].get('seeds') == ['ShapeRow:s1'], str({k: out.get(k) for k in ('state', 'missing')}))
+        out = verify(None)
+        check('registrar: with no module list (every module carried) nothing is skipped',
+              out['state'] == 'degraded' and out['missing'].get('seeds') == ['ShapeRow:s1'], str({k: out.get(k) for k in ('state', 'missing')}))
+    finally:
+        sys.modules.pop('seedprobe_fixture', None)
+        if before is None:
+            os.environ.pop('POLARI_MODULES', None)
+        else:
+            os.environ['POLARI_MODULES'] = before
+
+
+def an_app_as_data_needs_its_modules():
+    """A module that is an app as data (its manifest names no class) is made of the modules it requires: health owes
+    them, names the ones this instance does not carry, and asks it of no module that has classes of its own."""
+    import os
+    import types
+    from moduleService.module_registrar import ModuleRegistrar, expected_from_manifest
+    app = {'classes': [], 'requires': {'modules': ['board', 'pcb']}}
+    exp = expected_from_manifest('appprobe', app, '.')
+    check('registrar: an app as data owes the modules it requires', exp.get('modules') == {'names': ['board', 'pcb']}, str(exp.get('modules')))
+    check('registrar: a module with classes of its own does not (its requires stay a load order)',
+          'modules' not in expected_from_manifest('withclasses', dict(app, classes=['Row']), '.'))
+    srv = types.SimpleNamespace(manager=types.SimpleNamespace(objectTypingDict={}, objectTables={}),
+                                falconServer=types.SimpleNamespace(_router=types.SimpleNamespace(_roots=[])))
+    before = os.environ.get('POLARI_MODULES')
+
+    def verify(knob, switched_off=()):
+        if knob is None:
+            os.environ.pop('POLARI_MODULES', None)
+        else:
+            os.environ['POLARI_MODULES'] = knob
+        reg = ModuleRegistrar(srv)
+        for m in switched_off:
+            reg.disabled(m, 'not enabled on this instance')
+        reg._row('appprobe')['expected'] = {'modules': exp['modules']}
+        return reg.verify('appprobe')
+    try:
+        out = verify('appprobe,board,pcb')
+        check('registrar: with every one carried the app is online', out['state'] == 'online' and out['confirmed'].get('modules') == {'count': 2, 'of': 2},
+              str({k: out.get(k) for k in ('state', 'confirmed', 'missing')}))
+        out = verify('appprobe,board')
+        check('registrar: one not carried: not online, and the module is named',
+              out['state'] == 'degraded' and out['missing'].get('modules') == ['pcb'] and 'modules (pcb)' in out['error'],
+              str({k: out.get(k) for k in ('state', 'missing', 'error')}))
+        out = verify(None, switched_off=('pcb',))
+        check('registrar: a module the instance has switched off counts as not carried', out['state'] == 'degraded' and out['missing'].get('modules') == ['pcb'])
+    finally:
+        if before is None:
+            os.environ.pop('POLARI_MODULES', None)
+        else:
+            os.environ['POLARI_MODULES'] = before
+
+
 def main():
     pkgs = M.all_packages()
     check('modules discovered', len(pkgs) >= 40, str(len(pkgs)))
@@ -148,6 +235,8 @@ def main():
     ids = [M.load(p)['id'] for p in pkgs if M.load(p)]
     check('module ids are unique and match directory or registry', len(ids) == len(set(ids)))
     worker_contract(pkgs)
+    seeds_of_a_module_not_carried()
+    an_app_as_data_needs_its_modules()
     print('\n%d/%d checks passed' % (passed, total))
     return 0 if passed == total else 1
 
