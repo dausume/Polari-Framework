@@ -21,10 +21,8 @@ bss-9 (AI-Notes/plans/BENCH_SOLUTION_SIM_PLAN.md sections 2b, 6b): THE COLLATERA
                                              the statics, warn under STACK_MARGIN_B
 """
 import math
-import os
 import re
 import subprocess
-import tempfile
 
 from cmod.custom import config_rows as R
 
@@ -104,12 +102,13 @@ def _bound_verdict(bound, value):
     return ' (bound %s A: %s)' % (b, 'met' if ok else 'UNMET')
 
 
-def _ngspice():
+def _spice():
+    """electrodevice's SPICE seam (where a deck runs is its business: this device's ngspice, else the board engines), or None without the module."""
     try:
         from electrodevice.custom import spice_run as SR
-        return SR.ngspice_bin(), SR.LED_MODEL
+        return SR
     except Exception:  # noqa: BLE001
-        return None, ''
+        return None
 
 
 def net_current(c, level, step_s):
@@ -120,20 +119,22 @@ def net_current(c, level, step_s):
     r_ohm = float(m.group(1)) * (1000.0 if m.group(2) else 1.0)
     if level is None:
         return 'net-current %s: unmeasured - the pin\'s level at the node is not known (no jumper and no driven level)' % c['signal']
-    binary, led_model = _ngspice()
-    if not binary:
-        return 'net-current %s: unmeasured - no ngspice binary on this host (electrodevice.custom.spice_run.capability names the knob NGSPICE_BIN)' % c['signal']
+    SR = _spice()
+    where = SR.ngspice_where() if SR else {'how': 'refused', 'why': 'the electrodevice module is not in this tree'}
+    if where['how'] == 'refused':
+        return ('net-current %s: unmeasured - no ngspice to run it (electrodevice.custom.spice_run.capability names the knob NGSPICE_BIN): %s'
+                % (c['signal'], where['why']))
+    led_model = SR.LED_MODEL
     step = step_s if step_s and step_s > 0 else 1e-6
     v = VCC_V if level == 'high' else 0.0
     deck = ('* bss-9 the LED branch at node level %s\nVpin n1 0 DC %g\nR1 n1 n2 %g\nD1 n2 0 polari_led\n%s\n.tran %g %g\n.control\nrun\nprint i(vpin)\n.endc\n.end\n'
             % (level, v, r_ohm, led_model, step, TRAN_STEPS * step))
-    with tempfile.TemporaryDirectory(prefix='node-net-') as d:
-        path = os.path.join(d, 'branch.cir')
-        open(path, 'w').write(deck)
-        try:
-            p = subprocess.run([binary, '-b', path], capture_output=True, text=True, timeout=60, cwd=d)
-        except (OSError, subprocess.TimeoutExpired) as e:
-            return 'net-current %s: unmeasured - ngspice did not run: %s' % (c['signal'], e)
+    try:
+        p = SR.run_deck(deck, 'branch.cir', timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 'net-current %s: unmeasured - ngspice did not run: %s' % (c['signal'], e)
+    if p.returncode is None:
+        return 'net-current %s: unmeasured - ngspice did not run: %s' % (c['signal'], p.stderr)
     vals = re.findall(r'^\s*\d+\s+[-+0-9.eE]+\s+([-+0-9.eE]+)\s*$', p.stdout, re.M)
     if not vals:
         return 'net-current %s: unmeasured - ngspice printed no i(vpin) (exit %s): %s' % (c['signal'], p.returncode, (p.stderr or p.stdout)[-160:].strip())

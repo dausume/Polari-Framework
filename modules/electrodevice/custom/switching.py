@@ -35,10 +35,7 @@ analytic delays when the engine is available.
 
 import json
 import math
-import os
 import re
-import subprocess
-import tempfile
 from datetime import datetime, timezone
 
 EPS0 = 8.8541878128e-12
@@ -148,7 +145,7 @@ def state_space_switching(device, dielectric, rdrv_ohm=33.0,
     }
 
 
-def ngspice_transient_check(binary, switch_card, resistor_card,
+def ngspice_transient_check(switch_card, resistor_card,
                             sub_switch, sub_resistor, analysis,
                             vdd=3.3):
     """Cross-check the analytic delays with a real ngspice .tran:
@@ -183,13 +180,8 @@ def ngspice_transient_check(binary, switch_card, resistor_card,
         f'meas tran tfall TRIG v(drain) VAL={vdd * 0.7:.3f} FALL=1 '
         f'TARG v(drain) VAL={vdd * 0.1:.3f} FALL=1',
         'quit', '.endc', '.end', ''])
-    with tempfile.TemporaryDirectory() as td:
-        path = os.path.join(td, 'sw.cir')
-        with open(path, 'w') as f:
-            f.write(netlist)
-        proc = subprocess.run([binary, '-b', path],
-                              capture_output=True, text=True,
-                              timeout=180)
+    from electrodevice.custom.spice_run import run_deck
+    proc = run_deck(netlist, 'sw.cir', timeout=180)
     match = re.search(r'tfall\s*=\s*([-+0-9.eE]+)',
                       proc.stdout + proc.stderr)
     if not match:
@@ -228,12 +220,12 @@ def run_switching_analysis(manager, device, rdrv_ohm=33.0,
                                      rdrv_ohm=rdrv_ohm,
                                      cload_f=cload_f, vdd=vdd,
                                      rpull_ohm=rpull)
-    from electrodevice.custom.spice_run import ngspice_bin
-    binary = ngspice_bin()
-    if binary and resistor is not None:
+    from electrodevice.custom.spice_run import ngspice_available
+    spice = ngspice_available()
+    if resistor is not None and spice:
         if device.device_type == 'nfet':
             analysis['transientCrossCheck'] = ngspice_transient_check(
-                binary, render_card(device), render_card(resistor),
+                render_card(device), render_card(resistor),
                 subckt_name(device), subckt_name(resistor), analysis,
                 vdd=vdd)
         else:
@@ -255,7 +247,7 @@ def run_switching_analysis(manager, device, rdrv_ohm=33.0,
         outputs_json=json.dumps({k: v for k, v in analysis.items()
                                  if k != 'assumptions'}),
         verdict=f"maxToggle {analysis['maxToggle_Hz']:.3g} Hz",
-        engine='state-space (+ngspice tran)' if binary
+        engine='state-space (+ngspice tran)' if spice
                else 'state-space (analytic only)',
         ran_at=stamp, notes='', manager=manager)
     try:
