@@ -51,6 +51,10 @@ ENGINES = {
     'avr-twin': ('polari-avr-twin', 'simulator', 'GPL-3.0 (links libsimavr; built in prf-board-engines — USART0↔TCP, ADC0 stimulus, PORTB5 trace)'),
     'riscv-gcc': ('riscv64-unknown-elf-gcc', 'c-compiler', 'Debian trixie gcc-riscv64-unknown-elf 14.2.0+19 (multilib rv32 / rv64, in prf-board-engines), '
                   'GPL-3.0+ with the runtime exception'),
+    # 2026-12-06: the SPICE engine of the electrical checks. electrodevice.custom.spice_run asks for it here ONLY when the device has no ngspice of
+    # its own (NGSPICE_BIN, the PATH, ~/tools), so a device that holds the engines image runs the net-current and circuit-state decks without one
+    'ngspice': ('ngspice', 'simulator', 'Debian trixie ngspice 44.2+ds-1 (in prf-board-engines), BSD-3-Clause for ngspice itself; the package\'s '
+                'copyright file lists the parts under other free licences'),
     'arm-gcc': ('arm-none-eabi-gcc', 'c-compiler', 'GPL-3.0+ with the runtime exception'),
     'esptool': ('esptool.py', 'flasher', 'GPL-2.0+'),
     # sc-3: the ESP32-C3 family (prf-esp-engines)
@@ -72,7 +76,7 @@ ENGINES = {
     'libero': ('libero', 'hdl-toolchain', 'PROPRIETARY (Microchip Libero SoC, Silver licence) — an engine only, D-brd-2'),
 }
 #: the engines the board worker image carries (polari-rf-node/prf-board-engines/Dockerfile)
-IMAGE_ENGINES = ('avr-gcc', 'avr-objcopy', 'avr-size', 'avrdude', 'simavr', 'avr-twin', 'riscv-gcc')
+IMAGE_ENGINES = ('avr-gcc', 'avr-objcopy', 'avr-size', 'avrdude', 'simavr', 'avr-twin', 'riscv-gcc', 'ngspice')
 #: sc-3: the families — each engine resolves on ITS family's knob, image and provider
 ESP_IMAGE_ENGINES = ('idf-build', 'c3-run', 'qemu-esp32c3', 'esptool', 'riscv32-esp-elf-nm')
 FAMILIES = {

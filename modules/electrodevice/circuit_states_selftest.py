@@ -168,14 +168,52 @@ def run_circuit_states(check):
     api.on_get_configs(None, resp)
     check('cst-1 door GET /api/circuit-states/configs lists the UNO configs', any(r['name'] == 'uno-light' for r in resp.media['rows']))
     import electrodevice.custom.spice_run as SR
-    keep = SR.ngspice_bin
+    from board.custom import board_engines as BE, engine_run as ER
+    keep, keep_resolve, keep_run, keep_image = SR.ngspice_bin, BE.resolve, ER.run, BE.local_image
     SR.ngspice_bin = lambda: None
+    refusal = 'no ngspice: not on the PATH here, no image on this docker, no live provider'
+    BE.resolve = lambda engine, flash=False: {'how': 'refused', 'where': '', 'kind': 'simulator', 'why': refusal}
     try:
         resp = types.SimpleNamespace(status='200 OK', media=None)
         api.on_get_spice(None, resp, 'uno-light')
         check('cst-1 door GET .../spice without an engine answers 424 with the knob (NGSPICE_BIN), and POST .../run the same', resp.status.startswith('424') and 'NGSPICE_BIN' in resp.media['error'] + json.dumps(resp.media.get('capability')), resp.media)
+        cap, ran = SR.capability(), SR.run_deck('* nothing\n.end\n')
+        check('the engine ladder: with no ngspice on the device and none from the board engines, the capability is not available, says what the board engines '
+              'answered, and a deck is not run (no return code, the reason in its place)',
+              cap['available'] is False and cap['how'] == 'refused' and refusal in cap['suggestion']['how'] and ran.returncode is None and refusal in ran.stderr, (cap, ran))
+        # the board engines image on this device holds ngspice: the deck goes through the engines seam under a plain file name
+        calls = []
+        def fake_run(engine, args, files=None, flash=False, devices=(), timeout=300):
+            calls.append((engine, list(args), sorted(files or {})))
+            if args == ['--version']:
+                return {'ok': True, 'returncode': 0, 'stdout': 'ngspice-44.2', 'stderr': '', 'how': 'local-image', 'where': 'an-image'}
+            return {'ok': True, 'returncode': 0, 'stdout': 'i(vpin) = -1.47e-02\n', 'stderr': '', 'how': 'local-image', 'where': 'an-image'}
+        BE.resolve = lambda engine, flash=False: {'how': 'local-image', 'where': 'an-image', 'kind': 'simulator', 'why': 'the board engines image on this device'}
+        BE.local_image, ER.run = (lambda fam='avr': 'sha256:with'), fake_run
+        SR._IMAGE_HOLDS.clear()
+        cap, ran = SR.capability(), SR.run_deck('* a deck\n.end\n', 'cst uno/light#1.cir')
+        check('the engine ladder: with no ngspice on the device, the board engines image serves it - the capability says local-image and names the image, the image '
+              'is asked ONCE whether it holds ngspice, and the deck runs as `ngspice -b <a plain basename>` with its file sent along',
+              cap['available'] and cap['how'] == 'local-image' and cap['where'] == 'an-image' and cap['binary'] == '' and ran.returncode == 0 and '1.47e-02' in ran.stdout
+              and ran.how == 'local-image' and calls.count(('ngspice', ['--version'], [])) == 1
+              and calls[-1] == ('ngspice', ['-b', 'light-1.cir'], ['light-1.cir']), (cap, calls))
+        # an image built before ngspice was added: said, with what to do - never "available" and then a run that fails
+        def old_image(engine, args, files=None, flash=False, devices=(), timeout=300):
+            return {'ok': False, 'returncode': 127, 'stdout': '', 'stderr': 'exec: "ngspice": executable file not found in $PATH', 'how': 'local-image', 'where': 'an-image'}
+        BE.local_image, ER.run = (lambda fam='avr': 'sha256:without'), old_image
+        cap = SR.capability()
+        check('the engine ladder: an engines image that holds no ngspice is NOT called available - the words name the image and the build that brings it',
+              cap['available'] is False and 'an-image holds none' in cap['suggestion']['how'] and 'docker-compose.board-engines.yml build' in cap['suggestion']['how'], cap)
+        # the device's own ngspice always comes first: the board engines are not even asked
+        def never(engine, flash=False):
+            raise AssertionError('the board engines were asked although this device has its own ngspice')
+        SR.ngspice_bin, BE.resolve = (lambda: '/opt/somewhere/ngspice'), never
+        where = SR.ngspice_where()
+        check('the engine ladder: a device with its own ngspice (NGSPICE_BIN, the PATH, ~/tools) uses it and never asks the board engines',
+              where['how'] == 'local-binary' and where['where'] == '/opt/somewhere/ngspice', where)
     finally:
-        SR.ngspice_bin = keep
+        SR.ngspice_bin, BE.resolve, ER.run, BE.local_image = keep, keep_resolve, keep_run, keep_image
+        SR._IMAGE_HOLDS.clear()
 
 
 def main():

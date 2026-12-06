@@ -15,12 +15,9 @@ capability-honest error spice_run already speaks.
 """
 
 import json
-import os
 import re
-import subprocess
-import tempfile
 
-from electrodevice.custom.spice_run import LED_MODEL, capability, ngspice_bin
+from electrodevice.custom.spice_run import LED_MODEL, capability, ngspice_available, run_deck
 
 _NAME_VALUE = re.compile(r'^([a-z0-9_()\[\].]+)\s*=\s*'
                          r'([-+0-9.eE]+)', re.IGNORECASE | re.MULTILINE)
@@ -221,18 +218,11 @@ def run_netlist(netlist, label='circuit'):
     """Run any generated netlist via ngspice -> {'ok',
     'measurements'} (flat name->value; one print/meas per line).
     Shared by circuits (ncg-4) and breadboards (ncg-5)."""
-    binary = ngspice_bin()
-    if binary is None:
+    if not ngspice_available():
         return {'ok': False,
                 'error': 'ngspice not available on this node',
                 'capability': capability()}
-    with tempfile.TemporaryDirectory() as td:
-        path = os.path.join(td, f'{label}.cir')
-        with open(path, 'w') as fh:
-            fh.write(netlist)
-        proc = subprocess.run([binary, '-b', path],
-                              capture_output=True, text=True,
-                              timeout=120)
+    proc = run_deck(netlist, f'{label}.cir', timeout=120)
     measurements = {name.lower(): float(value) for name, value
                     in _NAME_VALUE.findall(proc.stdout or '')}
     ok = proc.returncode == 0 and bool(measurements)

@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import types
 from datetime import datetime, timezone
 
 from electrodevice.custom.device_derive import render_card, subckt_name
@@ -44,16 +45,88 @@ def ngspice_bin():
     return home if os.path.exists(home) else None
 
 
+#: the name the board engines know this engine by (board.custom.board_engines.ENGINES)
+BOARD_ENGINE = 'ngspice'
+
+
+def ngspice_where():
+    """Where a batch deck WOULD run -> {'how': 'local-binary' | 'local-image' | 'remote' | 'refused', 'where', 'why'}.
+
+    This device's own ngspice comes first, exactly as before (NGSPICE_BIN, the PATH, ~/tools/ngspice), so nothing
+    changes where one is installed. Only without one are the board engines asked - their image on this docker, else
+    their worker (board.custom.board_engines.resolve, the ladder the compilers and the twin already use): the image
+    carries ngspice since 2026-12-06, so a device that holds the image needs no ngspice of its own."""
+    binary = ngspice_bin()
+    if binary:
+        return {'how': 'local-binary', 'where': binary, 'why': 'on this device'}
+    try:
+        from board.custom import board_engines
+    except ImportError:
+        return {'how': 'refused', 'where': '',
+                'why': 'no ngspice binary on this device, and the board module (whose engines image holds one) is not in this tree'}
+    where = board_engines.resolve(BOARD_ENGINE)
+    if where['how'] == 'local-image' and not _image_holds_ngspice(board_engines.local_image()):
+        return {'how': 'refused', 'where': where['where'],
+                'why': 'no ngspice binary on this device, and its board engines image %s holds none (it was built before 2026-12-06): build it again '
+                       '(docker compose -f polari-rf-node/docker-compose.board-engines.yml build)' % where['where']}
+    return {'how': where['how'], 'where': where['where'], 'why': where['why']}
+
+
+#: image id -> does it hold ngspice (asked once per image per process: an image never changes under its id)
+_IMAGE_HOLDS = {}
+
+
+def _image_holds_ngspice(image_id):
+    if image_id not in _IMAGE_HOLDS:
+        from board.custom import engine_run
+        try:   # through the engines seam (the same `docker run` every board engine gets), never a second way to start a container
+            _IMAGE_HOLDS[image_id] = engine_run.run(BOARD_ENGINE, ['--version'], timeout=60).get('returncode') == 0
+        except Exception:  # noqa: BLE001
+            return False
+    return _IMAGE_HOLDS[image_id]
+
+
+def ngspice_available():
+    return ngspice_where()['how'] != 'refused'
+
+
+def run_deck(netlist, name='deck.cir', timeout=120):
+    """Run ONE deck in batch mode (`ngspice -b`) where ngspice_where() says -> what subprocess.run gives (returncode,
+    stdout, stderr) plus how / where. With no engine nothing runs: returncode None and the reason in stderr."""
+    where = ngspice_where()
+    how, at = where['how'], where['where']
+    if how == 'refused':
+        return types.SimpleNamespace(returncode=None, stdout='', stderr=where['why'], how=how, where=at)
+    if how == 'local-binary':
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, name)
+            with open(path, 'w') as fh:
+                fh.write(netlist)
+            proc = subprocess.run([at, '-b', path], capture_output=True, text=True, timeout=timeout, cwd=td)
+        return types.SimpleNamespace(returncode=proc.returncode, stdout=proc.stdout, stderr=proc.stderr, how=how, where=at)
+    from board.custom import engine_run
+    name = re.sub(r'[^A-Za-z0-9._-]', '-', os.path.basename(name)) or 'deck.cir'   # an engine's job takes plain basenames
+    try:
+        res = engine_run.run(BOARD_ENGINE, ['-b', name], files={name: netlist.encode()}, timeout=timeout)
+    except engine_run.EngineRefused as exc:
+        return types.SimpleNamespace(returncode=None, stdout='', stderr=str(exc), how='refused', where=at)
+    return types.SimpleNamespace(returncode=res.get('returncode'), stdout=res.get('stdout') or '', stderr=res.get('stderr') or '',
+                                 how=res['how'], where=res['where'])
+
+
 def capability():
     binary = ngspice_bin()
+    where = ngspice_where()
+    available = where['how'] != 'refused'
     return {'ok': True, 'engine': 'ngspice',
-            'available': binary is not None,
+            'available': available,
             'binary': binary or '',
-            'suggestion': None if binary else {
+            'how': where['how'], 'where': where['where'],
+            'suggestion': None if available else {
                 'knob': 'NGSPICE_BIN env var',
                 'how': 'build ngspice --with-x=no into ~/tools/'
                        'ngspice (no sudo needed) or point '
-                       'NGSPICE_BIN at an existing binary'}}
+                       'NGSPICE_BIN at an existing binary; or let the board engines serve it - %s' % where['why']}}
 
 
 def render_led_grid_netlist(device, pixels, vdd=3.3, pins=16):
@@ -131,8 +204,7 @@ def render_switch_netlist(nfet_switch, pfet, nfet, resistor,
 def run_led_switch(manager, nfet_switch, pfet, nfet, resistor,
                    vdd=3.3, result_factory=None):
     """Both logic states -> the truth table + honest verdict."""
-    binary = ngspice_bin()
-    if binary is None:
+    if not ngspice_available():
         return {'ok': False,
                 'error': 'ngspice not available on this node',
                 'capability': capability()}
@@ -144,13 +216,7 @@ def run_led_switch(manager, nfet_switch, pfet, nfet, resistor,
             return {'ok': False,
                     'error': 'a device in the circuit has never '
                              'been derived'}
-        with tempfile.TemporaryDirectory() as td:
-            path = os.path.join(td, 'sw.cir')
-            with open(path, 'w') as f:
-                f.write(netlist)
-            proc = subprocess.run([binary, '-b', path],
-                                  capture_output=True, text=True,
-                                  timeout=120)
+        proc = run_deck(netlist, 'sw.cir', timeout=120)
         supply = re.search(r'i\(vdd\)\s*=\s*([-+0-9.eE]+)',
                            proc.stdout)
         inv = re.search(r'v\(inv\)\s*=\s*([-+0-9.eE]+)',
@@ -185,7 +251,7 @@ def run_led_switch(manager, nfet_switch, pfet, nfet, resistor,
                                             pfet.name, nfet.name,
                                             resistor.name]}),
         outputs_json=json.dumps(outputs), verdict=verdict,
-        engine=f'ngspice ({os.path.basename(binary)})',
+        engine=f'ngspice ({os.path.basename(proc.where) if proc.how == "local-binary" else proc.how + " " + proc.where})',
         ran_at=stamp, notes='', manager=manager)
     try:
         db = getattr(manager, 'db', None)
@@ -199,8 +265,7 @@ def run_led_switch(manager, nfet_switch, pfet, nfet, resistor,
 
 def run_led_grid(manager, device, pixels, vdd=3.3,
                  result_factory=None):
-    binary = ngspice_bin()
-    if binary is None:
+    if not ngspice_available():
         return {'ok': False,
                 'error': 'ngspice not available on this node',
                 'capability': capability()}
@@ -209,13 +274,7 @@ def run_led_grid(manager, device, pixels, vdd=3.3,
         return {'ok': False,
                 'error': f'device "{device.name}" has never been '
                          'derived — POST {"action": "derive"} first'}
-    with tempfile.TemporaryDirectory() as td:
-        path = os.path.join(td, 'grid.cir')
-        with open(path, 'w') as f:
-            f.write(netlist)
-        proc = subprocess.run([binary, '-b', path],
-                              capture_output=True, text=True,
-                              timeout=120)
+    proc = run_deck(netlist, 'grid.cir', timeout=120)
     currents = _parse_currents(proc.stdout, 16)
     lit = [(pixels >> pin) & 1 for pin in range(16)]
     per_pin = []
@@ -265,7 +324,7 @@ def run_led_grid(manager, device, pixels, vdd=3.3,
                                 'resistance_ohm':
                                     device.resistance_ohm}),
         outputs_json=json.dumps(outputs), verdict=verdict,
-        engine=f'ngspice ({os.path.basename(binary)})',
+        engine=f'ngspice ({os.path.basename(proc.where) if proc.how == "local-binary" else proc.how + " " + proc.where})',
         ran_at=stamp, notes='', manager=manager)
     try:
         db = getattr(manager, 'db', None)
