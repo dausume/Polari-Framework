@@ -561,8 +561,9 @@ def resolve_worker_engines(engines, catalog=None, bindings=None):
     Per engine: the tile row must exist, be a mesh-app, and `provides_engine` the engine's name (the binder's key, so
     deploying the tile writes the EngineProviderBinding row that wires the consumer). `bindings` = {engine: url} from
     live EngineProviderBinding rows when the caller has them (None = not asked; the result says `bound: None`).
-    Returns one dict per engine in declared order: {name, tile, placement, ok, refusal, url, port, deploy, binding,
-    bound, bound_url}. No side effects."""
+    Returns one dict per engine in declared order: {name, tile, placement, ok, refusal, url, port, deploy, deploy_note,
+    binding, bound, bound_url}. `deploy` is the first step of the tile's install plan: empty until a verified release
+    of the tile is published (install_plan, 2026-11-04), and `deploy_note` then says so. No side effects."""
     by_name = {e['name']: e for e in (catalog if catalog is not None else SEED_CATALOG)}
     out = []
     for e in engines or []:
@@ -577,12 +578,14 @@ def resolve_worker_engines(engines, catalog=None, bindings=None):
             refusal = 'tile %r provides engine %r, not %r' % (tile, row.get('provides_engine') or '(none)', name)
         ok = not refusal
         bound_url = (bindings or {}).get(name, '') if bindings is not None else None
+        plan = install_plan(row) if ok else {}
         out.append({
             'name': name, 'tile': tile, 'placement': e.get('placement', 'any-member'),
             'ok': ok, 'refusal': refusal,
             'url': 'https://%s.isle' % tile if ok else '',
             'port': row.get('port') if ok else None,
-            'deploy': ((install_plan(row)['steps'] or [''])[0]) if ok else '',
+            'deploy': (plan.get('steps') or [''])[0],
+            'deploy_note': plan.get('note', ''),
             'binding': {'class': 'EngineProviderBinding', 'name': name} if ok else None,
             'bound': (bool(bound_url) if bindings is not None else None),
             'bound_url': bound_url or '',

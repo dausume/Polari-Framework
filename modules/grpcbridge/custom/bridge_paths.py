@@ -159,7 +159,7 @@ def twin_hops(bridge, path, bindings=None):
                     'HardwareBridgeDefinition:%s' % _get(bridge, 'bridge_definition'), -1.0, 'a simulated line has no electrical level'))
     out.append(_hop(len(out) + 1, 'userspace', 'the board engine worker %s at %s' % (w['tile'], w['url'] or '(no url)'), 'EngineProviderBinding:%s' % w['name'], -1.0,
                     ('bound to %s' % w['bound_url']) if w.get('bound') else (w['refusal'] or 'resolved in the catalog; no EngineProviderBinding row binds it yet - '
-                                                                                            'deploy: %s' % w['deploy'])))
+                                                                                            'deploy: %s' % (w['deploy'] or w.get('deploy_note') or 'no deploy step'))))
     return out
 
 

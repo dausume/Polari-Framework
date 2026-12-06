@@ -54,11 +54,22 @@ def worker_contract(pkgs):
     m['requires']['engines'] = m['requires']['engines'] + [good]
     check('ea-0: a real manifest + a worker engine passes validate()', M.validate(m) == [], str(M.validate(m)))
     check('ea-0: worker_engines() lists only the worker entries', M.worker_engines(m) == [good])
-    r = resolve_worker_engines([good, usb])
-    check('ea-0: catalog resolves board -> board-engines (url, port, deploy step, binding key)',
-          r[0]['ok'] and r[0]['url'] == 'https://board-engines.isle' and r[0]['port'] == 9830
-          and r[0]['deploy'].startswith('isle app deploy board-engines ') and r[0]['deploy'].endswith('--engine board')
-          and r[0]['binding'] == {'class': 'EngineProviderBinding', 'name': 'board'} and r[0]['bound'] is None, str(r[0]))
+    import json
+    import tempfile
+    from unittest.mock import patch
+    # a tile deploys only from a published, verified release (islemesh install_plan, 2026-11-04): both worlds, in a scratch folder
+    with tempfile.TemporaryDirectory() as scratch, patch.dict(os.environ, {'DATABASE_PATH': os.path.join(scratch, 'db.sqlite')}):
+        r = resolve_worker_engines([good, usb])
+        check('ea-0: catalog resolves board -> board-engines (url, port, binding key); no published release = no deploy step, and it says so',
+              r[0]['ok'] and r[0]['url'] == 'https://board-engines.isle' and r[0]['port'] == 9830
+              and r[0]['deploy'] == '' and 'has not been published' in r[0]['deploy_note']
+              and r[0]['binding'] == {'class': 'EngineProviderBinding', 'name': 'board'} and r[0]['bound'] is None, str(r[0]))
+        release = {'url': 'https://apt.isle/catalog/fixture/v1/manifest.json', 'sha256': 'a' * 64, 'size': 1024}
+        with open(os.path.join(scratch, 'isle-catalog-releases.json'), 'w') as fh:
+            json.dump({'board-engines': release}, fh)
+        p = resolve_worker_engines([good, usb])
+        check('ea-0: with a published release the deploy step is the shared store operation; a tile without one still has none',
+              p[0]['deploy'] == 'isle store require-protocol 1' and p[1]['ok'] and p[1]['deploy'] == '', str(p[:2]))
     check('ea-0: placement carried through (with-usb-boards on bridge; default any-member)',
           r[1]['ok'] and r[1]['placement'] == 'with-usb-boards'
           and resolve_worker_engines([{'name': 'pcb', 'kind': 'worker', 'tile': 'pcb-engines'}])[0]['placement'] == 'any-member')
