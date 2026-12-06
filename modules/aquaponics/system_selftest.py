@@ -118,15 +118,17 @@ if __name__ == '__main__':
     print('\nscoring bridge (rank systems by impact, live objectRef)')
     m = _mgr()
     score = score_concept(m, 'pot-environmental-impact')
-    check('the environmental-impact concept scores both systems',
-          score['ok'] and len(score['subjects']) == 2)
+    check('the environmental-impact concept scores every seeded system',
+          score['ok'] and len(score['subjects']) == len(SEED_POT_SYSTEMS)
+          and len(score['subjects']) >= 2,
+          '%d of %d' % (len(score['subjects']), len(SEED_POT_SYSTEMS)))
     bee = score['subjects'][0]
     check('permanent carbon resolves live through the objectRef seam',
           any(b.get('found') and b.get('term')
               == 'permanent-carbon-sequestered'
               and abs(b.get('raw') - 1.76) < 1e-6
               for b in bee['breakdown']))
-    check('both systems produce a levelized score',
+    check('every system produces a levelized score',
           all(s['levelizedScore'] is not None
               for s in score['subjects']))
 

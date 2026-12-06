@@ -52,10 +52,34 @@ def env(**kv):
 
 
 def _ca_file(tmp):
+    """A throwaway self-signed certificate: the openssl binary where there is one, else the `cryptography` package (the
+    backend image carries the package and no openssl binary). None only when neither is there."""
     pem = os.path.join(tmp, 'ca.pem')
-    r = subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', os.path.join(tmp, 'k'),
-                        '-out', pem, '-subj', '/CN=selftest-tls-policy', '-days', '1'], capture_output=True)
-    return pem if r.returncode == 0 else None
+    try:
+        r = subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', os.path.join(tmp, 'k'),
+                            '-out', pem, '-subj', '/CN=selftest-tls-policy', '-days', '1'], capture_output=True)
+        if r.returncode == 0:
+            return pem
+    except OSError:
+        pass
+    try:
+        import datetime
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.x509.oid import NameOID
+    except ImportError:
+        return None
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'selftest-tls-policy')])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(minutes=5))
+            .not_valid_after(now + datetime.timedelta(days=1))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True).sign(key, hashes.SHA256()))
+    with open(pem, 'wb') as fh:
+        fh.write(cert.public_bytes(serialization.Encoding.PEM))
+    return pem
 
 
 def test_modes(tmp):

@@ -129,9 +129,24 @@ def main():
     from islemesh.islemesh_catalog import SEED_CATALOG, install_plan
     from islemesh.custom.islemesh_engines import _BINDERS
     tile = next((t for t in SEED_CATALOG if t['name'] == 'scope-engines'), None)
-    step = (install_plan(tile)['steps'] or [''])[0] if tile else ''
-    check('osc-5 TILE: scope-engines = mesh-app / engine / scope on :9880 from docker-compose.scope-engines.yml; the plan deploys it with --engine scope; a binder exists',
-          tile and tile['provides_engine'] == 'scope' and tile['port'] == 9880 and '--engine scope' in step and '--port 9880' in step and 'scope' in _BINDERS, step)
+    # a mesh app installs from a published release now (the store's protocol 1): the plan no longer carries the old
+    # `isle app deploy … --engine scope --port 9880` step, so the tile is checked both ways, as islemesh_selftest does
+    import tempfile
+    from unittest.mock import patch
+    release = {'url': 'https://apt.isle/catalog/fixture/v1/manifest.json', 'sha256': 'a' * 64, 'size': 1024}
+    with tempfile.TemporaryDirectory() as folder:
+        with patch.dict(os.environ, {'DATABASE_PATH': os.path.join(folder, 'db.sqlite')}):
+            unpublished = install_plan(tile) if tile else {}
+            with open(os.path.join(folder, 'isle-catalog-releases.json'), 'w') as fh:
+                json.dump({'scope-engines': release}, fh)
+            published = install_plan(tile) if tile else {}
+    check('osc-5 TILE: scope-engines = mesh-app / engine / scope on :9880; a binder exists',
+          tile and tile['kind'] == 'mesh-app' and tile['category'] == 'engine' and tile['provides_engine'] == 'scope' and tile['port'] == 9880
+          and 'scope' in _BINDERS, tile)
+    check('osc-5 TILE: without a published release the plan names no step and says why; with one it installs that release through the store',
+          unpublished.get('ok') is False and unpublished.get('steps') == [] and 'has not been published' in unpublished.get('note', '')
+          and published.get('ok') and published.get('release') == release and published.get('steps') == ['isle store require-protocol 1'],
+          (unpublished, published))
     compose = open(os.path.join(os.path.dirname(_FW), 'docker-compose.scope-engines.yml')).read()
     check('osc-5 COMPOSE: the service scope-engines publishes 9880 and 5555-5559 from the image prf-scope-engines:trixie',
           'scope-engines:' in compose and '"9880:9880"' in compose and '"5555-5559:5555-5559"' in compose and 'prf-scope-engines:trixie' in compose)

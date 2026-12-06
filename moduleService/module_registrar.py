@@ -44,7 +44,9 @@ STATES = ('declared', 'disabled', 'loading', 'online', 'degraded',
           'failed', 'blocked', 'invalid', 'put-away')
 # structural pieces (all must be live for `online`); selftest is
 # informational — reported, never a reason to call a module degraded.
-STRUCTURAL = ('classes', 'crude', 'endpoints', 'routes', 'seeds', 'pages')
+# `modules` is owed only by a module that is an app as data (its manifest names no class): its pieces are the modules
+# it requires, so the instance must carry them (ea-1).
+STRUCTURAL = ('classes', 'crude', 'endpoints', 'routes', 'seeds', 'pages', 'modules')
 PIECES = STRUCTURAL + ('selftest',)
 # treeObject subclasses a module's endpoint constructor INSTANTIATES rather
 # than tables: API resources and server-rendered page classes. Named by
@@ -109,6 +111,28 @@ def _resolve(ref):
     return getattr(importlib.import_module(mod), name)
 
 
+def _class_here(cls):
+    """Does this instance carry the module the class belongs to (POLARI_MODULES)? Anything that is not a class, and
+    an instance without the gate, counts as here."""
+    try:
+        from polariApiServer.module_gating import class_enabled
+        return class_enabled(cls) if isinstance(cls, type) else True
+    except Exception:   # pragma: no cover - no gating module: nothing is filtered
+        return True
+
+
+def _module_here(module, rows=None):
+    """Does this instance carry the module: the gate admits it (POLARI_MODULES) and its own health row, when it has
+    one, does not say it is switched off. Its other states (degraded, failed) are its own row's to tell."""
+    try:
+        from polariApiServer.module_gating import module_enabled
+        if not module_enabled(module):
+            return False
+    except Exception:   # pragma: no cover - no gating module: nothing is filtered
+        pass
+    return ((rows or {}).get(module) or {}).get('state') not in ('disabled', 'put-away')
+
+
 def _routes_in_sources(module_dir, stems):
     """Route literals the module's api/endpoints files pass to
     add_route — the routes it DECLARES (f-strings are not literals and
@@ -154,6 +178,10 @@ def expected_from_manifest(module, manifest, module_dir):
                if isinstance(e, dict) and e.get('kind') == 'worker' and e.get('name')]
     if workers:
         expected['workers'] = {'engines': workers}
+    # ea-1: an app as data (no class of its own) is made of the modules it requires - they are what must be here
+    needs = [m for m in ((manifest.get('requires') or {}).get('modules') or []) if isinstance(m, str) and m]
+    if needs and not (manifest.get('classes') or []):
+        expected['modules'] = {'names': needs}
     return expected
 
 
@@ -393,10 +421,17 @@ class ModuleRegistrar:
             try:
                 want = have = 0
                 gone = []
+                elsewhere = []
                 for triple in _resolve(expected['seeds']['ref']) or []:
                     if not isinstance(triple, (tuple, list)) or len(triple) != 3:
                         continue
                     cname, _cls, rows = triple
+                    if not _class_here(_cls):
+                        # rows of a class that belongs to a module this instance does not carry (board's pin-view
+                        # shapes are mathshapes rows): the seed step skips them (module_gating), so they are not owed
+                        # here. Named, not hidden.
+                        elsewhere.append(cname)
+                        continue
                     present = {getattr(o, 'name', None)
                                for o in (tables.get(cname, {}) or {}).values()}
                     for r in rows or []:
@@ -409,6 +444,8 @@ class ModuleRegistrar:
                         else:
                             gone.append('%s:%s' % (cname, n))
                 confirmed['seeds'] = {'count': have, 'of': want}
+                if elsewhere:
+                    confirmed['seeds']['notCarriedHere'] = sorted(set(elsewhere))
                 if gone:
                     missing['seeds'] = gone[:50]
             except Exception as exc:
@@ -447,6 +484,15 @@ class ModuleRegistrar:
             confirmed['workers'] = {'count': len(workers) - len(gone), 'of': len(workers)}
             if gone:
                 missing['workers'] = gone
+
+        needs = (expected.get('modules') or {}).get('names') or []
+        if needs:
+            with self._lock:
+                states = {m: {'state': r.get('state')} for m, r in self.rows.items()}
+            gone = [m for m in needs if not _module_here(m, states)]
+            confirmed['modules'] = {'count': len(needs) - len(gone), 'of': len(needs)}
+            if gone:
+                missing['modules'] = gone
 
         structural_missing = [p for p in STRUCTURAL if p in missing]
         state = 'online' if not structural_missing else 'degraded'

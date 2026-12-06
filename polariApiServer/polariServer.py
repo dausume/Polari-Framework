@@ -1339,7 +1339,7 @@ class polariServer(treeObject):
             # registered here, so every seed was skipped and a person's bench had no table (the manifests guard named them; fixed 2026-10-29)
             ChipLadderEntry, Bench,
             # osc-0..8: the instruments module (models, endpoints, channels, captures) - threaded 2026-10-29 (was manifest-admission only)
-            Instrument, InstrumentEndpoint, ScopeChannel, WaveformCapture,
+            Instrument, InstrumentEndpoint, ScopeChannel, WaveformCapture, InstrumentAccuracy,   # msv-0: a meter's cited accuracy per function and range
             # ucd-0a: THE HARDWARE CHAIN — Peripheral / PeripheralSignal / PinFunction / SignalRoute / Register / RegisterField (+ the
             # settings rows ucd-0b fills and the circuit link ucd-0c fills), navigable both ways
             Peripheral, PeripheralSignal, PinFunction, SignalRoute, Register, RegisterField, RegisterSetting, RegisterFieldSetting, RegisterAccessKind, BoardPinNet,
@@ -1437,6 +1437,9 @@ class polariServer(treeObject):
             StructNodeRun, StructNodeRunEdge, StructNodeRunSignal,   # bss-2: a node's runs
             StructNodeConfirmation, StructEdgeCheck, TestProfile, TestProfileItem,   # bss-3: confirmations, edge checks, test profiles
             StructNodeState, HardwareEventState,   # bss-5: the canvas node kinds
+            # msv-0 / msv-0b: built units, measurement points and readings, the generated manual test procedures and their sessions,
+            # variance rulings (registered 2026-12-06: exported since msv-0 but never typed in here, so their generated APIs and seeds were absent)
+            BuiltUnit, MeasurementPoint, MeasurementReading, TestProcedure, TestProcedureStep, TestSession, TestStepMark, TestStepPrime, VarianceRuling, VarianceRulingRework,
             # hn-0: hardware as no-code — the solution spanning board/bridge/backend/browser, the placement per node, the canvas
             # node kinds (HardwareSubgraph / HardwareInterface / CAtom) and the split app's derived rows
             HardwareNoCodeSolution, HardwareNodePlacement, HardwareSubgraph, HardwareInterface, CAtom, SimRigTempSample, SimRigTempDerived, Runtime,

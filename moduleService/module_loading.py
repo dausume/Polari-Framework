@@ -61,6 +61,8 @@ FEATURE_MODULES = frozenset({
     'pcb',
     # ucd-2 (UNO_CORE_DEMO_PLAN.md §2): the UNO core demo's own hardware-app (realization=bridge) module
     'uno_core_demo',
+    # ea-1 (ELECTRONICS_APP_PLAN.md §1): the Electronics bench as one app, as data - a manifest and nothing to import
+    'electronics',
 })
 
 # Cross-feature top-level imports (survey 2026-07-18): dropping a

@@ -14,7 +14,18 @@
   "extends": "",
   "catalogKinds": [],
   "agentTier": "member",
-  "realization": ""
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "materials-devices",
+   "chip-simulation"
+  ],
+  "tags": [
+   "instruments",
+   "measurement",
+   "multimeter",
+   "oscilloscope"
+  ]
  },
  "requires": {
   "modules": [
