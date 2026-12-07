@@ -16,7 +16,8 @@ class MechLoadCase(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', assembly_ref='', loads_json='[]',
-                 resultant_json='{}', notes='', manager=None):
+                 resultant_json='{}', notes='', rotary_dynamics_json='{}',
+                 manager=None):
         self.name = name
         #: MechAssembly name the loads sit on.
         self.assembly_ref = assembly_ref
@@ -29,4 +30,16 @@ class MechLoadCase(treeObject):
         #: JSON dict written by resultant(): {total_mass_kg, total_force_n,
         #: moment_nm_closed, moment_nm_full, basis}.
         self.resultant_json = resultant_json
+        #: Explicit reduced rotary model, independent of the drawer loads:
+        #: {inertia_kg_m2, inertia_basis, static_friction_nm,
+        #: kinetic_friction_nm, viscous_nm_s_per_rad, loss_basis}.
+        #: All numeric fields are required, finite and nonnegative (inertia
+        #: strictly positive). Zero losses must be an explicit stated ideal
+        #: model. Optional source/derivation metadata is retained in the run
+        #: fingerprint. No mass-to-inertia guess or drawer friction defaults.
+        #: Force-driven runs refuse effective dt with c*dt/J > 0.05;
+        #: reduce the motion case's step_s or engine_dt_s explicitly.
+        #: loads_json must be empty for this reduced model: spatial loads
+        #: and bearing reactions are not yet resolved by the rotary adapter.
+        self.rotary_dynamics_json = rotary_dynamics_json
         self.notes = notes

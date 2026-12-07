@@ -1,0 +1,39 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "machine": "dausume-DNB20-series",
+  "script_sha256": "2021707919ae7e9a8df2c38cc0f2f9a9eb4bb50118423cdc2690ad9a4232f48c",
+  "input_sha256": "2b8ad443d99135cb11edfc2555461abcfe800a27a90bf50cfa56eaf83c124f41",
+  "clean_profile_args": [
+    "-u",
+    "/tmp/cx035-clean-user.cfg",
+    "-s",
+    "/tmp/cx035-clean-system.cfg"
+  ],
+  "normalization": "FILE_NAME timestamp only -> 2000-01-01T00:00:00; DATA entities unchanged",
+  "step_sha256": [
+    "091ecc2b3eac13ade2250bccc3d60f7efe886ae7ec473dcda110be19bfa5b497",
+    "091ecc2b3eac13ade2250bccc3d60f7efe886ae7ec473dcda110be19bfa5b497"
+  ],
+  "raw_step_sha256": [
+    "4b74a28aba330333c8f2da1cce2256a28793abf7d1b054bc3bd71750addea7f9",
+    "6d1e315c2a2557666caad8e30966e79d56067828be21c46ec0547c1f195d85e3"
+  ],
+  "compare_sha256": [
+    "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
+    "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc"
+  ],
+  "step_byte_equal": true,
+  "compare_byte_equal": true,
+  "note": "FCStd contains variable metadata; byte equality claimed only for timestamp-normalized STEP and comparison JSON. Desktop observation pending.",
+  "status": "Historical normalized-STEP experiment; superseded by exact raw comparison in ../mathshapes-gui/COMPARE.json",
+  "historical_artifact_directory": "/home/dausume/collab/mech-freecad/mathshapes-exact/previous/mathshapes-pad"
+}

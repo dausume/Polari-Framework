@@ -41,8 +41,9 @@ SEED_MOLDS = [
 
 def _feed(name, display, kind, priority, tier, renewable, wax_ref,
           routes, density, strength, soften, melt, print_t, nozzle,
-          layer, speed, removal, removal_t, removal_notes, notes):
-    return {'name': name, 'display_name': display,
+          layer, speed, removal, removal_t, removal_notes, notes, material_ref=''):
+    return {'name': name, 'display_name': display, 'material_ref': material_ref,
+            'msci_condition': 'lost-wax-cast',
             'material_kind': kind, 'priority': priority,
             'accessibility_tier': tier, 'renewable': renewable,
             'wax_source_ref': wax_ref,
@@ -71,14 +72,15 @@ SEED_MASTER_FEEDSTOCKS = [
           110.0, 0.4, 0.2, 20.0, 'melt-out', 90.0,
           'melts clean and RECLAIMS — the lost-wax loop feeds itself',
           'THE core focus: hardest natural wax, waxsupply mold-rank '
-          'top. Printed on the waxprint two-zone auger extruder.'),
+          'top. Printed on the waxprint two-zone auger extruder.',
+          material_ref='carnauba-wax'),
     _feed('candelilla-pellet', 'Candelilla wax pellets (local chain)',
           'natural-wax', 'core', 'household', True, 'candelilla',
           ['auger-pellet-print'], 983.0, 1.2, 60.0, 70.0,
           105.0, 0.4, 0.2, 20.0, 'melt-out', 80.0,
           'melts clean and reclaims',
           'Core alternate: shrub wax, grows far more hydroponically '
-          'than carnauba.'),
+          'than carnauba.', material_ref='candelilla-wax'),
     _feed('machinable-wax-block', 'Machinable wax block (commercial)',
           'machinable-wax', 'supported', 'common-industrial', False,
           '', ['cnc'], 930.0, 5.0, 100.0, 116.0,
@@ -86,14 +88,16 @@ SEED_MASTER_FEEDSTOCKS = [
           'melts out and reclaims; chips from machining remelt into '
           'new blocks',
           'Paraffin/LDPE blend sold for CNC — hard, high softening, '
-          'excellent surface finish. Bought, not grown.'),
+          'excellent surface finish. Bought, not grown.',
+          material_ref='machinable-wax'),
     _feed('wax-filament-fdm', 'Wax FDM filament (commercial, Voron)',
           'wax-filament', 'supported', 'common-industrial', False,
           '', ['fdm-voron'], 1000.0, 4.0, 45.0, 260.0,
           175.0, 0.4, 0.2, 30.0, 'melt-out', 270.0,
           'melts out near-residue-free at oven temps (MoldLay-class)',
           'Prints on a STANDARD Voron/cartesian FDM machine — no '
-          'auger extruder needed. Soft at low temp: handle cool.'),
+          'auger extruder needed. Soft at low temp: handle cool.',
+          material_ref='wax-filament'),
     _feed('pla-filament', 'PLA filament (commercial, Voron)',
           'pla', 'supported', 'common-industrial', False,
           '', ['fdm-voron'], 1240.0, 40.0, 60.0, 0.0,
@@ -102,7 +106,8 @@ SEED_MASTER_FEEDSTOCKS = [
           'mechanical demold is the alternative for open molds',
           'Strong, ubiquitous, prints fast on a Voron. Tg 60°C = the '
           'structural ceiling — a hot mold cure can soften it (the '
-          'cast-3 thermal gate checks this per chain).'),
+          'cast-3 thermal gate checks this per chain).',
+          material_ref='pla'),
 ]
 
 
@@ -110,7 +115,7 @@ SEED_MASTER_FEEDSTOCKS = [
 #: absent framework-wide). Literature-approximate, claim named.
 SEED_METAL_THERMAL = [
     {'name': 'zinc-cast', 'display_name': 'Zinc (casting grade)',
-     'material_ref': 'zinc-metal', 'solidus_c': 419.5,
+     'material_ref': 'zinc-metal', 'msci_condition': 'casting', 'solidus_c': 419.5,
      'liquidus_c': 419.5, 'recommended_pour_c': 440.0,
      'solidification_shrink_pct': 1.5,
      'claim_status': 'literature-approximate',
@@ -122,7 +127,7 @@ SEED_METAL_THERMAL = [
               'fireclay mold + firebrick furnace can actually pour.'},
     {'name': 'plain-bio-steel-cast',
      'display_name': 'Plain bio-steel (casting)',
-     'material_ref': 'plain-bio-steel', 'solidus_c': 1425.0,
+     'material_ref': 'plain-bio-steel', 'msci_condition': 'casting', 'solidus_c': 1425.0,
      'liquidus_c': 1510.0, 'recommended_pour_c': 1550.0,
      'solidification_shrink_pct': 2.0,
      'claim_status': 'literature-approximate',
@@ -209,6 +214,7 @@ def seed_casting(manager):
     from casting.sprue_basis import SprueStrategyDefinition
     from casting.custom.sprue_geometry import apply_sprue_strategy
     from moduleService.seed_upsert import upsert_seed_pairs
+    from casting.custom.material_process import casting_core_seed_pairs
 
     upsert = upsert_seed_pairs(manager, [
         ('MasterFeedstockDefinition', MasterFeedstockDefinition,
@@ -226,7 +232,9 @@ def seed_casting(manager):
          SEED_FILL_INTERVENTIONS),
         ('MoldCoatingDefinition', MoldCoatingDefinition,
          SEED_MOLD_COATINGS),
-    ], tag='CastingSeed')
+        # mat-4: casting's process facts as values of the core materials
+        # (the rows above stay as mirrors).
+    ] + casting_core_seed_pairs(), tag='CastingSeed')
     derivations = []
     table = (getattr(manager, 'objectTables', None) or {}).get(
         'MoldDefinition', {}) or {}

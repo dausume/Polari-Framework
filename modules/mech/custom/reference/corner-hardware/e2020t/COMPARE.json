@@ -1,0 +1,267 @@
+{
+  "bracket": "E20_corner_bracket",
+  "bracket_dims": {
+    "base_thickness": 2,
+    "hole_offset": 19.5,
+    "hole_radius": 2.2,
+    "length": 28,
+    "side_thickness": 3,
+    "width": 20
+  },
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "gui_verified": false,
+  "nut_dims": {
+    "diameter": 4,
+    "height": 4.7,
+    "length": 11,
+    "stem_width": 6,
+    "tab_height": 3.7,
+    "tab_width": 10
+  },
+  "overlap_tolerance_mm3": 1e-07,
+  "pairs": [
+    {
+      "a": "XMember",
+      "b": "YMember",
+      "gap_mm": 8.114832495942637e-17,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "XMember",
+      "b": "Bracket",
+      "gap_mm": 0.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "XMember",
+      "b": "WasherX",
+      "gap_mm": 15.329523443592889,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "XMember",
+      "b": "ScrewX",
+      "gap_mm": 16.32952344359289,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "XMember",
+      "b": "NutX",
+      "gap_mm": 13.999999999999998,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "XMember",
+      "b": "WasherY",
+      "gap_mm": 1.9999999999999947,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "XMember",
+      "b": "ScrewY",
+      "gap_mm": 0.8999999999999959,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "XMember",
+      "b": "NutY",
+      "gap_mm": 8.881784197001252e-16,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "YMember",
+      "b": "Bracket",
+      "gap_mm": 1.7763568394002505e-15,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "YMember",
+      "b": "WasherX",
+      "gap_mm": 1.9999999999999973,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "YMember",
+      "b": "ScrewX",
+      "gap_mm": 0.9000000000000004,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "YMember",
+      "b": "NutX",
+      "gap_mm": 0.0,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "YMember",
+      "b": "WasherY",
+      "gap_mm": 15.329523443592887,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "YMember",
+      "b": "ScrewY",
+      "gap_mm": 16.32952344359289,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "YMember",
+      "b": "NutY",
+      "gap_mm": 14.035668847618197,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "Bracket",
+      "b": "WasherX",
+      "gap_mm": 4.440892098500626e-16,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "Bracket",
+      "b": "ScrewX",
+      "gap_mm": 0.19999999999999973,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "Bracket",
+      "b": "NutX",
+      "gap_mm": 0.7999999999999987,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "Bracket",
+      "b": "WasherY",
+      "gap_mm": 3.9968028886505635e-15,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "Bracket",
+      "b": "ScrewY",
+      "gap_mm": 0.19999999999999574,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "Bracket",
+      "b": "NutY",
+      "gap_mm": 0.8000000000000009,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "WasherX",
+      "b": "ScrewX",
+      "gap_mm": 0.0,
+      "overlap_mm3": 0.001428900934824312
+    },
+    {
+      "a": "WasherX",
+      "b": "NutX",
+      "gap_mm": 2.7999999999999985,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "WasherX",
+      "b": "WasherY",
+      "gap_mm": 17.25340546095176,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "WasherX",
+      "b": "ScrewY",
+      "gap_mm": 15.690991268408544,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "WasherX",
+      "b": "NutY",
+      "gap_mm": 19.366982212001954,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "ScrewX",
+      "b": "NutX",
+      "gap_mm": 1.1102230246251565e-16,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "ScrewX",
+      "b": "WasherY",
+      "gap_mm": 15.690991268408546,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "ScrewX",
+      "b": "ScrewY",
+      "gap_mm": 13.342135623730952,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "ScrewX",
+      "b": "NutY",
+      "gap_mm": 18.404254837669058,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "NutX",
+      "b": "WasherY",
+      "gap_mm": 19.366982212001954,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "NutX",
+      "b": "ScrewY",
+      "gap_mm": 18.404254837669054,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "NutX",
+      "b": "NutY",
+      "gap_mm": 20.930360723121808,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "WasherY",
+      "b": "ScrewY",
+      "gap_mm": 0.0,
+      "overlap_mm3": 0.0014289009348254361
+    },
+    {
+      "a": "WasherY",
+      "b": "NutY",
+      "gap_mm": 2.799999999999998,
+      "overlap_mm3": 0.0
+    },
+    {
+      "a": "ScrewY",
+      "b": "NutY",
+      "gap_mm": 0.0,
+      "overlap_mm3": 0.0
+    }
+  ],
+  "profile": "E2020t",
+  "raw_overlap_count": 2,
+  "saved_volumes_match": true,
+  "scope": "Separate angle bracket candidate, not hidden inner-bracket substitution or desk acceptance; threads cosmetic, capacity/preload unverified.",
+  "screw": "ISO4762 M4x8",
+  "volumes_mm3": {
+    "Bracket": 3900.3787662264995,
+    "NutX": 369.9380581125117,
+    "NutY": 369.938058112512,
+    "ScrewX": 232.68594786993873,
+    "ScrewY": 232.68594786993864,
+    "WasherX": 39.27619135517959,
+    "WasherY": 39.276191355179606,
+    "XMember": 8203.683820052285,
+    "YMember": 4785.4822283638305
+  },
+  "washer": "ISO7089 M4",
+  "washer_thickness_mm": 0.8
+}

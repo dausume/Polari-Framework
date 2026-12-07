@@ -10,8 +10,11 @@ and the clock rotor (mxc-7) each hand it a `model` dict and a `drive`.
 
 HONESTY — what this is and is not
 - A rigid body with ONE degree of freedom. No compliance, no backlash
-  dynamics (yet), no contact stiffness: a joint limit is an inelastic hard
-  stop (velocity → 0, `at_limit` set). No 3-D reactions: the lateral load
+  dynamics (yet). BY DEFAULT a joint limit is an inelastic hard stop
+  (velocity → 0, `at_limit` set) with no contact stiffness and so no
+  impact force. OPTIONALLY (cft-6, level C4) a limit may be a COMPLIANT
+  stop — see "Compliant stops" below; absent stiffness = the hard stop,
+  bit for bit. No 3-D reactions: the lateral load
   (`side_force`) and the cantilever moment (`tip_moment_nm`) are reported
   from the model's own functions, they do not feed back into the motion.
 - Friction is Coulomb with distinct static / kinetic levels and a
@@ -37,14 +40,172 @@ HONESTY — what this is and is not
   min / max by name, because FreeCAD silently produces 0 frames for them
   (verified on econ, 2026-11-03). So a formula that runs here exports.
 
+Compliant stops (cft-6, CONTACT_AND_FASTENING_PLAN C4) — `model['stops']`
+= {'max': spec, 'min': spec}, each side optional, spec = {stiffness,
+damping, stiffness_basis, damping_basis} in SI of the internal coordinate:
+k in N/m and c in N·s/m (linear), N·m/rad and N·m·s/rad (rotary).
+- The model: a LINEAR spring-damper (Kelvin-Voigt) acting on the ONE
+  degree of freedom while the body is past the limit, penetration x > 0:
+      F_stop = max(0, k·x + c·ẋ)        (ẋ = rate of penetration)
+  The clamp means the stop never pulls: on the way out, once c·ẋ would
+  outweigh k·x the stop force is zero and the body leaves before x = 0
+  (the spring energy ½·k·x² still stored then is NOT returned to the
+  body — it is part of `stop_energy_absorbed_j`, beside the damper's
+  ∫c·ẋ² dt in `stop_damper_energy_j`).
+- k is the stop AND the structure behind it lumped into one spring; the
+  moving mass is the joint's whole inertia. No plasticity, no wear, no
+  rate- or temperature-dependence, no Hertzian (non-linear) contact law,
+  no restitution coefficient fitted: the rebound follows from k and c.
+- No default stiffness exists anywhere: a side without a spec is the hard
+  stop above, and with no `stops` at all every output equals the hard-stop
+  engine's (the compliant code paths are not entered).
+- Integration (force drives): free flight is the velocity-Verlet step
+  above; the step that ENTERS the stop is split at the exact crossing of
+  the free parabola, and every step in contact is classical RK4 on the full
+  equation (spring, damper, friction with the stage velocity's sign,
+  detent, drive at the stage time), with the absorbed and damper energies
+  integrated as extra RK4 states. Admission criterion, refused with the
+  suggested step otherwise (the same spirit as the rotary c·dt/J ≤ 0.05):
+      dt ≤ T_n / 20,  T_n = 2π·√(M/k)                (ω_n·dt ≤ π/10)
+      dt ≤ (π/10)·M/c    when c > 0                  (c·dt/M ≤ π/10)
+  RK4 at ω_n·dt = π/10 loses ≈ (ω_n·dt)⁶/72 ≈ 1e-5 of the energy per
+  step. The summary's peak force / penetration are taken on the engine
+  step grid (plus the exact entry point); for an undamped stop the
+  sampling can under-read a peak by at most 1 − cos(π·dt/T_n), stated in
+  `stop_basis`. A friction reversal inside the stop is resolved to the
+  step (the body is held, v = 0, if static friction can hold it there).
+- Kinematic (ghost) drives: the prescribed q may enter the stop; the stop
+  force is then part of the REQUIRED drive. Nothing is integrated there,
+  so no step criterion applies; energies are trapezoid sums on the step.
+
 @consumers mech.custom.motion_runs (drawer), motors M1 (mxc-8), motors/gears clock rotor (mxc-7)
 """
 import math
 
 ENGINE_VERSION = 'mech.motion_engine 1'
 
+#: dma-7 / F9: the fixed label every report and result of a ghost run
+#: (a position / velocity drive = an ideal actuator, R-8) carries. It is
+#: not a knob and cannot be turned off. Re-exported by
+#: mech.objects.motion._shared beside DRIVE_SOURCES.
+GHOST_LABEL = 'Ghost actuation: ideal drive, not a real motor or firmware'
+
 #: Velocity below which the body is treated as at rest for the stick test.
 V_EPS = 1e-9
+
+#: cft-6 admission criterion for a compliant stop under a force drive:
+#: at least this many engine steps per undamped natural period
+#: T_n = 2π√(M/k) (dt ≤ T_n/20, i.e. ω_n·dt ≤ π/10) ...
+STOP_STEPS_PER_PERIOD_MIN = 20
+#: ... and the stop damper's c·dt/M at most this (π/10, the same bound on
+#: the damper's rate as on the spring's).
+STOP_DAMPING_STEP_MAX = math.pi / 10
+STOP_CRITERION = ('dt <= T_n/20 with T_n = 2*pi*sqrt(M/k), and c*dt/M <= pi/10 when the stop '
+                  'damping c > 0 (force drives; RK4 through the contact)')
+
+
+class StopModelError(ValueError):
+    """A compliant-stop spec that is incomplete, or a step too coarse for it."""
+
+
+_STOP_UNITS = {'linear': ('N/m', 'N·s/m'), 'rotary': ('N·m/rad', 'N·m·s/rad')}
+
+
+def _stops(model, lo, hi):
+    """The validated compliant stops {'max': spec | None, 'min': spec | None}.
+    No `stops` (or a side left out) = the hard stop; a side that is given
+    must be complete — no default stiffness or damping exists."""
+    out = {'max': None, 'min': None}
+    raw = model.get('stops')
+    if not raw:
+        return out
+    if not isinstance(raw, dict):
+        raise StopModelError('model.stops must be a dict {max: spec, min: spec}')
+    ku, cu = _STOP_UNITS['rotary' if model.get('coord', 'linear') == 'rotary' else 'linear']
+    for side, lim in (('max', hi), ('min', lo)):
+        spec = raw.get(side)
+        if spec is None:
+            continue
+        if not isinstance(spec, dict):
+            raise StopModelError(f'stops.{side} must be a dict {{stiffness, damping, stiffness_basis, damping_basis}}')
+        if lim is None:
+            raise StopModelError(f'compliant stop {side!r} given, but the joint has no {side} limit to put it at')
+        vals = {}
+        for key, units in (('stiffness', ku), ('damping', cu)):
+            v = spec.get(key)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                raise StopModelError(f'stops.{side}.{key} must be an explicit finite number ({units}); '
+                                     f'there is no default')
+            vals[key] = float(v)
+        if vals['stiffness'] <= 0:
+            raise StopModelError(f'stops.{side}.stiffness must be > 0 ({ku}); leave the side out for a hard stop')
+        if vals['damping'] < 0:
+            raise StopModelError(f'stops.{side}.damping must be >= 0 ({cu})')
+        for key in ('stiffness_basis', 'damping_basis'):
+            b = spec.get(key)
+            if not isinstance(b, str) or not b.strip():
+                raise StopModelError(f'stops.{side}.{key} must state the basis')
+            vals[key] = b
+        vals['units'] = {'stiffness': ku, 'damping': cu}
+        out[side] = vals
+    return out
+
+
+def stop_step_limit(inertia, spec):
+    """The largest engine step a compliant stop admits under a force drive:
+    {dt_max, T_n, dt_stiffness, dt_damping}, with T_n = 2π√(M/k),
+    dt_stiffness = T_n/20, dt_damping = (π/10)·M/c (inf when c = 0)."""
+    M, k, c = float(inertia), float(spec['stiffness']), float(spec['damping'])
+    T_n = 2.0 * math.pi * math.sqrt(M / k)
+    dt_k = T_n / STOP_STEPS_PER_PERIOD_MIN
+    dt_c = STOP_DAMPING_STEP_MAX * M / c if c > 0 else math.inf
+    return {'dt_max': min(dt_k, dt_c), 'T_n': T_n, 'dt_stiffness': dt_k, 'dt_damping': dt_c}
+
+
+class _StopTrack:
+    """Peak force, penetration, contact time and energies of compliant stops."""
+
+    def __init__(self):
+        self.peak, self.peak_t, self.max_pen = 0.0, None, 0.0
+        self.duration, self.count, self.t_in, self.first_entry = 0.0, 0, None, None
+        self.absorbed, self.damper = 0.0, 0.0
+        self.prev = None          # (t, penetration)
+        self.prev_pw = None       # (t, absorbed power, damper power) — kinematic trapezoid
+
+    def point(self, t, pen, force):
+        if force > self.peak:
+            self.peak, self.peak_t = force, t
+        self.max_pen = max(self.max_pen, pen)
+        if self.prev is None:
+            if pen > 0:
+                self._enter(t)
+        else:
+            tp, pp = self.prev
+            if pp <= 0 < pen:
+                self._enter(tp + (t - tp) * (-pp) / (pen - pp))
+            elif pp > 0 >= pen and self.t_in is not None:
+                self.duration += tp + (t - tp) * pp / (pp - pen) - self.t_in
+                self.t_in = None
+        self.prev = (t, pen)
+
+    def _enter(self, t):
+        self.t_in = t
+        self.count += 1
+        if self.first_entry is None:
+            self.first_entry = t
+
+    def power(self, t, p_abs, p_damp):
+        if self.prev_pw is not None:
+            tp, pa, pd = self.prev_pw
+            self.absorbed += 0.5 * (pa + p_abs) * (t - tp)
+            self.damper += 0.5 * (pd + p_damp) * (t - tp)
+        self.prev_pw = (t, p_abs, p_damp)
+
+    def finish(self, t_end):
+        in_contact = self.t_in is not None
+        if in_contact:
+            self.duration += t_end - self.t_in
+        return in_contact
 
 # ---------------------------------------------------------------------------
 # Formula evaluator — FreeCAD Motion Formula syntax, no eval.
@@ -290,6 +451,9 @@ def integrate(model, drive, t_end, dt, record_dt=None):
       side_force / side_force_fn(q)    reported (N)
       tip_moment_fn(q)                 reported (N·m)
       q0, v0         initial state (reported units)
+      stops          optional {max, min: {stiffness, damping, stiffness_basis,
+                     damping_basis}} — a compliant stop at that limit (cft-6,
+                     see the module docstring); absent = hard stop
     drive (dict):
       {kind: 'force', value: F} | {kind: 'force', formula: 'F(time)'}
       {kind: 'position', formula: 'q(time)'}   mm (deg for rotary; units='rad')
@@ -311,6 +475,29 @@ def integrate(model, drive, t_end, dt, record_dt=None):
     n_steps = int(round(t_end / dt))
     rec_every = max(1, int(round(record_dt / dt)))
 
+    # cft-6: compliant stops. With none given, soft is False and none of
+    # the compliant branches below is entered (the hard-stop engine).
+    stops = _stops(model, lo, hi)
+    soft_hi = stops['max'] is not None
+    soft_lo = stops['min'] is not None
+    soft = soft_hi or soft_lo
+    stop_limits = {}
+    if soft:
+        for side in ('max', 'min'):
+            if stops[side] is None:
+                continue
+            lim_s = stop_step_limit(M, stops[side])
+            stop_limits[side] = lim_s
+            if kind == 'force' and dt > lim_s['dt_max'] * (1 + 1e-12):
+                sp = stops[side]
+                raise StopModelError(
+                    f"compliant stop {side!r} refused: engine step dt = {dt:.6g} s is too coarse. "
+                    f"Criterion {STOP_CRITERION}: T_n = 2π√(M/k) = 2π√({M:.6g}/{sp['stiffness']:.6g}) = "
+                    f"{lim_s['T_n']:.6g} s → T_n/20 = {lim_s['dt_stiffness']:.6g} s"
+                    + (f"; (π/10)·M/c = {lim_s['dt_damping']:.6g} s" if sp['damping'] > 0 else '')
+                    + f". Suggested step: dt <= {lim_s['dt_max']:.6g} s")
+        trk = _StopTrack()
+
     q = float(model.get('q0', 0.0) or 0.0) * scale
     v = float(model.get('v0', 0.0) or 0.0)
     if lo is not None and q < lo:
@@ -324,15 +511,150 @@ def integrate(model, drive, t_end, dt, record_dt=None):
 
     def clamp(qq, vv):
         hit = False
-        if hi is not None and qq >= hi:
+        if hi is not None and not soft_hi and qq >= hi:
             if qq > hi or vv > 0:
                 hit = qq > hi or vv > 0
             qq, vv = hi, (0.0 if vv > 0 else vv)
-        if lo is not None and qq <= lo:
+        if lo is not None and not soft_lo and qq <= lo:
             if qq < lo or vv < 0:
                 hit = True
             qq, vv = lo, (0.0 if vv < 0 else vv)
         return qq, vv, hit
+
+    def pen_of(qq):
+        """Signed penetration (SI) into the nearer compliant stop; > 0 = in."""
+        p = -math.inf
+        if soft_hi:
+            p = max(p, qq - hi)
+        if soft_lo:
+            p = max(p, lo - qq)
+        return p
+
+    def stop_force(qq, vv):
+        """(signed force on the body, |F| ≥ 0, absorbed power F·ẋ, damper power c·ẋ²)."""
+        if soft_hi and qq >= hi:        # at x = 0 moving in: the damper's c·ẋ alone
+            x, xd, sp, sgn = qq - hi, vv, stops['max'], -1.0
+        elif soft_lo and qq <= lo:
+            x, xd, sp, sgn = lo - qq, -vv, stops['min'], 1.0
+        else:
+            return 0.0, 0.0, 0.0, 0.0
+        F = sp['stiffness'] * x + sp['damping'] * xd
+        if F <= 0.0:            # the stop never pulls
+            return 0.0, 0.0, 0.0, 0.0
+        return sgn * F, F, F * xd, sp['damping'] * xd * xd
+
+    def deriv(tt, qq, vv):
+        """The full equation of motion in contact (RK4 stages)."""
+        Fs_, Fk_, _ = _coulomb(model, qq / scale)
+        Fsb, _, p_abs, p_damp = stop_force(qq, vv)
+        F_other = float(f(tt)) - load - grav - c * vv - _detent(model, qq, scale) + Fsb
+        if abs(vv) < V_EPS:
+            fr = -F_other if abs(F_other) <= Fs_ else -math.copysign(Fk_, F_other)
+        else:
+            fr = -math.copysign(Fk_, vv)
+        return vv, (F_other + fr) / M, p_abs, p_damp
+
+    def rk4_raw(t0, q0, v0, hh):
+        """One classical RK4 step; returns (q1, v1, absorbed energy, damper energy)."""
+        k1 = deriv(t0, q0, v0)
+        k2 = deriv(t0 + hh / 2, q0 + hh / 2 * k1[0], v0 + hh / 2 * k1[1])
+        k3 = deriv(t0 + hh / 2, q0 + hh / 2 * k2[0], v0 + hh / 2 * k2[1])
+        k4 = deriv(t0 + hh, q0 + hh * k3[0], v0 + hh * k3[1])
+
+        def comb(j):
+            return (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]) * hh / 6.0
+        return q0 + comb(0), v0 + comb(1), comb(2), comb(3)
+
+    def rk4(t0, q0, v0, hh):
+        """RK4 from inside the stop. A step at whose end the stop has let go
+        (k·x + c·ẋ ≤ 0 — at x = 0 for an undamped stop, before it for a
+        damped one) is split at that release (regula falsi, Illinois, on
+        k·x + c·ẋ) and finished in free flight, so the kink of the clamped
+        force is never straddled by an RK4 step."""
+        q1, v1, e_abs, e_damp = rk4_raw(t0, q0, v0, hh)
+        if soft_hi and q0 > hi:
+            sp, lim, into = stops['max'], hi, 1.0
+        elif soft_lo and q0 < lo:
+            sp, lim, into = stops['min'], lo, -1.0
+        else:
+            sp = None
+
+        def engage(qq, vv):
+            return sp['stiffness'] * into * (qq - lim) + sp['damping'] * into * vv
+        if sp is not None and engage(q0, v0) > 0 and engage(q1, v1) <= 0:
+            sa, fa, sb, fb = 0.0, engage(q0, v0), hh, engage(q1, v1)
+            side = 0
+            for _ in range(40):
+                se = (sa * fb - sb * fa) / (fb - fa)
+                qe, ve, ea, ed = rk4_raw(t0, q0, v0, se)
+                fe = engage(qe, ve)
+                if abs(fe) <= 1e-12 * max(abs(fa), 1e-300) or sb - sa <= 1e-15 * hh:
+                    break
+                if fe > 0:
+                    sa, fa = se, fe
+                    if side == 1:
+                        fb /= 2
+                    side = 1
+                else:
+                    sb, fb = se, fe
+                    if side == -1:
+                        fa /= 2
+                    side = -1
+            rest = hh - se
+            Fs_, Fk_, _ = _coulomb(model, qe / scale)
+            F_o = float(f(t0 + se)) - load - grav - c * ve - _detent(model, qe, scale)
+            if abs(ve) < V_EPS:
+                fr = -F_o if abs(F_o) <= Fs_ else -math.copysign(Fk_, F_o)
+            else:
+                fr = -math.copysign(Fk_, ve)
+            ae = (F_o + fr) / M
+            v_new = ve + ae * rest
+            if ve != 0.0 and (v_new == 0.0 or (v_new > 0) != (ve > 0)):
+                t_stop = -ve / ae if ae != 0 else 0.0
+                q1, v1 = qe + ve * t_stop + 0.5 * ae * t_stop * t_stop, 0.0
+            else:
+                q1, v1 = qe + ve * rest + 0.5 * ae * rest * rest, v_new
+            trk.point(t0 + se, pen_of(qe), 0.0)
+            e_abs, e_damp = ea, ed
+        trk.absorbed += e_abs
+        trk.damper += e_damp
+        if v0 != 0.0 and v1 != 0.0 and (v1 > 0) != (v0 > 0) and pen_of(q1) > 0:
+            # friction reversal inside the stop: held if static friction can
+            Fs1, _, _ = _coulomb(model, q1 / scale)
+            F_rest = (float(f(t0 + hh)) - load - grav - _detent(model, q1, scale)
+                      + stop_force(q1, 0.0)[0])
+            if Fs1 > 0 and abs(F_rest) <= Fs1:
+                v1 = 0.0
+        return q1, v1
+
+    def soft_step(t0, q0, v0, a0, hh):
+        """One engine step with compliant stops: RK4 in contact; free flight
+        (the hard-stop engine's own step) outside, split at the entry."""
+        if pen_of(q0) > 0:
+            q1, v1 = rk4(t0, q0, v0, hh)
+        else:
+            v_new = v0 + a0 * hh
+            if v0 != 0.0 and (v_new == 0.0 or (v_new > 0) != (v0 > 0)):
+                t_stop = -v0 / a0 if a0 != 0 else 0.0
+                q1, v1 = q0 + v0 * t_stop + 0.5 * a0 * t_stop * t_stop, 0.0
+            else:
+                q1, v1 = q0 + v0 * hh + 0.5 * a0 * hh * hh, v_new
+            if pen_of(q1) > 0:
+                # entry inside this step: the free parabola meets the limit at s
+                if soft_hi and q1 > hi:
+                    d, u, b, lim, sp = hi - q0, v0, a0, hi, stops['max']
+                else:
+                    d, u, b, lim, sp = q0 - lo, -v0, -a0, lo, stops['min']
+                disc = max(u * u + 2.0 * b * d, 0.0)
+                den = u + math.sqrt(disc)
+                s = (2.0 * d / den) if den > 0 else 0.0
+                s = min(max(s, 0.0), hh)
+                v_s = v0 + a0 * s
+                # at x = 0 the stop force is the damper's alone, c·ẋ
+                trk.point(t0 + s, 0.0, max(0.0, sp['damping'] * (u + b * s)))
+                q1, v1 = rk4(t0 + s, lim, v_s, hh - s)
+        trk.point(t0 + hh, pen_of(q1), stop_force(q1, v1)[1])
+        return q1, v1
 
     def record(i, t, q, v, a, F_drive, F_fric, normal, hit):
         q_units = q / scale
@@ -356,7 +678,13 @@ def integrate(model, drive, t_end, dt, record_dt=None):
         if kind == 'force':
             F_drive = float(f(t))
             F_ext = F_drive - load - grav - c * v - F_det
+            if soft:
+                F_sb, F_sm, _, _ = stop_force(q, v)
+                F_ext += F_sb
+                if i == 0:
+                    trk.point(t, pen_of(q), F_sm)
             if abs(v) < V_EPS:
+                v_keep = v
                 v = 0.0
                 if abs(F_ext) <= Fs:
                     F_fric, a = -F_ext, 0.0
@@ -365,19 +693,34 @@ def integrate(model, drive, t_end, dt, record_dt=None):
                     F_fric = -math.copysign(Fk, F_ext)
                     a = (F_ext + F_fric) / M
                     stuck_now = False
+                    if soft and pen_of(q) > 0:
+                        # in a compliant stop and not held: the spring keeps
+                        # it moving, so the tiny velocity is not zeroed
+                        # (zeroing it each step would stall the settling)
+                        v = v_keep
             else:
                 F_fric = -math.copysign(Fk, v)
                 a = (F_ext + F_fric) / M
                 stuck_now = False
             # Hard stop: a body resting on a limit cannot accelerate into it.
-            if hi is not None and q >= hi and a > 0 and v <= 0:
+            if hi is not None and not soft_hi and q >= hi and a > 0 and v <= 0:
                 a, F_fric, hit = 0.0, -F_ext, True
-            if lo is not None and q <= lo and a < 0 and v >= 0:
+            if lo is not None and not soft_lo and q <= lo and a < 0 and v >= 0:
                 a, F_fric, hit = 0.0, -F_ext, True
+            if soft and pen_of(q) > 0:
+                hit = True          # in a compliant stop
             if i % rec_every == 0:
                 record(i, t, q, v, a, F_drive, F_fric, normal, hit)
+                if soft:
+                    steps[-1]['stop_force'] = F_sm
             if i == n_steps:
                 break
+            if soft:
+                q, v = soft_step(t, q, v, a, h)
+                q, v, _hit2 = clamp(q, v)       # the hard side, if any
+                if _hit2 and at_limit_first_t is None:
+                    at_limit_first_t = t + h
+                continue
             # velocity-Verlet step with an exact stop at a friction zero crossing
             v_new = v + a * h
             if v != 0.0 and (v_new == 0.0 or (v_new > 0) != (v > 0)):
@@ -403,7 +746,11 @@ def integrate(model, drive, t_end, dt, record_dt=None):
                 q_next = qp(t + h)
                 v = (q_next - q_prev) / (2 * h)
                 a = (q_next - 2 * q_here + q_prev) / (h * h)
-                hit = (hi is not None and float(f(t)) >= hi) or (lo is not None and float(f(t)) <= lo)
+                if soft:
+                    hit = ((hi is not None and not soft_hi and float(f(t)) >= hi)
+                           or (lo is not None and not soft_lo and float(f(t)) <= lo))
+                else:
+                    hit = (hi is not None and float(f(t)) >= hi) or (lo is not None and float(f(t)) <= lo)
                 q = q_here
             else:   # velocity
                 v_here = float(f(t))
@@ -411,9 +758,18 @@ def integrate(model, drive, t_end, dt, record_dt=None):
                 q_next = q + v_here * h
                 q_next, v_c, hit = clamp(q_next, v_here)
                 v = v_c if hit else v_here
+            F_det_k = F_det
+            if soft:
+                # the prescribed q may sit in a compliant stop: its push is
+                # part of the force the ideal drive must supply
+                F_sb, F_sm, p_abs, p_damp = stop_force(q, v)
+                F_det_k = F_det - F_sb
+                hit = hit or pen_of(q) > 0
+                trk.point(t, pen_of(q), F_sm)
+                trk.power(t, p_abs, p_damp)
             if abs(v) < V_EPS:
                 F_fric = 0.0
-                F_drive = load + grav + F_det + M * a
+                F_drive = load + grav + F_det_k + M * a
                 if abs(F_drive) <= Fs:
                     F_fric, F_drive = -F_drive, 0.0
                 else:
@@ -421,11 +777,13 @@ def integrate(model, drive, t_end, dt, record_dt=None):
                     F_fric = -math.copysign(Fk, F_drive)
             else:
                 F_fric = -math.copysign(Fk, v)
-                F_drive = M * a - F_fric + c * v + F_det + load + grav
+                F_drive = M * a - F_fric + c * v + F_det_k + load + grav
             if hit and at_limit_first_t is None:
                 at_limit_first_t = t
             if i % rec_every == 0:
                 record(i, t, q, v, a, F_drive, F_fric, normal, hit)
+                if soft:
+                    steps[-1]['stop_force'] = F_sm
             if i == n_steps:
                 break
             if kind == 'velocity':
@@ -448,9 +806,70 @@ def integrate(model, drive, t_end, dt, record_dt=None):
         'stuck_at_end': bool(stuck_now) if kind == 'force' else None,
         'n_recorded': len(steps),
     }
-    return {'steps': steps, 'coord': coord, 'units': units, 'summary': summary,
-            'engine_version': ENGINE_VERSION, 'dt': dt, 'record_dt': record_dt,
-            'drive_kind': kind}
+    # dma-7: the demand a drive made, beside the peak (RMS, power).
+    st = drive_stats(steps)
+    summary.update({
+        'peak_drive_t_s': st['peak_t'], 'mean_drive': st['mean'],
+        'rms_drive': st['rms'], 'peak_power_w': st['peak_power'],
+        'peak_power_t_s': st['peak_power_t'], 'rms_power_w': st['rms_power'],
+        'peak_drive_after_start': st['peak_after_start'],
+        'rms_drive_after_start': st['rms_after_start'],
+        'peak_power_after_start_w': st['peak_power_after_start'],
+        'rms_power_after_start_w': st['rms_power_after_start'],
+        'drive_stats_basis': st['basis'],
+    })
+    if soft:
+        _stop_summary(summary, units, coord, scale, stops, stop_limits, trk, kind, dt, n_steps * dt)
+        if trk.first_entry is not None and (at_limit_first_t is None or trk.first_entry < at_limit_first_t):
+            summary['at_limit_first_t_s'] = trk.first_entry
+    out = {'steps': steps, 'coord': coord, 'units': units, 'summary': summary,
+           'engine_version': ENGINE_VERSION, 'dt': dt, 'record_dt': record_dt,
+           'drive_kind': kind}
+    if kind in ('position', 'velocity'):
+        # A kinematic drive IS the ghost actuator (R-8); the label travels
+        # on the result and cannot be turned off.
+        out['ghost_label'] = GHOST_LABEL
+        summary['ghost_label'] = GHOST_LABEL
+    return out
+
+
+def _stop_summary(summary, units, coord, scale, stops, stop_limits, trk, kind, dt, t_end):
+    """cft-6: the compliant-stop numbers, added ONLY when a stop is compliant."""
+    in_contact = trk.finish(t_end)
+    units['stop_force'] = 'N' if coord == 'linear' else 'N·m'
+    sides = {}
+    for side in ('max', 'min'):
+        sp = stops[side]
+        if sp is None:
+            sides[side] = 'hard'
+            continue
+        lim_s = stop_limits[side]
+        sides[side] = dict(sp, T_n_s=lim_s['T_n'],
+                           dt_max_s=lim_s['dt_max'] if kind == 'force' else None,
+                           steps_per_period=lim_s['T_n'] / dt,
+                           peak_sampling_bound=1.0 - math.cos(math.pi * min(dt / lim_s['T_n'], 1.0)))
+    bounds = [s['peak_sampling_bound'] for s in sides.values() if isinstance(s, dict)]
+    summary.update({
+        'stop_model': 'compliant',
+        'stops': sides,
+        'stop_peak_force': trk.peak,
+        'stop_peak_force_t_s': trk.peak_t,
+        'stop_max_penetration': trk.max_pen / scale,
+        'stop_contact_duration_s': trk.duration,
+        'stop_contact_count': trk.count,
+        'stop_energy_absorbed_j': trk.absorbed,
+        'stop_damper_energy_j': trk.damper,
+        'stop_in_contact_at_end': in_contact,
+        'stop_criterion': STOP_CRITERION if kind == 'force' else 'kinematic drive: no integration, no step criterion',
+        'stop_basis': ('linear spring-damper F = max(0, k·x + c·ẋ) on the one dof; k = stop and structure lumped; '
+                       'no plasticity; peak / penetration on the engine step grid plus the exact entry point, '
+                       f'an undamped peak under-read by at most 1 − cos(π·dt/T_n) = {max(bounds):.3g}; '
+                       'contact time from the exact entry and a linear-interpolated exit; '
+                       + ('energies integrated as RK4 states' if kind == 'force'
+                          else 'energies by the trapezoid rule on the engine step')
+                       + '; absorbed = work taken from the body (damper + spring energy not returned '
+                         'after the never-pull clamp)'),
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -526,6 +945,88 @@ def required_drive(model, profile, t_end, dt, record_dt=None):
         'mean': (sum(abs(v) for _, v in samples) / len(samples)) if samples else 0.0,
         'samples': samples, 'result': res,
     }
+
+
+#: Samples skipped by the *_after_start values: the same two as
+#: required_drive's peak_after_start (the impulsive start of a formula
+#: whose velocity at t = 0 is not zero, e.g. '100*time' or 'A*sin(w*time)').
+START_SKIP = 2
+
+
+def _trapz_mean(ts, vals):
+    """Time-weighted (trapezoid) mean of vals over [ts[0], ts[-1]];
+    the plain mean when the window has no length."""
+    if not vals:
+        return 0.0
+    if len(vals) == 1 or ts[-1] <= ts[0]:
+        return sum(vals) / len(vals)
+    acc = 0.0
+    for i in range(1, len(vals)):
+        acc += 0.5 * (vals[i] + vals[i - 1]) * (ts[i] - ts[i - 1])
+    return acc / (ts[-1] - ts[0])
+
+
+def drive_stats(steps, skip=START_SKIP):
+    """Demand statistics of a drive over the RECORDED steps (dma-7):
+      peak, peak_t        max |F| (N | N·m) and when
+      mean                plain sample mean of |F| (required_drive's 'mean')
+      rms                 sqrt(time-weighted mean of F²) — trapezoid rule
+                          over the recorded grid
+      peak_power, peak_power_t   max |P|, P = F·q̇ (W), and when
+      rms_power           sqrt(time-weighted mean of P²)
+      *_after_start       the same over steps[skip:] (default 2, as
+                          peak_after_start): a formula that starts with a
+                          velocity step has an impulsive first sample
+    The trapezoid rule is exact for a constant and, over whole periods of
+    a sampled sinusoid, exact to rounding; the after-start window starts
+    skip·record_dt late, which (for a sinusoid starting at zero) biases its
+    RMS up by about skip·record_dt/(2·T)."""
+    def block(ss):
+        ts = [s['t_s'] for s in ss]
+        F = [s['drive'] for s in ss]
+        P = [s['power_w'] for s in ss]
+        if not ss:
+            return {'peak': 0.0, 'peak_t': None, 'mean': 0.0, 'rms': 0.0,
+                    'peak_power': 0.0, 'peak_power_t': None, 'rms_power': 0.0}
+        i_f = max(range(len(F)), key=lambda i: abs(F[i]))
+        i_p = max(range(len(P)), key=lambda i: abs(P[i]))
+        return {'peak': abs(F[i_f]), 'peak_t': ts[i_f],
+                'mean': sum(abs(v) for v in F) / len(F),
+                'rms': math.sqrt(_trapz_mean(ts, [v * v for v in F])),
+                'peak_power': abs(P[i_p]), 'peak_power_t': ts[i_p],
+                'rms_power': math.sqrt(_trapz_mean(ts, [v * v for v in P]))}
+    full = block(steps)
+    later = block(steps[skip:] if len(steps) > skip else steps)
+    out = dict(full)
+    out.update({'peak_after_start': later['peak'], 'rms_after_start': later['rms'],
+                'peak_power_after_start': later['peak_power'],
+                'peak_power_after_start_t': later['peak_power_t'],
+                'rms_power_after_start': later['rms_power'],
+                'basis': ('recorded grid; rms = sqrt(trapezoid time-mean of F^2); power = drive * q_dot (SI); '
+                          f'*_after_start skip the first {skip} samples')})
+    return out
+
+
+def ghost_drive(model, profile, t_end, dt, record_dt=None):
+    """The ghost actuator's demand (dma-7, R-8): required_drive() — whose
+    return keys are unchanged — plus RMS force / torque, peak power (and
+    when) and RMS power, each also after the start, and the fixed label.
+    `profile` must be a position / velocity drive: a force drive is not a
+    ghost actuator and is refused."""
+    drive = profile if isinstance(profile, dict) else {'kind': 'position', 'formula': profile}
+    if drive.get('kind', 'force') not in ('position', 'velocity'):
+        raise ValueError('ghost_drive needs a position or velocity drive; a force drive is not a ghost actuator')
+    rd = required_drive(model, drive, t_end, dt, record_dt)
+    st = drive_stats(rd['result']['steps'])
+    rd.update({
+        'rms': st['rms'], 'rms_after_start': st['rms_after_start'],
+        'peak_power': st['peak_power'], 'peak_power_t': st['peak_power_t'],
+        'peak_power_after_start': st['peak_power_after_start'],
+        'peak_power_after_start_t': st['peak_power_after_start_t'],
+        'rms_power': st['rms_power'], 'rms_power_after_start': st['rms_power_after_start'],
+        'stats_basis': st['basis'], 'drive_source': 'ghost', 'ghost_label': GHOST_LABEL,
+    })
+    return rd
 
 
 def minimum_constant_drive(model, target, t_end, dt, upper=1000.0, tol=1e-3):

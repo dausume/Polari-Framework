@@ -260,6 +260,54 @@ def _elastic_lame(youngs_modulus, poisson_ratio, assumption):
     return lam, mu, 0.0
 
 
+def _orthotropic_stiffness(ortho, assumption):
+    """mat-6: plane stiffness of an orthotropic material in GLOBAL axes.
+
+    ortho = {E1, E2, nu12, G12, [E3, nu13, nu23], [angle_deg]}: material axis 1 at angle_deg from x, 3 out of plane.
+    Returns (C 3x3 for [sxx, syy, sxy] = C @ [exx, eyy, gxy] with engineering shear, szz_row 1x3 so that
+    szz = szz_row @ [exx, eyy, gxy], material summary) or raises ValueError naming what is missing.
+    Plane stress uses the reduced stiffness Q; plane strain condenses the 3-D compliance with eps_33 = 0 and so needs
+    E3, nu13 and nu23 (a transversely isotropic material gives E3 = E2, nu13 = nu12, but nu23 must still be stated)."""
+    import numpy as np
+    for k in ('E1', 'E2', 'nu12', 'G12'):
+        if k not in ortho:
+            raise ValueError('orthotropic material lacks %s' % k)
+    E1, E2, nu12, G12 = (float(ortho[k]) for k in ('E1', 'E2', 'nu12', 'G12'))
+    if min(E1, E2, G12) <= 0:
+        raise ValueError('E1, E2 and G12 must be > 0')
+    th = np.radians(float(ortho.get('angle_deg', 0.0)))
+    c, s = np.cos(th), np.sin(th)
+    # engineering-strain rotation: eps_material = T @ eps_global
+    T = np.array([[c * c, s * s, c * s], [s * s, c * c, -c * s], [-2 * c * s, 2 * c * s, c * c - s * s]])
+    if assumption == 'plane-strain':
+        for k in ('E3', 'nu13', 'nu23'):
+            if k not in ortho:
+                raise ValueError('plane strain of an orthotropic material needs %s (out-of-plane constants)' % k)
+        E3, nu13, nu23 = float(ortho['E3']), float(ortho['nu13']), float(ortho['nu23'])
+        S11, S22, S33 = 1 / E1, 1 / E2, 1 / E3
+        S12, S13, S23 = -nu12 / E1, -nu13 / E1, -nu23 / E2
+        Sr = np.array([[S11 - S13 * S13 / S33, S12 - S13 * S23 / S33, 0.0],
+                       [S12 - S13 * S23 / S33, S22 - S23 * S23 / S33, 0.0],
+                       [0.0, 0.0, 1 / G12]])
+        Q = np.linalg.inv(Sr)
+        szz_row = (-(S13 * Q[0] + S23 * Q[1]) / S33) @ T
+    else:
+        nu21 = nu12 * E2 / E1
+        d = 1 - nu12 * nu21
+        if d <= 0:
+            raise ValueError('nu12 too large for E1/E2: the material would not be positive definite')
+        Q = np.array([[E1 / d, nu12 * E2 / d, 0.0], [nu12 * E2 / d, E2 / d, 0.0], [0.0, 0.0, G12]])
+        szz_row = np.zeros(3)
+    C = T.T @ Q @ T
+    if np.min(np.linalg.eigvalsh(0.5 * (C + C.T))) <= 0:
+        raise ValueError('orthotropic constants give a stiffness that is not positive definite')
+    summary = dict(model='orthotropic', E1=E1, E2=E2, nu12=nu12, G12=G12, angle_deg=float(ortho.get('angle_deg', 0.0)))
+    for k in ('E3', 'nu13', 'nu23'):
+        if k in ortho:
+            summary[k] = float(ortho[k])
+    return C, szz_row, summary
+
+
 def _mesh_rectangle(width, height, refine):
     """Structured triangulation of [0,width] x [0,height]."""
     import numpy as np
@@ -326,8 +374,12 @@ def solve_elasticity_2d(width, height, youngs_modulus, poisson_ratio,
                         tractions=(), fixed_edges=(),
                         assumption='plane-stress', hole_radius=None,
                         hole_center=None, refine=3,
-                        pin_rigid_body=False, include_field=False):
+                        pin_rigid_body=False, include_field=False, orthotropic=None):
     """Plane linear elasticity on a rectangle, optionally with a hole.
+
+    orthotropic          mat-6: {E1, E2, nu12, G12, [E3, nu13, nu23], [angle_deg]} replaces the isotropic pair
+                         (youngs_modulus / poisson_ratio are then only echoed); materialsScience.material_view
+                         .fem_elastic returns exactly these keys for a pultrusion, wood or fibre composite
 
     width, height        rectangle [0,width] x [0,height] (metres)
     youngs_modulus       E (Pa, > 0)
@@ -358,6 +410,15 @@ def solve_elasticity_2d(width, height, youngs_modulus, poisson_ratio,
         return {'ok': False,
                 'error': f'assumption must be one of '
                          f'{ELASTIC_ASSUMPTIONS}, got "{assumption}"'}
+    ortho_C = None
+    if orthotropic:
+        try:
+            ortho_C, ortho_szz, ortho_summary = _orthotropic_stiffness(orthotropic, assumption)
+        except ValueError as e:
+            return {'ok': False, 'error': str(e), 'suggestion': {
+                'evidence': 'orthotropic=%r' % (orthotropic,), 'knob': 'orthotropic',
+                'action': 'give E1, E2, nu12, G12 (plane strain also E3, nu13, nu23), e.g. from material_view.fem_elastic'}}
+        youngs_modulus, poisson_ratio = float(orthotropic['E1']), float(orthotropic['nu12'])
     if youngs_modulus <= 0:
         return {'ok': False,
                 'error': f'youngs_modulus must be > 0, got '
@@ -406,9 +467,21 @@ def solve_elasticity_2d(width, height, youngs_modulus, poisson_ratio,
         mesh = _mesh_rectangle(width, height, refine)
 
     basis = Basis(mesh, ElementVector(ElementTriP1()))
-    lam, mu, szz_factor = _elastic_lame(youngs_modulus, poisson_ratio,
-                                        assumption)
-    stiffness = asm(linear_elasticity(lam, mu), basis)
+    if ortho_C is None:
+        lam, mu, szz_factor = _elastic_lame(youngs_modulus, poisson_ratio,
+                                            assumption)
+        stiffness = asm(linear_elasticity(lam, mu), basis)
+    else:
+        from skfem import BilinearForm
+        lam = mu = szz_factor = None
+        Cm = ortho_C
+
+        @BilinearForm
+        def _ortho(u, v, w):
+            eu = (u.grad[0][0], u.grad[1][1], u.grad[0][1] + u.grad[1][0])
+            ev = (v.grad[0][0], v.grad[1][1], v.grad[0][1] + v.grad[1][0])
+            return sum(Cm[i][j] * ev[i] * eu[j] for i in range(3) for j in range(3))
+        stiffness = asm(_ortho, basis)
 
     load = basis.zeros()
     for spec in tractions:
@@ -463,11 +536,17 @@ def solve_elasticity_2d(width, height, youngs_modulus, poisson_ratio,
     # --- stress recovery (P1 => element-constant strain) -----------
     grad = np.array(basis.interpolate(displacement).grad)
     strain = 0.5 * (grad + grad.transpose(1, 0, 2, 3))
-    trace = strain[0, 0] + strain[1, 1]
-    sxx = (2.0 * mu * strain[0, 0] + lam * trace).mean(axis=1)
-    syy = (2.0 * mu * strain[1, 1] + lam * trace).mean(axis=1)
-    sxy = (2.0 * mu * strain[0, 1]).mean(axis=1)
-    szz = szz_factor * (sxx + syy)
+    if ortho_C is None:
+        trace = strain[0, 0] + strain[1, 1]
+        sxx = (2.0 * mu * strain[0, 0] + lam * trace).mean(axis=1)
+        syy = (2.0 * mu * strain[1, 1] + lam * trace).mean(axis=1)
+        sxy = (2.0 * mu * strain[0, 1]).mean(axis=1)
+        szz = szz_factor * (sxx + syy)
+    else:
+        e_vec = np.stack([strain[0, 0].mean(axis=1), strain[1, 1].mean(axis=1), 2.0 * strain[0, 1].mean(axis=1)])
+        s_vec = ortho_C @ e_vec
+        sxx, syy, sxy = s_vec[0], s_vec[1], s_vec[2]
+        szz = ortho_szz @ e_vec
 
     von_mises = np.sqrt(
         0.5 * ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2)
@@ -493,13 +572,16 @@ def solve_elasticity_2d(width, height, youngs_modulus, poisson_ratio,
         'ok': True,
         'assumption': assumption,
         'assumptionNote': (
-            'plane strain: epsilon_zz = 0, so sigma_zz = nu*(sxx+syy) '
-            'is NOT zero and it enters von Mises'
+            'plane strain: epsilon_zz = 0, so sigma_zz is NOT zero and it '
+            'enters von Mises (isotropic: nu*(sxx+syy); orthotropic: from '
+            'the condensed 3-D compliance)'
             if assumption == 'plane-strain' else
             'plane stress: sigma_zz = 0 (a thin plate free to contract '
             'through its thickness)'),
         'youngsModulus': float(youngs_modulus),
         'poissonRatio': float(poisson_ratio),
+        'material': (ortho_summary if ortho_C is not None else
+                     {'model': 'isotropic', 'E': float(youngs_modulus), 'nu': float(poisson_ratio)}),
         'geometry': {'width': float(width), 'height': float(height),
                      'holeRadius': (float(hole_radius) if hole_radius
                                     else None),
@@ -561,8 +643,12 @@ def solve_elasticity_2d(width, height, youngs_modulus, poisson_ratio,
             'stress': np.stack(                               # [n_elem, 2, 2] σ_ij, the same sxx/syy/sxy as field
                 (np.stack((sxx, sxy), axis=-1), np.stack((sxy, syy), axis=-1)), axis=1).tolist(),
             'centroids': centroids.T.tolist(),                # [n_elem, 2]
-            'lame': {'lambda': float(lam), 'mu': float(mu), 'assumption': assumption,
-                     'note': 'plane stress uses the reduced (E*, nu*) pair; C_ijkl = λ δ_ij δ_kl + μ (δ_ik δ_jl + δ_il δ_jk)'},
+            'lame': ({'lambda': float(lam), 'mu': float(mu), 'assumption': assumption,
+                      'note': 'plane stress uses the reduced (E*, nu*) pair; C_ijkl = λ δ_ij δ_kl + μ (δ_ik δ_jl + δ_il δ_jk)'}
+                     if ortho_C is None else None),
+            'stiffnessVoigt': (None if ortho_C is None else
+                               {'C': [[float(x) for x in row] for row in ortho_C], 'assumption': assumption,
+                                'note': '[sxx, syy, sxy] = C @ [exx, eyy, gxy] (engineering shear), global axes'}),
         }
     return result
 

@@ -23,7 +23,7 @@ class MechMotionRun(treeObject):
                  finished='', ok=False, report_json='{}',
                  provenance_json='{}', freecad_artifact_sha='',
                  inputs_sha256='', confirmation_json='{}',
-                 manager=None):
+                 drive_source='', manager=None):
         self.name = name
         self.motion_case_ref = motion_case_ref
         self.load_case_ref = load_case_ref
@@ -67,3 +67,9 @@ class MechMotionRun(treeObject):
         #: Voided, never deleted, by motion_runs.void_if_changed when the
         #: inputs sha differs.
         self.confirmation_json = confirmation_json
+        #: Where the drive came from (DRIVE_SOURCES, dma-7 / R-8):
+        #: ghost | firmware-in-loop | measured | force-drive. Every polari
+        #: run with a position / velocity drive is written 'ghost' and its
+        #: report carries GHOST_LABEL; a force / torque drive is written
+        #: 'force-drive'. '' = undetermined (rows from before dma-7).
+        self.drive_source = drive_source

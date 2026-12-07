@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-05T04:07:24.246934+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "e40abc5db2e8011656a22c3cb83cadc6fa3228d45ec27e6a081e1ad9ec144ea7",
+  "scope": "Native command/edit/geometry observations supplement original Polari comparison. Raw STEP bytes match fresh builds and GUI/headless paths. Thread field divergence remains explicit.",
+  "files": {
+    "COMPARE.json": {
+      "sha256": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
+      "bytes": 9108
+    },
+    "thread.headless.step": {
+      "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+      "bytes": 2051783
+    },
+    "pad.FCStd": {
+      "sha256": "736953fc9382fa73524c8e20d74e09d7eb92f4043249bd02d72c17b631841c23",
+      "bytes": 22819
+    },
+    "pad.gui.step": {
+      "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+      "bytes": 11658
+    },
+    "thread.gui.step": {
+      "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+      "bytes": 2051783
+    },
+    "pad.headless.step": {
+      "sha256": "ffe7d5138320b658649c0870863834ca5c09b841a075a71c6bb7b892f12d3e46",
+      "bytes": 11658
+    },
+    "thread.FCStd": {
+      "sha256": "9f3902cb2534fc383d5c05176fbc6db76a440230a925bfa716d0641d7a769e2a",
+      "bytes": 2109124
+    },
+    "GUI_REFERENCE.json": {
+      "sha256": "f84172d85c857c48d2f089e0a9b05f079d21d3a0549efc16656de3b8c2951205",
+      "bytes": 6008
+    },
+    "HEADLESS_REFERENCE.json": {
+      "sha256": "64de4efc85ee453ff7e6e8c0ce7ae542b93625a28b9ece16c4838b54230c22a1",
+      "bytes": 5742
+    }
+  }
+}

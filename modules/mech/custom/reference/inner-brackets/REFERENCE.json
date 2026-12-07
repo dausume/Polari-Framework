@@ -1,0 +1,31 @@
+{
+  "catalogue_sha256": "0f2de9796f7140125dacea744296227e4ed284846222ba88b84222629e277a20",
+  "commit": "00ec2898c0a2cdebd446f0175671b633d5ae7d5f",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": "204699412320a495288f45d4972f990929d41c40a0ce02131655ffb760da7303",
+    "inner-brackets.FCStd": "38f71b1771eca591824f8ad0d81b13bcdf263c0e58e87d436373704918ae8c41",
+    "inner-brackets.step": "db9502870d1763003213a1e125a6225c53947292579074b6d4f378418013669a"
+  },
+  "helper_sha256": "d14eedc43e1604b213963289f5567d838d896b940d506ee43450c259184d145f",
+  "licence": "GPL-3.0-or-later",
+  "script_sha256": "cd9927b62f1f80e274a52f3ae3927ec68f734b2089330993b649d7754caf8c2d",
+  "source_sha256": {
+    "extrusion_bracket.scad": "dbb9204fc6725ac5dcdd8e2c6bffd6aab3c41f24d56ecf2f09a833af093e2edc",
+    "extrusion_brackets.scad": "e5daef7b980af730a10f81ca361b706e45066213b8358a10b9ba37c1fda2be1b",
+    "extrusions.scad": "63cad768d99c770215e83b3c2b71b01a9c2e4e5109afed1c9ae7fea0eb06ecd1",
+    "nut.scad": "2fe42e9b0dbb266747f150b366e6230b875c0bebc6fce2d5a68bde792d0d9269",
+    "nuts.scad": "86487a7a91e0efd2ab5a348d2e4f272fddff8738a3f4814d6281266ff6cdee71",
+    "screw.scad": "b2c955c8a6e582aad5fbc5ba7efecc05c61d3a49701bf0d22d849e74ffc18539",
+    "screws.scad": "0783374a9ee82de4ea7cc58c7afe4215d66dc5446348d3d394b8c3de5cc78f45"
+  }
+}

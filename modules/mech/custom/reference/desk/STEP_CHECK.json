@@ -1,0 +1,27 @@
+{
+  "bbox_tolerance_basis": "knob: numerical STEP round-trip tolerance, not physical fit tolerance",
+  "bbox_tolerance_mm": 1e-05,
+  "date": "2026-11-05T04:29:15.303874+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "max_sorted_solid_bbox_error_mm": 1.000000082740371e-07,
+  "max_sorted_solid_volume_error_mm3": 1.8449791241437197e-06,
+  "model_sha256": "0c1ccd1427f79f224670afcc7b16fae97006b04927ff898c77c0c511687d00e5",
+  "native_solids": 160,
+  "native_volume_mm3": 17881115.190999985,
+  "scope": "Solid validity, count, per-solid volume and world-space bounding-box preservation; no semantic STEP identity or assembly-solver claim.",
+  "script_sha256": "d95c58c155bf102f9f9f59d7ab145bf8db45644874bb926d72766acc0c08332a",
+  "status": "match",
+  "step_sha256": "071a3af4d027c7defbf9c89a5fb440575c9a829d0e5fa729cc2cf85ac6ae08c5",
+  "step_solids": 160,
+  "step_volume_mm3": 17881115.191038486,
+  "tolerance_mm3": 1e-05
+}

@@ -7,7 +7,7 @@ Built 2026-11-03 on `dev-mech` (econ-core): mxc-1 (catalogue + materials), mxc-2
 
 | group | rows | what |
 |---|---|---|
-| `catalog/` | `DimensionSource`, `MechPartFamily`, `MechPartVariant`, `MechFeature` | 25 families / 401 variants / 1277 features from FreeCAD Fasteners WB (ISO 4762 / 7380-1 / 10642 / 4026 / 4032 / 4035 / 7089 / 7093, DIN 508), NopSCADlib (extrusions, brackets, T-nuts, bearings, bushings, MGN rails, GT2 belts/pulleys, TR8 lead nuts), gridfinity-rebuilt (bins, baseplates), and hand-entered rods + drawer slides (basis `knob`). Every family has a licensed, sha'd `DimensionSource`; features carry key + role (`M5x0.8` male/female, `slot-B6/20` channel/rider, `grid-42` cell …) and `load_rating_json`. `archetype_ref` → composition `PartArchetypeDefinition`. |
+| `catalog/` | `DimensionSource`, `MechPartFamily`, `MechPartVariant`, `MechFeature` | 25 families / 403 variants / 1293 features from FreeCAD Fasteners WB (ISO 4762 / 7380-1 / 10642 / 4026 / 4032 / 4035 / 7089 / 7093, DIN 508), NopSCADlib (extrusions, brackets, T-nuts, bearings, bushings, MGN rails, GT2 belts/pulleys, TR8 lead nuts), gridfinity-rebuilt (bins, baseplates), and hand-entered rods + drawer slides (basis `knob`). Every family has a licensed, sha'd `DimensionSource`; features carry key + role (`M5x0.8` male/female, `slot-B6/20` channel/rider, `grid-42` cell …) and `load_rating_json`. `archetype_ref` → composition `PartArchetypeDefinition`. |
 | `material/` | `MechMaterialOption`, `MechMaterialPreference` | 53 options mirroring `MagneticMaterialOption` (registered in composition's `MATERIAL_PROPERTY_CLASSES`, so `role_viability` reads them) with density / E / ν / yield / hardness / `friction_json` and the IARC status (polari_preferred · polari_acceptable · legacy_harmful, feedstocks, replaced_by); 35 preferences = part category → default / alternative / legacy ids + composition roles. No fourth material identity (D-mxc-9). |
 | `assembly/` | `MechAssembly` (the bound Solution; `system_ref` for the template), `MechPartInstance`, `MechJoint` (thin over composition `InterfaceDefinition`), `MechContact`, `MechConflict` | FreeCAD's joint kinds + `grid`; DOF free = complement of `dof_removed_json`, one writer. Fixtures mfx-1 (2020 beam + 2 brackets + 4 T-nuts + 4 M4 screws), mfx-2 (2×2 bin on a 2×2 baseplate, magnets), mfx-3 (drawer cassette: 2 slides, box, baseplate). |
 | `motion/` | `MechLoadCase`, `MechMotionCase`, `MechMotionRun` (over core `SimulationRun`; `inputs_sha256` + `confirmation_json` in the bench arc's shape), `MechMotionSimState` (read by `simulation_series.build_series`), `MechMotionVector` | Load cases from bin contents; motion cases in FreeCAD's Formula syntax so they export; runs are made by the engine, never seeded. |
@@ -33,3 +33,11 @@ PYTHONPATH=.:modules python3 -m mech.mech_motion_selftest     # 37
 PYTHONPATH=.:modules python3 -m mech.mech_analysis_selftest   # 21 — the engines as rows, over the full real seed set
 ```
 In-container: `pol modules selftest mech`.
+
+## Rendering modes
+
+The native `/display/mech-rendering` page uses persisted rendering objects and Python
+engine solutions. It separates full-fidelity simulation from per-part display
+levels and shape aggregation, and separates real-time work, offline multi-camera
+recording, and finished-media playback. See [the rendering contract](custom/visualization/README.txt)
+for resource thresholds, provenance, worker integration and verification.

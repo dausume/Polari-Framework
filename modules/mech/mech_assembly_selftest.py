@@ -3,6 +3,10 @@
 
 mxc-2 selftests. Everything asserted is HAND-COMPUTED first:
 
+The legacy stand-in mfx-1 controls retain their original clearance-hole premise.
+The real-catalogue section below separately checks the CX-035 corrected threaded
+brackets, rejects those legacy clamp stacks and exercises direct grub fastening.
+
   mfx-1  beam (ground) + bracket-1 + bracket-2; fasteners are not
          bodies. Each bracket: 2 fixed point-joints at distinct
          positions -> tx ty tz rx ry from either, rz from the pair
@@ -52,7 +56,7 @@ from mech.custom.dof_solver import dof_conflicts, solve_dof
 from mech.custom.fit_checks import (
     ISO_273_CLEARANCE, SLOT_THREADS, cantilever_tip, check_assembly,
     clearance_hole, grid_occupancy, slot_pairing, thread_engagement,
-    available_engagement,
+    available_engagement, check_fastened_joint,
 )
 from mech.custom.joint_interface import (
     consistency_check, interface_for_joint, joint_from_interface,
@@ -505,12 +509,92 @@ if _pairs is not None:
           rr1['ok'] and rr1['assembly_mobility'] == 0
           and rr1['valid_joint_count'] == 4, extra=str(rr1))
     cr1 = check_assembly(_asm(mr, 'mfx-1'), mr)
-    check('real seeds: check_assembly(mfx-1) -> 0 conflicts (M4 in the M4 '
-          'bracket, steel T-nut from the family default)',
-          cr1 == [], extra=str(cr1))
+    check('real seeds: legacy mfx-1 screw/nut stacks conflict with four integrated-grub joints',
+          sum('integrated female threads' in json.loads(c['detail_json'])['why'] for c in cr1) == 4, extra=str(cr1))
+    profile_conflicts = [c for c in cr1 if json.loads(c['detail_json']).get('axis') == 'source_profile']
+    check('real seeds: four bracket legs additionally refuse E2020 against cited E2020t requirement',
+          len(cr1) == 8 and len(profile_conflicts) == 4
+          and all(json.loads(c['detail_json'])['actual'] == 'E2020' for c in profile_conflicts))
+    from mech.custom.fit_checks import feature_axis_requirements
+    leg = mr.objectTables['MechFeature']['bracket-inner-20:leg:0']
+    matching = mr.objectTables['MechPartVariant']['extrusion-2020t-L300']
+    check('exact source profile satisfies identity requirement without changing coarse lookup',
+          feature_axis_requirements(leg, matching)[0]['ok'] is True)
+    check('missing source profile is unassessed, not a fit pass',
+          feature_axis_requirements(leg, {})[0]['ok'] is None)
+    leg40 = mr.objectTables['MechFeature']['bracket-inner-40:leg:0']
+    profile40 = mr.objectTables['MechPartVariant']['extrusion-4040-L300']
+    check('40-series bracket also retains cited E4040t rather than accepting E4040 by series',
+          feature_axis_requirements(leg40, profile40)[0]['ok'] is False
+          and feature_axis_requirements(leg40, profile40)[0]['allowed'] == ['E4040t'])
+    reversed_mates = copy.deepcopy(mr)
+    for joint in reversed_mates.objectTables['MechJoint'].values():
+        if joint.assembly_ref == 'mfx-1':
+            joint.instance_a, joint.instance_b = joint.instance_b, joint.instance_a
+            joint.feature_a, joint.feature_b = joint.feature_b, joint.feature_a
+    reversed_conflicts = check_assembly(_asm(reversed_mates, 'mfx-1'), reversed_mates)
+    check('profile constraints are enforced with joint sides reversed',
+          sum(json.loads(c['detail_json']).get('axis') == 'source_profile' for c in reversed_conflicts) == 4)
+    missing_profile = copy.deepcopy(mr)
+    missing_profile.objectTables['MechPartVariant']['extrusion-2020-L300'].axis_values_json = '{}'
+    missing_conflicts = [c for c in check_assembly(_asm(missing_profile, 'mfx-1'), missing_profile)
+                         if json.loads(c['detail_json']).get('axis') == 'source_profile']
+    check('assembly reports missing profile identities as four unassessed warnings',
+          len(missing_conflicts) == 4 and all(c['severity'] == 'warning'
+              and json.loads(c['detail_json'])['ok'] is None for c in missing_conflicts))
+    swapped = copy.deepcopy(mr)
+    for instance in swapped.objectTables['MechPartInstance'].values():
+        if instance.variant_ref == 'extrusion-2020-L300':
+            instance.variant_ref = 'extrusion-2020t-L300'
+    swapped_conflicts = check_assembly(_asm(swapped, 'mfx-1'), swapped)
+    check('assembly walker removes only profile failures when matching profile is selected',
+          len(swapped_conflicts) == 4 and not any(json.loads(c['detail_json']).get('axis') for c in swapped_conflicts))
     cr2 = check_assembly(_asm(mr, 'mfx-2'), mr)
     check('real seeds: check_assembly(mfx-2) -> 0 conflicts',
           cr2 == [], extra=str(cr2))
+    # A direct grub screw has no separate nut. Use real corrected catalogue rows;
+    # these are local fit controls, not a claim that mfx-1's placement is repaired.
+    direct = copy.deepcopy(mr)
+    direct_instances = direct.objectTables['MechPartInstance']
+    direct_joint = direct.objectTables['MechJoint']['mfx-1:J1']
+    direct_joint.fastener_refs_json = json.dumps(['screw-1'])
+    direct_instances['screw-1'].variant_ref = 'iso4026-M4x6'
+    direct_instances['bracket-1'].material_option_ref = 'steel_carbon'
+    def direct_check():
+        return check_fastened_joint(direct_joint, direct_instances, direct, 'mfx-1')
+    check('direct M4 grub into steel bracket: 4.7 >= 4 mm engagement, no separate nut required',
+          direct_check() == [])
+    direct_instances['screw-1'].variant_ref = 'iso4026-M5x6'
+    wrong = direct_check()
+    check('direct M5 grub is refused by the M4 female-thread key',
+          len(wrong) == 1 and wrong[0]['kind'] == 'wrong_pairing'
+          and 'M4' in json.loads(wrong[0]['detail_json'])['why'], extra=str(wrong))
+    direct_instances['screw-1'].variant_ref = 'iso4762-M4x10'
+    headed = direct_check()
+    check('a matching-thread cap screw is still refused for the integrated grub mechanism',
+          len(headed) == 1 and 'ISO 4026' in json.loads(headed[0]['detail_json'])['why'])
+    direct_instances['screw-1'].variant_ref = 'iso4026-M4x6'
+    direct_instances['bracket-1'].material_option_ref = 'al_diecast'
+    short = direct_check();detail = json.loads(short[0]['detail_json']) if short else {}
+    check('aluminium bracket engagement knob reports 4.7 actual versus 8 required',
+          len(short) == 1 and short[0]['kind'] == 'thread_engagement_short'
+          and abs(detail.get('actual', 0)-4.7)<1e-9 and detail.get('required') == 8,
+          extra=str(short))
+    direct_instances['bracket-1'].material_option_ref = 'unknown-material-control'
+    unknown = direct_check()
+    check('unknown direct-thread material is an unassessed warning, not a silent pass',
+          len(unknown) == 1 and unknown[0]['severity'] == 'warning'
+          and json.loads(unknown[0]['detail_json'])['ok'] is None)
+    direct_instances['bracket-1'].material_option_ref = 'steel_carbon'
+    selected = direct.objectTables['MechFeature']['bracket-inner-20:leg:0']
+    old_dims = selected.dims_json;selected.dims_json = '{}'
+    missing = direct_check()
+    check('a slot rider without an explicit threaded-hole mapping is refused',
+          len(missing) == 1 and 'mapping' in json.loads(missing[0]['detail_json'])['why'])
+    selected.dims_json = old_dims
+    direct_joint.instance_a,direct_joint.instance_b = direct_joint.instance_b,direct_joint.instance_a
+    direct_joint.feature_a,direct_joint.feature_b = direct_joint.feature_b,direct_joint.feature_a
+    check('direct threaded-body lookup works on either joint side', direct_check() == [])
     rr3 = solve_dof(_asm(mr, 'mfx-3-drawer-cassette'), mr)
     check('real seeds: mfx-3 mobility 1 (the drawer slider), 4 valid joints',
           rr3['ok'] and rr3['assembly_mobility'] == 1

@@ -1,0 +1,7 @@
+{
+  "assembly_ref": "mfx-3-drawer-cassette",
+  "loads_json": "[{\"instance\": \"drawer-box\", \"kind\": \"mass\", \"value\": 0.22043232, \"point_json\": {\"x_mm\": -150.0, \"y_mm\": 0.0, \"z_mm\": 13.747873633049817}, \"basis\": \"derived\", \"source_reference\": \"custom/reference/mfx-3/REFERENCE.json\", \"source_sha256\": \"d95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31\", \"derivation\": {\"volume_mm3\": 177768.0, \"density_kg_m3\": 1240.0, \"material_ref\": \"MechMaterialOption:pla\", \"density_basis\": \"textbook-prior\", \"formula\": \"(90*45*300 - 84*42*294) * 1240 / 1e9\", \"scope\": \"3-mm open-top PLA shell only; load frame x outward from front, y across width, z vertical\"}}]",
+  "name": "mfx-3-shell-derived",
+  "notes": "CX-035 derived native shell mass only; excludes front, plate, slides and bins; does not replace aggregate cases",
+  "resultant_json": "{}"
+}

@@ -1,0 +1,113 @@
+{
+  "engine_versions": [
+    [
+      "1",
+      "1",
+      "4",
+      "20260928 (Git shallow)",
+      "Unknown",
+      "2026/09/28 13:46:34",
+      "(HEAD detached at 4fd3bf320)",
+      "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+    ],
+    [
+      "1",
+      "1",
+      "4",
+      "20260928 (Git shallow)",
+      "Unknown",
+      "2026/09/28 13:46:34",
+      "(HEAD detached at 4fd3bf320)",
+      "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+    ]
+  ],
+  "date": "2026-11-05T02:53:01.816894+00:00",
+  "script_sha256": "d00bf737376f16437a90809656e93d8df1347010a86113e9316e78c7f1c4366f",
+  "input_reference_sha256": [
+    "307fd6c60d11c5fcae3ca7c6ca004e102c8a748082d975526d87471623ed2f2d",
+    "6cac24f9ec96ef326770ab60bc44a34e4aa44f3928eba39f63de344ce46bcb0d"
+  ],
+  "model_sha256": "346d305eef18c02e3ec1d3227cb10472d071cdb059dba1394990acccd93cd80b",
+  "cases": [
+    {
+      "case": "default",
+      "gui_solids": 160,
+      "headless_solids": 160,
+      "gui_cut_geometry_mm": 9808.0,
+      "headless_cut_geometry_mm": 9808.0,
+      "cut_list_mm": 9808.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match"
+    },
+    {
+      "case": "width",
+      "gui_solids": 160,
+      "headless_solids": 160,
+      "gui_cut_geometry_mm": 10608.0,
+      "headless_cut_geometry_mm": 10608.0,
+      "cut_list_mm": 10608.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "54311f5499fd10df31b38cce4d2b7d351c52e1994f1698e7dbcefd7413dc7617",
+        "PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+        "CUT_LIST.csv": "d5f9976d26d41292ffa518ce78732fc53ffb6ebaea50e502dded986ab3f82dd4"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match"
+    },
+    {
+      "case": "grid",
+      "gui_solids": 160,
+      "headless_solids": 160,
+      "gui_cut_geometry_mm": 9808.0,
+      "headless_cut_geometry_mm": 9808.0,
+      "cut_list_mm": 9808.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "b9cb55c437e19e9422d0a1485b2e132410e2d0c8304377dc3bc6b97f354da3bd",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match"
+    },
+    {
+      "case": "runner",
+      "gui_solids": 166,
+      "headless_solids": 166,
+      "gui_cut_geometry_mm": 11608.0,
+      "headless_cut_geometry_mm": 11608.0,
+      "cut_list_mm": 11608.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "ae0fec5c709b2baad33d48ddd9bfeb39d100d4f61974863665fc6013de07f06f",
+        "CUT_LIST.csv": "c55f6c6f1d55c4ce721fc2533dabd1b4eebb351d3e4ad637a41332d8ac4f7da1"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match"
+    },
+    {
+      "case": "restored",
+      "gui_solids": 160,
+      "headless_solids": 160,
+      "gui_cut_geometry_mm": 9808.0,
+      "headless_cut_geometry_mm": 9808.0,
+      "cut_list_mm": 9808.0,
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "2a3a2518869d2f754c2ceba22241c0dc96e16e042cb98ac1a48aa7cd79a2f65d",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      },
+      "csv_byte_equality": true,
+      "verdict": "match"
+    }
+  ]
+}

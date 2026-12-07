@@ -68,7 +68,28 @@ _BOX = {'instance': 'drawer-box', 'kind': 'mass', 'value': BOX_MASS_KG,
         'point_json': {'x_mm': -125.0, 'y_mm': 0.0, 'z_mm': 10.0},
         'basis': 'knob — printed box + front + baseplate, COM mid-depth'}
 
+# CX-035 shell-only derivation; _BOX includes front and baseplate and stays a knob.
+SHELL_VOLUME_MM3 = 90.0 * 45.0 * 300.0 - 84.0 * 42.0 * 294.0
+SHELL_DENSITY_KG_M3 = 1240.0  # MechMaterialOption:pla, textbook-prior
+SHELL_MASS_KG = SHELL_VOLUME_MM3 * SHELL_DENSITY_KG_M3 / 1e9
+SHELL_CENTROID_HEIGHT_MM = (90*45*300*22.5 - 84*42*294*24.0) / SHELL_VOLUME_MM3
+SHELL_REFERENCE = 'custom/reference/mfx-3/REFERENCE.json'
+SHELL_REFERENCE_SHA256 = 'd95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31'
+_SHELL = {'instance': 'drawer-box', 'kind': 'mass', 'value': SHELL_MASS_KG,
+          'point_json': {'x_mm': -150.0, 'y_mm': 0.0, 'z_mm': SHELL_CENTROID_HEIGHT_MM},
+          'basis': 'derived', 'source_reference': SHELL_REFERENCE,
+          'source_sha256': SHELL_REFERENCE_SHA256,
+          'derivation': {'volume_mm3': SHELL_VOLUME_MM3, 'density_kg_m3': SHELL_DENSITY_KG_M3,
+                         'material_ref': 'MechMaterialOption:pla', 'density_basis': 'textbook-prior',
+                         'formula': '(90*45*300 - 84*42*294) * 1240 / 1e9',
+                         'scope': '3-mm open-top PLA shell only; load frame x outward from front, y across width, z vertical'}}
+
 SEED_MECH_LOAD_CASES = [
+    {
+        'name': 'mfx-3-shell-derived', 'assembly_ref': ASSEMBLY,
+        'loads_json': json.dumps([_SHELL]), 'resultant_json': '{}',
+        'notes': 'CX-035 derived native shell mass only; excludes front, plate, slides and bins; does not replace aggregate cases',
+    },
     {
         'name': 'mfx-3-empty', 'assembly_ref': ASSEMBLY,
         'loads_json': json.dumps([_BOX]), 'resultant_json': '{}',
@@ -274,7 +295,39 @@ def seed_mech_motion(manager):
         pairs.append(('SimulationDefinition', SimulationDefinition, SEED_MECH_SIM_DEFINITIONS))
     except ImportError:
         print('[MechMotionSeed] core simulations not importable — SimulationDefinition not seeded', flush=True)
-    return upsert_seed_pairs(manager, pairs, tag='MechMotionSeed')
+    return upsert_seed_pairs(manager, composition_seed_pairs() + pairs, tag='MechMotionSeed')
+
+
+def composition_seed_pairs():
+    """Composition splice for all fixtures, shared by direct and manifest seeds.
+
+    Derive BOM members from instance quantities; joint_interface remains the
+    sole writer of InterfaceDefinition semantics. Generated bodies keep an
+    empty shape_ref until a generator exists.
+    """
+    from mech.mech_assembly_seed import (
+        _components, _nodes, SEED_MECH_ASSEMBLIES, SEED_MECH_PART_INSTANCES,
+        SEED_MECH_JOINTS,
+    )
+    from mech.mech_catalog_seed import SEED_FEATURES
+    from mech.custom.joint_interface import interface_spec
+    from composition.component_basis import PartComponentDefinition
+    from composition.node_basis import CompositionNode
+    from composition.interface_basis import InterfaceDefinition
+    assemblies = SEED_MECH_ASSEMBLIES + SEED_MECH_MOTION_ASSEMBLIES
+    instances = SEED_MECH_PART_INSTANCES + SEED_MECH_MOTION_INSTANCES
+    joints = SEED_MECH_JOINTS + SEED_MECH_MOTION_JOINTS
+    features = {f['name']: f for f in SEED_FEATURES}
+    by_assembly = {a['name']: a for a in assemblies}
+    interfaces = [interface_spec(j, by_assembly[j['assembly_ref']],
+                                {i['name']: i for i in instances
+                                 if i['assembly_ref'] == j['assembly_ref']}, features)
+                  for j in joints]
+    return [
+        ('PartComponentDefinition', PartComponentDefinition, _components(instances)),
+        ('CompositionNode', CompositionNode, _nodes(assemblies, instances)),
+        ('InterfaceDefinition', InterfaceDefinition, interfaces),
+    ]
 
 
 #: polari-app.json `seedPairs` target (mxc-1/2/4 together, in dependency order).
@@ -291,11 +344,38 @@ def mech_seed_pairs():
     from mech.mech_material_seed import SEED_MECH_MATERIAL_OPTIONS, SEED_MECH_MATERIAL_PREFERENCES
     from mech.mech_motion_basis import MechLoadCase, MechMotionCase, MechMotionRun, MechMotionSimState, MechMotionVector
     from mech.mech_analysis_seed import mech_analysis_seed_pairs
-    return [
-        ('DimensionSource', DimensionSource, SEED_DIMENSION_SOURCES),
-        ('MechPartFamily', MechPartFamily, SEED_PART_FAMILIES),
-        ('MechPartVariant', MechPartVariant, SEED_PART_VARIANTS),
-        ('MechFeature', MechFeature, SEED_FEATURES),
+    from mech.mech_visualization_seed import visualization_seed_pairs
+    from mech.mech_bench_seed import bench_seed_pairs
+    from mech.mech_library_seed import library_seed_pairs
+    from mech.mech_extrusion_seed import extrusion_seed_pairs
+    from mech.custom.material_core import core_seed_pairs  # mat-2: mech's materials in the one core model
+    from mech.custom.material_appearance import appearance_seed_pairs as material_appearance_seed_pairs  # mat-3: finishes
+    from mech.custom.material_printing_more import printing_more_seed_pairs  # mat-4: nylon / tpu / pha fdm-print
+    from mech.mech_material_model_seed import material_model_seed_pairs  # mat-9: coverage solutions
+    from mech.mech_capability_seed import capability_seed_pairs  # dma-3: capability rows (no machine seeds)
+    from mech.mech_part_source_seed import corner_cube_rows, part_source_seed_pairs  # dma-1/dma-2
+    from mech.mech_route_seed import route_seed_pairs  # dma-4/dma-5: route extension class (no rows) + analyses
+    from mech.mech_reactions_seed import reactions_seed_pairs  # cft-4: joint reactions analysis (no rows)
+    from mech.mech_joint_fastening_seed import joint_fastening_seed_pairs  # cft-2: fastening analysis (no rows)
+    from mech.mech_access_seed import access_seed_pairs  # dma-6: access classes (no rows) + profile feasibility
+    from mech.mech_furniture_seed import furniture_seed_pairs  # pfp-1b: parametric assembly analysis (no rows)
+    from mech.mech_lattice_rules_seed import lattice_rules_seed_pairs  # pfp-1: printed-lattice rules (no rows)
+    from mech.mech_beam_split_seed import beam_split_seed_pairs  # agg-0: beam split -> aggregate part (no rows)
+    from mech.mech_frame_corner_seed import frame_corner_seed_pairs  # bracket corner: corner comparison (no rows)
+    from mech.mech_beam_strategy_seed import beam_strategy_seed_pairs  # beam strategy study: 2 result classes (no rows)
+    from mech.mech_shelving_seed import shelving_seed_pairs  # agg-1 / pfp-2 / pfp-3: test shelving analyses (no rows)
+    # dma-2: the corner cube rows ride the catalogue's own entries (one entry per class keeps
+    # by-class consumers of these pairs whole); feature kinds + the analysis ride part_source_seed_pairs.
+    cube_sources, cube_families, cube_variants, cube_features = corner_cube_rows()
+    from mech.mech_part_source_seed import corner_cube3_rows  # three-way cube: its own family, after the two-way rows
+    for _acc, _rows in zip((cube_sources, cube_families, cube_variants, cube_features), corner_cube3_rows()):
+        _acc.extend(_rows)
+    from mech.mech_cost_stowage_seed import cost_stowage_seed_pairs  # BOM cost / stowage / floor panel (no rows)
+    pairs = [
+        ('DimensionSource', DimensionSource, SEED_DIMENSION_SOURCES + cube_sources),
+        ('MechPartFamily', MechPartFamily, SEED_PART_FAMILIES + cube_families),
+        ('MechPartVariant', MechPartVariant, SEED_PART_VARIANTS + cube_variants),
+        ('MechFeature', MechFeature, SEED_FEATURES + cube_features),
         ('MechMaterialOption', MechMaterialOption, SEED_MECH_MATERIAL_OPTIONS),
         ('MechMaterialPreference', MechMaterialPreference, SEED_MECH_MATERIAL_PREFERENCES),
         ('MechAssembly', MechAssembly, SEED_MECH_ASSEMBLIES + SEED_MECH_MOTION_ASSEMBLIES),
@@ -307,7 +387,31 @@ def mech_seed_pairs():
         ('MechMotionRun', MechMotionRun, []),            # made by run_polari, never seeded
         ('MechMotionSimState', MechMotionSimState, []),
         ('MechMotionVector', MechMotionVector, []),
-    ] + mech_analysis_seed_pairs()   # the engines as rows, last (they read everything above)
+    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs() + library_seed_pairs() + extrusion_seed_pairs() + core_seed_pairs(SEED_MECH_MATERIAL_OPTIONS) + material_appearance_seed_pairs() + printing_more_seed_pairs() + material_model_seed_pairs() + capability_seed_pairs() + part_source_seed_pairs() + route_seed_pairs() + reactions_seed_pairs() + joint_fastening_seed_pairs() + access_seed_pairs() + furniture_seed_pairs() + lattice_rules_seed_pairs() + beam_split_seed_pairs() + frame_corner_seed_pairs() + beam_strategy_seed_pairs() + shelving_seed_pairs()
+    # cost / stowage / floor panel: appended to the LAST existing entry of the same class (no new class entry)
+    for cname, cls, rows in cost_stowage_seed_pairs():
+        i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+        pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+    # Gridfinity in shelf spaces (analyses, 1 DimensionSource, 2 families): appended the same way (no new class entry)
+    from mech.mech_gridfinity_seed import gridfinity_seed_pairs
+    for cname, cls, rows in gridfinity_seed_pairs():
+        i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+        pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+    # assembly step animation (4 analyses, no rows): appended the same way (no new class entry)
+    from mech.mech_animation_seed import animation_seed_pairs
+    for cname, cls, rows in animation_seed_pairs():
+        i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+        pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+    # assembly steps + step proofs (asi-0/0a/2/2a; 12 analyses, 8 solutions): appended to the existing class entries;
+    # MechAssemblyRun is a new row class (seeded empty), so it gets its own entry
+    from mech.mech_assembly_steps_seed import assembly_steps_seed_pairs
+    for cname, cls, rows in assembly_steps_seed_pairs():
+        if any(e[0] == cname for e in pairs):
+            i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+            pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+        else:
+            pairs.append((cname, cls, list(rows)))
+    return pairs
 
 
 class _LazySeedPairs(list):

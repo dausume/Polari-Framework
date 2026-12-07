@@ -28,6 +28,9 @@ class CastingMaterialThermalProfile(treeObject):
         is_prior: bool = True,
         notes: str = '',
         provenance_id: str = '',
+        # mat-4: the core section condition this row's values sit under ('casting'); material_view.value reads it
+        # first and falls back to the material's default state (mat-3 facet_condition).
+        msci_condition: str = '',
         manager=None,
     ):
         self.name = name
@@ -42,3 +45,4 @@ class CastingMaterialThermalProfile(treeObject):
         self.is_prior = is_prior
         self.notes = notes
         self.provenance_id = provenance_id
+        self.msci_condition = msci_condition

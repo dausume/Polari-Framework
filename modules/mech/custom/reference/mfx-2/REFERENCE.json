@@ -1,0 +1,77 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "machine": "dausume-DNB20-series",
+  "date": "2026-11-05T03:51:01.857132+00:00",
+  "script_sha256": "f9999f139ec591fbe63327d1e40285acac71e2ac9e28fbf740456f306b691523",
+  "profile_helper_sha256": "5243088fee29888752987adb01bc6fb381c907d20d05b234277f58a8cb664208",
+  "source_sha256": "5728fe888691cefb8e024b02a76129d627b56358f7fb0760355ec0c17a8122d1",
+  "gridfinity_constants_sha256": "263aefd9f3ed8dbc5ffefdeaa5c20c8ffdf6a2d778ec3ce4be082752b5921ea3",
+  "raw_step_sha256": "bdb639a8b30b1957315e194ea660e4fd9371aaf391ceda7d8008de1c3e61f654",
+  "step_normalization": "none",
+  "step_export": {
+    "sha256": "bdb639a8b30b1957315e194ea660e4fd9371aaf391ceda7d8008de1c3e61f654",
+    "products": [
+      "MechPartInstance:plate",
+      "MechPartInstance:bin"
+    ],
+    "per_solid_relative_volume_errors": [
+      8.544178572509082e-14,
+      1.5507443280968186e-14
+    ],
+    "schema": "AP214IS",
+    "units": "mm",
+    "timestamp": "2000-01-01T00:00:00",
+    "normalization": "none; writer metadata set before serialization",
+    "scope": "Identified world-space solids; no colors or assembly hierarchy"
+  },
+  "step_helper_sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
+  "gui_verified": false,
+  "gui_state": {
+    "mode": "headless native GUI metadata",
+    "state": {
+      "schema": 1,
+      "visible_objects": [
+        "Assembly",
+        "Cut",
+        "Union003",
+        "bin",
+        "plate"
+      ],
+      "view_provider_count": 131
+    }
+  },
+  "gui_helper_sha256": "16a8b89f760ec1dc801e2dceb69be8ee8b5783e5c8109ff387eeb9f71d44ba8c",
+  "parameter_basis": {
+    "catalogue_dimensions": "cited: fixture INPUT variant dims_json",
+    "base_profile_and_pockets": "cited: vendored gridfinity-rebuilt standard.scad",
+    "PocketClearance": "knob: half the 0.5 mm grid gap; not measured"
+  },
+  "standard_sha256": "6beb251db2a0f88be0c38e2fc48cb135cb45a3dbbb4ad4283ac758367954c786",
+  "files": {
+    "COMPARE.json": {
+      "sha256": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+      "bytes": 11299
+    },
+    "mfx-2.step": {
+      "sha256": "bdb639a8b30b1957315e194ea660e4fd9371aaf391ceda7d8008de1c3e61f654",
+      "bytes": 356129
+    },
+    "mfx-2.FCStd": {
+      "sha256": "f65ea4854606a8b8dafca3d11591108db6a710d17a0304d7ffae5ae26935002c",
+      "bytes": 307255
+    },
+    "INPUT.json": {
+      "sha256": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",
+      "bytes": 65043
+    }
+  }
+}

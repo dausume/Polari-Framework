@@ -1,0 +1,198 @@
+{
+  "note": "Source audit at installed FreeCAD commit and its pinned Ondsel submodule; external libraries in binary not independently rebuilt. Runtime probes corroborate the cited behavior. Source files kept outside repository; URLs point to exact revisions.",
+  "files": [
+    {
+      "repo": "FreeCAD",
+      "sha": "4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "path": "src/Mod/Assembly/App/AssemblyObject.cpp",
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/4fd3bf320d9566a27e60069fc8387448aaa3a094/src/Mod/Assembly/App/AssemblyObject.cpp",
+      "git_blob": "4c432c0c32cc7a94ddd26bf3058b23e5b1dda574",
+      "licence_url": "https://api.github.com/repos/FreeCAD/FreeCAD/contents/LICENSE?ref=4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "sha256": "fbb01d244611d92ed12c3ad332f647dad0a1d4c8f2bc2344b905d6249f0eba62",
+      "bytes": 66492
+    },
+    {
+      "repo": "FreeCAD",
+      "sha": "4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "path": "src/Mod/Assembly/App/AssemblyObject.h",
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/4fd3bf320d9566a27e60069fc8387448aaa3a094/src/Mod/Assembly/App/AssemblyObject.h",
+      "git_blob": "c8c5341a66eb14d49a2c30140d7f7f213b938766",
+      "licence_url": "https://api.github.com/repos/FreeCAD/FreeCAD/contents/LICENSE?ref=4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "sha256": "95ecb7d745165afb74ae2ce6f5dc5ef0fb708f881fbaf99748afc9de9d377d33",
+      "bytes": 10005
+    },
+    {
+      "repo": "FreeCAD",
+      "sha": "4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "path": "src/Mod/Assembly/App/AssemblyObject.pyi",
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/4fd3bf320d9566a27e60069fc8387448aaa3a094/src/Mod/Assembly/App/AssemblyObject.pyi",
+      "git_blob": "016d749bf421cdf07ea403940231c16015de4cc6",
+      "licence_url": "https://api.github.com/repos/FreeCAD/FreeCAD/contents/LICENSE?ref=4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "sha256": "bbe95452f88c7af66e5b09971394acfbfb3681b8a92252af7f060dfe1523ce5b",
+      "bytes": 4734
+    },
+    {
+      "repo": "FreeCAD",
+      "sha": "4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "path": "src/Mod/Assembly/App/AssemblyObjectPyImp.cpp",
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/4fd3bf320d9566a27e60069fc8387448aaa3a094/src/Mod/Assembly/App/AssemblyObjectPyImp.cpp",
+      "git_blob": "ca284bdb6f7add6ab5d8244c4909576820e5ce1e",
+      "licence_url": "https://api.github.com/repos/FreeCAD/FreeCAD/contents/LICENSE?ref=4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "sha256": "0868067847bd24999e9ad1f3bf062c7a7e9f512586fb37d18956bd44452d7dd6",
+      "bytes": 7336
+    },
+    {
+      "repo": "FreeCAD",
+      "sha": "4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "path": "src/Mod/Assembly/Gui/TaskAssemblyMessages.cpp",
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/4fd3bf320d9566a27e60069fc8387448aaa3a094/src/Mod/Assembly/Gui/TaskAssemblyMessages.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/FreeCAD/contents/LICENSE?ref=4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "sha256": "7a6dac9d15c8a21172f91654c01fb5d5c685d22c7018d054a8774427eec8c753",
+      "bytes": 4077
+    },
+    {
+      "repo": "FreeCAD",
+      "sha": "4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "path": "src/Mod/Assembly/Gui/ViewProviderAssembly.cpp",
+      "url": "https://github.com/FreeCAD/FreeCAD/blob/4fd3bf320d9566a27e60069fc8387448aaa3a094/src/Mod/Assembly/Gui/ViewProviderAssembly.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/FreeCAD/contents/LICENSE?ref=4fd3bf320d9566a27e60069fc8387448aaa3a094",
+      "sha256": "4cd0dc208f229782866df72266563034857efb8a0572c0058227491a50dab744",
+      "bytes": 63257
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/SymbolicParser.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/SymbolicParser.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "f3dac600dcffa1fed491c86d11c22683387ebede13c84b773795b1655b7b8f66",
+      "bytes": 12077
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/SymbolicParser.h",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/SymbolicParser.h",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "a9f5a13dcb072ad6d7586232524e839af515545c6868185f53c897e8158a5508",
+      "bytes": 2107
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/ArcTan.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/ArcTan.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "2e762771a87ecc8149b9d388896603594a773f8106d0b760cd24deb7d297aa46",
+      "bytes": 905
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/ArcTan.h",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/ArcTan.h",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "443c51d0062093fccf736167026c707de8f9e26820a6fde9f60696727eb870a4",
+      "bytes": 877
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/ArcSine.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/ArcSine.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "d82142f1e40c0bfb9009d8ee682e307391c8c30bd1ec8af563f0789aa645d2fc",
+      "bytes": 908
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/ArcSine.h",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/ArcSine.h",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "a31589298af60e0bdc5d1b620d7668190a9e776c0e222a840ee6e3037edcb11f",
+      "bytes": 883
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/Abs.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/Abs.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "7ff0cebb72fc19b16c4bd1ab496640af10634cf5735ff9e86f8148010b2ef4cc",
+      "bytes": 895
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/Exponential.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/Exponential.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "e7733623623aca65298be40581827262909ed10cc9b73de44d1437c8d61951ad",
+      "bytes": 936
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/Symbolic.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/Symbolic.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "765f46f5664ea05911de344241d6dbb2c69ee8f99fea0231fbc846092c54c016",
+      "bytes": 5428
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/FunctionX.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/FunctionX.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "56a5f5a465517f47f4235a22819d1bc03669da6d7e0c95f326e6c2fac3337cdf",
+      "bytes": 2848
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/FunctionX.h",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/FunctionX.h",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "29063b92a23756c139afa9440b11db7cb14852340ede7118589d0474aa37d91b",
+      "bytes": 1356
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/Sine.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/Sine.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "17546bd5ba2c139c48b7a632b7a5808dc54fbdd6f734798d1519b45d7fc2d14b",
+      "bytes": 992
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/ASMTAssembly.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/ASMTAssembly.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "d3e8bae68d32310fc214cb52aaa439d77814160a9bf2a68152de2a2f104e7547",
+      "bytes": 60031
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/ExternalSystem.cpp",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/ExternalSystem.cpp",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "290ee7579a973314554cb1f65dd799798ba051dfebf62710871e25b89ccd67d6",
+      "bytes": 2581
+    },
+    {
+      "repo": "OndselSolver",
+      "sha": "30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "path": "OndselSolver/ExternalSystem.h",
+      "url": "https://github.com/FreeCAD/OndselSolver/blob/30e9b64e8bf881d438d4b88834f9ba3674865418/OndselSolver/ExternalSystem.h",
+      "licence_url": "https://api.github.com/repos/FreeCAD/OndselSolver/contents/LICENSE?ref=30e9b64e8bf881d438d4b88834f9ba3674865418",
+      "sha256": "d6ed252b1d6ddca2d4c8f1ba582f6017fa76f5b1af87078d5c7b9f9f29312e51",
+      "bytes": 1343
+    }
+  ]
+}

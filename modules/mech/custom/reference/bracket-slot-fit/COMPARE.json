@@ -1,0 +1,124 @@
+{
+  "basis": "Pinned tests/extrusion_brackets.scad inner_bracket_test, before its common outer display rotation.",
+  "gui_verified": false,
+  "records": [
+    {
+      "adapted_offset": false,
+      "bracket_translation_mm": [
+        0,
+        0,
+        0
+      ],
+      "pairs": [
+        {
+          "a": "Bracket",
+          "b": "XMember",
+          "gap_mm": 1.1102230246251565e-14,
+          "overlap_mm3": 0.0
+        },
+        {
+          "a": "Bracket",
+          "b": "YMember",
+          "gap_mm": 1.336885555457667e-14,
+          "overlap_mm3": 0.0
+        },
+        {
+          "a": "XMember",
+          "b": "YMember",
+          "gap_mm": 8.114832495942637e-17,
+          "overlap_mm3": 0.0
+        }
+      ],
+      "profile": "E2020t",
+      "profile_recess_mm": [
+        7.2,
+        0.5
+      ],
+      "profile_slot_internal_mm": 11,
+      "profile_slot_opening_mm": 6.2,
+      "profile_spar_mm": 1.5,
+      "profile_tab_mm": 1.8,
+      "tolerance_mm3": 1e-07,
+      "valid_single_solids": true,
+      "verdict": "clear"
+    },
+    {
+      "adapted_offset": false,
+      "bracket_translation_mm": [
+        0,
+        0,
+        0
+      ],
+      "pairs": [
+        {
+          "a": "Bracket",
+          "b": "XMember",
+          "gap_mm": 9.155133597044475e-16,
+          "overlap_mm3": 16.800000000001248
+        },
+        {
+          "a": "Bracket",
+          "b": "YMember",
+          "gap_mm": 0.0,
+          "overlap_mm3": 15.202583002030975
+        },
+        {
+          "a": "XMember",
+          "b": "YMember",
+          "gap_mm": 6.41321103837997e-17,
+          "overlap_mm3": 0.0
+        }
+      ],
+      "profile": "E2020",
+      "profile_recess_mm": null,
+      "profile_slot_internal_mm": 12,
+      "profile_slot_opening_mm": 6,
+      "profile_spar_mm": 2,
+      "profile_tab_mm": 2,
+      "tolerance_mm3": 1e-07,
+      "valid_single_solids": true,
+      "verdict": "interference"
+    },
+    {
+      "adapted_offset": true,
+      "bracket_translation_mm": [
+        -0.19999999999999996,
+        -0.19999999999999996,
+        0
+      ],
+      "pairs": [
+        {
+          "a": "Bracket",
+          "b": "XMember",
+          "gap_mm": 0.0,
+          "overlap_mm3": 9.920057685087873
+        },
+        {
+          "a": "Bracket",
+          "b": "YMember",
+          "gap_mm": 0.0,
+          "overlap_mm3": 12.838357979165949
+        },
+        {
+          "a": "XMember",
+          "b": "YMember",
+          "gap_mm": 6.41321103837997e-17,
+          "overlap_mm3": 0.0
+        }
+      ],
+      "profile": "E2020",
+      "profile_recess_mm": null,
+      "profile_slot_internal_mm": 12,
+      "profile_slot_opening_mm": 6,
+      "profile_spar_mm": 2,
+      "profile_tab_mm": 2,
+      "tolerance_mm3": 1e-07,
+      "valid_single_solids": true,
+      "verdict": "interference"
+    }
+  ],
+  "save_reopen_volumes_match": true,
+  "scope": "Native source-derived geometry controls, including E2020t face recesses; no grub screws or force/capacity claim. E2020t is a distinct upstream profile, not silently substituted for catalogue E2020. No independent OpenSCAD/workbench equivalence is claimed.",
+  "step_reimport_valid": true,
+  "step_solids": 9
+}

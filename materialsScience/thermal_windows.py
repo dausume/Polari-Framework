@@ -155,6 +155,29 @@ def profiles_from_rows(rows):
     return profiles
 
 
+def profiles_from_core(manager, names):
+    """mat-4: the same {name: profile} shape as profiles_from_rows, read from the ONE material model instead of the
+    ThermalProcessingProfile table (meltingPoint and smokePoint in each core material's thermal section; a declared
+    not-applicable meltingPoint = melts False). Names resolve through aliases ('grog-(1-um)' -> grog-1um). A name with
+    no smokePoint in the core is left out, so the gate reports it as a missing profile exactly as before."""
+    from materialsScience import material_view as mv
+    profiles = {}
+    for n in names:
+        m = mv.resolve(manager, n)
+        smoke = mv.value(manager, n, 'smokePoint') if m is not None else None
+        if smoke is None:
+            continue
+        melt = mv.value(manager, n, 'meltingPoint')
+        na = melt is None and any(mv._g(v, 'material_name') == mv._g(m, 'name') and mv._g(v, 'property') == 'meltingPoint'
+                                  and mv._g(v, 'kind') == 'not-applicable' for v in mv._rows(manager, 'MaterialPropertyValue'))
+        lo = melt.get('low', melt.get('value')) if melt else 0.0
+        hi = melt.get('high', melt.get('value')) if melt else 0.0
+        profiles[n] = {'meltLowC': float(lo), 'meltHighC': float(hi),
+                       'smokeLowC': float(smoke.get('low', smoke.get('value'))),
+                       'smokeHighC': float(smoke.get('high', smoke.get('value'))), 'melts': not na}
+    return profiles
+
+
 def processing_window(componentNames, profiles, marginC=20.0):
     """The no-volatiles melt-processing window for a set of components.
 

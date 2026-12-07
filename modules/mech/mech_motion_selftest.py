@@ -156,6 +156,25 @@ print('\n== suite: the mfx-3 drawer runs ==')
 mgr = _mgr()
 lc = _load(mgr, 'mfx-3-8-bins')
 jt = mgr.objectTables['MechJoint'][JOINT]
+shell_case = _load(mgr, 'mfx-3-shell-derived')
+shell_result = resultant(shell_case, jt)
+check('derived shell-only load is 0.22043232 kg and carries a derived basis',
+      abs(shell_result['total_mass_kg'] - 0.22043232) < 1e-12
+      and shell_result['items'][0]['basis'] == 'derived')
+check('shell-only full-extension moment uses symmetric 300-mm depth centroid',
+      abs(shell_result['moment_nm_full'] - 0.22043232 * G * 0.1) < 1e-12)
+from pathlib import Path
+import hashlib
+from mech.mech_motion_seed import SHELL_REFERENCE, SHELL_REFERENCE_SHA256
+shell_reference = Path(__file__).parent / SHELL_REFERENCE
+shell_metadata = json.loads(shell_reference.read_text())
+shell_compare = shell_reference.parent / 'COMPARE.json'
+check('derived shell provenance pins the FreeCAD reference and its measured mass report',
+      hashlib.sha256(shell_reference.read_bytes()).hexdigest() == SHELL_REFERENCE_SHA256
+      and hashlib.sha256(shell_compare.read_bytes()).hexdigest() == shell_metadata['files']['COMPARE.json']['sha256']
+      and abs(json.loads(shell_compare.read_text())['mass']['derived_shell_kg'] - shell_result['total_mass_kg']) < 1e-12)
+check('FreeCAD shell probe input is the current derived load case',
+      json.loads((shell_reference.parent/'shell-load/INPUT.json').read_text()) == vars(shell_case))
 rs = resultant(lc, jt)
 check('resultant: 1.2 + 8×0.18 = 2.64 kg, W = 25.890 N',
       abs(rs['total_mass_kg'] - 2.64) < 1e-12 and abs(rs['total_force_n'] - 2.64 * G) < 1e-9)

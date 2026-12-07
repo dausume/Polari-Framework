@@ -1,0 +1,234 @@
+{
+  "date": "2026-11-05T02:53:30.748013+00:00",
+  "default": {
+    "issues": [],
+    "margins_mm": {
+      "bin_top_to_next_drawer_floor": 20.75,
+      "bin_wall_to_half_cell": 19.8,
+      "cassette_right_to_frame": 1013.6,
+      "cassette_top_to_desktop": 402.75,
+      "drawer_depth_within_cassette": 167.0,
+      "drawer_rear_to_frame": 407.0,
+      "slide_rear_to_frame": 240.0
+    },
+    "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+  },
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "existing_exports_unchanged": true,
+  "exporter_sha256": "aabb20d8026bab014ae8c99d6671f22b0a981d22c802a4cfd5d2ea809af7b45b",
+  "model_sha256": "346d305eef18c02e3ec1d3227cb10472d071cdb059dba1394990acccd93cd80b",
+  "rejected": [
+    {
+      "case": {
+        "CassetteRows": 6,
+        "DeskHeight": 600,
+        "HeightUnits": 12
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"fit:cassette_top_to_desktop\", \"message\": \"cassette_top_to_desktop: -208.5 mm clearance\"}]"
+    },
+    {
+      "case": {
+        "FrameFamily": 2
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"selector\", \"message\": \"FrameFamily must be 0 or 1\"}]"
+    },
+    {
+      "case": {
+        "GridX": 1.5
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"integer-count\", \"message\": \"GridX must be an integer\"}]"
+    },
+    {
+      "case": {
+        "RunningClearance": 200
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"fit:drawer_depth_within_cassette\", \"message\": \"drawer_depth_within_cassette: -232 mm clearance\"}]"
+    },
+    {
+      "case": {
+        "BaseClearance": 0.5
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"plate-mouth-overlap\", \"message\": \"BaseClearance exceeds half the 0.5-mm cell gap; adjacent pocket mouths overlap\"}]"
+    },
+    {
+      "case": {
+        "SlideLength": 350
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"SlideLength is fixed at 300 for the current catalogue profile\"}]"
+    },
+    {
+      "case": {
+        "RunnerClearance": 0.6
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"runner-clearance\", \"message\": \"RunnerClearance must be within the measured prototype range 0.25..0.5 mm\"}]"
+    },
+    {
+      "case": {
+        "RunnerHeadWidth": 9
+      },
+      "refusal": "Desk parameters refused: [{\"code\": \"fixed-profile\", \"message\": \"RunnerHeadWidth is fixed at 8 for the current catalogue profile\"}]"
+    },
+    {
+      "case": "mixed solid dimensions under one print row",
+      "refusal": "Print row contains unequal solid dimensions/volumes: MixedPrintControl"
+    },
+    {
+      "case": "hardware set quantity differs from modeled solids",
+      "refusal": "Hardware set quantity differs from modeled solids: LongRailHardware"
+    },
+    {
+      "case": "null manufacturing shape",
+      "refusal": "Invalid manufacturing shape: InvalidManufacturingProbe"
+    },
+    {
+      "case": "print quantity differs from modeled solids",
+      "refusal": "Print quantity differs from modeled solids: Array"
+    },
+    {
+      "case": "negative runner print quantity",
+      "refusal": "Negative print quantity: Array004"
+    },
+    {
+      "case": "runner cut quantity differs from modeled solids",
+      "refusal": "Cut quantity differs from modeled solids: Array003"
+    }
+  ],
+  "restored_valid_export": true,
+  "runner_after_reopen": {
+    "cut_parts": 18,
+    "cut_total_mm": 11608.0,
+    "drawer_panel_volume_mm3": 0.0,
+    "gaps_mm": [
+      0.5,
+      0.5
+    ],
+    "hardware": [
+      [
+        "bracket-corner-20",
+        16,
+        "source gusseted angle bracket"
+      ],
+      [
+        "tnut-hammer-slot6-M4",
+        32,
+        "nominal threaded native geometry"
+      ],
+      [
+        "iso4762-M4x8",
+        32,
+        "ISO4762 M4x8"
+      ],
+      [
+        "iso7089-M4",
+        32,
+        "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+      ]
+    ],
+    "panels": [
+      [
+        "Desktop",
+        "birch plywood",
+        1200.0,
+        600.0,
+        18.0,
+        1,
+        "rectangular blank; mounting unresolved"
+      ],
+      [
+        "Cassette sides",
+        "birch plywood (prototype choice)",
+        300.0,
+        209.25,
+        10.0,
+        2,
+        "envelope blank; joints unresolved"
+      ]
+    ],
+    "parameter_validation": {
+      "issues": [],
+      "margins_mm": {
+        "bin_top_to_next_drawer_floor": 20.75,
+        "bin_wall_to_half_cell": 19.8,
+        "cassette_right_to_frame": 993.0,
+        "cassette_top_to_desktop": 402.75,
+        "drawer_depth_within_cassette": 167.0,
+        "drawer_rear_to_frame": 407.0,
+        "slide_rear_to_frame": 240.0
+      },
+      "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+    },
+    "prints": [
+      [
+        "Drawer shells",
+        "PLA",
+        3,
+        "Array",
+        91.0,
+        133.0,
+        49.75,
+        97458.0
+      ],
+      [
+        "Drawer fronts",
+        "PLA",
+        3,
+        "Array001",
+        137.0,
+        3.0,
+        49.75,
+        20447.25
+      ],
+      [
+        "Runner rider left",
+        "UHMWPE; process unresolved",
+        3,
+        "Array004",
+        6.5,
+        133.0,
+        14.0,
+        7714.0
+      ],
+      [
+        "Runner rider right",
+        "UHMWPE; process unresolved",
+        3,
+        "Array006",
+        6.5,
+        133.0,
+        14.0,
+        7714.0
+      ],
+      [
+        "Baseplates",
+        "PLA",
+        3,
+        "Array009",
+        84.0,
+        126.0,
+        4.75,
+        8021.567023
+      ],
+      [
+        "Gridfinity bins 1x1",
+        "PLA",
+        18,
+        "Array010",
+        41.5,
+        41.5,
+        46.0,
+        17248.69514
+      ]
+    ],
+    "selected_slide_solids": 12
+  },
+  "script_sha256": "5b87af07e07971ec1de1a10323029cce10c1af8b7cc4d05e56588c068a7e54ca"
+}

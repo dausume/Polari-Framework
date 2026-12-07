@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-05T02:39:32.577057+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "script_sha256": "e7c22f50557054ee98697abdddd60cc25c7d8965253461412551d497dd57a90c",
+  "previous_model_sha256": "442ca375734e7942a1298d80d4fdb31173c89991ec56cd7dcef78c2520935e4d",
+  "model_sha256": "346d305eef18c02e3ec1d3227cb10472d071cdb059dba1394990acccd93cd80b",
+  "unchanged_output_sha256": {
+    "desk-proto.step": "1c0900ea871489685fb92c38327b8d9d8d7db25af5b78909fe03a3c8ea9b7353",
+    "COMPARE.json": "efc080f4ac7f80390c3cf1302502f0cf2dac48d42889e070812b8a809bdf8691",
+    "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa",
+    "PRINT_LIST.csv": "12be843dcd723445a7448af93f317caf5cd69d0e4fc94c715d63710ef540aadc",
+    "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+    "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979"
+  },
+  "note": "GUI-state integration rebuild. Prior full fit and refusal results remain historical; geometry, eleven scenario results and manufacturing lists repeat byte-for-byte. No claim those full fit/refusal suites were rerun."
+}

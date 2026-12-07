@@ -1,0 +1,607 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "gui_up": 0,
+  "date": "2026-11-05T02:37:59.044663+00:00",
+  "script_sha256": "59bf21af75cd26b99a3d94eb8cf94bd17dcb5600098b1b5f2ea2600fe58de5e1",
+  "exporter_sha256": "e7c22f50557054ee98697abdddd60cc25c7d8965253461412551d497dd57a90c",
+  "input_sha256": "346d305eef18c02e3ec1d3227cb10472d071cdb059dba1394990acccd93cd80b",
+  "cases": {
+    "default": {
+      "cut_geometry_total_mm": 9808.0,
+      "drawer_outer_mm": [
+        91.0,
+        133.0,
+        49.75
+      ],
+      "changes": {},
+      "parameters": {
+        "DeskWidth": 1200.0,
+        "GridX": 2.0,
+        "GridY": 3.0,
+        "SlideFamily": 0.0
+      },
+      "final_count": 35,
+      "solids": 160,
+      "lists": {
+        "hardware": [
+          [
+            "bracket-corner-20",
+            16,
+            "source gusseted angle bracket"
+          ],
+          [
+            "tnut-hammer-slot6-M4",
+            32,
+            "nominal threaded native geometry"
+          ],
+          [
+            "iso4762-M4x8",
+            32,
+            "ISO4762 M4x8"
+          ],
+          [
+            "iso7089-M4",
+            32,
+            "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+          ]
+        ],
+        "cut_total_mm": 9808.0,
+        "cut_parts": 12,
+        "prints": [
+          [
+            "Drawer shells",
+            "PLA",
+            3
+          ],
+          [
+            "Drawer fronts",
+            "PLA",
+            3
+          ],
+          [
+            "Runner rider left",
+            "UHMWPE; process unresolved",
+            0
+          ],
+          [
+            "Runner rider right",
+            "UHMWPE; process unresolved",
+            0
+          ],
+          [
+            "Baseplates",
+            "PLA",
+            3
+          ],
+          [
+            "Gridfinity bins 1x1",
+            "PLA",
+            18
+          ]
+        ],
+        "panels": [
+          [
+            "Desktop",
+            "birch plywood",
+            1200.0,
+            600.0,
+            18.0,
+            1,
+            "rectangular blank; mounting unresolved"
+          ],
+          [
+            "Cassette sides",
+            "birch plywood (prototype choice)",
+            300.0,
+            209.25,
+            10.0,
+            2,
+            "envelope blank; joints unresolved"
+          ]
+        ],
+        "drawer_panel_volume_mm3": 0.0,
+        "parameter_validation": {
+          "issues": [],
+          "margins_mm": {
+            "cassette_right_to_frame": 1013.6,
+            "cassette_top_to_desktop": 402.75,
+            "slide_rear_to_frame": 240.0,
+            "drawer_rear_to_frame": 407.0,
+            "drawer_depth_within_cassette": 167.0,
+            "bin_top_to_next_drawer_floor": 20.75,
+            "bin_wall_to_half_cell": 19.8
+          },
+          "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+        }
+      },
+      "errors": {},
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "12be843dcd723445a7448af93f317caf5cd69d0e4fc94c715d63710ef540aadc",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      }
+    },
+    "width": {
+      "cut_geometry_total_mm": 10608.0,
+      "drawer_outer_mm": [
+        91.0,
+        133.0,
+        49.75
+      ],
+      "changes": {
+        "DeskWidth": 1400
+      },
+      "parameters": {
+        "DeskWidth": 1400.0,
+        "GridX": 2.0,
+        "GridY": 3.0,
+        "SlideFamily": 0.0
+      },
+      "final_count": 35,
+      "solids": 160,
+      "lists": {
+        "hardware": [
+          [
+            "bracket-corner-20",
+            16,
+            "source gusseted angle bracket"
+          ],
+          [
+            "tnut-hammer-slot6-M4",
+            32,
+            "nominal threaded native geometry"
+          ],
+          [
+            "iso4762-M4x8",
+            32,
+            "ISO4762 M4x8"
+          ],
+          [
+            "iso7089-M4",
+            32,
+            "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+          ]
+        ],
+        "cut_total_mm": 10608.0,
+        "cut_parts": 12,
+        "prints": [
+          [
+            "Drawer shells",
+            "PLA",
+            3
+          ],
+          [
+            "Drawer fronts",
+            "PLA",
+            3
+          ],
+          [
+            "Runner rider left",
+            "UHMWPE; process unresolved",
+            0
+          ],
+          [
+            "Runner rider right",
+            "UHMWPE; process unresolved",
+            0
+          ],
+          [
+            "Baseplates",
+            "PLA",
+            3
+          ],
+          [
+            "Gridfinity bins 1x1",
+            "PLA",
+            18
+          ]
+        ],
+        "panels": [
+          [
+            "Desktop",
+            "birch plywood",
+            1400.0,
+            600.0,
+            18.0,
+            1,
+            "rectangular blank; mounting unresolved"
+          ],
+          [
+            "Cassette sides",
+            "birch plywood (prototype choice)",
+            300.0,
+            209.25,
+            10.0,
+            2,
+            "envelope blank; joints unresolved"
+          ]
+        ],
+        "drawer_panel_volume_mm3": 0.0,
+        "parameter_validation": {
+          "issues": [],
+          "margins_mm": {
+            "cassette_right_to_frame": 1213.6,
+            "cassette_top_to_desktop": 402.75,
+            "slide_rear_to_frame": 240.0,
+            "drawer_rear_to_frame": 407.0,
+            "drawer_depth_within_cassette": 167.0,
+            "bin_top_to_next_drawer_floor": 20.75,
+            "bin_wall_to_half_cell": 19.8
+          },
+          "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+        }
+      },
+      "errors": {},
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "54311f5499fd10df31b38cce4d2b7d351c52e1994f1698e7dbcefd7413dc7617",
+        "PRINT_LIST.csv": "12be843dcd723445a7448af93f317caf5cd69d0e4fc94c715d63710ef540aadc",
+        "CUT_LIST.csv": "d5f9976d26d41292ffa518ce78732fc53ffb6ebaea50e502dded986ab3f82dd4"
+      }
+    },
+    "grid": {
+      "cut_geometry_total_mm": 9808.0,
+      "drawer_outer_mm": [
+        133.0,
+        91.0,
+        49.75
+      ],
+      "changes": {
+        "GridX": 3,
+        "GridY": 2
+      },
+      "parameters": {
+        "DeskWidth": 1200.0,
+        "GridX": 3.0,
+        "GridY": 2.0,
+        "SlideFamily": 0.0
+      },
+      "final_count": 35,
+      "solids": 160,
+      "lists": {
+        "hardware": [
+          [
+            "bracket-corner-20",
+            16,
+            "source gusseted angle bracket"
+          ],
+          [
+            "tnut-hammer-slot6-M4",
+            32,
+            "nominal threaded native geometry"
+          ],
+          [
+            "iso4762-M4x8",
+            32,
+            "ISO4762 M4x8"
+          ],
+          [
+            "iso7089-M4",
+            32,
+            "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+          ]
+        ],
+        "cut_total_mm": 9808.0,
+        "cut_parts": 12,
+        "prints": [
+          [
+            "Drawer shells",
+            "PLA",
+            3
+          ],
+          [
+            "Drawer fronts",
+            "PLA",
+            3
+          ],
+          [
+            "Runner rider left",
+            "UHMWPE; process unresolved",
+            0
+          ],
+          [
+            "Runner rider right",
+            "UHMWPE; process unresolved",
+            0
+          ],
+          [
+            "Baseplates",
+            "PLA",
+            3
+          ],
+          [
+            "Gridfinity bins 1x1",
+            "PLA",
+            18
+          ]
+        ],
+        "panels": [
+          [
+            "Desktop",
+            "birch plywood",
+            1200.0,
+            600.0,
+            18.0,
+            1,
+            "rectangular blank; mounting unresolved"
+          ],
+          [
+            "Cassette sides",
+            "birch plywood (prototype choice)",
+            300.0,
+            209.25,
+            10.0,
+            2,
+            "envelope blank; joints unresolved"
+          ]
+        ],
+        "drawer_panel_volume_mm3": 0.0,
+        "parameter_validation": {
+          "issues": [],
+          "margins_mm": {
+            "cassette_right_to_frame": 971.6,
+            "cassette_top_to_desktop": 402.75,
+            "slide_rear_to_frame": 240.0,
+            "drawer_rear_to_frame": 449.0,
+            "drawer_depth_within_cassette": 209.0,
+            "bin_top_to_next_drawer_floor": 20.75,
+            "bin_wall_to_half_cell": 19.8
+          },
+          "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+        }
+      },
+      "errors": {},
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "12be843dcd723445a7448af93f317caf5cd69d0e4fc94c715d63710ef540aadc",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      }
+    },
+    "runner": {
+      "cut_geometry_total_mm": 11608.0,
+      "drawer_outer_mm": [
+        91.0,
+        133.0,
+        49.75
+      ],
+      "changes": {
+        "SlideFamily": 1
+      },
+      "parameters": {
+        "DeskWidth": 1200.0,
+        "GridX": 2.0,
+        "GridY": 3.0,
+        "SlideFamily": 1.0
+      },
+      "final_count": 35,
+      "solids": 166,
+      "lists": {
+        "hardware": [
+          [
+            "bracket-corner-20",
+            16,
+            "source gusseted angle bracket"
+          ],
+          [
+            "tnut-hammer-slot6-M4",
+            32,
+            "nominal threaded native geometry"
+          ],
+          [
+            "iso4762-M4x8",
+            32,
+            "ISO4762 M4x8"
+          ],
+          [
+            "iso7089-M4",
+            32,
+            "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+          ]
+        ],
+        "cut_total_mm": 11608.0,
+        "cut_parts": 18,
+        "prints": [
+          [
+            "Drawer shells",
+            "PLA",
+            3
+          ],
+          [
+            "Drawer fronts",
+            "PLA",
+            3
+          ],
+          [
+            "Runner rider left",
+            "UHMWPE; process unresolved",
+            3
+          ],
+          [
+            "Runner rider right",
+            "UHMWPE; process unresolved",
+            3
+          ],
+          [
+            "Baseplates",
+            "PLA",
+            3
+          ],
+          [
+            "Gridfinity bins 1x1",
+            "PLA",
+            18
+          ]
+        ],
+        "panels": [
+          [
+            "Desktop",
+            "birch plywood",
+            1200.0,
+            600.0,
+            18.0,
+            1,
+            "rectangular blank; mounting unresolved"
+          ],
+          [
+            "Cassette sides",
+            "birch plywood (prototype choice)",
+            300.0,
+            209.25,
+            10.0,
+            2,
+            "envelope blank; joints unresolved"
+          ]
+        ],
+        "drawer_panel_volume_mm3": 0.0,
+        "parameter_validation": {
+          "issues": [],
+          "margins_mm": {
+            "cassette_right_to_frame": 993.0,
+            "cassette_top_to_desktop": 402.75,
+            "slide_rear_to_frame": 240.0,
+            "drawer_rear_to_frame": 407.0,
+            "drawer_depth_within_cassette": 167.0,
+            "bin_top_to_next_drawer_floor": 20.75,
+            "bin_wall_to_half_cell": 19.8
+          },
+          "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+        }
+      },
+      "errors": {},
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "6a6fb735fcddc2df23f6e5998dccc450507bfe299c7347ac2b84db160edc09e4",
+        "CUT_LIST.csv": "c55f6c6f1d55c4ce721fc2533dabd1b4eebb351d3e4ad637a41332d8ac4f7da1"
+      }
+    },
+    "restored": {
+      "cut_geometry_total_mm": 9808.0,
+      "drawer_outer_mm": [
+        91.0,
+        133.0,
+        49.75
+      ],
+      "changes": {},
+      "parameters": {
+        "DeskWidth": 1200.0,
+        "GridX": 2.0,
+        "GridY": 3.0,
+        "SlideFamily": 0.0
+      },
+      "final_count": 35,
+      "solids": 160,
+      "lists": {
+        "hardware": [
+          [
+            "bracket-corner-20",
+            16,
+            "source gusseted angle bracket"
+          ],
+          [
+            "tnut-hammer-slot6-M4",
+            32,
+            "nominal threaded native geometry"
+          ],
+          [
+            "iso4762-M4x8",
+            32,
+            "ISO4762 M4x8"
+          ],
+          [
+            "iso7089-M4",
+            32,
+            "ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)"
+          ]
+        ],
+        "cut_total_mm": 9808.0,
+        "cut_parts": 12,
+        "prints": [
+          [
+            "Drawer shells",
+            "PLA",
+            3
+          ],
+          [
+            "Drawer fronts",
+            "PLA",
+            3
+          ],
+          [
+            "Runner rider left",
+            "UHMWPE; process unresolved",
+            0
+          ],
+          [
+            "Runner rider right",
+            "UHMWPE; process unresolved",
+            0
+          ],
+          [
+            "Baseplates",
+            "PLA",
+            3
+          ],
+          [
+            "Gridfinity bins 1x1",
+            "PLA",
+            18
+          ]
+        ],
+        "panels": [
+          [
+            "Desktop",
+            "birch plywood",
+            1200.0,
+            600.0,
+            18.0,
+            1,
+            "rectangular blank; mounting unresolved"
+          ],
+          [
+            "Cassette sides",
+            "birch plywood (prototype choice)",
+            300.0,
+            209.25,
+            10.0,
+            2,
+            "envelope blank; joints unresolved"
+          ]
+        ],
+        "drawer_panel_volume_mm3": 0.0,
+        "parameter_validation": {
+          "issues": [],
+          "margins_mm": {
+            "cassette_right_to_frame": 1013.6,
+            "cassette_top_to_desktop": 402.75,
+            "slide_rear_to_frame": 240.0,
+            "drawer_rear_to_frame": 407.0,
+            "drawer_depth_within_cassette": 167.0,
+            "bin_top_to_next_drawer_floor": 20.75,
+            "bin_wall_to_half_cell": 19.8
+          },
+          "scope": "dimension/domain checks only; no stiffness, fastener capacity, runner capture or fabrication approval"
+        }
+      },
+      "errors": {},
+      "csv_sha256": {
+        "HARDWARE_LIST.csv": "ae858c6585ce6cc784aa390b22f288b55150d620cd1c4ae136ac3ab5feaaf979",
+        "PANEL_LIST.csv": "165da6c4c3c52251a2fe98cfc75be4652f42a4019c4f7d59b71d01a0e72e60ae",
+        "PRINT_LIST.csv": "12be843dcd723445a7448af93f317caf5cd69d0e4fc94c715d63710ef540aadc",
+        "CUT_LIST.csv": "9028c06f7dd9d2cde98da9d329fca6fc64386482e407ada310713767c6bbfcaa"
+      }
+    }
+  },
+  "screenshots": {}
+}

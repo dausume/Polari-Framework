@@ -1,0 +1,169 @@
+== suite: constants and the joint-frame contract ==
+[92mPASS[0m: DOF_AXES are composition's, verbatim
+[92mPASS[0m: every joint kind has a free-DOF entry
+[92mPASS[0m: 13 FreeCAD kinds + grid
+[92mPASS[0m: complement is exact: free + removed == all six, disjoint
+[92mPASS[0m: 'monolithic' and 'magnetic' are now in RETENTION_SCHEMES
+[92mPASS[0m: dof_json "" = kind default, "[]" = explicit none
+
+== suite: mfx-1 DOF count (hand: 0 free, 4 valid joints) ==
+[92mPASS[0m: mfx-1 solves
+[92mPASS[0m: 4 valid joints
+[92mPASS[0m: mobility 0
+[92mPASS[0m: both brackets have 0 free DOF; fasteners are not bodies
+[92mPASS[0m: ground beam is 0 by definition
+[92mPASS[0m: nothing under- or over-constrained
+[92mPASS[0m: the honest note says COUNT, not rank test
+[92mPASS[0m: check_assembly(mfx-1) -> 0 conflicts
+
+== suite: remove one screw -> bracket-2 under-constrained, NAMED ==
+[92mPASS[0m: J3 is invalid: its fastener is gone
+[92mPASS[0m: bracket-2 free = [rz] (one fastener = a pivot, rz friction-held)
+[92mPASS[0m: bracket-2 is NAMED under-constrained, bracket-1 is not
+[92mPASS[0m: mobility 1
+[92mPASS[0m: conflicts: under_constrained + the invalid joint as wrong_pairing
+
+== suite: parallel fixed joints -> over_constrained, not hidden ==
+[92mPASS[0m: bracket-1 + beam reported over_constrained, JX named
+[92mPASS[0m: a floating body is named too
+
+== suite: mfx-2 grid seating ==
+[92mPASS[0m: 4 grid joints with magnets: bin fixed in six, mobility 0
+[92mPASS[0m: without magnets: tz (lift-off) free, DESIGNED, not a conflict
+[92mPASS[0m: check_assembly(mfx-2) -> 0 conflicts: bin cells == plate cells
+[92mPASS[0m: occupancy: 4 occupied, 0 free
+[92mPASS[0m: a 3x2 bin on a 2x2 plate -> grid_mismatch (2 cells overflow)
+[92mPASS[0m: two bins claiming cell (1,0) -> overlap
+
+== suite: fit checks — pairing ==
+[92mPASS[0m: M5 T-nut in slot-B6/20 pairs
+[92mPASS[0m: M6 T-nut in slot-B6/20 REFUSED (that opening takes M3 M4 M5)
+[92mPASS[0m: slot key mismatch refused
+[92mPASS[0m: an M6 T-nut on J1 -> wrong_pairing (slot refuses M6; M5 screw != M6 nut)
+
+== suite: fit checks — thread engagement (knobs by material class) ==
+[92mPASS[0m: M4x10 through the 4.7 mm bracket into a 4.7 mm T-nut: available = min(10-4.7, 4.7) = 4.7 mm
+[92mPASS[0m: steel T-nut carries the female thread: required 1.0 x 4 = 4; 4.7 >= 4 -> OK
+[92mPASS[0m: if the counter material were aluminium: required 2.0 x 4 = 8; 4.7 < 8 -> SHORT
+[92mPASS[0m: the plan's literal M5 question, 6 >= 2x5?: 6 < 10 -> SHORT
+[92mPASS[0m: plastic 2.5·d; brass/zinc 1.5·d; unknown class is UNASSESSED (None), never a pass
+[92mPASS[0m: aluminium T-nuts -> 4 thread_engagement_short conflicts with the numbers in detail
+
+== suite: NEGATIVE — M5 screws in the M4 bracket are flagged ==
+[92mPASS[0m: M5 x4 in bracket-inner-20: 4 clearance_hole_small (4.5 < 5.5) + 4 thread_engagement_short (4.7 < 5.0)
+[92mPASS[0m: the numbers are in the detail: hole required 5.5 actual 4.5; engagement required 5.0 actual 4.7
+
+== suite: material class from ROWS (no import of the material slice) ==
+[92mPASS[0m: option name -> class: steel_carbon, al_diecast, petg(polymer), zinc_trivalent(coating) -> steel, aluminium, plastic, none
+[92mPASS[0m: no material_class on the variant -> the family default steel_carbon -> steel, basis names the family
+[92mPASS[0m: with the family default, check_assembly(mfx-1) is still clean
+[92mPASS[0m: a PETG T-nut on J1 -> plastic 2.5·d = 10 > 4.7 -> short, J1 only
+[92mPASS[0m: no class anywhere -> UNASSESSED warnings, not silence and not a pass
+
+== suite: fit checks — ISO 273 clearance ==
+[92mPASS[0m: table medium series: M2 2.4, M2.5 2.9, M3 3.4, M4 4.5, M5 5.5, M6 6.6, M8 9
+[92mPASS[0m: 5.5 mm hole for M5 passes; 5.3 (fine) is clearance_hole_small
+[92mPASS[0m: M4 medium 4.5: the bracket's 4.5 hole passes; 4.3 (fine) does not
+[92mPASS[0m: a 4.3 mm hole in the bracket -> clearance_hole_small on all 4 joints
+
+== suite: fit checks — drawer cantilever ==
+[92mPASS[0m: 15 N, 300 mm, 2 slides: 1.125 Nm vs rated 26.25 Nm -> OK
+[92mPASS[0m: 600 N: 300 N per slide > 175 N rated -> overload
+[92mPASS[0m: a rating without numbers is unassessed, not a pass
+
+== suite: the joint <-> InterfaceDefinition splice (D-mxc-8) ==
+[MechJoint] InterfaceDefinition "if-mfx-1:J1" created
+[92mPASS[0m: interface named if-<joint>, joint.interface_ref set
+[92mPASS[0m: live writer makes a REAL composition row
+[92mPASS[0m: fixed screw joint: dof_removed = all six
+[92mPASS[0m: retention 'fastener'
+[92mPASS[0m: members are the COMPONENT refs, node is the assembly's node
+[92mPASS[0m: grid joint with a magnet socket -> retention 'magnetic'
+[92mPASS[0m: grid without a magnet feature -> 'none'
+[92mPASS[0m: round trip joint -> interface -> joint is identity (name, kind, dof, instances, interface_ref, fastener presence)
+[92mPASS[0m: the reverse map names what it CANNOT recover
+[92mPASS[0m: consistency: joint and interface agree
+[92mPASS[0m: tampered dof_removed -> mismatch named
+[92mPASS[0m: the seed precomputed the same 8 interface rows
+[92mPASS[0m: untagged interface: kind inferred from the DOF set, ambiguity stated
+
+== suite: composition derives the fixtures as ASSEMBLY ==
+[92mPASS[0m: node-mfx-1 derives assembly from its 4 separable interfaces
+[92mPASS[0m: node-mfx-2 derives assembly (magnetic seats are separable)
+[92mPASS[0m: the BOM is the node's members: beam 1, bracket 2, T-nut 4, screw 4
+[92mPASS[0m: component material_ref is UNSTATED (""), not a guess
+
+== suite: the seed converges through the arch-1 upsert path ==
+[MechAssemblySeed] MechAssembly "mfx-1" created
+[MechAssemblySeed] MechAssembly "mfx-2" created
+[MechAssemblySeed] MechPartInstance "beam" created
+[MechAssemblySeed] MechPartInstance "bracket-1" created
+[MechAssemblySeed] MechPartInstance "bracket-2" created
+[MechAssemblySeed] MechPartInstance "tnut-1" created
+[MechAssemblySeed] MechPartInstance "tnut-2" created
+[MechAssemblySeed] MechPartInstance "tnut-3" created
+[MechAssemblySeed] MechPartInstance "tnut-4" created
+[MechAssemblySeed] MechPartInstance "screw-1" created
+[MechAssemblySeed] MechPartInstance "screw-2" created
+[MechAssemblySeed] MechPartInstance "screw-3" created
+[MechAssemblySeed] MechPartInstance "screw-4" created
+[MechAssemblySeed] MechPartInstance "plate" created
+[MechAssemblySeed] MechPartInstance "bin" created
+[MechAssemblySeed] MechJoint "mfx-1:J1" created
+[MechAssemblySeed] MechJoint "mfx-1:J2" created
+[MechAssemblySeed] MechJoint "mfx-1:J3" created
+[MechAssemblySeed] MechJoint "mfx-1:J4" created
+[MechAssemblySeed] MechJoint "mfx-2:G0" created
+[MechAssemblySeed] MechJoint "mfx-2:G1" created
+[MechAssemblySeed] MechJoint "mfx-2:G2" created
+[MechAssemblySeed] MechJoint "mfx-2:G3" created
+[MechAssemblySeed] MechContact "mfx-1:C1" created
+[MechAssemblySeed] MechContact "mfx-2:C1" created
+[MechAssemblySeed] PartComponentDefinition "pc-mech-extrusion-2020-L300" created
+[MechAssemblySeed] PartComponentDefinition "pc-mech-bracket-inner-20" created
+[MechAssemblySeed] PartComponentDefinition "pc-mech-tnut-sliding-slot6-M4" created
+[MechAssemblySeed] PartComponentDefinition "pc-mech-iso4762-M4x10" created
+[MechAssemblySeed] PartComponentDefinition "pc-mech-gridfinity-baseplate-2x2" created
+[MechAssemblySeed] PartComponentDefinition "pc-mech-gridfinity-bin-2x2x6" created
+[MechAssemblySeed] CompositionNode "node-mfx-1" created
+[MechAssemblySeed] CompositionNode "node-mfx-2" created
+[MechAssemblySeed] InterfaceDefinition "if-mfx-1:J1" created
+[MechAssemblySeed] InterfaceDefinition "if-mfx-1:J2" created
+[MechAssemblySeed] InterfaceDefinition "if-mfx-1:J3" created
+[MechAssemblySeed] InterfaceDefinition "if-mfx-1:J4" created
+[MechAssemblySeed] InterfaceDefinition "if-mfx-2:G0" created
+[MechAssemblySeed] InterfaceDefinition "if-mfx-2:G1" created
+[MechAssemblySeed] InterfaceDefinition "if-mfx-2:G2" created
+[MechAssemblySeed] InterfaceDefinition "if-mfx-2:G3" created
+[92mPASS[0m: rows inserted: 2 assemblies, 13 instances, 8 joints, 2 contacts, 6 components, 2 nodes, 8 interfaces
+[92mPASS[0m: second pass: everything unchanged, nothing re-inserted
+[92mPASS[0m: the real rows solve the same: mfx-1 mobility 0
+
+== suite: the REAL seeds (catalogue mxc-1 + materials + mfx-3) ==
+[92mPASS[0m: real seeds: mfx-1 mobility 0, 4 valid joints
+[92mPASS[0m: real seeds: legacy mfx-1 screw/nut stacks conflict with four integrated-grub joints
+[92mPASS[0m: real seeds: four bracket legs additionally refuse E2020 against cited E2020t requirement
+[92mPASS[0m: exact source profile satisfies identity requirement without changing coarse lookup
+[92mPASS[0m: missing source profile is unassessed, not a fit pass
+[92mPASS[0m: 40-series bracket also retains cited E4040t rather than accepting E4040 by series
+[92mPASS[0m: profile constraints are enforced with joint sides reversed
+[92mPASS[0m: assembly reports missing profile identities as four unassessed warnings
+[92mPASS[0m: assembly walker removes only profile failures when matching profile is selected
+[92mPASS[0m: real seeds: check_assembly(mfx-2) -> 0 conflicts
+[92mPASS[0m: direct M4 grub into steel bracket: 4.7 >= 4 mm engagement, no separate nut required
+[92mPASS[0m: direct M5 grub is refused by the M4 female-thread key
+[92mPASS[0m: a matching-thread cap screw is still refused for the integrated grub mechanism
+[92mPASS[0m: aluminium bracket engagement knob reports 4.7 actual versus 8 required
+[92mPASS[0m: unknown direct-thread material is an unassessed warning, not a silent pass
+[92mPASS[0m: a slot rider without an explicit threaded-hole mapping is refused
+[92mPASS[0m: direct threaded-body lookup works on either joint side
+[92mPASS[0m: real seeds: mfx-3 mobility 1 (the drawer slider), 4 valid joints
+[92mPASS[0m: mfx-3 rigid groups: {cabinet, slides} and {drawer-box, baseplate}; drawer-box free [tz], baseplate rides with it
+[92mPASS[0m: mfx-3 is a tree: no loops listed
+[92mPASS[0m: a second slider (right slide -> drawer) closes a LOOP: listed, not counted, mobility still 1
+[92mPASS[0m: real seeds: check_assembly(mfx-3) -> 0 conflicts (tip moment under the slide rating, no spurious pairing)
+[92mPASS[0m: a slot<->face pair on the mount IS caught as wrong_pairing
+[92mPASS[0m: a feature NAME that does not resolve is a warning, not silence
+[92mPASS[0m: 600 N in the drawer -> slide_overload against the catalogue rating (45 kg/pair -> 220.7 N per slide)
+
+96/96 checks passed

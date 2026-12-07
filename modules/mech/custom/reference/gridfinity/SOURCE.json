@@ -1,0 +1,144 @@
+{
+  "url": "https://github.com/Stu142/FreeCAD-Gridfinity-Workbench",
+  "commit": "6caeb02812bf3b389110c205c6fd48638353e957",
+  "licence": "LGPL-2.1",
+  "licence_file": "LICENSE",
+  "files": {
+    "LICENSE": {
+      "git_blob": "5f2dd7fca2ddaf423137d748d4818e2dba3f57fe",
+      "sha256": "5525fbd0911b8dcbdc6f0c081ac27fd55b75d6d261c62fa05b9bdc0b72b481f6"
+    },
+    "README.md": {
+      "git_blob": "d43e3e3e1b29db94636620fbbf112d475bc8a569",
+      "sha256": "bab1f59ebe1631f3d442562cb10fb0b95319a661f533dd806f8e4d9c9fbf7204"
+    },
+    "freecad/gridfinity_workbench/__init__.py": {
+      "git_blob": "7b49c2fb4687e3ce099ba2e78abd99ec567cb2b9",
+      "sha256": "39e8f0dfb62fe56347191c8a9275487a5da0c3d22137fab9d2b56781db66d3b0"
+    },
+    "freecad/gridfinity_workbench/baseplate_feature_construction.py": {
+      "git_blob": "895c3be8ce42561c0ca4af785d1478e6ce309b2c",
+      "sha256": "f4e19a13b00a3584a46e38195c58b335d5009c80e352f18ee7d56b56039624dc"
+    },
+    "freecad/gridfinity_workbench/check_version.py": {
+      "git_blob": "2a9e27542917cc9e815cf5f814871a68e3d49f81",
+      "sha256": "e5241e6dcb3eab497d3a489d904ceb7f2b8fce1f849f3cef9be0db1543e0a948"
+    },
+    "freecad/gridfinity_workbench/commands.py": {
+      "git_blob": "568f85c7fad8ab0d3c94c765851ac2e94d892349",
+      "sha256": "49778f011ba07337f04828b40ba2dff0f1adbc2a2c81912f961c9a5d4fbe8c40"
+    },
+    "freecad/gridfinity_workbench/const.py": {
+      "git_blob": "4920495a582025492c11cc05f5a17c2093d9581e",
+      "sha256": "9a71a1481a7b5de5d7534b6ad4ebac731873872521c9dd28ed54b0d4dc0116de"
+    },
+    "freecad/gridfinity_workbench/custom_shape.py": {
+      "git_blob": "442ac0e581371139da97002f1499dddf1ce23e9d",
+      "sha256": "9d45c4c0a4f8382371961754329429d2d1df8926a611e1350d9e87fb2800c63a"
+    },
+    "freecad/gridfinity_workbench/custom_shape_features.py": {
+      "git_blob": "40657d3f4dc423b86e6740432a73e6b6404b4e0f",
+      "sha256": "0b0e4e80aea9cf30419aedd717211f894fe69308f0cc750fa45827a38fc38a0c"
+    },
+    "freecad/gridfinity_workbench/feature_construction.py": {
+      "git_blob": "781e2100d666f9285eb1163fc0cadae7700c2276",
+      "sha256": "73848c4d132e6f9fd314abf38b9d1756c29250eda1ab30079ab9ccdad08f6626"
+    },
+    "freecad/gridfinity_workbench/features.py": {
+      "git_blob": "ef31afdaaa29ce7ad823a4c06ac01432b8058b33",
+      "sha256": "e9943bda3804da1ab2c0d6d1a31e4a60124ac2d3cecb286d7f96a5138cdebc1a"
+    },
+    "freecad/gridfinity_workbench/grid_initial_layout.py": {
+      "git_blob": "bb65b9240984112a853df99c45b621ed36303904",
+      "sha256": "3bac6b20c8bd420b038fb52c6674f188b3e1fb80e06c9e2e1bb58d55169b7c0c"
+    },
+    "freecad/gridfinity_workbench/icons/Baseplate.svg": {
+      "git_blob": "e49e47a5c8080cbd87f496a7c56ad11436d344b6",
+      "sha256": "73e0165f00afafc3bd7bb84dde4caad7f8e2d5247bfd16ad71401631344e19e4"
+    },
+    "freecad/gridfinity_workbench/icons/BinBase.svg": {
+      "git_blob": "d9e54bdf0a7a649b364a38c066514c10a78dd28e",
+      "sha256": "c9b314f5301b54bde2c1be46f2198920b5fd60f4ae32369ca5ef55f952387de9"
+    },
+    "freecad/gridfinity_workbench/icons/BinBlank.svg": {
+      "git_blob": "e24b976d490d7db334b8d3782d2773c4c387ea96",
+      "sha256": "815211e1e6d20dbd225bb8ccf218a1fd69ca0bd84e87334700826b7bcb0d111c"
+    },
+    "freecad/gridfinity_workbench/icons/ChangeLayout.svg": {
+      "git_blob": "26fe6f6bbe783aa672a11ad8a0efa00119cfb431",
+      "sha256": "18ed14f712d88a7b4d91d9e0e2458df368b6ff85ba1220c1d20a8ff849e1d6a3"
+    },
+    "freecad/gridfinity_workbench/icons/CustomBaseplate.svg": {
+      "git_blob": "fcfe35d3e48b7806f720afe8f5df2ec91f583201",
+      "sha256": "206c7a96ed4e1b1a32de6c64a6411a174440996780afa78be0627db9bb42f55f"
+    },
+    "freecad/gridfinity_workbench/icons/CustomBin.svg": {
+      "git_blob": "829222ab64cd33980fcc0cf063334d9acbcdf5b9",
+      "sha256": "83f6097863afa6604bb2918c5bb1e6867fa251d9329deb5f1a2e4b07c5093731"
+    },
+    "freecad/gridfinity_workbench/icons/PlaceLabelShelf.svg": {
+      "git_blob": "bd369cf4386d51885f058ea210cfa5f4b8698806",
+      "sha256": "24fec54388d3144042ba66ceb518caac9f3f90661ab6c199cf2c6c81302829f9"
+    },
+    "freecad/gridfinity_workbench/icons/SimpleStorageBin.svg": {
+      "git_blob": "3b3ff65785d4474a957f0d5b46838869de19048b",
+      "sha256": "6cc1ecb95f50c031485d131dcc9df356bd6abba394f4df15e41d7d23be48b9b6"
+    },
+    "freecad/gridfinity_workbench/icons/bin_icon.svg": {
+      "git_blob": "259f49a3b04c6e35b43db2760d0589258115e13f",
+      "sha256": "57b3609fccf4434843540d9ec7d9a8898ecbaf738bb41bbc95b8ed5c49845040"
+    },
+    "freecad/gridfinity_workbench/icons/eco_bin.svg": {
+      "git_blob": "ae770c96bbf94ed9fa17e88f246dd2a6bd69c426",
+      "sha256": "d1def038739eb7b436a3194eef78d4085eaa59b3bef3e30c1f77cd05ec0476d9"
+    },
+    "freecad/gridfinity_workbench/icons/gridfinity_workbench_icon.svg": {
+      "git_blob": "805dc83005eb6c6503edd24512d2b85557206d59",
+      "sha256": "1342e36bd2a0ffa0efaa4e61c1576af9d6aaa117334644a1d979fa77172b2acc"
+    },
+    "freecad/gridfinity_workbench/icons/magnet_baseplate.svg": {
+      "git_blob": "36c2f06dc9b456247e7e2563448f4303fb1b88f1",
+      "sha256": "2f0d56bc0c0c9a3ab2507e4703d917965c177dbaf05be60e8bd01396890c6699"
+    },
+    "freecad/gridfinity_workbench/icons/parts_bin.svg": {
+      "git_blob": "4a03d3041dc203de2786f0e3113f7a65b94fe3e4",
+      "sha256": "a6541cf1cc9275117c5248ee81891da49abfb9b623366c95d437c57aa182ff91"
+    },
+    "freecad/gridfinity_workbench/icons/screw_together_baseplate.svg": {
+      "git_blob": "e53770b38a9fdd28fde6b84b5f24930599685445",
+      "sha256": "bfd6152999a11bb6d273bb7224f3d165afbea92b5a9b1fab7705ecf9a303c23d"
+    },
+    "freecad/gridfinity_workbench/icons/template_resource.svg": {
+      "git_blob": "509be26ddea23ca4aed14b81597ed565596a26e6",
+      "sha256": "2ce0f179b9f7902e4a8a98bb960ae24f90f186f9d68cd764eea09eaeac473a14"
+    },
+    "freecad/gridfinity_workbench/init_gui.py": {
+      "git_blob": "935c90aa2fd88cbe8a0239303b202b8eee07f41f",
+      "sha256": "38c23f942cff2bbc05a4a58b6638c9ca866ce5743c5191ac6b8342218e7dee6e"
+    },
+    "freecad/gridfinity_workbench/label_shelf.py": {
+      "git_blob": "593813c254b3d32dfbd76ec2433a3f416575fc4a",
+      "sha256": "9a6899a06566d5d2f4376130466c7f06756d304b4b386661c29ce7fa8f44ee95"
+    },
+    "freecad/gridfinity_workbench/magnet_hole.py": {
+      "git_blob": "419cccd74686aba61bc89c85a08e3bb6d850e89e",
+      "sha256": "1c1573faa378cc91234cc652ee50a92aa43aea68942fe41a71380e59430940ef"
+    },
+    "freecad/gridfinity_workbench/test_gridfinity.py": {
+      "git_blob": "da14e12433591ca80de12367c30a01ec7fc2dfad",
+      "sha256": "248695bd6cca201a01b3ecdf3004970d236404291774982c39a3405b0f83a119"
+    },
+    "freecad/gridfinity_workbench/utils.py": {
+      "git_blob": "697305355e2bf75fc76bed80f9c3f1b4fcfd9bda",
+      "sha256": "356d0a3d4eedffd9462fcfc2a2f578b242bd33ba1dcaae5b4d685cacd35a26b8"
+    },
+    "freecad/gridfinity_workbench/version.py": {
+      "git_blob": "3c391ab3d7347f4bfc95e5d66e66c35cbf6b7865",
+      "sha256": "a8636b74be51b9b151a6cebbf92d7c7c2d9b950b1ea061b74a9c415469458cbf"
+    },
+    "package.xml": {
+      "git_blob": "b96bd9e4fc295255ab4325b6c331cf754bcacac9",
+      "sha256": "47f0732e4fc356aebaca901292255ceecffc4af551f4372ba3899efdc0be7877"
+    }
+  }
+}

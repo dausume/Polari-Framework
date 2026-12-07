@@ -225,6 +225,22 @@ SEED_POLARI_APPS = [
                   _it('Electromagnetic systems', 'tech-node',
                       ref='electronics/electromagnetic-systems'))),
          personas=('electrical-engineer',), discipline='magnetics'),
+    _app('app-mech-assembly', 'Mech / Assembly',
+         'Configure purely mechanical parts and compare their implementation routes.',
+         'Mechanical source parts, compact math definitions, native CAD regeneration '
+         'and revision-bound comparison evidence. Functional electrical devices are excluded.',
+         ('mech', 'composition', 'mathshapes'), ('/parts',),
+         nav=(
+             _tgrp('Mechanical parts',
+                   _it('All mechanical categories', 'page', route='/parts', requires_module='mech'),
+                   _it('Fasteners, nuts and inserts', 'page', route='/parts/categories/fasteners', requires_module='mech'),
+                   _it('Extrusions and machining', 'page', route='/parts/categories/extrusions', requires_module='mech'),
+                   _it('Linear rails and carriages', 'page', route='/parts/categories/linear-guides', requires_module='mech'),
+                   _it('Pulleys, idlers, bearings and shafts', 'page', route='/parts/categories/rotating-drive', requires_module='mech'),
+                   _it('Mounts, brackets and tensioners', 'page', route='/parts/categories/mounts-brackets', requires_module='mech'),
+                   _it('Structural plates and panels', 'page', route='/parts/categories/plates-panels', requires_module='mech'),
+                   _it('Springs, preload and chain links', 'page', route='/parts/categories/compliant-articulated', requires_module='mech')),),
+         personas=('mechanical-engineer',), discipline='mechanical'),
     _app('app-mechanical', 'Mechanical Engineering',
          'Mechanical engineers working gear trains, part composition '
          '(components, interfaces, promotion), and the stress/fatigue '

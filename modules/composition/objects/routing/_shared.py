@@ -3,7 +3,9 @@ import json
 from composition.custom.data_refs import named, resolve_named, rows
 from composition.node_basis import owned_interfaces
 
-OPERATION_KINDS = ('shape', 'join', 'condition-change', 'promote')
+#: 'procure' (EMBEDDED_PLAN_SET_REVIEW_R1 R-3, 2026-11-28): ordering a part or its stock is a step too;
+#: its capability is a supplier offering (mech ManufacturingCapability, operation kind procure).
+OPERATION_KINDS = ('shape', 'join', 'condition-change', 'promote', 'procure')
 PURPOSE_CLASSES = ('physics', 'tolerance', 'yield', 'rate')
 def _loads(text, default):
     try:
@@ -43,7 +45,12 @@ def routing_report(manager, routing_name):
                    'kind': getattr(o, 'kind', ''),
                    'summary': getattr(o, 'summary', ''),
                    'rung': getattr(o, 'capability_rung_ref', ''),
-                   'purposeClass': getattr(o, 'purpose_class', '')}
+                   'purposeClass': getattr(o, 'purpose_class', ''),
+                   **({'inputs': _loads(getattr(o, 'join_inputs_json', '[]'), []),
+                       'outputNode': o.join_output_node_ref,
+                       'method': getattr(o, 'join_method', ''),
+                       'toolUse': _loads(getattr(o, 'tool_use_json', '{}'), {})}
+                      if getattr(o, 'kind', '') == 'join' and getattr(o, 'join_output_node_ref', '') else {})}
                   for o in ops],
         'assumedRungs': rungs,
         'promoteSteps': [getattr(o, 'name', '') for o in ops

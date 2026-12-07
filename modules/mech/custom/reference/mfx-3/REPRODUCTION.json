@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-04T16:59:51.022994+00:00",
+  "clean_profile_repeat": {
+    "mfx-3.step": {
+      "equal": true,
+      "sha256": [
+        "c3e6001427086e788734f9bcbb11aa0fd84748008433fec1e37504255bfcdf2e",
+        "c3e6001427086e788734f9bcbb11aa0fd84748008433fec1e37504255bfcdf2e"
+      ]
+    },
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
+        "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f"
+      ]
+    },
+    "motion-0.csv": {
+      "equal": true,
+      "sha256": [
+        "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
+        "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1"
+      ]
+    },
+    "motion-1.csv": {
+      "equal": true,
+      "sha256": [
+        "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
+        "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9"
+      ]
+    },
+    "motion-2.csv": {
+      "equal": true,
+      "sha256": [
+        "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
+        "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537"
+      ]
+    }
+  },
+  "gui_verified": false,
+  "note": "Two fresh full builds after identity repairs; STEP geometry unchanged from preceding committed model. mfx-1 report now carries eight current fit conflicts."
+}

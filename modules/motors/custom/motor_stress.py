@@ -70,7 +70,16 @@ VALIDITY = (
 
 
 def _prop(manager, option_name, key):
-    """(value, provenance) from a MagneticMaterialOption row."""
+    """(value, provenance) of a MagneticMaterialOption property. mat-6: read through the ONE material model first
+    (materialsScience.material_view, via magnetics.custom.material_core.option_value: the core value converted back
+    to the unit the key spells, with the option's own provenance tag), and from the option's properties_json when
+    the core holds nothing (a node without the core rows, a stub manager)."""
+    from magnetics.custom.material_core import option_value
+    return option_value(manager, option_name, key)
+
+
+def _prop_old(manager, option_name, key):
+    """The pre-mat-6 read (properties_json only); kept for the parity check (motors.motor_stress_core_selftest)."""
     import json
     opt = _named(manager, 'MagneticMaterialOption', option_name)
     if opt is None:

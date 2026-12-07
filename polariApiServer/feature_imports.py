@@ -210,8 +210,9 @@ FEATURE_IMPORT_BLOCKS = (
     )),
     ('aquaponics', (
         ('aquaponics.pot_basis', (
-            'PotDefinition', 'PotHole',
+            'PotDefinition', 'PotHole', 'PotFlowVariant', 'PotFlowScenario',
         )),
+        ('aquaponics.pot_flow_seed', ('SEED_POT_FLOW_VARIANTS','SEED_POT_FLOW_SCENARIOS')),
         ('aquaponics.pot_seed', (
             'SEED_POTS', 'SEED_POT_HOLES',
         )),
@@ -235,6 +236,8 @@ FEATURE_IMPORT_BLOCKS = (
         ('waxprint.sim_seed', (
             'SEED_WAXPRINT_STATE_ROWS', 'SEED_WAXPRINT_PAGE_DISPLAYS',
         )),
+        # mat-4 / mat-5: feedstock + device-part facts in the one core model
+        ('waxprint.custom.material_process', ('WAXPRINT_CORE_SEED_PAIRS',)),
     )),
     ('pspp', (
         ('pspp.evidence_methods_basis', (
@@ -537,6 +540,8 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_SHAPE_ANCHORS', 'SEED_ANCHORED_OFFSETS',
             # the engine as rows: analyses + one solution each
             'SEED_SHAPE_ANCHOR_ANALYSES', 'SEED_SHAPE_ANCHOR_SOLUTIONS',
+            # the rows above, as seed triples polariServer's seed_pairs actually applies
+            'SHAPE_ANCHOR_SEED_PAIRS',
         )),
         ('mathshapes.tower_basis', (
             'AquaponicTowerDefinition',
@@ -665,6 +670,8 @@ FEATURE_IMPORT_BLOCKS = (
             'FieldThresholdBand', 'FieldViewDefinition', 'FieldViewGroup',
             'SEED_FIELD_BANDS', 'SEED_FIELD_GROUPS', 'SEED_FIELD_VIEWS',
         )),
+        # mat-3: the options' materials in the one core model (new core materials, sections, values)
+        ('magnetics.magnet_core_seed', ('MAGNETICS_SEED_PAIRS',)),
     )),
     ('motors', (
         ('motors.motor_basis', (
@@ -729,13 +736,14 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech.mech_catalog_basis', (
             'DimensionSource', 'MechFeature', 'MechPartFamily',
             'MechPartVariant',
+            'MechFeatureKind',   # dma-1: the feature-kind vocabulary as rows
         )),
         ('mech.mech_catalog_seed', (
             'SEED_DIMENSION_SOURCES', 'SEED_FEATURES', 'SEED_PART_FAMILIES',
             'SEED_PART_VARIANTS',
         )),
         ('mech.mech_material_basis', (
-            'MechMaterialOption', 'MechMaterialPreference',
+            'MechMaterialOption', 'MechMaterialPreference', 'RenderingMaterial',
         )),
         ('mech.mech_material_seed', (
             'SEED_MECH_MATERIAL_OPTIONS', 'SEED_MECH_MATERIAL_PREFERENCES',
@@ -759,6 +767,85 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech.mech_analysis_seed', (
             'SEED_MECH_ANALYSES', 'SEED_MECH_SOLUTIONS',
         )),
+        # every mech seed (catalog, materials, assemblies, motion, analyses, visualization) as the triples seed_pairs applies
+        ('mech.mech_motion_seed', ('MECH_SEED_PAIRS',)),
+        # display and recording (econ, 2026-11-22): the Render* rows and /display/mech-rendering
+        ('mech.mech_visualization_basis', (
+            'RenderModeDefinition', 'RenderBenchmark', 'RenderSourceModel', 'RenderPartOverride', 'RenderControl',
+            'RenderCamera', 'RenderRecordingJob', 'RenderResourceBudget', 'RenderFidelityLevel',
+            'RenderAggregationPolicy', 'RenderSession', 'RenderPartAsset', 'RenderAssessment',
+        )),
+        # the Assembly Bench store as rows (POLARI_BENCH_STORE=rows; custom/bench_rows)
+        ('mech.mech_bench_basis', ('MechBenchDesign', 'MechBenchGeneratedPart')),
+        # the parts library as rows (mech-run-library-refresh; custom/library_rows)
+        ('mech.mech_library_basis', ('MechLibrarySource', 'MechLibraryCategory', 'MechLibrarySourcePart',
+                                     'MechLibraryDefinition', 'MechImplementationGroup', 'MechImplementation')),
+        ('mech.mech_visualization_page', ('SEED_MECH_RENDER_PAGE_DISPLAYS',)),
+        ('mech.mech_library_page', ('SEED_MECH_LIBRARY_PAGE_DISPLAYS',)),
+        # configurable extrusion profiles as rows (custom/extrusion_rows) + their page; mat-9's material-model page.
+        # These were in mech's polari-app.json `imports` but never threaded here, so the classes never came online.
+        ('mech.mech_extrusion_basis', (
+            'MechExtrusionSystem', 'MechExtrusionSideKind', 'MechExtrusionSupportKind', 'MechExtrusionProfile',
+            'MechExtrusionElement', 'MechExtrusionParameter', 'MechExtrusionSlot', 'MechExtrusionBeam',
+            'MechExtrusionSegment', 'MechExtrusionTransition', 'MechExtrusionSlotRun', 'MechExtrusionSegmentCell',
+            'MechExtrusionFitting',
+        )),
+        ('mech.mech_extrusion_page', ('SEED_MECH_EXTRUSION_PAGE_DISPLAYS',)),
+        ('mech.mech_material_model_page', ('SEED_MATERIAL_MODEL_PAGE_DISPLAYS',)),
+        # dma-3: manufacturing capabilities + their limits; dma-4: the route extension row; cft-2/cft-4/pfp-1/pfp-1b/
+        # agg-0 analyses; dma-6: access profiles + tool access. Their rows ride MECH_SEED_PAIRS (mech_motion_seed).
+        ('mech.mech_capability_basis', ('ManufacturingCapability', 'ManufacturingLimit')),
+        ('mech.mech_capability_seed', ('SEED_CAPABILITY_ANALYSES', 'SEED_CAPABILITY_SOLUTIONS')),
+        ('mech.mech_route_basis', ('MechAssemblyOperation', 'MechAssemblyRun')),
+        # asi-0/0a/2/2a: the assembly-step engine (analyses + step-kind solutions; MechAssemblyRun proof rows)
+        ('mech.mech_assembly_steps_seed', ('SEED_ASSEMBLY_STEPS_ANALYSES', 'SEED_ASSEMBLY_STEPS_SOLUTIONS',
+                                           'SEED_STEP_KIND_SOLUTIONS')),
+        ('mech.mech_route_seed', ('SEED_ROUTE_ANALYSES', 'SEED_ROUTE_SOLUTIONS')),
+        ('mech.mech_reactions_seed', ('SEED_REACTIONS_ANALYSES', 'SEED_REACTIONS_SOLUTIONS')),
+        ('mech.mech_joint_fastening_seed', ('SEED_JOINT_FASTENING_ANALYSES', 'SEED_JOINT_FASTENING_SOLUTIONS')),
+        ('mech.mech_access_basis', ('AccessProfile', 'ToolAccess')),
+        ('mech.mech_access_seed', ('SEED_ACCESS_ANALYSES', 'SEED_ACCESS_SOLUTIONS')),
+        ('mech.mech_furniture_seed', ('SEED_FURNITURE_ANALYSES', 'SEED_FURNITURE_SOLUTIONS')),
+        ('mech.mech_lattice_rules_seed', ('SEED_LATTICE_RULES_ANALYSES', 'SEED_LATTICE_RULES_SOLUTIONS')),
+        ('mech.mech_beam_split_seed', ('SEED_BEAM_SPLIT_ANALYSES', 'SEED_BEAM_SPLIT_SOLUTIONS')),
+        # beam strategy study (EMBEDDED_PLAN_SET_REVIEW_R1 §8): its two kept-result classes + its analyses
+        ('mech.mech_study_basis', ('MechBeamStudy', 'MechBeamStrategyResult')),
+        ('mech.mech_beam_strategy_seed', ('SEED_BEAM_STRATEGY_ANALYSES', 'SEED_BEAM_STRATEGY_SOLUTIONS')),
+        # the test shelving (EMBEDDED_PLAN_SET_REVIEW_R1 agg-1 / pfp-2 / pfp-3): analyses only, no new row class
+        ('mech.mech_shelving_seed', ('SEED_SHELVING_ANALYSES', 'SEED_SHELVING_SOLUTIONS')),
+    )),
+    # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech
+    ('mechanical', (
+        ('mechanical.mechanical_app_basis', (
+            'MechAppPiece', 'MechAppEngine', 'MechDesignSummary', 'MechDesignCheck', 'MechDesignStep', 'MechDesignFreedom',
+        )),
+        ('mechanical.mechanical_seed', ('MECHANICAL_SEED_PAIRS',)),
+        ('mechanical.mechanical_page', ('SEED_MECHANICAL_PAGE_DISPLAYS',)),
+    )),
+    # dma-6: optional sample tool-access profiles + the Nova Labs fleet. Owns no classes: every row is one of mech's
+    # (by name), so its pairs must sit in the boot seed literal - the manifest-admission path (sap-3) only runs on a
+    # live POST /modules/shopprofiles/admit, and that is a no-op for an enabled module with no classes of its own.
+    ('shopprofiles', (
+        ('shopprofiles.shopprofiles_seed', (
+            'SHOPPROFILES_SEED_PAIRS', 'SEED_SHOP_CAPABILITIES', 'SEED_SHOP_LIMITS', 'SEED_SHOP_PROFILES',
+            'SEED_SHOP_TOOL_ACCESS',
+        )),
+    )),
+    # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
+    # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
+    ('shelving', (
+        ('shelving.shelving_basis', (
+            'ShelvingCostResult', 'ShelvingDesign', 'ShelvingInterior', 'ShelvingLoadCheck', 'ShelvingOptionResult', 'ShelvingOptionStudy', 'ShelvingStowageResult',
+        )),
+        ('shelving.shelving_seed', ('SHELVING_SEED_PAIRS', 'SEED_SHELVING_ANALYSES', 'SEED_SHELVING_SOLUTIONS')),
+        # Gridfinity in the shelf spaces: the grid per space and the bins placed (shelving-gridfinity-record)
+        ('shelving.objects.shelving.ShelvingGridLayout', ('ShelvingGridLayout',)),
+        ('shelving.objects.shelving.ShelvingBinPlacement', ('ShelvingBinPlacement',)),
+        ('shelving.shelving_gridfinity_seed', ('SEED_SHELVING_GRIDFINITY_ANALYSES',
+                                               'SEED_SHELVING_GRIDFINITY_SOLUTIONS')),
+        # reusable scenarios: a requirement row + the ordered support-option search (shelving-design-for-scenario)
+        ('shelving.objects.shelving.ShelvingScenario', ('ShelvingScenario',)),
+        ('shelving.shelving_scenario_seed', ('SEED_SHELVING_SCENARIO_ANALYSES', 'SEED_SHELVING_SCENARIO_SOLUTIONS')),
     )),
     ('climate', (
         ('climate.climate_basis', (

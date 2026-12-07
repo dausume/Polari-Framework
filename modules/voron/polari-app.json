@@ -42,6 +42,9 @@
   "basis": [
    "voron_basis"
   ],
+  "seed": [
+   "voron_capability_seed"
+  ],
   "api": [
    "voron_api"
   ],
@@ -49,7 +52,8 @@
    "voron_page"
   ],
   "selftests": [
-   "voron_selftest"
+   "voron_selftest",
+   "voron_capability_selftest"
   ],
   "custom": [
    "custom/board_pins",
@@ -90,7 +94,8 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
-  "voron_selftest"
+  "voron_selftest",
+  "voron_capability_selftest"
  ],
  "security": {
   "profile": "web-app",

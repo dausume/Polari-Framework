@@ -1,0 +1,74 @@
+== suite: what was seeded (counts stated, not assumed) ==
+[92mPASS[0m: 21 dimension sources, 25 families, 403 variants, 1293 features
+[92mPASS[0m: every family of the naming contract exists, and nothing else
+[92mPASS[0m: the contract's example variant names all resolve
+[92mPASS[0m: vocabularies hold: every family category, feature kind, role and basis is in catalog._shared
+== suite: ISO 4762 against the WB range table (hand-counted) ==
+[92mPASS[0m: M2: lengths 3..20 of the series = 3 4 5 6 8 10 12 14 16 20 (10)
+[92mPASS[0m: M8: lengths 10..80 of the series = 17 (10 12 14 16 20 25 ... 80)
+[92mPASS[0m: ISO 4762 variants total 84 = 10+10+10+11+12+14+17 (M2 M2.5 M3 M4 M5 M6 M8)
+[92mPASS[0m: M2-M8 only: no (M3.5), nothing above M8, no variant outside its range
+[92mPASS[0m: M5 head: dk 8.5, k 5, s 4 (s_mean 4.06), P 0.8, b 22 per ISO 4762
+[92mPASS[0m: iso4762-M5x10 exposes thread M5x0.8 male, 10 mm of it (L 10 < b 22), along -z from the head seat
+[92mPASS[0m: iso4762-M5x50 has only b = 22 of thread (partial), said in the axis value
+[92mPASS[0m: set screws (ISO 4026) have no head seat; nuts offer m as engagement (ISO 4032 M5 m = 4.7, s 8)
+[92mPASS[0m: washers: ISO 7089 M5 d1 5.3 / d2 10 / h 1, keyed to the M5x0.8 screw as a socket
+== suite: extrusions from the NopSCADlib tuples (stated) ==
+[92mPASS[0m: E2020: slot opening cw 6, inner width 12, wall 2, centre bore 4.2 (tap M5), 4 slots
+[92mPASS[0m: E2040 = 1x2 cells -> 6 slots; E2080 -> 10; E4080 (40-series 1x2) -> 6
+[92mPASS[0m: extrusion-2020-L300 carries 4 slot-B6/20 channels of extent 300 along +z; 2040 carries 6
+[92mPASS[0m: slot keys follow the series: 3030 -> slot-B8/30, 4040 -> slot-B10/40, 1515 -> slot-B6/15
+[92mPASS[0m: length rule continuous 100..1000 step 100; only L300 and L500 seeded (9 profiles x 2 = 18)
+[92mPASS[0m: E2020t retains its distinct 6.2 opening, 11 channel, 1.8 lip, 1.5 spar and 7.2x0.5 recess
+[92mPASS[0m: 2020 and 2020t remain distinct source-profile choices at both cut lengths
+[92mPASS[0m: E2020t remains a coarse B6/20 lookup, with its exact opening retained in feature dimensions
+[92mPASS[0m: the 2020 centre bore is a bore-4.2 socket at both ends, noted as the M5 tap drill
+== suite: source angle-bracket capsule frames ==
+[92mPASS[0m: bracket-corner-20 preserves source clearance and 3 mm capsule travel
+[92mPASS[0m: bracket-corner-20 entry frames point through the X/Y flanges with width along Z
+[92mPASS[0m: bracket-corner-40 preserves source clearance and 3 mm capsule travel
+[92mPASS[0m: bracket-corner-40 entry frames point through the X/Y flanges with width along Z
+[92mPASS[0m: missing clearance stays unknown rather than inventing nominal diameter plus 0.5
+== suite: the T-nut / slot / screw lookup (plan §3.2 example) ==
+[92mPASS[0m: T-nut slot6-M5 rider pairs with the 2020 slot-B6/20 channel; common DOF = tz (slides)
+[92mPASS[0m: T-nut M5x0.8 female pairs with the ISO 4762 M5x10 male
+[92mPASS[0m: engagement reported beside it: M5 steel needs 1.0 x 5 = 5.0, the nut offers 4.7 -> the knob refuses, basis knob, and `ok` stays the lookup verdict
+[92mPASS[0m: an M6 T-nut (slot-B8/30 rider) in a B6/20 slot is REFUSED, both keys in the reason
+[92mPASS[0m: two male threads on the same key do not pair (roles named in the reason)
+[92mPASS[0m: M6 screw in an M5 nut: key mismatch M5x0.8 vs M6x1
+[92mPASS[0m: pairings_for the T-nut: its slot finds every 20-series profile (1515 and 30/40 excluded), its thread finds the M5 screws and nothing M6
+[92mPASS[0m: features_compatible is symmetric and ROLE_PAIRS has the five pairs of the contract
+[92mPASS[0m: the inner bracket rides two slot-B6/20 channels and takes M4 screws; the washer socket takes the M5 screw male
+[92mPASS[0m: pinned inner-bracket pilots are 3.3/5 mm and M5 cannot pair with its M4 thread
+== suite: thread engagement knobs (hand-computed) ==
+[92mPASS[0m: knobs are the plan's: steel 1.0 d, aluminium 2.0 d, plastic 2.5 d
+[92mPASS[0m: M5 tapped 10 mm into aluminium: 10 >= 2 x 5 ok; 8 mm refused with the numbers
+[92mPASS[0m: M3 in plastic needs 7.5 (2.5 x 3): 7.5 ok exactly, 7.4 refused; unknown class -> undetermined
+== suite: Gridfinity from the rebuilt constants ==
+[92mPASS[0m: constants read: grid 42, base top 41.5, gap 0.5, height unit 7, base profile 4.75, lip 4.4, magnet 6.5 x 2 (hole 2.4), screw 3, holes 8 from the side
+[92mPASS[0m: gridfinity-bin-2x2x6: footprint 83.5 x 83.5 (2 x 42 - 0.5), height 42 (6 x 7)
+[92mPASS[0m: its bottom: 4 grid-42 cells at (0,0) (42,0) (0,42) (42,42), 16 magnet-6.5x2 sockets at +-13 from each centre, 16 counterbore-M3; its top: 4 lip cells at z = 42
+[92mPASS[0m: a bin cell pairs with a baseplate cell (cell <-> cell); baseplate 2x2 is 84 exactly (no gap)
+[92mPASS[0m: the lid is hand-derived and says so: knob basis on its features, a note on the variant
+== suite: bearings, rods, rails, belts, slides ==
+[92mPASS[0m: bearing-ball-608: id 8 / od 22 / w 7; its bore-8H7 socket takes the rod-8 shaft male, the LM8UU bore does too; two bearings do not pair (socket vs male on different keys)
+[92mPASS[0m: 625 is derived from F625 and 6000/6001 were not invented
+[92mPASS[0m: rail-mgn-9H-L300: rail channel + carriage rider on rail-MGN9, rail W 9, carriage MGN9H L 39.9, holes M3 at pitch 20
+[92mPASS[0m: GT2 belt 6 (rider) runs on the 16T bore-5 pulley (channel); the 9 mm belt is refused
+[92mPASS[0m: TR8x8 from the LSN8x8 nut tuple: pitch 2, lead 8, 4 starts; TR8x4 is a hand-entered knob
+[92mPASS[0m: drawer slides: 8 lengths 250..600 step 50, 45 high, 12.7 per side, rated load a knob (45 kg per pair -> 220.7 N per slide shear)
+[92mPASS[0m: the bore-8 pulleys are hand-entered knobs and say so; the bore-5 ones are cited
+== suite: provenance — every family cited, every sha true, every ref resolves ==
+[92mPASS[0m: every family names a DimensionSource that exists
+[92mPASS[0m: every DimensionSource states a licence (SPDX not NONE) in the publisher's words, with a verification method
+[92mPASS[0m: the three upstream licences are what the plan expects: GPL-2.0 (Fasteners WB), GPL-3.0-or-later (NopSCADlib), MIT (gridfinity-rebuilt)
+[92mPASS[0m: every fetched source's sha256 + bytes match the verbatim file on disk (19 files), and each names its commit
+[92mPASS[0m: hand-entered sources (rod, drawer-slide) have no sha and say where their numbers come from
+[92mPASS[0m: every variant's family resolves; every feature's variant resolves
+[92mPASS[0m: every variant's interfaces_json resolves to MechFeature rows of that variant, and every feature is listed by its variant (no orphans)
+[92mPASS[0m: no family without material roles: default ids on every family, all strings
+[92mPASS[0m: every family carries an archetype_ref (composition PartArchetypeDefinition name, at-*) and an empty generator (nothing draws a part before mxc-3b)
+[92mPASS[0m: every number names its basis: feature basis in BASES; load ratings carry a basis wherever given
+[92mPASS[0m: variant names follow <family>-<size key> and feature names <variant>:<tag>
+
+63/63 checks passed

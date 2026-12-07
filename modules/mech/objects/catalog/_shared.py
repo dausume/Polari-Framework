@@ -5,7 +5,13 @@
 #: counterbore).
 FEATURE_KINDS = ('thread', 'slot', 'bore', 'shaft', 'face', 'hole_pattern',
                  'grid_cell', 'belt_tooth', 'rail', 'pocket', 'lip',
-                 'magnet', 'counterbore')
+                 'magnet', 'counterbore', 'key', 'bond', 'solder', 'mount_face')
+
+#: Kinds named for the electronics / wiring work but with NO user yet
+#: (embedded review R-12, slice dma-1). Seeded as MechFeatureKind rows
+#: with reserved='yes'; kept out of FEATURE_KINDS so nothing above moves.
+RESERVED_FEATURE_KINDS = ('electrical_contact', 'wire_anchor',
+                          'splice_face', 'snap_hook')
 
 #: MechFeature.role — which SIDE of a pairing the feature is. Pairings are
 #: data in custom/compatibility.ROLE_PAIRS, never code per family.
@@ -39,3 +45,14 @@ LENGTH_RULE_KINDS = ('none', 'stepped', 'continuous')
 #: composition.objects.interface._shared.DOF_AXES (kept literal here so
 #: the catalogue imports nothing from composition at row-definition time).
 DOF_AXES = ('tx', 'ty', 'tz', 'rx', 'ry', 'rz')
+
+#: MechPartVariant.source_kind — where a sized part came from (embedded
+#: review §3.3, slice dma-2). 'family' = resolved from a MechPartFamily
+#: dimension table (every variant seeded before dma-2, and the default);
+#: 'library' = an imported source part (MechLibrarySourcePart);
+#: 'generated' = made by a Polari generator from a row (a lattice beam, an
+#: extrusion fitting, a corner cube, a parametric_parts recipe).
+VARIANT_SOURCE_KINDS = ('family', 'library', 'generated')
+#: Named now, used later (no variant may carry them yet): a board
+#: (electronics) and a wire / harness piece.
+VARIANT_SOURCE_KINDS_RESERVED = ('board', 'wire')

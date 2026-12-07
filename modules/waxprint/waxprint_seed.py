@@ -118,7 +118,8 @@ SEED_DEVICE_MATERIALS = [
 # wax feedstocks (all-natural)
 # --------------------------------------------------------------------------
 SEED_FEEDSTOCKS = [
-    {'name': 'mvw-natural-blend', 'display_name': 'MVW natural blend',
+    {'name': 'mvw-natural-blend', 'material_ref': 'mvw-natural-blend',
+     'display_name': 'MVW natural blend',
      'description': 'Minimum-viable printable wax: beeswax base + carnauba '
                     '10% + pine rosin 17.5% + grog 1µm 2.5% (fossil-free '
                     'MVW, score 0.610).',
@@ -131,7 +132,8 @@ SEED_FEEDSTOCKS = [
      'viscosity_activation_k': 6500.0,
      'notes': _PRIOR + ' Blend melt point is the ~90-120C eutectic prior; '
               'rosin sets the ~160C degradation ceiling.'},
-    {'name': 'beeswax-pure', 'display_name': 'Pure beeswax',
+    {'name': 'beeswax-pure', 'material_ref': 'beeswax',
+     'display_name': 'Pure beeswax',
      'description': 'Unfilled beeswax pellets — soft, low melt.',
      'wax_material_ref': 'beeswax', 'wax_source_ref': 'beeswax',
      'pellet_diameter_mm': 3.0, 'density_kg_m3': 960.0,
@@ -141,7 +143,8 @@ SEED_FEEDSTOCKS = [
      'viscosity_ref_pa_s': 0.02, 'viscosity_ref_temp_c': 80.0,
      'viscosity_activation_k': 5500.0,
      'notes': _PRIOR + ' Very low melt viscosity — a stringing/sag risk.'},
-    {'name': 'carnauba-rich', 'display_name': 'Carnauba-rich blend',
+    {'name': 'carnauba-rich', 'material_ref': 'carnauba-rich-blend',
+     'display_name': 'Carnauba-rich blend',
      'description': 'Hard carnauba-dominant blend — high melt, dimensionally '
                     'stable, the mold/mask workhorse.',
      'wax_material_ref': 'carnauba-wax', 'wax_source_ref': 'carnauba',
@@ -153,7 +156,8 @@ SEED_FEEDSTOCKS = [
      'viscosity_activation_k': 7000.0,
      'notes': _PRIOR + ' Carnauba is stable to ~200C — the widest safe '
               'window here.'},
-    {'name': 'candelilla-blend', 'display_name': 'Candelilla blend',
+    {'name': 'candelilla-blend', 'material_ref': 'candelilla-blend',
+     'display_name': 'Candelilla blend',
      'description': 'Hydroponic-feasible shrub wax, moderate hardness.',
      'wax_material_ref': 'candelilla-wax', 'wax_source_ref': 'candelilla',
      'pellet_diameter_mm': 3.0, 'density_kg_m3': 983.0,
@@ -164,6 +168,11 @@ SEED_FEEDSTOCKS = [
      'viscosity_activation_k': 6200.0,
      'notes': _PRIOR},
 ]
+
+# mat-4: the core section condition these rows' values sit under (the values
+# themselves are waxprint.custom.material_process's contribution to the core).
+for _row in SEED_DEVICE_MATERIALS + SEED_FEEDSTOCKS:
+    _row.setdefault('msci_condition', 'wax-print')
 
 # --------------------------------------------------------------------------
 # printer assemblies (the math-shaped device)

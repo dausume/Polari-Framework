@@ -1,0 +1,155 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "date": "2026-11-05T03:58:21.798745+00:00",
+  "machine": "dausume-DNB20-series",
+  "workbench_commit": "6caeb02812bf3b389110c205c6fd48638353e957",
+  "script_sha256": "93ef1ebf5b81cbdc34b76d791305d1b63613ffbdb2b30299400ee1e87a89efd4",
+  "mfx2_compare_sha256": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+  "gui_verified": false,
+  "step_normalization": "none",
+  "step_export": {
+    "sha256": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+    "products": [
+      "reference:gridfinity:Bin1x1x3",
+      "reference:gridfinity:Bin2x2x6",
+      "reference:gridfinity:Bin3x2x6",
+      "reference:gridfinity:Plate2x2",
+      "reference:gridfinity:Plate3x2",
+      "reference:gridfinity:MagnetPlate2x2",
+      "reference:gridfinity:CatalogueBin2x2x6"
+    ],
+    "per_solid_relative_volume_errors": [
+      6.539966928200602e-14,
+      5.998883396091406e-14,
+      3.61719831650974e-14,
+      1.1658144773763202e-10,
+      5.1705633799654414e-11,
+      5.601295360572607e-11,
+      4.619329719682308e-11
+    ],
+    "schema": "AP214IS",
+    "units": "mm",
+    "timestamp": "2000-01-01T00:00:00",
+    "normalization": "none; writer metadata set before serialization",
+    "scope": "Identified world-space solids; no colors or assembly hierarchy"
+  },
+  "part_step_exports": {
+    "Bin1x1x3": {
+      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin1x1x3.step",
+      "export": {
+        "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
+        "products": [
+          "reference:gridfinity:Bin1x1x3"
+        ],
+        "per_solid_relative_volume_errors": [
+          1.1658144773763202e-10
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      }
+    },
+    "Bin2x2x6": {
+      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin2x2x6.step",
+      "export": {
+        "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
+        "products": [
+          "reference:gridfinity:Bin2x2x6"
+        ],
+        "per_solid_relative_volume_errors": [
+          5.601295360572607e-11
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      }
+    },
+    "Bin3x2x6": {
+      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin3x2x6.step",
+      "export": {
+        "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
+        "products": [
+          "reference:gridfinity:Bin3x2x6"
+        ],
+        "per_solid_relative_volume_errors": [
+          4.619329719682308e-11
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      }
+    },
+    "Plate2x2": {
+      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate2x2.step",
+      "export": {
+        "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
+        "products": [
+          "reference:gridfinity:Plate2x2"
+        ],
+        "per_solid_relative_volume_errors": [
+          6.539966928200602e-14
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      }
+    },
+    "Plate3x2": {
+      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate3x2.step",
+      "export": {
+        "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
+        "products": [
+          "reference:gridfinity:Plate3x2"
+        ],
+        "per_solid_relative_volume_errors": [
+          5.998883396091406e-14
+        ],
+        "schema": "AP214IS",
+        "units": "mm",
+        "timestamp": "2000-01-01T00:00:00",
+        "normalization": "none; writer metadata set before serialization",
+        "scope": "Identified world-space solids; no colors or assembly hierarchy"
+      }
+    }
+  },
+  "step_helper_sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
+  "files": {
+    "COMPARE.json": {
+      "sha256": "bd5221ac5fc307a242f8eade109635310ec566fdfd25d095cff1ef75646727b1",
+      "bytes": 17439
+    },
+    "gridfinity.step": {
+      "sha256": "007ca87cb4b12506ae5441e00469884bf50ce630dc726449727ef536a187a50a",
+      "bytes": 1840745
+    },
+    "SOURCE.json": {
+      "sha256": "6e2d7f05f0ffbb407cbfa4771d8a9b9eaa8373939e39aec270e944f147a150dd",
+      "bytes": 7227
+    },
+    "gridfinity.FCStd": {
+      "sha256": "688f130dcd709cd919bb5fb0afb2d24b833ea82aa24b83a28dbde76df9045cb1",
+      "bytes": 151454
+    },
+    "INPUT.json": {
+      "sha256": "263aefd9f3ed8dbc5ffefdeaa5c20c8ffdf6a2d778ec3ce4be082752b5921ea3",
+      "bytes": 805
+    }
+  }
+}

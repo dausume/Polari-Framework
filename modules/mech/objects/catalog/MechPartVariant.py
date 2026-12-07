@@ -20,7 +20,8 @@ class MechPartVariant(treeObject):
                  designation='', axis_values_json='{}', dims_json='{}',
                  length_mm=-1.0, mass_g=-1.0, mass_g_basis='undetermined',
                  interfaces_json='[]', item_ref='', is_prior=True,
-                 provenance_id='', notes='', manager=None):
+                 provenance_id='', notes='', source_kind='family',
+                 source_ref='', manager=None, strength_class=''):
         #: '<family>-<size key>': 'iso4762-M5x10', 'extrusion-2020-L300',
         #: 'gridfinity-bin-2x2x6', 'drawer-slide-L300'.
         self.name = name
@@ -51,3 +52,19 @@ class MechPartVariant(treeObject):
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes
+        #: catalog._shared.VARIANT_SOURCE_KINDS — where this sized part
+        #: came from: 'family' (resolved from family_ref's table; the
+        #: default, so every variant seeded before dma-2 keeps its meaning),
+        #: 'library' or 'generated'. 'board' / 'wire' are reserved.
+        self.source_kind = source_kind
+        #: The row the part was made from, '<Class>:<name>'
+        #: ('MechExtrusionBeam:beam-1'); '' for a family variant, whose
+        #: source is family_ref.
+        self.source_ref = source_ref
+        #: cft-2: the fastener's property class as the product marking
+        #: gives it ('8.8', '10.9', '12.9', 'A2-70', 'A4-70', 'A2-50';
+        #: custom/fastener_classes.PROPERTY_CLASSES). '' = UNKNOWN (kit
+        #: hardware): the fastening check then uses the lowest class the
+        #: product standard allows and grades provisional (decision K-4).
+        #: Not a fastener -> ''.
+        self.strength_class = strength_class

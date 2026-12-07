@@ -1,0 +1,13 @@
+{
+  "commit": "fddd07af422b7d3a69098b32333711c5eeae184c",
+  "source": "https://github.com/shaise/FreeCAD_FastenersWB",
+  "scope": "Unmodified retained source bytes needed by existing nut/insert/screw math adapters; no third-party code changes.",
+  "license_note": "Original file headers retained. FsFunctions heat-insert header states LGPL; data/library distribution license remains as in existing SOURCE.json and upstream COPYING. See per-file headers; no relicensing.",
+  "files": {
+    "FsData/square_nut_def.csv": "63712fad1fbca4b58d77ab3b470a949342ab9c2e18e751a6bf8c642bbae914ef",
+    "FsData/HeatInserts.csv": "967d69f73f9b28eec6a17258f8470f5fd7724d7412ff2880cdca26d739e9bac5",
+    "FsFunctions/FSmakeHeatInsert.py": "ee7fee9688a8baf864efbfdfd2d108f923dc35aa97b8e2f9b5d19d3377ed4e5e",
+    "FsFunctions/FSmakeButtonHeadScrew.py": "20f4103d947ddcc0a7f492dbda045bbf4c50e159c6f0ff32dd69e1b587edf871",
+    "screw_maker.py": "d3f957d0331e08ebd162c02925cb0172f5536946f737ee7bd473d9afe5488754"
+  }
+}

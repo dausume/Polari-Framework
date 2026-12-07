@@ -25,7 +25,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'tpu-mdi',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "Shore 95A grade", '
                      '"provenance": "textbook-prior", "unit": "kg/m3", '
@@ -73,7 +73,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'tpc-et',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "Shore 40D grade", '
                      '"provenance": "textbook-prior", "unit": "kg/m3", '
@@ -115,7 +115,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'epdm-peroxide-cured',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "compound", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 1100.0}, '
@@ -162,7 +162,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'chlorinated-polyethylene-cm',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1250.0}, "hardness_shore_a": '
@@ -191,7 +191,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'natural-rubber',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "compound; gum 930", '
                      '"provenance": "textbook-prior", "unit": "kg/m3", '
@@ -235,7 +235,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'silicone-vmq',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1150.0}, '
@@ -275,7 +275,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'ethylene-acrylic-aem',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1100.0}, '
@@ -310,7 +310,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'neoprene-cr',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1230.0}, '
@@ -352,7 +352,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'sbr',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "compound; gum 940", '
                      '"provenance": "textbook-prior", "unit": "kg/m3", '
@@ -380,7 +380,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'nbr-hnbr',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1000.0}, '
@@ -415,7 +415,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'polyacrylate-acm',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1100.0}, "hardness_shore_a": '
@@ -441,7 +441,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'sebs-sbs',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 900.0}, "hardness_shore_a": '
@@ -468,7 +468,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'tpu-tdi',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1200.0}, "hardness_shore_a": '
@@ -495,7 +495,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'elastomer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'fkm',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1850.0}, '
@@ -530,7 +530,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'pla',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1240.0}, '
@@ -570,7 +570,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'petg',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1270.0}, '
@@ -611,7 +611,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'polypropylene',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 905.0}, "hardness_shore_d": '
@@ -642,7 +642,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'uhmwpe',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 940.0}, '
@@ -691,7 +691,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'pa66',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1140.0}, '
@@ -738,7 +738,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'pa6',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1130.0}, '
@@ -777,7 +777,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'pa11',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1040.0}, '
@@ -815,7 +815,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'peek',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1320.0}, '
@@ -854,7 +854,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'pom',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1410.0}, '
@@ -895,7 +895,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'abs',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1050.0}, '
@@ -928,7 +928,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'polycarbonate-bpa',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1200.0}, '
@@ -963,7 +963,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'pvc',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "rigid", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 1400.0}, '
@@ -997,7 +997,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'polymer',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'ptfe',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 2170.0}, '
@@ -1042,7 +1042,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'wood',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'birch-plywood',
   'forms_json': '[]',
   'properties_json': '{"bending_strength_mpa": {"note": "parallel to face '
                      'grain", "provenance": "textbook-prior", "unit": "MPa", '
@@ -1101,7 +1101,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'wood',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'mdf',
   'forms_json': '[]',
   'properties_json': '{"bending_strength_mpa": {"provenance": '
                      '"textbook-prior", "unit": "MPa", "value": 30.0}, '
@@ -1147,7 +1147,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'aluminium-6063',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 2700.0}, "fatigue_class": '
@@ -1198,7 +1198,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'aluminium-6061-t6',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 2700.0}, "fatigue_class": '
@@ -1243,7 +1243,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'aluminium-diecast',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 2740.0}, "fatigue_class": '
@@ -1278,7 +1278,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'carbon-steel',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 7850.0}, '
@@ -1345,7 +1345,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': 'stainless-steel',
+  'msci_material_ref': 'stainless-304',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 8000.0}, '
@@ -1398,7 +1398,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'brass-lead-free',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "CuZn21Si3P", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 8280.0}, '
@@ -1441,7 +1441,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'brass-leaded',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "C36000", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 8500.0}, '
@@ -1483,7 +1483,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'zamak',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "Zamak 3", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 6600.0}, '
@@ -1518,7 +1518,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'metal',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'ndfeb',
   'forms_json': '[]',
   'properties_json': '{"b_r_t": {"note": "N35 grade 1.17-1.22 T; magnetics '
                      'opt-ndfeb is the magnetic row", "provenance": '
@@ -1561,7 +1561,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'fibre',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'glass-fibre',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "E-glass", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 2540.0}, '
@@ -1594,7 +1594,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'fibre',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'aramid-fibre',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "Kevlar 29", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 1440.0}, '
@@ -1625,7 +1625,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'fibre',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'steel-cord',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 7850.0}, "fatigue_class": '
@@ -1658,7 +1658,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'coating',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'zinc-trivalent-plating',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "zinc layer", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 7140.0}, '
@@ -1685,7 +1685,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'coating',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'black-oxide',
   'forms_json': '[]',
   'properties_json': '{}',
   'role_overrides_json': '{}',
@@ -1708,7 +1708,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'coating',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'anodise',
   'forms_json': '[]',
   'properties_json': '{"hardness_hv": {"note": "Type II 300-400; Type III '
                      'hard 400-600", "provenance": "textbook-prior", "unit": '
@@ -1734,7 +1734,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'coating',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'nitriding',
   'forms_json': '[]',
   'properties_json': '{"hardness_hv": {"note": "nitrided case 700-1100", '
                      '"provenance": "textbook-prior", "unit": "HV", "value": '
@@ -1759,7 +1759,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'coating',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'nickel-plating',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "nickel layer", '
                      '"provenance": "textbook-prior", "unit": "kg/m3", '
@@ -1787,7 +1787,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'coating',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'zinc-hexavalent-plating',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "zinc layer", "provenance": '
                      '"textbook-prior", "unit": "kg/m3", "value": 7140.0}, '
@@ -1813,7 +1813,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'coating',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'hard-chrome',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "chromium layer", '
                      '"provenance": "textbook-prior", "unit": "kg/m3", '
@@ -1840,7 +1840,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'coating',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'cadmium-plating',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"note": "cadmium layer", '
                      '"provenance": "textbook-prior", "unit": "kg/m3", '
@@ -1866,7 +1866,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'additive',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'accel-nitrosamine',
   'forms_json': '[]',
   'properties_json': '{}',
   'role_overrides_json': '{}',
@@ -1890,7 +1890,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'additive',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'accel-nitrosamine-safe',
   'forms_json': '[]',
   'properties_json': '{}',
   'role_overrides_json': '{}',
@@ -1913,7 +1913,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'additive',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'ppd6',
   'forms_json': '[]',
   'properties_json': '{}',
   'role_overrides_json': '{}',
@@ -1937,7 +1937,7 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'material_class': 'additive',
   'realization_level': 'literature-demonstrated',
   'item_ref': '',
-  'msci_material_ref': '',
+  'msci_material_ref': 'carbon-black',
   'forms_json': '[]',
   'properties_json': '{"density_kg_m3": {"provenance": "textbook-prior", '
                      '"unit": "kg/m3", "value": 1800.0}}',

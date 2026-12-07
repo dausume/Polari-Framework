@@ -1,0 +1,19 @@
+{
+  "clean_profile_repeat": {
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "07c177eccd61b9a0f79364da04935528c4d9f74aa6ee6a0d32f056f81284df63",
+        "07c177eccd61b9a0f79364da04935528c4d9f74aa6ee6a0d32f056f81284df63"
+      ]
+    },
+    "grub-contact.step": {
+      "equal": true,
+      "sha256": [
+        "fdeccf8e4ac358e69c628cefd7fc59b467195aa62d02d2d586a4a0739630b716",
+        "fdeccf8e4ac358e69c628cefd7fc59b467195aa62d02d2d586a4a0739630b716"
+      ]
+    }
+  },
+  "gui_verified": false
+}

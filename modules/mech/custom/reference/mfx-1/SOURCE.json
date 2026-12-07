@@ -1,0 +1,28 @@
+{
+  "upstream_geometry_url": "https://github.com/nophead/NopSCADlib/blob/master/vitamins/extrusion.scad",
+  "geometry_revision": "unpinned web inspection 2026-11-04; upstream equivalence not verified",
+  "dimension_commit": "00ec2898c0a2cdebd446f0175671b633d5ae7d5f",
+  "licence": "GPL-3.0-or-later",
+  "licence_statement": "upstream extrusion.scad header; full text in custom/upstream/nopscadlib-00ec289/COPYING",
+  "derived_files": {
+    "mfx1.py": "d3308a179d7d600f67c8b6aa07fbcdc22972aeb6e9f82f60b8bdfda7dc95e2e3"
+  },
+  "native_screw": {
+    "helper": "custom/freecad/native_screws.py",
+    "sha256": "3e27a9ab97a0761b7ff769d489b48ef3b4ccee93b50c201c46e057f074ff5016",
+    "source": "../fasteners/SOURCE.json",
+    "source_paths": [
+      "FsFunctions/FSmakeCylinderHeadScrew.py",
+      "screw_maker.py"
+    ],
+    "licence": "LGPL-2.0-or-later (individual source file headers)",
+    "scope": "Analytic cylinders/cones/tori and socket CSG reproduce the smooth WB profile; sketch implementation retained as comparison reference. No proxy or geometry-text rounding."
+  },
+  "native_bracket": {
+    "helper": "custom/freecad/native_brackets.py",
+    "sha256": "d14eedc43e1604b213963289f5567d838d896b940d506ee43450c259184d145f",
+    "source": "../inner-brackets/REFERENCE.json",
+    "scope": "Source-derived pre-tap body; no modelled helical thread or grub screws",
+    "licence": "GPL-3.0-or-later"
+  }
+}

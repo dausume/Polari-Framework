@@ -65,19 +65,22 @@
   ],
   "seed": [
    "magnet_seed",
-   "magnetic_netlist_seed"
+   "magnetic_netlist_seed",
+   "magnet_core_seed"
   ],
   "selftests": [
    "field_views_selftest",
    "magnet_layout_selftest",
    "magnetic_circuits_selftest",
-   "magnetics_selftest"
+   "magnetics_selftest",
+   "material_core_selftest"
   ],
   "custom": [
    "custom/field_views",
    "custom/magnet_analysis",
    "custom/magnet_layout",
-   "custom/realization_promotion"
+   "custom/realization_promotion",
+   "custom/material_core"
   ]
  },
  "classes": [
@@ -147,10 +150,16 @@
     "SEED_FIELD_GROUPS",
     "SEED_FIELD_VIEWS"
    ]
+  ],
+  [
+   "magnetics.magnet_core_seed",
+   [
+    "MAGNETICS_SEED_PAIRS"
+   ]
   ]
  ],
  "endpoints": "polariApiServer.module_endpoints:construct_magnetics_endpoints",
- "seedPairs": null,
+ "seedPairs": "magnetics.magnet_core_seed:MAGNETICS_SEED_PAIRS",
  "pages": [],
  "derivedSeeds": false,
  "initialData": false,
@@ -158,7 +167,8 @@
   "field_views_selftest",
   "magnet_layout_selftest",
   "magnetic_circuits_selftest",
-  "magnetics_selftest"
+  "magnetics_selftest",
+  "material_core_selftest"
  ],
  "security": {
   "profile": "web-app",

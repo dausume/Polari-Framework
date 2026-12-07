@@ -1,0 +1,766 @@
+{
+  "acceptance_complete": false,
+  "assembly": "mfx-3-drawer-cassette",
+  "current_geometry_dims_and_features_match_measured_input": true,
+  "current_seed_sha256": {
+    "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
+    "mech_catalog_seed.py": "20a8846c244ee9d7de888437fdd11a02caa8a052d632ee9e628da6a31ccd9816",
+    "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
+    "mech_motion_seed.py": "9fa53a9364224a4c41f4d46002e8519839037191454943e1aa9108c55133c2a4"
+  },
+  "current_variant_snapshot_matches_measured_input": true,
+  "evidence_sha256": {
+    "bracket-slot-fit/COMPARE.json": "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5",
+    "extrusion-workbench/COMPARE.json": "e0ca2e2f5045846335b622681cb6de6c020eaa21792fc8f5344aa264dfbc1412",
+    "extrusion-workbench/REFERENCE.json": "bce945d5460348d0cf943035bbc37be6ae0bdd9de507f71120734390e4a75fee",
+    "fasteners/COMPARE.json": "b9e3ccb99a8e70aa50b44a045c22df8e138d192482db00155f41cc90b925b345",
+    "gridfinity/COMPARE.json": "bd5221ac5fc307a242f8eade109635310ec566fdfd25d095cff1ef75646727b1",
+    "mfx-1/COMPARE.json": "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",
+    "mfx-1/INPUT.json": "de5d21eb830c2186a08c5d17d5b5b1cb794133511a3856b143956404c96f1b85",
+    "mfx-1/REFERENCE.json": "ef31ff728289e355ff041f1482176a0ed4afa5b6ee834075a90a77cb45ba1785",
+    "mfx-1/negative/COMBINED.json": "93eed18aafc59e7102c8931f3710e4fdf8bf89faa80608d7dd8bb5bf2a770bd4",
+    "mfx-2/COMPARE.json": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
+    "mfx-2/INPUT.json": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",
+    "mfx-2/REFERENCE.json": "433fa9bf1c88f35ec868a983620bd361f57ef8b53c3b979b5d33895fde2485f2",
+    "mfx-3/COMPARE.json": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
+    "mfx-3/INPUT.json": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",
+    "mfx-3/POLARI_COMPARE.json": "67582bdaa0278d07096004adb2b5471bd0185aa31d25a46bec3382bedd24c513",
+    "mfx-3/REFERENCE.json": "d95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31",
+    "mfx-3/fit/COMPARE.json": "d42977d2fec9c897d9fc9e65ef5e3d78092549f309f55863b0b8f6df2066a4b1",
+    "mfx-3/fit/REFERENCE.json": "374851da8830f07b22391568b5cf2b2d7bd718607840a80321e1f72050b0395b",
+    "mfx-3/motion-0.csv": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
+    "mfx-3/motion-1.csv": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
+    "mfx-3/motion-2.csv": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
+    "mfx-3/shell-load/COMPARE.json": "13cb7f6adfa5201e37828a606aa430b5de2b74f4dca683359bcd4e28234a0582",
+    "mfx-3/shell-load/INPUT.json": "49944838184f08fd4193bedf242e275cfcb29fc5e56d2d38092f3db6cb8cf3fb",
+    "mfx-3/shell-load/REFERENCE.json": "940ac4579d06ba0f9c46f5122e2adb20469b5803d93d9def833027ed398b2403",
+    "motion-grammar/SOURCE_AUDIT.md": "9e108c2b0e6a9727b1e052bf3597ec029b7f1772145be1b7fcb771d3880977cd",
+    "threaded-bracket-negative/COMPARE.json": "601d977c1fad3cbb27ba7eaccbddd919573ad95ec5dc8a187c862e693c2aa839",
+    "threaded-bracket-negative/REFERENCE.json": "4aa878686a94c833047cba7ef5552f5564f7fffb3abdc3049ac87265ba3ba7c7"
+  },
+  "generator_sha256": "0e3d64fccf7568045c11bb54de4fc6a745c7b0cf08527b9199507d030f1687a8",
+  "rows": {
+    "bom": {
+      "evidence": [
+        "mfx-3/COMPARE.json"
+      ],
+      "freecad": {
+        "drawer-box": 1,
+        "drawer-slide-L300": 2,
+        "extrusion-2040-L300": 1,
+        "gridfinity-baseplate-2x2": 1
+      },
+      "polari": {
+        "drawer-box": 1,
+        "drawer-slide-L300": 2,
+        "extrusion-2040-L300": 1,
+        "gridfinity-baseplate-2x2": 1
+      },
+      "reason": "Native Assembly BOM quantities compared with current composition-node members; BOM equality does not certify physical fit.",
+      "tolerance": 0,
+      "verdict": "match"
+    },
+    "dof": {
+      "evidence": [
+        "mfx-3/COMPARE.json",
+        "motion-grammar/SOURCE_AUDIT.md"
+      ],
+      "freecad": null,
+      "polari": 1,
+      "reason": "FreeCAD solved-rank DOF evidence is unavailable. solve_return is not a remaining-DOF count; Polari is a count, not a rank test.",
+      "tolerance": 0,
+      "verdict": "unverified"
+    },
+    "fit": {
+      "evidence": [
+        "mfx-3/COMPARE.json",
+        "mfx-3/fit/COMPARE.json"
+      ],
+      "freecad": {
+        "invalid_solid_count": 0,
+        "max_overlap_mm3": 5685.561438506946,
+        "overlapping_pair_count": 5,
+        "pair_checks": [
+          {
+            "a": "gridfinity-baseplate-2x001",
+            "b": "extrusion-2040-L301",
+            "gap_mm": 0.0,
+            "overlap_mm3": 108.16771310959858
+          },
+          {
+            "a": "gridfinity-baseplate-2x001",
+            "b": "drawer-slide-L302",
+            "gap_mm": 1.5,
+            "overlap_mm3": 0
+          },
+          {
+            "a": "gridfinity-baseplate-2x001",
+            "b": "drawer-slide-L303",
+            "gap_mm": 0.0,
+            "overlap_mm3": 132.61974999999964
+          },
+          {
+            "a": "gridfinity-baseplate-2x001",
+            "b": "drawer-box001",
+            "gap_mm": 0.0,
+            "overlap_mm3": 98.65500000000014
+          },
+          {
+            "a": "extrusion-2040-L301",
+            "b": "drawer-slide-L302",
+            "gap_mm": 2.5,
+            "overlap_mm3": 0
+          },
+          {
+            "a": "extrusion-2040-L301",
+            "b": "drawer-slide-L303",
+            "gap_mm": 2.5,
+            "overlap_mm3": 0
+          },
+          {
+            "a": "extrusion-2040-L301",
+            "b": "drawer-box001",
+            "gap_mm": 0.0,
+            "overlap_mm3": 5685.561438506946
+          },
+          {
+            "a": "drawer-slide-L302",
+            "b": "drawer-slide-L303",
+            "gap_mm": 45.0,
+            "overlap_mm3": 0
+          },
+          {
+            "a": "drawer-slide-L302",
+            "b": "drawer-box001",
+            "gap_mm": 22.5,
+            "overlap_mm3": 0
+          },
+          {
+            "a": "drawer-slide-L303",
+            "b": "drawer-box001",
+            "gap_mm": 0.0,
+            "overlap_mm3": 1714.4999999999927
+          }
+        ],
+        "sampled_travel": {
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "model_sha256": "48262f9480feb721c7e47209a1a4e4852e095e7687df5b8e9460c89691a7721c",
+          "native_overlapping_pairs": 3,
+          "overlap_tolerance_mm3": 1e-07,
+          "pair_samples": 260,
+          "pairs": {
+            "baseplate / cabinet": {
+              "a": "baseplate",
+              "b": "cabinet",
+              "first_overlap_travel_mm": 0.0,
+              "last_overlap_travel_mm": 250.00000000000009,
+              "max_overlap_mm3": 108.16771311003201,
+              "min_gap_mm": 0.0,
+              "overlapping_samples": 26,
+              "representation": "native-solid-pair",
+              "samples": 26
+            },
+            "baseplate / drawer-box": {
+              "a": "baseplate",
+              "b": "drawer-box",
+              "first_overlap_travel_mm": 0.0,
+              "last_overlap_travel_mm": 250.00000000000009,
+              "max_overlap_mm3": 98.65500000000155,
+              "min_gap_mm": 0.0,
+              "overlapping_samples": 26,
+              "representation": "native-solid-pair",
+              "samples": 26
+            },
+            "baseplate / slide-left": {
+              "a": "baseplate",
+              "b": "slide-left",
+              "first_overlap_travel_mm": null,
+              "last_overlap_travel_mm": null,
+              "max_overlap_mm3": 0.0,
+              "min_gap_mm": 1.5,
+              "overlapping_samples": 0,
+              "representation": "includes-slide-envelope",
+              "samples": 26
+            },
+            "baseplate / slide-right": {
+              "a": "baseplate",
+              "b": "slide-right",
+              "first_overlap_travel_mm": 0.0,
+              "last_overlap_travel_mm": 250.00000000000009,
+              "max_overlap_mm3": 132.61975000000555,
+              "min_gap_mm": 0.0,
+              "overlapping_samples": 26,
+              "representation": "includes-slide-envelope",
+              "samples": 26
+            },
+            "cabinet / drawer-box": {
+              "a": "cabinet",
+              "b": "drawer-box",
+              "first_overlap_travel_mm": 0.0,
+              "last_overlap_travel_mm": 250.00000000000009,
+              "max_overlap_mm3": 5685.561438506936,
+              "min_gap_mm": 0.0,
+              "overlapping_samples": 26,
+              "representation": "native-solid-pair",
+              "samples": 26
+            },
+            "cabinet / slide-left": {
+              "a": "cabinet",
+              "b": "slide-left",
+              "first_overlap_travel_mm": null,
+              "last_overlap_travel_mm": null,
+              "max_overlap_mm3": 0.0,
+              "min_gap_mm": 2.5,
+              "overlapping_samples": 0,
+              "representation": "includes-slide-envelope",
+              "samples": 26
+            },
+            "cabinet / slide-right": {
+              "a": "cabinet",
+              "b": "slide-right",
+              "first_overlap_travel_mm": null,
+              "last_overlap_travel_mm": null,
+              "max_overlap_mm3": 0.0,
+              "min_gap_mm": 2.5,
+              "overlapping_samples": 0,
+              "representation": "includes-slide-envelope",
+              "samples": 26
+            },
+            "drawer-box / slide-left": {
+              "a": "drawer-box",
+              "b": "slide-left",
+              "first_overlap_travel_mm": null,
+              "last_overlap_travel_mm": null,
+              "max_overlap_mm3": 0.0,
+              "min_gap_mm": 22.5,
+              "overlapping_samples": 0,
+              "representation": "includes-slide-envelope",
+              "samples": 26
+            },
+            "drawer-box / slide-right": {
+              "a": "drawer-box",
+              "b": "slide-right",
+              "first_overlap_travel_mm": 0.0,
+              "last_overlap_travel_mm": 250.00000000000009,
+              "max_overlap_mm3": 1714.4999999999927,
+              "min_gap_mm": 0.0,
+              "overlapping_samples": 26,
+              "representation": "includes-slide-envelope",
+              "samples": 26
+            },
+            "slide-left / slide-right": {
+              "a": "slide-left",
+              "b": "slide-right",
+              "first_overlap_travel_mm": null,
+              "last_overlap_travel_mm": null,
+              "max_overlap_mm3": 0.0,
+              "min_gap_mm": 45.0,
+              "overlapping_samples": 0,
+              "representation": "includes-slide-envelope",
+              "samples": 26
+            }
+          },
+          "position_samples": 26,
+          "scope": "Saved row placements and native drawer dimensional knobs; slide envelopes are not raceways. Discrete samples, not continuous swept-volume or remaining-DOF evidence.",
+          "step_mm": 10,
+          "travel_mm": [
+            0,
+            250
+          ]
+        }
+      },
+      "polari": {
+        "_analysis": {
+          "callable": "mech.custom.analyses:assembly_check",
+          "name": "mech-assembly-check",
+          "params": {
+            "assembly": "mfx-3-drawer-cassette"
+          }
+        },
+        "assembly": "mfx-3-drawer-cassette",
+        "conflict_count": 0,
+        "conflicts": [],
+        "ok": true
+      },
+      "reason": "Native cabinet, drawer and baseplate solids overlap under the saved seed placements, independently of slide-envelope collisions; Polari reports no row conflicts. Empty mate features and drawer dimensional/frame knobs leave this fixture physically unresolved. Travel evidence is sampled, not continuous.",
+      "tolerance": {
+        "expected_conflicts": 0,
+        "gap_mm": 1e-07,
+        "overlap_mm3": 1e-07
+      },
+      "verdict": "diverges"
+    },
+    "geometry": {
+      "evidence": [
+        "mfx-1/COMPARE.json",
+        "mfx-2/COMPARE.json",
+        "fasteners/COMPARE.json",
+        "gridfinity/COMPARE.json",
+        "extrusion-workbench/COMPARE.json"
+      ],
+      "freecad": {
+        "selected_variants": [
+          {
+            "note": "Smooth screw detail only; modeled threads are a different comparison.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                7.0,
+                7.0,
+                14.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 257.81868910049417
+            },
+            "relative_volume_error": 7.1256372475754076e-12,
+            "variant": "iso4762-M4x10",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                7.0,
+                7.0,
+                14.0
+              ],
+              "ordinary_bbox_mm": [
+                7.5767454020467575,
+                7.5767454020467575,
+                14.0
+              ],
+              "solids": 1,
+              "threaded": false,
+              "valid": true,
+              "volume_mm3": 257.81868909865705
+            }
+          },
+          {
+            "note": "Volume passes independently of profile equivalence: native lip rises 4.4 mm, WB 4 mm; native finishing fillet is missing.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                83.5,
+                83.5,
+                46.4
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 55364.574476782545
+            },
+            "relative_volume_error": 0.008555041983779718,
+            "variant": "gridfinity-bin-2x2x6",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                83.5,
+                83.5,
+                46.0
+              ],
+              "properties": {
+                "BaseProfileBottomChamfer": 0.8,
+                "BaseProfileHeight": 4.75,
+                "BaseProfileTopChamfer": 2.15,
+                "BaseProfileVerticalSection": 1.8,
+                "BinBottomRadius": 0.8,
+                "BinOuterRadius": 3.75,
+                "BinVerticalRadius": 1.6,
+                "Clearance": 0.25,
+                "HeightUnitValue": 7.0,
+                "HeightUnits": 6,
+                "MagnetHoleDepth": 2.4,
+                "MagnetHoleDiameter": 6.5,
+                "MagnetHoles": true,
+                "ScrewHoleDepth": 7.0,
+                "ScrewHoleDiameter": 3.0,
+                "ScrewHoles": true,
+                "StackingLip": true,
+                "StackingLipBottomChamfer": 0.7,
+                "StackingLipTopChamfer": 1.5,
+                "StackingLipTopLedge": 0.4,
+                "StackingLipVerticalSection": 1.8,
+                "TotalHeight": 42.0,
+                "UsableHeight": 35.0,
+                "WallThickness": 0.95,
+                "version": "0.12.4",
+                "xGridSize": 42.0,
+                "xGridUnits": 2.0,
+                "xTotalWidth": 83.5,
+                "yGridSize": 42.0,
+                "yGridUnits": 2.0,
+                "yTotalWidth": 83.5
+              },
+              "solid_count": 1,
+              "valid": true,
+              "volume_mm3": 55842.30776417622,
+              "z_range_mm": [
+                -42.0,
+                4.0
+              ]
+            }
+          },
+          {
+            "corner_rounding_delta": {
+              "analytic_mm3": 257.5222039230621,
+              "formula": "4*(1-pi/4)*f^2*L",
+              "measured_mm3": 257.5222039230284,
+              "tolerance_mm3": 1e-07,
+              "verdict": "match"
+            },
+            "note": "Independent bundled BIM TSLOT generator with mapped catalogue parameters passes the 1% volume gate; its omitted corner fillets account for the entire delta. Default BIM preset is a different profile.",
+            "polari_dims_model": {
+              "bbox_mm": [
+                20.0,
+                20.0,
+                300.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 57574.375814768515
+            },
+            "relative_volume_error": 0.0044529440109296785,
+            "variant": "extrusion-2020-L300",
+            "volume_tolerance": 0.01,
+            "volume_verdict": "match",
+            "workbench": {
+              "bbox_mm": [
+                20.0,
+                20.0,
+                300.0
+              ],
+              "solids": 1,
+              "valid": true,
+              "volume_mm3": 57831.89801869154
+            }
+          }
+        ]
+      },
+      "polari": {
+        "extrusion-2020-L300": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "extrusion-2020-L300"
+            }
+          },
+          "dims": {
+            "H": 20,
+            "L": 300,
+            "W": 20,
+            "cells_x": 1,
+            "cells_y": 1,
+            "centre_bore_tap": 5.0,
+            "cw": 6,
+            "cwi": 12,
+            "d1": -4.2,
+            "d2": 0,
+            "f": 1,
+            "recess": 0,
+            "recess_depth": 0,
+            "series": 20,
+            "slot_count": 4,
+            "sq": 8,
+            "st": 2,
+            "t": 2
+          }
+        },
+        "gridfinity-bin-2x2x6": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "gridfinity-bin-2x2x6"
+            }
+          },
+          "dims": {
+            "base_profile_h": 4.75,
+            "cells": 4,
+            "footprint_x": 83.5,
+            "footprint_y": 83.5,
+            "height": 42,
+            "height_u": 6,
+            "lip_h": 4.4,
+            "wall": 0.95
+          }
+        },
+        "iso4762-M4x10": {
+          "analysis": {
+            "callable": "mech.custom.analyses:catalogue_variant",
+            "name": "mech-catalogue-variant",
+            "params": {
+              "variant": "iso4762-M4x10"
+            }
+          },
+          "dims": {
+            "L": 10,
+            "P": 0.7,
+            "b": 20,
+            "d": 4,
+            "da": 4.7,
+            "dk_max": 7,
+            "ds_min": 3.82,
+            "dw": 6.53,
+            "e": 3.44,
+            "k": 4,
+            "lf": 0.6,
+            "r": 0.2,
+            "s_mean": 3.06,
+            "t": 2,
+            "v": 0.4,
+            "w": 1.4
+          }
+        }
+      },
+      "reason": "All three selected variants pass the independent workbench 1% volume gate. This is a volume verdict; bin lip and extrusion corner detail differences remain explicit, and GUI equivalence is unverified.",
+      "tolerance": {
+        "relative_volume": 0.01
+      },
+      "verdict": "match"
+    },
+    "mass": {
+      "evidence": [
+        "mfx-3/COMPARE.json",
+        "mfx-3/POLARI_COMPARE.json",
+        "mfx-3/shell-load/COMPARE.json"
+      ],
+      "freecad": {
+        "basis": "derived",
+        "density_kg_m3": {
+          "provenance": "textbook-prior",
+          "unit": "kg/m3",
+          "value": 1240.0
+        },
+        "material_row": "MechMaterialOption:pla",
+        "shell_kg": 0.22043232000000004,
+        "volume_mm3": 177768.00000000003
+      },
+      "polari": {
+        "aggregate_box_knob_kg": 1.2,
+        "loaded_total_kg": 2.64
+      },
+      "reason": "FreeCAD measures the 3-mm PLA shell only. Polari load includes box/front/baseplate aggregate and eight loaded bins; do not replace its 1.2-kg aggregate with shell mass.",
+      "shell_only_load_case": {
+        "centroid": {
+          "freecad_load_frame_mm": {
+            "x_mm": -150.0,
+            "y_mm": -7.105427357601002e-15,
+            "z_mm": 13.747873633049831
+          },
+          "polari_mm": {
+            "x_mm": -150.0,
+            "y_mm": 0.0,
+            "z_mm": 13.747873633049817
+          },
+          "tolerance_mm": 1e-07,
+          "verdict": "match"
+        },
+        "engine_version": [
+          "1",
+          "1",
+          "4",
+          "20260928 (Git shallow)",
+          "Unknown",
+          "2026/09/28 13:46:34",
+          "(HEAD detached at 4fd3bf320)",
+          "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+        ],
+        "gui_verified": false,
+        "load_case": "mfx-3-shell-derived",
+        "mass": {
+          "freecad_kg": 0.22043232000000004,
+          "polari_kg": 0.22043232,
+          "tolerance_kg": 1e-12,
+          "verdict": "match"
+        },
+        "scope": "Shell only; 1240 kg/m3 is a textbook prior, not measured density. No aggregate load or fixture placement correction."
+      },
+      "tolerance": null,
+      "verdict": "different-scope"
+    },
+    "motion": {
+      "errors": [
+        {
+          "compared_frames": 16,
+          "formula": "100*time",
+          "max_abs_err_mm": 2.842170943040401e-14
+        },
+        {
+          "compared_frames": 16,
+          "formula": "50*sin(time)",
+          "max_abs_err_mm": 7.105427357601002e-15
+        },
+        {
+          "compared_frames": 16,
+          "formula": "10*time+20*time^2",
+          "max_abs_err_mm": 1.4210854715202004e-14
+        }
+      ],
+      "evidence": [
+        "mfx-3/POLARI_COMPARE.json"
+      ],
+      "force_cases": [
+        {
+          "case": "open-pull-5n",
+          "reason": "FreeCAD Assembly Motion prescribes position; it has no matching friction/force dynamics model",
+          "verdict": "no-freecad-form"
+        },
+        {
+          "case": "open-pull-loaded",
+          "reason": "FreeCAD Assembly Motion prescribes position; it has no matching friction/force dynamics model",
+          "verdict": "no-freecad-form"
+        },
+        {
+          "case": "legacy-wooden-runner",
+          "reason": "FreeCAD Assembly Motion prescribes position; it has no matching friction/force dynamics model",
+          "verdict": "no-freecad-form"
+        }
+      ],
+      "freecad": [
+        {
+          "formula": "100*time",
+          "positions_mm": [
+            0.0,
+            10.0,
+            20.0,
+            30.000000000000004,
+            40.0,
+            50.0,
+            60.0,
+            70.0,
+            80.0,
+            89.99999999999999,
+            99.99999999999999,
+            109.99999999999999,
+            120.0,
+            130.0,
+            140.0,
+            150.00000000000003
+          ]
+        },
+        {
+          "formula": "50*sin(time)",
+          "positions_mm": [
+            0.0,
+            4.991670832341407,
+            9.933466539753061,
+            14.77601033306698,
+            19.470917115432528,
+            23.971276930210152,
+            28.23212366975177,
+            32.21088436188455,
+            35.86780454497613,
+            39.166345481374165,
+            42.07354924039482,
+            44.560368003071765,
+            46.60195429836131,
+            48.17790927085965,
+            49.27248649942301,
+            49.874749330202725
+          ]
+        },
+        {
+          "formula": "10*time+20*time^2",
+          "positions_mm": [
+            0.0,
+            1.2,
+            2.8000000000000003,
+            4.800000000000001,
+            7.200000000000001,
+            10.0,
+            13.2,
+            16.799999999999997,
+            20.799999999999997,
+            25.199999999999996,
+            29.999999999999993,
+            35.199999999999996,
+            40.8,
+            46.800000000000004,
+            53.20000000000001,
+            60.000000000000014
+          ]
+        }
+      ],
+      "polari": [
+        {
+          "formula": "100*time",
+          "positions_mm": [
+            0.0,
+            10.0,
+            20.0,
+            30.0,
+            40.0,
+            50.0,
+            60.0,
+            70.0,
+            80.0,
+            90.0,
+            100.0,
+            110.00000000000001,
+            120.0,
+            130.0,
+            140.0,
+            150.0
+          ]
+        },
+        {
+          "formula": "50*sin(time)",
+          "positions_mm": [
+            0.0,
+            4.991670832341407,
+            9.933466539753061,
+            14.776010333066978,
+            19.470917115432528,
+            23.971276930210152,
+            28.23212366975177,
+            32.21088436188456,
+            35.86780454497614,
+            39.16634548137417,
+            42.073549240394826,
+            44.56036800307177,
+            46.60195429836131,
+            48.17790927085965,
+            49.27248649942301,
+            49.874749330202725
+          ]
+        },
+        {
+          "formula": "10*time+20*time^2",
+          "positions_mm": [
+            0.0,
+            1.2,
+            2.8000000000000003,
+            4.8,
+            7.200000000000001,
+            10.0,
+            13.2,
+            16.800000000000004,
+            20.800000000000004,
+            25.200000000000003,
+            30.0,
+            35.2,
+            40.8,
+            46.800000000000004,
+            53.20000000000001,
+            60.0
+          ]
+        }
+      ],
+      "reason": "Three prescribed-position formulas; pre-motion frame reported separately in source evidence.",
+      "tolerance": {
+        "frames_per_formula": 16,
+        "position_mm": 1e-09
+      },
+      "verdict": "match"
+    }
+  },
+  "source": "Recorded FreeCAD/motion comparisons plus current offline static rows through named AnalysisDefinition calls",
+  "variant_changed_fields": {}
+}

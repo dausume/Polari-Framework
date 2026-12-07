@@ -64,13 +64,15 @@
    "optimizer_selftest",
    "sim_selftest",
    "sim_step_selftest",
-   "wax_print_op_selftest"
+   "wax_print_op_selftest",
+   "material_process_selftest"
   ],
   "custom": [
    "custom/auger_melt",
    "custom/bead_analysis",
    "custom/bead_cooling",
    "custom/commands",
+   "custom/material_process",
    "custom/melt_analysis",
    "custom/movement_analysis",
    "custom/movement_patterns",
@@ -131,6 +133,12 @@
     "SEED_WAXPRINT_STATE_ROWS",
     "SEED_WAXPRINT_PAGE_DISPLAYS"
    ]
+  ],
+  [
+   "waxprint.custom.material_process",
+   [
+    "WAXPRINT_CORE_SEED_PAIRS"
+   ]
   ]
  ],
  "endpoints": "polariApiServer.module_endpoints:construct_waxprint_endpoints",
@@ -147,7 +155,8 @@
   "optimizer_selftest",
   "sim_selftest",
   "sim_step_selftest",
-  "wax_print_op_selftest"
+  "wax_print_op_selftest",
+  "material_process_selftest"
  ],
  "security": {
   "profile": "web-app",

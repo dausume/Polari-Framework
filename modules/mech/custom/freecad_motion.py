@@ -63,10 +63,15 @@ def build_slider_fixture(doc, rail_len=300.0, slide_len=50.0, travel_max=250.0, 
     JointObject.GroundedJoint(g, rail)
     j = jg.newObject('App::FeaturePython', 'Slider')
     JointObject.Joint(j, JointObject.JointTypes.index('Slider'))   # the INDEX, not the name
-    j.Reference1 = [rail, ['Face6']]
-    j.Reference2 = [slide, ['Face5']]
-    j.Placement1 = App.Placement(App.Vector(0, 10, 20), App.Rotation(App.Vector(0, 1, 0), 90))
-    j.Placement2 = App.Placement(App.Vector(0, 10, 0), App.Rotation(App.Vector(0, 1, 0), 90))
+    # FreeCAD 1.1.4 requires both selected element and point subelements.
+    # The old one-element references were invalid on restore; recompute
+    # silently replaced their connectors with identity (the measured relay).
+    # Keep that effective frame explicitly, with valid persistent references.
+    j.Detach1 = j.Detach2 = True
+    j.Reference1 = [rail, ['Face6', 'Face6']]
+    j.Reference2 = [slide, ['Face5', 'Face5']]
+    j.Placement1 = App.Placement()
+    j.Placement2 = App.Placement()
     j.EnableLengthMin, j.LengthMin = True, 0
     j.EnableLengthMax, j.LengthMax = True, travel_max
     doc.recompute()

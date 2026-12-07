@@ -72,12 +72,19 @@ DEFAULTS = {
     'gears': ('polari', ['making-mechanics'], ['gears', 'ratios']),
     'mathshapes': ('polari', ['making-mechanics'], ['shapes', 'cad', 'csg']),
     'composition': ('polari', ['making-mechanics'], ['parts', 'interfaces']),
+    # mech (mxc-1/2/4) + the Mechanical assembly app: the same mapping their manifests already declare
+    'mech': ('polari', ['making-mechanics'], ['mechanical', 'parts', 'assembly', 'gridfinity', 'freecad']),
+    'mechanical': ('polari', ['making-mechanics'], ['mechanical', 'assembly', 'bench', 'parts', 'motion']),
     'casting': ('polari', ['making-mechanics'], ['molds', 'casting']),
     'waxprint': ('polari', ['making-mechanics', 'fabrication'], ['wax', 'printer', 'simulation']),
     'waxsupply': ('polari', ['making-mechanics', 'environment-bio'], ['wax', 'bio']),
     'computers': ('polari', ['making-mechanics'], ['computers', 'builds']),
     'computerparts': ('polari', ['making-mechanics'], ['parts', 'prices']),
     'printing_suite': ('polari', ['making-mechanics', 'fabrication'], ['suite', 'printing']),
+    # dma-6: optional sample tool-access profiles + the Nova Labs fleet (rows of mech's classes)
+    'shopprofiles': ('polari', ['making-mechanics'], ['manufacturing', 'access', 'makerspace', 'sample']),
+    # shelving: kept results of mech's cubby / shelf-unit generators and checks
+    'shelving': ('polari', ['making-mechanics'], ['shelving', 'furniture', 'cubby', 'load', 'cost']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),
