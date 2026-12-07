@@ -58,8 +58,19 @@ def main():
     store |= {e['name'] for e in SEED_VORON_CATALOG + SEED_KIRIMOTO_CATALOG + SEED_RELAY_CATALOG}
     missing = [p['app'] for p in SEED_SUITE_PARTS if p['kind'] in ('isle-app', 'hardware-app') and p['app'] not in store]
     check('every container/hardware part of the prior suites has a store row', not missing, str(missing))
-    plans = [install_plan(e) for e in SEED_SUITE_CATALOG]
-    check('every store row yields an isle app deploy plan with image + port + domain', all(pl['ok'] and any('isle app deploy' in st for st in pl['steps']) for pl in plans))
+    check('every store row names an image, a port and a domain', all(e.get('source_ref') and e.get('port') and e.get('domain') for e in SEED_SUITE_CATALOG),
+          str([e['name'] for e in SEED_SUITE_CATALOG if not (e.get('source_ref') and e.get('port') and e.get('domain'))]))
+    import json, os, tempfile
+    from pathlib import Path
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as directory:
+        with patch.dict(os.environ, {'DATABASE_PATH': str(Path(directory) / 'db.sqlite')}):
+            before = [install_plan(e) for e in SEED_SUITE_CATALOG]
+            release = {'url': 'https://apt.isle/catalog/fixture/v1/manifest.json', 'sha256': 'a' * 64, 'size': 1024}
+            Path(directory, 'isle-catalog-releases.json').write_text(json.dumps({e['name']: release for e in SEED_SUITE_CATALOG}))
+            plans = [install_plan(e) for e in SEED_SUITE_CATALOG]
+    check('no store row has an install plan before its release is published', all(not pl['ok'] and not pl['steps'] for pl in before))
+    check('every store row with a published release yields the store\'s verified install', all(pl['ok'] and pl['steps'] == ['isle store require-protocol 1'] for pl in plans))
     check('unpinned images are unpublished (localai)', not next(e for e in SEED_SUITE_CATALOG if e['name'] == 'localai')['published'])
     print('\n%d/%d checks passed' % (passed, total))
     return 0 if passed == total else 1
