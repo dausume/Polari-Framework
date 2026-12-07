@@ -81,11 +81,18 @@ check('worm can self-lock, spur cannot — a TYPE capability, never '
       and by_type['spur']['canSelfLock'] is False)
 check('every type says how it would be MADE in our stack',
       all(t['makeabilityNote'] for t in cat['types']))
-check('geometry gate honest: only spur has a generator; the rest '
-      'simulate but refuse to draw',
+check('geometry gate honest: spur, helical, internal and '
+      'planetary have a generator; the rest simulate but refuse '
+      'to draw',
       by_type['spur']['geometryGenerator'] == 'involute-spur'
-      and by_type['planetary']['geometryGenerator'] is None
-      and 'NOT built' in by_type['planetary']['geometryNote'])
+      and by_type['helical']['geometryGenerator']
+      == 'involute-helical'
+      and by_type['internal']['geometryGenerator']
+      == 'involute-internal'
+      and by_type['planetary']['geometryGenerator']
+      == 'planetary-set'
+      and by_type['worm']['geometryGenerator'] is None
+      and 'NOT built' in by_type['worm']['geometryNote'])
 check('chainability is explicit: spur/worm chain in gr-1, '
       'planetary and cycloidal do NOT (their algebra is gr-6)',
       by_type['spur']['chainable'] and by_type['worm']['chainable']
@@ -459,6 +466,183 @@ check('the time scale is NAMED in the payload (kinematic replay, '
       _rep['timeScale'] == 60.0 and 'time' in _rep['note'])
 check('an unknown train refuses honestly',
       not gear_scene_replay(mgr, 'train-nope')['ok'])
+
+print('\n-- a planetary set as shapes (placement, measured) --')
+from gears.custom.planetary_geometry import (            # noqa: E402
+    planetary_fit, planetary_layout, planetary_shape_rows,
+)
+
+_lay = planetary_layout(18, 54, 3, module=1.5)
+check('the placement follows the ratio rules: 18 / 54 with 3 '
+      'planets gives 18-tooth planets on a 27 mm circle, ratio 4',
+      _lay['ok'] and _lay['planetTeeth'] == 18
+      and abs(_lay['centerDistance'] - 27.0) < 1e-9
+      and abs(_lay['ratioRingFixed'] - 4.0) < 1e-9
+      and len(_lay['planets']) == 3)
+check('a set the tooth rules forbid is refused with the rule '
+      '(never drawn anyway)',
+      not planetary_layout(18, 55, 3)['ok']
+      and 'WHOLE number' in planetary_layout(18, 55, 3)['refusal'])
+_KW = dict(module=1.5, face_width=10.0, rim_thickness=4.0)
+_full = planetary_shape_rows('pt', 18, 54, 3, **_KW)
+check('full-height ring teeth on this set are refused with the '
+      'addendum that clears the planet (derived, not tuned)',
+      not _full['ok']
+      and 'ring_addendum_coeff <= 0.85' in _full['refusal'],
+      str(_full.get('refusal')))
+_tight = planetary_shape_rows('pt', 18, 54, 3,
+                              ring_addendum_coeff=0.85, **_KW)
+_fits = [planetary_fit(_tight['rows'], roll_deg=r)
+         for r in (0.0, 7.7)]
+check('MEASURED with no clearance: the teeth of every meshing '
+      'pair touch and nowhere overlap (within 2 micrometres of '
+      'drawing error), as placed and rolled on',
+      _tight['ok'] and len(_tight['rows']) == 5
+      and all(abs(p['gap']) < 2e-3
+              for f in _fits for p in f['pairs']),
+      str([f['minGap'] for f in _fits]))
+_C = 0.2
+_set = planetary_shape_rows('pt', 18, 54, 3, fit_clearance=_C,
+                            helix_angle_deg=25.0, herringbone=True,
+                            ring_addendum_coeff=0.85, **_KW)
+_fits = [planetary_fit(_set['rows'], at=a, roll_deg=r)
+         for a, r in ((0.5, 0.0), (0.0, 0.0), (0.2, 41.0))]
+check('MEASURED on a herringbone set cut with 0.2 clearance: '
+      'every pair shows 2 x 0.2 between flanks at mid-face, at '
+      'the bottom face and rolled 41 degrees on — so the lean '
+      'of each member is the right hand',
+      _set['ok'] and all(abs(p['gap'] - 2 * _C) < 3e-3
+                         for f in _fits for p in f['pairs']),
+      str([(f['minGap'], max(p['gap'] for p in f['pairs']))
+           for f in _fits]))
+_p = {r['name']: _gsj.loads(r['parameters_json'])
+      for r in _set['rows']}
+check('hands: sun one way, planets and ring the other; the ring '
+      'row is the internal kind; planets carry their turn',
+      _p['pt-sun']['helix_angle_deg'] == 25.0
+      and _p['pt-planet-2']['helix_angle_deg'] == -25.0
+      and _p['pt-ring']['helix_angle_deg'] == -25.0
+      and _p['pt-ring']['kind'] == 'internal'
+      and _p['pt-planet-2']['rotation_deg'] != 0)
+_wrong = [dict(r) for r in _set['rows']]
+for _r in _wrong:
+    if _r['name'] == 'pt-planet-1':
+        _q = _gsj.loads(_r['parameters_json'])
+        _q['rotation_deg'] += 5.0
+        _r['parameters_json'] = _gsj.dumps(_q)
+check('the measurement is not blind: one planet turned 5 degrees '
+      'out of place shows as overlap',
+      planetary_fit(_wrong)['overlap'] is True)
+check('five planets that would touch each other are refused',
+      (lambda q: not q['ok'] and 'side by side' in q['refusal'])(
+          planetary_shape_rows('pt', 20, 70, 5, module=1.0,
+                               face_width=6.0, rim_thickness=3.0,
+                               ring_addendum_coeff=0.8)))
+check('a low-count member is refused with its own knob (the '
+      'sun\'s undercut), naming the member',
+      (lambda q: not q['ok'] and q.get('member') == 'pt-sun'
+       and 'UNDERCUT' in q['refusal'])(
+          planetary_shape_rows('pt', 8, 32, 4, module=2.8,
+                               face_width=2.4, rim_thickness=3.0)))
+_knurl = {'rim_relief': 'knurl', 'rim_relief_depth': 0.8,
+          'rim_relief_count': 48}
+_tex = planetary_shape_rows('pt', 18, 54, 3, ring_relief=_knurl,
+                            ring_addendum_coeff=0.85, **_KW)
+check('a relief on the outside of the ring is stated once on the '
+      'set: only the ring row carries it, the derived block says '
+      'what wall is left, and the teeth still touch as before',
+      _tex['ok']
+      and [r['name'] for r in _tex['rows']
+           if 'rim_relief' in r['parameters_json']] == ['pt-ring']
+      and abs(_tex['derived']['pt-ring']['reliefWallLeft'] - 3.2)
+      < 1e-6
+      and all(abs(p['gap']) < 2e-3
+              for p in planetary_fit(_tex['rows'])['pairs']),
+      str(_tex.get('refusal')))
+check('a relief deeper than the ring wall is refused, naming the '
+      'ring and the knob',
+      (lambda q: not q['ok'] and q.get('member') == 'pt-ring'
+       and 'rim_relief_depth' in q['refusal'])(
+          planetary_shape_rows(
+              'pt', 18, 54, 3, ring_addendum_coeff=0.85,
+              ring_relief={**_knurl, 'rim_relief_depth': 4.0},
+              **_KW)))
+
+# ---- the core fit: what goes into the centre decides the set ----
+from gears.custom.core_fit import (                      # noqa: E402
+    core_fit, planetary_for_core_fit, ring_inner_diameter,
+)
+check('a US ring size is its cited inner diameter (7 = 17.3 mm, '
+      '10 = 19.8 mm), and the ISO size is the circumference',
+      abs(ring_inner_diameter(7) - 17.32) < 0.01
+      and abs(ring_inner_diameter(10) - 19.76) < 0.01
+      and abs(core_fit({'kind': 'finger-ring',
+                        'iso_circumference_mm': 54.4})['holeMm']
+              - 17.32) < 0.01)
+_cf = core_fit({'kind': 'finger-ring', 'us_size': 7, 'ease_mm': 0.2})
+check('the ease is added across the hole and the bore knob is the '
+      'radius of the result',
+      _cf['ok'] and abs(_cf['holeMm'] - (_cf['nominalMm'] + 0.2))
+      < 1e-3 and abs(_cf['bore']['bore_radius'] - _cf['holeMm'] / 2)
+      < 1e-4 and _cf['label'] == 'ring size US 7')
+_hx = core_fit({'kind': 'hex-bit', 'across_flats_mm': 6.35})
+check('a hex bit asks for a six-sided bore and reaches out to its '
+      'corners; a shaft asks for a round one',
+      _hx['bore'] == {'bore_sides': 6, 'bore_across_flats': 6.35}
+      and abs(_hx['reach'] - 3.666174) < 1e-5
+      and core_fit({'kind': 'round-shaft', 'diameter_mm': 8})['bore']
+      == {'bore_radius': 4.0})
+check('refusals name the knob: unknown kind, a ring size off the '
+      'chart, two sizes at once, negative ease',
+      'kind must be' in core_fit({'kind': 'peg'})['refusals'][0]
+      and 'quarter sizes' in core_fit(
+          {'kind': 'finger-ring', 'us_size': 7.1})['refusals'][0]
+      and 'states its size once' in core_fit(
+          {'kind': 'finger-ring', 'us_size': 7,
+           'diameter_mm': 17})['refusals'][0]
+      and 'ease_mm' in core_fit(
+          {'kind': 'round-shaft', 'diameter_mm': 8,
+           'ease_mm': -1})['refusals'][0])
+_ck = dict(module=1.0, wall=2.0, face_width=8.0, rim_thickness=3.0,
+           helix_angle_deg=25.0, herringbone=True, fit_clearance=0.2)
+_small = planetary_for_core_fit(
+    'cf', {'kind': 'finger-ring', 'us_size': 2.5, 'ease_mm': 0.2},
+    **_ck)
+_large = planetary_for_core_fit(
+    'cf', {'kind': 'finger-ring', 'us_size': 11, 'ease_mm': 0.2},
+    **_ck)
+check('a set is sized by its core: a larger finger gets a larger '
+      'centre gear, each the fewest teeth that keep the wall',
+      _small['ok'] and _large['ok']
+      and _small['chosen']['sunTeeth'] == 21
+      and _large['chosen']['sunTeeth'] == 30
+      and _small['chosen']['wall'] >= 2.0
+      and any('of wall' in w for w in _large['passedOver']),
+      str((_small.get('chosen'), _large.get('chosen'))))
+check('the chosen set can be assembled, shortens the ring teeth to '
+      'the height the set names, and its sun row carries the hole',
+      (_large['chosen']['sunTeeth'] + _large['chosen']['ringTeeth'])
+      % 3 == 0 and _large['chosen']['ringAddendumCoeff'] < 1.0
+      and abs(_gsj.loads(_large['rows'][0]['parameters_json'])
+              ['bore_radius'] - _large['coreFit']['holeMm'] / 2)
+      < 1e-4)
+_cfit = planetary_fit(_small['rows'])
+check('the sized set meshes as stated: every gap is twice the '
+      'clearance',
+      (lambda f: all(abs(p['gap'] - 0.4) < 3e-3
+                     for p in f['pairs']))(_cfit),
+      str(_cfit['pairs']))
+_hexset = planetary_for_core_fit(
+    'cf', {'kind': 'hex-bit', 'across_flats_mm': 6.35}, **_ck)
+check('a hex bit as the core gives a set whose sun has the '
+      'six-sided bore',
+      _hexset['ok'] and _gsj.loads(
+          _hexset['rows'][0]['parameters_json'])['bore_sides'] == 6)
+check('a core no centre gear can hold refuses, naming the knobs',
+      (lambda q: not q['ok'] and 'raise module' in q['refusal'])(
+          planetary_for_core_fit(
+              'cf', {'kind': 'round-shaft', 'diameter_mm': 80},
+              max_sun_teeth=40, **_ck)))
 
 failed = _results.count(False)
 print(f'\n{len(_results) - failed}/{len(_results)} checks passed')

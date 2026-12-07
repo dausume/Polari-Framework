@@ -57,9 +57,11 @@
    "gears_selftest"
   ],
   "custom": [
+   "custom/core_fit",
    "custom/gear_kinematics",
    "custom/gear_motor",
-   "custom/planetary"
+   "custom/planetary",
+   "custom/planetary_geometry"
   ]
  },
  "classes": [
