@@ -1,0 +1,598 @@
+{
+  "date": "2026-11-05T03:43:21.964950+00:00",
+  "script_sha256": "5f0083b10a979577e66ed2fc67ca9e486ed7a7f4717a35b53115cf3bbfe65dd0",
+  "artifact_directory": "/home/dausume/collab/mech-freecad/rotation-roundtrip",
+  "acceptance_complete": false,
+  "scope": "Single rotated native box; fresh processes; fixed writer header; no post-export rewriting. Not native colored assembly export.",
+  "dimensions_basis": "Diagnostic knob: 10 x 3 x 20 mm; analytic volume 600 mm3.",
+  "cases": [
+    {
+      "angle_deg": 0,
+      "records": {
+        "built": {
+          "angle_deg": 0,
+          "phase": "built",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999999,
+          "step_sha256": "a9b2a741f7c53fcdafc5f462d66880f3f1b8243fdd3fb4725f1307715b0394e7",
+          "model_sha256": "a17322e547d4ca5a4d1cea84c13811a57c67ae810c412df421d34cfb1ac621ae"
+        },
+        "restored": {
+          "angle_deg": 0,
+          "phase": "restored",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999999,
+          "step_sha256": "a9b2a741f7c53fcdafc5f462d66880f3f1b8243fdd3fb4725f1307715b0394e7",
+          "model_sha256": "e09606667ba42fa57cd07cea0a6f366e96408d64b533b1693b5fe32714fdb2a1"
+        },
+        "regenerated": {
+          "angle_deg": 0,
+          "phase": "regenerated",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999999,
+          "step_sha256": "a9b2a741f7c53fcdafc5f462d66880f3f1b8243fdd3fb4725f1307715b0394e7",
+          "model_sha256": "fabbe98e99c817038156af05bf769f3f8c28b9afc8623ae73821904de2d4cd06"
+        }
+      },
+      "restored_raw_step_equal": true,
+      "regenerated_raw_step_equal": true,
+      "restored_object_placement_equal": true
+    },
+    {
+      "angle_deg": 45,
+      "records": {
+        "built": {
+          "angle_deg": 45,
+          "phase": "built",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.3826834323650898,
+            0.9238795325112867
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.38268343236508984,
+            0.9238795325112867
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999973,
+          "step_sha256": "c28970764c1f87399ae05f16d234d52ac45e03509431485ea675fb3328e2c7db",
+          "model_sha256": "0b1593c41c6435213bc56fc2e728d9fa18596c5dffc64ca87214f158768b0b2a"
+        },
+        "restored": {
+          "angle_deg": 45,
+          "phase": "restored",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.3826834323650898,
+            0.9238795325112867
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.38268343236509006,
+            0.9238795325112866
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 599.9999999999973,
+          "step_sha256": "c28970764c1f87399ae05f16d234d52ac45e03509431485ea675fb3328e2c7db",
+          "model_sha256": "981f306020e997dabc1d76f27e05c63dc35311082fbf5e234c912272811ca05b"
+        },
+        "regenerated": {
+          "angle_deg": 45,
+          "phase": "regenerated",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.3826834323650898,
+            0.9238795325112867
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.38268343236508984,
+            0.9238795325112867
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999973,
+          "step_sha256": "c28970764c1f87399ae05f16d234d52ac45e03509431485ea675fb3328e2c7db",
+          "model_sha256": "a81454bf2c2c19c10512a546524553707ef148fb8e67c9dbad1de1137a213bda"
+        }
+      },
+      "restored_raw_step_equal": true,
+      "regenerated_raw_step_equal": true,
+      "restored_object_placement_equal": true
+    },
+    {
+      "angle_deg": 90,
+      "records": {
+        "built": {
+          "angle_deg": 90,
+          "phase": "built",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865475,
+            0.7071067811865476
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865475,
+            0.7071067811865476
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 600.0000000000002,
+          "step_sha256": "2efa2abfcaeb627a86dbfbd3908d49aa7eed816d15e0797238a13c154ebfb4f1",
+          "model_sha256": "eba3ad0a7ea829e7b6d55fa0ed68bb58cc66b76adec74d6d58cfd6e6ca03a03a"
+        },
+        "restored": {
+          "angle_deg": 90,
+          "phase": "restored",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865475,
+            0.7071067811865476
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865475,
+            0.7071067811865476
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999999,
+          "step_sha256": "8024b8b987004956c8775cf563270f76a965923abda7a7dcc6617e878431a5f2",
+          "model_sha256": "a6c49f44da8789420730ec64f8ea6d57a96390d34406075738d477eb2f36568f"
+        },
+        "regenerated": {
+          "angle_deg": 90,
+          "phase": "regenerated",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865475,
+            0.7071067811865476
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865475,
+            0.7071067811865476
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 600.0000000000002,
+          "step_sha256": "2efa2abfcaeb627a86dbfbd3908d49aa7eed816d15e0797238a13c154ebfb4f1",
+          "model_sha256": "0d96f991bbbfed7203fd0534d1c21693751a9c3047eb4985d28914d4f8760715"
+        }
+      },
+      "restored_raw_step_equal": false,
+      "regenerated_raw_step_equal": true,
+      "restored_object_placement_equal": true
+    },
+    {
+      "angle_deg": 135,
+      "records": {
+        "built": {
+          "angle_deg": 135,
+          "phase": "built",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.9238795325112867,
+            0.38268343236508984
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.9238795325112867,
+            0.3826834323650899
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 599.9999999999973,
+          "step_sha256": "4ad6a1d2e8a99cc01f0401ccf2e2a9b4671e46079d59e11ea8744ee0f12aeee6",
+          "model_sha256": "70b47d7610e467017f0b7c4a26589b9296d0e00b77d2e6e3095f30f632705d75"
+        },
+        "restored": {
+          "angle_deg": 135,
+          "phase": "restored",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.9238795325112867,
+            0.38268343236508984
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.9238795325112866,
+            0.38268343236509006
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999973,
+          "step_sha256": "4ad6a1d2e8a99cc01f0401ccf2e2a9b4671e46079d59e11ea8744ee0f12aeee6",
+          "model_sha256": "8f2126bb2112e4110ddfd05760d4187407ac8f6e26a63ee480fae9d25f1ca507"
+        },
+        "regenerated": {
+          "angle_deg": 135,
+          "phase": "regenerated",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.9238795325112867,
+            0.38268343236508984
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            0.9238795325112867,
+            0.3826834323650899
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 599.9999999999973,
+          "step_sha256": "4ad6a1d2e8a99cc01f0401ccf2e2a9b4671e46079d59e11ea8744ee0f12aeee6",
+          "model_sha256": "8652211adb060df7e0a09210df96d669d88d185e711d03efc29123e4889dfce0"
+        }
+      },
+      "restored_raw_step_equal": true,
+      "regenerated_raw_step_equal": true,
+      "restored_object_placement_equal": true
+    },
+    {
+      "angle_deg": 180,
+      "records": {
+        "built": {
+          "angle_deg": 180,
+          "phase": "built",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            1.0,
+            6.123233995736766e-17
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 600.0,
+          "step_sha256": "a9471d45098e54a8a980ea34bd809c024d2ac8e4e3028422ca0d4283da39f3ef",
+          "model_sha256": "2b7fcd2e8d068e68a68376d6ee6b2c02247f53a48d3ae6c3d5cc64940d202294"
+        },
+        "restored": {
+          "angle_deg": 180,
+          "phase": "restored",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            1.0,
+            6.123233995736766e-17
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999999,
+          "step_sha256": "e53b10423050125f035ce081dc357d1a684745e7376329145fabc171ded0a584",
+          "model_sha256": "f99bb718de89a53f94fc184d242817ab8c2a2cf7c704ae02ee36f4fcd72b61b5"
+        },
+        "regenerated": {
+          "angle_deg": 180,
+          "phase": "regenerated",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            1.0,
+            6.123233995736766e-17
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 600.0,
+          "step_sha256": "a9471d45098e54a8a980ea34bd809c024d2ac8e4e3028422ca0d4283da39f3ef",
+          "model_sha256": "4cec2934a92b51b18599c5b000d0e8e9d10a49f6d72b85b410cbc4db98a55af6"
+        }
+      },
+      "restored_raw_step_equal": false,
+      "regenerated_raw_step_equal": true,
+      "restored_object_placement_equal": true
+    },
+    {
+      "angle_deg": 270,
+      "records": {
+        "built": {
+          "angle_deg": 270,
+          "phase": "built",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            -0.7071067811865475,
+            0.7071067811865476
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 600.0000000000002,
+          "step_sha256": "25e074e8871ee6a89835539176c4eb7c6f7140641b4a161d492a00e4cf1a6b8a",
+          "model_sha256": "df397b7096729e9e6631960f910d02e0a838664e5b7e42da87b59bc9a2da8726"
+        },
+        "restored": {
+          "angle_deg": 270,
+          "phase": "restored",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            -0.7071067811865475,
+            0.7071067811865476
+          ],
+          "volume_mm3": 599.9999999999999,
+          "step_volume_mm3": 599.9999999999999,
+          "step_sha256": "51dece9d3e93103f780953adf89b94c9e2b347a4a7ba240a29b32699f8a861be",
+          "model_sha256": "b6da0e7e68803ef52dc9db47a274a27883f7f2c56a27757279c33fd6b875c2f6"
+        },
+        "regenerated": {
+          "angle_deg": 270,
+          "phase": "regenerated",
+          "engine_version": [
+            "1",
+            "1",
+            "4",
+            "20260928 (Git shallow)",
+            "Unknown",
+            "2026/09/28 13:46:34",
+            "(HEAD detached at 4fd3bf320)",
+            "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+          ],
+          "object_quaternion": [
+            0.0,
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "shape_quaternion": [
+            0.0,
+            0.0,
+            -0.7071067811865475,
+            0.7071067811865476
+          ],
+          "volume_mm3": 600.0,
+          "step_volume_mm3": 600.0000000000002,
+          "step_sha256": "25e074e8871ee6a89835539176c4eb7c6f7140641b4a161d492a00e4cf1a6b8a",
+          "model_sha256": "677c61a9f4c01b5fb7e267e39610bc79a2e45a4c68feccf7a65c35d1ac721985"
+        }
+      },
+      "restored_raw_step_equal": false,
+      "regenerated_raw_step_equal": true,
+      "restored_object_placement_equal": true
+    }
+  ]
+}

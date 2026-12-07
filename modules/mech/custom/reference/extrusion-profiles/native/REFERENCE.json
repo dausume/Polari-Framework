@@ -1,0 +1,33 @@
+{
+  "catalogue_sha256": "6b7e0b5dccfa0cd98f2e8c1c543099f4e8a134f78774ae8a6904af5433cfb002",
+  "control_input_sha256": "8e2490306d3892b6678637a5fe548ce40ce4220ebad8d4acc56e2fb6c435d5ef",
+  "date": "2026-11-04T16:35:38.443072+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": {
+      "bytes": 2395,
+      "sha256": "3dfb098a969c33a23dd5162f27ef106ebbb0d3f6e8732b7a15385b8032257dc3"
+    },
+    "extrusion-recess.FCStd": {
+      "bytes": 225975,
+      "sha256": "5be10bda4834818787fdcb3d8957bc1d7bac53a56fe5b2a2e292645c9842713f"
+    },
+    "extrusion-recess.step": {
+      "bytes": 333088,
+      "sha256": "257d8c3c85ae436f831b12d36b0a732d0c22552198b0f6e965b4a1545ff592e9"
+    }
+  },
+  "helper_sha256": "4bb1094fdf3340f3ec6a754df6aaa357132c7123fe63ec9dd810c95e22a95a25",
+  "machine": "dausume-DNB20-series",
+  "script_sha256": "032079224e00d776de898f27accd591e4e9389162153ae18c0e16e121d154a0c",
+  "source_geometry_sha256": "55f8be03d8fa0b9e40853b7003ff02dab4c6d85136848290ace91aeb8b513c7e"
+}

@@ -1,0 +1,150 @@
+{
+  "gui_verified": false,
+  "note": "Recognized parser syntax and implemented motion derivatives are different capabilities. Constant folding can make arctan(0) work although arctan(time) fails. Native return 0 with zero frames is failure for this relay.",
+  "runtime_runs": [
+    {
+      "formula": "100*time",
+      "frames": 6,
+      "last_z_mm": 40.0,
+      "repeat_frames": 6,
+      "repeat_generate_return": 0,
+      "verdict": "generated"
+    },
+    {
+      "formula": "50*sin(time)",
+      "frames": 6,
+      "last_z_mm": 19.470917115432528,
+      "repeat_frames": 6,
+      "repeat_generate_return": 0,
+      "verdict": "generated"
+    },
+    {
+      "formula": "50*cos(time)",
+      "frames": 6,
+      "last_z_mm": 46.05304970014426,
+      "repeat_frames": 6,
+      "repeat_generate_return": 0,
+      "verdict": "generated"
+    },
+    {
+      "formula": "sin(pi*time)",
+      "frames": 6,
+      "last_z_mm": 0.9510565162951535,
+      "repeat_frames": 6,
+      "repeat_generate_return": 0,
+      "verdict": "generated"
+    },
+    {
+      "formula": "(10+20*time)/2",
+      "frames": 6,
+      "last_z_mm": 9.0,
+      "repeat_frames": 6,
+      "repeat_generate_return": 0,
+      "verdict": "generated"
+    },
+    {
+      "formula": "time^2",
+      "frames": 6,
+      "last_z_mm": 0.16000000000000003,
+      "repeat_frames": 6,
+      "repeat_generate_return": 0,
+      "verdict": "generated"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'arctan(time)' refused? (min/max are not in the formula language)",
+      "formula": "arctan(time)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "formula": "arctan(0)",
+      "frames": 6,
+      "last_z_mm": 0.0,
+      "repeat_frames": 6,
+      "repeat_generate_return": 0,
+      "verdict": "generated"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'asin(time/10)' refused? (min/max are not in the formula language)",
+      "formula": "asin(time/10)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "formula": "asin(0)",
+      "frames": 6,
+      "last_z_mm": 0.0,
+      "repeat_frames": 6,
+      "repeat_generate_return": 0,
+      "verdict": "generated"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'arcsin(time/10)' refused? (min/max are not in the formula language)",
+      "formula": "arcsin(time/10)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'abs(time+1)' refused? (min/max are not in the formula language)",
+      "formula": "abs(time+1)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'exp(time)' refused? (min/max are not in the formula language)",
+      "formula": "exp(time)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'exp(0)' refused? (min/max are not in the formula language)",
+      "formula": "exp(0)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'min(time,1)' refused? (min/max are not in the formula language)",
+      "formula": "min(time,1)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'max(time,0)' refused? (min/max are not in the formula language)",
+      "formula": "max(time,0)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'sqrt(time+1)' refused? (min/max are not in the formula language)",
+      "formula": "sqrt(time+1)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    },
+    {
+      "error": "generateSimulation rc=0 frames=0 \u2014 formula 'tan(time)' refused? (min/max are not in the formula language)",
+      "formula": "tan(time)",
+      "frames": 0,
+      "repeat_frames": 0,
+      "repeat_generate_return": 0,
+      "verdict": "refused"
+    }
+  ]
+}

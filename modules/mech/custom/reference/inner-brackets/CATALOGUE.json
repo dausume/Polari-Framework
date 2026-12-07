@@ -1,0 +1,425 @@
+{
+  "legacy_fixture_fit": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_check",
+      "name": "mech-assembly-check",
+      "params": {
+        "assembly": "mfx-1"
+      }
+    },
+    "assembly": "mfx-1",
+    "conflict_count": 4,
+    "conflicts": [
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J1\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J1:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J2\", \"part\": \"bracket-1\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J2:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J3\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J3:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      },
+      {
+        "assembly_ref": "mfx-1",
+        "detail_json": "{\"joint\": \"mfx-1:J4\", \"part\": \"bracket-2\", \"why\": \"Inner bracket has integrated female threads for grub screws; separate screw/nut clamping stack is not its source fastening mode\"}",
+        "kind": "wrong_pairing",
+        "name": "mfx-1:mfx-1:J4:fastening-mode",
+        "notes": "",
+        "severity": "error"
+      }
+    ],
+    "ok": true
+  },
+  "source": "offline real seed rows through named AnalysisDefinition calls",
+  "source_sha256": {
+    "mech_assembly_seed.py": "3b16659f46f3cb7065e773178f38144cc2eb91a555fa08be3a658c6e5004c96d",
+    "mech_catalog_seed.py": "d1e4925d212d8d28866af3c99695de899ab7ee77aea819d4bb7c0dcacf4f1361",
+    "mech_material_seed.py": "291fb5492575498cc6b238755f3e59e6bf7ba0ad0b9dfdf0705730361c3fdb80",
+    "mech_motion_seed.py": "571d65d74e445ab00f4ce38e7b58c23f6650110931f26492a76b0f82aa2a1f94"
+  },
+  "variants": {
+    "20": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "bracket-inner-20"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            1,
+            0,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "fastener_feature": "bracket-inner-20:hole:0",
+            "length": 21,
+            "slot_w": 6,
+            "thickness": 4.7
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 21,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "bracket-inner-20:leg:0",
+          "notes": "",
+          "origin_json": [
+            9,
+            -1.8,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "bracket-inner-20"
+        },
+        {
+          "axis_json": [
+            0,
+            -1,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.0,
+            "depth": 4.7,
+            "engagement_available_mm": 4.7,
+            "pilot_d": 3.3,
+            "pitch": 0.7
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 4.7,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "thread",
+          "load_rating_json": {},
+          "name": "bracket-inner-20:hole:0",
+          "notes": "",
+          "origin_json": [
+            13.5,
+            -0.7999999999999998,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "female",
+          "variant_ref": "bracket-inner-20"
+        },
+        {
+          "axis_json": [
+            0,
+            1,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "fastener_feature": "bracket-inner-20:hole:1",
+            "length": 16,
+            "slot_w": 6,
+            "thickness": 4.7
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 16,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "bracket-inner-20:leg:1",
+          "notes": "",
+          "origin_json": [
+            -1.8,
+            12.5,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "bracket-inner-20"
+        },
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.0,
+            "depth": 4.7,
+            "engagement_available_mm": 4.7,
+            "pilot_d": 3.3,
+            "pitch": 0.7
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 4.7,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "thread",
+          "load_rating_json": {},
+          "name": "bracket-inner-20:hole:1",
+          "notes": "",
+          "origin_json": [
+            -0.7999999999999998,
+            13.5,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "female",
+          "variant_ref": "bracket-inner-20"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "hole_count": 2,
+          "series": 20
+        },
+        "designation": "Inner corner bracket 20-series",
+        "dims_json": {
+          "P": 0.7,
+          "extrusion_tab": 1.8,
+          "fastening_mode": "integrated-grub",
+          "hole_count": 2,
+          "pilot_d": 3.3,
+          "screw_d": 4.0,
+          "screw_offset_a": 7,
+          "screw_offset_b": 6,
+          "series": 20,
+          "size_x": 26,
+          "size_y": 25,
+          "slot_w": 6,
+          "stem_width": 6,
+          "tab_height": 3.7,
+          "tab_width": 10,
+          "thickness": 4.7,
+          "thread_depth": 4.7
+        },
+        "family_ref": "bracket-inner",
+        "interfaces_json": [
+          "bracket-inner-20:leg:0",
+          "bracket-inner-20:hole:0",
+          "bracket-inner-20:leg:1",
+          "bracket-inner-20:hole:1"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "bracket-inner-20",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "20"
+      }
+    },
+    "40": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "bracket-inner-40"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            1,
+            0,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "fastener_feature": "bracket-inner-40:hole:0",
+            "length": 27,
+            "slot_w": 10,
+            "thickness": 8.5
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 27,
+          "is_prior": true,
+          "key": "slot-B10/40",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "bracket-inner-40:leg:0",
+          "notes": "",
+          "origin_json": [
+            6.9,
+            -4,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "bracket-inner-40"
+        },
+        {
+          "axis_json": [
+            0,
+            -1,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 6.0,
+            "depth": 8.5,
+            "engagement_available_mm": 8.5,
+            "pilot_d": 5,
+            "pitch": 1.0
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 8.5,
+          "is_prior": true,
+          "key": "M6x1",
+          "kind": "thread",
+          "load_rating_json": {},
+          "name": "bracket-inner-40:hole:0",
+          "notes": "",
+          "origin_json": [
+            10.4,
+            -2.0999999999999996,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "female",
+          "variant_ref": "bracket-inner-40"
+        },
+        {
+          "axis_json": [
+            0,
+            1,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "fastener_feature": "bracket-inner-40:hole:1",
+            "length": 28,
+            "slot_w": 10,
+            "thickness": 8.5
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 28,
+          "is_prior": true,
+          "key": "slot-B10/40",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "bracket-inner-40:leg:1",
+          "notes": "",
+          "origin_json": [
+            -4,
+            13.4,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "bracket-inner-40"
+        },
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 6.0,
+            "depth": 8.5,
+            "engagement_available_mm": 8.5,
+            "pilot_d": 5,
+            "pitch": 1.0
+          },
+          "dof_free_json": [
+            "rz"
+          ],
+          "extent_mm": 8.5,
+          "is_prior": true,
+          "key": "M6x1",
+          "kind": "thread",
+          "load_rating_json": {},
+          "name": "bracket-inner-40:hole:1",
+          "notes": "",
+          "origin_json": [
+            -2.0999999999999996,
+            14.4,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "female",
+          "variant_ref": "bracket-inner-40"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "hole_count": 2,
+          "series": 40
+        },
+        "designation": "Inner corner bracket 40-series",
+        "dims_json": {
+          "P": 1.0,
+          "extrusion_tab": 4,
+          "fastening_mode": "integrated-grub",
+          "hole_count": 2,
+          "pilot_d": 5,
+          "screw_d": 6.0,
+          "screw_offset_a": 13,
+          "screw_offset_b": 10,
+          "series": 40,
+          "size_x": 38,
+          "size_y": 31,
+          "slot_w": 10,
+          "stem_width": 8,
+          "tab_height": 6.6,
+          "tab_width": 18.6,
+          "thickness": 8.5,
+          "thread_depth": 8.5
+        },
+        "family_ref": "bracket-inner",
+        "interfaces_json": [
+          "bracket-inner-40:leg:0",
+          "bracket-inner-40:hole:0",
+          "bracket-inner-40:leg:1",
+          "bracket-inner-40:hole:1"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "bracket-inner-40",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "40"
+      }
+    }
+  }
+}

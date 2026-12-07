@@ -1,0 +1,96 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "machine": "dausume-DNB20-series",
+  "date": "2026-11-05T03:51:09.463953+00:00",
+  "script_sha256": "64abb76373151bdd63ab9677ee1ee18c63d58ef8a6712158029ab32371e1757b",
+  "extrusion_helper_sha256": "fc1cd6f7f56f7ac55cd2d33467ca5482adbe5f46d22f097c85ea29619d9842bb",
+  "motion_helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
+  "source_sha256": "5728fe888691cefb8e024b02a76129d627b56358f7fb0760355ec0c17a8122d1",
+  "baseplate_model_sha256": "f65ea4854606a8b8dafca3d11591108db6a710d17a0304d7ffae5ae26935002c",
+  "gui_verified": false,
+  "gui_state": {
+    "mode": "headless native GUI metadata",
+    "state": {
+      "schema": 1,
+      "visible_objects": [
+        "Assembly",
+        "Block",
+        "Block001",
+        "Cut",
+        "DrawerShell",
+        "ExtrusionProfile",
+        "cabinet",
+        "drawer_box",
+        "plate",
+        "slide_left",
+        "slide_right"
+      ],
+      "view_provider_count": 129
+    }
+  },
+  "gui_helper_sha256": "16a8b89f760ec1dc801e2dceb69be8ee8b5783e5c8109ff387eeb9f71d44ba8c",
+  "raw_step_sha256": "11801f2d8ead85a029077b51758b1b4746ed6705a6ef5bf5bc56297d8ca7cbe4",
+  "step_normalization": "none",
+  "step_export": {
+    "sha256": "11801f2d8ead85a029077b51758b1b4746ed6705a6ef5bf5bc56297d8ca7cbe4",
+    "products": [
+      "MechPartInstance:baseplate",
+      "MechPartInstance:cabinet",
+      "MechPartInstance:slide-left",
+      "MechPartInstance:slide-right",
+      "MechPartInstance:drawer-box"
+    ],
+    "per_solid_relative_volume_errors": [
+      8.423838029234282e-14,
+      2.7129631855668784e-13,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "schema": "AP214IS",
+    "units": "mm",
+    "timestamp": "2000-01-01T00:00:00",
+    "normalization": "none; writer metadata set before serialization",
+    "scope": "Identified world-space solids; no colors or assembly hierarchy"
+  },
+  "step_helper_sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
+  "files": {
+    "motion-1.csv": {
+      "sha256": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
+      "bytes": 635
+    },
+    "COMPARE.json": {
+      "sha256": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
+      "bytes": 6815
+    },
+    "mfx-3.step": {
+      "sha256": "11801f2d8ead85a029077b51758b1b4746ed6705a6ef5bf5bc56297d8ca7cbe4",
+      "bytes": 265354
+    },
+    "motion-0.csv": {
+      "sha256": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
+      "bytes": 506
+    },
+    "mfx-3.FCStd": {
+      "sha256": "48262f9480feb721c7e47209a1a4e4852e095e7687df5b8e9460c89691a7721c",
+      "bytes": 176113
+    },
+    "INPUT.json": {
+      "sha256": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",
+      "bytes": 55609
+    },
+    "motion-2.csv": {
+      "sha256": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
+      "bytes": 585
+    }
+  }
+}

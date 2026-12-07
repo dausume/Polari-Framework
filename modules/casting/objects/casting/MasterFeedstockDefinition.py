@@ -48,6 +48,12 @@ class MasterFeedstockDefinition(treeObject):
         is_prior: bool = True,
         notes: str = '',
         provenance_id: str = '',
+        # mat-4: the core MaterialsScienceMaterial this feedstock IS ('' = not linked). Its material and process facts
+        # live in the core (casting.custom.material_process); this row keeps them as a mirror.
+        material_ref: str = '',
+        # mat-4: the core section condition this row's values sit under ('lost-wax-cast'); material_view.value reads it
+        # first and falls back to the material's default state (mat-3 facet_condition).
+        msci_condition: str = '',
         manager=None,
     ):
         self.name = name
@@ -78,3 +84,5 @@ class MasterFeedstockDefinition(treeObject):
         self.is_prior = is_prior
         self.notes = notes
         self.provenance_id = provenance_id
+        self.material_ref = material_ref
+        self.msci_condition = msci_condition

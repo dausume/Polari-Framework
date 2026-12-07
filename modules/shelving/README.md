@@ -1,0 +1,41 @@
+# Shelving (`shelving`)
+
+This module keeps the results of mech's cubby and shelf-unit work as rows, so they can be found again and compared
+(Dustin 2026-11-29: "make a module for shelving specifically that stores that data").
+
+It requires `mech` and refers to it by **name only**. Its analyses run mech's analyses through
+`polariNoCode.analysis_calls.call_analysis`, and they read mech rows by class name. Nothing here imports mech, and
+mech does not import shelving. If the module is removed, mech is not affected.
+
+## Rows
+
+Rows are kept and never deleted. Each key carries a revision, built from the inputs and the result. Re-running with
+the same inputs rewrites the same row. Changed inputs add a new revision and keep the old one.
+
+| class | one row is |
+|---|---|
+| `ShelvingDesign` | one cubby or shelf unit at one revision: its generator and parameters, the mech assembly, counts, printed mass and volume |
+| `ShelvingInterior` | that design's opening, clear box, floor well and volumes (one row per shelf space for a shelf unit) |
+| `ShelvingLoadCheck` | one panel check: supports, material, thickness, span, every check, the allowable load, the governing check, grade and gaps |
+| `ShelvingOptionStudy` | one option study of a panel (printed, non-printed and hybrid ladder) |
+| `ShelvingOptionResult` | one option or ladder step. Options that cannot be evaluated are kept with their missing values named |
+| `ShelvingStowageResult` | how many of one item fit (the item is an input), with the floor check and the safe count |
+| `ShelvingCostResult` | raw material cost in one currency, with the citations used and print hours (or the gap) |
+
+## Analyses
+
+These are seeded in `shelving_seed.py` and run as `shelving-run-*` solutions.
+
+- `shelving-design-record`
+- `shelving-load-study`
+- `shelving-stowage-record`
+- `shelving-cost-record`
+- `shelving-evaluate`, which runs all of the above for one design
+
+## Selftest
+
+    PYTHONPATH=.:modules python3 -m shelving.shelving_selftest
+
+There are no pages yet. A page would list `ShelvingDesign` rows by `design`, newest revision first. For one revision
+it would show the interior, cost, stowage and load-check rows, plus the option study as a table sorted by tier and
+rank, with the not-evaluated options listed separately. It only needs the module's CRUDE reads.

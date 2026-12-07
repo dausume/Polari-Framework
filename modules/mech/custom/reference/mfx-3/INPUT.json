@@ -1,0 +1,2130 @@
+{
+  "assembly": {
+    "display_name": "mfx-3: drawer cassette (2 slides, box, 2x3 baseplate)",
+    "generator": "",
+    "generator_version": "",
+    "ground_instance": "cabinet",
+    "is_prior": true,
+    "kind": "drawer_cassette",
+    "name": "mfx-3-drawer-cassette",
+    "node_ref": "node-mfx-3",
+    "notes": "the mxc-4 fixture: the drawer rides ONE slider joint (dof tz, 0-250 mm) on the left slide; the right slide is fixed to the cabinet (one rigid group with it) and touches the drawer through a contact row only. DOF count: mobility 1 (the slider), drawer-box + baseplate one rigid group. drawer_load_n = box + 8 bins.",
+    "parameters_json": "{\"drawer_load_n\": 25.89, \"extension_mm\": 250, \"n_slides\": 2, \"grid_x\": 3, \"grid_y\": 2, \"depth_mm\": 300.0}",
+    "provenance": "MECH_FREECAD_INTERCHANGE_PLAN \u00a74 mxc-4",
+    "provenance_id": "mxc-4",
+    "system_ref": ""
+  },
+  "composition_node": {
+    "bulk_failure_mode_refs_json": "[]",
+    "declared_level": "assembly",
+    "display_name": "mfx-3: drawer cassette (2 slides, box, 2x3 baseplate)",
+    "functional_ref": "",
+    "genealogy_ref": "",
+    "is_prior": true,
+    "members_json": "[{\"ref\": \"pc-mech-extrusion-2040-L300\", \"kind\": \"component\", \"quantity\": 1}, {\"ref\": \"pc-mech-drawer-slide-L300\", \"kind\": \"component\", \"quantity\": 2}, {\"ref\": \"pc-mech-drawer-box\", \"kind\": \"component\", \"quantity\": 1}, {\"ref\": \"pc-mech-gridfinity-baseplate-2x2\", \"kind\": \"component\", \"quantity\": 1}]",
+    "name": "node-mfx-3",
+    "notes": "members = the BOM of mfx-3-drawer-cassette (no BOM row in mech, D-mxc-8); quantities summed from the instances",
+    "provenance_id": "mxc-2"
+  },
+  "gaps": [
+    "drawer-box: no variant or geometry generator"
+  ],
+  "instances": [
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "component_ref": "pc-mech-extrusion-2040-L300",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "cabinet",
+      "notes": "stand-in cabinet side member (a 2040 profile); the full cabinet comes with the mxc-5 generator",
+      "placement_json": "{\"origin\": [0, 0, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-4",
+      "quantity": 1,
+      "quantity_role": "frame",
+      "variant_ref": "extrusion-2040-L300"
+    },
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "component_ref": "pc-mech-drawer-slide-L300",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "slide-left",
+      "notes": "",
+      "placement_json": "{\"origin\": [0, -45, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-4",
+      "quantity": 1,
+      "quantity_role": "body",
+      "variant_ref": "drawer-slide-L300"
+    },
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "component_ref": "pc-mech-drawer-slide-L300",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "slide-right",
+      "notes": "",
+      "placement_json": "{\"origin\": [0, 45, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-4",
+      "quantity": 1,
+      "quantity_role": "body",
+      "variant_ref": "drawer-slide-L300"
+    },
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "component_ref": "pc-mech-drawer-box",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "drawer-box",
+      "notes": "GENERATED part (mxc-5 drawer box, 3 mm PLA or 6 mm plywood bottom) \u2014 no catalogue variant",
+      "placement_json": "{\"origin\": [0, 0, 0], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-4",
+      "quantity": 1,
+      "quantity_role": "body",
+      "variant_ref": ""
+    },
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "component_ref": "pc-mech-gridfinity-baseplate-2x2",
+      "is_prior": true,
+      "material_option_ref": "",
+      "name": "baseplate",
+      "notes": "2x2 stand-in until the catalogue carries a 3x2 baseplate variant",
+      "placement_json": "{\"origin\": [0, 0, 5], \"rotation\": [1, 0, 0, 0], \"placement_basis\": \"given\"}",
+      "provenance_id": "mxc-4",
+      "quantity": 1,
+      "quantity_role": "body",
+      "variant_ref": "gridfinity-baseplate-2x2"
+    }
+  ],
+  "joints": [
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "dof_json": "[]",
+      "fastener_refs_json": "[]",
+      "feature_a": "extrusion-2040-L300:slot:+y:0",
+      "feature_b": "",
+      "instance_a": "cabinet",
+      "instance_b": "slide-left",
+      "interface_ref": "if-mfx-3-slide-left-mount",
+      "invalid_reason": "",
+      "is_prior": true,
+      "kind": "fixed",
+      "limits_json": "{\"positions\": 4}",
+      "name": "mfx-3-slide-left-mount",
+      "notes": "slide screwed to the cabinet through drawer-slide-L300:holes:cabinet with 4 x M4 T-nuts in the slot (positions: 4 -> a full fix); the fasteners are not instanced here and the slide face has no extrusion-face counterpart in the catalogue, so feature_b is HONESTLY empty rather than a slot<->face pair that cannot match",
+      "preload_json": "{}",
+      "provenance_id": "mxc-4",
+      "ratio": 0.0,
+      "valid": true
+    },
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "dof_json": "[]",
+      "fastener_refs_json": "[]",
+      "feature_a": "extrusion-2040-L300:slot:-y:0",
+      "feature_b": "",
+      "instance_a": "cabinet",
+      "instance_b": "slide-right",
+      "interface_ref": "if-mfx-3-slide-right-mount",
+      "invalid_reason": "",
+      "is_prior": true,
+      "kind": "fixed",
+      "limits_json": "{\"positions\": 4}",
+      "name": "mfx-3-slide-right-mount",
+      "notes": "as left",
+      "preload_json": "{}",
+      "provenance_id": "mxc-4",
+      "ratio": 0.0,
+      "valid": true
+    },
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "dof_json": "[\"tz\"]",
+      "fastener_refs_json": "[]",
+      "feature_a": "drawer-slide-L300:drawer",
+      "feature_b": "",
+      "instance_a": "slide-left",
+      "instance_b": "drawer-box",
+      "interface_ref": "if-mfx-3-slide",
+      "invalid_reason": "",
+      "is_prior": true,
+      "kind": "slider",
+      "limits_json": "{\"length_min\": 0, \"length_max\": 250}",
+      "name": "mfx-3-slide",
+      "notes": "the drawer travel: 250 mm open on a 300 mm full-extension slide (the plan's acceptance distance); FreeCAD Motion does NOT honour length_max \u2014 Polari's hard stop does",
+      "preload_json": "{}",
+      "provenance_id": "mxc-4",
+      "ratio": 0.0,
+      "valid": true
+    },
+    {
+      "assembly_ref": "mfx-3-drawer-cassette",
+      "dof_json": "[]",
+      "fastener_refs_json": "[]",
+      "feature_a": "",
+      "feature_b": "gridfinity-baseplate-2x2:cell:0,0",
+      "instance_a": "drawer-box",
+      "instance_b": "baseplate",
+      "interface_ref": "if-mfx-3-baseplate-seat",
+      "invalid_reason": "",
+      "is_prior": true,
+      "kind": "fixed",
+      "limits_json": "{}",
+      "name": "mfx-3-baseplate-seat",
+      "notes": "baseplate screwed into the drawer bottom (M3 counterbores)",
+      "preload_json": "{}",
+      "provenance_id": "mxc-4",
+      "ratio": 0.0,
+      "valid": true
+    }
+  ],
+  "polari_dof": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_dof",
+      "name": "mech-assembly-dof",
+      "params": {
+        "assembly": "mfx-3-drawer-cassette"
+      }
+    },
+    "assembly": "mfx-3-drawer-cassette",
+    "assembly_mobility": 1,
+    "ground": "cabinet",
+    "groups": [
+      [
+        "cabinet",
+        "slide-left",
+        "slide-right"
+      ],
+      [
+        "baseplate",
+        "drawer-box"
+      ]
+    ],
+    "instances": {
+      "baseplate": {
+        "designed_free": [
+          "tz"
+        ],
+        "free": [
+          "tz"
+        ],
+        "free_count": 1,
+        "ground": false,
+        "group": [
+          "baseplate",
+          "drawer-box"
+        ],
+        "path": [
+          [
+            "mfx-3-slide"
+          ]
+        ],
+        "unintended": []
+      },
+      "cabinet": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "cabinet",
+          "slide-left",
+          "slide-right"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "drawer-box": {
+        "designed_free": [
+          "tz"
+        ],
+        "free": [
+          "tz"
+        ],
+        "free_count": 1,
+        "ground": false,
+        "group": [
+          "baseplate",
+          "drawer-box"
+        ],
+        "path": [
+          [
+            "mfx-3-slide"
+          ]
+        ],
+        "unintended": []
+      },
+      "slide-left": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "cabinet",
+          "slide-left",
+          "slide-right"
+        ],
+        "path": [],
+        "unintended": []
+      },
+      "slide-right": {
+        "designed_free": [],
+        "free": [],
+        "free_count": 0,
+        "ground": true,
+        "group": [
+          "cabinet",
+          "slide-left",
+          "slide-right"
+        ],
+        "path": [],
+        "unintended": []
+      }
+    },
+    "invalid_joints": [],
+    "joint_count": 4,
+    "loops": [],
+    "note": "a Gr\u00fcbler/Kutzbach COUNT over rigid groups with axes taken as labelled in each joint frame \u2014 NOT a rank test: parallel axes, singularities, single-slide droop and the consistency of closed loops are invisible to it (loops are listed, not solved); parallel full fixes on one body pair are reported as over_constrained, not hidden",
+    "ok": true,
+    "over_constrained": [],
+    "redundant_pairs": [],
+    "under_constrained": [],
+    "valid_joint_count": 4
+  },
+  "polari_fit": {
+    "_analysis": {
+      "callable": "mech.custom.analyses:assembly_check",
+      "name": "mech-assembly-check",
+      "params": {
+        "assembly": "mfx-3-drawer-cassette"
+      }
+    },
+    "assembly": "mfx-3-drawer-cassette",
+    "conflict_count": 0,
+    "conflicts": [],
+    "ok": true
+  },
+  "variants": {
+    "drawer-slide-L300": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "drawer-slide-L300"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "knob",
+          "dims_json": {
+            "height": 45,
+            "length": 300,
+            "thickness": 12.7
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slide-45-ball",
+          "kind": "rail",
+          "load_rating_json": {
+            "axial_n": -1,
+            "basis": "knob",
+            "moment_nm": -1,
+            "notes": "per slide = half the pair rating; a knob",
+            "shear_n": 220.7
+          },
+          "name": "drawer-slide-L300:cabinet",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "drawer-slide-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "knob",
+          "dims_json": {
+            "height": 45,
+            "travel": 300
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slide-45-ball",
+          "kind": "rail",
+          "load_rating_json": {
+            "axial_n": -1,
+            "basis": "knob",
+            "moment_nm": -1,
+            "notes": "per slide = half the pair rating; a knob",
+            "shear_n": 220.7
+          },
+          "name": "drawer-slide-L300:drawer",
+          "notes": "",
+          "origin_json": [
+            12.7,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "rider",
+          "variant_ref": "drawer-slide-L300"
+        },
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "knob",
+          "dims_json": {
+            "count": 4,
+            "d": 4
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 12.7,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "hole_pattern",
+          "load_rating_json": {},
+          "name": "drawer-slide-L300:holes:cabinet",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "drawer-slide-L300"
+        },
+        {
+          "axis_json": [
+            1,
+            0,
+            0
+          ],
+          "basis": "knob",
+          "dims_json": {
+            "count": 4,
+            "d": 4
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 12.7,
+          "is_prior": true,
+          "key": "M4x0.7",
+          "kind": "hole_pattern",
+          "load_rating_json": {},
+          "name": "drawer-slide-L300:holes:drawer",
+          "notes": "",
+          "origin_json": [
+            12.7,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "drawer-slide-L300"
+        },
+        {
+          "axis_json": [
+            -1,
+            0,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "height": 45,
+            "length": 300,
+            "normal_x": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "drawer-slide-L300:face:cabinet",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "drawer-slide-L300"
+        },
+        {
+          "axis_json": [
+            1,
+            0,
+            0
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "height": 45,
+            "length": 300,
+            "normal_x": 1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "drawer-slide-L300:face:drawer",
+          "notes": "",
+          "origin_json": [
+            12.7,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "drawer-slide-L300"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "cut_length": 300
+        },
+        "designation": "Drawer slide 45 mm x 300 full extension",
+        "dims_json": {
+          "ball_retainer": 1,
+          "extension_ratio": 1.0,
+          "height": 45,
+          "length": 300,
+          "members": 3,
+          "mount_hole_count_per_member": 4,
+          "mount_screw_d": 4,
+          "rated_load_kg_pair": 45,
+          "thickness_per_side": 12.7,
+          "travel": 300
+        },
+        "family_ref": "drawer-slide",
+        "interfaces_json": [
+          "drawer-slide-L300:cabinet",
+          "drawer-slide-L300:drawer",
+          "drawer-slide-L300:holes:cabinet",
+          "drawer-slide-L300:holes:drawer",
+          "drawer-slide-L300:face:cabinet",
+          "drawer-slide-L300:face:drawer"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": 300,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "drawer-slide-L300",
+        "notes": "hand-entered (see DimensionSource hand:drawer-slide)",
+        "provenance_id": "mxc-1",
+        "size_key": "300"
+      }
+    },
+    "extrusion-2040-L300": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "extrusion-2040-L300"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:slot:+x:0",
+          "notes": "",
+          "origin_json": [
+            10,
+            -10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:slot:-x:0",
+          "notes": "",
+          "origin_json": [
+            -10,
+            -10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:slot:+x:1",
+          "notes": "",
+          "origin_json": [
+            10,
+            10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:slot:-x:1",
+          "notes": "",
+          "origin_json": [
+            -10,
+            10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:slot:+y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            20,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "depth": 5,
+            "inner_width": 12,
+            "opening": 6,
+            "slot_top": 2,
+            "wall": 2
+          },
+          "dof_free_json": [
+            "tz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "slot-B6/20",
+          "kind": "slot",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:slot:-y:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            -20,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "channel",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.2,
+            "tap": 5.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-4.2",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:bore:0:end0",
+          "notes": "tap drill for M5",
+          "origin_json": [
+            0,
+            -10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.2,
+            "tap": 5.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-4.2",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:bore:0:endL",
+          "notes": "tap drill for M5",
+          "origin_json": [
+            0,
+            -10,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.2,
+            "tap": 5.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-4.2",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:bore:1:end0",
+          "notes": "tap drill for M5",
+          "origin_json": [
+            0,
+            10,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "cited",
+          "dims_json": {
+            "d": 4.2,
+            "tap": 5.0
+          },
+          "dof_free_json": [
+            "tz",
+            "rz"
+          ],
+          "extent_mm": 300,
+          "is_prior": true,
+          "key": "bore-4.2",
+          "kind": "bore",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:bore:1:endL",
+          "notes": "tap drill for M5",
+          "origin_json": [
+            0,
+            10,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 40,
+            "W": 20,
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:end:0",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2040-L300"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "H": 40,
+            "W": 20,
+            "normal_z": 1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "extrusion-2040-L300:end:L",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            300
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "extrusion-2040-L300"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "cross_section": "1x2",
+          "cut_length": 300,
+          "open_faces": 6,
+          "series": 20,
+          "slot_type": "B6",
+          "source_profile": "E2040"
+        },
+        "designation": "T-slot 2040 x 300",
+        "dims_json": {
+          "H": 40,
+          "L": 300,
+          "W": 20,
+          "cells_x": 1,
+          "cells_y": 2,
+          "centre_bore_tap": 5.0,
+          "cw": 6,
+          "cwi": 12,
+          "d1": -4.2,
+          "d2": 0,
+          "f": 1,
+          "recess": 0,
+          "recess_depth": 0,
+          "series": 20,
+          "slot_count": 6,
+          "sq": 8,
+          "st": 2,
+          "t": 2
+        },
+        "family_ref": "extrusion",
+        "interfaces_json": [
+          "extrusion-2040-L300:slot:+x:0",
+          "extrusion-2040-L300:slot:-x:0",
+          "extrusion-2040-L300:slot:+x:1",
+          "extrusion-2040-L300:slot:-x:1",
+          "extrusion-2040-L300:slot:+y:0",
+          "extrusion-2040-L300:slot:-y:0",
+          "extrusion-2040-L300:bore:0:end0",
+          "extrusion-2040-L300:bore:0:endL",
+          "extrusion-2040-L300:bore:1:end0",
+          "extrusion-2040-L300:bore:1:endL",
+          "extrusion-2040-L300:end:0",
+          "extrusion-2040-L300:end:L"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": 300,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "extrusion-2040-L300",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "2040"
+      }
+    },
+    "gridfinity-baseplate-2x2": {
+      "_analysis": {
+        "callable": "mech.custom.analyses:catalogue_variant",
+        "name": "mech-catalogue-variant",
+        "params": {
+          "variant": "gridfinity-baseplate-2x2"
+        }
+      },
+      "features": [
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "base_top": 41.5,
+            "grid": 42,
+            "profile_h": 4.75
+          },
+          "dof_free_json": [],
+          "extent_mm": 4.75,
+          "is_prior": true,
+          "key": "grid-42",
+          "kind": "grid_cell",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:cell:0,0",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "cell",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:0,0:ne",
+          "notes": "",
+          "origin_json": [
+            13,
+            13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:0,0:ne",
+          "notes": "",
+          "origin_json": [
+            13,
+            13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:0,0:nw",
+          "notes": "",
+          "origin_json": [
+            -13,
+            13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:0,0:nw",
+          "notes": "",
+          "origin_json": [
+            -13,
+            13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:0,0:sw",
+          "notes": "",
+          "origin_json": [
+            -13,
+            -13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:0,0:sw",
+          "notes": "",
+          "origin_json": [
+            -13,
+            -13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:0,0:se",
+          "notes": "",
+          "origin_json": [
+            13,
+            -13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:0,0:se",
+          "notes": "",
+          "origin_json": [
+            13,
+            -13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "base_top": 41.5,
+            "grid": 42,
+            "profile_h": 4.75
+          },
+          "dof_free_json": [],
+          "extent_mm": 4.75,
+          "is_prior": true,
+          "key": "grid-42",
+          "kind": "grid_cell",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:cell:1,0",
+          "notes": "",
+          "origin_json": [
+            42,
+            0,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "cell",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:1,0:ne",
+          "notes": "",
+          "origin_json": [
+            55,
+            13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:1,0:ne",
+          "notes": "",
+          "origin_json": [
+            55,
+            13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:1,0:nw",
+          "notes": "",
+          "origin_json": [
+            29,
+            13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:1,0:nw",
+          "notes": "",
+          "origin_json": [
+            29,
+            13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:1,0:sw",
+          "notes": "",
+          "origin_json": [
+            29,
+            -13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:1,0:sw",
+          "notes": "",
+          "origin_json": [
+            29,
+            -13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:1,0:se",
+          "notes": "",
+          "origin_json": [
+            55,
+            -13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:1,0:se",
+          "notes": "",
+          "origin_json": [
+            55,
+            -13,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "base_top": 41.5,
+            "grid": 42,
+            "profile_h": 4.75
+          },
+          "dof_free_json": [],
+          "extent_mm": 4.75,
+          "is_prior": true,
+          "key": "grid-42",
+          "kind": "grid_cell",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:cell:0,1",
+          "notes": "",
+          "origin_json": [
+            0,
+            42,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "cell",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:0,1:ne",
+          "notes": "",
+          "origin_json": [
+            13,
+            55,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:0,1:ne",
+          "notes": "",
+          "origin_json": [
+            13,
+            55,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:0,1:nw",
+          "notes": "",
+          "origin_json": [
+            -13,
+            55,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:0,1:nw",
+          "notes": "",
+          "origin_json": [
+            -13,
+            55,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:0,1:sw",
+          "notes": "",
+          "origin_json": [
+            -13,
+            29,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:0,1:sw",
+          "notes": "",
+          "origin_json": [
+            -13,
+            29,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:0,1:se",
+          "notes": "",
+          "origin_json": [
+            13,
+            29,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:0,1:se",
+          "notes": "",
+          "origin_json": [
+            13,
+            29,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "base_top": 41.5,
+            "grid": 42,
+            "profile_h": 4.75
+          },
+          "dof_free_json": [],
+          "extent_mm": 4.75,
+          "is_prior": true,
+          "key": "grid-42",
+          "kind": "grid_cell",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:cell:1,1",
+          "notes": "",
+          "origin_json": [
+            42,
+            42,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "cell",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:1,1:ne",
+          "notes": "",
+          "origin_json": [
+            55,
+            55,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:1,1:ne",
+          "notes": "",
+          "origin_json": [
+            55,
+            55,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:1,1:nw",
+          "notes": "",
+          "origin_json": [
+            29,
+            55,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:1,1:nw",
+          "notes": "",
+          "origin_json": [
+            29,
+            55,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:1,1:sw",
+          "notes": "",
+          "origin_json": [
+            29,
+            29,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:1,1:sw",
+          "notes": "",
+          "origin_json": [
+            29,
+            29,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 6.5,
+            "depth": 2.4
+          },
+          "dof_free_json": [],
+          "extent_mm": 2.4,
+          "is_prior": true,
+          "key": "magnet-6.5x2",
+          "kind": "magnet",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:magnet:1,1:se",
+          "notes": "",
+          "origin_json": [
+            55,
+            29,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "d": 3,
+            "depth": 7
+          },
+          "dof_free_json": [],
+          "extent_mm": 7,
+          "is_prior": true,
+          "key": "counterbore-M3",
+          "kind": "counterbore",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:screw:1,1:se",
+          "notes": "",
+          "origin_json": [
+            55,
+            29,
+            4.75
+          ],
+          "provenance_id": "mxc-1",
+          "role": "socket",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        },
+        {
+          "axis_json": [
+            0,
+            0,
+            -1
+          ],
+          "basis": "derived",
+          "dims_json": {
+            "normal_z": -1
+          },
+          "dof_free_json": [
+            "tx",
+            "ty",
+            "rz"
+          ],
+          "extent_mm": -1,
+          "is_prior": true,
+          "key": "plane",
+          "kind": "face",
+          "load_rating_json": {},
+          "name": "gridfinity-baseplate-2x2:bottom",
+          "notes": "",
+          "origin_json": [
+            0,
+            0,
+            0
+          ],
+          "provenance_id": "mxc-1",
+          "role": "plane",
+          "variant_ref": "gridfinity-baseplate-2x2"
+        }
+      ],
+      "ok": true,
+      "variant": {
+        "axis_values_json": {
+          "grid_x": 2,
+          "grid_y": 2
+        },
+        "designation": "Gridfinity baseplate 2x2",
+        "dims_json": {
+          "cells": 4,
+          "footprint_x": 84,
+          "footprint_y": 84,
+          "thickness": 4.75
+        },
+        "family_ref": "gridfinity-baseplate",
+        "interfaces_json": [
+          "gridfinity-baseplate-2x2:cell:0,0",
+          "gridfinity-baseplate-2x2:magnet:0,0:ne",
+          "gridfinity-baseplate-2x2:screw:0,0:ne",
+          "gridfinity-baseplate-2x2:magnet:0,0:nw",
+          "gridfinity-baseplate-2x2:screw:0,0:nw",
+          "gridfinity-baseplate-2x2:magnet:0,0:sw",
+          "gridfinity-baseplate-2x2:screw:0,0:sw",
+          "gridfinity-baseplate-2x2:magnet:0,0:se",
+          "gridfinity-baseplate-2x2:screw:0,0:se",
+          "gridfinity-baseplate-2x2:cell:1,0",
+          "gridfinity-baseplate-2x2:magnet:1,0:ne",
+          "gridfinity-baseplate-2x2:screw:1,0:ne",
+          "gridfinity-baseplate-2x2:magnet:1,0:nw",
+          "gridfinity-baseplate-2x2:screw:1,0:nw",
+          "gridfinity-baseplate-2x2:magnet:1,0:sw",
+          "gridfinity-baseplate-2x2:screw:1,0:sw",
+          "gridfinity-baseplate-2x2:magnet:1,0:se",
+          "gridfinity-baseplate-2x2:screw:1,0:se",
+          "gridfinity-baseplate-2x2:cell:0,1",
+          "gridfinity-baseplate-2x2:magnet:0,1:ne",
+          "gridfinity-baseplate-2x2:screw:0,1:ne",
+          "gridfinity-baseplate-2x2:magnet:0,1:nw",
+          "gridfinity-baseplate-2x2:screw:0,1:nw",
+          "gridfinity-baseplate-2x2:magnet:0,1:sw",
+          "gridfinity-baseplate-2x2:screw:0,1:sw",
+          "gridfinity-baseplate-2x2:magnet:0,1:se",
+          "gridfinity-baseplate-2x2:screw:0,1:se",
+          "gridfinity-baseplate-2x2:cell:1,1",
+          "gridfinity-baseplate-2x2:magnet:1,1:ne",
+          "gridfinity-baseplate-2x2:screw:1,1:ne",
+          "gridfinity-baseplate-2x2:magnet:1,1:nw",
+          "gridfinity-baseplate-2x2:screw:1,1:nw",
+          "gridfinity-baseplate-2x2:magnet:1,1:sw",
+          "gridfinity-baseplate-2x2:screw:1,1:sw",
+          "gridfinity-baseplate-2x2:magnet:1,1:se",
+          "gridfinity-baseplate-2x2:screw:1,1:se",
+          "gridfinity-baseplate-2x2:bottom"
+        ],
+        "is_prior": true,
+        "item_ref": "",
+        "length_mm": -1,
+        "mass_g": -1,
+        "mass_g_basis": "undetermined",
+        "name": "gridfinity-baseplate-2x2",
+        "notes": "",
+        "provenance_id": "mxc-1",
+        "size_key": "2x2"
+      }
+    }
+  }
+}

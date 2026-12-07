@@ -81,6 +81,34 @@ def values(manager, tensor):
 _FEM_CACHE = {}
 
 
+def _core_option_value(manager, option, key):
+    """mat-6: (value in the key's unit, provenance) from the ONE material model when THIS option contributed it (the
+    value row's source names the option); None otherwise. Mirror phase: another contributor's value for the same core
+    material is not taken until the options are flipped core-first (mat-10)."""
+    try:
+        from materialsScience.material_view import facet_value
+    except ImportError:                                   # core package absent: the option row answers
+        return None
+    hit = facet_value(manager, option, key)
+    return hit if hit is not None and not str(hit[1]).startswith('core:') else None
+
+
+def option_elastic(manager, option, opt_row=None):
+    """({'value': E_MPa, 'provenance'}, {'value': nu, 'provenance'}) of a MagneticMaterialOption: the core first
+    (materialsScience.material_view), its properties_json when the core holds neither (stub managers, no core rows)."""
+    e, n = _core_option_value(manager, option, 'youngs_modulus_mpa'), _core_option_value(manager, option, 'poisson_ratio')
+    if e is not None and n is not None:
+        return {'value': e[0], 'provenance': e[1]}, {'value': n[0], 'provenance': n[1]}
+    props = _j(getattr(opt_row, 'properties_json', '{}'), {}) if opt_row is not None else {}
+    return props.get('youngs_modulus_mpa', {}), props.get('poisson_ratio', {})
+
+
+def option_elastic_old(manager, option, opt_row=None):
+    """The pre-mat-6 read (properties_json only), kept for the parity check."""
+    props = _j(getattr(opt_row, 'properties_json', '{}'), {}) if opt_row is not None else {}
+    return props.get('youngs_modulus_mpa', {}), props.get('poisson_ratio', {})
+
+
 def fem_case_solution(manager, case_name):
     """Solve (once per process) the FEMModelDefinition case and return the engine's tensorField + provenance."""
     case = _find(manager, 'FEMModelDefinition', case_name)
@@ -97,8 +125,7 @@ def fem_case_solution(manager, case_name):
         opt = _find(manager, 'MagneticMaterialOption', str(mat['material_option']))
         if opt is None:
             raise TensorOpsError('case %s names material option %r but no MagneticMaterialOption row exists (magnetics absent?)' % (case_name, mat['material_option']))
-        props = _j(getattr(opt, 'properties_json', '{}'), {})
-        E = props.get('youngs_modulus_mpa', {}); nu = props.get('poisson_ratio', {})
+        E, nu = option_elastic(manager, str(mat['material_option']), opt)
         if not isinstance(E, dict) or not isinstance(nu, dict):
             raise TensorOpsError('material option %r carries no youngs_modulus_mpa / poisson_ratio' % mat['material_option'])
         E_pa, nu_v = float(E.get('value')) * 1e6, float(nu.get('value'))

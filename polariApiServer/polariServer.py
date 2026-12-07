@@ -122,6 +122,30 @@ from materialsScience.thermal_windows import (
 from materialsScience.property_meanings import (
     MaterialPropertyMeaning, SEED_PROPERTY_MEANINGS,
 )
+# mat-0/mat-1 (MATERIALS_UNIFICATION_PLAN): one material model - the core
+# MaterialsScienceMaterial plus section / value / constituent sub-objects,
+# and the vocabulary that maps every module's property spellings.
+from materialsScience.material_sections import (
+    MaterialConstituent, MaterialSection, MaterialPropertyValue,
+    MaterialPhysicsRequirement, MaterialCoverage,
+)
+from materialsScience.material_coverage import requirement_rows as material_requirement_rows
+# mat-11: relational interaction rows between two core materials (friction ...).
+from materialsScience.material_interaction import MaterialInteraction
+# mat-3: the MSM scale-row L0 values and the render appearances as core sections
+# (pure builders over the seed lists the seed pass below already holds).
+from materialsScience.scale_l0_values import l0_seed_pairs as material_l0_seed_pairs
+from materialsScience.material_appearance import (
+    appearance_seed_pairs as material_appearance_seed_pairs,
+    with_core_refs as material3d_with_core_refs,
+)
+# mat-4 / mat-5: materialsScience's own contribution - ThermalProcessingProfile
+# facts as core values, the materials only those profiles named, and the
+# composites' MaterialConstituent rows.
+from materialsScience.material_process_seed import MSCI_MATERIAL_PROCESS_SEED_PAIRS
+from materialsScience.material_vocabulary import (
+    merge_meaning_seeds, upgrade_meaning_rows,
+)
 # mp-3 (MODULE_PROJECTS_PLAN): feature modules may be ABSENT from a
 # checkout (pol modules get/drop) — the core must boot without them.
 # dyn-1 (DYNAMIC_MODULES_PLAN): those guarded imports now live as
@@ -906,6 +930,9 @@ class polariServer(treeObject):
             FormulationCandidateResult,
             EngineModelTemplate, FEMModelDefinition, DFTModelDefinition,
             MaterialPropertyMeaning,
+            MaterialConstituent, MaterialSection, MaterialPropertyValue,
+            MaterialPhysicsRequirement, MaterialCoverage,
+            MaterialInteraction,
             ScoreTerm, ScoreContext, ScoreSubject, ContextualizedValue,
             ScoreConcept, ScoreGroup, AgreementPolicy,
             ScoreAssertion, AssertionValidityVote, MediaEvidence,
@@ -946,7 +973,7 @@ class polariServer(treeObject):
             QualificationRelevanceVote,
             FactualClaim, AccuracyPolicy, BiasPolicy,
             CostCategory, SurvivalCostProfile,
-            PotDefinition, PotHole,
+            PotDefinition, PotHole, PotFlowVariant, PotFlowScenario,
             DeviceMaterialDefinition, PrinterAssemblyDefinition,
             WaxFeedstockDefinition, PrintConditionDefinition,
             # wp-r: geopolymer-wax-mold-reuse-cycles tracking.
@@ -1451,7 +1478,40 @@ class polariServer(treeObject):
             SchematicComponent, SchematicComponentPort, SchematicComponentPart, HardwareFeature,
             SchematicComponentCheck,   # cb-3: the schematic solver's decisions
             # ucd-2: the UNO core demo's own readiness row — one per composed part + the composition's weakest-link status
-            DemoReadiness]
+            DemoReadiness,
+            # mxc-1/2/4 (MECH_FREECAD_INTERCHANGE_PLAN): mech's catalogue, materials, assemblies and motion rows, its
+            # display/recording rows (econ visualization), and mathshapes' ms-anchor rows - imported since dev-mech but
+            # never registered, so none of them came online
+            DimensionSource, MechPartFamily, MechPartVariant, MechFeature,
+            MechMaterialOption, MechMaterialPreference, RenderingMaterial,
+            MechAssembly, MechPartInstance, MechJoint, MechContact, MechConflict,
+            MechLoadCase, MechMotionCase, MechMotionRun, MechMotionSimState, MechMotionVector,
+            RenderModeDefinition, RenderBenchmark, RenderSourceModel, RenderPartOverride, RenderControl, RenderCamera,
+            RenderRecordingJob, RenderResourceBudget, RenderFidelityLevel, RenderAggregationPolicy, RenderSession,
+            RenderPartAsset, RenderAssessment, MechBenchDesign, MechBenchGeneratedPart,
+            MechLibrarySource, MechLibraryCategory, MechLibrarySourcePart, MechLibraryDefinition,
+            MechImplementationGroup, MechImplementation,
+            # mech's configurable extrusion rows (custom/extrusion_rows) - in mech's manifest since they landed, never
+            # registered here (selftest_manifests' defClassList check named them)
+            MechExtrusionSystem, MechExtrusionSideKind, MechExtrusionSupportKind, MechExtrusionProfile,
+            MechExtrusionElement, MechExtrusionParameter, MechExtrusionSlot, MechExtrusionBeam, MechExtrusionSegment,
+            MechExtrusionTransition, MechExtrusionSlotRun, MechExtrusionSegmentCell, MechExtrusionFitting,
+            # dma-1 feature kinds; dma-2 rides MechPartFamily/Variant/Feature; dma-3 capabilities + limits (voron and
+            # shopprofiles seed rows of these by name); dma-4 the route extension row; dma-6 access profiles + tool access
+            MechFeatureKind, ManufacturingCapability, ManufacturingLimit, MechAssemblyOperation, MechAssemblyRun,
+            AccessProfile, ToolAccess,
+            # beam strategy study: one study row per input revision + one kept result row per strategy
+            MechBeamStudy, MechBeamStrategyResult,
+            ShapeAnchor, AnchoredOffset,
+            # the Mechanical assembly app's result rows (modules/mechanical, mech-run-app-refresh / mech-run-design-check)
+            MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom,
+            # shelving: kept cubby / shelf-unit results (designs, interiors, load checks, option studies, stowage, cost)
+            ShelvingDesign, ShelvingInterior, ShelvingLoadCheck, ShelvingOptionStudy, ShelvingOptionResult,
+            ShelvingStowageResult, ShelvingCostResult,
+            # shelving: Gridfinity grid per shelf space + the bins placed (shelving-gridfinity-record)
+            ShelvingGridLayout, ShelvingBinPlacement,
+            # shelving: a reusable requirement (shelving-design-for-scenario)
+            ShelvingScenario]
         # modsplit-1: each instance registers ONLY its assigned
         # modules' classes (POLARI_MODULES env; unset = all). Seeds,
         # CRUDE endpoints, and boot restore all key off the typing
@@ -2493,14 +2553,20 @@ class polariServer(treeObject):
         only_classes (mlb-1): the per-module admission pass filters the
         seed pairs to that module's class names; the boot-side hooks at
         the tail run only for the class scope that owns them."""
+        # dma-6: shopprofiles owns no classes (its rows are mech's), so the class-typing gate the seed pass applies
+        # would let its sample rows in whenever mech is on; gate them on the module itself (POLARI_MODULES).
+        from polariApiServer.module_gating import module_enabled as _module_enabled
         seed_pairs = [
             ('Mesh3DDefinition', Mesh3DDefinition, SEED_MESHES_3D),
             # Textures BEFORE materials — materials reference them.
             ('Texture3DDefinition', Texture3DDefinition, SEED_TEXTURES_3D),
+            # mat-3: the rows that depict a substance carry msci_material_ref /
+            # msci_condition (copies; the seed constants are unchanged).
             ('Material3DDefinition', Material3DDefinition,
-             SEED_MATERIALS_3D + SEED_MOTOR_MATERIALS_3D
-             # fv-4: device region + banded-field materials.
-             + (SEED_FET_FIELD_MATERIALS_3D or [])),
+             material3d_with_core_refs(
+                 SEED_MATERIALS_3D + SEED_MOTOR_MATERIALS_3D
+                 # fv-4: device region + banded-field materials.
+                 + (SEED_FET_FIELD_MATERIALS_3D or []))),
             ('MaterialPhaseAppearance', MaterialPhaseAppearance,
              SEED_MATERIAL_PHASE_APPEARANCES),
             ('SimSpaceDefinition', SimSpaceDefinition,
@@ -2546,6 +2612,10 @@ class polariServer(treeObject):
              + (SEED_HWNOCODE_PAGE_DISPLAYS or [])
              # ucd-2: /display/uno-core-demo-readiness
              + (SEED_UNO_CORE_DEMO_PAGE_DISPLAYS or [])
+             # /display/mech-rendering (mech display and recording) + /display/mechanical (the Mechanical assembly app)
+             + (SEED_MECH_RENDER_PAGE_DISPLAYS or [])
+             + (SEED_MECH_LIBRARY_PAGE_DISPLAYS or [])
+             + (SEED_MECHANICAL_PAGE_DISPLAYS or [])
              # ci-8: /display/cicd, cicd-stages, cicd-runs, cicd-releases
              + (SEED_CICD_PAGE_DISPLAYS or [])
              + (SEED_CNTFET_PAGE_DISPLAYS or [])
@@ -2709,10 +2779,34 @@ class polariServer(treeObject):
              SEED_THERMAL_PROFILES),
             # Property meanings the material detail view explains with.
             ('MaterialPropertyMeaning', MaterialPropertyMeaning,
-             SEED_PROPERTY_MEANINGS + SEED_POT_PROPERTY_MEANINGS
-             + SEED_DIELECTRIC_PROPERTY_MEANINGS
-             + SEED_BIO_ALLOY_PROPERTY_MEANINGS
-             + (SEED_CMC_PROPERTY_MEANINGS or [])),
+             merge_meaning_seeds(
+                 SEED_PROPERTY_MEANINGS + SEED_POT_PROPERTY_MEANINGS
+                 + SEED_DIELECTRIC_PROPERTY_MEANINGS
+                 + SEED_BIO_ALLOY_PROPERTY_MEANINGS
+                 + (SEED_CMC_PROPERTY_MEANINGS or []))),
+            # mat-1: the core sub-object tables register here; modules
+            # contribute their materials' rows through their own seeds.
+            ('MaterialConstituent', MaterialConstituent, []),
+            ('MaterialSection', MaterialSection, []),
+            ('MaterialPropertyValue', MaterialPropertyValue, []),
+            # mat-3: the L0 MeasuredProperties values of the scale rows, and
+            # the substance appearances of the Material3D rows (finish / phase
+            # = the section condition), as core sections + values.
+            *material_l0_seed_pairs(
+                SEED_MS_SCALE_DEFINITIONS + SEED_STANDARD_SCALE_DEFINITIONS
+                + SEED_POT_SCALE_DEFINITIONS + SEED_L2_L3_SCALE_ROWS),
+            *material_appearance_seed_pairs(
+                SEED_MATERIALS_3D + SEED_MOTOR_MATERIALS_3D
+                + (SEED_FET_FIELD_MATERIALS_3D or [])),
+            # mat-4 / mat-5: thermal-window values, their materials, constituents.
+            *MSCI_MATERIAL_PROCESS_SEED_PAIRS,
+            # mat-9: what each physics needs from a material, and the
+            # graded coverage rows (written by the coverage refresh).
+            ('MaterialPhysicsRequirement', MaterialPhysicsRequirement,
+             material_requirement_rows()),
+            ('MaterialCoverage', MaterialCoverage, []),
+            # mat-11: pair interactions; modules contribute rows via their seeds.
+            ('MaterialInteraction', MaterialInteraction, []),
             # pspp (pspp-1): evidence vocabulary + book datasets —
             # claims have no seeds (they are earned, never seeded).
             ('EvidenceMethod', EvidenceMethod,
@@ -3089,6 +3183,8 @@ class polariServer(treeObject):
             # before holes — holes reference their pot).
             ('PotDefinition', PotDefinition, SEED_POTS),
             ('PotHole', PotHole, SEED_POT_HOLES),
+            ('PotFlowVariant', PotFlowVariant, SEED_POT_FLOW_VARIANTS),
+            ('PotFlowScenario', PotFlowScenario, SEED_POT_FLOW_SCENARIOS),
             # aqp-2: species vocab before profiles; soils/waters
             # reference profiles.
             ('NutrientSpecies', NutrientSpecies,
@@ -3480,6 +3576,11 @@ class polariServer(treeObject):
           + list(TENSORMATH_SEED_PAIRS or []) + list(TENSORTREE_SEED_PAIRS or []) + list(COMPUTELOD_SEED_PAIRS or []) + list(MATHPROOFS_SEED_PAIRS or []) + list(BOARD_SEED_PAIRS or []) + list(INSTRUMENTS_SEED_PAIRS or []) + list(FIRMWAREFAULTS_SEED_PAIRS or []) + list(CMOD_SEED_PAIRS or []) + list(HAL_SEED_PAIRS or []) \
           + list(HWNOCODE_SEED_PAIRS or []) \
           + list(UNO_CORE_DEMO_SEED_PAIRS or []) \
+          + list(MAGNETICS_SEED_PAIRS or []) \
+          + list(WAXPRINT_CORE_SEED_PAIRS or []) \
+          + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) + list(MECHANICAL_SEED_PAIRS or []) \
+          + (list(SHOPPROFILES_SEED_PAIRS or []) if _module_enabled('shopprofiles') else []) \
+          + (list(SHELVING_SEED_PAIRS or []) if _module_enabled('shelving') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),
               ('SuitePart', SuitePart, SEED_PRINTING_PARTS or []),
@@ -4063,6 +4164,28 @@ class polariServer(treeObject):
                               flush=True)
             except Exception as e:
                 print(f'[AppStoreSeed] failed: {e}', flush=True)
+        # Slicer profiles ride the upsert path: a profile's device and
+        # process settings change with the slicer image, and the insert
+        # pass above never reaches a row that already exists. Only
+        # SlicerProfile: it has is_prior, so a row the owner edited is
+        # left alone. SlicerInstance has no is_prior and would be
+        # overwritten, so it stays insert-only.
+        if _feature_available('kirimoto') and (
+                only_classes is None or 'SlicerProfile' in only_classes):
+            try:
+                from moduleService.seed_upsert import upsert_seed_pairs
+                for r in upsert_seed_pairs(
+                        self.manager,
+                        [pair for pair in (KIRIMOTO_SEED_PAIRS or [])
+                         if pair[0] == 'SlicerProfile'],
+                        tag='SlicerSeed'):
+                    if r.get('inserted') or r.get('updated'):
+                        print(f'[SlicerSeed] {r["class"]}: '
+                              f'+{len(r.get("inserted", []))} '
+                              f'~{len(r.get("updated", []))}',
+                              flush=True)
+            except Exception as e:
+                print(f'[SlicerSeed] failed: {e}', flush=True)
         # nmp-0: nutrition joins the upsert path — the DRI life-stage
         # table added fields to NutrientReference (ear/value_type/
         # life_stage/jurisdiction/edition) and FoodItem (fdc_id/
@@ -4378,6 +4501,7 @@ class polariServer(treeObject):
                 upgrade_material_category_rows,
             )
             upgrade_material_category_rows(self.manager)
+            upgrade_meaning_rows(self.manager)
         except Exception as e:
             print(f'[SeedSimulations] material category pass failed: '
                   f'{e}', flush=True)

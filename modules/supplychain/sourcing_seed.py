@@ -1993,3 +1993,11 @@ SEED_SUPPLY_SOURCES.extend(SEED_MAGNETIC_SOURCES)
 SEED_PRICE_CITATIONS.extend(SEED_MAGNETIC_CITATIONS)
 SEED_PRODUCT_REQUIREMENTS.extend(SEED_MAGNETIC_REQUIREMENTS)
 SEED_PRODUCT_FORMULAS.extend(SEED_MAGNETIC_FORMULAS)
+
+# mech-bom-cost (2026-11-29): the cubby BOM's feedstock and screw prices live in their own file and EXTEND these lists
+# the same way, so the existing seed_pairs wiring carries them with no new import in polariServer.
+from supplychain.mech_parts_sourcing_seed import (  # noqa: E402
+    SEED_MECH_PART_SOURCES, SEED_MECH_PART_CITATIONS,
+)
+SEED_SUPPLY_SOURCES.extend(SEED_MECH_PART_SOURCES)
+SEED_PRICE_CITATIONS.extend(SEED_MECH_PART_CITATIONS)

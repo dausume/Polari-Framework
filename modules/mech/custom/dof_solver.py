@@ -439,6 +439,63 @@ def dof_conflicts(result):
     return out
 
 
+def joint_constraints(assembly, manager):
+    """ADDITIVE helper (cft-4, 2026-11-28; solve_dof is unchanged).
+    Per VALID joint (the joints solve_dof does not list as invalid),
+    the axes it TRANSMITS in its own joint frame, read with the same
+    rules _pair_aggregate counts by:
+      - a full joint transmits complement(free axes);
+      - a point joint transmits complement(free axes), and a 'fixed'
+        point joint (one fastener position) does NOT transmit rz
+        itself — two positions hold rz between them by their shear
+        forces, which an equilibrium solve sees from the geometry;
+      - where _pair_aggregate marks a pair's rz 'friction_held', the
+        pair is listed in `friction` with the fixed point joints
+        that share that one position.
+    -> {ok, dof (the solve_dof result), ground, bodies, instances,
+        joints: [{name, row, kind, instance_a, instance_b, point,
+                  transmits, coupling}],
+        friction: [{instances, joints, axes}]}  (or solve_dof's
+    refusal dict when it refuses)."""
+    dof = solve_dof(assembly, manager)
+    if not dof.get('ok'):
+        return dof
+    a_name = _g(assembly, 'name')
+    insts, joints = _assembly_rows(manager, a_name)
+    by_name = {_g(i, 'name'): i for i in insts}
+    bodies = [n for n, i in by_name.items()
+              if _g(i, 'quantity_role', 'body') != 'fastener']
+    invalid = {i['joint'] for i in dof['invalid_joints']}
+    pairs, out = {}, []
+    for j in joints:
+        if _g(j, 'name') in invalid:
+            continue
+        pairs.setdefault(frozenset((_g(j, 'instance_a'),
+                                    _g(j, 'instance_b'))), []).append(j)
+        free = set(joint_free_axes(j))
+        point = _is_point(j)
+        rm = set(DOF_AXES) - free
+        if point and _g(j, 'kind') == 'fixed':
+            rm.discard('rz')
+        out.append({'name': _g(j, 'name'), 'row': j, 'kind': _g(j, 'kind'),
+                    'instance_a': _g(j, 'instance_a'),
+                    'instance_b': _g(j, 'instance_b'), 'point': point,
+                    'transmits': tuple(a for a in DOF_AXES if a in rm),
+                    'coupling': JOINT_COUPLING.get(_g(j, 'kind'), 0)})
+    friction = []
+    for pair, js in pairs.items():
+        held = _pair_aggregate(js)['friction_held']
+        if held:
+            friction.append({
+                'instances': sorted(pair),
+                'joints': [_g(j, 'name') for j in js
+                           if _is_point(j) and _g(j, 'kind') == 'fixed'],
+                'axes': tuple(a for a in DOF_AXES if a in held)})
+    return {'ok': True, 'dof': dof, 'ground': dof['ground'],
+            'bodies': bodies, 'instances': by_name, 'joints': out,
+            'friction': friction}
+
+
 def solve_dof_by_name(manager, assembly_name):
     asm = named(manager, 'MechAssembly', assembly_name)
     if asm is None:

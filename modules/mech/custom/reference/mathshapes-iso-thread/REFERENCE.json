@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-05T04:04:31.040830+00:00",
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "files": {
+    "COMPARE.json": {
+      "bytes": 2633,
+      "sha256": "b60eedbadc4017c1813d98ceeefcb9a8787487b6139ccc306961466897393588"
+    },
+    "SOURCE.json": {
+      "bytes": 91395,
+      "sha256": "0349fd242ad9fec9da12131a21b2b3bcf4abde24893a955dd21f594a22c3c898"
+    },
+    "metric-thread.FCStd": {
+      "bytes": 2096564,
+      "sha256": "061a39a2353393545df6fea9c5d0d694eb531177dae17066c5b4307b0517b942"
+    },
+    "metric-thread.step": {
+      "bytes": 2051783,
+      "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8"
+    }
+  },
+  "gui_verified": false,
+  "input_sha256": "c30528b77c09de18d29bcd099f88ab1335de6ceb4513c38577de310b34477c1f",
+  "machine": "dausume-DNB20-series",
+  "script_sha256": "307f8ff64c32d7d09f5b18bdca3c16340d520d4233ecdd798b8bb757a592309d",
+  "step_export": {
+    "normalization": "none; writer metadata set before serialization",
+    "per_solid_relative_volume_errors": [
+      0.00011069023824052775
+    ],
+    "products": [
+      "AnchoredOffset:demo-m5-internal-thread"
+    ],
+    "schema": "AP214IS",
+    "scope": "Identified world-space solids; no colors or assembly hierarchy",
+    "sha256": "945ec473c043b287425b6aadcf75bb3d9ddeea805b65af57dd1b2af70bba20c8",
+    "timestamp": "2000-01-01T00:00:00",
+    "units": "mm"
+  },
+  "step_helper_sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
+  "step_normalization": "none",
+  "workbench_commit": "fddd07af422b7d3a69098b32333711c5eeae184c"
+}

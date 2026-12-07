@@ -83,8 +83,9 @@ _bad = {r for rs in PREFERENCE_ROLE_REFS.values() for r in rs
         if r not in ROLE_REQUIREMENTS}
 assert not _bad, f'PREFERENCE_ROLE_REFS names non-composition roles: {_bad}'
 
-#: registry id -> MaterialsScienceMaterial.name where one exists.
-MSCI_REFS = {'stainless_a2_a4': 'stainless-steel'}
+#: registry id -> MaterialsScienceMaterial.name. mat-2: every registry material now has its core row (contributed by
+#: mech.custom.material_core); stainless_a2_a4 points at stainless-304 because its values are 304 annealed.
+from mech.custom.material_core import CORE_NAMES as MSCI_REFS  # noqa: E402
 
 
 def slug(text):

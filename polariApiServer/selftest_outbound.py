@@ -75,6 +75,8 @@ KNOWN_STRAGGLERS = {
         "host-side CLI driving a backend's doors over its URL from outside the process: no manager, no cause; TLS via the shared policy helper",
     'modules/hwnocode/custom/demo_prepare.py':
         "host-side demo setup script against a backend's API from outside the process: no manager, no cause; TLS via the shared policy helper",
+    'tools/mech_reference/grabcad_fetch.py':
+        "host-side developer script (not imported by any backend) fetching reference CAD from grabcad.com with the user's own browser cookie into ~/mech-app/incoming: no manager, no cause (2026-11-29 merge audit; whether it belongs in the framework repo is Dustin's call)",
     'modules/grpcbridge/custom/hosted_proof.py':
         'proof harness dialling a live hosted bridge on purpose (like the dyn proofs)',
     'modules/instruments/custom/scope_engines.py':

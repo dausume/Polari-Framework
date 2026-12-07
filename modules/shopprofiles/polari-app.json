@@ -1,0 +1,77 @@
+{
+ "schema": "polari-app/1",
+ "id": "shopprofiles",
+ "package": "shopprofiles",
+ "title": "Shop profiles (sample tool access)",
+ "description": "OPTIONAL sample data for mech's manufacturing feasibility (DATA_MODEL_ALIGNMENT_PLAN §1a, slice dma-6): the access profiles dustin, starter-voron-0.2 and makerspace-member as AccessProfile + ToolAccess rows, and the Nova Labs makerspace fleet (Prusa MINI / MK3S / MK4S / CORE One / XL, two resin printers, one resin printer with no limits) as ManufacturingCapability + ManufacturingLimit rows with shared-access and the sign-off each machine needs. Every row is one of mech's classes, referenced by name; the Voron and SV08 capabilities come from voron. Owns no classes. Removing it breaks nothing in mech or voron.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "manufacturing",
+   "access",
+   "makerspace",
+   "sample"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [],
+  "basis": [],
+  "seed": [
+   "shopprofiles_seed"
+  ],
+  "selftests": [
+   "shopprofiles_selftest"
+  ],
+  "custom": []
+ },
+ "classes": [],
+ "imports": [
+  [
+   "shopprofiles.shopprofiles_seed",
+   [
+    "SHOPPROFILES_SEED_PAIRS",
+    "SEED_SHOP_CAPABILITIES",
+    "SEED_SHOP_LIMITS",
+    "SEED_SHOP_PROFILES",
+    "SEED_SHOP_TOOL_ACCESS"
+   ]
+  ]
+ ],
+ "seedPairs": "shopprofiles.shopprofiles_seed:SHOPPROFILES_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "shopprofiles_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

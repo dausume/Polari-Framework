@@ -26,7 +26,8 @@ class MechAssembly(treeObject):
         self.name = name
         self.display_name = display_name
         #: ASSEMBLY_KINDS: desk | drawer_cassette | frame |
-        #: clock_movement | printer | generic.
+        #: clock_movement | printer | generic | cubby | shelf_unit |
+        #: cabinet (pfp-1b); anything else becomes generic.
         self.kind = kind if kind in ASSEMBLY_KINDS else 'generic'
         #: The SYSTEM this Solution is bound from: '' = none; later a
         #: MechSystemDefinition row (kind + generator + parameter

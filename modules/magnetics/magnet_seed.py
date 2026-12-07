@@ -1125,3 +1125,11 @@ SEED_MATERIAL_OPTIONS = [
                  '"bio brass".',
     },
 ]
+
+
+# mat-3 (MATERIALS_UNIFICATION_PLAN): every option points at its core material (magnetics.custom.material_core.CORE_NAMES), and
+# records the section condition its values sit under where the core's default state is another contributor's.
+# properties_json above stays the mirror.
+from magnetics.custom.material_core import annotate_options as _annotate_options  # noqa: E402
+
+_annotate_options(SEED_MATERIAL_OPTIONS)

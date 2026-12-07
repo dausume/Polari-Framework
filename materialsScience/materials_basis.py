@@ -140,11 +140,16 @@ class MaterialsScienceMaterial(treeObject):
         # Elemental composition as ChemicalElementDefinition symbols,
         # e.g. '["C", "H", "O"]' — ties into the periodic-table space.
         element_symbols_json: str = '[]',
+        # mat-1: other ids this material is known by (old snake_case mech
+        # ids, opt-* magnetic ids, process-row names) - JSON list. The
+        # material_view engine resolves any of them to this core row.
+        aliases_json: str = '[]',
         provenance_id: str = '',
         notes: str = '',
         manager=None,
     ):
         self.name = name
+        self.aliases_json = aliases_json
         self.display_name = display_name
         self.description = description
         self.material_kind = material_kind

@@ -1,0 +1,45 @@
+{
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "date": "2026-11-04T13:03:32.317247+00:00",
+  "script_sha256": "25edfa97d4665d0e067569fd223a289dd1fe51f9e9036f43dfaca0273ce5a94d",
+  "helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
+  "original": {
+    "reference1_valid": false,
+    "reference2_valid": false,
+    "placement1": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+    "placement2": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]"
+  },
+  "solve_return": 0,
+  "before_save": {
+    "frames": 32,
+    "z_mm": 300.0000000000001,
+    "joint_distance_mm": 0.0,
+    "max_enabled": true,
+    "max_mm": 250.0
+  },
+  "after_restore": {
+    "reference1_valid": true,
+    "reference2_valid": true,
+    "generate_return": 0,
+    "frames": 32,
+    "z_mm": 300.0000000000001,
+    "joint_distance_mm": 0.0,
+    "max_enabled": true,
+    "max_mm": 250.0
+  },
+  "files": {
+    "paired-reference.FCStd": {
+      "sha256": "67d48189acdd7b231ec10f65fa98859761c3115a33e26006592bbdc0a7c57e56",
+      "bytes": 5767
+    }
+  }
+}

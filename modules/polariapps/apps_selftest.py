@@ -74,12 +74,12 @@ if __name__ == '__main__':
               'dmv-policy-analysis', 'electronics', 'engine-cad',
               'engine-msci', 'judicial-lean', 'nutrition-planner',
               'uno_core_demo', 'wax-print-shop'])
-    check('eleven discipline apps seeded (nav-1 + mtg-3 collaboration '
+    check('twelve discipline apps seeded (nav-1 + mtg-3 collaboration '
           '+ ret-1b archipelago + the Hardware App home, 2026-10-11)',
           sorted(s['name'] for s in discipline_apps)
           == ['app-archipelago', 'app-business', 'app-collaboration',
               'app-hardware', 'app-magnetics', 'app-materials-science',
-              'app-mechanical', 'app-policy',
+              'app-mech-assembly', 'app-mechanical', 'app-policy',
               'app-scorecards-data-analysis',
               'app-software-engineering', 'app-topology-network'])
     # ai-4: the two linkage apps ride the CORE seam — an empty
@@ -257,13 +257,13 @@ if __name__ == '__main__':
     reqs = {'composition': ['mathshapes']}
     result = apps_nav(navmgr, feature_check=gate, requires_map=reqs)
     napps = {a['name']: a for a in result['apps']}
-    check('nav payload covers all 21 apps (14 + sep-4 engine '
-          'tiles + ai-4 linkage apps + the Hardware App home + the Electronics bench), gating readable',
+    check('nav payload covers all 22 apps (14 + sep-4 engine '
+          'tiles + ai-4 linkage apps + the Hardware App home + the Electronics bench + Mech / Assembly), gating readable',
           result['ok'] and result['gatingReadable']
-          and len(napps) == 21)
+          and len(napps) == 22)
     check('discipline apps sort before use-case apps',
           [a['discipline'] != '' for a in result['apps']].index(False)
-          == 11)
+          == 12)   # twelve discipline apps since app-mech-assembly
     mag = napps['app-magnetics']
     mag_items = [it for g in mag['nav'] for it in g['items']]
     absent = [it for it in mag_items

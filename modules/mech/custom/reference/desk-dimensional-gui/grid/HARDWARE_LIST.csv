@@ -1,0 +1,5 @@
+variant,quantity,operation_or_basis
+bracket-corner-20,16,source gusseted angle bracket
+tnut-hammer-slot6-M4,32,nominal threaded native geometry
+iso4762-M4x8,32,ISO4762 M4x8
+iso7089-M4,32,ISO7089 M4 blank; machine bore to 4.5 mm (prototype knob)

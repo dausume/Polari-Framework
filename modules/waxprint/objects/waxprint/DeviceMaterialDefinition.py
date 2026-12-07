@@ -34,6 +34,9 @@ class DeviceMaterialDefinition(treeObject):
         surface_note: str = '',
         notes: str = '',
         provenance_id: str = '',
+        # mat-4: the core section condition this row's values sit under ('wax-print'); material_view.value reads it
+        # first and falls back to the material's default state (mat-3 facet_condition).
+        msci_condition: str = '',
         manager=None,
     ):
         self.name = name
@@ -49,3 +52,4 @@ class DeviceMaterialDefinition(treeObject):
         self.surface_note = surface_note
         self.notes = notes
         self.provenance_id = provenance_id
+        self.msci_condition = msci_condition

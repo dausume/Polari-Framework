@@ -1,0 +1,69 @@
+{
+  "isolated_profile_repeats": {
+    "e2020": {
+      "COMPARE.json": {
+        "equal": true,
+        "sha256": [
+          "daa8dcb496427a20b3cb35c174c81d3dc6468de8b5483e6f7f8e6efa90f7aa8c",
+          "daa8dcb496427a20b3cb35c174c81d3dc6468de8b5483e6f7f8e6efa90f7aa8c"
+        ]
+      },
+      "corner-hardware.step": {
+        "equal": true,
+        "sha256": [
+          "740b3523acb6844e708535777c8256a24a70d3e28956365f1d052a72f3e8c318",
+          "740b3523acb6844e708535777c8256a24a70d3e28956365f1d052a72f3e8c318"
+        ]
+      }
+    },
+    "e2020t": {
+      "COMPARE.json": {
+        "equal": true,
+        "sha256": [
+          "1b31d09e7993a286ea3f2cf70c7cf5a1e946aa8a00b4d030f360a825da56ffe4",
+          "1b31d09e7993a286ea3f2cf70c7cf5a1e946aa8a00b4d030f360a825da56ffe4"
+        ]
+      },
+      "corner-hardware.step": {
+        "equal": true,
+        "sha256": [
+          "de8e602c9ae744f63e7586f407c54998e4aa11f9d9cfda2d0c468234fe32cfbc",
+          "de8e602c9ae744f63e7586f407c54998e4aa11f9d9cfda2d0c468234fe32cfbc"
+        ]
+      }
+    },
+    "e2020-hammer": {
+      "COMPARE.json": {
+        "equal": true,
+        "sha256": [
+          "bbd4d3b7c9dd9dbc078133eeb1dee23b1a5331f2e8e718bc1ba36bfa16165aa7",
+          "bbd4d3b7c9dd9dbc078133eeb1dee23b1a5331f2e8e718bc1ba36bfa16165aa7"
+        ]
+      },
+      "corner-hardware.step": {
+        "equal": true,
+        "sha256": [
+          "54faa3afdfc33cd2e2f9981d0703d1f701952e4612284418939298ba3ef915a8",
+          "54faa3afdfc33cd2e2f9981d0703d1f701952e4612284418939298ba3ef915a8"
+        ]
+      }
+    },
+    "e2020-hammer-relieved": {
+      "COMPARE.json": {
+        "equal": true,
+        "sha256": [
+          "ebb29d380800b180df65ee4d8de2e571f022d6d19f63ba58948de04a9c02348e",
+          "ebb29d380800b180df65ee4d8de2e571f022d6d19f63ba58948de04a9c02348e"
+        ]
+      },
+      "corner-hardware.step": {
+        "equal": true,
+        "sha256": [
+          "6884397b9af7b3d1a3961c7a8c16dee53c6f52e5d5bbfe2f21dc5dd103b94368",
+          "6884397b9af7b3d1a3961c7a8c16dee53c6f52e5d5bbfe2f21dc5dd103b94368"
+        ]
+      }
+    }
+  },
+  "gui_verified": false
+}

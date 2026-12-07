@@ -1,0 +1,95 @@
+{
+  "catalogue_L500": {
+    "analytic_removed_mm3": 1000.0,
+    "bbox_mm": [
+      20.0,
+      20.0,
+      500.0
+    ],
+    "length_mm": 500.0,
+    "raw_volume_mm3": 86455.03979221132,
+    "recess_depth_mm": 0.5,
+    "recess_width_mm": 7.2,
+    "recessed_volume_mm3": 85455.03979221133,
+    "removed_volume_mm3": 999.9999999999854,
+    "tolerance_mm3": 1e-06,
+    "verdict": "match"
+  },
+  "default": {
+    "analytic_removed_mm3": 600.0,
+    "bbox_mm": [
+      20.0,
+      20.0,
+      300.0
+    ],
+    "length_mm": 300.0,
+    "raw_volume_mm3": 51873.02387532676,
+    "recess_depth_mm": 0.5,
+    "recess_width_mm": 7.2,
+    "recessed_volume_mm3": 51273.02387532679,
+    "removed_volume_mm3": 599.9999999999709,
+    "tolerance_mm3": 1e-06,
+    "verdict": "match"
+  },
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "gui_verified": false,
+  "half_depth_control": {
+    "analytic_removed_mm3": 300.0,
+    "bbox_mm": [
+      20.0,
+      20.0,
+      300.0
+    ],
+    "length_mm": 300.0,
+    "raw_volume_mm3": 51873.02387532676,
+    "recess_depth_mm": 0.25,
+    "recess_width_mm": 7.2,
+    "recessed_volume_mm3": 51573.02387532679,
+    "removed_volume_mm3": 299.9999999999709,
+    "tolerance_mm3": 1e-06,
+    "verdict": "match"
+  },
+  "restore_volume_delta_mm3": 0.0,
+  "restored": {
+    "analytic_removed_mm3": 600.0,
+    "bbox_mm": [
+      20.0,
+      20.0,
+      300.0
+    ],
+    "length_mm": 300.0,
+    "raw_volume_mm3": 51873.02387532676,
+    "recess_depth_mm": 0.5,
+    "recess_width_mm": 7.2,
+    "recessed_volume_mm3": 51273.02387532679,
+    "removed_volume_mm3": 599.9999999999709,
+    "tolerance_mm3": 1e-06,
+    "verdict": "match"
+  },
+  "scope": "Source-derived native E2020t positive-square core, circular bore and face recesses; independent OpenSCAD/workbench equivalence remains unverified",
+  "step_reimport_valid": true,
+  "step_solids": 4,
+  "unrecessed_controls": {
+    "E2020": {
+      "current_volume_mm3": 57574.375814768515,
+      "previous_volume_mm3": 57574.375814768515,
+      "tolerance_mm3": 1e-07,
+      "verdict": "match"
+    },
+    "E2040": {
+      "current_volume_mm3": 103200.38638315549,
+      "previous_volume_mm3": 103200.38638315549,
+      "tolerance_mm3": 1e-07,
+      "verdict": "match"
+    }
+  }
+}

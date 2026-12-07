@@ -13,7 +13,7 @@ VORON_GUEST_IMAGE = 'debian-12-genericcloud-amd64.qcow2'
 
 SEED_PRINTERS = [{
     'name': 'voron-2.4-350', 'title': 'Voron 2.4 350 (sim)', 'model': 'voron-2.4', 'kinematics': 'corexy',
-    'bed_x_mm': 350, 'bed_y_mm': 350, 'bed_z_mm': 340, 'mode': 'sim', 'hardware_app': 'voron-printer',
+    'bed_x_mm': 350, 'bed_y_mm': 350, 'bed_z_mm': 310, 'mode': 'sim', 'hardware_app': 'voron-printer',   # Z 310: Dustin 2026-11-28 ("I believe 310"), matching the maker reference config Z position_max; was 340 (uncited)
     'toolhead': 'stealthburner', 'extruder': 'clockwork2', 'probe': 'tap', 'max_velocity': 300, 'max_accel': 3000,
     'macros_profile': 'voron-standard',
     'notes': 'seeded in mode sim on purpose: no printer is measured yet, so the stack (Klipper + Moonraker + Mainsail + '
@@ -52,7 +52,14 @@ SEED_VORON_CATALOG = [{
     'source_ref': 'hardwareapps:voron-printer', 'requires_tier': 'hardware', 'guest_kind': 'debian',
     'vm_image_ref': VORON_GUEST_IMAGE, 'memory_mb': 2048, 'vcpus': 2, 'published': True}]
 
+# dma-6 / vtw-0: the Voron 0.2 printer row (mode sim; no boards seeded for it yet) and the Voron machines as mech
+# ManufacturingCapability / ManufacturingLimit rows, referenced BY NAME (voron imports nothing from mech; the two
+# pairs are skipped by the seed pass when mech is not loaded). See voron_capability_seed.
+from voron.voron_capability_seed import SEED_VORON_0_PRINTER, voron_capability_seed_pairs  # noqa: E402
+SEED_PRINTERS.append(SEED_VORON_0_PRINTER)
+
 VORON_SEED_PAIRS = [('PrinterDefinition', PrinterDefinition, SEED_PRINTERS),
                     ('PrinterBoard', PrinterBoard, SEED_PRINTER_BOARDS),
-                    ('PrinterState', PrinterState, [])]
-VORON_CLASSES = [cls for _, cls, _ in VORON_SEED_PAIRS]
+                    ('PrinterState', PrinterState, [])] + voron_capability_seed_pairs()
+#: voron's OWN row classes (the capability pairs above are mech's classes, by name)
+VORON_CLASSES = [PrinterDefinition, PrinterBoard, PrinterState]

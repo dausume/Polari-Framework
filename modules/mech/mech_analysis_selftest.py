@@ -52,10 +52,33 @@ check('9 solutions seeded, each DirectInvocation → AnalysisCall → ReturnValu
     [s['stateClass'] for s in __import__('json').loads(sol['definition'])['stateInstances']]
     == ['DirectInvocation', 'AnalysisCall', 'ReturnValue'] for sol in SEED_MECH_SOLUTIONS))
 
+print('== composition splice through the manifest seed path ==')
+import json
+nodes = mgr.objectTables['CompositionNode']
+components = mgr.objectTables['PartComponentDefinition']
+interfaces = mgr.objectTables['InterfaceDefinition']
+check('all fixture assembly node references resolve through mech_seed_pairs',
+      all(a.node_ref in nodes for a in mgr.objectTables['MechAssembly'].values()))
+check('fixture BOM totals are 11, 2 and 5 physical instances',
+      [sum(m['quantity'] for m in json.loads(nodes[n].members_json))
+       for n in ('node-mfx-1', 'node-mfx-2', 'node-mfx-3')] == [11, 2, 5])
+check('all BOM members and instance component references resolve',
+      all(m['ref'] in components for n in nodes.values() for m in json.loads(n.members_json))
+      and all(i.component_ref in components for i in mgr.objectTables['MechPartInstance'].values()))
+check('all joint interface references resolve, including drawer slider tz',
+      all(j.interface_ref in interfaces for j in mgr.objectTables['MechJoint'].values())
+      and set(json.loads(interfaces['if-mfx-3-slide'].dof_removed_json)) == {'tx', 'ty', 'rx', 'ry', 'rz'})
+
 print('== catalogue ==')
 fam = call_analysis(mgr, 'mech-catalogue-family', {})
-check('family list: 25 families, 401 variants', fam['ok'] and fam['count'] == 25
-      and sum(f['variant_count'] for f in fam['families']) == 401, str(fam.get('count')))
+# dma-2 seeds the corner cube: 25 catalogue families + 1 (tslot-corner-cube) = 26; 403 variants + 9 cube sizes = 412
+# the three-way cube adds 1 family (tslot-corner-cube-3way) and 2 variants (2020, 3030): 26 + 1 = 27, 412 + 2 = 414
+# Gridfinity in shelf spaces (mech_gridfinity_seed) adds 2 generated families (gridfinity-bin-gen,
+# gridfinity-baseplate-gen) and no seeded variant (the variants are written when a bin / plate is generated)
+check('family list: 25 + 1 corner cube + 1 three-way cube + 2 Gridfinity generated = 29 families, 403 + 9 + 2 = 414 '
+      'variants',
+      fam['ok'] and fam['count'] == 25 + 1 + 1 + 2
+      and sum(f['variant_count'] for f in fam['families']) == 403 + 9 + 2, str(fam.get('count')))
 check('provenance stamped under _analysis', fam['_analysis']['name'] == 'mech-catalogue-family')
 var = call_analysis(mgr, 'mech-catalogue-variant', {'variant': 'iso4762-M5x10'})
 check('iso4762-M5x10: head Ø 8.5, k 5, 2 features', var['ok'] and var['variant']['dims_json']['dk_max'] == 8.5
@@ -81,7 +104,8 @@ check('mfx-1 mobility 0, nothing under-constrained', d1['ok'] and d1['assembly_m
 d3 = call_analysis(mgr, 'mech-assembly-dof', {'assembly': 'mfx-3-drawer-cassette'})
 check('mfx-3 mobility 1 (the drawer along tz)', d3['ok'] and d3['assembly_mobility'] == 1, str(d3.get('assembly_mobility')))
 c1 = call_analysis(mgr, 'mech-assembly-check', {'assembly': 'mfx-1'})
-check('mfx-1 fit checks: no conflicts against the real catalogue', c1['ok'] and c1['conflict_count'] == 0,
+check('mfx-1 named analysis exposes four fastening and four profile conflicts', c1['ok'] and c1['conflict_count'] == 8 and all(c['kind'] == 'wrong_pairing' for c in c1['conflicts'])
+      and sum(json.loads(c['detail_json']).get('axis') == 'source_profile' for c in c1['conflicts']) == 4,
       str([c['kind'] for c in c1.get('conflicts', [])]))
 c3 = call_analysis(mgr, 'mech-assembly-check', {'assembly': 'mfx-3-drawer-cassette'})
 check('mfx-3 fit checks: no conflicts', c3['ok'] and c3['conflict_count'] == 0, str([c['kind'] for c in c3.get('conflicts', [])]))

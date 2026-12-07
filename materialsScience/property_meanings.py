@@ -45,6 +45,14 @@ class MaterialPropertyMeaning(treeObject):
         aliases_json: str = '[]',
         # Scale levels where the property typically appears (JSON list).
         scale_levels_json: str = '[]',
+        # mat-0 (one material model): the MaterialSection this property
+        # belongs to (material_vocabulary.SECTIONS), its canonical unit,
+        # whether its values carry a direction, and each other spelling
+        # with its factor to the canonical unit ({"yield_mpa": 1e6}).
+        section: str = '',
+        canonical_unit: str = '',
+        directional: str = 'no',
+        unit_aliases_json: str = '{}',
         provenance_id: str = '',
         notes: str = '',
         manager=None,
@@ -56,6 +64,10 @@ class MaterialPropertyMeaning(treeObject):
         self.scenario_context = scenario_context
         self.aliases_json = aliases_json
         self.scale_levels_json = scale_levels_json
+        self.section = section
+        self.canonical_unit = canonical_unit
+        self.directional = directional
+        self.unit_aliases_json = unit_aliases_json
         self.provenance_id = provenance_id
         self.notes = notes
 

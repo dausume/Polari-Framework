@@ -93,8 +93,8 @@ def feats_of(vname):
 
 
 print('== suite: what was seeded (counts stated, not assumed) ==')
-check('21 dimension sources, 25 families, 401 variants, 1277 features',
-      (len(SRC), len(FAM), len(VAR), len(FEAT)) == (21, 25, 401, 1277),
+check('21 dimension sources, 25 families, 403 variants, 1293 features',
+      (len(SRC), len(FAM), len(VAR), len(FEAT)) == (21, 25, 403, 1293),
       extra=str((len(SRC), len(FAM), len(VAR), len(FEAT))))
 CONTRACT = ['iso4762', 'iso7380-1', 'iso10642', 'iso4026', 'iso4032',
             'iso4035', 'iso7089', 'iso7093', 'din508', 'tnut-sliding',
@@ -178,14 +178,42 @@ check('slot keys follow the series: 3030 -> slot-B8/30, 4040 -> slot-B10/40, 151
       and {f.key for f in feats_of('extrusion-4040-L300') if f.kind == 'slot'} == {'slot-B10/40'}
       and {f.key for f in feats_of('extrusion-1515-L300') if f.kind == 'slot'} == {'slot-B6/15'})
 lr = J(FAM['extrusion'], 'length_rule_json')
-check('length rule continuous 100..1000 step 100; only L300 and L500 seeded (8 sizes x 2 = 16)',
+check('length rule continuous 100..1000 step 100; only L300 and L500 seeded (9 profiles x 2 = 18)',
       lr == {'kind': 'continuous', 'min': 100, 'max': 1000, 'step': 100, 'notes': lr.get('notes')}
       and sorted({v.length_mm for v in variants_of('extrusion')}) == [300, 500]
-      and len(variants_of('extrusion')) == 16)
+      and len(variants_of('extrusion')) == 18)
+check('E2020t retains its distinct 6.2 opening, 11 channel, 1.8 lip, 1.5 spar and 7.2x0.5 recess',
+      all(e['2020t'][k]==v for k,v in {'cw':6.2,'cwi':11,'t':1.8,'st':1.5,'recess':7.2,'recess_depth':.5,'d1':-5}.items()))
+check('2020 and 2020t remain distinct source-profile choices at both cut lengths',
+      'source_profile' in J(FAM['extrusion'],'variant_axes_json')
+      and all(J(VAR['extrusion-'+size+'-L'+str(length)],'axis_values_json')['source_profile']=='E'+size
+              for size in ['2020','2020t'] for length in [300,500]))
+check('E2020t remains a coarse B6/20 lookup, with its exact opening retained in feature dimensions',
+      all(f.key=='slot-B6/20' and J(f,'dims_json')['opening']==6.2
+          for f in feats_of('extrusion-2020t-L300') if f.kind=='slot'))
 check('the 2020 centre bore is a bore-4.2 socket at both ends, noted as the M5 tap drill',
       FEAT['extrusion-2020-L300:bore:0:end0'].key == 'bore-4.2'
       and 'M5' in FEAT['extrusion-2020-L300:bore:0:end0'].notes
       and FEAT['extrusion-2020-L300:bore:0:endL'].role == 'socket')
+
+print('== suite: source angle-bracket capsule frames ==')
+from mech.custom.fit_checks import variant_params
+for series, diam in [(20, 4.4), (40, 8.4)]:
+    name = 'bracket-corner-%d' % series
+    check('%s preserves source clearance and 3 mm capsule travel' % name,
+          J(VAR[name], 'dims_json')['hole_d'] == diam
+          and variant_params(VAR[name])['hole_d'] == diam
+          and all(J(FEAT[name+':hole:'+str(i)], 'dims_json')['d'] == diam
+                  and J(FEAT[name+':hole:'+str(i)], 'dims_json')['slot_travel_mm'] == 3 for i in [0, 1]))
+    check('%s entry frames point through the X/Y flanges with width along Z' % name,
+          J(FEAT[name+':hole:0'], 'origin_json') == [2, 19.5, 0]
+          and J(FEAT[name+':hole:0'], 'axis_json') == [-1, 0, 0]
+          and J(FEAT[name+':hole:1'], 'origin_json') == [19.5, 2, 0]
+          and J(FEAT[name+':hole:1'], 'axis_json') == [0, -1, 0]
+          and J(FEAT[name+':face:0'], 'axis_json') == [-1, 0, 0]
+          and J(FEAT[name+':face:1'], 'axis_json') == [0, -1, 0])
+check('missing clearance stays unknown rather than inventing nominal diameter plus 0.5',
+      'hole_d' not in variant_params(types.SimpleNamespace(axis_values_json='{}', dims_json='{"screw_d":4,"P":0.7}')))
 
 print('== suite: the T-nut / slot / screw lookup (plan §3.2 example) ==')
 r1 = check_pairing(mgr, 'tnut-sliding-slot6-M5', 'slot', 'extrusion-2020-L300', 'slot:+x:0')
@@ -226,8 +254,14 @@ check('features_compatible is symmetric and ROLE_PAIRS has the five pairs of the
 check('the inner bracket rides two slot-B6/20 channels and takes M4 screws; the washer '
       'socket takes the M5 screw male',
       {f.key for f in feats_of('bracket-inner-20') if f.kind == 'slot'} == {'slot-B6/20'}
-      and {f.key for f in feats_of('bracket-inner-20') if f.kind == 'bore'} == {'M4x0.7'}
+      and {f.key for f in feats_of('bracket-inner-20') if f.kind == 'thread' and f.role == 'female'} == {'M4x0.7'}
       and check_pairing(mgr, 'iso7089-M5', 'bore', 'iso4762-M5x10', 'thread')['ok'])
+
+check('pinned inner-bracket pilots are 3.3/5 mm and M5 cannot pair with its M4 thread',
+      J(FEAT['bracket-inner-20:hole:0'], 'dims_json')['pilot_d'] == 3.3
+      and J(FEAT['bracket-inner-40:hole:0'], 'dims_json')['pilot_d'] == 5
+      and check_pairing(mgr, 'bracket-inner-20', 'hole:0', 'iso4026-M4x6', 'thread')['ok']
+      and not check_pairing(mgr, 'bracket-inner-20', 'hole:0', 'iso4026-M5x6', 'thread')['ok'])
 
 print('== suite: thread engagement knobs (hand-computed) ==')
 check('knobs are the plan\'s: steel 1.0 d, aluminium 2.0 d, plastic 2.5 d',
@@ -268,6 +302,19 @@ check('the lid is hand-derived and says so: knob basis on its features, a note o
       all(f.basis == 'knob' for f in feats_of('gridfinity-lid-2x2'))
       and 'hand-derived' in VAR['gridfinity-lid-2x2'].notes
       and 'HAND-DERIVED' in FAM['gridfinity-lid'].notes)
+
+_gf_mit = ('https://github.com/kennetek/gridfinity-rebuilt-openscad/blob/'
+           '910e22d8607fd7f5f51ad5e5cbc5287a76810bfd/src/core/standard.scad')
+check('re-pointed 2026-11-29: the three mxc-1 Gridfinity families name the MIT standard.scad at 910e22d as their '
+      'standard URL, no row or source cites the gridfinity.xyz page (CC BY-NC-SA drawing) as a source, and the old '
+      'baseplate\'s 4.75 is described as the bin foot height (BASE_PROFILE_HEIGHT), not the MIT plate height 5',
+      all(FAM[k].standard_url == _gf_mit and 'MIT' in FAM[k].standard
+          for k in ('gridfinity-bin', 'gridfinity-baseplate', 'gridfinity-lid'))
+      and not any('gridfinity.xyz' in str(getattr(r, 'standard_url', '')) or 'gridfinity.xyz' in str(getattr(r, 'url', ''))
+                  for r in list(FAM.values()) + list(SRC.values()))
+      and 'not cited' in SRC['gridfinity-rebuilt:standard.scad'].license_statement
+      and J(VAR['gridfinity-baseplate-2x2'], 'dims_json')['thickness'] == 4.75
+      and 'BASE_PROFILE_HEIGHT' in FAM['gridfinity-baseplate'].notes and 'BASEPLATE_HEIGHT' in FAM['gridfinity-baseplate'].notes)
 
 print('== suite: bearings, rods, rails, belts, slides ==')
 check('bearing-ball-608: id 8 / od 22 / w 7; its bore-8H7 socket takes the rod-8 shaft male, '

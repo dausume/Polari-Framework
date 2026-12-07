@@ -26,6 +26,7 @@ from mech.objects.motion._shared import (  # noqa: F401
     CHECK_KINDS, DRIVE_KINDS, ENGINE_KINDS, LOAD_KINDS, MOTION_SIM_DEF,
     RUNNING_GEAR, SIGNALS,
 )
+from mech.objects.motion._shared import DRIVE_SOURCES, GHOST_LABEL  # noqa: F401  (dma-7)
 from mech.objects.motion.MechLoadCase import MechLoadCase  # noqa: F401
 from mech.objects.motion.MechMotionCase import MechMotionCase  # noqa: F401
 from mech.objects.motion.MechMotionRun import MechMotionRun  # noqa: F401

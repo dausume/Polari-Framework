@@ -1,0 +1,74 @@
+{
+  "bore_volume_mm3": 536.8902036642392,
+  "diameter": "M5",
+  "dimension_table": {
+    "P": 0.8,
+    "tunEx": 510.0,
+    "tunIn": 510.0
+  },
+  "engine_version": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "full_tap_volume_mm3": 644.7950283164027,
+  "groove_volume_mm3": 107.90398071217999,
+  "gui_verified": false,
+  "length_mm": 40.0,
+  "major_diameter_mm": {
+    "freecad": 5.057803321477744,
+    "polari": 5.0
+  },
+  "minor_diameter_mm": {
+    "freecad": 4.133972946409463,
+    "polari": 4.134
+  },
+  "pitch_mm": {
+    "freecad_max": 0.7999988361383219,
+    "freecad_min": 0.7999988180670385,
+    "intervals": 47,
+    "polari": 0.8
+  },
+  "profile_reason": "MathShapes uses a rectangular radial band with constant axial duty. The workbench metric tap uses sloping flanks and a rounded tip extending beyond nominal major radius; those are different fields. Grid sampling adds a separate discretization error.",
+  "removed_volume_comparisons": [
+    {
+      "freecad_mm3": 107.90398071217999,
+      "grid": 48,
+      "method": "grid-sample (N=48); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "polari_mm3": 111.1111111111111,
+      "relative_error": 0.02972207677384694,
+      "tolerance_relative": 0.02,
+      "verdict": "diverges"
+    },
+    {
+      "freecad_mm3": 107.90398071217999,
+      "grid": 64,
+      "method": "grid-sample (N=64); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "polari_mm3": 132.8125,
+      "relative_error": 0.23083966989373905,
+      "tolerance_relative": 0.02,
+      "verdict": "diverges"
+    },
+    {
+      "freecad_mm3": 107.90398071217999,
+      "grid": 80,
+      "method": "grid-sample (N=80); volume = inside cells \u00d7 cell volume \u2014 a discretisation, not a closed form",
+      "polari_mm3": 135.00000000000003,
+      "relative_error": 0.2511123232802244,
+      "tolerance_relative": 0.02,
+      "verdict": "diverges"
+    }
+  ],
+  "restore_volume_delta_mm3": 1.1368683772161603e-13,
+  "source_geometry": "screw_maker.py CreateInnerThreadCutter and FsFunctions/FSmakeScrewTap.py; measured as implemented, not ISO gauge certification",
+  "step_reimport_relative_error": 0.00011069023824052775,
+  "step_reimport_tolerance_basis": "knob: 0.1% round-trip volume check, separate from the handoff 2% field comparison",
+  "step_reimport_tolerance_relative": 0.001,
+  "step_reimport_volume_delta_mm3": 0.011943917332132514,
+  "workbench_type": "ScrewTap"
+}

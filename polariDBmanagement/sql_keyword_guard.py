@@ -127,7 +127,9 @@ def broken():
         return list(_BROKEN)
 
 
-_CONSTRAINT = re.compile(r'(?i)^(PRIMARY\s+KEY|UNIQUE|FOREIGN\s+KEY|CHECK)\s*\(|^CONSTRAINT\s')
+# 'CONSTRAINT <name> PRIMARY KEY|UNIQUE|CHECK|FOREIGN KEY ...' by its shape too: a column named constraint ('constraint TEXT', shelving's
+# ShelvingScenario.constraint) is a column, not a named table constraint (2026-11-29 merge audit)
+_CONSTRAINT = re.compile(r'(?i)^(PRIMARY\s+KEY|UNIQUE|FOREIGN\s+KEY|CHECK)\s*\(|^CONSTRAINT\s+\S+\s+(PRIMARY\s+KEY|UNIQUE|FOREIGN\s+KEY|CHECK)\b')
 
 
 def is_table_constraint(row):

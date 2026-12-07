@@ -29,7 +29,7 @@ import json
 from materialsScience.engines import dft_engine, fem_engine
 from materialsScience.engines import lattice_dynamics_engine
 from materialsScience.engines import md_engine, meso_engine
-from materialsScience.engines import transport_engine
+from materialsScience.engines import transport_engine, elasticity_model
 
 
 def _permeability_from_conductivity(result):
@@ -55,6 +55,7 @@ def _permeability_from_conductivity(result):
 
 #: registry key -> callable(dict inputs) -> result dict with 'ok'
 ENGINE_REGISTRY = {
+    'fem.elasticity-2d': elasticity_model.run,
     'fem.conduction': lambda inputs: fem_engine.solve_steady_conduction(
         thermal_conductivity=float(inputs.get('thermalConductivity', 0.0)),
         heat_source=float(inputs.get('heatSource', 1.0)),

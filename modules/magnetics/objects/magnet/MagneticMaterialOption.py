@@ -19,7 +19,7 @@ class MagneticMaterialOption(treeObject):
                  forms_json='[]', properties_json='{}',
                  role_overrides_json='{}', is_reference_only=False,
                  is_prior=True, provenance_id='', notes='',
-                 manager=None):
+                 msci_condition='', manager=None):
         self.name = name
         self.display_name = display_name
         self.family = (family if family in OPTION_FAMILIES
@@ -35,6 +35,11 @@ class MagneticMaterialOption(treeObject):
         #: mu_eff etc. REFERENCE the msci row, values here carry
         #: their own provenance tags.
         self.msci_material_ref = msci_material_ref
+        #: mat-3: the MaterialSection condition this option's values
+        #: sit under in the core ('' = the default state). Set when
+        #: the core's default state is another contributor's (it is
+        #: the option id then); material_view reads it first.
+        self.msci_condition = msci_condition
         #: MagneticPowderDefinition.name when this option IS a powder.
         self.powder_ref = powder_ref
         self.forms_json = forms_json

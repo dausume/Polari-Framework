@@ -28,6 +28,7 @@
     "modules": [
       "hardwareapps",
       "islemesh",
+      "kirimoto",
       "suiteapps"
     ],
     "libraries": [],
@@ -55,11 +56,17 @@
     ],
     "selftests": [
       "pipeline_selftest",
-      "printing_suite_selftest"
+      "printing_suite_selftest",
+      "material_ref_selftest",
+      "gcode_reader_selftest",
+      "slicers_selftest"
     ],
     "custom": [
       "custom/adapters",
-      "custom/pipeline"
+      "custom/pipeline",
+      "custom/material_ref",
+      "custom/gcode_reader",
+      "custom/slicers"
     ]
   },
   "classes": [
@@ -107,7 +114,10 @@
   "initialData": false,
   "selftests": [
     "pipeline_selftest",
-    "printing_suite_selftest"
+    "printing_suite_selftest",
+    "material_ref_selftest",
+    "gcode_reader_selftest",
+    "slicers_selftest"
   ],
   "security": {
     "profile": "web-app",

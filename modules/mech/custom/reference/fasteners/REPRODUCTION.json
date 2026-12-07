@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-04T14:10:26.067113+00:00",
+  "clean_profile_repeat": {
+    "fasteners.step": {
+      "equal": true,
+      "sha256": [
+        "b712668fc728d298261240aea43190d92297ad5bdf1d08bcfb751fec379184bf",
+        "b712668fc728d298261240aea43190d92297ad5bdf1d08bcfb751fec379184bf"
+      ]
+    },
+    "COMPARE.json": {
+      "equal": true,
+      "sha256": [
+        "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30",
+        "acab5c3f128aec85fc16d4e43e4451d23f339efc74c6bdc7a8721d284a421e30"
+      ]
+    }
+  },
+  "gui_verified": false,
+  "native_mfx1_screws_saved_reopened_and_edited": {
+    "passed": true,
+    "shank_length_mm": 12,
+    "overall_height_mm": 16,
+    "count": 4,
+    "sketches_fully_constrained": true
+  },
+  "note": "Native screw geometry passes the 1% smooth-WB volume gate, but mfx-1 STEP byte gate is still open: sketch/Boolean numerical residue varies around 1e-16 mm and 1e-32 direction components. Geometry text was not rounded to mask it. COMPARE is identical."
+}
