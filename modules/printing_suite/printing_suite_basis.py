@@ -71,6 +71,13 @@ SEED_PRINT_PROFILES = [{'name': 'pla-generic@voron-2.4-350', 'material': 'PLA (g
                         'nozzle_mm': 0.4, 'layer_mm': 0.2, 'nozzle_temp_c': 210.0, 'bed_temp_c': 60.0, 'speed_mm_s': 150.0, 'retraction_mm': 0.5,
                         'fan_pct': 100.0, 'infill_pct': 20.0, 'provenance': 'vendor datasheet range (cited); replace with derived values from Material rows',
                         'notes': 'the one example profile; sim-mode printer accepts it without moving'}]
+#: PLA through PrusaSlicer: every number 0 = "leave what the slicer's own preset for this printer and filament says"
+#: (the presets are the maker's; the SlicerProfile <printer>@prusaslicer names them). Change a number to override it.
+SEED_PRINT_PROFILES += [{'name': 'pla-prusaslicer@%s' % printer, 'material': 'PLA (generic)', 'printer': printer, 'slicer': 'prusaslicer',
+                         'nozzle_mm': 0.4, 'layer_mm': 0.2, 'nozzle_temp_c': 0.0, 'bed_temp_c': 0.0, 'speed_mm_s': 0.0, 'retraction_mm': 0.0,
+                         'fan_pct': 0.0, 'infill_pct': 0.0, 'provenance': 'the slicer\'s own preset for this printer and filament (PrusaSlicer vendor bundle); only the layer height is set here',
+                         'notes': 'temperatures, speeds, retraction, fan and infill come from the preset the SlicerProfile names'}
+                        for printer in ('voron-2.4-350', 'prusa-mk3s', 'prusa-mini', 'prusa-mk4s', 'prusa-core-one')]
 
 PRINTING_SUITE_SEED_PAIRS = [('MaterialLot', MaterialLot, []), ('PrintProfile', PrintProfile, SEED_PRINT_PROFILES),
                              ('SliceJob', SliceJob, []), ('GcodeArtifact', GcodeArtifact, []), ('PrintJob', PrintJob, []),

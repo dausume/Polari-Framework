@@ -135,7 +135,7 @@ FEATURE_REQUIRES = {
     'hwmap': ('hardwareapps', 'islemesh'),
     'voron': ('hardwareapps', 'islemesh'),
     'suiteapps': ('islemesh',),
-    'printing_suite': ('suiteapps', 'hardwareapps', 'islemesh'),
+    'printing_suite': ('suiteapps', 'hardwareapps', 'islemesh', 'kirimoto'),
     'kirimoto': ('islemesh',),
     'printcam': ('hardwareapps', 'voron', 'islemesh'),
 }

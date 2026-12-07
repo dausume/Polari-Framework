@@ -4164,6 +4164,28 @@ class polariServer(treeObject):
                               flush=True)
             except Exception as e:
                 print(f'[AppStoreSeed] failed: {e}', flush=True)
+        # Slicer profiles ride the upsert path: a profile's device and
+        # process settings change with the slicer image, and the insert
+        # pass above never reaches a row that already exists. Only
+        # SlicerProfile: it has is_prior, so a row the owner edited is
+        # left alone. SlicerInstance has no is_prior and would be
+        # overwritten, so it stays insert-only.
+        if _feature_available('kirimoto') and (
+                only_classes is None or 'SlicerProfile' in only_classes):
+            try:
+                from moduleService.seed_upsert import upsert_seed_pairs
+                for r in upsert_seed_pairs(
+                        self.manager,
+                        [pair for pair in (KIRIMOTO_SEED_PAIRS or [])
+                         if pair[0] == 'SlicerProfile'],
+                        tag='SlicerSeed'):
+                    if r.get('inserted') or r.get('updated'):
+                        print(f'[SlicerSeed] {r["class"]}: '
+                              f'+{len(r.get("inserted", []))} '
+                              f'~{len(r.get("updated", []))}',
+                              flush=True)
+            except Exception as e:
+                print(f'[SlicerSeed] failed: {e}', flush=True)
         # nmp-0: nutrition joins the upsert path — the DRI life-stage
         # table added fields to NutrientReference (ear/value_type/
         # life_stage/jurisdiction/edition) and FoodItem (fdc_id/

@@ -5,15 +5,14 @@ The REAL adapters the API hands the pipeline (each refuses by returning
 None / '' when its dependency is absent): the casting planner, mathshapes
 shape export, an artifact cache (MinIO through mathshapes' cad_minio when
 configured, else a local directory under the instance's data dir), the
-Kiri:Moto CLI in the built container (docker on the host — so on a bare
+slicers (Kiri:Moto and PrusaSlicer, each in its own throwaway container —
+printing_suite.custom.slicers; needs docker on the host, so on a bare
 container instance this adapter is absent and the slice step refuses),
 and Moonraker's upload API on the printer guest.
 """
 import hashlib
 import json
 import os
-import subprocess
-import tempfile
 import urllib.request
 import uuid
 
@@ -77,42 +76,26 @@ def build(manager):
         return b''
     ctx['cache_put'] = cache_put
     ctx['cache_get'] = cache_get
-    if _docker_image_present():
-        ctx['slice_stl'] = slice_with_kirimoto
+    if _slicers_present():
+        ctx['slice_stl'] = slice_model
     ctx['printer_url'] = lambda printer: printer_url(ctx, printer)
     ctx['moonraker_upload'] = moonraker_upload
     return ctx
 
 
-def _docker_image_present():
+def _slicers_present():
+    """True when at least one slicer image is on this host (docker absent → False)."""
     try:
-        from kirimoto.kirimoto_basis import KIRIMOTO_IMAGE
-        r = subprocess.run(['docker', 'image', 'inspect', KIRIMOTO_IMAGE], capture_output=True, text=True, timeout=10)
-        return r.returncode == 0
+        from printing_suite.custom import slicers
+        return any(slicers.ready().values())
     except Exception:  # noqa: BLE001
         return False
 
 
-def slice_with_kirimoto(stl_bytes, profile, slicer_profile):
-    """Run Kiri:Moto's CLI (src/kiri/run/cli.js) in the built container with a
-    device + process JSON derived from the profiles. Returns gcode bytes."""
-    from kirimoto.kirimoto_basis import KIRIMOTO_IMAGE
-    work = tempfile.mkdtemp(prefix='kiri-')
-    open(os.path.join(work, 'model.stl'), 'wb').write(stl_bytes)
-    device = {'bedWidth': slicer_profile.get('bed_x_mm', 350), 'bedDepth': slicer_profile.get('bed_y_mm', 350), 'maxHeight': slicer_profile.get('bed_z_mm', 340),
-              'extruders': [{'extNozzle': profile.get('nozzle_mm', 0.4), 'extFilament': 1.75}], 'gcodeFlavor': slicer_profile.get('gcode_flavor', 'klipper')}
-    process = {'sliceHeight': profile.get('layer_mm', 0.2), 'sliceShells': 3, 'sliceFillSparse': (profile.get('infill_pct', 20) or 20) / 100.0,
-               'outputTemp': profile.get('nozzle_temp_c', 210), 'outputBedTemp': profile.get('bed_temp_c', 60), 'outputFeedrate': profile.get('speed_mm_s', 150),
-               'outputRetractDist': profile.get('retraction_mm', 0.5), 'outputCoolingFan': profile.get('fan_pct', 100)}
-    json.dump(device, open(os.path.join(work, 'device.json'), 'w'))
-    json.dump(process, open(os.path.join(work, 'process.json'), 'w'))
-    cmd = ['docker', 'run', '--rm', '-v', work + ':/work', KIRIMOTO_IMAGE, 'node', 'src/kiri/run/cli.js',
-           '--dir=/grid', '--model=/work/model.stl', '--device=/work/device.json', '--process=/work/process.json', '--output=/work/out.gcode']
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
-    out = os.path.join(work, 'out.gcode')
-    if r.returncode != 0 or not os.path.exists(out):
-        raise RuntimeError('kirimoto cli failed: %s' % (r.stderr or r.stdout)[-300:])
-    return open(out, 'rb').read()
+def slice_model(stl_bytes, profile, slicer_profile):
+    """Slice with the slicer the PrintProfile names, in that slicer's throwaway container → gcode bytes."""
+    from printing_suite.custom import slicers
+    return slicers.slice_model(stl_bytes, profile, slicer_profile)
 
 
 def printer_url(ctx, printer):

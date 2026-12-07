@@ -18,7 +18,7 @@ Adapters on ctx (all optional; a missing one is a refusal, never a guess):
   plan_nesting(part, target, feedstock) -> casting.plan_nesting result dict
   export_shape(shape_name, fmt='stl') -> bytes
   cache_put(key, data) -> store_key         cache_get(key) -> bytes
-  slice_stl(stl_bytes, profile_dict, slicer_profile_dict) -> gcode bytes  (kirimoto CLI in the container)
+  slice_stl(stl_bytes, profile_dict, slicer_profile_dict) -> gcode bytes  (the slicer profile_dict['slicer'] names, in its container)
   moonraker_upload(printer_url, filename, gcode_bytes, start=True) -> {'jobId': ...}
   printer_url(printer_name) -> 'http://<guest-ip>:7125' | ''
 """
@@ -94,7 +94,8 @@ def step_mold(run, ctx):
 
 
 def step_slice(run, ctx):
-    """Slice the cached mold STL with the printer's profile in the Kiri:Moto container → cached gcode + SliceJob/GcodeArtifact rows."""
+    """Slice the cached mold STL with the slicer the PrintProfile names, in that slicer's container → the cached gcode,
+    read back as data (layers, filament, time, kinds of line) beside it."""
     mold = ctx['step_result'](run, 'mold')
     if not mold or not mold.get('ok'):
         return _res(False, error='no valid mold step to slice')
@@ -102,17 +103,34 @@ def step_slice(run, ctx):
     profile = ctx['find_row']('PrintProfile', run.get('profile') or '') or next((p for p in ctx['rows']('PrintProfile') if getattr(p, 'printer', '') == run['printer']), None)
     if profile is None:
         return _res(False, error='no PrintProfile for printer %r — derive one from the material rows first' % run['printer'])
-    sprof = next((p for p in ctx['rows']('SlicerProfile') if getattr(p, 'printer', '') == run['printer']), None)
+    from printing_suite.custom import slicers
+    from printing_suite.custom.gcode_reader import read_gcode
+    which = (getattr(profile, 'slicer', '') or run.get('slicer') or 'kirimoto').lower()
+    sprof = slicers.pick_slicer_profile(ctx['rows']('SlicerProfile'), run['printer'], which)
     slicer = ctx.get('slice_stl')
     if slicer is None:
-        return _res(False, error='the kirimoto slicer container (polari/kirimoto image) is not available on this host')
-    pd = {k: getattr(profile, k) for k in ('nozzle_mm', 'layer_mm', 'nozzle_temp_c', 'bed_temp_c', 'speed_mm_s', 'retraction_mm', 'fan_pct', 'infill_pct')}
-    sd = {k: getattr(sprof, k) for k in ('bed_x_mm', 'bed_y_mm', 'bed_z_mm', 'nozzle_mm', 'gcode_flavor')} if sprof else {}
-    gcode = slicer(stl, pd, sd)
+        return _res(False, error='no slicer container is available on this host (the kirimoto runner image or the prusaslicer image; docker on the host)')
+    pd = {k: getattr(profile, k, None) for k in ('nozzle_mm', 'layer_mm', 'nozzle_temp_c', 'bed_temp_c', 'speed_mm_s', 'retraction_mm', 'fan_pct', 'infill_pct')}
+    pd['slicer'] = which
+    sd = {k: getattr(sprof, k, None) for k in ('name', 'printer', 'bed_x_mm', 'bed_y_mm', 'bed_z_mm', 'nozzle_mm', 'gcode_flavor', 'device_json', 'process_json')} if sprof else {}
+    try:
+        gcode = slicer(stl, pd, sd)
+    except slicers.SlicerRefused as e:
+        return _res(False, error=str(e))
     if not gcode:
         return _res(False, error='the slicer produced no gcode')
-    key = ctx['cache_put']('%s/slice/%s.gcode' % (run['name'], mold['detail'].get('shape', 'mold')), gcode)
-    return _res(True, 'GcodeArtifact', '%s:gcode' % run['name'], detail={'profile': profile.name, 'slicerProfile': getattr(sprof, 'name', ''), 'layers': gcode.count(b'\n;LAYER') or 0}, data=(key, gcode))
+    shape = mold['detail'].get('shape', 'mold')
+    key = ctx['cache_put']('%s/slice/%s.gcode' % (run['name'], shape), gcode)
+    detail = {'profile': profile.name, 'slicer': which, 'slicerProfile': getattr(sprof, 'name', ''), 'layers': gcode.count(b'\n;LAYER') or 0}
+    try:
+        read = read_gcode(gcode)
+        plain = detail['layers']
+        detail.update(slicers.summary(read), slicer=which, wroteAs=read.get('slicer', {}).get('name', ''))
+        detail['layers'] = detail['layers'] or plain
+        detail['readKey'] = ctx['cache_put']('%s/slice/%s.gcode.json' % (run['name'], shape), json.dumps(read).encode())
+    except ValueError as e:      # a file the reader refuses is still the slicer's file; say so, keep the plain layer count
+        detail['readError'] = str(e)[:200]
+    return _res(True, 'GcodeArtifact', '%s:gcode' % run['name'], detail=detail, data=(key, gcode))
 
 
 def step_print(run, ctx):
