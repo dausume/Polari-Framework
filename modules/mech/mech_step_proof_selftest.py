@@ -168,6 +168,14 @@ check('a 400 kg post there: COM x 138, margin -38 mm, NOT stable (got %s, %s)' %
       close(s3['com_mm'][0], 138.0, 1e-3) and close(s3['margin_mm'], -38.0, 1e-3) and not s3['stable'])
 print('     hand cases: %.1f s' % (time.time() - t0))
 
+print('== the FreeCAD these results were made with (iwd-7e) ==')
+eng = ag.freecad_install()
+check('the install is named: FreeCAD %s (%s), found by %s, python %s' % (eng['version'], eng['revision'], eng['found_by'],
+                                                                           eng['python']),
+      eng['tool'] == 'freecad' and eng['version'].count('.') == 2 and eng['found_by'] and eng['python'] == ag.freecad_python()[0])
+check('its version is the one the running worker reports, not a recorded one',
+      eng['version'] == '.'.join(str(x) for x in w('version')['version'][:3]))
+
 print('== 7. the cube cubby, step by step ==')
 from polariNoCode.analysis_calls import call_analysis  # noqa: E402
 
@@ -218,6 +226,11 @@ if r.get('ok'):
     check('a re-run with unchanged inputs recomputes nothing (every step found by its input hash): reused %d of %d'
           % (r2['summary']['reused'], r2['summary']['steps']), r2['summary']['computed'] == 0)
     check('the final whole-assembly mobility is 0 (dof_solver)', S['final']['mobility'] == 0, str(S['final']['mobility']))
+    r3 = ap.assembly_step_proof(m, A, out_dir)
+    check('the step proof result names the FreeCAD that made it (and keeps the script out of the answer)',
+          r3.get('ok') and r3.get('engine') == eng and 'script' not in r3, str(r3.get('engine') or r3.get('error')))
+    g3 = ag.assembly_geometry(m, A, out_dir)
+    check('the geometry result names it too', g3.get('ok') and g3.get('engine') == eng, str(g3.get('engine') or g3.get('error')))
     print('== 8. the script itself, replayed in the renderer\'s frame ==')
     from mech.custom import assembly_motion as am
     sc = json.load(open(r['path']))

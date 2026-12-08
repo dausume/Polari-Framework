@@ -127,6 +127,32 @@ def main():
             py, why = _freecad(mgr)
             check("FreeCAD: the device's row gives the program, the python is beside it", py == app_py and 'found by row' in why, why)
             check('FreeCAD: the row of another device is not used', _freecad(_mgr('another-device', freecad=app_cmd))[0] is None)
+        # ---- a result names its install (iwd-7e); the worker is a stand-in, no FreeCAD is started
+        asked = []
+
+        def fake_worker():
+            def call(op, **kw):
+                asked.append(op)
+                return dict(version=['1', '1', '4', '44227 +813 (Git)'])
+            return call
+        with _env(empty), patch.object(it, 'this_node', lambda: 'this-device'), patch.object(ag, 'worker', fake_worker):
+            _freecad(_mgr('this-device', freecad=app_cmd))
+            eng = ag.freecad_install()
+            check('install: a result names tool, version, program, python, how found and the row',
+                  eng == dict(tool='freecad', version='1.1.4', revision='44227 +813 (Git)', python=app_py, program=app_cmd,
+                              found_by='row', row='freecad@this-device'), eng)
+            ag.freecad_install()
+            check('install: the worker is asked its version once per process', asked == ['version'], asked)
+        with _env(empty, POLARI_FREECAD_PYTHON=app_py), patch.object(ag, 'worker', fake_worker):
+            _freecad()
+            eng = ag.freecad_install()
+            check('install: an interpreter named by its knob says so, with no program and no row',
+                  eng['found_by'] == 'knob POLARI_FREECAD_PYTHON' and eng['program'] == '' and eng['row'] == ''
+                  and eng['python'] == app_py and eng['version'] == '1.1.4', eng)
+        with _env(empty, POLARI_FREECAD=app_cmd), patch.object(ag, 'worker', fake_worker):
+            _freecad()
+            check('install: found by the knob of the program', ag.freecad_install()['found_by'] == 'knob'
+                  and ag.freecad_install()['program'] == app_cmd)
         ag._FREECAD.clear()
 
         # ---- the freecadcmd in a worker command

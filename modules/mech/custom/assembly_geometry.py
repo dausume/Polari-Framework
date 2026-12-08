@@ -85,6 +85,7 @@ def freecad_python(manager=None):
         if not is_program(named):
             return None, '%s names %s, which is not a program' % (FREECAD_PY_KNOB, named)
         py, why = named, 'FreeCAD python at %s (knob %s)' % (named, FREECAD_PY_KNOB)
+        found = dict(program='', found_by='knob ' + FREECAD_PY_KNOB, row='')
     else:
         hit = program_for('freecad', manager=manager)
         if not hit:
@@ -95,8 +96,20 @@ def freecad_python(manager=None):
                           'in front of the real program). Name the interpreter with the knob %s, or state the real '
                           'freecadcmd.' % (hit['path'], hit['found_by'], FREECAD_PY_KNOB))
         why = 'FreeCAD python at %s (beside the freecad program found by %s)' % (py, hit['found_by'])
-    _FREECAD.update(py=py, why=why)
+        found = dict(program=hit['path'], found_by=hit['found_by'], row=hit['row'])
+    _FREECAD.update(found, py=py, why=why)
     return py, why
+
+
+def freecad_install():
+    """The FreeCAD a result of this process was made with (iwd-7e), for the result to carry: the version the running
+    worker itself reports (asked once), the interpreter and program used, how they were found, and the name of the
+    device's NodeInstalledTool row when the row was what found them ('' otherwise). Starts the worker if needed."""
+    if 'version' not in _FREECAD:
+        v = [str(x) for x in (worker()('version').get('version') or [])]
+        _FREECAD.update(version='.'.join(v[:3]), revision=v[3] if len(v) > 3 else '')
+    return dict(tool='freecad', version=_FREECAD['version'], revision=_FREECAD['revision'], python=_FREECAD.get('py', ''),
+                program=_FREECAD.get('program', ''), found_by=_FREECAD.get('found_by', ''), row=_FREECAD.get('row', ''))
 
 
 def freecad_available(manager=None):
@@ -536,7 +549,8 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
         bodies[bid] = dict(variant=b['variant'], role=b['role'], mass_g=vv['mass_g'], com_world_mm=[round(x, 4) for x in com],
                            pos=b['pos'], rot=b['rot'], pose_basis=b['pose_basis'])
     return dict(ok=True, assembly=assembly, revision=rev, out_dir=out_dir, variants=variants, bodies=bodies,
-                model=model, gaps=gaps, seconds=round(time.time() - t0, 2), worker_calls=w.calls)
+                model=model, gaps=gaps, seconds=round(time.time() - t0, 2), worker_calls=w.calls,
+                engine=freecad_install())
 
 
 def mass_difference_note(name, v):

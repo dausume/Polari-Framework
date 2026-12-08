@@ -2062,6 +2062,6 @@ def assembly_step_proof(manager, assembly='', out_dir='', down_json='', geometry
     r = prove_assembly(manager, assembly, out_dir, down_json, True, str(geometry_order).lower() in ('yes', 'true', '1'),
                        jigs=str(jigs).lower() in ('yes', 'true', '1'))
     if r.get('ok'):
-        r = dict(r)
+        r = dict(r, engine=ag.freecad_install())        # iwd-7e: the result names the FreeCAD that made it
         r.pop('script', None)
     return r
