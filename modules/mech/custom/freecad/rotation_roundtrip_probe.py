@@ -70,7 +70,8 @@ def child():
 
 def main():
     from datetime import datetime, timezone
-    executable = Path(os.environ.get('CX035_FREECADCMD', str(Path.home() / 'opt/freecad/bin/freecadcmd')))
+    # no path is written here (iwd-7b): the probe's own knob, then the device knob POLARI_FREECAD, then the PATH
+    executable = Path(os.environ.get('CX035_FREECADCMD') or os.environ.get('POLARI_FREECAD') or 'freecadcmd')
     cases = []
     for angle in [0, 45, 90, 135, 180, 270]:
         records = {}

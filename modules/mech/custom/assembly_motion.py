@@ -541,7 +541,7 @@ def motion_script(manager, assembly='', out_dir='', down_json='', prove='yes', *
     """mech-assembly-motion-script: plan + B-rep (+ the step proofs when prove='yes') -> motion.json; returns its path
     and a summary."""
     from mech.custom import assembly_geometry as ag
-    ok, why = ag.freecad_available()
+    ok, why = ag.freecad_available(manager)
     if not ok:
         return dict(ok=False, status='skipped', error=why)
     from mech.custom import assembly_proof as ap

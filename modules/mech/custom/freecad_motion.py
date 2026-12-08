@@ -38,8 +38,18 @@ import csv
 import hashlib
 import os
 
-FREECAD_CMD = os.path.expanduser('~/opt/freecad/bin/freecadcmd')
 ENGINE_NAME = 'freecad_motion'
+
+
+def freecad_cmd(manager=None):
+    """The freecadcmd of this device (iwd-7b: row, knob POLARI_FREECAD, PATH), or the bare name when it is not
+    found here, so the command still reads right for the device that will run it."""
+    try:
+        from resources.custom.tool_lookup import program_for
+        hit = program_for('freecad', manager=manager)
+    except Exception:                   # noqa: BLE001 - inside FreeCAD's own interpreter the framework may not load
+        hit = None
+    return hit['path'] if hit else 'freecadcmd'
 
 
 def build_slider_fixture(doc, rail_len=300.0, slide_len=50.0, travel_max=250.0, z0=20.0):
@@ -168,12 +178,13 @@ def csv_sha256(path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-def freecad_command(script_path=None, formula='100*time', t_end=1.5, step=0.1, out_csv='motion.csv', fcstd=''):
+def freecad_command(script_path=None, formula='100*time', t_end=1.5, step=0.1, out_csv='motion.csv', fcstd='',
+                    manager=None):
     """The shell command a worker runs for this reference (econ / isle-core)."""
     script_path = script_path or os.path.abspath(__file__)
     env = (f"MFX_FORMULA='{formula}' MFX_T_END={t_end} MFX_STEP={step} MFX_OUT='{out_csv}'"
            + (f" MFX_FCSTD='{fcstd}'" if fcstd else ''))
-    return f'{env} {FREECAD_CMD} {script_path}'
+    return f'{env} {freecad_cmd(manager)} {script_path}'
 
 
 def main():

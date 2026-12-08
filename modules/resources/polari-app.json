@@ -51,6 +51,7 @@
    "measure_selftest",
    "node_resources_selftest",
    "profiles_selftest",
+   "tool_lookup_selftest",
    "tools_selftest"
   ],
   "custom": [
@@ -59,7 +60,8 @@
    "custom/profile_analysis",
    "custom/profile_measure",
    "custom/cost_meter",
-   "custom/installed_tools"
+   "custom/installed_tools",
+   "custom/tool_lookup"
   ]
  },
  "classes": [
@@ -80,7 +82,8 @@
   "measure_selftest",
   "node_resources_selftest",
   "profiles_selftest",
-  "tools_selftest"
+  "tools_selftest",
+  "tool_lookup_selftest"
  ],
  "security": {
   "profile": "web-app",

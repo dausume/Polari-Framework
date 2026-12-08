@@ -38,7 +38,8 @@ import time
 from mech.custom.library_rows import _all, _g
 
 VERSION = 'asm-geometry-1'
-FREECAD_PY = os.path.expanduser('~/opt/freecad/squashfs-root/usr/bin/python')
+#: the knob that names FreeCAD's own Python interpreter outright (the worker runs under it)
+FREECAD_PY_KNOB = 'POLARI_FREECAD_PYTHON'
 WORKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'freecad', 'assembly_worker.py')
 DEFAULT_ROOT = os.environ.get('ASM_OUT_ROOT', '/tmp/claude-1000/-home-dausume/25cc2314-3f48-4e1c-81e6-8d3daa50155b/'
                                               'scratchpad/assembly')
@@ -67,11 +68,41 @@ def sha(v):
     return hashlib.sha256(_j(v).encode()).hexdigest()
 
 
-def freecad_available():
+_FREECAD = {}
+
+
+def freecad_python(manager=None):
+    """-> (path or None, reason). FreeCAD's own Python interpreter on this device (iwd-7b): no path is written
+    here. The knob POLARI_FREECAD_PYTHON names it outright; otherwise it is the `python` beside the device's
+    freecad program (its NodeInstalledTool row when `manager` is given, then POLARI_FREECAD, then the PATH), which
+    is where an unpacked AppImage and the CAD worker image keep it. Found once per process, then remembered, so
+    the many places that start the worker need no manager."""
+    if _FREECAD.get('py'):
+        return _FREECAD['py'], _FREECAD['why']
+    from resources.custom.tool_lookup import beside, is_program, not_here, program_for
+    named = os.path.expanduser(os.environ.get(FREECAD_PY_KNOB, '').strip())
+    if named:
+        if not is_program(named):
+            return None, '%s names %s, which is not a program' % (FREECAD_PY_KNOB, named)
+        py, why = named, 'FreeCAD python at %s (knob %s)' % (named, FREECAD_PY_KNOB)
+    else:
+        hit = program_for('freecad', manager=manager)
+        if not hit:
+            return None, not_here('freecad')
+        py = beside(hit['path'], 'python')
+        if not py:
+            return None, ('FreeCAD is at %s (found by %s), but no python sits beside it (a snap, or a start script '
+                          'in front of the real program). Name the interpreter with the knob %s, or state the real '
+                          'freecadcmd.' % (hit['path'], hit['found_by'], FREECAD_PY_KNOB))
+        why = 'FreeCAD python at %s (beside the freecad program found by %s)' % (py, hit['found_by'])
+    _FREECAD.update(py=py, why=why)
+    return py, why
+
+
+def freecad_available(manager=None):
     """-> (bool, reason). The FreeCAD-dependent parts SKIP, named, when this is False."""
-    if not os.path.exists(FREECAD_PY):
-        return False, 'FreeCAD bundled python not found at %s (FreeCAD 1.1.4 extracted AppImage)' % FREECAD_PY
-    return True, 'FreeCAD at %s' % FREECAD_PY
+    py, why = freecad_python(manager)
+    return bool(py), why
 
 
 # ---- the worker process -------------------------------------------------------------------------------------------
@@ -83,7 +114,7 @@ class Worker:
         ok, why = freecad_available()
         if not ok:
             raise RuntimeError(why)
-        self.p = subprocess.Popen([FREECAD_PY, '-u', WORKER, '--server'], stdin=subprocess.PIPE,
+        self.p = subprocess.Popen([freecad_python()[0], '-u', WORKER, '--server'], stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.buf, self.n, self.timeout = b'', 0, timeout_s
         self.calls, self.seconds = 0, 0.0
@@ -518,7 +549,7 @@ def mass_difference_note(name, v):
 
 def assembly_geometry(manager, assembly='', out_dir='', **_):
     """mech-assembly-geometry: B-rep of every variant of an assembly (module doc)."""
-    ok, why = freecad_available()
+    ok, why = freecad_available(manager)
     if not ok:
         return dict(ok=False, status='skipped', error=why, suggestion=dict(knob='FreeCAD worker'))
     g = build_geometry(manager, assembly, out_dir)

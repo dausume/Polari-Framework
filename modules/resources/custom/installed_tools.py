@@ -12,6 +12,8 @@ runs there) and this module only keeps what was read: it never searches a disk a
   tools_recorded(manager, node='')              the rows as they stand, for one device or for all
   installed_tool(manager, tool, node='')        the row of a tool that is there now, or None
 
+Code that needs a program asks custom/tool_lookup.program_for (row, then knob, then PATH), never this table itself.
+
 The first three are analyses (AnalysisDefinition rows in tools_seed) run through the generic solution door.
 """
 from datetime import datetime, timezone
@@ -84,8 +86,10 @@ def _manifests():
 
 def tools_wanted(manager, module='', manifests=None):
     """The programs the manifests name: every requires.engines entry of kind 'system' that has a probe, once per
-    tool, with the modules that name it. `module` narrows it to one module. A tool named with two different
-    probes is reported under `conflicts` and left out, so nobody looks for the wrong program."""
+    tool, with the modules that name it. `module` narrows it to one module. `probes` is every name the program
+    goes by, in order: the probe, then the entry's optional `probe_also` list (FreeCAD's snap calls freecadcmd
+    `freecad.cmd`). A tool named with two different probes is reported under `conflicts` and left out, so nobody
+    looks for the wrong program."""
     module = str(module or '').strip()
     found = _manifests() if manifests is None else manifests
     if module and module not in found:
@@ -100,7 +104,12 @@ def tools_wanted(manager, module='', manifests=None):
             tool, probe = str(engine.get('name') or '').strip(), str(engine.get('probe') or '').strip()
             if not tool or not probe:
                 continue
-            entry = by_tool.setdefault(tool, {'tool': tool, 'probe': probe, 'knob': knob_name(tool), 'modules': []})
+            entry = by_tool.setdefault(tool, {'tool': tool, 'probe': probe, 'probes': [probe],
+                                              'knob': knob_name(tool), 'modules': []})
+            also = engine.get('probe_also')
+            for other in (also if isinstance(also, list) else []):
+                if isinstance(other, str) and other.strip() and other.strip() not in entry['probes']:
+                    entry['probes'].append(other.strip())
             if entry['probe'] != probe:
                 conflicts.setdefault(tool, sorted({entry['probe']}))
                 conflicts[tool] = sorted(set(conflicts[tool]) | {probe})

@@ -69,9 +69,10 @@ check('wanted: only kind system with a probe, once per tool, sorted',
       and wanted['count'] == 3, str(wanted))
 check('wanted: a tool two modules name lists both modules',
       next(t for t in wanted['tools'] if t['tool'] == 'ngspice')['modules'] == ['computelod', 'hwdigital'])
-check('wanted: each tool carries its probe and its knob',
+check('wanted: each tool carries its probe, every program name it goes by, and its knob',
       next(t for t in wanted['tools'] if t['tool'] == 'freecad')
-      == {'tool': 'freecad', 'probe': 'freecadcmd', 'knob': 'POLARI_FREECAD', 'modules': ['mechanical']})
+      == {'tool': 'freecad', 'probe': 'freecadcmd', 'probes': ['freecadcmd'], 'knob': 'POLARI_FREECAD',
+          'modules': ['mechanical']})
 one = it.tools_wanted(None, module='mechanical', manifests=MANIFESTS)
 check('wanted: one module narrows it', [t['tool'] for t in one['tools']] == ['blender', 'freecad'])
 check('wanted: a module without engines gives an empty list, not an error',

@@ -23,15 +23,15 @@ from pathlib import Path
 
 import hashlib
 
-BLENDER = Path.home() / 'opt/blender-3.6.23-linux-x64/blender'
 JOB_SCRIPT = Path(__file__).with_name('blender_job.py')
 
 
-def blender_path(explicit=None):
-    for p in (explicit, os.environ.get('POLARI_BLENDER'), BLENDER, shutil.which('blender')):
-        if p and Path(p).exists():
-            return str(Path(p))
-    return None
+def blender_path(explicit=None, manager=None):
+    """The Blender of this device, or None (iwd-7b). No path is written here: a stated path, then the device's
+    NodeInstalledTool row (needs `manager`), then the knob POLARI_BLENDER, then the PATH."""
+    from resources.custom.tool_lookup import program_for
+    hit = program_for('blender', manager=manager, explicit=explicit)
+    return hit['path'] if hit else None
 
 
 def _sha(p):
@@ -74,9 +74,9 @@ class Executor:
 class LocalExecutor(Executor):
     """Each job runs as its own Blender process in its own work dir ('host' dir); results are moved into the store."""
 
-    def __init__(self, store, workers=2, blender=None, threads=2, host_dir=None, timeout_s=3600):
+    def __init__(self, store, workers=2, blender=None, threads=2, host_dir=None, timeout_s=3600, manager=None):
         self.store, self.workers, self.threads = Path(store), int(workers), int(threads)
-        self.blender = blender_path(blender)
+        self.blender = blender_path(blender, manager=manager)
         self.host_dir = Path(host_dir) if host_dir else self.store / 'work'
         self.timeout_s = timeout_s
         self.procs = {}

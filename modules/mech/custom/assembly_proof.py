@@ -2056,7 +2056,7 @@ def final_checks(manager, assembly, s, proofs):
 
 def assembly_step_proof(manager, assembly='', out_dir='', down_json='', geometry_order='yes', jigs='yes', **_):
     """AnalysisCall mech-assembly-step-proof."""
-    ok, why = ag.freecad_available()
+    ok, why = ag.freecad_available(manager)
     if not ok:
         return dict(ok=False, status='skipped', error=why)
     r = prove_assembly(manager, assembly, out_dir, down_json, True, str(geometry_order).lower() in ('yes', 'true', '1'),
