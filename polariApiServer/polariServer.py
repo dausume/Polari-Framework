@@ -217,6 +217,12 @@ from xr.xr_settings_basis import (
     SEED_XR_GLOBAL_SETTINGS, SEED_XR_TYPE_DEFAULTS,
 )
 from resources.profile_seed import SEED_MODULE_RESOURCE_PROFILES
+# Installed tools per device (iwd-7a): where a program is on a device,
+# read there by the CLI; three analyses fill and read the rows.
+from resources.tools_basis import NodeInstalledTool
+from resources.tools_seed import (
+    SEED_RESOURCES_TOOL_ANALYSES, SEED_RESOURCES_TOOL_SOLUTIONS,
+)
 # Schema stabilization: per-class trust state + captured OOPS events
 # (stat-freezing for object schemas; typing work exits the tree).
 from polariDataTyping.schema_stability_basis import (
@@ -1204,6 +1210,8 @@ class polariServer(treeObject):
             PolicyDefinition,
             # Resource profiles (res-2).
             ModuleResourceProfile,
+            # Installed tools per device (iwd-7a).
+            NodeInstalledTool,
             # XR settings cascade + interface variants (xr-1).
             XrGlobalSettings, XrTypeDefault, XrInterfaceVariant,
             # Schema stabilization (freeze/oops/adapt).
@@ -3546,6 +3554,14 @@ class polariServer(treeObject):
             # for known subjects; res-3 measurement overrides.
             ('ModuleResourceProfile', ModuleResourceProfile,
              SEED_MODULE_RESOURCE_PROFILES),
+            # Installed tools per device (iwd-7a): the table registers
+            # empty (a row is a reading, never seeded); its three analyses
+            # and their one-call solutions are rows.
+            ('NodeInstalledTool', NodeInstalledTool, []),
+            ('AnalysisDefinition', AnalysisDefinition,
+             SEED_RESOURCES_TOOL_ANALYSES),
+            ('SolutionDefinition', SolutionDefinition,
+             SEED_RESOURCES_TOOL_SOLUTIONS),
             # XR cascade (xr-1): the global singleton + category type
             # defaults (Q9 seeds — suggestions made durable, editable).
             ('XrGlobalSettings', XrGlobalSettings,
