@@ -229,6 +229,11 @@ if r.get('ok'):
     r3 = ap.assembly_step_proof(m, A, out_dir)
     check('the step proof result names the FreeCAD that made it (and keeps the script out of the answer)',
           r3.get('ok') and r3.get('engine') == eng and 'script' not in r3, str(r3.get('engine') or r3.get('error')))
+    recs = [json.loads(ap._g(x, 'engine_versions_json') or '{}') for x in m.objectTables['MechAssemblyRun'].values()
+            if str(ap._g(x, 'name') or '').startswith('asm-proof:')]
+    check('every stored step record keeps the FreeCAD that computed it (%d records), so a reused step still says which'
+          % len(recs), recs and all(x.get('freecad') == eng['version'] and 'freecad_row' in x for x in recs),
+          str(recs[:1]))
     g3 = ag.assembly_geometry(m, A, out_dir)
     check('the geometry result names it too', g3.get('ok') and g3.get('engine') == eng, str(g3.get('engine') or g3.get('error')))
     print('== 8. the script itself, replayed in the renderer\'s frame ==')

@@ -101,10 +101,20 @@ def freecad_python(manager=None):
     return py, why
 
 
+def freecad_known():
+    """What a stored record keeps of the FreeCAD that computed it: {freecad, freecad_row} once the worker of this
+    process has said its version, {} before that (never starts a worker: code that only writes records stays usable
+    on a device without FreeCAD)."""
+    if 'version' not in _FREECAD:
+        return {}
+    return dict(freecad=_FREECAD['version'], freecad_row=_FREECAD.get('row', ''))
+
+
 def freecad_install():
-    """The FreeCAD a result of this process was made with (iwd-7e), for the result to carry: the version the running
-    worker itself reports (asked once), the interpreter and program used, how they were found, and the name of the
-    device's NodeInstalledTool row when the row was what found them ('' otherwise). Starts the worker if needed."""
+    """The FreeCAD this process computes with (iwd-7e), for an answer to carry: the version the running worker itself
+    reports (asked once), the interpreter and program used, how they were found, and the name of the device's
+    NodeInstalledTool row when the row was what found them ('' otherwise). Starts the worker if needed. A step that
+    an answer reuses was computed earlier, maybe by another FreeCAD: its own record says which (freecad_known)."""
     if 'version' not in _FREECAD:
         v = [str(x) for x in (worker()('version').get('version') or [])]
         _FREECAD.update(version='.'.join(v[:3]), revision=v[3] if len(v) > 3 else '')

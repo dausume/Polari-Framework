@@ -1736,7 +1736,7 @@ def step_record(manager, assembly='', step='', inputs_sha='', checks_json='', ph
             inputs_sha256=inputs_sha, level=lev, grade=gr, checks_json=_j(checks), physics_json=_j(L(physics_json, {})),
             simulated_json=_j(L(simulated_json, {})), path_json=_j(L(path_json, {})), gaps_json=_j(L(gaps_json, [])),
             motion_run_refs_json=_j(L(runs_json, [])), solution_ref=solution, reused_by_json='[]',
-            seconds=float(seconds or 0.0), engine_versions_json=_j(dict(proof=VERSION, geometry=ag.VERSION)),
+            seconds=float(seconds or 0.0), engine_versions_json=_j(dict(ag.freecad_known(), proof=VERSION, geometry=ag.VERSION)),
             is_prior=True, provenance_id=PROV, notes='simulated proof (dry run on B-rep solids), never a physical build'))
         _persist(manager, 'mech-assembly-step-proof')
     else:
@@ -2062,6 +2062,6 @@ def assembly_step_proof(manager, assembly='', out_dir='', down_json='', geometry
     r = prove_assembly(manager, assembly, out_dir, down_json, True, str(geometry_order).lower() in ('yes', 'true', '1'),
                        jigs=str(jigs).lower() in ('yes', 'true', '1'))
     if r.get('ok'):
-        r = dict(r, engine=ag.freecad_install())        # iwd-7e: the result names the FreeCAD that made it
+        r = dict(r, engine=ag.freecad_install())        # iwd-7e: the FreeCAD of this run (a reused step: its record)
         r.pop('script', None)
     return r

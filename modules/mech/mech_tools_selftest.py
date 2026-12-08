@@ -143,6 +143,11 @@ def main():
                               found_by='row', row='freecad@this-device'), eng)
             ag.freecad_install()
             check('install: the worker is asked its version once per process', asked == ['version'], asked)
+            check('install: a stored record keeps the version and the row',
+                  ag.freecad_known() == dict(freecad='1.1.4', freecad_row='freecad@this-device'), ag.freecad_known())
+        _freecad()
+        check('install: before the worker has said its version a record keeps nothing, and no worker is started',
+              ag.freecad_known() == {})
         with _env(empty, POLARI_FREECAD_PYTHON=app_py), patch.object(ag, 'worker', fake_worker):
             _freecad()
             eng = ag.freecad_install()
