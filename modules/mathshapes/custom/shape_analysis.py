@@ -313,7 +313,10 @@ def shape_properties(manager, shape_name, resolution=32):
                     'error': '; '.join(coherent['refusals'])}
         from mathshapes.custom.gear_geometry import gear_volume
         o = coherent['object']
-        ra = coherent['derived']['tipRadius']
+        # the outside of the solid: the tooth tips, or the rim of
+        # an internal (ring) gear.
+        ra = (coherent['derived'].get('rimRadius')
+              or coherent['derived']['tipRadius'])
         return {'ok': True, 'shape': shape_name, 'family': family,
                 'volumeCm3': round(gear_volume(
                     o, flank_samples=int(
@@ -533,8 +536,10 @@ def sample_surface(manager, shape_name, n=24):
                 'triangles': tris, 'count': len(pts),
                 'derived': coherent['derived'],
                 'latex': coherent['latex'],
-                'method': 'parametric involute spur gear ('
-                          + coherent['note'] + ')'}
+                'method': 'parametric involute '
+                          + coherent['derived'].get('toothForm',
+                                                    'spur')
+                          + ' gear (' + coherent['note'] + ')'}
     if family == 'derived-cylinder':
         # NOTE: axial_mesh is the MODULE-LEVEL import — a local
         # re-import here shadowed it for the whole function and

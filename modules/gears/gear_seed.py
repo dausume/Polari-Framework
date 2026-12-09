@@ -48,7 +48,7 @@ SEED_GEAR_TYPES = [
         'ratio_law': 'n_driven / n_driving',
         'efficiency_prior_min': 0.94, 'efficiency_prior_max': 0.98,
         'reverses_direction': True, 'profile_family': 'involute',
-        'geometry_generator': '',
+        'geometry_generator': 'involute-helical',
         'produces_thrust': True, 'can_self_lock': False,
         'makeability_note': 'Castable but the mold must TWIST to '
                             'release (or split) — a real T1 step '
@@ -56,8 +56,8 @@ SEED_GEAR_TYPES = [
                             'needs a bearing that takes axial load.',
         'tolerance_tier_min': 'T1',
         'is_prior': True, 'provenance_id': PROV,
-        'notes': 'geometry generator NOT built (gr-3 follow-up) — '
-                 'the abstract sim runs, the 3D view refuses.',
+        'notes': 'Drawn since 2026-12-07: helix_angle_deg (and '
+                 'herringbone) on a family-gear shape row.',
     },
     {
         'name': 'internal',
@@ -71,7 +71,7 @@ SEED_GEAR_TYPES = [
         'ratio_law': 'n_driven / n_driving (same direction)',
         'efficiency_prior_min': 0.96, 'efficiency_prior_max': 0.99,
         'reverses_direction': False, 'profile_family': 'involute',
-        'geometry_generator': '',
+        'geometry_generator': 'involute-internal',
         'produces_thrust': False, 'can_self_lock': False,
         'makeability_note': 'Moldable, but the inner tooth cavity '
                             'is the hard pull — the wax mold '
@@ -79,7 +79,9 @@ SEED_GEAR_TYPES = [
                             '(mold-1 rules apply).',
         'tolerance_tier_min': 'T1',
         'is_prior': True, 'provenance_id': PROV,
-        'notes': 'The planetary prerequisite.',
+        'notes': 'The planetary prerequisite. Drawn since '
+                 '2026-12-07: kind internal on a family-gear '
+                 'shape row.',
     },
     {
         'name': 'planetary',
@@ -96,7 +98,7 @@ SEED_GEAR_TYPES = [
                      'sun fixed: 1 + N_sun/N_ring',
         'efficiency_prior_min': 0.95, 'efficiency_prior_max': 0.98,
         'reverses_direction': False, 'profile_family': 'involute',
-        'geometry_generator': '',
+        'geometry_generator': 'planetary-set',
         'produces_thrust': False, 'can_self_lock': False,
         'makeability_note': 'The flagship hard case: a carrier plus '
                             '3 planets that must MATCH each other '
@@ -106,7 +108,9 @@ SEED_GEAR_TYPES = [
         'tolerance_tier_min': 'T2',
         'is_prior': True, 'provenance_id': PROV,
         'notes': 'gr-6: the ratio TABLE lands as rows; the solver '
-                 'refuses planetary chaining until then.',
+                 'refuses planetary chaining until then. Drawn '
+                 'since 2026-12-07: gears.custom.planetary_geometry '
+                 'places the members and states their shape rows.',
     },
     {
         'name': 'bevel-straight',

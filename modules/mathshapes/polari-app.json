@@ -64,6 +64,9 @@
    "cad_remote"
   ],
   "selftests": [
+   "gear_relief_selftest",
+   "gear_selftest",
+   "height_grid_selftest",
    "pot_transparency_selftest",
    "shape2_selftest",
    "shape3_selftest",
@@ -78,8 +81,12 @@
   "custom": [
    "custom/cad_import",
    "custom/cad_minio",
+   "custom/gear_bore",
    "custom/gear_geometry",
+   "custom/gear_relief",
+   "custom/gear_root",
    "custom/growth_prediction",
+   "custom/height_grid",
    "custom/perimeter_channel",
    "custom/pot_scene",
    "custom/shape2d_bridge",
@@ -155,6 +162,9 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
+  "gear_relief_selftest",
+  "gear_selftest",
+  "height_grid_selftest",
   "pot_transparency_selftest",
   "shape2_selftest",
   "shape3_selftest",
