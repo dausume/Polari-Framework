@@ -234,6 +234,49 @@ if r.get('ok'):
     check('every stored step record keeps the FreeCAD that computed it (%d records), so a reused step still says which'
           % len(recs), recs and all(x.get('freecad') == eng['version'] and 'freecad_row' in x for x in recs),
           str(recs[:1]))
+    print('== 7b. the same records as if another FreeCAD had made them: reused, queued, recomputed beside ==')
+    from mech.custom import proof_recompute as rc
+    from simulationLocks.runner import pump_queue
+    from simulationLocks.sim_queue import queue_list
+    for k_, v_ in dict(db=None, dynamicClasses={}, objectTyping=[]).items():
+        if not hasattr(m, k_):
+            setattr(m, k_, v_)
+    T = m.objectTables['MechAssemblyRun']
+    proofs_ = [k_ for k_, x in T.items() if str(ap._g(x, 'name') or '').startswith('asm-proof:')]
+    for k_ in proofs_:                                  # test setup only: these records now name an older FreeCAD
+        v_ = json.loads(T[k_]['engine_versions_json'])
+        T[k_]['engine_versions_json'] = json.dumps(dict(v_, freecad='0.21.2'))
+    dump = lambda: json.dumps({k_: T[k_] for k_ in proofs_}, sort_keys=True, default=str)
+    olds = dump()
+    r4 = ap.prove_assembly(m, A, out_dir)
+    S4 = r4['summary']
+    q4 = [e for e in queue_list(m) if e['simKind'] == rc.KIND]
+    check('the proof still reuses every step (computed %d) and says %d of %d were made by another FreeCAD'
+          % (S4['computed'], S4['reused_from_another_freecad'], S4['reused']),
+          S4['computed'] == 0 and S4['reused_from_another_freecad'] == S4['reused'] == S4['steps'])
+    check('it queues one recompute and runs nothing: %s' % (S4['recompute'] or {}).get('entry'),
+          (S4['recompute'] or {}).get('scheduled') and len(q4) == 1 and q4[0]['state'] == 'queued'
+          and len(T) == len(proofs_) and dump() == olds, str(S4['recompute']))
+    t5 = time.time()
+    pq = pump_queue(m)
+    res = pq.get('result') or {}
+    check('the pump recomputes them under FreeCAD %s: %d rows written beside, %d held, %d failed, %.1f s'
+          % (res.get('freecad'), res.get('written', 0), len(res.get('held', [])), len(res.get('failed', [])),
+             time.time() - t5), pq.get('ok') and res.get('written') == len(proofs_) and not res.get('failed'),
+          str(pq)[:600])
+    check('every record stored before is unchanged, byte for byte', dump() == olds)
+    same = lambda a, b: (a['grade'], a['level'], [(c['name'], c['verdict']) for c in json.loads(a['checks_json'])]) == \
+        (b['grade'], b['level'], [(c['name'], c['verdict']) for c in json.loads(b['checks_json'])])
+    pairs = [(T[k_], rc.pick(rc.records_of(m, T[k_]['inputs_sha256']), eng['version'])[0]) for k_ in proofs_]
+    check('each recompute is the served record now, names the row it recomputes, and agrees with it (grade, level, '
+          'every check verdict)', all(b['name'] == a['name'] + '@freecad-' + eng['version'] and same(a, b)
+                                      and rc.versions(b)['recompute_of'] == a['name'] for a, b in pairs),
+          str([(a['name'], b['name'], a['grade'], b['grade']) for a, b in pairs if not same(a, b)][:3]))
+    r5 = ap.prove_assembly(m, A, out_dir)
+    S5 = r5['summary']
+    check('the next proof computes nothing, finds nothing from another FreeCAD and queues nothing',
+          S5['computed'] == 0 and S5['reused_from_another_freecad'] == 0 and S5['recompute'] is None
+          and S5['grades'] == S['grades'], str((S5['computed'], S5['reused_from_another_freecad'], S5['recompute'])))
     g3 = ag.assembly_geometry(m, A, out_dir)
     check('the geometry result names it too', g3.get('ok') and g3.get('engine') == eng, str(g3.get('engine') or g3.get('error')))
     print('== 8. the script itself, replayed in the renderer\'s frame ==')

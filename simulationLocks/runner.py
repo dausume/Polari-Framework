@@ -35,6 +35,9 @@ def _dispatch(manager, sim_kind: str, sim_ref: str) -> Dict:
             run_formulation_search,
         )
         return run_formulation_search(manager, sim_ref)
+    if sim_kind == 'mech-proof-recompute':
+        from mech.custom.proof_recompute import recompute
+        return recompute(manager, sim_ref)
     return {'ok': False,
             'error': f"sim kind '{sim_kind}' has no direct dispatch — "
                      'it starts through its own endpoint',

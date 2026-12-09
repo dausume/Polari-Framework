@@ -11,7 +11,9 @@ HTTP surface for the single-writer machinery (xsim-2):
                                               quarantined orphans)
   POST /api/simulation-locks/locks/{name}/break  {by, reason} — admin
                                               single-lock break, evented
-  GET  /api/simulation-queue                  queue (persisted rows)
+  GET  /api/simulation-queue                  the batch-job queue
+                                              (persisted rows) + the
+                                              batch runner's last look
   POST /api/simulation-queue/{name}/cancel    cancel queued OR running
   POST /api/simulation-queue/{name}/promote   priority knob
   POST /api/simulation-queue/pump             start+run the head (the
@@ -99,9 +101,11 @@ class SimulationLocksAPI(treeObject):
         response.media = result
 
     def on_get_queue(self, request, response):
+        from simulationLocks.batch_runner import last_report
         response.media = {'ok': True,
                           'lease': lease_status(self.manager),
-                          'entries': queue_list(self.manager)}
+                          'entries': queue_list(self.manager),
+                          'batchRunner': last_report(self.manager)}
 
     def on_post_pump(self, request, response):
         response.media = pump_queue(self.manager)

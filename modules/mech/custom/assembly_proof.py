@@ -1692,7 +1692,10 @@ def step_inputs_hash(s, stp):
 
 
 def find_record(manager, ih):
-    return next((r for r in _all(manager, 'MechAssemblyRun') if _g(r, 'inputs_sha256') == ih), None)
+    """The stored record an answer reuses for these inputs: the one made by this process's FreeCAD when there is one,
+    else the latest by another; a held recompute is never served (proof_recompute)."""
+    from mech.custom import proof_recompute as rc
+    return rc.pick(rc.records_of(manager, ih), ag.freecad_known().get('freecad', ''))[0]
 
 
 def grade_of(checks):
@@ -1728,24 +1731,31 @@ def step_record(manager, assembly='', step='', inputs_sha='', checks_json='', ph
     if any(c.get('level_cap') for c in checks) and not lev.startswith('not reached'):
         lev = 'approximately placed (free along the slot until held)'
     gr = grade_of(checks)
+    from mech.custom import proof_recompute as rc
     name = 'asm-proof:%s' % inputs_sha[:24]
     ex = find_record(manager, inputs_sha)
-    if ex is None:
+    again, extra = '', {}
+    if ex is not None and getattr(rc.MODE, 'version', ''):      # a lazy recompute: a new row BESIDE the stored one
+        again, extra = rc.recompute_fields(manager, name, ex, gr, rc.MODE.version)
+    if ex is None or again:
+        name = again or name
         _put(manager, MechAssemblyRun, dict(
             name=name, assembly_ref=assembly, operation_ref=stp.get('operation', ''), step_kind=stp['kind'],
             inputs_sha256=inputs_sha, level=lev, grade=gr, checks_json=_j(checks), physics_json=_j(L(physics_json, {})),
             simulated_json=_j(L(simulated_json, {})), path_json=_j(L(path_json, {})), gaps_json=_j(L(gaps_json, [])),
             motion_run_refs_json=_j(L(runs_json, [])), solution_ref=solution, reused_by_json='[]',
-            seconds=float(seconds or 0.0), engine_versions_json=_j(dict(ag.freecad_known(), proof=VERSION, geometry=ag.VERSION)),
+            seconds=float(seconds or 0.0),
+            engine_versions_json=_j(dict(ag.freecad_known(), proof=VERSION, geometry=ag.VERSION, **extra)),
             is_prior=True, provenance_id=PROV, notes='simulated proof (dry run on B-rep solids), never a physical build'))
         _persist(manager, 'mech-assembly-step-proof')
-    else:
+    elif not getattr(rc.MODE, 'version', ''):               # a reuse is noted on the record; a recompute notes nothing
         rb = st._jl(_g(ex, 'reused_by_json'), [])
         op = stp.get('operation', '') or stp['id']
         if op not in rb and op != _g(ex, 'operation_ref'):
             rb.append(op)
             setattr(ex, 'reused_by_json', _j(rb)) if not isinstance(ex, dict) else ex.update(reused_by_json=_j(rb))
-    return dict(record=name, level=lev, step_grade=gr, created=ex is None, step_checks=checks,
+    return dict(record=name, level=lev, step_grade=gr, created=ex is None or bool(again), held=extra.get('held', ''),
+                step_checks=checks,
                 step_physics=L(physics_json, {}), step_simulated=L(simulated_json, {}) or None,
                 step_gaps=L(gaps_json, []), path=L(path_json, {}))
 
@@ -1917,6 +1927,9 @@ def prove_assembly(manager, assembly='', out_dir='', down_json='', prove=True, g
     if not s.get('ok'):
         return dict(ok=False, error=s.get('error'), refused=True, seconds=s.get('seconds'))
     pl, geo = s['plan'], s['geo']
+    from mech.custom import proof_recompute as rc
+    fc = ag.freecad_install()['version']        # the worker of this session says its version: records name it, and
+    stale, disagree = [], []                    # a stored step made by another is reused and queued for a recompute
     st.write_rows(manager, assembly, pl)
     proofs, timings, reused, computed = {}, [], 0, 0
     order_ok = True
@@ -1927,15 +1940,21 @@ def prove_assembly(manager, assembly='', out_dir='', down_json='', prove=True, g
             break
         t1 = time.time()
         ih = step_inputs_hash(s, stp)
-        rec = find_record(manager, ih)
+        rec, is_stale, against = rc.pick(rc.records_of(manager, ih), fc)
         s['results']['_order_ok'] = order_ok
         if rec is not None:
             pr = dict(proof=dict(level=_g(rec, 'level'), grade=_g(rec, 'grade'), checks=st._jl(_g(rec, 'checks_json'), []),
-                                 reused_record=_g(rec, 'name')),
+                                 reused_record=_g(rec, 'name'), made_by_freecad=rc.made_by(rec)),
                       physics=st._jl(_g(rec, 'physics_json'), {}), gaps=st._jl(_g(rec, 'gaps_json'), []),
                       simulated=st._jl(_g(rec, 'simulated_json'), {}) or None, path=st._jl(_g(rec, 'path_json'), {}))
             step_record(manager, assembly, stp['id'], inputs_sha=ih)
             reused += 1
+            if is_stale:
+                stale.append(stp['id'])
+            if against is not None:             # a recompute under this FreeCAD came out worse and is held
+                pr['proof']['disagrees'] = dict(record=_g(against, 'name'), grade=_g(against, 'grade'),
+                                                why=rc.held(against))
+                disagree.append(stp['id'])
         else:
             try:
                 out = run_solution(manager, SOLUTION_OF[stp['kind']], dict(assembly=assembly, step=stp['id'],
@@ -1983,6 +2002,8 @@ def prove_assembly(manager, assembly='', out_dir='', down_json='', prove=True, g
                 units=len(pl['units']), bodies=len(geo['bodies']),
                 proven=sum(1 for p in proofs.values() if p['proof']['grade'] != 'invalid'),
                 computed=computed, reused=reused, not_reached=len(pl['steps']) - len(proofs),
+                freecad=fc, reused_from_another_freecad=len(stale) + len(disagree), disagreements=disagree,
+                recompute=rc.schedule(manager, assembly, down, geometry_order, jigs, stale, fc) if stale else None,
                 levels=_count(p['proof']['level'] for p in proofs.values()),
                 grades=_count(p['proof']['grade'] for p in proofs.values()),
                 seconds=dict(total=total, **s['seconds'], steps=round(sum(t['seconds'] for t in timings), 2)),

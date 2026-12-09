@@ -816,6 +816,13 @@ class polariServer(treeObject):
         from simulationLocks.locks_api import SimulationLocksAPI
         simulationLocksEndpoint = SimulationLocksAPI(
             polServer=self, manager=self.manager)
+        # The batch-job runner: waiting batch jobs start by themselves
+        # when this device has room (knob POLARI_BATCH_JOBS; never
+        # while the backend is quiesced for a move).
+        from simulationLocks.batch_runner import start as _batch_start
+        _batch_start(self.manager,
+                     paused=lambda: bool(getattr(getattr(
+                         self, 'quiesceState', None), 'engaged', False)))
         # xsim-3: the reference ladder's resolve endpoint (read-only).
         from polariRefs.refs_api import PolariRefsAPI
         polariRefsEndpoint = PolariRefsAPI(
