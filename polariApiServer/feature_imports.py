@@ -213,6 +213,8 @@ FEATURE_IMPORT_BLOCKS = (
             'PotDefinition', 'PotHole', 'PotFlowVariant', 'PotFlowScenario',
         )),
         ('aquaponics.pot_flow_seed', ('SEED_POT_FLOW_VARIANTS','SEED_POT_FLOW_SCENARIOS')),
+        # cpc-4: the pot-flow study's analyses + solutions (read by the configured /display/pot-flow)
+        ('aquaponics.pot_flow_analysis_seed', ('AQUAPONICS_SEED_PAIRS',)),
         ('aquaponics.pot_seed', (
             'SEED_POTS', 'SEED_POT_HOLES',
         )),

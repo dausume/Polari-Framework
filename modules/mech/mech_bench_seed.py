@@ -20,9 +20,11 @@ _BENCH = (
      'The FreeCAD macro for a generated fixture (text; the page offers it as a download).'),
     ('mech-bench-fixture', 'bench_fixture', {'params': 'major_diameter, pitch, grip, key_af, clearance (mm)'},
      'Generate a printed screw + keyed insert pair from parameters.'),
-    ('mech-bench-compile', 'bench_compile', {'design': 'Bench design', 'objects': 'stored compiled rows (optional)'},
+    ('mech-bench-compile', 'bench_compile', {'design': 'Bench design', 'objects': 'stored compiled rows (optional)',
+                                             'design_name': 'a saved MechBenchDesign name (optional, instead of design)'},
      'Compile a design to mechanical rows and its process plan, or plan stored rows as saved (nothing saved).'),
-    ('mech-bench-replay', 'bench_replay', {'design': 'Bench design'},
+    ('mech-bench-replay', 'bench_replay', {'design': 'Bench design',
+                                           'design_name': 'a saved MechBenchDesign name (optional, instead of design)'},
      'Replay the design\'s join sequence through the process planner (planned, never physical).'),
     ('mech-bench-save', 'bench_save', {'design': 'Bench design', 'revision': 'revision the edit started from'},
      'Validate and save a design as a MechBenchDesign row at revision+1; a stale revision is refused (409).'),
@@ -41,12 +43,22 @@ SEED_BENCH_ANALYSES = [dict(
     notes='The Bench on rows; replaces the /api/mech/assembly-bench doors.')
     for n, fn, p, d in _BENCH]
 SEED_BENCH_SOLUTIONS = [_solution(n, p, d) for n, _, p, d in _ANALYSES + _BENCH]
+# cpc-2: the inputs and graphs are CODE-owned (compile/replay gained `design_name`), so an instance that already holds these
+# rows follows the code on boot (_converge); nothing a person edits lives in these fields.
+for _r in SEED_BENCH_ANALYSES:
+    _r['_converge'] = ('params_json', 'callable_ref')
+for _r in SEED_BENCH_SOLUTIONS:
+    _r['_converge'] = ('definition', 'contract_json')
 
 
 def bench_seed_pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
+    from polariApiServer.displayDefinition import DisplayDefinition
+    from mech.mech_bench_page import SEED_MECH_BENCH_PAGE_DISPLAYS
     return [('MechBenchDesign', rows.MechBenchDesign, []),
             ('MechBenchGeneratedPart', rows.MechBenchGeneratedPart, []),
             ('AnalysisDefinition', AnalysisDefinition, SEED_BENCH_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_BENCH_SOLUTIONS)]
+            ('SolutionDefinition', SolutionDefinition, SEED_BENCH_SOLUTIONS),
+            # cpc-2: /display/mech-bench, the configured page over these solutions
+            ('DisplayDefinition', DisplayDefinition, SEED_MECH_BENCH_PAGE_DISPLAYS)]

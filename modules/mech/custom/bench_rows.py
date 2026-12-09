@@ -107,7 +107,7 @@ def live_fixture_ids(manager):
 
 def load(manager, key):
     d = _find(manager, 'MechBenchDesign', key)
-    if d is None or (_g(d, 'revision') or 0) <= 0:
+    if d is None or int(_g(d, 'revision') or 0) <= 0:     # cpc-2: a revision read back as text ('1') still compares
         raise KeyError(key)
     return dict(design=json.loads(_g(d, 'body_json')), objects=json.loads(_g(d, 'objects_json')),
                 revision=_g(d, 'revision'))

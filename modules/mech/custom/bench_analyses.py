@@ -72,10 +72,24 @@ def bench_fixture(manager, params=None, **_):
         return _refuse(exc)
 
 
-def bench_compile(manager, design=None, objects=None, **_):
-    """Compile a design, or - given the `objects` a saved design compiled to - plan those exactly as stored (what
-    the door's GET /designs/{key} returned beside the snapshot)."""
+def _named(manager, design, design_name):
+    """cpc-2: a saved design picked by NAME (a configured page passes its selected MechBenchDesign row) - its stored body and
+    compiled objects; else the design dict as given."""
+    if not design_name:
+        return design, None
     try:
+        saved = bench_rows.load(manager, str(design_name))
+    except KeyError:
+        raise ValueError('No saved bench design named %r.' % design_name)
+    return saved['design'], saved['objects']
+
+
+def bench_compile(manager, design=None, objects=None, design_name='', **_):
+    """Compile a design, or - given the `objects` a saved design compiled to - plan those exactly as stored (what
+    the door's GET /designs/{key} returned beside the snapshot). cpc-2: `design_name` plans a saved design as stored."""
+    try:
+        if design_name:
+            design, objects = _named(manager, design, design_name)
         if isinstance(objects, dict) and objects:
             return {'ok': True, 'objects': objects, 'process': process_plan(objects)}
         rows = compile_design(_catalog(manager), design)
@@ -84,8 +98,10 @@ def bench_compile(manager, design=None, objects=None, **_):
         return _refuse(exc)
 
 
-def bench_replay(manager, design=None, **_):
+def bench_replay(manager, design=None, design_name='', **_):
+    """cpc-2: `design_name` replays a saved design (its stored body)."""
     try:
+        design, _objects = _named(manager, design, design_name)
         states = _replay(process_plan(compile_design(_catalog(manager), design)))['states']
         return {'ok': True, 'steps': [s['operation_id'] for s in states], 'physical_completion_verified': False}
     except (ValueError, TypeError) as exc:
