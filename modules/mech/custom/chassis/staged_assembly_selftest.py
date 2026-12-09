@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from .staged_assembly import PrescribedAssemblyMotion, compile_package, validate, replay, read, write, start_run, load_run
 
-SOURCE=Path('/home/dausume/collab/voron-assembly-model-20261121')
+SOURCE=Path.home()/'collab'/'voron-assembly-model-20261121'
 
 class MotionTests(unittest.TestCase):
     def test_exact_smoothstep_endpoints_and_midpoint(self):

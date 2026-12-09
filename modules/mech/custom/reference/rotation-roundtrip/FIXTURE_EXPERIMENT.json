@@ -4,87 +4,87 @@
   "symbolic_patch_base_commit": "8536ed44",
   "files": {
     "probe.py": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/probe.py",
+      "path": "~/collab/mech-freecad/direct-step-writer/probe.py",
       "sha256": "ea4c13c2d8c91a4626b4178219b0ffdfa815110400aab3627de97a7629bca095"
     },
     "regenerate_probe.py": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/regenerate_probe.py",
+      "path": "~/collab/mech-freecad/direct-step-writer/regenerate_probe.py",
       "sha256": "4cbe9f66cadbdb4cebe3648883f793062025b8caad767780d1894e6b85a035cb"
     },
     "symbolic-expressions.patch": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/symbolic-expressions.patch",
+      "path": "~/collab/mech-freecad/direct-step-writer/symbolic-expressions.patch",
       "sha256": "dc1e9b515bdcffbaab87998d72c3d2bfa06adc35d6afad4255c1041be09db810"
     },
     "gui.json": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/gui.json",
+      "path": "~/collab/mech-freecad/direct-step-writer/gui.json",
       "sha256": "4fb8178341d66b086de62b88449d26909a3b368ed81f4363f804452101c0c904"
     },
     "symbolic-reopened.json": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/symbolic-reopened.json",
+      "path": "~/collab/mech-freecad/direct-step-writer/symbolic-reopened.json",
       "sha256": "238eb5f039c8eed98a50b0953f2138471a3971aa85d81b6b3108543c91504d39"
     },
     "symbolic-regenerated.json": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/symbolic-regenerated.json",
+      "path": "~/collab/mech-freecad/direct-step-writer/symbolic-regenerated.json",
       "sha256": "4fb8178341d66b086de62b88449d26909a3b368ed81f4363f804452101c0c904"
     },
     "mfx-1.FCStd": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-1.FCStd",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-1.FCStd",
       "sha256": "9dd8634d3769959dcba0d6fb74c91ee2b3fff9f1145a519e4f14f70ac1430402"
     },
     "mfx-1.gui.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-1.gui.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-1.gui.step",
       "sha256": "3a4c0cf81b91a2bc3d5bd5b85f8145c13cdd1c8f60167179ace677d13edb01df"
     },
     "mfx-1.symbolic-reopened.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-1.symbolic-reopened.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-1.symbolic-reopened.step",
       "sha256": "0c52f2cf3c07f4f095ca99afd9b845db273d678bf980813d485a9da583d28856"
     },
     "mfx-1.symbolic-regenerated.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-1.symbolic-regenerated.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-1.symbolic-regenerated.step",
       "sha256": "3a4c0cf81b91a2bc3d5bd5b85f8145c13cdd1c8f60167179ace677d13edb01df"
     },
     "symbolic/models/mfx-1.FCStd": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/symbolic/models/mfx-1.FCStd",
+      "path": "~/collab/mech-freecad/direct-step-writer/symbolic/models/mfx-1.FCStd",
       "sha256": "f6bbffae8e3083e2c1d19883ac8bdcf183cadad9cd6eba32f2f0f900d9a59ab7"
     },
     "mfx-2.FCStd": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-2.FCStd",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-2.FCStd",
       "sha256": "f94afa9456ae11f7f5b327a80abc9adf8a24d625fd3b24855f6e51813f01507b"
     },
     "mfx-2.gui.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-2.gui.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-2.gui.step",
       "sha256": "9e112bde3276f469408983d3d629eda3294fb8879f68e0449b020cbe6df637cc"
     },
     "mfx-2.symbolic-reopened.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-2.symbolic-reopened.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-2.symbolic-reopened.step",
       "sha256": "9e112bde3276f469408983d3d629eda3294fb8879f68e0449b020cbe6df637cc"
     },
     "mfx-2.symbolic-regenerated.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-2.symbolic-regenerated.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-2.symbolic-regenerated.step",
       "sha256": "9e112bde3276f469408983d3d629eda3294fb8879f68e0449b020cbe6df637cc"
     },
     "symbolic/models/mfx-2.FCStd": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/symbolic/models/mfx-2.FCStd",
+      "path": "~/collab/mech-freecad/direct-step-writer/symbolic/models/mfx-2.FCStd",
       "sha256": "19725fb278eae48182f27be2f2d4ecd84cb1a294e5f0d5a5516c67dacc96d9e7"
     },
     "mfx-3.FCStd": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-3.FCStd",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-3.FCStd",
       "sha256": "439ad975ec9a40172091324ce5d33aca47effb8a70385329dab5c4e9731d045c"
     },
     "mfx-3.gui.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-3.gui.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-3.gui.step",
       "sha256": "76aecb8db4810b0a7a23dad25f4377c73abd5c497a687a9026a195aa784b2de4"
     },
     "mfx-3.symbolic-reopened.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-3.symbolic-reopened.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-3.symbolic-reopened.step",
       "sha256": "fa555cc4633bcc121c3c0bccc9b4de6124e4b387af9296906377745bab52d433"
     },
     "mfx-3.symbolic-regenerated.step": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/mfx-3.symbolic-regenerated.step",
+      "path": "~/collab/mech-freecad/direct-step-writer/mfx-3.symbolic-regenerated.step",
       "sha256": "76aecb8db4810b0a7a23dad25f4377c73abd5c497a687a9026a195aa784b2de4"
     },
     "symbolic/models/mfx-3.FCStd": {
-      "path": "/home/dausume/collab/mech-freecad/direct-step-writer/symbolic/models/mfx-3.FCStd",
+      "path": "~/collab/mech-freecad/direct-step-writer/symbolic/models/mfx-3.FCStd",
       "sha256": "e37555a66754cb219781767196ae6bc180e5ae7dea0005f4841567f6e1105a72"
     }
   },

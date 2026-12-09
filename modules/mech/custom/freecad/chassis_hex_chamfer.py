@@ -74,4 +74,4 @@ def build(root):
  assert sha(wbpath)==WB_SHA and sha(sourcepath)==SOURCE_SHA
  (out/'REPORT.json').write_text(json.dumps(report,indent=2)+'\n')
  print('HEX_CHAMFER_PASS',report['cases'],flush=True)
-if __name__=='__main__' or os.environ.get('CHASSIS_HEX_CHAMFER_ROOT'):build(os.environ.get('CHASSIS_HEX_CHAMFER_ROOT','/home/detts/collab/chassis-20261118'))
+if __name__=='__main__' or os.environ.get('CHASSIS_HEX_CHAMFER_ROOT'):build(os.environ.get('CHASSIS_HEX_CHAMFER_ROOT',os.path.expanduser('~/collab/chassis-20261118')))

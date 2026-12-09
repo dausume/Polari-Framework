@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,hashlib,math
 import FreeCAD as A,Part,MeshPart
-R=Path('/home/detts/collab/chassis-20261118/rear-joint-source');S=R.parent/'source'
+R=Path.home()/'collab'/'chassis-20261118'/'rear-joint-source';S=R.parent/'source'
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def bounds(s):return [getattr(s.BoundBox,k) for k in ['XMin','YMin','ZMin','XMax','YMax','ZMax']]
 def optimal(s):

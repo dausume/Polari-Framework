@@ -13,7 +13,7 @@
   "date": "2026-11-05T01:58:22.205414+00:00",
   "script_sha256": "46406ebcbbd9851f0724a6fddcf315f1e1c835c6d2a121a48c1bcb3c082da06a",
   "input_sha256": "f80c4130e0e480d5949ef4a36ca93218f0439b2de7b80766499c4acbc0552411",
-  "gui_reference_sha256": "86598c713782152b5a31fe6cbee192bd4658cf8fbda6ded2d201460f054ef3a8",
+  "gui_reference_sha256": "31b9779b9f58ec1bf9164d7678dad2a783d01624d6502bc896d5c9e788ff780b",
   "generate_return": 0,
   "frames": 32,
   "gui_frames": 32,

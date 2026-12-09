@@ -575,12 +575,12 @@
   "helper_sha256": "ee26fb7e9e80205d209dcc78e5921b33cd7f8e0945e8153f642fc9d75de0a4b7",
   "files": {
     "native-simulation.png": {
-      "path": "/home/dausume/collab/mech-freecad/shots/gui-relay/native-simulation.png",
+      "path": "~/collab/mech-freecad/shots/gui-relay/native-simulation.png",
       "sha256": "3f8ea1a347d62e7ce5f6417312377d6d8f9de79699956e3e3f5caca07f87825c",
       "bytes": 104645
     },
     "native-relay.FCStd": {
-      "path": "/home/dausume/collab/mech-freecad/gui-session/relocated-relay/native-relay.FCStd",
+      "path": "~/collab/mech-freecad/gui-session/relocated-relay/native-relay.FCStd",
       "sha256": "f80c4130e0e480d5949ef4a36ca93218f0439b2de7b80766499c4acbc0552411",
       "bytes": 11636
     }

@@ -27,6 +27,7 @@ Output folder: OUTSIDE the repo (default <scratchpad>/assembly/<assembly>; path 
 
 AnalysisCall `mech-assembly-geometry` (seeded in mech_assembly_steps_seed).
 """
+import tempfile
 import hashlib
 import json
 import math
@@ -41,8 +42,7 @@ VERSION = 'asm-geometry-1'
 #: the knob that names FreeCAD's own Python interpreter outright (the worker runs under it)
 FREECAD_PY_KNOB = 'POLARI_FREECAD_PYTHON'
 WORKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'freecad', 'assembly_worker.py')
-DEFAULT_ROOT = os.environ.get('ASM_OUT_ROOT', '/tmp/claude-1000/-home-dausume/25cc2314-3f48-4e1c-81e6-8d3daa50155b/'
-                                              'scratchpad/assembly')
+DEFAULT_ROOT = os.environ.get('ASM_OUT_ROOT', os.path.join(tempfile.gettempdir(), 'polari-mech', 'assembly'))
 #: a common() volume at or below this is boolean noise, not an interference (stated, R-4)
 VOL_TOL_MM3 = 1e-3
 #: two faces within this distance, antiparallel and coplanar, are an intended contact (cft-5)

@@ -11,7 +11,7 @@
   ],
   "date": "2026-11-05T02:13:46.988995+00:00",
   "script_sha256": "785a3c00ff4799b2ee19495e11a947fa66ab909ac61404d69b75458fab685308",
-  "input": "/home/dausume/mech-fw/modules/mech/custom/reference/gui-step-prepared/mfx-1.FCStd",
+  "input": "~/mech-fw/modules/mech/custom/reference/gui-step-prepared/mfx-1.FCStd",
   "input_sha256": "72b794a87f0b20bea59d0c7aedc1eafe376f9b1941ad2f7534df3c3975acc02e",
   "cases": [
     {

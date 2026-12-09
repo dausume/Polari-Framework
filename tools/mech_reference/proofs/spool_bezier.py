@@ -8,6 +8,7 @@ Beziers, weight w = cos(delta/2), which are exact circles.
 
   PYTHONPATH=~/mech-app/framework python3 spool_bezier.py
 """
+import tempfile
 import json
 import math
 import os
@@ -116,7 +117,7 @@ def nearest_dist(pts, curve):
 
 
 if __name__ == '__main__':
-    scratch = '/tmp/claude-1000/-home-dausume/9e088d6e-22b0-466c-ae7c-2cb03890c497/scratchpad'
+    scratch = os.path.join(tempfile.gettempdir(), 'polari-mech')
     print('1) plain-angle profile, 12 cubic Bezier rows, evaluated by matrix_equation_executor (parity asserted)')
     for D, flip in (('54', 0), ('60', 0), ('84', 1)):
         R = int(D) / 2

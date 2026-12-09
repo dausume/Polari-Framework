@@ -11,6 +11,7 @@ Layout (outside the repo):
 A node's video holds only its own segments. A node whose segment jobs are unchanged (node hash = sha256 of its
 ordered job ids) is not rebuilt; a segment whose job already has a verified result is not rendered.
 """
+import tempfile
 import datetime
 import hashlib
 import json
@@ -25,7 +26,7 @@ from mech.custom.animation import timeline as tlm
 from mech.custom.animation.executor import LocalExecutor, result_dir, run_jobs, blender_path
 from mech.custom.animation.plan import Planner, canon
 
-DEFAULT_OUT = Path('/tmp/claude-1000/-home-dausume/25cc2314-3f48-4e1c-81e6-8d3daa50155b/scratchpad/animation')
+DEFAULT_OUT = Path(tempfile.gettempdir()) / 'polari-mech' / 'animation'
 
 
 class AggregateError(ValueError):

@@ -64,7 +64,7 @@ for k,(key,items) in enumerate(units.items()):
  if k%50==0:print('EXPORTED',k,len(units),flush=True)
 for ref,n in nodes.items():
  n['row']['members_json']=json.dumps(n['row']['members_json']);path='composition/nodes/'+ref+'.json';dump(path,n);objects[ref]=path
-baseline=Path('/home/dausume/collab/voron-assembly-model-20261121')
+baseline=Path.home()/'collab'/'voron-assembly-model-20261121'
 tree=json.loads((baseline/'workflows/assembly-tree.json').read_text());tree['composition_root_ref']=root_ref
 # Explicit crosswalk of source display branches to workflow scopes; no completion effects.
 scope_map={'Frame':['structure','rear-z','y-rails','z-rails'],'Gantry':['motion','drives','idlers','gantry','belts','toolhead','extruder'],

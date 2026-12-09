@@ -610,23 +610,23 @@
   },
   "screenshots": {
     "default.png": {
-      "path": "/home/dausume/collab/mech-freecad/shots/desk-gui-integrated/default.png",
+      "path": "~/collab/mech-freecad/shots/desk-gui-integrated/default.png",
       "sha256": "6d09e9f7d06d21aed2f361377063dd7da3d020459d794252fa8e233be8c57f11"
     },
     "width.png": {
-      "path": "/home/dausume/collab/mech-freecad/shots/desk-gui-integrated/width.png",
+      "path": "~/collab/mech-freecad/shots/desk-gui-integrated/width.png",
       "sha256": "ad62ce43dddc6db90e76980306c2aed7d0af8f1b9b49bd8e81f683495e0d0452"
     },
     "grid.png": {
-      "path": "/home/dausume/collab/mech-freecad/shots/desk-gui-integrated/grid.png",
+      "path": "~/collab/mech-freecad/shots/desk-gui-integrated/grid.png",
       "sha256": "7df89488710f98cc788bdb70f36028a6e4f5f017a3aa02dd7dc237e380ba64a3"
     },
     "runner.png": {
-      "path": "/home/dausume/collab/mech-freecad/shots/desk-gui-integrated/runner.png",
+      "path": "~/collab/mech-freecad/shots/desk-gui-integrated/runner.png",
       "sha256": "cc22b8ffe73ed07dd1bd29f139a4ed6b2260c6e07490c0acd3bd5153fd36b657"
     },
     "restored.png": {
-      "path": "/home/dausume/collab/mech-freecad/shots/desk-gui-integrated/restored.png",
+      "path": "~/collab/mech-freecad/shots/desk-gui-integrated/restored.png",
       "sha256": "6d09e9f7d06d21aed2f361377063dd7da3d020459d794252fa8e233be8c57f11"
     }
   }

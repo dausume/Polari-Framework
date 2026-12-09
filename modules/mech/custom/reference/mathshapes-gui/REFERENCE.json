@@ -14,7 +14,7 @@
   "scope": "Native command/edit/geometry observations supplement original Polari comparison. Raw STEP bytes match fresh builds and GUI/headless paths. Thread field divergence remains explicit.",
   "files": {
     "COMPARE.json": {
-      "sha256": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
+      "sha256": "7191095e28190097d7273198f0a9a0b3ac52a50d23fc502a3fc870274c293042",
       "bytes": 9108
     },
     "thread.headless.step": {
@@ -42,7 +42,7 @@
       "bytes": 2109124
     },
     "GUI_REFERENCE.json": {
-      "sha256": "f84172d85c857c48d2f089e0a9b05f079d21d3a0549efc16656de3b8c2951205",
+      "sha256": "bcdbc236193749acbfa5d597630d1c62c6b63577ce447c36ead3bc2ca4acd2d6",
       "bytes": 6008
     },
     "HEADLESS_REFERENCE.json": {
