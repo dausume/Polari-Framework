@@ -94,6 +94,7 @@
       "water_level_api"
     ],
     "seed": [
+      "pot_flow_analysis_seed",
       "atmosphere_seed",
       "light_seed",
       "media_seed",
@@ -131,6 +132,7 @@
       "water_level_selftest"
     ],
     "custom": [
+      "custom/pot_flow_analyses",
       "custom/atmosphere_analysis",
       "custom/bottom_feed_design",
       "custom/hydraulics",
@@ -367,7 +369,7 @@
     ]
   ],
   "endpoints": "polariApiServer.module_endpoints:construct_aquaponics_endpoints",
-  "seedPairs": null,
+  "seedPairs": "aquaponics.pot_flow_analysis_seed:AQUAPONICS_SEED_PAIRS",
   "pages": [
     "aquaponics.aquaponics_page:SEED_AQUAPONICS_PAGE_DISPLAYS"
   ],

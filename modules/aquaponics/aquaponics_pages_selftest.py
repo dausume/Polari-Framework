@@ -21,7 +21,8 @@ _results = []
 # contract). sim-space-viewer (2026-07-14): the editor alone renders
 # nothing — this bare viewer is what actually shows the re-derived
 # scene next to it.
-REGISTERED_COMPONENTS = {'pot-geometry-editor', 'sim-space-viewer', 'pot-flow-study'}
+# cpc-4 2026-12-08: pot-flow is a configured page now - generic class-rows-table, no bespoke `pot-flow-study`.
+REGISTERED_COMPONENTS = {'pot-geometry-editor', 'sim-space-viewer', 'class-rows-table'}
 
 
 def check(label, cond, extra=''):
@@ -32,8 +33,9 @@ def check(label, cond, extra=''):
 
 def _component_names(page):
     defn = json.loads(page['definition'])
+    rows = list(defn.get('rows') or []) + [r for tab in defn.get('tabs') or [] for r in tab.get('rows') or []]
     return [item['componentProps']['componentName']
-            for row in defn['rows'] for item in row['items']
+            for row in rows for item in row['items']
             if item.get('type') == 'component']
 
 

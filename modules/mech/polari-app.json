@@ -197,7 +197,8 @@
    "mech_library_page",
    "mech_material_model_page",
    "mech_visualization_page",
-   "mech_network_page"
+   "mech_network_page",
+   "mech_bench_page"
   ],
   "selftests": [
    "mech_access_selftest",
@@ -1086,10 +1087,11 @@
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
  "seedPairs": "mech.mech_motion_seed:MECH_SEED_PAIRS",
  "pages": [
+  "mech.mech_bench_page:SEED_MECH_BENCH_PAGE_DISPLAYS",
   "mech.mech_extrusion_page:SEED_MECH_EXTRUSION_PAGE_DISPLAYS",
-  "mech.mech_network_page:SEED_MECH_NETWORK_PAGE_DISPLAYS",
   "mech.mech_library_page:SEED_MECH_LIBRARY_PAGE_DISPLAYS",
   "mech.mech_material_model_page:SEED_MATERIAL_MODEL_PAGE_DISPLAYS",
+  "mech.mech_network_page:SEED_MECH_NETWORK_PAGE_DISPLAYS",
   "mech.mech_visualization_page:SEED_MECH_RENDER_PAGE_DISPLAYS"
  ],
  "derivedSeeds": false,

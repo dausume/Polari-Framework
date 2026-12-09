@@ -27,7 +27,8 @@ def _table(item_id, index, segments, title, class_name, columns='',
            max_rows=0, column_formats='', description='',
            filter_field='', filter_value='', data_path='',
            select_field='', select_scope='', selected_value='', empty_text='', row_link_tab_field='',
-           edit_fields='', edit_action=None, edit_enabled_field='', row_action=None, max_height=0, edit_signed_field=''):
+           edit_fields='', edit_action=None, edit_enabled_field='', row_action=None, max_height=0, edit_signed_field='',
+           searchable=False, search_placeholder='', row_actions=None):
     """`column_formats` = csv of `column:format` pairs, handed to
     class-rows-table as `columnFormats`. The one format so far is
     `person` (his rule D18-1): the column holds an opaque Keycloak
@@ -45,6 +46,9 @@ def _table(item_id, index, segments, title, class_name, columns='',
     by dashboard-renderer under the item's title, no per-component
     work needed. Callers write it from the backing class's own
     docstring/field comments, never invented.
+
+    cpc A3/A4 (2026-12-08): `data_path` may be `solution:<name>?input=value&...#pick` - the rows a seeded solution returns
+    (POST /executeSolutionStepped), `{scope:key}` filled as in any data_path; `searchable` adds a search box over the rows read.
 
     `filter_field`/`filter_value` push straight through to
     class-rows-table's existing filter inputs (readiness split etc.);
@@ -81,6 +85,12 @@ def _table(item_id, index, segments, title, class_name, columns='',
             inputs[k] = v
     if max_height:
         inputs['maxHeight'] = int(max_height)
+    if row_actions:                                  # cpc A5: more row buttons after row_action
+        inputs['rowActions'] = list(row_actions)
+    if searchable:                                   # cpc A4: a search box narrowing the rows already read
+        inputs['searchable'] = True
+        if search_placeholder:
+            inputs['searchPlaceholder'] = search_placeholder
     for k, v in (('editFields', edit_fields), ('editAction', edit_action), ('editEnabledField', edit_enabled_field), ('editSignedField', edit_signed_field),
                  ('rowAction', row_action)):
         if v:
