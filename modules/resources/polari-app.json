@@ -30,10 +30,12 @@
  },
  "files": {
   "objects": [
-   "objects/profile/ModuleResourceProfile"
+   "objects/profile/ModuleResourceProfile",
+   "objects/inventory/NodeInstalledTool"
   ],
   "basis": [
-   "profile_basis"
+   "profile_basis",
+   "tools_basis"
   ],
   "api": [
    "admission_api",
@@ -41,25 +43,31 @@
    "profile_api"
   ],
   "seed": [
-   "profile_seed"
+   "profile_seed",
+   "tools_seed"
   ],
   "selftests": [
    "admission_selftest",
    "measure_selftest",
    "node_resources_selftest",
-   "profiles_selftest"
+   "profiles_selftest",
+   "tool_lookup_selftest",
+   "tools_selftest"
   ],
   "custom": [
    "custom/admission_advisor",
    "custom/node_resources",
    "custom/profile_analysis",
    "custom/profile_measure",
-   "custom/cost_meter"
+   "custom/cost_meter",
+   "custom/installed_tools",
+   "custom/tool_lookup"
   ]
  },
  "classes": [
   "AdmissionAPI",
   "ModuleResourceProfile",
+  "NodeInstalledTool",
   "NodeResourcesAPI",
   "ResourceProfilesAPI"
  ],
@@ -73,7 +81,9 @@
   "admission_selftest",
   "measure_selftest",
   "node_resources_selftest",
-  "profiles_selftest"
+  "profiles_selftest",
+  "tools_selftest",
+  "tool_lookup_selftest"
  ],
  "security": {
   "profile": "web-app",

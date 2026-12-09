@@ -92,7 +92,12 @@ def engine_rows(manager, which=shutil.which):
                 state = 'refused: ' + w['refusal']
             out.append({'engine': e['name'], 'kind': 'worker', 'where': w['tile'], 'state': state, 'used_for': e.get('note', '')})
         else:
-            path = which(e.get('probe') or e['name'])
+            # iwd-7b: the one lookup every program start uses (this device's NodeInstalledTool row, then the knob
+            # POLARI_<TOOL>, then the PATH under each name the manifest gives), so this row and the code agree.
+            from resources.custom.tool_lookup import program_for
+            names = [e.get('probe') or e['name']] + [n for n in (e.get('probe_also') or []) if isinstance(n, str)]
+            hit = program_for(e['name'], manager=manager, probes=names, which=which) if e['kind'] == 'system' else None
+            path = hit['path'] if hit else (None if e['kind'] == 'system' else which(names[0]))
             out.append({'engine': e['name'], 'kind': e['kind'], 'where': path or '(not on this host)',
                         'state': 'found' if path else 'missing', 'used_for': e.get('note', '')})
     return out

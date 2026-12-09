@@ -72,9 +72,10 @@ def run(script_path, out_root=None, settings=None, workers=2, blender=None, mana
     dirs = node_dirs(pl.nodes, root)
     jobs = [seg['job'] for nd in plan.values() for seg in nd['segments']]
     if executor is None:
-        if not blender_path(blender):
-            raise RuntimeError('Blender not found: set POLARI_BLENDER or pass blender=')
-        executor = LocalExecutor(pl.store, workers=workers, blender=blender)
+        if not blender_path(blender, manager=manager):
+            from resources.custom.tool_lookup import not_here
+            raise RuntimeError(('Blender not found at %s. ' % blender if blender else '') + not_here('blender'))
+        executor = LocalExecutor(pl.store, workers=workers, blender=blender, manager=manager)
     rr = run_jobs(pl.store, jobs, executor)
     if rr['failed']:
         raise RuntimeError('render jobs failed: %s' % rr['failed'])

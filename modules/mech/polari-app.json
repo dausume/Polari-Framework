@@ -201,6 +201,7 @@
    "mech_step_proof_selftest",
    "mech_stop_selftest",
    "mech_stowage_selftest",
+   "mech_tools_selftest",
    "mech_vocab_selftest"
   ],
   "custom": [
@@ -1016,7 +1017,8 @@
   "mech_panel_load_selftest",
   "mech_gridfinity_selftest",
   "mech_assembly_steps_selftest",
-  "mech_step_proof_selftest"
+  "mech_step_proof_selftest",
+  "mech_tools_selftest"
  ],
  "security": {
   "profile": "web-app",

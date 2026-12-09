@@ -48,6 +48,9 @@
     "name": "freecad",
     "kind": "system",
     "probe": "freecadcmd",
+    "probe_also": [
+     "freecad.cmd"
+    ],
     "note": "the native relay for motion comparison and revision-bound FCStd review files (custom/freecad_motion, custom/freecad/*); never FEM (D-mxc-7)"
    },
    {

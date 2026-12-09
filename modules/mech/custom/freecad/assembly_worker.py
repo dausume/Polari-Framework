@@ -2,7 +2,7 @@
 The B-rep kernel side of the assembly-step proof (asi-2, EMBEDDED_PLAN_SET_REVIEW_R1 R-4 / R-5). Runs ONLY under
 FreeCAD's bundled interpreter (custom/assembly_geometry.worker_command starts it):
 
-    ~/opt/freecad/squashfs-root/usr/bin/python assembly_worker.py --server
+    <FreeCAD's python> assembly_worker.py --server
 
 and answers one JSON request per stdin line with one line `@@ASM <json>` on stdout (FreeCAD's own chatter on stdout
 is ignored by the client). Generalised from chassis/native_pair_probe.py (the server-per-process pattern, the shape
@@ -39,7 +39,9 @@ import os
 import sys
 import traceback
 
-sys.path.append(os.path.expanduser('~/opt/freecad/squashfs-root/usr/lib'))
+# FreeCAD's modules live in the lib folder next to the bin folder of the interpreter this runs under (an unpacked
+# AppImage: usr/bin/python and usr/lib), so the place is read from the interpreter, never written here (iwd-7b).
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(sys.executable))), 'lib'))
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRAMEWORK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
 for p in (FRAMEWORK, os.path.join(FRAMEWORK, 'modules')):

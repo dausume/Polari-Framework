@@ -136,19 +136,13 @@ def start_entry(manager, entry) -> Dict:
             'locks': locked['locks']}
 
 
-def request_run_slot(manager, sim_kind: str, sim_ref: str,
-                     submitted_by: str = '', priority: int = 0,
-                     manifest: Optional[List[Dict]] = None) -> Dict:
-    """The single-writer admission point: enqueue, and START only if
-    the lease is free and this entry is the queue head. Otherwise the
-    entry stays queued (persisted — survives restart) and the caller
-    gets an honest position, never a block.
-
-    A RESUBMISSION of an already-queued (kind, ref) ADOPTS the queued
-    entry instead of enqueuing a duplicate — that is how
-    endpoint-started kinds re-enter and start when they reach the
-    head (retry-as-start; without this, retries pile up behind their
-    own first attempt and the queue wedges)."""
+def enqueue_entry(manager, sim_kind: str, sim_ref: str,
+                  submitted_by: str = '', priority: int = 0,
+                  manifest: Optional[List[Dict]] = None,
+                  notes: str = '') -> SimulationQueueEntry:
+    """Put work on the queue WITHOUT starting it (lazy work: it runs
+    when the pump reaches it). An already-queued (kind, ref) is
+    adopted, never duplicated."""
     entry = next((e for e in waiting_entries(manager)
                   if e.sim_kind == sim_kind and e.sim_ref == sim_ref),
                  None)
@@ -162,9 +156,27 @@ def request_run_slot(manager, sim_kind: str, sim_ref: str,
             position=_next_position(manager), submitted_by=submitted_by,
             priority=int(priority or 0),
             manifest_json=json.dumps(manifest or []),
-            submitted_at=_now(), manager=manager)
+            submitted_at=_now(), notes=notes, manager=manager)
         entry.run_id = f'run-{entry.id or entry.name}'
         _persist(manager, entry)
+    return entry
+
+
+def request_run_slot(manager, sim_kind: str, sim_ref: str,
+                     submitted_by: str = '', priority: int = 0,
+                     manifest: Optional[List[Dict]] = None) -> Dict:
+    """The single-writer admission point: enqueue, and START only if
+    the lease is free and this entry is the queue head. Otherwise the
+    entry stays queued (persisted — survives restart) and the caller
+    gets an honest position, never a block.
+
+    A RESUBMISSION of an already-queued (kind, ref) ADOPTS the queued
+    entry instead of enqueuing a duplicate — that is how
+    endpoint-started kinds re-enter and start when they reach the
+    head (retry-as-start; without this, retries pile up behind their
+    own first attempt and the queue wedges)."""
+    entry = enqueue_entry(manager, sim_kind, sim_ref, submitted_by,
+                          priority, manifest)
     head = waiting_entries(manager)
     if lease_row(manager).status == 'held' or not head \
             or head[0].name != entry.name:
