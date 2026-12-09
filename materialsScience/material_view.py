@@ -244,6 +244,26 @@ def notes(manager, ref, kinds=None, section=None, condition=None, grade=None, in
     return dict(ok=True, material=name, count=len(out), notes=out)
 
 
+def feedstocks(manager, ref):
+    """orl-feed (D-orl-16): the MaterialFeedstock rows of a material (name, alias or module option row), by name."""
+    m = resolve(manager, ref)
+    if m is None:
+        return dict(ok=False, error='Unknown material %r.' % ref)
+    rows = sorted((r for r in _rows(manager, 'MaterialFeedstock') if _g(r, 'material_name') == _g(m, 'name')),
+                  key=lambda r: _g(r, 'name'))
+    return dict(ok=True, material=_g(m, 'name'), feedstocks=[dict(
+        name=_g(r, 'name'), form=_g(r, 'form'), condition=_g(r, 'condition') or '',
+        aliases=_loads(_g(r, 'aliases_json'), []), basis=_g(r, 'basis'), source=_g(r, 'source') or '') for r in rows])
+
+
+def feedstock(manager, ref):
+    """orl-feed: one feedstock by its name OR any alias ('filament-pla', 'pla-filament', 'pla@filament') -> row|None."""
+    for r in _rows(manager, 'MaterialFeedstock'):
+        if _g(r, 'name') == ref or ref in _loads(_g(r, 'aliases_json'), []):
+            return r
+    return None
+
+
 def value(manager, ref, key, direction='', condition='', section=None):
     """One canonical value: {value|low/high|text, unit, basis, source} or None. Falls back to the default condition."""
     c = canonical(key)

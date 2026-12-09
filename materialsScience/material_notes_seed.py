@@ -56,6 +56,23 @@ SEED_MATERIAL_NOTES = [
         'source': 'Dustin notebook, "Raw Iron sheet Costs" page (photographed 2026-12-04; %s Appendix A p4)' % PLAN,
         'related_refs_json': json.dumps(['plan:%s#appendix-a' % PLAN]), 'status': 'open', 'provenance_id': PROV,
     },
+    {
+        'name': 'silicon:note:1', 'material_name': 'silicon', 'kind': 'ruling',
+        'title': 'Solid-source diffusion doping is a REQUIRED process (not achieved yet)',
+        'body': 'Solid-source semiconductor doping must become an achievable process: it is how the solid-source '
+                'semiconductor materials (p-type, n-type and p/n silicon wafers) are produced. Short term: bought '
+                'undoped wafers sandwiched between solid dopant sheets (p: aluminium foil, borosilicate glass; '
+                'n: phosphate glass) under compression in a controlled high-temperature environment. Later: PVD '
+                'doping with laser-ablation nanoparticles. Very long term: our own silicon. Process temperatures, '
+                'times and atmosphere are to be cited, not assumed.',
+        'author': 'dustin', 'created': '2026-12-08', 'basis': 'ruling',
+        'source': 'Dustin, conversation 2026-12-08: "solid-source semiconductor doping as a process is something we '
+                  'need to record as something we need achievable as a process to produce the '
+                  'solid-source-semiconductor materials"; %s §3.5' % PLAN,
+        'related_refs_json': json.dumps(['techtree:electronics/silicon-solid-source-doping', 'plan:%s#3.5' % PLAN,
+                                         'MaterialFeedstock:silicon@wafer-pn']),
+        'status': 'open', 'provenance_id': 'orl-feed',
+    },
 ]
 
 # Notes for materials that are not core rows yet. Seeded once the material exists (orl-9 adds low-carbon-steel).

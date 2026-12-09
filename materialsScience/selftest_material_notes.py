@@ -44,8 +44,8 @@ check('seed names unique', len(seed_names) == len(set(seed_names)))
 for r in SEED_MATERIAL_NOTES + PENDING_MATERIAL_NOTES:
     check('well formed: %s' % r['name'], note_problems(r) == [], note_problems(r))
 check('pending notes not seeded', not set(seed_names) & {r['name'] for r in PENDING_MATERIAL_NOTES})
-check('seed only targets existing core names (electrical-steel, iron)',
-      {r['material_name'] for r in SEED_MATERIAL_NOTES} == {'electrical-steel', 'iron'})
+check('seed only targets existing core names (electrical-steel, iron, silicon)',
+      {r['material_name'] for r in SEED_MATERIAL_NOTES} == {'electrical-steel', 'iron', 'silicon'})
 check('silicon-steel ruling seeded and cites D-orl-14',
       any(r['kind'] == 'ruling' and 'D-orl-14' in r['related_refs_json'] for r in SEED_MATERIAL_NOTES))
 
