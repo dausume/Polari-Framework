@@ -312,16 +312,17 @@ if __name__ == '__main__':
     by_tree = {}
     for n in SEED_TECH_NODES:
         by_tree[n['tree_name']] = by_tree.get(n['tree_name'], 0) + 1
-    from techtree.techtree_seed import TREE_DEVICES, TREE_MOTORS
-    check('node counts: electronics 24 / supply 15 / economy 4 / '
-          'materials 12 / simulation 9 / manufacturing 6 / '
-          'research 11 / motors 7 / devices 6 (tree-1 added the '
-          'motor ladder + the device bootstrap chain)',
-          by_tree == {TREE_ELECTRONICS: 24, TREE_SUPPLY: 15,
-                      TREE_ECONOMY: 4, TREE_MATERIALS: 12,
+    from techtree.techtree_seed import TREE_DEVICES, TREE_MOTORS, TREE_ASSEMBLIES
+    check('node counts: electronics 44 / supply 25 / economy 4 / '
+          'materials 13 / simulation 9 / manufacturing 6 / '
+          'research 12 / motors 8 / devices 6 / assemblies 1 (tree-1 added the '
+          'motor ladder + the device bootstrap chain; orl 2026-12-08 '
+          'added solid-source Si doping + its two supply streams; ssb the battery chain)',
+          by_tree == {TREE_ELECTRONICS: 44, TREE_SUPPLY: 25,
+                      TREE_ECONOMY: 4, TREE_MATERIALS: 13,
                       TREE_SIMULATION: 9, TREE_MANUFACTURING: 6,
-                      TREE_RESEARCH: 11, TREE_MOTORS: 7,
-                      TREE_DEVICES: 6},
+                      TREE_RESEARCH: 12, TREE_MOTORS: 8,
+                      TREE_DEVICES: 6, TREE_ASSEMBLIES: 1},
           json.dumps(by_tree))
 
     edges = domains.objectTables['TechDependencyEdge'].values()
@@ -398,11 +399,11 @@ if __name__ == '__main__':
 
     print('== suite: OSEB baseline across domain trees (tt-8) ==')
     baseline = baseline_report(domains)
-    check('baseline rolls up all nine domain trees',
+    check('baseline rolls up all ten domain trees (tta-1c added mechanical-assemblies)',
           [t['name'] for t in baseline['trees']] == sorted([
               TREE_ELECTRONICS, TREE_SUPPLY, TREE_ECONOMY,
               TREE_MATERIALS, TREE_SIMULATION, TREE_MANUFACTURING,
-              TREE_RESEARCH, TREE_MOTORS, TREE_DEVICES]))
+              TREE_RESEARCH, TREE_MOTORS, TREE_DEVICES, TREE_ASSEMBLIES]))
     check('baseline carries domain titles',
           any(t['title'] == 'Electronics / Microelectronics'
               for t in baseline['trees'])
@@ -606,6 +607,21 @@ if __name__ == '__main__':
               for d in _t1j.loads(n['depends_on_json']))
           and all(c['node'] in _t1_names for n in _T1N
                   for c in _t1j.loads(n['cross_refs_json'])))
+
+    # tta-1b: software / standard done-tests (no commercial route asked; a run + open route instead)
+    import types as _ty
+    from techtree.custom.techtree_analysis import _real_done as _rd
+    from techtree.techtree_seed import SEED_REAL_ARTIFACTS as _RA
+    _ram = _ty.SimpleNamespace(objectTables={'RealArtifact': {i: _ty.SimpleNamespace(**r) for i, r in enumerate(_RA)}})
+    _sw_done = sorted(r['name'] for r in _RA if r.get('artifact_kind') == 'software' and _rd(_ram, r['name'])[0])
+    check('software done = a recorded run + source + licence: the 13 tools the lod runs used are done; KLayout '
+          '(never run) is not; a standard waits for its spec; hardware still needs physical proof',
+          len(_sw_done) == 13 and 'Yosys' in _sw_done and not _rd(_ram, 'KLayout')[0]
+          and 'no spec' in _rd(_ram, 'ELF')[1] and not _rd(_ram, 'clock-lavet-m0b')[0]
+          and 'working-hardware' in _rd(_ram, 'clock-lavet-m0b')[1], _sw_done)
+    check('every real segment in the seeds names an existing RealArtifact (no dangling tool refs)',
+          {a['ref_name'] for a in SEED_TECH_SEGMENT_ASSIGNMENTS if a['segment_kind'] == 'real'}
+          <= {r['name'] for r in _RA})
 
     failed = [label for label, ok in _results if not ok]
     print(f'\n{len(_results) - len(failed)}/{len(_results)} checks '

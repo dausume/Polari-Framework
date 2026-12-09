@@ -178,6 +178,9 @@ def _real_done(manager, ref_name):
         return (False, f'no RealArtifact named "{ref_name}"',
                 'RealArtifact',
                 'create the artifact row with CAD/hardware refs (tt-6)')
+    kind = getattr(row, 'artifact_kind', '') or 'hardware'
+    if kind in ('software', 'standard'):
+        return _soft_done(row, ref_name, kind)
     missing = []
     if not getattr(row, 'proven', False):
         missing.append('not proven (no working-hardware evidence)')
@@ -192,6 +195,23 @@ def _real_done(manager, ref_name):
                 'prove the design and document BOTH routes')
     return (True, f'RealArtifact "{ref_name}" proven with both '
             'routes documented', '', '')
+
+
+def _soft_done(row, ref_name, kind):
+    """tta-1b: software / standard. Done = proven (it RAN in a recorded Polari run - evidence names the report)
+    + an open route: software needs `source` and a verified `licence`; a standard needs `spec`. No commercial
+    route is asked of either."""
+    missing = []
+    if not getattr(row, 'proven', False) or not _loads(row, 'evidence_json', []):
+        missing.append('not proven (no recorded run used it)')
+    route = _loads(row, 'self_manufacture_route_json', {})
+    need = ('source', 'licence') if kind == 'software' else ('spec',)
+    missing += ['open route has no %s' % k for k in need if not route.get(k)]
+    if missing:
+        return (False, f'RealArtifact "{ref_name}" ({kind}): ' + '; '.join(missing),
+                'RealArtifact.proven / evidence_json / self_manufacture_route_json',
+                'record the run that used it and its source + licence (software) or spec (standard)')
+    return (True, f'RealArtifact "{ref_name}" ({kind}) used in a recorded run, open route documented', '', '')
 
 
 def _business_done(manager, ref_name):
