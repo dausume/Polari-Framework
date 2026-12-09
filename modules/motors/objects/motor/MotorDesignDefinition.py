@@ -20,8 +20,9 @@ class MotorDesignDefinition(treeObject):
         self.name = name
         self.display_name = display_name
         self.description = description
-        self.topology = (topology if topology in MOTOR_TOPOLOGIES
-                         else 'lavet-clock-stepper')
+        if topology not in MOTOR_TOPOLOGIES:
+            raise ValueError('Unknown motor topology: ' + str(topology))
+        self.topology = topology
         self.ladder_rung = (ladder_rung
                             if ladder_rung in LADDER_RUNGS else 'M0')
         self.tolerance_tier = (tolerance_tier

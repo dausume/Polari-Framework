@@ -343,6 +343,8 @@ def torque_curve(manager, design_name, points=73):
     phases, chained to the mechanical angle (poles/2)."""
     design = _design(manager, design_name)
     topology = getattr(design, 'topology', '')
+    if topology == 'two-phase-pm-stepper':
+        return {'ok': False, 'refusal': 'Use motors-stepper-simulation for the two-phase PM model'}
     if topology == 'lavet-clock-stepper':
         return {'ok': False,
                 'refusal': 'M0 is stepped, not torque-curved — '
