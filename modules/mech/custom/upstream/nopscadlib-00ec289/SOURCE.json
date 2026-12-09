@@ -1,5 +1,5 @@
 {
- "what": "NopSCADlib OpenSCAD 'vitamins' dimension tuples: extrusions.scad (MakerBeam, E1515..E4080 T-slot profiles), extrusion_brackets.scad (inner corner, corner, 3D cube brackets), ball_bearings.scad (608, 62x, 6200, MR/F series), linear_bearings.scad (LM3UU..LM16UU + long/open), rails.scad (MGN5..15, HGH15/20, SSR15 + carriages), belts.scad (GT2/GT3/T2.5/T5 by width), pulleys.scad (GT2 16T/20T/80T pulleys + idlers), nuts.scad (hex nuts, sliding T-nuts M3..M8, hammer nuts M3/M4, DIN 562 thin square nuts), leadnuts.scad (LSN8x2, LSN8x8, SFU1610 lead nuts; the TR8 screw dims are taken from these). Stored verbatim; never executed. Read by catalog_import.py with a regex over the `NAME = [ ... ];` tuple lines. NOTE: NopSCADlib has no rods.scad / leadscrews.scad tuple list (rod.scad is a parametric module with no table), so the 'rod' and 'leadscrew-tr8' families are hand-entered in catalog_import.py citing the catalogue plan and the lead-nut tuples.",
+ "what": "NopSCADlib OpenSCAD 'vitamins' dimension tuples: extrusions.scad (MakerBeam, E1515..E4080 T-slot profiles), extrusion_brackets.scad (inner corner, corner, 3D cube brackets), ball_bearings.scad (608, 62x, 6200, MR/F series), linear_bearings.scad (LM3UU..LM16UU + long/open), rails.scad (MGN5..15, HGH15/20, SSR15 + carriages), belts.scad (GT2/GT3/T2.5/T5 by width), pulleys.scad (GT2 16T/20T/80T pulleys + idlers), nuts.scad (hex nuts, sliding T-nuts M3..M8, hammer nuts M3/M4, DIN 562 thin square nuts), leadnuts.scad (LSN8x2, LSN8x8, SFU1610 lead nuts; the TR8 screw dims are taken from these). Stored verbatim; never executed. Read by catalog_import.py with a regex over the `NAME = [ ... ];` tuple lines. NOTE: NopSCADlib has no rods.scad / leadscrews.scad tuple list (rod.scad is a parametric module with no table), so the 'rod' and 'leadscrew-tr8' families are hand-entered in catalog_import.py citing the catalogue plan and the lead-nut tuples. 2026-12-08: + stepper_motors.scad / stepper_motor.scad (NEMA 8/14/16/17/23 stepper tuples and their field names) for the mech stepper-frame family. 2026-12-08: + shaft_couplings.scad / shaft_coupling.scad (SC_5x8_rigid, SC_6x8_flex; accessors + M3 grub stations) for the mech shaft-coupling family.",
  "project": "https://github.com/nophead/NopSCADlib",
  "url": "https://github.com/nophead/NopSCADlib/tree/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/vitamins",
  "commit": "00ec2898c0a2cdebd446f0175671b633d5ae7d5f",
@@ -103,6 +103,30 @@
    "bytes": 4568,
    "url": "https://github.com/nophead/NopSCADlib/blob/00ec2898c0a2cdebd446f0175671b633d5ae7d5f/tests/extrusion_brackets.scad",
    "purpose": "CX-035 source corner assembly placements; inspected as text, not executed"
+  },
+  {
+   "path": "vitamins/stepper_motors.scad",
+   "sha256": "372b116c9e423339aeb3f03c22be6bb24ad6eddb7bf32e8319e7cf651fd67197",
+   "bytes": 2969,
+   "fetched": "2026-12-08",
+   "note": "NEMA stepper tuples (stepper_motors.scad) + the field accessors naming each tuple slot (stepper_motor.scad); same pinned commit; arc mns NEMA frames"
+  },
+  {
+   "path": "vitamins/stepper_motor.scad",
+   "sha256": "71b4a9a4734d7af15b1ae977eb83cd5db77491a8a75cb0ff540dda9d6b3718a0",
+   "bytes": 9518,
+   "fetched": "2026-12-08",
+   "note": "NEMA stepper tuples (stepper_motors.scad) + the field accessors naming each tuple slot (stepper_motor.scad); same pinned commit; arc mns NEMA frames"
+  },
+  {
+   "path": "vitamins/shaft_couplings.scad",
+   "sha256": "0f45b4a9340757ed9081cf2c19945f3359ac1ccf4b4ae2861c9ee0f1d16cedd7",
+   "bytes": 1072
+  },
+  {
+   "path": "vitamins/shaft_coupling.scad",
+   "sha256": "8d1b5e4431a8bd356d59a69d1aab0eef6edc337c07d8aab9546a4b286de9c6d8",
+   "bytes": 2609
   }
  ],
  "geometry_audit_fetched": "2026-11-04 via GitHub connector at the same pinned commit"

@@ -44,6 +44,7 @@ Frame conventions resolved into every feature (plan §3.2 frame_json):
 import csv
 import ast
 import hashlib
+import collections
 import json
 import os
 import re
@@ -133,6 +134,8 @@ MATERIALS = {
     'belt': (['tpu_mdi', 'steel_cord', 'glass_fibre_cord'],
              ['tpc_et', 'epdm_peroxide', 'aramid_cord'], ['neoprene_cr']),
     'pulley': (['al_6061'], ['pa66', 'petg'], ['pom']),
+    # mns NEMA frames: end caps / face aluminium, stator stack and shaft steel (mechanical envelope only)
+    'stepper': (['al_6061', 'steel_carbon'], [], []),
     'printed': (['petg', 'pla'], ['pa66', 'pp'], ['abs']),
     'slide': (['steel_carbon', 'zinc_trivalent'], ['stainless_a2_a4'],
               ['zinc_hexavalent']),
@@ -1556,6 +1559,546 @@ def import_pulleys(b):
                        if knob else ''), feats)
 
 
+# ---- NEMA stepper frames (arc mns, Dustin 2026-12-08) -----------------
+
+#: stepper_motor.scad field accessors, in tuple order after the name (NEMA_width .. NEMA_shaft_bore)
+STEPPER_FIELDS = ['side', 'length', 'corner_radius', 'body_radius', 'boss_radius', 'boss_height',
+                  'shaft_dia', 'shaft_length', 'hole_pitch', 'cap_heights', 'thread_d', 'black_caps',
+                  'end_conn', 'shaft_length2', 'shaft_bore']
+
+#: tuples NOT merged into their frame, and why (specials whose face or shaft is not the frame's usual one)
+STEPPER_REJECT = {
+    'NEMA8_30BH': 'hollow-shaft / rear-shaft variant of NEMA8_30 (same size key); a special, not a frame',
+    'NEMA17_47L80': 'NEMA17_47 with an 80 mm shaft (same size key); shaft length is a per-motor override (step 2)',
+    'NEMA17_40L280': 'integrated 280 mm TR8 lead-screw motor: a motor + lead screw assembly, not a plain frame',
+}
+
+#: the datasheet survey of the 31 catalogued motors (2026-12-08): mount dims read off each drawing, with file + page
+STEPPER_SURVEY = 'custom/stepper_mount_dims.json'
+
+#: frames NopSCADlib has no tuple for, from one catalogued motor whose datasheet agrees with the others of its frame
+#: (the survey's per-frame comparison). hole_kind 'tapped' -> hole_thread_d; 'through' -> hole_dia + hole_screw.
+STEPPER_DATASHEET_FRAMES = {
+    'NEMA11-L50.5': dict(frame='NEMA11', side=28, body_length=50.5, corner_radius=2.5, pilot_dia=22, pilot_height=2,
+                         shaft_dia=5, shaft_length=20, bolt_pitch=23, hole_kind='tapped', hole_thread_d=2.5,
+                         hole_depth=3.5, source='datasheet Nanotec ST2818L1404-A p1 (survey: 4 NEMA 11 motors agree '
+                         'on 28 / 22 / 23; HT11-013 threads M2.6 and its pilot is 1.5 high)'),
+    'NEMA6-L30': dict(frame='NEMA6', side=14, body_length=30, corner_radius=-1, pilot_dia=11, pilot_height=1.5,
+                      shaft_dia=4, shaft_length=15, bolt_pitch=11.5, hole_kind='tapped', hole_thread_d=1.6,
+                      hole_depth=2.5, source='datasheet Lin Engineering 206-12-01 web drawings (the only NEMA 6 '
+                      'catalogue motor with public data found)'),
+    'NEMA24-L56': dict(frame='NEMA24', side=60, body_length=56, corner_radius=-1, pilot_dia=38.1, pilot_height=1.6,
+                       shaft_dia=6.35, shaft_length=20, bolt_pitch=47.14, hole_kind='through', hole_dia=4.5,
+                       hole_screw='M4', hole_depth=-1,
+                       source='datasheets Nanotec ST6018M3008-A p1, Oriental PV267 (PKP catalogue p38), Anaheim '
+                       '24Y508S-LW8 p2 (survey: 60 square, 38.1 pilot, 47.14 pitch agree = the NEMA 23 bolt pattern '
+                       'on a 60 mm body; holes 4.5-4.57 through; shaft 6.35, Nanotec 8)'),
+    'NEMA42-L150': dict(frame='NEMA42', side=109.86, body_length=149.86, corner_radius=-1, pilot_dia=55.52,
+                        pilot_height=1.52, shaft_dia=19.05, shaft_length=55.6, bolt_pitch=89.0, hole_kind='through',
+                        hole_dia=8.33, hole_screw='M8', hole_depth=-1,
+                        source='datasheets Nanotec ST11018L8004-A p1, Anaheim 42N214S-CB8 p2 (survey: 109.86 square, '
+                        '55.52 pilot, 89.0 / 88.9 pitch, 19.05 shaft agree; holes 8.33-8.5 through: 8.33 = the '
+                        'smaller; an M8 screw fits tight)'),
+    'NEMA34-L80': dict(frame='NEMA34', side=85.9, body_length=80, corner_radius=-1, pilot_dia=73.025, pilot_height=1.5,
+                       shaft_dia=12.7, shaft_length=31.75, bolt_pitch=69.5, hole_kind='through', hole_dia=5.5,
+                       hole_screw='M5', hole_depth=-1,
+                       source='datasheet Trinamic QSH8618-80-55-460 p8 (survey: NEMA 34 flange 85-85.9, pilot 73, '
+                       'pitch 69.5-69.6 agree; holes 5.5-6.6; ST8918 shaft is 14, the rest 12.7). Pilot 73.025 '
+                       '(2.875 in) as Oriental PKP299 and Nanotec ST8918 print it; Trinamic rounds to 73, Anaheim '
+                       '73.03'),
+}
+
+#: NopSCADlib tuples the datasheets contradict: the datasheets win, the change is recorded on the row
+STEPPER_CORRECTIONS = {
+    'NEMA23_51': dict(hole_kind='through', hole_dia=5.0, hole_screw='M5', hole_thread_d=-1,
+                      correction='NopSCADlib thread_d 3 replaced: all 6 catalogued NEMA 23 datasheets show THROUGH '
+                                 'holes, dia 5.0-5.1 (PKP268D28A2: 4.5); 5.0 = the smallest of the five agreeing. '
+                                 'An M5 screw (max major 5.0) fits with ~0-0.2 mm: tight, check the screw.'),
+}
+
+#: frame values where catalogued motors disagree with the frame row (per-motor overrides come in step 2)
+STEPPER_FRAME_NOTES = {
+    'NEMA8': 'NopSCADlib shaft length 6; the four datasheets show 10 (Oriental) or 15 mm',
+    'NEMA14': 'bolt pitch disagrees between makers: 25.91 (Anaheim 14Y203S) vs 29 (Oriental PKP235D23A); 26 from '
+              'NopSCADlib kept',
+    'NEMA17': 'HT17-275 holes are 4-40 UNC, not M3; shaft length 20 / 23.88 / 24 by maker',
+    'NEMA23': 'PKP268D28A2: 8 mm shaft and 4.5 holes',
+    'NEMA34': 'ST8918L4508-A: 14 mm shaft; hole dia 5.5-6.6 by maker; HT34-505 has no drawing on disk',
+    'NEMA24': 'not a separate bolt pattern: a 60 mm body on the NEMA 23 face pattern; ST6018M3008-A has an 8 mm shaft; '
+              'Oriental prints only "Frame Size 60 mm"',
+    'NEMA42': 'holes 8.33 (Anaheim) / 8.5 (Nanotec); M8 in 8.33 is tight',
+    'NEMA6': 'one maker only (Lin 206); inductance not published; GAP: its M1.6 holes take a screw the catalogue does '
+             'not hold (VARIANT_THREADS starts at M2)',
+    'NEMA16': 'square face from NopSCADlib only; the one catalogued Size-16 motor with a curve (MOONS MS16HR) is a '
+              'ROUND 39 mm body, a different casing',
+}
+
+
+def import_motor_frames(b):
+    """NEMA ICS 16 FRAMES (Dustin 2026-12-08: NEMA is a casing / bracketing standard, not a motor): one variant per
+    frame size carrying only the face geometry every motor of that frame shares. Body length, shaft length and the
+    motor itself belong to motors.MotorCatalogEntry (mount_standard + mount_frame)."""
+    f = 'stepper_motors.scad'
+    tup = parse_scad_tuples(os.path.join(UPSTREAM, NOP_DIR, 'vitamins', f))
+    frames, rejected = {}, []
+    for name, v in sorted(tup.items()):
+        if not name.startswith('NEMA'):
+            continue
+        if name in STEPPER_REJECT:
+            rejected.append({'tuple': name, 'why': STEPPER_REJECT[name]})
+            continue
+        row = dict(zip(STEPPER_FIELDS, v[1:]))
+        frame = name.split('_')[0]
+        face = {'frame': frame, 'side': row['side'], 'corner_radius': row['corner_radius'],
+                'pilot_dia': _num(2 * float(row['boss_radius'])), 'pilot_height': row['boss_height'],
+                'shaft_dia': row['shaft_dia'], 'bolt_pitch': row['hole_pitch'], 'hole_kind': 'tapped',
+                'hole_thread_d': row['thread_d'], 'hole_depth': -1}
+        face.update({k: v for k, v in STEPPER_CORRECTIONS.get(name, {}).items()})
+        if frame in frames:
+            # every tuple of one frame must share the face; only the body (length, shaft length) may differ
+            prev = frames[frame]
+            for k in ('side', 'pilot_dia', 'bolt_pitch', 'shaft_dia', 'hole_thread_d'):
+                if str(prev[k]) != str(face[k]):
+                    raise ValueError('%s: %s differs from the other %s tuples (%s vs %s)' % (name, k, frame,
+                                                                                            face[k], prev[k]))
+            prev['example_bodies'].append({'tuple': name, 'body_length': row['length'],
+                                           'shaft_length': row['shaft_length']})
+            prev['source'] += ', ' + name
+        else:
+            face['example_bodies'] = [{'tuple': name, 'body_length': row['length'],
+                                       'shaft_length': row['shaft_length']}]
+            face['source'] = 'nopscadlib:%s %s' % (f, name)
+            frames[frame] = face
+    for code, row in STEPPER_DATASHEET_FRAMES.items():
+        r = {k: v for k, v in row.items() if k not in ('body_length', 'shaft_length')}
+        r['example_bodies'] = [{'datasheet': row['source'].split(' (')[0], 'body_length': row['body_length'],
+                                'shaft_length': row['shaft_length']}]
+        frames[row['frame']] = r
+    table = {}
+    for frame, r in frames.items():
+        r = dict(r, preferred=1, basis_knob=0)
+        if frame in STEPPER_FRAME_NOTES:
+            r['frame_note'] = STEPPER_FRAME_NOTES[frame]
+        table[frame] = r
+    src = _nop_source(b, f, len([c for c in table if 'nopscadlib' in table[c]['source']]),
+                      ', '.join(sorted(n for n in tup if n.startswith('NEMA') and n not in STEPPER_REJECT)),
+                      'fields per stepper_motor.scad accessors: %s. Rejected: %s. pilot_dia = 2 x boss radius. '
+                      'Tuples of one frame merged into one face (they agree); their body lengths kept as '
+                      'example_bodies.' % (' '.join(STEPPER_FIELDS),
+                                           '; '.join('%s (%s)' % (k, w) for k, w in STEPPER_REJECT.items())))
+    tmpl = [
+        {'kind': 'face', 'key': 'plane', 'role': 'plane', 'count': 1, 'dims': ['side'],
+         'dof_free': ['tx', 'ty', 'rz'], 'origin_rule': 'the mounting face at z=0, shaft along +z, body along -z'},
+        {'kind': 'shaft', 'key': 'bore-{pilot_dia}H7', 'role': 'male', 'count': 1,
+         'dims': ['pilot_dia', 'pilot_height'], 'dof_free': ['rz'],
+         'origin_rule': 'the pilot (centring boss) on the face; fits the bore of a motor plate'},
+        {'kind': 'shaft', 'key': 'bore-{shaft_dia}H7', 'role': 'male', 'count': 1,
+         'dims': ['shaft_dia'], 'dof_free': ['rz'],
+         'origin_rule': 'the frame\'s usual shaft from the face along +z (length and flat are per motor); fits a '
+                        'pulley or coupler bore'},
+        {'kind': 'thread', 'key': 'M{hole_thread_d}x{P}', 'role': 'female', 'count': 4,
+         'dims': ['bolt_pitch', 'hole_thread_d', 'hole_depth'], 'dof_free': ['rz'],
+         'origin_rule': 'hole_kind tapped (NEMA 8-17): four tapped holes on a bolt_pitch square, axis -z'},
+        {'kind': 'bore', 'key': 'M{hole_screw}x{P}', 'role': 'socket', 'count': 4,
+         'dims': ['bolt_pitch', 'hole_dia'], 'dof_free': ['rz'],
+         'origin_rule': 'hole_kind through (NEMA 23, 34): four through holes, a screw from the body side'},
+    ]
+    b.families.append(_family(
+        'motor-frame-nema', 'NEMA ICS 16 motor frame (casing face)', 'motion', 'at-motor-frame',
+        'NEMA ICS 16', ['series'], '<series>', table, {'kind': 'none'}, tmpl, src, 'stepper',
+        notes='a CASING standard, not a motor (Dustin 2026-12-08): the face every motor of a frame shares, whatever '
+              'kind of motor is inside. Motors point here by MotorCatalogEntry.mount_standard / mount_frame; '
+              'MechMotorMountStandard mech-motor-mount:nema-ics16 lists the standard.'))
+    for frame, row in sorted(table.items(), key=lambda kv: int(kv[0][4:])):
+        vname = 'motor-frame-nema-%s' % frame[4:]
+        dims = {k: v for k, v in row.items() if k not in ('preferred', 'basis_knob', 'source', 'frame')}
+        basis = 'cited'
+        p2 = float(row['bolt_pitch']) / 2
+        through = row['hole_kind'] == 'through'
+        hk = row['hole_screw'] if through else 'M%s' % _num(float(row['hole_thread_d']))
+        tk = thread_key(hk)
+        feats = [
+            _plane(vname, 'face', (0, 0, 0), (0, 0, 1), {'side': row['side']}),
+            _feature(vname, 'pilot', 'shaft', 'bore-%sH7' % _num(float(row['pilot_dia'])), 'male',
+                     (0, 0, 0), (0, 0, 1), row['pilot_height'],
+                     {'d': row['pilot_dia'], 'height': row['pilot_height']}, ('rz',), basis=basis),
+            _feature(vname, 'shaft', 'shaft', 'bore-%sH7' % _num(float(row['shaft_dia'])), 'male',
+                     (0, 0, 0), (0, 0, 1), -1, {'d': row['shaft_dia']}, ('rz',), basis=basis,
+                     notes='length and flat per motor'),
+        ]
+        for i, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+            if through:
+                feats.append(_feature(vname, 'hole:%d' % i, 'bore', tk, 'socket', (sx * p2, sy * p2, 0), (0, 0, -1),
+                                      -1, {'d': row['hole_dia'], 'clears': hk}, ('rz',), basis=basis,
+                                      notes='through the flange; screw passes into the mounting plate'))
+            else:
+                feats.append(_feature(vname, 'hole:%d' % i, 'thread', tk, 'female', (sx * p2, sy * p2, 0),
+                                      (0, 0, -1), row.get('hole_depth', -1),
+                                      {'d': row['hole_thread_d'], 'pitch': COARSE_PITCH[hk]}, ('rz',), basis=basis,
+                                      notes='' if row.get('hole_depth', -1) > 0 else
+                                      'tapped depth not in the source table (3-4.5 on the datasheets)'))
+        b.add(_variant(vname, 'motor-frame-nema', frame, '%s frame (NEMA ICS 16 face)' % frame,
+                       {'series': frame}, dims, -1, feats, notes=row['source']), feats)
+    return table
+
+
+# --------------------------------------------------------------------
+# 2c-ii. Per-motor bodies (step 2 of the NEMA plan, 2026-12-08): the frame is the casing face; each surveyed motor
+# gets its own body row with ITS shaft (dia, length, D-flat / keyway) and ITS holes, linked to its frame row and
+# listing where it departs from that frame. Read from stepper_mount_dims.json (datasheet + page per motor).
+# --------------------------------------------------------------------
+
+STEPPER_SURVEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stepper_mount_dims.json')
+_INCH_THREADS = {'4-40': ('#4-40UNC', 2.845, 0.635)}         # ASME B1.1: #4 major 0.112 in, 40 tpi
+
+
+def _mm_after(text, word):
+    """the first number after `word`; a '(x mm)' in the next few characters wins over an inch figure."""
+    m = re.search('(?:' + word + r')[^0-9.]{0,12}([0-9]*\.?[0-9]+)\s*(in)?([^;]{0,30})', text)
+    if not m:
+        return -1
+    mm = re.search(r'\(([0-9.]+) mm\)', m.group(3) or '')
+    if mm:
+        return float(mm.group(1))
+    v = float(m.group(1))
+    return round(v * 25.4, 3) if m.group(2) == 'in' else v
+
+
+def parse_shaft_form(text):
+    """survey shaft_flat text -> (form, flat_depth_mm, flat_length_mm, doubt). Numbers stay -1 when not stated."""
+    t = str(text or '')
+    if not t or t.lower().startswith('round'):
+        return 'round', -1, -1, ''
+    if t.lower().startswith('keyway'):
+        return 'keyway', -1, _mm_after(t, 'keyway length|key length'), ''
+    if 'D-flat' in t or 'D-cut' in t.lower():
+        depth = _mm_after(t, r'depth')
+        length = _mm_after(t, r'flat length')
+        doubt = 'source flags it: ' + t if ('verify' in t or 'BUT' in t or 'inconsistent' in t) else ''
+        return 'd-flat', depth, length, doubt
+    return 'unknown', -1, -1, t
+
+
+def _hole_thread(text):
+    """'M3x0.5' / 'M2' / 'M3x0.5-6H (std metric) OR #4-40 ...' / '4-40 UNC' -> (key, major d, pitch)."""
+    t = str(text)
+    m = re.match(r'\s*(M[0-9.]+)(?:x([0-9.]+))?', t)
+    if m:
+        size, pitch = m.group(1), m.group(2)       # a stated pitch wins (M2.6x0.45 is not in the coarse table)
+        p = float(pitch) if pitch else COARSE_PITCH[size]
+        return thread_key(size, p), float(size[1:]), p
+    for k, v in _INCH_THREADS.items():
+        if k in t:
+            return v
+    raise ValueError('unread hole thread %r' % t)
+
+
+def _clear_screw(hole_d):
+    """largest metric coarse screw whose nominal dia is not above the through-hole dia."""
+    fits = [s for s in ('M2', 'M2.5', 'M3', 'M4', 'M5', 'M6', 'M8', 'M10', 'M12') if float(s[1:]) <= hole_d + 1e-9]
+    return fits[-1]
+
+
+#: a motor pilot printed within this of its frame's pilot is the same standard boss (73 / 73.025 / 73.03 mm)
+PILOT_KEY_TOL = 0.05
+
+
+def import_motor_bodies(b, frame_table):
+    survey = json.load(open(STEPPER_SURVEY_FILE))['motors']
+    tmpl = [
+        {'kind': 'face', 'key': 'plane', 'role': 'plane', 'count': 1, 'dims': ['flange_square'],
+         'dof_free': ['tx', 'ty', 'rz'], 'origin_rule': 'the mounting face at z=0, shaft +z, body -z'},
+        {'kind': 'shaft', 'key': 'bore-{pilot_dia}H7', 'role': 'male', 'count': 1, 'dims': ['pilot_dia'],
+         'dof_free': ['rz'], 'origin_rule': 'the pilot on the face'},
+        {'kind': 'shaft', 'key': 'bore-{shaft_dia}H7', 'role': 'male', 'count': 1,
+         'dims': ['shaft_dia', 'shaft_length', 'shaft_form', 'flat_depth', 'flat_length'], 'dof_free': ['rz'],
+         'origin_rule': 'from the face along +z, length from the face (pilot included, as the datasheets give it)'},
+        {'kind': 'thread', 'key': '<hole thread>', 'role': 'female', 'count': 4, 'dims': ['bolt_pitch'],
+         'dof_free': ['rz'], 'origin_rule': 'tapped holes on a bolt_pitch square, axis -z'},
+        {'kind': 'bore', 'key': '<clearing screw>', 'role': 'socket', 'count': 4, 'dims': ['bolt_pitch'],
+         'dof_free': ['rz'], 'origin_rule': 'through holes on a bolt_pitch square'},
+    ]
+    src = b.add_source if hasattr(b, 'add_source') else None
+    table, skipped = {}, []
+    for m in survey:
+        if float(m.get('shaft_dia_mm') or -1) <= 0 or not m.get('holes'):
+            skipped.append({'motor': m['name'], 'why': 'no mount drawing on disk (%s)' % (m.get('notes') or '')[:80]})
+            continue
+        maker, model = m['name'].split(':')[1:3]
+        size_key = '%s-%s' % (maker, re.sub(r'[^a-z0-9]+', '-', model.lower()).strip('-'))
+        vname = 'motor-body-stepper-%s' % size_key
+        frame = 'NEMA%s' % m['frame']
+        fr = frame_table.get(frame)
+        form, fdepth, flen, doubt = parse_shaft_form(m.get('shaft_flat'))
+        if form == 'd-flat' and fdepth < 0:            # only 'X across flat' printed: depth = d - X
+            ac = re.search(r'([0-9.]+)\s*(?:\+/-[0-9.]+\s*)?across flat', str(m.get('shaft_flat')))
+            if ac:
+                fdepth = round(float(m['shaft_dia_mm']) - float(ac.group(1)), 3)
+        h = m['holes']
+        row = dict(motor_ref=m['name'], frame_ref=('motor-frame-nema-%s' % m['frame']) if fr and
+                   float(m.get('bolt_pitch_mm') or -1) > 0 else '', flange_square=m['flange_square_mm'],
+                   pilot_dia=m['pilot_dia_mm'], pilot_height=m.get('pilot_height_mm', -1),
+                   bolt_pitch=m['bolt_pitch_mm'], shaft_dia=m['shaft_dia_mm'], shaft_length=m['shaft_length_mm'],
+                   shaft_form=form, flat_depth=fdepth, flat_length=flen, body_length=m['body_length_mm'],
+                   hole_kind=h['type'], source=m['source'])
+        if h['type'] == 'thread':
+            key, hd, pitch = _hole_thread(h['thread'])
+            row.update(hole_key=key, hole_thread_d=hd, hole_depth=h.get('depth_mm', -1))
+        else:
+            row.update(hole_dia=h['diameter_mm'], hole_screw=_clear_screw(float(h['diameter_mm'])))
+            key = thread_key(row['hole_screw'])
+            row['hole_key'] = key
+        dev = []
+        if not row['frame_ref']:
+            dev.append('no NEMA square face: %s' % ('round body, 2-ear flange' if frame == 'NEMA16' else 'no frame'))
+        else:
+            for k, fk in (('pilot_dia', 'pilot_dia'), ('bolt_pitch', 'bolt_pitch'), ('shaft_dia', 'shaft_dia')):
+                if abs(float(row[k]) - float(fr[fk])) > 0.15:
+                    dev.append('%s %s vs frame %s' % (k, _num(float(row[k])), fr[fk]))
+            fkey = thread_key(fr['hole_screw']) if fr['hole_kind'] == 'through' else \
+                thread_key('M%s' % _num(float(fr['hole_thread_d'])))
+            if (row['hole_kind'] == 'thread') != (fr['hole_kind'] == 'tapped') or key != fkey:
+                dev.append('holes %s %s vs frame %s %s' % (row['hole_kind'], key, fr['hole_kind'], fkey))
+        if doubt:
+            dev.append(doubt)
+        row['frame_deviations'] = dev
+        table[vname] = row
+        pilot_key = float(row['pilot_dia'])
+        if fr and abs(pilot_key - float(fr['pilot_dia'])) <= PILOT_KEY_TOL:
+            pilot_key = float(fr['pilot_dia'])    # the same standard pilot, printed to a different rounding
+        row['pilot_key'] = pilot_key
+        p2 = float(row['bolt_pitch']) / 2
+        flat = {} if form == 'round' else {'form': form, 'flat_depth': fdepth, 'flat_length': flen}
+        feats = [_plane(vname, 'face', (0, 0, 0), (0, 0, 1), {'side': row['flange_square']}),
+                 _feature(vname, 'pilot', 'shaft', 'bore-%sH7' % _num(pilot_key), 'male', (0, 0, 0),
+                          (0, 0, 1), row['pilot_height'], {'d': row['pilot_dia'], 'keyed_to': pilot_key}, ('rz',),
+                          notes='' if pilot_key == float(row['pilot_dia']) else
+                          'printed %s, within %g of the frame pilot %s: keyed to the frame' % (
+                              row['pilot_dia'], PILOT_KEY_TOL, pilot_key)),
+                 _feature(vname, 'shaft', 'shaft', 'bore-%sH7' % _num(float(row['shaft_dia'])), 'male', (0, 0, 0),
+                          (0, 0, 1), row['shaft_length'], dict({'d': row['shaft_dia']}, **flat), ('rz',),
+                          notes=m.get('shaft_flat') or '')]
+        if p2 > 0:
+            for i, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+                if row['hole_kind'] == 'thread':
+                    feats.append(_feature(vname, 'hole:%d' % i, 'thread', key, 'female', (sx * p2, sy * p2, 0),
+                                          (0, 0, -1), row['hole_depth'], {'d': row['hole_thread_d']}, ('rz',)))
+                else:
+                    feats.append(_feature(vname, 'hole:%d' % i, 'bore', key, 'socket', (sx * p2, sy * p2, 0),
+                                          (0, 0, -1), -1, {'d': row['hole_dia'], 'clears': row['hole_screw']},
+                                          ('rz',)))
+        b.add(_variant(vname, 'motor-body-stepper', size_key, '%s %s (%s body)' % (
+            maker, m['model'] if 'model' in m else model, frame), {'frame': frame, 'model': model},
+            {k: v for k, v in row.items() if k != 'source'}, row['body_length'], feats,
+            notes='; '.join(dev) or 'matches its frame face'), feats)
+    b.sources.append(dict(
+        name='hand:stepper-survey', display_name='hand-read: stepper mount survey (maker datasheets)',
+        url='AI-Notes/plans/MECH_NETWORK_PLAN.md#2e (survey file modules/mech/custom/stepper_mount_dims.json; '
+            'each motor names its datasheet file and page in ~/collab/motor-datasheets)',
+        commit='', path='', sha256='', bytes=-1, fetched='', rows_imported=len(table),
+        rows_rejected_json=_j(skipped), is_prior=True, provenance_id=PROV,
+        notes='dimensions (facts) read off each maker drawing; no datasheet text or drawing copied',
+        **HAND_LICENCE))
+    b.families.append(_family(
+        'motor-body-stepper', 'Stepper motor body (per motor, on its casing frame)', 'motion', 'at-stepper-motor',
+        'maker datasheets', ['frame', 'model'], '<maker>-<model>', table, {'kind': 'per_variant'}, tmpl,
+        'hand:stepper-survey', 'stepper',
+        notes='one row per surveyed motor: its own shaft and holes; frame_ref -> motor-frame-nema-<n>; '
+              'frame_deviations lists where it departs from the frame face. Skipped (no drawing): %s' % (
+                  '; '.join('%s (%s)' % (s['motor'], s['why']) for s in skipped) or 'none')))
+    return table, skipped
+
+
+# --------------------------------------------------------------------
+# 2c-iii. Motor plates (step 3 of the NEMA plan, 2026-12-08): one flat plate per NEMA frame, sized from the frame
+# face by the at-motor-plate equation rows (eq-mech-motor-plate-*, eq-mech-screw-length-*). Knobs are stated as
+# knobs. A tapped motor hole is blind: the screw is chosen from the catalogue between L_min (k d engaged) and L_max
+# (no bottoming, depth = the SHALLOWEST surveyed motor of that frame); if no length fits at full plate thickness the
+# station is counterbored (thinner under the head), never a shorter engagement.
+# --------------------------------------------------------------------
+
+PLATE_KNOBS = dict(thickness_min=5.0, pilot_clearance=0.2, margin_per_d=2.0, bottom_gap=0.5, station_min=3.0)
+#: the motor's tapped holes are in its aluminium end cap: engagement k is READ from fit_checks
+#: THREAD_ENGAGEMENT_FACTOR['aluminium'] (the one rule the assembly checks use), never a local knob
+PLATE_COUNTER_CLASS = 'aluminium'
+PLATE_KNOB_NOTES = ('knobs (not cited): t = max(5, d) mm printed plate; pilot clearance 0.2 mm; margin m = 2 d; '
+                    'bottom gap 0.5 mm; counterbore leaves at least 3 mm under the head. Engagement k from '
+                    'fit_checks THREAD_ENGAGEMENT_FACTOR[aluminium]')
+
+
+def _plate_screw(d_key, d, h, t, lengths):
+    """(L, station thickness, counterbore depth, why) for a blind tapped motor hole of depth h; None L if none fits."""
+    from mech.mech_physics_equations_seed import mech_eq
+    from mech.custom.fit_checks import THREAD_ENGAGEMENT_FACTOR
+    k = THREAD_ENGAGEMENT_FACTOR[PLATE_COUNTER_CLASS]
+    g, smin = PLATE_KNOBS['bottom_gap'], PLATE_KNOBS['station_min']
+    best = None
+    for L in sorted(lengths):
+        for ts in [round(t - 0.5 * i, 2) for i in range(int((t - smin) / 0.5) + 1)]:
+            lmax = mech_eq('eq-mech-screw-length-max-blind', t=ts, h=h, g=g)
+            lmin = mech_eq('eq-mech-screw-length-min-engaged', t=ts, k=k, d=d)
+            if lmin - 1e-9 <= L <= lmax + 1e-9:
+                cand = (ts, -L)                   # thickest station first (least counterbore), then the shorter screw
+                if best is None or cand > best[0]:
+                    best = (cand, L, ts)
+                break
+    if not best:
+        # the rule cannot be met in this hole at any station: keep the rule, take the longest screw that does not
+        # bottom at full thickness (the most engagement the hole allows) and say the shortfall
+        opts = []
+        for ts in [round(t - 0.5 * i, 2) for i in range(int((t - smin) / 0.5) + 1)]:
+            lmax = mech_eq('eq-mech-screw-length-max-blind', t=ts, h=h, g=g)
+            opts += [(round(L - ts, 3), ts, L) for L in lengths if ts < L <= lmax + 1e-9]
+        if not opts:
+            return None, -1, -1, 'no catalogued %s length reaches past the plate without bottoming' % d_key
+        eng, ts, L = max(opts)                      # most engagement, then the thickest station
+        return L, ts, round(t - ts, 2), ('ENGAGEMENT SHORT: %g mm engaged (a %g mm tapped hole less a %g bottom '
+                                         'gap allows %g) < %g d = %g mm required in %s (fit_checks rule); not '
+                                         'relaxed, needs a ruling or a pull-out citation' % (
+                                             eng, h, g, h - g, k, k * d, PLATE_COUNTER_CLASS))
+    _, L, ts = best
+    return L, ts, round(t - ts, 2), ''
+
+
+def import_motor_plates(b, frame_table, bodies):
+    from mech.custom.fit_checks import ISO_273_CLEARANCE
+    from mech.mech_physics_equations_seed import mech_eq
+    lengths = collections.defaultdict(list)
+    for v in b.variants:
+        if v['family_ref'] == 'iso4762':
+            lengths[json.loads(v['axis_values_json'])['thread']].append(float(v['length_mm']))
+    table = {}
+    for frame, fr in sorted(frame_table.items(), key=lambda kv: int(kv[0][4:])):
+        n = frame[4:]
+        through = fr['hole_kind'] == 'through'
+        size = fr['hole_screw'] if through else 'M%s' % _num(float(fr['hole_thread_d']))
+        d = float(size[1:])
+        t = max(PLATE_KNOBS['thickness_min'], d)
+        hole = ISO_273_CLEARANCE.get(d, (None, -1.0))[1]
+        m = PLATE_KNOBS['margin_per_d'] * d
+        bore = mech_eq('eq-mech-motor-plate-pilot-bore', **{'D_{p}': float(fr['pilot_dia']),
+                                                            'c': PLATE_KNOBS['pilot_clearance']})
+        side = mech_eq('eq-mech-motor-plate-side', **{'S_{f}': float(fr['side']), 'm': m})
+        gaps = []
+        if hole < 0:
+            gaps.append('no ISO 273 clearance for %s in fit_checks' % size)
+        depths = [float(r['hole_depth']) for r in bodies.values()
+                  if r.get('frame_ref') == 'motor-frame-nema-%s' % n and float(r.get('hole_depth', -1)) > 0]
+        row = dict(frame_ref='motor-frame-nema-%s' % n, screw=size, thickness=t, pilot_bore=round(bore, 3),
+                   side=round(side, 3), margin=m, bolt_pitch=fr['bolt_pitch'], motor_hole=hole, mount_hole=hole,
+                   mount_pitch=round(side - m, 3), hole_kind_on_motor=fr['hole_kind'])
+        if through:
+            row.update(screw_length=-1, station_thickness=t, counterbore=0,
+                       screw_note='through flange: length needs the flange thickness, not in the survey (gap)')
+            gaps.append('screw length: flange thickness not surveyed')
+        elif not depths:
+            row.update(screw_length=-1, station_thickness=t, counterbore=0, screw_note='no surveyed hole depth')
+            gaps.append('screw length: no surveyed tapped depth for %s' % frame)
+        elif size not in lengths:
+            row.update(screw_length=-1, station_thickness=t, counterbore=0,
+                       screw_note='no %s screw in the catalogue' % size)
+            gaps.append('no %s screw in the catalogue' % size)
+        else:
+            h = min(depths)
+            L, ts, cb, why = _plate_screw(thread_key(size), d, h, t, lengths[size])
+            row.update(tapped_depth=h, tapped_depth_basis='shallowest of %d surveyed %s motors' % (len(depths), frame),
+                       screw_length=L if L else -1, station_thickness=ts, counterbore=cb,
+                       engaged=round(L - ts, 3) if L else -1, engagement_ok=not why,
+                       screw_note=why or 'iso4762-%sx%s: %g engaged of %g tapped (L %g - station %g)' % (
+                           size, _num(L), L - ts, h, L, ts))
+            if why:
+                gaps.append(why)
+        row['gaps'] = gaps
+        table[frame] = row
+        vname = 'motor-plate-nema-%s' % n
+        p2, q2 = float(fr['bolt_pitch']) / 2, row['mount_pitch'] / 2
+        tk = thread_key(size) if size in COARSE_PITCH else size
+        feats = [_plane(vname, 'motor-face', (0, 0, 0), (0, 0, -1), {'side': row['side']},
+                        notes='the side the motor face seats on'),
+                 _feature(vname, 'pilot-bore', 'bore', 'bore-%sH7' % _num(float(fr['pilot_dia'])), 'female',
+                          (0, 0, 0), (0, 0, 1), t, {'d': row['pilot_bore']}, ('rz',), basis='derived',
+                          notes='takes the frame pilot; the shaft passes through')]
+        for i, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+            feats.append(_feature(vname, 'motor-hole:%d' % i, 'bore', tk, 'socket', (sx * p2, sy * p2, 0),
+                                  (0, 0, 1), t, {'d': hole, 'counterbore': row['counterbore']}, ('rz',),
+                                  basis='derived'))
+            feats.append(_feature(vname, 'mount-hole:%d' % i, 'bore', tk, 'socket', (sx * q2, sy * q2, 0),
+                                  (0, 0, 1), t, {'d': hole}, ('rz',), basis='derived',
+                                  notes='the plate\'s own mounting to the structure'))
+        b.add(_variant(vname, 'motor-plate-nema', frame, 'motor plate for %s' % frame, {'series': frame},
+                       {k: v for k, v in row.items()}, t, feats,
+                       notes=('; '.join(gaps) or 'complete') + ' | ' + PLATE_KNOB_NOTES), feats)
+    tmpl = [{'kind': 'face', 'key': 'plane', 'role': 'plane', 'count': 1, 'dims': ['side'], 'dof_free': ['tx', 'ty', 'rz'],
+             'origin_rule': 'the motor-side face at z=0, plate along +z'},
+            {'kind': 'bore', 'key': 'bore-{pilot_dia}H7', 'role': 'female', 'count': 1, 'dims': ['pilot_bore'],
+             'dof_free': ['rz'], 'origin_rule': 'centred; mates the frame pilot'},
+            {'kind': 'bore', 'key': '<screw>', 'role': 'socket', 'count': 8, 'dims': ['motor_hole', 'mount_hole'],
+             'dof_free': ['rz'], 'origin_rule': '4 on the frame bolt square + 4 on the mount square'}]
+    b.families.append(_family(
+        'motor-plate-nema', 'Motor plate (flat) per NEMA frame', 'motion', 'at-motor-plate', 'Polari design',
+        ['series'], '<series>', table, {'kind': 'none'}, tmpl, 'hand:stepper-survey', 'printed',
+        notes='generated from motor-frame-nema by the at-motor-plate equation rows; ' + PLATE_KNOB_NOTES))
+    return table
+
+
+# --------------------------------------------------------------------
+# 2c-iv. Shaft couplings (step 4 of the NEMA plan, 2026-12-08): NopSCADlib shaft_couplings.scad (GPL-3.0-or-later),
+# fields per shaft_coupling.scad accessors; two M3 grub screws per hub, 5 mm in from each end (shaft_coupling.scad
+# grub_offset_z = 5). Motor shafts the two couplings do not take are listed on the family, not guessed.
+# --------------------------------------------------------------------
+
+COUPLING_FIELDS = ['length', 'od', 'bore_1', 'bore_2', 'flexible']
+
+
+def import_shaft_couplings(b, bodies):
+    f = 'shaft_couplings.scad'
+    tup = parse_scad_tuples(os.path.join(UPSTREAM, NOP_DIR, 'vitamins', f))
+    table = {}
+    for name, v in sorted(tup.items()):
+        if not name.startswith('SC_'):
+            continue
+        row = dict(zip(COUPLING_FIELDS, v[1:]))
+        row['flexible'] = str(row['flexible']).strip().lower() == 'true'
+        key = '%sx%s-%s' % (_num(float(row['bore_1'])), _num(float(row['bore_2'])),
+                            'flex' if row['flexible'] else 'rigid')
+        row.update(grub='M3', grub_from_end=5, source='nopscadlib:%s %s' % (f, name), preferred=1)
+        table[key] = row
+    src = _nop_source(b, f, len(table), ', '.join(sorted(n for n in tup if n.startswith('SC_'))),
+                      'fields per shaft_coupling.scad accessors: %s; grub M3 at 5 mm from each end '
+                      '(shaft_coupling.scad grub_offset_z).' % ' '.join(COUPLING_FIELDS))
+    bores = {float(r['bore_1']) for r in table.values()} | {float(r['bore_2']) for r in table.values()}
+    shafts = collections.Counter(float(r['shaft_dia']) for r in bodies.values())
+    untaken = {_num(d): n for d, n in sorted(shafts.items()) if d not in bores}
+    tmpl = [{'kind': 'bore', 'key': 'bore-{bore_1}H7', 'role': 'female', 'count': 1, 'dims': ['bore_1'],
+             'dof_free': ['rz'], 'origin_rule': 'hub 1 from the centre toward -z'},
+            {'kind': 'bore', 'key': 'bore-{bore_2}H7', 'role': 'female', 'count': 1, 'dims': ['bore_2'],
+             'dof_free': ['rz'], 'origin_rule': 'hub 2 from the centre toward +z'},
+            {'kind': 'thread', 'key': 'M3x0.5', 'role': 'female', 'count': 2, 'dims': ['grub_from_end'],
+             'dof_free': [], 'origin_rule': 'one radial grub per hub, 5 mm in from its end'}]
+    b.families.append(_family(
+        'shaft-coupling', 'Shaft coupling (rigid / flexible)', 'motion', 'at-shaft-coupling', 'NopSCADlib',
+        ['bore_1', 'bore_2', 'form'], '<bore_1>x<bore_2>-<form>', table, {'kind': 'none'}, tmpl, src, 'pulley',
+        notes='motor shafts no catalogued coupling takes (shaft dia: motors): %s' % json.dumps(untaken)))
+    for key, row in sorted(table.items()):
+        vname = 'shaft-coupling-%s' % key
+        L = float(row['length'])
+        feats = [
+            _feature(vname, 'hub-1', 'bore', 'bore-%sH7' % _num(float(row['bore_1'])), 'female', (0, 0, 0),
+                     (0, 0, -1), L / 2, {'d': row['bore_1']}, ('rz',)),
+            _feature(vname, 'hub-2', 'bore', 'bore-%sH7' % _num(float(row['bore_2'])), 'female', (0, 0, 0),
+                     (0, 0, 1), L / 2, {'d': row['bore_2']}, ('rz',)),
+            _feature(vname, 'grub-1', 'thread', 'M3x0.5', 'female', (float(row['od']) / 2, 0, -L / 2 + 5),
+                     (-1, 0, 0), -1, {'d': 3, 'pitch': 0.5}, ()),
+            _feature(vname, 'grub-2', 'thread', 'M3x0.5', 'female', (float(row['od']) / 2, 0, L / 2 - 5),
+                     (-1, 0, 0), -1, {'d': 3, 'pitch': 0.5}, ())]
+        b.add(_variant(vname, 'shaft-coupling', key, '%s coupling %s -> %s mm' % (
+            'flexible' if row['flexible'] else 'rigid', _num(float(row['bore_1'])), _num(float(row['bore_2']))),
+            {'bore_1': row['bore_1'], 'bore_2': row['bore_2'], 'form': 'flex' if row['flexible'] else 'rigid'},
+            {k: v for k, v in row.items() if k not in ('preferred', 'source')}, L, feats, notes=row['source']),
+            feats)
+    return table, untaken
+
+
 # --------------------------------------------------------------------
 # 3. Gridfinity (constants from gridfinity-rebuilt standard.scad)
 # --------------------------------------------------------------------
@@ -1867,6 +2410,10 @@ def build():
     import_leadscrews(b)
     import_belts(b)
     import_pulleys(b)
+    _frames = import_motor_frames(b)
+    _bodies = import_motor_bodies(b, _frames)[0]
+    import_motor_plates(b, _frames, _bodies)
+    import_shaft_couplings(b, _bodies)
     import_gridfinity(b)
     import_drawer_slides(b)
     _check_unique(b)

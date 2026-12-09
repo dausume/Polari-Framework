@@ -432,6 +432,85 @@ def _from_recipe(manager, family, recipe, material):
     return (variant, feats, rev), None
 
 
+#: mpe-9 (Dustin 2026-12-06, generated solenoid parts as catalogue parts): annealed copper density, IEC 60028
+#: (8.89 g/cm3 at 20 C); the winding's mass is its copper (wire length x conductor area), not its envelope.
+CU_DENSITY_KG_M3 = 8890.0
+
+
+def solenoid_part(design, part_id, winding_model='pack'):
+    """-> (gen, part, normalised revolved part, identity) for one solid part of a generated solenoid (pure)."""
+    import hashlib
+    from materialsScience import solenoid_geometry as sg
+    from mech.custom.families import revolved_parts as rp
+    gen = sg.generate(design, winding_model=winding_model)
+    if not gen.get('ok'):
+        raise ValueError('solenoid design %r refused: %s' % (design, gen.get('error')))
+    part = next((p for p in gen['parts'] if p['id'] == part_id), None)
+    if part is None or not part.get('rect'):
+        raise ValueError('no solid part %r in design %r (solid parts: %s)' % (
+            part_id, design, ', '.join(p['id'] for p in gen['parts'] if p.get('rect'))))
+    r = part['rect']
+    slots = [dict(id='lead', width_mm=f['width_m'] * 1e3, angle_deg=math.degrees(f.get('angle_rad', 0.0)))
+             for f in part['features'] if f['kind'] == 'lead-slot']
+    rev = rp.normalise(r['r0'] * 1e3, r['r1'] * 1e3, (r['z1'] - r['z0']) * 1e3, slots)
+    ident = hashlib.sha256(_j([rp.GENERATOR, design, winding_model, part_id, rev, part['features'],
+                               part.get('material')]).encode()).hexdigest()
+    return gen, part, rev, ident
+
+
+def _from_solenoid(manager, ref, material='', recipe=''):
+    """'solenoid:<design>/<part>' -> one revolved catalogue part (recipe: optional JSON {"winding_model": ...})."""
+    from mech.custom.families import revolved_parts as rp
+    design, _s, part_id = (ref or '').partition('/')
+    try:
+        opts = json.loads(recipe) if isinstance(recipe, str) and recipe.strip() else (recipe or {})
+        gen, part, rev, ident = solenoid_part(design, part_id, opts.get('winding_model', 'pack'))
+    except (ValueError, KeyError, TypeError) as exc:
+        from materialsScience import solenoid_geometry as sg
+        return None, dict(ok=False, error='solenoid part %r refused: %s' % (ref, exc),
+                          suggestion=dict(knob='source', evidence=['solenoid:%s/<part>' % d for d in sorted(sg.DESIGNS)]))
+    v = 'gen-solenoid-%s@%s' % (part_id, ident[:12]) + ('~' + material if material else '')
+    built = rp.rows(v + '-shape', rev)
+    feats = []
+    for i in built['interfaces']:
+        kind = RECIPE_KINDS[i['kind']]
+        d = i.get('diameter_mm', -1)
+        key = {'face': 'plane', 'bore': 'bore-%g' % d, 'shaft': 'shaft-%g' % d}[kind]
+        role = {'face': 'plane', 'bore': 'socket', 'shaft': 'male'}[kind]
+        feats.append(_feature(v, i['id'], kind, key, role, i['origin_mm'], i['axis'],
+                              extent=i.get('depth_mm', i.get('length_mm', -1)),
+                              dims={k: i[k] for k in i if k not in ('id', 'kind', 'origin_mm', 'axis')},
+                              dof_free={'face': ('tx', 'ty', 'rz'), 'bore': ('tz', 'rz'), 'shaft': ('tz', 'rz')}[kind]))
+    volume = rp.volume_mm3(rev)
+    mass_g, basis = -1.0, 'undetermined'
+    if part['role'] == 'coil':
+        a_cu = math.pi * gen['params']['wire_d_m'] ** 2 / 4
+        mass_g, basis = round(gen['winding']['length_m'] * a_cu * CU_DENSITY_KG_M3 * 1e3, 3), 'derived'
+        why = ('copper mass = wire length %.3f m x conductor area %.4g m2 x %g kg/m3 (IEC 60028); the solid is the '
+               'winding pack envelope (%.2f mm3), not the wire' % (gen['winding']['length_m'], a_cu,
+                                                                    CU_DENSITY_KG_M3, volume))
+    elif material:
+        rho, name, status = _density(manager, material)
+        if rho:
+            mass_g, basis = round(volume * rho / 1e6, 3), 'derived'
+            why = 'closed-form volume %.3f mm3 x %s density %g kg/m3' % (volume, name, rho)
+        else:
+            why = '%s: %s' % (name, status)
+    else:
+        why = ('no material named (knob: material); the generator says: %s'
+               % ((part.get('material') or {}).get('note') or (part.get('material') or {}).get('source') or '-'))
+    unmodelled = [f['kind'] for f in part['features'] if f['kind'] not in ('lead-slot', 'lead')]
+    if unmodelled:
+        why += '; features not in the solid: %s' % ', '.join(unmodelled)
+    variant = dict(name=v, family_ref='solenoid-' + part_id, size_key=ident[:12],
+                   designation='%s %s (%s)' % (design, part_id, part['displayName']), axis_values_json='{}',
+                   dims_json=_j(dict(rev, volume_mm3=round(volume, 4), design=design, part=part_id,
+                                     part_ref=part['partRef'], shape_rows=built['rows']['MathShapeDefinition'],
+                                     shape_ref=built['shape_ref'], generator=rp.GENERATOR)),
+                   length_mm=float(rev['height_mm']), mass_g=mass_g, mass_g_basis=basis, notes=why)
+    return (variant, feats, ident), None
+
+
 # ---- the analysis ----------------------------------------------------------------------------------------------
 
 def part_from_source(manager, source='', material='', recipe='', **_):
@@ -447,11 +526,14 @@ def part_from_source(manager, source='', material='', recipe='', **_):
         made, err = _from_cube3(manager, ref, material)
     elif cls == 'parametric':
         made, err = _from_recipe(manager, ref, recipe, material)
+    elif cls == 'solenoid':                                  # mpe-9: generated solenoid parts (appended)
+        made, err = _from_solenoid(manager, ref, material, recipe)
     else:
         return dict(ok=False, error='unknown source %r' % source,
                     suggestion=dict(knob='source', evidence=['MechExtrusionBeam:<name>', 'MechExtrusionFitting:<name>',
                                                              'tslot-corner-cube:<configuration>',
-                                                             'tslot-corner-cube-3way:<configuration>', 'parametric:<family>']))
+                                                             'tslot-corner-cube-3way:<configuration>', 'parametric:<family>',
+                                                             'solenoid:<design>/<part>']))
     if err:
         return err
     variant, feats, identity = made
