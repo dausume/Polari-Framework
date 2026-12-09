@@ -1,0 +1,101 @@
+{
+  "schema": "polari-app/1",
+  "id": "engineered_items",
+  "package": "engineered_items",
+  "title": "Engineered items",
+  "description": "One real thing named once, with discipline facets as a tree over rows other modules hold (arc eit)",
+  "version": "0.1.0",
+  "kind": "official",
+  "wave": 4,
+  "repo": "",
+  "app": {
+    "kind": "polari-app",
+    "family": "",
+    "extends": "",
+    "catalogKinds": [],
+    "agentTier": "member",
+    "category": "polari",
+    "subcategories": [
+      "making-mechanics"
+    ],
+    "tags": [
+      "engineered-item",
+      "facets",
+      "cross-discipline"
+    ]
+  },
+  "requires": {
+    "modules": [],
+    "libraries": [],
+    "engines": []
+  },
+  "files": {
+    "objects": [
+      "objects/item/EngineeredItem",
+      "objects/item/EngineeredItemFacet",
+      "objects/item/EngineeredItemDiscipline",
+      "objects/item/EngineeredItemFacetTemplate",
+      "objects/item/EngineeredItemLinkRule",
+      "objects/item/EngineeredItemAlias",
+      "objects/item/_shared"
+    ],
+    "basis": [
+      "engineered_items_basis"
+    ],
+    "seed": [
+      "engineered_items_seed"
+    ],
+    "selftests": [
+      "engineered_items_selftest"
+    ],
+    "custom": [
+      "custom/item_view"
+    ]
+  },
+  "classes": [
+    "EngineeredItem",
+    "EngineeredItemFacet",
+    "EngineeredItemDiscipline",
+    "EngineeredItemFacetTemplate",
+    "EngineeredItemLinkRule",
+    "EngineeredItemAlias"
+  ],
+  "imports": [
+    [
+      "engineered_items.engineered_items_basis",
+      [
+        "EngineeredItem",
+        "EngineeredItemFacet",
+        "EngineeredItemDiscipline",
+        "EngineeredItemFacetTemplate",
+        "EngineeredItemLinkRule",
+        "EngineeredItemAlias",
+        "ENGINEERED_ITEMS_CLASSES"
+      ]
+    ],
+    [
+      "engineered_items.engineered_items_seed",
+      [
+        "ENGINEERED_ITEMS_SEED_PAIRS"
+      ]
+    ]
+  ],
+  "seedPairs": "engineered_items.engineered_items_seed:ENGINEERED_ITEMS_SEED_PAIRS",
+  "pages": [],
+  "derivedSeeds": false,
+  "initialData": false,
+  "selftests": [
+    "engineered_items_selftest"
+  ],
+  "security": {
+    "profile": "web-app",
+    "writable": [],
+    "network": [],
+    "capabilities": [],
+    "devices": [],
+    "ports": []
+  },
+  "featureModule": true,
+  "coreRequired": false,
+  "legacyDynamicModule": false
+}

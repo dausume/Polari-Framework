@@ -140,13 +140,13 @@ class ParametricAssembly:
     # ---- pfp-1b: tree rows ----------------------------------------------------------------------------------------
 
     def fasten(self, name, kind, first, first_feature, second, second_feature, fasteners=(), origin=None,
-               valid=True, invalid_reason="", notes=""):
+               valid=True, invalid_reason="", notes="", limits=None):
         """One MechJoint spec between two occurrences. fasteners = fastener occurrences that realise it (a screw);
         origin = the joint location in assembly mm (dof_solver tells fastener positions apart by it). A joint the
         parts cannot make is kept with valid=False and the reason, so the count and the page both show it."""
         self.joints.append(dict(name=name, kind=kind, a=first, fa=first_feature, b=second, fb=second_feature,
                                 fasteners=list(fasteners), origin=origin, valid=valid,
-                                invalid_reason=invalid_reason, notes=notes))
+                                invalid_reason=invalid_reason, notes=notes, limits=dict(limits or {})))
 
     def assembly_rows(self, assembly, kind="generic", ground="", parameters=None, generator="",
                       generator_version="", notes="", provenance_id="pfp-1b"):
@@ -166,6 +166,7 @@ class ParametricAssembly:
         joints = []
         for j in self.joints:
             limits = {"origin": [round(v, 6) for v in j["origin"]]} if j["origin"] is not None else {}
+            limits.update(j.get("limits") or {})        # mpe-9: travel limits etc. (absent = as before)
             joints.append(dict(name="%s/joint/%s" % (assembly, j["name"]), assembly_ref=assembly, kind=j["kind"],
                                instance_a=inst(j["a"]), feature_a=j["fa"], instance_b=inst(j["b"]),
                                feature_b=j["fb"], interface_ref="", dof_json="",
@@ -206,6 +207,8 @@ GENERATORS = {
     # pfp-2 / pfp-3 (test shelving, Dustin 2026-11-28): custom/furniture_units; appended, nothing above changes
     "cubby": "mech.custom.furniture_units:cubby",
     "shelf-unit": "mech.custom.furniture_units:shelf_unit",
+    # mpe-9 (Dustin 2026-12-06): generated solenoid actuators (materialsScience.solenoid_geometry); appended
+    "solenoid-actuator": "mech.custom.solenoid_assembly:solenoid_actuator",
 }
 
 

@@ -93,15 +93,17 @@ def feats_of(vname):
 
 
 print('== suite: what was seeded (counts stated, not assumed) ==')
-check('21 dimension sources, 25 families, 403 variants, 1293 features',
-      (len(SRC), len(FAM), len(VAR), len(FEAT)) == (21, 25, 403, 1293),
+check('24 dimension sources, 29 families, 462 variants, 1726 features (+ motor-frame-nema: 10 NEMA frames, '
+      'motor-body-stepper: 37 motors, motor-plate-nema: 10 plates, shaft-coupling: 2, 2026-12-08)',
+      (len(SRC), len(FAM), len(VAR), len(FEAT)) == (24, 29, 462, 1726),
       extra=str((len(SRC), len(FAM), len(VAR), len(FEAT))))
 CONTRACT = ['iso4762', 'iso7380-1', 'iso10642', 'iso4026', 'iso4032',
             'iso4035', 'iso7089', 'iso7093', 'din508', 'tnut-sliding',
             'tnut-hammer', 'extrusion', 'bracket-inner', 'bracket-corner',
             'bearing-ball', 'lm-bushing', 'rail-mgn', 'rod', 'leadscrew-tr8',
             'belt-gt2', 'pulley-gt2', 'gridfinity-bin', 'gridfinity-baseplate',
-            'gridfinity-lid', 'drawer-slide']
+            'gridfinity-lid', 'drawer-slide', 'motor-frame-nema', 'motor-body-stepper', 'motor-plate-nema',
+            'shaft-coupling']
 check('every family of the naming contract exists, and nothing else',
       sorted(FAM) == sorted(CONTRACT), extra=str(sorted(set(FAM) ^ set(CONTRACT))))
 CONTRACT_VARIANTS = ['iso4762-M5x10', 'iso4032-M5', 'extrusion-2020-L300',
@@ -383,10 +385,11 @@ check('every fetched source\'s sha256 + bytes match the verbatim file on disk (%
       'and each names its commit' % len(fetched),
       all(_sha_ok(s) and len(s.commit) == 40 for s in fetched),
       extra=str([s.name for s in fetched if not _sha_ok(s)]))
-check('hand-entered sources (rod, drawer-slide) have no sha and say where their numbers come from',
+check('hand-entered sources (rod, drawer-slide, stepper datasheet survey) have no sha and say where their numbers '
+      'come from',
       all(s.sha256 == '' and 'plan' in s.url.lower() or 'AI-Notes' in s.url
           for s in SRC.values() if not s.path)
-      and {s.name for s in SRC.values() if not s.path} == {'hand:rod', 'hand:drawer-slide'})
+      and {s.name for s in SRC.values() if not s.path} == {'hand:rod', 'hand:drawer-slide', 'hand:stepper-survey'})
 check('every variant\'s family resolves; every feature\'s variant resolves',
       all(v.family_ref in FAM for v in VAR.values())
       and all(f.variant_ref in VAR for f in FEAT.values()))

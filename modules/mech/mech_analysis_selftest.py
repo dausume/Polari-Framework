@@ -75,10 +75,15 @@ fam = call_analysis(mgr, 'mech-catalogue-family', {})
 # the three-way cube adds 1 family (tslot-corner-cube-3way) and 2 variants (2020, 3030): 26 + 1 = 27, 412 + 2 = 414
 # Gridfinity in shelf spaces (mech_gridfinity_seed) adds 2 generated families (gridfinity-bin-gen,
 # gridfinity-baseplate-gen) and no seeded variant (the variants are written when a bin / plate is generated)
-check('family list: 25 + 1 corner cube + 1 three-way cube + 2 Gridfinity generated = 29 families, 403 + 9 + 2 = 414 '
-      'variants',
-      fam['ok'] and fam['count'] == 25 + 1 + 1 + 2
-      and sum(f['variant_count'] for f in fam['families']) == 403 + 9 + 2, str(fam.get('count')))
+# arc mgt (2026-12-08) adds 1 family (ballscrew-sfu, SFU1610 dims from NopSCADlib leadnuts.scad) and no seeded variant
+# NEMA motor frames (2026-12-08) add 1 family (motor-frame-nema) and 10 frame variants (one per NEMA size)
+# per-motor bodies (2026-12-08) add 1 family (motor-body-stepper) and 37 variants (one per surveyed motor with a drawing)
+# motor plates (2026-12-08) add 1 family (motor-plate-nema) and 10 variants (one per frame)
+# shaft couplings (2026-12-08) add 1 family (shaft-coupling, NopSCADlib) and 2 variants
+check('family list: 25 + 1 corner cube + 1 three-way cube + 2 Gridfinity generated + 1 ball screw + 1 frame + 1 motor '
+      'body + 1 motor plate + 1 coupling = 34 families, 403 + 9 + 2 + 10 + 37 + 10 + 2 = 473 variants',
+      fam['ok'] and fam['count'] == 25 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1
+      and sum(f['variant_count'] for f in fam['families']) == 403 + 9 + 2 + 10 + 37 + 10 + 2, str(fam.get('count')))
 check('provenance stamped under _analysis', fam['_analysis']['name'] == 'mech-catalogue-family')
 var = call_analysis(mgr, 'mech-catalogue-variant', {'variant': 'iso4762-M5x10'})
 check('iso4762-M5x10: head Ø 8.5, k 5, 2 features', var['ok'] and var['variant']['dims_json']['dk_max'] == 8.5

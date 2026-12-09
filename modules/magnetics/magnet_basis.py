@@ -33,3 +33,9 @@ from magnetics.objects.magnet._shared import MATERIAL_FORMS, OPTION_FAMILIES, RE
 from magnetics.objects.magnet.MaterialUseRole import MaterialUseRole  # noqa: F401
 from magnetics.objects.magnet.MagneticMaterialOption import MagneticMaterialOption  # noqa: F401
 from magnetics.objects.magnet.MagneticPowderDefinition import MagneticPowderDefinition  # noqa: F401
+
+# arc mcl: magnetic behaviour classes + motor part slots + composite rules
+from magnetics.objects.magnetic_class.MagneticBehaviourClass import MagneticBehaviourClass  # noqa: F401,E402
+from magnetics.objects.magnetic_class.MaterialMagneticProfile import MaterialMagneticProfile  # noqa: F401,E402
+from magnetics.objects.magnetic_class.MotorPartSlot import MotorPartSlot  # noqa: F401,E402
+from magnetics.objects.magnetic_class.MagneticCompositeRule import MagneticCompositeRule  # noqa: F401,E402

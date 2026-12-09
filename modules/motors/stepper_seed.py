@@ -1,0 +1,80 @@
+"""Generic stepper analysis/solution; no synthetic motor or production run seeds."""
+import json
+from polariNoCode import graph_builder as gb
+from polariNoCode.analysis_calls import AnalysisDefinition
+from polariApiServer.solutionDefinition import SolutionDefinition
+
+PARAMS = {'design':'MotorDesignDefinition with explicit two-phase-pm-stepper topology',
+    'events_json':'Timestamped STEP/DIR/ENABLE levels, beginning with STEP low at time zero',
+    'duration_s':'Positive simulation duration in seconds', 'dt_s':'Positive maximum integration step in seconds',
+    'initial_state_json':'Explicit phase currents A/B, rotor angle rad and speed rad/s',
+    'load_json':'Explicit added inertia, signed opposing torque, and basis',
+    'run':'Optional new MotorVerificationRun name; content is never overwritten'}
+DESCRIPTION = 'Signal-driven PM stepper electrical/mechanical simulation with declared averaged or PWM current regulation; no hardware qualification.'
+SEED_STEPPER_ANALYSES = [dict(name='motors-stepper-simulation', domain='motors',
+    callable_ref='motors.custom.stepper_dynamics:stepper_simulation', description=DESCRIPTION,
+    params_json=json.dumps(PARAMS), enabled=True, is_prior=False, provenance_id='stepper-model-v1', notes='')]
+NAME = 'motors-run-stepper-simulation'
+GRAPH = gb.solution(NAME,
+    gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
+    gb.node('Call', 'AnalysisCall', {'analysis':'motors-stepper-simulation',
+        'params':{p:gb.var_src(p) for p in PARAMS}, 'resultVariable':'result'}, outs=[['Return']]),
+    gb.ret('Return','result'))
+SEED_STEPPER_SOLUTIONS = [dict(name=NAME, function_name=NAME.replace('-','_'),
+    target_runtime='python_backend', definition=json.dumps(GRAPH), category='',
+    contract_json=json.dumps({'description':DESCRIPTION,
+        'inputs':[{'name':p,'required':False,'description':meaning} for p,meaning in PARAMS.items()],
+        'returns':[{'name':'result','description':'Simulation report and input fingerprint'}],
+        'executionRights':'invoker'}))]
+MOTORS_SEED_PAIRS = [('AnalysisDefinition',AnalysisDefinition,SEED_STEPPER_ANALYSES),
+                     ('SolutionDefinition',SolutionDefinition,SEED_STEPPER_SOLUTIONS)]
+
+COMPARE_PARAMS = {k:v for k,v in PARAMS.items() if k != 'run'} | {
+    'comparison_window_s':'Positive final averaging window, within duration',
+    'tolerances_json':'Explicit absolute angle_rad, speed_rad_s, mean_phase_current_a, energy_residual_j tolerances'}
+_COMPARE_NAME = 'motors-compare-stepper-drivers'
+SEED_STEPPER_ANALYSES.append(dict(name=_COMPARE_NAME,domain='motors',
+    callable_ref='motors.custom.stepper_dynamics:compare_stepper_drivers',
+    description='Compare declared PWM and averaged driver cases against explicit tolerances; no hardware validation.',
+    params_json=json.dumps(COMPARE_PARAMS),enabled=True,is_prior=False,provenance_id='stepper-model-v2',notes=''))
+_COMPARE_SOLUTION = 'motors-run-compare-stepper-drivers'
+_COMPARE_GRAPH = gb.solution(_COMPARE_SOLUTION,
+    gb.node('Start','DirectInvocation',{},outs=[['Call']]),
+    gb.node('Call','AnalysisCall',{'analysis':_COMPARE_NAME,
+        'params':{p:gb.var_src(p) for p in COMPARE_PARAMS},'resultVariable':'result'},outs=[['Return']]),
+    gb.ret('Return','result'))
+SEED_STEPPER_SOLUTIONS.append(dict(name=_COMPARE_SOLUTION,function_name=_COMPARE_SOLUTION.replace('-','_'),
+    target_runtime='python_backend',definition=json.dumps(_COMPARE_GRAPH),category='',
+    contract_json=json.dumps({'inputs':[{'name':p,'required':False,'description':d} for p,d in COMPARE_PARAMS.items()],
+        'returns':[{'name':'result','description':'Numerical agreement report, not hardware validation'}],
+        'executionRights':'invoker'})))
+
+for analysis, function, params, description in (
+    ('motors-prepare-stepper-envelope','prepare_stepper_envelope',
+     {'design':'MotorDesignDefinition name','cases_json':'Explicit named rate/load/initial-state cases',
+      'protocol_json':'Duration, dt, final window, pulse timing and total budget',
+      'policy_json':'Explicit numerical acceptance limits and provenance','run':'New MotorVerificationRun name'},
+     'Freeze discrete operating experiments; no production ratings or fabricated motor data.'),
+    ('motors-execute-stepper-envelope','execute_stepper_envelope',
+     {'run':'Prepared envelope run','batch_size':'Additional cases, 1..10 within frozen budget'},
+     'Resume discrete electrical-model experiments; no interpolation or hardware qualification.'),
+    ('motors-lookup-stepper-envelope','lookup_stepper_envelope',
+     {'run':'Saved envelope run','input_revision':'Exact frozen input revision','case_json':'Complete exact evaluated case'},
+     'Look up one exact evaluated case, preserving failed/refused status and evidence.'),
+):
+    SEED_STEPPER_ANALYSES.append(dict(name=analysis,domain='motors',
+        callable_ref='motors.custom.stepper_envelope:'+function,description=description,
+        params_json=json.dumps(params),enabled=True,is_prior=False,provenance_id='stepper-envelope-v1',notes=''))
+    name=analysis.replace('motors-','motors-run-',1)
+    graph=gb.solution(name,gb.node('Start','DirectInvocation',{},outs=[['Call']]),
+        gb.node('Call','AnalysisCall',{'analysis':analysis,'params':{p:gb.var_src(p) for p in params},
+            'resultVariable':'result'},outs=[['Return']]),gb.ret('Return','result'))
+    SEED_STEPPER_SOLUTIONS.append(dict(name=name,function_name=name.replace('-','_'),target_runtime='python_backend',
+        definition=json.dumps(graph),category='',contract_json=json.dumps({
+            'inputs':[{'name':p,'required':False,'description':d} for p,d in params.items()],
+            'returns':[{'name':'result','description':'Discrete model experiment report'}],'executionRights':'invoker'})))
+
+
+# arc mcd: the capability-card analyses and the commercial catalogue ride the same seed pairs
+from motors.motor_card_seed import MOTOR_CARD_SEED_PAIRS  # noqa: E402
+MOTORS_SEED_PAIRS += MOTOR_CARD_SEED_PAIRS

@@ -7,12 +7,17 @@ from techtree_content_basis.py (sap-2c). The class docstring below is the explan
 from objectTreeDecorators import treeObject, treeObjectInit
 
 class RealArtifact(treeObject):
-    """One finalized physical design filling a REAL segment."""
+    """One finalized design filling a REAL segment. tta-1b (Dustin 2026-12-08: "Software should be able to be
+    marked as done"): artifact_kind says which done-test applies - hardware (proven by physical evidence + BOTH
+    routes), software (ran in a recorded Polari run + an open route naming source and a verified licence; no
+    commercial route needed), standard (a file format / spec used in a recorded run + an open spec reference)."""
 
     @treeObjectInit
     def __init__(
         self,
         name: str = '',
+        # 'hardware' | 'software' | 'standard' (tta-1b) - picks the done-test.
+        artifact_kind: str = 'hardware',
         # Where the geometry lives: a mathshapes/CAD-import ref.
         cad_ref: str = '',
         # Electronics/mechanical design data beyond the geometry.
@@ -29,6 +34,7 @@ class RealArtifact(treeObject):
         manager=None,
     ):
         self.name = name
+        self.artifact_kind = artifact_kind
         self.cad_ref = cad_ref
         self.hardware_design_ref = hardware_design_ref
         self.proven = proven

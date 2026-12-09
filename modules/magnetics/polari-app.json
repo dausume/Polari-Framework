@@ -52,7 +52,12 @@
    "objects/magnet_circuit/FluxNodeDefinition",
    "objects/magnet_circuit/MagneticCircuitDefinition",
    "objects/magnet_circuit/MagneticElementDefinition",
-   "objects/magnet_circuit/_shared"
+   "objects/magnet_circuit/_shared",
+   "objects/magnetic_class/MagneticBehaviourClass",
+   "objects/magnetic_class/MagneticCompositeRule",
+   "objects/magnetic_class/MaterialMagneticProfile",
+   "objects/magnetic_class/MotorPartSlot",
+   "objects/magnetic_class/_shared"
   ],
   "basis": [
    "field_view_basis",
@@ -66,21 +71,24 @@
   "seed": [
    "magnet_seed",
    "magnetic_netlist_seed",
-   "magnet_core_seed"
+   "magnet_core_seed",
+   "magnetic_class_seed"
   ],
   "selftests": [
    "field_views_selftest",
    "magnet_layout_selftest",
    "magnetic_circuits_selftest",
    "magnetics_selftest",
-   "material_core_selftest"
+   "material_core_selftest",
+   "magnetic_class_selftest"
   ],
   "custom": [
    "custom/field_views",
    "custom/magnet_analysis",
    "custom/magnet_layout",
    "custom/realization_promotion",
-   "custom/material_core"
+   "custom/material_core",
+   "custom/magnetic_composite"
   ]
  },
  "classes": [
@@ -92,12 +100,16 @@
   "FieldViewGroup",
   "FluxNodeDefinition",
   "JointMortarAssignment",
+  "MagneticBehaviourClass",
   "MagneticCircuitDefinition",
+  "MagneticCompositeRule",
   "MagneticElementDefinition",
   "MagneticMaterialOption",
   "MagneticPowderDefinition",
   "MagneticsAPI",
-  "MaterialUseRole"
+  "MaterialMagneticProfile",
+  "MaterialUseRole",
+  "MotorPartSlot"
  ],
  "imports": [
   [
@@ -105,7 +117,11 @@
    [
     "MagneticMaterialOption",
     "MagneticPowderDefinition",
-    "MaterialUseRole"
+    "MaterialUseRole",
+    "MagneticBehaviourClass",
+    "MaterialMagneticProfile",
+    "MotorPartSlot",
+    "MagneticCompositeRule"
    ]
   ],
   [
@@ -168,7 +184,8 @@
   "magnet_layout_selftest",
   "magnetic_circuits_selftest",
   "magnetics_selftest",
-  "material_core_selftest"
+  "material_core_selftest",
+  "magnetic_class_selftest"
  ],
  "security": {
   "profile": "web-app",

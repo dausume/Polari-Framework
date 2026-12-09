@@ -29,3 +29,7 @@ from objectTreeDecorators import treeObject, treeObjectInit
 from motors.objects.motor._shared import LADDER_RUNGS, MOTOR_TOPOLOGIES, SEED_MOTOR_DESIGNS, TOLERANCE_TIERS  # noqa: F401
 from motors.objects.motor.MotorDesignDefinition import MotorDesignDefinition  # noqa: F401
 from motors.objects.motor.MotorVerificationRun import MotorVerificationRun  # noqa: F401
+# arc mcd: the capability card + the commercial catalogue
+from motors.objects.motor_card.MotorCapabilityCard import MotorCapabilityCard  # noqa: F401
+from motors.objects.motor_card.MotorCatalogEntry import MotorCatalogEntry  # noqa: F401
+from motors.objects.motor_card.MotorKindDefinition import MotorKindDefinition  # noqa: F401

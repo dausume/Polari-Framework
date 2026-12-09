@@ -49,6 +49,7 @@ TREE_MANUFACTURING = 'manufacturing-tools'  # mtt-2 furnace ladder
 TREE_RESEARCH = 'research-tools'  # mtt-2 measurement instruments
 TREE_MOTORS = 'electric-motors'  # tree-1 (Dustin 2026-08-01)
 TREE_DEVICES = 'manufacturing-devices'  # tree-1
+TREE_ASSEMBLIES = 'mechanical-assemblies'  # tta-1c (Dustin 2026-12-08)
 
 
 def _node(tree, short, title, deps=(), description='', cross=(),
@@ -179,6 +180,13 @@ SEED_TECH_TREE_DEFINITIONS = [
                     'hoist opens the foundry the drill\'s metals '
                     'need).',
      'is_active': True, 'is_baseline': True, 'notes': ''},
+    {'name': TREE_ASSEMBLIES,
+     'title': 'Mechanical Assemblies',
+     'owner': 'polari',
+     'description': 'Unpowered mechanical products built from printed and bought parts: the assembly '
+                    'technologies (sub-assemblies, generated jigs, step-proved sequences, fastening). Kept '
+                    'apart from the device bootstrap chain, where every device names its motor.',
+     'is_active': True, 'is_baseline': True, 'notes': 'tta-1c'},
 ]
 
 _E = TREE_ELECTRONICS
@@ -190,6 +198,7 @@ _MT = TREE_MANUFACTURING
 _RT = TREE_RESEARCH
 _MO = TREE_MOTORS
 _DV = TREE_DEVICES
+_AS = TREE_ASSEMBLIES
 
 #: Electronics / Microelectronics — the original tt-5 nodes (the
 #: household-nutrition node moved to the Raw Supply Chain tree).
@@ -228,7 +237,8 @@ SEED_TECH_NODES = [
           cross=((_S, 'cnt-supply-p-doped', 'consumes'),
                  (_S, 'cnt-supply-n-doped', 'consumes'),
                  (_S, 'silicon-supply-semiconductor-grade',
-                  'consumes'))),
+                  'consumes'),
+                 (_S, 'silicon-supply-solid-source-doped', 'consumes'))),
     _node(_E, 'silicon-refinement', 'Silicon refinement grade-scale',
           description='Making the different grades of silicon — '
                       'down the grade-scale from raw/metallurgical '
@@ -239,6 +249,147 @@ SEED_TECH_NODES = [
           cross=((_S, 'silicon-supply-pv-grade', 'produces'),
                  (_S, 'silicon-supply-semiconductor-grade',
                   'produces'))),
+    # Dustin 2026-12-08: "solid-source semiconductor doping as a process is something we need to record as something
+    # we need achievable as a process to produce the solid-source-semiconductor materials" (OPEN_ROUTES plan §3.5)
+    _node(_E, 'silicon-solid-source-doping', 'Solid-source diffusion doping of silicon',
+          description='REQUIRED PROCESS, not yet achieved: dope bought undoped silicon wafers into p-type, n-type '
+                      'and p/n material by solid-source thermal diffusion - the wafer sandwiched between solid '
+                      'dopant sheets (p: aluminium foil, borosilicate glass; n: phosphate glass) under compression '
+                      'plates in a controlled high-temperature environment. Chosen over ion implantation and dopant '
+                      'gases: low technology, locally reproducible, abundant feedstocks. Successor (later): PVD '
+                      'doping with laser-ablation nanoparticles (LASiS). Temperatures / times / atmosphere to cite. '
+                      'Shell - no route, rig or validation yet.',
+          cross=((_S, 'silicon-supply-commercial-wafer', 'consumes'),
+                 (_S, 'silicon-supply-solid-source-doped', 'produces'),
+                 (_M, 'silicon', 'dopes'),
+                 (_E, 'lasis', 'successor-uses'))),
+    # arc ssb (Dustin 2026-12-08: "determine the materials and processes we need accounted for in the tech tree to
+    # be able to develop solid state batteries"; SOLID_STATE_BATTERY_PLAN.md). All Shell; every value / mechanism to be cited.
+    _node(_E, 'na-beta-alumina-electrolyte', 'Sodium beta-alumina solid electrolyte (BASE) - PRIORITY 1',
+          deps=('ceramics-composites',),
+          description='The studied, real-world Na-ion ceramic: the beta\'\'-alumina separator (BASE) of sodium-sulfur '
+                      'and ZEBRA cells. Standard route: solid-state reaction, Li2O- or MgO-stabilised (MgO = the '
+                      'abundant stabiliser), sintered ~1600 C (MgO-stabilised ~1700 C: the refractory furnace); sodium '
+                      'loss above ~1550 C, reduced by rapid heating, MgO crucibles, a sodium-rich atmosphere. Research '
+                      'alternative: cold sintering <400 C with a NaOH transient solvent. Sources in '
+                      'SOLID_STATE_BATTERY_PLAN.md section 6. Shell.',
+          cross=((_MT, 'refractory-furnace', 'requires'), (_M, 'solid-electrolytes', 'theory'),
+                 (_S, 'na-beta-alumina-supply', 'produces'), (_RT, 'eis-impedance-analyzer', 'validated-by'),
+                 (_E, 'battery-semiconductors', 'part-of'))),
+    _node(_E, 'sodium-sulfur-cell', 'Sodium-sulfur cell (BASE, 300-350 C) - PRIORITY 1',
+          deps=('na-beta-alumina-electrolyte',),
+          description='The established cell around BASE: molten sodium anode, molten sulfur cathode, 300-350 C, '
+                      'grid / stationary storage; once cycling its own heat usually holds temperature. Abundant '
+                      'feedstocks (Na, S, alumina). Hazard: hot reactive sodium and sulfur - containment and seals '
+                      'are the engineering. Shell.',
+          cross=((_S, 'sodium-metal-supply', 'consumes'), (_S, 'sulfur-supply', 'consumes'),
+                 (_E, 'battery-semiconductors', 'part-of'))),
+    _node(_E, 'sodium-metal-halide-cell', 'Sodium-metal-halide (ZEBRA, Na-NiCl2) cell - PRIORITY 2',
+          deps=('na-beta-alumina-electrolyte',),
+          description='The other established BASE cell: ~250-350 C (NaAlCl4 melt solidifies below ~157 C); '
+                      'intermediate-temperature (~190 C) variants reduce cathode degradation. Needs nickel (check '
+                      'abundance). Commercial status disputed (2023: none; a patent names FIAMM). Shell.',
+          cross=((_S, 'sodium-metal-supply', 'consumes'), (_E, 'battery-semiconductors', 'part-of'))),
+    # Dustin 2026-12-08: "We also want grid scale batteries, but thin film solid state batteries are a seperate and
+    # likely necessary goal. If we can do recycling only lithium that may be acceptable for now."
+    _node(_E, 'grid-scale-sodium-battery', 'GOAL: grid-scale sodium battery',
+          deps=('sodium-sulfur-cell',),
+          description='Stationary bulk storage on sodium: BASE + sodium-sulfur first, ZEBRA second; abundant '
+                      'feedstocks. One of TWO separate battery goals. Shell.',
+          cross=((_E, 'sodium-metal-halide-cell', 'alternative'), (_E, 'battery-semiconductors', 'part-of'))),
+    _node(_E, 'thin-film-solid-state-battery', 'GOAL: thin-film solid-state lithium battery',
+          deps=('lipon-thin-film-electrolyte',),
+          description='Separate, likely necessary goal: room-temperature microbattery layers (LiPON electrolyte, '
+                      'thin-film cathode + lithium anode, sequentially deposited). ~1 mWh/cm2 on planar substrates '
+                      '(plan section 8): on-chip / sensor / managed-layer power, not bulk storage. Cathode to choose '
+                      '(LiCoO2 is the classic but cobalt is scarce; LiMn2O4 / LiNi0.5Mn1.5O4 appear with LiPON - cite). '
+                      'Lithium: commercial feedstock or recycled (Dustin 2026-12-08); end goal NaPON (sodium). Shell.',
+          cross=((_S, 'lithium-recycling-supply', 'consumes'), (_E, 'battery-layer-management', 'managed-by'),
+                 (_E, 'battery-semiconductors', 'part-of'))),
+    _node(_E, 'ald-reactor', 'Atomic layer deposition (ALD) reactor',
+          deps=('vacuum-pump',),
+          description='Deposits films one atomic layer at a time from alternating precursor pulses. Needed for '
+                      'NaPON (the reported route is ALD; sputtered NaPON not found yet). Open design: to survey. Shell.',
+          cross=((_E, 'napon-thin-film-electrolyte', 'enables'),)),
+    _node(_E, 'napon-thin-film-electrolyte', 'NaPON thin-film electrolyte - END GOAL (sodium successor of LiPON)',
+          deps=('ald-reactor', 'lipon-thin-film-electrolyte'),
+          description='Sodium phosphorus oxynitride (Univ. of Maryland, ALD): reported ~1e-7 S/cm at 25 C, 0-6 V vs '
+                      'Na, first nanoscale all-solid-state Na cell >100 cycles (2023). Research-stage. Dustin '
+                      '2026-12-08: "a good end goal if they are able to make it and prove it works at thin film '
+                      'scales" - adopt only once proven at thin-film cell scale; replaces lithium in GOAL B. Plan §10. '
+                      'Shell.',
+          cross=((_E, 'thin-film-solid-state-battery', 'successor-of'), (_E, 'battery-semiconductors', 'part-of'))),
+    # arc ssb / thermal storage (Dustin 2026-12-08: "For hot running batteries, we also want to develop thermal energy
+    # storage solutions ... hot thermal energy storage and cold thermal energy storage as their own technologies ...
+    # using things like vacuum pumps ... split hot and cold streams to store energy as hot or cold or both").
+    # Plan: SOLID_STATE_BATTERY_PLAN.md section 13. All Shell; values to cite.
+    _node(_E, 'thermal-storage-hot', 'Hot thermal energy storage',
+          description='Store heat. FIRST (Dustin 2026-12-08: "rock and sand first and foremost"): packed rock / '
+                      'sand beds (abundant, cheap). Later: molten nitrate salt (concentrated-solar practice, reported '
+                      'upwards of ~600 C), phase-change materials, thermochemical (research). Plan section 13-14. Shell.',
+          cross=((_S, 'nitrate-salt-supply', 'consumes'), (_M, 'wax', 'pcm-candidate'))),
+    _node(_E, 'thermal-storage-cold', 'Cold thermal energy storage',
+          description='Store cold: ice / chilled water, sub-zero phase-change materials, cryogenic liquid air. Its '
+                      'own technology, not a by-product of the hot store. Shell.'),
+    _node(_E, 'vacuum-insulation', 'Vacuum insulation (dewars, vacuum panels)',
+          deps=('vacuum-pump',),
+          description='Evacuated walls around hot and cold stores and hot battery enclosures, to keep losses low '
+                      'over days. Needs the vacuum pump and vacuum-tight seals. Shell.'),
+    _node(_E, 'hot-cold-stream-splitting', 'Hot / cold stream splitting (heat pumps)',
+          description='Machines that move heat to make a hot and a cold stream at once: vapour-compression and '
+                      'Brayton heat pumps / refrigerators (compressors and expanders share pump know-how with the '
+                      'vacuum pump), vortex tube (compressed air -> hot + cold, simple, low efficiency). Each machine '
+                      'stores hot, cold, or both depending on its use. Working fluid: CO2 or AIR only (Dustin '
+                      '2026-12-08) - no synthetic refrigerants. Heat-exchanger materials to choose (cite). Shell.',
+          cross=((_E, 'vacuum-pump', 'shares-tech'),)),
+    _node(_E, 'carnot-battery', 'Carnot battery (pumped thermal energy storage)',
+          deps=('thermal-storage-hot', 'thermal-storage-cold', 'hot-cold-stream-splitting'),
+          description='Electricity -> heat pump fills a hot AND a cold store -> heat engine runs back between them. '
+                      'Reviewed as pilot / demonstration to a few commercial installations; molten-salt variants '
+                      'reported ~30 % power-to-power round trip (Danish Energy Agency; plan section 13). Shell.'),
+    _node(_E, 'hot-battery-thermal-pairing', 'Hot battery + thermal storage pairing',
+          deps=('sodium-sulfur-cell', 'thermal-storage-hot', 'vacuum-insulation'),
+          description='Run the 270-350 C sodium battery inside a hot thermal store: the store holds the cell at '
+                      'temperature while idle (no heater drain), and cycling heat or surplus power tops the store up. '
+                      'Sizing and losses to model (multiphysics thermal). Shell.',
+          cross=((_E, 'grid-scale-sodium-battery', 'part-of'), (_E, 'sodium-metal-halide-cell', 'pairs-with'))),
+    _node(_E, 'nzsp-electrolyte', 'NZSP (NASICON) ceramic electrolyte - later (research)',
+          deps=('ceramics-composites',),
+          description='Sodium zirconium silicon phosphate (notebook p7): make the ceramic, or a sol-gel / geopolymer '
+                      'equivalent. Zirconium is NOT rare (~165 ppm crust, above copper ~60; Dustin 2026-12-08); '
+                      'research-stage, so after the standard options. Shell.',
+          cross=((_M, 'solid-electrolytes', 'theory'), (_E, 'battery-semiconductors', 'part-of'))),
+    _node(_E, 'lipon-thin-film-electrolyte', 'LiPON thin-film electrolyte - PRIORITY 2 (thin film)',
+          deps=('os-pvd',),
+          description='Lithium phosphorus oxynitride: the studied thin-film microbattery electrolyte; RF magnetron '
+                      'sputtering is the most common method (reactive N2, ~0.1-10 Pa), reported ~6e-7 S/cm at room '
+                      'temperature (notebook p8; plan section 6). Gated by os-pvd + the vacuum pump. Needs lithium '
+                      '(scarcity flagged). Shell.',
+          cross=((_S, 'lithium-supply', 'consumes'), (_E, 'battery-semiconductors', 'part-of'))),
+    _node(_E, 'peo-ceramic-electrolyte', 'PEO polymer-ceramic electrolyte - later',
+          deps=('ceramics-composites',),
+          description='PEO + lithium salt + ceramic particles (notebook p7), mid-weight; warning: room temperature '
+                      'only. Shell.',
+          cross=((_S, 'lithium-supply', 'consumes'), (_E, 'battery-semiconductors', 'part-of'))),
+    _node(_E, 'sodium-ion-electrodes', 'Na-ion electrodes (room-temperature cells)',
+          description='Standard in commercial Na-ion (liquid-electrolyte) cells, per 2025-26 reviews: hard-carbon '
+                      'anode; cathode families layered oxides, polyanionic compounds, Prussian blue analogues (which '
+                      'family CATL / others ship: not confirmed). Pick one with cited data before building. Current '
+                      'collector: aluminium foil (aluminium@foil). Shell.',
+          cross=((_E, 'battery-semiconductors', 'part-of'),)),
+    _node(_E, 'solid-state-cell-assembly', 'Solid-state cell assembly (microfabricated layers)',
+          deps=('na-beta-alumina-electrolyte', 'sodium-ion-electrodes'),
+          description='Stack electrolyte / electrode / collector layers into independently managed cells; seal '
+                      'against moisture and air in a dry atmosphere (dry box: a gap). Shell.',
+          cross=((_M, 'encapsulation', 'requires'), (_E, 'battery-semiconductors', 'part-of'))),
+    _node(_E, 'battery-layer-management', 'Per-layer monitoring and recovery',
+          deps=('solid-state-cell-assembly',),
+          description='Watch each layer for rising ionic resistance (EIS splits bulk / grain-boundary / interface), '
+                      'isolate it, run a recovery cycle (thermal anneal, field reversal, pulses, rest - inside cited '
+                      'stability limits), retest, return. Reversible trapping can be corrected; chemical or '
+                      'structural damage cannot. Capacitor microdriver chips (notebook p8). Shell.',
+          cross=((_RT, 'eis-impedance-analyzer', 'requires'), (_MO, 'drive-electronics', 'builds-on'),
+                 (_E, 'battery-semiconductors', 'part-of'))),
     _node(_E, 'bombastic-laser-cnc', 'Bombastic Laser CNC',
           deps=('wax-materials', 'lasis',
                 'precision-laser-apparatus', 'open-source-hardware'),
@@ -395,6 +546,52 @@ SEED_TECH_NODES = [
                       'of the grade-scale. Shell.',
           cross=((_E, 'silicon-refinement', 'produced-by'),
                  (_E, 'battery-semiconductors', 'consumed-by'))),
+    _node(_S, 'silicon-supply-commercial-wafer', 'Commercial silicon wafer supply (undoped)',
+          description='Bought undoped silicon wafers - the short-term feedstock of solid-source doping (Dustin '
+                      '2026-12-08: "will in the short term only be feasible from commercial feedstock"). Our own '
+                      'wafers come much later, down the silicon grade-scale. Shell.',
+          cross=((_E, 'silicon-solid-source-doping', 'consumed-by'),)),
+    _node(_S, 'silicon-supply-solid-source-doped', 'Solid-source-doped silicon supply (p / n / pn wafers)',
+          deps=('silicon-supply-commercial-wafer',),
+          description='p-type, n-type and p/n silicon wafers made by solid-source diffusion doping - the '
+                      'solid-source semiconductor materials (feedstocks silicon@wafer-p / -n / -pn). Shell.',
+          cross=((_E, 'silicon-solid-source-doping', 'produced-by'),
+                 (_E, 'battery-semiconductors', 'consumed-by'))),
+    # arc ssb: battery feedstock streams
+    _node(_S, 'na-beta-alumina-supply', 'Sodium beta-alumina supply',
+          deps=('soda-ash-supply',),
+          description='The made electrolyte as a stream (alumina + a sodium source + a stabiliser, to cite). Shell.',
+          cross=((_E, 'na-beta-alumina-electrolyte', 'produced-by'),)),
+    _node(_S, 'soda-ash-supply', 'Soda ash (sodium carbonate) supply',
+          description='Abundant sodium source (a supplychain price row soda-ash exists). Shell.',
+          cross=((_E, 'na-beta-alumina-electrolyte', 'consumed-by'),)),
+    _node(_S, 'sodium-metal-supply', 'Sodium metal supply',
+          description='The molten-sodium anode of Na-S / ZEBRA cells. How sodium metal is made (route, machines) is '
+                      'to be cited - a feedstock-making process of its own. Shell.',
+          cross=((_E, 'sodium-sulfur-cell', 'consumed-by'), (_E, 'sodium-metal-halide-cell', 'consumed-by'))),
+    _node(_S, 'sulfur-supply', 'Sulfur supply',
+          description='The cathode of the sodium-sulfur cell (abundant). Shell.',
+          cross=((_E, 'sodium-sulfur-cell', 'consumed-by'),)),
+    _node(_S, 'lithium-recycling-supply', 'Recycled lithium supply',
+          deps=('lithium-supply',),
+          description='Lithium recovered from spent cells / scrap: an accepted origin alongside commercial feedstock '
+                      '(Dustin 2026-12-08). Recovery route and machines to cite (orl recycled origin, D-orl-17/20). '
+                      'Shell.',
+          cross=((_E, 'thin-film-solid-state-battery', 'consumed-by'),)),
+    _node(_S, 'rock-sand-supply', 'Rock / sand supply (thermal storage beds)',
+          description='The FIRST hot-storage medium (Dustin 2026-12-08). Abundant; rock type / grain size and '
+                      'cycling limits (cracking) to cite. Shell.',
+          cross=((_E, 'thermal-storage-hot', 'consumed-by'),)),
+    _node(_S, 'nitrate-salt-supply', 'Nitrate salt supply (NaNO3 / KNO3) - later',
+          description='The molten-salt heat-storage medium used in concentrated solar plants (composition, limits: '
+                      'to cite). Shell.',
+          cross=((_E, 'thermal-storage-hot', 'consumed-by'),)),
+    _node(_S, 'lithium-supply', 'Lithium supply',
+          description='For LiPON / PEO / Li-ion (the lightweight batteries). Lithium IS rare (~20 ppm crust). Dustin '
+                      '2026-12-08: commercial feedstock AND recycled are both fine (lithium-recycling-supply); end '
+                      'goal is sodium (NaPON) once proven. Sodium for grid-scale. Shell.',
+          cross=((_E, 'lipon-thin-film-electrolyte', 'consumed-by'),
+                 (_E, 'peo-ceramic-electrolyte', 'consumed-by'))),
     _node(_S, 'sol-gel-supply', 'Sol-gel supply',
           description='Sol-gel precursors/coatings as a critical '
                       'raw material (the OS-PVD deposition feed). '
@@ -489,6 +686,15 @@ SEED_TECH_NODES = [
                       'traction waits on. Named early so the '
                       'train does not pretend it away.',
           cross=((_E, 'battery-semiconductors', 'requires'),)),
+    # tta-1c (Dustin 2026-12-08: "for solenoid yes, for a solenoid specific clock no, that is just a sample not a core
+    # technology"). The impulse clock is a SAMPLE use, not a node.
+    _node(_MO, 'solenoid-actuator', 'Solenoid (linear electromagnetic actuator)',
+          description='A wound coil pulling a ferromagnetic plunger: the simplest electromagnetic actuator (latches, '
+                      'valves, impulse drives). Generated designs: latch-12v-6mm (r2 + FDM variants) and '
+                      'demo-24v-40mm in materialsScience.solenoid_geometry (code, not yet rows); multiphysics runs '
+                      'show the latch r2 works and the demo fails hot. Sample use: the impulse clock (not a node). '
+                      'Shell.',
+          cross=((_E, 'electromagnetic-systems', 'theory'),)),
     # ── tree-1: Manufacturing Devices — the bootstrap chain ────────
     _node(_DV, 'm0-wall-clock', 'M0 wall clock (the product)',
           description='COMPLETE as a product with two sourcing '
@@ -505,6 +711,11 @@ SEED_TECH_NODES = [
                       '\'wax-printed\'). First real batch build.',
           cross=((_MO, 'm1-switched-reluctance', 'powered-by'),
                  (_E, '3d-printing', 'realizes'))),
+    _node(_AS, 'shelving-unit', 'Shelving unit (printed + bought hardware)',
+          description='The shelf unit from sub-assemblies: printed three-way corners, bought fasteners, '
+                      'step-proved assembly with generated jigs and the assembly video (goal A). Design id '
+                      'shelf-unit-three-way (shelving module, mech-parametric-assembly). Shell (tta-1c).',
+          cross=((_E, '3d-printing', 'made-by'),)),
     _node(_DV, 'crucible-hoist', 'Crucible hoist + pour array',
           deps=('wax-3d-printer',),
           description='Safety-first foundry lift: modest M2 winch '
@@ -686,6 +897,154 @@ SEED_TECH_SEGMENT_ASSIGNMENTS += [
      'ref_name': 'open-hardware-procurement', 'notes': ''},
 ]
 
+# ── tta-1 (Dustin 2026-12-08 "go ahead" on binding mechanical / assembly / electronics to the trees) ──────────────
+# A RealArtifact per engineered design: hardware_design_ref is the class-qualified design row, which the
+# engineered_items rules match (the item shows its tech nodes). proven stays False until physical evidence.
+# The evidence list carries the ACCOUNTABILITY entry (MULTIPHYSICS_ENGINE_PLAN §2.12 AP1-AP9): no per-design AP
+# grading exists yet, so every entry reads 'unassessed' with what would grade it - never a guessed level.
+def _ap_unassessed(design):
+    return _json.dumps([{'kind': 'accountability', 'ap_reached': 'unassessed',
+                         'basis': 'no study-level AP grading recorded for this design yet (MPE plan §2.12)',
+                         'next_point': 'AP1 physics stated on its studies', 'verification_runs': 0,
+                         'design': design}])
+
+
+def _tta_artifact(name, qualified, design, commercial=None, local=None, notes=''):
+    return {'name': name, 'cad_ref': '', 'hardware_design_ref': qualified, 'proven': False,
+            'evidence_json': _ap_unassessed(design),
+            'commercial_route_json': _json.dumps(commercial or {}),
+            'self_manufacture_route_json': _json.dumps(local or {}), 'notes': notes}
+
+
+def _tta_real(tree, node, artifact):
+    return {'name': f'{tree}/{node}:real:{artifact}', 'tech_node': f'{tree}/{node}', 'tree_name': tree,
+            'segment_kind': 'real', 'ref_name': artifact, 'notes': 'tta-1'}
+
+
+_MD = 'motors.MotorDesignDefinition:'
+SEED_REAL_ARTIFACTS += [
+    _tta_artifact('clock-lavet-m0', _MD + 'clock-lavet-m0', 'clock-lavet-m0',
+                  notes='The as-built M0: the physics control case for the Lavet stepper rung.'),
+    _tta_artifact('clock-lavet-m0b', _MD + 'clock-lavet-m0b', 'clock-lavet-m0b',
+                  commercial={'ref': 'motors.product_routes_seed (route commercial)', 'rows':
+                              'SEED_M0B_PARTS + SEED_CLOCK_WORKFLOWS + m0-wall-clock-formula',
+                              'status': 'documented; bought magnet wire + sintered magnet'},
+                  local={'ref': 'motors.product_routes_seed (route pure-local)', 'rows':
+                         'clock fire-parts / magnet-press / wire-draw / wind-assemble workflows',
+                         'status': 'documented; gaps: W2 wire drawing, SrFe12O19 demonstration'},
+                  notes='The wall-clock PRODUCT; QA gate qa-timekeeping-24h has no measured run yet.'),
+    _tta_artifact('clock-assembly-m0', _MD + 'clock-assembly-m0', 'clock-assembly-m0',
+                  notes='The whole M0 clock assembly (movement + hands).'),
+    _tta_artifact('reluctance-6s4p-m1', _MD + 'reluctance-6s4p-m1', 'reluctance-6s4p-m1',
+                  commercial={'ref': 'motors.m1_product_seed (m1-axis-drive, commercial route)',
+                              'status': 'documented in the mp0 shapes'},
+                  local={'ref': 'motors.m1_product_seed (m1-axis-drive, pure-local route)',
+                         'status': 'documented; stator three-way fork (geopolymer / bio-steel / ferrite)'},
+                  notes='M1 axis drive: the wax printer motor (4 per printer).'),
+    _tta_artifact('ferrite-pm-m2', _MD + 'ferrite-pm-m2', 'ferrite-pm-m2',
+                  commercial={'ref': 'motors.m2_product_seed (commercial route)',
+                              'status': 'bought ferrite ring needs a PriceCitation - none yet'},
+                  local={'ref': 'motors.m2_product_seed (pure-local route)',
+                         'status': 'documented; press-sinter-magnetize SrFe12O19 (the M0 workflow)'},
+                  notes='M2 hoist drive for the crucible hoist.'),
+    _tta_artifact('dual-stator-axial-m3', _MD + 'dual-stator-axial-m3', 'dual-stator-axial-m3',
+                  notes='M3: the end-goal traction topology; no product routes yet.'),
+    _tta_artifact('voron-2.4-350', 'voron.PrinterDefinition:voron-2.4-350', 'voron-2.4-350',
+                  notes='Voron 2.4 350 (sim twin). Open design; routes to document.'),
+    _tta_artifact('voron-0.2-120', 'voron.PrinterDefinition:voron-0.2-120', 'voron-0.2-120',
+                  notes='Voron 0.2 120 (sim twin). Open design; routes to document.'),
+]
+
+SEED_REAL_ARTIFACTS += [
+    _tta_artifact('shelf-unit-three-way', 'shelving.ShelvingDesign:shelf-unit-three-way', 'shelf-unit-three-way',
+                  notes='The shelf unit (goal A). ShelvingDesign rows are written when the design is run, so the '
+                        'qualified ref resolves only after a run. Assembly proof + video: ASSEMBLY_STEP_PROOF_R1.md.'),
+    _tta_artifact('solenoid-latch-12v-6mm-r2', 'materialsScience.solenoid_geometry:latch-12v-6mm-r2',
+                  'latch-12v-6mm-r2',
+                  notes='Works in simulation (2026-12-06 runs). The design lives in code (solenoid_geometry.DESIGNS), '
+                        'not a row yet - mpe-18 everything-as-rows gap.'),
+    _tta_artifact('solenoid-demo-24v-40mm', 'materialsScience.solenoid_geometry:demo-24v-40mm', 'demo-24v-40mm',
+                  notes='Fails hot in simulation (2026-12-06): a recorded negative result, kept bound so it is seen.'),
+]
+
+# tta-1b (Dustin 2026-12-08: "Software should be able to be marked as done"): records for the compute-lod tool
+# refs (computelod_seed real segments, untouched). proven = a recorded Polari run used it (evidence names the
+# committed report + the version it printed); licence read from the upstream licence file on 2026-12-08 (URL kept).
+# Tools with no run yet stay unproven; standards wait for a cited spec reference.
+_LOD = 'computelod/initialData/'
+
+
+def _sw(name, kind, runs=(), source='', licence='', licence_ref='', notes=''):
+    route = {k: v for k, v in (('source', source), ('licence', licence), ('licence_ref', licence_ref)) if v}
+    return {'name': name, 'artifact_kind': kind, 'cad_ref': '', 'hardware_design_ref': '', 'proven': bool(runs),
+            'evidence_json': _json.dumps([{'kind': 'run', 'report': _LOD + r, 'version': v} for r, v in runs]),
+            'commercial_route_json': '{}', 'self_manufacture_route_json': _json.dumps(route),
+            'notes': notes or 'tta-1b'}
+
+
+_GH = 'https://raw.githubusercontent.com/'
+SEED_REAL_ARTIFACTS += [
+    _sw('riscv-gnu-toolchain', 'software', [('lod1/report.json', 'riscv64-unknown-elf-gcc 13.2.0')],
+        'https://github.com/riscv-collab/riscv-gnu-toolchain', 'mixed: BSD (newlib), GPL (binutils/gcc), LGPL-2.1 (glibc)',
+        _GH + 'riscv-collab/riscv-gnu-toolchain/master/LICENSE'),
+    _sw('gcc', 'software', [('lod1/report.json', 'riscv64-unknown-elf-gcc 13.2.0')], 'https://gcc.gnu.org',
+        'GPL-3.0-or-later WITH GCC-exception-3.1', 'https://gcc.gnu.org/git/?p=gcc.git;a=blob_plain;f=COPYING3;hb=HEAD'),
+    _sw('binutils', 'software', [('lod1/add.objdump', 'objdump (riscv64-unknown-elf)')],
+        'https://sourceware.org/binutils/', 'GPL-3.0',
+        'https://sourceware.org/git/?p=binutils-gdb.git;a=blob_plain;f=COPYING3;hb=HEAD'),
+    _sw('Yosys', 'software', [('lod1/report.json', 'Yosys 0.33 (git sha1 2584903a060)'),
+                              ('lod2/report.json', 'Yosys 0.33 (polari-eda-tools:noble)')],
+        'https://github.com/YosysHQ/yosys', 'ISC', _GH + 'YosysHQ/yosys/main/COPYING'),
+    _sw('Icarus Verilog', 'software', [('lod1/report.json', 'Icarus Verilog 12.0 (stable)')],
+        'https://github.com/steveicarus/iverilog', 'GPL-2.0', _GH + 'steveicarus/iverilog/master/COPYING'),
+    _sw('PicoRV32', 'software', [('lod1/report.json', 'picorv32.v (cited lines)')],
+        'https://github.com/YosysHQ/picorv32', 'ISC', _GH + 'YosysHQ/picorv32/main/COPYING'),
+    _sw('OpenSTA', 'software', [('lod2/report.json', 'sta 3.1.0'), ('lod3/pnr/pnr_report.json', 'sta 3.1.0')],
+        'https://github.com/parallaxsw/OpenSTA', 'GPL-3.0-or-later', _GH + 'The-OpenROAD-Project/OpenSTA/master/LICENSE',
+        notes='tta-1b; contributors sign a CLA; Parallax also sells a separate commercial licence'),
+    _sw('SKY130 / open PDK', 'software', [('lod2/report.json', 'sky130_fd_sc_hd__tt_025C_1v80.lib')],
+        'https://github.com/google/skywater-pdk', 'Apache-2.0', _GH + 'google/skywater-pdk/main/LICENSE'),
+    _sw('SKY130 libraries', 'software', [('lod2/report.json', 'sky130_fd_sc_hd')],
+        'https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd', 'Apache-2.0',
+        _GH + 'google/skywater-pdk-libs-sky130_fd_sc_hd/main/LICENSE'),
+    _sw('ngspice', 'software', [('lod2/compare_report.json', 'ngspice-46'), ('lod3/devices_report.json', 'ngspice-46'),
+                                ('lod4/devices_report.json', 'ngspice-46')],
+        'https://ngspice.sourceforge.io', 'BSD-3-Clause (some files LGPL-2.0 / MPL-2.0 / GPL-2.0+)',
+        'https://sourceforge.net/p/ngspice/ngspice/ci/master/tree/COPYING'),
+    _sw('Magic', 'software', [('lod3/layout_report.json', 'magic 8.3.684 (polari-eda-tools:noble)'),
+                              ('lod3/pnr/drc_lvs_report.json', 'magic 8.3.684')],
+        'https://github.com/RTimothyEdwards/magic', 'permissive UC Regents notice (HPND-like)',
+        _GH + 'RTimothyEdwards/magic/master/LICENSE'),
+    _sw('OpenROAD', 'software', [('lod3/pnr/pnr_report.json', 'OpenROAD-flow-scripts openroad/orfs:26Q3-651-gbc334a4aa')],
+        'https://github.com/The-OpenROAD-Project/OpenROAD', 'BSD-3-Clause',
+        _GH + 'The-OpenROAD-Project/OpenROAD/master/LICENSE'),
+    _sw('OpenVAF/OSDI', 'software', [('lod2/cnt/report.json', 'OpenVAF-compiled VS model (cntfet.custom.cnt_osdi)')],
+        'https://github.com/OpenVAF/OpenVAF-Reloaded', 'GPL-3.0', _GH + 'OpenVAF/OpenVAF-Reloaded/master/LICENSE',
+        notes='tta-1b; original pascalkuthe/OpenVAF unsupported after 2023, OpenVAF-Reloaded is maintained'),
+    # standards: used in recorded runs; done once a spec reference is cited
+    _sw('ELF', 'standard', [('lod1/add.objdump', 'file format elf32-littleriscv')]),
+    _sw('Liberty', 'standard', [('lod2/sta.tcl', 'read_liberty sky130_fd_sc_hd__tt_025C_1v80.lib')]),
+    _sw('LEF', 'standard', [('lod3/report.json', 'LEF referenced by the layout flow')]),
+    _sw('Verilog-A', 'standard', [('lod2/cnt/report.json', 'VS CNFET model compiled by OpenVAF')]),
+] + [_sw(n, 'software') for n in ('ABC', 'BOOM', 'CVA6', 'Ibex', 'KLayout', 'OpenLane', 'Renode', 'Rocket',
+                                  'VexRiscv', 'Verilator', 'clang', 'llvm/clang', 'nextpnr', 'spike')]
+
+SEED_TECH_SEGMENT_ASSIGNMENTS += [
+    _tta_real(_MO, 'm0-lavet-stepper', 'clock-lavet-m0'),
+    _tta_real(_MO, 'm0-lavet-stepper', 'clock-lavet-m0b'),
+    _tta_real(_DV, 'm0-wall-clock', 'clock-lavet-m0b'),
+    _tta_real(_DV, 'm0-wall-clock', 'clock-assembly-m0'),
+    _tta_real(_MO, 'm1-switched-reluctance', 'reluctance-6s4p-m1'),
+    _tta_real(_DV, 'wax-3d-printer', 'waxprinter-v1'),
+    _tta_real(_MO, 'm2-pm-rotor', 'ferrite-pm-m2'),
+    _tta_real(_MO, 'm3-axial-flux', 'dual-stator-axial-m3'),
+    _tta_real(_E, '3d-printing', 'voron-2.4-350'),
+    _tta_real(_E, '3d-printing', 'voron-0.2-120'),
+    _tta_real(_AS, 'shelving-unit', 'shelf-unit-three-way'),
+    _tta_real(_MO, 'solenoid-actuator', 'solenoid-latch-12v-6mm-r2'),
+    _tta_real(_MO, 'solenoid-actuator', 'solenoid-demo-24v-40mm'),
+]
+
 #: Framework module directories genuinely present in this image —
 #: the theory substrate the done-test reads. tech_node_ref is the
 #: module's PRIMARY placement hint (modules like materialsScience
@@ -865,6 +1224,12 @@ SEED_TECH_NODES += [
           data_deps=('alumina-densification-master-curve',
                      'silica-xerogel-shrinkage-vs-temperature',
                      'olivine-carbonation-sequestration')),
+    _node(_M, 'solid-electrolytes', 'Solid electrolytes (ion hopping)', deps=('ceramics',),
+          description='Ions hop between lattice sites over an activation barrier (Arrhenius in temperature). Traps: '
+                      'electrostatic, defects, grain boundaries, interface accumulation (often reversible); new '
+                      'compounds, cracking, phase change (hard to reverse). Model rows + cited activation energies '
+                      'per electrolyte: to build (arc ssb). Shell.',
+          cross=((_E, 'na-beta-alumina-electrolyte', 'theory-of'), (_E, 'nzsp-electrolyte', 'theory-of'))),
     _node(_M, 'aluminum', 'Aluminum', deps=('discrete',),
           description='fcc metal — crystal seed + phonons/elastic '
                       'LIVE (ssp). BLCNC heat-calibration voxels use '
@@ -1108,6 +1473,10 @@ SEED_TECH_NODES += [
           description='Dissolved MINERALS in water + soil via '
                       'conductivity — the direct partner to the Brix '
                       'proxy.'),
+    _node(_RT, 'eis-impedance-analyzer', 'Impedance analyser / potentiostat (EIS)',
+          description='Electrochemical impedance spectroscopy: separates bulk, grain-boundary and interface '
+                      'resistance of an electrolyte layer. Open designs to survey (none checked). Shell.',
+          cross=((_E, 'na-beta-alumina-electrolyte', 'validates'), (_E, 'battery-layer-management', 'used-by'))),
     _node(_RT, 'thermocouple-logger', 'Thermocouple furnace logger',
           description='Measures kiln/furnace temperature — the tool '
                       'that lets you CLIMB the manufacturing furnace '

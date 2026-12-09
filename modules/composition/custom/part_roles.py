@@ -97,7 +97,8 @@ ROLE_REQUIREMENTS = {
              'Copper at 6e7 S/m fails this by ~5 orders of '
              'magnitude'),
         ],
-        'analyses': ['eddy-current drag (NOT BUILT — named)'],
+        'analyses': ['eddy timing (BUILT: sigma passes when eddy tau <= EDDY_TIME_RATIO_MAX x field-change '
+                     'time, given part timing evidence)', 'eddy-current drag force (NOT BUILT — named)'],
     },
     'field-buffered': {
         'domain': 'intersectional',
@@ -239,7 +240,50 @@ def _check(value, test, threshold):
     return 'unassessed'
 
 
-def role_viability(manager, material, roles, part_row=None):
+#: KNOB (Dustin 2026-12-07, "go with your recommendation"): the field-inert conductivity cap is TIMING-AWARE. A
+#: conductor is acceptable in a field when its eddy time constant is at most this fraction of the time over which the
+#: field changes (eddy loss / drag scale roughly with tau / t_change). Without timing evidence the 1e3 S/m cap stands.
+EDDY_TIME_RATIO_MAX = 0.1
+MU0 = 4.0e-7 * 3.141592653589793
+
+
+def eddy_tau_s(sigma_s_m, thickness_m, radius_m=None, mu_r=1.0):
+    """Eddy-current time constant of a conducting wall.
+    thin tube (radius given): tau = mu0 sigma t r / 2  (L/R of a thin cylindrical shell: L = mu0 pi r^2 / l,
+                                                       R = 2 pi r / (sigma t l))
+    plate (no radius):        tau = mu0 mu_r sigma d^2 / pi^2  (slowest magnetic-diffusion mode of a slab)"""
+    if radius_m:
+        return MU0 * sigma_s_m * thickness_m * radius_m / 2.0
+    return MU0 * mu_r * sigma_s_m * thickness_m ** 2 / 3.141592653589793 ** 2
+
+
+def _timing_value(part_row, timing, key):
+    if timing and timing.get(key) not in (None, ''):
+        return float(timing[key])
+    v = getattr(part_row, key, None) if part_row is not None else None
+    return float(v) if v not in (None, '', 0, -1) else None
+
+
+def _eddy_timing_check(sigma, part_row, timing):
+    """(verdict, detail) for a conductor under field-inert when timing evidence exists, else None."""
+    t_change = _timing_value(part_row, timing, 'field_change_time_s')
+    if t_change is None or t_change <= 0:
+        return None
+    tau = _timing_value(part_row, timing, 'eddy_tau_s')
+    how = 'stated'
+    if tau is None:
+        th = _timing_value(part_row, timing, 'wall_thickness_m')
+        if th is None:
+            return None
+        tau = eddy_tau_s(float(sigma), th, _timing_value(part_row, timing, 'wall_radius_m'))
+        how = 'derived (%s)' % ('thin tube' if _timing_value(part_row, timing, 'wall_radius_m') else 'plate')
+    ratio = tau / t_change
+    return ('pass' if ratio <= EDDY_TIME_RATIO_MAX else 'fail',
+            {'eddy_tau_s': tau, 'tau_basis': how, 'field_change_time_s': t_change, 'ratio': ratio,
+             'ratio_max': EDDY_TIME_RATIO_MAX})
+
+
+def role_viability(manager, material, roles, part_row=None, timing=None):
     """Is this material viable for a part performing THESE roles?
 
     UNASSESSED is not a pass. A property nobody measured cannot
@@ -266,11 +310,19 @@ def role_viability(manager, material, roles, part_row=None):
         for prop, test, thr, why in req['checks']:
             value, prov = material_prop(manager, material, prop)
             verdict = _check(value, test, thr)
-            checks.append({
+            entry = {
                 'role': role, 'property': prop, 'test': test,
                 'threshold': thr, 'value': value,
                 'provenance': prov, 'verdict': verdict,
-                'why': why})
+                'why': why}
+            # timing-aware conductivity (EDDY_TIME_RATIO_MAX): only ever turns a sigma FAIL into a pass with evidence
+            if role == 'field-inert' and prop == 'sigma_s_m' and verdict == 'fail':
+                et = _eddy_timing_check(value, part_row, timing)
+                if et is not None:
+                    entry['verdict'], entry['eddy_timing'] = et
+                    entry['test'] = 'eddy tau <= %.2g x field-change time (else sigma max %g)' % (
+                        EDDY_TIME_RATIO_MAX, thr)
+            checks.append(entry)
     grades = []
     for role in roles:
         req = ROLE_REQUIREMENTS.get(role) or {}

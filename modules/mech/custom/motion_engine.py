@@ -400,6 +400,52 @@ def _detent(model, q_si, scale):
     return 0.0
 
 
+def _table_force_fn(model, scale):
+    """mpe-8: a position-dependent drive force from a lookup table (materialsScience.engines.lookup_tables).
+    model.force_table = {q: [...] (reported units, increasing), value: [...], per: 'none' | 'current_squared',
+    current: 'I(time)' formula (A) when per = current_squared}. F(q, t) = value(q) [x I(t)^2], linear interpolation,
+    positive along +q. The table must cover the motion: limits are required and must lie inside its range (no
+    extrapolation of a field solve). Returns None without a table, else f(q_si, t) -> N."""
+    tab = model.get('force_table')
+    if not tab:
+        return None
+    if model.get('coord', 'linear') != 'linear':
+        raise ValueError('force_table is a linear force table (N), not rotary torque')
+    qs = [float(x) for x in tab.get('q') or []]
+    vals = [float(x) for x in tab.get('value') or []]
+    if not all(math.isfinite(x) for x in qs + vals):
+        raise ValueError('force_table coordinates and forces must be finite')
+    if len(qs) < 2 or len(qs) != len(vals) or any(b <= a for a, b in zip(qs[:-1], qs[1:])):
+        raise ValueError('force_table needs q (increasing) and value of the same length >= 2')
+    lim = model.get('limits') or (None, None)
+    if lim[0] is None or lim[1] is None or float(lim[0]) < qs[0] or float(lim[1]) > qs[-1]:
+        raise ValueError('force_table covers q in [%g, %g]: set limits inside it (no extrapolation)'
+                         % (qs[0], qs[-1]))
+    if not all(math.isfinite(float(x)) for x in lim) or float(lim[0]) >= float(lim[1]):
+        raise ValueError('force_table limits must be finite and increasing')
+    per = tab.get('per', 'none')
+    if per not in ('none', 'current_squared'):
+        raise ValueError("force_table.per must be 'none' or 'current_squared'")
+    cur = parse_formula(str(tab.get('current', ''))) if per == 'current_squared' else None
+    if per == 'current_squared' and not tab.get('current'):
+        raise ValueError('force_table.per = current_squared needs a current formula (A, of time)')
+
+    def force(q_si, t):
+        q = q_si / scale
+        if not math.isfinite(q) or not qs[0] <= q <= qs[-1]:
+            raise ValueError('force_table position outside solved range; extrapolation refused')
+        i = 0
+        while i < len(qs) - 2 and q > qs[i + 1]:
+            i += 1
+        w = (q - qs[i]) / (qs[i + 1] - qs[i])
+        v = vals[i] + w * (vals[i + 1] - vals[i])
+        value = v * float(cur(t)) ** 2 if cur is not None else v
+        if not math.isfinite(value):
+            raise ValueError('force_table evaluated nonfinite force/current')
+        return value
+    return force
+
+
 def _limits(model, scale):
     lim = model.get('limits') or (None, None)
     lo = None if lim[0] is None else float(lim[0]) * scale
@@ -471,6 +517,12 @@ def integrate(model, drive, t_end, dt, record_dt=None):
     grav = float(model.get('gravity_component', 0.0) or 0.0)
     lo, hi = _limits(model, scale)
     kind, f = _drive_fn(drive, scale)
+    _tab = _table_force_fn(model, scale)                 # mpe-8: lookup-table force F(q, t), None if absent
+    if _tab is not None and kind != 'force':
+        raise ValueError('force_table needs a force drive (it is a force)')
+
+    def tab_f(qq, tt):
+        return _tab(qq, tt) if _tab is not None else 0.0
     record_dt = record_dt or dt
     n_steps = int(round(t_end / dt))
     rec_every = max(1, int(round(record_dt / dt)))
@@ -547,7 +599,7 @@ def integrate(model, drive, t_end, dt, record_dt=None):
         """The full equation of motion in contact (RK4 stages)."""
         Fs_, Fk_, _ = _coulomb(model, qq / scale)
         Fsb, _, p_abs, p_damp = stop_force(qq, vv)
-        F_other = float(f(tt)) - load - grav - c * vv - _detent(model, qq, scale) + Fsb
+        F_other = float(f(tt)) + tab_f(qq, tt) - load - grav - c * vv - _detent(model, qq, scale) + Fsb
         if abs(vv) < V_EPS:
             fr = -F_other if abs(F_other) <= Fs_ else -math.copysign(Fk_, F_other)
         else:
@@ -602,7 +654,7 @@ def integrate(model, drive, t_end, dt, record_dt=None):
                     side = -1
             rest = hh - se
             Fs_, Fk_, _ = _coulomb(model, qe / scale)
-            F_o = float(f(t0 + se)) - load - grav - c * ve - _detent(model, qe, scale)
+            F_o = float(f(t0 + se)) + tab_f(qe, t0 + se) - load - grav - c * ve - _detent(model, qe, scale)
             if abs(ve) < V_EPS:
                 fr = -F_o if abs(F_o) <= Fs_ else -math.copysign(Fk_, F_o)
             else:
@@ -621,7 +673,7 @@ def integrate(model, drive, t_end, dt, record_dt=None):
         if v0 != 0.0 and v1 != 0.0 and (v1 > 0) != (v0 > 0) and pen_of(q1) > 0:
             # friction reversal inside the stop: held if static friction can
             Fs1, _, _ = _coulomb(model, q1 / scale)
-            F_rest = (float(f(t0 + hh)) - load - grav - _detent(model, q1, scale)
+            F_rest = (float(f(t0 + hh)) + tab_f(q1, t0 + hh) - load - grav - _detent(model, q1, scale)
                       + stop_force(q1, 0.0)[0])
             if Fs1 > 0 and abs(F_rest) <= Fs1:
                 v1 = 0.0
@@ -676,7 +728,7 @@ def integrate(model, drive, t_end, dt, record_dt=None):
         hit = False
 
         if kind == 'force':
-            F_drive = float(f(t))
+            F_drive = float(f(t)) + tab_f(q, t)
             F_ext = F_drive - load - grav - c * v - F_det
             if soft:
                 F_sb, F_sm, _, _ = stop_force(q, v)

@@ -43,6 +43,8 @@ FEATURE_MODULES = frozenset({
     'shopprofiles',
     # shelving (Dustin 2026-11-29): stores the cubby / shelf-unit results of mech's generators and checks
     'shelving',
+    # engineered_items (arc eit, 2026-12-08): one item, discipline facets as a tree over other modules' rows
+    'engineered_items',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',
@@ -102,7 +104,7 @@ FEATURE_REQUIRES = {
     # so a drop refuses honestly once gr-3 lands.
     'gears': ('mathshapes',),
     # mxc-1 (MECH_FREECAD_INTERCHANGE_PLAN): joints over composition's interfaces, shapes via mathshapes
-    'mech': ('composition', 'mathshapes'),
+    'mech': ('composition', 'mathshapes', 'scoring', 'motors'),
     # the Mechanical assembly app: one page over mech
     'mechanical': ('mech', 'composition', 'mathshapes'),
     # dma-6: sample profiles are rows of mech's AccessProfile / ToolAccess / ManufacturingCapability classes

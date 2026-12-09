@@ -274,6 +274,31 @@ from materialsScience.dft_model_definition import DFTModelDefinition
 from materialsScience.engine_model_seed import (
     SEED_DFT_MODELS, SEED_ENGINE_MODEL_TEMPLATES, SEED_FEM_MODELS,
 )
+# mpe-0 (MULTIPHYSICS_ENGINE_PLAN.md): the physics map - PhysicsInterface rows, the existing engines as tagged cells,
+# and the coverage analysis. orl-0 (OPEN_ROUTES_LOCALIZABILITY_PLAN.md): MaterialNote, notes on a core material.
+from materialsScience.physics_interface import PhysicsInterface
+from materialsScience.physics_interface_seed import physics_seed_pairs
+from materialsScience.material_notes import MaterialNote
+# orl-feed (D-orl-16): MaterialFeedstock, a core material in one prepared form (the names modules use for it)
+from materialsScience.material_feedstocks import MaterialFeedstock
+# mpe-2: FieldResultSet, a field result (VTU + manifest) for the viewers (SIM_VISUALIZATION_CONTRACT.md)
+from materialsScience.field_results import FieldResultSet
+# mpe-9 study import: SolenoidActuatorSimState (circuit + thermal per step; motion is MechMotionSimState on the same
+# run) and the solenoid study seeds (simulation, graphs, multi-scale study, import analysis)
+from materialsScience.solenoid_actuator_state import SolenoidActuatorSimState
+# mpe-17: SolenoidStudyPart (an imported study run's part geometry; drawn by the per-run solenoid scenes)
+from materialsScience.solenoid_study_part import SolenoidStudyPart
+# swa-4: SolenoidAssemblyFrame (a winding-assembly replay frame: rigid poses + deformable wire, per drawn group)
+from materialsScience.solenoid_assembly_frame import SolenoidAssemblyFrame
+from materialsScience.solenoid_study_rows import solenoid_study_seed_pairs
+# mpe-17: design-space limit-state surfaces (one failure mode's breaking boundary per row) + the solenoid map analysis
+from simulations.limit_state_surface import LimitStateSurface
+from simulations.design_space_definition import DesignSpaceDefinition
+from simulations.design_space_run import DesignSpaceRun
+from simulations.design_space_point import DesignSpacePoint
+from simulations.design_space_rows import design_space_seed_pairs
+from materialsScience.material_notes_seed import SEED_MATERIAL_NOTES
+from materialsScience.material_feedstocks_seed import SEED_MATERIAL_FEEDSTOCKS
 # Standard material families (sol-gel / geopolymer / alumina / CNT /
 # N-doped CNT) as coherent identities + piecemeal scale rows, with
 # executable levels backed by configured FEM/DFT models (msci-20).
@@ -942,6 +967,14 @@ class polariServer(treeObject):
             FormulationSearchDefinition, FormulationSearchRun,
             FormulationCandidateResult,
             EngineModelTemplate, FEMModelDefinition, DFTModelDefinition,
+            PhysicsInterface, MaterialNote, MaterialFeedstock, FieldResultSet,
+            SolenoidActuatorSimState,
+            SolenoidStudyPart,
+            SolenoidAssemblyFrame,
+            LimitStateSurface,
+            DesignSpaceDefinition,
+            DesignSpaceRun,
+            DesignSpacePoint,
             MaterialPropertyMeaning,
             MaterialConstituent, MaterialSection, MaterialPropertyValue,
             MaterialPhysicsRequirement, MaterialCoverage,
@@ -1106,6 +1139,8 @@ class polariServer(treeObject):
             # Magnetic materials Section A (mag-2/2r/2t) + circuits
             # (mag-3).
             MaterialUseRole, MagneticMaterialOption,
+            # arc mcl: magnetic behaviour classes / motor part slots / composite rules
+            MagneticBehaviourClass, MaterialMagneticProfile, MotorPartSlot, MagneticCompositeRule,
             MagneticPowderDefinition, MagneticCircuitDefinition,
             MagneticElementDefinition, FluxNodeDefinition,
             # Slot-matrix assembly (mag-4) + field views (mag-fv).
@@ -1115,6 +1150,8 @@ class polariServer(treeObject):
             # Motors Section C (mag-5/6).
             MotorDesignDefinition, MotorVerificationRun,
             MotorControllerProfile, PhaseBindingDefinition,
+            # arc mcd: capability cards (derived) + the commercial catalogue
+            MotorCapabilityCard, MotorCatalogEntry, MotorKindDefinition,
             # mag-11: the per-piece bill (part -> material -> job).
             MotorPartDefinition,
             # goal-1: the size ladder + goal specs.
@@ -1517,6 +1554,13 @@ class polariServer(treeObject):
             AccessProfile, ToolAccess,
             # beam strategy study: one study row per input revision + one kept result row per strategy
             MechBeamStudy, MechBeamStrategyResult,
+            MechBeltDriveDefinition, MechBeltSearchSpec, MechBeltSearchRun,
+            # arc mgt: mechanical drives / guides / gantry layouts / gantries
+            MechDriveKind, MechLinearGuideKind, MechGantryLayoutKind, MechGantryDefinition, MechAxisDriveTrain,
+            # arc mns: mechanical networks (bond-graph typed) + their drawn schematic views
+            MechNetworkElementKind, MechNetwork, MechNetworkLevel, MechNetworkNode, MechNetworkElement, MechSchematicView,
+            MechNetworkPartGroup, MechSchematicViewKind, MechNetworkSimRun,
+            MechMotorMountStandard,
             ShapeAnchor, AnchoredOffset,
             # the Mechanical assembly app's result rows (modules/mechanical, mech-run-app-refresh / mech-run-design-check)
             MechAppPiece, MechAppEngine, MechDesignSummary, MechDesignCheck, MechDesignStep, MechDesignFreedom,
@@ -1526,7 +1570,10 @@ class polariServer(treeObject):
             # shelving: Gridfinity grid per shelf space + the bins placed (shelving-gridfinity-record)
             ShelvingGridLayout, ShelvingBinPlacement,
             # shelving: a reusable requirement (shelving-design-for-scenario)
-            ShelvingScenario]
+            ShelvingScenario,
+            # engineered_items (arc eit): one item, discipline facets as a tree over other modules' rows
+            EngineeredItem, EngineeredItemFacet, EngineeredItemDiscipline, EngineeredItemFacetTemplate,
+            EngineeredItemLinkRule, EngineeredItemAlias]
         # modsplit-1: each instance registers ONLY its assigned
         # modules' classes (POLARI_MODULES env; unset = all). Seeds,
         # CRUDE endpoints, and boot restore all key off the typing
@@ -3467,6 +3514,8 @@ class polariServer(treeObject):
             ('MotorDesignDefinition', MotorDesignDefinition,
              SEED_MOTOR_DESIGNS),
             ('MotorVerificationRun', MotorVerificationRun, []),
+            # arc mcd: cards are derived state (written by motors-capability-card), never seeded
+            ('MotorCapabilityCard', MotorCapabilityCard, []),
             # mag-6: drive profiles + phase bindings.
             ('MotorControllerProfile', MotorControllerProfile,
              SEED_CONTROLLER_PROFILES),
@@ -3531,6 +3580,16 @@ class polariServer(treeObject):
              SEED_MESO_MODELS),
             ('DFTModelDefinition', DFTModelDefinition,
              SEED_DFT_MODELS + SEED_STANDARD_DFT_MODELS),
+            # mpe-0: the physics map after the engine catalog it tags (cells, coverage analysis + solution).
+            *physics_seed_pairs(),
+            # mpe-9: solenoid study (state class, simulation, graphs, multi-scale study, import analysis)
+            *solenoid_study_seed_pairs(),
+            # mpe-17: LimitStateSurface (empty: rows come from the analysis) + the solenoid limit-state analysis
+            *design_space_seed_pairs(),
+            # orl-0: notes on core materials (by material name).
+            ('MaterialNote', MaterialNote, SEED_MATERIAL_NOTES),
+            # orl-feed: feedstocks of core materials (by material name; aliases = the module names)
+            ('MaterialFeedstock', MaterialFeedstock, SEED_MATERIAL_FEEDSTOCKS),
             # Topology orchestration (top-1): machines + targets
             # before the definition; the definition before the
             # instances; instances before assignments/edges/
@@ -3599,11 +3658,12 @@ class polariServer(treeObject):
           + list(TENSORMATH_SEED_PAIRS or []) + list(TENSORTREE_SEED_PAIRS or []) + list(COMPUTELOD_SEED_PAIRS or []) + list(MATHPROOFS_SEED_PAIRS or []) + list(BOARD_SEED_PAIRS or []) + list(INSTRUMENTS_SEED_PAIRS or []) + list(FIRMWAREFAULTS_SEED_PAIRS or []) + list(CMOD_SEED_PAIRS or []) + list(HAL_SEED_PAIRS or []) \
           + list(HWNOCODE_SEED_PAIRS or []) \
           + list(UNO_CORE_DEMO_SEED_PAIRS or []) \
-          + list(MAGNETICS_SEED_PAIRS or []) \
+          + list(MAGNETICS_SEED_PAIRS or []) + list(MOTORS_SEED_PAIRS or []) \
           + list(WAXPRINT_CORE_SEED_PAIRS or []) \
           + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) + list(MECHANICAL_SEED_PAIRS or []) \
           + (list(SHOPPROFILES_SEED_PAIRS or []) if _module_enabled('shopprofiles') else []) \
           + (list(SHELVING_SEED_PAIRS or []) if _module_enabled('shelving') else []) \
+          + (list(ENGINEERED_ITEMS_SEED_PAIRS or []) if _module_enabled('engineered_items') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),
               ('SuitePart', SuitePart, SEED_PRINTING_PARTS or []),
@@ -4083,6 +4143,40 @@ class polariServer(treeObject):
                               flush=True)
             except Exception as e:
                 print(f'[AppsNavSeed] failed: {e}', flush=True)
+        # arc mcl / mcd (2026-12-08): the magnetic-class and motor-card SOLUTIONS ride the upsert path, so a new
+        # analysis parameter (field_change_time_s ...) reaches the live graph (insert-only seeding never would).
+        if only_classes is None or 'SolutionDefinition' in only_classes:
+            try:
+                from moduleService.seed_upsert import upsert_seed_pairs
+                _sols = []
+                try:
+                    from magnetics.magnetic_class_seed import SEED_MCL_SOLUTIONS
+                    _sols += list(SEED_MCL_SOLUTIONS)
+                except ImportError:
+                    pass
+                try:
+                    from motors.motor_card_seed import SEED_CARD_SOLUTIONS
+                    _sols += list(SEED_CARD_SOLUTIONS)
+                except ImportError:
+                    pass
+                try:
+                    from mech.mech_gantry_seed import SEED_MGT_SOLUTIONS
+                    _sols += list(SEED_MGT_SOLUTIONS)
+                except ImportError:
+                    pass
+                try:
+                    from mech.mech_network_seed import SEED_MNS_SOLUTIONS
+                    _sols += list(SEED_MNS_SOLUTIONS)
+                except ImportError:
+                    pass
+                if _sols:
+                    for r in upsert_seed_pairs(self.manager, [('SolutionDefinition', SolutionDefinition, _sols)],
+                                               tag='MclSolutionSeed'):
+                        print(f'[MclSolutionSeed] {r.get("class")}: +{len(r.get("inserted", []))} '
+                              f'~{len(r.get("updated", []))} custom-skipped {len(r.get("skipped_custom", []))}',
+                              flush=True)
+            except Exception as e:
+                print(f'[MclSolutionSeed] failed: {e}', flush=True)
         # JsonSeeds: the module data convention — every admitted module's
         # initialData/*.json (moduleService.json_seeds) converges into the
         # live tables through the upsert path, so a fresh clone boots with

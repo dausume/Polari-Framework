@@ -360,6 +360,7 @@ def mech_seed_pairs():
     from mech.mech_access_seed import access_seed_pairs  # dma-6: access classes (no rows) + profile feasibility
     from mech.mech_furniture_seed import furniture_seed_pairs  # pfp-1b: parametric assembly analysis (no rows)
     from mech.mech_lattice_rules_seed import lattice_rules_seed_pairs  # pfp-1: printed-lattice rules (no rows)
+    from mech.mech_belt_seed import belt_seed_pairs
     from mech.mech_beam_split_seed import beam_split_seed_pairs  # agg-0: beam split -> aggregate part (no rows)
     from mech.mech_frame_corner_seed import frame_corner_seed_pairs  # bracket corner: corner comparison (no rows)
     from mech.mech_beam_strategy_seed import beam_strategy_seed_pairs  # beam strategy study: 2 result classes (no rows)
@@ -387,7 +388,7 @@ def mech_seed_pairs():
         ('MechMotionRun', MechMotionRun, []),            # made by run_polari, never seeded
         ('MechMotionSimState', MechMotionSimState, []),
         ('MechMotionVector', MechMotionVector, []),
-    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs() + library_seed_pairs() + extrusion_seed_pairs() + core_seed_pairs(SEED_MECH_MATERIAL_OPTIONS) + material_appearance_seed_pairs() + printing_more_seed_pairs() + material_model_seed_pairs() + capability_seed_pairs() + part_source_seed_pairs() + route_seed_pairs() + reactions_seed_pairs() + joint_fastening_seed_pairs() + access_seed_pairs() + furniture_seed_pairs() + lattice_rules_seed_pairs() + beam_split_seed_pairs() + frame_corner_seed_pairs() + beam_strategy_seed_pairs() + shelving_seed_pairs()
+    ] + composition_seed_pairs() + mech_analysis_seed_pairs() + visualization_seed_pairs() + bench_seed_pairs() + library_seed_pairs() + extrusion_seed_pairs() + core_seed_pairs(SEED_MECH_MATERIAL_OPTIONS) + material_appearance_seed_pairs() + printing_more_seed_pairs() + material_model_seed_pairs() + capability_seed_pairs() + part_source_seed_pairs() + route_seed_pairs() + reactions_seed_pairs() + joint_fastening_seed_pairs() + access_seed_pairs() + furniture_seed_pairs() + lattice_rules_seed_pairs() + beam_split_seed_pairs() + frame_corner_seed_pairs() + beam_strategy_seed_pairs() + shelving_seed_pairs() + belt_seed_pairs()
     # cost / stowage / floor panel: appended to the LAST existing entry of the same class (no new class entry)
     for cname, cls, rows in cost_stowage_seed_pairs():
         i = max(k for k, e in enumerate(pairs) if e[0] == cname)
@@ -406,6 +407,22 @@ def mech_seed_pairs():
     # MechAssemblyRun is a new row class (seeded empty), so it gets its own entry
     from mech.mech_assembly_steps_seed import assembly_steps_seed_pairs
     for cname, cls, rows in assembly_steps_seed_pairs():
+        if any(e[0] == cname for e in pairs):
+            i = max(k for k, e in enumerate(pairs) if e[0] == cname)
+            pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+        else:
+            pairs.append((cname, cls, list(rows)))
+    # arc mgt: mechanical drives / guides / gantry layouts / gantries (+ the SFU ball-screw family, analyses)
+    from mech.mech_gantry_seed import gantry_seed_pairs
+    from mech.mech_network_seed import network_seed_pairs
+    # arc mpm: the simple parts' math models (EquationDefinition + PartArchetypeDefinition rows)
+    from mech.mech_physics_equations_seed import mech_part_math_seed_pairs
+    # motor casing / mount standards (NEMA is a casing standard, not a motor; 2026-12-08)
+    from mech.objects.mech_motor_mount._shared import motor_mount_seed_pairs
+    from mech.mech_motor_price_seed import motor_price_seed_pairs   # cited motor prices, every frame (2026-12-08)
+    from mech.mech_motor_assembly_seed import motor_assembly_seed_pairs   # a motor on its plate per frame
+    for cname, cls, rows in (gantry_seed_pairs() + network_seed_pairs() + mech_part_math_seed_pairs()
+                             + motor_mount_seed_pairs() + motor_price_seed_pairs() + motor_assembly_seed_pairs()):
         if any(e[0] == cname for e in pairs):
             i = max(k for k, e in enumerate(pairs) if e[0] == cname)
             pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))

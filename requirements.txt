@@ -53,4 +53,7 @@ redis==5.2.1
 # (the pw.x binary itself is NOT baked into the image; the engine
 # reports capability honestly and suggests the knob).
 scikit-fem==10.0.2
+# mpe-2 (MULTIPHYSICS_ENGINE_PLAN.md §2.9): field results are VTU files written with meshio (MIT, pure
+# Python; pulls rich, MIT). The viewers read the same files (SIM_VISUALIZATION_CONTRACT.md).
+meshio==5.3.5
 ase==3.24.0

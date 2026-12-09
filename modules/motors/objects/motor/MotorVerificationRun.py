@@ -15,10 +15,11 @@ class MotorVerificationRun(treeObject):
     def __init__(self, name='', design_ref='',
                  kind='sim-quasi-static', steps_commanded=0,
                  steps_taken=0, duration_s=0.0,
-                 clock_error_s=0.0, notes='', manager=None):
+                 clock_error_s=0.0, notes='', input_revision='', model_revision='',
+                 inputs_json='{}', result_json='{}', result_revision='', manager=None):
         self.name = name
         self.design_ref = design_ref
-        #: 'sim-quasi-static' | 'measured' — only 'measured' rows
+        #: 'sim-quasi-static' | 'sim-electrical-averaged' | 'sim-electrical-pwm' | 'sim-operating-envelope' | 'measured' — only 'measured' rows
         #: count toward made-and-measured.
         self.kind = kind
         self.steps_commanded = steps_commanded
@@ -28,3 +29,8 @@ class MotorVerificationRun(treeObject):
         #: (missed steps / rate) — THE clock metric.
         self.clock_error_s = clock_error_s
         self.notes = notes
+        self.input_revision = input_revision
+        self.model_revision = model_revision
+        self.inputs_json = inputs_json
+        self.result_json = result_json
+        self.result_revision = result_revision

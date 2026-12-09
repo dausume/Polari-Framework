@@ -162,6 +162,8 @@ VOCAB = {
     'cureTemperature': ('process', 'degC', False, {'cure_temp_c': 1}, 'Cure temperature (condition = the curing process)'),
     'cureTime': ('process', 's', False, {'cure_time_h': 3600}, 'Cure time'),
     'gelationTime': ('process', 's', False, {'gelation_time_h': 3600}, 'Sol-gel gelation time'),
+    'workingTime': ('process', 's', False, {'working_time_min': 60}, 'Working (pot) time of a mixed resin: how long it '
+                    'stays workable after mixing (condition = the sample mass it was measured on)'),
     # mat-3 (appearance): what Material3DDefinition rows and the mech finish binding hold beyond the PBR keys above
     'opacity': ('appearance', '-', False, {}, 'Render opacity 0..1 (1 = opaque); a preview value, not optical transmission'),
     'emissiveColorSrgb': ('appearance', 'json', False, {}, 'Emissive colour, sRGB 0..1 triple'),

@@ -44,6 +44,10 @@
       "objects/motor/MotorDesignDefinition",
       "objects/motor/MotorVerificationRun",
       "objects/motor/_shared",
+      "objects/motor_card/MotorCapabilityCard",
+      "objects/motor_card/MotorCatalogEntry",
+      "objects/motor_card/MotorKindDefinition",
+      "objects/motor_card/_shared",
       "objects/motor_drive/MotorControllerProfile",
       "objects/motor_drive/PhaseBindingDefinition",
       "objects/motor_drive/_shared",
@@ -79,7 +83,10 @@
       "m2_views_seed",
       "motor_shapes_seed",
       "physics_equations_seed",
-      "product_routes_seed"
+      "product_routes_seed",
+      "stepper_seed",
+      "motor_card_seed",
+      "motor_catalog_data"
     ],
     "page": [
       "motors_page"
@@ -88,7 +95,10 @@
       "m1_selftest",
       "m2_selftest",
       "motors_selftest",
-      "motor_stress_core_selftest"
+      "motor_stress_core_selftest",
+      "stepper_selftest",
+      "stepper_driver_selftest",
+      "stepper_envelope_selftest"
     ],
     "custom": [
       "custom/bench_campaign",
@@ -111,7 +121,11 @@
       "custom/part_roles",
       "custom/simple_first",
       "custom/stator_construction",
-      "custom/wire_insulation"
+      "custom/wire_insulation",
+      "custom/stepper_dynamics",
+      "custom/stepper_driver",
+      "custom/stepper_envelope",
+      "custom/motor_card"
     ]
   },
   "classes": [
@@ -119,9 +133,12 @@
     "ClockSceneLayerDefinition",
     "ClockViewDefinition",
     "CrucibleHoistRequirement",
+    "MotorCapabilityCard",
+    "MotorCatalogEntry",
     "MotorControllerProfile",
     "MotorDesignDefinition",
     "MotorGoalSpec",
+    "MotorKindDefinition",
     "MotorPartDefinition",
     "MotorVerificationRun",
     "MotorsAPI",
@@ -130,11 +147,20 @@
   ],
   "imports": [
     [
+      "motors.stepper_seed",
+      [
+        "MOTORS_SEED_PAIRS"
+      ]
+    ],
+    [
       "motors.motor_basis",
       [
         "MotorDesignDefinition",
         "MotorVerificationRun",
-        "SEED_MOTOR_DESIGNS"
+        "SEED_MOTOR_DESIGNS",
+        "MotorCapabilityCard",
+        "MotorCatalogEntry",
+        "MotorKindDefinition"
       ]
     ],
     [
@@ -210,7 +236,7 @@
     ]
   ],
   "endpoints": "polariApiServer.module_endpoints:construct_motors_endpoints",
-  "seedPairs": null,
+  "seedPairs": "motors.stepper_seed:MOTORS_SEED_PAIRS",
   "pages": [
     "motors.motors_page:SEED_MOTOR_PAGE_DISPLAYS"
   ],
@@ -220,7 +246,11 @@
     "m1_selftest",
     "m2_selftest",
     "motors_selftest",
-    "motor_stress_core_selftest"
+    "motor_stress_core_selftest",
+    "stepper_selftest",
+    "stepper_driver_selftest",
+    "stepper_envelope_selftest",
+    "motor_card_selftest"
   ],
   "security": {
     "profile": "web-app",

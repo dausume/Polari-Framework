@@ -85,6 +85,8 @@ DEFAULTS = {
     'shopprofiles': ('polari', ['making-mechanics'], ['manufacturing', 'access', 'makerspace', 'sample']),
     # shelving: kept results of mech's cubby / shelf-unit generators and checks
     'shelving': ('polari', ['making-mechanics'], ['shelving', 'furniture', 'cubby', 'load', 'cost']),
+    # engineered_items: one real thing, its discipline facets as a tree (arc eit)
+    'engineered_items': ('polari', ['making-mechanics'], ['item', 'facets', 'cross-discipline', 'coverage']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),

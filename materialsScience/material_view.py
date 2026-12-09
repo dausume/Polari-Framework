@@ -204,6 +204,66 @@ def view(manager, ref, sections=None, condition=None):
                 constituents=constituents)
 
 
+def notes(manager, ref, kinds=None, section=None, condition=None, grade=None, include_closed=False):
+    """orl-0: the MaterialNote rows of a material (name, alias or module option row), readers' order.
+
+    Order: open before resolved/superseded, then warning > ruling > open-question > usage > process > sourcing >
+    end-of-life > observation, then newest first. A scope filter (section / condition / grade) keeps the notes for
+    that scope PLUS the material-wide notes ('' scope), since those apply everywhere. include_closed=False drops
+    resolved and superseded notes.
+    """
+    from materialsScience.material_notes import KIND_ORDER
+    m = resolve(manager, ref)
+    if m is None:
+        return dict(ok=False, error='Unknown material %r.' % ref)
+    name = _g(m, 'name')
+    want = set(kinds) if kinds else None
+
+    def _in_scope(row, key, wanted):
+        return wanted is None or (_g(row, key) or '') in ('', wanted)
+
+    out = []
+    for r in _rows(manager, 'MaterialNote'):
+        if _g(r, 'material_name') != name:
+            continue
+        status = _g(r, 'status') or 'open'
+        if not include_closed and status != 'open':
+            continue
+        if want is not None and _g(r, 'kind') not in want:
+            continue
+        if not (_in_scope(r, 'section', section) and _in_scope(r, 'condition', condition)
+                and _in_scope(r, 'grade', grade)):
+            continue
+        out.append(dict(name=_g(r, 'name'), kind=_g(r, 'kind'), title=_g(r, 'title') or '', body=_g(r, 'body') or '',
+                        section=_g(r, 'section') or '', condition=_g(r, 'condition') or '', grade=_g(r, 'grade') or '',
+                        author=_g(r, 'author') or '', created=_g(r, 'created') or '', basis=_g(r, 'basis') or '',
+                        source=_g(r, 'source') or '', related=_loads(_g(r, 'related_refs_json'), []),
+                        status=status, superseded_by=_g(r, 'superseded_by') or ''))
+    out.sort(key=lambda n: n['created'], reverse=True)
+    out.sort(key=lambda n: (n['status'] != 'open', KIND_ORDER.get(n['kind'], 99)))
+    return dict(ok=True, material=name, count=len(out), notes=out)
+
+
+def feedstocks(manager, ref):
+    """orl-feed (D-orl-16): the MaterialFeedstock rows of a material (name, alias or module option row), by name."""
+    m = resolve(manager, ref)
+    if m is None:
+        return dict(ok=False, error='Unknown material %r.' % ref)
+    rows = sorted((r for r in _rows(manager, 'MaterialFeedstock') if _g(r, 'material_name') == _g(m, 'name')),
+                  key=lambda r: _g(r, 'name'))
+    return dict(ok=True, material=_g(m, 'name'), feedstocks=[dict(
+        name=_g(r, 'name'), form=_g(r, 'form'), condition=_g(r, 'condition') or '',
+        aliases=_loads(_g(r, 'aliases_json'), []), basis=_g(r, 'basis'), source=_g(r, 'source') or '') for r in rows])
+
+
+def feedstock(manager, ref):
+    """orl-feed: one feedstock by its name OR any alias ('filament-pla', 'pla-filament', 'pla@filament') -> row|None."""
+    for r in _rows(manager, 'MaterialFeedstock'):
+        if _g(r, 'name') == ref or ref in _loads(_g(r, 'aliases_json'), []):
+            return r
+    return None
+
+
 def value(manager, ref, key, direction='', condition='', section=None):
     """One canonical value: {value|low/high|text, unit, basis, source} or None. Falls back to the default condition."""
     c = canonical(key)

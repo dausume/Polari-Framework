@@ -35,6 +35,11 @@ def find_model(manager, name):
     return None, ''
 
 
+def _extra_roots():
+    from materialsScience.multiphysics_coverage import EXTRA_ROOTS
+    return EXTRA_ROOTS
+
+
 def check_capability_requirements(template) -> Dict:
     """Map the template's dotted capability requirements onto the
     engines' honest capability() reports. Never raises."""
@@ -55,6 +60,19 @@ def check_capability_requirements(template) -> Dict:
     for req in requirements:
         parts = str(req).split('.')
         node = caps.get(parts[0])
+        if node is None and parts[0] in _extra_roots():
+            # mpe-1: the multiphysics cells' roots (always, ngspice, kwant,
+            # darcy), probed by the same function the coverage grid uses.
+            from materialsScience.multiphysics_coverage import \
+                default_capability
+            ok, detail = default_capability(req)
+            if not ok:
+                missing.append({'requirement': req, 'detail': detail})
+                sugg = (detail or {}).get('suggestion') \
+                    if isinstance(detail, dict) else None
+                if sugg:
+                    suggestions.append(sugg)
+            continue
         if node is None:
             missing.append({'requirement': req,
                             'error': f"unknown capability root "
@@ -100,7 +118,14 @@ def execute_model(manager, name, stage_context=None) -> Dict:
         return _execute_model_body(manager, name, stage_context)
 
 
-def _execute_model_body(manager, name, stage_context=None) -> Dict:
+def prepare_model(manager, name, stage_context=None) -> Dict:
+    """Everything before the engine call: find the row, resolve its cell
+    (mpe-1), validate, gate on capability, resolve the inputs. Returns a
+    refusal (the exact dict execute_model returns for it) or
+    {'ok': True, 'name', 'row', 'modelClass', 'study', 'template', 'templateRef',
+     'engine', 'runner', 'inputs', 'resolution', 'picked'}. mpe-6: the
+    coupledModels stage prepares each study once and then calls `runner`
+    with transferred inputs, never mutating the rows."""
     model, model_class = find_model(manager, name)
     if model is None:
         return {'ok': False, 'model': name,
@@ -112,13 +137,27 @@ def _execute_model_body(manager, name, stage_context=None) -> Dict:
                          'knob on the row)'}
     template_ref = (getattr(model, 'physics_ref', '')
                     or getattr(model, 'calculation_ref', ''))
+    # mpe-1: a study that names domain.physics + domain.dimension instead
+    # of a template is resolved to the cheapest live cell (or refuses,
+    # naming the gap). A row with physics_ref never enters this branch.
+    picked, study = None, model
+    if not template_ref and model_class == 'FEMModelDefinition':
+        from materialsScience.multiphysics_resolver import (
+            StudyView, resolve_for_model)
+        picked = resolve_for_model(manager, model)
+        if not picked.get('ok'):
+            return {'ok': False, 'model': name,
+                    'error': picked.get('error', 'no cell resolved'),
+                    'resolver': picked}
+        template_ref = picked['template']
+        study = StudyView(model, template_ref)
     template = find_template(manager, template_ref)
     if template is None:
         return {'ok': False, 'model': name,
                 'error': f"template '{template_ref}' not found"}
 
     # Configuration errors refuse before any engine work.
-    verdict = validate_model(manager, model)
+    verdict = validate_model(manager, study)
     config_errors = [f for f in verdict['findings']
                      if f['level'] == 'error']
     if config_errors:
@@ -136,7 +175,7 @@ def _execute_model_body(manager, name, stage_context=None) -> Dict:
                 'missing': cap['missing'],
                 'suggestions': cap['suggestions']}
 
-    resolution = resolve_model(manager, model, stage_context)
+    resolution = resolve_model(manager, study, stage_context)
     if not resolution['ok']:
         return {'ok': False, 'model': name, 'template': template_ref,
                 'engine': getattr(template, 'engine_key', ''),
@@ -160,6 +199,20 @@ def _execute_model_body(manager, name, stage_context=None) -> Dict:
         return {'ok': False, 'model': name, 'template': template_ref,
                 'engine': engine_key, **{
                     k: v for k, v in refusal.items() if k != 'ok'}}
+    return {'ok': True, 'name': name, 'row': model, 'modelClass': model_class,
+            'study': study, 'template': template, 'templateRef': template_ref,
+            'engine': engine_key, 'runner': runner, 'inputs': inputs,
+            'resolution': resolution, 'picked': picked}
+
+
+def _execute_model_body(manager, name, stage_context=None) -> Dict:
+    prep = prepare_model(manager, name, stage_context)
+    if not prep['ok']:
+        return prep
+    model, model_class = prep['row'], prep['modelClass']
+    template_ref, engine_key = prep['templateRef'], prep['engine']
+    runner, inputs, picked = prep['runner'], prep['inputs'], prep['picked']
+    resolution = prep['resolution']
     try:
         result = runner(inputs)
     except Exception as e:                       # engine crash =
@@ -169,6 +222,8 @@ def _execute_model_body(manager, name, stage_context=None) -> Dict:
               'engine': engine_key,
               'inputs': resolution['inputs'],
               'resolved': resolution['resolved']}
+    if picked is not None:
+        report['resolver'] = picked
     if result.get('ok'):
         payload = {k: v for k, v in result.items() if k != 'ok'}
         report['result'] = payload
@@ -180,6 +235,19 @@ def _execute_model_body(manager, name, stage_context=None) -> Dict:
             report['persisted'] = True
         except Exception:
             report['persisted'] = False
+        # mpe-2: a run that returned a field leaves a FieldResultSet (VTU +
+        # manifest) named after the study; a failed export is reported, never
+        # a failed run.
+        try:
+            from materialsScience.field_results import persist_from_run
+            from materialsScience.multiphysics_resolver import study_keys
+            field_result = persist_from_run(
+                manager, name, engine_key, payload, picked=picked,
+                reduction=study_keys(model)['reduction'])
+        except Exception as e:                   # noqa: BLE001
+            field_result = {'ok': False, 'error': str(e)}
+        if field_result is not None:
+            report['fieldResult'] = field_result
     else:
         report['error'] = result.get('error', 'engine refused')
         for k in ('suggestion', 'suggestions'):

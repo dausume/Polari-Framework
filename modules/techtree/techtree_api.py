@@ -239,7 +239,7 @@ class TechTreeAPI(treeObject):
         self._upsert(request, response, 'TechSegmentAssignment',
                      self._ASSIGNMENT_FIELDS)
 
-    _ARTIFACT_FIELDS = ('cad_ref', 'hardware_design_ref', 'proven',
+    _ARTIFACT_FIELDS = ('artifact_kind', 'cad_ref', 'hardware_design_ref', 'proven',
                         'evidence_json', 'commercial_route_json',
                         'self_manufacture_route_json', 'notes')
     _BUSINESS_FIELDS = ('scale', 'policies_json',

@@ -108,7 +108,97 @@ def printing_new_materials():
                   ('elastic', '', 'isotropic', [b['youngsModulus'], b['poissonsRatio']]),
                   ('strength', '', '', [b['tensileStrength']]),
                   ('process', 'fdm-print', 'fdm-print', list(ASA_FDM))]
-                 + printed_sections(b['youngsModulus']['value'], b['poissonsRatio']['value'], b['tensileStrength']['value']))]
+                 + printed_sections(b['youngsModulus']['value'], b['poissonsRatio']['value'], b['tensileStrength']['value']))] \
+        + spool_new_materials()
+
+
+def spool_new_materials():
+    """mpe-9 (Dustin 2026-12-06): printed PLA+ and two epoxies for a printed, optionally epoxy-coated coil spool.
+    Every value is read from the named datasheet; what a datasheet does not state is absent, not filled."""
+    c = lambda *a, **k: V(*a, basis='cited', **k)  # noqa: E731
+    pla_plus = dict(
+        name='pla-plus', display_name='PLA+ (modified / toughened PLA, vendor blend)', kind='pure',
+        category='structural', aliases=['pla+', 'pla-pro', 'tough-pla'], tags=['polymer', 'mech', 'printing'],
+        description='"PLA+" is a vendor name, not one material: each brand blends PLA with a toughening modifier. The '
+                    'values are the most conservative of two datasheets read (eSUN PLA+, Polymaker PolyLite PLA Pro). '
+                    'It is tougher than PLA; it is NOT more heat resistant (HDT 53-59 C vs PLA 55-60 C).',
+        sections=[
+            ('physical', '', '', [c('density', 1230.0, source=SRC_ESUN_PLAPLUS, cond={'standard': 'GB/T 1033'},
+                                    note='eSUN PLA+ "Density GB/T 1033 1.23 g/cm3"; PolyLite PLA Pro 1.23 at 21.5 C.')]),
+            ('thermal', '', '', [
+                c('glassTransition', 62.0, source=SRC_POLY_PLA_PRO, cond={'method': 'DSC, 10 C/min'},
+                  note='PolyLite PLA Pro "Glass transition temp. DSC, 10 C/min 62 C"; eSUN PLA+ states "N/A".'),
+                c('vicatSoftening', 63.0, source=SRC_POLY_PLA_PRO, cond={'standard': 'ISO 306, GB/T 1633'},
+                  note='PolyLite PLA Pro 63 C; eSUN PLA+ lists no Vicat.'),
+                c('heatDeflection', 53.0, source=SRC_ESUN_PLAPLUS, cond={'standard': 'GB/T 1634', 'load_mpa': 0.45},
+                  note='eSUN PLA+ "Heat Distortion Temperature GB/T 1634 53 C (0.45Mpa)", the lowest read. PolyLite PLA '
+                       'Pro: 59 C at 0.45 MPa, 58 C at 1.8 MPa (ISO 75). An older undated eSUN sheet says 52 C.')]),
+            ('elastic', 'printed-XY', 'isotropic', [
+                c('youngsModulus', 2932.2e6, source=SRC_POLY_PLA_PRO, cond={'standard': 'ISO 527', 'orientation': 'X-Y'},
+                  note='PolyLite PLA Pro "Young\'s modulus (X-Y) 2932.2 +- 55.3 MPa" (Z 2633.0); eSUN gives no tensile '
+                       'modulus (flexural X-Y 2888.22 MPa).'),
+                V('poissonsRatio', 0.36, basis='knob', prior=True, source='the pla row\'s textbook prior',
+                  note='no PLA+ datasheet states Poisson\'s ratio')]),
+            ('strength', 'printed-XY', '', [
+                c('tensileStrength', 49.8e6, source=SRC_POLY_PLA_PRO, cond={'standard': 'ISO 527', 'orientation': 'X-Y'},
+                  note='PolyLite PLA Pro 49.8 +- 0.4 MPa (X-Y), eSUN PLA+ 53.34 MPa (X-Y, GB/T 1040); lowest entered. '
+                       'Z: 36.5 / 31.2 MPa.')]),
+            ('strength', 'printed-Z', '', [
+                c('tensileStrength', 31.2e6, source=SRC_ESUN_PLAPLUS, cond={'standard': 'GB/T 1040', 'orientation': 'Z'},
+                  note='eSUN PLA+ "Tensile Strength (Z) GB/T 1040 31.2 MPa"; PolyLite PLA Pro 36.5. Lowest entered.')])])
+    xtc = dict(
+        name='epoxy-xtc3d', display_name='Smooth-On XTC-3D (brush-on epoxy coating for prints)', kind='pure',
+        category='matrix', aliases=['xtc-3d'], tags=['polymer', 'coating', 'printing'],
+        description='Two-part brush-on epoxy for smoothing / sealing 3D prints; the bulletin names PLA. It states NO '
+                    'thermal limit, no Tg and no electrical data: it cannot be used as an insulation or a heat rating.',
+        sections=[
+            ('physical', '', '', [c('density', 1090.0, source=SRC_XTC3D, cond={'standard': 'ASTM D1475', 'state': 'mixed'},
+                                    note='"Spec. Gravity - Mixed; g./c.c.: 1.09"')]),
+            ('tribology', '', '', [c('hardnessShoreD', 80.0, source=SRC_XTC3D, cond={'standard': 'ASTM D2240'},
+                                     note='"Shore D Hardness: 80D", measured after 7 days at 23 C')]),
+            ('process', 'brush-coat', 'brush-coat', [
+                c('cureTime', 3.5 * 3600, source=SRC_XTC3D, cond={'layer': 'thin', 'temperature_c': 23},
+                  note='"Cure Time In Thin Layer: 3.5 hours"; mild heat 60 C cures it within 15 minutes.'),
+                c('layerHeight', 0.39e-3, source=SRC_XTC3D, cond={'per': 'coat', 'bound': 'upper'},
+                  note='per-coat thickness: "less than 1/64" (.039 cm)" (upper bound; recorded on layerHeight as the '
+                       'nearest vocabulary key). The bulletin warns of a "high exotherm": test on the print first.')])])
+    mg = dict(
+        name='epoxy-832c', display_name='MG Chemicals 832C (electrical epoxy, encapsulating / potting)', kind='pure',
+        category='matrix', aliases=['mg-832c'], tags=['polymer', 'electrical', 'potting'],
+        description='Electrical-grade two-part epoxy for encapsulating coils and electronics. Service -40 to 140 C '
+                    'but Tg 53 C: above 53 C it is rubbery (CTE 161 ppm/C). The TDS does not mention PLA.',
+        sections=[
+            ('physical', '', '', [c('density', 1100.0, source=SRC_MG832C, cond={'state': 'cured'},
+                                    note='"Density 1.1 g/mL Hydrostatic Weighing" (cured)')]),
+            ('thermal', '', '', [
+                c('glassTransition', 53.0, source=SRC_MG832C, cond={'standard': 'ASTM E1545'}, note='"Tg 53 C"'),
+                c('maxServiceTemperature', 140.0, source=SRC_MG832C, cond={},
+                  note='"Service Temperature Range -40-140 C"; intermittent 175 C'),
+                c('thermalConductivity', 0.3, source=SRC_MG832C, cond={'standard': 'ASTM E1461', 'temperature_c': 25},
+                  note='"Thermal Conductivity @ 25 C 0.3 W/(m.K)"'),
+                c('specificHeat', 2100.0, source=SRC_MG832C, cond={'temperature_c': 25}, note='"2.1 J/(g.K)"'),
+                c('thermalExpansion', 150e-6, source=SRC_MG832C, cond={'standard': 'ASTM E831', 'below_tg': True},
+                  note='150 ppm/C below Tg, 161 ppm/C above')]),
+            ('electrical', '', '', [
+                c('electricalResistivity', 6.7e10, source=SRC_MG832C, cond={'standard': 'ASTM D257'},
+                  note='"Resistivity 6.7 x 10^12 ohm.cm" = 6.7e10 ohm.m'),
+                c('dielectricStrength', 483 / 25.4e-6, source=SRC_MG832C,
+                  cond={'standard': 'ASTM D149', 'thickness_mm': 3.175},
+                  note='"Dielectric Strength @ 3.175 mm 483 V/mil" = 19.0 MV/m (breakdown 60 400 V at 3.175 mm)'),
+                c('relativePermittivity', 2.8, source=SRC_MG832C, cond={'frequency_hz': 1e6}, note='ASTM D150'),
+                c('dissipationFactor', 0.02, source=SRC_MG832C, cond={'frequency_hz': 1e6}, note='')]),
+            ('strength', '', '', [
+                c('tensileStrength', 45e6, source=SRC_MG832C, cond={'standard': 'ASTM D638'}, note='45 N/mm2'),
+                c('compressiveStrength', 164e6, source=SRC_MG832C, cond={'standard': 'ASTM D695'}, note='164 N/mm2')]),
+            ('tribology', '', '', [c('hardnessShoreD', 84.0, source=SRC_MG832C, cond={'standard': 'ASTM D2240'},
+                                     note='"Hardness 84 D"')]),
+            ('process', 'pot', 'pot', [
+                c('cureTime', 24 * 3600, source=SRC_MG832C, cond={'temperature_c': 23},
+                  note='24 h at room temperature, or 1 h at 65 C / 30 min at 80 C / 15 min at 100 C (all above PLA\'s '
+                       'HDT: room-temperature cure only on a PLA spool); peak exotherm 107 C (250 g, ASTM D2471)'),
+                c('workingTime', 3 * 3600 + 15 * 60, source=SRC_MG832C, cond={'sample_g': 100},
+                  note='"Working Time 3 h 15 min", footnote a: "Based on 100 g sample. Varies by volume and geometry."')])])
+    return [pla_plus, xtc, mg]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -156,6 +246,20 @@ SRC_AMZA = ('Amza C.G. et al., "Accelerated Aging Effect on Mechanical Propertie
 SRC_MERCADO = ('Mercado-Colmenero J.M., Martin-Donate C., compressive characterisation of MEX PETG to ASTM D695-15, '
                'Polymer Testing 2024, doi:10.1016/j.polymertesting.2024.108389, Tables 6 and 7 (read in the author copy '
                'https://arxiv.org/pdf/2508.13164, %s)' % READ)
+# mpe-9 FDM spool (Dustin 2026-12-06: printed PLA / PLA+ bobbin, optional epoxy coat): read 2026-12-06
+READ2 = 'read 2026-12-06'
+SRC_POLY_PLA_PRO = ('Polymaker, TECHNICAL DATA SHEET PolyLite PLA Pro V5.6, 2026-01-05 (https://polymaker.com/wp-content/'
+                    'uploads/TDS_Polymaker_PolyLite-PLA-Pro_V5.6_2026-01-05_EN.pdf, %s)' % READ2)
+SRC_ESUN_PLAPLUS = ('eSUN, PLA+ Technical Data Sheet, JUL.2024 Version 1.0 (distributor copy: https://mc10318polyalkemi.blob.'
+                    'core.windows.net/mc10318no-polyalkemi-public/mc10318nopolyalkemi/2711/document/24472deb-3fe7-4f58-9faf-'
+                    'd9e5a331bbbc/tds%%2b-%%2besun%%2bpla%%252b.pdf; the esun3d.com copy refused automated fetches, %s)' % READ2)
+SRC_TYCHANICZ = ('Tychanicz-Kwiecien M., Grosicki S., Markowicz M., "Experimental Investigation of Thermal Conductivity of '
+                 'Selected 3D-Printed Materials", Materials 2025, 18(17):3950, doi:10.3390/ma18173950, CC BY 4.0, Tables 2 '
+                 'and 5 (https://pmc.ncbi.nlm.nih.gov/articles/PMC12428860/, %s)' % READ2)
+SRC_XTC3D = ('Smooth-On, XTC-3D Technical Bulletin, code 091724PA (2024-09-17) (https://www.smooth-on.com/tb/files/'
+             'XTC3D_TB.pdf, %s)' % READ2)
+SRC_MG832C = ('MG Chemicals, 832C Translucent Epoxy Encapsulating and Potting Compound TDS, Ver. 4.2, 20 February 2026 '
+              '(https://mgchemicals.com/downloads/tds/tds-832c-2parts.pdf, %s)' % READ2)
 SRC_WASEEM = ('Waseem M. et al., "Multi-Response Optimization of Tensile Creep Behavior of PLA 3D Printed Parts", Polymers '
               '2020, 12(12):2962, doi:10.3390/polym12122962, Table 3 (https://pmc.ncbi.nlm.nih.gov/articles/PMC7764475/, %s)' % READ)
 
@@ -299,6 +403,25 @@ def _cited_bulk():
                       note='Prusament ASA "Heat Deflection Temperature (1.80 MPa) [C] 86, ISO 75" (0.45 MPa: 93 C). Polymaker '
                            'ASA: 100 C at 1.8 MPa, 103 C at 0.45 MPa. The lowest, at 1.8 MPa, is entered. No maximum '
                            'service temperature is stated by either datasheet: maxServiceTemperature stays absent.')])],
+        # mpe-9 (2026-12-06): PLA thermal limits, the governing facts for a printed coil spool
+        'pla': [('thermal', '', '', [
+            t('glassTransition', 60.0, source=SRC_BAMBU_PLA, cond={'method': 'DSC, 10 C/min'},
+              note='Bambu PLA Basic "Glass Transition Temperature DSC, 10 C/min 60 C" (%s). Range read: Bambu 60, '
+                   'PolyLite PLA 61 (DSC 10 C/min); Prusament PLA v1.1 lists no Tg. Lowest entered.' % READ2),
+            t('vicatSoftening', 57.0, source=SRC_BAMBU_PLA, cond={'standard': 'ISO 306, GB/T 1633'},
+              note='Bambu PLA Basic "Vicar [sic] Softening Temperature ISO 306, GB/T 1633 57 C" (load / method not '
+                   'stated). PolyLite PLA: 63 C. Lowest entered.'),
+            t('heatDeflection', 54.0, source=SRC_BAMBU_PLA, cond={'standard': 'ISO 75', 'load_mpa': 1.8},
+              note='Bambu PLA Basic "Heat Deflection Temperature ISO 75 1.8 MPa 54 C". At 0.45 MPa: Prusament PLA 55, '
+                   'Bambu 57, PolyLite 60 C; at 1.8 MPa Prusament 55, PolyLite 58. The lowest at 1.8 MPa is entered '
+                   '(as for abs / asa). No datasheet states a maximum service temperature.'),
+            t('thermalConductivity', 0.182, source=SRC_TYCHANICZ,
+              cond={'infill_pct': 100, 'temperature_c': 22.12, 'method': 'ASTM E1530 guarded heat flow',
+                    'layer_mm': 0.15, 'nozzle_mm': 0.4},
+              note='Table 5, Z-PLA 100 %% infill: 0.182 +- 0.006 W/m K at 22.12 C, rising ~10 %% to 0.202 at 49.84 C. '
+                   'Partial infill (Table 2, 22 C): 80 %% 0.155 / 0.164, 60 %% 0.140 / 0.149, 40 %% 0.129 / 0.131 W/m K '
+                   '(grid / honeycomb). The paper stopped PLA tests at 50 C: "noticeable sample deformation at '
+                   'temperatures close to 60 C".')])],
         'abs': [('thermal', '', '', [
             t('glassTransition', 101.0, source=SRC_POLY_ABS, cond={'method': 'DSC, 10 C/min'},
               note='PolyLite ABS "Glass transition temperature DSC, 10 C/min 101 C".'),

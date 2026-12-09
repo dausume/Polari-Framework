@@ -10,3 +10,7 @@ from magnetics.custom.material_core import core_seed_pairs
 from magnetics.magnet_seed import SEED_MATERIAL_OPTIONS
 
 MAGNETICS_SEED_PAIRS = core_seed_pairs(SEED_MATERIAL_OPTIONS)
+
+# arc mcl: magnetic behaviour classes, profiles, motor part slots, composite rules + their analyses
+from magnetics.magnetic_class_seed import MAGNETIC_CLASS_SEED_PAIRS  # noqa: E402
+MAGNETICS_SEED_PAIRS = list(MAGNETICS_SEED_PAIRS) + MAGNETIC_CLASS_SEED_PAIRS

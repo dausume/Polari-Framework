@@ -285,3 +285,60 @@ def read_temporal_value(inst, binding: Dict) -> Optional[float]:
         return float(raw)
     except (TypeError, ValueError):
         return None
+
+
+def apply_display_fields(obj: Dict, inst: Any, binding: Dict) -> bool:
+    """mpe-17 (additive; no-op without binding['display']): per-instance display data for renderers that draw a
+    shape from userData (e.g. 'display:axisymmetric-solid' / 'display:axisymmetric-section').
+      display.skipWhenField   truthy value on the instance -> the instance is not emitted (returns False)
+      display.whenField / whenValue   emit only instances whose field equals the value (one binding per group)
+      display.userDataField   a JSON-object string field merged into obj['userData'] (bindingName kept)
+      display.shapeRefField   a string field: when non-empty it REPLACES obj['shapeRef'] for that instance
+      display.colorField      -> obj['colorOverride'] (display.color: a constant colour when no field)
+      display.labelField      -> obj['label']   (display.label: a constant label when no field)
+      display.trackKeyField   -> obj['trackKey'] (one render track across the steps of a run)
+      display.scale           multiply obj['position'] and userData.axisymmetricDisplay r0/r1/length (a scene drawn in
+                              other units than the rows, e.g. 1000: rows in m, scene in mm; the scene's viewport and
+                              camera must be in the same units)
+    Returns True when the instance should be emitted."""
+    disp = binding.get('display')
+    if not isinstance(disp, dict):
+        return True
+    skip = disp.get('skipWhenField')
+    if skip and getattr(inst, skip, False):
+        return False
+    when = disp.get('whenField')                 # swa-4: a binding drawing only the rows of one group
+    if when and str(getattr(inst, when, '')) != str(disp.get('whenValue', '')):
+        return False
+    srf = disp.get('shapeRefField')
+    if srf:
+        v = getattr(inst, srf, None)
+        if isinstance(v, str) and v.strip():
+            obj['shapeRef'] = v.strip()
+    udf = disp.get('userDataField')
+    if udf:
+        extra = parse_json_safe(getattr(inst, udf, '') or '{}', {})
+        if isinstance(extra, dict) and extra:
+            ud = dict(obj.get('userData') or {})
+            ud.update(extra)
+            obj['userData'] = ud
+    if disp.get('color'):
+        obj['colorOverride'] = disp['color']
+    if disp.get('label'):                      # a constant label (e.g. the plunger drawn from state rows)
+        obj['label'] = disp['label']
+    for key, out in (('colorField', 'colorOverride'), ('labelField', 'label'), ('trackKeyField', 'trackKey')):
+        f = disp.get(key)
+        if f:
+            v = getattr(inst, f, None)
+            if v not in (None, ''):
+                obj[out] = v
+    sc = disp.get('scale')
+    if isinstance(sc, (int, float)) and sc > 0 and sc != 1:
+        if isinstance(obj.get('position'), (list, tuple)):
+            obj['position'] = [float(c) * sc if isinstance(c, (int, float)) else c for c in obj['position']]
+        ad = (obj.get('userData') or {}).get('axisymmetricDisplay')
+        if isinstance(ad, dict):
+            ud = dict(obj['userData'])
+            ud['axisymmetricDisplay'] = dict(ad, **{k: float(ad[k]) * sc for k in ('r0', 'r1', 'length') if k in ad})
+            obj['userData'] = ud
+    return True
