@@ -7,6 +7,7 @@ segments, node videos, aggregation, caching, two simulated hosts, corrupted resu
 
 PYTHONPATH=.:modules python3 -m mech.mech_animation_selftest [--no-blender]
 """
+import tempfile
 import copy
 import json
 import math
@@ -20,7 +21,7 @@ import numpy as np
 from mech.custom.animation import director as dr
 from mech.custom.animation import fixture, keyframes as kf, script as sc, timeline as tlm
 
-OUT = Path('/tmp/claude-1000/-home-dausume/25cc2314-3f48-4e1c-81e6-8d3daa50155b/scratchpad/animation/selftest')
+OUT = Path(tempfile.gettempdir()) / 'polari-mech' / 'animation' / 'selftest'
 results = []
 
 

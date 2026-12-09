@@ -1,7 +1,7 @@
 {
   "date": "2026-11-05T03:43:21.964950+00:00",
   "script_sha256": "5f0083b10a979577e66ed2fc67ca9e486ed7a7f4717a35b53115cf3bbfe65dd0",
-  "artifact_directory": "/home/dausume/collab/mech-freecad/rotation-roundtrip",
+  "artifact_directory": "~/collab/mech-freecad/rotation-roundtrip",
   "acceptance_complete": false,
   "scope": "Single rotated native box; fresh processes; fixed writer header; no post-export rewriting. Not native colored assembly export.",
   "dimensions_basis": "Diagnostic knob: 10 x 3 x 20 mm; analytic volume 600 mm3.",

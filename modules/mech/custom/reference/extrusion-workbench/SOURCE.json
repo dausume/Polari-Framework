@@ -1,11 +1,11 @@
 {
   "commit": "4fd3bf320d9566a27e60069fc8387448aaa3a094",
   "files": {
-    "/home/dausume/opt/freecad/squashfs-root/usr/Mod/BIM/ArchProfile.py": {
+    "~/opt/freecad/squashfs-root/usr/Mod/BIM/ArchProfile.py": {
       "bytes": 28149,
       "sha256": "42ceb3cfedd0535d20c38ecd8375b0135dd33f290a25623062cad6364dee861d"
     },
-    "/home/dausume/opt/freecad/squashfs-root/usr/share/Mod/BIM/Presets/profiles.csv": {
+    "~/opt/freecad/squashfs-root/usr/share/Mod/BIM/Presets/profiles.csv": {
       "bytes": 46032,
       "sha256": "f02b6c83af626b7a73861e61b60ada0cbf976d7ae0da6113e0c883b04ed1cbf6"
     }

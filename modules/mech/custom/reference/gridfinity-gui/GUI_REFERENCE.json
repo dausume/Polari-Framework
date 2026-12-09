@@ -411,23 +411,23 @@
   },
   "screenshots": {
     "Bin1x1x3": {
-      "path": "/home/dausume/collab/mech-freecad/shots/gridfinity-exact-gui/Bin1x1x3.png",
+      "path": "~/collab/mech-freecad/shots/gridfinity-exact-gui/Bin1x1x3.png",
       "sha256": "61e854924deb30d647d7e46eb526450851763d2223e35a14f15a2f60d41ef515"
     },
     "Bin2x2x6": {
-      "path": "/home/dausume/collab/mech-freecad/shots/gridfinity-exact-gui/Bin2x2x6.png",
+      "path": "~/collab/mech-freecad/shots/gridfinity-exact-gui/Bin2x2x6.png",
       "sha256": "2517ff7311f820fabe6a6e85f1d59ca94f908053333044353d9bb98291b54eb1"
     },
     "Bin3x2x6": {
-      "path": "/home/dausume/collab/mech-freecad/shots/gridfinity-exact-gui/Bin3x2x6.png",
+      "path": "~/collab/mech-freecad/shots/gridfinity-exact-gui/Bin3x2x6.png",
       "sha256": "6dc3609b3727129e79c06dbcc00b27c6647974e1c4f7b053bf4818d658f1c441"
     },
     "Plate2x2": {
-      "path": "/home/dausume/collab/mech-freecad/shots/gridfinity-exact-gui/Plate2x2.png",
+      "path": "~/collab/mech-freecad/shots/gridfinity-exact-gui/Plate2x2.png",
       "sha256": "ff7bb6493a3bc123ec4c4d9c2b0e1cee3d67cab52e456e3e651d9041a1d4a6a2"
     },
     "Plate3x2": {
-      "path": "/home/dausume/collab/mech-freecad/shots/gridfinity-exact-gui/Plate3x2.png",
+      "path": "~/collab/mech-freecad/shots/gridfinity-exact-gui/Plate3x2.png",
       "sha256": "0162b33e3819753ea7e21dd840c39b49ea09398fd519fb2e75161a7c414c7ec8"
     }
   },

@@ -11,7 +11,7 @@
     "(HEAD detached at 4fd3bf320)",
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
-  "build_root": "/home/dausume/collab/mech-freecad/canonical-step",
+  "build_root": "~/collab/mech-freecad/canonical-step",
   "cases": [
     {
       "name": "mfx-1",
@@ -216,235 +216,235 @@
     }
   ],
   "files": {
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/RESULT.json": {
+    "~/collab/mech-freecad/canonical-step/gui/RESULT.json": {
       "sha256": "7d713da8d00fa272844b82150ee05a8730021f03e7114fcd410b403631b9c22d",
       "bytes": 4699
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/RESULT.json": {
+    "~/collab/mech-freecad/canonical-step/reopened/RESULT.json": {
       "sha256": "df4c1312ddd21e4b02d5a5ecdfbc17b96a79e0f4376ad29552945f033967f069",
       "bytes": 4699
     },
-    "/home/dausume/mech-fw/modules/mech/custom/freecad/fixture_step_probe.py": {
+    "~/mech-fw/modules/mech/custom/freecad/fixture_step_probe.py": {
       "sha256": "f51b5440f3340a8a8dab440196f18789013eb854fccf174028bc3a7c5722a464",
       "bytes": 2487
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-3.repeat.step": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-3.repeat.step": {
       "sha256": "11801f2d8ead85a029077b51758b1b4746ed6705a6ef5bf5bc56297d8ca7cbe4",
       "bytes": 265354
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-1.step": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-1.step": {
       "sha256": "97266d34df677a90eb26129a21ca01304a13371be22fa490e8f103b7d90a8374",
       "bytes": 292874
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-2.repeat.step": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-2.repeat.step": {
       "sha256": "bdb639a8b30b1957315e194ea660e4fd9371aaf391ceda7d8008de1c3e61f654",
       "bytes": 356129
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-3.step": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-3.step": {
       "sha256": "11801f2d8ead85a029077b51758b1b4746ed6705a6ef5bf5bc56297d8ca7cbe4",
       "bytes": 265354
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-1.FCStd": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-1.FCStd": {
       "sha256": "b9ff9f8c7cc8f334043600da679fa85296afc8e8f4fc812b82af4ebd39600b73",
       "bytes": 331724
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-1.repeat.step": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-1.repeat.step": {
       "sha256": "97266d34df677a90eb26129a21ca01304a13371be22fa490e8f103b7d90a8374",
       "bytes": 292874
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-3.FCStd": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-3.FCStd": {
       "sha256": "8cbbeae7d43e289caee4a2608013f697ab9641efa31457a79101585a8a0584f6",
       "bytes": 215340
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-2.step": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-2.step": {
       "sha256": "bdb639a8b30b1957315e194ea660e4fd9371aaf391ceda7d8008de1c3e61f654",
       "bytes": 356129
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/gui/mfx-2.FCStd": {
+    "~/collab/mech-freecad/canonical-step/gui/mfx-2.FCStd": {
       "sha256": "e3afb07ef6af7f592fdb235cc6fbe82a119029c62b2b9d9a457352c02394852d",
       "bytes": 355929
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-3.repeat.step": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-3.repeat.step": {
       "sha256": "11801f2d8ead85a029077b51758b1b4746ed6705a6ef5bf5bc56297d8ca7cbe4",
       "bytes": 265354
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-1.step": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-1.step": {
       "sha256": "97266d34df677a90eb26129a21ca01304a13371be22fa490e8f103b7d90a8374",
       "bytes": 292874
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-2.repeat.step": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-2.repeat.step": {
       "sha256": "bdb639a8b30b1957315e194ea660e4fd9371aaf391ceda7d8008de1c3e61f654",
       "bytes": 356129
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-3.step": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-3.step": {
       "sha256": "11801f2d8ead85a029077b51758b1b4746ed6705a6ef5bf5bc56297d8ca7cbe4",
       "bytes": 265354
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-1.FCStd": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-1.FCStd": {
       "sha256": "14d4e4e0f63b219a003d5160fe3f54c406b2944d8df1050283515739fdcf79fb",
       "bytes": 251806
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-1.repeat.step": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-1.repeat.step": {
       "sha256": "97266d34df677a90eb26129a21ca01304a13371be22fa490e8f103b7d90a8374",
       "bytes": 292874
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-3.FCStd": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-3.FCStd": {
       "sha256": "1dc3eb45823bfc418ef0677c03644e3f8e15c2bd28455dc17e82ab3ccbb84514",
       "bytes": 171717
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-2.step": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-2.step": {
       "sha256": "bdb639a8b30b1957315e194ea660e4fd9371aaf391ceda7d8008de1c3e61f654",
       "bytes": 356129
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/reopened/mfx-2.FCStd": {
+    "~/collab/mech-freecad/canonical-step/reopened/mfx-2.FCStd": {
       "sha256": "53baed7b1d286e40cb014de0ee361d1ef0fea0bd96a2b4758be9bfc08da852b3",
       "bytes": 301573
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-1/REFERENCE.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-1/REFERENCE.json": {
       "sha256": "ef31ff728289e355ff041f1482176a0ed4afa5b6ee834075a90a77cb45ba1785",
       "bytes": 3236
     },
-    "/home/dausume/mech-fw/modules/mech/custom/freecad/mfx1.py": {
+    "~/mech-fw/modules/mech/custom/freecad/mfx1.py": {
       "sha256": "0189bde95b9ed41c03fdde7634ab54fa9ea5cce77b8e29dd8f21547517bc54f4",
       "bytes": 13923
     },
-    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_step.py": {
+    "~/mech-fw/modules/mech/custom/freecad/native_step.py": {
       "sha256": "476663136d0f9d4255273781fce26ee987cd8827e5acd2704a9c4db9fea1e4b9",
       "bytes": 4357
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-1/mfx-1.step": {
+    "~/collab/mech-freecad/canonical-step/mfx-1/mfx-1.step": {
       "sha256": "97266d34df677a90eb26129a21ca01304a13371be22fa490e8f103b7d90a8374",
       "bytes": 292874
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-1/COMPARE.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-1/COMPARE.json": {
       "sha256": "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",
       "bytes": 18531
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-1/mfx-1.FCStd": {
+    "~/collab/mech-freecad/canonical-step/mfx-1/mfx-1.FCStd": {
       "sha256": "60725de3460589bf1f89989eb3b3b23de2c48f9a2841e94ca5389d1bc1774c1f",
       "bytes": 258397
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-1/INPUT.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-1/INPUT.json": {
       "sha256": "de5d21eb830c2186a08c5d17d5b5b1cb794133511a3856b143956404c96f1b85",
       "bytes": 33036
     },
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-1/COMPARE.json": {
+    "~/mech-fw/modules/mech/custom/reference/mfx-1/COMPARE.json": {
       "sha256": "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",
       "bytes": 18531
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-2/REFERENCE.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-2/REFERENCE.json": {
       "sha256": "433fa9bf1c88f35ec868a983620bd361f57ef8b53c3b979b5d33895fde2485f2",
       "bytes": 2678
     },
-    "/home/dausume/mech-fw/modules/mech/custom/freecad/mfx2.py": {
+    "~/mech-fw/modules/mech/custom/freecad/mfx2.py": {
       "sha256": "f9999f139ec591fbe63327d1e40285acac71e2ac9e28fbf740456f306b691523",
       "bytes": 13997
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-2/COMPARE.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-2/COMPARE.json": {
       "sha256": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
       "bytes": 11299
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-2/mfx-2.step": {
+    "~/collab/mech-freecad/canonical-step/mfx-2/mfx-2.step": {
       "sha256": "bdb639a8b30b1957315e194ea660e4fd9371aaf391ceda7d8008de1c3e61f654",
       "bytes": 356129
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-2/mfx-2.FCStd": {
+    "~/collab/mech-freecad/canonical-step/mfx-2/mfx-2.FCStd": {
       "sha256": "f65ea4854606a8b8dafca3d11591108db6a710d17a0304d7ffae5ae26935002c",
       "bytes": 307255
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-2/INPUT.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-2/INPUT.json": {
       "sha256": "b0956d3f635f97ef59700824efd388e03eafc8b7fb47dd7b60d41619d8768e00",
       "bytes": 65043
     },
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-2/COMPARE.json": {
+    "~/mech-fw/modules/mech/custom/reference/mfx-2/COMPARE.json": {
       "sha256": "355308313ede382cfa0efdc50a99e7e346f084c231248de903754f7377fdab3e",
       "bytes": 11299
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-3/REFERENCE.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-3/REFERENCE.json": {
       "sha256": "d95780bf8caafeb3de35b22289fb1a06b3787169258a664d49cec3abd9229b31",
       "bytes": 3115
     },
-    "/home/dausume/mech-fw/modules/mech/custom/freecad/mfx3.py": {
+    "~/mech-fw/modules/mech/custom/freecad/mfx3.py": {
       "sha256": "64abb76373151bdd63ab9677ee1ee18c63d58ef8a6712158029ab32371e1757b",
       "bytes": 11729
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-3/motion-1.csv": {
+    "~/collab/mech-freecad/canonical-step/mfx-3/motion-1.csv": {
       "sha256": "eecb2c16d5eac7b1a6acc71993ad7e8cf1e6f048423c1fc1b8e26dc1b52937d9",
       "bytes": 635
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-3/COMPARE.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-3/COMPARE.json": {
       "sha256": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
       "bytes": 6815
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-3/mfx-3.step": {
+    "~/collab/mech-freecad/canonical-step/mfx-3/mfx-3.step": {
       "sha256": "11801f2d8ead85a029077b51758b1b4746ed6705a6ef5bf5bc56297d8ca7cbe4",
       "bytes": 265354
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-3/motion-0.csv": {
+    "~/collab/mech-freecad/canonical-step/mfx-3/motion-0.csv": {
       "sha256": "796888d4ec65c85779a484b3b0ff3e965c745007c35efc46e8f877391880ccb1",
       "bytes": 506
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-3/mfx-3.FCStd": {
+    "~/collab/mech-freecad/canonical-step/mfx-3/mfx-3.FCStd": {
       "sha256": "48262f9480feb721c7e47209a1a4e4852e095e7687df5b8e9460c89691a7721c",
       "bytes": 176113
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-3/INPUT.json": {
+    "~/collab/mech-freecad/canonical-step/mfx-3/INPUT.json": {
       "sha256": "3ea59ce7881676c12953ced659220824d7e680757018b4d65db03b6412e35b14",
       "bytes": 55609
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/mfx-3/motion-2.csv": {
+    "~/collab/mech-freecad/canonical-step/mfx-3/motion-2.csv": {
       "sha256": "5bf84afe507e65efd0dfbfa721b14dc46afadadb8fa42ce5b16dfb95d48fa537",
       "bytes": 585
     },
-    "/home/dausume/mech-fw/modules/mech/custom/reference/mfx-3/COMPARE.json": {
+    "~/mech-fw/modules/mech/custom/reference/mfx-3/COMPARE.json": {
       "sha256": "ad2ebb850d05da8eb58796be5a9d70bba273217fa219c923dc7200615821488f",
       "bytes": 6815
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/REFUSALS.json": {
+    "~/collab/mech-freecad/canonical-step/REFUSALS.json": {
       "sha256": "3ca41a69dfb9129855cfc4e619116345d686982c77e90d40debbb780ece98692",
       "bytes": 208
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/refusals.py": {
+    "~/collab/mech-freecad/canonical-step/refusals.py": {
       "sha256": "9e666d33d0c48e3d8b0de6e24f9dad7cd4d7caa6c19b6618d6aa42ecf8306e81",
       "bytes": 1256
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/before-catalog.txt": {
+    "~/collab/mech-freecad/canonical-step/before-catalog.txt": {
       "sha256": "3c2a7b98fc5c3bd16bff85c2575925f25f32edc0369da6388e28f94b7c087ea6",
       "bytes": 7113
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/before-assembly.txt": {
+    "~/collab/mech-freecad/canonical-step/before-assembly.txt": {
       "sha256": "e31c7fcaa0f1a4bf59ecbbf1a8114ae1197a8a270b3efa5c9efb85ce472f62ec",
       "bytes": 10514
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/before-motion.txt": {
+    "~/collab/mech-freecad/canonical-step/before-motion.txt": {
       "sha256": "d72ff0f8340ac803ebfa57655fe03a4801dc48d8a32fca2ea61aed5dbdfe91ec",
       "bytes": 4906
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/before-analysis.txt": {
+    "~/collab/mech-freecad/canonical-step/before-analysis.txt": {
       "sha256": "8238a5f17a19f85bdc17ae4fa8f3207f3b7d40e5175a7f8362ec283942acd9a4",
       "bytes": 1878
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/after-catalog.txt": {
+    "~/collab/mech-freecad/canonical-step/after-catalog.txt": {
       "sha256": "3c2a7b98fc5c3bd16bff85c2575925f25f32edc0369da6388e28f94b7c087ea6",
       "bytes": 7113
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/after-assembly.txt": {
+    "~/collab/mech-freecad/canonical-step/after-assembly.txt": {
       "sha256": "e31c7fcaa0f1a4bf59ecbbf1a8114ae1197a8a270b3efa5c9efb85ce472f62ec",
       "bytes": 10514
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/after-motion.txt": {
+    "~/collab/mech-freecad/canonical-step/after-motion.txt": {
       "sha256": "d72ff0f8340ac803ebfa57655fe03a4801dc48d8a32fca2ea61aed5dbdfe91ec",
       "bytes": 4906
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/after-analysis.txt": {
+    "~/collab/mech-freecad/canonical-step/after-analysis.txt": {
       "sha256": "8238a5f17a19f85bdc17ae4fa8f3207f3b7d40e5175a7f8362ec283942acd9a4",
       "bytes": 1878
     },
-    "/home/dausume/collab/mech-freecad/canonical-step/conformance.txt": {
+    "~/collab/mech-freecad/canonical-step/conformance.txt": {
       "sha256": "e3b60152a5cee475c6a3018a94bb256256d250ea8a67b0641a1d91adab858161",
       "bytes": 84
     },
-    "/home/dausume/mech-fw/modules/mech/custom/freecad/native_extrusions.py": {
+    "~/mech-fw/modules/mech/custom/freecad/native_extrusions.py": {
       "sha256": "fc1cd6f7f56f7ac55cd2d33467ca5482adbe5f46d22f097c85ea29619d9842bb",
       "bytes": 3844
     }

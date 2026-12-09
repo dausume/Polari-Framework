@@ -12,7 +12,7 @@
   "evidence_sha256": {
     "bracket-slot-fit/COMPARE.json": "afa586354c6c750fca5baa6e4c4d113f0532d15169f27d865a937ba8d0e35ef5",
     "extrusion-workbench/COMPARE.json": "e0ca2e2f5045846335b622681cb6de6c020eaa21792fc8f5344aa264dfbc1412",
-    "extrusion-workbench/REFERENCE.json": "bce945d5460348d0cf943035bbc37be6ae0bdd9de507f71120734390e4a75fee",
+    "extrusion-workbench/REFERENCE.json": "6398c64d8c2e4b7bb58e5ee9682c6cb0864dfc19691b855737b60dcdb048e273",
     "fasteners/COMPARE.json": "b9e3ccb99a8e70aa50b44a045c22df8e138d192482db00155f41cc90b925b345",
     "gridfinity/COMPARE.json": "bd5221ac5fc307a242f8eade109635310ec566fdfd25d095cff1ef75646727b1",
     "mfx-1/COMPARE.json": "ea10fed56360b2e2fdf610ed8fe1a4d006a265e81b1b654e06bc8e63545271bf",

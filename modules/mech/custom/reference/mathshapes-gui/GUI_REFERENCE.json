@@ -119,15 +119,15 @@
   },
   "screenshots": {
     "pad-task": {
-      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-exact-gui/pad-task.png",
+      "path": "~/collab/mech-freecad/shots/mathshapes-exact-gui/pad-task.png",
       "sha256": "6c316b5852d47fd8d4b21ea46fbb2baf5b6cfd7e7f773f3ac14466845f5d2b24"
     },
     "pad": {
-      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-exact-gui/pad.png",
+      "path": "~/collab/mech-freecad/shots/mathshapes-exact-gui/pad.png",
       "sha256": "1563d92ba6b368543908931ae59e5b16155ec8e20a8f1fecf87d07f4ced19bba"
     },
     "thread": {
-      "path": "/home/dausume/collab/mech-freecad/shots/mathshapes-exact-gui/thread.png",
+      "path": "~/collab/mech-freecad/shots/mathshapes-exact-gui/thread.png",
       "sha256": "809ef188791f34228c38bebe3905de1b17f99dc1e02c036bd770292d4c09082e"
     }
   },

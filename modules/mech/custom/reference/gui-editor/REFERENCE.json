@@ -116,17 +116,17 @@
   "max_position_error_mm": 3.552713678800501e-15,
   "files": {
     "motion-editor-help.png": {
-      "path": "/home/dausume/collab/mech-freecad/shots/gui-editor/motion-editor-help.png",
+      "path": "~/collab/mech-freecad/shots/gui-editor/motion-editor-help.png",
       "sha256": "0bdea00a508fde5cad91eaa4e36461ab3423f0cc97dd5ff1d94e0e9e54278da7",
       "bytes": 32914
     },
     "playback-stopped.png": {
-      "path": "/home/dausume/collab/mech-freecad/shots/gui-editor/playback-stopped.png",
+      "path": "~/collab/mech-freecad/shots/gui-editor/playback-stopped.png",
       "sha256": "847e9b2c4d88272f4b5e2df55d4e30248afc60658182abbffd3a5b433087b901",
       "bytes": 106596
     },
     "editor-relay.FCStd": {
-      "path": "/home/dausume/collab/mech-freecad/gui-session/relocated-editor/editor-relay.FCStd",
+      "path": "~/collab/mech-freecad/gui-session/relocated-editor/editor-relay.FCStd",
       "sha256": "f29e396798d874790a3f819f3a45a63149654e3c3f65d2ac4e3d12f05a362146",
       "bytes": 12122
     }

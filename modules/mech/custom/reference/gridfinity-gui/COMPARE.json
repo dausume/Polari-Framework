@@ -12,7 +12,7 @@
   ],
   "script_sha256": "fc3e0f5e83aa6c6ad10869f9b722219b9f215fa917cd86d135b3c6af5454f672",
   "reference_sha256": [
-    "177e101bcc4216d71656793641d16c3e7b2ceea5bc763532d798e6816677910e",
+    "f9f597ef7272e22297cd507824c8546ba98a12c775dc0b0ad176536dde85da24",
     "bfbdb00fa15d7a52fc5dc1ef5a835596080f6f5985465c0c098d13d3d37c7910"
   ],
   "cases": [
@@ -893,6 +893,6 @@
     }
   ],
   "combined_raw_step_equal": true,
-  "fresh_reference_sha256": "44a6d3423888fd10b40b3e82422417104fb2bf7e757a4aa840c720d7c2d3d455",
+  "fresh_reference_sha256": "ed1b302427b9aa15ea78d7c56826f1f809d796e844feda977e154a32df192ab4",
   "scope": "Five requested sizes from native commands; regeneration through saved native proxies. Raw STEP bytes match independent fresh build, native GUI and regenerated saved GUI model."
 }

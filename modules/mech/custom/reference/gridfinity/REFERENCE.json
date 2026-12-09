@@ -44,7 +44,7 @@
   },
   "part_step_exports": {
     "Bin1x1x3": {
-      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin1x1x3.step",
+      "path": "~/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin1x1x3.step",
       "export": {
         "sha256": "522aa9c82b7aaaae7ae5f73d5e036b0dcafc352a58963445a5b70106cd1f78ce",
         "products": [
@@ -61,7 +61,7 @@
       }
     },
     "Bin2x2x6": {
-      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin2x2x6.step",
+      "path": "~/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin2x2x6.step",
       "export": {
         "sha256": "9da2d48e08d65b8ba735f912b63881eb25883533bbb8b9669687583ce7c866c3",
         "products": [
@@ -78,7 +78,7 @@
       }
     },
     "Bin3x2x6": {
-      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin3x2x6.step",
+      "path": "~/collab/mech-freecad/gridfinity-exact/fresh-parts/Bin3x2x6.step",
       "export": {
         "sha256": "2451754ca277c3de7eb1def318a706f6234f1b713d41541906e517079ca329d2",
         "products": [
@@ -95,7 +95,7 @@
       }
     },
     "Plate2x2": {
-      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate2x2.step",
+      "path": "~/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate2x2.step",
       "export": {
         "sha256": "2a346e4758da692f8a3395b19847e188a0ce7e3c1005b1ebc2fbb8812b83a3b0",
         "products": [
@@ -112,7 +112,7 @@
       }
     },
     "Plate3x2": {
-      "path": "/home/dausume/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate3x2.step",
+      "path": "~/collab/mech-freecad/gridfinity-exact/fresh-parts/Plate3x2.step",
       "export": {
         "sha256": "02fc306c9defc8bed2f3e836a6e34878ab7e41dd18646df395820bab84423cd8",
         "products": [

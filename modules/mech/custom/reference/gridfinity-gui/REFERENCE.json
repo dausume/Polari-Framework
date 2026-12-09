@@ -18,7 +18,7 @@
       "bytes": 287849
     },
     "COMPARE.json": {
-      "sha256": "d0fa5cdee2c7935764a8aa8c4a422ff57f92f1b289e67eb0442de498add1278a",
+      "sha256": "9acd6cd5d7ef2d3ca919d0ba90cb3ec2948b8c329088e079e1d2daf2f789fcab",
       "bytes": 29665
     },
     "gridfinity-all.step": {
@@ -82,7 +82,7 @@
       "bytes": 179416
     },
     "GUI_REFERENCE.json": {
-      "sha256": "177e101bcc4216d71656793641d16c3e7b2ceea5bc763532d798e6816677910e",
+      "sha256": "f9f597ef7272e22297cd507824c8546ba98a12c775dc0b0ad176536dde85da24",
       "bytes": 14739
     },
     "Plate2x2.headless.step": {

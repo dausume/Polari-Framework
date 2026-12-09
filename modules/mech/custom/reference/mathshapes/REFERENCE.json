@@ -11,10 +11,10 @@
     "4fd3bf320d9566a27e60069fc8387448aaa3a094"
   ],
   "evidence_sha256": {
-    "mathshapes-gui/COMPARE.json": "bf6ae6ecb18accaf04f6e5a538e9a5ca99d94f336e3c09be5fcda657d5fc27da",
-    "mathshapes-gui/GUI_REFERENCE.json": "f84172d85c857c48d2f089e0a9b05f079d21d3a0549efc16656de3b8c2951205",
+    "mathshapes-gui/COMPARE.json": "7191095e28190097d7273198f0a9a0b3ac52a50d23fc502a3fc870274c293042",
+    "mathshapes-gui/GUI_REFERENCE.json": "bcdbc236193749acbfa5d597630d1c62c6b63577ce447c36ead3bc2ca4acd2d6",
     "mathshapes-gui/HEADLESS_REFERENCE.json": "64de4efc85ee453ff7e6e8c0ce7ae542b93625a28b9ece16c4838b54230c22a1",
-    "mathshapes-gui/REFERENCE.json": "365bd2314b92db7864d33f98b8eea70819156aa0f0de3b34a0219d296b55c08c",
+    "mathshapes-gui/REFERENCE.json": "9c2f3c37919e3d6d31b432ba040028d30783f0399123c7e40b438a4c4e5587a5",
     "mathshapes-iso-thread/COMPARE.json": "b60eedbadc4017c1813d98ceeefcb9a8787487b6139ccc306961466897393588",
     "mathshapes-iso-thread/REFERENCE.json": "fc51f5edb0a1314d70cf77e20f329b788c8abb4701837ff18837a6798ef8d222",
     "mathshapes-pad/COMPARE.json": "8a91b8a3ad713ef309b3e70195a531e0e9c2feb3a462b0cf27be82a937f393bc",
@@ -27,7 +27,7 @@
   "files": {
     "COMPARE.json": {
       "bytes": 10688,
-      "sha256": "a56be4f58615aa0f13a0142f063efbc59101eb20b32f29c0c929a8a69ccceecc"
+      "sha256": "003fb314623a8089631bbd6367f59266d105cda192c052d2e6839145c381a406"
     }
   },
   "gui_evidence": {
