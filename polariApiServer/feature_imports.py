@@ -650,6 +650,8 @@ FEATURE_IMPORT_BLOCKS = (
         ('magnetics.magnet_basis', (
             'MagneticMaterialOption', 'MagneticPowderDefinition',
             'MaterialUseRole',
+            # arc mcl
+            'MagneticBehaviourClass', 'MaterialMagneticProfile', 'MotorPartSlot', 'MagneticCompositeRule',
         )),
         ('magnetics.magnet_seed', (
             'SEED_MAGNETIC_POWDERS', 'SEED_MATERIAL_OPTIONS',
@@ -674,9 +676,12 @@ FEATURE_IMPORT_BLOCKS = (
         ('magnetics.magnet_core_seed', ('MAGNETICS_SEED_PAIRS',)),
     )),
     ('motors', (
+        ('motors.stepper_seed', ('MOTORS_SEED_PAIRS',)),
         ('motors.motor_basis', (
             'MotorDesignDefinition', 'MotorVerificationRun',
             'SEED_MOTOR_DESIGNS',
+            # arc mcd
+            'MotorCapabilityCard', 'MotorCatalogEntry', 'MotorKindDefinition',
         )),
         ('motors.motor_shapes_seed', (
             'SEED_LAVET_PART_SHAPES', 'SEED_LAVET_SIM_SPACES',
@@ -813,6 +818,14 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech.mech_beam_strategy_seed', ('SEED_BEAM_STRATEGY_ANALYSES', 'SEED_BEAM_STRATEGY_SOLUTIONS')),
         # the test shelving (EMBEDDED_PLAN_SET_REVIEW_R1 agg-1 / pfp-2 / pfp-3): analyses only, no new row class
         ('mech.mech_shelving_seed', ('SEED_SHELVING_ANALYSES', 'SEED_SHELVING_SOLUTIONS')),
+        ('mech.mech_belt_seed', ('SEED_BELT_ANALYSES', 'SEED_BELT_SOLUTIONS')),
+        ('mech.mech_belt_basis', ('MechBeltDriveDefinition', 'MechBeltSearchSpec', 'MechBeltSearchRun')),
+        # arc mgt: mechanical drives / guides / gantry layouts / gantries
+        ('mech.mech_gantry_basis', ('MechDriveKind', 'MechLinearGuideKind', 'MechGantryLayoutKind',
+                                    'MechGantryDefinition', 'MechAxisDriveTrain')),
+        ('mech.mech_network_basis', ('MechNetworkElementKind', 'MechNetwork', 'MechNetworkLevel', 'MechNetworkNode', 'MechNetworkElement', 'MechSchematicView',
+                                     'MechNetworkPartGroup', 'MechSchematicViewKind', 'MechNetworkSimRun')),
+        ('mech.mech_motor_mount_basis', ('MechMotorMountStandard',)),
     )),
     # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech
     ('mechanical', (
@@ -830,6 +843,15 @@ FEATURE_IMPORT_BLOCKS = (
             'SHOPPROFILES_SEED_PAIRS', 'SEED_SHOP_CAPABILITIES', 'SEED_SHOP_LIMITS', 'SEED_SHOP_PROFILES',
             'SEED_SHOP_TOOL_ACCESS',
         )),
+    )),
+    # engineered_items (arc eit, Dustin 2026-12-08 "put together the engineered item"): one real thing named once
+    # with discipline facets as a tree over rows other modules hold (by name only; imports no domain module)
+    ('engineered_items', (
+        ('engineered_items.engineered_items_basis', (
+            'EngineeredItem', 'EngineeredItemFacet', 'EngineeredItemDiscipline', 'EngineeredItemFacetTemplate',
+            'EngineeredItemLinkRule', 'EngineeredItemAlias', 'ENGINEERED_ITEMS_CLASSES',
+        )),
+        ('engineered_items.engineered_items_seed', ('ENGINEERED_ITEMS_SEED_PAIRS',)),
     )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.

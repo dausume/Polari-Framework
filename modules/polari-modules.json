@@ -862,6 +862,16 @@
    "wave": 4,
    "description": "Kept results of mech's cubby / shelf-unit generators and checks (Dustin 2026-11-29): ShelvingDesign, ShelvingInterior, ShelvingLoadCheck, ShelvingOptionStudy, ShelvingOptionResult, ShelvingStowageResult, ShelvingCostResult rows written by its analyses, which run mech's analyses by name. Imports nothing from mech.",
    "tier": "optional"
+  },
+  "engineered_items": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/engineered_items",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "One real thing (motor, board, part, material, assembly) named once, with its discipline facets (mechanical, electrical, electronic, magnetic, thermal, multiphysics, assembly, supply ...) as a tree pointing at the rows other modules hold; coverage says what is defined, partial or missing (arc eit).",
+   "tier": "optional"
   }
  }
 }
