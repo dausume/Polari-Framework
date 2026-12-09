@@ -93,7 +93,7 @@ EXPECTED = {   # hand table after mpe-1 (adapters + closed-form cells); plan §3
     ('homogenisation', '2d-planar'): 'runnable',           # effective conductivity / permeability
     ('homogenisation', 'analytic'): 'runnable',            # percolation, analytic registry key
     ('magnetostatics', '2d-planar'): 'runnable',           # fem.magnetostatic-2d adapter
-    ('magnetostatics', 'lumped'): 'catalog-only',          # magnetic circuit takes a manager: no adapter
+    ('magnetostatics', 'lumped'): 'runnable',    # mpe-8 table.solenoid-inductance (netlist cell stays catalog-only)
     ('magnetostatics', 'analytic'): 'runnable',            # dipole / wire adapters, solenoid / loop closed forms
     ('porous-flow', '2d-planar'): 'runnable',              # fem.darcy-head (darcy live in the stub)
     ('porous-flow', 'analytic'): 'runnable',               # darcy_1d
@@ -118,9 +118,13 @@ EXPECTED = {   # hand table after mpe-1 (adapters + closed-form cells); plan §3
     ('semiconductor-device', '3d'): 'gap',                 # no TCAD
     ('electro-thermal', 'lumped'): 'needs-capability',    # settle needs ngspice
     # stepper: Codex's, not adapted yet; listed only once its engine is in the tree (physics_interface_seed)
-    ('electromechanical', 'lumped'): ('catalog-only' if STEPPER_PRESENT else 'gap'),
+    ('electromechanical', 'lumped'): 'runnable',          # mpe-9: lumped.solenoid-actuator (stepper catalog-only)
     ('magnetostatics', '2d-axisymmetric'): 'runnable',     # mpe-3 built: fem.axisym-magnetostatic (T1)
     ('linear-elasticity', '2d-axisymmetric'): 'runnable',  # mpe-3 built: fem.axisym-elasticity (T1, P2)
+    ('heat-conduction', '2d-axisymmetric'): 'runnable',    # mpe-3 built: fem.axisym-heat (T1, P2)
+    ('electric-current', '2d-axisymmetric'): 'runnable',   # mpe-3 built: fem.axisym-current
+    ('electric-current', '2d-planar'): 'runnable',         # mpe-3 built: fem.planar-current
+    ('heat-conduction', '1d'): 'runnable',                 # mpe-3 built: fem.heat-1d
     ('magnetostatics', '3d'): 'planned',                   # mpe-5
     ('magnetoquasistatics', '3d'): 'planned',              # mpe-7
     ('magnetoquasistatics', 'lumped'): 'gap',

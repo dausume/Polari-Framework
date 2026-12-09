@@ -118,7 +118,14 @@ def execute_model(manager, name, stage_context=None) -> Dict:
         return _execute_model_body(manager, name, stage_context)
 
 
-def _execute_model_body(manager, name, stage_context=None) -> Dict:
+def prepare_model(manager, name, stage_context=None) -> Dict:
+    """Everything before the engine call: find the row, resolve its cell
+    (mpe-1), validate, gate on capability, resolve the inputs. Returns a
+    refusal (the exact dict execute_model returns for it) or
+    {'ok': True, 'name', 'row', 'modelClass', 'study', 'template', 'templateRef',
+     'engine', 'runner', 'inputs', 'resolution', 'picked'}. mpe-6: the
+    coupledModels stage prepares each study once and then calls `runner`
+    with transferred inputs, never mutating the rows."""
     model, model_class = find_model(manager, name)
     if model is None:
         return {'ok': False, 'model': name,
@@ -192,6 +199,20 @@ def _execute_model_body(manager, name, stage_context=None) -> Dict:
         return {'ok': False, 'model': name, 'template': template_ref,
                 'engine': engine_key, **{
                     k: v for k, v in refusal.items() if k != 'ok'}}
+    return {'ok': True, 'name': name, 'row': model, 'modelClass': model_class,
+            'study': study, 'template': template, 'templateRef': template_ref,
+            'engine': engine_key, 'runner': runner, 'inputs': inputs,
+            'resolution': resolution, 'picked': picked}
+
+
+def _execute_model_body(manager, name, stage_context=None) -> Dict:
+    prep = prepare_model(manager, name, stage_context)
+    if not prep['ok']:
+        return prep
+    model, model_class = prep['row'], prep['modelClass']
+    template_ref, engine_key = prep['templateRef'], prep['engine']
+    runner, inputs, picked = prep['runner'], prep['inputs'], prep['picked']
+    resolution = prep['resolution']
     try:
         result = runner(inputs)
     except Exception as e:                       # engine crash =

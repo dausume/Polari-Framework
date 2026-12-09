@@ -50,13 +50,23 @@ def _rects(items, kind):
 
 
 def solve_axisym_magnetostatic(r_max, z_max, coils=(), regions=(), turns=1.0, current=1.0, background_mu_r=1.0,
-                               refine=4, include_field=False):
+                               refine=4, include_field=False, mesh_focus=None, mesh=None):
     """Linear axisymmetric magnetostatics on the section [0, r_max] x [0, z_max] (m). See the module docstring.
 
     coils:   [{r0, z0, r1, z1, sign?}]  conductor sections; each carries turns x current (A-turns) uniformly
     regions: [{r0, z0, r1, z1, mu_r}]   magnetic materials (last match wins), e.g. an iron plunger
-    -> {'ok', 'inductanceH', 'energyJ', 'peakBT', 'axisBz': [[z, Bz], ...], 'dofs', 'elements', 'warnings',
-        'method', 'validity', 'field'?: {'aPhi', 'points', 'triangles', 'B_rz_cell'}} or a refusal."""
+    mesh_focus: optional {cell_m, r0?, z0?, r1?, z1?}: graded mesh, cells <= cell_m inside the window (always widened
+             to hold every coil and region, so every edge stays a mesh line), growing outward to the refine size.
+             None = the uniform mesh. The uniform mesh on a large box is coarse at the parts: a 1 m box at refine 12
+             understated an iron-plunger L by ~27 % (MULTIPHYSICS_ENGINE_PLAN mpe-9 frame comparison).
+    mesh:    optional skfem MeshTri on [0, r_max] x [0, z_max] (e.g. a Gmsh mesh shared with other solvers,
+             engines/cross_solver_axisym); materials still by cell centre in the rectangles, so region edges should be
+             mesh lines. A = 0 on every boundary node (axis and box). axisBz is then None (no node column on an
+             unstructured mesh: evaluate the returned field instead).
+    -> {'ok', 'inductanceH', 'energyJ', 'peakBT', 'regionMeanBT', 'axisBz': [[z, Bz], ...], 'dofs', 'elements', 'warnings',
+        'method', 'validity', 'field'?: {'aPhi', 'points', 'triangles', 'B_rz_cell', 'owner_cell'}} or a refusal.
+    regionMeanBT: per input region, the volume-weighted mean |B| (T); owner_cell: region index per cell, -1 coil,
+    -2 background. peakBT is the largest cell |B| and is mesh-dependent at iron corners."""
     import numpy as np
     try:
         from skfem import Basis, BilinearForm, ElementTriP0, ElementTriP1, LinearForm, asm, condense, solve
@@ -79,7 +89,29 @@ def solve_axisym_magnetostatic(r_max, z_max, coils=(), regions=(), turns=1.0, cu
         if c['x1'] > r_max + 1e-12 or c['y1'] > z_max + 1e-12 or c['y0'] < -1e-12:
             return {'ok': False, 'error': 'every coil / region must lie inside the box [0, r_max] x [0, z_max]'}
 
-    mesh = _mesh_aligned_to_features(r_max, z_max, regions + coils, refine)
+    focus = None
+    if mesh_focus:
+        try:
+            cell = float(mesh_focus['cell_m'])
+        except (KeyError, TypeError, ValueError):
+            return {'ok': False, 'error': 'mesh_focus needs cell_m (m)'}
+        if not cell > 0:
+            return {'ok': False, 'error': 'mesh_focus.cell_m must be > 0'}
+        rs = coils + regions
+        focus = {'x0': min([c['x0'] for c in rs] + [float(mesh_focus.get('r0', r_max))]),
+                 'x1': max([c['x1'] for c in rs] + [float(mesh_focus.get('r1', 0.0))]),
+                 'y0': min([c['y0'] for c in rs] + [float(mesh_focus.get('z0', z_max))]),
+                 'y1': max([c['y1'] for c in rs] + [float(mesh_focus.get('z1', 0.0))]), 'cell': cell}
+    given_mesh = mesh is not None
+    if given_mesh:
+        if focus:
+            return {'ok': False, 'error': 'give mesh or mesh_focus, not both'}
+        lo, hi = mesh.p.min(axis=1), mesh.p.max(axis=1)
+        if abs(lo[0]) > 1e-9 * r_max or abs(hi[0] - r_max) > 1e-9 * r_max or abs(lo[1]) > 1e-9 * z_max or \
+                abs(hi[1] - z_max) > 1e-9 * z_max:
+            return {'ok': False, 'error': 'the given mesh does not span [0, r_max] x [0, z_max]'}
+    else:
+        mesh = _mesh_aligned_to_features(r_max, z_max, regions + coils, refine, focus=focus)
     basis, p0 = Basis(mesh, ElementTriP1()), Basis(mesh, ElementTriP0())
     nu_vec, mu_r_vec = _region_nu(mesh, regions, background_mu_r)
     centres = mesh.p[:, mesh.t].mean(axis=1)
@@ -87,7 +119,7 @@ def solve_axisym_magnetostatic(r_max, z_max, coils=(), regions=(), turns=1.0, cu
     for c in coils:
         inside = ((centres[0] >= c['x0']) & (centres[0] <= c['x1']) & (centres[1] >= c['y0']) & (centres[1] <= c['y1']))
         area = (c['x1'] - c['x0']) * (c['y1'] - c['y0'])
-        j_vec[inside] = float(c.get('sign', 1.0)) * turns * current / area
+        j_vec[inside] = float(c.get('sign', 1.0)) * float(c.get('turns', turns)) * current / area
     if not np.any(j_vec):
         return {'ok': False, 'error': 'no element centre falls inside a coil: raise refine'}
 
@@ -119,11 +151,26 @@ def solve_axisym_magnetostatic(r_max, z_max, coils=(), regions=(), turns=1.0, cu
     b_mag = np.hypot(b_r, b_z)
 
     # on-axis B_z = 2 dA/dr at r = 0, from the first off-axis column: 2 A(r1, z) / r1
-    r1 = np.unique(np.round(p[0], 15))[1]
-    col = np.where(np.abs(p[0] - r1) <= 1e-12 * max(1.0, r_max))[0]
-    order = col[np.argsort(p[1, col])]
-    axis_bz = [[float(p[1, i]), float(2.0 * a[i] / r1)] for i in order]
+    if given_mesh:
+        r1, axis_bz = None, None
+    else:
+        r1 = np.unique(np.round(p[0], 15))[1]
+        col = np.where(np.abs(p[0] - r1) <= 1e-12 * max(1.0, r_max))[0]
+        order = col[np.argsort(p[1, col])]
+        axis_bz = [[float(p[1, i]), float(2.0 * a[i] / r1)] for i in order]
 
+    # which input rectangle owns each cell (same last-match-wins rule as the reluctivity); -1 = coil, -2 = background
+    owner = np.full(t.shape[1], -2, dtype=np.int64)
+    for c in coils:
+        owner[(centres[0] >= c['x0']) & (centres[0] <= c['x1']) & (centres[1] >= c['y0']) & (centres[1] <= c['y1'])] = -1
+    for i, reg in enumerate(regions):
+        owner[(centres[0] >= reg['x0']) & (centres[0] <= reg['x1']) & (centres[1] >= reg['y0'])
+              & (centres[1] <= reg['y1'])] = i
+    # volume-weighted (2 pi r dA) mean |B| per region: unlike the peak cell |B| (singular at re-entrant iron corners,
+    # it grows without bound as the mesh is refined) this converges, so it is the measure to set against a knee
+    vol = 0.5 * np.abs(det) * r_c
+    region_mean = [float((b_mag[owner == i] * vol[owner == i]).sum() / vol[owner == i].sum())
+                   if np.any(owner == i) else None for i in range(len(regions))]
     warnings = []
     peak = float(b_mag.max())
     if peak > 1.2 and float(mu_r_vec.max()) > 1:
@@ -134,8 +181,9 @@ def solve_axisym_magnetostatic(r_max, z_max, coils=(), regions=(), turns=1.0, cu
         warnings.append('the box is tight around the parts (r_max < 3 x the outer radius or < 2 x it above them): A = 0 '
                         'on the box squeezes the return flux, adding reluctance and LOWERING L; grow the box and watch L settle')
     out = {'ok': True, 'inductanceH': inductance, 'energyJ': energy, 'peakBT': peak, 'axisBz': axis_bz,
-           'axisColumnRadiusM': float(r1), 'dofs': int(a.shape[0]), 'elements': int(t.shape[1]),
-           'refine': int(refine), 'muRRange': [float(mu_r_vec.min()), float(mu_r_vec.max())], 'warnings': warnings,
+           'axisColumnRadiusM': None if r1 is None else float(r1), 'givenMesh': given_mesh, 'dofs': int(a.shape[0]), 'elements': int(t.shape[1]),
+           'refine': int(refine), 'meshFocus': focus,
+           'regionMeanBT': region_mean, 'muRRange': [float(mu_r_vec.min()), float(mu_r_vec.max())], 'warnings': warnings,
            'method': 'scikit-fem P1 on the (r, z) section for A_phi (weak form of curl nu curl A = J with '
                      'dV = 2 pi r dr dz); L from stored energy pi a.K.a',
            'validity': 'LINEAR axisymmetric magnetostatics: a solid of revolution (no slots, flats or off-axis '
@@ -143,5 +191,5 @@ def solve_axisym_magnetostatic(r_max, z_max, coils=(), regions=(), turns=1.0, cu
                        'box confines the flux.'}
     if include_field:
         out['field'] = {'aPhi': a.tolist(), 'points': p.T.tolist(), 'triangles': t.T.tolist(),
-                        'B_rz_cell': np.stack([b_r, b_z], axis=1).tolist()}
+                        'B_rz_cell': np.stack([b_r, b_z], axis=1).tolist(), 'owner_cell': owner.tolist()}
     return out

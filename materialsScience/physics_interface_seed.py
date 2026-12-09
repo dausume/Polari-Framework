@@ -113,7 +113,8 @@ SEED_PHYSICS_INTERFACES = [
             _o('joule_heat_W_m3', 'W/m^3', 'J^2 / sigma')],
            ['joule_heat_W_m3', 'resistance_ohm', 'current_density_A_m2'], ['temperature_K'],
            _dims(analytic={'assumption': 'bar R = rho L / A; washer R = rho ln(b/a) / (2 pi t)'},
-                 **{'2d_planar': {'planned': 'mpe-3'}, '2d_axisymmetric': {'planned': 'mpe-3'},
+                 **{'2d_planar': {'assumption': 'uniform through the depth'},
+                    '2d_axisymmetric': {'assumption': 'a solid of revolution, currents in the (r, z) plane'},
                     '2d_plate': {'gap': 'no sheet-conduction cell yet'}, '3d': {'planned': 'mpe-5'}}),
            lumped='the circuit physics (PhysicsInterface circuit)'),
     _iface('heat-conduction', 'Heat conduction (steady)',
@@ -126,7 +127,9 @@ SEED_PHYSICS_INTERFACES = [
            ['temperature_K', 'thermal_resistance_K_W'], ['joule_heat_W_m3', 'loss_W'],
            _dims(analytic={'assumption': 'slab dT = q L / k; cylinder wall R = ln(r2/r1) / (2 pi k L)'},
                  lumped={'assumption': 'thermal resistance network (steady Rth)'},
-                 **{'1d': {'planned': 'mpe-3'}, '2d_planar': {}, '2d_axisymmetric': {'planned': 'mpe-3'},
+                 **{'1d': {'assumption': 'layers in series along one coordinate (slab, cylinder or sphere)'},
+                    '2d_planar': {},
+                    '2d_axisymmetric': {'assumption': 'a solid of revolution, heat flow in the (r, z) plane'},
                     '2d_plate': {}, '3d': {'planned': 'mpe-5'}}),
            lumped='thermal resistance (thermal_rc steady Rth)'),
     _iface('heat-transient', 'Heat conduction (transient)',
@@ -337,6 +340,26 @@ SEED_IMPLEMENTATION_CELLS = [
           reference={'kind': 'analytic', 'case': 'Lame thick cylinder, open / closed / plane-strain ends',
                      'status': 'passed (selftest_axisym_elasticity)'},
           notes='mpe-3. Isotropic, small strain; rectangle section [r_in, r_out] x [0, length].'),
+    _cell('heat-conduction', '2d-axisymmetric', 'T1', 'materialsScience.engines.fem_scalar_field:solve_axisym_heat',
+          'Heat — 2-D axisymmetric steady conduction (P2; temperature, convection, flux edges)', ['fem'],
+          reference={'kind': 'analytic', 'case': 'cylinder wall ln(b/a); heated rod q R^2 / 4k; film q R / 2h',
+                     'status': 'passed (selftest_scalar_field)'},
+          notes='mpe-3. Edge flows from the consistent residual (balance to round-off).'),
+    _cell('electric-current', '2d-axisymmetric', 'T1',
+          'materialsScience.engines.fem_scalar_field:solve_axisym_current',
+          'Electric current — 2-D axisymmetric DC conduction (P2; electrodes, resistance, Joule heat)', ['fem'],
+          reference={'kind': 'analytic', 'case': 'tube wall R = ln(b/a) / (2 pi sigma L); rod R = L / (sigma A)',
+                     'status': 'passed (selftest_scalar_field)'},
+          notes='mpe-3. Provides joule_heat_W_m3 per cell for the heat cell (coupling, mpe-6).'),
+    _cell('heat-conduction', '1d', 'T1', 'materialsScience.engines.fem_scalar_field:solve_1d_heat',
+          'Heat — 1-D layered wall (slab, cylinder, sphere; P2)', ['fem'],
+          reference={'kind': 'analytic', 'case': 'series resistances t/k, ln(b/a)/(2 pi k L), (1/a - 1/b)/(4 pi k); '
+                                                  'heated slab and sphere', 'status': 'passed (selftest_scalar_field)'},
+          notes='mpe-3. Perfect contact between layers (no contact resistance).'),
+    _cell('electric-current', '2d-planar', 'T1', 'materialsScience.engines.fem_scalar_field:solve_planar_current',
+          'Electric current — 2-D planar DC conduction (P2)', ['fem'],
+          reference={'kind': 'analytic', 'case': 'bar R = L / (sigma w t)', 'status': 'passed (selftest_scalar_field)'},
+          notes='mpe-3. Uniform through the depth.'),
     _cell('heat-conduction', '2d-plate', 'T1', 'materialsScience.engines.fem_plate_thermal:solve_plate_conduction_2d',
           'Heat — thin plate, steady', ['fem'],
           reference={'kind': 'analytic', 'case': 'long fin cosh profile', 'status': 'owed'}),
@@ -374,6 +397,19 @@ SEED_IMPLEMENTATION_CELLS = [
           notes='Runs in its own venv / worker (kwant_worker); not always present.'),
     _cell('electro-thermal', 'lumped', 'T0', 'pcb.custom.electrothermal:settle',
           'Electro-thermal — circuit heats board, board heats circuit', ['ngspice'], linearity='nonlinear-material'),
+    # mpe-8 / mpe-9 (built 2026-12-05): the plunger L(x) sweep reduces the axisymmetric field solve to a lumped
+    # table; the actuator transient steps circuit + motion + coil heat with it (solenoid_actuator_case runs both)
+    _cell('magnetostatics', 'lumped', 'T1', 'materialsScience.engines.lookup_tables:solenoid_inductance_table',
+          'Magnetostatics — plunger inductance table L(x) and force per A^2 (axisymmetric sweep)', ['fem'],
+          reference={'kind': 'analytic', 'case': 'dL/dx = mu0 n^2 (mu_r - 1) pi a^2, finite-coil factor',
+                     'status': 'passed (selftest_lookup_tables, within 1 % at mu_r 1.1)'},
+          notes='Linear material only; F = 1/2 I^2 dL/dx (virtual work).'),
+    _cell('electromechanical', 'lumped', 'T0', 'materialsScience.engines.solenoid_actuator:simulate_actuator',
+          'Electromechanical — solenoid actuator: circuit + plunger motion + coil heat from an L(x) table',
+          ['always'], time_mode='transient',
+          reference={'kind': 'analytic', 'case': 'RL step, constant-force pull-in, held-coil R(T) equilibrium',
+                     'status': 'passed (selftest_solenoid_actuator)'},
+          notes='Energy balance reported per run; stops hard and inelastic; linear magnetics from the table.'),
     _cell('rigid-motion', '1d', 'T0', 'mech.custom.motion_engine:integrate',
           'Rigid motion — Polari 1-DOF engine', ['always'], time_mode='transient',
           reference={'kind': 'analytic', 'case': 'constant force from rest', 'status': 'passed (mech selftests)'}),
@@ -471,6 +507,43 @@ AXISYM_ELASTICITY_STUDY = [
 ]
 _with_study(SEED_IMPLEMENTATION_CELLS, 'materialsScience.engines.fem_axisym_elasticity:solve_axisym_elasticity',
             AXISYM_ELASTICITY_STUDY)
+
+#: mpe-3: the scalar-field cells (fem_scalar_field). Edge conditions are named boundary regions under domain.edges
+#: ({inner | outer | bottom | top: {temperature_K | h_W_m2K + T_inf_K | flux_W_m2 | potential_V |
+#: current_density_A_m2, span?}}); the boundaryConditions section stays the typed list the FEM validation reads.
+_SECTION_RZ = [('r_in', 'domain.section.r_inner_m', 'number', 'm', True, None),
+               ('r_out', 'domain.section.r_outer_m', 'number', 'm', True, None),
+               ('length', 'domain.section.length_m', 'number', 'm', True, None)]
+_TAIL = [('edges', 'domain.edges', 'object', '{edge: condition}', True, None),
+         ('refine', 'mesh.refine', 'integer', '1', False, 4),
+         ('include_field', 'solver.include_field', 'boolean', '', False, True)]
+AXISYM_HEAT_STUDY = _SECTION_RZ + [
+    ('k', 'materials.body.k_W_mK', 'number', 'W/(m K)', True, None),
+    ('regions', 'materials.regions', 'list', '[{r0,z0,r1,z1 (m), k}]', False, None),
+    ('sources', 'sourceTerms.heat', 'list', '[{r0,z0,r1,z1 (m), q_W_m3}]', False, None)] + _TAIL
+AXISYM_CURRENT_STUDY = _SECTION_RZ + [
+    ('sigma', 'materials.body.sigma_S_m', 'number', 'S/m', True, None),
+    ('regions', 'materials.regions', 'list', '[{r0,z0,r1,z1 (m), sigma}]', False, None)] + _TAIL
+PLANAR_CURRENT_STUDY = [
+    ('width', 'domain.section.width_m', 'number', 'm', True, None),
+    ('height', 'domain.section.height_m', 'number', 'm', True, None),
+    ('depth', 'domain.depth_m', 'number', 'm', True, None),
+    ('sigma', 'materials.body.sigma_S_m', 'number', 'S/m', True, None),
+    ('regions', 'materials.regions', 'list', '[{x0,y0,x1,y1 (m), sigma}]', False, None)] + _TAIL
+#: the 1-D wall (domain.shape is the 2-D validator's key, so the 1-D geometry is domain.geometry_1d)
+HEAT_1D_STUDY = [
+    ('layers', 'materials.layers', 'list', '[{thickness_m, k_W_mK, q_W_m3?}]', True, None),
+    ('left', 'domain.ends.left', 'object', '{temperature_K | h_W_m2K + T_inf_K | flux_W_m2} or {}', True, None),
+    ('right', 'domain.ends.right', 'object', '{temperature_K | h_W_m2K + T_inf_K | flux_W_m2} or {}', True, None),
+    ('shape', 'domain.geometry_1d', 'string', 'slab | cylinder | sphere', False, 'slab'),
+    ('r_start', 'domain.r_start_m', 'number', 'm', False, None),
+    ('area_m2', 'domain.area_m2', 'number', 'm2', False, None),
+    ('length_m', 'domain.length_m', 'number', 'm', False, None),
+    ('elements_per_layer', 'mesh.elements_per_layer', 'integer', '1', False, 8),
+]
+for _fn, _study in (('solve_1d_heat', HEAT_1D_STUDY), ('solve_axisym_heat', AXISYM_HEAT_STUDY), ('solve_axisym_current', AXISYM_CURRENT_STUDY),
+                    ('solve_planar_current', PLANAR_CURRENT_STUDY)):
+    _with_study(SEED_IMPLEMENTATION_CELLS, 'materialsScience.engines.fem_scalar_field:' + _fn, _study)
 # Codex's stepper engine (motors.custom.stepper_dynamics) is listed once it is in the tree: until Codex commits it a
 # cell naming it would be a dangling reference (CLAUDE-CODEX-WORK-SPLIT.md). Without it electromechanical x lumped is a gap.
 if importlib.util.find_spec('motors') is not None and importlib.util.find_spec('motors.custom.stepper_dynamics'):
@@ -510,6 +583,52 @@ SEED_COVERAGE_ANALYSES = [{
                    'passing the viewer contract refusal list (%s §2.9, mpe-2).' % PLAN,
     'params_json': json.dumps({'out_dir': "directory to write into ('' = POLARI_FIELD_RESULTS_DIR/fixtures)"}),
     'enabled': True, 'is_prior': False, 'provenance_id': 'mpe-2', 'notes': '',
+}, {
+    'name': 'msci-solenoid-actuator', 'domain': 'materialsScience',
+    'callable_ref': 'materialsScience.solenoid_actuator_case:actuator_analysis',
+    'description': 'The solenoid linear actuator chain (%s mpe-9): axisymmetric L(x) sweep with a field result per '
+                   'plunger position, the coupled circuit + motion + coil-heat transient per core material, the '
+                   'wire-diameter corner band, eddy-loss line (refused without a cited resistivity), all written as '
+                   'files + FieldResultSet rows for the actuator renders.' % PLAN,
+    'params_json': json.dumps({'spec_json': "actuator spec as JSON ('' = the demo spec, values marked assumed)",
+                               'out_dir': "directory ('' = POLARI_FIELD_RESULTS_DIR/actuator)",
+                               'write_fields': "'1' to write a field result per plunger position (default)"}),
+    'enabled': True, 'is_prior': False, 'provenance_id': 'mpe-9', 'notes': '',
+}, {
+    'name': 'msci-solenoid-frame-compare', 'domain': 'materialsScience',
+    'callable_ref': 'materialsScience.solenoid_frame_compare:frame_comparison_analysis',
+    'description': 'The demo solenoid actuator open-core vs inside an iron frame (return sleeve, cap, pole, lower '
+                   'washer; provisional fixture) for both core materials (%s mpe-9): same drive, positions and '
+                   'mesh, with mesh and domain sensitivity, region-mean |B| against the knee (PROVISIONAL past it), '
+                   'region_id per cell mapped to part refs.' % PLAN,
+    'params_json': json.dumps({'out_dir': "directory ('' = POLARI_FIELD_RESULTS_DIR/actuator-frame-compare)",
+                               'write_fields': "'1' to write field results at the field positions (default)"}),
+    'enabled': True, 'is_prior': False, 'provenance_id': 'mpe-9', 'notes': '',
+}, {
+    'name': 'msci-solenoid-saturation-compare', 'domain': 'materialsScience',
+    'callable_ref': 'materialsScience.solenoid_frame_compare:saturation_comparison_analysis',
+    'description': 'The demo solenoid actuator, open vs framed, both cores, with SATURATING magnetics (%s mpe-9): '
+                   'nonlinear B-H solves on a position x current grid (M400-50A from pyleecan, Apache-2.0; '
+                   'low-carbon steel as a labelled Frohlich model), Maxwell-stress forces as the co-energy slopes, '
+                   'the transient per core, and one-way derived loads (J x B, Joule heat, Maxwell stress tensor, '
+                   'part tractions) at the field positions, not fed back.' % PLAN,
+    'params_json': json.dumps({'out_dir': "directory ('' = POLARI_FIELD_RESULTS_DIR/actuator-saturation-compare)",
+                               'write_fields': "'1' to write field results at the field positions (default)",
+                               'linear_comparison': "path to a linear frame-comparison.json for side-by-side "
+                                                    "columns ('' = none)"}),
+    'enabled': True, 'is_prior': False, 'provenance_id': 'mpe-9', 'notes': '',
+}, {
+    'name': 'msci-cross-solver-axisym', 'domain': 'materialsScience',
+    'callable_ref': 'materialsScience.engines.cross_solver_axisym:cross_solver_analysis',
+    'description': 'Cross-solver validation of the axisymmetric magnetostatics (%s W1/W2/W14): one Gmsh mesh with '
+                   'named regions solved by scikit-fem (production), FEniCSx dolfinx P1/P2 (Docker, capped) and '
+                   'GetDP, on an air solenoid (exact on-axis B), a linear iron plunger and a saturating Frohlich '
+                   'plunger; low current must equal linear. Missing engines are reported as skipped, never passed.'
+                   % PLAN,
+    'params_json': json.dumps({'out_dir': "directory ('' = POLARI_FIELD_RESULTS_DIR/cross-solver-axisym)",
+                               'cases': "comma list of air-solenoid, iron-plunger, iron-frohlich ('' = all)",
+                               'engines': "comma list of skfem, dolfinx-p1, dolfinx-p2, getdp ('' = all)"}),
+    'enabled': True, 'is_prior': False, 'provenance_id': 'mpe-w2-w14', 'notes': '',
 }]
 
 

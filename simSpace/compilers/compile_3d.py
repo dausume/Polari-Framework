@@ -15,6 +15,7 @@
 from typing import Dict, List, Optional, Tuple
 
 from .common import (
+    apply_display_fields,
     parse_json_safe,
     resolve_ref,
     instance_id,
@@ -94,6 +95,10 @@ def compile_3d(
 
         override = override_by_class.get(class_name)
         if override is None and not binding.get('defaultVisible', False):
+            continue
+        # mpe-18 scene knob (additive): boundClassesOnly scenes show ONLY the classes their bound_classes_json
+        # names (no system-wide defaultVisible rows pouring in, e.g. unrelated FEMFieldState into a solenoid section)
+        if override is None and blob.get('boundClassesOnly'):
             continue
 
         instances = manager.objectTables.get(class_name, {}) or {}
@@ -341,6 +346,8 @@ def _emit_instances(
         temporal_value = read_temporal_value(inst, binding)
         if temporal_value is not None:
             obj['temporalValue'] = temporal_value
+        if not apply_display_fields(obj, inst, binding):
+            continue
         out.append(obj)
     return out
 

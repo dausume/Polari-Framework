@@ -87,6 +87,10 @@ def stage_verdict(manager, msim, stage) -> Dict[str, Any]:
     if kind == 'subModel':
         from simulations.sub_model_stage import evaluate_sub_model_gate
         return evaluate_sub_model_gate(manager, stage)
+    if kind == 'coupledModels':                  # mpe-6: iterated studies
+        from simulations.coupled_models_stage import \
+            evaluate_coupled_models_gate
+        return evaluate_coupled_models_gate(manager, stage)
     # runToCompletion / coStep: newest run of the stage's own sim.
     sim_ref = (stage.get('simulationRef')
                or stage.get('primarySimulationRef') or '')

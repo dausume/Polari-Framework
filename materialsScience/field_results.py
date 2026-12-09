@@ -475,10 +475,11 @@ def _export_magnetostatic_2d(result, name, model_ref, accountability, reduction=
 
 
 def from_axisym_magnetostatic(result, name, model_ref='', run_ref='', step=0, reduction=None, accountability=None,
-                              labels=()):
+                              labels=(), regions=None, region_of_cell=None):
     """A field result from fem_axisym_magnetostatic.solve_axisym_magnetostatic(include_field=True), values unchanged:
     A_phi (point, Wb/m) as solved and B (cell, T) in basis (r, theta, z) as the engine evaluated it. Points are the
     (r, z) section; the study's axis (reduction.axis) places it in the world and is copied into the frame.
+    regions {id: {name, part_ref}} with region_of_cell (one id per triangle) adds the region_id cell array.
     -> (manifest, points, cells, arrays)"""
     import numpy as np
     from importlib.metadata import version
@@ -510,6 +511,9 @@ def from_axisym_magnetostatic(result, name, model_ref='', run_ref='', step=0, re
                 'render_labels': [REVOLVED_LABEL],
                 'notes': 'inductanceH=%r peakBT=%r; section z is measured from the box bottom along the axis'
                          % (result.get('inductanceH'), result.get('peakBT'))}
+    if regions:
+        manifest['regions'] = regions
+        arrays['region_id'] = np.asarray(region_of_cell, dtype=np.int32)
     return manifest, pts, tris, arrays
 
 
@@ -564,12 +568,72 @@ def _export_axisym_elasticity(result, name, model_ref, accountability, reduction
     return from_axisym_elasticity(result, name, model_ref=model_ref, reduction=reduction, accountability=accountability)
 
 
+def from_scalar_field(result, name, value_key, value_unit, flux_key, flux_unit, model_ref='', run_ref='', step=0,
+                      reduction=None, accountability=None, labels=(), extra_cells=()):
+    """A field result from fem_scalar_field (heat or current), values unchanged: the scalar at the vertices (point),
+    its flux per cell (vector; axisymmetric basis (r, theta, z), planar (x, y, z)), and extra cell scalars.
+    -> (manifest, points, cells, arrays)"""
+    import numpy as np
+    from importlib.metadata import version
+    fld = (result or {}).get('field')
+    if not (result or {}).get('ok') or not fld:
+        raise ValueError('needs an ok result solved with include_field=True')
+    axi = result.get('geometry') == 'axisymmetric'
+    p2 = np.asarray(fld['points'], dtype=float)
+    pts = np.column_stack([p2, np.zeros(len(p2))])
+    tris = np.asarray(fld['triangles'], dtype=np.int64)
+    q = np.asarray(fld[flux_key + '_cell'], dtype=float)
+    vec = (np.stack([q[:, 0], np.zeros(len(q)), q[:, 1]], axis=1) if axi
+           else np.stack([q[:, 0], q[:, 1], np.zeros(len(q))], axis=1))
+    vname = {'T_K': 'T_K', 'V': 'V_V'}[value_key]
+    arrays = {vname: np.asarray(fld[value_key], dtype=float), flux_key: vec}
+    fields = [field(vname, value_unit, 'point', description='at the vertices (P2 solution)'),
+              field(flux_key, flux_unit, 'cell', kind='vector', basis='cylindrical' if axi else 'cartesian',
+                    description='flux -c grad u, mean over the cell')]
+    for key, unit, desc in extra_cells:
+        arrays[key] = np.asarray(fld[key + '_cell'], dtype=float)
+        fields.append(field(key, unit, 'cell', description=desc))
+    manifest = {'name': name, 'model_ref': model_ref, 'run_ref': run_ref, 'step': int(step),
+                'sample': {'kind': 'static', 'time_s': None},
+                'dimension': '2d-axisymmetric' if axi else '2d-planar', 'fields': fields,
+                'solver': {'tier': 'T1', 'library': 'scikit-fem', 'version': version('scikit-fem'),
+                           'linearity': 'linear', 'method': result.get('method', '')},
+                'accountability': accountability or {'level': 'AP0', 'points': {}},
+                'labels': [x for x in list(labels) + [result.get('validity', '')] + list(result.get('warnings') or [])
+                           if x]}
+    if axi:
+        axis = ((reduction or {}).get('axis') or {})
+        origin, direction = axis.get('point') or [0.0, 0.0, 0.0], axis.get('direction') or [0.0, 0.0, 1.0]
+        zero = [1.0, 0.0, 0.0] if abs(direction[0]) < 0.9 * math.sqrt(sum(d * d for d in direction)) else [0., 1., 0.]
+        manifest.update(reduction={'axis': {'point': list(origin), 'direction': list(direction)}},
+                        frame=axisymmetric_frame(origin=origin, direction=direction, zero_angle=zero),
+                        render_labels=[REVOLVED_LABEL])
+    else:
+        manifest.update(reduction=reduction or {}, frame=planar_frame())
+    return manifest, pts, tris, arrays
+
+
+def _export_heat(result, name, model_ref, accountability, reduction=None):
+    return from_scalar_field(result, name, 'T_K', 'K', 'q_W_m2', 'W/m2', model_ref=model_ref, reduction=reduction,
+                             accountability=accountability)
+
+
+def _export_current(result, name, model_ref, accountability, reduction=None):
+    return from_scalar_field(result, name, 'V', 'V', 'J_A_m2', 'A/m2', model_ref=model_ref, reduction=reduction,
+                             accountability=accountability,
+                             extra_cells=[('joule_W_m3', 'W/m3', 'Joule heat |J|^2 / sigma (the heat source it '
+                                                                'hands to heat conduction)')])
+
+
 #: registry key -> exporter(result, name, model_ref, accountability, reduction) -> (manifest, points, cells, arrays).
 #: An engine listed here leaves a FieldResultSet when its run returns a field; the others return scalars only.
 FIELD_EXPORTERS = {
     'fem.magnetostatic-2d': _export_magnetostatic_2d,
     'fem.axisym-magnetostatic': _export_axisym_magnetostatic,
     'fem.axisym-elasticity': _export_axisym_elasticity,
+    'fem.axisym-heat': _export_heat,
+    'fem.axisym-current': _export_current,
+    'fem.planar-current': _export_current,
 }
 
 
@@ -610,15 +674,20 @@ def persist_from_run(manager, model_name, engine_key, payload, picked=None, out_
         return {'ok': False, 'error': w['error']}
     out = {'ok': True, 'name': name, 'vtu': w['vtu'], 'manifest': w['manifest_path'], 'sha256': w['sha256'],
            'accountability': m['accountability']['level']}
+    out.update(save_row(manager, name, w['row']))
+    return out
+
+
+def save_row(manager, name, row_kwargs):
+    """Add one FieldResultSet row (write_field_result's 'row'). -> {'persisted': bool[, 'persist_error']}."""
     table = getattr(manager, 'objectTables', None)
     try:
         if not hasattr(manager, 'getObjectTyping'):          # a plain table manager (selftests) holds dict rows
-            table.setdefault('FieldResultSet', {})[name] = dict(w['row'])
-            manager.db.saveInstanceInDB(SimpleNamespace(**w['row']))
+            table.setdefault('FieldResultSet', {})[name] = dict(row_kwargs)
+            manager.db.saveInstanceInDB(SimpleNamespace(**row_kwargs))
         else:
-            row = FieldResultSet(manager=manager, **w['row'])
+            row = FieldResultSet(manager=manager, **row_kwargs)
             manager.db.saveInstanceInDB(row)
-        out['persisted'] = True
+        return {'persisted': True}
     except Exception as e:
-        out.update(persisted=False, persist_error='%s: %s' % (type(e).__name__, e))
-    return out
+        return {'persisted': False, 'persist_error': '%s: %s' % (type(e).__name__, e)}

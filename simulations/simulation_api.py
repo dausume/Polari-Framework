@@ -857,7 +857,8 @@ class SimulationAPI(treeObject):
         # configured FEM/DFT model definition, subModel runs a NESTED
         # msim (recursive composition).
         _kind = stage.get('kind')
-        if _kind in ('formulationSearch', 'engineModel', 'subModel'):
+        if _kind in ('formulationSearch', 'engineModel', 'subModel',
+                     'coupledModels'):
             if _kind == 'formulationSearch':
                 from materialsScience.formulation_stage import (
                     run_formulation_stage,
@@ -869,6 +870,12 @@ class SimulationAPI(treeObject):
                     run_engine_model_stage,
                 )
                 report = run_engine_model_stage(
+                    self.manager, msim_name, stage, body, msim=msim)
+            elif _kind == 'coupledModels':     # mpe-6: iterated studies
+                from simulations.coupled_models_stage import (
+                    run_coupled_models_stage,
+                )
+                report = run_coupled_models_stage(
                     self.manager, msim_name, stage, body, msim=msim)
             else:
                 from simulations.sub_model_stage import (

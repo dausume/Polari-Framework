@@ -748,7 +748,49 @@ def magnetostatic_capability():
     }
 
 
-def _mesh_aligned_to_features(width, height, rects, refine):
+def _graded_axis(lo, hi, cuts, f_lo, f_hi, cell, far, grade):
+    """Grid coordinates for the opt-in focus mesh: cell size <= `cell` inside [f_lo, f_hi] (every cut kept as a
+    line), growing by `grade` per cell away from the window up to `far`, so the far air stays cheap."""
+    import numpy as np
+    f_lo, f_hi = max(lo, f_lo), min(hi, f_hi)
+    pts = sorted({round(float(c), 12) for c in cuts if f_lo - 1e-15 <= c <= f_hi + 1e-15} | {f_lo, f_hi})
+    inner = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        if b - a > 0:
+            inner.extend(np.linspace(a, b, max(1, int(np.ceil((b - a) / cell - 1e-9))) + 1)[:-1])
+    inner.append(pts[-1])
+
+    def grow(start, end):                       # from the window edge outward; the last step lands on `end`
+        out, x, h, sign = [], start, cell, (1.0 if end > start else -1.0)
+        while abs(end - x) > 1e-15:
+            h = min(h * grade, far)
+            if abs(end - x) < 1.5 * h:
+                break
+            x += sign * h
+            out.append(x)
+        return out + [end]
+    below = grow(f_lo, lo)[::-1] if f_lo > lo else []
+    above = grow(f_hi, hi) if f_hi < hi else []
+    return np.array(below + inner + above)
+
+
+def _mesh_aligned_to_features(width, height, rects, refine, focus=None):
+    """With focus = {'x0', 'y0', 'x1', 'y1', 'cell'} (opt-in; None keeps the original uniform tensor mesh below):
+    cells no larger than focus['cell'] inside the window, every region edge still a grid line, and cells growing
+    geometrically (x1.25 each) outside it up to the uniform size of `refine`. A large box around small parts then
+    costs little and the parts are resolved (the uniform mesh puts most cells in far air)."""
+    if focus:
+        from skfem import MeshTri
+        g = float(focus.get('grade', 1.25))
+        xs = _graded_axis(0.0, float(width), [c for r in rects for c in (r['x0'], r['x1'])], float(focus['x0']),
+                          float(focus['x1']), float(focus['cell']), float(width) / max(4, 4 * int(refine)), g)
+        ys = _graded_axis(0.0, float(height), [c for r in rects for c in (r['y0'], r['y1'])], float(focus['y0']),
+                          float(focus['y1']), float(focus['cell']), float(height) / max(4, 4 * int(refine)), g)
+        return MeshTri.init_tensor(xs, ys)
+    return _mesh_aligned_to_features_uniform(width, height, rects, refine)
+
+
+def _mesh_aligned_to_features_uniform(width, height, rects, refine):
     """Tensor mesh whose grid LINES fall on every region boundary.
 
     This is the structural fix to the gap-shorting failure. A uniform

@@ -115,6 +115,21 @@ ADAPTERS = {
     'fem.axisym-elasticity': (lambda i: _normalise(_call(
         'materialsScience.engines.fem_axisym_elasticity:solve_axisym_elasticity', i)),
         'materialsScience.engines.fem_axisym_elasticity:solve_axisym_elasticity'),
+    'fem.axisym-heat': (lambda i: _normalise(_call('materialsScience.engines.fem_scalar_field:solve_axisym_heat', i)),
+                         'materialsScience.engines.fem_scalar_field:solve_axisym_heat'),
+    'fem.axisym-current': (lambda i: _normalise(_call('materialsScience.engines.fem_scalar_field:solve_axisym_current', i)),
+                         'materialsScience.engines.fem_scalar_field:solve_axisym_current'),
+    'fem.planar-current': (lambda i: _normalise(_call('materialsScience.engines.fem_scalar_field:solve_planar_current', i)),
+                         'materialsScience.engines.fem_scalar_field:solve_planar_current'),
+    'fem.heat-1d': (lambda i: _normalise(_call('materialsScience.engines.fem_scalar_field:solve_1d_heat', i)),
+                    'materialsScience.engines.fem_scalar_field:solve_1d_heat'),
+    # mpe-8 / mpe-9: the plunger L(x) sweep and the actuator transient that steps with it
+    'table.solenoid-inductance': (lambda i: _normalise(_call(
+        'materialsScience.engines.lookup_tables:solenoid_inductance_table', i)),
+        'materialsScience.engines.lookup_tables:solenoid_inductance_table'),
+    'lumped.solenoid-actuator': (lambda i: _normalise(_call(
+        'materialsScience.engines.solenoid_actuator:simulate_actuator', i)),
+        'materialsScience.engines.solenoid_actuator:simulate_actuator'),
     'fem.plate-conduction': (lambda i: _normalise(_call(
         'materialsScience.engines.fem_plate_thermal:solve_plate_conduction_2d', i, positional=('grid',))),
         'materialsScience.engines.fem_plate_thermal:solve_plate_conduction_2d'),
