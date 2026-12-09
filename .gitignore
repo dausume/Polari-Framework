@@ -95,3 +95,8 @@ freetype/*.tar.gz
 !modules/mech/custom/reference/*.json
 # Source-pinned analytic recipes are generator inputs, not generated CAD output.
 !modules/mech/custom/families/profile_recipes/*.json
+# Stored CAD files stay out of commits (the owner, 2026-12-07): parts are defined as Polari rows and such files are
+# generated on demand. The 118 reference files tracked until bf689390 stay on disk, untracked; bring them back
+# with modules/mech/custom/reference/restore-reference-files.sh.
+modules/mech/custom/reference/**/*.FCStd
+modules/mech/custom/reference/**/*.step
