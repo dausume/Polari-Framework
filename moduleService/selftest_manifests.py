@@ -94,6 +94,49 @@ def worker_contract(pkgs):
     check('ea-0: hand-set worker engines survive regeneration', M.worker_engines(fresh) == [good], str(fresh['requires']))
 
 
+def _auto_manifest_check():
+    """auto_registration.manifest_check against the literal defClassList, with the objects/ file survey."""
+    try:
+        import re
+        from moduleService.module_loading import import_feature_blocks
+        from polariApiServer.feature_imports import FEATURE_IMPORT_BLOCKS
+        from polariApiServer.auto_registration import auto_classes, manifest_check
+        ns = {}
+        import_feature_blocks(ns, FEATURE_IMPORT_BLOCKS)
+        import polariApiServer.polariServer as PS
+        g = dict(vars(PS))
+        g.update(ns)
+        src = open(PS.__file__, encoding='utf-8').read()
+        i = src.index('self.defClassList = [')
+        j = src.index('from polariApiServer.auto_registration import auto_classes', i)
+        held = []
+        for n in set(re.findall(r'\b([A-Za-z_][A-Za-z0-9_]+)\b', src[i:j])):
+            v = g.get(n)
+            if isinstance(v, type):
+                held.append(v)
+            elif isinstance(v, (list, tuple)) and n.endswith('_CLASSES'):
+                held += [c for c in v if isinstance(c, type)]
+        add, _ = auto_classes(held)
+        return manifest_check(add, held + add, survey_files=True)
+    except Exception as e:                                  # noqa: BLE001 - reported as a failed check
+        return {'not_in_manifest': {'<check failed>': [str(e)]}}
+
+
+def _auto_registered_names():
+    """Names auto-registration would add on boot: import every feature block, then ask auto_registration against the
+    literal defClassList names (a class the list holds by name is not double counted)."""
+    try:
+        from moduleService.module_loading import import_feature_blocks
+        from polariApiServer.feature_imports import FEATURE_IMPORT_BLOCKS
+        from polariApiServer.auto_registration import auto_classes
+        import_feature_blocks({}, FEATURE_IMPORT_BLOCKS)
+        add, _ = auto_classes([])
+        return {c.__name__ for c in add}
+    except Exception as e:                                  # noqa: BLE001 - reported as no auto names
+        print('  (auto-registration names unavailable: %s)' % e)
+        return set()
+
+
 def main():
     pkgs = M.all_packages()
     check('modules discovered', len(pkgs) >= 40, str(len(pkgs)))
@@ -132,8 +175,20 @@ def main():
     # missing from defClassList but consistently missing on both sides of
     # that comparison (as Runtime was) never shows up as drift.
     gaps = M.defclasslist_gaps(tables)
-    check('every objects/ class is registered in polariServer.py defClassList',
+    # Dustin 2026-12-09: a decorated module class also registers itself (polariApiServer.auto_registration) - a class
+    # the hand list misses counts as registered when auto-registration takes it (imported, not opted out)
+    auto = _auto_registered_names()
+    gaps = {m: [c for c in cs if c not in auto] for m, cs in gaps.items()}
+    gaps = {m: cs for m, cs in gaps.items() if cs}
+    check('every objects/ class is registered (defClassList or decorator auto-registration)',
           not gaps, str(gaps)[:400])
+    # pol-core 2026-12-09: the manifest CHECKS what the objects/ convention registers (a warning at boot, a failure
+    # here) - an auto-registered class its manifest's `classes` does not list, a listed row class registered nowhere
+    mc = _auto_manifest_check()
+    check('auto-registered classes are listed in their manifest', not mc.get('not_in_manifest'),
+          str(mc.get('not_in_manifest'))[:400])
+    check('every manifest-listed row class is registered', not mc.get('listed_not_found'),
+          str(mc.get('listed_not_found'))[:400])
     ids = [M.load(p)['id'] for p in pkgs if M.load(p)]
     check('module ids are unique and match directory or registry', len(ids) == len(set(ids)))
     worker_contract(pkgs)
