@@ -578,12 +578,40 @@ def graph_payload(manager, topology_name):
     except Exception as exc:  # noqa: BLE001 - labels are a courtesy; the graph never fails for them
         out['provenanceError'] = '%s: %s' % (type(exc).__name__, exc)
         return out
+    _observed_machines(manager, topology_name, out)
     for key, cls in (('machines', 'PolariNodeMachine'), ('instances', 'InstanceDefinition'), ('assignments', 'ModuleAssignment'),
                      ('edges', 'ModuleDependencyEdge'), ('connections', 'ServiceConnection')):
         for row in out.get(key) or []:
             if isinstance(row, dict):
                 row['provenance'] = (prov.get(cls) or {}).get(row.get('name', ''), {'kind': 'other', 'words': ''})
     return out
+
+
+def _observed_machines(manager, topology_name, out):
+    """An instance whose row names no machine is drawn on the device that reports running it
+    (topology.observed_placement): machineName filled, machineSource 'observed'; a declared machine is 'declared'.
+    Never raises: the graph is drawn without it."""
+    try:
+        from topology.observed_placement import placements
+        found = placements(_scoped(manager, 'InstanceDefinition', topology_name),
+                           _latest_observations(manager, topology_name))
+    except Exception as exc:  # noqa: BLE001
+        out['observedPlacementError'] = '%s: %s' % (type(exc).__name__, exc)
+        return
+    for row in out.get('instances') or []:
+        if not isinstance(row, dict):
+            continue
+        if row.get('machineName'):
+            row['machineSource'] = 'declared'
+            continue
+        p = found.get(row.get('name', ''), {})
+        if p.get('machine'):
+            row.update(machineName=p['machine'], machineSource='observed',
+                       observedContainer=p['container'], observedAt=p['observedAt'])
+        else:
+            row['machineSource'] = ''
+            if p.get('candidates'):
+                row['observedCandidates'] = p['candidates']
 
 
 def _graph_payload(manager, topology_name):
@@ -765,6 +793,11 @@ def drift_report(manager, topology_name):
         return {'ok': False,
                 'error': f'no instances in topology "{topology_name}"'}
     latest = _latest_observations(manager, topology_name)
+    try:
+        from topology.observed_placement import placements
+        observed_at = placements(instances, latest)
+    except Exception:  # noqa: BLE001 - drift is reported without it
+        observed_at = {}
     rows = []
     desired_kinds = set()
     for inst in instances:
@@ -772,15 +805,27 @@ def drift_report(manager, topology_name):
         iname = getattr(inst, 'name', '')
         kinds = _loads(inst, 'service_kinds_json', [])
         desired_kinds.update(kinds)
+        placed = observed_at.get(iname, {})
+        if not machine and placed.get('machine'):
+            # the row names no machine; the device that reports running it is the one compared
+            machine = placed['machine']
         obs = latest.get(machine)
         if obs is None:
+            if not machine and placed.get('candidates'):
+                why = ('the row names no machine and %d devices report running it (%s): an observation does not '
+                       'pick between them' % (len(placed['candidates']), ', '.join(placed['candidates'])))
+                cmd = 'name its machine on the Topology page (InstanceDefinition.machine_name)'
+            elif not machine:
+                why = ('the row names no machine and no device reports running it — desired state cannot be '
+                       'compared')
+                cmd = 'name its machine on the Topology page, or wait for the device topology reports'
+            else:
+                why = (f'no TopologyObservation for machine "{machine}" — desired state cannot be compared')
+                cmd = 'pol topology report'
             rows.append({
                 'kind': 'unobserved', 'subject': iname,
-                'machine': machine,
-                'evidence': f'no TopologyObservation for machine '
-                            f'"{machine}" — desired state cannot be '
-                            'compared',
-                'suggestedCommand': 'pol topology report'})
+                'machine': machine, 'evidence': why,
+                'suggestedCommand': cmd})
             continue
         observed = _observed_entries(obs)
         for kind in kinds:
