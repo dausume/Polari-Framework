@@ -44,7 +44,10 @@ from nutrition.calendar_seed import (
 )
 
 _MP = '/api/mealplanning'
-_REVIEW = f'{_MP}/review?plan={PLAN}&household={HOUSEHOLD}'
+from nutrition.mealplan_read_seed import path as _read, read_solution  # noqa: E402
+
+# 2026-12-09: the page reads through solutions, not GET /api/mealplanning/review[?section=]
+_REVIEW = _read('mealplan-run-week-review', plan=PLAN, household=HOUSEHOLD)
 PROVENANCE = 'weekreview'
 
 # nothing new: every table / graph the page embeds already exists in
@@ -56,7 +59,8 @@ SEED_WEEKREVIEW_GRAPHS = []
 
 def _section(item_id, index, segments, title, section):
     return _sapi(item_id, index, segments, title,
-                 f'{_REVIEW}&section={section}', pick='lines')
+                 _read('mealplan-run-week-review-section', plan=PLAN, household=HOUSEHOLD, section=section),
+                 pick='lines')
 
 
 ACCEPT_FORM = _form(
@@ -84,7 +88,7 @@ SEED_WEEKREVIEW_PAGE_DISPLAYS = [
             _row(0, [
                 _sapi('wr-headline', 0, 12,
                       f'This week in one look — {PLAN} / {HOUSEHOLD}',
-                      _REVIEW, hide='lines,proposals,honesty'),
+                      _REVIEW, hide='lines,proposals,honesty,_analysis'),
             ], min_height=200),
             _row(1, [
                 _section('wr-coverage', 0, 6, 'Planned vs eaten (per person; the unplanned '
@@ -134,6 +138,13 @@ SEED_WEEKREVIEW_ANALYSES = [
                     'budget, waste, fairness, next week\'s proposals — flat, every prior named.',
      'params_json': json.dumps({'plan': 'MealPlanDefinition.name', 'household': '',
                                 'week_start': 'ISO date (blank = the plan\'s days)'}),
+     'enabled': True, 'is_prior': True, 'provenance_id': PROVENANCE},
+    {'name': 'mealplan-week-review-section', 'domain': 'nutrition',
+     'callable_ref': 'nutrition.custom.weekreview_analysis:week_review_section',
+     'description': 'One section of the Sunday review (the lines of that section) - what GET '
+                    '/api/mealplanning/review?section= answered.',
+     'params_json': json.dumps({'section': 'coverage | intake | cost | waste | fairness | proposals',
+                                'plan': 'MealPlanDefinition.name', 'household': '', 'week_start': ''}),
      'enabled': True, 'is_prior': True, 'provenance_id': PROVENANCE},
     {'name': 'mealplan-next-week-proposals', 'domain': 'nutrition',
      'callable_ref': 'nutrition.custom.weekreview_analysis:next_week_proposals',
@@ -195,7 +206,14 @@ WEEKLY_REVIEW_EVENT_SOLUTION = _solution(
     ),
     'Every Sunday: write the week\'s review event with the headline as its payload.')
 
-SEED_WEEKREVIEW_SOLUTIONS = [ACCEPT_NEXT_WEEK_SOLUTION, WEEKLY_REVIEW_EVENT_SOLUTION]
+SEED_WEEKREVIEW_SOLUTIONS = [ACCEPT_NEXT_WEEK_SOLUTION, WEEKLY_REVIEW_EVENT_SOLUTION,
+                             read_solution('mealplan-run-week-review', 'mealplan-week-review',
+                                           {'plan': 'MealPlanDefinition.name', 'household': 'Household.name'},
+                                           'The Sunday review (the Weekly review page).'),
+                             read_solution('mealplan-run-week-review-section', 'mealplan-week-review-section',
+                                           {'plan': 'MealPlanDefinition.name', 'household': 'Household.name',
+                                            'section': 'coverage | intake | cost | waste | fairness | proposals'},
+                                           'One section of the Sunday review (the Weekly review page).')]
 
 SEED_WEEKREVIEW_TRIGGERS = [
     _trigger('weekly-review-sunday', 'schedule',

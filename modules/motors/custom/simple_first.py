@@ -38,7 +38,7 @@ Gauge and turns are therefore INDEPENDENT levers, and the only cost
 of coarse wire is a bigger bobbin. On a wall clock, volume is the
 cheapest thing we have.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import math

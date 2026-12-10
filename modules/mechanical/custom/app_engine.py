@@ -2,7 +2,7 @@
 @module mechanical.custom.app_engine
 
 The Mechanical assembly app's two AnalysisCall entry points (`fn(manager, **params) -> dict`). They run the SAME pure
-functions the old read-only doors ran (mechanical_api: piece_rows / engine_rows / design_rows, custom/design_checks)
+functions the old read-only doors ran (custom/app_rows: piece_rows / engine_rows / design_rows, custom/design_checks)
 and persist what they return as rows, so /display/mechanical reads plain CRUDE tables:
 
   mechanical-refresh-app      -> MechAppPiece (live counts), MechAppEngine (requires.engines resolved), and one
@@ -105,7 +105,7 @@ def _design_summaries(manager):
 
 def refresh_app(manager, **_):
     """Pieces + engines + every design's summary, persisted. -> {ok, pieces, engines, designs}."""
-    from mechanical import mechanical_api as doors      # the very functions the doors ran
+    from mechanical.custom import app_rows as doors     # the very functions the retired doors ran
     at = _now()
     pieces = doors.piece_rows(manager)
     for i, p in enumerate(pieces):

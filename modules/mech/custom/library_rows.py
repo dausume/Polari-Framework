@@ -248,7 +248,7 @@ def categories_view(manager):
             cp.append(row)
         md = [dict(id=_g(d, 'name'), name=_g(d, 'label'), status=_g(d, 'status'), coverage=_g(d, 'coverage'),
                    limits=json.loads(_g(d, 'limits_json')), definition_ref=_g(d, 'name'),
-                   download_url='/api/mech/part-categories/' + cid + '/definitions/' + _g(d, 'name'))
+                   download_url='solution:mech-run-library-definition?category=' + cid + '&definition=' + _g(d, 'name'))
               for d in defs if _g(d, 'category_ref') == cid]
         out.append(dict(id=cid, title=_g(c, 'title'), priority=_g(c, 'priority'), description=_g(c, 'description'),
                         in_scope=json.loads(_g(c, 'in_scope_json')), excluded=json.loads(_g(c, 'excluded_json')),
@@ -271,6 +271,6 @@ def implementations_view(manager):
         body = json.loads(_g(g, 'body_json'))
         for node in body['implementations']:
             if 'asset' in node:
-                node['download_url'] = '/api/mech/implementations/' + body['id'] + '/assets/' + node['id']
+                node['download_url'] = 'solution:mech-run-library-asset?group=' + body['id'] + '&implementation=' + node['id']
         groups.append(body)
     return dict(ok=True, configured=bool(_g(src, 'configured')), groups=groups)

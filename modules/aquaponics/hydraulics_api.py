@@ -35,6 +35,9 @@ from aquaponics.custom.hydraulics import (
 )
 
 
+from aquaponics.custom import hydraulics_read as read
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
+
 class AquaponicsHydraulicsAPI(treeObject):
     """aqp-3 hydraulics endpoints."""
 
@@ -57,77 +60,13 @@ class AquaponicsHydraulicsAPI(treeObject):
                 suffix='water_slice')
 
     def on_get_capability(self, request, response):
-        from materialsScience.engines import darcy_engine
-        from materialsScience.engines.remote import remote_capability
-        local = darcy_engine.capability()
-        worker = remote_capability()
-        response.media = {
-            'ok': True,
-            'localSkfem': local,
-            'worker': {'reachable': worker is not None,
-                       'skfem': (worker or {}).get('engines', {})
-                       .get('skfem')},
-            'reservoirModel': {'available': True,
-                               'note': 'pure-python reduced model, '
-                                       'always answers in-backend'},
-            'fidelityKnob': "fidelity=fem|reservoir on /drains; fem "
-                            'falls back to reservoir with a '
-                            'fidelityNote when no solver is reachable',
-        }
+        _answer(response, read.get_capability(self.manager, **_q(request, ())))
 
     def on_get_drains(self, request, response, name):
-        params = request.params or {}
-        water = params.get('water_level_mm')
-        result = run_hydraulics(
-            self.manager, name, params.get('soil', ''),
-            water_level_mm=float(water) if water else None,
-            fidelity=params.get('fidelity', 'fem'))
-        if not result.get('ok'):
-            response.status = '404 Not Found' \
-                if 'no PotDefinition' in str(result.get('error', '')) \
-                else '400 Bad Request'
-        response.media = result
+        _answer(response, read.get_drains(self.manager, name=name, **_q(request, ('name',))))
 
     def on_post_headfield(self, request, response):
-        try:
-            body = json.load(request.bounded_stream) \
-                if request.content_length else {}
-        except Exception as e:
-            response.status = '400 Bad Request'
-            response.media = {'ok': False,
-                              'error': f'bad JSON payload: {e}'}
-            return
-        pot = body.get('pot', '')
-        if not pot:
-            response.status = '400 Bad Request'
-            response.media = {'ok': False, 'error': "'pot' is required"}
-            return
-        built = build_darcy_payload(
-            self.manager, pot, body.get('soil', ''),
-            water_level_mm=body.get('water_level_mm'),
-            refine=int(body.get('refine', 6) or 6))
-        if not built.get('ok'):
-            response.status = '400 Bad Request'
-            response.media = built
-            return
-        from materialsScience.engines import darcy_engine
-        result = darcy_engine.solve_head_field(built['payload'])
-        if not result.get('ok'):
-            response.status = '503 Service Unavailable'
-        else:
-            result['pot'] = pot
-            result['conductivitySource'] = built['conductivitySource']
-        response.media = result
+        _answer(response, read.post_headfield(self.manager, payload=request.bounded_stream.read()))
 
     def on_get_water_slice(self, request, response, name):
-        params = request.params or {}
-        water = params.get('waterLevelMm')
-        result = water_slice_mesh(
-            self.manager, name, params.get('soil', ''),
-            water_level_mm=float(water) if water else None,
-            refine=int(params.get('refine', 6) or 6))
-        if not result.get('ok'):
-            response.status = '404 Not Found' \
-                if 'no PotDefinition' in str(result.get('error', '')) \
-                else '503 Service Unavailable'
-        response.media = result
+        _answer(response, read.get_water_slice(self.manager, name=name, **_q(request, ('name',))))

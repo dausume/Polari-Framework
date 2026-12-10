@@ -75,7 +75,7 @@ def example(variant="dual-top"):
 
 class PotFlowTests(unittest.TestCase):
     def setUp(self):
-        gate = patch("aquaponics.pot_flow_api.feature_available", return_value=True)
+        gate = patch("aquaponics.custom.pot_flow_read.feature_available", return_value=True)  # the gates live in the read (cea-5)
         gate.start()
         self.addCleanup(gate.stop)
         self.manager = fixture()
@@ -216,7 +216,7 @@ class PotFlowTests(unittest.TestCase):
 
     @unittest.skipUnless(feature_available("mech"), "requires mech")
     def test_saved_candidate_is_searchable_after_generator_changes(self):
-        from mech.bench_api import AssemblyBenchAPI
+        from mech.custom.bench_client import AnalysisClient   # the bench_api door was retired 2026-12-09
 
         with (
             tempfile.TemporaryDirectory() as tmp,
@@ -229,9 +229,7 @@ class PotFlowTests(unittest.TestCase):
                 self.client.simulate_post(path, json={"size_scale": 1}).status_code, 409
             )
             design = saved.json["design"]
-            app = falcon.App()
-            AssemblyBenchAPI(Row(manager=self.manager, falconServer=app))  # one object tree, as on a server
-            client = TestClient(app)
+            client = AnalysisClient(self.manager)       # one object tree, as on a server
             prefix = "/api/mech/assembly-bench"
             self.assertEqual(
                 client.simulate_post(prefix + "/replay", json=design).status_code, 200
@@ -244,7 +242,7 @@ class PotFlowTests(unittest.TestCase):
     def test_native_studies_and_independent_module_gate(self):
         studies = self.client.simulate_get(self.base + "/scenarios").json["scenarios"]
         self.assertEqual(len(studies), 3)
-        with patch("aquaponics.pot_flow_api.feature_available", return_value=False):
+        with patch("aquaponics.custom.pot_flow_read.feature_available", return_value=False):  # hardware()'s gate moved there (cea-5)
             study = next(s for s in studies if s["name"] == "two-feed-return")
             result = self.client.simulate_post(self.base + "/compare", json=study)
             self.assertEqual(result.status_code, 200, result.text[:300])

@@ -16,7 +16,7 @@ and this module is the one honest way they come into existence:
   with kind='measured' count toward it (a sim replay recorded here
   is provenance, not proof — the payload says so on every record).
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import json

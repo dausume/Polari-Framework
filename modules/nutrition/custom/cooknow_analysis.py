@@ -28,8 +28,7 @@ derived from rows:
 Everything is a PROPOSAL / reading; nothing is written by this module.
 
 @consumers
-  - nutrition.cooknow_api (GET /api/mealplanning/cooknow/{person},
-    POST …/step-done)
+  - solution mealplan-run-cooknow-sheet (the Cook now page; the cooknow_api door was retired 2026-12-09)
   - AnalysisDefinition rows `nutrition.custom.cooknow_analysis:<fn>`
     (the cooknow seeds; the "Step done" form solution)
   - nutrition.cooknow_selftest

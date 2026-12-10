@@ -30,11 +30,9 @@ from objectTreeDecorators import treeObject, treeObjectInit
 from aquaponics.custom.light_field import _named, per_part_absorption, spectrum_ppfd
 
 
-def _not_found_or_bad(result):
-    error = str(result.get('error', ''))
-    return '404 Not Found' if error.startswith('no ') \
-        else '400 Bad Request'
-
+from aquaponics.custom import light_field_read as read
+from aquaponics.custom.light_field_read import _not_found_or_bad  # noqa: F401  (moved; importers keep the old path)
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
 
 class AquaponicsLightFieldAPI(treeObject):
     """Plant-growth-sim phase 8 diagnostic endpoints."""
@@ -52,47 +50,7 @@ class AquaponicsLightFieldAPI(treeObject):
                 suffix='ppfd')
 
     def on_get_light_absorption(self, request, response, name):
-        params = request.params or {}
-        light_source = params.get('lightSource')
-        if not light_source:
-            planting = _named(self.manager, 'PotPlanting', name)
-            if planting is None:
-                response.status = '404 Not Found'
-                response.media = {
-                    'ok': False,
-                    'error': f"no PotPlanting named '{name}'"}
-                return
-            system = _named(self.manager, 'PotSystemDefinition',
-                            getattr(planting, 'system_name', ''))
-            light_source = getattr(system, 'light_source_name', '') \
-                if system is not None else ''
-            if not light_source:
-                response.media = {
-                    'ok': True, 'planting': name,
-                    'partAbsorptionPpfd': {},
-                    'note': 'no light source bound (directly, or via '
-                            "the planting's PotSystemDefinition."
-                            'light_source_name) — pass '
-                            '?lightSource=<name> to evaluate one '
-                            'explicitly.'}
-                return
-        result = per_part_absorption(self.manager, name, light_source)
-        if not result.get('ok'):
-            response.status = _not_found_or_bad(result)
-        response.media = result
+        _answer(response, read.get_light_absorption(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_ppfd(self, request, response, name):
-        spectrum = _named(self.manager, 'LightSpectrumDefinition', name)
-        if spectrum is None:
-            response.status = '404 Not Found'
-            response.media = {
-                'ok': False,
-                'error': f"no LightSpectrumDefinition named '{name}'"}
-            return
-        params = request.params or {}
-        intensity = float(params.get('intensityWm2', 1000.0) or 1000.0)
-        result = spectrum_ppfd(intensity, spectrum)
-        if not result.get('ok'):
-            response.status = '400 Bad Request'
-        result['intensityWm2'] = intensity
-        response.media = result
+        _answer(response, read.get_ppfd(self.manager, name=name, **_q(request, ('name',))))

@@ -31,11 +31,9 @@ from aquaponics.custom.nutrient_uptake import _named, nutrient_availability_fact
 from aquaponics.water_batch_basis import active_batch
 
 
-def _not_found_or_bad(result):
-    error = str(result.get('error', ''))
-    return '404 Not Found' if error.startswith('no ') \
-        else '400 Bad Request'
-
+from aquaponics.custom import water_batch_read as read
+from aquaponics.custom.water_batch_read import _not_found_or_bad  # noqa: F401  (moved; importers keep the old path)
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
 
 class AquaponicsWaterBatchAPI(treeObject):
     """Plant-growth-sim phase 10 diagnostic endpoints."""
@@ -53,61 +51,7 @@ class AquaponicsWaterBatchAPI(treeObject):
                 self, suffix='nutrient_availability')
 
     def on_get_active(self, request, response, name):
-        params = request.params or {}
-        elapsed_days = float(params.get('elapsedDays', 0.0) or 0.0)
-        result = active_batch(self.manager, name, elapsed_days)
-        if not result.get('ok'):
-            response.status = _not_found_or_bad(result)
-        response.media = result
+        _answer(response, read.get_active(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_nutrient_availability(self, request, response, name):
-        planting = _named(self.manager, 'PotPlanting', name)
-        if planting is None:
-            response.status = '404 Not Found'
-            response.media = {'ok': False,
-                              'error': f"no PotPlanting named '{name}'"}
-            return
-        system = _named(self.manager, 'PotSystemDefinition',
-                        getattr(planting, 'system_name', ''))
-        if system is None:
-            response.media = {
-                'ok': True, 'planting': name,
-                'note': 'PotPlanting.system_name is empty or unresolved '
-                        '— no water source to evaluate.'}
-            return
-
-        active_water_name = getattr(system, 'water_name', '')
-        schedule_name = getattr(system, 'water_batch_schedule_name', '')
-        batch_info = None
-        if schedule_name:
-            planted_at = getattr(planting, 'planted_at', '') or ''
-            try:
-                elapsed_days = max(0.0, (
-                    datetime.now(timezone.utc)
-                    - datetime.fromisoformat(planted_at)
-                ).total_seconds() / 86400.0)
-            except Exception:
-                elapsed_days = 0.0
-            batch_info = active_batch(self.manager, schedule_name,
-                                      elapsed_days)
-            if batch_info.get('ok'):
-                active_water_name = batch_info['waterName']
-
-        if not active_water_name:
-            response.media = {
-                'ok': True, 'planting': name,
-                'note': "system has no water_name and no resolvable "
-                        'water_batch_schedule_name — no water source '
-                        'to evaluate.'}
-            return
-
-        result = nutrient_availability_factor(
-            self.manager, active_water_name, planting.plant_name,
-            planting.pot_name, 'root')
-        result['planting'] = name
-        result['system'] = system.name
-        if batch_info is not None:
-            result['batch'] = batch_info
-        if not result.get('ok'):
-            response.status = _not_found_or_bad(result)
-        response.media = result
+        _answer(response, read.get_nutrient_availability(self.manager, name=name, **_q(request, ('name',))))

@@ -30,7 +30,7 @@ measures the real detent map, and the product's power-off holding
 comes from the self-locking WORM (a geometry fact), never from a
 cogging claim.
 
-@consumers motors.motor_api (m2-rotation / m2-pull-out /
+@consumers motors.custom.motors_read (m2-rotation / m2-pull-out /
 m2-back-emf), motors.m2_lift_basis (the hoist duty drives this), tests
 in motors.m2_selftest
 """

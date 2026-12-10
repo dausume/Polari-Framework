@@ -39,7 +39,7 @@ Every number is a labelled prior or derived from rows; readings stay
 comfort readings ("consistently above your line"), never diagnosis.
 
 @consumers
-  - nutrition.weekreview_api (GET /api/mealplanning/review)
+  - solutions mealplan-run-week-review / -section (the page; the weekreview_api door was retired 2026-12-09)
   - nutrition.weekreview_seed (analyses / solutions / the page)
   - nutrition.weekreview_selftest
 @see AI-Notes/designs/HOUSEHOLD_APP_PAGES.md §3.6
@@ -442,6 +442,18 @@ def next_week_proposals(manager, plan=PLAN, household=HOUSEHOLD, week_start=None
                        '(10:00 prior); bulk buys only on a cadence whose 1st falls in the week; '
                        'the review event is the Sunday sit-down — accepting writes rows deduped '
                        'by name, so nothing is written twice'}
+
+
+def week_review_section(manager, section, plan=PLAN, household=HOUSEHOLD, week_start=None, today=None):
+    """One section of the review (the lines whose section matches) - what the review door's `?section=` answered,
+    moved here 2026-12-09 so the configured page reads it through an analysis (mealplan-week-review-section); the
+    door itself is retired."""
+    section = (section or '').strip()
+    if section not in SECTIONS:
+        return {'ok': False, 'error': 'unknown section "%s" - one of %s' % (section, ', '.join(SECTIONS))}
+    review = week_review(manager, plan=plan, household=household, week_start=week_start, today=today)
+    return {'ok': True, 'schema': 'week-review-section/1', 'section': section, 'weekStart': review['weekStart'],
+            'weekEnd': review['weekEnd'], 'lines': [l for l in review['lines'] if l['section'] == section]}
 
 
 def week_review(manager, plan=PLAN, household=HOUSEHOLD, week_start=None, today=None):

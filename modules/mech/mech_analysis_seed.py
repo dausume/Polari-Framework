@@ -75,6 +75,19 @@ _ANALYSES = [
      {'run': 'MechMotionRun name', 'csv': "CSV path ('' = the reference)", 'tol_mm': 'tolerance, default 0.1'}),
 ]
 
+_ANALYSES += [
+    # 2026-12-09: the /api/mech/parametric/* door's three operations, as rows (the door is retired)
+    ('mech-parametric-families', 'parametric_families',
+     'Every parametric part family with its customisation schema (compact-part recipes).', {}),
+    ('mech-parametric-preview', 'parametric_preview',
+     'The stateless preview of one compact-part recipe (<= 64 KiB); a bad recipe is refused with status 400.',
+     {'recipe': 'compact-part recipe object (polari.compact-part.v1, mm)', 'resolution': 'mesh resolution, default 24'}),
+    ('mech-parametric-generate', 'parametric_generate',
+     "Native FreeCAD for one recipe on the isle's CAD worker; refuses (http_status 503) when no worker is bound, 502 "
+     'when the worker answers something other than the plan it was sent.',
+     {'recipe': 'compact-part recipe object (polari.compact-part.v1, mm)'}),
+]
+
 SEED_MECH_ANALYSES = [_analysis(n, fn, d, p) for n, fn, d, p in _ANALYSES]
 
 

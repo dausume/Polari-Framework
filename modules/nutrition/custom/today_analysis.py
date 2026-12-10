@@ -30,7 +30,7 @@ Every number is a labelled prior or derived from rows; every result
 is renderable by api-structured-panel (scalars + lists of flat
 records; None instead of {}).
 
-@consumers nutrition.today_api, nutrition.today_seed (AnalysisDefinition
+@consumers solution mealplan-run-today-person-day, nutrition.today_seed (AnalysisDefinition
   'today-mark-done'), the no-code solutions 'today-mark-done-form' /
   'today-done-to-ledger'
 """

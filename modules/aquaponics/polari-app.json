@@ -107,7 +107,8 @@
       "pot_seed",
       "pot_system_seed",
       "vermicompost_seed",
-      "water_batch_seed"
+      "water_batch_seed",
+      "aquaponics_read_seed"
     ],
     "page": [
       "aquaponics_page"
@@ -129,7 +130,8 @@
       "system_selftest",
       "vermicompost_selftest",
       "water_batch_selftest",
-      "water_level_selftest"
+      "water_level_selftest",
+      "aquaponics_read_selftest"
     ],
     "custom": [
       "custom/pot_flow_analyses",
@@ -149,7 +151,21 @@
       "custom/soil_pulse",
       "custom/tower_flow",
       "custom/vermicompost_analysis",
-      "custom/water_level"
+      "custom/water_level",
+      "custom/atmosphere_read",
+      "custom/hydraulics_read",
+      "custom/light_field_read",
+      "custom/media_read",
+      "custom/plant_growth_normalized_read",
+      "custom/plant_growth_simplified_read",
+      "custom/plant_read",
+      "custom/pot_flow_read",
+      "custom/pot_read",
+      "custom/pot_system_read",
+      "custom/vermicompost_read",
+      "custom/water_batch_read",
+      "custom/water_level_read",
+      "custom/read_shim"
     ]
   },
   "classes": [
@@ -202,6 +218,12 @@
       [
         "SEED_POT_FLOW_VARIANTS",
         "SEED_POT_FLOW_SCENARIOS"
+      ]
+    ],
+    [
+      "aquaponics.pot_flow_analysis_seed",
+      [
+        "AQUAPONICS_SEED_PAIRS"
       ]
     ],
     [
@@ -392,7 +414,8 @@
     "vermicompost_selftest",
     "water_batch_selftest",
     "water_level_selftest",
-    "pot_flow_selftest"
+    "pot_flow_selftest",
+    "aquaponics_read_selftest"
   ],
   "security": {
     "profile": "web-app",

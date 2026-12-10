@@ -16,7 +16,7 @@ pinion's field buffer, and the working air gap — which is a
 DESIGNED NON-CONTACT relation, recorded as an interface with zero
 DOF removed rather than omitted (the gap is the machine).
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import json

@@ -84,8 +84,8 @@ _all = list(mech_seed_pairs())
 check('mech_seed_pairs carries the furniture pairs exactly once',
       sum(1 for c, _k, rows in _all if c == 'AnalysisDefinition'
           and any(r['name'] == 'mech-parametric-assembly' for r in rows)) == 1)
-check('mech_analysis_seed is untouched: still 9 analyses, none of them mech-parametric-assembly',
-      len(SEED_MECH_ANALYSES) == 9 and not any(a['name'] == 'mech-parametric-assembly' for a in SEED_MECH_ANALYSES))
+check('mech_analysis_seed is untouched: still 12 analyses (9 + the 3 mech-parametric-* door reads, 2026-12-09), none of them mech-parametric-assembly',
+      len(SEED_MECH_ANALYSES) == 12 and not any(a['name'] == 'mech-parametric-assembly' for a in SEED_MECH_ANALYSES))
 
 print('\n== families: panel and shelf-bracket (parametric_parts recipes) ==')
 schemas = {s['id']: s for s in pp.family_schemas()}

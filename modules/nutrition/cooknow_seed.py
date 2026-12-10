@@ -64,7 +64,11 @@ SEED_COOKNOW_TABLES = [
 
 SEED_COOKNOW_GRAPHS = []
 
-_SHEET = f'{_MP}/cooknow/{{object}}?template={TEMPLATE}'
+from nutrition.mealplan_read_seed import path as _read, read_solution  # noqa: E402
+
+# 2026-12-09: the page reads through solutions, not GET /api/mealplanning/cooknow/<person> or /speed-refinement
+_SHEET = _read('mealplan-run-cooknow-sheet', template=TEMPLATE, person='{object}')
+_SPEED = _read('mealplan-run-speed-refinement', person='{object}')
 
 SEED_COOKNOW_PAGE_DISPLAYS = [
     _page(
@@ -84,7 +88,7 @@ SEED_COOKNOW_PAGE_DISPLAYS = [
                 _sapi('cn-headline', 0, 6,
                       f'Cook now — {TEMPLATE} for {{object}} (attended / unattended / '
                       'wall-clock minutes; portion; ready-by)',
-                      _SHEET, hide='steps,ingredients,safetyLines,dishLines'),
+                      _SHEET, hide='steps,ingredients,safetyLines,dishLines,_analysis'),
                 _sapi('cn-safety', 1, 6, 'Safety words for the hazard steps (cited)',
                       _SHEET, pick='safetyLines'),
             ]),
@@ -123,12 +127,12 @@ SEED_COOKNOW_PAGE_DISPLAYS = [
                 _sapi('cn-speed', 1, 6,
                       'Speed factor suggestions — {object} (median of ≥ 3 observations; '
                       'never below the floor; a knob, never applied)',
-                      f'{_MP}/speed-refinement?person={{object}}', pick='proposals'),
+                      _SPEED, pick='proposals'),
             ]),
             _row(5, [
                 _sapi('cn-speed-questions', 0, 6,
                       'Faster than the safety floor allows? (questions, not verdicts)',
-                      f'{_MP}/speed-refinement?person={{object}}', pick='safetyQuestions'),
+                      _SPEED, pick='safetyQuestions'),
                 _etable('cn-recipe-steps', 1, 6, f'Recipe as written — {RECIPE}',
                         'cooknow-cooking-step', 'CookingStep', 'recipe_name', RECIPE),
             ]),
@@ -188,7 +192,15 @@ STEP_DONE_SOLUTION = _solution(
     '(dedupe by name); the factor suggestion stays a suggestion — said in words '
     '("Step 3 took 12 min; speed suggestion …").')
 
-SEED_COOKNOW_SOLUTIONS = [STEP_DONE_SOLUTION]
+SEED_COOKNOW_SOLUTIONS = [STEP_DONE_SOLUTION,
+                          read_solution('mealplan-run-cooknow-sheet', 'cooknow-sheet',
+                                        {'template': 'MealTemplate.name', 'person': 'PersonProfile.name',
+                                         'variation': '', 'event': 'CalendarEvent.name (optional)'},
+                                        'The cook sheet (the Cook now page).'),
+                          # over calendar_seed's existing mealplan-speed-refinement analysis (mlg-1)
+                          read_solution('mealplan-run-speed-refinement', 'mealplan-speed-refinement',
+                                        {'person': 'PersonProfile.name'},
+                                        'Speed-factor suggestions + safety questions (the Cook now page).')]
 
 #: none: an observation never applies a speed factor by itself.
 SEED_COOKNOW_TRIGGERS = []

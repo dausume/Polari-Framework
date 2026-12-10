@@ -19,7 +19,7 @@ state: a reluctance machine has NO UNPOWERED DETENT — de-energized
 it holds nothing, which the printer product (m1-5) must design
 around.
 
-@consumers motor_api (m1-sequence / m1-holding / m1-min-current),
+@consumers motors.custom.motors_read (m1-sequence / m1-holding / m1-min-current),
 m1_positioning (m1-5 drives commanded steps through here)
 """
 

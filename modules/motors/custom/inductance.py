@@ -34,7 +34,7 @@ is genuinely solved; the shape it is solved on is a fair schematic of
 the stated magnetic circuit, and a 2x error in L would not change
 this module's conclusion, which is a question of orders.
 
-@consumers motors.motor_api, motors.custom.local_route, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.custom.local_route, motors.motors_selftest
 """
 
 from magnetics.custom.magnet_analysis import _named

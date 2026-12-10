@@ -22,7 +22,6 @@ from polariNoCode import graph_builder as gb
 
 from nutrition.custom.cooknow_analysis import cook_sheet, step_done_proposal
 from nutrition import cooknow_seed as cs
-from nutrition.cooknow_api import CookNowAPI
 
 PASS, FAIL = '\033[0;32mPASS\033[0m', '\033[0;31mFAIL\033[0m'
 failures, passes = [], []
@@ -255,16 +254,18 @@ def main():
                          == e['componentProps']['inputs']['className'] for e in embeds))
     check('our tables are not defaults (the household page keeps the class defaults)',
           all(not t['is_default_table'] for t in tables.values()))
-    api = CookNowAPI(polServer=None, manager=None)
-    routes = {'/api/mealplanning/cooknow/{person}', '/api/mealplanning/speed-refinement'}
     panels = [i['componentProps']['inputs'] for p_ in pages for _r, i in _items(p_)
               if i['type'] != 'form' and i['componentProps']['componentName'] == 'api-structured-panel']
-    check('every api-structured-panel path is one our API registers (or the existing '
-          'speed-refinement route), with {object} = the person',
-          panels and all(x['path'].split('?')[0].replace('{object}', '{person}') in routes
-                         and '{object}' in x['path'] for x in panels)
-          and hasattr(api, 'on_get_sheet') and hasattr(api, 'on_post_step_done'),
-          str([x['path'] for x in panels]))
+    # 2026-12-09: the page reads through no-code rows (solutions over the read analyses), not the door's routes
+    from nutrition.mealplan_read_seed import panel_problems
+    panel_items = [i for p_ in pages for _r, i in _items(p_)
+                   if i['type'] != 'form' and i['componentProps']['componentName'] == 'api-structured-panel']
+    from nutrition.calendar_seed import SEED_MEALPLAN_ANALYSES   # speed refinement's analysis lives there (mlg-1)
+    probs = panel_problems(panel_items, cs.SEED_COOKNOW_SOLUTIONS,
+                           list(cs.SEED_COOKNOW_ANALYSES) + list(SEED_MEALPLAN_ANALYSES))
+    check('every api-structured-panel reads a seeded solution over a seeded, resolvable analysis, with '
+          '{object} = the person (no door)',
+          panels and not probs and all('{object}' in x['path'] for x in panels), str(probs))
     check('every structured panel picks or hides so nothing lands in the JSON expander',
           all(x['pick'] or x['hideKeys'] for x in panels))
     forms = [i for p_ in pages for _r, i in _items(p_) if i['type'] == 'form']

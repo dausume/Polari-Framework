@@ -40,7 +40,7 @@ runs each candidate insulation through the EXISTING winding model at
 its own build thickness and reports what happens to the window, the
 turns, and therefore the battery life.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 PROV = 'mag-24'

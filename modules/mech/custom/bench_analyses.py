@@ -3,7 +3,7 @@
 
 The Assembly Bench's operations as AnalysisCall entry points (`fn(manager, **params) -> dict`), seeded in
 mech_bench_seed and run through the generic /executeSolutionStepped door. They replace the custom
-/api/mech/assembly-bench/* doors (bench_api), which stay until the Bench UI has moved over:
+/api/mech/assembly-bench/* doors (bench_api, retired 2026-12-09 - custom/bench_client keeps the suite's door-shaped calls):
 
   door (bench_api)                       analysis                 solution
   GET  /parts                            mech-bench-parts         mech-run-bench-parts
@@ -22,8 +22,18 @@ generated catalog entries MechBenchGeneratedPart rows. Same payloads as the door
 from mech.custom import bench_rows
 from mech.custom.bench_catalog import Catalog, fixture_macro
 from mech.custom.bench_design import compile_design, process_plan
+from mech.custom import bench_store as store
 from mech.custom.bench_store import RevisionConflict
 from mech.custom.chassis.process import replay as _replay
+
+
+def save_design(catalog, design, revision, definitions=(), manager=None):
+    """Compile, plan and save through the store (honours POLARI_BENCH_STORE) - moved from the retired bench_api door
+    (2026-12-09); parametric_assembly.save_copy publishes generated copies with it."""
+    rows = compile_design(catalog, design)
+    process = process_plan(rows)
+    rev = store.save(design, rows, revision, definitions, manager=manager)
+    return {"revision": rev, "objects": rows, "process": process}
 
 
 def _refuse(exc, status=400):

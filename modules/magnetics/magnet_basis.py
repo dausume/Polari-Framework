@@ -21,7 +21,7 @@ Honesty spine:
   ('measured'|'vendor'|'literature-est'|'theoretical').
 
 @consumers polariServer seed_pairs, magnetics.custom.magnet_analysis,
-magnetics.magnet_api
+magnetics.custom.magnetics_read
 """
 # sap-2c INDEX (design §7): the classes live one-per-file under objects/magnet/;
 # this file re-exports them (imports keep working) and holds what they share.

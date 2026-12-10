@@ -32,7 +32,7 @@ part→body map is DATA on the coloring layers (it also existed as a
 buggy hard-coded table in clock-motor.component; this is the one
 copy now).
 
-@consumers motors.motor_api (/api/motors/clock-scene/{view}),
+@consumers motors.custom.motors_read (/api/motors/clock-scene/{view}),
 motors.motors_selftest, polariServer seed pass (upsert path, with
 seed_clock_views)
 """

@@ -33,7 +33,7 @@ in it. The distance-decay used here is a stated 1/r^3 dipole
 approximation and is labelled as such — it is the weakest link in
 this module and the honest fix is the mag-fv field solve.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import math

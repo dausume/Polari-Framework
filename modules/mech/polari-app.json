@@ -149,15 +149,6 @@
    "mech_motor_mount_basis",
    "mech_network_basis"
   ],
-  "api": [
-   "bench_api",
-   "category_api",
-   "implementation_api",
-   "parametric_api"
-  ],
-  "endpoints": [
-   "mech_endpoints"
-  ],
   "seed": [
    "mech_access_seed",
    "mech_analysis_seed",
@@ -681,7 +672,9 @@
    "custom/mech_gantry",
    "custom/mech_drivetrain",
    "custom/mech_network",
-   "custom/mech_network_sim"
+   "custom/mech_network_sim",
+   "custom/library_rows_client",
+   "custom/bench_client"
   ]
  },
  "classes": [
@@ -748,9 +741,6 @@
   "MechPartFamily",
   "MechPartInstance",
   "MechPartVariant",
-  "MechanicalCategoriesAPI",
-  "ParametricPartsAPI",
-  "PartImplementationsAPI",
   "RenderAggregationPolicy",
   "RenderAssessment",
   "RenderBenchmark",
@@ -1083,7 +1073,6 @@
    ]
   ]
  ],
- "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
  "seedPairs": "mech.mech_motion_seed:MECH_SEED_PAIRS",
  "pages": [
   "mech.mech_bench_page:SEED_MECH_BENCH_PAGE_DISPLAYS",

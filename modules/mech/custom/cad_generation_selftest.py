@@ -1,4 +1,5 @@
-"""Provider seam and HTTP generation controls; no worker/runtime changes."""
+"""Provider seam and generation controls (through the mech-parametric-generate analysis; the door was retired
+2026-12-09); no worker/runtime changes."""
 import base64
 import copy
 import hashlib
@@ -8,18 +9,21 @@ import unittest
 import zipfile
 from types import SimpleNamespace
 from unittest.mock import patch
-import falcon
-from falcon import testing
-from mech.mech_endpoints import construct_mech_endpoints
+from mech.custom.analyses import parametric_generate
 from .parametric_parts import family_schemas,canonical_json
 from .cad_generation import generation_plan,generate
+
+
+def _post(recipe):
+    """The retired POST /api/mech/parametric/generate, as the mech-parametric-generate analysis answers it."""
+    out=parametric_generate(recipe=recipe)
+    status=200 if out.get('ok') else out.get('http_status') or out.get('status')
+    return SimpleNamespace(status_code=status,json=out)
 
 
 class GenerationTests(unittest.TestCase):
     def setUp(self):
         self.recipe=family_schemas()[0]['default']
-        app=falcon.App();construct_mech_endpoints(SimpleNamespace(manager=None,falconServer=app))
-        self.client=testing.TestClient(app)
 
     def test_plans_reuse_compiled_cm_rows(self):
         for family in family_schemas():
@@ -42,12 +46,12 @@ class GenerationTests(unittest.TestCase):
 
     def test_missing_worker_and_invalid_recipe(self):
         with patch('mathshapes.cad_remote.remote_post',return_value={'ok':False,'error':'no worker'}) as remote:
-            response=self.client.simulate_post('/api/mech/parametric/generate',json={'recipe':self.recipe})
+            response=_post(self.recipe)
             self.assertEqual(response.status_code,503);self.assertEqual(response.json['error'],'no worker')
             self.assertEqual(remote.call_args.args[0],'/cad/generate')
             remote.reset_mock()
             self.recipe['units']='inch'
-            response=self.client.simulate_post('/api/mech/parametric/generate',json={'recipe':self.recipe})
+            response=_post(self.recipe)
             self.assertEqual(response.status_code,400);remote.assert_not_called()
 
     def test_artifact_identity_and_integrity(self):
@@ -67,7 +71,7 @@ class GenerationTests(unittest.TestCase):
                        {'verification':{'status':'passed'}},{'contentBase64':base64.b64encode(b'BREP').decode(),'sha256':hashlib.sha256(b'BREP').hexdigest()}]:
             bad=copy.deepcopy(reply);bad.update(change)
             with self.subTest(change=change),patch('mathshapes.cad_remote.remote_post',return_value=bad):
-                response=self.client.simulate_post('/api/mech/parametric/generate',json={'recipe':self.recipe})
+                response=_post(self.recipe)
                 self.assertEqual(response.status_code,502);self.assertFalse(response.json['ok'])
 
 

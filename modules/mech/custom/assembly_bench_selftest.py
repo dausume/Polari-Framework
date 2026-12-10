@@ -8,13 +8,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import falcon
-from falcon.testing import TestClient
-
-from mech.bench_api import AssemblyBenchAPI
+from mech.custom.bench_client import BASE, AnalysisClient
 from mech.custom.bench_catalog import Catalog, PARAMETERS, PRESETS
 
-BASE = "/api/mech/assembly-bench"
 SCREW = "printed-screw~10~2.4~6~14~0.32"
 INSERT = "printed-insert~10~2.4~6~14~0.32"
 
@@ -42,13 +38,13 @@ def rack():
 
 
 class AssemblyBenchTest(unittest.TestCase):
-    #: the manager the Bench runs with; bench_rows_selftest reruns this whole suite with a stub object tree and
-    #: POLARI_BENCH_STORE=rows to prove the row store answers exactly like the SQLite one
-    STORE_ENV = {'POLARI_BENCH_STORE': 'sqlite'}
+    #: answered by the mech-bench-* analyses over a stub object tree (the door, bench_api, was retired 2026-12-09);
+    #: the SQLite store's parity with rows is bench_rows_selftest's script parity + migration tests
+    STORE_ENV = {'POLARI_BENCH_STORE': 'rows'}
 
     @staticmethod
     def make_manager():
-        return None
+        return SimpleNamespace(objectTables={})
 
     def setUp(self):
         temp = TemporaryDirectory()
@@ -61,10 +57,8 @@ class AssemblyBenchTest(unittest.TestCase):
         )
         env.start()
         self.addCleanup(env.stop)
-        app = falcon.App()
         self.manager = self.make_manager()
-        AssemblyBenchAPI(SimpleNamespace(manager=self.manager, falconServer=app))
-        self.client = TestClient(app)
+        self.client = AnalysisClient(self.manager)
 
     def compile(self, body):
         return self.client.simulate_post(BASE + "/compile", json=body)

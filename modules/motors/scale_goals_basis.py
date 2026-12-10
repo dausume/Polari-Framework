@@ -23,7 +23,7 @@ The physics is the arc's own, reused not restated:
 Scale rows and goal rows are DATA (knobs); scoring weights are on
 the goal; the engine only derives, refuses, and suggests.
 
-@consumers motors.motor_api, motors.motors_selftest,
+@consumers motors.custom.motors_read, motors.motors_selftest,
 polariServer seed passes (via seed_scale_goals — the arch-1 upsert
 path, never the legacy insert-only list)
 """

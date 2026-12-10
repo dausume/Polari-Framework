@@ -36,7 +36,7 @@ only wins if the walls are thin relative to the wire, and at fine
 gauge they cannot be. The crossover is sharp and it is derived, not
 asserted — see groove_viability().
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import math

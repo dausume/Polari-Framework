@@ -123,19 +123,10 @@ def construct_nutrition_endpoints(polServer):
     from nutrition.mealplanning_api import MealPlanningAPI
     mealPlanningEndpoint = MealPlanningAPI(
         polServer=polServer, manager=manager)
-    # Night run 2026-09-03: the four view pages' own resources
-    # (Today / Shopping trip / Cook now / Weekly review). Each
-    # guards its routes; a missing one must not take the rest.
-    for _mod, _cls in (('nutrition.today_api', 'TodayAPI'),
-                       ('nutrition.shoptrip_api', 'ShoptripAPI'),
-                       ('nutrition.cooknow_api', 'CookNowAPI'),
-                       ('nutrition.weekreview_api', 'WeekReviewAPI')):
-        try:
-            _api_cls = getattr(__import__(_mod, fromlist=[_cls]), _cls)
-            _api_cls(polServer=polServer, manager=manager)
-        except Exception as _e:  # noqa: BLE001
-            print(f'[MealplanPages] {_cls} not registered: {_e}',
-                  flush=True)
+    # magnetics + motors doors (MagneticsAPI / MotorsAPI) retired 2026-12-10: every route is a <module>-run-read-*
+    # solution (custom/<module>_read); the frontend services read those (cea-3/4).
+    # The four view pages' own doors (TodayAPI / ShoptripAPI / CookNowAPI / WeekReviewAPI) were retired 2026-12-09
+    # (Dustin's go): the pages read solution:mealplan-run-* and their forms run their own solutions.
 
 
 def construct_plant_morphology_endpoints(polServer):
@@ -221,20 +212,6 @@ def construct_composition_endpoints(polServer):
     manager = polServer.manager
     from composition.composition_api import CompositionAPI
     compositionEndpoint = CompositionAPI(
-        polServer=polServer, manager=manager)
-
-
-def construct_magnetics_endpoints(polServer):
-    manager = polServer.manager
-    from magnetics.magnet_api import MagneticsAPI
-    magneticsEndpoint = MagneticsAPI(
-        polServer=polServer, manager=manager)
-
-
-def construct_motors_endpoints(polServer):
-    manager = polServer.manager
-    from motors.motor_api import MotorsAPI
-    motorsEndpoint = MotorsAPI(
         polServer=polServer, manager=manager)
 
 
@@ -505,18 +482,6 @@ def construct_suiteapps_endpoints(polServer):
     suiteAppsEndpoint = SuiteAppsAPI(polServer=polServer, manager=manager)
 
 
-def construct_mech_endpoints(polServer):
-    # mxc: parametric parts, implementation groups, categories and the Assembly Bench (/api/mech/*)
-    from mech.mech_endpoints import construct_mech_endpoints as construct
-    return construct(polServer)
-
-
-def construct_mechanical_endpoints(polServer):
-    # the Mechanical assembly app's read-only page doors (/api/mechanical/*)
-    from mechanical.mechanical_endpoints import construct_mechanical_endpoints as construct
-    return construct(polServer)
-
-
 def construct_uno_core_demo_endpoints(polServer):
     # ucd-2: GET /api/uno-core-demo/readiness
     manager = polServer.manager
@@ -639,8 +604,6 @@ MODULE_ENDPOINT_CONSTRUCTORS = {
     'hal': construct_hal_endpoints,
     'hwnocode': construct_hwnocode_endpoints,
     'uno_core_demo': construct_uno_core_demo_endpoints,
-    'mech': construct_mech_endpoints,
-    'mechanical': construct_mechanical_endpoints,
     'cicd': construct_cicd_endpoints,
     'printcam': construct_printcam_endpoints,
     'terms': construct_terms_endpoints,
@@ -670,8 +633,6 @@ MODULE_ENDPOINT_CONSTRUCTORS = {
     'waxsupply': construct_waxsupply_endpoints,
     'casting': construct_casting_endpoints,
     'composition': construct_composition_endpoints,
-    'magnetics': construct_magnetics_endpoints,
-    'motors': construct_motors_endpoints,
     'climate': construct_climate_endpoints,
     'meshassets': construct_meshassets_endpoints,
     'gears': construct_gears_endpoints,

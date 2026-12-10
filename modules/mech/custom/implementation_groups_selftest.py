@@ -111,12 +111,9 @@ class ImplementationGroupTests(unittest.TestCase):
         self.assertEqual(self.evaluate()['reproductions'][0]['status'],'not-established')
 
     def test_real_read_only_api_and_asset_integrity(self):
-        import falcon
-        from falcon import testing
-        from mech.implementation_api import PartImplementationsAPI
-        from types import SimpleNamespace
-        self.library();app=falcon.App();PartImplementationsAPI(polServer=SimpleNamespace(falconServer=app),manager=None)
-        client=testing.TestClient(app)
+        # the door (implementation_api) was retired 2026-12-09: the rows + mech-library-* analyses answer its contract
+        from mech.custom.library_rows_client import LibraryClient
+        self.library();client=LibraryClient()
         with patch.dict(os.environ,{'POLARI_PART_IMPLEMENTATIONS_DIR':str(self.root)}):
             response=client.simulate_get('/api/mech/implementations');self.assertEqual(response.status_code,200)
             node=response.json['groups'][0]['implementations'][0]
@@ -164,16 +161,13 @@ class ImplementationGroupTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.evaluate()
 
     def test_isolated_step_source_download_and_format(self):
-        from types import SimpleNamespace
-        import falcon
-        from falcon import testing
-        from mech.implementation_api import PartImplementationsAPI
+        from mech.custom.library_rows_client import LibraryClient
         raw=b'ISO-10303-21;\nHEADER;ENDSEC;DATA;ENDSEC;\nEND-ISO-10303-21;'
         (self.root/'source.step').write_bytes(raw)
         node=self.group['implementations'][0]
         node.update(asset=self.asset('source.step',format='STEP'),object_ref='whole-file',authorship='imported')
         self.group['relations']=[];self.group['comparisons']=[];self.library()
-        app=falcon.App();PartImplementationsAPI(polServer=SimpleNamespace(falconServer=app));client=testing.TestClient(app)
+        client=LibraryClient()   # door retired 2026-12-09
         with patch.dict(os.environ,{'POLARI_PART_IMPLEMENTATIONS_DIR':str(self.root)}):
             response=client.simulate_get('/api/mech/implementations/spacer-3-7-2/assets/manual')
             self.assertEqual(response.status_code,200)

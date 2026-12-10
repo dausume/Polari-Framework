@@ -2,7 +2,7 @@
 @module mech.mech_library_basis
 
 The parts library as object-tree rows (custom/library_rows), replacing the read-only doors /api/mech/part-categories
-(category_api) and /api/mech/implementations (implementation_api): the administrator-pinned packages are read and
+(category_api) and /api/mech/implementations (implementation_api) - both doors retired 2026-12-09: the administrator-pinned packages are read and
 validated by the same code as before (custom/mechanical_categories, custom/implementation_groups) and listed as rows.
 """
 from mech.objects.library.MechLibrarySource import MechLibrarySource

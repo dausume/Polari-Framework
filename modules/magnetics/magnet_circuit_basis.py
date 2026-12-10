@@ -16,7 +16,7 @@ never copied numbers; a missing row refuses by name.
 
 @consumers
   - magnetics.magnetic_netlist_seed (the generator/solver)
-  - magnetics.magnet_api (the knob surface)
+  - magnetics.custom.magnetics_read (the knob surface)
   - polariServer (registration + seed)
 """
 # sap-2c INDEX (design §7): the classes live one-per-file under objects/magnet_circuit/;

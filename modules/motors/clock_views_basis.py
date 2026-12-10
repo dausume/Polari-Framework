@@ -26,7 +26,7 @@ that does not — the mechanical TENSOR field over a part — ships as a
 NAMED GAP section, stating exactly what would wire it (fem_engine
 elasticity export), never silently absent.
 
-@consumers motors.motor_api, motors.motors_selftest,
+@consumers motors.custom.motors_read, motors.motors_selftest,
 polariServer seed passes (seed_clock_views — upsert path)
 """
 # sap-2c INDEX (design §7): the classes live one-per-file under objects/clock_views/;

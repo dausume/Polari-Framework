@@ -207,3 +207,50 @@ def freecad_compare(manager, run='', csv='', tol_mm=0.1):
         return compare_to_freecad(steps, csv or _REF_CSV, step_s=step_s, tol_mm=float(tol_mm))
     except (ValueError, OSError) as e:
         return {'ok': False, 'error': str(e), 'suggestion': {'knob': 'MechMotionCase.step_s / csv path'}}
+
+
+# ---- parametric parts (moved off the /api/mech/parametric/* door, retired 2026-12-09) ---------------------------------
+_RECIPE_LIMIT = 65536
+
+
+def _recipe(recipe):
+    """The door's body checks, kept: a recipe object of at most 64 KiB (as JSON text, as the door read it)."""
+    import json as _json
+    if isinstance(recipe, str):
+        if len(recipe.encode()) > _RECIPE_LIMIT:
+            raise ValueError('Recipe payload exceeds 64 KiB')
+        recipe = _json.loads(recipe)
+    if not isinstance(recipe, dict):
+        raise ValueError('Expected recipe')
+    if len(_json.dumps(recipe).encode()) > _RECIPE_LIMIT:
+        raise ValueError('Recipe payload exceeds 64 KiB')
+    return recipe
+
+
+def parametric_families(manager=None, **_):
+    """mech-parametric-families: every parametric family's customisation schema (GET /api/mech/parametric/families)."""
+    from mech.custom.parametric_parts import family_schemas
+    return dict(ok=True, families=family_schemas())
+
+
+def parametric_preview(manager=None, recipe=None, resolution=24, **_):
+    """mech-parametric-preview: the stateless preview of one recipe (POST /api/mech/parametric/preview); a bad
+    recipe is refused with status 400, as the door answered."""
+    from mech.custom.parametric_parts import preview
+    try:
+        return preview(_recipe(recipe), 24 if resolution in (None, '') else resolution)
+    except (ValueError, TypeError, KeyError) as exc:
+        return dict(ok=False, error=str(exc), status=400)
+
+
+def parametric_generate(manager=None, recipe=None, **_):
+    """mech-parametric-generate: native CAD for one recipe on the isle's CAD worker (POST /api/mech/parametric/generate).
+    Refusals keep the door's statuses: 400 bad recipe, 502 invalid worker output, 503 worker unavailable."""
+    from mech.custom.cad_generation import generate
+    try:
+        out = generate(_recipe(recipe))
+    except (ValueError, TypeError, KeyError) as exc:
+        return dict(ok=False, error=str(exc), status=400)
+    if not out.get('ok'):
+        out = dict(out, http_status=502 if out.get('status') == 'invalid-worker-output' else 503)
+    return out

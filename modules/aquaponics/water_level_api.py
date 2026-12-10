@@ -28,11 +28,9 @@ from objectTreeDecorators import treeObject, treeObjectInit
 from aquaponics.custom.water_level import water_level_trajectory
 
 
-def _not_found_or_bad(result):
-    error = str(result.get('error', ''))
-    return '404 Not Found' if error.startswith('no ') \
-        else '400 Bad Request'
-
+from aquaponics.custom import water_level_read as read
+from aquaponics.custom.water_level_read import _not_found_or_bad  # noqa: F401  (moved; importers keep the old path)
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
 
 class AquaponicsWaterLevelAPI(treeObject):
     """Plant-growth-sim phase 11 diagnostic endpoints."""
@@ -47,11 +45,4 @@ class AquaponicsWaterLevelAPI(treeObject):
                 suffix='water_level')
 
     def on_get_water_level(self, request, response, name):
-        params = request.params or {}
-        hours = float(params.get('hours', 48.0) or 48.0)
-        sample_hours = float(params.get('sampleHours', 1.0) or 1.0)
-        result = water_level_trajectory(
-            self.manager, name, hours=hours, sample_hours=sample_hours)
-        if not result.get('ok'):
-            response.status = _not_found_or_bad(result)
-        response.media = result
+        _answer(response, read.get_water_level(self.manager, name=name, **_q(request, ('name',))))

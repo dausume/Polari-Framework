@@ -32,7 +32,7 @@ flows read, a timekeeping QA gate, and the sell-ITERATIVELY loop
 (batch -> market session -> record -> adjust) that
 MarketSessionRecord already models.
 
-@consumers motors.motor_api (/api/motors/product-routes),
+@consumers motors.custom.motors_read (/api/motors/product-routes),
 motors.clock_views_basis (cost view section), motors.motors_selftest,
 polariServer seed pass (upsert, with ClockAssemblySeed)
 """

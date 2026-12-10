@@ -27,7 +27,7 @@ from mealoptions.workflow_basis import SEED_STEP_METHODS
 from nutrition.custom.today_analysis import (
     OBSERVED_LABEL, PLANNED_LABEL, mark_done_proposal, person_day,
 )
-from nutrition.today_api import run_mark_done
+from nutrition.custom.today_analysis import mark_done_proposal
 from nutrition.today_seed import (
     SEED_TODAY_ANALYSES, SEED_TODAY_PAGE_DISPLAYS, SEED_TODAY_SOLUTIONS,
     SEED_TODAY_TABLES, SEED_TODAY_TRIGGERS,
@@ -39,6 +39,51 @@ failures = []
 DAY = '2026-09-08'
 PERSON = 'demo-alex'
 
+
+
+# Moved from the retired today_api door (2026-12-09): the page's form runs the solution itself; this
+# harness runs the same seeded solution through the REAL engine, with the proposal alongside for the checks.
+SOLUTION_NAME = 'today-mark-done-form'
+
+
+def _solution_on_node(manager, name):
+    """The SolutionDefinition row's graph when seeded on this node,
+    else the in-tree seed (a fresh node before the upsert)."""
+    from polariNoCode.event_dispatcher import get_dispatcher
+    d = get_dispatcher(manager)
+    graph = d._solution(name) if d is not None else None
+    if graph is None:
+        import json
+        from nutrition.today_seed import SEED_TODAY_SOLUTIONS
+        for s in SEED_TODAY_SOLUTIONS:
+            if s['name'] == name:
+                graph = json.loads(s['definition'])
+    return graph
+
+
+def run_mark_done(manager, event_name, person, minutes_actual=None):
+    """The POST's work: the proposal (for the reader) + the solution run
+    through the REAL engine (the write). Never raises."""
+    proposal = mark_done_proposal(manager, event_name, person, minutes_actual)
+    if not proposal.get('ok'):
+        return {**proposal, 'executed': False, 'status': 'refused'}
+    graph = _solution_on_node(manager, SOLUTION_NAME)
+    if graph is None:
+        return {**proposal, 'executed': False, 'status': 'refused',
+                'error': f"SolutionDefinition '{SOLUTION_NAME}' is not on this node"}
+    from polariNoCode.graph_builder import execute
+    params = {'event': event_name, 'person': person,
+              'minutes_actual': minutes_actual if minutes_actual not in (None, '') else None}
+    try:
+        trace = execute(graph, manager=manager, params=params)
+    except Exception as e:  # the engine's own errors read as a verdict
+        return {**proposal, 'executed': False, 'status': 'failed',
+                'error': f'{type(e).__name__}: {e}'}
+    status = getattr(trace, 'status', '')
+    return {**proposal, 'executed': status == 'completed', 'status': status,
+            'executionId': getattr(trace, 'execution_id', ''),
+            'error': getattr(trace, 'error_summary', None) or None,
+            'solution': SOLUTION_NAME}
 
 def check(label, cond, extra=''):
     print(f'  [{PASS if cond else FAIL}] {label}' + (f'  ({extra})' if extra and not cond else ''))
@@ -266,10 +311,11 @@ def main():
                          == it['componentProps']['inputs']['className'] for it in embeds))
     panels = [it for it in items if it.get('type') == 'component'
               and it['componentProps']['componentName'] == 'api-structured-panel']
-    check('every api-structured-panel path is one my API registers',
-          panels and all(re.sub(r'\{[a-z_]+\}|\{object\}', '{X}',
-                                it['componentProps']['inputs']['path'].split('?')[0]) in routes
-                         for it in panels), str([it['componentProps']['inputs']['path'] for it in panels]))
+    # 2026-12-09: the page reads through no-code rows (a solution over the read analysis), not the door's route
+    from nutrition.mealplan_read_seed import panel_problems
+    probs = panel_problems(panels, SEED_TODAY_SOLUTIONS, SEED_TODAY_ANALYSES)
+    check('every api-structured-panel reads a seeded solution over a seeded, resolvable analysis (no door)',
+          panels and not probs, str(probs))
     forms = [it for it in items if it.get('type') == 'form']
     check('the Mark done form links MY solution and defaults person to {object}',
           forms and all(f['item']['linkedSolutionName'] in solutions for f in forms)

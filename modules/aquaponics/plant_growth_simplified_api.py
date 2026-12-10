@@ -36,6 +36,9 @@ from objectTreeDecorators import treeObject, treeObjectInit
 from aquaponics.custom.plant_growth_simplified import grow
 
 
+from aquaponics.custom import plant_growth_simplified_read as read
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
+
 class AquaponicsPlantGrowthSimplifiedAPI(treeObject):
     """Simplified/aggregate growth endpoints."""
 
@@ -52,34 +55,7 @@ class AquaponicsPlantGrowthSimplifiedAPI(treeObject):
                 suffix='interactions')
 
     def on_post_grow(self, request, response, name):
-        try:
-            body = json.load(request.bounded_stream) \
-                if request.content_length else {}
-        except Exception as e:
-            response.status = '400 Bad Request'
-            response.media = {'ok': False,
-                              'error': f'bad JSON payload: {e}'}
-            return
-        result = grow(
-            self.manager, name,
-            days=float(body.get('days', 60.0) or 60.0),
-            dt_days=float(body.get('dtDays', 1.0) or 1.0),
-            supply_factor=float(body.get('supplyFactor', 1.0) or 1.0),
-            supply_factor_by_part=body.get('supplyFactorByPart') or {},
-            count=int(body.get('count', 1) or 1))
-        if not result.get('ok'):
-            response.status = '404 Not Found'
-        response.media = result
+        _answer(response, read.post_grow(self.manager, name=name, payload=request.bounded_stream.read()))
 
     def on_get_interactions(self, request, response, name):
-        days = float((request.params or {}).get('days', 60.0) or 60.0)
-        # A nominal unconstrained run (supply_factor defaults to 1.0),
-        # so interactions reflect the fully-grown proportions.
-        result = grow(self.manager, name, days=days)
-        if not result.get('ok'):
-            response.status = '404 Not Found'
-            response.media = result
-            return
-        response.media = {'ok': True, 'plant': name,
-                          'perPart': result['perPart'],
-                          'interactions': result['interactions']}
+        _answer(response, read.get_interactions(self.manager, name=name, **_q(request, ('name',))))

@@ -18,7 +18,7 @@ The part-coloring layers take the M2 part→body map, which is the
 reuse story again: four of the six mapped parts are M1's, and the
 bodies they color are the same bodies motor-m1-viz colors.
 
-@consumers motors.m2_views_seed (scene_json per view), motor_api via
+@consumers motors.m2_views_seed (scene_json per view), motors_read via
 clock_scene_payload, polariServer seed pass (seed_m2_scene)
 """
 

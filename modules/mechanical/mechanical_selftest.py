@@ -22,14 +22,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import falcon
-from falcon.testing import TestClient
-
-from mech.bench_api import AssemblyBenchAPI
 from mech.custom.assembly_bench_selftest import rack
 from moduleService import manifests
 
-from mechanical.mechanical_api import BASE, PIECES, MechanicalAppAPI, manifest
+from mechanical.custom.app_client import BASE, AppClient
+from mechanical.custom.app_rows import PIECES, manifest
 from mechanical.mechanical_page import SEED_MECHANICAL_PAGE_DISPLAYS
 
 
@@ -65,11 +62,6 @@ class ManifestTest(unittest.TestCase):
 
 
 class PageTest(unittest.TestCase):
-    def setUp(self):
-        app = falcon.App()
-        MechanicalAppAPI(SimpleNamespace(manager=None, falconServer=app))
-        self.router = app._router
-
     def test_no_table_reads_a_custom_door(self):
         # Every table reads a row class through the generic CRUDE door (Dustin's rule: rows + no-code pages, no
         # custom API). The old /api/mechanical/* doors stay registered (RoundTripTest) until they are ruled out.
@@ -110,11 +102,11 @@ class PageTest(unittest.TestCase):
 
 class RoundTripTest(unittest.TestCase):
     """One design saved through the Bench's own PUT, read back through this app's doors."""
-    STORE_ENV = {'POLARI_BENCH_STORE': 'sqlite'}
+    STORE_ENV = {'POLARI_BENCH_STORE': 'rows'}       # the doors were retired 2026-12-09: rows + the analyses
 
     @staticmethod
     def make_manager():
-        return None
+        return SimpleNamespace(objectTables={})
 
     def setUp(self):
         temp = TemporaryDirectory()
@@ -123,11 +115,7 @@ class RoundTripTest(unittest.TestCase):
                          POLARI_MECHANICAL_LIBRARY_DIR='', **self.STORE_ENV)
         env.start()
         self.addCleanup(env.stop)
-        app = falcon.App()
-        server = SimpleNamespace(manager=self.make_manager(), falconServer=app)
-        AssemblyBenchAPI(server)
-        MechanicalAppAPI(server)
-        self.client = TestClient(app)
+        self.client = AppClient(self.make_manager())
 
     def save(self, body):
         out = self.client.simulate_put('/api/mech/assembly-bench/designs/' + body['id'],

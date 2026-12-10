@@ -35,6 +35,9 @@ from aquaponics.custom.vermicompost_analysis import (
 )
 
 
+from aquaponics.custom import vermicompost_read as read
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
+
 class AquaponicsCompostAPI(treeObject):
     """aqp-7 vermicompost endpoints."""
 
@@ -56,91 +59,15 @@ class AquaponicsCompostAPI(treeObject):
                 '/api/aquaponics/compost-loops/{name}/enriched-water',
                 self, suffix='enriched')
 
-    def _loop(self, name):
-        table = (self.manager.objectTables or {}).get(
-            'CompostLoopDefinition', {})
-        rows = table.values() if isinstance(table, dict) else table
-        for row in rows:
-            if getattr(row, 'name', '') == name:
-                return row
-        return None
 
     def on_get_release(self, request, response, name):
-        result = steady_release(self.manager, name)
-        if not result.get('ok'):
-            response.status = '404 Not Found'
-        response.media = result
+        _answer(response, read.get_release(self.manager, name=name, **_q(request, ('name',))))
 
     def on_post_simulate(self, request, response, name):
-        try:
-            body = json.load(request.bounded_stream) \
-                if request.content_length else {}
-        except Exception as e:
-            response.status = '400 Bad Request'
-            response.media = {'ok': False,
-                              'error': f'bad JSON payload: {e}'}
-            return
-        loop = self._loop(name)
-        if loop is None:
-            response.status = '404 Not Found'
-            response.media = {'ok': False,
-                              'error': f"no CompostLoopDefinition "
-                                       f"named '{name}'"}
-            return
-        mode = body.get('mode') or getattr(loop, 'mode', '') or None
-        hours = float(body.get('hours', 24.0) or 24.0)
-        flow = getattr(loop, 'assumed_flow_l_per_hr', None)
-        result = simulate_enrichment(
-            self.manager, getattr(loop, 'bin_name', ''), mode=mode,
-            hours=hours,
-            flow_l_per_hr=float(flow) if flow is not None else None)
-        if not result.get('ok'):
-            response.status = '400 Bad Request'
-            response.media = result
-            return
-        # Persist a compact snapshot for the scoring bridge.
-        nitrogen = (result['cycleAveragedMgPerL'].get('nitrate-n', 0.0)
-                    + result['cycleAveragedMgPerL'].get('ammonium-n',
-                                                        0.0))
-        snapshot = {
-            'mode': result['mode'],
-            'totalLeachedMg': round(
-                sum(result['cumulativeLeachedMg'].values()), 4),
-            'nitrogenUpliftMgPerL': round(nitrogen, 4),
-            'phosphorusUpliftMgPerL':
-                result['cycleAveragedMgPerL'].get('phosphorus-p', 0.0),
-            'pulsePeakNMgPerL':
-                result['pulsePeakMgPerL'].get('nitrate-n', 0.0)}
-        loop.enrichment_result_json = json.dumps(snapshot)
-        try:
-            self.manager.db.saveInstanceInDB(loop)
-        except Exception:
-            pass   # in-memory managers / selftests have no db
-        result['persistedSnapshot'] = snapshot
-        response.media = result
+        _answer(response, read.post_simulate(self.manager, name=name, payload=request.bounded_stream.read()))
 
     def on_get_compare(self, request, response, name):
-        loop = self._loop(name)
-        if loop is None:
-            response.status = '404 Not Found'
-            response.media = {'ok': False,
-                              'error': f"no CompostLoopDefinition "
-                                       f"named '{name}'"}
-            return
-        hours = float((request.params or {}).get('hours', 24.0) or 24.0)
-        flow = getattr(loop, 'assumed_flow_l_per_hr', None)
-        result = compare_modes(
-            self.manager, getattr(loop, 'bin_name', ''), hours=hours,
-            flow_l_per_hr=float(flow) if flow is not None else None)
-        if not result.get('ok'):
-            response.status = '400 Bad Request'
-        response.media = result
+        _answer(response, read.get_compare(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_enriched(self, request, response, name):
-        hours = float((request.params or {}).get('hours', 24.0) or 24.0)
-        result = enriched_water_profile(self.manager, name, hours=hours)
-        if not result.get('ok'):
-            response.status = '404 Not Found' \
-                if 'no CompostLoop' in str(result.get('error', '')) \
-                else '400 Bad Request'
-        response.media = result
+        _answer(response, read.get_enriched(self.manager, name=name, **_q(request, ('name',))))

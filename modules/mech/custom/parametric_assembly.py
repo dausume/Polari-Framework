@@ -124,7 +124,7 @@ class ParametricAssembly:
 
     def save_copy(self, manager, design_id):
         """Publish the generator's immutable parts and features with the new Bench snapshot."""
-        from mech.bench_api import save_design
+        from mech.custom.bench_analyses import save_design
 
         catalog = Catalog(manager)
         self.register(catalog)

@@ -4152,6 +4152,29 @@ class polariServer(treeObject):
                               flush=True)
             except Exception as e:
                 print(f'[MclSolutionSeed] failed: {e}', flush=True)
+        # cea-3..5 (2026-12-10): the door reads (magnetics / motors / aquaponics *-read-* analyses + *-run-read-*
+        # solutions) converge too - a read's declared params ARE its solution graph's inputs, so a param added later
+        # (clock-sim's ?alternating=) never reached a live node through the insert-only pass (found by the frontend
+        # regression, scripts/test-door-retirement.ts).
+        if only_classes is None or {'AnalysisDefinition', 'SolutionDefinition'} & set(only_classes):
+            for _pkg, _mod, _a, _s in (('magnetics', 'magnetics.magnetics_read_seed', 'SEED_MAGNETICS_READ_ANALYSES', 'SEED_MAGNETICS_READ_SOLUTIONS'),
+                                       ('motors', 'motors.motors_read_seed', 'SEED_MOTORS_READ_ANALYSES', 'SEED_MOTORS_READ_SOLUTIONS'),
+                                       ('aquaponics', 'aquaponics.aquaponics_read_seed', 'SEED_AQUAPONICS_READ_ANALYSES', 'SEED_AQUAPONICS_READ_SOLUTIONS')):
+                if not _feature_available(_pkg):
+                    continue
+                try:
+                    import importlib as _il
+                    from moduleService.seed_upsert import upsert_seed_pairs
+                    from polariNoCode.analysis_calls import AnalysisDefinition as _AD
+                    _m = _il.import_module(_mod)
+                    for r in upsert_seed_pairs(self.manager, [('AnalysisDefinition', _AD, getattr(_m, _a)),
+                                                              ('SolutionDefinition', SolutionDefinition, getattr(_m, _s))],
+                                               tag='DoorReadSeed'):
+                        if r.get('inserted') or r.get('updated'):
+                            print(f'[DoorReadSeed] {_pkg} {r.get("class")}: +{len(r.get("inserted", []))} '
+                                  f'~{len(r.get("updated", []))}', flush=True)
+                except Exception as e:  # one module's reads never block another's
+                    print(f'[DoorReadSeed] {_pkg} failed: {e}', flush=True)
         # JsonSeeds: the module data convention — every admitted module's
         # initialData/*.json (moduleService.json_seeds) converges into the
         # live tables through the upsert path, so a fresh clone boots with

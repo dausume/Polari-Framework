@@ -35,7 +35,7 @@ printer's axis duty — and if not, WHICH knob moves it. The knobs
 are QUANTIFIED live (bio-steel stator via material override, gear
 reduction ratio derived from the shortfall), never hand-waved.
 
-@consumers motors.motor_api, motors.m1_views_seed (sections),
+@consumers motors.custom.motors_read, motors.m1_views_seed (sections),
 polariServer seed pass (seed_m1_axis)
 """
 # sap-2c INDEX (design §7): the classes live one-per-file under objects/m1_positioning/;

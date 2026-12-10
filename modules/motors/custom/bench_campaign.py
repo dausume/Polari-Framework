@@ -22,7 +22,7 @@ every entry states
 An engine that cannot predict refuses inside its entry; the
 campaign never silently shortens.
 
-@consumers motors.motor_api (/api/motors/bench-campaign),
+@consumers motors.custom.motors_read (/api/motors/bench-campaign),
 motors.clock_views_basis (motion-view section), motors.motors_selftest
 """
 
@@ -172,7 +172,7 @@ def bench_campaign(manager, design_name=PRODUCT):
         'whether the co-energy torque model predicts the real '
         'step threshold — the sim\'s own validity check',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + CONTROL,
+         'api': 'solution motors-run-read-verify-record, design_name=' + CONTROL,
          'kind': 'measured'},
         'within 2x of prediction (the model carries low-mu '
         'caveats; ratios survive better than absolutes)', pred))
@@ -196,7 +196,7 @@ def bench_campaign(manager, design_name=PRODUCT):
         'the PRODUCT itself: does the whole assembly keep time — '
         'a passing measured run is what earns made-and-measured',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + CONTROL,
+         'api': 'solution motors-run-read-verify-record, design_name=' + CONTROL,
          'kind': 'measured',
          'qaGate': 'qa-timekeeping-24h'},
         '<= 2 s error per 24 h (86400 pulses, <= 2 missed)', pred))
@@ -294,7 +294,7 @@ def m1_bench_campaign(manager, design_name=M1):
         'the number the positioning duty verdict (m1-5) divides '
         'by',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M1,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M1,
          'kind': 'measured'},
         'within 2x of prediction (ratios survive the low-mu '
         'caveat better than absolutes)', pred_h))
@@ -329,7 +329,7 @@ def m1_bench_campaign(manager, design_name=M1):
         '(-60 deg, the no-detent failure) is unmistakable on a '
         'protractor',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M1,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M1,
          'kind': 'measured',
          'qaGate': 'qa-positioning-100-steps'},
         'each landed angle within 2 deg of n x 30; cumulative '
@@ -354,7 +354,7 @@ def m1_bench_campaign(manager, design_name=M1):
         'model allows; a much larger one indicts the castings\' '
         'arcs, not the physics.',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M1,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M1,
          'kind': 'measured'},
         'lost motion within 1 deg of the predicted band; '
         'repeatable over 5 reversals',
@@ -394,7 +394,7 @@ def m1_bench_campaign(manager, design_name=M1):
         'geopolymer — the first thermal FACT in the motor stack, '
         'measured where no model exists',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M1,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M1,
          'kind': 'measured'},
         'rise <= 40 K at rated duty (enamel class prior, NAMED) '
         '— above it, duty cycle becomes a design row', pred_t))
@@ -441,7 +441,7 @@ def m2_bench_campaign(manager, design_name=M2):
         'which no model can predict because the model builds six '
         'identical coils',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M2,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M2,
          'kind': 'measured',
          'qaGate': 'qa-phase-resistance-six'},
         'each phase within 10% of prediction; spread across the '
@@ -472,7 +472,7 @@ def m2_bench_campaign(manager, design_name=M2):
         'prior is wrong or the magnetiser did not take, and the '
         'B_r entry below separates those two.',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M2,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M2,
          'kind': 'measured',
          'qaGate': 'qa-back-emf-spin'},
         'within 2x of prediction (ratios survive the lumped-model '
@@ -503,7 +503,7 @@ def m2_bench_campaign(manager, design_name=M2):
         'It also sets the floor on smooth running — and it is '
         'NOT what holds the crucible up, which is the worm.',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M2,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M2,
          'kind': 'measured'},
         'record the map whatever it is; a peak above 10% of the '
         'predicted running torque means slotting matters and the '
@@ -538,7 +538,7 @@ def m2_bench_campaign(manager, design_name=M2):
         'weak magnet from a failed magnetisation, which the '
         'assembled k_e cannot',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M2,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M2,
          'kind': 'measured'},
         'within the 0.2-0.4 T class band for sintered '
         'hexaferrite; below it, the sinter or the powder is the '
@@ -565,7 +565,7 @@ def m2_bench_campaign(manager, design_name=M2):
         'slow down, it falls out of step and drops the load. The '
         'measurement is a step change, not a curve.',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M2,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M2,
          'kind': 'measured'},
         'within 2x of prediction, and the LOSS OF SYNC must be '
         'abrupt — a gradual droop would mean the machine is not '
@@ -600,7 +600,7 @@ def m2_bench_campaign(manager, design_name=M2):
         'remanence with temperature and comes back weaker, so a '
         'hot hoist is a hoist that lifts less next time',
         {'row': 'MotorVerificationRun',
-         'api': 'POST /api/motors/verify/' + M2,
+         'api': 'solution motors-run-read-verify-record, design_name=' + M2,
          'kind': 'measured'},
         'coil rise <= 40 K (enamel class prior, NAMED); ring '
         'temperature well under the ferrite Curie margin — above '

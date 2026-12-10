@@ -49,7 +49,7 @@ THE ROLES, and why each exists:
   static-structural  holds position and takes load without moving:
                   the ONE role that does not need fatigue data.
 
-@consumers motors.motor_api, motors.custom.motor_fatigue,
+@consumers motors.custom.motors_read, motors.custom.motor_fatigue,
            motors.motors_selftest
 """
 

@@ -25,7 +25,7 @@ What is new is only what M2 itself brings:
 - the LIFT proof (m2-5): the rung's product, a crucible off the
   floor and held there with the power off.
 
-@consumers motors.motor_api (imports register the sources),
+@consumers motors.custom.motors_read (imports register the sources),
 motors.m2_selftest, polariServer seed pass (seed_m2_views)
 """
 
@@ -75,7 +75,7 @@ M2_SECTION_SOURCES = {
 }
 
 # One dispatch table for every view row — M2 sources register into
-# clock_views' table at import, exactly as M1's do (motor_api
+# clock_views' table at import, exactly as M1's do (motors_read
 # imports this module, so registration precedes payload assembly).
 SECTION_SOURCES.update(M2_SECTION_SOURCES)
 

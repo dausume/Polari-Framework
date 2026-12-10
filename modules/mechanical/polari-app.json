@@ -70,12 +70,6 @@
   "basis": [
    "mechanical_app_basis"
   ],
-  "api": [
-   "mechanical_api"
-  ],
-  "endpoints": [
-   "mechanical_endpoints"
-  ],
   "page": [
    "mechanical_page"
   ],
@@ -85,7 +79,9 @@
   ],
   "custom": [
    "custom/design_checks",
-   "custom/app_engine"
+   "custom/app_engine",
+   "custom/app_rows",
+   "custom/app_client"
   ],
   "seed": [
    "mechanical_seed"
@@ -124,7 +120,6 @@
    ]
   ]
  ],
- "endpoints": "mechanical.mechanical_endpoints:construct_mechanical_endpoints",
  "seedPairs": "mechanical.mechanical_seed:MECHANICAL_SEED_PAIRS",
  "pages": [
   "mechanical.mechanical_page:SEED_MECHANICAL_PAGE_DISPLAYS"

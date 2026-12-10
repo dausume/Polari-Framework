@@ -67,9 +67,6 @@
       "motor_parts_basis",
       "scale_goals_basis"
     ],
-    "api": [
-      "motor_api"
-    ],
     "seed": [
       "clock_assembly_seed",
       "m1_composition_seed",
@@ -86,7 +83,8 @@
       "product_routes_seed",
       "stepper_seed",
       "motor_card_seed",
-      "motor_catalog_data"
+      "motor_catalog_data",
+      "motors_read_seed"
     ],
     "page": [
       "motors_page"
@@ -98,7 +96,8 @@
       "motor_stress_core_selftest",
       "stepper_selftest",
       "stepper_driver_selftest",
-      "stepper_envelope_selftest"
+      "stepper_envelope_selftest",
+      "motors_read_selftest"
     ],
     "custom": [
       "custom/bench_campaign",
@@ -125,7 +124,8 @@
       "custom/stepper_dynamics",
       "custom/stepper_driver",
       "custom/stepper_envelope",
-      "custom/motor_card"
+      "custom/motor_card",
+      "custom/motors_read"
     ]
   },
   "classes": [
@@ -141,7 +141,6 @@
     "MotorKindDefinition",
     "MotorPartDefinition",
     "MotorVerificationRun",
-    "MotorsAPI",
     "PhaseBindingDefinition",
     "PrinterAxisRequirement"
   ],
@@ -235,7 +234,6 @@
       ]
     ]
   ],
-  "endpoints": "polariApiServer.module_endpoints:construct_motors_endpoints",
   "seedPairs": "motors.stepper_seed:MOTORS_SEED_PAIRS",
   "pages": [
     "motors.motors_page:SEED_MOTOR_PAGE_DISPLAYS"
@@ -250,7 +248,8 @@
     "stepper_selftest",
     "stepper_driver_selftest",
     "stepper_envelope_selftest",
-    "motor_card_selftest"
+    "motor_card_selftest",
+    "motors_read_selftest"
   ],
   "security": {
     "profile": "web-app",

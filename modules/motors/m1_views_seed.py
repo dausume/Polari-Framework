@@ -24,7 +24,7 @@ Sections that today refuse (composition splice before m1-4, the
 proof before m1-5) refuse BY NAME in the payload — the M0 rule
 that a discipline view never silently drops a panel.
 
-@consumers motors.motor_api (imports register the sources),
+@consumers motors.custom.motors_read (imports register the sources),
 motors.m1_selftest, polariServer seed pass (seed_m1_views)
 """
 
@@ -152,7 +152,7 @@ M1_SECTION_SOURCES = {
 }
 
 # One dispatch table for every view row — M1 sources register into
-# clock_views' table at import (motor_api imports this module, so
+# clock_views' table at import (motors_read imports this module, so
 # registration precedes any payload assembly).
 SECTION_SOURCES.update(M1_SECTION_SOURCES)
 

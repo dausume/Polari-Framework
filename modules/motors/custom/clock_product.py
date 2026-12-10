@@ -36,7 +36,7 @@ equation row. Where an analysis is absent (module gated off) the
 section reports its own absence rather than the product looking
 complete.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 from magnetics.custom.magnet_analysis import _named, _rows

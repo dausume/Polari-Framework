@@ -46,7 +46,7 @@ Marker positions DERIVE: derived_marker_positions() computes the
 scene markers from the same shape parameters, retiring the
 "seeded approximations" honesty note in m1_scene.
 
-@consumers motors.motor_api (/api/motors/m1-relations),
+@consumers motors.custom.motors_read (/api/motors/m1-relations),
 motors.m1_scene_seed (marker positions), polariServer seed pass
 (seed_m1_relations), selftest_m1
 """
