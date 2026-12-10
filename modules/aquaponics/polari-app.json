@@ -205,6 +205,12 @@
       ]
     ],
     [
+      "aquaponics.pot_flow_analysis_seed",
+      [
+        "AQUAPONICS_SEED_PAIRS"
+      ]
+    ],
+    [
       "aquaponics.pot_seed",
       [
         "SEED_POTS",
