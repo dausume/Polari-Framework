@@ -24,6 +24,8 @@ prior. Result dicts are flat (scalars + lists of flat records) so the
 structured panel renders them without a JSON expander.
 """
 
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import datetime as _dt
 import json
 from datetime import timedelta
@@ -174,6 +176,7 @@ def _bought_lot(manager, household, food, trip, location, window_days):
     return None
 
 
+@read_only
 def trip_checklist(manager, plan=DEFAULT_PLAN, location=None, event=None,
                    household='', today=None, bought_window_days=BOUGHT_WINDOW_DAYS):
     plan = plan or DEFAULT_PLAN

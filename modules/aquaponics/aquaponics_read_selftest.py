@@ -114,6 +114,14 @@ check('the door moves http_status onto the response and answers the read\'s payl
       and dict(resp.media, http_status=want['http_status']) == want, f'{resp.status} {resp.media} {want}')
 
 
+from moduleService.door_reads import read_only_problems as _rop
+from polariNoCode.analysis_calls import read_only_solution as _ros
+_p = _rop(SEED_AQUAPONICS_READ_ANALYSES)
+check('no read declared read_only can reach a write (static, transitive scan)', not _p, str(_p))
+_m = types.SimpleNamespace(objectTables={'AnalysisDefinition': {a['name']: types.SimpleNamespace(**a) for a in SEED_AQUAPONICS_READ_ANALYSES}})
+_leased = sorted(s['name'] for s in SEED_AQUAPONICS_READ_SOLUTIONS if not _ros(_m, json.loads(s['definition'])))
+check('exactly the writers keep the single-writer lease; every other read runs lease-free', _leased == ['aquaponics-run-read-plant-growth-normalized-post-advance', 'aquaponics-run-read-pot-flow-post-bench', 'aquaponics-run-read-pot-system-get-impact', 'aquaponics-run-read-pot-system-post-impact', 'aquaponics-run-read-vermicompost-post-simulate'], str(_leased))
+
 from moduleService.door_reads import undeclared as _undeclared
 _u = _undeclared(SEED_AQUAPONICS_READ_ANALYSES)
 check('every query key a read takes is a declared param, and an omitted input reads as absent (not None)', not _u, str(_u))

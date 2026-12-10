@@ -21,6 +21,8 @@ Downloads re-validate the whole package (and the pinned hash) at download time, 
   categories_view(manager) / implementations_view(manager)   the doors' payloads rebuilt from rows (the parity
                                                               selftest requires them equal to the doors' answers)
 """
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import base64
 import datetime
 import json
@@ -188,6 +190,7 @@ def refresh_library(manager, **_):
 
 # ---- downloads ---------------------------------------------------------------------------------------------------
 
+@read_only
 def library_definition(manager, category='', definition='', **_):
     """mech-library-definition: one pinned math definition as JSON text (whole package re-validated first)."""
     from mech.custom.mechanical_categories import definition_asset
@@ -204,6 +207,7 @@ def library_definition(manager, category='', definition='', **_):
         return {'ok': False, 'status': 503, 'error': 'Mechanical definition failed validation.'}
 
 
+@read_only
 def library_asset(manager, group='', implementation='', **_):
     """mech-library-asset: one pinned native CAD asset (FreeCAD or STEP), base64, hash re-checked at download."""
     from mech.custom.implementation_groups import _id, load_library

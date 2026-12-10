@@ -123,6 +123,14 @@ from polariApiServer import module_endpoints as _me
 check('the /api/magnetics door is retired (2026-12-10): no magnet_api module, no endpoint constructor',
       importlib.util.find_spec('magnetics.magnet_api') is None and 'magnetics' not in _me.MODULE_ENDPOINT_CONSTRUCTORS)
 
+from moduleService.door_reads import read_only_problems as _rop
+from polariNoCode.analysis_calls import read_only_solution as _ros
+_p = _rop(SEED_MAGNETICS_READ_ANALYSES)
+check('no read declared read_only can reach a write (static, transitive scan)', not _p, str(_p))
+_m = types.SimpleNamespace(objectTables={'AnalysisDefinition': {a['name']: types.SimpleNamespace(**a) for a in SEED_MAGNETICS_READ_ANALYSES}})
+_leased = sorted(s['name'] for s in SEED_MAGNETICS_READ_SOLUTIONS if not _ros(_m, json.loads(s['definition'])))
+check('exactly the writers keep the single-writer lease; every other read runs lease-free', _leased == [], str(_leased))
+
 from moduleService.door_reads import undeclared as _undeclared
 _u = _undeclared(SEED_MAGNETICS_READ_ANALYSES)
 check('every query key a read takes is a declared param, and an omitted input reads as absent (not None)', not _u, str(_u))

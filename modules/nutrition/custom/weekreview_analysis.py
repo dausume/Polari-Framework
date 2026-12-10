@@ -45,6 +45,8 @@ comfort readings ("consistently above your line"), never diagnosis.
 @see AI-Notes/designs/HOUSEHOLD_APP_PAGES.md §3.6
 """
 
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 
@@ -444,6 +446,7 @@ def next_week_proposals(manager, plan=PLAN, household=HOUSEHOLD, week_start=None
                        'by name, so nothing is written twice'}
 
 
+@read_only
 def week_review_section(manager, section, plan=PLAN, household=HOUSEHOLD, week_start=None, today=None):
     """One section of the review (the lines whose section matches) - what the review door's `?section=` answered,
     moved here 2026-12-09 so the configured page reads it through an analysis (mealplan-week-review-section); the
@@ -456,6 +459,7 @@ def week_review_section(manager, section, plan=PLAN, household=HOUSEHOLD, week_s
             'weekEnd': review['weekEnd'], 'lines': [l for l in review['lines'] if l['section'] == section]}
 
 
+@read_only
 def week_review(manager, plan=PLAN, household=HOUSEHOLD, week_start=None, today=None):
     """The Sunday review, flat: headline scalars + lines + proposals + honesty."""
     plan_row = _plan_row(manager, plan)

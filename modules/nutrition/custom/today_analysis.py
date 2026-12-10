@@ -35,6 +35,8 @@ records; None instead of {}).
   'today-done-to-ledger'
 """
 
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import json
 from datetime import date, datetime, timedelta
 
@@ -173,6 +175,7 @@ def _line(manager, person, ev, now):
             'isPast': bool(e and now and e < now)}
 
 
+@read_only
 def person_day(manager, person, day=None, now=None):
     """The person's day, in time order, as flat records."""
     the_day = _day_of(day) or date.today()

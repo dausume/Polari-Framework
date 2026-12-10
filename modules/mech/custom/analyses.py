@@ -18,6 +18,8 @@ name.
 
 @consumers mech.mech_analysis_seed (SEED_MECH_ANALYSES), SolutionExecutionEngine
 """
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import json
 import os
 
@@ -227,12 +229,14 @@ def _recipe(recipe):
     return recipe
 
 
+@read_only
 def parametric_families(manager=None, **_):
     """mech-parametric-families: every parametric family's customisation schema (GET /api/mech/parametric/families)."""
     from mech.custom.parametric_parts import family_schemas
     return dict(ok=True, families=family_schemas())
 
 
+@read_only
 def parametric_preview(manager=None, recipe=None, resolution=24, **_):
     """mech-parametric-preview: the stateless preview of one recipe (POST /api/mech/parametric/preview); a bad
     recipe is refused with status 400, as the door answered."""
@@ -243,6 +247,7 @@ def parametric_preview(manager=None, recipe=None, resolution=24, **_):
         return dict(ok=False, error=str(exc), status=400)
 
 
+@read_only
 def parametric_generate(manager=None, recipe=None, **_):
     """mech-parametric-generate: native CAD for one recipe on the isle's CAD worker (POST /api/mech/parametric/generate).
     Refusals keep the door's statuses: 400 bad recipe, 502 invalid worker output, 503 worker unavailable."""

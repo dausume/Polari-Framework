@@ -53,10 +53,49 @@ def resolve_callable(ref):
     return fn
 
 
-def call_analysis(manager, analysis, params=None):
-    """Run an analysis by AnalysisDefinition NAME (a row) or by a bare
-    'module:function' ref. Returns the analysis dict with provenance
-    stamped under `_analysis`."""
+def read_only(fn):
+    """Declare an analysis callable READ-ONLY (Dustin 2026-12-10): it reads the object tree and writes nothing - no
+    row created, changed or saved. The declaration lives in CODE, on the function, so no row edit can unlock it.
+    A top-level solution that only calls read-only analyses runs WITHOUT the single-writer lease
+    (`read_only_solution`) - the same as the GET doors these reads replace, which never took it; everything else
+    keeps directive 4's one-mutator policy."""
+    fn.polari_read_only = True
+    return fn
+
+
+def is_read_only(fn):
+    return bool(getattr(fn, 'polari_read_only', False))
+
+
+#: the only node kinds a lease-free read may contain - no state writes (StateChangeCommit), no events, no nesting
+READ_ONLY_NODE_KINDS = ('DirectInvocation', 'AnalysisCall', 'ReturnValue')
+
+
+def read_only_solution(manager, solution_data):
+    """True when this solution graph is a pure read: only READ_ONLY_NODE_KINDS nodes, and every AnalysisCall resolves
+    (exactly as call_analysis will resolve it) to a callable declared `read_only`. Anything unresolvable, disabled
+    or unknown answers False - the run then takes the lease as before."""
+    if manager is None or not isinstance(solution_data, dict):
+        return False
+    states = solution_data.get('stateInstances') or []
+    if not states:
+        return False
+    try:
+        for st in states:
+            kind = st.get('stateClass')
+            if kind not in READ_ONLY_NODE_KINDS:
+                return False
+            if kind == 'AnalysisCall':
+                analysis = (st.get('boundObjectFieldValues') or {}).get('analysis')
+                if not is_read_only(analysis_callable(manager, analysis)[0]):
+                    return False
+    except Exception:                                   # noqa: BLE001 - doubt means the lease
+        return False
+    return True
+
+
+def analysis_callable(manager, analysis):
+    """(fn, ref, row) for an AnalysisDefinition NAME (a row) or a bare 'module:function' ref."""
     ref = str(analysis or '')
     row = None
     for inst in ((getattr(manager, 'objectTables', {}) or {})
@@ -71,7 +110,14 @@ def call_analysis(manager, analysis, params=None):
     elif ':' not in ref:
         raise ValueError(f"analysis '{analysis}' is neither an AnalysisDefinition "
                          f"row nor a 'module:function' ref")
-    fn = resolve_callable(ref)
+    return resolve_callable(ref), ref, row
+
+
+def call_analysis(manager, analysis, params=None):
+    """Run an analysis by AnalysisDefinition NAME (a row) or by a bare
+    'module:function' ref. Returns the analysis dict with provenance
+    stamped under `_analysis`."""
+    fn, ref, row = analysis_callable(manager, analysis)
     result = fn(manager, **(params or {}))
     if isinstance(result, dict):
         result = dict(result)

@@ -42,6 +42,8 @@ nutrition.custom.logistics_analysis, which re-exports everything here.
   - household.household_selftest
 """
 
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import json
 from datetime import date, datetime, timedelta
 from statistics import median
@@ -227,6 +229,7 @@ def safety_check(manager, person, method_name):
             'hazards': hazards, 'reasons': reasons}
 
 
+@read_only
 def refine_speed_factors(manager, person=None, min_observations=3):
     """DurationObservation → proposed PersonSkill speed factors
     (median of ≥ 3 vs the method's base minutes); never below the

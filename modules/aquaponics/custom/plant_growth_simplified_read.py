@@ -58,3 +58,6 @@ def get_interactions(manager, name='', **params):
 # a solution passes an omitted input as None; the door never sent the key (moduleService.door_reads)
 from moduleService.door_reads import absent_none  # noqa: E402
 absent_none(globals())
+# read-only declarations: these reads run without the single-writer lease; none of them writes
+from moduleService.door_reads import mark_read_only  # noqa: E402
+mark_read_only(globals(), writes=())

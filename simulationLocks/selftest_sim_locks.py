@@ -51,6 +51,20 @@ class GeneratedThing(treeObject):
         self.name = name
 
 
+from polariNoCode.analysis_calls import AnalysisDefinition, read_only  # noqa: E402
+
+
+@read_only
+def probe_read(manager, **params):
+    """A declared read-only analysis (Dustin 2026-12-10: pure reads run without the lease)."""
+    return {'ok': True, 'read': params.get('x', '')}
+
+
+def probe_write(manager, **params):
+    """An undeclared analysis - a writer as far as the gate knows."""
+    return {'ok': True}
+
+
 def _mgr():
     return SimpleNamespace(objectTables={}, idList=[], db=None,
                            dynamicClasses={}, objectTyping=[])
@@ -249,6 +263,44 @@ if __name__ == '__main__':
     with simulation_gate(stub, 'model', 'unit-test') as slot:
         check('stub manager (no idList) passes ungated, honestly '
               'flagged', slot['ok'] and 'ungated' in slot)
+
+    print('\nread-only solutions (Dustin 2026-12-10)')
+    import json as _json
+    from polariNoCode import graph_builder as gb
+    from polariNoCode.SolutionExecutionEngine import SolutionExecutionEngine
+    from polariNoCode.analysis_calls import read_only_solution
+    ro_mgr = _mgr()
+    for nm, ref in (('probe-read', 'simulationLocks.selftest_sim_locks:probe_read'),
+                    ('probe-write', 'simulationLocks.selftest_sim_locks:probe_write')):
+        AnalysisDefinition(name=nm, callable_ref=ref, manager=ro_mgr)
+    holder = request_run_slot(ro_mgr, 'scale', 'long-writer')     # a writer holds the lease throughout
+    check('a writer holds the lease', holder['ok'] and lease_status(ro_mgr)['status'] == 'held')
+
+    def graph(name, analysis, extra=()):
+        return gb.solution(name, gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
+                           gb.node('Call', 'AnalysisCall', {'analysis': analysis, 'params': {'x': gb.var_src('x')},
+                                                            'resultVariable': 'result'}, outs=[['Return']]),
+                           *extra, gb.ret('Return', 'result'))
+    read_g, write_g = graph('read-sol', 'probe-read'), graph('write-sol', 'probe-write')
+    extra_g = graph('read-plus', 'probe-read', extra=(gb.node('Set', 'VariableAssignment', {}, outs=[]),))
+    check('read_only_solution: only DirectInvocation/AnalysisCall/ReturnValue over read_only callables',
+          read_only_solution(ro_mgr, read_g) and not read_only_solution(ro_mgr, write_g)
+          and not read_only_solution(ro_mgr, extra_g) and not read_only_solution(ro_mgr, {}))
+    before = len(queue_list(ro_mgr))
+    eng = SolutionExecutionEngine(ro_mgr)
+    t_read = eng.execute(read_g, {'x': 'hello'}).to_dict()
+    got = (t_read.get('finalReturnValue') or t_read.get('result')
+           or (t_read.get('displaySummary') or {}).get('finalReturnValue'))
+    check('a pure read runs while the lease is held, and adds no queue entry',
+          t_read.get('status') == 'completed' and len(queue_list(ro_mgr)) == before,
+          str({k: t_read.get(k) for k in ('status', 'errorSummary')}))
+    t_write = eng.execute(write_g, {'x': 'w'}).to_dict()
+    t_extra = eng.execute(extra_g, {'x': 'e'}).to_dict()
+    check('a solution calling an undeclared analysis still queues behind the writer (directive 4 kept)',
+          t_write.get('status') == 'errored' and 'single-writer' in str(t_write.get('errorSummary')))
+    check('a read with any other node kind still queues', t_extra.get('status') == 'errored'
+          and 'single-writer' in str(t_extra.get('errorSummary')))
+    finish_run_slot(ro_mgr, holder['runContext'])
 
     total, green = len(_results), sum(_results)
     print(f'\n{green}/{total} checks green')

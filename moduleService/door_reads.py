@@ -111,3 +111,84 @@ def undeclared(analysis_rows):
         if miss:
             out[a['name']] = miss
     return out
+
+
+# ---- read-only declarations (Dustin 2026-12-10: pure reads run without the single-writer lease) ----
+
+#: text that marks a persistence call; a call passing manager= to a class / unresolved name counts as constructing a row
+WRITE_MARKS = ('saveInstanceInDB', 'deleteInstanceInDB', 'addNewInstance', 'seed_upsert', 'upsert_seed', '_persist(',
+               'save_copy', 'executeSolution', '.save(', 'insert_row', 'commit()')
+def _reach(fn, seen, depth=0):
+    import ast, importlib, inspect, sys, textwrap, types
+    key = (getattr(fn, '__module__', ''), getattr(fn, '__qualname__', repr(fn)))
+    if key in seen: return seen[key]
+    seen[key] = []
+    try:
+        src = textwrap.dedent(inspect.getsource(inspect.unwrap(fn)))
+    except (OSError, TypeError):
+        return []
+    hits = [m for m in WRITE_MARKS if m in src]
+    out = [(key, h) for h in hits]
+    if depth < 6:
+        mod = sys.modules.get(fn.__module__)
+        g = dict(vars(mod)) if mod else {}
+        tree = ast.parse(src)
+        # local imports inside the function
+        for n in ast.walk(tree):
+            if isinstance(n, ast.ImportFrom) and n.module:
+                try:
+                    m = importlib.import_module(n.module)
+                    for a in n.names: g[a.asname or a.name] = getattr(m, a.name, None)
+                except Exception: pass
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call):
+                f = n.func
+                tgt = None
+                if isinstance(f, ast.Name): tgt = g.get(f.id)
+                elif isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
+                    base = g.get(f.value.id)
+                    if isinstance(base, types.ModuleType): tgt = getattr(base, f.attr, None)
+                if any(k.arg == 'manager' for k in n.keywords) and not inspect.isfunction(tgt) \
+                        and not inspect.ismethod(tgt) and not isinstance(f, ast.Attribute):
+                    out.append((key, 'constructs a row: ' + ast.unparse(f)))
+                if inspect.isfunction(tgt) and (tgt.__module__ or '').split('.')[0] in ('motors', 'magnetics', 'aquaponics', 'materialsScience', 'mech', 'polariNoCode', 'moduleService', 'scoring'):
+                    out += _reach(tgt, seen, depth + 1)
+    seen[key] = out
+    return out
+
+
+def reachable_writes(fn):
+    """Static, transitive (framework code, depth 6): the persistence calls `fn` can reach, as 'module.fn: mark'.
+    A check on a read-only DECLARATION, not the source of one - it cannot see every dynamic path, so a module
+    names its writers explicitly (mark_read_only's `writes`) and this must agree."""
+    return sorted({'%s.%s: %s' % (k[0], k[1], h) for k, h in _reach(fn, {})})
+
+
+def mark_read_only(namespace, writes=()):
+    """Declare every public read in `namespace` (a *_read module's globals()) read_only, except the named `writes`
+    (which keep the single-writer lease). Run after absent_none."""
+    from polariNoCode.analysis_calls import read_only
+    mod = namespace.get('__name__')
+    unknown = set(writes) - set(namespace)
+    if unknown:
+        raise ValueError('mark_read_only: no such read(s) %s in %s' % (sorted(unknown), mod))
+    for name, fn in list(namespace.items()):
+        if name.startswith('_') or name in writes or not inspect.isfunction(fn) or fn.__module__ != mod:
+            continue
+        read_only(fn)
+
+
+def read_only_problems(analysis_rows):
+    """{analysis name: problem} - a read declared read_only that can reach a write, or a write not declared
+    (neither read_only nor reaching a write is fine: it simply keeps the lease)."""
+    import importlib
+    from polariNoCode.analysis_calls import is_read_only
+    out = {}
+    for a in analysis_rows:
+        mod, fn = a['callable_ref'].split(':')
+        f = getattr(importlib.import_module(mod), fn)
+        if is_read_only(f):
+            w = reachable_writes(f)
+            if w:
+                out[a['name']] = 'declared read_only but reaches a write: %s' % w[:3]
+    return out

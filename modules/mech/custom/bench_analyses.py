@@ -19,6 +19,8 @@ Every operation reads and writes the object tree (custom/bench_rows): designs ar
 generated catalog entries MechBenchGeneratedPart rows. Same payloads as the doors plus `ok`; a refusal is
 `{ok: False, error, status}` with the status the door would have answered (400 invalid, 404 unknown, 409 stale).
 """
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 from mech.custom import bench_rows
 from mech.custom.bench_catalog import Catalog, fixture_macro
 from mech.custom.bench_design import compile_design, process_plan
@@ -48,11 +50,13 @@ def _catalog(manager, extra=()):
     return catalog
 
 
+@read_only
 def bench_parts(manager, **_):
     catalog = _catalog(manager)
     return {'ok': True, 'parts': [catalog.summary(k) for k in catalog.parts]}
 
 
+@read_only
 def bench_inspect(manager, part='', fixtures=None, **_):
     try:
         drafts = fixtures or []
@@ -64,6 +68,7 @@ def bench_inspect(manager, part='', fixtures=None, **_):
         return _refuse(exc)
 
 
+@read_only
 def bench_cad(manager, part='', **_):
     try:
         return {'ok': True, 'filename': part + '.FCMacro', 'content_type': 'text/plain', 'text': fixture_macro(part)}
@@ -71,6 +76,7 @@ def bench_cad(manager, part='', **_):
         return _refuse(exc)
 
 
+@read_only
 def bench_fixture(manager, params=None, **_):
     try:
         if not isinstance(params, dict):
@@ -94,6 +100,7 @@ def _named(manager, design, design_name):
     return saved['design'], saved['objects']
 
 
+@read_only
 def bench_compile(manager, design=None, objects=None, design_name='', **_):
     """Compile a design, or - given the `objects` a saved design compiled to - plan those exactly as stored (what
     the door's GET /designs/{key} returned beside the snapshot). cpc-2: `design_name` plans a saved design as stored."""
@@ -108,6 +115,7 @@ def bench_compile(manager, design=None, objects=None, design_name='', **_):
         return _refuse(exc)
 
 
+@read_only
 def bench_replay(manager, design=None, design_name='', **_):
     """cpc-2: `design_name` replays a saved design (its stored body)."""
     try:
