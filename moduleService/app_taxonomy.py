@@ -85,6 +85,8 @@ DEFAULTS = {
     'shelving': ('polari', ['making-mechanics'], ['shelving', 'furniture', 'cubby', 'load', 'cost']),
     # engineered_items: one real thing, its discipline facets as a tree (arc eit)
     'engineered_items': ('polari', ['making-mechanics'], ['item', 'facets', 'cross-discipline', 'coverage']),
+    # material_standards: standards limiting which materials may be used where, with dated, sourced editions (arc msd)
+    'material_standards': ('polari', ['making-mechanics'], ['materials', 'standards', 'food-contact', 'compliance']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),

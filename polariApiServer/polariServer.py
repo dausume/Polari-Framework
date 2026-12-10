@@ -275,6 +275,15 @@ from materialsScience.physics_interface_seed import physics_seed_pairs
 from materialsScience.material_notes import MaterialNote
 # orl-feed (D-orl-16): MaterialFeedstock, a core material in one prepared form (the names modules use for it)
 from materialsScience.material_feedstocks import MaterialFeedstock
+# orl tiers (D-orl-24): element sourcing tiers (localizable / pseudo-abundant / too-rare-to-use)
+from materialsScience.element_sourcing import ElementSourcingTier
+from materialsScience.element_sourcing_seed import SEED_ELEMENT_TIERS
+# orl-card (D-orl-25): element availability metrics + the localizability scorecard knob and analyses
+from materialsScience.element_availability import ElementAvailabilityMetric, LocalizabilityWeights
+from materialsScience.localizability_scorecard_seed import scorecard_seed_pairs
+# mfr-1 (D-mfr-1..5): material family tree - family rows, lineage rows, read-only analyses
+from materialsScience.material_families import MaterialLineage
+from materialsScience.material_families_seed import SEED_FAMILY_MATERIALS, family_seed_pairs
 # mpe-2: FieldResultSet, a field result (VTU + manifest) for the viewers (SIM_VISUALIZATION_CONTRACT.md)
 from materialsScience.field_results import FieldResultSet
 # mpe-9 study import: SolenoidActuatorSimState (circuit + thermal per step; motion is MechMotionSimState on the same
@@ -293,6 +302,8 @@ from simulations.design_space_point import DesignSpacePoint
 from simulations.design_space_rows import design_space_seed_pairs
 from materialsScience.material_notes_seed import SEED_MATERIAL_NOTES
 from materialsScience.material_feedstocks_seed import SEED_MATERIAL_FEEDSTOCKS
+# orl-gear: food-equipment gear shortlist (feedstocks + notes; core rows come from mech material_gears)
+from materialsScience.gear_materials_seed import SEED_GEAR_FEEDSTOCKS, SEED_GEAR_NOTES
 # Standard material families (sol-gel / geopolymer / alumina / CNT /
 # N-doped CNT) as coherent identities + piecemeal scale rows, with
 # executable levels backed by configured FEM/DFT models (msci-20).
@@ -954,7 +965,7 @@ class polariServer(treeObject):
             FormulationSearchDefinition, FormulationSearchRun,
             FormulationCandidateResult,
             EngineModelTemplate, FEMModelDefinition, DFTModelDefinition,
-            PhysicsInterface, MaterialNote, MaterialFeedstock, FieldResultSet,
+            PhysicsInterface, MaterialNote, MaterialFeedstock, ElementSourcingTier, ElementAvailabilityMetric, LocalizabilityWeights, MaterialLineage, FieldResultSet,
             SolenoidActuatorSimState,
             SolenoidStudyPart,
             SolenoidAssemblyFrame,
@@ -2676,7 +2687,7 @@ class polariServer(treeObject):
             ('MaterialsScienceMaterial', MaterialsScienceMaterial,
              SEED_MS_MATERIALS + SEED_STANDARD_MATERIALS
              + SEED_POT_MATERIALS + SEED_DIELECTRIC_MATERIALS
-             + SEED_BIO_ALLOY_MATERIALS),
+             + SEED_BIO_ALLOY_MATERIALS + SEED_FAMILY_MATERIALS),
             ('MaterialScaleDefinition', MaterialScaleDefinition,
              SEED_MS_SCALE_DEFINITIONS
              + SEED_STANDARD_SCALE_DEFINITIONS
@@ -3569,9 +3580,15 @@ class polariServer(treeObject):
             # mpe-17: LimitStateSurface (empty: rows come from the analysis) + the solenoid limit-state analysis
             *design_space_seed_pairs(),
             # orl-0: notes on core materials (by material name).
-            ('MaterialNote', MaterialNote, SEED_MATERIAL_NOTES),
+            ('MaterialNote', MaterialNote, SEED_MATERIAL_NOTES + SEED_GEAR_NOTES),
             # orl-feed: feedstocks of core materials (by material name; aliases = the module names)
-            ('MaterialFeedstock', MaterialFeedstock, SEED_MATERIAL_FEEDSTOCKS),
+            ('MaterialFeedstock', MaterialFeedstock, SEED_MATERIAL_FEEDSTOCKS + SEED_GEAR_FEEDSTOCKS),
+            # orl tiers (D-orl-24): the ruled element sourcing tiers
+            ('ElementSourcingTier', ElementSourcingTier, SEED_ELEMENT_TIERS),
+            # orl-card: the material localizability scorecard (metrics, knob, read-only analyses)
+            *scorecard_seed_pairs(),
+            # mfr-1: the material family tree (after the core materials above)
+            *family_seed_pairs(),
             # Topology orchestration (top-1): machines + targets
             # before the definition; the definition before the
             # instances; instances before assignments/edges/
@@ -3638,6 +3655,7 @@ class polariServer(treeObject):
           + (list(SHOPPROFILES_SEED_PAIRS or []) if _module_enabled('shopprofiles') else []) \
           + (list(SHELVING_SEED_PAIRS or []) if _module_enabled('shelving') else []) \
           + (list(ENGINEERED_ITEMS_SEED_PAIRS or []) if _module_enabled('engineered_items') else []) \
+          + (list(MATERIAL_STANDARDS_SEED_PAIRS or []) if _module_enabled('material_standards') else []) \
           + (list(AQUAPONICS_SEED_PAIRS or []) if _module_enabled('aquaponics') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),

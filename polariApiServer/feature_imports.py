@@ -855,6 +855,15 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('engineered_items.engineered_items_seed', ('ENGINEERED_ITEMS_SEED_PAIRS',)),
     )),
+    # material_standards (arc msd, Dustin 2026-12-10 "a materials use standards dedicated module"): standards that limit
+    # which materials may be used where, with dated, sourced editions; read-only checks a part's material against them
+    ('material_standards', (
+        ('material_standards.material_standards_basis', (
+            'MaterialUseStandard', 'MaterialUseStandardEdition', 'MaterialUseContext', 'MaterialUseRequirement',
+            'MaterialUseEvidence', 'MaterialUseAssignment', 'MATERIAL_STANDARDS_CLASSES',
+        )),
+        ('material_standards.material_standards_seed', ('MATERIAL_STANDARDS_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (

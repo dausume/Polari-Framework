@@ -45,6 +45,8 @@ FEATURE_MODULES = frozenset({
     'shelving',
     # engineered_items (arc eit, 2026-12-08): one item, discipline facets as a tree over other modules' rows
     'engineered_items',
+    # material_standards (arc msd, 2026-12-10): material-use standards, dated editions, checks against parts
+    'material_standards',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',
