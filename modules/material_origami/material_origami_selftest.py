@@ -104,6 +104,15 @@ check('twist tab has no strength data: unknown, not a pass', tw['strength']['ver
 p = joint_options(None, 'plywood', '', 18, 'plywood', demand_kN=3.0)
 tie = next(u for u in p['usable'] if u['joint'] == 'joint-plywood-tie')
 check('18 mm plywood TIE at 3 kN: low 6.36 kN >= 6 kN passes', tie['strength']['verdict'] == 'passes', tie['strength'])
+print('== through the solution graph (blank params as a live solution passes them) ==')
+from polariNoCode import graph_builder as _gb
+_mgr = SimpleNamespace(idList=[], objectTables={'AnalysisDefinition': {a['name']: SimpleNamespace(**a) for a in SEED_MOR_ANALYSES}})
+_sol = next(s for s in SEED_MOR_SOLUTIONS if s['name'] == 'mor-run-fold-check')
+_ret = _gb.execute(json.loads(_sol['definition']), manager=_mgr, params={'material_key': 'steel-dc01', 'temper': 'annealed',
+                                                                        'thickness_mm': 2.0, 'fold_width_mm': 300}).final_return_value
+check('solution with route / lever / pattern not given: hand force still checked (2 mm steel fails), defaults listed',
+      _ret['checks']['hand_force']['verdict'] == 'fails' and set(_ret['assumed_defaults']) == {'line_pattern', 'route', 'lever_m'},
+      _ret.get('checks', {}).get('hand_force'))
 b = basis_register()
 check('basis register: every row listed, one excluded', len(b['rows']) == len(based) and b['excluded'] == 1, b['excluded'])
 

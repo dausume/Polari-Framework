@@ -126,6 +126,11 @@ def _pattern_rules(pattern, actual):
 def fold_check(manager=None, material_key='', temper='', thickness_mm=None, inside_radius_mm=None,
                line_pattern='line-plain', fold_width_mm=None, bridge_fraction=None, route='hand', lever_m=0.5,
                pattern_params=None):
+    # a solution passes '' / None for params it was not given: restore the defaults (a blank route must not skip the
+    # hand-force check), and say which were assumed
+    assumed = [k for k, v in (('line_pattern', line_pattern), ('route', route), ('lever_m', lever_m)) if v in (None, '')]
+    line_pattern, route = line_pattern or 'line-plain', route or 'hand'
+    lever_m = 0.5 if lever_m in (None, '') else lever_m
     t = _num(thickness_mm)
     if not material_key or t is None or t <= 0:
         return dict(ok=False, error='material_key and a positive thickness_mm are required')
@@ -172,7 +177,7 @@ def fold_check(manager=None, material_key='', temper='', thickness_mm=None, insi
                 max_hand_thickness_mm=round(tmax, 2), bridge_fraction=phi, flow_stress_MPa=sigma, source=ssrc,
                 model='plastic hinge [I]; machine route (with jig) remains available (D-plw-12)')
     verdict = _worst([c['verdict'] for c in checks.values()])
-    return dict(ok=True, verdict=verdict, material_key=material_key, temper=temper, thickness_mm=t,
+    return dict(ok=True, verdict=verdict, material_key=material_key, temper=temper, thickness_mm=t, assumed_defaults=assumed,
                 line_pattern=line_pattern, route=route, checks=checks)
 
 

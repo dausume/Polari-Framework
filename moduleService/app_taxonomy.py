@@ -89,6 +89,8 @@ DEFAULTS = {
     'material_standards': ('polari', ['making-mechanics'], ['materials', 'standards', 'food-contact', 'compliance']),
     # material_origami: cut-and-fold sheets, fold-line patterns, joint types with their basis; fold / joint checks (arc mor)
     'material_origami': ('polari', ['making-mechanics'], ['materials', 'sheet-metal', 'plywood', 'folding', 'joining', 'origami']),
+    # mech_screw: threads, lead / ball screws, nuts and their expired-patent mechanisms; screw-axis checks (arc msr)
+    'mech_screw': ('polari', ['making-mechanics'], ['mechanical', 'threads', 'lead-screw', 'ball-screw', 'gantry']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),

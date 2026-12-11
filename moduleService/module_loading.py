@@ -49,6 +49,8 @@ FEATURE_MODULES = frozenset({
     'material_standards',
     # material_origami (arc mor, 2026-12-10): cut-and-fold sheets, fold-line patterns, joint types, each with its basis
     'material_origami',
+    # mech_screw (arc msr, 2026-12-10): threads, lead / ball screws, nuts, screw-axis checks
+    'mech_screw',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',

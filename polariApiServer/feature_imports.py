@@ -876,6 +876,15 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
     )),
+    # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
+    # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
+    ('mech_screw', (
+        ('mech_screw.mech_screw_basis', (
+            'MechThreadForm', 'MechThreadSize', 'MechScrewShaft', 'MechScrewNut', 'MechScrewNutMechanism',
+            'MechScrewEndFixity', 'MechScrewPartRating', 'MECH_SCREW_CLASSES',
+        )),
+        ('mech_screw.mech_screw_seed', ('MECH_SCREW_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (
