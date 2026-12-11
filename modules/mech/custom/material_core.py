@@ -374,7 +374,8 @@ def core_seed_rows(options):
             out['MaterialSection'] = [r for r in out['MaterialSection'] if r['name'] != srow['name']] + [srow]
             out['MaterialPropertyValue'] = [v for v in out['MaterialPropertyValue'] if v['section_name'] != srow['name']]
     from mech.custom.material_gears import gear_new_materials     # orl-gear: the food-equipment gear shortlist
-    for m in NEW_MATERIALS + printing_new_materials() + gear_new_materials():
+    from mech.custom.material_woods import wood_new_materials     # bpc-3: clear-wood species for veneer plies
+    for m in NEW_MATERIALS + printing_new_materials() + gear_new_materials() + wood_new_materials():
         out['MaterialsScienceMaterial'].append(dict(
             name=m['name'], display_name=m['display_name'], description=m['description'], material_kind=m['kind'],
             category=m['category'], tags_json=json.dumps(sorted(m['tags'])), aliases_json=json.dumps(m['aliases']), provenance_id=PROV))

@@ -273,9 +273,68 @@ check('maturity lab: published boards, none made here', all(p['maturity'] == 'la
 check('seed pairs carry the refinement rows', {'RefinementPhysics', 'RefinementProcess', 'RefinementImplementation'}
       <= {c for c, _cls, _rows in PLANT_COMPOSITES_SEED_PAIRS})
 
+print('== bpc-3: classical laminate theory estimate ==')
+from mech.custom.material_core_selftest import M as CORE  # noqa: E402
+from plant_composites.custom.clt import abd, effective, layup_clt, q_matrix  # noqa: E402
+EL, ET, GLT, NU = 15290.0, 0.050 * 15290.0, 0.068 * 15290.0, 0.451     # Wood Handbook yellow birch (12 % MC), MPa
+
+
+def clt_mgr(plies, results=()):
+    tabs = dict(CORE.objectTables)
+    tabs.update({k: v for k, v in RM.objectTables.items() if k.startswith('PlantComposite') or k == 'MaterialUseStandardEdition'})
+    lay = dict(good, name='layup:birch-3', architecture='cross-laminated', thickness_mm=3.0)
+    tabs['PlantCompositeLayup'] = {lay['name']: SimpleNamespace(**lay)}
+    tabs['PlantCompositePly'] = {p_['name']: SimpleNamespace(**p_) for p_ in plies}
+    tabs['PlantCompositeTestResult'] = {r_['name']: SimpleNamespace(**r_) for r_ in results}
+    return SimpleNamespace(idList=[], objectTables=tabs)
+
+
+def vply(n, ang, mat='birch-yellow', t=1.0):
+    return dict(name='layup:birch-3/ply-%d' % n, layup_ref='layup:birch-3', order=n, feedstock_ref='', role='face-veneer',
+                thickness_mm=t, orientation_deg=ang, oriented=True, fibre_length_mm=0.0, particle_max_mm=0.0, additive='',
+                additive_wt_pct=0.0, material_ref=mat, is_prior=False, provenance_id='', notes='')
+
+
+one = layup_clt(clt_mgr([vply(0, 0, t=3.0)]), 'layup:birch-3')
+check('one birch veneer ply: Ex = E_L (15290), Ey = E_T (764.5), Ef_x = E_L; constants from the wood rows (L-T)',
+      abs(one['effective']['Ex_MPa'] - EL) < 0.01 and abs(one['effective']['Ey_MPa'] - ET) < 0.01
+      and abs(one['effective']['Ef_x_MPa'] - EL) < 0.01 and one['plies'][0]['model'] == 'orthotropic (wood L-T)', one)
+three = layup_clt(clt_mgr([vply(0, 0), vply(1, 90), vply(2, 0)],
+                          [res('result:b:moe', 'run:t:1', 'moe', 12.0, 'GPa', 'en-310@1993', layup_ref='layup:birch-3')]),
+                  'layup:birch-3')
+# independent: z = -1.5 / -0.5 / 0.5 / 1.5; D11 = Q11 (2 x (1.5^3 - 0.5^3) / 3) + Q22 (2 x 0.5^3 / 3), D12 = Q12 h^3 / 12,
+# D22 = Q22 (...) + Q11 (...); Ef_x = 12 / h^3 x (D11 - D12^2 / D22) (B = 0, D16 = D26 = 0)
+Q_ = q_matrix(EL, ET, GLT, NU)
+o_, i_ = 2 * (1.5 ** 3 - 0.5 ** 3) / 3, 2 * 0.5 ** 3 / 3
+D11, D22, D12 = Q_[0][0] * o_ + Q_[1][1] * i_, Q_[1][1] * o_ + Q_[0][0] * i_, Q_[0][1] * 27 / 12
+Efx_ = 12 / 27 * (D11 - D12 ** 2 / D22)
+check('[0/90/0] birch, 1 mm plies: Ef_x = 12/h^3 (D11 - D12^2/D22) = %.0f MPa (hand)' % Efx_,
+      abs(three['effective']['Ef_x_MPa'] - Efx_) < 0.5 and three['symmetric'], three['effective'])
+Ex_ = (2 * Q_[0][0] + Q_[1][1]) / 3 - ((2 * Q_[0][1] + Q_[0][1]) / 3) ** 2 / ((2 * Q_[1][1] + Q_[0][0]) / 3)
+check('[0/90/0] in-plane Ex = A11/h - A12^2 / (h A22) = %.0f MPa (hand)' % Ex_, abs(three['effective']['Ex_MPa'] - Ex_) < 0.5)
+check('measured MOE 12 GPa compared as a ratio to Ef_x and Ef_y, never a pass mark',
+      three['measured']['measured_moe_MPa'] == 12000.0 and three['measured']['ratio_to_Ef_x'] == round(12000.0 / three['effective']['Ef_x_MPa'], 3)
+      and three['verdict'] == 'unknown', three['measured'])
+two = layup_clt(clt_mgr([vply(0, 0, t=1.5), vply(1, 90, t=1.5)]), 'layup:birch-3')
+check('[0/90] is unsymmetric: B != 0, warping warned', not two['symmetric'] and two['warnings'])
+iso = layup_clt(clt_mgr([dict(vply(0, 0, 'steel-s235', 3.0), role='bulk-core', oriented=False)]), 'layup:birch-3')
+check('an isotropic (not oriented) ply reads its undirected E and nu: Ex = Ey = E',
+      iso['status'] == 'estimated' and abs(iso['effective']['Ex_MPa'] - iso['effective']['Ey_MPa']) < 1e-6
+      and iso['plies'][0]['model'] == 'isotropic', iso.get('missing'))
+nomat = layup_clt(clt_mgr([vply(0, 0), dict(vply(1, 90), material_ref=''), vply(2, 0)]), 'layup:birch-3')
+check('a ply with no material: incomplete, unknown, the ply named', nomat['status'] == 'incomplete'
+      and any('ply-1' in m_ for m_ in nomat['missing']))
+st = layup_clt(clt_mgr([vply(0, 0, 'steel-s235')]), 'layup:birch-3')
+check('an oriented ply of an isotropic-only material is NOT silently isotropic: its directions are missing',
+      st['status'] == 'incomplete' and any('youngsModulus:1' in m_ for m_ in st['missing']), st.get('missing'))
+check('unknown layup refused', layup_clt(clt_mgr([]), 'layup:nope')['verdict'] == 'unknown')
+check('E, nu and Q: plane-stress Q11 = E1 / (1 - nu12 nu21)', abs(Q_[0][0] - EL / (1 - NU * NU * ET / EL)) < 1e-9)
+A_, B_, D_, h_ = abd([(1.0, 0, (EL, ET, GLT, NU))])
+check('abd of one 1 mm ply: A = Q, D = Q / 12', abs(A_[0][0] - Q_[0][0]) < 1e-9 and abs(D_[0][0] - Q_[0][0] / 12) < 1e-9)
+
 print('== through the solution graph ==')
 from polariNoCode import graph_builder as gb  # noqa: E402
-check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 8)
+check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 9)
 import importlib  # noqa: E402
 from polariNoCode.analysis_calls import is_read_only  # noqa: E402
 check('every analysis callable resolves and is @read_only', all(
