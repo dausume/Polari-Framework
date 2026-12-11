@@ -128,6 +128,17 @@ CLINCH_CFRAME = dict(screw_thread='M16', screw_pitch_mm=2.0, screw_class='8.8', 
                      tip_bearing_dia_mm=10.0, boss_mm=30.0, die_seat_dia_mm=20.0, die_seat_depth_mm=10.0,
                      opening_max_mm=0.1, lever_m=0.3)
 CLINCH_CFRAME_VERSION = 'jgn-clinch-1'
+#: clinch toggle press (jgn-toggle-1): the C-frame knobs plus the toggle; stated knobs, no sourced values (link, pin
+#: and lever sizes are design choices; the punch shank and tooling heights are bought-tooling sizes not held).
+TOGGLE_PRESS = dict(variant='screw-toggle', frame_material='steel-s235', plate_t_mm=25.0, h_min_mm=30.0,
+                    h_max_mm=300.0, h_step_mm=5.0, opening_max_mm=0.1, punch_h_mm=20.0, die_h_mm=15.0,
+                    die_seat_dia_mm=20.0, die_seat_depth_mm=10.0, load_clear_mm=5.0, boss_mm=30.0, ram_h_mm=40.0,
+                    ram_w_mm=100.0, punch_shank_dia_mm=10.0, link_material='carbon-steel', pin_material='carbon-steel',
+                    pin_dia_mm=16.0, link_w_mm=40.0, link_t_mm=10.0, plates_per_link=2, link_l_mm=80.0,
+                    open_angle_deg=30.0, toggle_half_spacing_mm=25.0, screw_thread='M16', screw_pitch_mm=2.0,
+                    screw_class='8.8', screw_material='carbon-steel', collar_dia_mm=24.0, tommy_bar_m=0.3,
+                    crank_r_mm=40.0, conrod_l_mm=120.0, hand_lever_m=0.6, lever_sweep_deg=150.0)
+TOGGLE_PRESS_VERSION = 'jgn-toggle-1'
 #: unit-placement datum (jgn-place-1): stated knobs, no sourced values (the drilling machine's accuracy, the pin fit and
 #: the shop's temperature swing are not held).
 UNIT_PLACEMENT = dict(datum_material='birch-plywood', plate_t_mm=18.0, margin_mm=30.0, hole_position_tol_mm=0.1,
@@ -156,6 +167,10 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:CLINCH-CFRAME@' + CLINCH_CFRAME_VERSION, set_name='CLINCH-CFRAME', version=CLINCH_CFRAME_VERSION,
          knobs_json=_j(CLINCH_CFRAME), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='screw-driven C-frame for round clinching'),
+    dict(name='knobs:TOGGLE-PRESS@' + TOGGLE_PRESS_VERSION, set_name='TOGGLE-PRESS', version=TOGGLE_PRESS_VERSION,
+         knobs_json=_j(TOGGLE_PRESS), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
+         provenance_id=PROV, notes='toggle press for round clinching: screw-toggle (US161751A) or lever-toggle '
+                                   '(US3222913A hand stage), both expired'),
     dict(name='knobs:TAB-LOCATOR@' + TAB_LOCATOR_VERSION, set_name='TAB-LOCATOR', version=TAB_LOCATOR_VERSION,
          knobs_json=_j(TAB_LOCATOR), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='tab locator for joint-tab-slot corners (90 degrees)'),
@@ -206,6 +221,25 @@ SEED_PLANNED_STRATEGIES = [
                           not_covered='punch / die design, thread wear, the tapped thread, welds'),
              proof=['the material and stack suit round clinching', 'the screw holds the force while driven',
                     'the hand force at the bar (or the machine torque)', 'the frame holds stress and opening',
+                    'the frame survives repeated clinching (needs an endurance row)']),
+    _planned('clinch-toggle-press', 'clinch', 1, 'join', 'the clinch C-frame with a toggle driving a guided ram: '
+             'force multiplied near straight, so a hand can reach clinching forces (D-msj-7)',
+             'the punch axis on the clinch point', 'round clinch in an allowed material / temper',
+             'tommy bar on the toggle screw, or a hand lever', 'motor on the screw / actuator on the lever',
+             'own design on US161751A (screw-toggle, expired 1892) and US3222913A (lever-toggle hand stage, expired '
+             '1982); US4459735 (clinch, expired)',
+             generator='jig_generation.custom.toggle_press:toggle_press', status='designed',
+             knob='knobs:TOGGLE-PRESS@' + TOGGLE_PRESS_VERSION,
+             physics=dict(joint='joint-round-clinch row (as the C-frame)',
+                          toggle='virtual work: screw tension F tan(alpha) / slider-crank torque, + pin friction',
+                          stroke='hand force <= 200 N with the full force from w + delta (passes), only at delta '
+                                 '(needs-check: the force-stroke curve is not held), else fails',
+                          links='net section <= yield, Euler K = 1; pins double shear <= 0.577 yield',
+                          screw='VDI 2230 R8 while driving, ISO 16047 torque with the collar; self-locking reported',
+                          frame='clinch_cframe.frame_checks (stress, opening, fatigue)',
+                          not_covered='ram guide, clevis lugs, lever bending, punch / die, wear'),
+             proof=['the material and stack suit round clinching', 'the hand force over the work stroke',
+                    'the links, pins and screw hold the force', 'the frame holds stress and opening',
                     'the frame survives repeated clinching (needs an endurance row)']),
     _planned('tab-locator', 'tab-locate', 0, 'join', 'holds tab-and-slot units in register while tabs are locked',
              'the slots along the joint; the fence for squareness', 'tab-and-slot joints at 90 degrees (twist tab: '
@@ -371,6 +405,14 @@ _A = (
       'frame_material': 'frame plate material', 'lever_m': 'tommy bar length'},
      'The clinch C-frame for a round-clinch point: plate C sized for stress and opening, the screw checked while '
      'driven, the torque and hand force at the bar, fatigue against a held endurance value.'),
+    ('jgn-toggle-press', 'toggle_press',
+     {'material_key': 'alloy family', 'temper': 'temper', 'stack_mm': 'total sheet stack', 'throat_mm': 'reach from '
+      'the sheet edge to the clinch point', 'joining_force_kN': 'joining force (default: the joint row upper bound)',
+      'variant': 'screw-toggle (default) or lever-toggle', 'work_stroke_mm': 'punch travel after contact (default '
+      'the stack: an upper bound)', 'frame_material': 'frame plate material', 'lever_m': 'tommy bar / hand lever'},
+     'The clinch toggle press: the C-frame plus a screw-driven double toggle (US161751A) or a hand-lever slider-crank '
+     '(US3222913A hand stage); hand force over the work stroke including the frame\'s elastic take-up, links, pins, '
+     'screw, frame, fatigue, retraction.'),
     ('jgn-tab-locator', 'tab_locator',
      {'material_key': 'alloy family', 'temper': 'temper', 'thickness_mm': 't', 'joint_length_mm': 'joint length',
       'tab_count': 'tabs (default from the pitch knob)', 'tab_width_mm': 'tab width (default the larger of the rule '
@@ -389,6 +431,7 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'merge_press': 'jig_generation.custom.merge_press:merge_press',
                                                                     'tab_locator': 'jig_generation.custom.tab_locator:tab_locator',
                                                                     'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe',
+                                                                    'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
                                                                     'unit_placement': 'jig_generation.custom.unit_placement:unit_placement'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,

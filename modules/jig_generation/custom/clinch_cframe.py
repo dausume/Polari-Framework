@@ -79,10 +79,82 @@ def cframe_section(F, throat, g, b, h, E):
     return dict(e_mm=e, sigma_MPa=sigma, delta_mm=delta, I_mm4=I)
 
 
+def joint_check(manager, material_key, temper, s, joining_force_kN):
+    """the joint-round-clinch row check: (check, force kN, error). The force is the input, else the row's upper
+    bound (the caller states it as assumed)."""
+    from material_origami.custom.origami_checks import _material_entry, _rows as origami_rows
+    jt = next((r for r in origami_rows(manager, 'OrigamiJointType') if _g(r, 'name') == 'joint-round-clinch'), None)
+    if jt is None:
+        return None, None, 'no OrigamiJointType joint-round-clinch row'
+    rules = loads(_g(jt, 'geometry_rules_json', '{}'), {})
+    me = _material_entry(jt, material_key, temper)
+    s_lo, s_hi = (rules.get('stack_mm') or [None, None])[:2]
+    f_lo, f_hi = (rules.get('joining_force_kN') or [None, None])[:2]
+    Fk = _num(joining_force_kN)
+    if Fk is None:
+        Fk = f_hi
+    vs = ['passes' if me and me.get('allowed') else ('fails' if me else 'unknown')]
+    vs.append('unknown' if s_lo is None else ('passes' if s_lo <= s <= s_hi else 'fails'))
+    vs.append('unknown' if Fk is None or f_lo is None else ('passes' if f_lo <= Fk <= f_hi else 'needs-check'))
+    chk = dict(verdict=_worst(vs), material=material_key, temper=temper,
+               allowed=None if me is None else me.get('allowed'), why=(me or {}).get('why', '') if me else
+               'material not listed for joint-round-clinch', stack_mm=s, stack_range_mm=[s_lo, s_hi],
+               joining_force_kN=Fk, force_range_kN=[f_lo, f_hi], force_source=_g(jt, 'notes') or _g(jt, 'source'),
+               force_assumed=False, basis=_g(jt, 'basis_ref'))
+    if Fk is None:
+        return chk, None, 'no joining force: give joining_force_kN (the joint row holds no range)'
+    return chk, Fk, ''
+
+
+def frame_checks(manager, led, F, T, g, k, fmat):
+    """the plate C under F (N) at throat T, gap g: depth stepped up until stress and opening hold, then fatigue.
+    k needs plate_t_mm, h_min_mm, h_max_mm, h_step_mm, opening_max_mm. -> (frame check, fatigue check, h or None,
+    section at the depth used or None)."""
+    from mech.custom.beam_strategy_study import read_material
+    E_f = read_material(manager, led, 'frame', fmat, 'youngsModulus') if manager else led.gap('frame.E', 'no manager')
+    fy = read_material(manager, led, 'frame', fmat, 'yieldStrength') if manager else led.gap('frame.fy', 'no manager')
+    fu = read_material(manager, led, 'frame', fmat, 'tensileStrength', required=False) if manager else None
+    ler = read_material(manager, led, 'frame', fmat, 'enduranceLimitRatio', required=False) if manager else None
+    b = k['plate_t_mm']
+    h, sec = None, None
+    if E_f is not None and fy is not None:
+        hh = k['h_min_mm']
+        while hh <= k['h_max_mm'] + 1e-9:
+            sec = cframe_section(F, T, g, b, hh, E_f)
+            if sec['sigma_MPa'] <= fy and sec['delta_mm'] <= k['opening_max_mm']:
+                h = hh
+                break
+            hh += k['h_step_mm']
+    if E_f is None or fy is None:
+        frame_c = dict(verdict='unknown', missing=[x for x, v in (('E', E_f), ('yield', fy)) if v is None])
+    else:
+        hd = h if h is not None else k['h_max_mm']
+        sec = cframe_section(F, T, g, b, hd, E_f)
+        frame_c = dict(verdict='passes' if h is not None else 'fails', plate_t_mm=b, depth_mm=hd,
+                       throat_mm=T, gap_mm=g, e_mm=round(sec['e_mm'], 1), sigma_MPa=round(sec['sigma_MPa'], 1),
+                       yield_MPa=fy, opening_mm=round(sec['delta_mm'], 4), opening_max_mm=k['opening_max_mm'],
+                       reason='' if h is not None else 'no depth up to h_max holds both stress and opening',
+                       model='straight-beam throat section; opening by Castigliano, bending only')
+    if sec is None or fu is None or ler is None:
+        fatigue_c = dict(verdict='unknown', reason='%s holds no %s: the frame is not shown to survive '
+                         'repeated clinching (long-term limit)' % (fmat, 'enduranceLimitRatio'
+                                                                         if ler is None else 'tensileStrength'))
+    else:
+        Se = ler * fu                       # a polished rotating-beam specimen's limit, not the part's
+        need = sec['sigma_MPa'] / Se
+        fatigue_c = dict(verdict='needs-check' if need <= 1 else 'fails',
+                         sigma_peak_MPa=round(sec['sigma_MPa'], 1), specimen_endurance_MPa=round(Se, 1),
+                         factor_needed=round(need, 3),
+                         reason='the ratio row is a specimen endurance limit; the frame passes only if its '
+                                'surface x size x reliability factors (not held) are >= factor_needed',
+                         model='peak stress against the endurance limit (a 0 -> sigma cycle taken as fully '
+                               'reversed)')
+    return frame_c, fatigue_c, h, sec
+
+
 @read_only
 def clinch_cframe(manager=None, material_key='', temper='', stack_mm=None, throat_mm=None, joining_force_kN=None,
                   screw_thread='', screw_class='', frame_material='', lever_m=None):
-    from material_origami.custom.origami_checks import _material_entry, _rows as origami_rows
     from mech.custom import fastening as fx
     from mech.custom.assembly_geometry import sha
     from mech.custom.assembly_jigs import _fuse, _rows
@@ -103,28 +175,11 @@ def clinch_cframe(manager=None, material_key='', temper='', stack_mm=None, throa
     lev = _num(lever_m) or k['lever_m']
     led = Ledger()
     checks = {}
-    # the joint row
-    jt = next((r for r in origami_rows(manager, 'OrigamiJointType') if _g(r, 'name') == 'joint-round-clinch'), None)
-    if jt is None:
-        return dict(ok=False, error='no OrigamiJointType joint-round-clinch row')
-    rules = loads(_g(jt, 'geometry_rules_json', '{}'), {})
-    me = _material_entry(jt, material_key, temper)
-    s_lo, s_hi = (rules.get('stack_mm') or [None, None])[:2]
-    f_lo, f_hi = (rules.get('joining_force_kN') or [None, None])[:2]
-    Fk = _num(joining_force_kN)
-    if Fk is None:
-        Fk = f_hi
-    vs = ['passes' if me and me.get('allowed') else ('fails' if me else 'unknown')]
-    vs.append('unknown' if s_lo is None else ('passes' if s_lo <= s <= s_hi else 'fails'))
-    vs.append('unknown' if Fk is None or f_lo is None else ('passes' if f_lo <= Fk <= f_hi else 'needs-check'))
-    checks['joint'] = dict(verdict=_worst(vs), material=material_key, temper=temper,
-                           allowed=None if me is None else me.get('allowed'), why=(me or {}).get('why', '') if me else
-                           'material not listed for joint-round-clinch', stack_mm=s, stack_range_mm=[s_lo, s_hi],
-                           joining_force_kN=Fk, force_range_kN=[f_lo, f_hi], force_source=_g(jt, 'notes') or
-                           _g(jt, 'source'), force_assumed='joining_force_kN' in assumed,
-                           basis=_g(jt, 'basis_ref'))
-    if Fk is None:
-        return dict(ok=False, error='no joining force: give joining_force_kN (the joint row holds no range)')
+    joint, Fk, err = joint_check(manager, material_key, temper, s, joining_force_kN)
+    if err:
+        return dict(ok=False, error=err)
+    joint['force_assumed'] = 'joining_force_kN' in assumed
+    checks['joint'] = joint
     F = Fk * 1000.0
     # the screw
     tg = thread_geometry(manager, 'thread:%sx%g' % (thread, k['screw_pitch_mm']) if 'x' not in thread else
@@ -172,45 +227,9 @@ def clinch_cframe(manager=None, material_key='', temper='', stack_mm=None, throa
         checks['torque'] = dict(verdict='passes' if Fh <= HAND_FORCE_LIMIT_N else 'fails', torque_Nm=round(Tq, 1),
                                 hand_force_N=round(Fh, 1), lever_m=lev, limit_N=HAND_FORCE_LIMIT_N,
                                 formula=tq['formula'], tip_bearing_dia_mm=k['tip_bearing_dia_mm'])
-    # the frame: step h up until stress and opening hold
-    E_f = read_material(manager, led, 'frame', fmat, 'youngsModulus') if manager else led.gap('frame.E', 'no manager')
-    fy = read_material(manager, led, 'frame', fmat, 'yieldStrength') if manager else led.gap('frame.fy', 'no manager')
-    fu = read_material(manager, led, 'frame', fmat, 'tensileStrength', required=False) if manager else None
-    ler = read_material(manager, led, 'frame', fmat, 'enduranceLimitRatio', required=False) if manager else None
+    frame_c, fatigue_c, h, sec = frame_checks(manager, led, F, T, g, k, fmat)
+    checks['frame'], checks['fatigue'] = frame_c, fatigue_c
     b = k['plate_t_mm']
-    h, sec = None, None
-    if E_f is not None and fy is not None:
-        hh = k['h_min_mm']
-        while hh <= k['h_max_mm'] + 1e-9:
-            sec = cframe_section(F, T, g, b, hh, E_f)
-            if sec['sigma_MPa'] <= fy and sec['delta_mm'] <= k['opening_max_mm']:
-                h = hh
-                break
-            hh += k['h_step_mm']
-    if E_f is None or fy is None:
-        checks['frame'] = dict(verdict='unknown', missing=[x for x, v in (('E', E_f), ('yield', fy)) if v is None])
-    else:
-        hd = h if h is not None else k['h_max_mm']
-        sec = cframe_section(F, T, g, b, hd, E_f)
-        checks['frame'] = dict(verdict='passes' if h is not None else 'fails', plate_t_mm=b, depth_mm=hd,
-                               throat_mm=T, gap_mm=g, e_mm=round(sec['e_mm'], 1), sigma_MPa=round(sec['sigma_MPa'], 1),
-                               yield_MPa=fy, opening_mm=round(sec['delta_mm'], 4), opening_max_mm=k['opening_max_mm'],
-                               reason='' if h is not None else 'no depth up to h_max holds both stress and opening',
-                               model='straight-beam throat section; opening by Castigliano, bending only')
-    if sec is None or fu is None or ler is None:
-        checks['fatigue'] = dict(verdict='unknown', reason='%s holds no %s: the frame is not shown to survive '
-                                 'repeated clinching (long-term limit)' % (fmat, 'enduranceLimitRatio'
-                                                                         if ler is None else 'tensileStrength'))
-    else:
-        Se = ler * fu                       # a polished rotating-beam specimen's limit, not the part's
-        need = sec['sigma_MPa'] / Se
-        checks['fatigue'] = dict(verdict='needs-check' if need <= 1 else 'fails',
-                                 sigma_peak_MPa=round(sec['sigma_MPa'], 1), specimen_endurance_MPa=round(Se, 1),
-                                 factor_needed=round(need, 3),
-                                 reason='the ratio row is a specimen endurance limit; the frame passes only if its '
-                                        'surface x size x reliability factors (not held) are >= factor_needed',
-                                 model='peak stress against the endurance limit (a 0 -> sigma cycle taken as fully '
-                                       'reversed)')
     need = s + k['punch_h_mm'] + k['die_h_mm'] + k['load_clear_mm']
     checks['opening'] = dict(verdict='passes' if g >= need else 'fails', gap_mm=g, needed_mm=need,
                              note='punch and die heights are knobs (bought tooling, size not held)')

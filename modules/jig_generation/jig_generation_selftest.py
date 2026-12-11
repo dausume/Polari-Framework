@@ -51,7 +51,7 @@ ks = {k['name'] for k in T['JigKnobSet']}
 check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
 check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
                                                               if s['build_status'] in ('built', 'designed')))
-check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 10)
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 11)
 
 print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
 from mech.custom import assembly_jigs as aj
@@ -337,6 +337,64 @@ cs_ = [x for x in T['JigStrategy'] if x['name'] == 'jig:clinch-screw-cframe'][0]
 check('strategy row designed with its generator and knob set', cs_['build_status'] == 'designed'
       and cs_['generator'].endswith('clinch_cframe:clinch_cframe'))
 
+print('== clinch toggle press (jgn-toggle-1) ==')
+from jig_generation.custom.toggle_press import lever_toggle, screw_toggle, toggle_press  # noqa: E402
+# the virtual-work forces against numeric derivatives of the geometry (independent of the closed forms)
+F_, l_, a_, h6 = 25000.0, 80.0, 0.2, 1e-6
+ds_ = (2 * l_ * (1 - math.cos(a_ + h6)) - 2 * l_ * (1 - math.cos(a_ - h6))) / (2 * h6)
+dx_ = (2 * l_ * math.sin(a_ + h6) - 2 * l_ * math.sin(a_ - h6)) / (2 * h6)       # knees drawn together: 2 l sin
+check('screw-toggle: Ts = F tan(alpha) equals F ds / d(knee gap) numerically',
+      abs(screw_toggle(F_, l_, a_)['Ts_ideal_N'] - F_ * ds_ / dx_) < 1e-3)
+r_, L_, th_ = 40.0, 120.0, 0.3
+
+
+def _y(t):
+    return r_ * math.cos(t) + math.sqrt(L_ * L_ - (r_ * math.sin(t)) ** 2)
+
+
+check('lever-toggle: crank torque F r sin(theta + phi) / cos(phi) equals F ds / d(theta) numerically',
+      abs(lever_toggle(F_, r_, L_, th_)['T_ideal_Nmm'] - F_ * (_y(th_ - h6) - _y(th_ + h6)) / (2 * h6)) < 1e-2)
+tp = toggle_press(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25)
+st_ = tp['checks']['stroke']
+a0_ = math.radians(st_['at_work_start']['alpha_deg'])
+check('screw-toggle (default): designed, hash-named frame / ram / link plate; joint passes',
+      tp.get('ok') and tp['design'].startswith('jig:') and set(tp['parts']) == {'frame', 'ram', 'link_plate'}
+      and tp['checks']['joint']['verdict'] == 'passes', tp.get('error'))
+check('work start: the toggle sits w + delta from straight (2 l (1 - cos alpha) = 3 + %.4f mm)'
+      % st_['elastic_takeup_mm'], abs(2 * 80 * (1 - math.cos(a0_)) - (3 + st_['elastic_takeup_mm'])) < 1e-3, st_)
+check('delta = the frame opening + the links shortening (two links in series)',
+      abs(st_['elastic_takeup_mm'] - (tp['checks']['frame']['opening_mm'] + 2 * 12500 * 80 / (210000 * 800)))
+      < 2e-3, st_)
+check('hand force = torque / 0.3 m, at both ends of the work stroke', all(
+    abs(st_[x]['hand_force_N'] - st_[x]['torque_Nm'] / 0.3) < 0.2 for x in ('at_work_start', 'at_end')))
+cc_h = clinch_cframe(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25)['checks']['torque']['hand_force_N']
+check('the toggle beats the plain screw at the end of the stroke (%.0f N vs %.0f N at the same bar)'
+      % (st_['at_end']['hand_force_N'], cc_h), st_['at_end']['hand_force_N'] < cc_h / 3)
+check('full force from contact > 200 N but <= 200 N at the end: needs-check (force-stroke curve not held)',
+      st_['at_work_start']['hand_force_N'] > 200 >= st_['at_end']['hand_force_N'] and st_['verdict'] == 'needs-check')
+check('screw: tension checked while driving; M16 self-locking', tp['checks']['screw']['verdict'] == 'passes'
+      and tp['checks']['screw']['self_locking'])
+check('retraction: 2 l (1 - cos 30) = 21.44 mm >= 3 + 5 mm', abs(tp['checks']['retraction']['ram_lift_mm'] - 21.44)
+      < 0.01 and tp['checks']['retraction']['verdict'] == 'passes')
+check('fit: knees at 25 + 80 sin 30 + 20 = 85 mm stay inside the 100 mm throat', tp['checks']['fit']['knee_reach_mm']
+      == 85.0 and tp['checks']['fit']['verdict'] == 'passes')
+check('S235 frame: fatigue unknown, so the press is not passed', tp['checks']['fatigue']['verdict'] == 'unknown'
+      and tp['verdict'] != 'passes')
+lv = toggle_press(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25, variant='lever-toggle')
+lst_ = lv['checks']['stroke']
+check('lever-toggle (US3222913A hand stage): fails at a 0.6 m lever, the lever it would need is stated (%.2f m)'
+      % lst_['at_end']['lever_for_limit_m'], lst_['verdict'] == 'fails'
+      and abs(lst_['at_end']['lever_for_limit_m'] - lst_['at_end']['torque_Nm'] / 200) < 2e-3)
+check('lever-toggle: the ram side force is stated (guide not covered)', lst_['at_work_start']['ram_side_force_N'] > 0
+      and any('ram guide' in x for x in lv['not_covered']))
+check('unknown variant refused', not toggle_press(CORE, 'al-5052', 'H32', 3, 100, variant='hydraulic')['ok'])
+check('a deep throat lets the open knees fit, a shallow one does not', toggle_press(
+    CORE, 'al-5052', 'H32', 3, 60, joining_force_kN=25)['checks']['fit']['verdict'] == 'fails')
+tps_ = [x for x in T['JigStrategy'] if x['name'] == 'jig:clinch-toggle-press'][0]
+check('strategy row designed, its generator and knob set; patents cited', tps_['build_status'] == 'designed'
+      and tps_['generator'].endswith('toggle_press:toggle_press') and 'US161751A' in tps_['basis']
+      and 'US3222913A' in tps_['basis'])
+
 print('== unit-placement datum (jgn-place-1) ==')
 from jig_generation.custom.unit_placement import chain_error, unit_placement  # noqa: E402
 up = unit_placement(CORE, 20, 3, 100, 100, per_joint_error_mm=0.25, unit_material='steel-s235',
@@ -396,6 +454,11 @@ else:
               s_['valid'] and s_['solids'] == 1 and abs(s_['volume_mm3'] - v_) < 1.0, s_)
         s_ = w('spec_solid', spec=cc['parts']['frame']['spec'])
         check('clinch C-frame: one valid solid', s_['valid'] and s_['solids'] == 1, s_)
+        for part, pv in tp['parts'].items():
+            s_ = w('spec_solid', spec=pv['spec'])
+            check('toggle press / %s: one valid solid' % part, s_['valid'] and s_['solids'] == 1, s_)
+        s_ = w('spec_solid', spec=tp['parts']['link_plate']['spec'])
+        check('toggle link plate volume = 40 x 10 x (80 + 40) mm3', abs(s_['volume_mm3'] - 40 * 10 * 120) < 1.0, s_)
         for part, pv in tl_['parts'].items():
             s_ = w('spec_solid', spec=pv['spec'])
             check('tab locator / %s: one valid solid' % part, s_['valid'] and s_['solids'] == 1, s_)
