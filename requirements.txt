@@ -43,6 +43,11 @@ antlr4-python3-runtime==4.11
 numpy==2.1.3
 scipy==1.14.1
 pandas==2.2.3
+# laminate_mechanics (arc lmc, 2026-12-11): composipy (MIT, pure python) is the laminate / plate-buckling engine; it
+# pulls matplotlib - pinned to the version tested, which has a cp312 musllinux wheel (as do contourpy, kiwisolver,
+# pillow, fonttools), so the Alpine image builds nothing from source.
+composipy==1.7.5
+matplotlib==3.10.9
 # DB layer switchability (MATERIALS_SCIENCE_MODULE_PLAN.md Track 3):
 # MariaDB object-DB adapter + KeyDB (redis-protocol) cache tier.
 PyMySQL==1.1.1

@@ -1,0 +1,102 @@
+{
+ "schema": "polari-app/1",
+ "id": "laminate_mechanics",
+ "package": "laminate_mechanics",
+ "title": "Laminate mechanics (composipy)",
+ "description": "Laminate mechanics as reference rows (arc lmc): composipy's core objects (OrthotropicMaterial, IsotropicMaterial, LaminateProperty, PlateStructure, LaminateStrength) mirrored one-to-one as treeObject rows, built into composipy objects on demand; read-only analyses for A / B / D and effective moduli, plate buckling (converged in the shape-function counts) and maximum-stress margins (allowables not held stay unknown). Engine: composipy 1.7.5 (MIT).",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "materials",
+   "composites",
+   "laminate",
+   "buckling",
+   "composipy"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [
+   "composipy"
+  ],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/laminate/LaminateOrthotropicMaterial",
+   "objects/laminate/LaminateIsotropicMaterial",
+   "objects/laminate/LaminateProperty",
+   "objects/laminate/LaminatePlateStructure",
+   "objects/laminate/LaminateStrengthCase",
+   "objects/laminate/_shared"
+  ],
+  "basis": [
+   "laminate_mechanics_basis"
+  ],
+  "seed": [
+   "laminate_mechanics_seed"
+  ],
+  "selftests": [
+   "laminate_mechanics_selftest"
+  ],
+  "custom": [
+   "custom/composipy_bridge"
+  ]
+ },
+ "classes": [
+  "LaminateOrthotropicMaterial",
+  "LaminateIsotropicMaterial",
+  "LaminateProperty",
+  "LaminatePlateStructure",
+  "LaminateStrengthCase"
+ ],
+ "imports": [
+  [
+   "laminate_mechanics.laminate_mechanics_basis",
+   [
+    "LaminateOrthotropicMaterial",
+    "LaminateIsotropicMaterial",
+    "LaminateProperty",
+    "LaminatePlateStructure",
+    "LaminateStrengthCase",
+    "LAMINATE_MECHANICS_CLASSES"
+   ]
+  ],
+  [
+   "laminate_mechanics.laminate_mechanics_seed",
+   [
+    "LAMINATE_MECHANICS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "laminate_mechanics.laminate_mechanics_seed:LAMINATE_MECHANICS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "laminate_mechanics_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

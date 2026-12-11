@@ -99,6 +99,8 @@ DEFAULTS = {
     'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
     # plant_composites: binderless plant-fibre boards, process limits, layups, press runs; press / layup checks (arc bpc)
     'plant_composites': ('polari', ['making-mechanics'], ['materials', 'composites', 'binderless', 'plywood', 'plant-fibre']),
+    # laminate_mechanics: composipy's laminate objects as rows; A / B / D, plate buckling, ply margins (arc lmc)
+    'laminate_mechanics': ('polari', ['making-mechanics'], ['materials', 'composites', 'laminate', 'buckling', 'composipy']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),

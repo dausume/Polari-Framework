@@ -912,6 +912,16 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('plant_composites.plant_composites_seed', ('PLANT_COMPOSITES_SEED_PAIRS',)),
     )),
+    # laminate_mechanics (arc lmc, Dustin 2026-12-11: "wrapping the objects as tree objects so we can make them into
+    # reference objects"): composipy's core objects as rows - ply materials, laminates, plates, load cases; read-only
+    # A / B / D, buckling and maximum-stress analyses. Engine: composipy (MIT).
+    ('laminate_mechanics', (
+        ('laminate_mechanics.laminate_mechanics_basis', (
+            'LaminateOrthotropicMaterial', 'LaminateIsotropicMaterial', 'LaminateProperty', 'LaminatePlateStructure',
+            'LaminateStrengthCase', 'LAMINATE_MECHANICS_CLASSES',
+        )),
+        ('laminate_mechanics.laminate_mechanics_seed', ('LAMINATE_MECHANICS_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (
