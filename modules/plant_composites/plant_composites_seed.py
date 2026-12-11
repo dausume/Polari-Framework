@@ -314,9 +314,14 @@ _A = (
      'The measured properties of a formulation (bpc-2): each test result checked (method fits the property, '
      'specimens stated, press run qualified), pooled per property, the L1 test set still unmeasured, and the same '
      'feedstock\'s published results as a reference (never a pass mark).'),
+    ('bpc-layup-clt', 'clt:layup_clt', {'layup': 'PlantCompositeLayup name'},
+     'Classical laminate theory estimate of a formulation (bpc-3): each ply\'s stiffness from its core material '
+     '(wood veneer in the L-T plane), the A / B / D matrices, effective in-plane and bending moduli, symmetry, and the '
+     'ratio to the measured MOE (never a pass mark). Missing stiffness keeps it unknown.'),
 )
 SEED_BPC_ANALYSES = [dict(name=n, domain='plant_composites',
-                          callable_ref='plant_composites.custom.composite_checks:' + fn, description=d,
+                          callable_ref='plant_composites.custom.' + (fn if ':' in fn else 'composite_checks:' + fn),
+                          description=d,
                           params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV, notes='arc bpc')
                      for n, fn, p, d in _A]
 

@@ -1,0 +1,192 @@
+"""
+@module plant_composites.custom.clt
+
+bpc-3: classical laminate theory (CLT) estimates for a PlantCompositeLayup. Each ply reads its stiffness from the core
+material named by its `material_ref` (material_view); the laminate's A, B, D matrices give the effective in-plane and
+bending moduli, which are compared with the measured MOE (layup_results) as a ratio, never as a pass mark.
+
+Plies:
+- an oriented ply (or a face veneer) of wood reads E1 = E_L, E2 = E_T, G12 = G_LT, nu12 = mu_LT (a rotary veneer lies in
+  the L-T plane); of another orthotropic material, the 1 / 2 / 12 keys. `orientation_deg` turns it about z.
+- a random (not oriented) ply reads the isotropic E (youngsModulus, else flexuralModulus, stated) and poissonsRatio.
+- a value counts only when it is held for the exact direction asked: material_view falls back to an undirected value,
+  which would silently make an orthotropic ply isotropic.
+- anything missing makes that ply, and the laminate, unknown (named); no default stiffness, no default Poisson ratio.
+
+Mechanics (plane stress, Kirchhoff plate; Jones, Mechanics of Composite Materials, and any CLT text):
+  Q11 = E1 / (1 - nu12 nu21), Q22 = E2 / (..), Q12 = nu12 E2 / (..), Q66 = G12, nu21 = nu12 E2 / E1
+  Qbar = the standard rotation of Q by the ply angle
+  A = sum Qbar (z_k - z_k-1), B = 1/2 sum Qbar (z_k^2 - z_k-1^2), D = 1/3 sum Qbar (z_k^3 - z_k-1^3), z from mid-plane
+  [a b; b' d] = [A B; B D]^-1;  Ex = 1 / (h a11), Ey = 1 / (h a22), Gxy = 1 / (h a66), nu_xy = -a12 / a11
+  bending: Ef_x = 12 / (h^3 d11), Ef_y = 12 / (h^3 d22)
+Not covered (named): shear deformation through the thickness (thick or low-G_RT plies: the bending estimate is high),
+the bond line, densification and moisture (the wood rows are clear wood at 12 % MC), lathe checks in veneer, and
+strength (no failure criterion yet).
+"""
+import math
+
+from polariNoCode.analysis_calls import read_only
+
+WOOD_KEYS = dict(E1=('youngsModulus', 'L'), E2=('youngsModulus', 'T'), G12=('shearModulus', 'LT'),
+                 nu12=('poissonsRatio', 'LT'))
+ORTHO_KEYS = dict(E1=('youngsModulus', '1'), E2=('youngsModulus', '2'), G12=('shearModulus', '12'),
+                  nu12=('poissonsRatio', '12'))
+
+
+def _g(r, k, d=''):
+    return r.get(k, d) if isinstance(r, dict) else getattr(r, k, d)
+
+
+def _f(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _exact(manager, ref, key, direction):
+    """a value held for exactly this direction (material_view would fall back to an undirected one)."""
+    from materialsScience import material_view as mv
+    try:
+        h = mv.value(manager, ref, key, direction=direction)
+    except KeyError:
+        return None
+    if not h or h.get('value') is None or (h.get('direction') or '') != direction:
+        return None
+    return h
+
+
+def ply_constants(manager, ply):
+    """{ok, E1, E2, G12, nu12 (MPa), model, basis} or {ok False, missing}."""
+    ref = _g(ply, 'material_ref')
+    if not ref:
+        return dict(ok=False, missing=['material_ref (no core material named for this ply)'])
+    oriented = bool(_g(ply, 'oriented', False)) or _g(ply, 'role') == 'face-veneer'
+    if oriented:
+        keys = WOOD_KEYS if _exact(manager, ref, 'youngsModulus', 'L') else ORTHO_KEYS
+        got, basis, missing = {}, {}, []
+        for k, (prop, d) in keys.items():
+            h = _exact(manager, ref, prop, d)
+            if h is None:
+                missing.append('%s:%s' % (prop, d))
+                continue
+            got[k] = float(h['value']) / (1e6 if prop != 'poissonsRatio' else 1.0)
+            basis[k] = '%s:%s %s' % (prop, d, h.get('basis') or '')
+        if missing:
+            return dict(ok=False, missing=['%s holds no %s' % (ref, m) for m in missing])
+        return dict(ok=True, model='orthotropic' + (' (wood L-T)' if keys is WOOD_KEYS else ''), basis=basis, **got)
+    from materialsScience import material_view as mv
+    E = mv.value(manager, ref, 'youngsModulus')
+    src = 'youngsModulus'
+    if not E or E.get('value') is None or E.get('direction'):
+        E, src = mv.value(manager, ref, 'flexuralModulus'), 'flexuralModulus (used as E)'
+    nu = mv.value(manager, ref, 'poissonsRatio')
+    missing = [x for x, h in (('youngsModulus', E), ('poissonsRatio', nu))
+               if not h or h.get('value') is None or h.get('direction')]
+    if missing:
+        return dict(ok=False, missing=['%s holds no isotropic %s' % (ref, m) for m in missing])
+    Ev, nv = float(E['value']) / 1e6, float(nu['value'])
+    return dict(ok=True, model='isotropic', E1=Ev, E2=Ev, nu12=nv, G12=Ev / (2 * (1 + nv)),
+                basis=dict(E1=src + ' ' + (E.get('basis') or ''), nu12='poissonsRatio ' + (nu.get('basis') or ''),
+                           G12='E / 2(1 + nu)'))
+
+
+def q_matrix(E1, E2, G12, nu12):
+    nu21 = nu12 * E2 / E1
+    den = 1.0 - nu12 * nu21
+    return [[E1 / den, nu12 * E2 / den, 0.0], [nu12 * E2 / den, E2 / den, 0.0], [0.0, 0.0, G12]]
+
+
+def q_bar(Q, theta_deg):
+    m, n = math.cos(math.radians(theta_deg)), math.sin(math.radians(theta_deg))
+    Q11, Q12, Q22, Q66 = Q[0][0], Q[0][1], Q[1][1], Q[2][2]
+    m2, n2 = m * m, n * n
+    a = Q11 * m2 * m2 + 2 * (Q12 + 2 * Q66) * m2 * n2 + Q22 * n2 * n2
+    b = Q11 * n2 * n2 + 2 * (Q12 + 2 * Q66) * m2 * n2 + Q22 * m2 * m2
+    c = (Q11 + Q22 - 4 * Q66) * m2 * n2 + Q12 * (m2 * m2 + n2 * n2)
+    d = (Q11 + Q22 - 2 * Q12 - 2 * Q66) * m2 * n2 + Q66 * (m2 * m2 + n2 * n2)
+    e = (Q11 - Q12 - 2 * Q66) * m2 * m * n + (Q12 - Q22 + 2 * Q66) * m * n2 * n
+    f = (Q11 - Q12 - 2 * Q66) * m * n2 * n + (Q12 - Q22 + 2 * Q66) * m2 * m * n
+    return [[a, c, e], [c, b, f], [e, f, d]]
+
+
+def abd(plies):
+    """plies: [(thickness_mm, angle_deg, (E1, E2, G12, nu12) MPa)] bottom to top -> (A, B, D, h)."""
+    h = sum(t for t, _a, _c in plies)
+    A = [[0.0] * 3 for _ in range(3)]
+    B = [[0.0] * 3 for _ in range(3)]
+    D = [[0.0] * 3 for _ in range(3)]
+    z0 = -h / 2.0
+    for t, ang, (E1, E2, G12, nu12) in plies:
+        z1 = z0 + t
+        Qb = q_bar(q_matrix(E1, E2, G12, nu12), ang)
+        for i in range(3):
+            for j in range(3):
+                A[i][j] += Qb[i][j] * (z1 - z0)
+                B[i][j] += Qb[i][j] * (z1 * z1 - z0 * z0) / 2.0
+                D[i][j] += Qb[i][j] * (z1 ** 3 - z0 ** 3) / 3.0
+        z0 = z1
+    return A, B, D, h
+
+
+def effective(A, B, D, h):
+    import numpy as np
+    M = np.block([[np.array(A), np.array(B)], [np.array(B), np.array(D)]])
+    inv = np.linalg.inv(M)
+    a, d = inv[:3, :3], inv[3:, 3:]
+    return dict(Ex_MPa=1.0 / (h * a[0, 0]), Ey_MPa=1.0 / (h * a[1, 1]), Gxy_MPa=1.0 / (h * a[2, 2]),
+                nu_xy=-a[0, 1] / a[0, 0], Ef_x_MPa=12.0 / (h ** 3 * d[0, 0]), Ef_y_MPa=12.0 / (h ** 3 * d[1, 1]))
+
+
+@read_only
+def layup_clt(manager=None, layup=''):
+    """bpc-3: the CLT estimate of a layup (A, B, D, effective moduli) and its ratio to the measured MOE."""
+    from plant_composites.custom.composite_checks import _by_name, _plies, layup_results
+    L = _by_name(manager, 'PlantCompositeLayup').get(layup)
+    if L is None:
+        return dict(layup=layup, verdict='unknown', why='no PlantCompositeLayup %r' % layup)
+    plies = _plies(manager, layup)
+    if not plies:
+        return dict(layup=layup, verdict='unknown', why='the layup has no plies')
+    rows, stack, missing = [], [], []
+    for p in plies:
+        t = _f(_g(p, 'thickness_mm'))
+        c = ply_constants(manager, p)
+        miss = list(c.get('missing', [])) + ([] if t and t > 0 else ['thickness_mm'])
+        rows.append(dict(ply=_g(p, 'name'), order=_g(p, 'order'), material=_g(p, 'material_ref'), thickness_mm=t,
+                         angle_deg=_f(_g(p, 'orientation_deg')) or 0.0, model=c.get('model'),
+                         constants_MPa=None if not c['ok'] else {k: round(c[k], 4) for k in ('E1', 'E2', 'G12', 'nu12')},
+                         basis=c.get('basis'), missing=miss))
+        if miss:
+            missing.extend('%s: %s' % (_g(p, 'name'), m) for m in miss)
+        else:
+            stack.append((t, rows[-1]['angle_deg'], (c['E1'], c['E2'], c['G12'], c['nu12'])))
+    if missing:
+        return dict(layup=layup, plies=rows, status='incomplete', missing=missing, verdict='unknown',
+                    why='every ply needs a thickness and its stiffness held; nothing is assumed')
+    A, B, D, h = abd(stack)
+    eff = effective(A, B, D, h)
+    bmax = max(abs(x) for r in B for x in r)
+    amax = max(abs(x) for r in A for x in r)
+    symmetric = bmax <= 1e-9 * amax * h
+    Lt = _f(_g(L, 'thickness_mm'))
+    meas = layup_results(manager, layup).get('properties', {}).get('moe')
+    compared = None
+    if meas:
+        compared = dict(measured_moe_MPa=meas['mean'], specimens=meas['specimens'],
+                        ratio_to_Ef_x=round(meas['mean'] / eff['Ef_x_MPa'], 3),
+                        ratio_to_Ef_y=round(meas['mean'] / eff['Ef_y_MPa'], 3),
+                        note='the test direction is not held on the result rows: compared with both axes; a ratio, '
+                             'never a pass mark')
+    return dict(layup=layup, plies=rows, status='estimated', thickness_mm=round(h, 4),
+                layup_thickness_mm=Lt, thickness_agrees=None if not Lt else abs(Lt - h) <= 0.01 * Lt,
+                A_N_per_mm=[[round(x, 3) for x in r] for r in A], B_N=[[round(x, 3) for x in r] for r in B],
+                D_N_mm=[[round(x, 3) for x in r] for r in D], symmetric=symmetric,
+                warnings=[] if symmetric else ['B != 0: bending-stretching coupling, the panel warps on cooling or '
+                                               'moisture change; the effective moduli assume free coupling'],
+                effective={k: round(v, 4) for k, v in eff.items()}, measured=compared, verdict='unknown',
+                not_covered=['through-thickness shear (bending estimate is high for thick or low-G_RT plies)',
+                             'bond line', 'densification and moisture (wood rows: clear wood, 12 % MC)',
+                             'lathe checks', 'strength / failure'],
+                method='classical laminate theory (Kirchhoff plate, plane stress)')

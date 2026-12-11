@@ -37,8 +37,11 @@ PHYSICS_REQUIREMENTS = {
                            slots=[[('youngsModulus', ''), ('flexuralModulus', '')], [('poissonsRatio', '')]]),
     'linear-elastic-orthotropic': dict(display='Linear elasticity (orthotropic, 1-2 plane)',
                                        consumers='fem_engine.solve_elasticity_2d(orthotropic=...)',
-                                       slots=[[('youngsModulus', '1')], [('youngsModulus', '2')], [('poissonsRatio', '12')],
-                                              [('shearModulus', '12')]]),
+                                       # wood keys as alternatives, the same aliases _fem_elastic reads (1 = L, 2 = R)
+                                       slots=[[('youngsModulus', '1'), ('youngsModulus', 'L')],
+                                              [('youngsModulus', '2'), ('youngsModulus', 'R')],
+                                              [('poissonsRatio', '12'), ('poissonsRatio', 'LR')],
+                                              [('shearModulus', '12'), ('shearModulus', 'LR')]]),
     'strength-ductile': dict(display='Ductile strength check (von Mises)', consumers='motor_stress verdicts, beam checks',
                              slots=[[('yieldStrength', '')], [('tensileStrength', '')]]),
     'strength-brittle': dict(display='Brittle strength check (max principal)', consumers='motor_stress verdicts',
