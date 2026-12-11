@@ -107,6 +107,29 @@ THREAD_GAUGE_VERSION = 'jgn-thr-1'
 ARBOR = dict(clearance_mm=0.1, wall_mm=2.0, min_wall_mm=1.2, margin_mm=10.0, stop_over_root_mm=8.0, stop_len_mm=5.0,
              min_bore_mm=3.0, material='petg', made_by='printed or turned')
 ARBOR_VERSION = 'jgn-arb-1'
+#: assembly clip for the own spring split nut (D-msr-4): stated knobs, no sourced values.
+NUT_CLIP = dict(material='petg', clip_w_mm=12.0, jaw_t_mm=4.0, jaw_t_max_mm=12.0, jaw_t_step_mm=0.5, spine_t_mm=6.0, spine_gap_mm=1.0, fit_clearance_mm=0.2,
+                slot_clearance_mm=0.5, hand_force_max_N=200.0, opening_share=0.5)
+NUT_CLIP_VERSION = 'jgn-nutclip-1'
+#: whirling ring after US4278374 (expired): stated knobs. speed_ratio 50 is the patent's example; cut_speed_m_min is
+#: a stated knob (no machinability rows are held).
+WHIRL = dict(depth_per_plane_mm=0.25, eccentricity_mm=6.0, bit_mm=6.0, bore_clearance_mm=1.0, wall_mm=14.0,
+             ring_margin_mm=8.0, overhang_max_ratio=1.5, engaged_max=0.5, cut_speed_m_min=60.0, speed_ratio=50.0,
+             ring_rpm_max=3000.0, ring_material='steel-s235')
+WHIRL_VERSION = 'jgn-whirl-1'
+#: Pittsburgh roll pass set (jgn-seamroll-1): pass order + the angles US2436383 states (pass 1 offset 45, pass 3 90 with
+#: the V at 150, pass 4 under 135 = 45 deg to the flat, pass 5 all flat); pass-2 offset 67.5 (inside Dettman's
+#: 45-90 range) and the V in passes 1-2 are stated knobs. roll gap t + 0.1 and 100 mm pitch after Yang 2023 (CC BY).
+SEAM_ROLL = dict(pocket_w_mm=6.35, roll_dia_mm=70.0, roll_w_mm=30.0, roll_gap_over_t_mm=0.1, stand_pitch_mm=100.0,
+                 nose_radius_t=1.0, hem_radius_t=0.5, gear_ratio=4.0, crank_m=0.2, shaft_dia_mm=16.0,
+                 shaft_material='carbon-steel', roll_material='carbon-steel', plate_material='steel-s235',
+                 plate_t_mm=10.0, plate_end_mm=40.0,
+                 passes=[dict(offset=45.0, flat=0.0, vee=60.0, under=0.0),
+                         dict(offset=67.5, flat=67.5, vee=105.0, under=0.0),
+                         dict(offset=90.0, flat=90.0, vee=150.0, under=0.0),
+                         dict(offset=90.0, flat=90.0, vee=150.0, under=135.0),
+                         dict(offset=90.0, flat=90.0, vee=180.0, under=180.0)])
+SEAM_ROLL_VERSION = 'jgn-seamroll-1'
 #: merge-compression caul press (jgn-merge-1): stated knobs, no sourced values. Limits (deflection, weights) are stated
 #: too: the pressure non-uniformity a bond tolerates and a person's safe lift are not held.
 MERGE_PRESS = dict(caul_w_mm=40.0, caul_h_mm=40.0, caul_pitch_max_mm=150.0, caul_overhang_mm=40.0, rod_inset_mm=20.0,
@@ -126,7 +149,8 @@ CLINCH_CFRAME = dict(screw_thread='M16', screw_pitch_mm=2.0, screw_class='8.8', 
                      frame_material='steel-s235', plate_t_mm=25.0, h_min_mm=30.0, h_max_mm=300.0, h_step_mm=5.0,
                      gap_mm=60.0, stroke_mm=10.0, punch_h_mm=20.0, die_h_mm=15.0, load_clear_mm=5.0,
                      tip_bearing_dia_mm=10.0, boss_mm=30.0, die_seat_dia_mm=20.0, die_seat_depth_mm=10.0,
-                     opening_max_mm=0.1, lever_m=0.3, corner_r_mm=25.0, fatigue_detail='A')
+                     opening_max_mm=0.1, lever_m=0.3, corner_r_mm=25.0, fatigue_detail='A', corner_fatigue_detail='C',
+                    lubrication='machine-oil')
 CLINCH_CFRAME_VERSION = 'jgn-clinch-1'
 #: clinch toggle press (jgn-toggle-1): the C-frame knobs plus the toggle; stated knobs, no sourced values (link, pin
 #: and lever sizes are design choices; the punch shank and tooling heights are bought-tooling sizes not held).
@@ -138,13 +162,15 @@ TOGGLE_PRESS = dict(variant='screw-toggle', frame_material='steel-s235', plate_t
                     open_angle_deg=30.0, toggle_half_spacing_mm=25.0, screw_thread='M16', screw_pitch_mm=2.0,
                     screw_class='8.8', screw_material='carbon-steel', collar_dia_mm=24.0, tommy_bar_m=0.3,
                     crank_r_mm=40.0, conrod_l_mm=120.0, hand_lever_m=0.6, lever_sweep_deg=150.0,
-                    corner_r_mm=25.0, fatigue_detail='A')
+                    corner_r_mm=25.0, fatigue_detail='A', corner_fatigue_detail='C',
+                    lubrication='machine-oil')
 TOGGLE_PRESS_VERSION = 'jgn-toggle-1'
 #: unit-placement datum (jgn-place-1): stated knobs, no sourced values (the drilling machine's accuracy, the pin fit and
 #: the shop's temperature swing are not held).
 UNIT_PLACEMENT = dict(datum_material='birch-plywood', plate_t_mm=18.0, margin_mm=30.0, hole_position_tol_mm=0.1,
                       pin_dia_mm=6.0, pin_clearance_mm=0.02, pin_length_mm=20.0, slot_length_mm=12.0,
-                      slot_offset_mm=40.0, delta_T_K=20.0)
+                      slot_offset_mm=40.0, delta_T_K=20.0, plate_ply_species='birch-yellow',
+                      cross_ply_fraction=0.5, delta_MC_pct=4.0)
 UNIT_PLACEMENT_VERSION = 'jgn-place-1'
 SEED_OWN_KNOB_SETS = [
     dict(name='knobs:FOLD-LEAF@' + FOLD_LEAF_VERSION, set_name='FOLD-LEAF', version=FOLD_LEAF_VERSION,
@@ -175,6 +201,15 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:TAB-LOCATOR@' + TAB_LOCATOR_VERSION, set_name='TAB-LOCATOR', version=TAB_LOCATOR_VERSION,
          knobs_json=_j(TAB_LOCATOR), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='tab locator for joint-tab-slot corners (90 degrees)'),
+    dict(name='knobs:SEAM-ROLL@' + SEAM_ROLL_VERSION, set_name='SEAM-ROLL', version=SEAM_ROLL_VERSION,
+         knobs_json=_j(SEAM_ROLL), basis='knob; pass order / angles US2436383, gap + pitch Yang 2023 (CC BY 4.0)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='Pittsburgh roll pass set (D-msj-7)'),
+    dict(name='knobs:WHIRL@' + WHIRL_VERSION, set_name='WHIRL', version=WHIRL_VERSION, knobs_json=_j(WHIRL),
+         basis='knob (stated); speed ratio from US4278374 example', supersedes_ref='', is_prior=True,
+         provenance_id=PROV, notes='whirling ring (D-msr-4)'),
+    dict(name='knobs:NUT-CLIP@' + NUT_CLIP_VERSION, set_name='NUT-CLIP', version=NUT_CLIP_VERSION,
+         knobs_json=_j(NUT_CLIP), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
+         provenance_id=PROV, notes='assembly clip for the own spring split nut (D-msr-4)'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
          notes='ball-nut loading arbor (D-msr-4)')]
@@ -206,8 +241,10 @@ SEED_PLANNED_STRATEGIES = [
              proof=['clamp holds the fixed side (no slip): not checked', 'leaf turns to the target angle + overbend',
                     'hand force <= 200 N (origami fold check)', 'withdrawal: the folded part lifts out']),
     _planned('seam-roll-pass-set', 'seam-close', 0, 'join', 'a hand-cranked roll pass set forming the Pittsburgh '
-             'pocket / grooved-seam hooks (D-msj-7)', 'the sheet edge against a guide', 'Pittsburgh or grooved seam',
-             'hand crank', 'motor on the crank', 'own design on US2436383 (expired) / US Navy manual (public domain)'),
+             'pocket (D-msj-7; grooved-seam hooks not yet)', 'the sheet edge against a guide', 'Pittsburgh lock',
+             'hand crank', 'motor on the crank', 'own design on US2436383 (expired) / US Navy manual (public domain)',
+             generator='jig_generation.custom.seam_roll:seam_roll', status='designed',
+             knob='knobs:SEAM-ROLL@' + SEAM_ROLL_VERSION),
     _planned('clinch-screw-cframe', 'clinch', 0, 'join', 'a screw-driven C-frame pressing a round-clinch punch into '
              'its die (D-msj-7)', 'the punch axis on the clinch point', 'round clinch in an allowed material / temper',
              'hand screw (force from the joining-force range)', 'motor on the screw',
@@ -282,10 +319,12 @@ SEED_PLANNED_STRATEGIES = [
                           not_covered='plate flatness, pin wear, joining loads on the pins, out-of-plane placement'),
              proof=['each unit lands within the allowed error, independent of the count',
                     'the thermal mismatch is bounded (needs both CTE rows)', 'the slot takes up growth over a pitch']),
-    _planned('anti-backlash-nut-preload', 'thread-making', 0, 'thread', 'assembly fixture that compresses the spring '
-             'and aligns the two halves of the own spring split nut (D-msr-4)', 'the screw axis',
-             'nut:own-anti-backlash-tr8', 'hand press on the fixture', 'not designed',
-             'own design on US4131031 (expired)'),
+    _planned('anti-backlash-nut-preload', 'thread-making', 0, 'thread', 'assembly clip that holds the two halves of '
+             'the own spring split nut closed on the spigot against the spring while the nut is threaded on (D-msr-4)',
+             'the nut end faces', 'nut:own-anti-backlash-tr8', 'squeeze the halves, slide the clip on, thread on, '
+             'slide it off', 'none needed (one-off assembly step)', 'own design on US4131031 (expired)',
+             generator='jig_generation.custom.screw_tooling:split_nut_clip', status='designed',
+             knob='knobs:NUT-CLIP@' + NUT_CLIP_VERSION),
     _planned('ball-nut-loading-arbor', 'thread-making', 1, 'thread', 'an arbor that holds the balls in the own ball '
              'nut while it is moved onto the screw (D-msr-4)', 'the nut bore', 'nut:own-ball-nut-sfu1610',
              'butt the arbor to the screw end and wind the nut across by hand',
@@ -301,7 +340,9 @@ SEED_PLANNED_STRATEGIES = [
              knob='knobs:THREAD-GAUGE@' + THREAD_GAUGE_VERSION),
     _planned('whirling-ring', 'thread-making', 3, 'thread', 'a lathe-mounted eccentric whirling ring with staged '
              'cutters for long lead screws (D-msr-4)', 'lathe spindle axis', 'long external threads',
-             'hand-fed carriage (slow)', 'ELS-synchronised carriage', 'own design on US4278374 / US3209652 (expired)'),
+             'hand-fed carriage (slow)', 'ELS-synchronised carriage', 'own design on US4278374 / US3209652 (expired)',
+             generator='jig_generation.custom.screw_tooling:whirling_ring', status='designed',
+             knob='knobs:WHIRL@' + WHIRL_VERSION),
 ]
 
 # ---- workholding: supports and mount interfaces (grouped with the jigs, Dustin 2026-12-10) ------------------------
@@ -383,6 +424,20 @@ _A = (
      {'nut': 'MechScrewNut name (default nut:SFU1610)', 'root_dia_mm': 'measured screw root diameter (not held)'},
      'An arbor that keeps the balls in a ball nut while it is wound off or onto the screw: tube at the root diameter '
      'less clearance, with a stop; no design without a root diameter.'),
+    ('jgn-split-nut-clip', 'split_nut_clip',
+     {'nut': 'MechScrewNut name (default nut:own-anti-backlash-tr8)', 'axial_load_N': 'reversing load for the nut '
+      'design (default 0: the clip only needs the spring)'},
+     'The assembly clip for the own spring split nut: holds the halves closed against the spring while it is threaded '
+     'on; hand force, jaw stress and opening.'),
+    ('jgn-whirling-ring', 'whirling_ring',
+     {'thread': 'MechThreadSize name (default thread:Tr8x8)', 'work_length_mm': 'threaded length (for the cut time)'},
+     'The whirling ring for one external thread after US4278374 (expired): cutter planes, tip radii, bore, tilt at the '
+     'helix angle, ring / work speeds and carriage feed; cutting force unknown (no cutting-energy rows).'),
+    ('jgn-seam-roll', 'seam_roll',
+     {'material_key': 'alloy family (origami rows)', 'temper': 'temper', 'thickness_mm': 't',
+      'pocket_w_mm': 'Pittsburgh pocket width W (default the knob, 1/4 in)', 'sheet_len_mm': 'seam length (crank turns)'},
+     'The hand-cranked Pittsburgh roll pass set (US2436383 pass order): stands, roll gap, pocket allowance, fold radii, '
+     'the crank force lower bound from plastic work, shaft torsion.'),
     ('jgn-merge-press', 'merge_press',
      {'stack_x_mm': 'stack length', 'stack_y_mm': 'stack width (across the cauls)', 'stack_h_mm': 'stack height',
       'pressure_MPa': 'pressing pressure from the bond recipe (required for the load checks; no default)',
@@ -429,6 +484,9 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'work_support': 'jig_generation.custom.support_jig:work_support',
                                                                     'thread_gauge': 'jig_generation.custom.screw_tooling:thread_gauge',
                                                                     'ball_nut_arbor': 'jig_generation.custom.screw_tooling:ball_nut_arbor',
+                                                                    'split_nut_clip': 'jig_generation.custom.screw_tooling:split_nut_clip',
+                                                                    'whirling_ring': 'jig_generation.custom.screw_tooling:whirling_ring',
+                                                                    'seam_roll': 'jig_generation.custom.seam_roll:seam_roll',
                                                                     'merge_press': 'jig_generation.custom.merge_press:merge_press',
                                                                     'tab_locator': 'jig_generation.custom.tab_locator:tab_locator',
                                                                     'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe',

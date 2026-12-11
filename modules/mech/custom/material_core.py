@@ -278,6 +278,23 @@ EXTRA_VALUES = {
                        ('process', 'extrusion', 'extrusion', [])],
 }
 
+# jgn owed data (2026-12-11), each read from the source on that day:
+AA_1967_LAYOUT = ('Aluminum Association, Aluminum Construction Manual, Specifications for Aluminum Structures (1967; '
+                  'incorporated by reference in 24 CFR 200 Subpart S)' 
+    ', section 6.1 b "Laying Out": "The coefficient of expansion shall be taken as 0.000012 per degree Fahrenheit" '
+    '(scope 1.1 covers 6061-T6 and 6063-T5 / -T6; https://law.resource.org/pub/us/cfr/ibr/001/aa.construct.manual.1967.pdf)')
+WP_LEADSCREW = ('Wikipedia, "Leadscrew", table "Coefficient of friction for leadscrew threads" (after Shigley p. 408 and '
+                'Machinery\'s Handbook 30th ed. pp. 1800-1805), revision 1372857424 (2026-09-02), CC BY-SA 4.0: steel '
+                'screw / steel nut, machine oil, 0.11-0.17')
+OWED_VALUES = {
+    name: [('thermal', '', '', [V('thermalExpansion', 12e-6 * 9.0 / 5.0, source=AA_1967_LAYOUT,
+                                  note='the specification\'s layout value for its alloys (0.000012 /F = 21.6e-6 /K); a '
+                                       'design value, not a measured temperature curve')])]
+    for name in ('aluminium-6061-t6', 'aluminium-6063')}
+OWED_VALUES['carbon-steel'] = [('tribology', 'machine-oil', '', [
+    V('frictionKineticSelf', low=0.11, high=0.17, source=WP_LEADSCREW,
+      note='screw-thread sliding with machine oil; for an oiled pin or pad a stated analogue, not a journal-bearing test')])]
+
 
 # cite-1 (AI-Notes/evaluations/PRINTED_MATERIAL_DATA_R1.md): metal values READ from a named standard on 2026-11-28.
 # core_seed_rows adds CITED_VALUES (and material_printing.cited_printed_values) BEFORE the priors, so for the same
@@ -377,6 +394,8 @@ def core_seed_rows(options):
         add_sections(msm['name'], [(sec, '', model.get(sec, ''), vals) for sec, vals in sorted(by_section.items())])
     from mech.custom.material_printing import CLASS_DEFAULTS, cited_printed_values, fdm_process_values, printing_new_materials
     for name, secs in list(CITED_VALUES.items()) + list(cited_printed_values().items()):   # cite-1: before the priors
+        add_sections(name, secs, governing=True)
+    for name, secs in OWED_VALUES.items():                 # cited: before the priors, like CITED_VALUES
         add_sections(name, secs, governing=True)
     for name, extra in EXTRA_VALUES.items():
         add_sections(name, extra)

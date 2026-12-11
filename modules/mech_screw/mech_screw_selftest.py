@@ -49,7 +49,7 @@ check('D-msr-4: own anti-backlash nut and own ball nut are listed as not designe
       {n['name'] for n in SEED_NUTS if n['design_status'] == 'not-designed'} == {'nut:own-anti-backlash-tr8', 'nut:own-ball-nut-sfu1610'})
 check('the 1897 ball screws are cited (Stevenson, Glenn)', {'US601451', 'US610044'} <= {m['basis_ref'] for m in SEED_NUT_MECHANISMS})
 check('D-msr-3: the trapezoid form is flagged unverified', not next(f for f in SEED_THREAD_FORMS if f['kind'] == 'trapezoidal-30')['factors_verified'])
-check('one solution per analysis', len(SEED_MSR_ANALYSES) == len(SEED_MSR_SOLUTIONS) == 3)
+check('one solution per analysis', len(SEED_MSR_ANALYSES) == len(SEED_MSR_SOLUTIONS) == 4)
 
 print('== geometry ==')
 g = thread_geometry(None, 'thread:M8x1.25')
@@ -113,6 +113,31 @@ check('solution with end_fixity not given: whirl and buckling still decided, fix
       and _ret['end_fixity_assumed'], {k: v.get('verdict') for k, v in _ret.get('checks', {}).items()})
 b = basis_register()
 check('basis register lists every based row', len(b['rows']) == len(based))
+
+print('== msr-2: own spring split nut (US4131031, expired) ==')
+import math  # noqa: E402
+from mech.custom.material_core_selftest import M as _CM  # noqa: E402
+from mech_screw.custom.split_nut import split_nut  # noqa: E402
+from mech_screw.mech_screw_seed import SPLIT_NUT as _SK  # noqa: E402
+sn = split_nut(_CM, axial_load_N=30)
+c_ = sn.get('checks', {})
+check('designed, hash-named halves, keys and a bought spring', sn.get('ok') and sn['design'].startswith('nut-design:')
+      and set(sn['parts']) == {'half_a', 'half_b', 'key_pin', 'spring'} and sn['parts']['spring']['bought'], sn.get('error'))
+check('preload = k (free - gap) = 5 x (14 - 6) = 40 N >= 30 N reversing load', c_['preload']['preload_N'] == 40.0
+      and c_['preload']['verdict'] == 'passes')
+check('a reversing load above the preload fails (the backlash returns)',
+      split_nut(_CM, axial_load_N=41)['checks']['preload']['verdict'] == 'fails')
+check('flank pressure (30 + 40) / (pi 7 x 1 x 5) = %.3f MPa, unknown without a rating row (D-msr-2)'
+      % (70 / (math.pi * 7 * 1 * 5)), abs(c_['flank']['pressure_MPa'] - 70 / (math.pi * 7 * 5)) < 1e-3
+      and c_['flank']['verdict'] == 'unknown')
+check('thread shear 70 / (pi 8 x 10 x 0.5) against PETG yield / sqrt 3', abs(c_['shear']['tau_MPa'] - 70 / (math.pi * 40))
+      < 1e-3 and c_['shear']['verdict'] == 'passes')
+check('wear take-up (40 - 30) / 5 = 2 mm', c_['wear']['takeup_mm'] == 2.0)
+check('spring: assembly length 5.5 >= solid 4 + 1; ID 12 clears the 11 mm spigot; keys clear of the spring',
+      c_['spring']['verdict'] == 'passes' and c_['keys']['verdict'] == 'passes')
+check('drag torque unknown: no PETG-on-stainless friction row', c_['drag']['verdict'] == 'unknown')
+check('missing reversing load refused; a plain nut refused', not split_nut(_CM)['ok']
+      and not split_nut(_CM, nut='nut:LSN8x8', axial_load_N=10)['ok'])
 
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))
