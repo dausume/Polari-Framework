@@ -328,6 +328,10 @@ check('a 7 mm stack is outside the row range: fails',
       clinch_cframe(CORE, 'al-5052', 'H32', 7, 100, joining_force_kN=25)['checks']['joint']['verdict'] == 'fails')
 check('a deep throat (400 mm) at 75 kN finds no depth up to 300 mm: frame fails, the reason is given',
       clinch_cframe(CORE, 'al-5052', 'H32', 3, 400, joining_force_kN=75)['checks']['frame']['verdict'] == 'fails')
+cf_ = clinch_cframe(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25, frame_material='carbon-steel')['checks']['fatigue']
+check('carbon steel holds a specimen endurance ratio: needs-check (not passes), with the factor it would need',
+      cf_['verdict'] == 'needs-check' and abs(cf_['factor_needed'] - cf_['sigma_peak_MPa'] / cf_['specimen_endurance_MPa']) < 2e-3,
+      cf_)
 check('missing throat refused', not clinch_cframe(CORE, 'al-5052', 'H32', 3, None)['ok'])
 cs_ = [x for x in T['JigStrategy'] if x['name'] == 'jig:clinch-screw-cframe'][0]
 check('strategy row designed with its generator and knob set', cs_['build_status'] == 'designed'
