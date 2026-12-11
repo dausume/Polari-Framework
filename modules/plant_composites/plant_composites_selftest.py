@@ -193,6 +193,37 @@ check('default factorial: 2^3 = 8 runs, first factor alternates fastest', fa['n_
       and [r['coded']['press_temp_C'] for r in fa['runs']] == [-1] * 4 + [1] * 4, fa['runs'][:4])
 check('bad factors refused', factorial(None, '{"a": [1]}')['verdict'] == 'unknown')
 
+print('== bpc-2: press + pretreatment as refinement rows (mfr-4) ==')
+from plant_composites.plant_composites_seed import (BPC_PRESS, BPC_PRESS_STRAW, BPC_STEAM, SEED_BPC_IMPLEMENTATIONS,  # noqa: E402
+                                                    SEED_BPC_PHYSICS, SEED_BPC_PROCESSES)
+from materialsScience import refinement_processes as rp  # noqa: E402
+from materialsScience.refinement_processes_seed import refinement_seed_rows  # noqa: E402
+NSd = lambda rows: {r['name']: SimpleNamespace(**r) for r in rows}  # noqa: E731
+rm = SimpleNamespace(objectTables={'RefinementPhysics': NSd(SEED_BPC_PHYSICS), 'RefinementProcess': NSd(SEED_BPC_PROCESSES),
+                                   'RefinementImplementation': NSd(SEED_BPC_IMPLEMENTATIONS),
+                                   'MaterialsScienceMaterial': {}, 'MaterialFeedstock': {}})
+pc = {p['name']: rp.check_process(rm, SimpleNamespace(**p)) for p in SEED_BPC_PROCESSES}
+check('the three processes pass the mfr-4 process check', not any(r['findings'] for r in pc.values()), pc)
+check('the implementations pass the mfr-4 implementation check', not any(
+    rp.check_implementation(rm, SimpleNamespace(**i))['findings'] for i in SEED_BPC_IMPLEMENTATIONS))
+check('names do not clash with the core refinement rows', not ({r['name'] for r in SEED_BPC_PHYSICS + SEED_BPC_PROCESSES}
+      & {r['name'] for rows in refinement_seed_rows()[:2] for r in rows}))
+proc = {p['name']: p for p in SEED_BPC_PROCESSES}
+check('press temperatures are the limit rows, not new numbers',
+      proc[BPC_PRESS]['temperature_c'] == lim['limit:platen_setpoint_max_C']['value']
+      and proc[BPC_PRESS_STRAW]['temperature_c'] == lim['limit:platen_setpoint_max_C:straw-grass']['value'])
+check('steam explosion carries the Tupciauskas benchmark condition (220 C, 2 min, log R0 3.83), pressure unknown',
+      proc[BPC_STEAM]['temperature_c'] == 220.0 and json.loads(proc[BPC_STEAM]['model_params_json']) ==
+      {'hold_min': 2.0, 'log_R0': 3.83} and proc[BPC_STEAM]['pressure_pa'] == 0.0 and 'Tupciauskas' in proc[BPC_STEAM]['source'])
+check('no energy figure entered (none cited)', all(p['energy_kwh_per_kg'] == 0 for p in SEED_BPC_PROCESSES))
+check('wood press closes (VOCs captured, break down); straw stays undeclared until chloromethane is measured',
+      pc[BPC_PRESS]['closure'] == 'closed' and pc[BPC_PRESS_STRAW]['closure'] == 'undeclared')
+check('PAH / tar is not an accepted output of any process (prevented by the limits instead)',
+      not any('PAH' in o['ref'] for p in SEED_BPC_PROCESSES for o in json.loads(p['outputs_json'])))
+check('maturity lab: published boards, none made here', all(p['maturity'] == 'lab' for p in SEED_BPC_PROCESSES))
+check('seed pairs carry the refinement rows', {'RefinementPhysics', 'RefinementProcess', 'RefinementImplementation'}
+      <= {c for c, _cls, _rows in PLANT_COMPOSITES_SEED_PAIRS})
+
 print('== through the solution graph ==')
 from polariNoCode import graph_builder as gb  # noqa: E402
 check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 7)

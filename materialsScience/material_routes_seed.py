@@ -444,7 +444,15 @@ SEED_MATERIAL_ROUTES = [{'name': 'low-carbon-iron-steel:raw',
   'provenance_id': 'material-routes-1'}]
 
 
+# mfr-5 (2026-12-11): each outline as an ordered step chain; refine steps name RefinementProcess rows (mfr-4)
+from materialsScience.route_chains_seed import ROUTE_STEPS  # noqa: E402
+for _r in SEED_MATERIAL_ROUTES:
+    _r['steps_json'] = json.dumps(ROUTE_STEPS.get(_r['name'], []))
+
+
 def material_routes_seed_pairs():
     from materialsScience.material_routes import LocalizableMaterialCandidate, MaterialRoute
+    # steps_json is code-owned: an instance seeded before mfr-5 holds '[]' and converges to the chain
+    routes = [dict(r, _converge=('steps_json',)) for r in SEED_MATERIAL_ROUTES]
     return [('LocalizableMaterialCandidate', LocalizableMaterialCandidate, SEED_LOCALIZABLE_CANDIDATES),
-            ('MaterialRoute', MaterialRoute, SEED_MATERIAL_ROUTES)]
+            ('MaterialRoute', MaterialRoute, routes)]

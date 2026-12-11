@@ -33,6 +33,16 @@ def _grade(name, display, description, aliases=(), symbols=()):
                 provenance_id=PROV, notes='Designation-level row: the untempered alloy; tempers are its children (D-mfr-3).')
 
 
+def _std_child(name, display, description, parent, cls_tag, symbols=()):
+    """mfr-3 (D-mfr-5): a standard-meeting child: the parent narrowed by a requirement set (lineage rule `meets`)."""
+    return dict(name=name, display_name=display, description=description, material_kind='pure', category='',
+                tags_json=json.dumps([cls_tag, 'standard-meeting']), legacy_material_id='', raw_material_name='',
+                reference_material_name=parent, element_symbols_json=json.dumps(list(symbols)),
+                aliases_json='[]', provenance_id='mfr-3',
+                notes='Standard-meeting child (mfr-3): valid only while every requirement in its lineage rule gives '
+                      '"meets" (material-family-check). Holds no values of its own; reads its parent\'s.')
+
+
 SEED_FAMILY_MATERIALS = [
     # ---- metals ----
     _fam('aluminium-metal', 'Aluminium-dominant metals', 'metal', 'Metals whose largest mass fraction is aluminium.',
@@ -66,6 +76,15 @@ SEED_FAMILY_MATERIALS = [
     _fam('silicate-glass', 'Silicate glasses', 'glass', 'Glasses built on a silica network.', symbols=['Si', 'O']),
     # ---- polymers (by polymer family; the dominant element would be C for all of them) ----
     _fam('polyamide', 'Polyamides (nylons)', 'polymer', 'Polymers with amide links in the backbone.'),
+    _fam('acetal-family', 'Acetals (polyoxymethylene)', 'polymer', 'Polyoxymethylene homopolymers and copolymers (POM).',
+         symbols=['C', 'H', 'O']),
+    # ---- mfr-3: standard-meeting children (D-mfr-5) ----
+    _std_child('stainless-304-nsf51', 'Stainless 304 (NSF/ANSI 51 food zone)',
+               '304 stainless qualified for a food zone under NSF/ANSI 51 (Cr >= 16 %).', 'stainless-304', 'metal',
+               symbols=['Fe', 'Cr', 'Ni']),
+    _std_child('pom-food-contact-177.2470', 'POM copolymer (21 CFR 177.2470 food contact)',
+               'Acetal copolymer conforming to 21 CFR 177.2470: identity and extractives limit, shown by a supplier '
+               'declaration.', 'pom', 'polymer', symbols=['C', 'H', 'O']),
     _fam('polylactide', 'Polylactides (PLA)', 'polymer', 'Polylactic acid and its blends.'),
     _fam('thermoplastic-polyurethane', 'Thermoplastic polyurethanes', 'elastomer', 'TPU grades by isocyanate.'),
     _fam('polyethylene', 'Polyethylenes', 'polymer', 'Polyethylene grades by molecular weight and source.'),
@@ -168,6 +187,15 @@ SEED_MATERIAL_LINEAGE = [
     _lin('pa6', 'polyamide', 'polymer', {'designation': 'PA6'}),
     _lin('pa66', 'polyamide', 'polymer', {'designation': 'PA66'}),
     _lin('pa11', 'polyamide', 'polymer', {'designation': 'PA11'}),
+    _lin('acetal-family', '', 'polymer', {'polymer': 'acetal'}, decision='mfr-3'),
+    _lin('pom', 'acetal-family', 'polymer', {'designation': 'POM (homo- or copolymer not stated)'}, decision='mfr-3'),
+    # mfr-3 (D-mfr-5): children defined by the requirements they meet (checked through material_standards)
+    _lin('stainless-304-nsf51', 'stainless-304', 'metal', {'meets': ['nsf-ansi-51:food-zone-stainless-cr']},
+         decision='D-mfr-5', source='Dustin 2026-12-10 (D-mfr-5); requirement from material_standards'),
+    _lin('pom-food-contact-177.2470', 'pom', 'polymer', {'meets': ['cfr-21-177:pom-food-contact-declaration']},
+         decision='D-mfr-5', source='Dustin 2026-12-10 (D-mfr-5); requirement from material_standards',
+         notes='Valid once a MaterialUseEvidence row holds the supplier declaration; until then the check shows '
+               '"needs-evidence". The bought rod / pellet stay feedstock specs (pom@rod-food-contact).'),
     _lin('polylactide', '', 'polymer', {'polymer': 'polylactide'}),
     _lin('pla', 'polylactide', 'polymer', {'designation': 'PLA'}),
     _lin('pla-plus', 'polylactide', 'polymer', {'designation': 'modified PLA ("PLA+", blend not stated)'}),

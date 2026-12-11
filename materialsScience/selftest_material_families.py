@@ -56,7 +56,8 @@ for n in LIVE_ONLY:
     tables['MaterialsScienceMaterial'][n] = SimpleNamespace(**mats[n])
 fam_names = {r['name'] for r in SEED_FAMILY_MATERIALS}
 check('family rows are material_kind "family" and do not collide with existing core names',
-      all(r['material_kind'] == 'family' or r['name'] in ('aluminium-6061', 'aluminium-6105') for r in SEED_FAMILY_MATERIALS)
+      all(r['material_kind'] == 'family' or r['name'] in ('aluminium-6061', 'aluminium-6105')
+          or 'standard-meeting' in json.loads(r['tags_json']) for r in SEED_FAMILY_MATERIALS)
       and not (fam_names & {r['name'] for r in SEED_MS_MATERIALS + core['MaterialsScienceMaterial']}))
 taken = set()
 for m in mats.values():
@@ -75,6 +76,12 @@ check('316L is a narrower 316', mf.parent(mgr, 'stainless-316l') == 'stainless-3
 t = mf.family_tree(mgr)
 check('family_tree lists the roots and names the unplaced materials (honest gap)',
       {'aluminium-metal', 'iron-metal', 'polyamide'} <= {x['material'] for x in t['trees']} and 'ndfeb' in t['unplaced'], t['unplaced_count'])
+
+# mfr-3: the standard-meeting children are checked through material_standards' requirement rows
+from material_standards.material_standards_seed import SEED_MSD_REQUIREMENTS, SEED_MSD_EDITIONS, SEED_MSD_STANDARDS  # noqa: E402
+for _cls, _rows in (('MaterialUseRequirement', SEED_MSD_REQUIREMENTS), ('MaterialUseStandardEdition', SEED_MSD_EDITIONS),
+                    ('MaterialUseStandard', SEED_MSD_STANDARDS)):
+    tables[_cls] = {r['name']: SimpleNamespace(**r) for r in _rows}
 
 print('\n== checks ==')
 fc = mf.family_check(mgr)
@@ -118,5 +125,24 @@ fns = [mf.family_tree, mf.family_check, mf.family_value]
 check('declared read_only, reach no write', all(is_read_only(f) and not reachable_writes(f) for f in fns))
 am = SimpleNamespace(objectTables={'AnalysisDefinition': {a['name']: SimpleNamespace(**a) for a in SEED_FAMILY_ANALYSES}})
 check('solutions run lease-free', all(read_only_solution(am, json.loads(s['definition'])) for s in SEED_FAMILY_SOLUTIONS))
+print('\n== standard-meeting children (mfr-3, D-mfr-5) ==')
+c304 = mf.check(mgr, 'stainless-304-nsf51')
+check('304-nsf51 is valid: Cr >= 16 % read from its parent 304 (18-20 %)',
+      c304['meets']['status'] == 'valid' and c304['meets']['requirements'][0]['via_parent'], c304.get('meets'))
+cpom = mf.check(mgr, 'pom-food-contact-177.2470')
+check('POM food-contact child is not yet shown: the declaration needs evidence (not a pass)',
+      cpom['meets']['status'] == 'not-yet-shown' and cpom['meets']['requirements'][0]['verdict'] == 'needs-evidence',
+      cpom.get('meets'))
+tables['MaterialUseEvidence'] = {'e': SimpleNamespace(name='e', requirement_ref='cfr-21-177:pom-food-contact-declaration',
+                                                      subject_ref='pom-food-contact-177.2470', document='supplier DoC',
+                                                      holder='test')}
+check('with the declaration held as evidence the POM child is valid',
+      mf.check(mgr, 'pom-food-contact-177.2470')['meets']['status'] == 'valid')
+del tables['MaterialUseEvidence']
+_bad = SimpleNamespace(**dict(vars(tables['MaterialLineage']['stainless-304-nsf51']),
+                              defining_rule_json=json.dumps({'meets': ['no-such-requirement']})))
+tables['MaterialLineage']['stainless-304-nsf51'] = _bad
+check('an unknown requirement in a meets rule is a finding', mf.check(mgr, 'stainless-304-nsf51')['findings'])
+
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

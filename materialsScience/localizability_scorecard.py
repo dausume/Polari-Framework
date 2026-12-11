@@ -11,8 +11,9 @@ whose weights live in an editable LocalizabilityWeights row).
                                          (ruled, or derived from the 30 ppm cutoff, D-orl-25)
   material_scorecard(manager, material)  every scorecard term for one material: element availability (weakest
                                          element + mass-weighted mean), the localizable-anywhere gate (D-orl-30),
-                                         and the terms not built yet (route origins, local makeability, tool openness,
-                                         end of life), named as missing and never scored as zero
+                                         the route terms read from the route chains (mfr-6: origins, tool openness,
+                                         process conditions; shown, not scored), and the terms not built yet (local
+                                         makeability, end of life), named as missing and never scored as zero
   scorecards(manager, tag)               the material cards side by side, ranked
 
 All three are pure reads (read_only), so their solutions run without the single-writer lease. The grade follows material
@@ -27,9 +28,7 @@ from polariNoCode.analysis_calls import read_only
 
 #: scorecard terms planned in arc orl but not built yet: shown as missing, never scored (no silent zeros)
 PENDING_TERMS = {
-    'route-origins': 'raw / recycled / commercial route rows (D-orl-17); today they are sourcing notes',
     'local-makeability': 'feasibility scenario + buy-origin tier per user profile (orl-6)',
-    'tool-openness': 'licence + file completeness + maturity of the machines on the route (orl-5)',
     'end-of-life': 'recyclable / decomposable, derived from EndOfLife rows (orl-3c)',
 }
 
@@ -168,6 +167,9 @@ def material_scorecard(manager, material='', knob='default', **_):
                     'locality has its own deposit (D-orl-30)' % ', '.join(required)) if required else
                    ('%s is optional in this grade: qualifies only from a heat without it (D-orl-24)' % ', '.join(rare)
                     if rare else '')}
+    # mfr-6: route-origins, tool-openness and the proposed process terms come from the route chains (shown, not scored)
+    from materialsScience.scorecard_route_terms import route_terms
+    terms.update(route_terms(manager, name))
     for t, why in PENDING_TERMS.items():
         terms[t] = {'status': 'not-built', 'why': why}
     ea = terms['element-availability']
@@ -181,7 +183,8 @@ def material_scorecard(manager, material='', knob='default', **_):
     grade = 'invalid' if ea.get('status') != 'held' else 'provisional'      # pending terms keep every card provisional
     return {'ok': True, 'material': name, 'score': score, 'scope': 'localizable-anywhere',
             'availability_score': ea.get('score'),     # element availability without the anywhere gate (partly commercial ok)
-            'score_note': 'element terms only so far: %s not built' % ', '.join(PENDING_TERMS), 'weakest_link': weakest_link,
+            'score_note': ('element terms set the score; route terms (mfr-6) are shown unscored; %s not built'
+                           % ', '.join(PENDING_TERMS)), 'weakest_link': weakest_link,
             'grade': grade, 'grade_why': ['terms not built: ' + ', '.join(PENDING_TERMS)] +
                                          (['composition holds priors or derived values'] if soft else []) +
                                          (['element terms missing for some elements (e.g. geographic concentration)']
@@ -201,6 +204,7 @@ def scorecards(manager, tag='', knob='default', **_):
         if c.get('ok'):
             cards.append({'material': c['material'], 'score': c['score'], 'grade': c['grade'],
                           'gate': c['terms'].get('element-policy', {}).get('gate', ''), 'availability_score': c['availability_score'],
-                          'weakest_link': c['weakest_link']})
+                          'weakest_link': c['weakest_link'],
+                          'route_origins': c['terms'].get('route-origins', {}).get('origins_direct', [])})
     cards.sort(key=lambda c: (c['score'] is None, c['gate'] == 'not-anywhere', -(c['score'] or 0)))
     return {'ok': True, 'tag': tag, 'cards': cards, 'count': len(cards)}
