@@ -357,6 +357,9 @@ check('the grid error does not grow with the count', abs(unit_placement(CORE, 3,
 ua_ = unit_placement(CORE, 20, 1, 100, unit_material='aluminium-6061-t6')
 check('no CTE row (plywood plate, 6061 units): thermal unknown, the grid is not passed',
       ua_['checks']['thermal']['verdict'] == 'unknown' and ua_['checks']['grid']['verdict'] == 'unknown')
+check('a plywood plate: moisture unknown (Wood Handbook ch. 4: moisture movement exceeds thermal expansion)',
+      ua_['checks']['moisture']['verdict'] == 'unknown' and 'birch-plywood' in ua_['checks']['moisture']['materials'])
+check('a steel plate with steel units has no moisture check', 'moisture' not in up['checks'])
 check('a tight allowed error fails', unit_placement(CORE, 4, 1, 100, allowed_error_mm=0.05, unit_material='steel-s235',
       datum_material='steel-s355')['checks']['grid']['verdict'] == 'fails')
 check('missing pitch refused', not unit_placement(CORE, 4, 1, None)['ok'])
