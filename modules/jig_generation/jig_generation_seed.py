@@ -128,6 +128,12 @@ CLINCH_CFRAME = dict(screw_thread='M16', screw_pitch_mm=2.0, screw_class='8.8', 
                      tip_bearing_dia_mm=10.0, boss_mm=30.0, die_seat_dia_mm=20.0, die_seat_depth_mm=10.0,
                      opening_max_mm=0.1, lever_m=0.3)
 CLINCH_CFRAME_VERSION = 'jgn-clinch-1'
+#: unit-placement datum (jgn-place-1): stated knobs, no sourced values (the drilling machine's accuracy, the pin fit and
+#: the shop's temperature swing are not held).
+UNIT_PLACEMENT = dict(datum_material='birch-plywood', plate_t_mm=18.0, margin_mm=30.0, hole_position_tol_mm=0.1,
+                      pin_dia_mm=6.0, pin_clearance_mm=0.02, pin_length_mm=20.0, slot_length_mm=12.0,
+                      slot_offset_mm=40.0, delta_T_K=20.0)
+UNIT_PLACEMENT_VERSION = 'jgn-place-1'
 SEED_OWN_KNOB_SETS = [
     dict(name='knobs:FOLD-LEAF@' + FOLD_LEAF_VERSION, set_name='FOLD-LEAF', version=FOLD_LEAF_VERSION,
          knobs_json=_j(FOLD_LEAF), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
@@ -144,6 +150,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:MERGE-PRESS@' + MERGE_PRESS_VERSION, set_name='MERGE-PRESS', version=MERGE_PRESS_VERSION,
          knobs_json=_j(MERGE_PRESS), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='merge-compression caul press (D-plw-14); the pressure comes from the bond recipe'),
+    dict(name='knobs:UNIT-PLACEMENT@' + UNIT_PLACEMENT_VERSION, set_name='UNIT-PLACEMENT',
+         version=UNIT_PLACEMENT_VERSION, knobs_json=_j(UNIT_PLACEMENT), basis='knob (stated; no sourced value)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='pin-and-slot grid datum plate (D-msj-4)'),
     dict(name='knobs:CLINCH-CFRAME@' + CLINCH_CFRAME_VERSION, set_name='CLINCH-CFRAME', version=CLINCH_CFRAME_VERSION,
          knobs_json=_j(CLINCH_CFRAME), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='screw-driven C-frame for round clinching'),
@@ -229,7 +238,15 @@ SEED_PLANNED_STRATEGIES = [
                     'hand torque: stated, capability not held']),
     _planned('unit-placement-datum', 'unit-placement', 0, 'place', 'registers a folded unit on its neighbour or a '
              'grid datum (D-msj-4)', 'grid datum / neighbour ports', 'joined folded units', 'hand placement',
-             'gantry placement', 'own design'),
+             'gantry placement', 'own design',
+             generator='jig_generation.custom.unit_placement:unit_placement', status='designed',
+             knob='knobs:UNIT-PLACEMENT@' + UNIT_PLACEMENT_VERSION,
+             physics=dict(chain='worst case n e and RSS sqrt(n) e along the longest run (shown: what the grid avoids)',
+                          grid='hole position tolerance + pin radial clearance + thermal mismatch at the farthest node',
+                          thermal='|alpha_plate - alpha_unit| dT r_max from the CTE rows; unknown without them',
+                          not_covered='plate flatness, pin wear, joining loads on the pins, out-of-plane placement'),
+             proof=['each unit lands within the allowed error, independent of the count',
+                    'the thermal mismatch is bounded (needs both CTE rows)', 'the slot takes up growth over a pitch']),
     _planned('anti-backlash-nut-preload', 'thread-making', 0, 'thread', 'assembly fixture that compresses the spring '
              'and aligns the two halves of the own spring split nut (D-msr-4)', 'the screw axis',
              'nut:own-anti-backlash-tr8', 'hand press on the fixture', 'not designed',
@@ -339,6 +356,14 @@ _A = (
      'The merge-compression caul press for one stack: cauls, platens and threaded rods as MathShape + design hash, '
      'the force, per-rod load, rod stress and tightening torque, caul bending and deflection, platen sag, and the '
      'hand / weights / screw-press routes.'),
+    ('jgn-unit-placement', 'unit_placement',
+     {'units_x': 'units along x', 'units_y': 'units along y (default 1)', 'pitch_x_mm': 'grid pitch x',
+      'pitch_y_mm': 'grid pitch y', 'per_joint_error_mm': 'per-joint error, for the chain comparison',
+      'allowed_error_mm': 'allowed placement error (default the joint-tab-slot slip fit)',
+      'unit_material': 'unit material (core name, for its CTE)', 'datum_material': 'plate material (core name)',
+      'delta_T_K': 'temperature swing'},
+     'The grid datum plate: a round pin and a slotted pin per unit; the per-unit error against the allowed error, '
+     'the chain error it avoids, and the thermal mismatch.'),
     ('jgn-clinch-cframe', 'clinch_cframe',
      {'material_key': 'alloy family', 'temper': 'temper', 'stack_mm': 'total sheet stack', 'throat_mm': 'reach from '
       'the sheet edge to the clinch point', 'joining_force_kN': 'joining force (default: the joint row upper bound)',
@@ -363,7 +388,8 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'ball_nut_arbor': 'jig_generation.custom.screw_tooling:ball_nut_arbor',
                                                                     'merge_press': 'jig_generation.custom.merge_press:merge_press',
                                                                     'tab_locator': 'jig_generation.custom.tab_locator:tab_locator',
-                                                                    'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe'}
+                                                                    'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe',
+                                                                    'unit_placement': 'jig_generation.custom.unit_placement:unit_placement'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]
