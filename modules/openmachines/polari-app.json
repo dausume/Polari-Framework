@@ -1,0 +1,76 @@
+{
+ "schema": "polari-app/1",
+ "id": "openmachines",
+ "package": "openmachines",
+ "title": "Open machine designs (OSE and related)",
+ "description": "OPTIONAL open machine designs (arc ose, slice ose-1; suite AI-Notes/plans/OSE_MACHINES_SURVEY.md): Open Source Ecology GVCS machines (induction furnace, CEB press, D3D printers and circuit mill, the research-stage forge and mills, and the Aluminum Extractor flagged as failing byproduct closure, D-ose-3) plus Precious Plastic and Farm Hack tools, each passing the source licence rule, as ManufacturingCapability + ManufacturingLimit rows of mech's classes referenced by name. Every limit is cited to the page read 2026-12-11; machines with no stated numbers have no limits (named gaps). Owns no classes. Removing it breaks nothing in mech.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "manufacturing",
+   "open-hardware",
+   "ose",
+   "machines",
+   "sample"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [],
+  "basis": [],
+  "seed": [
+   "openmachines_seed"
+  ],
+  "selftests": [
+   "openmachines_selftest"
+  ],
+  "custom": []
+ },
+ "classes": [],
+ "imports": [
+  [
+   "openmachines.openmachines_seed",
+   [
+    "OPENMACHINES_SEED_PAIRS",
+    "SEED_OPEN_CAPABILITIES",
+    "SEED_OPEN_LIMITS"
+   ]
+  ]
+ ],
+ "seedPairs": "openmachines.openmachines_seed:OPENMACHINES_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "openmachines_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

@@ -83,6 +83,8 @@ DEFAULTS = {
     'printing_suite': ('polari', ['making-mechanics', 'fabrication'], ['suite', 'printing']),
     # dma-6: optional sample tool-access profiles + the Nova Labs fleet (rows of mech's classes)
     'shopprofiles': ('polari', ['making-mechanics'], ['manufacturing', 'access', 'makerspace', 'sample']),
+    # ose-1: open machine designs (OSE GVCS, Precious Plastic, Farm Hack) as mech capability rows
+    'openmachines': ('polari', ['making-mechanics'], ['manufacturing', 'open-hardware', 'ose', 'machines', 'sample']),
     # shelving: kept results of mech's cubby / shelf-unit generators and checks
     'shelving': ('polari', ['making-mechanics'], ['shelving', 'furniture', 'cubby', 'load', 'cost']),
     # engineered_items: one real thing, its discipline facets as a tree (arc eit)

@@ -41,6 +41,8 @@ FEATURE_MODULES = frozenset({
     'mech', 'mechanical',
     # dma-6 (DATA_MODEL_ALIGNMENT_PLAN §1a): optional sample tool-access profiles + the Nova Labs fleet, rows of mech's classes
     'shopprofiles',
+    # ose-1 (OSE_MACHINES_SURVEY): optional open machine designs (OSE, Precious Plastic, Farm Hack), rows of mech's classes
+    'openmachines',
     # shelving (Dustin 2026-11-29): stores the cubby / shelf-unit results of mech's generators and checks
     'shelving',
     # engineered_items (arc eit, 2026-12-08): one item, discipline facets as a tree over other modules' rows
@@ -109,6 +111,8 @@ FEATURE_REQUIRES = {
     'mechanical': ('mech', 'composition', 'mathshapes'),
     # dma-6: sample profiles are rows of mech's AccessProfile / ToolAccess / ManufacturingCapability classes
     'shopprofiles': ('mech',),
+    # ose-1: open machine capabilities + limits are rows of mech's ManufacturingCapability / ManufacturingLimit
+    'openmachines': ('mech',),
     # shelving runs mech's analyses by name and reads mech rows by class name (it imports nothing from mech)
     'shelving': ('mech',),
     # mesh-1: the fit engine reads OrganModel rows.
