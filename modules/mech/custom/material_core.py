@@ -101,6 +101,28 @@ def V(prop, value=None, *, low=None, high=None, text=None, direction='', basis='
 KH = 'item Profile KH 8 datasheet, version 04/2024 (klefinghaus.de DOK_DATA_Datenblatt-Profil-8-KH_SEN_AIN_V3.pdf)'
 WFC = 'item Profile WFC 8 40x40 datasheet (klefinghaus.de DOK_PROD_72459_SEN_AIN_V1.pdf)'
 FRP = '80/20 FRP profiles: 8020.net/blog/what-are-frp-profiles.html and 8020.net/1515frp-black.html'
+#: AASHTO LRFD fatigue detail categories as published by the FHWA (US government works, public domain):
+#: FHWA-IF-12-052 Vol. 12 (Steel Bridge Design Handbook: Design for Fatigue, Mertz, Nov 2012) Table 1 (CAFT, ksi) and
+#: Table 2 (constant A, ksi^3); category meanings and grade independence from FHWA-NHI-16-016 (2016) sections 2.3.1,
+#: 4.1.3.2 and 6.3.1.2. Category A = non-weathering plain base metal, rolled or cleaned surfaces, flame-cut edges to
+#: the specified surface finish, NO change in geometry (e.g. a cope). Stress RANGE; fully compressive ranges may be
+#: ignored (AASHTO, per NHI-16-016 4.1.3.2).
+KSI = 6.894757e6
+FHWA_FATIGUE = ('FHWA-IF-12-052 Vol. 12 (2012) Table 1 / Table 2; categories per FHWA-NHI-16-016 (2016) 6.3.1.2; '
+                'grade independence 2.3.1')
+AASHTO_DETAILS = (('A', 24.0, 250e8), ('B', 16.0, 120e8), ("B'", 12.0, 61e8), ('C', 10.0, 44e8),
+                  ("C'", 12.0, 44e8), ('D', 7.0, 22e8), ('E', 4.5, 11e8), ("E'", 2.6, 3.9e8))
+
+
+def fatigue_detail_sections():
+    """one strength section per AASHTO detail category: threshold (Pa) and A (Pa^3), cited (FHWA, public domain)."""
+    return [('strength', 'aashto-detail-' + c, '',
+             [V('fatigueThreshold', t * KSI, source=FHWA_FATIGUE,
+                note='%g ksi; structural steel, independent of grade (NHI-16-016 2.3.1)' % t),
+              V('fatigueDetailConstant', a * KSI ** 3, source=FHWA_FATIGUE, note='%g x 10^8 ksi^3' % (a / 1e8))])
+            for c, t, a in AASHTO_DETAILS]
+
+
 VERIFY = 'value from the standard as remembered, not re-read in this session: verify against the table before design use'
 
 NEW_MATERIALS = [
@@ -199,7 +221,8 @@ NEW_MATERIALS = [
                                            V('poissonsRatio', 0.3, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
              ('thermal', '', '', [V('thermalExpansion', 12e-6, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
              ('strength', '', '', [V('yieldStrength', 235e6, prior=True, source='EN 10025-2, t <= 16 mm, minimum', note=VERIFY),
-                                   V('tensileStrength', low=360e6, high=510e6, prior=True, source='EN 10025-2', note=VERIFY)])]),
+                                   V('tensileStrength', low=360e6, high=510e6, prior=True, source='EN 10025-2', note=VERIFY)])]
+         + fatigue_detail_sections()),
     dict(name='steel-s355', display_name='Structural steel S355', kind='pure', category='structural', aliases=['s355', 's355j2'],
          tags=['metal', 'steel', 'structural', 'mech'], description='EN 10025-2 non-alloy structural steel.',
          sections=[
@@ -208,7 +231,8 @@ NEW_MATERIALS = [
                                            V('poissonsRatio', 0.3, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
              ('thermal', '', '', [V('thermalExpansion', 12e-6, prior=True, source='EN 1993-1-1 3.2.6', note=VERIFY)]),
              ('strength', '', '', [V('yieldStrength', 355e6, prior=True, source='EN 10025-2, t <= 16 mm, minimum', note=VERIFY),
-                                   V('tensileStrength', low=470e6, high=630e6, prior=True, source='EN 10025-2', note=VERIFY)])]),
+                                   V('tensileStrength', low=470e6, high=630e6, prior=True, source='EN 10025-2', note=VERIFY)])]
+         + fatigue_detail_sections()),
     dict(name='steel-sphc', display_name='Hot-rolled steel sheet SPHC', kind='pure', category='structural', aliases=['sphc'],
          tags=['metal', 'steel', 'sheet', 'mech'], description='JIS G 3131 commercial hot-rolled sheet (Misumi steel plates).',
          sections=[
@@ -375,7 +399,8 @@ def core_seed_rows(options):
             out['MaterialPropertyValue'] = [v for v in out['MaterialPropertyValue'] if v['section_name'] != srow['name']]
     from mech.custom.material_gears import gear_new_materials     # orl-gear: the food-equipment gear shortlist
     from mech.custom.material_woods import wood_new_materials     # bpc-3: clear-wood species for veneer plies
-    for m in NEW_MATERIALS + printing_new_materials() + gear_new_materials() + wood_new_materials():
+    from mech.custom.material_plants import plant_new_materials   # the starter plant set (2026-12-11)
+    for m in NEW_MATERIALS + printing_new_materials() + gear_new_materials() + wood_new_materials() + plant_new_materials():
         out['MaterialsScienceMaterial'].append(dict(
             name=m['name'], display_name=m['display_name'], description=m['description'], material_kind=m['kind'],
             category=m['category'], tags_json=json.dumps(sorted(m['tags'])), aliases_json=json.dumps(m['aliases']), provenance_id=PROV))

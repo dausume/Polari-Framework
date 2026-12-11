@@ -39,6 +39,12 @@ VOCAB = {
     # physical
     'density': ('physical', 'kg/m3', False, {'density_kg_m3': 1, 'density': 1, 'densityKgM3': 1, 'specificGravity': 1000,
                                                'density_g_cm3': 1000, 'densityXerogel_gcm3': 1000}, 'Mass per volume'),
+    # plant fibres (starter plant set, 2026-12-11): natural moisture content and composition, mass % as reported
+    'moistureContent': ('physical', '%', False, {'moisture_content_pct': 1},
+                        'Moisture content as reported (mass of water / dry or wet mass, per the source)'),
+    'celluloseContent': ('physical', '%', False, {'cellulose_wt_pct': 1}, 'Cellulose content, mass %'),
+    'hemicelluloseContent': ('physical', '%', False, {'hemicellulose_wt_pct': 1}, 'Hemicellulose content, mass %'),
+    'ligninContent': ('physical', '%', False, {'lignin_wt_pct': 1}, 'Lignin content, mass %'),
     'waterAbsorption': ('physical', '%', False, {'water_absorption_pct': 1}, 'Mass gain at the stated humidity (ISO 62)'),
     # elastic
     'youngsModulus': ('elastic', 'Pa', True, {'youngs_modulus_gpa': 1e9, 'youngs_modulus_mpa': 1e6, 'youngs_modulus_pa': 1,
@@ -59,6 +65,12 @@ VOCAB = {
     'elongationAtBreak': ('strength', '%', True, {'elongation_pct': 1, 'tensile_expansion_pct': 1}, 'Strain at break'),
     'enduranceLimitRatio': ('strength', '-', False, {'endurance_limit_ratio': 1}, 'Fatigue limit / UTS'),
     'fatigueClass': ('strength', 'text', False, {'fatigue_class': 1}, 'Fatigue behaviour category'),
+    # a detail category's fatigue resistance (the section condition names the category, e.g. 'aashto-detail-A'):
+    # constant-amplitude threshold (stress RANGE; below it, infinite life) and the S-N constant A in N = A / S^3
+    'fatigueThreshold': ('strength', 'Pa', False, {'fatigue_threshold_mpa': 1e6},
+                         'Constant-amplitude fatigue threshold (stress range) of a detail category'),
+    'fatigueDetailConstant': ('strength', 'Pa3', False, {},
+                              'S-N detail constant A of a detail category: cycles N = A / (stress range)^3'),
     'slotPullOutForce': ('strength', 'N', False, {'groove_extraction_n': 1}, 'Permissible groove extraction force of a profile'),
     # tribology
     'frictionCoefficient': ('tribology', '-', False, {'friction_coefficient': 1}, 'Typical dry friction coefficient'),

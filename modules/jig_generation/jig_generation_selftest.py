@@ -316,8 +316,42 @@ check('the depth is the smallest step holding the 0.1 mm opening', dl_ <= 0.1
 th_ = cc['checks']['torque']
 check('torque by ISO 16047 with the tip term, hand force = T / 0.3 m', th_.get('torque_Nm') and
       abs(th_['hand_force_N'] - th_['torque_Nm'] / 0.3) < 0.2, th_)
-check('fatigue unknown: S235 holds no enduranceLimitRatio, so the frame is not passed',
-      cc['checks']['fatigue']['verdict'] == 'unknown' and cc['verdict'] != 'passes')
+from materialsScience import material_view as _mv  # noqa: E402
+ta_ = _mv.value(CORE, 'steel-s235', 'fatigueThreshold', condition='aashto-detail-A')
+aa_ = _mv.value(CORE, 'steel-s235', 'fatigueDetailConstant', condition='aashto-detail-A')
+check('S235 holds AASHTO category A: 24 ksi = 165.47 MPa, A = 250e8 ksi^3 (FHWA-IF-12-052 Tables 1, 2; cited)',
+      abs(ta_['value'] - 24 * 6.894757e6) < 1 and abs(aa_['value'] / (250e8 * 6.894757e6 ** 3) - 1) < 1e-9
+      and ta_['basis'] == 'cited' and 'FHWA' in ta_['source'])
+check("category E' = 2.6 ksi; an unknown category reads None (no fallback to a default)",
+      abs(_mv.value(CORE, 'steel-s235', 'fatigueThreshold', condition="aashto-detail-E'")['value'] - 2.6 * 6.894757e6)
+      < 1 and _mv.value(CORE, 'steel-s235', 'fatigueThreshold', condition='aashto-detail-Z') is None)
+from jig_generation.custom.clinch_cframe import corner_stress  # noqa: E402
+M_, N_, b2_, h2_ = 4.0e6, 25000.0, 25.0, 145.0
+check('Winkler corner stress tends to M / Z + N / A for a large radius (R 1e5 mm: within 0.1 %)', abs(
+    corner_stress(M_, N_, 1e5, h2_, b2_) / (M_ / (b2_ * h2_ ** 2 / 6) + N_ / (b2_ * h2_)) - 1) < 1e-3)
+_n = 200000
+_inv = sum(b2_ * (h2_ / _n) / (25 + (i + 0.5) * h2_ / _n) for i in range(_n))      # integral of dA / r
+_rn = b2_ * h2_ / _inv
+_e = 25 + h2_ / 2 - _rn
+check('Winkler neutral axis h / ln(ro / ri) agrees with the numeric integral of dA / r (R 25, h 145)',
+      abs(corner_stress(M_, 0, 25, h2_, b2_) - M_ * (_rn - 25) / (b2_ * h2_ * _e * 25)) < 1e-3)
+fg_ = cc['checks']['fatigue']
+fr2_ = cc['checks']['frame']
+check('clinch frame fatigue by category A: web %.1f MPa passes, corner %.1f MPa (Winkler, R 25) below 165.5 but '
+      'needs-check (geometry change not classed by the source)' % (fg_['web']['stress_range_MPa'],
+                                                                  fg_['corner']['stress_range_MPa']),
+      fg_['web']['verdict'] == 'passes' and fg_['corner']['verdict'] == 'needs-check' and fg_['verdict'] == 'needs-check'
+      and abs(fg_['corner']['stress_range_MPa'] - corner_stress(25000 * fr2_['e_mm'], 25000, 25, fr2_['depth_mm'], 25))
+      < 0.1 and cc['verdict'] != 'passes', fg_)
+from jig_generation.custom import clinch_cframe as _ccm  # noqa: E402
+_k0 = dict(_ccm.CLINCH_CFRAME)
+try:
+    _ccm.CLINCH_CFRAME.update(corner_r_mm=0.0)
+    sh_ = clinch_cframe(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25)['checks']['fatigue']
+finally:
+    _ccm.CLINCH_CFRAME.clear()
+    _ccm.CLINCH_CFRAME.update(_k0)
+check('a sharp inner corner (no radius) fails fatigue: a notch', sh_['corner']['verdict'] == 'fails', sh_)
 c75 = clinch_cframe(CORE, 'al-5052', 'H32', 3, 100)
 check('no force given: the joint row upper bound (75 kN) is assumed and stated; M16 8.8 then fails',
       c75['checks']['joint']['joining_force_kN'] == 75 and 'joining_force_kN' in c75['assumed_defaults']
@@ -378,7 +412,8 @@ check('retraction: 2 l (1 - cos 30) = 21.44 mm >= 3 + 5 mm', abs(tp['checks']['r
       < 0.01 and tp['checks']['retraction']['verdict'] == 'passes')
 check('fit: knees at 25 + 80 sin 30 + 20 = 85 mm stay inside the 100 mm throat', tp['checks']['fit']['knee_reach_mm']
       == 85.0 and tp['checks']['fit']['verdict'] == 'passes')
-check('S235 frame: fatigue unknown, so the press is not passed', tp['checks']['fatigue']['verdict'] == 'unknown'
+check('S235 frame: fatigue by category A, corner needs-check, so the press is not passed',
+      tp['checks']['fatigue']['verdict'] == 'needs-check' and tp['checks']['fatigue']['web']['verdict'] == 'passes'
       and tp['verdict'] != 'passes')
 lv = toggle_press(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25, variant='lever-toggle')
 lst_ = lv['checks']['stroke']
@@ -453,7 +488,12 @@ else:
         check('unit-placement plate (3 x 2 nodes): one valid solid, volume = plate - 6 holes - 6 slots (%.0f mm3)' % v_,
               s_['valid'] and s_['solids'] == 1 and abs(s_['volume_mm3'] - v_) < 1.0, s_)
         s_ = w('spec_solid', spec=cc['parts']['frame']['spec'])
-        check('clinch C-frame: one valid solid', s_['valid'] and s_['solids'] == 1, s_)
+        hh_, gg_, bo_ = cc['design_json']['depth_mm'], 60.0, 30.0
+        xw1_ = 100 + hh_
+        v_ = (2 * (bo_ + xw1_) * hh_ + hh_ * gg_) * 25 + 2 * (25 * 25 - math.pi * 25 ** 2 / 4) * 25 \
+            - math.pi * 8 ** 2 * hh_ - math.pi * 10 ** 2 * 10
+        check('clinch C-frame: one valid solid with two R25 inner fillets, volume %.0f mm3' % v_,
+              s_['valid'] and s_['solids'] == 1 and abs(s_['volume_mm3'] - v_) < 1.0, (s_, v_))
         for part, pv in tp['parts'].items():
             s_ = w('spec_solid', spec=pv['spec'])
             check('toggle press / %s: one valid solid' % part, s_['valid'] and s_['solids'] == 1, s_)

@@ -79,6 +79,30 @@ def cframe_section(F, throat, g, b, h, E):
     return dict(e_mm=e, sigma_MPa=sigma, delta_mm=delta, I_mm4=I)
 
 
+def corner_stress(M, N, R, h, b):
+    """inner-fibre stress (MPa) of a curved rectangular bar b x h, inner radius R (mm), under moment M (N mm) and
+    direct force N (N): Winkler-Bach, r_n = h / ln(r_o / r_i), e = r_c - r_n, sigma_i = M (r_n - r_i) / (A e r_i)
+    + N / A. Tends to M / Z + N / A as R grows."""
+    ri, ro = R, R + h
+    A = b * h
+    rn = h / math.log(ro / ri)
+    e = (R + h / 2.0) - rn
+    return M * (rn - ri) / (A * e * ri) + N / A
+
+
+def frame_spec(name, boxes, R, xw0, g, b, holes):
+    """the plate C as one solid: boxes, an R fillet in each inner corner (a box less a quarter cylinder), the holes
+    cut. Inner corners at (xw0, 0) and (xw0, g)."""
+    from mech.custom.assembly_jigs import _fuse, _rows
+    base = dict(kind='csg', rows=_rows(name, boxes), shape_ref=name)
+    if R and R > 0:
+        for zc, z0 in ((R, 0.0), (g - R, g - R)):
+            blk = dict(kind='box', size=[R, b, R], origin=[xw0 - R, -b / 2.0, z0])
+            cyl = dict(kind='cylinder', r=R, h=b + 2.0, origin=[xw0 - R, -b / 2.0 - 1.0, zc], axis=[0, 1, 0])
+            base = dict(kind='fuse', base=base, tool=dict(kind='cut', base=blk, tool=cyl))
+    return dict(kind='cut', base=base, tool=_fuse(holes)) if holes else base
+
+
 def joint_check(manager, material_key, temper, s, joining_force_kN):
     """the joint-round-clinch row check: (check, force kN, error). The force is the input, else the row's upper
     bound (the caller states it as assumed)."""
@@ -116,12 +140,14 @@ def frame_checks(manager, led, F, T, g, k, fmat):
     fu = read_material(manager, led, 'frame', fmat, 'tensileStrength', required=False) if manager else None
     ler = read_material(manager, led, 'frame', fmat, 'enduranceLimitRatio', required=False) if manager else None
     b = k['plate_t_mm']
+    R = k.get('corner_r_mm', 0.0) or 0.0
     h, sec = None, None
     if E_f is not None and fy is not None:
         hh = k['h_min_mm']
         while hh <= k['h_max_mm'] + 1e-9:
             sec = cframe_section(F, T, g, b, hh, E_f)
-            if sec['sigma_MPa'] <= fy and sec['delta_mm'] <= k['opening_max_mm']:
+            sc_ = corner_stress(F * sec['e_mm'], F, R, hh, b) if R > 0 else sec['sigma_MPa']
+            if max(sec['sigma_MPa'], sc_) <= fy and sec['delta_mm'] <= k['opening_max_mm']:
                 h = hh
                 break
             hh += k['h_step_mm']
@@ -130,15 +156,52 @@ def frame_checks(manager, led, F, T, g, k, fmat):
     else:
         hd = h if h is not None else k['h_max_mm']
         sec = cframe_section(F, T, g, b, hd, E_f)
+        sec['sigma_corner_MPa'] = corner_stress(F * sec['e_mm'], F, R, hd, b) if R > 0 else None
         frame_c = dict(verdict='passes' if h is not None else 'fails', plate_t_mm=b, depth_mm=hd,
+                       corner_r_mm=R, sigma_corner_MPa=None if sec['sigma_corner_MPa'] is None else
+                       round(sec['sigma_corner_MPa'], 1),
                        throat_mm=T, gap_mm=g, e_mm=round(sec['e_mm'], 1), sigma_MPa=round(sec['sigma_MPa'], 1),
                        yield_MPa=fy, opening_mm=round(sec['delta_mm'], 4), opening_max_mm=k['opening_max_mm'],
                        reason='' if h is not None else 'no depth up to h_max holds both stress and opening',
-                       model='straight-beam throat section; opening by Castigliano, bending only')
-    if sec is None or fu is None or ler is None:
-        fatigue_c = dict(verdict='unknown', reason='%s holds no %s: the frame is not shown to survive '
-                         'repeated clinching (long-term limit)' % (fmat, 'enduranceLimitRatio'
-                                                                         if ler is None else 'tensileStrength'))
+                       model='straight-beam throat section; inner corners as curved bars (Winkler-Bach, the '
+                             'web moment F e, conservative); opening by Castigliano, bending only')
+    detail = k.get('fatigue_detail', 'A')
+    th = A_ = None
+    if manager is not None and sec is not None:
+        from materialsScience import material_view as mv
+        cond = 'aashto-detail-' + detail
+        t_ = mv.value(manager, fmat, 'fatigueThreshold', condition=cond)
+        a_ = mv.value(manager, fmat, 'fatigueDetailConstant', condition=cond)
+        if t_ and t_.get('condition') == cond and a_ and a_.get('condition') == cond:   # exact category only
+            th = led.read('frame.fatigueThreshold', t_['value'] / 1e6, 'MPa', t_['basis'], t_['source'],
+                          material=fmat, prop='fatigueThreshold', condition=cond)
+            A_ = a_['value'] / 1e18                                             # Pa^3 -> MPa^3
+    if th is not None:
+        web = sec['sigma_MPa']                      # 0 -> sigma at the tension fibre each clinch: range = sigma
+        n_web = A_ / web ** 3 if web > 0 else None
+        parts_ = dict(web=dict(verdict='passes' if web <= th else 'fails', stress_range_MPa=round(web, 1),
+                               cycles_to_crack=None if web <= th else round(n_web),
+                               note='plain base metal, no change in geometry: category %s applies' % detail))
+        sc_ = sec.get('sigma_corner_MPa')
+        if sc_ is not None:
+            parts_['corner'] = dict(
+                verdict='fails' if sc_ > th else 'needs-check', stress_range_MPa=round(sc_, 1),
+                reason='category A excludes changes in geometry (FHWA-NHI-16-016 6.3.1.2, e.g. a cope); a radiused '
+                       'inner corner is not classed by the source, so its peak (Winkler) is compared with the '
+                       'category %s threshold but cannot pass on it; above it, no category could hold it' % detail)
+        else:
+            parts_['corner'] = dict(verdict='fails', reason='a sharp inner corner (no radius) is a notch: give '
+                                                           'corner_r_mm')
+        fatigue_c = dict(verdict=_worst(p_['verdict'] for p_ in parts_.values()), detail_category=detail,
+                         threshold_MPa=round(th, 1), **parts_,
+                         requires='edges flame-cut to the surface finish the category requires (value not held '
+                                  'here) or machined; no copes or notches; non-weathering steel',
+                         model='constant-amplitude fatigue threshold of the AASHTO detail category (infinite life '
+                               'below it); finite cycles N = A / S^3 reported above it')
+    elif sec is None or fu is None or ler is None:
+        fatigue_c = dict(verdict='unknown', reason='%s holds no fatigue detail category %s threshold and no %s: the '
+                                                   'frame is not shown to survive repeated clinching (long-term limit)'
+                         % (fmat, detail, 'enduranceLimitRatio' if ler is None else 'tensileStrength'))
     else:
         Se = ler * fu                       # a polished rotating-beam specimen's limit, not the part's
         need = sec['sigma_MPa'] / Se
@@ -157,7 +220,6 @@ def clinch_cframe(manager=None, material_key='', temper='', stack_mm=None, throa
                   screw_thread='', screw_class='', frame_material='', lever_m=None):
     from mech.custom import fastening as fx
     from mech.custom.assembly_geometry import sha
-    from mech.custom.assembly_jigs import _fuse, _rows
     from mech.custom.beam_strategy_study import Ledger, read_friction, read_material
     from mech.custom.fastener_classes import class_limit
     from mech_screw.custom.screw_checks import thread_geometry
@@ -246,8 +308,7 @@ def clinch_cframe(manager=None, material_key='', temper='', stack_mm=None, throa
                   origin=[0, 0, round(-k['die_seat_depth_mm'], 4)], axis=[0, 0, 1])]
     geo = dict(frame=frame, holes=holes, F=F, thread=tg['thread'])
     hs = sha(dict(v=CLINCH_CFRAME_VERSION, k=k, geo=geo))[:12]
-    parts = dict(frame=dict(spec=dict(kind='cut', base=dict(kind='csg', rows=_rows('cc-frame-%s' % hs, frame),
-                                                           shape_ref='cc-frame-%s' % hs), tool=_fuse(holes)),
+    parts = dict(frame=dict(spec=frame_spec('cc-frame-%s' % hs, frame, k.get('corner_r_mm', 0.0), xw0, g, b, holes),
                             quantity=1, material=fmat,
                             bought='screw %s class %s with a swivel tip; round-clinch punch + die (bought tooling); '
                                    'the screw thread is tapped in the upper arm' % (tg['thread'], cls)))

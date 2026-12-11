@@ -126,7 +126,7 @@ CLINCH_CFRAME = dict(screw_thread='M16', screw_pitch_mm=2.0, screw_class='8.8', 
                      frame_material='steel-s235', plate_t_mm=25.0, h_min_mm=30.0, h_max_mm=300.0, h_step_mm=5.0,
                      gap_mm=60.0, stroke_mm=10.0, punch_h_mm=20.0, die_h_mm=15.0, load_clear_mm=5.0,
                      tip_bearing_dia_mm=10.0, boss_mm=30.0, die_seat_dia_mm=20.0, die_seat_depth_mm=10.0,
-                     opening_max_mm=0.1, lever_m=0.3)
+                     opening_max_mm=0.1, lever_m=0.3, corner_r_mm=25.0, fatigue_detail='A')
 CLINCH_CFRAME_VERSION = 'jgn-clinch-1'
 #: clinch toggle press (jgn-toggle-1): the C-frame knobs plus the toggle; stated knobs, no sourced values (link, pin
 #: and lever sizes are design choices; the punch shank and tooling heights are bought-tooling sizes not held).
@@ -137,7 +137,8 @@ TOGGLE_PRESS = dict(variant='screw-toggle', frame_material='steel-s235', plate_t
                     pin_dia_mm=16.0, link_w_mm=40.0, link_t_mm=10.0, plates_per_link=2, link_l_mm=80.0,
                     open_angle_deg=30.0, toggle_half_spacing_mm=25.0, screw_thread='M16', screw_pitch_mm=2.0,
                     screw_class='8.8', screw_material='carbon-steel', collar_dia_mm=24.0, tommy_bar_m=0.3,
-                    crank_r_mm=40.0, conrod_l_mm=120.0, hand_lever_m=0.6, lever_sweep_deg=150.0)
+                    crank_r_mm=40.0, conrod_l_mm=120.0, hand_lever_m=0.6, lever_sweep_deg=150.0,
+                    corner_r_mm=25.0, fatigue_detail='A')
 TOGGLE_PRESS_VERSION = 'jgn-toggle-1'
 #: unit-placement datum (jgn-place-1): stated knobs, no sourced values (the drilling machine's accuracy, the pin fit and
 #: the shop's temperature swing are not held).

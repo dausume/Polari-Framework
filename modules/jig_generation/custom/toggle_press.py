@@ -36,7 +36,7 @@ import math
 
 from polariNoCode.analysis_calls import read_only
 
-from jig_generation.custom.clinch_cframe import _B, _g, _num, _worst, frame_checks, joint_check
+from jig_generation.custom.clinch_cframe import _B, _g, _num, _worst, frame_checks, frame_spec, joint_check
 from jig_generation.jig_generation_seed import TOGGLE_PRESS, TOGGLE_PRESS_VERSION
 from jig_generation.objects.jig._shared import loads
 
@@ -286,8 +286,7 @@ def toggle_press(manager=None, material_key='', temper='', stack_mm=None, throat
             links.append(_B(x - lw / 2, x + lw / 2, y0, y1, g - H, g))      # the toggle's envelope at straight
     geo = dict(frame=frame, ram=ram, links=links, F=F, var=var, g=g)
     hs = sha(dict(v=TOGGLE_PRESS_VERSION, k=k, geo=geo))[:12]
-    parts = dict(frame=dict(spec=dict(kind='cut', base=dict(kind='csg', rows=_rows('tp-frame-%s' % hs, frame),
-                                                           shape_ref='tp-frame-%s' % hs), tool=_fuse([seat])),
+    parts = dict(frame=dict(spec=frame_spec('tp-frame-%s' % hs, frame, k['corner_r_mm'], xw0, g, b, [seat]),
                             quantity=1, material=fmat),
                  ram=dict(spec=dict(kind='cut', base=dict(kind='csg', rows=_rows('tp-ram-%s' % hs, ram),
                                                          shape_ref='tp-ram-%s' % hs), tool=_fuse([bore])),

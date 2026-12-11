@@ -341,6 +341,56 @@ A_, B_, D_, h_ = abd([(1.0, 0, (EL, ET, GLT, NU))])
 check('abd of one 1 mm ply: A = Q, D = Q / 12', abs(A_[0][0] - Q_[0][0]) < 1e-9 and abs(D_[0][0] - Q_[0][0] / 12) < 1e-9)
 
 print('== through the solution graph ==')
+print('== starter wood species: pine, maple (Wood Handbook ch. 5, 12 % MC) ==')
+from plant_composites.custom.clt import ply_constants  # noqa: E402
+lp_ = ply_constants(CORE, dict(material_ref='pine-loblolly', oriented=True))
+check('loblolly pine: E_L = 1.10 x 12300 = 13530, E_T = 0.078 E_L, G_LT = 0.081 E_L, mu_LT 0.292',
+      lp_['ok'] and abs(lp_['E1'] - 13530) < 1e-6 and abs(lp_['E2'] - 0.078 * 13530) < 1e-6
+      and abs(lp_['G12'] - 0.081 * 13530) < 1e-6 and lp_['nu12'] == 0.292, lp_)
+from materialsScience import material_view as _mvw  # noqa: E402
+_rl = _mvw.value(CORE, 'pine-loblolly', 'poissonsRatio', direction='RL')
+check('loblolly mu_RL is a dash in Table 5-2: not held (no value, or only an undirected fallback)',
+      _rl is None or _rl.get('direction') != 'RL', _rl)
+ms_ = ply_constants(CORE, dict(material_ref='maple-sugar', oriented=True))
+check('sugar maple: E_L = 1.10 x 12600 = 13860, E_T = 0.065 E_L, G_LT = 0.063 E_L, mu_LT 0.476',
+      ms_['ok'] and abs(ms_['E1'] - 13860) < 1e-6 and abs(ms_['E2'] - 0.065 * 13860) < 1e-6
+      and abs(ms_['G12'] - 0.063 * 13860) < 1e-6 and ms_['nu12'] == 0.476, ms_)
+_grt = _mvw.value(CORE, 'maple-sugar', 'shearModulus', direction='RT')
+check('sugar maple G_RT is a dash in Table 5-1: not held', _grt is None or _grt.get('direction') != 'RT', _grt)
+
+print('== starter plant set: rubberwood, bamboo, cork, bast / leaf / husk fibres (CC BY sources) ==')
+_val = lambda ref, key, d='', c='': _mvw.value(CORE, ref, key, direction=d, condition=c)  # noqa: E731
+
+
+def _exact(v, d='', c=''):
+    return v is not None and v.get('direction', '') == d and v.get('condition', '') == c
+
+
+_rw = _val('rubberwood', 'flexuralModulus', 'L')
+check('rubberwood bending modulus 10043 MPa along L (Lima 2020 Table 2), cited, not converted to E_L',
+      _exact(_rw, 'L') and abs(_rw['value'] - 10043e6) < 1 and 'scifor' in _rw.get('source', ''), _rw)
+check('rubberwood: no orthotropic constants held (none in a CC BY source)',
+      not _exact(_val('rubberwood', 'youngsModulus', 'R'), 'R')
+      and not _exact(_val('rubberwood', 'shearModulus', 'LR'), 'LR'))
+check('rubberwood ply constants refuse (no E_L / E_T) rather than borrow another species',
+      not ply_constants(CORE, dict(material_ref='rubberwood', oriented=True)).get('ok'))
+_sc = _val('bamboo-scrimber', 'compressiveStrength', '2')
+_lb = _val('bamboo-laminated', 'flexuralModulus', '1')
+check('bamboo: scrimber fc_perp 37 MPa, laminated Eb 11-13 GPa range (Sharma 2015 Table 2)',
+      _exact(_sc, '2') and abs(_sc['value'] - 37e6) < 1 and _exact(_lb, '1')
+      and (_lb.get('low'), _lb.get('high')) == (11e9, 13e9), (_sc, _lb))
+_ck = _val('cork', 'poissonsRatio', 'RL', 'compression')
+_ce = _val('cork', 'youngsModulus', 'R', 'compression')
+check('cork: Fortes R/NR Poisson 0.097, Gibson radial compressive modulus 20 MPa, under condition compression',
+      _exact(_ck, 'RL', 'compression') and _ck['value'] == 0.097 and _exact(_ce, 'R', 'compression')
+      and abs(_ce['value'] - 20e6) < 1, (_ck, _ce))
+_fx = _val('flax-bast-fibre', 'tensileStrength', '1')
+_lg = _val('coir-fibre', 'ligninContent')
+check('fibres: flax tensile 340-1500 MPa (McKay Table 1), coir lignin 31-45 wt % (Kumar Table 1)',
+      _exact(_fx, '1') and (_fx.get('low'), _fx.get('high')) == (340e6, 1500e6)
+      and _lg is not None and (_lg.get('low'), _lg.get('high')) == (31, 45), (_fx, _lg))
+check('bagasse moisture: no CC BY source, not held', _val('bagasse-fibre', 'moistureContent') is None)
+
 from polariNoCode import graph_builder as gb  # noqa: E402
 check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 9)
 import importlib  # noqa: E402

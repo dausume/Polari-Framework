@@ -36,14 +36,22 @@ TAGS = ['wood', 'bio', 'mech', 'veneer-species']
 #: (name, display, aliases, Table 5-3a 12 % row: SG, MOR kPa, MOE MPa,
 #:  Table 5-1 ratios: ET/EL, ER/EL, GLR/EL, GLT/EL, GRT/EL,
 #:  Table 5-2 Poisson: LR, LT, RT, TR, RL, TL)
+#: None = the handbook gives no value (a dash): never filled from another species. The set is the starter set of
+#: plants wanted anyway (Dustin 2026-12-11), not a species catalogue.
 SPECIES = [
     ('birch-yellow', 'Yellow birch (Betula alleghaniensis), clear wood at 12 % MC', ['yellow-birch'],
      (0.62, 114000.0, 13900.0), (0.050, 0.078, 0.074, 0.068, 0.017), (0.426, 0.451, 0.697, 0.426, 0.043, 0.024)),
+    # Table 5-2 gives no mu_RL / mu_TL for loblolly (dashes)
+    ('pine-loblolly', 'Loblolly pine (Pinus taeda), clear wood at 12 % MC', ['loblolly-pine', 'southern-pine-loblolly'],
+     (0.51, 88000.0, 12300.0), (0.078, 0.113, 0.082, 0.081, 0.013), (0.328, 0.292, 0.382, 0.362, None, None)),
+    # sugar (hard) maple: Table 5-1 gives no G_RT (dash)
+    ('maple-sugar', 'Sugar maple (Acer saccharum), clear wood at 12 % MC', ['sugar-maple', 'hard-maple', 'rock-maple'],
+     (0.63, 109000.0, 12600.0), (0.065, 0.132, 0.111, 0.063, None), (0.424, 0.476, 0.774, 0.349, 0.065, 0.037)),
 ]
 
 
 def _sections(sg, mor_kpa, moe_mpa, ratios, poisson):
-    et, er, glr, glt, grt = ratios
+    et, er, glr, glt, grt = ratios or (None,) * 5
     EL = 1.10 * moe_mpa * 1e6                         # Pa, footnote c shear correction
     der = 'derived: %s x E_L (Table 5-1 ratio); E_L = 1.10 x the Table 5-3a bending MOE (footnote c)'
     elastic = [
@@ -51,13 +59,13 @@ def _sections(sg, mor_kpa, moe_mpa, ratios, poisson):
           'span / depth 14, includes shear deflection)'),
         V('youngsModulus', EL, direction='L', basis='derived',
           source=WHB + ', Table 5-3a footnote c: bending MOE + 10 % to correct for shear deflection'),
-        V('youngsModulus', et * EL, direction='T', basis='derived', source=WHB + ', ' + der % 'E_T/E_L %.3f' % et),
-        V('youngsModulus', er * EL, direction='R', basis='derived', source=WHB + ', ' + der % 'E_R/E_L %.3f' % er),
-        V('shearModulus', glr * EL, direction='LR', basis='derived', source=WHB + ', ' + der % 'G_LR/E_L %.3f' % glr),
-        V('shearModulus', glt * EL, direction='LT', basis='derived', source=WHB + ', ' + der % 'G_LT/E_L %.3f' % glt),
-        V('shearModulus', grt * EL, direction='RT', basis='derived', source=WHB + ', ' + der % 'G_RT/E_L %.3f' % grt),
-    ] + [V('poissonsRatio', mu, direction=d, source=WHB + ', Table 5-2 (12 % MC)')
-         for d, mu in zip(('LR', 'LT', 'RT', 'TR', 'RL', 'TL'), poisson)]
+    ] + [V(prop, ratio * EL, direction=d, basis='derived', source=WHB + ', ' + der % '%s %.3f' % (label, ratio))
+         for prop, d, label, ratio in (('youngsModulus', 'T', 'E_T/E_L', et), ('youngsModulus', 'R', 'E_R/E_L', er),
+                                       ('shearModulus', 'LR', 'G_LR/E_L', glr), ('shearModulus', 'LT', 'G_LT/E_L', glt),
+                                       ('shearModulus', 'RT', 'G_RT/E_L', grt))
+         if ratio is not None] \
+        + [V('poissonsRatio', mu, direction=d, source=WHB + ', Table 5-2 (12 % MC)')
+           for d, mu in zip(('LR', 'LT', 'RT', 'TR', 'RL', 'TL'), poisson or ()) if mu is not None]
     return [
         ('physical', '', '', [V('density', sg * 1000.0 * 1.12, basis='derived',
                                 source=WHB + ', Table 5-3a specific gravity %.2f (ovendry weight, volume at 12 %% MC) x '
