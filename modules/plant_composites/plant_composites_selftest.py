@@ -7,6 +7,7 @@ press force matches the plan's table, the coupon plan matches the research arith
 standard order, and a solution runs through the graph with blank inputs.
 Run: PYTHONPATH=.:modules python3 -m plant_composites.plant_composites_selftest
 """
+import math
 import json
 import sys
 from types import SimpleNamespace
@@ -371,6 +372,68 @@ check('[0/90] unsymmetric: it cups (curvatures of opposite sign), and the cup de
 check('a ply without hygral rows (steel), or no dMC -> unknown, named',
       layup_moisture(clt_mgr([vply(0, 0, 'steel-s235')]), 'layup:birch-3', delta_mc_pct=4)['verdict'] == 'unknown'
       and layup_moisture(clt_mgr([vply(0, 0)]), 'layup:birch-3')['verdict'] == 'unknown')
+
+print('== bpc-5: bond line as a cohesive zone (NASA/TM-2002-211737) ==')
+from plant_composites.custom.bondline import bondline_bending, bondline_law, law, traction  # noqa: E402
+K_, N_, S_, GI_, GII_, ETA_ = 1.0e4, 6.0, 10.0, 0.3, 0.9, 1.5      # fixture values (stated), not material data
+m0 = law(K_, N_, S_, GI_, GII_, ETA_, 0.0)
+check('mode I: onset N/K = 6e-4 mm, final 2 G_Ic / N = 0.1 mm; eq. (40) at beta = 0 gives the same final',
+      abs(m0['d3_onset_mm'] - 6e-4) < 1e-12 and abs(m0['d3_final_mm'] - 0.1) < 1e-12
+      and abs(m0['mixed_final_mm'] - 0.1) < 1e-12 and abs(m0['mixed_onset_mm'] - 6e-4) < 1e-12, m0)
+ms = law(K_, N_, S_, GI_, GII_, ETA_, None)
+check('pure shear: onset S/K = 1e-3, final 2 G_IIc / S = 0.18 mm', abs(ms['mixed_onset_mm'] - 1e-3) < 1e-12
+      and abs(ms['mixed_final_mm'] - 0.18) < 1e-12, ms)
+m1 = law(K_, N_, S_, GI_, GII_, ETA_, 1.0)
+_d = m1['mixed_onset_mm'] / math.sqrt(2)                       # beta = 1: d3 = d_shear = dmo / sqrt 2
+check('beta = 1: the onset displacement (33) satisfies the quadratic criterion (27): (K d3 / N)^2 + (K ds / S)^2 = 1',
+      abs((K_ * _d / N_) ** 2 + (K_ * _d / S_) ** 2 - 1.0) < 1e-9, m1)
+_Gc = GI_ + (GII_ - GI_) * 0.5 ** ETA_                          # B-K (35) at G_shear / G_T = beta^2 / (1 + beta^2)
+check('beta = 1: area under the law K dmo dmf / 2 = B-K G_c = %.4f N/mm (eqs. 35 vs 40)' % _Gc,
+      abs(K_ * m1['mixed_onset_mm'] * m1['mixed_final_mm'] / 2 - _Gc) < 1e-9)
+_mid = (m1['mixed_onset_mm'] + m1['mixed_final_mm']) / 2
+_t, _dm = traction(K_, m1['mixed_onset_mm'], m1['mixed_final_mm'], 0.0, _mid)
+check('softening (24)/(25): halfway down, traction = half the peak and d in (0, 1)',
+      abs(_t - K_ * m1['mixed_onset_mm'] / 2) < 1e-9 and 0 < _dm < 1)
+check('no K or strength -> those values missing, nothing assumed', law(0, N_, S_, GI_, GII_, ETA_, 0.0)['missing']
+      == ['penalty_K'] and 'g_ic' in law(K_, N_, S_, 0, GII_, ETA_, 0.0)['missing'])
+
+
+def iface(o, **kw):
+    d = dict(name='iface:birch-3:%d' % o, layup_ref='layup:birch-3', below_order=o, strength_source='row',
+             normal_strength_MPa=0.0, shear_strength_MPa=0.0, g_ic_N_per_mm=0.0, g_iic_N_per_mm=0.0, bk_eta=0.0,
+             penalty_K_N_per_mm3=0.0, basis_json='{}', is_prior=False, provenance_id='', notes='')
+    d.update(kw)
+    return d
+
+
+def bmgr(plies, ifaces, results=()):
+    m = clt_mgr(plies, results)
+    m.objectTables['PlantCompositeInterface'] = {r['name']: SimpleNamespace(**r) for r in ifaces}
+    return m
+
+
+bm = bmgr([vply(0, 0), vply(1, 0), vply(2, 0)], [iface(0, shear_strength_MPa=2.0), iface(1, shear_strength_MPa=3.0)])
+bb = bondline_bending(bm, 'layup:birch-3', load_N=200, width_mm=20)
+_tau = 1.5 * 100 / (20 * 3) * (1 - (2 * 0.5 / 3) ** 2)      # homogeneous beam: 1.5 V/(bh) (1 - (2z/h)^2) at z = h/6
+check('three equal plies: tau at both bond lines = 1.5 V/(bh)(1 - (2z/h)^2) = %.4f MPa (homogeneous beam)' % _tau,
+      all(abs(r['tau_MPa'] - _tau) < 1e-3 for r in bb['interfaces']), bb['interfaces'])
+check('onset (tau/S)^2: 2.222 vs S 2.0 fails, vs S 3.0 passes; layup fails', [r['verdict'] for r in bb['interfaces']]
+      == ['fails', 'passes'] and bb['verdict'] == 'fails')
+b3 = bondline_bending(bmgr([vply(0, 0), vply(1, 90), vply(2, 0)], [iface(0, shear_strength_MPa=5.0)]),
+                      'layup:birch-3', load_N=200, width_mm=20)
+_t3 = 100 * EL * 1.0 / (20 * (EL * 2 * (1.5 ** 3 - 0.5 ** 3) / 3 + ET * 2 * 0.5 ** 3 / 3))   # Q* = E_L (1.5^2-0.5^2)/2
+check('[0/90/0]: soft core, so the bond lines take more than the homogeneous shear: tau = V E_L Q / (b EI*) = %.4f '
+      'MPa (hand); an interface with no row is unknown' % _t3, abs(b3['interfaces'][0]['tau_MPa'] - _t3) < 1e-3
+      and _t3 > _tau and b3['interfaces'][1]['verdict'] == 'unknown'
+      and b3['verdict'] == 'unknown', b3['interfaces'])
+rr = bondline_law(bmgr([vply(0, 0), vply(1, 0)], [iface(0, strength_source='results', penalty_K_N_per_mm3=1e4)],
+                       [res('result:b:ib', 'run:t:1', 'ib', 0.8, 'MPa', 'en-319@1993', layup_ref='layup:birch-3'),
+                        res('result:b:fb', 'run:t:1', 'face-bond', 1.6, 'MPa', 'en-314-2@1993',
+                            layup_ref='layup:birch-3')]), 'iface:birch-3:0', beta=1.0)
+check('strengths from the layup\'s results: N = IB 0.8 (EN 319), S = face-bond 1.6 (EN 314-2); no toughness -> '
+      'incomplete, onset still given', rr['normal_strength_MPa'] == 0.8 and rr['shear_strength_MPa'] == 1.6
+      and rr['status'] == 'incomplete' and 'g_ic' in rr['missing'] and rr['cases']['mode-I']['d3_onset_mm'] == 8e-05,
+      rr)
 check('E, nu and Q: plane-stress Q11 = E1 / (1 - nu12 nu21)', abs(Q_[0][0] - EL / (1 - NU * NU * ET / EL)) < 1e-9)
 A_, B_, D_, h_ = abd([(1.0, 0, (EL, ET, GLT, NU))])
 check('abd of one 1 mm ply: A = Q, D = Q / 12', abs(A_[0][0] - Q_[0][0]) < 1e-9 and abs(D_[0][0] - Q_[0][0] / 12) < 1e-9)
@@ -427,7 +490,7 @@ check('fibres: flax tensile 340-1500 MPa (McKay Table 1), coir lignin 31-45 wt %
 check('bagasse moisture: no CC BY source, not held', _val('bagasse-fibre', 'moistureContent') is None)
 
 from polariNoCode import graph_builder as gb  # noqa: E402
-check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 10)
+check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 12)
 import importlib  # noqa: E402
 from polariNoCode.analysis_calls import is_read_only  # noqa: E402
 check('every analysis callable resolves and is @read_only', all(

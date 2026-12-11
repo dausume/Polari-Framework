@@ -3,7 +3,7 @@
  "id": "experiment_optimization",
  "package": "experiment_optimization",
  "title": "Experiment optimisation (BayBE, optional)",
- "description": "Experiment campaigns as reference rows (arc exo): BayBE's Campaign, parameters, targets and measurements mirrored as treeObject rows; a pure-python campaign check (runs everywhere, pulls measurements from plant_composites press runs + test results) and a read-only recommend analysis on BayBE (Apache-2.0). BayBE needs torch, which has no wheel for the Alpine image: it is an OPTIONAL local engine (Dustin 2026-12-11), and the recommend analysis reports unknown where it is not installed.",
+ "description": "Experiment campaigns as reference rows (arc exo): BayBE's Campaign, parameters, targets and measurements mirrored as treeObject rows; a pure-python campaign check (runs everywhere, pulls measurements from plant_composites press runs + test results) and a read-only recommend analysis on BayBE (Apache-2.0). BayBE needs torch, which has no wheel for the Alpine image: it is an OPTIONAL local engine (Dustin 2026-12-11), and the recommend analysis reports unknown where it is not installed. Not the tensormath torch engine: tensormath runs torch as a compute device through its TORCH_ENGINES_URL worker ladder; this module uses BayBE, which uses torch internally, and only where baybe is importable locally.",
  "version": "0.1.0",
  "kind": "official",
  "wave": 4,
@@ -28,7 +28,15 @@
  "requires": {
   "modules": [],
   "libraries": [],
-  "engines": []
+  "engines": [
+   {
+    "name": "baybe",
+    "kind": "python",
+    "probe": "baybe",
+    "optional": true,
+    "note": "BayBE 0.15.2 (Apache-2.0) + torch CPU (pin 2.14.0, as polari-torch-tools); local only - not served by the tensormath torch worker"
+   }
+  ]
  },
  "files": {
   "objects": [

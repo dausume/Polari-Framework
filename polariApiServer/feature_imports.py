@@ -908,7 +908,7 @@ FEATURE_IMPORT_BLOCKS = (
         ('plant_composites.plant_composites_basis', (
             'PlantCompositeFeedstock', 'PlantCompositeBenchmark', 'PlantCompositeProcessLimit',
             'PlantCompositeByproduct', 'PlantCompositeLevel', 'PlantCompositeLayup', 'PlantCompositePly',
-            'PlantCompositePressRun', 'PLANT_COMPOSITES_CLASSES',
+            'PlantCompositePressRun', 'PlantCompositeInterface', 'PLANT_COMPOSITES_CLASSES',
         )),
         ('plant_composites.plant_composites_seed', ('PLANT_COMPOSITES_SEED_PAIRS',)),
     )),

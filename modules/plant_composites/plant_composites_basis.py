@@ -16,7 +16,8 @@ from plant_composites.objects.composite.PlantCompositeLayup import PlantComposit
 from plant_composites.objects.composite.PlantCompositePly import PlantCompositePly  # noqa: F401
 from plant_composites.objects.composite.PlantCompositePressRun import PlantCompositePressRun  # noqa: F401
 from plant_composites.objects.composite.PlantCompositeTestResult import PlantCompositeTestResult  # noqa: F401
+from plant_composites.objects.composite.PlantCompositeInterface import PlantCompositeInterface  # noqa: F401
 
 PLANT_COMPOSITES_CLASSES = [PlantCompositeFeedstock, PlantCompositeBenchmark, PlantCompositeProcessLimit,
                             PlantCompositeByproduct, PlantCompositeLevel, PlantCompositeLayup, PlantCompositePly,
-                            PlantCompositePressRun, PlantCompositeTestResult]
+                            PlantCompositePressRun, PlantCompositeTestResult, PlantCompositeInterface]
