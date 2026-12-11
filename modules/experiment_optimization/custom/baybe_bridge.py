@@ -203,7 +203,8 @@ def recommend(manager=None, campaign='', batch_size=None, random_seed=None):
     if not ok:
         return dict(ok=False, available=False, engine=ENGINE, verdict='unknown', campaign=campaign, check=chk,
                     reason='the BayBE engine is not installed here (%s). It is an optional local engine: it needs '
-                           'torch, which has no wheel for the Alpine image; run this where baybe is installed' % ver)
+                           'torch, which has no wheel for the Alpine image; run this where baybe is installed. (The tensormath '
+                           'torch worker, TORCH_ENGINES_URL, does not serve BayBE.)' % ver)
     import pandas as pd
     from baybe import Campaign
     from baybe.objectives import DesirabilityObjective, SingleTargetObjective

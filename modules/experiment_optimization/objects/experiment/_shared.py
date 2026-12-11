@@ -5,6 +5,12 @@ The rows mirror BayBE's core objects (BayBE, Apache-2.0, github.com/emdgroup/bay
 Campaign is built from them on demand (custom/baybe_bridge.py). BayBE needs torch; the deployed Alpine image has no
 torch wheel, so the engine is OPTIONAL (Dustin 2026-12-11: "optional local-only engine"): without it the recommend
 analysis says so (unknown), and the row checks still run.
+
+Not the tensormath torch engine. tensormath uses torch as a compute device (the third ComputeImplementation of a
+tensor operator, resolved through its TORCH_ENGINES_URL worker -> local -> topology ladder). This module never calls
+torch: BayBE does, internally (BoTorch / GPyTorch Gaussian processes), and BayBE is found only by a local
+`import baybe`. The torch worker (polari-torch-tools) does not carry BayBE. Where both are used on one machine, keep
+torch at the worker's pin (2.14.0); see modules/tensormath/README.md.
 """
 import json
 
