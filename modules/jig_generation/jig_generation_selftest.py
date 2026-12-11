@@ -51,7 +51,7 @@ ks = {k['name'] for k in T['JigKnobSet']}
 check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
 check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
                                                               if s['build_status'] in ('built', 'designed')))
-check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 7)
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 8)
 
 print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
 from mech.custom import assembly_jigs as aj
@@ -266,6 +266,36 @@ check('strategy row: designed, generator + knob set named, hand and machine rout
       and ms['generator'].endswith('merge_press:merge_press') and ms['knob_set_ref'] == 'knobs:MERGE-PRESS@jgn-merge-1'
       and ms['hand_route'] and ms['machine_route'])
 
+print('== tab locator (jgn-tab-1) ==')
+from jig_generation.custom.tab_locator import tab_locator  # noqa: E402
+tl_ = tab_locator(None, 'al-5052', 'H32', 1.5, 300, inside_radius_mm=1.5)
+check('designed, hash-named: base, fence, two risers', tl_.get('ok') and tl_['design'].startswith('jig:')
+      and set(tl_['parts']) == {'base', 'fence', 'riser-1', 'riser-2'}, tl_.get('error'))
+check('3 tabs at the 100 mm pitch over 300 mm, centred: -100 / 0 / 100', tl_['design_json']['tabs_x_mm'] == [-100.0, 0.0, 100.0])
+check('slot = tab + 2 x 0.13 (joint row start clearance): 10.26 x (t + 0.26) = 1.76 mm',
+      tl_['design_json']['slot_mm'] == [10.26, 1.76], tl_['design_json'])
+# independent plastic hinge: m = S t^2 / 4 per width, M = 1.5 m b (hardening, friction, overbend: the origami fold-torque
+# row), F = M / L (fold survey A.6; 5052-H32 flow 225 MPa)
+M_ = 1.5 * 225.0 * 1.5 ** 2 / 4 * 10
+check('tab bend torque = 1.5 S t^2 / 4 x b = %.0f N mm, hand force at 0.15 m = %.1f N' % (M_, M_ / 150),
+      abs(tl_['checks']['bend']['hand_force']['torque_Nm'] - round(M_ / 1000, 2)) < 0.01
+      and abs(tl_['checks']['bend']['hand_force']['force_N'] - M_ / 150) < 0.1, tl_['checks']['bend'])
+check('clamp force at the fence = M / h = %.1f N' % (M_ / 80), abs(tl_['checks']['hold']['clamp_force_N'] - M_ / 80) < 0.2)
+check('with a radius given, it passes', tl_['verdict'] == 'passes', tl_['checks'])
+check('no radius given: needs-check, not passes', tab_locator(None, 'al-5052', 'H32', 1.5, 300)['verdict'] == 'needs-check')
+check('a tab narrower than 2t fails the rule (t = 3: min 6 mm)',
+      tab_locator(None, 'al-5052', 'H32', 3.0, 300, tab_width_mm=5, inside_radius_mm=3)['checks']['tab_rules']['verdict'] == 'fails')
+check('a tab longer than 5 x width fails', tab_locator(None, 'al-5052', 'H32', 1.5, 300, tab_width_mm=4,
+                                                         tab_length_mm=25, inside_radius_mm=1.5)['checks']['tab_rules']['verdict'] == 'fails')
+check('thick stainless: the hand force is reported against 200 N',
+      tab_locator(None, 'ss-304', 'annealed', 3.0, 300, tab_width_mm=40, tab_length_mm=12, inside_radius_mm=3)
+      ['checks']['bend']['hand_force'].get('limit_N') == 200.0)
+check('non-90 degree corners refused (jgn-tab-1)', not tab_locator(None, 'al-5052', 'H32', 1.5, 300, joint_angle_deg=60)['ok'])
+check('no material / thickness refused', not tab_locator(None, '', '', None, 300)['ok'])
+ts_ = [x for x in T['JigStrategy'] if x['name'] == 'jig:tab-locator'][0]
+check('strategy row designed with its generator and knob set', ts_['build_status'] == 'designed'
+      and ts_['generator'].endswith('tab_locator:tab_locator') and ts_['knob_set_ref'] == 'knobs:TAB-LOCATOR@jgn-tab-1')
+
 print('== FreeCAD solids ==')
 from mech.custom.assembly_geometry import Worker, freecad_available
 ok, why = freecad_available()
@@ -286,6 +316,9 @@ else:
                 ev = _spec_volume(pv['spec'])
                 check('support %s / %s: valid, volume %.0f mm3 = the analytic volume the mass uses' % (kd, part, ev),
                       s_['valid'] and abs(s_['volume_mm3'] - ev) < 1.0, (s_, ev))
+        for part, pv in tl_['parts'].items():
+            s_ = w('spec_solid', spec=pv['spec'])
+            check('tab locator / %s: one valid solid' % part, s_['valid'] and s_['solids'] == 1, s_)
         for part, pv in mp['parts'].items():
             s_ = w('spec_solid', spec=pv['spec'])
             check('merge press / %s: one valid solid' % part, s_['valid'] and s_['solids'] == 1, s_)

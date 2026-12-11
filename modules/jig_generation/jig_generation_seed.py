@@ -114,6 +114,12 @@ MERGE_PRESS = dict(caul_w_mm=40.0, caul_h_mm=40.0, caul_pitch_max_mm=150.0, caul
                    platen_material='birch_plywood', rod_thread='M8', rod_class='8.8', rod_material='carbon-steel',
                    caul_defl_max_mm=0.2, platen_defl_max_mm=0.1, weights_max_kg=100.0)
 MERGE_PRESS_VERSION = 'jgn-merge-1'
+#: tab locator (jgn-tab-1): stated knobs, no sourced values (the tool's size and lever are not held).
+TAB_LOCATOR = dict(base_t_mm=12.0, base_depth_mm=150.0, base_margin_mm=30.0, fence_t_mm=18.0, fence_h_mm=120.0,
+                   riser_w_mm=40.0, window_relief_mm=3.0, tool_clear_mm=40.0, tab_width_default_mm=10.0,
+                   tab_bend_over_mm=6.0, tab_pitch_max_mm=100.0, tool_lever_m=0.15, clamp_height_mm=80.0,
+                   material='birch_plywood')
+TAB_LOCATOR_VERSION = 'jgn-tab-1'
 SEED_OWN_KNOB_SETS = [
     dict(name='knobs:FOLD-LEAF@' + FOLD_LEAF_VERSION, set_name='FOLD-LEAF', version=FOLD_LEAF_VERSION,
          knobs_json=_j(FOLD_LEAF), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
@@ -130,6 +136,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:MERGE-PRESS@' + MERGE_PRESS_VERSION, set_name='MERGE-PRESS', version=MERGE_PRESS_VERSION,
          knobs_json=_j(MERGE_PRESS), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='merge-compression caul press (D-plw-14); the pressure comes from the bond recipe'),
+    dict(name='knobs:TAB-LOCATOR@' + TAB_LOCATOR_VERSION, set_name='TAB-LOCATOR', version=TAB_LOCATOR_VERSION,
+         knobs_json=_j(TAB_LOCATOR), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
+         provenance_id=PROV, notes='tab locator for joint-tab-slot corners (90 degrees)'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
          notes='ball-nut loading arbor (D-msr-4)')]
@@ -168,8 +177,18 @@ SEED_PLANNED_STRATEGIES = [
              'hand screw (force from the joining-force range)', 'motor on the screw',
              'own design on US4459735 (expired)'),
     _planned('tab-locator', 'tab-locate', 0, 'join', 'holds tab-and-slot units in register while tabs are locked',
-             'the slots', 'tab-and-slot or twist-tab joints', 'hand placement', 'pick-and-place (not designed)',
-             'own design (tab-and-slot rules are prior art)'),
+             'the slots along the joint; the fence for squareness', 'tab-and-slot joints at 90 degrees (twist tab: '
+             'not yet)', 'hand placement; tabs bent over one at a time with a lever tool (force from the fold check)',
+             'pick-and-place + tab bender (not designed; torque per tab given)',
+             'own design (tab-and-slot rules are prior art)',
+             generator='jig_generation.custom.tab_locator:tab_locator', status='designed',
+             knob='knobs:TAB-LOCATOR@' + TAB_LOCATOR_VERSION,
+             physics=dict(rules='joint-tab-slot geometry rules (tab width, length, slot clearance)',
+                          bend='material_origami fold check per tab (plastic hinge, hand force <= 200 N)',
+                          hold='clamp force F = M / h at the fence', not_covered='springback, twist tabs, '
+                          'non-90 degree corners, fence deflection'),
+             proof=['tab and slot sizes follow the joint rules', 'each tab bends within the hand-force limit',
+                    'B stays square on the fence while a tab is bent', 'the tool reaches the tab ends']),
     _planned('merge-compression', 'merge-compression', 0, 'merge', 'presses a self-registered sheet stack while it '
              'bonds; it presses only, the tabs locate (D-plw-14)', 'the stack faces', 'a merge post-process',
              'hand screws (caul pairs drawn together by threaded rods) or dead weights',
@@ -298,6 +317,13 @@ _A = (
      'The merge-compression caul press for one stack: cauls, platens and threaded rods as MathShape + design hash, '
      'the force, per-rod load, rod stress and tightening torque, caul bending and deflection, platen sag, and the '
      'hand / weights / screw-press routes.'),
+    ('jgn-tab-locator', 'tab_locator',
+     {'material_key': 'alloy family', 'temper': 'temper', 'thickness_mm': 't', 'joint_length_mm': 'joint length',
+      'tab_count': 'tabs (default from the pitch knob)', 'tab_width_mm': 'tab width (default the larger of the rule '
+      'minimum and the knob)', 'tab_length_mm': 'tab length (default t + bend-over knob)', 'inside_radius_mm': 'tab '
+      'bend radius', 'joint_angle_deg': '90 only (jgn-tab-1)', 'lever_m': 'bending tool lever'},
+     'The tab locator for one tab-and-slot corner: base with relief windows on risers, fence; tab and slot sizes '
+     'from the joint rules, the hand force to bend each tab, the clamp force holding the corner square.'),
     ('jgn-knob-parity', 'knob_parity', {},
      'Migration step 1 proof: the seeded knob sets and strategies equal mech.custom.assembly_jigs, and design hashes '
      'made from the rows equal the code\'s.'),
@@ -306,7 +332,8 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'work_support': 'jig_generation.custom.support_jig:work_support',
                                                                     'thread_gauge': 'jig_generation.custom.screw_tooling:thread_gauge',
                                                                     'ball_nut_arbor': 'jig_generation.custom.screw_tooling:ball_nut_arbor',
-                                                                    'merge_press': 'jig_generation.custom.merge_press:merge_press'}
+                                                                    'merge_press': 'jig_generation.custom.merge_press:merge_press',
+                                                                    'tab_locator': 'jig_generation.custom.tab_locator:tab_locator'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]
