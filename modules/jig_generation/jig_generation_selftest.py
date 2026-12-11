@@ -51,7 +51,7 @@ ks = {k['name'] for k in T['JigKnobSet']}
 check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
 check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
                                                               if s['build_status'] in ('built', 'designed')))
-check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 9)
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 10)
 
 print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
 from mech.custom import assembly_jigs as aj
@@ -333,6 +333,35 @@ cs_ = [x for x in T['JigStrategy'] if x['name'] == 'jig:clinch-screw-cframe'][0]
 check('strategy row designed with its generator and knob set', cs_['build_status'] == 'designed'
       and cs_['generator'].endswith('clinch_cframe:clinch_cframe'))
 
+print('== unit-placement datum (jgn-place-1) ==')
+from jig_generation.custom.unit_placement import chain_error, unit_placement  # noqa: E402
+up = unit_placement(CORE, 20, 3, 100, 100, per_joint_error_mm=0.25, unit_material='steel-s235',
+                    datum_material='stainless-304')
+check('designed, hash-named plate with 60 nodes, 120 pins', up.get('ok') and up['design'].startswith('jig:')
+      and up['design_json']['nodes'] == 60 and up['parts']['pins']['quantity'] == 120, up.get('error'))
+check('chain the grid avoids: 19 joints x 0.25 = 4.75 mm worst, sqrt(19) x 0.25 = 1.09 mm RSS (survey 2.3)',
+      up['checks']['chain']['worst_mm'] == 4.75 and up['checks']['chain']['rss_mm'] == round(19 ** 0.5 * 0.25, 3))
+# independent thermal mismatch: |16e-6 - 12e-6| x 20 K x hypot(950, 100)
+th_ = 4e-6 * 20 * (950 ** 2 + 100 ** 2) ** 0.5
+check('thermal mismatch at the farthest node = %.4f mm (304 plate, S235 units, 20 K)' % th_,
+      abs(up['checks']['thermal']['mismatch_mm'] - th_) < 1e-4)
+check('grid per unit = 0.1 hole + 0.01 pin + thermal, within the 0.25 slip fit (assumed, stated)',
+      abs(up['checks']['grid']['per_unit_mm'] - (0.11 + th_)) < 1e-4 and up['checks']['grid']['verdict'] == 'passes'
+      and 'allowed_error_mm' in up['assumed_defaults'])
+check('the grid error does not grow with the count', abs(unit_placement(CORE, 3, 1, 100, unit_material='steel-s235',
+      datum_material='steel-s355')['checks']['grid']['per_unit_mm'] - 0.11) < 1e-9)
+ua_ = unit_placement(CORE, 20, 1, 100, unit_material='aluminium-6061-t6')
+check('no CTE row (plywood plate, 6061 units): thermal unknown, the grid is not passed',
+      ua_['checks']['thermal']['verdict'] == 'unknown' and ua_['checks']['grid']['verdict'] == 'unknown')
+check('a tight allowed error fails', unit_placement(CORE, 4, 1, 100, allowed_error_mm=0.05, unit_material='steel-s235',
+      datum_material='steel-s355')['checks']['grid']['verdict'] == 'fails')
+check('missing pitch refused', not unit_placement(CORE, 4, 1, None)['ok'])
+check('chain_error: 4 joints of 0.5 -> 2.0 worst, 1.0 RSS', chain_error(4, 0.5) == dict(worst_mm=2.0, rss_mm=1.0))
+us_ = [x for x in T['JigStrategy'] if x['name'] == 'jig:unit-placement-datum'][0]
+check('strategy row designed with its generator', us_['build_status'] == 'designed'
+      and us_['generator'].endswith('unit_placement:unit_placement'))
+up_small = unit_placement(CORE, 3, 2, 100, 100, unit_material='steel-s235', datum_material='steel-s355')
+
 print('== FreeCAD solids ==')
 from mech.custom.assembly_geometry import Worker, freecad_available
 ok, why = freecad_available()
@@ -353,6 +382,11 @@ else:
                 ev = _spec_volume(pv['spec'])
                 check('support %s / %s: valid, volume %.0f mm3 = the analytic volume the mass uses' % (kd, part, ev),
                       s_['valid'] and abs(s_['volume_mm3'] - ev) < 1.0, (s_, ev))
+        s_ = w('spec_solid', spec=up_small['parts']['datum_plate']['spec'])
+        import math as _m
+        v_ = 300 * 160 * 18 - 6 * (_m.pi * 3.01 ** 2 * 18 + 12 * 6.02 * 18)
+        check('unit-placement plate (3 x 2 nodes): one valid solid, volume = plate - 6 holes - 6 slots (%.0f mm3)' % v_,
+              s_['valid'] and s_['solids'] == 1 and abs(s_['volume_mm3'] - v_) < 1.0, s_)
         s_ = w('spec_solid', spec=cc['parts']['frame']['spec'])
         check('clinch C-frame: one valid solid', s_['valid'] and s_['solids'] == 1, s_)
         for part, pv in tl_['parts'].items():
