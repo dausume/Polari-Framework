@@ -336,6 +336,41 @@ st = layup_clt(clt_mgr([vply(0, 0, 'steel-s235')]), 'layup:birch-3')
 check('an oriented ply of an isotropic-only material is NOT silently isotropic: its directions are missing',
       st['status'] == 'incomplete' and any('youngsModulus:1' in m_ for m_ in st['missing']), st.get('missing'))
 check('unknown layup refused', layup_clt(clt_mgr([]), 'layup:nope')['verdict'] == 'unknown')
+
+print('== bpc-4: layup moisture (hygral CLT) ==')
+from plant_composites.custom.clt import layup_moisture  # noqa: E402
+BR, BT, BL = 0.00256, 0.00338, (0.1 / 100 / 30, 0.2 / 100 / 30)      # Table 13-5 birch R / T; ch. 4 L range
+m1 = layup_moisture(clt_mgr([vply(0, 0, t=3.0)]), 'layup:birch-3', delta_mc_pct=4)
+check('one free ply: strain = beta x dMC exactly (x: beta_L bounds, y: beta_T = 0.00338 x 4), no curvature',
+      m1['status'] == 'estimated' and abs(m1['strain']['low']['strain_x'] - BL[0] * 4) < 1e-8
+      and abs(m1['strain']['high']['strain_x'] - BL[1] * 4) < 1e-8 and abs(m1['strain']['low']['strain_y'] - BT * 4) < 1e-9
+      and abs(m1['strain']['low']['curvature_x_per_mm']) < 1e-12, m1.get('strain') or m1)
+m3 = layup_moisture(clt_mgr([vply(0, 0), vply(1, 90), vply(2, 0)]), 'layup:birch-3', delta_mc_pct=4, span_mm=950)
+_s = m3['strain']['high']
+check('[0/90/0] symmetric: no curvature; both strains between beta_L and beta_T x dMC (restraint by the cross ply)',
+      abs(_s['curvature_x_per_mm']) < 1e-12 and BL[1] * 4 < _s['strain_x'] < BT * 4 and BL[1] * 4 < _s['strain_y'] < BT * 4,
+      _s)
+# independent: the 2x2 in-plane solve written out for the cross-ply (no shear coupling)
+import numpy as _np  # noqa: E402
+_Q = q_matrix(EL, ET, GLT, NU)
+_Q90 = [[_Q[1][1], _Q[0][1]], [_Q[0][1], _Q[0][0]]]
+_A = _np.array([[2 * _Q[0][0] + _Q90[0][0], 2 * _Q[0][1] + _Q90[0][1]], [2 * _Q[0][1] + _Q90[1][0], 2 * _Q[1][1] + _Q90[1][1]]])
+_N0 = _np.array([_Q[0][0] * BL[1] + _Q[0][1] * BT, _Q[0][1] * BL[1] + _Q[1][1] * BT]) * 4 * 2
+_N90 = _np.array([_Q90[0][0] * BT + _Q90[0][1] * BL[1], _Q90[1][0] * BT + _Q90[1][1] * BL[1]]) * 4
+_e = _np.linalg.solve(_A, _N0 + _N90)
+check('[0/90/0] strain_x, strain_y = the hand 2x2 solve (%.6f, %.6f)' % tuple(_e),
+      abs(_s['strain_x'] - _e[0]) < 1e-8 and abs(_s['strain_y'] - _e[1]) < 1e-8, (_s, list(_e)))
+check('movement over 950 mm = max strain x 950 = %.3f mm; no limit -> unknown' % (max(abs(_e)) * 950),
+      abs(m3['movement_mm'] - max(abs(_e)) * 950) < 1e-3 and m3['verdict'] == 'unknown')
+m2 = layup_moisture(clt_mgr([vply(0, 0, t=1.5), vply(1, 90, t=1.5)]), 'layup:birch-3', delta_mc_pct=4, span_mm=300,
+                    allowed_mm=1.0)
+check('[0/90] unsymmetric: it cups (curvatures of opposite sign), and the cup decides against a 1 mm limit',
+      m2['strain']['high']['curvature_x_per_mm'] * m2['strain']['high']['curvature_y_per_mm'] < 0
+      and m2['cup_sagitta_mm'] > m2['movement_mm'] and m2['verdict'] == ('fails' if m2['cup_sagitta_mm'] > 1 else 'passes'),
+      (m2['cup_sagitta_mm'], m2['movement_mm']))
+check('a ply without hygral rows (steel), or no dMC -> unknown, named',
+      layup_moisture(clt_mgr([vply(0, 0, 'steel-s235')]), 'layup:birch-3', delta_mc_pct=4)['verdict'] == 'unknown'
+      and layup_moisture(clt_mgr([vply(0, 0)]), 'layup:birch-3')['verdict'] == 'unknown')
 check('E, nu and Q: plane-stress Q11 = E1 / (1 - nu12 nu21)', abs(Q_[0][0] - EL / (1 - NU * NU * ET / EL)) < 1e-9)
 A_, B_, D_, h_ = abd([(1.0, 0, (EL, ET, GLT, NU))])
 check('abd of one 1 mm ply: A = Q, D = Q / 12', abs(A_[0][0] - Q_[0][0]) < 1e-9 and abs(D_[0][0] - Q_[0][0] / 12) < 1e-9)
@@ -392,7 +427,7 @@ check('fibres: flax tensile 340-1500 MPa (McKay Table 1), coir lignin 31-45 wt %
 check('bagasse moisture: no CC BY source, not held', _val('bagasse-fibre', 'moistureContent') is None)
 
 from polariNoCode import graph_builder as gb  # noqa: E402
-check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 9)
+check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 10)
 import importlib  # noqa: E402
 from polariNoCode.analysis_calls import is_read_only  # noqa: E402
 check('every analysis callable resolves and is @read_only', all(

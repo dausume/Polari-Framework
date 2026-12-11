@@ -314,6 +314,11 @@ _A = (
      'The measured properties of a formulation (bpc-2): each test result checked (method fits the property, '
      'specimens stated, press run qualified), pooled per property, the L1 test set still unmeasured, and the same '
      'feedstock\'s published results as a reference (never a pass mark).'),
+    ('bpc-layup-moisture', 'clt:layup_moisture',
+     {'layup': 'PlantCompositeLayup name', 'delta_mc_pct': 'moisture content change, % MC (required)',
+      'span_mm': 'panel span for the movement and cup (optional)', 'allowed_mm': 'allowed movement / cup (optional)'},
+     'bpc-4: free moisture strain and curvature of a layup (hygral CLT) from the plies\' stiffness and the Wood '
+     'Handbook dimensional change coefficients; movement and cup over a span; unknown unless a limit is given.'),
     ('bpc-layup-clt', 'clt:layup_clt', {'layup': 'PlantCompositeLayup name'},
      'Classical laminate theory estimate of a formulation (bpc-3): each ply\'s stiffness from its core material '
      '(wood veneer in the L-T plane), the A / B / D matrices, effective in-plane and bending moduli, symmetry, and the '
