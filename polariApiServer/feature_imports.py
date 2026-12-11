@@ -867,6 +867,15 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('material_standards.material_standards_seed', ('MATERIAL_STANDARDS_SEED_PAIRS',)),
     )),
+    # material_origami (arc mor, Dustin 2026-12-10, D-msj-6): cut-and-fold sheets - fold-line patterns, fold capability
+    # per material, joint types for joining folded units, each with its cited basis; read-only fold and joint checks
+    ('material_origami', (
+        ('material_origami.material_origami_basis', (
+            'OrigamiLinePattern', 'OrigamiFoldCapability', 'OrigamiJointType', 'OrigamiJointCapability',
+            'OrigamiSheet', 'OrigamiFoldLine', 'MATERIAL_ORIGAMI_CLASSES',
+        )),
+        ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (
