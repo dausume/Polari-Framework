@@ -221,3 +221,101 @@ def layup_clt(manager=None, layup=''):
                              'bond line', 'densification and moisture (wood rows: clear wood, 12 % MC)',
                              'lathe checks', 'strength / failure'],
                 method='classical laminate theory (Kirchhoff plate, plane stress)')
+
+
+# ---- bpc-4: moisture movement of a layup (hygral CLT) ---------------------------------------------------------------
+MOISTURE_CONDITION = 'moisture-6-14'      # Wood Handbook ch. 13 Table 13-5: coefficients valid between 6 and 14 % MC
+
+
+def ply_hygral(manager, ply):
+    """(ok, b1 [low, high], b2, why) per 1 % MC for an oriented wood ply: b1 along the grain (L, a range), b2 across
+    in the veneer plane (T). Exact direction and condition only."""
+    from materialsScience import material_view as mv
+    ref = _g(ply, 'material_ref')
+    oriented = bool(_g(ply, 'oriented', False)) or _g(ply, 'role') == 'face-veneer'
+    if not ref or not oriented:
+        return False, None, None, 'a hygral coefficient pair is held only for oriented wood plies (L, T)'
+    got = {}
+    for d in ('L', 'T'):
+        try:
+            v = mv.value(manager, ref, 'moistureExpansion', direction=d, condition=MOISTURE_CONDITION)
+        except KeyError:
+            v = None
+        if not v or v.get('direction') != d or (v.get('condition') or '') != MOISTURE_CONDITION:
+            return False, None, None, '%s holds no moistureExpansion:%s @%s' % (ref, d, MOISTURE_CONDITION)
+        got[d] = [float(v['low']), float(v['high'])] if 'low' in v else [float(v['value'])] * 2
+    return True, got['L'], got['T'][0], ''
+
+
+def _hygral_resultants(stack, betas, dmc):
+    """N^H, M^H for a moisture change dmc (% MC): sum Qbar beta_bar dmc over the plies (z from the mid-plane)."""
+    h = sum(t for t, _a, _c in stack)
+    N, M, z0 = [0.0] * 3, [0.0] * 3, -h / 2.0
+    for (t, ang, (E1, E2, G12, nu12)), (b1, b2) in zip(stack, betas):
+        z1 = z0 + t
+        m, n = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        bb = [b1 * m * m + b2 * n * n, b1 * n * n + b2 * m * m, 2 * (b1 - b2) * m * n]   # engineering shear term
+        Qb = q_bar(q_matrix(E1, E2, G12, nu12), ang)
+        for i in range(3):
+            s = sum(Qb[i][j] * bb[j] for j in range(3)) * dmc
+            N[i] += s * (z1 - z0)
+            M[i] += s * (z1 * z1 - z0 * z0) / 2.0
+        z0 = z1
+    return N, M
+
+
+@read_only
+def layup_moisture(manager=None, layup='', delta_mc_pct=None, span_mm=None, allowed_mm=None):
+    """bpc-4: free in-plane moisture strain and curvature of a layup for a change of moisture content."""
+    import numpy as np
+    from plant_composites.custom.composite_checks import _by_name, _plies
+    dmc = _f(delta_mc_pct)
+    if dmc is None:
+        return dict(layup=layup, verdict='unknown', why='delta_mc_pct (the moisture content change, %) is required')
+    L = _by_name(manager, 'PlantCompositeLayup').get(layup)
+    plies = _plies(manager, layup) if L is not None else []
+    if not plies:
+        return dict(layup=layup, verdict='unknown', why='no PlantCompositeLayup %r with plies' % layup)
+    stack, hyg, missing = [], [], []
+    for p in plies:
+        t, c = _f(_g(p, 'thickness_mm')), ply_constants(manager, p)
+        ok, b1, b2, why = ply_hygral(manager, p)
+        miss = list(c.get('missing', [])) + ([] if t and t > 0 else ['thickness_mm']) + ([] if ok else [why])
+        if miss:
+            missing.extend('%s: %s' % (_g(p, 'name'), m) for m in miss)
+            continue
+        stack.append((t, _f(_g(p, 'orientation_deg')) or 0.0, (c['E1'], c['E2'], c['G12'], c['nu12'])))
+        hyg.append((b1, b2))
+    if missing:
+        return dict(layup=layup, status='incomplete', missing=missing, verdict='unknown',
+                    why='every ply needs its stiffness and both hygral coefficients held; nothing is assumed')
+    A, B, D, h = abd(stack)
+    K = np.block([[np.array(A), np.array(B)], [np.array(B), np.array(D)]])
+    out = {}
+    for bound, i in (('low', 0), ('high', 1)):
+        N, M = _hygral_resultants(stack, [(b1[i], b2) for b1, b2 in hyg], dmc)
+        x = np.linalg.solve(K, np.array(N + M))
+        out[bound] = dict(strain_x=float(x[0]), strain_y=float(x[1]), shear_xy=float(x[2]),
+                          curvature_x_per_mm=float(x[3]), curvature_y_per_mm=float(x[4]), twist_per_mm=float(x[5]))
+    S = _f(span_mm)
+    move = cup = None
+    if S:
+        move = max(abs(o[k]) for o in out.values() for k in ('strain_x', 'strain_y')) * S
+        cup = max(abs(o[k]) for o in out.values() for k in ('curvature_x_per_mm', 'curvature_y_per_mm')) * S * S / 8.0
+    lim = _f(allowed_mm)
+    verdict = 'unknown'
+    if lim is not None and move is not None:
+        verdict = 'passes' if max(move, cup) <= lim else 'fails'
+    warn = []
+    if not (0 < abs(dmc) <= 8):
+        warn.append('the coefficients hold between 6 and 14 % MC: a change of %g %% MC leaves that range' % dmc)
+    return dict(layup=layup, status='estimated', delta_mc_pct=dmc, thickness_mm=round(h, 4),
+                strain={k: {kk: round(vv, 8) for kk, vv in v.items()} for k, v in out.items()},
+                movement_mm=None if move is None else round(move, 4), cup_sagitta_mm=None if cup is None else round(cup, 4),
+                span_mm=S, allowed_mm=lim, verdict=verdict, warnings=warn,
+                method='hygral CLT: N^H = sum Qbar beta dMC t, M^H = sum Qbar beta dMC (z1^2 - z0^2)/2, '
+                       '[eps; kappa] = [A B; B D]^-1 [N^H; M^H] (Jones; any CLT text) [I]',
+                coefficients='Wood Handbook FPL-GTR-282 ch. 13 Table 13-5 (R, T per 1 % MC, 6-14 % MC); L from the '
+                             'ch. 4 longitudinal shrinkage range (both bounds run)',
+                not_covered=['moisture gradients through the thickness (uniform change assumed)', 'the bond line',
+                             'mechano-sorptive creep', 'restraint by fasteners or the frame'])
