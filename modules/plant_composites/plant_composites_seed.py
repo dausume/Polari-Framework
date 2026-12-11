@@ -314,6 +314,15 @@ _A = (
      'The measured properties of a formulation (bpc-2): each test result checked (method fits the property, '
      'specimens stated, press run qualified), pooled per property, the L1 test set still unmeasured, and the same '
      'feedstock\'s published results as a reference (never a pass mark).'),
+    ('bpc-bondline-law', 'bondline:bondline_law',
+     {'interface': 'PlantCompositeInterface name', 'beta': 'mode mixity d_shear / d3 (optional)',
+      'points': 'traction-separation points to return (optional)'},
+     'bpc-5: the cohesive law of one bond line (Camanho & Davila, NASA/TM-2002-211737): onset and final relative '
+     'displacements in mode I, shear and at a given mixity (B-K); values not held keep it incomplete.'),
+    ('bpc-bondline-bending', 'bondline:bondline_bending',
+     {'layup': 'PlantCompositeLayup name', 'load_N': 'three-point bending load', 'width_mm': 'specimen width'},
+     'bpc-5: interlaminar shear at every bond line of a layup in three-point bending against each interface\'s '
+     'shear strength (quadratic onset, TM eq. 27); unknown where the strength is not held.'),
     ('bpc-layup-moisture', 'clt:layup_moisture',
      {'layup': 'PlantCompositeLayup name', 'delta_mc_pct': 'moisture content change, % MC (required)',
       'span_mm': 'panel span for the movement and cup (optional)', 'allowed_mm': 'allowed movement / cup (optional)'},

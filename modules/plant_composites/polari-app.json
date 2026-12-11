@@ -44,6 +44,7 @@
    "objects/composite/PlantCompositePly",
    "objects/composite/PlantCompositePressRun",
    "objects/composite/PlantCompositeTestResult",
+   "objects/composite/PlantCompositeInterface",
    "objects/composite/_shared"
   ],
   "basis": [
@@ -57,7 +58,8 @@
   ],
   "custom": [
    "custom/composite_checks",
-   "custom/clt"
+   "custom/clt",
+   "custom/bondline"
   ]
  },
  "classes": [
@@ -69,7 +71,8 @@
   "PlantCompositeLayup",
   "PlantCompositePly",
   "PlantCompositePressRun",
-  "PlantCompositeTestResult"
+  "PlantCompositeTestResult",
+  "PlantCompositeInterface"
  ],
  "imports": [
   [
@@ -84,6 +87,7 @@
     "PlantCompositePly",
     "PlantCompositePressRun",
     "PlantCompositeTestResult",
+    "PlantCompositeInterface",
     "PLANT_COMPOSITES_CLASSES"
    ]
   ],
