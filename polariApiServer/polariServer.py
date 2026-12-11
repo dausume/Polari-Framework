@@ -2030,7 +2030,7 @@ class polariServer(treeObject):
         if(numCharCount < self.passwordRequirements["min-nums"]):
             raise ValueError("Must have over ", self.passwordRequirements["min-nums"], " numbers in password.")
 
-    def ensureDefinitionTables(self, only_classes=None):
+    def ensureDefinitionTables(self, only_classes=None, admitted_module=None):
         """Create DB tables for Definition classes and restore saved instances.
 
         Called from managerObject.__init__ AFTER jumpstartDatabase() completes,
@@ -2043,6 +2043,12 @@ class polariServer(treeObject):
         only_classes (mlb-1): restrict the pass to these class names —
         the admission worker calls this once for the core set and then
         once per module. None = everything (monolithic boot).
+
+        admitted_module: set by LIVE admission (live_admission) only — the
+        seed pass then also writes the rows this module seeds into classes
+        it does not own (its analyses, solutions, core material rows). At
+        boot those ran in the core pass already; a module admitted later
+        missed them until the next boot.
         """
         db = self.manager.db
         if db is None:
@@ -2136,7 +2142,7 @@ class polariServer(treeObject):
         # Seed SimSpace3D stock library + a demo space (Phase 2) —
         # ALSO carries the per-module definition seed pairs, which
         # filter to the scope.
-        self._seedSimSpace3D(only_classes=only_classes)
+        self._seedSimSpace3D(only_classes=only_classes, admitted_module=admitted_module)
         # Seed simulations module — Pendulum2D demo + its SimSpace + binding
         if in_scope('SimulationDefinition'):
             self._seedSimulations()
@@ -2647,16 +2653,17 @@ class polariServer(treeObject):
                     import traceback
                     traceback.print_exc()
 
-    def _seedSimSpace3D(self, only_classes=None):
-        """Seed SimSpace 3D library (meshes + materials) + a demo 3D space.
-        Same idempotent-by-name pattern as _seedSimSpace2D, plus a small
-        upgrade pass that refreshes legacy demo-3d definitions to the
-        expanded showcase layout (safe: only updates when the row exactly
-        matches the prior seed signature).
+    @staticmethod
+    def _seedPairKey(pair):
+        """A seed pair's identity across two builds of the list: class name + its seed names."""
+        try:
+            name, _cls, seeds = pair
+            return (name, tuple(str(s.get('name')) if isinstance(s, dict) else repr(s) for s in (seeds or ())))
+        except Exception:                                      # a malformed pair is skipped by the seed loop anyway
+            return ('?', repr(pair))
 
-        only_classes (mlb-1): the per-module admission pass filters the
-        seed pairs to that module's class names; the boot-side hooks at
-        the tail run only for the class scope that owns them."""
+    def _seed3dPairs(self):
+        """The SimSpace3D seed pass's (class name, class, seed list) pairs, gated as of now (module_enabled)."""
         # dma-6: shopprofiles owns no classes (its rows are mech's), so the class-typing gate the seed pass applies
         # would let its sample rows in whenever mech is on; gate them on the module itself (POLARI_MODULES).
         from polariApiServer.module_gating import module_enabled as _module_enabled
@@ -3734,6 +3741,38 @@ class polariServer(treeObject):
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),
               ('SuitePart', SuitePart, SEED_PRINTING_PARTS or []),
               ('SuiteContract', SuiteContract, SEED_PRINTING_CONTRACTS or [])] if SuiteAppDefinition else [])
+        return seed_pairs
+
+    def _scopedSeed3dPairs(self, only_classes=None, admitted_module=None):
+        """The seed pairs one pass writes. only_classes None = all (monolithic boot); else those classes (mlb-1 per
+        module pass). admitted_module (live admission only) adds the pairs that exist only while that module is
+        enabled and target classes it does not own (its AnalysisDefinition / SolutionDefinition / core material
+        rows): at boot the core pass wrote those, but a module admitted later lost them to the class filter."""
+        seed_pairs = self._seed3dPairs()
+        if only_classes is None:
+            return seed_pairs
+        foreign = []
+        if admitted_module:
+            from polariApiServer.module_gating import hidden_module
+            with hidden_module(admitted_module):
+                before = {self._seedPairKey(p) for p in self._seed3dPairs()}
+            foreign = [p for p in seed_pairs if self._seedPairKey(p) not in before and p[0] not in only_classes]
+            if foreign:
+                print(f'[SeedSimSpace3D] live admission of {admitted_module}: also seeding '
+                      f'{sorted({p[0] for p in foreign})}', flush=True)
+        return [(n, c, s) for n, c, s in seed_pairs if n in only_classes] + foreign
+
+    def _seedSimSpace3D(self, only_classes=None, admitted_module=None):
+        """Seed SimSpace 3D library (meshes + materials) + a demo 3D space.
+        Same idempotent-by-name pattern as _seedSimSpace2D, plus a small
+        upgrade pass that refreshes legacy demo-3d definitions to the
+        expanded showcase layout (safe: only updates when the row exactly
+        matches the prior seed signature).
+
+        only_classes (mlb-1): the per-module admission pass filters the
+        seed pairs to that module's class names; the boot-side hooks at
+        the tail run only for the class scope that owns them."""
+        seed_pairs = self._scopedSeed3dPairs(only_classes, admitted_module)
         # Old demo-3d description (used as the "untouched" signature). If
         # the existing demo-3d row still has this verbatim, we treat it
         # as un-customized and overwrite to the new showcase layout.
@@ -3742,9 +3781,6 @@ class polariServer(treeObject):
             'Proves the 3D renderer wires up behind the same '
             'SimSpaceRenderer interface as 2D.'
         )
-        if only_classes is not None:
-            seed_pairs = [(n, c, s) for n, c, s in seed_pairs
-                          if n in only_classes]
         # 2026-11-02 rename (D-bss-1): old HardwareSolution rows -> HardwareNoCodeSolution, old system rows -> HardwareSolution, by name, before the
         # seeds below look for those names. Never deletes, idempotent; a failure must not take the seed pass with it.
         try:

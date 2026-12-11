@@ -659,18 +659,25 @@ class AdmissionWorker:
               f"{snap['secondsToCore']}s, full in "
               f"{snap['secondsToFull']}s", flush=True)
 
-    def _admit(self, module):
+    def _admit(self, module, live=False):
         """Bring ONE module's data online: tables + column sync,
         row restore, seeds. Returns the number of restored+seeded
-        rows (best-effort count)."""
+        rows (best-effort count).
+
+        live=True (live_admission): the module was gated out when the
+        core pass ran, so its rows into other modules' / core classes
+        are seeded here too, and counted."""
         manager, polServer = self.manager, self.polServer
         names = self.class_names_for({module})
+        counted = names if not live else set(manager.objectTables)
         before = sum(
-            len(manager.objectTables.get(n, {})) for n in names)
+            len(manager.objectTables.get(n, {})) for n in counted)
         manager.restoreTables(only_tables=names)
-        polServer.ensureDefinitionTables(only_classes=names)
+        polServer.ensureDefinitionTables(only_classes=names,
+                                         admitted_module=module if live else None)
+        counted = names if not live else set(manager.objectTables)
         after = sum(
-            len(manager.objectTables.get(n, {})) for n in names)
+            len(manager.objectTables.get(n, {})) for n in counted)
         return max(0, after - before)
 
 
