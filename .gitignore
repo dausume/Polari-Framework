@@ -100,3 +100,11 @@ freetype/*.tar.gz
 # with modules/mech/custom/reference/restore-reference-files.sh.
 modules/mech/custom/reference/**/*.FCStd
 modules/mech/custom/reference/**/*.step
+
+# Repository-owned localizable-material research and computed comparison fixtures.
+!materialsScience/data/
+materialsScience/data/*
+!materialsScience/data/localizable_materials.json
+!materialsScience/data/solenoid_material_comparison.json
+!materialsScience/data/solenoid_thermal_alternatives.json
+!materialsScience/data/solenoid_cooler_candidate.json

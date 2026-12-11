@@ -1,0 +1,116 @@
+{
+ "schema": "polari-app/1",
+ "id": "jig_generation",
+ "package": "jig_generation",
+ "title": "Jig generation",
+ "description": "Jigs as math-defined, hash-named generated designs: families, strategies (each with a hand and a machine route), versioned knob sets, designs and variants, and the work supports (benches, sawhorses, stands) and mount interfaces that hold them; the fold-clamp-leaf generator; coverage and migration-parity checks (arc jgn)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "jigs",
+   "fixtures",
+   "tooling",
+   "assembly",
+   "folding",
+   "threads"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech",
+   "material_origami",
+   "mech_screw"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/jig/JigFamily",
+   "objects/jig/JigStrategy",
+   "objects/jig/JigKnobSet",
+   "objects/jig/JigDesign",
+   "objects/jig/JigVariant",
+   "objects/jig/JigWorkSupport",
+   "objects/jig/JigMountInterface",
+   "objects/jig/_shared"
+  ],
+  "basis": [
+   "jig_generation_basis"
+  ],
+  "seed": [
+   "jig_generation_seed"
+  ],
+  "selftests": [
+   "jig_generation_selftest",
+   "jig_generation_migration_selftest"
+  ],
+  "custom": [
+   "custom/jig_checks",
+   "custom/fold_jig",
+   "custom/support_jig",
+   "custom/screw_tooling"
+  ]
+ },
+ "classes": [
+  "JigFamily",
+  "JigStrategy",
+  "JigKnobSet",
+  "JigDesign",
+  "JigVariant",
+  "JigWorkSupport",
+  "JigMountInterface"
+ ],
+ "imports": [
+  [
+   "jig_generation.jig_generation_basis",
+   [
+    "JigFamily",
+    "JigStrategy",
+    "JigKnobSet",
+    "JigDesign",
+    "JigVariant",
+    "JigWorkSupport",
+    "JigMountInterface",
+    "JIG_GENERATION_CLASSES"
+   ]
+  ],
+  [
+   "jig_generation.jig_generation_seed",
+   [
+    "JIG_GENERATION_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "jig_generation.jig_generation_seed:JIG_GENERATION_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "jig_generation_selftest",
+  "jig_generation_migration_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

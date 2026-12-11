@@ -1,0 +1,111 @@
+{
+ "schema": "polari-app/1",
+ "id": "plant_composites",
+ "package": "plant_composites",
+ "title": "Plant composites (binderless boards)",
+ "description": "Binderless plant-fibre boards (arc bpc): feedstocks ranked by evidence (rice excluded, D-bpc-7), published results as positive controls, press process limits and byproduct closure (D-bpc-4/5/8), capability levels L0-L6, layup / ply / press-run rows; read-only press-force, press-run, layup, coupon-plan and factorial checks. Test methods are material_standards rows.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "materials",
+   "composites",
+   "binderless",
+   "plywood",
+   "plant-fibre"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "material_standards"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/composite/PlantCompositeFeedstock",
+   "objects/composite/PlantCompositeBenchmark",
+   "objects/composite/PlantCompositeProcessLimit",
+   "objects/composite/PlantCompositeByproduct",
+   "objects/composite/PlantCompositeLevel",
+   "objects/composite/PlantCompositeLayup",
+   "objects/composite/PlantCompositePly",
+   "objects/composite/PlantCompositePressRun",
+   "objects/composite/_shared"
+  ],
+  "basis": [
+   "plant_composites_basis"
+  ],
+  "seed": [
+   "plant_composites_seed"
+  ],
+  "selftests": [
+   "plant_composites_selftest"
+  ],
+  "custom": [
+   "custom/composite_checks"
+  ]
+ },
+ "classes": [
+  "PlantCompositeFeedstock",
+  "PlantCompositeBenchmark",
+  "PlantCompositeProcessLimit",
+  "PlantCompositeByproduct",
+  "PlantCompositeLevel",
+  "PlantCompositeLayup",
+  "PlantCompositePly",
+  "PlantCompositePressRun"
+ ],
+ "imports": [
+  [
+   "plant_composites.plant_composites_basis",
+   [
+    "PlantCompositeFeedstock",
+    "PlantCompositeBenchmark",
+    "PlantCompositeProcessLimit",
+    "PlantCompositeByproduct",
+    "PlantCompositeLevel",
+    "PlantCompositeLayup",
+    "PlantCompositePly",
+    "PlantCompositePressRun",
+    "PLANT_COMPOSITES_CLASSES"
+   ]
+  ],
+  [
+   "plant_composites.plant_composites_seed",
+   [
+    "PLANT_COMPOSITES_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "plant_composites.plant_composites_seed:PLANT_COMPOSITES_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "plant_composites_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

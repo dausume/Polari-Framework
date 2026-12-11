@@ -281,6 +281,19 @@ from materialsScience.physics_interface_seed import physics_seed_pairs
 from materialsScience.material_notes import MaterialNote
 # orl-feed (D-orl-16): MaterialFeedstock, a core material in one prepared form (the names modules use for it)
 from materialsScience.material_feedstocks import MaterialFeedstock
+# orl tiers (D-orl-24): element sourcing tiers (localizable / pseudo-abundant / too-rare-to-use)
+from materialsScience.element_sourcing import ElementSourcingTier
+from materialsScience.element_sourcing_seed import SEED_ELEMENT_TIERS
+# orl-card (D-orl-25): element availability metrics + the localizability scorecard knob and analyses
+from materialsScience.element_availability import ElementAvailabilityMetric, LocalizabilityWeights
+from materialsScience.localizability_scorecard_seed import scorecard_seed_pairs
+# mfr-1 (D-mfr-1..5): material family tree - family rows, lineage rows, read-only analyses
+from materialsScience.material_families import MaterialLineage
+from materialsScience.material_families_seed import SEED_FAMILY_MATERIALS, family_seed_pairs
+# material routes (2026-12-10): Codex's localizable-materials catalogue as rows (candidates + routes, read-only analyses)
+from materialsScience.material_routes import LocalizableMaterialCandidate, MaterialRoute
+from materialsScience.material_routes_seed import material_routes_seed_pairs
+from materialsScience.solenoid_material_results_seed import solenoid_results_seed_pairs
 # mpe-2: FieldResultSet, a field result (VTU + manifest) for the viewers (SIM_VISUALIZATION_CONTRACT.md)
 from materialsScience.field_results import FieldResultSet
 # mpe-9 study import: SolenoidActuatorSimState (circuit + thermal per step; motion is MechMotionSimState on the same
@@ -299,6 +312,9 @@ from simulations.design_space_point import DesignSpacePoint
 from simulations.design_space_rows import design_space_seed_pairs
 from materialsScience.material_notes_seed import SEED_MATERIAL_NOTES
 from materialsScience.material_feedstocks_seed import SEED_MATERIAL_FEEDSTOCKS
+# orl-gear: food-equipment gear shortlist (feedstocks + notes; core rows come from mech material_gears)
+from materialsScience.gear_materials_seed import SEED_GEAR_FEEDSTOCKS, SEED_GEAR_NOTES
+from materialsScience.localizable_routes_seed import localizable_seed_pairs
 # Standard material families (sol-gel / geopolymer / alumina / CNT /
 # N-doped CNT) as coherent identities + piecemeal scale rows, with
 # executable levels backed by configured FEM/DFT models (msci-20).
@@ -967,7 +983,7 @@ class polariServer(treeObject):
             FormulationSearchDefinition, FormulationSearchRun,
             FormulationCandidateResult,
             EngineModelTemplate, FEMModelDefinition, DFTModelDefinition,
-            PhysicsInterface, MaterialNote, MaterialFeedstock, FieldResultSet,
+            PhysicsInterface, MaterialNote, MaterialFeedstock, ElementSourcingTier, ElementAvailabilityMetric, LocalizabilityWeights, MaterialLineage, LocalizableMaterialCandidate, MaterialRoute, FieldResultSet,
             SolenoidActuatorSimState,
             SolenoidStudyPart,
             SolenoidAssemblyFrame,
@@ -1574,6 +1590,27 @@ class polariServer(treeObject):
             # engineered_items (arc eit): one item, discipline facets as a tree over other modules' rows
             EngineeredItem, EngineeredItemFacet, EngineeredItemDiscipline, EngineeredItemFacetTemplate,
             EngineeredItemLinkRule, EngineeredItemAlias]
+        # Dustin 2026-12-09: a decorated module class registers itself - every treeObject subclass defined under
+        # modules/<pkg>/objects/ that the list above does not hold is appended (opt out: polari_register=False on the class).
+        # Gating below still applies. polariApiServer.auto_registration.
+        from polariApiServer.auto_registration import auto_classes as _auto_classes
+        _auto, _auto_skipped = _auto_classes(self.defClassList)
+        if _auto:
+            self.defClassList = list(self.defClassList) + _auto
+        print(f'[DefInit] auto-registered {len(_auto)} decorated module classes: '
+              f'{sorted(c.__name__ for c in _auto)}; skipped {dict((k, len(v)) for k, v in _auto_skipped.items())}'
+              + (f' - name already registered: {_auto_skipped["name_taken"]}' if _auto_skipped['name_taken'] else ''),
+              flush=True)
+        # pol-core 2026-12-09: the manifest checks what the convention registered (warning here, failure in
+        # selftest_manifests): an auto-registered class its manifest does not list, a listed class registered nowhere
+        try:
+            from polariApiServer.auto_registration import manifest_check as _manifest_check
+            _mc = _manifest_check(_auto, self.defClassList)
+            for _k, _v in _mc.items():
+                if _v:
+                    print(f'[DefInit] WARNING auto-registration vs manifests - {_k}: {_v}', flush=True)
+        except Exception as _e:                                          # noqa: BLE001 - a check, never a boot stop
+            print(f'[DefInit] WARNING auto-registration manifest check failed: {_e}', flush=True)
         # modsplit-1: each instance registers ONLY its assigned
         # modules' classes (POLARI_MODULES env; unset = all). Seeds,
         # CRUDE endpoints, and boot restore all key off the typing
@@ -2694,7 +2731,7 @@ class polariServer(treeObject):
             ('MaterialsScienceMaterial', MaterialsScienceMaterial,
              SEED_MS_MATERIALS + SEED_STANDARD_MATERIALS
              + SEED_POT_MATERIALS + SEED_DIELECTRIC_MATERIALS
-             + SEED_BIO_ALLOY_MATERIALS),
+             + SEED_BIO_ALLOY_MATERIALS + SEED_FAMILY_MATERIALS),
             ('MaterialScaleDefinition', MaterialScaleDefinition,
              SEED_MS_SCALE_DEFINITIONS
              + SEED_STANDARD_SCALE_DEFINITIONS
@@ -3587,9 +3624,20 @@ class polariServer(treeObject):
             # mpe-17: LimitStateSurface (empty: rows come from the analysis) + the solenoid limit-state analysis
             *design_space_seed_pairs(),
             # orl-0: notes on core materials (by material name).
-            ('MaterialNote', MaterialNote, SEED_MATERIAL_NOTES),
+            ('MaterialNote', MaterialNote, SEED_MATERIAL_NOTES + SEED_GEAR_NOTES),
             # orl-feed: feedstocks of core materials (by material name; aliases = the module names)
-            ('MaterialFeedstock', MaterialFeedstock, SEED_MATERIAL_FEEDSTOCKS),
+            ('MaterialFeedstock', MaterialFeedstock, SEED_MATERIAL_FEEDSTOCKS + SEED_GEAR_FEEDSTOCKS),
+            # orl tiers (D-orl-24): the ruled element sourcing tiers
+            ('ElementSourcingTier', ElementSourcingTier, SEED_ELEMENT_TIERS),
+            # orl-card: the material localizability scorecard (metrics, knob, read-only analyses)
+            *scorecard_seed_pairs(),
+            # mfr-1: the material family tree (after the core materials above)
+            *family_seed_pairs(),
+            # material routes: the localizable-material candidates and their raw / recycled / commercial routes
+            *material_routes_seed_pairs(),
+            # Codex's saved solenoid material screening as DesignSpace rows (the page reads these, not data/*.json)
+            *solenoid_results_seed_pairs(),
+            *localizable_seed_pairs(),
             # Topology orchestration (top-1): machines + targets
             # before the definition; the definition before the
             # instances; instances before assignments/edges/
@@ -3665,6 +3713,11 @@ class polariServer(treeObject):
           + (list(OPENMACHINES_SEED_PAIRS or []) if _module_enabled('openmachines') else []) \
           + (list(SHELVING_SEED_PAIRS or []) if _module_enabled('shelving') else []) \
           + (list(ENGINEERED_ITEMS_SEED_PAIRS or []) if _module_enabled('engineered_items') else []) \
+          + (list(MATERIAL_STANDARDS_SEED_PAIRS or []) if _module_enabled('material_standards') else []) \
+          + (list(MATERIAL_ORIGAMI_SEED_PAIRS or []) if _module_enabled('material_origami') else []) \
+          + (list(MECH_SCREW_SEED_PAIRS or []) if _module_enabled('mech_screw') else []) \
+          + (list(JIG_GENERATION_SEED_PAIRS or []) if _module_enabled('jig_generation') else []) \
+          + (list(PLANT_COMPOSITES_SEED_PAIRS or []) if _module_enabled('plant_composites') else []) \
           + (list(AQUAPONICS_SEED_PAIRS or []) if _module_enabled('aquaponics') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),

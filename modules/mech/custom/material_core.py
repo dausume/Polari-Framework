@@ -356,6 +356,8 @@ def core_seed_rows(options):
         add_sections(name, secs, governing=True)
     for name, extra in EXTRA_VALUES.items():
         add_sections(name, extra)
+    from mech.custom.material_gears import gear_composition_sections     # msd-0: element windows (stainless)
+    composition_later = gear_composition_sections()
     for base in ('pla', 'petg', 'abs'):                 # printed orientations, from the bulk prior and stated knobs (abs: dma-8)
         vals = {v['property']: v for v in by_name[base].get('elastic', []) + by_name[base].get('strength', [])}
         add_sections(base, printed_sections(vals['youngsModulus']['value'], vals['poissonsRatio']['value'],
@@ -371,7 +373,8 @@ def core_seed_rows(options):
             srow['notes'] = reason
             out['MaterialSection'] = [r for r in out['MaterialSection'] if r['name'] != srow['name']] + [srow]
             out['MaterialPropertyValue'] = [v for v in out['MaterialPropertyValue'] if v['section_name'] != srow['name']]
-    for m in NEW_MATERIALS + printing_new_materials():
+    from mech.custom.material_gears import gear_new_materials     # orl-gear: the food-equipment gear shortlist
+    for m in NEW_MATERIALS + printing_new_materials() + gear_new_materials():
         out['MaterialsScienceMaterial'].append(dict(
             name=m['name'], display_name=m['display_name'], description=m['description'], material_kind=m['kind'],
             category=m['category'], tags_json=json.dumps(sorted(m['tags'])), aliases_json=json.dumps(m['aliases']), provenance_id=PROV))
@@ -381,6 +384,8 @@ def core_seed_rows(options):
                 weight_fraction=float(wf), form=form, orientation=orient, basis='cited' if wf >= 0 or vf >= 0 else 'undetermined',
                 source=src, provenance_id=PROV))
         add_sections(m['name'], m['sections'], axes=m.get('axes', ''))
+    for name, secs in composition_later.items():       # after NEW_MATERIALS, so the gear rows exist
+        add_sections(name, secs)
     friction_interaction_rows(options, out)
     return out
 

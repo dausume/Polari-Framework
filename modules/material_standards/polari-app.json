@@ -1,0 +1,102 @@
+{
+ "schema": "polari-app/1",
+ "id": "material_standards",
+ "package": "material_standards",
+ "title": "Material-use standards",
+ "description": "Standards and regulations that limit which materials may be used where (food zone, food contact, incidental contact ...), with dated, sourced editions; checks a part's material against them (arc msd)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "materials",
+   "standards",
+   "food-contact",
+   "compliance"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/standard/MaterialUseStandard",
+   "objects/standard/MaterialUseStandardEdition",
+   "objects/standard/MaterialUseContext",
+   "objects/standard/MaterialUseRequirement",
+   "objects/standard/MaterialUseEvidence",
+   "objects/standard/MaterialUseAssignment",
+   "objects/standard/_shared"
+  ],
+  "basis": [
+   "material_standards_basis"
+  ],
+  "seed": [
+   "material_standards_seed"
+  ],
+  "selftests": [
+   "material_standards_selftest"
+  ],
+  "custom": [
+   "custom/standards_check"
+  ]
+ },
+ "classes": [
+  "MaterialUseStandard",
+  "MaterialUseStandardEdition",
+  "MaterialUseContext",
+  "MaterialUseRequirement",
+  "MaterialUseEvidence",
+  "MaterialUseAssignment"
+ ],
+ "imports": [
+  [
+   "material_standards.material_standards_basis",
+   [
+    "MaterialUseStandard",
+    "MaterialUseStandardEdition",
+    "MaterialUseContext",
+    "MaterialUseRequirement",
+    "MaterialUseEvidence",
+    "MaterialUseAssignment",
+    "MATERIAL_STANDARDS_CLASSES"
+   ]
+  ],
+  [
+   "material_standards.material_standards_seed",
+   [
+    "MATERIAL_STANDARDS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "material_standards.material_standards_seed:MATERIAL_STANDARDS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "material_standards_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

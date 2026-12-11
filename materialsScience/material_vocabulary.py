@@ -31,6 +31,7 @@ SECTIONS = {
     'process': 'One section per process kind (condition = the process): temperatures, speeds, shrinkage',
     'environment': 'Safety, feedstock hazards, flame class, recyclability, status',
     'sourcing': 'Forms, realisation level, bio route, catalogue refs',
+    'composition': 'Element mass fractions as a grade specifies them (direction = the element symbol)',
 }
 
 # key: (section, unit, directional, {alias: factor_to_unit}, meaning)
@@ -124,6 +125,10 @@ VOCAB = {
                      'load duration and temperature (ISO 899); state them in the value conditions'),
     'creepRuptureStrength': ('strength', 'Pa', True, {'creep_rupture_mpa': 1e6}, 'Stress that causes rupture after a stated '
                              'load duration and temperature (ISO 899)'),
+    # composition (msd-0, Dustin 2026-12-10: material-use standards check element limits such as Cr >= 16 %)
+    'massFraction': ('composition', '%', True, {'mass_fraction_pct': 1, 'wt_pct': 1},
+                     'Mass fraction of one element; the direction names the element symbol (Cr, Ni, Mo, C ...); a grade '
+                     'window is a range'),
     # environment
     'flameClass': ('environment', 'text', False, {'flame_class': 1}, 'Flame class and standard, e.g. "B2 DIN 4102-1"'),
     'worstFeedstockIarc': ('environment', 'text', False, {'worst_feedstock_iarc': 1}, 'Worst IARC group among feedstocks'),

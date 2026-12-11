@@ -1,0 +1,108 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_screw",
+ "package": "mech_screw",
+ "title": "Mechanical screws",
+ "description": "Thread forms and sizes, screw shafts, nuts (plain, anti-backlash, recirculating-ball) and the expired-patent mechanisms behind them; read-only screw-axis checks: whirl, buckling, efficiency, nut PV, ball-screw life (arc msr)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "threads",
+   "lead-screw",
+   "ball-screw",
+   "gantry"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/screw/MechThreadForm",
+   "objects/screw/MechThreadSize",
+   "objects/screw/MechScrewShaft",
+   "objects/screw/MechScrewNut",
+   "objects/screw/MechScrewNutMechanism",
+   "objects/screw/MechScrewEndFixity",
+   "objects/screw/MechScrewPartRating",
+   "objects/screw/_shared"
+  ],
+  "basis": [
+   "mech_screw_basis"
+  ],
+  "seed": [
+   "mech_screw_seed"
+  ],
+  "selftests": [
+   "mech_screw_selftest"
+  ],
+  "custom": [
+   "custom/screw_checks"
+  ]
+ },
+ "classes": [
+  "MechThreadForm",
+  "MechThreadSize",
+  "MechScrewShaft",
+  "MechScrewNut",
+  "MechScrewNutMechanism",
+  "MechScrewEndFixity",
+  "MechScrewPartRating"
+ ],
+ "imports": [
+  [
+   "mech_screw.mech_screw_basis",
+   [
+    "MechThreadForm",
+    "MechThreadSize",
+    "MechScrewShaft",
+    "MechScrewNut",
+    "MechScrewNutMechanism",
+    "MechScrewEndFixity",
+    "MechScrewPartRating",
+    "MECH_SCREW_CLASSES"
+   ]
+  ],
+  [
+   "mech_screw.mech_screw_seed",
+   [
+    "MECH_SCREW_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_screw.mech_screw_seed:MECH_SCREW_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_screw_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

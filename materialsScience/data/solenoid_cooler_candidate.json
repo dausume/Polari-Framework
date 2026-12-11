@@ -1,0 +1,49 @@
+{
+  "schema": "polari.solenoid-cooler-candidate.v1",
+  "source_plan": "viab-3spool-brass-codex-review",
+  "source_sha256": "0d592ba16fdb26a541f6571624e479cd56173738b29c02dca9d83dbca73c2547",
+  "id": "electrical-steel-geopolymer-potted",
+  "core": "electrical-steel",
+  "thermal": {
+    "id": "geopolymer-shells-low-k",
+    "hotspot_at_original_duty_C": 123.58650930653829,
+    "screening_target_C": 40.0,
+    "duty_at_target": 0.02927170554175973,
+    "hot_current_at_target_A": 0.8587068355387092,
+    "average_power_at_target_W": 0.3016297636390247,
+    "shell_conductivity_W_mK": 0.8,
+    "shell_property_basis": "Literature-typical for metakaolin geopolymer paste; fly-ash/slag variants differ. Partial until Dustin's own mixes are measured.",
+    "gap_property_basis": "MG Chemicals, 832C Translucent Epoxy Encapsulating and Potting Compound TDS, Ver. 4.2, 20 February 2026 (https://mgchemicals.com/downloads/tds/tds-832c-2parts.pdf, read 2026-12-06)",
+    "qualification": "unknown: conductivity sensitivity only; no ceramic manufacturing or lifetime proof"
+  },
+  "pulse_ms": 29.27170554175973,
+  "force_samples": [
+    {
+      "x_m": 0.0,
+      "force_N": 0.42610597138424344,
+      "peakB_T": 1.9640943254659564
+    },
+    {
+      "x_m": 0.003,
+      "force_N": 1.2415316283434503,
+      "peakB_T": 2.034236974744544
+    },
+    {
+      "x_m": 0.006,
+      "force_N": 19.78665533023988,
+      "peakB_T": 2.329218878854522
+    }
+  ],
+  "static_force_min_N": 0.42610597138424344,
+  "solver_ok": true,
+  "solver_error": null,
+  "qualification": "unknown",
+  "limitations": [
+    "Static force at thermal-model current; not force achieved in the proposed pulse",
+    "Duty selected for a 40 C steady hotspot screening target, not a certified service limit",
+    "Geopolymer conductivity is a literature bound, not a tested recipe",
+    "All gaps modeled filled with epoxy; epoxy localizability is unresolved",
+    "Electrical steel grade and processing, dielectric/moisture behavior, tolerances and creep need qualification",
+    "Saved closed-hole geometry; no open-groove assembly qualification"
+  ]
+}

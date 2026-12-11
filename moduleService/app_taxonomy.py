@@ -89,6 +89,16 @@ DEFAULTS = {
     'shelving': ('polari', ['making-mechanics'], ['shelving', 'furniture', 'cubby', 'load', 'cost']),
     # engineered_items: one real thing, its discipline facets as a tree (arc eit)
     'engineered_items': ('polari', ['making-mechanics'], ['item', 'facets', 'cross-discipline', 'coverage']),
+    # material_standards: standards limiting which materials may be used where, with dated, sourced editions (arc msd)
+    'material_standards': ('polari', ['making-mechanics'], ['materials', 'standards', 'food-contact', 'compliance']),
+    # material_origami: cut-and-fold sheets, fold-line patterns, joint types with their basis; fold / joint checks (arc mor)
+    'material_origami': ('polari', ['making-mechanics'], ['materials', 'sheet-metal', 'plywood', 'folding', 'joining', 'origami']),
+    # mech_screw: threads, lead / ball screws, nuts and their expired-patent mechanisms; screw-axis checks (arc msr)
+    'mech_screw': ('polari', ['making-mechanics'], ['mechanical', 'threads', 'lead-screw', 'ball-screw', 'gantry']),
+    # jig_generation: jigs as math-defined generated designs, each with a hand and a machine route (arc jgn)
+    'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
+    # plant_composites: binderless plant-fibre boards, process limits, layups, press runs; press / layup checks (arc bpc)
+    'plant_composites': ('polari', ['making-mechanics'], ['materials', 'composites', 'binderless', 'plywood', 'plant-fibre']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),
