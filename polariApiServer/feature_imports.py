@@ -885,6 +885,15 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('mech_screw.mech_screw_seed', ('MECH_SCREW_SEED_PAIRS',)),
     )),
+    # jig_generation (arc jgn, Dustin 2026-12-10, D-msj-6 / D-plw-14): jigs as math-defined generated designs - families,
+    # strategies with hand + machine routes, versioned knob sets; seeded from mech's assembly_jigs. Requires mech.
+    ('jig_generation', (
+        ('jig_generation.jig_generation_basis', (
+            'JigFamily', 'JigStrategy', 'JigKnobSet', 'JigDesign', 'JigVariant', 'JigWorkSupport', 'JigMountInterface',
+            'JIG_GENERATION_CLASSES',
+        )),
+        ('jig_generation.jig_generation_seed', ('JIG_GENERATION_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (

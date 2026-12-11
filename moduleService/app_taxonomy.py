@@ -91,6 +91,8 @@ DEFAULTS = {
     'material_origami': ('polari', ['making-mechanics'], ['materials', 'sheet-metal', 'plywood', 'folding', 'joining', 'origami']),
     # mech_screw: threads, lead / ball screws, nuts and their expired-patent mechanisms; screw-axis checks (arc msr)
     'mech_screw': ('polari', ['making-mechanics'], ['mechanical', 'threads', 'lead-screw', 'ball-screw', 'gantry']),
+    # jig_generation: jigs as math-defined generated designs, each with a hand and a machine route (arc jgn)
+    'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),

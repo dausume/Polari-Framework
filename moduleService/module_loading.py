@@ -51,6 +51,8 @@ FEATURE_MODULES = frozenset({
     'material_origami',
     # mech_screw (arc msr, 2026-12-10): threads, lead / ball screws, nuts, screw-axis checks
     'mech_screw',
+    # jig_generation (arc jgn, 2026-12-10): jigs as math-defined generated designs, hand + machine routes
+    'jig_generation',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',
