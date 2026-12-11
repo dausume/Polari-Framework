@@ -1,0 +1,14 @@
+"""
+@module experiment_optimization.experiment_optimization_basis
+
+The INDEX of experiment_optimization rows: classes live one-per-file under objects/experiment/ (each mirrors one BayBE
+concept); this file re-exports them and names the class list (arc exo).
+"""
+from experiment_optimization.objects.experiment._shared import (ENGINE, OBJECTIVES, PARAMETER_KINDS,  # noqa: F401
+                                                                TARGET_MODES, VERDICTS)
+from experiment_optimization.objects.experiment.ExperimentCampaign import ExperimentCampaign  # noqa: F401
+from experiment_optimization.objects.experiment.ExperimentMeasurement import ExperimentMeasurement  # noqa: F401
+from experiment_optimization.objects.experiment.ExperimentParameter import ExperimentParameter  # noqa: F401
+from experiment_optimization.objects.experiment.ExperimentTarget import ExperimentTarget  # noqa: F401
+
+EXPERIMENT_OPTIMIZATION_CLASSES = [ExperimentCampaign, ExperimentParameter, ExperimentTarget, ExperimentMeasurement]

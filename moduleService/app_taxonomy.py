@@ -101,6 +101,8 @@ DEFAULTS = {
     'plant_composites': ('polari', ['making-mechanics'], ['materials', 'composites', 'binderless', 'plywood', 'plant-fibre']),
     # laminate_mechanics: composipy's laminate objects as rows; A / B / D, plate buckling, ply margins (arc lmc)
     'laminate_mechanics': ('polari', ['making-mechanics'], ['materials', 'composites', 'laminate', 'buckling', 'composipy']),
+    # experiment_optimization: experiment campaigns as rows; BayBE recommendations (optional engine) (arc exo)
+    'experiment_optimization': ('polari', ['making-mechanics'], ['experiments', 'bayesian-optimization', 'design-of-experiments', 'baybe']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),
