@@ -36,7 +36,7 @@ import math
 
 from polariNoCode.analysis_calls import read_only
 
-from jig_generation.custom.clinch_cframe import _B, _g, _num, _worst, frame_checks, frame_spec, joint_check
+from jig_generation.custom.clinch_cframe import _B, _g, _num, _worst, frame_checks, frame_spec, joint_check, read_mu
 from jig_generation.jig_generation_seed import TOGGLE_PRESS, TOGGLE_PRESS_VERSION
 from jig_generation.objects.jig._shared import loads
 
@@ -125,8 +125,8 @@ def toggle_press(manager=None, material_key='', temper='', stack_mm=None, throat
     w = _num(work_stroke_mm) or s
     lev = _num(lever_m) or (k['tommy_bar_m'] if var == 'screw-toggle' else k['hand_lever_m'])
     lmat, pmat = k['link_material'], k['pin_material']
-    mu_pin = read_friction(manager, led, 'mu_pin', pmat, lmat, 'mu_kinetic') if manager else \
-        led.gap('mu_pin', 'no manager: no friction rows')
+    lub = k.get('lubrication', '')
+    mu_pin, _ = read_mu(manager, led, 'mu_pin', pmat, lmat, lub)
     E_l = read_material(manager, led, 'link', lmat, 'youngsModulus') if manager else led.gap('link.E', 'no manager')
     fy_l = read_material(manager, led, 'link', lmat, 'yieldStrength') if manager else led.gap('link.fy', 'no manager')
     fy_p = read_material(manager, led, 'pin', pmat, 'yieldStrength') if manager else led.gap('pin.fy', 'no manager')
@@ -166,7 +166,7 @@ def toggle_press(manager=None, material_key='', temper='', stack_mm=None, throat
         d, P, d2 = tg['d_mm'], tg['pitch_mm'], tg.get('pitch_dia_mm') or (tg['d_mm'] - 0.6495 * tg['pitch_mm'])
         led.read('screw thread', [d, P], 'mm', 'cited', tg['basis'])
         smat = k['screw_material']
-        mu_th = read_friction(manager, led, 'mu_thread', smat, smat, 'mu_kinetic')
+        mu_th, mu_th_lo = read_mu(manager, led, 'mu_thread', smat, smat, lub)
         a_open = math.radians(k['open_angle_deg'])
 
         def at(s_):
@@ -199,7 +199,7 @@ def toggle_press(manager=None, material_key='', temper='', stack_mm=None, throat
                              stress_MPa=round(tt['demand'] / 1e6, 1), limit_MPa=round(tt['capacity'] / 1e6, 1),
                              formula=tt['formula'])
             lead = math.atan(P / (math.pi * d2))
-            fric = math.atan(mu_th / math.cos(math.radians(30)))
+            fric = math.atan(mu_th_lo / math.cos(math.radians(30)))      # holding: the low bound
             screw['self_locking'] = lead < fric
             screw['note'] = ('self-locking: the screw holds the toggle where it stops' if lead < fric else
                              'not self-locking: the load can back-drive the screw')

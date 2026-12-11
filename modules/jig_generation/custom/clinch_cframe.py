@@ -130,6 +130,28 @@ def joint_check(manager, material_key, temper, s, joining_force_kN):
     return chk, Fk, ''
 
 
+def read_mu(manager, led, label, a, b, lubrication=''):
+    """Kinetic friction for a sliding pair -> (mu for driving force, mu for holding): the high and the low bound.
+    lubrication names a tribology condition (e.g. 'machine-oil') held on a material against itself; dry otherwise
+    (the MechMaterialOption friction rows, one value). A lubricated condition not held is a gap, never the dry value."""
+    from mech.custom.beam_strategy_study import read_friction
+    if manager is None:
+        led.gap(label, 'no manager: no friction rows')
+        return None, None
+    if not lubrication or lubrication == 'dry':
+        mu = read_friction(manager, led, label, a, b, 'mu_kinetic')
+        return mu, mu
+    from materialsScience import material_view as mv
+    v = mv.value(manager, a, 'frictionKineticSelf', condition=lubrication) if a == b else None
+    if not v or v.get('condition') != lubrication:
+        led.gap(label, 'no %s friction held for %s on %s' % (lubrication, a, b))
+        return None, None
+    lo, hi = (v['low'], v['high']) if v.get('low') is not None and 'high' in v else (v['value'], v['value'])
+    led.read(label, [lo, hi], '-', v.get('basis', ''), v.get('source', ''), material=a, prop='frictionKineticSelf',
+             condition=lubrication)
+    return float(hi), float(lo)
+
+
 def frame_checks(manager, led, F, T, g, k, fmat):
     """the plate C under F (N) at throat T, gap g: depth stepped up until stress and opening hold, then fatigue.
     k needs plate_t_mm, h_min_mm, h_max_mm, h_step_mm, opening_max_mm. -> (frame check, fatigue check, h or None,
@@ -141,13 +163,35 @@ def frame_checks(manager, led, F, T, g, k, fmat):
     ler = read_material(manager, led, 'frame', fmat, 'enduranceLimitRatio', required=False) if manager else None
     b = k['plate_t_mm']
     R = k.get('corner_r_mm', 0.0) or 0.0
+    detail = k.get('fatigue_detail', 'A')                   # the web: plain base metal, no change in geometry
+    cdetail = k.get('corner_fatigue_detail', 'C')           # a cut re-entrant corner (FHWA-NHI-16-016 6.3.1.2)
+
+    def category(c, who):
+        """(threshold MPa, A MPa^3) of AASHTO detail category c held on the frame material, exact condition only."""
+        if manager is None:
+            return None
+        from materialsScience import material_view as mv
+        cond = 'aashto-detail-' + c
+        t_ = mv.value(manager, fmat, 'fatigueThreshold', condition=cond)
+        a_ = mv.value(manager, fmat, 'fatigueDetailConstant', condition=cond)
+        if not (t_ and t_.get('condition') == cond and a_ and a_.get('condition') == cond):
+            return None
+        th_ = led.read('frame.fatigueThreshold.' + who, t_['value'] / 1e6, 'MPa', t_['basis'], t_['source'],
+                       material=fmat, prop='fatigueThreshold', condition=cond)
+        return th_, a_['value'] / 1e18                                          # Pa^3 -> MPa^3
+    web_cat = category(detail, 'web')
+    cor_cat = category(cdetail, 'corner') if R > 0 else None
+    # Long-term limits are hard: the depth must hold yield, the opening AND the fatigue thresholds (infinite life)
+    # wherever a category is held. A sharp corner (R = 0) has no category: it fails below, whatever the depth.
     h, sec = None, None
     if E_f is not None and fy is not None:
         hh = k['h_min_mm']
         while hh <= k['h_max_mm'] + 1e-9:
             sec = cframe_section(F, T, g, b, hh, E_f)
             sc_ = corner_stress(F * sec['e_mm'], F, R, hh, b) if R > 0 else sec['sigma_MPa']
-            if max(sec['sigma_MPa'], sc_) <= fy and sec['delta_mm'] <= k['opening_max_mm']:
+            fat_ok = ((web_cat is None or sec['sigma_MPa'] <= web_cat[0])
+                      and (cor_cat is None or sc_ <= cor_cat[0]))
+            if max(sec['sigma_MPa'], sc_) <= fy and sec['delta_mm'] <= k['opening_max_mm'] and fat_ok:
                 h = hh
                 break
             hh += k['h_step_mm']
@@ -162,40 +206,40 @@ def frame_checks(manager, led, F, T, g, k, fmat):
                        round(sec['sigma_corner_MPa'], 1),
                        throat_mm=T, gap_mm=g, e_mm=round(sec['e_mm'], 1), sigma_MPa=round(sec['sigma_MPa'], 1),
                        yield_MPa=fy, opening_mm=round(sec['delta_mm'], 4), opening_max_mm=k['opening_max_mm'],
-                       reason='' if h is not None else 'no depth up to h_max holds both stress and opening',
+                       reason='' if h is not None else 'no depth up to h_max holds yield, opening and the fatigue '
+                                                       'thresholds together',
+                       sized_by='yield, opening' + (', fatigue thresholds (web %s%s)' % (
+                           detail, ', corner %s' % cdetail if cor_cat else '') if web_cat or cor_cat else ''),
                        model='straight-beam throat section; inner corners as curved bars (Winkler-Bach, the '
                              'web moment F e, conservative); opening by Castigliano, bending only')
-    detail = k.get('fatigue_detail', 'A')
-    th = A_ = None
-    if manager is not None and sec is not None:
-        from materialsScience import material_view as mv
-        cond = 'aashto-detail-' + detail
-        t_ = mv.value(manager, fmat, 'fatigueThreshold', condition=cond)
-        a_ = mv.value(manager, fmat, 'fatigueDetailConstant', condition=cond)
-        if t_ and t_.get('condition') == cond and a_ and a_.get('condition') == cond:   # exact category only
-            th = led.read('frame.fatigueThreshold', t_['value'] / 1e6, 'MPa', t_['basis'], t_['source'],
-                          material=fmat, prop='fatigueThreshold', condition=cond)
-            A_ = a_['value'] / 1e18                                             # Pa^3 -> MPa^3
-    if th is not None:
+    if web_cat is not None:
+        th, A_ = web_cat
         web = sec['sigma_MPa']                      # 0 -> sigma at the tension fibre each clinch: range = sigma
-        n_web = A_ / web ** 3 if web > 0 else None
-        parts_ = dict(web=dict(verdict='passes' if web <= th else 'fails', stress_range_MPa=round(web, 1),
-                               cycles_to_crack=None if web <= th else round(n_web),
+        parts_ = dict(web=dict(verdict='passes' if web <= th else 'fails', detail_category=detail,
+                               stress_range_MPa=round(web, 1), threshold_MPa=round(th, 1),
+                               cycles_to_crack=None if web <= th else round(A_ / web ** 3),
                                note='plain base metal, no change in geometry: category %s applies' % detail))
         sc_ = sec.get('sigma_corner_MPa')
-        if sc_ is not None:
-            parts_['corner'] = dict(
-                verdict='fails' if sc_ > th else 'needs-check', stress_range_MPa=round(sc_, 1),
-                reason='category A excludes changes in geometry (FHWA-NHI-16-016 6.3.1.2, e.g. a cope); a radiused '
-                       'inner corner is not classed by the source, so its peak (Winkler) is compared with the '
-                       'category %s threshold but cannot pass on it; above it, no category could hold it' % detail)
-        else:
+        if sc_ is None:
             parts_['corner'] = dict(verdict='fails', reason='a sharp inner corner (no radius) is a notch: give '
                                                            'corner_r_mm')
+        elif cor_cat is None:
+            parts_['corner'] = dict(verdict='unknown', stress_range_MPa=round(sc_, 1),
+                                    reason='%s holds no AASHTO category %s threshold for the cut corner'
+                                           % (fmat, cdetail))
+        else:
+            thc, Ac = cor_cat
+            parts_['corner'] = dict(
+                verdict='passes' if sc_ <= thc else 'fails', detail_category=cdetail,
+                stress_range_MPa=round(sc_, 1), threshold_MPa=round(thc, 1),
+                cycles_to_crack=None if sc_ <= thc else round(Ac / sc_ ** 3),
+                note='a radiused re-entrant corner of a cut plate: FHWA-NHI-16-016 6.3.1.2 lists re-entrant '
+                     'corners, copes and cuts under category C; the Winkler peak at the corner is compared '
+                     '(conservative). The held source states no minimum radius or finish for it.')
         fatigue_c = dict(verdict=_worst(p_['verdict'] for p_ in parts_.values()), detail_category=detail,
                          threshold_MPa=round(th, 1), **parts_,
                          requires='edges flame-cut to the surface finish the category requires (value not held '
-                                  'here) or machined; no copes or notches; non-weathering steel',
+                                  'here) or machined; the corner radius cut smooth, no notches; non-weathering steel',
                          model='constant-amplitude fatigue threshold of the AASHTO detail category (infinite life '
                                'below it); finite cycles N = A / S^3 reported above it')
     elif sec is None or fu is None or ler is None:
@@ -251,11 +295,10 @@ def clinch_cframe(manager=None, material_key='', temper='', stack_mm=None, throa
     d, P, d3 = tg['d_mm'], tg['pitch_mm'], tg['minor_dia_mm']
     led.read('screw thread', [d, P], 'mm', 'cited', tg['basis'])
     lim = class_limit(str(cls), d)
-    mu_th = read_friction(manager, led, 'mu_thread', smat, smat, 'mu_kinetic') if manager else \
-        led.gap('mu_thread', 'no manager: no friction rows')
+    lub = k.get('lubrication', '')
+    mu_th, _mu_th_lo = read_mu(manager, led, 'mu_thread', smat, smat, lub)
     # the swivel tip bears on its own steel pad, not on the frame
-    mu_tip = read_friction(manager, led, 'mu_tip', smat, smat, 'mu_kinetic') if manager else \
-        led.gap('mu_tip', 'no manager: no friction rows')
+    mu_tip, _ = read_mu(manager, led, 'mu_tip', smat, smat, lub)
     E_s = read_material(manager, led, 'screw', smat, 'youngsModulus') if manager else led.gap('screw.E', 'no manager')
     sc = dict(thread=tg['thread'], class_=cls, d_mm=d, pitch_mm=P)
     if not lim.get('ok') or mu_th is None:

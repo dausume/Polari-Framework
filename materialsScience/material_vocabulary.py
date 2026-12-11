@@ -91,6 +91,10 @@ VOCAB = {
     'thermalConductivity': ('thermal', 'W/m.K', True, {'thermal_conductivity_w_mk': 1, 'thermalConductivity_WmK': 1, 'k': 1,
                                                        'effectiveK': 1}, 'Heat conduction'),
     'specificHeat': ('thermal', 'J/kg.K', False, {'specific_heat_j_kgk': 1, 'specificHeat': 1}, 'Heat capacity per mass'),
+    # wood (Wood Handbook ch. 13 Table 13-5): dimensional change per 1 % moisture content change, as a fraction of the
+    # dimension (directional: R / T / L); valid over the source's stated moisture range only (the value's note)
+    'moistureExpansion': ('physical', '1/%MC', True, {'dimensional_change_coefficient': 1},
+                          'Dimensional change per 1 % moisture content change (fraction of the dimension)'),
     'thermalExpansion': ('thermal', '1/K', True, {'alpha_per_k': 1, 'cte_per_k': 1, 'thermalExpansion': 1}, 'Linear CTE'),
     'meltingPoint': ('thermal', 'degC', False, {'melt_point_c': 1, 'melt_temp_c': 1}, 'Melting point'),
     'solidus': ('thermal', 'degC', False, {'solidus_c': 1}, 'Solidus'),

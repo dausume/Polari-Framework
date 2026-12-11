@@ -51,7 +51,7 @@ ks = {k['name'] for k in T['JigKnobSet']}
 check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
 check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
                                                               if s['build_status'] in ('built', 'designed')))
-check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 11)
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 14)
 
 print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
 from mech.custom import assembly_jigs as aj
@@ -211,10 +211,10 @@ check('arbor with a measured 12.9 mm root: OD 12.7, length 42.5 + 2 x 10 = 62.5,
       ab['design_json']['od_mm'] == 12.7 and ab['design_json']['length_mm'] == 62.5 and ab['verdict'] == 'passes',
       ab['design_json'])
 check('arbor refuses a nut that is not a ball nut', not ball_nut_arbor(SM, 'nut:LSN8x8', root_dia_mm=6)['ok'])
-check('thread-making: the gauge and arbor strategies are designed with generators',
+check('thread-making: every thread-making strategy is designed with generators',
       {x['strategy_id']: x['build_status'] for x in T['JigStrategy'] if x['family_ref'] == 'jig-family:thread-making'}
-      == {'anti-backlash-nut-preload': 'not-built', 'ball-nut-loading-arbor': 'designed',
-          'els-single-point-threading': 'designed', 'whirling-ring': 'not-built'})
+      == {'anti-backlash-nut-preload': 'designed', 'ball-nut-loading-arbor': 'designed',
+          'els-single-point-threading': 'designed', 'whirling-ring': 'designed'})
 
 print('== merge-compression caul press (jgn-merge-1) ==')
 from jig_generation.custom.merge_press import caul_beam, merge_press  # noqa: E402
@@ -311,8 +311,11 @@ dl_ = 2 * F_ * e_ ** 3 / (3 * E_ * I_) + F_ * e_ * e_ * g_ / (E_ * I_)
 fr_ = cc['checks']['frame']
 check('frame depth %g mm: sigma %.1f MPa, opening %.4f mm (hand-computed, E 210 GPa)' % (h_, sg_, dl_),
       abs(fr_['sigma_MPa'] - sg_) < 0.1 and abs(fr_['opening_mm'] - dl_) < 1e-3, fr_)
-check('the depth is the smallest step holding the 0.1 mm opening', dl_ <= 0.1
-      and cframe_section(F_, 100, g_, b_, h_ - 5, E_)['delta_mm'] > 0.1)
+from jig_generation.custom.clinch_cframe import corner_stress as _cs  # noqa: E402
+_prev = cframe_section(F_, 100, g_, b_, h_ - 5, E_)
+check('the depth is the smallest step holding the 0.1 mm opening and the category C corner threshold (68.9 MPa): '
+      'one step shallower breaks one of them', dl_ <= 0.1 and (_prev['delta_mm'] > 0.1 or _cs(
+          F_ * _prev['e_mm'], F_, 25, h_ - 5, b_) > 10 * 6.894757))
 th_ = cc['checks']['torque']
 check('torque by ISO 16047 with the tip term, hand force = T / 0.3 m', th_.get('torque_Nm') and
       abs(th_['hand_force_N'] - th_['torque_Nm'] / 0.3) < 0.2, th_)
@@ -337,10 +340,11 @@ check('Winkler neutral axis h / ln(ro / ri) agrees with the numeric integral of 
       abs(corner_stress(M_, 0, 25, h2_, b2_) - M_ * (_rn - 25) / (b2_ * h2_ * _e * 25)) < 1e-3)
 fg_ = cc['checks']['fatigue']
 fr2_ = cc['checks']['frame']
-check('clinch frame fatigue by category A: web %.1f MPa passes, corner %.1f MPa (Winkler, R 25) below 165.5 but '
-      'needs-check (geometry change not classed by the source)' % (fg_['web']['stress_range_MPa'],
-                                                                  fg_['corner']['stress_range_MPa']),
-      fg_['web']['verdict'] == 'passes' and fg_['corner']['verdict'] == 'needs-check' and fg_['verdict'] == 'needs-check'
+check('clinch frame fatigue: web %.1f MPa passes category A, corner %.1f MPa (Winkler, R 25) passes category C '
+      '(re-entrant corner, FHWA-NHI-16-016 6.3.1.2; 68.9 MPa)' % (fg_['web']['stress_range_MPa'],
+                                                                 fg_['corner']['stress_range_MPa']),
+      fg_['web']['verdict'] == 'passes' and fg_['corner']['verdict'] == 'passes' and fg_['verdict'] == 'passes'
+      and fg_['corner']['detail_category'] == 'C' and abs(fg_['corner']['threshold_MPa'] - 68.9) < 0.05
       and abs(fg_['corner']['stress_range_MPa'] - corner_stress(25000 * fr2_['e_mm'], 25000, 25, fr2_['depth_mm'], 25))
       < 0.1 and cc['verdict'] != 'passes', fg_)
 from jig_generation.custom import clinch_cframe as _ccm  # noqa: E402
@@ -404,17 +408,36 @@ check('hand force = torque / 0.3 m, at both ends of the work stroke', all(
 cc_h = clinch_cframe(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25)['checks']['torque']['hand_force_N']
 check('the toggle beats the plain screw at the end of the stroke (%.0f N vs %.0f N at the same bar)'
       % (st_['at_end']['hand_force_N'], cc_h), st_['at_end']['hand_force_N'] < cc_h / 3)
-check('full force from contact > 200 N but <= 200 N at the end: needs-check (force-stroke curve not held)',
-      st_['at_work_start']['hand_force_N'] > 200 >= st_['at_end']['hand_force_N'] and st_['verdict'] == 'needs-check')
+check('machine oil (default knob): full force from first contact needs %.0f N <= 200 N, so the stroke passes '
+      'without a force-stroke curve' % st_['at_work_start']['hand_force_N'],
+      st_['at_work_start']['hand_force_N'] <= 200 and st_['verdict'] == 'passes', st_)
+from jig_generation import jig_generation_seed as _jseed  # noqa: E402
+_jseed.TOGGLE_PRESS['lubrication'] = ''
+try:
+    tp_dry = toggle_press(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25)
+finally:
+    _jseed.TOGGLE_PRESS['lubrication'] = 'machine-oil'
+sd_ = tp_dry['checks']['stroke']
+check('dry pins and thread: > 200 N from contact, <= 200 N at the end: needs-check (force-stroke curve not held)',
+      sd_['at_work_start']['hand_force_N'] > 200 >= sd_['at_end']['hand_force_N'] and sd_['verdict'] == 'needs-check')
+check('oiled thread: self-locking judged on the low bound 0.11 (atan(0.11 / cos 30) > the M16 lead angle)',
+      tp['checks']['screw']['self_locking'] and math.atan(0.11 / math.cos(math.radians(30)))
+      > math.atan(2 / (math.pi * (16 - 0.6495 * 2))))
 check('screw: tension checked while driving; M16 self-locking', tp['checks']['screw']['verdict'] == 'passes'
       and tp['checks']['screw']['self_locking'])
 check('retraction: 2 l (1 - cos 30) = 21.44 mm >= 3 + 5 mm', abs(tp['checks']['retraction']['ram_lift_mm'] - 21.44)
       < 0.01 and tp['checks']['retraction']['verdict'] == 'passes')
 check('fit: knees at 25 + 80 sin 30 + 20 = 85 mm stay inside the 100 mm throat', tp['checks']['fit']['knee_reach_mm']
       == 85.0 and tp['checks']['fit']['verdict'] == 'passes')
-check('S235 frame: fatigue by category A, corner needs-check, so the press is not passed',
-      tp['checks']['fatigue']['verdict'] == 'needs-check' and tp['checks']['fatigue']['web']['verdict'] == 'passes'
-      and tp['verdict'] != 'passes')
+check('S235 toggle frame sized to fatigue (web category A, corner category C pass); oiled, the press passes',
+      tp['checks']['fatigue']['verdict'] == 'passes' and tp['checks']['fatigue']['corner']['verdict'] == 'passes'
+      and tp['verdict'] == 'passes', {k_: v_.get('verdict') for k_, v_ in tp['checks'].items()})
+from jig_generation.custom.clinch_cframe import frame_checks as _fc  # noqa: E402
+from mech.custom.beam_strategy_study import Ledger as _Led  # noqa: E402
+from jig_generation.jig_generation_seed import CLINCH_CFRAME as _k  # noqa: E402
+_fr, _fa, _h, _ = _fc(CORE, _Led(), 25000.0, 100.0, 60.0, dict(_k, h_max_mm=60.0), 'steel-s235')
+check('a frame that cannot reach the fatigue thresholds within h_max fails (yield alone is not enough)',
+      _fr['verdict'] == 'fails' and 'fatigue' in _fr['reason'] and _h is None, _fr)
 lv = toggle_press(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25, variant='lever-toggle')
 lst_ = lv['checks']['stroke']
 check('lever-toggle (US3222913A hand stage): fails at a 0.6 m lever, the lever it would need is stated (%.2f m)'
@@ -430,6 +453,73 @@ check('strategy row designed, its generator and knob set; patents cited', tps_['
       and tps_['generator'].endswith('toggle_press:toggle_press') and 'US161751A' in tps_['basis']
       and 'US3222913A' in tps_['basis'])
 
+print('== split nut assembly clip (jgn-nutclip-1) ==')
+from jig_generation.custom.screw_tooling import split_nut_clip  # noqa: E402
+nc = split_nut_clip(CORE)
+check('clip designed for the nut design; inside length 2 x 10 + 5.5 + 0.2 = 25.7 mm', nc.get('ok')
+      and nc['design'].startswith('jig:') and nc['design_json']['inside_len_mm'] == 25.7, nc.get('error'))
+check('hand force = 5 x (14 - 5.5) = 42.5 N <= 200 N', nc['checks']['hand']['force_N'] == 42.5
+      and nc['checks']['hand']['verdict'] == 'passes')
+_jw = nc['checks']['jaw']
+_I = 12 * _jw['jaw_t_mm'] ** 3 / 12
+check('jaw thickness stepped to %.1f mm: opening 2 F a^3 / (3 E I) = %.4f <= 0.25 mm (half the 0.5 overtravel); one '
+      'step thinner does not hold' % (_jw['jaw_t_mm'], 2 * 42.5 * 14 ** 3 / (3 * 2100 * _I)),
+      _jw['verdict'] == 'passes' and abs(_jw['opening_mm'] - 2 * 42.5 * 14 ** 3 / (3 * 2100 * _I)) < 1e-3
+      and 2 * 42.5 * 14 ** 3 / (3 * 2100 * 12 * (_jw['jaw_t_mm'] - 0.5) ** 3 / 12) > 0.25, _jw)
+check('a solution\'s blank axial_load_N (\'\') still designs the clip', split_nut_clip(CORE, axial_load_N='').get('ok'))
+_ns = [x for x in T['JigStrategy'] if x['name'] == 'jig:anti-backlash-nut-preload'][0]
+check('strategy row designed with its generator', _ns['build_status'] == 'designed'
+      and _ns['generator'].endswith('screw_tooling:split_nut_clip'))
+print('== whirling ring (jgn-whirl-1, US4278374) ==')
+from jig_generation.custom.screw_tooling import whirling_ring  # noqa: E402
+wr = whirling_ring(CORE, work_length_mm=300)
+_wd = wr['design_json']
+check('Tr8x8: 4 planes (1.0 deep / 0.25 per plane), tilt atan(8 / (pi 7)) = %.3f deg'
+      % math.degrees(math.atan(8 / (math.pi * 7))), wr.get('ok') and _wd['plane_count'] == 4
+      and abs(_wd['tilt_deg'] - math.degrees(math.atan(8 / (math.pi * 7)))) < 1e-3, wr.get('error'))
+_lam = math.radians(_wd['tilt_deg'])
+_ok = True
+for _p in _wd['planes']:
+    # independent: the tip point's perpendicular distance from the inclined work axis = that plane's root radius
+    _ay = _p['z_mm'] * math.tan(_lam)
+    _th = math.atan2(_ay, 6.0)
+    _tip = (_p['tip_radius_mm'] * math.cos(_th), _p['tip_radius_mm'] * math.sin(_th), _p['z_mm'])
+    _u = (0.0, math.sin(_lam), math.cos(_lam))
+    _w = (_tip[0] - 6.0, _tip[1], _tip[2])
+    _dot = sum(a_ * b_ for a_, b_ in zip(_w, _u))
+    _dist = math.sqrt(sum(x * x for x in _w) - _dot * _dot)
+    _ok = _ok and abs(_dist - _p['root_radius_mm']) < 2e-3
+check('each tip lies on its plane\'s depth: 3-D distance from the inclined work axis = 4 - i x 0.25 mm', _ok,
+      _wd['planes'])
+check('depths staged 0.25 .. 1.0, last plane at the thread root (8 - 2 x 1) / 2 = 3 mm',
+      [p_['depth_mm'] for p_ in _wd['planes']] == [0.25, 0.5, 0.75, 1.0] and _wd['planes'][-1]['root_radius_mm'] == 3.0)
+check('speeds: ring = 60 m/min / (2 pi r_tip); work = ring / 50; carriage = lead x work rpm',
+      abs(wr['checks']['speeds']['ring_rpm'] - 60000 / (2 * math.pi * _wd['planes'][-1]['tip_radius_mm'])) < 0.1
+      and abs(wr['checks']['speeds']['carriage_mm_min'] - 8 * wr['checks']['speeds']['work_rpm']) < 0.05)
+check('cutting force unknown (no cutting-energy rows): verdict unknown, not passes', wr['verdict'] == 'unknown'
+      and wr['checks']['cutting_force']['verdict'] == 'unknown')
+check('a ball groove (no flank depth) is refused', not whirling_ring(CORE, 'thread:SFU1610').get('ok'))
+print('== Pittsburgh roll pass set (jgn-seamroll-1, US2436383) ==')
+from jig_generation.custom.seam_roll import seam_roll  # noqa: E402
+sr = seam_roll(CORE, 'steel-dc01', 'annealed', 0.6, sheet_len_mm=1000)
+_m = 300.0 * 0.6 ** 2 / 4
+check('crank lower bound: m = 300 x 0.6^2 / 4 = 27 N mm/mm; 540 deg in all; T = m x 9.425 x 35 = 8.906 N m; '
+      'F = T / (4 x 0.2) = 11.1 N -> needs-check (friction owed), never passes',
+      sr.get('ok') and abs(sr['checks']['crank']['roll_torque_total_Nm'] - _m * math.radians(540) * 35 / 1000) < 1e-3
+      and sr['checks']['crank']['verdict'] == 'needs-check' and sr['verdict'] == 'needs-check', sr.get('checks'))
+check('Dettman order: the offset is not finished in stand 1; every fold ends 90 / 180',
+      sr['design_json']['stands'][0]['angles_deg']['offset'] == 45.0
+      and sr['design_json']['stands'][-1]['angles_deg'] == dict(offset=90.0, flat=90.0, vee=180.0, under=180.0))
+check('pocket allowance W + W + 3/16 in = 17.46 mm; flange W - 1/16 in (Navy manuals)',
+      sr['design_json']['pocket_allowance_mm'] == round(2 * 6.35 + 4.7625, 4) and sr['design_json']['flange_mm'] == 4.7625)
+check('teardrop hem at 0.5 t meets the 0.5 t row; a closed hem would not', sr['checks']['radius']['verdict'] == 'passes')
+from jig_generation import jig_generation_seed as _jseed  # noqa: E402
+_sr0 = dict(_jseed.SEAM_ROLL)
+_jseed.SEAM_ROLL['hem_radius_t'] = 0.0
+check('a closed hem (r = 0) fails the min-radius row, not relaxed',
+      seam_roll(CORE, 'steel-dc01', 'annealed', 0.6)['checks']['radius']['verdict'] == 'fails')
+_jseed.SEAM_ROLL.clear(); _jseed.SEAM_ROLL.update(_sr0)
+check('a material with no rows -> unknown', seam_roll(CORE, 'unobtainium', '', 0.6)['verdict'] == 'unknown')
 print('== unit-placement datum (jgn-place-1) ==')
 from jig_generation.custom.unit_placement import chain_error, unit_placement  # noqa: E402
 up = unit_placement(CORE, 20, 3, 100, 100, per_joint_error_mm=0.25, unit_material='steel-s235',
@@ -448,10 +538,26 @@ check('grid per unit = 0.1 hole + 0.01 pin + thermal, within the 0.25 slip fit (
 check('the grid error does not grow with the count', abs(unit_placement(CORE, 3, 1, 100, unit_material='steel-s235',
       datum_material='steel-s355')['checks']['grid']['per_unit_mm'] - 0.11) < 1e-9)
 ua_ = unit_placement(CORE, 20, 1, 100, unit_material='aluminium-6061-t6')
-check('no CTE row (plywood plate, 6061 units): thermal unknown, the grid is not passed',
-      ua_['checks']['thermal']['verdict'] == 'unknown' and ua_['checks']['grid']['verdict'] == 'unknown')
-check('a plywood plate: moisture unknown (Wood Handbook ch. 4: moisture movement exceeds thermal expansion)',
-      ua_['checks']['moisture']['verdict'] == 'unknown' and 'birch-plywood' in ua_['checks']['moisture']['materials'])
+_al = ua_['checks']['thermal']
+check('plywood plate with 6061 units: no plywood CTE (air-dry wood moves with moisture, Wood Handbook Table 19-3 '
+      'footnote), thermal unknown', _al['verdict'] == 'unknown' and 'birch-plywood' in _al['reason'], _al)
+_mo = ua_['checks']['moisture']
+_EL, _ET = 1.10 * 13900, 0.050 * 1.10 * 13900
+_hi = (_EL * 0.2 / 100 / 30 * 0.5 + _ET * 0.00338 * 0.5) / (_EL * 0.5 + _ET * 0.5)
+check('plywood moisture: birch plies (Table 13-5 CT 0.00338, longitudinal 0.1-0.2 %% / 30), half cross plies, '
+      '4 %% MC swing: %.3f mm at r 950 (hand-computed %.3f)' % (_mo['movement_mm'], _hi * 4 * 950),
+      _mo['verdict'] == 'passes' and abs(_mo['movement_mm'] - _hi * 4 * 950) < 1e-3, _mo)
+check('the grid fails on the plywood movement alone (0.1 + 0.01 + %.3f > 0.25), even with thermal unbounded'
+      % _mo['movement_mm'], ua_['checks']['grid']['verdict'] == 'fails'
+      and ua_['checks']['grid']['parts']['moisture_mm'] == round(_mo['movement_mm'], 4))
+ual_ = unit_placement(CORE, 20, 1, 100, unit_material='aluminium-6061-t6', datum_material='aluminium-6063')
+check('6063 plate, 6061 units: both 21.6e-6 /K (AA 1967 specification 6.1 b layout value): no mismatch, grid passes',
+      ual_['checks']['thermal']['verdict'] == 'passes' and ual_['checks']['thermal']['mismatch_mm'] == 0
+      and abs(ual_['checks']['thermal']['alpha_unit'][0] - 21.6e-6) < 1e-12
+      and ual_['checks']['grid']['verdict'] == 'passes', ual_['checks']['thermal'])
+from jig_generation.custom.unit_placement import plywood_moisture  # noqa: E402
+check('plywood_moisture refuses a species without Table 13-5 rows, and a cross-ply fraction outside (0, 1)',
+      not plywood_moisture(CORE, 'rubberwood', 0.5)['ok'] and not plywood_moisture(CORE, 'birch-yellow', 1.0)['ok'])
 check('a steel plate with steel units has no moisture check', 'moisture' not in up['checks'])
 check('a tight allowed error fails', unit_placement(CORE, 4, 1, 100, allowed_error_mm=0.05, unit_material='steel-s235',
       datum_material='steel-s355')['checks']['grid']['verdict'] == 'fails')
@@ -511,6 +617,13 @@ else:
                 check('%s / %s: one valid solid, volume %.1f mm3' % (nm_, part, d_['design_json']['volume_mm3']),
                       s_['valid'] and s_['solids'] == 1 and abs(s_['volume_mm3'] - d_['design_json']['volume_mm3']) < 0.5,
                       s_)
+        from mech_screw.custom.split_nut import split_nut as _sn_  # noqa: E402
+        for nm_, d_ in (('split nut', _sn_(CORE, axial_load_N=30)), ('split nut clip', nc), ('whirling ring', wr), ('seam roll', sr)):
+            for part, pv in d_['parts'].items():
+                if 'spec' not in pv:
+                    continue
+                s_ = w('spec_solid', spec=pv['spec'])
+                check('%s / %s: one valid solid' % (nm_, part), s_['valid'] and s_['solids'] == 1, s_)
     finally:
         w.close()
 

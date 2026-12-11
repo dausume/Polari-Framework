@@ -31,6 +31,13 @@ WHB4 = ('USDA FPL Wood Handbook FPL-GTR-282 (2021), ch. 4 "Moisture relations an
 CTE_L_OVENDRY = (3.1e-6, 4.5e-6)
 MOISTURE_DOMINATES = ('Wood Handbook ch. 4: unless the wood is very dry (about 3-4 % MC or less), moisture-driven '
                       'shrinkage or swelling exceeds thermal expansion, even along the grain')
+WHB13 = ('USDA FPL Wood Handbook FPL-GTR-282 (2021), ch. 13 "Drying and control of moisture content and dimensional '
+         'changes", Table 13-5 dimensional change coefficients')
+#: ch. 4 "Longitudinal shrinkage": green to ovendry 0.1-0.2 % for most species; spread over the 30 % fibre saturation
+#: point the ch. 13 coefficients assume (straight line), per 1 % MC. Not for reaction or juvenile wood (up to 2 %).
+DCC_L = (0.1 / 100 / 30, 0.2 / 100 / 30)
+#: Table 13-5 (CR radial, CT tangential), per 1 % MC change, dimension at 10 % MC, valid 6-14 % MC
+DCC = {'birch-yellow': (0.00256, 0.00338), 'pine-loblolly': (0.00165, 0.00259), 'maple-sugar': (0.00165, 0.00353)}
 TAGS = ['wood', 'bio', 'mech', 'veneer-species']
 
 #: (name, display, aliases, Table 5-3a 12 % row: SG, MOR kPa, MOE MPa,
@@ -50,7 +57,7 @@ SPECIES = [
 ]
 
 
-def _sections(sg, mor_kpa, moe_mpa, ratios, poisson):
+def _sections(sg, mor_kpa, moe_mpa, ratios, poisson, dcc=None):
     et, er, glr, glt, grt = ratios or (None,) * 5
     EL = 1.10 * moe_mpa * 1e6                         # Pa, footnote c shear correction
     der = 'derived: %s x E_L (Table 5-1 ratio); E_L = 1.10 x the Table 5-3a bending MOE (footnote c)'
@@ -74,6 +81,15 @@ def _sections(sg, mor_kpa, moe_mpa, ratios, poisson):
         ('thermal', '', '', [V('thermalExpansion', low=CTE_L_OVENDRY[0], high=CTE_L_OVENDRY[1], direction='L',
                                source=WHB4 + ': ovendry wood parallel to the grain, hardwoods and softwoods',
                                note='ovendry only. ' + MOISTURE_DOMINATES)]),
+        ('physical', 'moisture-6-14', '', ([] if not dcc else [
+            V('moistureExpansion', dcc[0], direction='R', source=WHB13 + ' (CR)',
+              note='per 1 % MC change, dimension at 10 % MC, straight line; 6-14 % MC only'),
+            V('moistureExpansion', dcc[1], direction='T', source=WHB13 + ' (CT)',
+              note='per 1 % MC change, dimension at 10 % MC, straight line; 6-14 % MC only')]) + [
+            V('moistureExpansion', low=DCC_L[0], high=DCC_L[1], direction='L', basis='derived',
+              source=WHB4 + ', "Longitudinal shrinkage" (green to ovendry 0.1-0.2 % for most species) / 30 % MC '
+                            '(the fibre saturation point ch. 13 Table 13-5 assumes)',
+              note='straight-line spread; reaction or juvenile wood shrinks up to 2 %, ten times more')]),
         ('strength', '', '', [V('flexuralStrength', mor_kpa * 1e3, direction='L',
                                 source=WHB + ', Table 5-3a modulus of rupture (12 % MC)')]),
     ]
@@ -86,5 +102,5 @@ def wood_new_materials():
         out.append(dict(name=name, display_name=display, kind='pure', category='structural', aliases=aliases, tags=TAGS,
                         description='Clear wood at about 12 % moisture content, orthotropic (L / R / T). ' + WHB + '.',
                         axes='L along the grain, R radial, T tangential; rotary veneer lies in L-T',
-                        sections=_sections(sg, mor, moe, ratios, poisson)))
+                        sections=_sections(sg, mor, moe, ratios, poisson, DCC.get(name))))
     return out

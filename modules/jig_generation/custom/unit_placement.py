@@ -64,6 +64,37 @@ def chain_error(n, e):
     return dict(worst_mm=n * e, rss_mm=math.sqrt(n) * e)
 
 
+def plywood_moisture(manager, species, f90):
+    """In-plane moisture movement of a cross-ply plywood from its rotary veneer plies (L-T plane): per 1 % MC, along
+    and across the face grain, [low, high] over the longitudinal coefficient's range. Iso-strain plies (Poisson
+    coupling ignored, [I]): alpha = (E_L a_L f0 + E_T a_T f90) / (E_L f0 + E_T f90), f90 the cross-ply thickness
+    fraction (stated). -> {ok, per_pct_mc [low, high] of the worse direction, along, across, model, sources}."""
+    if manager is None:
+        return dict(ok=False, error='no manager')
+    from materialsScience import material_view as mv
+    if not 0.0 < f90 < 1.0:
+        return dict(ok=False, error='cross_ply_fraction must be between 0 and 1')
+    got, src = {}, []
+    for key, prop, d, cond in (('aL', 'moistureExpansion', 'L', 'moisture-6-14'),
+                               ('aT', 'moistureExpansion', 'T', 'moisture-6-14'),
+                               ('EL', 'youngsModulus', 'L', ''), ('ET', 'youngsModulus', 'T', '')):
+        v = mv.value(manager, species, prop, direction=d, condition=cond)
+        if not v or v.get('direction') != d or (v.get('condition') or '') != cond:
+            return dict(ok=False, error='%s holds no %s:%s%s' % (species, prop, d, ' @' + cond if cond else ''))
+        got[key] = (float(v['low']), float(v['high'])) if v.get('low') is not None and 'high' in v else \
+            (float(v['value']), float(v['value']))
+        src.append('%s %s:%s (%s)' % (species, prop, d, v.get('source', '')))
+    EL, ET, aT = got['EL'][0], got['ET'][0], got['aT'][0]
+
+    def a(f0_, f90_, aL):
+        return (EL * aL * f0_ + ET * aT * f90_) / (EL * f0_ + ET * f90_)
+    along = [a(1 - f90, f90, x) for x in got['aL']]
+    across = [a(f90, 1 - f90, x) for x in got['aL']]
+    worse = across if max(across) >= max(along) else along
+    return dict(ok=True, per_pct_mc=[min(worse), max(worse)], along=along, across=across, sources=src,
+                model='iso-strain cross-ply rule of mixtures (Poisson ignored) [I], plies in the L-T plane')
+
+
 @read_only
 def unit_placement(manager=None, units_x=None, units_y=None, pitch_x_mm=None, pitch_y_mm=None, per_joint_error_mm=None,
                    allowed_error_mm=None, unit_material='', datum_material='', delta_T_K=None):
@@ -134,28 +165,45 @@ def unit_placement(manager=None, units_x=None, units_y=None, pitch_x_mm=None, pi
         checks['thermal'] = dict(verdict='passes', mismatch_mm=round(th, 4), r_max_mm=round(r_max, 1), delta_T_K=dT,
                                  alpha_datum=list(a_d), alpha_unit=list(a_u), alpha_difference=da,   # [low, high]
                                  sources=[d_src, u_src])
-    # wood moves with moisture more than with temperature (Wood Handbook ch. 4): not held, so not bounded
+    # wood moves with moisture more than with temperature (Wood Handbook ch. 4). A plywood datum plate: its in-plane
+    # movement from its plies (ch. 13 Table 13-5 coefficients, stated cross-ply rule); wood units: not bounded.
     wood = [m for m in (dmat, unit_material) if m and 'wood' in str(_g(mv.resolve(manager, m), 'tags_json', '')
                                                                     if manager else '')]
+    mo = None
     if wood:
         checks['moisture'] = dict(verdict='unknown', materials=wood,
                                   reason='Wood Handbook FPL-GTR-282 ch. 4: unless very dry (<= 3-4 %% MC), moisture-'
                                          'driven shrinkage or swelling exceeds thermal expansion, even along the '
                                          'grain; moisture movement of %s is not held, so the placement error is not '
                                          'bounded' % ', '.join(wood))
+        if wood == [dmat] and 'plywood' in str(dmat):
+            pm = plywood_moisture(manager, k['plate_ply_species'], k['cross_ply_fraction'])
+            if pm.get('ok'):
+                mo = pm['per_pct_mc'][1] * k['delta_MC_pct'] * r_max            # the worse in-plane direction, high
+                checks['moisture'] = dict(verdict='passes', movement_mm=round(mo, 4), r_max_mm=round(r_max, 1),
+                                          delta_MC_pct=k['delta_MC_pct'], per_pct_mc=pm['per_pct_mc'],
+                                          ply_species=k['plate_ply_species'],
+                                          cross_ply_fraction=k['cross_ply_fraction'], model=pm['model'],
+                                          valid='6-14 % MC (the Table 13-5 range); units: metal, no moisture movement',
+                                          sources=pm['sources'])
+            else:
+                checks['moisture']['reason'] += '; plies: ' + pm['error']
     # the grid error per unit
     hole_tol, clr = k['hole_position_tol_mm'], k['pin_clearance_mm']
-    grid = hole_tol + clr / 2.0 + (th or 0.0)
+    grid = hole_tol + clr / 2.0 + (th or 0.0) + (mo or 0.0)
+    bounded = th is not None and ('moisture' not in checks or mo is not None)
     if allowed is None:
         checks['grid'] = dict(verdict='unknown', reason='no allowed placement error (input, or the joint-tab-slot row)')
     else:
-        checks['grid'] = dict(verdict=('passes' if grid <= allowed else 'fails') if th is not None else
+        checks['grid'] = dict(verdict=('passes' if grid <= allowed else 'fails') if bounded else
                               ('fails' if grid > allowed else 'unknown'),
                               per_unit_mm=round(grid, 4), allowed_mm=allowed, allowed_source=allowed_src,
                               parts=dict(hole_position_tol_mm=hole_tol, pin_radial_clearance_mm=clr / 2.0,
-                                         thermal_mm=None if th is None else round(th, 4)),
+                                         thermal_mm=None if th is None else round(th, 4),
+                                         moisture_mm=None if mo is None else round(mo, 4)),
                               note='independent of the number of units (the grid does not accumulate)'
-                                   + ('' if th is not None else '; thermal not bounded'))
+                                   + ('' if th is not None else '; thermal not bounded')
+                                   + ('' if 'moisture' not in checks or mo is not None else '; moisture not bounded'))
     free = k['slot_length_mm'] - k['pin_dia_mm']
     need = 2.0 * ((th_pitch or 0.0) + hole_tol)
     checks['slot'] = dict(verdict=('passes' if free >= need else 'fails') if th_pitch is not None else

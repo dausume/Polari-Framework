@@ -249,6 +249,15 @@ SEED_SHAFTS = [
          notes='material and root diameter not held: whirl / buckling give unknown until stated (gap)'),
 ]
 
+# ---- msr-2: the own spring split nut (stated knobs; the spring is a bought part, not designed) -----------------------
+SPLIT_NUT_VERSION = 'msr-split-nut-1'
+SPLIT_NUT = dict(half_len_mm=10.0, gap_mm=6.0, body_od_mm=26.0, flange_od_mm=34.0, flange_t_mm=4.0, key_wall_mm=1.0,
+                 spigot_wall_mm=1.5, key_pin_dia_mm=2.0, key_clearance_mm=0.1,
+                 spring_rate_N_per_mm=5.0, spring_free_mm=14.0, spring_solid_mm=4.0, spring_id_mm=12.0,
+                 spring_od_mm=16.0, spring_clearance_mm=0.5, solid_margin_mm=1.0, thread_width_fraction=0.5,
+                 wear_takeup_min_mm=0.5, drag_torque_max_Nm=0.1, assembly_overtravel_mm=0.5, nut_material='petg',
+                 screw_material='stainless-304')
+
 # ---- read-only analyses + one-node solutions -----------------------------------------------------------------------
 _A = (
     ('msr-axis-check', 'screw_axis_check',
@@ -262,10 +271,17 @@ _A = (
      'bearing pressure and PV, ball-screw L10 life, thermal growth. Missing data -> unknown.'),
     ('msr-thread-geometry', 'thread_geometry', {'thread': 'MechThreadSize name'},
      'A thread size\'s lead, pitch diameter, minor diameter and basic depth from its form row, with the basis.'),
+    ('msr-split-nut', 'split_nut',
+     {'nut': 'MechScrewNut name (default nut:own-anti-backlash-tr8)', 'axial_load_N': 'reversing axial load to hold '
+      'without backlash (required)', 'screw_material': 'screw material (core name, for the friction row)',
+      'gap_mm': 'set gap between the halves (default the knob)'},
+     'msr-2: the own spring split nut after US4131031 (expired): halves, spigot spacer, keys and a bought spring; '
+     'preload against the reversing load, flank pressure, thread shear, spring fit, wear take-up, drag torque.'),
     ('msr-basis-register', 'basis_register', {},
      'Every thread form, nut and nut mechanism with its basis, status and whether the USPTO check is still owed.'),
 )
-SEED_MSR_ANALYSES = [dict(name=n, domain='mech_screw', callable_ref='mech_screw.custom.screw_checks:' + fn,
+SEED_MSR_ANALYSES = [dict(name=n, domain='mech_screw', callable_ref=('mech_screw.custom.split_nut:' if fn == 'split_nut'
+                                                                      else 'mech_screw.custom.screw_checks:') + fn,
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc msr') for n, fn, p, d in _A]
 
