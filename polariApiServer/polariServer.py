@@ -3710,6 +3710,7 @@ class polariServer(treeObject):
           + list(WAXPRINT_CORE_SEED_PAIRS or []) \
           + list(MECH_SEED_PAIRS or []) + list(SHAPE_ANCHOR_SEED_PAIRS or []) + list(MECHANICAL_SEED_PAIRS or []) \
           + (list(SHOPPROFILES_SEED_PAIRS or []) if _module_enabled('shopprofiles') else []) \
+          + (list(OPENMACHINES_SEED_PAIRS or []) if _module_enabled('openmachines') else []) \
           + (list(SHELVING_SEED_PAIRS or []) if _module_enabled('shelving') else []) \
           + (list(ENGINEERED_ITEMS_SEED_PAIRS or []) if _module_enabled('engineered_items') else []) \
           + (list(MATERIAL_STANDARDS_SEED_PAIRS or []) if _module_enabled('material_standards') else []) \

@@ -849,6 +849,13 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_SHOP_TOOL_ACCESS',
         )),
     )),
+    # ose-1 (OSE_MACHINES_SURVEY): open machine designs. Owns no classes (rows of mech's, by name), so like
+    # shopprofiles its pairs sit in the boot seed literal.
+    ('openmachines', (
+        ('openmachines.openmachines_seed', (
+            'OPENMACHINES_SEED_PAIRS', 'SEED_OPEN_CAPABILITIES', 'SEED_OPEN_LIMITS',
+        )),
+    )),
     # engineered_items (arc eit, Dustin 2026-12-08 "put together the engineered item"): one real thing named once
     # with discipline facets as a tree over rows other modules hold (by name only; imports no domain module)
     ('engineered_items', (

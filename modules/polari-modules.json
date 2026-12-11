@@ -895,6 +895,18 @@
    "wave": 4,
    "description": "One real thing (motor, board, part, material, assembly) named once, with its discipline facets (mechanical, electrical, electronic, magnetic, thermal, multiphysics, assembly, supply ...) as a tree pointing at the rows other modules hold; coverage says what is defined, partial or missing (arc eit).",
    "tier": "optional"
+  },
+  "openmachines": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/openmachines",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 4,
+   "description": "OPTIONAL open machine designs (ose-1): Open Source Ecology GVCS machines (induction furnace, CEB press, D3D printers and circuit mill, the research-stage forge and mills, and the Aluminum Extractor flagged as failing byproduct closure, D-ose-3) plus Precious Plastic and Farm Hack tools, each passing the source licence rule, as ManufacturingCapability + ManufacturingLimit rows of mech's classes referenced by name. Every limit is cited to the page read 2026-12-11; machines with no stated numbers have no limits (named gaps). Owns no classes. Removing it breaks nothing in mech. Admitted from its polari-app.json (sap-3).",
+   "tier": "optional"
   }
  }
 }
