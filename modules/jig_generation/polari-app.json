@@ -65,7 +65,8 @@
    "custom/merge_press",
    "custom/tab_locator",
    "custom/clinch_cframe",
-   "custom/unit_placement"
+   "custom/unit_placement",
+   "custom/toggle_press"
   ]
  },
  "classes": [
