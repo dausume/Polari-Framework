@@ -684,7 +684,9 @@
    "custom/mech_gantry",
    "custom/mech_drivetrain",
    "custom/mech_network",
-   "custom/mech_network_sim"
+   "custom/mech_network_sim",
+   "custom/material_woods",
+   "custom/material_plants"
   ]
  },
  "classes": [

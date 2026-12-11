@@ -61,6 +61,9 @@ FEATURE_MODULES = frozenset({
     # laminate_mechanics (arc lmc, 2026-12-11): composipy's laminate objects as reference rows; A / B / D, plate
     # buckling, maximum-stress margins (read-only)
     'laminate_mechanics',
+    # experiment_optimization (arc exo, 2026-12-11): BayBE campaigns as reference rows; campaign check + recommend
+    # (BayBE is an optional local engine: torch has no Alpine wheel)
+    'experiment_optimization',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',

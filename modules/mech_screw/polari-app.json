@@ -54,7 +54,8 @@
    "mech_screw_selftest"
   ],
   "custom": [
-   "custom/screw_checks"
+   "custom/screw_checks",
+   "custom/split_nut"
   ]
  },
  "classes": [

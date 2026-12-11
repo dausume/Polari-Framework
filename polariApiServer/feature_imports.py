@@ -922,6 +922,15 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('laminate_mechanics.laminate_mechanics_seed', ('LAMINATE_MECHANICS_SEED_PAIRS',)),
     )),
+    # experiment_optimization (arc exo, Dustin 2026-12-11: BayBE as an "optional local-only engine"): campaigns,
+    # parameters, targets and measurements as rows; campaign check (no engine) and recommend (BayBE when installed).
+    ('experiment_optimization', (
+        ('experiment_optimization.experiment_optimization_basis', (
+            'ExperimentCampaign', 'ExperimentParameter', 'ExperimentTarget', 'ExperimentMeasurement',
+            'EXPERIMENT_OPTIMIZATION_CLASSES',
+        )),
+        ('experiment_optimization.experiment_optimization_seed', ('EXPERIMENT_OPTIMIZATION_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (

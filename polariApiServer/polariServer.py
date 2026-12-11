@@ -3736,6 +3736,7 @@ class polariServer(treeObject):
           + (list(JIG_GENERATION_SEED_PAIRS or []) if _module_enabled('jig_generation') else []) \
           + (list(PLANT_COMPOSITES_SEED_PAIRS or []) if _module_enabled('plant_composites') else []) \
           + (list(LAMINATE_MECHANICS_SEED_PAIRS or []) if _module_enabled('laminate_mechanics') else []) \
+          + (list(EXPERIMENT_OPTIMIZATION_SEED_PAIRS or []) if _module_enabled('experiment_optimization') else []) \
           + (list(AQUAPONICS_SEED_PAIRS or []) if _module_enabled('aquaponics') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),

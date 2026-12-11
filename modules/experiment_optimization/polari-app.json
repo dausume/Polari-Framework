@@ -1,0 +1,96 @@
+{
+ "schema": "polari-app/1",
+ "id": "experiment_optimization",
+ "package": "experiment_optimization",
+ "title": "Experiment optimisation (BayBE, optional)",
+ "description": "Experiment campaigns as reference rows (arc exo): BayBE's Campaign, parameters, targets and measurements mirrored as treeObject rows; a pure-python campaign check (runs everywhere, pulls measurements from plant_composites press runs + test results) and a read-only recommend analysis on BayBE (Apache-2.0). BayBE needs torch, which has no wheel for the Alpine image: it is an OPTIONAL local engine (Dustin 2026-12-11), and the recommend analysis reports unknown where it is not installed.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "experiments",
+   "bayesian-optimization",
+   "design-of-experiments",
+   "baybe"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/experiment/ExperimentCampaign",
+   "objects/experiment/ExperimentParameter",
+   "objects/experiment/ExperimentTarget",
+   "objects/experiment/ExperimentMeasurement",
+   "objects/experiment/_shared"
+  ],
+  "basis": [
+   "experiment_optimization_basis"
+  ],
+  "seed": [
+   "experiment_optimization_seed"
+  ],
+  "selftests": [
+   "experiment_optimization_selftest"
+  ],
+  "custom": [
+   "custom/baybe_bridge"
+  ]
+ },
+ "classes": [
+  "ExperimentCampaign",
+  "ExperimentParameter",
+  "ExperimentTarget",
+  "ExperimentMeasurement"
+ ],
+ "imports": [
+  [
+   "experiment_optimization.experiment_optimization_basis",
+   [
+    "ExperimentCampaign",
+    "ExperimentParameter",
+    "ExperimentTarget",
+    "ExperimentMeasurement",
+    "EXPERIMENT_OPTIMIZATION_CLASSES"
+   ]
+  ],
+  [
+   "experiment_optimization.experiment_optimization_seed",
+   [
+    "EXPERIMENT_OPTIMIZATION_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "experiment_optimization.experiment_optimization_seed:EXPERIMENT_OPTIMIZATION_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "experiment_optimization_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

@@ -1,0 +1,114 @@
+"""
+@module experiment_optimization.experiment_optimization_seed
+
+Seed rows of experiment_optimization (arc exo): one worked campaign (binderless hot pressing, bound to the
+plant_composites press runs) and the read-only analyses with their solutions.
+
+The example's bounds are not chosen here, they are read off held rows (the selftest checks they still match):
+  platen temperature: low 110 C = the lowest binderless benchmark press temperature (SEED_BENCHMARKS); high 210 C =
+    the straw-grass platen limit row's upper value (limit:platen_setpoint_max_C:straw-grass, D-bpc-8), the stricter
+    of the two limit rows, so every feedstock in the campaign stays inside its limit
+  pressure: 14-25.5 MPa = the span of the binderless benchmark rows that state one (two rows: narrow)
+  feedstock: the binderless benchmark feedstocks less the excluded rice straw / husk (D-bpc-7)
+  targets: MOR and IB maximised, desirability bounds = the binderless benchmark spans (12.6-98.7 / 0.3-3.7 MPa),
+    weights equal (stated)
+Not a parameter: press time - no held row states a range for it; add it when a recipe or benchmark row does.
+"""
+import json
+
+from polariNoCode import graph_builder as gb
+
+from experiment_optimization.objects.experiment._shared import PROV
+
+
+def _j(x):
+    return json.dumps(x, sort_keys=True)
+
+
+CAMP = 'exp:binderless-press'
+SEED_CAMPAIGNS = [
+    dict(name=CAMP, display_name='Binderless hot pressing: MOR and IB', domain='plant_composites',
+         objective='desirability', batch_size=3, measurement_source='plant_composites.press-runs', scope_ref='',
+         is_prior=True, provenance_id=PROV,
+         notes='worked example; bounds read off the plant_composites benchmark and limit rows (see the seed doc)'),
+]
+FEEDSTOCKS = ['feedstock:bagasse', 'feedstock:coconut-husk', 'feedstock:hemp-shiv', 'feedstock:kenaf-core',
+              'feedstock:wheat-straw', 'feedstock:wood-powder']
+SEED_PARAMETERS = [
+    dict(name='exp-param:binderless-press:platen_C', campaign_ref=CAMP, param='platen_C', kind='numerical-continuous',
+         low=110.0, high=210.0, values_json='[]', unit='C', source_field='run:platen_max_C', order=0,
+         bounds_basis='low: lowest binderless benchmark press temperature; high: limit:platen_setpoint_max_C:'
+                      'straw-grass upper value (D-bpc-8)', is_prior=True, provenance_id=PROV,
+         notes='measurements read the run\'s logged platen maximum, not its setpoint'),
+    dict(name='exp-param:binderless-press:pressure_MPa', campaign_ref=CAMP, param='pressure_MPa',
+         kind='numerical-continuous', low=14.0, high=25.5, values_json='[]', unit='MPa',
+         source_field='run:pressure_max_MPa', order=1,
+         bounds_basis='span of the binderless benchmark rows that state a pressure (two rows)', is_prior=True,
+         provenance_id=PROV, notes=''),
+    dict(name='exp-param:binderless-press:feedstock', campaign_ref=CAMP, param='feedstock', kind='categorical',
+         low=0.0, high=0.0, values_json=_j(FEEDSTOCKS), unit='', source_field='layup:feedstock', order=2,
+         bounds_basis='binderless benchmark feedstocks less rice straw / husk (excluded, D-bpc-7)', is_prior=True,
+         provenance_id=PROV, notes=''),
+]
+SEED_TARGETS = [
+    dict(name='exp-target:binderless-press:mor', campaign_ref=CAMP, target='mor', mode='MAX', low=12.6, high=98.7,
+         weight=1.0, unit='MPa', source_field='result:mor', bounds_basis='binderless benchmark MOR span',
+         is_prior=True, provenance_id=PROV, notes='weight stated (equal)'),
+    dict(name='exp-target:binderless-press:ib', campaign_ref=CAMP, target='ib', mode='MAX', low=0.3, high=3.7,
+         weight=1.0, unit='MPa', source_field='result:ib', bounds_basis='binderless benchmark IB span',
+         is_prior=True, provenance_id=PROV, notes='weight stated (equal)'),
+]
+SEED_MEASUREMENTS = []
+
+_A = (
+    ('exo-campaign-check', 'campaign_check', {'campaign': 'ExperimentCampaign name'},
+     'A campaign\'s parameters, targets and measurements checked for consistency, and the measurements its source '
+     'yields (e.g. plant_composites press runs + test results). No engine needed.'),
+    ('exo-recommend', 'recommend',
+     {'campaign': 'ExperimentCampaign name', 'batch_size': 'experiments to recommend (default the campaign\'s)',
+      'random_seed': 'fix the random start (optional)'},
+     'The next batch of experiments for a campaign (BayBE, Apache-2.0; optional local engine - unknown where it is '
+     'not installed). A recommendation is what to try next, never a result.'),
+)
+SEED_EXO_ANALYSES = [dict(name=n, domain='experiment_optimization',
+                          callable_ref='experiment_optimization.custom.baybe_bridge:' + fn, description=d,
+                          params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV, notes='arc exo')
+                     for n, fn, p, d in _A]
+
+
+def _solution(analysis_name, params, description):
+    name = analysis_name.replace('exo-', 'exo-run-', 1)
+    graph = gb.solution(
+        name,
+        gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
+        gb.node('Call', 'AnalysisCall', {'analysis': analysis_name, 'params': {p: gb.var_src(p) for p in params},
+                                         'resultVariable': 'result'}, outs=[['Return']]),
+        gb.ret('Return', 'result'),
+    )
+    return {'name': name, 'function_name': name.replace('-', '_'), 'target_runtime': 'python_backend',
+            'definition': _j(graph),
+            'contract_json': _j({'description': description,
+                                 'inputs': [{'name': p, 'required': False, 'description': m} for p, m in params.items()],
+                                 'returns': [{'name': 'result', 'description': 'the analysis dict'}],
+                                 'executionRights': 'invoker'}),
+            'category': ''}
+
+
+SEED_EXO_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
+
+
+def tables():
+    return {'ExperimentCampaign': SEED_CAMPAIGNS, 'ExperimentParameter': SEED_PARAMETERS,
+            'ExperimentTarget': SEED_TARGETS, 'ExperimentMeasurement': SEED_MEASUREMENTS}
+
+
+def _pairs():
+    import experiment_optimization.experiment_optimization_basis as b
+    from polariApiServer.solutionDefinition import SolutionDefinition
+    from polariNoCode.analysis_calls import AnalysisDefinition
+    return ([(c, getattr(b, c), rows) for c, rows in tables().items()]
+            + [('AnalysisDefinition', AnalysisDefinition, SEED_EXO_ANALYSES),
+               ('SolutionDefinition', SolutionDefinition, SEED_EXO_SOLUTIONS)])
+
+
+EXPERIMENT_OPTIMIZATION_SEED_PAIRS = _pairs()
