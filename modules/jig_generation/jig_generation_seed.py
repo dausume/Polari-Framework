@@ -120,6 +120,14 @@ TAB_LOCATOR = dict(base_t_mm=12.0, base_depth_mm=150.0, base_margin_mm=30.0, fen
                    tab_bend_over_mm=6.0, tab_pitch_max_mm=100.0, tool_lever_m=0.15, clamp_height_mm=80.0,
                    material='birch_plywood')
 TAB_LOCATOR_VERSION = 'jgn-tab-1'
+#: clinch C-frame (jgn-clinch-1): stated knobs, no sourced values (bought punch / die sizes and the alignment the
+#: tooling tolerates are not held).
+CLINCH_CFRAME = dict(screw_thread='M16', screw_pitch_mm=2.0, screw_class='8.8', screw_material='carbon-steel',
+                     frame_material='steel-s235', plate_t_mm=25.0, h_min_mm=30.0, h_max_mm=300.0, h_step_mm=5.0,
+                     gap_mm=60.0, stroke_mm=10.0, punch_h_mm=20.0, die_h_mm=15.0, load_clear_mm=5.0,
+                     tip_bearing_dia_mm=10.0, boss_mm=30.0, die_seat_dia_mm=20.0, die_seat_depth_mm=10.0,
+                     opening_max_mm=0.1, lever_m=0.3)
+CLINCH_CFRAME_VERSION = 'jgn-clinch-1'
 SEED_OWN_KNOB_SETS = [
     dict(name='knobs:FOLD-LEAF@' + FOLD_LEAF_VERSION, set_name='FOLD-LEAF', version=FOLD_LEAF_VERSION,
          knobs_json=_j(FOLD_LEAF), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
@@ -136,6 +144,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:MERGE-PRESS@' + MERGE_PRESS_VERSION, set_name='MERGE-PRESS', version=MERGE_PRESS_VERSION,
          knobs_json=_j(MERGE_PRESS), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='merge-compression caul press (D-plw-14); the pressure comes from the bond recipe'),
+    dict(name='knobs:CLINCH-CFRAME@' + CLINCH_CFRAME_VERSION, set_name='CLINCH-CFRAME', version=CLINCH_CFRAME_VERSION,
+         knobs_json=_j(CLINCH_CFRAME), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
+         provenance_id=PROV, notes='screw-driven C-frame for round clinching'),
     dict(name='knobs:TAB-LOCATOR@' + TAB_LOCATOR_VERSION, set_name='TAB-LOCATOR', version=TAB_LOCATOR_VERSION,
          knobs_json=_j(TAB_LOCATOR), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='tab locator for joint-tab-slot corners (90 degrees)'),
@@ -175,7 +186,18 @@ SEED_PLANNED_STRATEGIES = [
     _planned('clinch-screw-cframe', 'clinch', 0, 'join', 'a screw-driven C-frame pressing a round-clinch punch into '
              'its die (D-msj-7)', 'the punch axis on the clinch point', 'round clinch in an allowed material / temper',
              'hand screw (force from the joining-force range)', 'motor on the screw',
-             'own design on US4459735 (expired)'),
+             'own design on US4459735 (expired)',
+             generator='jig_generation.custom.clinch_cframe:clinch_cframe', status='designed',
+             knob='knobs:CLINCH-CFRAME@' + CLINCH_CFRAME_VERSION,
+             physics=dict(joint='joint-round-clinch row: material / temper allowed, stack and force ranges',
+                          screw='VDI 2230 R8 von Mises while driving vs the ISO 898-1 class limit; Euler K = 2',
+                          torque='ISO 16047 with the swivel-tip term; hand force = T / lever <= 200 N',
+                          frame='throat section F e / Z + F / A <= yield; opening by Castigliano <= the knob',
+                          fatigue='peak stress vs enduranceLimitRatio x UTS; unknown when no row is held',
+                          not_covered='punch / die design, thread wear, the tapped thread, welds'),
+             proof=['the material and stack suit round clinching', 'the screw holds the force while driven',
+                    'the hand force at the bar (or the machine torque)', 'the frame holds stress and opening',
+                    'the frame survives repeated clinching (needs an endurance row)']),
     _planned('tab-locator', 'tab-locate', 0, 'join', 'holds tab-and-slot units in register while tabs are locked',
              'the slots along the joint; the fence for squareness', 'tab-and-slot joints at 90 degrees (twist tab: '
              'not yet)', 'hand placement; tabs bent over one at a time with a lever tool (force from the fold check)',
@@ -317,6 +339,13 @@ _A = (
      'The merge-compression caul press for one stack: cauls, platens and threaded rods as MathShape + design hash, '
      'the force, per-rod load, rod stress and tightening torque, caul bending and deflection, platen sag, and the '
      'hand / weights / screw-press routes.'),
+    ('jgn-clinch-cframe', 'clinch_cframe',
+     {'material_key': 'alloy family', 'temper': 'temper', 'stack_mm': 'total sheet stack', 'throat_mm': 'reach from '
+      'the sheet edge to the clinch point', 'joining_force_kN': 'joining force (default: the joint row upper bound)',
+      'screw_thread': 'ISO metric size, e.g. M16', 'screw_class': 'ISO 898-1 property class',
+      'frame_material': 'frame plate material', 'lever_m': 'tommy bar length'},
+     'The clinch C-frame for a round-clinch point: plate C sized for stress and opening, the screw checked while '
+     'driven, the torque and hand force at the bar, fatigue against a held endurance value.'),
     ('jgn-tab-locator', 'tab_locator',
      {'material_key': 'alloy family', 'temper': 'temper', 'thickness_mm': 't', 'joint_length_mm': 'joint length',
       'tab_count': 'tabs (default from the pitch knob)', 'tab_width_mm': 'tab width (default the larger of the rule '
@@ -333,7 +362,8 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'thread_gauge': 'jig_generation.custom.screw_tooling:thread_gauge',
                                                                     'ball_nut_arbor': 'jig_generation.custom.screw_tooling:ball_nut_arbor',
                                                                     'merge_press': 'jig_generation.custom.merge_press:merge_press',
-                                                                    'tab_locator': 'jig_generation.custom.tab_locator:tab_locator'}
+                                                                    'tab_locator': 'jig_generation.custom.tab_locator:tab_locator',
+                                                                    'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]
