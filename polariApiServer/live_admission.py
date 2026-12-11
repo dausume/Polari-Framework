@@ -577,7 +577,7 @@ def _admit_locked(manager, module):
         registry.register_classes(new_classes)
 
         # ---- tables + restore + seeds (boot's own step) --------
-        seeded = worker._admit(module)
+        seeded = worker._admit(module, live=True)
         if manifest_prep is not None:
             from polariApiServer import manifest_admission
             manifest_prep['seeds'] = manifest_admission.apply_seeds(

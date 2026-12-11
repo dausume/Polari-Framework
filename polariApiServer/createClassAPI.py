@@ -469,8 +469,17 @@ def dynamic_init(self, manager=None, branch=None, id=None{param_str}):
             return
 
         print(f'[DB] Restoring {len(rows)} dynamic class definitions...')
+        # A registry entry for a class that is in the CODE but gated out here (an older orphan repair wrote it) must
+        # not bring the gated module's table back as a dynamic class: skip it, keep the entry (see
+        # _repairOrphanedDynamicClasses).
+        polServer = getattr(manager, 'polServer', None)
+        gatedOut = ({c.__name__ for c in (getattr(polServer, 'allDefClassList', None) or [])}
+                    - {c.__name__ for c in (getattr(polServer, 'defClassList', None) or [])})
 
         for row in rows:
+            if row and row[0] in gatedOut:
+                print(f'[DB] Dynamic class entry {row[0]} names a gated-out module class; not served here')
+                continue
             # Handle both old 7-column and new 8-column registry formats
             if len(row) >= 8:
                 className, displayName, variablesJson, registerCRUDE, isStateSpaceObject, displayFieldsJson, fieldsPerRow, inheritsFromJson = row
@@ -632,9 +641,20 @@ def dynamic_init(self, manager=None, branch=None, id=None{param_str}):
             cursor.execute('SELECT className FROM _dynamic_class_registry')
             registeredNames = {row[0] for row in cursor.fetchall()}
 
+        # A table whose class is in the CODE but gated out on this instance (POLARI_MODULES / opt-in) is not an
+        # orphan: rebuilding a class from its columns served the gated module's rows anyway (GET /JigStrategy 200
+        # while jig_generation was off, 2026-12-11). Its rows stay on disk; live admission restores them.
+        polServer = getattr(manager, 'polServer', None)
+        servedNames = {c.__name__ for c in (getattr(polServer, 'defClassList', None) or [])}
+        gatedOut = {c.__name__ for c in (getattr(polServer, 'allDefClassList', None) or [])} - servedNames
+        skippedGated = []
+
         orphans = []
         for tableName in allTables:
             if tableName in knownFrameworkTables:
+                continue
+            if tableName in gatedOut:
+                skippedGated.append(tableName)
                 continue
             if tableName.startswith('_') or '_variant' in tableName:
                 continue
@@ -657,6 +677,9 @@ def dynamic_init(self, manager=None, branch=None, id=None{param_str}):
 
         conn.close()
 
+        if skippedGated:
+            print(f'[DB] {len(skippedGated)} tables belong to gated-out modules; left on disk, not served: '
+                  f'{sorted(skippedGated)}')
         if not orphans:
             return
 

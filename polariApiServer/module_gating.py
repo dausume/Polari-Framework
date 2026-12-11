@@ -23,6 +23,8 @@ honest CRUDE surface, no phantom seeds, no phantom restores.
 """
 
 import os
+import threading
+from contextlib import contextmanager
 from typing import Optional, Set
 
 # Packages every instance needs to boot + coordinate in the mesh.
@@ -68,7 +70,26 @@ def module_of_class(cls) -> str:
     return (getattr(cls, '__module__', '') or '').split('.')[0]
 
 
+# Live admission (lazy_boot / live_admission) asks "which seed pairs does THIS module add?" by building the seed list
+# twice: once as is, once with the module hidden. Hidden is per thread, so a request served meanwhile on another
+# thread still sees the real gate.
+_HIDDEN = threading.local()
+
+
+@contextmanager
+def hidden_module(package: str):
+    """Within the block, module_enabled(package) is False on this thread only."""
+    names = getattr(_HIDDEN, 'names', frozenset())
+    _HIDDEN.names = names | {package}
+    try:
+        yield
+    finally:
+        _HIDDEN.names = names
+
+
 def module_enabled(package: str) -> bool:
+    if package in getattr(_HIDDEN, 'names', ()):
+        return False
     if package in CORE_PACKAGES:
         return True
     enabled = enabled_module_names()
