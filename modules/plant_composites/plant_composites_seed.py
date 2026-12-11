@@ -338,6 +338,81 @@ def _solution(analysis_name, params, description):
 SEED_BPC_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 
+# ---- bpc-2: the press and the pretreatment as refinement rows (mfr-4 classes, core materialsScience) ---------------
+#: Figures only where a row already holds them: the platen setpoints are the D-bpc-4 / D-bpc-8 limit rows above, the
+#: steam-explosion condition is the Tupciauskas 2022 benchmark condition. Pressures, times and energy are not entered
+#: (0 = unknown). PAHs / tars are not an output: the limit rows exist to prevent them (D-bpc-8), and a run past them
+#: is aborted, not accepted with a warning.
+BPC_PRESS = 'self-bonding-hot-pressing:plant-fibre-mat->binderless-board'
+BPC_PRESS_STRAW = 'self-bonding-hot-pressing:straw-grass-mat->binderless-board'
+BPC_STEAM = 'steam-explosion:plant-fibre->steam-exploded-fibre'
+
+
+def _bpc_rows():
+    from materialsScience.refinement_processes_seed import _impl, _out, _ph, _proc
+    vocs = [r for r in SEED_BYPRODUCTS if r['name'] == 'byproduct:press-vocs'][0]
+    chloro = [r for r in SEED_BYPRODUCTS if r['name'] == 'byproduct:chloromethane'][0]
+    voc_out = _out('press VOCs (' + vocs['compounds'] + ')', 'emission', treatment=vocs['treatment'],
+                   fate='breaks-down')
+    physics = [
+        _ph('self-bonding-hot-pressing', 'Self-bonding hot pressing (binderless)',
+            'heat + pressure plasticise lignin and break down hemicellulose; the products bond the fibres without an '
+            'added adhesive', source=RESEARCH, decision='D-bpc-1; D-bpc-4'),
+        _ph('steam-explosion', 'Steam explosion', 'saturated steam hydrolyses hemicellulose, then a sudden pressure '
+            'release defibrates; severity log R0 = log(t * exp((T - 100) / 14.75))', source=RESEARCH,
+            decision='D-bpc-1'),
+    ]
+    common = dict(source=RESEARCH + '; ' + EVIDENCE_FILE)
+    processes = [
+        _proc(BPC_PRESS, 'Binderless hot pressing of a plant-fibre mat (wood-like families)', 'self-bonding-hot-pressing',
+              [{'ref': 'plant-fibre mat (PlantCompositeFeedstock rows; steam-exploded or refined preferred)',
+                'kind': 'text', 'role': 'feed'}],
+              [_out('binderless fibreboard', 'product'), voc_out],
+              'lab', grade_in='plant-fibre-mat', grade_out='binderless-board', t=220.0, decision='D-bpc-1; D-bpc-4; D-bpc-8',
+              notes='temperature = the limit row platen_setpoint_max_C (ruled-numbers-proposed); hard abort 235 C, '
+                    'review exception 250 C, no hot stacking, fume chain required. Lab maturity: published boards '
+                    '(PlantCompositeBenchmark), none made here yet.', **common),
+        _proc(BPC_PRESS_STRAW, 'Binderless hot pressing of a straw / grass mat', 'self-bonding-hot-pressing',
+              [{'ref': 'straw / grass fibre mat (PlantCompositeFeedstock rows, family straw-grass)', 'kind': 'text',
+                'role': 'feed'}],
+              [_out('binderless fibreboard', 'product'), voc_out,
+               _out('chloromethane (heated straw)', 'emission', treatment='')],
+              'lab', grade_in='straw-grass-mat', grade_out='binderless-board', t=200.0,
+              decision='D-bpc-8', notes='temperature = the straw-grass setpoint 200 C (210 C upper; limit row). '
+              'Chloromethane: ' + chloro['verdict'] + '; ' + chloro['fate_if_leaked'] + '. Closure stays undeclared '
+              'until straw trials measure it.', **common),
+        _proc(BPC_STEAM, 'Steam explosion of plant fibre (pretreatment)', 'steam-explosion',
+              [{'ref': 'plant fibre / shiv / straw (PlantCompositeFeedstock rows)', 'kind': 'text', 'role': 'feed'},
+               {'ref': 'saturated steam', 'kind': 'text', 'role': 'energy-carrier'}],
+              [_out('steam-exploded fibre', 'product'),
+               _out('pretreatment condensate (acetic acid, furfural, sugars)', 'by-product')],
+              'lab', grade_in='plant-fibre', grade_out='steam-exploded-fibre', t=220.0, pressure_pa=0.0,
+              decision='D-bpc-1', model_params_json=json.dumps({'hold_min': 2.0, 'log_R0': 3.83}),
+              notes='condition of the Tupciauskas 2022 benchmarks (220 C, 2 min, log R0 3.83). Pressure is the '
+                    'saturated-steam pressure at that temperature, not entered here. A pressure-cooker class vessel '
+                    '(Widyorini 2024) is the small route; >0.05 MPa steam brings pressure-vessel compliance. '
+                    'Condensate composition from the bonding-chemistry review; its closure is not declared.',
+              source=TUPC + ' ' + TUPC_URL + '; ' + RESEARCH),
+    ]
+    for r in physics + processes:
+        r['provenance_id'] = 'bpc-2'
+    impls = [
+        _impl(BPC_PRESS, 'equipment-class', 'coupon press 20-50 t with heated platens + logging',
+              level='L1', source='SEED_LEVELS level:L1', notes='plant_composites capability level L1'),
+        _impl(BPC_PRESS, 'equipment-class', 'multi-opening press for thin standard sheets (PLY-S / PLY-M)',
+              level='L3', source='SEED_LEVELS level:L3; research §5 scaling estimate'),
+        _impl(BPC_STEAM, 'equipment-class', 'pressure-cooker class steam vessel', level='L1',
+              source='research §2 (Widyorini 2024 pressure-cooker steam explosion)',
+              notes='No open design found (research §4); a Polari-generated design is a later slice.'),
+    ]
+    for r in impls:
+        r['provenance_id'] = 'bpc-2'
+    return physics, processes, impls
+
+
+SEED_BPC_PHYSICS, SEED_BPC_PROCESSES, SEED_BPC_IMPLEMENTATIONS = _bpc_rows()
+
+
 def tables():
     return {'PlantCompositeFeedstock': SEED_FEEDSTOCKS, 'PlantCompositeBenchmark': SEED_BENCHMARKS,
             'PlantCompositeProcessLimit': SEED_PROCESS_LIMITS, 'PlantCompositeByproduct': SEED_BYPRODUCTS,
@@ -347,10 +422,14 @@ def tables():
 def _pairs():
     import plant_composites.plant_composites_basis as b
     from material_standards.material_standards_basis import MaterialUseStandard, MaterialUseStandardEdition
+    from materialsScience.refinement_processes import RefinementImplementation, RefinementPhysics, RefinementProcess
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     return ([(c, getattr(b, c), rows) for c, rows in tables().items()]
-            + [('MaterialUseStandard', MaterialUseStandard, SEED_TEST_STANDARDS),
+            + [('RefinementPhysics', RefinementPhysics, SEED_BPC_PHYSICS),
+               ('RefinementProcess', RefinementProcess, SEED_BPC_PROCESSES),
+               ('RefinementImplementation', RefinementImplementation, SEED_BPC_IMPLEMENTATIONS),
+               ('MaterialUseStandard', MaterialUseStandard, SEED_TEST_STANDARDS),
                ('MaterialUseStandardEdition', MaterialUseStandardEdition, SEED_TEST_EDITIONS),
                ('AnalysisDefinition', AnalysisDefinition, SEED_BPC_ANALYSES),
                ('SolutionDefinition', SolutionDefinition, SEED_BPC_SOLUTIONS)])

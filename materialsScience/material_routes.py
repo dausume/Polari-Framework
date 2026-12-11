@@ -11,8 +11,9 @@ time. That old module stays until this one passes the parity selftest (keep-old-
                                  tech-node refs, process gates, qualification tests, OSE references and status
                                  fields. It hangs off a material family row (mfr-1) through family_ref.
   MaterialRoute                  one route outline toward a candidate: origin raw / recycled / commercial-feedstock
-                                 (D-orl-2). steps_json is reserved for the ordered RefinementProcess refs of mfr-4.
-                                 Until then the outline is text, and every route is unknown / unverified / not costed.
+                                 (D-orl-2). steps_json holds the ordered step chain (mfr-5, route_chains_seed);
+                                 refine steps name RefinementProcess rows (mfr-4). Every route stays unknown /
+                                 unverified / not costed until evidence says otherwise; route_chains checks the chain.
 
 Abundance is NOT stored here. It is read from ElementAvailabilityMetric (CRC 97th ed., the scorecard's source) and
 ElementSourcingTier, so the catalogue and the scorecard cannot disagree.
@@ -78,7 +79,7 @@ class MaterialRoute(treeObject):
         self.origin = origin                                #: raw | recycled | commercial-feedstock
         self.outline = outline                              #: the step outline, as text, until mfr-4 processes exist
         self.status = status
-        self.steps_json = steps_json                        #: [RefinementProcess names] once mfr-4 lands
+        self.steps_json = steps_json                        #: [{stage, text, process?, alternatives?, optional?, feedstock?}] (mfr-5)
         self.feasibility = feasibility                      #: unknown until route-specific evidence passes every gate
         self.openness = openness
         self.cost_status = cost_status

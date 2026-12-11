@@ -94,6 +94,37 @@ for r in core['MaterialsScienceMaterial']:
 check('no too-rare-to-use element is a core material in itself (e.g. no "molybdenum" row)',
       not (banned & core_names), sorted(banned & core_names))
 
+print('\n== route terms from the route chains (mfr-6) ==')
+from materialsScience.selftest_world import tables as _world  # noqa: E402
+rt = _world(refinement=True, routes=True)
+for cls in ('ElementAvailabilityMetric', 'LocalizabilityWeights', 'ElementSourcingTier'):
+    rt[cls] = tables[cls]
+rmgr = SimpleNamespace(objectTables=rt)
+check('route-origins and tool-openness are no longer pending', not ({'route-origins', 'tool-openness'} & set(lc.PENDING_TERMS)))
+cs = lc.material_scorecard(rmgr, 'carbon-steel')
+ro = cs['terms']['route-origins']
+check('carbon steel: raw and recycled routes direct, the bought bar only at family level',
+      ro['status'] == 'held' and ro['origins_direct'] == ['raw', 'recycled'] and ro['origins_family'] == ['commercial-feedstock'],
+      ro)
+check('an intermediate is not a route: electrical steel\'s chain is not a carbon-steel route',
+      'electrical-steel-laminations:raw' not in sum(ro['direct'].values(), []))
+check('route terms are shown, never scored, and the score is unchanged by them',
+      all(cs['terms'][t].get('scored') is False for t in ('route-origins', 'tool-openness', 'process-conditions'))
+      and cs['score'] == lc.material_scorecard(SimpleNamespace(objectTables=dict(rt, MaterialRoute={})), 'carbon-steel')['score'])
+al = lc.material_scorecard(rmgr, 'aluminium')['terms']
+check('aluminium: tool-openness partial, the Bayer step has no implementation',
+      al['tool-openness']['status'] == 'partial'
+      and 'alkaline-digestion:bauxite->alumina' in al['tool-openness']['without_implementation'])
+pc = al['process-conditions']['routes'][0]
+check('aluminium raw: energy unknown (never zero), the Hall-Heroult warning carried, reagents listed',
+      str(pc['energy_kwh_per_kg']).startswith('unknown') and pc['warnings'] and 'sodium hydroxide' in pc['reagents'], pc)
+check('no route rows: the route terms read missing, not zero',
+      lc.material_scorecard(mgr, 'carbon-steel')['terms']['route-origins']['status'] == 'missing')
+check('a material only buy / reuse routes reach is family-only',
+      lc.material_scorecard(rmgr, 'stainless-304')['terms']['route-origins']['status'] == 'family-only')
+check('scorecards list the direct origins', any(c['material'] == 'carbon-steel' and c['route_origins'] == ['raw', 'recycled']
+                                                for c in lc.scorecards(rmgr)['cards']))
+
 print('\n== read-only ==')
 from moduleService.door_reads import reachable_writes                   # noqa: E402
 from polariNoCode.analysis_calls import is_read_only, read_only_solution  # noqa: E402

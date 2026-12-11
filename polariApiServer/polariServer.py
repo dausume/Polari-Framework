@@ -290,9 +290,14 @@ from materialsScience.localizability_scorecard_seed import scorecard_seed_pairs
 # mfr-1 (D-mfr-1..5): material family tree - family rows, lineage rows, read-only analyses
 from materialsScience.material_families import MaterialLineage
 from materialsScience.material_families_seed import SEED_FAMILY_MATERIALS, family_seed_pairs
+from materialsScience.material_relations_seed import relation_seed_pairs
+from materialsScience.material_relations import MaterialRelation
+from materialsScience.refinement_processes import RefinementPhysics, RefinementProcess, RefinementImplementation
+from materialsScience.refinement_processes_seed import refinement_seed_pairs
 # material routes (2026-12-10): Codex's localizable-materials catalogue as rows (candidates + routes, read-only analyses)
 from materialsScience.material_routes import LocalizableMaterialCandidate, MaterialRoute
 from materialsScience.material_routes_seed import material_routes_seed_pairs
+from materialsScience.route_chains_seed import route_chain_seed_pairs
 from materialsScience.solenoid_material_results_seed import solenoid_results_seed_pairs
 # mpe-2: FieldResultSet, a field result (VTU + manifest) for the viewers (SIM_VISUALIZATION_CONTRACT.md)
 from materialsScience.field_results import FieldResultSet
@@ -983,7 +988,7 @@ class polariServer(treeObject):
             FormulationSearchDefinition, FormulationSearchRun,
             FormulationCandidateResult,
             EngineModelTemplate, FEMModelDefinition, DFTModelDefinition,
-            PhysicsInterface, MaterialNote, MaterialFeedstock, ElementSourcingTier, ElementAvailabilityMetric, LocalizabilityWeights, MaterialLineage, LocalizableMaterialCandidate, MaterialRoute, FieldResultSet,
+            PhysicsInterface, MaterialNote, MaterialFeedstock, ElementSourcingTier, ElementAvailabilityMetric, LocalizabilityWeights, MaterialLineage, MaterialRelation, RefinementPhysics, RefinementProcess, RefinementImplementation, LocalizableMaterialCandidate, MaterialRoute, FieldResultSet,
             SolenoidActuatorSimState,
             SolenoidStudyPart,
             SolenoidAssemblyFrame,
@@ -3633,8 +3638,13 @@ class polariServer(treeObject):
             *scorecard_seed_pairs(),
             # mfr-1: the material family tree (after the core materials above)
             *family_seed_pairs(),
+            # mfr-4: refinement physics -> processes -> implementations (before the relations that name them)
+            *refinement_seed_pairs(),
+            *relation_seed_pairs(),
             # material routes: the localizable-material candidates and their raw / recycled / commercial routes
             *material_routes_seed_pairs(),
+            # mfr-5: the route-chain analysis (routes as process chains)
+            *route_chain_seed_pairs(),
             # Codex's saved solenoid material screening as DesignSpace rows (the page reads these, not data/*.json)
             *solenoid_results_seed_pairs(),
             *localizable_seed_pairs(),

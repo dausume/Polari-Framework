@@ -174,8 +174,50 @@ def check(manager, ref):
             unchecked.append('composition windows vs parent (parent holds none)')
     if rule.get('sole_precursor') and not _g(r, 'via_process'):
         findings.append('sole-precursor child names no process (D-mfr-3)')
-    return {'ok': True, 'material': name, 'placed': True, 'parent': p or None, 'class': cls or material_class(manager, name),
-            'dominant_element': dom, 'findings': findings, 'unchecked': unchecked}
+    out = {'ok': True, 'material': name, 'placed': True, 'parent': p or None, 'class': cls or material_class(manager, name),
+           'dominant_element': dom, 'findings': findings, 'unchecked': unchecked}
+    if rule.get('meets'):
+        out['meets'] = meets_check(manager, name, p, rule['meets'], findings, unchecked)
+    return out
+
+
+def meets_check(manager, name, parent_name, requirement_names, findings, unchecked):
+    """mfr-3 (D-mfr-5): a standard-meeting child is valid only when every listed requirement gives `meets`.
+
+    Each requirement is judged on the child's own values first. When the child holds no value, its parent's is used
+    and marked `via_parent`: sound because a child's windows lie inside its parent's (checked above), so a parent that
+    meets a min / max limit implies the child does. Anything other than `meets` is shown as that verdict."""
+    try:
+        from material_standards.custom import standards_check as sc
+    except Exception:                                   # noqa: BLE001 - the module may be gated out on this instance
+        unchecked.append('meets: material_standards module not loaded here')
+        return {'status': 'unchecked', 'requirements': []}
+    reqs = sc._by_name(manager, 'MaterialUseRequirement')
+    core = mv.resolve(manager, name)
+    pcore = mv.resolve(manager, parent_name) if parent_name else None
+    rows = []
+    for rn in requirement_names:
+        req = reqs.get(rn)
+        if req is None:
+            findings.append('meets: no MaterialUseRequirement named %r' % rn)
+            rows.append({'requirement': rn, 'verdict': 'missing'})
+            continue
+        verdict, why = sc._verdict(manager, req, core, None, {})
+        via = False
+        if verdict == 'unknown' and pcore is not None:
+            pv, pwhy = sc._verdict(manager, req, pcore, None, {})
+            if pv in ('meets', 'fails'):
+                verdict, why, via = pv, pwhy + ' (read from the parent %s)' % parent_name, True
+        if verdict == 'fails':
+            findings.append('meets: %s fails %s (%s)' % (name, rn, why))
+        rows.append({'requirement': rn, 'verdict': verdict, 'why': why, 'via_parent': via,
+                     'edition': sc._g(req, 'edition_ref')})
+    status = 'valid' if rows and all(r['verdict'] == 'meets' for r in rows) else (
+        'fails' if any(r['verdict'] in ('fails', 'missing') for r in rows) else 'not-yet-shown')
+    if status == 'not-yet-shown':
+        unchecked.append('meets: ' + ', '.join('%s=%s' % (r['requirement'], r['verdict']) for r in rows
+                                               if r['verdict'] != 'meets'))
+    return {'status': status, 'requirements': rows}
 
 
 def value_inherited(manager, ref, key, direction='', condition=''):
