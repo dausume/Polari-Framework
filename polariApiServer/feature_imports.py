@@ -894,6 +894,17 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('jig_generation.jig_generation_seed', ('JIG_GENERATION_SEED_PAIRS',)),
     )),
+    # plant_composites (arc bpc, Dustin 2026-12-10/11, D-bpc-1..8): binderless plant-fibre boards - feedstocks (rice
+    # excluded, D-bpc-7), published results, process limits (D-bpc-4/8), byproducts, levels, layups, press runs; test
+    # methods seeded as material_standards rows. Requires material_standards.
+    ('plant_composites', (
+        ('plant_composites.plant_composites_basis', (
+            'PlantCompositeFeedstock', 'PlantCompositeBenchmark', 'PlantCompositeProcessLimit',
+            'PlantCompositeByproduct', 'PlantCompositeLevel', 'PlantCompositeLayup', 'PlantCompositePly',
+            'PlantCompositePressRun', 'PLANT_COMPOSITES_CLASSES',
+        )),
+        ('plant_composites.plant_composites_seed', ('PLANT_COMPOSITES_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (

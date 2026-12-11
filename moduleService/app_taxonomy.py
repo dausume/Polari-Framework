@@ -93,6 +93,8 @@ DEFAULTS = {
     'mech_screw': ('polari', ['making-mechanics'], ['mechanical', 'threads', 'lead-screw', 'ball-screw', 'gantry']),
     # jig_generation: jigs as math-defined generated designs, each with a hand and a machine route (arc jgn)
     'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
+    # plant_composites: binderless plant-fibre boards, process limits, layups, press runs; press / layup checks (arc bpc)
+    'plant_composites': ('polari', ['making-mechanics'], ['materials', 'composites', 'binderless', 'plywood', 'plant-fibre']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),

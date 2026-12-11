@@ -30,6 +30,19 @@ def check(label, cond, detail=''):
 T = tables()
 print('== seed rows ==')
 check('names unique per class', all(len(r) == len({x['name'] for x in r}) for _, _, r in JIG_GENERATION_SEED_PAIRS))
+# boot convergence: code-owned strategy fields follow the code on an existing DB; editable fields never do
+from jig_generation.jig_generation_seed import STRATEGY_CONVERGE  # noqa: E402
+_bp = {c: r for c, _, r in JIG_GENERATION_SEED_PAIRS}
+check('boot strategy rows carry _converge', all(r.get('_converge') == STRATEGY_CONVERGE for r in _bp['JigStrategy']))
+check('only strategy rows converge', all('_converge' not in r for c, rows in _bp.items() if c != 'JigStrategy' for r in rows))
+check('tables() rows stay plain', all('_converge' not in r for rows in tables().values() for r in rows))
+check('converged fields exist on every strategy row', all(k in r for r in _bp['JigStrategy'] for k in STRATEGY_CONVERGE))
+check('editable fields not converged', not set(STRATEGY_CONVERGE) & {'knob_set_ref', 'notes', 'default_enabled', 'registry_json'})
+_sup = next(r for r in _bp['JigStrategy'] if r['name'] == 'jig:support-sawhorse')
+_stale = dict(_sup, generator='', build_status='not-built', notes='edited by a person')
+_chg = [k for k in _sup['_converge'] if str(_stale.get(k)) != str(_sup[k])]
+check('stale support row converges generator + status, keeps notes',
+      _chg == ['generator', 'build_status'] and _stale['notes'] == 'edited by a person')
 fams = {f['name'] for f in T['JigFamily']}
 check('families have known stages', all(f['stage'] in STAGES for f in T['JigFamily']))
 check('strategies point at families, known build status, a basis', all(s['family_ref'] in fams and s['build_status']

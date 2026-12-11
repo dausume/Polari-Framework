@@ -55,7 +55,7 @@
   ],
   "selftests": [
    "jig_generation_selftest",
-   "jig_generation_migration_proof"
+   "jig_generation_migration_selftest"
   ],
   "custom": [
    "custom/jig_checks",
@@ -100,7 +100,7 @@
  "initialData": false,
  "selftests": [
   "jig_generation_selftest",
-  "jig_generation_migration_proof"
+  "jig_generation_migration_selftest"
  ],
  "security": {
   "profile": "web-app",

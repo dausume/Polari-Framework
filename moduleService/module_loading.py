@@ -53,6 +53,9 @@ FEATURE_MODULES = frozenset({
     'mech_screw',
     # jig_generation (arc jgn, 2026-12-10): jigs as math-defined generated designs, hand + machine routes
     'jig_generation',
+    # plant_composites (arc bpc, 2026-12-11): binderless plant-fibre boards - feedstocks, published results, process
+    # limits (D-bpc-4/8), layups, press runs, read-only press / layup / coupon checks
+    'plant_composites',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',
@@ -117,6 +120,10 @@ FEATURE_REQUIRES = {
     'shopprofiles': ('mech',),
     # shelving runs mech's analyses by name and reads mech rows by class name (it imports nothing from mech)
     'shelving': ('mech',),
+    # arc msr / jgn / bpc (2026-12-10/11): the manifests' requires.modules
+    'mech_screw': ('mech',),
+    'jig_generation': ('mech', 'material_origami', 'mech_screw'),
+    'plant_composites': ('material_standards',),
     # mesh-1: the fit engine reads OrganModel rows.
     'meshassets': ('plant_morphology',),
     'mathshapes': ('aquaponics', 'plant_morphology'),

@@ -308,11 +308,23 @@ def tables():
             'JigMountInterface': SEED_MOUNT_INTERFACES}
 
 
+# Code-owned strategy fields: on an instance whose DB already holds the row, boot converges these to the seed (the
+# seed loop's `_converge`), so a newly built generator reaches old DBs. Knobs, notes, enabled flags and registry_json
+# stay as the instance has them (people edit those). Added on the boot path only - tables() stays plain rows.
+STRATEGY_CONVERGE = ('generator', 'build_status', 'physics_json', 'proof_json')
+
+
+def _boot_rows(cls_name, rows):
+    if cls_name == 'JigStrategy':
+        return [dict(r, _converge=STRATEGY_CONVERGE) for r in rows]
+    return rows
+
+
 def _pairs():
     import jig_generation.jig_generation_basis as b
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    return ([(c, getattr(b, c), rows) for c, rows in tables().items()]
+    return ([(c, getattr(b, c), _boot_rows(c, rows)) for c, rows in tables().items()]
             + [('AnalysisDefinition', AnalysisDefinition, SEED_JGN_ANALYSES),
                ('SolutionDefinition', SolutionDefinition, SEED_JGN_SOLUTIONS)])
 

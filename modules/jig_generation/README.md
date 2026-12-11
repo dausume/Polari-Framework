@@ -58,7 +58,7 @@ Each runs as a solution named `jgn-run-*`.
 2. **Done.** `assembly_jigs.use_rows(manager)` loads the live JigKnobSet / JigStrategy rows into its dicts and
    REGISTRY. Any set or key with no row keeps the code value. `build_geometry` calls it, and the proof session's cache
    key now includes the jig settings in effect, so a row edit gives a new session.
-3. **Done, on the small two-level shelf** (`jig_generation_migration_proof`, 12/12):
+3. **Done, on the small two-level shelf** (`jig_generation_migration_selftest`, 12/12):
    - identical jig bodies, pins and saddle candidates (12 jigs, 40 pins, 20 saddle groups);
    - identical 174-step solid-jig session with 32 jig fits;
    - identical saddle choices and tool bodies.
