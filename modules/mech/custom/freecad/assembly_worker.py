@@ -85,6 +85,9 @@ def build_spec(spec):
         return Part.makeBox(*spec['size'], V(spec.get('origin', [0, 0, 0])))
     if kind == 'cylinder':
         return Part.makeCylinder(spec['r'], spec['h'], V(spec.get('origin', [0, 0, 0])), V(spec.get('axis', [0, 0, 1])))
+    if kind == 'prism':                         # a simple polygon (xy, mm) extruded along +z from z0 by h (jgn gauges)
+        pts = [A.Vector(x, y, spec.get('z0', 0.0)) for x, y in spec['points']]
+        return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(A.Vector(0, 0, spec['h']))
     if kind == 'screw-iso7380':
         d, L, dk, k = spec['d'], spec['L'], spec['dk'], spec['k']
         R = ((dk / 2.0) ** 2 + k * k) / (2.0 * k)

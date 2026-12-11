@@ -21,7 +21,16 @@ held at the land centres, a distance d = base_w / 2 from either base edge (the p
 F = M / (n d) each [I: statics, the base tipping about an edge]. The rating of a clamp or bolt counts only from that
 part's own data (part-scoped); with none the mount verdict is unknown.
 
-Not covered (named): jig stiffness / leaf deflection, clamp slip, springback (overbend is a fold-line field).
+Stiffness [I: Euler-Bernoulli beams, simply supported at the ends, uniform line load; 5 q L^4 / (384 E I)]:
+  plastic hinge moment per length m = M / b (the origami fold check).
+  clamp bar: the fixed side pries up about the nose, so the bar carries q_c = m / (clamp_w - r_n); held at its ends
+             (the lands), its mid-span sag lets the sheet lift. Limit: FOLD-STIFFNESS clamp_defl_max_mm (stated).
+  leaf:      it pushes the flange with q_l = m / r_f (r_f = flange / 2, the resultant's arm); its mid-span sag lags
+             the flange angle by sag / r_f. Limit: angle_var_max_deg (stated).
+  Each reports the I the limit needs. E is the core row of the jig material; no row -> unknown.
+  leaf twist (single central lever): needs the shear modulus, not held for plywood -> unknown, named.
+
+Not covered (named): clamp slip (friction), springback (overbend is a fold-line field), hinge bolt bending.
 """
 import json
 import math
@@ -112,6 +121,7 @@ def fold_clamp_leaf(manager=None, fold_line='', material_key='', temper='', thic
         dict(route='machine', drive=dict(kind='motor on the hinge axis through a reducer', designed=False),
              demand=dict(torque_Nm=torque), within_limit='unknown',
              note='pick the motor + reducer with mech drivetrain rows (mgt-2) against this torque')]
+    stiffness = _stiffness(manager, k, torque, b, m, r_n, leaf_w, _num(flange_mm) or (leaf_w - k['flange_clear_mm']))
     mounting = _mounting(manager, support or 'support:bench-edge', mount or 'mount:clamp-edge', k, torque,
                          footprint=(round(b + 2 * m + 2 * land, 1), k['base_w_mm']))
     return dict(ok=True, design='jig:%s' % h, strategy='jig:fold-clamp-leaf', knob_set='knobs:FOLD-LEAF@' + FOLD_LEAF_VERSION,
@@ -121,8 +131,8 @@ def fold_clamp_leaf(manager=None, fold_line='', material_key='', temper='', thic
                                  lands=dict(count=2, len_mm=land, bolt_hole_d_mm=k['bolt_hole_d_mm']),
                                  lever_end_mm=round(lever_end, 1), hinge=k['hinge']),
                 fold_check=dict(verdict=fc.get('verdict'), checks={kk: v.get('verdict') for kk, v in checks.items()}),
-                variants=variants, mounting=mounting,
-                not_covered=['jig stiffness / leaf deflection under the fold torque', 'clamp slip',
+                variants=variants, mounting=mounting, stiffness=stiffness,
+                not_covered=['leaf twist under a single central lever (shear modulus not held)', 'clamp slip',
                              'springback (overbend is a fold-line field)', 'machine drive not designed'])
 
 
@@ -159,3 +169,60 @@ def _mounting(manager, support, mount, k, torque_Nm, footprint):
     return dict(verdict=v, support=support, mount=mount, hold=hold, fit=fit,
                 note='a deeper base (larger base_w) lowers the force per point; a stand bolt pattern uses the land '
                      'holes', model='[I] F = M / (n d), base tipping about an edge')
+
+
+def _stiffness(manager, k, torque_Nm, b, m, r_n, leaf_w, flange_mm):
+    """clamp-bar sag and leaf sag under the fold, against the stated FOLD-STIFFNESS limits."""
+    from jig_generation.jig_generation_seed import FOLD_STIFFNESS, FOLD_STIFFNESS_VERSION
+    from mech.custom.material_registry import material_prop
+    lim = dict(FOLD_STIFFNESS)
+    r = _row(manager, 'JigKnobSet', 'knobs:FOLD-STIFFNESS@' + FOLD_STIFFNESS_VERSION) if manager else None
+    lim.update(loads(_g(r, 'knobs_json', '{}'), {}) if r is not None else {})
+    try:
+        E_gpa, E_src = material_prop(manager, k['material'], 'youngs_modulus_gpa') if manager else (None, '')
+    except Exception:  # noqa: BLE001 - a manager without material rows
+        E_gpa, E_src = None, ''
+    if torque_Nm is None or not b:
+        return dict(verdict='unknown', reason='no fold torque (fold check incomplete)')
+    if not E_gpa:
+        return dict(verdict='unknown', reason='no Young\'s modulus row for %s' % k['material'])
+    E = E_gpa * 1000.0                                     # N/mm2
+    L = b + 2 * m
+    mp = torque_Nm * 1000.0 / b                            # N mm / mm
+    sag = lambda q, I: 5 * q * L ** 4 / (384 * E * I)       # noqa: E731
+    need = lambda q, d: 5 * q * L ** 4 / (384 * E * d)      # noqa: E731
+    arm_c = k['clamp_w_mm'] - r_n
+    q_c = mp / arm_c
+    I_c = k['clamp_w_mm'] * k['clamp_h_mm'] ** 3 / 12.0
+    d_c = sag(q_c, I_c)
+    clamp = dict(verdict='passes' if d_c <= lim['clamp_defl_max_mm'] else 'fails', line_load_N_mm=round(q_c, 3),
+                 sag_mm=round(d_c, 4), limit_mm=lim['clamp_defl_max_mm'], I_mm4=round(I_c, 1),
+                 I_needed_mm4=round(need(q_c, lim['clamp_defl_max_mm']), 1))
+    r_f = max(flange_mm / 2.0, 1.0)
+    q_l = mp / r_f
+    I_l = leaf_w * k['leaf_t_mm'] ** 3 / 12.0
+    d_l = sag(q_l, I_l)
+    ang = math.degrees(d_l / r_f)
+    d_lim = math.radians(lim['angle_var_max_deg']) * r_f
+    leaf = dict(verdict='passes' if ang <= lim['angle_var_max_deg'] else 'fails', line_load_N_mm=round(q_l, 3),
+                sag_mm=round(d_l, 4), angle_lag_deg=round(ang, 3), limit_deg=lim['angle_var_max_deg'],
+                I_mm4=round(I_l, 1), I_needed_mm4=round(need(q_l, d_lim), 1))
+    try:
+        Es, Es_src = material_prop(manager, 'steel', 'youngs_modulus_gpa')
+    except Exception:  # noqa: BLE001
+        Es, Es_src = None, ''
+    for part, d_ in ((clamp, d_c), (leaf, d_l)):
+        if Es:                                             # the same sag limit with a steel bar: I scales by E / Es
+            part['I_needed_if_steel_mm4'] = round(part['I_needed_mm4'] * E_gpa / Es, 1)
+        if d_ > L / 100.0:
+            part['range_note'] = ('sag beyond the small-deflection range (> span / 100): the number only says it '
+                                  'fails by far')
+    from jig_generation.objects.jig._shared import VERDICTS
+    v = min((clamp['verdict'], leaf['verdict']), key=VERDICTS.index)
+    return dict(verdict=v, material=k['material'], E_GPa=E_gpa, steel_E_GPa=Es, E_source=E_src, span_mm=L,
+                hinge_moment_N_mm_per_mm=round(mp, 2), clamp_bar=clamp, leaf=leaf,
+                twist=dict(verdict='unknown', reason='shear modulus of %s not held' % k['material']),
+                limits='knobs:FOLD-STIFFNESS@' + FOLD_STIFFNESS_VERSION + ' (stated)',
+                model='[I] simply supported beam, uniform line load: 5 q L^4 / (384 E I)',
+                remedy='' if v == 'passes' else 'stiffer bars: a steel angle or flat bar for the clamp bar / leaf '
+                                                 '(raise I to I_needed), or clamps along the bar, not only at the ends')

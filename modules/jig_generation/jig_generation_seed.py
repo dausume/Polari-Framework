@@ -90,10 +90,39 @@ FOLD_LEAF = dict(base_t_mm=12.0, base_w_mm=80.0, clamp_w_mm=40.0, clamp_h_mm=12.
                  hinge='two bolts on the fold axis through end cheeks (bought)',
                  land_len_mm=60.0, clamps_per_end=1, bolt_hole_d_mm=8.5)
 FOLD_LEAF_VERSION = 'jgn-fold-2'
+#: work supports (jgn-sup-1): stated knobs, no sourced values. Sizes grow to carry the jig (top = footprint + margins).
+SUPPORT = dict(top_height_mm=800.0, top_t_mm=18.0, leg_mm=45.0, foot_t_mm=18.0, foot_reach_mm=150.0,
+               top_margin_mm=20.0, min_top_mm=300.0, beam_w_mm=45.0, beam_h_mm=90.0, roller_d_mm=50.0,
+               roller_foot_mm=500.0, material='birch_plywood')
+SUPPORT_VERSION = 'jgn-sup-1'
+#: fold-jig stiffness limits (jgn-fold-stiff-1): stated, not sourced. Kept apart from FOLD-LEAF so the design hash of
+#: a given geometry does not change when a limit is edited.
+FOLD_STIFFNESS = dict(clamp_defl_max_mm=0.1, angle_var_max_deg=1.0)
+FOLD_STIFFNESS_VERSION = 'jgn-fold-stiff-1'
+#: screw-thread tooling (D-msr-4): stated knobs, no sourced values.
+THREAD_GAUGE = dict(plate_t_mm=1.5, plate_w_mm=20.0, min_len_mm=60.0, end_mm=5.0, min_teeth=6, notch_depth_mm=6.0,
+                    notch_from_end_mm=15.0, min_feature_mm=0.3, material='steel-dc01',
+                    made_by='laser or waterjet cut, or hand-filed to a printed template')
+THREAD_GAUGE_VERSION = 'jgn-thr-1'
+ARBOR = dict(clearance_mm=0.1, wall_mm=2.0, min_wall_mm=1.2, margin_mm=10.0, stop_over_root_mm=8.0, stop_len_mm=5.0,
+             min_bore_mm=3.0, material='petg', made_by='printed or turned')
+ARBOR_VERSION = 'jgn-arb-1'
 SEED_OWN_KNOB_SETS = [
     dict(name='knobs:FOLD-LEAF@' + FOLD_LEAF_VERSION, set_name='FOLD-LEAF', version=FOLD_LEAF_VERSION,
          knobs_json=_j(FOLD_LEAF), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
-         provenance_id=PROV, notes='own design, D-plw-14')]
+         provenance_id=PROV, notes='own design, D-plw-14'),
+    dict(name='knobs:SUPPORT@' + SUPPORT_VERSION, set_name='SUPPORT', version=SUPPORT_VERSION, knobs_json=_j(SUPPORT),
+         basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
+         notes='work supports: assembly stand, sawhorse pair, roller stand (Dustin 2026-12-10)'),
+    dict(name='knobs:FOLD-STIFFNESS@' + FOLD_STIFFNESS_VERSION, set_name='FOLD-STIFFNESS', version=FOLD_STIFFNESS_VERSION,
+         knobs_json=_j(FOLD_STIFFNESS), basis='knob (stated limits; no sourced value)', supersedes_ref='',
+         is_prior=True, provenance_id=PROV, notes='clamp-bar sag and leaf angle variation limits for the fold jig'),
+    dict(name='knobs:THREAD-GAUGE@' + THREAD_GAUGE_VERSION, set_name='THREAD-GAUGE', version=THREAD_GAUGE_VERSION,
+         knobs_json=_j(THREAD_GAUGE), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
+         provenance_id=PROV, notes='centre gauge + pitch comb for single-point threading (D-msr-4)'),
+    dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
+         basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
+         notes='ball-nut loading arbor (D-msr-4)')]
 
 
 def _planned(sid, family, order, stage, what, datums, applies, hand, machine, basis, generator='', status='not-built',
@@ -143,11 +172,17 @@ SEED_PLANNED_STRATEGIES = [
              'own design on US4131031 (expired)'),
     _planned('ball-nut-loading-arbor', 'thread-making', 1, 'thread', 'an arbor that holds the balls in the own ball '
              'nut while it is moved onto the screw (D-msr-4)', 'the nut bore', 'nut:own-ball-nut-sfu1610',
-             'by hand', 'not designed', 'own design; return / preload from US3580098 / US2978920 (expired)'),
+             'butt the arbor to the screw end and wind the nut across by hand',
+             'the arbor held coaxial on the axis; the screw turned by its own motor winds the nut across',
+             'own design; return / preload from US3580098 / US2978920 (expired); arbor transfer is common practice',
+             generator='jig_generation.custom.screw_tooling:ball_nut_arbor', status='designed',
+             knob='knobs:ARBOR@' + ARBOR_VERSION),
     _planned('els-single-point-threading', 'thread-making', 2, 'thread', 'single-point thread cutting on a lathe '
              'driven by an open electronic leadscrew (D-msr-4)', 'lathe centres', 'a screw thread on a lathe',
              'change gears and the 1914 method (Jones, public domain)', 'Clough42 / NanoELS electronic leadscrew (MIT)',
-             'Jones 1914 (public domain); Clough42 / NanoELS (MIT)'),
+             'Jones 1914 (public domain); Clough42 / NanoELS (MIT); the generated jig is the centre gauge + pitch comb',
+             generator='jig_generation.custom.screw_tooling:thread_gauge', status='designed',
+             knob='knobs:THREAD-GAUGE@' + THREAD_GAUGE_VERSION),
     _planned('whirling-ring', 'thread-making', 3, 'thread', 'a lathe-mounted eccentric whirling ring with staged '
              'cutters for long lead screws (D-msr-4)', 'lathe spindle axis', 'long external threads',
              'hand-fed carriage (slow)', 'ELS-synchronised carriage', 'own design on US4278374 / US3209652 (expired)'),
@@ -177,28 +212,31 @@ SEED_WORK_SUPPORTS = [
          provenance_id=PROV, notes='the user states the top size and edge overhang; height and rating unknown'),
     dict(name='support:sawhorse-pair', display_name='Sawhorse pair', kind='sawhorse', top_height_mm=0.0,
          top_size_json=_j({}), mount_refs_json=_j(['mount:clamp-edge', 'mount:bolt-pattern']), load_rating_N=0.0,
-         load_rating_source='', design_status='not-designed', basis='own design (not generated yet)',
+         load_rating_source='', design_status='own-design', basis='own design (jgn-sup-1 generator)',
          strategy_ref='jig:support-sawhorse', is_prior=True, provenance_id=PROV, notes=''),
     dict(name='support:assembly-stand', display_name='Assembly stand (jig bolts on)', kind='assembly-stand',
          top_height_mm=0.0, top_size_json=_j({}), mount_refs_json=_j(['mount:bolt-pattern', 'mount:clamp-edge']),
-         load_rating_N=0.0, load_rating_source='', design_status='not-designed', basis='own design (not generated yet)',
+         load_rating_N=0.0, load_rating_source='', design_status='own-design', basis='own design (jgn-sup-1 generator)',
          strategy_ref='jig:support-assembly-stand', is_prior=True, provenance_id=PROV,
          notes='the same stand carries the machine variant (motor on the jig) as the hand variant'),
     dict(name='support:roller-stand', display_name='Roller stand (outfeed for long sheets)', kind='roller-stand',
          top_height_mm=0.0, top_size_json=_j({}), mount_refs_json=_j([]), load_rating_N=0.0, load_rating_source='',
-         design_status='not-designed', basis='own design (not generated yet)', strategy_ref='jig:support-roller-stand',
+         design_status='own-design', basis='own design (jgn-sup-1 generator)', strategy_ref='jig:support-roller-stand',
          is_prior=True, provenance_id=PROV, notes='holds the free end of a long sheet level with the jig'),
 ]
 SEED_SUPPORT_STRATEGIES = [
     _planned('support-sawhorse', 'work-support', 0, 'support', 'a pair of sawhorses with flat clamping edges and a '
              'bolt pattern matching the jig lands', 'the floor', 'jigs and long parts',
-             'set up by a person', 'the same stand under a machine-driven jig', 'own design'),
+             'set up by a person', 'the same stand under a machine-driven jig', 'own design', generator='jig_generation.custom.support_jig:work_support', status='designed',
+             knob='knobs:SUPPORT@' + SUPPORT_VERSION),
     _planned('support-assembly-stand', 'work-support', 1, 'support', 'a stand the jig bolts to, at working height, '
              'stiff against the jig reaction', 'the floor', 'jigs needing a rigid mount (machine variants)',
-             'set up by a person', 'carries the motor-driven variant', 'own design'),
+             'set up by a person', 'carries the motor-driven variant', 'own design', generator='jig_generation.custom.support_jig:work_support', status='designed',
+             knob='knobs:SUPPORT@' + SUPPORT_VERSION),
     _planned('support-roller-stand', 'work-support', 2, 'support', 'a roller stand holding a long sheet level with '
              'the jig', 'the floor', 'sheets longer than the jig base', 'set up by a person',
-             'outfeed for a machine-driven jig', 'own design'),
+             'outfeed for a machine-driven jig', 'own design', generator='jig_generation.custom.support_jig:work_support', status='designed',
+             knob='knobs:SUPPORT@' + SUPPORT_VERSION),
 ]
 
 
@@ -214,12 +252,30 @@ _A = (
       'length on the leaf side', 'lever_m': 'hand lever length', 'line_pattern': 'OrigamiLinePattern'},
      'The fold-clamp-leaf jig for one fold: MathShape spec + design hash, its hand and machine variants with the '
      'force / torque each must supply, and its mounting: the clamp / bolt force that holds it to its support.'),
+    ('jgn-work-support', 'work_support',
+     {'kind': 'assembly-stand / sawhorse / roller-stand (default assembly-stand)', 'top_height_mm': 'working height '
+      '(default the SUPPORT knob)', 'top_x_mm': 'top length (grown to the jig)', 'top_y_mm': 'top depth',
+      'material_key': 'carried fold jig: alloy family', 'temper': 'temper', 'thickness_mm': 't',
+      'fold_width_mm': 'b', 'inside_radius_mm': 'r', 'flange_mm': 'flange', 'lever_m': 'hand lever length',
+      'fold_angle_deg': 'fold angle the leaf turns through (default 90)'},
+     'A generated work support (assembly stand, sawhorse pair, roller stand) sized to carry a fold jig: MathShape '
+     'spec + design hash, mass, and the tipping checks for the hand and machine variants.'),
+    ('jgn-thread-gauge', 'thread_gauge', {'thread': 'MechThreadSize name (default thread:Tr8x8)'},
+     'A centre gauge with a pitch comb for one thread (sets and checks the single-point tool, ELS threading): '
+     'MathShape prism + design hash; fails when its crest or root flat is too fine to make.'),
+    ('jgn-ball-nut-arbor', 'ball_nut_arbor',
+     {'nut': 'MechScrewNut name (default nut:SFU1610)', 'root_dia_mm': 'measured screw root diameter (not held)'},
+     'An arbor that keeps the balls in a ball nut while it is wound off or onto the screw: tube at the root diameter '
+     'less clearance, with a stop; no design without a root diameter.'),
     ('jgn-knob-parity', 'knob_parity', {},
      'Migration step 1 proof: the seeded knob sets and strategies equal mech.custom.assembly_jigs, and design hashes '
      'made from the rows equal the code\'s.'),
 )
-SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref='jig_generation.custom.jig_checks:' + fn
-                          if fn != 'fold_clamp_leaf' else 'jig_generation.custom.fold_jig:fold_clamp_leaf',
+SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_clamp_leaf': 'jig_generation.custom.fold_jig:fold_clamp_leaf',
+                                                                    'work_support': 'jig_generation.custom.support_jig:work_support',
+                                                                    'thread_gauge': 'jig_generation.custom.screw_tooling:thread_gauge',
+                                                                    'ball_nut_arbor': 'jig_generation.custom.screw_tooling:ball_nut_arbor'}
+                          .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]
 

@@ -1111,3 +1111,43 @@ def _try_clamp_at(w, geo, rec, gid, chosen, prod, pegs, vol_tol, z_arm, uA, uB, 
         tried.append(dict(option='clamp: snap teeth into the side slots', ok=False, why='the beam has no slot rows on '
                           'both side faces (or no lip row)'))
     return None
+
+
+# ---- jgn migration step 2 (2026-12-10): the knob sets and REGISTRY above are ALSO rows in jig_generation (JigKnobSet
+# rows 'knobs:<SET>@<VERSION>', JigStrategy rows carrying registry_json), seeded from this file. use_rows(manager)
+# updates the dicts and the list IN PLACE from the LIVE rows, so every `from mech.custom.assembly_jigs import JIG`
+# reference sees the row values; a set or strategy with no live row keeps the value written here (the fallback).
+# Step 3 proves identical design hashes on the shelf build; step 4 (moving this code) waits for that proof.
+_CODE_DEFAULTS = {n: dict(globals()[n]) for n in ('JIG', 'FENCE', 'PIN', 'SADDLE', 'PEG')}
+_CODE_REGISTRY = [dict(r) for r in REGISTRY]
+
+
+def use_rows(manager):
+    """-> {set or 'REGISTRY': 'row <name>' | 'code'}. Re-reads every call (a row edit takes effect on the next build)."""
+    tables = getattr(manager, 'objectTables', None) or {}
+    src = {}
+    for n, default in _CODE_DEFAULTS.items():
+        row = next((r for r in (tables.get('JigKnobSet') or {}).values()
+                    if _g(r, 'set_name') == n and _g(r, 'version') == VERSION), None)
+        try:
+            k = json.loads(_g(row, 'knobs_json') or 'null') if row is not None else None
+        except (TypeError, ValueError):
+            k = None
+        d = globals()[n]
+        d.clear()
+        d.update(default)                            # a row stating only some knobs keeps the code's others
+        if isinstance(k, dict) and k:
+            d.update(k)
+        src[n] = 'row %s' % _g(row, 'name') if isinstance(k, dict) and k else 'code'
+    by_id = {}
+    for r in (tables.get('JigStrategy') or {}).values():
+        try:
+            e = json.loads(_g(r, 'registry_json') or '{}')
+        except (TypeError, ValueError):
+            e = {}
+        if e.get('id'):
+            by_id[e['id']] = (int(_g(r, 'order', 0) or 0), e)
+    REGISTRY[:] = ([e for _o, e in sorted(by_id.values(), key=lambda x: x[0])] if by_id
+                   else [dict(r) for r in _CODE_REGISTRY])
+    src['REGISTRY'] = 'rows (%d strategies)' % len(by_id) if by_id else 'code'
+    return src

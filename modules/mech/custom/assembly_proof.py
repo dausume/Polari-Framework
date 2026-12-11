@@ -143,6 +143,10 @@ def _sweep_env(geo, bodies, vec):
 
 def session(manager, assembly, out_dir='', down=(0, 0, -1), geometry_order=True, jigs='solid'):
     key = (assembly, tuple(down), bool(geometry_order), str(jigs))
+    if jigs:                                         # jgn step 2: a jig knob / REGISTRY row edit gives a new session
+        from mech.custom import assembly_jigs as aj
+        aj.use_rows(manager)
+        key += (_sha([aj.JIG, aj.FENCE, aj.PIN, aj.SADDLE, aj.PEG, aj.REGISTRY]),)
     s = SESSION.get(key)
     if s is not None:
         return s

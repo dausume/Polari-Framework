@@ -30,7 +30,8 @@
  "requires": {
   "modules": [
    "mech",
-   "material_origami"
+   "material_origami",
+   "mech_screw"
   ],
   "libraries": [],
   "engines": []
@@ -53,11 +54,14 @@
    "jig_generation_seed"
   ],
   "selftests": [
-   "jig_generation_selftest"
+   "jig_generation_selftest",
+   "jig_generation_migration_proof"
   ],
   "custom": [
    "custom/jig_checks",
-   "custom/fold_jig"
+   "custom/fold_jig",
+   "custom/support_jig",
+   "custom/screw_tooling"
   ]
  },
  "classes": [
@@ -95,7 +99,8 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
-  "jig_generation_selftest"
+  "jig_generation_selftest",
+  "jig_generation_migration_proof"
  ],
  "security": {
   "profile": "web-app",
