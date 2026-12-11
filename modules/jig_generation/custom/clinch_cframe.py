@@ -21,10 +21,11 @@ Checks:
   frame     the throat section carries M = F e plus F direct: sigma = F e / Z + F / A <= yield; the opening at the
             clinch axis by Castigliano (bending only): delta = 2 F e^3 / (3 E I) + F e^2 g / (E I) <= the opening
             limit (a knob: it tilts the punch against the die). h is stepped up until both hold, or h_max is reached.
-  fatigue   every clinch is a load cycle. The frame passes only when an endurance value is held for its material
-            (enduranceLimitRatio x tensileStrength >= the peak stress, a pulsating 0 -> sigma cycle taken
-            conservatively as fully reversed). With no such row the check is unknown: the frame is not shown to
-            survive long-term use.
+  fatigue   every clinch is a load cycle. enduranceLimitRatio x tensileStrength is a polished-specimen limit: the
+            part's limit is lower by surface (flame-cut), size and reliability factors, which are not held. So the
+            check never passes on the ratio alone: needs-check, with the combined factor the frame would need
+            (peak stress / specimen limit); fails when even the specimen limit is exceeded. With no ratio row it is
+            unknown. Either way the frame is not yet shown to survive long-term use.
   opening   g >= stack + punch + die heights + loading clearance (knobs: the tooling is bought, its size not held).
 Not covered (named): the punch and die design, the screw's thread wear (PV) over many cycles, the nut thread in the
 plate (tapped plate or welded nut), weld design if the C is fabricated rather than cut from one plate.
@@ -201,10 +202,15 @@ def clinch_cframe(manager=None, material_key='', temper='', stack_mm=None, throa
                                  'repeated clinching (long-term limit)' % (fmat, 'enduranceLimitRatio'
                                                                          if ler is None else 'tensileStrength'))
     else:
-        Se = ler * fu
-        checks['fatigue'] = dict(verdict='passes' if sec['sigma_MPa'] <= Se else 'fails',
-                                 sigma_peak_MPa=round(sec['sigma_MPa'], 1), endurance_MPa=round(Se, 1),
-                                 model='peak stress against the endurance limit (conservative for a 0 -> sigma cycle)')
+        Se = ler * fu                       # a polished rotating-beam specimen's limit, not the part's
+        need = sec['sigma_MPa'] / Se
+        checks['fatigue'] = dict(verdict='needs-check' if need <= 1 else 'fails',
+                                 sigma_peak_MPa=round(sec['sigma_MPa'], 1), specimen_endurance_MPa=round(Se, 1),
+                                 factor_needed=round(need, 3),
+                                 reason='the ratio row is a specimen endurance limit; the frame passes only if its '
+                                        'surface x size x reliability factors (not held) are >= factor_needed',
+                                 model='peak stress against the endurance limit (a 0 -> sigma cycle taken as fully '
+                                       'reversed)')
     need = s + k['punch_h_mm'] + k['die_h_mm'] + k['load_clear_mm']
     checks['opening'] = dict(verdict='passes' if g >= need else 'fails', gap_mm=g, needed_mm=need,
                              note='punch and die heights are knobs (bought tooling, size not held)')
