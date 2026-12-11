@@ -18,7 +18,10 @@ Checks:
             clearance in its hole + the thermal mismatch at the farthest node from the centre,
             |alpha_plate - alpha_unit| dT r_max. Must be <= the allowed placement error (the input, default the
             joint-tab-slot slip fit, assumed and stated).
-  thermal   unknown when either CTE row is missing: the mismatch is then not bounded.
+  thermal   unknown when either CTE row is missing: the mismatch is then not bounded. A CTE range takes the worst
+            pairing of the bounds.
+  moisture  a wood plate or wood units: unknown. The Wood Handbook (ch. 4) says moisture movement exceeds thermal
+            expansion unless the wood is very dry; moisture movement is not held.
   slot      the slot's free length >= 2 x (the thermal mismatch over one pitch + the hole tolerance).
 Not covered (named): plate flatness, pin wear, unit-to-unit joining loads on the pins, out-of-plane (z) placement.
 """
@@ -112,20 +115,34 @@ def unit_placement(manager=None, units_x=None, units_y=None, pitch_x_mm=None, pi
             return None, str(x)
         if not h or h.get('value') is None:
             return None, '%s holds no thermalExpansion' % ref
-        return float(h['value']), h.get('basis') or ''
+        if 'low' in h:                                      # a range: both bounds, the worst pairing is taken below
+            return (float(h['low']), float(h['high'])), h.get('basis') or ''
+        return (float(h['value']), float(h['value'])), h.get('basis') or ''
     a_d, d_src = cte(dmat)
     a_u, u_src = cte(unit_material)
     r_max = math.hypot((nx - 1) * px / 2.0, (ny - 1) * py / 2.0)
+    if a_d is not None and a_u is not None:
+        da = max(abs(x - y) for x in a_d for y in a_u)       # worst pairing of the bounds
     if a_d is None or a_u is None:
         checks['thermal'] = dict(verdict='unknown', reason='; '.join(x for x, a in ((d_src, a_d), (u_src, a_u))
                                                                      if a is None), r_max_mm=round(r_max, 1),
                                  delta_T_K=dT)
         th, th_pitch = None, None
     else:
-        th = abs(a_d - a_u) * dT * r_max
-        th_pitch = abs(a_d - a_u) * dT * px
+        th = da * dT * r_max
+        th_pitch = da * dT * px
         checks['thermal'] = dict(verdict='passes', mismatch_mm=round(th, 4), r_max_mm=round(r_max, 1), delta_T_K=dT,
-                                 alpha_datum=a_d, alpha_unit=a_u, sources=[d_src, u_src])
+                                 alpha_datum=list(a_d), alpha_unit=list(a_u), alpha_difference=da,   # [low, high]
+                                 sources=[d_src, u_src])
+    # wood moves with moisture more than with temperature (Wood Handbook ch. 4): not held, so not bounded
+    wood = [m for m in (dmat, unit_material) if m and 'wood' in str(_g(mv.resolve(manager, m), 'tags_json', '')
+                                                                    if manager else '')]
+    if wood:
+        checks['moisture'] = dict(verdict='unknown', materials=wood,
+                                  reason='Wood Handbook FPL-GTR-282 ch. 4: unless very dry (<= 3-4 %% MC), moisture-'
+                                         'driven shrinkage or swelling exceeds thermal expansion, even along the '
+                                         'grain; moisture movement of %s is not held, so the placement error is not '
+                                         'bounded' % ', '.join(wood))
     # the grid error per unit
     hole_tol, clr = k['hole_position_tol_mm'], k['pin_clearance_mm']
     grid = hole_tol + clr / 2.0 + (th or 0.0)

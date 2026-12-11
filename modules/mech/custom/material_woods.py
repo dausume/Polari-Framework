@@ -15,6 +15,8 @@ What is cited and what is derived:
   flexuralModulus (cited); youngsModulus:L = 1.10 x that (derived, the footnote's correction).
 - Table 5-1 gives E_T, E_R, G_LR, G_LT, G_RT as ratios to E_L, so those moduli are derived (ratio x E_L).
 - Table 5-2 Poisson's ratios and Table 5-3a modulus of rupture are cited.
+- Thermal expansion along the grain is the ch. 4 range for ovendry wood of any species (cited, as a range); it is
+  not used for moist wood, where the handbook says moisture movement dominates.
 - Density at 12 % MC = specific gravity (ovendry weight, volume at 12 % MC; Table 5-3a footnote b) x 1000 x 1.12 (the
   water mass at 12 % MC), derived.
 All values are for small clear specimens at about 12 % moisture content: real veneer (lathe checks, grain angle,
@@ -23,6 +25,12 @@ moisture) differs, which the CLT estimate says.
 from mech.custom.material_core import V
 
 WHB = 'USDA FPL Wood Handbook FPL-GTR-282 (2021), ch. 5 (Senalik & Farber), doi:10.2737/FPL-GTR-282'
+WHB4 = ('USDA FPL Wood Handbook FPL-GTR-282 (2021), ch. 4 "Moisture relations and physical properties of wood" '
+        '(Glass & Zelinka), section "Coefficient of Thermal Expansion"')
+#: ch. 4: ovendry wood parallel to the grain, any species (independent of specific gravity and species)
+CTE_L_OVENDRY = (3.1e-6, 4.5e-6)
+MOISTURE_DOMINATES = ('Wood Handbook ch. 4: unless the wood is very dry (about 3-4 % MC or less), moisture-driven '
+                      'shrinkage or swelling exceeds thermal expansion, even along the grain')
 TAGS = ['wood', 'bio', 'mech', 'veneer-species']
 
 #: (name, display, aliases, Table 5-3a 12 % row: SG, MOR kPa, MOE MPa,
@@ -55,6 +63,9 @@ def _sections(sg, mor_kpa, moe_mpa, ratios, poisson):
                                 source=WHB + ', Table 5-3a specific gravity %.2f (ovendry weight, volume at 12 %% MC) x '
                                              '1000 x 1.12' % sg)]),
         ('elastic', '', 'orthotropic', elastic),
+        ('thermal', '', '', [V('thermalExpansion', low=CTE_L_OVENDRY[0], high=CTE_L_OVENDRY[1], direction='L',
+                               source=WHB4 + ': ovendry wood parallel to the grain, hardwoods and softwoods',
+                               note='ovendry only. ' + MOISTURE_DOMINATES)]),
         ('strength', '', '', [V('flexuralStrength', mor_kpa * 1e3, direction='L',
                                 source=WHB + ', Table 5-3a modulus of rupture (12 % MC)')]),
     ]
