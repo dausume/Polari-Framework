@@ -56,7 +56,8 @@
    "plant_composites_selftest"
   ],
   "custom": [
-   "custom/composite_checks"
+   "custom/composite_checks",
+   "custom/clt"
   ]
  },
  "classes": [

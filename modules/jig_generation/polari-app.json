@@ -61,7 +61,11 @@
    "custom/jig_checks",
    "custom/fold_jig",
    "custom/support_jig",
-   "custom/screw_tooling"
+   "custom/screw_tooling",
+   "custom/merge_press",
+   "custom/tab_locator",
+   "custom/clinch_cframe",
+   "custom/unit_placement"
   ]
  },
  "classes": [

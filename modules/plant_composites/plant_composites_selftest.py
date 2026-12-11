@@ -315,6 +315,14 @@ check('[0/90/0] in-plane Ex = A11/h - A12^2 / (h A22) = %.0f MPa (hand)' % Ex_, 
 check('measured MOE 12 GPa compared as a ratio to Ef_x and Ef_y, never a pass mark',
       three['measured']['measured_moe_MPa'] == 12000.0 and three['measured']['ratio_to_Ef_x'] == round(12000.0 / three['effective']['Ef_x_MPa'], 3)
       and three['verdict'] == 'unknown', three['measured'])
+cx_ = three['composipy_cross_check']
+check('composipy (laminate_mechanics engine) agrees with this CLT on A, B, D', cx_.get('available') is False
+      or cx_['agrees'], cx_)
+lr_ = three['laminate_rows']
+check('laminate_mechanics rows previewed: one birch ply material, a [0, 90, 0] property from this layup',
+      len(lr_['LaminateOrthotropicMaterial']) == 1 and json.loads(lr_['LaminateProperty'][0]['stacking_json']) == [0.0, 90.0, 0.0]
+      and lr_['LaminateProperty'][0]['source_layup_ref'] == 'layup:birch-3'
+      and lr_['LaminateOrthotropicMaterial'][0]['source_plane'] == 'L-T', lr_)
 two = layup_clt(clt_mgr([vply(0, 0, t=1.5), vply(1, 90, t=1.5)]), 'layup:birch-3')
 check('[0/90] is unsymmetric: B != 0, warping warned', not two['symmetric'] and two['warnings'])
 iso = layup_clt(clt_mgr([dict(vply(0, 0, 'steel-s235', 3.0), role='bulk-core', oriented=False)]), 'layup:birch-3')

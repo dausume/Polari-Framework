@@ -23,6 +23,7 @@ Not covered (named): shear deformation through the thickness (thick or low-G_RT 
 the bond line, densification and moisture (the wood rows are clear wood at 12 % MC), lathe checks in veneer, and
 strength (no failure criterion yet).
 """
+import json
 import math
 
 from polariNoCode.analysis_calls import read_only
@@ -139,6 +140,34 @@ def effective(A, B, D, h):
                 nu_xy=-a[0, 1] / a[0, 0], Ef_x_MPa=12.0 / (h ** 3 * d[0, 0]), Ef_y_MPa=12.0 / (h ** 3 * d[1, 1]))
 
 
+def _composipy(layup, rows, stack, A, B, D):
+    """the same stack through composipy (laminate_mechanics' engine) as a cross-check, and the laminate_mechanics rows
+    this layup would be (a preview: this analysis writes nothing). ({max_rel_diff, ...} or {available False}, rows)."""
+    mats, plies = {}, []
+    for r, (t, _ang, (E1, E2, G12, nu12)) in zip(rows, stack):
+        key = 'lam-mat:%s-%gmm' % (r['material'] or 'ply', t)
+        mats.setdefault(key, dict(name=key, e1=E1, e2=E2, v12=nu12, g12=G12, thickness=t, t1=0.0, c1=0.0, t2=0.0,
+                                  c2=0.0, s=0.0, source_material_ref=r['material'],
+                                  source_plane='L-T' if 'wood' in (r['model'] or '') else '1-2',
+                                  basis_json=json.dumps(r['basis'] or {}, sort_keys=True)))
+        plies.append(key)
+    lam = dict(name='lam:%s' % layup.split(':', 1)[-1], stacking_json=json.dumps([a for _t, a, _c in stack]),
+               plies_json=json.dumps(plies), source_layup_ref=layup)
+    preview = dict(LaminateOrthotropicMaterial=list(mats.values()), LaminateProperty=[lam],
+                   note='rows to create in laminate_mechanics (allowables 0 = not held); then lmc-plate-buckling / '
+                        'lmc-strength-case')
+    try:
+        import composipy as cp
+    except ImportError as e:
+        return dict(available=False, why=str(e)), preview
+    objs = [cp.OrthotropicMaterial(E1, E2, nu12, G12, t, t1=0, c1=0, t2=0, c2=0, s=0) for t, _a, (E1, E2, G12, nu12) in stack]
+    lp = cp.LaminateProperty([a for _t, a, _c in stack], objs)
+    scale = max(1.0, max(abs(x) for X in (A, B, D) for row in X for x in row))
+    diff = max(abs(float(Y[i][j]) - X[i][j]) for X, Y in ((A, lp.A), (B, lp.B), (D, lp.D)) for i in range(3)
+               for j in range(3)) / scale
+    return dict(available=True, engine='composipy', max_rel_diff=diff, agrees=diff < 1e-9), preview
+
+
 @read_only
 def layup_clt(manager=None, layup=''):
     """bpc-3: the CLT estimate of a layup (A, B, D, effective moduli) and its ratio to the measured MOE."""
@@ -167,6 +196,7 @@ def layup_clt(manager=None, layup=''):
                     why='every ply needs a thickness and its stiffness held; nothing is assumed')
     A, B, D, h = abd(stack)
     eff = effective(A, B, D, h)
+    cross, lam_rows = _composipy(layup, rows, stack, A, B, D)
     bmax = max(abs(x) for r in B for x in r)
     amax = max(abs(x) for r in A for x in r)
     symmetric = bmax <= 1e-9 * amax * h
@@ -186,6 +216,7 @@ def layup_clt(manager=None, layup=''):
                 warnings=[] if symmetric else ['B != 0: bending-stretching coupling, the panel warps on cooling or '
                                                'moisture change; the effective moduli assume free coupling'],
                 effective={k: round(v, 4) for k, v in eff.items()}, measured=compared, verdict='unknown',
+                composipy_cross_check=cross, laminate_rows=lam_rows,
                 not_covered=['through-thickness shear (bending estimate is high for thick or low-G_RT plies)',
                              'bond line', 'densification and moisture (wood rows: clear wood, 12 % MC)',
                              'lathe checks', 'strength / failure'],
