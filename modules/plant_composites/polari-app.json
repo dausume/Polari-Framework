@@ -3,7 +3,7 @@
  "id": "plant_composites",
  "package": "plant_composites",
  "title": "Plant composites (binderless boards)",
- "description": "Binderless plant-fibre boards (arc bpc): feedstocks ranked by evidence (rice excluded, D-bpc-7), published results as positive controls, press process limits and byproduct closure (D-bpc-4/5/8), capability levels L0-L6, layup / ply / press-run rows; read-only press-force, press-run, layup, coupon-plan and factorial checks. Test methods are material_standards rows.",
+ "description": "Binderless plant-fibre boards (arc bpc): feedstocks ranked by evidence (rice excluded, D-bpc-7), published results as positive controls, press process limits and byproduct closure (D-bpc-4/5/8), capability levels L0-L6, layup / ply / press-run rows; read-only press-force, press-run, layup, coupon-plan and factorial checks. Test methods are material_standards rows. bpc-2: press and steam-explosion refinement rows (mfr-4 classes) and test-result rows pooled per formulation.",
  "version": "0.1.0",
  "kind": "official",
  "wave": 4,
@@ -43,6 +43,7 @@
    "objects/composite/PlantCompositeLayup",
    "objects/composite/PlantCompositePly",
    "objects/composite/PlantCompositePressRun",
+   "objects/composite/PlantCompositeTestResult",
    "objects/composite/_shared"
   ],
   "basis": [
@@ -66,7 +67,8 @@
   "PlantCompositeLevel",
   "PlantCompositeLayup",
   "PlantCompositePly",
-  "PlantCompositePressRun"
+  "PlantCompositePressRun",
+  "PlantCompositeTestResult"
  ],
  "imports": [
   [
@@ -80,6 +82,7 @@
     "PlantCompositeLayup",
     "PlantCompositePly",
     "PlantCompositePressRun",
+    "PlantCompositeTestResult",
     "PLANT_COMPOSITES_CLASSES"
    ]
   ],
