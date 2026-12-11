@@ -352,3 +352,108 @@ def factorial(manager=None, factors_json=''):
                 note='replicates and run-order randomisation are left to the campaign; check each run\'s recipe with '
                      'bpc-layup-check (straw / grass setpoint is 200-210 C)',
                 factors_json=json.dumps(factors))
+
+
+# ---- bpc-2: test results feed back to the formulation ----------------------------------------------------------------
+#: the properties a result can report, the methods (MaterialUseStandard names) that measure each, and the benchmark
+#: field it compares with. EN 322 / EN 323 (moisture, density) are not seeded: ASTM D1037 covers them here.
+RESULT_PROPS = {
+    'density': (('astm-d1037',), 'density_kg_m3', 'kg/m3'),
+    'mc': (('astm-d1037',), '', '%'),
+    'mor': (('en-310', 'astm-d1037'), 'mor_MPa', 'MPa'),
+    'moe': (('en-310', 'astm-d1037'), 'moe_GPa', 'MPa'),
+    'ib': (('en-319', 'astm-d1037'), 'ib_MPa', 'MPa'),
+    'ts-24h': (('en-317', 'astm-d1037'), 'ts_24h_pct', '%'),
+    'wa-24h': (('astm-d1037',), '', '%'),
+    'face-bond': (('en-314-2',), '', 'MPa'),
+}
+#: the L1 gate's test set (level:L1 gate: density, MC, MOR / MOE, IB, TS / WA 24 h)
+L1_TEST_SET = ('density', 'mc', 'mor', 'moe', 'ib', 'ts-24h', 'wa-24h')
+_TO_MPA = {'MPa': 1.0, 'N/mm2': 1.0, 'GPa': 1000.0}
+
+
+def _value_in(prop, value, unit):
+    """the value in the prop's comparison unit, or None when the unit does not convert."""
+    want = RESULT_PROPS[prop][2]
+    if want == 'MPa':
+        f = _TO_MPA.get(unit)
+        return None if f is None else value * f
+    return value if unit == want else None
+
+
+def result_check(manager, r):
+    """one result: does it count (method edition held and fits the property, specimens stated, run qualified)?"""
+    prop = _g(r, 'prop')
+    issues, notes = [], []
+    if prop not in RESULT_PROPS:
+        return dict(result=_g(r, 'name'), prop=prop, counts=False,
+                    issues=['property %r is not one of %s' % (prop, ', '.join(RESULT_PROPS))])
+    ed = _by_name(manager, 'MaterialUseStandardEdition').get(_g(r, 'method_ref'))
+    if ed is None:
+        issues.append('method %r is not a MaterialUseStandardEdition row' % _g(r, 'method_ref'))
+    elif _g(ed, 'standard_ref') not in RESULT_PROPS[prop][0]:
+        issues.append('%s does not measure %s (methods: %s)' % (_g(ed, 'standard_ref'), prop,
+                                                                ', '.join(RESULT_PROPS[prop][0])))
+    elif _g(ed, 'read_status') != 'full-text':
+        notes.append('method %s read summary-only: specimen size / count rules not checked' % _g(r, 'method_ref'))
+    n = int(_num(_g(r, 'specimens', 0), 0.0))
+    if n <= 0:
+        issues.append('specimen count not stated')
+    v = _value_in(prop, _num(_g(r, 'value', 0), 0.0), _g(r, 'unit'))
+    if v is None:
+        issues.append('unit %r does not convert to %s' % (_g(r, 'unit'), RESULT_PROPS[prop][2]))
+    run = _g(r, 'press_run_ref')
+    rc = press_run_check(manager, run) if run else None
+    if rc is None:
+        issues.append('no press run named: the boards\' process is unknown')
+    elif not rc['qualified']:
+        notes.append('press run %s is not qualified (%s): the result describes the boards, not a qualified product'
+                     % (run, rc['verdict']))
+    sd = _num(_g(r, 'std_dev', 0), 0.0)
+    return dict(result=_g(r, 'name'), prop=prop, value=v, unit=RESULT_PROPS[prop][2], specimens=n,
+                std_dev=sd if sd > 0 else None, run=run, run_qualified=bool(rc and rc['qualified']),
+                counts=not issues, issues=issues, notes=notes)
+
+
+@read_only
+def layup_results(manager=None, layup=''):
+    """bpc-2: the measured properties of a formulation, pooled per property; what of the L1 test set is still
+    unmeasured; and the same feedstock's published results as a reference (never a pass mark: EN 312 thresholds are
+    unread)."""
+    L = _by_name(manager, 'PlantCompositeLayup').get(layup)
+    if L is None:
+        return dict(layup=layup, verdict='unknown', why='no PlantCompositeLayup %r' % layup)
+    runs = {_g(r, 'name') for r in _rows(manager, 'PlantCompositePressRun') if _g(r, 'layup_ref') == layup}
+    res = [r for r in _rows(manager, 'PlantCompositeTestResult')
+           if _g(r, 'layup_ref') == layup or (not _g(r, 'layup_ref') and _g(r, 'press_run_ref') in runs)]
+    checked = [result_check(manager, r) for r in res]
+    pooled = {}
+    for c in checked:
+        if not c['counts']:
+            continue
+        p = pooled.setdefault(c['prop'], dict(n=0, sum=0.0, results=[], qualified_runs_only=True))
+        p['n'] += c['specimens']
+        p['sum'] += c['value'] * c['specimens']
+        p['results'].append(c['result'])
+        p['qualified_runs_only'] &= c['run_qualified']
+    props = {k: dict(mean=round(v['sum'] / v['n'], 4), specimens=v['n'], unit=RESULT_PROPS[k][2],
+                     results=v['results'], from_qualified_runs_only=v['qualified_runs_only'])
+             for k, v in pooled.items()}
+    feeds = {_g(p, 'feedstock_ref') for p in _plies(manager, layup)}
+    ref = []
+    for b in _rows(manager, 'PlantCompositeBenchmark'):
+        if _g(b, 'feedstock_ref') not in feeds:
+            continue
+        cmp_ = {}
+        for k, (_m, field, _u) in RESULT_PROPS.items():
+            bv = _num(_g(b, field, 0), 0.0) if field else 0.0
+            if field and bv > 0 and k in props:
+                bv = bv * 1000.0 if field == 'moe_GPa' else bv
+                cmp_[k] = dict(ours=props[k]['mean'], published=bv, ratio=round(props[k]['mean'] / bv, 3))
+        ref.append(dict(bench=_g(b, 'name'), density_kg_m3=_g(b, 'density_kg_m3'), press_temp_C=_g(b, 'press_temp_C'),
+                        compared=cmp_))
+    missing = [p for p in L1_TEST_SET if p not in props]
+    return dict(layup=layup, results=checked, properties=props, l1_test_set_missing=missing,
+                coverage='complete' if not missing else 'partial' if props else 'none',
+                not_counted=[c['result'] for c in checked if not c['counts']], published_reference=ref,
+                grade='not judged: EN 312 P-type thresholds are unread (no requirement rows)', verdict='unknown')

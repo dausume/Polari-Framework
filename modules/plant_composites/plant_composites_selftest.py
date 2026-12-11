@@ -193,6 +193,55 @@ check('default factorial: 2^3 = 8 runs, first factor alternates fastest', fa['n_
       and [r['coded']['press_temp_C'] for r in fa['runs']] == [-1] * 4 + [1] * 4, fa['runs'][:4])
 check('bad factors refused', factorial(None, '{"a": [1]}')['verdict'] == 'unknown')
 
+print('== bpc-2: test results feed back to the formulation ==')
+from plant_composites.custom.composite_checks import L1_TEST_SET, layup_results  # noqa: E402
+from plant_composites.plant_composites_seed import SEED_TEST_EDITIONS  # noqa: E402
+
+
+def res(name, run, prop, value, unit, method, n=5, **kw):
+    d = dict(name=name, press_run_ref=run, layup_ref='', method_ref=method, prop=prop, value=value, unit=unit,
+             specimens=n, std_dev=0.0, conditioning='', tested_on='', tested_by='', raw_json='{}')
+    d.update(kw)
+    return d
+
+
+RM = mgr_with([good], gp, [run_ok, dict(run_ok, name='run:t:2', platen_max_C=238.0)])
+RM.objectTables['PlantCompositeProcessLimit'] = {r['name']: SimpleNamespace(**r) for r in LIM_SET}   # cap set: run 1 qualifies
+RM.objectTables['MaterialUseStandardEdition'] = {r['name']: SimpleNamespace(**r) for r in SEED_TEST_EDITIONS}
+RM.objectTables['PlantCompositeTestResult'] = {r['name']: SimpleNamespace(**r) for r in [
+    res('result:t1:mor:a', 'run:t:1', 'mor', 40.0, 'MPa', 'en-310@1993', n=6),
+    res('result:t1:mor:b', 'run:t:1', 'mor', 46.0, 'N/mm2', 'en-310@1993', n=4),
+    res('result:t1:moe', 'run:t:1', 'moe', 4.5, 'GPa', 'en-310@1993'),
+    res('result:t1:ib', 'run:t:1', 'ib', 0.9, 'MPa', 'en-310@1993'),            # wrong method for IB
+    res('result:t1:ts', 'run:t:1', 'ts-24h', 12.0, '%', 'en-317@1993', n=0),    # specimens not stated
+    res('result:t2:density', 'run:t:2', 'density', 1250.0, 'kg/m3', 'astm-d1037@12-2020'),
+]}
+lr = layup_results(RM, 'layup:coir-6')
+check('results found through the press run (layup_ref blank)', len(lr['results']) == 6, lr['results'])
+check('MOR pooled by specimens across units: (40 x 6 + 46 x 4) / 10 = 42.4 MPa',
+      lr['properties']['mor']['mean'] == 42.4 and lr['properties']['mor']['specimens'] == 10, lr['properties'])
+check('MOE in GPa converts to MPa (4500)', lr['properties']['moe']['mean'] == 4500.0)
+rb = {r['result']: r for r in lr['results']}
+check('IB by EN 310 does not count (EN 310 does not measure IB)', not rb['result:t1:ib']['counts']
+      and 'does not measure' in rb['result:t1:ib']['issues'][0])
+check('a result with no specimen count does not count', not rb['result:t1:ts']['counts'])
+check('density from a run that broke the 235 C abort counts as a measurement, flagged not a qualified product',
+      rb['result:t2:density']['counts'] and not rb['result:t2:density']['run_qualified']
+      and any('not qualified' in n_ for n_ in rb['result:t2:density']['notes'])
+      and lr['properties']['density']['from_qualified_runs_only'] is False)
+check('summary-only method editions are noted (specimen rules not checked)',
+      any('summary-only' in n_ for n_ in rb['result:t1:mor:a']['notes']))
+check('the L1 test set names what is unmeasured (mc, ib, ts-24h, wa-24h)',
+      lr['l1_test_set_missing'] == ['mc', 'ib', 'ts-24h', 'wa-24h'] and lr['coverage'] == 'partial', lr['l1_test_set_missing'])
+coir = [x for x in lr['published_reference'] if x['bench'] == 'bench:coconut-husk-1300'][0]
+check('the coir benchmark is a reference: MOR 42.4 / 50 = 0.848, MOE 4500 / 5000 = 0.9',
+      coir['compared']['mor']['ratio'] == 0.848 and coir['compared']['moe']['ratio'] == 0.9, coir)
+check('no grade is judged (EN 312 thresholds unread): verdict unknown', lr['verdict'] == 'unknown'
+      and 'unread' in lr['grade'])
+check('unknown layup refused', layup_results(RM, 'layup:nope')['verdict'] == 'unknown')
+check('the L1 test set matches the level:L1 gate text', all(
+    w_ in [r for r in T['PlantCompositeLevel'] if r['name'] == 'level:L1'][0]['gate'] for w_ in ('density', 'MC', 'IB')))
+
 print('== bpc-2: press + pretreatment as refinement rows (mfr-4) ==')
 from plant_composites.plant_composites_seed import (BPC_PRESS, BPC_PRESS_STRAW, BPC_STEAM, SEED_BPC_IMPLEMENTATIONS,  # noqa: E402
                                                     SEED_BPC_PHYSICS, SEED_BPC_PROCESSES)
@@ -226,7 +275,7 @@ check('seed pairs carry the refinement rows', {'RefinementPhysics', 'RefinementP
 
 print('== through the solution graph ==')
 from polariNoCode import graph_builder as gb  # noqa: E402
-check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 7)
+check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 8)
 import importlib  # noqa: E402
 from polariNoCode.analysis_calls import is_read_only  # noqa: E402
 check('every analysis callable resolves and is @read_only', all(

@@ -310,6 +310,10 @@ _A = (
      'The minimum coupon test set cut from one small board: EN 310 strips, EN 319 / EN 317 squares, and how many fit.'),
     ('bpc-factorial', 'factorial', {'factors_json': 'JSON {factor: [low, high]} (default: the research 2^3)'},
      'A two-level full factorial run table (2^k runs, standard order) for a press campaign.'),
+    ('bpc-layup-results', 'layup_results', {'layup': 'PlantCompositeLayup name'},
+     'The measured properties of a formulation (bpc-2): each test result checked (method fits the property, '
+     'specimens stated, press run qualified), pooled per property, the L1 test set still unmeasured, and the same '
+     'feedstock\'s published results as a reference (never a pass mark).'),
 )
 SEED_BPC_ANALYSES = [dict(name=n, domain='plant_composites',
                           callable_ref='plant_composites.custom.composite_checks:' + fn, description=d,

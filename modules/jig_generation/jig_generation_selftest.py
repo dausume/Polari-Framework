@@ -51,7 +51,7 @@ ks = {k['name'] for k in T['JigKnobSet']}
 check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
 check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
                                                               if s['build_status'] in ('built', 'designed')))
-check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 6)
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 7)
 
 print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
 from mech.custom import assembly_jigs as aj
@@ -216,6 +216,56 @@ check('thread-making: the gauge and arbor strategies are designed with generator
       == {'anti-backlash-nut-preload': 'not-built', 'ball-nut-loading-arbor': 'designed',
           'els-single-point-threading': 'designed', 'whirling-ring': 'not-built'})
 
+print('== merge-compression caul press (jgn-merge-1) ==')
+from jig_generation.custom.merge_press import caul_beam, merge_press  # noqa: E402
+from mech.mech_catalog_seed import SEED_PART_VARIANTS  # noqa: E402
+MP = SimpleNamespace(objectTables=dict(CORE.objectTables, MechPartVariant={r_['name']: SimpleNamespace(**r_)
+                                                                          for r_ in SEED_PART_VARIANTS}))
+mp = merge_press(MP, 600, 400, 20, 0.8)
+check('designed, hash-named, every part has a spec', mp.get('ok') and mp['design'].startswith('jig:')
+      and set(mp['parts']) == {'caul', 'platen', 'rod'}, mp.get('error'))
+check('force = p X Y = 0.8 x 600 x 400 = 192 kN; 4 caul pairs at the 150 mm pitch; 24 kN per rod',
+      mp['loads']['force_N'] == 192000.0 and mp['loads']['cauls'] == 4 and mp['loads']['per_rod_N'] == 24000.0, mp['loads'])
+check('quantities: 2 cauls and 2 rods per pair, 2 platens', (mp['parts']['caul']['quantity'], mp['parts']['rod']['quantity'],
+                                                           mp['parts']['platen']['quantity']) == (8, 8, 2))
+# independent Roark: centred partial UDL W over b on span L: M = W(2L - b)/8, delta = W(8L^3 - 4Lb^2 + b^3)/(384EI)
+W_, L_, b_, E_, I_ = 48000.0, 440.0, 400.0, 210000.0, 40 * 40 ** 3 / 12
+cb = caul_beam(W_, L_, b_, E_, I_, 20.0)
+check('caul beam: M = %.0f N mm, delta = %.4f mm (Roark centred partial UDL; full-span UDL limit 5WL^3/384EI)'
+      % (W_ * (2 * L_ - b_) / 8, cb['delta_mm']), abs(cb['M_Nmm'] - W_ * (2 * L_ - b_) / 8) < 1e-6
+      and abs(caul_beam(W_, L_, L_, E_, I_, 20)['delta_mm'] - 5 * W_ * L_ ** 3 / (384 * E_ * I_)) < 1e-9
+      and abs(caul_beam(W_, L_, 0.0, E_, I_, 20)['delta_mm'] - W_ * L_ ** 3 / (48 * E_ * I_)) < 1e-9)
+cc = mp['checks']['caul']
+check('40 x 40 S235 cauls at 0.8 MPa fail (270 MPa > 235 yield, 1.29 mm sag > 0.2): the needed depth is reported',
+      cc['verdict'] == 'fails' and cc['sigma_MPa'] == 270.0 and cc['yield_MPa'] == 235.0 and cc['h_needed_mm_at_width'] > 40,
+      cc)
+rc_ = mp['checks']['rod']
+check('M8 8.8 rod: pitch from ISO 4032, stress area pi/4 (d - 0.9382P)^2 = %.2f mm2, VDI 2230 R8 while tightening'
+      % (math.pi / 4 * (8 - 0.9382 * 1.25) ** 2), abs(rc_['stress_area_mm2'] - math.pi / 4 * (8 - 0.9382 * 1.25) ** 2) < 1e-3
+      and rc_['verdict'] in ('passes', 'fails') and 'tightening_stress_MPa' in rc_, rc_)
+check('24 kN on an M8 8.8 rod fails (axial 655 MPa alone exceeds the 580-640 MPa proof band)', rc_['verdict'] == 'fails', rc_)
+check('tightening torque stated (ISO 16047) when nut, washer and friction rows are held',
+      rc_.get('torque_Nm') and rc_['torque_Nm'] > 0, rc_)
+check('hand route: torque stated, verdict unknown (hand torque capability not held)',
+      mp['routes']['hand']['verdict'] == 'unknown' and mp['routes']['hand']['torque_Nm'] == rc_['torque_Nm'])
+check('weights route: 192 kN is %.0f kg of dead weight, over the stated limit -> fails' % (192000 / 9.80665),
+      mp['routes']['weights']['verdict'] == 'fails' and abs(mp['routes']['weights']['mass_kg'] - 192000 / 9.80665) < 0.1)
+small = merge_press(MP, 150, 100, 10, 0.1)
+check('a small stack at a low pressure passes caul and platen (2 caul pairs minimum)',
+      small['loads']['cauls'] == 2 and small['checks']['caul']['verdict'] == 'passes'
+      and small['checks']['platen']['verdict'] == 'passes', small['checks'])
+nop = merge_press(MP, 600, 400, 20)
+check('no pressure: geometry made, every load check unknown, the ledger names the missing pressure (no default)',
+      nop['ok'] and nop['verdict'] == 'unknown' and nop['loads']['force_N'] is None
+      and any('pressing pressure' in m_ for m_ in nop['ledger']['missing']))
+check('missing stack size refused', not merge_press(MP, 600, None, 20, 0.8)['ok'])
+check('same inputs, same design hash; a different stack, a different hash',
+      merge_press(MP, 600, 400, 20, 0.8)['design'] == mp['design'] and small['design'] != mp['design'])
+ms = [x for x in T['JigStrategy'] if x['name'] == 'jig:merge-compression'][0]
+check('strategy row: designed, generator + knob set named, hand and machine routes', ms['build_status'] == 'designed'
+      and ms['generator'].endswith('merge_press:merge_press') and ms['knob_set_ref'] == 'knobs:MERGE-PRESS@jgn-merge-1'
+      and ms['hand_route'] and ms['machine_route'])
+
 print('== FreeCAD solids ==')
 from mech.custom.assembly_geometry import Worker, freecad_available
 ok, why = freecad_available()
@@ -236,6 +286,9 @@ else:
                 ev = _spec_volume(pv['spec'])
                 check('support %s / %s: valid, volume %.0f mm3 = the analytic volume the mass uses' % (kd, part, ev),
                       s_['valid'] and abs(s_['volume_mm3'] - ev) < 1.0, (s_, ev))
+        for part, pv in mp['parts'].items():
+            s_ = w('spec_solid', spec=pv['spec'])
+            check('merge press / %s: one valid solid' % part, s_['valid'] and s_['solids'] == 1, s_)
         for nm_, d_ in (('thread gauge Tr8x8', tg), ('thread gauge M10', tm), ('ball-nut arbor', ab)):
             for part, pv in d_['parts'].items():
                 s_ = w('spec_solid', spec=pv['spec'])

@@ -107,6 +107,13 @@ THREAD_GAUGE_VERSION = 'jgn-thr-1'
 ARBOR = dict(clearance_mm=0.1, wall_mm=2.0, min_wall_mm=1.2, margin_mm=10.0, stop_over_root_mm=8.0, stop_len_mm=5.0,
              min_bore_mm=3.0, material='petg', made_by='printed or turned')
 ARBOR_VERSION = 'jgn-arb-1'
+#: merge-compression caul press (jgn-merge-1): stated knobs, no sourced values. Limits (deflection, weights) are stated
+#: too: the pressure non-uniformity a bond tolerates and a person's safe lift are not held.
+MERGE_PRESS = dict(caul_w_mm=40.0, caul_h_mm=40.0, caul_pitch_max_mm=150.0, caul_overhang_mm=40.0, rod_inset_mm=20.0,
+                   rod_hole_clear_mm=1.0, rod_stickout_mm=30.0, platen_t_mm=18.0, caul_material='steel-s235',
+                   platen_material='birch_plywood', rod_thread='M8', rod_class='8.8', rod_material='carbon-steel',
+                   caul_defl_max_mm=0.2, platen_defl_max_mm=0.1, weights_max_kg=100.0)
+MERGE_PRESS_VERSION = 'jgn-merge-1'
 SEED_OWN_KNOB_SETS = [
     dict(name='knobs:FOLD-LEAF@' + FOLD_LEAF_VERSION, set_name='FOLD-LEAF', version=FOLD_LEAF_VERSION,
          knobs_json=_j(FOLD_LEAF), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
@@ -120,6 +127,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:THREAD-GAUGE@' + THREAD_GAUGE_VERSION, set_name='THREAD-GAUGE', version=THREAD_GAUGE_VERSION,
          knobs_json=_j(THREAD_GAUGE), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='centre gauge + pitch comb for single-point threading (D-msr-4)'),
+    dict(name='knobs:MERGE-PRESS@' + MERGE_PRESS_VERSION, set_name='MERGE-PRESS', version=MERGE_PRESS_VERSION,
+         knobs_json=_j(MERGE_PRESS), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
+         provenance_id=PROV, notes='merge-compression caul press (D-plw-14); the pressure comes from the bond recipe'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
          notes='ball-nut loading arbor (D-msr-4)')]
@@ -162,7 +172,20 @@ SEED_PLANNED_STRATEGIES = [
              'own design (tab-and-slot rules are prior art)'),
     _planned('merge-compression', 'merge-compression', 0, 'merge', 'presses a self-registered sheet stack while it '
              'bonds; it presses only, the tabs locate (D-plw-14)', 'the stack faces', 'a merge post-process',
-             'hand screws / weights', 'screw press', 'own design (D-plw-14)'),
+             'hand screws (caul pairs drawn together by threaded rods) or dead weights',
+             'screw press driving the upper platen (frame not designed; force given)',
+             'own design (D-plw-14); the caul press is long-standing practice',
+             generator='jig_generation.custom.merge_press:merge_press', status='designed',
+             knob='knobs:MERGE-PRESS@' + MERGE_PRESS_VERSION,
+             physics=dict(force='F = p X Y from the bond recipe pressure (input, no default)',
+                          rod='ISO 898-1 stress area vs the property-class limit; VDI 2230 R8 while tightening; '
+                              'ISO 16047 torque',
+                          caul='Roark simply supported beam, centred partial UDL: stress and deflection',
+                          platen='unit strip over the caul pitch', not_covered='pressure loss over time (rod creep, '
+                          'nut relaxation), stack compliance, heated bonds'),
+             proof=['pressure reaches the stack (force = p A)', 'rods within their class limit while tightening',
+                    'caul deflection within the stated limit (uniform pressure)', 'platen sag between cauls',
+                    'hand torque: stated, capability not held']),
     _planned('unit-placement-datum', 'unit-placement', 0, 'place', 'registers a folded unit on its neighbour or a '
              'grid datum (D-msj-4)', 'grid datum / neighbour ports', 'joined folded units', 'hand placement',
              'gantry placement', 'own design'),
@@ -267,6 +290,14 @@ _A = (
      {'nut': 'MechScrewNut name (default nut:SFU1610)', 'root_dia_mm': 'measured screw root diameter (not held)'},
      'An arbor that keeps the balls in a ball nut while it is wound off or onto the screw: tube at the root diameter '
      'less clearance, with a stop; no design without a root diameter.'),
+    ('jgn-merge-press', 'merge_press',
+     {'stack_x_mm': 'stack length', 'stack_y_mm': 'stack width (across the cauls)', 'stack_h_mm': 'stack height',
+      'pressure_MPa': 'pressing pressure from the bond recipe (required for the load checks; no default)',
+      'rod_thread': 'ISO coarse thread (default the MERGE-PRESS knob)', 'rod_class': 'property class',
+      'caul_material': 'core material of the cauls', 'rod_material': 'core material of rods and nuts'},
+     'The merge-compression caul press for one stack: cauls, platens and threaded rods as MathShape + design hash, '
+     'the force, per-rod load, rod stress and tightening torque, caul bending and deflection, platen sag, and the '
+     'hand / weights / screw-press routes.'),
     ('jgn-knob-parity', 'knob_parity', {},
      'Migration step 1 proof: the seeded knob sets and strategies equal mech.custom.assembly_jigs, and design hashes '
      'made from the rows equal the code\'s.'),
@@ -274,7 +305,8 @@ _A = (
 SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_clamp_leaf': 'jig_generation.custom.fold_jig:fold_clamp_leaf',
                                                                     'work_support': 'jig_generation.custom.support_jig:work_support',
                                                                     'thread_gauge': 'jig_generation.custom.screw_tooling:thread_gauge',
-                                                                    'ball_nut_arbor': 'jig_generation.custom.screw_tooling:ball_nut_arbor'}
+                                                                    'ball_nut_arbor': 'jig_generation.custom.screw_tooling:ball_nut_arbor',
+                                                                    'merge_press': 'jig_generation.custom.merge_press:merge_press'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]
