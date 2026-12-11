@@ -488,7 +488,8 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
         return model
     rev, specs = model_revision(manager, model)
     if jigs:
-        from mech.custom.assembly_jigs import JIG, jig_bodies, pin_bodies
+        from mech.custom.assembly_jigs import JIG, jig_bodies, pin_bodies, use_rows
+        model['jig_knob_source'] = use_rows(manager)   # jgn step 2: live JigKnobSet / JigStrategy rows, else the code
         jb = jig_bodies(manager, model)
         pins_ = pin_bodies(manager, model)
         if jigs != 'solid':                          # r8: no loose pins / pegs in the default (one solid jig)

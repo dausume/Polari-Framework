@@ -1,0 +1,250 @@
+"""
+@module jig_generation.jig_generation_selftest
+
+arc jgn: the seeded rows are well formed; migration step 1 holds (rows == mech.custom.assembly_jigs, hashes equal);
+coverage names every missing hand / machine route; the fold-clamp-leaf generator gives a stable hash, its hand and
+machine demands from the origami fold model, and (when FreeCAD is present) four valid single solids whose volumes
+match the hand calculation. Also runs the fold-jig solution through the solution graph with blank params.
+
+Run: PYTHONPATH=.:modules python3 -m jig_generation.jig_generation_selftest
+"""
+import json
+import math
+import sys
+from types import SimpleNamespace
+
+from jig_generation.custom.fold_jig import fold_clamp_leaf
+from jig_generation.custom.jig_checks import coverage, knob_parity, knob_set, registry
+from jig_generation.jig_generation_seed import (FOLD_LEAF, JIG_GENERATION_SEED_PAIRS, SEED_JGN_ANALYSES,
+                                                SEED_JGN_SOLUTIONS, tables)
+from jig_generation.objects.jig._shared import BUILD_STATUSES, STAGES
+
+_results = []
+
+
+def check(label, cond, detail=''):
+    _results.append(bool(cond))
+    print(('\033[92mPASS\033[0m' if cond else '\033[91mFAIL\033[0m') + ': ' + label + (('  [%s]' % (detail,)) if not cond else ''))
+
+
+T = tables()
+print('== seed rows ==')
+check('names unique per class', all(len(r) == len({x['name'] for x in r}) for _, _, r in JIG_GENERATION_SEED_PAIRS))
+# boot convergence: code-owned strategy fields follow the code on an existing DB; editable fields never do
+from jig_generation.jig_generation_seed import STRATEGY_CONVERGE  # noqa: E402
+_bp = {c: r for c, _, r in JIG_GENERATION_SEED_PAIRS}
+check('boot strategy rows carry _converge', all(r.get('_converge') == STRATEGY_CONVERGE for r in _bp['JigStrategy']))
+check('only strategy rows converge', all('_converge' not in r for c, rows in _bp.items() if c != 'JigStrategy' for r in rows))
+check('tables() rows stay plain', all('_converge' not in r for rows in tables().values() for r in rows))
+check('converged fields exist on every strategy row', all(k in r for r in _bp['JigStrategy'] for k in STRATEGY_CONVERGE))
+check('editable fields not converged', not set(STRATEGY_CONVERGE) & {'knob_set_ref', 'notes', 'default_enabled', 'registry_json'})
+_sup = next(r for r in _bp['JigStrategy'] if r['name'] == 'jig:support-sawhorse')
+_stale = dict(_sup, generator='', build_status='not-built', notes='edited by a person')
+_chg = [k for k in _sup['_converge'] if str(_stale.get(k)) != str(_sup[k])]
+check('stale support row converges generator + status, keeps notes',
+      _chg == ['generator', 'build_status'] and _stale['notes'] == 'edited by a person')
+fams = {f['name'] for f in T['JigFamily']}
+check('families have known stages', all(f['stage'] in STAGES for f in T['JigFamily']))
+check('strategies point at families, known build status, a basis', all(s['family_ref'] in fams and s['build_status']
+                                                                         in BUILD_STATUSES and s['basis'] for s in T['JigStrategy']))
+ks = {k['name'] for k in T['JigKnobSet']}
+check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
+check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
+                                                              if s['build_status'] in ('built', 'designed')))
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 6)
+
+print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
+from mech.custom import assembly_jigs as aj
+p = knob_parity()
+check('JIG / FENCE / PIN / SADDLE / PEG rows equal the code, and their design hashes too', all(
+    r['equal'] and r['hash_equal'] for r in p['knob_sets']), p['knob_sets'])
+check('REGISTRY rebuilt from the rows equals the code, in order', p['registry_equal'])
+check('registry(stage=fasten) is the code\'s fasten list in order', [e['id'] for e in registry(None, 'fasten')]
+      == [e['id'] for e in aj.REGISTRY if e['stage'] == 'fasten'])
+check('a missing knob set falls back to the code dict', knob_set(None, 'NOPE', aj.VERSION, fallback={'a': 1}) ==
+      ({'a': 1}, 'code fallback'))
+live = SimpleNamespace(objectTables={'JigKnobSet': {'x': SimpleNamespace(name='knobs:JIG@x', set_name='JIG', version=aj.VERSION,
+                                                                         knobs_json=json.dumps(dict(aj.JIG, clearance_mm=0.4)))}})
+p2 = knob_parity(live)
+check('an edited live knob row is detected (not equal, hash differs)', not next(r for r in p2['knob_sets'] if r['set'] == 'JIG')['hash_equal'])
+
+print('== coverage (D-plw-12) ==')
+c = coverage()
+check('every family listed', len(c['families']) == len(T['JigFamily']))
+check('existing bench jigs have no machine route: named as gaps', 'jig:beam-jig-go-no-go: machine route' in c['gaps']
+      and 'jig:through-hole-pin: machine route' in c['gaps'])
+check('the friction fallback is not reported as a missing jig', not [g for g in c['gaps'] if g.startswith('jig:friction')])
+check('the fold family has a usable (designed) strategy', next(f for f in c['families'] if f['family'] == 'jig-family:fold')['has_usable'])
+
+print('== fold-clamp-leaf ==')
+args = dict(material_key='steel-dc01', temper='annealed', thickness_mm=1.5, fold_width_mm=300, inside_radius_mm=1.0,
+            flange_mm=40, lever_m=0.5)
+r = fold_clamp_leaf(None, **args)
+check('design named by hash, stable across calls', r['design'].startswith('jig:') and fold_clamp_leaf(None, **args)['design'] == r['design'])
+check('a different radius gives a different design', fold_clamp_leaf(None, **dict(args, inside_radius_mm=2.0))['design'] != r['design'])
+hand = next(v for v in r['variants'] if v['route'] == 'hand')
+mach = next(v for v in r['variants'] if v['route'] == 'machine')
+M = 1.5 * (300 * 1.5 ** 2 / 4) * 300 * 1.0 / 1000.0
+check('machine demand = fold torque 1.5 m b = %.2f N m' % M, abs(mach['demand']['torque_Nm'] - round(M, 2)) < 0.01, mach)
+check('hand demand = torque / 0.5 m lever, within 200 N', abs(hand['demand']['force_N'] - round(M / 0.5, 1)) < 0.11
+      and hand['within_limit'] == 'yes', hand)
+r2 = fold_clamp_leaf(None, **dict(args, thickness_mm=2.5))
+check('2.5 mm steel by hand exceeds 200 N: hand variant "no", machine variant still offered',
+      next(v for v in r2['variants'] if v['route'] == 'hand')['within_limit'] == 'no' and len(r2['variants']) == 2)
+check('leaf grows to fit a long flange', fold_clamp_leaf(None, **dict(args, flange_mm=100))['design_json']['leaf_w_mm'] == 105)
+check('nose radius never below the knob minimum', fold_clamp_leaf(None, **dict(args, inside_radius_mm=0.0))
+      ['design_json']['nose_radius_mm'] == FOLD_LEAF['nose_r_min_mm'])
+check('leaf twist named as not covered', any('twist' in x for x in r['not_covered']))
+check('missing inputs -> error, not a design', not fold_clamp_leaf(None, material_key='steel-dc01')['ok'])
+
+print('== stiffness: clamp bar and leaf sag (jgn-fold-stiff-1) ==')
+from mech.custom.material_core_selftest import M as CORE  # noqa: E402
+rs = fold_clamp_leaf(CORE, **args)
+sf = rs['stiffness']
+mp = M * 1000 / 300
+qc, Ic = mp / 39.0, 40 * 12 ** 3 / 12
+dc = 5 * qc * 330 ** 4 / (384 * 10000 * Ic)
+check('design hash unchanged by the stiffness check (limits are their own knob set): %s' % rs['design'],
+      rs['design'] == r['design'])
+check('clamp bar: q = m / (clamp_w - r_n) = %.3f N/mm, sag 5qL^4/384EI = %.2f mm on plywood E 10 GPa' % (qc, dc),
+      abs(sf['clamp_bar']['sag_mm'] - dc) < 1e-3, sf['clamp_bar'])
+check('plywood clamp bar and leaf fail by far at 1.5 mm steel; flagged beyond the small-deflection range',
+      sf['verdict'] == 'fails' and 'range_note' in sf['clamp_bar'] and 'range_note' in sf['leaf'])
+check('the steel I needed = the plywood I needed x 10 / 200', abs(sf['clamp_bar']['I_needed_if_steel_mm4']
+      - sf['clamp_bar']['I_needed_mm4'] / 20) < 0.2, sf['clamp_bar'])
+thin = fold_clamp_leaf(CORE, **dict(args, thickness_mm=0.3, flange_mm=10))['stiffness']
+check('0.3 mm steel: plastic moment 25x smaller - clamp sag %.3f mm, leaf lag %.2f deg' % (
+      thin['clamp_bar']['sag_mm'], thin['leaf']['angle_lag_deg']), thin['clamp_bar']['sag_mm'] < dc / 20)
+check('no material rows -> stiffness unknown', fold_clamp_leaf(None, **args)['stiffness']['verdict'] == 'unknown')
+check('leaf twist unknown: shear modulus not held', sf['twist']['verdict'] == 'unknown')
+
+print('== mounting: clamps to a bench or bolts to a stand (Dustin 2026-12-10) ==')
+mt = r['mounting']
+check('default mount: bench edge + clamp on the lands', mt['support'] == 'support:bench-edge' and mt['mount'] == 'mount:clamp-edge')
+check('force per clamp = M / (2 x 0.040 m) = %.0f N' % (M / 0.08), abs(mt['hold']['force_per_point_N'] - round(M / 0.08, 1)) < 0.2, mt['hold'])
+check('no clamp rating held -> unknown (part-scoped data only)', mt['hold']['verdict'] == 'unknown')
+check('footprint includes the two 60 mm lands: 450 x 80 mm', r['design_json']['base_footprint_mm'] == [450.0, 80.0])
+check('a support that offers no clamp edge fails the mount', fold_clamp_leaf(None, **dict(args, support='support:roller-stand'))
+      ['mounting']['verdict'] == 'fails')
+rated = SimpleNamespace(objectTables={
+    'JigMountInterface': {'m': SimpleNamespace(name='mount:clamp-edge', clamp_rating_N=1200.0, clamp_rating_source='clamp datasheet')},
+    'JigWorkSupport': {'s': SimpleNamespace(name='support:bench-edge', mount_refs_json='["mount:clamp-edge"]',
+                                            top_size_json='{"x_mm": 1200, "y_mm": 600}')}})
+mt2 = fold_clamp_leaf(rated, **args)['mounting']
+check('with a part-scoped clamp rating (1200 N) and a stated top: hold passes, fit passes',
+      mt2['hold']['verdict'] == 'passes' and mt2['fit']['verdict'] == 'passes' and mt2['verdict'] == 'passes', mt2)
+check('supports grouped with the jigs: work-support family and its strategies seeded',
+      any(f['name'] == 'jig-family:work-support' for f in T['JigFamily'])
+      and sum(1 for st in T['JigStrategy'] if st['family_ref'] == 'jig-family:work-support') == 3)
+
+print('== through the solution graph ==')
+from polariNoCode import graph_builder as gb
+mgr = SimpleNamespace(idList=[], objectTables={'AnalysisDefinition': {a['name']: SimpleNamespace(**a) for a in SEED_JGN_ANALYSES}})
+sol = next(s for s in SEED_JGN_SOLUTIONS if s['name'] == 'jgn-run-fold-clamp-leaf')
+ret = gb.execute(json.loads(sol['definition']), manager=mgr, params=dict(args, lever_m=None)).final_return_value
+check('blank lever / fold_line / line_pattern: design made with the 0.5 m default lever', ret.get('ok') and
+      next(v for v in ret['variants'] if v['route'] == 'hand')['drive']['lever_m'] == 0.5, ret.get('error'))
+
+print('== work supports: assembly stand, sawhorse pair, roller stand (jgn-sup-1) ==')
+from jig_generation.custom.support_jig import _spec_volume, work_support  # noqa: E402
+from mech.custom.material_core_selftest import M as CORE  # noqa: E402
+sup = {kd: work_support(CORE, kd, **args) for kd in ('assembly-stand', 'sawhorse', 'roller-stand')}
+check('all three generate a design, hash-named', all(v.get('ok') and v['design'].startswith('jig:') for v in sup.values()),
+      {k: v.get('error') for k, v in sup.items()})
+st = sup['assembly-stand']
+check('assembly stand top grows to the jig footprint + margins: 490 x 300 (min 300)', st['design_json']['top_mm'] == [490.0, 300.0],
+      st['design_json'])
+jh = [(p_['origin'][0] - 150.0, p_['origin'][1] + 40.0) for p_ in
+      [r['parts']['base']['spec']['tool']['base'], r['parts']['base']['spec']['tool']['tool']]]
+sh = [(p_['origin'][0], p_['origin'][1]) for p_ in
+      [st['parts']['top']['spec']['tool']['base'], st['parts']['top']['spec']['tool']['tool']]]
+check('stand bolt holes sit under the jig land holes (jig centred on the stand): %s' % sh,
+      all(abs(a[0] - b[0]) < 1e-6 and abs(a[1] - b[1]) < 1e-6 for a, b in zip(sorted(jh), sorted(sh))), (jh, sh))
+# independent tipping: F perpendicular to the lever, worst angle over 0..90, about the far foot edge
+F, Lv, yh, H, half = M / 0.5, 500.0, 40.0, 800.0, 150.0 + 150.0
+mt = max(F * (math.cos(a) * (yh + Lv * math.cos(a) + half) + math.sin(a) * (H + Lv * math.sin(a))) / 1000
+         for a in [math.radians(i) for i in range(91)])
+th = st['checks']['tipping_hand']
+mass = (st['design_json']['volume_mm3'] + 0) * 680e-9
+check('hand tipping moment = max over the swing of F[cos(th)(y_h + L cos(th) + c) + sin(th)(H + L sin(th))] = %.1f N m'
+      % mt, abs(th['tipping_Nm'] - mt) < 0.05, th)
+check('restoring = (stand + jig) weight x half footprint; the plywood stand + jig (%.2f + %.2f kg) is far too light: '
+      'fails, remedy names floor bolts or ballast' % (mass, sup['assembly-stand']['carries']['mass_kg']),
+      th['verdict'] == 'fails' and th['restoring_Nm'] < th['tipping_Nm'] and 'bolt' in th['remedy'], th)
+check('machine variant: the motor reacts inside the jig - no tipping moment, passes on weight alone',
+      st['checks']['tipping_machine']['verdict'] == 'passes')
+check('roller stand: only the height check (it carries the sheet end, not the jig)',
+      set(sup['roller-stand']['checks']) == {'height'})
+check('no density for the material (no core rows) -> tipping unknown, never a guess',
+      work_support(None, 'assembly-stand', **args)['checks']['tipping_hand']['verdict'] == 'unknown')
+check('blank kind / height / angle restore defaults and are reported',
+      work_support(CORE, '', '', **args)['assumed_defaults'] == ['kind', 'top_height_mm', 'fold_angle_deg'])
+check('support strategies now designed with the generator; coverage names no missing generator for them',
+      all(x['build_status'] == 'designed' and x['generator'].endswith('support_jig:work_support')
+          for x in T['JigStrategy'] if x['family_ref'] == 'jig-family:work-support'))
+
+print('== screw-thread tooling: thread gauge, ball-nut arbor (D-msr-4) ==')
+from jig_generation.custom.screw_tooling import ball_nut_arbor, thread_gauge  # noqa: E402
+from mech_screw.mech_screw_seed import MECH_SCREW_SEED_PAIRS  # noqa: E402
+SM = SimpleNamespace(objectTables={})
+for n_, _c, rows in MECH_SCREW_SEED_PAIRS:
+    SM.objectTables.setdefault(n_, {}).update({r_['name']: SimpleNamespace(**r_) for r_ in rows})
+tg = thread_gauge(SM, 'thread:Tr8x8')
+P_, h_ = 2.0, 1.0
+cr = P_ / 2 - h_ * math.tan(math.radians(15))
+check('Tr8x8 gauge: pitch 2, depth 0.5P = 1.0, symmetric crest = P/2 - h tan 15 = %.4f mm, 25 teeth' % cr,
+      tg['design_json']['depth_mm'] == 1.0 and abs(tg['checks']['makeable']['crest_flat_mm'] - cr) < 1e-4
+      and tg['design_json']['teeth'] == 25, tg['design_json'])
+check('Tr gauge carries the D-msr-3 unverified label: verdict unknown, not passes',
+      tg['checks']['form_factors']['verdict'] == 'unknown' and tg['verdict'] == 'unknown')
+tm = thread_gauge(SM, 'thread:M10x1.5')
+check('M10x1.5: ISO crest flat P/8 = 0.1875 mm < 0.3 mm makeable minimum -> fails, names a bought leaf',
+      abs(tm['checks']['makeable']['crest_flat_mm'] - 0.1875) < 1e-6 and tm['verdict'] == 'fails'
+      and 'bought' in tm['checks']['makeable']['note'])
+check('notch included angle = flank angle (30 Tr, 60 ISO)', tg['design_json']['notch_included_deg'] == 30
+      and tm['design_json']['notch_included_deg'] == 60)
+check('ball-groove thread: no comb (form not held) -> error, not a design', not thread_gauge(SM, 'thread:SFU1610')['ok'])
+ab0 = ball_nut_arbor(SM, 'nut:SFU1610')
+check('arbor without a root diameter: no design, the gap is named', not ab0['ok'] and 'root' in ab0['error'])
+ab = ball_nut_arbor(SM, 'nut:SFU1610', root_dia_mm=12.9)
+check('arbor with a measured 12.9 mm root: OD 12.7, length 42.5 + 2 x 10 = 62.5, all checks pass',
+      ab['design_json']['od_mm'] == 12.7 and ab['design_json']['length_mm'] == 62.5 and ab['verdict'] == 'passes',
+      ab['design_json'])
+check('arbor refuses a nut that is not a ball nut', not ball_nut_arbor(SM, 'nut:LSN8x8', root_dia_mm=6)['ok'])
+check('thread-making: the gauge and arbor strategies are designed with generators',
+      {x['strategy_id']: x['build_status'] for x in T['JigStrategy'] if x['family_ref'] == 'jig-family:thread-making'}
+      == {'anti-backlash-nut-preload': 'not-built', 'ball-nut-loading-arbor': 'designed',
+          'els-single-point-threading': 'designed', 'whirling-ring': 'not-built'})
+
+print('== FreeCAD solids ==')
+from mech.custom.assembly_geometry import Worker, freecad_available
+ok, why = freecad_available()
+if not ok:
+    print('SKIP: %s' % why)
+else:
+    w = Worker()
+    try:
+        exp = dict(base=450 * 80 * 12 - 2 * math.pi * 4.25 ** 2 * 12, leaf=330 * 60 * 12, lever=30 * (500 - 60) * 12,
+                   clamp=330 * 39 * 12 + math.pi * 1.0 ** 2 / 2 * 330)
+        for part, v in r['parts'].items():
+            s = w('spec_solid', spec=v['spec'])
+            check('%s: one valid solid, volume %.0f mm3' % (part, exp[part]), s['valid'] and s['solids'] == 1
+                  and abs(s['volume_mm3'] - exp[part]) < 1.0, s)
+        for kd, v in sup.items():
+            for part, pv in v['parts'].items():
+                s_ = w('spec_solid', spec=pv['spec'])
+                ev = _spec_volume(pv['spec'])
+                check('support %s / %s: valid, volume %.0f mm3 = the analytic volume the mass uses' % (kd, part, ev),
+                      s_['valid'] and abs(s_['volume_mm3'] - ev) < 1.0, (s_, ev))
+        for nm_, d_ in (('thread gauge Tr8x8', tg), ('thread gauge M10', tm), ('ball-nut arbor', ab)):
+            for part, pv in d_['parts'].items():
+                s_ = w('spec_solid', spec=pv['spec'])
+                check('%s / %s: one valid solid, volume %.1f mm3' % (nm_, part, d_['design_json']['volume_mm3']),
+                      s_['valid'] and s_['solids'] == 1 and abs(s_['volume_mm3'] - d_['design_json']['volume_mm3']) < 0.5,
+                      s_)
+    finally:
+        w.close()
+
+n = len(_results)
+print('\n%d/%d checks passed' % (sum(_results), n))
+sys.exit(0 if all(_results) else 1)

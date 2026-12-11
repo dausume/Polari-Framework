@@ -1,0 +1,213 @@
+"""
+@module plant_composites.plant_composites_selftest
+
+Selftest of the plant_composites module (arc bpc, bpc-1): seed rows well formed and sourced, rice excluded with its
+reason, the process limits as ruled, the press-run check qualifies only a clean run, the layup check flags each rule,
+press force matches the plan's table, the coupon plan matches the research arithmetic, the factorial is a 2^3 in
+standard order, and a solution runs through the graph with blank inputs.
+Run: PYTHONPATH=.:modules python3 -m plant_composites.plant_composites_selftest
+"""
+import json
+import sys
+from types import SimpleNamespace
+
+from plant_composites.custom.composite_checks import (benchmark_limits, coupon_plan, factorial, feedstock_rank,
+                                                      layup_check, press_force, press_run_check)
+from plant_composites.objects.composite._shared import (ARCHITECTURES, BYPRODUCT_VERDICTS, EVIDENCE,
+                                                        FEEDSTOCK_ROLES, FEEDSTOCK_STATUSES, LIMIT_STATUSES,
+                                                        SETPOINT_FAMILIES)
+from plant_composites.plant_composites_seed import (PLANT_COMPOSITES_SEED_PAIRS, SEED_BPC_ANALYSES,
+                                                    SEED_BPC_SOLUTIONS, SEED_TEST_EDITIONS, SEED_TEST_STANDARDS,
+                                                    tables)
+
+_results = []
+
+
+def check(label, cond, detail=''):
+    _results.append(bool(cond))
+    print(('\033[92mPASS\033[0m' if cond else '\033[91mFAIL\033[0m') + ': ' + label
+          + (('  [%s]' % (detail,)) if not cond else ''))
+
+
+T = tables()
+print('== seed rows ==')
+check('names unique per class', all(len(r) == len({x['name'] for x in r}) for _, _, r in PLANT_COMPOSITES_SEED_PAIRS))
+import inspect  # noqa: E402
+check('every row constructs (class fields match)', all(
+    set(r) <= set(inspect.signature(c.__init__).parameters) for _, c, rows in PLANT_COMPOSITES_SEED_PAIRS
+    for r in rows))
+fs = {r['name']: r for r in T['PlantCompositeFeedstock']}
+check('feedstock vocab', all(r['status'] in FEEDSTOCK_STATUSES and r['evidence'] in EVIDENCE
+                             and r['setpoint_family'] in SETPOINT_FAMILIES
+                             and set(json.loads(r['roles_json'])) <= set(FEEDSTOCK_ROLES) for r in fs.values()))
+check('rice straw + husk excluded with the stated reason (D-bpc-7)',
+      all(fs[k]['status'] == 'excluded' and 'arsenic' in fs[k]['exclusion_reason'] and fs[k]['ruling'] == 'D-bpc-7'
+          for k in ('feedstock:rice-straw', 'feedstock:rice-husk')))
+check('switchgrass and bast fibres are named gaps', all(fs[k]['evidence'] == 'gap' for k in (
+    'feedstock:switchgrass', 'feedstock:hemp-bast', 'feedstock:flax-bast', 'feedstock:kenaf-bast')))
+bm = T['PlantCompositeBenchmark']
+check('every benchmark names a seeded feedstock, a source and an evidence label',
+      all(b['feedstock_ref'] in fs and b['source'] and b['evidence'] in EVIDENCE for b in bm))
+check('benchmark years are the primary source year or 0 (never the review year)',
+      all(b['year'] == 0 or str(b['year']) in b['source'] for b in bm))
+check('via-review rows name the review', all(b['via'] for b in bm if b['evidence'] == 'via-review'))
+lim = {r['name']: r for r in T['PlantCompositeProcessLimit']}
+check('limits as ruled: 220 setpoint, 235 abort, 250 exception, straw 200-210',
+      lim['limit:platen_setpoint_max_C']['value'] == 220 and lim['limit:hard_abort_C']['value'] == 235
+      and lim['limit:hard_abort_C']['hard'] and lim['limit:review_exception_C']['value'] == 250
+      and (lim['limit:platen_setpoint_max_C:straw-grass']['value'],
+           lim['limit:platen_setpoint_max_C:straw-grass']['high']) == (200, 210))
+check('time-at-temperature cap is open (no recipe qualified), not invented',
+      lim['limit:time_above_210C_max_min']['status'] == 'open' and lim['limit:time_above_210C_max_min']['value'] == 0)
+check('limit vocab', all(r['status'] in LIMIT_STATUSES and r['ruling'] for r in lim.values()))
+bp = T['PlantCompositeByproduct']
+check('byproduct verdicts, and each prevention names a real limit', all(
+    b['verdict'] in BYPRODUCT_VERDICTS and all(p in lim for p in json.loads(b['prevented_by_json'])) for b in bp))
+check('PAH / tar / dioxin / arsenic must not be produced', any(
+    b['verdict'] == 'must-not-produce' and 'PAH' in b['compounds'] for b in bp))
+lv = T['PlantCompositeLevel']
+check('levels L0..L6, only L0 validated', [r['level'] for r in lv] == list(range(7))
+      and [r['validated'] for r in lv] == [True] + [False] * 6)
+check('test standards: an edition for each, every edition sourced and not claimed read in full',
+      {e['standard_ref'] for e in SEED_TEST_EDITIONS} == {s['name'] for s in SEED_TEST_STANDARDS}
+      and all(e['source_url'] and e['read_status'] != 'full-text' for e in SEED_TEST_EDITIONS))
+from material_standards.objects.standard._shared import EDITION_STATUSES, STANDARD_KINDS  # noqa: E402
+check('test standards fit the material_standards vocab', all(s['kind'] in STANDARD_KINDS for s in SEED_TEST_STANDARDS)
+      and all(e['status'] in EDITION_STATUSES for e in SEED_TEST_EDITIONS))
+
+print('== press force (plan §6.4 table) ==')
+for side, tf in ((100, 5.1), (200, 20.4), (300, 45.9), (500, 127.5), (1000, 509.9)):
+    got = press_force(None, side, side, 5)['panel']['force_tf']
+    check('%d x %d mm at 5 MPa = %.1f tf' % (side, side, tf), got == tf, got)
+plw = {s['sheet']: s['force_tf'] for s in press_force(None, '', '', '')['plw_sheets']}
+check('plw sheets at 5 MPa: 73.6 / 112.4 / 305.9 tf', plw == {'PLY-S': 73.6, 'PLY-M': 112.4, 'PLY-L': 305.9}, plw)
+
+print('== feedstock rank / benchmarks ==')
+fr = feedstock_rank(None)
+check('excluded listed apart with reasons', {e['feedstock'] for e in fr['excluded']} == {
+    'feedstock:rice-straw', 'feedstock:rice-husk'} and all(e['reason'] for e in fr['excluded']))
+check('ranked best-evidence first', fr['ranked'][0]['evidence'] == 'demonstrated'
+      and fr['ranked'][-1]['evidence'] == 'gap', [r['evidence'] for r in fr['ranked']])
+bl = {b['bench']: b for b in benchmark_limits(None)['benchmarks']}
+check('bagasse at 260 C is reference only (above the limits)', bl['bench:bagasse-260C-800']['use'] == 'reference-only')
+check('rice results are reference only (excluded feedstock)', bl['bench:rice-straw-110C-1101']['use'] == 'reference-only')
+check('SE hemp at 220 C is outside the straw / grass setpoint, so check-conditions, not a clean control',
+      bl['bench:se-hemp-shiv-1000']['use'] == 'check-conditions', bl['bench:se-hemp-shiv-1000'])
+check('coconut husk at 180 C is a usable positive control', bl['bench:coconut-husk-1300']['use'] == 'positive-control')
+check('unknown press temperature is check-conditions, never a control',
+      bl['bench:bagasse-depithed-1350']['use'] == 'check-conditions')
+
+print('== layup + press run ==')
+
+
+def mgr_with(layups=(), plies=(), runs=()):
+    tabs = {c: {r['name']: SimpleNamespace(**r) for r in rows} for c, rows in T.items()}
+    tabs['PlantCompositeLayup'] = {r['name']: SimpleNamespace(**r) for r in layups}
+    tabs['PlantCompositePly'] = {r['name']: SimpleNamespace(**r) for r in plies}
+    tabs['PlantCompositePressRun'] = {r['name']: SimpleNamespace(**r) for r in runs}
+    return SimpleNamespace(idList=[], objectTables=tabs)
+
+
+def layup(name, **kw):
+    d = dict(name=name, architecture='random-fibre', target_density_kg_m3=1000.0, thickness_mm=6.0, panel_x_mm=200.0,
+             panel_y_mm=200.0, press_temp_C=180.0, pressure_MPa=5.0, press_time_min=12.0, degas_steps=2,
+             cool_before_release=False, pretreatment='steam-explosion', pretreatment_json='{}', coating='',
+             bond_route='binderless', time_above_210C_min=0.0, notes='')
+    d.update(kw)
+    return d
+
+
+def ply(lay, n, fs_, th, **kw):
+    d = dict(name='%s/ply-%d' % (lay, n), layup_ref=lay, order=n, feedstock_ref='feedstock:' + fs_, thickness_mm=th,
+             orientation_deg=0.0, oriented=False, additive='')
+    d.update(kw)
+    return d
+
+
+good = layup('layup:coir-6')
+gp = [ply('layup:coir-6', 0, 'coconut-husk', 6.0)]
+run_ok = dict(name='run:t:1', layup_ref='layup:coir-6', platen_max_C=182.0, mat_surface_max_C=180.0, mat_core_max_C=130.0,
+              time_above_210C_min=0.0, press_time_min=12.0, unload_core_C=60.0, hot_stacked=False, fume_chain_on=True,
+              fume_chain_qualified=True, smoke_alarm=False)
+M = mgr_with([good], gp, [run_ok, dict(run_ok, name='run:t:2', platen_max_C=238.0),
+                          dict(run_ok, name='run:t:3', hot_stacked=True), dict(run_ok, name='run:t:4',
+                                                                               fume_chain_qualified=False)])
+lc = layup_check(M, 'layup:coir-6')
+chk = {c['check']: c['verdict'] for c in lc['checks']}
+check('clean coir layup: only the open time cap keeps it from passing',
+      lc['verdict'] == 'unknown' and [c for c in lc['checks'] if c['verdict'] not in ('passes',)] == [
+          c for c in lc['checks'] if c['check'] == 'time_above_210C_max_min'], lc)
+check('areal mass 1000 kg/m3 x 6 mm = 6 kg/m2; press force 20.4 tf',
+      lc['areal_mass_kg_m2'] == 6.0 and lc['press']['force_tf'] == 20.4, lc)
+r1 = press_run_check(M, 'run:t:1')
+check('clean run: not qualified while the time cap is open (unknown, never passes)',
+      r1['verdict'] == 'unknown' and not r1['qualified'], r1)
+check('run at 238 C fails the 235 C abort', press_run_check(M, 'run:t:2')['verdict'] == 'fails')
+check('hot-stacked run fails', any(c['check'] == 'no_hot_stacking' and c['verdict'] == 'fails'
+                                   for c in press_run_check(M, 'run:t:3')['checks']))
+check('unqualified fume chain fails (D-bpc-5)', any(c['check'] == 'fume_chain_required' and c['verdict'] == 'fails'
+                                                    for c in press_run_check(M, 'run:t:4')['checks']))
+LIM_SET = [dict(r, value=20.0, status='ruled') if r['key'] == 'time_above_210C_max_min' else r
+           for r in T['PlantCompositeProcessLimit']]
+M2 = mgr_with([good], gp, [run_ok])
+M2.objectTables['PlantCompositeProcessLimit'] = {r['name']: SimpleNamespace(**r) for r in LIM_SET}
+r1b = press_run_check(M2, 'run:t:1')
+check('with a cap set, the clean run is qualified', r1b['verdict'] == 'passes' and r1b['qualified'], r1b)
+
+straw = layup('layup:straw', press_temp_C=215.0, target_density_kg_m3=750.0, pretreatment='none', degas_steps=0)
+sp = [ply('layup:straw', 0, 'wheat-straw', 2.0), ply('layup:straw', 1, 'hemp-shiv', 4.0)]
+lc2 = layup_check(mgr_with([straw], sp), 'layup:straw')
+c2 = {c['check']: c for c in lc2['checks']}
+check('straw recipe at 215 C: above the 210 C straw setpoint (needs-check)',
+      lc2['family'] == 'straw-grass' and c2['platen_setpoint_max_C']['verdict'] == 'needs-check')
+check('750 kg/m3 untreated: density-vs-steam flagged', c2['density-vs-steam']['verdict'] == 'needs-check')
+check('unsymmetric plies flagged', c2['mid-plane-symmetry']['verdict'] == 'needs-check')
+rice = layup('layup:rice')
+lc3 = layup_check(mgr_with([rice], [ply('layup:rice', 0, 'rice-straw', 6.0)]), 'layup:rice')
+check('a rice layup is refused with the D-bpc-7 reason', lc3['verdict'] == 'refused' and any(
+    'arsenic' in c['why'] for c in lc3['checks']))
+dense = layup('layup:dense', target_density_kg_m3=1200.0, degas_steps=0)
+lc4 = layup_check(mgr_with([dense], [ply('layup:dense', 0, 'coconut-husk', 6.0)]), 'layup:dense')
+check('1200 kg/m3 with no degas step: blistering flagged', any(c['check'] == 'degassing' for c in lc4['checks']))
+ca = layup('layup:ca', bond_route='bio-adhesive', press_temp_C=205.0, press_time_min=10.0, notes='citric acid : sucrose')
+lc5 = layup_check(mgr_with([ca], [ply('layup:ca', 0, 'wood-powder', 6.0)]), 'layup:ca')
+check('citric-acid glue at 205 C fails its 200 C limit', any(
+    c['check'] == 'bioglue_ca_temp_max_C' and c['verdict'] == 'fails' for c in lc5['checks']), lc5)
+ctd = layup('layup:coated', coating='sol-gel-teos')
+lc6 = layup_check(mgr_with([ctd], [ply('layup:coated', 0, 'coconut-husk', 6.0)]), 'layup:coated')
+check('coated layup flagged as a separately qualified system (D-bpc-2)', any(c['check'] == 'coating'
+                                                                             for c in lc6['checks']))
+check('architecture vocab covers the plan', set(ARCHITECTURES) >= {'random-fibre', 'oriented-fibre', 'cross-laminated'})
+
+print('== coupon plan / factorial ==')
+cp3, cp6 = coupon_plan(None, 200, 200, 3), coupon_plan(None, '', '', '')
+check('EN 310 strip 110 mm at 3 mm, 170 mm at 6 mm (research arithmetic)',
+      cp3['en310']['strip_length_mm'] == 110 and cp6['en310']['strip_length_mm'] == 170)
+check('200 x 200 board at 6 mm: 1 strip per row, 12 squares (3 rows of 4) in the rest', cp6['en310']['fit_along_x_per_row'] == 1
+      and cp6['squares_50mm']['fit_after_one_strip_row'] == 12, cp6)
+check('a 12 mm board (290 mm strip) does not fit 200 x 200', coupon_plan(None, 200, 200, 12)['en310']['verdict']
+      == 'fails')
+fa = factorial(None, '')
+check('default factorial: 2^3 = 8 runs, first factor alternates fastest', fa['n_runs'] == 8
+      and [r['coded']['density_kg_m3'] for r in fa['runs'][:4]] == [-1, 1, -1, 1]
+      and [r['coded']['press_temp_C'] for r in fa['runs']] == [-1] * 4 + [1] * 4, fa['runs'][:4])
+check('bad factors refused', factorial(None, '{"a": [1]}')['verdict'] == 'unknown')
+
+print('== through the solution graph ==')
+from polariNoCode import graph_builder as gb  # noqa: E402
+check('one solution per analysis, all callables read-only', len(SEED_BPC_SOLUTIONS) == len(SEED_BPC_ANALYSES) == 7)
+import importlib  # noqa: E402
+from polariNoCode.analysis_calls import is_read_only  # noqa: E402
+check('every analysis callable resolves and is @read_only', all(
+    is_read_only(getattr(importlib.import_module(a['callable_ref'].split(':')[0]), a['callable_ref'].split(':')[1]))
+    for a in SEED_BPC_ANALYSES))
+gm = SimpleNamespace(idList=[], objectTables={'AnalysisDefinition': {a['name']: SimpleNamespace(**a)
+                                                                     for a in SEED_BPC_ANALYSES}})
+sol = next(s for s in SEED_BPC_SOLUTIONS if s['name'] == 'bpc-run-press-force')
+ret = gb.execute(json.loads(sol['definition']), manager=gm,
+                 params=dict(panel_x_mm='', panel_y_mm='', pressure_MPa='')).final_return_value
+check('blank inputs: 200 x 200 at 5 MPa = 20.4 tf', ret['panel']['force_tf'] == 20.4, ret)
+
+n = len(_results)
+print('\n%d/%d checks passed' % (sum(_results), n))
+sys.exit(0 if all(_results) else 1)

@@ -398,6 +398,15 @@ def mech_seed_pairs():
     for cname, cls, rows in gridfinity_seed_pairs():
         i = max(k for k, e in enumerate(pairs) if e[0] == cname)
         pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))
+    # part-success requirements (2026-12-10, Codex's contract as rows): new classes get their own entry, the analysis
+    # and solution rows are appended to the last existing entry of their class
+    from mech.mech_part_requirements_seed import part_requirement_seed_pairs
+    for cname, cls, rows in part_requirement_seed_pairs():
+        ks = [k for k, e in enumerate(pairs) if e[0] == cname]
+        if ks:
+            pairs[ks[-1]] = (cname, pairs[ks[-1]][1], list(pairs[ks[-1]][2]) + list(rows))
+        else:
+            pairs.append((cname, cls, rows))
     # assembly step animation (4 analyses, no rows): appended the same way (no new class entry)
     from mech.mech_animation_seed import animation_seed_pairs
     for cname, cls, rows in animation_seed_pairs():

@@ -1,0 +1,164 @@
+{
+  "schema": "polari.solenoid-material-comparison.v1",
+  "source_plan": "viab-3spool-brass-codex-review",
+  "source_sha256": "0d592ba16fdb26a541f6571624e479cd56173738b29c02dca9d83dbca73c2547",
+  "operating_point": {
+    "voltage_V": 12.0,
+    "duty": 0.2,
+    "period_s": 1.0,
+    "ambient_C": 20.0,
+    "stroke_mm": 6.0,
+    "series_resistance_20C_ohm": 13.122750354600003
+  },
+  "comparisons": [
+    {
+      "id": "low-carbon-steel:air",
+      "core": "low-carbon-steel",
+      "hotspot_C": 186.73613278108326,
+      "hot_current_A": 0.586519468992317,
+      "average_copper_power_W": 1.407646725581561,
+      "force_min_N": 0.17960456619427628,
+      "force_samples": [
+        {
+          "x_m": 0.0,
+          "force_N": 0.17960456619427628,
+          "peakB_T": 1.8127857042656854
+        },
+        {
+          "x_m": 0.003,
+          "force_N": 0.5500911619606303,
+          "peakB_T": 1.868644484467715
+        },
+        {
+          "x_m": 0.006,
+          "force_N": 12.538847948380155,
+          "peakB_T": 2.1741878959138163
+        }
+      ],
+      "status": "screening only",
+      "qualification": "unknown",
+      "material_basis": "ASSUMED for the demo (not cited): no low-carbon-steel core row yet (orl-9)",
+      "case_gap_fill": "air"
+    },
+    {
+      "id": "electrical-steel:air",
+      "core": "electrical-steel",
+      "hotspot_C": 186.73613278108326,
+      "hot_current_A": 0.586519468992317,
+      "average_copper_power_W": 1.407646725581561,
+      "force_min_N": 0.20904740938396782,
+      "force_samples": [
+        {
+          "x_m": 0.0,
+          "force_N": 0.20904740938396782,
+          "peakB_T": 1.568345762167575
+        },
+        {
+          "x_m": 0.003,
+          "force_N": 0.6230677680202041,
+          "peakB_T": 1.6312461540683103
+        },
+        {
+          "x_m": 0.006,
+          "force_N": 13.97765681762974,
+          "peakB_T": 2.181437739656599
+        }
+      ],
+      "status": "screening only",
+      "qualification": "unknown",
+      "material_basis": "modules/magnetics/magnet_seed.py opt-electrical-steel mu_r_eff (literature-est); resistivity absent on the row (electrical-steel:note:3)",
+      "case_gap_fill": "air"
+    },
+    {
+      "id": "low-carbon-steel:epoxy-832c",
+      "core": "low-carbon-steel",
+      "hotspot_C": 170.7792834820159,
+      "hot_current_A": 0.6128687709421793,
+      "average_copper_power_W": 1.4708850502612305,
+      "force_min_N": 0.19550925510962233,
+      "force_samples": [
+        {
+          "x_m": 0.0,
+          "force_N": 0.19550925510962233,
+          "peakB_T": 1.84813292779766
+        },
+        {
+          "x_m": 0.003,
+          "force_N": 0.5984986091624838,
+          "peakB_T": 1.9012413253098015
+        },
+        {
+          "x_m": 0.006,
+          "force_N": 13.342799325399167,
+          "peakB_T": 2.1943829074446217
+        }
+      ],
+      "status": "screening only",
+      "qualification": "unknown",
+      "material_basis": "ASSUMED for the demo (not cited): no low-carbon-steel core row yet (orl-9)",
+      "case_gap_fill": "epoxy-832c"
+    },
+    {
+      "id": "electrical-steel:epoxy-832c",
+      "core": "electrical-steel",
+      "hotspot_C": 170.7792834820159,
+      "hot_current_A": 0.6128687709421793,
+      "average_copper_power_W": 1.4708850502612305,
+      "force_min_N": 0.22786225023677464,
+      "force_samples": [
+        {
+          "x_m": 0.0,
+          "force_N": 0.22786225023677464,
+          "peakB_T": 1.6032185254225368
+        },
+        {
+          "x_m": 0.003,
+          "force_N": 0.6781105127355864,
+          "peakB_T": 1.676151591417963
+        },
+        {
+          "x_m": 0.006,
+          "force_N": 14.631897854604254,
+          "peakB_T": 2.2036757677168954
+        }
+      ],
+      "status": "screening only",
+      "qualification": "unknown",
+      "material_basis": "modules/magnetics/magnet_seed.py opt-electrical-steel mu_r_eff (literature-est); resistivity absent on the row (electrical-steel:note:3)",
+      "case_gap_fill": "epoxy-832c"
+    }
+  ],
+  "certified": false,
+  "limitations": [
+    "Saved closed-hole geometry, not the unintegrated open-groove revision",
+    "Fixed winding and geometry: thermal network steady state, nonlinear static force at 0/50/100% stroke",
+    "Not a transient pull-in or week-long lifetime result; static hot current neglects L/R current rise",
+    "Low-carbon steel B-H curve is an assumed comparator, not measured scrap",
+    "Electrical steel uses M400-50A B-H; solid geometry here is not a validated lamination assembly",
+    "No mount load path, housing buckling, enamel abrasion or printed support creep qualification",
+    "Epoxy thermal benefit does not establish adhesion, cure compatibility or local manufacturing",
+    "Inter-shell air gaps and PLA layers are held fixed in the core comparison; case-gap fill alone varies. Separate thermal sensitivity changes those layers."
+  ],
+  "blocked_candidates": [
+    {
+      "material": "aluminosilicate-ceramic",
+      "reason": "Need exact fired recipe, shrinkage, strength, dielectric and thermal data plus manufacturable geometry"
+    },
+    {
+      "material": "geopolymer-silica-insulation",
+      "reason": "Need humidity-dependent dielectric/creep and thermal properties"
+    },
+    {
+      "material": "iron-mineral-composites",
+      "reason": "Need own-formulation B-H curve, conductivity and mechanical properties"
+    },
+    {
+      "material": "soft-ferrite-ceramic",
+      "reason": "Need exact grade B-H(T), losses and impact-qualified plunger design"
+    },
+    {
+      "material": "aluminium-winding",
+      "reason": "Requires conductor-grade properties, insulation, terminations and coil-pack redesign; copper engine constants cannot be reused"
+    }
+  ]
+}

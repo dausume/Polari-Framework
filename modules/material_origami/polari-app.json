@@ -1,0 +1,104 @@
+{
+ "schema": "polari-app/1",
+ "id": "material_origami",
+ "package": "material_origami",
+ "title": "Material origami",
+ "description": "Cut-and-fold sheets (metal and plywood): fold-line patterns, fold capability per material, joint types for joining folded units, each with its cited basis (open licence, expired patent or prior art); read-only fold and joint checks (arc mor)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "materials",
+   "sheet-metal",
+   "plywood",
+   "folding",
+   "joining",
+   "origami"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/origami/OrigamiLinePattern",
+   "objects/origami/OrigamiFoldCapability",
+   "objects/origami/OrigamiJointType",
+   "objects/origami/OrigamiJointCapability",
+   "objects/origami/OrigamiSheet",
+   "objects/origami/OrigamiFoldLine",
+   "objects/origami/_shared"
+  ],
+  "basis": [
+   "material_origami_basis"
+  ],
+  "seed": [
+   "material_origami_seed"
+  ],
+  "selftests": [
+   "material_origami_selftest"
+  ],
+  "custom": [
+   "custom/origami_checks"
+  ]
+ },
+ "classes": [
+  "OrigamiLinePattern",
+  "OrigamiFoldCapability",
+  "OrigamiJointType",
+  "OrigamiJointCapability",
+  "OrigamiSheet",
+  "OrigamiFoldLine"
+ ],
+ "imports": [
+  [
+   "material_origami.material_origami_basis",
+   [
+    "OrigamiLinePattern",
+    "OrigamiFoldCapability",
+    "OrigamiJointType",
+    "OrigamiJointCapability",
+    "OrigamiSheet",
+    "OrigamiFoldLine",
+    "MATERIAL_ORIGAMI_CLASSES"
+   ]
+  ],
+  [
+   "material_origami.material_origami_seed",
+   [
+    "MATERIAL_ORIGAMI_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "material_origami.material_origami_seed:MATERIAL_ORIGAMI_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "material_origami_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

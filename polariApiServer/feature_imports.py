@@ -776,6 +776,9 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         # every mech seed (catalog, materials, assemblies, motion, analyses, visualization) as the triples seed_pairs applies
         ('mech.mech_motion_seed', ('MECH_SEED_PAIRS',)),
+        # part-success requirements (2026-12-10, Codex's contract as rows): requirement + result rows, read-only check;
+        # rows ride MECH_SEED_PAIRS (mech_motion_seed)
+        ('mech.mech_part_requirements_basis', ('MechPartRequirement', 'MechPartRequirementResult')),
         # display and recording (econ, 2026-11-22): the Render* rows and /display/mech-rendering
         ('mech.mech_visualization_basis', (
             'RenderModeDefinition', 'RenderBenchmark', 'RenderSourceModel', 'RenderPartOverride', 'RenderControl',
@@ -854,6 +857,53 @@ FEATURE_IMPORT_BLOCKS = (
             'EngineeredItemLinkRule', 'EngineeredItemAlias', 'ENGINEERED_ITEMS_CLASSES',
         )),
         ('engineered_items.engineered_items_seed', ('ENGINEERED_ITEMS_SEED_PAIRS',)),
+    )),
+    # material_standards (arc msd, Dustin 2026-12-10 "a materials use standards dedicated module"): standards that limit
+    # which materials may be used where, with dated, sourced editions; read-only checks a part's material against them
+    ('material_standards', (
+        ('material_standards.material_standards_basis', (
+            'MaterialUseStandard', 'MaterialUseStandardEdition', 'MaterialUseContext', 'MaterialUseRequirement',
+            'MaterialUseEvidence', 'MaterialUseAssignment', 'MATERIAL_STANDARDS_CLASSES',
+        )),
+        ('material_standards.material_standards_seed', ('MATERIAL_STANDARDS_SEED_PAIRS',)),
+    )),
+    # material_origami (arc mor, Dustin 2026-12-10, D-msj-6): cut-and-fold sheets - fold-line patterns, fold capability
+    # per material, joint types for joining folded units, each with its cited basis; read-only fold and joint checks
+    ('material_origami', (
+        ('material_origami.material_origami_basis', (
+            'OrigamiLinePattern', 'OrigamiFoldCapability', 'OrigamiJointType', 'OrigamiJointCapability',
+            'OrigamiSheet', 'OrigamiFoldLine', 'MATERIAL_ORIGAMI_CLASSES',
+        )),
+        ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
+    )),
+    # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
+    # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
+    ('mech_screw', (
+        ('mech_screw.mech_screw_basis', (
+            'MechThreadForm', 'MechThreadSize', 'MechScrewShaft', 'MechScrewNut', 'MechScrewNutMechanism',
+            'MechScrewEndFixity', 'MechScrewPartRating', 'MECH_SCREW_CLASSES',
+        )),
+        ('mech_screw.mech_screw_seed', ('MECH_SCREW_SEED_PAIRS',)),
+    )),
+    # jig_generation (arc jgn, Dustin 2026-12-10, D-msj-6 / D-plw-14): jigs as math-defined generated designs - families,
+    # strategies with hand + machine routes, versioned knob sets; seeded from mech's assembly_jigs. Requires mech.
+    ('jig_generation', (
+        ('jig_generation.jig_generation_basis', (
+            'JigFamily', 'JigStrategy', 'JigKnobSet', 'JigDesign', 'JigVariant', 'JigWorkSupport', 'JigMountInterface',
+            'JIG_GENERATION_CLASSES',
+        )),
+        ('jig_generation.jig_generation_seed', ('JIG_GENERATION_SEED_PAIRS',)),
+    )),
+    # plant_composites (arc bpc, Dustin 2026-12-10/11, D-bpc-1..8): binderless plant-fibre boards - feedstocks (rice
+    # excluded, D-bpc-7), published results, process limits (D-bpc-4/8), byproducts, levels, layups, press runs; test
+    # methods seeded as material_standards rows. Requires material_standards.
+    ('plant_composites', (
+        ('plant_composites.plant_composites_basis', (
+            'PlantCompositeFeedstock', 'PlantCompositeBenchmark', 'PlantCompositeProcessLimit',
+            'PlantCompositeByproduct', 'PlantCompositeLevel', 'PlantCompositeLayup', 'PlantCompositePly',
+            'PlantCompositePressRun', 'PLANT_COMPOSITES_CLASSES',
+        )),
+        ('plant_composites.plant_composites_seed', ('PLANT_COMPOSITES_SEED_PAIRS',)),
     )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
