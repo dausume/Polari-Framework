@@ -1574,6 +1574,27 @@ class polariServer(treeObject):
             # engineered_items (arc eit): one item, discipline facets as a tree over other modules' rows
             EngineeredItem, EngineeredItemFacet, EngineeredItemDiscipline, EngineeredItemFacetTemplate,
             EngineeredItemLinkRule, EngineeredItemAlias]
+        # Dustin 2026-12-09: a decorated module class registers itself - every treeObject subclass defined under
+        # modules/<pkg>/objects/ that the list above does not hold is appended (opt out: polari_register=False on the class).
+        # Gating below still applies. polariApiServer.auto_registration.
+        from polariApiServer.auto_registration import auto_classes as _auto_classes
+        _auto, _auto_skipped = _auto_classes(self.defClassList)
+        if _auto:
+            self.defClassList = list(self.defClassList) + _auto
+        print(f'[DefInit] auto-registered {len(_auto)} decorated module classes: '
+              f'{sorted(c.__name__ for c in _auto)}; skipped {dict((k, len(v)) for k, v in _auto_skipped.items())}'
+              + (f' - name already registered: {_auto_skipped["name_taken"]}' if _auto_skipped['name_taken'] else ''),
+              flush=True)
+        # pol-core 2026-12-09: the manifest checks what the convention registered (warning here, failure in
+        # selftest_manifests): an auto-registered class its manifest does not list, a listed class registered nowhere
+        try:
+            from polariApiServer.auto_registration import manifest_check as _manifest_check
+            _mc = _manifest_check(_auto, self.defClassList)
+            for _k, _v in _mc.items():
+                if _v:
+                    print(f'[DefInit] WARNING auto-registration vs manifests - {_k}: {_v}', flush=True)
+        except Exception as _e:                                          # noqa: BLE001 - a check, never a boot stop
+            print(f'[DefInit] WARNING auto-registration manifest check failed: {_e}', flush=True)
         # modsplit-1: each instance registers ONLY its assigned
         # modules' classes (POLARI_MODULES env; unset = all). Seeds,
         # CRUDE endpoints, and boot restore all key off the typing

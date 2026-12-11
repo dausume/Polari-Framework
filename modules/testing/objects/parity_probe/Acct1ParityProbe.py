@@ -6,7 +6,7 @@ from parity_probe_basis.py (sap-2c). The class docstring below is the explanatio
 """
 from objectTreeDecorators import treeObject, treeObjectInit
 
-class Acct1ParityProbe(treeObject):
+class Acct1ParityProbe(treeObject, polari_register=False):   # its own probe table only (DEFCLASS_EXEMPT)
     @treeObjectInit
     def __init__(self, name: str = '', count: int = 0,
                  ratio: float = 0.0, note: str = '', manager=None):
