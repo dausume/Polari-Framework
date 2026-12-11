@@ -1,0 +1,242 @@
+"""
+@module jig_generation.custom.clinch_cframe
+
+The clinch C-frame (strategy jig:clinch-screw-cframe): a flame-cut steel plate C whose upper arm carries a screw that
+drives a round-clinch punch into a die seated in the lower arm (joint-round-clinch, US4459735A, expired). Own design.
+MathShape boxes like the other jig generators, named by the hash of the generator version, the knob set and the
+geometry. jgn-clinch-1 sizes the frame and the screw; the punch and die are bought tooling (not generated).
+
+Frame: the clinch axis is the z axis (x = y = 0), the sheets lie on the lower arm's top face (z = 0), the gap is
+z in [0, g]. The arms run from x = -boss to the web; the web's centroid sits at x = e = throat + h / 2. The plate is
+b thick (y in [-b/2, b/2]), the arms and the web are h deep.
+
+Checks:
+  joint     the material / temper is allowed for joint-round-clinch (OrigamiJointType row); the stack is within the
+            row's stack_mm range; the joining force is the input, else the row's upper bound (assumed, stated).
+  screw     axial stress plus the torsion of the thread friction while driving, von Mises (VDI 2230 R8, the same
+            check the merge press uses for its rods), against the ISO 898-1 class limit; Euler buckling of the free
+            length (gap + stroke) as a fixed-free column (K = 2, conservative).
+  torque    ISO 16047: T = F (0.159 P + 0.577 mu d2 + mu_tip D_tip / 2), the tip term at the swivel pad; the hand
+            force at the tommy bar = T / lever, against 200 N (D-plw-12); the machine route gets the torque.
+  frame     the throat section carries M = F e plus F direct: sigma = F e / Z + F / A <= yield; the opening at the
+            clinch axis by Castigliano (bending only): delta = 2 F e^3 / (3 E I) + F e^2 g / (E I) <= the opening
+            limit (a knob: it tilts the punch against the die). h is stepped up until both hold, or h_max is reached.
+  fatigue   every clinch is a load cycle. The frame passes only when an endurance value is held for its material
+            (enduranceLimitRatio x tensileStrength >= the peak stress, a pulsating 0 -> sigma cycle taken
+            conservatively as fully reversed). With no such row the check is unknown: the frame is not shown to
+            survive long-term use.
+  opening   g >= stack + punch + die heights + loading clearance (knobs: the tooling is bought, its size not held).
+Not covered (named): the punch and die design, the screw's thread wear (PV) over many cycles, the nut thread in the
+plate (tapped plate or welded nut), weld design if the C is fabricated rather than cut from one plate.
+"""
+import math
+
+from polariNoCode.analysis_calls import read_only
+
+from jig_generation.jig_generation_seed import CLINCH_CFRAME, CLINCH_CFRAME_VERSION
+from jig_generation.objects.jig._shared import VERDICTS, loads
+
+HAND_FORCE_LIMIT_N = 200.0      # D-plw-12, as material_origami
+
+
+def _g(r, k, d=''):
+    return r.get(k, d) if isinstance(r, dict) else getattr(r, k, d)
+
+
+def _num(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _knobs(manager):
+    for r in (((getattr(manager, 'objectTables', None) or {}).get('JigKnobSet') or {}).values() if manager else []):
+        if _g(r, 'name') == 'knobs:CLINCH-CFRAME@' + CLINCH_CFRAME_VERSION:
+            k = loads(_g(r, 'knobs_json', '{}'), {})
+            if k:
+                return dict(CLINCH_CFRAME, **k), 'live JigKnobSet row'
+    return dict(CLINCH_CFRAME), 'seed knob set'
+
+
+def _B(x0, x1, y0, y1, z0, z1):
+    return ([round(x0, 4), round(y0, 4), round(z0, 4)], [round(x1, 4), round(y1, 4), round(z1, 4)])
+
+
+def _worst(vs):
+    vs = list(vs)
+    return min(vs, key=VERDICTS.index) if vs else 'unknown'
+
+
+def cframe_section(F, throat, g, b, h, E):
+    """throat-section stress (MPa) and opening at the clinch axis (mm) of a solid-plate C, b x h, for force F (N)."""
+    e = throat + h / 2.0
+    A, Z, I = b * h, b * h * h / 6.0, b * h ** 3 / 12.0
+    sigma = F * e / Z + F / A
+    delta = 2.0 * F * e ** 3 / (3.0 * E * I) + F * e * e * g / (E * I)
+    return dict(e_mm=e, sigma_MPa=sigma, delta_mm=delta, I_mm4=I)
+
+
+@read_only
+def clinch_cframe(manager=None, material_key='', temper='', stack_mm=None, throat_mm=None, joining_force_kN=None,
+                  screw_thread='', screw_class='', frame_material='', lever_m=None):
+    from material_origami.custom.origami_checks import _material_entry, _rows as origami_rows
+    from mech.custom import fastening as fx
+    from mech.custom.assembly_geometry import sha
+    from mech.custom.assembly_jigs import _fuse, _rows
+    from mech.custom.beam_strategy_study import Ledger, read_friction, read_material
+    from mech.custom.fastener_classes import class_limit
+    from mech_screw.custom.screw_checks import thread_geometry
+    s, T = _num(stack_mm), _num(throat_mm)
+    if not material_key or not s or s <= 0 or not T or T <= 0:
+        return dict(ok=False, error='material_key, stack_mm and throat_mm are required (positive)')
+    k, k_src = _knobs(manager)
+    assumed = [n for n, v in (('joining_force_kN', joining_force_kN), ('screw_thread', screw_thread),
+                              ('screw_class', screw_class), ('frame_material', frame_material), ('lever_m', lever_m))
+               if v in (None, '')]
+    thread = screw_thread or k['screw_thread']
+    cls = screw_class or k['screw_class']
+    fmat = frame_material or k['frame_material']
+    smat = k['screw_material']
+    lev = _num(lever_m) or k['lever_m']
+    led = Ledger()
+    checks = {}
+    # the joint row
+    jt = next((r for r in origami_rows(manager, 'OrigamiJointType') if _g(r, 'name') == 'joint-round-clinch'), None)
+    if jt is None:
+        return dict(ok=False, error='no OrigamiJointType joint-round-clinch row')
+    rules = loads(_g(jt, 'geometry_rules_json', '{}'), {})
+    me = _material_entry(jt, material_key, temper)
+    s_lo, s_hi = (rules.get('stack_mm') or [None, None])[:2]
+    f_lo, f_hi = (rules.get('joining_force_kN') or [None, None])[:2]
+    Fk = _num(joining_force_kN)
+    if Fk is None:
+        Fk = f_hi
+    vs = ['passes' if me and me.get('allowed') else ('fails' if me else 'unknown')]
+    vs.append('unknown' if s_lo is None else ('passes' if s_lo <= s <= s_hi else 'fails'))
+    vs.append('unknown' if Fk is None or f_lo is None else ('passes' if f_lo <= Fk <= f_hi else 'needs-check'))
+    checks['joint'] = dict(verdict=_worst(vs), material=material_key, temper=temper,
+                           allowed=None if me is None else me.get('allowed'), why=(me or {}).get('why', '') if me else
+                           'material not listed for joint-round-clinch', stack_mm=s, stack_range_mm=[s_lo, s_hi],
+                           joining_force_kN=Fk, force_range_kN=[f_lo, f_hi], force_source=_g(jt, 'notes') or
+                           _g(jt, 'source'), force_assumed='joining_force_kN' in assumed,
+                           basis=_g(jt, 'basis_ref'))
+    if Fk is None:
+        return dict(ok=False, error='no joining force: give joining_force_kN (the joint row holds no range)')
+    F = Fk * 1000.0
+    # the screw
+    tg = thread_geometry(manager, 'thread:%sx%g' % (thread, k['screw_pitch_mm']) if 'x' not in thread else
+                         'thread:' + thread)
+    if not tg.get('ok'):
+        return dict(ok=False, error=tg.get('error'))
+    d, P, d3 = tg['d_mm'], tg['pitch_mm'], tg['minor_dia_mm']
+    led.read('screw thread', [d, P], 'mm', 'cited', tg['basis'])
+    lim = class_limit(str(cls), d)
+    mu_th = read_friction(manager, led, 'mu_thread', smat, smat, 'mu_kinetic') if manager else \
+        led.gap('mu_thread', 'no manager: no friction rows')
+    # the swivel tip bears on its own steel pad, not on the frame
+    mu_tip = read_friction(manager, led, 'mu_tip', smat, smat, 'mu_kinetic') if manager else \
+        led.gap('mu_tip', 'no manager: no friction rows')
+    E_s = read_material(manager, led, 'screw', smat, 'youngsModulus') if manager else led.gap('screw.E', 'no manager')
+    sc = dict(thread=tg['thread'], class_=cls, d_mm=d, pitch_mm=P)
+    if not lim.get('ok') or mu_th is None:
+        sc.update(verdict='unknown', missing=[x for x, v in (('class limit', lim.get('ok')), ('mu_thread', mu_th))
+                                              if not v])
+    else:
+        tt = fx.check_screw_tension_tightening(F, d / 1e3, P / 1e3, mu_th, lim['limit_pa'])
+        sc.update(verdict='passes' if tt['demand'] <= tt['capacity'] else 'fails',
+                  stress_MPa=round(tt['demand'] / 1e6, 1), limit_MPa=round(tt['capacity'] / 1e6, 1),
+                  formula=tt['formula'], note='compression while driving: same von Mises magnitude as tension')
+    g = k['gap_mm']
+    Lf = g + k['stroke_mm']
+    if E_s is None:
+        sc['buckling'] = dict(verdict='unknown', reason='no Young modulus for %s' % smat)
+    else:
+        Pcr = math.pi ** 2 * E_s * (math.pi * d3 ** 4 / 64.0) / (2.0 * Lf) ** 2
+        sc['buckling'] = dict(verdict='passes' if F <= Pcr else 'fails', critical_N=round(Pcr), free_length_mm=Lf,
+                              model='Euler, fixed at the nut, free at the punch (K = 2), minor diameter')
+        if sc['verdict'] != 'unknown':
+            sc['verdict'] = _worst([sc['verdict'], sc['buckling']['verdict']])
+    checks['screw'] = sc
+    # torque at the tommy bar
+    if mu_th is None or mu_tip is None:
+        checks['torque'] = dict(verdict='unknown', missing=[x for x, v in (('mu_thread', mu_th), ('mu_tip', mu_tip))
+                                                            if v is None])
+        Tq = None
+    else:
+        tq = fx.torque_from_preload(F, d / 1e3, P / 1e3, mu_th, mu_tip, k['tip_bearing_dia_mm'] / 1e3)
+        Tq = tq['value']
+        Fh = Tq / lev
+        checks['torque'] = dict(verdict='passes' if Fh <= HAND_FORCE_LIMIT_N else 'fails', torque_Nm=round(Tq, 1),
+                                hand_force_N=round(Fh, 1), lever_m=lev, limit_N=HAND_FORCE_LIMIT_N,
+                                formula=tq['formula'], tip_bearing_dia_mm=k['tip_bearing_dia_mm'])
+    # the frame: step h up until stress and opening hold
+    E_f = read_material(manager, led, 'frame', fmat, 'youngsModulus') if manager else led.gap('frame.E', 'no manager')
+    fy = read_material(manager, led, 'frame', fmat, 'yieldStrength') if manager else led.gap('frame.fy', 'no manager')
+    fu = read_material(manager, led, 'frame', fmat, 'tensileStrength', required=False) if manager else None
+    ler = read_material(manager, led, 'frame', fmat, 'enduranceLimitRatio', required=False) if manager else None
+    b = k['plate_t_mm']
+    h, sec = None, None
+    if E_f is not None and fy is not None:
+        hh = k['h_min_mm']
+        while hh <= k['h_max_mm'] + 1e-9:
+            sec = cframe_section(F, T, g, b, hh, E_f)
+            if sec['sigma_MPa'] <= fy and sec['delta_mm'] <= k['opening_max_mm']:
+                h = hh
+                break
+            hh += k['h_step_mm']
+    if E_f is None or fy is None:
+        checks['frame'] = dict(verdict='unknown', missing=[x for x, v in (('E', E_f), ('yield', fy)) if v is None])
+    else:
+        hd = h if h is not None else k['h_max_mm']
+        sec = cframe_section(F, T, g, b, hd, E_f)
+        checks['frame'] = dict(verdict='passes' if h is not None else 'fails', plate_t_mm=b, depth_mm=hd,
+                               throat_mm=T, gap_mm=g, e_mm=round(sec['e_mm'], 1), sigma_MPa=round(sec['sigma_MPa'], 1),
+                               yield_MPa=fy, opening_mm=round(sec['delta_mm'], 4), opening_max_mm=k['opening_max_mm'],
+                               reason='' if h is not None else 'no depth up to h_max holds both stress and opening',
+                               model='straight-beam throat section; opening by Castigliano, bending only')
+    if sec is None or fu is None or ler is None:
+        checks['fatigue'] = dict(verdict='unknown', reason='%s holds no %s: the frame is not shown to survive '
+                                 'repeated clinching (long-term limit)' % (fmat, 'enduranceLimitRatio'
+                                                                         if ler is None else 'tensileStrength'))
+    else:
+        Se = ler * fu
+        checks['fatigue'] = dict(verdict='passes' if sec['sigma_MPa'] <= Se else 'fails',
+                                 sigma_peak_MPa=round(sec['sigma_MPa'], 1), endurance_MPa=round(Se, 1),
+                                 model='peak stress against the endurance limit (conservative for a 0 -> sigma cycle)')
+    need = s + k['punch_h_mm'] + k['die_h_mm'] + k['load_clear_mm']
+    checks['opening'] = dict(verdict='passes' if g >= need else 'fails', gap_mm=g, needed_mm=need,
+                             note='punch and die heights are knobs (bought tooling, size not held)')
+    # geometry (stated even when a check fails: the depth tried last)
+    hd = h if h is not None else k['h_max_mm']
+    e = T + hd / 2.0
+    bo = k['boss_mm']
+    xw0, xw1 = e - hd / 2.0, e + hd / 2.0
+    frame = [_B(-bo, xw1, -b / 2, b / 2, -hd, 0), _B(xw0, xw1, -b / 2, b / 2, 0, g),
+             _B(-bo, xw1, -b / 2, b / 2, g, g + hd)]
+    holes = [dict(kind='cylinder', r=round(d / 2.0, 4), h=round(hd + 2, 4), origin=[0, 0, round(g - 1, 4)],
+                  axis=[0, 0, 1]),
+             dict(kind='cylinder', r=round(k['die_seat_dia_mm'] / 2.0, 4), h=round(k['die_seat_depth_mm'] + 1, 4),
+                  origin=[0, 0, round(-k['die_seat_depth_mm'], 4)], axis=[0, 0, 1])]
+    geo = dict(frame=frame, holes=holes, F=F, thread=tg['thread'])
+    hs = sha(dict(v=CLINCH_CFRAME_VERSION, k=k, geo=geo))[:12]
+    parts = dict(frame=dict(spec=dict(kind='cut', base=dict(kind='csg', rows=_rows('cc-frame-%s' % hs, frame),
+                                                           shape_ref='cc-frame-%s' % hs), tool=_fuse(holes)),
+                            quantity=1, material=fmat,
+                            bought='screw %s class %s with a swivel tip; round-clinch punch + die (bought tooling); '
+                                   'the screw thread is tapped in the upper arm' % (tg['thread'], cls)))
+    verdict = _worst(c['verdict'] for c in checks.values())
+    return dict(ok=True, design='jig:%s' % hs, strategy='jig:clinch-screw-cframe',
+                knob_set='knobs:CLINCH-CFRAME@' + CLINCH_CFRAME_VERSION, knob_source=k_src,
+                generator_version=CLINCH_CFRAME_VERSION, parts=parts, assumed_defaults=assumed,
+                design_json=dict(plate_t_mm=b, depth_mm=hd, throat_mm=T, gap_mm=g, boss_mm=bo,
+                                 frame_x_mm=[-bo, round(xw1, 2)], frame_z_mm=[-hd, g + hd]),
+                routes=dict(hand=dict(route='turn the screw with a tommy bar', torque_Nm=None if Tq is None else
+                                      round(Tq, 1), verdict=checks['torque']['verdict']),
+                            machine=dict(route='motor + reducer on the screw (not designed)',
+                                         torque_Nm=None if Tq is None else round(Tq, 1), force_N=F, verdict='unknown',
+                                         why='drive not designed; the torque and force are stated')),
+                checks=checks, verdict=verdict, grade=led.grade(), ledger=led.gaps(),
+                not_covered=['punch and die design (bought tooling)', 'screw thread wear over many cycles (PV)',
+                             'the tapped thread in the plate', 'welds, if the C is fabricated'])

@@ -51,7 +51,7 @@ ks = {k['name'] for k in T['JigKnobSet']}
 check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
 check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
                                                               if s['build_status'] in ('built', 'designed')))
-check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 8)
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 9)
 
 print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
 from mech.custom import assembly_jigs as aj
@@ -296,6 +296,43 @@ ts_ = [x for x in T['JigStrategy'] if x['name'] == 'jig:tab-locator'][0]
 check('strategy row designed with its generator and knob set', ts_['build_status'] == 'designed'
       and ts_['generator'].endswith('tab_locator:tab_locator') and ts_['knob_set_ref'] == 'knobs:TAB-LOCATOR@jgn-tab-1')
 
+print('== clinch C-frame (jgn-clinch-1) ==')
+from jig_generation.custom.clinch_cframe import cframe_section, clinch_cframe  # noqa: E402
+cc = clinch_cframe(CORE, 'al-5052', 'H32', 3, 100, joining_force_kN=25)
+check('designed, hash-named frame; joint allowed for 5052-H32, 3 mm stack within 1-6 mm',
+      cc.get('ok') and cc['design'].startswith('jig:') and set(cc['parts']) == {'frame'}
+      and cc['checks']['joint']['verdict'] == 'passes', cc.get('error'))
+# independent throat section: e = throat + h/2, sigma = F e / (b h^2 / 6) + F / (b h); opening (Castigliano)
+F_, b_, h_, g_, E_ = 25000.0, 25.0, cc['design_json']['depth_mm'], 60.0, 210000.0
+e_ = 100 + h_ / 2
+I_ = b_ * h_ ** 3 / 12
+sg_ = F_ * e_ / (b_ * h_ * h_ / 6) + F_ / (b_ * h_)
+dl_ = 2 * F_ * e_ ** 3 / (3 * E_ * I_) + F_ * e_ * e_ * g_ / (E_ * I_)
+fr_ = cc['checks']['frame']
+check('frame depth %g mm: sigma %.1f MPa, opening %.4f mm (hand-computed, E 210 GPa)' % (h_, sg_, dl_),
+      abs(fr_['sigma_MPa'] - sg_) < 0.1 and abs(fr_['opening_mm'] - dl_) < 1e-3, fr_)
+check('the depth is the smallest step holding the 0.1 mm opening', dl_ <= 0.1
+      and cframe_section(F_, 100, g_, b_, h_ - 5, E_)['delta_mm'] > 0.1)
+th_ = cc['checks']['torque']
+check('torque by ISO 16047 with the tip term, hand force = T / 0.3 m', th_.get('torque_Nm') and
+      abs(th_['hand_force_N'] - th_['torque_Nm'] / 0.3) < 0.2, th_)
+check('fatigue unknown: S235 holds no enduranceLimitRatio, so the frame is not passed',
+      cc['checks']['fatigue']['verdict'] == 'unknown' and cc['verdict'] != 'passes')
+c75 = clinch_cframe(CORE, 'al-5052', 'H32', 3, 100)
+check('no force given: the joint row upper bound (75 kN) is assumed and stated; M16 8.8 then fails',
+      c75['checks']['joint']['joining_force_kN'] == 75 and 'joining_force_kN' in c75['assumed_defaults']
+      and c75['checks']['screw']['verdict'] == 'fails')
+check('6061-T6 refused for clinching (cracks at the button)',
+      clinch_cframe(CORE, 'al-6061', 'T6', 3, 100, joining_force_kN=25)['checks']['joint']['verdict'] == 'fails')
+check('a 7 mm stack is outside the row range: fails',
+      clinch_cframe(CORE, 'al-5052', 'H32', 7, 100, joining_force_kN=25)['checks']['joint']['verdict'] == 'fails')
+check('a deep throat (400 mm) at 75 kN finds no depth up to 300 mm: frame fails, the reason is given',
+      clinch_cframe(CORE, 'al-5052', 'H32', 3, 400, joining_force_kN=75)['checks']['frame']['verdict'] == 'fails')
+check('missing throat refused', not clinch_cframe(CORE, 'al-5052', 'H32', 3, None)['ok'])
+cs_ = [x for x in T['JigStrategy'] if x['name'] == 'jig:clinch-screw-cframe'][0]
+check('strategy row designed with its generator and knob set', cs_['build_status'] == 'designed'
+      and cs_['generator'].endswith('clinch_cframe:clinch_cframe'))
+
 print('== FreeCAD solids ==')
 from mech.custom.assembly_geometry import Worker, freecad_available
 ok, why = freecad_available()
@@ -316,6 +353,8 @@ else:
                 ev = _spec_volume(pv['spec'])
                 check('support %s / %s: valid, volume %.0f mm3 = the analytic volume the mass uses' % (kd, part, ev),
                       s_['valid'] and abs(s_['volume_mm3'] - ev) < 1.0, (s_, ev))
+        s_ = w('spec_solid', spec=cc['parts']['frame']['spec'])
+        check('clinch C-frame: one valid solid', s_['valid'] and s_['solids'] == 1, s_)
         for part, pv in tl_['parts'].items():
             s_ = w('spec_solid', spec=pv['spec'])
             check('tab locator / %s: one valid solid' % part, s_['valid'] and s_['solids'] == 1, s_)
