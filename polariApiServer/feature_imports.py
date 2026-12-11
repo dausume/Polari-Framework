@@ -776,6 +776,9 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         # every mech seed (catalog, materials, assemblies, motion, analyses, visualization) as the triples seed_pairs applies
         ('mech.mech_motion_seed', ('MECH_SEED_PAIRS',)),
+        # part-success requirements (2026-12-10, Codex's contract as rows): requirement + result rows, read-only check;
+        # rows ride MECH_SEED_PAIRS (mech_motion_seed)
+        ('mech.mech_part_requirements_basis', ('MechPartRequirement', 'MechPartRequirementResult')),
         # display and recording (econ, 2026-11-22): the Render* rows and /display/mech-rendering
         ('mech.mech_visualization_basis', (
             'RenderModeDefinition', 'RenderBenchmark', 'RenderSourceModel', 'RenderPartOverride', 'RenderControl',

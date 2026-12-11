@@ -1,0 +1,74 @@
+[
+  {
+    "id": "current-air",
+    "hotspot_at_original_duty_C": 186.7361327810833,
+    "screening_target_C": 40.0,
+    "duty_at_target": 0.0157706409227103,
+    "hot_current_at_target_A": 0.856601021718069,
+    "average_power_at_target_W": 0.16210976553050918,
+    "shell_conductivity_W_mK": null,
+    "shell_property_basis": "unchanged PLA shell thermal layers",
+    "gap_property_basis": "unchanged air",
+    "qualification": "unknown: conductivity sensitivity only; no ceramic manufacturing or lifetime proof"
+  },
+  {
+    "id": "case-potting",
+    "hotspot_at_original_duty_C": 170.7792834820159,
+    "screening_target_C": 40.0,
+    "duty_at_target": 0.018208836670964956,
+    "hot_current_at_target_A": 0.8579939767251841,
+    "average_power_at_target_W": 0.187476866242327,
+    "shell_conductivity_W_mK": null,
+    "shell_property_basis": "unchanged PLA shell thermal layers",
+    "gap_property_basis": "MG Chemicals, 832C Translucent Epoxy Encapsulating and Potting Compound TDS, Ver. 4.2, 20 February 2026 (https://mgchemicals.com/downloads/tds/tds-832c-2parts.pdf, read 2026-12-06)",
+    "qualification": "unknown: conductivity sensitivity only; no ceramic manufacturing or lifetime proof"
+  },
+  {
+    "id": "all-gap-potting",
+    "hotspot_at_original_duty_C": 132.01100238237956,
+    "screening_target_C": 40.0,
+    "duty_at_target": 0.026595304952934384,
+    "hot_current_at_target_A": 0.858663306039572,
+    "average_power_at_target_W": 0.2740369497122069,
+    "shell_conductivity_W_mK": null,
+    "shell_property_basis": "unchanged PLA shell thermal layers",
+    "gap_property_basis": "MG Chemicals, 832C Translucent Epoxy Encapsulating and Potting Compound TDS, Ver. 4.2, 20 February 2026 (https://mgchemicals.com/downloads/tds/tds-832c-2parts.pdf, read 2026-12-06)",
+    "qualification": "unknown: conductivity sensitivity only; no ceramic manufacturing or lifetime proof"
+  },
+  {
+    "id": "geopolymer-shells-low-k",
+    "hotspot_at_original_duty_C": 123.58650930653829,
+    "screening_target_C": 40.0,
+    "duty_at_target": 0.02927170554175973,
+    "hot_current_at_target_A": 0.8587068355387092,
+    "average_power_at_target_W": 0.3016297636390247,
+    "shell_conductivity_W_mK": 0.8,
+    "shell_property_basis": "Literature-typical for metakaolin geopolymer paste; fly-ash/slag variants differ. Partial until Dustin's own mixes are measured.",
+    "gap_property_basis": "MG Chemicals, 832C Translucent Epoxy Encapsulating and Potting Compound TDS, Ver. 4.2, 20 February 2026 (https://mgchemicals.com/downloads/tds/tds-832c-2parts.pdf, read 2026-12-06)",
+    "qualification": "unknown: conductivity sensitivity only; no ceramic manufacturing or lifetime proof"
+  },
+  {
+    "id": "geopolymer-shells-high-k",
+    "hotspot_at_original_duty_C": 123.08154877539869,
+    "screening_target_C": 40.0,
+    "duty_at_target": 0.02944651641882956,
+    "hot_current_at_target_A": 0.858709778314871,
+    "average_power_at_target_W": 0.30343213903390015,
+    "shell_conductivity_W_mK": 1.0,
+    "shell_property_basis": "Literature-typical for metakaolin geopolymer paste; fly-ash/slag variants differ. Partial until Dustin's own mixes are measured.",
+    "gap_property_basis": "MG Chemicals, 832C Translucent Epoxy Encapsulating and Potting Compound TDS, Ver. 4.2, 20 February 2026 (https://mgchemicals.com/downloads/tds/tds-832c-2parts.pdf, read 2026-12-06)",
+    "qualification": "unknown: conductivity sensitivity only; no ceramic manufacturing or lifetime proof"
+  },
+  {
+    "id": "dense-alumina-shells",
+    "hotspot_at_original_duty_C": 121.11946209540571,
+    "screening_target_C": 40.0,
+    "duty_at_target": 0.030142888193950057,
+    "hot_current_at_target_A": 0.8587216177337401,
+    "average_power_at_target_W": 0.3106121965569126,
+    "shell_conductivity_W_mK": 30.0,
+    "shell_property_basis": "Dense ~99.5% alumina, literature-typical; porosity/purity move everything.",
+    "gap_property_basis": "MG Chemicals, 832C Translucent Epoxy Encapsulating and Potting Compound TDS, Ver. 4.2, 20 February 2026 (https://mgchemicals.com/downloads/tds/tds-832c-2parts.pdf, read 2026-12-06)",
+    "qualification": "unknown: conductivity sensitivity only; no ceramic manufacturing or lifetime proof"
+  }
+]

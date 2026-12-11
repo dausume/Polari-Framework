@@ -92,3 +92,11 @@ freetype/*.tar.gz
 !modules/mech/custom/reference/*.json
 # Source-pinned analytic recipes are generator inputs, not generated CAD output.
 !modules/mech/custom/families/profile_recipes/*.json
+
+# Repository-owned localizable-material research and computed comparison fixtures.
+!materialsScience/data/
+materialsScience/data/*
+!materialsScience/data/localizable_materials.json
+!materialsScience/data/solenoid_material_comparison.json
+!materialsScience/data/solenoid_thermal_alternatives.json
+!materialsScience/data/solenoid_cooler_candidate.json

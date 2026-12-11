@@ -129,7 +129,9 @@
    "objects/visualization/RenderResourceBudget",
    "objects/visualization/RenderSession",
    "objects/visualization/RenderSourceModel",
-   "objects/mech_motor_mount/_shared"
+   "objects/mech_motor_mount/_shared",
+   "objects/part_requirement/MechPartRequirement",
+   "objects/part_requirement/MechPartRequirementResult"
   ],
   "basis": [
    "mech_access_basis",
@@ -765,7 +767,9 @@
   "RenderSession",
   "RenderSourceModel",
   "RenderingMaterial",
-  "ToolAccess"
+  "ToolAccess",
+  "MechPartRequirement",
+  "MechPartRequirementResult"
  ],
  "imports": [
   [
@@ -1081,6 +1085,13 @@
    [
     "MechMotorMountStandard"
    ]
+  ],
+  [
+   "mech.mech_part_requirements_basis",
+   [
+    "MechPartRequirement",
+    "MechPartRequirementResult"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
@@ -1097,6 +1108,7 @@
  "initialData": false,
  "selftests": [
   "mech_catalog_selftest",
+  "mech_part_requirements_selftest",
   "mech_material_selftest",
   "mech_assembly_selftest",
   "mech_motion_selftest",

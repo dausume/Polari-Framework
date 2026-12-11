@@ -1,0 +1,623 @@
+{
+  "schema": "polari.localizable-material-research.v1",
+  "mission": "Localizable Anywhere",
+  "abundance_basis": "Earth crust elemental abundance, not one user locality; does not assert geographic uniformity or ore availability",
+  "abundance_reference": "https://stem-tools.jlab.org/glossary/abund_ele",
+  "ranking_axes": [
+    "crust abundance of every required element",
+    "mineral/ore concentration and distribution",
+    "purity and process gates",
+    "energy/water/reagent demand",
+    "equipment and tooling supply",
+    "open design completeness and maturity",
+    "cost per qualified part including yield and test",
+    "part performance and service life",
+    "recovery and end-of-life route"
+  ],
+  "cost_model": "(feedstock + energy + water + reagents + tooling amortization + labor + QA + waste treatment - recovery credit) / accepted parts; keep throughput and yield explicit",
+  "cost_reference": "modules/supplychain/magnetic_sourcing_seed.py: historical 2026-07 prices, not current quotations",
+  "candidates": [
+    {
+      "id": "low-carbon-iron-steel",
+      "elements": [
+        "Fe",
+        "C"
+      ],
+      "part_roles": [
+        "pole",
+        "plunger",
+        "housing",
+        "mount"
+      ],
+      "tech_node_refs": [
+        "manufacturing-tools/steelmaking-furnace",
+        "electronics/electromagnetic-systems",
+        "electric-motors/solenoid-actuator"
+      ],
+      "existing_reference": "materialsScience/material_notes_seed.py; current core is bound per run",
+      "route_candidates": [
+        {
+          "origin": "raw",
+          "outline": "Assayed iron oxide feed -> reduction -> refining/carbon control -> stock -> machining/heat treatment",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "recycled",
+          "outline": "Known-grade ferrous scrap -> sort/assay -> direct reuse preferred, or remelt/refine -> qualify",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "commercial-feedstock",
+          "outline": "Known low-carbon bar/sheet -> machine -> qualify magnetic and mechanical state",
+          "status": "candidate, not demonstrated"
+        }
+      ],
+      "process_gates": [
+        "Reduction is distinct from remelting",
+        "Carbon, Si, P, S and residual alloy control",
+        "Atmosphere, refractory chemistry, machining stress/anneal"
+      ],
+      "qualification_tests": [
+        "B-H and release force",
+        "Hardness/strength",
+        "Wear and dimensional stability"
+      ],
+      "ose_reference_urls": [
+        "https://wiki.opensourceecology.org/wiki/Induction_Furnace",
+        "https://wiki.opensourceecology.org/wiki/Press_Forge",
+        "https://wiki.opensourceecology.org/wiki/Metal_Refining"
+      ],
+      "performance_status": "unqualified",
+      "affordability_status": "not costed",
+      "price_per_qualified_part": null,
+      "open_route_status": "unverified; audit exact design, licence, BOM and consumables",
+      "end_of_life_status": "route-specific assessment required",
+      "basis": "engineering shortlist using existing project references, not a production recipe"
+    },
+    {
+      "id": "electrical-steel-laminations",
+      "elements": [
+        "Fe",
+        "Si"
+      ],
+      "part_roles": [
+        "return-path",
+        "pole candidate"
+      ],
+      "tech_node_refs": [
+        "electronics/electromagnetic-systems",
+        "manufacturing-tools/steelmaking-furnace"
+      ],
+      "existing_reference": "materialsScience/electrical_steel_laminations.py; material_notes_seed.py electrical-steel",
+      "route_candidates": [
+        {
+          "origin": "raw",
+          "outline": "Iron and silicon refining -> alloy -> controlled rolling/annealing -> electrical lamination insulation",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "recycled",
+          "outline": "Reclaimed transformer/motor laminations -> identify grade/orientation -> preserve insulation -> cut/stack/qualify",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "commercial-feedstock",
+          "outline": "Certified electrical steel laminations -> orient and assemble to flux path",
+          "status": "candidate, not demonstrated"
+        }
+      ],
+      "process_gates": [
+        "Roll bending is not precision thickness reduction",
+        "Texture and interlaminar insulation",
+        "Geometry redesign for flux direction"
+      ],
+      "qualification_tests": [
+        "Core loss at actual pulse spectrum",
+        "B-H and stack factor",
+        "Insulation between laminations"
+      ],
+      "ose_reference_urls": [
+        "https://wiki.opensourceecology.org/wiki/Metal_Roller",
+        "https://wiki.opensourceecology.org/wiki/Induction_Furnace"
+      ],
+      "performance_status": "unqualified",
+      "affordability_status": "not costed",
+      "price_per_qualified_part": null,
+      "open_route_status": "unverified; audit exact design, licence, BOM and consumables",
+      "end_of_life_status": "route-specific assessment required",
+      "basis": "engineering shortlist using existing project references, not a production recipe"
+    },
+    {
+      "id": "iron-mineral-composites",
+      "elements": [
+        "Fe",
+        "O",
+        "Si",
+        "Al",
+        "Na",
+        "K"
+      ],
+      "part_roles": [
+        "cast magnetic core research"
+      ],
+      "tech_node_refs": [
+        "electronics/electromagnetic-systems",
+        "materials-science/geopolymer",
+        "raw-supply-chain/geopolymer-composite-supply"
+      ],
+      "existing_reference": "material_feedstocks_seed.py magnetite@powder; material_process_seed.py geopolymer-ferrite; supplychain/magnetic_sourcing_seed.py",
+      "route_candidates": [
+        {
+          "origin": "raw",
+          "outline": "Assayed iron oxide mineral -> beneficiation/classification -> binder formulation -> cast/cure",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "recycled",
+          "outline": "Recover identified ferrite or iron powder -> contamination/phase qualification -> formulate",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "commercial-feedstock",
+          "outline": "Bought magnetite or iron powder + qualified binder -> cast test coupons",
+          "status": "candidate, not demonstrated"
+        }
+      ],
+      "process_gates": [
+        "Magnetite ferrimagnetic; metallic iron ferromagnetic: separate formulations",
+        "Binder air gaps reduce effective permeability",
+        "Moisture, shrinkage and binder chemistry"
+      ],
+      "qualification_tests": [
+        "Own-cast B-H, coercivity and force",
+        "Humidity insulation and strength",
+        "Thermal cycles"
+      ],
+      "ose_reference_urls": [
+        "https://wiki.opensourceecology.org/wiki/Metal_Refining"
+      ],
+      "performance_status": "unqualified",
+      "affordability_status": "not costed",
+      "price_per_qualified_part": null,
+      "open_route_status": "unverified; audit exact design, licence, BOM and consumables",
+      "end_of_life_status": "route-specific assessment required",
+      "basis": "engineering shortlist using existing project references, not a production recipe"
+    },
+    {
+      "id": "soft-ferrite-ceramic",
+      "elements": [
+        "Fe",
+        "O",
+        "Mn",
+        "Zn",
+        "Ni"
+      ],
+      "part_roles": [
+        "core alternative research"
+      ],
+      "tech_node_refs": [
+        "electronics/electromagnetic-systems",
+        "materials-science/ceramics",
+        "manufacturing-tools/refractory-furnace"
+      ],
+      "existing_reference": "material_feedstocks_seed.py mnzn-ferrite and nizn-ferrite; do not alias these together",
+      "route_candidates": [
+        {
+          "origin": "raw",
+          "outline": "Separate MnZn or NiZn oxide route -> purification -> controlled ceramic processing",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "recycled",
+          "outline": "Identified recovered soft ferrite -> reuse intact or reprocess and requalify",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "commercial-feedstock",
+          "outline": "Commercial characterized core benchmark, then oxide-powder development",
+          "status": "candidate, not demonstrated"
+        }
+      ],
+      "process_gates": [
+        "MnZn and NiZn are alternatives, not one all-element formula",
+        "Phase/atmosphere/porosity control",
+        "Ni/Zn supply is a dependency despite abundant Fe",
+        "Hard Sr hexaferrite belongs to permanent magnets, not automatic soft-core replacement"
+      ],
+      "qualification_tests": [
+        "B-H(T), losses, release force",
+        "Brittle fracture/impact",
+        "Compare with steel at same stroke and power"
+      ],
+      "ose_reference_urls": [
+        "https://wiki.opensourceecology.org/wiki/Metal_Refining"
+      ],
+      "performance_status": "unqualified",
+      "affordability_status": "not costed",
+      "price_per_qualified_part": null,
+      "open_route_status": "unverified; audit exact design, licence, BOM and consumables",
+      "end_of_life_status": "route-specific assessment required",
+      "basis": "engineering shortlist using existing project references, not a production recipe"
+    },
+    {
+      "id": "aluminosilicate-ceramic",
+      "elements": [
+        "Si",
+        "Al",
+        "O",
+        "Na",
+        "K",
+        "Ca",
+        "Mg"
+      ],
+      "part_roles": [
+        "spool",
+        "insulation",
+        "guide candidate"
+      ],
+      "tech_node_refs": [
+        "materials-science/ceramics",
+        "manufacturing-tools/earthenware-kiln",
+        "manufacturing-tools/firebrick-furnace"
+      ],
+      "existing_reference": "modules/pspp/ceramics_ladder_basis.py; standard_materials_seed.py alumina-ceramic as benchmark, not equivalent clay",
+      "route_candidates": [
+        {
+          "origin": "raw",
+          "outline": "Characterized clay/minerals -> prepare/form -> controlled drying/firing -> finish",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "recycled",
+          "outline": "Sorted clean ceramic scrap as grog/filler -> new body formulation -> qualify",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "commercial-feedstock",
+          "outline": "Known ceramic body/powders -> coupons -> spool prototype",
+          "status": "candidate, not demonstrated"
+        }
+      ],
+      "process_gates": [
+        "Shrinkage and warpage",
+        "Porosity/moisture and ionic conductivity",
+        "Brittleness and abrasive wire-contact edges",
+        "Local clay is not guaranteed technical ceramic"
+      ],
+      "qualification_tests": [
+        "Hot/humid dielectric strength",
+        "Thermal shock and flexural strength",
+        "Enamel abrasion and dimensional fit"
+      ],
+      "ose_reference_urls": [],
+      "performance_status": "unqualified",
+      "affordability_status": "not costed",
+      "price_per_qualified_part": null,
+      "open_route_status": "unverified; audit exact design, licence, BOM and consumables",
+      "end_of_life_status": "route-specific assessment required",
+      "basis": "engineering shortlist using existing project references, not a production recipe"
+    },
+    {
+      "id": "geopolymer-silica-insulation",
+      "elements": [
+        "Si",
+        "Al",
+        "O",
+        "Na",
+        "K"
+      ],
+      "part_roles": [
+        "spool support research",
+        "inorganic binder research"
+      ],
+      "tech_node_refs": [
+        "materials-science/geopolymer",
+        "raw-supply-chain/geopolymer-composite-supply",
+        "manufacturing-tools/geopolymer-oven"
+      ],
+      "existing_reference": "standard_materials_seed.py geopolymer and sol-gel-silica; material_process_seed.py",
+      "route_candidates": [
+        {
+          "origin": "raw",
+          "outline": "Characterized aluminosilicate + locally producible activator route -> formulation/cure/dry",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "recycled",
+          "outline": "Qualified mineral waste -> assay/reactivity assessment -> formulation",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "commercial-feedstock",
+          "outline": "Metakaolin/known silicate feedstock -> formulation coupons",
+          "status": "candidate, not demonstrated"
+        }
+      ],
+      "process_gates": [
+        "Activator supply and curing are real dependencies",
+        "Mobile ions and moisture can defeat insulation",
+        "Do not inherit dense silica dielectric or thermal properties"
+      ],
+      "qualification_tests": [
+        "Water uptake/leaching",
+        "Dielectric strength at humidity",
+        "Creep, shrinkage and thermal cycles"
+      ],
+      "ose_reference_urls": [],
+      "performance_status": "unqualified",
+      "affordability_status": "not costed",
+      "price_per_qualified_part": null,
+      "open_route_status": "unverified; audit exact design, licence, BOM and consumables",
+      "end_of_life_status": "route-specific assessment required",
+      "basis": "engineering shortlist using existing project references, not a production recipe"
+    },
+    {
+      "id": "aluminium-stock-and-conductor",
+      "elements": [
+        "Al"
+      ],
+      "part_roles": [
+        "mount",
+        "carrier",
+        "winding redesign"
+      ],
+      "tech_node_refs": [
+        "materials-science/aluminum",
+        "electric-motors/solenoid-actuator"
+      ],
+      "existing_reference": "material_feedstocks_seed.py aluminium@foil; modules/techtree/custom/wire_ladder.py",
+      "route_candidates": [
+        {
+          "origin": "raw",
+          "outline": "Al-bearing mineral -> alumina purification -> electrochemical metal production -> alloy/conductor processing",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "recycled",
+          "outline": "Sort known alloy scrap -> direct reuse or remelt/cast -> qualify; conductor purity is separate",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "commercial-feedstock",
+          "outline": "Certified plate/bar for mount; qualified insulated conductor for winding trials",
+          "status": "candidate, not demonstrated"
+        }
+      ],
+      "process_gates": [
+        "Crust abundance does not remove extraction/power/electrolyte gates",
+        "Clay extraction is research, not proven OSE machine",
+        "Conductor area/coil pack and terminals must be redesigned",
+        "Casting alloy cannot inherit conductor-grade properties"
+      ],
+      "qualification_tests": [
+        "Mount strength/thermal flux effects",
+        "Winding resistance and hotspot",
+        "Termination resistance/creep and insulation"
+      ],
+      "ose_reference_urls": [
+        "https://wiki.opensourceecology.org/wiki/Aluminum_Extractor",
+        "https://wiki.opensourceecology.org/wiki/Induction_Furnace",
+        "https://wiki.opensourceecology.org/wiki/Rod_and_Wire_Mill"
+      ],
+      "performance_status": "unqualified",
+      "affordability_status": "not costed",
+      "price_per_qualified_part": null,
+      "open_route_status": "unverified; audit exact design, licence, BOM and consumables",
+      "end_of_life_status": "route-specific assessment required",
+      "basis": "engineering shortlist using existing project references, not a production recipe"
+    },
+    {
+      "id": "copper-reference-and-recycling",
+      "elements": [
+        "Cu"
+      ],
+      "part_roles": [
+        "winding benchmark",
+        "liner alloy input"
+      ],
+      "tech_node_refs": [
+        "electric-motors/solenoid-actuator",
+        "electronics/electromagnetic-systems"
+      ],
+      "existing_reference": "material_feedstocks_seed.py copper@magnet-wire; modules/techtree/custom/wire_ladder.py W1/W2",
+      "route_candidates": [
+        {
+          "origin": "raw",
+          "outline": "Assayed ore -> ore-specific extraction/refining -> conductor rod -> draw/anneal -> insulate/qualify",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "recycled",
+          "outline": "Sorted conductor scrap -> reuse if qualified, otherwise refine -> redraw -> enamel/qualify",
+          "status": "candidate, not demonstrated"
+        },
+        {
+          "origin": "commercial-feedstock",
+          "outline": "Purchased specified magnet wire establishes current performance baseline",
+          "status": "candidate, not demonstrated"
+        }
+      ],
+      "process_gates": [
+        "Lower crust abundance retained explicitly, not excluded from reference set",
+        "Dies, anneal, coating/cure and QC are separate gates",
+        "Recycled origin is not electrical purity certification"
+      ],
+      "qualification_tests": [
+        "Resistivity/diameter",
+        "Enamel pinholes and bend test",
+        "Thermal endurance"
+      ],
+      "ose_reference_urls": [
+        "https://wiki.opensourceecology.org/wiki/Rod_and_Wire_Mill",
+        "https://wiki.opensourceecology.org/wiki/Induction_Furnace"
+      ],
+      "performance_status": "unqualified",
+      "affordability_status": "not costed",
+      "price_per_qualified_part": null,
+      "open_route_status": "unverified; audit exact design, licence, BOM and consumables",
+      "end_of_life_status": "route-specific assessment required",
+      "basis": "engineering shortlist using existing project references, not a production recipe"
+    }
+  ],
+  "tech_nodes": {
+    "electric-motors/solenoid-actuator": {
+      "name": "electric-motors/solenoid-actuator",
+      "tree_name": "electric-motors",
+      "title": "Solenoid (linear electromagnetic actuator)",
+      "description": "A wound coil pulling a ferromagnetic plunger: the simplest electromagnetic actuator (latches, valves, impulse drives). Generated designs: latch-12v-6mm (r2 + FDM variants) and demo-24v-40mm in materialsScience.solenoid_geometry (code, not yet rows); multiphysics runs show the latch r2 works and the demo fails hot. Sample use: the impulse clock (not a node). Shell.",
+      "depends_on_json": "[]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"electronics\", \"node\": \"electronics/electromagnetic-systems\", \"relation\": \"theory\"}]",
+      "data_dependencies_json": "[]",
+      "notes": ""
+    },
+    "electronics/electromagnetic-systems": {
+      "name": "electronics/electromagnetic-systems",
+      "tree_name": "electronics",
+      "title": "Electromagnetic systems",
+      "description": "Ferrite/magnetics + electromagnetic hardware, filled by the mag arc: cast magnetic composites (msci ferrite ladder, mu ~1.7-2.5) -> reluctance circuits + slot-matrix selective mortar -> the M0-M3 motor ladder (Lavet clock control case; dual-stator axial flux = the \u00a72d end goal). ESCALATION = cast (T0) -> lapped (T1) -> fired-to-ceramic (Table 8.8, the mu rung) -> sintered hexaferrite (cone 8-10). Hard magnets from POTTERY CHEMICALS (\u00a71b): the pigment-channel Fe2O3 hunt closed 2026-07-30 at 2.34/kg \u2014 feed ~2.9/kg. Named data gaps ride data_deps: measured B-H curves for OUR casts (the inductance/hall QA rows are how they get measured).",
+      "depends_on_json": "[\"electronics/ceramics-composites\"]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[]",
+      "data_dependencies_json": "[\"bh-curve-geopolymer-ferrite-cast\", \"bh-curve-sintered-hexaferrite-own\"]",
+      "notes": ""
+    },
+    "manufacturing-tools/earthenware-kiln": {
+      "name": "manufacturing-tools/earthenware-kiln",
+      "tree_name": "manufacturing-tools",
+      "title": "Earthenware / wood kiln",
+      "description": "~1050 C wood/charcoal kiln, walls built GREEN from fireclay and hardened in use. Fires earthenware; starts the refractory brick.",
+      "depends_on_json": "[\"manufacturing-tools/geopolymer-oven\"]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"materials-science\", \"node\": \"materials-science/ceramics\", \"relation\": \"produces\"}]",
+      "data_dependencies_json": "[]",
+      "notes": ""
+    },
+    "manufacturing-tools/firebrick-furnace": {
+      "name": "manufacturing-tools/firebrick-furnace",
+      "tree_name": "manufacturing-tools",
+      "title": "Firebrick furnace (forced air)",
+      "description": "~1350 C forced-air furnace lined with fireclay firebrick. Fires stoneware + cordierite; begins mullite. Also the temperature (not the gate) for CNT CVD.",
+      "depends_on_json": "[\"manufacturing-tools/earthenware-kiln\"]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"materials-science\", \"node\": \"materials-science/ceramics\", \"relation\": \"produces\"}]",
+      "data_dependencies_json": "[]",
+      "notes": ""
+    },
+    "manufacturing-tools/geopolymer-oven": {
+      "name": "manufacturing-tools/geopolymer-oven",
+      "tree_name": "manufacturing-tools",
+      "title": "Geopolymer oven",
+      "description": "The ladder START: an ambient-cured geopolymer body fired by a wood/biomass fire \u2014 no prior kiln needed. Reaches ~700 C: dry + bisque.",
+      "depends_on_json": "[]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"materials-science\", \"node\": \"materials-science/geopolymer\", \"relation\": \"built-from\"}]",
+      "data_dependencies_json": "[]",
+      "notes": ""
+    },
+    "manufacturing-tools/refractory-furnace": {
+      "name": "manufacturing-tools/refractory-furnace",
+      "tree_name": "manufacturing-tools",
+      "title": "High-refractory furnace",
+      "description": "~1700 C, lined with mullite/alumina (local) or forsterite (olivine). Makes high refractories + sustains consistent high temperature.",
+      "depends_on_json": "[\"manufacturing-tools/firebrick-furnace\"]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"materials-science\", \"node\": \"materials-science/ceramics\", \"relation\": \"produces\"}, {\"tree\": \"simulation-methods\", \"node\": \"simulation-methods/multi-scale\", \"relation\": \"modeled-by\"}]",
+      "data_dependencies_json": "[\"alumina-densification-master-curve\"]",
+      "notes": ""
+    },
+    "manufacturing-tools/steelmaking-furnace": {
+      "name": "manufacturing-tools/steelmaking-furnace",
+      "tree_name": "manufacturing-tools",
+      "title": "Steelmaking furnace (basic lining)",
+      "description": "LINING-CHEMISTRY-gated (not hotter): a BASIC refractory \u2014 LOCAL dolomitic (carbon-positive) or NON-LOCAL olivine forsterite (carbon-negative) \u2014 survives basic steel slags. Unlocks bio-galvanized steel.",
+      "depends_on_json": "[\"manufacturing-tools/refractory-furnace\"]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"materials-science\", \"node\": \"materials-science/galvanized-bio-steel\", \"relation\": \"enables\"}, {\"tree\": \"materials-science\", \"node\": \"materials-science/ceramics\", \"relation\": \"built-from\"}]",
+      "data_dependencies_json": "[\"olivine-carbonation-sequestration\"]",
+      "notes": ""
+    },
+    "materials-science/aluminum": {
+      "name": "materials-science/aluminum",
+      "tree_name": "materials-science",
+      "title": "Aluminum",
+      "description": "fcc metal \u2014 crystal seed + phonons/elastic LIVE (ssp). BLCNC heat-calibration voxels use it.",
+      "depends_on_json": "[\"materials-science/discrete\"]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"electronics\", \"node\": \"electronics/blcnc-p4-hardware\", \"relation\": \"consumed-by\"}]",
+      "data_dependencies_json": "[]",
+      "notes": ""
+    },
+    "materials-science/ceramics": {
+      "name": "materials-science/ceramics",
+      "tree_name": "materials-science",
+      "title": "Ceramics",
+      "description": "Green body -> debind -> sinter. Sintering engine BUILT (mtt-2 Part B): analytic Master Sintering Curve \u2014 work-of-sintering integral \u0398 over a firing schedule + mean-field grain growth, writing grain/pore/relative-density onto L2 structure rows. HONEST SPLIT: \u0398 is pure math; \u03c1(\u0398) and the grain kinetics are CALIBRATION DATA and refuse until a real densification master curve is digitized (see data gaps). The fired crystalline phase is a discrete crystal seed.",
+      "depends_on_json": "[\"materials-science/statistical\"]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"electronics\", \"node\": \"electronics/ceramics-composites\", \"relation\": \"consumed-by\"}, {\"tree\": \"raw-supply-chain\", \"node\": \"raw-supply-chain/geopolymer-composite-supply\", \"relation\": \"related-to\"}]",
+      "data_dependencies_json": "[\"alumina-densification-master-curve\", \"silica-xerogel-shrinkage-vs-temperature\", \"olivine-carbonation-sequestration\"]",
+      "notes": ""
+    },
+    "materials-science/geopolymer": {
+      "name": "materials-science/geopolymer",
+      "tree_name": "materials-science",
+      "title": "Geopolymer",
+      "description": "Alkali-activated aluminosilicate \u2014 FULL pspp stack + gsp groups/sampler/Debye halo built (GEOPOLYMER_STRUCTURE_SAMPLING_PLAN). The carbon-negative layer starts here.",
+      "depends_on_json": "[\"materials-science/statistical\"]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[{\"tree\": \"electronics\", \"node\": \"electronics/ceramics-composites\", \"relation\": \"consumed-by\"}, {\"tree\": \"raw-supply-chain\", \"node\": \"raw-supply-chain/geopolymer-composite-supply\", \"relation\": \"supplied-by\"}]",
+      "data_dependencies_json": "[]",
+      "notes": ""
+    },
+    "raw-supply-chain/geopolymer-composite-supply": {
+      "name": "raw-supply-chain/geopolymer-composite-supply",
+      "tree_name": "raw-supply-chain",
+      "title": "Geopolymer composite supply",
+      "description": "Geopolymer composites as a critical raw material (msci ceramics/geopolymer family carries the theory). Shell.",
+      "depends_on_json": "[]",
+      "layout_hints_json": "{}",
+      "cross_refs_json": "[]",
+      "data_dependencies_json": "[]",
+      "notes": ""
+    }
+  },
+  "note": "Tree membership is a reference, never proof of owned/available/working equipment. Candidate composition lists are families, not stoichiometric recipes.",
+  "element_abundance": {
+    "Si": {
+      "mass_percent": 28.2,
+      "reservoir": "Earth crust",
+      "source_url": "https://stem-tools.jlab.org/glossary/abund_ele",
+      "retrieved_at": "2026-12-09",
+      "basis": "reference estimate; not ore grade or uniform distribution"
+    },
+    "Al": {
+      "mass_percent": 8.23,
+      "reservoir": "Earth crust",
+      "source_url": "https://stem-tools.jlab.org/glossary/abund_ele",
+      "retrieved_at": "2026-12-09",
+      "basis": "reference estimate; not ore grade or uniform distribution"
+    },
+    "Fe": {
+      "mass_percent": 5.63,
+      "reservoir": "Earth crust",
+      "source_url": "https://stem-tools.jlab.org/glossary/abund_ele",
+      "retrieved_at": "2026-12-09",
+      "basis": "reference estimate; not ore grade or uniform distribution"
+    },
+    "Mg": {
+      "mass_percent": 2.33,
+      "reservoir": "Earth crust",
+      "source_url": "https://stem-tools.jlab.org/glossary/abund_ele",
+      "retrieved_at": "2026-12-09",
+      "basis": "reference estimate; not ore grade or uniform distribution"
+    },
+    "Ti": {
+      "mass_percent": 0.565,
+      "reservoir": "Earth crust",
+      "source_url": "https://stem-tools.jlab.org/glossary/abund_ele",
+      "retrieved_at": "2026-12-09",
+      "basis": "reference estimate; not ore grade or uniform distribution"
+    }
+  }
+}
