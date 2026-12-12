@@ -48,7 +48,27 @@ SEED_WORKSITES_PAGE_DISPLAYS = [_page(
                      filter_field='worksite_ref', filter_value=_W, empty_text='None recorded for this site.',
                      description='One row = one rule: a certification required for a machine class, a material '
                                  'allow / block list, supervision or PPE. basis: cited (a site document), stated (the '
-                                 'site\'s person), example (a template). worksite-check applies them.')])],
+                                 'site\'s person), example (a template). worksite-check applies them.')]),
+     _row(4, [_table('worksite-tiers', 0, 6, 'Membership tiers - fees and access hours', 'WorksiteMembershipTier',
+                     columns='title,fee,fee_stated,currency,period,access_hours_json,hours_cap,source',
+                     filter_field='worksite_ref', filter_value=_W, empty_text='No tiers recorded for this site.',
+                     description='One row = one way to hold access (a membership level, a day pass, a library card). '
+                                 'fee_stated false = the fee is not known (it is never read as 0). access hours: '
+                                 '"24/7" or weekly windows; blank = not stated.'),
+              _table('worksite-members', 1, 6, 'People with standing here', 'WorksiteMembership',
+                     columns='profile_ref,role,tier_ref,since,source', filter_field='worksite_ref', filter_value=_W,
+                     empty_text='Nobody recorded. The owner is on the worksite row.',
+                     row_action=_run('worksite-run-access', 'Hours + cost', dict(profile='{profile_ref}',
+                                                                                 worksite='{worksite_ref}')))],
+          css_class='side-by-side'),
+     _row(5, [_table('people-availability', 0, 12, 'People - availability (type a weekly maximum)', 'PersonAvailability',
+                     columns='profile_ref,windows_json,hours_per_week_max,stated,source', edit_fields='hours_per_week_max',
+                     edit_action=_run('worksite-run-set-availability', 'Save',
+                                      dict(profile='{profile_ref}', hours_per_week_max='{value}')),
+                     description='One row = one person (an AccessProfile). windows: when they can work, set with '
+                                 'worksite-run-set-availability ("24/7" or {"sat": [["09:00", "17:00"]]}). stated false '
+                                 '= nobody has said, so hours estimates for them are unknown. Their sign-offs are on '
+                                 'their AccessProfile.')])],
     title='Worksites',
     scope_query=['worksite'])]
 

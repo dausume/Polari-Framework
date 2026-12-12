@@ -10,6 +10,14 @@ Plan: suite `AI-Notes/plans/WORKSITES_PLAN.md`.
 
 **Rows:** Worksite, WorksiteCondition (one editable number each; `stated` false = unknown), WorksiteMachine, WorksiteCertification (its name is the sign-off id people hold in `AccessProfile.held_signoffs_json`), WorksitePolicy.
 
+**Ownership, membership, people (wks-3):**
+- Worksite and WorksiteMachine carry `ownership`: personal / household / private-membership / private-commercial / community / public, with an `owner_ref`.
+- A private site needs standing: owner, a WorksiteMembership row, or a household role.
+- Another person's personal machine needs its owner's permission (`shared_with_json`).
+- Policies can target `ownership` in `applies_to_json`, and a `membership-required` policy names the roles that satisfy it.
+- WorksiteMembershipTier holds the fee per period (`fee_stated` false = unknown, never 0), the access hours ("24/7" or weekly windows) and an hours cap.
+- PersonAvailability holds a person's weekly windows and their weekly maximum, set by hand. People are AccessProfiles; their sign-offs are `held_signoffs_json`.
+
 **Analyses:**
 - `worksite-check`: can this profile do this work on this machine with this material here, and why not. It reads the mech `AccessProfile` / `ToolAccess` / `ManufacturingCapability` / `ManufacturingLimit` rows by name.
 - `worksite-part-feasibility` (wks-2): mech's `mech-part-feasibility-for-profile` with each venue's own policies applied through its optional `site_policy` hook:
@@ -18,6 +26,10 @@ Plan: suite `AI-Notes/plans/WORKSITES_PLAN.md`.
   - a rule that cannot be judged leaves the route undetermined;
   - supervision / PPE are carried as `site_conditions`.
   Mech imports nothing from worksites.
+- `worksite-access`: standing, the hours a week the person can work there (their availability x the tier's hours x the site's open hours, capped) and the cost.
+- `worksite-work-plan`: the check plus the weeks a job of N hours takes and the access cost over that time.
+- `worksite-routing-check`: a making or assembly routing, step by step (each RoutingOperation's tool_refs).
+- `worksite-set-availability`.
 - `worksite-summary`.
 - `worksite-set-condition`.
 

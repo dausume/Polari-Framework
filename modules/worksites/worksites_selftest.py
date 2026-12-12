@@ -160,8 +160,85 @@ def feasibility():
                            **base)
     mini = next(c for c in r['capabilities'] if c['capability'] == 'fx-mini')
     check('supervision is carried as a site condition', mini.get('site_conditions') == ['staff present'])
+    m = mgr(any_pla)
+    m.objectTables['Worksite']['worksite:fx']['ownership'] = 'private-membership'
+    m.objectTables['WorksiteMembership'] = {}
+    r = W.part_feasibility(m, **base)
+    mini = next(c for c in r['capabilities'] if c['capability'] == 'fx-mini')
+    check('wks-3: a private site the profile is not a member of -> "membership at" joins needs, now -> after-sign-offs',
+          mini['scenario'] == 'after-sign-offs' and 'membership at worksite:fx' in mini['needs'], str(mini['needs']))
     own = next(c for c in r['capabilities'] if c['capability'] == 'fx-kit')
     check('a machine no worksite records gets no site rules', 'site' not in own)
+
+
+def people():
+    """wks-3: ownership, standing, membership tiers, availability, hours, cost, routings"""
+    print('ownership, membership, availability, hours and cost (wks-3)')
+    from worksites.custom import worksite_time as T
+    M = _manager()
+    M.objectTables['PersonAvailability'] = {r['name']: SimpleNamespace(**r) for r in S.SEED_AVAILABILITY}
+    M.objectTables['WorksiteMembership'] = {r['name']: dict(r) for r in S.SEED_MEMBERSHIPS}
+    M.objectTables['WorksiteMembershipTier'] = {r['name']: dict(r) for r in S.SEED_TIERS}
+    r = W.check(M, worksite='home-workshop-dustin', profile='dustin', machine='sovol-sv08-fdm')
+    check('dustin owns his workshop', _status(r, 'site-standing') == ['passes'])
+    r = W.check(M, worksite='home-workshop-dustin', profile='makerspace-member', machine='voron-0.2-fdm')
+    check("someone else at dustin's personal workshop: blocked, not a member", _status(r, 'site-standing') == ['blocks'])
+    check("...and dustin's personal Voron needs his permission", _status(r, 'machine-owner') == ['blocks'])
+    r = W.check(M, worksite='nova-labs', profile='starter-voron-0.2', machine='novalabs-prusa-mini-fdm')
+    check('a non-member at Nova Labs is blocked (private membership; only members use the tools, cited)',
+          r['verdict'] == 'blocked' and 'blocks' in _status(r, 'membership-required'))
+    r = W.check(M, worksite='nova-labs', profile='dustin', machine='novalabs-prusa-mk4s-fdm', material='pla')
+    check('dustin is a member there: standing and membership pass', _status(r, 'site-standing') == ['passes']
+          and _status(r, 'membership-required') == ['passes'])
+    a = T.access(M, profile='dustin', worksite='home-workshop-dustin')
+    check('own workshop: no fee; hours unknown until his availability is stated', a['cost']['per_week'] == 0.0 and
+          a['hours_per_week'] is None and any('availability not stated' in g for g in a['gaps']))
+    av = M.objectTables['PersonAvailability']['availability:dustin']
+    av.windows_json, av.hours_per_week_max, av.stated = '{"sat": [["09:00", "17:00"]], "sun": [["09:00", "17:00"]]}', 10.0, True
+    a = T.access(M, profile='dustin', worksite='home-workshop-dustin')
+    check('16 h of windows capped by his 10 h a week', a['hours_per_week'] == 10.0 and a['verdict'] == 'allowed',
+          str(a.get('limited_by')))
+    a = T.access(M, profile='dustin', worksite='nova-labs')
+    check('Nova Labs: his tier is not recorded, the fee is not stated -> unknown, upper bound his own 10 h',
+          a['verdict'] == 'unknown' and a['cost'] is None and a['hours_per_week_upper_bound'] == 10.0)
+    M.objectTables['WorksiteMembership']['dustin@worksite:nova-labs']['tier_ref'] = 'worksite:nova-labs|tier:key'
+    a = T.access(M, profile='dustin', worksite='nova-labs')
+    check('on Key (24/7, cited) the hours come from him alone; the fee still unknown',
+          a['hours_per_week_upper_bound'] == 10.0 and 'access fee not stated' in a['gaps'])
+    av.hours_per_week_max = 0.0
+    a = T.access(M, profile='dustin', worksite='example-library-makerspace')
+    check('public library: no standing needed; Tue-Sat 10-18 x his Sat/Sun 9-17 = 7 h a week, free',
+          a['can_access'] and a['hours_per_week'] == 7.0 and a['cost']['per_week'] == 0.0, str(a))
+    p = T.work_plan(M, profile='dustin', worksite='example-library-makerspace', hours_needed=21,
+                    machine='example:fdm-printer', material='pla')
+    check('21 h of printing there takes 3 weeks, costs nothing (unknown only because the example printer lists no '
+          'materials)', p['weeks'] == 3.0 and p['cost']['total'] == 0.0 and p['verdict'] == 'unknown' and
+          _status(p['check'], 'machine-materials') == ['unknown'], p['verdict'])
+    M.objectTables['WorksiteMembershipTier']['worksite:nova-labs|tier:key'] = dict(
+        S.SEED_TIERS[1], fee=50.0, fee_stated=True, period='month')
+    av.hours_per_week_max = 10.0
+    p = T.work_plan(M, profile='dustin', worksite='nova-labs', hours_needed=45, machine='novalabs-prusa-mk4s-fdm')
+    check('45 h at 10 h a week = 4.5 weeks = 2 months of a $50 / month fee (test fee)',
+          p['weeks'] == 4.5 and p['cost']['periods'] == 2 and p['cost']['total'] == 100.0, str(p.get('cost')))
+    check('a garbled window is refused, naming the format', not T.access(
+        SimpleNamespace(objectTables=dict(M.objectTables, PersonAvailability={'x': dict(
+            name='x', profile_ref='dustin', windows_json='{"funday": []}', stated=True)})),
+        profile='dustin', worksite='nova-labs')['ok'])
+    r = T.set_availability(M, profile='makerspace-member', windows_json='{"wed": [["18:00", "22:00"]]}',
+                           hours_per_week_max='3')
+    check('set availability by hand: 4 h of windows, a 3 h cap, now stated', r['ok'] and r['window_hours_per_week'] ==
+          4.0 and r['hours_per_week_max'] == 3.0 and r['stated'])
+    check('...a bad window or cap is refused before writing', not T.set_availability(
+        M, profile='makerspace-member', windows_json='{"wed": [["22:00", "18:00"]]}')['ok'] and not T.set_availability(
+        M, profile='makerspace-member', hours_per_week_max='200')['ok'])
+    M.objectTables['RoutingOperation'] = {
+        'op1': dict(name='op1', routing_ref='rt', sequence=1, kind='shape',
+                    tool_use_json='{"tool_refs": ["novalabs-prusa-mk4s-fdm"]}'),
+        'op2': dict(name='op2', routing_ref='rt', sequence=2, kind='join',
+                    tool_use_json='{"tool_refs": ["laser-not-there"]}')}
+    r = T.routing_check(M, profile='dustin', worksite='nova-labs', routing='rt', material='pla')
+    check('a routing: the step with a tool the site lacks is blocked and named', r['verdict'] == 'blocked' and
+          r['blocked_steps'] == ['op2'], str([(s['operation'], s['verdict']) for s in r['steps']]))
 
 
 if __name__ == '__main__':
@@ -171,5 +248,6 @@ if __name__ == '__main__':
     conditions(M)
     thermal(M)
     feasibility()
+    people()
     print('\n%d/%d checks passed' % (sum(RESULTS), len(RESULTS)))
     sys.exit(0 if all(RESULTS) else 1)

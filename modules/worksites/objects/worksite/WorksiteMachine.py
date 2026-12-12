@@ -14,7 +14,7 @@ class WorksiteMachine(treeObject):
 
     @treeObjectInit
     def __init__(self, name: str = '', worksite_ref: str = '', machine_ref: str = '', machine_class: str = '',
-                 count: int = 1, readiness: str = 'unconfirmed', source: str = '', is_prior: bool = False,
+                 count: int = 1, readiness: str = 'unconfirmed', source: str = '', ownership: str = '', owner_ref: str = '', shared_with_json: str = '[]', is_prior: bool = False,
                  provenance_id: str = '', notes: str = '', manager=None):
         self.name = name  #: '<worksite>|<machine>'
         self.worksite_ref = worksite_ref
@@ -23,6 +23,9 @@ class WorksiteMachine(treeObject):
         self.count = count
         self.readiness = readiness  #: mech READINESS key
         self.source = source
+        self.ownership = ownership  #: OWNERSHIP of the machine itself (a member's personal printer at a makerspace)
+        self.owner_ref = owner_ref  #: AccessProfile name when personal
+        self.shared_with_json = shared_with_json  #: profiles the owner lets use it
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes

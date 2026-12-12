@@ -17,7 +17,7 @@ class WorksitePolicy(treeObject):
     @treeObjectInit
     def __init__(self, name: str = '', worksite_ref: str = '', kind: str = '', applies_to_json: str = '{}',
                  materials_json: str = '[]', certification_ref: str = '', requirement: str = '', basis: str = '',
-                 source: str = '', is_prior: bool = False, provenance_id: str = '', notes: str = '', manager=None):
+                 source: str = '', roles_json: str = '[]', is_prior: bool = False, provenance_id: str = '', notes: str = '', manager=None):
         self.name = name  #: '<worksite>|<key>'
         self.worksite_ref = worksite_ref
         self.kind = kind  #: POLICY_KINDS
@@ -27,6 +27,7 @@ class WorksitePolicy(treeObject):
         self.requirement = requirement  #: words: supervision, PPE ...
         self.basis = basis  #: BASES
         self.source = source
+        self.roles_json = roles_json  #: membership-required: the roles that satisfy it
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes
