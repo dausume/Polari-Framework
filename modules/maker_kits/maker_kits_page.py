@@ -51,21 +51,34 @@ SEED_KITS_PAGE_DISPLAYS = [_page(
                          description='The lines are derived from the assembly; nothing is typed in.')],
           min_height=280),
      _row(1, [_table('kit-lines', 0, 8, 'What is in the kit', 'MakerKitLine',
-                     columns='variant_ref,count,route,material,size_mm_json,packing,bin_refs_json,cost,currency,'
-                             'unpriced,print_hours', filter_field='kit_ref', filter_value=_K,
+                     columns='variant_ref,count,route,material,size_mm_json,packing,access,access_basis,bin_refs_json,'
+                             'cost,currency,unpriced,print_hours', filter_field='kit_ref', filter_value=_K,
                      empty_text='Pick a kit above.',
                      description='One row = one part variant and how many. route print = made by printing, buy = '
-                                 'bought. A cost of -1 is not priced (see unpriced).'),
+                                 'bought. A cost of -1 is not priced (see unpriced). access: side-drawer (light, '
+                                 'in a drawer in the side of the box) or top-lift (heavy or bulky, lifted from '
+                                 'above out of the top tray), from the loaded bin mass against the lightest open '
+                                 'robot arm payload.'),
               _component('kit-status', 1, 4, 'Kit status', 'door-form', _STATUS)], min_height=280),
      _row(2, [_table('kit-container', 0, 12, 'The container - labels and handling', 'MakerKitContainerPart',
-                     columns='piece_kind,made_by,material,label_method,label_text,human_grip,robot_grip,lid_or_lip,'
-                             'handling_status,gaps_json', filter_field='kit_ref', filter_value=_K,
+                     columns='piece_kind,access_mode,made_by,material,label_method,label_text,grip_options_json,'
+                             'human_grip,robot_grip,lid_or_lip,handling_status,gaps_json', filter_field='kit_ref', filter_value=_K,
                      empty_text='Pick a kit above.',
                      description='One row = one piece of the container (box, baseplate, bin). Each is labelled by '
                                  'how it was made: printed-in (text in the same print) or laser-engraved (plywood). '
                                  'Each must be handled by human and robotic hands: a human grip, a robot grip and a '
                                  'lid or lip; an empty cell is a feature not designed yet.')]),
-     _row(3, [_table('kit-kits', 0, 12, 'Kits and their cost, print hours and gaps', 'MakerKit',
+     _row(3, [_table('kit-handlers', 0, 7, 'Who handles kits - open robot arms and the human hand', 'KitHandler',
+                     columns='label,kind,licence,open_by_rule,payload_g,payload_basis,jaw_min_mm,jaw_max_mm,'
+                             'finger_mm,finger_basis,pull_N,pull_basis,source',
+                     description='The numbers grips and access modes are checked against, each with its basis (V '
+                                 'maker page, I third party, D derived). -1 = not stated, never guessed.'),
+              _table('kit-grips', 1, 5, 'Grip options', 'KitGripOption',
+                     columns='label,access_mode,use,dims_json,handlers_json,basis,status',
+                     description='Grip features a container can carry; handlers_json says which handlers can use '
+                                 'each (yes / no / unknown from finger size and jaw span). Proposed, not yet '
+                                 'printed or tested.')]),
+     _row(4, [_table('kit-kits', 0, 12, 'Kits and their cost, print hours and gaps', 'MakerKit',
                      columns='title,cost_json,print_hours_json,gaps_json,words',
                      description='Cost per currency (never converted): parts, the container, the Gridfinity grid. '
                                  'Raw materials only. Print hours are a separate account.')])],

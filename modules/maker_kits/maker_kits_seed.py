@@ -8,6 +8,7 @@ import json
 
 from polariNoCode import graph_builder as gb
 
+from maker_kits.custom.kit_handlers import GRIP_OPTIONS, HANDLERS, NOTES, fits
 from maker_kits.objects.kit._shared import PROV
 
 
@@ -57,6 +58,18 @@ def _solution(analysis_name, params, description):
             'category': ''}
 
 
+_HF = ('label', 'kind', 'licence', 'open_by_rule', 'payload_g', 'payload_basis', 'jaw_min_mm', 'jaw_max_mm',
+       'jaw_basis', 'finger_mm', 'finger_basis', 'pull_N', 'pull_basis', 'source', 'read_on', 'notes')
+#: kit-1e: who handles kit containers, and the grip options; code-owned, so their fields follow the code
+SEED_KIT_HANDLERS = [dict(h, is_prior=True, provenance_id='kit-1e', _converge=_HF) for h in HANDLERS]
+SEED_KIT_GRIP_OPTIONS = [dict(name=o['name'], label=o['label'], access_mode=o['access_mode'], use=o['use'],
+                              dims_json=o['dims_json'], needs_json=_j(o['needs']), handlers_json=_j(fits(o)),
+                              basis=o['basis'], status=o['status'], is_prior=True, provenance_id='kit-1e',
+                              notes=NOTES,
+                              _converge=('label', 'access_mode', 'use', 'dims_json', 'needs_json', 'handlers_json',
+                                         'basis', 'status', 'notes'))
+                         for o in GRIP_OPTIONS]
+
 SEED_KIT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 
@@ -64,10 +77,11 @@ def _pairs():
     from polariApiServer.displayDefinition import DisplayDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from maker_kits.maker_kits_basis import MakerKit, MakerKitContainerPart, MakerKitLine
+    from maker_kits.maker_kits_basis import KitGripOption, KitHandler, MakerKit, MakerKitContainerPart, MakerKitLine
     from maker_kits.maker_kits_page import SEED_KITS_PAGE_DISPLAYS
     return [('MakerKit', MakerKit, []), ('MakerKitLine', MakerKitLine, []),
             ('MakerKitContainerPart', MakerKitContainerPart, []),
+            ('KitHandler', KitHandler, SEED_KIT_HANDLERS), ('KitGripOption', KitGripOption, SEED_KIT_GRIP_OPTIONS),
             ('AnalysisDefinition', AnalysisDefinition, SEED_KIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_KIT_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_KITS_PAGE_DISPLAYS)]

@@ -8,4 +8,7 @@ from maker_kits.objects.kit.MakerKit import MakerKit  # noqa: F401
 from maker_kits.objects.kit.MakerKitLine import MakerKitLine  # noqa: F401
 from maker_kits.objects.kit.MakerKitContainerPart import MakerKitContainerPart  # noqa: F401
 
-MAKER_KITS_CLASSES = [MakerKit, MakerKitLine, MakerKitContainerPart]
+from maker_kits.objects.kit.KitHandler import KitHandler  # noqa: F401
+from maker_kits.objects.kit.KitGripOption import KitGripOption  # noqa: F401
+
+MAKER_KITS_CLASSES = [MakerKit, MakerKitLine, MakerKitContainerPart, KitHandler, KitGripOption]

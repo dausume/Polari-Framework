@@ -158,12 +158,63 @@ check('the box (printed cubby) is labelled printed-in; its bought screws add no 
       g(box, 'gaps_json'))
 check('a plywood part is laser-engraved; a part of another material has no label method (a gap, not a guess)',
       K._label_method('buy', 'birch plywood 6 mm')[1] == 'laser-engraved' and K._label_method('buy', 'steel')[1] == '')
-check('handling for human and robotic hands is named on every piece and never assumed: no grip is designed yet, so '
-      'every piece says features missing; bins keep their Gridfinity stacking lip, the box and baseplate have no lid',
-      all(g(x, 'handling_status') == 'features missing' and not g(x, 'human_grip') and not g(x, 'robot_grip')
-          and any('robot grip' in y for y in json.loads(g(x, 'gaps_json'))) for x in PIECES)
+check('handling for human and robotic hands is named on every piece and never assumed: grip options are chosen but no '
+      'grip geometry exists, so every piece says geometry missing; bins keep their Gridfinity stacking lip, the box and '
+      'baseplate have no lid',
+      all(g(x, 'handling_status') == 'grip options chosen, geometry missing' and not g(x, 'human_grip')
+          and not g(x, 'robot_grip') and any('no grip geometry' in y for y in json.loads(g(x, 'gaps_json')))
+          for x in PIECES)
       and all(g(x, 'lid_or_lip') == 'Gridfinity stacking lip' for x in PIECES if g(x, 'piece_kind') == 'bin')
       and any('lid or lip' in y for x in PIECES if g(x, 'piece_kind') == 'box' for y in json.loads(g(x, 'gaps_json'))))
+
+print('\n== 1e. access per part (D-kit-9) and grip options (D-kit-7) ==')
+from maker_kits.custom import kit_handlers as H  # noqa: E402
+LIM, BY = H.side_drawer_limit_g()
+check('the side-drawer limit is the lightest stated payload of an arm whose licence is open by our rule: %s g (%s); '
+      'arms with no stated payload and software-only licences do not set it' % (LIM, BY),
+      (LIM, BY) == (150.0, 'handler-so-101'))
+ok_access, seen = True, set()
+for x in binned:
+    loads_ = [g(row('ShelvingBinPlacement', ref), 'bin_mass_g') + g(row('ShelvingBinPlacement', ref), 'parts_mass_g')
+              for ref in json.loads(g(x, 'bin_refs_json'))]
+    seen.add(g(x, 'access'))
+    if g(x, 'mass_each_g') < 0:
+        ok_access = ok_access and g(x, 'access') == 'unknown' and 'no mass held' in g(x, 'access_basis')
+        continue
+    want = 'top-lift' if any(v > LIM for v in loads_) else 'side-drawer'
+    ok_access = ok_access and g(x, 'access') == want and 'rated payload' in g(x, 'access_basis')
+check('each binned line\'s access follows its loaded bins (bin + parts mass) against %s g: heavier = top-lift, '
+      'else side-drawer; a part with no mass held is unknown, never guessed (seen %s)' % (LIM, sorted(seen)),
+      binned and ok_access and seen == {'side-drawer', 'top-lift', 'unknown'})
+check('loose (too big for any bin) lines are top-lift: bulky parts are lifted from above',
+      all(g(x, 'access') == 'top-lift' for x in loose))
+check('the kit words count the access modes', 'side-drawer' in g(KIT, 'words') and 'top-lift' in g(KIT, 'words'))
+box_p = next(x for x in PIECES if g(x, 'piece_kind') == 'box')
+bins_p = [x for x in PIECES if g(x, 'piece_kind') == 'bin']
+base_p = [x for x in PIECES if g(x, 'piece_kind') == 'baseplate']
+check('grip options follow access: the box gets a top bail, every bin a pinch block, a drawer baseplate a front hook '
+      'slot, a top-tray baseplate a bail; every piece a fiducial face',
+      json.loads(g(box_p, 'grip_options_json')) == ['grip-bail', 'grip-fiducial-face']
+      and all(json.loads(g(x, 'grip_options_json')) == ['grip-pinch-block', 'grip-fiducial-face'] for x in bins_p)
+      and all(json.loads(g(x, 'grip_options_json'))[0] == ('grip-hook-slot' if g(x, 'access_mode') == 'side-drawer'
+                                                           else 'grip-bail') for x in base_p))
+HS = {h['name']: h for h in KS.SEED_KIT_HANDLERS}
+GO = {o['name']: json.loads(o['handlers_json']) for o in KS.SEED_KIT_GRIP_OPTIONS}
+check('the handlers are 8 open-source arms and the human hand; NC designs (AR4, Arctos, Yale OpenHand) are not '
+      'handlers; OpenManipulator-X hardware is CC BY 4.0 (ROBOTIS page), so open', len(HS) == 9
+      and 'handler-human-hand' in HS and HS['handler-openmanipulator-x']['open_by_rule'] == 'yes'
+      and 'CC BY 4.0' in HS['handler-openmanipulator-x']['licence']
+      and not any(k in str(HS) for k in ('AR4', 'Arctos', 'OpenHand')))
+check('grip fit is computed, unknown where a number is not stated: the bail fits every arm with a stated jaw or '
+      'finger (OpenArm unknown); the pinch block (30 mm) fits SO-ARM-102, PAROL6+SSG-48, OpenManipulator-X and the hand, '
+      'and is unknown for arms with no stated jaw span',
+      GO['grip-bail']['handler-openarm'] == 'unknown' and all(v == 'yes' for k, v in GO['grip-bail'].items()
+                                                                if k != 'handler-openarm')
+      and sorted(k for k, v in GO['grip-pinch-block'].items() if v == 'yes') == [
+          'handler-human-hand', 'handler-openmanipulator-x', 'handler-parol6-ssg48', 'handler-so-arm-102']
+      and GO['grip-pinch-block']['handler-so-101'] == 'unknown')
+check('handler and grip rows converge from code (seeding is add-only)',
+      all('_converge' in h for h in KS.SEED_KIT_HANDLERS) and all('_converge' in o for o in KS.SEED_KIT_GRIP_OPTIONS))
 
 print('\n== 2. kits of kits, status and validation ==')
 r3 = quiet(K.derive, m, title='Corner set', assembly=ASM, capability=CAP, container_design=BOX,

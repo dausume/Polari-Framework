@@ -21,7 +21,8 @@ class MakerKitContainerPart(treeObject):
     @treeObjectInit
     def __init__(self, name: str = '', kit_ref: str = '', piece_kind: str = '', piece_ref: str = '',
                  made_by: str = '', material: str = '', label_method: str = '', label_text: str = '',
-                 human_grip: str = '', robot_grip: str = '', lid_or_lip: str = '', handling_status: str = '',
+                 human_grip: str = '', robot_grip: str = '', lid_or_lip: str = '', access_mode: str = '',
+                 grip_options_json: str = '[]', handling_status: str = '',
                  gaps_json: str = '[]', is_prior: bool = False, provenance_id: str = '', notes: str = '',
                  manager=None):
         self.name = name  #: '<kit>@r<revision>|<piece>'
@@ -35,6 +36,8 @@ class MakerKitContainerPart(treeObject):
         self.human_grip = human_grip  #: the feature, or '' while none is designed
         self.robot_grip = robot_grip
         self.lid_or_lip = lid_or_lip
+        self.access_mode = access_mode  #: ACCESS_MODES (D-kit-9)
+        self.grip_options_json = grip_options_json  #: KitGripOption names chosen for its access mode
         self.handling_status = handling_status  #: complete | features missing
         self.gaps_json = gaps_json
         self.is_prior = is_prior

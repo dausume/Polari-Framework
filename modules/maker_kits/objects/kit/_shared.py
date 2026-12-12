@@ -20,6 +20,9 @@ LABEL_METHODS = ('printed-in', 'laser-engraved')
 #: every container piece must be handled by human AND robotic hands (Dustin 2026-12-12): a grip for each, and a lid or
 #: lip that keeps the parts in while it is carried
 HANDLING_FEATURES = ('human-grip', 'robot-grip', 'lid-or-lip')
+#: D-kit-9 (Dustin 2026-12-12): heavy / bulky parts are lifted from above out of a top tray, small ones sit in drawers
+#: slotted into the sides; 'unknown' while mass or size is not held
+ACCESS_MODES = ('side-drawer', 'top-lift', 'unknown')
 WOOD = ('plywood', 'wood', 'birch', 'pine', 'maple', 'bamboo', 'rubberwood', 'clt', 'mdf', 'hardboard')
 
 
