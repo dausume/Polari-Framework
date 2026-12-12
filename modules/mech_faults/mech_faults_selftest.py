@@ -178,6 +178,25 @@ def main():
     check('RPN only from fully stated scores', len(v['candidates']) == 1 and v['candidates'][0]['rpn'] == 84
           and len(v['unscored']) == len(rows) - 1, str(v)[:300])
 
+    # --- the press family (mfd-4): a generated 1 m hand press, its faults through mpress-check
+    from mech.custom.material_core_selftest import M as CORE
+    from mech_press.custom.press_design import press_family
+    g = press_family(CORE, panels='1000x1000', drives='hand', pressure_MPa=5, pressure_min_MPa=4)['detail'][0]
+    CORE.objectTables['MechPressDesign'] = {1: R(name='press:t', **g['design'])}
+    for k in ('MechFaultRule', 'MechFaultDerivation'):
+        CORE.objectTables.pop(k, None)
+    r = F.derive(CORE, press='press:t', write='no')
+    top = r['candidates'][0]
+    check('press: the pump running dry ranks first (occurs)', top['status'] == 'occurs' and
+          top['subject_ref'] == 'press:t#reservoir', str(top))
+    subs = {c['subject_ref'].split('#')[1] for c in r['candidates']}
+    check('press: every check of the drive is a candidate, none of the other drive', 'hand_strokes' in subs
+          and 'electric_drive' not in subs and 'pump_duty' not in subs, str(sorted(subs)))
+    check('press: rod fatigue unknown with its gap', any(c['subject_ref'].endswith('#rod_fatigue') and
+                                                         c['status'] == 'unknown' for c in r['candidates']))
+    hs = next(c for c in r['candidates'] if c['subject_ref'].endswith('#hand_strokes'))
+    check('press: hand strokes near, margin = knob / strokes', hs['status'] == 'near' and hs['margin'] < 1)
+
     print('\n%d/%d checks passed' % (passed, total))
     return 0 if passed == total else 1
 

@@ -902,6 +902,12 @@ FEATURE_IMPORT_BLOCKS = (
                                            'MechFaultScore', 'MECH_FAULTS_CLASSES')),
         ('mech_faults.mech_faults_seed', ('MECH_FAULTS_SEED_PAIRS',)),
     )),
+    # mech_press (arc mfd, mfd-4, D-mfd-5: "both electric and by hand solutions that can solve large press cases"):
+    # datasheet press components and press designs; the press check and the family generator.
+    ('mech_press', (
+        ('mech_press.mech_press_basis', ('MechPressComponent', 'MechPressDesign', 'MECH_PRESS_CLASSES')),
+        ('mech_press.mech_press_seed', ('MECH_PRESS_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (

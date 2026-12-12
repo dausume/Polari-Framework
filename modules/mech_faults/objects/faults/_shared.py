@@ -4,7 +4,7 @@ import json
 PROV = 'mfd-1'
 #: what a rule is evaluated on: the network's source drivetrain, its latest simulated move, a network element of the
 #: rule's kind, one fitted guard, or one guarded load path
-SUBJECT_KINDS = ('drivetrain', 'network-sim', 'network-element', 'guard', 'load-path')
+SUBJECT_KINDS = ('drivetrain', 'network-sim', 'network-element', 'guard', 'load-path', 'press-design')
 #: a candidate's status at the STATED duty: occurs (the condition is met), near (inside the design margin but not yet
 #: met), clear (beyond the margin), unknown (not evaluable: the gaps say why; never a pass)
 STATUSES = ('occurs', 'near', 'clear', 'unknown')

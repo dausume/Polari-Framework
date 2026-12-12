@@ -159,6 +159,20 @@ SEED_FAILURE_MODES += [
         '(Euler with end fixity)', 'bow, sudden collapse'),
     _el('whirl', 'Shaft whirl', 'a rotating slender shaft is spun near its first critical speed',
         'mech-screw-axis-check (critical speed)', 'vibration rising with speed'),
+    _el('over-pressure', 'Over-pressure', 'a hydraulic or pneumatic circuit rises past the rating of its weakest part',
+        'mpress-check relief / cylinders / gauge', 'pressure gauge or transducer past the set point; relief venting'),
+    _el('hose-burst', 'Hose or fitting burst', 'a hose assembly fails at its burst pressure (4 x working by rating '
+        'practice) or from heat, kinking or age', 'mpress-check hose', 'oil spray, sudden pressure loss'),
+    _el('pressure-decay', 'Held pressure drifts', 'a held hydraulic pressure falls (leakage, oil cooling) or rises '
+        '(oil warming) during a long hold', 'mpress-check oil_thermal', 'pressure trend over the hold'),
+    _el('steam-blow', 'Steam blow-out at opening', 'steam trapped in a hot-pressed mat bursts the panel or vents '
+        'violently when the press opens', 'mpress-check steam (degas and opening practice)',
+        'blisters, delamination, a bang at opening'),
+    _el('platen-tilt', 'Platen tilt', 'an off-centre or uneven load tilts the moving platen; the tilt loads guides or '
+        'cylinders sideways', 'mpress-check eccentric_load', 'thickness wedge across the panel; scored cylinder rods'),
+    _el('operator-overexertion', 'Operator overexertion', 'a hand-driven step needs more force or more repetitions '
+        'than a person can safely give', 'mpress-check hand_force / hand_strokes (push / pull guidelines)',
+        'strain, skipped strokes, an unfinished press cycle'),
     _el('guard-misses', 'Protection does not act', 'a fitted guard trips in normal running, trips after the member '
         'it protects, or trips without stopping the machine', 'mpr-guard-check / mpr-path-check',
         'damage behind a guard that did not trip; repeated nuisance trips'),

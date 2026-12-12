@@ -57,6 +57,8 @@ FEATURE_MODULES = frozenset({
     'mech_protection',
     # mech_faults (arc mfd, 2026-12-11): faults derived from mechanical schematics through the existing checks
     'mech_faults',
+    # mech_press (arc mfd, mfd-4): the heated hydraulic panel press family, hand and electric
+    'mech_press',
     # jig_generation (arc jgn, 2026-12-10): jigs as math-defined generated designs, hand + machine routes
     'jig_generation',
     # plant_composites (arc bpc, 2026-12-11): binderless plant-fibre boards - feedstocks, published results, process
@@ -140,6 +142,7 @@ FEATURE_REQUIRES = {
     'mech_screw': ('mech',),
     'mech_protection': ('mech',),
     'mech_faults': ('mech', 'mech_protection', 'composition'),
+    'mech_press': ('mech', 'jig_generation'),
     'jig_generation': ('mech', 'material_origami', 'mech_screw'),
     'plant_composites': ('material_standards',),
     # mesh-1: the fit engine reads OrganModel rows.

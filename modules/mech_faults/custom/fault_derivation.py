@@ -206,6 +206,41 @@ def det_path(manager, subject, rule, ctx):
                cite='mpr-path-check', verdict=v, failing=bad)]
 
 
+#: (threshold key, duty key) in each mpress-check check, for the candidate's margin
+_PRESS_TD = {'cylinders': ('rated_bar', 'p_sys_bar'), 'relief': ('lowest_rated_bar', 'set_bar'),
+             'hose': ('working_bar', 'relief_bar'), 'hand_force': ('limit_N', 'handle_N'),
+             'hand_strokes': ('knob_max', 'total_strokes'), 'reservoir': ('usable_cm3', 'oil_cm3'),
+             'rods': ('limit_MPa', 'stress_MPa'), 'crosshead': ('deflection_limit_mm', 'deflection_mm'),
+             'crosshead_fatigue': ('threshold_MPa', 'stress_range_MPa'), 'insulation_temp': ('board_max_C', 'platen_C'),
+             'insulation_strength': ('strength_MPa', 'stress_MPa')}
+_PRESS_STATUS = {'fails': 'occurs', 'needs-check': 'near', 'passes': 'clear'}
+
+
+def det_press(manager, subject, rule, ctx):
+    press, key = subject.split('#', 1)
+    cache = ctx.setdefault('press', {})
+    if press not in cache:
+        try:
+            from mech_press.custom.press_design import press_check
+            cache[press] = press_check(manager, design=press)
+        except ImportError:
+            cache[press] = {'ok': False, 'error': 'mech_press is not installed'}
+    r = cache[press]
+    if not r.get('ok'):
+        return [_f('unknown', 'press not checked', gaps=[r.get('error') or 'no answer'])]
+    c = (r.get('checks') or {}).get(key)
+    if c is None:
+        return []                                          # a check this drive does not have (hand vs electric)
+    v = c.get('verdict')
+    tk, dk = _PRESS_TD.get(key, (None, None))
+    th, du = (_num(c.get(tk)), _num(c.get(dk))) if tk else (None, None)
+    nums = ', '.join('%s %s' % (k, x) for k, x in c.items() if k not in ('verdict', 'why', 'note'))
+    cond = '%s: %s%s' % (key, c.get('why') or ('ok' if v == 'passes' else v), (' (%s)' % nums) if nums else '')
+    gaps = [c['why']] if v == 'unknown' and c.get('why') else []
+    return [_f(_PRESS_STATUS.get(v, 'unknown'), cond, th, du, '', gaps=gaps, cite='mpress-check ' + press, verdict=v,
+               note=c.get('note'))]
+
+
 DETECTORS = {
     'drivetrain-stall': det_drivetrain_stall,
     'drivetrain-speed': det_drivetrain_speed,
@@ -217,12 +252,15 @@ DETECTORS = {
     'screw-nut-wear': det_screw('nut_pv', 'MPa*m/s', 'limit', 'pv', 'the nut wears past its PV limit'),
     'guard': det_guard,
     'guard-path': det_path,
+    'press-check': det_press,
 }
 
 
 # ---------------------------------------------------------------- derivation
-def _subjects(manager, rule, net, machine):
+def _subjects(manager, rule, net, machine, press=''):
     sk = _g(rule, 'subject_kind')
+    if sk == 'press-design':
+        return ['%s#%s' % (press, k) for k in loads(_g(rule, 'applies_to_json'), [])] if press else []
     if sk == 'drivetrain':
         ok = net is not None and _g(net, 'source_class') == 'MechAxisDriveTrain' and _g(net, 'source_ref')
         return [_g(net, 'source_ref')] if ok else []
@@ -255,13 +293,13 @@ def _order(c):
             m if (m is not None and m >= 0) else 1e9)
 
 
-def _build(manager, network='', machine=''):
+def _build(manager, network='', machine='', press=''):
     net = _by(manager, 'MechNetwork', network) if network else None
     if network and net is None:
         return {'ok': False, 'error': 'no MechNetwork %r' % network}
-    key = network or machine
+    key = network or machine or press
     seq = 1 + sum(1 for r in _rows(manager, 'MechFaultDerivation') if _g(r, 'network_ref') == network
-                  and _g(r, 'machine') == machine)
+                  and _g(r, 'machine') == (machine or press))
     run = 'mfd-run:%s:%d' % (key, seq)
     ctx = {'sim': _last_sim(manager, net)}
     cands, applied, gaps = [], 0, []
@@ -270,7 +308,7 @@ def _build(manager, network='', machine=''):
         if det is None:
             gaps.append('%s: unknown detector %r' % (_g(rule, 'name'), _g(rule, 'detector')))
             continue
-        subjects = _subjects(manager, rule, net, machine)
+        subjects = _subjects(manager, rule, net, machine, press)
         applied += bool(subjects)
         for s in subjects:
             try:
@@ -289,7 +327,7 @@ def _build(manager, network='', machine=''):
     for i, c in enumerate(cands):
         c['rank'] = i + 1
         counts[c['status']] = counts.get(c['status'], 0) + 1
-    return {'ok': True, 'derivation': run, 'network': network, 'machine': machine, 'seq': seq,
+    return {'ok': True, 'derivation': run, 'network': network, 'machine': machine or press, 'seq': seq,
             'rules_applied': applied, 'counts': counts, 'gaps': gaps, 'candidates': cands}
 
 
@@ -323,12 +361,13 @@ def _brief(c):
     return {k: c[k] for k in ('rank', 'status', 'rule_ref', 'subject_ref', 'condition', 'margin', 'consequence')}
 
 
-def derive(manager, network='', machine='', write='yes', **_):
-    """mfd-derive: the potential faults of one mechanical network (and / or one machine's guards), each with the
-    condition under which it happens, ranked by status, consequence and margin."""
-    if not network and not machine:
-        return {'ok': False, 'error': 'name a MechNetwork (network) and / or a machine with MechFaultGuard rows'}
-    b = _build(manager, network or '', machine or '')
+def derive(manager, network='', machine='', press='', write='yes', **_):
+    """mfd-derive: the potential faults of one mechanical network (and / or one machine's guards, or one press
+    design), each with the condition under which it happens, ranked by status, consequence and margin."""
+    if not network and not machine and not press:
+        return {'ok': False, 'error': 'name a MechNetwork (network), a machine with MechFaultGuard rows, or a '
+                                      'MechPressDesign (press)'}
+    b = _build(manager, network or '', machine or '', press or '')
     if not b.get('ok'):
         return b
     out = {k: b[k] for k in ('ok', 'derivation', 'network', 'machine', 'rules_applied', 'counts', 'gaps')}
@@ -343,6 +382,7 @@ def derive_all(manager, write='yes', **_):
     res = [derive(manager, network=_g(n, 'name'), write=write) for n in _rows(manager, 'MechNetwork')]
     res += [derive(manager, machine=m, write=write)
             for m in sorted({_g(z, 'machine') for z in _rows(manager, 'MechFaultGuard') if _g(z, 'machine')})]
+    res += [derive(manager, press=_g(d, 'name'), write=write) for d in _rows(manager, 'MechPressDesign')]
     return {'ok': all(r.get('ok') for r in res), 'runs': [{k: r.get(k) for k in ('derivation', 'counts', 'error')}
                                                          for r in res]}
 
