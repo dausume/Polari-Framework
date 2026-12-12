@@ -921,7 +921,8 @@ FEATURE_IMPORT_BLOCKS = (
     # policies; worksite-check.
     ('worksites', (
         ('worksites.worksites_basis', ('Worksite', 'WorksiteCondition', 'WorksiteMachine', 'WorksiteCertification',
-                                       'WorksitePolicy', 'WORKSITES_CLASSES')),
+                                       'WorksitePolicy', 'WorksiteMembershipTier', 'WorksiteMembership',
+                                       'PersonAvailability', 'WORKSITES_CLASSES')),
         ('worksites.worksites_seed', ('WORKSITES_SEED_PAIRS',)),
     )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,

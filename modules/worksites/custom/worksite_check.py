@@ -19,7 +19,7 @@ arc wks-1: can this person do this work, on this machine, with this material, at
 """
 from polariNoCode.analysis_calls import read_only
 
-from worksites.objects.worksite._shared import PROV, VERDICTS, loads
+from worksites.objects.worksite._shared import OPEN, PROV, VERDICTS, loads
 
 READY = ('operational', 'ready')
 
@@ -37,7 +37,8 @@ def _seed(cls):
         from worksites import worksites_seed as S
         _SEEDS.update({'Worksite': S.SEED_WORKSITES, 'WorksiteCondition': S.SEED_CONDITIONS,
                        'WorksiteMachine': S.SEED_MACHINES, 'WorksiteCertification': S.SEED_CERTIFICATIONS,
-                       'WorksitePolicy': S.SEED_POLICIES})
+                       'WorksitePolicy': S.SEED_POLICIES, 'WorksiteMembershipTier': S.SEED_TIERS,
+                       'WorksiteMembership': S.SEED_MEMBERSHIPS, 'PersonAvailability': S.SEED_AVAILABILITY})
     return _SEEDS.get(cls, [])
 
 
@@ -65,9 +66,10 @@ def _rule(kind, status, words, **detail):
     return dict(rule=kind, status=status, words=words, **detail)
 
 
-def _applies(policy, mclass, machine, process, work):
+def _applies(policy, mclass, machine, process, work, ownership=''):
     a = loads(_g(policy, 'applies_to_json'), {}) or {}
-    tests = (('machine_classes', mclass), ('machines', machine), ('processes', process), ('work', work))
+    tests = (('machine_classes', mclass), ('machines', machine), ('processes', process), ('work', work),
+             ('ownership', ownership))
     for key, val in tests:
         lst = a.get(key) or []
         if lst and val not in lst:
@@ -98,10 +100,57 @@ def _verdict(rules):
     return VERDICTS[worst]
 
 
-def _policy_rules(manager, site, profile, profile_found, held, mclass, machine, process, material, work):
-    """the rules a site's own policies give (certifications, material lists, supervision / PPE), one per policy"""
+def standing(manager, profile, site):
+    """(role, tier row or None, why): a person's standing at a site - owner by Worksite.owner_ref, else their
+    WorksiteMembership row; (None, None, why) when they have none"""
+    if not profile:
+        return None, None, 'no profile named'
+    if _g(site, 'owner_ref') == profile:
+        return 'owner', None, 'owns %s' % _g(site, 'name')
+    m = next((r for r in _rows(manager, 'WorksiteMembership') if _g(r, 'profile_ref') == profile
+              and _g(r, 'worksite_ref') == _g(site, 'name')), None)
+    if m is None:
+        return None, None, '%s holds no membership at %s' % (profile, _g(site, 'name'))
+    tier = _by(manager, 'WorksiteMembershipTier', _g(m, 'tier_ref')) if _g(m, 'tier_ref') else None
+    return _g(m, 'role') or 'member', tier, '%s at %s%s' % (_g(m, 'role') or 'member', _g(site, 'name'),
+                                                          (' (%s)' % _g(tier, 'title')) if tier is not None else '')
+
+
+def _standing_rules(manager, site, profile, profile_found, machine_row):
+    """wks-3: may this person be at this site at all, and use this machine (ownership)"""
     rules = []
-    pols = [p for p in _of(manager, 'WorksitePolicy', site) if _applies(p, mclass, machine, process, work)]
+    if not profile or not profile_found:
+        return rules
+    own = _g(site, 'ownership')
+    role, _tier, why = standing(manager, profile, site)
+    if not own:
+        rules.append(_rule('site-standing', 'unknown', '%s states no ownership, so who may use it is unknown'
+                           % _g(site, 'name')))
+    elif own not in OPEN and role is None:
+        rules.append(_rule('site-standing', 'blocks', '%s is %s and %s' % (_g(site, 'name'), own, why),
+                           need='membership at %s' % _g(site, 'name')))
+    else:
+        rules.append(_rule('site-standing', 'passes', why if role else '%s is %s' % (_g(site, 'name'), own),
+                           role=role or 'public'))
+    if machine_row is not None and _g(machine_row, 'ownership') in ('personal', 'household'):
+        owner = _g(machine_row, 'owner_ref')
+        shared = loads(_g(machine_row, 'shared_with_json'), [])
+        if owner and owner != profile and profile not in shared:
+            rules.append(_rule('machine-owner', 'blocks', "%s is %s's %s machine; it needs the owner's permission" % (
+                _g(machine_row, 'machine_ref'), owner, _g(machine_row, 'ownership')),
+                               need="%s's permission to use %s" % (owner, _g(machine_row, 'machine_ref'))))
+        elif not owner:
+            rules.append(_rule('machine-owner', 'unknown', '%s is %s but names no owner' % (
+                _g(machine_row, 'machine_ref'), _g(machine_row, 'ownership'))))
+    return rules
+
+
+def _policy_rules(manager, site, profile, profile_found, held, mclass, machine, process, material, work,
+                  ownership=''):
+    """the rules a site's own policies give (certifications, membership, material lists, supervision / PPE)"""
+    rules = []
+    role = standing(manager, profile, site)[0] if profile and profile_found else None
+    pols = [p for p in _of(manager, 'WorksitePolicy', site) if _applies(p, mclass, machine, process, work, ownership)]
     mat_pols = [p for p in pols if _g(p, 'kind').startswith('material-')]
     for p in pols:
         kind, src = _g(p, 'kind'), '%s (%s)' % (_g(p, 'basis'), _g(p, 'source'))
@@ -116,6 +165,17 @@ def _policy_rules(manager, site, profile, profile_found, held, mclass, machine, 
                 rules.append(_rule(kind, 'blocks' if missing else 'passes',
                                    ('missing %s' % ', '.join(missing)) if missing else 'holds %s' % ', '.join(chain),
                                    policy=_g(p, 'name'), source=src, missing=missing))
+        elif kind == 'membership-required':
+            roles = loads(_g(p, 'roles_json'), []) or ['member']
+            if not profile or not profile_found:
+                rules.append(_rule(kind, 'unknown', 'needs standing %s; %s' % (' / '.join(roles), 'no profile named'
+                                                                              if not profile else 'profile not found'),
+                                   policy=_g(p, 'name'), source=src))
+            else:
+                ok = role in roles or role == 'owner'
+                rules.append(_rule(kind, 'passes' if ok else 'blocks', '%s: needs %s, has %s' % (
+                    _g(p, 'requirement') or 'membership', ' / '.join(roles), role or 'none'), policy=_g(p, 'name'),
+                                   source=src, need='' if ok else 'membership at %s' % _g(site, 'name')))
         elif kind in ('material-allowlist', 'material-blocklist'):
             mats = loads(_g(p, 'materials_json'), [])
             if not material:
@@ -145,7 +205,7 @@ def check(manager=None, worksite='', profile='', machine='', material='', proces
     site = _site(manager, worksite or '')
     if site is None:
         return {'ok': False, 'error': 'no Worksite %r' % worksite}
-    rules, mclass = [], ''
+    rules, mclass, wm = [], '', None
     if machine:
         wm = next((m for m in _of(manager, 'WorksiteMachine', site) if _g(m, 'machine_ref') == machine), None)
         if wm is None:
@@ -161,7 +221,9 @@ def check(manager=None, worksite='', profile='', machine='', material='', proces
     prow, held = _held(manager, profile)
     if profile and prow is None:
         rules.append(_rule('profile', 'unknown', 'no AccessProfile %r' % profile))
-    rules += _policy_rules(manager, site, profile, prow is not None, held, mclass, machine, process, material, work)
+    rules += _standing_rules(manager, site, profile, prow is not None, wm)
+    rules += _policy_rules(manager, site, profile, prow is not None, held, mclass, machine, process, material, work,
+                           _g(wm, 'ownership') if wm is not None else '')
     if machine and profile:
         ta = next((a for a in _rows(manager, 'ToolAccess') if _g(a, 'profile_ref') == profile
                    and _g(a, 'capability_ref') == machine), None)
@@ -285,8 +347,14 @@ def site_policy(manager, candidate, access, material, process, held, profile):
     mclass = _g(wm, 'machine_class') if wm is not None else ''
     already = set(loads(_g(access, 'prerequisite_signoffs_json'), [])) | {_g(access, 'signoff_required')}
     blocked = []
-    for r in _policy_rules(manager, site, profile, True, set(held), mclass, cap, process, material, ''):
-        if r['status'] == 'blocks' and r['rule'] == 'certification-required':
+    rules = _standing_rules(manager, site, profile, True, wm) + _policy_rules(
+        manager, site, profile, True, set(held), mclass, cap, process, material, '',
+        _g(wm, 'ownership') if wm is not None else '')
+    for r in rules:
+        if r['status'] == 'blocks' and r.get('need'):
+            if r['need'] not in out['extra_needs']:
+                out['extra_needs'].append(r['need'])
+        elif r['status'] == 'blocks' and r['rule'] == 'certification-required':
             out['extra_needs'] += ["sign-off '%s' (%s)" % (c, _g(site, 'name')) for c in r.get('missing') or []
                                    if c not in already]
         elif r['status'] == 'blocks':

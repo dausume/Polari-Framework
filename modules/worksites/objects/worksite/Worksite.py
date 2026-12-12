@@ -17,7 +17,7 @@ class Worksite(treeObject):
 
     @treeObjectInit
     def __init__(self, name: str = '', display_name: str = '', kind: str = '', venue_ref: str = '',
-                 zone_site_ref: str = '', description: str = '', source: str = '', is_prior: bool = False,
+                 zone_site_ref: str = '', description: str = '', source: str = '', ownership: str = '', owner_ref: str = '', open_hours_json: str = '', is_prior: bool = False,
                  provenance_id: str = '', notes: str = '', manager=None):
         self.name = name  #: 'worksite:<key>'
         self.display_name = display_name
@@ -26,6 +26,9 @@ class Worksite(treeObject):
         self.zone_site_ref = zone_site_ref  #: zones SiteDefinition name
         self.description = description
         self.source = source  #: where the site facts come from
+        self.ownership = ownership  #: OWNERSHIP: personal | household | private-membership | private-commercial | community | public
+        self.owner_ref = owner_ref  #: AccessProfile name (personal / household) or the organisation
+        self.open_hours_json = open_hours_json  #: weekly windows {"mon": [["09:00", "17:00"]]} or "24/7"; '' = not stated
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes
