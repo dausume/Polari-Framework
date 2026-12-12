@@ -1,0 +1,9 @@
+{
+ "what": "FreeCAD Gears workbench timing-gear tooth profiles: the TimingGear.data dict in freecad/gears/timinggear.py (GT 1.5/2/3/5/8 and HTD 3/5/8: pitch, u = pitch-line differential, h, H, r0, r1, rs, offset) and the trapezoidal timing gear defaults in timinggear_t.py. Stored verbatim; never executed. Read by mech_belts/custom/belt_tables.py with ast.literal_eval of the data dict only.",
+ "project": "https://github.com/looooo/freecad.gears",
+ "commit": "1c2704284f38fc7e72dcc0504546e52467627f66",
+ "licence": "GPL-3.0 (repository LICENSE, copied verbatim beside this file; file headers say GPL v3 or later)",
+ "fetched": "2026-12-12",
+ "fetched_from": "raw.githubusercontent.com pinned to the commit above",
+ "files": ["LICENSE", "freecad/gears/timinggear.py", "freecad/gears/timinggear_t.py"]
+}

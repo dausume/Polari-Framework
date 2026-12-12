@@ -7,7 +7,7 @@ get a -b / -c suffix and keep both values side by side (never merged or averaged
 """
 import json
 
-from mech_belts.custom.belt_tables import TABLES
+from mech_belts.custom.belt_tables import OLD_NAMES, TABLES
 from mech_belts.objects.belt._shared import PROV, slug
 
 NOTE = 'suite AI-Notes/plans/research_notes/transmission_belts_pulleys_chains.md (read 2026-12-12)'
@@ -15,6 +15,8 @@ _ID_KEYS = ('profile', 'section', 'iso', 'ansi', 'bearing', 'name', 'standard')
 
 
 def ident_of(r):
+    if r.get('ident'):
+        return str(r['ident'])
     parts = []
     for k in _ID_KEYS:
         v = r.get(k)
@@ -50,4 +52,14 @@ def reference_rows():
                 is_prior=True, provenance_id=PROV, notes=NOTE,
                 _converge=('family', 'ident', 'table', 'standard', 'data_json', 'evidence_json', 'source', 'note',
                            'notes')))
+    have = {o['name'] for o in out}
+    gone = [n for n in OLD_NAMES if n not in have]
+    for n in gone:
+        # D-mbl-6 (Dustin 2026-12-12: "remove the not open ones completely"): seeding never deletes, so a row an
+        # instance already holds is emptied - every value, source and evidence blanked - and ignored by the checks
+        out.append(dict(name=n, family='removed', ident='', table='', standard='', data_json='{}',
+                        evidence_json='""', source='', note='removed in mbl-1b: its basis was not open (D-mbl-6)',
+                        is_prior=True, provenance_id=PROV, notes='',
+                        _converge=('family', 'ident', 'table', 'standard', 'data_json', 'evidence_json', 'source',
+                                   'note', 'notes')))
     return out

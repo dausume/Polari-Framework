@@ -1,40 +1,44 @@
 # Mechanical Belts, Pulleys and Chains (`mech_belts`)
 
-Cited open standards for power-transmission belts, pulleys, sprockets and hubs (arc **mbl**; suite
-`AI-Notes/plans/MECH_BELTS_RAILS_PLAN.md`). Dustin, 2026-12-12: "Should we perhaps have something dedicated to belts
-and pulleys ... it may be worthwhile to look for more broad open standards of those while we are at this and try to
-pull more of those in all at once."
+Open-source sizes and rules for power-transmission belts, pulleys, sprockets and hubs (arc **mbl**; suite
+`AI-Notes/plans/MECH_BELTS_RAILS_PLAN.md`).
+
+**Open only (mbl-1b, D-mbl-6).** Every value comes from an open source or our own math. Dustin, 2026-12-12: "the whole
+point of this project is an open source economy, we have to have primary open source options for everything" and
+"remove the not open ones completely". Catalogue, distributor and no-licence data (Gates, BRECOflex, Optibelt,
+the law.resource.org standard copies and others) was removed, not kept as reference.
 
 ## Rows
 
-`MechBeltReference`: one size, profile, rule table or open generator. It holds:
-- the family and ident (e.g. htd / 5M);
-- the full cited row in `data_json`;
-- per-value evidence (V maker / standard page, I third party, D derived, A assumption) and the source.
+`MechBeltReference`: one profile, size, rule or open generator. It holds:
+- the family and ident (e.g. curvilinear-h / H5M; trade names such as HTD 5M are aliases only);
+- the full row in `data_json`;
+- the evidence (I = read from an open source, D = derived by our math) and the source.
 
-The families are:
-- timing belts: trapezoidal inch (ISO 5296 MXL to XXH) and metric (DIN 7721 T, AT);
-- curvilinear timing belts: HTD (ISO 13050 H), S, R and GT (ISO 13050 G, inferred);
-- V-belt grooves (classical, SP, 3V / 5V / 8V) and poly-V (ISO 9982);
-- flat belts;
-- roller chain (ISO 606 / ANSI) and the sprocket rule;
-- keys (DIN 6885) and flanged-bearing idlers;
-- open pulley generators with their licences.
+Sources:
+- FreeCAD Gears `timinggear.py` (GPL-3.0, vendored in `custom/upstream/freecad-gears-1c27042`): G (GT) 1.5-8M and H
+  (HTD) 3/5/8M pitch, pitch-line differential and rack geometry;
+- NopSCADlib `belts.scad` / `pulleys.scad` (GPL-3.0-or-later, mech's vendored copy): T2.5 / T5 / GT belt strips,
+  pulleys and idlers;
+- Wikipedia "Roller chain" (CC BY-SA): ANSI chain sizes;
+- bd_warehouse (Apache-2.0): keys and flanged-bearing idlers;
+- open generators, each with its licence.
 
-Rows are code-owned (`custom/belt_tables.py`, copied from the research note's seed blocks) and converge from code.
-Tables marked OCR? in the note need a digit check before they are trusted as exact. Trade names (GT, HTD, PowerGrip)
-are aliases only.
+A row from before mbl-1b that had no open basis stays in an existing database as an emptied stub (family `removed`, no
+values, no source), because seeding never deletes rows. The checks ignore stubs.
 
 ## Analyses (read-only; solutions `mbl-run-*`)
 
-- **`mbl-pulley`:** pitch and outside diameter of a pulley (PD = z p / pi, OD = PD - 2 PLD) or sprocket
-  (PD = p / sin(180 / z)), against the stated minimum teeth (unknown if none is stated).
-- **`mbl-drive-check`:** open two-pulley drive. It gives the pitch length, belt teeth, wrap, teeth in mesh, and checks
-  each idler against the cited idler rules (inside toothed, inside flat / smooth on the tooth side, backside).
+- **`mbl-pulley`:** pitch and outside diameter of a pulley (PD = z p / pi, OD = PD - 2 PLD) or a sprocket
+  (PD = p / sin(180 / z)). The minimum teeth are unknown until an open rule is held.
+- **`mbl-drive-check`:** an open two-pulley drive: pitch length, belt teeth, wrap and teeth in mesh. Idlers are checked
+  against open idler rules; none is held yet, so idler verdicts are unknown.
 
-## Not here yet
+## Owed (our own math, D-mbl-6)
 
-- mech's GT2 belt rows and belt-drive analyses stay in mech until a tested replacement and aliases exist.
-- Power and tension rating, chain length, and the pulley tooth geometry generator are not built yet.
+- Minimum pulley and idler sizes from belt bending (tension member strain and fatigue), proven by test.
+- Tooth shear and power ratings from material data, proven by test.
+- V-belt and poly-V groove geometry from first principles.
+- Tooth geometry of the expired HTD, curvilinear and tractrix patents, read from the patents and cited.
 
 Page: `/display/mech-belts`. Selftest: `PYTHONPATH=.:modules python3 -m mech_belts.mech_belts_selftest`.

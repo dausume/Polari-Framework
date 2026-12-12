@@ -17,10 +17,10 @@ def _j(x):
 
 
 _A = [
-    ('mrl-life', 'rail_checks:life', {"guide": "guide or bushing row name, e.g. mrl-mgn-7-c, mrl-lm-8", "load_N": "load per carriage, N", "fw": "load factor fW (blank = 1.0, flagged)", "stroke_mm": "stroke, mm (optional)", "cycles_per_min": "cycles per minute (optional)"},
-     'Rated travel life of a ball guide or bushing, the static safety factor, and hours against the one-week continuous bar.'),
-    ('mrl-rail-length', 'rail_checks:rail_length', {"family": "mgn | mgw", "size": "rail size, e.g. 7", "length_mm": "rail length, mm"},
-     'Hole count and end distances for a rail cut to a length (HIWIN MG rule E_min <= E <= P/2), and whether it is a catalogue length.'),
+    ('mrl-life', 'rail_checks:life', {"guide": "guide or bushing row name, e.g. mrl-profile-rail-mgn7", "load_N": "load per carriage, N", "fw": "load factor fW (blank = 1.0, flagged)", "stroke_mm": "stroke, mm (optional)", "cycles_per_min": "cycles per minute (optional)"},
+     'Basic life ratio (C / (fW P))^p of a guide with an open dynamic rating (none held yet, so unknown), the static safety factor, and hours against the one-week continuous bar.'),
+    ('mrl-rail-length', 'rail_checks:rail_length', {"rail": "profile rail, e.g. MGN7 or mrl-profile-rail-mgn7", "length_mm": "rail length, mm"},
+     'Hole count and end distances for a rail cut to a length on NopSCADlib rail data: as many holes as fit with both ends at least E_min, centred.'),
 ]
 
 SEED_MRL_ANALYSES = [dict(name=n, domain='mech_rails', callable_ref='mech_rails.custom.' + fn, description=d,

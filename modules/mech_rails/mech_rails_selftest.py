@@ -1,7 +1,7 @@
 """
 @module mech_rails.mech_rails_selftest
 
-mech_rails (arc mrl-1): the cited reference rows and the read-only checks, called by analysis name.
+mech_rails (arc mrl-1, open-only since mrl-1b): the open reference rows and the read-only checks, called by analysis name.
 
   PYTHONPATH=.:modules python3 -m mech_rails.mech_rails_selftest
 """
@@ -40,43 +40,45 @@ def run(name, **p):
         return call_analysis(m, name, p)
 
 
-print('== 1. rail length and hole layout ==')
-a, b, c = (run('mrl-rail-length', family='mgn', size='7', length_mm=str(L)) for L in (100, 150, 200))
-check('MGN7 100 mm: 7 holes, E = 5 mm, a catalogue length', a['options'] == [{'holes': 7, 'E_mm': 5.0}]
-      and a['standard_length'] and a['verdict'] == 'ok')
-check('MGN7 150 mm: 10 holes, E = 7.5 = P/2 (allowed, not a catalogue length)',
-      b['options'] == [{'holes': 10, 'E_mm': 7.5}] and not b['standard_length'])
-check('MGN7 200 mm (the MSG gripper\'s rail): no hole count meets E_min 5 <= E <= 7.5, so no valid layout; E_min is '
-      'flagged as third-party evidence', c['verdict'] == 'no valid hole layout' and not c['options']
-      and any('E_min' in g for g in c['gaps']))
-check('unknown family -> 404; bad length -> 400', run('mrl-rail-length', family='hgr', size='99',
-                                                      length_mm='100')['status'] == 404
-      and run('mrl-rail-length', family='mgn', size='7', length_mm='x')['status'] == 400)
+print('== 1. rail length and hole layout (NopSCADlib rail data, our rule) ==')
+a, c = (run('mrl-rail-length', rail='MGN7', length_mm=str(L)) for L in (100, 200))
+check('MGN7 100 mm (P 15, Emin 5): 7 holes, E = 5 mm', a['holes'] == 7 and a['E_mm'] == 5.0 and a['verdict'] == 'ok', a)
+check('MGN7 200 mm (the MSG gripper\'s rail): 13 holes, E = 10 mm, centred', c['holes'] == 13 and c['E_mm'] == 10.0, c)
+check('no open upper E limit or standard lengths are held, and that is said', any('upper limit' in g for g in c['gaps']))
+check('unknown rail -> 404; bad length -> 400; a rail too short for two holes says so',
+      run('mrl-rail-length', rail='HGR99', length_mm='100')['status'] == 404
+      and run('mrl-rail-length', rail='MGN7', length_mm='x')['status'] == 400
+      and run('mrl-rail-length', rail='MGN7', length_mm='12')['verdict'] == 'too short for two holes')
 
 print('\n== 2. rated life ==')
-L = run('mrl-life', guide='mrl-mgn-7-c', load_N='50', fw='1.5', stroke_mm='150', cycles_per_min='30')
-check('MGN7C, 50 N, fW 1.5: L = (980 / 75)^3 x 50 km = 111 549 km; C0/P = 24.8; 150 mm x 30 /min runs far past the '
-      'one-week continuous bar', abs(L['life_km'] - 111548.681) < 0.01 and L['static_safety'] == 24.8
-      and L['verdict'] == 'meets the one-week continuous bar', L)
-L2 = run('mrl-life', guide='mrl-mgn-7-c', load_N='900')
-check('a blank fW is 1.0 and flagged as optimistic; life in km only without stroke and rate',
-      L2['fw'] == 1.0 and any('fW not given' in g for g in L2['gaps']) and 'km only' in L2['verdict'])
-check('a bushing with no load rating held (LM3) gives life unknown, never a pass',
-      run('mrl-life', guide='mrl-lm-3', load_N='10')['verdict'] == 'unknown')
-hg = run('mrl-life', guide='mrl-hgh-15-ca', load_N='1000')
-check('HGH15CA uses the 2023 HIWIN GmbH rating (C 14.7 kN; the 2005 manual said 11.38): edition kept on the row',
-      hg['C_N'] == 14700.0 and 'b' not in hg['guide'][-2:] and '2023' in BY['mrl-hgh-15-ca']['data_json'])
+L = run('mrl-life', guide='mrl-profile-rail-mgn7', load_N='50')
+check('no open dynamic rating C is held for a profile rail, so life is unknown (HIWIN ratings were removed), and '
+      'the gap names our own rating math as owed', L['verdict'] == 'unknown' and L['C_N'] is None
+      and any('rating math' in g for g in L['gaps']), L)
+check('the exponent is 3 for ball elements (Wikipedia, CC BY-SA)', L['exponent'] == 3.0 and 'Wikipedia' in L['formula'])
+check('a blank fW is 1.0 and flagged', L['fw'] == 1.0 and any('fW not given' in g for g in L['gaps']))
 
-print('\n== 3. the families held ==')
-fams = {r['family'] for r in REFS}
-check('families: MGN / MGW, HGH / HGW, LM / LME bushings, SK / SCS supports, V-slot + T-slot, V-wheels, crossed '
-      'roller, rule rows (%d families)' % len(fams),
-      {'mgn', 'mgw', 'hgh', 'hgw', 'lm', 'lme', 'sk', 'vslot', 'vwheel', 'crossed_roller_vr'} <= fams)
+print('\n== 3. open sources only ==')
+LIVE = [r for r in REFS if r['family'] != 'removed']
+OPEN = ('NopSCADlib', 'BOSL2', 'MCAD', 'bd_warehouse', 'openscad-v-slot', 'openscad_vslot_wheels', 'ExtrusionWB',
+        'FastenersWB', 'openbuildspartstore')
+check('every live row cites an open source (%d rows; brand names may appear only as compatibility notes)' % len(LIVE),
+      all(r['family'] == 'generator' or any(o in r['source'] for o in OPEN) for r in LIVE),
+      [r['name'] for r in LIVE if r['family'] != 'generator' and not any(o in r['source'] for o in OPEN)][:5])
+check('no live row takes values from a catalogue (no HIWIN / THK / Samick / Ewellix / Misumi / Accuride source)',
+      not any(re.search(r'HIWIN|THK|Samick|Ewellix|Misumi|Accuride', r['source']) for r in REFS))
+gone = [r for r in REFS if r['family'] == 'removed']
+check('every pre-mrl-1b row that was not rebuilt is an emptied stub that converges (%d)' % len(gone),
+      gone and all(r['data_json'] == '{}' and r['source'] == '' and 'data_json' in r['_converge'] for r in gone))
+fams = {r['family'] for r in LIVE}
+check('families: profile rails + carriages and LM bushings (NopSCADlib), SK / SCS supports, V-slot / T-slot, '
+      'V-wheels, open generators', {'profile-rail', 'carriage', 'linear-bushing', 'sk', 'scs', 'vslot', 'vwheel',
+                                    'generator'} <= fams, fams)
 
 print('\n== the module ==')
 here = os.path.dirname(os.path.abspath(__file__))
-check('every reference row is code-owned (_converge), cites a source or names its table, and has a unique name '
-      '(%d rows)' % len(REFS), all('_converge' in r and (r['source'] or r['table']) for r in REFS)
+check('every reference row is code-owned (_converge), cites a source, names its table or is a removed stub, and has a unique name '
+      '(%d rows)' % len(REFS), all('_converge' in r and (r['source'] or r['table'] or r['family'] == 'removed') for r in REFS)
       and len({r['name'] for r in REFS}) == len(REFS))
 check('every evidence tag in the rows is V / I / D / A', all(
     set(re.findall(r'"([A-Z])"', r['evidence_json'])) <= set('VIDA') for r in REFS))
