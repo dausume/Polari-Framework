@@ -66,6 +66,8 @@ FEATURE_MODULES = frozenset({
     'worksites',
     # maker_projects (arc prj, 2026-12-12): project management - viability and routes per need
     'maker_projects',
+    # maker_kits (arc kit, 2026-12-12): the parts to make an assembly, organised in a printed Gridfinity box
+    'maker_kits',
     # jig_generation (arc jgn, 2026-12-10): jigs as math-defined generated designs, hand + machine routes
     'jig_generation',
     # plant_composites (arc bpc, 2026-12-11): binderless plant-fibre boards - feedstocks, published results, process
@@ -153,6 +155,7 @@ FEATURE_REQUIRES = {
     'thermal_schematics': ('mech_press',),
     'worksites': ('mech',),
     'maker_projects': ('worksites',),
+    'maker_kits': ('mech', 'shelving'),
     'jig_generation': ('mech', 'material_origami', 'mech_screw'),
     'plant_composites': ('material_standards',),
     # mesh-1: the fit engine reads OrganModel rows.

@@ -1,0 +1,11 @@
+"""
+@module maker_kits.maker_kits_basis
+
+The INDEX of maker_kits rows (arc kit-1): classes live one-per-file under objects/kit/.
+"""
+from maker_kits.objects.kit._shared import DESTINATIONS, PACKING, STATUSES  # noqa: F401
+from maker_kits.objects.kit.MakerKit import MakerKit  # noqa: F401
+from maker_kits.objects.kit.MakerKitLine import MakerKitLine  # noqa: F401
+from maker_kits.objects.kit.MakerKitContainerPart import MakerKitContainerPart  # noqa: F401
+
+MAKER_KITS_CLASSES = [MakerKit, MakerKitLine, MakerKitContainerPart]

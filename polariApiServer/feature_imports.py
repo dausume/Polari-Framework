@@ -933,6 +933,13 @@ FEATURE_IMPORT_BLOCKS = (
                                                  'MAKER_PROJECTS_CLASSES')),
         ('maker_projects.maker_projects_seed', ('MAKER_PROJECTS_SEED_PAIRS',)),
     )),
+    # maker_kits (arc kit, Dustin 2026-12-12: "Maker-Kits in themselves should be something we start implementing as
+    # it's own module ... using the various shelving work"): kits and their lines; boxes and bins are shelving rows.
+    ('maker_kits', (
+        ('maker_kits.maker_kits_basis', ('MakerKit', 'MakerKitLine', 'MakerKitContainerPart',
+                                           'MAKER_KITS_CLASSES')),
+        ('maker_kits.maker_kits_seed', ('MAKER_KITS_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (

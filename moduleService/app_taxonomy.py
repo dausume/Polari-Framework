@@ -109,6 +109,8 @@ DEFAULTS = {
     'worksites': ('polari', ['making-mechanics'], ['worksites', 'makerspace', 'certifications', 'policies', 'access']),
     # maker_projects: project management - viability, routes per need, tool acquisition options (arc prj)
     'maker_projects': ('polari', ['making-mechanics'], ['projects', 'project-management', 'viability', 'tools']),
+    # maker_kits: kits of parts for an assembly in printed Gridfinity boxes (arc kit)
+    'maker_kits': ('polari', ['making-mechanics'], ['kits', 'maker-kits', 'microfactory', 'gridfinity']),
     # jig_generation: jigs as math-defined generated designs, each with a hand and a machine route (arc jgn)
     'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
     # plant_composites: binderless plant-fibre boards, process limits, layups, press runs; press / layup checks (arc bpc)
