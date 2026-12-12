@@ -155,6 +155,13 @@ SEED_FAILURE_MODES += [
         '(part-requirements, frame checks)', 'strain, permanent set, cracks'),
     _el('overheat', 'Overheat', 'a part runs past a temperature limit (motor windings, platens, process limits)',
         'thermal checks (solenoid thermal limit, process limit rows)', 'temperature sensor, thermal cutout trip'),
+    # arc tsc (2026-12-12): the cold side of a temperature window, and a fit closed by expansion
+    _el('under-temperature', 'Under temperature', 'a part is used below the low end of its required window (a cell '
+        'charged below its charge range, grease or a seal below its range)', 'tsc-solve (thermal schematic windows)',
+        'temperature sensor below the window; charger refusing or derating'),
+    _el('thermal-fit-closure', 'Fit closed by thermal expansion', 'two parts with different expansion or temperature '
+        'close a running clearance (binding, seizure) or open it past the allowed play', 'tsc-solve (cte-clearance '
+        'windows from the core materials)', 'friction / current rising with temperature; play growing when cold'),
     _el('buckling', 'Buckling', 'a slender member in compression loses stability', 'mech-screw-axis-check '
         '(Euler with end fixity)', 'bow, sudden collapse'),
     _el('whirl', 'Shaft whirl', 'a rotating slender shaft is spun near its first critical speed',

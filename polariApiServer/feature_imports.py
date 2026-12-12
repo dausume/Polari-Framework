@@ -908,6 +908,14 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech_press.mech_press_basis', ('MechPressComponent', 'MechPressDesign', 'MECH_PRESS_CLASSES')),
         ('mech_press.mech_press_seed', ('MECH_PRESS_SEED_PAIRS',)),
     )),
+    # thermal_schematics (arc tsc, Dustin 2026-12-12: "A Thermal Schematic and Thermal Bench is likely something we need
+    # in general"): lumped thermal networks, required temperature windows, runs; the Thermal Bench page.
+    ('thermal_schematics', (
+        ('thermal_schematics.thermal_schematics_basis', (
+            'ThermalElementKind', 'ThermalEnvironment', 'ThermalSchematic', 'ThermalNode', 'ThermalElement',
+            'ThermalWindow', 'ThermalRun', 'THERMAL_SCHEMATICS_CLASSES')),
+        ('thermal_schematics.thermal_schematics_seed', ('THERMAL_SCHEMATICS_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (
