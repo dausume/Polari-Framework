@@ -12,6 +12,12 @@ Plan: suite `AI-Notes/plans/WORKSITES_PLAN.md`.
 
 **Analyses:**
 - `worksite-check`: can this profile do this work on this machine with this material here, and why not. It reads the mech `AccessProfile` / `ToolAccess` / `ManufacturingCapability` / `ManufacturingLimit` rows by name.
+- `worksite-part-feasibility` (wks-2): mech's `mech-part-feasibility-for-profile` with each venue's own policies applied through its optional `site_policy` hook:
+  - a site material rule excludes the machine;
+  - a site certification the profile lacks becomes a sign-off step (`now` moves to `after-sign-offs`);
+  - a rule that cannot be judged leaves the route undetermined;
+  - supervision / PPE are carried as `site_conditions`.
+  Mech imports nothing from worksites.
 - `worksite-summary`.
 - `worksite-set-condition`.
 

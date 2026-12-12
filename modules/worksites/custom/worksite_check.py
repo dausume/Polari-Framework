@@ -98,6 +98,47 @@ def _verdict(rules):
     return VERDICTS[worst]
 
 
+def _policy_rules(manager, site, profile, profile_found, held, mclass, machine, process, material, work):
+    """the rules a site's own policies give (certifications, material lists, supervision / PPE), one per policy"""
+    rules = []
+    pols = [p for p in _of(manager, 'WorksitePolicy', site) if _applies(p, mclass, machine, process, work)]
+    mat_pols = [p for p in pols if _g(p, 'kind').startswith('material-')]
+    for p in pols:
+        kind, src = _g(p, 'kind'), '%s (%s)' % (_g(p, 'basis'), _g(p, 'source'))
+        if kind == 'certification-required':
+            chain = _cert_chain(manager, _g(p, 'certification_ref'))
+            if not profile or not profile_found:
+                rules.append(_rule(kind, 'unknown', 'needs %s; %s' % (' then '.join(chain), 'no profile named'
+                                                                       if not profile else 'profile not found'),
+                                   policy=_g(p, 'name'), source=src))
+            else:
+                missing = [c for c in chain if c not in held]
+                rules.append(_rule(kind, 'blocks' if missing else 'passes',
+                                   ('missing %s' % ', '.join(missing)) if missing else 'holds %s' % ', '.join(chain),
+                                   policy=_g(p, 'name'), source=src, missing=missing))
+        elif kind in ('material-allowlist', 'material-blocklist'):
+            mats = loads(_g(p, 'materials_json'), [])
+            if not material:
+                rules.append(_rule(kind, 'unknown', 'no material named; the site %s %s' % (
+                    'allows only' if kind.endswith('allowlist') else 'forbids', ', '.join(mats)),
+                                   policy=_g(p, 'name'), source=src))
+            else:
+                bad = (material not in mats) if kind.endswith('allowlist') else (material in mats)
+                rules.append(_rule(kind, 'blocks' if bad else 'passes', '%s %s by the site (%s: %s)' % (
+                    material, 'not allowed' if bad else 'allowed', kind, ', '.join(mats)), policy=_g(p, 'name'),
+                                   source=src))
+        elif kind == 'material-any':
+            rules.append(_rule(kind, 'passes', 'the site states any material the machine takes', policy=_g(p, 'name'),
+                               source=src))
+        else:
+            rules.append(_rule(kind, 'conditions', _g(p, 'requirement') or kind, policy=_g(p, 'name'), source=src))
+    if material and not mat_pols:
+        rules.append(_rule('material-policy', 'unknown', '%s records no material policy for this machine / process: '
+                                                         'state one (an allow list, a block list, or any)'
+                           % _g(site, 'name')))
+    return rules
+
+
 @read_only
 def check(manager=None, worksite='', profile='', machine='', material='', process='', work='', **_):
     """Can this profile do this work, on this machine, with this material, at this worksite - and why not."""
@@ -120,41 +161,7 @@ def check(manager=None, worksite='', profile='', machine='', material='', proces
     prow, held = _held(manager, profile)
     if profile and prow is None:
         rules.append(_rule('profile', 'unknown', 'no AccessProfile %r' % profile))
-    pols = [p for p in _of(manager, 'WorksitePolicy', site) if _applies(p, mclass, machine, process, work)]
-    mat_pols = [p for p in pols if _g(p, 'kind').startswith('material-')]
-    for p in pols:
-        kind, src = _g(p, 'kind'), '%s (%s)' % (_g(p, 'basis'), _g(p, 'source'))
-        if kind == 'certification-required':
-            chain = _cert_chain(manager, _g(p, 'certification_ref'))
-            if not profile or prow is None:
-                rules.append(_rule(kind, 'unknown', 'needs %s; %s' % (' then '.join(chain), 'no profile named'
-                                                                       if not profile else 'profile not found'),
-                                   policy=_g(p, 'name'), source=src))
-            else:
-                missing = [c for c in chain if c not in held]
-                rules.append(_rule(kind, 'blocks' if missing else 'passes',
-                                   ('missing %s' % ', '.join(missing)) if missing else 'holds %s' % ', '.join(chain),
-                                   policy=_g(p, 'name'), source=src))
-        elif kind in ('material-allowlist', 'material-blocklist'):
-            mats = loads(_g(p, 'materials_json'), [])
-            if not material:
-                rules.append(_rule(kind, 'unknown', 'no material named; the site %s %s' % (
-                    'allows only' if kind.endswith('allowlist') else 'forbids', ', '.join(mats)),
-                                   policy=_g(p, 'name'), source=src))
-            else:
-                bad = (material not in mats) if kind.endswith('allowlist') else (material in mats)
-                rules.append(_rule(kind, 'blocks' if bad else 'passes', '%s %s by the site (%s: %s)' % (
-                    material, 'not allowed' if bad else 'allowed', kind, ', '.join(mats)), policy=_g(p, 'name'),
-                                   source=src))
-        elif kind == 'material-any':
-            rules.append(_rule(kind, 'passes', 'the site states any material the machine takes', policy=_g(p, 'name'),
-                               source=src))
-        else:
-            rules.append(_rule(kind, 'conditions', _g(p, 'requirement') or kind, policy=_g(p, 'name'), source=src))
-    if material and not mat_pols:
-        rules.append(_rule('material-policy', 'unknown', '%s records no material policy for this machine / process: '
-                                                         'state one (an allow list, a block list, or any)'
-                           % _g(site, 'name')))
+    rules += _policy_rules(manager, site, profile, prow is not None, held, mclass, machine, process, material, work)
     if machine and profile:
         ta = next((a for a in _rows(manager, 'ToolAccess') if _g(a, 'profile_ref') == profile
                    and _g(a, 'capability_ref') == machine), None)
@@ -246,3 +253,64 @@ def set_condition(manager=None, condition='', value='', stated_by='', **_):
         pass
     return {'ok': True, 'condition': condition, 'value': row.value if row.stated else None, 'stated': row.stated,
             'provenance': PROV}
+
+
+def _site_of(manager, access, capability):
+    """(site, why): the worksite for one ToolAccess - by its venue, else the one site that records the machine"""
+    venue = _g(access, 'venue_ref')
+    if venue:
+        site = next((w for w in _rows(manager, 'Worksite') if _g(w, 'venue_ref') == venue), None)
+        if site is not None:
+            return site, ''
+    holders = {_g(m, 'worksite_ref') for m in _rows(manager, 'WorksiteMachine') if _g(m, 'machine_ref') == capability}
+    if len(holders) == 1:
+        return _site(manager, holders.pop()), ''
+    if len(holders) > 1:
+        return None, '%s is recorded at %d worksites (%s): name its venue on the ToolAccess row' % (
+            capability, len(holders), ', '.join(sorted(holders)))
+    return None, ''
+
+
+def site_policy(manager, candidate, access, material, process, held, profile):
+    """mech part_feasibility_for_profile's site_policy hook: one capability's venue rules as exclude / needs / gaps"""
+    cap = candidate.get('capability', '')
+    site, why = _site_of(manager, access, cap)
+    if site is None:
+        return {'gaps': [why]} if why else {}
+    wm = next((m for m in _of(manager, 'WorksiteMachine', site) if _g(m, 'machine_ref') == cap), None)
+    out = {'site': _g(site, 'name'), 'gaps': [], 'extra_needs': [], 'conditions': [], 'exclude_reason': ''}
+    if wm is None:
+        out['gaps'].append('%s is not recorded at %s, so its machine-class policies cannot be applied'
+                           % (cap, _g(site, 'name')))
+    mclass = _g(wm, 'machine_class') if wm is not None else ''
+    already = set(loads(_g(access, 'prerequisite_signoffs_json'), [])) | {_g(access, 'signoff_required')}
+    blocked = []
+    for r in _policy_rules(manager, site, profile, True, set(held), mclass, cap, process, material, ''):
+        if r['status'] == 'blocks' and r['rule'] == 'certification-required':
+            out['extra_needs'] += ["sign-off '%s' (%s)" % (c, _g(site, 'name')) for c in r.get('missing') or []
+                                   if c not in already]
+        elif r['status'] == 'blocks':
+            blocked.append(r['words'])
+        elif r['status'] == 'unknown':
+            out['gaps'].append(r['words'])
+        elif r['status'] == 'conditions':
+            out['conditions'].append(r['words'])
+    out['exclude_reason'] = '; '.join(blocked)
+    return out
+
+
+@read_only
+def part_feasibility(manager=None, variant='', profile='', material='', process='', wall_nozzle_multiple=2.0,
+                     orientation_mode='combined', **_):
+    """worksite-part-feasibility: mech-part-feasibility-for-profile with each venue's own policies applied."""
+    from mech.custom.profile_feasibility import part_feasibility_for_profile
+    try:
+        wall = float(wall_nozzle_multiple) if wall_nozzle_multiple not in ('', None) else 2.0
+    except (TypeError, ValueError):
+        return {'ok': False, 'error': 'wall_nozzle_multiple must be a number'}
+    res = part_feasibility_for_profile(manager, variant=variant, profile=profile, material=material, process=process,
+                                       wall_nozzle_multiple=wall, orientation_mode=orientation_mode or 'combined',
+                                       site_policy=site_policy)
+    if res.get('ok'):
+        res['site_policies'] = 'applied (arc wks-2)'
+    return res

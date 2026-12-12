@@ -106,11 +106,70 @@ def thermal(M):
             CORE.objectTables['WorksiteCondition'] = saved
 
 
+def feasibility():
+    """wks-2: mech-part-feasibility-for-profile with the venue's policies (mech's own access fixtures)"""
+    print('part feasibility with site policies (wks-2)')
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        from mech import mech_access_selftest as F
+    from mech.custom.profile_feasibility import part_feasibility_for_profile
+
+    def mgr(policies, machines=(('fx-mini', 'normal-fdm'), ('fx-xl', 'multi-filament-fdm'),
+                                ('fx-big-petg', 'normal-fdm'))):
+        m = F._mgr()
+        m.objectTables['Worksite'] = {'worksite:fx': dict(name='worksite:fx', venue_ref='fx-space', kind='example')}
+        m.objectTables['WorksiteMachine'] = {'worksite:fx|' + c: dict(name='worksite:fx|' + c, worksite_ref='worksite:fx',
+                                                                      machine_ref=c, machine_class=k,
+                                                                      readiness='operational') for c, k in machines}
+        m.objectTables['WorksiteCertification'] = {'fx/orientation': dict(name='fx/orientation',
+                                                                          worksite_ref='worksite:fx')}
+        m.objectTables['WorksitePolicy'] = {p['name']: dict(p, worksite_ref='worksite:fx') for p in policies}
+        return m
+
+    def pol(slug, kind, classes, materials=(), cert='', req=''):
+        import json
+        return dict(name='worksite:fx|' + slug, kind=kind, applies_to_json=json.dumps({'machine_classes': classes}),
+                    materials_json=json.dumps(list(materials)), certification_ref=cert, requirement=req,
+                    basis='example', source='selftest')
+
+    base = dict(variant=F.B1200.name, profile='fx-maker', material='pla')
+    plain = part_feasibility_for_profile(F._mgr(), **base)
+    any_pla = [pol('any', 'material-any', ['normal-fdm', 'multi-filament-fdm'])]
+    r = W.part_feasibility(mgr(any_pla), **base)
+    check('no blocking site rule: the same answer as mech alone',
+          r['by_scenario']['now']['answer'] == plain['by_scenario']['now']['answer'], r['by_scenario']['now']['answer'])
+    check('the best route names its worksite', r['by_scenario']['now']['best'].get('site') == 'worksite:fx')
+    r = W.part_feasibility(mgr([pol('petg-only', 'material-allowlist', ['normal-fdm', 'multi-filament-fdm'],
+                                    ['petg'])]), **base)
+    mini = next(c for c in r['capabilities'] if c['capability'] == 'fx-mini')
+    check('a PETG-only site excludes its machines for PLA, naming the site rule',
+          mini['status'] == 'excluded' and 'site policy' in mini['reason'], mini.get('reason', ''))
+    r = W.part_feasibility(mgr(any_pla + [pol('orient', 'certification-required', ['normal-fdm'],
+                                              cert='fx/orientation')]), **base)
+    mini = next(c for c in r['capabilities'] if c['capability'] == 'fx-mini')
+    check('a site certification the profile lacks moves the machine from now to after-sign-offs',
+          mini['scenario'] == 'after-sign-offs' and any('fx/orientation' in n for n in mini['needs']), str(mini['needs']))
+    check('...and the ToolAccess sign-off is not named twice', sum('fx/basic' in n for n in mini['needs']) == 0)
+    r = W.part_feasibility(mgr([]), **base)
+    mini = next(c for c in r['capabilities'] if c['capability'] == 'fx-mini')
+    check('a site with no material policy: the candidate stays, undetermined, with a site gap',
+          mini['status'] == 'candidate' and mini['verdict'] == 'undetermined' and any(
+              g.startswith('site:') for g in mini['gaps']))
+    r = W.part_feasibility(mgr(any_pla + [pol('sup', 'supervision-required', ['normal-fdm'], req='staff present')]),
+                           **base)
+    mini = next(c for c in r['capabilities'] if c['capability'] == 'fx-mini')
+    check('supervision is carried as a site condition', mini.get('site_conditions') == ['staff present'])
+    own = next(c for c in r['capabilities'] if c['capability'] == 'fx-kit')
+    check('a machine no worksite records gets no site rules', 'site' not in own)
+
+
 if __name__ == '__main__':
     M = _manager()
     seeds()
     access(M)
     conditions(M)
     thermal(M)
+    feasibility()
     print('\n%d/%d checks passed' % (sum(RESULTS), len(RESULTS)))
     sys.exit(0 if all(RESULTS) else 1)
