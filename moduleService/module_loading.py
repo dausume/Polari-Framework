@@ -68,6 +68,9 @@ FEATURE_MODULES = frozenset({
     'maker_projects',
     # maker_kits (arc kit, 2026-12-12): the parts to make an assembly, organised in a printed Gridfinity box
     'maker_kits',
+    # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails
+    'mech_belts',
+    'mech_rails',
     # jig_generation (arc jgn, 2026-12-10): jigs as math-defined generated designs, hand + machine routes
     'jig_generation',
     # plant_composites (arc bpc, 2026-12-11): binderless plant-fibre boards - feedstocks, published results, process

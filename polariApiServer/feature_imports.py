@@ -940,6 +940,16 @@ FEATURE_IMPORT_BLOCKS = (
                                            'MAKER_KITS_CLASSES')),
         ('maker_kits.maker_kits_seed', ('MAKER_KITS_SEED_PAIRS',)),
     )),
+    # mech_belts / mech_rails (arcs mbl / mrl, Dustin 2026-12-12: "Should we perhaps have something dedicated to belts
+    # and pulleys ... look for more broad open standards"): cited reference rows and read-only checks.
+    ('mech_belts', (
+        ('mech_belts.mech_belts_basis', ('MechBeltReference', 'MECH_BELTS_CLASSES')),
+        ('mech_belts.mech_belts_seed', ('MECH_BELTS_SEED_PAIRS',)),
+    )),
+    ('mech_rails', (
+        ('mech_rails.mech_rails_basis', ('MechRailReference', 'MECH_RAILS_CLASSES')),
+        ('mech_rails.mech_rails_seed', ('MECH_RAILS_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (
