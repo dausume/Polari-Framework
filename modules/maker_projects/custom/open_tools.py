@@ -1,5 +1,5 @@
 """
-@module maker_projects._open_tools
+@module maker_projects.custom.open_tools
 
 OPEN TOOLS (Dustin 2026-12-12): every open-source tool design is a first-class tool - a ManufacturingCapability with
 its own ManufacturingLimit rows - whether it is bought as a kit or fully built. These are the ones no other module

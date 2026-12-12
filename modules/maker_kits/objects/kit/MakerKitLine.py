@@ -18,7 +18,8 @@ class MakerKitLine(treeObject):
     @treeObjectInit
     def __init__(self, name: str = '', kit_ref: str = '', variant_ref: str = '', count: int = 0, role: str = '',
                  route: str = '', material: str = '', mass_each_g: float = -1.0, size_mm_json: str = '[]',
-                 size_basis: str = '', packing: str = '', bin_refs_json: str = '[]', cost: float = -1.0,
+                 size_basis: str = '', packing: str = '', access: str = '', access_basis: str = '',
+                 bin_refs_json: str = '[]', cost: float = -1.0,
                  cost_stated: bool = False, currency: str = '', unpriced: str = '', print_hours: float = -1.0,
                  is_prior: bool = False, provenance_id: str = '', notes: str = '', manager=None):
         self.name = name  #: '<kit>@r<revision>|<variant>'
@@ -32,6 +33,8 @@ class MakerKitLine(treeObject):
         self.size_mm_json = size_mm_json  #: [l, w, h], largest first; [] = not known
         self.size_basis = size_basis
         self.packing = packing  #: PACKING
+        self.access = access  #: ACCESS_MODES (D-kit-9)
+        self.access_basis = access_basis  #: the loaded bin mass against the side-drawer limit, or why unknown
         self.bin_refs_json = bin_refs_json
         self.cost = cost
         self.cost_stated = cost_stated

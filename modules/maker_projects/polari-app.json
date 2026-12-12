@@ -47,15 +47,18 @@
    "maker_projects_basis"
   ],
   "seed": [
-   "maker_projects_seed",
-   "maker_projects_page",
-   "_tool_options"
+   "maker_projects_seed"
   ],
   "selftests": [
    "maker_projects_selftest"
   ],
   "custom": [
-   "custom/project_assess"
+   "custom/project_assess",
+   "custom/open_tools",
+   "custom/tool_options"
+  ],
+  "page": [
+   "maker_projects_page"
   ]
  },
  "classes": [

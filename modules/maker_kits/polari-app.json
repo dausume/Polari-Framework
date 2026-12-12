@@ -39,26 +39,33 @@
    "objects/kit/MakerKit",
    "objects/kit/MakerKitLine",
    "objects/kit/MakerKitContainerPart",
+   "objects/kit/KitHandler",
+   "objects/kit/KitGripOption",
    "objects/kit/_shared"
   ],
   "basis": [
    "maker_kits_basis"
   ],
   "seed": [
-   "maker_kits_seed",
-   "maker_kits_page"
+   "maker_kits_seed"
   ],
   "selftests": [
    "maker_kits_selftest"
   ],
   "custom": [
-   "custom/kit_derive"
+   "custom/kit_derive",
+   "custom/kit_handlers"
+  ],
+  "page": [
+   "maker_kits_page"
   ]
  },
  "classes": [
   "MakerKit",
   "MakerKitLine",
-  "MakerKitContainerPart"
+  "MakerKitContainerPart",
+  "KitHandler",
+  "KitGripOption"
  ],
  "imports": [
   [

@@ -1,5 +1,5 @@
 """
-@module maker_projects._tool_options
+@module maker_projects.custom.tool_options
 
 Cited ToolAcquisitionOption data (arc prj-1): ways to get a tool a project lacks, by route. Encoded from the market
 research notes in suite AI-Notes/plans/research_notes/tool_routes_*.md, all read 2026-12-12. A price not shown is

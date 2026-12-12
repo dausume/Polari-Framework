@@ -9,8 +9,8 @@ import json
 
 from polariNoCode import graph_builder as gb
 
-from maker_projects._open_tools import capability_rows, limit_rows
-from maker_projects._tool_options import OPTIONS
+from maker_projects.custom.open_tools import capability_rows, limit_rows
+from maker_projects.custom.tool_options import OPTIONS
 from maker_projects.objects.project._shared import PROV
 
 _NOTE = 'arc prj (Dustin 2026-12-12: project management with viability and routes)'
@@ -108,7 +108,7 @@ SEED_CALENDARS = [dict(
         'slotMaxTime': '23:00', 'filters': {}}}))]
 
 
-#: open tools no other module seeds (first-class tools, _open_tools.py)
+#: open tools no other module seeds (first-class tools, custom/open_tools.py)
 SEED_OPEN_TOOLS = capability_rows(PROV)
 SEED_OPEN_TOOL_LIMITS = limit_rows(PROV)
 

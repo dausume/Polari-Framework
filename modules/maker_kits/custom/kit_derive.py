@@ -27,6 +27,7 @@ from types import SimpleNamespace
 
 from polariNoCode.analysis_calls import call_analysis
 
+from maker_kits.custom.kit_handlers import side_drawer_limit_g
 from maker_kits.objects.kit._shared import DESTINATIONS, PROV, STATUSES, WOOD, loads
 
 
@@ -177,7 +178,8 @@ def _pieces(manager, kit_title, box, layouts, lines, profile):
         mb, meth, why = _label_method('print', 'pla')
         out.append(dict(piece_kind='baseplate', piece_ref=ln, made_by=mb, material='pla', label_method=meth,
                         label_text='%s | Gridfinity baseplate %sx%s' % (kit_title, _g(lay, 'cells_x'),
-                                                                         _g(lay, 'cells_y')), lip='', why=[]))
+                                                                         _g(lay, 'cells_y')), lip='', why=[],
+                        bins=list(loads(_g(lay, 'placement_refs_json'), []) or [])))
         for ref in loads(_g(lay, 'placement_refs_json'), []) or []:
             pl = _find(manager, 'ShelvingBinPlacement', ref)
             held = ', '.join('%s x%s' % (c.get('kind'), c.get('count')) for c in loads(_g(pl, 'contents_json'), []) or [])
@@ -294,6 +296,38 @@ def derive(manager, title='', assembly='', container_design='', container_genera
                                'x'.join('%g' % v for v in clear)))
         x['bins'] = sorted(set(bins_of.get(x['variant'], [])))
 
+    # 2b access per bin and per line (D-kit-9): a bin whose loaded mass (bin + contents) is within the lightest stated
+    # payload of an open robot arm can sit in a side drawer; heavier bins and loose (bulky) parts are top-lift
+    limit_g, limit_by = side_drawer_limit_g()
+    no_mass = {x['variant'] for x in lines if x['mass_each_g'] is None}
+    bin_access = {}
+    for ln in layouts:
+        lay = _find(manager, 'ShelvingGridLayout', ln)
+        for ref in loads(_g(lay, 'placement_refs_json'), []) or []:
+            pl = _find(manager, 'ShelvingBinPlacement', ref)
+            kinds = {c.get('kind') for c in loads(_g(pl, 'contents_json'), []) or []}
+            bm, pm = _g(pl, 'bin_mass_g', -1.0), _g(pl, 'parts_mass_g', -1.0)
+            if limit_g is None or bm is None or pm is None or bm < 0 or pm < 0 or kinds & no_mass:
+                bin_access[ref] = ('unknown', 'loaded mass not known (bin %s g, parts %s g%s)' % (
+                    bm, pm, ', a part has no mass held' if kinds & no_mass else ''))
+            else:
+                load = bm + pm
+                mode = 'side-drawer' if load <= limit_g + 1e-9 else 'top-lift'
+                bin_access[ref] = (mode, '%.1f g loaded %s %g g (%s rated payload)' % (
+                    load, '<=' if mode == 'side-drawer' else '>', limit_g, limit_by))
+    for x in lines:
+        if x['packing'] == 'bin':
+            modes = {bin_access.get(r, ('unknown', ''))[0] for r in x['bins']}
+            x['access'] = 'top-lift' if 'top-lift' in modes else ('unknown' if 'unknown' in modes else 'side-drawer')
+            x['access_basis'] = '; '.join('%s: %s' % (r, bin_access.get(r, ('unknown', 'no placement'))[1])
+                                          for r in x['bins'])
+        elif x['packing'] == 'loose':
+            x['access'] = 'top-lift'
+            x['access_basis'] = 'too big for any bin: bulky, lifted from the top tray'
+        else:
+            x['access'] = 'unknown'
+            x['access_basis'] = 'no size held'
+
     # 3 cost per currency (never converted) and print hours (separate account)
     cr = _run(manager, 'shelving-cost-record', design_ref=box, profile=profile, currency=currency)
     box_cost, box_hours = {}, None
@@ -312,7 +346,8 @@ def derive(manager, title='', assembly='', container_design='', container_genera
         gaps.append('%d line(s) unpriced, so the parts cost is a lower bound' % len(unpriced))
     hours = {'parts': (bom.get('print_time') or {}).get('total_h'), 'container': box_hours, 'grid': grid_hours}
 
-    rev = _rev(assembly, box, layouts, [(x['variant'], x['count'], x['size'], x['packing']) for x in lines])
+    rev = _rev(assembly, box, layouts, [(x['variant'], x['count'], x['size'], x['packing'], x['access'])
+                                        for x in lines])
     cur = '%s@r%s' % (name, rev)
     n_bin = sum(1 for x in lines if x['packing'] == 'bin')
     n_loose = sum(1 for x in lines if x['packing'] == 'loose')
@@ -321,6 +356,9 @@ def derive(manager, title='', assembly='', container_design='', container_genera
              'with no size held. Parts %s; container %s. Print hours: parts %s, container %s, grid %s.' % (
                  name, len(lines), sum(x['count'] for x in lines), assembly, n_bin, box, n_loose, n_unk,
                  cost['parts'] or 'not priced', box_cost or 'not priced', hours['parts'], box_hours, grid_hours))
+    words += ' Access (D-kit-9): %d side-drawer, %d top-lift, %d unknown line(s); side-drawer limit %s g (%s).' % (
+        sum(1 for x in lines if x['access'] == 'side-drawer'), sum(1 for x in lines if x['access'] == 'top-lift'),
+        sum(1 for x in lines if x['access'] == 'unknown'), limit_g, limit_by)
     gaps.append('loose parts are checked one by one against the box; packing them all together with the grid is '
                 'not checked')
     pieces = _pieces(manager, title or assembly, box, layouts, lines, profile)
@@ -329,14 +367,29 @@ def derive(manager, title='', assembly='', container_design='', container_genera
         if not pc['label_method']:
             pc['gaps'].append('no label method: only printed-in (printed parts) and laser-engraved (plywood / wood) '
                               'are defined')
-        pc['gaps'] += ['no human grip designed', 'no robot grip designed (no robot gripper is specified yet)']
+        if pc['piece_kind'] == 'bin':
+            pc['access_mode'] = bin_access.get(pc['piece_ref'], ('unknown', ''))[0]
+            pc['grip_options'] = ['grip-pinch-block', 'grip-fiducial-face']      # lifted out of its drawer or tray
+        elif pc['piece_kind'] == 'baseplate':
+            mine = [bin_access.get(r, ('unknown', ''))[0] for r in pc.pop('bins', [])]
+            pc['access_mode'] = 'top-lift' if 'top-lift' in mine else ('unknown' if 'unknown' in mine or not mine
+                                                                       else 'side-drawer')
+            pc['grip_options'] = (['grip-hook-slot'] if pc['access_mode'] == 'side-drawer' else ['grip-bail']) + [
+                'grip-fiducial-face']
+        else:
+            pc['access_mode'] = 'top-lift'
+            pc['grip_options'] = ['grip-bail', 'grip-fiducial-face']
+        pc['gaps'] += ['grip options chosen (%s) but no grip geometry generated yet (human and robot)'
+                       % ', '.join(pc['grip_options'])]
         if not pc['lip']:
             pc['gaps'].append('no lid or lip designed to keep the parts in while it is carried')
-        pc['handling_status'] = 'features missing'
+        pc['handling_status'] = 'grip options chosen, geometry missing'
     if pieces:
-        gaps.append('handling: none of the %d container pieces has a human grip or a robot grip designed yet, %d '
-                    'have no lid or lip (kit-1c names them; the geometry is kit-1d)' % (
-                        len(pieces), sum(1 for pc in pieces if not pc['lip'])))
+        gaps.append('handling: %d container pieces have grip options chosen by access mode (D-kit-9) but no grip '
+                    'geometry yet; %d have no lid or lip (kit-1d)' % (len(pieces), sum(1 for pc in pieces
+                                                                                       if not pc['lip'])))
+        gaps.append('drawers and the top tray are not generated yet: bins carry an access mode but still sit in one '
+                    'grid; drawer slide rating and drawer pull force (robot target 3 N, no arm states one) not checked')
     out = dict(ok=True, kit=name, current_ref=cur, container_design=box, layouts=layouts, lines=lines, pieces=pieces,
                cost=cost,
                print_hours=hours, gaps=list(dict.fromkeys(gaps)), words=words, written=[])
@@ -358,7 +411,8 @@ def derive(manager, title='', assembly='', container_design='', container_genera
             name='%s|%s' % (cur, x['variant']), kit_ref=cur, variant_ref=x['variant'], count=x['count'],
             role=x['role'], route=x['route'], material=x['material'],
             mass_each_g=float(x['mass_each_g']) if x['mass_each_g'] is not None else -1.0,
-            size_mm_json=_j(x['size']), size_basis=x['size_basis'], packing=x['packing'],
+            size_mm_json=_j(x['size']), size_basis=x['size_basis'], packing=x['packing'], access=x['access'],
+            access_basis=x['access_basis'],
             bin_refs_json=_j(x['bins']), cost=float(x['cost']) if x['cost'] is not None else -1.0,
             cost_stated=x['cost'] is not None, currency=x['currency'], unpriced=x['unpriced'] or '',
             print_hours=float(x['print_hours']) if x['print_hours'] is not None else -1.0, is_prior=False,
@@ -368,8 +422,9 @@ def derive(manager, title='', assembly='', container_design='', container_genera
             name='%s|%s-%02d' % (cur, pc['piece_kind'], k), kit_ref=cur, piece_kind=pc['piece_kind'],
             piece_ref=pc['piece_ref'], made_by=pc['made_by'], material=pc['material'],
             label_method=pc['label_method'], label_text=pc['label_text'], human_grip='', robot_grip='',
-            lid_or_lip=pc['lip'], handling_status=pc['handling_status'], gaps_json=_j(pc['gaps']), is_prior=False,
-            provenance_id=PROV, notes='kit-1c: labels by process; handling features named, none designed yet'),
+            lid_or_lip=pc['lip'], access_mode=pc['access_mode'], grip_options_json=_j(pc['grip_options']),
+            handling_status=pc['handling_status'], gaps_json=_j(pc['gaps']), is_prior=False,
+            provenance_id=PROV, notes='kit-1c labels by process; kit-1e access mode and grip options'),
             written)
     _persist(manager, 'maker-kit-derive')
     return out
