@@ -241,6 +241,64 @@ def det_press(manager, subject, rule, ctx):
                note=c.get('note'))]
 
 
+def _thermal_eval(manager, ctx, schematic):
+    cache = ctx.setdefault('thermal', {})
+    if schematic not in cache:
+        try:
+            from thermal_schematics.custom.thermal_solve import evaluate
+            cache[schematic] = evaluate(manager, schematic)
+        except ImportError:
+            cache[schematic] = {'ok': False, 'error': 'thermal_schematics is not installed'}
+    return cache[schematic]
+
+
+def _thermal_sides(g):
+    if g.get('basis') == 'cte-clearance':
+        return {'fit'}
+    return set(g.get('sides') or {}) or {'above'}           # a window with no graded end: unknown, raised once
+
+
+def det_thermal(manager, subject, rule, ctx):
+    """subject '<schematic>#<window>@<node>': the window's worst grade over the ambient cases (tsc-solve)."""
+    sch, rest = subject.split('#', 1)
+    win, node = rest.rsplit('@', 1)
+    r = _thermal_eval(manager, ctx, sch)
+    if not r.get('ok'):
+        return [_f('unknown', 'thermal schematic not solved', gaps=[r.get('error') or 'no answer'])]
+    gs = [g for g in r['windows'] if g['window'] == win and (g.get('node') or '') == node]
+    if not gs:
+        return []
+    side = (set(loads(_g(rule, 'applies_to_json'), [])) - {'fit'} or {''}).pop()
+    if side and any(g.get('sides') for g in gs):
+        # this rule grades one end of the band: the worst case for that end
+        gs = [dict(g, status=g['sides'][side]['status'], margin_K=g['sides'][side]['margin_K'])
+              for g in gs if side in (g.get('sides') or {})]
+        if not gs:
+            return []
+    w = min(gs, key=lambda g: (STATUS_RANK.get(g['status'], 9),
+                               g['margin_K'] if g.get('margin_K') is not None else
+                               (g.get('remaining_mm') if g.get('remaining_mm') is not None else 1e9)))
+    if w.get('basis') == 'cte-clearance':
+        cond = ('fit closes: closure %s mm of %s mm clearance (%s case; inner %.1f C, outer %.1f C)%s'
+                % (w.get('closure_mm'), w.get('clearance_mm'), w['case'], w.get('inner_C', float('nan')),
+                   w.get('outer_C', float('nan')), '; with both parts at one temperature it closes at %.1f C'
+                   % w['band_if_both_at_one_temperature_C'][1] if (w.get('band_if_both_at_one_temperature_C') or
+                                                                    [None, None])[1] is not None else ''))
+        th, du, unit = w.get('clearance_mm'), w.get('closure_mm'), 'mm'
+    else:
+        lo, hi = (w.get('band_C') or [None, None])
+        at = (w.get('at_C') or [None, None])
+        t = at[0] if side == 'below' else at[1]
+        cond = '%s window %s..%s C (%s): %s C at the %s ambient' % (
+            w.get('purpose'), '' if lo is None else lo, '' if hi is None else hi, w['window'],
+            'unknown' if t is None else '%.1f' % t, w['case'])
+        th, du, unit = None, None, 'C'
+    gaps = [w['why']] if w['status'] == 'unknown' and w.get('why') else list(w.get('gaps') or [])
+    return [_f(w['status'], cond, th, du, unit, gaps=gaps, cite='tsc-solve ' + sch, margin_K=w.get('margin_K'),
+               consequence=w.get('consequence') or '',
+               cases={g['case']: g['status'] for g in gs}, source=w.get('source'))]
+
+
 DETECTORS = {
     'drivetrain-stall': det_drivetrain_stall,
     'drivetrain-speed': det_drivetrain_speed,
@@ -253,12 +311,22 @@ DETECTORS = {
     'guard': det_guard,
     'guard-path': det_path,
     'press-check': det_press,
+    'thermal-window': det_thermal,
 }
 
 
 # ---------------------------------------------------------------- derivation
-def _subjects(manager, rule, net, machine, press=''):
+def _subjects(manager, rule, net, machine, press='', thermal='', ctx=None):
     sk = _g(rule, 'subject_kind')
+    if sk == 'thermal-schematic':
+        if not thermal:
+            return []
+        r = _thermal_eval(manager, ctx if ctx is not None else {}, thermal)
+        if not r.get('ok'):
+            return ['%s#%s@' % (thermal, 'solve')] if _g(rule, 'name').endswith('-above') else []
+        sides = set(loads(_g(rule, 'applies_to_json'), []))
+        return sorted({'%s#%s@%s' % (thermal, g['window'], g.get('node') or '') for g in r['windows']
+                       if _thermal_sides(g) & sides})
     if sk == 'press-design':
         return ['%s#%s' % (press, k) for k in loads(_g(rule, 'applies_to_json'), [])] if press else []
     if sk == 'drivetrain':
@@ -293,13 +361,13 @@ def _order(c):
             m if (m is not None and m >= 0) else 1e9)
 
 
-def _build(manager, network='', machine='', press=''):
+def _build(manager, network='', machine='', press='', thermal=''):
     net = _by(manager, 'MechNetwork', network) if network else None
     if network and net is None:
         return {'ok': False, 'error': 'no MechNetwork %r' % network}
-    key = network or machine or press
+    key = network or machine or press or thermal
     seq = 1 + sum(1 for r in _rows(manager, 'MechFaultDerivation') if _g(r, 'network_ref') == network
-                  and _g(r, 'machine') == (machine or press))
+                  and _g(r, 'machine') == (machine or press or thermal))
     run = 'mfd-run:%s:%d' % (key, seq)
     ctx = {'sim': _last_sim(manager, net)}
     cands, applied, gaps = [], 0, []
@@ -308,7 +376,7 @@ def _build(manager, network='', machine='', press=''):
         if det is None:
             gaps.append('%s: unknown detector %r' % (_g(rule, 'name'), _g(rule, 'detector')))
             continue
-        subjects = _subjects(manager, rule, net, machine, press)
+        subjects = _subjects(manager, rule, net, machine, press, thermal, ctx)
         applied += bool(subjects)
         for s in subjects:
             try:
@@ -320,14 +388,15 @@ def _build(manager, network='', machine='', press=''):
                     name='%s|%s|%s' % (run, _g(rule, 'name'), s), derivation_ref=run, rule_ref=_g(rule, 'name'),
                     failure_mode_ref=_g(rule, 'failure_mode_ref'), subject_kind=_g(rule, 'subject_kind'),
                     subject_ref=s, status=f['status'], condition=f['condition'], threshold=f['threshold'],
-                    duty=f['duty'], unit=f['unit'], margin=f['margin'], consequence=_g(rule, 'consequence'),
+                    duty=f['duty'], unit=f['unit'], margin=f['margin'],
+                    consequence=(f['detail'] or {}).get('consequence') or _g(rule, 'consequence'),
                     gaps=f['gaps'], detail=f['detail']))
     cands.sort(key=_order)
     counts = {}
     for i, c in enumerate(cands):
         c['rank'] = i + 1
         counts[c['status']] = counts.get(c['status'], 0) + 1
-    return {'ok': True, 'derivation': run, 'network': network, 'machine': machine or press, 'seq': seq,
+    return {'ok': True, 'derivation': run, 'network': network, 'machine': machine or press or thermal, 'seq': seq,
             'rules_applied': applied, 'counts': counts, 'gaps': gaps, 'candidates': cands}
 
 
@@ -361,13 +430,13 @@ def _brief(c):
     return {k: c[k] for k in ('rank', 'status', 'rule_ref', 'subject_ref', 'condition', 'margin', 'consequence')}
 
 
-def derive(manager, network='', machine='', press='', write='yes', **_):
+def derive(manager, network='', machine='', press='', thermal='', write='yes', **_):
     """mfd-derive: the potential faults of one mechanical network (and / or one machine's guards, or one press
     design), each with the condition under which it happens, ranked by status, consequence and margin."""
-    if not network and not machine and not press:
-        return {'ok': False, 'error': 'name a MechNetwork (network), a machine with MechFaultGuard rows, or a '
-                                      'MechPressDesign (press)'}
-    b = _build(manager, network or '', machine or '', press or '')
+    if not network and not machine and not press and not thermal:
+        return {'ok': False, 'error': 'name a MechNetwork (network), a machine with MechFaultGuard rows, a '
+                                      'MechPressDesign (press) or a ThermalSchematic (thermal)'}
+    b = _build(manager, network or '', machine or '', press or '', thermal or '')
     if not b.get('ok'):
         return b
     out = {k: b[k] for k in ('ok', 'derivation', 'network', 'machine', 'rules_applied', 'counts', 'gaps')}
@@ -383,6 +452,7 @@ def derive_all(manager, write='yes', **_):
     res += [derive(manager, machine=m, write=write)
             for m in sorted({_g(z, 'machine') for z in _rows(manager, 'MechFaultGuard') if _g(z, 'machine')})]
     res += [derive(manager, press=_g(d, 'name'), write=write) for d in _rows(manager, 'MechPressDesign')]
+    res += [derive(manager, thermal=_g(t, 'name'), write=write) for t in _rows(manager, 'ThermalSchematic')]
     return {'ok': all(r.get('ok') for r in res), 'runs': [{k: r.get(k) for k in ('derivation', 'counts', 'error')}
                                                          for r in res]}
 

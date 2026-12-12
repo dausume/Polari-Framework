@@ -1,0 +1,112 @@
+{
+ "schema": "polari-app/1",
+ "id": "thermal_schematics",
+ "package": "thermal_schematics",
+ "title": "Thermal schematics and the Thermal Bench",
+ "description": "Thermal schematics (arc tsc): lumped heat networks - conduction, contact, convection (cited correlations), radiation, fan / pump streams (W and BTU/h), heat sources, heaters on thermostats - solved at both ends of an ambient range; required temperature windows (cell charge ranges, fans, grease, winding classes, magnet grades, oil limits, thermal-expansion fits derived from the core materials) graded occurs / near / clear / unknown; the press heat path generated from mech_press designs; the Thermal Bench page",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "thermal",
+   "heat-transfer",
+   "schematics",
+   "temperature-windows"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech_press"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/thermal/ThermalElementKind",
+   "objects/thermal/ThermalEnvironment",
+   "objects/thermal/ThermalSchematic",
+   "objects/thermal/ThermalNode",
+   "objects/thermal/ThermalElement",
+   "objects/thermal/ThermalWindow",
+   "objects/thermal/ThermalRun",
+   "objects/thermal/_shared",
+   "objects/thermal/_data"
+  ],
+  "basis": [
+   "thermal_schematics_basis"
+  ],
+  "seed": [
+   "thermal_schematics_seed",
+   "thermal_bench_page"
+  ],
+  "selftests": [
+   "thermal_schematics_selftest"
+  ],
+  "custom": [
+   "custom/thermal_solve",
+   "custom/thermal_from_press"
+  ]
+ },
+ "classes": [
+  "ThermalElementKind",
+  "ThermalEnvironment",
+  "ThermalSchematic",
+  "ThermalNode",
+  "ThermalElement",
+  "ThermalWindow",
+  "ThermalRun"
+ ],
+ "imports": [
+  [
+   "thermal_schematics.thermal_schematics_basis",
+   [
+    "ThermalElementKind",
+    "ThermalEnvironment",
+    "ThermalSchematic",
+    "ThermalNode",
+    "ThermalElement",
+    "ThermalWindow",
+    "ThermalRun",
+    "THERMAL_SCHEMATICS_CLASSES"
+   ]
+  ],
+  [
+   "thermal_schematics.thermal_schematics_seed",
+   [
+    "THERMAL_SCHEMATICS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "thermal_schematics.thermal_schematics_seed:THERMAL_SCHEMATICS_SEED_PAIRS",
+ "pages": [
+  "thermal_schematics.thermal_bench_page:SEED_THERMAL_BENCH_PAGE_DISPLAYS"
+ ],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "thermal_schematics_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

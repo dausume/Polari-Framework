@@ -102,6 +102,9 @@ DEFAULTS = {
     'mech_faults': ('polari', ['making-mechanics'], ['mechanical', 'safety', 'fault-derivation', 'fmea', 'schematics']),
     # mech_press: heated hydraulic panel presses, hand and electric, generated and checked from datasheet rows (mfd-4)
     'mech_press': ('polari', ['making-mechanics'], ['mechanical', 'hydraulics', 'hot-press', 'plant-composites']),
+    # thermal_schematics: lumped thermal networks (conduction, convection, radiation, fans, heaters), required
+    # temperature windows, the Thermal Bench (arc tsc)
+    'thermal_schematics': ('polari', ['making-mechanics'], ['thermal', 'heat-transfer', 'schematics', 'temperature-windows']),
     # jig_generation: jigs as math-defined generated designs, each with a hand and a machine route (arc jgn)
     'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
     # plant_composites: binderless plant-fibre boards, process limits, layups, press runs; press / layup checks (arc bpc)

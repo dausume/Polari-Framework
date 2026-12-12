@@ -117,9 +117,28 @@ SEED_FAULT_RULES += [
        'mpress-check', applies=keys, firmware=())
     for s, disp, keys, mode, var, unit, obs, sens, guards, revs, cons in _PRESS]
 
+# arc tsc (tsc-2): the temperature windows of a thermal schematic, graded by tsc-solve at both ambient ends; the
+# window's own consequence wins over the rule's (a fan degrades, a cell charged out of its window is damaged)
+SEED_FAULT_RULES += [
+    _r('thermal-above', 'Runs above its temperature window', 'thermal-schematic', 'thermal-window', 'fm-mech-overheat',
+       'node temperature', 'C', 'temperature past the window\'s top; derating, softening, trips', ('temperature',),
+       ('thermal-cutout',), ('add-cooling', 'reduce-duty', 'change-material', 'state-missing-value'),
+       'damage-machine', 'tsc-solve', applies=('above',), firmware=('watchdog',)),
+    _r('thermal-below', 'Used below its temperature window', 'thermal-schematic', 'thermal-window',
+       'fm-mech-under-temperature', 'node temperature', 'C', 'temperature under the window\'s bottom (a cell charged '
+       'cold plates lithium)', ('temperature',), (), ('add-heater', 'state-missing-value'), 'damage-machine',
+       'tsc-solve', applies=('below',), firmware=('watchdog',)),
+    _r('thermal-fit', 'Running fit closed by thermal expansion', 'thermal-schematic', 'thermal-window',
+       'fm-mech-thermal-fit-closure', 'fit closure', 'mm', 'friction and drive current rising as it warms; seizure',
+       ('current-sense', 'temperature'), ('motor-current-limit',), ('change-clearance', 'change-material',
+                                                                   'add-cooling'), 'damage-machine', 'tsc-solve',
+       applies=('fit',), firmware=()),
+]
+
 _A = (
     ('mfd-derive', 'derive', {'network': 'MechNetwork name', 'machine': 'machine with MechFaultGuard rows',
-                              'press': 'MechPressDesign name', 'write': 'yes | no'},
+                              'press': 'MechPressDesign name', 'thermal': 'ThermalSchematic name',
+                              'write': 'yes | no'},
      'The potential faults of a mechanical network (and / or a machine\'s guards), each with the condition under '
      'which it happens, its margin at the stated duty and its consequence class, ranked; a new run each time.'),
     ('mfd-derive-all', 'derive_all', {'write': 'yes | no'}, 'Fault derivation for every network and guarded machine.'),
@@ -150,6 +169,11 @@ def _solution(analysis_name, params, description):
 
 
 SEED_MFD_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
+# tsc-2 added the `thermal` input to mfd-derive: a DB seeded before it follows the code on boot
+for _row_ in SEED_MFD_ANALYSES:
+    _row_['_converge'] = ('params_json', 'description')
+for _row_ in SEED_MFD_SOLUTIONS:
+    _row_['_converge'] = ('definition', 'contract_json')
 
 
 def _pairs():
