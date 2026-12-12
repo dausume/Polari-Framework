@@ -84,8 +84,63 @@ def _availability(manager, profile):
     return next((r for r in _rows(manager, 'PersonAvailability') if _g(r, 'profile_ref') == profile), None)
 
 
+#: CalendarEvent categories that mean "this person can make things then" (prj-1: people keep their own schedules on
+#: the calendar; Dustin 2026-12-12 "the capability for individual people to manage their own schedules")
+MAKER_TIME = ('maker-time',)
+
+
+def calendar_windows(manager, profile, week_of=''):
+    """(windows or None, why): the person's 'maker-time' CalendarEvents (one-off spans and recurrences) over the week
+    starting on the Monday of `week_of` (ISO date; '' = the current week), as weekly windows. None when they have
+    none: the caller falls back to PersonAvailability."""
+    from datetime import date, datetime, timedelta
+    import json as _json
+    evs = [e for e in ((getattr(manager, 'objectTables', None) or {}).get('CalendarEvent') or {}).values()
+           if _g(e, 'person_name') == profile and _g(e, 'category') in MAKER_TIME and _g(e, 'status') != 'cancelled']
+    if not evs:
+        return None, ''
+    try:
+        d0 = datetime.fromisoformat(week_of).date() if week_of else date.today()
+    except ValueError:
+        raise ValueError('week_of must be an ISO date, got %r' % week_of)
+    ws = datetime.combine(d0 - timedelta(days=d0.weekday()), datetime.min.time())
+    we = ws + timedelta(days=7)
+    spans, skipped = [], []
+    for e in evs:
+        rec = _g(e, 'recurrence') or '{}'
+        if rec not in ('', '{}'):
+            from polariNoCode.recurrence import expand_schedule
+            try:
+                occ = expand_schedule(rec, ws, we)
+            except ValueError as err:
+                skipped.append('%s: %s' % (_g(e, 'name'), err))
+                continue
+            for o in occ:
+                if o.get('end') is None:
+                    skipped.append('%s: an occurrence with no end time' % _g(e, 'name'))
+                    continue
+                spans.append((o['start'], o['end']))
+        else:
+            sp = loads(_g(e, 'span'), {}) or {}
+            if not sp.get('start') or not sp.get('end'):
+                skipped.append('%s: span has no start and end' % _g(e, 'name'))
+                continue
+            spans.append((datetime.fromisoformat(sp['start']), datetime.fromisoformat(sp['end'])))
+    out = {}
+    for a, b in spans:
+        a, b = max(a, ws), min(b, we)
+        while a < b:
+            day_end = datetime.combine(a.date(), datetime.min.time()) + timedelta(days=1)
+            e = min(b, day_end)
+            out.setdefault(DAYS[a.weekday()], []).append(
+                (a.hour * 60 + a.minute, 1440 if e == day_end else e.hour * 60 + e.minute))
+            a = e
+    return out, '; '.join(skipped)
+
+
+
 @read_only
-def access(manager=None, profile='', worksite='', **_):
+def access(manager=None, profile='', worksite='', week_of='', **_):
     """A person's standing at a worksite, the hours a week they can work there, and what access costs."""
     site = _site(manager, worksite or '')
     if site is None:
@@ -109,8 +164,14 @@ def access(manager=None, profile='', worksite='', **_):
             gaps.append('%s has no tier recorded, so its access hours are unknown' % why)
             parts.append(('tier access hours', None))
         av = _availability(manager, profile)
-        parts.append(('%s availability' % profile, windows(_g(av, 'windows_json')) if av is not None and
-                      _g(av, 'stated') else None))
+        cal, cal_why = calendar_windows(manager, profile, week_of)
+        if cal is not None:
+            parts.append(('%s calendar (maker-time)' % profile, cal))
+            if cal_why:
+                gaps.append('calendar: ' + cal_why)
+        else:
+            parts.append(('%s availability' % profile, windows(_g(av, 'windows_json')) if av is not None and
+                          _g(av, 'stated') else None))
     except ValueError as e:
         return {'ok': False, 'error': str(e)}
     w = dict(FULL)
@@ -146,8 +207,11 @@ def access(manager=None, profile='', worksite='', **_):
         cost = {'fee': fee, 'period': per, 'currency': _g(tier, 'currency'),
                 'per_week': fee / WEEKS_PER[per] if per in WEEKS_PER else None, 'basis': _g(tier, 'source')}
     else:
-        gaps.append('access fee not stated')
-    out.update(can_access=True, hours_per_week=round(weekly, 2) if not gaps or weekly == 0 else None,
+        cost_gap = 'access fee not stated'
+    hour_gaps = list(gaps)
+    if cost is None:
+        gaps.append(cost_gap)
+    out.update(can_access=True, hours_per_week=round(weekly, 2) if not hour_gaps or weekly == 0 else None,
                hours_per_week_upper_bound=round(weekly, 2), limited_by=limits, cost=cost, gaps=gaps,
                verdict='allowed' if not gaps else 'unknown')
     return out
@@ -155,7 +219,7 @@ def access(manager=None, profile='', worksite='', **_):
 
 @read_only
 def work_plan(manager=None, profile='', worksite='', hours_needed='', machine='', material='', process='', work='',
-              **_):
+              week_of='', **_):
     """Can this person do this job at this site, how many weeks it takes at their usable hours, and what access costs."""
     try:
         need = float(hours_needed)
@@ -167,7 +231,7 @@ def work_plan(manager=None, profile='', worksite='', hours_needed='', machine=''
               work=work)
     if not c.get('ok'):
         return c
-    a = access(manager, profile=profile, worksite=worksite)
+    a = access(manager, profile=profile, worksite=worksite, week_of=week_of)
     if not a.get('ok'):
         return a
     out = {'ok': True, 'worksite': c['worksite'], 'profile': profile, 'hours_needed': need, 'check': c, 'access': a}

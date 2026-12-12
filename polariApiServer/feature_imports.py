@@ -925,6 +925,14 @@ FEATURE_IMPORT_BLOCKS = (
                                        'PersonAvailability', 'WORKSITES_CLASSES')),
         ('worksites.worksites_seed', ('WORKSITES_SEED_PAIRS',)),
     )),
+    # maker_projects (arc prj, Dustin 2026-12-12: a "Project Management" page that assesses a project's viability and
+    # what people need to do to make it viable): projects, members, needs, tool acquisition options, assessments.
+    ('maker_projects', (
+        ('maker_projects.maker_projects_basis', ('MakerProject', 'MakerProjectMember', 'MakerProjectNeed',
+                                                 'ToolAcquisitionOption', 'MakerProjectAssessment',
+                                                 'MAKER_PROJECTS_CLASSES')),
+        ('maker_projects.maker_projects_seed', ('MAKER_PROJECTS_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (

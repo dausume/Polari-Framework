@@ -1,0 +1,107 @@
+{
+ "schema": "polari-app/1",
+ "id": "maker_projects",
+ "package": "maker_projects",
+ "title": "Project Management",
+ "description": "Maker projects (arc prj): a project people want to make, its members (each with their own sign-offs, worksites, memberships and calendar maker-time) and needs; maker-project-assess says whether it is viable and what to do - a member already has the tool, earn a sign-off, recruit someone with access, buy a kit of an open tool, buy it assembled, buy a commercial tool that runs open firmware (preferred), or a closed commercial tool that does more - with cited tool options, hours, weeks, cost and gaps. Page /display/projects; calendar maker-schedule.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "projects",
+   "project-management",
+   "viability",
+   "tools",
+   "acquisition",
+   "schedules"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "worksites"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/project/MakerProject",
+   "objects/project/MakerProjectMember",
+   "objects/project/MakerProjectNeed",
+   "objects/project/ToolAcquisitionOption",
+   "objects/project/MakerProjectAssessment",
+   "objects/project/_shared"
+  ],
+  "basis": [
+   "maker_projects_basis"
+  ],
+  "seed": [
+   "maker_projects_seed",
+   "maker_projects_page",
+   "_tool_options"
+  ],
+  "selftests": [
+   "maker_projects_selftest"
+  ],
+  "custom": [
+   "custom/project_assess"
+  ]
+ },
+ "classes": [
+  "MakerProject",
+  "MakerProjectMember",
+  "MakerProjectNeed",
+  "ToolAcquisitionOption",
+  "MakerProjectAssessment"
+ ],
+ "imports": [
+  [
+   "maker_projects.maker_projects_basis",
+   [
+    "MakerProject",
+    "MakerProjectMember",
+    "MakerProjectNeed",
+    "ToolAcquisitionOption",
+    "MakerProjectAssessment",
+    "MAKER_PROJECTS_CLASSES"
+   ]
+  ],
+  [
+   "maker_projects.maker_projects_seed",
+   [
+    "MAKER_PROJECTS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "maker_projects.maker_projects_seed:MAKER_PROJECTS_SEED_PAIRS",
+ "pages": [
+  "maker_projects.maker_projects_page:SEED_PROJECTS_PAGE_DISPLAYS"
+ ],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "maker_projects_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}
