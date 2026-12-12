@@ -27,13 +27,13 @@ _F1 = _form('mbl-run-drive-check', [('profile', 'Profile'), ('teeth_1', 'Driver 
 
 SEED_MBL_PAGE_DISPLAYS = [_page(
     'mech-belts', 'mech-belts',
-    'Mechanical Belts, Pulleys and Chains: cited standard sizes and rules for belts, pulleys, sprockets and hubs. Every value carries its source and evidence (V '
+    'Mechanical Belts, Pulleys and Chains: open-source sizes and rules (open sources and our own math only; catalogue data removed) for belts, pulleys, sprockets and hubs. Every value carries its source and evidence (V '
     'maker or standard page, I third party, D derived, A assumption); unknown stays unknown.',
     'MechBeltReference',
     [_row(0, [_table('mbl-refs', 0, 12, 'Reference rows', 'MechBeltReference',
                      columns='name,family,ident,standard,source,evidence_json,note,data_json',
                      description='One row = one size, profile, rule table or open generator. data_json holds the '
-                                 'full cited row.')], min_height=360),
+                                 'full open-sourced row. Rows with family "removed" are emptied leftovers of non-open data.')], min_height=360),
      _row(1, [_component('mbl-form-0', 0, 6, 'Pulley geometry', 'door-form', _F0),
               _component('mbl-form-1', 1, 6, 'Check the drive', 'door-form', _F1)])],
     title='Mechanical Belts, Pulleys and Chains')]

@@ -1,14 +1,14 @@
 """
 @module mech_belts.custom.belt_checks
 
-Read-only checks over the cited MechBeltReference rows (arc mbl-1):
+Read-only checks over the open MechBeltReference rows (arc mbl-1, rebased on open sources only in mbl-1b):
 
 - mbl-pulley: pitch and outside diameter of a synchronous pulley, PD = z p / pi, OD = PD - 2 PLD (PLD unknown -> OD
   unknown); or of a roller-chain sprocket, PD = p / sin(180 deg / z); against the stated minimum teeth.
 - mbl-drive-check: an open two-pulley drive with optional idlers: pitch length L = 2C + pi (D1 + D2) / 2 +
   (D2 - D1)^2 / (4C), belt teeth L / p, wrap angle and teeth in mesh on the small pulley, and each idler against the
-  profile's cited idler rules (inside toothed: teeth; inside flat (smooth, on the tooth side): diameter; backside:
-  diameter). A rule the row does not state is 'unknown', never a pass.
+  profile's idler rules (inside toothed: teeth; inside flat: diameter; backside: diameter). No open source held states
+  idler or minimum-pulley rules yet, so those come back 'unknown' (never a pass, never a catalogue number).
 
 Units mm, degrees. Inch values in the rows (_in) are converted by 25.4.
 """
@@ -20,7 +20,7 @@ from polariNoCode.analysis_calls import read_only
 from mech_belts.objects.belt._shared import loads
 
 IN = 25.4
-CHAIN = ('roller_chain',)
+CHAIN = ('roller_chain', 'roller_chain_ansi')
 
 
 def _g(row, key, default=None):
@@ -28,8 +28,9 @@ def _g(row, key, default=None):
 
 
 def _rows(manager):
+    """the open reference rows; rows removed in mbl-1b (not open, D-mbl-6) are never read"""
     t = (getattr(manager, 'objectTables', {}) or {}).get('MechBeltReference') or {}
-    return list(t.values())
+    return [r for r in t.values() if _g(r, 'family') != 'removed']
 
 
 def find(manager, profile):
@@ -43,6 +44,9 @@ def find(manager, profile):
             return r
     for r in rows:
         if str(_g(r, 'ident', '')).lower().split(' ')[0] == p:
+            return r
+    for r in rows:
+        if p in [str(a).lower() for a in (_data(r).get('aliases') or [])]:
             return r
     return None
 
@@ -59,8 +63,15 @@ def _data(row):
     return loads(_g(row, 'data_json'), {}) or {}
 
 
-def _geom(d, family, z):
+def _pitch(d):
     p = _num(d.get('pitch_mm'))
+    if p is None and _num(d.get('pitch_in')) is not None:
+        p = _num(d.get('pitch_in')) * 25.4
+    return p
+
+
+def _geom(d, family, z):
+    p = _pitch(d)
     if p is None or not z or z < 3:
         return None, None
     if family in CHAIN:
@@ -108,7 +119,7 @@ def pulley(manager, profile='', teeth='', **_):
                                                       'unknown']
     if zmin is None:
         gaps.append('no minimum teeth stated for this profile')
-    return dict(ok=True, profile=_g(row, 'name'), family=fam, teeth=z, pitch_mm=_num(d.get('pitch_mm')),
+    return dict(ok=True, profile=_g(row, 'name'), family=fam, teeth=z, pitch_mm=_pitch(d),
                 pitch_diameter_mm=round(pd, 3), outside_diameter_mm=round(od, 3) if od is not None else None,
                 min_teeth=zmin, min_teeth_basis=basis, verdict=verdict, gaps=gaps, source=_g(row, 'source'),
                 evidence=loads(_g(row, 'evidence_json'), ''))
@@ -153,7 +164,7 @@ def drive(manager, profile='', teeth_1='', teeth_2='', centre_mm='', idlers_json
     if fam in CHAIN:
         return dict(ok=False, status=422, knob='profile', error='roller chain: use mbl-pulley for sprockets; chain '
                                                                 'length is not checked yet')
-    p = _num(d.get('pitch_mm'))
+    p = _pitch(d)
     zs, zl = sorted((z1, z2))
     ds, dl = zs * p / math.pi, zl * p / math.pi
     if c <= (ds + dl) / 2:

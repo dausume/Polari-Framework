@@ -17,14 +17,14 @@ def _j(x):
 
 
 _A = [
-    ('mbl-pulley', 'belt_checks:pulley', {"profile": "belt profile row name or ident, e.g. 2M, T5, 5M, 08B", "teeth": "pulley / sprocket teeth"},
-     'Pitch and outside diameter of a synchronous pulley or chain sprocket from the cited profile row, against its stated minimum teeth.'),
+    ('mbl-pulley', 'belt_checks:pulley', {"profile": "belt profile row name or ident, e.g. G2M, GT2, T5, H5M, 40", "teeth": "pulley / sprocket teeth"},
+     'Pitch and outside diameter of a synchronous pulley or chain sprocket from an open profile row (minimum teeth unknown until an open rule is held).'),
     ('mbl-drive-check', 'belt_checks:drive', {"profile": "belt profile row name or ident", "teeth_1": "driver teeth", "teeth_2": "driven teeth", "centre_mm": "centre distance, mm", "idlers_json": "idlers, JSON list of {kind: inside-toothed | inside-flat | backside, teeth or od_mm}"},
-     "Check an open two-pulley belt drive: pitch length, belt teeth, wrap and teeth in mesh, minimum teeth, and each idler against the profile's cited idler rules."),
+     "Check an open two-pulley belt drive: pitch length, belt teeth, wrap and teeth in mesh, minimum teeth, and each idler against the profile's open idler rules (none held yet, so unknown)."),
 ]
 
 SEED_MBL_ANALYSES = [dict(name=n, domain='mech_belts', callable_ref='mech_belts.custom.' + fn, description=d,
-                              params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV, notes='arc mbl-1')
+                              params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV, _converge=('callable_ref', 'description', 'params_json'), notes='arc mbl-1')
                          for n, fn, p, d in _A]
 
 
@@ -43,7 +43,8 @@ def _solution(analysis_name, params, description):
                                  'inputs': [{'name': p, 'required': False, 'description': m} for p, m in params.items()],
                                  'returns': [{'name': 'result', 'description': 'the analysis dict'}],
                                  'executionRights': 'invoker'}),
-            'category': ''}
+            'category': '',
+            '_converge': ('definition', 'contract_json')}
 
 
 SEED_MBL_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
