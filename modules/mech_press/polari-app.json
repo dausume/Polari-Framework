@@ -1,0 +1,94 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_press",
+ "package": "mech_press",
+ "title": "Hydraulic panel presses",
+ "description": "Heated hydraulic panel presses for plant composites (arc mfd, mfd-4): datasheet components (hand pumps, electric pumps, cylinders, insulation boards) and press designs; a press check (cylinders, relief, hose, gauge, hand force and strokes or electric times, reservoir, trapped-oil temperature, tie rods, crosshead strength / fatigue / deflection, insulation, heat into the hydraulics, platen guidance, stop bars, degassing) and a family generator over panel sizes and drives",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "hydraulics",
+   "hot-press",
+   "plant-composites"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech",
+   "jig_generation"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/press/MechPressComponent",
+   "objects/press/MechPressDesign",
+   "objects/press/_shared"
+  ],
+  "basis": [
+   "mech_press_basis"
+  ],
+  "seed": [
+   "mech_press_seed",
+   "mech_press_components"
+  ],
+  "selftests": [
+   "mech_press_selftest"
+  ],
+  "custom": [
+   "custom/press_design"
+  ]
+ },
+ "classes": [
+  "MechPressComponent",
+  "MechPressDesign"
+ ],
+ "imports": [
+  [
+   "mech_press.mech_press_basis",
+   [
+    "MechPressComponent",
+    "MechPressDesign",
+    "MECH_PRESS_CLASSES"
+   ]
+  ],
+  [
+   "mech_press.mech_press_seed",
+   [
+    "MECH_PRESS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_press.mech_press_seed:MECH_PRESS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_press_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

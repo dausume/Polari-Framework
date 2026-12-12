@@ -98,6 +98,10 @@ DEFAULTS = {
     # mech_protection: machine fault protection - guard kinds, fitted guards, trip order, shear-pin sizing (arc mpr)
     'mech_protection': ('polari', ['making-mechanics'], ['mechanical', 'safety', 'shear-pin', 'torque-limiter',
                                                          'overload', 'fault-protection']),
+    # mech_faults: faults derived from mechanical schematics, their conditions, margins and consequences (arc mfd)
+    'mech_faults': ('polari', ['making-mechanics'], ['mechanical', 'safety', 'fault-derivation', 'fmea', 'schematics']),
+    # mech_press: heated hydraulic panel presses, hand and electric, generated and checked from datasheet rows (mfd-4)
+    'mech_press': ('polari', ['making-mechanics'], ['mechanical', 'hydraulics', 'hot-press', 'plant-composites']),
     # jig_generation: jigs as math-defined generated designs, each with a hand and a machine route (arc jgn)
     'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
     # plant_composites: binderless plant-fibre boards, process limits, layups, press runs; press / layup checks (arc bpc)
