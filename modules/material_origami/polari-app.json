@@ -44,7 +44,6 @@
    "objects/origami/OrigamiAssembly",
    "objects/origami/OrigamiJointInstance",
    "objects/origami/OrigamiDampingElement",
-   "objects/origami/OrigamiCrushFuse",
    "objects/origami/_shared"
   ],
   "basis": [
@@ -71,8 +70,7 @@
   "OrigamiUnit",
   "OrigamiAssembly",
   "OrigamiJointInstance",
-  "OrigamiDampingElement",
-  "OrigamiCrushFuse"
+  "OrigamiDampingElement"
  ],
  "imports": [
   [
@@ -88,7 +86,6 @@
     "OrigamiAssembly",
     "OrigamiJointInstance",
     "OrigamiDampingElement",
-    "OrigamiCrushFuse",
     "MATERIAL_ORIGAMI_CLASSES"
    ]
   ],

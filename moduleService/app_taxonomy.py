@@ -95,6 +95,9 @@ DEFAULTS = {
     'material_origami': ('polari', ['making-mechanics'], ['materials', 'sheet-metal', 'plywood', 'folding', 'joining', 'origami']),
     # mech_screw: threads, lead / ball screws, nuts and their expired-patent mechanisms; screw-axis checks (arc msr)
     'mech_screw': ('polari', ['making-mechanics'], ['mechanical', 'threads', 'lead-screw', 'ball-screw', 'gantry']),
+    # mech_protection: machine fault protection - guard kinds, fitted guards, trip order, shear-pin sizing (arc mpr)
+    'mech_protection': ('polari', ['making-mechanics'], ['mechanical', 'safety', 'shear-pin', 'torque-limiter',
+                                                         'overload', 'fault-protection']),
     # jig_generation: jigs as math-defined generated designs, each with a hand and a machine route (arc jgn)
     'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
     # plant_composites: binderless plant-fibre boards, process limits, layups, press runs; press / layup checks (arc bpc)

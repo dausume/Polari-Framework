@@ -1,7 +1,7 @@
 """
 @module material_origami.custom.assembly_checks
 
-mor-2: folded units joined into assemblies, wood damping elements and one-time crush fuses. Read-only checks; every
+mor-2: folded units joined into assemblies and wood damping elements. Read-only checks; every
 missing value gives `unknown`, never a pass.
 
 - unit_check: every fold of every sheet of a unit through mor-1's fold_line_check (worst verdict).
@@ -22,9 +22,8 @@ missing value gives `unknown`, never a pass.
   fatigue <= 28 % of MOR (Wood Handbook Table 5-17, low end) with cycles past 30e6 flagged as extrapolation.
   Not covered: joint damping (larger than material damping in bolted frames, and it drifts as preload decays),
   shear-layer (constrained-layer) elements without a stated f (needs RKU / FE).
-- fuse_check: never trips in normal running (plateau_low >= margin x normal max), protects (plateau_high < the weakest
-  member), absorbs the fault energy (plateau_low x stroke), has a detection channel that stops the machine (coded
-  break-wire in the HARDWARE enable loop and / or a geometry lock), and is intact.
+- crush fuses moved to mech_protection (guard kind crush-fuse, 2026-12-11): its guard check runs this module's
+  unit_check on the fuse's folded unit.
 """
 import math
 
@@ -336,74 +335,4 @@ def damping_check(manager=None, element=''):
         checks['fatigue'] = _c(v, stress_amplitude_MPa=s, limit_MPa=round(lim, 4), service_cycles=n, why=why,
                                source=SRC_WHB + ' Table 5-17 (R = -1, low end); defects not covered')
     return dict(element=element, assembly=_g(e, 'assembly_ref'), mode=_g(e, 'mode_label'), checks=checks,
-                verdict=_worst([c['verdict'] for c in checks.values()]))
-
-
-# ---- crush fuses ----------------------------------------------------------------------------------------------------
-@read_only
-def fuse_check(manager=None, fuse=''):
-    """one crush fuse: never trips in normal running, protects the weakest member, absorbs the fault energy, has a
-    detection channel that stops the machine, is intact, and its unit's folds check."""
-    z = _by(manager, 'OrigamiCrushFuse', fuse)
-    if z is None:
-        return dict(fuse=fuse, verdict='unknown', why='no OrigamiCrushFuse %r' % fuse)
-    checks = {}
-    pl, ph = _pos(_g(z, 'plateau_force_low_N')), _pos(_g(z, 'plateau_force_high_N'))
-    src = _g(z, 'plateau_source')
-    if not (pl and ph and src):
-        checks['plateau'] = _c('unknown', why='crush plateau band and its test source needed (no folded-wood crush '
-                                              'data is held: a crush test is owed)')
-    else:
-        checks['plateau'] = _c('passes' if pl <= ph else 'fails', low_N=pl, high_N=ph, source=src)
-    nmax, m = _pos(_g(z, 'normal_max_force_N')), _pos(_g(z, 'margin'))
-    if pl is None or nmax is None or m is None:
-        checks['no_trip'] = _c('unknown', why='plateau low, normal_max_force_N and margin needed')
-    elif m < 1:
-        checks['no_trip'] = _c('fails', margin=m, why='margin must be >= 1')
-    else:
-        checks['no_trip'] = _c('passes' if pl >= m * nmax else 'fails', plateau_low_N=pl, needs_N=m * nmax,
-                               why=None if pl >= m * nmax else 'the fuse would crush in normal running')
-    cap = _pos(_g(z, 'protected_capacity_N'))
-    if ph is None or cap is None:
-        checks['protects'] = _c('unknown', why='plateau high and protected_capacity_N needed')
-    else:
-        checks['protects'] = _c('passes' if ph < cap else 'fails', plateau_high_N=ph, capacity_N=cap,
-                                member=_g(z, 'protected_member') or None,
-                                why=None if ph < cap else 'the protected member yields before the fuse crushes')
-    st, en = _pos(_g(z, 'stroke_mm')), _pos(_g(z, 'event_energy_J'))
-    if pl is None or st is None or en is None:
-        checks['energy'] = _c('unknown', why='plateau low, stroke_mm and event_energy_J needed')
-    else:
-        cap_J = pl * st / 1000.0
-        checks['energy'] = _c('passes' if cap_J >= en else 'fails', absorbs_J=round(cap_J, 4), event_J=en,
-                              model='plateau low x usable stroke (lower bound)',
-                              why=None if cap_J >= en else 'the fuse bottoms out before the event is absorbed')
-    det = _g(z, 'detection') or 'none'
-    if det == 'none':
-        checks['detection'] = _c('refused', why='a fuse must stop the machine once crushed: a coded break-wire in the '
-                                                'hardware enable loop and / or a geometry lock')
-    else:
-        parts = []
-        if det in ('break-wire', 'both'):
-            ok = _pos(_g(z, 'coded_resistance_ohm')) and _g(z, 'in_enable_loop', False)
-            parts.append(_c('passes' if ok else 'fails', channel='break-wire',
-                            coded_resistance_ohm=_pos(_g(z, 'coded_resistance_ohm')),
-                            in_enable_loop=bool(_g(z, 'in_enable_loop', False)),
-                            why=None if ok else 'needs a coded resistance (a jumper reads ~0 ohm) wired in series in '
-                                                'the hardware enable loop'))
-        if det in ('geometry-lock', 'both'):
-            note = _g(z, 'geometry_lock_note')
-            parts.append(_c('passes' if note else 'fails', channel='geometry-lock', note=note or None,
-                            why=None if note else 'say how a short fuse stops the machine reaching its position'))
-        checks['detection'] = _c(_worst([p['verdict'] for p in parts]), channels=parts,
-                                 owed='break-wire placement on the first collapsing fold is unproven: the crush at '
-                                      'which it reliably parts, and no false trips over moisture / vibration, are '
-                                      'tests owed' if det in ('break-wire', 'both') else None)
-    state = _g(z, 'state') or 'unknown'
-    checks['state'] = _c({'intact': 'passes', 'replaced': 'passes', 'crushed': 'fails'}.get(state, 'unknown'),
-                         state=state, inspected_on=_g(z, 'inspected_on') or None,
-                         why='crushed: replace before running' if state == 'crushed' else None)
-    if _g(z, 'unit_ref'):
-        checks['unit_folds'] = _c(unit_check(manager, _g(z, 'unit_ref'))['verdict'], unit=_g(z, 'unit_ref'))
-    return dict(fuse=fuse, fault=_g(z, 'fault'), checks=checks,
                 verdict=_worst([c['verdict'] for c in checks.values()]))

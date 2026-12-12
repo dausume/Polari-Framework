@@ -17,8 +17,7 @@ from material_origami.objects.origami.OrigamiUnit import OrigamiUnit  # noqa: F4
 from material_origami.objects.origami.OrigamiAssembly import OrigamiAssembly  # noqa: F401
 from material_origami.objects.origami.OrigamiJointInstance import OrigamiJointInstance  # noqa: F401
 from material_origami.objects.origami.OrigamiDampingElement import OrigamiDampingElement  # noqa: F401
-from material_origami.objects.origami.OrigamiCrushFuse import OrigamiCrushFuse  # noqa: F401
 
 MATERIAL_ORIGAMI_CLASSES = [OrigamiLinePattern, OrigamiFoldCapability, OrigamiJointType, OrigamiJointCapability,
                             OrigamiSheet, OrigamiFoldLine, OrigamiUnit, OrigamiAssembly, OrigamiJointInstance,
-                            OrigamiDampingElement, OrigamiCrushFuse]
+                            OrigamiDampingElement]

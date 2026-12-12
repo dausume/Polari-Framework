@@ -47,7 +47,7 @@ jt = {r['name'] for r in SEED_JOINT_TYPES}
 check('joint data point at joint types, low <= value <= high where a value is given',
       all(c['joint_type_ref'] in jt and c['low'] <= c['high'] and (not c['value'] or c['low'] <= c['value'] <= c['high'])
           for c in SEED_JOINT_CAPABILITIES))
-check('one solution per analysis', len(SEED_MOR_ANALYSES) == len(SEED_MOR_SOLUTIONS) == 8)
+check('one solution per analysis', len(SEED_MOR_ANALYSES) == len(SEED_MOR_SOLUTIONS) == 7)
 
 print('== fold survey §A.6 table reproduced (b = 300 mm, 0.5 m lever, 200 N, plain / slot phi 0.3) ==')
 table = {('steel-dc01', 'annealed'): (1.7, 3.1), ('ss-304', 'annealed'): (1.5, 2.7), ('al-5052', 'H32'): (2.0, 3.6),
@@ -119,7 +119,7 @@ check('basis register: every row listed, one excluded', len(b['rows']) == len(ba
 
 print('== mor-2: units, assemblies, wood damping, crush fuses ==')
 import importlib  # noqa: E402
-from material_origami.custom.assembly_checks import assembly_check, damping_check, fuse_check, unit_check  # noqa: E402
+from material_origami.custom.assembly_checks import assembly_check, damping_check, unit_check  # noqa: E402
 check('every mor-2 analysis resolves to a read-only callable',
       all(getattr(getattr(importlib.import_module(a['callable_ref'].split(':')[0]), a['callable_ref'].split(':')[1]),
                   '_polari_read_only', True) for a in SEED_MOR_ANALYSES))
@@ -263,40 +263,6 @@ check('25 MPa > 0.28 x 80 = 22.4 -> fatigue fails', D(stress_amplitude_MPa=25.0)
 check('6e7 cycles: past the 30e6 the table covers -> needs-check', D(service_cycles=6e7)['checks']['fatigue']['verdict'] == 'needs-check')
 check('no metal band -> unknown', D(eta_metal_low=0.0)['checks']['loss_factor']['verdict'] == 'unknown')
 
-
-def fuse(**kw):
-    d = dict(name='fuse:t', assembly_ref='asm:t', unit_ref='unit:damper', fault='press over-closure',
-             plateau_force_low_N=4000.0, plateau_force_high_N=5000.0, plateau_source='fixture (crush test owed)',
-             stroke_mm=20.0, event_energy_J=50.0, normal_max_force_N=2000.0, margin=1.5, protected_capacity_N=8000.0,
-             protected_member='platen guide', detection='both', coded_resistance_ohm=4700.0, in_enable_loop=True,
-             geometry_lock_note='the closed-height switch sits on the fuse: a short fuse never reaches it',
-             state='intact', inspected_on='2026-12-11')
-    d.update(kw)
-    return d
-
-
-def Z(**kw):
-    return fuse_check(M(extra={'OrigamiCrushFuse': ns([fuse(**kw)])}), 'fuse:t')
-
-
-z = Z()
-check('fuse: 4000 >= 1.5 x 2000, 5000 < 8000, 4000 N x 20 mm = 80 J >= 50 J, both channels, intact -> passes',
-      z['verdict'] == 'passes' and z['checks']['energy']['absorbs_J'] == 80.0, z['checks'])
-check('no detection channel -> refused', Z(detection='none')['verdict'] == 'refused')
-check('break-wire with no coded resistance (a jumper would pass) -> fails',
-      Z(detection='break-wire', coded_resistance_ohm=0.0)['checks']['detection']['verdict'] == 'fails')
-check('break-wire not in the hardware enable loop -> fails',
-      Z(detection='break-wire', in_enable_loop=False)['checks']['detection']['verdict'] == 'fails')
-check('geometry lock with no note -> fails', Z(detection='geometry-lock', geometry_lock_note='')['checks']['detection']['verdict'] == 'fails')
-check('crushed -> fails: replace before running', Z(state='crushed')['checks']['state']['verdict'] == 'fails')
-check('normal force 3000 x 1.5 = 4500 > 4000: would trip in normal running -> fails',
-      Z(normal_max_force_N=3000.0)['checks']['no_trip']['verdict'] == 'fails')
-check('member capacity 4500 < plateau high 5000: member yields first -> fails',
-      Z(protected_capacity_N=4500.0)['checks']['protects']['verdict'] == 'fails')
-check('event 100 J > 80 J -> bottoms out, fails', Z(event_energy_J=100.0)['checks']['energy']['verdict'] == 'fails')
-check('no crush-test source -> plateau unknown (no folded-wood crush data held)',
-      Z(plateau_source='')['checks']['plateau']['verdict'] == 'unknown')
-check('a fuse on a unit whose fold is below the minimum radius -> fails', Z(unit_ref='unit:tight')['verdict'] == 'fails')
 
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))

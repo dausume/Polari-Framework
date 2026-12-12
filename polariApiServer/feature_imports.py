@@ -880,9 +880,15 @@ FEATURE_IMPORT_BLOCKS = (
         ('material_origami.material_origami_basis', (
             'OrigamiLinePattern', 'OrigamiFoldCapability', 'OrigamiJointType', 'OrigamiJointCapability',
             'OrigamiSheet', 'OrigamiFoldLine', 'OrigamiUnit', 'OrigamiAssembly', 'OrigamiJointInstance',
-            'OrigamiDampingElement', 'OrigamiCrushFuse', 'MATERIAL_ORIGAMI_CLASSES',
+            'OrigamiDampingElement', 'MATERIAL_ORIGAMI_CLASSES',
         )),
         ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
+    )),
+    # mech_protection (arc mpr, Dustin 2026-12-11: "make shear pins something in that as well and possibly account
+    # for other machine fault systems"): guard kinds + fitted guards; guard, load-path and shear-pin checks.
+    ('mech_protection', (
+        ('mech_protection.mech_protection_basis', ('MechFaultGuardKind', 'MechFaultGuard', 'MECH_PROTECTION_CLASSES')),
+        ('mech_protection.mech_protection_seed', ('MECH_PROTECTION_SEED_PAIRS',)),
     )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.

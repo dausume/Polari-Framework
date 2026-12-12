@@ -333,9 +333,6 @@ _A = (
     ('mor-damping-check', 'assembly_checks:damping_check', {'element': 'OrigamiDampingElement name'},
      'A wood damping element against a ringing metal mode: placement (series refused), the mode loss factor by modal '
      'strain energy, the band\'s measured conditions, and reversed-bending fatigue (<= 28 % MOR).'),
-    ('mor-fuse-check', 'assembly_checks:fuse_check', {'fuse': 'OrigamiCrushFuse name'},
-     'A one-time crush fuse: no trip in normal running, crushes before the weakest member, absorbs the fault energy, '
-     'stops the machine once crushed (coded break-wire in the enable loop and / or geometry lock), intact.'),
 )
 SEED_MOR_ANALYSES = [dict(name=n, domain='material_origami', callable_ref='material_origami.custom.' + (fn if ':' in fn else 'origami_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,

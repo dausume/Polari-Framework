@@ -37,7 +37,7 @@ def loads(text, default):
 
 # ---- mor-2: units, assemblies, joints, damping elements, crush fuses ------------------------------------------------
 PROV2 = 'mor-2'
-#: what a unit is for in its assembly
+#: what a unit is for in its assembly (a crush-fuse unit is used by a mech_protection guard of kind crush-fuse)
 UNIT_ROLES = ('structure', 'damper', 'crush-fuse')
 #: D-msj-4: how units register (grid / self-locating: errors do not add along a chain)
 DATUM_KINDS = ('grid', 'self-locating', 'chain')
@@ -46,10 +46,6 @@ DATUM_KINDS = ('grid', 'self-locating', 'chain')
 LOAD_PATHS = ('primary', 'parallel', 'shear-layer', 'series')
 #: how a wood-to-metal joint holds: by bearing (slots, dowels, tabs) or by clamp friction (preload decays in wood)
 ATTACHMENTS = ('bearing', 'friction-clamp', 'bonded', 'fold-formed')
-#: how a crushed fuse stops the machine: a coded break-wire in the hardware enable loop, a geometry lock (the
-#: machine cannot reach its working position on a short fuse), or both
-DETECTIONS = ('break-wire', 'geometry-lock', 'both', 'none')
-FUSE_STATES = ('intact', 'crushed', 'replaced', 'unknown')
 #: rigid-body DOF a joint of each family removes (Gruebler / Kutzbach count) [I]: a single clinch, rivet or bolt is
 #: taken as a pin (5: rotation about its axis is left); a seam, tab, finger, slot or merge as fixed (6). Override per
 #: joint instance with `constrained_dof`.
