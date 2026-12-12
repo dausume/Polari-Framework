@@ -1,0 +1,100 @@
+{
+ "schema": "polari-app/1",
+ "id": "maker_kits",
+ "package": "maker_kits",
+ "title": "Maker Kits",
+ "description": "Maker kits (arc kit; Dustin 2026-12-12: \"Making the part kits before we make the full machine is also how we are standardizing our microfactories\"): the parts to make one assembly, derived from its bill of materials, organised in a printed shelving box with a Gridfinity grid of bins (shelving rows), with cost per currency and print hours; a machine is a kit of kits; status planned -> kitted -> shipped -> ingested -> assembled. Page /display/maker-kits.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "kits",
+   "maker-kits",
+   "microfactory",
+   "gridfinity",
+   "bill-of-materials"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech",
+   "shelving"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/kit/MakerKit",
+   "objects/kit/MakerKitLine",
+   "objects/kit/MakerKitContainerPart",
+   "objects/kit/_shared"
+  ],
+  "basis": [
+   "maker_kits_basis"
+  ],
+  "seed": [
+   "maker_kits_seed",
+   "maker_kits_page"
+  ],
+  "selftests": [
+   "maker_kits_selftest"
+  ],
+  "custom": [
+   "custom/kit_derive"
+  ]
+ },
+ "classes": [
+  "MakerKit",
+  "MakerKitLine",
+  "MakerKitContainerPart"
+ ],
+ "imports": [
+  [
+   "maker_kits.maker_kits_basis",
+   [
+    "MakerKit",
+    "MakerKitLine",
+    "MakerKitContainerPart",
+    "MAKER_KITS_CLASSES"
+   ]
+  ],
+  [
+   "maker_kits.maker_kits_seed",
+   [
+    "MAKER_KITS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "maker_kits.maker_kits_seed:MAKER_KITS_SEED_PAIRS",
+ "pages": [
+  "maker_kits.maker_kits_page:SEED_KITS_PAGE_DISPLAYS"
+ ],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "maker_kits_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}
