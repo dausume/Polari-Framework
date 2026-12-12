@@ -40,6 +40,11 @@
    "objects/origami/OrigamiJointCapability",
    "objects/origami/OrigamiSheet",
    "objects/origami/OrigamiFoldLine",
+   "objects/origami/OrigamiUnit",
+   "objects/origami/OrigamiAssembly",
+   "objects/origami/OrigamiJointInstance",
+   "objects/origami/OrigamiDampingElement",
+   "objects/origami/OrigamiCrushFuse",
    "objects/origami/_shared"
   ],
   "basis": [
@@ -52,7 +57,8 @@
    "material_origami_selftest"
   ],
   "custom": [
-   "custom/origami_checks"
+   "custom/origami_checks",
+   "custom/assembly_checks"
   ]
  },
  "classes": [
@@ -61,7 +67,12 @@
   "OrigamiJointType",
   "OrigamiJointCapability",
   "OrigamiSheet",
-  "OrigamiFoldLine"
+  "OrigamiFoldLine",
+  "OrigamiUnit",
+  "OrigamiAssembly",
+  "OrigamiJointInstance",
+  "OrigamiDampingElement",
+  "OrigamiCrushFuse"
  ],
  "imports": [
   [
@@ -73,6 +84,11 @@
     "OrigamiJointCapability",
     "OrigamiSheet",
     "OrigamiFoldLine",
+    "OrigamiUnit",
+    "OrigamiAssembly",
+    "OrigamiJointInstance",
+    "OrigamiDampingElement",
+    "OrigamiCrushFuse",
     "MATERIAL_ORIGAMI_CLASSES"
    ]
   ],

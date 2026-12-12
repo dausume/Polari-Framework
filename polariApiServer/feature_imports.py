@@ -879,7 +879,8 @@ FEATURE_IMPORT_BLOCKS = (
     ('material_origami', (
         ('material_origami.material_origami_basis', (
             'OrigamiLinePattern', 'OrigamiFoldCapability', 'OrigamiJointType', 'OrigamiJointCapability',
-            'OrigamiSheet', 'OrigamiFoldLine', 'MATERIAL_ORIGAMI_CLASSES',
+            'OrigamiSheet', 'OrigamiFoldLine', 'OrigamiUnit', 'OrigamiAssembly', 'OrigamiJointInstance',
+            'OrigamiDampingElement', 'OrigamiCrushFuse', 'MATERIAL_ORIGAMI_CLASSES',
         )),
         ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
     )),

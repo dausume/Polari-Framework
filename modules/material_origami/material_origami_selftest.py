@@ -8,6 +8,7 @@ fold survey's hand-thickness table from the equation rows.
 Run: PYTHONPATH=.:modules python3 -m material_origami.material_origami_selftest
 """
 import json
+import math
 import sys
 from types import SimpleNamespace
 
@@ -46,7 +47,7 @@ jt = {r['name'] for r in SEED_JOINT_TYPES}
 check('joint data point at joint types, low <= value <= high where a value is given',
       all(c['joint_type_ref'] in jt and c['low'] <= c['high'] and (not c['value'] or c['low'] <= c['value'] <= c['high'])
           for c in SEED_JOINT_CAPABILITIES))
-check('one solution per analysis', len(SEED_MOR_ANALYSES) == len(SEED_MOR_SOLUTIONS) == 4)
+check('one solution per analysis', len(SEED_MOR_ANALYSES) == len(SEED_MOR_SOLUTIONS) == 8)
 
 print('== fold survey §A.6 table reproduced (b = 300 mm, 0.5 m lever, 200 N, plain / slot phi 0.3) ==')
 table = {('steel-dc01', 'annealed'): (1.7, 3.1), ('ss-304', 'annealed'): (1.5, 2.7), ('al-5052', 'H32'): (2.0, 3.6),
@@ -115,6 +116,187 @@ check('solution with route / lever / pattern not given: hand force still checked
       _ret.get('checks', {}).get('hand_force'))
 b = basis_register()
 check('basis register: every row listed, one excluded', len(b['rows']) == len(based) and b['excluded'] == 1, b['excluded'])
+
+print('== mor-2: units, assemblies, wood damping, crush fuses ==')
+import importlib  # noqa: E402
+from material_origami.custom.assembly_checks import assembly_check, damping_check, fuse_check, unit_check  # noqa: E402
+check('every mor-2 analysis resolves to a read-only callable',
+      all(getattr(getattr(importlib.import_module(a['callable_ref'].split(':')[0]), a['callable_ref'].split(':')[1]),
+                  '_polari_read_only', True) for a in SEED_MOR_ANALYSES))
+
+
+def ns(rows):
+    return {r['name']: SimpleNamespace(**r) for r in rows}
+
+
+def sheet(name, kind, mk, temper, t):
+    return dict(name=name, display_name='', sheet_kind=kind, material_key=mk, material_ref='', temper=temper,
+                thickness_mm=t, grain_dir_json='[]', outline_shape_ref='', cut_route_refs_json='[]', fold_json='{}')
+
+
+def fline(name, sheet_ref, r, order=1, pattern='line-kerf-dense-linear'):
+    return dict(name=name, sheet_ref=sheet_ref, polyline_json='[[0, 0], [100, 0]]', assignment='V',
+                fold_angle_deg=90.0, inside_radius_mm=r, line_pattern_ref=pattern,
+                pattern_params_json='{}', bridge_fraction=1.0, fold_order=order, overbend_deg=0.0, relief_json='[]',
+                route='machine')
+
+
+def unit(name, role, sheets):
+    return dict(name=name, display_name='', role=role, sheet_refs_json=json.dumps(sheets))
+
+
+def ji(name, a, b, jt, **kw):
+    d = dict(name=name, assembly_ref='asm:t', unit_a=a, port_a='', unit_b=b, port_b='', joint_type_ref=jt,
+             constrained_dof=0, load_path='primary', attachment='fold-formed', fastener_material='', isolated=False,
+             disc_spring_travel_mm=0.0, error_mm=0.1, params_json='{}')
+    d.update(kw)
+    return d
+
+
+def asm(**kw):
+    d = dict(name='asm:t', units_json=json.dumps([dict(id='F1', unit_ref='unit:frame'), dict(id='F2', unit_ref='unit:frame'),
+                                                   dict(id='B', unit_ref='unit:bracket'), dict(id='D', unit_ref='unit:damper')]),
+             datum_kind='grid', grid_ref='', allowed_error_mm=0.25, closure_unit='', intended_mobility=0,
+             wood_mc_max_pct=12.0, max_temp_C=40.0, environment_class='indoor')
+    d.update(kw)
+    return d
+
+
+SHEETS = [sheet('sheet:frame', 'metal', 'steel-dc01', 'annealed', 2.0), sheet('sheet:bracket', 'metal', 'al-6061', 'O', 1.5),
+          sheet('sheet:ply', 'plywood', 'plywood-birch', 'pf-bonded', 3.0), sheet('sheet:ply-tight', 'plywood', 'plywood-birch', 'pf-bonded', 3.0)]
+FOLDS = [fline('fl:frame', 'sheet:frame', 3.0, pattern='line-plain'),
+         fline('fl:bracket', 'sheet:bracket', 3.0, pattern='line-plain'), fline('fl:ply-1', 'sheet:ply', 60.0), fline('fl:ply-2', 'sheet:ply', 50.0, 2), fline('fl:tight', 'sheet:ply-tight', 40.0)]
+UNITS = [unit('unit:frame', 'structure', ['sheet:frame']), unit('unit:bracket', 'structure', ['sheet:bracket']),
+         unit('unit:damper', 'damper', ['sheet:ply']), unit('unit:tight', 'crush-fuse', ['sheet:ply-tight'])]
+JOINTS = [ji('j:f1', 'F1', 'datum', 'joint-pittsburgh-lock', error_mm=0.1), ji('j:f2', 'F2', 'datum', 'joint-pittsburgh-lock', error_mm=0.1),
+          ji('j:b', 'B', 'F1', 'joint-standing-seam', error_mm=0.2),
+          ji('j:d', 'D', 'F2', 'joint-plywood-tie', load_path='parallel', attachment='bearing',
+             fastener_material='stainless-316', error_mm=0.25)]
+
+
+def M(asm_row=None, joints=JOINTS, extra=None):
+    t = {'OrigamiSheet': ns(SHEETS), 'OrigamiFoldLine': ns(FOLDS), 'OrigamiUnit': ns(UNITS),
+         'OrigamiAssembly': ns([asm_row or asm()]), 'OrigamiJointInstance': ns(joints)}
+    t.update(extra or {})
+    return SimpleNamespace(idList=[], objectTables=t)
+
+
+u = unit_check(M(), 'unit:damper')
+check('3 mm birch kerf unit: radii 60 and 50 mm >= 50/3 t x 3 = 50 mm (Grasos 2026) -> passes',
+      u['verdict'] == 'passes' and len(u['folds']) == 2, u)
+check('40 mm kerf fold -> fails the measured minimum', unit_check(M(), 'unit:tight')['verdict'] == 'fails')
+fc = fold_check(None, 'plywood-birch', 'pf-bonded', 3.0, 60.0, line_pattern='line-kerf-hinge', route='machine')
+check('the kerf radius row holds only for its own pattern: another kerf pattern -> unknown',
+      fc['checks']['min_radius']['verdict'] == 'unknown', fc['checks']['min_radius'])
+a = assembly_check(M(), 'asm:t')
+check('5 bodies (datum + 4), joints remove 6+6+6+6 = 24 = 6 x 4: mobility 0, exactly constrained',
+      a['checks']['mobility']['mobility'] == 0 and a['checks']['mobility']['verdict'] == 'passes', a['checks']['mobility'])
+check('grid datum: worst single joint 0.25 <= 0.25 mm passes (errors do not add)',
+      a['checks']['error_budget']['verdict'] == 'passes' and a['checks']['error_budget']['worst_joint_mm'] == 0.25)
+wm = a['checks']['wood_at_metal']['joints'][0]['checks']
+check('plywood to steel joint: MC 12 <= 15, 40 <= 80 C, stainless, bearing -> passes; no galvanic check on steel',
+      a['checks']['wood_at_metal']['verdict'] == 'passes' and 'galvanic' not in wm and len(a['checks']['wood_at_metal']['joints']) == 1, wm)
+check('whole assembly passes', a['verdict'] == 'passes', {k: v['verdict'] for k, v in a['checks'].items()})
+mech = assembly_check(M(joints=JOINTS[:3] + [dict(JOINTS[3], joint_type_ref='joint-round-clinch')]), 'asm:t')
+check('the damper on one round clinch (5 DOF) leaves 1 DOF: a mechanism -> fails',
+      mech['checks']['mobility']['mobility'] == 1 and mech['checks']['mobility']['verdict'] == 'fails')
+loop = JOINTS + [ji('j:close', 'B', 'F2', 'joint-standing-seam', error_mm=0.1)]
+lp = assembly_check(M(joints=loop), 'asm:t')
+check('a joint closing a loop: over-constrained by 6 and no closure member -> needs-check',
+      lp['checks']['mobility']['mobility'] == -6 and lp['checks']['error_budget']['loops']['verdict'] == 'needs-check'
+      and lp['verdict'] == 'needs-check', lp['checks'])
+check('naming the closure member clears the loop check',
+      assembly_check(M(asm(closure_unit='B'), joints=loop), 'asm:t')['checks']['error_budget']['loops']['verdict'] == 'passes')
+_es = [0.1, 0.1, 0.2, 0.25]                     # longest run B-F1-datum-F2-D uses all four joints
+_wc, _rss = sum(_es), math.sqrt(sum(e * e for e in _es))
+for allowed, want in ((0.7, 'passes'), (0.4, 'needs-check'), (0.3, 'fails')):
+    ch = assembly_check(M(asm(datum_kind='chain', allowed_error_mm=allowed)), 'asm:t')['checks']['error_budget']
+    check('chain datum, allowed %.2f mm: worst case %.2f, RSS %.4f -> %s' % (allowed, _wc, _rss, want),
+          ch['verdict'] == want and abs(ch['worst_case_mm'] - _wc) < 1e-9 and abs(ch['rss_mm'] - _rss) < 1e-6, ch)
+al = assembly_check(M(joints=JOINTS[:3] + [dict(JOINTS[3], unit_b='B')]), 'asm:t')['checks']['wood_at_metal']
+check('plywood on aluminium, not isolated -> galvanic fails', al['joints'][0]['checks']['galvanic']['verdict'] == 'fails')
+check('isolated -> galvanic passes', assembly_check(M(joints=JOINTS[:3] + [dict(JOINTS[3], unit_b='B', isolated=True)]),
+                                                    'asm:t')['checks']['wood_at_metal']['joints'][0]['checks']['galvanic']['verdict'] == 'passes')
+sh = assembly_check(M(joints=JOINTS[:3] + [dict(JOINTS[3], load_path='primary', attachment='friction-clamp')]), 'asm:t')
+check('plywood clamped by friction in the primary metal path (the shim case) -> refused',
+      sh['checks']['wood_at_metal']['joints'][0]['checks']['load_path']['verdict'] == 'refused')
+check('wood MC 18 % at a metal joint -> fails (corrosion above 15 %)',
+      assembly_check(M(asm(wood_mc_max_pct=18.0)), 'asm:t')['checks']['wood_at_metal']['joints'][0]['checks']['moisture']['verdict'] == 'fails')
+check('service MC not stated -> unknown, never a pass',
+      assembly_check(M(asm(wood_mc_max_pct=0.0)), 'asm:t')['checks']['wood_at_metal']['verdict'] == 'unknown')
+check('galvanised fastener -> needs-check', assembly_check(M(joints=JOINTS[:3] + [dict(JOINTS[3], fastener_material='galvanised')]),
+                                                           'asm:t')['checks']['wood_at_metal']['joints'][0]['checks']['fastener']['verdict'] == 'needs-check')
+
+
+def damper(**kw):
+    # band values as stated test inputs: spruce damping ratio 0.0048-0.0090 (Merhar 2024, Polymers 16:1313, CC BY)
+    # -> eta = 2 zeta; steel 6e-4..1e-3 (Aggogeri 2017, Materials 10:297, CC BY)
+    d = dict(name='damper:t', assembly_ref='asm:t', unit_ref='D', placement='parallel', mode_label='frame bending 1',
+             strain_energy_fraction=0.0, k_element_N_per_mm=200.0, k_metal_N_per_mm=1800.0, eta_low=0.0096,
+             eta_high=0.018, eta_source='Merhar 2024', eta_mc_range_json='[7.2, 19.1]', eta_temp_range_json='[20, 25]',
+             eta_metal_low=0.0006, eta_metal_high=0.001, eta_metal_source='Aggogeri 2017', target_eta=0.0,
+             stress_amplitude_MPa=5.0, mor_MPa=80.0, service_cycles=1e7)
+    d.update(kw)
+    return d
+
+
+def D(asm_row=None, **kw):
+    return damping_check(M(asm_row, extra={'OrigamiDampingElement': ns([damper(**kw)])}), 'damper:t')
+
+
+d = D(asm(max_temp_C=22.0))
+lf = d['checks']['loss_factor']
+check('parallel element k 200 vs 1800: f = 0.1; eta = 0.1 x 0.0096 + 0.9 x 0.0006 = 0.0015 .. 0.0027 (MSE, hand)',
+      abs(lf['strain_energy_fraction'] - 0.1) < 1e-12 and abs(lf['eta_mode_low'] - 0.0015) < 1e-9
+      and abs(lf['eta_mode_high'] - 0.0027) < 1e-9 and lf['gain_over_metal'] == [2.5, 2.7], lf)
+check('MC 12 and 22 C inside the measured band; 5 MPa <= 0.28 x 80; 1e7 cycles: all pass', d['verdict'] == 'passes', d['checks'])
+check('target eta 0.002 lies inside the band -> needs-check; 0.003 above it -> fails',
+      D(asm(max_temp_C=22.0), target_eta=0.002)['checks']['loss_factor']['verdict'] == 'needs-check'
+      and D(asm(max_temp_C=22.0), target_eta=0.003)['checks']['loss_factor']['verdict'] == 'fails')
+check('service at 40 C, band measured at 20-25 C -> needs-check (damping drifts with temperature)',
+      D()['checks']['band_conditions']['verdict'] == 'needs-check')
+check('series placement -> refused', D(placement='series')['verdict'] == 'refused')
+check('shear layer with no stated strain-energy fraction -> unknown (RKU / FE not built)',
+      D(placement='shear-layer')['checks']['loss_factor']['verdict'] == 'unknown')
+check('stated fraction overrides the stiffness ratio', D(strain_energy_fraction=0.3)['checks']['loss_factor']['strain_energy_fraction'] == 0.3)
+check('25 MPa > 0.28 x 80 = 22.4 -> fatigue fails', D(stress_amplitude_MPa=25.0)['checks']['fatigue']['verdict'] == 'fails')
+check('6e7 cycles: past the 30e6 the table covers -> needs-check', D(service_cycles=6e7)['checks']['fatigue']['verdict'] == 'needs-check')
+check('no metal band -> unknown', D(eta_metal_low=0.0)['checks']['loss_factor']['verdict'] == 'unknown')
+
+
+def fuse(**kw):
+    d = dict(name='fuse:t', assembly_ref='asm:t', unit_ref='unit:damper', fault='press over-closure',
+             plateau_force_low_N=4000.0, plateau_force_high_N=5000.0, plateau_source='fixture (crush test owed)',
+             stroke_mm=20.0, event_energy_J=50.0, normal_max_force_N=2000.0, margin=1.5, protected_capacity_N=8000.0,
+             protected_member='platen guide', detection='both', coded_resistance_ohm=4700.0, in_enable_loop=True,
+             geometry_lock_note='the closed-height switch sits on the fuse: a short fuse never reaches it',
+             state='intact', inspected_on='2026-12-11')
+    d.update(kw)
+    return d
+
+
+def Z(**kw):
+    return fuse_check(M(extra={'OrigamiCrushFuse': ns([fuse(**kw)])}), 'fuse:t')
+
+
+z = Z()
+check('fuse: 4000 >= 1.5 x 2000, 5000 < 8000, 4000 N x 20 mm = 80 J >= 50 J, both channels, intact -> passes',
+      z['verdict'] == 'passes' and z['checks']['energy']['absorbs_J'] == 80.0, z['checks'])
+check('no detection channel -> refused', Z(detection='none')['verdict'] == 'refused')
+check('break-wire with no coded resistance (a jumper would pass) -> fails',
+      Z(detection='break-wire', coded_resistance_ohm=0.0)['checks']['detection']['verdict'] == 'fails')
+check('break-wire not in the hardware enable loop -> fails',
+      Z(detection='break-wire', in_enable_loop=False)['checks']['detection']['verdict'] == 'fails')
+check('geometry lock with no note -> fails', Z(detection='geometry-lock', geometry_lock_note='')['checks']['detection']['verdict'] == 'fails')
+check('crushed -> fails: replace before running', Z(state='crushed')['checks']['state']['verdict'] == 'fails')
+check('normal force 3000 x 1.5 = 4500 > 4000: would trip in normal running -> fails',
+      Z(normal_max_force_N=3000.0)['checks']['no_trip']['verdict'] == 'fails')
+check('member capacity 4500 < plateau high 5000: member yields first -> fails',
+      Z(protected_capacity_N=4500.0)['checks']['protects']['verdict'] == 'fails')
+check('event 100 J > 80 J -> bottoms out, fails', Z(event_energy_J=100.0)['checks']['energy']['verdict'] == 'fails')
+check('no crush-test source -> plateau unknown (no folded-wood crush data held)',
+      Z(plateau_source='')['checks']['plateau']['verdict'] == 'unknown')
+check('a fuse on a unit whose fold is below the minimum radius -> fails', Z(unit_ref='unit:tight')['verdict'] == 'fails')
 
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))
