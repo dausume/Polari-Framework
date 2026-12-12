@@ -24,7 +24,7 @@ _A = [
 ]
 
 SEED_MRL_ANALYSES = [dict(name=n, domain='mech_rails', callable_ref='mech_rails.custom.' + fn, description=d,
-                              params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV, notes='arc mrl-1')
+                              params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV, _converge=('callable_ref', 'description', 'params_json'), notes='arc mrl-1')
                          for n, fn, p, d in _A]
 
 
@@ -43,7 +43,8 @@ def _solution(analysis_name, params, description):
                                  'inputs': [{'name': p, 'required': False, 'description': m} for p, m in params.items()],
                                  'returns': [{'name': 'result', 'description': 'the analysis dict'}],
                                  'executionRights': 'invoker'}),
-            'category': ''}
+            'category': '',
+            '_converge': ('definition', 'contract_json')}
 
 
 SEED_MRL_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
