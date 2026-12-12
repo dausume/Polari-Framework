@@ -829,8 +829,13 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech.mech_gantry_basis', ('MechDriveKind', 'MechLinearGuideKind', 'MechGantryLayoutKind',
                                     'MechGantryDefinition', 'MechAxisDriveTrain')),
         ('mech.mech_network_basis', ('MechNetworkElementKind', 'MechNetwork', 'MechNetworkLevel', 'MechNetworkNode', 'MechNetworkElement', 'MechSchematicView',
-                                     'MechNetworkPartGroup', 'MechSchematicViewKind', 'MechNetworkSimRun')),
+                                     'MechNetworkPartGroup', 'MechSchematicViewKind', 'MechNetworkSimRun',
+                                     'MechSchematicComponent', 'MechSchematicComponentPart', 'MechSchematicPort',
+                                     'MechSchematicCheck')),
         ('mech.mech_motor_mount_basis', ('MechMotorMountStandard',)),
+        # arc msc: assembly schematics (rows seeded through MECH_SEED_PAIRS)
+        ('mech.mech_assembly_schematic_basis', ('AssemblySchematic', 'AssemblySchematicComponent', 'AssemblySchematicPort',
+                                                'AssemblySchematicCheck', 'AssemblySchematicView')),
     )),
     # the Mechanical assembly app (modules/mechanical): its result rows (written by its two engines), one page over mech
     ('mechanical', (
