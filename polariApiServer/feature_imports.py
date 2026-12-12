@@ -916,6 +916,14 @@ FEATURE_IMPORT_BLOCKS = (
             'ThermalWindow', 'ThermalRun', 'THERMAL_SCHEMATICS_CLASSES')),
         ('thermal_schematics.thermal_schematics_seed', ('THERMAL_SCHEMATICS_SEED_PAIRS',)),
     )),
+    # worksites (arc wks, Dustin 2026-12-12: "a worksite/workshop defining object ... including what machines you have
+    # and what policies there may be that restrict things further"): conditions set by hand, machines, certifications,
+    # policies; worksite-check.
+    ('worksites', (
+        ('worksites.worksites_basis', ('Worksite', 'WorksiteCondition', 'WorksiteMachine', 'WorksiteCertification',
+                                       'WorksitePolicy', 'WORKSITES_CLASSES')),
+        ('worksites.worksites_seed', ('WORKSITES_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (
