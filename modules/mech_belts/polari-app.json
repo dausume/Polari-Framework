@@ -1,0 +1,96 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_belts",
+ "package": "mech_belts",
+ "title": "Mechanical Belts, Pulleys and Chains",
+ "description": "Mechanical Belts, Pulleys and Chains (arc mbl-1, Dustin 2026-12-12: dedicated modules for belts, pulleys and rails, pulling in broad open standards): cited reference rows for belts, pulleys, sprockets and hubs with V/I/D/A evidence, and read-only checks. Page /display/mech-belts.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "belts",
+   "pulleys",
+   "sprockets",
+   "roller-chain",
+   "timing-belt",
+   "v-belt"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/belt/MechBeltReference",
+   "objects/belt/_shared"
+  ],
+  "basis": [
+   "mech_belts_basis"
+  ],
+  "seed": [
+   "mech_belts_seed"
+  ],
+  "selftests": [
+   "mech_belts_selftest"
+  ],
+  "custom": [
+   "custom/belt_tables",
+   "custom/belt_rows",
+   "custom/belt_checks"
+  ],
+  "page": [
+   "mech_belts_page"
+  ]
+ },
+ "classes": [
+  "MechBeltReference"
+ ],
+ "imports": [
+  [
+   "mech_belts.mech_belts_basis",
+   [
+    "MechBeltReference",
+    "MECH_BELTS_CLASSES"
+   ]
+  ],
+  [
+   "mech_belts.mech_belts_seed",
+   [
+    "MECH_BELTS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_belts.mech_belts_seed:MECH_BELTS_SEED_PAIRS",
+ "pages": [
+  "mech_belts.mech_belts_page:SEED_MBL_PAGE_DISPLAYS"
+ ],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_belts_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}
