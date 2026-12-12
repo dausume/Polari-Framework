@@ -14,8 +14,9 @@ ROUTES = ('member-access', 'get-certified', 'recruit', 'kit-open', 'assembled-op
           'commercial-closed-superset')
 ACQUISITION_ROUTES = ROUTES[3:]
 COMMERCIAL_ROUTES = ROUTES[5:]
+#: an option row whose name the code no longer seeds (seeding is add-only): kept, never offered
+RETIRED = 'retired'
 MEETS = ('yes', 'unclear', 'no')  #: commercial checklist (D-prj-6)
-COMPARISONS = ('equal', 'near', 'better', 'superset', 'lesser')
 #: a project's verdict, best first
 VERDICTS = ('viable-now', 'viable-after-steps', 'unknown', 'not-viable')
 

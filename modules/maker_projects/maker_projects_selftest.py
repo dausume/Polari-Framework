@@ -26,12 +26,13 @@ def check(name, ok, detail=''):
     print('  [%s] %s %s' % ('PASS' if ok else 'FAIL', name, detail))
 
 
-def _opt(ref, route, product, price=None, proc='fdm-print', specs=None, flash='yes', vs='near'):
-    return dict(name='%s|%s|%s' % (ref, route, product), reference_capability=ref, process=proc, route=route,
+def _opt(ref, route, product, price=None, proc='fdm-print', specs=None, flash='yes', vs=''):
+    com = route.startswith('commercial')
+    return dict(name='%s|%s|%s' % (ref, route, product), tool_ref='' if com else ref, process=proc, route=route,
                 product=product, maker='fixture', url='', price=float(price or 0.0), price_stated=price is not None,
                 currency='USD', price_read_on='2026-12-12', design_licence='', firmware='', open_flashable=flash,
-                specs_json=json.dumps(specs or {}), vs_reference=vs, assembly_hours=0.0, assembly_hours_stated=False,
-                meets_json=json.dumps({ref: 'yes'} if ref and route.startswith('commercial') else {}),
+                specs_json=json.dumps(specs or {}), assembly_hours=0.0, assembly_hours_stated=False,
+                meets_json=json.dumps({ref: 'yes'} if ref and com else {}),
                 source='fixture')
 
 
@@ -69,8 +70,14 @@ def seeds():
     check('route order is Dustin\'s: member, sign-off, recruit, kit, assembled, open commercial, closed commercial',
           ROUTES == ('member-access', 'get-certified', 'recruit', 'kit-open', 'assembled-open',
                      'commercial-open-flashable', 'commercial-closed-superset'))
-    check('every seeded option uses a known route and says whether its price is stated', all(
-        o['route'] in ACQUISITION_ROUTES and isinstance(o['price_stated'], bool) for o in S.SEED_OPTIONS))
+    check('every seeded option uses a known route (or is retired) and says whether its price is stated', all(
+        o['route'] in ACQUISITION_ROUTES + ('retired',) and isinstance(o['price_stated'], bool) for o in S.SEED_OPTIONS))
+    stale = dict(S.SEED_OPTIONS[0], name='commercial|sovol-sv08', route='commercial-open-flashable',
+                 meets_json='{"voron-2.4-350-fdm": "unclear"}', tool_ref='')
+    retired = next(o for o in S.SEED_OPTIONS if o['name'] == 'commercial|sovol-sv08')
+    check('a prj-1 row the code no longer seeds converges to route retired (its _converge carries route) and is then '
+          'never offered', retired['route'] == 'retired' and 'route' in retired['_converge']
+          and stale['route'] != retired['route'])
     check('every seeded option with a stated price names the date it was read and a source', all(
         o['price_read_on'] and (o['url'] or o['source']) for o in S.SEED_OPTIONS if o['price_stated']))
     check('the maker-schedule calendar layers people\'s own events', 'calendar-events' in S.SEED_CALENDARS[0]['definition'])
@@ -159,13 +166,13 @@ def others(M):
     r = P.assess(M, 'project:p3', write='no')
     check('a need nothing meets (no machine, no recruit, no option): not viable, and the gap is named',
           r['verdict'] == 'not-viable' and any('no ToolAcquisitionOption' in g for g in r['gaps']))
-    M.objectTables['ToolAcquisitionOption']['big'] = _opt('', 'assembled-open', 'too small', 100,
+    M.objectTables['ToolAcquisitionOption']['big'] = _opt('voron-0.2-fdm', 'assembled-open', 'too small', 100,
                                                           proc='fdm-print', specs={'build_x': 100})
     M.objectTables['MakerProjectNeed']['project:p3|big'] = dict(
         name='project:p3|big', project_ref='project:p3', kind='tool', capability_ref='', process='fdm-print',
         min_envelope_json='{"build_x": 300}', material='', hours_needed=0.0)
     n = next(x for x in P.assess(M, 'project:p3', write='no')['needs'] if x['need'] == 'project:p3|big')
-    check('an option whose stated envelope is too small is not offered', not any(
+    check('an offer of an open tool whose envelope (Voron 0.2, 120 mm) is too small for the need is not offered', not any(
         x.get('product') == 'too small' for x in n['routes']))
 
 
@@ -196,8 +203,8 @@ def cited():
     """the cited options (research 2026-12-12) on a project nobody can do yet"""
     print('the cited options')
     M = _manager(options=S.SEED_OPTIONS)
-    M.objectTables['ManufacturingCapability'].update({r['name']: dict(r) for r in S.SEED_REFERENCE_CAPS})
-    M.objectTables['ManufacturingLimit'].update({r['name']: dict(r) for r in S.SEED_REFERENCE_LIMITS})
+    M.objectTables['ManufacturingCapability'].update({r['name']: dict(r) for r in S.SEED_OPEN_TOOLS})
+    M.objectTables['ManufacturingLimit'].update({r['name']: dict(r) for r in S.SEED_OPEN_TOOL_LIMITS})
     M.objectTables['WorksiteMachine'] = {'none': dict(name='none', worksite_ref='', machine_ref='')}  # no machines
     M.objectTables['MakerProject']['project:c'] = dict(name='project:c', title='c', owner_ref='dustin',
                                                        currency='USD', budget=500.0, budget_stated=True)
@@ -223,6 +230,27 @@ def cited():
     n = P.assess(M, 'project:c', write='no')['needs'][0]
     check('a Voron 2.4 350 need drops machines under 350 mm (CORE One L, Rat Rig, Bambu)', not any(
         k in x.get('product', '') for x in n['routes'] for k in ('CORE One L', 'Rat Rig', 'Bambu')))
+    by = {x.get('product', ''): x for x in n['routes']}
+    sv = next((x for k, x in by.items() if k.startswith('Sovol SV08')), None)
+    tri = next((x for k, x in by.items() if 'Trident' in k), None)
+    check('open tools are first class: the SV08 (GPL-3.0 design) is an assembled open tool that fits the 2.4 350 need '
+          'by its own limits; the Trident (no Z height read) is offered as unknown',
+          sv and sv['route'] == 'assembled-open' and sv['status'] == 'steps' and tri and tri['status'] == 'unknown',
+          '%s / %s' % (sv and sv['match'], tri and tri['match']))
+    v24 = [x for x in n['routes'] if x.get('tool') == 'voron-2.4-350-fdm']
+    check('offers of the Voron 2.4 350 say it is simulated (it has a digital twin); the Trident is not yet',
+          v24 and all(x['simulated'] for x in v24) and tri and tri['simulated'] is False)
+    M.objectTables['MakerProjectNeed']['project:c|v0'].update(capability_ref='milo-v2.0-cnc')
+    n = P.assess(M, 'project:c', write='no')['needs'][0]
+    names = [x.get('product', '') for x in n['routes']]
+    check('Milo V2.0 is its own reference: its kit is chosen; the V1.5 kit (60 mm Z) is not offered',
+          n['chosen'].get('product', '').startswith('LDO Milo V2.0') and not any('V1.5' in k for k in names),
+          n['chosen'].get('product'))
+    M.objectTables['MakerProjectNeed']['project:c|v0'].update(capability_ref='milo-v1.5-cnc')
+    n = P.assess(M, 'project:c', write='no')['needs'][0]
+    names = [x.get('product', '') for x in n['routes']]
+    check('a Milo V1.5 need: the V1.5 kit is chosen and the V2.0 kit (bigger) is offered too',
+          n['chosen'].get('product', '').startswith('LDO Milo V1.5') and any('V2.0' in k for k in names))
     M.objectTables['MakerProjectNeed']['project:c|v0'].update(
         capability_ref='binderless-hot-press-200', process='', min_envelope_json='{}')
     n = P.assess(M, 'project:c', write='no')['needs'][0]

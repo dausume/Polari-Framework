@@ -9,6 +9,7 @@ import json
 
 from polariNoCode import graph_builder as gb
 
+from maker_projects._open_tools import capability_rows, limit_rows
 from maker_projects._tool_options import OPTIONS
 from maker_projects.objects.project._shared import PROV
 
@@ -19,7 +20,12 @@ def _j(x):
     return json.dumps(x, sort_keys=True)
 
 
-SEED_OPTIONS = [dict(o, is_prior=True, provenance_id=PROV, notes=o.get('notes', '') or _NOTE) for o in OPTIONS]
+#: cited data is code-owned: re-reads follow the code on DBs seeded earlier (seeding is add-only otherwise)
+_OPTION_FIELDS = ('tool_ref', 'process', 'route', 'product', 'maker', 'url', 'price', 'price_stated',
+                  'currency', 'price_read_on', 'design_licence', 'firmware', 'open_flashable', 'specs_json',
+                  'notes', 'assembly_hours', 'assembly_hours_stated', 'meets_json', 'source')
+SEED_OPTIONS = [dict(o, is_prior=True, provenance_id=PROV, notes=o.get('notes', '') or _NOTE,
+                     _converge=tuple(k for k in _OPTION_FIELDS if k in o)) for o in OPTIONS]
 
 #: an EXAMPLE project (is_prior): print a 120 mm cube-class part in PLA - the kind of job a Voron 0.2 does
 SEED_PROJECTS = [dict(name='project:example-small-printed-part', title='Example: a small printed part (template)',
@@ -102,38 +108,9 @@ SEED_CALENDARS = [dict(
         'slotMaxTime': '23:00', 'filters': {}}}))]
 
 
-#: open REFERENCE tools the options compare with, where no module seeds them (mech ManufacturingCapability /
-#: ManufacturingLimit rows, by name; voron seeds the Voron ones)
-_MILO_SRC = ('Milo v1.5 FAQ (millenniummachines.github.io, read 2026-12-12; research_notes/tool_routes_cnc.md): '
-             '340 x 160 x 60 mm work envelope, wood and aluminium')
-_FAB_SRC = ('Fabulaser Mini V3 README (github.com/fab-machines/Fabulaser-Mini; LASER_CUTTERS_SURVEY.md): 40 W CO2, '
-            '600 x 400 mm work area (author claim)')
-_PRESS_SRC = ('mech_press press_family defaults (panels 200x200, 500x500, 1000x1000 mm; 5 MPa; 200 C): design targets, '
-              'not a product')
-SEED_REFERENCE_CAPS = [dict(name='fabulaser-mini-laser', label='Fabulaser Mini V3 laser cutter (open, CERN-OHL-W-2.0)',
-                            operation_kind='shape', process='laser-cut', tool_ref='', is_prior=False,
-                            provenance_id=PROV, notes=_FAB_SRC),
-                       ] + [dict(name='binderless-hot-press-%d' % w, label='Binderless hot press, %d x %d mm panel at '
-                                 '5 MPa (our own design, mech_press press_family)' % (w, w),
-                                 operation_kind='condition-change',
-                                 process='hot-press', tool_ref='', is_prior=False, provenance_id=PROV, notes=_PRESS_SRC)
-                            for w in (200, 500, 1000)] + [
-                       dict(name='milo-v1.5-cnc', label='Millennium Machines Milo v1.5 desktop CNC mill (open, GPL-3.0)',
-                            operation_kind='shape', process='cnc-mill', tool_ref='', is_prior=False,
-                            provenance_id=PROV, notes=_MILO_SRC)]
-SEED_REFERENCE_LIMITS = [dict(name='milo-v1.5-cnc:dimension:build_%s' % a, capability_ref='milo-v1.5-cnc',
-                              group='dimension', key='build_%s' % a, kind='value', value=float(v), text_value='',
-                              unit='mm', basis='cited', source=_MILO_SRC, is_prior=False, provenance_id=PROV,
-                              notes='work envelope (travel)') for a, v in zip('xyz', (340, 160, 60))] + [
-    dict(name='fabulaser-mini-laser:dimension:build_%s' % a, capability_ref='fabulaser-mini-laser', group='dimension',
-         key='build_%s' % a, kind='value', value=float(v), text_value='', unit='mm', basis='cited', source=_FAB_SRC,
-         is_prior=False, provenance_id=PROV, notes='work area') for a, v in zip('xy', (600, 400))] + [
-    dict(name='binderless-hot-press-%d:%s:%s' % (w, g, k), capability_ref='binderless-hot-press-%d' % w, group=g, key=k,
-         kind='value', value=float(v), text_value='', unit=u, basis='knob', source=_PRESS_SRC, is_prior=False,
-         provenance_id=PROV, notes='design target')
-    for w in (200, 500, 1000)
-    for g, k, v, u in (('dimension', 'platen_x', w, 'mm'), ('dimension', 'platen_y', w, 'mm'),
-                       ('force', 'pressure_MPa', 5.0, 'MPa'), ('thermal', 'max_temp_C', 200.0, 'C'))]
+#: open tools no other module seeds (first-class tools, _open_tools.py)
+SEED_OPEN_TOOLS = capability_rows(PROV)
+SEED_OPEN_TOOL_LIMITS = limit_rows(PROV)
 
 
 def _pairs():
@@ -146,8 +123,8 @@ def _pairs():
                                                      MakerProjectNeed, ToolAcquisitionOption)
     from maker_projects.maker_projects_page import SEED_PROJECTS_PAGE_DISPLAYS
     from mech.mech_capability_basis import ManufacturingCapability, ManufacturingLimit
-    return [('ManufacturingCapability', ManufacturingCapability, SEED_REFERENCE_CAPS),
-            ('ManufacturingLimit', ManufacturingLimit, SEED_REFERENCE_LIMITS),
+    return [('ManufacturingCapability', ManufacturingCapability, SEED_OPEN_TOOLS),
+            ('ManufacturingLimit', ManufacturingLimit, SEED_OPEN_TOOL_LIMITS),
             ('ToolAcquisitionOption', ToolAcquisitionOption, SEED_OPTIONS),
             ('MakerProject', MakerProject, SEED_PROJECTS), ('MakerProjectMember', MakerProjectMember, SEED_MEMBERS),
             ('MakerProjectNeed', MakerProjectNeed, SEED_NEEDS), ('MakerProjectAssessment', MakerProjectAssessment, []),
