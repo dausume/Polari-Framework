@@ -263,9 +263,38 @@ def _rank(c, policy):
     return ((owned,) + base + tail) if policy == 'owned-first' else (base + (owned,) + tail)
 
 
+def _apply_site(c, sp, entry):
+    """fold one venue's verdict (site_policy's dict) into a capability entry; returns the (possibly later) scenario"""
+    sp = sp or {}
+    if sp.get('site'):
+        c['site'] = sp['site']
+    if sp.get('conditions'):
+        c['site_conditions'] = list(sp['conditions'])
+    extra = [n for n in sp.get('extra_needs') or [] if n not in c['needs']]
+    if extra:
+        c['needs'] = c['needs'] + extra
+        if entry == 'now':
+            entry = 'after-sign-offs'
+            c['scenario'] = entry
+    if sp.get('gaps'):
+        c['gaps'] = list(c.get('gaps') or []) + ['site: ' + g for g in sp['gaps']]
+        if c.get('status') == 'candidate':
+            c['verdict'] = 'undetermined'
+    if sp.get('exclude_reason') and c.get('status') == 'candidate':
+        c.update(status='excluded', reason='site policy: ' + sp['exclude_reason'])
+    return entry
+
+
 def part_feasibility_for_profile(manager, variant='', profile='', material='', process='', wall_nozzle_multiple=2.0,
-                                 orientation_mode='combined', **_):
-    """mech-part-feasibility-for-profile: per scenario, the fewest pieces this profile can make the part in, and how."""
+                                 orientation_mode='combined', site_policy=None, **_):
+    """mech-part-feasibility-for-profile: per scenario, the fewest pieces this profile can make the part in, and how.
+
+    site_policy (optional, a callable; not an AnalysisCall input): a venue's own rules, applied per capability. Called
+    as site_policy(manager, candidate, access, material, process, held, profile) and returning a dict with any of
+    exclude_reason (the site forbids it: the capability is excluded, named), extra_needs (sign-offs the site requires
+    beyond the ToolAccess row: they join `needs`, and a `now` entry moves to `after-sign-offs`), gaps (the site's
+    rule cannot be judged: the candidate stays, undetermined), conditions (supervision, PPE), site (its name). The
+    worksites module supplies it (worksite-part-feasibility); mech imports nothing from it."""
     variant, profile, material, process = (str(x or '').strip() for x in (variant, profile, material, process))
     caps = {_g(c, 'name'): c for c in _rows(manager, CAP)}
     if not caps:
@@ -308,6 +337,9 @@ def part_feasibility_for_profile(manager, variant='', profile='', material='', p
         if not res.get('ok') and res.get('knob') == 'orientation_mode':
             return dict(res, ok=False)
         c.update(scenario=entry, needs=needs)
+        if site_policy is not None:
+            entry = _apply_site(c, site_policy(manager, c, a, material, _g(caps[cap], 'process', ''), held, profile),
+                                entry)
         if entry is None:
             tool_gap.append(c)
         else:
@@ -327,7 +359,8 @@ def part_feasibility_for_profile(manager, variant='', profile='', material='', p
         else:
             entry['best'] = dict((k, best.get(k)) for k in (
                 'capability', 'access_kind', 'state', 'venue', 'pieces', 'pieces_how', 'geometry', 'verdict', 'grade',
-                'needs', 'gaps', 'uncited', 'max_piece_length_basis', 'orientation', 'material_condition'))
+                'needs', 'gaps', 'uncited', 'max_piece_length_basis', 'orientation', 'material_condition', 'site',
+                'site_conditions') if k in best or k not in ('site', 'site_conditions'))
             entry['answer'] = '%s on %s%s' % (best['geometry'], best['capability'],
                                               (' after: ' + '; '.join(best['needs'])) if best['needs'] else '')
         scenarios.append(entry)

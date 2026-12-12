@@ -103,6 +103,13 @@ _A = (
      'machine\'s own materials) and the verdict: blocked, unknown, allowed with conditions, allowed.'),
     ('worksite-summary', 'summary', {'worksite': 'Worksite name'},
      'A worksite\'s machines, conditions (stated or not), certifications and policies, and what is not stated.'),
+    ('worksite-part-feasibility', 'part_feasibility',
+     {'variant': 'MechPartVariant name', 'profile': 'AccessProfile name', 'material': 'core material key',
+      'process': 'process filter', 'wall_nozzle_multiple': 'min wall in nozzle widths (blank = 2)',
+      'orientation_mode': 'combined | envelope-only'},
+     'mech-part-feasibility-for-profile with each venue\'s own policies applied: a site material rule excludes the '
+     'machine, a site certification the profile lacks becomes a sign-off step, and a rule that cannot be judged '
+     'leaves the route undetermined.'),
     ('worksite-set-condition', 'set_condition', {'condition': 'WorksiteCondition name', 'value': 'number, or blank to '
                                                  'clear', 'stated_by': 'who'},
      'Set one worksite condition by hand (ambient min / max, humidity, noise limit, mains).'),
