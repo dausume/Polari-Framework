@@ -81,11 +81,13 @@ def _basis(row):
                 owed='one-time USPTO status check before commercial use (D-msj-1)' if owed else '')
 
 
-def _cap(manager, material_key, temper, key, t=None):
+def _cap(manager, material_key, temper, key, t=None, pattern=None):
     """the capability value for (material, temper, key) at thickness t: an exact or any-thickness row, else the
-    WORSE (higher) of the bracketing rows; outside the table -> None."""
+    WORSE (higher) of the bracketing rows; outside the table -> None. A row naming a line pattern (mor-2: kerf-bent
+    plywood) holds only for that pattern."""
     rows = [r for r in _rows(manager, 'OrigamiFoldCapability') if _g(r, 'material_key') == material_key
-            and str(_g(r, 'temper')).lower() == str(temper).lower() and _g(r, 'key') == key]
+            and str(_g(r, 'temper')).lower() == str(temper).lower() and _g(r, 'key') == key
+            and _g(r, 'line_pattern_ref') in ('', None, pattern)]
     if not rows:
         return None, 'no %s row for %s %s' % (key, material_key, temper)
     anyt = [r for r in rows if not _num(_g(r, 'thickness_mm'))]
@@ -148,7 +150,7 @@ def fold_check(manager=None, material_key='', temper='', thickness_mm=None, insi
         checks['slots_allowed'] = dict(verdict='fails' if allowed == 0 else 'passes', source=src,
                                        reason='this temper may not be slotted or lanced' if allowed == 0 else
                                        'no restriction recorded')
-    rmin_t, src = _cap(manager, material_key, temper, 'min_radius_t', t)
+    rmin_t, src = _cap(manager, material_key, temper, 'min_radius_t', t, pattern=line_pattern)
     r = _num(inside_radius_mm)
     if rmin_t is None:
         checks['min_radius'] = dict(verdict='unknown', reason=src)

@@ -13,6 +13,11 @@ from material_origami.objects.origami.OrigamiJointType import OrigamiJointType  
 from material_origami.objects.origami.OrigamiJointCapability import OrigamiJointCapability  # noqa: F401
 from material_origami.objects.origami.OrigamiSheet import OrigamiSheet  # noqa: F401
 from material_origami.objects.origami.OrigamiFoldLine import OrigamiFoldLine  # noqa: F401
+from material_origami.objects.origami.OrigamiUnit import OrigamiUnit  # noqa: F401
+from material_origami.objects.origami.OrigamiAssembly import OrigamiAssembly  # noqa: F401
+from material_origami.objects.origami.OrigamiJointInstance import OrigamiJointInstance  # noqa: F401
+from material_origami.objects.origami.OrigamiDampingElement import OrigamiDampingElement  # noqa: F401
 
 MATERIAL_ORIGAMI_CLASSES = [OrigamiLinePattern, OrigamiFoldCapability, OrigamiJointType, OrigamiJointCapability,
-                            OrigamiSheet, OrigamiFoldLine]
+                            OrigamiSheet, OrigamiFoldLine, OrigamiUnit, OrigamiAssembly, OrigamiJointInstance,
+                            OrigamiDampingElement]

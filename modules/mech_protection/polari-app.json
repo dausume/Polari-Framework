@@ -1,0 +1,94 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_protection",
+ "package": "mech_protection",
+ "title": "Machine protection",
+ "description": "Machine fault protection as rows: guard kinds (shear pin, crush fuse, torque limiters, relief valve, burst disc, fuse, breaker, current limit, thermal cutout, limit switch, hard stop, watchdog) and fitted guards; read-only checks: trip band vs normal running and the protected member, fault energy, detection that stops the machine, trip order along a load path, nominal shear-pin sizing (arc mpr)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "safety",
+   "shear-pin",
+   "torque-limiter",
+   "overload",
+   "fault-protection"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/protection/MechFaultGuardKind",
+   "objects/protection/MechFaultGuard",
+   "objects/protection/_shared"
+  ],
+  "basis": [
+   "mech_protection_basis"
+  ],
+  "seed": [
+   "mech_protection_seed"
+  ],
+  "selftests": [
+   "mech_protection_selftest"
+  ],
+  "custom": [
+   "custom/guard_checks"
+  ]
+ },
+ "classes": [
+  "MechFaultGuardKind",
+  "MechFaultGuard"
+ ],
+ "imports": [
+  [
+   "mech_protection.mech_protection_basis",
+   [
+    "MechFaultGuardKind",
+    "MechFaultGuard",
+    "MECH_PROTECTION_CLASSES"
+   ]
+  ],
+  [
+   "mech_protection.mech_protection_seed",
+   [
+    "MECH_PROTECTION_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_protection.mech_protection_seed:MECH_PROTECTION_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_protection_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

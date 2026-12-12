@@ -113,6 +113,13 @@ SEED_LINE_PATTERNS = [
         {'pitch_mm': {'min': 6, 'max': 10, 'note': 'tested range'}}, 1.0, 'prior-art',
         'Condoroteanu et al. 2022, Appl. Sci. 12:4303', 'published and tested pattern; kerfing is old practice',
         'https://www.mdpi.com/2076-3417/12/9/4303', label='D', licence='article CC BY 4.0'),
+    _lp('line-kerf-dense-linear', 'Dense linear kerfs in thin plywood (mor-2)', 'kerf-hinge', ['plywood'],
+        'Laser-cut straight kerfs at about 3 mm spacing in 3-4 mm birch plywood: the densest linear pattern of 56 '
+        'tested; bend radius as low as 50 mm. One specimen per pattern, peak load varied ~80 % between patterns, no '
+        'fatigue test: non-structural bends only, cyclic use needs its own tests.',
+        {'pitch_mm': {'note': 'about 3 mm (densest linear pattern tested)'}}, 1.0, 'prior-art',
+        'Grasos, Ntalos & Ninikas 2026, Appl. Sci. 16:3897', 'published and tested pattern; kerfing is old practice',
+        'https://www.mdpi.com/2076-3417/16/8/3897', label='D', licence='article CC BY 4.0'),
     _lp('line-j-section-joinder', 'J-section joinder tab (excluded)', 'lanced-strap', ['metal'],
         'Industrial Origami J-tab with ramped snap.', {}, 1.0, 'expired-patent', 'US2006/0277965A1',
         'abandoned application (2010) - abandoned applications can be revived by petition, so not "cannot be '
@@ -162,6 +169,13 @@ SEED_FOLD_CAPABILITIES = (
                          ('al-5052', 'H32', 225), ('al-6061', 'O', 110), ('al-6061', 'T6', 290),
                          ('cu-c110', 'soft', 150), ('cu-c110', 'H02', 285),
                          ('brass-c260', 'soft', 260), ('brass-c260', 'H02', 390))]
+    # mor-2: kerf-bent birch plywood (PF-bonded), only for the dense linear kerf pattern it was measured with
+    + [dict(_fc('plywood-birch', 'pf-bonded', t, 'min_radius_t', 50.0 / t, 50.0 / t, 50.0 / t, 't', 'D',
+                'Grasos, Ntalos & Ninikas 2026, Appl. Sci. 16:3897 (CC BY 4.0)',
+                '"as low as 50 mm" with ~3 mm linear kerfs; one specimen per pattern'),
+            line_pattern_ref='line-kerf-dense-linear',
+            name='fold-plywood-birch-pf-bonded-%s-min-radius-t-kerf-dense' % ('%g' % t))
+       for t in (3.0, 4.0)]
     + [_fc('al-6061', 'T6', 0, 'slots_allowed', 0, 0, 0, 'bool', 'I', FOLD_SURVEY + ' §A.3',
            'slotted lines force a radius under 2/3 t, below the T6 minimum: fold 6061 in O or T4 and age after')]
 )
@@ -309,8 +323,18 @@ _A = (
      'Joint types usable for a material and thickness, fold-formed first (D-msj-2), with their basis and data.'),
     ('mor-basis-register', 'basis_register', {},
      'Every line pattern and joint type with its basis, status and whether the USPTO check is still owed.'),
+    # mor-2 (2026-12-11)
+    ('mor-unit-check', 'assembly_checks:unit_check', {'unit': 'OrigamiUnit name'},
+     'Every fold of every sheet of a folded unit, through mor-fold-line-check (worst verdict).'),
+    ('mor-assembly-check', 'assembly_checks:assembly_check', {'assembly': 'OrigamiAssembly name'},
+     'An assembly of joined units: mobility (Gruebler 3-D), error budget and closure (D-msj-4), the wood-at-metal '
+     'hard limits (MC <= 15 %, <= 80 C, aluminium isolated, stainless fasteners, bearing not clamping, never wood in '
+     'series) and its units\' folds.'),
+    ('mor-damping-check', 'assembly_checks:damping_check', {'element': 'OrigamiDampingElement name'},
+     'A wood damping element against a ringing metal mode: placement (series refused), the mode loss factor by modal '
+     'strain energy, the band\'s measured conditions, and reversed-bending fatigue (<= 28 % MOR).'),
 )
-SEED_MOR_ANALYSES = [dict(name=n, domain='material_origami', callable_ref='material_origami.custom.origami_checks:' + fn,
+SEED_MOR_ANALYSES = [dict(name=n, domain='material_origami', callable_ref='material_origami.custom.' + (fn if ':' in fn else 'origami_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc mor') for n, fn, p, d in _A]
 
