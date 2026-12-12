@@ -895,6 +895,13 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech_protection.mech_protection_basis', ('MechFaultGuardKind', 'MechFaultGuard', 'MECH_PROTECTION_CLASSES')),
         ('mech_protection.mech_protection_seed', ('MECH_PROTECTION_SEED_PAIRS',)),
     )),
+    # mech_faults (arc mfd, Dustin 2026-12-11: "deriving from mechanical schematics what potential faults exist and
+    # under what conditions they would occur"): fault rules, derivation runs, candidates, stated FMEA scores.
+    ('mech_faults', (
+        ('mech_faults.mech_faults_basis', ('MechFaultRule', 'MechFaultDerivation', 'MechFaultCandidate',
+                                           'MechFaultScore', 'MECH_FAULTS_CLASSES')),
+        ('mech_faults.mech_faults_seed', ('MECH_FAULTS_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (

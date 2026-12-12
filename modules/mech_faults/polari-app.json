@@ -1,0 +1,101 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_faults",
+ "package": "mech_faults",
+ "title": "Mechanical fault derivation",
+ "description": "Faults derived from mechanical schematics (arc mfd): fault rules as data over the existing checks (drivetrain force/speed, simulated moves, screw whirl/buckling/wear, guards, load paths), each candidate with the condition under which it happens in an operating variable, its margin at the stated duty and its consequence class; runs kept side by side; ranked by status, consequence and margin, or by stated FMEA scores (RPN view)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "safety",
+   "fault-derivation",
+   "fmea",
+   "schematics"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech",
+   "mech_protection",
+   "composition"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/faults/MechFaultRule",
+   "objects/faults/MechFaultDerivation",
+   "objects/faults/MechFaultCandidate",
+   "objects/faults/MechFaultScore",
+   "objects/faults/_shared"
+  ],
+  "basis": [
+   "mech_faults_basis"
+  ],
+  "seed": [
+   "mech_faults_seed"
+  ],
+  "selftests": [
+   "mech_faults_selftest"
+  ],
+  "custom": [
+   "custom/fault_derivation"
+  ]
+ },
+ "classes": [
+  "MechFaultRule",
+  "MechFaultDerivation",
+  "MechFaultCandidate",
+  "MechFaultScore"
+ ],
+ "imports": [
+  [
+   "mech_faults.mech_faults_basis",
+   [
+    "MechFaultRule",
+    "MechFaultDerivation",
+    "MechFaultCandidate",
+    "MechFaultScore",
+    "MECH_FAULTS_CLASSES"
+   ]
+  ],
+  [
+   "mech_faults.mech_faults_seed",
+   [
+    "MECH_FAULTS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_faults.mech_faults_seed:MECH_FAULTS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_faults_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

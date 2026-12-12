@@ -1,6 +1,6 @@
 """@module composition.objects.failure_modes._shared — what the failure_modes row classes share (constants, seeds, helpers); split from failure_modes_basis.py (sap-2c)."""
 
-LOCI = ('interface', 'bulk')
+LOCI = ('interface', 'bulk', 'element')   # element: a schematic element / system fault (arc mfd, D-mfd-2)
 PROV = 'arch-2'
 SEED_FAILURE_MODES = [
     # ----- interface locus (die with the interface) -----
@@ -121,4 +121,45 @@ SEED_FAILURE_MODES = [
      'evidence_note': 'thermal-cycle a promoted sample, look for '
                       'crazing at material boundaries',
      'is_prior': True, 'provenance_id': PROV, 'notes': ''},
+]
+
+# ----- element locus: system-level mechanical faults (arc mfd, D-mfd-2, Dustin 2026-12-11). Each is decided at design
+# time by an existing analysis (named in evidence_note); equation_ref '' = no single equation row, not "not modelled".
+def _el(slug, display, summary, evaluated_by, evidence):
+    return {'name': 'fm-mech-' + slug, 'display_name': display, 'domain': 'mechanical', 'locus': 'element',
+            'summary': summary, 'equation_ref': '',
+            'evidence_note': 'design time: %s. Running machine: %s' % (evaluated_by, evidence),
+            'is_prior': True, 'provenance_id': 'mfd-1', 'notes': 'arc mfd rules raise it (mech_faults)'}
+
+
+SEED_FAILURE_MODES += [
+    _el('stall', 'Drive stall', 'the drive cannot deliver the force or torque the load needs, at low speed or above '
+        'a speed on its torque-speed curve', 'mech-axis-drivetrain-check (curve x transmission)',
+        'commanded motion with no motion: encoder / following error, current at limit'),
+    _el('lost-steps', 'Stepper loses steps', 'the rotor falls out of sync with the commanded steps; position is lost '
+        'silently on open loop', 'mech-network-simulate (following error past the sync limit)',
+        'position check against a reference (home, encoder) disagrees'),
+    _el('resonance', 'Ringing / resonance', 'the structure or drive keeps oscillating after a move, or is driven near '
+        'an own frequency', 'mech-network-simulate ringing; modal analysis (arc mfd, later)',
+        'vibration / noise, settle time, surface marks'),
+    _el('back-drive', 'Back-drive / load falls unpowered', 'gravity or a stored load drives the transmission '
+        'backwards when the motor is not holding', 'mech-axis-drivetrain-check (vertical, back-drivable drive)',
+        'axis drops on power loss or e-stop'),
+    _el('jam', 'Jam', 'the motion is blocked by an obstruction, debris or binding', 'not yet modelled (fault '
+        'injection, mfd-5)', 'force / current spike with no motion'),
+    _el('over-travel', 'Over-travel', 'a moving part runs past its allowed range into a stop or another part',
+        'motion-case joint limits (mech motion engine)', 'limit switch, crash into a hard stop'),
+    _el('over-closure', 'Over-closure', 'a press or clamp closes past its set gap or load (double feed, wrong '
+        'setting, control fault)', 'press test case (mfd-4)', 'load cell or stroke past its set point'),
+    _el('overload', 'Overload', 'a member carries more than its capacity', 'part / panel / frame checks '
+        '(part-requirements, frame checks)', 'strain, permanent set, cracks'),
+    _el('overheat', 'Overheat', 'a part runs past a temperature limit (motor windings, platens, process limits)',
+        'thermal checks (solenoid thermal limit, process limit rows)', 'temperature sensor, thermal cutout trip'),
+    _el('buckling', 'Buckling', 'a slender member in compression loses stability', 'mech-screw-axis-check '
+        '(Euler with end fixity)', 'bow, sudden collapse'),
+    _el('whirl', 'Shaft whirl', 'a rotating slender shaft is spun near its first critical speed',
+        'mech-screw-axis-check (critical speed)', 'vibration rising with speed'),
+    _el('guard-misses', 'Protection does not act', 'a fitted guard trips in normal running, trips after the member '
+        'it protects, or trips without stopping the machine', 'mpr-guard-check / mpr-path-check',
+        'damage behind a guard that did not trip; repeated nuisance trips'),
 ]
