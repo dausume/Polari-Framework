@@ -131,7 +131,17 @@
    "objects/visualization/RenderSourceModel",
    "objects/mech_motor_mount/_shared",
    "objects/part_requirement/MechPartRequirement",
-   "objects/part_requirement/MechPartRequirementResult"
+   "objects/part_requirement/MechPartRequirementResult",
+   "objects/assembly_schematic/AssemblySchematic",
+   "objects/assembly_schematic/AssemblySchematicCheck",
+   "objects/assembly_schematic/AssemblySchematicComponent",
+   "objects/assembly_schematic/AssemblySchematicPort",
+   "objects/assembly_schematic/AssemblySchematicView",
+   "objects/assembly_schematic/_shared",
+   "objects/mech_network/MechSchematicComponent",
+   "objects/mech_network/MechSchematicComponentPart",
+   "objects/mech_network/MechSchematicPort",
+   "objects/mech_network/MechSchematicCheck"
   ],
   "basis": [
    "mech_access_basis",
@@ -149,7 +159,8 @@
    "mech_belt_basis",
    "mech_gantry_basis",
    "mech_motor_mount_basis",
-   "mech_network_basis"
+   "mech_network_basis",
+   "mech_assembly_schematic_basis"
   ],
   "api": [
    "bench_api",
@@ -192,7 +203,8 @@
    "mech_motor_assembly_seed",
    "mech_motor_price_seed",
    "mech_network_seed",
-   "mech_physics_equations_seed"
+   "mech_physics_equations_seed",
+   "mech_assembly_schematic_seed"
   ],
   "page": [
    "mech_extrusion_page",
@@ -200,7 +212,8 @@
    "mech_material_model_page",
    "mech_visualization_page",
    "mech_network_page",
-   "mech_bench_page"
+   "mech_bench_page",
+   "mech_assembly_schematic_page"
   ],
   "selftests": [
    "mech_access_selftest",
@@ -251,7 +264,9 @@
    "mech_belt_search_selftest",
    "mech_belt_motor_selftest",
    "mech_belt_duty_selftest",
-   "mech_gantry_selftest"
+   "mech_gantry_selftest",
+   "mech_assembly_schematic_selftest",
+   "mech_schematic_components_selftest"
   ],
   "custom": [
    "custom/analyses",
@@ -686,7 +701,9 @@
    "custom/mech_network",
    "custom/mech_network_sim",
    "custom/material_woods",
-   "custom/material_plants"
+   "custom/material_plants",
+   "custom/assembly_schematic",
+   "custom/mech_schematic_components"
   ]
  },
  "classes": [
@@ -772,7 +789,16 @@
   "RenderingMaterial",
   "ToolAccess",
   "MechPartRequirement",
-  "MechPartRequirementResult"
+  "MechPartRequirementResult",
+  "AssemblySchematic",
+  "AssemblySchematicCheck",
+  "AssemblySchematicComponent",
+  "AssemblySchematicPort",
+  "AssemblySchematicView",
+  "MechSchematicComponent",
+  "MechSchematicComponentPart",
+  "MechSchematicPort",
+  "MechSchematicCheck"
  ],
  "imports": [
   [
@@ -1080,7 +1106,11 @@
     "MechSchematicView",
     "MechNetworkPartGroup",
     "MechSchematicViewKind",
-    "MechNetworkSimRun"
+    "MechNetworkSimRun",
+    "MechSchematicComponent",
+    "MechSchematicComponentPart",
+    "MechSchematicPort",
+    "MechSchematicCheck"
    ]
   ],
   [
@@ -1095,11 +1125,22 @@
     "MechPartRequirement",
     "MechPartRequirementResult"
    ]
+  ],
+  [
+   "mech.mech_assembly_schematic_basis",
+   [
+    "AssemblySchematic",
+    "AssemblySchematicComponent",
+    "AssemblySchematicPort",
+    "AssemblySchematicCheck",
+    "AssemblySchematicView"
+   ]
   ]
  ],
  "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
  "seedPairs": "mech.mech_motion_seed:MECH_SEED_PAIRS",
  "pages": [
+  "mech.mech_assembly_schematic_page:SEED_ASSEMBLY_SCHEMATIC_PAGE_DISPLAYS",
   "mech.mech_bench_page:SEED_MECH_BENCH_PAGE_DISPLAYS",
   "mech.mech_extrusion_page:SEED_MECH_EXTRUSION_PAGE_DISPLAYS",
   "mech.mech_library_page:SEED_MECH_LIBRARY_PAGE_DISPLAYS",
@@ -1157,7 +1198,9 @@
   "mech_belt_search_selftest",
   "mech_belt_motor_selftest",
   "mech_belt_duty_selftest",
-  "mech_gantry_selftest"
+  "mech_gantry_selftest",
+  "mech_assembly_schematic_selftest",
+  "mech_schematic_components_selftest"
  ],
  "security": {
   "profile": "web-app",

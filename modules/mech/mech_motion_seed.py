@@ -430,8 +430,11 @@ def mech_seed_pairs():
     from mech.objects.mech_motor_mount._shared import motor_mount_seed_pairs
     from mech.mech_motor_price_seed import motor_price_seed_pairs   # cited motor prices, every frame (2026-12-08)
     from mech.mech_motor_assembly_seed import motor_assembly_seed_pairs   # a motor on its plate per frame
+    # arc msc: assembly schematics, their components / ports / checks / drawings, and /display/assembly-schematics
+    from mech.mech_assembly_schematic_seed import assembly_schematic_seed_pairs
     for cname, cls, rows in (gantry_seed_pairs() + network_seed_pairs() + mech_part_math_seed_pairs()
-                             + motor_mount_seed_pairs() + motor_price_seed_pairs() + motor_assembly_seed_pairs()):
+                             + motor_mount_seed_pairs() + motor_price_seed_pairs() + motor_assembly_seed_pairs()
+                             + assembly_schematic_seed_pairs()):
         if any(e[0] == cname for e in pairs):
             i = max(k for k, e in enumerate(pairs) if e[0] == cname)
             pairs[i] = (cname, pairs[i][1], list(pairs[i][2]) + list(rows))

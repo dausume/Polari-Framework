@@ -12,3 +12,8 @@ from mech.objects.mech_network.MechSchematicView import MechSchematicView  # noq
 from mech.objects.mech_network.MechNetworkPartGroup import MechNetworkPartGroup  # noqa: F401
 from mech.objects.mech_network.MechSchematicViewKind import MechSchematicViewKind  # noqa: F401
 from mech.objects.mech_network.MechNetworkSimRun import MechNetworkSimRun  # noqa: F401
+# arc msc (msc-5): the componentization of a mechanical schematic
+from mech.objects.mech_network.MechSchematicComponent import MechSchematicComponent  # noqa: F401
+from mech.objects.mech_network.MechSchematicComponentPart import MechSchematicComponentPart  # noqa: F401
+from mech.objects.mech_network.MechSchematicPort import MechSchematicPort  # noqa: F401
+from mech.objects.mech_network.MechSchematicCheck import MechSchematicCheck  # noqa: F401

@@ -77,6 +77,7 @@ SEED_MECH_NETWORK_PAGE_DISPLAYS = [_page(
                      columns='name,display_name,source_ref,mech_layout_ref,summary_json,gaps_json',
                      select_field='name', select_scope='network', selected_value=_N,
                      row_action=_run('mech-run-network-from-drivetrain', 'Rebuild', dict(drivetrain='{source_ref}')),
+                     row_actions=[_run('mech-run-schematic-components', 'Components', dict(network='{name}'))],
                      empty_text='No networks yet: press Build all on the drivetrains table below.',
                      description='One row = one mechanical network, generated from the drivetrain in source_ref. '
                                  'summary_json carries the state-space result (degrees of freedom, natural '
@@ -97,6 +98,24 @@ SEED_MECH_NETWORK_PAGE_DISPLAYS = [_page(
                              'target_accel_m_s2',
                      row_action=_run('mech-run-network-all', 'Build all', {}),
                      description='Build all regenerates every network, its state space and its drawings.')]),
+     # arc msc (msc-5): the network cut into components - each a segment with ports (shaft torque / speed, carriage
+     # force / velocity, frame), parts by role and checks; Components on a network row (re)builds them
+     _row(9, [_table('mech-schematic-components', 0, 12, 'Components of the selected network (motor / reducer / linear '
+                     'drive / carriage)', 'MechSchematicComponent',
+                     columns='display_name,kind,solve_state,checks_summary_json', filter_field='network_ref',
+                     filter_value=_N, empty_text='Pick a network above and press its Components button.',
+                     description='One row = one segment of the mechanical schematic, combined with the next through '
+                                 'its ports. solve_state: solved (every check ok), unsolved (a value is undetermined or '
+                                 'no move simulated yet), blocked (the simulated move loses steps).')]),
+     _row(10, [_table('mech-schematic-ports', 0, 6, 'Ports (effort / flow pairs)', 'MechSchematicPort',
+                      columns='component_ref,kind,effort,flow,connects_to', filter_field='network_ref', filter_value=_N,
+                      empty_text='Pick a network above.'),
+               _table('mech-schematic-parts', 1, 6, 'Parts by role', 'MechSchematicComponentPart',
+                      columns='component_ref,element_ref,bond_role,role', filter_field='network_ref', filter_value=_N,
+                      empty_text='Pick a network above.')], css_class='side-by-side'),
+     _row(11, [_table('mech-schematic-checks', 0, 12, 'Component checks', 'MechSchematicCheck',
+                      columns='component_ref,rule,subject,status,detail,cite', filter_field='network_ref',
+                      filter_value=_N, searchable=True, empty_text='Pick a network above.')]),
      _row(8, [_table('mech-network-kinds', 0, 12, 'Element kinds: bond-graph role and symbol', 'MechNetworkElementKind',
                      columns='name,display_name,bond_role,symbol_key,domain,mech_drive_ref')])],
     title='Mechanical networks',
@@ -109,3 +128,5 @@ for _display in SEED_MECH_NETWORK_PAGE_DISPLAYS:
             if _item['componentProps']['componentName'] == 'class-rows-table':
                 _item['componentProps']['inputs']['refreshKey'] = '{scope:rev}'
     _display['definition'] = _json.dumps(_definition)
+    # the page is code-owned: the existing row follows the code on boot (arc msc added the component tables)
+    _display['_converge'] = ('definition',)
