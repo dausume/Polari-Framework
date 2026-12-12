@@ -96,7 +96,7 @@ def _envelope(manager, machine):
     return out
 
 
-def _matches(manager, need, machine):
+def _matches(manager, need, machine, differs=None):
     """(match, why): does this machine meet the need - 'yes', 'unknown' (envelope not stated), or '' (no)"""
     cap_ref, proc = _g(need, 'capability_ref'), _g(need, 'process')
     if cap_ref and machine == cap_ref:
@@ -114,7 +114,7 @@ def _matches(manager, need, machine):
         env_src = 'the stated envelope'
     if not env:
         return 'yes', 'same process (%s); no envelope to compare' % want
-    have = _envelope(manager, machine)
+    have = dict(_envelope(manager, machine), **(differs or {}))  # an offer's deviations from the design count
     missing = [k for k in env if k not in have]
     if missing:
         return 'unknown', '%s states no %s' % (machine, ', '.join(missing))
@@ -165,12 +165,7 @@ def _person_route(manager, profile, site, machine, need, pledged, week_of):
 
 
 def _options(manager, need, currency='USD'):
-    cap_ref, proc = _g(need, 'capability_ref'), _g(need, 'process')
-    if not proc and cap_ref and _cap(manager, cap_ref) is not None:
-        proc = _g(_cap(manager, cap_ref), 'process')
-    env = loads(_g(need, 'min_envelope_json'), {}) or {}
-    if not env and cap_ref:
-        env = _envelope(manager, cap_ref)                  # the same bar machines are held to
+    cap_ref = _g(need, 'capability_ref')
     out = []
     for o in _rows(manager, 'ToolAcquisitionOption'):
         if _g(o, 'route') not in ACQUISITION_ROUTES:
@@ -187,25 +182,24 @@ def _options(manager, need, currency='USD'):
                             'status': 'steps' if meets == 'yes' else 'unknown',
                             'issues': [] if meets == 'yes' else ['not checked whether it meets the %s standard' % cap_ref]})
             continue
-        if not ((cap_ref and _g(o, 'reference_capability') == cap_ref) or (proc and _g(o, 'process') == proc)):
+        # open routes: an offer of an open tool, held to the need exactly like a machine at a worksite
+        tool = _g(o, 'tool_ref')
+        differs = {k: float(v) for k, v in (loads(_g(o, 'specs_json'), {}) or {}).items() if isinstance(v, (int, float))}
+        m, why = _matches(manager, need, tool, differs)
+        if not m:
             continue
-        spec = loads(_g(o, 'specs_json'), {}) or {}
-        if _g(o, 'vs_reference') == 'equal' and cap_ref and _g(o, 'reference_capability') == cap_ref:
-            spec = dict(env, **spec)                       # the reference tool itself: its envelope is the bar
-        short = [k for k in env if k in spec and float(spec[k]) + 1e-9 < float(env[k])]
-        if short:
-            continue
-        unknown_env = [k for k in env if k not in spec]
-        out.append({'route': _g(o, 'route'), 'option': _g(o, 'name'), 'product': _g(o, 'product'),
+        cap = _cap(manager, tool)
+        out.append({'route': _g(o, 'route'), 'option': _g(o, 'name'), 'tool': tool, 'product': _g(o, 'product'),
                     'maker': _g(o, 'maker'), 'url': _g(o, 'url'),
                     'price': float(_g(o, 'price') or 0.0) if _g(o, 'price_stated') else None,
                     'currency': _g(o, 'currency'), 'price_read_on': _g(o, 'price_read_on'),
-                    'open_flashable': _g(o, 'open_flashable'), 'vs_reference': _g(o, 'vs_reference'),
+                    'open_flashable': _g(o, 'open_flashable'), 'match': why,
                     'design_licence': _g(o, 'design_licence'), 'firmware': _g(o, 'firmware'),
+                    'simulated': bool(cap is not None and _g(cap, 'tool_ref')),
                     'assembly_hours': float(_g(o, 'assembly_hours') or 0.0) if _g(o, 'assembly_hours_stated')
                     else None,
-                    'status': 'unknown' if unknown_env else 'steps',
-                    'issues': ['envelope %s not stated by the vendor' % ', '.join(unknown_env)] if unknown_env else []})
+                    'status': 'steps' if m == 'yes' else 'unknown',
+                    'issues': [] if m == 'yes' else [why]})
     # within a route: priced in the project's currency first (prices in other currencies are never converted)
     out.sort(key=lambda r: (ORDER[r['route']], r['price'] is None, r['currency'] != currency, r['price'] or 0.0))
     return out
@@ -305,9 +299,9 @@ def _step_words(n):
     price = ('%s %s (read %s)' % (c['price'], c['currency'], c['price_read_on'])) if c.get('price') is not None \
         else 'price not stated'
     if 'meets' in c:
-        cmp = 'meets the open reference standard: %s' % c['meets']
+        cmp = 'meets the open tool standard: %s' % c['meets']
     else:
-        cmp = 'vs the open reference: %s' % (c.get('vs_reference') or 'not compared')
+        cmp = 'the open tool %s%s' % (c.get('tool'), '' if c.get('simulated') else ' (not yet simulated)')
     return '%s: %s - %s by %s, %s; open firmware: %s; %s' % (
         what, c['route'], c['product'], c['maker'], price, c['open_flashable'], cmp)
 

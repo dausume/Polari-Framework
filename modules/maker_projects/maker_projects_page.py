@@ -76,15 +76,14 @@ SEED_PROJECTS_PAGE_DISPLAYS = [_page(
                                  'per tool of each step.'),
               _component('project-add-need', 1, 6, 'Add a need', 'door-form', _NEED)], min_height=280),
      _row(4, [_table('tool-options', 0, 12, 'Ways to get a tool - by route, with cited prices', 'ToolAcquisitionOption',
-                     columns='reference_capability,route,product,maker,price,price_stated,currency,price_read_on,'
-                             'open_flashable,meets_json,vs_reference,design_licence,firmware,url', searchable=True,
-                     description='One row = one product that gives a tool like an open reference tool. route: '
-                                 'kit-open (build the open tool), assembled-open, commercial-open-flashable (runs or '
-                                 'can be flashed with open firmware - preferred among commercial), '
-                                 'commercial-closed-superset (closed, does more than the open tool). Commercial rows are only a checklist '
-                                 '(meets_json): which open reference tools they meet the standard of - yes / unclear / '
-                                 'no; no specs are kept for them. Prices as read '
-                                 'on the date shown; vendor specs are vendor claims.')])],
+                     columns='tool_ref,route,product,maker,price,price_stated,currency,price_read_on,'
+                             'open_flashable,meets_json,design_licence,firmware,url', searchable=True,
+                     description='One row = one way to get a tool. kit-open / assembled-open: an offer of an open '
+                                 'tool itself (tool_ref; a kit and a built unit of one design are the same tool). '
+                                 'commercial-open-flashable (runs or can be flashed with open firmware - preferred '
+                                 'among commercial) and commercial-closed-superset rows are only a checklist '
+                                 '(meets_json): which open tools they meet the standard of - yes / unclear / no; no '
+                                 'specs are kept for them. Prices as read on the date shown.')])],
     title='Project Management',
     scope_query=['project'])]
 
