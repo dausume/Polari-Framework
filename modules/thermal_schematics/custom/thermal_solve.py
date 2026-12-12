@@ -373,6 +373,23 @@ def _ambients(env):
     return out
 
 
+def _environment(manager, name):
+    """(environment row or dict, gap): a ThermalEnvironment, or a Worksite (arc wks) whose STATED ambient conditions
+    are the range - an end nobody has set is left out and said (never defaulted)."""
+    env = _by(manager, 'ThermalEnvironment', name)
+    if env is not None:
+        return env, ''
+    try:
+        from worksites.custom.worksite_check import ambient
+    except ImportError:
+        return None, ''
+    lo, hi, why = ambient(manager, name)
+    if why.startswith('no Worksite'):
+        return None, ''
+    given = ','.join(k for k, v in (('min', lo), ('max', hi)) if v is not None)
+    return {'name': name, 'ambient_min_C': lo or 0.0, 'ambient_max_C': hi or 0.0, 'given': given}, why
+
+
 def _worst(statuses):
     return min(statuses, key=lambda s: STATUS_RANK.get(s, 9)) if statuses else 'unknown'
 
@@ -453,12 +470,13 @@ def evaluate(manager, schematic, environment='', mode='steady', t_end_s=3600.0, 
     if sch is None:
         return {'ok': False, 'error': 'no ThermalSchematic %r' % schematic}
     env_name = environment or _g(sch, 'environment_ref')
-    env = _by(manager, 'ThermalEnvironment', env_name)
+    env, env_gap = _environment(manager, env_name)
     if env is None:
-        return {'ok': False, 'error': 'no ThermalEnvironment %r (pass environment or set the schematic\'s)' % env_name}
+        return {'ok': False, 'error': env_gap or ('no ThermalEnvironment or Worksite %r (pass environment or set the '
+                                                  'schematic\'s)' % env_name)}
     amb = _ambients(env)
     if not amb:
-        return {'ok': False, 'error': 'environment %s states no ambient temperature' % env_name}
+        return {'ok': False, 'error': env_gap or 'environment %s states no ambient temperature' % env_name}
     cases, graded, gaps, inactive = [], [], [], []
     for label, ta in amb:
         case, gr, b = _solve_case(manager, sch, label, ta, mode, t_end_s, dt_s, bundle)
@@ -518,7 +536,7 @@ def evaluate(manager, schematic, environment='', mode='steady', t_end_s=3600.0, 
         cases.append(case)
         graded += gr
     verdict = _worst([g['status'] for g in graded])
-    for g in loads(_g(sch, 'gaps_json'), []):
+    for g in loads(_g(sch, 'gaps_json'), []) + ([env_gap] if env_gap else []):
         if g not in gaps:
             gaps.append(g)
     return {'ok': True, 'schematic': _g(sch, 'name'), 'environment': env_name, 'mode': mode, 'cases': cases,

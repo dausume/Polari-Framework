@@ -1,0 +1,105 @@
+{
+ "schema": "polari-app/1",
+ "id": "worksites",
+ "package": "worksites",
+ "title": "Worksites",
+ "description": "Worksites (arc wks): each place work is done - home workshop, garage, makerspace, library - with conditions set by hand (ambient range for thermal schematics, humidity, noise limit, mains), its machines and their readiness, the certifications / sign-offs it issues, and policies that restrict work beyond the physical limits (certification per machine class, material allow / block lists, supervision, PPE); worksite-check says whether a person can do a job on a machine with a material there, and why not",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "worksites",
+   "makerspace",
+   "certifications",
+   "policies",
+   "access"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/worksite/Worksite",
+   "objects/worksite/WorksiteCondition",
+   "objects/worksite/WorksiteMachine",
+   "objects/worksite/WorksiteCertification",
+   "objects/worksite/WorksitePolicy",
+   "objects/worksite/_shared"
+  ],
+  "basis": [
+   "worksites_basis"
+  ],
+  "seed": [
+   "worksites_seed",
+   "worksites_page"
+  ],
+  "selftests": [
+   "worksites_selftest"
+  ],
+  "custom": [
+   "custom/worksite_check"
+  ]
+ },
+ "classes": [
+  "Worksite",
+  "WorksiteCondition",
+  "WorksiteMachine",
+  "WorksiteCertification",
+  "WorksitePolicy"
+ ],
+ "imports": [
+  [
+   "worksites.worksites_basis",
+   [
+    "Worksite",
+    "WorksiteCondition",
+    "WorksiteMachine",
+    "WorksiteCertification",
+    "WorksitePolicy",
+    "WORKSITES_CLASSES"
+   ]
+  ],
+  [
+   "worksites.worksites_seed",
+   [
+    "WORKSITES_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "worksites.worksites_seed:WORKSITES_SEED_PAIRS",
+ "pages": [
+  "worksites.worksites_page:SEED_WORKSITES_PAGE_DISPLAYS"
+ ],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "worksites_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}
