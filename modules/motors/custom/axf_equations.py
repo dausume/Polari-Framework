@@ -157,6 +157,14 @@ SEED_AXF_EQUATIONS = [
      'latex': r'\frac{4 \cdot r}{\pi \cdot u \cdot t^{2}}',
      'symbols': {'r': 'resistivity, ohm m', 'u': 'absolute permeability mu0 mu_r, H/m', 't': 'thickness, m'},
      'returns': 'f, Hz', 'basis': 'skin depth of a good conductor (first principles); criterion t <= 2 delta'},
+    {'name': 'eq-axf-lamination-eddy-loss',
+     'description': 'Classical eddy-current loss per unit volume of a sheet (or slab) of thickness t carrying a '
+                    'sinusoidal flux of peak B at frequency f, valid while the sheet is fully penetrated (t <= 2 '
+                    'delta): p = pi^2 B^2 f^2 t^2 / (6 rho). Hysteresis and excess loss are separate terms.',
+     'latex': r'\frac{\pi^{2} \cdot B^{2} \cdot f^{2} \cdot t^{2}}{6 \cdot r}',
+     'symbols': {'B': 'peak flux density, T', 'f': 'flux frequency, Hz', 't': 'sheet thickness, m',
+                 'r': 'resistivity, ohm m'},
+     'returns': 'p, W/m^3', 'basis': 'first principles: induced field in a thin sheet, low-frequency limit'},
     {'name': 'eq-axf-flat-top-speed',
      'description': 'Highest rotor speed at which the stroke time e / w is still k electrical time constants L / R, so '
                     'a phase current is flat-topped over the stroke: e R / (k L).',

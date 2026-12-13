@@ -65,16 +65,29 @@ CURVES = {
 class BHCurve:
     """Single-valued B-H law. Methods take |B| in T (arrays or scalars) and work on the magnitude."""
 
-    def __init__(self, name, mu_ri=None):
+    def __init__(self, name, mu_ri=None, stack=None):
+        """stack: lamination stacking factor k in (0, 1] (arc mrg, mrg-3). The region is a stack of sheets with the
+        flux ALONG them, homogenised: B = k B_steel(H) + (1 - k) mu0 H (the same H in steel and the gaps between
+        sheets). Flux ACROSS the sheets is not this law (the gaps are in series): the caller must orient the stack.
+        For the Frohlich model this is exactly a Frohlich curve with J_s -> k J_s and (mu_ri - 1) -> k (mu_ri - 1);
+        a table is transformed point by point. None or 1 = solid."""
         import numpy as np
         if name not in CURVES:
             raise ValueError('unknown B-H curve %r (known: %s)' % (name, ', '.join(sorted(CURVES))))
+        k = 1.0 if stack in (None, '', 0) else float(stack)
+        if not 0.0 < k <= 1.0:
+            raise ValueError('stacking factor must be in (0, 1], got %r' % stack)
         self.name, self.spec = name, dict(CURVES[name])
+        self.stack = k
+        if k < 1.0:
+            self.spec['stacking_factor'] = k
         self._np = np
         if self.spec['kind'] == 'table':
             from scipy.interpolate import PchipInterpolator
             h = np.asarray(self.spec['H_A_m'], float)
             b = np.asarray(self.spec['B_T'], float)
+            if k < 1.0:
+                b = k * b + (1.0 - k) * MU0 * h
             if np.any(np.diff(b) <= 0) or np.any(np.diff(h) <= 0) or b[0] != 0 or h[0] != 0:
                 raise ValueError('B-H table must start at (0, 0) and increase in both H and B')
             self._h_of_b = PchipInterpolator(b, h)
@@ -86,9 +99,11 @@ class BHCurve:
         else:
             if not (mu_ri and mu_ri > 1):
                 raise ValueError('the %s model needs mu_ri > 1 (initial relative permeability, with its source)' % name)
-            self.J_s = float(self.spec['J_s_T'])
-            self.mu_ri = float(mu_ri)
-            self.H_k = self.J_s / (MU0 * (self.mu_ri - 1.0))
+            # the solid steel's knee field H_k is unchanged by stacking; J_s and (mu_ri - 1) scale by k
+            H_k = float(self.spec['J_s_T']) / (MU0 * (float(mu_ri) - 1.0))
+            self.J_s = k * float(self.spec['J_s_T'])
+            self.mu_ri = 1.0 + k * (float(mu_ri) - 1.0)
+            self.H_k = H_k
             self.spec['mu_ri'] = self.mu_ri
 
     # --- H(B) and its derivative ------------------------------------------------------------------------------------

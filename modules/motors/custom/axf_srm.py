@@ -42,7 +42,8 @@ VALIDITY = ('MODEL, NOT MEASURED. 2-D section at the mean radius (no radial vari
             'end-turn or radial fringing field); aligned and unaligned positions only (the static torque curve between '
             'them is not solved, so the card torque is the stroke MEAN at a flat-topped current, peak higher); steel '
             'B-H as named (frohlich-iron is a MODEL curve, initial permeability assumed); losses = copper only (no '
-            'eddy or hysteresis loss in solid steel, no converter loss), so efficiency is an upper bound; the speed '
+            'hysteresis or excess loss, classical eddy loss as an upper-bound estimate, no converter loss), so '
+            'efficiency is an upper bound; the speed '
             'fall-off above base speed is an estimate; cooling coefficient assumed.')
 GAPS_ALWAYS = [
     'model, not measured: no torque, speed or efficiency test of this design exists',
@@ -50,7 +51,7 @@ GAPS_ALWAYS = [
     '(eddy disc, self-locking screw, latch)',
     'torque is the stroke mean at a flat-topped current; the peak static torque is higher and the torque ripple '
     'is not modelled',
-    'copper loss only: solid-steel eddy loss grows with speed, so the high-speed end is optimistic',
+    'losses: copper + a classical eddy estimate (upper bound); hysteresis and excess steel loss are not modelled',
     'needs an SRM converter (asymmetric half bridge per phase) and position sensing; a stepper driver will not run it',
 ]
 
@@ -193,6 +194,14 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
             g['cw'] / MM))
     bh = P.get('steel_bh', 'frohlich-iron')
     iron = dict(bh=bh, mu_ri=float(P.get('steel_mu_ri', 1000.0))) if bh == 'frohlich-iron' else dict(bh=bh)
+    # arc mrg (mrg-3): a laminated stack, sheets oriented so the in-plane flux runs ALONG them (normal = radial: a
+    # tape-wound stator, radially stacked segment strips), homogenised by the stacking factor
+    k_stack = _num(P.get('steel_stacking_factor'))
+    lam = _num(P.get('steel_lamination_mm'))
+    if lam and not k_stack:
+        return dict(error='laminated steel needs steel_stacking_factor (the share of the stack that is steel)')
+    if k_stack:
+        iron['stack'] = k_stack
 
     # winding
     from motors.custom.motor_winding import ALPHA_CU, AWG_DIAMETER_MM, ENAMEL_BUILD_MM, RHO_CU_20C
@@ -248,9 +257,10 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
 
     # regime edges (arc mrg, D-mrg-3): the card holds only while the steel is fully penetrated and the current is
     # flat-topped; the curve ENDS at the lower edge (no zero point), so drive sizing never reads past it
-    rho_fe = float(P.get('steel_resistivity_ohm_m', 0.0) or 0.0) or 1.0 / 8.41e6
-    mu_r = float(P.get('steel_mu_ri', 1000.0))
-    lam = _num(P.get('steel_lamination_mm'))
+    from materialsScience.engines.bh_curves import CURVES, BHCurve
+    rho_fe = float(P.get('steel_resistivity_ohm_m', 0.0) or 0.0) or float(CURVES[bh]['resistivity_ohm_m'])
+    # the SHEET's permeability sets its skin depth (the stacking factor does not enter inside one sheet)
+    mu_r = float(P.get('steel_mu_ri', 0.0) or 0.0) or BHCurve(bh).mu_ri
     parts = {'stator teeth (arc width)': g['bs'] * g['rm'], 'back discs': g['tb'],
              'rotor segments': min(g['br'] * g['rm'], g['tr'])}
     if lam:
@@ -272,12 +282,21 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
     w_valid = min(w_pen, w_ft, wb)
     lim = min(edges, key=lambda x: x['edge_rps'])
     pc = Irated * Irated * Rhot
+    # classical eddy loss (mrg-3): valid below the penetration edge, which is where the curve stops. UPPER BOUND: the
+    # FEM peak flux density over the whole steel volume (k x the stack volume for laminations), thickness = the
+    # thickest part (or the sheet), flux frequency = the phase pulse rate N_r x rev/s taken as a sinusoid
+    v_steel = (2 * ns * g['bs'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['ht']
+               + 2 * math.pi * (g['ro'] ** 2 - max(g['ri'] - 3 * MM, 0) ** 2) * g['tb']
+               + nr * g['br'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['tr']) * (k_stack or 1.0)
+    b_pk = float(info['aligned']['peak_b'])
     pts = []
     for k in range(9):
         w = w_valid * k / 8
-        eff = T * w / (T * w + pc) if w > 0 else 0.0
+        f_w = nr * w / (2 * math.pi)
+        pe = eq('eq-axf-lamination-eddy-loss', manager, B=b_pk, f=f_w, t=t_thick, r=rho_fe) * v_steel
+        eff = T * w / (T * w + pc + pe) if w > 0 else 0.0
         pts.append(dict(speed_rps=round(w / (2 * math.pi), 5), torque_nm=round(T, 6), out_w=round(T * w, 4),
-                        efficiency=round(eff, 4)))
+                        eddy_loss_w_est=round(pe, 4), efficiency=round(eff, 4)))
     gaps.append('VALID ONLY TO %.3g rev/s (%s): the curve ends there; faster needs %s' % (
         w_valid / (2 * math.pi), lim['regime'] + (' in the ' + lim['part'] if lim.get('part') else ''),
         lim['beyond']))
@@ -294,7 +313,13 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
                   stroke_angle_deg=round(math.degrees(e), 4), coil_side_mm=[round(g['cw'] / MM, 3),
                                                                             round(g['ch'] / MM, 3)],
                   fill=round(N * math.pi * Dw * Dw / 4 / window, 3), steel_curve=bh,
-                  holds_unpowered=False, shorted_winding_braking=False)
+                  holds_unpowered=False, shorted_winding_braking=False,
+                  steel=dict(curve=bh, stacking_factor=k_stack or 1.0, lamination_mm=lam, resistivity_ohm_m=rho_fe,
+                             sheet_mu_r=round(mu_r, 1), volume_cm3=round(v_steel * 1e6, 3),
+                             eddy_loss_at_edge_w_est=pts[-1]['eddy_loss_w_est'],
+                             eddy_basis='classical thin-sheet loss pi^2 B^2 f^2 t^2 / 6 rho, peak FEM B over all '
+                                        'steel, sinusoid at N_r x rev/s: an UPPER-BOUND estimate; hysteresis and '
+                                        'excess loss NOT modelled'))
     if bdisc and bdisc > 0.8 * bsat:
         gaps.append('back disc mean flux density %.2f T is near saturation' % bdisc)
     if sat < 0.7:

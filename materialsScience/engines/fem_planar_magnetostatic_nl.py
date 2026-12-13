@@ -77,7 +77,7 @@ def shell_force_xy(p, t, b, owner, j, members, magnetic_owners):
 def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), turns=1.0, current=1.0, refine=6,
                                   mesh_focus=None, include_field=False, a_start=None, max_newton=60,
                                   force_bodies=None):
-    """width x height box (m) in the sheet plane, stack depth (m). regions: [{x0, y0, x1, y1, mu_r | bh (+ mu_ri)}]
+    """width x height box (m) in the sheet plane, stack depth (m). regions: [{x0, y0, x1, y1, mu_r | bh (+ mu_ri, stack)}]
     (last match wins); coils: [{x0, y0, x1, y1, sign: +1 | -1, turns?}].
     -> {'ok', 'fluxLinkageWb' (whole depth), 'energyJ', 'bodyForceN' {name: (fx, fy)}, 'peakBT', 'regionMeanBT',
         'newtonIterations', 'dofs', 'elements', 'warnings', 'method', 'validity', 'a', 'field'?} or a refusal."""
@@ -107,7 +107,7 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
     for i, reg in enumerate(regions):
         if reg.get('bh'):
             try:
-                curves.append(BHCurve(reg['bh'], mu_ri=reg.get('mu_ri')))
+                curves.append(BHCurve(reg['bh'], mu_ri=reg.get('mu_ri'), stack=reg.get('stack')))
             except ValueError as e:
                 return {'ok': False, 'error': 'region %d: %s' % (i, e)}
             mat_of_region.append(len(curves))
