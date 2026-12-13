@@ -81,12 +81,14 @@ def srm_inputs(card, P):
     t_thick = max(g['bs'] * g['rm'], g['tb'], min(g['br'] * g['rm'], g['tr']))
     if P.get('steel_lamination_mm'):
         t_thick = float(P['steel_lamination_mm']) * 1e-3
-    mu = MU0 * float(P.get('steel_mu_ri', 1000.0))
+    st = ck.get('steel') or {}
+    mu = MU0 * float(st.get('sheet_mu_r') or P.get('steel_mu_ri', 1000.0))
+    rho_fe = float(st.get('resistivity_ohm_m') or 1.0 / 8.41e6)
     inputs = {
         'conductor.skin_effect.round_wire': dict(r=dw / 2, p=RHO_CU, f=f, u=MU0),
         'magnetic.finite_core_permeability': dict(l=l_core, g=4 * g['gap'], m=float(P.get('steel_mu_ri', 1000.0))),
         'magnetic.nonlinear_bh': dict(B=float(ck['peak_b_t']), S=2.0),
-        'magnetic.core_eddy_diffusion': dict(t=t_thick, p=1.0 / 8.41e6, f=f, u=mu),
+        'magnetic.core_eddy_diffusion': dict(t=t_thick, p=rho_fe, f=f, u=mu),
         'thermal.temperature_resistance': dict(a=ALPHA_CU, T=card['t_winding_max_c'] - 20.0),
         'thermal.distributed_coil': dict(h=float(P.get('h_w_m2k', 10.0)), L=g['cw'] / 2, k=K_WINDING),
         'geometry.gap_fringing': dict(g=g['gap'], w=g['bs'] * g['rm']),

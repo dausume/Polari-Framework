@@ -65,7 +65,7 @@ def solve_axisym_magnetostatic_nl(r_max, z_max, coils=(), regions=(), turns=1.0,
     for i, reg in enumerate(regions):
         if reg.get('bh'):
             try:
-                c = BHCurve(reg['bh'], mu_ri=reg.get('mu_ri'))
+                c = BHCurve(reg['bh'], mu_ri=reg.get('mu_ri'), stack=reg.get('stack'))
             except ValueError as e:
                 return {'ok': False, 'error': 'region %d: %s' % (i, e)}
             curves.append(c)

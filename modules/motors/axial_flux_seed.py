@@ -166,6 +166,57 @@ SEED_AXF_DESIGNS.append({
     'notes': 'axf-5: no magnets, so no rare or commercial magnet material at all; gives NO shorted-winding braking.'})
 
 
+# arc mrg (mrg-3): the same SRM with LAMINATED steel, so the eddy edge moves up. Sheets are oriented with their
+# normal RADIAL, so all in-plane flux (axial in teeth and segments, circumferential in the back discs) runs along
+# them: a tape-wound back ring (strip wound as a spiral), teeth and segments as radially stacked strip packs. The
+# stacking factor is a KNOB (hand-stacked, varnished or oxidised strip): unmeasured.
+def _srm_laminated(name, display, sheet_mm, bh, k_stack, mu_ri, steel_note, material, extra_note):
+    base = json.loads([d for d in SEED_AXF_DESIGNS if d['name'] == 'axf-srm-6s4r-steel'][0]['params_json'])
+    P = dict(base, steel_bh=bh, steel_lamination_mm=sheet_mm, steel_stacking_factor=k_stack,
+             steel_stacking_basis='knob: hand-stacked, insulated strip, unmeasured',
+             assumed=[steel_note, '%.2f mm sheet, stacking factor %.2f (knob, unmeasured)' % (sheet_mm, k_stack),
+                      'sheets oriented with a radial normal (flux along the sheets everywhere in the section)',
+                      'tooth-to-ring butt joints add a parasitic gap that is NOT modelled', '0.5 mm gaps each side'])
+    if mu_ri:
+        P['steel_mu_ri'] = mu_ri
+    else:
+        P.pop('steel_mu_ri', None)
+    return {
+        'name': name, 'display_name': display,
+        'description': 'axf-srm-6s4r-steel with laminated steel (arc mrg, mrg-3): a tape-wound back ring per stator, '
+                       'teeth and rotor segments as radially stacked strip packs. ' + extra_note,
+        'topology': 'axial-dual-stator', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+        'params_json': json.dumps(P),
+        'drive_json': json.dumps({'bus_v': 24.0, 'kind': 'srm-asymmetric-half-bridge', 't_ambient_c': 25.0}),
+        'build_requirements_json': json.dumps({
+            'tools': ['tin snips or a printed strip-slitting jig + utility knife for sheet', 'printed winding mandrel '
+                      '+ crank for the tape-wound back ring', 'printed stacking jigs for tooth and segment packs',
+                      'FDM printer (hub, coil formers, jigs)', 'SRM converter: 3 asymmetric half bridges + rotor '
+                      'position sensing'],
+            'materials': [{'ref': material, 'note': '%.2f mm strip: 2 back rings, 12 tooth packs, 4 segment packs' %
+                           sheet_mm},
+                          {'ref': 'interlaminar insulation', 'note': 'shellac or oxide layer between strips (open, '
+                           'bio-based option); its thickness sets the stacking factor'},
+                          {'ref': 'magnet-wire-copper', 'note': '12 tooth coils, AWG 24'}],
+            'skills': ['strip slitting', 'tape winding', 'stack gluing', 'winding x12', 'converter setup'],
+            'rough_hours': 40}),
+        'is_prior': True, 'provenance_id': 'mrg-3',
+        'notes': 'mrg-3: laminated successor named by the solid SRM card\'s eddy edge.'}
+
+
+SEED_AXF_DESIGNS += [
+    _srm_laminated('axf-srm-6s4r-lam05-mild', 'Axial-flux SRM 6/4, laminated mild steel 0.5 mm, model', 0.5,
+                   'frohlich-iron', 0.9, 1000.0, 'low-carbon steel sheet (MODEL B-H curve, mu_ri 1000 assumed)',
+                   'low-carbon steel sheet 0.5 mm', 'Open route: ordinary low-carbon sheet, no electrical steel.'),
+    _srm_laminated('axf-srm-6s4r-lam025-mild', 'Axial-flux SRM 6/4, laminated mild steel 0.25 mm shim, model', 0.25,
+                   'frohlich-iron', 0.85, 1000.0, 'low-carbon steel shim (MODEL B-H curve, mu_ri 1000 assumed)',
+                   'low-carbon steel shim 0.25 mm', 'Open route: shim stock; thinner sheet, more insulation layers.'),
+    _srm_laminated('axf-srm-6s4r-lam05-m400', 'Axial-flux SRM 6/4, laminated M400-50A 0.5 mm, model', 0.5,
+                   'M400-50A', 0.95, None, 'non-oriented electrical steel M400-50A (pyleecan curve, Apache-2.0)',
+                   'electrical steel M400-50A 0.5 mm', 'Commercial electrical steel (D-mbl-7: motors may use '
+                   'commercial material with no open alternative); its silicon raises the resistivity about 4x.'),
+]
+
 _ANALYSES = (
     ('motors-axf-pm-card', 'axf_pm_card',
      {'design': "a MotorDesignDefinition of topology 'axial-dual-rotor-coreless' (default axf-v1909-n50-2ph)",

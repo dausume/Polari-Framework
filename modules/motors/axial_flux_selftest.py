@@ -162,7 +162,7 @@ def main():
           % (sr['valid_speed_max_rps'], sr['base_speed_rps']),
           abs(curve[-1]['speed_rps'] - sr['valid_speed_max_rps']) < 1e-3 and curve[-1]['torque_nm'] > 0
           and sr['valid_speed_max_rps'] < 0.2 < sr['base_speed_rps'])
-    lamd = SR.srm_card(_mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', steel_lamination_mm=0.5)]),
+    lamd = SR.srm_card(_mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', steel_lamination_mm=0.5, steel_stacking_factor=1.0)]),
                        'axf-test-variant')
     check('0.5 mm laminations move the edge to the current-rise limit (%.2f rev/s)' % lamd['valid_speed_max_rps'],
           lamd['valid_speed_max_rps'] > 3 and 'flat-topped' in min(lamd['checks']['validity_edges'],
@@ -235,6 +235,35 @@ def main():
     check('gap tolerance regime t/g = %s' % gt['pi'], abs(gt['pi'] - 0.05) < 1e-9)
     check('an undetermined level gives no band and unknown regimes',
           bl['band'] is None and all(r['decision'] == 'not evaluated' for r in bl['regimes']))
+
+    # 2h. arc mrg (mrg-3): laminated steel
+    from materialsScience.engines.bh_curves import BHCurve, MU0 as _MU0
+    import numpy as _np
+    a_, b_ = BHCurve('frohlich-iron', mu_ri=1000), BHCurve('frohlich-iron', mu_ri=1000, stack=0.9)
+    t_, u_ = BHCurve('M400-50A'), BHCurve('M400-50A', stack=0.95)
+    ok_ = True
+    for H in (100.0, 1e3, 1e4, 1e5):
+        Bs = _MU0 * H + a_.J_s * H / (a_.H_k + H)
+        ok_ &= abs(float(b_.H(0.9 * Bs + 0.1 * _MU0 * H)) - H) < 1e-6 * H
+    for H in (200.0, 3600.0, 57000.0):
+        Bt = float(_np.interp(H, t_.spec['H_A_m'], t_.spec['B_T']))
+        ok_ &= abs(float(u_.H(0.95 * Bt + 0.05 * _MU0 * H)) - H) < 1e-6 * H
+    check('a stack of sheets (flux along them) is k B_steel + (1 - k) mu0 H, Frohlich and table curves', ok_)
+    pe = eq('eq-axf-lamination-eddy-loss', None, B=1.0, f=50.0, t=0.5e-3, r=4.6e-7)
+    check('classical eddy loss 1 T, 50 Hz, 0.5 mm, 4.6e-7 ohm m = %.0f W/m3 (pi^2 2500 2.5e-7 / 2.76e-6)' % pe,
+          abs(pe - math.pi ** 2 * 2500 * 0.25e-6 / (6 * 4.6e-7)) < 1e-6 * pe)
+    ml = _mgr()
+    lam_c = SR.srm_card(ml, 'axf-srm-6s4r-lam05-mild')
+    ed_ = {e_['regime'].split(' (')[0]: e_ for e_ in lam_c['checks']['validity_edges']}
+    check('0.5 mm laminations move the eddy edge from 0.14 to %.0f rev/s; the card now ends at the flat-top edge '
+          '%.2f rev/s' % (ed_['eddy penetration']['edge_rps'], lam_c['valid_speed_max_rps']),
+          ed_['eddy penetration']['edge_rps'] > 100 and
+          lam_c['valid_speed_max_rps'] == ed_['flat-topped current']['edge_rps'])
+    check('the stacking factor costs a little torque: %.4f vs 0.0269 N*m solid' % lam_c['holding_torque_nm'],
+          0.024 < lam_c['holding_torque_nm'] < 0.0269)
+    bad = SR.srm_card(_mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', steel_lamination_mm=0.5)]),
+                      'axf-test-variant')
+    check('laminations without a stacking factor are refused', 'stacking_factor' in bad.get('error', ''))
 
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
