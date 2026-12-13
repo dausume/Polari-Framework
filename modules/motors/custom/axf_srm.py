@@ -23,8 +23,9 @@ Model (MODEL_REF):
   tooth, copper resistance at 20 C and hot.
 - RATING: one phase conducts at a time, so copper loss = I^2 R at a flat-topped current; rated current from what
   the stated cooling area sheds with the winding at its limit (as axf-2).
-- CURVE: full torque to the base speed (eq-axf-srm-base-speed), then the single-pulse estimate
-  (eq-axf-srm-single-pulse-torque).
+- CURVE (arc mrg, D-mrg-3): full torque up to the LOWEST regime edge, where it ends: eddy penetration of the
+  thickest solid steel part (eq-axf-penetration-frequency), flat-topped current (eq-axf-flat-top-speed), or the base
+  speed (eq-axf-srm-base-speed). The single-pulse row is kept for a successor model, not used on the card.
 - CHECKS: the SRM arc rules (as M1: beta_s >= stroke, beta_r >= beta_s, beta_s + beta_r <= rotor pole pitch);
   steel flux density in the back disc and teeth; no shorted-winding braking and no unpowered holding.
 """
@@ -244,23 +245,47 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
     # curve
     bus = _num(bus_v) or float(D.get('bus_v', 24.0))
     wb = eq('eq-axf-srm-base-speed', manager, V=bus, I=Irated, R=Rhot, e=e, q=psi_a[-1])
+
+    # regime edges (arc mrg, D-mrg-3): the card holds only while the steel is fully penetrated and the current is
+    # flat-topped; the curve ENDS at the lower edge (no zero point), so drive sizing never reads past it
+    rho_fe = float(P.get('steel_resistivity_ohm_m', 0.0) or 0.0) or 1.0 / 8.41e6
+    mu_r = float(P.get('steel_mu_ri', 1000.0))
+    lam = _num(P.get('steel_lamination_mm'))
+    parts = {'stator teeth (arc width)': g['bs'] * g['rm'], 'back discs': g['tb'],
+             'rotor segments': min(g['br'] * g['rm'], g['tr'])}
+    if lam:
+        parts = {'laminations': lam * MM}
+    t_thick = max(parts.values())
+    thick_part = max(parts, key=parts.get)
+    f_pen = eq('eq-axf-penetration-frequency', manager, r=rho_fe, u=4e-7 * math.pi * mu_r, t=t_thick)
+    w_pen = 2 * math.pi * f_pen / nr
+    k_ft = float(P.get('flat_top_time_constants', 3.0))
+    w_ft = eq('eq-axf-flat-top-speed', manager, e=e, R=Rhot, k=k_ft, L=La)
+    edges = [dict(regime='eddy penetration (t / 2 delta <= 1)', part=thick_part, thickness_mm=round(t_thick / MM, 2),
+                  edge_rps=round(w_pen / (2 * math.pi), 4), beyond='laminate the steel, or a transient eddy model '
+                                                                       '(gap: not built)', basis='first principles; '
+                  'steel resistivity %.3g ohm m, mu_r %g assumed' % (rho_fe, mu_r)),
+             dict(regime='flat-topped current (stroke >= %g L/R)' % k_ft, edge_rps=round(w_ft / (2 * math.pi), 4),
+                  beyond='SRM current-waveform simulation (gap: not built)', basis='knob k = %g' % k_ft),
+             dict(regime='voltage (base speed)', edge_rps=round(wb / (2 * math.pi), 4),
+                  beyond='single-pulse operation (estimate eq-axf-srm-single-pulse-torque)', basis='Faraday')]
+    w_valid = min(w_pen, w_ft, wb)
+    lim = min(edges, key=lambda x: x['edge_rps'])
+    pc = Irated * Irated * Rhot
     pts = []
-    for k in range(16):
-        w = wb * 4.0 * k / 15
-        t_ = T if w <= wb else eq('eq-axf-srm-single-pulse-torque', manager, T=T, b=wb, w=w)
-        pc = Irated * Irated * Rhot
-        eff = t_ * w / (t_ * w + pc) if w > 0 else 0.0
-        pts.append(dict(speed_rps=round(w / (2 * math.pi), 4), torque_nm=round(t_, 6), out_w=round(t_ * w, 3),
+    for k in range(9):
+        w = w_valid * k / 8
+        eff = T * w / (T * w + pc) if w > 0 else 0.0
+        pts.append(dict(speed_rps=round(w / (2 * math.pi), 5), torque_nm=round(T, 6), out_w=round(T * w, 4),
                         efficiency=round(eff, 4)))
-    pts.append(dict(speed_rps=round(wb * 4.0 * 16 / 15 / (2 * math.pi), 4), torque_nm=0.0, out_w=0.0,
-                    efficiency=0.0))
-    gaps.append('torque above the base speed %.2f rev/s is the single-pulse ESTIMATE (T (w_b / w)^2); the curve is '
-                'cut to zero past 4 x base speed' % (wb / (2 * math.pi)))
+    gaps.append('VALID ONLY TO %.3g rev/s (%s): the curve ends there; faster needs %s' % (
+        w_valid / (2 * math.pi), lim['regime'] + (' in the ' + lim['part'] if lim.get('part') else ''),
+        lim['beyond']))
 
     # steel flux density: aligned tooth and back disc at rated current
     bsat = 2.0
     bdisc = info['aligned']['back_disc_b']
-    checks = dict(arc_rules=rules, aligned_inductance_mh=round(La * 1e3, 4), unaligned_inductance_mh=round(Lu * 1e3, 4),
+    checks = dict(arc_rules=rules, validity_edges=edges, valid_speed_max_rps=round(w_valid / (2 * math.pi), 4), aligned_inductance_mh=round(La * 1e3, 4), unaligned_inductance_mh=round(Lu * 1e3, 4),
                   inductance_ratio=round(La / Lu, 3) if Lu else None,
                   aligned_saturation_ratio=round(sat, 3), psi_aligned_wb=[round(x, 6) for x in psi_a],
                   psi_unaligned_wb=[round(x, 6) for x in psi_u], currents_a=[round(x, 4) for x in cur],
@@ -299,6 +324,7 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
                 holding_condition='one phase at rated DC current: MEAN static torque over the stroke (peak higher); '
                                   'nothing unpowered',
                 torque_constant_nm_a=0.0, bus_v=bus, base_speed_rps=round(wb / (2 * math.pi), 3),
+                valid_speed_max_rps=round(w_valid / (2 * math.pi), 4),
                 t_winding_max_c=t_max, t_ambient_c=t_amb, step_angle_deg=round(step, 4), detent_torque_nm=0.0,
                 rotor_inertia_g_cm2=round(J * 1e7, 3), mass_kg=round(mass, 4),
                 body_length_mm=round(body_axial / MM, 2), outer_diameter_mm=round(2 * rs / MM, 1),
@@ -325,7 +351,8 @@ def write_srm_entry(manager, card, label=''):
                 torque_speed_json=json.dumps([{'speed_rps': q['speed_rps'], 'torque_nm': q['torque_nm']}
                                               for q in card['curve']]),
                 torque_speed_conditions='bus %g V, asymmetric half-bridge SRM converter, one phase at a time, '
-                                        'flat-topped rated current, winding hot' % card['bus_v'],
+                                        'flat-topped rated current, winding hot; curve ends at the model validity '
+                                        'edge %g rev/s' % (card['bus_v'], card['valid_speed_max_rps']),
                 curve_current_a=card['rated_current_a'], validity=card['validity'],
                 checks_json=json.dumps(card['checks'], default=float), basis_json=json.dumps(card['basis']),
                 gaps_json=json.dumps(card['gaps']), is_prior=False, provenance_id='axf-5',

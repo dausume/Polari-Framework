@@ -154,6 +154,19 @@ def main():
         math.pi / 6)
     check('unsaturated, the co-energy torque %.4f N m equals I^2 (La - Lu) / (2 e) = %.4f to 3 %%' % (
         sr['holding_torque_nm'], lin), abs(sr['holding_torque_nm'] - lin) < 0.03 * lin)
+    ed = {e_['regime'].split(' (')[0]: e_ for e_ in ck['validity_edges']}
+    check('SRM solid steel: the 14.5 mm teeth are fully penetrated only to %.3f rev/s (hand 0.14)' % (
+        ed['eddy penetration']['edge_rps']), abs(ed['eddy penetration']['edge_rps'] - 0.14) < 0.01)
+    curve = sr['curve']
+    check('the SRM curve ENDS at the validity edge %.3f rev/s, far below the voltage base speed %.1f (no zero point)'
+          % (sr['valid_speed_max_rps'], sr['base_speed_rps']),
+          abs(curve[-1]['speed_rps'] - sr['valid_speed_max_rps']) < 1e-3 and curve[-1]['torque_nm'] > 0
+          and sr['valid_speed_max_rps'] < 0.2 < sr['base_speed_rps'])
+    lamd = SR.srm_card(_mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', steel_lamination_mm=0.5)]),
+                       'axf-test-variant')
+    check('0.5 mm laminations move the edge to the current-rise limit (%.2f rev/s)' % lamd['valid_speed_max_rps'],
+          lamd['valid_speed_max_rps'] > 3 and 'flat-topped' in min(lamd['checks']['validity_edges'],
+                                                                     key=lambda x: x['edge_rps'])['regime'])
     check('SRM arc rules hold (tooth 32, segment 36, stroke 30, pitch 90 deg)', all(r_['holds'] for r_ in ck['arc_rules']))
     check('SRM card: no magnet, so no unpowered holding, no detent and no shorted braking',
           not ck['holds_unpowered'] and not ck['shorted_winding_braking'] and sr['detent_torque_nm'] == 0

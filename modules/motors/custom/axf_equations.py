@@ -149,6 +149,21 @@ SEED_AXF_EQUATIONS = [
      'latex': r'T \cdot (\frac{b}{w})^{2}',
      'symbols': {'T': 'torque at base speed, N m', 'b': 'base speed, rad/s', 'w': 'speed, rad/s'},
      'returns': 'T, N m', 'basis': 'flux limited by V / w; co-energy ~ flux^2 in the unsaturated region (estimate)'},
+    # arc mrg (mrg-0): regime edges of the quasi-static SRM card
+    {'name': 'eq-axf-penetration-frequency',
+     'description': 'Flux frequency up to which a solid conductor of thickness t (flux entering from both faces) is '
+                    'fully penetrated: the skin depth sqrt(rho / (pi f mu)) equals t / 2, so f = 4 rho / (pi mu t^2). '
+                    'Above it eddy currents delay and cut the flux, and a magnetostatic model no longer holds.',
+     'latex': r'\frac{4 \cdot r}{\pi \cdot u \cdot t^{2}}',
+     'symbols': {'r': 'resistivity, ohm m', 'u': 'absolute permeability mu0 mu_r, H/m', 't': 'thickness, m'},
+     'returns': 'f, Hz', 'basis': 'skin depth of a good conductor (first principles); criterion t <= 2 delta'},
+    {'name': 'eq-axf-flat-top-speed',
+     'description': 'Highest rotor speed at which the stroke time e / w is still k electrical time constants L / R, so '
+                    'a phase current is flat-topped over the stroke: e R / (k L).',
+     'latex': r'\frac{e \cdot R}{k \cdot L}',
+     'symbols': {'e': 'stroke angle, rad', 'R': 'phase resistance, ohm', 'k': 'time constants per stroke (knob, 3)',
+                 'L': 'phase inductance (aligned, the slowest), H'},
+     'returns': 'w, rad/s', 'basis': 'first-order R-L current rise; k = 3 reaches 95 % (knob)'},
 ]
 
 _BY_NAME = {e['name']: e for e in SEED_AXF_EQUATIONS}
