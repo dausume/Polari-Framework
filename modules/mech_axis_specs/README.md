@@ -164,6 +164,25 @@ In the 5-100 kg study:
 | 5 kg | 0.02 N m motors |
 | 100 kg | twelve 0.117 N m NEMA 11s (3 ganged x 4 units, 20:1) at 93 mm/s, about 31 kg per unit |
 
+## Contact capacity of wheels and skids (mas-2a)
+
+Each transfer route now has `wheels_json`, describing what carries the load. `mas-transfer-plan` checks that load
+against the derived limits below:
+- **Wheels:** Hertz line contact (or V-flank / point contact) up to first yield, from the material rows' E, Poisson
+  ratio and yield. First yield is k sigma_y, with k = 1.67 for line contact and 1.60 for point contact. The check
+  uses SF 2 and a 1.25 worst-wheel share on four wheels.
+- **Skids:** mean pressure against yield.
+
+Where no open data exists, capacity is **unknown** and the route is not ranked:
+- ball carriages (hardened bearing steel has no open rating, D-mbl-6);
+- tyres;
+- PU treads.
+
+Polymers carry a creep gap for the one-week hold. Rolling-contact fatigue is not derived; the check covers first
+yield only.
+
+Example: a 25 x 10 mm steel wheel on steel yields first at 2 746 N. Four such wheels carry about 448 kg at SF 2.
+
 ## Next (plan)
 
 - **mas-2:** our own capacity math, so more candidates can reach derived-ok:

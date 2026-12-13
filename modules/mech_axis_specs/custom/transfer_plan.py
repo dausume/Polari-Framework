@@ -40,6 +40,69 @@ def _mu(manager, a, b, which):
     return None
 
 
+def _mat(manager, ref):
+    e, _p = _prop(manager, ref, 'youngs_modulus_gpa')
+    nu, _p2 = _prop(manager, ref, 'poisson_ratio')
+    y, py = _prop(manager, ref, 'yield_mpa')
+    fc, _p3 = _prop(manager, ref, 'fatigue_class')
+    y = _num(y)
+    return _num(e), _num(nu), (y if y and y > 0 else None), py, str(fc or '').startswith('ductile')
+
+
+def _capacity(manager, route, w, gaps, sf=2.0):
+    """(status, numbers) of the wheels / skids carrying weight w (mas-2a): Hertz line / point / vee contact to first
+    yield, or skid bearing pressure against yield; polymers add a creep unknown for the one-week hold."""
+    wh = loads(_g(route, 'wheels_json'), {}) or {}
+    if not wh:
+        return 'unknown', dict(why='no wheel or skid geometry held for this route')
+    n = _num(wh.get('count'), 1.0)
+    share = _num(wh.get('share'), 1.25 if n > 3 else 1.0)
+    per = w * share / n
+    kind = wh.get('contact', 'line')
+    if kind == 'none':
+        return 'unknown', dict(why=wh.get('why', 'capacity not derivable from open data'), load_per_contact_N=round(
+            per, 3))
+    if kind == 'skid':
+        ey, nuy, y, py, duct = _mat(manager, wh.get('material'))
+        if y is None:
+            return 'unknown', dict(why='%s has no yield held' % wh.get('material'))
+        p = eq('eq-mech-bearing-pressure', manager, W=per, A=wh['area_mm2'] / 1e6)
+        m = y * 1e6 / p
+        out = dict(contact='skid', load_per_skid_N=round(per, 3), pressure_MPa=round(p / 1e6, 4),
+                   margin=round(m, 3), status='derived-ok' if m >= sf else 'fails')
+        if not duct:
+            gaps.append('%s skids under a held load creep: the one-week hold is unknown' % wh.get('material'))
+        return out['status'], out
+    e1, n1, y1, p1, d1 = _mat(manager, wh.get('wheel_material'))
+    e2, n2, y2, p2, d2 = _mat(manager, wh.get('rail_material'))
+    if None in (e1, n1, e2, n2) or (y1 is None and y2 is None):
+        return 'unknown', dict(why='E, Poisson ratio or yield missing for %s / %s' % (wh.get('wheel_material'),
+                                                                                        wh.get('rail_material')))
+    ys = min(v for v in (y1, y2) if v)
+    es = eq('eq-mech-contact-modulus', manager, a=n1, E=e1 * 1e9, b=n2, F=e2 * 1e9)
+    r = wh['radius_mm'] / 1000.0
+    if kind == 'point':
+        cap = eq('eq-mech-hertz-point-capacity', manager, R=r, k=1.60, sigma=ys * 1e6, E=es)
+        load = per / _num(wh.get('balls_loaded'), 1.0)
+    else:
+        cap = eq('eq-mech-hertz-line-capacity', manager, L=wh['width_mm'] / 1000.0, R=r, k=1.67, sigma=ys * 1e6,
+                 E=es)
+        load = eq('eq-mech-vee-flank-load', manager, F=per, t=math.radians(wh.get('flank_half_angle_deg', 45))) \
+            if kind == 'vee' else per
+    m = cap / load
+    out = dict(contact=kind, load_per_contact_N=round(load, 3), first_yield_N=round(cap, 3), margin=round(m, 3),
+               contact_modulus_GPa=round(es / 1e9, 3), status='derived-ok' if m >= sf else 'fails',
+               basis='Hertz %s contact to first yield (k = %s); per-wheel share %g' % (kind, '1.60' if kind ==
+                                                                                       'point' else '1.67', share))
+    if not (d1 and d2):
+        gaps.append('a polymer wheel or rail creeps under a held load and heats when rolling fast: one-week hold '
+                    'unknown')
+    if out['status'] == 'fails':
+        out['why'] = 'first yield at %.1f N per contact, load %.1f N x %g' % (cap, load, sf)
+    gaps.append('rolling-contact fatigue (millions of passes) is not derived: first yield only')
+    return out['status'], out
+
+
 def transfer_fit(manager, spec, route, power):
     gaps, reasons = [], []
     if _g(route, 'state') == 'deferred':
@@ -54,6 +117,8 @@ def transfer_fit(manager, spec, route, power):
     eta = _num(drv.get('efficiency'), 0.9)
     gaps.append('drive efficiency %g: %s' % (eta, drv.get('efficiency_basis', 'plan-knob, not derived yet')))
     nums = dict(weight_N=round(w, 2))
+    cap_status, cap = _capacity(manager, route, w, gaps)
+    nums['capacity'] = cap
     if _g(route, 'support') == 'rolling':
         pair = _find(manager, 'MechRollingPair', _g(route, 'rolling_pair_ref'))
         c = _num(_g(pair, 'crr_max')) if pair is not None else None
@@ -99,10 +164,15 @@ def transfer_fit(manager, spec, route, power):
     if _num(suited.get('travel_mm_max')) is not None and x * 1000 > suited['travel_mm_max']:
         reasons.append('travel %g mm is above this route\'s %g mm' % (x * 1000, suited['travel_mm_max']))
         ok = False
-    gaps.append('wheel / skid load capacity (contact stress) is mas-2 capacity math, not checked yet')
+    if cap_status == 'fails':
+        reasons.append('contact capacity: %s' % cap.get('why'))
+        ok = False
     gaps.append('suited envelope is a judgement (D-mas-16)')
     if ok:
         reasons.append('moves %g kg with %.1f N (%.2f W peak)' % (m_hi, f_peak, p_peak))
+        if cap_status == 'unknown':
+            reasons.append('load capacity unknown: %s' % cap.get('why'))
+            return 'unknown', nums, reasons, list(dict.fromkeys(gaps))
     return ('suited' if ok else 'not-suited'), nums, reasons, list(dict.fromkeys(gaps))
 
 
