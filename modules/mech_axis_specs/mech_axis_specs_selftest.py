@@ -402,6 +402,20 @@ check('the planner refuses a one-stage scissor for a 2 m crate store (geometric 
                                                       shaft_power_W='40')['routes']['mas-route-scissor-screw'][
           'reasons']))
 
+print('\n== 6i. scissor pins and arms (mas-12b) ==')
+stc = SC['best'][0]['structure']
+check('two 100 kg-platform scissors, 55 kg each over two 6 x 30 mm steel side frames at 10 deg: bottom pivot '
+      '1 567 N, arm 22.6 MPa bending, 1 561 N compression; every margin >= 7, pin bearing 11.3 governs the static '
+      'checks and buckling is 7.59', stc['bottom_pivot_N'] == 1566.69 and stc['arm_stress_MPa'] == 22.58
+      and stc['arm_axial_N'] == 1560.82 and stc['margins']['arm_buckling'] == 7.588 and stc['status'] == 'derived-ok')
+import math as _m  # noqa: E402
+from mech_axis_specs.custom.drive_size import scissor_structure  # noqa: E402
+_tx = json.loads(M.objectTables['MechLiftRoute']['mas-route-scissor-screw'].drive_json)['transmission']
+_s5 = scissor_structure(M, _tx, 500 * 9.80665, _m.radians(10))[1]
+check('the same arms under the route\'s judged 500 kg cap buckle when closed (margin 0.85): the judged envelope is '
+      'not met by this arm section', _s5['status'] == 'fails' and _s5['governing'] == 'arm_buckling'
+      and _s5['margins']['arm_buckling'] == 0.852)
+
 print('\n== 6d. seeds converge on old DBs ==')
 _inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']
                  for r in S.SEED_MAS_LOCKS)

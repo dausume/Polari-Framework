@@ -222,6 +222,45 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
     return out, list(dict.fromkeys(gaps)), None
 
 
+def scissor_structure(manager, tx, w, t, sf=2.0):
+    """pins and arms of a scissor carrying platform load w at its lowest arm angle t (mas-12b); returns
+    (status, numbers). Statics of one stage, scaled by the stage count (conservative for upper stages), shared by
+    the side frames."""
+    n_st = _num(tx.get('stages'), 1.0)
+    sides = _num(tx.get('sides'), 2.0)
+    arm = _num(tx.get('arm_mm')) / 1000.0
+    sec = tx.get('arm_section') or {}
+    pin_d = _num(tx.get('pin_d_mm'))
+    mat = sec.get('material') or 'steel_carbon'
+    y, _p = _prop(manager, mat, 'yield_mpa')
+    pin_y, _p2 = _prop(manager, tx.get('pin_material') or 'steel_carbon', 'yield_mpa')
+    if not (sec.get('thickness_mm') and sec.get('depth_mm') and pin_d and _num(y) and _num(pin_y)):
+        return 'unknown', dict(why='arm section, pin diameter or material yield not held')
+    ws = n_st * w / sides
+    f_centre = eq('eq-mech-scissor-actuator-force', manager, n=1.0, W=ws, t=t)
+    f_pivot = math.hypot(f_centre, ws / 2.0)
+    m = eq('eq-mech-scissor-arm-moment', manager, W=ws, L=arm, t=t)
+    b, hd = sec['thickness_mm'] / 1000.0, sec['depth_mm'] / 1000.0
+    sig = eq('eq-mech-rect-bending-stress', manager, M=m, b=b, h=hd)
+    tau = eq('eq-mech-pin-double-shear-stress', manager, F=f_pivot, D=pin_d / 1000.0)
+    brg = eq('eq-mech-bearing-pressure', manager, W=f_pivot, A=pin_d / 1000.0 * b)
+    margins = dict(arm_bending=_num(y) * 1e6 / sig, pin_shear=0.577 * _num(pin_y) * 1e6 / tau,
+                   pin_bearing=_num(y) * 1e6 / brg)
+    e_gpa, _p3 = _prop(manager, mat, 'youngs_modulus_gpa')
+    axial = eq('eq-mech-scissor-arm-axial', manager, W=ws, t=t)
+    if _num(e_gpa):
+        pcr = eq('eq-mech-euler-buckling-rect', manager, E=_num(e_gpa) * 1e9, b=b, h=hd, L=arm)
+        margins['arm_buckling'] = pcr / axial
+    low = min(margins, key=margins.get)
+    out = dict(per_side_load_N=round(ws, 2), centre_pin_N=round(f_centre, 2), bottom_pivot_N=round(f_pivot, 2),
+               arm_axial_N=round(axial, 2), arm_moment_Nm=round(m, 3), arm_stress_MPa=round(sig / 1e6, 2), pin_shear_MPa=round(tau / 1e6, 2),
+               pin_bearing_MPa=round(brg / 1e6, 2), margins={k: round(v, 3) for k, v in margins.items()},
+               governing=low, status='derived-ok' if margins[low] >= sf else 'fails',
+               basis='one-stage statics x %g stages / %g side frames; von Mises shear 0.577 sigma_y; Euler buckling '
+                     'over the whole arm, weak axis; combined axial + bending and fatigue at the pin holes not checked' % (n_st, sides))
+    return out['status'], out
+
+
 def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, lower_ratio, holds, m_lo, m_hi, h,
                   vmax_spec, a, s_in, spm, budget, rps_cap, judged, suited, gaps, steps=60):
     """a scissor's screw force n W / tan(t) and its lift rate n v / tan(t) change with the arm angle: step through the
@@ -242,7 +281,7 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
     dh = h / steps
     gaps += ['scissor: arm mass, pivot friction beyond the efficiency factor and the acceleration phase are '
              'neglected; the screw pulls the slider (tension, no buckling)',
-             'scissor pivot pins, arm bending and side sway are not checked (owed)',
+             'scissor side sway, combined axial + bending and fatigue at the pin holes are not checked (owed)',
              'gang derate %g and worst-unit share %s are knobs until tested (D-mas-19)' % (GANG_DERATE, SHARE)]
     out = []
     for u in units:
@@ -258,6 +297,13 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
                 continue
         else:
             gaps.append('screw root yield not derivable: tension unknown')
+        st_status, structure = scissor_structure(manager, tx, mu_hi * (G * s_in + a), t0, sf)
+        if st_status == 'fails':
+            gaps.append('%d unit(s): scissor %s margin %.2f < %g at %g deg' % (
+                u, structure['governing'], structure['margins'][structure['governing']], sf, math.degrees(t0)))
+            continue
+        if st_status == 'unknown':
+            gaps.append('scissor pins / arms: %s' % structure['why'])
         for mot in motors:
             pts = _curve(mot)
             for n in range(1, max_ganged + 1):
@@ -293,7 +339,7 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
                                                                                     round(math.degrees(t1), 2)],
                                 motor_torque_needed_Nm=round(worst_need / sf, 5), limiter=None,
                                 holding_torque_nm=_num(_g(mot, 'holding_torque_nm')), duty_budget_s=budget,
-                                members=[], members_status=None, screw_rps=None,
+                                members=[], members_status=None, screw_rps=None, structure=structure,
                                 above_judged_envelope=[k_ for k_ in judged if (
                                     k_ == 'mass_kg_max' and mu_hi > suited[k_]) or (
                                     k_ == 'strokes_per_hour_max' and spm and spm * 60 > suited[k_])])

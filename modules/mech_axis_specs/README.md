@@ -214,7 +214,18 @@ The scissor route's transmission is geometric: stages, arm length and angle rang
 - It checks the screw's root section in tension (SF 2) and refuses heights past the top angle.
 - The route planner refuses lifts past the scissor's geometric reach.
 
-**Not checked yet:** pivot pins, arm bending and sway.
+**Pins and arms (mas-12b)** are checked by one-stage statics at the closed angle, shared by the side frames:
+- centre pin W / tan t;
+- bottom pivot sqrt((W / tan t)^2 + (W / 2)^2);
+- arm moment W L cos t / 4;
+- arm compression W cos t / tan t + W sin t / 2.
+
+The checks are arm bending, pin double shear (0.577 sigma_y), pin bearing and Euler buckling of the arm about its
+weak axis, all at SF 2.
+
+Finding: the seeded 6 x 30 mm steel arms buckle at about 0.85 x the route's judged 500 kg when closed.
+
+**Not checked yet:** sway, combined axial + bending, fatigue at the pin holes.
 
 Example: 100 kg raised 150 mm on one 300 mm scissor pulls its TR8 screw with 5 675 N at 10 deg, above the root yield
 load at SF 2. Two scissors (3 121 N each) pass, with one small NEMA 17 each.
