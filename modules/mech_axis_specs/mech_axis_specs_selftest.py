@@ -416,6 +416,31 @@ check('the same arms under the route\'s judged 500 kg cap buckle when closed (ma
       'not met by this arm section', _s5['status'] == 'fails' and _s5['governing'] == 'arm_buckling'
       and _s5['margins']['arm_buckling'] == 0.852)
 
+print('\n== 6j. model motors from arc axf in drive sizing (D-axf-6) ==')
+from motors.axial_flux_seed import SEED_AXF_DESIGNS  # noqa: E402
+from motors.custom import axial_flux as AXF  # noqa: E402
+M.objectTables['MotorDesignDefinition'] = {r['name']: types.SimpleNamespace(**r) for r in SEED_AXF_DESIGNS}
+card = AXF.axf_pm_card(M, design='axf-v1909-n50-2ph')
+check('the v1909 model card is written as a MotorModelEntry, not a catalogue row',
+      card.get('row') == 'axf-model-v1909-n50-2ph' and not any(
+          getattr(r, 'name', '') == card['row'] for r in M.objectTables['MotorCatalogEntry'].values()))
+none = run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-belt-counterweight', top='3')
+check('drive sizing leaves model motors out unless asked', not any(o['motor_is_model'] for o in none['best']))
+DM = run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-belt-counterweight',
+         motors='axf-model-v1909-n50-2ph', top='3')
+check('named, the v1909 model (lower-bound card) meets the 25 kg bin duty ganged and distributed (%s)' % (
+    [(o['motors_ganged'], o['units'], o['gear_ratio'], o['speed_mm_s']) for o in DM['best']],),
+      DM['ok'] and DM['meeting_duty'] > 0 and all(o['motor_is_model'] for o in DM['best']))
+_gv = (lambda r, k: r.get(k) if isinstance(r, dict) else getattr(r, k, None))  # noqa: E731
+rows = [r for r in M.objectTables.get('MechDriveOption', {}).values() if
+        _gv(r, 'motor_ref') == 'axf-model-v1909-n50-2ph']
+check('options driven by a model motor are never better than unknown (%d rows)' % len(rows), rows and all(
+    _gv(r, 'status') in ('unknown', 'fails') for r in rows) and any(_gv(r, 'meets_duty') for r in rows))
+ALL = run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-belt-counterweight', top='3',
+          include_models='yes')
+check("include_models='yes' adds the model's options to the catalogue motors' (%d -> %d)" % (
+    none['options'], ALL['options']), ALL['options'] > none['options'])
+
 print('\n== 6d. seeds converge on old DBs ==')
 _inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']
                  for r in S.SEED_MAS_LOCKS)

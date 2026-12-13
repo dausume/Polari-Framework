@@ -39,7 +39,8 @@ _F7 = _form('mas-run-drive-size', [('spec', 'Spec (e.g. mas-spec-bin-lift-25)'),
                                    ('route', 'Lift route (e.g. mas-route-belt-counterweight)'),
                                    ('motors', 'Motors, comma list (blank = all with a pull-out curve)'),
                                    ('max_ganged', 'Most motors on one shaft (4)'), ('units', 'Unit counts, e.g. 1,2,4'),
-                                   ('top', 'Options to write (10)')],
+                                   ('top', 'Options to write (10)'),
+                                   ('include_models', "Include model motors ('yes'; never better than unknown)")],
             'Size the drive', 'Drive options written and ranked; see the drive options table.')
 _F8 = _form('mas-run-scale-study', [('study', 'Study (e.g. mas-study-bin-5-100)')],
             'Run a scale study', 'Study written; see result_json on the scale studies table.')
@@ -47,6 +48,10 @@ _F9 = _form('mas-run-member-check', [('spec', 'Spec (e.g. mas-spec-bin-lift-25)'
                                      ('route', 'Lift route (e.g. mas-route-belt-counterweight)'),
                                      ('units', 'Lift units sharing the load (1)')],
             'Check the belts and ropes', 'Members checked; untested ones have a planned test row.')
+_F10 = _form('motors-run-axf-pm-card', [('design', 'Design (e.g. axf-v1909-n50-2ph)'),
+                                         ('bus_v', 'Drive bus voltage, V (blank = the design\'s)'),
+                                         ('h_w_m2k', 'Cooling coefficient, W/m2K (blank = the design\'s)')],
+             'Compute the motor card', 'Model card written; see the model motors table.')
 _F2 = _form('mas-run-lock-check', [('lock', 'Lock (e.g. mas-lock-bin25-steel-pins)')], 'Check the lock',
             'status and result_json written on the lock row.')
 
@@ -139,7 +144,17 @@ SEED_MAS_PAGE_DISPLAYS = [_page(
                       description='D-mas-20: no open data gives a belt\'s cords or a rope\'s strength, so capacity '
                                   'comes only from these tests. Allowable = min(lowest of 3 breaks / 5, a creep load '
                                   'held 168 h). Enter measured samples here and set status to measured.'),
-               _component('mas-form-9', 1, 3, 'Check the belts and ropes', 'door-form', _F9)], min_height=300)],
+               _component('mas-form-9', 1, 3, 'Check the belts and ropes', 'door-form', _F9)], min_height=300),
+     _row(15, [_table('mas-model-motors', 0, 9, 'Model motors (axial flux, not measured)', 'MotorModelEntry',
+                      columns='name,design_ref,status,phases,step_angle_deg,holding_torque_nm,rated_current_a,'
+                              'phase_resistance_ohm,phase_inductance_mh,torque_constant_nm_a,mass_kg,'
+                              'rated_voltage_v,torque_speed_json,checks_json,gaps_json',
+                      description='Arc axf (D-axf-2 / D-axf-6): Open Source Ecology style coreless axial-flux motors '
+                                  'computed from first principles. Size a drive with them by naming them in the '
+                                  'drive form or answering yes to include model motors; their options stay '
+                                  'unknown until a dyno test exists.'),
+               _component('mas-form-10', 1, 3, 'Compute an axial-flux motor card', 'door-form', _F10)],
+          min_height=300)],
     title='Mechanical Axis Specs')]
 
 for _display in SEED_MAS_PAGE_DISPLAYS:

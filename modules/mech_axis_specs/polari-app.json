@@ -32,7 +32,8 @@
    "mech",
    "mech_belts",
    "mech_rails",
-   "composition"
+   "composition",
+   "motors"
   ],
   "libraries": [],
   "engines": []

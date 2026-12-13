@@ -78,3 +78,7 @@ for analysis, function, params, description in (
 # arc mcd: the capability-card analyses and the commercial catalogue ride the same seed pairs
 from motors.motor_card_seed import MOTOR_CARD_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS += MOTOR_CARD_SEED_PAIRS
+
+# arc axf: coreless axial-flux designs, their equations and the model-card analyses
+from motors.axial_flux_seed import AXF_SEED_PAIRS  # noqa: E402
+MOTORS_SEED_PAIRS += AXF_SEED_PAIRS

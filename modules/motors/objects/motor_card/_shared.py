@@ -91,4 +91,5 @@ SEED_MOTOR_KINDS = [
 #: MotorDesignDefinition.topology -> kind (the design rows are not edited; this is the lookup)
 TOPOLOGY_KIND = {'lavet-clock-stepper': 'lavet-clock-stepper', 'radial-reluctance': 'switched-reluctance',
                  'axial-dual-stator': 'axial-flux-reluctance', 'two-phase-pm-stepper': 'hybrid-stepper',
+                 'axial-dual-rotor-coreless': 'axial-flux-pm',
                  'two-phase-hybrid-stepper': 'hybrid-stepper'}

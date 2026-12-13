@@ -1,7 +1,9 @@
 """@module motors.objects.motor._shared — what the motor row classes share (constants, seeds, helpers); split from motor_basis.py (sap-2c)."""
 
 MOTOR_TOPOLOGIES = ('lavet-clock-stepper', 'radial-reluctance',
-                    'axial-dual-stator', 'two-phase-pm-stepper')
+                    'axial-dual-stator', 'two-phase-pm-stepper',
+                    # arc axf: OSE-style coreless stator between two magnet rotors
+                    'axial-dual-rotor-coreless')
 LADDER_RUNGS = ('M0', 'M1', 'M2', 'M3')
 TOLERANCE_TIERS = ('T0', 'T1', 'T2', 'T3')
 SEED_MOTOR_DESIGNS = [

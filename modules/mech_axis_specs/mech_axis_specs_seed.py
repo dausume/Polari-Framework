@@ -385,8 +385,10 @@ _A = [
      'Check lift, lock, speed limiter and sideways transfer as one sequence on one shaft power: runs each part\'s '
      'analysis, enforces lock-before-transfer (D-mas-17), writes the steps with times and the worst status.'),
     ('mas-drive-size', 'drive_size:drive_size', {"spec": "MechMotionSpec name", "route": "MechLiftRoute name",
-                                                  "motors": "comma list of MotorCatalogEntry names ('' = all with "
-                                                            "a pull-out curve)", "max_ganged": "most motors on one "
+                                                  "motors": "comma list of MotorCatalogEntry or MotorModelEntry names "
+                                                            "('' = all catalogue motors with a pull-out curve)",
+                                                  "include_models": "'yes' adds every MotorModelEntry (model "
+                                                                    "cards, never better than unknown)", "max_ganged": "most motors on one "
                                                   "shaft (4)", "units": "lift unit counts to try, e.g. 1,2,4",
                                                   "top": "options to write (10)"},
      'Size the drive for one lift route: every catalogue motor x motors ganged x distributed units x gear ratio, '

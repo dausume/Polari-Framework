@@ -199,7 +199,7 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
                     t1 = eq('eq-mech-move-time-trapezoid', manager, x=h, v=v, a=a) if (a and h >= v * v / a) else \
                         (2 * math.sqrt(h / a) if a else h / v)
                     stroke = 2 * t1
-                    cand = dict(motor=_g(mot, 'name'), motors_ganged=n, units=u, gear_ratio=g_,
+                    cand = dict(motor=_g(mot, 'name'), motor_is_model=_is_model(mot), motors_ganged=n, units=u, gear_ratio=g_,
                                 total_ratio=G_, speed_mm_s=round(v * 1000, 2), stroke_s=round(stroke, 2),
                                 meets_duty=bool(budget is None or stroke <= budget), unit_mass_kg=round(mu_hi, 3),
                                 counterweight_kg=round(cw, 3) if cw else None,
@@ -331,7 +331,7 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
                     if not ok:
                         continue
                     stroke = 2 * t_up_s
-                    cand = dict(motor=_g(mot, 'name'), motors_ganged=n, units=u, gear_ratio=g_, total_ratio=g_,
+                    cand = dict(motor=_g(mot, 'name'), motor_is_model=_is_model(mot), motors_ganged=n, units=u, gear_ratio=g_, total_ratio=g_,
                                 speed_mm_s=round(h / t_up_s * 1000, 2), peak_speed_mm_s=round(vpk * 1000, 2),
                                 stroke_s=round(stroke, 2), meets_duty=bool(budget is None or stroke <= budget),
                                 unit_mass_kg=round(mu_hi, 3), counterweight_kg=None,
@@ -354,10 +354,14 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
     return out, list(dict.fromkeys(gaps)), None
 
 
-def _motors(manager, names):
+def _motors(manager, names, include_models=False):
+    """catalogue (datasheet) motors; model cards (MotorModelEntry, arc axf D-axf-6) only when named or asked for"""
     rows = [m for m in _all(manager, 'MotorCatalogEntry') if _motor_ok(m)]
+    models = [m for m in _all(manager, 'MotorModelEntry') if _motor_ok(m)]
     if names:
-        rows = [m for m in rows if _g(m, 'name') in names]
+        rows = [m for m in rows + models if _g(m, 'name') in names]
+    elif include_models:
+        rows = rows + models
     return sorted(rows, key=lambda m: (_num(_g(m, 'holding_torque_nm')), _g(m, 'name')))
 
 
@@ -370,14 +374,18 @@ def _ints(text, default):
         return default
 
 
-def drive_size(manager, spec='', route='', motors='', max_ganged='', units='', top='', **_):
+def _is_model(mot):
+    return str(_g(mot, 'status') or '').startswith('model')
+
+
+def drive_size(manager, spec='', route='', motors='', max_ganged='', units='', top='', include_models='', **_):
     sp = _find(manager, 'MechMotionSpec', spec)
     rt = _find(manager, 'MechLiftRoute', route)
     if sp is None or rt is None:
         return dict(ok=False, status=404, knob='spec' if sp is None else 'route',
                     error='no MechMotionSpec %r / MechLiftRoute %r' % (spec, route))
     names = [x.strip() for x in str(motors or '').split(',') if x.strip()]
-    mots = _motors(manager, names)
+    mots = _motors(manager, names, str(include_models or '').lower() in ('yes', 'true', '1'))
     if not mots:
         return dict(ok=False, status=422, knob='motors', error='no catalogue motor with R, L, current, holding '
                                                                'torque and a pull-out curve matches')
@@ -394,7 +402,8 @@ def drive_size(manager, spec='', route='', motors='', max_ganged='', units='', t
             motor_ref=o['motor'], motors_ganged=o['motors_ganged'], units=o['units'], gear_ratio=o['gear_ratio'],
             speed_mm_s=o['speed_mm_s'], stroke_s=o['stroke_s'], meets_duty=o['meets_duty'],
             status='fails' if not o['meets_duty'] or o['members_status'] == 'fails' else (
-                'unknown' if o['members_status'] == 'unknown' else 'derived-ok'), rank=o['rank'],
+                'unknown' if o['members_status'] == 'unknown' or o.get('motor_is_model') else 'derived-ok'),
+            rank=o['rank'],
             numbers_json=json.dumps(o, sort_keys=True), gaps_json=json.dumps(gaps), provenance_id=PROV,
             notes='mas-11'), written)
     persist(manager, 'mas-drive-size %s %s' % (spec, route))

@@ -1,0 +1,157 @@
+"""
+@module motors.axial_flux_seed
+
+Arc axf (axf-2): the coreless dual-rotor axial-flux designs (MotorDesignDefinition rows), their physics as
+EquationDefinition rows, and the card analyses + direct-invocation solutions. Cards are DERIVED state
+(MotorModelEntry rows written by the analyses), never seeded.
+
+Sources (D-axf-1 revised 2026-12-13: Dustin asserted CC BY-SA 4.0 for the OSE axial-flux sources that carry no
+listed licence; sources with their own listed licence keep it):
+- Michel Dhoore / Open Source Ecology, Axial Flux Motor v1909, FreeCAD parts, gitlab.com/mi_shell/ose_freecad_models
+  @ 76cfc994 (dimensions read from the part sketches; plan MECH_AXIS_SPECS_PLAN.md §12c).
+- Dirk, "Dirk's Electric Motor", OSE wiki (CC BY-SA 4.0 / GPLv3 / DIN SPEC 3105): 0.2 mm wire, N50 magnets,
+  30 W stack.
+- Richard Randazzo, 3d Printed Axial Flux BLDC Motor (2020), github.com/dazzor/3dPrintedAxialFluxMotor @ 2ef1a8a3:
+  4 magnets : 3 coils, N32 1/2 x 1/4 in magnets, 28 AWG x 26 ft per coil, ~1 mm gap each side, tested at 12 V.
+"""
+import json
+
+from polariApiServer.equationDefinition import EquationDefinition
+from polariApiServer.solutionDefinition import SolutionDefinition
+from polariNoCode import graph_builder as gb
+from polariNoCode.analysis_calls import AnalysisDefinition
+
+from motors.custom.axf_equations import SEED_AXF_EQUATION_ROWS
+from motors.objects.motor.MotorDesignDefinition import MotorDesignDefinition
+
+PROV = 'axf-2'
+PLA_LIMIT = ('PLA body: glass transition 60-65 C (Wikipedia "Polylactic acid", CC BY-SA 4.0) less a 10 K margin; '
+             'the winding sits in printed plates')
+
+SEED_AXF_DESIGNS = [
+    {'name': 'axf-v1909-n50-2ph',
+     'display_name': 'OSE axial flux v1909 (Michel Dhoore geometry), two-phase, model',
+     'description': 'Michel Dhoore\'s v1909 as drawn: two 70 mm rotors of 1 mm steel each holding ten 9/16 x 1/8 '
+                    'in disc magnets on a 26 mm radius; a 6.4 mm stator of two printed plates, each with ten air-core '
+                    'coils, the plates turned 18 deg (90 electrical deg) apart: one phase per plate. Wire 0.2 mm as '
+                    'in Dirk\'s build.',
+     'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+     'params_json': json.dumps({
+         'magnets_per_rotor': 10, 'magnet_d_mm': 14.2875, 'magnet_h_mm': 3.175, 'magnet_pitch_radius_mm': 26.0,
+         'magnet_material': 'opt-ndfeb', 'magnet_grade': 'N50 (Dirk; Michel\'s grade unstated)',
+         'back_iron_t_mm': 1.0, 'back_iron_material': 'opt-electrical-steel', 'back_iron_width_mm': 14.2875,
+         'rotor_disc_d_mm': 70.0, 'rotor_plate_t_mm': 3.0,
+         'gap_mm': 1.0, 'stator_axial_mm': 6.4, 'stator_d_mm': 82.0,
+         'coil_sets': [{'count': 10, 'start_deg': 0.0, 'phase': 'A'}, {'count': 10, 'start_deg': 18.0, 'phase': 'B'}],
+         'coil_od_mm': 15.3, 'coil_id_mm': 4.3, 'coil_axial_mm': 3.0, 'coil_pitch_radius_mm': 26.0,
+         'wire_d_mm': 0.2, 'fill': 0.5,
+         't_winding_max_c': 50.0, 't_winding_max_basis': PLA_LIMIT, 'h_w_m2k': 10.0,
+         'h_basis': 'assumed natural convection, low end (v1909 has a fan, so this is conservative)',
+         'casing_parts': [{'od_mm': 84, 'id_mm': 14, 't_mm': 4, 'count': 2},
+                          {'od_mm': 84, 'id_mm': 72, 't_mm': 16, 'count': 1}],
+         'casing_axial_mm': 8.0,
+         'read_from': {'rotor': 'af_motor_v1909_rotor_plate_metal / _plastic_3mm: R35, bore 6, 10 pockets R7.65 '
+                                'at 26', 'magnets': 'ordered_parts magnetic_disc_1_8inch__9_16inch',
+                       'stator': 'stator_plate_front / _back: R41, 10 pockets R7.65 at 26, Pad 3.0 / 3.4, front '
+                                 'Pad001 6.4, pattern offset 0.314 rad', 'coil_inner': 'R2.15 in stator Sketch001 '
+                                                                                        '(read as the coil hole)',
+                       'casing': 'bearing_plate R42 x 4, spacer R42/R36 x 16'},
+         'assumed': ['gap 1 mm each side (not drawn; Randazzo states ~1 mm)', 'fill 0.5 (hand winding)',
+                     'coil inner radius 2.15 mm read from the stator sketch']}),
+     'drive_json': json.dumps({'kind': '2-phase-bipolar', 'bus_v': 24.0, 't_ambient_c': 25.0,
+                               'note': 'any two-phase stepper driver; 24 V assumed'}),
+     'build_requirements_json': json.dumps({
+         'tools': ['FDM printer (PLA)', '73 mm hole saw for the steel discs (Michel)', 'hand coil winder'],
+         'materials': [{'ref': 'opt-ndfeb', 'note': '20 disc magnets 9/16 x 1/8 in, commercial or recycled only '
+                                                     '(D-axf-3)'},
+                       {'ref': 'opt-copper-magnet-wire', 'note': '0.2 mm enamelled'},
+                       {'ref': 'steel sheet 1 mm', 'note': 'two rotor discs'},
+                       {'ref': 'ball bearing 12x28x8', 'note': 'two'}],
+         'skills': ['coil winding', 'magnet polarity layout'], 'rough_hours': 8}),
+     'is_prior': True, 'provenance_id': PROV,
+     'notes': 'Reference design 1 of arc axf. Geometry from Michel Dhoore / OSE v1909 (CC BY-SA 4.0 by Dustin\'s '
+              'assertion); wire from Dirk\'s page (CC BY-SA 4.0). Two-phase reading: plates offset 18 deg = 90 '
+              'electrical deg with 5 pole pairs.'},
+    {'name': 'axf-r4to3-n32-3ph',
+     'display_name': 'Coreless axial flux at Randazzo\'s 4:3 ratio, 12 magnets / 9 coils, three-phase, model',
+     'description': 'Our design at Richard Randazzo\'s magnet-to-coil ratio (4:3) with his magnets (N32 1/2 x 1/4 '
+                    'in), wire (28 AWG, 26 ft per coil) and gap (~1 mm a side), on printed rotors with no back '
+                    'iron (none stated in his build). The count, radius and coil size are ours.',
+     'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+     'params_json': json.dumps({
+         'magnets_per_rotor': 12, 'magnet_d_mm': 12.7, 'magnet_h_mm': 6.35, 'magnet_pitch_radius_mm': 31.5,
+         'magnet_material': 'opt-ndfeb', 'magnet_grade': 'N32 (Randazzo), the lowest common grade',
+         'back_iron_t_mm': 0.0, 'rotor_disc_d_mm': 84.0, 'rotor_plate_t_mm': 8.0,
+         'gap_mm': 1.0, 'stator_axial_mm': 6.0, 'stator_d_mm': 100.0,
+         'coils': 9, 'coil_od_mm': 20.0, 'coil_id_mm': 7.0, 'coil_axial_mm': 6.0, 'coil_pitch_radius_mm': 31.5,
+         'wire_awg': 28, 'coil_wire_m': 7.92,
+         't_winding_max_c': 50.0, 't_winding_max_basis': PLA_LIMIT, 'h_w_m2k': 10.0,
+         'h_basis': 'assumed natural convection, low end',
+         'casing_parts': [{'od_mm': 100, 'id_mm': 22, 't_mm': 4, 'count': 2}], 'casing_axial_mm': 10.0,
+         'assumed': ['12 magnets / 9 coils, 31.5 mm radius, 20 / 7 mm coils, 6 mm stator (ours)',
+                     'no back iron (none stated)']}),
+     'drive_json': json.dumps({'kind': '3-phase-sinusoidal', 'bus_v': 12.0, 't_ambient_c': 25.0,
+                               'note': 'Randazzo tested on 12 V lithium; hall-sensed BLDC controller'}),
+     'build_requirements_json': json.dumps({
+         'tools': ['FDM printer (PLA)', 'drill-driven coil winder with printed bobbins'],
+         'materials': [{'ref': 'opt-ndfeb', 'note': '24 magnets N32 1/2 x 1/4 in (D-axf-3)'},
+                       {'ref': 'opt-copper-magnet-wire', 'note': '28 AWG, 9 x 26 ft'},
+                       {'ref': '8 mm shaft, 22 mm OD bearings', 'note': 'Randazzo'}],
+         'skills': ['coil winding', 'hall sensor placement'], 'rough_hours': 10}),
+     'is_prior': True, 'provenance_id': PROV,
+     'notes': 'Reference design 2 of arc axf: ratio, magnets, wire and gap from Randazzo (2020, CC BY-SA 4.0 by '
+              'Dustin\'s assertion); everything else ours (D-axf-4).'},
+]
+
+SEED_AXF_DESIGNS.insert(1, {'name': 'axf-v1909-iron3-2ph',
+     'display_name': 'v1909 with 3.2 mm steel rotor discs (our fix), two-phase, model',
+     'description': 'axf-v1909-n50-2ph with the rotor discs thickened from 1 mm to 3.2 mm, the thickness the model '
+                    'says keeps the back iron below 80 % of saturation; everything else as v1909. Ours (D-axf-4).',
+     'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+     'params_json': json.dumps(dict(json.loads(SEED_AXF_DESIGNS[0]['params_json']), back_iron_t_mm=3.2,
+                                    assumed=['as axf-v1909-n50-2ph', 'disc thickness 3.2 mm (ours)'])),
+     'drive_json': SEED_AXF_DESIGNS[0]['drive_json'],
+     'build_requirements_json': SEED_AXF_DESIGNS[0]['build_requirements_json'],
+     'is_prior': True, 'provenance_id': PROV,
+     'notes': 'Variant of reference design 1: the saturation fix the model proposes, to be confirmed by axf-3 (FEM '
+              'with saturating steel) and a test.'})
+
+_ANALYSES = (
+    ('motors-axf-pm-card', 'axf_pm_card',
+     {'design': "a MotorDesignDefinition of topology 'axial-dual-rotor-coreless' (default axf-v1909-n50-2ph)",
+      'bus_v': 'drive bus voltage override, V', 'h_w_m2k': 'cooling coefficient override, W/m2K',
+      'write': "'yes' writes / updates the MotorModelEntry row"},
+     'Coreless dual-rotor axial-flux PM motor card from first principles: field (loop + image engine, checked '
+     'against the closed form), flux linkage, torque constant, winding R and L, thermal rating, torque-speed curve, '
+     'back-iron saturation and rotor pull. MODEL, NOT MEASURED.'),
+    ('motors-axf-pm-cards', 'axf_pm_cards',
+     {'write': "'yes' writes a MotorModelEntry per design"},
+     'The model card of every coreless axial-flux design (refusals listed).'),
+)
+SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
+for _name, _fn, _params, _desc in _ANALYSES:
+    SEED_AXF_ANALYSES.append(dict(name=_name, domain='motors', callable_ref='motors.custom.axial_flux:' + _fn,
+                                  description=_desc, params_json=json.dumps(_params), enabled=True, is_prior=False,
+                                  provenance_id=PROV, notes='arc axf: OSE axial-flux motors, model cards (D-axf-2/6)',
+                                  _converge=('callable_ref', 'description', 'params_json')))
+    _sol = _name.replace('motors-', 'motors-run-', 1)
+    _graph = gb.solution(_sol, gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
+                         gb.node('Call', 'AnalysisCall', {'analysis': _name,
+                                                          'params': {p: gb.var_src(p) for p in _params},
+                                                          'resultVariable': 'result'}, outs=[['Return']]),
+                         gb.ret('Return', 'result'))
+    SEED_AXF_SOLUTIONS.append(dict(name=_sol, function_name=_sol.replace('-', '_'), target_runtime='python_backend',
+                                   definition=json.dumps(_graph), category='', _converge=('definition', 'contract_json'),
+                                   contract_json=json.dumps({'description': _desc,
+                                                             'inputs': [{'name': p, 'required': False,
+                                                                         'description': d}
+                                                                        for p, d in _params.items()],
+                                                             'returns': [{'name': 'result',
+                                                                          'description': 'the model card(s)'}],
+                                                             'executionRights': 'invoker'})))
+
+AXF_SEED_PAIRS = [('EquationDefinition', EquationDefinition, SEED_AXF_EQUATION_ROWS),
+                  ('MotorDesignDefinition', MotorDesignDefinition,
+                   [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes')) for r in SEED_AXF_DESIGNS]),
+                  ('AnalysisDefinition', AnalysisDefinition, SEED_AXF_ANALYSES),
+                  ('SolutionDefinition', SolutionDefinition, SEED_AXF_SOLUTIONS)]
