@@ -116,6 +116,8 @@ DEFAULTS = {
     'mech_rails': ('polari', ['making-mechanics'], ['rails', 'linear-guides', 'bushings', 'v-slot', 'extrusion']),
     # mech_axis_specs: what an axis must move -> derived element loads -> open candidates and proof tests (arc mas)
     'mech_axis_specs': ('polari', ['making-mechanics'], ['axis-specs', 'load-envelope', 'belts', 'pulleys', 'rails', 'proof-tests']),
+    # model_regimes: which physics model a design needs - applicability, activation, successors (arc mrg)
+    'model_regimes': ('polari', ['materials-devices', 'making-mechanics'], ['physics', 'model-selection', 'regimes', 'validity', 'simulation']),
     # jig_generation: jigs as math-defined generated designs, each with a hand and a machine route (arc jgn)
     'jig_generation': ('polari', ['making-mechanics'], ['jigs', 'fixtures', 'tooling', 'assembly', 'folding', 'threads']),
     # plant_composites: binderless plant-fibre boards, process limits, layups, press runs; press / layup checks (arc bpc)

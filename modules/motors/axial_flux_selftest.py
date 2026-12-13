@@ -184,6 +184,40 @@ def main():
     check('the SRM test plan swaps back-EMF for aligned / unaligned inductance (%s)' % slugs,
           any('inductance-aligned' in n for n in slugs) and not any('back-emf' in n for n in slugs))
 
+    # 2e. arc mrg: the cards against the physics-model registry
+    from motors.custom.axf_regimes import axf_regime_check
+    rv = {x['model']: x for x in axf_regime_check(m, design='axf-v1909-n50-2ph')['results']}
+    check('v1909 at %s: 0.2 mm wire is skin- and proximity-negligible (%.4f, %.4f)' % (
+        '67 Hz', rv['conductor.skin_effect.round_wire']['pi'], rv['conductor.proximity.round_wire']['pi']),
+          rv['conductor.skin_effect.round_wire']['decision'] == 'baseline sufficient'
+          and rv['conductor.proximity.round_wire']['decision'] == 'baseline sufficient')
+    check('v1909: back-iron saturation is flagged and the saturating FEM (axf-3) is already applied',
+          rv['magnetic.nonlinear_bh']['decision'] == 'successor applied')
+    check('v1909: the rotor back iron sees no alternating flux in its frame (D-mrg-14)',
+          rv['magnetic.core_eddy_diffusion']['decision'] == 'baseline sufficient')
+    check('winding position stays not evaluated until the manufacturing level supplies its limit (mrg-2)',
+          rv['manufacturing.winding_position']['decision'] == 'not evaluated')
+    rs = {x['model']: x for x in axf_regime_check(m, design='axf-srm-6s4r-steel')['results']}
+    check('SRM: eddy diffusion sits exactly at its edge (Pi %.3f) where the card curve ends' % (
+        rs['magnetic.core_eddy_diffusion']['pi']), abs(rs['magnetic.core_eddy_diffusion']['pi'] - 1) < 0.01
+          and rs['magnetic.core_eddy_diffusion']['decision'] == 'successor applied')
+    check('SRM: the core is a real share of the reluctance (Pi %.3f, gap weight %.0f %%)' % (
+        rs['magnetic.finite_core_permeability']['pi'], 100 / (1 + rs['magnetic.finite_core_permeability']['pi'])),
+          0.05 < rs['magnetic.finite_core_permeability']['pi'] < 0.3)
+
+    # 2f. arc mrg (mrg-1b): sensitivities, checked against closed forms at the thermal limit
+    from motors.custom.axf_sensitivity import axf_sensitivity
+    sv = axf_sensitivity(m, design='axf-v1909-iron3-2ph', params='fill,h_w_m2k,t_winding_max_c')
+    S_ = {x['param']: x['S'] for x in sv['ranking']}
+    check('heat-limited torque goes as sqrt(h): S_h = %.3f (0.5)' % S_['h_w_m2k'], abs(S_['h_w_m2k'] - 0.5) < 0.02)
+    check('more fill = more turns at fixed wire: T ~ N I, I ~ 1/sqrt(R ~ N) -> S_fill = %.3f (0.5)' % S_['fill'],
+          abs(S_['fill'] - 0.5) < 0.05)
+    tl = 50.0
+    s_t = 0.5 * (tl / (tl - 25.0) - 0.00393 * tl / (1 + 0.00393 * (tl - 20)))
+    check('winding limit: S_T = %.3f vs 0.5 (T/dT - a T/(1 + a (T - 20))) = %.3f' % (S_['t_winding_max_c'], s_t),
+          abs(S_['t_winding_max_c'] - s_t) < 0.02)
+    check('the ranking names each parameter\'s manufacturing lever', all(x['lever'] for x in sv['ranking']))
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))

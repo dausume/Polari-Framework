@@ -3743,6 +3743,7 @@ class polariServer(treeObject):
           + (list(MECH_BELTS_SEED_PAIRS or []) if _module_enabled('mech_belts') else []) \
           + (list(MECH_RAILS_SEED_PAIRS or []) if _module_enabled('mech_rails') else []) \
           + (list(MECH_AXIS_SPECS_SEED_PAIRS or []) if _module_enabled('mech_axis_specs') else []) \
+          + (list(MODEL_REGIMES_SEED_PAIRS or []) if _module_enabled('model_regimes') else []) \
           + (list(JIG_GENERATION_SEED_PAIRS or []) if _module_enabled('jig_generation') else []) \
           + (list(PLANT_COMPOSITES_SEED_PAIRS or []) if _module_enabled('plant_composites') else []) \
           + (list(LAMINATE_MECHANICS_SEED_PAIRS or []) if _module_enabled('laminate_mechanics') else []) \

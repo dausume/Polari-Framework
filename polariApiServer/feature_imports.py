@@ -957,6 +957,12 @@ FEATURE_IMPORT_BLOCKS = (
                                                    'MechCandidateMatch', 'MECH_AXIS_SPECS_CLASSES')),
         ('mech_axis_specs.mech_axis_specs_seed', ('MECH_AXIS_SPECS_SEED_PAIRS',)),
     )),
+    # model_regimes (arc mrg, Dustin 2026-12-13: "every physical model should have a quantitative domain of
+    # applicability"): the physics-model registry and the regime check.
+    ('model_regimes', (
+        ('model_regimes.model_regimes_basis', ('PhysicsModelApplicability', 'MODEL_REGIMES_CLASSES')),
+        ('model_regimes.model_regimes_seed', ('MODEL_REGIMES_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (
