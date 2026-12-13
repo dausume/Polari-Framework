@@ -78,7 +78,18 @@ def _motor_ok(mot):
         and len(_curve(mot)) >= 2
 
 
+def _no_magnet(mot):
+    """a reluctance motor (no permanent magnet) gives no shorted-winding braking (axf-5)"""
+    from motors.objects.motor_card._shared import SEED_MOTOR_KINDS
+    kind = _g(mot, 'motor_kind') or ''
+    return any(k['name'] == kind and k['force_principle'] == 'reluctance' for k in SEED_MOTOR_KINDS)
+
+
 def _limiter(manager, mot, n, t_fall, sf, r, G_, M_, target):
+    if _no_magnet(mot):
+        return dict(runaway_margin=0.0, ok=False, why='%s is a reluctance motor: no magnet, so shorted windings give '
+                                                      'no braking; add an eddy disc, a self-locking stage or a brake'
+                    % (_g(mot, 'motor_kind')))
     k = eq('eq-mech-stepper-phase-torque-constant', manager, T=_num(_g(mot, 'holding_torque_nm')),
            I=_num(_g(mot, 'rated_current_a')))
     ph, step = _num(_g(mot, 'phases')), _num(_g(mot, 'step_angle_deg'))

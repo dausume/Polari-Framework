@@ -122,6 +122,33 @@ SEED_AXF_EQUATIONS = [
      'description': 'Moment of inertia of n small bodies of mass M each at radius r: n M r^2.',
      'latex': r'n \cdot M \cdot r^{2}', 'symbols': {'n': 'count', 'M': 'mass each, kg', 'r': 'radius, m'},
      'returns': 'J, kg m^2', 'basis': 'rigid body'},
+    # axf-5: axial-flux switched reluctance (magnet-free)
+    {'name': 'eq-axf-srm-stroke-angle',
+     'description': 'Stroke (step) angle of a switched-reluctance machine with m phases and N rotor poles: one phase '
+                    'conducts per stroke, m N strokes per revolution: 2 pi / (m N).',
+     'latex': r'\frac{2 \cdot \pi}{m \cdot N}', 'symbols': {'m': 'phases', 'N': 'rotor poles (segments)'},
+     'returns': 'stroke angle, rad', 'basis': 'SRM geometry (first principles)'},
+    {'name': 'eq-axf-srm-mean-torque',
+     'description': 'Mean torque of one stroke at a flat-topped current: the co-energy enclosed between the aligned '
+                    'and unaligned flux-linkage curves up to that current, divided by the stroke angle e: '
+                    '(A - U) / e. One phase conducts at a time, so this is also the machine mean torque.',
+     'latex': r'\frac{A - U}{e}',
+     'symbols': {'A': 'aligned co-energy at the current, J', 'U': 'unaligned co-energy at the current, J',
+                 'e': 'stroke angle, rad'},
+     'returns': 'T_mean, N m', 'basis': 'energy-conversion loop of a reluctance machine (virtual work, co-energy)'},
+    {'name': 'eq-axf-srm-base-speed',
+     'description': 'Highest speed at which the drive can build the aligned flux linkage q within one stroke e at '
+                    'supply V less the resistive drop I R (single pulse): (V - I R) e / q.',
+     'latex': r'\frac{(V - I \cdot R) \cdot e}{q}',
+     'symbols': {'V': 'phase supply voltage, V', 'I': 'phase current, A', 'R': 'phase resistance (hot), ohm',
+                 'e': 'stroke angle, rad', 'q': 'aligned flux linkage at I, Wb'},
+     'returns': 'w_base, rad/s', 'basis': 'Faraday: flux linkage = integral of (V - I R) dt over the stroke time e / w'},
+    {'name': 'eq-axf-srm-single-pulse-torque',
+     'description': 'Torque above base speed w_b when the flux linkage a stroke can build falls as 1 / w and the '
+                    'co-energy (unsaturated) as its square: T (w_b / w)^2. An ESTIMATE of the single-pulse fall-off.',
+     'latex': r'T \cdot (\frac{b}{w})^{2}',
+     'symbols': {'T': 'torque at base speed, N m', 'b': 'base speed, rad/s', 'w': 'speed, rad/s'},
+     'returns': 'T, N m', 'basis': 'flux limited by V / w; co-energy ~ flux^2 in the unsaturated region (estimate)'},
 ]
 
 _BY_NAME = {e['name']: e for e in SEED_AXF_EQUATIONS}

@@ -139,6 +139,38 @@ def main():
     check('our bonded ferrite (B_r 0.12 T) gives less again (%.4f < %.4f N m)' % (
         fb['holding_torque_nm'], fs['holding_torque_nm']), fb['holding_torque_nm'] < fs['holding_torque_nm'])
 
+    # 2d. axf-5: magnet-free axial-flux SRM
+    import math
+    from motors.custom import axf_srm as SR
+    sr = SR.axf_srm_card(m, design='axf-srm-6s4r-steel')
+    ck = sr['checks']
+    g = SR.geometry(json.loads(next(r for r in SEED_AXF_DESIGNS if r['name'] == 'axf-srm-6s4r-steel')['params_json']))
+    turns = sr['turns_per_coil'] * sr['coils_per_phase']
+    rel = 4 * g['gap'] / (4e-7 * math.pi * g['bs'] * g['rm'] * g['depth'])
+    check('SRM aligned inductance %.2f mH matches the hand magnetic circuit %.2f mH (4 gaps, tooth overlap) to 5 %%' % (
+        sr['aligned_inductance_mh'], turns ** 2 / rel * 1e3), abs(sr['aligned_inductance_mh'] - turns ** 2 / rel * 1e3)
+          < 0.05 * sr['aligned_inductance_mh'])
+    lin = 0.5 * sr['rated_current_a'] ** 2 * (ck['aligned_inductance_mh'] - ck['unaligned_inductance_mh']) / 1e3 / (
+        math.pi / 6)
+    check('unsaturated, the co-energy torque %.4f N m equals I^2 (La - Lu) / (2 e) = %.4f to 3 %%' % (
+        sr['holding_torque_nm'], lin), abs(sr['holding_torque_nm'] - lin) < 0.03 * lin)
+    check('SRM arc rules hold (tooth 32, segment 36, stroke 30, pitch 90 deg)', all(r_['holds'] for r_ in ck['arc_rules']))
+    check('SRM card: no magnet, so no unpowered holding, no detent and no shorted braking',
+          not ck['holds_unpowered'] and not ck['shorted_winding_braking'] and sr['detent_torque_nm'] == 0
+          and sr['torque_constant_nm_a'] == 0 and sr['motor_kind'] == 'axial-flux-reluctance')
+    row = next(r for r in m.objectTables['MotorModelEntry'].values() if r.name == 'axf-model-srm-6s4r-steel')
+    check('the SRM model row is kind axial-flux-reluctance, topology axial-dual-stator',
+          row.motor_kind == 'axial-flux-reluctance' and row.topology == 'axial-dual-stator')
+    m2 = _mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', tooth_arc_deg=28.0)])
+    bad = SR.srm_card(m2, 'axf-test-variant')
+    check('a 28 deg tooth (below the 30 deg stroke) is refused: no starting torque', 'arc rules fail' in
+          bad.get('error', ''))
+    from motors.custom import axf_tests as AT0
+    res = AT0.axf_test_plan(m, design='axf-srm-6s4r-steel')
+    slugs = [n for n, _a in res['planned']]
+    check('the SRM test plan swaps back-EMF for aligned / unaligned inductance (%s)' % slugs,
+          any('inductance-aligned' in n for n in slugs) and not any('back-emf' in n for n in slugs))
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))
@@ -150,7 +182,7 @@ def main():
 
     # 4. the row and drive sizing
     name, act = AX.write_model_entry(m, v)
-    row = m.objectTables['MotorModelEntry'][next(iter(m.objectTables['MotorModelEntry']))]
+    row = next(r for r in m.objectTables['MotorModelEntry'].values() if r.name == name)
     check('MotorModelEntry %s %s with status model-not-measured' % (name, act), row.status == 'model-not-measured')
     check('the row carries the stepper-convention fields drive sizing needs',
           all(getattr(row, k_) > 0 for k_ in ('holding_torque_nm', 'rated_current_a', 'phase_resistance_ohm',

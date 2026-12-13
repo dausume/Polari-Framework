@@ -40,6 +40,21 @@ TESTS = (
 )
 
 
+TESTS_RELUCTANCE = (
+    ('inductance-aligned', 'aligned_inductance_mh', 'mH',
+     'Rotor locked with a segment centred under the phase\'s teeth. Measure the phase inductance with an LCR meter '
+     'at 100 Hz to 1 kHz, or apply a low AC voltage (a small mains transformer, fused) and read V and I: '
+     'L = sqrt((V / I)^2 - R^2) / (2 pi f).', ['LCR meter, or transformer + two multimeters']),
+    ('inductance-unaligned', 'unaligned_inductance_mh', 'mH',
+     'As the aligned test with the rotor turned half a rotor pole pitch (segments midway between the phase\'s '
+     'teeth). The aligned / unaligned ratio is what makes the torque.', ['LCR meter, or transformer + two multimeters']),
+) + tuple(t for t in TESTS if t[0] != 'back-emf')
+
+
+def _tests(card):
+    return TESTS_RELUCTANCE if card.get('force_principle') == 'reluctance' else TESTS
+
+
 def _rows(manager, cls):
     return list(((getattr(manager, 'objectTables', None) or {}).get(cls) or {}).values())
 
@@ -58,7 +73,7 @@ def plan_tests(manager, card):
     """write (or refresh) the four planned MotorVerificationRun rows for a card's design"""
     from motors.objects.motor.MotorVerificationRun import MotorVerificationRun
     out = []
-    for slug, key, unit, how, tools in TESTS:
+    for slug, key, unit, how, tools in _tests(card):
         name = 'axf-test-%s-%s' % (card['design'].replace('axf-', '', 1), slug)
         inputs = dict(test=slug, quantity=key, unit=unit, predicted=_predicted(card, key), band=BAND,
                       procedure=how, instruments=tools, model_ref=card['model_ref'],
@@ -80,7 +95,7 @@ def plan_tests(manager, card):
 def compare_measured(manager, card):
     """measured MotorVerificationRun rows of this design vs the card: per quantity the latest measured value, the
     prediction and whether it lies in the band. -> (status, comparisons)"""
-    keys = {t[1]: t[0] for t in TESTS}
+    keys = {t[1]: t[0] for t in _tests(card)}
     found = {}
     for r in _rows(manager, 'MotorVerificationRun'):
         if _g(r, 'design_ref') != card['design'] or _g(r, 'kind') != 'measured':
@@ -108,10 +123,16 @@ def compare_measured(manager, card):
 
 
 def axf_test_plan(manager, design='', **_):
-    """analysis motors-axf-test-plan: compute the design's card (FEM-corrected), write its four planned tests and
+    """analysis motors-axf-test-plan: compute the design's card (PM: FEM-corrected; SRM: axf-5), write its planned tests and
     compare any measured runs"""
     from motors.custom.axial_flux import axf_pm_card
-    card = axf_pm_card(manager, design=design or 'axf-v1909-n50-2ph', write='yes')
+    from motors.custom.axf_srm import TOPOLOGY as SRM_TOPOLOGY, axf_srm_card
+    d = next((r for r in ((getattr(manager, 'objectTables', None) or {}).get('MotorDesignDefinition') or {}).values()
+              if _g(r, 'name') == (design or 'axf-v1909-n50-2ph')), None)
+    if d is not None and _g(d, 'topology') == SRM_TOPOLOGY:
+        card = axf_srm_card(manager, design=design, write='yes')
+    else:
+        card = axf_pm_card(manager, design=design or 'axf-v1909-n50-2ph', write='yes')
     if 'error' in card:
         return card
     return dict(design=card['design'], card=card.get('row'), status=card.get('status'),

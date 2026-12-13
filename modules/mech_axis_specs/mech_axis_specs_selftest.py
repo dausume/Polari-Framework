@@ -440,6 +440,15 @@ ALL = run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-belt-c
           include_models='yes')
 check("include_models='yes' adds the model's options to the catalogue motors' (%d -> %d)" % (
     none['options'], ALL['options']), ALL['options'] > none['options'])
+from mech_axis_specs.custom import drive_size as _DS  # noqa: E402
+_srm = dict(name='srm-test', motor_kind='axial-flux-reluctance', holding_torque_nm=0.03, rated_current_a=1.5,
+            phases=3, step_angle_deg=30.0, phase_inductance_mh=15.0, phase_resistance_ohm=2.0)
+_lim = _DS._limiter(M, _srm, 2, 0.01, 2.0, 0.01, 3.0, 1.0, 0.1)
+check('a reluctance (magnet-free) motor gets NO shorted-winding braking credit (axf-5): %s' % _lim['why'][:60],
+      _lim['ok'] is False and _lim['runaway_margin'] == 0.0)
+_pm = dict(_srm, motor_kind='axial-flux-pm')
+check('the same numbers as a PM motor still get the braking model', _DS._limiter(M, _pm, 2, 0.01, 2.0, 0.01, 3.0, 1.0,
+                                                                                   0.1)['runaway_margin'] > 0)
 
 print('\n== 6d. seeds converge on old DBs ==')
 _inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']

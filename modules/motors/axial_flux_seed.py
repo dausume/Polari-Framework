@@ -141,6 +141,31 @@ for _nm, _mat, _grade, _dn, _note in (
             '20 disc magnets 9/16 x 1/8 in, commercial or recycled only (D-axf-3)', '20 ferrite discs 9/16 x 6 mm'),
         'is_prior': True, 'provenance_id': 'axf-4', 'notes': _note})
 
+# axf-5: the magnet-free axial-flux switched reluctance motor (ours, D-axf-4), on the v1909 radius for comparison
+SEED_AXF_DESIGNS.append({
+    'name': 'axf-srm-6s4r-steel', 'display_name': 'Axial-flux SRM 6/4, steel teeth and segments, model',
+    'description': 'Magnet-free: two low-carbon steel stator discs with six wedge teeth each (three phases, one coil '
+                   'per tooth) and four steel rotor segments in a printed hub between them; flux crosses both gaps '
+                   'axially. Teeth on the v1909 radius band (18-34 mm) so the cards compare. Ours (D-axf-4).',
+    'topology': 'axial-dual-stator', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+    'params_json': json.dumps(dict(
+        stator_teeth=6, rotor_segments=4, phases=3, tooth_ri_mm=18.0, tooth_ro_mm=34.0, tooth_arc_deg=32.0,
+        segment_arc_deg=36.0, tooth_axial_mm=10.0, back_disc_mm=6.0, gap_mm=0.5, segment_axial_mm=8.0,
+        wire_awg=24, fill=0.5, steel_bh='frohlich-iron', steel_mu_ri=1000.0, t_winding_max_c=50.0,
+        t_winding_max_basis='PLA coil formers and hub (as axf-2)', h_w_m2k=10.0, stator_d_mm=80.0,
+        assumed=['low-carbon steel teeth, discs and segments (MODEL B-H curve)', '0.5 mm gaps each side',
+                 'wedge teeth so the coil window is set at the inner radius'])),
+    'drive_json': json.dumps({'bus_v': 24.0, 'kind': 'srm-asymmetric-half-bridge', 't_ambient_c': 25.0}),
+    'build_requirements_json': json.dumps({
+        'tools': ['hacksaw or bandsaw + file for steel wedge teeth', 'drill press', 'FDM printer (hub, coil formers)',
+                  'SRM converter: 3 asymmetric half bridges + rotor position sensing'],
+        'materials': [{'ref': 'low-carbon steel plate', 'note': 'two 6 mm back discs, 12 teeth, 4 segments'},
+                      {'ref': 'magnet-wire-copper', 'note': '12 tooth coils, AWG 24'}],
+        'skills': ['steel cutting and filing', 'winding x12', 'converter setup'], 'rough_hours': 30}),
+    'is_prior': True, 'provenance_id': 'axf-5',
+    'notes': 'axf-5: no magnets, so no rare or commercial magnet material at all; gives NO shorted-winding braking.'})
+
+
 _ANALYSES = (
     ('motors-axf-pm-card', 'axf_pm_card',
      {'design': "a MotorDesignDefinition of topology 'axial-dual-rotor-coreless' (default axf-v1909-n50-2ph)",
@@ -158,10 +183,19 @@ _ANALYSES = (
 )
 _ANALYSES += (
     ('motors-axf-test-plan', 'motors.custom.axf_tests:axf_test_plan',
-     {'design': "a coreless axial-flux MotorDesignDefinition (default axf-v1909-n50-2ph)"},
+     {'design': "an axial-flux MotorDesignDefinition, PM or SRM (default axf-v1909-n50-2ph)"},
      'Writes the four low-tech tests that let a model card leave model-not-measured (back-EMF with a drill and a '
      'multimeter, resistance, holding torque with a lever and a luggage scale, temperature rise) as planned '
      'MotorVerificationRun rows with the card\'s predictions, and compares any measured runs (+-15 %).'),
+)
+_ANALYSES += (
+    ('motors-axf-srm-card', 'motors.custom.axf_srm:axf_srm_card',
+     {'design': 'an axial-dual-stator SRM MotorDesignDefinition (default axf-srm-6s4r-steel)',
+      'bus_v': 'drive bus voltage override, V', 'h_w_m2k': 'cooling coefficient override, W/m2K',
+      'write': "'yes' writes / updates the MotorModelEntry row"},
+     'Magnet-free axial-flux switched reluctance motor card (axf-5): aligned and unaligned flux linkage from the '
+     'saturating planar FEM, stroke-mean torque from the co-energy loop, rated current from cooling, base speed and '
+     'single-pulse fall-off. Records that it gives no shorted-winding braking and no unpowered holding.'),
 )
 SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
 for _name, _fn, _params, _desc in _ANALYSES:
