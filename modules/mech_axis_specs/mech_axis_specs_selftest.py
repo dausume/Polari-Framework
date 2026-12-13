@@ -30,6 +30,7 @@ def check(label, cond, extra=''):
 from mech_axis_specs import mech_axis_specs_seed as S  # noqa: E402
 from mech_belts import mech_belts_seed as B  # noqa: E402
 from mech_rails import mech_rails_seed as R  # noqa: E402
+from mech.mech_material_seed import SEED_MECH_MATERIAL_OPTIONS  # noqa: E402
 
 
 def manager():
@@ -40,6 +41,7 @@ def manager():
                 m.objectTables.setdefault(n, {}).update(
                     {r['name']: types.SimpleNamespace(**{k: v for k, v in r.items() if k != '_converge'})
                      for r in rows})
+    m.objectTables['MechMaterialOption'] = {r['name']: types.SimpleNamespace(**r) for r in SEED_MECH_MATERIAL_OPTIONS}
     return m
 
 
@@ -126,14 +128,48 @@ check('a spec asking for less than the one-week continuous bar is refused',
 spec.life_h = 168.0
 check('unknown concept -> 404', run('mas-derive', concept='nope')['status'] == 404)
 
+print('\n== 5. locks for the 25 kg lift (mas-7) ==')
+L1 = run('mas-lock-check', lock='mas-lock-bin25-steel-pins')
+c1 = {c['check']: c for c in L1['checks']}
+check('hold load = 25 kg x g = 245.166 N (vertical, no process force)', L1['hold_load_N'] == 245.166)
+check('two 6 mm steel pins, double shear: 2 x 2 x 28.27 mm^2 x 370 / sqrt(3) = 24 160 N, margin 98.5; aluminium '
+      'seat bearing 2 x 6 x 5 x 276 = 16 560 N', c1['pin shear']['capacity_N'] == 24159.808
+      and c1['pin shear']['margin'] == 98.545 and c1['seat bearing']['capacity_N'] == 16560.0)
+check('metal pins hold a week (ductile, below yield / SF); the textbook-prior yields are named with a coupon test',
+      c1['one-week continuous hold (creep)']['status'] == 'derived-ok' and L1['proof_test']['coupon']
+      and any('textbook-prior' in g for g in L1['gaps']))
+check('a spring-engaged pin may have to catch the load: 25 kg dropping one 20 mm hole pitch = 4.903 J, unknown '
+      'until its drop test', c1['catch a falling load (fail-safe engagement)']['drop_energy_J'] == 4.903
+      and L1['status'] == 'unknown' and L1['proof_test']['drop']['repeats'] == 10)
+L2 = run('mas-lock-check', lock='mas-lock-bin25-pla-pawl')
+c2 = {c['check']: c for c in L2['checks']}
+check('printed PLA ratchet tooth: 60 x 10 x 4^2 / (6 x 3) = 533 N, margin 2.18 clears 2; but PLA creeps, so the '
+      'week-long hold is unknown', c2['ratchet tooth bending']['capacity_N'] == 533.333
+      and c2['ratchet tooth bending']['status'] == 'derived-ok'
+      and c2['one-week continuous hold (creep)']['status'] == 'unknown')
+L3, L4 = run('mas-lock-check', lock='mas-lock-bin25-tr8x8'), run('mas-lock-check', lock='mas-lock-bin25-tr8x2')
+check('TR8x8 (8 mm lead) in brass does NOT self-lock: 0.44 / cos 15 / (8 / (pi 7)) = 1.25 < 2 -> fails',
+      L3['status'] == 'fails' and L3['checks'][0]['margin'] == 1.252)
+check('TR8x2 (2 mm lead) self-locks dry with margin 5.0, flagged: lubricated friction is lower',
+      L4['checks'][0]['status'] == 'derived-ok' and L4['checks'][0]['margin'] == 5.009
+      and any('lubricant' in g for g in L4['gaps']))
+pins = M.objectTables['MechLockDesign']['mas-lock-bin25-steel-pins']
+pins.spring_engaged = False
+check('a form lock that is not spring-engaged fails (D-mas-10)',
+      run('mas-lock-check', lock='mas-lock-bin25-steel-pins')['status'] == 'fails')
+pins.spring_engaged = True
+check('the result is written on the lock row', pins.status == 'fails' or json.loads(pins.result_json)['kind'])
+check('kinds whose math is owed (hook, brake, wedge) say so', run('mas-lock-check', lock='mas-lock-bin25-steel-pins')
+      and [k.derivation for k in M.objectTables['MechLockKind'].values()].count('owed') == 3)
+
 print('\n== the module ==')
 here = os.path.dirname(os.path.abspath(__file__))
 src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) for f in fs if f.endswith('.py') and not f.endswith('_selftest.py'))
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('two analyses with run solutions and a page',
-      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match'} and len(S.SEED_MAS_SOLUTIONS) == 2
+check('three analyses with run solutions and a page',
+      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check'} and len(S.SEED_MAS_SOLUTIONS) == 3
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))

@@ -25,6 +25,8 @@ _F0 = _form('mas-run-derive', [('concept', 'Concept (e.g. mas-concept-tool-head-
             'Element envelopes written; see the elements table.')
 _F1 = _form('mas-run-match', [('concept', 'Concept (e.g. mas-concept-bin-lift-rods)')], 'Match candidates',
             'Candidate matches written; see the matches table.')
+_F2 = _form('mas-run-lock-check', [('lock', 'Lock (e.g. mas-lock-bin25-steel-pins)')], 'Check the lock',
+            'status and result_json written on the lock row.')
 
 SEED_MAS_PAGE_DISPLAYS = [_page(
     'mech-axis-specs', 'mech-axis-specs',
@@ -56,7 +58,17 @@ SEED_MAS_PAGE_DISPLAYS = [_page(
                      columns='name,role,candidate_ref,status,geometry_json,capacity_json,gaps_json,proof_test_json,'
                              'proof_ref',
                      description='One open candidate per element. unknown = no open capacity value: the proof test '
-                                 'says what would prove it.')], min_height=360)],
+                                 'says what would prove it.')], min_height=360),
+     _row(5, [_table('mas-lock-kinds', 0, 12, 'Lock kinds', 'MechLockKind',
+                     columns='name,display_name,holds_by,fail_safe,checks_json,geometry_keys_json,derivation,'
+                             'failure_modes_json',
+                     description='What can hold a lifted load so the lift carries nothing (D-mas-9). derivation '
+                                 'owed = its strength math is not built yet.')], min_height=220),
+     _row(6, [_table('mas-locks', 0, 9, 'Lock designs', 'MechLockDesign',
+                     columns='name,display_name,kind_ref,spec_ref,material_ref,seat_material_ref,spring_engaged,'
+                             'safety_factor,status,result_json',
+                     description='One concrete lock per row; status and result_json are written by mas-lock-check.'),
+              _component('mas-form-2', 1, 3, 'Check a lock', 'door-form', _F2)], min_height=300)],
     title='Mechanical Axis Specs')]
 
 for _display in SEED_MAS_PAGE_DISPLAYS:

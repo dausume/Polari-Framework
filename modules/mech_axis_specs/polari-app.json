@@ -31,7 +31,8 @@
   "modules": [
    "mech",
    "mech_belts",
-   "mech_rails"
+   "mech_rails",
+   "composition"
   ],
   "libraries": [],
   "engines": []
@@ -42,6 +43,8 @@
    "objects/axis/MechAxisConcept",
    "objects/axis/MechConceptElement",
    "objects/axis/MechCandidateMatch",
+   "objects/axis/MechLockKind",
+   "objects/axis/MechLockDesign",
    "objects/axis/_shared"
   ],
   "basis": [
@@ -56,7 +59,8 @@
   "custom": [
    "custom/axis_equations",
    "custom/axis_derive",
-   "custom/axis_match"
+   "custom/axis_match",
+   "custom/lock_check"
   ],
   "page": [
    "mech_axis_specs_page"
@@ -66,7 +70,9 @@
   "MechMotionSpec",
   "MechAxisConcept",
   "MechConceptElement",
-  "MechCandidateMatch"
+  "MechCandidateMatch",
+  "MechLockKind",
+  "MechLockDesign"
  ],
  "imports": [
   [
@@ -76,6 +82,8 @@
     "MechAxisConcept",
     "MechConceptElement",
     "MechCandidateMatch",
+    "MechLockKind",
+    "MechLockDesign",
     "MECH_AXIS_SPECS_CLASSES"
    ]
   ],

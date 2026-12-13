@@ -45,6 +45,33 @@ the spec's ranges, refuses what it can't handle, and says what was not given.
   capacity is unknown because no open source states it. Each gets a proof test: a static overload at the safety
   factor, and a continuous run of at least one week at the spec's worst corner.
 
+## Locks (mas-7)
+
+Dustin 2026-12-12: lift slowly with mechanical advantage, then "locking mechanisms allow them to hold it and use less
+expensive systems to move it horizontally".
+
+- **`MechLockKind`**: pin into an index hole, pawl and ratchet, self-locking screw or worm (derived); hook,
+  spring-applied brake, wedge or cam (derivation owed).
+- **`MechLockDesign`**: one lock for one spec: geometry, load-bearing and seat materials (MechMaterialOption), and
+  whether it is spring-engaged.
+- **`mas-lock-check`** checks the lock against the largest m g sin(incline) + process force:
+  - **strength:** pin shear (yield / sqrt 3), seat bearing, pin bending, tooth bending and shear, pivot shear;
+  - **self-locking margin:** mu' / tan(lead angle), using the dry friction of the material pair;
+  - **fail-safe (D-mas-10):** a lock that does not hold by itself must be spring-engaged, or it fails;
+  - **one-week hold:** derived-ok for ductile metals; unknown for polymers, wood and elastomers until creep data is
+    held;
+  - **catching a falling load:** the drop energy over one engagement pitch, proven by a drop test.
+- **Material values:** textbook-prior yields are used, but named as gaps with a coupon test.
+
+Example locks for the 25 kg lift (hold 245 N):
+
+| Lock | Result | What holds it back |
+|---|---|---|
+| Two 6 mm steel pins | margin 98 | the drop test (4.9 J) |
+| Printed PLA ratchet | margin 2.2 | creep |
+| TR8x8 lead screw | **fails** to self-lock (1.25) | |
+| TR8x2 lead screw | self-locks dry (5.0) | thread strength still owed |
+
 ## Next (plan)
 
 - **mas-2:** our own capacity math, so more candidates can reach derived-ok:

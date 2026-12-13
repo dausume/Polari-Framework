@@ -7,5 +7,8 @@ from mech_axis_specs.objects.axis.MechMotionSpec import MechMotionSpec  # noqa: 
 from mech_axis_specs.objects.axis.MechAxisConcept import MechAxisConcept  # noqa: F401
 from mech_axis_specs.objects.axis.MechConceptElement import MechConceptElement  # noqa: F401
 from mech_axis_specs.objects.axis.MechCandidateMatch import MechCandidateMatch  # noqa: F401
+from mech_axis_specs.objects.axis.MechLockKind import MechLockKind  # noqa: F401
+from mech_axis_specs.objects.axis.MechLockDesign import MechLockDesign  # noqa: F401
 
-MECH_AXIS_SPECS_CLASSES = [MechMotionSpec, MechAxisConcept, MechConceptElement, MechCandidateMatch]
+MECH_AXIS_SPECS_CLASSES = [MechMotionSpec, MechAxisConcept, MechConceptElement, MechCandidateMatch, MechLockKind,
+                           MechLockDesign]
