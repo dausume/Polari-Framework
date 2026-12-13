@@ -950,6 +950,13 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech_rails.mech_rails_basis', ('MechRailReference', 'MECH_RAILS_CLASSES')),
         ('mech_rails.mech_rails_seed', ('MECH_RAILS_SEED_PAIRS',)),
     )),
+    # mech_axis_specs (arc mas, Dustin 2026-12-12: "define abstract schematics of linear rails and pulleys and belts
+    # meant to move particular things with particular ranges of forces"): specs, concepts, envelopes, candidate matches.
+    ('mech_axis_specs', (
+        ('mech_axis_specs.mech_axis_specs_basis', ('MechMotionSpec', 'MechAxisConcept', 'MechConceptElement',
+                                                   'MechCandidateMatch', 'MECH_AXIS_SPECS_CLASSES')),
+        ('mech_axis_specs.mech_axis_specs_seed', ('MECH_AXIS_SPECS_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (

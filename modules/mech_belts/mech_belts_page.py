@@ -20,7 +20,7 @@ def _form(solution, fields, submit, success):
             'submit_label': submit, 'success_text': success}
 
 
-_F0 = _form('mbl-run-pulley', [('profile', 'Profile (e.g. 2M, T5, 5M, 08B)'), ('teeth', 'Teeth')],
+_F0 = _form('mbl-run-pulley', [('profile', 'Profile (e.g. G2M, GT2, T5, H5M, 40)'), ('teeth', 'Teeth')],
             'Pulley geometry', 'Result below.')
 _F1 = _form('mbl-run-drive-check', [('profile', 'Profile'), ('teeth_1', 'Driver teeth'), ('teeth_2', 'Driven teeth'), ('centre_mm', 'Centre distance, mm'), ('idlers_json', 'Idlers JSON, e.g. [{"kind":"inside-flat","od_mm":10}]')],
             'Check the drive', 'Result below.')

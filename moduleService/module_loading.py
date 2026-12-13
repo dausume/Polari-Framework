@@ -71,6 +71,8 @@ FEATURE_MODULES = frozenset({
     # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails
     'mech_belts',
     'mech_rails',
+    # mech_axis_specs (arc mas, 2026-12-12): motion specs as ranges -> element load envelopes -> open candidates
+    'mech_axis_specs',
     # jig_generation (arc jgn, 2026-12-10): jigs as math-defined generated designs, hand + machine routes
     'jig_generation',
     # plant_composites (arc bpc, 2026-12-11): binderless plant-fibre boards - feedstocks, published results, process
@@ -159,6 +161,9 @@ FEATURE_REQUIRES = {
     'worksites': ('mech',),
     'maker_projects': ('worksites',),
     'maker_kits': ('mech', 'shelving'),
+    # mbl-1b / mrl-1b parse mech's vendored NopSCADlib through mech.custom.catalog_import
+    'mech_belts': ('mech',),
+    'mech_rails': ('mech',),
     'jig_generation': ('mech', 'material_origami', 'mech_screw'),
     'plant_composites': ('material_standards',),
     # mesh-1: the fit engine reads OrganModel rows.

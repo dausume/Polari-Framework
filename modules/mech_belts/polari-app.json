@@ -28,7 +28,9 @@
   ]
  },
  "requires": {
-  "modules": [],
+  "modules": [
+   "mech"
+  ],
   "libraries": [],
   "engines": []
  },

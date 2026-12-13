@@ -1,0 +1,147 @@
+"""
+@module mech_axis_specs.custom.axis_equations
+
+The axis-spec physics as EquationDefinition rows (part math models: formulas are configuration, evaluated by the
+no-code executor, never re-typed in Python). The code in axis_derive / axis_match keeps only policy: which corners
+of the spec ranges to try, which formula applies to which element, refusals and gaps.
+
+Bases: Newton and statics (first principles); the open-belt strand balance (first principles); the bearing basic
+life L10 = (C / P)^3 million revolutions for ball bearings (Wikipedia "Rolling-element bearing", "Life calculation
+models", CC BY-SA 4.0).
+"""
+import json
+
+from mech_axis_specs.objects.axis._shared import PROV
+
+SEED_AXIS_EQUATIONS = [
+    {'name': 'eq-mech-axis-drive-force',
+     'description': 'Force the drive must put on the carriage along the axis: F_e = m (a + g s) + u mu (m g c + N) '
+                    '+ F. s, c = sin, cos of the incline; u = +1 moving forward, -1 moving back (friction opposes '
+                    'motion); F = process force along the axis.',
+     'latex': r'm \cdot (a + g \cdot s) + u \cdot \mu \cdot (m \cdot g \cdot c + N) + F',
+     'symbols': {'m': 'moving mass, kg', 'a': 'acceleration, m/s^2 (signed)', 'g': 'gravity, m/s^2',
+                 's': 'sin(incline)', 'c': 'cos(incline)', 'u': 'friction direction, +1 / -1',
+                 'mu': 'guide friction coefficient', 'N': 'force across the guide, N', 'F': 'process force, N'},
+     'returns': 'F_e, N', 'basis': 'Newton; Coulomb friction'},
+    {'name': 'eq-mech-belt-pretension-min',
+     'description': 'Belt pretension so the slack strand stays taut: T_0 = k F / 2 (k >= 1), F = the largest drive '
+                    'force magnitude.',
+     'latex': r'\frac{k \cdot F}{2}', 'symbols': {'k': 'pretension factor', 'F': 'peak |drive force|, N'},
+     'returns': 'T_0, N', 'basis': 'open-belt strand balance: T1 - T2 = F, T1 + T2 = 2 T0'},
+    {'name': 'eq-mech-belt-tight-side',
+     'description': 'Tight strand tension: T_1 = T_0 + F / 2.',
+     'latex': r'T + \frac{F}{2}', 'symbols': {'T': 'pretension T_0, N', 'F': 'peak |drive force|, N'},
+     'returns': 'T_1, N', 'basis': 'open-belt strand balance'},
+    {'name': 'eq-mech-belt-slack-side',
+     'description': 'Slack strand tension: T_2 = T_0 - F / 2 (must stay >= 0).',
+     'latex': r'T - \frac{F}{2}', 'symbols': {'T': 'pretension T_0, N', 'F': 'peak |drive force|, N'},
+     'returns': 'T_2, N', 'basis': 'open-belt strand balance'},
+    {'name': 'eq-mech-pulley-hub-load',
+     'description': 'Resultant of two strand tensions on a pulley wrapped by angle b: R = sqrt(A^2 + B^2 - 2 A B '
+                    'cos b) (R = A + B at 180 deg).',
+     'latex': r'\sqrt{A^{2} + B^{2} - 2 \cdot A \cdot B \cdot \cos(b)}',
+     'symbols': {'A': 'strand tension, N', 'B': 'other strand tension, N', 'b': 'wrap angle, rad'},
+     'returns': 'R, N', 'basis': 'vector sum of the strand tensions (law of cosines)'},
+    {'name': 'eq-mech-pulley-torque',
+     'description': 'Torque at a drive pulley: tau = F D / 2.',
+     'latex': r'\frac{F \cdot D}{2}', 'symbols': {'F': 'drive force, N', 'D': 'pitch diameter, m'},
+     'returns': 'tau, N m', 'basis': 'moment of the belt force about the axle'},
+    {'name': 'eq-mech-pulley-speed',
+     'description': 'Pulley speed from belt speed: n = v / (pi D).',
+     'latex': r'\frac{v}{\pi \cdot D}', 'symbols': {'v': 'belt speed, m/s', 'D': 'pitch diameter, m'},
+     'returns': 'n, rev/s', 'basis': 'kinematics'},
+    {'name': 'eq-mech-guide-normal-load',
+     'description': 'Load across the guide: W = m g c + N.',
+     'latex': r'm \cdot g \cdot c + N',
+     'symbols': {'m': 'moving mass, kg', 'g': 'gravity, m/s^2', 'c': 'cos(incline)', 'N': 'applied force, N'},
+     'returns': 'W, N', 'basis': 'statics'},
+    {'name': 'eq-mech-guide-pitch-moment',
+     'description': 'Pitch moment on the carriage (about the lateral axis): M_p = m (a z + g (c x + s z)).',
+     'latex': r'm \cdot (a \cdot z + g \cdot (c \cdot x + s \cdot z))',
+     'symbols': {'m': 'moving mass, kg', 'a': 'acceleration, m/s^2 (signed)', 'g': 'gravity, m/s^2',
+                 'c': 'cos(incline)', 's': 'sin(incline)', 'x': 'CoM offset along the axis, m',
+                 'z': 'CoM height above the guide, m'},
+     'returns': 'M_p, N m', 'basis': 'statics + d\'Alembert inertia force at the centre of mass'},
+    {'name': 'eq-mech-guide-roll-moment',
+     'description': 'Roll moment on the carriage (about the axis): M_r = m g c y.',
+     'latex': r'm \cdot g \cdot c \cdot y',
+     'symbols': {'m': 'moving mass, kg', 'g': 'gravity, m/s^2', 'c': 'cos(incline)',
+                 'y': 'CoM lateral offset, m'},
+     'returns': 'M_r, N m', 'basis': 'statics'},
+    {'name': 'eq-mech-guide-yaw-moment',
+     'description': 'Yaw moment on the carriage (about the axis normal to the guide plane): M_y = m (a + g s) y. '
+                    'The along-axis drive force acts at the belt line, so a lateral centre of mass twists the '
+                    'carriage.',
+     'latex': r'm \cdot (a + g \cdot s) \cdot y',
+     'symbols': {'m': 'moving mass, kg', 'a': 'acceleration, m/s^2 (signed)', 'g': 'gravity, m/s^2',
+                 's': 'sin(incline)', 'y': 'CoM lateral offset from the belt line, m'},
+     'returns': 'M_y, N m', 'basis': 'statics + d\'Alembert inertia force at the centre of mass'},
+    {'name': 'eq-mech-guide-block-load',
+     'description': 'Largest load on one block: P = W / n + M_p / (L r) + M_r / (S q). A moment term is used only '
+                    'when the guide has a spacing to turn it into a couple (else the moment stays on the block).',
+     'latex': r'\frac{W}{n} + \frac{M}{L \cdot r} + \frac{R}{S \cdot q}',
+     'symbols': {'W': 'load across the guide, N', 'n': 'blocks', 'M': 'pitch moment taken as a couple, N m',
+                 'L': 'carriage spacing along the axis, m', 'r': 'rails', 'R': 'roll moment taken as a couple, N m',
+                 'S': 'rail spacing, m', 'q': 'carriages per rail'},
+     'returns': 'P, N', 'basis': 'statics, rigid carriage plate'},
+    {'name': 'eq-mech-bearing-basic-life',
+     'description': 'Basic rating life of a ball bearing: L10 = (C / P)^3 million revolutions.',
+     'latex': r'\left(\frac{C}{P}\right)^{3}',
+     'symbols': {'C': 'dynamic load rating, N', 'P': 'equivalent load, N'},
+     'returns': 'L10, million revolutions',
+     'basis': 'Wikipedia "Rolling-element bearing", Life calculation models (CC BY-SA 4.0): p = 3 for ball bearings'},
+    {'name': 'eq-mech-axis-life-travel',
+     'description': 'Carriage travel over the life: d = 2 s f 60 h / 10^6 (one stroke = there and back).',
+     'latex': r'\frac{2 \cdot s \cdot f \cdot 60 \cdot h}{1000000}',
+     'symbols': {'s': 'travel, mm', 'f': 'strokes per minute', 'h': 'running hours'},
+     'returns': 'd, km', 'basis': 'kinematics'},
+]
+
+_BY_NAME = {e['name']: e for e in SEED_AXIS_EQUATIONS}
+
+SEED_AXIS_EQUATION_ROWS = [
+    {'name': e['name'], 'description': e['description'], 'source_class': 'PartArchetypeDefinition',
+     'definition': json.dumps({
+         'latexExpression': e['latex'], 'operationType': 'evaluate',
+         'variableBindings': [{'symbol': s, 'source': {'type': 'runtime'}, 'meaning': meaning}
+                              for s, meaning in e['symbols'].items()],
+         'resultSpec': {'type': 'scalar'}, 'returns': e['returns'], 'basis': e['basis'], 'provenance': PROV}),
+     '_converge': ('description', 'definition')}
+    for e in SEED_AXIS_EQUATIONS]
+
+_COMPILED = {}
+
+
+def _latex(name, manager=None):
+    """the live row's LaTeX when the instance holds one (an edit takes effect without a deploy), else the seed's"""
+    for row in ((getattr(manager, 'objectTables', None) or {}).get('EquationDefinition') or {}).values():
+        if (row.get('name') if isinstance(row, dict) else getattr(row, 'name', '')) == name:
+            raw = row.get('definition') if isinstance(row, dict) else getattr(row, 'definition', '')
+            try:
+                lx = json.loads(raw or '{}').get('latexExpression')
+            except (TypeError, ValueError):
+                lx = None
+            if lx:
+                return lx
+    if name not in _BY_NAME:
+        raise KeyError('no axis equation named %r' % name)
+    return _BY_NAME[name]['latex']
+
+
+def eq(name, manager=None, **bindings):
+    """evaluate one equation row to a float (pi bound automatically), compiled once per LaTeX text"""
+    lx = _latex(name, manager)
+    args = tuple(sorted(bindings))
+    key = (lx, args)
+    if key not in _COMPILED:
+        import sympy
+        from polariNoCode.equation_executor import _parse_latex_to_sympy
+        expr = _parse_latex_to_sympy(lx)
+        syms = {str(s): s for s in expr.free_symbols}
+        if 'pi' in syms:
+            expr = expr.subs(syms.pop('pi'), sympy.pi)
+        missing = set(syms) - set(args)
+        if missing:
+            raise KeyError('%s needs %s' % (name, sorted(missing)))
+        _COMPILED[key] = sympy.lambdify([sympy.Symbol(a) for a in args], expr, modules='math')
+    return float(_COMPILED[key](*[bindings[a] for a in args]))
