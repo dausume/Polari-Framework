@@ -275,14 +275,31 @@ SEED_MAS_ROLLING = [dict(zip(_RP, row), licence='CC BY-SA 4.0' if row[7] else ''
      0.0065, -1.0, _WP, 'mine car wheels'),
     ('mas-roll-pneumatic-concrete', 'Pneumatic tyre on concrete', 'pneumatic rubber tyre', 'concrete', 0.0100,
      0.0150, -1.0, _WP + ' (car tyres, Gillespie)', 'pneumatic caster wheels assumed similar: a pull test confirms'),
+    ('mas-roll-pom-steel', 'POM wheel on steel', 'POM', 'steel', -1.0, -1.0, -1.0, '',
+     'no open value held (D-mas-18): unknown until a pull test'),
     ('mas-roll-polyurethane-concrete', 'Polyurethane caster on concrete', 'polyurethane tread', 'concrete', -1.0,
      -1.0, -1.0, '', 'no open value held (D-mas-18): unknown until a pull test'),
 ]]
 
 _TR = ('name', 'display_name', 'support', 'rolling_pair_ref', 'slide_material', 'slide_counter', 'drive_json',
        'suited_json', 'strengths_json', 'weaknesses_json', 'notes')
+_WHEELS = {
+    'mas-transfer-steel-wheels-track': {'count': 4, 'radius_mm': 25, 'width_mm': 10, 'wheel_material': 'steel_carbon',
+                                        'rail_material': 'steel_carbon', 'contact': 'line'},
+    'mas-transfer-ball-carriage-rail': {'count': 4, 'contact': 'none',
+                                        'why': 'carriage balls are hardened bearing steel: no open yield held and no '
+                                               'open static rating (catalogue C0 not stored, D-mbl-6)'},
+    'mas-transfer-pneumatic-casters': {'count': 4, 'contact': 'none',
+                                       'why': 'a tyre\'s load limit is its inflation and carcass, not Hertz: no open '
+                                              'value held; load test'},
+    'mas-transfer-pu-casters': {'count': 4, 'contact': 'none', 'why': 'no open PU tread data held'},
+    'mas-transfer-uhmwpe-skids': {'count': 4, 'contact': 'skid', 'material': 'uhmwpe', 'area_mm2': 2500},
+    'mas-transfer-pom-wheels-steel-bar': {'count': 4, 'radius_mm': 20, 'width_mm': 12, 'wheel_material': 'pom',
+                                          'rail_material': 'steel_carbon', 'contact': 'line'},
+}
 SEED_MAS_TRANSFERS = [dict(zip(_TR, (n, dn, sup, rp, sm, sc, _j(d), _j(su), _j(st), _j(wk), nt)), state='ready',
-                           is_prior=True, provenance_id='mas-9', _converge=_TR[1:])
+                           wheels_json=_j(_WHEELS.get(n, {})), is_prior=True, provenance_id='mas-9',
+                           _converge=_TR[1:] + ('wheels_json',))
                       for n, dn, sup, rp, sm, sc, d, su, st, wk, nt in [
     ('mas-transfer-steel-wheels-track', 'Steel wheels on a steel flat-bar track, belt pulled', 'rolling',
      'mas-roll-steel-wheel-steel-rail', '', '', {'drive': 'belt or rope pull', 'efficiency': 0.9},
@@ -298,6 +315,10 @@ SEED_MAS_TRANSFERS = [dict(zip(_TR, (n, dn, sup, rp, sm, sc, _j(d), _j(su), _j(s
     ('mas-transfer-pu-casters', 'Polyurethane casters on a concrete floor', 'rolling',
      'mas-roll-polyurethane-concrete', '', '', {'drive': 'rope pull or hand push', 'efficiency': 0.9},
      {'mass_kg_max': 600, 'travel_mm_max': 50000}, ['common', 'no track'], ['no open rolling value held'], ''),
+    ('mas-transfer-pom-wheels-steel-bar', 'Printed or cut POM wheels on a steel flat bar', 'rolling',
+     'mas-roll-pom-steel', '', '', {'drive': 'belt or rope pull', 'efficiency': 0.9},
+     {'mass_kg_max': 300, 'travel_mm_max': 5000}, ['makeable in the microfactory', 'quiet'],
+     ['no open rolling value held', 'creep under a held load'], 'mas-2a'),
     ('mas-transfer-uhmwpe-skids', 'UHMWPE skids sliding on a steel track', 'sliding', '', 'uhmwpe', 'steel_carbon',
      {'drive': 'belt or rope pull', 'efficiency': 0.9}, {'mass_kg_max': 300, 'travel_mm_max': 3000},
      ['no moving parts', 'cheap, printable or cut'], ['about 50 x the drag of steel wheels', 'breakaway force'],
@@ -314,9 +335,10 @@ SEED_MAS_LOCKS += [dict(zip(_L, ('mas-lock-shelf300-steel-pins', 'Four 8 mm stee
 _SQ = ('name', 'display_name', 'lift_spec_ref', 'lift_route_ref', 'lock_ref', 'limiter_ref', 'transfer_spec_ref',
        'transfer_route_ref', 'shaft_power_W', 'notes')
 SEED_MAS_SEQUENCES = [dict(zip(_SQ, row), is_prior=True, provenance_id='mas-8') for row in [
-    ('mas-seq-bin25', '25 kg bin: belt 2:1 + counterweight lift, pin lock, shorted stepper limiter, ball carriage',
+    ('mas-seq-bin25', '25 kg bin: belt 2:1 + counterweight lift, pin lock, shorted stepper limiter, steel wheels',
      'mas-spec-bin-lift-25', 'mas-route-belt-counterweight', 'mas-lock-bin25-steel-pins',
-     'mas-limiter-bin25-short-6to1', 'mas-spec-bin-transfer', 'mas-transfer-ball-carriage-rail', 40.0, ''),
+     'mas-limiter-bin25-short-6to1', 'mas-spec-bin-transfer', 'mas-transfer-steel-wheels-track', 40.0,
+     'mas-2a: steel wheels, since ball-carriage capacity has no open rating'),
     ('mas-seq-shelf300', '300 kg shelf unit: lever jack 30 mm, pins drop in, rolled on steel wheels on a track',
      'mas-spec-shelf-unit-lift', 'mas-route-lever-jack', 'mas-lock-shelf300-steel-pins', '',
      'mas-spec-shelf-unit-roll', 'mas-transfer-steel-wheels-track', 10.0, ''),

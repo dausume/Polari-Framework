@@ -269,9 +269,9 @@ check('300 kg rolled on steel wheels on a steel track: C_rr 0.0024 (top of the o
       '37 N with 0.1 m/s^2; 4.1 W peak -> ranked first', rt['steel-wheels-track']['numbers']['resistance_N'] == 7.061
       and rt['steel-wheels-track']['numbers']['peak_power_W'] == 4.118 and TS['ranking'][0]
       == 'mas-transfer-steel-wheels-track')
-check('pneumatic casters on concrete: C_rr 0.015 -> 44 N, 8.2 W: suited second',
-      rt['pneumatic-casters']['numbers']['resistance_N'] == 44.13 and TS['ranking'][1]
-      == 'mas-transfer-pneumatic-casters')
+check('pneumatic casters on concrete: C_rr 0.015 -> 44 N, but a tyre\'s load limit has no open value, so the '
+      'route is unknown and not ranked (mas-2a)', rt['pneumatic-casters']['numbers']['resistance_N'] == 44.13
+      and rt['pneumatic-casters']['verdict'] == 'unknown' and TS['ranking'] == ['mas-transfer-steel-wheels-track'])
 check('UHMWPE skids on steel: mu 0.15 kinetic = 441 N, 588 N to break away (static 0.2): 65 W, over 10 W -> '
       'not suited; sliding costs ~60 x rolling', rt['uhmwpe-skids']['numbers']['breakaway_N'] == 588.399
       and rt['uhmwpe-skids']['verdict'] == 'not-suited')
@@ -327,6 +327,24 @@ check('the worm-wound tackle meets the 6/min duty only at 5 kg: it is for rare h
       ST['table']['25']['mas-route-tackle-worm']['meets_duty'] == 0
       and ST['table']['5']['mas-route-tackle-worm']['meets_duty'] > 0)
 check('gang derate and unit share are named knobs (D-mas-19)', any('gang derate' in g for g in ST['gaps']))
+
+print('\n== 6f. contact capacity of wheels and skids (mas-2a) ==')
+sw = rt['steel-wheels-track']['numbers']['capacity']
+check('steel wheel r 25 x 10 mm on steel: E* = 109.2 GPa; first yield at pi x 0.01 x 0.025 x (1.67 x 370 MPa)^2 / '
+      'E* = 2 746 N; 300 kg on 4 wheels with a 1.25 worst-wheel share is 919 N per wheel: margin 2.99',
+      sw['contact_modulus_GPa'] == 109.182 and sw['first_yield_N'] == 2746.467 and sw['load_per_contact_N']
+      == 919.373 and sw['margin'] == 2.987)
+check('so four of these wheels carry about 448 kg to first yield at SF 2: the derived limit, not the judged 1000 kg',
+      round(4 * sw['first_yield_N'] / (1.25 * 2 * 9.80665)) == 448)
+check('UHMWPE skids, 4 x 2 500 mm^2: 0.37 MPa against 21 MPa yield (margin 57), creep named; they still fail the '
+      'power', rt['uhmwpe-skids']['numbers']['capacity']['margin'] == 57.104
+      and any('creep' in g for g in rt['uhmwpe-skids']['gaps']))
+check('ball carriages: hardened bearing steel has no open yield or rating (D-mbl-6), so capacity stays unknown',
+      'hardened' in rt['ball-carriage-rail']['numbers']['capacity']['why'])
+pw = rt['pom-wheels-steel-bar']['numbers']['capacity']
+check('POM wheels r 20 x 12 on steel: contact capacity derived (%.0f N per wheel) even though their rolling '
+      'resistance has no open value' % pw['first_yield_N'], pw['status'] in ('derived-ok', 'fails')
+      and pw['contact_modulus_GPa'] < 5)
 
 print('\n== 6d. seeds converge on old DBs ==')
 _inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']

@@ -325,6 +325,40 @@ SEED_AXIS_EQUATIONS = [
      'symbols': {'b': 'end-fixity factor', 'D': 'root diameter, m', 'L': 'free length, m',
                  'E': 'Young\'s modulus, Pa', 'rho': 'density, kg/m^3'},
      'returns': 'rps, 1/s', 'basis': 'Euler-Bernoulli beam first bending mode, I / A = D^2 / 16'},
+    # ---- contact capacity (mas-2a) --------------------------------------------------------------------------------
+    {'name': 'eq-mech-contact-modulus',
+     'description': 'Combined contact modulus of two bodies: E* = 1 / ((1 - a^2) / E + (1 - b^2) / F), with a, b '
+                    'their Poisson ratios and E, F their Young\'s moduli.',
+     'latex': r'\frac{1}{\frac{1 - a^{2}}{E} + \frac{1 - b^{2}}{F}}',
+     'symbols': {'a': 'Poisson ratio of body 1', 'E': 'Young\'s modulus of body 1, Pa',
+                 'b': 'Poisson ratio of body 2', 'F': 'Young\'s modulus of body 2, Pa'},
+     'returns': 'E*, Pa', 'basis': 'Hertz contact (Wikipedia "Contact mechanics", CC BY-SA 4.0)'},
+    {'name': 'eq-mech-hertz-line-capacity',
+     'description': 'Load a cylinder (radius R, contact length L) can press on a flat before first yield: peak '
+                    'pressure sqrt(F E* / (pi L R)) reaches k sigma_y (k = 1.67, Tresca, line contact): '
+                    'F = pi L R (k sigma)^2 / E*.',
+     'latex': r'\frac{\pi \cdot L \cdot R \cdot (k \cdot \sigma)^{2}}{E}',
+     'symbols': {'L': 'contact length (wheel width), m', 'R': 'effective radius, m', 'k': 'yield-onset factor',
+                 'sigma': 'yield of the softer body, Pa', 'E': 'contact modulus E*, Pa'},
+     'returns': 'F, N', 'basis': 'Hertz line contact; first yield below the surface at p0 = 1.67 sigma_y '
+                                 '(Johnson, Contact Mechanics, 1985)'},
+    {'name': 'eq-mech-hertz-point-capacity',
+     'description': 'Load a sphere (radius R) can press on a flat before first yield: peak pressure (6 F E*^2 / '
+                    '(pi^3 R^2))^(1/3) reaches k sigma_y (k = 1.60, point contact): F = pi^3 R^2 (k sigma)^3 / '
+                    '(6 E*^2).',
+     'latex': r'\frac{\pi^{3} \cdot R^{2} \cdot (k \cdot \sigma)^{3}}{6 \cdot E^{2}}',
+     'symbols': {'R': 'effective radius, m', 'k': 'yield-onset factor', 'sigma': 'yield of the softer body, Pa',
+                 'E': 'contact modulus E*, Pa'},
+     'returns': 'F, N', 'basis': 'Hertz point contact; first yield at p0 = 1.60 sigma_y (Johnson 1985)'},
+    {'name': 'eq-mech-vee-flank-load',
+     'description': 'Normal load on each flank of a V-wheel (flank half-angle t) carrying a radial load F: '
+                    'F / (2 sin t).',
+     'latex': r'\frac{F}{2 \cdot \sin(t)}', 'symbols': {'F': 'radial load, N', 't': 'flank half-angle, rad'},
+     'returns': 'N per flank, N', 'basis': 'force balance on two symmetric flanks'},
+    {'name': 'eq-mech-bearing-pressure',
+     'description': 'Mean pressure of a load W on a sliding or resting area A: W / A.',
+     'latex': r'\frac{W}{A}', 'symbols': {'W': 'load, N', 'A': 'area, m^2'}, 'returns': 'p, Pa',
+     'basis': 'definition'},
     # ---- lift routes (mas-6 / mas-10) ---------------------------------------------------------------------------
     {'name': 'eq-mech-lift-energy',
      'description': 'Work to raise a net weight through a height: E = m g h.',
