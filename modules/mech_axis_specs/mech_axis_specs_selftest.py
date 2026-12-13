@@ -30,6 +30,7 @@ def check(label, cond, extra=''):
 from mech_axis_specs import mech_axis_specs_seed as S  # noqa: E402
 from mech_belts import mech_belts_seed as B  # noqa: E402
 from mech_rails import mech_rails_seed as R  # noqa: E402
+from mech.mech_material_seed import SEED_MECH_MATERIAL_OPTIONS  # noqa: E402
 
 
 def manager():
@@ -40,6 +41,7 @@ def manager():
                 m.objectTables.setdefault(n, {}).update(
                     {r['name']: types.SimpleNamespace(**{k: v for k, v in r.items() if k != '_converge'})
                      for r in rows})
+    m.objectTables['MechMaterialOption'] = {r['name']: types.SimpleNamespace(**r) for r in SEED_MECH_MATERIAL_OPTIONS}
     return m
 
 
@@ -126,14 +128,111 @@ check('a spec asking for less than the one-week continuous bar is refused',
 spec.life_h = 168.0
 check('unknown concept -> 404', run('mas-derive', concept='nope')['status'] == 404)
 
+print('\n== 5. locks for the 25 kg lift (mas-7) ==')
+L1 = run('mas-lock-check', lock='mas-lock-bin25-steel-pins')
+c1 = {c['check']: c for c in L1['checks']}
+check('hold load = 25 kg x g = 245.166 N (vertical, no process force)', L1['hold_load_N'] == 245.166)
+check('two 6 mm steel pins, double shear: 2 x 2 x 28.27 mm^2 x 370 / sqrt(3) = 24 160 N, margin 98.5; aluminium '
+      'seat bearing 2 x 6 x 5 x 276 = 16 560 N', c1['pin shear']['capacity_N'] == 24159.808
+      and c1['pin shear']['margin'] == 98.545 and c1['seat bearing']['capacity_N'] == 16560.0)
+check('metal pins hold a week (ductile, below yield / SF); the textbook-prior yields are named with a coupon test',
+      c1['one-week continuous hold (creep)']['status'] == 'derived-ok' and L1['proof_test']['coupon']
+      and any('textbook-prior' in g for g in L1['gaps']))
+check('a spring-engaged pin may have to catch the load: 25 kg dropping one 20 mm hole pitch = 4.903 J, unknown '
+      'until its drop test', c1['catch a falling load (fail-safe engagement)']['drop_energy_J'] == 4.903
+      and L1['status'] == 'unknown' and L1['proof_test']['drop']['repeats'] == 10)
+L2 = run('mas-lock-check', lock='mas-lock-bin25-pla-pawl')
+c2 = {c['check']: c for c in L2['checks']}
+check('printed PLA ratchet tooth: 60 x 10 x 4^2 / (6 x 3) = 533 N, margin 2.18 clears 2; but PLA creeps, so the '
+      'week-long hold is unknown', c2['ratchet tooth bending']['capacity_N'] == 533.333
+      and c2['ratchet tooth bending']['status'] == 'derived-ok'
+      and c2['one-week continuous hold (creep)']['status'] == 'unknown')
+L3, L4 = run('mas-lock-check', lock='mas-lock-bin25-tr8x8'), run('mas-lock-check', lock='mas-lock-bin25-tr8x2')
+check('TR8x8 (8 mm lead) in brass does NOT self-lock: 0.44 / cos 15 / (8 / (pi 7)) = 1.25 < 2 -> fails',
+      L3['status'] == 'fails' and L3['checks'][0]['margin'] == 1.252)
+check('TR8x2 (2 mm lead) self-locks dry with margin 5.0, flagged: lubricated friction is lower',
+      L4['checks'][0]['status'] == 'derived-ok' and L4['checks'][0]['margin'] == 5.009
+      and any('lubricant' in g for g in L4['gaps']))
+pins = M.objectTables['MechLockDesign']['mas-lock-bin25-steel-pins']
+pins.spring_engaged = False
+check('a form lock that is not spring-engaged fails (D-mas-10)',
+      run('mas-lock-check', lock='mas-lock-bin25-steel-pins')['status'] == 'fails')
+pins.spring_engaged = True
+check('the result is written on the lock row', pins.status == 'fails' or json.loads(pins.result_json)['kind'])
+check('kinds whose math is owed (hook, brake, wedge) say so', run('mas-lock-check', lock='mas-lock-bin25-steel-pins')
+      and [k.derivation for k in M.objectTables['MechLockKind'].values()].count('owed') == 3)
+
+print('\n== 6. lift routes per scenario (mas-6 / mas-10) ==')
+
+
+def plan(spec, watts):
+    return run('mas-route-plan', spec=spec, shaft_power_W=str(watts))
+
+
+def short(r):
+    return [x.replace('mas-route-', '') for x in r['ranking']]
+
+
+check('fast light picker (3 kg, 20 strokes/min): only the belt routes are suited',
+      set(short(plan('mas-spec-fast-picker', 10))) == {'belt-counterweight', 'belt-eddy'})
+b10, b40 = plan('mas-spec-bin-lift-25', 10), plan('mas-spec-bin-lift-25', 40)
+cw = b40['routes']['mas-route-belt-counterweight']['numbers']
+check('25 kg bin lift at 6 strokes/min: nothing fits on 10 W; on 40 W the counterweighted belt does '
+      '(13 kg counterweight, needs ~11 W)', short(b10) == [] and short(b40) == ['belt-counterweight']
+      and cw['counterweight_kg'] == 13.0 and cw['shaft_power_needed_W'] == 10.98)
+check('the counterweighted belt is held by a pin, lowered by the motor, and a power failure is limited to 50 mm/s '
+      'by the shorted windings: catch 0.603 J (12 kg net) instead of 2.354 J free-dropping one 20 mm pitch',
+      cw['holds_unpowered'] is False and cw['catch_energy_J'] == 0.603 and cw['free_drop_energy_J_unlimited'] == 2.354
+      and cw['limiter_damping_N_s_per_m'] == 2353.6)
+sj = b40['routes']['mas-route-screw-jack']
+check('the screw jack holds by itself (TR8x2 self-lock margin 5.01) but its dry efficiency 0.16 needs ~99 W for '
+      'the bin duty, and the duty is above its 60 strokes/h', sj['numbers']['self_lock_margin'] == 5.009
+      and sj['numbers']['chain_efficiency'] == 0.1595 and sj['verdict'] == 'not-suited'
+      and any('99.2' in x for x in sj['reasons']))
+check('tall crate store (80 kg to 2 m): the worm-wound 4:1 tackle on 40 W, nothing on 10 W',
+      short(plan('mas-spec-tall-crate-store', 40)) == ['tackle-worm']
+      and short(plan('mas-spec-tall-crate-store', 10)) == [])
+sh = plan('mas-spec-shelf-unit-lift', 10)
+check('300 kg shelf unit lifted 30 mm: lever jack, scissor and tackle all fit on ~0.5 W; belts are out (mass)',
+      set(short(sh)) == {'lever-jack', 'scissor-screw', 'tackle-worm'}
+      and sh['routes']['mas-route-lever-jack']['numbers']['shaft_power_needed_W'] == 0.53)
+check('hydraulics are listed but deferred (no open seal / cylinder design held)',
+      sh['routes']['mas-route-hydraulic']['verdict'] == 'deferred')
+check('route fits are written as rows with their rank',
+      M.objectTables['MechRouteFit']['mas-fit-mas-spec-bin-lift-25-mas-route-belt-counterweight']['rank'] == 1)
+check('a missing shaft power is refused (it must come from the drive\'s continuous rating)',
+      run('mas-route-plan', spec='mas-spec-bin-lift-25')['status'] == 400)
+
+print('\n== 7. seeded solutions through the real engine (blank inputs too) ==')
+import contextlib as _cl, io as _io
+from polariNoCode import graph_builder as _gb
+_SOL = {r['name']: json.loads(r['definition']) for r in S.SEED_MAS_SOLUTIONS}
+
+
+def engine(sol, params):
+    with _cl.redirect_stdout(_io.StringIO()):
+        t = _gb.execute(_SOL[sol], manager=M, params=params)
+    return t.status, t.final_return_value or {}
+
+
+st, rv = engine('mas-run-lock-check', {'lock': 'mas-lock-bin25-tr8x2'})
+check('mas-run-lock-check runs through the engine (TR8x2 self-lock margin 5.009)',
+      st == 'completed' and any(c.get('margin') == 5.009 for c in rv.get('checks', [])))
+st, rv = engine('mas-run-route-plan', {'spec': 'mas-spec-shelf-unit-lift', 'shaft_power_W': '10'})
+check('mas-run-route-plan runs through the engine', st == 'completed' and rv.get('ranking', [None])[0]
+      == 'mas-route-lever-jack')
+blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive')]
+check('every run solution with blank inputs completes with a refusal, never an engine error',
+      all(b[0] == 'completed' and b[1].get('ok') is False for b in blank))
+
 print('\n== the module ==')
 here = os.path.dirname(os.path.abspath(__file__))
 src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) for f in fs if f.endswith('.py') and not f.endswith('_selftest.py'))
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('two analyses with run solutions and a page',
-      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match'} and len(S.SEED_MAS_SOLUTIONS) == 2
+check('four analyses with run solutions and a page',
+      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan'} and len(S.SEED_MAS_SOLUTIONS) == 4
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))

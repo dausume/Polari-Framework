@@ -45,6 +45,63 @@ the spec's ranges, refuses what it can't handle, and says what was not given.
   capacity is unknown because no open source states it. Each gets a proof test: a static overload at the safety
   factor, and a continuous run of at least one week at the spec's worst corner.
 
+## Locks (mas-7)
+
+Dustin 2026-12-12: lift slowly with mechanical advantage, then "locking mechanisms allow them to hold it and use less
+expensive systems to move it horizontally".
+
+- **`MechLockKind`**: pin into an index hole, pawl and ratchet, self-locking screw or worm (derived); hook,
+  spring-applied brake, wedge or cam (derivation owed).
+- **`MechLockDesign`**: one lock for one spec: geometry, load-bearing and seat materials (MechMaterialOption), and
+  whether it is spring-engaged.
+- **`mas-lock-check`** checks the lock against the largest m g sin(incline) + process force:
+  - **strength:** pin shear (yield / sqrt 3), seat bearing, pin bending, tooth bending and shear, pivot shear;
+  - **self-locking margin:** mu' / tan(lead angle), using the dry friction of the material pair;
+  - **fail-safe (D-mas-10):** a lock that does not hold by itself must be spring-engaged, or it fails;
+  - **one-week hold:** derived-ok for ductile metals; unknown for polymers, wood and elastomers until creep data is
+    held;
+  - **catching a falling load:** the drop energy over one engagement pitch, proven by a drop test.
+- **Material values:** textbook-prior yields are used, but named as gaps with a coupon test.
+
+Example locks for the 25 kg lift (hold 245 N):
+
+| Lock | Result | What holds it back |
+|---|---|---|
+| Two 6 mm steel pins | margin 98 | the drop test (4.9 J) |
+| Printed PLA ratchet | margin 2.2 | creep |
+| TR8x8 lead screw | **fails** to self-lock (1.25) | |
+| TR8x2 lead screw | self-locks dry (5.0) | thread strength still owed |
+
+## Lift routes per scenario (mas-6 / mas-10)
+
+Dustin 2026-12-12: "devise multiple routes so we can leverage them appropriately per scenario they are suited to".
+
+**`MechLiftRoute`** is one complete strategy: lift, hold, normal lowering (powered or speed-controlled, D-mas-13),
+passive speed limiter (D-mas-14) and catch absorber (D-mas-15), with a suited envelope (D-mas-16, a judgement). The
+seeded routes are:
+- screw jack;
+- 2:1 belt with a counterweight, pin lock and shorted-winding brake;
+- 4:1 block and tackle on a self-locking worm winch;
+- scissor platform driven by a screw;
+- lever / cam short lift;
+- 1:1 belt with an eddy brake and pawl;
+- hydraulic (deferred).
+
+**`mas-route-plan`** (spec, continuous shaft power) writes one **`MechRouteFit`** per route and ranks the suited ones
+by the least power that meets the duty. It derives:
+- chain efficiency: screws and worms from their thread and dry pair friction; sheave passes q^n;
+- work and time up and down: a counterweight cancels the shared weight, and a self-locking screw must be driven down;
+- stroke time against the duty budget, and the power the duty needs;
+- holding with no power;
+- limiter damping and catch energy at the limited speed.
+
+| Scenario | 10 W | 40 W |
+|---|---|---|
+| fast picker 3 kg, 20/min | belt + counterweight, belt + eddy | same |
+| bin lift 25 kg, 6/min | none (~11 W needed) | belt 2:1 + counterweight |
+| crate store 80 kg to 2 m | none | 4:1 tackle on a worm |
+| shelf unit 300 kg, 30 mm | lever jack, scissor, tackle (~0.5 W) | same |
+
 ## Next (plan)
 
 - **mas-2:** our own capacity math, so more candidates can reach derived-ok:
