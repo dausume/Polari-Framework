@@ -346,6 +346,43 @@ check('POM wheels r 20 x 12 on steel: contact capacity derived (%.0f N per wheel
       'resistance has no open value' % pw['first_yield_N'], pw['status'] in ('derived-ok', 'fails')
       and pw['contact_modulus_GPa'] < 5)
 
+print('\n== 6g. tension members: belts, ropes, counterweight cords (mas-2b, D-mas-20) ==')
+MC_ = run('mas-member-check', spec='mas-spec-bin-lift-25', route='mas-route-belt-counterweight')
+mem = {m['ref']: m for m in MC_['members']}
+check('25 kg on a GT2x6 belt over a moving pulley: 25 x (9.807 + 0.5) / 2 = 128.8 N per strand; the counterweight '
+      'cord carries 134.0 N; both unknown (no open tension-member data) and a planned test written for each',
+      mem['GT2x6']['tension_N'] == 128.833 and mem['uhmwpe-braid-3mm']['tension_N'] == 133.986
+      and MC_['status'] == 'unknown' and len(MC_['tests_written']) == 2)
+TT = M.objectTables['MechTensionTest']['mas-tension-belt-gt2x6']
+TT = TT if isinstance(TT, dict) else vars(TT)
+check('the planned GT2x6 test targets a 644 N break (5 x working) and a 161 N one-week creep (1.25 x)',
+      TT['target_break_N'] == 644.2 and TT['target_creep_N'] == 161.0 and TT['status'] == 'planned')
+check('four lift units share 25 kg: 7.8 kg each, 40 N per belt strand (the target only ever grows)',
+      run('mas-member-check', spec='mas-spec-bin-lift-25', route='mas-route-belt-counterweight',
+          units='4')['members'][0]['tension_N'] == 40.26 and M.objectTables['MechTensionTest'][
+          'mas-tension-belt-gt2x6'].get('target_break_N') == 644.2)
+check('a screw jack has no tension member', run('mas-member-check', spec='mas-spec-bin-lift-25',
+                                                route='mas-route-screw-jack')['members'] == [])
+from mech_axis_specs.custom import member_check as MCK  # noqa: E402
+FX = types.SimpleNamespace(objectTables={}, idList=[])  # test fixture only: invented numbers that exercise the D-mas-20 rule, never seeded
+FX.objectTables['MechTensionTest'] = {'fx': dict(name='fx', member_kind='belt', member_ref='GT2x6', status='measured',
+                                                 samples_json='[900, 950, 1000]', creep_load_N=150.0,
+                                                 creep_hours=168.0, creep_passed='true',
+                                                 creep_elongation_json='[[0, 0], [24, 0.8], [144, 1.0], '
+                                                                       '[168, 1.05]]')}
+st_, al_, why_ = MCK.capacity(FX, 'belt', 'GT2x6')
+check('D-mas-20 rule (fixture): breaks 900 / 950 / 1000 N -> 180 N; a 150 N creep held 168 h with the last day '
+      '+0.05 % of 1.05 % -> proven at 150 N', (st_, al_) == ('proven', 150.0))
+FX.objectTables['MechTensionTest']['fx']['creep_elongation_json'] = '[[0, 0], [144, 0.6], [168, 1.0]]'
+check('creep still growing in the last day (+0.4 of 1.0 %) is not a week-proof load: unknown',
+      MCK.capacity(FX, 'belt', 'GT2x6')[0] == 'unknown')
+FX.objectTables['MechTensionTest']['fx'].update(samples_json='[900, 950]')
+check('two break samples are not enough (>= 3)', MCK.capacity(FX, 'belt', 'GT2x6')[0] == 'unknown')
+FX.objectTables['MechTensionTest']['fx'].update(samples_json='[400, 450, 500]',
+                                                creep_elongation_json='[[0, 0], [144, 1.0], [168, 1.02]]')
+check('a proven member below the working tension fails: 80 N allowable vs 128.8 N working',
+      MCK.check_members(FX, [('lift', 'belt', 'GT2x6', 128.833)])[0]['status'] == 'fails')
+
 print('\n== 6d. seeds converge on old DBs ==')
 _inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']
                  for r in S.SEED_MAS_LOCKS)
@@ -377,7 +414,7 @@ check('mas-run-route-plan runs through the engine', st == 'completed' and rv.get
       == 'mas-route-lever-jack')
 blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive',
                                        'mas-run-limiter-check', 'mas-run-transfer-plan', 'mas-run-sequence-check',
-                                       'mas-run-drive-size', 'mas-run-scale-study')]
+                                       'mas-run-drive-size', 'mas-run-scale-study', 'mas-run-member-check')]
 check('every run solution with blank inputs completes with a refusal, never an engine error',
       all(b[0] == 'completed' and b[1].get('ok') is False for b in blank))
 
@@ -387,11 +424,11 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('nine analyses with run solutions and a page',
+check('ten analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
                                                  'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check',
-                                                 'mas-drive-size', 'mas-scale-study'}
-      and len(S.SEED_MAS_SOLUTIONS) == 9
+                                                 'mas-drive-size', 'mas-scale-study', 'mas-member-check'}
+      and len(S.SEED_MAS_SOLUTIONS) == 10
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))

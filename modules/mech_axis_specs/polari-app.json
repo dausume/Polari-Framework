@@ -53,6 +53,7 @@
    "objects/axis/MechLiftSequence",
    "objects/axis/MechDriveOption",
    "objects/axis/MechScaleStudy",
+   "objects/axis/MechTensionTest",
    "objects/axis/_shared"
   ],
   "basis": [
@@ -72,7 +73,8 @@
    "custom/route_plan",
    "custom/limiter_check",
    "custom/transfer_plan",
-   "custom/drive_size"
+   "custom/drive_size",
+   "custom/member_check"
   ],
   "page": [
    "mech_axis_specs_page"
@@ -92,7 +94,8 @@
   "MechTransferRoute",
   "MechLiftSequence",
   "MechDriveOption",
-  "MechScaleStudy"
+  "MechScaleStudy",
+  "MechTensionTest"
  ],
  "imports": [
   [
@@ -112,6 +115,7 @@
     "MechLiftSequence",
     "MechDriveOption",
     "MechScaleStudy",
+    "MechTensionTest",
     "MECH_AXIS_SPECS_CLASSES"
    ]
   ],

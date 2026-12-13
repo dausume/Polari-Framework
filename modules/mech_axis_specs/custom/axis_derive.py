@@ -69,9 +69,10 @@ def _rng(text, label, gaps, zero_ok=True):
 
 def _cls(name):
     from mech_axis_specs.mech_axis_specs_basis import (MechCandidateMatch, MechConceptElement, MechDriveOption,
+                                                       MechTensionTest,
                                                        MechRouteFit)
     return {'MechConceptElement': MechConceptElement, 'MechCandidateMatch': MechCandidateMatch,
-            'MechRouteFit': MechRouteFit, 'MechDriveOption': MechDriveOption}[name]
+            'MechRouteFit': MechRouteFit, 'MechDriveOption': MechDriveOption, 'MechTensionTest': MechTensionTest}[name]
 
 
 def put(manager, cls_name, fields, written):
