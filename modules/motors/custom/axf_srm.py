@@ -229,6 +229,22 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
     body_axial = 2 * (g['tb'] + g['ht'] + g['gap']) + g['tr']
     area = _num(P.get('cooling_area_m2')) or (2 * math.pi * rs * rs + 2 * math.pi * rs * body_axial)
     Pallow = eq('eq-axf-convective-heat', manager, h=hc, A=area, T=t_max - t_amb)
+    thermal = None
+    if P.get('thermal_path'):
+        # arc mrg (mrg-3t, D-mrg-16): conduction network to finned sinks + fan replaces the lumped surface
+        from motors.custom import axf_thermal as TH
+        phi = N * Acu / window
+        try:
+            Pallow, net = TH.srm_allowed_loss(g, P, P['thermal_path'], t_max - t_amb, phi)
+            p_off, net_off = TH.srm_allowed_loss(g, P, P['thermal_path'], t_max - t_amb, phi, fan=False)
+        except TH.Unknown as exc:
+            return dict(error='thermal path unknown: %s' % exc)
+        thermal = dict(network=net, lumped_allowed_loss_w=round(eq('eq-axf-convective-heat', manager, h=hc, A=area,
+                                                                       T=t_max - t_amb), 3),
+                       fan_failed_allowed_loss_w=round(p_off, 3), fan_failed_current_a=round(math.sqrt(p_off / Rhot), 4),
+                       fan_failed=net_off, sources=TH.sources(P['thermal_path']),
+                       guard='fan is a wear part: a winding temperature sensor must cut the current to the '
+                             'fan-failed rating (D-mrg-16)')
     Irated = math.sqrt(Pallow / Rhot)
 
     # field: psi(i) aligned and unaligned; the section has the whole phase (4 coils of N turns in series)
@@ -313,7 +329,7 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
                   stroke_angle_deg=round(math.degrees(e), 4), coil_side_mm=[round(g['cw'] / MM, 3),
                                                                             round(g['ch'] / MM, 3)],
                   fill=round(N * math.pi * Dw * Dw / 4 / window, 3), steel_curve=bh,
-                  holds_unpowered=False, shorted_winding_braking=False,
+                  holds_unpowered=False, shorted_winding_braking=False, thermal=thermal,
                   steel=dict(curve=bh, stacking_factor=k_stack or 1.0, lamination_mm=lam, resistivity_ohm_m=rho_fe,
                              sheet_mu_r=round(mu_r, 1), volume_cm3=round(v_steel * 1e6, 3),
                              eddy_loss_at_edge_w_est=pts[-1]['eddy_loss_w_est'],

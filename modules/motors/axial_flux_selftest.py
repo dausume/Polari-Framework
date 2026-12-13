@@ -265,6 +265,41 @@ def main():
                       'axf-test-variant')
     check('laminations without a stacking factor are refused', 'stacking_factor' in bad.get('error', ''))
 
+    # 2i. arc mrg (mrg-3t, D-mrg-16): conduction network to finned sinks + fan
+    from motors.custom import axf_thermal as TH
+    check('winding conductivity (Rayleigh, copper >> matrix): phi 0.5 in k 1 -> 3.0', abs(TH.k_winding(1.0, 0.5) - 3) < 1e-12)
+    h_, re_ = TH.h_forced(3.0, 0.1)
+    h_hand = 0.664 * math.sqrt(3.0 * 0.1 / 1.552e-5) * 0.709 ** (1 / 3) * 0.0261 / 0.1
+    check('laminar flat plate h at 3 m/s over 100 mm = %.1f W/m2K (hand %.1f), Re %.0f' % (h_, h_hand, re_),
+          abs(h_ - h_hand) < 1e-9 and re_ < 5e5)
+    R_, si_ = TH.sink_resistance(0.01, 0.1, lambda hf, pitch: 2 * hf / pitch, dict(material='al-6061', fin_h_mm=15,
+                                 fin_t_mm=1.5, fin_pitch_mm=5), 40.0)
+    mL = math.sqrt(2 * 40 / (154 * 1.5e-3)) * (15.75e-3)
+    check('fin efficiency tanh(mL)/mL = %.3f (hand %.3f)' % (si_['eta'], math.tanh(mL) / mL),
+          abs(si_['eta'] - math.tanh(mL) / mL) < 1e-3)
+    try:
+        TH.k_of('unobtainium')
+        unk = False
+    except TH.Unknown:
+        unk = True
+    check('a material outside the cited table is unknown, never a default', unk)
+    vp = json.loads(next(r for r in SEED_AXF_DESIGNS if r['name'] == 'axf-v1909-iron3-2ph')['params_json'])
+    sink_ = {'material': 'al-6061', 'fin_h_mm': 15, 'fin_t_mm': 1.5, 'fin_pitch_mm': 5, 'ring_w_mm': 20}
+    cards_ = {}
+    for nm_, pth in (('air', dict(potting='air', former='pla', bond='epoxy', sink=sink_, air_speed_m_s=3)),
+                     ('aln', dict(potting='aln-epoxy-52', former='aln', bond='aln-epoxy-52', sink=sink_,
+                                  air_speed_m_s=3))):
+        d_ = dict(next(r for r in SEED_AXF_DESIGNS if r['name'] == 'axf-v1909-iron3-2ph'), name='axf-test-variant',
+                  params_json=json.dumps(dict(vp, thermal_path=pth)))
+        cards_[nm_] = AX.pm_card(_mgr(SEED_AXF_DESIGNS + [d_]), 'axf-test-variant')
+    ta, tn = cards_['air']['holding_torque_nm'], cards_['aln']['holding_torque_nm']
+    check('PM: AlN plate + AlN-epoxy potting + fins + fan holds %.4f N*m vs %.4f unpotted PLA (>3x) at the same 50 C'
+          % (tn, ta), tn > 3 * ta)
+    thn = cards_['aln']['checks']['thermal']
+    check('the fan-failed rating is carried for the derate guard: %.3f A < %.3f A' % (
+        thn['fan_failed_current_a'], cards_['aln']['rated_current_a']),
+          0 < thn['fan_failed_current_a'] < cards_['aln']['rated_current_a'])
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))

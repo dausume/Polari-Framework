@@ -431,7 +431,28 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohl
         hc, P.get('h_basis', 'assumed natural convection'), area,
         'design param' if P.get('cooling_area_m2') else 'stator disc faces + rim')
     Pallow = eq('eq-axf-convective-heat', manager, h=hc, A=area, T=t_max - t_amb)
+    thermal = None
+    if P.get('thermal_path'):
+        # arc mrg (mrg-3t, D-mrg-16): conduction network to a finned rim ring + fan replaces the lumped surface
+        from motors.custom import axf_thermal as TH
+        dims = dict(rc=rc, ro=ro, ri=ri, ca=ca, st=st, rs=rs, gap=gap, n_coils=len(coils))
+        phi = N * Acu / window
+        try:
+            Pallow, net = TH.pm_allowed_loss(dims, P, P['thermal_path'], t_max - t_amb, phi)
+            p_off, net_off = TH.pm_allowed_loss(dims, P, P['thermal_path'], t_max - t_amb, phi, fan=False)
+        except TH.Unknown as exc:
+            return dict(error='thermal path unknown: %s' % exc)
+        thermal = dict(network=net, lumped_allowed_loss_w=round(eq('eq-axf-convective-heat', manager, h=hc, A=area,
+                                                                       T=t_max - t_amb), 3),
+                       fan_failed_allowed_loss_w=round(p_off, 3),
+                       fan_failed_current_a=round(eq('eq-axf-loss-limited-current', manager, P=p_off, m=m, R=Rhot), 4),
+                       fan_failed=net_off, sources=TH.sources(P['thermal_path']),
+                       guard='fan is a wear part: a winding temperature sensor must cut the current to the '
+                             'fan-failed rating (D-mrg-16)')
+        basis['cooling'] = 'thermal network (mrg-3t): %s' % net['h_basis']
     Irated = eq('eq-axf-loss-limited-current', manager, P=Pallow, m=m, R=Rhot)
+    if thermal:
+        checks['thermal'] = thermal
     if m == 2:
         Thold = eq('eq-axf-holding-torque-2ph', manager, k=k, I=Irated)
         hold_cond = 'both phases at rated DC current'
