@@ -1,0 +1,91 @@
+{
+ "schema": "polari-app/1",
+ "id": "model_regimes",
+ "package": "model_regimes",
+ "title": "Physics model regimes",
+ "description": "Which physics model a design needs (arc mrg): PhysicsModelApplicability rows give each model its regime number (an EquationDefinition), bands, log-smoothstep activation, escalation level and successor (or named gap); model-regime-check evaluates them against stated values. Applicability, contribution and sensitivity are kept separate; activation selects models and never blends them (D-mrg-7..14).",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "simulation"
+  ],
+  "tags": [
+   "physics",
+   "model-selection",
+   "regimes",
+   "validity",
+   "skin-effect",
+   "saturation",
+   "eddy-currents"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/regime/PhysicsModelApplicability",
+   "objects/regime/_shared"
+  ],
+  "basis": [
+   "model_regimes_basis"
+  ],
+  "seed": [
+   "model_regimes_seed"
+  ],
+  "selftests": [
+   "model_regimes_selftest"
+  ],
+  "custom": [
+   "custom/regime_equations",
+   "custom/regime_check"
+  ]
+ },
+ "classes": [
+  "PhysicsModelApplicability"
+ ],
+ "imports": [
+  [
+   "model_regimes.model_regimes_basis",
+   [
+    "PhysicsModelApplicability",
+    "MODEL_REGIMES_CLASSES"
+   ]
+  ],
+  [
+   "model_regimes.model_regimes_seed",
+   [
+    "MODEL_REGIMES_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "model_regimes.model_regimes_seed:MODEL_REGIMES_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "model_regimes_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

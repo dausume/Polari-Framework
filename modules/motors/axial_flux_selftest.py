@@ -184,6 +184,27 @@ def main():
     check('the SRM test plan swaps back-EMF for aligned / unaligned inductance (%s)' % slugs,
           any('inductance-aligned' in n for n in slugs) and not any('back-emf' in n for n in slugs))
 
+    # 2e. arc mrg: the cards against the physics-model registry
+    from motors.custom.axf_regimes import axf_regime_check
+    rv = {x['model']: x for x in axf_regime_check(m, design='axf-v1909-n50-2ph')['results']}
+    check('v1909 at %s: 0.2 mm wire is skin- and proximity-negligible (%.4f, %.4f)' % (
+        '67 Hz', rv['conductor.skin_effect.round_wire']['pi'], rv['conductor.proximity.round_wire']['pi']),
+          rv['conductor.skin_effect.round_wire']['decision'] == 'baseline sufficient'
+          and rv['conductor.proximity.round_wire']['decision'] == 'baseline sufficient')
+    check('v1909: back-iron saturation is flagged and the saturating FEM (axf-3) is already applied',
+          rv['magnetic.nonlinear_bh']['decision'] == 'successor applied')
+    check('v1909: the rotor back iron sees no alternating flux in its frame (D-mrg-14)',
+          rv['magnetic.core_eddy_diffusion']['decision'] == 'baseline sufficient')
+    check('winding position stays not evaluated until the manufacturing level supplies its limit (mrg-2)',
+          rv['manufacturing.winding_position']['decision'] == 'not evaluated')
+    rs = {x['model']: x for x in axf_regime_check(m, design='axf-srm-6s4r-steel')['results']}
+    check('SRM: eddy diffusion sits exactly at its edge (Pi %.3f) where the card curve ends' % (
+        rs['magnetic.core_eddy_diffusion']['pi']), abs(rs['magnetic.core_eddy_diffusion']['pi'] - 1) < 0.01
+          and rs['magnetic.core_eddy_diffusion']['decision'] == 'successor applied')
+    check('SRM: the core is a real share of the reluctance (Pi %.3f, gap weight %.0f %%)' % (
+        rs['magnetic.finite_core_permeability']['pi'], 100 / (1 + rs['magnetic.finite_core_permeability']['pi'])),
+          0.05 < rs['magnetic.finite_core_permeability']['pi'] < 0.3)
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))

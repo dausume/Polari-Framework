@@ -197,6 +197,14 @@ _ANALYSES += (
      'saturating planar FEM, stroke-mean torque from the co-energy loop, rated current from cooling, base speed and '
      'single-pulse fall-off. Records that it gives no shorted-winding braking and no unpowered holding.'),
 )
+_ANALYSES += (
+    ('motors-axf-regime-check', 'motors.custom.axf_regimes:axf_regime_check',
+     {'design': 'an axial-flux MotorDesignDefinition, PM or SRM (default axf-v1909-n50-2ph)'},
+     'Checks a model card against the physics-model registry (arc mrg): skin and proximity effect, core '
+     'permeability, saturation, eddy diffusion, hot resistance, coil Biot number, fringing, winding tolerance; each '
+     'with its regime number, band, activation and whether the card already applies the successor, needs it, or '
+     'leaves a named gap.'),
+)
 SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
 for _name, _fn, _params, _desc in _ANALYSES:
     SEED_AXF_ANALYSES.append(dict(name=_name, domain='motors', callable_ref=_fn if ':' in _fn else 'motors.custom.axial_flux:' + _fn,
