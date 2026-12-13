@@ -45,6 +45,8 @@
    "objects/axis/MechCandidateMatch",
    "objects/axis/MechLockKind",
    "objects/axis/MechLockDesign",
+   "objects/axis/MechLiftRoute",
+   "objects/axis/MechRouteFit",
    "objects/axis/_shared"
   ],
   "basis": [
@@ -60,7 +62,8 @@
    "custom/axis_equations",
    "custom/axis_derive",
    "custom/axis_match",
-   "custom/lock_check"
+   "custom/lock_check",
+   "custom/route_plan"
   ],
   "page": [
    "mech_axis_specs_page"
@@ -72,7 +75,9 @@
   "MechConceptElement",
   "MechCandidateMatch",
   "MechLockKind",
-  "MechLockDesign"
+  "MechLockDesign",
+  "MechLiftRoute",
+  "MechRouteFit"
  ],
  "imports": [
   [
@@ -84,6 +89,8 @@
     "MechCandidateMatch",
     "MechLockKind",
     "MechLockDesign",
+    "MechLiftRoute",
+    "MechRouteFit",
     "MECH_AXIS_SPECS_CLASSES"
    ]
   ],

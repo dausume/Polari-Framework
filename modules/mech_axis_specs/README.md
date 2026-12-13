@@ -72,6 +72,36 @@ Example locks for the 25 kg lift (hold 245 N):
 | TR8x8 lead screw | **fails** to self-lock (1.25) | |
 | TR8x2 lead screw | self-locks dry (5.0) | thread strength still owed |
 
+## Lift routes per scenario (mas-6 / mas-10)
+
+Dustin 2026-12-12: "devise multiple routes so we can leverage them appropriately per scenario they are suited to".
+
+**`MechLiftRoute`** is one complete strategy: lift, hold, normal lowering (powered or speed-controlled, D-mas-13),
+passive speed limiter (D-mas-14) and catch absorber (D-mas-15), with a suited envelope (D-mas-16, a judgement). The
+seeded routes are:
+- screw jack;
+- 2:1 belt with a counterweight, pin lock and shorted-winding brake;
+- 4:1 block and tackle on a self-locking worm winch;
+- scissor platform driven by a screw;
+- lever / cam short lift;
+- 1:1 belt with an eddy brake and pawl;
+- hydraulic (deferred).
+
+**`mas-route-plan`** (spec, continuous shaft power) writes one **`MechRouteFit`** per route and ranks the suited ones
+by the least power that meets the duty. It derives:
+- chain efficiency: screws and worms from their thread and dry pair friction; sheave passes q^n;
+- work and time up and down: a counterweight cancels the shared weight, and a self-locking screw must be driven down;
+- stroke time against the duty budget, and the power the duty needs;
+- holding with no power;
+- limiter damping and catch energy at the limited speed.
+
+| Scenario | 10 W | 40 W |
+|---|---|---|
+| fast picker 3 kg, 20/min | belt + counterweight, belt + eddy | same |
+| bin lift 25 kg, 6/min | none (~11 W needed) | belt 2:1 + counterweight |
+| crate store 80 kg to 2 m | none | 4:1 tackle on a worm |
+| shelf unit 300 kg, 30 mm | lever jack, scissor, tackle (~0.5 W) | same |
+
 ## Next (plan)
 
 - **mas-2:** our own capacity math, so more candidates can reach derived-ok:

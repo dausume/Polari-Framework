@@ -153,6 +153,39 @@ SEED_AXIS_EQUATIONS = [
      'latex': r'm \cdot g \cdot d',
      'symbols': {'m': 'moving mass, kg', 'g': 'gravity, m/s^2', 'd': 'free drop before engagement, m'},
      'returns': 'E, J', 'basis': 'potential energy'},
+    # ---- lift routes (mas-6 / mas-10) ---------------------------------------------------------------------------
+    {'name': 'eq-mech-lift-energy',
+     'description': 'Work to raise a net weight through a height: E = m g h.',
+     'latex': r'm \cdot g \cdot h', 'symbols': {'m': 'net lifted mass, kg', 'g': 'gravity, m/s^2', 'h': 'height, m'},
+     'returns': 'E, J', 'basis': 'potential energy'},
+    {'name': 'eq-mech-lift-time-power',
+     'description': 'Time to deliver a work E through an efficiency eta from a shaft power P: t = E / (eta P). Force '
+                    'is bought with time (D-mas-8).',
+     'latex': r'\frac{E}{\eta \cdot P}', 'symbols': {'E': 'work at the load, J', 'eta': 'chain efficiency',
+                                                     'P': 'continuous shaft power, W'},
+     'returns': 't, s', 'basis': 'energy balance'},
+    {'name': 'eq-mech-screw-lowering-work-ratio',
+     'description': 'Work a motor must put in to drive a self-locking screw DOWN, per unit of load work released: '
+                    '(mu\' - t) / (t (1 + mu\' t)), t = tan(lead angle). Positive only when the screw self-locks.',
+     'latex': r'\frac{\mu - t}{t \cdot (1 + \mu \cdot t)}',
+     'symbols': {'mu': "effective flank friction mu'", 't': 'tan(lead angle)'},
+     'returns': 'ratio, dimensionless', 'basis': 'power-screw lowering torque T = W d_m / 2 (mu\' - t) / (1 + mu\' t)'},
+    {'name': 'eq-mech-tackle-efficiency',
+     'description': 'Efficiency of a rope or belt passing n sheaves, each passing at efficiency q: q^n.',
+     'latex': r'q^{n}', 'symbols': {'q': 'efficiency per sheave pass', 'n': 'sheave passes'},
+     'returns': 'eta, dimensionless', 'basis': 'losses compound per pass'},
+    {'name': 'eq-mech-limiter-damping',
+     'description': 'Damping a speed limiter needs so a net weight descends no faster than v: c = m g / v.',
+     'latex': r'\frac{m \cdot g}{v}', 'symbols': {'m': 'net falling mass, kg', 'g': 'gravity, m/s^2',
+                                                   'v': 'speed limit, m/s'},
+     'returns': 'c, N s/m', 'basis': 'terminal speed of a viscous (speed-proportional) brake: c v = m g'},
+    {'name': 'eq-mech-catch-energy-limited',
+     'description': 'Energy a lock and its absorber take when catching a load already limited to speed v, over the '
+                    'absorber stroke s: E = m v^2 / 2 + m g s.',
+     'latex': r'\frac{m \cdot v^{2}}{2} + m \cdot g \cdot s',
+     'symbols': {'m': 'falling mass, kg', 'v': 'limited speed, m/s', 'g': 'gravity, m/s^2',
+                 's': 'absorber stroke, m'},
+     'returns': 'E, J', 'basis': 'kinetic + potential energy over the stroke'},
 ]
 
 _BY_NAME = {e['name']: e for e in SEED_AXIS_EQUATIONS}

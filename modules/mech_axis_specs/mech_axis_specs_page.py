@@ -25,6 +25,9 @@ _F0 = _form('mas-run-derive', [('concept', 'Concept (e.g. mas-concept-tool-head-
             'Element envelopes written; see the elements table.')
 _F1 = _form('mas-run-match', [('concept', 'Concept (e.g. mas-concept-bin-lift-rods)')], 'Match candidates',
             'Candidate matches written; see the matches table.')
+_F3 = _form('mas-run-route-plan', [('spec', 'Spec (e.g. mas-spec-bin-lift-25)'),
+                                   ('shaft_power_W', 'Continuous shaft power, W')],
+            'Plan lift routes', 'Route fits written and ranked; see the route fits table.')
 _F2 = _form('mas-run-lock-check', [('lock', 'Lock (e.g. mas-lock-bin25-steel-pins)')], 'Check the lock',
             'status and result_json written on the lock row.')
 
@@ -68,7 +71,17 @@ SEED_MAS_PAGE_DISPLAYS = [_page(
                      columns='name,display_name,kind_ref,spec_ref,material_ref,seat_material_ref,spring_engaged,'
                              'safety_factor,status,result_json',
                      description='One concrete lock per row; status and result_json are written by mas-lock-check.'),
-              _component('mas-form-2', 1, 3, 'Check a lock', 'door-form', _F2)], min_height=300)],
+              _component('mas-form-2', 1, 3, 'Check a lock', 'door-form', _F2)], min_height=300),
+     _row(7, [_table('mas-routes', 0, 12, 'Lift routes', 'MechLiftRoute',
+                     columns='name,display_name,components_json,suited_json,strengths_json,weaknesses_json,'
+                             'wear_items_json,state',
+                     description='Each route = lift + hold + normal lowering + passive speed limiter + catch '
+                                 '(D-mas-13..16). Pick by scenario with mas-route-plan.')], min_height=260),
+     _row(8, [_table('mas-route-fits', 0, 9, 'Route fits per spec', 'MechRouteFit',
+                     columns='name,spec_ref,route_ref,shaft_power_W,verdict,rank,numbers_json,reasons_json,'
+                             'gaps_json',
+                     description='rank 1 = the suited route that needs the least shaft power for the duty.'),
+              _component('mas-form-3', 1, 3, 'Plan lift routes', 'door-form', _F3)], min_height=320)],
     title='Mechanical Axis Specs')]
 
 for _display in SEED_MAS_PAGE_DISPLAYS:

@@ -110,6 +110,96 @@ SEED_MAS_LOCKS = [dict(zip(_L, (n, dn, k, 'mas-spec-bin-lift-25', _j(g), m, sm, 
      'steel_carbon', 'brass_lead_free', False, 'example: a slow lead self-locks (dry)'),
 ]]
 
+def _spec(name, dn, what, m, travel, speed, accel, spm, notes):
+    return dict(name=name, display_name=dn, what_moves=what, mass_kg_json=_j({'min': m[0], 'max': m[1]}),
+                process_force_N_json=_j({'min': 0, 'max': 0}), normal_force_N_json=_j({'min': 0, 'max': 0}),
+                guide_friction_json=_j({}), incline_deg=90.0, com_offset_mm_json=_j({}), travel_mm=travel,
+                speed_max_mm_s=speed, accel_max_m_s2=accel, duty_json=_j({'strokes_per_min': spm,
+                                                                          'hours_per_day': 24}),
+                life_h=168.0, is_prior=True, provenance_id='mas-6', notes=notes)
+
+
+SEED_MAS_SPECS += [
+    _spec('mas-spec-fast-picker', 'Fast light picker, vertical', 'a gripper picking small parts, 0.2 - 3 kg',
+          (0.2, 3.0), 400.0, 300.0, 3.0, 20, 'scenario: light, fast, many cycles'),
+    _spec('mas-spec-tall-crate-store', 'Tall crate store, vertical', 'a crate of stock up to 80 kg to a 2 m shelf',
+          (5.0, 80.0), 2000.0, 50.0, 0.2, 4 / 60.0, 'scenario: heavy-ish, tall, a few lifts an hour'),
+    _spec('mas-spec-shelf-unit-lift', 'Shelf unit short lift, vertical',
+          'a loaded shelf unit up to 300 kg, lifted 30 mm off the floor to roll it (pallet-jack style)',
+          (40.0, 300.0), 30.0, 5.0, 0.05, 2 / 60.0, 'scenario: very heavy, very short lift, rare'),
+]
+
+_SCREW = {'kind': 'screw', 'lead_mm': 2, 'mean_d_mm': 7, 'flank_half_angle_deg': 15, 'screw': 'steel_carbon',
+          'nut': 'brass_lead_free'}
+_WORM = {'kind': 'screw', 'lead_mm': 3.1416, 'mean_d_mm': 10, 'flank_half_angle_deg': 20, 'screw': 'steel_carbon',
+         'nut': 'brass_lead_free', 'note': 'module 1, single start, 10 mm pitch diameter worm on a bronze-like wheel'}
+_KNOB = 'plan-knob, not derived yet'
+_R = ('name', 'display_name', 'components_json', 'drive_json', 'suited_json', 'strengths_json', 'weaknesses_json',
+      'wear_items_json', 'state', 'notes')
+SEED_MAS_ROUTES = [dict(zip(_R, (n, dn, _j(c), _j(d), _j(su), _j(st), _j(wk), _j(we), state, nt)), is_prior=True,
+                        provenance_id='mas-6', _converge=_R[1:]) for n, dn, c, d, su, st, wk, we, state, nt in [
+    ('mas-route-screw-jack', 'Screw jack (slow-lead lead screw), powered both ways',
+     dict(lift='TR8x2 lead screw', hold='the screw itself (self-locking)', lower='powered descent', limiter='the '
+          'screw (cannot run away)', absorber='none needed; a secondary pin lock guards nut failure'),
+     dict(efficiency=[_SCREW], holds_unpowered='self-locking-screw', lowering='powered'),
+     dict(mass_kg_max=100, height_mm_max=600, strokes_per_hour_max=60),
+     ['holds with no power', 'cannot drop', 'precise position', 'fewest parts'],
+     ['slow and inefficient (most power becomes heat)', 'long screws whip', 'nut wears'],
+     ['nut', 'screw flanks'], 'ready', ''),
+    ('mas-route-belt-counterweight', 'Belt 2:1 with a counterweight, pin lock, shorted-winding limiter',
+     dict(lift='belt over a moving pulley (2:1) plus a counterweight on its own cord', hold='mas-lock-pin-index',
+          lower='motor-controlled; shorted-winding brake if power fails', limiter='shorted-winding motor brake',
+          absorber='elastomer bumper under the pin'),
+     dict(efficiency=[{'kind': 'sheaves', 'passes': 3, 'q': 0.95, 'basis': _KNOB}], counterweight=True,
+          lowering='limiter', limiter_speed_mm_s=50, absorber_stroke_mm=5, lock_pitch_mm=20),
+     dict(mass_kg_max=50, height_mm_max=2500, strokes_per_hour_max=1200),
+     ['fast', 'efficient', 'long travel', 'motor only lifts the imbalance'],
+     ['needs a lock and a limiter', 'counterweight doubles the moving mass', 'belt capacity unproven'],
+     ['belt', 'pulley bearings', 'bumper (per catch)'], 'ready', ''),
+    ('mas-route-tackle-worm', 'Block and tackle 4:1 on a self-locking worm winch, drum pawl',
+     dict(lift='4-fall rope tackle wound by a worm-driven drum', hold='the worm (self-locking) + drum pawl',
+          lower='powered descent through the worm', limiter='the worm', absorber='none needed for the worm; pawl '
+          'catches a rope-drum slip'),
+     dict(efficiency=[_WORM, {'kind': 'sheaves', 'passes': 4, 'q': 0.95, 'basis': _KNOB}],
+          holds_unpowered='self-locking-screw', lowering='powered'),
+     dict(mass_kg_max=500, height_mm_max=5000, strokes_per_hour_max=12),
+     ['very heavy and very tall', 'holds with no power', 'rope is cheap to replace'],
+     ['slow', 'rope stretch and wear', 'needs headroom for the blocks'],
+     ['rope', 'sheave bearings', 'worm wheel'], 'ready', ''),
+    ('mas-route-scissor-screw', 'Scissor platform driven by a lead screw',
+     dict(lift='single-stage scissor, 300 mm arms, 10-50 deg, pushed by a TR8x2 screw', hold='the screw',
+          lower='powered descent', limiter='the screw', absorber='none needed'),
+     dict(efficiency=[_SCREW, {'kind': 'factor', 'value': 0.9, 'basis': _KNOB + ' (scissor pivots)'}],
+          holds_unpowered='self-locking-screw', lowering='powered'),
+     dict(mass_kg_max=500, height_mm_min=20, height_mm_max=178, strokes_per_hour_max=30),
+     ['heavy platforms', 'compact when lowered', 'holds with no power'],
+     ['short travel', 'screw force peaks when closed (scissor geometry check owed)'],
+     ['nut', 'pivot bushings'], 'ready', 'height 178 mm = 300 (sin 50 - sin 10)'),
+    ('mas-route-lever-jack', 'Lever or cam short lift, pinned (pallet-jack style)',
+     dict(lift='10:1 lever pushed by a TR8x2 screw', hold='the screw, then pins drop in',
+          lower='powered descent', limiter='the screw', absorber='none needed'),
+     dict(efficiency=[_SCREW, {'kind': 'factor', 'value': 0.9, 'basis': _KNOB + ' (lever pivots)'}],
+          holds_unpowered='self-locking-screw', lowering='powered'),
+     dict(mass_kg_max=1000, height_mm_max=40, strokes_per_hour_max=6),
+     ['very heavy', 'tiny energy (short lift)', 'then roll it on cheap wheels'],
+     ['only a few cm of lift'], ['nut', 'pivots'], 'ready', ''),
+    ('mas-route-belt-eddy', 'Belt 1:1 with an eddy-current limiter and pawl',
+     dict(lift='belt, drive pulley and idler', hold='mas-lock-pawl-ratchet',
+          lower='motor-controlled; eddy brake (one-way clutch) always limits the descent',
+          limiter='permanent-magnet eddy disc', absorber='spring pawl'),
+     dict(efficiency=[{'kind': 'sheaves', 'passes': 2, 'q': 0.95, 'basis': _KNOB}], lowering='limiter',
+          limiter_speed_mm_s=300, limiter_always_on=True, absorber_stroke_mm=3, lock_pitch_mm=6),
+     dict(mass_kg_max=10, height_mm_max=2500, strokes_per_hour_max=3600),
+     ['fastest', 'no-wear limiter for very many cycles', 'simple'],
+     ['light loads only without a counterweight', 'eddy brake design owed'],
+     ['belt', 'pulley bearings', 'pawl'], 'ready', ''),
+    ('mas-route-hydraulic', 'Hydraulic cylinder, lowered through a restrictor',
+     dict(lift='pump + single-acting cylinder', hold='check valve + pin lock', lower='pressure-compensated restrictor',
+          limiter='hose-burst valve', absorber='none (fluid)'),
+     dict(), dict(), ['very high force in a small space'], ['seals and cylinders have no open design held yet'],
+     ['seals', 'fluid'], 'deferred', 'deferred until open seal and cylinder designs are held'),
+]]
+
 _A = [
     ('mas-derive', 'axis_derive:derive', {"concept": "MechAxisConcept name, e.g. mas-concept-tool-head-x-rail"},
      'Derive the load envelope of every element of an axis concept (belt, drive pulley, idler, guide) from its '
@@ -121,6 +211,11 @@ _A = [
      'Check a lock against the load its spec asks it to hold: strength from material yield through equation rows, '
      'fail-safe engagement, the week-long hold, and the drop a fail-safe catch must absorb; writes status and '
      'result_json on the lock row.'),
+    ('mas-route-plan', 'route_plan:route_plan', {"spec": "MechMotionSpec name", "shaft_power_W": "continuous shaft "
+                                                 "power the drive can deliver, W"},
+     'Check every lift route (lift, hold, lower, limiter, catch) against a spec at a shaft power: efficiency, work '
+     'and time up and down against the duty, the power the duty needs, holding with no power, the limiter damping '
+     'and catch energy; writes MechRouteFit rows and ranks the suited routes.'),
 ]
 
 SEED_MAS_ANALYSES = [dict(name=n, domain='mech_axis_specs', callable_ref='mech_axis_specs.custom.' + fn,
@@ -156,13 +251,14 @@ def _pairs():
     from polariApiServer.equationDefinition import EquationDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from mech_axis_specs.mech_axis_specs_basis import MechAxisConcept, MechLockDesign, MechLockKind, MechMotionSpec
+    from mech_axis_specs.mech_axis_specs_basis import MechAxisConcept, MechLiftRoute, MechLockDesign, MechLockKind, MechMotionSpec
     from mech_axis_specs.mech_axis_specs_page import SEED_MAS_PAGE_DISPLAYS
     return [('EquationDefinition', EquationDefinition, SEED_AXIS_EQUATION_ROWS),
             ('MechMotionSpec', MechMotionSpec, SEED_MAS_SPECS),
             ('MechAxisConcept', MechAxisConcept, SEED_MAS_CONCEPTS),
             ('MechLockKind', MechLockKind, SEED_MAS_LOCK_KINDS),
             ('MechLockDesign', MechLockDesign, SEED_MAS_LOCKS),
+            ('MechLiftRoute', MechLiftRoute, SEED_MAS_ROUTES),
             ('AnalysisDefinition', AnalysisDefinition, SEED_MAS_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_MAS_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_MAS_PAGE_DISPLAYS)]

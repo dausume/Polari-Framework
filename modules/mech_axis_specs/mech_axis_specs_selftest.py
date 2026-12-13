@@ -162,14 +162,55 @@ check('the result is written on the lock row', pins.status == 'fails' or json.lo
 check('kinds whose math is owed (hook, brake, wedge) say so', run('mas-lock-check', lock='mas-lock-bin25-steel-pins')
       and [k.derivation for k in M.objectTables['MechLockKind'].values()].count('owed') == 3)
 
+print('\n== 6. lift routes per scenario (mas-6 / mas-10) ==')
+
+
+def plan(spec, watts):
+    return run('mas-route-plan', spec=spec, shaft_power_W=str(watts))
+
+
+def short(r):
+    return [x.replace('mas-route-', '') for x in r['ranking']]
+
+
+check('fast light picker (3 kg, 20 strokes/min): only the belt routes are suited',
+      set(short(plan('mas-spec-fast-picker', 10))) == {'belt-counterweight', 'belt-eddy'})
+b10, b40 = plan('mas-spec-bin-lift-25', 10), plan('mas-spec-bin-lift-25', 40)
+cw = b40['routes']['mas-route-belt-counterweight']['numbers']
+check('25 kg bin lift at 6 strokes/min: nothing fits on 10 W; on 40 W the counterweighted belt does '
+      '(13 kg counterweight, needs ~11 W)', short(b10) == [] and short(b40) == ['belt-counterweight']
+      and cw['counterweight_kg'] == 13.0 and cw['shaft_power_needed_W'] == 10.98)
+check('the counterweighted belt is held by a pin, lowered by the motor, and a power failure is limited to 50 mm/s '
+      'by the shorted windings: catch 0.603 J (12 kg net) instead of 2.354 J free-dropping one 20 mm pitch',
+      cw['holds_unpowered'] is False and cw['catch_energy_J'] == 0.603 and cw['free_drop_energy_J_unlimited'] == 2.354
+      and cw['limiter_damping_N_s_per_m'] == 2353.6)
+sj = b40['routes']['mas-route-screw-jack']
+check('the screw jack holds by itself (TR8x2 self-lock margin 5.01) but its dry efficiency 0.16 needs ~99 W for '
+      'the bin duty, and the duty is above its 60 strokes/h', sj['numbers']['self_lock_margin'] == 5.009
+      and sj['numbers']['chain_efficiency'] == 0.1595 and sj['verdict'] == 'not-suited'
+      and any('99.2' in x for x in sj['reasons']))
+check('tall crate store (80 kg to 2 m): the worm-wound 4:1 tackle on 40 W, nothing on 10 W',
+      short(plan('mas-spec-tall-crate-store', 40)) == ['tackle-worm']
+      and short(plan('mas-spec-tall-crate-store', 10)) == [])
+sh = plan('mas-spec-shelf-unit-lift', 10)
+check('300 kg shelf unit lifted 30 mm: lever jack, scissor and tackle all fit on ~0.5 W; belts are out (mass)',
+      set(short(sh)) == {'lever-jack', 'scissor-screw', 'tackle-worm'}
+      and sh['routes']['mas-route-lever-jack']['numbers']['shaft_power_needed_W'] == 0.53)
+check('hydraulics are listed but deferred (no open seal / cylinder design held)',
+      sh['routes']['mas-route-hydraulic']['verdict'] == 'deferred')
+check('route fits are written as rows with their rank',
+      M.objectTables['MechRouteFit']['mas-fit-mas-spec-bin-lift-25-mas-route-belt-counterweight']['rank'] == 1)
+check('a missing shaft power is refused (it must come from the drive\'s continuous rating)',
+      run('mas-route-plan', spec='mas-spec-bin-lift-25')['status'] == 400)
+
 print('\n== the module ==')
 here = os.path.dirname(os.path.abspath(__file__))
 src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) for f in fs if f.endswith('.py') and not f.endswith('_selftest.py'))
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('three analyses with run solutions and a page',
-      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check'} and len(S.SEED_MAS_SOLUTIONS) == 3
+check('four analyses with run solutions and a page',
+      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan'} and len(S.SEED_MAS_SOLUTIONS) == 4
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))

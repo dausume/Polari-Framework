@@ -9,6 +9,8 @@ from mech_axis_specs.objects.axis.MechConceptElement import MechConceptElement  
 from mech_axis_specs.objects.axis.MechCandidateMatch import MechCandidateMatch  # noqa: F401
 from mech_axis_specs.objects.axis.MechLockKind import MechLockKind  # noqa: F401
 from mech_axis_specs.objects.axis.MechLockDesign import MechLockDesign  # noqa: F401
+from mech_axis_specs.objects.axis.MechLiftRoute import MechLiftRoute  # noqa: F401
+from mech_axis_specs.objects.axis.MechRouteFit import MechRouteFit  # noqa: F401
 
 MECH_AXIS_SPECS_CLASSES = [MechMotionSpec, MechAxisConcept, MechConceptElement, MechCandidateMatch, MechLockKind,
-                           MechLockDesign]
+                           MechLockDesign, MechLiftRoute, MechRouteFit]

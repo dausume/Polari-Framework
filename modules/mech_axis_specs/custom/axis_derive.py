@@ -68,8 +68,9 @@ def _rng(text, label, gaps, zero_ok=True):
 
 
 def _cls(name):
-    from mech_axis_specs.mech_axis_specs_basis import MechConceptElement, MechCandidateMatch
-    return {'MechConceptElement': MechConceptElement, 'MechCandidateMatch': MechCandidateMatch}[name]
+    from mech_axis_specs.mech_axis_specs_basis import MechCandidateMatch, MechConceptElement, MechRouteFit
+    return {'MechConceptElement': MechConceptElement, 'MechCandidateMatch': MechCandidateMatch,
+            'MechRouteFit': MechRouteFit}[name]
 
 
 def put(manager, cls_name, fields, written):
