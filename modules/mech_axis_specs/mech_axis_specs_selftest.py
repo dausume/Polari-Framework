@@ -138,9 +138,14 @@ check('two 6 mm steel pins, double shear: 2 x 2 x 28.27 mm^2 x 370 / sqrt(3) = 2
 check('metal pins hold a week (ductile, below yield / SF); the textbook-prior yields are named with a coupon test',
       c1['one-week continuous hold (creep)']['status'] == 'derived-ok' and L1['proof_test']['coupon']
       and any('textbook-prior' in g for g in L1['gaps']))
-check('a spring-engaged pin may have to catch the load: 25 kg dropping one 20 mm hole pitch = 4.903 J, unknown '
-      'until its drop test', c1['catch a falling load (fail-safe engagement)']['drop_energy_J'] == 4.903
-      and L1['status'] == 'unknown' and L1['proof_test']['drop']['repeats'] == 10)
+cc = c1['catch a falling load (fail-safe engagement)']
+check('a spring-engaged pin may have to catch the load: a free 20 mm drop is 4.903 J, but behind the 50 mm/s limiter '
+      'it arrives with 0.031 J; onto a 200 N/mm bumper the peak is 245 + sqrt(245^2 + 2 x 200 000 x 0.031) = 515 N, '
+      'margin 32 on the seat bearing (mas-7b); the drop test proves it',
+      cc['free_drop_energy_J'] == 4.903 and cc['contact_energy_J'] == 0.031 and cc['peak_force_N'] == 514.622
+      and cc['margin'] == 32.179 and cc['status'] == 'derived-ok' and L1['proof_test']['drop']['repeats'] == 10)
+check('with the catch derived the pins are derived-ok overall; the textbook-prior yields still add a coupon test',
+      L1['status'] == 'derived-ok' and L1['proof_test']['coupon'])
 L2 = run('mas-lock-check', lock='mas-lock-bin25-pla-pawl')
 c2 = {c['check']: c for c in L2['checks']}
 check('printed PLA ratchet tooth: 60 x 10 x 4^2 / (6 x 3) = 533 N, margin 2.18 clears 2; but PLA creeps, so the '
@@ -153,14 +158,37 @@ check('TR8x8 (8 mm lead) in brass does NOT self-lock: 0.44 / cos 15 / (8 / (pi 7
 check('TR8x2 (2 mm lead) self-locks dry with margin 5.0, flagged: lubricated friction is lower',
       L4['checks'][0]['status'] == 'derived-ok' and L4['checks'][0]['margin'] == 5.009
       and any('lubricant' in g for g in L4['gaps']))
+c4 = {c['check'][:16]: c for c in L4['checks']}
+check('TR8x2 nut thread strip: pi 8 x 10 x 0.5 x 300 / sqrt 3 = 21 766 N (brass nut, margin 89); screw minor 5.5 mm: '
+      '18 455 N (mas-7b)', c4['nut thread strip']['capacity_N'] == 21765.592
+      and c4['screw thread str']['capacity_N'] == 18455.409 and L4['status'] == 'derived-ok')
 pins = M.objectTables['MechLockDesign']['mas-lock-bin25-steel-pins']
 pins.spring_engaged = False
 check('a form lock that is not spring-engaged fails (D-mas-10)',
       run('mas-lock-check', lock='mas-lock-bin25-steel-pins')['status'] == 'fails')
 pins.spring_engaged = True
 check('the result is written on the lock row', pins.status == 'fails' or json.loads(pins.result_json)['kind'])
-check('kinds whose math is owed (hook, brake, wedge) say so', run('mas-lock-check', lock='mas-lock-bin25-steel-pins')
-      and [k.derivation for k in M.objectTables['MechLockKind'].values()].count('owed') == 3)
+check('every lock kind is derived now (mas-7b)',
+      [k.derivation for k in M.objectTables['MechLockKind'].values()].count('derived') == 6)
+H = run('mas-lock-check', lock='mas-lock-bin25-steel-hook')
+ch = {c['check'][:10]: c for c in H['checks']}
+check('steel hook 6 x 5 mm, inner radius 6: r_n = 6 / ln(12/6) = 8.656 mm; inner-fibre yield at 882 N (curved '
+      'bending, not the 11 100 N of straight tension): static margin 3.6',
+      ch['hook inner']['neutral_radius_mm'] == 8.656 and ch['hook inner']['capacity_N'] == 881.801
+      and ch['hook inner']['margin'] == 3.597)
+check('... but its catch peak 515 N leaves margin 1.71 < 2: the hook FAILS the catch and needs a deeper section',
+      ch['catch a fa']['margin'] == 1.713 and H['status'] == 'fails')
+B = run('mas-lock-check', lock='mas-lock-bin25-plywood-brake')
+cb = {c['check'][:10]: c for c in B['checks']}
+check('plywood-lined spring brake: 2 x 0.35 x 200 N x 30 / 6.366 = 660 N at the belt, margin 2.69; lining wear '
+      'and plywood compression set are unknown', cb['brake hold']['capacity_N'] == 659.755
+      and cb['brake hold']['margin'] == 2.691 and B['status'] == 'unknown'
+      and cb['one-week c']['status'] == 'unknown')
+W = run('mas-lock-check', lock='mas-lock-bin25-steel-wedge')
+cw_ = {c['check'][:10]: c for c in W['checks']}
+check('steel wedge grip at 5 degrees: 0.57 / tan 5 = 6.5 self-tightening; crush 2 x 0.57 x 370 x 20 = 8 436 N; '
+      'release force flagged for test', cw_['self-tight']['margin'] == 6.515
+      and cw_['contact cr']['capacity_N'] == 8436.0 and any('jam' in g for g in W['gaps']))
 
 print('\n== 6. lift routes per scenario (mas-6 / mas-10) ==')
 

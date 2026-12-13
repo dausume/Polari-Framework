@@ -153,6 +153,55 @@ SEED_AXIS_EQUATIONS = [
      'latex': r'm \cdot g \cdot d',
      'symbols': {'m': 'moving mass, kg', 'g': 'gravity, m/s^2', 'd': 'free drop before engagement, m'},
      'returns': 'E, J', 'basis': 'potential energy'},
+    # ---- lock kinds owed by mas-7 (mas-7b) -----------------------------------------------------------------------
+    {'name': 'eq-mech-curved-beam-neutral-radius-rect',
+     'description': 'Neutral-axis radius of a curved beam of rectangular section (radial depth h between the inner '
+                    'radius r and the outer radius R): r_n = h / ln(R / r).',
+     'latex': r'\frac{h}{\ln(\frac{R}{r})}', 'symbols': {'h': 'radial depth, mm', 'R': 'outer radius, mm',
+                                                         'r': 'inner radius, mm'},
+     'returns': 'r_n, mm', 'basis': 'Winkler-Bach curved-beam theory (Winkler 1858, public domain)'},
+    {'name': 'eq-mech-hook-capacity-curved-beam',
+     'description': 'Load a hook of area A carries before its inner fibre yields: the load acts through the centre '
+                    'of curvature, so M = F c; inner-fibre stress F/A + F c (r_n - r) / (A z r) with z = c - r_n. '
+                    'F = sigma A / (1 + c (r_n - r) / (z r)).',
+     'latex': r'\frac{\sigma \cdot A}{1 + \frac{c \cdot (q - r)}{z \cdot r}}',
+     'symbols': {'sigma': 'yield, MPa', 'A': 'section area, mm^2', 'c': 'centroid radius, mm',
+                 'q': 'neutral radius r_n, mm', 'r': 'inner radius, mm', 'z': 'eccentricity c - r_n, mm'},
+     'returns': 'F, N', 'basis': 'Winkler-Bach inner-fibre stress, tension + curved bending'},
+    {'name': 'eq-mech-brake-holding-force',
+     'description': 'Force a spring-applied friction brake holds at the load radius: n faces x mu x spring force x '
+                    'effective friction radius / load radius.',
+     'latex': r'\frac{n \cdot \mu \cdot F \cdot R}{r}',
+     'symbols': {'n': 'friction faces', 'mu': 'friction of the lining on the disc', 'F': 'spring clamp force, N',
+                 'R': 'effective friction radius, mm', 'r': 'radius the load acts at (pulley pitch radius), mm'},
+     'returns': 'F_hold, N', 'basis': 'Coulomb friction torque balance'},
+    {'name': 'eq-mech-wedge-self-lock-margin',
+     'description': 'A wedge or cam driven into its gap by the load self-tightens while tan(alpha) < mu: margin '
+                    'mu / tan(alpha).',
+     'latex': r'\frac{\mu}{\tan(\alpha)}', 'symbols': {'mu': 'friction on the gripped face',
+                                                       'alpha': 'wedge (or cam pressure) angle, rad'},
+     'returns': 'margin, dimensionless', 'basis': 'friction-angle condition for a self-locking wedge'},
+    {'name': 'eq-mech-friction-grip-crush-capacity',
+     'description': 'Load a self-tightening friction grip holds before the contact crushes: the grip needs N = F / '
+                    '(n mu), and N may reach sigma A on each face: F = n mu sigma A.',
+     'latex': r'n \cdot \mu \cdot \sigma \cdot A',
+     'symbols': {'n': 'gripping faces', 'mu': 'friction', 'sigma': 'yield of the softer face, MPa',
+                 'A': 'contact area per face, mm^2'},
+     'returns': 'F, N', 'basis': 'friction grip with mean contact pressure at yield'},
+    {'name': 'eq-mech-thread-strip-capacity',
+     'description': 'Axial load that strips a thread by shear over its engaged length: pi D L f tau (f = the '
+                    'thread\'s share of the length at the shear diameter).',
+     'latex': r'\pi \cdot D \cdot L \cdot f \cdot \tau',
+     'symbols': {'D': 'shear diameter (screw major for the nut, minor for the screw), mm', 'L': 'engaged length, mm',
+                 'f': 'thread width fraction at that diameter', 'tau': 'shear yield, MPa'},
+     'returns': 'F, N', 'basis': 'thread shear area pi D L f'},
+    {'name': 'eq-mech-catch-peak-force',
+     'description': 'Peak force on a lock that catches a weight w arriving with energy E onto a stiffness k: '
+                    'w + sqrt(w^2 + 2 k E).',
+     'latex': r'w + \sqrt{w^{2} + 2 \cdot k \cdot E}',
+     'symbols': {'w': 'falling weight, N', 'k': 'catch stiffness (lock + absorber in series), N/m',
+                 'E': 'energy at contact, J'},
+     'returns': 'F_peak, N', 'basis': 'energy balance 1/2 k x^2 = E + w x, F = k x'},
     # ---- lift routes (mas-6 / mas-10) ---------------------------------------------------------------------------
     {'name': 'eq-mech-lift-energy',
      'description': 'Work to raise a net weight through a height: E = m g h.',

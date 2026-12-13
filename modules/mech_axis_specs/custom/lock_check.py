@@ -11,8 +11,11 @@ Policy only (every formula is an equation row in axis_equations):
   taken as not creeping; any other material (polymers, wood, elastomers) is 'unknown' until creep data is held;
 - fail-safe (D-mas-10): a lock that does not hold by itself must be spring-engaged, else it fails;
 - a spring-engaged lock on an inclined axis may have to catch a falling load: the drop energy over its engagement
-  pitch is derived; the catch force needs the lock's stiffness, so the catch stays unknown until its drop test.
-Kinds whose derivation is owed (hook, brake, wedge / cam) return 'unknown' with the reason.
+  pitch is derived (or, behind a passive speed limiter, the energy at the limited speed, D-mas-14); with a catch
+  stiffness the peak catch force is derived and compared with the lock's weakest strength (mas-7b), and the drop
+  test proves it; without one the catch stays unknown.
+mas-7b adds the hook (Winkler-Bach curved beam), the spring-applied brake (n mu F R / r), the wedge / cam grip
+(self-tightening margin mu / tan(alpha), contact crush n mu sigma A) and the screw's nut thread shear.
 """
 import itertools
 import json
@@ -45,6 +48,18 @@ def _material(manager, ref, gaps):
         gaps.append('%s yield %g MPa is a %s value: confirm with a coupon test' % (ref, y, prov))
     fc, _p = _prop(manager, ref, 'fatigue_class')
     return y, str(fc or '').startswith('ductile'), prov
+
+
+def _pair_mu(manager, a, b, gaps):
+    """dry kinetic friction of material a on b, either way round"""
+    for x, y in ((a, b), (b, a)):
+        fj, _p = _prop(manager, x, 'friction_json')
+        pair = (fj or {}).get(y) if isinstance(fj, dict) else None
+        mu = _num((pair or {}).get('mu_kinetic'))
+        if mu is not None:
+            return mu, (pair or {}).get('basis', '')
+    gaps.append('no friction held for %s on %s' % (a, b))
+    return None, ''
 
 
 def _check(name, capacity, need, sf, basis):
@@ -149,11 +164,72 @@ def lock_check(manager, lock='', **_):
                                      '(%s)' % (pair or {}).get('basis', prov)))
             gaps.append('dry friction used: a lubricated thread has less, so test with the lubricant it will run '
                         'with; vibration lowers it further')
-        checks.append(dict(check='thread strength', status='unknown',
-                           why='nut thread shear is not derived yet (mas-7b)'))
+        nl, dmaj = _num(geo.get('nut_length_mm')), _num(geo.get('major_d_mm'))
+        dmin = _num(geo.get('minor_d_mm'))
+        f = _num(geo.get('thread_width_fraction'), 0.5)
+        taus = eq('eq-mech-shear-yield-von-mises', manager, sigma=ys) if ys else None
+        checks.append(_check('nut thread strip (shear at the screw major diameter)',
+                             eq('eq-mech-thread-strip-capacity', manager, D=dmaj, L=nl, f=f, tau=taus)
+                             if (nl and dmaj and taus) else None, need, sf,
+                             'eq-mech-thread-strip-capacity on the nut material; needs nut_length_mm, major_d_mm'))
+        checks.append(_check('screw thread strip (shear at the screw minor diameter)',
+                             eq('eq-mech-thread-strip-capacity', manager, D=dmin, L=nl, f=f, tau=tau)
+                             if (nl and dmin and tau) else None, need, sf,
+                             'eq-mech-thread-strip-capacity on the screw material; needs minor_d_mm'))
+        if nl and 'thread_width_fraction' not in geo:
+            gaps.append('thread width fraction 0.5 at the shear diameter (a trapezoidal thread has about 0.63: '
+                        'conservative)')
+        gaps.append('flank wear (bearing pressure x sliding speed) is not checked: a holding screw barely moves')
+    elif k == 'mas-lock-hook':
+        n, ri, h, b = (geo[x] for x in ('hooks', 'inner_radius_mm', 'section_depth_mm', 'section_width_mm'))
+        ro, c = ri + h, ri + h / 2.0
+        rn = eq('eq-mech-curved-beam-neutral-radius-rect', manager, h=h, R=ro, r=ri)
+        one = eq('eq-mech-hook-capacity-curved-beam', manager, sigma=y, A=h * b, c=c, q=rn, r=ri, z=c - rn) if y \
+            else None
+        checks.append(dict(_check('hook inner-fibre yield (curved beam)', n * one if one else None, need, sf,
+                                  'eq-mech-curved-beam-neutral-radius-rect + eq-mech-hook-capacity-curved-beam, '
+                                  'rectangular section, load through the centre of curvature'),
+                           neutral_radius_mm=round(rn, 3)))
+        bd = _num(geo.get('bar_d_mm'))
+        checks.append(_check('bar bearing under the hook', eq('eq-mech-pin-bearing-capacity', manager, n=n, D=bd,
+                                                              t=b, sigma=ys) if (bd and ys) else None, need, sf,
+                             'eq-mech-pin-bearing-capacity of the hook face on the bar; needs bar_d_mm and a seat '
+                             'material'))
+        gaps.append('the bar\'s own bending between its supports is the bar\'s check, not the hook\'s')
+    elif k == 'mas-lock-spring-brake':
+        n, fs, reff, rl = (geo[x] for x in ('friction_faces', 'spring_force_N', 'friction_radius_mm',
+                                            'load_radius_mm'))
+        mu, basis = _pair_mu(manager, _g(d, 'material_ref'), _g(d, 'seat_material_ref'), gaps)
+        checks.append(_check('brake holding force at the load radius',
+                             eq('eq-mech-brake-holding-force', manager, n=n, mu=mu, F=fs, R=reff, r=rl)
+                             if mu is not None else None, need, sf,
+                             'eq-mech-brake-holding-force with the dry kinetic friction of lining on disc (%s)'
+                             % basis))
+        gaps.append('friction falls with oil, water or heat: keep the lining dry and shielded; the holding test '
+                    'runs with the lining as installed')
+        gaps.append('spring relaxation and lining compression set lower the clamp force over time: re-test the '
+                    'holding force after the week-long hold')
+        checks.append(dict(check='lining wear per emergency stop', status='unknown',
+                           why='no wear rate held for the lining material: count stops, inspect the lining'))
+    elif k == 'mas-lock-wedge-cam':
+        n, ang, area = (geo[x] for x in ('gripping_faces', 'wedge_angle_deg', 'contact_area_mm2'))
+        mu, basis = _pair_mu(manager, _g(d, 'material_ref'), _g(d, 'seat_material_ref'), gaps)
+        if mu is None:
+            checks.append(dict(check='self-tightening', status='unknown', why='no friction for the pair'))
+        else:
+            mg = eq('eq-mech-wedge-self-lock-margin', manager, mu=mu, alpha=math.radians(ang))
+            checks.append(dict(check='self-tightening: mu / tan(angle) >= %g' % sf, mu=mu, margin=round(mg, 3),
+                               status='derived-ok' if mg >= sf else 'fails',
+                               basis='eq-mech-wedge-self-lock-margin (%s); the back face is taken as rolling or '
+                                     'much lower friction' % basis))
+        soft = min([v for v in (y, ys) if v] or [0]) or None
+        checks.append(_check('contact crush (softer face at yield)',
+                             eq('eq-mech-friction-grip-crush-capacity', manager, n=n, mu=mu, sigma=soft, A=area)
+                             if (mu is not None and soft) else None, need, sf,
+                             'eq-mech-friction-grip-crush-capacity'))
+        gaps.append('a self-tightening grip can jam: the release force is proven by test, not derived')
     else:
-        checks.append(dict(check='strength', status='unknown',
-                           why='derivation owed for %s (mas-7b)' % k))
+        checks.append(dict(check='strength', status='unknown', why='derivation owed for %s' % k))
 
     # fail-safe (D-mas-10)
     holds_itself = k == 'mas-lock-self-locking-screw'
@@ -171,15 +247,38 @@ def lock_check(manager, lock='', **_):
                             % creepy) if creepy else 'ductile metals at room temperature below yield / SF'))
     # catching a falling load
     drop = None
+    if k in ('mas-lock-hook', 'mas-lock-spring-brake', 'mas-lock-wedge-cam'):
+        pitch_mm = _num(geo.get('engagement_travel_mm'))
     if fall and fall[1] > 0 and not holds_itself:
         if pitch_mm:
-            drop = eq('eq-mech-drop-energy', manager, m=fall[0], g=G, d=pitch_mm / 1000.0)
-            checks.append(dict(check='catch a falling load (fail-safe engagement)', drop_mm=pitch_mm,
-                               drop_energy_J=round(drop, 3), status='unknown',
-                               why='the catch force needs the lock\'s stiffness: proven by a drop test'))
+            w = fall[0] * G * fall[1]
+            free = eq('eq-mech-drop-energy', manager, m=fall[0], g=G, d=pitch_mm / 1000.0)
+            vlim = _num(geo.get('limiter_speed_mm_s'))
+            drop = eq('eq-mech-catch-energy-limited', manager, m=fall[0], v=vlim / 1000.0, g=G, s=0.0) \
+                if vlim else free
+            row = dict(check='catch a falling load (fail-safe engagement)', drop_mm=pitch_mm,
+                       free_drop_energy_J=round(free, 3), contact_energy_J=round(drop, 3),
+                       limited_by=('passive speed limiter at %g mm/s (D-mas-14)' % vlim) if vlim else
+                       'nothing: a free drop over one engagement pitch')
+            kc = _num(geo.get('catch_stiffness_N_per_mm'))
+            caps = [c['capacity_N'] for c in checks if c.get('capacity_N') is not None]
+            if kc and caps:
+                peak = eq('eq-mech-catch-peak-force', manager, w=w, k=kc * 1000.0, E=drop)
+                m_ = min(caps) / peak
+                row.update(catch_stiffness_N_per_mm=kc, peak_force_N=round(peak, 3), weakest_capacity_N=min(caps),
+                           margin=round(m_, 3), status='derived-ok' if m_ >= sf else 'fails',
+                           basis='eq-mech-catch-peak-force against the weakest derived strength; a drop test '
+                                 'proves it')
+                if not vlim:
+                    gaps.append('no passive speed limiter: the catch is a free drop (D-mas-14 asks for one)')
+            else:
+                row.update(status='unknown', why='the catch force needs catch_stiffness_N_per_mm (lock + absorber '
+                                                 'in series) and a derived strength; else a drop test')
+            checks.append(row)
         else:
             checks.append(dict(check='catch a falling load', status='unknown',
-                               why='no engagement pitch given (hole_pitch_mm / tooth_pitch_mm)'))
+                               why='no engagement travel given (hole_pitch_mm / tooth_pitch_mm / '
+                                   'engagement_travel_mm)'))
     gaps = list(dict.fromkeys(gaps))
     status = worst([c['status'] for c in checks])
     proof = dict(static=dict(what='hold %g x the hold load for 10 min' % sf, load_N=round(sf * need, 3),
@@ -190,7 +289,8 @@ def lock_check(manager, lock='', **_):
                                   'orientation of the part)', record=['yield'])
                  if any('coupon' in g for g in gaps) else None)
     if drop is not None:
-        proof['drop'] = dict(what='release the max mass from one engagement pitch onto the lock', drop_J=round(drop, 3),
+        proof['drop'] = dict(what='release the max mass onto the lock from one engagement pitch, at the limited '
+                                  'speed if a limiter is fitted', contact_energy_J=round(drop, 3),
                              repeats=10, pass_=['holds every time', 'no permanent set'])
     res = dict(lock=lock, kind=k, hold_load_N=round(need, 3), safety_factor=sf, checks=checks, gaps=gaps,
                proof_test=proof, status=status)
