@@ -51,6 +51,8 @@
    "objects/axis/MechRollingPair",
    "objects/axis/MechTransferRoute",
    "objects/axis/MechLiftSequence",
+   "objects/axis/MechDriveOption",
+   "objects/axis/MechScaleStudy",
    "objects/axis/_shared"
   ],
   "basis": [
@@ -69,7 +71,8 @@
    "custom/lock_check",
    "custom/route_plan",
    "custom/limiter_check",
-   "custom/transfer_plan"
+   "custom/transfer_plan",
+   "custom/drive_size"
   ],
   "page": [
    "mech_axis_specs_page"
@@ -87,7 +90,9 @@
   "MechSpeedLimiter",
   "MechRollingPair",
   "MechTransferRoute",
-  "MechLiftSequence"
+  "MechLiftSequence",
+  "MechDriveOption",
+  "MechScaleStudy"
  ],
  "imports": [
   [
@@ -105,6 +110,8 @@
     "MechRollingPair",
     "MechTransferRoute",
     "MechLiftSequence",
+    "MechDriveOption",
+    "MechScaleStudy",
     "MECH_AXIS_SPECS_CLASSES"
    ]
   ],

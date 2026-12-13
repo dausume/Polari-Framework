@@ -35,6 +35,14 @@ _F5 = _form('mas-run-transfer-plan', [('spec', 'Horizontal spec (e.g. mas-spec-s
             'Plan sideways transfer', 'Transfer fits written and ranked; see the route fits table.')
 _F6 = _form('mas-run-sequence-check', [('sequence', 'Sequence (e.g. mas-seq-shelf300)')],
             'Check a lift-lock-transfer sequence', 'Sequence checked; see the sequences table.')
+_F7 = _form('mas-run-drive-size', [('spec', 'Spec (e.g. mas-spec-bin-lift-25)'),
+                                   ('route', 'Lift route (e.g. mas-route-belt-counterweight)'),
+                                   ('motors', 'Motors, comma list (blank = all with a pull-out curve)'),
+                                   ('max_ganged', 'Most motors on one shaft (4)'), ('units', 'Unit counts, e.g. 1,2,4'),
+                                   ('top', 'Options to write (10)')],
+            'Size the drive', 'Drive options written and ranked; see the drive options table.')
+_F8 = _form('mas-run-scale-study', [('study', 'Study (e.g. mas-study-bin-5-100)')],
+            'Run a scale study', 'Study written; see result_json on the scale studies table.')
 _F2 = _form('mas-run-lock-check', [('lock', 'Lock (e.g. mas-lock-bin25-steel-pins)')], 'Check the lock',
             'status and result_json written on the lock row.')
 
@@ -107,7 +115,19 @@ SEED_MAS_PAGE_DISPLAYS = [_page(
                               'shaft_power_W,status,steps_json,result_json',
                       description='D-mas-17: sideways only with the load on its lock and the lift drive unloaded.'),
                _component('mas-form-5', 1, 3, 'Plan sideways transfer', 'door-form', _F5),
-               _component('mas-form-6', 2, 3, 'Check a sequence', 'door-form', _F6)], min_height=340)],
+               _component('mas-form-6', 2, 3, 'Check a sequence', 'door-form', _F6)], min_height=340),
+     _row(12, [_table('mas-drive-options', 0, 9, 'Drive options (motors x ganged x units x ratio)', 'MechDriveOption',
+                      columns='name,route_ref,motor_ref,motors_ganged,units,gear_ratio,speed_mm_s,stroke_s,'
+                              'meets_duty,rank,numbers_json',
+                      description='D-mas-19: several light motors ganged, or several lift units in parallel; rank 1 '
+                                  '= fewest motors meeting the duty.'),
+               _component('mas-form-7', 1, 3, 'Size the drive', 'door-form', _F7)], min_height=340),
+     _row(13, [_table('mas-scale-studies', 0, 9, 'Scale studies', 'MechScaleStudy',
+                      columns='name,display_name,base_spec_ref,masses_kg_json,max_ganged,units_json,status,'
+                              'result_json',
+                      description='One scenario swept over several masses: per mass and route the fewest-motor, '
+                                  'smallest-motor and fastest drive.'),
+               _component('mas-form-8', 1, 3, 'Run a scale study', 'door-form', _F8)], min_height=300)],
     title='Mechanical Axis Specs')]
 
 for _display in SEED_MAS_PAGE_DISPLAYS:

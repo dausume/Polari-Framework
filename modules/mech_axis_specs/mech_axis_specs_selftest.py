@@ -298,6 +298,36 @@ check('a lift that cannot hold by itself with no speed limiter fails the sequenc
       run('mas-sequence-check', sequence='mas-seq-bin25')['status'] == 'fails')
 seq.limiter_ref = keep
 
+print('\n== 6e. drive sizing and distributed drives (mas-11, D-mas-19) ==')
+D1 = run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-belt-counterweight',
+         motors='cat:applied-motion-products:ht17-275', units='1', top='4')
+by_n = {o['motors_ganged']: o for o in D1['best']}
+check('25 kg bin on the counterweighted belt with HT17-275 motors: one motor reaches only 63.7 mm/s at 6:1 and '
+      'misses the 6/min duty; two ganged reach 127 mm/s at 3:1 and meet it', by_n[1]['speed_mm_s'] == 63.67
+      and not by_n[1]['meets_duty'] and by_n[2]['speed_mm_s'] == 127.34 and by_n[2]['meets_duty'])
+check('ganging lowers the ratio the shorted-winding limiter needs (6:1 -> 3:1 -> 2:1 -> 1.5:1) while keeping the '
+      'runaway margin >= 2', [by_n[n]['gear_ratio'] for n in (1, 2, 3, 4)] == [6, 3, 2, 1.5]
+      and all(by_n[n]['limiter']['runaway_margin'] >= 2 for n in by_n))
+D2 = run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-screw-jack', top='2')
+check('a TR8x2 screw jack is capped by its whirling speed: 68.1 rev/s for 5.5 mm root over 500 mm, fixed-pinned',
+      any('68.1 rev/s' in g for g in D2['gaps']) and D2['best'][0]['screw_rps'] <= 0.8 * 68.1)
+check('a 400 mm lift is refused by the 40 mm lever jack (geometric), the scissor has no transmission model yet',
+      'geometric' in run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-lever-jack')['error']
+      and 'no transmission' in run('mas-drive-size', spec='mas-spec-bin-lift-25',
+                                   route='mas-route-scissor-screw')['error'])
+ST = run('mas-scale-study', study='mas-study-bin-5-100')
+small = ST['table']['100']['mas-route-belt-counterweight']['smallest_motor']
+check('scale study 5-100 kg: at 100 kg twelve NEMA 11 motors (0.117 N m: 3 ganged x 4 units, 20:1) lift at 93 mm/s, '
+      'each unit 31 kg and inside the judged envelope; one NEMA 34 would need 100 kg on one belt (above it)',
+      small['motor'] == 'cat:nanotec:st2818l1404-a' and small['motors_ganged'] == 3 and small['units'] == 4
+      and small['speed_mm_s'] == 92.89 and small['above_judged_envelope'] == []
+      and ST['table']['100']['mas-route-belt-counterweight']['fewest_motors']['above_judged_envelope']
+      == ['mass_kg_max'])
+check('the worm-wound tackle meets the 6/min duty only at 5 kg: it is for rare heavy lifts',
+      ST['table']['25']['mas-route-tackle-worm']['meets_duty'] == 0
+      and ST['table']['5']['mas-route-tackle-worm']['meets_duty'] > 0)
+check('gang derate and unit share are named knobs (D-mas-19)', any('gang derate' in g for g in ST['gaps']))
+
 print('\n== 6d. seeds converge on old DBs ==')
 _inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']
                  for r in S.SEED_MAS_LOCKS)
@@ -305,7 +335,8 @@ check('every seeded lock converges its inputs (geometry_json) on an old DB but n
       _inputs_ok)
 check('specs, concepts, limiters and sequences converge their inputs too',
       all('_converge' in r and not ({'status', 'result_json', 'derived_json', 'steps_json'} & set(r['_converge']))
-          for rows in (S.SEED_MAS_SPECS, S.SEED_MAS_CONCEPTS, S.SEED_MAS_LIMITERS, S.SEED_MAS_SEQUENCES)
+          for rows in (S.SEED_MAS_SPECS, S.SEED_MAS_CONCEPTS, S.SEED_MAS_LIMITERS, S.SEED_MAS_SEQUENCES,
+                       S.SEED_MAS_STUDIES)
           for r in rows))
 
 print('\n== 7. seeded solutions through the real engine (blank inputs too) ==')
@@ -327,7 +358,8 @@ st, rv = engine('mas-run-route-plan', {'spec': 'mas-spec-shelf-unit-lift', 'shaf
 check('mas-run-route-plan runs through the engine', st == 'completed' and rv.get('ranking', [None])[0]
       == 'mas-route-lever-jack')
 blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive',
-                                       'mas-run-limiter-check', 'mas-run-transfer-plan', 'mas-run-sequence-check')]
+                                       'mas-run-limiter-check', 'mas-run-transfer-plan', 'mas-run-sequence-check',
+                                       'mas-run-drive-size', 'mas-run-scale-study')]
 check('every run solution with blank inputs completes with a refusal, never an engine error',
       all(b[0] == 'completed' and b[1].get('ok') is False for b in blank))
 
@@ -337,10 +369,11 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('seven analyses with run solutions and a page',
+check('nine analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
-                                                 'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check'}
-      and len(S.SEED_MAS_SOLUTIONS) == 7
+                                                 'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check',
+                                                 'mas-drive-size', 'mas-scale-study'}
+      and len(S.SEED_MAS_SOLUTIONS) == 9
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
