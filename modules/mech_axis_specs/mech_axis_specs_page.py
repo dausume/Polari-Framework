@@ -43,6 +43,10 @@ _F7 = _form('mas-run-drive-size', [('spec', 'Spec (e.g. mas-spec-bin-lift-25)'),
             'Size the drive', 'Drive options written and ranked; see the drive options table.')
 _F8 = _form('mas-run-scale-study', [('study', 'Study (e.g. mas-study-bin-5-100)')],
             'Run a scale study', 'Study written; see result_json on the scale studies table.')
+_F9 = _form('mas-run-member-check', [('spec', 'Spec (e.g. mas-spec-bin-lift-25)'),
+                                     ('route', 'Lift route (e.g. mas-route-belt-counterweight)'),
+                                     ('units', 'Lift units sharing the load (1)')],
+            'Check the belts and ropes', 'Members checked; untested ones have a planned test row.')
 _F2 = _form('mas-run-lock-check', [('lock', 'Lock (e.g. mas-lock-bin25-steel-pins)')], 'Check the lock',
             'status and result_json written on the lock row.')
 
@@ -127,7 +131,15 @@ SEED_MAS_PAGE_DISPLAYS = [_page(
                               'result_json',
                       description='One scenario swept over several masses: per mass and route the fewest-motor, '
                                   'smallest-motor and fastest drive.'),
-               _component('mas-form-8', 1, 3, 'Run a scale study', 'door-form', _F8)], min_height=300)],
+               _component('mas-form-8', 1, 3, 'Run a scale study', 'door-form', _F8)], min_height=300),
+     _row(14, [_table('mas-tension-tests', 0, 9, 'Belt, rope and cord tests (planned and measured)',
+                      'MechTensionTest',
+                      columns='name,member_kind,member_ref,target_break_N,target_creep_N,uses_json,samples_json,'
+                              'creep_load_N,creep_hours,creep_passed,status',
+                      description='D-mas-20: no open data gives a belt\'s cords or a rope\'s strength, so capacity '
+                                  'comes only from these tests. Allowable = min(lowest of 3 breaks / 5, a creep load '
+                                  'held 168 h). Enter measured samples here and set status to measured.'),
+               _component('mas-form-9', 1, 3, 'Check the belts and ropes', 'door-form', _F9)], min_height=300)],
     title='Mechanical Axis Specs')]
 
 for _display in SEED_MAS_PAGE_DISPLAYS:

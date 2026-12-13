@@ -174,7 +174,9 @@ SEED_MAS_ROUTES = [dict(zip(_R, (n, dn, _j(c), _j(d), _j(su), _j(st), _j(wk), _j
           absorber='elastomer bumper under the pin'),
      dict(efficiency=[{'kind': 'sheaves', 'passes': 3, 'q': 0.95, 'basis': _KNOB}], counterweight=True,
           lowering='limiter', limiter_speed_mm_s=50, absorber_stroke_mm=5, lock_pitch_mm=20,
-          transmission={'kind': 'pulley', 'pitch_radius_mm': 6.366, 'mechanical_advantage': 2}),
+          transmission={'kind': 'pulley', 'pitch_radius_mm': 6.366, 'mechanical_advantage': 2,
+                      'member': {'kind': 'belt', 'ref': 'GT2x6', 'falls': 2},
+                      'counterweight_member': {'kind': 'rope', 'ref': 'uhmwpe-braid-3mm', 'falls': 1}}),
      dict(mass_kg_max=50, height_mm_max=2500, strokes_per_hour_max=1200),
      ['fast', 'efficient', 'long travel', 'motor only lifts the imbalance'],
      ['needs a lock and a limiter', 'counterweight doubles the moving mass', 'belt capacity unproven'],
@@ -186,7 +188,8 @@ SEED_MAS_ROUTES = [dict(zip(_R, (n, dn, _j(c), _j(d), _j(su), _j(st), _j(wk), _j
      dict(efficiency=[_WORM, {'kind': 'sheaves', 'passes': 4, 'q': 0.95, 'basis': _KNOB}],
           holds_unpowered='self-locking-screw', lowering='powered',
           transmission={'kind': 'pulley', 'pitch_radius_mm': 15, 'mechanical_advantage': 4, 'fixed_ratio': 30,
-                        'note': 'worm 1-start on a 30-tooth wheel, 15 mm drum'}),
+                        'note': 'worm 1-start on a 30-tooth wheel, 15 mm drum',
+                      'member': {'kind': 'rope', 'ref': 'polyester-braid-6mm', 'falls': 4}}),
      dict(mass_kg_max=500, height_mm_max=5000, strokes_per_hour_max=12),
      ['very heavy and very tall', 'holds with no power', 'rope is cheap to replace'],
      ['slow', 'rope stretch and wear', 'needs headroom for the blocks'],
@@ -216,7 +219,8 @@ SEED_MAS_ROUTES = [dict(zip(_R, (n, dn, _j(c), _j(d), _j(su), _j(st), _j(wk), _j
           limiter='permanent-magnet eddy disc', absorber='spring pawl'),
      dict(efficiency=[{'kind': 'sheaves', 'passes': 2, 'q': 0.95, 'basis': _KNOB}], lowering='limiter',
           limiter_speed_mm_s=300, limiter_always_on=True, absorber_stroke_mm=3, lock_pitch_mm=6,
-          transmission={'kind': 'pulley', 'pitch_radius_mm': 6.366, 'mechanical_advantage': 1}),
+          transmission={'kind': 'pulley', 'pitch_radius_mm': 6.366, 'mechanical_advantage': 1,
+                      'member': {'kind': 'belt', 'ref': 'GT2x9', 'falls': 1}}),
      dict(mass_kg_max=10, height_mm_max=2500, strokes_per_hour_max=3600),
      ['fastest', 'no-wear limiter for very many cycles', 'simple'],
      ['light loads only without a counterweight', 'eddy brake design owed'],
@@ -381,6 +385,11 @@ _A = [
     ('mas-scale-study', 'drive_size:scale_study', {"study": "MechScaleStudy name"},
      'Sweep one lift scenario over several masses: per mass and route, the fewest-motor drive that meets the duty '
      'and the fastest; writes result_json on the study row.'),
+    ('mas-member-check', 'member_check:member_check', {"spec": "MechMotionSpec name", "route": "MechLiftRoute name",
+                                                       "units": "lift units sharing the load (1)"},
+     'Tension members of a lift route (belt, rope, counterweight cord): working tension per strand against our own '
+     'measured break and one-week creep tests (D-mas-20); unknown members get a planned MechTensionTest row with '
+     'the targets to test.'),
     ('mas-route-plan', 'route_plan:route_plan', {"spec": "MechMotionSpec name", "shaft_power_W": "continuous shaft "
                                                  "power the drive can deliver, W"},
      'Check every lift route (lift, hold, lower, limiter, catch) against a spec at a shaft power: efficiency, work '
@@ -447,7 +456,7 @@ def _pairs():
     from mech_axis_specs.mech_axis_specs_basis import (MechAxisConcept, MechLiftRoute, MechLiftSequence,
                                                        MechLockDesign, MechLockKind, MechMotionSpec,
                                                        MechRollingPair, MechScaleStudy, MechSpeedLimiter,
-                                                       MechTransferRoute)
+                                                       MechTensionTest, MechTransferRoute)
     from mech_axis_specs.mech_axis_specs_page import SEED_MAS_PAGE_DISPLAYS
     return [('EquationDefinition', EquationDefinition, SEED_AXIS_EQUATION_ROWS),
             ('MechMotionSpec', MechMotionSpec, SEED_MAS_SPECS),
@@ -460,6 +469,7 @@ def _pairs():
             ('MechTransferRoute', MechTransferRoute, SEED_MAS_TRANSFERS),
             ('MechLiftSequence', MechLiftSequence, SEED_MAS_SEQUENCES),
             ('MechScaleStudy', MechScaleStudy, SEED_MAS_STUDIES),
+            ('MechTensionTest', MechTensionTest, []),
             ('AnalysisDefinition', AnalysisDefinition, SEED_MAS_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_MAS_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_MAS_PAGE_DISPLAYS)]

@@ -183,6 +183,25 @@ yield only.
 
 Example: a 25 x 10 mm steel wheel on steel yields first at 2 746 N. Four such wheels carry about 448 kg at SF 2.
 
+## Belts, ropes and cords (mas-2b, D-mas-20)
+
+No open source gives the cords inside a timing belt or a rope's strength, so tension-member capacity comes only from
+our own tests.
+
+**`mas-member-check`** (spec, route, units) works out each strand's working tension: m (g + a) / falls, plus the
+counterweight cord. It reads **`MechTensionTest`** rows:
+- **Allowable** = min(lowest of >= 3 break samples / 5, a creep load held 168 h with the last day's elongation
+  <= 10 % of the total).
+- **No measured test:** the member is unknown, and a planned test row is written. Its targets are break >= 5 x
+  working and creep at 1.25 x working for 168 h, and they only ever grow.
+
+**Effects elsewhere:**
+- Drive options on an untested member are `unknown`.
+- Belt candidates in `mas-match` read the same tests.
+
+Example: 25 kg on GT2x6 over a moving pulley gives 128.8 N per strand, so the test targets a 644 N break and a 161 N
+one-week creep.
+
 ## Next (plan)
 
 - **mas-2:** our own capacity math, so more candidates can reach derived-ok:

@@ -80,9 +80,10 @@ def _belt(manager, env):
         geo = dict(profile=d.get('profile') or _g(r, 'ident'), pitch_mm=_num(d.get('pitch_mm')),
                    width_mm=_num(d.get('width_mm')), kind='belt strip' if fam == 'belt-strip'
                    else 'open tooth profile, width to be sized')
-        caps = [dict(check='tight-side tension', needed_N=env['tight_side_N'], capacity_N=None, status='unknown',
-                     why='no open tension-member data (cord material, count, size): our belt capacity math is '
-                         'owed (mas-2)'),
+        from mech_axis_specs.custom.member_check import check_members
+        mc = check_members(manager, [('belt', 'belt', str(_g(r, 'ident')), env['tight_side_N'])])[0]
+        caps = [dict(check='tight-side tension', needed_N=env['tight_side_N'], capacity_N=mc['allowable_N'],
+                     status=mc['status'], why=mc['why'] + ' (D-mas-20)'),
                 dict(check='tooth shear', needed_N=env['peak_drive_force_N'], capacity_N=None, status='unknown',
                      why='load per tooth depends on the pulley (see the drive-pulley matches); no open tooth '
                          'shear strength')]

@@ -325,6 +325,14 @@ SEED_AXIS_EQUATIONS = [
      'symbols': {'b': 'end-fixity factor', 'D': 'root diameter, m', 'L': 'free length, m',
                  'E': 'Young\'s modulus, Pa', 'rho': 'density, kg/m^3'},
      'returns': 'rps, 1/s', 'basis': 'Euler-Bernoulli beam first bending mode, I / A = D^2 / 16'},
+    # ---- tension members (mas-2b) --------------------------------------------------------------------------------
+    {'name': 'eq-mech-strand-tension',
+     'description': 'Working tension of one strand when n strands (falls) share a mass m lifted against gravity g '
+                    '(times sin of the incline) with acceleration a: m (g + a) / n.',
+     'latex': r'\frac{m \cdot (g + a)}{n}',
+     'symbols': {'m': 'mass carried, kg', 'g': 'gravity along the lift, m/s^2', 'a': 'peak acceleration, m/s^2',
+                 'n': 'falls sharing the load'},
+     'returns': 'T, N', 'basis': 'force balance on the moving block'},
     # ---- contact capacity (mas-2a) --------------------------------------------------------------------------------
     {'name': 'eq-mech-contact-modulus',
      'description': 'Combined contact modulus of two bodies: E* = 1 / ((1 - a^2) / E + (1 - b^2) / F), with a, b '

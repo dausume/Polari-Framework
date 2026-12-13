@@ -17,6 +17,8 @@ x gear ratio. Policy only; formulas are equation rows:
 - a route that cannot hold itself uses the same motors shorted as its passive limiter (D-mas-14): ganged braking
   peak / fall torque >= SF and terminal speed x SF <= the route's limiter speed, through the same ratio; a route
   with its own always-on limiter (eddy disc) is left to mas-limiter-check;
+- belts, ropes and counterweight cords: strand tension per unit (mas-2b); their capacity is known only from our own
+  tests (D-mas-20), so an option on an untested member is 'unknown', never 'derived-ok';
 - screws are capped at 80 % of their whirling speed (root diameter, free length, material E and density); a route's
   geometric height limits refuse, its judged mass / duty envelope (D-mas-16) is only noted per option, since
   distributing the load is how a design gets past it;
@@ -29,6 +31,7 @@ import types
 
 from mech_axis_specs.custom.axis_derive import G, _all, _find, _g, _num, _rng, persist, put
 from mech_axis_specs.custom.axis_equations import eq
+from mech_axis_specs.custom.member_check import check_members, strand_tensions
 from mech_axis_specs.custom.route_plan import chain_efficiency
 from mech_axis_specs.objects.axis._shared import PROV, loads, slug
 
@@ -164,6 +167,9 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
         w_fall = (max(mu_hi - cw, cw - mu_lo) if cw else mu_hi) * G * s_in
         m_move = mu_hi + cw
         f_up = eq('eq-mech-move-force', manager, R=w_lift, m=m_move, a=a)
+        members = check_members(manager, strand_tensions(manager, spec, route, mu_hi, cw or None))
+        mstat = 'fails' if any(x['status'] == 'fails' for x in members) else (
+            'unknown' if any(x['status'] == 'unknown' for x in members) else 'proven' if members else None)
         for mot in motors:
             pts = _curve(mot)
             for n in range(1, max_ganged + 1):
@@ -196,6 +202,7 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
                                 motor_torque_needed_Nm=round(max(t_up, t_dn) / (n * GANG_DERATE), 5),
                                 rotor_rps=round(v * G_ * M_ / (2 * math.pi * r), 2), limiter=lim,
                                 holding_torque_nm=_num(_g(mot, 'holding_torque_nm')), duty_budget_s=budget,
+                                members=members, members_status=mstat,
                                 screw_rps=round(v * M_ / (2 * math.pi * r), 2) if tx.get('kind') == 'screw' else None,
                                 above_judged_envelope=[k_ for k_ in judged if (
                                     k_ == 'mass_kg_max' and mu_hi > suited[k_]) or (
@@ -250,7 +257,8 @@ def drive_size(manager, spec='', route='', motors='', max_ganged='', units='', t
             name='mas-drive-%s-%s-%d' % (slug(spec), slug(route), o['rank']), spec_ref=spec, route_ref=route,
             motor_ref=o['motor'], motors_ganged=o['motors_ganged'], units=o['units'], gear_ratio=o['gear_ratio'],
             speed_mm_s=o['speed_mm_s'], stroke_s=o['stroke_s'], meets_duty=o['meets_duty'],
-            status='derived-ok' if o['meets_duty'] else 'fails', rank=o['rank'],
+            status='fails' if not o['meets_duty'] or o['members_status'] == 'fails' else (
+                'unknown' if o['members_status'] == 'unknown' else 'derived-ok'), rank=o['rank'],
             numbers_json=json.dumps(o, sort_keys=True), gaps_json=json.dumps(gaps), provenance_id=PROV,
             notes='mas-11'), written)
     persist(manager, 'mas-drive-size %s %s' % (spec, route))
@@ -289,7 +297,10 @@ def scale_study(manager, study='', **_):
             ok = [o for o in opts if o['meets_duty']]
             pick = lambda o: o and dict((k, o[k]) for k in ('motor', 'motors_ganged', 'units', 'gear_ratio',  # noqa
                                                             'speed_mm_s', 'stroke_s', 'unit_mass_kg',
-                                                            'holding_torque_nm', 'above_judged_envelope'))
+                                                            'holding_torque_nm', 'above_judged_envelope',
+                                                            'members_status')) | dict(
+                strand_tension_N=max([x['tension_N'] for x in o['members'] if x['role'] == 'lift'] or [None],
+                                     key=lambda t: t or 0))
             small = sorted(ok, key=lambda o: (o['holding_torque_nm'], o['motors_ganged'] * o['units'],
                                               -o['speed_mm_s']))
             row[_g(r, 'name')] = dict(meets_duty=len(ok), fewest_motors=pick(ok[0]) if ok else None,
