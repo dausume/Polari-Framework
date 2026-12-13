@@ -1,0 +1,138 @@
+"""Selftest: motors.custom.axial_flux (arc axf, axf-2). Expected values derived in the comments."""
+import json
+import math
+from types import SimpleNamespace as NS
+
+from motors.axial_flux_seed import SEED_AXF_DESIGNS
+from motors.custom import axial_flux as AX
+from motors.custom.axf_equations import SEED_AXF_EQUATIONS, eq
+
+R = []
+
+
+def check(name, ok):
+    R.append(bool(ok))
+    print('%s %s' % ('PASS' if ok else 'FAIL', name))
+
+
+def _mgr(designs=SEED_AXF_DESIGNS):
+    from magnetics import magnet_seed as MS
+    m = NS(objectTables={}, idList=[])
+    m.objectTables['MotorDesignDefinition'] = {r['name']: NS(**r) for r in designs}
+    opts = [r for k in dir(MS) if k.startswith('SEED') and isinstance(getattr(MS, k), list)
+            for r in getattr(MS, k) if isinstance(r, dict) and str(r.get('name', '')).startswith('opt-')]
+    m.objectTables['MagneticMaterialOption'] = {r['name']: NS(**r) for r in opts}
+    return m
+
+
+def _variant(base, **changes):
+    d = dict(next(r for r in SEED_AXF_DESIGNS if r['name'] == base))
+    p = json.loads(d['params_json'])
+    p.update(changes)
+    d.update(name='axf-test-variant', params_json=json.dumps(p))
+    return d
+
+
+def main():
+    import numpy as np
+    from polariNoCode.equation_executor import _parse_latex_to_sympy
+    bad = []
+    for e in SEED_AXF_EQUATIONS:
+        got = sorted(str(s) for s in _parse_latex_to_sympy(e['latex']).free_symbols if str(s) != 'pi')
+        if got != sorted(e['symbols']):
+            bad.append((e['name'], got))
+    check('all %d axf equation rows parse to exactly their declared symbols %s' % (len(SEED_AXF_EQUATIONS), bad),
+          not bad)
+
+    # 1. the engine against closed forms
+    g = dict(nm=2, p=1, R=0.007, h=0.003, rp=0.0, G=0.008, Br=1.0, iron=False)
+    xc = AX.field_crosscheck(None, g)
+    check('engine = closed form on the axis of an isolated magnet pair, no iron (%s)' % xc, xc['rel_err'] < 1e-6)
+    xc = AX.field_crosscheck(None, dict(g, iron=True))
+    check('engine = closed form with the iron images summed (%s)' % xc, xc['rel_err'] < 1e-6)
+    # a magnet 100 mm across over an 8 mm gap is nearly a slab: with enough images (1000 a side) the closed-form
+    # column sum reaches the 1-D circuit 2 B h / (2 h + G) = 2 x 0.003 / 0.014 = 0.42857 T
+    S = 0.014
+    slab = sum(eq('eq-axf-cylinder-axis-bz', B=1.0, R=0.05, a=k * S - 0.003, b=k * S + 0.003, z=S / 2)
+               for k in range(-999, 1001))
+    lim = eq('eq-axf-gap-flux-density-1d', B=1.0, h=0.003, G=0.008)
+    check('wide-magnet limit: closed-form images %.5f T vs 1-D circuit %.5f T within 0.1 %%' % (slab, lim),
+          abs(slab - lim) < 1e-3 * lim)
+    # the engine's image truncation for a v1909-size magnet (R 7.14 mm, h 3.175 mm, G 8.4 mm) vs 1000 images
+    gv = dict(nm=2, p=1, R=0.0071438, h=0.003175, rp=0.0, G=0.0084, Br=1.0, iron=True)
+    Sv = 2 * gv['h'] + gv['G']
+    ref = sum(eq('eq-axf-cylinder-axis-bz', B=1.0, R=gv['R'], a=k * Sv - gv['h'], b=k * Sv + gv['h'], z=Sv / 2)
+              for k in range(-999, 1001))
+    got = AX.field_crosscheck(None, gv)['engine_t']
+    check('engine image truncation for a v1909 magnet: %.5f vs %.5f T (< 0.05 %%)' % (got, ref),
+          abs(got - ref) < 5e-4 * ref)
+    # a finite magnet without iron: on-axis closed form at 0.5 mm above a 1 T, 7 mm radius, 3 mm magnet
+    # = 0.5 (0.0035 / sqrt(0.007^2 + 0.0035^2) - 0.0005 / sqrt(0.007^2 + 0.0005^2)) = 0.5 (0.44721 - 0.07125) = 0.18798
+    check('on-axis closed form by hand (0.18798 T)',
+          abs(eq('eq-axf-cylinder-axis-bz', B=1.0, R=0.007, a=0.0, b=0.003, z=0.0035) - 0.18798) < 1e-4)
+
+    # 2. the three seeded designs
+    m = _mgr()
+    v = AX.pm_card(m, 'axf-v1909-n50-2ph')
+    check('v1909: 2 phases, 5 pole pairs, 20 coils, step 18 deg (drive sizing recovers p = 360 / (2 x 2 x 18) = 5)',
+          (v['phases'], v['pole_pairs'], v['coils'], v['step_angle_deg']) == (2, 5, 20, 18.0))
+    check('v1909: plates 18 deg apart are 90 electrical deg apart (%s)' % v['checks']['phase_separation_deg'],
+          sorted(v['checks']['phase_separation_deg']) == [90.0, 270.0])
+    # window (15.3 - 4.3) / 2 x 3 = 16.5 mm^2; wound d 0.225 mm; N = 0.5 x 16.5 / (pi 0.225^2 / 4) = 207.5 -> 207
+    check('v1909: 207 turns at fill 0.5 (%d)' % v['turns_per_coil'], v['turns_per_coil'] == 207)
+    # mean turn pi (2.15 + 7.65) mm = 30.79 mm; 207 turns = 6.37 m: Dirk's '6 sections of 6 m' of 0.2 mm wire
+    check('v1909: wire per coil %.2f m, within 10 %% of Dirk\'s 6 m' % v['wire_per_coil_m'],
+          abs(v['wire_per_coil_m'] - 6.0) < 0.6)
+    bi = v['checks']['back_iron']
+    check('v1909: Michel\'s 1 mm steel discs saturate (%.2f T vs %.1f T)' % (bi['b_t'], bi['b_sat_t']),
+          bi['status'] == 'saturates')
+    up = v['checks']['upper_bound_ideal_iron']['linkage_fundamental_per_turn_wb']
+    check('v1909: card on the no-iron lower bound, below the ideal-iron upper bound',
+          v['checks']['field_basis'].startswith('lower bound') and v['psi1_wb'] < up * 207 * 10)
+    f = AX.pm_card(m, 'axf-v1909-iron3-2ph')
+    check('3.2 mm discs: back iron ok (%.2f T)' % f['checks']['back_iron']['b_t'],
+          f['checks']['back_iron']['status'] == 'ok' and f['checks']['field_basis'] == 'ideal iron')
+    check('3.2 mm discs: k %.4f = the v1909 ideal-iron upper bound %.4f within 0.1 %%' % (
+        f['torque_constant_nm_a'], 5 * up * 207 * 10), abs(f['torque_constant_nm_a'] - 5 * up * 2070) < 1e-3 *
+          f['torque_constant_nm_a'])
+    check('3.2 mm discs: more torque than v1909 (%.4f > %.4f N m)' % (f['holding_torque_nm'], v['holding_torque_nm']),
+          f['holding_torque_nm'] > v['holding_torque_nm'])
+    r = AX.pm_card(m, 'axf-r4to3-n32-3ph')
+    check('4:3 design: 12 magnets / 9 coils make three balanced phases 120 deg apart, step 10 deg',
+          r['phases'] == 3 and r['coils_per_phase'] == 3 and r['checks']['phase_separation_deg'] == [120.0] * 3
+          and r['step_angle_deg'] == 10.0)
+    # 7.92 m / (pi (3.5 + 10) mm) = 186.7 -> 186 turns
+    check('4:3 design: turns from Randazzo\'s 26 ft per coil (%d)' % r['turns_per_coil'], r['turns_per_coil'] == 186)
+    for c in (v, f, r):
+        t = [q['torque_nm'] for q in c['curve']]
+        check('%s: curve falls monotonically to 0 at no-load %.2f rps' % (c['design'], c['no_load_rps']),
+              all(a >= b - 1e-12 for a, b in zip(t, t[1:])) and t[-1] == 0 and t[0] > 0)
+        check('%s: rated current dissipates the allowed loss (m I^2 R_hot = %.3f W)' % (c['design'],
+                                                                                    c['allowed_copper_loss_w']),
+              abs(c['phases'] * c['rated_current_a'] ** 2 * c['phase_resistance_ohm_hot'] - c['allowed_copper_loss_w'])
+              < 0.01 * c['allowed_copper_loss_w'])
+        check('%s: every gap list says model, not measured' % c['design'], 'not measured' in c['gaps'][0])
+
+    # 3. refusals
+    bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
+    check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))
+    bad_c = _mgr([_variant('axf-r4to3-n32-3ph', coils=10)])
+    e = AX.pm_card(bad_c, 'axf-test-variant')
+    check('10 coils on 12 magnets refused as unbalanced or mis-phased (%s)' % e.get('error', '')[:60], 'error' in e)
+    over = _mgr([_variant('axf-v1909-n50-2ph', coil_turns=2000)])
+    check('2000 turns in a 16.5 mm^2 window refused', 'error' in AX.pm_card(over, 'axf-test-variant'))
+
+    # 4. the row and drive sizing
+    name, act = AX.write_model_entry(m, v)
+    row = m.objectTables['MotorModelEntry'][next(iter(m.objectTables['MotorModelEntry']))]
+    check('MotorModelEntry %s %s with status model-not-measured' % (name, act), row.status == 'model-not-measured')
+    check('the row carries the stepper-convention fields drive sizing needs',
+          all(getattr(row, k_) > 0 for k_ in ('holding_torque_nm', 'rated_current_a', 'phase_resistance_ohm',
+                                              'phase_inductance_mh', 'phases', 'step_angle_deg'))
+          and len(json.loads(row.torque_speed_json)) >= 2)
+    check('360 / (2 phases step) recovers 5 pole pairs', round(360 / (2 * row.phases * row.step_angle_deg)) == 5)
+    print('%d/%d checks passed' % (sum(R), len(R)))
+
+
+if __name__ == '__main__':
+    main()

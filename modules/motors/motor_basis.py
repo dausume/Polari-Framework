@@ -33,3 +33,4 @@ from motors.objects.motor.MotorVerificationRun import MotorVerificationRun  # no
 from motors.objects.motor_card.MotorCapabilityCard import MotorCapabilityCard  # noqa: F401
 from motors.objects.motor_card.MotorCatalogEntry import MotorCatalogEntry  # noqa: F401
 from motors.objects.motor_card.MotorKindDefinition import MotorKindDefinition  # noqa: F401
+from motors.objects.motor_card.MotorModelEntry import MotorModelEntry  # noqa: F401

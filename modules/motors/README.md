@@ -20,6 +20,39 @@ Electric motors Section C: the M0-M3 ladder of buildable samples (Lavet clock st
 
 `polari-app.json` is the manifest the core reads; `objects/` holds one class per file; `custom/` holds code that fits no concept file.
 
+## Axial-flux model motors (arc axf, axf-2)
+
+Open Source Ecology style coreless axial-flux motors: a stator of printed plates holding air-core coils between
+two rotors of disc magnets (topology `axial-dual-rotor-coreless`). `custom/axial_flux.py` computes a motor card
+from a `MotorDesignDefinition` and writes it as a `MotorModelEntry` (D-axf-6: model cards never go in the
+datasheet-only `MotorCatalogEntry`). Every closed-form step is an equation row in `custom/axf_equations.py`.
+
+- **Field:** each magnet is an ideal solenoid integrated as current loops (complete elliptic integrals). Iron back
+  discs are handled by images. Every run checks the engine against the closed-form on-axis row.
+- **Linkage and torque:** coil flux linkage over one pole pair → fundamental ψ₁ → k = p ψ₁.
+- **Winding:** turns from fill or wire length, R hot and cold, L by Wheeler.
+- **Rating:** copper loss = h A ΔT, up to the body material's limit.
+- **Curve:** voltage-limited torque–speed curve, with copper-only efficiency (an upper bound).
+- **Checks:** back-iron saturation, and the pull between the rotors.
+- **Saturating back iron:** the card falls back to the no-iron lower bound and reports the ideal-iron upper bound.
+
+**Seeded designs:**
+
+| Design | Source |
+|---|---|
+| `axf-v1909-n50-2ph` | Michel Dhoore's v1909 geometry; two phases, one per stator plate |
+| `axf-v1909-iron3-2ph` | The same with 3.2 mm rotor discs |
+| `axf-r4to3-n32-3ph` | Our design at Randazzo's 4:3 magnet-to-coil ratio |
+
+Sources and licences are in `axial_flux_seed.py`.
+
+**Analyses:**
+- `motors-axf-pm-card` (one design)
+- `motors-axf-pm-cards` (every design)
+
+Drive sizing (`mas-drive-size`) uses model cards only when they are named or `include_models='yes'` is set. Their
+options are never better than `unknown`.
+
 ## Pages
 
 - `motors.motors_page:SEED_MOTOR_PAGE_DISPLAYS`
