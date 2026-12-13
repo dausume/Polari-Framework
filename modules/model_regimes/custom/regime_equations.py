@@ -75,6 +75,11 @@ SEED_MRG_EQUATIONS = [
      'description': 'Winding position error over wire diameter s / d (a manufacturing level\'s limit vs the wire).',
      'latex': r'\frac{s}{d}', 'symbols': {'s': 'RMS position error, m', 'd': 'wire diameter, m'},
      'returns': 'Pi_tol', 'basis': 'screening heuristic'},
+    {'name': 'eq-mrg-gap-tolerance-ratio',
+     'description': 'Air-gap tolerance over the nominal gap t / g (a manufacturing level\'s dimensional limit vs the '
+                    'gap it must hold). Above ~0.1 a card is a band, at 1 the gap is not held (rub risk).',
+     'latex': r'\frac{t}{g}', 'symbols': {'t': 'dimensional tolerance of the level, m', 'g': 'nominal air gap, m'},
+     'returns': 'Pi_gap', 'basis': 'screening heuristic (MODEL_REGIMES_PLAN mrg-2)'},
     {'name': 'eq-mrg-electron-knudsen',
      'description': 'Electron mean free path over the conductor\'s smallest transverse dimension: L / d.',
      'latex': r'\frac{L}{d}', 'symbols': {'L': 'electron mean free path, m', 'd': 'transverse dimension, m'},

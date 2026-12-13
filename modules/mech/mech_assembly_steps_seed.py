@@ -201,7 +201,34 @@ SEED_HAND_LIMITS = [
 SEED_PROCESS_CAPABILITY = [dict(
     name='process:fdm-print', label='FDM printing (process class; any printer without its own row)',
     operation_kind='shape', process='fdm-print', tool_ref='', is_prior=True, provenance_id='asi-8',
-    notes='A process class row: junction limits (tool x material) a specific printer does not hold fall back here.')]
+    notes='A process class row: junction limits (tool x material) a specific printer does not hold fall back here.'),
+    # arc mfl / mrg-2 (2026-12-13, D-mfl-12): the printed levels a motor card is banded by
+    dict(name='process:resin-print', label='UV resin printing (process class; any resin printer without its own row)',
+         operation_kind='shape', process='resin-print', tool_ref='', is_prior=True, provenance_id='mrg-2',
+         notes='Level P1 resin (D-mfl-12). A specific printer\'s measured row overrides it.'),
+    dict(name='process:fdm-print-bladed', label='FDM print refined by a warm doctor blade (level P2, D-mfl-10)',
+         operation_kind='shape', process='fdm-print-bladed', tool_ref='', is_prior=True, provenance_id='mrg-2',
+         notes='Level P2: print near-net, warm, blade (arc mfl). Its limits stay undetermined until the coupon '
+               'test measures them.')]
+_ABBASI_2025 = ('Abbasi, Vaz, Silva, Martins, "Head-to-Head Evaluation of FDM and SLA in Additive Manufacturing", '
+                'Applied Sciences 15(4) 2245 (2025), doi:10.3390/app15042245, MDPI open access (CC BY 4.0 per the '
+                'journal; licence line not seen verbatim), sec. 4.3 + Table 3')
+SEED_LEVEL_LIMITS = [
+    dict(name='process:fdm-print:tolerance:dimensional_tol_mm', capability_ref='process:fdm-print',
+         group='tolerance', key='dimensional_tol_mm', kind='range', low=0.15, high=0.20, unit='mm',
+         basis='cited', source=_ABBASI_2025, is_prior=True, provenance_id='mrg-2',
+         notes='measured on 50 mm cubes, Ultimaker S3, PLA and ABS (mean deviation +0.14..+0.20 mm, n = 5); a '
+               'general FDM value, not our printer: a printer row measured by the coupon test overrides it'),
+    dict(name='process:resin-print:tolerance:dimensional_tol_mm', capability_ref='process:resin-print',
+         group='tolerance', key='dimensional_tol_mm', kind='value', value=0.05, unit='mm',
+         basis='cited', source=_ABBASI_2025, is_prior=True, provenance_id='mrg-2',
+         notes='measured on 50 mm cubes on a Formlabs Form 3 (laser SLA, general-purpose resin); MSLA (LCD) printers '
+               'may differ: an MSLA row measured by the coupon test overrides it'),
+    dict(name='process:fdm-print-bladed:tolerance:dimensional_tol_mm', capability_ref='process:fdm-print-bladed',
+         group='tolerance', key='dimensional_tol_mm', kind='value', value=0.0, unit='mm',
+         basis='undetermined', source='', is_prior=True, provenance_id='mrg-2',
+         notes='unknown until measured (D-mfl-2): the P2 coupon (pitch over 10 grooves, depth, layer thickness).'),
+]
 SEED_JUNCTION_LIMITS = [
     dict(name='process:fdm-print:tolerance:min_thread_d_mm@pla', capability_ref='process:fdm-print', group='tolerance',
          key='min_thread_d_mm', kind='value', value=5.0, unit='mm', material_scope='pla', condition_scope='',
@@ -220,5 +247,5 @@ def assembly_steps_seed_pairs():
     return [('AnalysisDefinition', AnalysisDefinition, SEED_ASSEMBLY_STEPS_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_ASSEMBLY_STEPS_SOLUTIONS + SEED_STEP_KIND_SOLUTIONS),
             ('ManufacturingCapability', ManufacturingCapability, SEED_HAND_CAPABILITY + SEED_PROCESS_CAPABILITY),
-            ('ManufacturingLimit', ManufacturingLimit, SEED_HAND_LIMITS + SEED_JUNCTION_LIMITS),
+            ('ManufacturingLimit', ManufacturingLimit, SEED_HAND_LIMITS + SEED_JUNCTION_LIMITS + SEED_LEVEL_LIMITS),
             ('MechAssemblyRun', MechAssemblyRun, [])]
