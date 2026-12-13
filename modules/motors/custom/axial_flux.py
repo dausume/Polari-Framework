@@ -258,7 +258,7 @@ def _ring_mass(od, idm, t, rho, n=1):
     return n * math.pi / 4 * (od ** 2 - idm ** 2) * t * rho
 
 
-def pm_card(manager, design_name, bus_v=None, h_w_m2k=None):
+def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohlich-iron', mu_ri=1000.0):
     """compute the motor card of one 'axial-dual-rotor-coreless' MotorDesignDefinition; returns a dict (refusal
     has 'error')"""
     import numpy as np
@@ -310,6 +310,7 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None):
     r_, t_, Bmid, period = _map(g, _z_mid(g))
     dA = (r_[1] - r_[0]) * (period / N_T) * r_[:, None]
     checks = dict(field_crosscheck=xc)
+    sat_scale = 1.0
     bound = 'ideal iron' if iron else 'no iron'
     if iron:
         wbi = float(P.get('back_iron_width_mm', 2 * R / mm)) * mm
@@ -326,6 +327,21 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None):
         if st_ != 'ok':
             gaps.append('back iron %s: %.2f T in a %.2f mm disc vs %.2f T; about %.2f mm keeps it below 80 %%' % (
                 st_, bbi, tbi / mm, bsat, treq / mm))
+        if st_ != 'ok' and fem:
+            # axf-3 (D-axf-7 amended): keep the ideal-iron 3-D field, scale its linkage by the saturating 2-D ratio
+            from motors.custom.axial_flux_fem import saturation_ratio
+            fr, why = saturation_ratio(P, Br, bh=bh, mu_ri=mu_ri)
+            if fr is None:
+                gaps.append('2-D saturating FEM refused (%s): card stays on the bound below' % why)
+            else:
+                checks['fem2d'] = fr
+                sat_scale = fr['ratio']
+                bound = 'ideal iron x saturating 2-D FEM ratio %.3f (%s)' % (fr['ratio'], fr['curve'])
+                gaps.append('saturation from a 2-D section at the pitch radius with the %s B-H curve%s: the '
+                            'linkage is the ideal-iron value x %.3f (no-iron floor would be x %.3f)' % (
+                                fr['curve'], ' (MODEL curve, initial mu_r %g assumed)' % mu_ri
+                                if fr['curve'] == 'frohlich-iron' else '', fr['ratio'], fr['no_iron_ratio']))
+                st_ = 'fem-corrected'
         if st_ == 'saturates':
             # the ideal-iron image model overstates a saturated disc: card on the no-iron LOWER bound, report both
             up = coil_linkage(g, _interp(r_, t_, Bmid, period), rc, ri, ro)[1]
@@ -346,7 +362,7 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None):
     field = _interp(r_, t_, Bmid, period)
     alpha, lk = coil_linkage(g, field, rc, ri, ro)
     c = _harmonics(lk)
-    F1 = float(abs(c[1]))
+    F1 = float(abs(c[1])) * sat_scale
     harm = {('h%d' % k): round(float(abs(c[k]) / F1), 4) for k in (3, 5, 7) if k < len(c) and F1}
 
     # winding
@@ -482,7 +498,7 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None):
                phase_resistance_ohm_hot=round(Rhot, 4), phase_inductance_mh=round(Lph * 1000, 4),
                psi1_wb=round(psi1, 6), torque_constant_nm_a=round(k, 5), rated_current_a=round(Irated, 4),
                allowed_copper_loss_w=round(Pallow, 3), holding_torque_nm=round(Thold, 5), holding_condition=hold_cond,
-               bus_v=bus, peak_phase_v=round(vph, 3), no_load_rps=round(w0 / (2 * math.pi), 3),
+               bus_v=bus, peak_phase_v=round(vph, 3), t_winding_max_c=t_max, t_ambient_c=t_amb, no_load_rps=round(w0 / (2 * math.pi), 3),
                step_angle_deg=round(step, 4), detent_torque_nm=0.0, rotor_inertia_g_cm2=round(J * 1e7, 3),
                mass_kg=round(mass, 4), body_length_mm=round(body_len, 2), outer_diameter_mm=round(2 * max(rs, rdisc)
                                                                                                  / mm, 1),
@@ -494,7 +510,7 @@ def write_model_entry(manager, card, label=''):
     from motors.objects.motor_card.MotorModelEntry import MotorModelEntry
     name = 'axf-model-' + card['design'].replace('axf-', '', 1)
     vals = dict(display_name=label or ('%s (model, not measured)' % card['design']), design_ref=card['design'],
-                topology=TOPOLOGY, motor_kind='axial-flux-pm', status='model-not-measured',
+                topology=TOPOLOGY, motor_kind='axial-flux-pm', status=card.get('status', 'model-not-measured'),
                 model_ref=card['model_ref'], body_length_mm=card['body_length_mm'],
                 outer_diameter_mm=card['outer_diameter_mm'], step_angle_deg=card['step_angle_deg'],
                 phases=card['phases'], connection='%d coils in series per phase' % card['coils_per_phase'],
@@ -511,7 +527,8 @@ def write_model_entry(manager, card, label=''):
                 curve_current_a=card['rated_current_a'], validity=card['validity'],
                 checks_json=json.dumps(card['checks'], default=float), basis_json=json.dumps(card['basis']),
                 gaps_json=json.dumps(card['gaps']), is_prior=False, provenance_id='axf-2',
-                notes='computed by motors-axf-pm-card; replace with measured values when a dyno test exists')
+                notes=('measured comparison: %s' % json.dumps(card['measured'])) if card.get('measured') else
+                'computed by motors-axf-pm-card; plan and enter tests with motors-axf-test-plan (axf_tests.py)')
     table = manager.objectTables.get('MotorModelEntry', {})
     row = next((r for r in table.values() if getattr(r, 'name', '') == name), None)
     if row is None:
@@ -522,23 +539,33 @@ def write_model_entry(manager, card, label=''):
     return name, 'updated'
 
 
-def axf_pm_card(manager, design='', bus_v='', h_w_m2k='', write='yes', **_):
-    """analysis motors-axf-pm-card: one design's model card (and its MotorModelEntry row)"""
-    card = pm_card(manager, design or 'axf-v1909-n50-2ph', bus_v=bus_v or None, h_w_m2k=h_w_m2k or None)
+def _yes(v, default=True):
+    return default if v in (None, '') else str(v).lower() in ('yes', 'true', '1')
+
+
+def axf_pm_card(manager, design='', bus_v='', h_w_m2k='', fem='', bh='', mu_ri='', write='yes', **_):
+    """analysis motors-axf-pm-card: one design's model card (and its MotorModelEntry row). fem (default yes) runs
+    the saturating 2-D correction when the back iron is near or past saturation."""
+    card = pm_card(manager, design or 'axf-v1909-n50-2ph', bus_v=bus_v or None, h_w_m2k=h_w_m2k or None,
+                   fem=_yes(fem), bh=bh or 'frohlich-iron', mu_ri=_num(mu_ri, 1000.0))
     if 'error' in card:
         return card
+    from motors.custom.axf_tests import compare_measured
+    card['status'], card['measured'] = compare_measured(manager, card)
+    if card['status'] != 'model-not-measured':
+        card['gaps'][0] = 'compared with measured runs: %s (see measured)' % card['status']
     if str(write or 'yes').lower() in ('yes', 'true', '1'):
         card['row'], card['row_action'] = write_model_entry(manager, card)
     return card
 
 
-def axf_pm_cards(manager, write='yes', **_):
+def axf_pm_cards(manager, write='yes', fem='', **_):
     """analysis motors-axf-pm-cards: every coreless axial-flux design"""
     names = sorted(getattr(r, 'name', '') for r in (manager.objectTables.get('MotorDesignDefinition') or {}).values()
                    if getattr(r, 'topology', '') == TOPOLOGY)
     out, refused = [], []
     for n in names:
-        c = axf_pm_card(manager, design=n, write=write)
+        c = axf_pm_card(manager, design=n, write=write, fem=fem)
         if 'error' in c:
             refused.append(dict(design=n, why=c['error']))
         else:

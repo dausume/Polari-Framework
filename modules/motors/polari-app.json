@@ -130,7 +130,9 @@
       "custom/stepper_envelope",
       "custom/motor_card",
       "custom/axf_equations",
-      "custom/axial_flux"
+      "custom/axial_flux",
+      "custom/axial_flux_fem",
+      "custom/axf_tests"
     ]
   },
   "classes": [

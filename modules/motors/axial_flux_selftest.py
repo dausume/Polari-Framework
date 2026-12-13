@@ -113,6 +113,32 @@ def main():
               < 0.01 * c['allowed_copper_loss_w'])
         check('%s: every gap list says model, not measured' % c['design'], 'not measured' in c['gaps'][0])
 
+    # 2b. axf-3: saturating 2-D FEM correction (D-axf-7 amended)
+    from motors.custom.axial_flux_fem import saturation_ratio
+    vf = AX.pm_card(m, 'axf-v1909-n50-2ph', fem=True)
+    fr = vf['checks']['fem2d']
+    check('v1909 1 mm discs: the saturating 2-D FEM keeps %.3f of the ideal-iron gap fundamental (0.84-0.86; '
+          'no-iron floor %.3f)' % (fr['ratio'], fr['no_iron_ratio']), 0.84 <= fr['ratio'] <= 0.86
+          and 0.55 <= fr['no_iron_ratio'] <= 0.65)
+    check('v1909 FEM-corrected k %.4f lies between the no-iron bound %.4f and ideal iron %.4f' % (
+        vf['torque_constant_nm_a'], v['torque_constant_nm_a'], f['torque_constant_nm_a']),
+          v['torque_constant_nm_a'] < vf['torque_constant_nm_a'] < f['torque_constant_nm_a']
+          and abs(vf['torque_constant_nm_a'] - fr['ratio'] * f['torque_constant_nm_a']) < 1e-3)
+    P3 = json.loads(next(r for r in SEED_AXF_DESIGNS if r['name'] == 'axf-v1909-iron3-2ph')['params_json'])
+    f3, _why = saturation_ratio(P3, 1.3)
+    check('3.2 mm discs: the 2-D FEM confirms no saturation loss (ratio %.3f)' % f3['ratio'],
+          abs(f3['ratio'] - 1.0) < 0.01)
+    m4, _why = saturation_ratio(P3, 1.3, bh='M400-50A')
+    check('the other B-H curve (M400-50A, pyleecan Apache-2.0) agrees for 3.2 mm (%.3f)' % m4['ratio'],
+          abs(m4['ratio'] - 1.0) < 0.01)
+
+    # 2c. axf-4 ferrite on the same envelope
+    fs, fb = AX.pm_card(m, 'axf-ferrite-sintered-2ph'), AX.pm_card(m, 'axf-ferrite-bonded-2ph')
+    check('sintered ferrite (B_r 0.39 T, 6 mm) gives %.0f %% of the NdFeB torque on the same envelope' % (
+        100 * fs['holding_torque_nm'] / f['holding_torque_nm']), 0.25 < fs['holding_torque_nm'] / f['holding_torque_nm'] < 0.45)
+    check('our bonded ferrite (B_r 0.12 T) gives less again (%.4f < %.4f N m)' % (
+        fb['holding_torque_nm'], fs['holding_torque_nm']), fb['holding_torque_nm'] < fs['holding_torque_nm'])
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))
@@ -131,6 +157,25 @@ def main():
                                               'phase_inductance_mh', 'phases', 'step_angle_deg'))
           and len(json.loads(row.torque_speed_json)) >= 2)
     check('360 / (2 phases step) recovers 5 pole pairs', round(360 / (2 * row.phases * row.step_angle_deg)) == 5)
+    # 5. the low-tech test plan and measured comparison
+    from motors.custom import axf_tests as AT
+    res = AT.axf_test_plan(m, design='axf-v1909-iron3-2ph')
+    runs = {getattr(r, 'name'): r for r in m.objectTables['MotorVerificationRun'].values()}
+    check('four planned tests written (%s)' % [n for n, _a in res['planned']],
+          len(res['planned']) == 4 and all(runs[n].kind == 'planned' for n, _a in res['planned']))
+    pred = json.loads(runs['axf-test-v1909-iron3-2ph-back-emf'].inputs_json)['predicted']
+    check('the back-EMF test carries the card prediction k = %.4f' % pred, abs(pred - f['torque_constant_nm_a']) < 1e-4)
+    from motors.objects.motor.MotorVerificationRun import MotorVerificationRun
+    MotorVerificationRun(manager=m, name='axf-meas-1', design_ref='axf-v1909-iron3-2ph', kind='measured',
+                         result_json=json.dumps({'torque_constant_nm_a': pred * 1.1}))
+    st = AT.axf_test_plan(m, design='axf-v1909-iron3-2ph')['status']
+    check('one measured quantity within 15 %% -> partly checked (%s)' % st, st == 'model-partly-checked')
+    MotorVerificationRun(manager=m, name='axf-meas-2', design_ref='axf-v1909-iron3-2ph', kind='measured',
+                         result_json=json.dumps({'phase_resistance_ohm': f['phase_resistance_ohm_20c'] * 1.4}))
+    st = AT.axf_test_plan(m, design='axf-v1909-iron3-2ph')['status']
+    check('a resistance 40 %% off -> contradicted by test (%s)' % st, st == 'model-contradicted-by-test')
+    row = next(r for r in m.objectTables['MotorModelEntry'].values() if r.name == 'axf-model-v1909-iron3-2ph')
+    check('the model row carries that status', row.status == 'model-contradicted-by-test')
     print('%d/%d checks passed' % (sum(R), len(R)))
 
 

@@ -19,7 +19,8 @@ class MotorVerificationRun(treeObject):
                  inputs_json='{}', result_json='{}', result_revision='', manager=None):
         self.name = name
         self.design_ref = design_ref
-        #: 'sim-quasi-static' | 'sim-electrical-averaged' | 'sim-electrical-pwm' | 'sim-operating-envelope' | 'measured' — only 'measured' rows
+        #: 'sim-quasi-static' | 'sim-electrical-averaged' | 'sim-electrical-pwm' | 'sim-operating-envelope' | 'planned'
+        #: (a test still to run, arc axf: procedure + prediction in inputs_json) | 'measured' — only 'measured' rows
         #: count toward made-and-measured.
         self.kind = kind
         self.steps_commanded = steps_commanded
