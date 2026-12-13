@@ -220,6 +220,34 @@ SEED_MAS_ROUTES = [dict(zip(_R, (n, dn, _j(c), _j(d), _j(su), _j(st), _j(wk), _j
      ['seals', 'fluid'], 'deferred', 'deferred until open seal and cylinder designs are held'),
 ]]
 
+_LM = ('name', 'display_name', 'kind', 'spec_ref', 'route_ref', 'motor_ref', 'geometry_json', 'drive_json',
+       'target_speed_mm_s', 'notes')
+_LDO = 'cat:ldo-motors:ldo-42sth48-2504ac'
+_GT2 = 6.366
+SEED_MAS_LIMITERS = [dict(zip(_LM, (n, dn, k, sp, rt, mo, _j(ge), _j(dr), tg, nt)), safety_factor=2.0,
+                          is_prior=True, provenance_id='mas-10') for n, dn, k, sp, rt, mo, ge, dr, tg, nt in [
+    ('mas-limiter-bin25-short-3to1', 'Shorted LDO 42STH48 stepper, 3:1 to the GT2 20T pulley, 2:1 belt',
+     'shorted-winding', 'mas-spec-bin-lift-25', 'mas-route-belt-counterweight', _LDO, {},
+     {'pulley_radius_mm': _GT2, 'rotor_turns_per_pulley_turn': 3, 'mechanical_advantage': 2}, 50.0,
+     'example: too little reduction, near the braking peak'),
+    ('mas-limiter-bin25-short-6to1', 'Shorted LDO 42STH48 stepper, 6:1 to the GT2 20T pulley, 2:1 belt',
+     'shorted-winding', 'mas-spec-bin-lift-25', 'mas-route-belt-counterweight', _LDO, {},
+     {'pulley_radius_mm': _GT2, 'rotor_turns_per_pulley_turn': 6, 'mechanical_advantage': 2}, 50.0,
+     'example: enough reduction'),
+    ('mas-limiter-picker-eddy-1to1', 'Hexaferrite eddy disc on the pulley shaft (1:1), 3 mm aluminium',
+     'eddy-disc', 'mas-spec-fast-picker', 'mas-route-belt-eddy', '',
+     {'magnet_material': 'opt-sintered-hexaferrite', 'disc_material': 'opt-aluminum-wire', 'magnet_thickness_mm': 5,
+      'disc_thickness_mm': 3, 'air_gap_mm': 0.5, 'poles': 4, 'pole_area_mm2': 100, 'pole_radius_mm': 25},
+     {'pulley_radius_mm': _GT2, 'rotor_turns_per_pulley_turn': 1, 'mechanical_advantage': 1}, 300.0,
+     'example: too little damping direct on the shaft'),
+    ('mas-limiter-picker-eddy-4to1', 'Hexaferrite eddy disc stepped up 4:1, 3 mm aluminium',
+     'eddy-disc', 'mas-spec-fast-picker', 'mas-route-belt-eddy', '',
+     {'magnet_material': 'opt-sintered-hexaferrite', 'disc_material': 'opt-aluminum-wire', 'magnet_thickness_mm': 5,
+      'disc_thickness_mm': 3, 'air_gap_mm': 0.5, 'poles': 4, 'pole_area_mm2': 100, 'pole_radius_mm': 25},
+     {'pulley_radius_mm': _GT2, 'rotor_turns_per_pulley_turn': 4, 'mechanical_advantage': 1}, 300.0,
+     'example: a 4:1 step-up gives 16x the damping'),
+]]
+
 _A = [
     ('mas-derive', 'axis_derive:derive', {"concept": "MechAxisConcept name, e.g. mas-concept-tool-head-x-rail"},
      'Derive the load envelope of every element of an axis concept (belt, drive pulley, idler, guide) from its '
@@ -231,6 +259,10 @@ _A = [
      'Check a lock against the load its spec asks it to hold: strength from material yield through equation rows, '
      'fail-safe engagement, the week-long hold, and the drop a fail-safe catch must absorb; writes status and '
      'result_json on the lock row.'),
+    ('mas-limiter-check', 'limiter_check:limiter_check', {"limiter": "MechSpeedLimiter name"},
+     'Check a passive speed limiter (shorted motor windings or an eddy disc) against the fall it must slow: '
+     'runaway margin, terminal speed against the target, catch energy at that speed; writes status and result_json '
+     'on the limiter row.'),
     ('mas-route-plan', 'route_plan:route_plan', {"spec": "MechMotionSpec name", "shaft_power_W": "continuous shaft "
                                                  "power the drive can deliver, W"},
      'Check every lift route (lift, hold, lower, limiter, catch) against a spec at a shaft power: efficiency, work '
@@ -271,7 +303,8 @@ def _pairs():
     from polariApiServer.equationDefinition import EquationDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from mech_axis_specs.mech_axis_specs_basis import MechAxisConcept, MechLiftRoute, MechLockDesign, MechLockKind, MechMotionSpec
+    from mech_axis_specs.mech_axis_specs_basis import (MechAxisConcept, MechLiftRoute, MechLockDesign, MechLockKind,
+                                                       MechMotionSpec, MechSpeedLimiter)
     from mech_axis_specs.mech_axis_specs_page import SEED_MAS_PAGE_DISPLAYS
     return [('EquationDefinition', EquationDefinition, SEED_AXIS_EQUATION_ROWS),
             ('MechMotionSpec', MechMotionSpec, SEED_MAS_SPECS),
@@ -279,6 +312,7 @@ def _pairs():
             ('MechLockKind', MechLockKind, SEED_MAS_LOCK_KINDS),
             ('MechLockDesign', MechLockDesign, SEED_MAS_LOCKS),
             ('MechLiftRoute', MechLiftRoute, SEED_MAS_ROUTES),
+            ('MechSpeedLimiter', MechSpeedLimiter, SEED_MAS_LIMITERS),
             ('AnalysisDefinition', AnalysisDefinition, SEED_MAS_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_MAS_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_MAS_PAGE_DISPLAYS)]

@@ -31,17 +31,21 @@ from mech_axis_specs import mech_axis_specs_seed as S  # noqa: E402
 from mech_belts import mech_belts_seed as B  # noqa: E402
 from mech_rails import mech_rails_seed as R  # noqa: E402
 from mech.mech_material_seed import SEED_MECH_MATERIAL_OPTIONS  # noqa: E402
+from magnetics.magnet_seed import SEED_MATERIAL_OPTIONS as MAG_OPTIONS  # noqa: E402
+import motors.motor_card_seed as MC  # noqa: E402
 
 
 def manager():
     m = types.SimpleNamespace(objectTables={}, idList=[])
-    for pairs in (S.MECH_AXIS_SPECS_SEED_PAIRS, B.MECH_BELTS_SEED_PAIRS, R.MECH_RAILS_SEED_PAIRS):
+    cat = [(n, c, rows) for n, c, rows in MC.MOTOR_CARD_SEED_PAIRS if n == 'MotorCatalogEntry']
+    for pairs in (S.MECH_AXIS_SPECS_SEED_PAIRS, B.MECH_BELTS_SEED_PAIRS, R.MECH_RAILS_SEED_PAIRS, cat):
         for n, _c, rows in pairs:
             if n != 'DisplayDefinition':
                 m.objectTables.setdefault(n, {}).update(
                     {r['name']: types.SimpleNamespace(**{k: v for k, v in r.items() if k != '_converge'})
                      for r in rows})
     m.objectTables['MechMaterialOption'] = {r['name']: types.SimpleNamespace(**r) for r in SEED_MECH_MATERIAL_OPTIONS}
+    m.objectTables['MagneticMaterialOption'] = {r['name']: types.SimpleNamespace(**r) for r in MAG_OPTIONS}
     return m
 
 
@@ -231,6 +235,33 @@ check('route fits are written as rows with their rank',
 check('a missing shaft power is refused (it must come from the drive\'s continuous rating)',
       run('mas-route-plan', spec='mas-spec-bin-lift-25')['status'] == 400)
 
+print('\n== 6b. passive speed limiters (mas-10) ==')
+S3 = run('mas-limiter-check', limiter='mas-limiter-bin25-short-3to1')
+S6 = run('mas-limiter-check', limiter='mas-limiter-bin25-short-6to1')
+check('LDO 42STH48 shorted: k = 0.55 / (sqrt 2 x 2.5) = 0.1556 N m/A; braking peaks at 2 k^2 / (4 x 50 x 1.5 mH) '
+      '= 0.161 N m at R / (p L) = 1.2 / (50 x 1.5 mH) = 16 rad/s', S6['torque_constant_Nm_per_A'] == 0.15556
+      and S6['peak_braking_torque_Nm'] == 0.16133 and S6['peak_at_rotor_rad_s'] == 16.0)
+check('25 kg bin with a 13 kg counterweight: 12 kg net falls (117.7 N); at 3:1 and 2:1 the rotor sees 0.125 N m, '
+      'only 1.29 x below the peak -> FAILS the runaway margin (though it would settle at 8 mm/s)',
+      S3['falling_weight_N'] == 117.68 and S3['status'] == 'fails' and S3['checks'][0]['margin'] == 1.292
+      and S3['terminal_speed_mm_s'] == 8.044)
+check('at 6:1 the margin is 2.58 and the fall settles at 1.7 mm/s, 29 x under the 50 mm/s target; the catch then '
+      'carries 0.00002 J', S6['status'] == 'derived-ok' and S6['checks'][0]['margin'] == 2.584
+      and S6['terminal_speed_mm_s'] == 1.709 and S6['catch_energy_at_terminal_J'] == 2e-05)
+E1 = run('mas-limiter-check', limiter='mas-limiter-picker-eddy-1to1')
+E4 = run('mas-limiter-check', limiter='mas-limiter-picker-eddy-4to1')
+check('hexaferrite pair (B_r 0.39 T, 5 mm each side, 4 mm gap): 0.279 T in the gap (upper bound); 4 poles of 100 '
+      'mm^2 at 25 mm on 3 mm aluminium: 0.00102 N m s/rad', E1['gap_flux_T'] == 0.2786
+      and E1['rotational_damping_Nms'] == 0.001019)
+check('directly on the 6.37 mm pulley it lets the 3 kg picker fall at 1.17 m/s -> FAILS the 300 mm/s target; '
+      'stepped up 4:1 the damping is 16 x (402 N s/m) and it falls at 73 mm/s (margin 4.1)',
+      E1['status'] == 'fails' and E1['terminal_speed_mm_s'] == 1170.584 and E4['load_damping_N_s_per_m'] == 402.12
+      and E4['terminal_speed_mm_s'] == 73.162 and E4['checks'][-1]['margin'] == 4.101)
+check('the eddy law is used only in its low-speed regime (pole speed 0.076 of critical) and its return-path '
+      'factor and the one-way clutch stay named unknowns', E4['checks'][0]['ratio'] == 0.0758
+      and E4['status'] == 'unknown' and any('return-path' in g for g in E4['gaps']))
+check('a limiter with no motor row is refused', run('mas-limiter-check', limiter='nope')['status'] == 404)
+
 print('\n== 7. seeded solutions through the real engine (blank inputs too) ==')
 import contextlib as _cl, io as _io
 from polariNoCode import graph_builder as _gb
@@ -249,7 +280,8 @@ check('mas-run-lock-check runs through the engine (TR8x2 self-lock margin 5.009)
 st, rv = engine('mas-run-route-plan', {'spec': 'mas-spec-shelf-unit-lift', 'shaft_power_W': '10'})
 check('mas-run-route-plan runs through the engine', st == 'completed' and rv.get('ranking', [None])[0]
       == 'mas-route-lever-jack')
-blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive')]
+blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive',
+                                       'mas-run-limiter-check')]
 check('every run solution with blank inputs completes with a refusal, never an engine error',
       all(b[0] == 'completed' and b[1].get('ok') is False for b in blank))
 
@@ -259,8 +291,9 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('four analyses with run solutions and a page',
-      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan'} and len(S.SEED_MAS_SOLUTIONS) == 4
+check('five analyses with run solutions and a page',
+      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
+                                                 'mas-limiter-check'} and len(S.SEED_MAS_SOLUTIONS) == 5
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))

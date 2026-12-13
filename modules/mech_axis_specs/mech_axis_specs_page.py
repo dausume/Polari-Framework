@@ -28,6 +28,8 @@ _F1 = _form('mas-run-match', [('concept', 'Concept (e.g. mas-concept-bin-lift-ro
 _F3 = _form('mas-run-route-plan', [('spec', 'Spec (e.g. mas-spec-bin-lift-25)'),
                                    ('shaft_power_W', 'Continuous shaft power, W')],
             'Plan lift routes', 'Route fits written and ranked; see the route fits table.')
+_F4 = _form('mas-run-limiter-check', [('limiter', 'Limiter (e.g. mas-limiter-bin25-short-6to1)')],
+            'Check a speed limiter', 'Limiter checked; see the speed limiters table.')
 _F2 = _form('mas-run-lock-check', [('lock', 'Lock (e.g. mas-lock-bin25-steel-pins)')], 'Check the lock',
             'status and result_json written on the lock row.')
 
@@ -81,7 +83,13 @@ SEED_MAS_PAGE_DISPLAYS = [_page(
                      columns='name,spec_ref,route_ref,shaft_power_W,verdict,rank,numbers_json,reasons_json,'
                              'gaps_json',
                      description='rank 1 = the suited route that needs the least shaft power for the duty.'),
-              _component('mas-form-3', 1, 3, 'Plan lift routes', 'door-form', _F3)], min_height=320)],
+              _component('mas-form-3', 1, 3, 'Plan lift routes', 'door-form', _F3)], min_height=320),
+     _row(9, [_table('mas-limiters', 0, 9, 'Passive speed limiters', 'MechSpeedLimiter',
+                     columns='name,display_name,kind,spec_ref,route_ref,motor_ref,drive_json,target_speed_mm_s,'
+                             'status,result_json',
+                     description='Shorted motor windings or an eddy disc: no power needed, they brake harder the '
+                                 'faster the load falls (D-mas-14).'),
+              _component('mas-form-4', 1, 3, 'Check a speed limiter', 'door-form', _F4)], min_height=300)],
     title='Mechanical Axis Specs')]
 
 for _display in SEED_MAS_PAGE_DISPLAYS:
