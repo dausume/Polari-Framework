@@ -31,17 +31,21 @@ from mech_axis_specs import mech_axis_specs_seed as S  # noqa: E402
 from mech_belts import mech_belts_seed as B  # noqa: E402
 from mech_rails import mech_rails_seed as R  # noqa: E402
 from mech.mech_material_seed import SEED_MECH_MATERIAL_OPTIONS  # noqa: E402
+from magnetics.magnet_seed import SEED_MATERIAL_OPTIONS as MAG_OPTIONS  # noqa: E402
+import motors.motor_card_seed as MC  # noqa: E402
 
 
 def manager():
     m = types.SimpleNamespace(objectTables={}, idList=[])
-    for pairs in (S.MECH_AXIS_SPECS_SEED_PAIRS, B.MECH_BELTS_SEED_PAIRS, R.MECH_RAILS_SEED_PAIRS):
+    cat = [(n, c, rows) for n, c, rows in MC.MOTOR_CARD_SEED_PAIRS if n == 'MotorCatalogEntry']
+    for pairs in (S.MECH_AXIS_SPECS_SEED_PAIRS, B.MECH_BELTS_SEED_PAIRS, R.MECH_RAILS_SEED_PAIRS, cat):
         for n, _c, rows in pairs:
             if n != 'DisplayDefinition':
                 m.objectTables.setdefault(n, {}).update(
                     {r['name']: types.SimpleNamespace(**{k: v for k, v in r.items() if k != '_converge'})
                      for r in rows})
     m.objectTables['MechMaterialOption'] = {r['name']: types.SimpleNamespace(**r) for r in SEED_MECH_MATERIAL_OPTIONS}
+    m.objectTables['MagneticMaterialOption'] = {r['name']: types.SimpleNamespace(**r) for r in MAG_OPTIONS}
     return m
 
 
@@ -138,9 +142,14 @@ check('two 6 mm steel pins, double shear: 2 x 2 x 28.27 mm^2 x 370 / sqrt(3) = 2
 check('metal pins hold a week (ductile, below yield / SF); the textbook-prior yields are named with a coupon test',
       c1['one-week continuous hold (creep)']['status'] == 'derived-ok' and L1['proof_test']['coupon']
       and any('textbook-prior' in g for g in L1['gaps']))
-check('a spring-engaged pin may have to catch the load: 25 kg dropping one 20 mm hole pitch = 4.903 J, unknown '
-      'until its drop test', c1['catch a falling load (fail-safe engagement)']['drop_energy_J'] == 4.903
-      and L1['status'] == 'unknown' and L1['proof_test']['drop']['repeats'] == 10)
+cc = c1['catch a falling load (fail-safe engagement)']
+check('a spring-engaged pin may have to catch the load: a free 20 mm drop is 4.903 J, but behind the 50 mm/s limiter '
+      'it arrives with 0.031 J; onto a 200 N/mm bumper the peak is 245 + sqrt(245^2 + 2 x 200 000 x 0.031) = 515 N, '
+      'margin 32 on the seat bearing (mas-7b); the drop test proves it',
+      cc['free_drop_energy_J'] == 4.903 and cc['contact_energy_J'] == 0.031 and cc['peak_force_N'] == 514.622
+      and cc['margin'] == 32.179 and cc['status'] == 'derived-ok' and L1['proof_test']['drop']['repeats'] == 10)
+check('with the catch derived the pins are derived-ok overall; the textbook-prior yields still add a coupon test',
+      L1['status'] == 'derived-ok' and L1['proof_test']['coupon'])
 L2 = run('mas-lock-check', lock='mas-lock-bin25-pla-pawl')
 c2 = {c['check']: c for c in L2['checks']}
 check('printed PLA ratchet tooth: 60 x 10 x 4^2 / (6 x 3) = 533 N, margin 2.18 clears 2; but PLA creeps, so the '
@@ -153,14 +162,37 @@ check('TR8x8 (8 mm lead) in brass does NOT self-lock: 0.44 / cos 15 / (8 / (pi 7
 check('TR8x2 (2 mm lead) self-locks dry with margin 5.0, flagged: lubricated friction is lower',
       L4['checks'][0]['status'] == 'derived-ok' and L4['checks'][0]['margin'] == 5.009
       and any('lubricant' in g for g in L4['gaps']))
+c4 = {c['check'][:16]: c for c in L4['checks']}
+check('TR8x2 nut thread strip: pi 8 x 10 x 0.5 x 300 / sqrt 3 = 21 766 N (brass nut, margin 89); screw minor 5.5 mm: '
+      '18 455 N (mas-7b)', c4['nut thread strip']['capacity_N'] == 21765.592
+      and c4['screw thread str']['capacity_N'] == 18455.409 and L4['status'] == 'derived-ok')
 pins = M.objectTables['MechLockDesign']['mas-lock-bin25-steel-pins']
 pins.spring_engaged = False
 check('a form lock that is not spring-engaged fails (D-mas-10)',
       run('mas-lock-check', lock='mas-lock-bin25-steel-pins')['status'] == 'fails')
 pins.spring_engaged = True
 check('the result is written on the lock row', pins.status == 'fails' or json.loads(pins.result_json)['kind'])
-check('kinds whose math is owed (hook, brake, wedge) say so', run('mas-lock-check', lock='mas-lock-bin25-steel-pins')
-      and [k.derivation for k in M.objectTables['MechLockKind'].values()].count('owed') == 3)
+check('every lock kind is derived now (mas-7b)',
+      [k.derivation for k in M.objectTables['MechLockKind'].values()].count('derived') == 6)
+H = run('mas-lock-check', lock='mas-lock-bin25-steel-hook')
+ch = {c['check'][:10]: c for c in H['checks']}
+check('steel hook 6 x 5 mm, inner radius 6: r_n = 6 / ln(12/6) = 8.656 mm; inner-fibre yield at 882 N (curved '
+      'bending, not the 11 100 N of straight tension): static margin 3.6',
+      ch['hook inner']['neutral_radius_mm'] == 8.656 and ch['hook inner']['capacity_N'] == 881.801
+      and ch['hook inner']['margin'] == 3.597)
+check('... but its catch peak 515 N leaves margin 1.71 < 2: the hook FAILS the catch and needs a deeper section',
+      ch['catch a fa']['margin'] == 1.713 and H['status'] == 'fails')
+B = run('mas-lock-check', lock='mas-lock-bin25-plywood-brake')
+cb = {c['check'][:10]: c for c in B['checks']}
+check('plywood-lined spring brake: 2 x 0.35 x 200 N x 30 / 6.366 = 660 N at the belt, margin 2.69; lining wear '
+      'and plywood compression set are unknown', cb['brake hold']['capacity_N'] == 659.755
+      and cb['brake hold']['margin'] == 2.691 and B['status'] == 'unknown'
+      and cb['one-week c']['status'] == 'unknown')
+W = run('mas-lock-check', lock='mas-lock-bin25-steel-wedge')
+cw_ = {c['check'][:10]: c for c in W['checks']}
+check('steel wedge grip at 5 degrees: 0.57 / tan 5 = 6.5 self-tightening; crush 2 x 0.57 x 370 x 20 = 8 436 N; '
+      'release force flagged for test', cw_['self-tight']['margin'] == 6.515
+      and cw_['contact cr']['capacity_N'] == 8436.0 and any('jam' in g for g in W['gaps']))
 
 print('\n== 6. lift routes per scenario (mas-6 / mas-10) ==')
 
@@ -203,6 +235,79 @@ check('route fits are written as rows with their rank',
 check('a missing shaft power is refused (it must come from the drive\'s continuous rating)',
       run('mas-route-plan', spec='mas-spec-bin-lift-25')['status'] == 400)
 
+print('\n== 6b. passive speed limiters (mas-10) ==')
+S3 = run('mas-limiter-check', limiter='mas-limiter-bin25-short-3to1')
+S6 = run('mas-limiter-check', limiter='mas-limiter-bin25-short-6to1')
+check('LDO 42STH48 shorted: k = 0.55 / (sqrt 2 x 2.5) = 0.1556 N m/A; braking peaks at 2 k^2 / (4 x 50 x 1.5 mH) '
+      '= 0.161 N m at R / (p L) = 1.2 / (50 x 1.5 mH) = 16 rad/s', S6['torque_constant_Nm_per_A'] == 0.15556
+      and S6['peak_braking_torque_Nm'] == 0.16133 and S6['peak_at_rotor_rad_s'] == 16.0)
+check('25 kg bin with a 13 kg counterweight: 12 kg net falls (117.7 N); at 3:1 and 2:1 the rotor sees 0.125 N m, '
+      'only 1.29 x below the peak -> FAILS the runaway margin (though it would settle at 8 mm/s)',
+      S3['falling_weight_N'] == 117.68 and S3['status'] == 'fails' and S3['checks'][0]['margin'] == 1.292
+      and S3['terminal_speed_mm_s'] == 8.044)
+check('at 6:1 the margin is 2.58 and the fall settles at 1.7 mm/s, 29 x under the 50 mm/s target; the catch then '
+      'carries 0.00002 J', S6['status'] == 'derived-ok' and S6['checks'][0]['margin'] == 2.584
+      and S6['terminal_speed_mm_s'] == 1.709 and S6['catch_energy_at_terminal_J'] == 2e-05)
+E1 = run('mas-limiter-check', limiter='mas-limiter-picker-eddy-1to1')
+E4 = run('mas-limiter-check', limiter='mas-limiter-picker-eddy-4to1')
+check('hexaferrite pair (B_r 0.39 T, 5 mm each side, 4 mm gap): 0.279 T in the gap (upper bound); 4 poles of 100 '
+      'mm^2 at 25 mm on 3 mm aluminium: 0.00102 N m s/rad', E1['gap_flux_T'] == 0.2786
+      and E1['rotational_damping_Nms'] == 0.001019)
+check('directly on the 6.37 mm pulley it lets the 3 kg picker fall at 1.17 m/s -> FAILS the 300 mm/s target; '
+      'stepped up 4:1 the damping is 16 x (402 N s/m) and it falls at 73 mm/s (margin 4.1)',
+      E1['status'] == 'fails' and E1['terminal_speed_mm_s'] == 1170.584 and E4['load_damping_N_s_per_m'] == 402.12
+      and E4['terminal_speed_mm_s'] == 73.162 and E4['checks'][-1]['margin'] == 4.101)
+check('the eddy law is used only in its low-speed regime (pole speed 0.076 of critical) and its return-path '
+      'factor and the one-way clutch stay named unknowns', E4['checks'][0]['ratio'] == 0.0758
+      and E4['status'] == 'unknown' and any('return-path' in g for g in E4['gaps']))
+check('a limiter with no motor row is refused', run('mas-limiter-check', limiter='nope')['status'] == 404)
+
+print('\n== 6c. sideways transfer and lift-lock-transfer sequences (mas-9 / mas-8) ==')
+TS = run('mas-transfer-plan', spec='mas-spec-shelf-unit-roll', shaft_power_W='10')
+rt = {k.replace('mas-transfer-', ''): v for k, v in TS['routes'].items()}
+check('300 kg rolled on steel wheels on a steel track: C_rr 0.0024 (top of the open range) x 2 942 N = 7.06 N; '
+      '37 N with 0.1 m/s^2; 4.1 W peak -> ranked first', rt['steel-wheels-track']['numbers']['resistance_N'] == 7.061
+      and rt['steel-wheels-track']['numbers']['peak_power_W'] == 4.118 and TS['ranking'][0]
+      == 'mas-transfer-steel-wheels-track')
+check('pneumatic casters on concrete: C_rr 0.015 -> 44 N, 8.2 W: suited second',
+      rt['pneumatic-casters']['numbers']['resistance_N'] == 44.13 and TS['ranking'][1]
+      == 'mas-transfer-pneumatic-casters')
+check('UHMWPE skids on steel: mu 0.15 kinetic = 441 N, 588 N to break away (static 0.2): 65 W, over 10 W -> '
+      'not suited; sliding costs ~60 x rolling', rt['uhmwpe-skids']['numbers']['breakaway_N'] == 588.399
+      and rt['uhmwpe-skids']['verdict'] == 'not-suited')
+check('polyurethane casters: no open rolling value -> unknown with a pull test (D-mas-18), never a guessed number',
+      rt['pu-casters']['verdict'] == 'unknown' and 'pull test' in rt['pu-casters']['reasons'][0])
+check('a sloped spec is refused for transfer', run('mas-transfer-plan', spec='mas-spec-bin-lift-25',
+                                                   shaft_power_W='10')['status'] == 422)
+Q1 = run('mas-sequence-check', sequence='mas-seq-shelf300')
+check('300 kg shelf: lever jack lifts 30 mm and self-locks, four 8 mm pins take it, steel wheels roll it 3 m: '
+      'every part derived-ok, a 159 s cycle', Q1['status'] == 'derived-ok' and Q1['cycle_time_s'] == 159.44
+      and len(Q1['steps']) == 7)
+Q2 = run('mas-sequence-check', sequence='mas-seq-shelf300-skids')
+check('the same shelf on UHMWPE skids fails only at the transfer', Q2['status'] == 'fails'
+      and [p_['part'] for p_ in Q2['parts'] if p_['status'] == 'fails'] == ['transfer'])
+Q3 = run('mas-sequence-check', sequence='mas-seq-bin25')
+check('25 kg bin: counterweighted belt, pins, shorted 6:1 stepper limiter, ball carriages; the whole cycle fits the '
+      '20 s transfer duty', Q3['status'] == 'derived-ok' and Q3['parts'][-1]['status'] == 'derived-ok')
+check('the interlock (D-mas-17) is written into the steps: transfer only with the load on its lock',
+      'only with the load on its lock' in Q3['steps'][3]['guard'])
+seq = M.objectTables['MechLiftSequence']['mas-seq-bin25']
+keep = seq.limiter_ref
+seq.limiter_ref = ''
+check('a lift that cannot hold by itself with no speed limiter fails the sequence (D-mas-14)',
+      run('mas-sequence-check', sequence='mas-seq-bin25')['status'] == 'fails')
+seq.limiter_ref = keep
+
+print('\n== 6d. seeds converge on old DBs ==')
+_inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']
+                 for r in S.SEED_MAS_LOCKS)
+check('every seeded lock converges its inputs (geometry_json) on an old DB but never its computed status',
+      _inputs_ok)
+check('specs, concepts, limiters and sequences converge their inputs too',
+      all('_converge' in r and not ({'status', 'result_json', 'derived_json', 'steps_json'} & set(r['_converge']))
+          for rows in (S.SEED_MAS_SPECS, S.SEED_MAS_CONCEPTS, S.SEED_MAS_LIMITERS, S.SEED_MAS_SEQUENCES)
+          for r in rows))
+
 print('\n== 7. seeded solutions through the real engine (blank inputs too) ==')
 import contextlib as _cl, io as _io
 from polariNoCode import graph_builder as _gb
@@ -221,7 +326,8 @@ check('mas-run-lock-check runs through the engine (TR8x2 self-lock margin 5.009)
 st, rv = engine('mas-run-route-plan', {'spec': 'mas-spec-shelf-unit-lift', 'shaft_power_W': '10'})
 check('mas-run-route-plan runs through the engine', st == 'completed' and rv.get('ranking', [None])[0]
       == 'mas-route-lever-jack')
-blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive')]
+blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive',
+                                       'mas-run-limiter-check', 'mas-run-transfer-plan', 'mas-run-sequence-check')]
 check('every run solution with blank inputs completes with a refusal, never an engine error',
       all(b[0] == 'completed' and b[1].get('ok') is False for b in blank))
 
@@ -231,8 +337,10 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('four analyses with run solutions and a page',
-      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan'} and len(S.SEED_MAS_SOLUTIONS) == 4
+check('seven analyses with run solutions and a page',
+      {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
+                                                 'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check'}
+      and len(S.SEED_MAS_SOLUTIONS) == 7
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))

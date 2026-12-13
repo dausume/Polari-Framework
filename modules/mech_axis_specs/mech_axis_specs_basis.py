@@ -11,6 +11,11 @@ from mech_axis_specs.objects.axis.MechLockKind import MechLockKind  # noqa: F401
 from mech_axis_specs.objects.axis.MechLockDesign import MechLockDesign  # noqa: F401
 from mech_axis_specs.objects.axis.MechLiftRoute import MechLiftRoute  # noqa: F401
 from mech_axis_specs.objects.axis.MechRouteFit import MechRouteFit  # noqa: F401
+from mech_axis_specs.objects.axis.MechSpeedLimiter import MechSpeedLimiter  # noqa: F401
+from mech_axis_specs.objects.axis.MechRollingPair import MechRollingPair  # noqa: F401
+from mech_axis_specs.objects.axis.MechTransferRoute import MechTransferRoute  # noqa: F401
+from mech_axis_specs.objects.axis.MechLiftSequence import MechLiftSequence  # noqa: F401
 
 MECH_AXIS_SPECS_CLASSES = [MechMotionSpec, MechAxisConcept, MechConceptElement, MechCandidateMatch, MechLockKind,
-                           MechLockDesign, MechLiftRoute, MechRouteFit]
+                           MechLockDesign, MechLiftRoute, MechRouteFit,
+                           MechSpeedLimiter, MechRollingPair, MechTransferRoute, MechLiftSequence]

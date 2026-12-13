@@ -102,6 +102,41 @@ by the least power that meets the duty. It derives:
 | crate store 80 kg to 2 m | none | 4:1 tackle on a worm |
 | shelf unit 300 kg, 30 mm | lever jack, scissor, tackle (~0.5 W) | same |
 
+## Locks, second slice (mas-7b)
+
+Every lock kind is now derived:
+- **Hook:** Winkler-Bach curved beam plus bar bearing.
+- **Spring-applied brake:** n mu F R / r at the load radius.
+- **Wedge / cam grip:** self-tightening margin mu / tan(angle), and contact crush n mu sigma A.
+- **Self-locking screw:** nut and screw thread strip.
+- **Catch:** with a catch stiffness, the peak force w + sqrt(w^2 + 2 k E) is derived against the weakest strength.
+  The contact energy comes from the passive speed limiter when one is fitted.
+
+The 6 x 5 mm steel hook holds statically (x3.6) but fails the catch (1.71 < 2). A plywood-lined brake holds 660 N.
+
+## Passive speed limiters (mas-10)
+
+**`MechSpeedLimiter`** with **`mas-limiter-check`**. Two kinds:
+- **Shorted motor windings**, from the MotorCatalogEntry's R, L, current and holding torque. The braking torque peaks
+  at R / (p L) and then falls, so a load near the peak runs away. The check requires a margin of SF on that peak.
+- **Eddy disc**, from the magnet row's B_r and the disc row's conductivity. The linear law is used only below half
+  the critical pole speed.
+
+Examples:
+- LDO 42STH48 shorted: 3:1 fails (1.29 from the peak); 6:1 holds the 12 kg net fall to 1.7 mm/s.
+- Hexaferrite on aluminium: direct on the pulley it fails (1.17 m/s); 4:1 stepped up it gives 73 mm/s.
+
+## Sideways transfer and lift-lock-transfer (mas-9 / mas-8)
+
+- **`MechRollingPair`** holds rolling resistance from open sources only: Wikipedia, CC BY-SA. A pair without an open
+  value stays unknown and gets a pull test (D-mas-18).
+- **`MechTransferRoute`** covers steel wheels on a track, ball carriages, pneumatic or PU casters and UHMWPE skids.
+  **`mas-transfer-plan`** ranks them by power.
+- **`MechLiftSequence`** with **`mas-sequence-check`** runs lift + lock + limiter + transfer on one shaft power. It
+  enforces lock-before-transfer (D-mas-17) and writes the steps.
+- Example: the 300 kg shelf is lifted 30 mm by the lever jack, held on four 8 mm pins and rolled on steel wheels
+  (7 N), with every part derived-ok. On UHMWPE skids it needs 588 N to break away and fails at 10 W.
+
 ## Next (plan)
 
 - **mas-2:** our own capacity math, so more candidates can reach derived-ok:

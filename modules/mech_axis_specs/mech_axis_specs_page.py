@@ -28,6 +28,13 @@ _F1 = _form('mas-run-match', [('concept', 'Concept (e.g. mas-concept-bin-lift-ro
 _F3 = _form('mas-run-route-plan', [('spec', 'Spec (e.g. mas-spec-bin-lift-25)'),
                                    ('shaft_power_W', 'Continuous shaft power, W')],
             'Plan lift routes', 'Route fits written and ranked; see the route fits table.')
+_F4 = _form('mas-run-limiter-check', [('limiter', 'Limiter (e.g. mas-limiter-bin25-short-6to1)')],
+            'Check a speed limiter', 'Limiter checked; see the speed limiters table.')
+_F5 = _form('mas-run-transfer-plan', [('spec', 'Horizontal spec (e.g. mas-spec-shelf-unit-roll)'),
+                                      ('shaft_power_W', 'Continuous shaft power, W')],
+            'Plan sideways transfer', 'Transfer fits written and ranked; see the route fits table.')
+_F6 = _form('mas-run-sequence-check', [('sequence', 'Sequence (e.g. mas-seq-shelf300)')],
+            'Check a lift-lock-transfer sequence', 'Sequence checked; see the sequences table.')
 _F2 = _form('mas-run-lock-check', [('lock', 'Lock (e.g. mas-lock-bin25-steel-pins)')], 'Check the lock',
             'status and result_json written on the lock row.')
 
@@ -81,7 +88,26 @@ SEED_MAS_PAGE_DISPLAYS = [_page(
                      columns='name,spec_ref,route_ref,shaft_power_W,verdict,rank,numbers_json,reasons_json,'
                              'gaps_json',
                      description='rank 1 = the suited route that needs the least shaft power for the duty.'),
-              _component('mas-form-3', 1, 3, 'Plan lift routes', 'door-form', _F3)], min_height=320)],
+              _component('mas-form-3', 1, 3, 'Plan lift routes', 'door-form', _F3)], min_height=320),
+     _row(9, [_table('mas-limiters', 0, 9, 'Passive speed limiters', 'MechSpeedLimiter',
+                     columns='name,display_name,kind,spec_ref,route_ref,motor_ref,drive_json,target_speed_mm_s,'
+                             'status,result_json',
+                     description='Shorted motor windings or an eddy disc: no power needed, they brake harder the '
+                                 'faster the load falls (D-mas-14).'),
+              _component('mas-form-4', 1, 3, 'Check a speed limiter', 'door-form', _F4)], min_height=300),
+     _row(10, [_table('mas-rolling', 0, 6, 'Rolling resistance (open sources only)', 'MechRollingPair',
+                      columns='name,wheel,surface,crr_min,crr_max,b_mm,source,licence',
+                      description='D-mas-18: -1 = no open value held; the planner says unknown and asks for a pull '
+                                  'test.'),
+               _table('mas-transfers', 6, 6, 'Sideways transfer routes', 'MechTransferRoute',
+                      columns='name,display_name,support,rolling_pair_ref,slide_material,slide_counter,suited_json,'
+                              'strengths_json,weaknesses_json')], min_height=260),
+     _row(11, [_table('mas-sequences', 0, 9, 'Lift, lock, transfer sequences', 'MechLiftSequence',
+                      columns='name,display_name,lift_route_ref,lock_ref,limiter_ref,transfer_route_ref,'
+                              'shaft_power_W,status,steps_json,result_json',
+                      description='D-mas-17: sideways only with the load on its lock and the lift drive unloaded.'),
+               _component('mas-form-5', 1, 3, 'Plan sideways transfer', 'door-form', _F5),
+               _component('mas-form-6', 2, 3, 'Check a sequence', 'door-form', _F6)], min_height=340)],
     title='Mechanical Axis Specs')]
 
 for _display in SEED_MAS_PAGE_DISPLAYS:
