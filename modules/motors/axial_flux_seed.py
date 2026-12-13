@@ -215,6 +215,14 @@ _ANALYSES += (
      'manufacturing lever it stands for (gap -> precision, fill -> winding method, plate thickness -> resin / bladed '
      'plates, lamination -> sheet stacking). Says which manufacturing improvement pays first (arc mrg, D-mrg-11).'),
 )
+_ANALYSES += (
+    ('motors-axf-level-bands', 'motors.custom.axf_levels:axf_level_bands',
+     {'design': 'an axial-flux MotorDesignDefinition, PM or SRM (default axf-v1909-iron3-2ph)',
+      'levels': 'comma list of P1-fdm, P1-resin, P2-bladed-fdm (default all)'},
+     'The card as a min-max band per manufacturing level: each level\'s ManufacturingLimit dimensional_tol_mm is '
+     'applied to the air gap (gap - t, gap + t), and the gap-tolerance and winding-position regimes are checked. A '
+     'level whose limit is undetermined gives no band and an unknown regime (arc mrg, mrg-2).'),
+)
 SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
 for _name, _fn, _params, _desc in _ANALYSES:
     SEED_AXF_ANALYSES.append(dict(name=_name, domain='motors', callable_ref=_fn if ':' in _fn else 'motors.custom.axial_flux:' + _fn,

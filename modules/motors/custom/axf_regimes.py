@@ -8,7 +8,8 @@ alternating flux; SRM steel sees the phase pulse rate N_r x rev/s. Evaluated at 
 (the worst case for frequency effects) and rated current.
 
 Inputs this cannot state yet stay missing and are reported 'not evaluated' (unknown stays unknown): winding position
-error (needs the manufacturing level's limit, mrg-2), the slot field for SRM proximity loss.
+error (it depends on the level: motors-axf-level-bands checks it per level, mrg-2), the slot field for SRM
+proximity loss.
 """
 import json
 import math

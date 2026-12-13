@@ -135,7 +135,8 @@
       "custom/axf_tests",
       "custom/axf_srm",
       "custom/axf_regimes",
-      "custom/axf_sensitivity"
+      "custom/axf_sensitivity",
+      "custom/axf_levels"
     ]
   },
   "classes": [

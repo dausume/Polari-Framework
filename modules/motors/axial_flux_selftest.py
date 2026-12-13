@@ -218,6 +218,24 @@ def main():
           abs(S_['t_winding_max_c'] - s_t) < 0.02)
     check('the ranking names each parameter\'s manufacturing lever', all(x['lever'] for x in sv['ranking']))
 
+    # 2g. arc mrg (mrg-2): a card per manufacturing level
+    from motors.custom.axf_levels import level_tolerance, level_bands
+    t_f, _ = level_tolerance(m, 'process:fdm-print')
+    t_r, _ = level_tolerance(m, 'process:resin-print')
+    t_b, lim_b = level_tolerance(m, 'process:fdm-print-bladed')
+    check('level tolerances: FDM %s (range high end 0.20), resin %s (0.05), bladed %s (unknown, %s)' % (
+        t_f, t_r, t_b, (lim_b or {}).get('basis')), t_f == 0.2 and t_r == 0.05 and t_b is None)
+    lb = level_bands(m, 'axf-v1909-iron3-2ph', ['P1-resin', 'P2-bladed-fdm'])
+    rs, bl = lb['levels']
+    ht = rs['band']['holding_torque_nm']
+    # first order: spread = |S_gap| x 2t/g = 0.24 x 0.1 = 2.4 %
+    check('resin band brackets the nominal and its width matches S_gap x 2t/g: %s %% (~2.4)' % ht['spread_pct'],
+          ht['min'] < ht['nominal'] < ht['max'] and 1.8 < ht['spread_pct'] < 3.2)
+    gt = {r['model']: r for r in rs['regimes']}['manufacturing.gap_tolerance']
+    check('gap tolerance regime t/g = %s' % gt['pi'], abs(gt['pi'] - 0.05) < 1e-9)
+    check('an undetermined level gives no band and unknown regimes',
+          bl['band'] is None and all(r['decision'] == 'not evaluated' for r in bl['regimes']))
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))
