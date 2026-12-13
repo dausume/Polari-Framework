@@ -347,6 +347,21 @@ _A = [
      'and catch energy; writes MechRouteFit rows and ranks the suited routes.'),
 ]
 
+_COMPUTED = {'name', 'status', 'result_json', 'derived_json', 'steps_json', '_converge'}
+
+
+def _code_owned(rows):
+    """Seeded example rows are code-owned: their INPUT fields converge on old DBs (boot seeding is add-only), their
+    computed fields (status, results) never do."""
+    for r in rows:
+        r.setdefault('_converge', tuple(k for k in r if k not in _COMPUTED))
+    return rows
+
+
+for _rows in (SEED_MAS_SPECS, SEED_MAS_CONCEPTS, SEED_MAS_LOCKS, SEED_MAS_LIMITERS, SEED_MAS_SEQUENCES):
+    _code_owned(_rows)
+
+
 SEED_MAS_ANALYSES = [dict(name=n, domain='mech_axis_specs', callable_ref='mech_axis_specs.custom.' + fn,
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           _converge=('callable_ref', 'description', 'params_json'), notes='arc mas-1')

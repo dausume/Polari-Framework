@@ -298,6 +298,16 @@ check('a lift that cannot hold by itself with no speed limiter fails the sequenc
       run('mas-sequence-check', sequence='mas-seq-bin25')['status'] == 'fails')
 seq.limiter_ref = keep
 
+print('\n== 6d. seeds converge on old DBs ==')
+_inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']
+                 for r in S.SEED_MAS_LOCKS)
+check('every seeded lock converges its inputs (geometry_json) on an old DB but never its computed status',
+      _inputs_ok)
+check('specs, concepts, limiters and sequences converge their inputs too',
+      all('_converge' in r and not ({'status', 'result_json', 'derived_json', 'steps_json'} & set(r['_converge']))
+          for rows in (S.SEED_MAS_SPECS, S.SEED_MAS_CONCEPTS, S.SEED_MAS_LIMITERS, S.SEED_MAS_SEQUENCES)
+          for r in rows))
+
 print('\n== 7. seeded solutions through the real engine (blank inputs too) ==')
 import contextlib as _cl, io as _io
 from polariNoCode import graph_builder as _gb
