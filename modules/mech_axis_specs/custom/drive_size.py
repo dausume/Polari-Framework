@@ -127,20 +127,21 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
         if _num(suited.get(k_)) is not None and cmp_(suited[k_]):
             return [], gaps, 'lift %g mm is outside this route\'s geometric %s %g mm' % (hmm, k_, suited[k_])
     rps_cap, whirl = None, None
-    if tx.get('kind') == 'screw':
-        dr = _num(tx.get('root_d_mm'))
-        mat = tx.get('material') or 'steel_carbon'
+    scr = tx.get('actuator', {}) if tx.get('kind') == 'scissor' else tx
+    if scr.get('kind') == 'screw':
+        dr = _num(scr.get('root_d_mm'))
+        mat = scr.get('material') or 'steel_carbon'
         e_gpa, _p1 = _prop(manager, mat, 'youngs_modulus_gpa')
         rho, _p2 = _prop(manager, mat, 'density_kg_m3')
         if dr and _num(e_gpa) and _num(rho):
             bfix = {'pinned-pinned': math.pi, 'fixed-pinned': 3.927, 'fixed-fixed': 4.730}[
-                tx.get('end_fixity', 'fixed-pinned')]
-            lfree = (hmm + _num(tx.get('extra_length_mm'), 100.0)) / 1000.0
+                scr.get('end_fixity', 'fixed-pinned')]
+            lfree = (_num(scr.get('free_length_mm')) or hmm + _num(scr.get('extra_length_mm'), 100.0)) / 1000.0
             whirl = eq('eq-mech-screw-critical-speed', manager, b=bfix, D=dr / 1000.0, L=lfree,
                        E=_num(e_gpa) * 1e9, rho=_num(rho))
             rps_cap = 0.8 * whirl
             gaps.append('screw whirl: %.1f rev/s for a %g mm root, %.0f mm free, %s; run at <= 80%%' % (
-                whirl, dr, lfree * 1000, tx.get('end_fixity', 'fixed-pinned')))
+                whirl, dr, lfree * 1000, scr.get('end_fixity', 'fixed-pinned')))
         else:
             gaps.append('screw whirling speed not derivable (root_d_mm or material data missing): unknown')
     judged = [k_ for k_ in ('mass_kg_max', 'strokes_per_hour_max') if _num(suited.get(k_)) is not None]
@@ -148,6 +149,9 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
     if own_limiter and not holds:
         gaps.append('this route\'s always-on limiter (eddy disc) slows the fall, not the motors: size it with '
                     'mas-limiter-check for the unit mass')
+    if tx.get('kind') == 'scissor':
+        return _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, lower_ratio, holds,
+                             m_lo, m_hi, h, vmax_spec, a, s_in, spm, budget, rps_cap, judged, suited, gaps)
     r = (_num(tx.get('pitch_radius_mm')) / 1000.0) if tx.get('kind') == 'pulley' else \
         eq('eq-mech-screw-effective-radius', manager, L=_num(tx.get('lead_mm')) / 1000.0)
     M_ = _num(tx.get('mechanical_advantage'), 1.0)
@@ -204,6 +208,92 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
                                 holding_torque_nm=_num(_g(mot, 'holding_torque_nm')), duty_budget_s=budget,
                                 members=members, members_status=mstat,
                                 screw_rps=round(v * M_ / (2 * math.pi * r), 2) if tx.get('kind') == 'screw' else None,
+                                above_judged_envelope=[k_ for k_ in judged if (
+                                    k_ == 'mass_kg_max' and mu_hi > suited[k_]) or (
+                                    k_ == 'strokes_per_hour_max' and spm and spm * 60 > suited[k_])])
+                    if best is None or cand['speed_mm_s'] > best['speed_mm_s']:
+                        best = cand
+                if best:
+                    out.append(best)
+    out.sort(key=lambda o: (not o['meets_duty'], o['motors_ganged'] * o['units'], o['holding_torque_nm'],
+                            -o['speed_mm_s']))
+    for i, o in enumerate(out, 1):
+        o['rank'] = i
+    return out, list(dict.fromkeys(gaps)), None
+
+
+def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, lower_ratio, holds, m_lo, m_hi, h,
+                  vmax_spec, a, s_in, spm, budget, rps_cap, judged, suited, gaps, steps=60):
+    """a scissor's screw force n W / tan(t) and its lift rate n v / tan(t) change with the arm angle: step through the
+    angles the lift needs, solve the motor speed on the curve at each, integrate the time (mas-12)"""
+    n_st = _num(tx.get('stages'), 1.0)
+    arm = _num(tx.get('arm_mm')) / 1000.0
+    t0, tmax = math.radians(_num(tx.get('angle_min_deg'), 10.0)), math.radians(_num(tx.get('angle_max_deg'), 50.0))
+    act = tx.get('actuator') or {}
+    if act.get('kind') != 'screw' or not arm:
+        return [], gaps, 'scissor needs arm_mm and a screw actuator'
+    s1 = math.sin(t0) + h / (n_st * arm)
+    if s1 > math.sin(tmax):
+        return [], gaps, 'lift %g mm needs arm angle above %g deg: more stages or longer arms' % (
+            h * 1000, math.degrees(tmax))
+    t1 = math.asin(s1)
+    r = eq('eq-mech-screw-effective-radius', manager, L=_num(act.get('lead_mm')) / 1000.0)
+    angs = [t0 + (t1 - t0) * (i + 0.5) / steps for i in range(steps)]
+    dh = h / steps
+    gaps += ['scissor: arm mass, pivot friction beyond the efficiency factor and the acceleration phase are '
+             'neglected; the screw pulls the slider (tension, no buckling)',
+             'scissor pivot pins, arm bending and side sway are not checked (owed)',
+             'gang derate %g and worst-unit share %s are knobs until tested (D-mas-19)' % (GANG_DERATE, SHARE)]
+    out = []
+    for u in units:
+        mu_hi = eq('eq-mech-unit-share-mass', manager, m=m_hi, s=SHARE.get(u, 1.35), u=u)
+        w = mu_hi * (G * s_in + a)
+        f_max = eq('eq-mech-scissor-actuator-force', manager, n=n_st, W=w, t=t0)
+        y, _py = _prop(manager, act.get('material') or 'steel_carbon', 'yield_mpa')
+        if _num(y) and _num(act.get('root_d_mm')):
+            cap = eq('eq-mech-screw-tension-capacity', manager, sigma=_num(y) * 1e6, D=_num(act['root_d_mm']) / 1000.0)
+            if cap < sf * f_max:
+                gaps.append('%d unit(s): screw tension %.0f N at %g deg x SF %g is above the root yield load %.0f N'
+                            % (u, f_max, math.degrees(t0), sf, cap))
+                continue
+        else:
+            gaps.append('screw root yield not derivable: tension unknown')
+        for mot in motors:
+            pts = _curve(mot)
+            for n in range(1, max_ganged + 1):
+                best = None
+                for g_ in RATIOS:
+                    t_up_s, worst_need, ok, vpk = 0.0, 0.0, True, 0.0
+                    for th in angs:
+                        f = eq('eq-mech-scissor-actuator-force', manager, n=n_st, W=w, t=th)
+                        t_up = eq('eq-mech-load-torque-at-rotor', manager, F=f, r=r, G=g_, M=1.0) / eta
+                        t_dn = eq('eq-mech-load-torque-at-rotor', manager, F=f * lower_ratio, r=r, G=g_, M=1.0) \
+                            if holds else 0.0
+                        need = sf * max(t_up, t_dn) / (n * GANG_DERATE)
+                        worst_need = max(worst_need, need)
+                        rps = _max_rps(pts, need)
+                        if rps <= 0:
+                            ok = False
+                            break
+                        if rps_cap is not None:
+                            rps = min(rps, rps_cap * g_)
+                        vh = eq('eq-mech-scissor-lift-rate', manager, n=n_st, v=rps * 2 * math.pi * r / g_, t=th)
+                        if vmax_spec:
+                            vh = min(vh, vmax_spec)
+                        vpk = max(vpk, vh)
+                        t_up_s += dh / vh
+                    if not ok:
+                        continue
+                    stroke = 2 * t_up_s
+                    cand = dict(motor=_g(mot, 'name'), motors_ganged=n, units=u, gear_ratio=g_, total_ratio=g_,
+                                speed_mm_s=round(h / t_up_s * 1000, 2), peak_speed_mm_s=round(vpk * 1000, 2),
+                                stroke_s=round(stroke, 2), meets_duty=bool(budget is None or stroke <= budget),
+                                unit_mass_kg=round(mu_hi, 3), counterweight_kg=None,
+                                screw_force_max_N=round(f_max, 2), arm_angles_deg=[round(math.degrees(t0), 2),
+                                                                                    round(math.degrees(t1), 2)],
+                                motor_torque_needed_Nm=round(worst_need / sf, 5), limiter=None,
+                                holding_torque_nm=_num(_g(mot, 'holding_torque_nm')), duty_budget_s=budget,
+                                members=[], members_status=None, screw_rps=None,
                                 above_judged_envelope=[k_ for k_ in judged if (
                                     k_ == 'mass_kg_max' and mu_hi > suited[k_]) or (
                                     k_ == 'strokes_per_hour_max' and spm and spm * 60 > suited[k_])])

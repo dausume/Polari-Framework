@@ -115,23 +115,27 @@ def plan_test(manager, kind, ref, tension, use, written=None):
     return row
 
 
+def route_members(manager, sp, rt, u=1):
+    """(member results, unit mass) for one spec object and route object at u units"""
+    from mech_axis_specs.custom.drive_size import SHARE
+    lo, hi = _rng(_g(sp, 'mass_kg_json'), 'moving mass', [], zero_ok=False)
+    mu = hi * SHARE.get(u, 1.35) / u
+    drv = loads(_g(rt, 'drive_json'), {}) or {}
+    cw = (lo / u + mu) / 2.0 if drv.get('counterweight') else None
+    return check_members(manager, strand_tensions(manager, sp, rt, mu, cw)), mu
+
+
 def member_check(manager, spec='', route='', units='', **_):
     sp = _find(manager, 'MechMotionSpec', spec)
     rt = _find(manager, 'MechLiftRoute', route)
     if sp is None or rt is None:
         return dict(ok=False, status=404, knob='spec' if sp is None else 'route',
                     error='no MechMotionSpec %r / MechLiftRoute %r' % (spec, route))
-    from mech_axis_specs.custom.drive_size import SHARE
     u = int(_num(units, 1) or 1)
-    lo, hi = _rng(_g(sp, 'mass_kg_json'), 'moving mass', [], zero_ok=False)
-    mu = hi * SHARE.get(u, 1.35) / u
-    drv = loads(_g(rt, 'drive_json'), {}) or {}
-    cw = (lo / u + mu) / 2.0 if drv.get('counterweight') else None
-    ts = strand_tensions(manager, sp, rt, mu, cw)
-    if not ts:
+    res, mu = route_members(manager, sp, rt, u)
+    if not res:
         return dict(ok=True, spec=spec, route=route, members=[], status='derived-ok',
                     note='this route has no tension member (screw or lever)')
-    res = check_members(manager, ts)
     written = []
     for r in res:
         if r['status'] != 'proven':

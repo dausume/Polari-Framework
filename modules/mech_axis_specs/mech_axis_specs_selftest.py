@@ -287,8 +287,10 @@ Q2 = run('mas-sequence-check', sequence='mas-seq-shelf300-skids')
 check('the same shelf on UHMWPE skids fails only at the transfer', Q2['status'] == 'fails'
       and [p_['part'] for p_ in Q2['parts'] if p_['status'] == 'fails'] == ['transfer'])
 Q3 = run('mas-sequence-check', sequence='mas-seq-bin25')
-check('25 kg bin: counterweighted belt, pins, shorted 6:1 stepper limiter, ball carriages; the whole cycle fits the '
-      '20 s transfer duty', Q3['status'] == 'derived-ok' and Q3['parts'][-1]['status'] == 'derived-ok')
+check('25 kg bin: counterweighted belt, pins, shorted 6:1 stepper limiter, steel wheels; the whole cycle fits the '
+      '20 s transfer duty, but the sequence is unknown until its GT2x6 belt and counterweight cord are tested '
+      '(D-mas-20)', Q3['status'] == 'unknown' and Q3['parts'][-1]['status'] == 'derived-ok'
+      and [p_['part'] for p_ in Q3['parts'] if p_['status'] == 'unknown'] == ['tension members'])
 check('the interlock (D-mas-17) is written into the steps: transfer only with the load on its lock',
       'only with the load on its lock' in Q3['steps'][3]['guard'])
 seq = M.objectTables['MechLiftSequence']['mas-seq-bin25']
@@ -311,10 +313,10 @@ check('ganging lowers the ratio the shorted-winding limiter needs (6:1 -> 3:1 ->
 D2 = run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-screw-jack', top='2')
 check('a TR8x2 screw jack is capped by its whirling speed: 68.1 rev/s for 5.5 mm root over 500 mm, fixed-pinned',
       any('68.1 rev/s' in g for g in D2['gaps']) and D2['best'][0]['screw_rps'] <= 0.8 * 68.1)
-check('a 400 mm lift is refused by the 40 mm lever jack (geometric), the scissor has no transmission model yet',
+check('a 400 mm lift is refused by the 40 mm lever jack and by the one-stage scissor (it would need arms past 50 deg)',
       'geometric' in run('mas-drive-size', spec='mas-spec-bin-lift-25', route='mas-route-lever-jack')['error']
-      and 'no transmission' in run('mas-drive-size', spec='mas-spec-bin-lift-25',
-                                   route='mas-route-scissor-screw')['error'])
+      and 'above 50 deg' in run('mas-drive-size', spec='mas-spec-bin-lift-25',
+                                route='mas-route-scissor-screw')['error'])
 ST = run('mas-scale-study', study='mas-study-bin-5-100')
 small = ST['table']['100']['mas-route-belt-counterweight']['smallest_motor']
 check('scale study 5-100 kg: at 100 kg twelve NEMA 11 motors (0.117 N m: 3 ganged x 4 units, 20:1) lift at 93 mm/s, '
@@ -382,6 +384,23 @@ FX.objectTables['MechTensionTest']['fx'].update(samples_json='[400, 450, 500]',
                                                 creep_elongation_json='[[0, 0], [144, 1.0], [168, 1.02]]')
 check('a proven member below the working tension fails: 80 N allowable vs 128.8 N working',
       MCK.check_members(FX, [('lift', 'belt', 'GT2x6', 128.833)])[0]['status'] == 'fails')
+
+print('\n== 6h. scissor lift: force and speed change with the arm angle (mas-12) ==')
+SC = run('mas-drive-size', spec='mas-spec-platform-150', route='mas-route-scissor-screw', top='3')
+check('150 mm on a 300 mm one-stage scissor from 10 deg: the arms reach 42.35 deg', SC['best'][0]['arm_angles_deg']
+      == [10.0, 42.35])
+check('100 kg on one scissor pulls the TR8 screw with 100 x (9.807 + 0.2) / tan 10 deg = 5 675 N: x SF 2 is above '
+      'its 8 791 N root yield load, so one unit is refused', any('5675 N' in g and '8791 N' in g for g in SC['gaps'])
+      and all(o['units'] > 1 for o in SC['best']))
+check('two scissors (55 kg each, worst share 1.1) take 3 121 N per screw; one small NEMA 17 each meets a lift '
+      'every two minutes', SC['best'][0]['screw_force_max_N'] == 3121.28 and SC['best'][0]['units'] == 2
+      and SC['best'][0]['motors_ganged'] == 1 and SC['best'][0]['meets_duty'])
+check('the scissor needs no belt or rope and holds on its screw (no limiter)', SC['best'][0]['members'] == []
+      and SC['best'][0]['limiter'] is None)
+check('the planner refuses a one-stage scissor for a 2 m crate store (geometric reach 178 mm)',
+      any('geometric reach 178 mm' in x for x in run('mas-route-plan', spec='mas-spec-tall-crate-store',
+                                                      shaft_power_W='40')['routes']['mas-route-scissor-screw'][
+          'reasons']))
 
 print('\n== 6d. seeds converge on old DBs ==')
 _inputs_ok = all('_converge' in r and 'geometry_json' in r['_converge'] and 'status' not in r['_converge']
