@@ -203,6 +203,28 @@ check('route fits are written as rows with their rank',
 check('a missing shaft power is refused (it must come from the drive\'s continuous rating)',
       run('mas-route-plan', spec='mas-spec-bin-lift-25')['status'] == 400)
 
+print('\n== 7. seeded solutions through the real engine (blank inputs too) ==')
+import contextlib as _cl, io as _io
+from polariNoCode import graph_builder as _gb
+_SOL = {r['name']: json.loads(r['definition']) for r in S.SEED_MAS_SOLUTIONS}
+
+
+def engine(sol, params):
+    with _cl.redirect_stdout(_io.StringIO()):
+        t = _gb.execute(_SOL[sol], manager=M, params=params)
+    return t.status, t.final_return_value or {}
+
+
+st, rv = engine('mas-run-lock-check', {'lock': 'mas-lock-bin25-tr8x2'})
+check('mas-run-lock-check runs through the engine (TR8x2 self-lock margin 5.009)',
+      st == 'completed' and any(c.get('margin') == 5.009 for c in rv.get('checks', [])))
+st, rv = engine('mas-run-route-plan', {'spec': 'mas-spec-shelf-unit-lift', 'shaft_power_W': '10'})
+check('mas-run-route-plan runs through the engine', st == 'completed' and rv.get('ranking', [None])[0]
+      == 'mas-route-lever-jack')
+blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive')]
+check('every run solution with blank inputs completes with a refusal, never an engine error',
+      all(b[0] == 'completed' and b[1].get('ok') is False for b in blank))
+
 print('\n== the module ==')
 here = os.path.dirname(os.path.abspath(__file__))
 src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) for f in fs if f.endswith('.py') and not f.endswith('_selftest.py'))
