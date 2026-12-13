@@ -137,6 +137,33 @@ Examples:
 - Example: the 300 kg shelf is lifted 30 mm by the lever jack, held on four 8 mm pins and rolled on steel wheels
   (7 N), with every part derived-ok. On UHMWPE skids it needs 588 N to break away and fails at 10 W.
 
+## Drive sizing and distributed drives (mas-11, D-mas-19)
+
+Dustin 2026-12-12: "we can try and use multiple lightweight motors and force amplifiers in parallel ... we can
+distribute the load if possible".
+
+**`mas-drive-size`** (spec, route, motors, max_ganged, units) tries every catalogue motor that has a pull-out curve, x
+motors ganged on one shaft x distributed lift units x gear ratio. It writes ranked **`MechDriveOption`** rows:
+- **Torque:** the needed torque includes acceleration and the counterweight's inertia, and for a self-locking screw
+  the torque to drive it down.
+- **Speed:** the fastest safe speed is solved on the pull-out curve at SF 2. A screw is also capped at 80 % of its
+  whirling speed, from its root diameter and its material's E and density.
+- **Limiter:** a route that cannot hold itself uses the same motors shorted as its limiter, through the same ratio.
+  Ganging raises the braking too, so the ratio falls.
+- **Envelopes:** geometric height limits refuse an option. A judged mass or duty envelope (D-mas-16) is only noted.
+
+**`MechScaleStudy`** with **`mas-scale-study`** sweeps a scenario over several masses. For each mass and route it
+reports the fewest-motor, smallest-motor and fastest drive.
+
+Example: 25 kg on one HT17-275 misses 6/min (63.7 mm/s). Two ganged meet it at 127 mm/s.
+
+In the 5-100 kg study:
+
+| Mass | Smallest motor that meets 6/min (counterweighted belt) |
+|---|---|
+| 5 kg | 0.02 N m motors |
+| 100 kg | twelve 0.117 N m NEMA 11s (3 ganged x 4 units, 20:1) at 93 mm/s, about 31 kg per unit |
+
 ## Next (plan)
 
 - **mas-2:** our own capacity math, so more candidates can reach derived-ok:

@@ -295,6 +295,36 @@ SEED_AXIS_EQUATIONS = [
      'description': 'Shaft power to push a force F at speed v through an efficiency eta: F v / eta.',
      'latex': r'\frac{F \cdot v}{\eta}', 'symbols': {'F': 'force, N', 'v': 'speed, m/s', 'eta': 'efficiency'},
      'returns': 'P, W', 'basis': 'power = force x speed'},
+    # ---- drive sizing, distributed drives (mas-11, D-mas-19) -------------------------------------------------------
+    {'name': 'eq-mech-screw-effective-radius',
+     'description': 'Radius a screw of lead L acts at, for torque = force x radius: L / (2 pi).',
+     'latex': r'\frac{L}{2 \cdot \pi}', 'symbols': {'L': 'lead, m'}, 'returns': 'r, m', 'basis': 'virtual work'},
+    {'name': 'eq-mech-rotor-speed-from-load',
+     'description': 'Rotor revolutions per second for a load speed v through a radius r, a mechanical advantage M '
+                    'and a gear ratio G: v G M / (2 pi r).',
+     'latex': r'\frac{v \cdot G \cdot M}{2 \cdot \pi \cdot r}',
+     'symbols': {'v': 'load speed, m/s', 'G': 'rotor turns per drive turn', 'M': 'mechanical advantage',
+                 'r': 'drive radius, m'},
+     'returns': 'rps, 1/s', 'basis': 'kinematics'},
+    {'name': 'eq-mech-ganged-torque',
+     'description': 'Torque n motors ganged on one shaft deliver: n f T, with f the share derate (they never share '
+                    'perfectly). (Not d: the LaTeX parser reads d next to cdot as a differential.)',
+     'latex': r'n \cdot f \cdot T', 'symbols': {'n': 'motors', 'f': 'gang derate', 'T': 'one motor\'s torque, N m'},
+     'returns': 'T_total, N m', 'basis': 'D-mas-19; d is a named knob until a test measures it'},
+    {'name': 'eq-mech-unit-share-mass',
+     'description': 'Mass the worst of u distributed lift units carries: m s / u, with s the worst-unit share '
+                    'factor of a rigid platform.',
+     'latex': r'\frac{m \cdot s}{u}', 'symbols': {'m': 'total mass, kg', 's': 'worst-unit share factor',
+                                                  'u': 'units'},
+     'returns': 'm_unit, kg', 'basis': 'D-mas-19; s is a named knob (statically indeterminate platforms)'},
+    {'name': 'eq-mech-screw-critical-speed',
+     'description': 'Whirling (critical) speed of a solid round screw of root diameter D and free length L: '
+                    'b^2 D / (8 pi L^2) sqrt(E / rho), with b the end-fixity factor (pi pinned-pinned, 3.927 '
+                    'fixed-pinned, 4.730 fixed-fixed).',
+     'latex': r'\frac{b^{2} \cdot D}{8 \cdot \pi \cdot L^{2}} \cdot \sqrt{\frac{E}{\rho}}',
+     'symbols': {'b': 'end-fixity factor', 'D': 'root diameter, m', 'L': 'free length, m',
+                 'E': 'Young\'s modulus, Pa', 'rho': 'density, kg/m^3'},
+     'returns': 'rps, 1/s', 'basis': 'Euler-Bernoulli beam first bending mode, I / A = D^2 / 16'},
     # ---- lift routes (mas-6 / mas-10) ---------------------------------------------------------------------------
     {'name': 'eq-mech-lift-energy',
      'description': 'Work to raise a net weight through a height: E = m g h.',

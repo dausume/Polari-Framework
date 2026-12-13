@@ -55,21 +55,9 @@ def _screw(manager, st, gaps):
     return eta, margin, ratio, mup
 
 
-def fit(manager, spec, route, power, sf=2.0):
-    gaps, reasons = [], []
-    drv = loads(_g(route, 'drive_json'), {}) or {}
-    suited = loads(_g(route, 'suited_json'), {}) or {}
-    comps = loads(_g(route, 'components_json'), {}) or {}
-    m_lo, m_hi = _rng(_g(spec, 'mass_kg_json'), 'moving mass', gaps, zero_ok=False)
-    h = _num(_g(spec, 'travel_mm'), 0.0) / 1000.0
-    v_spec = (_num(_g(spec, 'speed_max_mm_s'), 0.0) or 0.0) / 1000.0
-    spm = _num((loads(_g(spec, 'duty_json'), {}) or {}).get('strokes_per_min'))
-    budget = 60.0 / spm if spm else None
-    sph = spm * 60 if spm else None
-    if _g(route, 'state') == 'deferred':
-        return 'deferred', {}, [_g(route, 'notes') or 'deferred'], gaps
-
-    # --- efficiency -----------------------------------------------------------------------------------------
+def chain_efficiency(manager, drv, gaps):
+    """(efficiency, self-lock margin or None, lowering work ratio, derivable) of a route's drive_json 'efficiency'
+    stages: screws / worms from thread + dry pair friction, sheave passes q^n, stated factors (named knobs)."""
     eta, lower_ratio, margin, ok = 1.0, 0.0, None, True
     for st in drv.get('efficiency', []):
         if st.get('kind') == 'screw':
@@ -86,6 +74,25 @@ def fit(manager, spec, route, power, sf=2.0):
         else:
             eta *= st['value']
             gaps.append('efficiency factor %g: %s' % (st['value'], st.get('basis', 'knob')))
+    return eta, margin, lower_ratio, ok
+
+
+def fit(manager, spec, route, power, sf=2.0):
+    gaps, reasons = [], []
+    drv = loads(_g(route, 'drive_json'), {}) or {}
+    suited = loads(_g(route, 'suited_json'), {}) or {}
+    comps = loads(_g(route, 'components_json'), {}) or {}
+    m_lo, m_hi = _rng(_g(spec, 'mass_kg_json'), 'moving mass', gaps, zero_ok=False)
+    h = _num(_g(spec, 'travel_mm'), 0.0) / 1000.0
+    v_spec = (_num(_g(spec, 'speed_max_mm_s'), 0.0) or 0.0) / 1000.0
+    spm = _num((loads(_g(spec, 'duty_json'), {}) or {}).get('strokes_per_min'))
+    budget = 60.0 / spm if spm else None
+    sph = spm * 60 if spm else None
+    if _g(route, 'state') == 'deferred':
+        return 'deferred', {}, [_g(route, 'notes') or 'deferred'], gaps
+
+    # --- efficiency -----------------------------------------------------------------------------------------
+    eta, margin, lower_ratio, ok = chain_efficiency(manager, drv, gaps)
     if not ok:
         return 'not-suited', {}, ['efficiency not derivable'], gaps
 
