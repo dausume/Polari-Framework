@@ -116,21 +116,56 @@ SEED_AXF_DESIGNS.insert(1, {'name': 'axf-v1909-iron3-2ph',
      'notes': 'Variant of reference design 1: the saturation fix the model proposes, to be confirmed by axf-3 (FEM '
               'with saturating steel) and a test.'})
 
+for _nm, _mat, _grade, _dn, _note in (
+        ('axf-ferrite-sintered-2ph', 'opt-sintered-hexaferrite', 'sintered Sr/Ba hexaferrite (commercial, abundant '
+         'elements)', 'v1909 envelope, sintered ferrite discs, two-phase, model',
+         'axf-4: magnet-light route 1. Ferrite is made from abundant iron and strontium or barium oxides (D-orl '
+         'localizable family); bought sintered today.'),
+        ('axf-ferrite-bonded-2ph', 'opt-bonded-hexaferrite-geopolymer', 'hexaferrite bonded in geopolymer (our recipe '
+         'route, untested matrix)', 'v1909 envelope, our bonded ferrite discs, two-phase, model',
+         'axf-4: magnet-light route 2, fully localizable: our bonded hexaferrite recipe. Remanence is the '
+         'literature order for bonded magnets; our matrix is untested.')):
+    SEED_AXF_DESIGNS.append({
+        'name': _nm, 'display_name': _dn,
+        'description': 'Michel Dhoore\'s v1909 envelope (70 mm rotors, ten poles on 26 mm, two-phase plates) with 6 mm '
+                       'thick ferrite discs in place of 1/8 in NdFeB and 3.2 mm steel discs. Ours (D-axf-4).',
+        'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+        'params_json': json.dumps(dict(json.loads(SEED_AXF_DESIGNS[0]['params_json']), magnet_material=_mat,
+                                       magnet_grade=_grade, magnet_h_mm=6.0, rotor_plate_t_mm=6.0,
+                                       back_iron_t_mm=3.2,
+                                       assumed=['as axf-v1909-n50-2ph', '6 mm ferrite discs, 3.2 mm steel (ours)',
+                                                'no demagnetisation check: ferrite\'s low coercivity must be '
+                                                'checked before building'])),
+        'drive_json': SEED_AXF_DESIGNS[0]['drive_json'],
+        'build_requirements_json': SEED_AXF_DESIGNS[0]['build_requirements_json'].replace(
+            '20 disc magnets 9/16 x 1/8 in, commercial or recycled only (D-axf-3)', '20 ferrite discs 9/16 x 6 mm'),
+        'is_prior': True, 'provenance_id': 'axf-4', 'notes': _note})
+
 _ANALYSES = (
     ('motors-axf-pm-card', 'axf_pm_card',
      {'design': "a MotorDesignDefinition of topology 'axial-dual-rotor-coreless' (default axf-v1909-n50-2ph)",
       'bus_v': 'drive bus voltage override, V', 'h_w_m2k': 'cooling coefficient override, W/m2K',
+      'fem': "'yes' (default) corrects saturating back iron with the 2-D FEM (axf-3); 'no' = analytic bounds only",
+      'bh': "steel B-H curve for the FEM: 'frohlich-iron' (default, MODEL) or 'M400-50A'",
+      'mu_ri': 'initial relative permeability for frohlich-iron (default 1000, assumed)',
       'write': "'yes' writes / updates the MotorModelEntry row"},
      'Coreless dual-rotor axial-flux PM motor card from first principles: field (loop + image engine, checked '
      'against the closed form), flux linkage, torque constant, winding R and L, thermal rating, torque-speed curve, '
      'back-iron saturation and rotor pull. MODEL, NOT MEASURED.'),
     ('motors-axf-pm-cards', 'axf_pm_cards',
-     {'write': "'yes' writes a MotorModelEntry per design"},
+     {'write': "'yes' writes a MotorModelEntry per design", 'fem': "'yes' (default) / 'no': as motors-axf-pm-card"},
      'The model card of every coreless axial-flux design (refusals listed).'),
+)
+_ANALYSES += (
+    ('motors-axf-test-plan', 'motors.custom.axf_tests:axf_test_plan',
+     {'design': "a coreless axial-flux MotorDesignDefinition (default axf-v1909-n50-2ph)"},
+     'Writes the four low-tech tests that let a model card leave model-not-measured (back-EMF with a drill and a '
+     'multimeter, resistance, holding torque with a lever and a luggage scale, temperature rise) as planned '
+     'MotorVerificationRun rows with the card\'s predictions, and compares any measured runs (+-15 %).'),
 )
 SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
 for _name, _fn, _params, _desc in _ANALYSES:
-    SEED_AXF_ANALYSES.append(dict(name=_name, domain='motors', callable_ref='motors.custom.axial_flux:' + _fn,
+    SEED_AXF_ANALYSES.append(dict(name=_name, domain='motors', callable_ref=_fn if ':' in _fn else 'motors.custom.axial_flux:' + _fn,
                                   description=_desc, params_json=json.dumps(_params), enabled=True, is_prior=False,
                                   provenance_id=PROV, notes='arc axf: OSE axial-flux motors, model cards (D-axf-2/6)',
                                   _converge=('callable_ref', 'description', 'params_json')))
