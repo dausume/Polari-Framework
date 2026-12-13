@@ -48,6 +48,9 @@
    "objects/axis/MechLiftRoute",
    "objects/axis/MechRouteFit",
    "objects/axis/MechSpeedLimiter",
+   "objects/axis/MechRollingPair",
+   "objects/axis/MechTransferRoute",
+   "objects/axis/MechLiftSequence",
    "objects/axis/_shared"
   ],
   "basis": [
@@ -65,7 +68,8 @@
    "custom/axis_match",
    "custom/lock_check",
    "custom/route_plan",
-   "custom/limiter_check"
+   "custom/limiter_check",
+   "custom/transfer_plan"
   ],
   "page": [
    "mech_axis_specs_page"
@@ -80,7 +84,10 @@
   "MechLockDesign",
   "MechLiftRoute",
   "MechRouteFit",
-  "MechSpeedLimiter"
+  "MechSpeedLimiter",
+  "MechRollingPair",
+  "MechTransferRoute",
+  "MechLiftSequence"
  ],
  "imports": [
   [
@@ -95,6 +102,9 @@
     "MechLiftRoute",
     "MechRouteFit",
     "MechSpeedLimiter",
+    "MechRollingPair",
+    "MechTransferRoute",
+    "MechLiftSequence",
     "MECH_AXIS_SPECS_CLASSES"
    ]
   ],

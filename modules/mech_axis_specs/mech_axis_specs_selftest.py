@@ -262,6 +262,42 @@ check('the eddy law is used only in its low-speed regime (pole speed 0.076 of cr
       and E4['status'] == 'unknown' and any('return-path' in g for g in E4['gaps']))
 check('a limiter with no motor row is refused', run('mas-limiter-check', limiter='nope')['status'] == 404)
 
+print('\n== 6c. sideways transfer and lift-lock-transfer sequences (mas-9 / mas-8) ==')
+TS = run('mas-transfer-plan', spec='mas-spec-shelf-unit-roll', shaft_power_W='10')
+rt = {k.replace('mas-transfer-', ''): v for k, v in TS['routes'].items()}
+check('300 kg rolled on steel wheels on a steel track: C_rr 0.0024 (top of the open range) x 2 942 N = 7.06 N; '
+      '37 N with 0.1 m/s^2; 4.1 W peak -> ranked first', rt['steel-wheels-track']['numbers']['resistance_N'] == 7.061
+      and rt['steel-wheels-track']['numbers']['peak_power_W'] == 4.118 and TS['ranking'][0]
+      == 'mas-transfer-steel-wheels-track')
+check('pneumatic casters on concrete: C_rr 0.015 -> 44 N, 8.2 W: suited second',
+      rt['pneumatic-casters']['numbers']['resistance_N'] == 44.13 and TS['ranking'][1]
+      == 'mas-transfer-pneumatic-casters')
+check('UHMWPE skids on steel: mu 0.15 kinetic = 441 N, 588 N to break away (static 0.2): 65 W, over 10 W -> '
+      'not suited; sliding costs ~60 x rolling', rt['uhmwpe-skids']['numbers']['breakaway_N'] == 588.399
+      and rt['uhmwpe-skids']['verdict'] == 'not-suited')
+check('polyurethane casters: no open rolling value -> unknown with a pull test (D-mas-18), never a guessed number',
+      rt['pu-casters']['verdict'] == 'unknown' and 'pull test' in rt['pu-casters']['reasons'][0])
+check('a sloped spec is refused for transfer', run('mas-transfer-plan', spec='mas-spec-bin-lift-25',
+                                                   shaft_power_W='10')['status'] == 422)
+Q1 = run('mas-sequence-check', sequence='mas-seq-shelf300')
+check('300 kg shelf: lever jack lifts 30 mm and self-locks, four 8 mm pins take it, steel wheels roll it 3 m: '
+      'every part derived-ok, a 159 s cycle', Q1['status'] == 'derived-ok' and Q1['cycle_time_s'] == 159.44
+      and len(Q1['steps']) == 7)
+Q2 = run('mas-sequence-check', sequence='mas-seq-shelf300-skids')
+check('the same shelf on UHMWPE skids fails only at the transfer', Q2['status'] == 'fails'
+      and [p_['part'] for p_ in Q2['parts'] if p_['status'] == 'fails'] == ['transfer'])
+Q3 = run('mas-sequence-check', sequence='mas-seq-bin25')
+check('25 kg bin: counterweighted belt, pins, shorted 6:1 stepper limiter, ball carriages; the whole cycle fits the '
+      '20 s transfer duty', Q3['status'] == 'derived-ok' and Q3['parts'][-1]['status'] == 'derived-ok')
+check('the interlock (D-mas-17) is written into the steps: transfer only with the load on its lock',
+      'only with the load on its lock' in Q3['steps'][3]['guard'])
+seq = M.objectTables['MechLiftSequence']['mas-seq-bin25']
+keep = seq.limiter_ref
+seq.limiter_ref = ''
+check('a lift that cannot hold by itself with no speed limiter fails the sequence (D-mas-14)',
+      run('mas-sequence-check', sequence='mas-seq-bin25')['status'] == 'fails')
+seq.limiter_ref = keep
+
 print('\n== 7. seeded solutions through the real engine (blank inputs too) ==')
 import contextlib as _cl, io as _io
 from polariNoCode import graph_builder as _gb
@@ -281,7 +317,7 @@ st, rv = engine('mas-run-route-plan', {'spec': 'mas-spec-shelf-unit-lift', 'shaf
 check('mas-run-route-plan runs through the engine', st == 'completed' and rv.get('ranking', [None])[0]
       == 'mas-route-lever-jack')
 blank = [engine(n, {})[0:2] for n in ('mas-run-lock-check', 'mas-run-route-plan', 'mas-run-match', 'mas-run-derive',
-                                       'mas-run-limiter-check')]
+                                       'mas-run-limiter-check', 'mas-run-transfer-plan', 'mas-run-sequence-check')]
 check('every run solution with blank inputs completes with a refusal, never an engine error',
       all(b[0] == 'completed' and b[1].get('ok') is False for b in blank))
 
@@ -291,9 +327,10 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('five analyses with run solutions and a page',
+check('seven analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
-                                                 'mas-limiter-check'} and len(S.SEED_MAS_SOLUTIONS) == 5
+                                                 'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check'}
+      and len(S.SEED_MAS_SOLUTIONS) == 7
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))

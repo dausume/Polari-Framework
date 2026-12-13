@@ -248,6 +248,75 @@ SEED_MAS_LIMITERS = [dict(zip(_LM, (n, dn, k, sp, rt, mo, _j(ge), _j(dr), tg, nt
      'example: a 4:1 step-up gives 16x the damping'),
 ]]
 
+SEED_MAS_SPECS += [dict(_spec('mas-spec-bin-transfer', 'Bin transfer, horizontal', 'a locked 25 kg bin carried '
+                              'sideways on its carriage', (1.0, 25.0), 1000.0, 400.0, 1.0, 3, 'scenario: mas-8 bin'),
+                        incline_deg=0.0, provenance_id='mas-9'),
+                   dict(_spec('mas-spec-shelf-unit-roll', 'Shelf unit roll, horizontal', 'a lifted 300 kg shelf '
+                              'unit rolled to its new place', (40.0, 300.0), 3000.0, 100.0, 0.1, 2 / 60.0,
+                              'scenario: mas-8 shelf'), incline_deg=0.0, provenance_id='mas-9')]
+
+_WP = 'Wikipedia "Rolling resistance", coefficient table'
+_RP = ('name', 'display_name', 'wheel', 'surface', 'crr_min', 'crr_max', 'b_mm', 'source', 'notes')
+SEED_MAS_ROLLING = [dict(zip(_RP, row), licence='CC BY-SA 4.0' if row[7] else '', is_prior=True,
+                         provenance_id='mas-9', _converge=_RP[1:]) for row in [
+    ('mas-roll-steel-wheel-steel-rail', 'Steel wheel on steel rail', 'steel', 'steel rail', 0.0010, 0.0024, 0.5,
+     _WP + ' (b from Hibbeler)', 'passenger rail car about 0.0020'),
+    ('mas-roll-steel-ball-steel', 'Hardened steel balls on steel', 'hardened steel ball', 'steel', 0.0010, 0.0015,
+     0.1, _WP + ' (b from Hibbeler)', 'recirculating ball carriages and ball transfer units'),
+    ('mas-roll-cast-iron-wheel-steel-rail', 'Cast iron wheel on steel rail', 'cast iron', 'steel rail', 0.0019,
+     0.0065, -1.0, _WP, 'mine car wheels'),
+    ('mas-roll-pneumatic-concrete', 'Pneumatic tyre on concrete', 'pneumatic rubber tyre', 'concrete', 0.0100,
+     0.0150, -1.0, _WP + ' (car tyres, Gillespie)', 'pneumatic caster wheels assumed similar: a pull test confirms'),
+    ('mas-roll-polyurethane-concrete', 'Polyurethane caster on concrete', 'polyurethane tread', 'concrete', -1.0,
+     -1.0, -1.0, '', 'no open value held (D-mas-18): unknown until a pull test'),
+]]
+
+_TR = ('name', 'display_name', 'support', 'rolling_pair_ref', 'slide_material', 'slide_counter', 'drive_json',
+       'suited_json', 'strengths_json', 'weaknesses_json', 'notes')
+SEED_MAS_TRANSFERS = [dict(zip(_TR, (n, dn, sup, rp, sm, sc, _j(d), _j(su), _j(st), _j(wk), nt)), state='ready',
+                           is_prior=True, provenance_id='mas-9', _converge=_TR[1:])
+                      for n, dn, sup, rp, sm, sc, d, su, st, wk, nt in [
+    ('mas-transfer-steel-wheels-track', 'Steel wheels on a steel flat-bar track, belt pulled', 'rolling',
+     'mas-roll-steel-wheel-steel-rail', '', '', {'drive': 'belt or rope pull', 'efficiency': 0.9},
+     {'mass_kg_max': 1000, 'travel_mm_max': 10000}, ['lowest resistance', 'carries heavy loads on small wheels'],
+     ['needs a track', 'wheel bearings add drag'], ''),
+    ('mas-transfer-ball-carriage-rail', 'Recirculating ball carriages on profile rails, belt pulled', 'rolling',
+     'mas-roll-steel-ball-steel', '', '', {'drive': 'belt pull', 'efficiency': 0.9},
+     {'mass_kg_max': 200, 'travel_mm_max': 3000}, ['precise', 'very low drag'], ['rails cost more per metre'], ''),
+    ('mas-transfer-pneumatic-casters', 'Pneumatic casters on a concrete floor, pushed or rope pulled', 'rolling',
+     'mas-roll-pneumatic-concrete', '', '', {'drive': 'rope pull or hand push', 'efficiency': 0.9},
+     {'mass_kg_max': 600, 'travel_mm_max': 50000}, ['no track', 'rolls over joints'], ['higher drag', 'steering'],
+     ''),
+    ('mas-transfer-pu-casters', 'Polyurethane casters on a concrete floor', 'rolling',
+     'mas-roll-polyurethane-concrete', '', '', {'drive': 'rope pull or hand push', 'efficiency': 0.9},
+     {'mass_kg_max': 600, 'travel_mm_max': 50000}, ['common', 'no track'], ['no open rolling value held'], ''),
+    ('mas-transfer-uhmwpe-skids', 'UHMWPE skids sliding on a steel track', 'sliding', '', 'uhmwpe', 'steel_carbon',
+     {'drive': 'belt or rope pull', 'efficiency': 0.9}, {'mass_kg_max': 300, 'travel_mm_max': 3000},
+     ['no moving parts', 'cheap, printable or cut'], ['about 50 x the drag of steel wheels', 'breakaway force'],
+     ''),
+]]
+
+SEED_MAS_LOCKS += [dict(zip(_L, ('mas-lock-shelf300-steel-pins', 'Four 8 mm steel pins, double shear, 6 mm steel '
+                                 'seat', 'mas-lock-pin-index', 'mas-spec-shelf-unit-lift',
+                                 _j({'pins': 4, 'shear_planes': 2, 'pin_d_mm': 8, 'seat_thickness_mm': 6,
+                                     'hole_pitch_mm': 10, 'catch_stiffness_N_per_mm': 500}),
+                                 'steel_carbon', 'steel_carbon', True, 'mas-8 shelf sequence lock')),
+                        hold_load_N=-1.0, is_prior=True, provenance_id='mas-8')]
+
+_SQ = ('name', 'display_name', 'lift_spec_ref', 'lift_route_ref', 'lock_ref', 'limiter_ref', 'transfer_spec_ref',
+       'transfer_route_ref', 'shaft_power_W', 'notes')
+SEED_MAS_SEQUENCES = [dict(zip(_SQ, row), is_prior=True, provenance_id='mas-8') for row in [
+    ('mas-seq-bin25', '25 kg bin: belt 2:1 + counterweight lift, pin lock, shorted stepper limiter, ball carriage',
+     'mas-spec-bin-lift-25', 'mas-route-belt-counterweight', 'mas-lock-bin25-steel-pins',
+     'mas-limiter-bin25-short-6to1', 'mas-spec-bin-transfer', 'mas-transfer-ball-carriage-rail', 40.0, ''),
+    ('mas-seq-shelf300', '300 kg shelf unit: lever jack 30 mm, pins drop in, rolled on steel wheels on a track',
+     'mas-spec-shelf-unit-lift', 'mas-route-lever-jack', 'mas-lock-shelf300-steel-pins', '',
+     'mas-spec-shelf-unit-roll', 'mas-transfer-steel-wheels-track', 10.0, ''),
+    ('mas-seq-shelf300-skids', '300 kg shelf unit on UHMWPE skids instead of wheels',
+     'mas-spec-shelf-unit-lift', 'mas-route-lever-jack', 'mas-lock-shelf300-steel-pins', '',
+     'mas-spec-shelf-unit-roll', 'mas-transfer-uhmwpe-skids', 10.0, 'example: sliding needs far more power'),
+]]
+
 _A = [
     ('mas-derive', 'axis_derive:derive', {"concept": "MechAxisConcept name, e.g. mas-concept-tool-head-x-rail"},
      'Derive the load envelope of every element of an axis concept (belt, drive pulley, idler, guide) from its '
@@ -263,6 +332,14 @@ _A = [
      'Check a passive speed limiter (shorted motor windings or an eddy disc) against the fall it must slow: '
      'runaway margin, terminal speed against the target, catch energy at that speed; writes status and result_json '
      'on the limiter row.'),
+    ('mas-transfer-plan', 'transfer_plan:transfer_plan', {"spec": "horizontal MechMotionSpec name",
+                                                           "shaft_power_W": "continuous shaft power, W"},
+     'Check every sideways transfer route (wheels on track, ball carriages, casters, skids) against a horizontal '
+     'spec: rolling or sliding resistance from open rows, move force, time and power; writes ranked MechRouteFit '
+     'rows.'),
+    ('mas-sequence-check', 'transfer_plan:sequence_check', {"sequence": "MechLiftSequence name"},
+     'Check lift, lock, speed limiter and sideways transfer as one sequence on one shaft power: runs each part\'s '
+     'analysis, enforces lock-before-transfer (D-mas-17), writes the steps with times and the worst status.'),
     ('mas-route-plan', 'route_plan:route_plan', {"spec": "MechMotionSpec name", "shaft_power_W": "continuous shaft "
                                                  "power the drive can deliver, W"},
      'Check every lift route (lift, hold, lower, limiter, catch) against a spec at a shaft power: efficiency, work '
@@ -303,8 +380,9 @@ def _pairs():
     from polariApiServer.equationDefinition import EquationDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from mech_axis_specs.mech_axis_specs_basis import (MechAxisConcept, MechLiftRoute, MechLockDesign, MechLockKind,
-                                                       MechMotionSpec, MechSpeedLimiter)
+    from mech_axis_specs.mech_axis_specs_basis import (MechAxisConcept, MechLiftRoute, MechLiftSequence,
+                                                       MechLockDesign, MechLockKind, MechMotionSpec,
+                                                       MechRollingPair, MechSpeedLimiter, MechTransferRoute)
     from mech_axis_specs.mech_axis_specs_page import SEED_MAS_PAGE_DISPLAYS
     return [('EquationDefinition', EquationDefinition, SEED_AXIS_EQUATION_ROWS),
             ('MechMotionSpec', MechMotionSpec, SEED_MAS_SPECS),
@@ -313,6 +391,9 @@ def _pairs():
             ('MechLockDesign', MechLockDesign, SEED_MAS_LOCKS),
             ('MechLiftRoute', MechLiftRoute, SEED_MAS_ROUTES),
             ('MechSpeedLimiter', MechSpeedLimiter, SEED_MAS_LIMITERS),
+            ('MechRollingPair', MechRollingPair, SEED_MAS_ROLLING),
+            ('MechTransferRoute', MechTransferRoute, SEED_MAS_TRANSFERS),
+            ('MechLiftSequence', MechLiftSequence, SEED_MAS_SEQUENCES),
             ('AnalysisDefinition', AnalysisDefinition, SEED_MAS_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_MAS_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_MAS_PAGE_DISPLAYS)]
