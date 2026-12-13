@@ -50,6 +50,8 @@ def vendored():
     for name, vals in tup.items():
         f = dict(zip(BELT_FIELDS, vals[1:]))
         prof = str(vals[0])
+        if not isinstance(f.get('pitch'), (int, float)):
+            continue                     # the file's `belts = [T5x6, ...]` list, not a belt
         strips.append(dict(family='belt-strip', ident=name, profile=prof, pitch_mm=f['pitch'], width_mm=f['width'],
                            belt_height_mm=f['thickness'], tooth_height_mm=f['tooth_height'],
                            pld_mm=f['pitch_line_offset'], source=NOP_SRC % 'belts.scad', evidence='I'))
@@ -358,5 +360,8 @@ OLD_NAMES = ['mbl-timing-trapezoidal-inch-mxl',
  'mbl-generator-bosl2',
  'mbl-generator-droftarts-parametric-pulley',
  'mbl-generator-kekht-pulley-customizable']
+#: rows merged in mbl-1b that were parse junk (NopSCADlib's `belts = [...]` list read as a belt); emptied the same way
+OLD_NAMES += ['mbl-belt-strip-belts', 'mbl-trapezoidal-metric-t5x6']
+
 
 TABLES = RESEARCH + vendored()

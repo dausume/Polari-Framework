@@ -1,0 +1,11 @@
+"""
+@module mech_axis_specs.mech_axis_specs_basis
+
+The INDEX of mech_axis_specs rows (arc mas-1): classes live one-per-file under objects/axis/.
+"""
+from mech_axis_specs.objects.axis.MechMotionSpec import MechMotionSpec  # noqa: F401
+from mech_axis_specs.objects.axis.MechAxisConcept import MechAxisConcept  # noqa: F401
+from mech_axis_specs.objects.axis.MechConceptElement import MechConceptElement  # noqa: F401
+from mech_axis_specs.objects.axis.MechCandidateMatch import MechCandidateMatch  # noqa: F401
+
+MECH_AXIS_SPECS_CLASSES = [MechMotionSpec, MechAxisConcept, MechConceptElement, MechCandidateMatch]

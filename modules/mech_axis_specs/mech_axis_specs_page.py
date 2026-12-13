@@ -1,0 +1,69 @@
+"""
+@module mech_axis_specs.mech_axis_specs_page
+
+`/display/mech-axis-specs` - Mechanical Axis Specs (arc mas-1): what an axis must move (spec ranges), the abstract
+concept, each element's derived load envelope, and the open candidates matched against it. Generic tables,
+door-forms and seeded solutions only.
+"""
+import json as _json
+
+from polariApiServer.module_pages_seed import _component, _page, _row, _table
+
+
+def _run(solution, label, params, **extra):
+    return dict(label=label, method='POST', path='/executeSolutionStepped',
+                body_template=dict(solutionName=solution, inputParams=params, targetRuntime='python_backend'), **extra)
+
+
+def _form(solution, fields, submit, success):
+    return {'fields': [{'name': n, 'label': l} for n, l in fields],
+            'action': _run(solution, submit, {n: '{%s}' % n for n, _l in fields}),
+            'submit_label': submit, 'success_text': success}
+
+
+_F0 = _form('mas-run-derive', [('concept', 'Concept (e.g. mas-concept-tool-head-x-rail)')], 'Derive the loads',
+            'Element envelopes written; see the elements table.')
+_F1 = _form('mas-run-match', [('concept', 'Concept (e.g. mas-concept-bin-lift-rods)')], 'Match candidates',
+            'Candidate matches written; see the matches table.')
+
+SEED_MAS_PAGE_DISPLAYS = [_page(
+    'mech-axis-specs', 'mech-axis-specs',
+    'Mechanical Axis Specs: say what a linear axis must move as ranges (mass, forces, offsets, speed, '
+    'acceleration, duty, life >= 1 week), pick an abstract concept (guide kind and count, belt drive), and derive '
+    'the loads on each element through equation rows. Open candidates (belts, pulleys, idlers, rails, bushings) are '
+    'then matched: fails / unknown (needs a proof test) / derived-ok (our own math clears the safety factor). No '
+    'catalogue values.',
+    'MechAxisConcept',
+    [_row(0, [_table('mas-specs', 0, 12, 'Motion specs', 'MechMotionSpec',
+                     columns='name,display_name,what_moves,mass_kg_json,process_force_N_json,normal_force_N_json,'
+                             'guide_friction_json,incline_deg,com_offset_mm_json,travel_mm,speed_max_mm_s,'
+                             'accel_max_m_s2,duty_json,life_h',
+                     description='What each axis must move, as ranges. Blank friction or offsets are stated gaps.')],
+          min_height=220),
+     _row(1, [_table('mas-concepts', 0, 12, 'Axis concepts', 'MechAxisConcept',
+                     columns='name,display_name,spec_ref,guide_kind,rails,carriages_per_rail,carriage_spacing_mm,'
+                             'rail_spacing_mm,drive_kind,belt_layout,pretension_factor,static_safety_factor,status,'
+                             'derived_json',
+                     description='An abstract axis for a spec; status and derived_json are written by mas-match.')],
+          min_height=220),
+     _row(2, [_component('mas-form-0', 0, 6, 'Derive the loads', 'door-form', _F0),
+              _component('mas-form-1', 1, 6, 'Match candidates', 'door-form', _F1)]),
+     _row(3, [_table('mas-elements', 0, 12, 'Element load envelopes', 'MechConceptElement',
+                     columns='name,concept_ref,role,envelope_json,basis_json,gaps_json',
+                     description='Worst case over every corner of the spec ranges; basis_json names the equation '
+                                 'rows.')], min_height=260),
+     _row(4, [_table('mas-matches', 0, 12, 'Candidate matches', 'MechCandidateMatch',
+                     columns='name,role,candidate_ref,status,geometry_json,capacity_json,gaps_json,proof_test_json,'
+                             'proof_ref',
+                     description='One open candidate per element. unknown = no open capacity value: the proof test '
+                                 'says what would prove it.')], min_height=360)],
+    title='Mechanical Axis Specs')]
+
+for _display in SEED_MAS_PAGE_DISPLAYS:
+    _definition = _json.loads(_display['definition'])
+    for _r in _definition['rows']:
+        for _item in _r['items']:
+            if _item['componentProps']['componentName'] == 'class-rows-table':
+                _item['componentProps']['inputs']['refreshKey'] = '{scope:rev}'
+    _display['definition'] = _json.dumps(_definition)
+    _display['_converge'] = ('definition',)
