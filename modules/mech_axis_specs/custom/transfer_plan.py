@@ -225,6 +225,12 @@ def sequence_check(manager, sequence='', **_):
     parts, gaps = [], []
     lift_v, lift_n, lift_r, lift_g = fit(manager, got['lift_spec_ref'], got['lift_route_ref'], p)
     parts.append(dict(part='lift', ref=_g(sq, 'lift_route_ref'), status=_VERDICT_STATUS[lift_v], reasons=lift_r))
+    from mech_axis_specs.custom.member_check import route_members
+    mres, _mu = route_members(manager, got['lift_spec_ref'], got['lift_route_ref'])
+    if mres:
+        parts.append(dict(part='tension members', status='fails' if any(m['status'] == 'fails' for m in mres) else (
+            'unknown' if any(m['status'] == 'unknown' for m in mres) else 'proven'),
+            reasons=['%s %s: %.1f N working, %s' % (m['kind'], m['ref'], m['tension_N'], m['why']) for m in mres]))
     lk = lock_check(manager, lock=_g(sq, 'lock_ref'))
     parts.append(dict(part='lock', ref=_g(sq, 'lock_ref'), status=lk.get('status', 'unknown') if lk.get('ok')
                       else 'fails', reasons=[lk.get('error')] if not lk.get('ok') else []))

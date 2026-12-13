@@ -202,6 +202,26 @@ counterweight cord. It reads **`MechTensionTest`** rows:
 Example: 25 kg on GT2x6 over a moving pulley gives 128.8 N per strand, so the test targets a 644 N break and a 161 N
 one-week creep.
 
+## Scissor lift (mas-12)
+
+The scissor route's transmission is geometric: stages, arm length and angle range, pulled by a screw.
+
+**How it's sized:**
+- Platform height is n L sin t. The screw force n W / tan t peaks when the scissor is closed, and the platform speed
+  n v / tan t changes with it.
+- `mas-drive-size` steps through the angles the lift needs and solves the motor speed on the pull-out curve at
+  each. It then integrates the stroke time.
+- It checks the screw's root section in tension (SF 2) and refuses heights past the top angle.
+- The route planner refuses lifts past the scissor's geometric reach.
+
+**Not checked yet:** pivot pins, arm bending and sway.
+
+Example: 100 kg raised 150 mm on one 300 mm scissor pulls its TR8 screw with 5 675 N at 10 deg, above the root yield
+load at SF 2. Two scissors (3 121 N each) pass, with one small NEMA 17 each.
+
+**Sequences** now include the lift's tension members. So the 25 kg bin sequence is `unknown` until its GT2x6 belt and
+counterweight cord are tested (D-mas-20).
+
 ## Next (plan)
 
 - **mas-2:** our own capacity math, so more candidates can reach derived-ok:

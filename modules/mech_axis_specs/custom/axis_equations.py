@@ -325,6 +325,28 @@ SEED_AXIS_EQUATIONS = [
      'symbols': {'b': 'end-fixity factor', 'D': 'root diameter, m', 'L': 'free length, m',
                  'E': 'Young\'s modulus, Pa', 'rho': 'density, kg/m^3'},
      'returns': 'rps, 1/s', 'basis': 'Euler-Bernoulli beam first bending mode, I / A = D^2 / 16'},
+    # ---- scissor lift (mas-12) ------------------------------------------------------------------------------------
+    {'name': 'eq-mech-scissor-height',
+     'description': 'Platform height of an n-stage scissor with arms of length L at angle t to the base: n L sin(t).',
+     'latex': r'n \cdot L \cdot \sin(t)', 'symbols': {'n': 'stages', 'L': 'arm length (pivot to pivot), m',
+                                                   't': 'arm angle to the base, rad'},
+     'returns': 'h, m', 'basis': 'geometry'},
+    {'name': 'eq-mech-scissor-actuator-force',
+     'description': 'Horizontal force on the base slider holding a load W on an n-stage scissor at arm angle t '
+                    '(virtual work, frictionless pivots, arm mass neglected): n W / tan(t). Peaks when closed.',
+     'latex': r'\frac{n \cdot W}{\tan(t)}', 'symbols': {'n': 'stages', 'W': 'load on the platform, N',
+                                                       't': 'arm angle to the base, rad'},
+     'returns': 'F, N', 'basis': 'virtual work: F dx = W dh, x = L cos t, h = n L sin t'},
+    {'name': 'eq-mech-scissor-lift-rate',
+     'description': 'Platform speed from the base slider speed v at arm angle t: n v / tan(t).',
+     'latex': r'\frac{n \cdot v}{\tan(t)}', 'symbols': {'n': 'stages', 'v': 'slider speed, m/s',
+                                                       't': 'arm angle to the base, rad'},
+     'returns': 'speed, m/s', 'basis': 'dh/dx = n cot t'},
+    {'name': 'eq-mech-screw-tension-capacity',
+     'description': 'Axial load a screw carries at first yield of its root section: sigma pi D^2 / 4.',
+     'latex': r'\frac{\sigma \cdot \pi \cdot D^{2}}{4}',
+     'symbols': {'sigma': 'yield, Pa', 'D': 'root diameter, m'}, 'returns': 'F, N',
+     'basis': 'uniform axial stress on the root circle (thread stress concentration not included)'},
     # ---- tension members (mas-2b) --------------------------------------------------------------------------------
     {'name': 'eq-mech-strand-tension',
      'description': 'Working tension of one strand when n strands (falls) share a mass m lifted against gravity g '

@@ -77,6 +77,17 @@ def chain_efficiency(manager, drv, gaps):
     return eta, margin, lower_ratio, ok
 
 
+def scissor_reach_mm(drv):
+    """n L (sin t_max - sin t_min) of a scissor transmission, mm; None for any other route"""
+    tx = drv.get('transmission') or {}
+    if tx.get('kind') != 'scissor':
+        return None
+    return eq('eq-mech-scissor-height', None, n=_num(tx.get('stages'), 1.0), L=_num(tx.get('arm_mm'), 0.0),
+              t=math.radians(_num(tx.get('angle_max_deg'), 50.0))) - eq(
+        'eq-mech-scissor-height', None, n=_num(tx.get('stages'), 1.0), L=_num(tx.get('arm_mm'), 0.0),
+        t=math.radians(_num(tx.get('angle_min_deg'), 10.0)))
+
+
 def fit(manager, spec, route, power, sf=2.0):
     gaps, reasons = [], []
     drv = loads(_g(route, 'drive_json'), {}) or {}
@@ -154,6 +165,11 @@ def fit(manager, spec, route, power, sf=2.0):
         ok = False
     if _num(suited.get('height_mm_max')) is not None and hmm > suited['height_mm_max']:
         reasons.append('lift %g mm is above this route\'s %g mm' % (hmm, suited['height_mm_max']))
+        ok = False
+    reach = scissor_reach_mm(loads(_g(route, 'drive_json'), {}) or {})
+    if reach is not None and hmm > reach:
+        reasons.append('lift %g mm is above this scissor\'s geometric reach %.0f mm: more stages or longer arms'
+                       % (hmm, reach))
         ok = False
     if _num(suited.get('height_mm_min')) is not None and hmm < suited['height_mm_min']:
         reasons.append('lift %g mm is below this route\'s %g mm' % (hmm, suited['height_mm_min']))
