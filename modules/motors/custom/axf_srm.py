@@ -1,0 +1,380 @@
+"""
+@module motors.custom.axf_srm
+
+Arc axf (axf-5): the magnet-free axial-flux switched-reluctance motor (topology 'axial-dual-stator', kind
+'axial-flux-reluctance') as a model that writes a motor card (MotorModelEntry) drive sizing can read.
+
+Machine: two steel stator discs, each with Ns wedge teeth (m phases, Ns / m teeth per phase per stator) wound with
+one coil per tooth; between them a ring of Nr steel rotor segments held in a non-magnetic (printed) disc. A phase's
+flux crosses the top gap, the rotor segment and the bottom gap axially and returns through the stator back discs to
+the same phase's teeth of opposite polarity. No magnet: torque comes only from the segment being pulled into line.
+
+Model (MODEL_REF):
+- FIELD: the saturating planar FEM engine (materialsScience.engines.fem_planar_magnetostatic_nl) on the machine
+  unrolled at the mean radius into an (x, y) section, depth = the radial tooth length. The box is one full
+  circumference centred on the excited A+ tooth, with both ends through the middle of the A- tooth. At the aligned
+  and unaligned rotor positions the field is mirror-symmetric about those planes, so flux lies along them and the
+  engine's A = 0 box edges are exact there (no periodic boundary needed). Intermediate rotor positions break the
+  symmetry and are not solved.
+- TORQUE: flux linkage psi(i) of one phase at the aligned and unaligned positions over a current sweep; the mean
+  torque of a stroke is the co-energy between the two curves over the stroke angle (eq-axf-srm-mean-torque).
+  That is the ideal flat-topped-current value at low speed; the peak static torque is higher and not computed.
+- WINDING: turns from the coil-side window at the inner radius (the narrowest slot), mean turn length around the
+  tooth, copper resistance at 20 C and hot.
+- RATING: one phase conducts at a time, so copper loss = I^2 R at a flat-topped current; rated current from what
+  the stated cooling area sheds with the winding at its limit (as axf-2).
+- CURVE (arc mrg, D-mrg-3): full torque up to the LOWEST regime edge, where it ends: eddy penetration of the
+  thickest solid steel part (eq-axf-penetration-frequency), flat-topped current (eq-axf-flat-top-speed), or the base
+  speed (eq-axf-srm-base-speed). The single-pulse row is kept for a successor model, not used on the card.
+- CHECKS: the SRM arc rules (as M1: beta_s >= stroke, beta_r >= beta_s, beta_s + beta_r <= rotor pole pitch);
+  steel flux density in the back disc and teeth; no shorted-winding braking and no unpowered holding.
+"""
+import json
+import math
+
+from motors.custom.axf_equations import eq
+
+MM = 1e-3
+MODEL_REF = 'axf-srm-dual-stator-v1'
+TOPOLOGY = 'axial-dual-stator'
+KIND = 'axial-flux-reluctance'
+VALIDITY = ('MODEL, NOT MEASURED. 2-D section at the mean radius (no radial variation of tooth or segment arc, no '
+            'end-turn or radial fringing field); aligned and unaligned positions only (the static torque curve between '
+            'them is not solved, so the card torque is the stroke MEAN at a flat-topped current, peak higher); steel '
+            'B-H as named (frohlich-iron is a MODEL curve, initial permeability assumed); losses = copper only (no '
+            'eddy or hysteresis loss in solid steel, no converter loss), so efficiency is an upper bound; the speed '
+            'fall-off above base speed is an estimate; cooling coefficient assumed.')
+GAPS_ALWAYS = [
+    'model, not measured: no torque, speed or efficiency test of this design exists',
+    'magnet-free: no unpowered holding and NO shorted-winding braking; a lift needs a separate limiter or brake '
+    '(eddy disc, self-locking screw, latch)',
+    'torque is the stroke mean at a flat-topped current; the peak static torque is higher and the torque ripple '
+    'is not modelled',
+    'copper loss only: solid-steel eddy loss grows with speed, so the high-speed end is optimistic',
+    'needs an SRM converter (asymmetric half bridge per phase) and position sensing; a stepper driver will not run it',
+]
+
+
+def _loads(t, d):
+    try:
+        return json.loads(t) if isinstance(t, str) and t else (t or d)
+    except ValueError:
+        return d
+
+
+def _g(r, k, d=None):
+    return r.get(k, d) if isinstance(r, dict) else getattr(r, k, d)
+
+
+def _named(manager, cls, name):
+    for r in ((getattr(manager, 'objectTables', None) or {}).get(cls) or {}).values():
+        if _g(r, 'name') == name:
+            return r
+    return None
+
+
+def _num(v, d=None):
+    try:
+        return float(v) if v not in (None, '') else d
+    except (TypeError, ValueError):
+        return d
+
+
+def arc_rules(beta_s_deg, beta_r_deg, phases, rotor_poles):
+    """the three switched-reluctance arc feasibility rules (same rules as M1's arc_rule_report)"""
+    stroke = round(360.0 / (phases * rotor_poles), 6)
+    pitch = round(360.0 / rotor_poles, 6)
+    beta_s_deg, beta_r_deg = round(beta_s_deg, 6), round(beta_r_deg, 6)
+    return [dict(rule='beta_s >= stroke angle', value_deg=beta_s_deg, limit_deg=stroke, holds=beta_s_deg >= stroke),
+            dict(rule='beta_r >= beta_s', value_deg=beta_r_deg, limit_deg=beta_s_deg, holds=beta_r_deg >= beta_s_deg),
+            dict(rule='beta_s + beta_r <= rotor pole pitch', value_deg=beta_s_deg + beta_r_deg, limit_deg=pitch,
+                 holds=beta_s_deg + beta_r_deg <= pitch)]
+
+
+def geometry(P):
+    ns, nr, m = int(P['stator_teeth']), int(P['rotor_segments']), int(P['phases'])
+    ri, ro = float(P['tooth_ri_mm']) * MM, float(P['tooth_ro_mm']) * MM
+    rm = (ri + ro) / 2
+    g = dict(ns=ns, nr=nr, m=m, ri=ri, ro=ro, rm=rm, L=2 * math.pi * rm, depth=ro - ri,
+             bs=math.radians(float(P['tooth_arc_deg'])), br=math.radians(float(P['segment_arc_deg'])),
+             ht=float(P['tooth_axial_mm']) * MM, tb=float(P['back_disc_mm']) * MM, gap=float(P['gap_mm']) * MM,
+             tr=float(P['segment_axial_mm']) * MM, clear=float(P.get('coil_clearance_mm', 0.5)) * MM,
+             margin=float(P.get('air_margin_mm', 4.0)) * MM)
+    # coil side: half the slot at the INNER radius (the narrowest point), less clearance each side
+    slot_ri = 2 * math.pi * ri / ns - g['bs'] * ri
+    g['cw'] = max(slot_ri / 2 - g['clear'], 0.0)
+    g['ch'] = max(g['ht'] - g['clear'], 0.0)
+    return g
+
+
+def _section(g, aligned, iron):
+    """regions + coils (unit turns) of the unrolled ring centred on the A+ tooth"""
+    L, ns, nr = g['L'], g['ns'], g['nr']
+    ws, wr = g['bs'] * g['rm'], g['br'] * g['rm']
+    y0 = g['margin']
+    yb_lo, yt_lo = y0, y0 + g['tb']                      # bottom back disc, bottom teeth start
+    yt_hi = yt_lo + g['ht']
+    yr0 = yt_hi + g['gap']
+    yr1 = yr0 + g['tr']
+    yu0 = yr1 + g['gap']                                 # top teeth start
+    yu1 = yu0 + g['ht']
+    yb_hi = yu1 + g['tb']
+    H = yb_hi + g['margin']
+    regs = [dict(iron, x0=0.0, x1=L, y0=yb_lo, y1=yt_lo), dict(iron, x0=0.0, x1=L, y0=yu1, y1=yb_hi)]
+    xc0 = L / 2
+    teeth = [xc0 + j * L / ns for j in range(-(ns // 2), ns // 2 + 1)]
+    for xc in teeth:
+        a, b = max(xc - ws / 2, 0.0), min(xc + ws / 2, L)
+        if b > a:
+            regs.append(dict(iron, x0=a, x1=b, y0=yt_lo, y1=yt_hi))
+            regs.append(dict(iron, x0=a, x1=b, y0=yu0, y1=yu1))
+    off = 0.0 if aligned else L / nr / 2
+    for k in range(-nr, nr + 1):
+        xc = xc0 + off + k * L / nr
+        a, b = max(xc - wr / 2, 0.0), min(xc + wr / 2, L)
+        if b > a:
+            regs.append(dict(iron, x0=a, x1=b, y0=yr0, y1=yr1))
+    coils = []
+    cw, ch, c0 = g['cw'], g['ch'], g['clear']
+    for (ylo, yhi) in ((yt_lo, yt_lo + ch), (yu1 - ch, yu1)):
+        # A+ tooth in the middle: left side +1, right side -1
+        coils.append(dict(x0=xc0 - ws / 2 - c0 - cw, x1=xc0 - ws / 2 - c0, y0=ylo, y1=yhi, sign=1.0))
+        coils.append(dict(x0=xc0 + ws / 2 + c0, x1=xc0 + ws / 2 + c0 + cw, y0=ylo, y1=yhi, sign=-1.0))
+        # A- tooth split across the two ends (opposite sense): its right side at the left end, left side at the right
+        coils.append(dict(x0=ws / 2 + c0, x1=ws / 2 + c0 + cw, y0=ylo, y1=yhi, sign=1.0))
+        coils.append(dict(x0=L - ws / 2 - c0 - cw, x1=L - ws / 2 - c0, y0=ylo, y1=yhi, sign=-1.0))
+    return dict(width=L, height=H, depth=g['depth'], regions=regs, coils=coils)
+
+
+def flux_linkage(g, turns, current, aligned, iron, refine=4):
+    from materialsScience.engines.fem_planar_magnetostatic_nl import solve_planar_magnetostatic_nl
+    s = _section(g, aligned, iron)
+    coils = [dict(c, turns=turns) for c in s['coils']]
+    r = solve_planar_magnetostatic_nl(s['width'], s['height'], s['depth'], coils=coils, regions=s['regions'],
+                                      turns=turns, current=current, refine=refine,
+                                      mesh_focus={'cell_m': 0.5 * MM})
+    if not r.get('ok'):
+        return None, r.get('error', 'solve refused')
+    rm = r.get('regionMeanBT') or []
+    return dict(psi=abs(float(r['fluxLinkageWb'])), peak_b=r.get('peakBT'),
+                back_disc_b=round(float(rm[0]), 3) if rm else None, newton=r.get('newtonIterations')), None
+
+
+def _coenergy(i, psi):
+    w, out = 0.0, [0.0]
+    for k in range(1, len(i)):
+        w += 0.5 * (psi[k] + psi[k - 1]) * (i[k] - i[k - 1])
+        out.append(w)
+    return out
+
+
+def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
+    d = _named(manager, 'MotorDesignDefinition', design_name)
+    if d is None:
+        return dict(error='no MotorDesignDefinition %r' % design_name)
+    if _g(d, 'topology') != TOPOLOGY:
+        return dict(error='%s is %r, not %s' % (design_name, _g(d, 'topology'), TOPOLOGY))
+    P, D = _loads(_g(d, 'params_json'), {}), _loads(_g(d, 'drive_json'), {})
+    need = ('stator_teeth', 'rotor_segments', 'phases', 'tooth_ri_mm', 'tooth_ro_mm', 'tooth_arc_deg',
+            'segment_arc_deg', 'tooth_axial_mm', 'back_disc_mm', 'gap_mm', 'segment_axial_mm')
+    miss = [k for k in need if k not in P]
+    if miss:
+        return dict(error='design params missing %s (not an axf-5 SRM design?)' % miss)
+    g = geometry(P)
+    m, ns, nr = g['m'], g['ns'], g['nr']
+    if ns % (2 * m):
+        return dict(error='%d stator teeth do not give each of %d phases an opposite-polarity pair' % (ns, m))
+    rules = arc_rules(math.degrees(g['bs']), math.degrees(g['br']), m, nr)
+    gaps = list(GAPS_ALWAYS)
+    if not all(r_['holds'] for r_ in rules):
+        return dict(error='SRM arc rules fail: %s' % [r_['rule'] for r_ in rules if not r_['holds']], rules=rules)
+    if g['cw'] <= 0.5 * MM:
+        return dict(error='no room for coils: the slot at the inner radius leaves %.2f mm per coil side' % (
+            g['cw'] / MM))
+    bh = P.get('steel_bh', 'frohlich-iron')
+    iron = dict(bh=bh, mu_ri=float(P.get('steel_mu_ri', 1000.0))) if bh == 'frohlich-iron' else dict(bh=bh)
+
+    # winding
+    from motors.custom.motor_winding import ALPHA_CU, AWG_DIAMETER_MM, ENAMEL_BUILD_MM, RHO_CU_20C
+    dw = float(P['wire_d_mm']) * MM if P.get('wire_d_mm') else AWG_DIAMETER_MM[int(P.get('wire_awg', 24))] * MM
+    Dw = dw + float(P.get('enamel_build_mm', ENAMEL_BUILD_MM)) * MM
+    window = g['cw'] * g['ch']
+    fill = float(P.get('fill', 0.5))
+    N = int(P['coil_turns']) if P.get('coil_turns') else math.floor(eq('eq-axf-coil-turns', manager, f=fill,
+                                                                         W=window, D=Dw))
+    if N < 1:
+        return dict(error='no turns fit the %.2f mm^2 coil window' % (window / MM / MM))
+    ws_rm = g['bs'] * g['rm']
+    mlt = 2 * (ws_rm + g['depth']) + math.pi * g['cw']
+    coils_per_phase = 2 * (ns // m)                        # both stators
+    t_amb = float(D.get('t_ambient_c', P.get('t_ambient_c', 25.0)))
+    t_max = float(P.get('t_winding_max_c', 50.0))
+    Acu = math.pi * dw * dw / 4
+    s_cu = 1.0 / RHO_CU_20C
+    R20 = coils_per_phase * eq('eq-axf-wire-resistance', manager, a=ALPHA_CU, T=20.0, L=N * mlt, s=s_cu, A=Acu)
+    Rhot = coils_per_phase * eq('eq-axf-wire-resistance', manager, a=ALPHA_CU, T=t_max, L=N * mlt, s=s_cu, A=Acu)
+
+    # rating: one phase on at a time (flat-topped), loss I^2 R
+    hc = _num(h_w_m2k) or float(P.get('h_w_m2k', 10.0))
+    rs = float(P.get('stator_d_mm', 2 * g['ro'] / MM + 10)) * MM / 2
+    body_axial = 2 * (g['tb'] + g['ht'] + g['gap']) + g['tr']
+    area = _num(P.get('cooling_area_m2')) or (2 * math.pi * rs * rs + 2 * math.pi * rs * body_axial)
+    Pallow = eq('eq-axf-convective-heat', manager, h=hc, A=area, T=t_max - t_amb)
+    Irated = math.sqrt(Pallow / Rhot)
+
+    # field: psi(i) aligned and unaligned; the section has the whole phase (4 coils of N turns in series)
+    fr = [0.2, 0.4, 0.6, 0.8, 1.0]
+    cur = [0.0] + [f * Irated for f in fr]
+    psi_a, psi_u, info = [0.0], [0.0], {}
+    for i_ in cur[1:]:
+        a, err = flux_linkage(g, N, i_, True, iron, refine)
+        if err:
+            return dict(error='aligned solve: %s' % err)
+        u, err = flux_linkage(g, N, i_, False, iron, refine)
+        if err:
+            return dict(error='unaligned solve: %s' % err)
+        psi_a.append(a['psi'])
+        psi_u.append(u['psi'])
+        info = dict(aligned=a, unaligned=u)
+    Wa, Wu = _coenergy(cur, psi_a), _coenergy(cur, psi_u)
+    e = eq('eq-axf-srm-stroke-angle', manager, m=m, N=nr)
+    T = eq('eq-axf-srm-mean-torque', manager, A=Wa[-1], U=Wu[-1], e=e)
+    La, Lu = psi_a[1] / cur[1], psi_u[1] / cur[1]
+    sat = (psi_a[-1] / cur[-1]) / La
+
+    # curve
+    bus = _num(bus_v) or float(D.get('bus_v', 24.0))
+    wb = eq('eq-axf-srm-base-speed', manager, V=bus, I=Irated, R=Rhot, e=e, q=psi_a[-1])
+
+    # regime edges (arc mrg, D-mrg-3): the card holds only while the steel is fully penetrated and the current is
+    # flat-topped; the curve ENDS at the lower edge (no zero point), so drive sizing never reads past it
+    rho_fe = float(P.get('steel_resistivity_ohm_m', 0.0) or 0.0) or 1.0 / 8.41e6
+    mu_r = float(P.get('steel_mu_ri', 1000.0))
+    lam = _num(P.get('steel_lamination_mm'))
+    parts = {'stator teeth (arc width)': g['bs'] * g['rm'], 'back discs': g['tb'],
+             'rotor segments': min(g['br'] * g['rm'], g['tr'])}
+    if lam:
+        parts = {'laminations': lam * MM}
+    t_thick = max(parts.values())
+    thick_part = max(parts, key=parts.get)
+    f_pen = eq('eq-axf-penetration-frequency', manager, r=rho_fe, u=4e-7 * math.pi * mu_r, t=t_thick)
+    w_pen = 2 * math.pi * f_pen / nr
+    k_ft = float(P.get('flat_top_time_constants', 3.0))
+    w_ft = eq('eq-axf-flat-top-speed', manager, e=e, R=Rhot, k=k_ft, L=La)
+    edges = [dict(regime='eddy penetration (t / 2 delta <= 1)', part=thick_part, thickness_mm=round(t_thick / MM, 2),
+                  edge_rps=round(w_pen / (2 * math.pi), 4), beyond='laminate the steel, or a transient eddy model '
+                                                                       '(gap: not built)', basis='first principles; '
+                  'steel resistivity %.3g ohm m, mu_r %g assumed' % (rho_fe, mu_r)),
+             dict(regime='flat-topped current (stroke >= %g L/R)' % k_ft, edge_rps=round(w_ft / (2 * math.pi), 4),
+                  beyond='SRM current-waveform simulation (gap: not built)', basis='knob k = %g' % k_ft),
+             dict(regime='voltage (base speed)', edge_rps=round(wb / (2 * math.pi), 4),
+                  beyond='single-pulse operation (estimate eq-axf-srm-single-pulse-torque)', basis='Faraday')]
+    w_valid = min(w_pen, w_ft, wb)
+    lim = min(edges, key=lambda x: x['edge_rps'])
+    pc = Irated * Irated * Rhot
+    pts = []
+    for k in range(9):
+        w = w_valid * k / 8
+        eff = T * w / (T * w + pc) if w > 0 else 0.0
+        pts.append(dict(speed_rps=round(w / (2 * math.pi), 5), torque_nm=round(T, 6), out_w=round(T * w, 4),
+                        efficiency=round(eff, 4)))
+    gaps.append('VALID ONLY TO %.3g rev/s (%s): the curve ends there; faster needs %s' % (
+        w_valid / (2 * math.pi), lim['regime'] + (' in the ' + lim['part'] if lim.get('part') else ''),
+        lim['beyond']))
+
+    # steel flux density: aligned tooth and back disc at rated current
+    bsat = 2.0
+    bdisc = info['aligned']['back_disc_b']
+    checks = dict(arc_rules=rules, validity_edges=edges, valid_speed_max_rps=round(w_valid / (2 * math.pi), 4), aligned_inductance_mh=round(La * 1e3, 4), unaligned_inductance_mh=round(Lu * 1e3, 4),
+                  inductance_ratio=round(La / Lu, 3) if Lu else None,
+                  aligned_saturation_ratio=round(sat, 3), psi_aligned_wb=[round(x, 6) for x in psi_a],
+                  psi_unaligned_wb=[round(x, 6) for x in psi_u], currents_a=[round(x, 4) for x in cur],
+                  coenergy_aligned_j=round(Wa[-1], 6), coenergy_unaligned_j=round(Wu[-1], 6),
+                  back_disc_mean_b_t=bdisc, peak_b_t=info['aligned']['peak_b'],
+                  stroke_angle_deg=round(math.degrees(e), 4), coil_side_mm=[round(g['cw'] / MM, 3),
+                                                                            round(g['ch'] / MM, 3)],
+                  fill=round(N * math.pi * Dw * Dw / 4 / window, 3), steel_curve=bh,
+                  holds_unpowered=False, shorted_winding_braking=False)
+    if bdisc and bdisc > 0.8 * bsat:
+        gaps.append('back disc mean flux density %.2f T is near saturation' % bdisc)
+    if sat < 0.7:
+        gaps.append('the aligned magnetic circuit saturates at rated current (inductance falls to %.0f %%)' % (
+            100 * sat))
+
+    # mass, inertia
+    rho_fe = 7850.0
+    v_teeth = 2 * ns * g['bs'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['ht']
+    v_disc = 2 * math.pi * (g['ro'] ** 2 - max(g['ri'] - 3 * MM, 0) ** 2) * g['tb']
+    v_seg = nr * g['br'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['tr']
+    m_cu = coils_per_phase * m * N * mlt * Acu * 8960.0
+    rho_body = float(P.get('body_density_kg_m3', 1240.0))
+    m_hub = math.pi * g['ro'] ** 2 * g['tr'] * 0.4 * rho_body
+    mass = rho_fe * (v_teeth + v_disc + v_seg) + m_cu + m_hub
+    m_seg = rho_fe * v_seg
+    J = m_seg * (g['ro'] ** 2 + g['ri'] ** 2) / 2 + 0.5 * m_hub * g['ro'] ** 2
+    gaps.append('mass excludes shaft, bearings, casing, fasteners and leads')
+    step = math.degrees(e)
+    return dict(design=design_name, model_ref=MODEL_REF, validity=VALIDITY, topology=TOPOLOGY, motor_kind=KIND,
+                force_principle='reluctance', phases=m, stator_teeth=ns, rotor_segments=nr, turns_per_coil=N,
+                coils_per_phase=coils_per_phase, wire_d_mm=round(dw / MM, 4), mean_turn_mm=round(mlt / MM, 2),
+                phase_resistance_ohm_20c=round(R20, 4), phase_resistance_ohm_hot=round(Rhot, 4),
+                phase_inductance_mh=round(La * 1e3, 4), aligned_inductance_mh=round(La * 1e3, 4),
+                unaligned_inductance_mh=round(Lu * 1e3, 4), rated_current_a=round(Irated, 4),
+                allowed_copper_loss_w=round(Pallow, 3), holding_torque_nm=round(T, 5),
+                holding_condition='one phase at rated DC current: MEAN static torque over the stroke (peak higher); '
+                                  'nothing unpowered',
+                torque_constant_nm_a=0.0, bus_v=bus, base_speed_rps=round(wb / (2 * math.pi), 3),
+                valid_speed_max_rps=round(w_valid / (2 * math.pi), 4),
+                t_winding_max_c=t_max, t_ambient_c=t_amb, step_angle_deg=round(step, 4), detent_torque_nm=0.0,
+                rotor_inertia_g_cm2=round(J * 1e7, 3), mass_kg=round(mass, 4),
+                body_length_mm=round(body_axial / MM, 2), outer_diameter_mm=round(2 * rs / MM, 1),
+                curve=pts, checks=checks, basis=dict(cooling='h %g W/m2K over %.4f m2' % (hc, area),
+                                                     turns='fill %g of the inner-radius coil window' % fill
+                                                     if not P.get('coil_turns') else 'design param',
+                                                     field='saturating planar FEM, refine %d' % refine),
+                gaps=gaps)
+
+
+def write_srm_entry(manager, card, label=''):
+    from motors.objects.motor_card.MotorModelEntry import MotorModelEntry
+    name = 'axf-model-' + card['design'].replace('axf-', '', 1)
+    vals = dict(display_name=label or ('%s (model, not measured)' % card['design']), design_ref=card['design'],
+                topology=TOPOLOGY, motor_kind=KIND, status=card.get('status', 'model-not-measured'),
+                model_ref=MODEL_REF, body_length_mm=card['body_length_mm'], outer_diameter_mm=card['outer_diameter_mm'],
+                step_angle_deg=card['step_angle_deg'], phases=card['phases'],
+                connection='%d tooth coils in series per phase' % card['coils_per_phase'],
+                rated_current_a=card['rated_current_a'], phase_resistance_ohm=card['phase_resistance_ohm_20c'],
+                phase_inductance_mh=card['phase_inductance_mh'], holding_torque_nm=card['holding_torque_nm'],
+                holding_condition=card['holding_condition'], detent_torque_nm=0.0, torque_constant_nm_a=0.0,
+                rotor_inertia_g_cm2=card['rotor_inertia_g_cm2'], mass_kg=card['mass_kg'],
+                rated_voltage_v=card['bus_v'], max_temp_rise_c=-1.0, ambient_range_c='',
+                torque_speed_json=json.dumps([{'speed_rps': q['speed_rps'], 'torque_nm': q['torque_nm']}
+                                              for q in card['curve']]),
+                torque_speed_conditions='bus %g V, asymmetric half-bridge SRM converter, one phase at a time, '
+                                        'flat-topped rated current, winding hot; curve ends at the model validity '
+                                        'edge %g rev/s' % (card['bus_v'], card['valid_speed_max_rps']),
+                curve_current_a=card['rated_current_a'], validity=card['validity'],
+                checks_json=json.dumps(card['checks'], default=float), basis_json=json.dumps(card['basis']),
+                gaps_json=json.dumps(card['gaps']), is_prior=False, provenance_id='axf-5',
+                notes=('measured comparison: %s' % json.dumps(card['measured'])) if card.get('measured') else
+                'computed by motors-axf-srm-card; plan tests with motors-axf-test-plan')
+    table = manager.objectTables.get('MotorModelEntry', {})
+    row = next((r for r in table.values() if getattr(r, 'name', '') == name), None)
+    if row is None:
+        MotorModelEntry(name=name, manager=manager, **vals)
+        return name, 'created'
+    for k_, v in vals.items():
+        setattr(row, k_, v)
+    return name, 'updated'
+
+
+def axf_srm_card(manager, design='', bus_v='', h_w_m2k='', write='yes', **_):
+    """analysis motors-axf-srm-card: one axial-flux SRM design's model card (and its MotorModelEntry row)"""
+    card = srm_card(manager, design or 'axf-srm-6s4r-steel', bus_v=bus_v or None, h_w_m2k=h_w_m2k or None)
+    if 'error' in card:
+        return card
+    from motors.custom.axf_tests import compare_measured
+    card['status'], card['measured'] = compare_measured(manager, card)
+    if str(write or 'yes').lower() in ('yes', 'true', '1'):
+        card['row'], card['row_action'] = write_srm_entry(manager, card)
+    return card

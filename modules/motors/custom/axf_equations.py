@@ -122,6 +122,48 @@ SEED_AXF_EQUATIONS = [
      'description': 'Moment of inertia of n small bodies of mass M each at radius r: n M r^2.',
      'latex': r'n \cdot M \cdot r^{2}', 'symbols': {'n': 'count', 'M': 'mass each, kg', 'r': 'radius, m'},
      'returns': 'J, kg m^2', 'basis': 'rigid body'},
+    # axf-5: axial-flux switched reluctance (magnet-free)
+    {'name': 'eq-axf-srm-stroke-angle',
+     'description': 'Stroke (step) angle of a switched-reluctance machine with m phases and N rotor poles: one phase '
+                    'conducts per stroke, m N strokes per revolution: 2 pi / (m N).',
+     'latex': r'\frac{2 \cdot \pi}{m \cdot N}', 'symbols': {'m': 'phases', 'N': 'rotor poles (segments)'},
+     'returns': 'stroke angle, rad', 'basis': 'SRM geometry (first principles)'},
+    {'name': 'eq-axf-srm-mean-torque',
+     'description': 'Mean torque of one stroke at a flat-topped current: the co-energy enclosed between the aligned '
+                    'and unaligned flux-linkage curves up to that current, divided by the stroke angle e: '
+                    '(A - U) / e. One phase conducts at a time, so this is also the machine mean torque.',
+     'latex': r'\frac{A - U}{e}',
+     'symbols': {'A': 'aligned co-energy at the current, J', 'U': 'unaligned co-energy at the current, J',
+                 'e': 'stroke angle, rad'},
+     'returns': 'T_mean, N m', 'basis': 'energy-conversion loop of a reluctance machine (virtual work, co-energy)'},
+    {'name': 'eq-axf-srm-base-speed',
+     'description': 'Highest speed at which the drive can build the aligned flux linkage q within one stroke e at '
+                    'supply V less the resistive drop I R (single pulse): (V - I R) e / q.',
+     'latex': r'\frac{(V - I \cdot R) \cdot e}{q}',
+     'symbols': {'V': 'phase supply voltage, V', 'I': 'phase current, A', 'R': 'phase resistance (hot), ohm',
+                 'e': 'stroke angle, rad', 'q': 'aligned flux linkage at I, Wb'},
+     'returns': 'w_base, rad/s', 'basis': 'Faraday: flux linkage = integral of (V - I R) dt over the stroke time e / w'},
+    {'name': 'eq-axf-srm-single-pulse-torque',
+     'description': 'Torque above base speed w_b when the flux linkage a stroke can build falls as 1 / w and the '
+                    'co-energy (unsaturated) as its square: T (w_b / w)^2. An ESTIMATE of the single-pulse fall-off.',
+     'latex': r'T \cdot (\frac{b}{w})^{2}',
+     'symbols': {'T': 'torque at base speed, N m', 'b': 'base speed, rad/s', 'w': 'speed, rad/s'},
+     'returns': 'T, N m', 'basis': 'flux limited by V / w; co-energy ~ flux^2 in the unsaturated region (estimate)'},
+    # arc mrg (mrg-0): regime edges of the quasi-static SRM card
+    {'name': 'eq-axf-penetration-frequency',
+     'description': 'Flux frequency up to which a solid conductor of thickness t (flux entering from both faces) is '
+                    'fully penetrated: the skin depth sqrt(rho / (pi f mu)) equals t / 2, so f = 4 rho / (pi mu t^2). '
+                    'Above it eddy currents delay and cut the flux, and a magnetostatic model no longer holds.',
+     'latex': r'\frac{4 \cdot r}{\pi \cdot u \cdot t^{2}}',
+     'symbols': {'r': 'resistivity, ohm m', 'u': 'absolute permeability mu0 mu_r, H/m', 't': 'thickness, m'},
+     'returns': 'f, Hz', 'basis': 'skin depth of a good conductor (first principles); criterion t <= 2 delta'},
+    {'name': 'eq-axf-flat-top-speed',
+     'description': 'Highest rotor speed at which the stroke time e / w is still k electrical time constants L / R, so '
+                    'a phase current is flat-topped over the stroke: e R / (k L).',
+     'latex': r'\frac{e \cdot R}{k \cdot L}',
+     'symbols': {'e': 'stroke angle, rad', 'R': 'phase resistance, ohm', 'k': 'time constants per stroke (knob, 3)',
+                 'L': 'phase inductance (aligned, the slowest), H'},
+     'returns': 'w, rad/s', 'basis': 'first-order R-L current rise; k = 3 reaches 95 % (knob)'},
 ]
 
 _BY_NAME = {e['name']: e for e in SEED_AXF_EQUATIONS}

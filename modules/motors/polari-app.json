@@ -132,7 +132,8 @@
       "custom/axf_equations",
       "custom/axial_flux",
       "custom/axial_flux_fem",
-      "custom/axf_tests"
+      "custom/axf_tests",
+      "custom/axf_srm"
     ]
   },
   "classes": [
