@@ -205,6 +205,19 @@ def main():
         rs['magnetic.finite_core_permeability']['pi'], 100 / (1 + rs['magnetic.finite_core_permeability']['pi'])),
           0.05 < rs['magnetic.finite_core_permeability']['pi'] < 0.3)
 
+    # 2f. arc mrg (mrg-1b): sensitivities, checked against closed forms at the thermal limit
+    from motors.custom.axf_sensitivity import axf_sensitivity
+    sv = axf_sensitivity(m, design='axf-v1909-iron3-2ph', params='fill,h_w_m2k,t_winding_max_c')
+    S_ = {x['param']: x['S'] for x in sv['ranking']}
+    check('heat-limited torque goes as sqrt(h): S_h = %.3f (0.5)' % S_['h_w_m2k'], abs(S_['h_w_m2k'] - 0.5) < 0.02)
+    check('more fill = more turns at fixed wire: T ~ N I, I ~ 1/sqrt(R ~ N) -> S_fill = %.3f (0.5)' % S_['fill'],
+          abs(S_['fill'] - 0.5) < 0.05)
+    tl = 50.0
+    s_t = 0.5 * (tl / (tl - 25.0) - 0.00393 * tl / (1 + 0.00393 * (tl - 20)))
+    check('winding limit: S_T = %.3f vs 0.5 (T/dT - a T/(1 + a (T - 20))) = %.3f' % (S_['t_winding_max_c'], s_t),
+          abs(S_['t_winding_max_c'] - s_t) < 0.02)
+    check('the ranking names each parameter\'s manufacturing lever', all(x['lever'] for x in sv['ranking']))
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))

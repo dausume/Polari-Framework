@@ -205,6 +205,16 @@ _ANALYSES += (
      'with its regime number, band, activation and whether the card already applies the successor, needs it, or '
      'leaves a named gap.'),
 )
+_ANALYSES += (
+    ('motors-axf-sensitivity', 'motors.custom.axf_sensitivity:axf_sensitivity',
+     {'design': 'an axial-flux MotorDesignDefinition, PM or SRM (default axf-v1909-n50-2ph)',
+      'params': 'comma list of design params (default: the manufacturing levers for the topology)',
+      'output': 'card output to rank on (default holding_torque_nm; also rated_current_a, mass_kg, top_speed_rps)',
+      'step': 'relative step for central differences (default 0.02)', 'check': "'yes' repeats at 2.5 x the step"},
+     'Local log-sensitivities d ln y / d ln x of a model card to its design parameters, ranked, each named with the '
+     'manufacturing lever it stands for (gap -> precision, fill -> winding method, plate thickness -> resin / bladed '
+     'plates, lamination -> sheet stacking). Says which manufacturing improvement pays first (arc mrg, D-mrg-11).'),
+)
 SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
 for _name, _fn, _params, _desc in _ANALYSES:
     SEED_AXF_ANALYSES.append(dict(name=_name, domain='motors', callable_ref=_fn if ':' in _fn else 'motors.custom.axial_flux:' + _fn,

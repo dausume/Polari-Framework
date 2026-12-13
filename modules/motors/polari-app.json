@@ -26,8 +26,7 @@
   "requires": {
     "modules": [
       "composition",
-      "magnetics",
-      "model_regimes"
+      "magnetics"
     ],
     "libraries": [],
     "engines": []
@@ -135,7 +134,8 @@
       "custom/axial_flux_fem",
       "custom/axf_tests",
       "custom/axf_srm",
-      "custom/axf_regimes"
+      "custom/axf_regimes",
+      "custom/axf_sensitivity"
     ]
   },
   "classes": [

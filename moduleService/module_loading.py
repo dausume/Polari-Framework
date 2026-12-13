@@ -73,6 +73,9 @@ FEATURE_MODULES = frozenset({
     'mech_rails',
     # mech_axis_specs (arc mas, 2026-12-12): motion specs as ranges -> element load envelopes -> open candidates
     'mech_axis_specs',
+    # model_regimes (arc mrg, 2026-12-13): which physics model a design needs - regime numbers, bands, activation,
+    # successors (PhysicsModelApplicability rows)
+    'model_regimes',
     # jig_generation (arc jgn, 2026-12-10): jigs as math-defined generated designs, hand + machine routes
     'jig_generation',
     # plant_composites (arc bpc, 2026-12-11): binderless plant-fibre boards - feedstocks, published results, process
