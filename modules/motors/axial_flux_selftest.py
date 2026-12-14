@@ -324,6 +324,26 @@ def main():
     check('copper + eddy never exceed the thermal allowance on the waveform curve',
           all(q['copper_loss_w'] + q['eddy_loss_w_est'] <= wv['allowed_copper_loss_w'] * 1.01 for q in wcv))
 
+    # 2k. arc mrg (mrg-3v): variant axes - every combination kept
+    from motors.custom.axf_variants import variant_sweep, _merge
+    check('a None patch removes a param (solid steel drops the lamination keys)',
+          _merge({'a': 1, 'b': {'c': 2}}, {'a': None, 'b': {'d': 3}}) == {'b': {'c': 2, 'd': 3}})
+    mv = _mgr()
+    vs = variant_sweep(mv, 'axf-v1909-iron3-2ph', options={'potting': ['air', 'aln-epoxy-52'], 'former': ['pla'],
+                                                           'cooling': ['still', 'fins-fan']})
+    byc = {v['variant_code']: v for v in vs['variants']}
+    check('PM sweep: 2 x 1 x 2 = %d combinations, all kept as rows with model cards' % vs['combinations'],
+          vs['combinations'] == 4 and len(mv.objectTables['MotorVariantRun']) == 4 and all(
+              v['status'] == 'ok' for v in vs['variants']))
+    hi_ = byc['pot=aln-epoxy-52.frm=pla.cool=fins-fan']['holding_torque_nm']
+    lo_ = byc['pot=air.frm=pla.cool=still']['holding_torque_nm']
+    check('potting + fins + fan beats bare: %.4f vs %.4f N*m' % (hi_, lo_), hi_ > lo_)
+    us = variant_sweep(_mgr(), 'axf-srm-6s4r-lam05-mild', options={'potting': ['air'], 'former': ['pla'],
+                                                                   'cooling': ['still'], 'steel': ['salvaged'],
+                                                                   'sheet': ['0.5']})
+    check('salvaged laminations of unknown grade stay as an UNKNOWN row, not dropped: %s' % (
+        us['variants'][0]['reason'][:60]), us['combinations'] == 1 and us['variants'][0]['status'] == 'unknown')
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))

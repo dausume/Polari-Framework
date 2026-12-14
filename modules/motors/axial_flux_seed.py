@@ -292,6 +292,19 @@ _ANALYSES += (
      'applied to the air gap (gap - t, gap + t), and the gap-tolerance and winding-position regimes are checked. A '
      'level whose limit is undetermined gives no band and an unknown regime (arc mrg, mrg-2).'),
 )
+_ANALYSES += (
+    ('motors-axf-variant-sweep', 'motors.custom.axf_variants:axf_variant_sweep',
+     {'design': 'base axial-flux MotorDesignDefinition (default axf-srm-6s4r-lam05-mild)',
+      'axes': 'comma list of variant axes to sweep (potting, former, cooling, steel, sheet; default all for the '
+              'topology)',
+      'options': "restrict options, e.g. 'potting=air|aln-epoxy-52;sheet=0.5|0.1'",
+      'write': "'yes' writes MotorVariantRun rows and a MotorModelEntry per ok variant",
+      'sweep': 'label for this sweep', 'limit': 'evaluate only the first N combinations'},
+     'Every combination of design / material variant axes on a base motor design, each kept as a MotorVariantRun '
+     'row (ok, unknown, refused, never dropped) with its card headline: holding torque, peak power and speed, the '
+     'edge that ends its curve, fan-failed rating, mass and availability; ok variants get a MotorModelEntry so drive '
+     'sizing can choose among all of them (arc mrg, mrg-3v).'),
+)
 SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
 for _name, _fn, _params, _desc in _ANALYSES:
     SEED_AXF_ANALYSES.append(dict(name=_name, domain='motors', callable_ref=_fn if ':' in _fn else 'motors.custom.axial_flux:' + _fn,
@@ -314,7 +327,13 @@ for _name, _fn, _params, _desc in _ANALYSES:
                                                                           'description': 'the model card(s)'}],
                                                              'executionRights': 'invoker'})))
 
+from motors.custom.axf_variants import SEED_AXF_VARIANT_AXES  # noqa: E402
+from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis  # noqa: E402
+
 AXF_SEED_PAIRS = [('EquationDefinition', EquationDefinition, SEED_AXF_EQUATION_ROWS),
+                  ('MotorVariantAxis', MotorVariantAxis,
+                   [dict(r, _converge=('options_json', 'topologies_json', 'description')) for r in
+                    SEED_AXF_VARIANT_AXES]),
                   ('MotorDesignDefinition', MotorDesignDefinition,
                    [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes')) for r in SEED_AXF_DESIGNS]),
                   ('AnalysisDefinition', AnalysisDefinition, SEED_AXF_ANALYSES),

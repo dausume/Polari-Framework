@@ -32,6 +32,8 @@ Model (MODEL_REF):
 import json
 import math
 
+import numpy as np
+
 from motors.custom.axf_equations import eq
 
 MM = 1e-3
@@ -147,7 +149,25 @@ def _section(g, aligned, iron):
     return dict(width=L, height=H, depth=g['depth'], regions=regs, coils=coils)
 
 
+_FEM_CACHE = {}
+
+
 def flux_linkage(g, turns, current, aligned, iron, refine=4):
+    """one magnetostatic solve; cached by (geometry, turns, current, position, steel, refine) so a variant sweep's
+    thermal variants of one magnetic design reuse it (mrg-3v)"""
+    key = (tuple(sorted((k, round(float(v), 12)) for k, v in g.items())), int(turns), round(float(current), 9),
+           bool(aligned), json.dumps(iron, sort_keys=True), int(refine))
+    if key in _FEM_CACHE:
+        return _FEM_CACHE[key]
+    out = _flux_linkage(g, turns, current, aligned, iron, refine)
+    if out[1] is None:
+        if len(_FEM_CACHE) > 4000:
+            _FEM_CACHE.clear()
+        _FEM_CACHE[key] = out
+    return out
+
+
+def _flux_linkage(g, turns, current, aligned, iron, refine=4):
     from materialsScience.engines.fem_planar_magnetostatic_nl import solve_planar_magnetostatic_nl
     s = _section(g, aligned, iron)
     coils = [dict(c, turns=turns) for c in s['coils']]
@@ -170,6 +190,14 @@ def _coenergy(i, psi):
         w += 0.5 * (psi[k] + psi[k - 1]) * (i[k] - i[k - 1])
         out.append(w)
     return out
+
+
+def _fast_angles(fm):
+    """a coarser turn-on / turn-off grid for sweeps (mrg-3v): 3 advances x 3 dwells"""
+    pitch = fm.geo['pitch']
+    start = -(fm.geo['flat_half'] + fm.geo['ramp'])
+    return [(start - a, start - a + d) for a in np.radians([0, 8, 18]) for d in np.radians([26, 32, 40])
+            if start - a + d < pitch / 2]
 
 
 def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_model=None):
@@ -249,11 +277,16 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                        guard='fan is a wear part: a winding temperature sensor must cut the current to the '
                              'fan-failed rating (D-mrg-16)')
     Irated = math.sqrt(Pallow / Rhot)
+    if P.get('_rating_only'):
+        return dict(rated_current_a=Irated)               # variant-sweep pre-pass (mrg-3v): no FEM
 
     # field: psi(i) aligned and unaligned; the section has the whole phase (4 coils of N turns in series)
-    fr = [0.2, 0.4, 0.6, 0.8, 1.0]
-    cur = [0.0] + [f * Irated for f in fr]
-    psi_a, psi_u, info = [0.0], [0.0], {}
+    # a variant sweep (mrg-3v) solves every thermal variant of one magnetic design on ONE current grid up to
+    # fem_current_max_a, so the cached solves are shared; the card's own values are interpolated at its Irated
+    i_fem = max(Irated, _num(P.get('fem_current_max_a')) or 0.0)
+    fr = [0.2, 0.4, 0.6, 0.8, 1.0] if i_fem <= Irated else [0.05, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0]
+    cur = [0.0] + [f * i_fem for f in fr]
+    psi_a, psi_u, infos = [0.0], [0.0], []
     for i_ in cur[1:]:
         a, err = flux_linkage(g, N, i_, True, iron, refine)
         if err:
@@ -263,16 +296,21 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
             return dict(error='unaligned solve: %s' % err)
         psi_a.append(a['psi'])
         psi_u.append(u['psi'])
-        info = dict(aligned=a, unaligned=u)
-    Wa, Wu = _coenergy(cur, psi_a), _coenergy(cur, psi_u)
+        infos.append((i_, dict(aligned=a, unaligned=u)))
+    # the solve at (or just above) the rated current carries the field values the card reports
+    info = next(x for (c_, x) in infos if c_ >= Irated * (1 - 1e-9))
+    cur_r = [c_ for c_ in cur if c_ < Irated * (1 - 1e-9)] + [Irated]
+    pa_r = [float(np.interp(c_, cur, psi_a)) for c_ in cur_r]
+    pu_r = [float(np.interp(c_, cur, psi_u)) for c_ in cur_r]
+    Wa, Wu = _coenergy(cur_r, pa_r), _coenergy(cur_r, pu_r)
     e = eq('eq-axf-srm-stroke-angle', manager, m=m, N=nr)
     T = eq('eq-axf-srm-mean-torque', manager, A=Wa[-1], U=Wu[-1], e=e)
     La, Lu = psi_a[1] / cur[1], psi_u[1] / cur[1]
-    sat = (psi_a[-1] / cur[-1]) / La
+    sat = (pa_r[-1] / Irated) / La
 
     # curve
     bus = _num(bus_v) or float(D.get('bus_v', 24.0))
-    wb = eq('eq-axf-srm-base-speed', manager, V=bus, I=Irated, R=Rhot, e=e, q=psi_a[-1])
+    wb = eq('eq-axf-srm-base-speed', manager, V=bus, I=Irated, R=Rhot, e=e, q=pa_r[-1])
 
     # regime edges (arc mrg, D-mrg-3): the card holds only while the steel is fully penetrated and the current is
     # flat-topped; the curve ENDS at the lower edge (no zero point), so drive sizing never reads past it
@@ -354,7 +392,9 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                 gaps.append('THERMAL: at %.3g rev/s the estimated eddy loss %.2f W uses the whole thermal allowance '
                             '%.2f W; the curve ends there' % (w / (2 * math.pi), pe, Pallow))
                 break
-            b_ = rate_at_speed(fm, Rhot, bus, max(w, 2 * math.pi * 0.05), m, p_cu, Irated)
+            b_ = rate_at_speed(fm, Rhot, bus, max(w, 2 * math.pi * 0.05), m, p_cu, Irated,
+                               angles=_fast_angles(fm) if P.get('waveform_grid') == 'fast' else None,
+                               steps=240 if P.get('waveform_grid') == 'fast' else 360)
             if b_ is None:
                 break
             Tw = b_['torque_nm']
