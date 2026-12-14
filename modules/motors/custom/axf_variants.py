@@ -25,14 +25,16 @@ AVAIL_ORDER = ('unknown', 'commercial', 'recycled', 'open-buy', 'open-make')   #
 _FINS = {'material': 'al-6061', 'fin_h_mm': 15, 'fin_t_mm': 1.5, 'fin_pitch_mm': 5, 'ring_w_mm': 20}
 
 
-def _opt(value, label, patch, availability, basis='', source='', notes=''):
+def _opt(value, label, patch, availability, basis='', source='', notes='', difficulty=''):
     return dict(value=value, label=label, patch=patch, availability=availability, basis=basis, source=source,
-                notes=notes)
+                notes=notes, difficulty=difficulty)
 
 
 def _pot(mat, bond):
     return {'thermal_path': {'potting': mat, 'bond': bond}}
 
+
+_DIFF = "Dustin's estimate 2026-12-13 (screenshot of an AI answer; not a cited source)"
 
 SEED_AXF_VARIANT_AXES = [
     dict(name='axf-potting', display_name='Winding potting (fills between the turns)', axis_key='potting',
@@ -71,10 +73,41 @@ SEED_AXF_VARIANT_AXES = [
          ])),
     dict(name='axf-steel', display_name='SRM steel', axis_key='steel', topologies_json=json.dumps([SRM_TOP]),
          default_option='mild', options_json=json.dumps([
-             _opt('mild', 'low-carbon steel (MODEL B-H, mu_ri 1000 assumed)',
-                  {'steel_bh': 'frohlich-iron', 'steel_mu_ri': 1000.0}, 'open-buy'),
-             _opt('m400', 'electrical steel M400-50A (pyleecan curve)',
-                  {'steel_bh': 'M400-50A', 'steel_mu_ri': None}, 'commercial', 'cited', 'pyleecan (Apache-2.0)'),
+             _opt('mild', 'low-carbon steel, ~0 % Si (MODEL B-H, mu_ri 1000 assumed)',
+                  {'steel_bh': 'frohlich-iron', 'steel_mu_ri': 1000.0}, 'open-buy',
+                  notes='hysteresis coefficients: none open -> run is a BOUND', difficulty='low-moderate (%s)' % _DIFF),
+             _opt('pure-iron', 'pure iron, ~0 % Si, H2-annealed (MODEL B-H, J_s 2.15 T, mu_ri 1000 assumed)',
+                  {'steel_bh': 'frohlich-fe-pure', 'steel_mu_ri': 1000.0}, 'open-make', 'cited',
+                  'Sgobba CERN-2010-004 (CC BY 3.0); NBS SP 260-90 resistivity',
+                  'hydrogen anneal for low carbon; hysteresis coefficients none open -> BOUND',
+                  difficulty='low-moderate (%s)' % _DIFF),
+             _opt('fesi-1', 'low-silicon steel ~1 % Si (MODEL B-H, J_s 2.10 T interpolated, mu_ri 1000 assumed)',
+                  {'steel_bh': 'frohlich-fesi-1', 'steel_mu_ri': 1000.0}, 'open-make', 'derived',
+                  'J_s interpolated; resistivity US 5,643,370 (expired)',
+                  'ferrosilicon added to a melt; still cold-rollable. Hysteresis none open -> BOUND',
+                  difficulty='moderate (%s)' % _DIFF),
+             _opt('fesi-3', 'non-oriented electrical steel ~3 % Si (MODEL B-H, J_s 2.0 T, mu_ri 2000 quoted)',
+                  {'steel_bh': 'frohlich-fesi-3', 'steel_mu_ri': 2000.0}, 'open-make', 'cited',
+                  'Sgobba (CC BY 3.0); Wang 2025 SuST M270-35A K_h (CC BY 4.0); US 5,643,370 resistivity',
+                  'industrial limit ~3.2-3.5 % Si for cold rolling; decarburise in H2 and anneal 800-1050 C. '
+                  'mu_ri 2000 is the quoted initial permeability of NO Si steel (Wikipedia / Kaye & Laby)',
+                  difficulty='moderate-high (%s)' % _DIFF),
+             _opt('m400', 'electrical steel M400-50A (pyleecan measured-style curve)',
+                  {'steel_bh': 'M400-50A', 'steel_mu_ri': None}, 'commercial', 'cited', 'pyleecan (Apache-2.0)',
+                  'hysteresis: Bertotti fit to the pyleecan loss data'),
+             _opt('fesi-6.5', 'high-silicon steel 6.5 % Si, CVD-siliconised (MODEL B-H, J_s 1.79 T measured, '
+                              'mu_ri 2000 assumed)',
+                  {'steel_bh': 'frohlich-fesi-6.5', 'steel_mu_ri': 2000.0}, 'open-make', 'cited',
+                  'Hiratani 2018 AIP Adv (CC BY 4.0); US 5,643,370 resistivity',
+                  'too brittle to cold roll (B2 / DO3 ordering): made by SiCl4 CVD siliconising of 3 % Si sheet + '
+                  'diffusion anneal ~1200 C (Hiratani 2018; Ye 2022 Crystals, CC BY). Hysteresis: only NETL data '
+                  '(licence unclear) -> BOUND', difficulty='high (%s)' % _DIFF),
+             _opt('grain-oriented', 'grain-oriented 3-3.5 % Si (Goss texture)',
+                  {'steel_bh': 'grain-oriented-anisotropic', 'steel_mu_ri': None}, 'commercial', 'undetermined',
+                  'Sgobba; Ferrara 2021 AIP Adv (CC BY 4.0)',
+                  'ANISOTROPIC (easy along rolling, hardest ~55 deg): needs an anisotropic B-H model, not built; '
+                  'suits flux in one direction (transformer limbs, tape-wound back disc). Run stays UNKNOWN',
+                  difficulty='very high (%s)' % _DIFF),
              _opt('salvaged', 'salvaged transformer laminations (grade unknown)',
                   {'steel_bh': 'salvaged-unmeasured', 'steel_mu_ri': None}, 'recycled', 'undetermined', '',
                   'B-H unknown until a sample is measured: the run stays UNKNOWN, not dropped'),
@@ -93,6 +126,14 @@ SEED_AXF_VARIANT_AXES = [
                   'open-make', 'knob', notes='shim stock, or rolled from annealed strip and re-annealed'),
              _opt('0.05', '0.05 mm shim, k 0.70', {'steel_lamination_mm': 0.05, 'steel_stacking_factor': 0.70},
                   'open-buy', 'knob', notes='insulation is a larger share of thin sheet'),
+         ])),
+    dict(name='axf-anneal', display_name='SRM steel final anneal (after rolling / cutting)', axis_key='anneal',
+         topologies_json=json.dumps([SRM_TOP]), default_option='annealed', options_json=json.dumps([
+             _opt('annealed', 'annealed after rolling and cutting', {'steel_annealed': 'yes'}, 'open-make',
+                  notes='a furnace step (decarburising H2 or inert atmosphere)'),
+             _opt('as-rolled', 'as rolled / cut, no final anneal', {'steel_annealed': 'no'}, 'open-make', 'cited',
+                  'Lopez-Granados 2022 Metals (CC BY 4.0); Paltanea 2024 Materials (CC BY 4.0)',
+                  'hysteresis x 2.0 (cold work); the B-H curve change is not modelled'),
          ])),
 ]
 for _a in SEED_AXF_VARIANT_AXES:
@@ -217,7 +258,11 @@ def variant_sweep(manager, design, axes=None, options=None, write=True, sweep=''
             rec.update(status='unknown' if unknown else 'refused', reason=err, results_json='{}')
         else:
             sm = _summary(card, srm)
-            rec.update(status='ok', reason='', results_json=json.dumps(dict(
+            hy = ((card.get('checks') or {}).get('steel') or {}).get('hysteresis') or {}
+            bound = hy.get('status') == 'unknown'
+            rec.update(status='bound' if bound else 'ok',
+                       reason='hysteresis loss unknown for this steel: curve and rating are UPPER bounds' if bound
+                       else '', results_json=json.dumps(dict(
                 curve=card['curve'], thermal=(card.get('checks') or {}).get('thermal'),
                 steel=(card.get('checks') or {}).get('steel'), gaps=card.get('gaps', [])[-4:]), default=float), **sm)
             if write:
@@ -230,7 +275,7 @@ def variant_sweep(manager, design, axes=None, options=None, write=True, sweep=''
         if write:
             _upsert_run(manager, table, rec)
         runs.append(rec)
-    ok = [r for r in runs if r['status'] == 'ok']
+    ok = [r for r in runs if r['status'] in ('ok', 'bound')]
     # criteria: holding torque, peak power, openness (higher better), mass (lower better). Mass excludes potting,
     # fins and fan (a gap), so it separates only the steel choices.
     def crit(r):
@@ -239,14 +284,54 @@ def variant_sweep(manager, design, axes=None, options=None, write=True, sweep=''
         c = crit(r)
         r['non_dominated'] = not any(o is not r and all(a >= b for a, b in zip(crit(o), c)) and crit(o) != c
                                      for o in ok)
-    counts = {s: sum(1 for r in runs if r['status'] == s) for s in ('ok', 'unknown', 'refused', 'error')}
+    deltas = _deltas(runs, choice)
+    counts = {s: sum(1 for r in runs if r['status'] == s) for s in ('ok', 'bound', 'unknown', 'refused', 'error')}
     table_out = [{k: r.get(k) for k in ('variant_code', 'status', 'holding_torque_nm', 'peak_power_w',
                                         'peak_power_rps', 'valid_speed_max_rps', 'limiting_edge', 'rated_current_a',
                                         'fan_failed_current_a', 'mass_kg', 'availability', 'non_dominated',
                                         'reason')} for r in runs]
     return dict(design=design, topology=top, axes=[a['axis_key'] for a, _ in choice], combinations=len(runs),
-                counts=counts, variants=table_out,
-                note='every combination is kept (ok / unknown / refused); non_dominated is a reading aid only')
+                counts=counts, deltas=deltas, variants=table_out,
+                note='every combination is kept (ok / bound / unknown / refused); bound = a loss term unknown, numbers are '
+                     'upper bounds; non_dominated is a reading aid only')
+
+
+def _deltas(runs, choice):
+    """Per axis option: the change against the axis DEFAULT with every other axis held equal (paired runs), as
+    median / min / max percent of holding torque and peak power. Pairs where either run is not ok are counted, not
+    used. The default is the axis row's default_option (or its first option if that was not swept)."""
+    import statistics
+    by_vals = {r['axis_values_json']: r for r in runs}
+    out = {}
+    for a, opts in choice:
+        key = a['axis_key']
+        values = [o['value'] for o in opts]
+        dflt = a.get('default_option') if a.get('default_option') in values else values[0]
+        ax = out.setdefault(key, {'default': dflt, 'options': {}})
+        for o in opts:
+            if o['value'] == dflt:
+                continue
+            dt, dp, missing = [], [], 0
+            for r in runs:
+                vals = json.loads(r['axis_values_json'])
+                if vals.get(key) != o['value']:
+                    continue
+                partner = by_vals.get(json.dumps(dict(vals, **{key: dflt})))
+                if r['status'] not in ('ok', 'bound') or partner is None or partner['status'] not in ('ok', 'bound'):
+                    missing += 1
+                    continue
+                if partner['holding_torque_nm']:
+                    dt.append(100.0 * (r['holding_torque_nm'] / partner['holding_torque_nm'] - 1))
+                if partner['peak_power_w']:
+                    dp.append(100.0 * (r['peak_power_w'] / partner['peak_power_w'] - 1))
+
+            def st(x):
+                return dict(median=round(statistics.median(x), 1), min=round(min(x), 1), max=round(max(x), 1)) \
+                    if x else None
+            ax['options'][o['value']] = dict(pairs=len(dt), not_comparable=missing, torque_pct=st(dt),
+                                             peak_power_pct=st(dp), availability=o.get('availability'),
+                                             difficulty=o.get('difficulty', ''))
+    return out
 
 
 def _upsert_run(manager, table, rec):

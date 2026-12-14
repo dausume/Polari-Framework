@@ -467,6 +467,84 @@ def from_magnetostatic_2d(result, name, model_ref='', run_ref='', step=0, region
     return manifest, pts, tris, arrays
 
 
+def unrolled_ring_frame(r_mean_m, r_inner_m, r_outer_m, period_m, poles=None, name='unrolled-ring'):
+    """A planar section that is an axial-flux ring cut at the mean radius and unrolled: x runs round the ring
+    (circumferential, theta = x / r_mean), y is axial. ring{} tells a renderer how to wrap it; it must label every
+    wrapped frame (WRAP_LABEL) because the radial variation was not solved (arc mfv, D-mfv-4)."""
+    f = planar_frame(name)
+    f['ring'] = {'r_mean_m': float(r_mean_m), 'r_inner_m': float(r_inner_m), 'r_outer_m': float(r_outer_m),
+                 'period_m': float(period_m), 'poles': poles, 'x_is': 'circumferential arc length at r_mean',
+                 'y_is': 'axial'}
+    return f
+
+
+WRAP_LABEL = '2-D section at the mean radius, wrapped round the ring; radial variation not solved'
+
+
+def from_magnetostatic_2d_nl(result, name, model_ref='', run_ref='', step=0, regions=None, frame=None,
+                             accountability=None, labels=(), sample=None):
+    """A field result from fem_planar_magnetostatic_nl.solve_planar_magnetostatic_nl(include_field=True), the
+    solver's values unchanged (arc mfv, mfv-1):
+      A_z (point, Wb/m)          flux lines are its contours
+      B   (cell, T, vector)      as the engine evaluated it, plus |B|
+      H   (cell, A/m, vector)    = nu(|B|) B, nu from the region's B-H curve at the solved |B|, plus |H|
+      mu_r (cell)                = 1 / (mu0 nu): secant permeability, shows saturation
+      J_z (cell, A/m^2)          the source current density (zero outside coils)
+    regions {id: {name, part_ref}} maps the engine's owner index (-2 air, -1 coil, i = regions[i]) to region_id:
+    pass ids for every owner value present, or None to get a generic map. -> (manifest, points, cells, arrays)"""
+    import numpy as np
+    from importlib.metadata import version
+    fld = (result or {}).get('field')
+    if not (result or {}).get('ok') or not fld or 'nu_cell' not in fld:
+        raise ValueError('needs an ok nonlinear planar result solved with include_field=True')
+    p2 = np.asarray(fld['points'], dtype=float)
+    pts = np.column_stack([p2, np.zeros(len(p2))])
+    tris = np.asarray(fld['triangles'], dtype=np.int64)
+    bxy = np.asarray(fld['B_xy_cell'], dtype=float)
+    b = np.column_stack([bxy, np.zeros(len(bxy))])
+    nu = np.asarray(fld['nu_cell'], dtype=float)
+    h = b * nu[:, None]
+    mu0 = 4e-7 * math.pi
+    arrays = {'A_z_Wb_m': np.asarray(fld['aZ'], dtype=float), 'B_T': b, 'B_mag_T': np.linalg.norm(b, axis=1),
+              'H_A_m': h, 'H_mag_A_m': np.linalg.norm(h, axis=1), 'mu_r': 1.0 / (mu0 * nu),
+              'J_z_A_m2': np.asarray(fld['J_z_cell'], dtype=float)}
+    fields = [field('A_z_Wb_m', 'Wb/m', 'point', description='out-of-plane magnetic vector potential (P1 nodal); '
+                                                             'flux lines are its contours'),
+              field('B_T', 'T', 'cell', kind='vector', description='flux density, constant per triangle'),
+              field('B_mag_T', 'T', 'cell', description='|B|'),
+              field('H_A_m', 'A/m', 'cell', kind='vector', description='H = nu(|B|) B from the region B-H curve'),
+              field('H_mag_A_m', 'A/m', 'cell', description='|H|'),
+              field('mu_r', '1', 'cell', description='secant relative permeability B / (mu0 H): low in saturated '
+                                                     'steel, 1 in air and copper'),
+              field('J_z_A_m2', 'A/m^2', 'cell', description='source current density out of the plane (coils)')]
+    owner = np.asarray(fld['owner_cell'], dtype=np.int64)
+    if regions is None:
+        regions = {int(o): {'name': {-2: 'air', -1: 'coil'}.get(int(o), 'region-%d' % o), 'part_ref': ''}
+                   for o in sorted(set(owner.tolist()))}
+    region_id = owner + 2                                   # -2 air -> 0, -1 coil -> 1, region i -> i + 2
+    rmap = {str(int(k) + 2): v for k, v in regions.items()}
+    fr = frame or planar_frame()
+    lab = list(labels) + [result.get('validity', '')] + list(result.get('warnings') or [])
+    if fr.get('ring'):
+        lab.append(WRAP_LABEL)
+    manifest = {'name': name, 'model_ref': model_ref, 'run_ref': run_ref, 'step': int(step),
+                'sample': sample or {'kind': 'static', 'time_s': None}, 'dimension': '2d-planar', 'reduction': {},
+                'frame': fr, 'fields': fields, 'regions': rmap,
+                'solver': {'tier': 'T1', 'library': 'scikit-fem', 'version': version('scikit-fem'),
+                           'linearity': 'nonlinear-material', 'method': result.get('method', '')},
+                'accountability': accountability or {'level': 'AP0', 'points': {}},
+                'labels': [x for x in lab if x],
+                'notes': 'fluxLinkageWb=%r energyJ=%r peakBT=%r depth_m=%r newton=%r' % (
+                    result.get('fluxLinkageWb'), result.get('energyJ'), result.get('peakBT'), result.get('depthM'),
+                    result.get('newtonIterations'))}
+    arrays['region_id'] = region_id.astype(np.int32)
+    return manifest, pts, tris, arrays
+
+
+def _export_magnetostatic_2d_nl(result, name, model_ref, accountability, reduction=None):
+    return from_magnetostatic_2d_nl(result, name, model_ref=model_ref, accountability=accountability)
+
+
 # ------------------------------------------------------------------------------------------------------------------
 # runs leave field results (mpe-2): model_execution calls persist_from_run after a successful run
 
@@ -629,6 +707,7 @@ def _export_current(result, name, model_ref, accountability, reduction=None):
 #: An engine listed here leaves a FieldResultSet when its run returns a field; the others return scalars only.
 FIELD_EXPORTERS = {
     'fem.magnetostatic-2d': _export_magnetostatic_2d,
+    'fem.magnetostatic-2d-nl': _export_magnetostatic_2d_nl,
     'fem.axisym-magnetostatic': _export_axisym_magnetostatic,
     'fem.axisym-elasticity': _export_axisym_elasticity,
     'fem.axisym-heat': _export_heat,

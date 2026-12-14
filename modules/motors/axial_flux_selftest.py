@@ -340,9 +340,58 @@ def main():
     check('potting + fins + fan beats bare: %.4f vs %.4f N*m' % (hi_, lo_), hi_ > lo_)
     us = variant_sweep(_mgr(), 'axf-srm-6s4r-lam05-mild', options={'potting': ['air'], 'former': ['pla'],
                                                                    'cooling': ['still'], 'steel': ['salvaged'],
-                                                                   'sheet': ['0.5']})
+                                                                   'sheet': ['0.5'], 'anneal': ['annealed']})
     check('salvaged laminations of unknown grade stay as an UNKNOWN row, not dropped: %s' % (
         us['variants'][0]['reason'][:60]), us['combinations'] == 1 and us['variants'][0]['status'] == 'unknown')
+
+    # 2l. arc mfv (mfv-1/2): field results for the motor field views
+    from motors.custom.axf_srm import srm_field_study
+    from materialsScience import field_results as FRS
+    import numpy as _np
+    fs = srm_field_study(_mgr(), 'axf-srm-6s4r-lam05-mild', write=False)
+    al = {x['position']: x for x in fs.get('results', [])}
+    check('field study: aligned + unaligned sections solved with named regions', fs.get('ok') and set(al) == {
+        'aligned', 'unaligned'})
+    if fs.get('ok'):
+        x = al['aligned']
+        probs = FRS.validate_manifest(dict(x['manifest'], format=FRS.FORMAT)) + FRS.validate_mesh(
+            x['manifest'], x['points'], x['cells_array'], x['arrays'])
+        check('the field result validates (manifest + mesh): %s' % (probs[:2] or 'clean'), not probs)
+        A = x['arrays']
+        names = {int(k): v['name'] for k, v in x['manifest']['regions'].items()}
+        steel = _np.array([names[int(i)].startswith(('stator', 'rotor')) for i in A['region_id']])
+        coil = _np.array([names[int(i)] == 'phase-A-coil' for i in A['region_id']])
+        check('J_z is nonzero only in the coil cells', _np.all(A['J_z_A_m2'][~coil] == 0) and _np.any(
+            A['J_z_A_m2'][coil] != 0))
+        check('H = B / (mu0 mu_r) in every cell (to 1e-9)', _np.allclose(
+            A['H_mag_A_m'], A['B_mag_T'] / (4e-7 * math.pi * A['mu_r']), rtol=1e-9))
+        check('mu_r is 1 outside the steel and > 1 inside it (min %.0f)' % A['mu_r'][steel].min(),
+              _np.allclose(A['mu_r'][~steel], 1.0) and A['mu_r'][steel].min() > 1)
+        check('the wrapped-ring label travels with the field: %s' % FRS.WRAP_LABEL[:40],
+              FRS.WRAP_LABEL in x['manifest']['labels'] and x['manifest']['frame']['ring']['r_mean_m'] > 0)
+        check('aligned peak |B| %.2f T > unaligned %.2f T' % (x['peak_b_t'], al['unaligned']['peak_b_t']),
+              x['peak_b_t'] > al['unaligned']['peak_b_t'])
+
+    # 2m. arc mrg (mrg-3h / 3s): hysteresis per grade, silicon-steel grades, anneal; unknown terms make BOUNDS
+    from materialsScience.engines.steel_losses import hysteresis_w, ANNEAL_FACTOR
+    h1 = hysteresis_w('M400-50A', 100.0, [(1.0, 1e-5)])
+    check('hysteresis M400-50A at 1 T, 100 Hz: %.3f W per 1e-5 m3 (k_h f B^a rho V)' % h1,
+          abs(h1 - 2.01e-2 * 100 * 7650 * 1e-5) < 1e-9)
+    check('as-rolled sheet doubles hysteresis (cited cold-work factor %g)' % ANNEAL_FACTOR,
+          abs(hysteresis_w('M400-50A', 100.0, [(1.0, 1e-5)], annealed=False) / h1 - ANNEAL_FACTOR) < 1e-12)
+    check('a grade with no open coefficients returns None, never zero', hysteresis_w('frohlich-iron', 100.0,
+                                                                                      [(1.0, 1e-5)]) is None)
+    gv = variant_sweep(_mgr(), 'axf-srm-6s4r-lam05-mild-aln', options={'steel': ['mild', 'fesi-3', 'grain-oriented'],
+                                                                         'potting': ['aln-epoxy-52'],
+                                                                         'former': ['aln'], 'cooling': ['fins-fan'],
+                                                                         'sheet': ['0.5'], 'anneal': ['annealed']})
+    st_ = {v['variant_code'].split('stl=')[1].split('.')[0]: v for v in gv['variants']}
+    check('grades kept: mild = BOUND (hysteresis unknown), 3 %% Si = ok, grain-oriented = UNKNOWN: %s' % {
+        k: v['status'] for k, v in st_.items()}, st_['mild']['status'] == 'bound' and st_['fesi-3']['status'] == 'ok'
+          and st_['grain-oriented']['status'] == 'unknown')
+    check('3 %% Si (rho 46 uOhm cm) runs faster than mild steel (12): curve ends %.0f vs %.0f rev/s' % (
+        st_['fesi-3']['valid_speed_max_rps'], st_['mild']['valid_speed_max_rps']),
+          st_['fesi-3']['valid_speed_max_rps'] > st_['mild']['valid_speed_max_rps'])
 
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
