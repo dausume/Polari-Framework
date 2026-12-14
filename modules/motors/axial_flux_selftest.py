@@ -300,6 +300,30 @@ def main():
         thn['fan_failed_current_a'], cards_['aln']['rated_current_a']),
           0 < thn['fan_failed_current_a'] < cards_['aln']['rated_current_a'])
 
+    # 2j. arc mrg (mrg-3b): the SRM current-waveform simulation
+    from motors.custom.axf_srm_waveform import FluxModel, simulate
+    ckl = lam_c['checks']
+    fm_ = FluxModel(ckl['currents_a'], ckl['psi_aligned_wb'], ckl['psi_unaligned_wb'], math.radians(32),
+                    math.radians(36), 4)
+    rs_ = -(fm_.geo['flat_half'] + fm_.geo['ramp'])
+    sm_ = simulate(fm_, lam_c['phase_resistance_ohm_hot'], 24.0, 2 * math.pi * 0.05, lam_c['rated_current_a'], rs_,
+                   -fm_.geo['flat_half'])
+    check('slow full-ramp conduction reproduces the co-energy torque: %.4f vs %.4f N*m' % (
+        3 * sm_['T_mean'], lam_c['holding_torque_nm']), abs(3 * sm_['T_mean'] / lam_c['holding_torque_nm'] - 1) < 0.03)
+    bal = (sm_['e_in'] - sm_['e_cu'] - sm_['w_mech']) / sm_['e_in']
+    check('energy balance over a cycle: in = copper + work within %.2f %%' % (100 * abs(bal)), abs(bal) < 0.01)
+    wv = SR.srm_card(ml, 'axf-srm-6s4r-lam05-mild', curve_model='waveform')
+    wcv = wv['curve']
+    check('the waveform curve runs past the flat-top edge (%.1f -> %.1f rev/s) and falls with speed' % (
+        lam_c['valid_speed_max_rps'], wcv[-1]['speed_rps']),
+          wcv[-1]['speed_rps'] > 10 * lam_c['valid_speed_max_rps'] and wcv[-1]['torque_nm'] < wcv[0]['torque_nm'])
+    check('every waveform point balances energy within 1 %',
+          all(abs(q['energy_balance']) < 0.01 for q in wv['checks']['waveform']['points']))
+    check('the eddy estimate stays below its peak-B upper bound at every point',
+          all(q['eddy_loss_w_est'] <= q['eddy_loss_w_upper'] + 1e-9 for q in wcv))
+    check('copper + eddy never exceed the thermal allowance on the waveform curve',
+          all(q['copper_loss_w'] + q['eddy_loss_w_est'] <= wv['allowed_copper_loss_w'] * 1.01 for q in wcv))
+
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))

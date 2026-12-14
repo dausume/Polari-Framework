@@ -157,7 +157,10 @@ def flux_linkage(g, turns, current, aligned, iron, refine=4):
     if not r.get('ok'):
         return None, r.get('error', 'solve refused')
     rm = r.get('regionMeanBT') or []
-    return dict(psi=abs(float(r['fluxLinkageWb'])), peak_b=r.get('peakBT'),
+    # sum of (region-mean B)^2 x region volume over the steel: the eddy-loss estimate's field term (mrg-3b)
+    b2v = sum(float(b) ** 2 * (q['x1'] - q['x0']) * (q['y1'] - q['y0']) * s['depth']
+              for b, q in zip(rm, s['regions']) if b is not None)
+    return dict(psi=abs(float(r['fluxLinkageWb'])), peak_b=r.get('peakBT'), b2v=b2v,
                 back_disc_b=round(float(rm[0]), 3) if rm else None, newton=r.get('newtonIterations')), None
 
 
@@ -169,7 +172,7 @@ def _coenergy(i, psi):
     return out
 
 
-def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
+def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_model=None):
     d = _named(manager, 'MotorDesignDefinition', design_name)
     if d is None:
         return dict(error='no MotorDesignDefinition %r' % design_name)
@@ -295,8 +298,17 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
                   beyond='SRM current-waveform simulation (gap: not built)', basis='knob k = %g' % k_ft),
              dict(regime='voltage (base speed)', edge_rps=round(wb / (2 * math.pi), 4),
                   beyond='single-pulse operation (estimate eq-axf-srm-single-pulse-torque)', basis='Faraday')]
-    w_valid = min(w_pen, w_ft, wb)
-    lim = min(edges, key=lambda x: x['edge_rps'])
+    cm = curve_model or P.get('curve_model', 'flat-top')
+    if cm == 'waveform':
+        # mrg-3b: the current-waveform simulation replaces the flat-top and base-speed edges (it simulates current
+        # rise, regulation and single-pulse operation); the curve ends only at the eddy edge
+        for e_ in edges[1:]:
+            e_['status'] = 'applied: current-waveform simulation (mrg-3b) replaces this edge'
+        w_valid = w_pen
+        lim = edges[0]
+    else:
+        w_valid = min(w_pen, w_ft, wb)
+        lim = min(edges, key=lambda x: x['edge_rps'])
     pc = Irated * Irated * Rhot
     # classical eddy loss (mrg-3): valid below the penetration edge, which is where the curve stops. UPPER BOUND: the
     # FEM peak flux density over the whole steel volume (k x the stack volume for laminations), thickness = the
@@ -305,14 +317,55 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
                + 2 * math.pi * (g['ro'] ** 2 - max(g['ri'] - 3 * MM, 0) ** 2) * g['tb']
                + nr * g['br'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['tr']) * (k_stack or 1.0)
     b_pk = float(info['aligned']['peak_b'])
+    # eddy ESTIMATE (mrg-3b): each phase's excitation pulses its steel at N_r x rev/s; region-mean B (homogenised
+    # stack B / k in the sheets) -> m x sum pi^2 B_r^2 f^2 t^2 / 6 rho V_r. Below the peak-B upper bound; region-mean B
+    # understates local B^2, so it is an estimate, not a bound. Hysteresis still not modelled.
+    b2v_sheet = float(info['aligned'].get('b2v') or 0.0) / (k_stack or 1.0)
+
+    def eddy_est(f_w):
+        return m * math.pi ** 2 * f_w ** 2 * t_thick ** 2 / (6 * rho_fe) * b2v_sheet
     pts = []
+    wave = None
+    if cm == 'waveform' and b2v_sheet > 0:
+        # the speed where the eddy estimate alone uses the whole thermal allowance: no curve beyond it
+        f_end = math.sqrt(Pallow * 6 * rho_fe / (m * math.pi ** 2 * t_thick ** 2 * b2v_sheet))
+        w_th = 2 * math.pi * f_end / nr
+        if w_th < w_valid:
+            edges.append(dict(regime='thermal (steel eddy loss = the whole cooling allowance)',
+                              edge_rps=round(w_th / (2 * math.pi), 4), beyond='thinner laminations, higher-'
+                              'resistivity steel or more cooling', basis='eddy estimate (region-mean B)'))
+            w_valid = w_th
+            lim = edges[-1]
+    if cm == 'waveform':
+        from motors.custom.axf_srm_waveform import FluxModel, rate_at_speed
+        fm = FluxModel(cur, psi_a, psi_u, g['bs'], g['br'], nr)
+        wave = []
     for k in range(9):
         w = w_valid * k / 8
         f_w = nr * w / (2 * math.pi)
-        pe = eq('eq-axf-lamination-eddy-loss', manager, B=b_pk, f=f_w, t=t_thick, r=rho_fe) * v_steel
-        eff = T * w / (T * w + pc + pe) if w > 0 else 0.0
-        pts.append(dict(speed_rps=round(w / (2 * math.pi), 5), torque_nm=round(T, 6), out_w=round(T * w, 4),
-                        eddy_loss_w_est=round(pe, 4), efficiency=round(eff, 4)))
+        pe_up = eq('eq-axf-lamination-eddy-loss', manager, B=b_pk, f=f_w, t=t_thick, r=rho_fe) * v_steel
+        pe = eddy_est(f_w)
+        Tw, extra = T, {}
+        if wave is not None:
+            # steel eddy heat shares the thermal path: copper gets what is left (conservative: the steel is nearer
+            # the sink than the coil hot spot)
+            p_cu = Pallow - pe
+            if p_cu <= 0.02 * Pallow:
+                gaps.append('THERMAL: at %.3g rev/s the estimated eddy loss %.2f W uses the whole thermal allowance '
+                            '%.2f W; the curve ends there' % (w / (2 * math.pi), pe, Pallow))
+                break
+            b_ = rate_at_speed(fm, Rhot, bus, max(w, 2 * math.pi * 0.05), m, p_cu, Irated)
+            if b_ is None:
+                break
+            Tw = b_['torque_nm']
+            extra = dict(i_ref_a=round(b_['i_ref_a'], 4), on_deg=round(b_['phi_on_deg'], 1),
+                         off_deg=round(b_['phi_off_deg'], 1), copper_loss_w=round(b_['loss_w'], 3))
+            wave.append(dict(speed_rps=round(w / (2 * math.pi), 4), energy_balance=round(b_['energy_balance'], 4),
+                             **extra))
+        eff = Tw * w / (Tw * w + extra.get('copper_loss_w', pc) + pe) if w > 0 else 0.0
+        pts.append(dict(speed_rps=round(w / (2 * math.pi), 5), torque_nm=round(Tw, 6), out_w=round(Tw * w, 4),
+                        eddy_loss_w_est=round(pe, 4), eddy_loss_w_upper=round(pe_up, 4), efficiency=round(eff, 4),
+                        **extra))
     gaps.append('VALID ONLY TO %.3g rev/s (%s): the curve ends there; faster needs %s' % (
         w_valid / (2 * math.pi), lim['regime'] + (' in the ' + lim['part'] if lim.get('part') else ''),
         lim['beyond']))
@@ -330,12 +383,23 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4):
                                                                             round(g['ch'] / MM, 3)],
                   fill=round(N * math.pi * Dw * Dw / 4 / window, 3), steel_curve=bh,
                   holds_unpowered=False, shorted_winding_braking=False, thermal=thermal,
+                  curve_model=cm if cm == 'waveform' else 'flat-top (stroke-mean co-energy at constant current)',
+                  waveform=None if wave is None else dict(
+                      points=wave, model='trapezoidal overlap profile between the FEM aligned / unaligned psi(i); '
+                                         'asymmetric half bridge +/-V_bus, ideal (average) current regulation, no '
+                                         'switch drops; angles searched per speed; RMS copper loss = the thermal '
+                                         'allowance', gaps=['fringing rounds the overlap profile (intermediate-'
+                                                            'position FEM not solved)', 'chopping ripple and '
+                                                            'converter losses not modelled', 'torque ripple '
+                                                            'not reported']),
                   steel=dict(curve=bh, stacking_factor=k_stack or 1.0, lamination_mm=lam, resistivity_ohm_m=rho_fe,
                              sheet_mu_r=round(mu_r, 1), volume_cm3=round(v_steel * 1e6, 3),
                              eddy_loss_at_edge_w_est=pts[-1]['eddy_loss_w_est'],
-                             eddy_basis='classical thin-sheet loss pi^2 B^2 f^2 t^2 / 6 rho, peak FEM B over all '
-                                        'steel, sinusoid at N_r x rev/s: an UPPER-BOUND estimate; hysteresis and '
-                                        'excess loss NOT modelled'))
+                             eddy_loss_at_edge_w_upper=pts[-1]['eddy_loss_w_upper'],
+                             eddy_basis='classical thin-sheet loss pi^2 B^2 f^2 t^2 / 6 rho at N_r x rev/s per '
+                                        'phase pulse: ESTIMATE from FEM region-mean B (m x sum over regions); UPPER '
+                                        'bound from the peak B over all steel; hysteresis and excess loss NOT '
+                                        'modelled'))
     if bdisc and bdisc > 0.8 * bsat:
         gaps.append('back disc mean flux density %.2f T is near saturation' % bdisc)
     if sat < 0.7:
@@ -391,9 +455,13 @@ def write_srm_entry(manager, card, label=''):
                 rated_voltage_v=card['bus_v'], max_temp_rise_c=-1.0, ambient_range_c='',
                 torque_speed_json=json.dumps([{'speed_rps': q['speed_rps'], 'torque_nm': q['torque_nm']}
                                               for q in card['curve']]),
-                torque_speed_conditions='bus %g V, asymmetric half-bridge SRM converter, one phase at a time, '
-                                        'flat-topped rated current, winding hot; curve ends at the model validity '
-                                        'edge %g rev/s' % (card['bus_v'], card['valid_speed_max_rps']),
+                torque_speed_conditions=(
+                    'bus %g V, asymmetric half-bridge SRM converter, current-waveform simulation (mrg-3b): angles '
+                    'and regulated current per speed at the thermal copper-loss allowance, winding hot; curve ends at '
+                    'the model validity edge %g rev/s' if card['checks'].get('curve_model') == 'waveform' else
+                    'bus %g V, asymmetric half-bridge SRM converter, one phase at a time, flat-topped rated current, '
+                    'winding hot; curve ends at the model validity edge %g rev/s') % (
+                    card['bus_v'], card['valid_speed_max_rps']),
                 curve_current_a=card['rated_current_a'], validity=card['validity'],
                 checks_json=json.dumps(card['checks'], default=float), basis_json=json.dumps(card['basis']),
                 gaps_json=json.dumps(card['gaps']), is_prior=False, provenance_id='axf-5',
@@ -409,9 +477,10 @@ def write_srm_entry(manager, card, label=''):
     return name, 'updated'
 
 
-def axf_srm_card(manager, design='', bus_v='', h_w_m2k='', write='yes', **_):
+def axf_srm_card(manager, design='', bus_v='', h_w_m2k='', write='yes', curve_model='', **_):
     """analysis motors-axf-srm-card: one axial-flux SRM design's model card (and its MotorModelEntry row)"""
-    card = srm_card(manager, design or 'axf-srm-6s4r-steel', bus_v=bus_v or None, h_w_m2k=h_w_m2k or None)
+    card = srm_card(manager, design or 'axf-srm-6s4r-steel', bus_v=bus_v or None, h_w_m2k=h_w_m2k or None,
+                    curve_model=curve_model or None)
     if 'error' in card:
         return card
     from motors.custom.axf_tests import compare_measured
