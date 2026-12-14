@@ -230,7 +230,8 @@ def plan_video(manager, spec, store):
             _overlay(ov, W, H, TITLES.get(lid, lid) + ' - on the phase A coils', sub, cbar, notes)
         elif machine:
             notes = [(sc.get('machine') or {}).get('drawn_not_solved', '')]
-            _overlay(ov, W, H, TITLES.get(lid, lid), sub, None, notes, legend=LEGEND)
+            # the labelled view names the materials on its labels; a legend there would cover them
+            _overlay(ov, W, H, TITLES.get(lid, lid), sub, None, notes, legend=LEGEND if lid == 'materials' else None)
         else:
             _overlay(ov, W, H, TITLES.get(lid, lid), sub, cbar if lid != 'regions' else None, [sc['wrap_label']])
         assets = dict(base_assets, **{os.path.basename(ov): put(ov)})
