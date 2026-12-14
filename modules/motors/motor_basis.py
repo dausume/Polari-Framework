@@ -34,3 +34,6 @@ from motors.objects.motor_card.MotorCapabilityCard import MotorCapabilityCard  #
 from motors.objects.motor_card.MotorCatalogEntry import MotorCatalogEntry  # noqa: F401
 from motors.objects.motor_card.MotorKindDefinition import MotorKindDefinition  # noqa: F401
 from motors.objects.motor_card.MotorModelEntry import MotorModelEntry  # noqa: F401
+# arc mrg (mrg-3v): design / material variant axes and every evaluated combination
+from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis  # noqa: F401
+from motors.objects.motor_variant.MotorVariantRun import MotorVariantRun  # noqa: F401

@@ -217,6 +217,22 @@ SEED_AXF_DESIGNS += [
                    'commercial material with no open alternative); its silicon raises the resistivity about 4x.'),
 ]
 
+# arc mrg (mrg-3t + mrg-3b): the laminated SRM with the AlN cooling path and the waveform curve (D-mrg-16)
+_lam = dict(next(d for d in SEED_AXF_DESIGNS if d['name'] == 'axf-srm-6s4r-lam05-mild'))
+_P = json.loads(_lam['params_json'])
+_P.update(curve_model='waveform', thermal_path={
+    'potting': 'aln-epoxy-52', 'former': 'aln', 'former_wall_mm': 0.5, 'bond': 'aln-epoxy-52', 'bond_mm': 0.1,
+    'sink': {'material': 'al-6061', 'fin_h_mm': 15, 'fin_t_mm': 1.5, 'fin_pitch_mm': 5}, 'air_speed_m_s': 3.0})
+_P['assumed'] = list(_P['assumed']) + ['AlN ceramic formers, AlN-filled epoxy potting (52 vol %), finned Al-6061 '
+                                       'plates on both stator faces, fan 3 m/s (D-mrg-16)']
+SEED_AXF_DESIGNS.append(dict(
+    _lam, name='axf-srm-6s4r-lam05-mild-aln', display_name='Axial-flux SRM 6/4, laminated mild steel, AlN-cooled, '
+                                                           'fins + fan, model',
+    description='axf-srm-6s4r-lam05-mild with the D-mrg-16 cooling path (AlN formers, AlN-epoxy potting, finned '
+                'aluminium plates, fan) and the current-waveform torque-speed curve (mrg-3b).',
+    params_json=json.dumps(_P), provenance_id='mrg-3b',
+    notes='mrg-3t + mrg-3b showcase: a winding temperature sensor must derate to the fan-failed rating.'))
+
 _ANALYSES = (
     ('motors-axf-pm-card', 'axf_pm_card',
      {'design': "a MotorDesignDefinition of topology 'axial-dual-rotor-coreless' (default axf-v1909-n50-2ph)",
@@ -243,7 +259,9 @@ _ANALYSES += (
     ('motors-axf-srm-card', 'motors.custom.axf_srm:axf_srm_card',
      {'design': 'an axial-dual-stator SRM MotorDesignDefinition (default axf-srm-6s4r-steel)',
       'bus_v': 'drive bus voltage override, V', 'h_w_m2k': 'cooling coefficient override, W/m2K',
-      'write': "'yes' writes / updates the MotorModelEntry row"},
+      'write': "'yes' writes / updates the MotorModelEntry row",
+      'curve_model': "'waveform' runs the current-waveform simulation (mrg-3b) for the torque-speed curve; default "
+                     "the design's curve_model or flat-top"},
      'Magnet-free axial-flux switched reluctance motor card (axf-5): aligned and unaligned flux linkage from the '
      'saturating planar FEM, stroke-mean torque from the co-energy loop, rated current from cooling, base speed and '
      'single-pulse fall-off. Records that it gives no shorted-winding braking and no unpowered holding.'),
@@ -274,6 +292,19 @@ _ANALYSES += (
      'applied to the air gap (gap - t, gap + t), and the gap-tolerance and winding-position regimes are checked. A '
      'level whose limit is undetermined gives no band and an unknown regime (arc mrg, mrg-2).'),
 )
+_ANALYSES += (
+    ('motors-axf-variant-sweep', 'motors.custom.axf_variants:axf_variant_sweep',
+     {'design': 'base axial-flux MotorDesignDefinition (default axf-srm-6s4r-lam05-mild)',
+      'axes': 'comma list of variant axes to sweep (potting, former, cooling, steel, sheet; default all for the '
+              'topology)',
+      'options': "restrict options, e.g. 'potting=air|aln-epoxy-52;sheet=0.5|0.1'",
+      'write': "'yes' writes MotorVariantRun rows and a MotorModelEntry per ok variant",
+      'sweep': 'label for this sweep', 'limit': 'evaluate only the first N combinations'},
+     'Every combination of design / material variant axes on a base motor design, each kept as a MotorVariantRun '
+     'row (ok, unknown, refused, never dropped) with its card headline: holding torque, peak power and speed, the '
+     'edge that ends its curve, fan-failed rating, mass and availability; ok variants get a MotorModelEntry so drive '
+     'sizing can choose among all of them (arc mrg, mrg-3v).'),
+)
 SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
 for _name, _fn, _params, _desc in _ANALYSES:
     SEED_AXF_ANALYSES.append(dict(name=_name, domain='motors', callable_ref=_fn if ':' in _fn else 'motors.custom.axial_flux:' + _fn,
@@ -296,7 +327,13 @@ for _name, _fn, _params, _desc in _ANALYSES:
                                                                           'description': 'the model card(s)'}],
                                                              'executionRights': 'invoker'})))
 
+from motors.custom.axf_variants import SEED_AXF_VARIANT_AXES  # noqa: E402
+from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis  # noqa: E402
+
 AXF_SEED_PAIRS = [('EquationDefinition', EquationDefinition, SEED_AXF_EQUATION_ROWS),
+                  ('MotorVariantAxis', MotorVariantAxis,
+                   [dict(r, _converge=('options_json', 'topologies_json', 'description')) for r in
+                    SEED_AXF_VARIANT_AXES]),
                   ('MotorDesignDefinition', MotorDesignDefinition,
                    [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes')) for r in SEED_AXF_DESIGNS]),
                   ('AnalysisDefinition', AnalysisDefinition, SEED_AXF_ANALYSES),

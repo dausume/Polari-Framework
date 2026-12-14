@@ -684,6 +684,8 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_MOTOR_DESIGNS',
             # arc mcd
             'MotorCapabilityCard', 'MotorCatalogEntry', 'MotorKindDefinition',
+            # arc mrg (mrg-3v): variant axes and every evaluated combination
+            'MotorVariantAxis', 'MotorVariantRun',
         )),
         ('motors.motor_shapes_seed', (
             'SEED_LAVET_PART_SHAPES', 'SEED_LAVET_SIM_SPACES',

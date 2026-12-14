@@ -56,7 +56,10 @@
       "objects/motor_parts/_shared",
       "objects/scale_goals/ClockScaleDefinition",
       "objects/scale_goals/MotorGoalSpec",
-      "objects/scale_goals/_shared"
+      "objects/scale_goals/_shared",
+      "objects/motor_variant/MotorVariantAxis",
+      "objects/motor_variant/MotorVariantRun",
+      "objects/motor_variant/_shared"
     ],
     "basis": [
       "clock_scene_basis",
@@ -136,7 +139,8 @@
       "custom/axf_srm",
       "custom/axf_regimes",
       "custom/axf_sensitivity",
-      "custom/axf_levels"
+      "custom/axf_levels",
+      "custom/axf_variants"
     ]
   },
   "classes": [
@@ -155,7 +159,9 @@
     "MotorVerificationRun",
     "MotorsAPI",
     "PhaseBindingDefinition",
-    "PrinterAxisRequirement"
+    "PrinterAxisRequirement",
+    "MotorVariantAxis",
+    "MotorVariantRun"
   ],
   "imports": [
     [
