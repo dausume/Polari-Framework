@@ -138,24 +138,30 @@ def main():
     S.init(str(work / 'scene.json'), str(out), stills=False, window_w_deg=job['shot']['window_deg'])
     shot = job['shot']
     W, H = job['size']
+    f0, f1 = job['frames']
     eng, fps = job['engine'], job['fps']
     # ---- 3-D frames
     S.clear()
     scene = bpy.context.scene
+    machine_view = shot['layer'] in ('materials', 'labelled') or shot.get('electric_3d')
+    R = S.sc['ring']['r_outer_m']
 
     def build(window_c):
-        """the cut window (facing window_c) + field sheet + flux lines / arrows; tagged so a moving viewpoint can
-        rebuild them (view-grid: the cut always faces the camera)"""
+        """what this shot shows for a camera facing window_c; tagged 'dyn' so a camera change can rebuild it"""
         before = set(bpy.data.objects)
         S.WINDOW_C = math.atan2(math.sin(window_c), math.cos(window_c))   # (-pi, pi]: what the cut code expects
-        S.part_objects('window')
-        if shot['layer'] == 'arrows_B':
-            S.sheet_object(next(x for x in S.sc['layers'] if x['id'] == 'regions'), window=True)
-            S.arrow_object()
+        if machine_view:
+            S.machine_objects(explode=shot.get('explode_m', 0.0),
+                              electric=shot['layer'] if shot.get('electric_3d') else None)
         else:
-            S.sheet_object(next(x for x in S.sc['layers'] if x['id'] == shot['layer']), window=True)
-        if shot.get('flux_lines'):
-            S.flux_ribbons(window=True)
+            S.part_objects('window')
+            if shot['layer'] == 'arrows_B':
+                S.sheet_object(next(x for x in S.sc['layers'] if x['id'] == 'regions'), window=True)
+                S.arrow_object()
+            else:
+                S.sheet_object(next(x for x in S.sc['layers'] if x['id'] == shot['layer']), window=True)
+            if shot.get('flux_lines'):
+                S.flux_ribbons(window=True)
         new = [o for o in bpy.data.objects if o not in before]
         for o in new:
             o['dyn'] = 1
@@ -163,45 +169,121 @@ def main():
             materials(eng)
         return new
 
-    def clear_dyn():
-        for o in [o for o in bpy.data.objects if o.get('dyn')]:
+    def clear_dyn(tag='dyn'):
+        for o in [o for o in bpy.data.objects if o.get(tag)]:
             me = o.data
             bpy.data.objects.remove(o, do_unlink=True)
-            if me is not None and me.users == 0:
-                bpy.data.meshes.remove(me)
+            if me is not None and getattr(me, 'users', 1) == 0:
+                if isinstance(me, bpy.types.Mesh):
+                    bpy.data.meshes.remove(me)
+                elif isinstance(me, bpy.types.Curve):
+                    bpy.data.curves.remove(me)
         for m in [m for m in bpy.data.materials if m.users == 0]:
             bpy.data.materials.remove(m)
 
+    def labels(cam):
+        if shot['layer'] != 'labelled':
+            return
+        clear_dyn('lab')
+        mc = S.sc['machine']
+        _, anchors = None, {}
+        ex = shot.get('explode_m', 0.0)
+        # anchors on the side facing this camera
+        az = math.atan2(cam.location.y, cam.location.x)
+        def near(th):
+            return abs(math.atan2(math.sin(th - az), math.cos(th - az)))
+        teeth = sorted(mc['teeth'], key=lambda t_: near(t_['theta_c']))
+        ri, ro = mc['r_inner_m'], mc['r_outer_m']
+        co = mc['coil']
+        rc = ro + co['clearance_m'] + co['width_m'] / 2
+        parts = S.sc['parts']
+        zr = next(p for p in parts if p['kind'] == 'rotor')
+        zb_up = next(p for p in parts if p['name'] == 'stator-back-disc-upper')
+        zb_lo = next(p for p in parts if p['name'] == 'stator-back-disc-lower')
+        tu = next(p for p in parts if p['name'].startswith('stator-tooth-upper'))
+        cl = next((p for p in parts if p['kind'] == 'coil' and p['name'].endswith('lower')), tu)
+        cu = next((p for p in parts if p['kind'] == 'coil' and p['name'].endswith('upper')), tu)
+        def P(r, th, z):
+            return (r * math.cos(th), r * math.sin(th), z)
+        mats = mc.get('materials') or {}
+        items = []
+        thA = next(t_ for t_ in teeth if t_['phase'] == 'A')
+        items.append((P(ro, az + 0.55, zb_up['z1'] + ex - 0.3 * (zb_up['z1'] - zb_up['z0'])),
+                      'upper stator: %s' % mats.get('stator', 'steel')))
+        items.append((P(ro, az + 0.55, zb_lo['z0'] - ex + 0.3 * (zb_lo['z1'] - zb_lo['z0'])),
+                      'lower stator: %s' % mats.get('stator', 'steel')))
+        tl = next(p for p in parts if p['name'].startswith('stator-tooth-lower'))
+        thl = sorted((t_ for t_ in mc['teeth']), key=lambda t_: near(t_['theta_c']))[1]
+        items.append((P(0.5 * (ri + ro), thl['theta_c'], tl['z1'] - ex),
+                      'stator tooth (pole): the coil is wound round it'))
+        items.append((P(rc, thA['theta_c'], 0.5 * (cu['z0'] + cu['z1']) + ex),
+                      'phase A coil: energised, %.2f A, %d turns' % (abs(thA['current_a']), co['turns'])))
+        for ph in ('B', 'C'):
+            tb = next((t_ for t_ in teeth if t_['phase'] == ph), None)
+            if tb is not None and near(tb['theta_c']) < 1.6:
+                items.append((P(rc, tb['theta_c'], 0.5 * (cl['z0'] + cl['z1']) - ex),
+                              'phase %s coil: off in this solve (drawn, not solved)' % ph))
+        rs = sorted(mc['rotor'], key=lambda r_: near(r_['theta_c']))[0]
+        items.append((P(ro, rs['theta_c'], 0.5 * (zr['z0'] + zr['z1'])),
+                      'rotor pole: %s (hub not modelled)' % mats.get('rotor', 'steel')))
+        if ex > 0:
+            items.append((P(ro, rs['theta_c'] - 0.15, zr['z1'] + 0.5 * ex),
+                          'air gap: %.1f mm (opened up %.0f mm here)' % (
+                              (tu['z0'] - zr['z1']) * 1000, ex * 1000)))
+        before = set(bpy.data.objects)
+        S.label_objects(items, cam, R)
+        for o in [o for o in bpy.data.objects if o not in before]:
+            o['lab'] = 1
+
+    rig, path = shot['rig'], shot['path']
     focus = S.WINDOW_C
+    follows = shot.get('cut_follows_camera', False)
     build(focus)
-    S.camera_and_light(scene)
-    cam = scene.camera
+    S.camera_and_light(scene)              # light, render settings and the track target (its camera is unused)
+    tgt = scene.camera.constraints[0].target
     if eng != 'BLENDER_WORKBENCH':
         scene.render.engine = eng
         lights_and_world(scene, eng, job['samples'])
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = W, H, 100
     scene.render.film_transparent = False
     scene.render.image_settings.file_format = 'PNG'
-    R = S.sc['ring']['r_outer_m']
-    f0, f1 = job['frames']
+    # the camera rig (D-mfv-11): one camera per (azimuth, elevation) node of the rig, defined in full; the nodes
+    # this segment's path visits are instantiated (Blender evaluates every object every frame, so idle cameras are
+    # not free); exactly one is the active camera at any frame
+    cams = {}
+    d = rig['distance_r'] * R
+    lens = rig.get('lens_mm', 50)
+    for f in range(f0, f1):
+        ai, ei = path[f]
+        if (ai, ei) in cams:
+            continue
+        az = focus + math.radians(ai * rig['az_step_deg'])
+        el = math.radians(rig['el0_deg'] + ei * rig['el_step_deg'])
+        cd = bpy.data.cameras.new('rig')
+        cd.lens = lens
+        co = bpy.data.objects.new('rig-az%d-el%d' % (ai, ei), cd)
+        scene.collection.objects.link(co)
+        co.location = (d * math.cos(el) * math.cos(az), d * math.cos(el) * math.sin(az), d * math.sin(el))
+        c = co.constraints.new('TRACK_TO')
+        c.target, c.track_axis, c.up_axis = tgt, 'TRACK_NEGATIVE_Z', 'UP_Y'
+        co['rig_node'] = [ai, ei]
+        cams[(ai, ei)] = co
     frame_dir = out / '_frames'
     frame_dir.mkdir(exist_ok=True)
-    grid = shot.get('mode') == 'view-grid'
     t0 = time.time()
+    active, track = None, []
     for i, f in enumerate(range(f0, f1)):
-        if grid:
-            # view-grid: frame f = azimuth az0 + f x step at a fixed elevation, linear (no easing): the player maps
-            # a drag angle straight to a frame index; the cut window turns with the camera
-            az = focus + math.radians(shot['az_from_deg'] + f * shot['az_step_deg'])
-            clear_dyn()
-            build(az)
-            el = math.radians(shot['elevation_deg'])
-            d = shot['distance_r'] * R
-            cam.location = (d * math.cos(el) * math.cos(az), d * math.cos(el) * math.sin(az), d * math.sin(el))
-        else:
-            orbit(cam, f, shot['n_frames'], focus + math.radians(shot['az_from_deg']),
-                  focus + math.radians(shot['az_to_deg']), math.radians(shot['elevation_deg']),
-                  shot['distance_r'] * R)
+        node = tuple(path[f])
+        if node != active:
+            cam = cams[node]
+            scene.camera = cam
+            bpy.context.view_layer.update()
+            if follows and (active is None or node[0] != active[0]):
+                clear_dyn()
+                build(focus + math.radians(node[0] * rig['az_step_deg']))
+            labels(cam)
+            active = node
+        track.append(list(node))
         scene.render.filepath = str(frame_dir / ('f_%05d.png' % i))
         bpy.ops.render.render(write_still=True)
     render3d = time.time() - t0
@@ -252,7 +334,7 @@ def main():
         shutil.copyfile(frame_dir / names[len(names) // 2], still)
         files['still.png'] = still
     res = dict(schema='motor-field-video-result/1', job_sha256=sha(job_path), n_frames=n,
-               blender=bpy.app.version_string, engine=eng,
+               blender=bpy.app.version_string, engine=eng, camera_track=dict(frames=[f0, f1], nodes=track),
                files={k: dict(sha256=sha(p), bytes=p.stat().st_size) for k, p in files.items()},
                timings=dict(render3d_s=round(render3d, 3), encode_s=round(encode, 3),
                             total_s=round(time.time() - t_start, 3),

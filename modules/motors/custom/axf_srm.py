@@ -191,6 +191,101 @@ def _flux_linkage(g, turns, current, aligned, iron, refine=4):
                 back_disc_b=round(float(rm[0]), 3) if rm else None, newton=r.get('newtonIterations')), None
 
 
+def _machine(g, wind, current_a, aligned):
+    """the whole machine as the design defines it (arc mfv, mfv-10): every tooth on both stators with its phase,
+    polarity and coil, the rotor segments at this position. The 2-D solve carries phase A only (the energised
+    phase); the other phases' coils are the design's coils, drawn so the machine reads as a machine, not solved."""
+    ns, nr, m = int(g['ns']), int(g['nr']), int(g['m'])
+    pitch = 2 * math.pi / ns
+    teeth = []
+    for j in range(ns):
+        ph = 'ABCDEFGH'[j % m]
+        pol = 1 if (j // m) % 2 == 0 else -1
+        teeth.append(dict(index=j, theta_c=(math.pi + j * pitch) % (2 * math.pi), phase=ph, polarity=pol,
+                          energised=ph == 'A', current_a=current_a if ph == 'A' else 0.0))
+    off = 0.0 if aligned else math.pi / nr
+    rotor = [dict(index=k, theta_c=(math.pi + off + k * 2 * math.pi / nr) % (2 * math.pi)) for k in range(nr)]
+    return dict(kind='axial-flux switched reluctance, double stator, rotor between', phases=m, stator_teeth=ns,
+                rotor_poles=nr, r_inner_m=g['ri'], r_outer_m=g['ro'], r_mean_m=g['rm'], tooth_arc_rad=g['bs'],
+                rotor_arc_rad=g['br'], coil=dict(width_m=g['cw'], height_m=g['ch'], clearance_m=g['clear'],
+                                                 turns=wind['turns'], layers=wind['layers'],
+                                                 turns_per_layer=wind['turns_per_layer'],
+                                                 wire_d_m=wind['wire_d_m'], wire_D_m=wind['wire_D_m']),
+                teeth=teeth, rotor=rotor, theta_zero='theta = x / r_mean of the section frame; phase A+ at pi',
+                drawn_not_solved='phases other than A: coils drawn from the design, carrying no current here')
+
+
+def _electric(man, pts, tris, arrs, sec, g, wind, bus_v, current_a):
+    """electric fields of the phase-A winding in the section (arc mfv, mfv-10), appended to the field result:
+      E_wire_z  (V/m)  the field driving the current along the wire, rho(T_max) I / A_wire, in copper cells; signed
+                       like J (DC: uniform across each wire, no skin or proximity effect)
+      p_cu      (W/m^3) copper loss density smeared over the coil window: fill x rho J_wire^2
+      V_wind    (V)    winding potential at the TURN-ON edge (the worst insulation stress in normal running): the full
+                       bus across the phase, the 4 coils in series (lower A+, lower A-, upper A+, upper A-), equal
+                       volts per turn, layer winding outward from the tooth with alternating direction; both sides of
+                       one turn share its potential
+    Labelled as models: the winding order and the turn layout are assumed, not measured."""
+    import numpy as np
+    from materialsScience import field_results as FR
+    P = np.asarray(pts, float)[:, :2]
+    T = np.asarray(tris, np.int64)
+    c = P[T].mean(axis=1)
+    N, n_l, n_t = int(wind['turns']), int(wind['layers']), int(wind['turns_per_layer'])
+    rho = wind['rho_20c_ohm_m'] * (1 + wind['alpha_cu'] * (wind['t_max_c'] - 20.0))
+    a_w = math.pi * wind['wire_d_m'] ** 2 / 4
+    j_w = current_a / a_w
+    e = np.zeros(len(T))
+    pcu = np.zeros(len(T))
+    v = np.full(len(T), np.nan)
+    L, ws = g['L'], g['bs'] * g['rm']
+    n_coils = int(wind['coils_per_phase'])
+    v_turn = float(bus_v) / (n_coils * N)
+    coils = sec['coils']
+    mid = sec['height'] / 2
+    for b in coils:
+        inside = (c[:, 0] >= b['x0']) & (c[:, 0] <= b['x1']) & (c[:, 1] >= b['y0']) & (c[:, 1] <= b['y1'])
+        if not inside.any():
+            continue
+        xm = (b['x0'] + b['x1']) / 2
+        # which tooth this side wraps: A+ at L/2, A- at the ends (x = 0 / L); is the side left or right of it
+        if abs(xm - L / 2) < L / 4:
+            tooth, right = 'A+', xm > L / 2
+        else:
+            tooth, right = 'A-', xm < L / 2
+        upper = (b['y0'] + b['y1']) / 2 > mid
+        k_coil = (2 if upper else 0) + (1 if tooth == 'A-' else 0)
+        w, h = b['x1'] - b['x0'], b['y1'] - b['y0']
+        dx = (c[inside, 0] - b['x0']) if right else (b['x1'] - c[inside, 0])        # distance from the tooth side
+        layer = np.clip((dx / w * n_l).astype(int), 0, n_l - 1)
+        t = np.clip(((c[inside, 1] - b['y0']) / h * n_t).astype(int), 0, n_t - 1)
+        k = layer * n_t + np.where(layer % 2 == 0, t, n_t - 1 - t)
+        k = np.clip(k, 0, N - 1)
+        v[inside] = (k_coil * N + k + 0.5) * v_turn
+        sgn = np.sign(b['sign'])
+        e[inside] = sgn * rho * j_w
+        pcu[inside] = wind['copper_fill'] * rho * j_w ** 2
+    arrs['E_wire_z_V_m'] = e
+    arrs['p_cu_W_m3'] = pcu
+    arrs['V_wind_V'] = np.where(np.isnan(v), 0.0, v)
+    arrs['in_winding'] = (~np.isnan(v)).astype(np.int32)
+    man['fields'] += [
+        FR.field('E_wire_z_V_m', 'V/m', 'cell', description='electric field along the wire driving the current, '
+                 'rho(T_max) I / A_wire (DC: uniform across the wire; no skin / proximity effect)'),
+        FR.field('p_cu_W_m3', 'W/m^3', 'cell', description='copper (I^2 R) loss density smeared over the coil '
+                 'window: fill x rho J_wire^2'),
+        FR.field('V_wind_V', 'V', 'cell', description='MODEL: winding potential at the turn-on edge, full bus across '
+                 'the phase, 4 coils in series, equal volts per turn, layer winding (order assumed); 0 outside'),
+        FR.field('in_winding', '1', 'cell', description='1 inside the phase-A coil windows (V_wind defined)')]
+    adj = 2 * n_t * v_turn
+    man['electric'] = dict(bus_v=float(bus_v), current_a=current_a, rho_ohm_m=rho, t_c=wind['t_max_c'],
+                           e_wire_v_m=rho * j_w, volts_per_turn=v_turn,
+                           max_adjacent_layer_v=adj, insulation_gap_m=wind['wire_D_m'] - wind['wire_d_m'],
+                           max_layer_field_v_m=adj / max(wind['wire_D_m'] - wind['wire_d_m'], 1e-9),
+                           assumptions='turn-on edge, 4 coils in series, equal volts per turn, layer winding '
+                                       'alternating, order lower A+, lower A-, upper A+, upper A-')
+    man['labels'].append('electric: V_wind is a MODEL at the turn-on edge (winding order and turn layout assumed)')
+
+
 def srm_field_study(manager, design_name, current_a=None, out_dir='', write=True, refine=4):
     """Field results for the motor field views (arc mfv, mfv-2): the phase-A section solved with include_field at
     the aligned and unaligned rotor positions, at current_a (default: the card's rated current), each written as a
@@ -224,6 +319,8 @@ def srm_field_study(manager, design_name, current_a=None, out_dir='', write=True
         man, pts, tris, arrs = FR.from_magnetostatic_2d_nl(
             r, name, model_ref=design_name, step=0 if aligned else 1, regions=regions, frame=ring,
             labels=['rotor %s with phase A' % pos, 'I = %.3f A, %d turns' % (float(current_a), N)])
+        man['machine'] = dict(_machine(g, rate['winding'], float(current_a), aligned), materials=rate['materials'])
+        _electric(man, pts, tris, arrs, sec, g, rate['winding'], rate['bus_v'], float(current_a))
         rec = dict(position=pos, name=name, peak_b_t=round(float(r['peakBT']), 3),
                    flux_linkage_wb=float(r['fluxLinkageWb']), cells=int(len(tris)))
         if write:
@@ -336,7 +433,20 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     Irated = math.sqrt(Pallow / Rhot)
     if rating_only or P.get('_rating_only'):
         # variant-sweep pre-pass (mrg-3v) and field studies (mfv-2): the rating and the inputs a solve needs, no FEM
-        return dict(rated_current_a=Irated, turns=N, iron=iron, geometry=g)
+        n_l = max(1, int(g['cw'] // Dw))                         # layers across the coil side
+        winding = dict(turns=N, wire_d_m=dw, wire_D_m=Dw, layers=n_l, turns_per_layer=int(math.ceil(N / n_l)),
+                       coils_per_phase=coils_per_phase, mlt_m=mlt, rho_20c_ohm_m=RHO_CU_20C, alpha_cu=ALPHA_CU,
+                       t_max_c=t_max, r_phase_20c_ohm=R20, r_phase_hot_ohm=Rhot,
+                       copper_fill=N * Acu / window)
+        sname = {'frohlich-iron': 'low-carbon (mild) steel', 'frohlich-fe-pure': 'pure iron',
+                 'frohlich-fesi-1': '1 % Si steel', 'frohlich-fesi-3': '3 % Si steel',
+                 'frohlich-fesi-6.5': '6.5 % Si steel'}.get(str(P.get('steel_bh')), str(P.get('steel_bh') or 'steel'))
+        lam = P.get('steel_lamination_mm')
+        steel = '%s, %s' % (sname, ('%g mm laminations' % float(lam)) if lam else 'solid')
+        materials = dict(stator=steel, rotor=steel, coil='enamelled copper wire %s, %d turns per coil' % (
+            ('AWG %d' % int(P['wire_awg'])) if P.get('wire_awg') else '%.2f mm' % (dw / MM), N))
+        return dict(rated_current_a=Irated, turns=N, iron=iron, geometry=g, winding=winding, materials=materials,
+                    bus_v=_num(bus_v) or float(D.get('bus_v', 24.0)))
 
     # field: psi(i) aligned and unaligned; the section has the whole phase (4 coils of N turns in series)
     # a variant sweep (mrg-3v) solves every thermal variant of one magnetic design on ONE current grid up to

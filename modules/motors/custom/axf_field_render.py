@@ -36,7 +36,15 @@ LAYERS = (
     ('mu_r', 'mu_r', None, 'cividis', 'log', 'relative permeability (log): low where steel saturates'),
     ('J_z', 'J_z_A_m2', None, 'PuOr_r', 'div', 'coil current density (out of / into the section)'),
     ('regions', 'region_id', None, 'tab20', 'cat', 'solved regions (parts)'),
+    # electric (mfv-10): inside the phase-A winding only, the rest painted neutral grey
+    ('V_wind', 'V_wind_V', None, 'plasma', 'mag', 'winding potential at turn-on (MODEL: order assumed)'),
+    ('E_wire', 'E_wire_z_V_m', None, 'PuOr_r', 'div', 'electric field along the wire (drives the current)'),
+    ('p_cu', 'p_cu_W_m3', None, 'inferno', 'mag', 'copper loss density (I^2 R, smeared over the window)'),
 )
+#: layers defined only inside the winding: colour range from winding cells, everything else neutral
+WINDING_ONLY = ('V_wind_V', 'E_wire_z_V_m', 'p_cu_W_m3')
+NEUTRAL = (0.86, 0.86, 0.86)
+ELECTRIC_LAYERS = ('V_wind', 'E_wire', 'p_cu')
 
 PART_COLOURS = {'stator': (0.55, 0.57, 0.62), 'rotor': (0.78, 0.60, 0.30), 'coil': (0.80, 0.45, 0.20),
                 'air': (0.9, 0.9, 0.9)}
@@ -63,6 +71,24 @@ def _colour(values, cmap, kind, vmin=None, vmax=None):
     rgba = colormaps[cmap](t)
     rng = (lo, hi) if kind != 'log' else (10 ** lo, 10 ** hi)
     return rgba[:, :3].astype('float32'), rng
+
+
+def _wire_tile(path, w=64, h=32):
+    """one turn of enamelled copper wire as a tiling texture (v across the wire): a lit cylinder with dark enamel
+    grooves either side. Stylised on purpose (D-mfv-10): real turns are too fine to see at motor scale, the stripes
+    say 'this is a coil' at a glance; their pitch follows the real turns per layer."""
+    import numpy as np
+    from PIL import Image
+    v = (np.arange(h) + 0.5) / h                     # across the wire, 0..1
+    prof = np.sqrt(np.clip(1 - (2 * v - 1) ** 2, 0, 1))  # cylinder normal . view
+    shade = 0.35 + 0.65 * prof ** 0.8
+    spec = np.clip((prof - 0.86) / 0.14, 0, 1) ** 2 * 0.5   # a highlight line along the wire
+    groove = np.where(np.abs(2 * v - 1) > 0.88, 0.25, 1.0)
+    base = np.array([0.80, 0.42, 0.20])
+    col = base[None, :] * (shade * groove)[:, None] + spec[:, None]
+    img = np.repeat(np.clip(col, 0, 1)[:, None, :], w, axis=1)
+    Image.fromarray((img * 255 + 0.5).astype('uint8'), 'RGB').save(path)
+    return path
 
 
 def prepare_scene(manifest_path, out_dir, texel_mm=0.08, arrow_mm=2.0, flux_lines=24, sheet_segments=720):
@@ -142,7 +168,23 @@ def prepare_scene(manifest_path, out_dir, texel_mm=0.08, arrow_mm=2.0, flux_line
         if arr not in cd:
             continue
         v = cd[arr][cell] if comp is None else cd[arr][cell, comp]
-        rgb, rng = _colour(v, cmap, kind)
+        if arr in WINDING_ONLY and 'in_winding' in cd:
+            inw = cd['in_winding'][cell] > 0
+            if not inw.any():
+                continue
+            wv = cd[arr][cd['in_winding'] > 0]
+            lo_, hi_ = float(wv.min()), float(wv.max())
+            if kind == 'mag' and arr == 'V_wind_V':
+                lo_ = 0.0
+            if hi_ - lo_ < 1e-12 * max(abs(hi_), 1.0):         # uniform (DC copper): still show it, one colour
+                lo_, hi_ = (0.0, hi_) if hi_ > 0 else (hi_, -hi_ or 1.0)
+            rgb, rng = _colour(v, cmap, 'lin' if kind == 'mag' else kind, vmin=lo_, vmax=hi_)
+            if kind == 'div':
+                m_ = max(abs(lo_), abs(hi_)) or 1.0
+                rgb, rng = _colour(np.clip(v, -m_, m_), cmap, 'div')
+            rgb[~inw] = NEUTRAL
+        else:
+            rgb, rng = _colour(v, cmap, kind)
         img = (np.clip(rgb.reshape(H, W, 3), 0, 1) * 255 + 0.5).astype('uint8')
         tex = 'tex_%s.png' % lid
         Image.fromarray(img, 'RGB').save(os.path.join(out_dir, tex), optimize=True)
@@ -205,6 +247,9 @@ def prepare_scene(manifest_path, out_dir, texel_mm=0.08, arrow_mm=2.0, flux_line
         parts.append(dict(name=name, kind=r['kind'], theta0=r['x0'] / rm, theta1=r['x1'] / rm, r0=ri, r1=rm * 0.999,
                           z0=r['y0'] - zc, z1=r['y1'] - zc, colour=PART_COLOURS[r['kind']], sign=r.get('sign')))
     np.savez(os.path.join(out_dir, 'arrays.npz'), **arrays)
+    machine = man.get('machine')
+    if machine:
+        _wire_tile(os.path.join(out_dir, 'tex_wire.png'))
     labels = [x for x in man.get('labels', [])]
     # the excited tooth: the section is centred on the phase-A (+) tooth (axf_srm._section), so the views look there
     focus_theta = (L / 2) / rm
@@ -216,7 +261,10 @@ def prepare_scene(manifest_path, out_dir, texel_mm=0.08, arrow_mm=2.0, flux_line
                                                                            'neighbouring lines'),
                  arrows=dict(count=int(len(pos)), field='B_T', spacing_mm=arrow_mm, range=list(arrow_rng),
                              length='sqrt(|B| / max) x 0.9 spacing'),
-                 labels=labels, wrap_label=FR.WRAP_LABEL,
+                 labels=labels, wrap_label=FR.WRAP_LABEL, machine=machine, electric=man.get('electric'),
+                 cmaps={k: [list(map(float, c[:3])) for c in __import__('matplotlib').colormaps[k](
+                     np.linspace(0, 1, 64))] for k in ('plasma', 'inferno', 'PuOr_r')},
+                 wire_texture='tex_wire.png' if machine else None,
                  cutaway='parts drawn from r_inner to r_mean; the sheet at r_mean is the solved section; end '
                          'turns and radial variation not drawn (not solved)')
     with open(os.path.join(out_dir, 'scene.json'), 'w') as fh:
@@ -244,6 +292,18 @@ def compose_views(render, profile='low'):
     glb_bytes = render['files']['field_views.glb']['bytes']
     cut = [k for k in t if k.startswith('parts-cutaway/')]
     views = {}
+    mach = [k for k in t if k.startswith('machine/')]
+    if mach:
+        nodes = [k for k in t if k.startswith('parts-full/')] + mach
+        tri_ = sum(t.get(n, 0) for n in nodes)
+        wire = 64 * 32 * 4
+        gpu = tri_ * 3 * 32 + wire
+        over = [k for k, v, lim in (('triangles', tri_, p['triangles']), ('draw_calls', len(nodes), p['draw_calls']),
+                                    ('download_bytes', glb_bytes, p['download_bytes']),
+                                    ('gpu_bytes', gpu, p['gpu_bytes'])) if v > lim]
+        views['parts-full+machine'] = dict(triangles=tri_, draw_calls=len(nodes), download_bytes=glb_bytes,
+                                           gpu_bytes_estimate=gpu, texture_gpu_bytes=wire, profile=profile,
+                                           over=over, delivery='playback-video' if over else 'realtime-gltf')
     for lid, (w, h) in tex.items():
         for extra in ('flux-lines', 'arrows-B'):
             nodes = cut + ['field-%s' % lid, extra]
@@ -325,7 +385,7 @@ def render_field_views(manifest_path, out_dir, stills=True, blender=None, texel_
 
 
 DISPLAY_MODE = {'flux_lines': 'flux-lines', 'arrows_B': 'vector-arrows', 'parts_full': 'parts',
-                'parts_cutaway': 'parts'}
+                'parts_cutaway': 'parts', 'machine': 'parts'}
 
 
 def _upsert(manager, cls, rec):
@@ -353,12 +413,15 @@ def write_render_rows(manager, design, field_result, render, out_dir):
                                             scale='mag', description='B arrows: direction, length sqrt(|B| / max)')),
               ('parts-full', 'parts_full', dict(description='every solved part, r_inner..r_outer')),
               ('parts-cutaway', 'parts_cutaway', dict(description='parts r_inner..r_mean: the cut face'))]
+    if any(k.startswith('machine/') for k in nt):
+        items.append(('machine', 'machine', dict(description='the design\'s coils on every tooth (wire-textured, '
+                                                             'turns drawn larger than life) + part labels')))
     names = []
     for node, lid, ly in items:
         tri_ = sum(v for k, v in nt.items() if k == node or k.startswith(node + '/'))
         mine = {k: v for k, v in views.items() if node in k.split('+')}
         realtime = any(v['delivery'] == 'realtime-gltf' for v in mine.values()) if mine else node.startswith(
-            'parts-')
+            ('parts-', 'machine'))
         still = 'still_%s.png' % lid
         cbar = 'colourbar_%s.png' % ('B_mag' if lid == 'arrows_B' else lid)
         rec = dict(name='%s-%s' % (field_result, lid), display_name='%s: %s' % (

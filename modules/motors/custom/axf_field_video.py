@@ -51,6 +51,49 @@ TITLES = {'B_mag': '|B|  flux density magnitude', 'B_axial': 'B axial component 
           'mu_r': 'relative permeability (saturation)', 'J_z': 'coil current density',
           'regions': 'solved regions', 'arrows_B': 'B vectors (direction; length ~ sqrt |B|)'}
 BENCH_MIN_FRAMES = 30          # the existing render rule (mech visualization modes.assess)
+TITLES.update({'materials': 'what is where: steel, coils, rotor (materials view)',
+               'labelled': 'the parts, labelled (stators opened up axially)',
+               'V_wind': 'winding potential at turn-on (electric; MODEL: winding order assumed)',
+               'E_wire': 'electric field along the wire (drives the current)',
+               'p_cu': 'copper loss density I^2 R (where the winding heats)'})
+MACHINE_LAYERS = ('materials', 'labelled')
+#: electric layers drawn ON the 3-D phase-A coils when the result carries the machine (mfv-10)
+ELECTRIC_3D = ('V_wind', 'E_wire', 'p_cu')
+FLUX_LAYERS = ('B_mag', 'B_axial', 'B_circ', 'H_mag', 'mu_r', 'regions')
+
+#: the camera rig (D-mfv-11, Dustin 2026-12-13): every camera is a node of one rig, defined in code (azimuth from the
+#: excited tooth in AZ_STEP steps, elevation in EL_STEP steps from EL0), at a shot distance. View-grids visit whole
+#: rings of it; fixed-camera videos follow a director path through it; one node is the active camera per frame.
+RIG_AZ_STEP, RIG_EL0, RIG_EL_STEP = 0.25, -10.0, 1.0
+
+
+def rig_node(az_deg, el_deg):
+    return [int(round(az_deg / RIG_AZ_STEP)), int(round((el_deg - RIG_EL0) / RIG_EL_STEP))]
+
+
+def director_path(keys, n):
+    """keys [(t 0..1, az_deg, el_deg)] -> n rig nodes, smoothstep between consecutive keys, snapped to the rig"""
+    keys = sorted(keys)
+    out = []
+    for f in range(n):
+        t = f / max(n - 1, 1)
+        k = max(i for i in range(len(keys)) if keys[i][0] <= t + 1e-12) if t >= keys[0][0] else 0
+        a, b = keys[k], keys[min(k + 1, len(keys) - 1)]
+        u = 0.0 if b[0] == a[0] else (t - a[0]) / (b[0] - a[0])
+        u = u * u * (3 - 2 * u)
+        out.append(rig_node(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u))
+    return out
+
+
+#: default director keys per kind of shot (orbit mode)
+DIRECTOR = {'field': [(0.0, -50.0, 24.0), (1.0, 50.0, 24.0)],
+            'materials': [(0.0, 0.0, 28.0), (0.5, 180.0, 18.0), (1.0, 360.0, 28.0)],
+            'labelled': [(0.0, -18.0, 22.0), (0.15, -18.0, 22.0), (0.85, 18.0, 22.0), (1.0, 18.0, 22.0)]}
+LEGEND = [((0.38, 0.40, 0.44), 'stator steel (both stators: back disc + teeth)'),
+          ((0.45, 0.38, 0.27), 'rotor steel (same steel, tinted to tell apart)'),
+          ((0.80, 0.42, 0.20), 'copper coil (stripes = turns, drawn larger than life)'),
+          ((0.85, 0.15, 0.12), 'phase A tag'), ((0.10, 0.60, 0.20), 'phase B tag'),
+          ((0.12, 0.35, 0.85), 'phase C tag')]
 
 
 def _sha_bytes(b):
@@ -62,7 +105,8 @@ def _sha(p):
 
 
 def spec_of(design, position='aligned', preset='standard', layers=None, seconds_per_layer=6.0, orbit_deg=100.0,
-            segment_frames=48, mode='orbit', az_step_deg=5.0, elevations_deg=(10.0, 30.0, 55.0), grid_gop=4, **over):
+            segment_frames=48, mode='orbit', az_step_deg=5.0, elevations_deg=(10.0, 30.0, 55.0), grid_gop=4,
+            director=None, **over):
     """mode 'orbit' = fixed-camera video (one eased orbit per layer, chosen angles at chosen times);
     mode 'view-grid' = navigable playback (Dustin 2026-12-13): per layer, one full 360 degree ring per elevation, one
     frame per az_step_deg, the cut window turning with the camera; a player maps a drag to (ring, frame). Short GOPs
@@ -71,6 +115,8 @@ def spec_of(design, position='aligned', preset='standard', layers=None, seconds_
         raise ValueError('mode is orbit or view-grid')
     if mode == 'view-grid' and (az_step_deg <= 0 or 360.0 % float(az_step_deg) > 1e-9):
         raise ValueError('az_step_deg must divide 360')
+    if mode == 'view-grid' and abs(az_step_deg / RIG_AZ_STEP - round(az_step_deg / RIG_AZ_STEP)) > 1e-9:
+        raise ValueError('az_step_deg must be a multiple of the rig step (%g deg)' % RIG_AZ_STEP)
     if preset not in PRESETS:
         raise ValueError('unknown preset %r (%s)' % (preset, ', '.join(PRESETS)))
     q = dict(PRESETS[preset])
@@ -82,10 +128,10 @@ def spec_of(design, position='aligned', preset='standard', layers=None, seconds_
                 layers=list(layers or DEFAULT_LAYERS), seconds_per_layer=float(seconds_per_layer),
                 orbit_deg=float(orbit_deg), segment_frames=int(segment_frames), mode=mode,
                 az_step_deg=float(az_step_deg), elevations_deg=[float(e) for e in elevations_deg],
-                grid_gop=int(grid_gop))
+                grid_gop=int(grid_gop), director=[list(map(float, k)) for k in director] if director else None)
 
 
-def _overlay(path, W, H, title, design, colourbar, labels):
+def _overlay(path, W, H, title, design, colourbar, labels, legend=None):
     """full-frame RGBA overlay: title top-left, colour bar bottom, the honesty label bottom-left"""
     from PIL import Image, ImageDraw, ImageFont
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -104,10 +150,24 @@ def _overlay(path, W, H, title, design, colourbar, labels):
         w = int(W * 0.42)
         cb = cb.resize((w, int(cb.height * w / cb.width)))
         im.alpha_composite(cb, (W - w - pad, H - cb.height - pad))
-    y = H - pad - 3 * (H // 60)
-    for ln in labels[:2]:
-        d.text((pad, y), ln[:110], fill=(40, 40, 40, 255), font=small)
-        y += H // 60 + 2
+    if legend:
+        sw = max(10, H // 40)
+        lh = int(sw * 1.5)
+        x0 = W - int(W * 0.27) - pad
+        y0 = H - pad - lh * len(legend) - pad // 2
+        d.rectangle([x0 - pad // 2, y0 - pad // 2, W - pad // 2, H - pad // 2], fill=(255, 255, 255, 215))
+        for k, (rgb, text) in enumerate(legend):
+            yy = y0 + k * lh
+            d.rectangle([x0, yy, x0 + sw, yy + sw], fill=tuple(int(255 * c) for c in rgb) + (255,),
+                        outline=(30, 30, 30, 255))
+            d.text((x0 + sw + pad // 2, yy), text, fill=(20, 20, 20, 255), font=small)
+    import textwrap
+    lines = [w_ for ln in labels[:2] if ln for w_ in textwrap.wrap(ln, 80)][:4]
+    lh_ = H // 60 + 3
+    y = H - pad - len(lines) * lh_
+    for ln in lines:
+        d.text((pad, y), ln, fill=(40, 40, 40, 255), font=small)
+        y += lh_
     im.save(path)
 
 
@@ -132,7 +192,7 @@ def plan_video(manager, spec, store):
         raise ValueError(prep.get('error'))
     FV.colourbars(prep['scene'])
     sc = json.load(open(prep['scene']))
-    have = {x['id'] for x in sc['layers']} | {'arrows_B'}
+    have = {x['id'] for x in sc['layers']} | {'arrows_B'} | (set(MACHINE_LAYERS) if sc.get('machine') else set())
     missing = [x for x in spec['layers'] if x not in have]
     if missing:
         raise ValueError('layers not in this field result: %s' % missing)
@@ -148,6 +208,8 @@ def plan_video(manager, spec, store):
     base_assets = {'scene.json': put(prep['scene']), 'arrays.npz': put(os.path.join(scene_dir, 'arrays.npz'))}
     for ly in sc['layers']:
         base_assets[ly['texture']] = put(os.path.join(scene_dir, ly['texture']))
+    if sc.get('wire_texture'):
+        base_assets[sc['wire_texture']] = put(os.path.join(scene_dir, sc['wire_texture']))
     grid = spec.get('mode') == 'view-grid'
     n_shot = int(round(360.0 / spec['az_step_deg'])) if grid else int(round(spec['seconds_per_layer'] * q['fps']))
     jobs, shots = [], []
@@ -155,19 +217,42 @@ def plan_video(manager, spec, store):
     for li, lid in enumerate(spec['layers']):
         ov = os.path.join(scene_dir, 'overlay_%s_%dx%d.png' % (lid, W, H))
         cbar = os.path.join(scene_dir, 'colourbar_%s.png' % ('B_mag' if lid == 'arrows_B' else lid))
-        _overlay(ov, W, H, TITLES.get(lid, lid), '%s, rotor %s, %s' % (spec['design'], spec['position'],
-                                                                       sc['labels'][0] if sc['labels'] else ''),
-                 cbar if lid != 'regions' else None, [sc['wrap_label']])
-        assets = dict(base_assets, **{os.path.basename(ov): put(ov)})
-        flux = lid in ('B_mag', 'B_axial', 'B_circ', 'H_mag', 'mu_r', 'regions')
-        if grid:
-            variants = [dict(layer=lid, mode='view-grid', n_frames=n_shot, az_from_deg=0.0,
-                             az_step_deg=spec['az_step_deg'], elevation_deg=e, distance_r=5.2, window_deg=70.0,
-                             flux_lines=flux) for e in spec['elevations_deg']]
+        electric_3d = lid in ELECTRIC_3D and bool(sc.get('machine'))
+        machine = lid in MACHINE_LAYERS or electric_3d
+        sub = '%s, rotor %s, %s' % (spec['design'], spec['position'], sc['labels'][0] if sc['labels'] else '')
+        if electric_3d:
+            el = sc.get('electric') or {}
+            notes = ['%s; bus %g V, %.3f V per turn, at most %.2f V between adjacent layers' % (
+                'model: winding order and turn layout assumed', el.get('bus_v', 0), el.get('volts_per_turn', 0),
+                el.get('max_adjacent_layer_v', 0)) if lid == 'V_wind' else
+                'DC: uniform along the wire (%.3g V/m); chevrons = direction of the current' % el.get('e_wire_v_m', 0)
+                if lid == 'E_wire' else 'DC copper loss, uniform in the winding; heat leaves through the stator']
+            _overlay(ov, W, H, TITLES.get(lid, lid) + ' - on the phase A coils', sub, cbar, notes)
+        elif machine:
+            notes = [(sc.get('machine') or {}).get('drawn_not_solved', '')]
+            _overlay(ov, W, H, TITLES.get(lid, lid), sub, None, notes, legend=LEGEND)
         else:
-            variants = [dict(layer=lid, n_frames=n_shot, az_from_deg=-spec['orbit_deg'] / 2,
-                             az_to_deg=spec['orbit_deg'] / 2, elevation_deg=24.0, distance_r=5.2, window_deg=70.0,
-                             flux_lines=flux)]
+            _overlay(ov, W, H, TITLES.get(lid, lid), sub, cbar if lid != 'regions' else None, [sc['wrap_label']])
+        assets = dict(base_assets, **{os.path.basename(ov): put(ov)})
+        flux = lid in FLUX_LAYERS
+        explode = 0.6 * (sc.get('machine') or {}).get('coil', {}).get('height_m', 0.0) if lid == 'labelled' else 0.0
+        dist = 9.0 if lid == 'labelled' else 6.6 if machine else 5.2
+        rig = dict(az_step_deg=RIG_AZ_STEP, el0_deg=RIG_EL0, el_step_deg=RIG_EL_STEP, distance_r=dist, lens_mm=50)
+        common = dict(layer=lid, window_deg=70.0, flux_lines=flux, explode_m=explode, rig=rig,
+                      electric_3d=electric_3d)
+        if grid:
+            variants = [dict(common, mode='view-grid', n_frames=n_shot, az_step_deg=spec['az_step_deg'],
+                             elevation_deg=e, cut_follows_camera=not machine,
+                             path=[rig_node(k * spec['az_step_deg'], e) for k in range(n_shot)])
+                        for e in spec['elevations_deg']]
+        else:
+            keys = spec.get('director') or DIRECTOR['labelled' if lid == 'labelled' else
+                                                    'materials' if machine else 'field']
+            if not spec.get('director') and not machine:
+                keys = [(0.0, -spec['orbit_deg'] / 2, 24.0), (1.0, spec['orbit_deg'] / 2, 24.0)]
+            variants = [dict(common, mode='orbit', n_frames=n_shot, elevation_deg=keys[0][2],
+                             cut_follows_camera=False, director=[list(k) for k in keys],
+                             path=director_path(keys, n_shot))]
         for shot in variants:
             seg_ids = []
             for f0 in range(0, n_shot, spec['segment_frames']):
@@ -220,7 +305,9 @@ def benchmark_video(manager, plan, frames=BENCH_MIN_FRAMES, blender=None, resour
     store = Path(plan['store'])
     first = json.loads((store / 'jobs' / plan['jobs'][0] / 'job.json').read_text())
     n = max(int(frames), 1)
-    shot = dict(first['shot'], n_frames=max(first['shot']['n_frames'], n))
+    pth = first['shot']['path']
+    shot = dict(first['shot'], n_frames=max(first['shot']['n_frames'], n),
+                path=(pth * (n // max(len(pth), 1) + 1))[:max(len(pth), n)])
     # the benchmark keeps the planned GOP for view-grids (short GOPs cost bytes; that is what must be measured)
     gop = first['encode']['gop'] if first['shot'].get('mode') == 'view-grid' else n
     bench = dict(first, frames=[0, n], shot=shot, keep_still=True, encode=dict(first['encode'], gop=gop))
