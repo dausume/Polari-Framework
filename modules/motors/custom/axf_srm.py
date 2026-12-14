@@ -43,9 +43,9 @@ KIND = 'axial-flux-reluctance'
 VALIDITY = ('MODEL, NOT MEASURED. 2-D section at the mean radius (no radial variation of tooth or segment arc, no '
             'end-turn or radial fringing field); aligned and unaligned positions only (the static torque curve between '
             'them is not solved, so the card torque is the stroke MEAN at a flat-topped current, peak higher); steel '
-            'B-H as named (frohlich-iron is a MODEL curve, initial permeability assumed); losses = copper only (no '
-            'hysteresis or excess loss, classical eddy loss as an upper-bound estimate, no converter loss), so '
-            'efficiency is an upper bound; the speed '
+            'B-H as named (frohlich-* are MODEL curves, initial permeability assumed); losses = copper + classical '
+            'eddy estimate + hysteresis where the grade has open coefficients (no excess loss, no converter loss), '
+            'so efficiency is an upper bound; the speed '
             'fall-off above base speed is an estimate; cooling coefficient assumed.')
 GAPS_ALWAYS = [
     'model, not measured: no torque, speed or efficiency test of this design exists',
@@ -53,7 +53,8 @@ GAPS_ALWAYS = [
     '(eddy disc, self-locking screw, latch)',
     'torque is the stroke mean at a flat-topped current; the peak static torque is higher and the torque ripple '
     'is not modelled',
-    'losses: copper + a classical eddy estimate (upper bound); hysteresis and excess steel loss are not modelled',
+    'losses: copper + a classical eddy estimate + hysteresis (cited grades only, else flagged unknown); excess '
+    'steel loss is not modelled',
     'needs an SRM converter (asymmetric half bridge per phase) and position sensing; a stepper driver will not run it',
 ]
 
@@ -124,6 +125,7 @@ def _section(g, aligned, iron):
     yb_hi = yu1 + g['tb']
     H = yb_hi + g['margin']
     regs = [dict(iron, x0=0.0, x1=L, y0=yb_lo, y1=yt_lo), dict(iron, x0=0.0, x1=L, y0=yu1, y1=yb_hi)]
+    names = ['stator-back-disc-lower', 'stator-back-disc-upper']
     xc0 = L / 2
     teeth = [xc0 + j * L / ns for j in range(-(ns // 2), ns // 2 + 1)]
     for xc in teeth:
@@ -131,12 +133,14 @@ def _section(g, aligned, iron):
         if b > a:
             regs.append(dict(iron, x0=a, x1=b, y0=yt_lo, y1=yt_hi))
             regs.append(dict(iron, x0=a, x1=b, y0=yu0, y1=yu1))
+            names += ['stator-tooth-lower-%d' % len(names), 'stator-tooth-upper-%d' % (len(names) + 1)]
     off = 0.0 if aligned else L / nr / 2
     for k in range(-nr, nr + 1):
         xc = xc0 + off + k * L / nr
         a, b = max(xc - wr / 2, 0.0), min(xc + wr / 2, L)
         if b > a:
             regs.append(dict(iron, x0=a, x1=b, y0=yr0, y1=yr1))
+            names.append('rotor-segment-%d' % len(names))
     coils = []
     cw, ch, c0 = g['cw'], g['ch'], g['clear']
     for (ylo, yhi) in ((yt_lo, yt_lo + ch), (yu1 - ch, yu1)):
@@ -146,7 +150,7 @@ def _section(g, aligned, iron):
         # A- tooth split across the two ends (opposite sense): its right side at the left end, left side at the right
         coils.append(dict(x0=ws / 2 + c0, x1=ws / 2 + c0 + cw, y0=ylo, y1=yhi, sign=1.0))
         coils.append(dict(x0=L - ws / 2 - c0 - cw, x1=L - ws / 2 - c0, y0=ylo, y1=yhi, sign=-1.0))
-    return dict(width=L, height=H, depth=g['depth'], regions=regs, coils=coils)
+    return dict(width=L, height=H, depth=g['depth'], regions=regs, coils=coils, names=names)
 
 
 _FEM_CACHE = {}
@@ -180,8 +184,59 @@ def _flux_linkage(g, turns, current, aligned, iron, refine=4):
     # sum of (region-mean B)^2 x region volume over the steel: the eddy-loss estimate's field term (mrg-3b)
     b2v = sum(float(b) ** 2 * (q['x1'] - q['x0']) * (q['y1'] - q['y0']) * s['depth']
               for b, q in zip(rm, s['regions']) if b is not None)
-    return dict(psi=abs(float(r['fluxLinkageWb'])), peak_b=r.get('peakBT'), b2v=b2v,
+    # (region-mean B, region volume) per steel region: the hysteresis term (mrg-3h)
+    bvol = [(float(b), (q['x1'] - q['x0']) * (q['y1'] - q['y0']) * s['depth'])
+            for b, q in zip(rm, s['regions']) if b is not None]
+    return dict(psi=abs(float(r['fluxLinkageWb'])), peak_b=r.get('peakBT'), b2v=b2v, bvol=bvol,
                 back_disc_b=round(float(rm[0]), 3) if rm else None, newton=r.get('newtonIterations')), None
+
+
+def srm_field_study(manager, design_name, current_a=None, out_dir='', write=True, refine=4):
+    """Field results for the motor field views (arc mfv, mfv-2): the phase-A section solved with include_field at
+    the aligned and unaligned rotor positions, at current_a (default: the card's rated current), each written as a
+    polari-field-result VTU + manifest + FieldResultSet row with A_z, B, |B|, H, mu_r, J_z and named regions
+    (back discs, teeth, rotor segments, coil, air). The frame is the unrolled ring (x circumferential at the mean
+    radius, y axial), labelled when wrapped. -> {'ok', 'results': [{position, name, vtu, peak_b, ...}]}"""
+    from materialsScience import field_results as FR
+    from materialsScience.engines.fem_planar_magnetostatic_nl import solve_planar_magnetostatic_nl
+    rate = srm_card(manager, design_name, refine=refine, rating_only=True)
+    if rate.get('error'):
+        return {'ok': False, 'error': rate['error']}
+    g, iron, N = rate['geometry'], rate['iron'], int(rate['turns'])
+    if current_a in (None, ''):
+        current_a = rate['rated_current_a']
+    ring = FR.unrolled_ring_frame(g['rm'], g['ri'], g['ro'], g['L'],
+                                  poles=g.get('nr'))
+    out = []
+    for aligned in (True, False):
+        sec = _section(g, aligned, iron)
+        coils = [dict(c, turns=N) for c in sec['coils']]
+        r = solve_planar_magnetostatic_nl(sec['width'], sec['height'], sec['depth'], coils=coils,
+                                          regions=sec['regions'], turns=N, current=float(current_a), refine=refine,
+                                          mesh_focus={'cell_m': 0.5 * MM}, include_field=True)
+        if not r.get('ok'):
+            return {'ok': False, 'error': r.get('error', 'solve refused')}
+        regions = {-2: {'name': 'air', 'part_ref': ''}, -1: {'name': 'phase-A-coil', 'part_ref': 'coil'}}
+        for i, nm in enumerate(sec['names']):
+            regions[i] = {'name': nm, 'part_ref': nm.rsplit('-', 1)[0] if nm[-1].isdigit() else nm}
+        pos = 'aligned' if aligned else 'unaligned'
+        name = '%s-field-%s' % (design_name or 'srm', pos)
+        man, pts, tris, arrs = FR.from_magnetostatic_2d_nl(
+            r, name, model_ref=design_name, step=0 if aligned else 1, regions=regions, frame=ring,
+            labels=['rotor %s with phase A' % pos, 'I = %.3f A, %d turns' % (float(current_a), N)])
+        rec = dict(position=pos, name=name, peak_b_t=round(float(r['peakBT']), 3),
+                   flux_linkage_wb=float(r['fluxLinkageWb']), cells=int(len(tris)))
+        if write:
+            res = FR.write_field_result(out_dir or FR.results_dir(), man, pts, tris, arrs)
+            if not res.get('ok'):
+                return {'ok': False, 'error': res.get('error')}
+            if manager is not None:
+                FR.save_row(manager, name, res['row'])
+            rec.update(vtu=res['vtu'], manifest=res['manifest_path'])
+        else:
+            rec.update(manifest=man, arrays=arrs, points=pts, cells_array=tris)
+        out.append(rec)
+    return {'ok': True, 'design': design_name, 'current_a': float(current_a), 'results': out}
 
 
 def _coenergy(i, psi):
@@ -200,7 +255,7 @@ def _fast_angles(fm):
             if start - a + d < pitch / 2]
 
 
-def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_model=None):
+def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_model=None, rating_only=False):
     d = _named(manager, 'MotorDesignDefinition', design_name)
     if d is None:
         return dict(error='no MotorDesignDefinition %r' % design_name)
@@ -224,7 +279,9 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         return dict(error='no room for coils: the slot at the inner radius leaves %.2f mm per coil side' % (
             g['cw'] / MM))
     bh = P.get('steel_bh', 'frohlich-iron')
-    iron = dict(bh=bh, mu_ri=float(P.get('steel_mu_ri', 1000.0))) if bh == 'frohlich-iron' else dict(bh=bh)
+    from materialsScience.engines.bh_curves import CURVES as _CV
+    iron = dict(bh=bh, mu_ri=float(P.get('steel_mu_ri') or 1000.0)) if (_CV.get(bh) or {}).get('kind') == 'frohlich' \
+        else dict(bh=bh)
     # arc mrg (mrg-3): a laminated stack, sheets oriented so the in-plane flux runs ALONG them (normal = radial: a
     # tape-wound stator, radially stacked segment strips), homogenised by the stacking factor
     k_stack = _num(P.get('steel_stacking_factor'))
@@ -277,8 +334,9 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                        guard='fan is a wear part: a winding temperature sensor must cut the current to the '
                              'fan-failed rating (D-mrg-16)')
     Irated = math.sqrt(Pallow / Rhot)
-    if P.get('_rating_only'):
-        return dict(rated_current_a=Irated)               # variant-sweep pre-pass (mrg-3v): no FEM
+    if rating_only or P.get('_rating_only'):
+        # variant-sweep pre-pass (mrg-3v) and field studies (mfv-2): the rating and the inputs a solve needs, no FEM
+        return dict(rated_current_a=Irated, turns=N, iron=iron, geometry=g)
 
     # field: psi(i) aligned and unaligned; the section has the whole phase (4 coils of N turns in series)
     # a variant sweep (mrg-3v) solves every thermal variant of one magnetic design on ONE current grid up to
@@ -357,19 +415,40 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     b_pk = float(info['aligned']['peak_b'])
     # eddy ESTIMATE (mrg-3b): each phase's excitation pulses its steel at N_r x rev/s; region-mean B (homogenised
     # stack B / k in the sheets) -> m x sum pi^2 B_r^2 f^2 t^2 / 6 rho V_r. Below the peak-B upper bound; region-mean B
-    # understates local B^2, so it is an estimate, not a bound. Hysteresis still not modelled.
+    # understates local B^2, so it is an estimate, not a bound. Hysteresis follows (mrg-3h).
     b2v_sheet = float(info['aligned'].get('b2v') or 0.0) / (k_stack or 1.0)
 
     def eddy_est(f_w):
         return m * math.pi ** 2 * f_w ** 2 * t_thick ** 2 / (6 * rho_fe) * b2v_sheet
+
+    # hysteresis (mrg-3h): k_h f B^alpha per kg in the SHEET (B / k, steel volume k V), m phases, cited grades only;
+    # an unknown grade leaves the loss total a LOWER bound and the curve an UPPER bound (never zero-filled)
+    from materialsScience.engines.steel_losses import hysteresis_spec, hysteresis_w, ANNEAL_FACTOR, ANNEAL_SOURCE
+    kk = k_stack or 1.0
+    annealed = str(P.get('steel_annealed', 'yes')).lower() not in ('no', 'false', '0')
+    hspec = hysteresis_spec(bh)
+    bvol_sheet = [(b / kk, v * kk) for b, v in (info['aligned'].get('bvol') or [])]
+    h_known = hspec.get('status') != 'unknown' and bool(bvol_sheet)
+
+    def hyst_est(f_w):
+        if not h_known or f_w <= 0:
+            return 0.0
+        return m * hysteresis_w(bh, f_w, bvol_sheet, annealed)
+    if not h_known:
+        gaps.append('HYSTERESIS UNKNOWN for steel %s (%s): the loss total is a lower bound and the curve and '
+                    'thermal end are UPPER bounds' % (bh, hspec.get('source', '')[:90]))
     pts = []
     wave = None
     if cm == 'waveform' and b2v_sheet > 0:
         # the speed where the eddy estimate alone uses the whole thermal allowance: no curve beyond it
-        f_end = math.sqrt(Pallow * 6 * rho_fe / (m * math.pi ** 2 * t_thick ** 2 * b2v_sheet))
+        # eddy (a f^2) + hysteresis (b f) = the allowance
+        a_e = m * math.pi ** 2 * t_thick ** 2 * b2v_sheet / (6 * rho_fe)
+        b_h = hyst_est(1.0)
+        f_end = (-b_h + math.sqrt(b_h * b_h + 4 * a_e * Pallow)) / (2 * a_e)
         w_th = 2 * math.pi * f_end / nr
         if w_th < w_valid:
-            edges.append(dict(regime='thermal (steel eddy loss = the whole cooling allowance)',
+            edges.append(dict(regime='thermal (steel eddy %s loss = the whole cooling allowance)' % (
+                '+ hysteresis' if h_known else '(hysteresis unknown)'),
                               edge_rps=round(w_th / (2 * math.pi), 4), beyond='thinner laminations, higher-'
                               'resistivity steel or more cooling', basis='eddy estimate (region-mean B)'))
             w_valid = w_th
@@ -383,11 +462,12 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         f_w = nr * w / (2 * math.pi)
         pe_up = eq('eq-axf-lamination-eddy-loss', manager, B=b_pk, f=f_w, t=t_thick, r=rho_fe) * v_steel
         pe = eddy_est(f_w)
+        ph = hyst_est(f_w)
         Tw, extra = T, {}
         if wave is not None:
             # steel eddy heat shares the thermal path: copper gets what is left (conservative: the steel is nearer
             # the sink than the coil hot spot)
-            p_cu = Pallow - pe
+            p_cu = Pallow - pe - ph
             if p_cu <= 0.02 * Pallow:
                 gaps.append('THERMAL: at %.3g rev/s the estimated eddy loss %.2f W uses the whole thermal allowance '
                             '%.2f W; the curve ends there' % (w / (2 * math.pi), pe, Pallow))
@@ -402,9 +482,10 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                          off_deg=round(b_['phi_off_deg'], 1), copper_loss_w=round(b_['loss_w'], 3))
             wave.append(dict(speed_rps=round(w / (2 * math.pi), 4), energy_balance=round(b_['energy_balance'], 4),
                              **extra))
-        eff = Tw * w / (Tw * w + extra.get('copper_loss_w', pc) + pe) if w > 0 else 0.0
+        eff = Tw * w / (Tw * w + extra.get('copper_loss_w', pc) + pe + ph) if w > 0 else 0.0
         pts.append(dict(speed_rps=round(w / (2 * math.pi), 5), torque_nm=round(Tw, 6), out_w=round(Tw * w, 4),
-                        eddy_loss_w_est=round(pe, 4), eddy_loss_w_upper=round(pe_up, 4), efficiency=round(eff, 4),
+                        eddy_loss_w_est=round(pe, 4), eddy_loss_w_upper=round(pe_up, 4),
+                        hysteresis_loss_w=round(ph, 4) if h_known else None, efficiency=round(eff, 4),
                         **extra))
     gaps.append('VALID ONLY TO %.3g rev/s (%s): the curve ends there; faster needs %s' % (
         w_valid / (2 * math.pi), lim['regime'] + (' in the ' + lim['part'] if lim.get('part') else ''),
@@ -436,10 +517,16 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                              sheet_mu_r=round(mu_r, 1), volume_cm3=round(v_steel * 1e6, 3),
                              eddy_loss_at_edge_w_est=pts[-1]['eddy_loss_w_est'],
                              eddy_loss_at_edge_w_upper=pts[-1]['eddy_loss_w_upper'],
+                             hysteresis=dict(status=hspec.get('status'), source=hspec.get('source'),
+                                             annealed=annealed, k_h=hspec.get('k_h'), alpha=hspec.get('alpha'),
+                                             anneal_factor=1.0 if annealed else ANNEAL_FACTOR,
+                                             anneal_source=None if annealed else ANNEAL_SOURCE,
+                                             loss_at_edge_w=pts[-1].get('hysteresis_loss_w'),
+                                             bounds='none' if h_known else 'curve is an UPPER bound'),
                              eddy_basis='classical thin-sheet loss pi^2 B^2 f^2 t^2 / 6 rho at N_r x rev/s per '
                                         'phase pulse: ESTIMATE from FEM region-mean B (m x sum over regions); UPPER '
-                                        'bound from the peak B over all steel; hysteresis and excess loss NOT '
-                                        'modelled'))
+                                        'bound from the peak B over all steel; hysteresis k_h f B^alpha per grade '
+                                        '(cited grades only); excess loss NOT modelled'))
     if bdisc and bdisc > 0.8 * bsat:
         gaps.append('back disc mean flux density %.2f T is near saturation' % bdisc)
     if sat < 0.7:
@@ -528,3 +615,18 @@ def axf_srm_card(manager, design='', bus_v='', h_w_m2k='', write='yes', curve_mo
     if str(write or 'yes').lower() in ('yes', 'true', '1'):
         card['row'], card['row_action'] = write_srm_entry(manager, card)
     return card
+
+
+def axf_srm_field_study(manager, design='', current_a='', write='yes', **_):
+    """analysis entry: field results (A_z, B, |B|, H, mu_r, J_z, named regions) for the motor field views (mfv-2)"""
+    if not design:
+        return {'error': 'pass design (an axial-flux SRM MotorDesignDefinition)'}
+    r = srm_field_study(manager, design, current_a=None if current_a in ('', None) else float(current_a),
+                        write=str(write).lower() in ('yes', 'true', '1'))
+    if not r.get('ok'):
+        return {'error': r.get('error')}
+    for x in r['results']:
+        for k in ('arrays', 'points', 'cells_array', 'manifest'):
+            if not isinstance(x.get(k), str):
+                x.pop(k, None)
+    return r

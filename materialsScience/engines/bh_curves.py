@@ -36,6 +36,9 @@ _M400_POINTS = [
     [25000.0, 1.95], [33000.0, 2.0], [44000.0, 2.05], [57000.0, 2.1], [74000.0, 2.15], [96000.0, 2.2],
     [130000.0, 2.25], [170000.0, 2.3]]
 
+_SG = 'Sgobba S. (CERN), Physics and measurements of magnetic materials, CERN-2010-004, arXiv:1103.1069 (CC BY 3.0)'
+_US = 'US 5,643,370 (Armco, expired full term) Eq. 1: rho[uOhm cm] = 9.2 + 12.2 Si + 4.6 (Mn + Cr) + 2 Cu + Ni (Mn, Cr, Cu, Ni taken 0)'
+
 CURVES = {
     'M400-50A': {
         'kind': 'table', 'H_A_m': [p[0] for p in _M400_POINTS], 'B_T': [p[1] for p in _M400_POINTS],
@@ -58,6 +61,46 @@ CURVES = {
         'resistivity_source': 'conductivity 8.41 MS/m for 1010 steel, ASM Metals Handbook Desk Edition, as quoted on '
                               'femm.info/wiki/SoftMagneticMaterials (value only; FEMM data files are not used)',
         'labels': ['MODEL B-H curve (shape assumed, J_s of pure iron is an upper bound, mu_ri from the spec)'],
+    },
+    # arc mrg (mrg-3s): iron / silicon-steel grades as MODEL Frohlich curves (no open measured B-H table per grade);
+    # J_s and resistivity cited per grade, mu_ri is given by the caller with its own basis
+    'frohlich-fe-pure': {
+        'kind': 'frohlich', 'J_s_T': 2.15, 'mu_ri': None, 'si_wt_pct': 0.0,
+        'material': 'pure (electrolytic / H2-annealed) iron, MODEL curve',
+        'source': 'J_s ~2.15 T: %s' % _SG,
+        'licence': 'CC BY 3.0 (source); curve shape assumed',
+        'resistivity_ohm_m': 105.0e-9,
+        'resistivity_source': 'electrolytic iron 105.0 nOhm m at 300 K (RRR 22.5), Hust & Lankford, NBS SP 260-90 '
+                              '(1984), US government work, measured',
+        'labels': ['MODEL B-H curve (Frohlich shape assumed, J_s cited, mu_ri from the spec)'],
+    },
+    'frohlich-fesi-1': {
+        'kind': 'frohlich', 'J_s_T': 2.10, 'mu_ri': None, 'si_wt_pct': 1.0,
+        'material': 'low-silicon steel ~1 % Si, MODEL curve',
+        'source': 'J_s 2.10 T INTERPOLATED (2.15 - 0.054 x %%Si) between pure iron (%s) and 6.5 %% Si 1.79 T measured '
+                  '(Hiratani et al., AIP Advances 8, 056122, 2018, CC BY 4.0): no open measurement at 1 %% Si' % _SG,
+        'licence': 'CC BY (sources); value derived here',
+        'resistivity_ohm_m': (9.2 + 12.2 * 1.0) * 1e-8,
+        'resistivity_source': _US,
+        'labels': ['MODEL B-H curve; J_s interpolated, not measured'],
+    },
+    'frohlich-fesi-3': {
+        'kind': 'frohlich', 'J_s_T': 2.0, 'mu_ri': None, 'si_wt_pct': 3.0,
+        'material': 'conventional non-oriented electrical steel ~3 % Si, MODEL curve',
+        'source': 'J_s ~2.0 T for 3-3.5 %% Si: %s' % _SG,
+        'licence': 'CC BY 3.0 (source); curve shape assumed',
+        'resistivity_ohm_m': (9.2 + 12.2 * 3.0) * 1e-8,
+        'resistivity_source': _US,
+        'labels': ['MODEL B-H curve (Frohlich shape assumed, J_s cited, mu_ri from the spec)'],
+    },
+    'frohlich-fesi-6.5': {
+        'kind': 'frohlich', 'J_s_T': 1.79, 'mu_ri': None, 'si_wt_pct': 6.5,
+        'material': 'high-silicon steel 6.5 % Si (CVD-siliconised sheet), MODEL curve',
+        'source': 'J_s 1.79 T measured on CVD 6.5 % Si sheet: Hiratani et al., AIP Advances 8, 056122 (2018)',
+        'licence': 'CC BY 4.0 (source); curve shape assumed',
+        'resistivity_ohm_m': (9.2 + 12.2 * 6.5) * 1e-8,
+        'resistivity_source': _US,
+        'labels': ['MODEL B-H curve (Frohlich shape assumed, J_s measured, mu_ri from the spec)'],
     },
 }
 

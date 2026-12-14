@@ -340,7 +340,7 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohl
                 gaps.append('saturation from a 2-D section at the pitch radius with the %s B-H curve%s: the '
                             'linkage is the ideal-iron value x %.3f (no-iron floor would be x %.3f)' % (
                                 fr['curve'], ' (MODEL curve, initial mu_r %g assumed)' % mu_ri
-                                if fr['curve'] == 'frohlich-iron' else '', fr['ratio'], fr['no_iron_ratio']))
+                                if str(fr['curve']).startswith('frohlich') else '', fr['ratio'], fr['no_iron_ratio']))
                 st_ = 'fem-corrected'
         if st_ == 'saturates':
             # the ideal-iron image model overstates a saturated disc: card on the no-iron LOWER bound, report both

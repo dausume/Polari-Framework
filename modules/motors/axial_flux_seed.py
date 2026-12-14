@@ -293,6 +293,14 @@ _ANALYSES += (
      'level whose limit is undetermined gives no band and an unknown regime (arc mrg, mrg-2).'),
 )
 _ANALYSES += (
+    ('motors-axf-srm-field-study', 'motors.custom.axf_srm:axf_srm_field_study',
+     {'design': 'axial-flux SRM MotorDesignDefinition',
+      'current_a': 'phase current (default: the card rated current)',
+      'write': "'yes' writes VTU + manifest files and FieldResultSet rows"},
+     'Motor field views data (arc mfv, mfv-2): the phase-A section solved at the aligned and unaligned rotor '
+     'positions with A_z (flux lines), B and |B|, H, mu_r (saturation), J_z and named regions (back discs, teeth, '
+     'rotor segments, coil, air), on the unrolled-ring frame a renderer wraps round the motor (labelled: 2-D '
+     'section at the mean radius).'),
     ('motors-axf-variant-sweep', 'motors.custom.axf_variants:axf_variant_sweep',
      {'design': 'base axial-flux MotorDesignDefinition (default axf-srm-6s4r-lam05-mild)',
       'axes': 'comma list of variant axes to sweep (potting, former, cooling, steel, sheet; default all for the '

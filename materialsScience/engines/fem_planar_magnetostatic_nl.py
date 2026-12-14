@@ -265,6 +265,14 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
            'validity': 'NONLINEAR planar magnetostatics: no end turns, no 3-D fringing at the stack ends, no '
                        'hysteresis / eddy currents / temperature dependence'}
     if include_field:
+        # reluctivity at the solved |B| per cell (linear regions keep 1/(mu0 mu_r)), and the source J_z per cell:
+        # the exporter derives H = nu B and mu_r = 1 / (mu0 nu) from these (arc mfv, mfv-1)
+        nu_cell = nu_lin.copy()
+        for k, c in enumerate(curves, start=1):
+            sel = np.abs(mat - k) < 0.5
+            if np.any(sel):
+                nu_cell[sel] = c.nu(b_mag[sel])
         out['field'] = {'aZ': a.tolist(), 'points': pp.tolist(), 'triangles': tt.tolist(),
-                        'B_xy_cell': np.stack([b_x, b_y], axis=1).tolist(), 'owner_cell': owner.tolist()}
+                        'B_xy_cell': np.stack([b_x, b_y], axis=1).tolist(), 'owner_cell': owner.tolist(),
+                        'nu_cell': nu_cell.tolist(), 'J_z_cell': j_vec.tolist()}
     return out

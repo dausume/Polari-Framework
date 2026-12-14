@@ -75,7 +75,9 @@ def saturation_ratio(P, Br, bh='frohlich-iron', mu_ri=1000.0, refine=4):
     t = float(P.get('back_iron_t_mm', 0.0) or 0.0) * MM
     if t <= 0:
         return None, 'no back iron: nothing saturates'
-    iron = dict(bh=bh, mu_ri=mu_ri) if bh == 'frohlich-iron' else dict(bh=bh)
+    from materialsScience.engines.bh_curves import CURVES as _CV
+    _model = (_CV.get(bh) or {}).get('kind') == 'frohlich'
+    iron = dict(bh=bh, mu_ri=mu_ri) if _model else dict(bh=bh)
     ideal, err = _fundamental(_section(P, t, dict(mu_r=1e5), Br), refine)
     if err:
         return None, err
@@ -86,6 +88,6 @@ def saturation_ratio(P, Br, bh='frohlich-iron', mu_ri=1000.0, refine=4):
     if err:
         return None, err
     return dict(ratio=round(sat['b1_t'] / ideal['b1_t'], 4), no_iron_ratio=round(air['b1_t'] / ideal['b1_t'], 4),
-                ideal=ideal, saturating=sat, no_iron=air, curve=bh, mu_ri=mu_ri if bh == 'frohlich-iron' else None,
+                ideal=ideal, saturating=sat, no_iron=air, curve=bh, mu_ri=mu_ri if _model else None,
                 refine=refine, poles_modelled=POLES_MODELLED,
                 method='saturating planar FEM (fem_planar_magnetostatic_nl), unrolled at the pitch radius'), None
