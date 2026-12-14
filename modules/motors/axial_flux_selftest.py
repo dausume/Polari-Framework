@@ -1,4 +1,6 @@
 """Selftest: motors.custom.axial_flux (arc axf, axf-2). Expected values derived in the comments."""
+import os
+import re
 import json
 import math
 from types import SimpleNamespace as NS
@@ -392,6 +394,124 @@ def main():
     check('3 %% Si (rho 46 uOhm cm) runs faster than mild steel (12): curve ends %.0f vs %.0f rev/s' % (
         st_['fesi-3']['valid_speed_max_rps'], st_['mild']['valid_speed_max_rps']),
           st_['fesi-3']['valid_speed_max_rps'] > st_['mild']['valid_speed_max_rps'])
+
+    # 2n. arc mfv (mfv-8): rendered field views via Blender, glb assets under the browser contract
+    import shutil as _sh
+    import struct as _st
+    import subprocess as _sp
+    import tempfile as _tf
+    from resources.custom.tool_lookup import program_for
+    hit = program_for('blender')
+    ver = ''
+    if hit:
+        try:
+            ver = _sp.run([hit['path'], '-b', '--factory-startup', '--version'], capture_output=True, text=True,
+                          timeout=60).stdout
+        except Exception:
+            ver = ''
+    vm = re.search(r'Blender (\d+)\.(\d+)', ver or '')
+    if not vm or (int(vm.group(1)), int(vm.group(2))) < (3, 2):
+        print('SKIP mfv-8 render: no Blender 3.2+ found (%s); set POLARI_BLENDER' % (
+            (vm.group(0) if vm else 'none')))
+    else:
+        from motors.custom.axf_field_render import axf_field_render
+        tmp = _tf.mkdtemp()
+        old_dir = os.environ.get('POLARI_FIELD_RESULTS_DIR')
+        os.environ['POLARI_FIELD_RESULTS_DIR'] = tmp
+        try:
+            mr = _mgr()
+            rr = axf_field_render(mr, design='axf-srm-6s4r-lam05-mild', stills='no')
+            check('field render: %s rows from Blender %s' % (len(rr.get('rows') or []), rr.get('blender')),
+                  rr.get('ok') and len(rr['rows']) == 11)
+            if rr.get('ok'):
+                import io as _io
+                from PIL import Image as _Im
+                b = open(os.path.join(rr['asset_dir'], 'field_views.glb'), 'rb').read()
+                n_ = _st.unpack('<I', b[12:16])[0]
+                j = json.loads(b[20:20 + n_])
+                bad = ['external uri'] if any('uri' in x for x in j['buffers'] + j.get('images', [])) else []
+                fields = [nd for nd in j['nodes'] if nd['name'].startswith('field-')]
+                for nd in fields:
+                    p_ = j['meshes'][nd['mesh']]['primitives'][0]
+                    mat = j['materials'][p_['material']]
+                    tx = (mat.get('pbrMetallicRoughness') or {}).get('baseColorTexture')
+                    if 'TEXCOORD_0' not in p_['attributes'] or tx is None:
+                        bad.append(nd['name'] + ': no UV or no texture')
+                        continue
+                    im = j['images'][j['textures'][tx['index']]['source']]
+                    bv = j['bufferViews'][im['bufferView']]
+                    off = 20 + n_ + 8 + bv.get('byteOffset', 0)
+                    w_, h_ = _Im.open(_io.BytesIO(b[off:off + bv['byteLength']])).size
+                    ex = nd.get('extras') or {}
+                    if [w_, h_] != list(ex.get('texture_px') or []) or 'wrap_label' not in ex or not isinstance(
+                            ex.get('range'), list):
+                        bad.append(nd['name'] + ': texture size / extras mismatch')
+                check('ONE glb, textures embedded: %d field nodes each UV-mapped with a decodable texture of the '
+                      'stated size, extras with range + wrap label: %s' % (len(fields), bad[:2] or 'clean'),
+                      len(fields) == 7 and not bad)
+                vv = rr.get('views') or {}
+                check('every composed view (cutaway parts + one layer + flux lines or arrows) stays under 80k '
+                      'triangles (max %d)' % max(x['triangles'] for x in vv.values()),
+                      vv and all(x['triangles'] <= 80000 for x in vv.values()))
+        finally:
+            if old_dir is None:
+                os.environ.pop('POLARI_FIELD_RESULTS_DIR', None)
+            else:
+                os.environ['POLARI_FIELD_RESULTS_DIR'] = old_dir
+            _sh.rmtree(tmp, ignore_errors=True)
+
+    # 2o. arc mfv (mfv-9): recorded videos as batched jobs - planning and viability need no Blender
+    from motors.custom import axf_field_video as FVV
+    tmp = _tf.mkdtemp()
+    old_dir = os.environ.get('POLARI_FIELD_RESULTS_DIR')
+    os.environ['POLARI_FIELD_RESULTS_DIR'] = tmp
+    try:
+        sp = FVV.spec_of('axf-srm-6s4r-lam05-mild', preset='preview', layers=['B_mag', 'arrows_B'],
+                         seconds_per_layer=2.0, segment_frames=20)
+        pl = FVV.plan_video(m, sp, os.path.join(tmp, 'store'))
+        pl2 = FVV.plan_video(m, sp, os.path.join(tmp, 'store'))
+        check('orbit plan: 2 layers x 48 frames in 3-frame-range jobs x 2 = 6 jobs, deterministic (%d)' % len(
+            pl['jobs']), pl['output_frames'] == 96 and len(pl['jobs']) == 6 and pl['jobs'] == pl2['jobs'])
+        g = FVV.plan_video(m, FVV.spec_of('axf-srm-6s4r-lam05-mild', preset='preview', layers=['B_mag'],
+                                          mode='view-grid', az_step_deg=10, elevations_deg=(15, 45),
+                                          segment_frames=12), os.path.join(tmp, 'store'))
+        jg = [json.loads(open(os.path.join(tmp, 'store', 'jobs', h, 'job.json')).read()) for h in g['jobs']]
+        check('view-grid plan: 2 rings x 36 views, short GOP (4), the cut turns with the camera (mode view-grid)',
+              g['output_frames'] == 72 and len(g['shots']) == 2 and all(j['encode']['gop'] == 4 and
+                                                                        j['shot']['mode'] == 'view-grid'
+                                                                        for j in jg))
+        try:
+            FVV.spec_of('x', mode='view-grid', az_step_deg=7)
+            bad = False
+        except ValueError:
+            bad = True
+        check('an azimuth step that does not divide 360 is refused', bad)
+        bench = dict(name='b', frame_count=30, render_seconds_per_frame=2.0, peak_ram_mib=500.0, bytes_per_image=4e4,
+                     encode_s_per_frame=0.05, job_overhead_s=2.0, threads=4,
+                     capabilities=dict(cpus=4, free_mib=2400.0))
+        a = FVV.assess_video(m, pl, bench)
+        exp = (96 * 2.05 + 6 * 2.0) / 3600
+        check('assessment: measured 30 frames, RAM for 3 workers -> feasible, serial estimate %.4f h' % exp,
+              a['status'] == 'feasible-on-measured-device' and a['workers'] == 3 and
+              abs(a['serial_hours'] - exp) < 1e-3)
+        a = FVV.assess_video(m, pl, bench, max_hours=0.01)
+        check('over the time allowance -> not-recommended (%s)' % a['reason'][:40], a['status'] == 'not-recommended')
+        a = FVV.assess_video(m, pl, dict(bench, frame_count=10))
+        check('a 10-frame benchmark is not evidence -> unassessed', a['status'] == 'unassessed')
+        a = FVV.assess_video(m, pl, dict(bench, peak_ram_mib=5000.0))
+        check('one job needs more RAM than is free -> not-recommended', a['status'] == 'not-recommended')
+        try:
+            FVV.render_video(m, pl, dict(status='unassessed'), os.path.join(tmp, 'x.mp4'))
+            ref = False
+        except ValueError:
+            ref = True
+        check('render refuses without a feasible assessment of this configuration', ref)
+    finally:
+        if old_dir is None:
+            os.environ.pop('POLARI_FIELD_RESULTS_DIR', None)
+        else:
+            os.environ['POLARI_FIELD_RESULTS_DIR'] = old_dir
+        _sh.rmtree(tmp, ignore_errors=True)
 
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])

@@ -59,7 +59,8 @@
       "objects/scale_goals/_shared",
       "objects/motor_variant/MotorVariantAxis",
       "objects/motor_variant/MotorVariantRun",
-      "objects/motor_variant/_shared"
+      "objects/motor_variant/_shared",
+      "objects/motor_field/MotorFieldRender"
     ],
     "basis": [
       "clock_scene_basis",
@@ -140,7 +141,11 @@
       "custom/axf_regimes",
       "custom/axf_sensitivity",
       "custom/axf_levels",
-      "custom/axf_variants"
+      "custom/axf_variants",
+      "custom/axf_field_render",
+      "custom/blender/axf_field_scene_bpy",
+      "custom/axf_field_video",
+      "custom/blender/axf_field_video_bpy"
     ]
   },
   "classes": [
@@ -161,7 +166,8 @@
     "PhaseBindingDefinition",
     "PrinterAxisRequirement",
     "MotorVariantAxis",
-    "MotorVariantRun"
+    "MotorVariantRun",
+    "MotorFieldRender"
   ],
   "imports": [
     [
