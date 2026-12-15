@@ -87,6 +87,12 @@ def core_geometry(params, pad_factor=3.0):
     window_w, window_h = 4.0 * w, 6.0 * w
     core_w = window_w + 2.0 * limb
     core_h = window_h + 2.0 * limb
+    # Lumped steel centreline of the SCHEMATIC core, computed BEFORE the
+    # FEM padding: the mean path round the limbs, with the physical gap
+    # taken out once. The padding is air for the field solve's boundary
+    # and has no business in the magnetic circuit (review 2026-12-15:
+    # the old path used the padded box and never removed the gap).
+    core_path = 2.0 * ((core_w - limb) + (core_h - limb)) - gap
     pad = pad_factor * limb
     ox, oy = pad, pad
     width = core_w + 2.0 * pad
@@ -114,6 +120,7 @@ def core_geometry(params, pad_factor=3.0):
            (width - pad / 2, oy + core_h / 2))
     return {'width': width, 'height': height, 'depth': depth,
             'poleWidthM': w, 'limbM': limb, 'gapM': gap,
+            'corePathM': core_path, 'padFactor': pad_factor,
             'regions': regions, 'coils': coils, 'fluxCut': cut,
             'smallestFeatureM': min(gap, w),
             'note': 'SCHEMATIC planar C-core proportioned from the '
@@ -123,8 +130,10 @@ def core_geometry(params, pad_factor=3.0):
 
 def solve_inductance(manager, design_name='clock-lavet-m0',
                      stator_material='', turns=None, current=None,
-                     refine=None):
-    """FEM inductance for a design, with the reluctance cross-check."""
+                     refine=None, pad_factor=3.0):
+    """FEM inductance for a design, with the reluctance cross-check.
+    pad_factor sizes the FEM air box only; the lumped circuit never
+    sees it."""
     from materialsScience.engines.fem_engine import (
         MU0, solve_magnetostatic_2d,
     )
@@ -133,7 +142,7 @@ def solve_inductance(manager, design_name='clock-lavet-m0',
     if params is None:
         return {'ok': False,
                 'refusal': f'no readable design "{design_name}"'}
-    geom = core_geometry(params)
+    geom = core_geometry(params, pad_factor=pad_factor)
     if geom is None:
         return {'ok': False,
                 'refusal': f'"{design_name}" does not state the pole '
@@ -184,7 +193,7 @@ def solve_inductance(manager, design_name='clock-lavet-m0',
     from motors.physics_equations_seed import evaluate_named
     area = float(params.get('overlap_area_m2'))
     r_gap = geom['gapM'] / (MU0 * area)
-    core_path = 2.0 * (geom['width'] + geom['height']) * 0.5
+    core_path = geom['corePathM']
     r_core = core_path / (MU0 * mu_r * area)
     r_total = r_gap + r_core
     l_circuit = _num(evaluate_named('eq-inductance-from-reluctance',
@@ -422,7 +431,11 @@ def model_validity(manager, design_name='clock-lavet-m0',
     across permeabilities shows a clean split: at mu_r >= ~200 the
     two agree to a constant factor (~1.4, the fringing and leakage
     the lumped model omits by construction), but at mu_r ~ 2 they
-    diverge by ~4.7x.
+    diverge by ~4.2x. (Re-run 2026-12-15 after the steel path fix:
+    high-mu 1.38, low-mu 4.23; before it 1.41 / 4.60. FEM air box at
+    pad 3: mesh-converged to 0.5 %, but the domain truncates the
+    low-mu leakage: pad 3 -> 12 raises the FEM L ~9 %, still rising,
+    so the low-mu ratio is a LOWER bound.)
 
     The reason is physical. A lumped reluctance network assumes the
     core CONFINES flux to a path. At mu_r ~ 2 the core is barely
@@ -466,7 +479,8 @@ def model_validity(manager, design_name='clock-lavet-m0',
             'agree to a CONSTANT factor once mu_r >= ~200 — that '
             'residual is the fringing and window leakage a lumped '
             'network cannot represent. Below mu_r ~ 10 they diverge '
-            'by ~4.7x, because a core at mu_r ~ 2 does not CONFINE '
+            'by ~4.2x (a lower bound: the FEM air box truncates '
+            'leakage), because a core at mu_r ~ 2 does not CONFINE '
             'flux and the network has no branch for flux crossing '
             'the window directly. The model does not get noisier, it '
             'stops applying.'),
@@ -482,6 +496,6 @@ def model_validity(manager, design_name='clock-lavet-m0',
             'measure the inductance of one wound core with an LCR '
             'meter. It is a ten-minute bench measurement and it '
             'would adjudicate between two models that currently '
-            'differ by 4.7x on the material we actually plan to '
+            'differ by ~4x on the material we actually plan to '
             'use.'),
     }

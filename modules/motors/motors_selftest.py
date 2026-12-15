@@ -1389,8 +1389,8 @@ check('inductance is no longer merely NAMED as a risk — mag-23 '
       and not any('INDUCTANCE is not modelled' in u
                   for u in pc['stillUnknown']))
 check('and the caveat that REPLACED it is the real one: the lumped '
-      'reluctance model is ~4.7x off at our castings mu~2',
-      any('4.7x' in u or 'LUMPED' in u for u in pc['stillUnknown']))
+      'reluctance model is ~4x off at our castings mu~2',
+      any('~4x' in u or 'LUMPED' in u for u in pc['stillUnknown']))
 check('and the counterintuitive finding is stated plainly: a '
       'stronger magnet makes power WORSE, because the magnet that '
       'makes the torque also makes the detent',
@@ -1471,6 +1471,50 @@ check('the M0 inductance solves from the design row\'s OWN stated '
       'design moves',
       ind['ok'] and ind['inductanceH'] > 0
       and ind['geometry']['gapM'] > 0)
+
+# Review 2026-12-15 item 1: the lumped steel path is the schematic
+# centreline less the gap, computed before the FEM padding. With the FEM
+# stubbed out, padding must move the box and nothing in the circuit.
+import materialsScience.engines.fem_engine as _fe          # noqa: E402
+from motors.custom.inductance import core_geometry         # noqa: E402
+_real_solve = _fe.solve_magnetostatic_2d
+_fe.solve_magnetostatic_2d = lambda *a, **k: {
+    'ok': True, 'inductanceH': 1e-3, 'inductanceFromLinkageH': 1e-3,
+    'crossCheckRatio': 1.0, 'peakBT': 0.1, 'energyJ': 1e-6, 'dofs': 1,
+    'elements': 1, 'warnings': [], 'validity': 'stub'}
+try:
+    _p3 = solve_inductance(mgrp2, pad_factor=3.0)
+    _p6 = solve_inductance(mgrp2, pad_factor=6.0)
+finally:
+    _fe.solve_magnetostatic_2d = _real_solve
+check('item 1: padding 3 -> 6 moves the FEM box but not the lumped '
+      'circuit (core, gap, L from reluctance unchanged)',
+      _p3['ok'] and _p6['ok']
+      and _p6['geometry']['width'] > _p3['geometry']['width']
+      and _p6['geometry']['height'] > _p3['geometry']['height']
+      and _p3['reluctance']['coreAPerWb']
+      == _p6['reluctance']['coreAPerWb']
+      and _p3['reluctance']['gapAPerWb'] == _p6['reluctance']['gapAPerWb']
+      and _p3['inductanceFromReluctanceH']
+      == _p6['inductanceFromReluctanceH'],
+      extra='L_circuit %.4g mH' % (_p3['inductanceFromReluctanceH'] * 1e3))
+_g = _p3['geometry']
+check('item 1: the steel path is the schematic centreline less the gap '
+      '(subtracted once)',
+      abs(_g['corePathM'] - (2.0 * ((_g['width'] - 2 * 3.0 * _g['limbM']
+                                     - _g['limbM'])
+                                    + (_g['height'] - 2 * 3.0
+                                       * _g['limbM'] - _g['limbM']))
+                             - _g['gapM'])) < 1e-12)
+_pa = {'overlap_area_m2': 2e-5, 'gap_base_m': 1e-4,
+       'rotor_thickness_m': 4e-3}
+_ga = core_geometry(_pa)
+_gb = core_geometry(dict(_pa, gap_base_m=2e-4))
+check('item 1: doubling the physical gap at fixed padding and area '
+      'doubles the gap term and shortens the steel path by one gap',
+      abs(_gb['gapM'] / (MU0 * 2e-5) / (_ga['gapM'] / (MU0 * 2e-5)) - 2.0)
+      < 1e-12 and abs((_ga['corePathM'] - _gb['corePathM']) - 1e-4)
+      < 1e-15)
 
 pr = pulse_response(mgrp2)
 check('THE mag-22 QUESTION ANSWERED: the coil reaches its current '
