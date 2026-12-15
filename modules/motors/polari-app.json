@@ -148,7 +148,8 @@
       "custom/blender/axf_field_video_bpy",
       "custom/axf_srm_transient",
       "custom/axf_spinup_video",
-      "custom/motors_read"
+      "custom/motors_read",
+      "custom/axf_steel_compare"
     ]
   },
   "classes": [

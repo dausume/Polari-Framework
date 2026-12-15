@@ -260,6 +260,12 @@ def variant_sweep(manager, design, axes=None, options=None, write=True, sweep=''
             sm = _summary(card, srm)
             hy = ((card.get('checks') or {}).get('steel') or {}).get('hysteresis') or {}
             bound = hy.get('status') == 'unknown'
+            # review 2026-12-15 item 4: what the loss total rests on. Only 'complete' runs may dominate others: a
+            # missing term is not a zero, an extrapolated one is not a cited number.
+            dom = hy.get('domain_status')
+            sm['loss_basis'] = ('lower-bound (hysteresis missing)' if bound else
+                                'extrapolated (hysteresis past its fit domain)' if dom == 'extrapolated' else
+                                'complete')
             rec.update(status='bound' if bound else 'ok',
                        reason='hysteresis loss unknown for this steel: curve and rating are UPPER bounds' if bound
                        else '', results_json=json.dumps(dict(
@@ -276,24 +282,32 @@ def variant_sweep(manager, design, axes=None, options=None, write=True, sweep=''
             _upsert_run(manager, table, rec)
         runs.append(rec)
     ok = [r for r in runs if r['status'] in ('ok', 'bound')]
-    # criteria: holding torque, peak power, openness (higher better), mass (lower better). Mass excludes potting,
-    # fins and fan (a gap), so it separates only the steel choices.
-    def crit(r):
-        return (r['holding_torque_nm'], r['peak_power_w'], AVAIL_ORDER.index(r['availability']), -r['mass_kg'])
-    for r in ok:
-        c = crit(r)
-        r['non_dominated'] = not any(o is not r and all(a >= b for a, b in zip(crit(o), c)) and crit(o) != c
-                                     for o in ok)
+    # mass excludes potting, fins and fan (a gap), so it separates only the steel choices
+    mark_non_dominated(ok)
     deltas = _deltas(runs, choice)
     counts = {s: sum(1 for r in runs if r['status'] == s) for s in ('ok', 'bound', 'unknown', 'refused', 'error')}
     table_out = [{k: r.get(k) for k in ('variant_code', 'status', 'holding_torque_nm', 'peak_power_w',
                                         'peak_power_rps', 'valid_speed_max_rps', 'limiting_edge', 'rated_current_a',
                                         'fan_failed_current_a', 'mass_kg', 'availability', 'non_dominated',
-                                        'reason')} for r in runs]
+                                        'loss_basis', 'reason')} for r in runs]
     return dict(design=design, topology=top, axes=[a['axis_key'] for a, _ in choice], combinations=len(runs),
                 counts=counts, deltas=deltas, variants=table_out,
                 note='every combination is kept (ok / bound / unknown / refused); bound = a loss term unknown, numbers are '
-                     'upper bounds; non_dominated is a reading aid only')
+                     'upper bounds; non_dominated is a reading aid only, and only loss_basis complete runs can '
+                     'dominate (a missing loss is never counted as zero)')
+
+
+def mark_non_dominated(ok):
+    """non_dominated reading aid on ok / bound runs. Criteria: holding torque, peak power, openness (higher better),
+    mass (lower better). Only loss_basis 'complete' runs may dominate: a missing loss term is not a zero and an
+    extrapolated one is not a cited number (review 2026-12-15 item 4)."""
+    def crit(r):
+        return (r['holding_torque_nm'], r['peak_power_w'], AVAIL_ORDER.index(r['availability']), -r['mass_kg'])
+    for r in ok:
+        c = crit(r)
+        r['non_dominated'] = not any(o is not r and o.get('loss_basis', 'complete') == 'complete'
+                                     and all(a >= b for a, b in zip(crit(o), c)) and crit(o) != c for o in ok)
+    return ok
 
 
 def _deltas(runs, choice):

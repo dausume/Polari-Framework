@@ -312,6 +312,49 @@ def _electric(man, pts, tris, arrs, sec, g, wind, bus_v, current_a):
     man['labels'].append('electric: V_wind is a MODEL at the turn-on edge (winding order and turn layout assumed)')
 
 
+#: resistivity status per grade: cited (a published value for this grade / class), measured (a measurement of this
+#: material), derived (an empirical formula: US 5,643,370 Eq. 1 with Mn, Cr, Cu, Ni taken 0)
+RHO_STATUS = {'M400-50A': 'cited', 'frohlich-iron': 'cited', 'frohlich-fe-pure': 'measured',
+              'frohlich-fesi-1': 'derived', 'frohlich-fesi-3': 'derived', 'frohlich-fesi-6.5': 'derived'}
+
+
+def material_record(P, bh, rho_fe, mu_r, k_stack, lam, annealed, hspec, h_status, thermal):
+    """THE steel as the card used it (review 2026-12-15 item 4): grade + processing state, and every property with
+    its value, status (measured | cited | derived | model | proxy | extrapolated | missing | design-param), source and
+    fit domain. A missing property is listed as missing, never filled."""
+    from materialsScience.engines.bh_curves import CURVES
+    cv = CURVES.get(bh) or {}
+    k_rec = ((thermal or {}).get('network') or {}).get('k_steel_record')
+    if k_rec is None:
+        try:
+            from motors.custom.axf_thermal import steel_k, Unknown
+            k_rec = steel_k(P)[1]
+        except Unknown as exc:
+            k_rec = dict(status='missing', note=str(exc))
+    rho_param = bool(_num(P.get('steel_resistivity_ohm_m')))
+    return dict(
+        grade=bh, material=cv.get('material', bh),
+        processing=dict(lamination_mm=lam, stacking_factor=k_stack or 1.0,
+                        stack_direction='sheet normal radial: flux and heat run along the sheets',
+                        annealed=annealed, form='laminated' if lam else 'solid'),
+        properties=dict(
+            bh_curve=dict(status='model' if cv.get('kind') == 'frohlich' else 'cited',
+                          source=cv.get('source'), licence=cv.get('licence'), labels=cv.get('labels') or [],
+                          note=None if cv.get('kind') != 'frohlich' else
+                          'Frohlich-Kennelly form; initial mu_r %g %s' % (
+                              mu_r, 'design param' if _num(P.get('steel_mu_ri')) else 'curve default')),
+            resistivity=dict(value_ohm_m=rho_fe, status='design-param' if rho_param else RHO_STATUS.get(bh, 'missing'),
+                source='design param steel_resistivity_ohm_m' if rho_param else cv.get('resistivity_source',
+                                                                                        cv.get('source'))),
+            thermal_conductivity=k_rec,
+            hysteresis=dict(status=h_status, k_h=hspec.get('k_h'), alpha=hspec.get('alpha'),
+                            fit_domain=hspec.get('range'), source=hspec.get('source'),
+                            anneal_factor=1.0 if annealed else 2.0),
+            classical_eddy=dict(status='derived', note='thin-sheet formula from resistivity and thickness'),
+            excess_loss=dict(status='missing', note='not modelled for any grade'),
+        ))
+
+
 def _rev(obj):
     import hashlib
     return hashlib.sha256(json.dumps(obj, sort_keys=True, default=repr).encode()).hexdigest()[:16]
@@ -630,6 +673,11 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     if not h_known:
         gaps.append('HYSTERESIS UNKNOWN for steel %s (%s): the loss total is a lower bound and the curve and '
                     'thermal end are UPPER bounds' % (bh, hspec.get('source', '')[:90]))
+    from materialsScience.engines.steel_losses import hysteresis_domain
+    b_sheet_max = max([b for b, _v in bvol_sheet] or [0.0])
+
+    def h_dom(f_w):
+        return hysteresis_domain(bh, f_w, b_sheet_max)
     pts = []
     wave = None
     if cm == 'waveform' and b2v_sheet > 0:
@@ -676,10 +724,18 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
             wave.append(dict(speed_rps=round(w / (2 * math.pi), 4), energy_balance=round(b_['energy_balance'], 4),
                              **extra))
         eff = Tw * w / (Tw * w + extra.get('copper_loss_w', pc) + pe + ph) if w > 0 else 0.0
+        # a missing loss term is never a zero: the efficiency is then an UPPER bound (review item 4)
         pts.append(dict(speed_rps=round(w / (2 * math.pi), 5), torque_nm=round(Tw, 6), out_w=round(Tw * w, 4),
                         eddy_loss_w_est=round(pe, 4), eddy_loss_w_upper=round(pe_up, 4),
-                        hysteresis_loss_w=round(ph, 4) if h_known else None, efficiency=round(eff, 4),
-                        **extra))
+                        hysteresis_loss_w=round(ph, 4) if h_known else None, hysteresis_status=h_dom(f_w),
+                        efficiency=round(eff, 4), efficiency_basis='upper bound: hysteresis missing, excess loss '
+                        'not modelled' if not h_known else 'excess loss not modelled', **extra))
+    f_top = nr * w_valid / (2 * math.pi)
+    h_top = h_dom(f_top)
+    if h_top == 'extrapolated':
+        gaps.append('HYSTERESIS EXTRAPOLATED for %s: evaluated to %.0f Hz and %.2f T in the sheet, past its fit '
+                    'domain (%s); those loss values are flagged, not cited' % (bh, f_top, b_sheet_max,
+                                                                             hspec.get('range')))
     gaps.append('VALID ONLY TO %.3g rev/s (%s): the curve ends there; faster needs %s' % (
         w_valid / (2 * math.pi), lim['regime'] + (' in the ' + lim['part'] if lim.get('part') else ''),
         lim['beyond']))
@@ -715,7 +771,12 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                                              anneal_factor=1.0 if annealed else ANNEAL_FACTOR,
                                              anneal_source=None if annealed else ANNEAL_SOURCE,
                                              loss_at_edge_w=pts[-1].get('hysteresis_loss_w'),
-                                             bounds='none' if h_known else 'curve is an UPPER bound'),
+                                             bounds='none' if h_known else 'curve is an UPPER bound',
+                                             fit_domain=hspec.get('range'), evaluated_f_max_hz=round(f_top, 2),
+                                             evaluated_b_sheet_max_t=round(b_sheet_max, 3),
+                                             domain_status=h_top),
+                             record=material_record(P, bh, rho_fe, mu_r, k_stack, lam, annealed, hspec, h_top,
+                                                    thermal),
                              eddy_basis='classical thin-sheet loss pi^2 B^2 f^2 t^2 / 6 rho at N_r x rev/s per '
                                         'phase pulse: ESTIMATE from FEM region-mean B (m x sum over regions); UPPER '
                                         'bound from the peak B over all steel; hysteresis k_h f B^alpha per grade '

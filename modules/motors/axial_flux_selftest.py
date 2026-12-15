@@ -442,6 +442,58 @@ def main():
               again['ok'] and next(x for x in again['results'] if x['position'] == 'aligned')['vtu'] == a1['vtu']
               and FRS._sha256(a1['vtu']) == sha1)
 
+    # review 2026-12-15 item 4: properties keyed by grade + processing; missing stays missing; ranking honest
+    from motors.custom import axf_thermal as THK
+    k3, k3r = THK.steel_k({'steel_bh': 'frohlich-fesi-3', 'steel_stacking_factor': 0.9})
+    km, kmr = THK.steel_k({'steel_bh': 'M400-50A', 'steel_stacking_factor': 0.9})
+    check('3 %% Si steel takes the electrical-steel value %.1f W/m K (proxy), not the low-carbon 46.8 fallback' % k3,
+          abs(k3 - 18.9) < 1e-9 and k3r['status'] == 'proxy' and abs(km - 18.9) < 1e-9)
+    miss = []
+    for g_ in ('frohlich-fesi-1', 'frohlich-fe-pure', 'frohlich-fesi-6.5'):
+        try:
+            THK.steel_k({'steel_bh': g_})
+        except THK.Unknown:
+            miss.append(g_)
+    check('grades with no open conductivity are MISSING, not filled with another steel\'s: %s' % miss, len(miss) == 3)
+    from materialsScience.engines.steel_losses import hysteresis_domain
+    check('M400-50A hysteresis: in its fit domain at 100 Hz / 1 T, EXTRAPOLATED at 500 Hz or 1.6 T',
+          hysteresis_domain('M400-50A', 100, 1.0) == 'in-fit-domain'
+          and hysteresis_domain('M400-50A', 500, 1.0) == 'extrapolated'
+          and hysteresis_domain('M400-50A', 100, 1.6) == 'extrapolated'
+          and hysteresis_domain('frohlich-iron', 10, 0.5) == 'missing'
+          and hysteresis_domain('frohlich-fesi-3', 10, 0.5) == 'domain-not-stated')
+    rec_ = sr['checks']['steel']['record']
+    check('the SRM card carries the steel record: grade, processing, each property with its status',
+          rec_['grade'] == 'frohlich-iron' and rec_['processing']['form'] == 'solid'
+          and rec_['properties']['hysteresis']['status'] == 'missing'
+          and rec_['properties']['bh_curve']['status'] == 'model'
+          and rec_['properties']['excess_loss']['status'] == 'missing')
+    check('with hysteresis missing, every efficiency on the curve is labelled an UPPER bound',
+          all(p_['efficiency_basis'].startswith('upper bound') for p_ in sr['curve']))
+    from motors.custom.axf_variants import mark_non_dominated
+    _base = dict(peak_power_w=1.0, availability='open-buy', mass_kg=1.0)
+    _c = dict(_base, holding_torque_nm=0.020, loss_basis='complete')
+    _b = dict(_base, holding_torque_nm=0.025, loss_basis='lower-bound (hysteresis missing)')
+    mark_non_dominated([_c, _b])
+    check('ranking: a lower-bound variant (missing loss) cannot dominate a complete one; both stay non-dominated',
+          _c['non_dominated'] and _b['non_dominated'])
+    _c2 = dict(_base, holding_torque_nm=0.030, loss_basis='complete')
+    mark_non_dominated([_c2, _b])
+    check('a complete variant that beats a lower-bound one on its UPPER bound still dominates it',
+          _c2['non_dominated'] and not _b['non_dominated'])
+    from motors.custom.axf_steel_compare import compare as _steel_cmp
+    cmp_ = _steel_cmp(_mgr())
+    check('first steel comparison: M400-50A vs mild steel at one matched current %.3f A and matched speeds' % (
+        cmp_.get('matched', {}).get('current_a', 0)), cmp_.get('ok') and
+          [p_['speed_rps'] for p_ in cmp_['commercial']['points']] == [p_['speed_rps'] for p_ in
+                                                                     cmp_['local']['points']])
+    check('mild steel losses are a LOWER bound (hysteresis missing); M400 is complete; sourcing kept apart (%s vs %s)'
+          % (cmp_['commercial']['sourcing']['availability'], cmp_['local']['sourcing']['availability']),
+          cmp_['local']['points'][-1]['loss_total_basis'].startswith('LOWER BOUND')
+          and cmp_['commercial']['points'][-1]['loss_total_basis'].startswith('complete')
+          and cmp_['commercial']['sourcing']['availability'] == 'commercial'
+          and cmp_['local']['sourcing']['availability'] == 'open-buy')
+
     # 2m. arc mrg (mrg-3h / 3s): hysteresis per grade, silicon-steel grades, anneal; unknown terms make BOUNDS
     from materialsScience.engines.steel_losses import hysteresis_w, ANNEAL_FACTOR
     h1 = hysteresis_w('M400-50A', 100.0, [(1.0, 1e-5)])

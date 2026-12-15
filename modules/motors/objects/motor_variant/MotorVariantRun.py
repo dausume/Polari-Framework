@@ -18,8 +18,11 @@ class MotorVariantRun(treeObject):
                  params_json='{}', status='ok', reason='', holding_torque_nm=0.0, rated_current_a=0.0,
                  allowed_loss_w=0.0, fan_failed_current_a=-1.0, peak_power_w=0.0, peak_power_rps=0.0,
                  valid_speed_max_rps=0.0, limiting_edge='', mass_kg=0.0, availability='', results_json='{}',
-                 model_entry_ref='', provenance_id='', notes='', manager=None):
+                 model_entry_ref='', provenance_id='', notes='', loss_basis='', manager=None):
         #: 'axfv-<base>-<variant code>'.
+        #: what the loss total rests on: complete | extrapolated (a term past its fit domain) | lower-bound (a term
+        #: missing). Only complete runs may dominate others (review 2026-12-15 item 4).
+        self.loss_basis = loss_basis
         self.name = name
         #: MotorDesignDefinition the variant patches.
         self.base_design_ref = base_design_ref

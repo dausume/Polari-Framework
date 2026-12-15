@@ -341,6 +341,13 @@ _ANALYSES += (
      'Spin-up video of a MotorTransientRun (arc mfv, mfv-12b): rotor at the simulated angle, coils glowing with their '
      'phase current, current-direction chevrons, live speed / phase-current / torque panel; planned, benchmarked and '
      'assessed before rendering, batched like the field videos.'),
+    ('motors-axf-steel-comparison', 'motors.custom.axf_steel_compare:axf_steel_comparison',
+     {'base': 'axial-flux SRM MotorDesignDefinition (default axf-srm-6s4r-lam05-mild)',
+      'n_speeds': 'matched speed points (default 5)'},
+     'Documented commercial steel (M400-50A) vs a locally sourceable one (low-carbon mild steel) on the same SRM '
+     'geometry, sheet, anneal, winding and cooling, at one matched current and matched speeds; every property '
+     'carries its status (cited / model / proxy / extrapolated / missing); uncertainty and sourcing are reported '
+     'separately and a lower-bound loss is never compared as complete (review 2026-12-15 item 4).'),
     ('motors-axf-variant-sweep', 'motors.custom.axf_variants:axf_variant_sweep',
      {'design': 'base axial-flux MotorDesignDefinition (default axf-srm-6s4r-lam05-mild)',
       'axes': 'comma list of variant axes to sweep (potting, former, cooling, steel, sheet; default all for the '
