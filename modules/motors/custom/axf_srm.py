@@ -312,6 +312,46 @@ def _electric(man, pts, tris, arrs, sec, g, wind, bus_v, current_a):
     man['labels'].append('electric: V_wind is a MODEL at the turn-on edge (winding order and turn layout assumed)')
 
 
+def _rev(obj):
+    import hashlib
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, default=repr).encode()).hexdigest()[:16]
+
+
+def field_study_inputs(manager, design_name, rate, current_a, aligned, refine):
+    """the full input record of one SRM field solve (review 2026-12-15 item 3): its hash is the result's identity"""
+    from materialsScience.engines.bh_curves import CURVES
+    d = _named(manager, 'MotorDesignDefinition', design_name)
+    g = rate['geometry']
+    try:
+        from importlib.metadata import version
+        skfem = version('scikit-fem')
+    except Exception:                                        # noqa: BLE001
+        skfem = 'unknown'
+    bh = rate['iron'].get('bh')
+    return dict(design=design_name,
+                design_revision=_rev(dict(topology=_g(d, 'topology'), params=_loads(_g(d, 'params_json'), {}),
+                                          drive=_loads(_g(d, 'drive_json'), {}))),
+                position='aligned' if aligned else 'unaligned',
+                rotor_angle_deg=0.0 if aligned else round(180.0 / int(g['nr']), 9),
+                current_a=round(float(current_a), 9), turns=int(rate['turns']),
+                coils_per_phase=int(rate['winding']['coils_per_phase']),
+                materials=dict(iron=rate['iron'], bh_curve=bh, bh_dataset_revision=_rev(CURVES.get(bh))),
+                solver=dict(engine='fem_planar_magnetostatic_nl', library='scikit-fem', version=skfem),
+                mesh=dict(refine=int(refine), focus_cell_m=0.5 * MM))
+
+
+def srm_field_result_name(manager, design_name, position='aligned', current_a=None, refine=4):
+    """the unique FieldResultSet name the default (rated-current) study of this design and position gets, without
+    solving it: consumers look results up by identity, not by display name"""
+    from materialsScience import field_results as FR
+    rate = srm_card(manager, design_name, refine=refine, rating_only=True)
+    if rate.get('error'):
+        raise ValueError(rate['error'])
+    cur = rate['rated_current_a'] if current_a in (None, '') else float(current_a)
+    inp = field_study_inputs(manager, design_name, rate, cur, position == 'aligned', refine)
+    return '%s-field-%s--%s' % (design_name, position, FR.run_identity(inp))
+
+
 def srm_field_study(manager, design_name, current_a=None, out_dir='', write=True, refine=4):
     """Field results for the motor field views (arc mfv, mfv-2): the phase-A section solved with include_field at
     the aligned and unaligned rotor positions, at current_a (default: the card's rated current), each written as a
@@ -341,13 +381,16 @@ def srm_field_study(manager, design_name, current_a=None, out_dir='', write=True
         for i, nm in enumerate(sec['names']):
             regions[i] = {'name': nm, 'part_ref': nm.rsplit('-', 1)[0] if nm[-1].isdigit() else nm}
         pos = 'aligned' if aligned else 'unaligned'
-        name = '%s-field-%s' % (design_name or 'srm', pos)
+        display = '%s-field-%s' % (design_name or 'srm', pos)
         man, pts, tris, arrs = FR.from_magnetostatic_2d_nl(
-            r, name, model_ref=design_name, step=0 if aligned else 1, regions=regions, frame=ring,
+            r, display, model_ref=design_name, step=0 if aligned else 1, regions=regions, frame=ring,
             labels=['rotor %s with phase A' % pos, 'I = %.3f A, %d turns' % (float(current_a), N)])
+        man['inputs'] = field_study_inputs(manager, design_name, rate, current_a, aligned, refine)
+        FR.identify(man)
+        name = man['name']
         man['machine'] = dict(_machine(g, rate['winding'], float(current_a), aligned), materials=rate['materials'])
         _electric(man, pts, tris, arrs, sec, g, rate['winding'], rate['bus_v'], float(current_a))
-        rec = dict(position=pos, name=name, peak_b_t=round(float(r['peakBT']), 3),
+        rec = dict(position=pos, name=name, display_name=display, run_id=man['run_id'], peak_b_t=round(float(r['peakBT']), 3),
                    flux_linkage_wb=float(r['fluxLinkageWb']), cells=int(len(tris)))
         if write:
             res = FR.write_field_result(out_dir or FR.results_dir(), man, pts, tris, arrs)

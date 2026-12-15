@@ -411,6 +411,37 @@ def main():
         check('aligned peak |B| %.2f T > unaligned %.2f T' % (x['peak_b_t'], al['unaligned']['peak_b_t']),
               x['peak_b_t'] > al['unaligned']['peak_b_t'])
 
+    # review 2026-12-15 item 3: same display name, different inputs -> separate results; the first stays intact
+    import tempfile as _tf
+    from motors.custom.axf_srm import srm_field_result_name
+    with _tf.TemporaryDirectory() as _td:
+        _mi = _mgr()
+        fa = srm_field_study(_mi, 'axf-srm-6s4r-lam05-mild', out_dir=_td)
+        a1 = next(x for x in fa['results'] if x['position'] == 'aligned')
+        sha1, man1 = FRS._sha256(a1['vtu']), open(a1['manifest']).read()
+        fb = srm_field_study(_mi, 'axf-srm-6s4r-lam05-mild', out_dir=_td,
+                             current_a=0.5 * fa['current_a'])
+        a2 = next(x for x in fb['results'] if x['position'] == 'aligned')
+        check('same display name, half the current: a second result with its own identity (%s vs %s)' % (
+            a1['run_id'], a2['run_id']), fa['ok'] and fb['ok'] and a1['display_name'] == a2['display_name']
+              and a1['name'] != a2['name'] and a1['vtu'] != a2['vtu'])
+        rd1 = FRS.read_field_result(a1['manifest'])
+        check('the first VTU / JSON pair is still readable and unchanged after the second run',
+              rd1['ok'] and FRS._sha256(a1['vtu']) == sha1 and open(a1['manifest']).read() == man1)
+        inp = rd1['manifest'].get('inputs') or {}
+        check('the manifest records design revision, current, rotor angle, material dataset revision, solver, mesh',
+              all(k in inp for k in ('design_revision', 'current_a', 'rotor_angle_deg', 'materials', 'solver', 'mesh'))
+              and 'bh_dataset_revision' in inp['materials'] and inp['current_a'] == round(fa['current_a'], 9))
+        rows = [r for r in _mi.objectTables['FieldResultSet'].values()]
+        check('both runs are FieldResultSet rows sharing a display name (%d rows)' % len(rows),
+              len({_r['name'] for _r in rows}) == 4 and len({_r['display_name'] for _r in rows}) == 2)
+        check('consumers resolve the default study by identity, not display name',
+              srm_field_result_name(_mi, 'axf-srm-6s4r-lam05-mild', 'aligned') == a1['name'])
+        again = srm_field_study(_mi, 'axf-srm-6s4r-lam05-mild', out_dir=_td)
+        check('re-running identical inputs reuses the same pair (no new files, no overwrite)',
+              again['ok'] and next(x for x in again['results'] if x['position'] == 'aligned')['vtu'] == a1['vtu']
+              and FRS._sha256(a1['vtu']) == sha1)
+
     # 2m. arc mrg (mrg-3h / 3s): hysteresis per grade, silicon-steel grades, anneal; unknown terms make BOUNDS
     from materialsScience.engines.steel_losses import hysteresis_w, ANNEAL_FACTOR
     h1 = hysteresis_w('M400-50A', 100.0, [(1.0, 1e-5)])

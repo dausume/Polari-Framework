@@ -63,7 +63,9 @@ def results_dir():
 
 
 class FieldResultSet(treeObject):
-    """One field result: a VTU file + its manifest (module docstring). Identified by `name`."""
+    """One field result: a VTU file + its manifest (module docstring). Identified by `name`, which is unique per run
+    when the producer states its inputs: '<display_name>--<run_id>' (run_id = hash of the input record). Two runs
+    with the same display name and different inputs never share files."""
 
     @treeObjectInit
     def __init__(
@@ -88,9 +90,15 @@ class FieldResultSet(treeObject):
         sha256: str = '',
         notes: str = '',
         provenance_id: str = '',
+        display_name: str = '',              # what a person calls it; NOT unique (review 2026-12-15 item 3)
+        run_id: str = '',                    # hash of the full input record; part of `name`
+        inputs_json: str = '{}',             # the full input record (design revision, current, angle, materials...)
         manager=None,
     ):
         self.name = name
+        self.display_name = display_name
+        self.run_id = run_id
+        self.inputs_json = inputs_json
         self.model_ref = model_ref
         self.run_ref = run_ref
         self.step = step
@@ -294,16 +302,36 @@ def _sha256(path):
     return h.hexdigest()
 
 
+def run_identity(inputs):
+    """16-hex hash of a producer's full input record (canonical JSON: sorted keys, floats as repr). Everything that
+    changes the result belongs in it: design revision, current, rotor angle, material dataset revision, solver and
+    mesh settings."""
+    return hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(',', ':'), default=repr).encode()
+                          ).hexdigest()[:16]
+
+
+def identify(manifest):
+    """Give a manifest that states `inputs` its unique identity in place: run_id, display_name (the producer's name),
+    name = '<display_name>--<run_id>'. A manifest without inputs keeps its name (legacy producers)."""
+    if isinstance(manifest.get('inputs'), dict):
+        rid = run_identity(manifest['inputs'])
+        disp = manifest.get('display_name') or manifest['name']
+        manifest.update(run_id=rid, display_name=disp, name='%s--%s' % (disp, rid))
+    return manifest
+
+
 def write_field_result(out_dir, manifest, points, cells, arrays):
     """Validate, then write <name>.vtu (meshio) and <name>.json (manifest + sha256 + file names).
-    -> {'ok', 'vtu', 'manifest_path', 'sha256', 'manifest', 'row'} or {'ok': False, 'error', 'problems'}.
+    -> {'ok', 'vtu', 'manifest_path', 'sha256', 'manifest', 'row'[, 'reused']} or {'ok': False, 'error', 'problems'}.
+    A manifest with `inputs` is named by its run identity (identify()). An existing pair is NEVER overwritten: the
+    same bytes are reused, different bytes under the same name are refused and the earlier pair is left as it was.
     `arrays` holds every declared field, band and (with regions) region_id; association decides point vs cell data."""
     import numpy as np
     try:
         import meshio
     except ImportError as e:
         return {'ok': False, 'error': 'meshio is not installed here (%s); add meshio to the backend' % e}
-    manifest = dict(manifest)
+    manifest = identify(dict(manifest))
     manifest['format'] = FORMAT
     problems = validate_manifest(manifest) + validate_mesh(manifest, points, cells, arrays)
     if problems:
@@ -320,12 +348,28 @@ def write_field_result(out_dir, manifest, points, cells, arrays):
     os.makedirs(out_dir, exist_ok=True)
     name = manifest['name']
     vtu = os.path.join(out_dir, name + '.vtu')
-    meshio.write(vtu, meshio.Mesh(np.asarray(points, dtype=float), [('triangle', np.asarray(cells, dtype=np.int64))],
-                                  point_data=point_data, cell_data=cell_data), binary=True, compression=None)
-    manifest['file'] = os.path.basename(vtu)
-    manifest['sha256'] = _sha256(vtu)
-    manifest['meshio_version'] = meshio.__version__
     mpath = os.path.join(out_dir, name + '.json')
+    tmp = os.path.join(out_dir, '.%s.%d.tmp.vtu' % (name, os.getpid()))
+    meshio.write(tmp, meshio.Mesh(np.asarray(points, dtype=float), [('triangle', np.asarray(cells, dtype=np.int64))],
+                                  point_data=point_data, cell_data=cell_data), binary=True, compression=None)
+    sha = _sha256(tmp)
+    if os.path.exists(vtu) or os.path.exists(mpath):
+        os.remove(tmp)
+        try:
+            with open(mpath) as fh:
+                old = json.load(fh)
+        except (OSError, ValueError):
+            old = {}
+        if old.get('sha256') == sha and _sha256(vtu) == sha and old.get('run_id') == manifest.get('run_id'):
+            return {'ok': True, 'vtu': vtu, 'manifest_path': mpath, 'sha256': sha, 'manifest': old,
+                    'row': row_kwargs(old, vtu, mpath), 'reused': True}
+        return {'ok': False, 'problems': ['name-collision'],
+                'error': 'field result refused: %s already holds a different result under this name; the earlier '
+                         'pair is kept unchanged (state the run inputs so each run gets its own identity)' % name}
+    os.replace(tmp, vtu)
+    manifest['file'] = os.path.basename(vtu)
+    manifest['sha256'] = sha
+    manifest['meshio_version'] = meshio.__version__
     with open(mpath, 'w') as fh:
         json.dump(manifest, fh, indent=1, sort_keys=True)
     return {'ok': True, 'vtu': vtu, 'manifest_path': mpath, 'sha256': manifest['sha256'], 'manifest': manifest,
@@ -347,7 +391,9 @@ def row_kwargs(manifest, vtu, mpath):
             'solver_json': json.dumps(manifest['solver']),
             'accountability_json': json.dumps(manifest['accountability']),
             'file_ref': vtu, 'manifest_ref': mpath, 'sha256': manifest['sha256'],
-            'notes': manifest.get('notes', '')}
+            'notes': manifest.get('notes', ''), 'display_name': manifest.get('display_name') or manifest['name'],
+            'run_id': manifest.get('run_id', ''), 'inputs_json': json.dumps(manifest.get('inputs') or {},
+                                                                              sort_keys=True)}
 
 
 def read_field_result(manifest_path):

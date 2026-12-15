@@ -87,6 +87,26 @@ def run(tmp):
         k in w['manifest'] for k in ('format', 'sha256', 'file', 'meshio_version')))
     w2 = fr.write_field_result(os.path.join(tmp, 'again'), m, p, t, arr)
     check('same input -> same bytes (sha256 is reproducible)', w2['ok'] and w2['sha256'] == w['sha256'])
+    # review 2026-12-15 item 3: a different result under an existing name is refused; the earlier pair stays
+    _before = (fr._sha256(w['vtu']), open(w['manifest_path']).read())
+    arr_b = {k: v.copy() for k, v in arr.items()}
+    arr_b['T_K'] = arr_b['T_K'] + 1.0
+    w3 = fr.write_field_result(tmp, m, p, t, arr_b)
+    check('a different result under the same name is refused, not overwritten',
+          not w3['ok'] and 'name-collision' in w3.get('problems', []))
+    check('and the earlier pair is unchanged and still reads',
+          (fr._sha256(w['vtu']), open(w['manifest_path']).read()) == _before
+          and fr.read_field_result(w['manifest_path'])['ok'])
+    w4 = fr.write_field_result(tmp, m, p, t, arr)
+    check('the same result again is reused, not rewritten', w4['ok'] and w4.get('reused'))
+    mi = dict(m, inputs={'current_a': 1.0})
+    mj = dict(m, inputs={'current_a': 2.0})
+    wi = fr.write_field_result(tmp, mi, p, t, arr)
+    wj = fr.write_field_result(tmp, mj, p, t, arr_b)
+    check('stated inputs give each run its own name under one display name',
+          wi['ok'] and wj['ok'] and wi['manifest']['name'] != wj['manifest']['name']
+          and wi['manifest']['display_name'] == wj['manifest']['display_name'] == m['name']
+          and fr.FieldResultSet(**wi['row']).run_id == wi['manifest']['run_id'])
     row = fr.FieldResultSet(**w['row'])
     check('FieldResultSet row constructs from the write', row.name == 'minimal' and row.sha256 == w['sha256']
           and row.sample_kind == 'static' and row.file_ref.endswith('minimal.vtu'))

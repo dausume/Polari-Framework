@@ -24,7 +24,7 @@ class MotorFieldRender(treeObject):
                  still_file='', colourbar_file='',
                  triangles=0, bytes=0,
                  budget_json='{}', labels_json='[]', renderer='', provenance_id='', notes='', manager=None):
-        #: '<field result>-<layer>' e.g. 'axf-srm-6s4r-lam05-mild-field-aligned-B_mag'.
+        #: '<field result>-<layer>' e.g. 'axf-srm-6s4r-lam05-mild-field-aligned--<run id>-B_mag'.
         self.name = name
         self.display_name = display_name
         #: MotorDesignDefinition the field was solved for.
