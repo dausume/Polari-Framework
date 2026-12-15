@@ -548,6 +548,42 @@ def main():
             os.environ['POLARI_FIELD_RESULTS_DIR'] = old_dir
         _sh.rmtree(tmp, ignore_errors=True)
 
+    # 2p. arc mfv (mfv-12): SRM spin-up in time + the video schedule (synthetic linear-inductance card: no FEM)
+    import math as _m
+    import numpy as _np2
+    from motors.custom import axf_srm_transient as TR
+    from motors.custom import axf_spinup_video as SPV
+    cur_ = [0.0, 0.5, 1.0, 1.5]
+    card_ = dict(rotor_segments=4, stator_teeth=6, phases=3, phase_resistance_ohm_hot=2.0, bus_v=24.0,
+                 rotor_inertia_g_cm2=500.0, valid_speed_max_rps=80.0, rated_current_a=1.5,
+                 curve=[dict(speed_rps=0.0, eddy_loss_w_est=0.0, hysteresis_loss_w=0.0),
+                        dict(speed_rps=80.0, eddy_loss_w_est=1.0, hysteresis_loss_w=0.5)],
+                 checks=dict(currents_a=cur_, psi_aligned_wb=[0.015 * x for x in cur_],
+                             psi_unaligned_wb=[0.003 * x for x in cur_],
+                             waveform=dict(points=[dict(speed_rps=0.0, on_deg=-34.0, off_deg=-4.0, i_ref_a=1.5),
+                                                   dict(speed_rps=70.0, on_deg=-34.0, off_deg=-10.0, i_ref_a=1.0)])))
+    S_ = TR.setup(card_, _m.radians(32), _m.radians(36))
+    sm_, ser_ = TR.run(S_, t_end_s=0.4, gear_ratio=4, gear_eff=0.9, load_torque_out_nm=0.01)
+    check('spin-up: phases fire A, C, B (rotor against the 6/4 stator order): %s' % sm_['firing_order'],
+          sm_['firing_order'][:6] in ('ACBACB', 'CBACBA', 'BACBAC'))
+    check('spin-up conserves energy (balance %.5f) and accelerates (%.1f rev/s at %.2f s)' % (
+        sm_['energy_balance'], sm_['final_speed_rps'], sm_['t_end_s']),
+          abs(sm_['energy_balance']) < 2e-3 and sm_['final_speed_rps'] > 1.0)
+    check('phase current never exceeds the continuous-safe cap (peak %.3f A)' % sm_['peak_current_a'],
+          sm_['peak_current_a'] <= 1.5 + 1e-6)
+    check('the gearbox load reaches the rotor reflected: %.5f N m = 0.01 / (4 x 0.9)' % ser_['torque_load_nm'][-1],
+          abs(ser_['torque_load_nm'][-1] - 0.01 / 3.6) < 1e-9)
+    try:
+        TR.run(S_, speed_cmd_rps=95.0, t_end_s=0.01)
+        bad_ = False
+    except ValueError:
+        bad_ = True
+    check('a speed command past the card\'s valid edge is refused', bad_)
+    fr_, shown_, nst_ = SPV.frame_schedule(ser_, 3, 4, frames_per_stroke=8, max_frames=160, full_start=6,
+                                           full_end=3)
+    check('video schedule: %d of %d strokes shown, 8 frames each, the start in full, skips marked' % (
+        len(shown_), nst_), len(fr_) == 8 * len(shown_) <= 160 and shown_[:6] == list(range(6)) and
+          (nst_ <= 20 or any(f['skipped'] > 0 for f in fr_)))
     # 3. refusals
     bad_m = _mgr([_variant('axf-v1909-n50-2ph', magnets_per_rotor=9)])
     check('odd magnet count refused', 'error' in AX.pm_card(bad_m, 'axf-test-variant'))

@@ -320,6 +320,27 @@ _ANALYSES += (
      'Recorded field video, RENDER (arc mfv, mfv-9): re-plans the same configuration, requires its feasible '
      'assessment, renders every segment as a batched Blender job (verified, retried, reused) and joins the H.264 '
      'video; a RenderRecordingJob row holds the manifest.'),
+    ('motors-axf-srm-transient', 'motors.custom.axf_srm_transient:axf_srm_transient',
+     {'design': 'axial-flux SRM MotorDesignDefinition',
+      'speed_cmd_rps': "speed command (rev/s); default the card's waveform top speed, never past its valid edge",
+      'gear_ratio': 'motor turns per output turn (default 1)', 'gear_eff': 'gearbox efficiency 0..1 (default 1)',
+      'load_torque_out_nm': 'constant load torque at the output (N m)',
+      'load_viscous_out': 'viscous drag at the output (N m per rad/s)',
+      'load_inertia_out': 'inertia at the output (kg m^2)', 'friction_nm': 'bearing friction at the rotor (N m)',
+      't_end_s': 'time limit (s, default 4)', 'write': "'yes' writes the series + MotorTransientRun row"},
+     'SRM spin-up in time (arc mfv, mfv-12): the card\'s flux model per phase, angle-switched asymmetric half '
+     'bridge with average current regulation, speed PI capped at the continuous-safe current for the speed, the '
+     'gearbox abstracted as reflected load torque and inertia; runs from standstill until the speed settles. '
+     'Writes the time series and a MotorTransientRun row. A model: gaps listed on the row.'),
+    ('motors-axf-spinup-video', 'motors.custom.axf_spinup_video:axf_spinup_video',
+     {'run': 'MotorTransientRun name', 'preset': 'preview | standard | final | max',
+      'frames_per_stroke': 'frames per 30 deg stroke shown (default 8)',
+      'max_frames': 'frame budget (default 1800): start + end strokes in full, the run-up sampled in time',
+      'render': "'yes' renders when the assessment is feasible", 'max_hours': 'time allowance',
+      'blender': 'Blender program override'},
+     'Spin-up video of a MotorTransientRun (arc mfv, mfv-12b): rotor at the simulated angle, coils glowing with their '
+     'phase current, current-direction chevrons, live speed / phase-current / torque panel; planned, benchmarked and '
+     'assessed before rendering, batched like the field videos.'),
     ('motors-axf-variant-sweep', 'motors.custom.axf_variants:axf_variant_sweep',
      {'design': 'base axial-flux MotorDesignDefinition (default axf-srm-6s4r-lam05-mild)',
       'axes': 'comma list of variant axes to sweep (potting, former, cooling, steel, sheet; default all for the '

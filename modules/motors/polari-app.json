@@ -60,7 +60,8 @@
       "objects/motor_variant/MotorVariantAxis",
       "objects/motor_variant/MotorVariantRun",
       "objects/motor_variant/_shared",
-      "objects/motor_field/MotorFieldRender"
+      "objects/motor_field/MotorFieldRender",
+      "objects/motor_transient/MotorTransientRun"
     ],
     "basis": [
       "clock_scene_basis",
@@ -145,7 +146,9 @@
       "custom/axf_field_render",
       "custom/blender/axf_field_scene_bpy",
       "custom/axf_field_video",
-      "custom/blender/axf_field_video_bpy"
+      "custom/blender/axf_field_video_bpy",
+      "custom/axf_srm_transient",
+      "custom/axf_spinup_video"
     ]
   },
   "classes": [
@@ -167,7 +170,8 @@
     "PrinterAxisRequirement",
     "MotorVariantAxis",
     "MotorVariantRun",
-    "MotorFieldRender"
+    "MotorFieldRender",
+    "MotorTransientRun"
   ],
   "imports": [
     [
