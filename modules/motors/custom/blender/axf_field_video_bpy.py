@@ -143,7 +143,8 @@ def main():
     # ---- 3-D frames
     S.clear()
     scene = bpy.context.scene
-    machine_view = shot['layer'] in ('materials', 'labelled') or shot.get('electric_3d')
+    spin = shot['layer'] == 'spinup'
+    machine_view = shot['layer'] in ('materials', 'labelled', 'spinup') or shot.get('electric_3d')
     R = S.sc['ring']['r_outer_m']
 
     def build(window_c):
@@ -152,7 +153,7 @@ def main():
         S.WINDOW_C = math.atan2(math.sin(window_c), math.cos(window_c))   # (-pi, pi]: what the cut code expects
         if machine_view:
             S.machine_objects(explode=shot.get('explode_m', 0.0),
-                              electric=shot['layer'] if shot.get('electric_3d') else None)
+                              electric=shot['layer'] if shot.get('electric_3d') else None, chevrons_all=spin)
         else:
             S.part_objects('window')
             if shot['layer'] == 'arrows_B':
@@ -235,6 +236,23 @@ def main():
         for o in [o for o in bpy.data.objects if o not in before]:
             o['lab'] = 1
 
+    def spin_state(stt):
+        """spin-up frame (mfv-12b): rotor to the simulated angle; each coil glows with its phase current; the
+        current-direction chevrons show while the phase conducts"""
+        th = stt['theta_rad'] + shot.get('theta_scene_offset', 0.0)
+        ig = max(shot.get('i_glow_a', 1.0), 1e-9)
+        for o in bpy.context.scene.objects:
+            k = o.get('part_kind')
+            if k == 'rotor':
+                o.rotation_euler = (0.0, 0.0, th)
+            elif k == 'coil' and o.get('phase'):
+                i = stt.get('i_%s_a' % o['phase'], 0.0)
+                b = o.active_material.node_tree.nodes.get('Principled BSDF')
+                b.inputs['Emission'].default_value = (1.0, 0.30, 0.02, 1.0)
+                b.inputs['Emission Strength'].default_value = 0.9 * i / ig      # glows, the wire still reads
+            elif k == 'coil-field' and o.get('phase'):
+                o.hide_render = stt.get('i_%s_a' % o['phase'], 0.0) < 0.02 * ig
+
     rig, path = shot['rig'], shot['path']
     focus = S.WINDOW_C
     follows = shot.get('cut_follows_camera', False)
@@ -261,6 +279,7 @@ def main():
         el = math.radians(rig['el0_deg'] + ei * rig['el_step_deg'])
         cd = bpy.data.cameras.new('rig')
         cd.lens = lens
+        cd.shift_x = rig.get('shift_x', 0.0)              # frames the motor off-centre (room for a panel)
         co = bpy.data.objects.new('rig-az%d-el%d' % (ai, ei), cd)
         scene.collection.objects.link(co)
         co.location = (d * math.cos(el) * math.cos(az), d * math.cos(el) * math.sin(az), d * math.sin(el))
@@ -284,6 +303,8 @@ def main():
             labels(cam)
             active = node
         track.append(list(node))
+        if spin:
+            spin_state(shot['states'][f])
         scene.render.filepath = str(frame_dir / ('f_%05d.png' % i))
         bpy.ops.render.render(write_still=True)
     render3d = time.time() - t0
@@ -305,6 +326,16 @@ def main():
         ov = seqs.new_image('overlay', str(work / job['overlay']), 2, 1, fit_method='ORIGINAL')
         ov.frame_final_duration = n
         ov.blend_type = 'ALPHA_OVER'
+    if job.get('panels'):
+        # the live panel (one image per frame), lower right
+        pn = job['panels']
+        ps = seqs.new_image('panel', str(work / pn[0]), 3, 1, fit_method='ORIGINAL')
+        for nm in pn[1:]:
+            ps.elements.append(nm)
+        pw, ph = shot.get('panel_size', [W // 3, H // 3])
+        ps.transform.offset_x = (W - pw) / 2 - W * 0.01
+        ps.transform.offset_y = -(H - ph) / 2 + H * 0.06
+        ps.blend_type = 'ALPHA_OVER'
     enc = job['encode']
     ed.render.image_settings.file_format = 'FFMPEG'
     ff = ed.render.ffmpeg

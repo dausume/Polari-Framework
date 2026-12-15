@@ -423,8 +423,8 @@ def coil_object(tooth, z0, z1, upper, explode=0.0, colour_by=None, chevrons=Fals
             CV += [w(tip, zc), w(b1, zc + 0.7 * l), w((bx, by), zc), w(b1, zc - 0.7 * l)]
             CF += [(k0, k0 + 1, k0 + 2), (k0, k0 + 2, k0 + 3)]
         objs.append(mesh_obj('field-chevrons-' + nm, CV, CF, colours=[(0.02, 0.02, 0.02)] * len(CV),
-                             extras=dict(part_kind='coil-field', meaning='direction of the current and of E along '
-                                                                         'the wire')))
+                             extras=dict(part_kind='coil-field', phase=tooth['phase'],
+                                         meaning='direction of the current and of E along the wire')))
     # phase tag: a small coloured block on the outer end turn, top
     rt = ro + d1 + 0.0012
     tz = (z1 if upper else z0) + dz
@@ -438,7 +438,7 @@ def coil_object(tooth, z0, z1, upper, explode=0.0, colour_by=None, chevrons=Fals
     return objs + [tag], anchor
 
 
-def machine_objects(explode=0.0, electric=None):
+def machine_objects(explode=0.0, electric=None, chevrons_all=False):
     """the machine as built (mfv-10 materials view): stator and rotor steel from the solved section (full radius),
     the design's coils on every tooth of both stators; explode > 0 opens the stators axially by that much.
     -> (objects, anchors {key: (xyz, text)})"""
@@ -478,7 +478,8 @@ def machine_objects(explode=0.0, electric=None):
                     fn, chev = (lambda l, t_: _cmap('PuOr_r', 0.85)), True
                 elif electric == 'p_cu':
                     fn = lambda l, t_: _cmap('inferno', 0.8)
-            o2, anc = coil_object(tooth, zz['z0'], zz['z1'], upper, explode, colour_by=fn, chevrons=chev)
+            o2, anc = coil_object(tooth, zz['z0'], zz['z1'], upper, explode, colour_by=fn,
+                                  chevrons=chev or chevrons_all)
             objs += o2
             anchors['coil-%s-%s-%d' % (tooth['phase'], 'upper' if upper else 'lower', tooth['index'])] = anc
     return objs, anchors

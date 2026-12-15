@@ -688,6 +688,7 @@ FEATURE_IMPORT_BLOCKS = (
             'MotorVariantAxis', 'MotorVariantRun',
             # arc mfv (mfv-8): rendered field view assets
             'MotorFieldRender',
+            'MotorTransientRun',
         )),
         ('motors.motor_shapes_seed', (
             'SEED_LAVET_PART_SHAPES', 'SEED_LAVET_SIM_SPACES',
