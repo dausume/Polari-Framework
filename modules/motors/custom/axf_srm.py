@@ -95,6 +95,25 @@ def arc_rules(beta_s_deg, beta_r_deg, phases, rotor_poles):
                  holds=beta_s_deg + beta_r_deg <= pitch)]
 
 
+def phase_layout(ns, m, phase=0):
+    """THE winding layout every path reads (review 2026-12-15 item 2): the teeth of one phase and their polarity,
+    on ONE stator. Phase k owns teeth j = k, k + m, k + 2m ...; polarity alternates along them so flux returns
+    through the back discs. Both stators carry the same layout, so a phase has 2 x len(layout) coils."""
+    return [(j, 1 if (j // m) % 2 == 0 else -1) for j in range(ns) if j % m == phase]
+
+
+def topology_support(ns, nr, m):
+    """None when the 2-D section can represent this tooth / pole count, else why not. The section solves phase A
+    at its aligned and unaligned positions, so every phase-A tooth must face a rotor pole at the same time."""
+    if ns % (2 * m):
+        return '%d stator teeth do not give each of %d phases an opposite-polarity pair' % (ns, m)
+    if (nr * m) % ns:
+        return ('%d/%d with %d phases: the phase-A teeth (every %g deg) are not a whole number of rotor pole '
+                'pitches (%g deg) apart, so they do not align together; the 2-D section cannot represent it' % (
+                    ns, nr, m, 360.0 * m / ns, 360.0 / nr))
+    return None
+
+
 def geometry(P):
     ns, nr, m = int(P['stator_teeth']), int(P['rotor_segments']), int(P['phases'])
     ri, ro = float(P['tooth_ri_mm']) * MM, float(P['tooth_ro_mm']) * MM
@@ -144,12 +163,18 @@ def _section(g, aligned, iron):
     coils = []
     cw, ch, c0 = g['cw'], g['ch'], g['clear']
     for (ylo, yhi) in ((yt_lo, yt_lo + ch), (yu1 - ch, yu1)):
-        # A+ tooth in the middle: left side +1, right side -1
-        coils.append(dict(x0=xc0 - ws / 2 - c0 - cw, x1=xc0 - ws / 2 - c0, y0=ylo, y1=yhi, sign=1.0))
-        coils.append(dict(x0=xc0 + ws / 2 + c0, x1=xc0 + ws / 2 + c0 + cw, y0=ylo, y1=yhi, sign=-1.0))
-        # A- tooth split across the two ends (opposite sense): its right side at the left end, left side at the right
-        coils.append(dict(x0=ws / 2 + c0, x1=ws / 2 + c0 + cw, y0=ylo, y1=yhi, sign=1.0))
-        coils.append(dict(x0=L - ws / 2 - c0 - cw, x1=L - ws / 2 - c0, y0=ylo, y1=yhi, sign=-1.0))
+        # every phase-A tooth of the shared layout (A+ at the centre); a tooth's left coil side carries +polarity,
+        # its right side -polarity. The tooth half a turn away sits on the section ends: its right side at the left
+        # end, its left side at the right end.
+        for j, pol in phase_layout(ns, g['m']):
+            xo = ((j / ns + 0.5) % 1.0 - 0.5) * L                  # offset from the centre, in [-L/2, L/2)
+            if abs(abs(xo) - L / 2) < 1e-12 * L:
+                coils.append(dict(x0=ws / 2 + c0, x1=ws / 2 + c0 + cw, y0=ylo, y1=yhi, sign=-pol))
+                coils.append(dict(x0=L - ws / 2 - c0 - cw, x1=L - ws / 2 - c0, y0=ylo, y1=yhi, sign=float(pol)))
+            else:
+                xc = xc0 + xo
+                coils.append(dict(x0=xc - ws / 2 - c0 - cw, x1=xc - ws / 2 - c0, y0=ylo, y1=yhi, sign=float(pol)))
+                coils.append(dict(x0=xc + ws / 2 + c0, x1=xc + ws / 2 + c0 + cw, y0=ylo, y1=yhi, sign=-float(pol)))
     return dict(width=L, height=H, depth=g['depth'], regions=regs, coils=coils, names=names)
 
 
@@ -198,9 +223,10 @@ def _machine(g, wind, current_a, aligned):
     ns, nr, m = int(g['ns']), int(g['nr']), int(g['m'])
     pitch = 2 * math.pi / ns
     teeth = []
+    pols = {j: pol for k in range(m) for j, pol in phase_layout(ns, m, k)}
     for j in range(ns):
         ph = 'ABCDEFGH'[j % m]
-        pol = 1 if (j // m) % 2 == 0 else -1
+        pol = pols[j]
         teeth.append(dict(index=j, theta_c=(math.pi + j * pitch) % (2 * math.pi), phase=ph, polarity=pol,
                           energised=ph == 'A', current_a=current_a if ph == 'A' else 0.0))
     off = 0.0 if aligned else math.pi / nr
@@ -366,8 +392,9 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         return dict(error='design params missing %s (not an axf-5 SRM design?)' % miss)
     g = geometry(P)
     m, ns, nr = g['m'], g['ns'], g['nr']
-    if ns % (2 * m):
-        return dict(error='%d stator teeth do not give each of %d phases an opposite-polarity pair' % (ns, m))
+    why = topology_support(ns, nr, m)
+    if why:
+        return dict(error=why)
     rules = arc_rules(math.degrees(g['bs']), math.degrees(g['br']), m, nr)
     gaps = list(GAPS_ALWAYS)
     if not all(r_['holds'] for r_ in rules):
@@ -391,16 +418,24 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     # winding
     from motors.custom.motor_winding import ALPHA_CU, AWG_DIAMETER_MM, ENAMEL_BUILD_MM, RHO_CU_20C
     dw = float(P['wire_d_mm']) * MM if P.get('wire_d_mm') else AWG_DIAMETER_MM[int(P.get('wire_awg', 24))] * MM
-    Dw = dw + float(P.get('enamel_build_mm', ENAMEL_BUILD_MM)) * MM
+    # enamel OD: measured when the design states it, else bare + grade build
+    Dw = float(P['enamel_od_mm']) * MM if P.get('enamel_od_mm') else \
+        dw + float(P.get('enamel_build_mm', ENAMEL_BUILD_MM)) * MM
     window = g['cw'] * g['ch']
     fill = float(P.get('fill', 0.5))
     N = int(P['coil_turns']) if P.get('coil_turns') else math.floor(eq('eq-axf-coil-turns', manager, f=fill,
                                                                          W=window, D=Dw))
     if N < 1:
         return dict(error='no turns fit the %.2f mm^2 coil window' % (window / MM / MM))
+    # DOES THE COPPER FIT the actual coil window (review item 2: stated turns were never checked)
+    from motors.custom.motor_winding import winding_fit
+    wfit = winding_fit(N, Dw, window, what='%d turns of %.3f mm enamel OD in the %.2f mm^2 coil window' % (
+        N, Dw / MM, window / MM / MM))
+    if not wfit['buildable']:
+        return dict(error='winding does not fit: %s' % wfit['note'], winding_fit=wfit)
     ws_rm = g['bs'] * g['rm']
     mlt = 2 * (ws_rm + g['depth']) + math.pi * g['cw']
-    coils_per_phase = 2 * (ns // m)                        # both stators
+    coils_per_phase = 2 * len(phase_layout(ns, m))         # both stators; the FEM section draws the same coils
     t_amb = float(D.get('t_ambient_c', P.get('t_ambient_c', 25.0)))
     t_max = float(P.get('t_winding_max_c', 50.0))
     Acu = math.pi * dw * dw / 4
@@ -437,7 +472,7 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         winding = dict(turns=N, wire_d_m=dw, wire_D_m=Dw, layers=n_l, turns_per_layer=int(math.ceil(N / n_l)),
                        coils_per_phase=coils_per_phase, mlt_m=mlt, rho_20c_ohm_m=RHO_CU_20C, alpha_cu=ALPHA_CU,
                        t_max_c=t_max, r_phase_20c_ohm=R20, r_phase_hot_ohm=Rhot,
-                       copper_fill=N * Acu / window)
+                       copper_fill=N * Acu / window, fit=wfit['fit'], wound_fill=wfit['fill'])
         sname = {'frohlich-iron': 'low-carbon (mild) steel', 'frohlich-fe-pure': 'pure iron',
                  'frohlich-fesi-1': '1 % Si steel', 'frohlich-fesi-3': '3 % Si steel',
                  'frohlich-fesi-6.5': '6.5 % Si steel'}.get(str(P.get('steel_bh')), str(P.get('steel_bh') or 'steel'))
@@ -448,9 +483,14 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         return dict(rated_current_a=Irated, turns=N, iron=iron, geometry=g, winding=winding, materials=materials,
                     bus_v=_num(bus_v) or float(D.get('bus_v', 24.0)))
 
-    # field: psi(i) aligned and unaligned; the section has the whole phase (4 coils of N turns in series)
+    # field: psi(i) aligned and unaligned; the section has the whole phase (coils_per_phase coils of N turns in
+    # series, from phase_layout: 4 for 6/4, 8 for 12/8)
     # a variant sweep (mrg-3v) solves every thermal variant of one magnetic design on ONE current grid up to
     # fem_current_max_a, so the cached solves are shared; the card's own values are interpolated at its Irated
+    n_sec = sum(1 for c in _section(g, True, iron)['coils'] if c['sign'] > 0)   # one go side per coil
+    if n_sec != coils_per_phase:
+        return dict(error='winding accounting mismatch: resistance counts %d coils per phase, the field section '
+                          'draws %d' % (coils_per_phase, n_sec))
     i_fem = max(Irated, _num(P.get('fem_current_max_a')) or 0.0)
     fr = [0.2, 0.4, 0.6, 0.8, 1.0] if i_fem <= Irated else [0.05, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0]
     cur = [0.0] + [f * i_fem for f in fr]
@@ -612,7 +652,7 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                   back_disc_mean_b_t=bdisc, peak_b_t=info['aligned']['peak_b'],
                   stroke_angle_deg=round(math.degrees(e), 4), coil_side_mm=[round(g['cw'] / MM, 3),
                                                                             round(g['ch'] / MM, 3)],
-                  fill=round(N * math.pi * Dw * Dw / 4 / window, 3), steel_curve=bh,
+                  fill=round(N * math.pi * Dw * Dw / 4 / window, 3), winding_fit=wfit['fit'], steel_curve=bh,
                   holds_unpowered=False, shorted_winding_braking=False, thermal=thermal,
                   curve_model=cm if cm == 'waveform' else 'flat-top (stroke-mean co-energy at constant current)',
                   waveform=None if wave is None else dict(

@@ -151,6 +151,53 @@ def _wire_cost_usd_per_kg(manager):
     return best[0], {'citation': best[1], 'isEstimate': best[2]}
 
 
+def _fit_class(fill, window_stated, what):
+    """the fill classification, shared (review 2026-12-15 item 2: the
+    axial-flux SRM card reuses it with its own window and enamel OD)"""
+    if fill > 1.0 and not window_stated:
+        # OUR assumption, not their geometry: report it as
+        # unjudgeable and ask, rather than pronouncing a design
+        # impossible on the strength of a stand-in number.
+        fit = 'window-unknown'
+        fit_note = (f'{what} would need '
+                    f'{fill:.2f}x the ASSUMED window — but that '
+                    f'window is our crude stand-in, not this '
+                    f'design\'s bobbin, so this says nothing about '
+                    f'the design. State bobbin_window_mm2 and ask '
+                    f'again.')
+    elif fill > 1.0:
+        fit = 'IMPOSSIBLE'
+        fit_note = (f'{what} need '
+                    f'{fill:.2f}x the window area — the copper does '
+                    f'not fit the hole')
+    elif fill > FILL_MACHINE_ONLY:
+        fit = 'machine-wound-only'
+        fit_note = (f'fill {fill:.2f} exceeds {FILL_MACHINE_ONLY} — '
+                    f'only orthocyclic machine winding reaches this; '
+                    f'not hand-windable')
+    elif fill > FILL_HAND_WINDABLE:
+        fit = 'tight-hand-wind'
+        fit_note = (f'fill {fill:.2f} is above the comfortable '
+                    f'hand-wound {FILL_HAND_WINDABLE} — doable with '
+                    f'care and a neat former')
+    else:
+        fit = 'hand-windable'
+        fit_note = f'fill {fill:.2f} — comfortable to hand-wind'
+
+    return fit, fit_note
+
+
+def winding_fit(turns, wound_d_m, window_m2, what=None):
+    """DOES THE COPPER FIT? turns x wound (enamel OD) circle area vs a
+    STATED window. -> dict(fill, fit, note, buildable)."""
+    fill = turns * math.pi * wound_d_m * wound_d_m / 4.0 / window_m2 \
+        if window_m2 > 0 else float('inf')
+    fit, note = _fit_class(fill, True, what or f'{turns:.0f} turns of '
+                           f'{wound_d_m * 1e3:.3f} mm enamel OD')
+    return {'fill': fill, 'fit': fit, 'note': note,
+            'buildable': fit != 'IMPOSSIBLE'}
+
+
 def winding_report(manager, design_name, awg=None, temp_c=20.0,
                    supply_voltage_v=None, enamel_mm=None):
     """Can this design's coil actually be wound and driven?
@@ -248,35 +295,8 @@ def winding_report(manager, design_name, awg=None, temp_c=20.0,
     power = amps * amps * resistance
     mass_kg = length_m * wire['kgPerM']
 
-    if fill > 1.0 and not window_stated:
-        # OUR assumption, not their geometry: report it as
-        # unjudgeable and ask, rather than pronouncing a design
-        # impossible on the strength of a stand-in number.
-        fit = 'window-unknown'
-        fit_note = (f'{turns:.0f} turns of {gauge} AWG would need '
-                    f'{fill:.2f}x the ASSUMED window — but that '
-                    f'window is our crude stand-in, not this '
-                    f'design\'s bobbin, so this says nothing about '
-                    f'the design. State bobbin_window_mm2 and ask '
-                    f'again.')
-    elif fill > 1.0:
-        fit = 'IMPOSSIBLE'
-        fit_note = (f'{turns:.0f} turns of {gauge} AWG need '
-                    f'{fill:.2f}x the window area — the copper does '
-                    f'not fit the hole')
-    elif fill > FILL_MACHINE_ONLY:
-        fit = 'machine-wound-only'
-        fit_note = (f'fill {fill:.2f} exceeds {FILL_MACHINE_ONLY} — '
-                    f'only orthocyclic machine winding reaches this; '
-                    f'not hand-windable')
-    elif fill > FILL_HAND_WINDABLE:
-        fit = 'tight-hand-wind'
-        fit_note = (f'fill {fill:.2f} is above the comfortable '
-                    f'hand-wound {FILL_HAND_WINDABLE} — doable with '
-                    f'care and a neat former')
-    else:
-        fit = 'hand-windable'
-        fit_note = f'fill {fill:.2f} — comfortable to hand-wind'
+    fit, fit_note = _fit_class(fill, window_stated,
+                               f'{turns:.0f} turns of {gauge} AWG')
 
     supply = supply_voltage_v
     supply_source = 'caller-supplied'

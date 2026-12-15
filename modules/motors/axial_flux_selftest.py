@@ -180,6 +180,43 @@ def main():
     bad = SR.srm_card(m2, 'axf-test-variant')
     check('a 28 deg tooth (below the 30 deg stroke) is refused: no starting torque', 'arc rules fail' in
           bad.get('error', ''))
+    # review 2026-12-15 item 2: ONE winding layout for resistance and the field section; fit checked
+    P64 = json.loads(next(r for r in SEED_AXF_DESIGNS if r['name'] == 'axf-srm-6s4r-steel')['params_json'])
+    g64 = SR.geometry(P64)
+    sec64 = SR._section(g64, True, dict(bh='frohlich-iron'))['coils']
+    L_, ws_, c0_, cw_ = g64['L'], g64['bs'] * g64['rm'], g64['clear'], g64['cw']
+    old64 = []
+    for c in sec64[:1] + sec64[4:5]:
+        ylo, yhi, xc_ = c['y0'], c['y1'], L_ / 2
+        old64 += [(xc_ - ws_ / 2 - c0_ - cw_, ylo, 1.0), (xc_ + ws_ / 2 + c0_, ylo, -1.0),
+                  (ws_ / 2 + c0_, ylo, 1.0), (L_ - ws_ / 2 - c0_ - cw_, ylo, -1.0)]
+    check('6/4 field section unchanged: the same 8 coil sides (4 coils, both stators) as before the shared layout',
+          sorted((round(c['x0'], 12), round(c['y0'], 12), c['sign']) for c in sec64)
+          == sorted((round(a, 12), round(b, 12), c_) for a, b, c_ in old64))
+    check('6/4: resistance and field section both count %d coils per phase' % sr['coils_per_phase'],
+          sr['coils_per_phase'] == 4 == sum(1 for c in sec64 if c['sign'] > 0))
+    m128 = _mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', stator_teeth=12, rotor_segments=8,
+                                             tooth_arc_deg=16.0, segment_arc_deg=18.0)])
+    r128 = SR.srm_card(m128, 'axf-test-variant', rating_only=True)
+    g128 = SR.geometry(json.loads(m128.objectTables['MotorDesignDefinition']['axf-test-variant'].params_json))
+    sec128 = SR._section(g128, True, dict(bh='frohlich-iron'))['coils']
+    check('12/8: resistance and field section both count 8 coils per phase (were 8 vs 4) %s' % r128.get('error', ''),
+          'error' not in r128 and r128['winding']['coils_per_phase'] == 8
+          and sum(1 for c in sec128 if c['sign'] > 0) == 8 and abs(sum(c['sign'] for c in sec128)) < 1e-12)
+    check('12/8: the tooth half a turn away is A+ (layout + - + -), not the 6/4 end tooth\'s A-',
+          SR.phase_layout(12, 3) == [(0, 1), (3, -1), (6, 1), (9, -1)]
+          and next(c for c in sec128 if c['x0'] < g128['bs'] * g128['rm'])['sign'] == -1.0)
+    m65 = _mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', rotor_segments=5)])
+    r65 = SR.srm_card(m65, 'axf-test-variant')
+    check('an unsupported tooth / pole count (6/5) is refused before any field solve: %s' % r65.get('error', '')[:60],
+          'do not align together' in r65.get('error', ''))
+    mbig = _mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', coil_turns=100000)])
+    rbig = SR.srm_card(mbig, 'axf-test-variant', rating_only=True)
+    check('100,000 stated turns are refused: they do not fit the coil window (%s)' % rbig.get('error', '')[:70],
+          'does not fit' in rbig.get('error', '') and rbig['winding_fit']['fit'] == 'IMPOSSIBLE')
+    check('the seeded 6/4 winding fits its window at the enamel OD (%s, fill %.2f)' % (
+        sr['checks'].get('winding_fit'), sr['checks']['fill']), sr['checks'].get('winding_fit') in (
+        'hand-windable', 'tight-hand-wind'))
     from motors.custom import axf_tests as AT0
     res = AT0.axf_test_plan(m, design='axf-srm-6s4r-steel')
     slugs = [n for n, _a in res['planned']]
