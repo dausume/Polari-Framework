@@ -301,6 +301,25 @@ _ANALYSES += (
      'positions with A_z (flux lines), B and |B|, H, mu_r (saturation), J_z and named regions (back discs, teeth, '
      'rotor segments, coil, air), on the unrolled-ring frame a renderer wraps round the motor (labelled: 2-D '
      'section at the mean radius).'),
+    ('motors-axf-field-render', 'motors.custom.axf_field_render:axf_field_render',
+     {'design': 'axial-flux SRM MotorDesignDefinition',
+      'position': "'aligned' (default) or 'unaligned'",
+      'blender': 'Blender program (default: the device tool lookup; needs 3.2+)',
+      'stills': "'yes' also renders a still per layer"},
+     'Motor field views rendered (arc mfv, mfv-8): the field result wrapped on the motor as a cutaway at the solved '
+     'mean radius, one glb per layer (|B|, B axial, B circumferential, |H|, mu_r, J, regions, flux lines, B arrows, '
+     'parts) for a Polari three.js page under the browser budget, plus Blender stills and colour bars; one '
+     'MotorFieldRender row per asset and a FieldViewGroup.'),
+    ('motors-axf-field-video-plan', 'motors.custom.axf_field_video:axf_field_video_plan',
+     dict({'design': 'axial-flux SRM MotorDesignDefinition', 'position': "'aligned' (default) or 'unaligned'", 'preset': 'preview | standard | final | max (Workbench 540p .. Cycles 4K; textures 0.08 .. 0.02 mm)', 'layers': 'comma list of layers (default B_mag,B_axial,B_circ,mu_r,J_z,arrows_B)', 'seconds_per_layer': 'seconds of orbit per layer (default 6)', 'width': 'override', 'height': 'override', 'fps': 'override', 'engine': 'override: BLENDER_WORKBENCH | BLENDER_EEVEE | CYCLES', 'samples': 'override', 'texel_mm': 'override: texture texel size (finer = sharper, heavier)', 'orbit_deg': 'camera orbit sweep', 'max_hours': 'time allowance: longer estimates are not-recommended', 'blender': 'Blender program override', 'mode': "'orbit' (fixed-camera video, default) or 'view-grid' (navigable playback: full rings per elevation)", 'az_step_deg': 'view-grid azimuth step, divides 360 (default 5)', 'elevations_deg': 'view-grid ring elevations, comma list (default 10,30,55)'}, benchmark="'yes' renders 30 representative frames at these settings and assesses (default)"),
+     'Recorded field video, PLAN + VIABILITY only (arc mfv, mfv-9): the chosen quality (preset or overrides) -> '
+     'shots and batched segment jobs, a 30-frame benchmark on this device at exactly those settings, and the '
+     'assessment (estimated hours with serial / ideal-parallel bounds and calibration, disk, RAM workers, status) '
+     'in the existing RenderBenchmark / RenderAssessment rows. Renders nothing else.'),
+    ('motors-axf-field-video-render', 'motors.custom.axf_field_video:axf_field_video_render', {'design': 'axial-flux SRM MotorDesignDefinition', 'position': "'aligned' (default) or 'unaligned'", 'preset': 'preview | standard | final | max (Workbench 540p .. Cycles 4K; textures 0.08 .. 0.02 mm)', 'layers': 'comma list of layers (default B_mag,B_axial,B_circ,mu_r,J_z,arrows_B)', 'seconds_per_layer': 'seconds of orbit per layer (default 6)', 'width': 'override', 'height': 'override', 'fps': 'override', 'engine': 'override: BLENDER_WORKBENCH | BLENDER_EEVEE | CYCLES', 'samples': 'override', 'texel_mm': 'override: texture texel size (finer = sharper, heavier)', 'orbit_deg': 'camera orbit sweep', 'max_hours': 'time allowance: longer estimates are not-recommended', 'blender': 'Blender program override', 'mode': "'orbit' (fixed-camera video, default) or 'view-grid' (navigable playback: full rings per elevation)", 'az_step_deg': 'view-grid azimuth step, divides 360 (default 5)', 'elevations_deg': 'view-grid ring elevations, comma list (default 10,30,55)'},
+     'Recorded field video, RENDER (arc mfv, mfv-9): re-plans the same configuration, requires its feasible '
+     'assessment, renders every segment as a batched Blender job (verified, retried, reused) and joins the H.264 '
+     'video; a RenderRecordingJob row holds the manifest.'),
     ('motors-axf-variant-sweep', 'motors.custom.axf_variants:axf_variant_sweep',
      {'design': 'base axial-flux MotorDesignDefinition (default axf-srm-6s4r-lam05-mild)',
       'axes': 'comma list of variant axes to sweep (potting, former, cooling, steel, sheet; default all for the '

@@ -74,8 +74,12 @@ class Executor:
 class LocalExecutor(Executor):
     """Each job runs as its own Blender process in its own work dir ('host' dir); results are moved into the store."""
 
-    def __init__(self, store, workers=2, blender=None, threads=2, host_dir=None, timeout_s=3600, manager=None):
+    def __init__(self, store, workers=2, blender=None, threads=2, host_dir=None, timeout_s=3600, manager=None,
+                 script=None):
         self.store, self.workers, self.threads = Path(store), int(workers), int(threads)
+        # the job script Blender runs (default: the assembly segment job); any script keeping the same contract
+        # (job.json + store + out dir -> segment.mp4 + result.json) can use this executor, e.g. motor field videos
+        self.script = Path(script) if script else JOB_SCRIPT
         self.blender = blender_path(blender, manager=manager)
         self.host_dir = Path(host_dir) if host_dir else self.store / 'work'
         self.timeout_s = timeout_s
@@ -104,7 +108,7 @@ class LocalExecutor(Executor):
         log = (wd / 'blender.log').open('w')
         cmd = ['nice', '-n', '10'] + (['/usr/bin/time', '-v'] if Path('/usr/bin/time').exists() else [])
         cmd += [self.blender, '-b', '--factory-startup', '-noaudio', '-t', str(self.threads), '--python-exit-code', '1',
-                '--python', str(JOB_SCRIPT), '--', str(self.store / 'jobs' / job_id / 'job.json'), str(self.store), str(wd / 'out')]
+                '--python', str(self.script), '--', str(self.store / 'jobs' / job_id / 'job.json'), str(self.store), str(wd / 'out')]
         p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ, TZ='UTC', LC_ALL='C'))
         self.procs[wd] = (p, time.time(), log)
         return wd
