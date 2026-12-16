@@ -15,6 +15,16 @@ ose-1 checks on the REAL seed rows (no fixtures):
      x 4.4482216 N/lbf = 262,022 N = 262.0 kN (26.72 tf at 9.80665 kN/tf). Basis `derived`.
   7. No D3D bed is seeded as build_x / build_y (a bed is not an envelope).
   8. The module imports nothing from mech at import time.
+  ose-4 (every OSE project as rows):
+  9. OpenDesignProject / Spec / File rows use the module's vocabularies; names unique; parents, capability refs and
+     capability tool_refs resolve both ways.
+ 10. All 50 GVCS machines of the chart have a project row with their chart category; stages are the chart's.
+ 11. Every spec has a source URL with the date read and a quote; each number of a value / range spec is printed in
+     its quote; no spec is a knob.
+ 12. Every new (ose-4) limit comes from a capability figure that was achieved or designed, never a target.
+ 13. Files: sha1 is 40 hex, the name is its prefix, store paths are relative (no home or absolute path), project
+     refs resolve, FreeCAD measurements only on FCStd, licences pass (no NC / ND).
+ 14. The Aluminum Extractor project carries the D-ose-3 warning.
 
 Run from polari-framework/:  PYTHONPATH=.:modules python3 -m openmachines.openmachines_selftest
 """
@@ -44,8 +54,8 @@ lim_names = [l['name'] for l in lims]
 # 1. class signatures and vocabularies
 pairs = {n: (cls, rows) for n, cls, rows in S.OPENMACHINES_SEED_PAIRS}
 for cname, (cls, rows) in pairs.items():
-    params = set(inspect.signature(cls.resolve().__init__).parameters) - {'self', 'manager'}
-    bad = [sorted(set(r) - params) for r in rows if set(r) - params]
+    params = set(inspect.signature((cls.resolve() if hasattr(cls, 'resolve') else cls).__init__).parameters) - {'self', 'manager'}
+    bad = [sorted(set(r) - params - {'_converge'}) for r in rows if set(r) - params - {'_converge'}]
     check('1. %s rows use only %s parameters (%d rows)' % (cname, cname, len(rows)), not bad, bad[:3])
 check('1. operation kinds are mech\'s', all(c['operation_kind'] in M.OPERATION_KINDS for c in caps),
       [c['operation_kind'] for c in caps if c['operation_kind'] not in M.OPERATION_KINDS])
@@ -106,6 +116,91 @@ check('6. at 5 MPa it presses ~0.052 m2 (~229 mm square)',
 check('7. no build_x / build_y / build_z seeded (beds are bed_x / bed_y)',
       not [l for l in lims if l['key'].startswith('build_')])
 
+# ---- ose-4 ----------------------------------------------------------------------------------------------------
+import re  # noqa: E402
+from openmachines.objects.open_design import _shared as O  # noqa: E402
+
+P, SP, F = S.SEED_OPEN_PROJECTS, S.SEED_OPEN_SPECS, S.SEED_OPEN_FILES
+pn = {p['name'] for p in P}
+all_caps = caps + S.SEED_OSE4_CAPABILITIES
+all_cap_names = {c['name'] for c in all_caps}
+check('9. project / spec / file names unique', len(pn) == len(P) and len({x['name'] for x in SP}) == len(SP)
+      and len({x['name'] for x in F}) == len(F))
+check('9. project vocabularies (kind, publisher, category, stage)',
+      all(p['kind'] in O.PROJECT_KINDS and p['publisher'] in O.PUBLISHERS and p['gvcs_category'] in O.GVCS_CATEGORIES
+          and p['stage'] in O.GVCS_STAGES for p in P),
+      [p['name'] for p in P if not (p['kind'] in O.PROJECT_KINDS and p['gvcs_category'] in O.GVCS_CATEGORIES
+                                    and p['stage'] in O.GVCS_STAGES)])
+check('9. every parent is a project row', all(not p['parent'] or p['parent'] in pn for p in P),
+      [p['name'] for p in P if p['parent'] and p['parent'] not in pn])
+check('9. every project capability_ref is a seeded capability',
+      all(not p['capability_ref'] or p['capability_ref'] in all_cap_names for p in P),
+      [p['name'] for p in P if p['capability_ref'] and p['capability_ref'] not in all_cap_names])
+tr = [c for c in all_caps if c['tool_ref'].startswith('openmachines.OpenDesignProject:')]
+check('9. every capability tool_ref names a project row (%d linked)' % len(tr),
+      all(c['tool_ref'].split(':', 1)[1] in pn for c in tr))
+gv = [p for p in P if p['gvcs_category']]
+check('10. the 50 GVCS machines have rows (%d)' % len(gv), len(gv) == 50, sorted(_PJ_missing)
+      if (_PJ_missing := S._PJ.get('gvcs_missing')) else '')
+check('10. GVCS rows are machines with a chart stage', all(p['kind'] == 'machine' and p['stage'] for p in gv),
+      [p['name'] for p in gv if not (p['kind'] == 'machine' and p['stage'])])
+check('10. non-GVCS rows carry no chart stage', not [p for p in P if not p['gvcs_category'] and p['stage']])
+for p_ in P:
+    if not (p_['page_url'].startswith(('https://wiki.opensourceecology.org/wiki/',
+                                       'https://github.com/OpenSourceEcology/')) and p_['read_on']):
+        check('10. %s names its page and read date' % p_['name'], False)
+
+
+def _printed(v, q):
+    """v is printed in q: as a decimal, with thousands commas, without the leading zero, or its fractional part as
+    n/2 .. n/64 (the build tool's own rule)."""
+    from fractions import Fraction
+    if not v:
+        return True
+    v = float(v)
+    s_ = '%g' % v
+    alts = {s_, '{:,}'.format(int(v)) if v.is_integer() else '{:,}'.format(v), s_[1:] if s_.startswith('0.') else s_}
+    f_ = Fraction(v % 1).limit_denominator(64)
+    if f_ and abs(float(f_) - v % 1) < 1e-9 and f_.denominator in (2, 4, 8, 16, 32, 64):
+        alts.add('%d/%d' % (f_.numerator, f_.denominator))
+    return any(a in q for a in alts)
+
+
+check('11. every spec: source URL + read date + quote (%d specs)' % len(SP),
+      all(x['source'].startswith('https://') and '(read 20' in x['source'] and x['quote'] for x in SP))
+check('11. spec kinds / bases are the module\'s', all(x['kind'] in O.SPEC_KINDS and x['basis'] in O.SPEC_BASES
+                                                      for x in SP))
+bad_num = [x['name'] for x in SP if x['kind'] != 'text'
+           and not all(_printed(v, x['quote']) for v in (x['value'], x['low'], x['high']))]
+check('11. every number is printed in its quote', not bad_num, bad_num[:5])
+check('11. ranges have low < high', all(x['low'] < x['high'] for x in SP if x['kind'] == 'range'),
+      [x['name'] for x in SP if x['kind'] == 'range' and not x['low'] < x['high']])
+nl = S.SEED_OSE4_LIMITS
+check('12. ose-4 limits: groups / kinds are mech\'s, cited with a quote, never from a target (%d)' % len(nl),
+      all(l['group'] in M.LIMIT_GROUPS and l['kind'] in M.LIMIT_KINDS and l['basis'] == 'cited'
+          and '"' in l['source'] and 'stated as target' not in l['notes'] for l in nl))
+check('12. ose-4 limits name ose-4 capabilities', all(l['capability_ref'] in all_cap_names for l in nl))
+check('12. capability + limit names unique across ose-1 and ose-4',
+      len(all_cap_names) == len(all_caps) and len({l['name'] for l in lims + nl}) == len(lims) + len(nl))
+check('13. file sha1s are 40 hex and the name is their prefix',
+      all(re.fullmatch(r'[0-9a-f]{40}', f_['sha1']) and f_['name'] == 'odf:' + f_['sha1'][:16] for f_ in F))
+check('13. store paths are relative to the store (no absolute or home path)',
+      all(not f_['store_path'].startswith('/') and 'home' not in f_['store_path'].split('/')[0] for f_ in F))
+check('13. file project refs resolve', all(not f_['project_ref'] or f_['project_ref'] in pn
+                                           or f_['project_ref'].startswith('other:') for f_ in F) if P else True,
+      sorted({f_['project_ref'] for f_ in F if f_['project_ref'] and f_['project_ref'] not in pn})[:8])
+check('13. file vocabularies', all(f_['fmt'] in O.FILE_FORMATS and f_['origin'] in O.FILE_ORIGINS
+                                   and f_['assess_state'] in O.ASSESS_STATES for f_ in F))
+check('13. FreeCAD measurements only on FCStd files',
+      all(f_['fmt'] == 'fcstd' or (f_['assess_state'] == '' and f_['top_solids'] == -1) for f_ in F))
+check('13. every file has a licence and none is NC / ND',
+      all(f_['licence'] and not re.search(r'\bN[CD]\b|-NC|-ND', f_['licence']) for f_ in F))
+alxp = [p for p in P if p['name'] == 'ose:aluminum-extractor']
+check('14. the Aluminum Extractor project carries the D-ose-3 warning',
+      alxp and alxp[0]['warning'] == S.ALX_WARNING)
+
+print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
+      % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
                                                              len([l for l in lims if l['basis'] == 'derived'])))
 print('RESULT: %s' % ('ALL PASS' if not FAILS else 'FAIL (%d): %s' % (len(FAILS), FAILS)))
