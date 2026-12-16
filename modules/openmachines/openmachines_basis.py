@@ -22,8 +22,9 @@ from openmachines.objects.open_design.MachinePartUse import MachinePartUse  # no
 from openmachines.objects.open_design.MachineCategory import MachineCategory  # noqa: F401
 from openmachines.objects.open_design.MachineCategoryAssignment import MachineCategoryAssignment  # noqa: F401
 from openmachines.objects.open_design.MachineModuleParameter import MachineModuleParameter  # noqa: F401
+from openmachines.objects.open_design.MachineFootprint import MachineFootprint  # noqa: F401
 
 OPENMACHINES_CLASSES = [OpenDesignProject, OpenDesignSpec, OpenDesignFile, OpenDesignGasRole, MachinePriorityWeights,
                         MachinePriority, MachineModuleGroup, MachineModuleUse,
                         MachineStockSection, MachinePart, MachinePartUse, MachineCategory,
-                        MachineCategoryAssignment, MachineModuleParameter]
+                        MachineCategoryAssignment, MachineModuleParameter, MachineFootprint]
