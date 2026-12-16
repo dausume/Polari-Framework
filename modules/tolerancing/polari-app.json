@@ -3,8 +3,8 @@
  "id": "tolerancing",
  "package": "tolerancing",
  "title": "Polari GD&T",
- "description": "Polari GD&T, metric: toleranced sizes (ISO classes such as H7 / g6, or stated deviations), ISO metric screw threads (6H / 6g), datums, feature control frames for the 14 geometrical characteristics, fits, tolerance stacks from a datum, and what each process can hold; read-only checks for limits, fits, frames, the maximum material bonus, stacks and mech's features, clearance holes (ISO 273) and radial bearing rings (ISO 492), every rule cited to free published standards (IS 919, IS 8000, IS 14962, IS 1821, IS 5692) (arc gdt)",
- "version": "0.3.0",
+ "description": "Polari GD&T, metric: toleranced sizes (ISO classes such as H7 / g6, or stated deviations), ISO metric screw threads (6H / 6g), datums, feature control frames for the 14 geometrical characteristics, fits, tolerance stacks from a datum, and what each process can hold; read-only checks for limits, fits, frames, the maximum material bonus, stacks and mech's features, clearance holes (ISO 273), radial bearing rings (ISO 492, ISO 15), trapezoidal threads (ISO 2903), washers, general tolerances (ISO 2768) and makers' drawings, every rule cited to free published standards (IS 919, IS 8000, IS 14962, IS 1821, IS 5692, IS 5669, IS 7008, IS 5369, IS 2102) (arc gdt)",
+ "version": "0.4.0",
  "kind": "official",
  "wave": 4,
  "repo": "",
@@ -43,18 +43,21 @@
    "objects/tol/TolStack",
    "objects/tol/TolProcessCapability",
    "objects/tol/TolThreadTolerance",
+   "objects/tol/TolGeneralTolerance",
    "objects/tol/_shared"
   ],
   "basis": [
    "tolerancing_basis"
   ],
   "seed": [
-   "tolerancing_seed"
+   "tolerancing_seed",
+   "tolerancing_gdt7_seed"
   ],
   "selftests": [
    "tolerancing_selftest",
    "tolerancing_thread_selftest",
-   "tolerancing_hole_bearing_selftest"
+   "tolerancing_hole_bearing_selftest",
+   "tolerancing_gdt7_selftest"
   ],
   "custom": [
    "custom/iso286_data",
@@ -69,7 +72,16 @@
    "custom/iso273",
    "custom/iso492_data",
    "custom/iso492",
-   "custom/tol_hole_bearing_checks"
+   "custom/bearing_abutment",
+   "custom/tol_hole_bearing_checks",
+   "custom/iso2768_data",
+   "custom/iso2768",
+   "custom/iso15",
+   "custom/iso2903_data",
+   "custom/iso2903",
+   "custom/is5369",
+   "custom/tol_feature_rules",
+   "custom/tol_general_checks"
   ]
  },
  "classes": [
@@ -80,7 +92,8 @@
   "TolFit",
   "TolStack",
   "TolProcessCapability",
-  "TolThreadTolerance"
+  "TolThreadTolerance",
+  "TolGeneralTolerance"
  ],
  "imports": [
   [
@@ -94,6 +107,7 @@
     "TolStack",
     "TolProcessCapability",
     "TolThreadTolerance",
+    "TolGeneralTolerance",
     "TOLERANCING_CLASSES"
    ]
   ],
@@ -111,7 +125,8 @@
  "selftests": [
   "tolerancing_selftest",
    "tolerancing_thread_selftest",
-   "tolerancing_hole_bearing_selftest"
+   "tolerancing_hole_bearing_selftest",
+   "tolerancing_gdt7_selftest"
  ],
  "security": {
   "profile": "web-app",

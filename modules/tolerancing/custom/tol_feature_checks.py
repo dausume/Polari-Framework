@@ -30,7 +30,8 @@ import re
 from polariNoCode.analysis_calls import read_only
 
 from tolerancing.custom import gdt_rules as R
-from tolerancing.custom import iso273, iso492, iso965
+from tolerancing.custom import iso15, iso273, iso492, iso965
+from tolerancing.custom import tol_feature_rules as FR
 from tolerancing.custom.tol_checks import _g, _rows
 from tolerancing.objects.tol._shared import loads
 
@@ -71,9 +72,11 @@ def _is_radial_bearing(family):
 
 
 def _bearing(out, kind, d, variant, dims_cls):
-    stated = loads(_g(variant, 'dims_json'), {}).get('tolerance_class') if variant is not None else None
+    vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
+    stated = vd.get('tolerance_class') if isinstance(vd, dict) else None
     c = stated or 'Normal'
-    r = iso492.inner(d, c) if kind == 'bore' else iso492.outer(d, c)
+    series = iso15.diameter_series(vd.get('id'), vd.get('od')) if isinstance(vd, dict) else ''
+    r = iso492.inner(d, c, series) if kind == 'bore' else iso492.outer(d, c, series)
     if not r['ok']:
         return dict(out, source='', verdict=r['verdict'], why=r['why'])
     lo = r.get('mean_bore_min_mm', r.get('mean_od_min_mm'))
@@ -81,6 +84,8 @@ def _bearing(out, kind, d, variant, dims_cls):
     why = '%s ring of a radial bearing: %s class %s%s' % (
         'inner' if kind == 'bore' else 'outer', r['basis'], c,
         '' if stated else ' (no class stated by the variant: Normal, the widest class, is assumed)')
+    why += ('; ISO 15 diameter series %s (%s) picks V_dp' % (series, iso15.CITE) if series else
+            '; %s x %s is not an ISO 15 boundary pair (IS 5669), so V_dp stays unknown' % (vd.get('id'), vd.get('od')))
     res = dict(out, source='standard', bearing=r, verdict='passes', why=why,
                size=dict(ok=True, nominal_mm=d, max_mm=hi, min_mm=lo, kind='hole' if kind == 'bore' else 'shaft',
                          mms_mm=lo if kind == 'bore' else hi, lms_mm=hi if kind == 'bore' else lo, basis=r['basis']))
@@ -140,21 +145,37 @@ def resolve(manager, f, fams=None):
     if kind in ('bore', 'shaft') and _is_radial_bearing(family) and d is not None:
         return _bearing(out, kind, d, variant, dims.get('tolerance') if isinstance(dims, dict) else None)
     if kind == 'thread':
+        tr = FR.trapezoidal(out, key, role, variant, INTERNAL_ROLES)
+        if tr is not None:
+            return tr
         if not _M_KEY.match(key or ''):
             return dict(out, source='', verdict='refused',
-                        why='%r is not an ISO metric M thread (Tr / Unified threads are other standards)' % key)
+                        why='%r is not an ISO metric thread; Unified inch threads: FED-STD-H28/2B is public but its '
+                            'limits defer to ASME B1.1 (paid), so they are not restated' % key)
         r = iso965.limits(key, role in INTERNAL_ROLES)
         return dict(out, source='standard', thread=r, verdict='passes' if r['ok'] else r['verdict'],
                     why=r.get('why', '') or 'no class stated: %s %s by IS 14962-1 clause 5.2' % (
                         r.get('tolerance_class', ''), 'internal' if role in INTERNAL_ROLES else 'external'))
     if kind not in ('bore', 'shaft'):
         return dict(out, source='', verdict='unknown', why='a %s feature has no size tolerance in this module' % kind)
+    for rule in (FR.tapped_hole(out, kind, dims), FR.washer(out, kind, dims, family)):
+        if rule is not None:
+            return rule
     size_kind = 'hole' if kind == 'bore' else 'shaft'
     cls = dims.get('tolerance') if isinstance(dims, dict) else None
     if cls and d is not None:
         r = R.size_limits(d, cls, kind=size_kind)
         return dict(out, source='dims', size=r, verdict='passes' if r['ok'] else r['verdict'], why=r.get('why', ''))
+    if d is None and isinstance(dims, dict) and dims.get('d1') is not None:
+        d = R.num(dims.get('d1'))
+        out['d_mm'] = d
     m = _BORE_KEY.match(key or '')
+    for rule in (FR.family_class(out, kind, d, family),
+                 FR.general(out, manager, kind, d, FR.general_row(manager, variant, family))):
+        if rule is not None:
+            if m:
+                rule['mates_with'] = '%s %s' % (m.group(1), m.group(2))
+            return rule
     if m:
         drawn = ''
         if d is not None and abs(float(m.group(1)) - d) > 1e-6:
@@ -163,9 +184,6 @@ def resolve(manager, f, fams=None):
                     why='the key %s names the fit it is for (what the mate must match), not this %s\'s own class; '
                         'its own class is not stated%s' % (key, kind, drawn))
     if _M_KEY.match(key or ''):
-        if d is None and isinstance(dims, dict):
-            d = R.num(dims.get('d1'))
-            out['d_mm'] = d
         return _clearance_hole(out, key, d, family)
     return dict(out, source='', verdict='unknown', why='no tolerance class stated (dims, key or a tolerancing row)')
 
@@ -188,7 +206,8 @@ def tol_feature_limits(manager=None, feature='', variant='', limit=None):
     n = int(R.num(limit) or LIMIT)
     return dict(ok=True, rows_from=where, features=len(out), counts=counts, shown=min(n, len(out)), results=out[:n],
                 basis='IS 919-1:1993 tables (sizes); IS 14962-1:2001 tables and clause 5.2 (threads); IS 5692:1988 '
-                      '(bearing rings); IS 1821:1987 (clearance holes)')
+                      '(bearing rings); IS 1821:1987 (clearance holes); IS 7008-4:1999 (Tr threads); IS 5369:1975 '
+                      '(washers); IS 2102-1:1993 and declared process capabilities (general tolerances)')
 
 
 @read_only

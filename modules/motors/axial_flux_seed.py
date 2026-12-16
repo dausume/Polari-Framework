@@ -28,6 +28,83 @@ PROV = 'axf-2'
 PLA_LIMIT = ('PLA body: glass transition 60-65 C (Wikipedia "Polylactic acid", CC BY-SA 4.0) less a 10 K margin; '
              'the winding sits in printed plates')
 
+#: v1909's mechanical parts as its FreeCAD files draw them (gitlab mi_shell/ose_freecad_models, af_motor_v1909_main,
+#: read 2026-12-16: pad lengths and sketch radii from each .fcstd, cylinder radii and extents from the ordered-part
+#: STEP files). Diameters mm. The files are parts only: v1909 has no assembly file, so the ORDER of the parts along
+#: the shaft is not drawn and is not stated here (axial_arrangement 'not drawn').
+V1909_MECHANICAL = {
+    'source': 'Michel Dhoore v1909 FreeCAD parts (casing/, rotor/, stator/, rotor/fan/, ordered_parts/metric/)',
+    'shaft': {'d_mm': 12.0, 'basis': 'the bearing, collar and steel rotor plate bores are all 12 mm', 'length_mm': None,
+              'length_note': 'cut from the 300 mm rod; the length is not derived (positions along the shaft are not '
+                             'drawn)',
+              'tolerance_class': 'h6', 'part_ref': 'rod-12-L300',
+              'decision': 'mech rod-12-L300, 12 h6 (the owner, 2026-12-16)'},
+    'bearings': {'count': 2, 'designation': '6001', 'd_mm': 12.0, 'D_mm': 28.0, 'B_mm': 8.0,
+                 'source': 'ordered_parts/metric/ball_bearing_12x28x8mm.STEP (McMaster 5972K323: R6 / R14, 8 wide)',
+                 'inner_land_d_mm': 18.242, 'outer_ring_id_mm': 21.758, 'sealing': 'open (no shield in the model)',
+                 'model_basis': 'cylinders R9.121 (inner ring land) and R10.879 (outer ring bore) of the same STEP'},
+    'bearing_seat': {'part': 'bearing_plate', 'bore_d_mm': 28.0, 'seat_length_mm': 7.0,
+                     'source': 'bearing_plate.fcstd: plate R42 / R14 x 4 + bearing_rim R14 / R18 x 3 (no shoulder)',
+                     'made_by': 'print',
+                     # design options (knobs): kept side by side, never applied until a design selects one
+                     'selected_option': 'ream-h7',
+                     'default_decision': 'ream-h7 with the shoulder is the default (the owner, 2026-12-16: "make it '
+                                         'default to something so it does not fail"); the compound stays an option',
+                     'options': [
+                         {'key': 'ream-h7', 'label': 'print the bore undersize, ream it to 28 H7',
+                          'tolerance_class': 'H7', 'tool': 'reamer 28 H7',
+                          'axial_stop': 'printed shoulder on each plate\'s inner face, bore Da max 26 less the level '
+                                        'tolerance (25.8 FDM, 25.95 resin; Schaeffler / NTN / NSK 6001 data)',
+                          'axial_stop_note': 'the v1909 bearing plate has no shoulder; an H7 seat is a slip fit and '
+                                             'holds the ring radially only'},
+                         {'key': 'retaining-compound', 'label': 'clearance seat, the bearing bonded with a retaining '
+                                                                'compound',
+                          'compound': 'LOCTITE 638', 'max_bond_gap_mm': 0.25,
+                          'gap_basis': 'LOCTITE 638 TDS: designed for cylindrical fits where bond gaps can approach '
+                                       '0.25 mm (read as the radial bondline)',
+                          'plastics': 'LOCTITE 603 / 638 / 641 TDS: not normally recommended on plastics '
+                                      '(thermoplastics may stress-crack); 638 cures between close-fitting metal '
+                                      'surfaces - confirm by trial on the printed seat',
+                          'sources': {'LOCTITE-638-en_GL.pdf': '97faf38d72c32704eef9602e9d18335317597b8408ab6d2039881a45ce43d13a',
+                                      'LOCTITE-603-en_GL.pdf': '4bca2e52549fb93f221c5826af6c2cd195c4e5e8a862ae71e96cc04db26a5329',
+                                      'LOCTITE-641-en_GL.pdf': '6a9ea4cb8de3b5c4cb39b2f467e4e894cbc56ef59da22b41f591211838d1bbf8'},
+                          'source_url': 'https://datasheets.tdx.henkel.com/'}],
+                     'options_decision': 'both kept as design options (the owner, 2026-12-16)'},
+    'axial_retention': {'kind': 'set-screw-collar', 'collar_bore_mm': 12.0, 'collar_od_mm': 22.0,
+                        'collar_width_mm': 12.0, 'set_screw': 'M6',
+                        'source': 'ordered_parts/metric/shaft_collar_12_mm.STEP (McMaster 57485K69: R6 / R11 x 12, '
+                                  'a R3 set-screw hole)',
+                        'decision': 'set-screw collars kept (the owner, 2026-12-16: more secure than printed spacer '
+                                    'tubes; v1909 itself orders them); four of them',
+                        'count': 4,
+                        'spacer': {'bore_mm': 12.0, 'od_mm': 15.0, 'at': 'between each outboard collar and its bearing',
+                                   'basis': 'OD inside da min 14 .. the tightest da max 15.5 (Schaeffler / NTN / NSK '
+                                            '6001); the 22 mm collar alone reaches the outer ring bore 21.758',
+                                   'decision': 'default (the owner, 2026-12-16)'},
+                        'placement': [{'at': 'outboard of bearing A', 'role': 'locates the shaft on bearing A\'s inner '
+                                                                          'ring'},
+                                      {'at': 'rotor A fan core', 'role': 'holds rotor A; sets gap A'},
+                                      {'at': 'rotor B fan core', 'role': 'holds rotor B; sets gap B'},
+                                      {'at': 'outboard of bearing B', 'role': 'locates the shaft on bearing B\'s inner '
+                                                                          'ring'}]},
+    'rotor_mount': {'kind': 'rotor plate bolted to a fan core around a collar', 'fan_core_length_mm': 12.0,
+                    'screws': 5, 'source': 'fan_core.FCStd: pad 12, five R0.8 holes on R16, a R3.15 collar-screw '
+                                           'access hole; rotor plates: five attach holes on R16'},
+    'rotor': {'od_mm': 70.0, 'bore_d_mm': {'steel': 12.0, 'printed': 12.3},
+              'source': 'rotor_plate_metal: R35 / R6 x 1; rotor_plate_plastic_3mm: R35 / R6.15 x 3'},
+    'stator': {'od_mm': 82.0, 'bore_d_mm': 28.0, 'source': 'stator_plate_front / _back: R41 / R14'},
+    'casing': {'od_mm': 84.0, 'bore_d_mm': 72.0, 'spacer_t_mm': 16.0, 'lip': {'id_mm': 82.0, 'od_mm': 84.0, 't_mm': 5.0},
+               'shims_mm': [1.0, 2.0], 'plate_t_mm': 4.0,
+               'source': 'bearing_plate_spacer: R36 / R42 x 16 + rim R41 / R42 x 5; spacer_thin_1mm / _2mm'},
+    'axial_arrangement': {
+        'order': ['collar (outboard A)', 'bearing A in bearing plate A', 'rotor A on its fan core + collar',
+                  'stator (in the casing spacer lip)', 'rotor B on its fan core + collar',
+                  'bearing B in bearing plate B', 'collar (outboard B)'],
+        'positions': 'not drawn',
+        'basis': 'the order follows from the four-collar placement (the owner, 2026-12-16) and v1909\'s parts; the '
+                 'positions along the shaft are set at assembly'},
+}
+
 SEED_AXF_DESIGNS = [
     {'name': 'axf-v1909-n50-2ph',
      'display_name': 'OSE axial flux v1909 (Michel Dhoore geometry), two-phase, model',
@@ -50,12 +127,14 @@ SEED_AXF_DESIGNS = [
          'casing_parts': [{'od_mm': 84, 'id_mm': 14, 't_mm': 4, 'count': 2},
                           {'od_mm': 84, 'id_mm': 72, 't_mm': 16, 'count': 1}],
          'casing_axial_mm': 8.0,
-         'read_from': {'rotor': 'af_motor_v1909_rotor_plate_metal / _plastic_3mm: R35, bore 6, 10 pockets R7.65 '
+         'read_from': {'rotor': 'af_motor_v1909_rotor_plate_metal / _plastic_3mm: R35, bore R6 (12 mm; the printed '
+                                'plate R6.15), 10 pockets R7.65 '
                                 'at 26', 'magnets': 'ordered_parts magnetic_disc_1_8inch__9_16inch',
                        'stator': 'stator_plate_front / _back: R41, 10 pockets R7.65 at 26, Pad 3.0 / 3.4, front '
                                  'Pad001 6.4, pattern offset 0.314 rad', 'coil_inner': 'R2.15 in stator Sketch001 '
                                                                                         '(read as the coil hole)',
                        'casing': 'bearing_plate R42 x 4, spacer R42/R36 x 16'},
+         'mechanical': V1909_MECHANICAL,
          'assumed': ['gap 1 mm each side (not drawn; Randazzo states ~1 mm)', 'fill 0.5 (hand winding)',
                      'coil inner radius 2.15 mm read from the stator sketch']}),
      'drive_json': json.dumps({'kind': '2-phase-bipolar', 'bus_v': 24.0, 't_ambient_c': 25.0,
@@ -300,6 +379,20 @@ _ANALYSES += (
      'The card as a band per manufacturing level with the air gap from a tolerance stack (tolerancing module): '
      'the parts that set the gap, each held to the level\'s tolerance, worst case and RSS, then holding torque at the '
      'smallest and largest gap. A level with an undetermined tolerance gives no band (arc gdt, gdt-4).'),
+)
+_ANALYSES += (
+    ('motors-axf-assembly-check', 'motors.custom.axf_assembly:axf_assembly_check',
+     {'design': 'an axial-flux MotorDesignDefinition (default: every design)'},
+     'Can the design be put together: its stated mechanical parts (shaft, bearings and seats, set-screw collars, '
+     'rotor mount, casing), the fits between them per manufacturing level (IS 5692 / IS 919-1 via tolerancing), '
+     'radial rooms, and what sets the air gap. A design with no mechanical parts stated is unknown, never assumed '
+     'buildable.'),
+    ('motors-axf-mechanical-suggest', 'motors.custom.axf_mech_suggest:axf_mechanical_suggest',
+     {'design': 'an axial-flux MotorDesignDefinition (default: every design)'},
+     'A suggested mechanical kit for a design that states none: the bearing from the mech catalog that fits inside '
+     'the design\'s free inner radius with v1909\'s 4 mm seat wall (a casing plate hole the design states is taken '
+     'as its seat), the h6 rod of its bore, four set-screw collars and the two bearing-seat options; shown with what '
+     'the assembly check would say if adopted. A knob: never written into the design.'),
 )
 _ANALYSES += (
     ('motors-axf-srm-field-study', 'motors.custom.axf_srm:axf_srm_field_study',

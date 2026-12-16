@@ -5,13 +5,15 @@ Seed rows of the tolerancing module (arc gdt): the free standards every rule is 
 (a plate with a datum face, a datum bore and a dowel pin hole, the pin, their fit, a position frame at MMC and a
 stack - named 'example:' and not a real part; gdt-2 adds an M6 6H/6g screw in a tapped hole), the v1909 axial-flux
 gap stack motors-axf-gap-stack reads (gdt-4), and the read-only analyses with their run-solutions.
-No process capability is seeded: with no measured or cited basis it would be a number from nowhere.
+No process capability is seeded: with no measured or cited basis it would be a number from nowhere. gdt-7 rows
+(standards, maker drawings, maker size rows, the printed-plate general tolerance) live in tolerancing_gdt7_seed.
 """
 import json
 
 from polariNoCode import graph_builder as gb
 
 from tolerancing.objects.tol._shared import PROV
+from tolerancing.tolerancing_gdt7_seed import SEED_GDT7_SOURCES, SEED_GENERAL, SEED_MAKER_SIZES
 
 
 def _j(x):
@@ -124,9 +126,11 @@ SEED_STACKS = [
                'stays open (motors-axf-gap-stack checks each gap).'),
 ]
 
+SEED_SOURCES = SEED_SOURCES + SEED_GDT7_SOURCES
+SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS, 'TolSizeTolerance': SEED_SIZES,
           'TolFeatureControl': SEED_FRAMES, 'TolFit': SEED_FITS, 'TolStack': SEED_STACKS, 'TolProcessCapability': [],
-          'TolThreadTolerance': SEED_THREADS}
+          'TolThreadTolerance': SEED_THREADS, 'TolGeneralTolerance': SEED_GENERAL}
 
 _A = (
     ('gdt-limits', 'tol_limits', {'nominal_mm': 'nominal size in mm', 'tolerance_class': "ISO class, e.g. 'H7', 'g6'"},
@@ -180,6 +184,22 @@ _A = (
     ('gdt-hole-bearing-crosscheck', 'tol_hole_bearing_checks:tol_hole_bearing_crosscheck', {},
      "mech's ISO 273 table against the standard, class 6 inside Normal, mech's bearing rings that carry an ISO 286 "
      'class, and mech\'s clearance holes drawn below the fine series.'),
+    # gdt-7: what the standards alone left open
+    ('gdt-general-tolerance', 'tol_general_checks:tol_general_tolerance',
+     {'designation': "ISO 2768 class, e.g. 'm', 'mK'", 'nominal_mm': 'a size', 'kind': 'linear / broken-edge / '
+      'angular / straightness / flatness / perpendicularity / symmetry / runout', 'length_mm': 'for angles and form'},
+     'General tolerances (IS 2102-1 / -2 = ISO 2768-1 / -2) for a dimension without its own tolerance.'),
+    ('gdt-trapezoid-limits', 'tol_general_checks:tol_trapezoid_limits',
+     {'designation': "e.g. 'Tr8x2', 'Tr8x8(P2)-7e'", 'kind': 'internal / external', 'starts': 'number of starts',
+      'engagement_mm': 'length of engagement'},
+     'ISO metric trapezoidal thread limits (IS 7008-4 = ISO 2903); no class = the recommended 7H / 7e.'),
+    ('gdt-washer-limits', 'tol_general_checks:tol_washer_limits',
+     {'d1': 'hole (mm)', 'd2': 'outside (mm)', 'h': 'thickness (mm)'},
+     'Plain washer limits, IS 5369 precision grade.'),
+    ('gdt-bearing-series', 'tol_general_checks:tol_bearing_series', {'d': 'bore (mm)', 'D': 'outside (mm)'},
+     'The ISO 15 diameter series of a radial bearing (IS 5669), which picks its V_dp.'),
+    ('gdt-constraint-coverage', 'tol_general_checks:tol_constraint_coverage', {},
+     "Over mech's features: how many are constrained, by what, and every reason the rest are not."),
 )
 SEED_GDT_ANALYSES = [dict(name=n, domain='tolerancing',
                           callable_ref='tolerancing.custom.' + (fn if ':' in fn else 'tol_checks:' + fn),
