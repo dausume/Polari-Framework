@@ -147,15 +147,19 @@ Dustin ruled D-gas-1 on 2026-12-16 (suite GAS_HANDLING_PLAN):
   - `process_hint`: the econ physics it belongs to (gasification, water-electrolysis, pressure-swing-adsorption,
     ...);
   - the exact quote, and a composition only when that quote states it. No typical compositions.
-- 203 streams on 79 projects. Built by ose-tools `merge_gas.py`, which checks every quote against the saved page.
+- 204 streams on 80 projects. Built by ose-tools `merge_gas.py`, which checks every quote against the saved page.
   `gas_curation.json` drops 8 streams, each with its reason:
   - streams of commercial units a page quotes (the Mainspring linear generator, an ozonator);
   - gas streams only inferred from the word "gasifier";
   - the goals-only fluidized-bed reactor.
 - **Capabilities.** A machine whose page gives no other making process gets one from a product stream it puts out,
-  built or designed (process = the physics hint). Today that is 5 machines: the gasifier burner, acetylene
-  generator, agricultural CO2 generator, hydrogen filling station, and the nickel-iron battery (it electrolyses
-  water). econ's RefinementImplementation rows name these `ose-<slug>` capabilities, as in ose-3.
+  built or designed (process = the physics hint).
+  - From a gas stream: the acetylene generator, agricultural CO2 generator and hydrogen filling station.
+  - The gasifier burner and the biodigester were kept out as "a refinement route, not a part-making capability".
+    D-gas-1 makes producing a gas a capability, so both now carry one. The old reasons are kept under
+    `superseded` in ose-tools `curation.json`.
+  - The nickel-iron battery states hydrogen from water, but the GVCS chart places it at Planning, so it gets none.
+  - econ's RefinementImplementation rows name these `ose-<slug>` capabilities, as in ose-3.
 - **What never counts:**
   - emissions: flue gas, water vapour, the CO a stove burns down;
   - goals;
