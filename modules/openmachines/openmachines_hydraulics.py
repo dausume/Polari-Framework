@@ -25,14 +25,8 @@ SRC_CEB = _P + 'CEB_Press/Research_Development/Hydraulic_Design'
 SRC_HOSE = _P + 'Hydraulic_Hose_Sizing'
 SRC_PC1710 = _P + 'Power_Cube_v17.10'
 
-# ---- units: every factor derives from the exact international definitions (1959 yard and pound agreement; the
-# standard acceleration of gravity, CGPM 1901; the US gallon = 231 in^3; mechanical hp = 550 ft·lbf/s). ----------
-UNITS_SOURCE = ('NIST SP 811 (2008) Appendix B: 1 in = 0.0254 m, 1 lb = 0.45359237 kg (exact), g_n = 9.80665 m/s^2 '
-                '(exact), 1 gal (US) = 231 in^3 (exact), 1 hp = 550 ft·lbf/s')
-_IN = 0.0254                       # m
-_LBF = 0.45359237 * 9.80665        # N
-_PSI = _LBF / _IN ** 2             # Pa
-_HP = 550 * 12 * _IN * _LBF        # W
+# ---- units: the exact definitions live in openmachines_units (shared with the spec table's metric values) --------
+from openmachines.openmachines_units import IN as _IN, LBF as _LBF, PSI as _PSI, HP as _HP, SOURCE as UNITS_SOURCE  # noqa: E402,E501
 #: imperial unit -> (metric unit, factor): metric value = imperial value * factor
 TO_METRIC = {
     'in': ('mm', _IN * 1e3), 'in^2': ('mm^2', (_IN * 1e3) ** 2), 'in^3/rev': ('cm^3/rev', (_IN * 1e2) ** 3),
