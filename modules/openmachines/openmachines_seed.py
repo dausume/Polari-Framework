@@ -568,6 +568,15 @@ SEED_MACHINE_PRIORITIES = priority_rows(SEED_OPEN_PROJECTS, SEED_OPEN_CAPABILITI
                                         groups_by_project=MODULE_GROUPS_BY_PROJECT)
 
 
+# ---- mcat-1 (Dustin 2026-12-16): the category tree (GVCS category -> machine family) -------------------------------
+from openmachines.openmachines_categories import category_rows  # noqa: E402
+SEED_MACHINE_CATEGORIES, SEED_CATEGORY_ASSIGNMENTS = category_rows(
+    SEED_OPEN_PROJECTS, {k: v['categories'] for k, v in _load('wiki_categories.json').get('pages', {}).items()},
+    _json.loads(SEED_PRIORITY_WEIGHTS[0]['process_tiers_json']),
+    {p['name']: p.get('makes') for p in _PJ.get('projects', []) + EXTRA_PROJECTS},
+    SEED_OPEN_CAPABILITIES + SEED_OSE4_CAPABILITIES)
+
+
 from openmachines.openmachines_items import ose2_seed_pairs  # noqa: E402 - ose-2 rows of engineered_items' classes
 
 
@@ -587,7 +596,9 @@ def openmachines_seed_pairs():
             ('MachineModuleUse', b.MachineModuleUse, SEED_MODULE_USES),
             ('MachineStockSection', b.MachineStockSection, SEED_STOCK_SECTIONS),
             ('MachinePart', b.MachinePart, SEED_MACHINE_PARTS),
-            ('MachinePartUse', b.MachinePartUse, SEED_PART_USES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
+            ('MachinePartUse', b.MachinePartUse, SEED_PART_USES),
+            ('MachineCategory', b.MachineCategory, SEED_MACHINE_CATEGORIES),
+            ('MachineCategoryAssignment', b.MachineCategoryAssignment, SEED_CATEGORY_ASSIGNMENTS)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()
