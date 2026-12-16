@@ -550,11 +550,17 @@ for _c in SEED_OPEN_CAPABILITIES:  # ose-1 capabilities point at their project r
     _c['_converge'] = ('label', 'tool_ref', 'notes')
 
 
+# ---- mpm-2 (arc mpm, D-mpm-2): shared module groups, from quoted page statements ------------------------------------
+from openmachines.openmachines_modules import module_rows  # noqa: E402
+SEED_MODULE_GROUPS, SEED_MODULE_USES, MODULE_GROUPS_BY_PROJECT = module_rows(
+    _load('module_uses.json').get('uses', []), {p['name'] for p in SEED_OPEN_PROJECTS})
+
 # ---- mpm-1 (arc mpm, D-mpm-1): which machines are needed most -----------------------------------------------------
 from openmachines.openmachines_priority import SEED_PRIORITY_WEIGHTS, priority_rows  # noqa: E402
 SEED_MACHINE_PRIORITIES = priority_rows(SEED_OPEN_PROJECTS, SEED_OPEN_CAPABILITIES + SEED_OSE4_CAPABILITIES,
                                         _PJ.get('specs', []), SEED_OPEN_FILES,
-                                        makes={p['name']: p.get('makes') for p in _PJ.get('projects', []) + EXTRA_PROJECTS})
+                                        makes={p['name']: p.get('makes') for p in _PJ.get('projects', []) + EXTRA_PROJECTS},
+                                        groups_by_project=MODULE_GROUPS_BY_PROJECT)
 
 
 from openmachines.openmachines_items import ose2_seed_pairs  # noqa: E402 - ose-2 rows of engineered_items' classes
@@ -571,7 +577,9 @@ def openmachines_seed_pairs():
             ('OpenDesignFile', b.OpenDesignFile, SEED_OPEN_FILES),
             ('OpenDesignGasRole', b.OpenDesignGasRole, SEED_OPEN_GAS_ROLES),
             ('MachinePriorityWeights', b.MachinePriorityWeights, SEED_PRIORITY_WEIGHTS),
-            ('MachinePriority', b.MachinePriority, SEED_MACHINE_PRIORITIES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
+            ('MachinePriority', b.MachinePriority, SEED_MACHINE_PRIORITIES),
+            ('MachineModuleGroup', b.MachineModuleGroup, SEED_MODULE_GROUPS),
+            ('MachineModuleUse', b.MachineModuleUse, SEED_MODULE_USES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()
