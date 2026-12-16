@@ -107,6 +107,15 @@ def run(tmp):
           wi['ok'] and wj['ok'] and wi['manifest']['name'] != wj['manifest']['name']
           and wi['manifest']['display_name'] == wj['manifest']['display_name'] == m['name']
           and fr.FieldResultSet(**wi['row']).run_id == wi['manifest']['run_id'])
+    # task 2026-12-15 (c): both same-name pairs stay on disk, each with its own run id and its own stated inputs
+    _ri, _rj = fr.read_field_result(wi['manifest_path']), fr.read_field_result(wj['manifest_path'])
+    check('same display name: both VTU/JSON pairs exist and read back, distinct run ids, each with its own inputs',
+          wi['ok'] and wj['ok'] and _ri['ok'] and _rj['ok']
+          and all(os.path.exists(x) for x in (wi['vtu'], wi['manifest_path'], wj['vtu'], wj['manifest_path']))
+          and len({wi['vtu'], wj['vtu'], wi['manifest_path'], wj['manifest_path']}) == 4
+          and _ri['manifest']['run_id'] != _rj['manifest']['run_id']
+          and _ri['manifest']['inputs'] == {'current_a': 1.0} and _rj['manifest']['inputs'] == {'current_a': 2.0}
+          and np.array_equal(_ri['arrays']['T_K'], arr['T_K']) and np.array_equal(_rj['arrays']['T_K'], arr_b['T_K']))
     row = fr.FieldResultSet(**w['row'])
     check('FieldResultSet row constructs from the write', row.name == 'minimal' and row.sha256 == w['sha256']
           and row.sample_kind == 'static' and row.file_ref.endswith('minimal.vtu'))

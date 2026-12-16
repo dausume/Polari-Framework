@@ -1516,6 +1516,26 @@ check('item 1: doubling the physical gap at fixed padding and area '
       < 1e-12 and abs((_ga['corePathM'] - _gb['corePathM']) - 1e-4)
       < 1e-15)
 
+# task 2026-12-15 (b), FEM side, checked SEPARATELY from the lumped
+# circuit: the real solve with the air box at 3 / 6 / 9 x padding (refine
+# scaled so the element size at the parts is held). The flux-cut L is
+# padding-converged; the energy L (which counts the far air) still grows
+# with the box, by less each step. Recorded, not hidden: the default
+# pad 3 energy L sits ~8 % under pad 9.
+_c = [solve_inductance(mgrp2, pad_factor=_pf, refine=_rf)
+      for _pf, _rf in ((3.0, 16), (3.0, 32), (6.0, 32), (9.0, 48))]
+_lc = [x.get('inductanceFromFluxCutH') or 0.0 for x in _c]
+_le = [x.get('inductanceH') or 0.0 for x in _c]
+check('(b) FEM convergence: mesh refine 16 -> 32 moves L < 1 %; flux-cut L '
+      'converged in padding (6 -> 9 < 0.1 %); energy L increments shrink',
+      all(x.get('ok') for x in _c)
+      and abs(_le[1] / _le[0] - 1) < 0.01
+      and abs(_lc[3] / _lc[2] - 1) < 1e-3
+      and 0 < (_le[3] - _le[2]) < (_le[2] - _le[1]),
+      extra='energy L %s mH, flux-cut L %s mH' % (
+          ' / '.join('%.4f' % (v * 1e3) for v in _le),
+          ' / '.join('%.4f' % (v * 1e3) for v in _lc)))
+
 pr = pulse_response(mgrp2)
 check('THE mag-22 QUESTION ANSWERED: the coil reaches its current '
       'well inside the 30 ms pulse (tau ~ tens of us), so '
