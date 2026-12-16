@@ -307,6 +307,38 @@ check('16. a capability from a gas stream rests on an achieved / designed stream
 print('gas: %d streams on %d projects; %d capabilities from a gas stream' % (
     len(GR), len({g['project_ref'] for g in GR}), len(_gcap)))
 
+# 17. mpm-1 (arc mpm, D-mpm-1): machine priority
+import json  # noqa: E402
+from openmachines import openmachines_priority as PR  # noqa: E402,F401
+MW, MP = S.SEED_PRIORITY_WEIGHTS, S.SEED_MACHINE_PRIORITIES
+_w = json.loads(MW[0]['weights_json'])
+check('17. one weights row, a decision (D-mpm-1), weights sum to 1',
+      len(MW) == 1 and MW[0]['decision_ref'] == 'D-mpm-1' and abs(sum(_w.values()) - 1) < 1e-9)
+check('17. priority rows use only MachinePriority / Weights parameters',
+      all(set(r) - {'_converge'} <= set(inspect.signature(B.MachinePriority.__init__).parameters) for r in MP)
+      and all(set(r) - {'_converge'} <= set(inspect.signature(B.MachinePriorityWeights.__init__).parameters) for r in MW))
+_want = {p['name'] for p in P if p['publisher'] == 'ose' and p['kind'] in ('machine', 'machine-version')}
+check('17. one priority per OSE machine / version (%d), none for outside designs' % len(MP),
+      {r['project_ref'] for r in MP} == _want and len(MP) == len(_want))
+_bad = []
+for r in MP:
+    c = json.loads(r['components_json'])
+    if abs(sum(_w[k] * c[k]['score'] for k in _w) - r['score']) > 1e-3 or not all(c[k]['why'] for k in _w):
+        _bad.append(r['name'])
+check('17. every score is the weighted sum of its explained components', not _bad, _bad[:3])
+check('17. ranks run 1..n in score order',
+      [r['rank'] for r in MP] == list(range(1, len(MP) + 1))
+      and all(MP[i]['score'] >= MP[i + 1]['score'] for i in range(len(MP) - 1)))
+_tiers = json.loads(MW[0]['process_tiers_json'])
+check('17. a bootstrap score only from a part-making process named in the weights row',
+      all(any(t in json.loads(r['components_json'])['bootstrap']['why'] for t in _tiers)
+          for r in MP if json.loads(r['components_json'])['bootstrap']['score'] > 0))
+_top = [r['project_ref'] for r in MP[:30]]
+check('17. bootstrapping first: torch table, 3D printer, ironworker, drill press, induction furnace in the top 30',
+      all(k in _top for k in ('ose:cnc-torch-table', 'ose:3d-printer', 'ose:ironworker', 'ose:drill-press',
+                              'ose:induction-furnace')), _top[:10])
+print('priority: top 10 %s' % ', '.join('%d %s %.2f' % (r['rank'], r['project_ref'], r['score']) for r in MP[:10]))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),

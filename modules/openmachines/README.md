@@ -167,6 +167,26 @@ Dustin ruled D-gas-1 on 2026-12-16 (suite GAS_HANDLING_PLAN):
 - **On the items:** each item shows its streams as an optional `material / gas-streams` facet (link rule
   `eit-rule:open:gas-streams`).
 
+## Machine priority (arc mpm, mpm-1)
+
+Dustin chose "Bootstrapping" on 2026-12-16 (D-mpm-1): the machines that make the parts of other machines come
+first. Plan: suite `MACHINE_PRIORITY_AND_MODULAR_SHAPES_PLAN.md`.
+
+- `MachinePriorityWeights` (one row, `mpw:bootstrap-first`) is the policy:
+  - component weights: bootstrap 0.5, maturity 0.2, documentation 0.2, shared 0.1;
+  - the tiers of part-making processes: 1 = makes machine parts (cut, drill, punch, weld, print, cast, forge,
+    PCB); 0.5 = makes their feedstock (filament, shredded plastic, extracted aluminium);
+  - the score of each GVCS stage.
+
+  These are knobs; edit the row to re-rank.
+- `MachinePriority`: one row per OSE machine or version (346), with score, rank and each component's inputs and
+  reason.
+  - Bootstrap comes from a capability, or from the page's stated purpose. A welder at GVCS Planning is still for
+    making parts; its maturity is scored separately.
+  - Documentation is stated figures plus CAD files in the store.
+  - Shared stays 0 until module groups exist (mpm-2).
+- Today's top: 3D printer, circuit mill, torch table, drill press, induction furnace, ironworker.
+
 ## Refinement links (ose-3)
 
 econ's materialsScience/refinement_processes_seed names three capabilities:

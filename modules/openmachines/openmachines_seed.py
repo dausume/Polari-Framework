@@ -538,6 +538,8 @@ def _gas_rows():
 
 
 SEED_OPEN_GAS_ROLES = _gas_rows()
+
+
 SEED_OSE4_CAPABILITIES, SEED_OSE4_LIMITS = _new_capabilities(SEED_OPEN_PROJECTS)
 
 _names = {p['name'] for p in SEED_OPEN_PROJECTS}
@@ -546,6 +548,13 @@ for _c in SEED_OPEN_CAPABILITIES:  # ose-1 capabilities point at their project r
     if _pk:
         _c['tool_ref'] = 'openmachines.OpenDesignProject:' + _pk
     _c['_converge'] = ('label', 'tool_ref', 'notes')
+
+
+# ---- mpm-1 (arc mpm, D-mpm-1): which machines are needed most -----------------------------------------------------
+from openmachines.openmachines_priority import SEED_PRIORITY_WEIGHTS, priority_rows  # noqa: E402
+SEED_MACHINE_PRIORITIES = priority_rows(SEED_OPEN_PROJECTS, SEED_OPEN_CAPABILITIES + SEED_OSE4_CAPABILITIES,
+                                        _PJ.get('specs', []), SEED_OPEN_FILES,
+                                        makes={p['name']: p.get('makes') for p in _PJ.get('projects', []) + EXTRA_PROJECTS})
 
 
 from openmachines.openmachines_items import ose2_seed_pairs  # noqa: E402 - ose-2 rows of engineered_items' classes
@@ -560,7 +569,9 @@ def openmachines_seed_pairs():
             ('OpenDesignProject', b.OpenDesignProject, SEED_OPEN_PROJECTS),
             ('OpenDesignSpec', b.OpenDesignSpec, SEED_OPEN_SPECS),
             ('OpenDesignFile', b.OpenDesignFile, SEED_OPEN_FILES),
-            ('OpenDesignGasRole', b.OpenDesignGasRole, SEED_OPEN_GAS_ROLES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
+            ('OpenDesignGasRole', b.OpenDesignGasRole, SEED_OPEN_GAS_ROLES),
+            ('MachinePriorityWeights', b.MachinePriorityWeights, SEED_PRIORITY_WEIGHTS),
+            ('MachinePriority', b.MachinePriority, SEED_MACHINE_PRIORITIES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()
