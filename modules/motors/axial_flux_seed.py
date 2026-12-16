@@ -293,6 +293,15 @@ _ANALYSES += (
      'level whose limit is undetermined gives no band and an unknown regime (arc mrg, mrg-2).'),
 )
 _ANALYSES += (
+    ('motors-axf-gap-stack', 'motors.custom.axf_gap_stack:axf_gap_stack',
+     {'design': 'an axial-flux MotorDesignDefinition (default axf-v1909-n50-2ph)',
+      'stack': 'the TolStack whose closing dimension is both gaps (default axf-v1909-n50-2ph:gap-pair)',
+      'levels': 'comma list of P1-fdm, P1-resin, P2-bladed-fdm (default all)'},
+     'The card as a band per manufacturing level with the air gap from a tolerance stack (tolerancing module): '
+     'the parts that set the gap, each held to the level\'s tolerance, worst case and RSS, then holding torque at the '
+     'smallest and largest gap. A level with an undetermined tolerance gives no band (arc gdt, gdt-4).'),
+)
+_ANALYSES += (
     ('motors-axf-srm-field-study', 'motors.custom.axf_srm:axf_srm_field_study',
      {'design': 'axial-flux SRM MotorDesignDefinition',
       'current_a': 'phase current (default: the card rated current)',

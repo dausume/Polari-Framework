@@ -6,8 +6,9 @@ re-exports them and names the class list.
 """
 from tolerancing.objects.tol._shared import (CHARACTERISTICS, DATUM_KINDS, FEATURE_KINDS, FIT_INTENTS,  # noqa: F401
                                              MATERIAL_MODIFIABLE, MATERIAL_MODIFIERS, STACK_METHODS, VERDICTS,
-                                             ZONE_SHAPES)
+                                             THREAD_KINDS, ZONE_SHAPES)
 from tolerancing.objects.tol.TolSource import TolSource  # noqa: F401
+from tolerancing.objects.tol.TolThreadTolerance import TolThreadTolerance  # noqa: F401
 from tolerancing.objects.tol.TolSizeTolerance import TolSizeTolerance  # noqa: F401
 from tolerancing.objects.tol.TolDatum import TolDatum  # noqa: F401
 from tolerancing.objects.tol.TolFeatureControl import TolFeatureControl  # noqa: F401
@@ -16,4 +17,4 @@ from tolerancing.objects.tol.TolStack import TolStack  # noqa: F401
 from tolerancing.objects.tol.TolProcessCapability import TolProcessCapability  # noqa: F401
 
 TOLERANCING_CLASSES = [TolSource, TolSizeTolerance, TolDatum, TolFeatureControl, TolFit, TolStack,
-                       TolProcessCapability]
+                       TolProcessCapability, TolThreadTolerance]

@@ -3,7 +3,8 @@
 
 Seed rows of the tolerancing module (arc gdt): the free standards every rule is cited to, one small WORKED EXAMPLE
 (a plate with a datum face, a datum bore and a dowel pin hole, the pin, their fit, a position frame at MMC and a
-stack - named 'example:' and not a real part), and the read-only analyses with their run-solutions.
+stack - named 'example:' and not a real part; gdt-2 adds an M6 6H/6g screw in a tapped hole), the v1909 axial-flux
+gap stack motors-axf-gap-stack reads (gdt-4), and the read-only analyses with their run-solutions.
 No process capability is seeded: with no measured or cited basis it would be a number from nowhere.
 """
 import json
@@ -22,10 +23,10 @@ _ACCESS = ('Indian Standard posted for public access by Public.Resource.Org (law
            'never copied into the repository')
 
 
-def _src(key, designation, title, identical, superseded, file, sha, size):
+def _src(key, designation, title, identical, superseded, file, sha, size, fetched='2026-12-15'):
     return dict(name='tolsrc:' + key, display_name=designation, designation=designation, title=title,
                 identical_with=identical, superseded_by=superseded, url=_BIS + file, sha256=sha, bytes=size,
-                fetched='2026-12-15', access_note=_ACCESS, is_prior=True, provenance_id=PROV, notes='')
+                fetched=fetched, access_note=_ACCESS, is_prior=True, provenance_id=PROV, notes='')
 
 
 SEED_SOURCES = [
@@ -45,6 +46,20 @@ SEED_SOURCES = [
          'ce44305e55b08b27760d248498586f5929f5fe9c52638cffc92fae37a5da771a', 1159524),
     _src('is-8000-4-1976', 'IS 8000-4:1976', 'Geometrical tolerancing: practical examples of indications on drawings',
          '', '', 'is.8000.4.1976.pdf', '77fc2837fad821093c87ec17239c7b04addcfa5fbc38ebd6574863f5685d3efb', 1250647),
+    # gdt-2: ISO metric screw threads
+    _src('is-14962-1-2001', 'IS 14962-1:2001', 'ISO general purpose metric screw threads - tolerances, part 1: '
+         'principles and basic data', 'ISO 965-1:1998', '', 'is.14962.1.2001.pdf',
+         'c01fe5ce6ce5a86fe5a48298cb8c0da4e58f0fe38f17ad2eb2c976d0fa12ace0', 2686771, '2026-12-16'),
+    _src('is-14962-2-2001', 'IS 14962-2:2001', 'ISO general purpose metric screw threads - tolerances, part 2: limits '
+         'of sizes for general purpose external and internal screw threads, medium quality', 'ISO 965-2:1998', '',
+         'is.14962.2.2001.pdf', '903505017ce557c03066e872b8f550f2ad6b01d5fc8c9fdaf574c5f955d02bdb', 1233875,
+         '2026-12-16'),
+    _src('is-4218-1-2001', 'IS 4218-1:2001', 'ISO general purpose metric screw threads, part 1: basic profile',
+         'ISO 68-1:1998', '', 'is.4218.1.2001.pdf',
+         'e9be8ba9cfb4e127df8998ab7af1d4c253d09e46324a4863e2a3b22bd2605841', 1098633, '2026-12-16'),
+    _src('is-4218-3-1999', 'IS 4218-3:1999', 'ISO general purpose metric screw threads, part 3: basic dimensions',
+         'ISO 724:1993', '', 'is.4218.3.1999.pdf',
+         '712275baf9d2e73401e92941ee8ab9f32954fa1c647398ec7a437c45d7d63aa0', 1563973, '2026-12-16'),
 ]
 
 _EX = dict(is_prior=True, provenance_id=PROV, notes='worked example, not a real part')
@@ -70,9 +85,17 @@ SEED_FRAMES = [
     dict(name='example:plate-face-flatness', display_name='plate face: flatness 0.02', feature_ref='example:plate-face',
          characteristic='flatness', zone_mm='0.02', zone_shape='width', source_ref='tolsrc:is-8000-1-1985', **_EX),
 ]
+SEED_THREADS = [
+    dict(name='example:clamp-screw', display_name='clamp screw M6 (no class written: 6g)', feature_ref='example:screw',
+         kind='external', designation='M6', source_ref='tolsrc:is-14962-1-2001', **_EX),
+    dict(name='example:plate-tap', display_name='tapped hole M6-6H, 9 mm of thread', feature_ref='example:plate-tap',
+         kind='internal', designation='M6-6H', engagement_mm='9', source_ref='tolsrc:is-14962-1-2001', **_EX),
+]
 SEED_FITS = [
     dict(name='example:pin-fit', display_name='dowel pin in its hole, 8 H7/g6', hole_ref='example:pin-hole',
          shaft_ref='example:pin', intent='clearance', **_EX),
+    dict(name='example:clamp-thread-fit', display_name='clamp screw in the tapped hole, M6 6H/6g',
+         hole_ref='example:plate-tap', shaft_ref='example:clamp-screw', intent='clearance', **_EX),
 ]
 SEED_STACKS = [
     dict(name='example:pin-protrusion', display_name='pin protrusion above the plate face',
@@ -80,10 +103,24 @@ SEED_STACKS = [
          links_json=_j([{'ref': 'pin length 10 +/-0.05', 'sign': 1, 'nominal_mm': 10, 'plus_mm': 0.05, 'minus_mm': 0.05},
                         {'ref': 'plate thickness', 'sign': -1, 'size_ref': 'example:plate-thickness'}]),
          requirement_min_mm='3.8', requirement_max_mm='4.2', **_EX),
+    # gdt-4: a real design's air gap (motors-axf-gap-stack reads it; the level decides the link tolerances)
+    dict(name='axf-v1909-n50-2ph:gap-pair', display_name='v1909 axial flux: both air gaps together',
+         from_datum_ref='', method='worst-case',
+         links_json=_j([{'ref': 'magnet face to magnet face, both rotors', 'sign': 1, 'nominal_mm': 8.4,
+                         'capability_ref': 'process:fdm-print', 'per_level': True},
+                        {'ref': 'stator axial thickness (two printed plates)', 'sign': -1, 'nominal_mm': 6.4,
+                         'capability_ref': 'process:fdm-print', 'per_level': True}]),
+         requirement_min_mm='0', is_prior=True, provenance_id=PROV,
+         notes='MotorDesignDefinition axf-v1909-n50-2ph: stator_axial_mm 6.4 (Michel Dhoore\'s stator Pad001) and '
+               'gap_mm 1.0 each side (the design\'s own assumption, not drawn), so magnet face to magnet face = '
+               '6.4 + 2 x 1.0 = 8.4 mm. What sets that spacing on the shaft is not drawn in v1909: one link stands '
+               'for it, held to the printed process. Closing = the sum of both gaps; the requirement is that it '
+               'stays open (motors-axf-gap-stack checks each gap).'),
 ]
 
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS, 'TolSizeTolerance': SEED_SIZES,
-          'TolFeatureControl': SEED_FRAMES, 'TolFit': SEED_FITS, 'TolStack': SEED_STACKS, 'TolProcessCapability': []}
+          'TolFeatureControl': SEED_FRAMES, 'TolFit': SEED_FITS, 'TolStack': SEED_STACKS, 'TolProcessCapability': [],
+          'TolThreadTolerance': SEED_THREADS}
 
 _A = (
     ('gdt-limits', 'tol_limits', {'nominal_mm': 'nominal size in mm', 'tolerance_class': "ISO class, e.g. 'H7', 'g6'"},
@@ -102,8 +139,28 @@ _A = (
     ('gdt-sources', 'tol_sources', {}, 'The free standards every rule is cited to, with checksums.'),
     ('gdt-formula-crosscheck', 'tol_formula_crosscheck', {},
      'IS 919-1 Annex A formulae against its published tables: how many agree, and where they do not.'),
+    # gdt-2: ISO metric screw threads
+    ('gdt-thread-limits', 'tol_thread_checks:tol_thread_limits',
+     {'designation': "e.g. 'M10x1.25-6g', 'M8' (no class = medium 6H / 6g)", 'kind': 'internal / external',
+      'engagement_mm': 'length of engagement (decides S / N / L)', 'thread': 'or: a TolThreadTolerance name'},
+     'Pitch and crest diameter limits of an ISO metric thread, from the IS 14962-1 (= ISO 965-1) tables.'),
+    ('gdt-thread-fit', 'tol_thread_checks:tol_thread_fit',
+     {'designation': "a fit, e.g. 'M6-6H/6g'", 'internal': 'or: the internal thread', 'external': 'and the external',
+      'engagement_mm': 'length of engagement'},
+     'The flank clearance of a thread fit on the pitch diameter, and whether the fit is one IS 14962-1 prefers.'),
+    ('gdt-thread-crosscheck', 'tol_thread_checks:tol_thread_crosscheck', {},
+     'IS 14962-1 clause 13 formulae and the IS 14962-2 printed limits against the tables: how many agree.'),
+    # gdt-3: mech's features read their tolerances
+    ('gdt-feature-limits', 'tol_feature_checks:tol_feature_limits',
+     {'feature': 'a MechFeature name', 'variant': 'or: every feature of a MechPartVariant', 'limit': 'rows shown'},
+     'The limits of mech\'s thread / bore / shaft features and where each came from (a row, its dims, or the thread '
+     'standard\'s default class); unknown where no class is stated.'),
+    ('gdt-feature-fit', 'tol_feature_checks:tol_feature_fit',
+     {'feature_a': 'a MechFeature name', 'feature_b': 'the mating MechFeature'},
+     'Two mating mech features: their fit (threads on the pitch diameter, bores and shafts by ISO class).'),
 )
-SEED_GDT_ANALYSES = [dict(name=n, domain='tolerancing', callable_ref='tolerancing.custom.tol_checks:' + fn,
+SEED_GDT_ANALYSES = [dict(name=n, domain='tolerancing',
+                          callable_ref='tolerancing.custom.' + (fn if ':' in fn else 'tol_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc gdt', _converge=('callable_ref', 'description', 'params_json'))
                      for n, fn, p, d in _A]

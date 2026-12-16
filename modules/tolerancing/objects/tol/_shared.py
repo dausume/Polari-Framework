@@ -3,7 +3,8 @@
 Polari GD&T: metric only (mm for sizes and zones, micrometres for ISO deviations). Every rule is cited to a FREE
 published standard (TolSource rows): IS 919-1:1993 (identical to ISO 286-1:1988) for sizes and fits, IS 8000-1:1985
 (identical to ISO 1101:1983) for the geometrical characteristics, IS 8000-2:1992 (identical to ISO 2692:1988) for the
-maximum material principle. No paid standard is read or quoted; the numbers are facts restated, never the text.
+maximum material principle; IS 14962-1/-2:2001 (identical to ISO 965-1/-2:1998) for ISO metric screw thread tolerances
+(gdt-2). No paid standard is read or quoted; the numbers are facts restated, never the text.
 A missing tolerance makes a check 'unknown', never 'passes'.
 """
 import json
@@ -18,6 +19,7 @@ ZONE_SHAPES = ('width', 'diameter')
 FIT_INTENTS = ('', 'clearance', 'transition', 'interference')
 STACK_METHODS = ('worst-case', 'rss')
 CAPABILITY_BASES = ('knob', 'measured', 'cited')
+THREAD_KINDS = ('internal', 'external')
 
 #: IS 8000-1:1985 Table 1 (p.4): characteristic -> (group, features, unicode symbol, subclause).
 #: features: 'single' = never a datum; 'single-or-related' = a datum is optional; 'related' = a datum is required.
