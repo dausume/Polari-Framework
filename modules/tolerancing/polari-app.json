@@ -3,8 +3,8 @@
  "id": "tolerancing",
  "package": "tolerancing",
  "title": "Polari GD&T",
- "description": "Polari GD&T, metric: toleranced sizes (ISO classes such as H7 / g6, or stated deviations), ISO metric screw threads (6H / 6g), datums, feature control frames for the 14 geometrical characteristics, fits, tolerance stacks from a datum, and what each process can hold; read-only checks for limits, fits, frames, the maximum material bonus, stacks and mech's features, every rule cited to free published standards (IS 919, IS 8000, IS 14962) (arc gdt)",
- "version": "0.2.0",
+ "description": "Polari GD&T, metric: toleranced sizes (ISO classes such as H7 / g6, or stated deviations), ISO metric screw threads (6H / 6g), datums, feature control frames for the 14 geometrical characteristics, fits, tolerance stacks from a datum, and what each process can hold; read-only checks for limits, fits, frames, the maximum material bonus, stacks and mech's features, clearance holes (ISO 273) and radial bearing rings (ISO 492), every rule cited to free published standards (IS 919, IS 8000, IS 14962, IS 1821, IS 5692) (arc gdt)",
+ "version": "0.3.0",
  "kind": "official",
  "wave": 4,
  "repo": "",
@@ -24,7 +24,8 @@
    "gdt",
    "fits",
    "metric",
-   "threads"
+   "threads",
+   "bearings"
   ]
  },
  "requires": {
@@ -52,7 +53,8 @@
   ],
   "selftests": [
    "tolerancing_selftest",
-   "tolerancing_thread_selftest"
+   "tolerancing_thread_selftest",
+   "tolerancing_hole_bearing_selftest"
   ],
   "custom": [
    "custom/iso286_data",
@@ -62,7 +64,12 @@
    "custom/iso965_data",
    "custom/iso965",
    "custom/tol_thread_checks",
-   "custom/tol_feature_checks"
+   "custom/tol_feature_checks",
+   "custom/iso273_data",
+   "custom/iso273",
+   "custom/iso492_data",
+   "custom/iso492",
+   "custom/tol_hole_bearing_checks"
   ]
  },
  "classes": [
@@ -103,7 +110,8 @@
  "initialData": false,
  "selftests": [
   "tolerancing_selftest",
-   "tolerancing_thread_selftest"
+   "tolerancing_thread_selftest",
+   "tolerancing_hole_bearing_selftest"
  ],
  "security": {
   "profile": "web-app",

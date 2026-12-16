@@ -20,7 +20,8 @@ checks. Built so assemblies, motors and engines can say *how much* a part may va
 
 `gdt-limits`, `gdt-fit-check`, `gdt-frame-check`, `gdt-bonus`, `gdt-stack-check`, `gdt-sources`,
 `gdt-formula-crosscheck`; threads (gdt-2) `gdt-thread-limits`, `gdt-thread-fit`, `gdt-thread-crosscheck`; mech's
-features (gdt-3) `gdt-feature-limits`, `gdt-feature-fit`. A missing tolerance, zone or requirement gives **unknown**,
+features (gdt-3) `gdt-feature-limits`, `gdt-feature-fit`; clearance holes and bearings (gdt-5, gdt-6)
+`gdt-clearance-hole`, `gdt-bearing-limits`, `gdt-bearing-fit`, `gdt-hole-bearing-crosscheck`. A missing tolerance, zone or requirement gives **unknown**,
 never a pass.
 
 - A `TolFit` whose refs name two `TolThreadTolerance` rows is checked on the pitch diameter (the flank clearance).
@@ -34,7 +35,16 @@ never a pass.
 A `MechFeature` key is a compatibility key (what the mate must match), not the feature's own class: mech's motor
 plates key their pilot bore `bore-22H7` and draw it 22.2 mm (a 0.2 mm printed clearance knob). So a feature's limits
 come from a tolerancing row naming it, its own `dims_json` `tolerance`, or, for an ISO metric thread key with no class,
-the standard's 6H / 6g; otherwise unknown, with the reason. Rows: the live `MechFeature` table, else mech's catalog
+the standard's 6H / 6g; otherwise unknown, with the reason.
+
+- The rings of a radial rolling bearing (part family category `bearing`, standard ISO 15) are held to IS 5692
+  (= ISO 492), Normal class unless the variant states one. A bearing bore is not an ISO 286 hole: a 608's mean bore
+  is 7.992 .. 8.000 mm, so on an h6 shaft it is a transition fit, not the clearance an H7 bore would give. mech's
+  bearing bores carry `tolerance: H7` in their dims; that is reported as a conflict and not used.
+- A bore keyed by a screw (`M5x0.8`, a clearance hole) is placed against the IS 1821 (= ISO 273) fine / medium /
+  coarse series and the bolt's room is given at the drawn size; a hole smaller than the largest bolt fails. Its own
+  limits stay unknown (the standard gives H12 / H13 / H14 for information only). A washer's hole is set by its product
+  standard (ISO 7089 / 7093, not in the free set). Rows: the live `MechFeature` table, else mech's catalog
 seed. tolerancing does not require mech; without it the feature checks say unknown.
 
 ## Sources — free only
@@ -47,6 +57,8 @@ seed. tolerancing does not require mech; without it the feature checks say unkno
 | metric thread tolerances, engagement groups, recommended classes | IS 14962-1:2001 | ISO 965-1:1998 |
 | printed limits of the M coarse series (the cross-check) | IS 14962-2:2001 | ISO 965-2:1998 |
 | thread basic profile and basic dimensions | IS 4218-1:2001, IS 4218-3:1999 | ISO 68-1:1998, ISO 724:1993 |
+| clearance holes for bolts and screws (fine / medium / coarse) | IS 1821:1987 | ISO 273:1979 |
+| radial rolling bearing tolerances, Normal and class 6 | IS 5692:1988 | ISO 492-1986 (full conformity) |
 
 The documents are Indian Standards posted for public access by Public.Resource.Org. They are read and cited (the
 `TolSource` rows hold URL and sha256); no text or figure is copied into the repository — only the numbers, restated as
@@ -65,6 +77,12 @@ where the published values were adjusted from them.
   range; positions G H / e f g h. Tr, Unified and pipe threads are refused. Thread tables are used as printed; the
   clause 13 formulae agree with 658 of 763 values (the standard says its rounding was not always followed) and all
   65 printed IS 14962-2 coarse limits agree with what the tables compute.
-- Clearance holes (ISO 273) and rolling bearing ring tolerances (ISO 492) are not in the free set yet.
+- Clearance holes: IS 1821 = ISO 273:1979, M1 .. M150. mech's own 9-row table (M2 .. M12) agrees with it
+  (`gdt-hole-bearing-crosscheck`).
+- Bearings: IS 5692:1988 = ISO 492-1986 (later editions are paid), Normal and class 6, radial bearings with
+  cylindrical bores; classes 5 / 4 / 2, tapered bores, tapered roller and thrust bearings are not restated. V_dp
+  needs the ISO 15 diameter series, which mech does not carry yet; it is given only when the series is.
+- Washers (ISO 7089 / 7093) and ISO 15 boundary dimensions are not in the free set.
 
-Run: `PYTHONPATH=.:modules python3 -m tolerancing.tolerancing_selftest` and `... -m tolerancing.tolerancing_thread_selftest`
+Run: `PYTHONPATH=.:modules python3 -m tolerancing.tolerancing_selftest` , `... -m tolerancing.tolerancing_thread_selftest`
+and `... -m tolerancing.tolerancing_hole_bearing_selftest`

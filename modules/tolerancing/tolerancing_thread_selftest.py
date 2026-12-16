@@ -98,8 +98,8 @@ check('a shaft keyed bore-8H7 stays unknown (the key is its mate, not its class)
       R_['rod:shaft']['verdict'] == 'unknown' and R_['rod:shaft']['mates_with'] == '8 H7')
 check('a pilot bore keyed bore-22H7 but drawn 22.2 is unknown and says the +0.2',
       R_['plate:pilot-bore']['verdict'] == 'unknown' and '+0.2' in R_['plate:pilot-bore']['why'], R_['plate:pilot-bore'])
-check('a clearance hole keyed by its screw has no class here', R_['washer:bore']['verdict'] == 'unknown'
-      and 'clearance hole' in R_['washer:bore']['why'])
+check('a clearance hole keyed by its screw: placed in the ISO 273 series (fine), its own class unknown',
+      R_['washer:bore']['verdict'] == 'unknown' and R_['washer:bore']['clearance_hole']['series'] == 'fine')
 check('a Tr thread is refused', R_['lead:thread']['verdict'] == 'refused')
 check('a TolSizeTolerance row naming the feature wins', R_['pin:shaft']['source'] == 'row'
       and R_['pin:shaft']['verdict'] == 'passes')
