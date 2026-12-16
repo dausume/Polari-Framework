@@ -230,6 +230,14 @@ def reconcile_after_restart(manager) -> Dict:
     whose lease is NOT held is a crashed run — closed as failed with
     its generated objects quarantined, never silently resumed."""
     stale = []
+    broke = None
+    # Dustin 2026-12-15: a lease whose run died with an earlier process (a test boot stopped mid-run) is broken here,
+    # evented (a LeaseBreakEvent row, broken_by 'restart-reconcile'), so the queue does not wait on it forever
+    from simulationLocks.lease import break_lease, restart_stale_holder
+    lease = lease_row(manager)
+    why = restart_stale_holder(lease)
+    if why:
+        broke = break_lease(manager, 'restart-reconcile', why, force=True)
     if lease_row(manager).status != 'held':
         for entry in _entries(manager):
             if entry.state == 'running':
@@ -240,7 +248,7 @@ def reconcile_after_restart(manager) -> Dict:
                                'lease was not held')
                 _persist(manager, entry)
                 stale.append(entry.name)
-    return {'ok': True, 'closedStale': stale,
+    return {'ok': True, 'closedStale': stale, 'staleLeaseBreak': broke,
             'queuedSurvivors': [e.name for e in
                                 waiting_entries(manager)]}
 

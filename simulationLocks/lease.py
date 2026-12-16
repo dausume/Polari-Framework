@@ -20,6 +20,10 @@ from typing import Dict, Optional
 from objectTreeDecorators import treeObject, treeObjectInit
 
 LEASE_NAME = 'mutation-lease'
+#: when this process started, and the runs it granted the lease to: a lease held by a run this process never granted,
+#: whose last heartbeat is older than this process, belonged to a process that is gone (restart_stale_holder)
+PROCESS_STARTED_AT = datetime.now(timezone.utc)
+_GRANTED_HERE = set()
 DEFAULT_TTL_SECONDS = 120       # knob
 
 
@@ -132,6 +136,7 @@ def acquire_lease(manager, run_id: str,
     if ttl_seconds:
         lease.ttl_seconds = int(ttl_seconds)
     lease.status = 'held'
+    _GRANTED_HERE.add(run_id)
     _persist(manager, lease)
     return {'ok': True, 'token': lease.token,
             'ttlSeconds': lease.ttl_seconds}
@@ -182,6 +187,32 @@ def release_lease(manager, run_id: str, token: int) -> Dict:
     lease.holder_run = ''
     _persist(manager, lease)
     return {'ok': True, 'releasedEpoch': token}
+
+
+def restart_stale_holder(lease, env=None) -> str:
+    """Dustin 2026-12-15: why a held lease belongs to a run that died with an earlier process ('' = it does not, or
+    it cannot be told). True only when this process never granted it and its last heartbeat predates this process -
+    nothing here can still be running it. Not on a shared object DB (POLARI_SHARED_OBJECT_DB): another live Polari
+    may hold it. Knob POLARI_LEASE_RESTART_BREAK=off turns the break off (the lease then waits for a person, as before)."""
+    import os
+    env = os.environ if env is None else env
+    if lease.status != 'held' or lease.holder_run in _GRANTED_HERE:
+        return ''
+    if (env.get('POLARI_LEASE_RESTART_BREAK') or 'on').strip().lower() == 'off':
+        return ''
+    if (env.get('POLARI_SHARED_OBJECT_DB') or '').strip().lower() in ('1', 'true', 'yes', 'on'):
+        return ''
+    try:
+        beat = datetime.fromisoformat(lease.heartbeat_at or lease.acquired_at)
+    except (TypeError, ValueError):
+        beat = None
+    if beat is not None and beat.tzinfo is None:
+        beat = beat.replace(tzinfo=timezone.utc)
+    if beat is not None and beat >= PROCESS_STARTED_AT:
+        return ''
+    return ('held by run %r since before this process started (last heartbeat %s, process up since %s); no run '
+            'of this process holds it' % (lease.holder_run, lease.heartbeat_at or 'none',
+                                         PROCESS_STARTED_AT.isoformat(timespec='seconds')))
 
 
 def break_lease(manager, broken_by: str, reason: str,

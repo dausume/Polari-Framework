@@ -215,6 +215,28 @@ if __name__ == '__main__':
     check('restart reconciliation closes the stale running entry',
           slot_d['entry'] in recovered['closedStale'])
 
+    # Dustin 2026-12-15: a lease held by a run that died with an EARLIER process (a test boot stopped mid-run) is
+    # broken on reconcile, evented; one this process granted is never touched
+    import simulationLocks.lease as lease_mod
+    slot_e = request_run_slot(manager, 'scale', 'sim-E')
+    run_e = slot_e['runContext']['run_id']
+    _age(manager, 30)                         # a recent heartbeat, but granted HERE
+    kept = reconcile_after_restart(manager)
+    check('a lease this process granted is not broken on reconcile',
+          kept['staleLeaseBreak'] is None and lease_row(manager).status == 'held')
+    lease_mod._GRANTED_HERE.discard(run_e)    # as after a restart: no run of this process holds it
+    lease_row(manager).heartbeat_at = (lease_mod.PROCESS_STARTED_AT - timedelta(seconds=5)).isoformat()
+    check('shared object DB: another Polari may hold it, so it is not judged stale',
+          lease_mod.restart_stale_holder(lease_row(manager), env={'POLARI_SHARED_OBJECT_DB': '1'}) == '')
+    check('knob POLARI_LEASE_RESTART_BREAK=off leaves it for a person',
+          lease_mod.restart_stale_holder(lease_row(manager), env={'POLARI_LEASE_RESTART_BREAK': 'off'}) == '')
+    gone = reconcile_after_restart(manager)
+    ev = [e for e in _rows(manager, 'LeaseBreakEvent') if e.broken_run == run_e]
+    check('a lease left by a dead process is broken (evented, by restart-reconcile) and its entry closed',
+          (gone['staleLeaseBreak'] or {}).get('ok') and lease_row(manager).status == 'free'
+          and ev and ev[0].broken_by == 'restart-reconcile' and slot_e['entry'] in gone['closedStale'],
+          str(gone))
+
     print('gate — tied children + generated auto-lock + failure')
     with simulation_gate(manager, 'scale', 'outer-sim') as outer:
         check('gate admits and sets the ambient run context',
