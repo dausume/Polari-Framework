@@ -546,6 +546,38 @@ print('hydraulics (metric): %d equations (%d reproduce their page\'s worked exam
               {(o['archetype_ref'], o['param'], o['unit']): [x['value'] for x in MMP if x['archetype_ref'] ==
                o['archetype_ref'] and x['param'] == o['param']] for o in MMP}.items())}))
 
+# 22. spec-metric: every spec carries metric values derived from its printed value and unit
+from openmachines import openmachines_units as UN  # noqa: E402
+_BASES = ('converted: ', 'metric as printed', 'no unit system', 'no unit printed', 'no number', 'not converted: ')
+check('22. every spec has a metric basis; refused ones say why and leave the metric fields empty',
+      all(x['metric_basis'].startswith(_BASES) for x in SP)
+      and all(len(x['metric_basis']) > len('not converted: ') + 10 and x['metric_unit'] == ''
+              and not (x['metric_value'] or x['metric_low'] or x['metric_high'])
+              for x in SP if x['metric_basis'].startswith('not converted')))
+check('22. the metric fields are recomputed from the printed ones (nothing typed): re-deriving gives the same row',
+      all(UN.convert(x['value'], x['low'], x['high'], x['unit'], x['key'], x['kind'])
+          == {k: x[k] for k in ('metric_value', 'metric_low', 'metric_high', 'metric_unit', 'metric_basis')}
+          for x in SP))
+check('22. no imperial unit passes as metric or unit-free',
+      not [x['unit'] for x in SP if x['metric_basis'] in ('no unit system', 'metric as printed')
+           and UN._IMPERIAL_HINT.search(x['unit']) and 'meter' not in x['unit'].lower()])
+_sp_by = {x['name']: x for x in SP}
+_k = lambda n: next(x for x in SP if x['name'] == n)  # noqa: E731
+check('22. spot values: 28 HP = 20.88 kW; 3000 PSI = 206.84 bar; 7 gallon = 26.50 L; -22 °F = -30 °C; '
+      '45080 lbf = 200.5 kN; R13 = RSI 2.29',
+      all(abs(UN.convert(v, 0, 0, u, k)['metric_value'] - w) <= t for v, u, k, w, t in (
+          (28, 'HP', 'engine_power', 20.8796, 1e-4), (3000, 'PSI', 'x', 206.8427, 1e-4),
+          (7, 'gallon', 'x', 26.4979, 1e-4), (-22, 'F', 'x', -30.0, 1e-9), (45080, 'lbf', 'x', 200525.83, 0.01),
+          (13, 'R', 'insulation_rating', 2.2894, 1e-4))))
+check('22. pounds: a force key gives N, a mass key kg, a torque key is refused (OSE prints "8000 lb of drive torque")',
+      UN.convert(7000, 0, 0, 'lb', 'drawbar_pull')['metric_unit'] == 'N'
+      and UN.convert(1700, 0, 0, 'lb', 'machine_weight')['metric_unit'] == 'kg'
+      and UN.convert(8000, 0, 0, 'lb', 'microtrac_drive_torque')['metric_basis'].startswith('not converted'))
+check('22. the hydraulics stated values equal their spec\'s metric value (one conversion, two consumers)',
+      all(abs(o['value'] - _sp_by[o['spec_ref']]['metric_value']) < 1e-9 * max(1, o['value']) for o in MMP))
+_mb = Counter(x['metric_basis'].split(':')[0] for x in SP)
+print('spec metric: %s; %d distinct printed units' % (dict(_mb), len({x['unit'] for x in SP})))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
