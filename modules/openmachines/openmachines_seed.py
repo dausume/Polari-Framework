@@ -577,6 +577,27 @@ SEED_MACHINE_CATEGORIES, SEED_CATEGORY_ASSIGNMENTS = category_rows(
     SEED_OPEN_CAPABILITIES + SEED_OSE4_CAPABILITIES)
 
 
+# ---- mpm-4 (arc mpm): hydraulic modules as parameter spaces (quoted equations, archetypes, stated values) -----------
+from openmachines import openmachines_hydraulics as _H  # noqa: E402
+SEED_OM_EQUATIONS = _H.equation_rows()
+SEED_OM_ARCHETYPES = _H.archetype_rows()
+SEED_MODULE_PARAMETERS = _H.observation_rows(
+    SEED_OPEN_SPECS, {a['project_ref'] for a in SEED_CATEGORY_ASSIGNMENTS if a['family_ref'].endswith('/power-cube')})
+
+
+def _mpm4_pairs():
+    """Equations always (EquationDefinition is core); archetypes only when composition is enabled."""
+    pairs = [('EquationDefinition', _ByName('polariApiServer.equationDefinition:EquationDefinition'), SEED_OM_EQUATIONS)]
+    try:
+        from polariApiServer.module_gating import module_enabled
+        if not module_enabled('composition'):
+            return pairs
+    except Exception:                                       # noqa: BLE001 - gating absent: treat as all modules on
+        pass
+    return pairs + [('PartArchetypeDefinition', _ByName('composition.archetype_basis:PartArchetypeDefinition'),
+                     SEED_OM_ARCHETYPES)]
+
+
 from openmachines.openmachines_items import ose2_seed_pairs  # noqa: E402 - ose-2 rows of engineered_items' classes
 
 
@@ -598,7 +619,8 @@ def openmachines_seed_pairs():
             ('MachinePart', b.MachinePart, SEED_MACHINE_PARTS),
             ('MachinePartUse', b.MachinePartUse, SEED_PART_USES),
             ('MachineCategory', b.MachineCategory, SEED_MACHINE_CATEGORIES),
-            ('MachineCategoryAssignment', b.MachineCategoryAssignment, SEED_CATEGORY_ASSIGNMENTS)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
+            ('MachineCategoryAssignment', b.MachineCategoryAssignment, SEED_CATEGORY_ASSIGNMENTS),
+            ('MachineModuleParameter', b.MachineModuleParameter, SEED_MODULE_PARAMETERS)] + _mpm4_pairs() + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()

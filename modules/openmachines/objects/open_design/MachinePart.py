@@ -14,7 +14,7 @@ class MachinePart(treeObject):
     @treeObjectInit
     def __init__(self, name: str = '', kind: str = '', stock_ref: str = '', material: str = '', cut_json: str = '{}',
                  label: str = '', geometry_id: str = '', mass_each_kg: float = 0.0, drawing_ref: str = '',
-                 is_prior: bool = True, provenance_id: str = '', notes: str = '', manager=None):
+                 mech_recipe_json: str = '', mech_recipe_revision: str = '', is_prior: bool = True, provenance_id: str = '', notes: str = '', manager=None):
         self.name = name                    #: 'part:<hash>'
         self.kind = kind                    #: cut-stock | printed | purchased
         self.stock_ref = stock_ref          #: MachineStockSection name ('' for printed / purchased)
@@ -24,6 +24,8 @@ class MachinePart(treeObject):
         self.geometry_id = geometry_id      #: the source CAD's geometry hash, where the BOM gives one
         self.mass_each_kg = mass_each_kg    #: as printed (0 = not stated, or printed 0.00 = under 5 g)
         self.drawing_ref = drawing_ref      #: drawing path in the source repo
+        self.mech_recipe_json = mech_recipe_json  #: mpm-4: the blank's mech parametric recipe ('' = not fully stated)
+        self.mech_recipe_revision = mech_recipe_revision  #: its mech revision hash: equal blanks share one
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes

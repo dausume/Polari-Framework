@@ -403,13 +403,27 @@ _cmp = MPA.compression(SS, MPT, PU)
 check('19. the same 2"x2"x1/4" angle is ONE stock row for LifeTrac v25 and Power Cube VII (shared across machines)',
       any(json.loads(next(s for s in SS if s['name'] == n)['section_json']) ==
           {'leg_a_mm': 50.8, 'leg_b_mm': 50.8, 'thickness_mm': 6.35} for n in _cmp['shared_stock']), _cmp['shared_stock'])
-check('19. mech family named only where mech has it (rectangular-tube, solid-round-rod)',
-      all(s['mech_family_ref'] in ('', 'rectangular-tube', 'solid-round-rod') for s in SS)
-      and all(bool(s['mech_family_ref']) == (s['family'] in MPA.MECH_FAMILIES) for s in SS))
+from mech.custom import parametric_parts as _pp  # noqa: E402
+check('19. a stock\'s mech family is a real mech family, and is set exactly where its family maps (round tube: only '
+      'with a stated wall; expanded metal: none)',
+      all(s['mech_family_ref'] in _pp.FAMILY_GENERATORS for s in SS if s['mech_family_ref'])
+      and all(bool(s['mech_family_ref']) == (s['family'] in MPA.MECH_FAMILIES and (
+          s['family'] != 'round-tube' or 'wall_mm' in json.loads(s['section_json']))) for s in SS))
+_rec = [p for p in MPT if p['mech_recipe_json']]
+check('19. mpm-4: a part\'s blank recipe normalises in mech, its revision is mech\'s, its family is its stock\'s, and '
+      'its section numbers are the stock row\'s',
+      _rec and all(_pp.revision(json.loads(p['mech_recipe_json'])) == p['mech_recipe_revision']
+                   and json.loads(p['mech_recipe_json'])['family'] == next(
+                       s['mech_family_ref'] for s in SS if s['name'] == p['stock_ref'])
+                   for p in _rec), len(_rec))
+check('19. a recipe only for cut stock whose cut states its length; drilled parts say the holes are not in it',
+      all(p['kind'] == 'cut-stock' and 'length_mm' in json.loads(p['cut_json']) for p in _rec)
+      and all('holes are on the drawing' in p['notes'] for p in _rec if json.loads(p['cut_json']).get('holes')))
 print('parts: %d BOM lines on %d machines -> %d parts, %d stock sections (%d cut lines, %.1f per section); '
       'shared across machines %s; mech families on %d sections' % (
           _cmp['bom_lines'], len({u['project_ref'] for u in PU}), _cmp['parts'], _cmp['stock_sections'],
-          _cmp['cut_lines'], _cmp['cut_lines_per_section'], _cmp['shared_stock'], len(_cmp['with_mech_family'])))
+          _cmp['cut_lines'], _cmp['cut_lines_per_section'], _cmp['shared_stock'], len(_cmp['with_mech_family']))
+      + '; %d parts with a mech blank recipe (%d distinct)' % (_cmp['with_recipe'], _cmp['distinct_recipes']))
 
 from collections import Counter  # noqa: E402
 # 20. mcat-1: the category tree (GVCS category -> machine family), every placement explained
@@ -439,6 +453,70 @@ check('20. a project on the GVCS chart sits in its chart category',
 print('categories: %s; bases %s; families %d' % (
     ', '.join('%s %d' % (c['name'][5:], c['member_count']) for c in MCG if c['level'] == 1),
     dict(sorted(Counter(a['basis'] for a in MCA).items())), sum(1 for c in MCG if c['level'] == 2)))
+
+# 21. mpm-4: hydraulic modules as parameter spaces (quoted equations, archetypes, stated values, per-study campaigns)
+from openmachines import openmachines_hydraulics as HY  # noqa: E402
+from polariApiServer.equationDefinition import EquationDefinition as _ED  # noqa: E402
+EQ, AR, MMP = S.SEED_OM_EQUATIONS, S.SEED_OM_ARCHETYPES, S.SEED_MODULE_PARAMETERS
+check('21. equation / archetype / parameter rows use only their class parameters',
+      all(set(r) <= set(inspect.signature(_ED.__init__).parameters) for r in EQ)
+      and all(set(r) <= set(inspect.signature(B.MachineModuleParameter.__init__).parameters) for r in MMP)
+      and (not AR or all(set(r) <= set(inspect.signature(
+          __import__('composition.archetype_basis', fromlist=['x']).PartArchetypeDefinition.__init__).parameters)
+          for r in AR)))
+check('21. every equation carries an OSE page and the quote it comes from',
+      all(json.loads(e['definition'])['source'].startswith('https://wiki.opensourceecology.org/wiki/')
+          and json.loads(e['definition'])['quote'] for e in EQ) and len(EQ) == len(HY.EQUATIONS))
+_ex = []
+for n, e in HY.EQUATIONS.items():
+    if e['check']:
+        b, want, tol = e['check']
+        _ex.append((n, round(HY.evaluate(n, b), 4), want, abs(HY.evaluate(n, b) - want) <= tol * abs(want)))
+check('21. each equation reproduces the worked example on its own OSE page (through the no-code executor)',
+      len(_ex) >= 6 and all(x[3] for x in _ex), [x for x in _ex if not x[3]])
+_eqn = {e['name'] for e in EQ}
+from composition.custom.part_roles import ROLE_REQUIREMENTS as _RR  # noqa: E402
+check('21. archetype equation refs are seeded equations; roles are composition roles; each knob has a unit',
+      all({x['name'] for x in json.loads(a['equation_refs_json'])} <= _eqn
+          and set(json.loads(a['role_refs_json'])) <= set(_RR)
+          and all(k['unit'] for k in json.loads(a['parameter_set_json'])) for a in AR) and len(AR) == 3)
+_knobs = {a: {k for k, _, _ in v['knobs']} for a, v in HY.ARCHETYPES.items()}
+_sp = {x['name']: x for x in SP}
+check('21. every stated value is a cited spec of a machine, for a real knob, with the spec\'s own number',
+      all(o['param'] in _knobs[o['archetype_ref']] and o['spec_ref'] in _sp
+          and (_sp[o['spec_ref']]['value'], _sp[o['spec_ref']]['low'], _sp[o['spec_ref']]['high'])
+          == (o['value'], o['low'], o['high']) and o['quote'] == _sp[o['spec_ref']]['quote'] for o in MMP))
+_pcf = {a['project_ref'] for a in MCA if a['family_ref'].endswith('/power-cube')}
+check('21. Power Cube knobs only from Power Cube family projects (a tractor\'s total power is not one cube\'s)',
+      all(o['project_ref'] in _pcf for o in MMP if o['archetype_ref'] == 'at-om-power-cube'))
+_m = HY.model('at-om-power-cube', dict(engine_power=28, shaft_speed=3600, pump_displacement=0.98,
+                                        volumetric_efficiency=1.0, relief_pressure=3000))
+check('21. the Power Cube model at Power Cube VII\'s stated engine, pump and relief gives its stated 15.2 GPM '
+      '(0.98 CIPR, no efficiency loss) and passes its engine-power check',
+      abs(_m['flow'] - 15.2) < 0.1 and all(c['ok'] for c in _m['checks']), round(_m['flow'], 3))
+from experiment_optimization.objects.experiment import _shared as _XS  # noqa: E402
+_xb = __import__('experiment_optimization.experiment_optimization_basis', fromlist=['x'])
+_st = HY.study_rows('demo', 'at-om-hydraulic-cylinder', [('extend_force', 'MAX', 0, 60000, 1),
+                                                        ('extend_speed', 'MAX', 0, 400, 1)], MMP,
+                    fixed={'pressure': 2300}, bounds={'flow': (10, 30, 'test bounds')})
+check('21. a study builds valid ExperimentCampaign / Parameter / Target rows (bounds from stated values)',
+      all(set(r) <= set(inspect.signature(getattr(_xb, c).__init__).parameters) for c, rs in _st.items() for r in rs)
+      and _st['ExperimentCampaign'][0]['objective'] in _XS.OBJECTIVES
+      and all(t['mode'] in _XS.TARGET_MODES for t in _st['ExperimentTarget'])
+      and next(p for p in _st['ExperimentParameter'] if p['param'] == 'bore')['low'] == 2.5
+      and next(p for p in _st['ExperimentParameter'] if p['param'] == 'bore')['high'] == 6.0)
+def _refuses(**kw):
+    try:
+        HY.study_rows(**kw)
+    except ValueError:
+        return True
+    return False
+check('21. D-mpm-4: no study without named targets; no invented bounds for a knob OSE never states',
+      _refuses(slug='x', archetype='at-om-power-cube', targets=[], observations=MMP)
+      and _refuses(slug='x', archetype='at-om-power-cube', targets=[('flow', 'MAX', 0, 30, 1)], observations=MMP))
+print('hydraulics: %d equations (%d reproduce their page\'s worked example), %d archetypes, %d stated values: %s' % (
+    len(EQ), sum(1 for x in _ex if x[3]), len(AR), len(MMP),
+    dict(sorted(Counter('%s.%s' % (o['archetype_ref'][6:], o['param']) for o in MMP).items()))))
 
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
