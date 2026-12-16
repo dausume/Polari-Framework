@@ -274,6 +274,36 @@ own (D-mpm-4). Everything is **metric** (mpm-4m): kW, rev/min, cm³/rev, bar, L/
   - Bounds are the stated min..max, or are given with a basis. A knob OSE never states, such as shaft speed or
     volumetric efficiency, is refused rather than given an invented range.
 
+## Metric values for every spec (spec-metric)
+
+Each `OpenDesignSpec` keeps its value and unit as the page prints them, which is the citation. Beside them it now
+carries `metric_value`, `metric_low`, `metric_high`, `metric_unit` and `metric_basis`. These are derived at seed
+time by `openmachines_units.with_metric`, never typed.
+
+- **Factors:** every factor derives from exact definitions (NIST SP 811): the inch, pound, g_n, US gallon, mile,
+  mechanical hp, BTU (IT), torr, conventional mmHg and short ton.
+- **One metric unit per dimension:** mm (feet: m; miles: km), m², L (cubic inches: cm³; cubic feet / yards, board
+  feet, cords: m³), kg (tons: t), N, N·m, bar, kW, kJ, °C, L/min, km/h, km/L.
+- **`metric_basis`** says what was done:
+  - `converted: <unit> x <factor> (<note>)`;
+  - `metric as printed`;
+  - `no unit system` (currency, counts, time, electrical, ratios, angles);
+  - `no unit printed`;
+  - `no number` (text specs);
+  - `not converted: <why>`, with the metric fields left empty.
+- **Readings that rest on OSE's own usage** are named in the basis:
+  - tons are US short tons (OSE writes "120 ton (108 metric tons)");
+  - gallons are US gallons (it computes with 231 in³/gal);
+  - hp is mechanical hp;
+  - °F values are absolute temperatures.
+- **Pounds** follow the key: a force key gives N, any other key kg. A torque printed in pounds, such as "8000 lb of
+  drive torque", is refused, because the lever arm is not stated.
+- **Refused (7):** `°` (no scale), `PS` (psi typo or Pferdestärke?), `gmp` (likely gpm, not assumed), `lbs?`
+  (marked uncertain on the page), `$55k`, and two torques in lb.
+- **Result:** 1,525 specs with 269 printed spellings. 629 converted, 207 metric as printed, 409 with no unit
+  system, 13 with no unit printed, 260 text, 7 refused.
+- The hydraulics stated values (mpm-4m) are the same conversion. Selftest check 22 asserts they match.
+
 ## Category tree (mcat-1)
 
 Dustin asked on 2026-12-16 to "sub-divide the openmachines into different categories". The tree lets a computer

@@ -4,7 +4,7 @@
  "package": "openmachines",
  "title": "Open machine designs (OSE and related)",
  "description": "OPTIONAL open machine designs (arc ose; suite AI-Notes/plans/OSE_MACHINES_SURVEY.md). ose-1: Open Source Ecology GVCS machines plus Precious Plastic and Farm Hack tools as ManufacturingCapability + ManufacturingLimit rows of mech's classes referenced by name (the Aluminum Extractor flagged as failing byproduct closure, D-ose-3). ose-4: every OSE project (the 50 GVCS machines, their documented versions and modules, the housing projects and part libraries) as OpenDesignProject rows with the stage the GVCS chart states, OpenDesignSpec rows for each figure a page states (each with its exact quote), and OpenDesignFile pointer rows for the reference geometry store's CAD files (origin, sha1, FreeCAD 1.1.4 measurements; bytes never committed, D-ose-2). ose-2: when engineered_items is enabled, facet templates (at-open-machine / -building / -module) and link rules so eit-build-items makes one EngineeredItem per machine, version, module and building. Removing it breaks nothing in mech.",
- "version": "0.10.0",
+ "version": "0.11.0",
  "kind": "official",
  "wave": 4,
  "repo": "",
@@ -57,7 +57,8 @@
    "openmachines_modules",
    "openmachines_parts",
    "openmachines_categories",
-   "openmachines_hydraulics"
+   "openmachines_hydraulics",
+   "openmachines_units"
   ],
   "seed": [
    "openmachines_seed"

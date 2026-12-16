@@ -526,7 +526,8 @@ def _new_capabilities(projects):
 
 SEED_OPEN_PROJECTS = _project_rows()
 _PNAMES = {p['name'] for p in SEED_OPEN_PROJECTS}
-SEED_OPEN_SPECS = _spec_rows()
+from openmachines.openmachines_units import with_metric as _with_metric  # noqa: E402
+SEED_OPEN_SPECS = _with_metric(_spec_rows())   # spec-metric: metric_* beside the printed value
 SEED_OPEN_FILES = _file_rows()
 
 
