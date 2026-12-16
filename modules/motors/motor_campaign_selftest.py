@@ -265,6 +265,19 @@ check('potting is a gated design choice: thermal only (same magnetic params, one
       _dp['params'] == _da['params'] and _dp['serviceability'].startswith('potted')
       and _da['serviceability'] == 'rewindable' and not all(x['ok'] for x in _gx))
 
+_gd = dict(bs=0.5585, rm=0.026, depth=0.016, ht=0.01, ns=6, tb=0.006, ri=0.018, ro=0.034)
+_bd = SRMC.back_disc_loss({'status': 'derived', 'eddy_w': 0.02, 'tooth_b_peak_t': 0.2}, _gd,
+                          dict(steel_bh='M400-50A'), {'heat_treatment': 'none'}, 200.0)
+_k = 0.5585 * 0.026 / (2 * 0.006)
+_vt = 0.5585 * 0.026 * 0.016 * 0.01 * 12
+_vd = 2 * 3.141592653589793 * (0.034 ** 2 - 0.018 ** 2) * 0.006
+_bm = SRMC.back_disc_loss({'status': 'derived', 'eddy_w': 0.02, 'tooth_b_peak_t': 0.2}, _gd,
+                          dict(steel_bh='frohlich-iron'), {}, 200.0)
+check('back-disc loss by flux balance: B = k B_tooth (k = arc width / 2 tb), eddy = tooth W/m3 x k^2 x 3 phases x '
+      'disc volume, hysteresis W in the M400 domain, missing (None) for a grade without open coefficients',
+      abs(_bd['b_peak_t'] - _k * 0.2) < 1e-4 and abs(_bd['eddy_w'] - 0.02 / _vt * _k * _k * 3 * _vd) < 1e-9
+      and _bd['hysteresis_w'] and _bm['hysteresis_w'] is None and _bm['eddy_w'] is not None, _bd)
+
 print('== PM campaign: hot-spot rating (thermal network) and potting ==')
 from motors.custom import campaign_pm as PMC
 _pm = {}
@@ -286,6 +299,19 @@ _gx, _ = PMC.gates({'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base',
 check('PM potting: unknown fill refused; potted = not rewindable',
       not all(x['ok'] for x in _gx) and _pm['epoxy'][0]['serviceability'].startswith('potted')
       and _pm['air'][0]['serviceability'] == 'rewindable')
+
+print('== PM linkage sliced over the coil thickness (review item 7) ==')
+from motors.custom import axial_flux as AXF
+_sl = {}
+for _cas in ('v1909', 'r4to3'):
+    _P = PMC._seed(PMC.CASINGS[_cas])
+    _sl[_cas] = AXF.pm_card(PMC._mgr(_P), '_campaign')['checks']['axial_slices']
+check('sliced linkage > midplane linkage (field weakest at the midplane between N-S rotors); stacked-plate coils '
+      'sliced about their own centre (st / 4 off the midplane), a single pack about the midplane',
+      all(1.0 < v['ratio'] < 1.3 for v in _sl.values())
+      and abs(_sl['v1909']['coil_centre_offset_mm'] - 1.6) < 1e-9 and _sl['r4to3']['coil_centre_offset_mm'] == 0.0
+      and abs(_sl['r4to3']['planes_mm_from_midplane'][0] + _sl['r4to3']['planes_mm_from_midplane'][2]) < 1e-9,
+      {k: (v['ratio'], v['planes_mm_from_midplane']) for k, v in _sl.items()})
 
 # == end of sections ==
 n = len(_results)

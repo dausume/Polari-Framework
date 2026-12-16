@@ -59,7 +59,7 @@ The coreless PM campaigns (adapter `pm-2`) also rate the winding by its hot spot
 - Every design carries the same potting choice as the SRM.
 - Compared with the old lumped mean rating, the v1909 air-wound coil's allowed copper loss falls by 59 %.
 
-SRM screen and refine (adapter `srm-3`) rate the winding by its **hot spot**, not its mean temperature (long-term
+SRM screen and refine (adapter `srm-4`) rate the winding by its **hot spot**, not its mean temperature (long-term
 limits are hard):
 
 - **Potting is a design choice** of the SRM campaign. It sets the material between the turns:
@@ -83,7 +83,26 @@ limits are hard):
   - Cut steel with no credited anneal counts ×2.
   - Outside the fit domain, or with no coefficients, the value is `None`, never 0, and the hot spot is then marked
     a LOWER bound.
-  - Back-disc steel loss is not included.
+  - Back-disc steel loss (adapter `srm-4`) is estimated by flux balance from the simulated tooth waveform.
+    - The disc B is (tooth arc width / 2·disc thickness) × the tooth B.
+    - Every disc section carries all three phases' pulses (eddy loss), with one major hysteresis loop per
+      electrical period.
+    - Minor loops and phase overlap during commutation are not added.
+
+### Review items 7–10 (2026-12-15 review; wording not retained, scope INTERPRETED)
+
+The original wording of these items was lost. The scope below is our reading of their one-line labels, recorded so
+the owner can correct it.
+
+- **7 "PM slices":** the axial PM linkage is averaged over each coil's thickness with 3 Gauss–Legendre planes, not
+  taken on the midplane only. Done in `axial_flux.pm_card` (`checks.axial_slices`).
+  - Stacked-plate 2-phase stators: each phase's coils are taken as centred in their half of the stator. This is a
+    layout assumption.
+  - Effect: linkage and torque constant rise by 9–11 % (v1909 ×1.112, r4to3 ×1.095, ferrite ×1.106).
+- **8 "solenoid prototype":** a build specification for the solenoid finalist, as rows only. No one is building
+  anything soon. Not started.
+- **9 "NEMA adapter study":** which SRM radii fit which NEMA face, and what each adapter costs. Not started.
+- **10 "1.25× geometry":** a scaled-up variant, to check how torque and heat scale. Not started.
 
 ## 2. Controller / firmware / hardware registry
 
@@ -141,4 +160,4 @@ The drive model (`srm_drive_sim.py`) gates late chop orders with the commutation
 - The SRM hot spot is a steady conduction estimate with an assumed stack (PLA former 0.5 mm; potting k from cited tables, the fill quality and voids unmeasured). Nothing has been
   measured with a thermocouple.
   - The mild-steel recipe has no open hysteresis coefficients, so its hot spot is a lower bound.
-  - Back-disc steel loss is not modelled.
+  - Back-disc steel loss is a flux-balance estimate, not a field solve of the disc.

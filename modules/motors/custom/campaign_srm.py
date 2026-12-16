@@ -34,7 +34,7 @@ import json
 import math
 import sys
 
-NAME, VERSION = 'srm-6-4', 'srm-3'
+NAME, VERSION = 'srm-6-4', 'srm-4'
 MM = 1e-3
 RADII = {'baseline': (18.0, 34.0), 'wide': (22.5, 42.5)}
 TEETH = {'A': (32.0, 36.0), 'B': (30.0, 32.0)}
@@ -242,13 +242,12 @@ def hysteresis_teeth(P, rec, f_e, b_peak, tooth_volume_total):
     """tooth hysteresis W only where the grade has open coefficients AND the point sits inside their fit domain;
     otherwise W is None with the reason (missing / extrapolated / domain-not-stated), never 0. A recipe with no
     credited anneal counts as cut steel (x ANNEAL_FACTOR). The SRM tooth flux is unipolar: a symmetric-loop
-    Steinmetz term at B_peak over-states it (conservative). Back disc: not included (its flux path alternates with
-    the phase sequence; no waveform for it here)."""
+    Steinmetz term at B_peak over-states it (conservative). The back disc is separate: back_disc_loss."""
     from materialsScience.engines.steel_losses import hysteresis_domain, hysteresis_w, ANNEAL_FACTOR
     status = hysteresis_domain(P['steel_bh'], f_e, b_peak)
     annealed = 'none' not in str((rec or {}).get('heat_treatment', 'none')).lower()
     out = dict(status=status, f_hz=round(f_e, 3), tooth_b_peak_t=round(b_peak, 4), annealed=annealed,
-               back_disc='not included (missing, not 0)',
+               back_disc='see steel_loss.back_disc (flux balance)',
                note='symmetric-loop Steinmetz at the unipolar tooth B peak: an over-estimate')
     if status != 'in-fit-domain':
         out.update(teeth_w=None, why='W only inside the open fit domain (%s)' % status)
@@ -297,6 +296,30 @@ def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air'):
                       'slot faces and radiation not credited')
 
 
+def back_disc_loss(sl, g, P, rec, f_e, m=3):
+    """back-disc steel loss by FLUX BALANCE from the simulated tooth waveform: a phase's tooth flux returns through
+    the disc to the opposite-polarity teeth, half each way round, so the disc section (tb x radial depth) carries
+    B_disc = k B_tooth with k = (tooth arc width) / (2 tb), and every disc section carries every phase's pulse.
+    Eddy: the tooth's per-volume eddy loss x k^2 x m over the disc annulus under the teeth (both discs). Hysteresis:
+    one MAJOR loop per electrical period (the section's flux reverses once a period as the phases pass), Steinmetz
+    at B_disc peak and the tooth frequency, only inside the grade's open fit domain (else None, not 0). Not added
+    (UNDER-estimates, stated): the minor loops of the m pulses, and phase overlap during commutation."""
+    from materialsScience.engines.steel_losses import hysteresis_domain, hysteresis_w
+    k = g['bs'] * g['rm'] / (2 * g['tb'])
+    v_t = g['bs'] * g['rm'] * g['depth'] * g['ht'] * 2 * g['ns']
+    v_d = 2 * math.pi * (g['ro'] ** 2 - g['ri'] ** 2) * g['tb']
+    b_pk = k * float(sl.get('tooth_b_peak_t') or 0.0)
+    eddy = (sl.get('eddy_w') or 0.0) / v_t * k * k * m * v_d if sl.get('status') == 'derived' else None
+    f_d = f_e
+    status = hysteresis_domain(P['steel_bh'], f_d, b_pk)
+    annealed = 'none' not in str((rec or {}).get('heat_treatment', 'none')).lower()
+    hyst = hysteresis_w(P['steel_bh'], f_d, [(b_pk, v_d)], annealed=annealed) if status == 'in-fit-domain' else None
+    return dict(status='derived' if eddy is not None else 'missing', k_flux=round(k, 4), b_peak_t=round(b_pk, 4),
+                f_hz=round(f_d, 3), volume_m3=v_d, eddy_w=eddy, hysteresis_status=status, hysteresis_w=hyst,
+                basis='flux balance from the tooth B(t) (half the phase flux each way round the disc); disc annulus '
+                      'under the teeth; one major loop per period; minor loops and commutation overlap not added (under)')
+
+
 def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     """one recorded run at chop level i_ref -> tooth eddy + hysteresis -> winding hot spot"""
     from motors.custom import srm_drive_sim as D, material_recipe as MR
@@ -311,13 +334,18 @@ def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     hy = hysteresis_teeth(P, MR.recipe(design['steel']), rpm / 60.0 * g['nr'], sl.get('tooth_b_peak_t', 0.0),
                           a_t * g['ht'] * 2 * g['ns'])
     sl['hysteresis'] = hy
-    p_fe = (sl.get('eddy_w') or 0.0) + (hy.get('teeth_w') or 0.0)
+    bd = back_disc_loss(sl, g, P, MR.recipe(design['steel']), rpm / 60.0 * g['nr'])
+    sl['back_disc'] = bd
+    p_fe = ((sl.get('eddy_w') or 0.0) + (hy.get('teeth_w') or 0.0) + (bd.get('eddy_w') or 0.0)
+            + (bd.get('hysteresis_w') or 0.0))
     sl['known_total_w'] = p_fe
-    sl['complete'] = sl.get('status') == 'derived' and hy.get('teeth_w') is not None
+    sl['complete'] = (sl.get('status') == 'derived' and hy.get('teeth_w') is not None
+                      and bd.get('eddy_w') is not None and bd.get('hysteresis_w') is not None)
     hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe,
                   design.get('potting', 'air'))
     if not sl['complete']:
-        hs['note'] = 'steel loss partly missing (%s): the hot spot is a LOWER bound' % hy['status']
+        hs['note'] = 'steel loss partly missing (teeth %s, back disc %s): the hot spot is a LOWER bound' % (
+            hy['status'], bd['hysteresis_status'])
     rr.pop('trace', None)
     return rr, sl, hs
 
