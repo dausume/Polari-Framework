@@ -106,6 +106,8 @@
       "stepper_envelope_selftest",
       "axial_flux_selftest",
       "axf_gap_stack_selftest",
+      "axf_assembly_selftest",
+      "axf_mech_suggest_selftest",
       "motors_read_selftest"
     ],
     "custom": [
@@ -143,6 +145,8 @@
       "custom/axf_sensitivity",
       "custom/axf_levels",
       "custom/axf_gap_stack",
+      "custom/axf_assembly",
+      "custom/axf_mech_suggest",
       "custom/axf_variants",
       "custom/axf_field_render",
       "custom/blender/axf_field_scene_bpy",
