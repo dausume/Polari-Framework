@@ -242,28 +242,34 @@ machines that share stock or parts share rows.
 ## Hydraulic modules as parameter spaces (arc mpm, mpm-4)
 
 This covers the hydraulics / Power Cube group first (D-mpm-2). There is no default objective: each study names its
-own (D-mpm-4).
+own (D-mpm-4). Everything is **metric** (mpm-4m): kW, rev/min, cm³/rev, bar, L/min, mm, mm², kN, N·m, mm/s.
 
-- **Equations:** 10 `EquationDefinition` rows hold OSE's own formulas.
-  - Pump flow, hydraulic hp, shaft torque, motor torque / speed / power, and cylinder area / net area / force /
+- **Units:** every conversion factor derives in code from the exact definitions (1 in = 25.4 mm, 1 lb =
+  0.45359237 kg, g_n = 9.80665 m/s², 1 US gal = 231 in³, 1 hp = 550 ft·lbf/s; NIST SP 811). `to_metric()` converts
+  a value as a spec prints it.
+- **Equations:** 10 `EquationDefinition` rows hold OSE's own formulas, restated in metric.
+  - Pump flow, hydraulic power, shaft torque, motor torque / speed / power, and cylinder area / net area / force /
     speed.
-  - Each row carries its page and exact quote: Hydraulic_Pump, Hydraulic_Hose_Sizing, Power_Cube_v17.10 and
-    CEB Press Hydraulic Design.
+  - Each row keeps OSE's imperial form (`ose_form`), its page and the exact quote: Hydraulic_Pump,
+    Hydraulic_Hose_Sizing, Power_Cube_v17.10 and CEB Press Hydraulic Design.
+  - The selftest proves each metric form equals OSE's form. The only differences come from OSE's rounded
+    constants (1714 for 1714.29; 63025 for 63024.8), all under 0.02%.
+  - 7 reproduce the worked example on their own page: OSE's imperial inputs are converted in and the metric result
+    converted back. For example, 2300 psi on 19.6 in² gives 45,080 lbf (200.5 kN).
   - They are evaluated by the no-code executor (sympy). π is bound explicitly as `c`.
-  - 7 of them reproduce the worked example on their own page, for example 2.5·0.97·2700/231 = 28.34 GPM, and
-    2300 psi × 19.6 in² = 45080 lbf.
 - **Archetypes:** 3 `PartArchetypeDefinition` rows (composition), seeded only when composition is enabled:
   `at-om-power-cube`, `at-om-hydraulic-cylinder` and `at-om-hydraulic-motor`.
-  - Each lists its knobs and units, its equations, and the order its outputs are computed in
+  - Each lists its knobs and metric units, its equations, and the order its outputs are computed in
     (`openmachines_hydraulics.model`).
   - Each has checks. Example: the pump at relief pressure must not need more power than the engine has.
-- **Stated values:** `MachineModuleParameter` holds 45 values copied from cited specs.
-  - Engine power 18–60 hp, pump 0.92 and 0.98 CIPR, relief 2500–3000 psi, motor 1.9–45.6 in³, bore 2.5–6 in,
-    rod 1.25–2.5 in, stroke 8–36 in.
+- **Stated values:** `MachineModuleParameter` holds 45 values from cited specs, converted to metric. Each row keeps
+  the printed value and unit (`printed_value`, `printed_unit`).
+  - Engine power 13.4–44.7 kW (18–60 hp, read as mechanical hp), pump 15.1–16.1 cm³/rev, relief 172–207 bar,
+    motor 31–747 cm³/rev, bore 63.5–152.4 mm, rod 31.75–63.5 mm, stroke 203–914 mm.
   - Power Cube knobs come only from the Power Cube family. A tractor's total power is not one cube's.
-  - At Power Cube VII's stated engine, pump and relief, the model gives its stated 15.2 GPM.
+  - At Power Cube VII's stated engine, pump and relief, the model gives 57.8 L/min, OSE's stated 15.2 GPM.
 - **Studies:** `study_rows(slug, archetype, targets, ...)` builds one study's `ExperimentCampaign` / `Parameter` /
-  `Target` rows (experiment_optimization, BayBE) on request. They are never seeded.
+  `Target` rows (experiment_optimization, BayBE) on request, in metric. They are never seeded.
   - The targets must be named.
   - Bounds are the stated min..max, or are given with a basis. A knob OSE never states, such as shaft speed or
     volumetric efficiency, is refused rather than given an invented range.
