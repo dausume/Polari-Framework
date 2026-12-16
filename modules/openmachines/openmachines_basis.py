@@ -19,7 +19,10 @@ from openmachines.objects.open_design.MachineModuleUse import MachineModuleUse  
 from openmachines.objects.open_design.MachineStockSection import MachineStockSection  # noqa: F401
 from openmachines.objects.open_design.MachinePart import MachinePart  # noqa: F401
 from openmachines.objects.open_design.MachinePartUse import MachinePartUse  # noqa: F401
+from openmachines.objects.open_design.MachineCategory import MachineCategory  # noqa: F401
+from openmachines.objects.open_design.MachineCategoryAssignment import MachineCategoryAssignment  # noqa: F401
 
 OPENMACHINES_CLASSES = [OpenDesignProject, OpenDesignSpec, OpenDesignFile, OpenDesignGasRole, MachinePriorityWeights,
                         MachinePriority, MachineModuleGroup, MachineModuleUse,
-                        MachineStockSection, MachinePart, MachinePartUse]
+                        MachineStockSection, MachinePart, MachinePartUse, MachineCategory,
+                        MachineCategoryAssignment]

@@ -4,7 +4,7 @@
  "package": "openmachines",
  "title": "Open machine designs (OSE and related)",
  "description": "OPTIONAL open machine designs (arc ose; suite AI-Notes/plans/OSE_MACHINES_SURVEY.md). ose-1: Open Source Ecology GVCS machines plus Precious Plastic and Farm Hack tools as ManufacturingCapability + ManufacturingLimit rows of mech's classes referenced by name (the Aluminum Extractor flagged as failing byproduct closure, D-ose-3). ose-4: every OSE project (the 50 GVCS machines, their documented versions and modules, the housing projects and part libraries) as OpenDesignProject rows with the stage the GVCS chart states, OpenDesignSpec rows for each figure a page states (each with its exact quote), and OpenDesignFile pointer rows for the reference geometry store's CAD files (origin, sha1, FreeCAD 1.1.4 measurements; bytes never committed, D-ose-2). ose-2: when engineered_items is enabled, facet templates (at-open-machine / -building / -module) and link rules so eit-build-items makes one EngineeredItem per machine, version, module and building. Removing it breaks nothing in mech.",
- "version": "0.8.0",
+ "version": "0.9.0",
  "kind": "official",
  "wave": 4,
  "repo": "",
@@ -46,13 +46,16 @@
    "objects/open_design/MachineStockSection",
    "objects/open_design/MachinePart",
    "objects/open_design/MachinePartUse",
+   "objects/open_design/MachineCategory",
+   "objects/open_design/MachineCategoryAssignment",
    "objects/open_design/_shared"
   ],
   "basis": [
    "openmachines_basis",
    "openmachines_priority",
    "openmachines_modules",
-   "openmachines_parts"
+   "openmachines_parts",
+   "openmachines_categories"
   ],
   "seed": [
    "openmachines_seed"
@@ -73,7 +76,9 @@
   "MachineModuleUse",
   "MachineStockSection",
   "MachinePart",
-  "MachinePartUse"
+  "MachinePartUse",
+  "MachineCategory",
+  "MachineCategoryAssignment"
  ],
  "imports": [
   [
@@ -90,6 +95,8 @@
     "MachineStockSection",
     "MachinePart",
     "MachinePartUse",
+    "MachineCategory",
+    "MachineCategoryAssignment",
     "OPENMACHINES_CLASSES"
    ]
   ],
@@ -109,7 +116,9 @@
     "SEED_MODULE_USES",
     "SEED_STOCK_SECTIONS",
     "SEED_MACHINE_PARTS",
-    "SEED_PART_USES"
+    "SEED_PART_USES",
+    "SEED_MACHINE_CATEGORIES",
+    "SEED_CATEGORY_ASSIGNMENTS"
    ]
   ]
  ],

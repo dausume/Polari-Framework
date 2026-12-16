@@ -229,6 +229,29 @@ machines that share stock or parts share rows.
   Shipping lines and the shipping crate are skipped.
 - Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (CEB press, other Power Cube versions).
 
+## Category tree (mcat-1)
+
+Dustin asked on 2026-12-16 to "sub-divide the openmachines into different categories". The tree lets a computer
+holding many machine definitions browse, load or optimise one category or family at a time.
+
+- `MachineCategory` has two levels.
+  - Level 1 is OSE's own six GVCS categories (habitat, agriculture, industry, energy, materials, transportation),
+    plus `unassigned`.
+  - Level 2 is one machine family: a root project with its versions and modules.
+- `MachineCategoryAssignment` has one row per project, with its basis and evidence. A family is placed by the first
+  of these that exists:
+  1. **GVCS chart:** 181 projects.
+  2. **The pages' own wiki category tags:** 168. The tags were read from each page's category links into
+     `custom/wiki_categories.json`. They map through two fixed tables in `openmachines_categories.py`: `WIKI_DOMAIN`
+     for topic tags, and `WIKI_MACHINE` for tags naming a GVCS machine, which then use that machine's chart
+     category. The most votes wins; a tie is reported, not broken.
+  3. **Kind** `building` → habitat: 3.
+  4. **A part-making process** → industry: 11.
+  5. **Cited `related` projects that agree:** 46.
+  6. **Otherwise `unassigned`:** 156, never guessed. These are 82 outside designs and 74 OSE pages: mostly part
+     libraries, untagged pages, and 25 tied families.
+- Today: energy 155, industry 88, habitat 78, agriculture 55, materials 21, transportation 12; 407 families.
+
 ## Refinement links (ose-3)
 
 econ's materialsScience/refinement_processes_seed names three capabilities:

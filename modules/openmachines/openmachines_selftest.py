@@ -411,6 +411,35 @@ print('parts: %d BOM lines on %d machines -> %d parts, %d stock sections (%d cut
           _cmp['bom_lines'], len({u['project_ref'] for u in PU}), _cmp['parts'], _cmp['stock_sections'],
           _cmp['cut_lines'], _cmp['cut_lines_per_section'], _cmp['shared_stock'], len(_cmp['with_mech_family'])))
 
+from collections import Counter  # noqa: E402
+# 20. mcat-1: the category tree (GVCS category -> machine family), every placement explained
+from openmachines import openmachines_categories as MC  # noqa: E402
+MCG, MCA = S.SEED_MACHINE_CATEGORIES, S.SEED_CATEGORY_ASSIGNMENTS
+check('20. category rows use only MachineCategory / Assignment parameters',
+      all(set(r) <= set(inspect.signature(B.MachineCategory.__init__).parameters) for r in MCG)
+      and all(set(r) <= set(inspect.signature(B.MachineCategoryAssignment.__init__).parameters) for r in MCA))
+check('20. every project has exactly one assignment', sorted(a['project_ref'] for a in MCA) == sorted(_pn))
+_cn = {c['name']: c for c in MCG}
+check('20. level 1 is only the six GVCS categories (+ unassigned); every family sits under one',
+      {c['name'] for c in MCG if c['level'] == 1} <= {'mcat:' + c for c in MC.CATEGORIES + ('unassigned',)}
+      and all(c['level'] == 2 and _cn[c['parent_ref']]['level'] == 1 for c in MCG if c['parent_ref']))
+check('20. an assignment\'s family is under its category, and every family member shares it',
+      all(_cn[a['family_ref']]['parent_ref'] == a['category_ref'] for a in MCA)
+      and all(len({a['category_ref'] for a in MCA if a['family_ref'] == f}) == 1 for f in {a['family_ref'] for a in MCA}))
+check('20. counts are derived from the assignments',
+      all(c['member_count'] == sum(1 for a in MCA if (a['family_ref'] if c['level'] == 2 else a['category_ref'])
+                                   == c['name']) for c in MCG))
+check('20. every placement has a basis with evidence; unassigned only with basis none (never guessed)',
+      all(a['basis'] in ('gvcs-chart', 'wiki-category', 'kind', 'process', 'related', 'none') for a in MCA)
+      and all((a['basis'] == 'none') == (a['category_ref'] == 'mcat:unassigned') for a in MCA)
+      and all(json.loads(a['evidence_json']) for a in MCA if a['basis'] != 'none'))
+_gvc = {p['name']: p['gvcs_category'] for p in P if p.get('gvcs_category')}
+check('20. a project on the GVCS chart sits in its chart category',
+      all(a['category_ref'] == 'mcat:' + _gvc[a['project_ref']] for a in MCA if a['project_ref'] in _gvc))
+print('categories: %s; bases %s; families %d' % (
+    ', '.join('%s %d' % (c['name'][5:], c['member_count']) for c in MCG if c['level'] == 1),
+    dict(sorted(Counter(a['basis'] for a in MCA).items())), sum(1 for c in MCG if c['level'] == 2)))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
