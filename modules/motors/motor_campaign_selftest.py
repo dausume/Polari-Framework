@@ -118,6 +118,93 @@ r3 = D.simulate(fm_small, 2.26, 24.0, 300, 3, -37.0, -13.2, 1.2, dt=2e-6, period
 check('chopping above the solved current is FLAGGED (out_of_domain > 0), not clipped', r3['out_of_domain'] > 0
       and r3['domain_excess_max'] > 0)
 
+print('== controller / firmware / hardware registry (control_compat) ==')
+from motors import motor_control_seed as MCS  # noqa: E402
+from motors.custom import control_compat as CC, srm_timing_replay as TR  # noqa: E402
+_ix = {r['name']: r for t in (MCS.SEED_MODELS, MCS.SEED_ALGORITHMS, MCS.SEED_FIRMWARE, MCS.SEED_BINDINGS,
+                              MCS.SEED_STAGES) for r in t}
+
+
+def _as(m, a, f, b, st, **kw):
+    return CC.assess(_ix[m], _ix[a], _ix[f], _ix[b], _ix[st], **kw)
+
+
+_V = 'v2.4.0'
+r_in = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-esp32c3-inline' % _V,
+           'bind:esp32c3-inline', 'ps:3-half-bridge-inline')
+r_ls = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-esp32c3-lowside' % _V,
+           'bind:esp32c3-lowside', 'ps:3-half-bridge-lowside')
+check('ESP32-C3 at pinned SimpleFOC v2.4.0: inline binding valid, low-side REFUSED (support table row quoted)',
+      r_in['board_binding']['verdict'] == 'valid' and r_ls['status'] == 'incompatible'
+      and 'NOT supported' in ' '.join(r_ls['reasons']))
+check('a valid binding alone is not compatible: no measured envelope -> unverified, never upgraded',
+      r_in['status'] == 'unverified' and 'NOT a timing pass' in r_in['board_binding']['note'])
+r_sp = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-stm32g4-lowside' % _V,
+           'bind:stm32g4-lowside-split-adc', 'ps:3-half-bridge-lowside')
+r_sa = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-stm32g4-lowside' % _V,
+           'bind:stm32g4-lowside-same-adc', 'ps:3-half-bridge-lowside')
+check('STM32 low-side: a split ADC1 / ADC2 allocation is rejected, the same-ADC one is not',
+      r_sp['status'] == 'incompatible' and r_sa['status'] == 'unverified')
+r_a2 = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-esp32c3-inline' % _V,
+           'bind:esp32c3-inline-adc2', 'ps:3-half-bridge-inline')
+check('ESP32-C3 sense pin on ADC2 (GPIO5) is flagged unknown, not passed', r_a2['board_binding']['verdict'] == 'unknown')
+pm = {a: _as('mm:pm-r4to3:pm-card-1', a, 'fw:simplefoc-%s-esp32c3-inline' % _V, 'bind:esp32c3-inline',
+             'ps:3-half-bridge-inline') for a in ('alg:foc-voltage-bldc', 'alg:foc-estimated-current-bldc',
+                                                  'alg:foc-current-bldc')}
+check('SimpleFOC PM profiles registered separately: voltage gets NO torque credit, estimated current is modelled '
+      '(needs R, psi, Ld, Lq), FOC current is measured current', pm['alg:foc-voltage-bldc']['performance'][
+          'torque_credit'] == 'none' and pm['alg:foc-estimated-current-bldc']['performance']['torque_credit'] ==
+      'modelled' and pm['alg:foc-current-bldc']['performance']['torque_credit'].startswith('measured'))
+r2 = _as('mm:pm-v1909:pm-card-1', 'alg:foc-voltage-bldc', 'fw:simplefoc-%s-esp32c3-inline' % _V,
+         'bind:esp32c3-inline', 'ps:3-half-bridge-inline')
+r2s = _as('mm:pm-v1909:pm-card-1', 'alg:foc-current-stepper', 'fw:simplefoc-%s-esp32c3-inline' % _V,
+          'bind:esp32c3-inline', 'ps:dual-h-bridge-inline')
+check('the 2-phase v1909 does not match BLDCMotor (3-phase) but matches the 2-phase StepperMotor class',
+      r2['status'] == 'incompatible' and r2s['equation_match']['verdict'] == 'match')
+st1 = _as('mm:stepper-bipolar-generic:catalogue-1', 'alg:step-dir-chopper', 'fw:step-dir-generic',
+          'bind:atmega328p-step-dir', 'ps:dual-h-bridge-chopper')
+st2 = _as('mm:stepper-bipolar-generic:catalogue-1', 'alg:foc-estimated-current-bldc',
+          'fw:simplefoc-%s-esp32c3-inline' % _V, 'bind:esp32c3-inline', 'ps:dual-h-bridge-inline')
+check('bipolar stepper: step/dir + chopper and SimpleFOC StepperMotor are separate options; missing datasheet R / L '
+      'is reported, not invented', st1['equation_match']['verdict'] == 'match' and st2['status'] == 'incompatible')
+srm = [_as('mm:srm-6-4-base:psi-map-1', a, 'fw:simplefoc-%s-esp32c3-inline' % _V, 'bind:esp32c3-inline',
+           'ps:3-half-bridge-inline') for a in ('alg:foc-voltage-bldc', 'alg:foc-estimated-current-bldc',
+                                                'alg:foc-current-bldc')]
+check('stock SimpleFOC BLDC is rejected for the seeded SRM in every torque mode (no PM flux / dq model)',
+      all(r['status'] == 'incompatible' and 'srm-psi-map is NOT' in r['reasons'][0] for r in srm))
+ph = _as('mm:solenoid-latch-r2:psi-x-1', 'alg:peak-and-hold', 'fw:polari-peak-hold-mcu', 'bind:esp32c3-peak-hold',
+         'ps:low-side-switch-flyback')
+pp = _as('mm:solenoid-latch-r2:psi-x-1', 'alg:peak-and-hold-proportional', 'fw:polari-peak-hold-mcu',
+         'bind:esp32c3-peak-hold', 'ps:low-side-switch-flyback')
+check('solenoid: peak-and-hold needs no position map; the proportional mode does (and is refused without one)',
+      ph['equation_match']['verdict'] == 'match' and 'position_map' in ' '.join(pp['reasons']))
+lv = _as('mm:lavet-m0:pulse-1', 'alg:lavet-alternating-pulse', 'fw:polari-lavet-hw-timer', 'bind:atmega328p-lavet',
+         'ps:h-bridge-lavet')
+check('Lavet M0: hardware-timed alternating pulse on an H-bridge matches', lv['equation_match']['verdict'] == 'match')
+bud = CC.timing_budget(dict(speed_rpm=3000, angle_tolerance_deg=0.5, encoder_share_deg=0.2, i_ref_a=1.2),
+                       dict(L_min_h=2.9e-3, bus_v=24.0))
+check('timing budget from the workload: 0.5 deg at 3000 rpm = 27.8 us, 16.7 us left after 0.2 deg encoder',
+      abs(bud['angle_window_s'] - 27.78e-6) < 0.01e-6 and abs(bud['angle_after_encoder_s'] - 16.67e-6) < 0.01e-6)
+
+print('== SRM 6/4 timing replay (fixture map, simulated) ==')
+rec = TR.run(fm, 2.26, 24.0, 3000.0, -37.0, -13.2, 1.2, 0.010, None, tune_budget=4)
+mcu = rec['controllers']['MCU timer/ADC/trip (design target)']
+check('one impairment at a time: encoder, PWM, delay, jitter, ADC, and angle events apart from the current loop',
+      {'encoder', 'pwm granularity', 'current-loop delay', 'jitter', 'adc quantization',
+       'current loop at loop rate, angle ideal'} <= set(mcu['one_at_a_time'])
+      and any(k.startswith('angle events timer-capture') for k in mcu['one_at_a_time']))
+A = rec['assessments']
+check('design-1 MCU (40 kHz chop): binding valid yet DERATED - replay misses the current limit at 1000 / 2000 rpm, '
+      'reduced envelope named (a valid pin assignment is not a timing pass)',
+      A['MCU timer/ADC/trip (design target)']['status'] == 'derated'
+      and A['MCU timer/ADC/trip (design target)']['binding'] == 'valid', A['MCU timer/ADC/trip (design target)'])
+check('BeagleV-Fire fabric profile is not replayed (unknown numbers) and not claimed to pass',
+      A['BeagleV-Fire fabric (optional)']['status'] == 'unverified'
+      and 'not replayed' in rec['controllers']['BeagleV-Fire fabric (optional)']['replay'])
+check('reference policy and an equal tuning budget reported for every replayed controller',
+      all(c['tuning']['runs_used'] == 4 for c in rec['controllers'].values() if 'tuning' in c)
+      and rec['ideal_tuning']['runs_used'] == 4)
+
 # == end of sections ==
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))

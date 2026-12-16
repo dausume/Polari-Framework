@@ -709,6 +709,10 @@ FEATURE_IMPORT_BLOCKS = (
             'MotorControllerProfile', 'PhaseBindingDefinition',
             'SEED_CONTROLLER_PROFILES', 'SEED_PHASE_BINDINGS',
         )),
+        ('motors.motor_control_basis', (
+            'MotorModelRevision', 'ControlAlgorithmDefinition', 'FirmwareBuildProfile', 'BoardPinBinding',
+            'PowerStageProfile', 'ValidatedOperatingEnvelope', 'ControllerCompatibilityRun',
+        )),
         ('motors.scale_goals_basis', (
             'ClockScaleDefinition', 'MotorGoalSpec',
         )),

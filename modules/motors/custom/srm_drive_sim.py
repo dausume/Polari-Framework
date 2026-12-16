@@ -123,7 +123,7 @@ def two_position_map(currents, psi_a, psi_u, beta_s, beta_r, nr, n_phi_solved=31
 
 
 IDEAL = dict(encoder_counts_per_rev=0, pwm_hz=0.0, loop_hz=0.0, delay_s=0.0, jitter_s=0.0, adc_bits=0,
-             angle_events='ideal')
+             angle_events='ideal', angle_delay_s=None, angle_pwm_sync=True, trip_a=0.0, trip_s=0.0)
 
 
 def simulate(fmap, R, V, rpm, m, theta_on_deg, theta_off_deg, i_ref, dt=1e-6, periods=6, timing=None,
@@ -134,7 +134,10 @@ def simulate(fmap, R, V, rpm, m, theta_on_deg, theta_off_deg, i_ref, dt=1e-6, pe
     only on PWM edges, 0 = continuous), loop_hz (current comparator evaluated at this rate, 0 = every step), delay_s
     (sample-to-output: ADC + filter + compute + gate driver), jitter_s (uniform 0..jitter added per decision, fixed
     seed), adc_bits (current quantization over i_adc_fullscale), angle_events 'ideal' | 'timer-capture' (commutation
-    from the quantized angle, exact time) | 'loop-polled' (commutation decided at loop instants only)."""
+    from the quantized angle, exact time) | 'loop-polled' (commutation decided at loop instants only), angle_delay_s
+    (compare -> gate latency of commutation events; None = delay_s), trip_a / trip_s (independent hardware
+    over-current trip: comparator level and its gates-off deadline; 0 = none), angle_pwm_sync (commutation waits
+    for the next PWM edge; False = timer compare drives the gates directly)."""
     tm = dict(IDEAL, **(timing or {}))
     rng = np.random.default_rng(seed)
     omega = 2 * math.pi * rpm / 60.0
@@ -152,12 +155,31 @@ def simulate(fmap, R, V, rpm, m, theta_on_deg, theta_off_deg, i_ref, dt=1e-6, pe
     cur = np.zeros(m)
     state = np.zeros(m, int)            # +1 = +V, 0 = freewheel, -1 = -V (demag)
     cmd = np.zeros(m, int)
-    pending = []                         # (t_apply, phase, state)
+    pending = []                         # (t_apply, phase, state, source)
     next_loop = 0.0
     fired = np.zeros(m, bool)
+    win = np.zeros(m, bool)
+    tripping = np.zeros(m, bool)
+    trip_a = tm['trip_a']
+    a_lat_fixed = tm['delay_s'] if tm['angle_delay_s'] is None else tm['angle_delay_s']
+
+    def a_lat():
+        return a_lat_fixed + (rng.uniform(0, tm['jitter_s']) if tm['jitter_s'] else 0.0)
+
+    def c_lat():
+        return tm['delay_s'] + (rng.uniform(0, tm['jitter_s']) if tm['jitter_s'] else 0.0)
+
+    def _order(k, want, t, lat, sync=True, src='loop'):
+        if want == cmd[k]:
+            return
+        cmd[k] = want
+        ta = t + lat()
+        if pwm_T and sync:
+            ta = math.ceil(ta / pwm_T - 1e-9) * pwm_T
+        pending.append((ta, k, want, src))
     t0 = (periods - 1) * t_elec
     acc = dict(e_in=0.0, e_cu=0.0, w_mech=0.0, n=0, T_sum=0.0, T_min=1e9, T_max=-1e9, i2=np.zeros(m),
-               misses=0, i_peak=0.0)
+               misses=0, i_peak=0.0, trips=0)
     psi0_win = cur0_win = None
     ood0 = fmap.out_of_domain
     trace = [] if record else None
@@ -168,20 +190,30 @@ def simulate(fmap, R, V, rpm, m, theta_on_deg, theta_off_deg, i_ref, dt=1e-6, pe
             psi0_win, cur0_win = psi.copy(), cur.copy()
             wf0 = sum(psi[k] * cur[k] - fmap.coenergy(theta - k * stroke, cur[k]) for k in range(m))
         # ---- controller decisions (sampled, quantized, delayed) ----
-        decide = loop_T == 0.0 or t >= next_loop - 1e-15
-        if decide:
-            if loop_T:
-                next_loop += loop_T
+        # the current loop runs at loop instants; angle (commutation) events run every step when they are hardware
+        # timer-capture / compare events ('ideal' | 'timer-capture') and only at loop instants when 'loop-polled'.
+        # Each kind has its own latency: delay_s (ADC + filter + compute + gate) for the current loop, angle_delay_s
+        # (compare -> gate) for commutation.
+        loop_tick = loop_T == 0.0 or t >= next_loop - 1e-15
+        if loop_tick and loop_T:
+            next_loop += loop_T
+        ang_tick = loop_tick or tm['angle_events'] != 'loop-polled'
+        if ang_tick:
             th_s = theta
             if q_ang:
                 th_s = math.floor(th_s / q_ang) * q_ang
             for k in range(m):
                 phi = (th_s - k * stroke + fmap.pitch / 2) % fmap.pitch - fmap.pitch / 2
-                in_win = on <= phi < off
+                w = on <= phi < off
+                if w != win[k]:
+                    win[k] = w
+                    _order(k, 1 if w else (-1 if cur[k] > 0 else 0), t, a_lat, tm['angle_pwm_sync'], 'angle')
+        if loop_tick:
+            for k in range(m):
                 i_s = cur[k]
                 if q_i:
                     i_s = math.floor(i_s / q_i) * q_i
-                if in_win:
+                if win[k]:
                     if i_s < i_ref * (1 - band):
                         want = 1
                     elif i_s > i_ref * (1 + band):
@@ -190,20 +222,26 @@ def simulate(fmap, R, V, rpm, m, theta_on_deg, theta_off_deg, i_ref, dt=1e-6, pe
                         want = cmd[k] if cmd[k] >= 0 else 1
                 else:
                     want = -1 if cur[k] > 0 else 0
-                if want != cmd[k]:
-                    cmd[k] = want
-                    lat = tm['delay_s'] + (rng.uniform(0, tm['jitter_s']) if tm['jitter_s'] else 0.0)
-                    ta = t + lat
-                    if pwm_T:
-                        ta = math.ceil(ta / pwm_T) * pwm_T
-                    pending.append((ta, k, want))
+                _order(k, want, t, c_lat)
+        if trip_a:
+            for k in range(m):
+                if cur[k] > trip_a and not tripping[k]:
+                    tripping[k] = True
+                    acc['trips'] += 1
+                    pending.append((t + tm['trip_s'], k, 0, 'trip'))
+                    cmd[k] = 0
+                elif cur[k] < trip_a * 0.9:
+                    tripping[k] = False
         if pending:
+            # applied in time order; a current-loop +V order that lands after its window closed is blocked (the
+            # gates are ANDed with the commutation window in hardware), so a stale chop order never re-energizes
             keep = []
-            for ta, k, s_ in pending:
+            for ta, k, s_, src in sorted(pending, key=lambda x: x[0]):
                 if ta <= t + 1e-15:
-                    state[k] = s_
+                    if not (src == 'loop' and s_ == 1 and not win[k]):
+                        state[k] = s_
                 else:
-                    keep.append((ta, k, s_))
+                    keep.append((ta, k, s_, src))
             pending = keep
         # ---- the plant: Heun on psi ----
         th1 = theta + omega * dt
@@ -256,7 +294,8 @@ def simulate(fmap, R, V, rpm, m, theta_on_deg, theta_off_deg, i_ref, dt=1e-6, pe
                p_in_w=acc['e_in'] / t_elec, p_mech_w=acc['w_mech'] / t_elec,
                energy_closure_rel=abs(closure) / max(abs(acc['e_in']), 1e-15),
                periodic_rel=per, periodic=per < 2e-2, current_limit_misses=acc['misses'],
-               current_limit_a=i_lim, out_of_domain=fmap.out_of_domain - ood0,
+               current_limit_a=i_lim, limit_miss_fraction=acc['misses'] / max(acc['n'], 1),
+               hardware_trips=acc['trips'], out_of_domain=fmap.out_of_domain - ood0,
                domain_excess_max=fmap.max_excess, phases_fired=int(fired.sum()))
     if record:
         out['trace'] = trace
