@@ -33,3 +33,29 @@ SPEC_BASES = ('cited', 'derived')
 
 #: FreeCAD assessment outcome of a reference file ('' = not assessed: not a FreeCAD file, or not run).
 ASSESS_STATES = ('', 'opens-clean', 'opens-with-errors', 'fails-to-open')
+
+# ---- arc gas (D-gas-1, Dustin 2026-12-16): the gas / fuel streams of open designs ---------------------------------
+PROV_GAS = 'gas-1'
+
+#: What a machine does with a gas or fuel stream (suite GAS_HANDLING_PLAN §3).
+GAS_ROLES = ('produce', 'condition', 'convert', 'split', 'store', 'use')
+
+#: Which way the stream runs: out = the machine makes / delivers it; in = it takes / consumes it.
+GAS_DIRECTIONS = ('in', 'out')
+
+#: Shared gas and fuel names (plan §4.3). econ names its materials; these are the names both sides meet on.
+#: 'other:<kebab>' is allowed for anything outside this list, with notes.
+GAS_NAMES = ('hydrogen', 'oxygen', 'nitrogen', 'carbon-monoxide', 'carbon-dioxide', 'methane', 'water-vapour',
+             'hydrogen-sulfide', 'ozone', 'acetylene', 'propane', 'syngas', 'producer-gas', 'biogas', 'pyrolysis-gas',
+             'natural-gas', 'lpg', 'flue-gas', 'gasoline', 'diesel', 'biodiesel', 'vegetable-oil', 'ethanol',
+             'methanol', 'dme', 'pyrolysis-oil', 'kerosene', 'waste-oil', 'compressed-air')
+
+#: Proposed econ RefinementPhysics names (plan §4.3); '' = no hint.
+GAS_PHYSICS = ('', 'gasification', 'pyrolysis', 'anaerobic-digestion', 'fermentation', 'water-electrolysis',
+               'carbide-hydrolysis', 'gas-cleaning', 'gas-drying', 'h2s-removal', 'water-gas-shift', 'steam-reforming',
+               'methanation', 'co-disproportionation', 'transesterification', 'distillation',
+               'pressure-swing-adsorption', 'membrane-separation', 'absorption-scrubbing', 'cryogenic-separation',
+               'compression', 'liquefaction', 'gas-holder', 'combustion', 'fuel-cell-oxidation')
+
+#: How firmly the page states the stream: achieved (a built unit), design, target (a goal), mentioned (could).
+GAS_STATUSES = ('achieved', 'design', 'target', 'mentioned')
