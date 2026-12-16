@@ -1,0 +1,109 @@
+{
+ "schema": "polari-app/1",
+ "id": "tolerancing",
+ "package": "tolerancing",
+ "title": "Polari GD&T",
+ "description": "Polari GD&T, metric: toleranced sizes (ISO classes such as H7 / g6, or stated deviations), datums, feature control frames for the 14 geometrical characteristics, fits, tolerance stacks from a datum, and what each process can hold; read-only checks for limits, fits, frames, the maximum material bonus and stacks, every rule cited to free published standards (IS 919, IS 8000) (arc gdt)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "tolerancing",
+   "gdt",
+   "fits",
+   "metric"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/tol/TolSource",
+   "objects/tol/TolSizeTolerance",
+   "objects/tol/TolDatum",
+   "objects/tol/TolFeatureControl",
+   "objects/tol/TolFit",
+   "objects/tol/TolStack",
+   "objects/tol/TolProcessCapability",
+   "objects/tol/_shared"
+  ],
+  "basis": [
+   "tolerancing_basis"
+  ],
+  "seed": [
+   "tolerancing_seed"
+  ],
+  "selftests": [
+   "tolerancing_selftest"
+  ],
+  "custom": [
+   "custom/iso286_data",
+   "custom/iso286",
+   "custom/gdt_rules",
+   "custom/tol_checks"
+  ]
+ },
+ "classes": [
+  "TolSource",
+  "TolSizeTolerance",
+  "TolDatum",
+  "TolFeatureControl",
+  "TolFit",
+  "TolStack",
+  "TolProcessCapability"
+ ],
+ "imports": [
+  [
+   "tolerancing.tolerancing_basis",
+   [
+    "TolSource",
+    "TolSizeTolerance",
+    "TolDatum",
+    "TolFeatureControl",
+    "TolFit",
+    "TolStack",
+    "TolProcessCapability",
+    "TOLERANCING_CLASSES"
+   ]
+  ],
+  [
+   "tolerancing.tolerancing_seed",
+   [
+    "TOLERANCING_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "tolerancing.tolerancing_seed:TOLERANCING_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "tolerancing_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}
