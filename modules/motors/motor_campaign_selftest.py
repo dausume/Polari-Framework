@@ -226,6 +226,45 @@ _r = SOL.screen(_d, _der, {}, {'load_N': 0.0, 'supply_v': 12.0, 'ambient_c': 25.
 check('with the resolved table the latch seats at nominal (all wire corners, long pulse)',
       _r['ok'] and all(v is not None for v in _r['seat_time_s'].values()), _r.get('seat_time_s'))
 
+print('== SRM refine: tooth hysteresis W and winding hot spot (synthetic, no FEM) ==')
+from motors.custom import campaign_srm as SRMC
+_P = dict(steel_bh='M400-50A')
+_h_in = SRMC.hysteresis_teeth(_P, {'heat_treatment': 'none (stress relief anneal not credited)'}, 200.0, 1.0, 1e-5)
+_h_ann = SRMC.hysteresis_teeth(_P, {'heat_treatment': 'stress-relief anneal 800 C'}, 200.0, 1.0, 1e-5)
+_h_ex = SRMC.hysteresis_teeth(_P, {}, 500.0, 1.0, 1e-5)
+_h_mi = SRMC.hysteresis_teeth(dict(steel_bh='frohlich-iron'), {}, 200.0, 0.5, 1e-5)
+check('hysteresis W inside the open M400 fit domain; un-annealed counts x2; outside the domain or with no '
+      'coefficients W is None (never 0)',
+      _h_in['teeth_w'] and abs(_h_in['teeth_w'] - 2 * _h_ann['teeth_w']) < 1e-12
+      and _h_ex['teeth_w'] is None and _h_ex['status'] == 'extrapolated'
+      and _h_mi['teeth_w'] is None and _h_mi['status'] == 'missing', (_h_in, _h_ex['status'], _h_mi['status']))
+_card = dict(t_winding_max_c=50.0, t_ambient_c=25.0, allowed_copper_loss_w=5.0, wire_d_mm=0.5106, turns_per_coil=112)
+_geo = dict(cw=0.0039, ch=0.0095, bs=0.5585, rm=0.026, depth=0.016, ht=0.01, ns=6)
+_Ps = dict(steel_bh='M400-50A', steel_stacking_factor=0.95)
+_h0 = SRMC.hot_spot(_card, _geo, _Ps, 25.0, 0.0, 0.0)
+_h1 = SRMC.hot_spot(_card, _geo, _Ps, 25.0, 5.0, 0.0)
+_h2 = SRMC.hot_spot(_card, _geo, _Ps, 25.0, 5.0, 0.5)
+check('hot spot: no loss = ambient; at the MEAN rating the hot spot sits above the surface and above the limit '
+      '(conduction through an air-filled coil is not free); steel loss raises it',
+      abs(_h0['hot_spot_c'] - 25.0) < 0.02 and _h1['hot_spot_c'] > _h1['surface_c'] > 25.0
+      and _h1['hot_spot_c'] > 50.0 and _h2['hot_spot_c'] > _h1['hot_spot_c'],
+      (_h0['hot_spot_c'], _h1['surface_c'], _h1['hot_spot_c'], _h2['hot_spot_c']))
+
+_hp = [SRMC.hot_spot(_card, _geo, _Ps, 25.0, 5.0, 0.0, pot)['hot_spot_c'] for pot in ('air', 'epoxy',
+                                                                                     'alumina-epoxy-31')]
+check('potting lowers the hot spot in conductivity order (air > 832C epoxy > alumina-epoxy 31 %)',
+      _hp[0] > _hp[1] > _hp[2] > 25.0, _hp)
+_gp, _dp = SRMC.gates({'radii': 'baseline', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal',
+                       'potting': 'epoxy'}, {})
+_ga, _da = SRMC.gates({'radii': 'baseline', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal',
+                       'potting': 'air'}, {})
+_gx, _ = SRMC.gates({'radii': 'baseline', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal',
+                     'potting': 'unobtainium'}, {})
+check('potting is a gated design choice: thermal only (same magnetic params, one shared FEM map), potted = not '
+      'rewindable, an unknown fill is refused',
+      _dp['params'] == _da['params'] and _dp['serviceability'].startswith('potted')
+      and _da['serviceability'] == 'rewindable' and not all(x['ok'] for x in _gx))
+
 # == end of sections ==
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))

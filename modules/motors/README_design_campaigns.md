@@ -52,6 +52,32 @@ PYTHONPATH=.:modules:polariApiServer python3 -m motors.custom.design_campaign_cl
 Inside Polari, use the analysis `exo-design-campaign` or the solution `exo-run-design-campaign`. Runtimes: PM about
 1 min, SRM and solenoid tens of minutes (FEM).
 
+SRM screen and refine (adapter `srm-3`) rate the winding by its **hot spot**, not its mean temperature (long-term
+limits are hard):
+
+- **Potting is a design choice** of the SRM campaign. It sets the material between the turns:
+  - `air`: wound, rewindable;
+  - `epoxy`: 832C-class epoxy, k 0.3;
+  - `alumina-epoxy-31`: alumina-filled epoxy, k 0.98, pourable.
+  - Potting changes the thermal model only, so the three options share one magnetic FEM map.
+  - A potted coil can't be rewound. That is recorded as `serviceability`, not scored.
+
+- **Hot spot** = the card's lumped surface h·A, which now carries copper plus the known steel loss, plus conduction
+  from the coil centre.
+  - The conduction path runs through the homogenised wire in air, the 0.5 mm PLA former wall and half the tooth
+    height (formulas and cited k from `axf_thermal`).
+  - Copper loss is taken at R(T_hot).
+  - Slot faces and radiation are not credited.
+- **Derating:** if the mean-rated chop current puts the hot spot above `t_winding_max_c`, refine lowers the chop
+  current until the hot spot is at the limit, then judges torque there. Both currents are recorded
+  (`hot_spot_derate`).
+- **Steel loss:** tooth eddy loss comes from the simulated B(t). Tooth hysteresis is given in W only inside the
+  grade's open fit domain.
+  - Cut steel with no credited anneal counts ×2.
+  - Outside the fit domain, or with no coefficients, the value is `None`, never 0, and the hot spot is then marked
+    a LOWER bound.
+  - Back-disc steel loss is not included.
+
 ## 2. Controller / firmware / hardware registry
 
 Each of these is a separate versioned row class in `motors/objects/motor_control/`, with seeds in
@@ -105,3 +131,7 @@ The drive model (`srm_drive_sim.py`) gates late chop orders with the commutation
   The BeagleV-Fire fabric profile has unknown ADC and fabric timing, so it is not replayed and not claimed to pass.
 - **No hardware built, flashed or run.** The cold-fit campaign has a run sheet and no measurements.
 - SimpleFOC support facts come from its docs and release notes, not from a build.
+- The SRM hot spot is a steady conduction estimate with an assumed stack (PLA former 0.5 mm; potting k from cited tables, the fill quality and voids unmeasured). Nothing has been
+  measured with a thermocouple.
+  - The mild-steel recipe has no open hysteresis coefficients, so its hot spot is a lower bound.
+  - Back-disc steel loss is not modelled.

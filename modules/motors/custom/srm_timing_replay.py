@@ -172,8 +172,10 @@ def tune(fmap, R, V, rpm, on, off, i_ref, timing, load_nm, budget, **kw):
                 T_mean_nm=best['T'], meets_load=best['T'] >= load_nm)
 
 
-def design_map(design, refine=True):
-    """flux map + hot R + reference policy for an SRM campaign design (FEM; minutes)"""
+def design_map(design, refine=True, speeds=(1000.0, 2000.0, 3000.0), ambient_c=25.0):
+    """flux map + hot R + reference policy for an SRM campaign design (FEM; minutes). The chop level is the
+    campaign's hot-spot-limited one (adapter srm-3), the LOWEST over the workload speeds at the nominal bus and
+    ambient_c: one fixed level the whole speed range can hold without the winding hot spot passing its limit."""
     from motors.custom import campaign_srm as S
     g, der = S.gates(design, {})
     if not all(x['ok'] for x in g):
@@ -192,10 +194,21 @@ def design_map(design, refine=True):
     if err:
         return None, dict(error=err)
     on, off = S._policy(geo)
+    i_mean = min(card['rated_current_a'], S.FIXED['driver_i_max_a'])
+    hs_pts = []
+    i_ref = i_mean
+    if fm is not None:
+        ccard = S._card(P, S.FIXED['bus_v'], ambient_c)
+        for sp in speeds:
+            corner = dict(speed_rpm=float(sp), supply_v=S.FIXED['bus_v'], ambient_c=ambient_c)
+            _r, i_s, _sl, _hs, dr = S._hot_spot_derate(fm, ccard, geo, P, design, corner, S.FIXED, float(sp), on,
+                                                       off, i_mean)
+            hs_pts.append(dict(speed_rpm=float(sp), **dr))
+            i_ref = min(i_ref, i_s)
     cur = tab['currents']
     psi_u = tab['psi'][-1]                      # last row = unaligned (two-position) / 45 deg (map)
     L_min = min((psi_u[k + 1] - psi_u[k]) / (cur[k + 1] - cur[k]) for k in range(len(cur) - 1))
-    return fm, dict(R=card['phase_resistance_ohm_hot'], i_ref=min(card['rated_current_a'], S.FIXED['driver_i_max_a']),
+    return fm, dict(R=card['phase_resistance_ohm_hot'], i_ref=i_ref, i_ref_mean_rated=i_mean, hot_spot=hs_pts,
                     on=on, off=off, L_min_h=L_min, card_rated_a=card['rated_current_a'], params=P,
                     allowed_copper_loss_w=card['allowed_copper_loss_w'])
 
@@ -254,9 +267,10 @@ def run(fm, R, V, rpm, on, off, i_ref, load, L_min_h, i_abs_max_a=3.0, i_trip_a=
 
 
 @read_only
-def srm_timing_replay(manager=None, radii='', teeth='', steel='', rpm='', load_nm='', tune_budget='', **_):
+def srm_timing_replay(manager=None, radii='', teeth='', steel='', potting='', rpm='', load_nm='', tune_budget='', **_):
     """analysis motors-srm-timing-replay: FEM map of one SRM campaign design (minutes), then the replay"""
-    design = dict(radii=radii or 'wide', teeth=teeth or 'B', steel=steel or 'm400-50a-0.5-radial-normal')
+    design = dict(radii=radii or 'wide', teeth=teeth or 'B', steel=steel or 'm400-50a-0.5-radial-normal',
+                  potting=potting or 'air')
     fm, info = design_map(design)
     if fm is None:
         return dict(ok=False, error=info['error'])

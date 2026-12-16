@@ -5,7 +5,7 @@ The motor / actuator design campaigns (task 2026-12-15) as campaign rows, seeded
 is (a campaign row names its domain and its adapter by string; motors is imported only when a campaign runs).
 
   exp:solenoid-latch-pilot       motors.custom.campaign_solenoid  (2 geometries x 2 plunger x 2 yoke recipes x 2 pulses)
-  exp:srm-6-4-pilot              motors.custom.campaign_srm       (2 radii x 2 tooth proportions x 2 steel recipes)
+  exp:srm-6-4-pilot              motors.custom.campaign_srm       (2 radii x 2 tooth proportions x 2 steel recipes x 3 pottings)
   exp:pm-coreless-v1909          motors.custom.campaign_pm        (per casing: 2 coil packs x 2 rotor separations x
   exp:pm-coreless-r4to3                                            2 back irons, magnet grade fixed)
   exp:pm-ferrite-m3              motors.custom.campaign_pm        (separate block: sintered / bonded hexaferrite rotors)
@@ -97,6 +97,8 @@ SEED_MOTOR_PARAMETERS = [
     _p(SRM, 'ambient_c', 'numerical-discrete', [25.0, 40.0], role='condition', unit='C', order=5),
     _p(SRM, 'dt_s', 'numerical-discrete', [2e-6, 1e-6], role='numeric', unit='s', order=6,
        basis='drive timestep; finalists checked at dt / 2'),
+    _p(SRM, 'potting', 'categorical', ['air', 'epoxy', 'alumina-epoxy-31'], order=7,
+       basis='coil fill between turns (thermal only; cited k in motors/custom/axf_thermal); potted = not rewindable'),
 ]
 for camp in (PMV, PMR):
     SEED_MOTOR_PARAMETERS += [

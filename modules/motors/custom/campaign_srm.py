@@ -9,6 +9,9 @@ Design choices (role design), everything else fixed:
   teeth        A: tooth 32 deg / segment 36 deg (the seeded proportion) | B: tooth 30 deg / segment 32 deg (wider coil
                window, still self-starting: beta_s >= the 30 deg stroke)
   steel        mild-sheet-0.5-radial-normal | m400-50a-0.5-radial-normal (material_recipe; both screening recipes)
+  potting      air (wound, nothing between turns) | epoxy (832C, k 0.3) | alumina-epoxy-31 (k 0.98, pourable)
+               (axf_thermal MATERIALS, cited k; thermal only - the magnetic map is shared by the three). A potted coil
+               cannot be rewound or repaired: a tradeoff, recorded, not scored.
 Fixed (campaign fixed_json): 6/4 three-phase double stator, asymmetric half-bridge driver at 24 V and 3 A, load
 torque, natural convection h 10, allowable winding 50 C (PLA formers), AWG 24 smooth contact-wound (a 0.2 mm FDM
 groove does not resolve AWG 24), nominal enamel (labelled). The winding of each geometry is its real fit
@@ -22,15 +25,16 @@ chopping at the current whose copper loss fills the corner's thermal allowance, 
 TWO-POSITION map (screening). Refine (finalists, ~3 min): the intermediate-angle FEM map psi(phi, i) at 7 angles x 5
 currents, the same run on that map, timestep convergence, iron loss from the waveform.
 Reported: usable torque at speed (mean at the worst corner), ripple, current build-up (rise time vs dwell), decay
-(the tail past alignment), winding copper loss vs allowance, steel eddy loss (separately), hot spot (NOT modelled: the
-thermal model is lumped - stated, never filled), inertia and acceleration margin, validity: a speed beyond the eddy
+(the tail past alignment), winding copper loss vs allowance, steel eddy loss and tooth hysteresis W (separately; hysteresis only inside the
+grade's open fit domain, else missing), winding hot spot (refine only: lumped surface h A + coil / former / half-tooth
+conduction, copper at R(T_hot); a margin, and a limit above t_winding_max_c), inertia and acceleration margin, validity: a speed beyond the eddy
 penetration edge is a TRUNCATED regime (no solved successor), scored 0 and named.
 """
 import json
 import math
 import sys
 
-NAME, VERSION = 'srm-6-4', 'srm-1'
+NAME, VERSION = 'srm-6-4', 'srm-3'
 MM = 1e-3
 RADII = {'baseline': (18.0, 34.0), 'wide': (22.5, 42.5)}
 TEETH = {'A': (32.0, 36.0), 'B': (30.0, 32.0)}
@@ -39,7 +43,7 @@ BASE = 'axf-srm-6s4r-lam05-mild'
 FIXED = dict(bus_v=24.0, driver_i_max_a=3.0, driver_topology='asymmetric-half-bridge', driver_phases=3,
              load_torque_nm=0.010, h_w_m2k=10.0, t_winding_max_c=50.0, wire_awg=24, process='smooth-contact-wound',
              max_case_od_mm=100.0, case_wall_mm=6.0, intended_control='srm-angle-commutation-current-chop')
-CONTROLS = ({'radii': 'baseline', 'teeth': 'A', 'steel': 'mild-sheet-0.5-radial-normal'},)
+CONTROLS = ({'radii': 'baseline', 'teeth': 'A', 'steel': 'mild-sheet-0.5-radial-normal', 'potting': 'air'},)
 FEM_REFINE = 4
 MAP_ANGLES_DEG = (0.0, 7.5, 15.0, 22.5, 30.0, 37.5, 45.0)
 MAP_FRACTIONS = (0.2, 0.45, 0.7, 1.0, 1.3)
@@ -78,7 +82,8 @@ def gates(design, fixed):
     from motors.custom import axf_srm as S, material_recipe as MR, winding_process as W
     fx = dict(FIXED, **(fixed or {}))
     out, der = [], {}
-    if design.get('radii') not in RADII or design.get('teeth') not in TEETH:
+    if design.get('radii') not in RADII or design.get('teeth') not in TEETH or \
+            design.get('potting', 'air') not in POTTING:
         return [_gate('design', False, 'unknown choice %s' % design)], der
     sup = S.topology_support(6, 4, 3)
     out.append(_gate('topology', sup is None, sup or 'verified 6/4 three-phase layout (axf_srm.topology_support: the '
@@ -120,8 +125,16 @@ def gates(design, fixed):
     out.append(_gate('controller requirement', ok_drv,
                      'SRM needs unipolar phase current with +V / 0 / -V per phase (asymmetric half-bridge, one per '
                      'phase) and a rotor angle; driver %s x %d phases' % (fx['driver_topology'], fx['driver_phases'])))
+    from motors.custom import axf_thermal as TH
+    pot = design.get('potting', 'air')
+    try:
+        k_pot = TH.k_of(pot)
+        out.append(_gate('potting', True, '%s (k %.3g W/m K)' % (POTTING[pot], k_pot)))
+    except TH.Unknown as exc:
+        out.append(_gate('potting', False, 'potting conductivity unknown: %s' % exc))
     der.update(params=params_for(design, wf['turns'], fx), mount_adapter=face, case_od_mm=od,
-               qualification=q, recipe=design['steel'])
+               qualification=q, recipe=design['steel'], potting=pot,
+               serviceability='rewindable' if pot == 'air' else 'potted: not rewindable')
     return out, der
 
 
@@ -216,6 +229,119 @@ def fmap_geo(P):
     return S.geometry(P)
 
 
+#: the as-built coil thermal stack (both winding processes wind on a printed former); potting is the design choice
+HOT_SPOT_STACK = dict(potting='air', former='pla', former_wall_mm=0.5)
+POTTING = {'air': 'none: wound, air between turns (rewindable)',
+           'epoxy': 'MG Chemicals 832C class potting epoxy, k 0.3 (cited in axf_thermal); not rewindable',
+           'alumina-epoxy-31': 'alumina-filled epoxy ~31 vol %, k 0.98 (CC BY papers in axf_thermal); pourable, '
+                               'vacuum degassing advised; not rewindable'}
+ALPHA_CU = 0.00393
+
+
+def hysteresis_teeth(P, rec, f_e, b_peak, tooth_volume_total):
+    """tooth hysteresis W only where the grade has open coefficients AND the point sits inside their fit domain;
+    otherwise W is None with the reason (missing / extrapolated / domain-not-stated), never 0. A recipe with no
+    credited anneal counts as cut steel (x ANNEAL_FACTOR). The SRM tooth flux is unipolar: a symmetric-loop
+    Steinmetz term at B_peak over-states it (conservative). Back disc: not included (its flux path alternates with
+    the phase sequence; no waveform for it here)."""
+    from materialsScience.engines.steel_losses import hysteresis_domain, hysteresis_w, ANNEAL_FACTOR
+    status = hysteresis_domain(P['steel_bh'], f_e, b_peak)
+    annealed = 'none' not in str((rec or {}).get('heat_treatment', 'none')).lower()
+    out = dict(status=status, f_hz=round(f_e, 3), tooth_b_peak_t=round(b_peak, 4), annealed=annealed,
+               back_disc='not included (missing, not 0)',
+               note='symmetric-loop Steinmetz at the unipolar tooth B peak: an over-estimate')
+    if status != 'in-fit-domain':
+        out.update(teeth_w=None, why='W only inside the open fit domain (%s)' % status)
+        return out
+    w = hysteresis_w(P['steel_bh'], f_e, [(b_peak, tooth_volume_total)], annealed=annealed)
+    out.update(teeth_w=w, anneal_factor=1.0 if annealed else ANNEAL_FACTOR)
+    return out
+
+
+def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air'):
+    """steady winding hot spot = lumped surface rise (the card's own h A, now carrying copper + the KNOWN steel
+    loss) + conduction from the coil centre through the coil (homogenised wire in air, cooled on its tooth face
+    only), the printed former wall and half the tooth height (axf_thermal formulas and cited k). Copper loss is
+    re-scaled to R(T_hot) until it settles (regulated chop current: P ~ R). Conservative: slot faces not cooled."""
+    from motors.custom import axf_thermal as TH
+    t_max = float(card['t_winding_max_c'])
+    t_card = float(card.get('t_ambient_c', corner_ambient_c))
+    hA = card['allowed_copper_loss_w'] / max(t_max - t_card, 1e-9)
+    d = float(card['wire_d_mm']) * MM
+    N = int(card['turns_per_coil'])
+    phi = N * math.pi * d * d / 4 / (g['cw'] * g['ch'])
+    stack = dict(HOT_SPOT_STACK, potting=potting)
+    kw = TH.k_winding(TH.k_of(stack['potting']), phi)
+    kf = TH.k_of(HOT_SPOT_STACK['former'])
+    ks, _ = TH.steel_k(P)
+    ws = g['bs'] * g['rm']
+    A_c = 2 * (ws + g['depth']) * g['ch']
+    r_int = (g['cw'] / (2 * kw * A_c) + HOT_SPOT_STACK['former_wall_mm'] * MM / (kf * A_c)
+             + g['ht'] / (2 * ks * ws * g['depth']))
+    n_coils = 2 * g['ns']
+    p_fe = p_fe_w or 0.0
+    t_hot, p_cu = t_max, p_cu_w
+    for _ in range(30):
+        p_cu = p_cu_w * (1 + ALPHA_CU * (t_hot - 20.0)) / (1 + ALPHA_CU * (t_max - 20.0))
+        surf = corner_ambient_c + (p_cu + p_fe) / hA
+        new = surf + p_cu / n_coils * r_int
+        if abs(new - t_hot) < 0.01:
+            t_hot = new
+            break
+        t_hot = new
+    return dict(status='derived', hot_spot_c=round(t_hot, 2), surface_c=round(surf, 2), limit_c=t_max,
+                copper_loss_at_hot_w=round(p_cu, 4), steel_loss_in_w=round(p_fe, 4),
+                r_coil_to_tooth_k_w=round(r_int, 3), copper_share=round(phi, 3), k_winding=round(kw, 4),
+                stack=stack, h_a_w_k=round(hA, 4),
+                basis='lumped surface (card h A) + coil / former / half-tooth conduction per coil (axf_thermal); '
+                      'slot faces and radiation not credited')
+
+
+def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
+    """one recorded run at chop level i_ref -> tooth eddy + hysteresis -> winding hot spot"""
+    from motors.custom import srm_drive_sim as D, material_recipe as MR
+    v = float(corner.get('supply_v', fx['bus_v']))
+    rr = D.simulate(fmap, card['phase_resistance_ohm_hot'], v, rpm, 3, on, off, i_ref, dt=2e-6, periods=4,
+                    i_limit=min(1.25 * i_ref, fx['driver_i_max_a']), record=True)
+    lam = P.get('steel_lamination_mm', 0) * MM
+    rho = card['checks']['steel']['resistivity_ohm_m']
+    a_t = g['bs'] * g['rm'] * g['depth']
+    sl = D.iron_loss_from_waveform(fmap, rr['trace'], card['turns_per_coil'], card['coils_per_phase'], a_t,
+                                   a_t * g['ht'], lam, rho, 2 * math.pi / 12, 3)
+    hy = hysteresis_teeth(P, MR.recipe(design['steel']), rpm / 60.0 * g['nr'], sl.get('tooth_b_peak_t', 0.0),
+                          a_t * g['ht'] * 2 * g['ns'])
+    sl['hysteresis'] = hy
+    p_fe = (sl.get('eddy_w') or 0.0) + (hy.get('teeth_w') or 0.0)
+    sl['known_total_w'] = p_fe
+    sl['complete'] = sl.get('status') == 'derived' and hy.get('teeth_w') is not None
+    hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe,
+                  design.get('potting', 'air'))
+    if not sl['complete']:
+        hs['note'] = 'steel loss partly missing (%s): the hot spot is a LOWER bound' % hy['status']
+    rr.pop('trace', None)
+    return rr, sl, hs
+
+
+def _hot_spot_derate(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
+    """long-term limits are hard: lower the chop level until the winding HOT SPOT (not the mean) is at or below
+    t_winding_max_c, then judge torque there. Returns (run, i_ref, steel_loss, hot_spot, derate record)."""
+    t_max = float(card['t_winding_max_c'])
+    t_amb = float(corner.get('ambient_c', 25.0))
+    i0 = i_ref
+    rr, sl, hs = _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
+    first = hs['hot_spot_c']
+    steps = 0
+    while hs['hot_spot_c'] > t_max and steps < 8:
+        # rise ~ copper loss ~ i^2 (the steel share is small and also falls with i)
+        i_ref *= math.sqrt(max(t_max - t_amb, 1e-9) / max(hs['hot_spot_c'] - t_amb, 1e-9)) * 0.998
+        rr, sl, hs = _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
+        steps += 1
+    rec = dict(mean_rated_i_a=round(i0, 4), mean_rated_hot_spot_c=first, i_a=round(i_ref, 4),
+               hot_spot_c=hs['hot_spot_c'], derated=i_ref < i0 * 0.999, iterations=steps,
+               ok=bool(hs['hot_spot_c'] <= t_max))
+    return rr, i_ref, sl, hs, rec
+
+
 def _evaluate(design, der, fixed, corner, fidelity):
     from motors.custom import srm_drive_sim as D
     fx = dict(FIXED, **(fixed or {}))
@@ -242,6 +368,9 @@ def _evaluate(design, der, fixed, corner, fidelity):
     fmap = _CACHE[key]
     r, i_ref, on, off = _corner_run(fmap, card, P, corner, fx, fidelity)
     rpm = float(corner.get('speed_rpm', 3000.0))
+    # long-term limits are hard: screen AND refine rate the chop level by the winding hot spot
+    r, i_ref, sl_ref, hs_ref, derate = _hot_spot_derate(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
+    thermal = (sl_ref, hs_ref, derate)
     T_load = float(corner.get('load_torque_nm', fx['load_torque_nm']))
     edges = card['checks']['validity_edges']
     eddy_edge = next((e['edge_rps'] for e in edges if e['regime'].startswith('eddy')), None)
@@ -250,7 +379,7 @@ def _evaluate(design, der, fixed, corner, fidelity):
     if truncated:
         limits.append('beyond the eddy-penetration edge (%.3g rps < %.0f rps): TRUNCATED regime, no solved '
                       'successor - scored 0' % (eddy_edge, rpm / 60.0))
-    if i_ref < min(card['rated_current_a'], fx['driver_i_max_a']) * 0.999:
+    if i_ref < min(card['rated_current_a'], fx['driver_i_max_a']) * 0.999 and not (thermal and thermal[2]['derated']):
         limits.append('thermal: chop level reduced to %.3f A to keep copper loss within %.2f W' % (
             i_ref, card['allowed_copper_loss_w']))
     if card['rated_current_a'] > fx['driver_i_max_a']:
@@ -274,32 +403,36 @@ def _evaluate(design, der, fixed, corner, fidelity):
                policy=dict(kind='reference', theta_on_deg=round(on, 2), theta_off_deg=round(off, 2)),
                current_rise_s=rise, dwell_s=dwell, rise_over_dwell=rise / dwell if dwell > 0 else None,
                copper_loss_w=r['p_cu_w'], allowed_copper_loss_w=card['allowed_copper_loss_w'],
-               hot_spot='NOT MODELLED: lumped winding thermal (mean only)',
-               inertia_kg_m2=J, accel_margin_rad_s2=(r['T_mean_nm'] - T_load) / J if J else None,
+                              inertia_kg_m2=J, accel_margin_rad_s2=(r['T_mean_nm'] - T_load) / J if J else None,
                energy_closure_rel=r['energy_closure_rel'], periodic=r['periodic'], out_of_domain=r['out_of_domain'],
                validity_edges=edges, truncated_regime=truncated, rated_current_a=card['rated_current_a'],
                turns_per_coil=card['turns_per_coil'], phase_r_hot_ohm=card['phase_resistance_ohm_hot'],
                mass_kg=card['mass_kg'], case_od_mm=der['case_od_mm'], mount_adapter=der['mount_adapter'],
                evidence='simulated', qualification=der['qualification']['status'])
+    sl, hs, derate = thermal
+    res['steel_loss'] = sl
+    res['hot_spot'] = hs
+    res['hot_spot_c'] = hs['hot_spot_c']
+    res['hot_spot_derate'] = derate
+    t_max = float(card['t_winding_max_c'])
+    t_amb = float(corner.get('ambient_c', 25.0))
+    # a derated chop level sits AT the limit by construction: its cost shows in the torque margin, so the hot-spot
+    # margin is reported only as free headroom (not derated) or as a breach (still over after derating)
+    if not derate['derated'] or not derate['ok']:
+        res['margins']['hot_spot'] = round((t_max - hs['hot_spot_c']) / max(t_max - t_amb, 1e-9), 4)
+    if derate['derated']:
+        res['limits'].append('hot spot: chop level %.3f -> %.3f A (mean rating put the hot spot at %.1f C, '
+                             'limit %.0f C)' % (derate['mean_rated_i_a'], derate['i_a'],
+                                                derate['mean_rated_hot_spot_c'], t_max))
+    if not derate['ok']:
+        res['limits'].append('winding hot spot %.1f C still above the %.0f C limit after derating'
+                             % (hs['hot_spot_c'], t_max))
     if fidelity == 'refine':
         r1, r2, conv = D.converged(fmap, card['phase_resistance_ohm_hot'], float(corner.get('supply_v', fx['bus_v'])),
                                    rpm, 3, on, off, i_ref, dt=2e-6, periods=4,
                                    i_limit=min(1.25 * i_ref, fx['driver_i_max_a']))
         res['timestep'] = conv
         res['stroke_consistency'] = fmap.stroke_check()
-        rr = D.simulate(fmap, card['phase_resistance_ohm_hot'], float(corner.get('supply_v', fx['bus_v'])), rpm, 3,
-                        on, off, i_ref, dt=2e-6, periods=4, record=True)
-        lam = P.get('steel_lamination_mm', 0) * MM
-        rho = card['checks']['steel']['resistivity_ohm_m']
-        a_t = g['bs'] * g['rm'] * g['depth']
-        res['steel_loss'] = D.iron_loss_from_waveform(fmap, rr['trace'], card['turns_per_coil'],
-                                                      card['coils_per_phase'], a_t, a_t * g['ht'], lam, rho,
-                                                      2 * math.pi / 12, 3)
-        from materialsScience.engines.steel_losses import hysteresis_domain
-        f_e = rpm / 60.0 * 4
-        res['steel_loss']['hysteresis'] = dict(
-            status=hysteresis_domain(P['steel_bh'], f_e, res['steel_loss'].get('tooth_b_peak_t', 0.0)),
-            note='hysteresis W only where the grade has open coefficients inside their domain; else missing, not 0')
         if not conv['converged']:
             res['limits'].append('timestep not converged (%.2g %% torque)' % (100 * conv['torque_rel']))
         res['map_solved'] = fmap.solved

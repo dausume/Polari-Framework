@@ -32,7 +32,8 @@ _ANALYSES = [
      'binding and timing / performance reported SEPARATELY, status compatible | derated | unverified | '
      'incompatible with every reason; simulation alone never makes compatible.'),
     ('motors-srm-timing-replay', 'motors.custom.srm_timing_replay:srm_timing_replay',
-     {'radii': 'baseline | wide', 'teeth': 'A | B', 'steel': 'steel recipe', 'rpm': 'workload speed (default 3000)',
+     {'radii': 'baseline | wide', 'teeth': 'A | B', 'steel': 'steel recipe',
+      'potting': 'air | epoxy | alumina-epoxy-31', 'rpm': 'workload speed (default 3000)',
       'load_nm': 'workload load torque (default 0.005)', 'tune_budget': 'drive runs per controller (default 8)'},
      'SRM 6/4 timing replay (SIMULATED): FEM flux map of one campaign design, ideal baseline, timing requirement '
      'from the workload sensitivity, one impairment at a time (encoder, PWM, delay, jitter, ADC; angle events apart '
