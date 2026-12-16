@@ -101,13 +101,19 @@ machines, and versions whose CAD sits under the family) and 34 `stated-specs`.
   the OSE Library Workbench (no licence file, so D-ose-1).
 - Capability rule tightened: an off-chart project needs a figure of a built or designed machine. Goals alone give
   no capability.
-- Not made into projects:
-  - AR4 Robot Arm: an outside product the industrial-robot page references;
-  - flash steam generator: commercial units only;
-  - Electronic Valve Engine: a note with no figures;
-  - Geothermal pump and Electromagnetic Plasma Distillery: textbook or theoretical text;
-  - Hooi Riek: the Dutch Hay Rake page;
-  - cellulose acetate, PLA and polyethylene: chemistry pages, not machines.
+- The pages first set aside are now projects too (Dustin 2026-12-16: "the tools ... skipped over from OSE need to be
+  brought in as well"):
+  - AR4 Robot Arm, as `other:ar4-robot-arm`: an outside product, kept for reference only;
+  - the flash steam generator and Electronic Valve Engine (steam-engine modules), the geothermal pump, the
+    electromagnetic plasma distillery, and Microhouse 2.
+  - Hooi Riek is the Dutch page of the Hay Rake; that row says so.
+  - Commercial reference units appear only under `benchmark_*` keys, and those never make a capability.
+  - The cellulose acetate, PLA and polyethylene-from-ethanol pages are process pages. They are references in the
+    suite's GAS_HANDLING_PLAN, not machines.
+- Outside open hydrogen and gas projects (publisher `other`, 28 rows, `custom/other_projects.json`):
+  - each carries its own licence with quoted evidence;
+  - without a licence, or with an unverified one, the row is "reference only";
+  - no figures (their pages are not saved here).
 
 ## Refinement links (ose-3)
 
