@@ -463,6 +463,9 @@ for _c in SEED_OPEN_CAPABILITIES:  # ose-1 capabilities point at their project r
     _c['_converge'] = ('label', 'tool_ref', 'notes')
 
 
+from openmachines.openmachines_items import ose2_seed_pairs  # noqa: E402 - ose-2 rows of engineered_items' classes
+
+
 def openmachines_seed_pairs():
     def by(cls):
         return _ByName('mech.mech_capability_basis:%s' % cls)
@@ -471,7 +474,7 @@ def openmachines_seed_pairs():
             ('ManufacturingLimit', by('ManufacturingLimit'), SEED_OPEN_LIMITS + SEED_OSE4_LIMITS),
             ('OpenDesignProject', b.OpenDesignProject, SEED_OPEN_PROJECTS),
             ('OpenDesignSpec', b.OpenDesignSpec, SEED_OPEN_SPECS),
-            ('OpenDesignFile', b.OpenDesignFile, SEED_OPEN_FILES)]
+            ('OpenDesignFile', b.OpenDesignFile, SEED_OPEN_FILES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()

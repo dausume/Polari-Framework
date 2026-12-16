@@ -70,11 +70,39 @@ carries risks**. Its byproducts **fail byproduct closure** (D-mfr-9):
 The capability's label and notes, and each of its limits, carry the warning. No emission tolerance is seeded. When
 econ's mfr-4 lands, its process row carries "fails closure: accepted with warning".
 
+## Engineered items (ose-2)
+
+`openmachines_items.py` seeds rows of engineered_items' classes by name (only when that module is enabled):
+three facet templates and 11 link rules. `eit-build-items` then builds one item per machine, version, module and
+building (119):
+
+- **at-open-machine** (GVCS machines and their versions; a version is a child item of its family):
+  - `mechanical/open-design`: the project row;
+  - `stated-specs`: the OpenDesignSpec rows;
+  - `reference-files`: the OpenDesignFile rows;
+  - `part-library`: optional;
+  - `assembly/modules`: optional;
+  - `manufacturing/capability` and `limits`: through the class-qualified tool_ref;
+  - `material/refinement`: econ's RefinementImplementation rows that name the capability.
+- **at-open-building:** open-design, stated-specs, and optional files and modules.
+- **at-open-module:** open-design, with optional specs and files.
+
+Required leaves that nothing fills read as `missing`. Today that is 90 `reference-files` (mostly Planning
+machines, and versions whose CAD sits under the family) and 29 `stated-specs`.
+
+## Refinement links (ose-3)
+
+econ's materialsScience/refinement_processes_seed names three capabilities:
+
+- ose-aluminum-extractor, with the warning;
+- ose-induction-furnace;
+- ose-welder-arc-furnace.
+
+They reach the items above. Gasifier and biodigester links would need fuel-gas processes in materials science,
+which has none yet. They are not invented here.
+
 ## Not yet
 
-- **ose-2:** EngineeredItem rows for the machines (an `at-open-machine` archetype rooted on OpenDesignProject, to
-  settle with econ).
-- **ose-3:** links to econ's mfr-4 `RefinementImplementation`, for the furnaces and the extractor.
 - The survey §5 reads:
   - the CEB cylinder bore (for its force);
   - Power Cube v15.6;
