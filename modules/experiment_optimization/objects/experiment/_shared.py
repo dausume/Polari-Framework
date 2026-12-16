@@ -21,6 +21,18 @@ TARGET_MODES = ('MAX', 'MIN', 'MATCH')
 OBJECTIVES = ('single', 'desirability')
 #: verdicts, worst first (as the other making-mechanics modules)
 VERDICTS = ('fails', 'refused', 'unknown', 'needs-check', 'passes')
+#: what a parameter IS (task 2026-12-15): only 'design' parameters are choices an optimiser may make. 'condition' =
+#: workload / as-built (load, speed, supply sag, duty, ambient, tolerance case tight / nominal / loose, friction):
+#: every candidate is run across them, never chosen. 'numeric' = solver settings (mesh, padding, timestep): a
+#: convergence axis, never a design choice.
+PARAMETER_ROLES = ('design', 'condition', 'numeric')
+#: where a measurement's numbers came from; a simulated number is never shown as measured
+EVIDENCE = ('measured', 'simulated', 'derived')
+#: a generated candidate's state. rejected = failed a feasibility gate before any solve (reasons kept)
+CANDIDATE_STATUSES = ('feasible', 'rejected', 'screened', 'promoted', 'finalist', 'failed-solve')
+FIDELITIES = ('gate', 'screen', 'refined', 'finalist')
+#: hard cap on a deterministic generated block: a larger product is REFUSED (split it into blocks), not truncated
+MAX_BLOCK = 512
 
 
 def loads(text, default):

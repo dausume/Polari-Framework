@@ -3,8 +3,8 @@
  "id": "experiment_optimization",
  "package": "experiment_optimization",
  "title": "Experiment optimisation (BayBE, optional)",
- "description": "Experiment campaigns as reference rows (arc exo): BayBE's Campaign, parameters, targets and measurements mirrored as treeObject rows; a pure-python campaign check (runs everywhere, pulls measurements from plant_composites press runs + test results) and a read-only recommend analysis on BayBE (Apache-2.0). BayBE needs torch, which has no wheel for the Alpine image: it is an OPTIONAL local engine (Dustin 2026-12-11), and the recommend analysis reports unknown where it is not installed. Not the tensormath torch engine: tensormath runs torch as a compute device through its TORCH_ENGINES_URL worker ladder; this module uses BayBE, which uses torch internally, and only where baybe is importable locally.",
- "version": "0.1.0",
+ "description": "Experiment campaigns as reference rows (arc exo): BayBE's Campaign, parameters, targets and measurements mirrored as treeObject rows; a pure-python campaign check (runs everywhere, pulls measurements from plant_composites press runs + test results) and a read-only recommend analysis on BayBE (Apache-2.0). BayBE needs torch, which has no wheel for the Alpine image: it is an OPTIONAL local engine (Dustin 2026-12-11), and the recommend analysis reports unknown where it is not installed. Not the tensormath torch engine: tensormath runs torch as a compute device through its TORCH_ENGINES_URL worker ladder; this module uses BayBE, which uses torch internally, and only where baybe is importable locally. Generated design campaigns (task 2026-12-15): a domain adapter per campaign, design / condition / numeric parameter roles, a bounded deterministic generator with feasibility gates and rejection reasons (ExperimentCandidate rows), corner screening, promotion of leaders and near-limit cases; BayBE searches only feasible candidates.",
+ "version": "0.2.0",
  "kind": "official",
  "wave": 4,
  "repo": "",
@@ -44,6 +44,7 @@
    "objects/experiment/ExperimentParameter",
    "objects/experiment/ExperimentTarget",
    "objects/experiment/ExperimentMeasurement",
+   "objects/experiment/ExperimentCandidate",
    "objects/experiment/_shared"
   ],
   "basis": [
@@ -56,14 +57,16 @@
    "experiment_optimization_selftest"
   ],
   "custom": [
-   "custom/baybe_bridge"
+   "custom/baybe_bridge",
+   "custom/design_space"
   ]
  },
  "classes": [
   "ExperimentCampaign",
   "ExperimentParameter",
   "ExperimentTarget",
-  "ExperimentMeasurement"
+  "ExperimentMeasurement",
+  "ExperimentCandidate"
  ],
  "imports": [
   [
@@ -73,6 +76,7 @@
     "ExperimentParameter",
     "ExperimentTarget",
     "ExperimentMeasurement",
+    "ExperimentCandidate",
     "EXPERIMENT_OPTIMIZATION_CLASSES"
    ]
   ],

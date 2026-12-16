@@ -16,11 +16,18 @@ recommend (BayBE): the campaign built from the rows (SearchSpace from the parame
   over them), the valid measurements added, and the next batch recommended. Without BayBE (the Alpine image has no
   torch wheel) the result says the engine is not available: unknown, with the check still attached.
 A recommendation is a suggestion of what to try, never a result: the verdict stays unknown.
+
+Generated campaigns (task 2026-12-15, campaign.adapter set; custom/design_space): only role 'design' parameters reach
+BayBE, and the search space is the campaign's FEASIBLE candidates (SearchSpace.from_dataframe over the gated
+designs), never the unconstrained product of the parameter ranges; with no feasible candidate the recommend refuses
+(run exo-design-campaign first). Condition / numeric parameters are corners and solver settings, not choices.
+Measurements carry evidence (measured / simulated / derived): one model is fitted on ONE evidence class (default
+measured) and the others are listed, never mixed in.
 """
 from polariNoCode.analysis_calls import read_only
 
-from experiment_optimization.objects.experiment._shared import (ENGINE, OBJECTIVES, PARAMETER_KINDS, TARGET_MODES,
-                                                                loads)
+from experiment_optimization.objects.experiment._shared import (ENGINE, EVIDENCE, OBJECTIVES, PARAMETER_KINDS,
+                                                                PARAMETER_ROLES, TARGET_MODES, loads)
 
 
 def _g(r, k, d=''):
@@ -125,6 +132,9 @@ def campaign_check(manager=None, campaign=''):
     space = {}
     for p in params:
         k, n = _g(p, 'kind'), _g(p, 'param')
+        role = _g(p, 'role', 'design') or 'design'
+        if role not in PARAMETER_ROLES:
+            problems.append('%s: role %r not in %s' % (n, role, PARAMETER_ROLES))
         if k not in PARAMETER_KINDS:
             problems.append('%s: kind %r not in %s' % (n, k, PARAMETER_KINDS))
         elif k == 'numerical-continuous':
@@ -146,19 +156,24 @@ def campaign_check(manager=None, campaign=''):
             problems.append('%s: %s needs bounds low < high' % (n, 'MATCH' if m == 'MATCH' else 'desirability'))
     meas, skipped = [], []
     for r in _of(manager, 'ExperimentMeasurement', campaign):
+        ev = _g(r, 'evidence', 'measured') or 'measured'
+        if ev not in EVIDENCE:
+            problems.append('%s: evidence %r not in %s' % (_g(r, 'name'), ev, EVIDENCE))
         meas.append(dict(source=_g(r, 'name'), params=loads(_g(r, 'params_json'), {}),
-                         targets=loads(_g(r, 'targets_json'), {})))
+                         targets=loads(_g(r, 'targets_json'), {}), evidence=ev))
     src = _g(C, 'measurement_source')
     if src == 'plant_composites.press-runs':
         m2, skipped = _press_run_measurements(manager, params, targets, _g(C, 'scope_ref'))
-        meas += m2
+        meas += [dict(m, evidence='measured') for m in m2]
     elif src:
         problems.append('unknown measurement_source %r' % src)
     pnames, tnames = set(space), {_g(t, 'target') for t in targets}
+    # a measurement must state every DESIGN parameter; condition / numeric ones it may state (the corner it ran at)
+    need = {_g(p, 'param') for p in params if (_g(p, 'role', 'design') or 'design') == 'design'}
     valid, outside = [], []
     for m in meas:
         bad = [k for k in m['params'] if k not in pnames] + [k for k in m['targets'] if k not in tnames]
-        gone = [k for k in pnames if k not in m['params']] + [k for k in tnames if k not in m['targets']]
+        gone = [k for k in need if k not in m['params']] + [k for k in tnames if k not in m['targets']]
         out = []
         for k, v in m['params'].items():
             s = space.get(k)
@@ -173,7 +188,8 @@ def campaign_check(manager=None, campaign=''):
         else:
             valid.append(m)
     return dict(ok=not problems, campaign=campaign, objective=obj, problems=problems,
-                parameters=[dict(param=_g(p, 'param'), kind=_g(p, 'kind'), low=_f(_g(p, 'low')), high=_f(_g(p, 'high')),
+                adapter=_g(C, 'adapter', ''),
+                parameters=[dict(param=_g(p, 'param'), kind=_g(p, 'kind'), role=_g(p, 'role', 'design') or 'design', low=_f(_g(p, 'low')), high=_f(_g(p, 'high')),
                                  values=loads(_g(p, 'values_json'), []), unit=_g(p, 'unit'),
                                  bounds_basis=_g(p, 'bounds_basis')) for p in params],
                 targets=[dict(target=_g(t, 'target'), mode=_g(t, 'mode'), low=_f(_g(t, 'low')), high=_f(_g(t, 'high')),
@@ -195,12 +211,24 @@ def _target(t, obj):
 
 
 @read_only
-def recommend(manager=None, campaign='', batch_size=None, random_seed=None):
+def recommend(manager=None, campaign='', batch_size=None, random_seed=None, evidence='measured'):
     """The next batch of experiments for a campaign (BayBE; optional engine)."""
     chk = campaign_check(manager, campaign)
     if not chk.get('ok'):
         return dict(ok=False, verdict='unknown', campaign=campaign, error=chk.get('error') or 'campaign rows invalid',
                     check=chk)
+    evidence = evidence or 'measured'
+    used = [m for m in chk['measurements'] if m.get('evidence', 'measured') == evidence]
+    other = [m['source'] for m in chk['measurements'] if m.get('evidence', 'measured') != evidence]
+    chk = dict(chk, measurements=used, measurements_other_evidence=other, evidence_used=evidence)
+    feasible = None
+    if chk.get('adapter'):
+        from experiment_optimization.custom.design_space import feasible_designs
+        feasible = feasible_designs(manager, campaign)
+        if not feasible:
+            return dict(ok=False, verdict='unknown', campaign=campaign, check=chk,
+                        error='a generated campaign recommends only among FEASIBLE candidates and it has none: run '
+                              'exo-design-campaign first (no unconstrained product is searched)')
     ok, ver = engine_available()
     if not ok:
         return dict(ok=False, available=False, engine=ENGINE, verdict='unknown', campaign=campaign, check=chk,
@@ -214,7 +242,17 @@ def recommend(manager=None, campaign='', batch_size=None, random_seed=None):
     from baybe.searchspace import SearchSpace
     g, _why = _gather(manager, campaign)
     ps = []
-    for p in g['params']:
+    design_params = [p for p in g['params'] if (_g(p, 'role', 'design') or 'design') == 'design']
+    if feasible is not None:
+        # discrete over the feasible candidates: each parameter takes only the values feasible builds use
+        for p in design_params:
+            n, k = _g(p, 'param'), _g(p, 'kind')
+            vals = sorted({d[n] for d in feasible if n in d}, key=str)
+            if k == 'categorical' or any(not isinstance(v, (int, float)) for v in vals):
+                ps.append(CategoricalParameter(n, values=tuple(str(v) for v in vals)))
+            else:
+                ps.append(NumericalDiscreteParameter(n, values=tuple(float(v) for v in vals)))
+    for p in (design_params if feasible is None else ()):
         k, n = _g(p, 'kind'), _g(p, 'param')
         if k == 'numerical-continuous':
             ps.append(NumericalContinuousParameter(n, bounds=(_f(_g(p, 'low')), _f(_g(p, 'high')))))
@@ -229,13 +267,24 @@ def recommend(manager=None, campaign='', batch_size=None, random_seed=None):
     if random_seed not in (None, ''):
         from baybe.utils.random import set_random_seed
         set_random_seed(int(random_seed))
-    camp = Campaign(searchspace=SearchSpace.from_product(ps), objective=objective)
+    if feasible is not None:
+        names = [_g(p, 'param') for p in design_params]
+        df_space = pd.DataFrame([{n: (str(d[n]) if isinstance(ps[i], CategoricalParameter) else float(d[n]))
+                                  for i, n in enumerate(names)} for d in feasible]).drop_duplicates()
+        space = SearchSpace.from_dataframe(df_space, parameters=ps)
+    else:
+        space = SearchSpace.from_product(ps)
+    camp = Campaign(searchspace=space, objective=objective)
+    dn = {_g(p, 'param') for p in design_params}
     if chk['measurements']:
-        camp.add_measurements(pd.DataFrame([dict(m['params'], **m['targets']) for m in chk['measurements']]))
+        camp.add_measurements(pd.DataFrame([dict({k: v for k, v in m['params'].items() if k in dn}, **m['targets'])
+                                            for m in chk['measurements']]))
     n = int(_f(batch_size) or _f(_g(g['C'], 'batch_size')) or 1)
     df = camp.recommend(batch_size=n)
     recs = [{k: (v.item() if hasattr(v, 'item') else v) for k, v in row.items()} for row in df.to_dict('records')]
     return dict(ok=True, available=True, engine=ENGINE, engine_version=ver, campaign=campaign, batch_size=n,
+                search_space='feasible candidates (%d)' % len(feasible) if feasible is not None
+                else 'product of the design parameters',
                 measurements_used=len(chk['measurements']), recommendations=recs,
                 phase='initial (no measurements: space-filling start)' if not chk['measurements'] else
                       'model-based (Gaussian process on %d measurements)' % len(chk['measurements']),

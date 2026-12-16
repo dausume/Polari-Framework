@@ -1012,7 +1012,7 @@ FEATURE_IMPORT_BLOCKS = (
     ('experiment_optimization', (
         ('experiment_optimization.experiment_optimization_basis', (
             'ExperimentCampaign', 'ExperimentParameter', 'ExperimentTarget', 'ExperimentMeasurement',
-            'EXPERIMENT_OPTIMIZATION_CLASSES',
+            'ExperimentCandidate', 'EXPERIMENT_OPTIMIZATION_CLASSES',
         )),
         ('experiment_optimization.experiment_optimization_seed', ('EXPERIMENT_OPTIMIZATION_SEED_PAIRS',)),
     )),

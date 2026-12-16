@@ -105,7 +105,8 @@
       "stepper_driver_selftest",
       "stepper_envelope_selftest",
       "axial_flux_selftest",
-      "motors_read_selftest"
+      "motors_read_selftest",
+      "motor_campaign_selftest"
     ],
     "custom": [
       "custom/bench_campaign",
@@ -149,7 +150,9 @@
       "custom/axf_srm_transient",
       "custom/axf_spinup_video",
       "custom/motors_read",
-      "custom/axf_steel_compare"
+      "custom/axf_steel_compare",
+      "custom/winding_process",
+      "custom/material_recipe"
     ]
   },
   "classes": [
@@ -279,7 +282,8 @@
     "stepper_driver_selftest",
     "stepper_envelope_selftest",
     "motor_card_selftest",
-    "motors_read_selftest"
+    "motors_read_selftest",
+    "motor_campaign_selftest"
   ],
   "security": {
     "profile": "web-app",
