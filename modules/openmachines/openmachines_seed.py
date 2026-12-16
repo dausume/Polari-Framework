@@ -322,6 +322,31 @@ EXTRA_PROJECTS = [
          summary='Small OpenSCAD collection (bucket, rotor, tractor interface, warehouse) kept by OSE.',
          page_url='https://github.com/OpenSourceEcology/OpenSCAD', page_revision='c1e08b996b', read_on='2026-12-11',
          licence_page_note='', notes='Repository commit c1e08b996b; no licence file, CC BY-SA 4.0 under D-ose-1.'),
+    # OSE's own software on GitHub (org listing read 2026-12-16): design tools, not machines
+    dict(name='ose:iconic-cad', display_name='Iconic CAD (OSE fork)', kind='software', parent='',
+         gvcs_category='', stage='', status_stated='',
+         summary='Web parametric CAD for the Seed Eco-Home wall and foundation libraries, with IFC export; OSE\'s fork '
+                 'of Collin DeSantis\'s Iconic CAD.',
+         page_url='https://github.com/OpenSourceEcology/iconic-cad', page_revision='b6f48c8fe0', read_on='2026-12-16',
+         licence='AGPL-3.0', licence_basis='LICENSE: "GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007"',
+         licence_page_note='', related=['ose:seed-eco-home'],
+         notes='README: "This is Open Source Ecology\'s fork of Collin DeSantis\'s Iconic CAD"; upstream '
+               'gitlab.com/collindesantis/iconic-cad. Not in the reference store.'),
+    dict(name='ose:iconic-tutor', display_name='Iconic Tutor', kind='software', parent='',
+         gvcs_category='', stage='', status_stated='README: "This early OSE demo includes a house wall-layout lesson, '
+                                                   'a motor mounting-plate lesson and a twelve-cabin village lesson."',
+         summary='Interactive composition tutor: compose a design from icons, change a source component and inspect '
+                 'the FreeCAD result.',
+         page_url='https://github.com/OpenSourceEcology/iconic-tutor', page_revision='d01769e1fb', read_on='2026-12-16',
+         licence='AGPL-3.0', licence_basis='LICENSE: "GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007"',
+         licence_page_note='', notes='Not in the reference store.'),
+    dict(name='ose:ose-library-workbench', display_name='OSE Library Workbench (FreeCAD)', kind='software',
+         parent='', gvcs_category='', stage='', status_stated='',
+         summary='FreeCAD 1.x workbench for browsing, compiling, editing and validating OSE Schema Canon libraries '
+                 '(the vcs-library housing and machine entries).',
+         page_url='https://github.com/OpenSourceEcology/ose-library-workbench', page_revision='4b08f8fc5a',
+         read_on='2026-12-16', licence_page_note='', related=['ose:vcs-library'],
+         notes='No licence file; CC BY-SA 4.0 under D-ose-1. Not in the reference store.'),
 ]
 
 
@@ -336,7 +361,7 @@ def _no_capability_reason(p, names_with_specs, parents_of_capable):
     if p['stage'] == 'planning':
         return 'the GVCS chart places it at Planning'
     if not p['stage'] and p['name'] not in names_with_specs:
-        return 'not on the GVCS chart and no page states a figure'
+        return 'not on the GVCS chart and no page states a figure of a built or designed machine (goals only, or none)'
     if p['name'] in parents_of_capable:
         return 'its versions carry the capabilities; the family\'s figures stay specs'
     return ''
@@ -345,7 +370,7 @@ def _no_capability_reason(p, names_with_specs, parents_of_capable):
 def _project_rows():
     names = {p['name'] for p in _PJ.get('projects', []) + EXTRA_PROJECTS}
     caps_by_project = {_resolve_project(v, names): k for k, v in CAPABILITY_PROJECT.items()}
-    with_specs = {s['project_ref'] for s in _PJ.get('specs', [])}
+    with_specs = {s['project_ref'] for s in _PJ.get('specs', []) if s.get('status') != 'target'}
     allp = _PJ.get('projects', []) + EXTRA_PROJECTS
     makers = {p['name'] for p in allp if p.get('makes') and not _no_capability_reason(p, with_specs, set())}
     parents_of_capable = {p['parent'] for p in allp if p['name'] in makers or p['name'] in caps_by_project}
@@ -362,7 +387,7 @@ def _project_rows():
             name=k, display_name=p['display_name'], kind=p['kind'], publisher='ose', parent=p['parent'],
             gvcs_category=p['gvcs_category'], stage=p['stage'], status_stated=p['status_stated'],
             summary=p['summary'], page_url=p['page_url'], page_revision=p['page_revision'], read_on=p['read_on'],
-            licence='CC BY-SA 4.0', licence_basis=LIC_OSE_BASIS, repos_json=_json.dumps(repos),
+            licence=p.get('licence', 'CC BY-SA 4.0'), licence_basis=p.get('licence_basis', LIC_OSE_BASIS), repos_json=_json.dumps(repos),
             related_json=_json.dumps(p.get('related', [])), capability_ref=cap,
             warning=ALX_WARNING if k == 'ose:aluminum-extractor' else '', is_prior=True, provenance_id=PROV4,
             notes=' '.join(x for x in (p.get('licence_page_note', ''), p.get('notes', ''),

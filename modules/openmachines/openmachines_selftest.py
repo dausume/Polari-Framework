@@ -182,6 +182,11 @@ check('12. ose-4 limits: groups / kinds are mech\'s, cited with a quote, never f
 check('12. ose-4 limits name ose-4 capabilities', all(l['capability_ref'] in all_cap_names for l in nl))
 check('12. capability + limit names unique across ose-1 and ose-4',
       len(all_cap_names) == len(all_caps) and len({l['name'] for l in lims + nl}) == len(lims) + len(nl))
+_real = {x['project_ref'] for x in S._PJ.get('specs', []) if x.get('status') != 'target'}
+_by_cap = {p['capability_ref']: p for p in P if p['capability_ref']}
+check('12. an off-chart ose-4 capability rests on an achieved / designed figure, never on goals only',
+      all(_by_cap[c['name']]['stage'] or _by_cap[c['name']]['name'] in _real
+          for c in S.SEED_OSE4_CAPABILITIES if c['name'] in _by_cap))
 check('13. file sha1s are 40 hex and the name is their prefix',
       all(re.fullmatch(r'[0-9a-f]{40}', f_['sha1']) and f_['name'] == 'odf:' + f_['sha1'][:16] for f_ in F))
 check('13. store paths are relative to the store (no absolute or home path)',
