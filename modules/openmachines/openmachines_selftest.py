@@ -467,13 +467,29 @@ check('21. equation / archetype / parameter rows use only their class parameters
 check('21. every equation carries an OSE page and the quote it comes from',
       all(json.loads(e['definition'])['source'].startswith('https://wiki.opensourceecology.org/wiki/')
           and json.loads(e['definition'])['quote'] for e in EQ) and len(EQ) == len(HY.EQUATIONS))
-_ex = []
+_ex = [(n,) + HY.check_example(n) for n in HY.EQUATIONS if HY.EQUATIONS[n]['check']]
+check('21. each METRIC equation reproduces the worked example on its own OSE page (imperial inputs converted in, the '
+      'result converted back to OSE\'s unit; through the no-code executor)',
+      len(_ex) >= 7 and all(x[3] for x in _ex), [x for x in _ex if not x[3]])
+_eqv = []
 for n, e in HY.EQUATIONS.items():
-    if e['check']:
-        b, want, tol = e['check']
-        _ex.append((n, round(HY.evaluate(n, b), 4), want, abs(HY.evaluate(n, b) - want) <= tol * abs(want)))
-check('21. each equation reproduces the worked example on its own OSE page (through the no-code executor)',
-      len(_ex) >= 6 and all(x[3] for x in _ex), [x for x in _ex if not x[3]])
+    for pt in ({s: 3.0 + i for i, s in enumerate(e['ose_symbols'])}, {s: 17.5 / (i + 1) for i, s in enumerate(e['ose_symbols'])}):
+        imp = HY.evaluate(n, pt, 'ose') * HY.TO_METRIC[e['ose_returns']][1]
+        met = HY.evaluate(n, {k: HY.to_metric(v, e['ose_symbols'][k])[0] for k, v in pt.items()})
+        _eqv.append((n, abs(met / imp - 1)))
+check('21. every metric form IS OSE\'s form under the exact unit definitions (differences only from OSE\'s rounded '
+      'constants: 1714 for 1714.29 and 63025 for 63024.8, i.e. < 2e-4)',
+      all(d < 2e-4 for _, d in _eqv), [x for x in _eqv if x[1] >= 2e-4])
+check('21. units derive from the exact definitions (1 in = 25.4 mm; 1 gal = 3.785411784 L; 1 psi = 0.0689476 bar; '
+      '1 hp = 0.7457 kW; 1 lbf = 4.44822 N)',
+      abs(HY.TO_METRIC['in'][1] - 25.4) < 1e-12 and abs(HY.TO_METRIC['gal/min'][1] - 3.785411784) < 1e-12
+      and abs(HY.TO_METRIC['psi'][1] - 0.0689475729) < 1e-9 and abs(HY.TO_METRIC['hp'][1] - 0.745699872) < 1e-9
+      and abs(HY.TO_METRIC['lbf'][1] - 0.0044482216) < 1e-10)
+_METRIC_UNITS = {'kW', 'rev/min', 'cm^3/rev', 'fraction', 'bar', 'L/min', 'N·m', 'mm', 'mm^2', 'kN', 'mm/s'}
+check('21. knobs, model outputs and equation results are all metric',
+      all(u in _METRIC_UNITS for a in HY.ARCHETYPES.values() for _, u, *_x in a['knobs'] + a['model'])
+      and all(e['returns'][1] in _METRIC_UNITS and all(u in _METRIC_UNITS for _, u in e['symbols'].values())
+              for e in HY.EQUATIONS.values()))
 _eqn = {e['name'] for e in EQ}
 from composition.custom.part_roles import ROLE_REQUIREMENTS as _RR  # noqa: E402
 check('21. archetype equation refs are seeded equations; roles are composition roles; each knob has a unit',
@@ -482,29 +498,39 @@ check('21. archetype equation refs are seeded equations; roles are composition r
           and all(k['unit'] for k in json.loads(a['parameter_set_json'])) for a in AR) and len(AR) == 3)
 _knobs = {a: {k for k, _, _ in v['knobs']} for a, v in HY.ARCHETYPES.items()}
 _sp = {x['name']: x for x in SP}
-check('21. every stated value is a cited spec of a machine, for a real knob, with the spec\'s own number',
+check('21. every stated value is a cited spec of a machine, for a real knob: the spec\'s own number and unit as '
+      'printed, and that number converted to the knob\'s metric unit',
       all(o['param'] in _knobs[o['archetype_ref']] and o['spec_ref'] in _sp
-          and (_sp[o['spec_ref']]['value'], _sp[o['spec_ref']]['low'], _sp[o['spec_ref']]['high'])
-          == (o['value'], o['low'], o['high']) and o['quote'] == _sp[o['spec_ref']]['quote'] for o in MMP))
+          and (_sp[o['spec_ref']]['value'], _sp[o['spec_ref']]['low'], _sp[o['spec_ref']]['high'],
+               _sp[o['spec_ref']]['unit'])
+          == (o['printed_value'], o['printed_low'], o['printed_high'], o['printed_unit'])
+          and all(HY.to_metric(pv, o['printed_unit']) == (mv, o['unit']) if pv else mv == 0
+                  for pv, mv in ((o['printed_value'], o['value']), (o['printed_low'], o['low']),
+                                 (o['printed_high'], o['high'])))
+          and o['quote'] == _sp[o['spec_ref']]['quote'] for o in MMP))
 _pcf = {a['project_ref'] for a in MCA if a['family_ref'].endswith('/power-cube')}
 check('21. Power Cube knobs only from Power Cube family projects (a tractor\'s total power is not one cube\'s)',
       all(o['project_ref'] in _pcf for o in MMP if o['archetype_ref'] == 'at-om-power-cube'))
-_m = HY.model('at-om-power-cube', dict(engine_power=28, shaft_speed=3600, pump_displacement=0.98,
-                                        volumetric_efficiency=1.0, relief_pressure=3000))
+_m = HY.model('at-om-power-cube', dict(engine_power=HY.to_metric(28, 'HP')[0], shaft_speed=3600,
+                                        pump_displacement=HY.to_metric(0.98, 'cu in')[0],
+                                        volumetric_efficiency=1.0, relief_pressure=HY.to_metric(3000, 'PSI')[0]))
 check('21. the Power Cube model at Power Cube VII\'s stated engine, pump and relief gives its stated 15.2 GPM '
-      '(0.98 CIPR, no efficiency loss) and passes its engine-power check',
-      abs(_m['flow'] - 15.2) < 0.1 and all(c['ok'] for c in _m['checks']), round(_m['flow'], 3))
+      '(57.8 L/min; 0.98 CIPR = 16.06 cm^3/rev, no efficiency loss) and passes its engine-power check',
+      abs(_m['flow'] / HY.TO_METRIC['gal/min'][1] - 15.2) < 0.1 and all(c['ok'] for c in _m['checks']),
+      round(_m['flow'], 3))
 from experiment_optimization.objects.experiment import _shared as _XS  # noqa: E402
 _xb = __import__('experiment_optimization.experiment_optimization_basis', fromlist=['x'])
-_st = HY.study_rows('demo', 'at-om-hydraulic-cylinder', [('extend_force', 'MAX', 0, 60000, 1),
-                                                        ('extend_speed', 'MAX', 0, 400, 1)], MMP,
-                    fixed={'pressure': 2300}, bounds={'flow': (10, 30, 'test bounds')})
+_st = HY.study_rows('demo', 'at-om-hydraulic-cylinder', [('extend_force', 'MAX', 0, 300, 1),
+                                                        ('extend_speed', 'MAX', 0, 200, 1)], MMP,
+                    fixed={'pressure': 160}, bounds={'flow': (40, 110, 'test bounds')})
 check('21. a study builds valid ExperimentCampaign / Parameter / Target rows (bounds from stated values)',
       all(set(r) <= set(inspect.signature(getattr(_xb, c).__init__).parameters) for c, rs in _st.items() for r in rs)
       and _st['ExperimentCampaign'][0]['objective'] in _XS.OBJECTIVES
       and all(t['mode'] in _XS.TARGET_MODES for t in _st['ExperimentTarget'])
-      and next(p for p in _st['ExperimentParameter'] if p['param'] == 'bore')['low'] == 2.5
-      and next(p for p in _st['ExperimentParameter'] if p['param'] == 'bore')['high'] == 6.0)
+      and abs(next(p for p in _st['ExperimentParameter'] if p['param'] == 'bore')['low'] - 63.5) < 1e-9
+      and abs(next(p for p in _st['ExperimentParameter'] if p['param'] == 'bore')['high'] - 152.4) < 1e-9
+      and all(p['unit'] in _METRIC_UNITS for p in _st['ExperimentParameter'])
+      and all(t['unit'] in _METRIC_UNITS for t in _st['ExperimentTarget']))
 def _refuses(**kw):
     try:
         HY.study_rows(**kw)
@@ -513,10 +539,12 @@ def _refuses(**kw):
     return False
 check('21. D-mpm-4: no study without named targets; no invented bounds for a knob OSE never states',
       _refuses(slug='x', archetype='at-om-power-cube', targets=[], observations=MMP)
-      and _refuses(slug='x', archetype='at-om-power-cube', targets=[('flow', 'MAX', 0, 30, 1)], observations=MMP))
-print('hydraulics: %d equations (%d reproduce their page\'s worked example), %d archetypes, %d stated values: %s' % (
-    len(EQ), sum(1 for x in _ex if x[3]), len(AR), len(MMP),
-    dict(sorted(Counter('%s.%s' % (o['archetype_ref'][6:], o['param']) for o in MMP).items()))))
+      and _refuses(slug='x', archetype='at-om-power-cube', targets=[('flow', 'MAX', 0, 110, 1)], observations=MMP))
+print('hydraulics (metric): %d equations (%d reproduce their page\'s worked example), %d archetypes, %d stated '
+      'values: %s' % (len(EQ), sum(1 for x in _ex if x[3]), len(AR), len(MMP), {
+          '%s.%s (%s)' % (a[6:], k, u): '%.4g..%.4g' % (min(vs), max(vs)) for (a, k, u), vs in sorted(
+              {(o['archetype_ref'], o['param'], o['unit']): [x['value'] for x in MMP if x['archetype_ref'] ==
+               o['archetype_ref'] and x['param'] == o['param']] for o in MMP}.items())}))
 
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
