@@ -113,8 +113,11 @@ SEED_EXO_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A + _A_DESIGN]
 
 
 def tables():
-    return {'ExperimentCampaign': SEED_CAMPAIGNS, 'ExperimentParameter': SEED_PARAMETERS,
-            'ExperimentTarget': SEED_TARGETS, 'ExperimentMeasurement': SEED_MEASUREMENTS}
+    from experiment_optimization.motor_campaign_seed import (SEED_MOTOR_CAMPAIGNS, SEED_MOTOR_PARAMETERS,
+                                                             SEED_MOTOR_TARGETS)
+    return {'ExperimentCampaign': SEED_CAMPAIGNS + SEED_MOTOR_CAMPAIGNS,
+            'ExperimentParameter': SEED_PARAMETERS + SEED_MOTOR_PARAMETERS,
+            'ExperimentTarget': SEED_TARGETS + SEED_MOTOR_TARGETS, 'ExperimentMeasurement': SEED_MEASUREMENTS}
 
 
 def _pairs():

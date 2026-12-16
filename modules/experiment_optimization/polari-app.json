@@ -51,7 +51,8 @@
    "experiment_optimization_basis"
   ],
   "seed": [
-   "experiment_optimization_seed"
+   "experiment_optimization_seed",
+   "motor_campaign_seed"
   ],
   "selftests": [
    "experiment_optimization_selftest"

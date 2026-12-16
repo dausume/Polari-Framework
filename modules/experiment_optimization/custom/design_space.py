@@ -213,7 +213,7 @@ def evaluate(adapter, designs, fixed, corner_list, numeric=None, promote_top=2, 
                          min_margin=min(margins) if margins else None)
         out.append(c)
     screened = [c for c in out if c['status'] == 'screened']
-    leaders = sorted(screened, key=lambda c: -c['score'])[:promote_top]
+    leaders = sorted([c for c in screened if c['score'] > 0], key=lambda c: -c['score'])[:promote_top]
     near = [c for c in screened if c['min_margin'] is not None and 0 <= c['min_margin'] <= near_limit]
     promote = []
     for c in leaders + near:
@@ -223,6 +223,7 @@ def evaluate(adapter, designs, fixed, corner_list, numeric=None, promote_top=2, 
         c['status'] = 'promoted'
         c['promoted_because'] = (['leader'] if c in leaders else []) + (['near-limit'] if c in near else [])
         if not refine or not hasattr(adapter, 'refine'):
+            c['refine_note'] = 'promoted: this adapter has no higher-fidelity stage yet (screening only)'
             continue
         worst, margins = None, []
         for cn in corner_list:
@@ -281,6 +282,7 @@ def candidate_rows(campaign, adapter, cands, fixed):
                                         refined_score=c.get('refined_score'),
                                         refined_min_margin=c.get('refined_min_margin'),
                                         promoted_because=c.get('promoted_because'), control=c['control'],
+                                        refine_note=c.get('refine_note'),
                                         space_fill=c['space_fill'], refine_error=c.get('refine_error'))),
             fidelity=c['fidelity'], score=float(c.get('refined_score') or c['score'] or 0.0),
             limits_json=canonical(c['limits']), input_version=c['input_version'], adapter_version=adapter.VERSION,

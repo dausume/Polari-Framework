@@ -1,0 +1,88 @@
+"""
+@module motors.custom.design_campaign_cli
+
+Run a seeded motor design campaign outside a running Polari (the same rows and code as the exo-design-campaign
+analysis, on an in-memory manager) and write its outputs:
+
+  PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli exp:srm-6-4-pilot --out <dir> [--no-refine]
+         [--limit N] [--space-fill N] [--promote N]
+  PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli cold-fit --out <dir>
+
+Writes <dir>/<campaign>.json (every candidate: gates, reasons, derived values, per-corner results, input versions)
+and <dir>/<campaign>.md (the summary table). Everything written is SIMULATED or DERIVED; the files say so.
+Optional engines: BayBE is not needed here (it only recommends among the feasible candidates afterwards).
+"""
+import argparse
+import json
+import os
+import sys
+import time
+from types import SimpleNamespace
+
+
+def manager():
+    from experiment_optimization.experiment_optimization_seed import tables
+    t = {c: {r['name']: SimpleNamespace(**r) for r in rows} for c, rows in tables().items()}
+    return SimpleNamespace(idList=[], objectTables=t)
+
+
+def _fmt(v, n=4):
+    if v is None:
+        return '-'
+    if isinstance(v, float):
+        return ('%.' + str(n) + 'g') % v
+    return str(v)
+
+
+def markdown(res):
+    out = ['# %s' % res['campaign'], '',
+           '**SIMULATED / DERIVED - nothing here is measured.** Adapter `%s`; corners: %s.' % (
+               res['adapter'], res['corner_rule']), '',
+           'Fixed: `%s`' % json.dumps(res['fixed'], sort_keys=True), '',
+           'Counts: %s; rejections by gate: %s' % (res['summary']['counts'], res['summary']['rejection_gates']), '',
+           '| key | design | status | worst-corner score | refined | min margin | limits / reasons |',
+           '|---|---|---|---|---|---|---|']
+    for c in sorted(res['candidates'], key=lambda c: (-(c.get('refined_score') or c['score'] or -1),)):
+        why = '; '.join(r['why'] for r in c['rejection']) if c['rejection'] else '; '.join(c['limits'][:3])
+        out.append('| %s%s | %s | %s | %s | %s | %s | %s |' % (
+            c['key'], ' (control)' if c['control'] else '', ', '.join('%s=%s' % kv for kv in c['design'].items()),
+            c['status'], _fmt(c['score']), _fmt(c.get('refined_score')), _fmt(c['min_margin']),
+            why.replace('|', '/')[:300]))
+    return '\n'.join(out) + '\n'
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('campaign')
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--no-refine', action='store_true')
+    ap.add_argument('--limit', type=int, default=None)
+    ap.add_argument('--space-fill', type=int, default=0)
+    ap.add_argument('--promote', type=int, default=2)
+    a = ap.parse_args(argv)
+    os.makedirs(a.out, exist_ok=True)
+    if a.campaign == 'cold-fit':
+        from motors.custom.cold_fit_sheet import run_sheet, to_csv
+        sh = run_sheet()
+        open(os.path.join(a.out, 'cold-fit-run-sheet.csv'), 'w').write(to_csv(sh))
+        json.dump(sh, open(os.path.join(a.out, 'cold-fit-run-sheet.json'), 'w'), indent=1, default=str)
+        print(json.dumps(sh['predictions'], default=str, indent=1))
+        return 0
+    from experiment_optimization.custom.design_space import run_campaign
+    t0 = time.time()
+    res = run_campaign(manager(), a.campaign, write=True, space_fill_n=a.space_fill, promote_top=a.promote,
+                       refine=not a.no_refine, limit=a.limit)
+    if not res.get('ok'):
+        print('refused:', res.get('error'))
+        return 1
+    res['wall_s'] = round(time.time() - t0, 1)
+    stem = a.campaign.replace(':', '_')
+    json.dump(res, open(os.path.join(a.out, stem + '.json'), 'w'), indent=1, default=str)
+    open(os.path.join(a.out, stem + '.md'), 'w').write(markdown(res))
+    print(markdown(res))
+    print('wall %.0f s' % res['wall_s'])
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -228,6 +228,14 @@ if ok:
     check('simulated measurements are not fitted as measured (listed under other evidence)',
           rr2['ok'] and rr2['measurements_used'] == 0 and rr2['check']['measurements_other_evidence'] == ['m-sim'])
 
+from experiment_optimization.motor_campaign_seed import SEED_MOTOR_CAMPAIGNS  # noqa: E402
+_chk = {c['name']: bb.campaign_check(mgr(), c['name']) for c in SEED_MOTOR_CAMPAIGNS}
+check('every seeded motor campaign passes the row check (roles, kinds, bounds)', all(v['ok'] for v in _chk.values()),
+      {k: v['problems'] for k, v in _chk.items() if not v['ok']})
+check('motor campaigns name an adapter except the measured cold-fit one; every generated one has a cap',
+      all((c['adapter'] == '') == (c['name'] == 'exp:cold-fit-grooved-vs-smooth') for c in SEED_MOTOR_CAMPAIGNS)
+      and all(c['max_candidates'] > 0 for c in SEED_MOTOR_CAMPAIGNS if c['adapter']))
+
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))
 sys.exit(0 if all(_results) else 1)

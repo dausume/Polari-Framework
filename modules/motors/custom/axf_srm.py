@@ -130,8 +130,10 @@ def geometry(P):
     return g
 
 
-def _section(g, aligned, iron):
-    """regions + coils (unit turns) of the unrolled ring centred on the A+ tooth"""
+def _section(g, aligned, iron, phi=None):
+    """regions + coils (unit turns) of the unrolled ring centred on the A+ tooth. phi (rad, mechanical, from
+    aligned) places the rotor at an intermediate angle (task 2026-12-15: the finalists' co-energy map); None = the
+    aligned / unaligned flag as before."""
     L, ns, nr = g['L'], g['ns'], g['nr']
     ws, wr = g['bs'] * g['rm'], g['br'] * g['rm']
     y0 = g['margin']
@@ -153,7 +155,7 @@ def _section(g, aligned, iron):
             regs.append(dict(iron, x0=a, x1=b, y0=yt_lo, y1=yt_hi))
             regs.append(dict(iron, x0=a, x1=b, y0=yu0, y1=yu1))
             names += ['stator-tooth-lower-%d' % len(names), 'stator-tooth-upper-%d' % (len(names) + 1)]
-    off = 0.0 if aligned else L / nr / 2
+    off = (0.0 if aligned else L / nr / 2) if phi is None else float(phi) * g['rm']
     for k in range(-nr, nr + 1):
         xc = xc0 + off + k * L / nr
         a, b = max(xc - wr / 2, 0.0), min(xc + wr / 2, L)
@@ -181,14 +183,15 @@ def _section(g, aligned, iron):
 _FEM_CACHE = {}
 
 
-def flux_linkage(g, turns, current, aligned, iron, refine=4):
+def flux_linkage(g, turns, current, aligned, iron, refine=4, phi=None):
     """one magnetostatic solve; cached by (geometry, turns, current, position, steel, refine) so a variant sweep's
     thermal variants of one magnetic design reuse it (mrg-3v)"""
     key = (tuple(sorted((k, round(float(v), 12)) for k, v in g.items())), int(turns), round(float(current), 9),
-           bool(aligned), json.dumps(iron, sort_keys=True), int(refine))
+           bool(aligned), json.dumps(iron, sort_keys=True), int(refine),
+           None if phi is None else round(float(phi), 9))
     if key in _FEM_CACHE:
         return _FEM_CACHE[key]
-    out = _flux_linkage(g, turns, current, aligned, iron, refine)
+    out = _flux_linkage(g, turns, current, aligned, iron, refine, phi)
     if out[1] is None:
         if len(_FEM_CACHE) > 4000:
             _FEM_CACHE.clear()
@@ -196,9 +199,9 @@ def flux_linkage(g, turns, current, aligned, iron, refine=4):
     return out
 
 
-def _flux_linkage(g, turns, current, aligned, iron, refine=4):
+def _flux_linkage(g, turns, current, aligned, iron, refine=4, phi=None):
     from materialsScience.engines.fem_planar_magnetostatic_nl import solve_planar_magnetostatic_nl
-    s = _section(g, aligned, iron)
+    s = _section(g, aligned, iron, phi)
     coils = [dict(c, turns=turns) for c in s['coils']]
     r = solve_planar_magnetostatic_nl(s['width'], s['height'], s['depth'], coils=coils, regions=s['regions'],
                                       turns=turns, current=current, refine=refine,
