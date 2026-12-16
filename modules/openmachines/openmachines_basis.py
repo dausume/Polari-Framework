@@ -12,5 +12,8 @@ from openmachines.objects.open_design.OpenDesignProject import OpenDesignProject
 from openmachines.objects.open_design.OpenDesignSpec import OpenDesignSpec  # noqa: F401
 from openmachines.objects.open_design.OpenDesignFile import OpenDesignFile  # noqa: F401
 from openmachines.objects.open_design.OpenDesignGasRole import OpenDesignGasRole  # noqa: F401
+from openmachines.objects.open_design.MachinePriorityWeights import MachinePriorityWeights  # noqa: F401
+from openmachines.objects.open_design.MachinePriority import MachinePriority  # noqa: F401
 
-OPENMACHINES_CLASSES = [OpenDesignProject, OpenDesignSpec, OpenDesignFile, OpenDesignGasRole]
+OPENMACHINES_CLASSES = [OpenDesignProject, OpenDesignSpec, OpenDesignFile, OpenDesignGasRole, MachinePriorityWeights,
+                        MachinePriority]
