@@ -90,9 +90,14 @@ def _join_hit(rule, row, wants):
     mode = _g(rule, 'match') or 'equals'
     if mode == 'in-list':
         return any(x in wants for x in _as_list(v, _g(rule, 'list_key')))
-    if mode == 'qualified':      # '<module>.<Class>:<name>' or plain '<name>'
-        return str(v).rpartition(':')[2] in wants and (':' in str(v) or str(v) in wants)
+    if mode == 'qualified':      # '<module>.<Class>:<name>' or plain '<name>'; the name may hold ':' ('ose:x', ose-2)
+        head, sep, tail = str(v).partition(':')
+        return (tail if sep and _QUALIFIER.match(head) else str(v)) in wants
     return str(v) in wants
+
+
+#: the '<module>.<Class>' head of a qualified ref (at least one dot; a bare 'ose' head is part of the name)
+_QUALIFIER = re.compile(r'^[A-Za-z_][\w]*(\.[A-Za-z_]\w*)+$')
 
 
 def _state(rule, row):
