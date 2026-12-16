@@ -52,7 +52,18 @@ PYTHONPATH=.:modules:polariApiServer python3 -m motors.custom.design_campaign_cl
 Inside Polari, use the analysis `exo-design-campaign` or the solution `exo-run-design-campaign`. Runtimes: PM about
 1 min, SRM and solenoid tens of minutes (FEM).
 
-The coreless PM campaigns (adapter `pm-2`) also rate the winding by its hot spot:
+The coreless PM campaigns (adapter `pm-3`) rank a saturating back iron on the card's 2-D saturating-FEM
+correction (axf-3), not on the no-iron lower bound. The correction uses the frohlich MODEL B–H curve, and the limit
+text says so. It is cached on the magnetic parameters only.
+
+Open: for the 1 mm v1909 disc the two iron checks disagree.
+
+- The flux-balance check (pole flux / disc section, width = magnet width) reports 5 T.
+- The 2-D section FEM loses only 14 % of linkage.
+- Until a 3-D or measured check exists, treat that design's torque as unresolved between the no-iron lower bound and
+  the FEM value.
+
+The coreless PM campaigns also rate the winding by its hot spot:
 
 - Every design carries the `axf_thermal` conduction network: a printed PLA stator plate, a plain rim, natural
   convection, no fins and no fan.
@@ -101,7 +112,18 @@ the owner can correct it.
   - Effect: linkage and torque constant rise by 9–11 % (v1909 ×1.112, r4to3 ×1.095, ferrite ×1.106).
 - **8 "solenoid prototype":** a build specification for the solenoid finalist, as rows only. No one is building
   anything soon. Not started.
-- **9 "NEMA adapter study":** which SRM radii fit which NEMA face, and what each adapter costs. Not started.
+- **9 "NEMA adapter study":** `motors/custom/nema_study.py`, run as
+  `design_campaign_cli nema-study --out <dir>`. It reads the campaign JSONs in that folder.
+  - For each rotary finalist or promoted design it reports which NEMA face the case fits (the adapter class). The
+    adapter plate itself is not designed.
+  - It compares the design's worst-corner torque at its own top speed with the catalogue steppers of that frame.
+    Catalogue torque is interpolated only inside each published datasheet curve, never extrapolated.
+  - First result (simulated vs datasheet):
+    - Every SRM and PM candidate fits a NEMA 34 face.
+    - Each delivers 1–3 % of the weakest catalogue NEMA 34 stepper's torque at the same speed: SRM 0.011 N·m at
+      3000 rpm against 0.74 N·m (one row has a curve there); v1909 0.028 N·m at 600 rpm against 0.94 N·m.
+    - Torque per kg is 7–30× below the catalogue median.
+    - The campaign loads (0.01–0.02 N·m) are small by design, but these machines are large for their torque.
 - **10 "1.25× geometry":** a scaled-up variant, to check how torque and heat scale. Not started.
 
 ## 2. Controller / firmware / hardware registry

@@ -7,6 +7,7 @@ analysis, on an in-memory manager) and write its outputs:
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli exp:srm-6-4-pilot --out <dir> [--no-refine]
          [--limit N] [--space-fill N] [--promote N]
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli cold-fit --out <dir>
+  PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli nema-study --out <dir>   (reads exp_*.json there)
 
 Writes <dir>/<campaign>.json (every candidate: gates, reasons, derived values, per-corner results, input versions)
 and <dir>/<campaign>.md (the summary table). Everything written is SIMULATED or DERIVED; the files say so.
@@ -69,6 +70,17 @@ def main(argv=None):
         open(os.path.join(a.out, 'cold-fit-run-sheet.csv'), 'w').write(to_csv(sh))
         json.dump(sh, open(os.path.join(a.out, 'cold-fit-run-sheet.json'), 'w'), indent=1, default=str)
         print(json.dumps(sh['predictions'], default=str, indent=1))
+        return 0
+    if a.campaign == 'nema-study':
+        # review item 9 (scope interpreted): reads the campaign JSONs already written in --out
+        from motors.custom import nema_study as NS
+        rows = []
+        for f in sorted(os.listdir(a.out)):
+            if f.startswith('exp_') and f.endswith('.json'):
+                rows += NS.from_campaign(json.load(open(os.path.join(a.out, f))))
+        json.dump(rows, open(os.path.join(a.out, 'nema_study.json'), 'w'), indent=1, default=str)
+        open(os.path.join(a.out, 'nema_study.md'), 'w').write(NS.to_markdown(rows))
+        print(NS.to_markdown(rows))
         return 0
     from experiment_optimization.custom.design_space import run_campaign
     t0 = time.time()

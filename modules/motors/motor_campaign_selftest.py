@@ -6,6 +6,7 @@ recipe format, the campaign adapters (solenoid, axial 6/4 SRM, coreless axial PM
 and the SRM timing replay. Fast checks only (no FEM): the campaign runs themselves are the pilots (see
 motors/README_design_campaigns.md). Run: PYTHONPATH=.:modules python3 -m motors.motor_campaign_selftest
 """
+import json
 import sys
 
 _results = []
@@ -312,6 +313,32 @@ check('sliced linkage > midplane linkage (field weakest at the midplane between 
       and abs(_sl['v1909']['coil_centre_offset_mm'] - 1.6) < 1e-9 and _sl['r4to3']['coil_centre_offset_mm'] == 0.0
       and abs(_sl['r4to3']['planes_mm_from_midplane'][0] + _sl['r4to3']['planes_mm_from_midplane'][2]) < 1e-9,
       {k: (v['ratio'], v['planes_mm_from_midplane']) for k, v in _sl.items()})
+
+print('== PM screen ranks a saturating back iron on the 2-D FEM correction, not the lower bound (~30 s FEM) ==')
+_ds = {'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base', 'back_iron_mm': 1.0, 'potting': 'air'}
+_gs, _dds = PMC.gates(_ds, {})
+_rs = PMC.screen(_ds, _dds, {}, {'speed_rpm': 300.0, 'supply_frac': 1.0, 'ambient_c': 25.0}, {})
+_lb = AXF.pm_card(PMC._mgr(_dds['params']), '_campaign')
+check('saturating 1 mm v1909 disc: screen torque constant = the FEM-corrected card (above the no-iron lower '
+      'bound) and the limit names the correction',
+      any('2-D saturating FEM correction' in x for x in _rs['limits'])
+      and _rs['torque_at_speed_nm'] / _rs['current_used_a'] > _lb['torque_constant_nm_a'] * 1.05,
+      (_rs['limits'], _lb['torque_constant_nm_a']))
+
+print('== NEMA adapter study (review item 9, scope interpreted) ==')
+from motors.custom import nema_study as NS
+_row = {'torque_speed_json': json.dumps([{'speed_rps': 1.0, 'torque_nm': 2.0}, {'speed_rps': 5.0, 'torque_nm': 1.0}])}
+check('catalogue torque interpolated only inside the published curve (3 rps -> 1.5 N m; 0.5 / 6 rps -> None, never '
+      'extrapolated)', abs(NS.torque_at(_row, 3.0) - 1.5) < 1e-12 and NS.torque_at(_row, 0.5) is None
+      and NS.torque_at(_row, 6.0) is None)
+check('adapter frame = the smallest NEMA face the case fits (80 mm -> 34, 100 mm -> 42, 120 mm -> none)',
+      NS.frame_for(80.0) == '34' and NS.frame_for(100.0) == '42' and NS.frame_for(120.0) is None)
+_cmp = NS.compare('srm', 80.0, 0.75, 0.011, 3000.0)
+check('a NEMA 34 comparison at 3000 rpm uses only catalogue rows with a curve there and reports the ratio',
+      _cmp['adapter_frame'] == '34' and _cmp['catalogue']['n_with_curve_at_speed'] >= 1
+      and 0 < _cmp['torque_ratio_to_catalogue_min'] < 1, _cmp.get('catalogue'))
+check('a linear campaign (solenoid) is not compared with rotary steppers',
+      NS.from_campaign({'campaign': 'exp:solenoid-latch-pilot', 'candidates': [{'status': 'finalist'}]}) == [])
 
 # == end of sections ==
 n = len(_results)

@@ -70,8 +70,23 @@ def _fundamental(sec, refine):
                 newton=r.get('newtonIterations'), dofs=r.get('dofs')), None
 
 
+#: keys that change only the thermal / rating side, never the 2-D magnetic section
+_NON_MAGNETIC = ('thermal_path', 't_ambient_c', 't_winding_max_c', 'h_w_m2k', 'bus_v')
+_SAT_CACHE = {}
+
+
 def saturation_ratio(P, Br, bh='frohlich-iron', mu_ri=1000.0, refine=4):
-    """-> (dict with ratio, b1 ideal / saturating / no iron, iron mean B) or (None, refusal)"""
+    """-> (dict with ratio, b1 ideal / saturating / no iron, iron mean B) or (None, refusal). Cached on the
+    magnetic inputs only (thermal / rating keys excluded), so a campaign's potting / ambient variants share it."""
+    import json
+    key = (json.dumps({k: v for k, v in P.items() if k not in _NON_MAGNETIC}, sort_keys=True, default=str),
+           float(Br), bh, float(mu_ri), int(refine))
+    if key not in _SAT_CACHE:
+        _SAT_CACHE[key] = _saturation_ratio(P, Br, bh, mu_ri, refine)
+    return _SAT_CACHE[key]
+
+
+def _saturation_ratio(P, Br, bh='frohlich-iron', mu_ri=1000.0, refine=4):
     t = float(P.get('back_iron_t_mm', 0.0) or 0.0) * MM
     if t <= 0:
         return None, 'no back iron: nothing saturates'

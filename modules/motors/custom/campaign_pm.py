@@ -30,7 +30,7 @@ import json
 import math
 import sys
 
-NAME, VERSION = 'pm-coreless', 'pm-2'
+NAME, VERSION = 'pm-coreless', 'pm-3'
 MM = 1e-3
 CASINGS = {'v1909': 'axf-v1909-n50-2ph', 'r4to3': 'axf-r4to3-n32-3ph',
            'ferrite-sintered': 'axf-ferrite-sintered-2ph', 'ferrite-bonded': 'axf-ferrite-bonded-2ph'}
@@ -165,7 +165,9 @@ def screen(design, der, fixed, corner, numeric):
     bus = base_bus * float(corner.get('supply_frac', 1.0))
     key = json.dumps([Q, bus], sort_keys=True)
     if key not in _CACHE:
-        _CACHE[key] = AX.pm_card(_mgr(Q), '_campaign', bus_v=bus)
+        # a saturating back iron is ranked on the card's 2-D saturating-FEM correction (axf-3), never on the
+        # no-iron LOWER bound (which would rank a saturated disc by a pessimistic bound)
+        _CACHE[key] = AX.pm_card(_mgr(Q), '_campaign', bus_v=bus, fem=True)
     c = _CACHE[key]
     if c.get('error'):
         return dict(ok=False, error='pm_card refused: %s' % c['error'])
@@ -198,7 +200,12 @@ def screen(design, der, fixed, corner, numeric):
     if headroom < 0:
         limits.append('voltage-limited at %.0f rpm: headroom %.2f V at rated current' % (rpm, headroom))
     if bi.get('status') in ('saturates', 'near saturation'):
-        limits.append('back iron %s (%.2f T in %.2f mm)' % (bi['status'], bi.get('b_t', 0), bi.get('t_mm', 0)))
+        fr = (c.get('checks') or {}).get('fem2d')
+        limits.append('back iron %s (%.2f T in %.2f mm)%s' % (
+            bi['status'], bi.get('b_t', 0), bi.get('t_mm', 0),
+            ': torque from the 2-D saturating FEM correction x %.3f (%s curve%s)' % (
+                fr['ratio'], fr['curve'], ', MODEL' if str(fr['curve']).startswith('frohlich') else '')
+            if fr else ': 2-D FEM correction refused, card on a bound'))
     p_cu = (T_load / kt) ** 2 * R * (der['phases'] / 2.0) if kt else None
     return dict(ok=True, score=T, margins=dict(torque=round(T / T_load - 1.0, 4) if T_load else 0.0,
                                                voltage=round(headroom / v_pk, 4)),
