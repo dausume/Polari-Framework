@@ -265,6 +265,28 @@ check('potting is a gated design choice: thermal only (same magnetic params, one
       _dp['params'] == _da['params'] and _dp['serviceability'].startswith('potted')
       and _da['serviceability'] == 'rewindable' and not all(x['ok'] for x in _gx))
 
+print('== PM campaign: hot-spot rating (thermal network) and potting ==')
+from motors.custom import campaign_pm as PMC
+_pm = {}
+for _pot in ('air', 'epoxy', 'alumina-epoxy-31'):
+    _d = {'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base', 'back_iron_mm': 3.2, 'potting': _pot}
+    _g, _dd = PMC.gates(_d, {})
+    _pm[_pot] = (_dd, PMC.screen(_d, _dd, {}, {'speed_rpm': 300.0, 'supply_frac': 1.0, 'ambient_c': 25.0}, {}))
+_dl = dict(_pm['air'][0], params=dict(_pm['air'][0]['params']))
+_dl['params'].pop('thermal_path')
+PMC._CACHE.clear()
+_lump = PMC.screen({'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base', 'back_iron_mm': 3.2}, _dl, {},
+                   {'speed_rpm': 300.0, 'supply_frac': 1.0, 'ambient_c': 25.0}, {})
+_al = [_pm[k][1]['allowed_copper_loss_w'] for k in ('air', 'epoxy', 'alumina-epoxy-31')]
+check('PM hot-spot rating allows LESS copper loss than the mean (lumped) rating, and potting raises it in '
+      'conductivity order', _al[0] < _lump['allowed_copper_loss_w'] and _al[0] < _al[1] < _al[2], (_lump[
+          'allowed_copper_loss_w'], _al))
+_gx, _ = PMC.gates({'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base', 'back_iron_mm': 3.2,
+                    'potting': 'unobtainium'}, {})
+check('PM potting: unknown fill refused; potted = not rewindable',
+      not all(x['ok'] for x in _gx) and _pm['epoxy'][0]['serviceability'].startswith('potted')
+      and _pm['air'][0]['serviceability'] == 'rewindable')
+
 # == end of sections ==
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))

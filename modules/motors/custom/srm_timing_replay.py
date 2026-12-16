@@ -194,11 +194,11 @@ def design_map(design, refine=True, speeds=(1000.0, 2000.0, 3000.0), ambient_c=2
     if err:
         return None, dict(error=err)
     on, off = S._policy(geo)
-    i_mean = min(card['rated_current_a'], S.FIXED['driver_i_max_a'])
+    ccard = S._card(P, S.FIXED['bus_v'], ambient_c)          # the rating at this ambient (no FEM)
+    i_mean = min(ccard['rated_current_a'], S.FIXED['driver_i_max_a'])
     hs_pts = []
     i_ref = i_mean
     if fm is not None:
-        ccard = S._card(P, S.FIXED['bus_v'], ambient_c)
         for sp in speeds:
             corner = dict(speed_rpm=float(sp), supply_v=S.FIXED['bus_v'], ambient_c=ambient_c)
             _r, i_s, _sl, _hs, dr = S._hot_spot_derate(fm, ccard, geo, P, design, corner, S.FIXED, float(sp), on,
@@ -267,14 +267,15 @@ def run(fm, R, V, rpm, on, off, i_ref, load, L_min_h, i_abs_max_a=3.0, i_trip_a=
 
 
 @read_only
-def srm_timing_replay(manager=None, radii='', teeth='', steel='', potting='', rpm='', load_nm='', tune_budget='', **_):
+def srm_timing_replay(manager=None, radii='', teeth='', steel='', potting='', rpm='', load_nm='', tune_budget='',
+                      ambient_c='', **_):
     """analysis motors-srm-timing-replay: FEM map of one SRM campaign design (minutes), then the replay"""
     design = dict(radii=radii or 'wide', teeth=teeth or 'B', steel=steel or 'm400-50a-0.5-radial-normal',
                   potting=potting or 'air')
-    fm, info = design_map(design)
+    fm, info = design_map(design, ambient_c=float(ambient_c or 25.0))
     if fm is None:
         return dict(ok=False, error=info['error'])
     rec = run(fm, info['R'], 24.0, float(rpm or 3000), info['on'], info['off'], info['i_ref'],
               float(load_nm or 0.005), info['L_min_h'], tune_budget=int(tune_budget or 8))
-    rec.update(ok=True, design=design, map_info={k: v for k, v in info.items() if k != 'params'})
+    rec.update(ok=True, design=design, ambient_c=float(ambient_c or 25.0), map_info={k: v for k, v in info.items() if k != 'params'})
     return json.loads(json.dumps(rec, default=float))

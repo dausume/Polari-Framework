@@ -19,18 +19,31 @@ rating. No refine stage (the 2-D saturating FEM correction is the card's own axf
 
 Also here (not campaigns): rotor_ab_m1_m2 (is the seeded M1 / M2 pair a same-stator rotor A/B? answered from the
 rows) and lavet_m0_regression (pulse energy and step completion of the Lavet M0, from the existing pulse solve).
+
+Thermal (adapter pm-2): the rating is the winding HOT SPOT, not the mean (long-term limits are hard). Every design
+carries an axf_thermal path - the card's conduction network (radial: coil ring -> printed PLA stator plate -> plain rim,
+natural convection; axial: coil faces -> plate skin -> gap air -> rotor discs), no fins, no fan - and a POTTING
+design choice: air (wound, rewindable) | epoxy (832C class, k 0.3) | alumina-epoxy-31 (k 0.98, pourable). Potted =
+not rewindable (recorded, not scored).
 """
 import json
 import math
 import sys
 
-NAME, VERSION = 'pm-coreless', 'pm-1'
+NAME, VERSION = 'pm-coreless', 'pm-2'
 MM = 1e-3
 CASINGS = {'v1909': 'axf-v1909-n50-2ph', 'r4to3': 'axf-r4to3-n32-3ph',
            'ferrite-sintered': 'axf-ferrite-sintered-2ph', 'ferrite-bonded': 'axf-ferrite-bonded-2ph'}
 FIXED = dict(casing='v1909', cover_mm=None, min_running_gap_mm=0.5, process='smooth-contact-wound', load_torque_nm=0.02)
 CONTROLS = ()
 _CACHE = {}
+POTTING = ('air', 'epoxy', 'alumina-epoxy-31')
+
+
+def thermal_path(potting):
+    """the as-built PM cooling path: printed PLA stator plate, no bond layer, a plain rim (no fins), no fan"""
+    return dict(potting=potting, former='pla', bond='pla', bond_mm=0.0, sink={'material': 'al-6061', 'fin_h_mm': 0.0},
+                air_speed_m_s=0.0)
 
 
 def _gate(name, ok, why):
@@ -101,12 +114,23 @@ def gates(design, fixed):
     out.append(_gate('controller requirement', drv == phases,
                      '%d-phase stator: %s' % (phases, 'two H-bridges (stepper-class) for 2 phases' if phases == 2
                                               else 'a 3-PWM half-bridge stage for 3 phases')))
+    from motors.custom import axf_thermal as TH
+    pot = design.get('potting', 'air')
+    try:
+        k_pot = TH.k_of(pot) if pot in POTTING else None
+        out.append(_gate('potting', k_pot is not None, '%s (k %.3g W/m K)%s' % (
+            pot, k_pot, '' if pot == 'air' else ': not rewindable') if k_pot is not None else
+            'unknown potting %r' % pot))
+    except TH.Unknown as exc:
+        out.append(_gate('potting', False, 'potting conductivity unknown: %s' % exc))
     if not all(g['ok'] for g in out):
         return out, der
     Q = dict(P, coil_axial_mm=pack, stator_axial_mm=stator, gap_mm=gap, back_iron_t_mm=float(design['back_iron_mm']),
              coil_turns=int(wf['turns']))
     for k in ('fill', 'coil_wire_m'):
         Q.pop(k, None)
+    Q['thermal_path'] = thermal_path(pot)
+    der.update(potting=pot, serviceability='rewindable' if pot == 'air' else 'potted: not rewindable')
     der.update(params=Q, casing=casing, phases=phases, rotor_separation_mm=sep, stator_axial_mm=stator, running_gap_mm=gap)
     return out, der
 

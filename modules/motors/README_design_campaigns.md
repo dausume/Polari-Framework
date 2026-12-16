@@ -52,6 +52,13 @@ PYTHONPATH=.:modules:polariApiServer python3 -m motors.custom.design_campaign_cl
 Inside Polari, use the analysis `exo-design-campaign` or the solution `exo-run-design-campaign`. Runtimes: PM about
 1 min, SRM and solenoid tens of minutes (FEM).
 
+The coreless PM campaigns (adapter `pm-2`) also rate the winding by its hot spot:
+
+- Every design carries the `axf_thermal` conduction network: a printed PLA stator plate, a plain rim, natural
+  convection, no fins and no fan.
+- Every design carries the same potting choice as the SRM.
+- Compared with the old lumped mean rating, the v1909 air-wound coil's allowed copper loss falls by 59 %.
+
 SRM screen and refine (adapter `srm-3`) rate the winding by its **hot spot**, not its mean temperature (long-term
 limits are hard):
 

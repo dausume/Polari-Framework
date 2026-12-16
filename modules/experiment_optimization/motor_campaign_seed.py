@@ -107,7 +107,9 @@ for camp in (PMV, PMR):
         _p(camp, 'back_iron_mm', 'numerical-discrete', [1.0, 3.2], unit='mm', order=2),
         _p(camp, 'speed_rpm', 'numerical-discrete', [300.0, 600.0], role='condition', unit='rpm', order=3),
         _p(camp, 'supply_frac', 'numerical-discrete', [0.9, 1.0], role='condition', order=4),
-        _p(camp, 'ambient_c', 'numerical-discrete', [25.0, 40.0], role='condition', unit='C', order=5)]
+        _p(camp, 'ambient_c', 'numerical-discrete', [25.0, 40.0], role='condition', unit='C', order=5),
+        _p(camp, 'potting', 'categorical', ['air', 'epoxy', 'alumina-epoxy-31'], order=6,
+           basis='coil fill (hot-spot network, cited k in motors/custom/axf_thermal); potted = not rewindable')]
 SEED_MOTOR_PARAMETERS += [
     _p(PMF, 'casing', 'categorical', ['ferrite-sintered', 'ferrite-bonded'], order=0),
     _p(PMF, 'coil_pack', 'categorical', ['base', 'base'], order=1),
@@ -115,6 +117,8 @@ SEED_MOTOR_PARAMETERS += [
     _p(PMF, 'back_iron_mm', 'numerical-discrete', [1.0, 3.2], unit='mm', order=3),
     _p(PMF, 'speed_rpm', 'numerical-discrete', [120.0, 300.0], role='condition', unit='rpm', order=4),
     _p(PMF, 'ambient_c', 'numerical-discrete', [25.0, 40.0], role='condition', unit='C', order=5),
+    _p(PMF, 'potting', 'categorical', ['air', 'epoxy', 'alumina-epoxy-31'], order=6,
+       basis='coil fill (hot-spot network, cited k in motors/custom/axf_thermal); potted = not rewindable'),
     _p(CF, 'process', 'categorical', ['fdm-voron-0.2-grooved', 'smooth-contact-wound'], order=0),
     _p(CF, 'operator', 'categorical', ['op-1', 'op-2'], role='condition', order=1,
        basis='placeholders: name the builders on the run sheet'),
