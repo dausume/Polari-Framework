@@ -585,6 +585,16 @@ SEED_OM_ARCHETYPES = _H.archetype_rows()
 SEED_MODULE_PARAMETERS = _H.observation_rows(
     SEED_OPEN_SPECS, {a['project_ref'] for a in SEED_CATEGORY_ASSIGNMENTS if a['family_ref'].endswith('/power-cube')})
 
+# ---- mpm-5 (arc mpm): the compression and sharing report ------------------------------------------------------------
+from openmachines import openmachines_footprint as _FP  # noqa: E402
+from openmachines.openmachines_modules import COUNTED as _COUNTED  # noqa: E402
+_fp_machines = _FP.machine_rows(SEED_STOCK_SECTIONS, SEED_MACHINE_PARTS, SEED_PART_USES, SEED_OPEN_FILES)
+_fp_family = {a['project_ref']: 'mgrp:' + a['family_ref'].rsplit('/', 1)[-1] for a in SEED_CATEGORY_ASSIGNMENTS}
+SEED_FOOTPRINTS = (_fp_machines + _FP.module_group_rows(_fp_machines, SEED_MODULE_USES, _COUNTED, _fp_family)
+                   + _FP.class_rows([('OpenDesignSpec', SEED_OPEN_SPECS), ('MachinePartUse', SEED_PART_USES),
+                                     ('MachinePart', SEED_MACHINE_PARTS), ('MachineStockSection', SEED_STOCK_SECTIONS),
+                                     ('MachineModuleUse', SEED_MODULE_USES),
+                                     ('MachineModuleParameter', SEED_MODULE_PARAMETERS)]))
 
 def _mpm4_pairs():
     """Equations always (EquationDefinition is core); archetypes only when composition is enabled."""
@@ -621,7 +631,8 @@ def openmachines_seed_pairs():
             ('MachinePartUse', b.MachinePartUse, SEED_PART_USES),
             ('MachineCategory', b.MachineCategory, SEED_MACHINE_CATEGORIES),
             ('MachineCategoryAssignment', b.MachineCategoryAssignment, SEED_CATEGORY_ASSIGNMENTS),
-            ('MachineModuleParameter', b.MachineModuleParameter, SEED_MODULE_PARAMETERS)] + _mpm4_pairs() + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
+            ('MachineModuleParameter', b.MachineModuleParameter, SEED_MODULE_PARAMETERS),
+            ('MachineFootprint', b.MachineFootprint, SEED_FOOTPRINTS)] + _mpm4_pairs() + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()

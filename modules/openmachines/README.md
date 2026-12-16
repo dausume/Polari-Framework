@@ -274,6 +274,31 @@ own (D-mpm-4). Everything is **metric** (mpm-4m): kW, rev/min, cm³/rev, bar, L/
   - Bounds are the stated min..max, or are given with a basis. A knob OSE never states, such as shaft speed or
     volumetric efficiency, is refused rather than given an invented range.
 
+## Compression and sharing report (arc mpm, mpm-5)
+
+`MachineFootprint` rows are computed from the seeded rows by `openmachines_footprint`.
+
+- **How bytes are measured:** the compact sorted JSON of each row as seeded. This is the same proxy for every row,
+  so the ratios are fair; it is not a database page count. A part or stock shared by n machines counts 1/n toward
+  each, so the machine rows add up to every row stored exactly once (selftest check 23).
+- **Machines:**
+  - LifeTrac v25: 60 BOM lines, 56 unique parts and 12 stock sections. It takes 68 KB as references, against 80 KB
+    as one flat row per BOM line, and 1.88 MB of CAD in the store (63 scad and 19 dxf files): **28×**.
+  - Power Cube VII: 80 lines and 80 parts, 64 KB against 66 KB flat. It has no CAD in the store.
+  - Caveat: the references hold each part's blank, not its holes. The CAD also holds assemblies and 1.17 MB of DXF
+    drawings.
+- **Module groups:** the Power Cube is stored once (its PC VII decomposition plus 25 use rows, 76 KB). Copying it
+  into each of its 24 achieved / design / target users would take 1.54 MB: **20×**. A user's own variant adds
+  knob values (`MachineModuleParameter`), not a copy.
+- **Classes:** where each stored class's bytes go, field by field.
+  - Citations (source and quote) are the largest share of every cited row.
+  - Interning repeated source URLs as source rows was measured and is **not worth it**. It saves 5% on
+    `OpenDesignSpec` (921 → 877 KB; 330 distinct URLs in 1,525 rows) and 17% on `MachinePartUse`. It makes
+    `MachineModuleUse` larger (82 URLs in 125 rows).
+- **What this says:** per-part de-duplication gains little while few machines are decomposed, because their parts
+  rarely repeat across machines. The large factors come from structure: a machine is references rather than CAD,
+  and a module is stored once and referenced. More decomposed machines that use the same modules raise both.
+
 ## Metric values for every spec (spec-metric)
 
 Each `OpenDesignSpec` keeps its value and unit as the page prints them, which is the citation. Beside them it now
