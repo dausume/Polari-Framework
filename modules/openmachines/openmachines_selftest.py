@@ -339,6 +339,40 @@ check('17. bootstrapping first: torch table, 3D printer, ironworker, drill press
                               'ose:induction-furnace')), _top[:10])
 print('priority: top 10 %s' % ', '.join('%d %s %.2f' % (r['rank'], r['project_ref'], r['score']) for r in MP[:10]))
 
+# 18. mpm-2 (arc mpm, D-mpm-2): shared module groups from quoted page statements
+from openmachines import openmachines_modules as MM  # noqa: E402
+MG, MU = S.SEED_MODULE_GROUPS, S.SEED_MODULE_USES
+_pn = {p['name']: p for p in P}
+check('18. module rows use only MachineModuleGroup / Use parameters',
+      all(set(r) <= set(inspect.signature(B.MachineModuleUse.__init__).parameters) for r in MU)
+      and all(set(r) <= set(inspect.signature(B.MachineModuleGroup.__init__).parameters) for r in MG))
+check('18. every use: an OSE project, a known module / relation / status, a source and a quote',
+      all(u['project_ref'] in _pn and _pn[u['project_ref']]['publisher'] == 'ose'
+          and (u['module'] in MM.MODULE_PROJECTS or re.fullmatch(r'other:[a-z0-9-]+', u['module']))
+          and u['relation'] in ('powered-by', 'built-from', 'attaches-via', 'drives')
+          and u['status'] in ('achieved', 'design', 'target', 'mentioned') and u['source'] and u['quote'] for u in MU))
+check('18. a variant / quantity only in the quote\'s own words',
+      all(all(u[f].lower() in u['quote'].lower() for f in ('variant', 'quantity') if u[f]) for u in MU))
+check('18. use names unique', len({u['name'] for u in MU}) == len(MU))
+_gm = {}
+for u in MU:
+    if u['status'] != 'mentioned':
+        _gm.setdefault(u['group_ref'], set()).add(u['project_ref'])
+check('18. group members / counts derived from the uses (mentioned uses not counted)',
+      all(set(json.loads(g['members_json'])) == _gm.get(g['name'], set()) and g['member_count'] == len(_gm.get(g['name'], ()))
+          for g in MG) and {u['group_ref'] for u in MU} == {g['name'] for g in MG})
+check('18. a group\'s module project, when set, is a seeded project',
+      all(not g['module_project_ref'] or g['module_project_ref'] in _pn for g in MG))
+_pcg = next((g for g in MG if g['name'] == 'mgrp:power-cube'), {})
+check('18. D-mpm-2: the Power Cube group exists with its module project and >= 10 counted members',
+      _pcg.get('module_project_ref') == 'ose:power-cube' and _pcg.get('member_count', 0) >= 10, _pcg.get('member_count'))
+check('18. priority `shared` reads the module groups',
+      all(json.loads(r['components_json'])['shared']['from'] == S.MODULE_GROUPS_BY_PROJECT.get(r['project_ref'], [])
+          for r in MP) and any(json.loads(r['components_json'])['shared']['score'] > 0 for r in MP))
+print('modules: %d uses on %d machines; groups %s' % (len(MU), len({u['project_ref'] for u in MU}),
+      ', '.join('%s %d(+%d)' % (g['module'], g['member_count'], g['mentioned_count']) for g in
+                sorted(MG, key=lambda g: -g['member_count'])[:8])))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),

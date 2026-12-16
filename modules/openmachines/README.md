@@ -170,7 +170,7 @@ Dustin ruled D-gas-1 on 2026-12-16 (suite GAS_HANDLING_PLAN):
 ## Machine priority (arc mpm, mpm-1)
 
 Dustin chose "Bootstrapping" on 2026-12-16 (D-mpm-1): the machines that make the parts of other machines come
-first. Plan: suite `MACHINE_PRIORITY_AND_MODULAR_SHAPES_PLAN.md`.
+first. Plan: suite `AI-Notes/plans/MACHINE_PRIORITY_AND_MODULAR_SHAPES_PLAN.md`.
 
 - `MachinePriorityWeights` (one row, `mpw:bootstrap-first`) is the policy:
   - component weights: bootstrap 0.5, maturity 0.2, documentation 0.2, shared 0.1;
@@ -184,8 +184,26 @@ first. Plan: suite `MACHINE_PRIORITY_AND_MODULAR_SHAPES_PLAN.md`.
   - Bootstrap comes from a capability, or from the page's stated purpose. A welder at GVCS Planning is still for
     making parts; its maturity is scored separately.
   - Documentation is stated figures plus CAD files in the store.
-  - Shared stays 0 until module groups exist (mpm-2).
-- Today's top: 3D printer, circuit mill, torch table, drill press, induction furnace, ironworker.
+  - Shared is min(1, module groups / 3), from mpm-2.
+- Today's top: torch table, 3D printer, circuit mill, induction furnace, drill press, ironworker.
+
+## Shared module groups (arc mpm, mpm-2)
+
+Dustin chose hydraulics / Power Cube as the first group (D-mpm-2). Grouping machines by the modules they are built
+from is what lets each module be stored once, as one parametric shape, and reused.
+
+- `MachineModuleUse` holds 125 quoted facts on 83 machines, for example "powered by a Power Cube" or "built from
+  hydraulic cylinders".
+  - Each quote is exact text from the machine's own wiki page. Navigation boxes do not count.
+  - A variant or quantity is only ever the quote's own words.
+  - A use that is ambiguous or only mentioned has status `mentioned`.
+  - Tools outside the repo: `~/mech-app/ose-tools/merge_modules.py`, `module_curation.json` (drops and variant
+    fixes, each with a reason) and `mpm2/` (brief, agent output).
+- `MachineModuleGroup` has one row per module.
+  - Members are machines with an achieved, design or target use. Counts are derived, never typed in.
+  - The module's own project is set where OSE documents the module, for example `ose:power-cube`.
+  - Power Cube 24 (+12 mentioned), hydraulic motor 17, pump 15, cylinder 14, Quick Attach 9, Universal Axis 5.
+- These groups feed MachinePriority's `shared` component.
 
 ## Refinement links (ose-3)
 
