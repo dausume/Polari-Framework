@@ -74,7 +74,7 @@ econ's mfr-4 lands, its process row carries "fails closure: accepted with warnin
 
 `openmachines_items.py` seeds rows of engineered_items' classes by name (only when that module is enabled):
 three facet templates and 11 link rules. `eit-build-items` then builds one item per machine, version, module and
-building (119):
+building (132):
 
 - **at-open-machine** (GVCS machines and their versions; a version is a child item of its family):
   - `mechanical/open-design`: the project row;
@@ -87,8 +87,27 @@ building (119):
 - **at-open-building:** open-design, stated-specs, and optional files and modules.
 - **at-open-module:** open-design, with optional specs and files.
 
-Required leaves that nothing fills read as `missing`. Today that is 90 `reference-files` (mostly Planning
-machines, and versions whose CAD sits under the family) and 29 `stated-specs`.
+Required leaves that nothing fills read as `missing`. Today that is 101 `reference-files` (mostly Planning
+machines, and versions whose CAD sits under the family) and 34 `stated-specs`.
+
+## Wave 3 (2026-12-16)
+
+- 28 more wiki pages read from Category:GVCS and its second page. New projects:
+  - bandsaw, lathe, injection molder, roller table, LifeCat 1.0;
+  - Ironworker 2 and 3, Power Cube VI, the loader-mounted cement mixer;
+  - the CEB cylinder and power-electronics construction-set modules;
+  - the fermentor and fluidized-bed reactor (research; goals only).
+- OSE's own software on GitHub, with each repository's licence: Iconic CAD (AGPL-3.0), Iconic Tutor (AGPL-3.0) and
+  the OSE Library Workbench (no licence file, so D-ose-1).
+- Capability rule tightened: an off-chart project needs a figure of a built or designed machine. Goals alone give
+  no capability.
+- Not made into projects:
+  - AR4 Robot Arm: an outside product the industrial-robot page references;
+  - flash steam generator: commercial units only;
+  - Electronic Valve Engine: a note with no figures;
+  - Geothermal pump and Electromagnetic Plasma Distillery: textbook or theoretical text;
+  - Hooi Riek: the Dutch Hay Rake page;
+  - cellulose acetate, PLA and polyethylene: chemistry pages, not machines.
 
 ## Refinement links (ose-3)
 
