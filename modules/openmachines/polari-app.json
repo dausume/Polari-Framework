@@ -3,8 +3,8 @@
  "id": "openmachines",
  "package": "openmachines",
  "title": "Open machine designs (OSE and related)",
- "description": "OPTIONAL open machine designs (arc ose, slice ose-1; suite AI-Notes/plans/OSE_MACHINES_SURVEY.md): Open Source Ecology GVCS machines (induction furnace, CEB press, D3D printers and circuit mill, the research-stage forge and mills, and the Aluminum Extractor flagged as failing byproduct closure, D-ose-3) plus Precious Plastic and Farm Hack tools, each passing the source licence rule, as ManufacturingCapability + ManufacturingLimit rows of mech's classes referenced by name. Every limit is cited to the page read 2026-12-11; machines with no stated numbers have no limits (named gaps). Owns no classes. Removing it breaks nothing in mech.",
- "version": "0.1.0",
+ "description": "OPTIONAL open machine designs (arc ose; suite AI-Notes/plans/OSE_MACHINES_SURVEY.md). ose-1: Open Source Ecology GVCS machines plus Precious Plastic and Farm Hack tools as ManufacturingCapability + ManufacturingLimit rows of mech's classes referenced by name (the Aluminum Extractor flagged as failing byproduct closure, D-ose-3). ose-4: every OSE project (the 50 GVCS machines, their documented versions and modules, the housing projects and part libraries) as OpenDesignProject rows with the stage the GVCS chart states, OpenDesignSpec rows for each figure a page states (each with its exact quote), and OpenDesignFile pointer rows for the reference geometry store's CAD files (origin, sha1, FreeCAD 1.1.4 measurements; bytes never committed, D-ose-2). Removing it breaks nothing in mech.",
+ "version": "0.2.0",
  "kind": "official",
  "wave": 4,
  "repo": "",
@@ -34,8 +34,15 @@
   "engines": []
  },
  "files": {
-  "objects": [],
-  "basis": [],
+  "objects": [
+   "objects/open_design/OpenDesignProject",
+   "objects/open_design/OpenDesignSpec",
+   "objects/open_design/OpenDesignFile",
+   "objects/open_design/_shared"
+  ],
+  "basis": [
+   "openmachines_basis"
+  ],
   "seed": [
    "openmachines_seed"
   ],
@@ -44,14 +51,30 @@
   ],
   "custom": []
  },
- "classes": [],
+ "classes": [
+  "OpenDesignProject",
+  "OpenDesignSpec",
+  "OpenDesignFile"
+ ],
  "imports": [
+  [
+   "openmachines.openmachines_basis",
+   [
+    "OpenDesignProject",
+    "OpenDesignSpec",
+    "OpenDesignFile",
+    "OPENMACHINES_CLASSES"
+   ]
+  ],
   [
    "openmachines.openmachines_seed",
    [
     "OPENMACHINES_SEED_PAIRS",
     "SEED_OPEN_CAPABILITIES",
-    "SEED_OPEN_LIMITS"
+    "SEED_OPEN_LIMITS",
+    "SEED_OPEN_PROJECTS",
+    "SEED_OPEN_SPECS",
+    "SEED_OPEN_FILES"
    ]
   ]
  ],

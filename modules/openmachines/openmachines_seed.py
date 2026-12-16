@@ -261,11 +261,217 @@ SEED_OPEN_LIMITS = (
 )
 
 
+# ---- ose-4: every OSE project as rows (OpenDesignProject / OpenDesignSpec / OpenDesignFile) ---------------------
+# Data: custom/ose_projects.json (pages read 2026-12-15, every figure verified as an exact quote of the saved page
+# text by the build tool) and custom/ose_files.json (the reference geometry store's files as pointers + FreeCAD
+# measurements, D-ose-2). Both are generated outside the repo from the store and never hand-edited.
+
+import json as _json
+import os as _os
+import re as _re
+
+_HERE = _os.path.join(_os.path.dirname(__file__), 'custom')
+PROV4 = 'ose-4'
+LIC_OSE_BASIS = ('OSE wiki footer "Content is available under CreativeCommons by-sa4.0 unless otherwise noted"; '
+                 'OSE_License_for_Distributive_Economics (CC-BY-SA-4.0 for wiki content and design files); '
+                 'D-ose-1 (Dustin 2026-12-11: all OSE projects are CC BY-SA)')
+
+#: ose-1 capabilities -> the project row they describe (tool_ref). Version rows when the capability is a version.
+CAPABILITY_PROJECT = {IF: 'ose:induction-furnace', EAF: 'ose:electric-arc-furnace', ALX: 'ose:aluminum-extractor', PF: 'ose:press-forge',
+                      RWM: 'ose:rod-and-wire-mill', CEB: 'ose:ceb-press-v17.08', IW: 'ose:ironworker',
+                      MILL: 'ose:cnc-circuit-mill', TORCH: 'ose:cnc-torch-table', D3D_PRO2: 'ose:d3d-v20.04',
+                      D3D_PRO3: 'ose:d3d-v20.04.27', D3D_MEGA: 'ose:d3d-mega-v23.05', D3D_ECO: 'ose:d3d-v19.04'}
+
+#: Source repositories (store PROVENANCE.json, fetched 2026-12-11) by project.
+PROJECT_REPOS = {
+    'ose:ceb-press': ['CEB-Press', 'CEB-Press-Belize', 'CEB-Press-Nik', 'OSE-CEB-Press-17.08', 'OSE_CEB_Press_v19.01'],
+    'ose:tractor': ['LifeTrac'], 'ose:microtractor': ['microtrac'], 'ose:cnc-torch-table': ['CNC-Torch-Table'],
+    'ose:3d-printer': ['3D-Printer-Part-Library', 'Planetary-Geardown', 'RAMPS_1.4'], 'ose:d3d-v19.04': ['D3D_v19.04'],
+    'ose:cnc-circuit-mill': ['D3D-Universal-Mill'], 'ose:filament-maker': ['Extruder']}
+
+#: Mech limit group for a spec group, when a capability figure becomes a ManufacturingLimit.
+_LIMIT_GROUP = {'dimension': 'dimension', 'rate': 'rate', 'force-torque': 'force-torque', 'power': 'scale',
+                'electrical': 'scale', 'thermal': 'scale', 'hydraulic': 'force-torque', 'mass': 'scale'}
+
+
+def _load(fn):
+    p = _os.path.join(_HERE, fn)
+    return _json.load(open(p)) if _os.path.exists(p) else {}
+
+
+_PJ = _load('ose_projects.json')
+_FILES = _load('ose_files.json') or []
+
+
+def _slug(s):
+    return _re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
+
+
+#: OSE projects published only as GitHub repositories (no wiki page of their own read), written by hand from the
+#: repository's README and licence file at the commit fetched into the store on 2026-12-11.
+EXTRA_PROJECTS = [
+    dict(name='ose:vcs-library', display_name='Village Construction Set part library', kind='part-library', parent='',
+         gvcs_category='', stage='', status_stated='',
+         summary='Part library for the Village Construction Set 12-foot modules (parts, modules, assemblies, '
+                 'structures) with schemas and validators, following the OSE Schema Canon.',
+         page_url='https://github.com/OpenSourceEcology/vcs-library', page_revision='9c3f5520c9', read_on='2026-12-11',
+         licence_page_note='LICENSE.md: "This library follows the OSE License for open source hardware '
+                           'documentation."', notes='Repository commit 9c3f5520c9 (store PROVENANCE.json).'),
+    dict(name='ose:openscad-library', display_name='OSE OpenSCAD files', kind='part-library', parent='',
+         gvcs_category='', stage='', status_stated='',
+         summary='Small OpenSCAD collection (bucket, rotor, tractor interface, warehouse) kept by OSE.',
+         page_url='https://github.com/OpenSourceEcology/OpenSCAD', page_revision='c1e08b996b', read_on='2026-12-11',
+         licence_page_note='', notes='Repository commit c1e08b996b; no licence file, CC BY-SA 4.0 under D-ose-1.'),
+]
+
+
+def _resolve_project(k, names):
+    while k and k not in names and k in FILE_PROJECT_FALLBACK:
+        k = FILE_PROJECT_FALLBACK[k]
+    return k if k in names else ''
+
+
+def _no_capability_reason(p, names_with_specs, parents_of_capable):
+    """Why an OSE project that makes things still gets no ose-4 capability ('' = it gets one)."""
+    if p['stage'] == 'planning':
+        return 'the GVCS chart places it at Planning'
+    if not p['stage'] and p['name'] not in names_with_specs:
+        return 'not on the GVCS chart and no page states a figure'
+    if p['name'] in parents_of_capable:
+        return 'its versions carry the capabilities; the family\'s figures stay specs'
+    return ''
+
+
+def _project_rows():
+    names = {p['name'] for p in _PJ.get('projects', []) + EXTRA_PROJECTS}
+    caps_by_project = {_resolve_project(v, names): k for k, v in CAPABILITY_PROJECT.items()}
+    with_specs = {s['project_ref'] for s in _PJ.get('specs', [])}
+    allp = _PJ.get('projects', []) + EXTRA_PROJECTS
+    makers = {p['name'] for p in allp if p.get('makes') and not _no_capability_reason(p, with_specs, set())}
+    parents_of_capable = {p['parent'] for p in allp if p['name'] in makers or p['name'] in caps_by_project}
+    rows = []
+    for p in _PJ.get('projects', []) + EXTRA_PROJECTS:
+        k = p['name']
+        cap = caps_by_project.get(k, '')
+        why = ''
+        if not cap and p.get('makes'):
+            why = _no_capability_reason(p, with_specs, parents_of_capable)
+            cap = '' if why else 'ose-' + k.split(':', 1)[1]
+        repos = [dict(repo=r, url='https://github.com/OpenSourceEcology/' + r) for r in PROJECT_REPOS.get(k, [])]
+        rows.append(dict(
+            name=k, display_name=p['display_name'], kind=p['kind'], publisher='ose', parent=p['parent'],
+            gvcs_category=p['gvcs_category'], stage=p['stage'], status_stated=p['status_stated'],
+            summary=p['summary'], page_url=p['page_url'], page_revision=p['page_revision'], read_on=p['read_on'],
+            licence='CC BY-SA 4.0', licence_basis=LIC_OSE_BASIS, repos_json=_json.dumps(repos),
+            related_json=_json.dumps(p.get('related', [])), capability_ref=cap,
+            warning=ALX_WARNING if k == 'ose:aluminum-extractor' else '', is_prior=True, provenance_id=PROV4,
+            notes=' '.join(x for x in (p.get('licence_page_note', ''), p.get('notes', ''),
+                                       ('Makes things (%s), but no capability: %s.' % (p['makes']['process'], why))
+                                       if why else '') if x),
+            _converge=('display_name', 'kind', 'parent', 'gvcs_category', 'stage', 'status_stated', 'summary',
+                       'page_url', 'page_revision', 'read_on', 'licence', 'licence_basis', 'repos_json',
+                       'related_json', 'capability_ref', 'warning', 'notes')))
+    return rows
+
+
+def _spec_rows():
+    keep = ('name', 'project_ref', 'group', 'key', 'kind', 'value', 'low', 'high', 'text_value', 'unit', 'basis',
+            'source', 'quote', 'notes')
+    out = []
+    for s in _PJ.get('specs', []):
+        r = {k: s.get(k, '') for k in keep}
+        r['basis'] = s.get('basis') or 'cited'
+        st = s.get('status', '')
+        r['notes'] = ('stated as %s. ' % st if st else '') + (s.get('notes') or '')
+        r.update(is_prior=False, provenance_id=PROV4, _converge=keep[2:])
+        out.append(r)
+    return out
+
+
+#: A file whose project has no row yet (its version page not read) is placed on the nearest project that has one.
+FILE_PROJECT_FALLBACK = {'ose:ceb-press-v17.08': 'ose:ceb-press', 'ose:lifetrac-5': 'ose:tractor',
+                         'ose:microtrac-v17.10': 'ose:microtractor', 'ose:cnc-torch-table-v19.10': 'ose:cnc-torch-table',
+                         'ose:lifetrac-6': 'ose:tractor', 'ose:d3d-v19.04': 'ose:3d-printer',
+                         'ose:d3d-mega-v23.05': 'ose:d3d-mega'}
+
+
+def _file_rows():
+    keep = ('name', 'project_ref', 'file_name', 'fmt', 'origin', 'origin_url', 'repo', 'commit', 'store_path', 'sha1',
+            'bytes', 'licence', 'assess_state', 'objects', 'error_objects', 'top_solids', 'invalid_shapes',
+            'bbox_mm_json', 'triangles', 'measured_with', 'notes')
+    out = []
+    for f in _FILES:
+        r = {k: f.get(k, -1 if k in ('objects', 'error_objects', 'top_solids', 'invalid_shapes', 'triangles') else '')
+             for k in keep}
+        pr = r['project_ref']
+        while pr and pr not in _PNAMES and pr in FILE_PROJECT_FALLBACK:
+            pr = FILE_PROJECT_FALLBACK[pr]
+        if pr != r['project_ref']:
+            r['notes'] = ('placed on %s until %s has a row. ' % (pr, r['project_ref']) + r['notes']).strip()
+            r['project_ref'] = pr
+        r.update(is_prior=False, provenance_id=PROV4, _converge=keep[1:])
+        out.append(r)
+    return out
+
+
+def _new_capabilities(projects):
+    """A capability for each OSE project that makes things and has none from ose-1. Its notes carry the stated
+    stage; its limits are the project's capability figures that were achieved or are in a released design."""
+    names = {p['name'] for p in projects}
+    have = {_resolve_project(v, names) for v in CAPABILITY_PROJECT.values()} - {''}
+    caps, lims = [], []
+    specs = {}
+    for s in _PJ.get('specs', []):
+        specs.setdefault(s['project_ref'], []).append(s)
+    pj = {p['name']: p for p in _PJ.get('projects', []) + EXTRA_PROJECTS}
+    for p in projects:
+        k, cap = p['name'], p['capability_ref']
+        if not cap or k in have:
+            continue
+        mk = pj[k]['makes']
+        status = p['status_stated'] or 'not stated on the page'
+        caps.append(dict(_cap(cap, 'OSE %s%s' % (p['display_name'], ' (%s)' % p['stage'] if p['stage'] else ''),
+                              mk['operation_kind'], mk['process'], p['page_url'], LIC_OSE, status,
+                              (('WARNING: ' + p['warning'] + ' ') if p['warning'] else '') + p['summary']),
+                         tool_ref='openmachines.OpenDesignProject:' + k, provenance_id=PROV4,
+                         notes_read=p['read_on']))
+        for s in specs.get(k, []):
+            g = _LIMIT_GROUP.get(s['group'])
+            if s.get('about') != 'capability' or s.get('status') == 'target' or not g:
+                continue
+            lims.append(dict(name='%s:%s:%s' % (cap, g, s['key']) + ('=' + s['text_value'] if s['kind'] == 'text' else ''),
+                             capability_ref=cap, group=g, key=s['key'], kind=s['kind'], value=s['value'],
+                             low=s['low'], high=s['high'], text_value=s['text_value'], unit=s['unit'], basis='cited',
+                             source='%s: "%s"' % (s['source'], s['quote']), is_prior=False, provenance_id=PROV4,
+                             notes='From OpenDesignSpec %s (stated as %s).' % (s['name'], s.get('status') or '?')))
+    for c in caps:  # the page read date is ose-4's, not ose-1's
+        c['notes'] = c['notes'].replace('(read %s)' % READ, '(read %s)' % c.pop('notes_read'))
+    return caps, lims
+
+
+SEED_OPEN_PROJECTS = _project_rows()
+_PNAMES = {p['name'] for p in SEED_OPEN_PROJECTS}
+SEED_OPEN_SPECS = _spec_rows()
+SEED_OPEN_FILES = _file_rows()
+SEED_OSE4_CAPABILITIES, SEED_OSE4_LIMITS = _new_capabilities(SEED_OPEN_PROJECTS)
+
+_names = {p['name'] for p in SEED_OPEN_PROJECTS}
+for _c in SEED_OPEN_CAPABILITIES:  # ose-1 capabilities point at their project row once it exists
+    _pk = _resolve_project(CAPABILITY_PROJECT.get(_c['name'], ''), _names)
+    if _pk:
+        _c['tool_ref'] = 'openmachines.OpenDesignProject:' + _pk
+    _c['_converge'] = ('label', 'tool_ref', 'notes')
+
+
 def openmachines_seed_pairs():
     def by(cls):
         return _ByName('mech.mech_capability_basis:%s' % cls)
-    return [('ManufacturingCapability', by('ManufacturingCapability'), SEED_OPEN_CAPABILITIES),
-            ('ManufacturingLimit', by('ManufacturingLimit'), SEED_OPEN_LIMITS)]
+    from openmachines import openmachines_basis as b
+    return [('ManufacturingCapability', by('ManufacturingCapability'), SEED_OPEN_CAPABILITIES + SEED_OSE4_CAPABILITIES),
+            ('ManufacturingLimit', by('ManufacturingLimit'), SEED_OPEN_LIMITS + SEED_OSE4_LIMITS),
+            ('OpenDesignProject', b.OpenDesignProject, SEED_OPEN_PROJECTS),
+            ('OpenDesignSpec', b.OpenDesignSpec, SEED_OPEN_SPECS),
+            ('OpenDesignFile', b.OpenDesignFile, SEED_OPEN_FILES)]
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()

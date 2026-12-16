@@ -1,10 +1,10 @@
 # Open machine designs (`openmachines`)
 
-OPTIONAL rows for mech's manufacturing feasibility (arc **ose**, slice **ose-1**; suite
+OPTIONAL rows for mech's manufacturing feasibility and the catalogue of open designs (arc **ose**, slices **ose-1** and **ose-4**; suite
 `AI-Notes/plans/OSE_MACHINES_SURVEY.md`). Open machine designs that pass the source licence rule (commercial use and
 derivatives allowed), as rows of mech's `ManufacturingCapability` and `ManufacturingLimit` classes, referenced by name
-(`pkg.mod:Class`, the same pattern as `shopprofiles`). The module owns no classes and imports nothing from mech.
-Removing it breaks nothing.
+(`pkg.mod:Class`, the same pattern as `shopprofiles`), plus (ose-4) the module's own catalogue classes. It imports
+nothing from mech. Removing it breaks nothing.
 
 **Kind:** polari-app (sample data) · **agent tier:** member · **requires:** mech
 
@@ -34,6 +34,31 @@ date read (2026-12-11), the status as the page states it, and the licence.
 - Machines whose pages state no numbers have **no limits**, so mech-capability-coverage names them as gaps. They are
   the arc furnace, Press Forge, Rod and Wire Mill, Ironworker (its force figures conflict) and Torch Table.
 
+## Every OSE project as rows (ose-4)
+
+Three classes of this module (`objects/open_design/`):
+
+- **OpenDesignProject**: one per OSE project as OSE presents it.
+  - The 50 GVCS machines, with the chart category and the stage the GVCS chart's colour key states (Planning,
+    Design, Prototype, Almost done, Full Release).
+  - Their documented versions and modules (`parent`), the housing projects, the part libraries.
+  - `status_stated` quotes the page's own words. Nothing in these rows is our assessment.
+  - A machine that makes things has a mech ManufacturingCapability (`capability_ref`), whose `tool_ref` names the
+    project row back. ose-1's capabilities now point at their projects; ose-4 adds a capability for every other OSE
+    project that makes things.
+- **OpenDesignSpec**: one per figure a page states (engine hp, block size, mass, cost), in the units the page
+  prints, with the page URL, the date read and the **exact quote**. The build tool rejects any figure whose quote is
+  not an exact substring of the saved page text, or whose number is not printed in the quote. Capability figures
+  that were achieved or are in a released design also become ManufacturingLimit rows; targets never do.
+- **OpenDesignFile**: one per reference CAD file of the store (D-ose-2: OSE's FreeCAD and CAD files used directly as
+  reference geometry with the source recorded). A pointer: origin (repo + commit, or wiki file page), sha1, size,
+  the path inside the store, and the FreeCAD 1.1.4 measurements (opens, objects failing recompute, top-level
+  solids, invalid shapes, bounding box) or the STL triangle count. The bytes are never committed; the store's
+  location is a deployment setting.
+
+The rows are generated from the store and the saved pages (`custom/ose_projects.json`, `custom/ose_files.json`), never
+hand-edited. Pages were read 2026-12-15 (MediaWiki revision ids recorded), without the wiki API.
+
 ## Aluminum Extractor: taken in with a warning (D-ose-3)
 
 Dustin ruled on 2026-12-11 (relayed by econ-core): take it for now, flagged as **not an ideal solution, and it
@@ -47,7 +72,8 @@ econ's mfr-4 lands, its process row carries "fails closure: accepted with warnin
 
 ## Not yet
 
-- **ose-2:** EngineeredItem rows for the machines.
+- **ose-2:** EngineeredItem rows for the machines (an `at-open-machine` archetype rooted on OpenDesignProject, to
+  settle with econ).
 - **ose-3:** links to econ's mfr-4 `RefinementImplementation`, for the furnaces and the extractor.
 - The survey §5 reads:
   - the CEB cylinder bore (for its force);
