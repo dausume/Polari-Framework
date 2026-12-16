@@ -2841,6 +2841,20 @@
    "role": "split",
    "source": "https://wiki.opensourceecology.org/wiki/Vortex_tube (read 2026-12-16)",
    "status": "design"
+  },
+  {
+   "composition": "",
+   "direction": "out",
+   "feed": "black water",
+   "gas": "biogas",
+   "name": "ose:biodigester:produce:out:biogas",
+   "notes": "Read by isle-core 2026-12-16 (the biodigester was not in the wave-4 gas list). The page follows it with an As Built section; the stream itself is stated as the design's purpose.",
+   "process_hint": "anaerobic-digestion",
+   "project_ref": "ose:biodigester",
+   "quote": "A unit that takes in Black Water and turns it into Biogas , Digestate , and Leachate",
+   "role": "produce",
+   "source": "https://wiki.opensourceecology.org/wiki/Biodigester (read 2026-12-16)",
+   "status": "design"
   }
  ]
 }

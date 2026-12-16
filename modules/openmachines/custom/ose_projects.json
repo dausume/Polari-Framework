@@ -715,9 +715,12 @@
    "gvcs_name": "Gasifier Burner",
    "kind": "machine",
    "licence_page_note": "",
-   "makes": null,
+   "makes": {
+    "operation_kind": "condition-change",
+    "process": "biomass-gasification"
+   },
    "name": "ose:gasifier-burner",
-   "notes": "No capability: makes heat / fuel gas: a refinement route for ose-3, not a part-making capability.",
+   "notes": "",
    "page_revision": "237588",
    "page_url": "https://wiki.opensourceecology.org/wiki/Gasifier_Burner",
    "parent": "",
@@ -971,9 +974,12 @@
    "gvcs_name": "",
    "kind": "machine",
    "licence_page_note": "",
-   "makes": null,
+   "makes": {
+    "operation_kind": "condition-change",
+    "process": "anaerobic-digestion"
+   },
    "name": "ose:biodigester",
-   "notes": "The wiki page Biodigester redirects here. No capability: makes biogas: a refinement route for ose-3, not a part-making capability.",
+   "notes": "The wiki page Biodigester redirects here.",
    "page_revision": "305322",
    "page_url": "https://wiki.opensourceecology.org/wiki/Biodigester_Part_Library",
    "parent": "",
