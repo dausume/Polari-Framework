@@ -1,0 +1,2751 @@
+{
+ "provenance": "mcat-1",
+ "read": "2026-12-16, from each saved wiki page's category links (catlinks); tags whose category page does not exist are left out",
+ "pages": {
+  "ose:3d-ceramic-printer": {
+   "page": "https://wiki.opensourceecology.org/wiki/3D_Ceramic",
+   "categories": [
+    "3D Printer",
+    "Research"
+   ]
+  },
+  "ose:3d-house-printer": {
+   "page": "https://wiki.opensourceecology.org/wiki/3D_House_Printer",
+   "categories": [
+    "3D Printing",
+    "Housing and construction"
+   ]
+  },
+  "ose:3d-printer": {
+   "page": "https://wiki.opensourceecology.org/wiki/3D_Printer",
+   "categories": [
+    "EN",
+    "Icon",
+    "Product Ecology"
+   ]
+  },
+  "ose:3d-scanner": {
+   "page": "https://wiki.opensourceecology.org/wiki/3D_Scanner",
+   "categories": [
+    "3D Scanner",
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "RepLab"
+   ]
+  },
+  "ose:55-gallon-drum-fermenter": {
+   "page": "https://wiki.opensourceecology.org/wiki/55_Gallon_Drum_Fermenter",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Biofuel",
+    "Food and Agriculture"
+   ]
+  },
+  "ose:acetylene-generator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Acetylene_Generator",
+   "categories": [
+    "Bio-Petrochemistry"
+   ]
+  },
+  "ose:advanced-powercube-construction-set": {
+   "page": "https://wiki.opensourceecology.org/wiki/Advanced_Powercube_Construction_Set",
+   "categories": [
+    "Construction Sets",
+    "Power Cube"
+   ]
+  },
+  "ose:aerated-compost-tea-brewer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Aerated_Compost_Tea_Brewer",
+   "categories": [
+    "Food and Agriculture",
+    "Holistic Aquaponics Greenhouse Toolkit",
+    "Soil and compost"
+   ]
+  },
+  "ose:aerial-ropeway": {
+   "page": "https://wiki.opensourceecology.org/wiki/Aerial_Ropeways",
+   "categories": [
+    "Metalworks",
+    "Transport"
+   ]
+  },
+  "ose:agricultural-co2-generator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Agricultural_Carbon_Dioxide_Generator",
+   "categories": [
+    "Controlled-environment growing"
+   ]
+  },
+  "ose:agricultural-fencing": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Agricultural_Fencing",
+   "categories": [
+    "Pests and weeds"
+   ]
+  },
+  "ose:alkaline-electrolyser": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Modular_Alkaline_Water_Electrolyser",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Hydrogen"
+   ]
+  },
+  "ose:aluminum-air-battery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Aluminum-Air_Battery",
+   "categories": [
+    "Battery"
+   ]
+  },
+  "ose:aluminum-extractor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Aluminum_Extractor",
+   "categories": [
+    "Chemical engineering for OSE use",
+    "EN",
+    "GVCS",
+    "Icon",
+    "Materials",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:auger-extruder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Auger-Based_3D_Printer_Extruder",
+   "categories": [
+    "3D Printer",
+    "3D Printing"
+   ]
+  },
+  "ose:auger-pyroliser": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Auger_Fed_Continous_Pyroliser",
+   "categories": [
+    "Biofuel"
+   ]
+  },
+  "ose:autonomous-grading": {
+   "page": "https://wiki.opensourceecology.org/wiki/Autonomous_Grading",
+   "categories": [
+    "Automation",
+    "Housing and construction"
+   ]
+  },
+  "ose:autoweed": {
+   "page": "https://wiki.opensourceecology.org/wiki/AutoWeed",
+   "categories": [
+    "Farm equipment",
+    "Food and Agriculture",
+    "Pests and weeds"
+   ]
+  },
+  "ose:axial-flux-motor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Axial_Flux_Electric_Motor",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:babington-burner": {
+   "page": "https://wiki.opensourceecology.org/wiki/Babington_Burner",
+   "categories": [
+    "Babington Burner",
+    "Energy"
+   ]
+  },
+  "ose:babington-burner-prototype": {
+   "page": "https://wiki.opensourceecology.org/wiki/Babington_Burner_Project_Status",
+   "categories": [
+    "Babington Burner",
+    "Status"
+   ]
+  },
+  "ose:backhoe": {
+   "page": "https://wiki.opensourceecology.org/wiki/Backhoe",
+   "categories": [
+    "EN",
+    "Earth moving",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:backhoe-1": {
+   "page": "https://wiki.opensourceecology.org/wiki/Backhoe_1",
+   "categories": [
+    "Earth moving",
+    "GVCS"
+   ]
+  },
+  "ose:backhoe-3": {
+   "page": "https://wiki.opensourceecology.org/wiki/Backhoe_3",
+   "categories": [
+    "Earth moving",
+    "GVCS"
+   ]
+  },
+  "ose:backhoe-4": {
+   "page": "https://wiki.opensourceecology.org/wiki/Backhoe_4",
+   "categories": [
+    "Earth moving",
+    "GVCS"
+   ]
+  },
+  "ose:backhoe-development": {
+   "page": "https://wiki.opensourceecology.org/wiki/Backhoe_Development",
+   "categories": [
+    "LifeTrac"
+   ]
+  },
+  "ose:bakery-oven": {
+   "page": "https://wiki.opensourceecology.org/wiki/Bakery_Oven",
+   "categories": [
+    "EN",
+    "Food and Agriculture",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:baler": {
+   "page": "https://wiki.opensourceecology.org/wiki/Baler",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:ball-mill-batch": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Ball_Mill_(Batch_Version)",
+   "categories": [
+    "3D Printer",
+    "Digital Fabrication",
+    "Materials",
+    "Metalworks",
+    "RepLab"
+   ]
+  },
+  "ose:ball-mill-continuous": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Ball_Mill_(Continous_Flow_Version)",
+   "categories": [
+    "3D Printer",
+    "Digital Fabrication",
+    "Materials",
+    "Metalworks",
+    "RepLab"
+   ]
+  },
+  "ose:bandsaw": {
+   "page": "https://wiki.opensourceecology.org/wiki/Bandsaw",
+   "categories": [
+    "GVCS",
+    "Video Gallery"
+   ]
+  },
+  "ose:battery-dispenser": {
+   "page": "https://wiki.opensourceecology.org/wiki/Battery_Dispenser",
+   "categories": [
+    "Battery",
+    "Organization and Storage"
+   ]
+  },
+  "ose:battery-pack": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Battery_Pack",
+   "categories": [
+    "Battery"
+   ]
+  },
+  "ose:benchtop-power-supply": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Benchtop_Power_Supply",
+   "categories": [
+    "Electronics"
+   ]
+  },
+  "ose:bike-pedal": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_source_bike_pedal",
+   "categories": [
+    "Digital Fabrication",
+    "Vehicles"
+   ]
+  },
+  "ose:biochar-lime-coproduction": {
+   "page": "https://wiki.opensourceecology.org/wiki/Biochar-Lime_Co-production_System",
+   "categories": [
+    "Biochar",
+    "Housing and construction",
+    "Materials"
+   ]
+  },
+  "ose:biocrude-refinery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Biocrude_Refinery",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Biofuel"
+   ]
+  },
+  "ose:biodiesel-apparatus": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Biodiesel_Production_Apparatus",
+   "categories": [
+    "Biofuel"
+   ]
+  },
+  "ose:biofilter": {
+   "page": "https://wiki.opensourceecology.org/wiki/Biofilter",
+   "categories": [
+    "Food and Agriculture",
+    "Materials"
+   ]
+  },
+  "ose:biogas-upgrader": {
+   "page": "https://wiki.opensourceecology.org/wiki/Biogas_Upgrader",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Biofuel"
+   ]
+  },
+  "ose:biomeiler": {
+   "page": "https://wiki.opensourceecology.org/wiki/Biomeiler",
+   "categories": [
+    "Biofuel",
+    "Energy",
+    "Soil and compost",
+    "Stubs"
+   ]
+  },
+  "ose:bioplastic-extruder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Bioplastic_Extruder",
+   "categories": [
+    "Bioplastic Extruder",
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:bladed-turbine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Bladed_Turbine",
+   "categories": [
+    "Energy",
+    "Solar Turbine"
+   ]
+  },
+  "ose:bootstrap-drill-press": {
+   "page": "https://wiki.opensourceecology.org/wiki/Bootstrap_Drill_Press",
+   "categories": [
+    "Bootstrapping"
+   ]
+  },
+  "ose:boundary-layer-turbine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Boundary_Layer_Turbine",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:briquetting-machine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Briquetting_machine",
+   "categories": [
+    "Biofuel",
+    "Energy"
+   ]
+  },
+  "ose:bulldozer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Bulldozer",
+   "categories": [
+    "EN",
+    "Earth moving",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:capacitive-charger": {
+   "page": "https://wiki.opensourceecology.org/wiki/Capacitive_Charger",
+   "categories": [
+    "Universal Power Supply"
+   ]
+  },
+  "ose:car": {
+   "page": "https://wiki.opensourceecology.org/wiki/Car",
+   "categories": [
+    "Car",
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery",
+    "V\u00e9locar"
+   ]
+  },
+  "ose:ceb-automation": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_automation",
+   "categories": [
+    "CEB"
+   ]
+  },
+  "ose:ceb-controller-board": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Controller_Board",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:ceb-controller-box": {
+   "page": "https://wiki.opensourceecology.org/wiki/Controller_Box_2011",
+   "categories": [
+    "3D Printer",
+    "Research"
+   ]
+  },
+  "ose:ceb-cylinder": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Cylinder",
+   "categories": [
+    "GVCS"
+   ]
+  },
+  "ose:ceb-drawer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Drawer_Digital_Fabrication_Diagram",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:ceb-hopper": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Hopper",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:ceb-legs": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Legs",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:ceb-masonry-stove": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Masonry_Stove",
+   "categories": [
+    "CEB",
+    "Housing and construction"
+   ]
+  },
+  "ose:ceb-press": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Press",
+   "categories": [
+    "CEB Press",
+    "EN",
+    "GVCS",
+    "Hint",
+    "Icon"
+   ]
+  },
+  "ose:ceb-press-3": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Press_3",
+   "categories": [
+    "GVCS"
+   ]
+  },
+  "ose:ceb-press-4": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Press_4",
+   "categories": [
+    "CEB Press",
+    "GVCS"
+   ]
+  },
+  "ose:ceb-press-5": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Press_5",
+   "categories": [
+    "CEB Press",
+    "GVCS"
+   ]
+  },
+  "ose:ceb-press-6": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Press_6",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:ceb-press-automatic": {
+   "page": "https://wiki.opensourceecology.org/wiki/Automatic_Compressed_Earth_Brick_Press",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:ceb-press-grate": {
+   "page": "https://wiki.opensourceecology.org/wiki/Grate",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:ceb-press-manual-2011": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Press_Manual_Version_Bill_of_Materials_2011",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:ceb-press-metric": {
+   "page": "https://wiki.opensourceecology.org/wiki/Metric_CEB_Press",
+   "categories": [
+    "CEB Press",
+    "EN",
+    "Metric Conversion"
+   ]
+  },
+  "ose:ceb-press-v16.09": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Press_v16.09",
+   "categories": [
+    "CEB Press",
+    "Hint"
+   ]
+  },
+  "ose:ceb-press-v17.08": {
+   "page": "https://wiki.opensourceecology.org/wiki/CEB_Press_v17.08",
+   "categories": [
+    "CEB Press",
+    "Hint"
+   ]
+  },
+  "ose:cement-mixer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Cement_Mixer",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:charcoal-gasifier": {
+   "page": "https://wiki.opensourceecology.org/wiki/Charcoal_Gasifier",
+   "categories": [
+    "Biofuel",
+    "Energy"
+   ]
+  },
+  "ose:charge-controller": {
+   "page": "https://wiki.opensourceecology.org/wiki/Charge_Controller",
+   "categories": [
+    "Battery",
+    "Electronics",
+    "Universal Power Supply"
+   ]
+  },
+  "ose:charvester": {
+   "page": "https://wiki.opensourceecology.org/wiki/The_Charvester_(biochar_producing_tractor)",
+   "categories": [
+    "Biochar",
+    "Energy",
+    "Food and Agriculture"
+   ]
+  },
+  "ose:chicken-incubator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Chicken_Incubator",
+   "categories": [
+    "Farm equipment",
+    "Incubator"
+   ]
+  },
+  "ose:chipper-hammermill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Chipper_Hammermill",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:chp-stove-heat-exchanger": {
+   "page": "https://wiki.opensourceecology.org/wiki/CHP_Stove_Heat_Exchanger",
+   "categories": [
+    "Steam Engine",
+    "Steam Generator"
+   ]
+  },
+  "ose:circuit-maker": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Circuit_Maker",
+   "categories": [
+    "Electronics"
+   ]
+  },
+  "ose:circular-knitic": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSE_CircularKnitic_v18.03",
+   "categories": [
+    "Textiles"
+   ]
+  },
+  "ose:cistern-ozonator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Cistern_and_Ozonator_System",
+   "categories": [
+    "Infrastructure",
+    "Water"
+   ]
+  },
+  "ose:climate-battery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Climate_Battery",
+   "categories": [
+    "Food and Agriculture"
+   ]
+  },
+  "ose:closed-loop-blackwater-system": {
+   "page": "https://wiki.opensourceecology.org/wiki/Closed_Loop_Blackwater_System",
+   "categories": [
+    "Housing and construction"
+   ]
+  },
+  "ose:cnc-torch-table": {
+   "page": "https://wiki.opensourceecology.org/wiki/CNC_Torch_Table",
+   "categories": [
+    "CNC Torch Table",
+    "EN",
+    "GVCS",
+    "Hint",
+    "Icon",
+    "Product Ecology"
+   ]
+  },
+  "ose:cnc-torch-table-2": {
+   "page": "https://wiki.opensourceecology.org/wiki/CNC_Torch_Table_2",
+   "categories": [
+    "GVCS",
+    "Icon"
+   ]
+  },
+  "ose:cnc-torch-table-ignition": {
+   "page": "https://wiki.opensourceecology.org/wiki/Automatic_CNC_Torch_Table_Ignition",
+   "categories": [
+    "Torch Table"
+   ]
+  },
+  "ose:cnc-torch-table-prototype-1": {
+   "page": "https://wiki.opensourceecology.org/wiki/Torch_Table_Build_Prototype_1_Completion",
+   "categories": [
+    "Torch Table"
+   ]
+  },
+  "ose:cnc-torch-table-v2.1": {
+   "page": "https://wiki.opensourceecology.org/wiki/Tibor_Test_Page",
+   "categories": [
+    "GVCS"
+   ]
+  },
+  "ose:cnc-torch-table-v21.08": {
+   "page": "https://wiki.opensourceecology.org/wiki/CNC_Torch_Table_v21.08",
+   "categories": [
+    "CNC Torch Table"
+   ]
+  },
+  "ose:cnc-torch-table-x-axis": {
+   "page": "https://wiki.opensourceecology.org/wiki/Torch_Table_Xaxis",
+   "categories": [
+    "Torch Table"
+   ]
+  },
+  "ose:cnc-torch-table-y-axis": {
+   "page": "https://wiki.opensourceecology.org/wiki/Torch_Table_Yaxis",
+   "categories": [
+    "Torch Table"
+   ]
+  },
+  "ose:cnc-torch-table-z-axis": {
+   "page": "https://wiki.opensourceecology.org/wiki/Torch_Table_Zaxis",
+   "categories": [
+    "Torch Table"
+   ]
+  },
+  "ose:cncube": {
+   "page": "https://wiki.opensourceecology.org/wiki/CNCubeDesign",
+   "categories": [
+    "Modular"
+   ]
+  },
+  "ose:coker-unit": {
+   "page": "https://wiki.opensourceecology.org/wiki/Coker_Unit",
+   "categories": [
+    "Bio-Petrochemistry"
+   ]
+  },
+  "ose:combined-cycle-engine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Combined_Cycle_Engines",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:combined-cycle-pcb": {
+   "page": "https://wiki.opensourceecology.org/wiki/Combined_cycle_system_PCB",
+   "categories": [
+    "Energy",
+    "Solar Power"
+   ]
+  },
+  "ose:composting-toilet": {
+   "page": "https://wiki.opensourceecology.org/wiki/Composting_Toilet",
+   "categories": [
+    "Home fittings",
+    "Soil and compost"
+   ]
+  },
+  "ose:compressed-air-trencher": {
+   "page": "https://wiki.opensourceecology.org/wiki/Compressed_Air_Trencher",
+   "categories": [
+    "Housing and construction"
+   ]
+  },
+  "ose:compressed-air-water-pump": {
+   "page": "https://wiki.opensourceecology.org/wiki/Compressed_Air_Water_Pump",
+   "categories": [
+    "Water"
+   ]
+  },
+  "ose:compressed-fuel-gas": {
+   "page": "https://wiki.opensourceecology.org/wiki/Compressed_Fuel_Gas",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Biofuel",
+    "Energy"
+   ]
+  },
+  "ose:continuous-charcoal-device": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Continuous_Charcoal_Production_Device",
+   "categories": [
+    "Biofuel"
+   ]
+  },
+  "ose:d3d-mega": {
+   "page": "https://wiki.opensourceecology.org/wiki/3D_Printer_Genealogy",
+   "categories": [
+    "3D Printer",
+    "D3D",
+    "Hint"
+   ]
+  },
+  "ose:d3d-pro-v20.07": {
+   "page": "https://wiki.opensourceecology.org/wiki/D3D_Pro_v20.07",
+   "categories": [
+    "Hint"
+   ]
+  },
+  "ose:d3d-v19.02": {
+   "page": "https://wiki.opensourceecology.org/wiki/3D_Printer_Genealogy",
+   "categories": [
+    "3D Printer",
+    "D3D",
+    "Hint"
+   ]
+  },
+  "ose:d3d-v19.04": {
+   "page": "https://wiki.opensourceecology.org/wiki/3D_Printer_Genealogy",
+   "categories": [
+    "3D Printer",
+    "D3D",
+    "Hint"
+   ]
+  },
+  "ose:dairy-milker": {
+   "page": "https://wiki.opensourceecology.org/wiki/Dairy_Milker",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:die-sink-edm": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Die-Sink_EDM_Machine",
+   "categories": [
+    "Multimachine"
+   ]
+  },
+  "ose:direct-carbon-fuel-cell": {
+   "page": "https://wiki.opensourceecology.org/wiki/Direct_Carbon_Fuel_Cell",
+   "categories": [
+    "Biochar",
+    "Biofuel",
+    "Energy"
+   ]
+  },
+  "ose:dough-sheeter": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Dough_Sheeter",
+   "categories": [
+    "Food and Agriculture"
+   ]
+  },
+  "ose:drill-press": {
+   "page": "https://wiki.opensourceecology.org/wiki/Drill_Press",
+   "categories": [
+    "Drill Press",
+    "EN",
+    "GVCS",
+    "RepLab",
+    "Video Gallery"
+   ]
+  },
+  "ose:dronekite": {
+   "page": "https://wiki.opensourceecology.org/wiki/DroneKite",
+   "categories": [
+    "Transport"
+   ]
+  },
+  "ose:earth-auger": {
+   "page": "https://wiki.opensourceecology.org/wiki/Earth_Auger",
+   "categories": [
+    "Earthworks",
+    "Tools"
+   ]
+  },
+  "ose:earth-pit-kiln": {
+   "page": "https://wiki.opensourceecology.org/wiki/Earth_Pit_Kiln",
+   "categories": [
+    "Biochar",
+    "Biofuel",
+    "Energy",
+    "Food and Agriculture"
+   ]
+  },
+  "ose:edm-drill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_EDM_Drill",
+   "categories": [
+    "Multimachine"
+   ]
+  },
+  "ose:edm-machine": {
+   "page": "https://wiki.opensourceecology.org/wiki/EDM",
+   "categories": [
+    "Multimachine"
+   ]
+  },
+  "ose:electric-car-charger": {
+   "page": "https://wiki.opensourceecology.org/wiki/Electric_Car_Charger",
+   "categories": [
+    "Energy",
+    "Transport"
+   ]
+  },
+  "ose:electric-motor-generator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Electric_Motor_Generator",
+   "categories": [
+    "EN",
+    "Energy",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:electrilite": {
+   "page": "https://wiki.opensourceecology.org/wiki/Electrilite",
+   "categories": [
+    "Transport"
+   ]
+  },
+  "ose:electromagnetic-plasma-distillery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Electromagnetic_Plasma_Distillery",
+   "categories": [
+    "Energy",
+    "GVCS",
+    "Product Ecology"
+   ]
+  },
+  "ose:electronic-hydrometer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Electronic_Hydrometer",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Biofuel",
+    "Food and Agriculture"
+   ]
+  },
+  "ose:electronic-valve-engine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Electronic_Valve_Engine",
+   "categories": [
+    "Hydraulics",
+    "Steam Engine"
+   ]
+  },
+  "ose:elliots-pyrolysis-reactor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Elliot%27s_Pyrolysis_Reactor_Prototype",
+   "categories": [
+    "Pyrolysis Oil"
+   ]
+  },
+  "ose:energy-recovery-ventilator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Energy_Recovery_Ventilator",
+   "categories": [
+    "Energy",
+    "HVAC",
+    "Open Building Institute"
+   ]
+  },
+  "ose:entrained-flow-gasifier": {
+   "page": "https://wiki.opensourceecology.org/wiki/Entrained_Flow_Gasification",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Biofuel"
+   ]
+  },
+  "ose:extrusion-screw": {
+   "page": "https://wiki.opensourceecology.org/wiki/Extrusion_Screw",
+   "categories": [
+    "Bioplastic Extruder",
+    "FDM Filament Production"
+   ]
+  },
+  "ose:fef-fuel-tank-farm": {
+   "page": "https://wiki.opensourceecology.org/wiki/FeF_Fuel_Tank_Farm",
+   "categories": [
+    "Factor e Farm"
+   ]
+  },
+  "ose:fermentor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Fermentor",
+   "categories": [
+    "Controlled-environment growing",
+    "EN",
+    "GVCS"
+   ]
+  },
+  "ose:fibre-reinforced-pipe-3d-printer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Fibre_Reinforced_Pipe_3D_Printer",
+   "categories": [
+    "Composite Materials",
+    "Materials"
+   ]
+  },
+  "ose:filament-extruder-v21.10": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSE_Filament_Extruder_v21.10",
+   "categories": [
+    "OSE Filament Extruder"
+   ]
+  },
+  "ose:filament-maker-part-library": {
+   "page": "https://wiki.opensourceecology.org/wiki/Lyman_Filament_Extruder_Part_Library",
+   "categories": [
+    "Hint",
+    "Lyman Filament Extruder"
+   ]
+  },
+  "ose:filament-spool-merging-device": {
+   "page": "https://wiki.opensourceecology.org/wiki/FDM_Filament_Spool_Merging_Device",
+   "categories": [
+    "3D Printing",
+    "Waste Management"
+   ]
+  },
+  "ose:firewood-processor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Firewood_Processor",
+   "categories": [
+    "Biofuel",
+    "Energy"
+   ]
+  },
+  "ose:fixed-mirror-solar-concentrator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Fixed_Mirror_Solar_Concentrator",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:flail-mower": {
+   "page": "https://wiki.opensourceecology.org/wiki/Flail_Mower",
+   "categories": [
+    "Forestry"
+   ]
+  },
+  "ose:flame-weeder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Flame_Weeding",
+   "categories": [
+    "Farm equipment",
+    "Food and Agriculture"
+   ]
+  },
+  "ose:flash-steam-generator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Flash_Steam_Generator",
+   "categories": [
+    "Steam Engine",
+    "Steam Generator"
+   ]
+  },
+  "ose:fluidized-bed-reactor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Fluidized_Bed_Reactor",
+   "categories": [
+    "Bioplastics",
+    "EN",
+    "GVCS"
+   ]
+  },
+  "ose:foundry": {
+   "page": "https://wiki.opensourceecology.org/wiki/Foundry",
+   "categories": [
+    "Induction Furnace",
+    "Metalworks"
+   ]
+  },
+  "ose:framed-powercube-module": {
+   "page": "https://wiki.opensourceecology.org/wiki/Framed_PowerCube_Module",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:free-piston-engine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Free-Piston_Engine",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:fufu-machine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Fufu_Machine",
+   "categories": [
+    "Food and Agriculture"
+   ]
+  },
+  "ose:gas-holder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Gas_Holder",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Biofuel",
+    "Energy"
+   ]
+  },
+  "ose:gas-mantle": {
+   "page": "https://wiki.opensourceecology.org/wiki/Gas_Mantle",
+   "categories": [
+    "Bio-Petrochemistry"
+   ]
+  },
+  "ose:gas-odorizer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Odorizer",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Safety"
+   ]
+  },
+  "ose:gas-turbine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Gas_Turbine",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Energy"
+   ]
+  },
+  "ose:gasifier-burner": {
+   "page": "https://wiki.opensourceecology.org/wiki/Gasifier_Burner",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Gasifier Burner",
+    "Hint",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:gasifier-burner-prototype-1": {
+   "page": "https://wiki.opensourceecology.org/wiki/Gasifier_Burner_with_Heat_Exchanger_Prototype_I",
+   "categories": [
+    "Gasifier Burner"
+   ]
+  },
+  "ose:gasifier-grate-shaker": {
+   "page": "https://wiki.opensourceecology.org/wiki/Grate_Shaker",
+   "categories": [
+    "CEB Press"
+   ]
+  },
+  "ose:gasifier-stove": {
+   "page": "https://wiki.opensourceecology.org/wiki/Gasifier_Stove_Specifications",
+   "categories": [
+    "Specifications"
+   ]
+  },
+  "ose:geothermal-pump": {
+   "page": "https://wiki.opensourceecology.org/wiki/Geothermal_pump",
+   "categories": [
+    "GVCS",
+    "Geothermal Energy"
+   ]
+  },
+  "ose:glass-working-lathe": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Glass-Working_Lathe",
+   "categories": [
+    "Multimachine"
+   ]
+  },
+  "ose:grain-mill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Grain_Mill",
+   "categories": [
+    "Food Storage and Processing",
+    "Icon"
+   ]
+  },
+  "ose:grain-thresher": {
+   "page": "https://wiki.opensourceecology.org/wiki/Grain_Thresher",
+   "categories": [
+    "Farm equipment"
+   ]
+  },
+  "ose:hay-cutter": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hay_Cutter",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:hay-rake": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hay_Rake",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:heat-exchanger": {
+   "page": "https://wiki.opensourceecology.org/wiki/Heat_Exchanger",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Solar Turbine",
+    "Steam Generator"
+   ]
+  },
+  "ose:heat-pump": {
+   "page": "https://wiki.opensourceecology.org/wiki/Heat_Pump",
+   "categories": [
+    "HVAC"
+   ]
+  },
+  "ose:heliostat": {
+   "page": "https://wiki.opensourceecology.org/wiki/Heliostat",
+   "categories": [
+    "Solar Power"
+   ]
+  },
+  "ose:hexahatch-2": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hexahatch_2",
+   "categories": [
+    "Farm equipment",
+    "Incubator"
+   ]
+  },
+  "ose:high-temperature-3d-printer": {
+   "page": "https://wiki.opensourceecology.org/wiki/High_Temperature_3D_Printer",
+   "categories": [
+    "3D Printing"
+   ]
+  },
+  "ose:honey-extractor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Honey_Extractor",
+   "categories": [
+    "Beekeeping",
+    "Food and Agriculture"
+   ]
+  },
+  "ose:hot-dip-galvanizer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Hot_Dip_Galvanizer",
+   "categories": [
+    "Metalworks"
+   ]
+  },
+  "ose:hot-water-fed-boiler": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hot_Water_Fed_Boiler",
+   "categories": [
+    "Energy",
+    "Steam Engine"
+   ]
+  },
+  "ose:hybrid-hydraulic-system": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hybrid_Hydraulic_System",
+   "categories": [
+    "Notes",
+    "Research",
+    "Vehicles"
+   ]
+  },
+  "ose:hydrafabber": {
+   "page": "https://wiki.opensourceecology.org/wiki/HydraFabber",
+   "categories": [
+    "3D Printer"
+   ]
+  },
+  "ose:hydraulic-motor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hydraulic_Motor",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Hydraulics",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:hydraulic-oil-cooler": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hydraulic_Oil_Cooler",
+   "categories": [
+    "Hydraulics",
+    "Research"
+   ]
+  },
+  "ose:hydraulic-starting-system": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hydraulic_Starting_System",
+   "categories": [
+    "Hydraulics"
+   ]
+  },
+  "ose:hydrogen-filling-station": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hydrogen_Filling_Station",
+   "categories": [
+    "Energy",
+    "Transport"
+   ]
+  },
+  "ose:hydronic-stove": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Hydronic_Stove",
+   "categories": [
+    "Biofuel",
+    "Hint",
+    "Stoves"
+   ]
+  },
+  "ose:incubator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Incubator",
+   "categories": [
+    "Farm equipment"
+   ]
+  },
+  "ose:induction-furnace": {
+   "page": "https://wiki.opensourceecology.org/wiki/Induction_Furnace",
+   "categories": [
+    "Digital Fabrication",
+    "EN",
+    "GVCS",
+    "Icon",
+    "Induction Furnace",
+    "Metalworks",
+    "Specifications",
+    "Video Gallery"
+   ]
+  },
+  "ose:induction-furnace-power-electronics": {
+   "page": "https://wiki.opensourceecology.org/wiki/Induction_Furnace_Power_Electronics_Design_Rationale_and_Specification",
+   "categories": [
+    "Induction Furnace",
+    "Specifications"
+   ]
+  },
+  "ose:industrial-robot": {
+   "page": "https://wiki.opensourceecology.org/wiki/Industrial_Robot",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Industrial Robot",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:industrial-robot-systems-diagram": {
+   "page": "https://wiki.opensourceecology.org/wiki/Industrial_Robot_Systems_Engineering_Diagram",
+   "categories": [
+    "Industrial Robot",
+    "Systems Engineering"
+   ]
+  },
+  "ose:inga-biofilter": {
+   "page": "https://wiki.opensourceecology.org/wiki/Inga%27s_House_Biofilter_Specifications",
+   "categories": [
+    "Inga&#039;s House",
+    "Water"
+   ]
+  },
+  "ose:injection-molder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Injection_Molder",
+   "categories": [
+    "GVCS",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:inverter": {
+   "page": "https://wiki.opensourceecology.org/wiki/Inverter_Design_Rationale_and_Specification",
+   "categories": [
+    "Specifications",
+    "Universal Power Supply"
+   ]
+  },
+  "ose:inverter-prototype-i-2012": {
+   "page": "https://wiki.opensourceecology.org/wiki/Inverter_Specification",
+   "categories": [
+    "Specifications"
+   ]
+  },
+  "ose:iron-flow-battery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Iron_Flow_Battery",
+   "categories": [
+    "Battery",
+    "Energy"
+   ]
+  },
+  "ose:ironworker": {
+   "page": "https://wiki.opensourceecology.org/wiki/Ironworker",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Hole Puncher",
+    "Icon",
+    "Ironworker",
+    "Metalworks",
+    "RepLab"
+   ]
+  },
+  "ose:ironworker-2": {
+   "page": "https://wiki.opensourceecology.org/wiki/Ironworker_2",
+   "categories": [
+    "GVCS"
+   ]
+  },
+  "ose:ironworker-3": {
+   "page": "https://wiki.opensourceecology.org/wiki/Ironworker_3",
+   "categories": [
+    "GVCS",
+    "Hint"
+   ]
+  },
+  "ose:juice-press": {
+   "page": "https://wiki.opensourceecology.org/wiki/Juice_Press",
+   "categories": [
+    "Food Storage and Processing"
+   ]
+  },
+  "ose:kiln": {
+   "page": "https://wiki.opensourceecology.org/wiki/Kiln",
+   "categories": [
+    "Housing and construction",
+    "Icon",
+    "Product Ecology",
+    "Research",
+    "Sawmill"
+   ]
+  },
+  "ose:kon-tiki-kiln": {
+   "page": "https://wiki.opensourceecology.org/wiki/Kon-Tiki_Kiln",
+   "categories": [
+    "Biochar",
+    "Biofuel",
+    "Energy",
+    "Food and Agriculture"
+   ]
+  },
+  "ose:laser-cutter": {
+   "page": "https://wiki.opensourceecology.org/wiki/Laser_Cutter",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Laser Cutter",
+    "Video Gallery"
+   ]
+  },
+  "ose:lathe": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Lathe",
+   "categories": [
+    "Digital Fabrication",
+    "GVCS",
+    "Lathe"
+   ]
+  },
+  "ose:lib-hydraulic-fitting": {
+   "page": "https://wiki.opensourceecology.org/wiki/Hydraulic_Fitting_Library",
+   "categories": [
+    "Part Library"
+   ]
+  },
+  "ose:lib-ose-part": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSE_Part_Library",
+   "categories": [
+    "Collaboration Architecture",
+    "Hint",
+    "Part Library"
+   ]
+  },
+  "ose:lib-power-cube": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_Library",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:lib-pvc-pipe-and-fittings": {
+   "page": "https://wiki.opensourceecology.org/wiki/PVC_Pipe_and_Fittings_Library",
+   "categories": [
+    "Materials",
+    "Plumbing"
+   ]
+  },
+  "ose:lib-seed-eco-home-part": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSE_Part_Library",
+   "categories": [
+    "Collaboration Architecture",
+    "Hint",
+    "Part Library"
+   ]
+  },
+  "ose:lib-stock-bonding-plate": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSE_Part_Library",
+   "categories": [
+    "Collaboration Architecture",
+    "Hint",
+    "Part Library"
+   ]
+  },
+  "ose:lib-stock-tubing": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSE_Part_Library",
+   "categories": [
+    "Collaboration Architecture",
+    "Hint",
+    "Part Library"
+   ]
+  },
+  "ose:lib-tracks": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSE_Part_Library",
+   "categories": [
+    "Collaboration Architecture",
+    "Hint",
+    "Part Library"
+   ]
+  },
+  "ose:lib-universal-rotor": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSE_Part_Library",
+   "categories": [
+    "Collaboration Architecture",
+    "Hint",
+    "Part Library"
+   ]
+  },
+  "ose:liberator-beta-v1.0": {
+   "page": "https://wiki.opensourceecology.org/wiki/The_Liberator_Beta_v1.0_Specifications",
+   "categories": [
+    "CEB"
+   ]
+  },
+  "ose:lifecat-1.0": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeCat_1.0",
+   "categories": [
+    "EN",
+    "GVCS",
+    "LifeTrac"
+   ]
+  },
+  "ose:lifetrac-1": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeTrac_I",
+   "categories": [
+    "Hydraulics",
+    "LifeTrac"
+   ]
+  },
+  "ose:lifetrac-6": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeTrac_6",
+   "categories": [
+    "EN",
+    "GVCS"
+   ]
+  },
+  "ose:lifetrac-ii": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeTrac_II",
+   "categories": [
+    "LifeTrac"
+   ]
+  },
+  "ose:lifetrac-ii-mark2": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeTrac_II_mark2",
+   "categories": [
+    "Farm equipment",
+    "LifeTrac"
+   ]
+  },
+  "ose:lifetrac-iii": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeTrac_III",
+   "categories": [
+    "GVCS",
+    "LifeTrac"
+   ]
+  },
+  "ose:lifetrac-iv": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeTrac_IV",
+   "categories": [
+    "GVCS",
+    "LifeTrac"
+   ]
+  },
+  "ose:lifetrac-v20.12": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeTrac_v20.12_Conceptual_Design",
+   "categories": [
+    "LifeTrac"
+   ]
+  },
+  "ose:linear-fresnel-solar-concentrator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Linear_Fresnel_Solar_Concentrator",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:linear-generator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Linear_Generator",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:living-machines": {
+   "page": "https://wiki.opensourceecology.org/wiki/Living_Machines",
+   "categories": [
+    "Waste Water Treatment",
+    "Water"
+   ]
+  },
+  "ose:loader-mounted-cement-mixer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Loader_Mounted_Cement_Mixer",
+   "categories": [
+    "Cement Mixer"
+   ]
+  },
+  "ose:longpond-greenhouse": {
+   "page": "https://wiki.opensourceecology.org/wiki/LongPondGreenhouse",
+   "categories": [
+    "Controlled-environment growing",
+    "Food and Agriculture",
+    "Housing and construction"
+   ]
+  },
+  "ose:lyman-filament-winder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Lyman_Filament_Winder",
+   "categories": [
+    "Lyman Filament Extruder"
+   ]
+  },
+  "ose:macrohabitat": {
+   "page": "https://wiki.opensourceecology.org/wiki/MacroHabitat",
+   "categories": [
+    "CEB",
+    "CEB Construction",
+    "Housing and construction",
+    "Microhouse"
+   ]
+  },
+  "ose:mantis-cnc": {
+   "page": "https://wiki.opensourceecology.org/wiki/Mantis_CNC",
+   "categories": [
+    "Digital Fabrication"
+   ]
+  },
+  "ose:manual-power-source": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Universal_Manual_Power_Source",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:masonry-anaerobic-digester": {
+   "page": "https://wiki.opensourceecology.org/wiki/Masonry_Anaerobic_Digester",
+   "categories": [
+    "Biofuel",
+    "CEB",
+    "Materials"
+   ]
+  },
+  "ose:materials-vending-machine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Materials_Vending_Machine",
+   "categories": [
+    "Logistics",
+    "Materials",
+    "Organization and Storage"
+   ]
+  },
+  "ose:metal-casting-and-extrusion": {
+   "page": "https://wiki.opensourceecology.org/wiki/Metal_Casting_and_Extrusion",
+   "categories": [
+    "Digital Fabrication",
+    "Metalworks"
+   ]
+  },
+  "ose:metal-extruder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Metal_Extrusion_Specifications",
+   "categories": [
+    "Metalworks",
+    "Specifications"
+   ]
+  },
+  "ose:metal-roller": {
+   "page": "https://wiki.opensourceecology.org/wiki/Metal_Roller",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:micro-gas-turbine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Micro_Gas_Turbine",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:micro-sawmill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Micro_Sawmill",
+   "categories": [
+    "Sawmill"
+   ]
+  },
+  "ose:microbial-fuel-cell": {
+   "page": "https://wiki.opensourceecology.org/wiki/Microbial_Fuel_Cells",
+   "categories": [
+    "Microbial Fuel Cell"
+   ]
+  },
+  "ose:microcombine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Microcombine",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:microhouse-1": {
+   "page": "https://wiki.opensourceecology.org/wiki/MicroHouse_1",
+   "categories": [
+    "Microhouse",
+    "Seed Eco-Home"
+   ]
+  },
+  "ose:microhouse-2": {
+   "page": "https://wiki.opensourceecology.org/wiki/Microhouse_2",
+   "categories": [
+    "Seed Eco-Home"
+   ]
+  },
+  "ose:microhouse-4": {
+   "page": "https://wiki.opensourceecology.org/wiki/MicroHouse_4",
+   "categories": [
+    "House",
+    "Seed Eco-Home"
+   ]
+  },
+  "ose:microhouse-on-wheels": {
+   "page": "https://wiki.opensourceecology.org/wiki/Microhouse_on_wheels",
+   "categories": [
+    "Microhouse",
+    "Project Logs",
+    "Sketchup"
+   ]
+  },
+  "ose:micropower-genset": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Micropower_Genset_-_Spark_Ignition",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:microtrac-v17.10": {
+   "page": "https://wiki.opensourceecology.org/wiki/MicroTrac_v17.10",
+   "categories": [
+    "Hint"
+   ]
+  },
+  "ose:microtractor": {
+   "page": "https://wiki.opensourceecology.org/wiki/MicroTrac_v17.10",
+   "categories": [
+    "Hint"
+   ]
+  },
+  "ose:modular-electric-rotor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Modular_Electric_Rotor",
+   "categories": [
+    "Components",
+    "Status"
+   ]
+  },
+  "ose:modular-housing-units": {
+   "page": "https://wiki.opensourceecology.org/wiki/Modular_Housing_Units",
+   "categories": [
+    "Housing and construction",
+    "Modular"
+   ]
+  },
+  "ose:modular-power-cube-frame": {
+   "page": "https://wiki.opensourceecology.org/wiki/Modular_Power_Cube_Frame",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:modular-power-cubes": {
+   "page": "https://wiki.opensourceecology.org/wiki/Modular_power_cubes",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:modular-tail-light": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Modular_Tail_Light",
+   "categories": [
+    "Car",
+    "Safety"
+   ]
+  },
+  "ose:modular-vehicles": {
+   "page": "https://wiki.opensourceecology.org/wiki/Modular_Vehicles",
+   "categories": [
+    "Modular",
+    "Open Source Automobile"
+   ]
+  },
+  "ose:molten-salt-flash-pyrolysis-reactor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Molten_Salt_Flash_Pyrolysis_Biomass_Reactor",
+   "categories": [
+    "Biofuel",
+    "Energy"
+   ]
+  },
+  "ose:mounster-steam-engine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Mounster_Design",
+   "categories": [
+    "Steam Engine"
+   ]
+  },
+  "ose:multimachine-parts": {
+   "page": "https://wiki.opensourceecology.org/wiki/Multimachine_Parts",
+   "categories": [
+    "Multimachine"
+   ]
+  },
+  "ose:multipurpose-toolbar": {
+   "page": "https://wiki.opensourceecology.org/wiki/Multipurpose_toolbar",
+   "categories": [
+    "Farm equipment"
+   ]
+  },
+  "ose:nickel-iron-battery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Nickel-Iron_Battery",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Nickel-Iron Battery",
+    "Product Ecology"
+   ]
+  },
+  "ose:nickel-iron-sli-battery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Nickel-Iron_SLI_Battery",
+   "categories": [
+    "Nickel-Iron Battery"
+   ]
+  },
+  "ose:onboard-fuel-vapor-recovery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Onboard_Fuel_Vapor_Recovery",
+   "categories": [
+    "Energy",
+    "Pollution"
+   ]
+  },
+  "ose:open-heliostat-array": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Heliostat_Array_Project",
+   "categories": [
+    "Solar Power"
+   ]
+  },
+  "ose:open-solar-2": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Solar_2",
+   "categories": [
+    "Collaborators",
+    "OS2",
+    "Past Events"
+   ]
+  },
+  "ose:open-source-boat": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Boat",
+   "categories": [
+    "Transport"
+   ]
+  },
+  "ose:open-source-shower": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Shower",
+   "categories": [
+    "Home fittings"
+   ]
+  },
+  "ose:ostrac": {
+   "page": "https://wiki.opensourceecology.org/wiki/OSTrac",
+   "categories": [
+    "LifeTrac"
+   ]
+  },
+  "ose:ozonator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Ozonator",
+   "categories": [
+    "Infrastructure"
+   ]
+  },
+  "ose:parabolic-trough-prototype": {
+   "page": "https://wiki.opensourceecology.org/wiki/Parabolic_Trough_Prototype",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:pellet-stove": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Pellet_Stove",
+   "categories": [
+    "Biofuel"
+   ]
+  },
+  "ose:pelletizer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Pelletizer",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Pelletizer",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:pelletizer-2014-build": {
+   "page": "https://wiki.opensourceecology.org/wiki/Pelletizer_Log",
+   "categories": [
+    "GVCS",
+    "Logs",
+    "Pelletizer",
+    "Product Logs"
+   ]
+  },
+  "ose:pelton-wheel": {
+   "page": "https://wiki.opensourceecology.org/wiki/Pelton_Wheel",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:photobioreactor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Photobioreactor",
+   "categories": [
+    "Biofuel",
+    "Notes"
+   ]
+  },
+  "ose:plasma-cutter": {
+   "page": "https://wiki.opensourceecology.org/wiki/Plasma_Cutter",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Plasma Cutter",
+    "Video Gallery"
+   ]
+  },
+  "ose:point-focus-solar-furnace": {
+   "page": "https://wiki.opensourceecology.org/wiki/Point_Focus_Thermal_Systems",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Metalworks",
+    "Solar Turbine"
+   ]
+  },
+  "ose:pollen-trap": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Beekeeping_Pollen_Trap",
+   "categories": [
+    "Beekeeping"
+   ]
+  },
+  "ose:porous-substrate-bioreactor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Porous_Substrate_Bioreactor",
+   "categories": [
+    "Biofuel",
+    "Food and Agriculture"
+   ]
+  },
+  "ose:portable-generator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Portable_Generator",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:power-cube": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Power Cube",
+    "Product Ecology"
+   ]
+  },
+  "ose:power-cube-50hp": {
+   "page": "https://wiki.opensourceecology.org/wiki/50_hp_Power_Cube",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-7s": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_7s",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-battery-mount": {
+   "page": "https://wiki.opensourceecology.org/wiki/PowerCube_Battery_mount",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-diesel": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_Diesel",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-electrical-cables": {
+   "page": "https://wiki.opensourceecology.org/wiki/PowerCube_Electrical_cables",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-flex-fuel": {
+   "page": "https://wiki.opensourceecology.org/wiki/Flex-Fuel_Power_Cube",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-frame": {
+   "page": "https://wiki.opensourceecology.org/wiki/PowerCube_Frame",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-fuel-tank": {
+   "page": "https://wiki.opensourceecology.org/wiki/PowerCube_Fuel_tank",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-hydraulic-reservoir": {
+   "page": "https://wiki.opensourceecology.org/wiki/PowerCube_Hydraulic_reservoir",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-iii": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_III",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-iv": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_IV",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-jig": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_Jig",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-muffler": {
+   "page": "https://wiki.opensourceecology.org/wiki/PowerCube_Mufflers",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-quick-attach-plates": {
+   "page": "https://wiki.opensourceecology.org/wiki/PowerCube_Quick_Attach_Plates",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-v": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_Prototype_V",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-v15.6": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_v15.6",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-v17.08": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_v17.08",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-v17.10": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_v17.10",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-v17.11": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_v17.11",
+   "categories": [
+    "Hint",
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-v18.01": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_v18.01",
+   "categories": [
+    "Hint",
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-v19.02": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_v19.02",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-vi": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_6",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Power Cube",
+    "Product Ecology"
+   ]
+  },
+  "ose:power-cube-vii": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_VII",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-wiring": {
+   "page": "https://wiki.opensourceecology.org/wiki/PowerCube_Wiring",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:power-cube-ws": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Cube_WS",
+   "categories": [
+    "Open Source Automobile",
+    "Power Cube",
+    "Wikispeed"
+   ]
+  },
+  "ose:power-electronics-construction-set": {
+   "page": "https://wiki.opensourceecology.org/wiki/Power_Electronics_Construction_Set",
+   "categories": [
+    "Electronics",
+    "GVCS",
+    "Universal Power Supply"
+   ]
+  },
+  "ose:power-harrow": {
+   "page": "https://wiki.opensourceecology.org/wiki/Implements,_Power_Harrow,_Rotary_Soil_Miller",
+   "categories": [
+    "Farm equipment"
+   ]
+  },
+  "ose:power-tool-battery-adapter": {
+   "page": "https://wiki.opensourceecology.org/wiki/OTS_Power_Tool_Battery_to_OSE_Standard_Adapter",
+   "categories": [
+    "Battery"
+   ]
+  },
+  "ose:press-forge": {
+   "page": "https://wiki.opensourceecology.org/wiki/Press_Forge",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:prusa-i3-mk2-ose-mod": {
+   "page": "https://wiki.opensourceecology.org/wiki/Prusa_i3_MK2_OSE_Mod",
+   "categories": [
+    "3D Printer",
+    "D3D",
+    "Hint"
+   ]
+  },
+  "ose:pumped-hydro-storage": {
+   "page": "https://wiki.opensourceecology.org/wiki/Pumped_Hydroelectric_Storage",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:pyrolysis-batch-kiln": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Fuel_Agnostic_Pyrolysis_Batch_Kiln",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Biofuel"
+   ]
+  },
+  "ose:pyrolysis-empirical-model": {
+   "page": "https://wiki.opensourceecology.org/wiki/Negligiblek%27s_Pyrolysis_Empirical_Model",
+   "categories": [
+    "Pyrolysis Oil"
+   ]
+  },
+  "ose:pyrolysis-reactor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Pyrolysis_Open_Source_Design_Rationale_(OSDR)",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Pyrolysis Oil"
+   ]
+  },
+  "ose:quick-attach-plate": {
+   "page": "https://wiki.opensourceecology.org/wiki/Quick_Attach_Plate_Standard",
+   "categories": [
+    "LifeTrac"
+   ]
+  },
+  "ose:regenerative-fuel-cell": {
+   "page": "https://wiki.opensourceecology.org/wiki/Regenerative_Fuel_Cell",
+   "categories": [
+    "Bio-Petrochemistry",
+    "Energy"
+   ]
+  },
+  "ose:reverse-vending-machine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Reverse_Vending_Machine",
+   "categories": [
+    "Waste Management"
+   ]
+  },
+  "ose:rocc-biochar-kiln": {
+   "page": "https://wiki.opensourceecology.org/wiki/Rocc_Biochar_Kiln",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:rocket-stove": {
+   "page": "https://wiki.opensourceecology.org/wiki/Rocket_Stove",
+   "categories": [
+    "Biofuel",
+    "Stoves"
+   ]
+  },
+  "ose:rod-and-wire-mill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Rod_and_Wire_Mill",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:roll-bender": {
+   "page": "https://wiki.opensourceecology.org/wiki/Roll_Bender",
+   "categories": [
+    "Metalworks"
+   ]
+  },
+  "ose:roller-table": {
+   "page": "https://wiki.opensourceecology.org/wiki/RollerTable",
+   "categories": [
+    "GVCS"
+   ]
+  },
+  "ose:rooftop-catchment": {
+   "page": "https://wiki.opensourceecology.org/wiki/Rooftop_Catchment",
+   "categories": [
+    "Infrastructure",
+    "Water"
+   ]
+  },
+  "ose:rotary-nut-collector": {
+   "page": "https://wiki.opensourceecology.org/wiki/Rotary_Nut_Collector",
+   "categories": [
+    "Farm equipment",
+    "Forestry"
+   ]
+  },
+  "ose:rotary-nut-sweeper": {
+   "page": "https://wiki.opensourceecology.org/wiki/Rotary_Nut_Sweeper",
+   "categories": [
+    "Farm equipment",
+    "Forestry"
+   ]
+  },
+  "ose:rototiller": {
+   "page": "https://wiki.opensourceecology.org/wiki/Rototiller",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Rototiller",
+    "Video Gallery"
+   ]
+  },
+  "ose:sawmill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Sawmill",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Sawmill",
+    "Video Gallery"
+   ]
+  },
+  "ose:sawmill-bandsaw-2007": {
+   "page": "https://wiki.opensourceecology.org/wiki/Sawmill_2007",
+   "categories": [
+    "Sawmill"
+   ]
+  },
+  "ose:sawmill-chainsaw-mill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Sawmill_Design_Developments",
+   "categories": [
+    "Sawmill"
+   ]
+  },
+  "ose:sawmill-design-1": {
+   "page": "https://wiki.opensourceecology.org/wiki/Sawmill_-_Design_1",
+   "categories": [
+    "Sawmill"
+   ]
+  },
+  "ose:sawmill-design-2": {
+   "page": "https://wiki.opensourceecology.org/wiki/Sawmill_Design_2",
+   "categories": [
+    "Sawmill"
+   ]
+  },
+  "ose:sawmill-prototype-1": {
+   "page": "https://wiki.opensourceecology.org/wiki/Sawmill_Bill_of_Materials",
+   "categories": [
+    "Sawmill"
+   ]
+  },
+  "ose:scalable-mogen": {
+   "page": "https://wiki.opensourceecology.org/wiki/Scalable_Mogen_Concept",
+   "categories": [
+    "Components",
+    "Concept",
+    "Status"
+   ]
+  },
+  "ose:seed-eco-home-2": {
+   "page": "https://wiki.opensourceecology.org/wiki/Seed_Home_v2_3D_CAD",
+   "categories": [
+    "Hint",
+    "Seed Eco-Home"
+   ]
+  },
+  "ose:seeder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Seeder",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:selective-inverted-sink": {
+   "page": "https://wiki.opensourceecology.org/wiki/Selective_Inverted_Sink",
+   "categories": [
+    "Food and Agriculture"
+   ]
+  },
+  "ose:six-way-blade": {
+   "page": "https://wiki.opensourceecology.org/wiki/6-way_Blade",
+   "categories": [
+    "Earthworks"
+   ]
+  },
+  "ose:small-scale-csp-engine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Medium_and_Small_Scale_Concentrated_Solar_Thermal_Power_Platform",
+   "categories": [
+    "Dead Links",
+    "Energy",
+    "Solar Turbine"
+   ]
+  },
+  "ose:small-scale-updraft-tower": {
+   "page": "https://wiki.opensourceecology.org/wiki/Small_Scale_Updraft_Tower",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:small-scale-waste-incinerator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Small_Scale_Waste_Incineration",
+   "categories": [
+    "Pollution",
+    "Waste Management"
+   ]
+  },
+  "ose:sms-irrigation-controller": {
+   "page": "https://wiki.opensourceecology.org/wiki/SMS_controlled_Wireless_Irrigation_System",
+   "categories": [
+    "Farm equipment",
+    "Irrigation"
+   ]
+  },
+  "ose:soil-mixer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Soil_Mixer",
+   "categories": [
+    "Hint"
+   ]
+  },
+  "ose:soil-mixer-2019": {
+   "page": "https://wiki.opensourceecology.org/wiki/Soil_Mixer_2019",
+   "categories": [
+    "Hint"
+   ]
+  },
+  "ose:soil-pulverizer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Rototiller",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Rototiller",
+    "Video Gallery"
+   ]
+  },
+  "ose:solar-concentrator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Concentrator",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Solar Concentrator",
+    "Video Gallery"
+   ]
+  },
+  "ose:solar-concentrator-foundation": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Concentrator_Foundation",
+   "categories": [
+    "Solar Concentrator"
+   ]
+  },
+  "ose:solar-concentrator-single-slat": {
+   "page": "https://wiki.opensourceecology.org/wiki/Single_Slat_Prototype",
+   "categories": [
+    "Solar Concentrator",
+    "Solar Turbine"
+   ]
+  },
+  "ose:solar-concentrator-tracking": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Concentrator_Tracking",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:solar-concentrator-tube": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Concentrator_Tube",
+   "categories": [
+    "Solar Concentrator",
+    "Solar Turbine"
+   ]
+  },
+  "ose:solar-cubicle": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_cubicle",
+   "categories": [
+    "Housing and construction"
+   ]
+  },
+  "ose:solar-fire-concentrator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Fire_Concentrator",
+   "categories": [
+    "Solar Concentrator",
+    "Solar Fire"
+   ]
+  },
+  "ose:solar-panel-handbuilt": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Panels_at_Factor_e_Farm",
+   "categories": [
+    "Factor e Farm",
+    "Power",
+    "Solar Power"
+   ]
+  },
+  "ose:solar-power-cube-v17.10": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Power_Cube_v17.10",
+   "categories": [
+    "Dead Links",
+    "Power Cube"
+   ]
+  },
+  "ose:solar-sludge-dryer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Sludge_Drying",
+   "categories": [
+    "Materials"
+   ]
+  },
+  "ose:solar-turbine-chp": {
+   "page": "https://wiki.opensourceecology.org/wiki/CHP_-_General_Scope",
+   "categories": [
+    "Solar CHP"
+   ]
+  },
+  "ose:solar-turbine-chp-scale": {
+   "page": "https://wiki.opensourceecology.org/wiki/CHP_-_Scaleability",
+   "categories": [
+    "Solar CHP"
+   ]
+  },
+  "ose:solar-turbine-chp-spec": {
+   "page": "https://wiki.opensourceecology.org/wiki/CHP_-_Product_Definition",
+   "categories": [
+    "Solar CHP"
+   ]
+  },
+  "ose:solar-turbine-closed-loop": {
+   "page": "https://wiki.opensourceecology.org/wiki/Closed_loop_system_for_solar_turbine",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:solar-turbine-fabrication": {
+   "page": "https://wiki.opensourceecology.org/wiki/Turbine_Fabrication",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:solar-turbine-prototype": {
+   "page": "https://wiki.opensourceecology.org/wiki/Solar_Turbine_Prototype_at_Factor_e_Farm",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:solar-turbine-valve-delivery": {
+   "page": "https://wiki.opensourceecology.org/wiki/Valve_delivery_system",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:spader": {
+   "page": "https://wiki.opensourceecology.org/wiki/Spader",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:spectrometer": {
+   "page": "https://wiki.opensourceecology.org/wiki/Spectrometer",
+   "categories": [
+    "Induction Furnace",
+    "RepLab"
+   ]
+  },
+  "ose:stationary-hydraulic-power": {
+   "page": "https://wiki.opensourceecology.org/wiki/Stationary_Hydraulic_Power",
+   "categories": [
+    "Hydraulics"
+   ]
+  },
+  "ose:steam-engine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Steam_Engine",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Steam Engine",
+    "Video Gallery"
+   ]
+  },
+  "ose:steam-engine-crank": {
+   "page": "https://wiki.opensourceecology.org/wiki/Steam_Engine_Crank",
+   "categories": [
+    "Steam Engine"
+   ]
+  },
+  "ose:steam-hydraulic-hybrid-generator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Steam_Hydraulic_Hybrid_Electrical_Generator",
+   "categories": [
+    "Steam Engine"
+   ]
+  },
+  "ose:steam-power-generator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Steam_Power_Generator",
+   "categories": [
+    "Steam Engine"
+   ]
+  },
+  "ose:steam-powered-wood-chipper": {
+   "page": "https://wiki.opensourceecology.org/wiki/Steam_Powered_Wood_Chipper",
+   "categories": [
+    "Biofuel",
+    "Energy",
+    "Farm equipment",
+    "Icon"
+   ]
+  },
+  "ose:steam-weeder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Steam_Weeding",
+   "categories": [
+    "Farm equipment",
+    "Food and Agriculture",
+    "Pests and weeds"
+   ]
+  },
+  "ose:stepper-motor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Stepper_Motor",
+   "categories": [
+    "Components"
+   ]
+  },
+  "ose:stepper-motor-controller": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Stepper_Motor_Controller",
+   "categories": [
+    "RepLab Tools",
+    "Torch Table"
+   ]
+  },
+  "ose:stirling-engine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Stirling_Engine",
+   "categories": [
+    "Energy",
+    "Solar Power"
+   ]
+  },
+  "ose:structural-power-cube": {
+   "page": "https://wiki.opensourceecology.org/wiki/Structural_Power_Cube",
+   "categories": [
+    "Power Cube"
+   ]
+  },
+  "ose:subsoiler": {
+   "page": "https://wiki.opensourceecology.org/wiki/Subsoiler",
+   "categories": [
+    "Forestry",
+    "Gabi",
+    "Links"
+   ]
+  },
+  "ose:swingblade-sawmill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Swingblade_Sawmill",
+   "categories": [
+    "Sawmill"
+   ]
+  },
+  "ose:tesla-turbine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Tesla_Turbine",
+   "categories": [
+    "Energy",
+    "Requests"
+   ]
+  },
+  "ose:thermal-energy-storage-device": {
+   "page": "https://wiki.opensourceecology.org/wiki/Thermal_Energy_Storage_Device",
+   "categories": [
+    "Energy",
+    "HVAC"
+   ]
+  },
+  "ose:thermoelectric-gasifier-stove": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Portable_Forced_Induction_Thermoelectric_Solid_Fuel_Stove",
+   "categories": [
+    "Biofuel",
+    "Energy"
+   ]
+  },
+  "ose:thermophilic-biodigester": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Thermophilic_Anaerobic_Biodigester",
+   "categories": [
+    "Waste Management"
+   ]
+  },
+  "ose:tracking-solar-accumulator": {
+   "page": "https://wiki.opensourceecology.org/wiki/Tracking_solar_accumulator",
+   "categories": [
+    "Solar Power"
+   ]
+  },
+  "ose:tractor": {
+   "page": "https://wiki.opensourceecology.org/wiki/LifeTrac",
+   "categories": [
+    "EN",
+    "Earth moving",
+    "Farm equipment",
+    "GVCS",
+    "Icon",
+    "Product Ecology"
+   ]
+  },
+  "ose:transformerless-switch-mode-power-supply": {
+   "page": "https://wiki.opensourceecology.org/wiki/Transformerless_Switch_Mode_Clean_Power_Supply",
+   "categories": [
+    "Electronics"
+   ]
+  },
+  "ose:tree-planter": {
+   "page": "https://wiki.opensourceecology.org/wiki/Tree_Planter",
+   "categories": [
+    "Forestry"
+   ]
+  },
+  "ose:trencher": {
+   "page": "https://wiki.opensourceecology.org/wiki/Trencher",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:truck": {
+   "page": "https://wiki.opensourceecology.org/wiki/Truck",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery"
+   ]
+  },
+  "ose:uniflow-steam-engine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Uniflow_Steam_Engine",
+   "categories": [
+    "Steam Engine"
+   ]
+  },
+  "ose:universal-axis-controller": {
+   "page": "https://wiki.opensourceecology.org/wiki/Universal_axis_controller",
+   "categories": [
+    "Modular"
+   ]
+  },
+  "ose:universal-burner-unit": {
+   "page": "https://wiki.opensourceecology.org/wiki/Universal_Burner_Unit",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:universal-power-supply": {
+   "page": "https://wiki.opensourceecology.org/wiki/Universal_Power_Supply",
+   "categories": [
+    "EN",
+    "Electronics",
+    "GVCS",
+    "Icon",
+    "Power quality",
+    "Product Ecology",
+    "Universal Power Supply",
+    "Video Gallery"
+   ]
+  },
+  "ose:universal-rotor": {
+   "page": "https://wiki.opensourceecology.org/wiki/Universal_Rotor",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Universal Rotor"
+   ]
+  },
+  "ose:vacuum-formed-concave-mirror": {
+   "page": "https://wiki.opensourceecology.org/wiki/Vacuum_Formed_Metal_Foil_Concave_Mirrors",
+   "categories": [
+    "Solar Turbine"
+   ]
+  },
+  "ose:vawt": {
+   "page": "https://wiki.opensourceecology.org/wiki/VAWT",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:velocar": {
+   "page": "https://wiki.opensourceecology.org/wiki/Velocar",
+   "categories": [
+    "V\u00e9locar"
+   ]
+  },
+  "ose:village-construction-set": {
+   "page": "https://wiki.opensourceecology.org/wiki/Village_Construction_Set",
+   "categories": [
+    "Hint"
+   ]
+  },
+  "ose:washing-machine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_Washing_Machine_Project",
+   "categories": [
+    "Home fittings"
+   ]
+  },
+  "ose:welder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Welder",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery"
+   ]
+  },
+  "ose:well-drilling-rig": {
+   "page": "https://wiki.opensourceecology.org/wiki/Well-Drilling_Rig",
+   "categories": [
+    "EN",
+    "GVCS",
+    "Icon",
+    "Video Gallery",
+    "Water"
+   ]
+  },
+  "ose:wet-waste-grinder": {
+   "page": "https://wiki.opensourceecology.org/wiki/Wet_Waste_Grinder",
+   "categories": [
+    "Waste Management"
+   ]
+  },
+  "ose:wheeled-construction-shovel": {
+   "page": "https://wiki.opensourceecology.org/wiki/Wheeled_Construction_Shovel",
+   "categories": [
+    "Housing and construction"
+   ]
+  },
+  "ose:wind-steam-hybrid-windmill": {
+   "page": "https://wiki.opensourceecology.org/wiki/Wind-Steam_Hybrid_Windmill",
+   "categories": [
+    "Energy"
+   ]
+  },
+  "ose:wind-turbine": {
+   "page": "https://wiki.opensourceecology.org/wiki/Wind_Turbine",
+   "categories": [
+    "EN",
+    "Energy",
+    "GVCS",
+    "Icon",
+    "Product Ecology",
+    "Video Gallery",
+    "Wind",
+    "Wind Turbine",
+    "Wind energy",
+    "Wind turbines"
+   ]
+  },
+  "ose:windpump": {
+   "page": "https://wiki.opensourceecology.org/wiki/Windpump",
+   "categories": [
+    "Energy",
+    "Wind",
+    "Wind energy",
+    "Wind turbines"
+   ]
+  },
+  "ose:wire-cut-edm": {
+   "page": "https://wiki.opensourceecology.org/wiki/Open_Source_3_Axis_Wire-Cut_EDM_Machine",
+   "categories": [
+    "Multimachine"
+   ]
+  },
+  "ose:wireframe-trailer-cover": {
+   "page": "https://wiki.opensourceecology.org/wiki/Wireframe-Based_Aerodynamic_Utility_Trailer_Cover",
+   "categories": [
+    "Transport"
+   ]
+  },
+  "ose:xyz-table": {
+   "page": "https://wiki.opensourceecology.org/wiki/XYZ_Table",
+   "categories": [
+    "Digital Fabrication",
+    "Icon",
+    "Software",
+    "Torch Table"
+   ]
+  }
+ }
+}
