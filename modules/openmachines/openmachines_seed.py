@@ -350,6 +350,14 @@ EXTRA_PROJECTS = [
 ]
 
 
+#: outside open projects (publisher 'other'; hydrogen / gas research 2026-12-16, GAS_HANDLING_PLAN): pointers with
+#: their own licence, or 'reference only' when none is stated or it is unverified. No figures (not page-verified here).
+try:
+    with open(_os.path.join(_os.path.dirname(__file__), 'custom', 'other_projects.json')) as _fh:
+        EXTRA_PROJECTS += _json.load(_fh)['projects']
+except FileNotFoundError:
+    pass
+
 def _resolve_project(k, names):
     while k and k not in names and k in FILE_PROJECT_FALLBACK:
         k = FILE_PROJECT_FALLBACK[k]
@@ -370,7 +378,8 @@ def _no_capability_reason(p, names_with_specs, parents_of_capable):
 def _project_rows():
     names = {p['name'] for p in _PJ.get('projects', []) + EXTRA_PROJECTS}
     caps_by_project = {_resolve_project(v, names): k for k, v in CAPABILITY_PROJECT.items()}
-    with_specs = {s['project_ref'] for s in _PJ.get('specs', []) if s.get('status') != 'target'}
+    with_specs = {s['project_ref'] for s in _PJ.get('specs', [])   # a commercial benchmark is not the machine's own figure
+                  if s.get('status') != 'target' and not s.get('key', '').startswith('benchmark_')}
     allp = _PJ.get('projects', []) + EXTRA_PROJECTS
     makers = {p['name'] for p in allp if p.get('makes') and not _no_capability_reason(p, with_specs, set())}
     parents_of_capable = {p['parent'] for p in allp if p['name'] in makers or p['name'] in caps_by_project}
@@ -384,7 +393,7 @@ def _project_rows():
             cap = '' if why else 'ose-' + k.split(':', 1)[1]
         repos = [dict(repo=r, url='https://github.com/OpenSourceEcology/' + r) for r in PROJECT_REPOS.get(k, [])]
         rows.append(dict(
-            name=k, display_name=p['display_name'], kind=p['kind'], publisher='ose', parent=p['parent'],
+            name=k, display_name=p['display_name'], kind=p['kind'], publisher=p.get('publisher', 'ose'), parent=p['parent'],
             gvcs_category=p['gvcs_category'], stage=p['stage'], status_stated=p['status_stated'],
             summary=p['summary'], page_url=p['page_url'], page_revision=p['page_revision'], read_on=p['read_on'],
             licence=p.get('licence', 'CC BY-SA 4.0'), licence_basis=p.get('licence_basis', LIC_OSE_BASIS), repos_json=_json.dumps(repos),
