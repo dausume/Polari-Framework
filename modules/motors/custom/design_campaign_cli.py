@@ -40,14 +40,16 @@ def markdown(res):
                res['adapter'], res['corner_rule']), '',
            'Fixed: `%s`' % json.dumps(res['fixed'], sort_keys=True), '',
            'Counts: %s; rejections by gate: %s' % (res['summary']['counts'], res['summary']['rejection_gates']), '',
-           '| key | design | status | worst-corner score | refined | min margin | limits / reasons |',
-           '|---|---|---|---|---|---|---|']
+           '| key | design | status | worst-corner score | refined | min margin | corners passed | limits / reasons |',
+           '|---|---|---|---|---|---|---|---|']
     for c in sorted(res['candidates'], key=lambda c: (-(c.get('refined_score') or c['score'] or -1),)):
         why = '; '.join(r['why'] for r in c['rejection']) if c['rejection'] else '; '.join(c['limits'][:3])
-        out.append('| %s%s | %s | %s | %s | %s | %s | %s |' % (
+        cs = c.get('corners') or []
+        npass = sum(1 for k in cs if (k.get('result') or {}).get('score'))
+        out.append('| %s%s | %s | %s | %s | %s | %s | %s | %s |' % (
             c['key'], ' (control)' if c['control'] else '', ', '.join('%s=%s' % kv for kv in c['design'].items()),
             c['status'], _fmt(c['score']), _fmt(c.get('refined_score')), _fmt(c['min_margin']),
-            why.replace('|', '/')[:300]))
+            '%d / %d' % (npass, len(cs)) if cs else '-', why.replace('|', '/')[:300]))
     return '\n'.join(out) + '\n'
 
 

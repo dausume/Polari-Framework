@@ -81,6 +81,8 @@ SEED_MOTOR_PARAMETERS = [
     _p(SOL, 'plunger_recipe', 'categorical', ['solid-low-carbon-as-drawn', 'insulated-iron-wire-bundle'], order=1),
     _p(SOL, 'yoke_recipe', 'categorical', ['solid', 'insulated'], order=2),
     _p(SOL, 'pulse', 'categorical', ['short', 'long'], order=3, basis='20 ms / 100 ms on per 1 s'),
+    _p(SOL, 'winding', 'categorical', ['max-fit', 'legacy-1400'], order=3,
+       basis='max turns the window holds vs the legacy r2 count requested + fit-checked (more ampere-turns at 12 V)'),
     _p(SOL, 'load_N', 'numerical-discrete', [0.0, 0.02], role='condition', unit='N', order=4),
     _p(SOL, 'supply_v', 'numerical-discrete', [10.8, 12.0], role='condition', unit='V', order=5,
        basis='12 V with a 10 % sag'),

@@ -51,9 +51,14 @@ YOKES = {
 }
 FLUX_DIR = {'pole': 'axial', 'housing': 'axial', 'top-plate': 'radial', 'bottom-plate': 'radial'}
 PULSES = {'short': dict(on_s=0.02, period_s=1.0), 'long': dict(on_s=0.10, period_s=1.0)}
+WINDINGS = {'max-fit': None, 'legacy-1400': 1400}
 FIXED = dict(wire_d_mm=0.2, process='smooth-contact-wound', supply_v=12.0, spring_N_m=20.0, preload_N=0.05,
              insulation_limit_c=155.0, wire_tol_mm=0.003, envelope_r_mm=11.0)
-SCREEN = dict(positions=(0.0, 0.003, 0.006), fractions=(0.25, 0.6, 1.0))
+# the screen table must resolve the steep force rise at the seat: with only (0, 3, 6) mm the interpolated co-energy
+# force went NEGATIVE between 3 and 6 mm and the plunger bounced off a phantom barrier (pilot 2026-12-15, every
+# corner falsely 'does not pull in'); 5.4 mm added, and force_guard() refuses any table whose interpolated force
+# changes sign inside the stroke
+SCREEN = dict(positions=(0.0, 0.003, 0.0054, 0.006), fractions=(0.25, 0.6, 1.0))
 REFINE = dict(positions=(0.0, 0.0015, 0.003, 0.0045, 0.0054, 0.0058, 0.006), fractions=(0.2, 0.45, 0.75, 1.0))
 CONTROLS = ({'geometry': 'latch-r2', 'plunger_recipe': 'solid-low-carbon-as-drawn', 'yoke_recipe': 'solid',
              'pulse': 'long'},)
@@ -86,8 +91,14 @@ def gates(design, fixed):
     r_former = base['plunger_r_m'] + base['bore_clearance_m'] + base['spool_wall_m']
     usable = dict(build_m=base['window_depth_m'], traverse_m=base['coil_len_m'] - 2 * base['spool_flange_m'],
                   former_radius_m=r_former, lead_length_m=0.15)
+    # winding choice: the most turns the window holds, or the legacy r2 count (1400) REQUESTED and fit-checked -
+    # fewer turns, shorter wire, more ampere-turns at a fixed voltage (pilot finding 2026-12-15: the max-fit
+    # winding stalls against the r2 return spring mid-stroke)
+    req = WINDINGS.get(design.get('winding', 'max-fit'), 'bad')
+    if req == 'bad':
+        return [_gate('design', False, 'unknown winding %s' % design.get('winding'))], der
     wf = W.fit(usable, fx['process'], {'wire_d_mm': fx['wire_d_mm']}, enamel_od_mm=fx.get('enamel_od_mm'),
-               t_hot_c=fx['insulation_limit_c'])
+               t_hot_c=fx['insulation_limit_c'], requested_turns=req)
     der['winding'] = wf
     out.append(_gate('winding fit', bool(wf.get('buildable')), wf.get('refusal') or '%d turns, %d layers, R20 %.1f ohm'
                      % (wf['turns'], wf['layers'], wf['r_20c_ohm'])))
@@ -171,7 +182,7 @@ def _regions(der):
 def table(design, der, fidelity):
     from materialsScience.engines.lookup_tables import saturating_flux_table
     from materialsScience.solenoid_actuator_case import coil_rects
-    key = (design['geometry'], design['plunger_recipe'], design['yoke_recipe'], fidelity)
+    key = (design['geometry'], design['plunger_recipe'], design['yoke_recipe'], der['winding']['turns'], fidelity)
     if key in _TABLES:
         return _TABLES[key]
     sp = der['gen_spec']
@@ -184,6 +195,24 @@ def table(design, der, fidelity):
     tab['region_names'] = names
     _TABLES[key] = tab
     return tab
+
+
+def force_guard(tab, n=121):
+    """refuse a table whose INTERPOLATED force (the one the transient integrates) is negative anywhere in the
+    stroke at a current where every solved node force is >= 0 - a coarse-table artefact, not physics"""
+    from materialsScience.engines.solenoid_actuator import magnetics_of
+    m = magnetics_of(tab)
+    xs, cs = tab['positions_m'], tab['currents_A']
+    nodes_ok = all(f >= -1e-9 for row in tab['force_N'] for f in row)
+    bad = []
+    for i in cs[1:]:
+        for k in range(n):
+            x = xs[0] + (xs[-1] - xs[0]) * k / (n - 1)
+            f = m.force(i, x)
+            if f < 0:
+                bad.append((round(x * 1e3, 2), round(i, 3), round(f, 4)))
+                break
+    return (not bad or not nodes_ok), bad
 
 
 def _b_check(tab, i_ss):
@@ -213,6 +242,9 @@ def _run(design, der, corner, fidelity):
     tab = table(design, der, fidelity)
     if not tab.get('ok'):
         return dict(ok=False, error='field table refused: %s' % tab.get('error'))
+    ok_f, bad_f = force_guard(tab)
+    if not ok_f:
+        return dict(ok=False, error='field table too coarse: interpolated force < 0 at (x mm, I A, F N) %s' % bad_f)
     v = float(corner.get('supply_v', FIXED['supply_v']))
     t_amb = float(corner.get('ambient_c', 25.0))
     load = float(corner.get('load_N', 0.0))

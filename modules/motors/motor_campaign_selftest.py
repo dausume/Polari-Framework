@@ -205,6 +205,27 @@ check('reference policy and an equal tuning budget reported for every replayed c
       all(c['tuning']['runs_used'] == 4 for c in rec['controllers'].values() if 'tuning' in c)
       and rec['ideal_tuning']['runs_used'] == 4)
 
+print('== solenoid screen table resolves the seat (pilot regression 2026-12-15; FEM, ~2 min) ==')
+_d = dict(geometry='latch-r2', plunger_recipe='solid-low-carbon-as-drawn', yoke_recipe='solid', pulse='long',
+          winding='legacy-1400')
+_g, _der = SOL.gates(_d, {})
+check('legacy-1400 winding: requested turns fit-checked in the latch-r2 window (1400 of max 1679)',
+      _der['winding']['turns'] == 1400 and _der['winding']['max_turns'] > 1400)
+_old = dict(SOL.SCREEN)
+try:
+    SOL.SCREEN = dict(positions=(0.0, 0.003, 0.006), fractions=(0.25, 0.6, 1.0))
+    SOL._TABLES.clear()
+    _ok_coarse, _bad = SOL.force_guard(SOL.table(_d, _der, 'screen'))
+finally:
+    SOL.SCREEN = _old
+    SOL._TABLES.clear()
+_ok_new, _ = SOL.force_guard(SOL.table(_d, _der, 'screen'))
+check('the old (0, 3, 6) mm table interpolates a NEGATIVE force inside the stroke and is refused; the current '
+      'screen table is not', not _ok_coarse and _ok_new, _bad)
+_r = SOL.screen(_d, _der, {}, {'load_N': 0.0, 'supply_v': 12.0, 'ambient_c': 25.0}, {})
+check('with the resolved table the latch seats at nominal (all wire corners, long pulse)',
+      _r['ok'] and all(v is not None for v in _r['seat_time_s'].values()), _r.get('seat_time_s'))
+
 # == end of sections ==
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))
