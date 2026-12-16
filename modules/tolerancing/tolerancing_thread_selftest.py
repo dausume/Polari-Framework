@@ -100,7 +100,8 @@ check('a pilot bore keyed bore-22H7 but drawn 22.2 is unknown and says the +0.2'
       R_['plate:pilot-bore']['verdict'] == 'unknown' and '+0.2' in R_['plate:pilot-bore']['why'], R_['plate:pilot-bore'])
 check('a clearance hole keyed by its screw: placed in the ISO 273 series (fine), its own class unknown',
       R_['washer:bore']['verdict'] == 'unknown' and R_['washer:bore']['clearance_hole']['series'] == 'fine')
-check('a Tr thread is refused', R_['lead:thread']['verdict'] == 'refused')
+check('a Tr thread takes IS 7008-4 (gdt-7): 7e assumed, said', R_['lead:thread']['verdict'] == 'passes'
+      and R_['lead:thread']['trapezoid']['tolerance_class'] == '7e' and 'recommends' in R_['lead:thread']['why'])
 check('a TolSizeTolerance row naming the feature wins', R_['pin:shaft']['source'] == 'row'
       and R_['pin:shaft']['verdict'] == 'passes')
 ff = tol_feature_fit(m, 'nut:thread', 'screw:thread')

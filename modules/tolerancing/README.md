@@ -14,6 +14,7 @@ checks. Built so assemblies, motors and engines can say *how much* a part may va
 | `TolFit` | a hole and a shaft that mate, and the intended fit |
 | `TolStack` | a dimension chain from a datum, with the requirement on the closing dimension |
 | `TolProcessCapability` | what a process / machine can hold (a knob until measured; never applied automatically) |
+| `TolGeneralTolerance` | what a part's drawing says in its title block for every dimension without its own tolerance: an ISO 2768 class (`m`, `mK`) or the process that makes it (`process:fdm-print`); a declaration, never inferred |
 | `TolThreadTolerance` | an ISO metric screw thread of a feature: `M10x1.25-6g`, `M6-6H`, or just `M8` (no class = medium 6H / 6g, as IS 14962-1 clause 5.2 says), internal or external, the engagement length when known |
 
 ## Analyses (each with a `gdt-run-*` solution)
@@ -21,7 +22,9 @@ checks. Built so assemblies, motors and engines can say *how much* a part may va
 `gdt-limits`, `gdt-fit-check`, `gdt-frame-check`, `gdt-bonus`, `gdt-stack-check`, `gdt-sources`,
 `gdt-formula-crosscheck`; threads (gdt-2) `gdt-thread-limits`, `gdt-thread-fit`, `gdt-thread-crosscheck`; mech's
 features (gdt-3) `gdt-feature-limits`, `gdt-feature-fit`; clearance holes and bearings (gdt-5, gdt-6)
-`gdt-clearance-hole`, `gdt-bearing-limits`, `gdt-bearing-fit`, `gdt-hole-bearing-crosscheck`. A missing tolerance, zone or requirement gives **unknown**,
+`gdt-clearance-hole`, `gdt-bearing-limits`, `gdt-bearing-fit`, `gdt-hole-bearing-crosscheck`; what was left open
+(gdt-7) `gdt-general-tolerance`, `gdt-trapezoid-limits`, `gdt-washer-limits`, `gdt-bearing-series`,
+`gdt-constraint-coverage`. A missing tolerance, zone or requirement gives **unknown**,
 never a pass.
 
 - A `TolFit` whose refs name two `TolThreadTolerance` rows is checked on the pitch diameter (the flank clearance).
@@ -44,8 +47,31 @@ the standard's 6H / 6g; otherwise unknown, with the reason.
 - A bore keyed by a screw (`M5x0.8`, a clearance hole) is placed against the IS 1821 (= ISO 273) fine / medium /
   coarse series and the bolt's room is given at the drawn size; a hole smaller than the largest bolt fails. Its own
   limits stay unknown (the standard gives H12 / H13 / H14 for information only). A washer's hole is set by its product
-  standard (ISO 7089 / 7093, not in the free set). Rows: the live `MechFeature` table, else mech's catalog
-seed. tolerancing does not require mech; without it the feature checks say unknown.
+  standard (ISO 7089 / 7093, not in the free set).
+
+gdt-7 closes most of the rest (`custom/tol_feature_rules.py`, in this order after a row naming the feature):
+
+- a bore whose dims carry `tap` is a tap drill: once tapped it is that M thread (6H), and the drill must lie within
+  the thread's D1 limits (a tap does not cut the minor diameter). mech's 4040 / 4080 extrusions drill 10.5 for M12,
+  above D1 max 10.441: they fail (a shallower thread than 6H allows).
+- Tr threads by IS 7008-4 (= ISO 2903), starts from the variant (Table 10 enlarges T_D2 / T_d2); no class = the
+  medium / group N class clause 11 recommends (7H / 7e), said to be assumed.
+- ISO 7089 / 7093 washers: IS 5369 precision grade, named as the free stand-in for product grade A.
+- a family whose standard reads `ISO 286 <class>` (mech's rods: h6) gives that class.
+- a `TolGeneralTolerance` row: ISO 2768 linear class, or the measured / cited capability of the process. Seeded for
+  Polari's own printed NEMA motor plates (FDM, +/- 0.2 cited); no row is seeded for a maker's part.
+- makers' drawings, read and cited (13 documents, sha256), give 29 size rows for 15 of the 37 surveyed motors' shafts
+  and pilots (Oriental Motor, Nanotec, Anaheim Automation; inch drawings converted at 25.4 mm / in exactly).
+- bearing rings get the ISO 15 diameter series (IS 5669) from bore and OD, which picks V_dp; a non-ISO-15 size
+  (MR95, 5 x 9) keeps V_dp unknown.
+
+`gdt-constraint-coverage` over mech's catalog: 662 of 833 thread / bore / shaft features constrained (527 by a
+standard, 82 by the printed-plate general tolerance, 29 by makers' drawings, 12 washers by the IS 5369 stand-in, 8 by
+the rods' family class, 4 by their dims); open: 88 maker clearance holes and 79 maker shafts / pilots / bores with no
+class found (22 motors whose drawing was not read, the NEMA ICS 16 frame face, pulleys, couplings, LM bushings), and
+4 Unified inch threads (FED-STD-H28/2B is public but defers its limits to ASME B1.1).
+Rows: the live `MechFeature` table, else mech's catalog seed. tolerancing does not require mech; without it the
+feature checks say unknown.
 
 ## Sources — free only
 
@@ -59,6 +85,10 @@ seed. tolerancing does not require mech; without it the feature checks say unkno
 | thread basic profile and basic dimensions | IS 4218-1:2001, IS 4218-3:1999 | ISO 68-1:1998, ISO 724:1993 |
 | clearance holes for bolts and screws (fine / medium / coarse) | IS 1821:1987 | ISO 273:1979 |
 | radial rolling bearing tolerances, Normal and class 6 | IS 5692:1988 | ISO 492-1986 (full conformity) |
+| bearing boundary dimensions, diameter series | IS 5669:1987 | ISO 15-1981 |
+| general tolerances, linear / angular and geometrical | IS 2102-1:1993, IS 2102-2:1993 | ISO 2768-1:1989, ISO 2768-2:1989 |
+| trapezoidal threads: profile, tolerances | IS 7008-1:1999, IS 7008-4:1999 | ISO 2901:1993, ISO 2903:1993 |
+| plain washer tolerances (stand-in for ISO 7089 / 7093 grade A) | IS 5369:1975 | — |
 
 The documents are Indian Standards posted for public access by Public.Resource.Org. They are read and cited (the
 `TolSource` rows hold URL and sha256); no text or figure is copied into the repository — only the numbers, restated as
@@ -74,15 +104,19 @@ where the published values were adjusted from them.
   (e.g. ISO 1101:2017 modifiers) are not supported.
 - RSS stacks assume independent, centred, symmetric spreads — stated with every result.
 - Threads: ISO general purpose metric M only, diameters over 0.99 up to 355 mm, the pitches the tables list for each
-  range; positions G H / e f g h. Tr, Unified and pipe threads are refused. Thread tables are used as printed; the
+  range; positions G H / e f g h. Unified and pipe threads are refused. Thread tables are used as printed; the
   clause 13 formulae agree with 658 of 763 values (the standard says its rounding was not always followed) and all
   65 printed IS 14962-2 coarse limits agree with what the tables compute.
 - Clearance holes: IS 1821 = ISO 273:1979, M1 .. M150. mech's own 9-row table (M2 .. M12) agrees with it
   (`gdt-hole-bearing-crosscheck`).
 - Bearings: IS 5692:1988 = ISO 492-1986 (later editions are paid), Normal and class 6, radial bearings with
   cylindrical bores; classes 5 / 4 / 2, tapered bores, tapered roller and thrust bearings are not restated. V_dp
-  needs the ISO 15 diameter series, which mech does not carry yet; it is given only when the series is.
-- Washers (ISO 7089 / 7093) and ISO 15 boundary dimensions are not in the free set.
+  takes the ISO 15 diameter series, derived from bore and OD (IS 5669, bores up to 130 mm; series 1 not restated).
+- Trapezoidal: 5.6 < d <= 45 mm (Tr8 .. Tr44) for the diameter tables; classes c / e 7-9 and H 7-9.
+- General tolerances apply only where a `TolGeneralTolerance` row declares them (IS 2102-1 clause 2).
+- Washers use IS 5369 as a named stand-in; ISO 4759-3 (their own reference) is paid.
+- Makers' drawings: only what was read is seeded; Lin, Applied Motion, Haydon Kerk, LDO, Trinamic, Moons and the
+  rest of Oriental were not found as readable vector drawings this pass (Mouser bot checks were not bypassed).
 
 Run: `PYTHONPATH=.:modules python3 -m tolerancing.tolerancing_selftest` , `... -m tolerancing.tolerancing_thread_selftest`
-and `... -m tolerancing.tolerancing_hole_bearing_selftest`
+`... -m tolerancing.tolerancing_hole_bearing_selftest` and `... -m tolerancing.tolerancing_gdt7_selftest`

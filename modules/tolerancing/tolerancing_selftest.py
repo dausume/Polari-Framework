@@ -33,9 +33,11 @@ check('every seed row constructs its class (bar the seeder\'s _converge marker)'
       all({k for k in r if k != '_converge'} <= set(inspect.signature(c.__init__).parameters)
           for _, c, rows in TOLERANCING_SEED_PAIRS for r in rows))
 src = TABLES['TolSource']
-check('every source is a free copy with a full sha256 and its size',
-      src and all(s['url'].startswith('https://law.resource.org/') and len(s['sha256']) == 64 and s['bytes'] > 0
-                  for s in src))
+check('every source is a free copy with a full sha256 and its size: standards from law.resource.org, makers\' '
+      'drawings from the maker (gdt-7)',
+      src and all(len(s['sha256']) == 64 and s['bytes'] > 0 for s in src)
+      and all(s['url'].startswith('https://law.resource.org/') for s in src if s['name'].startswith('tolsrc:is-'))
+      and all('maker' in s['access_note'] for s in src if not s['name'].startswith('tolsrc:is-')))
 check('a source names the paid standard it is identical with only as a name (no text held)',
       all('access_note' in s and 'never copied' in s['access_note'] for s in src))
 import importlib
@@ -147,8 +149,9 @@ check('a link with no tolerance makes the stack unknown',
       tol_stack_check(manager=SimpleNamespace(objectTables=tables), stack='example:pin-protrusion')['verdict'] == 'unknown')
 
 print('== sources ==')
-check('the sources analysis lists the twelve free standards (gdt-1: six, gdt-2: four for threads, gdt-5/6: two)',
-      len(tol_sources()['sources']) == 12)
+srcs = tol_sources()['sources']
+check('the sources analysis lists 18 free standards (gdt-1: 6, gdt-2: 4, gdt-5/6: 2, gdt-7: 6) and 13 makers\' drawings',
+      sum(1 for s in srcs if s['name'].startswith('tolsrc:is-')) == 18 and len(srcs) == 36)
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

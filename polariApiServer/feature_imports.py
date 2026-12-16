@@ -950,7 +950,7 @@ FEATURE_IMPORT_BLOCKS = (
     # standards (IS 919, IS 8000, IS 14962).
     ('tolerancing', (
         ('tolerancing.tolerancing_basis', ('TolSource', 'TolSizeTolerance', 'TolDatum', 'TolFeatureControl', 'TolFit',
-                                           'TolStack', 'TolProcessCapability', 'TolThreadTolerance',
+                                           'TolStack', 'TolProcessCapability', 'TolThreadTolerance', 'TolGeneralTolerance',
                                            'TOLERANCING_CLASSES')),
         ('tolerancing.tolerancing_seed', ('TOLERANCING_SEED_PAIRS',)),
     )),
