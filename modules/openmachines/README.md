@@ -115,6 +115,25 @@ machines, and versions whose CAD sits under the family) and 34 `stated-specs`.
   - without a licence, or with an unverified one, the row is "reference only";
   - no figures (their pages are not saved here).
 
+## Wave 4: the whole wiki (2026-12-16)
+
+Dustin, 2026-12-16: "do not disregard machines not in the original catalogue ... make sure you pull every machine".
+
+- Every page in the wiki's machine, energy, agriculture, habitat, industry, materials and transport categories was
+  crawled to a fixed point: 1934 pages not yet read.
+- Each page was triaged into machine / version / module / outside machine / process / topic, with a gas flag.
+- Machine pages, and borderline topic pages, were read whole. Figures went through the same exact-quote check;
+  numbers given only as words ("four inch") were dropped.
+- Result: 565 projects (440 OSE, 125 outside) and 1525 figures. That includes 80 projects that make, convert, store
+  or burn a gas or fuel, each with "Gas handling: relevant" in its notes. These feed the suite's GAS_HANDLING_PLAN.
+- Concept-stage machines are in. Their goals stay `target` and never make a capability.
+- Outside designs that OSE pages document (`other:<slug>`) are reference only. They have no figures, except the AR4
+  arm from wave 3.
+- Corrections to the extractors' output are written out, each with its reason, in the ose-tools `wave4_fix.py`. For
+  example: an outside EDM's speed is not an OSE figure, and contributor estimates count as goals.
+- 24 new ose-4 capabilities. The sawmill, filament maker and drill press capabilities now sit on their documented
+  versions, the family rule.
+
 ## Refinement links (ose-3)
 
 econ's materialsScience/refinement_processes_seed names three capabilities:
