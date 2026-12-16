@@ -26,6 +26,9 @@ from aquaponics.custom.media_analysis import (
 )
 
 
+from aquaponics.custom import media_read as read
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
+
 class AquaponicsMediaAPI(treeObject):
     """Soil / water / nutrient analysis endpoints."""
 
@@ -45,19 +48,10 @@ class AquaponicsMediaAPI(treeObject):
                 suffix='water')
 
     def on_get_analyze(self, request, response, name):
-        report = analyze_nutrient_profile(self.manager, name)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_analyze(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_soil(self, request, response, name):
-        report = soil_water_capacity(self.manager, name)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_soil(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_water(self, request, response, name):
-        report = water_summary(self.manager, name)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_water(self.manager, name=name, **_q(request, ('name',))))

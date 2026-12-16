@@ -25,7 +25,7 @@ THE UNDERSTANDING, as computation:
 Motor-rung power classes are FLAGGED PRIORS until bench-measured
 units replace them (the M0 discipline, again).
 
-@consumers motors.motor_api (/api/motors/distributed-traction),
+@consumers motors.custom.motors_read (/api/motors/distributed-traction),
 techtree device/motor node descriptions, motors.motors_selftest
 """
 

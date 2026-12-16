@@ -95,7 +95,7 @@ def categories(package_dir=None):
                 sources=included.get(pd,(None,{}))[1].get('source_refs',[])
                 if not any(s['sha256']==evidence.get('source_sha256') for s in sources):raise ValueError('Evidence source hash mismatch')
         public={k:d[k] for k in ['id','name','status','coverage','limits']}
-        public.update(definition_ref=key,download_url='/api/mech/part-categories/'+category_id+'/definitions/'+key)
+        public.update(definition_ref=key,download_url='solution:mech-run-library-definition?category='+category_id+'&definition='+key)
         by_id[category_id]['math_definitions'].append(public)
         for pd in d.get('source_pds',[]):
             if pd not in included or included[pd][0]!=category_id:raise ValueError('Definition cannot bind excluded or different-category parts')

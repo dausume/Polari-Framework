@@ -29,7 +29,7 @@ Everything numeric DERIVES:
 and each one REFUSES rather than guessing when its input is absent:
 no shape row, no volume; no density, no mass; no cascade, no cost.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 # sap-2c INDEX (design §7): the classes live one-per-file under objects/motor_parts/;
 # this file re-exports them (imports keep working) and holds what they share.

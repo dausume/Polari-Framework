@@ -1,23 +1,10 @@
 """
-@module mechanical.mechanical_api
+@module mechanical.custom.app_rows
 
-SUPERSEDED (2026-11-26) by row results: custom/app_engine (mech-run-app-refresh, mech-run-design-check) writes
-MechAppPiece / MechAppEngine / MechDesignSummary / MechDesignCheck / MechDesignStep / MechDesignFreedom rows that
-/display/mechanical reads through generic CRUDE tables. Kept, unchanged in behaviour, until Dustin rules it may go;
-mechanical_selftest proves the rows equal these doors' payloads.
-
-The Mechanical assembly app's own doors: read-only rows for `/display/mechanical` over what `mech` already does.
-Every door answers `{rows: [...]}` (the shape class-rows-table reads). No door writes: designs are created and saved on
-the Assembly Bench (`/api/mech/assembly-bench/designs/{id}`, mech's door), and this app only reads them back.
-
-  GET /api/mechanical/pieces                    the app's pieces: what each is for, where it opens, a live count
-  GET /api/mechanical/engines                   requires.engines of this app, resolved (worker tile / host binary)
-  GET /api/mechanical/designs                   every saved Bench design with its check summary
-  GET /api/mechanical/design-checks?design=     one row per assembly question, naming the engine that answered it
-  GET /api/mechanical/design-steps?design=      the planned join sequence (replay), never a physical completion
-  GET /api/mechanical/design-dof?design=        per occurrence: rigid group, free axes, unintended freedom
-The design is a QUERY parameter so the page's tables wait, without fetching, until a design is picked (an empty
-`design=` is what class-rows-table holds back on).
+What the Mechanical app reports, computed from the Bench store: its pieces, engines, saved designs and one design's
+check result. custom/app_engine writes these as MechApp* / MechDesign* rows that /display/mechanical reads through
+generic CRUDE tables. Moved here 2026-12-09 from mechanical_api, whose read-only /api/mechanical/* doors were
+retired (Dustin's go); the functions are unchanged.
 """
 import json
 import os
@@ -27,14 +14,12 @@ from mech.custom import bench_store as store
 from mech.custom.bench_catalog import Catalog
 from mech.custom.bench_design import short_id
 
-from .custom import design_checks
+from mechanical.custom import design_checks
 
-BASE = '/api/mechanical'
-MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'polari-app.json')
+MANIFEST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'polari-app.json')
 
-#: The pieces live in mechanical_seed (the MechAppPiece seed rows); this door re-uses the same tuple so the door
-#: and the rows can never disagree while both exist.
-from .mechanical_seed import PIECES  # noqa: E402
+#: The pieces live in mechanical_seed (the MechAppPiece seed rows).
+from mechanical.mechanical_seed import PIECES  # noqa: E402
 
 
 def manifest():
@@ -43,7 +28,7 @@ def manifest():
 
 
 def catalog(manager):
-    """The Bench's catalog, built exactly as AssemblyBenchAPI builds it (live tables + restored fixtures)."""
+    """The Bench's catalog, built exactly as the Bench builds it (live tables + restored fixtures)."""
     cat = Catalog(manager)
     store.restore_catalog(cat, manager=manager)
     for part in store.live_fixture_ids(manager=manager):
@@ -116,42 +101,3 @@ def design_rows(manager):
 
 def design_result(manager, key):
     return design_checks.run(catalog(manager), store.load(short_id(key), manager=manager)['design'])
-
-
-class MechanicalAppAPI:
-    def __init__(self, polServer):
-        self.manager = polServer.manager
-        app = polServer.falconServer
-        for path, suffix in (('/pieces', 'pieces'), ('/engines', 'engines'), ('/designs', 'designs'),
-                             ('/design-checks', 'checks'), ('/design-steps', 'steps'), ('/design-dof', 'dof')):
-            app.add_route(BASE + path, self, suffix=suffix)
-
-    def on_get_pieces(self, req, resp):
-        resp.media = {'rows': piece_rows(self.manager)}
-
-    def on_get_engines(self, req, resp):
-        resp.media = {'rows': engine_rows(self.manager)}
-
-    def on_get_designs(self, req, resp):
-        resp.media = {'rows': design_rows(self.manager)}
-
-    def _design(self, req, resp, rows_of):
-        key = req.get_param('design') or ''
-        if not key:
-            resp.media = {'rows': []}
-            return
-        try:
-            resp.media = {'rows': rows_of(design_result(self.manager, key))}
-        except KeyError:
-            resp.status, resp.media = '404 Not Found', {'error': 'No saved design %r.' % key, 'rows': []}
-        except ValueError as exc:
-            resp.status, resp.media = '400 Bad Request', {'error': str(exc), 'rows': []}
-
-    def on_get_checks(self, req, resp):
-        self._design(req, resp, design_checks.check_rows)
-
-    def on_get_steps(self, req, resp):
-        self._design(req, resp, design_checks.step_rows)
-
-    def on_get_dof(self, req, resp):
-        self._design(req, resp, design_checks.dof_rows)

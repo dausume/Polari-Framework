@@ -46,7 +46,6 @@ from nutrition.waste_basis import SEED_WASTE_RECORDS
 from nutrition.custom.weekreview_analysis import (
     PRIORS, SECTIONS, next_week_proposals, week_review, weekly_review_event_proposal,
 )
-from nutrition.weekreview_api import ROUTES
 from polariApiServer import mealplan_pages_seed as mp
 from polariNoCode import graph_builder as gb
 from polariNoCode.calendar_events import SEED_CORE_EVENT_DEFINITIONS
@@ -247,15 +246,24 @@ def main():
             if inputs['graphName'] not in graphs or graphs[inputs['graphName']]['source_class'] != inputs['className']:
                 bad.append(item['id'])
         elif comp == 'api-structured-panel':
-            if not inputs['path'].startswith(ROUTES[0]) or (not inputs['pick'] and not inputs['hideKeys']):
+            if not inputs['path'].startswith('solution:mealplan-run-week-review') or \
+                    (not inputs['pick'] and not inputs['hideKeys']):     # 2026-12-09: no-code read, not the door
                 bad.append(item['id'])
         else:
             bad.append(item['id'])
     check('every embed names a seeded TableDefinition / GraphDefinition (by NAME, reused), every '
           'structured panel reads OUR route with pick/hideKeys, the form links OUR solution', not bad, str(bad))
-    check('AnalysisDefinitions name the three functions with resolvable callable_refs',
+    from nutrition.mealplan_read_seed import panel_problems
+    _panels = [it for _p in ws.SEED_WEEKREVIEW_PAGE_DISPLAYS for _r in json.loads(_p['definition'])['rows']
+               for it in _r['items'] if it.get('type') != 'form'
+               and it['componentProps']['componentName'] == 'api-structured-panel']
+    _probs = panel_problems(_panels, ws.SEED_WEEKREVIEW_SOLUTIONS, ws.SEED_WEEKREVIEW_ANALYSES)
+    check('every structured panel reads a seeded solution over a seeded, resolvable analysis (no door)',
+          _panels and not _probs, str(_probs))
+    check('AnalysisDefinitions name the four functions with resolvable callable_refs',
           {a['callable_ref'] for a in ws.SEED_WEEKREVIEW_ANALYSES} == {
               'nutrition.custom.weekreview_analysis:week_review',
+              'nutrition.custom.weekreview_analysis:week_review_section',
               'nutrition.custom.weekreview_analysis:next_week_proposals',
               'nutrition.custom.weekreview_analysis:weekly_review_event_proposal'})
     check('the Sunday trigger: schedule SU 17:00 → mealplan-weekly-review-event (a seeded solution)',

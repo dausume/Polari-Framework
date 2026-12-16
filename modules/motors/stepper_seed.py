@@ -82,3 +82,6 @@ MOTORS_SEED_PAIRS += MOTOR_CARD_SEED_PAIRS
 # arc axf: coreless axial-flux designs, their equations and the model-card analyses
 from motors.axial_flux_seed import AXF_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS += AXF_SEED_PAIRS
+# cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)
+from motors.motors_read_seed import MOTORS_READ_SEED_PAIRS  # noqa: E402
+MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTORS_READ_SEED_PAIRS

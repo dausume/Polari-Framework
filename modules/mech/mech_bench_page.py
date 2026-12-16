@@ -1,8 +1,8 @@
 """
 @module mech.mech_bench_page
 
-cpc-2 (Dustin 2026-12-08: "convert the bespoke pages and expand capabilities as needed to make it possible"): the Assembly
-Bench as a CONFIGURED page, replacing the hand-built Angular /assembly-bench, /parts/bench and /parts/table (which never
+cpc-2 (Dustin 2026-12-08: "convert the bespoke pages and expand capabilities as needed to make it possible"): the old
+bench pages' parts-and-joins views as a CONFIGURED page (titled "Mechanical parts and joins" - not yet a bench, 2026-12-09), replacing the hand-built Angular /assembly-bench, /parts/bench and /parts/table (which never
 reached the Angular dev). Pure data over the registered generic components; the bench's seeded solutions
 (mech-run-bench-*) are read through the generic `solution:` data path (cpc A3) - no bench door, no page component.
 
@@ -96,7 +96,8 @@ _DESIGNS = _tab('designs', 'Saved designs', [
 
 SEED_MECH_BENCH_PAGE_DISPLAYS = [
     _page('mech-bench', 'mech-bench',
-          'The Assembly Bench as a configured page: placeable parts and how they join, the fixture generator, and saved '
-          'designs with their planned join sequence.',
-          'MechBenchDesign', [], title='Assembly bench', tabs=[_PARTS, _FIXTURE, _DESIGNS]),
+          'Mechanical parts and joins: every placeable part and how it can be joined, the printable fixture generator, and '
+          'saved join designs with their planned sequence. A browser, not a bench: the Mechanical Bench, Assembly Bench and '
+          'Part Editor are separate pages still to build (CONFIGURED_PAGES_CONVERSION_PLAN, Dustin 2026-12-09).',
+          'MechBenchDesign', [], title='Mechanical parts and joins', tabs=[_PARTS, _FIXTURE, _DESIGNS]),
 ]

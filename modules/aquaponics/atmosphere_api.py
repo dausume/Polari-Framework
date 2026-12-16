@@ -22,6 +22,9 @@ from aquaponics.custom.atmosphere_analysis import (
 )
 
 
+from aquaponics.custom import atmosphere_read as read
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
+
 class AquaponicsAtmosphereAPI(treeObject):
     """Atmospheric condition + gas-exchange endpoints."""
 
@@ -38,20 +41,7 @@ class AquaponicsAtmosphereAPI(treeObject):
                 suffix='exchange')
 
     def on_get_state(self, request, response, name):
-        report = atmosphere_state(self.manager, name)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_state(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_exchange(self, request, response, name):
-        plant = request.get_param('plant') or ''
-        if not plant:
-            response.status = '400 Bad Request'
-            response.media = {'ok': False,
-                              'error': "query param 'plant' is "
-                                       'required'}
-            return
-        report = environment_gas_exchange(self.manager, plant, name)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_exchange(self.manager, name=name, **_q(request, ('name',))))

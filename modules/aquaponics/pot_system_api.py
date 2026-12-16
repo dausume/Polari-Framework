@@ -25,6 +25,9 @@ from objectTreeDecorators import treeObject, treeObjectInit
 from aquaponics.pot_system_basis import system_impact, system_survival
 
 
+from aquaponics.custom import pot_system_read as read
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
+
 class AquaponicsSystemAPI(treeObject):
     """Bound pot-system survival + impact endpoints."""
 
@@ -42,39 +45,15 @@ class AquaponicsSystemAPI(treeObject):
                 '/api/aquaponics/systems/{name}/impact', self,
                 suffix='impact')
 
-    def _rows(self, class_name):
-        table = (self.manager.objectTables or {}).get(class_name, {})
-        return list(table.values()) if isinstance(table, dict) \
-            else list(table)
 
     def on_get_systems(self, request, response):
-        out = []
-        for s in self._rows('PotSystemDefinition'):
-            out.append({
-                'name': getattr(s, 'name', ''),
-                'displayName': getattr(s, 'display_name', ''),
-                'pot': getattr(s, 'pot_name', ''),
-                'soil': getattr(s, 'soil_name', ''),
-                'water': getattr(s, 'water_name', ''),
-                'plant': getattr(s, 'plant_name', ''),
-                'atmosphere': getattr(s, 'atmosphere_name', '')})
-        response.media = {'ok': True, 'systems': out}
+        _answer(response, read.get_systems(self.manager, **_q(request, ())))
 
     def on_get_survival(self, request, response, name):
-        report = system_survival(self.manager, name)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_survival(self.manager, name=name, **_q(request, ('name',))))
 
     def on_post_impact(self, request, response, name):
-        report = system_impact(self.manager, name, persist=True)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.post_impact(self.manager, name=name, payload=request.bounded_stream.read()))
 
-    # GET convenience (compute without persisting side-effect intent).
     def on_get_impact(self, request, response, name):
-        report = system_impact(self.manager, name, persist=True)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_impact(self.manager, name=name, **_q(request, ('name',))))

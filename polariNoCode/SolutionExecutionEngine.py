@@ -715,6 +715,17 @@ class SolutionExecutionEngine:
                 from polariNoCode.event_dispatcher import dispatch_trace_events
                 dispatch_trace_events(self.manager, trace, input_params)
             return trace
+        # Dustin 2026-12-10: a pure READ (only DirectInvocation / AnalysisCall / ReturnValue, every analysis declared
+        # read_only in code) runs without the single-writer lease, as the GET doors it replaces did. Taking the lease
+        # for reads made a page's parallel panel loads refuse each other, and the refused entries were left at the
+        # queue head where nothing restarts a solution entry - every later solution run on the node failed behind them.
+        from polariNoCode.analysis_calls import read_only_solution
+        if read_only_solution(self.manager, solution_data):
+            return self._execute_ungated(
+                solution_data, input_params, config=config,
+                target_runtime=target_runtime,
+                instance_fields=instance_fields,
+                _invocation_chain=_invocation_chain)
         solution_name = (solution_data.get('solutionName', 'untitled')
                          if isinstance(solution_data, dict)
                          else 'untitled')

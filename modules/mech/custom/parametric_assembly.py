@@ -13,6 +13,8 @@ so dof_solver could not see a screw-held point fix or its friction-held spin; an
 `compile()` / `save_copy()` stay for the Bench path; the design built here is still compile-shaped.
 """
 
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import math
 import hashlib
 import json
@@ -124,7 +126,7 @@ class ParametricAssembly:
 
     def save_copy(self, manager, design_id):
         """Publish the generator's immutable parts and features with the new Bench snapshot."""
-        from mech.bench_api import save_design
+        from mech.custom.bench_analyses import save_design
 
         catalog = Catalog(manager)
         self.register(catalog)
@@ -212,6 +214,7 @@ GENERATORS = {
 }
 
 
+@read_only
 def parametric_assembly(manager, generator="open-frame", parameters_json="", **parameters):
     """mech-parametric-assembly: run a named assembly generator (GENERATORS) from a small parameter set; it writes
     MechAssembly + MechPartInstance + MechJoint rows (a new assembly per parameter hash) and returns its summary.

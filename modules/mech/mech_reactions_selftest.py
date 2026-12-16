@@ -47,8 +47,8 @@ check("analysis 'mech-assembly-reactions' -> mech.custom.reactions:assembly_reac
 check("solution 'mech-run-assembly-reactions' is the one-call graph over the analysis",
       [s['name'] for s in seed.SEED_REACTIONS_SOLUTIONS] == ['mech-run-assembly-reactions']
       and 'mech-assembly-reactions' in seed.SEED_REACTIONS_SOLUTIONS[0]['definition'])
-check('mech_analysis_seed is untouched: still 9 analyses, none of them the reactions one',
-      len(SEED_MECH_ANALYSES) == 9 and 'mech-assembly-reactions' not in [a['name'] for a in SEED_MECH_ANALYSES])
+check('mech_analysis_seed is untouched: still 12 analyses (9 + the 3 mech-parametric-* door reads, 2026-12-09), none of them the reactions one',
+      len(SEED_MECH_ANALYSES) == 12 and 'mech-assembly-reactions' not in [a['name'] for a in SEED_MECH_ANALYSES])
 from mech.mech_motion_seed import mech_seed_pairs  # noqa: E402
 _names = [r['name'] for c, _cls, rows in mech_seed_pairs() if c == 'AnalysisDefinition' for r in rows]
 check('mech_seed_pairs carries mech-assembly-reactions exactly once', _names.count('mech-assembly-reactions') == 1)

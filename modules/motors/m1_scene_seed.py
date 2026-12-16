@@ -23,7 +23,7 @@ Interface markers ride the m1-4 splice: the markers layer reads
 interface_specs(design), so the SAME layer machinery shows M1's
 six joints — including the two designed NON-CONTACT gaps.
 
-@consumers motors.m1_views_seed (scene_json per view), motor_api via
+@consumers motors.m1_views_seed (scene_json per view), motors_read via
 clock_scene_payload, polariServer seed pass (seed_m1_scene)
 """
 

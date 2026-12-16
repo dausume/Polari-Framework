@@ -1,9 +1,10 @@
 """
 @module mechanical.mechanical_rows_selftest
 
-The replacement proof for the custom /api/mechanical/* doors: the app's two engines (custom/app_engine, seeded as
-AnalysisDefinition + SolutionDefinition rows) persist rows that equal, field for field, what each door answered for
-the same saved Bench designs. Until this passes the doors stay the page's source.
+The replacement proof for the retired /api/mechanical/* doors (removed 2026-12-09): the app's two engines
+(custom/app_engine, seeded as AnalysisDefinition + SolutionDefinition rows) persist rows that equal, field for field,
+what each door answered for the same saved Bench designs - the door answers now come from custom/app_client, which
+runs the very functions the doors ran (custom/app_rows).
 
   parity      rack (default ground) and rack with a named ground: designs/checks/steps/dof doors == the rows
   pieces      MechAppPiece rows == /pieces; MechAppEngine rows == /engines
@@ -22,14 +23,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import falcon
-from falcon.testing import TestClient
 
-from mech.bench_api import AssemblyBenchAPI
 from mech.custom.assembly_bench_selftest import rack
 
 from mechanical.custom import app_engine
-from mechanical.mechanical_api import BASE, MechanicalAppAPI
+from mechanical.custom.app_client import BASE, AppClient
 from mechanical.mechanical_seed import SEED_MECH_APP_ANALYSES, SEED_MECH_APP_SOLUTIONS, SEED_MECH_APP_PIECES
 
 
@@ -49,12 +47,8 @@ class Harness(unittest.TestCase):
                          POLARI_MECHANICAL_LIBRARY_DIR='', **self.STORE_ENV)
         env.start()
         self.addCleanup(env.stop)
-        app = falcon.App()
         self.mgr = SimpleNamespace(objectTables={})
-        server = SimpleNamespace(manager=self.mgr if self.STORE_ENV else None, falconServer=app)
-        AssemblyBenchAPI(server)
-        MechanicalAppAPI(server)
-        self.client = TestClient(app)
+        self.client = AppClient(self.mgr)
 
     def save(self, body, revision=0):
         out = self.client.simulate_put('/api/mech/assembly-bench/designs/' + body['id'],

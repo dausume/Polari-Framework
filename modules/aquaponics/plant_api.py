@@ -26,6 +26,9 @@ from aquaponics.custom.plant_analysis import (
 )
 
 
+from aquaponics.custom import plant_read as read
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
+
 class AquaponicsPlantAPI(treeObject):
     """Per-part plant analysis endpoints."""
 
@@ -43,35 +46,12 @@ class AquaponicsPlantAPI(treeObject):
                 '/api/aquaponics/plants/{name}/budget', self,
                 suffix='budget')
 
-    def _rows(self, class_name):
-        table = (self.manager.objectTables or {}).get(class_name, {})
-        return list(table.values()) if isinstance(table, dict) \
-            else list(table)
 
     def on_get_plants(self, request, response):
-        parts = self._rows('PlantPart')
-        out = []
-        for plant in self._rows('PlantDefinition'):
-            name = getattr(plant, 'name', '')
-            mine = [getattr(p, 'part', '') for p in parts
-                    if getattr(p, 'plant_name', '') == name]
-            out.append({
-                'name': name,
-                'displayName': getattr(plant, 'display_name', ''),
-                'species': getattr(plant, 'species', ''),
-                'lifeCycle': getattr(plant, 'life_cycle', ''),
-                'lifetimeDays': getattr(plant, 'lifetime_days', None),
-                'parts': mine})
-        response.media = {'ok': True, 'plants': out}
+        _answer(response, read.get_plants(self.manager, **_q(request, ())))
 
     def on_get_capture(self, request, response, name):
-        report = plant_lifetime_capture(self.manager, name)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_capture(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_budget(self, request, response, name):
-        report = plant_gas_nutrient_budget(self.manager, name)
-        if not report.get('ok'):
-            response.status = '404 Not Found'
-        response.media = report
+        _answer(response, read.get_budget(self.manager, name=name, **_q(request, ('name',))))

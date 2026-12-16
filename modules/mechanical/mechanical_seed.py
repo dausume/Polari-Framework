@@ -14,8 +14,8 @@ from mech.mech_analysis_seed import _solution
 
 from mechanical import mechanical_app_basis as rows
 
-#: the app's pieces, in the order a person assembles something (moved here from mechanical_api.PIECES, which now
-#: re-exports this tuple so the old door and the rows can never disagree)
+#: the app's pieces, in the order a person assembles something (moved here from mechanical_api.PIECES; that door was
+#: retired 2026-12-09 and custom/app_rows reads this tuple)
 PIECES = (
     ('parts', 'Parts library', '/parts', 'parts',
      'Standard and source-matched parts by category: fasteners, extrusions, rails, inserts; each with its features.'),

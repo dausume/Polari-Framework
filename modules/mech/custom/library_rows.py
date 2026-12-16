@@ -21,6 +21,8 @@ Downloads re-validate the whole package (and the pinned hash) at download time, 
   categories_view(manager) / implementations_view(manager)   the doors' payloads rebuilt from rows (the parity
                                                               selftest requires them equal to the doors' answers)
 """
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import base64
 import datetime
 import json
@@ -188,6 +190,7 @@ def refresh_library(manager, **_):
 
 # ---- downloads ---------------------------------------------------------------------------------------------------
 
+@read_only
 def library_definition(manager, category='', definition='', **_):
     """mech-library-definition: one pinned math definition as JSON text (whole package re-validated first)."""
     from mech.custom.mechanical_categories import definition_asset
@@ -204,6 +207,7 @@ def library_definition(manager, category='', definition='', **_):
         return {'ok': False, 'status': 503, 'error': 'Mechanical definition failed validation.'}
 
 
+@read_only
 def library_asset(manager, group='', implementation='', **_):
     """mech-library-asset: one pinned native CAD asset (FreeCAD or STEP), base64, hash re-checked at download."""
     from mech.custom.implementation_groups import _id, load_library
@@ -248,7 +252,7 @@ def categories_view(manager):
             cp.append(row)
         md = [dict(id=_g(d, 'name'), name=_g(d, 'label'), status=_g(d, 'status'), coverage=_g(d, 'coverage'),
                    limits=json.loads(_g(d, 'limits_json')), definition_ref=_g(d, 'name'),
-                   download_url='/api/mech/part-categories/' + cid + '/definitions/' + _g(d, 'name'))
+                   download_url='solution:mech-run-library-definition?category=' + cid + '&definition=' + _g(d, 'name'))
               for d in defs if _g(d, 'category_ref') == cid]
         out.append(dict(id=cid, title=_g(c, 'title'), priority=_g(c, 'priority'), description=_g(c, 'description'),
                         in_scope=json.loads(_g(c, 'in_scope_json')), excluded=json.loads(_g(c, 'excluded_json')),
@@ -271,6 +275,6 @@ def implementations_view(manager):
         body = json.loads(_g(g, 'body_json'))
         for node in body['implementations']:
             if 'asset' in node:
-                node['download_url'] = '/api/mech/implementations/' + body['id'] + '/assets/' + node['id']
+                node['download_url'] = 'solution:mech-run-library-asset?group=' + body['id'] + '&implementation=' + node['id']
         groups.append(body)
     return dict(ok=True, configured=bool(_g(src, 'configured')), groups=groups)

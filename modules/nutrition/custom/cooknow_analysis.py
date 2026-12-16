@@ -28,13 +28,14 @@ derived from rows:
 Everything is a PROPOSAL / reading; nothing is written by this module.
 
 @consumers
-  - nutrition.cooknow_api (GET /api/mealplanning/cooknow/{person},
-    POST …/step-done)
+  - solution mealplan-run-cooknow-sheet (the Cook now page; the cooknow_api door was retired 2026-12-09)
   - AnalysisDefinition rows `nutrition.custom.cooknow_analysis:<fn>`
     (the cooknow seeds; the "Step done" form solution)
   - nutrition.cooknow_selftest
 """
 
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import json
 import re
 from datetime import date, datetime, timedelta
@@ -197,6 +198,7 @@ def _dish_suggestion(strat, window_min, load_units):
             f'{timing.replace("-", " ")}'), 0.0
 
 
+@read_only
 def cook_sheet(manager, template, person, variation='', event=None):
     """The recipe at prep time for `person`: ordered steps as flat
     records, ingredients per step, safety lines, dish windows, totals,

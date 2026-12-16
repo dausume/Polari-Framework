@@ -44,7 +44,7 @@ the life implies, plus maintenance. A configuration that cannot
 complete one unit has an INFINITE cost per unit, and the report says
 so rather than printing a large number that invites comparison.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import math

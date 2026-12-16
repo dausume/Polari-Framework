@@ -24,40 +24,7 @@ from mech.custom.mechanical_categories_selftest import MechanicalCategoryTests
 from mech.custom.implementation_groups_selftest import ImplementationGroupTests
 
 
-class _Result:
-    def __init__(self, status, payload=None, content=b'', content_type='', headers=None):
-        self.status_code, self.json, self.content = status, payload, content
-        self.content_type, self.headers = content_type, headers or {}
-
-
-class LibraryClient:
-    """Test-only: answers the library suites' door calls by running the mech-library-* analyses against a stub object
-    tree, and the two listing doors from rows (refresh, then the rows rebuilt into the door's payload)."""
-
-    def __init__(self):
-        self.m = SimpleNamespace(objectTables={})
-
-    def _download(self, out, extra=None):
-        if not out['ok']:
-            return _Result(out['status'], {'ok': False, 'error': out['error']})
-        data = out['text'].encode('utf-8') if 'text' in out else base64.b64decode(out['data_base64'])
-        return _Result(200, None, data, out['content_type'],
-                       {'content-disposition': 'attachment; filename="%s"' % out['filename'], **(extra or {})})
-
-    def simulate_get(self, path, **_):
-        rest = path.strip('/').split('/')[2:]
-        if rest == ['part-categories']:
-            out = lib.refresh_library(self.m)['categories']
-            return _Result(200, lib.categories_view(self.m)) if out['ok'] else _Result(503, {'ok': False, 'error': out['error']})
-        if rest == ['implementations']:
-            out = lib.refresh_library(self.m)['implementations']
-            return _Result(200, lib.implementations_view(self.m)) if out['ok'] else _Result(503, {'ok': False, 'error': out['error']})
-        if rest[0] == 'part-categories' and rest[2] == 'definitions':
-            return self._download(lib.library_definition(self.m, category=rest[1], definition=rest[3]))
-        if rest[0] == 'implementations' and rest[2] == 'assets':
-            out = lib.library_asset(self.m, group=rest[1], implementation=rest[3])
-            return self._download(out, {'etag': '"%s"' % out.get('sha256', '')})
-        raise AssertionError('no analysis answers GET %s' % path)
+from mech.custom.library_rows_client import LibraryClient, _Result  # noqa: F401  (moved; kept importable)
 
 
 class CategoriesOnRows(MechanicalCategoryTests):

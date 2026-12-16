@@ -162,15 +162,6 @@
    "mech_network_basis",
    "mech_assembly_schematic_basis"
   ],
-  "api": [
-   "bench_api",
-   "category_api",
-   "implementation_api",
-   "parametric_api"
-  ],
-  "endpoints": [
-   "mech_endpoints"
-  ],
   "seed": [
    "mech_access_seed",
    "mech_analysis_seed",
@@ -703,7 +694,9 @@
    "custom/material_woods",
    "custom/material_plants",
    "custom/assembly_schematic",
-   "custom/mech_schematic_components"
+   "custom/mech_schematic_components",
+   "custom/library_rows_client",
+   "custom/bench_client"
   ]
  },
  "classes": [
@@ -770,9 +763,6 @@
   "MechPartFamily",
   "MechPartInstance",
   "MechPartVariant",
-  "MechanicalCategoriesAPI",
-  "ParametricPartsAPI",
-  "PartImplementationsAPI",
   "RenderAggregationPolicy",
   "RenderAssessment",
   "RenderBenchmark",
@@ -1137,7 +1127,6 @@
    ]
   ]
  ],
- "endpoints": "mech.mech_endpoints:construct_mech_endpoints",
  "seedPairs": "mech.mech_motion_seed:MECH_SEED_PAIRS",
  "pages": [
   "mech.mech_assembly_schematic_page:SEED_ASSEMBLY_SCHEMATIC_PAGE_DISPLAYS",

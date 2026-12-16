@@ -29,7 +29,6 @@ from nutrition.purchase_basis import SEED_BULK_STAPLES
 from nutrition.custom.shoptrip_analysis import (
     record_purchase_proposal, trip_checklist,
 )
-from nutrition.shoptrip_api import ShoptripAPI
 from nutrition.shoptrip_basis import (
     SEED_FOOD_AISLE_CATEGORIES, SEED_STORE_AISLE_ORDERS, SHOPTRIP_CLASSES,
     SHOPTRIP_SEED_PAIRS, FoodAisleCategory, StoreAisleOrder,
@@ -245,23 +244,22 @@ def main():
     check('after the put-away the checklist shows chicken bought too (2 of 4)',
           cl4['boughtCount'] == 2 and cl4['lines'][0]['bought'] and cl4['lines'][0]['lot'] == rp['lotName'])
 
-    # --- the API ------------------------------------------------------------
-    routes = []
-    fake = SimpleNamespace(falconServer=SimpleNamespace(
-        add_route=lambda path, res, suffix='': routes.append(path)))
-    api = ShoptripAPI(polServer=fake)
-    api.manager = mgr
-    check('ShoptripAPI registers the checklist + bought routes under /api/mealplanning/shoptrip',
-          routes == ['/api/mealplanning/shoptrip/checklist', '/api/mealplanning/shoptrip/bought'], str(routes))
-    resp = SimpleNamespace(media=None)
-    api.on_get_checklist(SimpleNamespace(params={'plan': 'demo-alex-week', 'location': STORE}), resp)
-    check('GET checklist answers the aisle-ordered checklist',
-          resp.media['ok'] and [l['food'] for l in resp.media['lines']] == order)
-    resp = SimpleNamespace(media=None)
+    # --- the no-code paths the page uses (the ShoptripAPI door was retired 2026-12-09) --------------
+    from nutrition.shoptrip_seed import SEED_SHOPTRIP_SOLUTIONS as _SO
+    from polariNoCode import graph_builder as _gb
+    read = json.loads(next(s for s in _SO if s['name'] == 'mealplan-run-shoptrip-checklist')['definition'])
+    tr = _gb.execute(read, manager=mgr, params={'plan': 'demo-alex-week', 'location': STORE})
+    got = (final_context_of(tr) or {}).get('result') or {}
+    check('the checklist read solution answers the aisle-ordered checklist',
+          got.get('ok') and [l['food'] for l in got['lines']] == order, str(getattr(tr, 'error_summary', '')))
     body = {'food': 'spinach-raw', 'location': STORE, 'price': 2.49, 'package_quantity': 1,
-            'package_unit': 'bunch', 'date': TRIP_DAY}
-    api.on_post_bought(SimpleNamespace(get_media=lambda: body), resp)
-    check('POST bought runs the seeded solution: the observation is new → written; the spinach '
+            'package_unit': 'bunch', 'date': TRIP_DAY, 'household': 'demo-household'}
+    proposal = record_purchase_proposal(mgr, **{k: v for k, v in body.items() if k != 'household'})
+    bought = json.loads(next(s for s in _SO if s['name'] == 'mealplan-shoptrip-bought')['definition'])
+    tr = _gb.execute(bought, manager=mgr, params=body)
+    resp = SimpleNamespace(media={**proposal, 'writeStatus': str(getattr(tr, 'status', '')),
+                                  'written': [dict(w) for w in (final_context_of(tr) or {}).get('_generated_events', []) or []]})
+    check('the bought solution (what the form runs): the observation is new → written; the spinach '
           'lot already exists → NOT proposed again (lotExists, said so); the response says both',
           resp.media['ok'] and resp.media['writeStatus'] == 'completed'
           and [(w['class'], w['created']) for w in resp.media['written']] == [('PriceObservation', True)]
@@ -288,11 +286,15 @@ def main():
                          == it['componentProps']['inputs']['className'] for it in embeds))
     panels = [it for it in items if it.get('type') != 'form'
               and it['componentProps']['componentName'] == 'api-structured-panel']
-    check('every api-structured-panel path is a route this API registers, and picks/hides so no '
-          'JSON expander is left',
-          panels and all(it['componentProps']['inputs']['path'].split('?')[0] in routes
-                         and (it['componentProps']['inputs']['pick'] or it['componentProps']['inputs']['hideKeys'])
-                         for it in panels))
+    # 2026-12-09: the page reads through no-code rows (a solution over the read analysis), not the door's route
+    from nutrition.mealplan_read_seed import panel_problems
+    from nutrition.shoptrip_seed import SEED_SHOPTRIP_ANALYSES as _AN, SEED_SHOPTRIP_SOLUTIONS as _SO
+    probs = panel_problems(panels, _SO, _AN)
+    check('every api-structured-panel reads a seeded solution over a seeded, resolvable analysis (no door), and '
+          'picks/hides so no JSON expander is left',
+          panels and not probs
+          and all(it['componentProps']['inputs']['pick'] or it['componentProps']['inputs']['hideKeys']
+                  for it in panels), str(probs))
     forms = [it for it in items if it.get('type') == 'form']
     check('the form links this feature\'s solution and carries the six purchase fields',
           len(forms) == 1 and forms[0]['item']['linkedSolutionName'] == SEED_SHOPTRIP_SOLUTIONS[0]['name']

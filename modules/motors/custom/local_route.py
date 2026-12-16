@@ -30,7 +30,7 @@ do not run it. The winding is therefore marked IMPORTED in every
 route rather than quietly counted as local, because a route that
 hides its one import is not a local route.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 from magnetics.custom.magnet_analysis import _named, _rows

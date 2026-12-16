@@ -50,11 +50,9 @@ class MechanicalCategoryTests(unittest.TestCase):
     def write_evidence(self):
         self.root.joinpath('evidence.json').write_text(json.dumps(self.evidence));self.definition['evidence']=self.pin('evidence.json')
     def client(self):
-        import falcon
-        from falcon import testing
-        from mech.category_api import MechanicalCategoriesAPI
-        app=falcon.App();MechanicalCategoriesAPI(polServer=SimpleNamespace(falconServer=app,manager=None))
-        return testing.TestClient(app)
+        # the door (category_api) was retired 2026-12-09: the rows + mech-library-* analyses answer its contract
+        from mech.custom.library_rows_client import LibraryClient
+        return LibraryClient()
 
     def test_static_seven_categories_and_exclusions_without_inventory(self):
         result=categories()
@@ -80,7 +78,7 @@ class MechanicalCategoryTests(unittest.TestCase):
         self.assertEqual(row['status'],'math-defined');self.assertEqual(row['definition_ref'],'spacer-definition')
         self.assertEqual(by_id['plates-panels']['parts'][0]['status'],'needs-definition')
         self.assertEqual(by_id['fasteners']['math_definitions'][0]['download_url'],
-                         '/api/mech/part-categories/fasteners/definitions/spacer-definition')
+                         'solution:mech-run-library-definition?category=fasteners&definition=spacer-definition')
         self.assertEqual(definition_asset(self.root,'fasteners','spacer-definition'),self.root/'definition.json')
 
     def test_excluded_or_other_category_binding_refused(self):
@@ -150,7 +148,7 @@ class MechanicalCategoryTests(unittest.TestCase):
         with patch.dict(os.environ,{'POLARI_MECHANICAL_LIBRARY_DIR':str(self.root)}):
             response=client.simulate_get('/api/mech/part-categories')
             self.assertEqual(response.status_code,200);self.assertTrue(response.json['configured'])
-            download=client.simulate_get('/api/mech/part-categories/fasteners/definitions/spacer-definition')
+            download=client.simulate_get('solution:mech-run-library-definition?category=fasteners&definition=spacer-definition')
             self.assertEqual(download.status_code,200);self.assertEqual(download.content,self.root.joinpath('definition.json').read_bytes())
             self.assertEqual(download.content_type,'application/json')
             self.assertEqual(download.headers['content-disposition'],'attachment; filename="spacer-definition.json"')

@@ -18,7 +18,7 @@ people can build", end goal = the dual-stator axial-flux machine).
   wall-clock progression; missed steps over hours ARE the quality
   metric. Measured runs are what earn made-and-measured.
 
-@consumers motors.custom.motor_designer, motors.motor_api, polariServer
+@consumers motors.custom.motor_designer, motors.custom.motors_read, polariServer
 """
 # sap-2c INDEX (design §7): the classes live one-per-file under objects/motor/;
 # this file re-exports them (imports keep working) and holds what they share.

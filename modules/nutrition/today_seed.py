@@ -5,8 +5,8 @@ N2 — the TODAY page (`mealplan/today?object=<person>`) as data:
 
   TableDefinitions   the day list (CalendarEvent), the work ledger
                      (WorkLedger), the durations (DurationObservation)
-  DisplayDefinition  headline reading over /api/mealplanning/today/
-                     {person} (next up + counts + the day's lines), the
+  DisplayDefinition  headline reading over solution:mealplan-run-today-
+                     person-day (next up + counts + the day's lines), the
                      mealplan-week calendar in its day-list view for the
                      person, the "Mark done" FORM, the ledger + durations
                      tables — every item a configured display, no JSON.
@@ -31,6 +31,7 @@ from polariApiServer.mealplan_pages_seed import (
 from polariApiServer.module_pages_seed import _page, _row
 from polariNoCode import graph_builder as gb
 from nutrition.calendar_seed import message_call, refresh_with_message
+from nutrition.mealplan_read_seed import path as _read, read_solution
 
 _MP = '/api/mealplanning'
 _PROV = 'n2-today'
@@ -105,7 +106,7 @@ SEED_TODAY_PAGE_DISPLAYS = [
             _row(0, [
                 _sapi('td-headline', 0, 12,
                       'Today — {object} (next up, done / planned, the day in order)',
-                      f'{_MP}/today/{{object}}', hide='ledger'),
+                      _read('mealplan-run-today-person-day', person='{object}'), hide='ledger,_analysis'),
             ]),
             _row(1, [
                 _ecal('td-day-cal', 0, 12, 'Your day — {object} (mealplan-week, day list)',
@@ -222,7 +223,11 @@ DONE_TO_LEDGER_SOLUTION = _solution(
     'When a CalendarEvent is marked done by ANY path: one WorkLedger row with the '
     'planned minutes (labelled prior), deduped by ledger-<event>.')
 
-SEED_TODAY_SOLUTIONS = [MARK_DONE_FORM_SOLUTION, DONE_TO_LEDGER_SOLUTION]
+SEED_TODAY_SOLUTIONS = [MARK_DONE_FORM_SOLUTION, DONE_TO_LEDGER_SOLUTION,
+                        # 2026-12-09: the page reads through this, not GET /api/mealplanning/today/<person>
+                        read_solution('mealplan-run-today-person-day', 'today-person-day',
+                                      {'person': 'PersonProfile.name', 'day': 'ISO date (default today)'},
+                                      'One person\'s day (the Today page headline).')]
 
 SEED_TODAY_TRIGGERS = [
     {'name': 'today-done-to-ledger',

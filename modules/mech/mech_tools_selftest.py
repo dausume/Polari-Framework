@@ -169,7 +169,7 @@ def main():
 
         # ---- the mechanical app's engine rows read the same lookup
         try:
-            from mechanical import mechanical_api
+            from mechanical.custom import app_rows as mechanical_api  # moved from mechanical.mechanical_api (cea-4)
         except Exception as exc:                                  # noqa: BLE001
             mechanical_api = None
             check('engine rows: the mechanical app is importable', False, repr(exc))

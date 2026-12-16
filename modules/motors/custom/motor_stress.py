@@ -41,7 +41,7 @@ FEM: the stress field comes from materialsScience.engines.fem_engine
 engine is absent, this REFUSES by name rather than reporting a
 comforting number.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import math

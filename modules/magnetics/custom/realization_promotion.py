@@ -77,7 +77,7 @@ Evidence tables are read at DATA level (manager.objectTables), the
 way bizops reads magnetics: this module must work when motors or
 bizops are gated off, and say so rather than failing to import.
 
-@consumers magnetics.magnet_api, magnetics.magnetics_selftest
+@consumers magnetics.custom.magnetics_read, magnetics.magnetics_selftest
 """
 
 import json

@@ -25,7 +25,7 @@ fails to resolve — a missing property is a hole in the data, not
 a pass. The output is an accountability report per engine, not a
 code comment.
 
-@consumers motors.motor_api (/api/motors/materials-audit),
+@consumers motors.custom.motors_read (/api/motors/materials-audit),
 selftest_m1
 """
 

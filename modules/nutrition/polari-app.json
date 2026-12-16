@@ -122,13 +122,9 @@
    "workflow_basis"
   ],
   "api": [
-   "cooknow_api",
    "food_api",
    "mealplanning_api",
-   "nutrition_api",
-   "shoptrip_api",
-   "today_api",
-   "weekreview_api"
+   "nutrition_api"
   ],
   "seed": [
    "calendar_seed",
@@ -140,7 +136,8 @@
    "person_seed",
    "shoptrip_seed",
    "today_seed",
-   "weekreview_seed"
+   "weekreview_seed",
+   "mealplan_read_seed"
   ],
   "selftests": [
    "acidity_selftest",
@@ -216,7 +213,6 @@
   "ActivityDefinition",
   "ActivityLog",
   "ConditionSteering",
-  "CookNowAPI",
   "DailyIntakeMetric",
   "DietaryNutrient",
   "EatingPatternDefinition",
@@ -245,17 +241,14 @@
   "PersonThreshold",
   "PlanBudget",
   "PriceObservation",
-  "ShoptripAPI",
   "SourceLocation",
   "StatedCondition",
   "StoreAisleOrder",
-  "TodayAPI",
   "ToleranceThreshold",
   "ToolAdvisorDismissal",
   "UnitWeightPrior",
   "UserAccountLink",
   "WasteRecord",
-  "WeekReviewAPI",
   "WeightObservation"
  ],
  "imports": [

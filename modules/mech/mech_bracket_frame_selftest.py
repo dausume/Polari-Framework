@@ -99,8 +99,8 @@ check('mech_seed_pairs carries the comparison exactly once; the catalogue classe
           and any(r['name'] == 'mech-frame-corner-comparison' for r in rows)) == 1
       and all(sum(1 for c, _k, _r in _all if c == k) == 1
               for k in ('DimensionSource', 'MechPartFamily', 'MechPartVariant', 'MechFeature')))
-check('mech_analysis_seed is untouched: still 9 analyses, not the comparison',
-      len(SEED_MECH_ANALYSES) == 9 and not any(a['name'] == 'mech-frame-corner-comparison' for a in SEED_MECH_ANALYSES))
+check('mech_analysis_seed is untouched: still 12 analyses (9 + the 3 mech-parametric-* door reads, 2026-12-09), not the comparison',
+      len(SEED_MECH_ANALYSES) == 12 and not any(a['name'] == 'mech-frame-corner-comparison' for a in SEED_MECH_ANALYSES))
 
 print('\n== the corner-bracket recipe (parametric_parts, a new design) ==')
 check('family_schemas: corner-bracket appended after shelf-bracket (8 earlier + 1 = 9), then the flat-printable '

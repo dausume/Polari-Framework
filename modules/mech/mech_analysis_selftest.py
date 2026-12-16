@@ -44,11 +44,13 @@ def _mgr():
 mgr = _mgr()
 
 print('== rows ==')
-check('9 analyses seeded, one callable each, all resolvable',
-      len(SEED_MECH_ANALYSES) == 9 and all(
+# 9 engine analyses + the 3 parametric ones that replaced the /api/mech/parametric/* door (2026-12-09)
+_PARAMETRIC = {'mech-parametric-families', 'mech-parametric-preview', 'mech-parametric-generate'}
+check('12 analyses seeded (9 engines + 3 parametric), one callable each, all resolvable',
+      len(SEED_MECH_ANALYSES) == 12 and _PARAMETRIC <= {a['name'] for a in SEED_MECH_ANALYSES} and all(
           __import__('polariNoCode.analysis_calls', fromlist=['resolve_callable']).resolve_callable(a['callable_ref'])
           for a in SEED_MECH_ANALYSES))
-check('9 solutions seeded, each DirectInvocation → AnalysisCall → ReturnValue', len(SEED_MECH_SOLUTIONS) == 9 and all(
+check('12 solutions seeded, each DirectInvocation → AnalysisCall → ReturnValue', len(SEED_MECH_SOLUTIONS) == 12 and all(
     [s['stateClass'] for s in __import__('json').loads(sol['definition'])['stateInstances']]
     == ['DirectInvocation', 'AnalysisCall', 'ReturnValue'] for sol in SEED_MECH_SOLUTIONS))
 

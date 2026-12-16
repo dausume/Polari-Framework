@@ -3,7 +3,7 @@
 
 The Assembly Bench's operations as AnalysisCall entry points (`fn(manager, **params) -> dict`), seeded in
 mech_bench_seed and run through the generic /executeSolutionStepped door. They replace the custom
-/api/mech/assembly-bench/* doors (bench_api), which stay until the Bench UI has moved over:
+/api/mech/assembly-bench/* doors (bench_api, retired 2026-12-09 - custom/bench_client keeps the suite's door-shaped calls):
 
   door (bench_api)                       analysis                 solution
   GET  /parts                            mech-bench-parts         mech-run-bench-parts
@@ -19,11 +19,23 @@ Every operation reads and writes the object tree (custom/bench_rows): designs ar
 generated catalog entries MechBenchGeneratedPart rows. Same payloads as the doors plus `ok`; a refusal is
 `{ok: False, error, status}` with the status the door would have answered (400 invalid, 404 unknown, 409 stale).
 """
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 from mech.custom import bench_rows
 from mech.custom.bench_catalog import Catalog, fixture_macro
 from mech.custom.bench_design import compile_design, process_plan
+from mech.custom import bench_store as store
 from mech.custom.bench_store import RevisionConflict
 from mech.custom.chassis.process import replay as _replay
+
+
+def save_design(catalog, design, revision, definitions=(), manager=None):
+    """Compile, plan and save through the store (honours POLARI_BENCH_STORE) - moved from the retired bench_api door
+    (2026-12-09); parametric_assembly.save_copy publishes generated copies with it."""
+    rows = compile_design(catalog, design)
+    process = process_plan(rows)
+    rev = store.save(design, rows, revision, definitions, manager=manager)
+    return {"revision": rev, "objects": rows, "process": process}
 
 
 def _refuse(exc, status=400):
@@ -38,11 +50,13 @@ def _catalog(manager, extra=()):
     return catalog
 
 
+@read_only
 def bench_parts(manager, **_):
     catalog = _catalog(manager)
     return {'ok': True, 'parts': [catalog.summary(k) for k in catalog.parts]}
 
 
+@read_only
 def bench_inspect(manager, part='', fixtures=None, **_):
     try:
         drafts = fixtures or []
@@ -54,6 +68,7 @@ def bench_inspect(manager, part='', fixtures=None, **_):
         return _refuse(exc)
 
 
+@read_only
 def bench_cad(manager, part='', **_):
     try:
         return {'ok': True, 'filename': part + '.FCMacro', 'content_type': 'text/plain', 'text': fixture_macro(part)}
@@ -61,6 +76,7 @@ def bench_cad(manager, part='', **_):
         return _refuse(exc)
 
 
+@read_only
 def bench_fixture(manager, params=None, **_):
     try:
         if not isinstance(params, dict):
@@ -84,6 +100,7 @@ def _named(manager, design, design_name):
     return saved['design'], saved['objects']
 
 
+@read_only
 def bench_compile(manager, design=None, objects=None, design_name='', **_):
     """Compile a design, or - given the `objects` a saved design compiled to - plan those exactly as stored (what
     the door's GET /designs/{key} returned beside the snapshot). cpc-2: `design_name` plans a saved design as stored."""
@@ -98,6 +115,7 @@ def bench_compile(manager, design=None, objects=None, design_name='', **_):
         return _refuse(exc)
 
 
+@read_only
 def bench_replay(manager, design=None, design_name='', **_):
     """cpc-2: `design_name` replays a saved design (its stored body)."""
     try:

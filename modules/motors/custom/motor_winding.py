@@ -31,7 +31,7 @@ driven, this report says WHICH published number it invalidates, by
 name. A design whose torque curve assumes unreachable current has
 not been discovered to be wrong by anyone reading the torque curve.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import json

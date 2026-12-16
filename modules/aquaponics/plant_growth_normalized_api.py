@@ -66,11 +66,9 @@ from aquaponics.plant_stress_basis import (
 )
 
 
-def _not_found_or_bad(result):
-    error = str(result.get('error', ''))
-    return '404 Not Found' if error.startswith('no ') \
-        else '400 Bad Request'
-
+from aquaponics.custom import plant_growth_normalized_read as read
+from aquaponics.custom.plant_growth_normalized_read import _not_found_or_bad  # noqa: F401  (moved; importers keep the old path)
+from aquaponics.custom.read_shim import door_query as _q, door_answer as _answer
 
 class AquaponicsPlantGrowthNormalizedAPI(treeObject):
     """Plant-growth-sim phase 1 endpoints."""
@@ -109,142 +107,22 @@ class AquaponicsPlantGrowthNormalizedAPI(treeObject):
                 suffix='sweep')
 
     def on_get_free_soil(self, request, response, name):
-        result = free_soil_constants(self.manager, name)
-        if not result.get('ok'):
-            response.status = _not_found_or_bad(result)
-        response.media = result
+        _answer(response, read.get_free_soil(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_constrained(self, request, response, name, plant_name):
-        result = constrained_limits(self.manager, name, plant_name)
-        if not result.get('ok'):
-            response.status = _not_found_or_bad(result)
-        response.media = result
+        _answer(response, read.get_constrained(self.manager, name=name, plant_name=plant_name, **_q(request, ('name', 'plant_name'))))
 
     def on_get_planting(self, request, response, name):
-        overall = overall_normalized_growth(self.manager, name)
-        if not overall.get('ok'):
-            response.status = _not_found_or_bad(overall)
-            response.media = overall
-            return
-        root = current_root_profile(self.manager, name)
-        canopy = current_canopy_profile(self.manager, name)
-        response.media = {
-            'ok': True, 'planting': name,
-            'overall': overall,
-            'rootProfile': root,
-            'canopyProfile': canopy,
-        }
+        _answer(response, read.get_planting(self.manager, name=name, **_q(request, ('name',))))
 
     def on_post_advance(self, request, response, name):
-        try:
-            body = json.load(request.bounded_stream) \
-                if request.content_length else {}
-        except Exception as e:
-            response.status = '400 Bad Request'
-            response.media = {'ok': False,
-                              'error': f'bad JSON payload: {e}'}
-            return
-        if 'dtDays' not in body:
-            response.status = '400 Bad Request'
-            response.media = {'ok': False, 'error': "'dtDays' is required"}
-            return
-        # Omitted waterSupplyFactor/soilSupplyFactor (the default) lets
-        # advance_growth auto-compute PER-PART stress factors from the
-        # planting's bound PotSystemDefinition (phase 7) — passing
-        # either explicitly overrides that with the old manual,
-        # uniform-across-parts behavior.
-        water_factor = body.get('waterSupplyFactor')
-        soil_factor = body.get('soilSupplyFactor')
-        result = advance_growth(
-            self.manager, name, dt_days=float(body['dtDays']),
-            water_supply_factor=(
-                float(water_factor) if water_factor is not None else None),
-            soil_supply_factor=(
-                float(soil_factor) if soil_factor is not None else None))
-        if not result.get('ok'):
-            response.status = _not_found_or_bad(result)
-        response.media = result
+        _answer(response, read.post_advance(self.manager, name=name, payload=request.bounded_stream.read()))
 
     def on_get_skeleton(self, request, response, name):
-        params = request.params or {}
-        max_generations = int(
-            params.get('maxGenerations', DEFAULT_MAX_GENERATIONS)
-            or DEFAULT_MAX_GENERATIONS)
-        max_bones = int(
-            params.get('maxBones', DEFAULT_MAX_BONES) or DEFAULT_MAX_BONES)
-        result = generate_skeleton(
-            self.manager, name, max_generations=max_generations,
-            max_bones=max_bones)
-        if not result.get('ok'):
-            response.status = _not_found_or_bad(result)
-        response.media = result
+        _answer(response, read.get_skeleton(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_stress(self, request, response, name):
-        planting = _named(self.manager, 'PotPlanting', name)
-        if planting is None:
-            response.status = '404 Not Found'
-            response.media = {'ok': False,
-                              'error': f"no PotPlanting named '{name}'"}
-            return
-        if not getattr(planting, 'system_name', ''):
-            response.media = {
-                'ok': True, 'planting': name, 'mode': 'no-linkage',
-                'parts': {},
-                'note': 'PotPlanting.system_name is empty — no '
-                        'PotSystemDefinition bound, so no atmosphere/'
-                        'water/soil rows to evaluate stress curves '
-                        'against (advance_growth uses factor 1.0 for '
-                        'every part in this case).'}
-            return
-        system = _named(self.manager, 'PotSystemDefinition',
-                        planting.system_name)
-        if system is None:
-            response.status = '404 Not Found'
-            response.media = {
-                'ok': False,
-                'error': f"PotPlanting '{name}' names system "
-                         f"'{planting.system_name}' but no "
-                         'PotSystemDefinition with that name exists'}
-            return
-        limits = constrained_limits(self.manager, planting.pot_name,
-                                    planting.plant_name)
-        if not limits.get('ok'):
-            response.status = _not_found_or_bad(limits)
-            response.media = limits
-            return
-        parts_report = {}
-        for part_name in limits['partCeilings']:
-            by_type = part_stress_factors(
-                self.manager, planting.plant_name, part_name,
-                system.atmosphere_name, system.water_name,
-                system.soil_name)
-            factor, limiting_type, ok_factors = combined_stress_factor(
-                by_type)
-            parts_report[part_name] = {
-                'combinedFactor': round(factor, 4),
-                'limitingStressType': limiting_type,
-                'byStressType': by_type,
-            }
-        response.media = {
-            'ok': True, 'planting': name, 'system': planting.system_name,
-            'mode': 'stress-equations', 'parts': parts_report,
-            'note': "combinedFactor is Liebig's-Law-of-the-Minimum "
-                    'across whatever stress-type curves exist for that '
-                    'part — see byStressType for the full per-type '
-                    'breakdown this diagnostic is for.',
-        }
+        _answer(response, read.get_stress(self.manager, name=name, **_q(request, ('name',))))
 
     def on_get_sweep(self, request, response, name):
-        curve = _named(self.manager, 'StressResponseCurve', name)
-        if curve is None:
-            response.status = '404 Not Found'
-            response.media = {
-                'ok': False,
-                'error': f"no StressResponseCurve named '{name}'"}
-            return
-        params = request.params or {}
-        steps = int(params.get('steps', 20) or 20)
-        result = sweep_curve(curve, sample_count=steps)
-        if not result.get('ok'):
-            response.status = '400 Bad Request'
-        response.media = result
+        _answer(response, read.get_sweep(self.manager, name=name, **_q(request, ('name',))))

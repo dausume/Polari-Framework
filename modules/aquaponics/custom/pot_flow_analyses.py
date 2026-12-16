@@ -5,6 +5,8 @@ with `ok`; a refusal is `{ok: False, error}` with the model's own words - never 
 
 Rows come back flat (one dict per table row) so a configured class-rows-table shows them without a page component.
 """
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import json
 from pathlib import Path
 
@@ -43,6 +45,7 @@ def _candidate_row(rank, ranked):
             'water_residual_l': r.get('water_residual_l')}
 
 
+@read_only
 def pot_flow_compare(manager, scenario='', rank='', objective='', **_):
     """Rank a saved PotFlowScenario's candidates (tower_flow.compare). `ranked` = one row per candidate, best first;
     `tiers` = the per-tier result of candidate `rank` (1 = best; default 1)."""
@@ -65,6 +68,7 @@ def pot_flow_compare(manager, scenario='', rank='', objective='', **_):
         return _refuse(exc)
 
 
+@read_only
 def pot_flow_soil_pulse(manager, variant='', spec=None, **_):
     """Soil wetting after one dose (soil_pulse.simulate) for a bottom-feed or through-soil variant. `spec` overrides the
     study's illustrative starting inputs; a bottom-feed channel's own soil values come from its geometry, as at the door."""
@@ -95,6 +99,7 @@ def _hardware(manager, variant, knobs):
     return build(manager, named(manager, 'PotFlowVariant', variant), _json(knobs, None))
 
 
+@read_only
 def pot_flow_cad(manager, variant='', knobs=None, **_):
     """The variant (with a candidate's knobs) as a FreeCAD macro file `{filename, content_type, text}`."""
     try:
@@ -106,6 +111,7 @@ def pot_flow_cad(manager, variant='', knobs=None, **_):
         return _refuse(exc)
 
 
+@read_only
 def pot_flow_assembly(manager, variant='', knobs=None, **_):
     """The variant's compiled assembly (geometry + mechanical rows) as a JSON file."""
     try:
@@ -129,6 +135,7 @@ def pot_flow_to_bench(manager, variant='', knobs=None, key='', **_):
         return _refuse(exc)
 
 
+@read_only
 def variants_with_family(manager, **_):
     """PotFlowVariant rows with their hydraulic model (which wetting study applies)."""
     return {'ok': True, 'variants': [

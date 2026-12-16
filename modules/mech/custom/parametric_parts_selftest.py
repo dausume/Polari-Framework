@@ -117,39 +117,33 @@ class CompactPartsTests(unittest.TestCase):
         for r in cases:
             with self.subTest(recipe=r),self.assertRaises(ValueError):normalize(r)
 
-    def test_manifest_admits_real_routes(self):
+    def test_parametric_analyses_seeded_and_answer(self):
+        # the /api/mech/parametric/* door was retired 2026-12-09: its operations are seeded analyses + solutions
         import importlib
-        from pathlib import Path
-        import falcon
-        from falcon import testing
-        manifest=json.loads((Path(__file__).parents[1]/'polari-app.json').read_text())
-        module,method=manifest['endpoints'].split(':')
-        app=falcon.App()
-        getattr(importlib.import_module(module),method)(SimpleNamespace(manager=None,falconServer=app))
-        client=testing.TestClient(app)
-        families=client.simulate_get('/api/mech/parametric/families')
-        self.assertEqual(families.status_code,200)
-        self.assertEqual({f['id'] for f in families.json['families']},
+        from mech.mech_analysis_seed import SEED_MECH_ANALYSES, SEED_MECH_SOLUTIONS
+        from mech.custom import analyses
+        seeded={a['name']:a for a in SEED_MECH_ANALYSES}
+        for name in ('mech-parametric-families','mech-parametric-preview','mech-parametric-generate'):
+            mod,fn=seeded[name]['callable_ref'].split(':')
+            self.assertTrue(callable(getattr(importlib.import_module(mod),fn)),name)
+            self.assertIn(name.replace('mech-','mech-run-'),{s['name'] for s in SEED_MECH_SOLUTIONS})
+        families=analyses.parametric_families()
+        self.assertTrue(families['ok'])
+        self.assertEqual({f['id'] for f in families['families']},
                          {'annular-spacer','drilled-plate','solid-round-rod','rectangular-tube','voron-deck-panel','voron-mgn7-rail',
                           # pfp-1b: 6 earlier families + panel + shelf-bracket = 8; bracket corner: + corner-bracket = 9;
                           # flat-printable slot: + tslot-nut-sloped = 10
                           'panel','shelf-bracket','corner-bracket','tslot-nut-sloped'})
-        result=client.simulate_post('/api/mech/parametric/preview',json={'recipe':self.spacer,'resolution':8})
-        self.assertEqual(result.status_code,200)
-        self.assertTrue(result.json['ok'])
+        result=analyses.parametric_preview(recipe=self.spacer,resolution=8)
+        self.assertTrue(result['ok'])
 
-    def test_api_routes_and_bad_payloads(self):
-        from mech.parametric_api import ParametricPartsAPI
-        # Test handlers without registering a tree object or mutating a manager.
-        api=object.__new__(ParametricPartsAPI)
-        for body in [b'null',b'[]',b'{',b'{}',b'x'*65537]:
-            response=SimpleNamespace()
-            api.on_post_preview(SimpleNamespace(bounded_stream=io.BytesIO(body)),response)
-            self.assertEqual(response.status,'400 Bad Request')
-        response=SimpleNamespace()
-        body=json.dumps(dict(recipe=self.spacer,resolution=8)).encode()
-        api.on_post_preview(SimpleNamespace(bounded_stream=io.BytesIO(body)),response)
-        self.assertTrue(response.media['ok'])
-
+    def test_preview_refuses_bad_payloads(self):
+        # the door's 400s, kept by the analysis: not an object, broken JSON text, empty, over 64 KiB
+        from mech.custom import analyses
+        for recipe in [None,[],'{',{},'x'*65537]:
+            with self.subTest(recipe=str(recipe)[:20]):
+                out=analyses.parametric_preview(recipe=recipe)
+                self.assertFalse(out['ok']);self.assertEqual(out['status'],400)
+        self.assertTrue(analyses.parametric_preview(recipe=json.dumps(self.spacer),resolution=8)['ok'])
 
 if __name__=='__main__':unittest.main()

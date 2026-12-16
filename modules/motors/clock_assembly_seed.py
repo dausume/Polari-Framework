@@ -31,7 +31,7 @@ one lost second, and the proof reports the loss rather than
 averaging it away. Ratios come from solve_train, steps from the
 simulation — nothing in the chain is assumed.
 
-@consumers motors.motor_api (/api/motors/clock-assembly,
+@consumers motors.custom.motors_read (/api/motors/clock-assembly,
 /api/motors/timekeeping-proof), motors.clock_views_basis (section),
 motors.motors_selftest, polariServer seed pass (upsert)
 """

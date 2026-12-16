@@ -47,7 +47,7 @@ catalog material by whether it clears BOTH checks, and it is
 allowed to conclude BUY IT — which is exactly what real clocks do
 with pinions.
 
-@consumers motors.motor_api, motors.motors_selftest
+@consumers motors.custom.motors_read, motors.motors_selftest
 """
 
 import math

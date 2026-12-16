@@ -31,7 +31,7 @@ margin. Two facts make it different from M1's:
    cogs — the m2-1 model predicts zero cogging by construction
    and this payload refuses to borrow any.
 
-@consumers motors.motor_api (/api/motors/m2-lift-proof),
+@consumers motors.custom.motors_read (/api/motors/m2-lift-proof),
 motors.m2_views_seed (sections), polariServer seed pass (seed_m2_hoist)
 """
 # sap-2c INDEX (design §7): the classes live one-per-file under objects/m2_lift/;

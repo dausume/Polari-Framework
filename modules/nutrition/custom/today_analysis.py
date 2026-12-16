@@ -30,11 +30,13 @@ Every number is a labelled prior or derived from rows; every result
 is renderable by api-structured-panel (scalars + lists of flat
 records; None instead of {}).
 
-@consumers nutrition.today_api, nutrition.today_seed (AnalysisDefinition
+@consumers solution mealplan-run-today-person-day, nutrition.today_seed (AnalysisDefinition
   'today-mark-done'), the no-code solutions 'today-mark-done-form' /
   'today-done-to-ledger'
 """
 
+# a pure read: runs without the single-writer lease (Dustin 2026-12-10, polariNoCode.analysis_calls)
+from polariNoCode.analysis_calls import read_only
 import json
 from datetime import date, datetime, timedelta
 
@@ -173,6 +175,7 @@ def _line(manager, person, ev, now):
             'isPast': bool(e and now and e < now)}
 
 
+@read_only
 def person_day(manager, person, day=None, now=None):
     """The person's day, in time order, as flat records."""
     the_day = _day_of(day) or date.today()

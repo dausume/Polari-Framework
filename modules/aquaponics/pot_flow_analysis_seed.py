@@ -54,8 +54,11 @@ SEED_POT_FLOW_SOLUTIONS = [_solution(n, p, d) for n, _, p, d in _ANALYSES]
 def _pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
+    from aquaponics.aquaponics_read_seed import read_pairs
     return [('AnalysisDefinition', AnalysisDefinition, SEED_POT_FLOW_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_POT_FLOW_SOLUTIONS)]
+            ('SolutionDefinition', SolutionDefinition, SEED_POT_FLOW_SOLUTIONS),
+            # backend-first (2026-12-10): every /api/aquaponics door route as a row (aquaponics_read_seed)
+            *read_pairs()]
 
 
 class _LazySeedPairs(list):

@@ -18,7 +18,7 @@ rung, named not promised.
   knobs + suggestions, never auto-acting; simulation-only until
   hardware tiers say otherwise.
 
-@consumers motors.motor_api, polariServer
+@consumers motors.custom.motors_read, polariServer
 """
 # sap-2c INDEX (design §7): the classes live one-per-file under objects/motor_drive/;
 # this file re-exports them (imports keep working) and holds what they share.

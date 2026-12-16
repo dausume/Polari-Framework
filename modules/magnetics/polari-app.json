@@ -65,14 +65,12 @@
    "magnet_block_basis",
    "magnet_circuit_basis"
   ],
-  "api": [
-   "magnet_api"
-  ],
   "seed": [
    "magnet_seed",
    "magnetic_netlist_seed",
    "magnet_core_seed",
-   "magnetic_class_seed"
+   "magnetic_class_seed",
+   "magnetics_read_seed"
   ],
   "selftests": [
    "field_views_selftest",
@@ -80,7 +78,8 @@
    "magnetic_circuits_selftest",
    "magnetics_selftest",
    "material_core_selftest",
-   "magnetic_class_selftest"
+   "magnetic_class_selftest",
+   "magnetics_read_selftest"
   ],
   "custom": [
    "custom/field_views",
@@ -88,7 +87,8 @@
    "custom/magnet_layout",
    "custom/realization_promotion",
    "custom/material_core",
-   "custom/magnetic_composite"
+   "custom/magnetic_composite",
+   "custom/magnetics_read"
   ]
  },
  "classes": [
@@ -106,7 +106,6 @@
   "MagneticElementDefinition",
   "MagneticMaterialOption",
   "MagneticPowderDefinition",
-  "MagneticsAPI",
   "MaterialMagneticProfile",
   "MaterialUseRole",
   "MotorPartSlot"
@@ -174,7 +173,6 @@
    ]
   ]
  ],
- "endpoints": "polariApiServer.module_endpoints:construct_magnetics_endpoints",
  "seedPairs": "magnetics.magnet_core_seed:MAGNETICS_SEED_PAIRS",
  "pages": [],
  "derivedSeeds": false,
@@ -185,7 +183,8 @@
   "magnetic_circuits_selftest",
   "magnetics_selftest",
   "material_core_selftest",
-  "magnetic_class_selftest"
+  "magnetic_class_selftest",
+  "magnetics_read_selftest"
  ],
  "security": {
   "profile": "web-app",
