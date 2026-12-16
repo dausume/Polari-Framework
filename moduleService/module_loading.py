@@ -68,6 +68,8 @@ FEATURE_MODULES = frozenset({
     'maker_projects',
     # maker_kits (arc kit, 2026-12-12): the parts to make an assembly, organised in a printed Gridfinity box
     'maker_kits',
+    # tolerancing (arc gdt, 2026-12-15): Polari GD&T - metric sizes, fits, datums, feature control frames, stacks
+    'tolerancing',
     # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails
     'mech_belts',
     'mech_rails',
