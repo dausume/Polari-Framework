@@ -224,7 +224,7 @@ def test_admission_worker():
     ]
     registry.register_classes(def_classes)
 
-    def ensure(only_classes=None):
+    def ensure(only_classes=None, admitted_module=None):   # admitted_module: live admission (b585b471)
         calls.append(('ensure', frozenset(only_classes or ())))
         if only_classes and 'ScoreTerm' in only_classes:
             raise RuntimeError('scoring seed exploded')

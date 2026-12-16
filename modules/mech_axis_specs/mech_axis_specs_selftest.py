@@ -498,5 +498,20 @@ check('ten analyses with run solutions and a page',
       and len(S.SEED_MAS_SOLUTIONS) == 10
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
+print('== review 2026-12-15: a stored option is derived-ok only when nothing it rests on is unknown ==')
+from mech_axis_specs.custom.drive_size import option_status  # noqa: E402
+from mech_axis_specs.custom import lock_check as _lk  # noqa: E402
+_o = dict(meets_duty=True, members_status=None, motor_is_model=False, unknowns=[])
+check('all known -> derived-ok', option_status(_o) == 'derived-ok')
+check('screw whirl not derivable -> unknown', option_status(dict(_o, unknowns=['screw whirl speed'])) == 'unknown')
+check('scissor structure unknown -> unknown', option_status(dict(_o, unknowns=['scissor pins / arms'])) == 'unknown')
+check('untested member -> unknown; failing member or duty missed -> fails',
+      option_status(dict(_o, members_status='unknown')) == 'unknown'
+      and option_status(dict(_o, members_status='fails')) == 'fails' and option_status(dict(_o, meets_duty=False)) == 'fails')
+_gl = []
+_d = types.SimpleNamespace(hold_load_N=500.0, spec_ref='no-such-spec')
+check('hold_load_N stated with no spec: the falling-load catch is unknown, not left out',
+      _lk.hold_load(types.SimpleNamespace(objectTables={}), _d, _gl)[1] == _lk.FALL_UNKNOWN)
+
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

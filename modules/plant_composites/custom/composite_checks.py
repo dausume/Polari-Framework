@@ -303,6 +303,10 @@ def coupon_plan(manager=None, board_x_mm=None, board_y_mm=None, thickness_mm=Non
     long; EN 319 and EN 317 squares 50 x 50 mm. Specimen COUNTS per EN 326-1 are not read, so none are required here:
     the plan reports what fits. Kerf and edge trim are not included unless kerf_mm is given."""
     bx, by, t, k = _num(board_x_mm, 200.0), _num(board_y_mm, 200.0), _num(thickness_mm, 6.0), _num(kerf_mm, 0.0)
+    # a blank size is the research report's example board, said so; a fit on a board nobody described is not a pass
+    # (review 2026-12-15)
+    assumed = [n for n, v in (('board_x_mm', board_x_mm), ('board_y_mm', board_y_mm), ('thickness_mm', thickness_mm))
+               if _num(v, None) is None]
     if min(bx, by, t) <= 0 or k < 0:
         return dict(verdict='unknown', why='board size and thickness must be positive')
     span = 20.0 * t
@@ -318,9 +322,12 @@ def coupon_plan(manager=None, board_x_mm=None, board_y_mm=None, thickness_mm=Non
     return dict(board=dict(x_mm=bx, y_mm=by, thickness_mm=t, kerf_mm=k),
                 en310=dict(strip_width_mm=w, span_mm=span, strip_length_mm=strip_l,
                            fit_along_x_per_row=per_row_x, fit_along_y_per_row=per_row_y,
-                           verdict='passes' if per_row_x or per_row_y else 'fails',
+                           verdict='unknown' if assumed else ('passes' if per_row_x or per_row_y else 'fails'),
                            why='strip %.0f mm long' % strip_l + ('' if per_row_x or per_row_y else
-                                                                  ' does not fit the board')),
+                                                                  ' does not fit the board') +
+                               ('; board not stated: shown for the assumed 200 x 200 x 6 mm example board (%s)'
+                                % ', '.join(assumed) if assumed else '')),
+                assumed_defaults=assumed,
                 squares_50mm=dict(fit_after_one_strip_row=squares, uses='EN 319 internal bond, EN 317 swelling '
                                   '(24 h); density EN 323 / moisture EN 322 specimen sizes not read'),
                 not_set='specimen counts (EN 326-1 sampling) not read; ISO 16985 RH-change specimens not sized',

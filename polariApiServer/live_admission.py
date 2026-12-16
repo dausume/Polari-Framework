@@ -152,6 +152,17 @@ def _table_classes(polServer, module):
                         and top_module(value) == module
                         and value not in found):
                     found.append(value)
+    # review 2026-12-15: a row class registered only by auto-registration (decorated in <module>/objects/, named in no
+    # import block - maker_kits' KitHandler / KitGripOption) is the module's table class too; the boot finds it through
+    # auto_classes, so a late admission must as well, or its seed pairs land on no table
+    try:
+        from polariApiServer.auto_registration import auto_classes
+        held = list(getattr(polServer, 'allDefClassList', None) or []) + found
+        for cls in auto_classes(held)[0]:
+            if top_module(cls) == module and cls not in found:
+                found.append(cls)
+    except Exception as exc:                                 # noqa: BLE001 - the import-block classes still stand
+        print(f'[LiveAdmission] auto-registered classes of {module} not read: {exc}', flush=True)
     return found
 
 

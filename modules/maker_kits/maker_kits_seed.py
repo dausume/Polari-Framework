@@ -25,7 +25,7 @@ _A = [
         'container_params_json': 'generator parameters for a new kit box, JSON',
         'destination': 'maker | assembly-microfactory', 'parent_kit': 'the kit this is a sub-assembly of (optional)',
         'capability': 'the printer that prints the box and bins, e.g. voron-0.2-fdm',
-        'profile': 'whose access profile prices and feasibility use (default dustin)',
+        'profile': 'whose access profile prices and feasibility use (blank: none, no one\'s access is assumed)',
         'currency': 'price currency (blank = every currency held; never converted)',
         'write': 'yes (default) writes MakerKit + MakerKitLine rows; no = preview'},
      'Derive the maker kit for one assembly: its lines from the bill of materials, each part\'s size, a printed '

@@ -257,6 +257,8 @@ def _solution(analysis_name, params, description):
 SEED_MSD_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 
+# the analysis / solution rows are code-owned: their callable, params and graph converge on a node that already holds
+# them (`_converge`, as the motors seeds), so a changed check reaches every node (review 2026-12-15)
 def _pairs():
     from material_standards.material_standards_basis import (MaterialUseContext, MaterialUseRequirement,
                                                              MaterialUseStandard, MaterialUseStandardEdition)
@@ -266,8 +268,10 @@ def _pairs():
             ('MaterialUseStandardEdition', MaterialUseStandardEdition, SEED_MSD_EDITIONS),
             ('MaterialUseContext', MaterialUseContext, SEED_MSD_CONTEXTS),
             ('MaterialUseRequirement', MaterialUseRequirement, SEED_MSD_REQUIREMENTS),
-            ('AnalysisDefinition', AnalysisDefinition, SEED_MSD_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_MSD_SOLUTIONS)]
+            ('AnalysisDefinition', AnalysisDefinition,
+             [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_MSD_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition,
+             [dict(r, _converge=('definition', 'contract_json')) for r in SEED_MSD_SOLUTIONS])]
 
 
 MATERIAL_STANDARDS_SEED_PAIRS = _pairs()

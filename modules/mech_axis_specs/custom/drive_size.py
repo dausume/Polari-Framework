@@ -138,6 +138,7 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
         if _num(suited.get(k_)) is not None and cmp_(suited[k_]):
             return [], gaps, 'lift %g mm is outside this route\'s geometric %s %g mm' % (hmm, k_, suited[k_])
     rps_cap, whirl = None, None
+    unknowns = []          # inputs every option of this route rests on that could not be derived (review 2026-12-15)
     scr = tx.get('actuator', {}) if tx.get('kind') == 'scissor' else tx
     if scr.get('kind') == 'screw':
         dr = _num(scr.get('root_d_mm'))
@@ -155,6 +156,7 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
                 whirl, dr, lfree * 1000, scr.get('end_fixity', 'fixed-pinned')))
         else:
             gaps.append('screw whirling speed not derivable (root_d_mm or material data missing): unknown')
+            unknowns.append('screw whirl speed')
     judged = [k_ for k_ in ('mass_kg_max', 'strokes_per_hour_max') if _num(suited.get(k_)) is not None]
     own_limiter = bool(drv.get('limiter_always_on'))
     if own_limiter and not holds:
@@ -162,7 +164,8 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
                     'mas-limiter-check for the unit mass')
     if tx.get('kind') == 'scissor':
         return _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, lower_ratio, holds,
-                             m_lo, m_hi, h, vmax_spec, a, s_in, spm, budget, rps_cap, judged, suited, gaps)
+                             m_lo, m_hi, h, vmax_spec, a, s_in, spm, budget, rps_cap, judged, suited, gaps,
+                             route_unknowns=unknowns)
     r = (_num(tx.get('pitch_radius_mm')) / 1000.0) if tx.get('kind') == 'pulley' else \
         eq('eq-mech-screw-effective-radius', manager, L=_num(tx.get('lead_mm')) / 1000.0)
     M_ = _num(tx.get('mechanical_advantage'), 1.0)
@@ -217,7 +220,7 @@ def size(manager, spec, route, motors, max_ganged=4, units=(1, 2, 4), sf=2.0):
                                 motor_torque_needed_Nm=round(max(t_up, t_dn) / (n * GANG_DERATE), 5),
                                 rotor_rps=round(v * G_ * M_ / (2 * math.pi * r), 2), limiter=lim,
                                 holding_torque_nm=_num(_g(mot, 'holding_torque_nm')), duty_budget_s=budget,
-                                members=members, members_status=mstat,
+                                members=members, members_status=mstat, unknowns=list(unknowns),
                                 screw_rps=round(v * M_ / (2 * math.pi * r), 2) if tx.get('kind') == 'screw' else None,
                                 above_judged_envelope=[k_ for k_ in judged if (
                                     k_ == 'mass_kg_max' and mu_hi > suited[k_]) or (
@@ -273,7 +276,7 @@ def scissor_structure(manager, tx, w, t, sf=2.0):
 
 
 def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, lower_ratio, holds, m_lo, m_hi, h,
-                  vmax_spec, a, s_in, spm, budget, rps_cap, judged, suited, gaps, steps=60):
+                  vmax_spec, a, s_in, spm, budget, rps_cap, judged, suited, gaps, steps=60, route_unknowns=()):
     """a scissor's screw force n W / tan(t) and its lift rate n v / tan(t) change with the arm angle: step through the
     angles the lift needs, solve the motor speed on the curve at each, integrate the time (mas-12)"""
     n_st = _num(tx.get('stages'), 1.0)
@@ -298,6 +301,7 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
     for u in units:
         mu_hi = eq('eq-mech-unit-share-mass', manager, m=m_hi, s=SHARE.get(u, 1.35), u=u)
         w = mu_hi * (G * s_in + a)
+        unknowns = list(route_unknowns)
         f_max = eq('eq-mech-scissor-actuator-force', manager, n=n_st, W=w, t=t0)
         y, _py = _prop(manager, act.get('material') or 'steel_carbon', 'yield_mpa')
         if _num(y) and _num(act.get('root_d_mm')):
@@ -308,6 +312,7 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
                 continue
         else:
             gaps.append('screw root yield not derivable: tension unknown')
+            unknowns.append('screw root tension')
         st_status, structure = scissor_structure(manager, tx, mu_hi * (G * s_in + a), t0, sf)
         if st_status == 'fails':
             gaps.append('%d unit(s): scissor %s margin %.2f < %g at %g deg' % (
@@ -315,6 +320,7 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
             continue
         if st_status == 'unknown':
             gaps.append('scissor pins / arms: %s' % structure['why'])
+            unknowns.append('scissor pins / arms')
         for mot in motors:
             pts = _curve(mot)
             for n in range(1, max_ganged + 1):
@@ -350,7 +356,7 @@ def _size_scissor(manager, spec, route, tx, motors, max_ganged, units, sf, eta, 
                                                                                     round(math.degrees(t1), 2)],
                                 motor_torque_needed_Nm=round(worst_need / sf, 5), limiter=None,
                                 holding_torque_nm=_num(_g(mot, 'holding_torque_nm')), duty_budget_s=budget,
-                                members=[], members_status=None, screw_rps=None, structure=structure,
+                                members=[], members_status=None, unknowns=list(unknowns), screw_rps=None, structure=structure,
                                 above_judged_envelope=[k_ for k_ in judged if (
                                     k_ == 'mass_kg_max' and mu_hi > suited[k_]) or (
                                     k_ == 'strokes_per_hour_max' and spm and spm * 60 > suited[k_])])
@@ -385,6 +391,16 @@ def _ints(text, default):
         return default
 
 
+def option_status(o):
+    """one stored status per option: fails, or unknown when anything it rests on is unknown (an untested member, a
+    model motor card, a whirl speed or a scissor structure that could not be derived), else derived-ok"""
+    if not o['meets_duty'] or o.get('members_status') == 'fails':
+        return 'fails'
+    if o.get('members_status') == 'unknown' or o.get('motor_is_model') or o.get('unknowns'):
+        return 'unknown'
+    return 'derived-ok'
+
+
 def _is_model(mot):
     return str(_g(mot, 'status') or '').startswith('model')
 
@@ -412,8 +428,7 @@ def drive_size(manager, spec='', route='', motors='', max_ganged='', units='', t
             name='mas-drive-%s-%s-%d' % (slug(spec), slug(route), o['rank']), spec_ref=spec, route_ref=route,
             motor_ref=o['motor'], motors_ganged=o['motors_ganged'], units=o['units'], gear_ratio=o['gear_ratio'],
             speed_mm_s=o['speed_mm_s'], stroke_s=o['stroke_s'], meets_duty=o['meets_duty'],
-            status='fails' if not o['meets_duty'] or o['members_status'] == 'fails' else (
-                'unknown' if o['members_status'] == 'unknown' or o.get('motor_is_model') else 'derived-ok'),
+            status=option_status(o),
             rank=o['rank'],
             numbers_json=json.dumps(o, sort_keys=True), gaps_json=json.dumps(gaps), provenance_id=PROV,
             notes='mas-11'), written)
@@ -454,18 +469,26 @@ def scale_study(manager, study='', **_):
             pick = lambda o: o and dict((k, o[k]) for k in ('motor', 'motors_ganged', 'units', 'gear_ratio',  # noqa
                                                             'speed_mm_s', 'stroke_s', 'unit_mass_kg',
                                                             'holding_torque_nm', 'above_judged_envelope',
-                                                            'members_status')) | dict(
+                                                            'members_status', 'unknowns')) | dict(status=option_status(o),
                 strand_tension_N=max([x['tension_N'] for x in o['members'] if x['role'] == 'lift'] or [None],
                                      key=lambda t: t or 0))
             small = sorted(ok, key=lambda o: (o['holding_torque_nm'], o['motors_ganged'] * o['units'],
                                               -o['speed_mm_s']))
-            row[_g(r, 'name')] = dict(meets_duty=len(ok), fewest_motors=pick(ok[0]) if ok else None,
+            row[_g(r, 'name')] = dict(_ok=ok, meets_duty=len(ok), fewest_motors=pick(ok[0]) if ok else None,
                                       smallest_motor=pick(small[0]) if small else None,
                                       fastest=pick(max(opts, key=lambda o: o['speed_mm_s'])) if opts else None)
     res = dict(study=study, base_spec=_g(base, 'name'), masses=masses, motors=len(mots), max_ganged=mg, units=us,
                table=table, gaps=list(dict.fromkeys(gaps)))
-    status = 'derived-ok' if all(any(v.get('meets_duty') for v in row.values()) for row in table.values()) \
-        else 'fails'
+    # a mass is derived-ok only when an option meeting the duty is itself derived-ok; one that meets it only on
+    # unknowns (untested members, model motors, underived whirl / structure) leaves the mass unknown (review 2026-12-15)
+    def _mass(row):
+        best = {option_status(o) for v in row.values() for o in v.get('_ok', [])}
+        return 'derived-ok' if 'derived-ok' in best else ('unknown' if 'unknown' in best else 'fails')
+    per_mass = [_mass(row) for row in table.values()]
+    for row in table.values():
+        for v in row.values():
+            v.pop('_ok', None)
+    status = ('fails' if 'fails' in per_mass else 'unknown' if 'unknown' in per_mass else 'derived-ok')
     if isinstance(st, dict):
         st.update(status=status, result_json=json.dumps(res, sort_keys=True))
     else:

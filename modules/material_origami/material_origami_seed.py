@@ -360,6 +360,8 @@ def _solution(analysis_name, params, description):
 SEED_MOR_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 
+# the analysis / solution rows are code-owned: their callable, params and graph converge on a node that already holds
+# them (`_converge`, as the motors seeds), so a changed check reaches every node (review 2026-12-15)
 def _pairs():
     from material_origami.material_origami_basis import (OrigamiFoldCapability, OrigamiJointCapability,
                                                          OrigamiJointType, OrigamiLinePattern)
@@ -371,8 +373,10 @@ def _pairs():
             ('OrigamiJointType', OrigamiJointType, SEED_JOINT_TYPES),
             ('OrigamiJointCapability', OrigamiJointCapability, SEED_JOINT_CAPABILITIES),
             ('EquationDefinition', EquationDefinition, SEED_ORIGAMI_EQUATIONS),
-            ('AnalysisDefinition', AnalysisDefinition, SEED_MOR_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_MOR_SOLUTIONS)]
+            ('AnalysisDefinition', AnalysisDefinition,
+             [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_MOR_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition,
+             [dict(r, _converge=('definition', 'contract_json')) for r in SEED_MOR_SOLUTIONS])]
 
 
 MATERIAL_ORIGAMI_SEED_PAIRS = _pairs()

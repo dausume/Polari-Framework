@@ -55,9 +55,11 @@ def _seed(cls):
 
 
 def _rows(manager, cls):
-    live = list(((getattr(manager, 'objectTables', None) or {}).get(cls) or {}).values()) if manager is not None else []
-    if live:
-        return live
+    """live rows; seed templates only offline or where the node holds no table for the class (an emptied live table
+    stays empty - review 2026-12-15, as worksites' _rows)"""
+    tables = getattr(manager, 'objectTables', None) if manager is not None else None
+    if tables is not None and cls in tables:
+        return list((tables.get(cls) or {}).values())
     if cls in ('ToolAcquisitionOption', 'MakerProject', 'MakerProjectMember', 'MakerProjectNeed'):
         return _seed(cls)
     from worksites.custom.worksite_check import _rows as wrows
@@ -379,16 +381,20 @@ def _write(manager, res):
     else:
         for k, v in fields.items():
             setattr(row, k, v)
-    _persist(manager)
-    return name
+    unsaved = _persist(manager)
+    return name + ('; ' + unsaved if unsaved else '')
 
 
 def _persist(manager):
+    """schedule the save; '' when scheduled, else why not - the caller says so instead of claiming it was written
+    (review 2026-12-15)"""
     try:
         from polariApiServer.persist_debounce import schedule_persist
         schedule_persist(manager, reason='maker-project')
-    except Exception:                                      # noqa: BLE001
-        pass
+        return ''
+    except Exception as exc:                               # noqa: BLE001
+        print('[maker_projects] save not scheduled: %s' % exc, flush=True)
+        return 'save not scheduled (%s): the row lives in memory until the next save' % exc
 
 
 def _key(text):
@@ -421,8 +427,8 @@ def create(manager=None, title='', owner='', goal='', target_kind='free', target
                  deadline=deadline, status='idea', provenance_id=PROV)
     MakerProjectMember(manager=manager, name='%s|%s' % (name, owner), project_ref=name, profile_ref=owner,
                        role='lead', provenance_id=PROV)
-    _persist(manager)
-    return {'ok': True, 'project': name}
+    unsaved = _persist(manager)
+    return dict({'ok': True, 'project': name}, **({'unsaved': unsaved} if unsaved else {}))
 
 
 def add_member(manager=None, project='', profile='', role='member', hours_pledged='', **_):
@@ -441,8 +447,8 @@ def add_member(manager=None, project='', profile='', role='member', hours_pledge
         return {'ok': False, 'error': '%s is already on %s' % (profile, _g(proj, 'name'))}
     MakerProjectMember(manager=manager, name=name, project_ref=_g(proj, 'name'), profile_ref=profile,
                        role=role or 'member', hours_pledged=h, provenance_id=PROV)
-    _persist(manager)
-    return {'ok': True, 'member': name}
+    unsaved = _persist(manager)
+    return dict({'ok': True, 'member': name}, **({'unsaved': unsaved} if unsaved else {}))
 
 
 def add_need(manager=None, project='', kind='tool', capability='', process='', material='', hours_needed='',
@@ -472,8 +478,8 @@ def add_need(manager=None, project='', kind='tool', capability='', process='', m
     MakerProjectNeed(manager=manager, name=name, project_ref=_g(proj, 'name'), kind=kind, capability_ref=capability,
                      process=process, material=material, hours_needed=h, min_envelope_json=json.dumps(env),
                      description=description, provenance_id=PROV)
-    _persist(manager)
-    return {'ok': True, 'need': name}
+    unsaved = _persist(manager)
+    return dict({'ok': True, 'need': name}, **({'unsaved': unsaved} if unsaved else {}))
 
 
 @read_only

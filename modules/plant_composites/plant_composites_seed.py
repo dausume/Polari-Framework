@@ -442,6 +442,8 @@ def tables():
             'PlantCompositeLevel': SEED_LEVELS}
 
 
+# the analysis / solution rows are code-owned: their callable, params and graph converge on a node that already holds
+# them (`_converge`, as the motors seeds), so a changed check reaches every node (review 2026-12-15)
 def _pairs():
     import plant_composites.plant_composites_basis as b
     from material_standards.material_standards_basis import MaterialUseStandard, MaterialUseStandardEdition
@@ -454,8 +456,10 @@ def _pairs():
                ('RefinementImplementation', RefinementImplementation, SEED_BPC_IMPLEMENTATIONS),
                ('MaterialUseStandard', MaterialUseStandard, SEED_TEST_STANDARDS),
                ('MaterialUseStandardEdition', MaterialUseStandardEdition, SEED_TEST_EDITIONS),
-               ('AnalysisDefinition', AnalysisDefinition, SEED_BPC_ANALYSES),
-               ('SolutionDefinition', SolutionDefinition, SEED_BPC_SOLUTIONS)])
+               ('AnalysisDefinition', AnalysisDefinition,
+             [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_BPC_ANALYSES]),
+               ('SolutionDefinition', SolutionDefinition,
+             [dict(r, _converge=('definition', 'contract_json')) for r in SEED_BPC_SOLUTIONS])])
 
 
 PLANT_COMPOSITES_SEED_PAIRS = _pairs()

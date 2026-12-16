@@ -206,13 +206,13 @@ def _clear_box(manager, design):
 
 
 def derive(manager, title='', assembly='', container_design='', container_generator='cubby',
-           container_params_json='', destination='maker', parent_kit='', capability='', profile='dustin',
+           container_params_json='', destination='maker', parent_kit='', capability='', profile='',
            currency='', write='yes', **_):
     """maker-kit-derive (module doc)."""
     # a solution passes '' for inputs it was not given: restore the defaults
     container_generator = container_generator or 'cubby'
     destination = destination or 'maker'
-    profile = profile or 'dustin'
+    profile = str(profile or '').strip()    # blank: no profile - mech judges no one's access (a code default is never a person)
     write = write or 'yes'
     assembly = str(assembly or '').strip()
     if destination not in DESTINATIONS:

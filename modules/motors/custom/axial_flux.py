@@ -215,6 +215,12 @@ def _harmonics(y):
 
 # ---------------------------------------------------------------- winding layout
 
+STAR_OF_SLOTS = 'star of slots, three phases'
+#: the star of slots' phase axes (electrical degrees): A+ at 0, B+ at 120, C+ at 240 - each coil is connected by its
+#: side of its own phase's axis, so a phase whose first coil is a negative belt (C-) is not flipped 180 degrees
+STAR_PHASE_AXIS_DEG = {'A': 0.0, 'B': 120.0, 'C': 240.0}
+
+
 def coil_layout(params, p):
     """coils as (angle rad, phase letter) from params: coil_sets [{count, start_deg, pitch_deg?, phase}] or
     coils (count) assigned to three phases by the star of slots"""
@@ -228,24 +234,29 @@ def coil_layout(params, p):
                 coils.append((math.radians(float(s.get('start_deg', 0.0))) + i * pitch, str(s['phase'])))
         return coils, 'stated coil sets'
     n = int(params.get('coils') or 0)
+    # 60-degree phase belts, half-open [centre - 30, centre + 30): A+ C- B+ A- C+ B- centred on 0, 60 ... 300. A coil on
+    # a belt edge (10 magnets / 12 coils puts half of them there) goes to the belt above it, never by round-half-even
+    # (review 2026-12-15: 10/12, 8/9 and 20/12 were refused as unbalanced or 60 degrees apart)
     sector = {0: 'A', 1: 'C', 2: 'B', 3: 'A', 4: 'C', 5: 'B'}
     for i in range(n):
         ang = 2 * math.pi * i / n
         e = math.degrees(p * ang) % 360.0
-        coils.append((ang, sector[int(round(e / 60.0)) % 6]))
-    return coils, 'star of slots, three phases'
+        coils.append((ang, sector[int(math.floor(round((e + 30.0) % 360.0, 9) / 60.0)) % 6]))
+    return coils, STAR_OF_SLOTS
 
 
-def phase_sums(coils, p):
-    """per phase: signed phasor sum (each coil connected so it adds), count, winding factor, misplaced coils"""
+def phase_sums(coils, p, axis_deg=None):
+    """per phase: signed phasor sum (each coil connected so it adds), count, winding factor, misplaced coils. The
+    sign reference is the phase's axis from `axis_deg` (electrical degrees, the star of slots), else its first coil
+    (stated coil sets)"""
     out = {}
     for ph in sorted({c[1] for c in coils}):
         mine = [a for a, c in coils if c == ph]
-        ref = mine[0]
+        ref_e = math.radians(axis_deg[ph]) if axis_deg and ph in axis_deg else p * mine[0]
         tot = complex(0, 0)
         bad = 0
         for a in mine:
-            c = math.cos(p * (a - ref))
+            c = math.cos(p * a - ref_e)
             bad += abs(c) < 0.5
             tot += (1 if c >= 0 else -1) * complex(math.cos(p * a), math.sin(p * a))
         out[ph] = dict(count=len(mine), phasor=tot, winding_factor=round(abs(tot) / len(mine), 4), misplaced=bad)
@@ -369,7 +380,7 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohl
     coils, how = coil_layout(P, p)
     if not coils:
         return dict(error='no coils: give coil_sets or coils')
-    sums = phase_sums(coils, p)
+    sums = phase_sums(coils, p, STAR_PHASE_AXIS_DEG if how == STAR_OF_SLOTS else None)
     m = len(sums)
     if m not in (2, 3):
         return dict(error='%d phases; this model drives 2 or 3' % m)
@@ -413,7 +424,11 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohl
     paths = int(P.get('parallel_paths', 1) or 1)
     t_amb = float(D.get('t_ambient_c', P.get('t_ambient_c', 25.0)))
     t_max = float(P.get('t_winding_max_c', 50.0))
-    basis['t_winding_max'] = P.get('t_winding_max_basis', 'design param')
+    # a defaulted limit is said to be one (review 2026-12-15): it sets the allowed copper loss, so the rated current
+    basis['t_winding_max'] = P.get('t_winding_max_basis') or (
+        'design param' if 't_winding_max_c' in P else 'ASSUMED 50 C (no t_winding_max_c stated; a judged default)')
+    if 't_winding_max_c' not in P:
+        gaps.append('winding temperature limit not stated: the rated current rests on an assumed 50 C')
     s_cu = 1.0 / RHO_CU_20C
     Rc20 = eq('eq-axf-wire-resistance', manager, a=ALPHA_CU, T=20.0, L=N * mlt, s=s_cu, A=Acu)
     Rch = eq('eq-axf-wire-resistance', manager, a=ALPHA_CU, T=t_max, L=N * mlt, s=s_cu, A=Acu)
@@ -464,6 +479,8 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohl
 
     # curve
     bus = _num(bus_v, None) or float(D.get('bus_v', 24.0))
+    if _num(bus_v, None) is None and 'bus_v' not in D:
+        gaps.append('bus voltage not stated: an assumed 24 V sets the voltage-limited current')
     vph = bus if m == 2 else bus / math.sqrt(3)
     w0 = eq('eq-axf-no-load-speed', manager, V=vph, k=k)
     pts = []

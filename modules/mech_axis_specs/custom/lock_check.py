@@ -71,11 +71,21 @@ def _check(name, capacity, need, sf, basis):
                 basis=basis)
 
 
+#: hold_load's answer when the hold load is stated but no spec gives the falling mass and incline
+FALL_UNKNOWN = 'unknown'
+
+
 def hold_load(manager, design, gaps):
     given = _num(_g(design, 'hold_load_N'))
-    if given is not None and given > 0:
-        return given, None, None
     spec = _find(manager, 'MechMotionSpec', _g(design, 'spec_ref'))
+    if given is not None and given > 0:
+        # a stated hold load sets the static checks; the falling-load catch still needs the moving mass and incline,
+        # from the spec when there is one, else it is unknown - never left out (review 2026-12-15)
+        if spec is not None:
+            _lo, m_hi = _rng(_g(spec, 'mass_kg_json'), 'moving mass', gaps, zero_ok=False)
+            if m_hi is not None:
+                return given, (m_hi, math.sin(math.radians(_num(_g(spec, 'incline_deg'), 0.0)))), None
+        return given, FALL_UNKNOWN, None
     if spec is None:
         return None, None, 'no MechMotionSpec %r and no hold_load_N' % _g(design, 'spec_ref')
     m_lo, m_hi = _rng(_g(spec, 'mass_kg_json'), 'moving mass', gaps, zero_ok=False)
@@ -249,7 +259,11 @@ def lock_check(manager, lock='', **_):
     drop = None
     if k in ('mas-lock-hook', 'mas-lock-spring-brake', 'mas-lock-wedge-cam'):
         pitch_mm = _num(geo.get('engagement_travel_mm'))
-    if fall and fall[1] > 0 and not holds_itself:
+    if fall == FALL_UNKNOWN and not holds_itself:
+        checks.append(dict(check='catch a falling load', status='unknown',
+                           why='hold_load_N is stated but no MechMotionSpec gives the moving mass and incline: '
+                               'name spec_ref to check the catch'))
+    elif fall and fall[1] > 0 and not holds_itself:
         if pitch_mm:
             w = fall[0] * G * fall[1]
             free = eq('eq-mech-drop-energy', manager, m=fall[0], g=G, d=pitch_mm / 1000.0)

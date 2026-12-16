@@ -162,7 +162,9 @@ def campaign_check(manager=None, campaign=''):
         out = []
         for k, v in m['params'].items():
             s = space.get(k)
-            if s and s[0] == 'range' and None not in s[1:] and not s[1] <= _f(v) <= s[2]:
+            if s and s[0] == 'range' and _f(v) is None:
+                out.append('%s = %r is not a number' % (k, v))      # a text value is reported, not a TypeError
+            elif s and s[0] == 'range' and None not in s[1:] and not s[1] <= _f(v) <= s[2]:
                 out.append('%s = %s outside [%s, %s]' % (k, v, s[1], s[2]))
             if s and s[0] == 'set' and v not in s[1]:
                 out.append('%s = %r not one of the values' % (k, v))

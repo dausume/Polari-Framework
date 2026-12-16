@@ -65,9 +65,10 @@ def _yes(x):
 
 
 def _rows(manager, cls):
-    live = list(((getattr(manager, 'objectTables', None) or {}).get(cls) or {}).values()) if manager is not None else []
-    if live or cls != 'MechPressComponent':
-        return live
+    # the seed components only offline or where the node has no MechPressComponent table; an emptied table stays empty
+    tables = getattr(manager, 'objectTables', None) if manager is not None else None
+    if cls != 'MechPressComponent' or (tables is not None and cls in tables):
+        return list(((tables or {}).get(cls) or {}).values())
     from mech_press.mech_press_components import SEED_PRESS_COMPONENTS
     return SEED_PRESS_COMPONENTS
 
@@ -273,8 +274,10 @@ def check_design(manager, d):
     else:
         b = _crosshead(F, Lx, X, B, h, E)
         dl = defl_norm * Lx / 1000.0
-        v = 'passes' if b['sigma_MPa'] <= fy and b['delta_mm'] <= dl else 'fails'
-        ch['crosshead'] = _c(v, stress_MPa=round(b['sigma_MPa'], 1), yield_MPa=fy, deflection_mm=round(b['delta_mm'], 3),
+        clim = fy / L.knob('crosshead_yield_factor')
+        v = 'passes' if b['sigma_MPa'] <= clim and b['delta_mm'] <= dl else 'fails'
+        ch['crosshead'] = _c(v, stress_MPa=round(b['sigma_MPa'], 1), yield_MPa=fy, limit_MPa=round(clim, 1),
+                             deflection_mm=round(b['delta_mm'], 3),
                              deflection_limit_mm=round(dl, 3), note='cylinder point loads spread over the panel')
         ch['crosshead_fatigue'] = (_c('unknown', why='no category A threshold held on %s' % mat) if thA is None else
                                    _c('passes' if b['sigma_MPa'] <= thA else 'fails',
@@ -376,6 +379,14 @@ def generate(manager, X, Y, p, drive, T=200.0, openings=1, frame_material='steel
     pumps = [q for q in _rows(manager, 'MechPressComponent') if _g(q, 'kind') == ('hand-pump' if drive == 'hand'
                                                                                  else 'electric-pump')]
     fmax = LIMITS['hand_force_max_N'][0]
+    need_c = ('max_bar', 'area_cm2')
+    need_q = ('max_bar', 'handle_force_N', 'lp_disp_cm3', 'hp_disp_cm3') if drive == 'hand' else \
+        ('max_bar', 'flow_hp_l_min', 'motor_kW')
+    skipped = ['%s (no %s)' % (_g(x, 'name'), ', '.join(k for k in keys if not _num(_g(x, k))))
+               for rows_, keys in ((cyls, need_c), (pumps, need_q)) for x in rows_
+               if not all(_num(_g(x, k)) for k in keys)]
+    cyls = [c for c in cyls if all(_num(_g(c, k)) for k in need_c)]
+    pumps = [q for q in pumps if all(_num(_g(q, k)) for k in need_q)]
     best = None
     for c in cyls:
         for q in pumps:
@@ -394,7 +405,8 @@ def generate(manager, X, Y, p, drive, T=200.0, openings=1, frame_material='steel
             if best is None or key < best[0]:
                 best = (key, c, q, nc)
     if best is None:
-        return dict(ok=False, error='no cylinder / %s pump rows' % drive)
+        return dict(ok=False, error='no cylinder / %s pump rows' % drive + (
+            '; skipped for missing numbers: %s' % '; '.join(skipped) if skipped else ''))
     (_, c, q, nc) = best
     rset = min(_num(_g(c, 'max_bar')), _num(_g(q, 'max_bar')))
     p_sys = F / (nc * _num(_g(c, 'area_cm2')) * 100.0) * 10.0
@@ -417,7 +429,8 @@ def generate(manager, X, Y, p, drive, T=200.0, openings=1, frame_material='steel
         return dict(ok=False, error='no ISO coarse rod up to M100 carries %.0f kN in four rods' % (F / 1e3), design=d)
     d.update(rod_d_mm=float(rod), rod_pitch_mm=ISO_COARSE_PITCH[rod], rod_span_x_mm=X + 2 * max(60.0, 1.5 * rod))
     thA = _fatigue_A(manager, L, frame_material)
-    sig_max = min(fy, thA) if thA else fy
+    cy = fy / KNOBS['crosshead_yield_factor'][0]
+    sig_max = min(cy, thA) if thA else cy
     dl = LIMITS['crosshead_defl_mm_per_m'][0] * d['rod_span_x_mm'] / 1000.0
     h = 20.0
     while h <= 1000.0:
@@ -426,7 +439,7 @@ def generate(manager, X, Y, p, drive, T=200.0, openings=1, frame_material='steel
             break
         h += 5.0
     d['crosshead_h_mm'] = h
-    return dict(ok=True, design=d, stated={k: v[1] for k, v in GEN.items()})
+    return dict(ok=True, design=d, stated={k: v[1] for k, v in GEN.items()}, skipped_rows=skipped)
 
 
 def _parse_panels(text):
@@ -461,12 +474,23 @@ def press_family(manager=None, panels='200x200,500x500,1000x1000', pressure_MPa=
             chk = check_design(manager, g['design'])
             res.append(dict(name=name, ok=True, design=g['design'], verdict=chk['verdict'], force_tf=chk['force_tf'],
                             checks={k: v['verdict'] for k, v in chk['checks'].items()}, detail=chk['checks'],
-                            stated=g['stated']))
+                            stated=g['stated'], skipped_rows=g.get('skipped_rows', [])))
     if str(write).lower() in ('yes', 'true', '1'):
         from mech_press.objects.press.MechPressDesign import MechPressDesign
-        have = {_g(r, 'name') for r in _rows(manager, 'MechPressDesign')}
+        have = {_g(r, 'name'): r for r in _rows(manager, 'MechPressDesign')}
         for r in res:
-            if r.get('ok') and r['name'] not in have:
+            old = have.get(r['name']) if r.get('ok') else None
+            if old is not None:
+                if _g(old, 'generated_by') == 'mpress-family' and not isinstance(old, dict):
+                    for k, v in r['design'].items():
+                        if k in _FIELDS:
+                            setattr(old, k, v)
+                    r['stored'] = 'updated'
+                else:
+                    r['stored'] = 'kept: a row of this name was not made by mpress-family'
+                continue
+            if r.get('ok'):
+                r['stored'] = 'new'
                 MechPressDesign(manager=manager, name=r['name'], display_name=r['name'].split(':', 1)[1],
                                 generated_by='mpress-family', is_prior=False, provenance_id='mfd-4',
                                 **{k: v for k, v in r['design'].items() if k in _FIELDS})
@@ -475,5 +499,6 @@ def press_family(manager=None, panels='200x200,500x500,1000x1000', pressure_MPa=
             schedule_persist(manager, reason='mech-press-family')
         except Exception:                                  # noqa: BLE001
             pass
-    return dict(ok=True, presses=[{k: r.get(k) for k in ('name', 'ok', 'error', 'verdict', 'force_tf', 'checks')}
+    return dict(ok=True, presses=[{k: r.get(k) for k in ('name', 'ok', 'error', 'verdict', 'force_tf', 'checks',
+                                                    'stored')}
                                   for r in res], detail=res)

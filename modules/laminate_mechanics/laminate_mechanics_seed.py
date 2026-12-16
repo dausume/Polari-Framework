@@ -96,13 +96,17 @@ def tables():
             'LaminateStrengthCase': SEED_LAM_CASES}
 
 
+# the analysis / solution rows are code-owned: their callable, params and graph converge on a node that already holds
+# them (`_converge`, as the motors seeds), so a changed check reaches every node (review 2026-12-15)
 def _pairs():
     import laminate_mechanics.laminate_mechanics_basis as b
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     return ([(c, getattr(b, c), rows) for c, rows in tables().items()]
-            + [('AnalysisDefinition', AnalysisDefinition, SEED_LMC_ANALYSES),
-               ('SolutionDefinition', SolutionDefinition, SEED_LMC_SOLUTIONS)])
+            + [('AnalysisDefinition', AnalysisDefinition,
+             [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_LMC_ANALYSES]),
+               ('SolutionDefinition', SolutionDefinition,
+             [dict(r, _converge=('definition', 'contract_json')) for r in SEED_LMC_SOLUTIONS])])
 
 
 LAMINATE_MECHANICS_SEED_PAIRS = _pairs()
