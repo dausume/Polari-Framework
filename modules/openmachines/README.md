@@ -221,9 +221,23 @@ machines that share stock or parts share rows.
 - Sources so far:
   - LifeTrac v25's generated `bom.csv` (OSE LifeTrac repo, pinned commit), on `ose:tractor` where its CAD
     files already sit;
-  - the wiki's `File:Power_Cube_VII_BOM.pdf` (CC BY-SA 4.0), on `ose:power-cube-vii`.
+  - the wiki's `File:Power_Cube_VII_BOM.pdf` (CC BY-SA 4.0), on `ose:power-cube-vii`;
+  - **since mpm-6:** the wiki page *CEB Press Manual Version Bill of Materials 2011* (revision 32723, CC BY-SA 4.0), on
+    `ose:ceb-press-manual-2011`. Its 44 part lines were read one by one: the tool checks each line is on the saved
+    page verbatim and that every inch value it uses is printed in that line.
 
-  Together: 140 lines become 136 parts and 22 stock sections. The tool is `~/mech-app/ose-tools/bom_parts.py`.
+  Together: 184 lines become 176 parts and 41 stock sections. The tool is `~/mech-app/ose-tools/bom_parts.py`.
+- **CEB press (mpm-6), what the lines leave open stays open:**
+  - An angle printed with one leg ("1/4"x2" angle") has no second leg; equal legs are not assumed. So it is its own
+    stock row with no recipe, and it does not merge with Power Cube VII's 2"x2"x1/4" angle.
+  - "1" DOM" and "2.5"x4" DOM" don't say which number is OD, ID or wall, so they get no mech family.
+  - Lines with no stock family printed ("1/4"x5", total 27" long") are family `section-as-printed`. The frame
+    U-channel is family `channel` with no flange width.
+  - Steel bought as a total length is a quantity in metres; its cut says cut lengths are not printed. Only the
+    sleeves state count and total (12, 6'), so each is 6" and gets a recipe.
+  - Bolts with no count are one `lot`. Consumables, labour, tax and shipping are not parts.
+  - Shared with earlier machines: flat bar 1/4"x8" and 1/4"x2" (Power Cube VII), 1/4" plate and 1" round rod
+    (LifeTrac v25). The CEB rows take 43,186 B as references vs 47,820 B flat.
 - Numbers come only from the BOM line. Where a BOM prints inches only, mm = in × 25.4 and the stock row says so.
   Power Cube steel lines print thickness first; each part's notes record that reading.
   Shipping lines and the shipping crate are skipped.
@@ -237,7 +251,8 @@ machines that share stock or parts share rows.
   18 cut parts carry their blank's mech recipe and revision. Holes stay on the drawing, and each part's notes say
   how many. The recipes are built by the ose-tools BOM step (`attach_recipes`), so the seed still imports nothing
   from mech.
-- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (CEB press, other Power Cube versions).
+- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (other Power Cube versions, the current CEB press
+  v2509P from its parametric OpenSCAD, LifeTrac hydraulics).
 
 ## Hydraulic modules as parameter spaces (arc mpm, mpm-4)
 
@@ -285,6 +300,8 @@ own (D-mpm-4). Everything is **metric** (mpm-4m): kW, rev/min, cm³/rev, bar, L/
   - LifeTrac v25: 60 BOM lines, 56 unique parts and 12 stock sections. It takes 68 KB as references, against 80 KB
     as one flat row per BOM line, and 1.88 MB of CAD in the store (63 scad and 19 dxf files): **28×**.
   - Power Cube VII: 80 lines and 80 parts, 64 KB against 66 KB flat. It has no CAD in the store.
+  - CEB Press Manual Version 2011 (mpm-6): 44 lines and 40 parts, 43 KB against 48 KB flat; 4 of its 23 stock
+    sections are the rows Power Cube VII and LifeTrac already store. It has no CAD in the store.
   - Caveat: the references hold each part's blank, not its holes. The CAD also holds assemblies and 1.17 MB of DXF
     drawings.
 - **Module groups:** the Power Cube is stored once (its PC VII decomposition plus 25 use rows, 76 KB). Copying it
@@ -293,7 +310,7 @@ own (D-mpm-4). Everything is **metric** (mpm-4m): kW, rev/min, cm³/rev, bar, L/
 - **Classes:** where each stored class's bytes go, field by field.
   - Citations (source and quote) are the largest share of every cited row.
   - Interning repeated source URLs as source rows was measured and is **not worth it**. It saves 5% on
-    `OpenDesignSpec` (921 → 877 KB; 330 distinct URLs in 1,525 rows) and 17% on `MachinePartUse`. It makes
+    `OpenDesignSpec` (921 → 877 KB; 330 distinct URLs in 1,525 rows) and 17% on `MachinePartUse` (18% with the CEB lines). It makes
     `MachineModuleUse` larger (82 URLs in 125 rows).
 - **What this says:** per-part de-duplication gains little while few machines are decomposed, because their parts
   rarely repeat across machines. The large factors come from structure: a machine is references rather than CAD,
