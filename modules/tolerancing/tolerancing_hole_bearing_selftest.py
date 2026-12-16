@@ -132,9 +132,9 @@ ff = tol_feature_fit(m, 'bb-608:bore', 'pin:shaft')
 check('the 608 bore on an 8 g6 pin: transition -0.003 .. +0.014 (an H7 bore would say clearance 0.005 .. 0.029)',
       ff['ok'] and ff['kind'] == 'transition' and ff['min_clearance_mm'] == -0.003
       and ff['max_clearance_mm'] == 0.014, ff)
-check("a washer's hole: placed in the fine series, its own limits left to its product standard",
-      R_['w-m5:bore']['verdict'] == 'unknown' and R_['w-m5:bore']['clearance_hole']['series'] == 'fine'
-      and 'ISO 7089' in R_['w-m5:bore']['why'])
+check("an ISO 7089 washer's hole: IS 5369 precision grade as the named stand-in (gdt-7), H13 5.300 .. 5.480",
+      R_['w-m5:bore']['source'] == 'substitute' and R_['w-m5:bore']['size']['max_mm'] == 5.48
+      and 'ISO 7089' in R_['w-m5:bore']['why'] and 'stand-in' in R_['w-m5:bore']['why'])
 check('a plate hole drawn 5.5 for M5: the medium series, the bolt room 0.524 at the drawn size, own class unknown',
       R_['pl:hole']['verdict'] == 'unknown' and R_['pl:hole']['clearance_hole']['series'] == 'medium'
       and R_['pl:hole']['bolt_room']['min_clearance_mm'] == 0.524)
