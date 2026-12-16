@@ -60,6 +60,12 @@ SEED_SOURCES = [
     _src('is-4218-3-1999', 'IS 4218-3:1999', 'ISO general purpose metric screw threads, part 3: basic dimensions',
          'ISO 724:1993', '', 'is.4218.3.1999.pdf',
          '712275baf9d2e73401e92941ee8ab9f32954fa1c647398ec7a437c45d7d63aa0', 1563973, '2026-12-16'),
+    # gdt-5 / gdt-6: clearance holes and radial bearing rings
+    _src('is-1821-1987', 'IS 1821:1987', 'Dimensions for clearance holes for bolts and screws', 'ISO 273:1979', '',
+         'is.1821.1987.pdf', 'eebaab70b3c59273b886c6449fc331736b5cf63370907c514d459db548c33369', 919565, '2026-12-16'),
+    _src('is-5692-1988', 'IS 5692:1988', 'Tolerances for radial rolling bearings', 'ISO 492-1986 (full conformity)',
+         'IS 5692:2024 (= ISO 492:2023)', 'is.5692.1988.pdf',
+         '0900dcd492cc2207c289ddd4a34f39888389593f1cd7c8e7ce099da4df7482bc', 1339990, '2026-12-16'),
 ]
 
 _EX = dict(is_prior=True, provenance_id=PROV, notes='worked example, not a real part')
@@ -158,6 +164,22 @@ _A = (
     ('gdt-feature-fit', 'tol_feature_checks:tol_feature_fit',
      {'feature_a': 'a MechFeature name', 'feature_b': 'the mating MechFeature'},
      'Two mating mech features: their fit (threads on the pitch diameter, bores and shafts by ISO class).'),
+    # gdt-5 / gdt-6: clearance holes (IS 1821 = ISO 273) and radial bearing rings (IS 5692 = ISO 492)
+    ('gdt-clearance-hole', 'tol_hole_bearing_checks:tol_clearance_hole',
+     {'thread': "e.g. 'M5' or 'M5x0.8-6g'", 'series': 'fine / medium / coarse', 'hole_mm': 'or: a drawn hole'},
+     'A clearance hole: the d_h of a series (its H12 / H13 / H14 limits are informative) or where a drawn hole sits, '
+     'and the room the bolt has against its major diameter limits.'),
+    ('gdt-bearing-limits', 'tol_hole_bearing_checks:tol_bearing_limits',
+     {'d': 'bore (mm)', 'D': 'outside diameter (mm)', 'tolerance_class': 'Normal / 6',
+      'diameter_series': 'ISO 15 diameter series (picks V_dp)', 'capped': 'shielded / sealed'},
+     'Radial bearing ring limits by IS 5692 (= ISO 492): mean bore and outside diameter, variations and runout.'),
+    ('gdt-bearing-fit', 'tol_hole_bearing_checks:tol_bearing_fit',
+     {'d': 'bore (mm)', 'shaft_class': "e.g. 'k5', 'h6'", 'D': 'outside diameter (mm)',
+      'housing_class': "e.g. 'H7'", 'tolerance_class': 'Normal / 6'},
+     'A bearing on its shaft and in its housing: clearance, transition or interference on the mean diameters.'),
+    ('gdt-hole-bearing-crosscheck', 'tol_hole_bearing_checks:tol_hole_bearing_crosscheck', {},
+     "mech's ISO 273 table against the standard, class 6 inside Normal, mech's bearing rings that carry an ISO 286 "
+     'class, and mech\'s clearance holes drawn below the fine series.'),
 )
 SEED_GDT_ANALYSES = [dict(name=n, domain='tolerancing',
                           callable_ref='tolerancing.custom.' + (fn if ':' in fn else 'tol_checks:' + fn),
