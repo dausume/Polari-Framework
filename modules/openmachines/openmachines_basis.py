@@ -5,10 +5,12 @@ The INDEX of openmachines rows (arc ose, ose-4): classes live one-per-file under
 re-exports them and names the class list.
 """
 from openmachines.objects.open_design._shared import (ASSESS_STATES, FILE_FORMATS, FILE_ORIGINS,  # noqa: F401
-                                                       GVCS_CATEGORIES, GVCS_STAGES, PROJECT_KINDS, PUBLISHERS,
-                                                       SPEC_BASES, SPEC_KINDS)
+                                                       GAS_DIRECTIONS, GAS_NAMES, GAS_PHYSICS, GAS_ROLES,
+                                                       GAS_STATUSES, GVCS_CATEGORIES, GVCS_STAGES, PROJECT_KINDS,
+                                                       PUBLISHERS, SPEC_BASES, SPEC_KINDS)
 from openmachines.objects.open_design.OpenDesignProject import OpenDesignProject  # noqa: F401
 from openmachines.objects.open_design.OpenDesignSpec import OpenDesignSpec  # noqa: F401
 from openmachines.objects.open_design.OpenDesignFile import OpenDesignFile  # noqa: F401
+from openmachines.objects.open_design.OpenDesignGasRole import OpenDesignGasRole  # noqa: F401
 
-OPENMACHINES_CLASSES = [OpenDesignProject, OpenDesignSpec, OpenDesignFile]
+OPENMACHINES_CLASSES = [OpenDesignProject, OpenDesignSpec, OpenDesignFile, OpenDesignGasRole]

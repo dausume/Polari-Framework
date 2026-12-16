@@ -35,7 +35,7 @@ SEED_OSE2_TEMPLATES = [
         _t('mechanical', 'open-design'), _t('mechanical', 'stated-specs'), _t('mechanical', 'reference-files'),
         _t('mechanical', 'part-library', False), _t('assembly', 'modules', False),
         _t('manufacturing', 'capability', False), _t('manufacturing', 'limits', False),
-        _t('material', 'refinement', False)],
+        _t('material', 'refinement', False), _t('material', 'gas-streams', False)],
         'an open machine (OSE GVCS machine or one version of it), rooted on openmachines OpenDesignProject. A machine '
         'with no stated figures or no CAD in the store reads missing there; capability / limits / refinement only '
         'where the machine makes something (ose-4 rule).'),
@@ -45,7 +45,7 @@ SEED_OSE2_TEMPLATES = [
         'an open building design (Seed Eco-Home, MicroHouse, greenhouse, Village Construction Set)'),
     _tmpl('at-open-module', [
         _t('mechanical', 'open-design'), _t('mechanical', 'stated-specs', False),
-        _t('mechanical', 'reference-files', False)],
+        _t('mechanical', 'reference-files', False), _t('material', 'gas-streams', False)],
         'a module open machines are built from'),
 ]
 
@@ -83,6 +83,9 @@ def link_rules(projects):
               many=True, basis='cited', notes='every figure the page states, with its quote'),
         _rule('eit-rule:open:files', 'join', 'mechanical', 'reference-files', 'OpenDesignFile',
               target_path='project_ref', many=True, basis='cited', notes='CAD pointers into the reference store'),
+        _rule('eit-rule:open:gas-streams', 'join', 'material', 'gas-streams', 'OpenDesignGasRole',
+              target_path='project_ref', many=True, basis='cited',
+              notes='every gas / fuel stream the page states, with its quote (arc gas, D-gas-1)'),
         _rule('eit-rule:open:part-library', 'join', 'mechanical', 'part-library', ROOT, filt={'kind': 'part-library'},
               target_path='parent', many=True, basis='cited'),
         _rule('eit-rule:open:modules', 'join', 'assembly', 'modules', ROOT, filt={'kind': 'module'},

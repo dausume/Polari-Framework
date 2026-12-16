@@ -73,7 +73,7 @@ econ's mfr-4 lands, its process row carries "fails closure: accepted with warnin
 ## Engineered items (ose-2)
 
 `openmachines_items.py` seeds rows of engineered_items' classes by name (only when that module is enabled):
-three facet templates and 11 link rules. `eit-build-items` then builds one item per machine, version, module and
+three facet templates and 12 link rules. `eit-build-items` then builds one item per machine, version, module and
 building (132):
 
 - **at-open-machine** (GVCS machines and their versions; a version is a child item of its family):
@@ -133,6 +133,35 @@ Dustin, 2026-12-16: "do not disregard machines not in the original catalogue ...
   example: an outside EDM's speed is not an OSE figure, and contributor estimates count as goals.
 - 24 new ose-4 capabilities. The sawmill, filament maker and drill press capabilities now sit on their documented
   versions, the family rule.
+
+## Gas streams (arc gas, D-gas-1)
+
+Dustin ruled D-gas-1 on 2026-12-16 (suite GAS_HANDLING_PLAN):
+- econ builds the gas materials and processes;
+- openmachines builds the machines and their capabilities;
+- the two meet by name (plan §4.3).
+
+- `OpenDesignGasRole` (`custom/gas_roles.json`, provenance gas-1):
+  - one row per gas or fuel stream a page states: what the machine does with it (produce, condition, convert,
+    split, store, use), which way it runs, the gas name and the feed;
+  - `process_hint`: the econ physics it belongs to (gasification, water-electrolysis, pressure-swing-adsorption,
+    ...);
+  - the exact quote, and a composition only when that quote states it. No typical compositions.
+- 203 streams on 79 projects. Built by ose-tools `merge_gas.py`, which checks every quote against the saved page.
+  `gas_curation.json` drops 8 streams, each with its reason:
+  - streams of commercial units a page quotes (the Mainspring linear generator, an ozonator);
+  - gas streams only inferred from the word "gasifier";
+  - the goals-only fluidized-bed reactor.
+- **Capabilities.** A machine whose page gives no other making process gets one from a product stream it puts out,
+  built or designed (process = the physics hint). Today that is 5 machines: the gasifier burner, acetylene
+  generator, agricultural CO2 generator, hydrogen filling station, and the nickel-iron battery (it electrolyses
+  water). econ's RefinementImplementation rows name these `ose-<slug>` capabilities, as in ose-3.
+- **What never counts:**
+  - emissions: flue gas, water vapour, the CO a stove burns down;
+  - goals;
+  - outside designs. These stay reference only and get no capability at all.
+- **On the items:** each item shows its streams as an optional `material / gas-streams` facet (link rule
+  `eit-rule:open:gas-streams`).
 
 ## Refinement links (ose-3)
 
