@@ -34,7 +34,7 @@ PROCESS_TIERS = {
 STAGE_SCORES = {'full-release': 1.0, 'almost-done': 0.8, 'prototype': 0.6, 'design': 0.4, 'planning': 0.1,
                 'off-chart:achieved': 0.5, 'off-chart:design': 0.3, 'off-chart:none': 0.1}
 
-#: How much each component counts. `shared` is 0 for every machine until mpm-2 seeds module groups.
+#: How much each component counts. `shared` = min(1, module groups / 3) from mpm-2 (MachineModuleGroup).
 WEIGHTS = {'bootstrap': 0.5, 'maturity': 0.2, 'documentation': 0.2, 'shared': 0.1}
 
 SEED_PRIORITY_WEIGHTS = [dict(
@@ -122,7 +122,7 @@ def priority_rows(projects, capabilities, specs, files, makes=None, groups_by_pr
             'documentation': dict(score=d, from_=['figures' if nfig else 'no achieved/design figures',
                                                   '%d CAD files' % ncad],
                                   why='half for stated figures of a built / designed machine, half for CAD in the store'),
-            'shared': dict(score=sh, from_=g, why='member of %d shared module groups (mpm-2)' % len(g)),
+            'shared': dict(score=sh, from_=g, why='in %d shared module groups (mpm-2: a stated achieved / design / target use, or the module\'s own project)' % len(g)),
         }
         score = sum(WEIGHTS[c] * comp[c]['score'] for c in WEIGHTS)
         comp = {c: {('from' if kk == 'from_' else kk): vv for kk, vv in v.items()} for c, v in comp.items()}
