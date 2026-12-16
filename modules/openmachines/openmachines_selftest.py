@@ -199,6 +199,69 @@ alxp = [p for p in P if p['name'] == 'ose:aluminum-extractor']
 check('14. the Aluminum Extractor project carries the D-ose-3 warning',
       alxp and alxp[0]['warning'] == S.ALX_WARNING)
 
+# 15. ose-2: the items engineered_items would build from these rows (its own builder, rows by class name)
+try:
+    import collections
+    from engineered_items.custom.item_view import plan_items
+    from engineered_items.engineered_items_seed import ENGINEERED_ITEMS_SEED_PAIRS
+    from engineered_items.engineered_items_basis import EngineeredItemLinkRule, EngineeredItemFacetTemplate
+    import inspect
+    from openmachines import openmachines_items as OI
+    _tables = collections.defaultdict(dict)
+    _rules = OI.link_rules(P)
+    for _n, _rows in [('OpenDesignProject', P), ('OpenDesignSpec', SP), ('OpenDesignFile', F),
+                      ('ManufacturingCapability', all_caps), ('ManufacturingLimit', lims + nl),
+                      ('EngineeredItemFacetTemplate', OI.SEED_OSE2_TEMPLATES), ('EngineeredItemLinkRule', _rules)] + \
+            [(n, r) for n, _c, r in ENGINEERED_ITEMS_SEED_PAIRS if n in ('EngineeredItemDiscipline',)]:
+        for _r in _rows:
+            _tables[_n][_r['name']] = {k: v for k, v in _r.items() if k != '_converge'}
+    try:
+        from materialsScience.refinement_processes_seed import SEED_ROUTE_IMPLEMENTATIONS
+        for _r in SEED_ROUTE_IMPLEMENTATIONS:
+            _tables['RefinementImplementation'][_r['name']] = _r
+    except Exception:                                       # noqa: BLE001 - materials science not on disk
+        SEED_ROUTE_IMPLEMENTATIONS = None
+
+    class _M:
+        objectTables = _tables
+    items, facets = plan_items(_M, 'OpenDesignProject')
+    inames = {i['name'] for i in items}
+    want = [p for p in P if p['kind'] in ('machine', 'machine-version', 'module', 'building')]
+    known = set(inspect.signature(EngineeredItemLinkRule.__init__).parameters) | {'_converge'}
+    check('15. ose-2 rule / template fields are the classes\' own',
+          all(set(r) <= known for r in _rules) and all(set(t) <= set(inspect.signature(
+              EngineeredItemFacetTemplate.__init__).parameters) for t in OI.SEED_OSE2_TEMPLATES))
+    check('15. one item per machine / version / module / building (%d)' % len(items),
+          inames == {'item:open:' + p['name'] for p in want})
+    check('15. every item parent is an item', all(not i['parent'] or i['parent'] in inames for i in items),
+          [i['parent'] for i in items if i['parent'] and i['parent'] not in inames][:5])
+    check('15. versions are children of their family',
+          all(i['parent'] == 'item:open:' + p['parent'] for p in want if p['kind'] == 'machine-version'
+              for i in items if i['name'] == 'item:open:' + p['name']))
+
+    def _leaf(item, d, a):
+        return [f for f in facets if f['item_ref'] == item and f['discipline'] == d and f['aspect'] == a
+                and f['target_ref']]
+    linked = {c['tool_ref'].partition(':')[2] for c in all_caps if c['tool_ref']}
+    check('15. every project a capability names gets that capability as a facet',
+          all(_leaf('item:open:' + n, 'manufacturing', 'capability') for n in linked if 'item:open:' + n in inames),
+          [n for n in linked if 'item:open:' + n in inames and not _leaf('item:open:' + n, 'manufacturing', 'capability')])
+    check('15. CEB Press v17.08: capability, its limits, specs and a CAD file',
+          _leaf('item:open:ose:ceb-press-v17.08', 'manufacturing', 'limits')
+          and _leaf('item:open:ose:ceb-press-v17.08', 'mechanical', 'stated-specs')
+          and _leaf('item:open:ose:ceb-press-v17.08', 'mechanical', 'reference-files'))
+    if SEED_ROUTE_IMPLEMENTATIONS is not None:
+        check('15. the refinement routes econ links reach the OSE items (ose-3)',
+              all(_leaf('item:open:' + n, 'material', 'refinement')
+                  for n in ('ose:aluminum-extractor', 'ose:induction-furnace', 'ose:electric-arc-furnace')))
+    else:
+        print('(materials science not on disk: the refinement facet is unchecked)')
+    print('ose-2: %d items, %d facets (%d missing: %s)' % (
+        len(items), len(facets), sum(1 for f in facets if f['state'] == 'missing'),
+        dict(collections.Counter('%s/%s' % (f['discipline'], f['aspect']) for f in facets if f['state'] == 'missing'))))
+except ImportError as exc:
+    print('(engineered_items not on disk: ose-2 unchecked: %s)' % exc)
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
