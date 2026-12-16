@@ -9,6 +9,8 @@ Design choices (role design), everything else fixed:
   teeth        A: tooth 32 deg / segment 36 deg (the seeded proportion) | B: tooth 30 deg / segment 32 deg (wider coil
                window, still self-starting: beta_s >= the 30 deg stroke)
   steel        mild-sheet-0.5-radial-normal | m400-50a-0.5-radial-normal (material_recipe; both screening recipes)
+  scale        1.0 | 1.25: every machine length x scale (radii, tooth / segment axial, back disc) except the air
+               gap, lamination gauge and case wall; arcs unchanged; turns re-fit (review item 10, scope interpreted)
   potting      air (wound, nothing between turns) | epoxy (832C, k 0.3) | alumina-epoxy-31 (k 0.98, pourable)
                (axf_thermal MATERIALS, cited k; thermal only - the magnetic map is shared by the three). A potted coil
                cannot be rewound or repaired: a tradeoff, recorded, not scored.
@@ -34,16 +36,19 @@ import json
 import math
 import sys
 
-NAME, VERSION = 'srm-6-4', 'srm-4'
+NAME, VERSION = 'srm-6-4', 'srm-5'
 MM = 1e-3
 RADII = {'baseline': (18.0, 34.0), 'wide': (22.5, 42.5)}
 TEETH = {'A': (32.0, 36.0), 'B': (30.0, 32.0)}
+SCALES = (1.0, 1.25)
+SCALED_MM = ('tooth_axial_mm', 'back_disc_mm', 'segment_axial_mm')     # plus the radii (gap / wall / gauge fixed)
 NEMA_FACE_MM = {'NEMA 17': 42.3, 'NEMA 23': 56.4, 'NEMA 34': 86.0, 'NEMA 42': 110.0}
 BASE = 'axf-srm-6s4r-lam05-mild'
 FIXED = dict(bus_v=24.0, driver_i_max_a=3.0, driver_topology='asymmetric-half-bridge', driver_phases=3,
              load_torque_nm=0.010, h_w_m2k=10.0, t_winding_max_c=50.0, wire_awg=24, process='smooth-contact-wound',
              max_case_od_mm=100.0, case_wall_mm=6.0, intended_control='srm-angle-commutation-current-chop')
-CONTROLS = ({'radii': 'baseline', 'teeth': 'A', 'steel': 'mild-sheet-0.5-radial-normal', 'potting': 'air'},)
+CONTROLS = ({'radii': 'baseline', 'teeth': 'A', 'steel': 'mild-sheet-0.5-radial-normal', 'potting': 'air',
+             'scale': 1.0},)
 FEM_REFINE = 4
 MAP_ANGLES_DEG = (0.0, 7.5, 15.0, 22.5, 30.0, 37.5, 45.0)
 MAP_FRACTIONS = (0.2, 0.45, 0.7, 1.0, 1.3)
@@ -62,9 +67,14 @@ def _base_params():
 def params_for(design, turns, fixed):
     from motors.custom import material_recipe as MR
     P = _base_params()
-    ri, ro = RADII[design['radii']]
+    k = float(design.get('scale', 1.0))
+    ri, ro = (k * r for r in RADII[design['radii']])
     ts, tr = TEETH[design['teeth']]
     rec = MR.recipe(design['steel'])
+    # review item 10 (1.25x geometry, scope interpreted): every machine length x k EXCEPT the air gap (set by the
+    # build tolerance), the lamination gauge and the case wall; arcs unchanged; the winding re-fits the window
+    for key in SCALED_MM:
+        P[key] = k * float(P[key])
     P.update(tooth_ri_mm=ri, tooth_ro_mm=ro, tooth_arc_deg=ts, segment_arc_deg=tr, coil_turns=int(turns),
              wire_awg=int(fixed['wire_awg']), steel_bh=rec['bh'], t_winding_max_c=fixed['t_winding_max_c'],
              h_w_m2k=fixed['h_w_m2k'], stator_d_mm=2 * ro + 2 * fixed['case_wall_mm'],
@@ -83,7 +93,7 @@ def gates(design, fixed):
     fx = dict(FIXED, **(fixed or {}))
     out, der = [], {}
     if design.get('radii') not in RADII or design.get('teeth') not in TEETH or \
-            design.get('potting', 'air') not in POTTING:
+            design.get('potting', 'air') not in POTTING or float(design.get('scale', 1.0)) not in SCALES:
         return [_gate('design', False, 'unknown choice %s' % design)], der
     sup = S.topology_support(6, 4, 3)
     out.append(_gate('topology', sup is None, sup or 'verified 6/4 three-phase layout (axf_srm.topology_support: the '
@@ -107,7 +117,7 @@ def gates(design, fixed):
                      '%d turns / coil, %d layers, %s' % (wf['turns'], wf['layers'], wf['wire']['enamel_basis'])))
     if not wf.get('buildable'):
         return out, der
-    od = 2 * RADII[design['radii']][1] + 2 * fx['case_wall_mm']
+    od = 2 * float(design.get('scale', 1.0)) * RADII[design['radii']][1] + 2 * fx['case_wall_mm']
     face = next((k for k, v in NEMA_FACE_MM.items() if v >= od), None)
     out.append(_gate('mount / clearance', od <= fx['max_case_od_mm'],
                      'case OD %.1f mm vs %.0f mm envelope; adapter class %s (separate from the active geometry)'

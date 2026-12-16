@@ -340,6 +340,43 @@ check('a NEMA 34 comparison at 3000 rpm uses only catalogue rows with a curve th
 check('a linear campaign (solenoid) is not compared with rotary steppers',
       NS.from_campaign({'campaign': 'exp:solenoid-latch-pilot', 'candidates': [{'status': 'finalist'}]}) == [])
 
+print('== SRM 1.25x geometry (review item 10, scope interpreted) ==')
+_d1 = {'radii': 'baseline', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal', 'potting': 'epoxy', 'scale': 1.0}
+_g1, _x1 = SRMC.gates(_d1, {})
+_g2, _x2 = SRMC.gates(dict(_d1, scale=1.25), {})
+_g3, _ = SRMC.gates(dict(_d1, radii='wide', scale=1.25), {})
+_p1, _p2 = _x1['params'], _x2['params']
+check('scale 1.25: radii and axial lengths x 1.25, air gap / lamination fixed, turns re-fit to the larger window; '
+      'wide x 1.25 (case 118 mm) refused by the 100 mm envelope; an unlisted scale refused',
+      abs(_p2['tooth_ro_mm'] - 1.25 * _p1['tooth_ro_mm']) < 1e-9 and abs(_p2['back_disc_mm'] - 1.25 * _p1['back_disc_mm'])
+      < 1e-9 and _p2['gap_mm'] == _p1['gap_mm'] and _p2['steel_lamination_mm'] == _p1['steel_lamination_mm']
+      and _p2['coil_turns'] > _p1['coil_turns'] and not all(x['ok'] for x in _g3)
+      and not all(x['ok'] for x in SRMC.gates(dict(_d1, scale=1.5), {})[0]),
+      (_p1['coil_turns'], _p2['coil_turns']))
+
+print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
+from motors.custom import solenoid_prototype_sheet as SPS
+_geo = {'coil': {'r_inner_m': 0.0048, 'r_outer_m': 0.00885, 'length_m': 0.01665},
+        'plunger': {'radius_m': 0.004, 'length_m': 0.024},
+        'frame': [{'id': 'pole', 'r0': 0.0, 'r1': 0.004, 'z0': 0.0, 'z1': 0.0117}]}
+_w = {'turns': 1314, 'max_turns': 1314, 'layers': 18, 'process': 'smooth-contact-wound', 'r_20c_ohm': 31.09,
+      'conductor_length_m': 56.6, 'wire': {'label': '0.200 mm'}}
+def _fc(key, tau_pl):
+    res = {'ok': True, 'seat_time_s': {'nominal': 0.04}, 'energy_per_actuation_j': 0.39, 'peak_current_a': 0.32,
+           'hot_spot_c': 50.0, 'static_force_at_rest_n': 0.09, 'force_required_at_rest_n': 0.05,
+           'eddy_tau_s': {'plunger': tau_pl, 'pole': 0.017}}
+    return {'key': key, 'status': 'finalist', 'design': {'pulse': 'long'},
+            'derived': {'gen_spec': {'geometry': _geo}, 'winding': _w, 'plunger_mass_kg': 0.0095},
+            'corners': [{'fidelity': 'refined', 'corner': {'supply_v': 12.0}, 'result': res}]}
+_spec = SPS.build_spec({'campaign': 'exp:solenoid-latch-pilot', 'candidates': [_fc('solid', 0.029),
+                                                                               _fc('bundle', 0.0005)]})
+check('prototype sheet: picks the finalist with the shortest plunger eddy time constant, every acceptance test has '
+      'a prediction, units and EMPTY measured columns, slow solid parts are flagged',
+      _spec['ok'] and _spec['key'] == 'bundle'
+      and all(t['units'] and t['measured_value'] == '' for t in _spec['acceptance_tests'])
+      and any('pole eddy' in x for x in _spec['cautions']) and 'nothing here is measured' in _spec['evidence'],
+      _spec.get('cautions'))
+
 # == end of sections ==
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))

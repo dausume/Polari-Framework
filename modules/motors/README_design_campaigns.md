@@ -110,8 +110,20 @@ the owner can correct it.
   - Stacked-plate 2-phase stators: each phase's coils are taken as centred in their half of the stator. This is a
     layout assumption.
   - Effect: linkage and torque constant rise by 9–11 % (v1909 ×1.112, r4to3 ×1.095, ferrite ×1.106).
-- **8 "solenoid prototype":** a build specification for the solenoid finalist, as rows only. No one is building
-  anything soon. Not started.
+- **8 "solenoid prototype":** `motors/custom/solenoid_prototype_sheet.py`, run as
+  `design_campaign_cli solenoid-prototype --out <dir>`. It builds a sheet for one solenoid finalist.
+  - The finalist chosen is the one with the shortest plunger eddy time constant, because its simulated seat time is
+    the one to trust.
+  - The sheet lists:
+    - parts and their dimensions;
+    - the winding (turns, layers, predicted R20);
+    - the drive;
+    - simulated predictions per corner;
+    - acceptance tests, each with a prediction, a pass rule and EMPTY measured columns.
+  - No build is scheduled.
+  - First sheet: the insulated wire-bundle plunger, 1314 turns, R20 31.1 Ω.
+  - It flags the solid pole: its eddy time constant is 17 ms against a 38 ms seat, so the seat time is optimistic
+    even with the bundle plunger.
 - **9 "NEMA adapter study":** `motors/custom/nema_study.py`, run as
   `design_campaign_cli nema-study --out <dir>`. It reads the campaign JSONs in that folder.
   - For each rotary finalist or promoted design it reports which NEMA face the case fits (the adapter class). The
@@ -124,7 +136,17 @@ the owner can correct it.
       3000 rpm against 0.74 N·m (one row has a curve there); v1909 0.028 N·m at 600 rpm against 0.94 N·m.
     - Torque per kg is 7–30× below the catalogue median.
     - The campaign loads (0.01–0.02 N·m) are small by design, but these machines are large for their torque.
-- **10 "1.25× geometry":** a scaled-up variant, to check how torque and heat scale. Not started.
+- **10 "1.25× geometry":** `scale` is an SRM design parameter (1.0, 1.25; adapter srm-5). Radii and axial lengths
+  scale; air gap, lamination gauge and case wall stay fixed; turns are re-fit (AWG 24 is still fixed by the experiment).
+  Result (simulated, run exp:srm-6-4-pilot):
+  - Wide radii at 1.25× give a 118 mm case and are rejected by the 100 mm envelope (rows kept).
+  - Baseline radii at 1.25× fit 189 turns per coil (112 at 1.0×) in a 97 mm case. No 1.25× design carries
+    0.010 N·m at every corner: best screen 0.0062 N·m (tooth A, mild steel).
+  - The limit is voltage, not heat. At 3000 rpm the larger turn count makes current rise take 0.95–1.1 of the
+    dwell at 21.6–24 V, so peak current falls to ~0.3 A and torque to 0.006–0.007 N·m. At 1500 rpm the same design
+    gives 0.021–0.026 N·m at 25 °C and 40 °C with hot-spot headroom (1.0× drops to 0.008 N·m at 40 °C).
+  - So 1.25× trades the thermal limit for a voltage limit with AWG 24 at full fill. Fewer, thicker turns (wire
+    gauge as a design parameter) is the untested next step.
 
 ## 2. Controller / firmware / hardware registry
 

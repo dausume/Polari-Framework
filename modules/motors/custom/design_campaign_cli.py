@@ -8,6 +8,7 @@ analysis, on an in-memory manager) and write its outputs:
          [--limit N] [--space-fill N] [--promote N]
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli cold-fit --out <dir>
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli nema-study --out <dir>   (reads exp_*.json there)
+  PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli solenoid-prototype --out <dir>
 
 Writes <dir>/<campaign>.json (every candidate: gates, reasons, derived values, per-corner results, input versions)
 and <dir>/<campaign>.md (the summary table). Everything written is SIMULATED or DERIVED; the files say so.
@@ -70,6 +71,15 @@ def main(argv=None):
         open(os.path.join(a.out, 'cold-fit-run-sheet.csv'), 'w').write(to_csv(sh))
         json.dump(sh, open(os.path.join(a.out, 'cold-fit-run-sheet.json'), 'w'), indent=1, default=str)
         print(json.dumps(sh['predictions'], default=str, indent=1))
+        return 0
+    if a.campaign == 'solenoid-prototype':
+        # review item 8 (scope interpreted): build sheet of a solenoid finalist from the campaign JSON in --out
+        from motors.custom import solenoid_prototype_sheet as SP
+        res = json.load(open(os.path.join(a.out, 'exp_solenoid-latch-pilot.json')))
+        spec = SP.build_spec(res)
+        json.dump(spec, open(os.path.join(a.out, 'solenoid_prototype_sheet.json'), 'w'), indent=1, default=str)
+        open(os.path.join(a.out, 'solenoid_prototype_sheet.md'), 'w').write(SP.to_markdown(spec))
+        print(SP.to_markdown(spec))
         return 0
     if a.campaign == 'nema-study':
         # review item 9 (scope interpreted): reads the campaign JSONs already written in --out
