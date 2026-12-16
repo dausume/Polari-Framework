@@ -146,9 +146,14 @@ check('10. GVCS rows are machines with a chart stage', all(p['kind'] == 'machine
       [p['name'] for p in gv if not (p['kind'] == 'machine' and p['stage'])])
 check('10. non-GVCS rows carry no chart stage', not [p for p in P if not p['gvcs_category'] and p['stage']])
 for p_ in P:
-    if not (p_['page_url'].startswith(('https://wiki.opensourceecology.org/wiki/',
-                                       'https://github.com/OpenSourceEcology/')) and p_['read_on']):
+    _home = ('https://wiki.opensourceecology.org/', 'https://github.com/OpenSourceEcology/') \
+        if p_['publisher'] == 'ose' else ('https://',)
+    if not (p_['page_url'].startswith(_home) and p_['read_on']):
         check('10. %s names its page and read date' % p_['name'], False)
+_oth = [p_ for p_ in P if p_['publisher'] == 'other']
+check('10. outside projects (%d): other: names, a quoted licence or "reference only", never NC / ND' % len(_oth),
+      all(p_['name'].startswith('other:') and (p_['licence_basis'] or 'reference only' in p_['licence'])
+          and not re.search(r'\bN[CD]\b|-NC|-ND', p_['licence']) for p_ in _oth))
 
 
 def _printed(v, q):
@@ -182,9 +187,10 @@ check('12. ose-4 limits: groups / kinds are mech\'s, cited with a quote, never f
 check('12. ose-4 limits name ose-4 capabilities', all(l['capability_ref'] in all_cap_names for l in nl))
 check('12. capability + limit names unique across ose-1 and ose-4',
       len(all_cap_names) == len(all_caps) and len({l['name'] for l in lims + nl}) == len(lims) + len(nl))
-_real = {x['project_ref'] for x in S._PJ.get('specs', []) if x.get('status') != 'target'}
+_real = {x['project_ref'] for x in S._PJ.get('specs', []) if x.get('status') != 'target'
+         and not x.get('key', '').startswith('benchmark_')}
 _by_cap = {p['capability_ref']: p for p in P if p['capability_ref']}
-check('12. an off-chart ose-4 capability rests on an achieved / designed figure, never on goals only',
+check('12. an off-chart ose-4 capability rests on an achieved / designed figure of its own (never goals or a benchmark)',
       all(_by_cap[c['name']]['stage'] or _by_cap[c['name']]['name'] in _real
           for c in S.SEED_OSE4_CAPABILITIES if c['name'] in _by_cap))
 check('13. file sha1s are 40 hex and the name is their prefix',
