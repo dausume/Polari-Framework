@@ -227,7 +227,46 @@ machines that share stock or parts share rows.
 - Numbers come only from the BOM line. Where a BOM prints inches only, mm = in × 25.4 and the stock row says so.
   Power Cube steel lines print thickness first; each part's notes record that reading.
   Shipping lines and the shipping crate are skipped.
+- **Since mpm-4:** each stock row names its mech family:
+  - angle-section (new in mech);
+  - plate and flat bar → drilled-plate;
+  - round tube with a stated wall → annular-spacer;
+  - rebar → solid-round-rod, at nominal diameter;
+  - expanded metal → none.
+
+  18 cut parts carry their blank's mech recipe and revision. Holes stay on the drawing, and each part's notes say
+  how many. The recipes are built by the ose-tools BOM step (`attach_recipes`), so the seed still imports nothing
+  from mech.
 - Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (CEB press, other Power Cube versions).
+
+## Hydraulic modules as parameter spaces (arc mpm, mpm-4)
+
+This covers the hydraulics / Power Cube group first (D-mpm-2). There is no default objective: each study names its
+own (D-mpm-4).
+
+- **Equations:** 10 `EquationDefinition` rows hold OSE's own formulas.
+  - Pump flow, hydraulic hp, shaft torque, motor torque / speed / power, and cylinder area / net area / force /
+    speed.
+  - Each row carries its page and exact quote: Hydraulic_Pump, Hydraulic_Hose_Sizing, Power_Cube_v17.10 and
+    CEB Press Hydraulic Design.
+  - They are evaluated by the no-code executor (sympy). π is bound explicitly as `c`.
+  - 7 of them reproduce the worked example on their own page, for example 2.5·0.97·2700/231 = 28.34 GPM, and
+    2300 psi × 19.6 in² = 45080 lbf.
+- **Archetypes:** 3 `PartArchetypeDefinition` rows (composition), seeded only when composition is enabled:
+  `at-om-power-cube`, `at-om-hydraulic-cylinder` and `at-om-hydraulic-motor`.
+  - Each lists its knobs and units, its equations, and the order its outputs are computed in
+    (`openmachines_hydraulics.model`).
+  - Each has checks. Example: the pump at relief pressure must not need more power than the engine has.
+- **Stated values:** `MachineModuleParameter` holds 45 values copied from cited specs.
+  - Engine power 18–60 hp, pump 0.92 and 0.98 CIPR, relief 2500–3000 psi, motor 1.9–45.6 in³, bore 2.5–6 in,
+    rod 1.25–2.5 in, stroke 8–36 in.
+  - Power Cube knobs come only from the Power Cube family. A tractor's total power is not one cube's.
+  - At Power Cube VII's stated engine, pump and relief, the model gives its stated 15.2 GPM.
+- **Studies:** `study_rows(slug, archetype, targets, ...)` builds one study's `ExperimentCampaign` / `Parameter` /
+  `Target` rows (experiment_optimization, BayBE) on request. They are never seeded.
+  - The targets must be named.
+  - Bounds are the stated min..max, or are given with a basis. A knob OSE never states, such as shaft speed or
+    volumetric efficiency, is refused rather than given an invented range.
 
 ## Category tree (mcat-1)
 
