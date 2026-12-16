@@ -395,7 +395,7 @@ check('19. every link resolves (use -> part -> stock; use -> seeded project)',
       and all((p['kind'] == 'cut-stock') == bool(p['stock_ref']) and (not p['stock_ref'] or p['stock_ref'] in _sn)
               for p in MPT))
 check('19. every use has a source, a quote (the BOM line), a positive quantity and a unit',
-      all(u['source'] and u['quote'] and u['quantity'] > 0 and u['quantity_unit'] in ('each', 'ft') for u in PU))
+      all(u['source'] and u['quote'] and u['quantity'] > 0 and u['quantity_unit'] in ('each', 'ft', 'm', 'lot') for u in PU))
 check('19. every number in a cut-stock section is a printed mm value or an inch value x 25.4',
       all(all(isinstance(v, (int, float)) and v > 0 for v in json.loads(s['section_json']).values()
               if not isinstance(v, str)) for s in SS))
@@ -618,6 +618,53 @@ print('footprint: tractor %d B as references vs %d B flat vs %d B CAD (%.0fx); P
                       *[x for c in ('OpenDesignSpec', 'MachinePartUse', 'MachineModuleUse')
                         for x in (next(r['bytes'] for r in _fc if r['subject_ref'] == c),
                                   next(r['interned_bytes'] for r in _fc if r['subject_ref'] == c))]))
+
+# 24. mpm-6: the CEB Press Manual Version BOM (2011, wiki revision 32723), read line by line
+_CEB = 'ose:ceb-press-manual-2011'
+_cu = [u for u in PU if u['project_ref'] == _CEB]
+_pby, _sby = {p['name']: p for p in MPT}, {s['name']: s for s in SS}
+
+
+def _inches(line):
+    out = set()
+    for t in re.findall(r'\d+(?:-\d+/\d+|/\d+|\.\d+)?', line):
+        a, _, b = t.partition('-')
+        v = (float(a) + _fr(b)) if b else _fr(a)
+        out.add(round(v, 6))
+    return out
+
+
+def _fr(t):
+    n, _, d = t.partition('/')
+    return float(n) / float(d) if d else float(n)
+
+
+check('24. every CEB line cites the pinned wiki revision; its quote is the printed line',
+      len(_cu) == 44 and all(u['source'].endswith('CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723')
+                             and ' - $' in u['quote'] for u in _cu), len(_cu))
+check('24. every section number of a CEB stock is an inch value printed in its own line, x 25.4 (nothing filled in)',
+      all(all(round(v / 25.4, 6) in _inches(u['quote']) for k, v in json.loads(
+          _sby[_pby[u['part_ref']]['stock_ref']]['section_json']).items() if k.endswith('_mm'))
+          for u in _cu if _pby[u['part_ref']]['stock_ref']))
+check('24. what a CEB line leaves open stays open: one-leg angles have no second leg and no recipe; DOM tube without '
+      'OD / wall and a section without a printed family get no mech family',
+      all('leg_b_mm' not in json.loads(s['section_json']) and not any(
+          p['mech_recipe_json'] for p in MPT if p['stock_ref'] == s['name'])
+          for s in SS if 'second_leg' in s['section_json'])
+      and all(not s['mech_family_ref'] for s in SS if s['family'] in ('section-as-printed', 'channel')
+              or (s['family'] == 'round-tube' and 'size_basis' in s['section_json'])))
+_cs = {_pby[u['part_ref']]['stock_ref'] for u in _cu} - {''}
+_with = lambda pr: _cs & {_pby[u['part_ref']]['stock_ref'] for u in PU if u['project_ref'] == pr}
+check('24. the CEB press shares stock rows with both earlier machines (stored once, not copied)',
+      _with('ose:power-cube-vii') and _with('ose:tractor'), (sorted(_with('ose:power-cube-vii')), sorted(_with('ose:tractor'))))
+check('24. a length bought as a total is a quantity in metres (in x 0.0254), and its cut says lengths are not printed',
+      all(u['quantity_unit'] != 'm' or 'not printed' in _pby[u['part_ref']]['cut_json'] for u in _cu)
+      and any(u['quantity_unit'] == 'm' for u in _cu))
+_cf = next(r for r in _fm if r['subject_ref'] == _CEB)
+print('ceb 2011: %d lines -> %d parts on %d stock sections, %d shared with Power Cube VII, %d with LifeTrac; footprint '
+      '%d B as references vs %d B flat' % (len(_cu), len({u['part_ref'] for u in _cu}), len(_cs),
+                                           len(_with('ose:power-cube-vii')), len(_with('ose:tractor')),
+                                           _cf['bytes'], _cf['flat_bytes']))
 
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))

@@ -17,7 +17,7 @@ class MachinePartUse(treeObject):
         self.project_ref = project_ref      #: OpenDesignProject name
         self.part_ref = part_ref            #: MachinePart name
         self.quantity = quantity
-        self.quantity_unit = quantity_unit  #: each | ft (as the BOM column says)
+        self.quantity_unit = quantity_unit  #: each | ft (as the BOM column says) | m (a total length bought, mpm-6) | lot (one purchase line, count not printed)
         self.quantity_basis = quantity_basis  #: model | holes | manual (generated BOMs) | bom
         self.source = source                #: the BOM file's URL (pinned commit where a repo)
         self.quote = quote                  #: the BOM line (CSV line, or the PDF's text line whitespace-collapsed)

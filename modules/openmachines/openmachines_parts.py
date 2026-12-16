@@ -20,7 +20,8 @@ MAPPING_NOTES = {'rebar': 'nominal diameter only; rebar deformations are not mod
                  'plate': 'drilled-plate; the cut outline is the DXF, a rectangle only where stated',
                  'flat-bar': 'drilled-plate: width = bar width, height = cut length, thickness = bar thickness'}
 #: the source each project's BOM came from (for the README / plan); notes on the project link
-BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-v25/DESIGN-STRUCTURAL)'}
+BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-v25/DESIGN-STRUCTURAL)',
+             'ose:ceb-press-manual-2011': 'CEB Press Manual Version BOM (2011), wiki page revision 32723; read line by line (mpm-6)'}
 
 
 def _blank_recipe(stock, cut):
@@ -30,6 +31,10 @@ def _blank_recipe(stock, cut):
     sec, fam, L = json.loads(stock['section_json']), stock['family'], cut.get('length_mm')
     if not isinstance(L, (int, float)) or L <= 0:
         return None
+    need = {'angle-section': ('leg_a_mm', 'leg_b_mm', 'thickness_mm'), 'rectangular-tube': ('width_mm', 'height_mm', 'wall_mm'),
+            'solid-round-rod': ('diameter_mm',), 'rebar': ('diameter_mm',), 'round-tube': ('outer_diameter_mm', 'wall_mm')}
+    if not all(isinstance(sec.get(k), (int, float)) for k in need.get(fam, ('?',))):
+        return None                                         # a section number is not printed: no recipe
     if fam == 'angle-section':
         par = dict(leg_a_mm=sec['leg_a_mm'], leg_b_mm=sec['leg_b_mm'], thickness_mm=sec['thickness_mm'], length_mm=L)
     elif fam == 'rectangular-tube':
