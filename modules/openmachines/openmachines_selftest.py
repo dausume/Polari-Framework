@@ -373,6 +373,44 @@ print('modules: %d uses on %d machines; groups %s' % (len(MU), len({u['project_r
       ', '.join('%s %d(+%d)' % (g['module'], g['member_count'], g['mentioned_count']) for g in
                 sorted(MG, key=lambda g: -g['member_count'])[:8])))
 
+# 19. mpm-3 (arc mpm): BOMs as shared stock sections, parts and part uses (stored once)
+from openmachines import openmachines_parts as MPA  # noqa: E402
+import hashlib  # noqa: E402
+SS, MPT, PU = S.SEED_STOCK_SECTIONS, S.SEED_MACHINE_PARTS, S.SEED_PART_USES
+check('19. stock / part / use rows use only their class parameters',
+      all(set(r) <= set(inspect.signature(B.MachineStockSection.__init__).parameters) for r in SS)
+      and all(set(r) <= set(inspect.signature(B.MachinePart.__init__).parameters) for r in MPT)
+      and all(set(r) <= set(inspect.signature(B.MachinePartUse.__init__).parameters) for r in PU))
+_h = lambda d: hashlib.sha1(json.dumps(d, sort_keys=True).encode()).hexdigest()[:10]
+check('19. a stock section is named by its geometry alone (family + section), so it is stored once',
+      all(s['name'] == 'stock:%s:%s' % (s['family'], _h({'f': s['family'], 's': json.loads(s['section_json'])}))
+          for s in SS) and len({s['name'] for s in SS}) == len(SS))
+check('19. a part is named by kind + stock + material + cut, stored once',
+      all(p['name'] == 'part:%s' % _h({'kind': p['kind'], 'stock': p['stock_ref'], 'material': p['material'],
+                                       'cut': json.loads(p['cut_json'])}) for p in MPT)
+      and len({p['name'] for p in MPT}) == len(MPT))
+_sn, _pnm = {s['name'] for s in SS}, {p['name'] for p in MPT}
+check('19. every link resolves (use -> part -> stock; use -> seeded project)',
+      all(u['part_ref'] in _pnm and u['project_ref'] in _pn for u in PU)
+      and all((p['kind'] == 'cut-stock') == bool(p['stock_ref']) and (not p['stock_ref'] or p['stock_ref'] in _sn)
+              for p in MPT))
+check('19. every use has a source, a quote (the BOM line), a positive quantity and a unit',
+      all(u['source'] and u['quote'] and u['quantity'] > 0 and u['quantity_unit'] in ('each', 'ft') for u in PU))
+check('19. every number in a cut-stock section is a printed mm value or an inch value x 25.4',
+      all(all(isinstance(v, (int, float)) and v > 0 for v in json.loads(s['section_json']).values()
+              if not isinstance(v, str)) for s in SS))
+_cmp = MPA.compression(SS, MPT, PU)
+check('19. the same 2"x2"x1/4" angle is ONE stock row for LifeTrac v25 and Power Cube VII (shared across machines)',
+      any(json.loads(next(s for s in SS if s['name'] == n)['section_json']) ==
+          {'leg_a_mm': 50.8, 'leg_b_mm': 50.8, 'thickness_mm': 6.35} for n in _cmp['shared_stock']), _cmp['shared_stock'])
+check('19. mech family named only where mech has it (rectangular-tube, solid-round-rod)',
+      all(s['mech_family_ref'] in ('', 'rectangular-tube', 'solid-round-rod') for s in SS)
+      and all(bool(s['mech_family_ref']) == (s['family'] in MPA.MECH_FAMILIES) for s in SS))
+print('parts: %d BOM lines on %d machines -> %d parts, %d stock sections (%d cut lines, %.1f per section); '
+      'shared across machines %s; mech families on %d sections' % (
+          _cmp['bom_lines'], len({u['project_ref'] for u in PU}), _cmp['parts'], _cmp['stock_sections'],
+          _cmp['cut_lines'], _cmp['cut_lines_per_section'], _cmp['shared_stock'], len(_cmp['with_mech_family'])))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),

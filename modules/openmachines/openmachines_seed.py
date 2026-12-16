@@ -555,6 +555,11 @@ from openmachines.openmachines_modules import module_rows  # noqa: E402
 SEED_MODULE_GROUPS, SEED_MODULE_USES, MODULE_GROUPS_BY_PROJECT = module_rows(
     _load('module_uses.json').get('uses', []), {p['name'] for p in SEED_OPEN_PROJECTS})
 
+# ---- mpm-3 (arc mpm): machine BOMs as shared stock sections, parts and part uses ------------------------------------
+from openmachines.openmachines_parts import part_rows  # noqa: E402
+SEED_STOCK_SECTIONS, SEED_MACHINE_PARTS, SEED_PART_USES = part_rows(_load('bom_parts.json'),
+                                                                    {p['name'] for p in SEED_OPEN_PROJECTS})
+
 # ---- mpm-1 (arc mpm, D-mpm-1): which machines are needed most -----------------------------------------------------
 from openmachines.openmachines_priority import SEED_PRIORITY_WEIGHTS, priority_rows  # noqa: E402
 SEED_MACHINE_PRIORITIES = priority_rows(SEED_OPEN_PROJECTS, SEED_OPEN_CAPABILITIES + SEED_OSE4_CAPABILITIES,
@@ -579,7 +584,10 @@ def openmachines_seed_pairs():
             ('MachinePriorityWeights', b.MachinePriorityWeights, SEED_PRIORITY_WEIGHTS),
             ('MachinePriority', b.MachinePriority, SEED_MACHINE_PRIORITIES),
             ('MachineModuleGroup', b.MachineModuleGroup, SEED_MODULE_GROUPS),
-            ('MachineModuleUse', b.MachineModuleUse, SEED_MODULE_USES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
+            ('MachineModuleUse', b.MachineModuleUse, SEED_MODULE_USES),
+            ('MachineStockSection', b.MachineStockSection, SEED_STOCK_SECTIONS),
+            ('MachinePart', b.MachinePart, SEED_MACHINE_PARTS),
+            ('MachinePartUse', b.MachinePartUse, SEED_PART_USES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()
