@@ -139,6 +139,12 @@ check('drag torque unknown: no PETG-on-stainless friction row', c_['drag']['verd
 check('missing reversing load refused; a plain nut refused', not split_nut(_CM)['ok']
       and not split_nut(_CM, nut='nut:LSN8x8', axial_load_N=10)['ok'])
 
+print('== review 2026-12-15: the load direction is stated or unknown ==')
+_b = lambda **kw: screw_axis_check(None, 'shaft:tr8x8-300-stainless', speed_rpm=100, axial_load_N=2000, **kw)['checks']['buckling']
+check('direction unstated -> buckling unknown, never "passes (tension)"', _b()['verdict'] == 'unknown', _b())
+check('stated tension (compressive=false) -> passes', _b(compressive='false')['verdict'] == 'passes')
+check('stated compression -> buckling computed', _b(compressive=True).get('critical_N') is not None)
+
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))
 sys.exit(0 if all(_results) else 1)

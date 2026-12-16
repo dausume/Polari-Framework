@@ -35,7 +35,8 @@ print('== seed rows ==')
 check('names unique per class', all(len(r) == len({x['name'] for x in r}) for _, _, r in PLANT_COMPOSITES_SEED_PAIRS))
 import inspect  # noqa: E402
 check('every row constructs (class fields match)', all(
-    set(r) <= set(inspect.signature(c.__init__).parameters) for _, c, rows in PLANT_COMPOSITES_SEED_PAIRS
+    {k for k in r if k != '_converge'} <= set(inspect.signature(c.__init__).parameters)   # _converge: the seeder's marker
+    for _, c, rows in PLANT_COMPOSITES_SEED_PAIRS
     for r in rows))
 fs = {r['name']: r for r in T['PlantCompositeFeedstock']}
 check('feedstock vocab', all(r['status'] in FEEDSTOCK_STATUSES and r['evidence'] in EVIDENCE
@@ -186,6 +187,9 @@ check('EN 310 strip 110 mm at 3 mm, 170 mm at 6 mm (research arithmetic)',
       cp3['en310']['strip_length_mm'] == 110 and cp6['en310']['strip_length_mm'] == 170)
 check('200 x 200 board at 6 mm: 1 strip per row, 12 squares (3 rows of 4) in the rest', cp6['en310']['fit_along_x_per_row'] == 1
       and cp6['squares_50mm']['fit_after_one_strip_row'] == 12, cp6)
+check('a blank board is the assumed 200 x 200 x 6 example: named, and the fit is unknown, never a pass',
+      cp6['en310']['verdict'] == 'unknown' and cp6['assumed_defaults'] == ['board_x_mm', 'board_y_mm', 'thickness_mm']
+      and cp3['en310']['verdict'] == 'passes' and cp3['assumed_defaults'] == [], (cp6['en310'], cp3['en310']))
 check('a 12 mm board (290 mm strip) does not fit 200 x 200', coupon_plan(None, 200, 200, 12)['en310']['verdict']
       == 'fails')
 fa = factorial(None, '')

@@ -236,6 +236,8 @@ def _solution(analysis_name, params, description):
 SEED_TSC_SOLUTIONS = [_solution(n, p, d) for n, mod, fn, p, d in _A]
 
 
+# the analysis / solution rows are code-owned: their callable, params and graph converge on a node that already holds
+# them (`_converge`, as the motors seeds), so a changed check reaches every node (review 2026-12-15)
 def _pairs():
     from thermal_schematics.thermal_schematics_basis import (ThermalElement, ThermalElementKind, ThermalEnvironment,
                                                              ThermalNode, ThermalRun, ThermalSchematic, ThermalWindow)
@@ -250,8 +252,10 @@ def _pairs():
             ('ThermalNode', ThermalNode, SEED_NODES),
             ('ThermalElement', ThermalElement, SEED_ELEMENTS),
             ('ThermalRun', ThermalRun, []),
-            ('AnalysisDefinition', AnalysisDefinition, SEED_TSC_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_TSC_SOLUTIONS),
+            ('AnalysisDefinition', AnalysisDefinition,
+             [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_TSC_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition,
+             [dict(r, _converge=('definition', 'contract_json')) for r in SEED_TSC_SOLUTIONS]),
             # the Thermal Bench page (tsc-3): seeded on boot, code-owned definition
             ('DisplayDefinition', DisplayDefinition, SEED_THERMAL_BENCH_PAGE_DISPLAYS)]
 

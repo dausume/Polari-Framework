@@ -85,7 +85,9 @@ def fold_clamp_leaf(manager=None, fold_line='', material_key='', temper='', thic
         L = _num(lever_m) or 0.5
         if not material_key or not t or not b:
             return dict(ok=False, error='give a fold_line, or material_key, thickness_mm and fold_width_mm')
-        fc = fold_check(manager, material_key, temper, t, r_in, line_pattern or 'line-plain', b, None, 'hand', L)
+        # an unstated lever goes to fold_check blank, so its assumed_defaults names the 0.5 m it assumes (review 2026-12-15)
+        fc = fold_check(manager, material_key, temper, t, r_in, line_pattern or 'line-plain', b, None, 'hand',
+                        _num(lever_m))
     k, k_src = _knobs(manager)
     m = k['end_margin_mm']
     r_n = max(r_in or 0.0, k['nose_r_min_mm'])

@@ -43,8 +43,13 @@ def _seed(cls):
 
 
 def _rows(manager, cls):
-    live = list(((getattr(manager, 'objectTables', None) or {}).get(cls) or {}).values()) if manager is not None else []
-    return live or _seed(cls)
+    """the live rows of `cls`; the seed templates only with no manager (offline checks) or when this node holds no
+    table for the class at all. An EMPTY live table stays empty: rows a person deleted never come back as templates
+    and keep deciding verdicts (review 2026-12-15)"""
+    tables = getattr(manager, 'objectTables', None) if manager is not None else None
+    if tables is None or cls not in tables:
+        return _seed(cls)
+    return list((tables.get(cls) or {}).values())
 
 
 def _by(manager, cls, name):

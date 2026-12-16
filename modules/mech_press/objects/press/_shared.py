@@ -34,6 +34,8 @@ KNOBS = {
     'hand_strokes_max': (150.0, 'strokes', 'KNOB: hand pumping judged practical up to this many strokes per press '
                          'cycle (no ergonomic source for repetitive pumping held)'),
     'rod_yield_factor': (1.5, '-', 'KNOB: static tie-rod stress <= yield / 1.5 (no thread fatigue category held)'),
+    'crosshead_yield_factor': (1.5, '-', 'KNOB: static crosshead bending stress <= yield / 1.5, judged as the rods '
+                                          '(review 2026-12-15: it passed at stress = yield)'),
 }
 #: ISO 261 coarse pitch by nominal diameter (mm) for tie rods
 ISO_COARSE_PITCH = {20: 2.5, 24: 3.0, 30: 3.5, 36: 4.0, 42: 4.5, 48: 5.0, 56: 5.5, 64: 6.0, 72: 6.0, 80: 6.0, 90: 6.0,

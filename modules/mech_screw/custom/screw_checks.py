@@ -136,13 +136,15 @@ def thread_geometry(manager=None, thread=''):
 
 @read_only
 def screw_axis_check(manager=None, shaft='', thread='', length_mm=None, material_ref='', end_fixity='fixity:fixed-pinned',
-                     speed_rpm=None, axial_load_N=None, compressive=False, nut='', mean_speed_rpm=None,
+                     speed_rpm=None, axial_load_N=None, compressive=None, nut='', mean_speed_rpm=None,
                      mean_load_N=None, delta_T_K=None, margin=None, friction_mu=None, root_dia_mm=None):
     # a solution passes '' / None for params it was not given, which would override the defaults: restore them, and
     # say in the result when the fixity was assumed rather than stated
     fixity_assumed = not end_fixity
     end_fixity = end_fixity or 'fixity:fixed-pinned'
-    compressive = compressive in (True, 'true', 'True', 1, '1', 'yes')
+    # the load direction is stated or unknown: an unstated direction is never taken as tension (review 2026-12-15)
+    direction = ('compression' if compressive in (True, 'true', 'True', 1, '1', 'yes', 'compression') else
+                 'tension' if compressive in (False, 'false', 'False', 0, '0', 'no', 'tension') else '')
     sh = _row(manager, 'MechScrewShaft', shaft)
     if shaft and sh is None:
         return dict(ok=False, error='unknown shaft %r' % shaft)
@@ -171,8 +173,11 @@ def screw_axis_check(manager=None, shaft='', thread='', length_mm=None, material
                                allowed_rpm=round(m * n1), speed_rpm=n, margin=m,
                                fixity_label=_g(fix, 'beta_label'), sources=[e_src, r_src])
     F = _num(axial_load_N)
-    if not compressive:
+    if direction == 'tension':
         checks['buckling'] = dict(verdict='passes', reason='screw in tension under the stated load')
+    elif not direction:
+        checks['buckling'] = dict(verdict='unknown', reason='load direction not stated: set compressive to true '
+                                                            '(the load compresses the screw) or false (tension)')
     elif need or F is None:
         checks['buckling'] = dict(verdict='unknown', reason='missing: ' + ', '.join(need + ([] if F is not None else ['axial_load_N'])))
     else:
@@ -221,7 +226,11 @@ def screw_axis_check(manager=None, shaft='', thread='', length_mm=None, material
                                                               '0.90 KNOB')
     dT = _num(delta_T_K)
     if dT is not None:
-        a, a_src = _material(manager, material_ref, 'cte_per_k')
+        # the material rows' canonical key is thermalExpansion (materialsScience vocabulary; cte_per_k is an alias no
+        # table holds, so this check was always unknown - review 2026-12-15)
+        a, a_src = _material(manager, material_ref, 'thermalExpansion')
+        if a is None:
+            a, a_src = _material(manager, material_ref, 'cte_per_k')
         checks['thermal'] = (dict(verdict='unknown', reason=a_src) if a is None or not L_mm else
                              dict(verdict='needs-check', growth_mm=round(_eq('eq-screw-thermal-growth', manager, A=a,
                                                                              L=L_mm, T=dT), 4), source=a_src))
