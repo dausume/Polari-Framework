@@ -169,6 +169,8 @@ FEATURE_REQUIRES = {
     'mech_rails': ('mech',),
     'jig_generation': ('mech', 'material_origami', 'mech_screw'),
     'plant_composites': ('material_standards',),
+    # mas-1..12: lift / lock / transfer rows read mech, belts, rails, the composition materials and motors' catalogue
+    'mech_axis_specs': ('mech', 'mech_belts', 'mech_rails', 'composition', 'motors'),
     # mesh-1: the fit engine reads OrganModel rows.
     'meshassets': ('plant_morphology',),
     'mathshapes': ('aquaponics', 'plant_morphology'),

@@ -568,7 +568,8 @@
    "requires": [
     "suiteapps",
     "hardwareapps",
-    "islemesh"
+    "islemesh",
+    "kirimoto"
    ],
    "wave": 8,
    "description": "The 3D printing PRODUCTION suite app: design (CAD \u2192 shape) \u2192 material/mold \u2192 slice (Kiri:Moto) \u2192 print (Voron guest) \u2192 measured outcome; owns the contract rows MaterialLot, PrintProfile, SliceJob, GcodeArtifact, PrintJob, PrintOutcome (sa-2, 2026-09-08).",
@@ -831,7 +832,9 @@
    "repo": "https://github.com/dausume/polari-module-mech.git",
    "requires": [
     "composition",
-    "mathshapes"
+    "mathshapes",
+    "motors",
+    "scoring"
    ],
    "wave": 4,
    "description": "Standard mechanical parts as data (MECH_FREECAD_INTERCHANGE_PLAN.md): the ISO/NopSCADlib/Gridfinity catalogue with size variants + features (threads, slots, grid cells) and a compatibility lookup; materials as MechMaterialOption rows (mirrors magnetics, registered in composition's property lookup) with the legacy/harmful comparison; assemblies as thin rows over composition's nodes/interfaces with a DOF count + fit checks; one 1-DOF motion engine (linear + rotary) over core simulations/; FreeCAD 1.1.x as the geometry/assembly/kinematics relay only (FEM stays materialsScience). First consumer: Gridfinity desks + drawers; then the clock movement (mxc-7) and the printer axes (mxc-8).",
@@ -906,6 +909,222 @@
    ],
    "wave": 4,
    "description": "OPTIONAL open machine designs (ose-1): Open Source Ecology GVCS machines (induction furnace, CEB press, D3D printers and circuit mill, the research-stage forge and mills, and the Aluminum Extractor flagged as failing byproduct closure, D-ose-3) plus Precious Plastic and Farm Hack tools, each passing the source licence rule, as ManufacturingCapability + ManufacturingLimit rows of mech's classes referenced by name. Every limit is cited to the page read 2026-12-11; machines with no stated numbers have no limits (named gaps). Owns no classes. Removing it breaks nothing in mech. Admitted from its polari-app.json (sap-3).",
+   "tier": "optional"
+  },
+  "experiment_optimization": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/experiment_optimization",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Experiment campaigns as reference rows (arc exo): BayBE's Campaign, parameters, targets and measurements mirrored as treeObject rows; a pure-python campaign check (runs everywhere, pulls measurements from plant_composites press runs + test results) and a read-only recommend analysis on BayBE (Apache-2.0). BayBE needs torch, which has no wheel for the Alpine image: it is an OPTIONAL local engine (Dustin 2026-12-11), and the recommend analysis reports unknown where it is not installed. Not the tensormath torch engine: tensormath runs torch as a compute device through its TORCH_ENGINES_URL worker ladder; this module uses BayBE, which uses torch internally, and only where baybe is importable locally.",
+   "tier": "optional"
+  },
+  "jig_generation": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/jig_generation",
+   "repo": "",
+   "requires": [
+    "mech",
+    "material_origami",
+    "mech_screw"
+   ],
+   "wave": 4,
+   "description": "Jigs as math-defined, hash-named generated designs: families, strategies (each with a hand and a machine route), versioned knob sets, designs and variants, and the work supports (benches, sawhorses, stands) and mount interfaces that hold them; the fold-clamp-leaf generator; coverage and migration-parity checks (arc jgn)",
+   "tier": "optional"
+  },
+  "laminate_mechanics": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/laminate_mechanics",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Laminate mechanics as reference rows (arc lmc): composipy's core objects (OrthotropicMaterial, IsotropicMaterial, LaminateProperty, PlateStructure, LaminateStrength) mirrored one-to-one as treeObject rows, built into composipy objects on demand; read-only analyses for A / B / D and effective moduli, plate buckling (converged in the shape-function counts) and maximum-stress margins (allowables not held stay unknown). Engine: composipy 1.7.5 (MIT).",
+   "tier": "optional"
+  },
+  "maker_kits": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/maker_kits",
+   "repo": "",
+   "requires": [
+    "mech",
+    "shelving"
+   ],
+   "wave": 4,
+   "description": "Maker kits (arc kit; Dustin 2026-12-12: \"Making the part kits before we make the full machine is also how we are standardizing our microfactories\"): the parts to make one assembly, derived from its bill of materials, organised in a printed shelving box with a Gridfinity grid of bins (shelving rows), with cost per currency and print hours; a machine is a kit of kits; status planned -> kitted -> shipped -> ingested -> assembled. Page /display/maker-kits.",
+   "tier": "optional"
+  },
+  "maker_projects": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/maker_projects",
+   "repo": "",
+   "requires": [
+    "worksites"
+   ],
+   "wave": 4,
+   "description": "Maker projects (arc prj): a project people want to make, its members (each with their own sign-offs, worksites, memberships and calendar maker-time) and needs; maker-project-assess says whether it is viable and what to do - a member already has the tool, earn a sign-off, recruit someone with access, buy a kit of an open tool, buy it assembled, buy a commercial tool that runs open firmware (preferred), or a closed commercial tool that does more - with cited tool options, hours, weeks, cost and gaps. Page /display/projects; calendar maker-schedule.",
+   "tier": "optional"
+  },
+  "material_origami": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/material_origami",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Cut-and-fold sheets (metal and plywood): fold-line patterns, fold capability per material, joint types for joining folded units, each with its cited basis (open licence, expired patent or prior art); read-only fold and joint checks (arc mor)",
+   "tier": "optional"
+  },
+  "material_standards": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/material_standards",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Standards and regulations that limit which materials may be used where (food zone, food contact, incidental contact ...), with dated, sourced editions; checks a part's material against them (arc msd)",
+   "tier": "optional"
+  },
+  "mech_axis_specs": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_axis_specs",
+   "repo": "",
+   "requires": [
+    "mech",
+    "mech_belts",
+    "mech_rails",
+    "composition",
+    "motors"
+   ],
+   "wave": 4,
+   "description": "Mechanical axis specs (arc mas; Dustin 2026-12-12: \"define abstract schematics of linear rails and pulleys and belts meant to move particular things with particular ranges of forces, and we match to models or geometries likely to match it or can be proven to work\"): a motion spec as ranges, an abstract axis concept (guide kind and count, belt drive), element load envelopes derived through equation rows, and open candidates matched as fails / unknown (needs a proof test) / derived-ok. Page /display/mech-axis-specs.",
+   "tier": "optional"
+  },
+  "mech_belts": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_belts",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 4,
+   "description": "Mechanical Belts, Pulleys and Chains (arc mbl-1, Dustin 2026-12-12: dedicated modules for belts, pulleys and rails, pulling in broad open standards): cited reference rows for belts, pulleys, sprockets and hubs with V/I/D/A evidence, and read-only checks. Page /display/mech-belts.",
+   "tier": "optional"
+  },
+  "mech_faults": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_faults",
+   "repo": "",
+   "requires": [
+    "mech",
+    "mech_protection",
+    "composition"
+   ],
+   "wave": 4,
+   "description": "Faults derived from mechanical schematics (arc mfd): fault rules as data over the existing checks (drivetrain force/speed, simulated moves, screw whirl/buckling/wear, guards, load paths), each candidate with the condition under which it happens in an operating variable, its margin at the stated duty and its consequence class; runs kept side by side; ranked by status, consequence and margin, or by stated FMEA scores (RPN view)",
+   "tier": "optional"
+  },
+  "mech_press": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_press",
+   "repo": "",
+   "requires": [
+    "mech",
+    "jig_generation"
+   ],
+   "wave": 4,
+   "description": "Heated hydraulic panel presses for plant composites (arc mfd, mfd-4): datasheet components (hand pumps, electric pumps, cylinders, insulation boards) and press designs; a press check (cylinders, relief, hose, gauge, hand force and strokes or electric times, reservoir, trapped-oil temperature, tie rods, crosshead strength / fatigue / deflection, insulation, heat into the hydraulics, platen guidance, stop bars, degassing) and a family generator over panel sizes and drives",
+   "tier": "optional"
+  },
+  "mech_protection": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_protection",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 4,
+   "description": "Machine fault protection as rows: guard kinds (shear pin, crush fuse, torque limiters, relief valve, burst disc, fuse, breaker, current limit, thermal cutout, limit switch, hard stop, watchdog) and fitted guards; read-only checks: trip band vs normal running and the protected member, fault energy, detection that stops the machine, trip order along a load path, nominal shear-pin sizing (arc mpr)",
+   "tier": "optional"
+  },
+  "mech_rails": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_rails",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 4,
+   "description": "Mechanical Rails and Linear Guides (arc mrl-1, Dustin 2026-12-12: dedicated modules for belts, pulleys and rails, pulling in broad open standards): cited reference rows for linear guides: profile rails, shafts and bushings, supports, V-slot, slides with V/I/D/A evidence, and read-only checks. Page /display/mech-rails.",
+   "tier": "optional"
+  },
+  "mech_screw": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_screw",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 4,
+   "description": "Thread forms and sizes, screw shafts, nuts (plain, anti-backlash, recirculating-ball) and the expired-patent mechanisms behind them; read-only screw-axis checks: whirl, buckling, efficiency, nut PV, ball-screw life (arc msr)",
+   "tier": "optional"
+  },
+  "model_regimes": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/model_regimes",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Which physics model a design needs (arc mrg): PhysicsModelApplicability rows give each model its regime number (an EquationDefinition), bands, log-smoothstep activation, escalation level and successor (or named gap); model-regime-check evaluates them against stated values. Applicability, contribution and sensitivity are kept separate; activation selects models and never blends them (D-mrg-7..14).",
+   "tier": "optional"
+  },
+  "plant_composites": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/plant_composites",
+   "repo": "",
+   "requires": [
+    "material_standards"
+   ],
+   "wave": 4,
+   "description": "Binderless plant-fibre boards (arc bpc): feedstocks ranked by evidence (rice excluded, D-bpc-7), published results as positive controls, press process limits and byproduct closure (D-bpc-4/5/8), capability levels L0-L6, layup / ply / press-run rows; read-only press-force, press-run, layup, coupon-plan and factorial checks. Test methods are material_standards rows. bpc-2: press and steam-explosion refinement rows (mfr-4 classes) and test-result rows pooled per formulation.",
+   "tier": "optional"
+  },
+  "thermal_schematics": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/thermal_schematics",
+   "repo": "",
+   "requires": [
+    "mech_press"
+   ],
+   "wave": 4,
+   "description": "Thermal schematics (arc tsc): lumped heat networks - conduction, contact, convection (cited correlations), radiation, fan / pump streams (W and BTU/h), heat sources, heaters on thermostats - solved at both ends of an ambient range; required temperature windows (cell charge ranges, fans, grease, winding classes, magnet grades, oil limits, thermal-expansion fits derived from the core materials) graded occurs / near / clear / unknown; the press heat path generated from mech_press designs; the Thermal Bench page",
+   "tier": "optional"
+  },
+  "worksites": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/worksites",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 4,
+   "description": "Worksites (arc wks): each place work is done - home workshop, garage, makerspace, library - with conditions set by hand (ambient range for thermal schematics, humidity, noise limit, mains), its machines and their readiness, the certifications / sign-offs it issues, policies that restrict work beyond the physical limits (certification per machine class, material allow / block lists, supervision, PPE); worksite-check says whether a person can do a job on a machine with a material there, and why not; wks-3: ownership (personal / household / private / public) of sites and machines, membership tiers with fees and access hours, people's availability; worksite-access / worksite-work-plan (hours a week, weeks, cost) / worksite-routing-check (a making or assembly routing step by step)",
    "tier": "optional"
   }
  }
