@@ -28,7 +28,12 @@ FAMILY_GENERATORS = {
     'corner-bracket': 'compact-corner-bracket-1',
     # flat-printable slot (Dustin 2026-11-28, custom/flat_slot): appended; nothing above changes.
     'tslot-nut-sloped': 'compact-tslot-nut-sloped-1',
+    # mpm-4 (arc mpm, openmachines): equal / unequal structural angle, the stock of the LifeTrac v25 and Power Cube
+    # VII BOMs; appended; nothing above changes.
+    'angle-section': 'compact-angle-section-1',
 }
+#: angle-section parameters, in order (all strictly positive).
+ANGLE_DIMS = ['leg_a_mm', 'leg_b_mm', 'thickness_mm', 'length_mm']
 #: tslot-nut-sloped parameters, in order (all strictly positive); see custom/flat_slot (module doc, nut_design).
 SLOPED_NUT_DIMS = ['slot_opening_mm', 'slot_lip_mm', 'slot_depth_mm', 'slot_undercut_mm', 'shoulder_deg', 'clearance_mm',
                    'stem_height_mm', 'length_mm', 'screw_d_mm', 'hole_diameter_mm', 'nut_af_mm', 'nut_height_mm',
@@ -117,7 +122,29 @@ def family_schemas():
         frame=rail['frame'],qualification='Full native rail; carriage mechanics, fit and physical qualification are separate.'))
     result.extend(_furniture_schemas())
     result.append(_sloped_nut_schema())
+    result.append(_angle_schema())
     return result
+
+
+def _angle_schema():
+    """mpm-4: a structural angle (L section) cut to length; sharp ideal corners (no root or toe radius)."""
+    props = {d: _number_schema(d.replace('_mm', '').replace('_', ' ').capitalize() + ' (mm)') for d in ANGLE_DIMS}
+    return dict(id='angle-section', title='Structural angle (L section), cut to length',
+                generator=FAMILY_GENERATORS['angle-section'],
+                schema=dict(type='object', additionalProperties=False,
+                            required=['schema', 'family', 'units', 'parameters', 'features'], properties={
+                                'schema': dict(const=SCHEMA), 'family': dict(const='angle-section'),
+                                'units': dict(const='mm'),
+                                'parameters': dict(type='object', additionalProperties=False, required=ANGLE_DIMS,
+                                                   properties=props),
+                                'features': dict(type='array', maxItems=0)}),
+                default=dict(schema=SCHEMA, family='angle-section', units='mm',
+                             parameters=dict(zip(ANGLE_DIMS, [50.8, 50.8, 6.35, 300])), features=[]),
+                constraints=['Dimensions 0.01 to 10000 mm.', 'Thickness at least 0.01 mm below each leg.',
+                             'No holes in v1 (a drilled angle is this blank plus its drawing).'],
+                frame='Heel at the origin; leg A along +X, leg B along +Y; length along +Z.',
+                qualification='Ideal sharp section: rolled root and toe radii are not modelled; no tolerance or '
+                              'physical qualification.')
 
 
 def _sloped_nut_schema():
@@ -221,6 +248,7 @@ def corner_bracket_holes(p):
 def closed_form_volume(recipe):
     """mm3 of a pfp-1b family by closed form (-1 for a family not listed here; part_source owns the others).
     panel:         (width x height - sum(pi/4 d^2)) x thickness
+    angle-section: length x t x (leg_a + leg_b - t)
     shelf-bracket: t x (width x (leg_a + leg_b - t) - 4 x pi/4 d^2)   (two legs overlap in one t x t x width block)
     corner-bracket: t x w x (a + b - t) + td x tw x (a + b) - 4 x pi/4 d^2 x (t + td)
                    (legs overlap in one t x t x w block; a tab of tw x td runs each leg; each hole goes through leg
@@ -238,6 +266,8 @@ def closed_form_volume(recipe):
     if fam == 'tslot-nut-sloped':                    # flat_slot.nut_volume (the formula is in its doc)
         from mech.custom.flat_slot import nut_volume
         return nut_volume(p)
+    if fam == 'angle-section':                       # mpm-4: two legs overlapping in one t x t heel
+        return p['length_mm'] * p['thickness_mm'] * (p['leg_a_mm'] + p['leg_b_mm'] - p['thickness_mm'])
     if fam == 'corner-bracket':
         t, w, d, a, b = p['thickness_mm'], p['width_mm'], p['hole_diameter_mm'], p['leg_a_mm'], p['leg_b_mm']
         td, tw = p['tab_depth_mm'], p['tab_width_mm'] if p['tab_depth_mm'] > 0 else 0.0
@@ -346,6 +376,11 @@ def normalize(recipe):
         if recipe['family']=='rectangular-tube':
             if min(p['width_mm']-2*p['wall_mm'], p['height_mm']-2*p['wall_mm']) < MIN_DIMENSION_MM:
                 raise ValueError('Tube inner width and height must each be at least 0.01 mm')
+    elif recipe['family']=='angle-section':
+        if fs:
+            raise ValueError('Angle supports no added features in v1')
+        if p['thickness_mm'] > min(p['leg_a_mm'], p['leg_b_mm']) - MIN_DIMENSION_MM:
+            raise ValueError('Angle thickness must be at least 0.01 mm below each leg')
     elif recipe['family']=='shelf-bracket':
         if fs:
             raise ValueError('Shelf bracket holes come from its parameters; no added features in v1')
@@ -591,6 +626,18 @@ def compile_recipe(recipe):
                                    depth_mm=td,length_mm=a))
             interfaces.append(dict(id='tab-b',kind='slot-key',origin_mm=[0,b/2,-td/2],axis=[0,0,-1],width_mm=tw,
                                    depth_mm=td,length_mm=b))
+    elif recipe['family']=='angle-section':
+        a,b,th,L=p['leg_a_mm'],p['leg_b_mm'],p['thickness_mm'],p['length_mm']
+        parts=[primitive('leg-a','box',dict(size=[a/10,th/10,L/10],center=[a/20,th/20,L/20])),
+               primitive('leg-b','box',dict(size=[th/10,b/10,L/10],center=[th/20,b/20,L/20]))]
+        bounds=[[0,a/10],[0,b/10],[0,L/10]]
+        rows.append(dict(name=name+'-body',family='csg',csg_json=canonical_json(dict(op='union',shapes=parts)),
+                         parameters_json='{}',bounds_json=canonical_json(bounds),provenance_id=generator))
+        base=name+'-body'; holes=[]
+        interfaces=[dict(id='bottom',kind='plane',origin_mm=[0,0,0],axis=[0,0,-1]),
+                    dict(id='top',kind='plane',origin_mm=[0,0,L],axis=[0,0,1]),
+                    dict(id='heel-a',kind='plane',origin_mm=[a/2,0,L/2],axis=[0,-1,0]),
+                    dict(id='heel-b',kind='plane',origin_mm=[0,b/2,L/2],axis=[-1,0,0])]
     elif recipe['family']=='tslot-nut-sloped':
         from mech.custom import flat_slot
         base,holes,bounds=_sloped_nut_rows(p,name,primitive,rows)

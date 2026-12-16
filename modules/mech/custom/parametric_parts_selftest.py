@@ -132,8 +132,8 @@ class CompactPartsTests(unittest.TestCase):
         self.assertEqual({f['id'] for f in families['families']},
                          {'annular-spacer','drilled-plate','solid-round-rod','rectangular-tube','voron-deck-panel','voron-mgn7-rail',
                           # pfp-1b: 6 earlier families + panel + shelf-bracket = 8; bracket corner: + corner-bracket = 9;
-                          # flat-printable slot: + tslot-nut-sloped = 10
-                          'panel','shelf-bracket','corner-bracket','tslot-nut-sloped'})
+                          # flat-printable slot: + tslot-nut-sloped = 10; mpm-4: + angle-section = 11
+                          'panel','shelf-bracket','corner-bracket','tslot-nut-sloped','angle-section'})
         result=analyses.parametric_preview(recipe=self.spacer,resolution=8)
         self.assertTrue(result['ok'])
 

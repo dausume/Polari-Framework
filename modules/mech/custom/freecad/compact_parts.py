@@ -36,7 +36,15 @@ def build(doc, recipe):
         obj.Length=width; obj.Width=height; obj.Height=t
         obj.Placement.Base=A.Vector(-width/2,-height/2,0)
         return obj
-    if compiled['recipe']['family']=='annular-spacer':
+    if compiled['recipe']['family']=='angle-section':     # mpm-4: two legs fused at the heel (origin)
+        L=p['length_mm']; legs=[]
+        for label,(dx,dy) in (('LegA',(p['leg_a_mm'],p['thickness_mm'])),('LegB',(p['thickness_mm'],p['leg_b_mm']))):
+            obj=doc.addObject('Part::Box',label); group.addObject(obj)
+            obj.Length=dx; obj.Width=dy; obj.Height=L; legs.append(obj)
+        result=doc.addObject('Part::MultiFuse','Fuse'); group.addObject(result)
+        result.Shapes=legs; result.Refine=True
+        tools=[]
+    elif compiled['recipe']['family']=='annular-spacer':
         result=cylinder('Blank',p['outer_diameter_mm']/2)
         tools=[cylinder('Bore',p['inner_diameter_mm']/2)]
     elif compiled['recipe']['family']=='solid-round-rod':

@@ -14,7 +14,7 @@ DATA=[
   ['Screws','Nuts','Threaded inserts','Fastener washers'],['annular-spacer'],
   ['Bind source-sized fasteners to pinned existing workbench tables.','Preserve thread-only and simplified-profile coverage.']),
  ('extrusions','Extrusions and machining','extrusions-machining',
-  ['Source-specific profiles','Cut lengths','Drilled and tapped features'],['rectangular-tube'],
+  ['Source-specific profiles','Cut lengths','Drilled and tapped features'],['rectangular-tube','angle-section'],
   ['Keep actual Voron profiles distinct from Nop MakerBeamXL.','Establish source-backed machining positions.']),
  ('linear-guides','Linear rails and carriages','linear-rails-carriages',
   ['Rails','Carriages','Mounting patterns'],['voron-mgn7-rail'],
