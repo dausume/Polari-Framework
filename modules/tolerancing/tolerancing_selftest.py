@@ -147,7 +147,8 @@ check('a link with no tolerance makes the stack unknown',
       tol_stack_check(manager=SimpleNamespace(objectTables=tables), stack='example:pin-protrusion')['verdict'] == 'unknown')
 
 print('== sources ==')
-check('the sources analysis lists the six free standards', len(tol_sources()['sources']) == 6)
+check('the sources analysis lists the ten free standards (gdt-1: six, gdt-2: four for threads)',
+      len(tol_sources()['sources']) == 10)
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

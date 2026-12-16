@@ -5,9 +5,11 @@ Read-only analyses over the tolerancing rows (arc gdt). Verdicts are derived, ne
 
   tol_limits(nominal_mm, tolerance_class)        the two limits of an ISO class (IS 919-1 tables)
   tol_fit_check(fit | hole_class, shaft_class, nominal_mm)   clearance range, kind, verdict against the intent
+                                                 (a TolFit of two TolThreadTolerance rows: tol_thread_checks.fit_rows)
   tol_frame_check(frame)                         one feature control frame: well formed, datums resolve, virtual size
   tol_bonus(frame, actual_mm)                    the zone allowed at a measured size (MMC / LMC)
-  tol_stack_check(stack)                         a chain from a datum: worst case and RSS against its requirement
+  tol_stack_check(stack)                         a chain from a datum: worst case and RSS against its requirement; a
+                                                 link may name a capability_ref instead of +/- (capability_tolerance)
   tol_sources()                                  the free standards every rule is cited to
   tol_formula_crosscheck()                       Annex A formulae against the published tables (agreement count)
 
@@ -57,6 +59,10 @@ def tol_fit_check(manager=None, fit='', hole_class='', shaft_class='', nominal_m
         row = _row(manager, 'TolFit', fit)
         if row is None:
             return dict(ok=False, verdict='refused', why='no TolFit %r' % fit)
+        if _row(manager, 'TolThreadTolerance', _g(row, 'hole_ref')) or _row(manager, 'TolThreadTolerance',
+                                                                            _g(row, 'shaft_ref')):
+            from tolerancing.custom.tol_thread_checks import fit_rows
+            return fit_rows(manager, row)
         hole, shaft = _size(manager, _g(row, 'hole_ref')), _size(manager, _g(row, 'shaft_ref'))
         intent = _g(row, 'intent')
         need = (R.num(_g(row, 'min_clearance_mm')), R.num(_g(row, 'max_clearance_mm')))
@@ -127,8 +133,48 @@ def tol_bonus(manager=None, frame='', actual_mm=None):
     return dict(R.bonus(_size(manager, _g(row, 'size_ref')), _g(row, 'zone_mm'), actual_mm, mod), units='mm')
 
 
-def _link(manager, link):
+def _limit_rows(manager):
+    """mech's ManufacturingLimit rows (live table, else mech's seed); [] when mech is not there."""
+    tables = getattr(manager, 'objectTables', None) if manager is not None else None
+    if tables is not None and 'ManufacturingLimit' in tables:
+        return list((tables.get('ManufacturingLimit') or {}).values())
+    try:
+        from mech.mech_assembly_steps_seed import SEED_LEVEL_LIMITS
+    except ImportError:
+        return []
+    return list(SEED_LEVEL_LIMITS)
+
+
+def capability_tolerance(manager, ref):
+    """+/- mm a process holds -> (t or None, where it came from). A TolProcessCapability row (process or name = ref)
+    with a measured / cited basis first, then mech's ManufacturingLimit 'dimensional_tol_mm' of that capability (a
+    range at its high end, the worst the process promises). A knob or undetermined basis gives None: unknown."""
+    for r in _rows(manager, 'TolProcessCapability'):
+        if ref in (_g(r, 'process'), _g(r, 'name')):
+            t = R.num(_g(r, 'plus_minus_mm'))
+            if _g(r, 'basis') in ('measured', 'cited') and t is not None and t >= 0:
+                return t, 'TolProcessCapability %s (%s)' % (_g(r, 'name'), _g(r, 'basis'))
+            return None, 'TolProcessCapability %s has basis %r: not a measured or cited number' % (
+                _g(r, 'name'), _g(r, 'basis'))
+    for r in _limit_rows(manager):
+        if _g(r, 'capability_ref') == ref and _g(r, 'key') == 'dimensional_tol_mm':
+            if (_g(r, 'basis') or 'undetermined') in ('undetermined', 'knob'):
+                return None, 'ManufacturingLimit %s is %s' % (_g(r, 'name'), _g(r, 'basis') or 'undetermined')
+            t = R.num(_g(r, 'high') if _g(r, 'kind') == 'range' else _g(r, 'value'))
+            return (t if t is not None and t >= 0 else None), 'ManufacturingLimit %s (%s%s)' % (
+                _g(r, 'name'), _g(r, 'basis'), ', range high end' if _g(r, 'kind') == 'range' else '')
+    return None, 'no capability row for %r' % ref
+
+
+def _link(manager, link, caps=None):
     s = 1 if link.get('sign', 1) >= 0 else -1
+    cap = link.get('capability_ref')
+    if cap and link.get('plus_mm') is None and link.get('minus_mm') is None:
+        n = R.num(link.get('nominal_mm'))
+        t, src = caps[cap] if caps and cap in caps else capability_tolerance(manager, cap)
+        if n is None or t is None:
+            return None, 'link %s: %s' % (link.get('ref') or cap, src if t is None else 'needs nominal_mm')
+        return dict(sign=s, nominal_mm=n, plus_mm=t, minus_mm=t, source=src), None
     if link.get('size_ref'):
         z = _size(manager, link['size_ref'])
         if not z['ok']:
@@ -142,18 +188,20 @@ def _link(manager, link):
     return dict(sign=s, nominal_mm=n, plus_mm=p, minus_mm=m), None
 
 
-@read_only
-def tol_stack_check(manager=None, stack=''):
+def evaluate_stack(manager, stack, caps=None):
+    """one TolStack -> the check dict. caps: {capability_ref: (t_mm or None, source)} overrides the capability
+    lookup (a caller asking 'what if this process held t'), e.g. motors per manufacturing level."""
     row = _row(manager, 'TolStack', stack)
     if row is None:
         return dict(ok=False, verdict='refused', why='no TolStack %r' % stack)
     links, why = [], []
     for l in loads(_g(row, 'links_json'), []):
-        v, err = _link(manager, l if isinstance(l, dict) else {})
+        v, err = _link(manager, l if isinstance(l, dict) else {}, caps)
         (why.append(err) if err else links.append(v))
     if why or not links:
         return dict(ok=False, verdict='unknown', why='; '.join(why) or 'no links', units='mm')
     r = R.stack(links)
+    r['link_sources'] = [l.get('source', 'stated') for l in links]
     method = _g(row, 'method') or 'worst-case'
     lo, hi = (r['rss_min_mm'], r['rss_max_mm']) if method == 'rss' else (r['worst_min_mm'], r['worst_max_mm'])
     rmin, rmax = R.num(_g(row, 'requirement_min_mm')), R.num(_g(row, 'requirement_max_mm'))
@@ -163,6 +211,11 @@ def tol_stack_check(manager=None, stack=''):
     return dict(ok=True, verdict=verdict, method=method, closing_min_mm=lo, closing_max_mm=hi,
                 why='; '.join(fails) or ('' if verdict == 'passes' else 'no requirement on the closing dimension'),
                 from_datum=_g(row, 'from_datum_ref'), units='mm', **r)
+
+
+@read_only
+def tol_stack_check(manager=None, stack=''):
+    return evaluate_stack(manager, stack)
 
 
 @read_only

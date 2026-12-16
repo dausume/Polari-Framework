@@ -946,10 +946,12 @@ FEATURE_IMPORT_BLOCKS = (
         ('maker_kits.maker_kits_seed', ('MAKER_KITS_SEED_PAIRS',)),
     )),
     # tolerancing (arc gdt, Dustin 2026-12-15: "splice together a Polari GD&T ... ensure it stays metric oriented"):
-    # toleranced sizes, datums, feature control frames, fits, stacks; every rule cited to free standards (IS 919, IS 8000).
+    # toleranced sizes, datums, feature control frames, fits, stacks, ISO metric threads; every rule cited to free
+    # standards (IS 919, IS 8000, IS 14962).
     ('tolerancing', (
         ('tolerancing.tolerancing_basis', ('TolSource', 'TolSizeTolerance', 'TolDatum', 'TolFeatureControl', 'TolFit',
-                                           'TolStack', 'TolProcessCapability', 'TOLERANCING_CLASSES')),
+                                           'TolStack', 'TolProcessCapability', 'TolThreadTolerance',
+                                           'TOLERANCING_CLASSES')),
         ('tolerancing.tolerancing_seed', ('TOLERANCING_SEED_PAIRS',)),
     )),
     # mech_belts / mech_rails (arcs mbl / mrl, Dustin 2026-12-12: "Should we perhaps have something dedicated to belts
