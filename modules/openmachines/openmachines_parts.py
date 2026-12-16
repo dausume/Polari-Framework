@@ -9,16 +9,71 @@ saves.
 import json
 
 PROV = 'mpm-3'
-#: stock family -> mech parametric_parts family that generates it (exact matches only; others are proposals)
-MECH_FAMILIES = {'rectangular-tube': 'rectangular-tube', 'solid-round-rod': 'solid-round-rod'}
+#: stock family -> mech parametric_parts family that generates its geometry (mpm-4). plate and flat bar are a
+#: drilled-plate, a round tube with a stated wall an annular-spacer whose thickness is the length, rebar a
+#: solid-round-rod at its nominal diameter (deformations not modelled). Expanded metal is a mesh, not a solid: none.
+MECH_FAMILIES = {'rectangular-tube': 'rectangular-tube', 'solid-round-rod': 'solid-round-rod',
+                 'angle-section': 'angle-section', 'plate': 'drilled-plate', 'flat-bar': 'drilled-plate',
+                 'round-tube': 'annular-spacer', 'rebar': 'solid-round-rod'}
+MAPPING_NOTES = {'rebar': 'nominal diameter only; rebar deformations are not modelled',
+                 'round-tube': 'annular-spacer with thickness = tube length',
+                 'plate': 'drilled-plate; the cut outline is the DXF, a rectangle only where stated',
+                 'flat-bar': 'drilled-plate: width = bar width, height = cut length, thickness = bar thickness'}
 #: the source each project's BOM came from (for the README / plan); notes on the project link
 BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-v25/DESIGN-STRUCTURAL)'}
 
 
+def _blank_recipe(stock, cut):
+    """The mech recipe of a cut-stock part's BLANK, where the section and the cut fully state it; else None.
+    Holes are on the drawing and are not in the recipe (the part notes say how many). Build-time only."""
+    from mech.custom.parametric_parts import SCHEMA
+    sec, fam, L = json.loads(stock['section_json']), stock['family'], cut.get('length_mm')
+    if not isinstance(L, (int, float)) or L <= 0:
+        return None
+    if fam == 'angle-section':
+        par = dict(leg_a_mm=sec['leg_a_mm'], leg_b_mm=sec['leg_b_mm'], thickness_mm=sec['thickness_mm'], length_mm=L)
+    elif fam == 'rectangular-tube':
+        par = dict(width_mm=sec['width_mm'], height_mm=sec['height_mm'], wall_mm=sec['wall_mm'], length_mm=L)
+    elif fam in ('solid-round-rod', 'rebar'):
+        par = dict(diameter_mm=sec['diameter_mm'], length_mm=L)
+    elif fam == 'round-tube' and 'wall_mm' in sec:
+        par = dict(inner_diameter_mm=round(sec['outer_diameter_mm'] - 2 * sec['wall_mm'], 6),
+                   outer_diameter_mm=sec['outer_diameter_mm'], thickness_mm=L)
+    else:
+        return None
+    return dict(schema=SCHEMA, family=MECH_FAMILIES[fam], units='mm', parameters=par, features=[])
+
+
+def attach_recipes(data):
+    """Build-time only (~/mech-app/ose-tools/bom_parts.py): put each cut-stock part's blank mech recipe and revision
+    into the data. It imports mech; the seed never does (selftest check 8), it only copies these fields."""
+    from mech.custom import parametric_parts as pp
+    sby = {s['name']: s for s in data.get('stocks', [])}
+    for p in data.get('parts', []):
+        p['mech_recipe_json'], p['mech_recipe_revision'] = '', ''
+        if not p['stock_ref']:
+            continue
+        cut = json.loads(p['cut_json'])
+        rec = _blank_recipe(dict(sby[p['stock_ref']]), cut)
+        if rec:
+            rec = pp.normalize(rec)
+            p['mech_recipe_json'], p['mech_recipe_revision'] = pp.canonical_json(rec), pp.revision(rec)
+            if cut.get('holes') and 'holes are on the drawing' not in p.get('notes', ''):
+                p['notes'] = (p['notes'] + '; ' if p.get('notes') else '') + \
+                    'recipe is the blank: %d holes are on the drawing, not in the recipe' % cut['holes']
+    return data
+
+
 def part_rows(data, project_names):
-    stocks = [dict(s, mech_family_ref=MECH_FAMILIES.get(s['family'], ''), is_prior=True, provenance_id=PROV)
+    stocks = [dict(s, mech_family_ref=MECH_FAMILIES.get(s['family'], '') if not (
+                   s['family'] == 'round-tube' and 'wall_mm' not in json.loads(s['section_json'])) else '',
+                   notes='; '.join(x for x in (s.get('notes', ''), MAPPING_NOTES.get(s['family'], '') if s['family']
+                                               != 'round-tube' or 'wall_mm' in json.loads(s['section_json']) else
+                                               'wall not stated: no mech family until it is') if x),
+                   is_prior=True, provenance_id=PROV)
               for s in data.get('stocks', [])]
-    parts = [dict(p, mass_each_kg=p.get('mass_each_kg') or 0.0, is_prior=True, provenance_id=PROV)
+    parts = [dict(p, mass_each_kg=p.get('mass_each_kg') or 0.0, mech_recipe_json=p.get('mech_recipe_json', ''),
+                  mech_recipe_revision=p.get('mech_recipe_revision', ''), is_prior=True, provenance_id=PROV)
              for p in data.get('parts', [])]
     uses = [dict(u, is_prior=True, provenance_id=PROV, notes=BOM_NOTES.get(u['project_ref'], ''))
             for u in data.get('uses', []) if u['project_ref'] in project_names]
@@ -38,4 +93,6 @@ def compression(stocks, parts, uses):
                 cut_lines=sum(1 for u in uses if pmap[u['part_ref']]['stock_ref']),
                 cut_lines_per_section=round(sum(1 for u in uses if pmap[u['part_ref']]['stock_ref'])
                                             / max(1, len(stocks)), 2),
-                with_mech_family=sorted(s['name'] for s in stocks if s['mech_family_ref']))
+                with_mech_family=sorted(s['name'] for s in stocks if s['mech_family_ref']),
+                with_recipe=sum(1 for p in parts if p.get('mech_recipe_revision')),
+                distinct_recipes=len({p['mech_recipe_revision'] for p in parts if p.get('mech_recipe_revision')}))

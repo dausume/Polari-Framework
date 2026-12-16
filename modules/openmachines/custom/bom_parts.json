@@ -145,7 +145,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:02ee7ea0c0",
@@ -157,7 +159,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:095d050aa7",
@@ -169,7 +173,9 @@
    "geometry_id": "9b6f9a77",
    "mass_each_kg": 0.1,
    "drawing_ref": "pdf/J6_tube-drill-jig.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:0a6b9338fa",
@@ -181,7 +187,9 @@
    "geometry_id": "cd282970",
    "mass_each_kg": 13.62,
    "drawing_ref": "pdf/P10_arm-side-plate-outer.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:0c0796fe69",
@@ -193,7 +201,9 @@
    "geometry_id": "72dd1313",
    "mass_each_kg": 0.42,
    "drawing_ref": "pdf/R4_bucket-pivot-pin.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 2 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":25.4,\"length_mm\":106.2},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "45927235ca536f44aeb3d7093667acc0397f044a01a3b726fbdf375363779356"
   },
   {
    "name": "part:0c4bc09358",
@@ -205,7 +215,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:0f5c2b3653",
@@ -217,7 +229,9 @@
    "geometry_id": "46fc755a",
    "mass_each_kg": 0.66,
    "drawing_ref": "pdf/U1_arm-crossbeam-cylinder-lug.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:0fd957dcc1",
@@ -229,7 +243,9 @@
    "geometry_id": "125a5abd",
    "mass_each_kg": 24.54,
    "drawing_ref": "pdf/T4_arm-main-tube.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 8 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":152.4,\"length_mm\":1356.5,\"wall_mm\":6.35,\"width_mm\":50.8},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "2356d1cf3d39e6dbc1647dfda6df8636f7c5faa0864e0353f048bf2d96cda08b"
   },
   {
    "name": "part:14c84687aa",
@@ -241,7 +257,9 @@
    "geometry_id": "ce69c997",
    "mass_each_kg": 1.29,
    "drawing_ref": "pdf/T7_wheel-hub-dom-tube.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:15d85043c6",
@@ -253,7 +271,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:178888c111",
@@ -265,7 +285,9 @@
    "geometry_id": "ba3b4756",
    "mass_each_kg": 3.71,
    "drawing_ref": "pdf/P17_wheel-hub-lug-plate.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:1964333496",
@@ -277,7 +299,9 @@
    "geometry_id": "0e838a26",
    "mass_each_kg": 16.58,
    "drawing_ref": "pdf/T3_arm-crossbeam-tube.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 4 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":152.4,\"length_mm\":849.2,\"wall_mm\":6.35,\"width_mm\":50.8},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "e51f39201357b15e505f78db8782a16f3ce95822a890d66bf9741c1f5667da3b"
   },
   {
    "name": "part:1f6129b555",
@@ -289,7 +313,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:1f666af1f4",
@@ -301,7 +327,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:25ab4c524c",
@@ -313,7 +341,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:25d0faf96b",
@@ -325,7 +355,9 @@
    "geometry_id": "590452af",
    "mass_each_kg": 0.01,
    "drawing_ref": "pdf/F7_hex-nut-3-8-16.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:287e615dfb",
@@ -337,7 +369,9 @@
    "geometry_id": "2458ae32",
    "mass_each_kg": 0.47,
    "drawing_ref": "pdf/J2_pivot-mount-welding-jig-base.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:2cc9a57ff8",
@@ -349,7 +383,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:2f47fa8d81",
@@ -361,7 +397,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:31a1a05e8e",
@@ -373,7 +411,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:320f58ab2a",
@@ -385,7 +425,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:33e63c9d6a",
@@ -397,7 +439,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:34186dc13f",
@@ -409,7 +453,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:341e1699e6",
@@ -421,7 +467,9 @@
    "geometry_id": "ce46ccb4",
    "mass_each_kg": 1.68,
    "drawing_ref": "pdf/P6_front-stiffener-plate-outer.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:37534583a6",
@@ -433,7 +481,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:3a84bdf09f",
@@ -445,7 +495,9 @@
    "geometry_id": "28e51083",
    "mass_each_kg": 0.94,
    "drawing_ref": "pdf/A6-1_bottom-stiffener-angle-rear-segment.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 2 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":200.0,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "e72253d040923c3b54951c0ba97463ba546df9b0831c72cabb4339967ce29090"
   },
   {
    "name": "part:3a9043f597",
@@ -457,7 +509,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:3cec7946c4",
@@ -469,7 +523,9 @@
    "geometry_id": "dff4b9e8",
    "mass_each_kg": 0.05,
    "drawing_ref": "pdf/F2_platform-lock-pin-5-8.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:3d2cb1ce09",
@@ -481,7 +537,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:438877809d",
@@ -493,7 +551,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:4454ec1033",
@@ -505,7 +565,9 @@
    "geometry_id": "7302a2b0",
    "mass_each_kg": 32.79,
    "drawing_ref": "pdf/P13_bucket-bottom-plate.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:452be5ed9e",
@@ -517,7 +579,9 @@
    "geometry_id": "236bb234",
    "mass_each_kg": 0.23,
    "drawing_ref": "pdf/J4_pivot-welding-spacer-jig.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:4650cdf486",
@@ -529,7 +593,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:479607bdba",
@@ -541,7 +607,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:4797d5c5e2",
@@ -553,7 +621,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:47a823d38f",
@@ -565,7 +635,9 @@
    "geometry_id": "81082eca",
    "mass_each_kg": 0.18,
    "drawing_ref": "pdf/P18_wheel-hub-gusset.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:4bb392611e",
@@ -577,7 +649,9 @@
    "geometry_id": "66b1ddff",
    "mass_each_kg": 0.23,
    "drawing_ref": "pdf/R3_clevis-pin-3-4.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 2 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":19.05,\"length_mm\":106.2},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "a06bde8661c78e74c860b8d453fe0e0a2577382f13cfc8193185758598522811"
   },
   {
    "name": "part:4c63cb311a",
@@ -589,7 +663,9 @@
    "geometry_id": "e49d4fda",
    "mass_each_kg": 0.66,
    "drawing_ref": "pdf/U2_bucket-pivot-lug.pdf",
-   "notes": "also: Bucket cylinder lug"
+   "notes": "also: Bucket cylinder lug",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:4d55e116fe",
@@ -601,7 +677,9 @@
    "geometry_id": "7a01d011",
    "mass_each_kg": 0.02,
    "drawing_ref": "pdf/F4_hex-nut-1-2-13.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:4f54ba8c0b",
@@ -613,7 +691,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:4ff25d8ec6",
@@ -625,7 +705,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:509ca106c8",
@@ -637,7 +719,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:5251520f3b",
@@ -649,7 +733,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:52b34153cd",
@@ -661,7 +747,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:53d9d70f47",
@@ -673,7 +761,9 @@
    "geometry_id": "61d042e5",
    "mass_each_kg": 8.83,
    "drawing_ref": "pdf/P14_bucket-side-plate.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:54816dc9da",
@@ -685,7 +775,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/4\" x 8\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/4\" x 8\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:5909cfbb95",
@@ -697,7 +789,9 @@
    "geometry_id": "8e3beaad",
    "mass_each_kg": 0.05,
    "drawing_ref": "pdf/J5_angle-iron-drill-jig.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:598083a58b",
@@ -709,7 +803,9 @@
    "geometry_id": "c3db581c",
    "mass_each_kg": 24.66,
    "drawing_ref": "pdf/P12_bucket-back-plate.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:599aa61c6c",
@@ -721,7 +817,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:59ec42c35b",
@@ -733,7 +831,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:5ab977c608",
@@ -745,7 +845,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"3/8\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"3/8\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:61612cec2a",
@@ -757,7 +859,9 @@
    "geometry_id": "ef5fe410",
    "mass_each_kg": 0.63,
    "drawing_ref": "pdf/R1_lift-cylinder-base-pin.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 2 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":25.4,\"length_mm\":160.0},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "edaf0202a362be46e5f5847c4255757fb8dd4b07b7e28abccfb1e2b9aab6036b"
   },
   {
    "name": "part:66e5474af1",
@@ -769,7 +873,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:684ed6ef1d",
@@ -781,7 +887,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:6b2598b66d",
@@ -793,7 +901,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:6b3b36f14f",
@@ -805,7 +915,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:6cc18a4b2e",
@@ -817,7 +929,9 @@
    "geometry_id": "77336b8c",
    "mass_each_kg": 2.45,
    "drawing_ref": "pdf/P16_platform-pivot-bracket.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:6ff47737c8",
@@ -829,7 +943,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/4\" x 6\" x 12\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/4\" x 6\" x 12\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:72a5656f1b",
@@ -841,7 +957,9 @@
    "geometry_id": "4123def0",
    "mass_each_kg": 82.84,
    "drawing_ref": "pdf/P1_side-panel-outer-left.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:779ec57bd2",
@@ -853,7 +971,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:7b5636c76d",
@@ -865,7 +985,9 @@
    "geometry_id": "998556df",
    "mass_each_kg": 0.64,
    "drawing_ref": "pdf/J1_tube-drilling-jig.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:7bf3d9de6e",
@@ -877,7 +999,9 @@
    "geometry_id": "b5b07b32",
    "mass_each_kg": 75.7,
    "drawing_ref": "pdf/P3_side-panel-inner.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:7de2feae75",
@@ -889,7 +1013,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:7e64deab0e",
@@ -901,7 +1027,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:812bc01a3c",
@@ -913,7 +1041,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:8258a406de",
@@ -925,7 +1055,9 @@
    "geometry_id": "e9c19558",
    "mass_each_kg": 0.01,
    "drawing_ref": "pdf/F9_hex-bolt-1-4-20.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:84c906397a",
@@ -937,7 +1069,9 @@
    "geometry_id": "5f99033d",
    "mass_each_kg": 0.42,
    "drawing_ref": "pdf/F1_hex-nut-1-1-2-6.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:85b1c53485",
@@ -949,7 +1083,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:85befbb724",
@@ -961,7 +1097,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:8733bcc506",
@@ -973,7 +1111,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:875d0b0875",
@@ -985,7 +1125,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"3/8\" x 4\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"3/8\" x 4\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:88bd8e46d6",
@@ -997,7 +1139,9 @@
    "geometry_id": "f7cf6c7b",
    "mass_each_kg": 1.14,
    "drawing_ref": "pdf/A7_platform-side-angle-arm.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 4 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":247.6,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "ee8adac35f85d6674c05bccb300da83f09f64cf83484b5e665724f1b18457b81"
   },
   {
    "name": "part:8996c4d762",
@@ -1009,7 +1153,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:8d1ad28bb7",
@@ -1021,7 +1167,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/4\" x 2\" x 2\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/4\" x 2\" x 2\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:9166d2dd3d",
@@ -1033,7 +1181,9 @@
    "geometry_id": "a0c7d01c",
    "mass_each_kg": 0.56,
    "drawing_ref": "pdf/A10_front-stiffener-outer-angle.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 4 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":120.7,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "a838eb0cf64eabafe17115ff51ce7eb2a19cb90f15f7bb9a5d960fad41e56f34"
   },
   {
    "name": "part:91ee2d5759",
@@ -1045,7 +1195,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:97f05d2f41",
@@ -1057,7 +1209,9 @@
    "geometry_id": "767f5c4c",
    "mass_each_kg": 0.67,
    "drawing_ref": "pdf/A4_frame-tube-mount-angle.pdf",
-   "notes": "also: Arm crossbeam mount angle"
+   "notes": "also: Arm crossbeam mount angle; recipe is the blank: 4 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":146.1,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "0049b7d766353a2e5f29fd5a59eeba6a7af9182df2f06351a2543a2684023e6d"
   },
   {
    "name": "part:99a57afe22",
@@ -1069,7 +1223,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:9b247924dd",
@@ -1081,7 +1237,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:9e48ac7914",
@@ -1093,7 +1251,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:9f57a6be81",
@@ -1105,7 +1265,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:a19d2966f3",
@@ -1117,7 +1279,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:a2f862f656",
@@ -1129,7 +1293,9 @@
    "geometry_id": "7c463b0b",
    "mass_each_kg": 0.07,
    "drawing_ref": "pdf/F3_hex-bolt-1-2-13.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:a3956cab8b",
@@ -1141,7 +1307,9 @@
    "geometry_id": "d7c9a218",
    "mass_each_kg": 0.0,
    "drawing_ref": "pdf/F8_flat-washer-3-8-sae.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:a403040d32",
@@ -1153,7 +1321,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/8\" x 4\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/8\" x 4\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:a4c6f738d1",
@@ -1165,7 +1335,9 @@
    "geometry_id": "db041842",
    "mass_each_kg": 20.18,
    "drawing_ref": "pdf/T1_front-frame-cross-tube.pdf",
-   "notes": "also: Rear frame cross tube"
+   "notes": "also: Rear frame cross tube; recipe is the blank: 12 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":152.4,\"length_mm\":1070.8,\"wall_mm\":6.35,\"width_mm\":50.8},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "afd82abdb7d0cdd456117c8fb1ec383d2b73bca984150aa993f18b537b8db74a"
   },
   {
    "name": "part:a68434925e",
@@ -1177,7 +1349,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:a92d340b5a",
@@ -1189,7 +1363,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:ab93cee7f7",
@@ -1201,7 +1377,9 @@
    "geometry_id": "4ed9ce9c",
    "mass_each_kg": 3.44,
    "drawing_ref": "pdf/A8_platform-transverse-angle.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 3 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":729.2,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "511e0a9d5bcb45ce3b51445d32e9da3cb5530fd844506e9bf114dbf681e0091c"
   },
   {
    "name": "part:adb67bffec",
@@ -1213,7 +1391,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:ae2423a580",
@@ -1225,7 +1405,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:ae7ec98d10",
@@ -1237,7 +1419,9 @@
    "geometry_id": "f9ddbc56",
    "mass_each_kg": 1.18,
    "drawing_ref": "pdf/A6-3_bottom-stiffener-angle-front-segment.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 3 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":250.0,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "a997268c2833a531c4f7e98bd2f2ed28988c0346f85b97af1d9579ed44c22fdd"
   },
   {
    "name": "part:b415bb1dc4",
@@ -1249,7 +1433,9 @@
    "geometry_id": "1518a5e5",
    "mass_each_kg": 0.83,
    "drawing_ref": "pdf/T6_arm-pivot-dom-tube.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 1 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"annular-spacer\",\"features\":[],\"parameters\":{\"inner_diameter_mm\":38.1,\"outer_diameter_mm\":50.8,\"thickness_mm\":120.0},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "82776f91c62393c56e075a7195d3d5a397c80f7e13bc91786cd69c9e2531bb24"
   },
   {
    "name": "part:b435785bff",
@@ -1261,7 +1447,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:b480a28b36",
@@ -1273,7 +1461,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:b8459fc48d",
@@ -1285,7 +1475,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/4\" x 6\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/4\" x 6\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:b9b1c3f5c4",
@@ -1297,7 +1489,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:bacaea4c36",
@@ -1309,7 +1503,9 @@
    "geometry_id": "91df2721",
    "mass_each_kg": 0.03,
    "drawing_ref": "pdf/F6_hex-bolt-3-8-16.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:bb80e64b1f",
@@ -1321,7 +1517,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:c09468b5ca",
@@ -1333,7 +1531,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:c2de04047d",
@@ -1345,7 +1545,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:c567d1db77",
@@ -1357,7 +1559,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/4\u201d x 1\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/4\u201d x 1\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:c669379011",
@@ -1369,7 +1573,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:c704bf0bb9",
@@ -1381,7 +1587,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/4\u201d x 2\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/4\u201d x 2\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:c7402ce2bc",
@@ -1393,7 +1601,9 @@
    "geometry_id": "fb8a4df3",
    "mass_each_kg": 2.93,
    "drawing_ref": "pdf/R6_wheel-shaft.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":31.75,\"length_mm\":474.0},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "a4b75b2aceaedcb76ed7e34dc31dbc88101faeea8fb819418143cefc69f90684"
   },
   {
    "name": "part:cae65a65d5",
@@ -1405,7 +1615,9 @@
    "geometry_id": "e755d2b1",
    "mass_each_kg": 14.3,
    "drawing_ref": "pdf/P15_platform-deck.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:cce27e1d00",
@@ -1417,7 +1629,9 @@
    "geometry_id": "c3f27e32",
    "mass_each_kg": 1.41,
    "drawing_ref": "pdf/A6-2_bottom-stiffener-angle-middle-segment.pdf",
-   "notes": ""
+   "notes": "recipe is the blank: 4 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":300.0,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "643f2d01942a881eb43fa039d1de7e1ee374225a607c06785c9c80dc60a2d4a1"
   },
   {
    "name": "part:ce25881e79",
@@ -1429,7 +1643,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:ce93b5265c",
@@ -1441,7 +1657,9 @@
    "geometry_id": "c66393d2",
    "mass_each_kg": 13.21,
    "drawing_ref": "pdf/P9_arm-side-plate-inner.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:d1ffc5d54b",
@@ -1453,7 +1671,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:d30e98450f",
@@ -1465,7 +1685,9 @@
    "geometry_id": "e035d508",
    "mass_each_kg": 32.97,
    "drawing_ref": "pdf/P4_back-stiffener-plate.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:d76ca56337",
@@ -1477,7 +1699,9 @@
    "geometry_id": "1c18978d",
    "mass_each_kg": 3.06,
    "drawing_ref": "pdf/A1_back-stiffener-outer-vertical-angle.pdf",
-   "notes": "also: Back stiffener inner vertical angle"
+   "notes": "also: Back stiffener inner vertical angle; recipe is the blank: 8 holes are on the drawing, not in the recipe",
+   "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":650.0,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "92bcdd5899a8520372a2b09b17076b8874e0d01b3c3a72ee9a43fe1d37c3d88d"
   },
   {
    "name": "part:d7beab0958",
@@ -1489,7 +1713,9 @@
    "geometry_id": "d57bacba",
    "mass_each_kg": 60.57,
    "drawing_ref": "pdf/P7_bottom-stiffener-plate.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:df9c8fb5e0",
@@ -1501,7 +1727,9 @@
    "geometry_id": "2e34993a",
    "mass_each_kg": 13.16,
    "drawing_ref": "pdf/P19_bucket-cutting-edge.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:e075c33b8e",
@@ -1513,7 +1741,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:e44e566eb1",
@@ -1525,7 +1755,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:e8e845b732",
@@ -1537,7 +1769,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/4\u201d x 4\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/4\u201d x 4\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:e95009ebcf",
@@ -1549,7 +1783,9 @@
    "geometry_id": "9d27122d",
    "mass_each_kg": 0.0,
    "drawing_ref": "pdf/F10_hex-nut-1-4-20.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:e9dbe80544",
@@ -1561,7 +1797,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:ea8c8f7c64",
@@ -1573,7 +1811,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:ec292c6979",
@@ -1585,7 +1825,9 @@
    "geometry_id": "27f76c5e",
    "mass_each_kg": 0.22,
    "drawing_ref": "pdf/R5_platform-pivot-pin.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":25.4,\"length_mm\":55.4},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "d1411921e78bf0125c86d87ecec42266b037ff637363e03bb8b16131f388258e"
   },
   {
    "name": "part:f0caa5bccb",
@@ -1597,7 +1839,9 @@
    "geometry_id": "5a8028c0",
    "mass_each_kg": 0.78,
    "drawing_ref": "pdf/P11_arm-pivot-mount-plate.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f283574e0b",
@@ -1609,7 +1853,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/8\" x 15\" x 27\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")"
+   "notes": "printed \"1/8\" x 15\" x 27\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f29650db74",
@@ -1621,7 +1867,9 @@
    "geometry_id": "e8eb53fc",
    "mass_each_kg": 6.22,
    "drawing_ref": "pdf/P5_front-stiffener-plate-centre.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f2a47bc240",
@@ -1633,7 +1881,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f3983ec225",
@@ -1645,7 +1895,9 @@
    "geometry_id": "6363acb3",
    "mass_each_kg": 82.84,
    "drawing_ref": "pdf/P2_side-panel-outer-right.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f5a3ff5d0f",
@@ -1657,7 +1909,9 @@
    "geometry_id": "2e20bb30",
    "mass_each_kg": 0.01,
    "drawing_ref": "pdf/F5_flat-washer-1-2-sae.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f5ef623f36",
@@ -1669,7 +1923,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f73ade169f",
@@ -1681,7 +1937,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f752ad26dc",
@@ -1693,7 +1951,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f8799320d7",
@@ -1705,7 +1965,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:f8d49e4577",
@@ -1717,7 +1979,9 @@
    "geometry_id": "b5d351d9",
    "mass_each_kg": 0.3,
    "drawing_ref": "pdf/J3_pivot-mount-welding-jig-ring.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:fa4134f6d8",
@@ -1729,7 +1993,9 @@
    "geometry_id": "4a77954d",
    "mass_each_kg": 14.13,
    "drawing_ref": "pdf/P8_motor-mounting-plate.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:fa4c1230ac",
@@ -1741,7 +2007,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:fcfa78a673",
@@ -1753,7 +2021,9 @@
    "geometry_id": "51085cad",
    "mass_each_kg": 2.02,
    "drawing_ref": "pdf/R2_arm-pivot-pin.pdf",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":38.1,\"length_mm\":226.4},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "f6a60c7ad4a53b5a03add2e3db552aba6c06540e0927cdd48119aed1445349b5"
   },
   {
    "name": "part:fee8f48a24",
@@ -1765,7 +2035,9 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": ""
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   }
  ],
  "uses": [
