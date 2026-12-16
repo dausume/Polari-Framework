@@ -578,6 +578,47 @@ check('22. the hydraulics stated values equal their spec\'s metric value (one co
 _mb = Counter(x['metric_basis'].split(':')[0] for x in SP)
 print('spec metric: %s; %d distinct printed units' % (dict(_mb), len({x['unit'] for x in SP})))
 
+# 23. mpm-5: compression and sharing report (MachineFootprint rows, recomputable from the seed)
+from openmachines import openmachines_footprint as FP  # noqa: E402
+FPR = S.SEED_FOOTPRINTS
+_fm = [r for r in FPR if r['scope'] == 'machine']
+_pu = S.SEED_PART_USES
+_ptn = {x['name']: x for x in S.SEED_MACHINE_PARTS}
+_stn = {x['name']: x for x in S.SEED_STOCK_SECTIONS}
+_mach = {u['project_ref'] for u in _pu}
+_all_ref = (sum(FP.row_bytes(u) for u in _pu)
+            + sum(FP.row_bytes(_ptn[p]) for p in {u['part_ref'] for u in _pu})
+            + sum(FP.row_bytes(_stn[x]) for x in {_ptn[u['part_ref']]['stock_ref'] for u in _pu} if x))
+check('23. footprint rows use only their class parameters; one machine row per machine with a BOM',
+      all(set(r) <= set(inspect.signature(B.MachineFootprint.__init__).parameters) for r in FPR)
+      and {r['subject_ref'] for r in _fm} == _mach)
+check('23. shared parts and stocks are split 1/n, so the machine rows add up to every row stored exactly once',
+      abs(sum(r['bytes'] for r in _fm) - _all_ref) <= len(_fm), (sum(r['bytes'] for r in _fm), _all_ref))
+check('23. a machine\'s CAD bytes are its own OpenDesignFile rows\' measured sizes; parts <= BOM lines',
+      all(r['cad_bytes'] == sum(f['bytes'] for f in F if f['project_ref'] == r['subject_ref'] and f['bytes'] > 0)
+          and r['unique_parts'] <= r['bom_lines'] for r in _fm))
+_fg = [r for r in FPR if r['scope'] == 'module-group']
+check('23. a module group stored once vs copied: users are its distinct achieved/design/target machines, and the '
+      'copy is one decomposition per user',
+      _fg and all(r['users'] == len({u['project_ref'] for u in S.SEED_MODULE_USES if u['group_ref'] == r['subject_ref']
+                                     and u['status'] in ('achieved', 'design', 'target')})
+                  and r['copied_bytes'] % r['users'] == 0 and r['copied_bytes'] > r['bytes'] for r in _fg))
+_fc = [r for r in FPR if r['scope'] == 'class']
+_tables = {'OpenDesignSpec': SP, 'MachinePartUse': _pu, 'MachineModuleUse': S.SEED_MODULE_USES}
+check('23. a class row\'s field bytes add up to its rows\' bytes (JSON braces and commas aside)',
+      all(r['bytes'] == sum(FP.row_bytes(x) for x in _tables[r['subject_ref']]) - r['rows']
+          and sum(json.loads(r['field_bytes_json']).values()) == r['bytes']
+          for r in _fc if r['subject_ref'] in _tables))
+_t = next(r for r in _fm if r['subject_ref'] == 'ose:tractor')
+_g = next(r for r in _fg if r['subject_ref'] == 'mgrp:power-cube')
+print('footprint: tractor %d B as references vs %d B flat vs %d B CAD (%.0fx); Power Cube stored once %d B vs '
+      '%d B copied into %d users (%.0fx); interning sources: specs %d -> %d B, part uses %d -> %d B, module uses '
+      '%d -> %d B' % (_t['bytes'], _t['flat_bytes'], _t['cad_bytes'], _t['cad_bytes'] / _t['bytes'], _g['bytes'],
+                      _g['copied_bytes'], _g['users'], _g['copied_bytes'] / _g['bytes'],
+                      *[x for c in ('OpenDesignSpec', 'MachinePartUse', 'MachineModuleUse')
+                        for x in (next(r['bytes'] for r in _fc if r['subject_ref'] == c),
+                                  next(r['interned_bytes'] for r in _fc if r['subject_ref'] == c))]))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
