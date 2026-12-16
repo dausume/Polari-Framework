@@ -272,6 +272,7 @@ import re as _re
 
 _HERE = _os.path.join(_os.path.dirname(__file__), 'custom')
 PROV4 = 'ose-4'
+PROV_GAS = 'gas-1'          # arc gas: OpenDesignGasRole rows (D-gas-1)
 LIC_OSE_BASIS = ('OSE wiki footer "Content is available under CreativeCommons by-sa4.0 unless otherwise noted"; '
                  'OSE_License_for_Distributive_Economics (CC-BY-SA-4.0 for wiki content and design files); '
                  'D-ose-1 (Dustin 2026-12-11: all OSE projects are CC BY-SA)')
@@ -301,6 +302,43 @@ def _load(fn):
 
 _PJ = _load('ose_projects.json')
 _FILES = _load('ose_files.json') or []
+
+# ---- arc gas (D-gas-1, Dustin 2026-12-16): gas / fuel streams the pages state -----------------------------------
+# Data: custom/gas_roles.json, built by ose-tools merge_gas.py (every quote checked against the saved page).
+_GAS = _load('gas_roles.json').get('roles', [])
+
+#: A gas role that MAKES something: the machine produces, converts or splits a stream it puts out.
+_GAS_MAKING = ('produce', 'convert', 'split')
+
+
+def _is_product(g):
+    """A put-out stream that is a product, not an emission: flue gas, water vapour and the CO of burning are what a
+    burner or fuel cell gives off (a stove making "less carbon monoxide" makes nothing)."""
+    return (g['role'] in _GAS_MAKING and g['direction'] == 'out' and g['status'] in ('achieved', 'design')
+            and g['gas'] not in ('flue-gas', 'water-vapour')
+            and not (g['process_hint'] in ('combustion', 'fuel-cell-oxidation') and g['gas'] == 'carbon-monoxide'))
+
+
+def _gas_made():
+    """Projects whose page states a gas stream they put out (produce / convert / split), built or designed."""
+    return {g['project_ref'] for g in _GAS if _is_product(g)}
+
+
+def _gas_makes():
+    """project -> its `makes` from a stated gas stream it puts out (a built or designed unit, never a goal), for
+    projects whose page gives no other making process. The process is the stream's physics hint (econ names it)."""
+    out = {}
+    for g in _GAS:
+        if _is_product(g) and g['process_hint']:
+            out.setdefault(g['project_ref'], dict(operation_kind='condition-change', process=g['process_hint'],
+                                                  from_gas_role=g['name']))
+    return out
+
+
+for _p in _PJ.get('projects', []):
+    _gm = _gas_makes().get(_p['name']) if not _p.get('makes') else None
+    if _gm:
+        _p['makes'] = _gm
 
 
 def _slug(s):
@@ -366,6 +404,8 @@ def _resolve_project(k, names):
 
 def _no_capability_reason(p, names_with_specs, parents_of_capable):
     """Why an OSE project that makes things still gets no ose-4 capability ('' = it gets one)."""
+    if p.get('publisher', 'ose') != 'ose':
+        return 'an outside design, kept for reference only'
     if p['stage'] == 'planning':
         return 'the GVCS chart places it at Planning'
     if not p['stage'] and p['name'] not in names_with_specs:
@@ -380,6 +420,7 @@ def _project_rows():
     caps_by_project = {_resolve_project(v, names): k for k, v in CAPABILITY_PROJECT.items()}
     with_specs = {s['project_ref'] for s in _PJ.get('specs', [])   # a commercial benchmark is not the machine's own figure
                   if s.get('status') != 'target' and not s.get('key', '').startswith('benchmark_')}
+    with_specs |= _gas_made()   # or a gas stream it is stated to put out (arc gas)
     allp = _PJ.get('projects', []) + EXTRA_PROJECTS
     makers = {p['name'] for p in allp if p.get('makes') and not _no_capability_reason(p, with_specs, set())}
     parents_of_capable = {p['parent'] for p in allp if p['name'] in makers or p['name'] in caps_by_project}
@@ -487,6 +528,16 @@ SEED_OPEN_PROJECTS = _project_rows()
 _PNAMES = {p['name'] for p in SEED_OPEN_PROJECTS}
 SEED_OPEN_SPECS = _spec_rows()
 SEED_OPEN_FILES = _file_rows()
+
+
+def _gas_rows():
+    keep = ('name', 'project_ref', 'role', 'direction', 'gas', 'feed', 'process_hint', 'composition', 'status',
+            'source', 'quote', 'notes')
+    return [dict({k: g.get(k, '') for k in keep}, is_prior=False, provenance_id=PROV_GAS, _converge=keep[1:])
+            for g in _GAS if g['project_ref'] in _PNAMES]
+
+
+SEED_OPEN_GAS_ROLES = _gas_rows()
 SEED_OSE4_CAPABILITIES, SEED_OSE4_LIMITS = _new_capabilities(SEED_OPEN_PROJECTS)
 
 _names = {p['name'] for p in SEED_OPEN_PROJECTS}
@@ -508,7 +559,8 @@ def openmachines_seed_pairs():
             ('ManufacturingLimit', by('ManufacturingLimit'), SEED_OPEN_LIMITS + SEED_OSE4_LIMITS),
             ('OpenDesignProject', b.OpenDesignProject, SEED_OPEN_PROJECTS),
             ('OpenDesignSpec', b.OpenDesignSpec, SEED_OPEN_SPECS),
-            ('OpenDesignFile', b.OpenDesignFile, SEED_OPEN_FILES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
+            ('OpenDesignFile', b.OpenDesignFile, SEED_OPEN_FILES),
+            ('OpenDesignGasRole', b.OpenDesignGasRole, SEED_OPEN_GAS_ROLES)] + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()

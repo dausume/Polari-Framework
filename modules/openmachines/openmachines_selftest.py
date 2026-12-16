@@ -189,8 +189,9 @@ check('12. capability + limit names unique across ose-1 and ose-4',
       len(all_cap_names) == len(all_caps) and len({l['name'] for l in lims + nl}) == len(lims) + len(nl))
 _real = {x['project_ref'] for x in S._PJ.get('specs', []) if x.get('status') != 'target'
          and not x.get('key', '').startswith('benchmark_')}
+_real |= {g['project_ref'] for g in S.SEED_OPEN_GAS_ROLES if S._is_product(g)}   # arc gas: a product stream it puts out
 _by_cap = {p['capability_ref']: p for p in P if p['capability_ref']}
-check('12. an off-chart ose-4 capability rests on an achieved / designed figure of its own (never goals or a benchmark)',
+check('12. an off-chart ose-4 capability rests on an achieved / designed figure or put-out gas stream of its own (never goals or a benchmark)',
       all(_by_cap[c['name']]['stage'] or _by_cap[c['name']]['name'] in _real
           for c in S.SEED_OSE4_CAPABILITIES if c['name'] in _by_cap))
 check('13. file sha1s are 40 hex and the name is their prefix',
@@ -221,7 +222,7 @@ try:
     _tables = collections.defaultdict(dict)
     _rules = OI.link_rules(P)
     for _n, _rows in [('OpenDesignProject', P), ('OpenDesignSpec', SP), ('OpenDesignFile', F),
-                      ('ManufacturingCapability', all_caps), ('ManufacturingLimit', lims + nl),
+                      ('OpenDesignGasRole', S.SEED_OPEN_GAS_ROLES), ('ManufacturingCapability', all_caps), ('ManufacturingLimit', lims + nl),
                       ('EngineeredItemFacetTemplate', OI.SEED_OSE2_TEMPLATES), ('EngineeredItemLinkRule', _rules)] + \
             [(n, r) for n, _c, r in ENGINEERED_ITEMS_SEED_PAIRS if n in ('EngineeredItemDiscipline',)]:
         for _r in _rows:
@@ -261,6 +262,10 @@ try:
           _leaf('item:open:ose:ceb-press-v17.08', 'manufacturing', 'limits')
           and _leaf('item:open:ose:ceb-press-v17.08', 'mechanical', 'stated-specs')
           and _leaf('item:open:ose:ceb-press-v17.08', 'mechanical', 'reference-files'))
+    _gp = {g['project_ref'] for g in S.SEED_OPEN_GAS_ROLES if 'item:open:' + g['project_ref'] in inames}
+    check('15. every project with a stated gas stream shows it on its item (material / gas-streams, %d)' % len(_gp),
+          _gp and all(_leaf('item:open:' + n, 'material', 'gas-streams') for n in _gp),
+          sorted(n for n in _gp if not _leaf('item:open:' + n, 'material', 'gas-streams'))[:5])
     if SEED_ROUTE_IMPLEMENTATIONS is not None:
         check('15. the refinement routes econ links reach the OSE items (ose-3)',
               all(_leaf('item:open:' + n, 'material', 'refinement')
@@ -272,6 +277,35 @@ try:
         dict(collections.Counter('%s/%s' % (f['discipline'], f['aspect']) for f in facets if f['state'] == 'missing'))))
 except ImportError as exc:
     print('(engineered_items not on disk: ose-2 unchecked: %s)' % exc)
+
+# 16. arc gas (D-gas-1): the gas / fuel streams the pages state
+import inspect  # noqa: E402
+from openmachines import openmachines_basis as B  # noqa: E402
+GR = S.SEED_OPEN_GAS_ROLES
+_gcap0 = {p['name'] for p in S._PJ.get('projects', []) if (p.get('makes') or {}).get('from_gas_role')}
+_gsig = set(inspect.signature(B.OpenDesignGasRole.__init__).parameters) - {'self', 'manager'}
+check('16. gas-role rows use only OpenDesignGasRole parameters (%d rows)' % len(GR),
+      all(set(g) - {'_converge'} <= _gsig for g in GR))
+check('16. gas roles use the shared vocabularies (roles, directions, gas names, physics, statuses)',
+      all(g['role'] in B.GAS_ROLES and g['direction'] in B.GAS_DIRECTIONS and g['status'] in B.GAS_STATUSES
+          and g['process_hint'] in B.GAS_PHYSICS and (g['gas'] in B.GAS_NAMES or g['gas'].startswith('other:'))
+          for g in GR), [g['name'] for g in GR if g['gas'] not in B.GAS_NAMES and not g['gas'].startswith('other:')][:5])
+check('16. every gas role names a project, a source URL with the date read, and a quote',
+      all(g['project_ref'] in {p['name'] for p in P} and '(read 20' in g['source'] and g['quote'] for g in GR))
+check('16. no outside design gets a capability (reference only)',
+      not [p['name'] for p in P if p['publisher'] != 'ose' and p['capability_ref']],
+      [p['name'] for p in P if p['publisher'] != 'ose' and p['capability_ref']])
+check('16. no capability rests on an emission (flue gas, water vapour, the CO of burning)',
+      all(any(S._is_product(g) for g in GR if g['project_ref'] == n) for n in _gcap0), sorted(_gcap0)[:5])
+check('16. gas role names unique', len({g['name'] for g in GR}) == len(GR))
+check('16. a stated composition only where its numbers are in the quote (never a typical value)',
+      all(all(n in g['quote'] for n in re.findall(r'\d+(?:\.\d+)?', g['composition'])) for g in GR if g['composition']))
+_gcap = {p['name'] for p in S._PJ.get('projects', []) if (p.get('makes') or {}).get('from_gas_role')}
+check('16. a capability from a gas stream rests on an achieved / designed stream that is put out (never a goal)',
+      all(any(g['project_ref'] == n and g['direction'] == 'out' and g['status'] in ('achieved', 'design')
+              and g['role'] in ('produce', 'convert', 'split') for g in GR) for n in _gcap), sorted(_gcap)[:5])
+print('gas: %d streams on %d projects; %d capabilities from a gas stream' % (
+    len(GR), len({g['project_ref'] for g in GR}), len(_gcap)))
 
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
