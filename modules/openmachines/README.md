@@ -205,6 +205,30 @@ from is what lets each module be stored once, as one parametric shape, and reuse
   - Power Cube 24 (+12 mentioned), hydraulic motor 17, pump 15, cylinder 14, Quick Attach 9, Universal Axis 5.
 - These groups feed MachinePriority's `shared` component.
 
+## Parts stored once (arc mpm, mpm-3)
+
+Machine BOMs are broken into three kinds of row. Each stock section and each distinct part is stored once, so
+machines that share stock or parts share rows.
+
+- `MachineStockSection`: geometry only. Its name is a hash of the family and the section numbers in mm.
+  - Example: the 2"×2"×1/4" angle is one row, used by both LifeTrac v25 and Power Cube VII.
+  - `mech_family_ref` is set where mech already has a generator: rectangular-tube and solid-round-rod.
+  - The other families are proposed to the mech owners: angle-section, plate, flat-bar, round-tube,
+    expanded-metal-sheet and rebar.
+- `MachinePart`: a stock section plus material plus the cut (length, outline, holes); or a printed body; or a
+  purchased part by its spec text. Its name is a hash of those, so identical parts collapse to one row.
+- `MachinePartUse`: one BOM line of one machine, with the line itself kept as the quote.
+- Sources so far:
+  - LifeTrac v25's generated `bom.csv` (OSE LifeTrac repo, pinned commit), on `ose:tractor` where its CAD
+    files already sit;
+  - the wiki's `File:Power_Cube_VII_BOM.pdf` (CC BY-SA 4.0), on `ose:power-cube-vii`.
+
+  Together: 140 lines become 136 parts and 22 stock sections. The tool is `~/mech-app/ose-tools/bom_parts.py`.
+- Numbers come only from the BOM line. Where a BOM prints inches only, mm = in × 25.4 and the stock row says so.
+  Power Cube steel lines print thickness first; each part's notes record that reading.
+  Shipping lines and the shipping crate are skipped.
+- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (CEB press, other Power Cube versions).
+
 ## Refinement links (ose-3)
 
 econ's materialsScience/refinement_processes_seed names three capabilities:
