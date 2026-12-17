@@ -3,7 +3,7 @@ import json
 import re
 import types
 
-from composition import joining_seed as S
+from composition import joining_fatigue_seed as FS, joining_seed as S
 from composition.custom import joining as J
 from composition.custom.data_refs import rows
 from composition.objects.interface._shared import RETENTION_SCHEMES
@@ -25,7 +25,8 @@ def tbl(rs):
 def mgr(reqs=(), **extra):
     return types.SimpleNamespace(objectTables=dict(
         JoinProcess=tbl(S.SEED_JOIN_PROCESSES), JoinCriterion=tbl(S.SEED_JOIN_CRITERIA),
-        JoinToolRequirement=tbl(S.SEED_JOIN_TOOLS), JoinRequirement=tbl(reqs), JoinEvaluation={}, **extra))
+        JoinToolRequirement=tbl(S.SEED_JOIN_TOOLS),
+        JoinDetailClass=tbl(FS.SEED_JOIN_DETAIL_CLASSES), JoinRequirement=tbl(reqs), JoinEvaluation={}, **extra))
 
 
 def req(form='butt', a=ST, b=None, t=(10, 10), fit=None, procs=('stick-weld',), gov=(), ce=None, name='r'):
@@ -75,7 +76,7 @@ def main():
     # hand cases: 10 mm steel butt, IS 9595 25 % = 2.5 mm; NASA min(1.5, 20 % = 2.0) = 1.5 mm
     r, x = run(req(fit=mm(2.0)))
     check('3. two standards side by side: 2.0 mm misalignment in 10 mm steel meets IS 9595 (2.5) and fails NASA (1.5)',
-          json.loads(r['by_source_json']) == {'src-is-9595': 'unknown', 'src-msfc-spec-3679': 'fails'}
+          json.loads(r['by_source_json']) == {'src-is-1024': 'unknown', 'src-is-9595': 'unknown', 'src-msfc-spec-3679': 'fails'}
           and x['is9595-butt-mismatch-thin']['verdict'] == 'meets' and x['is9595-butt-mismatch-thin']['limit'] == 2.5
           and x['nasa-fusion-steel-mismatch']['limit'] == 1.5, r['by_source_json'])
     check('3. signed margins by hand: (2.5-2)/2.5 = +0.2 and (1.5-2)/1.5 = -0.333333',
@@ -167,9 +168,9 @@ def main():
           and len({x['name'] for x in made}) == 2, n)
     check('9. unknown names are refused', not J.join_evaluate(m, 'nope')['ok']
           and not J.join_catalogue(m, 'nope')['ok'] and len(J.join_catalogue(m)['processes']) == len(proc))
-    check('9. both analyses resolve to functions', all(callable(getattr(J, a['callable_ref'].split(':')[1]))
+    check('9. all three analyses resolve to functions', all(callable(getattr(J, a['callable_ref'].split(':')[1]))
                                                      for a in S.analysis_rows())
-          and [s['name'] for s in S.solution_rows()] == ['join-run-evaluate', 'join-run-catalogue'])
+          and [s['name'] for s in S.solution_rows()] == ['join-run-evaluate', 'join-run-catalogue', 'join-run-life-options'])
     print('\n%d/%d checks passed' % (sum(_res), len(_res)))
     return 0 if all(_res) else 1
 

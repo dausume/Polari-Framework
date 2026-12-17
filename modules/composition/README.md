@@ -23,16 +23,22 @@ Part composition (PART_ARCHETYPES_PLAN.md): components/interfaces with DERIVED l
 
 An `InterfaceDefinition` says what holds two members (`retention_scheme`, now also `weld`, `friction-weld`, `braze`).
 The joining rows say why: `JoinProcess`, `JoinCriterion` (one threshold from one standard), `JoinToolRequirement`,
-`JoinSource`, `JoinRequirement` (one real joint) and `JoinEvaluation` (one run). Analyses: `join-evaluate`,
-`join-catalogue`.
+`JoinSource`, `JoinDetailClass` (one fatigue class with its table), `JoinRequirement` (one real joint) and
+`JoinEvaluation` (one run). Analyses: `join-evaluate`, `join-catalogue`, `join-life-options`.
 
 - **Run and design are separate.** `run_status` is completed / refused / error. Each criterion says meets / fails /
   unknown. A design that fails is a completed run.
 - **Signed margins:** (limit - value) / limit. All criteria are computed, and the numbers are kept for fitting.
 - **Standards side by side:** a 2 mm step in a 10 mm steel butt weld meets IS 9595 (2.5 mm) and fails NASA's
   MSFC-SPEC-3679 (1.5 mm). Only the sources a joint names as governing are summed.
-- **Covered:** fit-up and material limits for arc welds, rotary friction and friction stir. **Not yet:** strength, fatigue
-  life, ranking, bolts, brazing. Nothing here says a joint is strong enough.
+- **Life (join-3):** steel arc welds, by the seven classes of IS 1024:1999. A joint states its weld details, its duty
+  (stresses and counts, with a source) and its own required life. Life used up is the sum of n / N; 1 is the limit. A
+  load carrying fillet is judged beside the weld and on its throat. `join-life-options` lists every way to make the
+  same joint, longest life first, with what each demands (flush grinding, proof of no defects, ...).
+- IS 1024 is written for bridges and dynamically loaded structures. It covers neither friction welds nor aluminium: those
+  get no life, and are listed as having none. Three misprints in its tables are recorded on the class rows.
+- **Covered:** fit-up and material limits for arc welds, rotary friction and friction stir; fatigue and fillet throat
+  stress for steel arc welds. **Not yet:** strength of the joined parts, corrosion, ranking, bolts, brazing.
 - MSFC-SPEC-3679 is written for aerospace hardware. IS 15728 Annex C lists pairs that can be friction welded and says
   nothing of weld quality; a pair it leaves blank is unknown.
 
@@ -42,6 +48,7 @@ The joining rows say why: `JoinProcess`, `JoinCriterion` (one threshold from one
 pol modules selftest composition        # in the running backend
 PYTHONPATH=.:modules python3 -m composition.composition_selftest   # on the host, from polari-framework/
 PYTHONPATH=.:modules python3 -m composition.joining_selftest
+PYTHONPATH=.:modules python3 -m composition.joining_fatigue_selftest
 ```
 
 Conformance: `pol modules conform composition`

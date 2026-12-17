@@ -642,7 +642,7 @@ FEATURE_IMPORT_BLOCKS = (
             'InterfaceDefinition',
         )),
         ('composition.joining_basis', (
-            'JoinCriterion', 'JoinEvaluation', 'JoinProcess',
+            'JoinCriterion', 'JoinDetailClass', 'JoinEvaluation', 'JoinProcess',
             'JoinRequirement', 'JoinSource', 'JoinToolRequirement',
         )),
         ('composition.node_basis', (

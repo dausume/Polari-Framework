@@ -8,6 +8,7 @@ number is printed in its quote. NASA's inch limits are stored as the metric valu
 """
 import json
 
+from composition.joining_fatigue_seed import FATIGUE_CRITERIA, FATIGUE_FAILURE_MODES, FATIGUE_SOURCE
 from composition.objects.joining._shared import MATERIAL_GROUPS as _G
 
 PROV = 'join-1'
@@ -45,6 +46,7 @@ SEED_JOIN_SOURCES = [
        url='https://uwaterloo.ca/centre-advanced-materials-joining/equipment/production-equipment/'
            'friction-stir-welder-jafo-manual-milling-machine',
        fetched='2026-12-17', access_note='public web page (read through a search result)'),
+    FATIGUE_SOURCE,
 ]
 
 ARC = ['stick-weld', 'mig-mag-weld', 'tig-weld']
@@ -167,7 +169,7 @@ SEED_JOIN_CRITERIA = [
              'weld quality which is application dependant.',
        reading_note='read from the page image (the text layer loses the columns). A blank is unknown, not a failure. '
                     'Applied to rotary friction welding only.'),
-]
+] + FATIGUE_CRITERIA
 
 
 def _tool(process, kind, need, src, quote, value=0.0, low=0.0, high=0.0, unit='', context='', by=()):
@@ -213,13 +215,16 @@ SEED_JOIN_FAILURE_MODES = [
     _r(name='fm-weld-kissing-bond', display_name='Kissing bond', domain='mechanical', locus='interface',
        summary='Faces pressed together without bonding: looks joined, carries little. The hidden flaw of friction welds.',
        evidence_note='destructive test; IS 15728 E.1.7: ultrasonics cannot detect it'),
-]
+] + FATIGUE_FAILURE_MODES
 _A = (('join-evaluate', 'joining:join_evaluate',
        {'requirement': 'JoinRequirement name', 'write': 'yes / no: keep the runs as JoinEvaluation rows'},
        'Every join process for one joint, judged by every criterion that applies, per standard, with signed margins. A '
        'failing design is a completed run.'),
       ('join-catalogue', 'joining:join_catalogue', {'process': 'JoinProcess name (empty = all)'},
-       'Join processes with their criteria, tool needs and sources.'))
+       'Join processes with their criteria, tool needs and sources.'),
+      ('join-life-options', 'joining:join_life_options', {'requirement': 'JoinRequirement name'},
+       'Every weld detail that fits one joint, longest life first, with what each demands of the welder. Fatigue only: '
+       'it is not a verdict on the joint. Processes with no fatigue table are listed as unknown.'))
 
 
 def analysis_rows():
