@@ -30,6 +30,10 @@ PARAMETER_ROLES = ('design', 'condition', 'numeric')
 EVIDENCE = ('measured', 'simulated', 'derived')
 #: a generated candidate's state. rejected = failed a feasibility gate before any solve (reasons kept)
 CANDIDATE_STATUSES = ('feasible', 'rejected', 'screened', 'promoted', 'finalist', 'failed-solve')
+#: did the run answer? Separate from what it says of the design (Dustin 2026-12-17: "failures should be recordable as
+#: successful runs although they are design failures"). refused = a gate could not tell, or the solver refused.
+RUN_STATUSES = ('completed', 'refused')
+DESIGN_VERDICTS = ('fails', 'unknown', 'meets')
 FIDELITIES = ('gate', 'screen', 'refined', 'finalist')
 #: hard cap on a deterministic generated block: a larger product is REFUSED (split it into blocks), not truncated
 MAX_BLOCK = 512

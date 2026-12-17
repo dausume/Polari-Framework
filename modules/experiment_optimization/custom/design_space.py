@@ -29,6 +29,13 @@ Pipeline (deterministic first; no unconstrained Cartesian product reaches an opt
 
 Statuses (CANDIDATE_STATUSES): rejected (gate), feasible (gated, not solved), screened, promoted, finalist,
 failed-solve (a solver refusal, kept with its reason, never a zero score).
+
+A design that fails is a COMPLETED run (Dustin 2026-12-17, arc join D-join-2). `status` says where a candidate got to in
+the pipeline; `run_status` says whether the run answered, `design_verdict` what it says of the design, and `margins_json`
+by how much. So failures can be mapped into the design space (characterization_points). Two optional adapter parts:
+  a gate may carry 'margin'            signed, 0 on the limit: how far the gate was passed or missed
+  adapter.solvable(design, derived, failed)  True = the physics still holds for this rejected design, so screen it too,
+                                       for its numbers only: it stays 'rejected' and is never promoted or recommended
 Everything here is SIMULATED or DERIVED: a candidate is not a measurement; built candidates are measured as
 ExperimentMeasurement rows naming them (evidence 'measured').
 """
@@ -180,6 +187,48 @@ def gate(adapter, design, fixed):
     return gates, derived
 
 
+def _worst_margins(*dicts):
+    out = {}
+    for d in dicts:
+        for k, v in (d or {}).items():
+            v = _f(v)
+            if v is not None and v == v:
+                out[k] = v if k not in out else min(out[k], v)
+    return out
+
+
+def judge_run(c):
+    """-> (run_status, design_verdict, margins) of an evaluated candidate. Refined numbers replace screened ones."""
+    solved = [x for x in c['corners'] if x['result'].get('ok')]
+    refined = [x for x in solved if x['fidelity'] == 'refined']
+    use = refined if refined and not c.get('refine_error') else [x for x in solved if x['fidelity'] == 'screen']
+    margins = _worst_margins({'gate:' + g['gate']: g.get('margin') for g in c['gates']},
+                             *[x['result'].get('margins') for x in use])
+    failed = any(g['ok'] is False for g in c['gates'])
+    # 'ok' True with a negative margin would be the adapter contradicting itself: the number is believed
+    if failed or any(v < 0 for v in margins.values()):
+        return 'completed', 'fails', margins
+    if any(g['ok'] is None for g in c['gates']) or c['status'] == 'failed-solve':
+        return 'refused', 'unknown', margins
+    return 'completed', ('meets' if any(not k.startswith('gate:') for k in margins) else 'unknown'), margins
+
+
+def _screen_rejected(adapter, c, fixed, corner_list, numeric):
+    """numbers for a design a gate rejected, when the adapter says they still mean something"""
+    if any(g['ok'] is None for g in c['gates']) or not getattr(adapter, 'solvable', None):
+        return
+    if adapter.solvable(dict(c['design']), dict(c['derived']), [r['gate'] for r in c['rejection']]) is not True:
+        return
+    scores = []
+    for cn in corner_list:
+        r = adapter.screen(c['design'], c['derived'], fixed, cn, numeric)
+        c['corners'].append(dict(corner=cn, fidelity='screen', result=r))
+        if not r.get('ok'):
+            return
+        scores.append(r['score'])
+    c['characterized_score'] = min(scores) if scores else None
+
+
 def evaluate(adapter, designs, fixed, corner_list, numeric=None, promote_top=2, near_limit=0.15, refine=True,
              controls=()):
     """gate -> screen at every corner -> promote leaders + near-limit -> refine. -> list of candidate dicts"""
@@ -211,6 +260,8 @@ def evaluate(adapter, designs, fixed, corner_list, numeric=None, promote_top=2, 
             else:
                 c.update(status='screened', fidelity='screen', score=worst, limits=limits,
                          min_margin=min(margins) if margins else None)
+        else:
+            _screen_rejected(adapter, c, fixed, corner_list, numeric)
         out.append(c)
     screened = [c for c in out if c['status'] == 'screened']
     leaders = sorted([c for c in screened if c['score'] > 0], key=lambda c: -c['score'])[:promote_top]
@@ -242,6 +293,8 @@ def evaluate(adapter, designs, fixed, corner_list, numeric=None, promote_top=2, 
     for c in fin:
         c['status'] = 'finalist'
         c['fidelity'] = 'finalist'
+    for c in out:
+        c['run_status'], c['design_verdict'], c['margins'] = judge_run(c)
     return out
 
 
@@ -283,7 +336,9 @@ def candidate_rows(campaign, adapter, cands, fixed):
                                         refined_min_margin=c.get('refined_min_margin'),
                                         promoted_because=c.get('promoted_because'), control=c['control'],
                                         refine_note=c.get('refine_note'),
-                                        space_fill=c['space_fill'], refine_error=c.get('refine_error'))),
+                                        space_fill=c['space_fill'], refine_error=c.get('refine_error'),
+                                        characterized_score=c.get('characterized_score'))),
+            run_status=c['run_status'], design_verdict=c['design_verdict'], margins_json=canonical(c['margins']),
             fidelity=c['fidelity'], score=float(c.get('refined_score') or c['score'] or 0.0),
             limits_json=canonical(c['limits']), input_version=c['input_version'], adapter_version=adapter.VERSION,
             evidence='simulated', order=i, provenance_id='task-2026-12-15-mdc',
@@ -344,6 +399,37 @@ def feasible_designs(manager, campaign):
         if _g(r, 'campaign_ref') == campaign and _g(r, 'status') not in ('rejected', 'failed-solve'):
             out.append(loads(_g(r, 'design_json'), {}))
     return out
+
+
+def characterization_points(manager=None, campaign='', **_):
+    """analysis exo-characterization: every COMPLETED run of a campaign, designs that fail included, as points to fit an
+    equation to. A run that could not answer is counted, never given as a point; a missing score is None, never 0."""
+    if not any(_g(r, 'name') == campaign for r in _rows(manager, 'ExperimentCampaign')):
+        return dict(ok=False, error='no ExperimentCampaign %r' % campaign)
+    points, refused, old = [], [], []
+    for r in _rows(manager, 'ExperimentCandidate'):
+        if _g(r, 'campaign_ref') != campaign:
+            continue
+        rs = _g(r, 'run_status')
+        if rs != 'completed':
+            (refused if rs else old).append(_g(r, 'key'))
+            continue
+        res = loads(_g(r, 'results_json'), {})
+        score = next((res[k] for k in ('refined_score', 'score', 'characterized_score') if res.get(k) is not None), None)
+        points.append(dict(key=_g(r, 'key'), design=loads(_g(r, 'design_json'), {}), verdict=_g(r, 'design_verdict'),
+                           margins=loads(_g(r, 'margins_json'), {}), score=score, status=_g(r, 'status'),
+                           failed_gates=[x['gate'] for x in loads(_g(r, 'rejection_json'), [])],
+                           refined=res.get('refined_score') is not None, input_version=_g(r, 'input_version')))
+    names = sorted({m for p in points for m in p['margins']})
+    return dict(ok=True, campaign=campaign, points=points,
+                counts={v: sum(p['verdict'] == v for p in points) for v in ('meets', 'fails', 'unknown')},
+                margin_coverage={m: sum(m in p['margins'] for p in points) for m in names},
+                no_numbers=[p['key'] for p in points if not p['margins'] and p['score'] is None],
+                refused=refused, written_before_run_status=old,
+                evidence='simulated / derived - nothing here is measured',
+                note='margins are signed, 0 = on the limit. no_numbers: failed a gate that gives no margin, so only the '
+                     'side of the boundary is known. Screened and refined points differ in fidelity: do not mix them '
+                     'in one fit without saying so')
 
 
 def design_campaign(manager=None, campaign='', write='yes', space_fill_n='', seed='', promote_top='', limit='', **_):
