@@ -1,0 +1,393 @@
+"""
+@module motors.motor_campaign_selftest
+
+Task 2026-12-15 (motor design campaigns + controller compatibility): the shared winding-fit interface, the material
+recipe format, the campaign adapters (solenoid, axial 6/4 SRM, coreless axial PM), the controller / firmware registry
+and the SRM timing replay. Fast checks only (no FEM): the campaign runs themselves are the pilots (see
+motors/README_design_campaigns.md). Run: PYTHONPATH=.:modules python3 -m motors.motor_campaign_selftest
+"""
+import json
+import sys
+
+_results = []
+
+
+def check(label, cond, detail=''):
+    _results.append(bool(cond))
+    print(('\033[92mPASS\033[0m' if cond else '\033[91mFAIL\033[0m') + ': ' + label + ('' if cond else '  ' + str(detail)[:400]))
+
+
+print('== winding fit (one interface, processes distinct) ==')
+from motors.custom import winding_process as W  # noqa: E402
+from motors.custom import material_recipe as M  # noqa: E402
+
+U = dict(build_m=3.9e-3, traverse_m=9.5e-3, former_perimeter_m=0.0610)
+r24 = {p: W.fit(U, p, {'awg': 24}) for p in W.PROCESSES}
+check('FDM 0.2 grooved refuses AWG 24: the groove is 2.7 printed layers across the OD (rule needs 4)',
+      not r24['fdm-voron-0.2-grooved']['buildable'] and 'not resolved' in r24['fdm-voron-0.2-grooved']['refusal'])
+check('smooth contact-wound AWG 24 fits 112 turns (7 layers of 16) in the 6/4 coil side',
+      r24['smooth-contact-wound']['max_turns'] == 112 and r24['smooth-contact-wound']['buildable'])
+check('the future resin process is carried as future-unverified and only screens',
+      r24['resin-uv-grooved']['process_status'] == 'future-unverified'
+      and r24['resin-uv-grooved']['qualification'] == 'screening')
+big = W.fit(U, 'smooth-contact-wound', {'awg': 24}, requested_turns=500)
+check('requested turns beyond the physical maximum fail the fit (no override)', not big['buildable']
+      and 'do not fit' in big['refusal'])
+ig = W.fit(U, 'smooth-contact-wound', {'awg': 24}, enamel_od_mm=0.56, fill=0.95, coil_turns=9999)
+check('a stated fill / turn count is ignored and reported; turns come from the window',
+      ig['turns'] == ig['max_turns'] and any('DERIVED' in n for n in ig['notes']))
+check('measured enamel OD is used and labelled; nominal is labelled nominal',
+      'measured' in ig['wire']['enamel_basis'] and 'NOMINAL' in r24['smooth-contact-wound']['wire']['enamel_basis']
+      and ig['qualification'] == 'measured-stock')
+s20 = W.fit(U, 'smooth-contact-wound', {'awg': 20}, requested_turns=30, t_hot_c=50.0)
+check('derived: conductor length, R20, R hot, copper mass consistent (R = rho L / A, m = rho_m L A)',
+      abs(s20['r_20c_ohm'] - 1.724e-8 * s20['conductor_length_m'] / (3.14159265 * (0.812e-3) ** 2 / 4)) /
+      s20['r_20c_ohm'] < 2e-3 and abs(s20['r_hot_ohm'] / s20['r_20c_ohm'] - (1 + 0.00393 * 30)) < 1e-9
+      and s20['copper_mass_kg'] > 0, s20)
+check('an enamel OD not above the bare wire is refused', not W.fit(U, 'smooth-contact-wound', {'awg': 24},
+                                                                    enamel_od_mm=0.5)['ok'])
+
+print('== material recipes ==')
+check('every magnetic recipe names its role-relevant fields; unavailable stock is not-local',
+      M.qualify(M.recipe('unobtainable-amorphous'))['status'] == 'not-local')
+check('model B-H / proxy k / knob stack -> screening, with the reasons',
+      M.qualify(M.recipe('solid-low-carbon-as-drawn'))['status'] == 'screening'
+      and any('model' in w for w in M.qualify(M.recipe('solid-low-carbon-as-drawn'))['why']))
+law, why = M.region_law(M.recipe('insulated-washer-stack'), 'axial')
+check('a washer stack refuses axial flux (it would cross the insulation)', law is None and 'cross' in why)
+law, why = M.region_law(M.recipe('insulated-washer-stack'), 'radial')
+check('the washer stack takes radial flux with its stacking factor as the solver law', law and law['stack'] == 0.92)
+law, why = M.region_law(M.recipe('m400-50a-0.5-radial-normal'), 'axial')
+check('a table-curve stack becomes a homogenised stacked curve (flux along)', law and '@stack-along' in law['bh'])
+check('the SRM radial-normal sheet refuses radial flux (do not copy its direction onto a solenoid plate)',
+      M.region_law(M.recipe('mild-sheet-0.5-radial-normal'), 'radial')[0] is None)
+
+print('== campaign adapters: gates (no FEM) ==')
+from motors.custom import campaign_srm as SRM, campaign_pm as PM, campaign_solenoid as SOL  # noqa: E402
+g, der = SRM.gates({'radii': 'wide', 'teeth': 'B', 'steel': 'm400-50a-0.5-radial-normal'}, {})
+check('SRM: wide-B-M400 passes every gate; its winding is the real fit (turns derived), the adapter class is '
+      'reported apart from the active radii', all(x['ok'] for x in g) and der['winding']['turns'] > 0
+      and der['mount_adapter'] == 'NEMA 42' and der['params']['tooth_ro_mm'] == 42.5)
+g, der = SRM.gates({'radii': 'baseline', 'teeth': 'A', 'steel': 'unobtainable-amorphous'}, {})
+check('SRM: an unavailable steel is rejected at sourcing (not a local candidate)',
+      any(x['gate'] == 'sourcing' and not x['ok'] for x in g))
+g, der = SRM.gates({'radii': 'baseline', 'teeth': 'A', 'steel': 'mild-sheet-0.5-radial-normal'},
+                   {'driver_topology': 'three-phase-bldc-half-bridge'})
+check('SRM: a BLDC 3-PWM stage fails the controller requirement (needs +V / 0 / -V per phase)',
+      any(x['gate'] == 'controller requirement' and not x['ok'] for x in g))
+g, der = PM.gates({'coil_pack': 'thick', 'rotor_sep': 'base', 'back_iron_mm': 1.0}, {'casing': 'v1909'})
+check('PM: a thicker coil pack at the base rotor separation does not clear (0.25 mm < 0.5 mm) and is rejected',
+      any(x['gate'] == 'clearance' and not x['ok'] for x in g))
+g, der = PM.gates({'coil_pack': 'thick', 'rotor_sep': 'wide', 'back_iron_mm': 1.0}, {'casing': 'v1909'})
+check('PM: with the wider separation it clears; the casing turns are requested and fit-checked',
+      all(x['ok'] for x in g) and der['params']['coil_turns'] == PM._seeded_turns('v1909'))
+ab = PM.rotor_ab_m1_m2()
+check('M1 / M2: the seeded pair is NOT a same-stator rotor A/B (differences named, no design invented)',
+      not ab['same_stator'] and 'tooth_area_m2' in ab['differences'])
+g, der = SOL.gates({'geometry': 'wide-pole', 'plunger_recipe': 'insulated-iron-wire-bundle',
+                    'yoke_recipe': 'insulated', 'pulse': 'short'}, {})
+check('solenoid: insulated plunger + yoke pass orientation (plates radial in washers, tube axial in strip); '
+      'eddy time constants derived per part', all(x['ok'] for x in g) and der['eddy_tau_s']['plunger'] < 1e-3)
+g2, der2 = SOL.gates({'geometry': 'latch-r2', 'plunger_recipe': 'solid-low-carbon-as-drawn', 'yoke_recipe': 'solid',
+                      'pulse': 'short'}, {})
+check('solenoid: a solid 3 mm plunger has a ~16 ms flux-diffusion time constant (eddy-limited for a 20 ms pulse)',
+      0.010 < der2['eddy_tau_s']['plunger'] < 0.025, der2.get('eddy_tau_s'))
+from motors.custom.cold_fit_sheet import run_sheet  # noqa: E402
+sh = run_sheet()
+procs = [r['process'] for r in sh['rows'] if r['operator'] == 'op-1']
+check('cold-fit sheet: same requested turns both processes, ABBA order per operator, operator + build named, '
+      'measured columns EMPTY', procs == ['fdm-voron-0.2-grooved', 'smooth-contact-wound', 'smooth-contact-wound',
+                                           'fdm-voron-0.2-grooved'] and len({r['requested_turns'] for r in sh['rows']}) == 1
+      and all(r['winding_time_s'] == '' and r['r_room_ohm'] == '' for r in sh['rows'])
+      and [r['process'] for r in sh['rows'] if r['operator'] == 'op-2'][0] == 'smooth-contact-wound')
+
+print('== SRM drive in time (two-position map, no FEM) ==')
+import math  # noqa: E402
+from motors.custom import srm_drive_sim as D  # noqa: E402
+_cur = [0.0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.95]
+_pa = [0.0, 0.004672, 0.009311, 0.013916, 0.018484, 0.023012, 0.0285]
+_pu = [0.0, 0.000869, 0.001738, 0.002607, 0.003475, 0.004343, 0.005646]
+fm = D.two_position_map(_cur, _pa, _pu, math.radians(32), math.radians(36), 4)
+sc = fm.stroke_check()
+check('co-energy map consistent: stroke integral of torque = W\'(aligned) - W\'(unaligned)', sc['rel'] < 1e-9)
+r1, r2, cv = D.converged(fm, 2.26, 24.0, 3000, 3, -37.0, -13.2, 1.2, dt=1e-6, periods=4)
+check('3000 rpm: periodic, energy closes (< 1 %), timestep converged at 1 us (vs 0.5 us < 1 %; at 2 us the chopping is 1.2 % off)',
+      r1['periodic'] and r1['energy_closure_rel'] < 0.01 and cv['converged'], (r1['energy_closure_rel'], cv))
+check('no out-of-domain lookups inside the solved range', r1['out_of_domain'] == 0)
+fm_small = D.two_position_map(_cur[:4], _pa[:4], _pu[:4], math.radians(32), math.radians(36), 4)
+r3 = D.simulate(fm_small, 2.26, 24.0, 300, 3, -37.0, -13.2, 1.2, dt=2e-6, periods=3)
+check('chopping above the solved current is FLAGGED (out_of_domain > 0), not clipped', r3['out_of_domain'] > 0
+      and r3['domain_excess_max'] > 0)
+
+print('== controller / firmware / hardware registry (control_compat) ==')
+from motors import motor_control_seed as MCS  # noqa: E402
+from motors.custom import control_compat as CC, srm_timing_replay as TR  # noqa: E402
+_ix = {r['name']: r for t in (MCS.SEED_MODELS, MCS.SEED_ALGORITHMS, MCS.SEED_FIRMWARE, MCS.SEED_BINDINGS,
+                              MCS.SEED_STAGES) for r in t}
+
+
+def _as(m, a, f, b, st, **kw):
+    return CC.assess(_ix[m], _ix[a], _ix[f], _ix[b], _ix[st], **kw)
+
+
+_V = 'v2.4.0'
+r_in = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-esp32c3-inline' % _V,
+           'bind:esp32c3-inline', 'ps:3-half-bridge-inline')
+r_ls = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-esp32c3-lowside' % _V,
+           'bind:esp32c3-lowside', 'ps:3-half-bridge-lowside')
+check('ESP32-C3 at pinned SimpleFOC v2.4.0: inline binding valid, low-side REFUSED (support table row quoted)',
+      r_in['board_binding']['verdict'] == 'valid' and r_ls['status'] == 'incompatible'
+      and 'NOT supported' in ' '.join(r_ls['reasons']))
+check('a valid binding alone is not compatible: no measured envelope -> unverified, never upgraded',
+      r_in['status'] == 'unverified' and 'NOT a timing pass' in r_in['board_binding']['note'])
+r_sp = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-stm32g4-lowside' % _V,
+           'bind:stm32g4-lowside-split-adc', 'ps:3-half-bridge-lowside')
+r_sa = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-stm32g4-lowside' % _V,
+           'bind:stm32g4-lowside-same-adc', 'ps:3-half-bridge-lowside')
+check('STM32 low-side: a split ADC1 / ADC2 allocation is rejected, the same-ADC one is not',
+      r_sp['status'] == 'incompatible' and r_sa['status'] == 'unverified')
+r_a2 = _as('mm:pm-r4to3:pm-card-1', 'alg:foc-current-bldc', 'fw:simplefoc-%s-esp32c3-inline' % _V,
+           'bind:esp32c3-inline-adc2', 'ps:3-half-bridge-inline')
+check('ESP32-C3 sense pin on ADC2 (GPIO5) is flagged unknown, not passed', r_a2['board_binding']['verdict'] == 'unknown')
+pm = {a: _as('mm:pm-r4to3:pm-card-1', a, 'fw:simplefoc-%s-esp32c3-inline' % _V, 'bind:esp32c3-inline',
+             'ps:3-half-bridge-inline') for a in ('alg:foc-voltage-bldc', 'alg:foc-estimated-current-bldc',
+                                                  'alg:foc-current-bldc')}
+check('SimpleFOC PM profiles registered separately: voltage gets NO torque credit, estimated current is modelled '
+      '(needs R, psi, Ld, Lq), FOC current is measured current', pm['alg:foc-voltage-bldc']['performance'][
+          'torque_credit'] == 'none' and pm['alg:foc-estimated-current-bldc']['performance']['torque_credit'] ==
+      'modelled' and pm['alg:foc-current-bldc']['performance']['torque_credit'].startswith('measured'))
+r2 = _as('mm:pm-v1909:pm-card-1', 'alg:foc-voltage-bldc', 'fw:simplefoc-%s-esp32c3-inline' % _V,
+         'bind:esp32c3-inline', 'ps:3-half-bridge-inline')
+r2s = _as('mm:pm-v1909:pm-card-1', 'alg:foc-current-stepper', 'fw:simplefoc-%s-esp32c3-inline' % _V,
+          'bind:esp32c3-inline', 'ps:dual-h-bridge-inline')
+check('the 2-phase v1909 does not match BLDCMotor (3-phase) but matches the 2-phase StepperMotor class',
+      r2['status'] == 'incompatible' and r2s['equation_match']['verdict'] == 'match')
+st1 = _as('mm:stepper-bipolar-generic:catalogue-1', 'alg:step-dir-chopper', 'fw:step-dir-generic',
+          'bind:atmega328p-step-dir', 'ps:dual-h-bridge-chopper')
+st2 = _as('mm:stepper-bipolar-generic:catalogue-1', 'alg:foc-estimated-current-bldc',
+          'fw:simplefoc-%s-esp32c3-inline' % _V, 'bind:esp32c3-inline', 'ps:dual-h-bridge-inline')
+check('bipolar stepper: step/dir + chopper and SimpleFOC StepperMotor are separate options; missing datasheet R / L '
+      'is reported, not invented', st1['equation_match']['verdict'] == 'match' and st2['status'] == 'incompatible')
+srm = [_as('mm:srm-6-4-base:psi-map-1', a, 'fw:simplefoc-%s-esp32c3-inline' % _V, 'bind:esp32c3-inline',
+           'ps:3-half-bridge-inline') for a in ('alg:foc-voltage-bldc', 'alg:foc-estimated-current-bldc',
+                                                'alg:foc-current-bldc')]
+check('stock SimpleFOC BLDC is rejected for the seeded SRM in every torque mode (no PM flux / dq model)',
+      all(r['status'] == 'incompatible' and 'srm-psi-map is NOT' in r['reasons'][0] for r in srm))
+ph = _as('mm:solenoid-latch-r2:psi-x-1', 'alg:peak-and-hold', 'fw:polari-peak-hold-mcu', 'bind:esp32c3-peak-hold',
+         'ps:low-side-switch-flyback')
+pp = _as('mm:solenoid-latch-r2:psi-x-1', 'alg:peak-and-hold-proportional', 'fw:polari-peak-hold-mcu',
+         'bind:esp32c3-peak-hold', 'ps:low-side-switch-flyback')
+check('solenoid: peak-and-hold needs no position map; the proportional mode does (and is refused without one)',
+      ph['equation_match']['verdict'] == 'match' and 'position_map' in ' '.join(pp['reasons']))
+lv = _as('mm:lavet-m0:pulse-1', 'alg:lavet-alternating-pulse', 'fw:polari-lavet-hw-timer', 'bind:atmega328p-lavet',
+         'ps:h-bridge-lavet')
+check('Lavet M0: hardware-timed alternating pulse on an H-bridge matches', lv['equation_match']['verdict'] == 'match')
+bud = CC.timing_budget(dict(speed_rpm=3000, angle_tolerance_deg=0.5, encoder_share_deg=0.2, i_ref_a=1.2),
+                       dict(L_min_h=2.9e-3, bus_v=24.0))
+check('timing budget from the workload: 0.5 deg at 3000 rpm = 27.8 us, 16.7 us left after 0.2 deg encoder',
+      abs(bud['angle_window_s'] - 27.78e-6) < 0.01e-6 and abs(bud['angle_after_encoder_s'] - 16.67e-6) < 0.01e-6)
+
+print('== SRM 6/4 timing replay (fixture map, simulated) ==')
+rec = TR.run(fm, 2.26, 24.0, 3000.0, -37.0, -13.2, 1.2, 0.010, None, tune_budget=4)
+mcu = rec['controllers']['MCU timer/ADC/trip (design target)']
+check('one impairment at a time: encoder, PWM, delay, jitter, ADC, and angle events apart from the current loop',
+      {'encoder', 'pwm granularity', 'current-loop delay', 'jitter', 'adc quantization',
+       'current loop at loop rate, angle ideal'} <= set(mcu['one_at_a_time'])
+      and any(k.startswith('angle events timer-capture') for k in mcu['one_at_a_time']))
+A = rec['assessments']
+check('design-1 MCU (40 kHz chop): binding valid yet DERATED - replay misses the current limit at 1000 / 2000 rpm, '
+      'reduced envelope named (a valid pin assignment is not a timing pass)',
+      A['MCU timer/ADC/trip (design target)']['status'] == 'derated'
+      and A['MCU timer/ADC/trip (design target)']['binding'] == 'valid', A['MCU timer/ADC/trip (design target)'])
+check('BeagleV-Fire fabric profile is not replayed (unknown numbers) and not claimed to pass',
+      A['BeagleV-Fire fabric (optional)']['status'] == 'unverified'
+      and 'not replayed' in rec['controllers']['BeagleV-Fire fabric (optional)']['replay'])
+check('reference policy and an equal tuning budget reported for every replayed controller',
+      all(c['tuning']['runs_used'] == 4 for c in rec['controllers'].values() if 'tuning' in c)
+      and rec['ideal_tuning']['runs_used'] == 4)
+
+print('== solenoid screen table resolves the seat (pilot regression 2026-12-15; FEM, ~2 min) ==')
+_d = dict(geometry='latch-r2', plunger_recipe='solid-low-carbon-as-drawn', yoke_recipe='solid', pulse='long',
+          winding='legacy-1400')
+_g, _der = SOL.gates(_d, {})
+check('legacy-1400 winding: requested turns fit-checked in the latch-r2 window (1400 of max 1679)',
+      _der['winding']['turns'] == 1400 and _der['winding']['max_turns'] > 1400)
+_old = dict(SOL.SCREEN)
+try:
+    SOL.SCREEN = dict(positions=(0.0, 0.003, 0.006), fractions=(0.25, 0.6, 1.0))
+    SOL._TABLES.clear()
+    _ok_coarse, _bad = SOL.force_guard(SOL.table(_d, _der, 'screen'))
+finally:
+    SOL.SCREEN = _old
+    SOL._TABLES.clear()
+_ok_new, _ = SOL.force_guard(SOL.table(_d, _der, 'screen'))
+check('the old (0, 3, 6) mm table interpolates a NEGATIVE force inside the stroke and is refused; the current '
+      'screen table is not', not _ok_coarse and _ok_new, _bad)
+_r = SOL.screen(_d, _der, {}, {'load_N': 0.0, 'supply_v': 12.0, 'ambient_c': 25.0}, {})
+check('with the resolved table the latch seats at nominal (all wire corners, long pulse)',
+      _r['ok'] and all(v is not None for v in _r['seat_time_s'].values()), _r.get('seat_time_s'))
+
+print('== SRM refine: tooth hysteresis W and winding hot spot (synthetic, no FEM) ==')
+from motors.custom import campaign_srm as SRMC
+_P = dict(steel_bh='M400-50A')
+_h_in = SRMC.hysteresis_teeth(_P, {'heat_treatment': 'none (stress relief anneal not credited)'}, 200.0, 1.0, 1e-5)
+_h_ann = SRMC.hysteresis_teeth(_P, {'heat_treatment': 'stress-relief anneal 800 C'}, 200.0, 1.0, 1e-5)
+_h_ex = SRMC.hysteresis_teeth(_P, {}, 500.0, 1.0, 1e-5)
+_h_mi = SRMC.hysteresis_teeth(dict(steel_bh='frohlich-iron'), {}, 200.0, 0.5, 1e-5)
+check('hysteresis W inside the open M400 fit domain; un-annealed counts x2; outside the domain or with no '
+      'coefficients W is None (never 0)',
+      _h_in['teeth_w'] and abs(_h_in['teeth_w'] - 2 * _h_ann['teeth_w']) < 1e-12
+      and _h_ex['teeth_w'] is None and _h_ex['status'] == 'extrapolated'
+      and _h_mi['teeth_w'] is None and _h_mi['status'] == 'missing', (_h_in, _h_ex['status'], _h_mi['status']))
+_card = dict(t_winding_max_c=50.0, t_ambient_c=25.0, allowed_copper_loss_w=5.0, wire_d_mm=0.5106, turns_per_coil=112)
+_geo = dict(cw=0.0039, ch=0.0095, bs=0.5585, rm=0.026, depth=0.016, ht=0.01, ns=6)
+_Ps = dict(steel_bh='M400-50A', steel_stacking_factor=0.95)
+_h0 = SRMC.hot_spot(_card, _geo, _Ps, 25.0, 0.0, 0.0)
+_h1 = SRMC.hot_spot(_card, _geo, _Ps, 25.0, 5.0, 0.0)
+_h2 = SRMC.hot_spot(_card, _geo, _Ps, 25.0, 5.0, 0.5)
+check('hot spot: no loss = ambient; at the MEAN rating the hot spot sits above the surface and above the limit '
+      '(conduction through an air-filled coil is not free); steel loss raises it',
+      abs(_h0['hot_spot_c'] - 25.0) < 0.02 and _h1['hot_spot_c'] > _h1['surface_c'] > 25.0
+      and _h1['hot_spot_c'] > 50.0 and _h2['hot_spot_c'] > _h1['hot_spot_c'],
+      (_h0['hot_spot_c'], _h1['surface_c'], _h1['hot_spot_c'], _h2['hot_spot_c']))
+
+_hp = [SRMC.hot_spot(_card, _geo, _Ps, 25.0, 5.0, 0.0, pot)['hot_spot_c'] for pot in ('air', 'epoxy',
+                                                                                     'alumina-epoxy-31')]
+check('potting lowers the hot spot in conductivity order (air > 832C epoxy > alumina-epoxy 31 %)',
+      _hp[0] > _hp[1] > _hp[2] > 25.0, _hp)
+_gp, _dp = SRMC.gates({'radii': 'baseline', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal',
+                       'potting': 'epoxy'}, {})
+_ga, _da = SRMC.gates({'radii': 'baseline', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal',
+                       'potting': 'air'}, {})
+_gx, _ = SRMC.gates({'radii': 'baseline', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal',
+                     'potting': 'unobtainium'}, {})
+check('potting is a gated design choice: thermal only (same magnetic params, one shared FEM map), potted = not '
+      'rewindable, an unknown fill is refused',
+      _dp['params'] == _da['params'] and _dp['serviceability'].startswith('potted')
+      and _da['serviceability'] == 'rewindable' and not all(x['ok'] for x in _gx))
+
+_gd = dict(bs=0.5585, rm=0.026, depth=0.016, ht=0.01, ns=6, tb=0.006, ri=0.018, ro=0.034)
+_bd = SRMC.back_disc_loss({'status': 'derived', 'eddy_w': 0.02, 'tooth_b_peak_t': 0.2}, _gd,
+                          dict(steel_bh='M400-50A'), {'heat_treatment': 'none'}, 200.0)
+_k = 0.5585 * 0.026 / (2 * 0.006)
+_vt = 0.5585 * 0.026 * 0.016 * 0.01 * 12
+_vd = 2 * 3.141592653589793 * (0.034 ** 2 - 0.018 ** 2) * 0.006
+_bm = SRMC.back_disc_loss({'status': 'derived', 'eddy_w': 0.02, 'tooth_b_peak_t': 0.2}, _gd,
+                          dict(steel_bh='frohlich-iron'), {}, 200.0)
+check('back-disc loss by flux balance: B = k B_tooth (k = arc width / 2 tb), eddy = tooth W/m3 x k^2 x 3 phases x '
+      'disc volume, hysteresis W in the M400 domain, missing (None) for a grade without open coefficients',
+      abs(_bd['b_peak_t'] - _k * 0.2) < 1e-4 and abs(_bd['eddy_w'] - 0.02 / _vt * _k * _k * 3 * _vd) < 1e-9
+      and _bd['hysteresis_w'] and _bm['hysteresis_w'] is None and _bm['eddy_w'] is not None, _bd)
+
+print('== PM campaign: hot-spot rating (thermal network) and potting ==')
+from motors.custom import campaign_pm as PMC
+_pm = {}
+for _pot in ('air', 'epoxy', 'alumina-epoxy-31'):
+    _d = {'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base', 'back_iron_mm': 3.2, 'potting': _pot}
+    _g, _dd = PMC.gates(_d, {})
+    _pm[_pot] = (_dd, PMC.screen(_d, _dd, {}, {'speed_rpm': 300.0, 'supply_frac': 1.0, 'ambient_c': 25.0}, {}))
+_dl = dict(_pm['air'][0], params=dict(_pm['air'][0]['params']))
+_dl['params'].pop('thermal_path')
+PMC._CACHE.clear()
+_lump = PMC.screen({'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base', 'back_iron_mm': 3.2}, _dl, {},
+                   {'speed_rpm': 300.0, 'supply_frac': 1.0, 'ambient_c': 25.0}, {})
+_al = [_pm[k][1]['allowed_copper_loss_w'] for k in ('air', 'epoxy', 'alumina-epoxy-31')]
+check('PM hot-spot rating allows LESS copper loss than the mean (lumped) rating, and potting raises it in '
+      'conductivity order', _al[0] < _lump['allowed_copper_loss_w'] and _al[0] < _al[1] < _al[2], (_lump[
+          'allowed_copper_loss_w'], _al))
+_gx, _ = PMC.gates({'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base', 'back_iron_mm': 3.2,
+                    'potting': 'unobtainium'}, {})
+check('PM potting: unknown fill refused; potted = not rewindable',
+      not all(x['ok'] for x in _gx) and _pm['epoxy'][0]['serviceability'].startswith('potted')
+      and _pm['air'][0]['serviceability'] == 'rewindable')
+
+print('== PM linkage sliced over the coil thickness (review item 7) ==')
+from motors.custom import axial_flux as AXF
+_sl = {}
+for _cas in ('v1909', 'r4to3'):
+    _P = PMC._seed(PMC.CASINGS[_cas])
+    _sl[_cas] = AXF.pm_card(PMC._mgr(_P), '_campaign')['checks']['axial_slices']
+check('sliced linkage > midplane linkage (field weakest at the midplane between N-S rotors); stacked-plate coils '
+      'sliced about their own centre (st / 4 off the midplane), a single pack about the midplane',
+      all(1.0 < v['ratio'] < 1.3 for v in _sl.values())
+      and abs(_sl['v1909']['coil_centre_offset_mm'] - 1.6) < 1e-9 and _sl['r4to3']['coil_centre_offset_mm'] == 0.0
+      and abs(_sl['r4to3']['planes_mm_from_midplane'][0] + _sl['r4to3']['planes_mm_from_midplane'][2]) < 1e-9,
+      {k: (v['ratio'], v['planes_mm_from_midplane']) for k, v in _sl.items()})
+
+print('== PM screen ranks a saturating back iron on the 2-D FEM correction, not the lower bound (~30 s FEM) ==')
+_ds = {'casing': 'v1909', 'coil_pack': 'base', 'rotor_sep': 'base', 'back_iron_mm': 1.0, 'potting': 'air'}
+_gs, _dds = PMC.gates(_ds, {})
+_rs = PMC.screen(_ds, _dds, {}, {'speed_rpm': 300.0, 'supply_frac': 1.0, 'ambient_c': 25.0}, {})
+_lb = AXF.pm_card(PMC._mgr(_dds['params']), '_campaign')
+check('saturating 1 mm v1909 disc: screen torque constant = the FEM-corrected card (above the no-iron lower '
+      'bound) and the limit names the correction',
+      any('2-D saturating FEM correction' in x for x in _rs['limits'])
+      and _rs['torque_at_speed_nm'] / _rs['current_used_a'] > _lb['torque_constant_nm_a'] * 1.05,
+      (_rs['limits'], _lb['torque_constant_nm_a']))
+
+print('== NEMA adapter study (review item 9, scope interpreted) ==')
+from motors.custom import nema_study as NS
+_row = {'torque_speed_json': json.dumps([{'speed_rps': 1.0, 'torque_nm': 2.0}, {'speed_rps': 5.0, 'torque_nm': 1.0}])}
+check('catalogue torque interpolated only inside the published curve (3 rps -> 1.5 N m; 0.5 / 6 rps -> None, never '
+      'extrapolated)', abs(NS.torque_at(_row, 3.0) - 1.5) < 1e-12 and NS.torque_at(_row, 0.5) is None
+      and NS.torque_at(_row, 6.0) is None)
+check('adapter frame = the smallest NEMA face the case fits (80 mm -> 34, 100 mm -> 42, 120 mm -> none)',
+      NS.frame_for(80.0) == '34' and NS.frame_for(100.0) == '42' and NS.frame_for(120.0) is None)
+_cmp = NS.compare('srm', 80.0, 0.75, 0.011, 3000.0)
+check('a NEMA 34 comparison at 3000 rpm uses only catalogue rows with a curve there and reports the ratio',
+      _cmp['adapter_frame'] == '34' and _cmp['catalogue']['n_with_curve_at_speed'] >= 1
+      and 0 < _cmp['torque_ratio_to_catalogue_min'] < 1, _cmp.get('catalogue'))
+check('a linear campaign (solenoid) is not compared with rotary steppers',
+      NS.from_campaign({'campaign': 'exp:solenoid-latch-pilot', 'candidates': [{'status': 'finalist'}]}) == [])
+
+print('== SRM 1.25x geometry (review item 10, scope interpreted) ==')
+_d1 = {'radii': 'baseline', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal', 'potting': 'epoxy', 'scale': 1.0}
+_g1, _x1 = SRMC.gates(_d1, {})
+_g2, _x2 = SRMC.gates(dict(_d1, scale=1.25), {})
+_g3, _ = SRMC.gates(dict(_d1, radii='wide', scale=1.25), {})
+_p1, _p2 = _x1['params'], _x2['params']
+check('scale 1.25: radii and axial lengths x 1.25, air gap / lamination fixed, turns re-fit to the larger window; '
+      'wide x 1.25 (case 118 mm) refused by the 100 mm envelope; an unlisted scale refused',
+      abs(_p2['tooth_ro_mm'] - 1.25 * _p1['tooth_ro_mm']) < 1e-9 and abs(_p2['back_disc_mm'] - 1.25 * _p1['back_disc_mm'])
+      < 1e-9 and _p2['gap_mm'] == _p1['gap_mm'] and _p2['steel_lamination_mm'] == _p1['steel_lamination_mm']
+      and _p2['coil_turns'] > _p1['coil_turns'] and not all(x['ok'] for x in _g3)
+      and not all(x['ok'] for x in SRMC.gates(dict(_d1, scale=1.5), {})[0]),
+      (_p1['coil_turns'], _p2['coil_turns']))
+
+print('== SRM wire gauge design choice ==')
+_g4, _x4 = SRMC.gates(dict(_d1, scale=1.25, wire_awg=22), {})
+_p4 = _x4['params']
+check('wire_awg 22 re-fits the same 1.25x window with fewer, thicker turns; absent = the fixed AWG 24; '
+      'an untabled choice (26) refused',
+      all(x['ok'] for x in _g4) and _p4['wire_awg'] == 22 and _p2['wire_awg'] == 24
+      and _p4['coil_turns'] < _p2['coil_turns'] and _p4['tooth_ro_mm'] == _p2['tooth_ro_mm']
+      and not all(x['ok'] for x in SRMC.gates(dict(_d1, wire_awg=26), {})[0]),
+      (_p2['coil_turns'], _p4['coil_turns']))
+
+print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
+from motors.custom import solenoid_prototype_sheet as SPS
+_geo = {'coil': {'r_inner_m': 0.0048, 'r_outer_m': 0.00885, 'length_m': 0.01665},
+        'plunger': {'radius_m': 0.004, 'length_m': 0.024},
+        'frame': [{'id': 'pole', 'r0': 0.0, 'r1': 0.004, 'z0': 0.0, 'z1': 0.0117}]}
+_w = {'turns': 1314, 'max_turns': 1314, 'layers': 18, 'process': 'smooth-contact-wound', 'r_20c_ohm': 31.09,
+      'conductor_length_m': 56.6, 'wire': {'label': '0.200 mm'}}
+def _fc(key, tau_pl):
+    res = {'ok': True, 'seat_time_s': {'nominal': 0.04}, 'energy_per_actuation_j': 0.39, 'peak_current_a': 0.32,
+           'hot_spot_c': 50.0, 'static_force_at_rest_n': 0.09, 'force_required_at_rest_n': 0.05,
+           'eddy_tau_s': {'plunger': tau_pl, 'pole': 0.017}}
+    return {'key': key, 'status': 'finalist', 'design': {'pulse': 'long'},
+            'derived': {'gen_spec': {'geometry': _geo}, 'winding': _w, 'plunger_mass_kg': 0.0095},
+            'corners': [{'fidelity': 'refined', 'corner': {'supply_v': 12.0}, 'result': res}]}
+_spec = SPS.build_spec({'campaign': 'exp:solenoid-latch-pilot', 'candidates': [_fc('solid', 0.029),
+                                                                               _fc('bundle', 0.0005)]})
+check('prototype sheet: picks the finalist with the shortest plunger eddy time constant, every acceptance test has '
+      'a prediction, units and EMPTY measured columns, slow solid parts are flagged',
+      _spec['ok'] and _spec['key'] == 'bundle'
+      and all(t['units'] and t['measured_value'] == '' for t in _spec['acceptance_tests'])
+      and any('pole eddy' in x for x in _spec['cautions']) and 'nothing here is measured' in _spec['evidence'],
+      _spec.get('cautions'))
+
+# == end of sections ==
+n = len(_results)
+print('\n%d/%d checks passed' % (sum(_results), n))
+sys.exit(0 if all(_results) else 1)

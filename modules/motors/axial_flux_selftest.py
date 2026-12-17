@@ -180,6 +180,43 @@ def main():
     bad = SR.srm_card(m2, 'axf-test-variant')
     check('a 28 deg tooth (below the 30 deg stroke) is refused: no starting torque', 'arc rules fail' in
           bad.get('error', ''))
+    # review 2026-12-15 item 2: ONE winding layout for resistance and the field section; fit checked
+    P64 = json.loads(next(r for r in SEED_AXF_DESIGNS if r['name'] == 'axf-srm-6s4r-steel')['params_json'])
+    g64 = SR.geometry(P64)
+    sec64 = SR._section(g64, True, dict(bh='frohlich-iron'))['coils']
+    L_, ws_, c0_, cw_ = g64['L'], g64['bs'] * g64['rm'], g64['clear'], g64['cw']
+    old64 = []
+    for c in sec64[:1] + sec64[4:5]:
+        ylo, yhi, xc_ = c['y0'], c['y1'], L_ / 2
+        old64 += [(xc_ - ws_ / 2 - c0_ - cw_, ylo, 1.0), (xc_ + ws_ / 2 + c0_, ylo, -1.0),
+                  (ws_ / 2 + c0_, ylo, 1.0), (L_ - ws_ / 2 - c0_ - cw_, ylo, -1.0)]
+    check('6/4 field section unchanged: the same 8 coil sides (4 coils, both stators) as before the shared layout',
+          sorted((round(c['x0'], 12), round(c['y0'], 12), c['sign']) for c in sec64)
+          == sorted((round(a, 12), round(b, 12), c_) for a, b, c_ in old64))
+    check('6/4: resistance and field section both count %d coils per phase' % sr['coils_per_phase'],
+          sr['coils_per_phase'] == 4 == sum(1 for c in sec64 if c['sign'] > 0))
+    m128 = _mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', stator_teeth=12, rotor_segments=8,
+                                             tooth_arc_deg=16.0, segment_arc_deg=18.0)])
+    r128 = SR.srm_card(m128, 'axf-test-variant', rating_only=True)
+    g128 = SR.geometry(json.loads(m128.objectTables['MotorDesignDefinition']['axf-test-variant'].params_json))
+    sec128 = SR._section(g128, True, dict(bh='frohlich-iron'))['coils']
+    check('12/8: resistance and field section both count 8 coils per phase (were 8 vs 4) %s' % r128.get('error', ''),
+          'error' not in r128 and r128['winding']['coils_per_phase'] == 8
+          and sum(1 for c in sec128 if c['sign'] > 0) == 8 and abs(sum(c['sign'] for c in sec128)) < 1e-12)
+    check('12/8: the tooth half a turn away is A+ (layout + - + -), not the 6/4 end tooth\'s A-',
+          SR.phase_layout(12, 3) == [(0, 1), (3, -1), (6, 1), (9, -1)]
+          and next(c for c in sec128 if c['x0'] < g128['bs'] * g128['rm'])['sign'] == -1.0)
+    m65 = _mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', rotor_segments=5)])
+    r65 = SR.srm_card(m65, 'axf-test-variant')
+    check('an unsupported tooth / pole count (6/5) is refused before any field solve: %s' % r65.get('error', '')[:60],
+          'do not align together' in r65.get('error', ''))
+    mbig = _mgr(SEED_AXF_DESIGNS + [_variant('axf-srm-6s4r-steel', coil_turns=100000)])
+    rbig = SR.srm_card(mbig, 'axf-test-variant', rating_only=True)
+    check('100,000 stated turns are refused: they do not fit the coil window (%s)' % rbig.get('error', '')[:70],
+          'does not fit' in rbig.get('error', '') and rbig['winding_fit']['fit'] == 'IMPOSSIBLE')
+    check('the seeded 6/4 winding fits its window at the enamel OD (%s, fill %.2f)' % (
+        sr['checks'].get('winding_fit'), sr['checks']['fill']), sr['checks'].get('winding_fit') in (
+        'hand-windable', 'tight-hand-wind'))
     from motors.custom import axf_tests as AT0
     res = AT0.axf_test_plan(m, design='axf-srm-6s4r-steel')
     slugs = [n for n, _a in res['planned']]
@@ -373,6 +410,89 @@ def main():
               FRS.WRAP_LABEL in x['manifest']['labels'] and x['manifest']['frame']['ring']['r_mean_m'] > 0)
         check('aligned peak |B| %.2f T > unaligned %.2f T' % (x['peak_b_t'], al['unaligned']['peak_b_t']),
               x['peak_b_t'] > al['unaligned']['peak_b_t'])
+
+    # review 2026-12-15 item 3: same display name, different inputs -> separate results; the first stays intact
+    import tempfile as _tf
+    from motors.custom.axf_srm import srm_field_result_name
+    with _tf.TemporaryDirectory() as _td:
+        _mi = _mgr()
+        fa = srm_field_study(_mi, 'axf-srm-6s4r-lam05-mild', out_dir=_td)
+        a1 = next(x for x in fa['results'] if x['position'] == 'aligned')
+        sha1, man1 = FRS._sha256(a1['vtu']), open(a1['manifest']).read()
+        fb = srm_field_study(_mi, 'axf-srm-6s4r-lam05-mild', out_dir=_td,
+                             current_a=0.5 * fa['current_a'])
+        a2 = next(x for x in fb['results'] if x['position'] == 'aligned')
+        check('same display name, half the current: a second result with its own identity (%s vs %s)' % (
+            a1['run_id'], a2['run_id']), fa['ok'] and fb['ok'] and a1['display_name'] == a2['display_name']
+              and a1['name'] != a2['name'] and a1['vtu'] != a2['vtu'])
+        rd1 = FRS.read_field_result(a1['manifest'])
+        check('the first VTU / JSON pair is still readable and unchanged after the second run',
+              rd1['ok'] and FRS._sha256(a1['vtu']) == sha1 and open(a1['manifest']).read() == man1)
+        inp = rd1['manifest'].get('inputs') or {}
+        check('the manifest records design revision, current, rotor angle, material dataset revision, solver, mesh',
+              all(k in inp for k in ('design_revision', 'current_a', 'rotor_angle_deg', 'materials', 'solver', 'mesh'))
+              and 'bh_dataset_revision' in inp['materials'] and inp['current_a'] == round(fa['current_a'], 9))
+        rows = [r for r in _mi.objectTables['FieldResultSet'].values()]
+        check('both runs are FieldResultSet rows sharing a display name (%d rows)' % len(rows),
+              len({_r['name'] for _r in rows}) == 4 and len({_r['display_name'] for _r in rows}) == 2)
+        check('consumers resolve the default study by identity, not display name',
+              srm_field_result_name(_mi, 'axf-srm-6s4r-lam05-mild', 'aligned') == a1['name'])
+        again = srm_field_study(_mi, 'axf-srm-6s4r-lam05-mild', out_dir=_td)
+        check('re-running identical inputs reuses the same pair (no new files, no overwrite)',
+              again['ok'] and next(x for x in again['results'] if x['position'] == 'aligned')['vtu'] == a1['vtu']
+              and FRS._sha256(a1['vtu']) == sha1)
+
+    # review 2026-12-15 item 4: properties keyed by grade + processing; missing stays missing; ranking honest
+    from motors.custom import axf_thermal as THK
+    k3, k3r = THK.steel_k({'steel_bh': 'frohlich-fesi-3', 'steel_stacking_factor': 0.9})
+    km, kmr = THK.steel_k({'steel_bh': 'M400-50A', 'steel_stacking_factor': 0.9})
+    check('3 %% Si steel takes the electrical-steel value %.1f W/m K (proxy), not the low-carbon 46.8 fallback' % k3,
+          abs(k3 - 18.9) < 1e-9 and k3r['status'] == 'proxy' and abs(km - 18.9) < 1e-9)
+    miss = []
+    for g_ in ('frohlich-fesi-1', 'frohlich-fe-pure', 'frohlich-fesi-6.5'):
+        try:
+            THK.steel_k({'steel_bh': g_})
+        except THK.Unknown:
+            miss.append(g_)
+    check('grades with no open conductivity are MISSING, not filled with another steel\'s: %s' % miss, len(miss) == 3)
+    from materialsScience.engines.steel_losses import hysteresis_domain
+    check('M400-50A hysteresis: in its fit domain at 100 Hz / 1 T, EXTRAPOLATED at 500 Hz or 1.6 T',
+          hysteresis_domain('M400-50A', 100, 1.0) == 'in-fit-domain'
+          and hysteresis_domain('M400-50A', 500, 1.0) == 'extrapolated'
+          and hysteresis_domain('M400-50A', 100, 1.6) == 'extrapolated'
+          and hysteresis_domain('frohlich-iron', 10, 0.5) == 'missing'
+          and hysteresis_domain('frohlich-fesi-3', 10, 0.5) == 'domain-not-stated')
+    rec_ = sr['checks']['steel']['record']
+    check('the SRM card carries the steel record: grade, processing, each property with its status',
+          rec_['grade'] == 'frohlich-iron' and rec_['processing']['form'] == 'solid'
+          and rec_['properties']['hysteresis']['status'] == 'missing'
+          and rec_['properties']['bh_curve']['status'] == 'model'
+          and rec_['properties']['excess_loss']['status'] == 'missing')
+    check('with hysteresis missing, every efficiency on the curve is labelled an UPPER bound',
+          all(p_['efficiency_basis'].startswith('upper bound') for p_ in sr['curve']))
+    from motors.custom.axf_variants import mark_non_dominated
+    _base = dict(peak_power_w=1.0, availability='open-buy', mass_kg=1.0)
+    _c = dict(_base, holding_torque_nm=0.020, loss_basis='complete')
+    _b = dict(_base, holding_torque_nm=0.025, loss_basis='lower-bound (hysteresis missing)')
+    mark_non_dominated([_c, _b])
+    check('ranking: a lower-bound variant (missing loss) cannot dominate a complete one; both stay non-dominated',
+          _c['non_dominated'] and _b['non_dominated'])
+    _c2 = dict(_base, holding_torque_nm=0.030, loss_basis='complete')
+    mark_non_dominated([_c2, _b])
+    check('a complete variant that beats a lower-bound one on its UPPER bound still dominates it',
+          _c2['non_dominated'] and not _b['non_dominated'])
+    from motors.custom.axf_steel_compare import compare as _steel_cmp
+    cmp_ = _steel_cmp(_mgr())
+    check('first steel comparison: M400-50A vs mild steel at one matched current %.3f A and matched speeds' % (
+        cmp_.get('matched', {}).get('current_a', 0)), cmp_.get('ok') and
+          [p_['speed_rps'] for p_ in cmp_['commercial']['points']] == [p_['speed_rps'] for p_ in
+                                                                     cmp_['local']['points']])
+    check('mild steel losses are a LOWER bound (hysteresis missing); M400 is complete; sourcing kept apart (%s vs %s)'
+          % (cmp_['commercial']['sourcing']['availability'], cmp_['local']['sourcing']['availability']),
+          cmp_['local']['points'][-1]['loss_total_basis'].startswith('LOWER BOUND')
+          and cmp_['commercial']['points'][-1]['loss_total_basis'].startswith('complete')
+          and cmp_['commercial']['sourcing']['availability'] == 'commercial'
+          and cmp_['local']['sourcing']['availability'] == 'open-buy')
 
     # 2m. arc mrg (mrg-3h / 3s): hysteresis per grade, silicon-steel grades, anneal; unknown terms make BOUNDS
     from materialsScience.engines.steel_losses import hysteresis_w, ANNEAL_FACTOR

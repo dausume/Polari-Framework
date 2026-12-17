@@ -225,7 +225,7 @@ SEED_M1_VIEWS = [
          _s('model-validity', 'model-validity',
             'READ THIS FIRST at M1: at mu~2 the lumped network '
             'STOPS APPLYING — flux is not confined, FEM diverges '
-            'from the network by ~4.7x. Every number below is a '
+            'from the network by ~4x. Every number below is a '
             'ratio-grade estimate, and says so.',
             links=[{'label': 'Field views', 'kind': 'page',
                     'route': '/magnetics/fields'}]),

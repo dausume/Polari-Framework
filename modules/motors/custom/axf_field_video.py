@@ -177,7 +177,8 @@ def plan_video(manager, spec, store):
     from motors.custom.axf_srm import srm_field_study
     q = spec['quality']
     store = Path(store)
-    fr_name = '%s-field-%s' % (spec['design'], spec['position'])
+    from motors.custom.axf_srm import srm_field_result_name
+    fr_name = srm_field_result_name(manager, spec['design'], spec['position'])   # identity, not display name
     row = next((r for r in manager.objectTables.get('FieldResultSet', {}).values()
                 if (r.get('name') if isinstance(r, dict) else getattr(r, 'name', '')) == fr_name), None)
     mpath = (row.get('manifest_ref') if isinstance(row, dict) else getattr(row, 'manifest_ref', '')) if row else ''

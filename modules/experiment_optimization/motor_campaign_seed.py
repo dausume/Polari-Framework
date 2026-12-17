@@ -1,0 +1,144 @@
+"""
+@module experiment_optimization.motor_campaign_seed
+
+The motor / actuator design campaigns (task 2026-12-15) as campaign rows, seeded here as the binderless-press example
+is (a campaign row names its domain and its adapter by string; motors is imported only when a campaign runs).
+
+  exp:solenoid-latch-pilot       motors.custom.campaign_solenoid  (2 geometries x 2 plunger x 2 yoke recipes x 2 pulses)
+  exp:srm-6-4-pilot              motors.custom.campaign_srm       (2 radii x 2 tooth proportions x 2 steel recipes x 3 pottings x 2 scales x 2 wire gauges)
+  exp:pm-coreless-v1909          motors.custom.campaign_pm        (per casing: 2 coil packs x 2 rotor separations x
+  exp:pm-coreless-r4to3                                            2 back irons, magnet grade fixed)
+  exp:pm-ferrite-m3              motors.custom.campaign_pm        (separate block: sintered / bonded hexaferrite rotors)
+  exp:cold-fit-grooved-vs-smooth (no adapter: MEASURED only)      paired grooved-vs-smooth cold-fit builds; the run
+                                                                   sheet is motors-cold-fit-run-sheet; no measurement
+                                                                   rows are seeded (none were made)
+Roles: design = what a candidate is; condition = the workload / as-built corners every candidate runs at; numeric =
+solver settings (recorded, convergence axes, never choices).
+"""
+import json
+
+PROV = 'task-2026-12-15-mdc'
+
+
+def _j(x):
+    return json.dumps(x, sort_keys=True)
+
+
+def _p(camp, param, kind, values=None, low=0.0, high=0.0, role='design', unit='', basis='', order=0):
+    return dict(name='exp-param:%s:%s' % (camp.split(':', 1)[1], param), campaign_ref=camp, param=param, kind=kind,
+                low=low, high=high, values_json=_j(values or []), levels_json='[]', unit=unit, source_field='',
+                bounds_basis=basis, order=order, role=role, is_prior=True, provenance_id=PROV, notes='')
+
+
+def _t(camp, target, mode, low, high, unit, basis):
+    return dict(name='exp-target:%s:%s' % (camp.split(':', 1)[1], target), campaign_ref=camp, target=target, mode=mode,
+                low=low, high=high, weight=1.0, unit=unit, source_field='', bounds_basis=basis, is_prior=True,
+                provenance_id=PROV, notes='')
+
+
+def _c(name, title, adapter, fixed, notes, cap=64):
+    return dict(name=name, display_name=title, domain='motors', objective='single', batch_size=2,
+                measurement_source='', scope_ref='', adapter=adapter, max_candidates=cap, fixed_json=_j(fixed),
+                is_prior=True, provenance_id=PROV, notes=notes)
+
+
+SOL, SRM, PMV, PMR, PMF, CF = ('exp:solenoid-latch-pilot', 'exp:srm-6-4-pilot', 'exp:pm-coreless-v1909',
+                               'exp:pm-coreless-r4to3', 'exp:pm-ferrite-m3', 'exp:cold-fit-grooved-vs-smooth')
+
+SEED_MOTOR_CAMPAIGNS = [
+    _c(SOL, 'Solenoid latch pilot: pole / window geometry x plunger and yoke recipes x pulse schedule',
+       'motors.custom.campaign_solenoid:ADAPTER', {'wire_d_mm': 0.2, 'process': 'smooth-contact-wound',
+                                                    'supply_i_max_a': 2.0},
+       'magnet-free pull solenoid; simulated only; the legacy 187 -> 171 C pair stays a closed-hole screening '
+       'comparison'),
+    _c(SRM, 'Axial 6/4 SRM pilot: radii x tooth proportion x steel recipe at a fixed driver, load and cooling',
+       'motors.custom.campaign_srm:ADAPTER', {'bus_v': 24.0, 'driver_i_max_a': 3.0, 'load_torque_nm': 0.010,
+                                              'driver_topology': 'asymmetric-half-bridge', 'driver_phases': 3,
+                                              'wire_awg': 24, 'process': 'smooth-contact-wound',  # default; design wire_awg wins
+                                              't_winding_max_c': 50.0, 'h_w_m2k': 10.0, 'max_case_od_mm': 100.0,
+                                              'case_wall_mm': 6.0},
+       'simulated only; stock SimpleFOC BLDC is NOT a driver for it (see the controller registry)', cap=128),
+    _c(PMV, 'Coreless axial PM screen, v1909 casing (N50, 2 phases)', 'motors.custom.campaign_pm:ADAPTER',
+       {'casing': 'v1909', 'min_running_gap_mm': 0.5, 'load_torque_nm': 0.02}, 'screening adapter; copper-only '
+                                                                                'efficiency is not a rating'),
+    _c(PMR, 'Coreless axial PM screen, 4:3 casing (N32, 3 phases)', 'motors.custom.campaign_pm:ADAPTER',
+       {'casing': 'r4to3', 'min_running_gap_mm': 0.5, 'load_torque_nm': 0.02}, 'screening adapter'),
+    _c(PMF, 'Ferrite M3 block: sintered vs bonded hexaferrite rotors (separate from the NdFeB casings)',
+       'motors.custom.campaign_pm:ADAPTER', {'casing': 'ferrite-sintered', 'min_running_gap_mm': 0.5,
+                                             'load_torque_nm': 0.005}, 'separate block, its own load'),
+    dict(name=CF, display_name='Paired cold-fit: printed-groove vs smooth contact-wound former (MEASURED)',
+         domain='motors', objective='desirability', batch_size=4, measurement_source='', scope_ref='', adapter='',
+         max_candidates=0, fixed_json=_j({'spool': 'one measured spool, AWG 20', 'requested_turns': 24,
+                                          'envelope': 'same outer envelope for both formers'}),
+         is_prior=True, provenance_id=PROV,
+         notes='measurements are entered as ExperimentMeasurement rows (evidence measured, operator_ref) from the '
+               'run sheet; none are seeded'),
+]
+
+SEED_MOTOR_PARAMETERS = [
+    _p(SOL, 'geometry', 'categorical', ['latch-r2', 'wide-pole'], order=0, basis='two buildable pole / window '
+                                                                                  'geometries in one envelope'),
+    _p(SOL, 'plunger_recipe', 'categorical', ['solid-low-carbon-as-drawn', 'insulated-iron-wire-bundle'], order=1),
+    _p(SOL, 'yoke_recipe', 'categorical', ['solid', 'insulated'], order=2),
+    _p(SOL, 'pulse', 'categorical', ['short', 'long'], order=3, basis='20 ms / 100 ms on per 1 s'),
+    _p(SOL, 'winding', 'categorical', ['max-fit', 'legacy-1400'], order=3,
+       basis='max turns the window holds vs the legacy r2 count requested + fit-checked (more ampere-turns at 12 V)'),
+    _p(SOL, 'load_N', 'numerical-discrete', [0.0, 0.02], role='condition', unit='N', order=4),
+    _p(SOL, 'supply_v', 'numerical-discrete', [10.8, 12.0], role='condition', unit='V', order=5,
+       basis='12 V with a 10 % sag'),
+    _p(SOL, 'ambient_c', 'numerical-discrete', [25.0, 40.0], role='condition', unit='C', order=6),
+    _p(SOL, 'fem_refine', 'numerical-discrete', [8, 12], role='numeric', order=7,
+       basis='run at 8 (screen 3 x 3, refine 7 x 4 positions x currents); 12 = the mesh check level, not run here'),
+    _p(SRM, 'radii', 'categorical', ['baseline', 'wide'], order=0, basis='18-34 mm | 22.5-42.5 mm'),
+    _p(SRM, 'teeth', 'categorical', ['A', 'B'], order=1, basis='A 32 / 36 deg, B 30 / 32 deg'),
+    _p(SRM, 'steel', 'categorical', ['mild-sheet-0.5-radial-normal', 'm400-50a-0.5-radial-normal'], order=2),
+    _p(SRM, 'speed_rpm', 'numerical-discrete', [1500.0, 3000.0], role='condition', unit='rpm', order=3),
+    _p(SRM, 'supply_v', 'numerical-discrete', [21.6, 24.0], role='condition', unit='V', order=4),
+    _p(SRM, 'ambient_c', 'numerical-discrete', [25.0, 40.0], role='condition', unit='C', order=5),
+    _p(SRM, 'dt_s', 'numerical-discrete', [2e-6, 1e-6], role='numeric', unit='s', order=6,
+       basis='drive timestep; finalists checked at dt / 2'),
+    _p(SRM, 'potting', 'categorical', ['air', 'epoxy', 'alumina-epoxy-31'], order=7,
+       basis='coil fill between turns (thermal only; cited k in motors/custom/axf_thermal); potted = not rewindable'),
+    _p(SRM, 'scale', 'numerical-discrete', [1.0, 1.25], order=8,
+       basis='every machine length x scale except the air gap, lamination gauge and case wall (review item 10)'),
+    _p(SRM, 'wire_awg', 'numerical-discrete', [24, 22], order=9,
+       basis='magnet wire gauge; the winding re-fits the same window (fewer, thicker turns at AWG 22)'),
+]
+for camp in (PMV, PMR):
+    SEED_MOTOR_PARAMETERS += [
+        _p(camp, 'coil_pack', 'categorical', ['base', 'thick'], order=0, basis='the casing\'s coil and +1.5 mm'),
+        _p(camp, 'rotor_sep', 'categorical', ['base', 'wide'], order=1, basis='the casing\'s and +1 mm'),
+        _p(camp, 'back_iron_mm', 'numerical-discrete', [1.0, 3.2], unit='mm', order=2),
+        _p(camp, 'speed_rpm', 'numerical-discrete', [300.0, 600.0], role='condition', unit='rpm', order=3),
+        _p(camp, 'supply_frac', 'numerical-discrete', [0.9, 1.0], role='condition', order=4),
+        _p(camp, 'ambient_c', 'numerical-discrete', [25.0, 40.0], role='condition', unit='C', order=5),
+        _p(camp, 'potting', 'categorical', ['air', 'epoxy', 'alumina-epoxy-31'], order=6,
+           basis='coil fill (hot-spot network, cited k in motors/custom/axf_thermal); potted = not rewindable')]
+SEED_MOTOR_PARAMETERS += [
+    _p(PMF, 'casing', 'categorical', ['ferrite-sintered', 'ferrite-bonded'], order=0),
+    _p(PMF, 'coil_pack', 'categorical', ['base', 'base'], order=1),
+    _p(PMF, 'rotor_sep', 'categorical', ['base', 'wide'], order=2),
+    _p(PMF, 'back_iron_mm', 'numerical-discrete', [1.0, 3.2], unit='mm', order=3),
+    _p(PMF, 'speed_rpm', 'numerical-discrete', [120.0, 300.0], role='condition', unit='rpm', order=4),
+    _p(PMF, 'ambient_c', 'numerical-discrete', [25.0, 40.0], role='condition', unit='C', order=5),
+    _p(PMF, 'potting', 'categorical', ['air', 'epoxy', 'alumina-epoxy-31'], order=6,
+       basis='coil fill (hot-spot network, cited k in motors/custom/axf_thermal); potted = not rewindable'),
+    _p(CF, 'process', 'categorical', ['fdm-voron-0.2-grooved', 'smooth-contact-wound'], order=0),
+    _p(CF, 'operator', 'categorical', ['op-1', 'op-2'], role='condition', order=1,
+       basis='placeholders: name the builders on the run sheet'),
+    _p(CF, 'build_order', 'numerical-discrete', [1, 2, 3, 4], role='condition', order=2,
+       basis='alternating ABBA per operator'),
+]
+SEED_MOTOR_TARGETS = [
+    _t(SOL, 'actuations_per_j', 'MAX', 0.0, 100.0, '1/J', 'worst corner, 0 when it fails'),
+    _t(SRM, 'usable_torque_nm', 'MAX', 0.0, 0.1, 'N m', 'mean torque at speed, worst corner, 0 beyond a regime edge'),
+    _t(PMV, 'torque_at_speed_nm', 'MAX', 0.0, 0.2, 'N m', 'worst corner'),
+    _t(PMR, 'torque_at_speed_nm', 'MAX', 0.0, 0.2, 'N m', 'worst corner'),
+    _t(PMF, 'torque_at_speed_nm', 'MAX', 0.0, 0.05, 'N m', 'worst corner'),
+    _t(CF, 'winding_time_s', 'MIN', 60.0, 3600.0, 's', 'stopwatch, former in hand to leads tied'),
+    _t(CF, 'turn_error', 'MIN', 0.0, 5.0, 'turns', '|actual - requested|'),
+    _t(CF, 'rework_count', 'MIN', 0.0, 5.0, '', 'unwinds / re-lays'),
+    _t(CF, 'envelope_over_mm', 'MIN', 0.0, 2.0, 'mm', 'wound OD above the former flange'),
+]
+# the ferrite block's 'coil_pack' is held at the casing's (a categorical with one level would fail the check)
+SEED_MOTOR_PARAMETERS = [p for p in SEED_MOTOR_PARAMETERS if p['name'] != 'exp-param:pm-ferrite-m3:coil_pack']

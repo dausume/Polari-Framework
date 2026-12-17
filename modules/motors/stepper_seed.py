@@ -85,3 +85,6 @@ MOTORS_SEED_PAIRS += AXF_SEED_PAIRS
 # cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)
 from motors.motors_read_seed import MOTORS_READ_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTORS_READ_SEED_PAIRS
+# task 2026-12-15: motor design campaigns (cold-fit run sheet) + controller / firmware registry analyses
+from motors.motor_design_campaign_seed import MOTOR_DESIGN_CAMPAIGN_SEED_PAIRS  # noqa: E402
+MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTOR_DESIGN_CAMPAIGN_SEED_PAIRS

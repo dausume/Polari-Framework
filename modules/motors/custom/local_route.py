@@ -689,7 +689,7 @@ def producible_clock(manager, design_name='clock-lavet-m0',
         'stillUnknown': [
             'the material properties are literature class values and '
             'the LUMPED RELUCTANCE MODEL that most of magnetics '
-            'rests on is ~4.7x off the field solve at our castings\' '
+            'rests on is ~4x off the field solve at our castings\' '
             'mu~2 (mag-23 model_validity) — because a core that '
             'barely beats air does not confine flux. Ratios computed '
             'the same way partly cancel it; absolute figures do not.',

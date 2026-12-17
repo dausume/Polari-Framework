@@ -66,14 +66,29 @@ _A = (
      'yields (e.g. plant_composites press runs + test results). No engine needed.'),
     ('exo-recommend', 'recommend',
      {'campaign': 'ExperimentCampaign name', 'batch_size': 'experiments to recommend (default the campaign\'s)',
-      'random_seed': 'fix the random start (optional)'},
+      'random_seed': 'fix the random start (optional)',
+      'evidence': 'which measurements fit the model: measured (default) | simulated | derived - never mixed'},
      'The next batch of experiments for a campaign (BayBE, Apache-2.0; optional local engine - unknown where it is '
-     'not installed). A recommendation is what to try next, never a result.'),
+     'not installed). A recommendation is what to try next, never a result. A generated campaign (adapter set) '
+     'searches only its feasible candidates.'),
+)
+_A_DESIGN = (
+    ('exo-design-campaign', 'design_campaign',
+     {'campaign': 'ExperimentCampaign name (with an adapter)', 'write': 'yes (default) writes ExperimentCandidate rows',
+      'space_fill_n': 'Latin-hypercube points per feasible continuous block (0 = none)', 'seed': 'space-fill seed',
+      'promote_top': 'leaders promoted to the refined fidelity (default 2)', 'limit': 'first n designs only (debug)'},
+     'A generated design campaign: the bounded deterministic product of the design choices (refused over the cap), '
+     'every candidate through the adapter\'s feasibility gates (geometry, mount / clearance, topology, winding fit, '
+     'sourcing, controller requirement) with reasons kept, the feasible ones screened at every workload / as-built '
+     'corner, leaders and near-limit cases refined. Simulated / derived, never measured.'),
 )
 SEED_EXO_ANALYSES = [dict(name=n, domain='experiment_optimization',
                           callable_ref='experiment_optimization.custom.baybe_bridge:' + fn, description=d,
                           params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV, notes='arc exo')
-                     for n, fn, p, d in _A]
+                     for n, fn, p, d in _A] + [
+    dict(name=n, domain='experiment_optimization', callable_ref='experiment_optimization.custom.design_space:' + fn,
+         description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
+         notes='task 2026-12-15: generated campaigns') for n, fn, p, d in _A_DESIGN]
 
 
 def _solution(analysis_name, params, description):
@@ -94,12 +109,15 @@ def _solution(analysis_name, params, description):
             'category': ''}
 
 
-SEED_EXO_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
+SEED_EXO_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A + _A_DESIGN]
 
 
 def tables():
-    return {'ExperimentCampaign': SEED_CAMPAIGNS, 'ExperimentParameter': SEED_PARAMETERS,
-            'ExperimentTarget': SEED_TARGETS, 'ExperimentMeasurement': SEED_MEASUREMENTS}
+    from experiment_optimization.motor_campaign_seed import (SEED_MOTOR_CAMPAIGNS, SEED_MOTOR_PARAMETERS,
+                                                             SEED_MOTOR_TARGETS)
+    return {'ExperimentCampaign': SEED_CAMPAIGNS + SEED_MOTOR_CAMPAIGNS,
+            'ExperimentParameter': SEED_PARAMETERS + SEED_MOTOR_PARAMETERS,
+            'ExperimentTarget': SEED_TARGETS + SEED_MOTOR_TARGETS, 'ExperimentMeasurement': SEED_MEASUREMENTS}
 
 
 def _pairs():

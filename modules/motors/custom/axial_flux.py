@@ -38,7 +38,8 @@ MODEL_REF = 'axf-pm-coreless-v1'
 TOPOLOGY = 'axial-dual-rotor-coreless'
 VALIDITY = ('MODEL, NOT MEASURED. Magnets mu_r = 1 at the stated remanence (no temperature derating, no '
             'demagnetisation check); back iron infinitely permeable (flagged when the disc would saturate, in which '
-            'case the field and torque are overestimated); flux linkage taken on the midplane for every coil layer; '
+            'case the field and torque are overestimated); flux linkage averaged over the coil thickness (3 '
+            'Gauss-Legendre planes; stacked-plate coils centred in their half of the stator); '
             'inductance lumped (air core, no iron images, no mutual coupling); losses = copper only (no eddy loss in '
             'magnets, wire or back iron, no bearing or windage loss), so efficiency is an upper bound; cooling '
             'coefficient assumed; no dynamics beyond the steady torque-speed envelope.')
@@ -54,6 +55,7 @@ GL_NODES = 8          # Gauss-Legendre loops per magnet length
 N_R, N_T = 40, 96     # midplane map, radial x one pole pair
 N_RHO, N_PHI = 18, 36  # coil-face quadrature
 N_ALPHA = 72          # rotor positions over one pole pair
+AX_SLICES = 3         # Gauss-Legendre planes across the coil thickness (review item 7)
 
 
 def _loads(text, default):
@@ -207,6 +209,22 @@ def coil_linkage(g, field, rc, ri, ro):
     return alpha, out
 
 
+def sliced_linkage(g, rc, ri, ro, zc_off, half):
+    """per-turn linkage vs rotor angle averaged over the coil thickness: Gauss-Legendre planes at
+    z_mid + zc_off + x half (review item 7). Returns (alpha, linkage, planes_mm_from_midplane)."""
+    import numpy as np
+    xs, ws = np.polynomial.legendre.leggauss(AX_SLICES)
+    zm = _z_mid(g)
+    lk, planes, alpha = 0.0, [], None
+    for x_, w_ in zip(xs, ws):
+        z = zm + zc_off + float(x_) * half
+        rz, tz, Bz_, pz = _map(g, z)
+        alpha, l1 = coil_linkage(g, _interp(rz, tz, Bz_, pz), rc, ri, ro)
+        lk = lk + 0.5 * float(w_) * l1
+        planes.append(round((z - zm) * 1e3, 3))
+    return alpha, lk, planes
+
+
 def _harmonics(y):
     import numpy as np
     c = np.fft.rfft(y) * 2 / len(y)
@@ -314,6 +332,9 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohl
     g = dict(nm=nm, p=p, R=R, h=h, rp=rp, G=G, Br=Br, iron=iron)
     rc = float(P.get('coil_pitch_radius_mm', P['magnet_pitch_radius_mm'])) * mm
 
+    zc_off = st / 4 if P.get('coil_sets') else 0.0      # coil centre offset from the midplane (item 7)
+    half = min(ca, st) / 2
+
     # field
     xc = field_crosscheck(manager, g)
     if xc['rel_err'] is None or xc['rel_err'] > 1e-3:
@@ -355,7 +376,8 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohl
                 st_ = 'fem-corrected'
         if st_ == 'saturates':
             # the ideal-iron image model overstates a saturated disc: card on the no-iron LOWER bound, report both
-            up = coil_linkage(g, _interp(r_, t_, Bmid, period), rc, ri, ro)[1]
+            up = (sliced_linkage(g, rc, ri, ro, zc_off, half)[1] if half > 0 else
+                  coil_linkage(g, _interp(r_, t_, Bmid, period), rc, ri, ro)[1])
             checks['upper_bound_ideal_iron'] = dict(linkage_fundamental_per_turn_wb=float(abs(_harmonics(up)[1])),
                                                     midplane_peak_t=round(float(Bmid.max()), 4),
                                                     rotor_pull_n=round(eq('eq-axf-maxwell-pull', manager, S=float(
@@ -371,7 +393,23 @@ def pm_card(manager, design_name, bus_v=None, h_w_m2k=None, fem=False, bh='frohl
         gaps.append('no back iron: the flux returns through air, which the model includes; rotor pull and '
                     'torque are both lower than with iron')
     field = _interp(r_, t_, Bmid, period)
-    alpha, lk = coil_linkage(g, field, rc, ri, ro)
+    alpha, lk_mid = coil_linkage(g, field, rc, ri, ro)
+    # review item 7 (PM slices): the coil spans an axial thickness and the field between N-S rotors is weakest at
+    # the midplane, so the midplane linkage understates it. Average the linkage over the coil's own thickness with
+    # Gauss-Legendre slices. 2-phase stacked-plate stators (coil_sets): each phase's coils sit centred in one half of
+    # the stator (offset st / 4 from the midplane; B_z is symmetric about the midplane for facing N-S rotors);
+    # otherwise one coil pack centred on the midplane.
+    lk = lk_mid
+    if half > 0:
+        _a, lk, planes = sliced_linkage(g, rc, ri, ro, zc_off, half)
+        c_mid = _harmonics(lk_mid)
+        c_sl = _harmonics(lk)
+        checks['axial_slices'] = dict(
+            n=AX_SLICES, planes_mm_from_midplane=planes, coil_centre_offset_mm=round(zc_off / mm, 3),
+            midplane_fundamental_per_turn_wb=float(abs(c_mid[1])), sliced_fundamental_per_turn_wb=float(abs(c_sl[1])),
+            ratio=round(float(abs(c_sl[1]) / abs(c_mid[1])), 4) if abs(c_mid[1]) else None,
+            basis='Gauss-Legendre over the coil thickness; 2-phase stacked plates: coil centred in its half of '
+                  'the stator (layout assumption)')
     c = _harmonics(lk)
     F1 = float(abs(c[1])) * sat_scale
     harm = {('h%d' % k): round(float(abs(c[k]) / F1), 4) for k in (3, 5, 7) if k < len(c) and F1}

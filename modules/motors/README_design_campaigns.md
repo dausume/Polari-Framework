@@ -1,0 +1,226 @@
+# Motor design campaigns and controller compatibility
+
+Task 2026-12-15. The goal is to find **buildable** designs that can meet a workload **on a specific controller**,
+not to rank ideal motor simulations. Every number produced here is SIMULATED or DERIVED unless a row says
+`evidence: measured`. No hardware has been run.
+
+## 1. Design campaigns (experiment_optimization + motors adapters)
+
+The campaign rows are `ExperimentCampaign` / `ExperimentParameter` / `ExperimentTarget`
+(`experiment_optimization/motor_campaign_seed.py`). They sit beside the binderless-press example, which keeps
+working. Each parameter has a **role**:
+
+- `design`: a choice the search makes;
+- `condition`: workload or as-built corners. tight / nominal / loose are tolerance cases, not choices;
+- `numeric`: solver settings.
+
+The pipeline is `experiment_optimization/custom/design_space.py`:
+
+1. A deterministic bounded generator builds the full product of the design levels. It refuses to run past
+   `max_candidates`.
+2. The adapter's **gates** run before any solve: geometry, mount/clearance, topology, sourcing, controller. A
+   rejected design keeps its reasons as an `ExperimentCandidate` row.
+3. **Screen** runs at each condition corner. The full product is used when there are ≤ 9 corners, otherwise
+   nominal plus one-at-a-time extremes. The score is the worst corner.
+4. **Promotion**: the leaders (positive score) and the near-limit cases (min margin 0..0.15) go to `refine`, the
+   higher-fidelity stage. Seeds are kept as controls. Space filling (LHS) happens only inside feasible blocks.
+5. BayBE (optional) recommends **only among feasible candidates**, and only from measurements of one evidence class.
+
+| campaign | adapter | what varies | fixed |
+|---|---|---|---|
+| `exp:solenoid-latch-pilot` | `campaign_solenoid` | 2 geometries × plunger recipe × yoke recipe × short / long pulse | wire, process, 12 V, spring, class F, envelope |
+| `exp:srm-6-4-pilot` | `campaign_srm` | radii 18–34 / 22.5–42.5 × tooth A / B × steel recipe | driver, load, bus, cooling, winding limit |
+| `exp:pm-coreless-v1909`, `-r4to3` | `campaign_pm` | coil pack × rotor separation × back iron | casing, magnet grade, turns |
+| `exp:pm-ferrite-m3` | `campaign_pm` | ferrite casing × rotor separation × back iron | separate block |
+| `exp:cold-fit-grooved-vs-smooth` | none (measured only) | process | run sheet only |
+
+Shared contracts:
+
+- `motors/custom/winding_process.py`: a fit derives turns, layers, clearance, MLT, R and copper mass from the
+  window and process. A requested turn count is checked against the fit, never allowed to override it.
+- `motors/custom/material_recipe.py`: the part recipe covers grade, process state, lamination orientation, stack
+  factor, B–H, resistivity and provenance. An unavailable recipe is not a local candidate. A proxy recipe is for
+  screening only.
+
+Run a campaign from the CLI (an in-memory manager built from the seed rows; writes JSON + markdown):
+
+```
+PYTHONPATH=.:modules:polariApiServer python3 -m motors.custom.design_campaign_cli exp:srm-6-4-pilot --out <dir>
+PYTHONPATH=.:modules:polariApiServer python3 -m motors.custom.design_campaign_cli cold-fit --out <dir>
+```
+
+Inside Polari, use the analysis `exo-design-campaign` or the solution `exo-run-design-campaign`. Runtimes: PM about
+1 min, SRM and solenoid tens of minutes (FEM).
+
+The coreless PM campaigns (adapter `pm-3`) rank a saturating back iron on the card's 2-D saturating-FEM
+correction (axf-3), not on the no-iron lower bound. The correction uses the frohlich MODEL B–H curve, and the limit
+text says so. It is cached on the magnetic parameters only.
+
+Open: for the 1 mm v1909 disc the two iron checks disagree.
+
+- The flux-balance check (pole flux / disc section, width = magnet width) reports 5 T.
+- The 2-D section FEM loses only 14 % of linkage.
+- Until a 3-D or measured check exists, treat that design's torque as unresolved between the no-iron lower bound and
+  the FEM value.
+
+The coreless PM campaigns also rate the winding by its hot spot:
+
+- Every design carries the `axf_thermal` conduction network: a printed PLA stator plate, a plain rim, natural
+  convection, no fins and no fan.
+- Every design carries the same potting choice as the SRM.
+- Compared with the old lumped mean rating, the v1909 air-wound coil's allowed copper loss falls by 59 %.
+
+SRM screen and refine (adapter `srm-4`) rate the winding by its **hot spot**, not its mean temperature (long-term
+limits are hard):
+
+- **Potting is a design choice** of the SRM campaign. It sets the material between the turns:
+  - `air`: wound, rewindable;
+  - `epoxy`: 832C-class epoxy, k 0.3;
+  - `alumina-epoxy-31`: alumina-filled epoxy, k 0.98, pourable.
+  - Potting changes the thermal model only, so the three options share one magnetic FEM map.
+  - A potted coil can't be rewound. That is recorded as `serviceability`, not scored.
+
+- **Hot spot** = the card's lumped surface h·A, which now carries copper plus the known steel loss, plus conduction
+  from the coil centre.
+  - The conduction path runs through the homogenised wire in air, the 0.5 mm PLA former wall and half the tooth
+    height (formulas and cited k from `axf_thermal`).
+  - Copper loss is taken at R(T_hot).
+  - Slot faces and radiation are not credited.
+- **Derating:** if the mean-rated chop current puts the hot spot above `t_winding_max_c`, refine lowers the chop
+  current until the hot spot is at the limit, then judges torque there. Both currents are recorded
+  (`hot_spot_derate`).
+- **Steel loss:** tooth eddy loss comes from the simulated B(t). Tooth hysteresis is given in W only inside the
+  grade's open fit domain.
+  - Cut steel with no credited anneal counts ×2.
+  - Outside the fit domain, or with no coefficients, the value is `None`, never 0, and the hot spot is then marked
+    a LOWER bound.
+  - Back-disc steel loss (adapter `srm-4`) is estimated by flux balance from the simulated tooth waveform.
+    - The disc B is (tooth arc width / 2·disc thickness) × the tooth B.
+    - Every disc section carries all three phases' pulses (eddy loss), with one major hysteresis loop per
+      electrical period.
+    - Minor loops and phase overlap during commutation are not added.
+
+### Review items 7–10 (2026-12-15 review; wording not retained, scope INTERPRETED)
+
+The original wording of these items was lost. The scope below is our reading of their one-line labels, recorded so
+the owner can correct it.
+
+- **7 "PM slices":** the axial PM linkage is averaged over each coil's thickness with 3 Gauss–Legendre planes, not
+  taken on the midplane only. Done in `axial_flux.pm_card` (`checks.axial_slices`).
+  - Stacked-plate 2-phase stators: each phase's coils are taken as centred in their half of the stator. This is a
+    layout assumption.
+  - Effect: linkage and torque constant rise by 9–11 % (v1909 ×1.112, r4to3 ×1.095, ferrite ×1.106).
+- **8 "solenoid prototype":** `motors/custom/solenoid_prototype_sheet.py`, run as
+  `design_campaign_cli solenoid-prototype --out <dir>`. It builds a sheet for one solenoid finalist.
+  - The finalist chosen is the one with the shortest plunger eddy time constant, because its simulated seat time is
+    the one to trust.
+  - The sheet lists:
+    - parts and their dimensions;
+    - the winding (turns, layers, predicted R20);
+    - the drive;
+    - simulated predictions per corner;
+    - acceptance tests, each with a prediction, a pass rule and EMPTY measured columns.
+  - No build is scheduled.
+  - First sheet: the insulated wire-bundle plunger, 1314 turns, R20 31.1 Ω.
+  - It flags the solid pole: its eddy time constant is 17 ms against a 38 ms seat, so the seat time is optimistic
+    even with the bundle plunger.
+- **9 "NEMA adapter study":** `motors/custom/nema_study.py`, run as
+  `design_campaign_cli nema-study --out <dir>`. It reads the campaign JSONs in that folder.
+  - For each rotary finalist or promoted design it reports which NEMA face the case fits (the adapter class). The
+    adapter plate itself is not designed.
+  - It compares the design's worst-corner torque at its own top speed with the catalogue steppers of that frame.
+    Catalogue torque is interpolated only inside each published datasheet curve, never extrapolated.
+  - First result (simulated vs datasheet):
+    - Every SRM and PM candidate fits a NEMA 34 face.
+    - Each delivers 1–3 % of the weakest catalogue NEMA 34 stepper's torque at the same speed: SRM 0.011 N·m at
+      3000 rpm against 0.74 N·m (one row has a curve there); v1909 0.028 N·m at 600 rpm against 0.94 N·m.
+    - Torque per kg is 7–30× below the catalogue median.
+    - The campaign loads (0.01–0.02 N·m) are small by design, but these machines are large for their torque.
+  - After the wire-gauge rerun the SRM finalists (wide radii, 97 mm case) need a NEMA 42 face, and no NEMA 42
+    catalogue row publishes a curve at 3000 rpm, so they are not compared (no extrapolation). The 86 mm
+    baseline designs above still compare against NEMA 34.
+- **10 "1.25× geometry":** `scale` is an SRM design parameter (1.0, 1.25; adapter srm-5). Radii and axial lengths
+  scale; air gap, lamination gauge and case wall stay fixed; turns are re-fit (AWG 24 is still fixed by the experiment).
+  Result (simulated, run exp:srm-6-4-pilot):
+  - Wide radii at 1.25× give a 118 mm case and are rejected by the 100 mm envelope (rows kept).
+  - Baseline radii at 1.25× fit 189 turns per coil (112 at 1.0×) in a 97 mm case. No 1.25× design carries
+    0.010 N·m at every corner: best screen 0.0062 N·m (tooth A, mild steel).
+  - The limit is voltage, not heat. At 3000 rpm the larger turn count makes current rise take 0.95–1.1 of the
+    dwell at 21.6–24 V, so peak current falls to ~0.3 A and torque to 0.006–0.007 N·m. At 1500 rpm the same design
+    gives 0.021–0.026 N·m at 25 °C and 40 °C with hot-spot headroom (1.0× drops to 0.008 N·m at 40 °C).
+  - So 1.25× with AWG 24 at full fill trades the thermal limit for a voltage limit.
+- **Wire gauge (follow-up to 10):** `wire_awg` is an SRM design parameter (24, 22; adapter srm-6); the winding
+  re-fits the same window, so AWG 22 means fewer, thicker turns. Campaign cap raised to 128 so all 96 designs stay
+  rows (an existing DB keeps its old cap: seeding is add-only). Result (simulated, 97 rows, 24 rejected by the
+  envelope):
+  - AWG 22 changes the answer. Finalists are now **wide radii, tooth A, M400, AWG 22 (91 turns)**, potted:
+    refined worst corner 0.0196 N·m (alumina-epoxy-31 and epoxy alike) against the 0.010 N·m load; hot spot held
+    at ≤ 50 °C by the derate; current rise ≤ 0.40 of the dwell at 3000 rpm / 21.6 V.
+  - The previous finalists (baseline, AWG 24, ~0.011 N·m) remain rows, now outranked.
+  - Air-wound designs now carry the load at screen: wide / A / M400 / AWG 22 at +0.25 margin, baseline 1.25× / A /
+    AWG 22 at +0.02–0.06. None was refined (promotion budget), so that is screen-level only.
+  - 1.25× baseline with AWG 22 (112 turns) passes (screen 0.0166–0.0176 N·m) but below the 1.0× wide AWG 22
+    designs; every 1.25× AWG 24 row still fails (best margin −0.38).
+  - Timing replay (analysis `motors-srm-timing-replay`, which now takes `scale` and `wire_awg`) of the
+    alumina-epoxy finalist at 3000 rpm, 0.010 N·m: both MCU design targets meet the load (0.024 N·m at 25 °C,
+    chop 1.85 A; 0.020 N·m at 40 °C, chop derated to 1.07 A, hot spot ≤ 49.98 °C), no limit misses or trips.
+    Status stays `unverified` (simulation only, D-mdc-3). The angle tolerance tightens to 0.72° at 25 °C (1.29°
+    at 40 °C) from 1.9° on the old finalist; still above the encoder's 0.088° step.
+
+## 2. Controller / firmware / hardware registry
+
+Each of these is a separate versioned row class in `motors/objects/motor_control/`, with seeds in
+`motor_control_seed.py`:
+
+- `MotorModelRevision`: what an engine exported (family, parameters, map domains, angle/phase conventions,
+  calibration, fallbacks).
+- `ControlAlgorithmDefinition`
+- `FirmwareBuildProfile`: library at a pinned version, mode, capabilities per level.
+- `BoardPinBinding`
+- `PowerStageProfile`: voltage states, sensing, gate delay, independent trip.
+- `ValidatedOperatingEnvelope`
+- `ControllerCompatibilityRun`
+
+`motors/custom/control_compat.py` assesses one combination and reports three results separately:
+
+- **equation match**
+- **board binding**: a valid pin assignment is not a timing pass.
+- **timing / performance**: the budget is derived from the workload and the torque–angle sensitivity, never from a
+  FEM timestep or a CPU clock.
+
+The status is `compatible | derated | unverified | incompatible`, and every step down gives its reason.
+
+Rulings recorded with this work:
+
+- **D-mdc-1**: parameters carry a role; tolerance cases are conditions, not choices.
+- **D-mdc-2**: BayBE sees feasible candidates only, and only one evidence class at a time.
+- **D-mdc-3**: simulation alone never makes `compatible`. That needs a measured `ValidatedOperatingEnvelope`.
+- **D-mdc-4**: SimpleFOC low-side sensing on split ADC units is refused. The docs call the same-ADC rule "a rule
+  of thumb"; we refuse rather than guess.
+- **D-mdc-5**: SimpleFOC facts are pinned to v2.4.0, as the docs and releases read on 2026-12-15. Re-read them
+  before changing the pin.
+
+The SRM timing replay is `motors/custom/srm_timing_replay.py` (analysis `motors-srm-timing-replay`). It runs:
+
+1. an ideal baseline;
+2. the sensitivity-derived angle tolerance;
+3. one impairment at a time: encoder, PWM, delay, jitter, ADC. Angle events are tested apart from the current
+   loop;
+4. each seeded controller profile with all its numbers together;
+5. speed/load coverage;
+6. the reference policy, then an equal tuning budget per controller.
+
+The drive model (`srm_drive_sim.py`) gates late chop orders with the commutation window, as hardware ANDing does.
+
+## 3. Not verified
+
+- **No external solver cross-check** of the campaign FEM: the axisym solenoid and the axial SRM use our own
+  engines only.
+- **No board timing measured.** Our firmware numbers (`polari-srm-fw` design-1 / design-1b) are design targets.
+  The BeagleV-Fire fabric profile has unknown ADC and fabric timing, so it is not replayed and not claimed to pass.
+- **No hardware built, flashed or run.** The cold-fit campaign has a run sheet and no measurements.
+- SimpleFOC support facts come from its docs and release notes, not from a build.
+- The SRM hot spot is a steady conduction estimate with an assumed stack (PLA former 0.5 mm; potting k from cited tables, the fill quality and voids unmeasured). Nothing has been
+  measured with a thermocouple.
+  - The mild-steel recipe has no open hysteresis coefficients, so its hot spot is a lower bound.
+  - Back-disc steel loss is a flux-balance estimate, not a field solve of the disc.

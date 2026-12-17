@@ -61,7 +61,14 @@
       "objects/motor_variant/MotorVariantRun",
       "objects/motor_variant/_shared",
       "objects/motor_field/MotorFieldRender",
-      "objects/motor_transient/MotorTransientRun"
+      "objects/motor_transient/MotorTransientRun",
+      "objects/motor_control/MotorModelRevision",
+      "objects/motor_control/ControlAlgorithmDefinition",
+      "objects/motor_control/FirmwareBuildProfile",
+      "objects/motor_control/BoardPinBinding",
+      "objects/motor_control/PowerStageProfile",
+      "objects/motor_control/ValidatedOperatingEnvelope",
+      "objects/motor_control/ControllerCompatibilityRun"
     ],
     "basis": [
       "clock_scene_basis",
@@ -71,7 +78,8 @@
       "motor_basis",
       "motor_drive_basis",
       "motor_parts_basis",
-      "scale_goals_basis"
+      "scale_goals_basis",
+      "motor_control_basis"
     ],
     "seed": [
       "clock_assembly_seed",
@@ -91,7 +99,9 @@
       "motor_card_seed",
       "motor_catalog_data",
       "axial_flux_seed",
-      "motors_read_seed"
+      "motors_read_seed",
+      "motor_design_campaign_seed",
+      "motor_control_seed"
     ],
     "page": [
       "motors_page"
@@ -108,7 +118,8 @@
       "axf_gap_stack_selftest",
       "axf_assembly_selftest",
       "axf_mech_suggest_selftest",
-      "motors_read_selftest"
+      "motors_read_selftest",
+      "motor_campaign_selftest"
     ],
     "custom": [
       "custom/bench_campaign",
@@ -154,29 +165,47 @@
       "custom/blender/axf_field_video_bpy",
       "custom/axf_srm_transient",
       "custom/axf_spinup_video",
-      "custom/motors_read"
+      "custom/motors_read",
+      "custom/axf_steel_compare",
+      "custom/winding_process",
+      "custom/material_recipe",
+      "custom/campaign_solenoid",
+      "custom/campaign_srm",
+      "custom/campaign_pm",
+      "custom/srm_drive_sim",
+      "custom/cold_fit_sheet",
+      "custom/design_campaign_cli",
+      "custom/control_compat",
+      "custom/srm_timing_replay"
     ]
   },
   "classes": [
+    "BoardPinBinding",
     "ClockScaleDefinition",
     "ClockSceneLayerDefinition",
     "ClockViewDefinition",
+    "ControlAlgorithmDefinition",
+    "ControllerCompatibilityRun",
     "CrucibleHoistRequirement",
+    "FirmwareBuildProfile",
     "MotorCapabilityCard",
     "MotorCatalogEntry",
     "MotorControllerProfile",
     "MotorDesignDefinition",
+    "MotorFieldRender",
     "MotorGoalSpec",
     "MotorKindDefinition",
     "MotorModelEntry",
+    "MotorModelRevision",
     "MotorPartDefinition",
-    "MotorVerificationRun",
-    "PhaseBindingDefinition",
-    "PrinterAxisRequirement",
+    "MotorTransientRun",
     "MotorVariantAxis",
     "MotorVariantRun",
-    "MotorFieldRender",
-    "MotorTransientRun"
+    "MotorVerificationRun",
+    "PhaseBindingDefinition",
+    "PowerStageProfile",
+    "PrinterAxisRequirement",
+    "ValidatedOperatingEnvelope"
   ],
   "imports": [
     [
@@ -267,6 +296,18 @@
       [
         "CrucibleHoistRequirement"
       ]
+    ],
+    [
+      "motors.motor_control_basis",
+      [
+        "MotorModelRevision",
+        "ControlAlgorithmDefinition",
+        "FirmwareBuildProfile",
+        "BoardPinBinding",
+        "PowerStageProfile",
+        "ValidatedOperatingEnvelope",
+        "ControllerCompatibilityRun"
+      ]
     ]
   ],
   "seedPairs": "motors.stepper_seed:MOTORS_SEED_PAIRS",
@@ -284,7 +325,8 @@
     "stepper_driver_selftest",
     "stepper_envelope_selftest",
     "motor_card_selftest",
-    "motors_read_selftest"
+    "motors_read_selftest",
+    "motor_campaign_selftest"
   ],
   "security": {
     "profile": "web-app",

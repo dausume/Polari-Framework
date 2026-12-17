@@ -31,7 +31,7 @@ def mgr(extra=None):
 
 print('== seed rows ==')
 check('names unique per class', all(len(r) == len({x['name'] for x in r}) for _, _, r in EXPERIMENT_OPTIMIZATION_SEED_PAIRS))
-check('one solution per analysis', len(SEED_EXO_ANALYSES) == len(SEED_EXO_SOLUTIONS) == 2)
+check('one solution per analysis', len(SEED_EXO_ANALYSES) == len(SEED_EXO_SOLUTIONS) == 3)
 import plant_composites.plant_composites_seed as pcs  # noqa: E402
 bench = [b for b in pcs.SEED_BENCHMARKS if b['bond_route'] == 'binderless']
 lim = [x for x in pcs.SEED_PROCESS_LIMITS if x['name'] == 'limit:platen_setpoint_max_C:straw-grass'][0]
@@ -119,6 +119,122 @@ if ok:
           and len(rs.get('recommendations', [])) == 3, rs.get('error'))
 else:
     print('(BayBE not installed here: %s; engine checks skipped)' % ver)
+
+# == task 2026-12-15: generated campaigns (design_space) on the same rows ==
+from experiment_optimization.custom import design_space as ds  # noqa: E402
+
+
+class _Toy:
+    """a beam: design width w (mm) x material; condition load (N) and tolerance case; a gate rejects w < 4 and the
+    unavailable material; score = capacity / load at the corner; margin = score - 1"""
+    NAME, VERSION = 'toy-beam', '1'
+    CONTROLS = ({'w_mm': 6.0, 'material': 'pine'},)
+
+    def gates(self, d, fixed):
+        g = [dict(gate='geometry', ok=d['w_mm'] >= 4.0, why='w %.1f mm (min 4)' % d['w_mm']),
+             dict(gate='sourcing', ok=None if d['material'] == 'unobtainium' else True,
+                  why='no local source' if d['material'] == 'unobtainium' else 'stocked')]
+        return g, dict(area=d['w_mm'] ** 2)
+
+    def screen(self, d, der, fixed, corner, numeric):
+        k = {'pine': 1.0, 'oak': 1.6}[d['material']] * (0.9 if corner.get('tol') == 'loose' else 1.0)
+        sc = k * der['area'] / corner.get('load_N', 10.0)
+        return dict(ok=True, score=sc, margins={'strength': sc - 1.0}, limits=['strength'] if sc < 1.2 else [])
+
+    def refine(self, d, der, fixed, corner, numeric):
+        r = self.screen(d, der, fixed, corner, numeric)
+        return dict(r, score=r['score'] * 0.95)
+
+
+ds.register_adapter('toy:beam', _Toy())
+_C = 'exp:toy-beam'
+_xt = {'ExperimentCampaign': [dict(name=_C, display_name='toy', domain='test', objective='single', adapter='toy:beam',
+                                   max_candidates=0, fixed_json='{"span_mm": 100}')],
+       'ExperimentParameter': [
+           dict(name='p1', campaign_ref=_C, param='w_mm', kind='numerical-continuous', low=2.0, high=10.0,
+                levels_json='[2, 5, 8]', order=0, role='design'),
+           dict(name='p2', campaign_ref=_C, param='material', kind='categorical', values_json='["pine", "oak", '
+                '"unobtainium"]', order=1, role='design'),
+           dict(name='p3', campaign_ref=_C, param='load_N', kind='numerical-discrete', values_json='[20, 40]', order=2,
+                role='condition'),
+           dict(name='p4', campaign_ref=_C, param='tol', kind='categorical', values_json='["tight", "nominal", '
+                '"loose"]', order=3, role='condition'),
+           dict(name='p5', campaign_ref=_C, param='mesh', kind='numerical-discrete', values_json='[1, 2]', order=4,
+                role='numeric')],
+       'ExperimentTarget': [dict(name='t1', campaign_ref=_C, target='capacity_ratio', mode='MAX', low=0.0, high=10.0)]}
+tm = mgr(_xt)
+rc = ds.run_campaign(tm, _C, write=True, space_fill_n=4, seed=1)
+cs = rc.get('candidates', [])
+check('generated campaign: 9 product designs + 1 control, the corners are condition levels only (2 x 3 = 6)',
+      rc['ok'] and len([c for c in cs if not c['space_fill']]) == 10 and len(rc['corners']) == 6
+      and all(set(c) == {'load_N', 'tol'} for c in rc['corners']), rc.get('error'))
+rej = [c for c in cs if c['status'] == 'rejected']
+check('w 2 mm and the unavailable material are rejected before any solve, each with its gate and reason',
+      len([c for c in rej if not c['space_fill']]) == 5 and all(not c['corners'] for c in rej)
+      and {'geometry', 'sourcing'} <= {r['gate'] for c in rej for r in c['rejection']})
+check('an unknown gate answer (None) rejects: unknown is not a pass',
+      any(r['gate'] == 'sourcing' for c in rej for r in c['rejection']))
+ok_ = [c for c in cs if c['status'] in ('screened', 'promoted', 'finalist')]
+check('feasible candidates are scored at their WORST corner (load 40 N, loose)',
+      all(abs(c['score'] - min(x['result']['score'] for x in c['corners'] if x['fidelity'] == 'screen')) < 1e-12
+          for c in ok_))
+fin = sorted([c for c in cs if c['status'] == 'finalist'], key=lambda c: -c['refined_score'])
+check('leaders promoted and refined; finalists are refined leaders (oak 8 mm first)',
+      fin and fin[0]['design'] == {'w_mm': 8.0, 'material': 'oak'} and fin[0]['fidelity'] == 'finalist')
+check('the seeded design runs as a control in its own campaign', any(c['control'] for c in cs))
+sf = [c for c in cs if c['space_fill']]
+check('space filling stays inside the feasible continuous block (5..8 mm) and is gated',
+      sf and all(5.0 <= c['design']['w_mm'] <= 8.0 and c['design']['material'] in ('pine', 'oak') for c in sf))
+rows = tm.objectTables['ExperimentCandidate']
+check('ExperimentCandidate rows written with status, reasons, input version, evidence simulated',
+      len(rows) == len(cs) and all(r.evidence == 'simulated' and len(r.input_version) == 16 for r in rows.values())
+      and any(json.loads(r.rejection_json) for r in rows.values()))
+iv = {r.input_version for r in rows.values()}
+check('input versions are distinct per design and stable on a rerun',
+      len(iv) == len(rows) and {r['input_version'] for r in ds.candidate_rows(_C, ds.ADAPTERS['toy:beam'],
+                                                                                ds.run_campaign(mgr(_xt), _C, write=False,
+                                                                                                space_fill_n=4,
+                                                                                                seed=1)['candidates'],
+                                                                                {'span_mm': 100})} == iv)
+big = mgr(dict(_xt, ExperimentCampaign=[dict(_xt['ExperimentCampaign'][0], max_candidates=4)]))
+rb = ds.run_campaign(big, _C, write=False)
+check('a product over the cap is refused (split into blocks), not truncated', not rb['ok'] and 'cap' in rb['error'])
+check('the binderless campaign is not a generated one (no adapter): design_campaign refuses it, check unchanged',
+      not ds.run_campaign(mgr(), 'exp:binderless-press')['ok'] and bb.campaign_check(mgr(), 'exp:binderless-press')['ok'])
+cc = bb.campaign_check(tm, _C)
+check('campaign check knows roles; a measurement need not state condition / numeric params', cc['ok']
+      and [p['role'] for p in cc['parameters']] == ['design', 'design', 'condition', 'condition', 'numeric'])
+_ms = [dict(name='m-sim', campaign_ref=_C, params_json='{"w_mm": 5, "material": "oak"}',
+            targets_json='{"capacity_ratio": 1.1}', evidence='simulated'),
+       dict(name='m-bad', campaign_ref=_C, params_json='{"w_mm": 5, "material": "oak"}',
+            targets_json='{"capacity_ratio": 1.1}', evidence='guessed')]
+cbad = bb.campaign_check(mgr(dict(_xt, ExperimentMeasurement=_ms)), _C)
+check('an unknown evidence kind fails the check, named', not cbad['ok'] and any('guessed' in p for p in cbad['problems']))
+nofeas = mgr(_xt)
+rn = bb.recommend(nofeas, _C)
+check('a generated campaign with no feasible candidates yet refuses to recommend (no unconstrained product)',
+      not rn['ok'] and 'FEASIBLE' in rn.get('error', ''), rn)
+if ok:
+    rr = bb.recommend(tm, _C, batch_size=3, random_seed=3)
+    feas = [c['design'] for c in cs if c['status'] not in ('rejected', 'failed-solve')]
+    check('BayBE recommends only feasible candidates (design params only, no condition / numeric)',
+          rr['ok'] and len(rr['recommendations']) == 3
+          and all(set(x) == {'w_mm', 'material'} and any(abs(x['w_mm'] - d['w_mm']) < 1e-9 and x['material'] ==
+                                                          d['material'] for d in feas) for x in rr['recommendations']),
+          rr.get('error') or rr.get('recommendations'))
+    tm.objectTables['ExperimentMeasurement'] = {'m-sim': SimpleNamespace(**dict(_ms[0], source_ref='', measured_on='',
+                                                                                 is_prior=False))}
+    rr2 = bb.recommend(tm, _C, batch_size=1, random_seed=3)
+    check('simulated measurements are not fitted as measured (listed under other evidence)',
+          rr2['ok'] and rr2['measurements_used'] == 0 and rr2['check']['measurements_other_evidence'] == ['m-sim'])
+
+from experiment_optimization.motor_campaign_seed import SEED_MOTOR_CAMPAIGNS  # noqa: E402
+_chk = {c['name']: bb.campaign_check(mgr(), c['name']) for c in SEED_MOTOR_CAMPAIGNS}
+check('every seeded motor campaign passes the row check (roles, kinds, bounds)', all(v['ok'] for v in _chk.values()),
+      {k: v['problems'] for k, v in _chk.items() if not v['ok']})
+check('motor campaigns name an adapter except the measured cold-fit one; every generated one has a cap',
+      all((c['adapter'] == '') == (c['name'] == 'exp:cold-fit-grooved-vs-smooth') for c in SEED_MOTOR_CAMPAIGNS)
+      and all(c['max_candidates'] > 0 for c in SEED_MOTOR_CAMPAIGNS if c['adapter']))
 
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))

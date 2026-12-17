@@ -17,7 +17,7 @@ HYSTERESIS = {
         'source': 'Bertotti fit (k_h f B^alpha + k_e f^2 B^2 + k_exc f^1.5 B^1.5, RMS 7 %, f <= 400 Hz, B <= 1.5 T) '
                   'made here to pyleecan M400-50A.json LossData (Apache-2.0; the file does not state the origin of '
                   'its points); its fitted classical term 1.52e-4 agrees with the sheet formula 1.17e-4',
-        'range': 'f <= 400 Hz, B <= 1.5 T'},
+        'range': 'f <= 400 Hz, B <= 1.5 T', 'domain': {'f_max_hz': 400.0, 'b_max_t': 1.5}},
     'frohlich-fesi-3': {
         'k_h': 2.20e-2, 'alpha': 2.0, 'density_kg_m3': 7650.0, 'status': 'cited',
         'source': 'M270-35A (0.35 mm non-oriented ~3 % Si) Bertotti K_h with alpha = 2: Wang Q. et al., Supercond. '
@@ -56,3 +56,16 @@ def hysteresis_w(curve, f_hz, b_vol, annealed=True):
         return None
     k = h['k_h'] * (1.0 if annealed else ANNEAL_FACTOR)
     return sum(k * f_hz * float(b) ** h['alpha'] * h['density_kg_m3'] * v for b, v in b_vol if b)
+
+
+def hysteresis_domain(curve, f_max_hz, b_max_t):
+    """Where an evaluation sits against the grade's FIT domain (review 2026-12-15 item 4):
+    'missing' (no coefficients) | 'domain-not-stated' (the source gives no range) | 'in-fit-domain' |
+    'extrapolated' (f or B beyond the fit; the value is reported, flagged, and is not a cited number)."""
+    h = hysteresis_spec(curve)
+    if h.get('status') == 'unknown':
+        return 'missing'
+    d = h.get('domain')
+    if not d:
+        return 'domain-not-stated'
+    return 'extrapolated' if (f_max_hz > d['f_max_hz'] or b_max_t > d['b_max_t']) else 'in-fit-domain'

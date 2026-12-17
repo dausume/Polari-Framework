@@ -458,7 +458,11 @@ def axf_field_render(manager, design='', position='aligned', blender='', stills=
     from motors.custom.axf_srm import srm_field_study
     if not design:
         return {'error': 'pass design (an axial-flux SRM MotorDesignDefinition)'}
-    fr_name = '%s-field-%s' % (design, position or 'aligned')
+    from motors.custom.axf_srm import srm_field_result_name
+    try:
+        fr_name = srm_field_result_name(manager, design, position or 'aligned')   # identity, not display name
+    except ValueError as exc:
+        return {'error': str(exc)}
     row = next((r for r in manager.objectTables.get('FieldResultSet', {}).values()
                 if (r.get('name') if isinstance(r, dict) else getattr(r, 'name', '')) == fr_name), None)
     mpath = (row.get('manifest_ref') if isinstance(row, dict) else getattr(row, 'manifest_ref', '')) if row else ''

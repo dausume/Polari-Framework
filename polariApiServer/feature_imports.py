@@ -709,6 +709,10 @@ FEATURE_IMPORT_BLOCKS = (
             'MotorControllerProfile', 'PhaseBindingDefinition',
             'SEED_CONTROLLER_PROFILES', 'SEED_PHASE_BINDINGS',
         )),
+        ('motors.motor_control_basis', (
+            'MotorModelRevision', 'ControlAlgorithmDefinition', 'FirmwareBuildProfile', 'BoardPinBinding',
+            'PowerStageProfile', 'ValidatedOperatingEnvelope', 'ControllerCompatibilityRun',
+        )),
         ('motors.scale_goals_basis', (
             'ClockScaleDefinition', 'MotorGoalSpec',
         )),
@@ -1021,7 +1025,7 @@ FEATURE_IMPORT_BLOCKS = (
     ('experiment_optimization', (
         ('experiment_optimization.experiment_optimization_basis', (
             'ExperimentCampaign', 'ExperimentParameter', 'ExperimentTarget', 'ExperimentMeasurement',
-            'EXPERIMENT_OPTIMIZATION_CLASSES',
+            'ExperimentCandidate', 'EXPERIMENT_OPTIMIZATION_CLASSES',
         )),
         ('experiment_optimization.experiment_optimization_seed', ('EXPERIMENT_OPTIMIZATION_SEED_PAIRS',)),
     )),

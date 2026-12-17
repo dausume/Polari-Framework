@@ -64,6 +64,42 @@ MATERIALS = {
     'al-6061': dict(k=154.0, source='NIST Cryogenic Material Properties, 6061-T6 fit at 293 K (public domain); used '
                                     'slightly above its 300 K range'),
 }
+#: STEEL THERMAL CONDUCTIVITY BY GRADE (review 2026-12-15 item 4). Keyed by the B-H curve / grade the design names,
+#: never by "is it M400 or not": an Fe-Si grade used to fall back to the low-carbon value (52 x 0.9 = 46.8 W/m K) while
+#: M400-50A got 21 x 0.9 = 18.9, a lookup artefact read as a material result. Status: measured (this grade) | proxy
+#: (a measured value of another grade / class, named) | missing (no open value: the thermal path is UNKNOWN).
+STEEL_K = {
+    'M400-50A': dict(material='steel-electrical', status='proxy',
+                     note='NREL measurement is non-oriented electrical steel, grade not stated; not M400-50A itself'),
+    'frohlich-fesi-3': dict(material='steel-electrical', status='proxy',
+                            note='same NREL non-oriented electrical steel class (~3 % Si); grade not stated'),
+    'frohlich-iron': dict(material='steel-low-carbon', status='proxy',
+                          note='AISI 1045 measured; no open value for 1010 / 1018'),
+    'frohlich-fe-pure': dict(material=None, status='missing',
+                             note='no open measured value cited here for (annealed) pure iron'),
+    'frohlich-fesi-1': dict(material=None, status='missing',
+                            note='no open value for ~1 % Si steel; k falls steeply with Si, so neither the low-carbon '
+                                 'nor the 3 % Si value stands in'),
+    'frohlich-fesi-6.5': dict(material=None, status='missing',
+                              note='no open value for 6.5 % Si steel'),
+}
+
+
+def steel_k(P):
+    """(k along the sheets x stacking factor, record) for the design's steel grade; raises Unknown when the grade
+    has no cited (or named proxy) value. Heat runs ALONG the sheets (radial-normal stack)."""
+    bh = P.get('steel_bh') or 'frohlich-iron'
+    ent = STEEL_K.get(bh)
+    if ent is None or ent['material'] is None:
+        raise Unknown('thermal conductivity of steel grade %r is missing (%s)' % (
+            bh, (ent or {}).get('note', 'no entry')))
+    k_sheet = k_of(ent['material'])
+    sf = float(P.get('steel_stacking_factor', 1.0) or 1.0)
+    return k_sheet * sf, dict(grade=bh, k_sheet_w_mk=k_sheet, stacking_factor=sf, k_stack_along_w_mk=k_sheet * sf,
+                              direction='in-plane, along the sheets (sheet normal radial)', status=ent['status'],
+                              value_of=ent['material'], source=MATERIALS[ent['material']]['source'], note=ent['note'])
+
+
 #: dry air near 25 C: k W/m K, kinematic viscosity m2/s, Prandtl
 AIR = dict(k=0.0261, nu=1.552e-5, pr=0.709, source='NBS Circular 564 (Hilsenrath et al. 1955), Tables 2-8..2-10, '
                                                    '25 C interpolated, nu from ideal-gas density (public domain)')
@@ -126,9 +162,8 @@ def srm_allowed_loss(g, P, path, dT, phi, fan=True):
     km = k_of(path.get('potting', 'air'))
     kw = k_winding(km, phi)
     kf = k_of(path.get('former', 'pla'))
-    steel = 'steel-electrical' if P.get('steel_bh') == 'M400-50A' else 'steel-low-carbon'
-    # heat runs ALONG the sheets (radial-normal stack): in-plane k x stacking factor
-    ks = k_of(steel) * float(P.get('steel_stacking_factor', 1.0) or 1.0)
+    # heat runs ALONG the sheets (radial-normal stack): in-plane k of THIS grade x stacking factor
+    ks, k_rec = steel_k(P)
     kb = k_of(path.get('bond', path.get('potting', 'epoxy')))
     tw = float(path.get('former_wall_mm', 0.5)) * 1e-3
     tb_bond = float(path.get('bond_mm', 0.1)) * 1e-3
@@ -151,7 +186,8 @@ def srm_allowed_loss(g, P, path, dT, phi, fan=True):
     n = 2 * g['ns']
     R_tot = per_coil / n + (R_bond + R_sink) / 2
     return dT / R_tot, dict(
-        k_winding=round(kw, 3), k_potting=km, k_former=kf, k_steel=ks, copper_share=round(phi, 3),
+        k_winding=round(kw, 3), k_potting=km, k_former=kf, k_steel=ks, k_steel_record=k_rec,
+        copper_share=round(phi, 3),
         R_K_W=dict(coil=round(R_coil / n, 3), former=round(R_former / n, 3), tooth=round(R_tooth / n, 3),
                    disc=round(R_disc / n, 3), bond=round(R_bond / 2, 3), sink=round(R_sink / 2, 3),
                    total=round(R_tot, 3)),
