@@ -173,6 +173,13 @@ the owner can correct it.
   torque at 250–6000 rpm, three conditions (24 V / 25 °C, 24 V / 40 °C, 21.6 V / 40 °C), each point the campaign's
   refine evaluation (FEM map, drive in time, steel loss, hot-spot derate, eddy edge). Catalogue NEMA curves of the
   adapter frame and NEMA 34 alongside, interpolated only inside published ranges.
+- Direct comparison at the same rpm (2026-12-17): `design_campaign_cli torque-compare --out <dir> --rpm 600[,1000]
+  [--frames 23,34,42]` lists this design's simulated continuous torque next to the datasheet torque of every
+  catalogue motor of those NEMA frames at that rpm ("-" outside a published curve). At 600 rpm the finalist gives
+  0.062 N·m (25 °C) / 0.025 (40 °C); catalogue NEMA 23: 0.45–1.17, NEMA 34: 0.94–3.25, NEMA 42: 0.65–10.8.
+  Screening only (not a designed motor): the same geometry with the winding limit at 100 °C instead of 50 °C
+  (PLA former conduction kept, so understated for a better-conducting former) gives 0.154 (25 °C) / 0.126 (40 °C)
+  at 600 rpm. Dustin 2026-12-17: PLA / 50 °C is the extreme-budget family; a non-PLA family aims at ~100 °C.
 - `motors/custom/srm_operating_envelope.py` (`design_campaign_cli operating-envelope --out <dir> [--ambient C]`):
   ways to RUN one design for more torque or speed, each tagged by cost: commutation advance 0/4/8/12° × turn-off
   −3/0/+3° (firmware), duty 100/50/25 % at the cycle-averaged loss bound (firmware), supply 24/36/48 V

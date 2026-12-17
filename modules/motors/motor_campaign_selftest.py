@@ -458,6 +458,17 @@ _md = TS.to_markdown(dict(ok=True, design={'radii': 'wide'}, turns_per_coil=91, 
 check('torque-speed table: SIMULATED in the title, a truncated point says why, a missing catalogue curve is not '
       'invented', 'SIMULATED' in _md and 'beyond eddy edge' in _md and 'no published curve' in _md)
 
+_ca = TS.catalogue_at((600.0, 1e6), ('23', '34'))
+_cm = TS.compare_markdown(dict(ok=True, design={'radii': 'wide'}, case_od_mm=97.0, mount_adapter='NEMA 42',
+                               rating='continuous', policy='reference', rpms=[600.0, 1e6], frames=['23', '34'],
+                               ours=[dict(motor='this design, 24 V, 25 C ambient',
+                                          torque_nm={'600': 0.061, '1e+06': None})], catalogue=_ca, note='n'))
+check('direct torque comparison at the same rpm: one row per catalogue motor of the chosen frames, datasheet '
+      'torque at that rpm, "-" (never extrapolated) outside a published curve; this design marked SIMULATED',
+      len(_ca) >= 2 and {r['frame'] for r in _ca} == {'23', '34'} and any(r['torque_nm']['600'] for r in _ca)
+      and all(r['torque_nm']['1e+06'] is None for r in _ca) and 'SIMULATED' in _cm and '| 0.061 | - |' in _cm,
+      len(_ca))
+
 print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
 from motors.custom import solenoid_prototype_sheet as SPS
 _geo = {'coil': {'r_inner_m': 0.0048, 'r_outer_m': 0.00885, 'length_m': 0.01665},
