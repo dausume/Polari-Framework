@@ -9,6 +9,9 @@ analysis, on an in-memory manager) and write its outputs:
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli cold-fit --out <dir>
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli nema-study --out <dir>   (reads exp_*.json there)
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli solenoid-prototype --out <dir>
+  PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli torque-speed --out <dir> [--design JSON]
+  PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli operating-envelope --out <dir> [--design JSON]
+         [--ambient C]
 
 Writes <dir>/<campaign>.json (every candidate: gates, reasons, derived values, per-corner results, input versions)
 and <dir>/<campaign>.md (the summary table). Everything written is SIMULATED or DERIVED; the files say so.
@@ -63,6 +66,9 @@ def main(argv=None):
     ap.add_argument('--limit', type=int, default=None)
     ap.add_argument('--space-fill', type=int, default=0)
     ap.add_argument('--promote', type=int, default=2)
+    ap.add_argument('--design', default=None, help='SRM design JSON for torque-speed / operating-envelope '
+                                                     '(default: the first finalist of exp_srm-6-4-pilot.json in --out)')
+    ap.add_argument('--ambient', type=float, default=40.0, help='operating-envelope ambient C')
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     if a.campaign == 'cold-fit':
@@ -92,6 +98,24 @@ def main(argv=None):
         open(os.path.join(a.out, 'nema_study.md'), 'w').write(NS.to_markdown(rows))
         print(NS.to_markdown(rows))
         return 0
+    if a.campaign in ('torque-speed', 'operating-envelope'):
+        # continuous torque-speed curve / sampled ways to run one SRM design (simulated; FEM, tens of minutes)
+        if a.design:
+            design = json.loads(a.design)
+        else:
+            res = json.load(open(os.path.join(a.out, 'exp_srm-6-4-pilot.json')))
+            design = next(c['design'] for c in res['candidates'] if c['status'] == 'finalist')
+        if a.campaign == 'torque-speed':
+            from motors.custom import srm_torque_speed as M
+            out, md = M.curve(design), M.to_markdown
+        else:
+            from motors.custom import srm_operating_envelope as M
+            out, md = M.envelope(design, ambient_c=a.ambient), M.to_markdown
+        stem = 'srm_' + a.campaign.replace('-', '_')
+        json.dump(out, open(os.path.join(a.out, stem + '.json'), 'w'), indent=1, default=str)
+        open(os.path.join(a.out, stem + '.md'), 'w').write(md(out))
+        print(md(out))
+        return 0 if out.get('ok') else 1
     from experiment_optimization.custom.design_space import run_campaign
     t0 = time.time()
     res = run_campaign(manager(), a.campaign, write=True, space_fill_n=a.space_fill, promote_top=a.promote,

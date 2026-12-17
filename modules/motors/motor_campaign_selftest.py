@@ -364,6 +364,34 @@ check('wire_awg 22 re-fits the same 1.25x window with fewer, thicker turns; abse
       and not all(x['ok'] for x in SRMC.gates(dict(_d1, wire_awg=26), {})[0]),
       (_p2['coil_turns'], _p4['coil_turns']))
 
+print('== SRM torque-speed and operating envelope (report logic, synthetic rows) ==')
+from motors.custom import srm_torque_speed as TS, srm_operating_envelope as OE
+def _duty(t):
+    return [dict(duty=1.0, torque_nm=t), dict(duty=0.5, torque_nm=1.8 * t)]
+_env = dict(ok=True, load_nm=0.01, rows=[
+    dict(speed_rpm=sp, supply_v=24.0, cost='firmware only', rated={
+        'reference angles': dict(duty=_duty(t), advance_deg=0, off_shift_deg=0),
+        'best angles': dict(duty=_duty(tb), advance_deg=4, off_shift_deg=0)})
+    for sp, t, tb in ((1000.0, 0.02, 0.022), (3000.0, 0.012, 0.015), (5000.0, 0.006, 0.0105), (6000.0, 0.0, 0.0))])
+_sm = {(s['angles'], s['duty']): s for s in OE.summarise(_env)}
+check('operating envelope: top speed at load per operating choice (a point beyond the validity edge carries 0, '
+      'never extrapolated); duty and angle choices kept as separate rows',
+      _sm[('reference angles', 1.0)]['top_speed_at_load_rpm'] == 3000.0
+      and _sm[('best angles', 1.0)]['top_speed_at_load_rpm'] == 5000.0
+      and _sm[('reference angles', 0.5)]['top_speed_at_load_rpm'] == 5000.0
+      and _sm[('best angles', 0.5)]['top_speed_at_load_rpm'] == 5000.0 and len(_sm) == 4,
+      {k: v['top_speed_at_load_rpm'] for k, v in _sm.items()})
+_md = TS.to_markdown(dict(ok=True, design={'radii': 'wide'}, turns_per_coil=91, case_od_mm=97.0,
+                          mount_adapter='NEMA 42', rating='continuous', policy='reference',
+                          series=[dict(supply_v=24.0, ambient_c=25.0, points=[
+                              dict(speed_rpm=1000.0, ok=True, usable_torque_nm=0.02, i_ref_a=1.0, hot_spot_c=49.0,
+                                   truncated_regime=False),
+                              dict(speed_rpm=6000.0, ok=True, usable_torque_nm=0.0, i_ref_a=1.0, hot_spot_c=40.0,
+                                   truncated_regime=True)])],
+                          catalogue_frames={'42': [dict(torque_at_speed_nm=None, n_with_curve_at_speed=0)] * 2}))
+check('torque-speed table: SIMULATED in the title, a truncated point says why, a missing catalogue curve is not '
+      'invented', 'SIMULATED' in _md and 'beyond eddy edge' in _md and 'no published curve' in _md)
+
 print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
 from motors.custom import solenoid_prototype_sheet as SPS
 _geo = {'coil': {'r_inner_m': 0.0048, 'r_outer_m': 0.00885, 'length_m': 0.01665},
