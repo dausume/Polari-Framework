@@ -235,7 +235,11 @@ machines that share stock or parts share rows.
     "FOR BOM SEE LifeTrac 6 Parts Order". That page's Order sheet is deleted (HTTP 410). The sheet it links
     "Using BOM Template" is the structural steel order (items 1-11), CSV fetched 2026-12-17, sha1 bd04b091d1.
 
-  Together: 243 lines become 239 parts and 30 stock sections. The 1/2" plate row is used by four machines. The tool is `~/mech-app/ose-tools/bom_parts.py`.
+  - **since mpm-8:** Power Cube v17.11, the most recent complete Power Cube with a BOM, on `ose:power-cube-v17.11`.
+    v19.02's page has only a CAD file. v18.01 is the auxiliary cube fed from v17.11's tank. Source: the sheet
+    the v17.11 page embeds under "BOM" (revision 175501), CSV fetched 2026-12-17, sha1 e6061fc6fc.
+
+  Together: 264 lines become 259 parts and 30 stock sections. The 1/2" plate row is used by four machines. The tool is `~/mech-app/ose-tools/bom_parts.py`.
 - **Which versions get a BOM (Dustin 2026-12-16):** only a machine's most recent and its most stable version
   (both if they differ), not every version. Every version is still a project row.
   - An earlier pass used the 2011 Manual Version BOM. It was taken out because it is neither version.
@@ -255,6 +259,14 @@ machines that share stock or parts share rows.
   - The main cylinder: bore 5", stroke 16", rod OD 2.5", from its named variables.
   - The model has no bolts, hoses or fittings; those stay unstated for this version.
   - 34 plates in 1/2" and 1/8": the same two stock rows v17.08 uses (1/2" is also LifeTrac's).
+- **Power Cube v17.11 (mpm-8):**
+  - 21 rows, per cube (the sheet states "# of Power Cube(s): 1"). Nearly all are bought parts: engine, pump,
+    cooler, fittings, hoses, bolts. The frame steel is not on this sheet.
+  - Hydraulic fluid and engine oil are fills, not parts, and are skipped by name.
+  - The comment column is headed "Comments COPIED FROM PCv17.10", so its text is quoted but never read as a fact
+    about v17.11 (e.g. "64 hp" beside a 16 hp engine).
+  - Its expanded-steel guard (1/8" x 15" x 27") is the same PART row as Power Cube VII's, the first part (not only
+    stock) shared between two versions of one module.
 - **LifeTrac 6 (mpm-7), a steel order:**
   - Its quantities are for one order (48 bonding plates, 20 ten-foot 4x4 tubes); how many tractors one order
     builds is not printed. Each use says so (`quantity_basis` "order (machines per order not printed)").
@@ -294,8 +306,8 @@ machines that share stock or parts share rows.
   18 cut parts carry their blank's mech recipe and revision. Holes stay on the drawing, and each part's notes say
   how many. The recipes are built by the ose-tools BOM step (`attach_recipes`), so the seed still imports nothing
   from mech.
-- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (by the version rule: the newest Power Cube with a
-  BOM).
+- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (the version rule is now met for the CEB press,
+  LifeTrac and the Power Cube).
 
 ## Hydraulic modules as parameter spaces (arc mpm, mpm-4)
 
