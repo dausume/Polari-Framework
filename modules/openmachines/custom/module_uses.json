@@ -302,6 +302,18 @@
    "notes": "Product Ecology 'Uses'; research phase"
   },
   {
+   "name": "ose:cnc-circuit-mill:universal-axis:built-from",
+   "project_ref": "ose:cnc-circuit-mill",
+   "module": "universal-axis",
+   "relation": "built-from",
+   "variant": "",
+   "quantity": "",
+   "status": "achieved",
+   "source": "https://wiki.opensourceecology.org/wiki/CNC_Circuit_Mill",
+   "quote": "D3D CNC Circuit Mill - built in 2018 with the Universal Axis",
+   "notes": "mpm-9"
+  },
+  {
    "name": "ose:cnc-torch-table-v19.10:universal-axis:built-from:1-universal-axis",
    "project_ref": "ose:cnc-torch-table-v19.10",
    "module": "universal-axis",
@@ -348,6 +360,42 @@
    "source": "https://wiki.opensourceecology.org/wiki/D3D_Pro_v20.07",
    "quote": "Scalable to 18\" bed size using the 8 mm Universal Axis",
    "notes": "Module 3: Universal Axis CNC motion system; in production as of Oct 2018"
+  },
+  {
+   "name": "ose:d3d-pro-v23.12:universal-axis:built-from",
+   "project_ref": "ose:d3d-pro-v23.12",
+   "module": "universal-axis",
+   "relation": "built-from",
+   "variant": "",
+   "quantity": "",
+   "status": "achieved",
+   "source": "https://wiki.opensourceecology.org/wiki/D3D_Pro_v23.12",
+   "quote": "Universal Axis: A scalable, belt-driven motion axis system based on 8mm smooth rods.",
+   "notes": "mpm-9; built: 3D_Printer_Genealogy says 'D3D Pro v23.12 - Printer build by Alexa.'"
+  },
+  {
+   "name": "ose:d3d-universal-v20.07:universal-axis:built-from:8-mm-universal-axis",
+   "project_ref": "ose:d3d-universal-v20.07",
+   "module": "universal-axis",
+   "relation": "built-from",
+   "variant": "8 mm Universal Axis",
+   "quantity": "",
+   "status": "design",
+   "source": "https://wiki.opensourceecology.org/wiki/D3D_Universal_v20.07",
+   "quote": "Uses 8 mm Universal Axis",
+   "notes": "mpm-9"
+  },
+  {
+   "name": "ose:d3d-v20.04.27:universal-axis:built-from:8-mm-universal-axis",
+   "project_ref": "ose:d3d-v20.04.27",
+   "module": "universal-axis",
+   "relation": "built-from",
+   "variant": "8 mm Universal Axis",
+   "quantity": "",
+   "status": "design",
+   "source": "https://wiki.opensourceecology.org/wiki/D3D_v20.04.27",
+   "quote": "Uses 8 mm Universal Axis",
+   "notes": "mpm-9"
   },
   {
    "name": "ose:electric-power-cube:hydraulic-pump:built-from",
