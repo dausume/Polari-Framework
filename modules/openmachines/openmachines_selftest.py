@@ -834,6 +834,28 @@ if _TB:
           all(min(_wi[c]) > 0 for c in 'fmc') and _wi['v'][0] < 0 < _wi['v'][1], _wi)
     print('quick attach worst-case play (height, pin side) mm if ISO 2768 were declared: %s' % _wi)
 
+# 31. mpm-12: CAD bodies linked to parts, only where the source CAD proves it
+_gp = [p for p in MPT if p['geometry_id'].startswith('odf:')]
+_fn = {f['name']: f for f in F}
+check('31. every linked body resolves to an OpenDesignFile row that holds it', _gp and all(
+    p['geometry_id'].split('#')[0] in _fn for p in _gp), len(_gp))
+_body = {p['label']: p for p in MPT if 'body' in json.loads(p['cut_json'])}
+check('31. the three axis parts are ONE part row each for the Universal Axis and D3D Pro v23.12 (same proven body)',
+      set(_body) == {'MotorSide', 'IdlerSide', 'CarriageClosure'}
+      and all({u['project_ref'] for u in PU if u['part_ref'] == p['name']} == {'ose:universal-axis', 'ose:d3d-pro-v23.12'}
+              and json.loads(p['cut_json'])['body'] == p['geometry_id'] for p in _body.values()))
+_pr23 = {p['label']: p for p in MPT if p['kind'] == 'printed' and p['name'] in {u['part_ref'] for u in _D23}}
+check('31. 15 of v23.12\'s printed parts are linked; the two that are not say why (CarriageSide is 4 different bodies, '
+      'Spoolholder a mesh)',
+      sum(p['geometry_id'] != '' for p in _pr23.values()) == 15
+      and '4 different bodies' in _pr23['CarriageSide']['notes'] and 'mesh' in _pr23['Spoolholder']['notes']
+      and not _pr23['CarriageSide']['geometry_id'] and not _pr23['Spoolholder']['geometry_id'])
+check('31. mirror images are two bodies: the left and right rebar connectors have equal volume and are not merged',
+      _pr23['RebarConnectorLeft']['geometry_id'] != _pr23['RebarConnectorRight']['geometry_id']
+      and _pr23['RebarConnectorLeft']['notes'] == _pr23['RebarConnectorRight']['notes'])
+check('31. files already placed keep their project when a later repo holds a copy',
+      all(f['project_ref'] == 'ose:cnc-torch-table-v19.10' for f in F if f['file_name'] == 'RAMPS14_v1904.fcstd'))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),

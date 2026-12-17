@@ -250,7 +250,7 @@ machines that share stock or parts share rows.
   - **since mpm-10:** the Bobcat-standard Quick Attach V3, male side, on `ose:quick-attach-plate`, from its CAD; **since mpm-11** its
     female side too.
 
-  Together: 415 lines become 398 parts and 40 stock sections. The 1/2" plate row is used by five projects, the
+  Together: 415 lines become 395 parts and 40 stock sections. The 1/2" plate row is used by five projects, the
   1/8" plate row by both CEB presses and both D3Ds. The tool is `~/mech-app/ose-tools/bom_parts.py`.
 - **Which versions get a BOM (Dustin 2026-12-16):** only a machine's most recent and its most stable version
   (both if they differ), not every version. Every version is still a project row.
@@ -295,6 +295,22 @@ machines that share stock or parts share rows.
   - Four more machines are named Universal Axis users, each by its page quote: D3D Pro v23.12, D3D Universal
     v20.07, D3D v20.04.27 ("Uses 8 mm Universal Axis") and the CNC circuit mill ("built in 2018 with the
     Universal Axis"). The group has 9 users.
+- **CAD bodies linked to parts (mpm-12):** `MachinePart.geometry_id` = `odf:<sha1[:16]>[#object]`, the `OpenDesignFile`
+  row that holds the body. A link needs proof in the source, never a name that looks alike.
+  - D3D Pro v23.12: its CAD page links the repo AlexandriaLittle/D3D-Pro-v23.12 (commit 880a93480e, GPL). The assembly
+    there labels its parts with the BOM's own names, and for all 17 printed parts the number of labels equals the BOM
+    count. 15 are linked: 10 to their own part file, 5 to the body inside the assembly file.
+  - Not linked: **CarriageSide**. The BOM's one line, 5, is four different bodies (X, Y1, Y2, and Z twice), so it is really
+    four parts. **Spoolholder** is in the assembly as a mesh, not a solid.
+  - The axis motor side, idler side and carriage closure are the same body in v23.12, in the files the *D3D Mega v23.05
+    3D CAD* page lists, and in the Mega axis assemblies (X and single Z checked). So they are now one part row each,
+    used by both `ose:universal-axis` and `ose:d3d-pro-v23.12`.
+  - How "same" is tested: solids, faces, volume and area, plus a fingerprint of the vertices that changes sign for a
+    mirror image. Volume and area alone are not enough: the left and right rebar connectors agree on both.
+  - The *Universal Axis v20.07* "Simplified" files are not linked: nothing read ties them to a BOM line.
+  - The Quick Attach parts are linked to the bodies they were read from (the female end plates excepted: the file has
+    them only fused).
+  - Boxes in the notes are as the body sits in the CAD, not a minimum print box.
 - **Quick Attach V3, male side (mpm-10), from CAD:** OSE moved to the Bobcat standard plate (*QA Plate*: "Deprecated")
   and prints no BOM for it, so the source is the saved model `File:Bobcat_QA_v3.fcstd` (sha1 d8f088d2b8; *Bobcat Standard
   Quick Attach*, "Male: File:Bobcat QA v3.fcstd - by Roberto Log"), read with FreeCAD 1.1.4 (`~/mech-app/ose-tools/qa/`).
