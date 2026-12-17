@@ -37,7 +37,11 @@ BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-
                                    'not parts (mpm-9)',
              'ose:universal-axis': 'Universal Axis (8 mm), ONE axis: the D3D Mega v23.05 BOM sheet (D3D_Mega_v23.05_BOM, '
                                    'revision 289536) states 11 axes; only rows it ties to the axes, each total / 11 '
-                                   '(exact). Belt length is the equation eq-om-ua-belt-length (mpm-9)'}
+                                   '(exact). Belt length is the equation eq-om-ua-belt-length (mpm-9)',
+             'ose:quick-attach-plate': 'Bobcat-standard Quick Attach V3 (Oct 07, 2017), MALE side, ONE attach = 2 modules: '
+                                       'read from the stored shapes of the CAD Bobcat_Standard_Quick_Attach links (revision '
+                                       '160121); no BOM is printed. Embedded licence field "All rights reserved", the wiki '
+                                       'is CC BY-SA 4.0 (D-ose-1) (mpm-10)'}
 
 
 def _blank_recipe(stock, cut):

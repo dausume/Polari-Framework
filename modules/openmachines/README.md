@@ -247,7 +247,9 @@ machines that share stock or parts share rows.
     - The Universal Axis (8 mm), ONE axis, on `ose:universal-axis`. Source: the *D3D Mega v23.05* BOM sheet
       (revision 289536, sha1 0fceb94344), whose axes row says "There are 11 axes: 8 z axis, 2 y axis, 1 x axis".
 
-  Together: 401 lines become 384 parts and 36 stock sections. The 1/2" plate row is used by four machines, the
+  - **since mpm-10:** the Bobcat-standard Quick Attach V3, male side, on `ose:quick-attach-plate`, from its CAD.
+
+  Together: 413 lines become 396 parts and 39 stock sections. The 1/2" plate row is used by five projects, the
   1/8" plate row by both CEB presses and both D3Ds. The tool is `~/mech-app/ose-tools/bom_parts.py`.
 - **Which versions get a BOM (Dustin 2026-12-16):** only a machine's most recent and its most stable version
   (both if they differ), not every version. Every version is still a project row.
@@ -292,13 +294,24 @@ machines that share stock or parts share rows.
   - Four more machines are named Universal Axis users, each by its page quote: D3D Pro v23.12, D3D Universal
     v20.07, D3D v20.04.27 ("Uses 8 mm Universal Axis") and the CNC circuit mill ("built in 2018 with the
     Universal Axis"). The group has 9 users.
-- **Quick Attach: not decomposed (mpm-9 survey).** OSE moved to the Bobcat standard plate (*QA Plate*:
-  "Deprecated"). Its sources print no quantities: the V2 drawing (`File:SkidSteerQuick_V2.dxf`) names parts and
-  McMaster numbers (shaft collar 6436K15, thrust bearing 7421K15, 5/8"-11 rod, 1/2" plate, 4x4 tube), and its
-  SAE J2513 numbers (27.40, 31.48, 44.00 ...) are text placed beside dimension lines, with no field saying which
-  number is which dimension; the drawing itself says "Width spacing needs to be double checked". The two PDFs are
-  drawings without text. LifeTrac v25's `BOBCAT_QA_*` values are rounded (1168 mm is labelled 46" = 1168.4 mm)
-  and cite no source. So the plate stays LifeTrac 6's one cited row (1/2" plate, 1-1/8" holes).
+- **Quick Attach V3, male side (mpm-10), from CAD:** OSE moved to the Bobcat standard plate (*QA Plate*: "Deprecated")
+  and prints no BOM for it, so the source is the saved model `File:Bobcat_QA_v3.fcstd` (sha1 d8f088d2b8; *Bobcat Standard
+  Quick Attach*, "Male: File:Bobcat QA v3.fcstd - by Roberto Log"), read with FreeCAD 1.1.4 (`~/mech-app/ose-tools/qa/`).
+  - Quantities: the model shows two final "MQA" solids. They are the same body, 533.4 mm apart, so one attach is two
+    modules. Each component was checked to lie wholly inside the final solid. 12 rows, basis `model`.
+  - Cut parts: the attach plate (6.35 mm, 241.3 mm wide), hand lever and arm connectors (12.7 mm plate; 4 connectors),
+    a 50.8 x 9.525 mm tube, two pins in 28.575 mm round, Pivot 1 in 25.4 mm square. The model gives finished bodies, not
+    the stock they are cut from; the sections are the bodies' own.
+  - Seven objects no longer recompute in FreeCAD 1.1.4 (Sketch001, Sketch007, Fillet, Sketch015, Fusion002, Sketch020,
+    Fillet002002). The shapes the author saved are complete, and only those are used; editing the model parametrically
+    would need it repaired first.
+  - Still open: the overall width (the module spacing is as placed; V2 says "Width spacing needs to be double
+    checked"), material, welds, how the attach plate is formed and its flat pattern, the spring, threads, grades and
+    nuts. The female side is a separate file (`File:Bobcat-QA-female.FCStd`), not read. Conforming to SAE J2513 is the
+    page's claim, not checked.
+  - Not used: the V2 drawing's numbers (text beside dimension lines, tied to no dimension) and LifeTrac v25's
+    `BOBCAT_QA_*` values (rounded, no source). LifeTrac 6's "Bobcat quick attach geometry plate" stays its own part:
+    nothing ties it to a body in this model.
 - **Power Cube v17.11 (mpm-8):**
   - 21 rows, per cube (the sheet states "# of Power Cube(s): 1"). Nearly all are bought parts: engine, pump,
     cooler, fittings, hoses, bolts. The frame steel is not on this sheet.

@@ -704,10 +704,11 @@ check('26. LifeTrac 6: 11 order rows, each quoting its sheet row; quantities are
       'is not printed',
       len(_L6) == 11 and all(u['quote'].startswith('row ') and u['quantity_basis'] ==
                              'order (machines per order not printed)' for u in _L6))
-check('26. the stable (LifeTrac 6) and most recent (LifeTrac v25) tractors share the 1/2" plate stock row, which four '
-      'machines now use',
-      any(json.loads(_sby[s_]['section_json']) == {'thickness_mm': 12.7} and len({u['project_ref'] for u in PU if
-          _pby[u['part_ref']]['stock_ref'] == s_}) == 4 for s_ in {_pby[u['part_ref']]['stock_ref'] for u in _L6}))
+check('26. the stable (LifeTrac 6) and most recent (LifeTrac v25) tractors share the 1/2" plate stock row, with '
+      'both CEB presses and the Quick Attach',
+      any(json.loads(_sby[s_]['section_json']) == {'thickness_mm': 12.7} and {u['project_ref'] for u in PU if
+          _pby[u['part_ref']]['stock_ref'] == s_} == {'ose:lifetrac-6', 'ose:tractor', 'ose:ceb-press',
+          'ose:ceb-press-v17.08', 'ose:quick-attach-plate'} for s_ in {_pby[u['part_ref']]['stock_ref'] for u in _L6}))
 check('26. outlines not printed in the order stay references to the drawings (DXF), never sizes',
       all('outline_bbox_mm' not in _pby[u['part_ref']]['cut_json'] or 'bonding' in _pby[u['part_ref']]['label'].lower()
           for u in _L6))
@@ -766,6 +767,23 @@ check('28. the Universal Axis group now names D3D Pro v23.12, D3D Universal v20.
       'circuit mill, each by its page quote',
       {'ose:d3d-pro-v23.12', 'ose:d3d-universal-v20.07', 'ose:d3d-v20.04.27', 'ose:cnc-circuit-mill'}
       <= {u['project_ref'] for u in MU if u['module'] == 'universal-axis'})
+
+# 29. mpm-10: the Bobcat-standard Quick Attach V3 (male side) from its CAD's stored shapes
+_QA = {u['name'].split(':qa-v3:')[1]: u for u in PU if u['project_ref'] == 'ose:quick-attach-plate'}
+check('29. Quick Attach V3: 12 rows, basis model, each naming the file by sha1 and counting the two identical modules',
+      len(_QA) == 12 and all(u['quantity_basis'] == 'model' and 'sha1 d8f088d2b8' in u['quote'] and u['quantity'] ==
+                             2 * int(re.search(r'; (\d+) in each of the 2 "MQA" modules', u['quote']).group(1))
+                             for u in _QA.values()) and _QA['arm-connector']['quantity'] == 4)
+_qs = lambda k: next(s_ for s_ in SS if s_['name'] == _pby[_QA[k]['part_ref']]['stock_ref'])
+check('29. its 1/4" and 1/2" plate are the stock rows LifeTrac v25 already uses; both round pins share one rod row',
+      all('ose:tractor' in _users(_qs(k)['name']) for k in ('male-plate', 'hand-lever', 'arm-connector'))
+      and _qs('hand-lever') == _qs('arm-connector') and _qs('wedge-pin') == _qs('pivot-2')
+      and json.loads(_qs('wedge-pin')['section_json']) == {'diameter_mm': 28.575})
+check('29. what the model does not state is said: plate forming, threads, the spring; no material is given',
+      'flat pattern, are not stated' in _pby[_QA['male-plate']['part_ref']]['notes']
+      and all('thread' in _pby[_QA[k]['part_ref']]['notes'] for k in ('shoulder-bolt', 'pivot-1-bolt', 'spring-bolt'))
+      and 'no spring is modelled' in _pby[_QA['spring-bolt']['part_ref']]['notes']
+      and not any(_pby[u['part_ref']]['material'] for u in _QA.values()))
 
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))

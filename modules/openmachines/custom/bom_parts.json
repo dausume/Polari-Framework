@@ -38,6 +38,12 @@
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
+   "name": "stock:flat-bar:7d8b044d21",
+   "family": "flat-bar",
+   "section_json": "{\"thickness_mm\": 25.4, \"width_mm\": 25.4}",
+   "notes": ""
+  },
+  {
    "name": "stock:flat-bar:a863fdb7d0",
    "family": "flat-bar",
    "section_json": "{\"thickness_mm\": 12.7, \"width_mm\": 25.4}",
@@ -158,6 +164,12 @@
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
+   "name": "stock:round-tube:621d7fcd04",
+   "family": "round-tube",
+   "section_json": "{\"outer_diameter_mm\": 50.8, \"wall_mm\": 9.525}",
+   "notes": ""
+  },
+  {
    "name": "stock:round-tube:6bbc225fb3",
    "family": "round-tube",
    "section_json": "{\"outer_diameter_mm\": 50.8}",
@@ -185,6 +197,12 @@
    "name": "stock:section-as-printed:a2e8758734",
    "family": "section-as-printed",
    "section_json": "{\"shape\": \"1/2\\\" trade size conduit\", \"size_basis\": \"17.9 printed; which dimension not stated\", \"size_mm\": 17.9}",
+   "notes": ""
+  },
+  {
+   "name": "stock:solid-round-rod:1d76af338c",
+   "family": "solid-round-rod",
+   "section_json": "{\"diameter_mm\": 28.575}",
    "notes": ""
   },
   {
@@ -512,6 +530,20 @@
    "notes": "recipe is the blank: 8 holes are on the drawing, not in the recipe",
    "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":152.4,\"length_mm\":1356.5,\"wall_mm\":6.35,\"width_mm\":50.8},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
    "mech_recipe_revision": "2356d1cf3d39e6dbc1647dfda6df8636f7c5faa0864e0353f048bf2d96cda08b"
+  },
+  {
+   "name": "part:10410d273c",
+   "kind": "cut-stock",
+   "stock_ref": "stock:round-tube:621d7fcd04",
+   "material": "",
+   "cut_json": "{\"length_mm\": 76.2}",
+   "label": "pin housing tube",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Pocket001",
+   "notes": "our name: the model calls it Cylinder / Pocket001, on the wedge pin's axis; the model gives the finished body, not the stock it is cut from: the section is the body's own",
+   "mech_recipe_json": "{\"family\":\"annular-spacer\",\"features\":[],\"parameters\":{\"inner_diameter_mm\":31.75,\"outer_diameter_mm\":50.8,\"thickness_mm\":76.2},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "69850b7cf5e7c8fd0687f460c833e06fb4c81875e103ba7b22f0552c56cfe40a"
   },
   {
    "name": "part:128d4b9db3",
@@ -916,6 +948,20 @@
    "mass_each_kg": 0.01,
    "drawing_ref": "pdf/F7_hex-nut-3-8-16.pdf",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:26570e0222",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"hole_diameters_mm\": [22.225, 25.4], \"outline_bbox_mm\": [262.7088, 165.1], \"outline_ref\": \"File:Bobcat_QA_v3.fcstd#Pocket003\"}",
+   "label": "Hand lever",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Pocket003",
+   "notes": "the box is as the lever sits in the model; the outline is in the sketch",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1466,6 +1512,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:402f7a3be1",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"pivot 1 bolt: shank 15.875 x 12.7 mm, head 25.4 x 8.89 mm (model body; thread not stated)\"}",
+   "label": "Pivot 1 bolt",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Fusion003",
+   "notes": "thread, grade and nut are not in the model",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:40b3ebe038",
    "kind": "purchased",
    "stock_ref": "",
@@ -1545,6 +1605,20 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:43b37c6a3f",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"spring pin 9.525 x 35.56 mm (model body)\"}",
+   "label": "Spring pin",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Cylinder004",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -2152,6 +2226,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:596249d99e",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"corner_radius_mm\": 25.4, \"hole_diameters_mm\": [27.94, 27.94], \"outline_bbox_mm\": [115.57, 279.4138], \"outline_ref\": \"File:Bobcat_QA_v3.fcstd#Pad006\"}",
+   "label": "Arm connector",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Pad006",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:5971ed6c2c",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:f50ab3c060",
@@ -2428,6 +2516,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:66126f7bc4",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"shoulder bolt: shank 15.875 x 63.5 mm, head 25.4 x 8.89 mm (model body; thread not stated)\"}",
+   "label": "Shoulder bolt",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Fusion002",
+   "notes": "thread, grade and nut are not in the model",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2847,6 +2949,20 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:7d9559e585",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"washer ISO 7089 M16\"}",
+   "label": "M16 washer",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Washer",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -3678,6 +3794,20 @@
    "mech_recipe_revision": "afd82abdb7d0cdd456117c8fb1ec383d2b73bca984150aa993f18b537b8db74a"
   },
   {
+   "name": "part:a5033e8efe",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"spring bolt: shank 12.7 x 76.2 mm, head 20.32 x 8.89 mm (model body; thread not stated)\"}",
+   "label": "Spring bolt",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Fusion",
+   "notes": "thread, grade and nut are not in the model; no spring is modelled",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:a57683153c",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:f50ab3c060",
@@ -4224,6 +4354,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:bd956d0f3f",
+   "kind": "cut-stock",
+   "stock_ref": "stock:flat-bar:7d8b044d21",
+   "material": "",
+   "cut_json": "{\"body_ref\": \"File:Bobcat_QA_v3.fcstd#Pocket013\", \"length_mm\": 43.18}",
+   "label": "Pivot 1",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Pocket013",
+   "notes": "square body 30.48 mm long with a round end 22.225 x 12.7 mm; the model gives the finished body, not the stock it is cut from: the section is the body's own",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:be4d857c8f",
    "kind": "purchased",
    "stock_ref": "",
@@ -4390,6 +4534,20 @@
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:c477c567f7",
+   "kind": "cut-stock",
+   "stock_ref": "stock:solid-round-rod:1d76af338c",
+   "material": "",
+   "cut_json": "{\"body_ref\": \"File:Bobcat_QA_v3.fcstd#Pocket011\", \"length_mm\": 152.4}",
+   "label": "Pin (Wedge)",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Pocket011",
+   "notes": "recipe is the blank: the machined ends and cross hole are in the model; the model gives the finished body, not the stock it is cut from: the section is the body's own",
+   "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":28.575,\"length_mm\":152.4},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "63a805ec5cc555f0b508a80b13eac4dfb78c4369f9f6fee3180a0b4ee690ce03"
   },
   {
    "name": "part:c4c4a4833d",
@@ -4826,6 +4984,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:d6f68678f4",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:b58ade0e42",
+   "material": "",
+   "cut_json": "{\"bbox_mm\": [241.3, 69.1661, 441.325], \"outline_ref\": \"File:Bobcat_QA_v3.fcstd#Pocket014\", \"profile_mm\": {\"foot\": 76.2, \"foot_to_wall_deg\": 60.0, \"top_lip\": 50.8, \"top_lip_to_wall_deg\": 45.0, \"wall\": 403.225}, \"width_mm\": 241.3, \"window_mm\": [45.433, 127.0]}",
+   "label": "QA male plate",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Pocket014",
+   "notes": "one solid in the model: whether it is bent or welded from pieces, and the flat pattern, are not stated; the solid includes a pivot boss (31.75 mm outside, 15.875 mm bore)",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:d76ca56337",
    "kind": "cut-stock",
    "stock_ref": "stock:angle-section:dc48a9c497",
@@ -5174,6 +5346,20 @@
    "notes": "",
    "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":25.4,\"length_mm\":55.4},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
    "mech_recipe_revision": "d1411921e78bf0125c86d87ecec42266b037ff637363e03bb8b16131f388258e"
+  },
+  {
+   "name": "part:eca509ce6f",
+   "kind": "cut-stock",
+   "stock_ref": "stock:solid-round-rod:1d76af338c",
+   "material": "",
+   "cut_json": "{\"body_ref\": \"File:Bobcat_QA_v3.fcstd#Fillet\", \"length_mm\": 76.2}",
+   "label": "Pivot 2",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat_QA_v3.fcstd#Fillet",
+   "notes": "recipe is the blank: the machined ends and cross hole are in the model; the model gives the finished body, not the stock it is cut from: the section is the body's own",
+   "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":28.575,\"length_mm\":76.2},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "d4ee410fa64e223e6406143e4af033ab86ec048a9f902a7ec15c5d82046acc72"
   },
   {
    "name": "part:edfadda87b",
@@ -9616,6 +9802,126 @@
    "source": "https://docs.google.com/spreadsheets/d/1_Xrm0HEGaORYGLQzWJp7XYA_8s9MK_1_mEFMmDfltu8/edit",
    "quote": "row 20: 11,Carriage Closure,3D Printed,,,,,,,,,,; row 9: Axes,,There are 11 axes: 8 z axis, 2 y axis, 1 x axis,,,,,,,,,,",
    "notes": ""
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:male-plate",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:d6f68678f4",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"QA male plate\", Pocket014; Pad.Length = 241.3 mm; Sketch distances 6.35 (x4), 403.225, 76.2, 50.8 mm; Sketch001 window 45.433 x 127 mm; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:pin-housing",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:10410d273c",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): Cylinder with Pocket001 (group \"QA male plate\"); Cylinder Radius = 25.4 mm, Height = 76.2 mm; Sketch003 radius 15.875 mm, cut through; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:hand-lever",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:26570e0222",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Hand Lever\", Pocket003; Pad003.Length = 12.7 mm; Sketch008 hole radii 11.1125 and 12.7 mm; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:wedge-pin",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:c477c567f7",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Pin (Wedge)\", Pocket011; Box001 28.575 x 28.575 x 152.4 mm cut round (Pocket009); Sketch018 cross hole radius 4.7625 mm; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:pivot-2",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:eca509ce6f",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Pivot 2\", Fillet; Cylinder001 Radius = 14.2875 mm, Height = 76.2 mm; Sketch014 cross hole radius 4.7625 mm; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:pivot-1",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:bd956d0f3f",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Pivot 1\", Pocket013; Box 25.4 x 30.48 x 25.4 mm; Pad004.Length = 12.7 mm (radius 11.1125 mm); 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:arm-connector",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:596249d99e",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Arm connector\", Fillet002002 (2 solids); Pad006.Length = 12.7 mm; Sketch021 hole radii 13.97 mm (x2); Fillet002002.Radius = 25.4 mm; 2 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:shoulder-bolt",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:66126f7bc4",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Fasteners\", \"Shoulder bolt\"; Cylinder005 Radius = 7.9375 mm, Height = 63.5 mm; Cylinder006 Radius = 12.7 mm, Height = 8.89 mm; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:pivot-1-bolt",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:402f7a3be1",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Fasteners\", \"Pivot 1 bolt\"; Cylinder007 Radius = 7.9375 mm, Height = 12.7 mm; Cylinder008 Radius = 12.7 mm, Height = 8.89 mm; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:spring-bolt",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:a5033e8efe",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Fasteners\", \"Spring bolt\"; Cylinder002 Radius = 6.35 mm, Height = 76.2 mm; Cylinder003 Radius = 10.16 mm, Height = 8.89 mm; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:spring-pin",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:43b37c6a3f",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Fasteners\", \"Spring pin\"; Cylinder004 Radius = 4.7625 mm, Height = 35.56 mm; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-v3:washer",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:7d9559e585",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
+   "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Fasteners\", \"M16-Washer\"; Washer type = ISO7089, diameter = M16; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
   }
  ]
 }
