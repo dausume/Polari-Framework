@@ -2,8 +2,12 @@
 
 JOIN_FAMILIES = ('arc-weld', 'resistance-weld', 'friction-weld', 'beam-weld', 'braze', 'bolt', 'rivet', 'seam', 'adhesive')
 JOINT_FORMS = ('butt', 'fillet-t', 'lap', 'corner', 'cruciform', 'end-to-end', 'stud')
-CHECK_KINDS = ('limit', 'pair-listed')
-QUANTITIES = ('gap_mm', 'mismatch_mm', 'peaking_deg', 'carbon_equivalent', 'material_pair')
+CHECK_KINDS = ('limit', 'pair-listed', 'fatigue-damage')
+QUANTITIES = ('gap_mm', 'mismatch_mm', 'peaking_deg', 'carbon_equivalent', 'material_pair',
+              'throat_stress_mpa', 'fatigue_damage')
+#: where a fatigue stress acts: in the joined part beside the weld, or on the weld's own throat
+STRESS_AT = ('member', 'throat')
+LOAD_DIRECTIONS = ('transverse', 'longitudinal')
 TOOL_KINDS = ('machine', 'force', 'power', 'speed', 'consumable', 'tooling', 'inspection', 'record')
 #: did the run finish? A design that fails its criteria is still 'completed' (Dustin 2026-12-17, D-join-2).
 RUN_STATUSES = ('completed', 'refused', 'error')

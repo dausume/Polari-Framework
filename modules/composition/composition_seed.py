@@ -651,7 +651,7 @@ SEED_PART_ARCHETYPES = [
 
 def seed_composition(manager):
     """All composition seeds, through the arch-1 upsert path."""
-    from composition import joining_basis as jb, joining_seed as js
+    from composition import joining_basis as jb, joining_fatigue_seed as jf, joining_seed as js
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     return upsert_seed_pairs(manager, [
@@ -677,6 +677,7 @@ def seed_composition(manager):
         ('FailureModeDefinition', FailureModeDefinition, js.SEED_JOIN_FAILURE_MODES),
         ('JoinSource', jb.JoinSource, js.SEED_JOIN_SOURCES),
         ('JoinProcess', jb.JoinProcess, js.SEED_JOIN_PROCESSES),
+        ('JoinDetailClass', jb.JoinDetailClass, jf.SEED_JOIN_DETAIL_CLASSES),
         ('JoinCriterion', jb.JoinCriterion, js.SEED_JOIN_CRITERIA),
         ('JoinToolRequirement', jb.JoinToolRequirement, js.SEED_JOIN_TOOLS),
         ('AnalysisDefinition', AnalysisDefinition, js.analysis_rows()),
