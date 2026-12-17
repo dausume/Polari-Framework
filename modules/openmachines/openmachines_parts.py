@@ -21,7 +21,8 @@ MAPPING_NOTES = {'rebar': 'nominal diameter only; rebar deformations are not mod
                  'flat-bar': 'drilled-plate: width = bar width, height = cut length, thickness = bar thickness'}
 #: the source each project's BOM came from (for the README / plan); notes on the project link
 BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-v25/DESIGN-STRUCTURAL)',
-             'ose:ceb-press-manual-2011': 'CEB Press Manual Version BOM (2011), wiki page revision 32723; read line by line (mpm-6)'}
+             'ose:ceb-press-v17.08': 'CEB Press v17.08 BOM sheet linked from the wiki page (revision 255957), CSV fetched '
+                                     '2026-12-17 sha1 8fd16b260e; read row by row, vendor contacts never copied (mpm-6)'}
 
 
 def _blank_recipe(stock, cut):

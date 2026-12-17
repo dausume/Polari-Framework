@@ -2,33 +2,9 @@
  "provenance": "mpm-3",
  "stocks": [
   {
-   "name": "stock:angle-section:3aabc66e4a",
-   "family": "angle-section",
-   "section_json": "{\"leg_a_mm\": 50.8, \"second_leg\": \"not printed\", \"thickness_mm\": 6.35}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
    "name": "stock:angle-section:dc48a9c497",
    "family": "angle-section",
    "section_json": "{\"leg_a_mm\": 50.8, \"leg_b_mm\": 50.8, \"thickness_mm\": 6.35}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
-   "name": "stock:angle-section:dfc19543e6",
-   "family": "angle-section",
-   "section_json": "{\"leg_a_mm\": 101.6, \"second_leg\": \"not printed\", \"thickness_mm\": 6.35}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
-   "name": "stock:angle-section:fa10e93dee",
-   "family": "angle-section",
-   "section_json": "{\"leg_a_mm\": 101.6, \"leg_b_mm\": 152.4, \"thickness_mm\": 12.7}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
-   "name": "stock:channel:969361f0f9",
-   "family": "channel",
-   "section_json": "{\"depth_mm\": 152.4, \"web_thickness_mm\": 11.1125}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
@@ -50,27 +26,9 @@
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
-   "name": "stock:flat-bar:3f85bffb82",
-   "family": "flat-bar",
-   "section_json": "{\"thickness_mm\": 12.7, \"width_mm\": 76.2}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
    "name": "stock:flat-bar:3f86969d83",
    "family": "flat-bar",
    "section_json": "{\"thickness_mm\": 6.35, \"width_mm\": 50.8}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
-   "name": "stock:flat-bar:572da8b6bc",
-   "family": "flat-bar",
-   "section_json": "{\"thickness_mm\": 6.35, \"width_mm\": 63.5}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
-   "name": "stock:flat-bar:a72306fcc3",
-   "family": "flat-bar",
-   "section_json": "{\"thickness_mm\": 25.4, \"width_mm\": 101.6}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
@@ -86,27 +44,21 @@
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
-   "name": "stock:flat-bar:afc9f40391",
-   "family": "flat-bar",
-   "section_json": "{\"thickness_mm\": 25.4, \"width_mm\": 203.2}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
    "name": "stock:flat-bar:b2e553aba0",
    "family": "flat-bar",
    "section_json": "{\"thickness_mm\": 6.35, \"width_mm\": 25.4}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
-   "name": "stock:flat-bar:f948d78ed0",
+   "name": "stock:flat-bar:c1f6531dad",
    "family": "flat-bar",
-   "section_json": "{\"thickness_mm\": 6.35, \"width_mm\": 101.6}",
+   "section_json": "{\"thickness_mm\": 6.35, \"width_mm\": 38.1}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
-   "name": "stock:flat-bar:feb0f474d2",
+   "name": "stock:flat-bar:f948d78ed0",
    "family": "flat-bar",
-   "section_json": "{\"thickness_mm\": 12.7, \"width_mm\": 50.8}",
+   "section_json": "{\"thickness_mm\": 6.35, \"width_mm\": 101.6}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
@@ -140,12 +92,6 @@
    "notes": ""
   },
   {
-   "name": "stock:rebar:502716c26b",
-   "family": "rebar",
-   "section_json": "{\"diameter_mm\": 12.7}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
    "name": "stock:rebar:55cbd8b172",
    "family": "rebar",
    "section_json": "{\"diameter_mm\": 9.525}",
@@ -155,12 +101,6 @@
    "name": "stock:rectangular-tube:10fba30e35",
    "family": "rectangular-tube",
    "section_json": "{\"height_mm\": 76.2, \"wall_mm\": 6.35, \"width_mm\": 76.2}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
-   "name": "stock:rectangular-tube:7f01db29e4",
-   "family": "rectangular-tube",
-   "section_json": "{\"height_mm\": 152.4, \"wall_mm\": 12.7, \"width_mm\": 101.6}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
@@ -176,21 +116,15 @@
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
-   "name": "stock:rectangular-tube:e3050df05d",
-   "family": "rectangular-tube",
-   "section_json": "{\"height_mm\": 50.8, \"wall_mm\": 6.35, \"width_mm\": 50.8}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
    "name": "stock:rectangular-tube:ef2d0d0483",
    "family": "rectangular-tube",
    "section_json": "{\"height_mm\": 63.5, \"wall_mm\": 4.7625, \"width_mm\": 63.5}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
-   "name": "stock:round-tube:176373407a",
+   "name": "stock:round-tube:2f00bd0665",
    "family": "round-tube",
-   "section_json": "{\"size_basis\": \"printed 1\\\" DOM; OD or ID not stated\", \"size_mm\": 25.4}",
+   "section_json": "{\"size_a_mm\": 38.1, \"size_b_mm\": 63.5, \"size_basis\": \"printed 1.5x2.5\\\" DOM; which is ID, OD or wall not stated\"}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
@@ -206,21 +140,15 @@
    "notes": ""
   },
   {
-   "name": "stock:round-tube:f23f4faca5",
-   "family": "round-tube",
-   "section_json": "{\"size_a_mm\": 63.5, \"size_b_mm\": 101.6, \"size_basis\": \"printed 2.5\\\"x4\\\" DOM; which is OD, ID or wall not stated\"}",
+   "name": "stock:section-as-printed:7d2cd5bcba",
+   "family": "section-as-printed",
+   "section_json": "{\"shape\": \"tube; square or round not printed\", \"size_mm\": 50.8, \"wall_mm\": 6.35}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
-   "name": "stock:section-as-printed:88439166b7",
+   "name": "stock:section-as-printed:923629b8e1",
    "family": "section-as-printed",
-   "section_json": "{\"thickness_mm\": 6.35, \"width_mm\": 127.0}",
-   "notes": "printed in inches only; mm = in x 25.4"
-  },
-  {
-   "name": "stock:section-as-printed:e2aa5ef20d",
-   "family": "section-as-printed",
-   "section_json": "{\"thickness_mm\": 12.7, \"width_mm\": 76.2}",
+   "section_json": "{\"thickness_mm\": 12.7}",
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
@@ -264,6 +192,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:015517874f",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"Mouser electronic components\"}",
+   "label": "Mouser electronic components",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:02ee7ea0c0",
    "kind": "purchased",
    "stock_ref": "",
@@ -278,16 +220,44 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:03964cb564",
-   "kind": "cut-stock",
-   "stock_ref": "stock:section-as-printed:88439166b7",
+   "name": "part:04512aa07b",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1/4\"x5\", total 27\" long",
+   "cut_json": "{\"spec\": \"bolt 1/2\\\" x 2\\\"\"}",
+   "label": "bolt 1/2\" x 2\"",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "no stock family printed",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:06f3d6c49d",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\" to 1/2\\\" NPT nipple\"}",
+   "label": "3/4\" to 1/2\" NPT nipple",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "6 for valves, 2 for secondary cylinder",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:07f75ed604",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"bolt 3/4\\\" x 5\\\"\"}",
+   "label": "bolt 3/4\" x 5\"",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -348,16 +318,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:0c62e8f34a",
-   "kind": "cut-stock",
-   "stock_ref": "stock:angle-section:3aabc66e4a",
+   "name": "part:0c6f04d4f6",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Compression chamber, 1/4\"x2\" angle - 40\"",
+   "cut_json": "{\"spec\": \".12\\\" heavy duty hinge, 3.5\\\" wide, 6' long, McMaster-Carr 15665A618\"}",
+   "label": ".12\" heavy duty hinge, 3.5\" wide, 6' long, McMaster-Carr 15665A618",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "one leg printed; equal legs not stated also: Grate, 1/4\"x2\" angle, 18'",
+   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -388,34 +358,6 @@
    "notes": "recipe is the blank: 8 holes are on the drawing, not in the recipe",
    "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":152.4,\"length_mm\":1356.5,\"wall_mm\":6.35,\"width_mm\":50.8},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
    "mech_recipe_revision": "2356d1cf3d39e6dbc1647dfda6df8636f7c5faa0864e0353f048bf2d96cda08b"
-  },
-  {
-   "name": "part:103f8b8b50",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"Hose, 1/2\\\"x6'\"}",
-   "label": "Hose, 1/2\"x6'",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:10b17e80be",
-   "kind": "cut-stock",
-   "stock_ref": "stock:round-tube:176373407a",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1\" DOM Tubing cylinder mounts , 3\" long",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
   },
   {
    "name": "part:14c84687aa",
@@ -474,12 +416,26 @@
    "mech_recipe_revision": "e51f39201357b15e505f78db8782a16f3ce95822a890d66bf9741c1f5667da3b"
   },
   {
-   "name": "part:1df519390f",
-   "kind": "cut-stock",
-   "stock_ref": "stock:flat-bar:feb0f474d2",
+   "name": "part:1a3083f7f8",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1/2\"x2\" flat, 63\" long",
+   "cut_json": "{\"spec\": \"1\\\" nut\"}",
+   "label": "1\" nut",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:1b2ef9835d",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"main cylinder, 8\\\" cylinder cut down from 14\\\"\"}",
+   "label": "main cylinder, 8\" cylinder cut down from 14\"",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -516,6 +472,34 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:24c021452d",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"push buttons\"}",
+   "label": "push buttons",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "count not printed: one purchase row",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:24f184e6b8",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"controller case\"}",
+   "label": "controller case",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "count not printed: one purchase row",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:25ab4c524c",
    "kind": "purchased",
    "stock_ref": "",
@@ -544,6 +528,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:26941ed55f",
+   "kind": "cut-stock",
+   "stock_ref": "stock:round-tube:2f00bd0665",
+   "material": "",
+   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
+   "label": "1.5x2.5\" DOM",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "description says 2\" long, for cylinder pin; quantity column says 9\" (the shaft row below has the two the other way round); both as printed",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:287e615dfb",
    "kind": "printed",
    "stock_ref": "",
@@ -558,16 +556,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:2c763b2921",
+   "name": "part:289e47733f",
    "kind": "purchased",
    "stock_ref": "",
    "material": "",
-   "cut_json": "{\"spec\": \"Secondary Cylinder\"}",
-   "label": "Secondary Cylinder",
+   "cut_json": "{\"spec\": \"Pololu housings, 1x3\"}",
+   "label": "Pololu housings, 1x3",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "one (singular, no count printed)",
+   "notes": "quantity printed 0.1: a fraction of one pack",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -578,6 +576,20 @@
    "material": "",
    "cut_json": "{\"spec\": \"1 1/2\\\" muffler pipe clamp\", \"vendor\": \"Auto Parts Store\"}",
    "label": "1 1/2\" muffler pipe clamp",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:2e95b19846",
+   "kind": "cut-stock",
+   "stock_ref": "stock:flat-bar:f948d78ed0",
+   "material": "",
+   "cut_json": "{\"length_mm\": 406.4}",
+   "label": "1/4\"x4\" flat, 16\" long",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -628,20 +640,6 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:32f5a8ede0",
-   "kind": "cut-stock",
-   "stock_ref": "stock:round-tube:f23f4faca5",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Press foot mounting DOM - 2.5\"x4\", 4\" long",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
    "name": "part:33e63c9d6a",
    "kind": "purchased",
    "stock_ref": "",
@@ -684,6 +682,62 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:35af34a1d7",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"Pololu housings, 1x2\"}",
+   "label": "Pololu housings, 1x2",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "quantity printed 0.3: a fraction of one pack",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:35f1c020d6",
+   "kind": "cut-stock",
+   "stock_ref": "stock:rectangular-tube:ef2d0d0483",
+   "material": "",
+   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
+   "label": "3/16x2.5\" sq tube",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "leg holders; square",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:3665f37c4a",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:e24548f8ab",
+   "material": "",
+   "cut_json": "{\"as_printed\": \"4x8 sheet of 1/2\\\", 1/4\\\", 1/8\\\"\", \"outline\": \"CNC-cut parts; outlines are in the source CAD, not the BOM\"}",
+   "label": "CNC cut metal",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "one row for three sheet thicknesses: one use per thickness; sheet size unit not printed",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:3679993212",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\" nut\"}",
+   "label": "3/4\" nut",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:37534583a6",
    "kind": "purchased",
    "stock_ref": "",
@@ -698,12 +752,12 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:379cfb587c",
+   "name": "part:392201edf1",
    "kind": "purchased",
    "stock_ref": "",
    "material": "",
-   "cut_json": "{\"spec\": \"Secondary Cylinder fittings\"}",
-   "label": "Secondary Cylinder fittings",
+   "cut_json": "{\"spec\": \"spade connectors\"}",
+   "label": "spade connectors",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -768,6 +822,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:3fcf2a2ee7",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"pressure switch\"}",
+   "label": "pressure switch",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:438877809d",
    "kind": "purchased",
    "stock_ref": "",
@@ -824,26 +892,12 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:4730a9225d",
-   "kind": "cut-stock",
-   "stock_ref": "stock:angle-section:dfc19543e6",
+   "name": "part:46ff43761e",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Front Hopper Supports - 80\" - 1/4\"x4\" angle",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "one leg printed; equal legs not stated",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:47438ad969",
-   "kind": "cut-stock",
-   "stock_ref": "stock:flat-bar:3f86969d83",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1/4\"x2\" flat, 6'",
+   "cut_json": "{\"spec\": \"circuit board\"}",
+   "label": "circuit board",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -894,6 +948,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:4a6b4c4b04",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"bolt 3/4\\\" x 1.5\\\"\"}",
+   "label": "bolt 3/4\" x 1.5\"",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:4bb392611e",
    "kind": "cut-stock",
    "stock_ref": "stock:solid-round-rod:e78cf99ed4",
@@ -918,6 +986,20 @@
    "mass_each_kg": 0.66,
    "drawing_ref": "pdf/U2_bucket-pivot-lug.pdf",
    "notes": "also: Bucket cylinder lug",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:4c6b3d6734",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"hydraulic hose protector, 100' roll\"}",
+   "label": "hydraulic hose protector, 100' roll",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1034,6 +1116,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:582103e2bf",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"hose 3/4\\\" x 4'\"}",
+   "label": "hose 3/4\" x 4'",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "for secondary cylinder",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:5909cfbb95",
    "kind": "printed",
    "stock_ref": "",
@@ -1104,16 +1200,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:5be6031021",
-   "kind": "cut-stock",
-   "stock_ref": "stock:channel:969361f0f9",
+   "name": "part:5c1efd6579",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Frame U-channel, 6\" with 7/16\" web - 22'",
+   "cut_json": "{\"spec\": \"Teensy (SparkFun)\"}",
+   "label": "Teensy (SparkFun)",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "flange width not printed",
+   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1132,12 +1228,12 @@
    "mech_recipe_revision": "edaf0202a362be46e5f5847c4255757fb8dd4b07b7e28abccfb1e2b9aab6036b"
   },
   {
-   "name": "part:617a25ee55",
+   "name": "part:65c291196a",
    "kind": "purchased",
    "stock_ref": "",
    "material": "",
-   "cut_json": "{\"spec\": \"Hopper hinges\"}",
-   "label": "Hopper hinges",
+   "cut_json": "{\"spec\": \"3/4\\\" washer\"}",
+   "label": "3/4\" washer",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -1216,6 +1312,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:6db0b69ac0",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"SAE 12M to 3/4\\\" NPTM elbow\"}",
+   "label": "SAE 12M to 3/4\" NPTM elbow",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "for main cylinder",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:6ff47737c8",
    "kind": "cut-stock",
    "stock_ref": "stock:rectangular-tube:be128723a6",
@@ -1244,6 +1354,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:7535635db4",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:b58ade0e42",
+   "material": "",
+   "cut_json": "{\"as_printed\": \"4x8 sheet of 1/2\\\", 1/4\\\", 1/8\\\"\", \"outline\": \"CNC-cut parts; outlines are in the source CAD, not the BOM\"}",
+   "label": "CNC cut metal",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "one row for three sheet thicknesses: one use per thickness; sheet size unit not printed",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:779ec57bd2",
    "kind": "purchased",
    "stock_ref": "",
@@ -1258,16 +1382,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:78bfc0e70e",
-   "kind": "cut-stock",
-   "stock_ref": "stock:plate:e24548f8ab",
+   "name": "part:79ca429186",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"sheet_mm\": [1524.0, 3048.0]}",
-   "label": "[1] 5'x10' sheet of 1/8\" steel",
+   "cut_json": "{\"spec\": \"bolt 3/4\\\" x 2\\\"\"}",
+   "label": "bolt 3/4\" x 2\"",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "5' x 10' sheet",
+   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1282,6 +1406,20 @@
    "mass_each_kg": 0.64,
    "drawing_ref": "pdf/J1_tube-drilling-jig.pdf",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:7ba54f97d8",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"SPST main switch\"}",
+   "label": "SPST main switch",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "count not printed: one purchase row",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1328,6 +1466,34 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:7ec7a858d8",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\" nylon lock nut\"}",
+   "label": "3/4\" nylon lock nut",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:8087b4b28a",
+   "kind": "cut-stock",
+   "stock_ref": "stock:section-as-printed:7d2cd5bcba",
+   "material": "",
+   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
+   "label": "1/4\"x2\" tube",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "legs and hopper supports",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:812bc01a3c",
    "kind": "purchased",
    "stock_ref": "",
@@ -1356,6 +1522,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:82a227e4ea",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"hose 3/4\\\" x 3'\"}",
+   "label": "hose 3/4\" x 3'",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "for primary cylinder",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:84c906397a",
    "kind": "purchased",
    "stock_ref": "",
@@ -1375,11 +1555,11 @@
    "stock_ref": "stock:plate:ca59b57b42",
    "material": "",
    "cut_json": "{\"outline_bbox_mm\": [152.4, 304.8]}",
-   "label": "Plate, 1\"x6\"x12\"",
+   "label": "1\"x6\"x12\" plate",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "one piece (no count printed)",
+   "notes": "press foot",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1412,6 +1592,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:867919e2a7",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3D printed bushing holders (bought printed)\"}",
+   "label": "3D printed bushing holders (bought printed)",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "count not printed: one purchase row (quote from SD3D)",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:8733bcc506",
    "kind": "purchased",
    "stock_ref": "",
@@ -1436,20 +1630,6 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "printed \"3/8\" x 4\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:87bbb135b3",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"Valve fitting, 3/4\\\"-1/2\\\" reducer\"}",
-   "label": "Valve fitting, 3/4\"-1/2\" reducer",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1496,20 +1676,6 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:90ae41f847",
-   "kind": "cut-stock",
-   "stock_ref": "stock:section-as-printed:e2aa5ef20d",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Hopper Mount Plate - 1/2\"x3\", 52\" total",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "no stock family printed (flat bar or plate) also: Eyes - 1/2\"x3\", total 18\" long",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
    "name": "part:9166d2dd3d",
    "kind": "cut-stock",
    "stock_ref": "stock:angle-section:dc48a9c497",
@@ -1538,6 +1704,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:95b40bbff8",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"bolt 3/4\\\" x 2.5\\\"\"}",
+   "label": "bolt 3/4\" x 2.5\"",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:97f05d2f41",
    "kind": "cut-stock",
    "stock_ref": "stock:angle-section:dc48a9c497",
@@ -1550,20 +1730,6 @@
    "notes": "also: Arm crossbeam mount angle; recipe is the blank: 4 holes are on the drawing, not in the recipe",
    "mech_recipe_json": "{\"family\":\"angle-section\",\"features\":[],\"parameters\":{\"leg_a_mm\":50.8,\"leg_b_mm\":50.8,\"length_mm\":146.1,\"thickness_mm\":6.35},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
    "mech_recipe_revision": "0049b7d766353a2e5f29fd5a59eeba6a7af9182df2f06351a2543a2684023e6d"
-  },
-  {
-   "name": "part:994c506645",
-   "kind": "cut-stock",
-   "stock_ref": "stock:rectangular-tube:e3050df05d",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Legs - 20' of 1/4\"x2\" square tubing",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "square: both sides 2\" also: Rear Hopper Supports - 8' - 1/4\"x2\" square tubing",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
   },
   {
    "name": "part:99a57afe22",
@@ -1594,6 +1760,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:9daa9b32fe",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"cat 9 splitter\"}",
+   "label": "cat 9 splitter",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "count not printed: one purchase row",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:9e48ac7914",
    "kind": "purchased",
    "stock_ref": "",
@@ -1604,20 +1784,6 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:9e9d3c4af6",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"13mmx50mm bolts with nuts and washers\"}",
-   "label": "13mmx50mm bolts with nuts and washers",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "count not printed: one purchase line (\"bots\" as printed)",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1642,34 +1808,6 @@
    "material": "",
    "cut_json": "{\"spec\": \"? Rubber vibration isolator (Automobile Shock and End Link Bushings \\u2013 4 pack)\", \"vendor\": \"Auto Parts Store\"}",
    "label": "? Rubber vibration isolator (Automobile Shock and End Link Bushings \u2013 4 pack)",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:a1d7fcb3c8",
-   "kind": "cut-stock",
-   "stock_ref": "stock:flat-bar:10ad23e885",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1/4\"x8\" flat, 12\" long",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:a249296816",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"Hose, 1/2\\\"x10'\"}",
-   "label": "Hose, 1/2\"x10'",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -1720,6 +1858,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:a41a017902",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"28 GPM quick coupler set\"}",
+   "label": "28 GPM quick coupler set",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "3 for valves, 6 for hoses, 2 for cylinders",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:a4c6f738d1",
    "kind": "cut-stock",
    "stock_ref": "stock:rectangular-tube:7f71488e59",
@@ -1732,6 +1884,20 @@
    "notes": "also: Rear frame cross tube; recipe is the blank: 12 holes are on the drawing, not in the recipe",
    "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":152.4,\"length_mm\":1070.8,\"wall_mm\":6.35,\"width_mm\":50.8},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
    "mech_recipe_revision": "afd82abdb7d0cdd456117c8fb1ec383d2b73bca984150aa993f18b537b8db74a"
+  },
+  {
+   "name": "part:a58110387c",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"cat 9 ends\"}",
+   "label": "cat 9 ends",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "\"cat 9\" as printed",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:a68434925e",
@@ -1776,16 +1942,30 @@
    "mech_recipe_revision": "511e0a9d5bcb45ce3b51445d32e9da3cb5530fd844506e9bf114dbf681e0091c"
   },
   {
-   "name": "part:ad8b938137",
-   "kind": "cut-stock",
-   "stock_ref": "stock:flat-bar:572da8b6bc",
+   "name": "part:abd2ab3135",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1/4x2.5\" flat, 63\" long",
+   "cut_json": "{\"spec\": \"26 GPM Northman solenoid valve, C6 spool\"}",
+   "label": "26 GPM Northman solenoid valve, C6 spool",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "",
+   "notes": "\"Norhman\" as printed",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:aca09829f7",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"as_printed\": \"4x8 sheet of 1/2\\\", 1/4\\\", 1/8\\\"\", \"outline\": \"CNC-cut parts; outlines are in the source CAD, not the BOM\"}",
+   "label": "CNC cut metal",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "one row for three sheet thicknesses: one use per thickness; sheet size unit not printed",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1832,16 +2012,16 @@
    "mech_recipe_revision": "a997268c2833a531c4f7e98bd2f2ed28988c0346f85b97af1d9579ed44c22fdd"
   },
   {
-   "name": "part:b2e8d40765",
-   "kind": "purchased",
-   "stock_ref": "",
+   "name": "part:b1bef63e8a",
+   "kind": "cut-stock",
+   "stock_ref": "stock:flat-bar:c1f6531dad",
    "material": "",
-   "cut_json": "{\"spec\": \"1/2\\\"x1-1/2\\\" bolts with nuts and washers\"}",
-   "label": "1/2\"x1-1/2\" bolts with nuts and washers",
+   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
+   "label": "1/4x1.5\" flat",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "",
+   "notes": "grate",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1888,16 +2068,30 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:b7386de5af",
-   "kind": "purchased",
-   "stock_ref": "",
+   "name": "part:b66df48c7e",
+   "kind": "cut-stock",
+   "stock_ref": "stock:solid-round-rod:45dca4a6ca",
    "material": "",
-   "cut_json": "{\"spec\": \"2.5\\\"x5\\\"x8\\\" Main Cylinder\"}",
-   "label": "2.5\"x5\"x8\" Main Cylinder",
+   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
+   "label": "1.5\" shaft",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "one (singular, no count printed)",
+   "notes": "description says 9\", cylinder pin; quantity column says 2\" (the DOM row above has the two the other way round); both as printed",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:b8281de4f9",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"SPDT selector switch\"}",
+   "label": "SPDT selector switch",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "count not printed: one purchase row",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1916,20 +2110,6 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:b87ccb9ff2",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"2 Spool Hydraulic Valve, 25GPM\"}",
-   "label": "2 Spool Hydraulic Valve, 25GPM",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "one valve with 2 spools (singular, no count printed)",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
    "name": "part:b9b1c3f5c4",
    "kind": "purchased",
    "stock_ref": "",
@@ -1944,20 +2124,6 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:ba8ccd33a7",
-   "kind": "cut-stock",
-   "stock_ref": "stock:plate:b58ade0e42",
-   "material": "",
-   "cut_json": "{\"as_printed\": \"1/4\\\" squares, 10\\\" - 40\\\" total\", \"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Feet - 1/4\" squares, 10\" - 40\" total",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "piece count and outline not printed",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
    "name": "part:bacaea4c36",
    "kind": "purchased",
    "stock_ref": "",
@@ -1967,20 +2133,6 @@
    "geometry_id": "91df2721",
    "mass_each_kg": 0.03,
    "drawing_ref": "pdf/F6_hex-bolt-3-8-16.pdf",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:bb6b0bc211",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"Primary Cylinder fittings\"}",
-   "label": "Primary Cylinder fittings",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -2000,16 +2152,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:bf975a6d9c",
+   "name": "part:bcff7f3759",
    "kind": "purchased",
    "stock_ref": "",
    "material": "",
-   "cut_json": "{\"spec\": \"3/4\\\"x1-1/2\\\" bolts with nuts and washers\"}",
-   "label": "3/4\"x1-1/2\" bolts with nuts and washers",
+   "cut_json": "{\"spec\": \"secondary cylinder, 3.5\\\" for 22GPM speed on Log Splitter Pump\"}",
+   "label": "secondary cylinder, 3.5\" for 22GPM speed on Log Splitter Pump",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "count not printed: one purchase line",
+   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2042,12 +2194,12 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:c427fba2eb",
-   "kind": "cut-stock",
-   "stock_ref": "stock:solid-round-rod:28d8c232a3",
+   "name": "part:c4c4a4833d",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1\" pins - cylinder mounts - 18\"",
+   "cut_json": "{\"spec\": \"1/2\\\" nut\"}",
+   "label": "1/2\" nut",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -2084,6 +2236,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:c6ec74f008",
+   "kind": "cut-stock",
+   "stock_ref": "stock:section-as-printed:923629b8e1",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [152.4, 254.0]}",
+   "label": "1/2\"x6\"x10\"",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "chamber spacers; no stock family printed",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:c704bf0bb9",
    "kind": "cut-stock",
    "stock_ref": "stock:flat-bar:3f86969d83",
@@ -2112,32 +2278,18 @@
    "mech_recipe_revision": "a4b75b2aceaedcb76ed7e34dc31dbc88101faeea8fb819418143cefc69f90684"
   },
   {
-   "name": "part:c75023c0b3",
-   "kind": "cut-stock",
-   "stock_ref": "stock:flat-bar:a72306fcc3",
+   "name": "part:ca072a8f30",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1\"x4\" flat - 12\" long",
+   "cut_json": "{\"spec\": \"valve subplate (Northman M03)\"}",
+   "label": "valve subplate (Northman M03)",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:c7f6dc6bfc",
-   "kind": "cut-stock",
-   "stock_ref": "stock:rectangular-tube:ef2d0d0483",
-   "material": "",
-   "cut_json": "{\"length_mm\": 152.4}",
-   "label": "12 Sleeves, 3/16\"x2.5\" square tubing, 6' total",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "each sleeve 6 ft total / 12 = 6\" (152.4 mm), arithmetic on the printed count and total",
-   "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":63.5,\"length_mm\":152.4,\"wall_mm\":4.7625,\"width_mm\":63.5},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
-   "mech_recipe_revision": "9c87e1292d4e271b5b195dd925eab11ed2c2d29e9f214fb399b0b3109530bbbe"
   },
   {
    "name": "part:cae65a65d5",
@@ -2182,6 +2334,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:ce596023b7",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"hose 3/4\\\" x 6'\"}",
+   "label": "hose 3/4\" x 6'",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "for secondary cylinder",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:ce93b5265c",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:b58ade0e42",
@@ -2196,16 +2362,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:d1ef88847e",
-   "kind": "cut-stock",
-   "stock_ref": "stock:rectangular-tube:7f01db29e4",
+   "name": "part:d135c9c25b",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1/2\"x4\"x6\" tube - 12\" long",
+   "cut_json": "{\"spec\": \"bolt 3/4\\\" x 3\\\"\"}",
+   "label": "bolt 3/4\" x 3\"",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed wall x side x side, as the angle lines print thickness first",
+   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2233,6 +2399,48 @@
    "geometry_id": "e035d508",
    "mass_each_kg": 32.97,
    "drawing_ref": "pdf/P4_back-stiffener-plate.pdf",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:d332718d80",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\" lock washer\"}",
+   "label": "3/4\" lock washer",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:d446589c0a",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"brass bushings, McMaster-Carr 6294K428\"}",
+   "label": "brass bushings, McMaster-Carr 6294K428",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "the ordering link names 6952k68; part number as printed in its column",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:d45fe9feff",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"bolt grade 8 3/4\\\" x 2\\\"\"}",
+   "label": "bolt grade 8 3/4\" x 2\"",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -2266,16 +2474,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:da19be13c0",
+   "name": "part:da4ad8cadb",
    "kind": "purchased",
    "stock_ref": "",
    "material": "",
-   "cut_json": "{\"spec\": \"Main hose quick coupler, 3/4\\\" 30 gpm\"}",
-   "label": "Main hose quick coupler, 3/4\" 30 gpm",
+   "cut_json": "{\"spec\": \"Pololu wires\"}",
+   "label": "Pololu wires",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "",
+   "notes": "quantity printed 0.2: a fraction of one pack",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2308,16 +2516,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:e405f38883",
-   "kind": "cut-stock",
-   "stock_ref": "stock:rebar:502716c26b",
+   "name": "part:e0eedc870b",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Rebar, 1/2\", 99'",
+   "cut_json": "{\"spec\": \"hose 3/4\\\" x 10'\"}",
+   "label": "hose 3/4\" x 10'",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "",
+   "notes": "from Power Cube to brick press",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2336,34 +2544,6 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:e553d5af3d",
-   "kind": "cut-stock",
-   "stock_ref": "stock:flat-bar:3f85bffb82",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "V-groove roller holders - 1/2\"x3\" flat, 24\" long total",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:e678f72066",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"Valve fitting, 1/2\\\" 90 degree swivel\"}",
-   "label": "Valve fitting, 1/2\" 90 degree swivel",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
    "name": "part:e8e845b732",
    "kind": "cut-stock",
    "stock_ref": "stock:flat-bar:f948d78ed0",
@@ -2374,6 +2554,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "printed \"1/4\u201d x 4\u201d\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:e8fe797adc",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\" to 1/4\\\" reducer\"}",
+   "label": "3/4\" to 1/4\" reducer",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2420,16 +2614,16 @@
    "mech_recipe_revision": ""
   },
   {
-   "name": "part:eb3b6caecf",
-   "kind": "cut-stock",
-   "stock_ref": "stock:plate:ca59b57b42",
+   "name": "part:eaf0b09901",
+   "kind": "purchased",
+   "stock_ref": "",
    "material": "",
-   "cut_json": "{\"outline_bbox_mm\": [101.6, 254.0]}",
-   "label": "Plate, 1\"x4\"x10\"",
+   "cut_json": "{\"spec\": \"hose 3/4\\\" x 2'\"}",
+   "label": "hose 3/4\" x 2'",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "one piece (no count printed)",
+   "notes": "between valves",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2446,34 +2640,6 @@
    "notes": "",
    "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":25.4,\"length_mm\":55.4},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
    "mech_recipe_revision": "d1411921e78bf0125c86d87ecec42266b037ff637363e03bb8b16131f388258e"
-  },
-  {
-   "name": "part:ec952ec092",
-   "kind": "cut-stock",
-   "stock_ref": "stock:flat-bar:afc9f40391",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "1\"x8\" flat, 12\" long",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:f009928964",
-   "kind": "cut-stock",
-   "stock_ref": "stock:angle-section:fa10e93dee",
-   "material": "",
-   "cut_json": "{\"length\": \"bought as a total length; cut lengths are not printed on this BOM\"}",
-   "label": "Arms - 24' 1/2\"x4\"x6\" angle",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "printed thickness x leg x leg also: Drawer Materials - 1/2\"x4\"x6\" heavy angle, 12\"",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
   },
   {
    "name": "part:f0caa5bccb",
@@ -2546,6 +2712,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:f3b404b63c",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"cat 5 cable\"}",
+   "label": "cat 5 cable",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "length not printed",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:f5a3ff5d0f",
    "kind": "purchased",
    "stock_ref": "",
@@ -2566,20 +2746,6 @@
    "material": "",
    "cut_json": "{\"spec\": \"1/4\\u201d Key stock (for 1\\u201d engine shaft)\", \"vendor\": \"Hardware Store\"}",
    "label": "1/4\u201d Key stock (for 1\u201d engine shaft)",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:f63fdd90be",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"1/2\\\"x3\\\" bolts with nuts and washers\"}",
-   "label": "1/2\"x3\" bolts with nuts and washers",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -2626,6 +2792,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:f8c7d7537a",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"1/2\\\" NPTM to 3/4\\\" NPTF adapter\"}",
+   "label": "1/2\" NPTM to 3/4\" NPTF adapter",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "between valves",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2692,20 +2872,6 @@
    "material": "",
    "cut_json": "{\"spec\": \"STCHR Steel Filler Neck with Chromed Scalloped Cap\", \"vendor\": \"CoyoteGear.com\"}",
    "label": "Steel Filler Neck with Chromed Scalloped Cap",
-   "geometry_id": "",
-   "mass_each_kg": null,
-   "drawing_ref": "",
-   "notes": "",
-   "mech_recipe_json": "",
-   "mech_recipe_revision": ""
-  },
-  {
-   "name": "part:ff3a97b88c",
-   "kind": "purchased",
-   "stock_ref": "",
-   "material": "",
-   "cut_json": "{\"spec\": \"V-groove bearings\"}",
-   "label": "V-groove bearings",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -4116,444 +4282,574 @@
    "quote": "2 Quart motor oil 10W-30 Auto Parts Store $2.00 $0.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m01",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:5be6031021",
-   "quantity": 6.7056,
-   "quantity_unit": "m",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Frame U-channel, 6\" with 7/16\" web - 22' - $230"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m02",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:f009928964",
-   "quantity": 7.3152,
-   "quantity_unit": "m",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Arms - 24' 1/2\"x4\"x6\" angle - $234"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m03",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:994c506645",
-   "quantity": 6.096,
-   "quantity_unit": "m",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Legs - 20' of 1/4\"x2\" square tubing - $107"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m04",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:c7f6dc6bfc",
-   "quantity": 12.0,
+   "name": "ose:ceb-press-v17.08:r03",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:d446589c0a",
+   "quantity": 4.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "12 Sleeves, 3/16\"x2.5\" square tubing, 6' total - $33"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 3: ,bushing,6294K428,,,brass bushings,,,https://www.mcmaster.com/#6952k68/=18z4y6s,,,,4,2.21,8.84"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m05",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:ba8ccd33a7",
-   "quantity": 1.016,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r04",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:0c6f04d4f6",
+   "quantity": 2.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Feet - 1/4\" squares, 10\" - 40\" total - $21"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 4: ,hinges for hopper,15665A618,6' ,,\".12\"\" heavy duty hinge, 3.5\"\" wide\",,,https://www.mcmaster.com/#15665a618/=15vt85z,,,,2,34.27,68.54"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m06",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:78bfc0e70e",
+   "name": "ose:ceb-press-v17.08:r06",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:aca09829f7",
    "quantity": 1.0,
-   "quantity_unit": "each",
+   "quantity_unit": "lot",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "[1] 5'x10' sheet of 1/8\" steel - $188"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 6: ,CNC cut metal,,,,\"4x8 sheet of 1/2\"\", 1/4\"\", 1/8\"\"\",http://opensourceecology.org/wiki/CEB_Press_McMaster-Carr_Order,,http://www.sweigershop.com/,,,,1,1840,1840"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m07",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:4730a9225d",
-   "quantity": 2.032,
+   "name": "ose:ceb-press-v17.08:r06b",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:7535635db4",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 6: ,CNC cut metal,,,,\"4x8 sheet of 1/2\"\", 1/4\"\", 1/8\"\"\",http://opensourceecology.org/wiki/CEB_Press_McMaster-Carr_Order,,http://www.sweigershop.com/,,,,1,1840,1840"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r06c",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:3665f37c4a",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 6: ,CNC cut metal,,,,\"4x8 sheet of 1/2\"\", 1/4\"\", 1/8\"\"\",http://opensourceecology.org/wiki/CEB_Press_McMaster-Carr_Order,,http://www.sweigershop.com/,,,,1,1840,1840"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r07",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:b1bef63e8a",
+   "quantity": 20.1168,
    "quantity_unit": "m",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Front Hopper Supports - 80\" - 1/4\"x4\" angle - $34"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 7: ,\"1/4x1.5\"\" flat\",,,,\"mild steel, grate\",,,http://www.sweigershop.com/,,,,66',,50"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m08",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:994c506645",
-   "quantity": 2.4384,
+   "name": "ose:ceb-press-v17.08:r08",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:35f1c020d6",
+   "quantity": 3.048,
    "quantity_unit": "m",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Rear Hopper Supports - 8' - 1/4\"x2\" square tubing - $43"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 8: ,\"3/16x2.5\"\" sq tube\",,,,\"mild steel, leg holders\",,,http://www.sweigershop.com/,,,,10',,50"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m09",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:90ae41f847",
-   "quantity": 1.3208,
+   "name": "ose:ceb-press-v17.08:r09",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:8087b4b28a",
+   "quantity": 9.144,
    "quantity_unit": "m",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Hopper Mount Plate - 1/2\"x3\", 52\" total - $19"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 9: ,\"1/4\"\"x2\"\" tube\",,,,\"mild steel, legs and hopper supports\",,,http://www.sweigershop.com/,,,,30',,125"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m10",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:10b17e80be",
-   "quantity": 0.0762,
+   "name": "ose:ceb-press-v17.08:r10",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:26941ed55f",
+   "quantity": 0.2286,
    "quantity_unit": "m",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1\" DOM Tubing cylinder mounts , 3\" long - $8"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 10: ,\"1.5x2.5\"\" DOM\",,,,\"2\"\" long, for cylinder pin\",,,http://www.sweigershop.com/,,,,\"9\"\"\",,50"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m11",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:c427fba2eb",
-   "quantity": 0.4572,
+   "name": "ose:ceb-press-v17.08:r11",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:b66df48c7e",
+   "quantity": 0.0508,
    "quantity_unit": "m",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1\" pins - cylinder mounts - 18\" - $6.45"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 11: ,\"1.5\"\" shaft\",,,,\"9\"\", cylinder pin\",,,http://www.sweigershop.com/,,,,\"2\"\"\",,40"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m12",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:0c62e8f34a",
-   "quantity": 1.016,
-   "quantity_unit": "m",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Compression chamber, 1/4\"x2\" angle - 40\" - $8"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m13",
-   "project_ref": "ose:ceb-press-manual-2011",
+   "name": "ose:ceb-press-v17.08:r12",
+   "project_ref": "ose:ceb-press-v17.08",
    "part_ref": "part:85450a00b0",
    "quantity": 1.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Plate, 1\"x6\"x12\" - $14"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 12: ,\"1\"\"x6\"\"x12\"\" plate\",,,,\"mild steel, press foot\",,,http://www.sweigershop.com/,,,,1,,20"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m14",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:eb3b6caecf",
+   "name": "ose:ceb-press-v17.08:r13",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:c6ec74f008",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 13: ,\"1/2\"\"x6\"\"x10\"\"\",,,,\"mild steel, chamber spacers\",,,http://www.sweigershop.com/,,,,2,,20"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r14",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:2e95b19846",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 14: ,\"1/4\"\"x4\"\" flat, 16\"\" long\",,,,mild steel,,,http://www.sweigershop.com/,,,,2,,20"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r16",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:1b2ef9835d",
    "quantity": 1.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Plate, 1\"x4\"x10\" - $8"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 16: 1,main cylinder,,,,\"8\"\" cylinder cut down from 14\"\"\",,,https://www.amazon.com/dp/B01NCKR5D3/ref=pe_2640190_232586610_TE_3p_dp_i1,,,,1,$366,$366.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m15",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:32f5a8ede0",
-   "quantity": 0.1016,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r17",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:6db0b69ac0",
+   "quantity": 2.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Press foot mounting DOM - 2.5\"x4\", 4\" long - $48"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 17: 2,\"sae 12M to 3/4\"\" NPTM elbow\",,,,for main cylinder,,,http://www.surpluscenter.com/Hydraulics/Hydraulic-Adapters-Fittings/SAE-O-ring-to-NPT/SAE-Male-to-NPT-Male---Right-Angle/SAE-12M-TO-3-4-NPTM-90-ELBOW-9-6806-12-12.axd,,,,2,$7.00,$14.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m16",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:0c62e8f34a",
-   "quantity": 5.4864,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r18",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:bcff7f3759",
+   "quantity": 1.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Grate, 1/4\"x2\" angle, 18' - $43"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 18: 1,secondary cylinder,,,,\"3.5\"\" for 22GPM speed on Log Splitter Pump\",,,https://www.surpluscenter.com/Hydraulics/Hydraulic-Cylinders/Double-Acting-Hydraulic-Cylinders/3-5x14x1-25-Double-Acting-Hydraulic-Cylinder-35LX14-125-9-12063.axd,,,,1,$72.00,$72.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m17",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:e405f38883",
-   "quantity": 30.1752,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r19",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:06f3d6c49d",
+   "quantity": 8.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Rebar, 1/2\", 99' - $31.50"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 19: 8,\"3/4\"\" to 1/2\"\" NPT nip\",,,,\"6 for valves, 2 for secondary cylinder\",,,https://www.surpluscenter.com/Hydraulics/Hydraulic-Adapters-Fittings/NPT-to-NPT/NPT-Male-to-NPT-Male---Hex-Nipple/3-4-NPT-x-1-2-NPT-HEX-NIPPLE-9-5404-12-8.axd,,,,8,$2.45,$19.60"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m18",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:47438ad969",
-   "quantity": 1.8288,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r20",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:a41a017902",
+   "quantity": 11.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1/4\"x2\" flat, 6' - $8.40"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 20: 11,28 GPM Quick Coupler Sets,,,,\"3 for valves, 6 for hoses, 2 for cylinders\",,,http://www.ebay.com/itm/2-PK-of-3-4-ISO-7241-1-A-Hydraulic-Quick-Disconnect-Couplers/182561939632?ssPageName=STRK%3AMEBIDX%3AIT&_trksid=p2060353.m2749.l2649,,,,11,$13.50,$148.50"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m19",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:f009928964",
-   "quantity": 0.3048,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r21",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:e0eedc870b",
+   "quantity": 2.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Drawer Materials - 1/2\"x4\"x6\" heavy angle, 12\" - $13"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 21: 2,\"3/4\"\"x10' hose\",,,,from Power Cube to brick press,,,https://www.surpluscenter.com/Hydraulics/Hydraulic-Hose-and-Hose-Assemblies/Hydraulic-Hose-Assemblies/3-4-x120-3-4-NPTM-x-3-4-NPTM-SAE-100R16-Hydraulic-Hose-Assembly-3000-PSI-9-078-120.axd,,,,2,$44.00,$88.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m20",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:a1d7fcb3c8",
-   "quantity": 0.3048,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r22",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:eaf0b09901",
+   "quantity": 1.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1/4\"x8\" flat, 12\" long - $5.62"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 22: 1,\"3/4\"\"x2' hose\",,,,between valves,,,https://www.surpluscenter.com/Hydraulics/Hydraulic-Hose-and-Hose-Assemblies/Hydraulic-Hose-Assemblies/3-4-X-24-3-4-NPTM-X-3-4-NPTM-SAE-100R16-HYDRAULIC-HOSE-ASSEMBLY-3000-PSI-9-078-24.axd,,,,1,$16.00,$16.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m21",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:ec952ec092",
-   "quantity": 0.3048,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r23",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:82a227e4ea",
+   "quantity": 2.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1\"x8\" flat, 12\" long - $20.10"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 23: 2,\"3/4\"\"x3' hose\",,,,for primary cylinder,,,http://www.surpluscenter.com/Hydraulics/Hydraulic-Hose-and-Hose-Assemblies/Hydraulic-Hose-Assemblies/3-4-X-36-3-4-NPTM-X-3-4-NPTM-SAE-100R16-HYDRAULIC-HOSE-ASSEMBLY-3000-PSI-9-078-36.axd,,,,2,$18.00,$36.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m22",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:03964cb564",
-   "quantity": 0.6858,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r24",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:582103e2bf",
+   "quantity": 1.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1/4\"x5\", total 27\" long - $7.43"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 24: 1,\"3/4\"\"x4' hose\",,,,for secondary cylinder,,,https://www.surpluscenter.com/Hydraulics/Hydraulic-Hose-and-Hose-Assemblies/Hydraulic-Hose-Assemblies/3-4-x48-3-4-NPTM-x-3-4-NPTM-SAE-100R16-Hydraulic-Hose-Assembly-3000-PSI-9-078-48.axd,,,,1,$22.00,$22.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m23",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:90ae41f847",
-   "quantity": 0.4572,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r25",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:ce596023b7",
+   "quantity": 1.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Eyes - 1/2\"x3\", total 18\" long - $6.68"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 25: 1,\"3/4\"\"x6' hose\",,,,for secondary cylinder,,,http://www.surpluscenter.com/Hydraulics/Hydraulic-Hose-and-Hose-Assemblies/Hydraulic-Hose-Assemblies/3-4-x72-3-4-NPTM-x-3-4-NPTM-SAE-100R16-Hydraulic-Hose-Assembly-3000-PSI-9-078-72.axd,,,,1,$29.00,$29.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m24",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:d1ef88847e",
-   "quantity": 0.3048,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r26",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:abd2ab3135",
+   "quantity": 2.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1/2\"x4\"x6\" tube - 12\" long - $28.12"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 26: 2,26 GPM Norhman Solenoid,,,,Need C6 veresion of spool type - http://www.northmanfp.com/,,,http://www.northerntool.com/shop/tools/product_200329588_200329588,,,,2,$160.00,$320.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m25",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:c75023c0b3",
-   "quantity": 0.3048,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r27",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:ca072a8f30",
+   "quantity": 1.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1\"x4\" flat - 12\" long - $9.42"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 27: 2,Subplate,,,,http://www.northmanfp.com/M03.html ,,,http://www.northerntool.com/shop/tools/product_200326792_200326792,,,,1,$180.00,$180.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m26",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:1df519390f",
-   "quantity": 1.6002,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r28",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:f8c7d7537a",
+   "quantity": 2.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1/2\"x2\" flat, 63\" long - $15.07"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 28: 2,\"1/2\"\"NPTM to 3/4\"\" NPTF adapter\",,,,between valves,,,http://www.surpluscenter.com/Hydraulics/Hydraulic-Adapters-Fittings/NPT-to-NPT/NPT-Female-to-NPT-Male---Straight/1-2-NPTM-TO-3-4-NPTF-ADAPTER-9-5405-8-12.axd,,,,2,5,$10.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m27",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:ad8b938137",
-   "quantity": 1.6002,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r29",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:3fcf2a2ee7",
+   "quantity": 1.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1/4x2.5\" flat, 63\" long - $9.71"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 29: 1,Pressure Switch,,,,,,,http://store.flw.com/products/barksdale-series-csk-compact-pressure-switch-single-setpoint-1000-to-3000-psi-csk16-11-12b.html,,,,1,29,$29.00"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m28",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:e553d5af3d",
-   "quantity": 0.6096,
-   "quantity_unit": "m",
+   "name": "ose:ceb-press-v17.08:r30",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:e8fe797adc",
+   "quantity": 1.0,
+   "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "V-groove roller holders - 1/2\"x3\" flat, 24\" long total - $8.90"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 30: 1,\"3/4\"\" to 1/4\"\" reducer\",,,,,,,http://store.flw.com/products/barksdale-series-csk-compact-pressure-switch-single-setpoint-1000-to-3000-psi-csk16-11-12b.html,,,,1,2.45,$2.45"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m29",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:617a25ee55",
+   "name": "ose:ceb-press-v17.08:r32",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:867919e2a7",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 32: 8,3D printed bushing holders,,,,quote from SD3D ,,,http://opensourceecology.org/wiki/CEB_Rod_Holder_Quote,,,,,95,95"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r33",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:4c6b3d6734",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 33: 1,hydraulic hose protector,,,,100' roll,,,http://www.ebay.com/itm/2-x-100ft-Water-Discharge-Hose-Without-Fittings-/180516694705?hash=item2a07a22ab1:g:KywAAOSwSgJXNkK7,,,,1,49.8,30"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r36",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:24f184e6b8",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 36: ,case,,,,,,,https://www.amazon.com/Square-Schneider-Electric-HOM24L70RBCP-4-Circuit/dp/B0002YSPPG/ref=sr_1_1?ie=UTF8&qid=1474144753&sr=8-1&keywords=square+d+70+amp+outdoor+load+center,,,,,31.45,31.45"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r37",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:a58110387c",
+   "quantity": 11.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 37: ,cat 9 ends,,,,,,,https://www.amazon.com/Cybertech-Cat5e-RJ-45-Ethernet-Connectors/dp/B00LG6DQUI/ref=sr_1_5?s=pc&ie=UTF8&qid=1474179821&sr=1-5&keywords=RJ45+CONNECTOR,,,,11,1.1,1.1"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r38",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:9daa9b32fe",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 38: ,cat 9 splitter,,,,,,,https://www.amazon.com/uxcell%C2%AE-Momentary-SPST-Button-Switch/dp/B0094GP7SQ/ref=cm_cr_arp_d_product_top?ie=UTF8,,,,,5.5,4"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r39",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:7ba54f97d8",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 39: ,SPST main switch,,,,,,,https://www.amazon.com/uxcell%C2%AE-Illuminated-Position-Rocker-Terminal/dp/B008LT3PYK/ref=sr_1_3?ie=UTF8&qid=1474167512&sr=8-3&keywords=round+lit+rocker+switch,,,,,1.2,1.2"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r40",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:b8281de4f9",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 40: ,SPDT selector switch,,,,,,,https://www.amazon.com/gp/product/B008SO6SUQ/ref=oh_aui_detailpage_o00_s00?ie=UTF8&psc=1,,,,,5.5,2.25"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r41",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:392201edf1",
+   "quantity": 5.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 41: ,spade connectors,,,,,,,https://www.amazon.com/Yueton-100pcs-Insulated-Terminal-Connectors/dp/B010GWZOUW/ref=pd_bxgy_60_img_2?ie=UTF8&psc=1&refRID=A4NDGW3BAMY2Y4EM9JQS,,,,5,0.35,0.35"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r42",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:24c021452d",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 42: ,push buttons,,,,,,,https://www.amazon.com/uxcell%C2%AE-Momentary-SPST-Button-Switch/dp/B0094GP7SQ/ref=cm_cr_arp_d_product_top?ie=UTF8,,,,,7,3.5"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r43",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:46ff43761e",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 43: ,circuit board,,,,,,,http://opensourceecology.org/wiki/CEB_Press_6_-_Controller_Module_-_Electronics_Layout,,,,1,35,35"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r44",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:015517874f",
+   "quantity": 1.0,
+   "quantity_unit": "lot",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 44: ,Mouser electronic components,,,,,,,https://www.mouser.com/ProjectManager/ProjectDetail.aspx?State=EDIT&ProjectGUID=b5e4975a-a38b-43ae-9c8b-a7cd6a9a7ae4,,,,1,40,53"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r45",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:5c1efd6579",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 45: ,sparkfun teensy,,,,,,,,,,,1,$24.95,29.04"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r46",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:da4ad8cadb",
+   "quantity": 0.2,
+   "quantity_unit": "pack",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 46: ,pololu,,,,wires,,,http://www.pololu.com/product/2006,,,,0.2,$24.95,5"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r47",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:289e47733f",
+   "quantity": 0.1,
+   "quantity_unit": "pack",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 47: ,pololu,,,,\"housings, 1x3\",,,http://www.pololu.com/product/1902,,,,0.1,0.79,0.079"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r48",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:35af34a1d7",
+   "quantity": 0.3,
+   "quantity_unit": "pack",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 48: ,pololu,,,,\"housings, 1x2\",,,http://www.pololu.com/product/1901,,,,0.3,0.69,0.207"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r49",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:f3b404b63c",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 49: ,cat 5 wire,,,,cat 5 cable,,,https://www.amazon.com/Cat5e-Ethernet-Cat-5e-VIVO-CABLE-V001/dp/B0092TG310/ref=sr_1_2?ie=UTF8&qid=1474269531&sr=8-2&keywords=1000%27+cat+5,,,,1,2,2"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r51",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:79ca429186",
+   "quantity": 34.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 51: ,\"3/4\"\"x2\"\"\",,,,,,,,,,,34,0.3,10.2"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r52",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:95b40bbff8",
+   "quantity": 24.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 52: ,\"3/4\"\"x2.5\"\"\",,,,,,,,,,,24,0.75,18"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r53",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:d135c9c25b",
+   "quantity": 13.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 53: ,\"3/4\"\"x3\"\"\",,,,,,,,,,,13,0.85,11.05"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r54",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:07f75ed604",
+   "quantity": 6.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 54: ,\"3/4\"\"x5\"\"\",,,,,,,,,,,6,1.3,7.8"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r55",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:4a6b4c4b04",
    "quantity": 18.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "[18] Hopper hinges - $36"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 55: ,\"3/4\"\"x1.5\"\"\",,,,,,,,,,,18,0.55,9.9"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m30",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:bf975a6d9c",
-   "quantity": 1.0,
-   "quantity_unit": "lot",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "3/4\"x1-1/2\" bolts with nuts and washers - for frame, arms, legs, feet, interface plate + shipping - $37"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m31",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:b2e8d40765",
-   "quantity": 32.0,
+   "name": "ose:ceb-press-v17.08:r56",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:d45fe9feff",
+   "quantity": 16.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1/2\"x1-1/2\" bolts with nuts and washers - 32 - $9"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 56: ,\"G8 3/4\"\"x2\"\"\",,,,,,,,,,,16,1.1,17.6"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m32",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:f63fdd90be",
+   "name": "ose:ceb-press-v17.08:r57",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:65c291196a",
+   "quantity": 110.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 57: ,\"3/4\"\" washers\",,,,,,,,,,,110,0.16,17.6"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r58",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:d332718d80",
+   "quantity": 16.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 58: ,\"3/4\"\" lock washers\",,,,,,,,,,,16,0.095,1.52"
+  },
+  {
+   "name": "ose:ceb-press-v17.08:r59",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:7ec7a858d8",
    "quantity": 10.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "1/2\"x3\" bolts with nuts and washers - 10 - $4"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 59: ,\"3/4\"\" nylon lock nuts\",,,,,,,,,,,10,0.25,2.5"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m33",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:9e9d3c4af6",
-   "quantity": 1.0,
-   "quantity_unit": "lot",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "13mmx50mm bots with nuts and washers - $3"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m34",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:b7386de5af",
-   "quantity": 1.0,
+   "name": "ose:ceb-press-v17.08:r60",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:3679993212",
+   "quantity": 110.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "2.5\"x5\"x8\" Main Cylinder +S&H - $435"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 60: ,\"3/4\"\" nuts\",,,,,,,,,,,110,0.18,19.8"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m35",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:2c763b2921",
-   "quantity": 1.0,
+   "name": "ose:ceb-press-v17.08:r61",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:c4c4a4833d",
+   "quantity": 16.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Secondary Cylinder - $94"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 61: ,\"1/2\"\" nuts\",,,,,,,,,,,16,0.07,1.12"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m36",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:b87ccb9ff2",
-   "quantity": 1.0,
+   "name": "ose:ceb-press-v17.08:r62",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:04512aa07b",
+   "quantity": 16.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "2 Spool Hydraulic Valve, 25GPM - $189"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 62: ,\"1/2\"\"x2\"\"\",,,,,,,,,,,16,0.24,3.84"
   },
   {
-   "name": "ose:ceb-press-manual-2011:m37",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:ff3a97b88c",
+   "name": "ose:ceb-press-v17.08:r63",
+   "project_ref": "ose:ceb-press-v17.08",
+   "part_ref": "part:1a3083f7f8",
    "quantity": 4.0,
    "quantity_unit": "each",
    "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "[4] V-groove bearings + Ship - $70"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m38",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:a249296816",
-   "quantity": 2.0,
-   "quantity_unit": "each",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "[2] Hose, 1/2\"x10' - $42"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m39",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:103f8b8b50",
-   "quantity": 4.0,
-   "quantity_unit": "each",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "[4] Hose, 1/2\"x6' - $48"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m40",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:bb6b0bc211",
-   "quantity": 2.0,
-   "quantity_unit": "each",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "[2] Primary Cylinder fittings - $6.80"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m41",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:379cfb587c",
-   "quantity": 2.0,
-   "quantity_unit": "each",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "[2] Secondary Cylinder fittings - $4.20"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m42",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:87bbb135b3",
-   "quantity": 2.0,
-   "quantity_unit": "each",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Valve fittings - [2] 3/4\"-1/2\" reducer - $4.50"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m43",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:e678f72066",
-   "quantity": 2.0,
-   "quantity_unit": "each",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Valve fittings - [2] 1/2\" 90 degree swivel - $6.80"
-  },
-  {
-   "name": "ose:ceb-press-manual-2011:m44",
-   "project_ref": "ose:ceb-press-manual-2011",
-   "part_ref": "part:da19be13c0",
-   "quantity": 2.0,
-   "quantity_unit": "each",
-   "quantity_basis": "bom",
-   "source": "https://wiki.opensourceecology.org/w/index.php?title=CEB_Press_Manual_Version_Bill_of_Materials_2011&oldid=32723",
-   "quote": "Main hose quick couplers - [2] 3/4\" 30 gpm - $60"
+   "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
+   "quote": "row 63: ,\"1\"\" nuts\",,,,,,,,,,40,4,0.5,42"
   }
  ]
 }
