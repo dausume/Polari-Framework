@@ -167,6 +167,31 @@ the owner can correct it.
     Status stays `unverified` (simulation only, D-mdc-3). The angle tolerance tightens to 0.72° at 25 °C (1.29°
     at 40 °C) from 1.9° on the old finalist; still above the encoder's 0.088° step.
 
+### Torque-speed curve and operating envelope (SRM, simulated)
+
+- `motors/custom/srm_torque_speed.py` (`design_campaign_cli torque-speed --out <dir> [--design JSON]`): continuous
+  torque at 250–6000 rpm, three conditions (24 V / 25 °C, 24 V / 40 °C, 21.6 V / 40 °C), each point the campaign's
+  refine evaluation (FEM map, drive in time, steel loss, hot-spot derate, eddy edge). Catalogue NEMA curves of the
+  adapter frame and NEMA 34 alongside, interpolated only inside published ranges.
+- `motors/custom/srm_operating_envelope.py` (`design_campaign_cli operating-envelope --out <dir> [--ambient C]`):
+  ways to RUN one design for more torque or speed, each tagged by cost: commutation advance 0/4/8/12° × turn-off
+  −3/0/+3° (firmware), duty 100/50/25 % at equal cycle-averaged loss (firmware; NO on-time limit - the winding
+  thermal time constant is not modelled), supply 24/36/48 V (hardware: bus + driver). Currents capped so the chop
+  band stays inside the solved map; zeros carry their reason. "Best angles" is chosen on continuous torque, and
+  duty points reuse those angles (an angle better only under duty is not searched).
+- Result for the wide / A / M400 / AWG 22 finalist (simulated, N·m):
+  - The 50 °C winding limit dominates: continuous torque at 500–1000 rpm is 0.061 at 25 °C ambient but 0.024 at
+    40 °C. A former rated hotter than PLA would be the largest single gain (a design change, not tested).
+  - Firmware-only commutation advance (8° earlier above ~3000 rpm) lifts the 24 V top speed at the 0.010 N·m load
+    from 4000 rpm to ≥ 5500 rpm (the sampled maximum; the eddy-model edge is ~5770 rpm, so the true top speed is
+    not resolved), and at 25 °C raises 3000 rpm torque from 0.024 to 0.045.
+  - Duty: 50 % roughly doubles low-speed torque; at 25 °C both 50 % and 25 % hit the map edge (0.092), so more
+    current is not modelled rather than not possible.
+  - 36 / 48 V only matter above ~2500 rpm or under duty (40 °C, 25 % duty, 3000 rpm: 0.024 at 24 V, 0.073 at
+    48 V). At continuous rating and 40 °C they add little: heat is the limit.
+- Earlier first-pass envelope (speeds to 8000, duty cap at the bare map edge) zeroed 25 % duty at low speed because
+  the chop band left the map; fixed (cap = map edge / 1.06), kept in the scratch outputs only.
+
 ## 2. Controller / firmware / hardware registry
 
 Each of these is a separate versioned row class in `motors/objects/motor_control/`, with seeds in
