@@ -22,7 +22,9 @@ MAPPING_NOTES = {'rebar': 'nominal diameter only; rebar deformations are not mod
 #: the source each project's BOM came from (for the README / plan); notes on the project link
 BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-v25/DESIGN-STRUCTURAL)',
              'ose:ceb-press-v17.08': 'CEB Press v17.08 BOM sheet linked from the wiki page (revision 255957), CSV fetched '
-                                     '2026-12-17 sha1 8fd16b260e; read row by row, vendor contacts never copied (mpm-6)'}
+                                     '2026-12-17 sha1 8fd16b260e; read row by row, vendor contacts never copied (mpm-6)',
+             'ose:ceb-press': 'CEB press v2509P, the most recent version (OpenSourceEcology/CEB-Press v2509P, commit '
+                              '329a1f9a0a; OpenSCAD blanks from vars.scad, counts from the assembly model) (mpm-7)'}
 
 
 def _blank_recipe(stock, cut):
