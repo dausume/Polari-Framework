@@ -175,10 +175,19 @@ the owner can correct it.
   adapter frame and NEMA 34 alongside, interpolated only inside published ranges.
 - `motors/custom/srm_operating_envelope.py` (`design_campaign_cli operating-envelope --out <dir> [--ambient C]`):
   ways to RUN one design for more torque or speed, each tagged by cost: commutation advance 0/4/8/12° × turn-off
-  −3/0/+3° (firmware), duty 100/50/25 % at equal cycle-averaged loss (firmware; NO on-time limit - the winding
-  thermal time constant is not modelled), supply 24/36/48 V (hardware: bus + driver). Currents capped so the chop
-  band stays inside the solved map; zeros carry their reason. "Best angles" is chosen on continuous torque, and
-  duty points reuse those angles (an angle better only under duty is not searched).
+  −3/0/+3° (firmware), duty 100/50/25 % at the cycle-averaged loss bound (firmware), supply 24/36/48 V
+  (hardware: bus + driver). Currents capped so the chop band stays inside the solved map; zeros carry their
+  reason. "Best angles" is chosen on continuous torque; "angles searched per duty" (2026-12-17) reruns the whole
+  angle grid at each duty's current and rates the reference, the continuous-best and the top 3 by torque, so it
+  is never below "best angles". Duty points now take their steel loss from the waveform at the duty current
+  (before: scaled by i² from the continuous point), so some duty numbers moved against the first run.
+- `motors/custom/srm_winding_thermal.py` (2026-12-17): the winding's thermal TIME behaviour, a two-node lumped
+  network (winding hot spot → stator steel → ambient) whose steady state is the campaign's hot-spot formula.
+  Heat capacities are cited (copper, steel: Wikipedia table, CC BY-SA; epoxy: the 832C datasheet already in the
+  material rows); anything without a cited value is not counted (alumina-filled epoxy, rotor, formers, case),
+  which shortens every time. Each duty point of the searched angles carries: the longest single burst from a
+  motor soaked at ambient, the longest on-period that can repeat for ever at that current, and the current and
+  torque that hold the periodic PEAK hot spot at 50 °C for 10 / 60 / 600 s on-periods.
 - Result for the wide / A / M400 / AWG 22 finalist (simulated, N·m):
   - The 50 °C winding limit dominates: continuous torque at 500–1000 rpm is 0.061 at 25 °C ambient but 0.024 at
     40 °C. A former rated hotter than PLA would be the largest single gain (a design change, not tested).
@@ -189,6 +198,26 @@ the owner can correct it.
     current is not modelled rather than not possible.
   - 36 / 48 V only matter above ~2500 rpm or under duty (40 °C, 25 % duty, 3000 rpm: 0.024 at 24 V, 0.073 at
     48 V). At continuous rating and 40 °C they add little: heat is the limit.
+- Angles searched per duty and on-time limits (2026-12-17; same finalist, alumina-epoxy potting, simulated,
+  N·m; the cycle-averaged bound unless an on-period is stated):
+  - Searching the angles per duty matters most where the phase is voltage-limited. At 40 °C, 24 V, 25 % duty:
+    0.051 → 0.080 at 2000 rpm and 0.024 → 0.063 at 3000 rpm (8° advance, turn-off +3°); 50 % duty at 3000 rpm
+    0.024 → 0.038. A later turn-off (+3°) also lifts low-speed duty torque about 10 % (0.092 → 0.104 at
+    500 rpm, 25 %). Above 4000 rpm at 24 V the search adds almost nothing: the bus voltage is the limit.
+  - With searched angles 36 / 48 V pay off more under duty: 40 °C, 25 %, 5000 rpm: 0.025 at 24 V, 0.056 at
+    36 V, 0.064 at 48 V.
+  - Time constants: about 32 s (winding to steel) and about 27 min (stator to air), with the alumina-epoxy
+    potting's heat capacity not counted (no cited value; epoxy 832C adds about 46 J/K and gives 56 s / 30 min).
+  - At 40 °C a duty point rated at the averaged bound only holds for short on-periods (longest repeatable
+    on-period mostly 1–15 s). Rated for a stated on-period instead, 500 rpm, 24 V: 50 % duty gives 0.051 for
+    10 s on, 0.048 for 60 s, 0.041 for 600 s (continuous: 0.024); 25 % duty gives 0.099 / 0.085 / 0.059.
+    One burst from an ambient-soaked motor lasts about 18 min at the 50 % point and about 6 min at the 25 % point.
+  - At 25 °C most duty points sit at the map edge / driver cap (chop 2.27 A), not at the thermal bound, so the
+    25 % points can repeat on-periods of roughly 6–17 min and 50 % points lose about 13–25 % at 600 s on. At 24 V
+    from 4000 rpm up the capped current is sustainable continuously (no on-time limit): voltage, not heat,
+    limits there.
+  - Limits of these numbers: lumped model, natural convection, no measured thermal data; on-periods are rated
+    at one speed (no speed profile within the on-period); starting current is not treated separately.
 - Earlier first-pass envelope (speeds to 8000, duty cap at the bare map edge) zeroed 25 % duty at low speed because
   the chop band left the map; fixed (cap = map edge / 1.06), kept in the scratch outputs only.
 

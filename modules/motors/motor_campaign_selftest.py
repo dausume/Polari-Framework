@@ -381,6 +381,72 @@ check('operating envelope: top speed at load per operating choice (a point beyon
       and _sm[('reference angles', 0.5)]['top_speed_at_load_rpm'] == 5000.0
       and _sm[('best angles', 0.5)]['top_speed_at_load_rpm'] == 5000.0 and len(_sm) == 4,
       {k: v['top_speed_at_load_rpm'] for k, v in _sm.items()})
+print('== SRM winding thermal time behaviour and duty on-time limits (pure arithmetic, no FEM) ==')
+from motors.custom import srm_winding_thermal as WT
+_g = dict(ns=6, cw=0.005, ch=0.0095, bs=0.5585, ro=0.0425, ri=0.0225, ht=0.01, tb=0.006)
+_cd = dict(wire_d_mm=0.6438, mean_turn_mm=92.0, turns_per_coil=91)
+_ca, _ce, _cx = (WT.capacities(_cd, _g, p) for p in ('air', 'epoxy', 'alumina-epoxy-31'))
+check('heat capacities: copper + stator steel from cited specific heats; epoxy potting adds its cited capacity; a '
+      'potting with no cited specific heat adds nothing and says so (unknown stays unknown, conservative)',
+      100 < _ca['copper_j_k'] < 125 and 330 < _ca['frame_j_k'] < 380 and _ce['potting_j_k'] > 30
+      and _cx['potting_j_k'] == 0.0 and any('alumina' in x for x in _cx['not_counted'])
+      and not any('potting' in x for x in _ca['not_counted']),
+      (_ca['copper_j_k'], _ca['frame_j_k'], _ce['potting_j_k']))
+_hs = dict(r_coil_to_tooth_k_w=7.14, h_a_w_k=0.2727)
+_net = WT.network(_hs, 12, _ce)
+_ss = WT.steady(_net, 2.0, 0.5)
+check('steady state of the network = the hot-spot formula (surface rise + coil-to-tooth rise); two real time '
+      'constants, the winding one far shorter than the frame one',
+      abs(_ss[0] - (2.5 / 0.2727 + 2.0 * 7.14 / 12)) < 1e-9 and abs(WT.rise_at(_net, 2.0, 0.5, 1e6)[0] - _ss[0]) < 1e-6
+      and _net['tau_s'][0] < 0.1 * _net['tau_s'][1], _net['tau_s'])
+_lim = 10.0
+check('burst from ambient: never when the steady rise is under the limit; finite and shorter at higher loss; '
+      'the rise at the reported time is the limit',
+      WT.burst_time(_net, 2.0, 0.2, _lim) is None and WT.burst_time(_net, 8.0, 0.5, _lim) < WT.burst_time(
+          _net, 4.0, 0.5, _lim) and abs(WT.rise_at(_net, 8.0, 0.5, WT.burst_time(_net, 8.0, 0.5, _lim))[0] - _lim) < 1e-6,
+      (WT.burst_time(_net, 4.0, 0.5, _lim), WT.burst_time(_net, 8.0, 0.5, _lim)))
+_pk = [WT.periodic_peak(_net, 5.0, 0.4, 0.5, t) for t in (0.01, 10.0, 100.0, 1e6)]
+_sv = WT.steady(_net, 5.0, 0.4)[0]
+check('periodic peak under duty: very short on-periods give duty x the steady rise (the cycle-averaged bound), '
+      'the peak grows with the on-period and ends at the continuous steady rise',
+      abs(_pk[0] - 0.5 * _sv) < 0.01 and _pk[0] < _pk[1] < _pk[2] < _pk[3] and abs(_pk[3] - _sv) < 1e-6, _pk)
+_mt = WT.max_on_time(_net, 5.0, 0.4, 0.5, 12.0)
+check('longest repeatable on-period: its periodic peak sits at the limit; unlimited when continuous running is '
+      'under the limit; 0 when even the averaged loss is over; the loss scale for a stated on-period restores the limit',
+      abs(WT.periodic_peak(_net, 5.0, 0.4, 0.5, _mt) - 12.0) < 1e-3 and WT.max_on_time(_net, 1.0, 0.1, 0.5, 12.0) is None
+      and WT.max_on_time(_net, 5.0, 0.4, 0.5, 0.4 * _sv) == 0.0
+      and abs(WT.periodic_peak(_net, 5.0 * WT.loss_scale_for(_net, 5.0, 0.4, 0.5, 60.0, _lim),
+                               0.4 * WT.loss_scale_for(_net, 5.0, 0.4, 0.5, 60.0, _lim), 0.5, 60.0) - _lim) < 1e-9, _mt)
+# a phase that stops following the chop level (voltage-limited): loss flat above 1.2 A, i^2 below
+_loss = lambda i: min(i, 1.2) ** 2
+_calls = []
+def _at(i):
+    _calls.append(i)
+    return 1.0 / _loss(i), i
+_i1 = OE._solve_current(_at, 2.0, 2.4)
+_i2 = OE._solve_current(lambda i: (4.0 / i ** 2, i), 2.2, 2.0)
+_i3 = OE._solve_current(lambda i: (0.5, i), 2.0, 2.4)
+check('chop-level solver: finds a passing level just under the limit even where the loss does not follow i^2; '
+      'stops at the cap when the cap passes; None when nothing passes (never a rated point from a failing level)',
+      _i1 is not None and 0.97 < _i1 <= 1.0 and len(_calls) <= 9 and _i2 == 2.0 and _i3 is None, (_i1, _i2, _i3))
+_env3 = dict(ok=True, design={'radii': 'wide'}, turns_per_coil=91, ambient_c=40.0, load_nm=0.01, rated_current_a=1.17,
+             map_edge_current_a=2.4, eddy_edge_rpm=5773.0,
+             winding_thermal=WT.describe(_net, _ce), rows=[dict(speed_rpm=3000.0, supply_v=24.0, cost='firmware only', rated={
+                 'reference angles': dict(duty=_duty(0.02), advance_deg=0, off_shift_deg=0),
+                 'best angles': dict(duty=_duty(0.02), advance_deg=0, off_shift_deg=0),
+                 OE.SEARCHED: dict(duty=[dict(duty=1.0, torque_nm=0.02, advance_deg=0, off_shift_deg=0),
+                                         dict(duty=0.5, torque_nm=0.036, advance_deg=8, off_shift_deg=0, i_ref_a=1.3,
+                                              burst_from_ambient_s=1190.0, max_repeat_on_time_s=None,
+                                              rated_for_on_time=[dict(on_time_s=60.0, torque_nm=0.035, i_ref_a=1.29),
+                                                                 dict(on_time_s=600.0, torque_nm=0.0, i_ref_a=None)])])})])
+_env3['summary'] = OE.summarise(_env3)
+_md3 = OE.to_markdown(_env3)
+check('envelope report: angles searched per duty is its own row set with its own angles; on-time table says '
+      'SIMULATED, names what heat capacity is not counted, prints "no limit" for an unlimited on-period and "-" '
+      'for an on-period that was not rated',
+      len(_env3['summary']) == 6 and '50 %: advance 8, off +0' in _md3 and 'On-time limits (SIMULATED' in _md3
+      and 'printed formers' in _md3 and '| no limit |' in _md3 and '0.0350 at 1.29 A | - |' in _md3)
+
 _md = TS.to_markdown(dict(ok=True, design={'radii': 'wide'}, turns_per_coil=91, case_od_mm=97.0,
                           mount_adapter='NEMA 42', rating='continuous', policy='reference',
                           series=[dict(supply_v=24.0, ambient_c=25.0, points=[
