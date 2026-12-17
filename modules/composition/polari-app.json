@@ -3,8 +3,8 @@
   "id": "composition",
   "package": "composition",
   "title": "Composition",
-  "description": "Part composition (PART_ARCHETYPES_PLAN.md): components/interfaces with DERIVED levels by separability, promotion as a recorded operation, EBOM/MBOM split, archetypes + design matrices, and the generic role engine (extracted from motors). Material/equation refs are DATA references, never imports.",
-  "version": "0.1.0",
+  "description": "Part composition (PART_ARCHETYPES_PLAN.md): components/interfaces with DERIVED levels by separability, promotion as a recorded operation, EBOM/MBOM split, archetypes + design matrices, and the generic role engine (extracted from motors). Material/equation refs are DATA references, never imports. Joining (arc join): which ways of holding an interface are possible, judged side by side by cited standards, with failing designs kept as completed runs.",
+  "version": "0.2.0",
   "kind": "official",
   "wave": 2,
   "repo": "https://github.com/dausume/polari-module-composition.git",
@@ -45,6 +45,13 @@
       "objects/functional/_shared",
       "objects/interface/InterfaceDefinition",
       "objects/interface/_shared",
+      "objects/joining/JoinCriterion",
+      "objects/joining/JoinEvaluation",
+      "objects/joining/JoinProcess",
+      "objects/joining/JoinRequirement",
+      "objects/joining/JoinSource",
+      "objects/joining/JoinToolRequirement",
+      "objects/joining/_shared",
       "objects/node/CompositionNode",
       "objects/node/_shared",
       "objects/routing/RoutingDefinition",
@@ -58,6 +65,7 @@
       "failure_modes_basis",
       "functional_basis",
       "interface_basis",
+      "joining_basis",
       "node_basis",
       "routing_basis"
     ],
@@ -65,14 +73,17 @@
       "composition_api"
     ],
     "seed": [
-      "composition_seed"
+      "composition_seed",
+      "joining_seed"
     ],
     "selftests": [
-      "composition_selftest"
+      "composition_selftest",
+      "joining_selftest"
     ],
     "custom": [
       "custom/data_refs",
       "custom/fill_models",
+      "custom/joining",
       "custom/part_roles",
       "custom/realization",
       "custom/seed_upsert"
@@ -86,6 +97,12 @@
     "FailureModeDefinition",
     "FunctionalPartDefinition",
     "InterfaceDefinition",
+    "JoinCriterion",
+    "JoinEvaluation",
+    "JoinProcess",
+    "JoinRequirement",
+    "JoinSource",
+    "JoinToolRequirement",
     "PartArchetypeDefinition",
     "PartComponentDefinition",
     "RoutingDefinition",
@@ -130,6 +147,17 @@
       ]
     ],
     [
+      "composition.joining_basis",
+      [
+        "JoinCriterion",
+        "JoinEvaluation",
+        "JoinProcess",
+        "JoinRequirement",
+        "JoinSource",
+        "JoinToolRequirement"
+      ]
+    ],
+    [
       "composition.node_basis",
       [
         "CompositionNode"
@@ -149,7 +177,8 @@
   "derivedSeeds": false,
   "initialData": false,
   "selftests": [
-    "composition_selftest"
+    "composition_selftest",
+    "joining_selftest"
   ],
   "security": {
     "profile": "web-app",

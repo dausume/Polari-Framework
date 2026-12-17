@@ -81,6 +81,9 @@ _A_DESIGN = (
      'every candidate through the adapter\'s feasibility gates (geometry, mount / clearance, topology, winding fit, '
      'sourcing, controller requirement) with reasons kept, the feasible ones screened at every workload / as-built '
      'corner, leaders and near-limit cases refined. Simulated / derived, never measured.'),
+    ('exo-characterization', 'characterization_points', {'campaign': 'ExperimentCampaign name (generated)'},
+     'Every completed run of a generated campaign as points for an equation fit, designs that fail included, with '
+     'signed margins. Runs that could not answer are counted, not given.'),
 )
 SEED_EXO_ANALYSES = [dict(name=n, domain='experiment_optimization',
                           callable_ref='experiment_optimization.custom.baybe_bridge:' + fn, description=d,

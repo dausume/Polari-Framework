@@ -769,7 +769,7 @@ check('28. the Universal Axis group now names D3D Pro v23.12, D3D Universal v20.
       <= {u['project_ref'] for u in MU if u['module'] == 'universal-axis'})
 
 # 29. mpm-10: the Bobcat-standard Quick Attach V3 (male side) from its CAD's stored shapes
-_QA = {u['name'].split(':qa-v3:')[1]: u for u in PU if u['project_ref'] == 'ose:quick-attach-plate'}
+_QA = {u['name'].split(':qa-v3:')[1]: u for u in PU if u['name'].startswith('ose:quick-attach-plate:qa-v3:')}
 check('29. Quick Attach V3: 12 rows, basis model, each naming the file by sha1 and counting the two identical modules',
       len(_QA) == 12 and all(u['quantity_basis'] == 'model' and 'sha1 d8f088d2b8' in u['quote'] and u['quantity'] ==
                              2 * int(re.search(r'; (\d+) in each of the 2 "MQA" modules', u['quote']).group(1))
@@ -784,6 +784,77 @@ check('29. what the model does not state is said: plate forming, threads, the sp
       and all('thread' in _pby[_QA[k]['part_ref']]['notes'] for k in ('shoulder-bolt', 'pivot-1-bolt', 'spring-bolt'))
       and 'no spring is modelled' in _pby[_QA['spring-bolt']['part_ref']]['notes']
       and not any(_pby[u['part_ref']]['material'] for u in _QA.values()))
+
+# 30. mpm-11: the female side, the cited overall size, and how the two sides go together (tolerancing's rows)
+_QF = {u['name'].split(':qa-female:')[1]: u for u in PU if ':qa-female:' in u['name']}
+_qfc = json.loads(_pby[_QF['plate']['part_ref']]['cut_json'])
+check('30. female side: one bent plate and two end plates, all from one 3/8" plate stock row',
+      len(_QF) == 2 and (_QF['plate']['quantity'], _QF['end-plate']['quantity']) == (1.0, 2.0)
+      and {json.loads(next(s_ for s_ in SS if s_['name'] == _pby[u['part_ref']]['stock_ref'])['section_json'])
+           ['thickness_mm'] for u in _QF.values()} == {9.525})
+_ow = next(x for x in SP if x['name'] == 'ose:quick-attach-plate:dimension:female_plate_overall_width')
+check('30. the cited overall width (42 in) is what the CAD parts add up to: bent plate + two end plates, in mm',
+      _ow['unit'] == 'in' and abs(_ow['value'] * 25.4 - (_qfc['width_mm'] + 2 * 9.525)) < 1e-6)
+from openmachines import openmachines_fits as FT  # noqa: E402
+_tz, _tf, _ts = FT.fit_rows()
+check('30. the two sides go together at nominal: 6.17 mm of play in height, 6.03 mm beside each wedge pin',
+      abs(FT.nominal_closing('male-in-female:height') - 6.1666) < 1e-6
+      and abs(FT.nominal_closing('male-in-female:pin-to-slot-side') - 6.0325) < 1e-6)
+check('30. the stack links are the parts\' own numbers (slot width, slot pitch, wall height, pin diameter)',
+      [l[2] for l in FT.STACKS['male-in-female:pin-to-slot-side'][1]][:3]
+      == [_qfc['slots_mm']['inner_pair'][0] / 2, json.loads(_qs('wedge-pin')['section_json'])['diameter_mm'] / 2,
+          _qfc['slots_mm']['inner_pair_pitch'] / 2]
+      and FT.STACKS['male-in-female:height'][1][1][2]
+      == json.loads(_pby[_QA['male-plate']['part_ref']]['cut_json'])['profile_mm']['wall'])
+try:
+    from tolerancing import tolerancing_basis as _TB
+    from tolerancing.custom import iso2768 as _GT, tol_checks as _TC
+except ImportError:
+    _TB = None
+    print('SKIP 30. tolerancing not installed: fit rows not evaluated')
+if _TB:
+    check('30. fit rows use only tolerancing\'s class parameters, and every ref resolves',
+          all(set(r) <= set(inspect.signature(c.__init__).parameters) for c, rs in (
+              (_TB.TolSizeTolerance, _tz), (_TB.TolFit, _tf), (_TB.TolStack, _ts)) for r in rs)
+          and {r[k] for r in _tf for k in ('hole_ref', 'shaft_ref')} == {r['name'] for r in _tz})
+    _tm = type('M', (), {})()
+    _tm.objectTables = {k: {r['name']: r for r in rs} for k, rs in (
+        ('TolSizeTolerance', _tz), ('TolFit', _tf), ('TolStack', _ts), ('TolThreadTolerance', []))}
+    check('30. no tolerance is stated, so tolerancing answers unknown for every fit and stack - never passes',
+          all(_TC.tol_fit_check(_tm, fit=r['name'])['verdict'] == 'unknown' for r in _tf)
+          and all(_TC.tol_stack_check(_tm, stack=r['name'])['verdict'] == 'unknown' for r in _ts))
+
+    def _what_if(cls):
+        # every full drawn dimension at the class's +/- ; the half links take half of it
+        t = lambda mm: _GT.linear(mm, cls)['plus_minus_mm']
+        return (round(6.1666 - t(409.3916) - t(403.225), 4),
+                round(6.0325 - (t(55.626) + t(28.575) + t(548.386) + t(533.4)) / 2, 4))
+    _wi = {c: _what_if(c) for c in 'fmcv'}
+    check('30. what-if, not a declaration: both worst cases stay open at ISO 2768 f, m and c; at v the height closes up',
+          all(min(_wi[c]) > 0 for c in 'fmc') and _wi['v'][0] < 0 < _wi['v'][1], _wi)
+    print('quick attach worst-case play (height, pin side) mm if ISO 2768 were declared: %s' % _wi)
+
+# 31. mpm-12: CAD bodies linked to parts, only where the source CAD proves it
+_gp = [p for p in MPT if p['geometry_id'].startswith('odf:')]
+_fn = {f['name']: f for f in F}
+check('31. every linked body resolves to an OpenDesignFile row that holds it', _gp and all(
+    p['geometry_id'].split('#')[0] in _fn for p in _gp), len(_gp))
+_body = {p['label']: p for p in MPT if 'body' in json.loads(p['cut_json'])}
+check('31. the three axis parts are ONE part row each for the Universal Axis and D3D Pro v23.12 (same proven body)',
+      set(_body) == {'MotorSide', 'IdlerSide', 'CarriageClosure'}
+      and all({u['project_ref'] for u in PU if u['part_ref'] == p['name']} == {'ose:universal-axis', 'ose:d3d-pro-v23.12'}
+              and json.loads(p['cut_json'])['body'] == p['geometry_id'] for p in _body.values()))
+_pr23 = {p['label']: p for p in MPT if p['kind'] == 'printed' and p['name'] in {u['part_ref'] for u in _D23}}
+check('31. 15 of v23.12\'s printed parts are linked; the two that are not say why (CarriageSide is 4 different bodies, '
+      'Spoolholder a mesh)',
+      sum(p['geometry_id'] != '' for p in _pr23.values()) == 15
+      and '4 different bodies' in _pr23['CarriageSide']['notes'] and 'mesh' in _pr23['Spoolholder']['notes']
+      and not _pr23['CarriageSide']['geometry_id'] and not _pr23['Spoolholder']['geometry_id'])
+check('31. mirror images are two bodies: the left and right rebar connectors have equal volume and are not merged',
+      _pr23['RebarConnectorLeft']['geometry_id'] != _pr23['RebarConnectorRight']['geometry_id']
+      and _pr23['RebarConnectorLeft']['notes'] == _pr23['RebarConnectorRight']['notes'])
+check('31. files already placed keep their project when a later repo holds a copy',
+      all(f['project_ref'] == 'ose:cnc-torch-table-v19.10' for f in F if f['file_name'] == 'RAMPS14_v1904.fcstd'))
 
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))

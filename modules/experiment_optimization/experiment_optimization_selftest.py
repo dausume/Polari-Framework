@@ -31,7 +31,9 @@ def mgr(extra=None):
 
 print('== seed rows ==')
 check('names unique per class', all(len(r) == len({x['name'] for x in r}) for _, _, r in EXPERIMENT_OPTIMIZATION_SEED_PAIRS))
-check('one solution per analysis', len(SEED_EXO_ANALYSES) == len(SEED_EXO_SOLUTIONS) == 3)
+check('one solution per analysis', [a['name'] for a in SEED_EXO_ANALYSES] == ['exo-campaign-check', 'exo-recommend',
+      'exo-design-campaign', 'exo-characterization']
+      and [s['name'] for s in SEED_EXO_SOLUTIONS] == [a['name'].replace('exo-', 'exo-run-', 1) for a in SEED_EXO_ANALYSES])
 import plant_composites.plant_composites_seed as pcs  # noqa: E402
 bench = [b for b in pcs.SEED_BENCHMARKS if b['bond_route'] == 'binderless']
 lim = [x for x in pcs.SEED_PROCESS_LIMITS if x['name'] == 'limit:platen_setpoint_max_C:straw-grass'][0]
@@ -227,6 +229,57 @@ if ok:
     rr2 = bb.recommend(tm, _C, batch_size=1, random_seed=3)
     check('simulated measurements are not fitted as measured (listed under other evidence)',
           rr2['ok'] and rr2['measurements_used'] == 0 and rr2['check']['measurements_other_evidence'] == ['m-sim'])
+
+# == 2026-12-17: a design that fails is a completed run (arc join, D-join-2) ==
+by = {json.dumps(c['design'], sort_keys=True): c for c in cs}
+_at = lambda w, m, src=by: src[json.dumps({'w_mm': w, 'material': m}, sort_keys=True)]
+check('a design a gate fails is a COMPLETED run that fails; one no gate can judge is refused, unknown',
+      (_at(2.0, 'oak')['run_status'], _at(2.0, 'oak')['design_verdict']) == ('completed', 'fails')
+      and (_at(8.0, 'unobtainium')['run_status'], _at(8.0, 'unobtainium')['design_verdict']) == ('refused', 'unknown')
+      and _at(2.0, 'unobtainium')['design_verdict'] == 'fails')
+check('screened margins are kept signed at the worst corner: pine 5 mm, 40 N, loose = 0.9 x 25 / 40 - 1 = -0.4375',
+      abs(_at(5.0, 'pine')['margins']['strength'] + 0.4375) < 1e-12 and _at(5.0, 'pine')['design_verdict'] == 'fails'
+      and _at(5.0, 'pine')['run_status'] == 'completed' and _at(8.0, 'oak')['design_verdict'] == 'meets')
+cp = ds.characterization_points(tm, _C)
+check('characterization gives every completed run, failures included, and only counts the refused',
+      cp['ok'] and cp['counts']['fails'] > 0 and cp['counts']['meets'] > 0
+      and len(cp['points']) + len(cp['refused']) == len(cs) and _at(8.0, 'unobtainium')['key'] in cp['refused'])
+check('a design with no numbers has score None, never 0, and is named',
+      _at(2.0, 'oak')['key'] in cp['no_numbers'] and all(p['score'] is None for p in cp['points']
+                                                         if p['key'] in cp['no_numbers']))
+
+
+class _Open(_Toy):
+    VERSION = '2'
+
+    def gates(self, d, fixed):
+        g, der = super().gates(d, fixed)
+        g[0]['margin'] = d['w_mm'] / 4.0 - 1.0
+        return g, der
+
+    def solvable(self, d, der, failed):
+        return failed == ['geometry']
+
+
+ds.register_adapter('toy:open', _Open())
+tm2 = mgr(dict(_xt, ExperimentCampaign=[dict(_xt['ExperimentCampaign'][0], adapter='toy:open')]))
+c2 = ds.run_campaign(tm2, _C, write=True)['candidates']
+b2 = {json.dumps(c['design'], sort_keys=True): c for c in c2}
+x2 = _at(2.0, 'oak', b2)
+check('an adapter that can solve past a failed gate gives both margins: gate -0.5, strength 1.44 x 4 / 40 - 1 = -0.856',
+      abs(x2['margins']['gate:geometry'] + 0.5) < 1e-12 and abs(x2['margins']['strength'] + 0.856) < 1e-12, x2['margins'])
+check('it stays rejected, is never promoted, and is not offered to BayBE', x2['status'] == 'rejected'
+      and x2['score'] is None and x2['design'] not in ds.feasible_designs(tm2, _C)
+      and [c['design'] for c in c2 if c['status'] == 'finalist'] == [c['design'] for c in
+           ds.run_campaign(mgr(_xt), _C, write=False)['candidates'] if c['status'] == 'finalist'])
+check('an unknown gate is not solved past', not _at(2.0, 'unobtainium', b2)['corners'])
+_p2 = ds.characterization_points(tm2, _C)['points']
+_l = sorted((p['design']['w_mm'] ** 2, p['margins']['strength']) for p in _p2
+            if p['design']['material'] == 'oak' and not p['refined'])
+_s = (_l[-1][1] - _l[0][1]) / (_l[-1][0] - _l[0][0]) if len(_l) > 1 else 0
+check('failures place the boundary: a line through screened oak points crosses 0 at w^2 = 40 / 1.44 = 27.78',
+      len(_l) > 1 and _l[0][1] < 0 and abs(_l[0][0] - _l[0][1] / _s - 40 / 1.44) < 1e-9, _l)
+check('characterization of an unknown campaign is refused', not ds.characterization_points(tm, 'exp:none')['ok'])
 
 from experiment_optimization.motor_campaign_seed import SEED_MOTOR_CAMPAIGNS  # noqa: E402
 _chk = {c['name']: bb.campaign_check(mgr(), c['name']) for c in SEED_MOTOR_CAMPAIGNS}

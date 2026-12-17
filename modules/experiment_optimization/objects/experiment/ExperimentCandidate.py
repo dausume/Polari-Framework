@@ -20,7 +20,8 @@ class ExperimentCandidate(treeObject):
                  gates_json: str = '[]', rejection_json: str = '[]', derived_json: str = '{}',
                  corners_json: str = '[]', results_json: str = '{}', fidelity: str = 'gate', score: float = 0.0,
                  limits_json: str = '[]', input_version: str = '', adapter_version: str = '',
-                 evidence: str = 'simulated', order: int = 0, is_prior: bool = False, provenance_id: str = '',
+                 evidence: str = 'simulated', order: int = 0, run_status: str = '', design_verdict: str = '',
+                 margins_json: str = '{}', is_prior: bool = False, provenance_id: str = '',
                  notes: str = '', manager=None):
         self.name = name                    #: 'exp-cand:<campaign>:<key>'
         self.campaign_ref = campaign_ref
@@ -41,6 +42,10 @@ class ExperimentCandidate(treeObject):
         self.adapter_version = adapter_version
         self.evidence = evidence            #: always 'simulated' or 'derived' here
         self.order = order
+        self.run_status = run_status        #: RUN_STATUSES; '' = written before this field: run the campaign again
+        self.design_verdict = design_verdict  #: DESIGN_VERDICTS: a failing design is still a completed run
+        #: {margin name: worst corner}, signed, 0 = on the limit, negative = fails. Only margins that were computed
+        self.margins_json = margins_json
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes
