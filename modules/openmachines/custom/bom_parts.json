@@ -80,6 +80,12 @@
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
+   "name": "stock:plate:34ca5856b3",
+   "family": "plate",
+   "section_json": "{\"thickness_mm\": 9.525}",
+   "notes": ""
+  },
+  {
    "name": "stock:plate:4babd2f051",
    "family": "plate",
    "section_json": "{\"thickness_mm\": 1.5875}",
@@ -1116,6 +1122,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:2f7856fb23",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:34ca5856b3",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [49.3982, 451.5217], \"outline_ref\": \"File:Bobcat-QA-female.FCStd#Pad\"}",
+   "label": "Female end plate",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat-QA-female.FCStd#Pad",
+   "notes": "one closes each end of the bent plate; welds not stated",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2656,6 +2676,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:6c71cb6902",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:34ca5856b3",
+   "material": "",
+   "cut_json": "{\"flat_height_mm\": 406.4, \"foot\": {\"bend_deg\": 60.0, \"flange_mm\": 69.85}, \"notch_mm\": {\"corner_radius\": 25.4, \"width\": 444.5}, \"outline_ref\": \"File:Bobcat-QA-female.FCStd#Common\", \"slots_mm\": {\"inner_pair\": [55.626, 36.5125], \"inner_pair_pitch\": 548.386, \"outer_pair\": [104.902, 36.5125], \"outer_pair_pitch\": 806.958}, \"top_lip\": {\"bend_deg\": 135.0, \"flange_mm\": 44.45}, \"width_mm\": 1047.75}",
+   "label": "Female attach plate",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "File:Bobcat-QA-female.FCStd#Common",
+   "notes": "bent twice in the model (SheetMetal Bend, Bend001) with a 1 mm inside radius on 9.525 mm plate: the bend radius and flat pattern to make it with are not stated",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -9922,6 +9956,26 @@
    "quantity_basis": "model",
    "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat_QA_v3.fcstd",
    "quote": "Bobcat_QA_v3.fcstd (sha1 d8f088d2b8): group \"Fasteners\", \"M16-Washer\"; Washer type = ISO7089, diameter = M16; 1 in each of the 2 \"MQA\" modules (same body, 533.4 mm apart)"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-female:plate",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:6c71cb6902",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat-QA-female.FCStd",
+   "quote": "Bobcat-QA-female.FCStd (sha1 1c3da765c4): Common; Box 1143 x 9.525 x 406.4 mm cut to Box001.Length = 1047.75 mm; Bend 135 deg / 44.45 mm, Bend001 60 deg / 69.85 mm; one in the visible solid"
+  },
+  {
+   "name": "ose:quick-attach-plate:qa-female:end-plate",
+   "project_ref": "ose:quick-attach-plate",
+   "part_ref": "part:2f7856fb23",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://wiki.opensourceecology.org/wiki/File:Bobcat-QA-female.FCStd",
+   "quote": "Bobcat-QA-female.FCStd (sha1 1c3da765c4): Pad.Length = 9.525 mm and Pad001.Length = 9.525 mm, one at each end (same volume within 0.1 mm3); overall width 1066.8 mm"
   }
  ]
 }
