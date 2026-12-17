@@ -28,7 +28,16 @@ BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-
              'ose:lifetrac-6': 'LifeTrac 6, the stable version ("In active use."): the steel order sheet its Parts Order '
                                'page links; quantities are per order, machines per order not printed (mpm-7)',
              'ose:power-cube-v17.11': 'Power Cube v17.11, the most recent complete Power Cube with a BOM: the sheet its '
-                                      'wiki page embeds (revision 175501), per cube (mpm-8)'}
+                                      'wiki page embeds (revision 175501), per cube (mpm-8)',
+             'ose:d3d-pro-v20.07': 'D3D Pro v20.07, the stable release ("Stable Release Version - D3D Pro v20.07", '
+                                   '3D_Printer_Genealogy): the BOM sheet D3D_Pro_v20.07_BOM embeds (revision 255090), '
+                                   'per machine; tools not parts (mpm-9)',
+             'ose:d3d-pro-v23.12': 'D3D Pro v23.12, the most recent D3D Pro (3D_Printer_Genealogy, newest on top): the BOM '
+                                   'sheet D3D_Pro_v23.12_BOM links, per machine; tools, packaging, filament and stickers '
+                                   'not parts (mpm-9)',
+             'ose:universal-axis': 'Universal Axis (8 mm), ONE axis: the D3D Mega v23.05 BOM sheet (D3D_Mega_v23.05_BOM, '
+                                   'revision 289536) states 11 axes; only rows it ties to the axes, each total / 11 '
+                                   '(exact). Belt length is the equation eq-om-ua-belt-length (mpm-9)'}
 
 
 def _blank_recipe(stock, cut):
@@ -87,7 +96,8 @@ def part_rows(data, project_names):
     parts = [dict(p, mass_each_kg=p.get('mass_each_kg') or 0.0, mech_recipe_json=p.get('mech_recipe_json', ''),
                   mech_recipe_revision=p.get('mech_recipe_revision', ''), is_prior=True, provenance_id=PROV)
              for p in data.get('parts', [])]
-    uses = [dict(u, is_prior=True, provenance_id=PROV, notes=BOM_NOTES.get(u['project_ref'], ''))
+    uses = [dict(u, is_prior=True, provenance_id=PROV,
+                 notes=' '.join(x for x in (u.get('notes', ''), BOM_NOTES.get(u['project_ref'], '')) if x))
             for u in data.get('uses', []) if u['project_ref'] in project_names]
     return stocks, parts, uses
 

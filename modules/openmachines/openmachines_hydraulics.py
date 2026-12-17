@@ -122,6 +122,15 @@ EQUATIONS = {
         source=SRC_CEB, quote='Main cylinder rising speed = Q/A = 24gpm * 231in^3/gal / 19.6in^2 = 283in/min',
         check=({'Q': 24, 'A': 19.6}, 283, 2e-3), check_quote='24gpm * 231in^3/gal / 19.6in^2 = 283in/min',
         notes='1 L/min over 1 mm^2 = 1e6/60 mm/min = 50000/3 mm/s'),
+    # mpm-9: the Universal Axis (not hydraulic; it shares this table so every OSE equation seeds one way)
+    'eq-om-ua-belt-length': dict(
+        latex=r'2 \cdot x + 127', returns=('GT2 belt length per Universal Axis', 'mm'),
+        symbols={'x': ('x as printed ("2x + 5\u201d per axis"); the sheet does not say what x is', 'mm')},
+        ose_latex=r'2 \cdot x + 5', ose_returns='in', ose_symbols={'x': 'in'},
+        source='https://wiki.opensourceecology.org/wiki/D3D_Mega_v23.05_BOM',
+        quote='2x + 5\u201d per axis. Approx 66\u2019 or 22 yds', check=None, check_quote='',
+        notes='quoted from the GT2 belt row of the BOM sheet that page embeds (row 12); 127 mm = 5 in exactly. '
+              'No worked example: the sheet gives only the total for its 11 axes'),
 }
 CONSTANTS = {'c': math.pi}
 

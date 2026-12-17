@@ -239,7 +239,16 @@ machines that share stock or parts share rows.
     v19.02's page has only a CAD file. v18.01 is the auxiliary cube fed from v17.11's tank. Source: the sheet
     the v17.11 page embeds under "BOM" (revision 175501), CSV fetched 2026-12-17, sha1 e6061fc6fc.
 
-  Together: 264 lines become 259 parts and 30 stock sections. The 1/2" plate row is used by four machines. The tool is `~/mech-app/ose-tools/bom_parts.py`.
+  - **since mpm-9:** the 3D printer by the version rule, and the Universal Axis as one module:
+    - D3D Pro v20.07, the stable release ("Stable Release Version - D3D Pro v20.07", *3D Printer Genealogy*), on
+      `ose:d3d-pro-v20.07`. Source: the sheet *D3D Pro v20.07 BOM* embeds (revision 255090), CSV sha1 76a554555a.
+    - D3D Pro v23.12, the most recent D3D Pro (the genealogy lists it first, "Based on D3D Pro v20.07"), on the new
+      project `ose:d3d-pro-v23.12`. Source: the sheet *D3D Pro v23.12 BOM* links, CSV sha1 6b67622e85, metric.
+    - The Universal Axis (8 mm), ONE axis, on `ose:universal-axis`. Source: the *D3D Mega v23.05* BOM sheet
+      (revision 289536, sha1 0fceb94344), whose axes row says "There are 11 axes: 8 z axis, 2 y axis, 1 x axis".
+
+  Together: 401 lines become 384 parts and 36 stock sections. The 1/2" plate row is used by four machines, the
+  1/8" plate row by both CEB presses and both D3Ds. The tool is `~/mech-app/ose-tools/bom_parts.py`.
 - **Which versions get a BOM (Dustin 2026-12-16):** only a machine's most recent and its most stable version
   (both if they differ), not every version. Every version is still a project row.
   - An earlier pass used the 2011 Manual Version BOM. It was taken out because it is neither version.
@@ -259,6 +268,37 @@ machines that share stock or parts share rows.
   - The main cylinder: bore 5", stroke 16", rod OD 2.5", from its named variables.
   - The model has no bolts, hoses or fittings; those stay unstated for this version.
   - 34 plates in 1/2" and 1/8": the same two stock rows v17.08 uses (1/2" is also LifeTrac's).
+- **D3D Pro v20.07 and v23.12, and the Universal Axis (mpm-9):**
+  - Standard bought parts are matched by **designation** (type and size): an M3 x 25 socket head cap screw, a
+    6 x 12 x 4 mm flanged bearing, a GT2 20-tooth pulley with 5 mm bore, an M6 x 10 set screw. One part row then
+    serves v20.07, v23.12 and the axis. Finish and material words ("zinc plated", "SS", "Stainless") stay in the
+    label and the "also:" notes; they are not part of the identity. A line no pattern matches keeps its printed
+    text as its spec (v20.07's bare "m6x25" is not called a cap screw).
+  - Motors are matched only where the printed spec is the same: v20.07's "72 oz in" NEMA 17 and v23.12's
+    "0.5Newton-Meter" NEMA 17 stay two rows.
+  - v23.12's linear bearings are 3D printed (plastic LM8UU); v20.07's are bought. They are different parts.
+  - Skipped as not parts of the machine: tools (v20.07's TOOLS section, v23.12's hex keys and screwdrivers), the
+    cardboard box, the filament for printing the parts, stickers; v20.07's "0.5" heat shrink (no unit) and its
+    single "complete set of 3D Printed Parts" line.
+  - Lengths: v20.07's "19' total" of 8 mm rod and "15'6\"" of belt are metres bought; v23.12 prints each rod
+    length in mm (Rod540x8 x 8, Rod600x8 x 2, ...), so its rods get mech recipes.
+  - The Universal Axis, per axis: only the Mega rows the sheet ties to its axes (rods, motor, bearings, pulley,
+    flanged bearings, M3 x 25 motor screws, M6 x 10 rod set screws, motor side, idler side, carriage closure). Each
+    is the sheet total / 11, and the division must be exact; the 46 linear bearings are "11 axes and 2 more for
+    autoparallel", so 4 per axis. Carriages differ by axis (bed clamp, Y, X), so they are not per-axis parts.
+  - What a single axis does not print stays open: the rod length is "the machine's axis length" (no mm, no
+    recipe). The belt is printed as a formula, "2x + 5” per axis", which is the equation row
+    `eq-om-ua-belt-length` (2x + 127 mm). The sheet does not say what x is, and neither does the row.
+  - Four more machines are named Universal Axis users, each by its page quote: D3D Pro v23.12, D3D Universal
+    v20.07, D3D v20.04.27 ("Uses 8 mm Universal Axis") and the CNC circuit mill ("built in 2018 with the
+    Universal Axis"). The group has 9 users.
+- **Quick Attach: not decomposed (mpm-9 survey).** OSE moved to the Bobcat standard plate (*QA Plate*:
+  "Deprecated"). Its sources print no quantities: the V2 drawing (`File:SkidSteerQuick_V2.dxf`) names parts and
+  McMaster numbers (shaft collar 6436K15, thrust bearing 7421K15, 5/8"-11 rod, 1/2" plate, 4x4 tube), and its
+  SAE J2513 numbers (27.40, 31.48, 44.00 ...) are text placed beside dimension lines, with no field saying which
+  number is which dimension; the drawing itself says "Width spacing needs to be double checked". The two PDFs are
+  drawings without text. LifeTrac v25's `BOBCAT_QA_*` values are rounded (1168 mm is labelled 46" = 1168.4 mm)
+  and cite no source. So the plate stays LifeTrac 6's one cited row (1/2" plate, 1-1/8" holes).
 - **Power Cube v17.11 (mpm-8):**
   - 21 rows, per cube (the sheet states "# of Power Cube(s): 1"). Nearly all are bought parts: engine, pump,
     cooler, fittings, hoses, bolts. The frame steel is not on this sheet.
@@ -306,8 +346,9 @@ machines that share stock or parts share rows.
   18 cut parts carry their blank's mech recipe and revision. Holes stay on the drawing, and each part's notes say
   how many. The recipes are built by the ose-tools BOM step (`attach_recipes`), so the seed still imports nothing
   from mech.
-- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (the version rule is now met for the CEB press,
-  LifeTrac and the Power Cube).
+- Not yet: CAD bodies (FCStd) as part geometry; more BOMs. The version rule is met for the CEB press, LifeTrac,
+  the Power Cube and the D3D Pro. The other multi-version machines (backhoe, sawmill, trencher, ironworker, torch
+  table, filament maker) have no version named stable and no complete BOM for their newest version.
 
 ## Hydraulic modules as parameter spaces (arc mpm, mpm-4)
 
@@ -361,6 +402,9 @@ own (D-mpm-4). Everything is **metric** (mpm-4m): kW, rev/min, cm³/rev, bar, L/
     files (60.5 MB), but those cover every version in the repo, so no ratio is claimed for v2509P alone.
   - Caveat: the references hold each part's blank, not its holes. The CAD also holds assemblies and 1.17 MB of DXF
     drawings.
+  - D3D Pro v20.07 (mpm-9): 44 rows, 59 KB against 62 KB flat; v23.12: 83 rows, 87 KB against 90 KB flat.
+- **Module groups:** the Universal Axis (mpm-9) is stored once as one axis (10 rows, 11 KB) plus its 9 use rows:
+  15 KB, against 101 KB copied into its 9 users (**6.5×**, and more in practice, since a printer has 5 to 11 axes).
 - **Module groups:** the Power Cube is stored once (its PC VII decomposition plus 25 use rows, 76 KB). Copying it
   into each of its 24 achieved / design / target users would take 1.54 MB: **20×**. A user's own variant adds
   knob values (`MachineModuleParameter`), not a copy.
