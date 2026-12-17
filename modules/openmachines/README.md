@@ -231,7 +231,11 @@ machines that share stock or parts share rows.
     CAD already sits). Source: OpenSourceEcology/CEB-Press `v2509P/`, commit 329a1f9a0a (2025-11), parametric
     OpenSCAD.
 
-  Together: 232 lines become 228 parts and 29 stock sections. The tool is `~/mech-app/ose-tools/bom_parts.py`.
+  - **since mpm-7:** LifeTrac 6, LifeTrac's stable version ("In active use."), on `ose:lifetrac-6`. Its page says
+    "FOR BOM SEE LifeTrac 6 Parts Order". That page's Order sheet is deleted (HTTP 410). The sheet it links
+    "Using BOM Template" is the structural steel order (items 1-11), CSV fetched 2026-12-17, sha1 bd04b091d1.
+
+  Together: 243 lines become 239 parts and 30 stock sections. The 1/2" plate row is used by four machines. The tool is `~/mech-app/ose-tools/bom_parts.py`.
 - **Which versions get a BOM (Dustin 2026-12-16):** only a machine's most recent and its most stable version
   (both if they differ), not every version. Every version is still a project row.
   - An earlier pass used the 2011 Manual Version BOM. It was taken out because it is neither version.
@@ -251,6 +255,15 @@ machines that share stock or parts share rows.
   - The main cylinder: bore 5", stroke 16", rod OD 2.5", from its named variables.
   - The model has no bolts, hoses or fittings; those stay unstated for this version.
   - 34 plates in 1/2" and 1/8": the same two stock rows v17.08 uses (1/2" is also LifeTrac's).
+- **LifeTrac 6 (mpm-7), a steel order:**
+  - Its quantities are for one order (48 bonding plates, 20 ten-foot 4x4 tubes); how many tractors one order
+    builds is not printed. Each use says so (`quantity_basis` "order (machines per order not printed)").
+  - Only the stock bonding plate's outline is printed (1/2"x8"x16"). The pivot plate is "nominal" and modified;
+    the quick-attach and wheel plates are references to their DXF files (named on the page). No sizes are
+    inferred.
+  - The 10 ft 1/4"x4"x4" tube gets a mech recipe. Its stated hole pattern (1-1/8" every 4", first at 2") is in
+    the cut, not the recipe.
+  - Shared: the 1/2" plate row with LifeTrac v25 and both CEB versions.
 - **CEB press v17.08 (mpm-6): what a row leaves open stays open:**
   - The tool checks each row holds the named part and that every inch value used is printed in that row.
   - Rows are quoted without the CONTACT INFO column (vendor e-mail addresses).
@@ -281,8 +294,8 @@ machines that share stock or parts share rows.
   18 cut parts carry their blank's mech recipe and revision. Holes stay on the drawing, and each part's notes say
   how many. The recipes are built by the ose-tools BOM step (`attach_recipes`), so the seed still imports nothing
   from mech.
-- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (by the version rule: LifeTrac 6 as LifeTrac's
-  stable version; the newest Power Cube with a BOM).
+- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (by the version rule: the newest Power Cube with a
+  BOM).
 
 ## Hydraulic modules as parameter spaces (arc mpm, mpm-4)
 

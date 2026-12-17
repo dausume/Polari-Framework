@@ -104,6 +104,12 @@
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
+   "name": "stock:rectangular-tube:405307e6e7",
+   "family": "rectangular-tube",
+   "section_json": "{\"height_mm\": 101.6, \"wall_mm\": 6.35, \"width_mm\": 101.6}",
+   "notes": "printed in inches only; mm = in x 25.4"
+  },
+  {
    "name": "stock:rectangular-tube:7f71488e59",
    "family": "rectangular-tube",
    "section_json": "{\"height_mm\": 152.4, \"wall_mm\": 6.35, \"width_mm\": 50.8}",
@@ -184,6 +190,20 @@
    "material": "",
    "cut_json": "{\"spec\": \"9-6135-50-H 1/2\\\" NPT 30 GPM 1500-3000 PSI RELIEF VALVE RV-H4\", \"vendor\": \"SurplusCenter.com\"}",
    "label": "1/2\" NPT 30 GPM 1500-3000 PSI RELIEF VALVE RV-H4",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:010758f23d",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule8.dxf\"}",
+   "label": "quick attach wheel plate 8",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -388,6 +408,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:13b1dcdf6a",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Direct5.dxf\"}",
+   "label": "quick attach wheel plate 5",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "modified from 6 in 60",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:14c84687aa",
    "kind": "cut-stock",
    "stock_ref": "stock:round-tube:6bbc225fb3",
@@ -520,6 +554,20 @@
    "material": "",
    "cut_json": "{\"spec\": \"Quart Rustoleum Black Paint\", \"vendor\": \"Hardware Store\"}",
    "label": "Quart Rustoleum Black Paint",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:20b79623a2",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule4.dxf\"}",
+   "label": "quick attach wheel plate 4",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -1326,6 +1374,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:5971ed6c2c",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule2.dxf\"}",
+   "label": "quick attach wheel plate 2",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:598083a58b",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:b58ade0e42",
@@ -1388,6 +1450,34 @@
    "material": "",
    "cut_json": "{\"spec\": \"Teensy (SparkFun)\"}",
    "label": "Teensy (SparkFun)",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:5e4955d726",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule7.dxf\"}",
+   "label": "quick attach wheel plate 7",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:60a9aa8e1b",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "mild steel",
+   "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes\", \"nominal_bbox_mm\": [203.2, 406.4], \"outline\": \"modified pivot plate (\\\"rounded part was shortened\\\"); outline in the DXF\", \"outline_ref\": \"File:CloverdaleLifeTrac6.zip (\\\"the parts file (DXF drawings) for ordering items 1-11\\\")\"}",
+   "label": "Stock Pivot Plate (modified)",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -1573,6 +1663,20 @@
    "geometry_id": "4123def0",
    "mass_each_kg": 82.84,
    "drawing_ref": "pdf/P1_side-panel-outer-left.pdf",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:735f77a6bd",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "mild steel",
+   "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes (count and positions in the DXF)\", \"outline_bbox_mm\": [203.2, 406.4], \"outline_ref\": \"File:CloverdaleLifeTrac6.zip (\\\"the parts file (DXF drawings) for ordering items 1-11\\\")\"}",
+   "label": "Stock Bonding Plates",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -2320,6 +2424,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:ae2e9ecec6",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Lt6wheelmodule11.dxf\"}",
+   "label": "quick attach wheel plate 11",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:ae7ec98d10",
    "kind": "cut-stock",
    "stock_ref": "stock:angle-section:dc48a9c497",
@@ -2455,6 +2573,20 @@
    "geometry_id": "91df2721",
    "mass_each_kg": 0.03,
    "drawing_ref": "pdf/F6_hex-bolt-3-8-16.pdf",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:bafd956c9b",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule10.dxf\"}",
+   "label": "quick attach wheel plate 10",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -2852,6 +2984,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:d99f7b6ddd",
+   "kind": "cut-stock",
+   "stock_ref": "stock:rectangular-tube:405307e6e7",
+   "material": "",
+   "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes every 4\\\" on center, first hole 2\\\" from the end; all four sides the same\", \"length_mm\": 3048.0}",
+   "label": "4x4 square tube, 10 ft",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "holes are not in the recipe (stated pattern: 30 per side on 4\" centers per the change log)",
+   "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":101.6,\"length_mm\":3048.0,\"wall_mm\":6.35,\"width_mm\":101.6},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "597287e52d1c30de20d3a11742468091337cbdd2f9890c322546d5e4e0853583"
+  },
+  {
    "name": "part:da4ad8cadb",
    "kind": "purchased",
    "stock_ref": "",
@@ -3152,6 +3298,20 @@
    "material": "",
    "cut_json": "{\"spec\": \"1-2849 49\\\" THROTTLE CONTROL CABLE W/ T-LEVER\", \"vendor\": \"SurplusCenter.com\"}",
    "label": "49\" THROTTLE CONTROL CABLE W/ T-LEVER",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:f3349c57c9",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes\", \"outline\": \"Bobcat quick attach geometry plate\", \"outline_ref\": \"File:CloverdaleLifeTrac6.zip (\\\"the parts file (DXF drawings) for ordering items 1-11\\\")\"}",
+   "label": "Bobcat quick attach geometry plate",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -5690,6 +5850,116 @@
    "quantity_basis": "model",
    "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/vars.scad",
    "quote": "vars.scad: cylMainBore = 5; cylMainStroke = 16; cylMainD = 2.5; //Rod OD; ~ASSEMBLY.scad places cylMain once"
+  },
+  {
+   "name": "ose:lifetrac-6:order01",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:735f77a6bd",
+   "quantity": 48.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 2: 1,48,Stock Bonding Plates - 1/2\"x8\"x16\" mild steel plate, 1-1/8\" holes,http://opensourceecology.org/wiki/File:Lt6stockplate.dxf,http://opensourceecology.org/wiki/Stock_Bonding_Plate,Cloverdale Manufacturing,,,?,17.8,855,,,,,Bolt holes are 1-1/8\" - intended for 1\" bolts"
+  },
+  {
+   "name": "ose:lifetrac-6:order02",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:60a9aa8e1b",
+   "quantity": 25.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 3: 2,25,nominal 1/2\"x8\"x16\" mild steel plate - (Modified) Stock Pivot Plate, 1-1/8\" holes,http://opensourceecology.org/wiki/File:Lt6stockpivot.dxf,http://opensourceecology.org/wiki/Stock_Pivot_Plate,Cloverdale Manufacturing,,,?,,About 385 lb.,,,,,Bolt holes are 1-1/8\" - intended for 1\" bolts"
+  },
+  {
+   "name": "ose:lifetrac-6:order03",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:d99f7b6ddd",
+   "quantity": 20.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 4: 3,20,1/4\"x4\"x4\" square tubing - 10' long, 1-1/8\" holes,http://opensourceecology.org/wiki/File:10footstocktube.dxf,http://opensourceecology.org/wiki/Quarter_Inch_Stock_Tubing,Cloverdale Manufacturing,,,?,127,2540,10,200,,,Note bolt holes are 1-1/8\" - intended for 1\" bolts, every 4\" on center, first hole at 2\" from the end on center."
+  },
+  {
+   "name": "ose:lifetrac-6:order04",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:f3349c57c9",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 5: 4,4,Bobcat quick attach geometry plate -1/2\" steel, 1-1/8\" holes,http://opensourceecology.org/wiki/File:Bobcatstandard.dxf,http://opensourceecology.org/wiki/Bobcat_Standard_Quick_Attach_for_LifeTrac,Cloverdale Manufacturing,,,?,,,,,,,same as 6 in 60"
+  },
+  {
+   "name": "ose:lifetrac-6:order05",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:5971ed6c2c",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 6: 5,8,quick attach wheel - plate 2 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule2.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order06",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:20b79623a2",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 7: 6,8,quick attach wheel - plate 4 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule4.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order07",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:13b1dcdf6a",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 8: 7,8,quick attach wheel - plate 5 mod - 1/2\" steel,http://opensourceecology.org/wiki/File:Direct5.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,modified from 6 in 60"
+  },
+  {
+   "name": "ose:lifetrac-6:order08",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:5e4955d726",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 9: 8,8,quick attach wheel - plate 7 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule7.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order09",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:010758f23d",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 10: 9,8,quick attach wheel - plate 8 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule8.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order10",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:bafd956c9b",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 11: 10,8,quick attach wheel - plate 10 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule10.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order11",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:ae2e9ecec6",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 12: 11,8,quick attach wheel - plate 11 - 1/2\" steel,http://opensourceecology.org/wiki/File:Lt6wheelmodule11.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
   }
  ]
 }
