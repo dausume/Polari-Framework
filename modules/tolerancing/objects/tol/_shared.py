@@ -20,7 +20,7 @@ FIT_INTENTS = ('', 'clearance', 'transition', 'interference')
 STACK_METHODS = ('worst-case', 'rss')
 CAPABILITY_BASES = ('knob', 'measured', 'cited')
 THREAD_KINDS = ('internal', 'external')
-GENERAL_SCOPES = ('family', 'variant')
+GENERAL_SCOPES = ('family', 'variant', 'machine-project')
 
 #: IS 8000-1:1985 Table 1 (p.4): characteristic -> (group, features, unicode symbol, subclause).
 #: features: 'single' = never a datum; 'single-or-related' = a datum is optional; 'related' = a datum is required.

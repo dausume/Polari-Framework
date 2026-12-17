@@ -17,7 +17,7 @@ class TolGeneralTolerance(treeObject):
     def __init__(self, name: str = '', display_name: str = '', scope: str = 'family', scope_ref: str = '', iso2768: str = '', capability_ref: str = '', source_ref: str = '', basis: str = 'declared', is_prior: bool = True, provenance_id: str = '', notes: str = '', manager=None):
         self.name = name
         self.display_name = display_name
-        self.scope = scope  #: GENERAL_SCOPES: family | variant (a mech MechPartFamily / MechPartVariant name)
+        self.scope = scope  #: GENERAL_SCOPES: family | variant (a mech MechPartFamily / MechPartVariant name) | machine-project (an openmachines OpenDesignProject name; its own rows carry the +/- and name this row)
         self.scope_ref = scope_ref
         self.iso2768 = iso2768  #: 'm', 'mK', 'mK-E', ... or '' when a capability_ref is given
         self.capability_ref = capability_ref  #: 'process:fdm-print' (TolProcessCapability / ManufacturingLimit)

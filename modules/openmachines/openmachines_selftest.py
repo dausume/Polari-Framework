@@ -820,9 +820,29 @@ if _TB:
     _tm = type('M', (), {})()
     _tm.objectTables = {k: {r['name']: r for r in rs} for k, rs in (
         ('TolSizeTolerance', _tz), ('TolFit', _tf), ('TolStack', _ts), ('TolThreadTolerance', []))}
-    check('30. no tolerance is stated, so tolerancing answers unknown for every fit and stack - never passes',
-          all(_TC.tol_fit_check(_tm, fit=r['name'])['verdict'] == 'unknown' for r in _tf)
-          and all(_TC.tol_stack_check(_tm, stack=r['name'])['verdict'] == 'unknown' for r in _ts))
+    _fc = {r['name'].split(':', 1)[1]: _TC.tol_fit_check(_tm, fit=r['name']) for r in _tf}
+    _sc = {r['name'].split(':', 1)[1]: _TC.tol_stack_check(_tm, stack=r['name']) for r in _ts}
+    check('30. mpm-13: one declared general tolerance, ISO 2768-c, on a scope tolerancing knows, citing the decision',
+          FT.GENERAL['iso2768'] == 'c' and FT.GENERAL['scope'] in _TB.GENERAL_SCOPES and FT.GENERAL['basis'] == 'declared'
+          and 'Dustin' in FT.GENERAL['source_ref'] and any(p['name'] == FT.GENERAL['scope_ref'] for p in P)
+          and set(FT.GENERAL) <= set(inspect.signature(_TB.TolGeneralTolerance.__init__).parameters))
+    _kind = {p['geometry_id'].split('#')[1]: p['kind'] for p in MPT if p['geometry_id'].startswith('odf:d8f088d2')}
+    check('30. every +/- names the row that declares it, and bought parts get none', all(
+        (_kind[r['source_ref'].split('#')[1]] != 'purchased') == bool(r.get('upper_dev_um'))
+        == (FT.GENERAL['name'] in r['notes']) for r in _tz) and all(
+        ('plus_mm' in l) == (l.get('tolerance_source') == FT.GENERAL['name'])
+        for r in _ts for l in json.loads(r['links_json'])))
+    check('30. by hand: wedge pin 31.75 +/- 0.8 on 28.575 +/- 0.5 leaves 1.875 .. 4.475 mm; the lever (22.225 on 22.225) '
+          'can clash by 1 mm', [(_fc[k]['min_clearance_mm'], _fc[k]['max_clearance_mm']) for k in
+                                ('wedge-pin-in-housing', 'lever-on-plate-boss')] == [(1.875, 4.475), (-1.0, 1.0)])
+    check('30. no intended fit is stated, so no fit passes; with a bought part there is not even a range', all(
+        v['verdict'] == 'unknown' for v in _fc.values()) and sorted(k for k, v in _fc.items() if 'min_clearance_mm' not in v)
+        == ['shoulder-bolt-in-boss', 'spring-bolt-in-pivot-1', 'spring-pin-in-wedge-pin'])
+    check('30. the height still goes together at worst (2.17 mm left); the pin side is unknown: module spacing has no '
+          'tolerance', _sc['male-in-female:height']['verdict'] == 'passes'
+          and _sc['male-in-female:height']['closing_min_mm'] == 2.1666
+          and _sc['male-in-female:pin-to-slot-side']['verdict'] == 'unknown'
+          and 'module spacing' in _sc['male-in-female:pin-to-slot-side']['why'])
 
     def _what_if(cls):
         # every full drawn dimension at the class's +/- ; the half links take half of it
@@ -830,9 +850,9 @@ if _TB:
         return (round(6.1666 - t(409.3916) - t(403.225), 4),
                 round(6.0325 - (t(55.626) + t(28.575) + t(548.386) + t(533.4)) / 2, 4))
     _wi = {c: _what_if(c) for c in 'fmcv'}
-    check('30. what-if, not a declaration: both worst cases stay open at ISO 2768 f, m and c; at v the height closes up',
+    check('30. what-if, every dimension included: both worst cases stay open at ISO 2768 f, m and c; at v the height closes up',
           all(min(_wi[c]) > 0 for c in 'fmc') and _wi['v'][0] < 0 < _wi['v'][1], _wi)
-    print('quick attach worst-case play (height, pin side) mm if ISO 2768 were declared: %s' % _wi)
+    print('quick attach worst-case play (height, pin side) mm by ISO 2768 class: %s' % _wi)
 
 # 31. mpm-12: CAD bodies linked to parts, only where the source CAD proves it
 _gp = [p for p in MPT if p['geometry_id'].startswith('odf:')]
