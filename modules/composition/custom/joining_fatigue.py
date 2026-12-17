@@ -93,7 +93,7 @@ def damage(classes, cls, blocks):
         if kind == 'under' and n > 0:
             bound = True
             why.append('%g MPa is above the first column (%g cycles)' % (abs(big), N))
-        row.update(life=kind, cycles_allowed=N, damage=d)
+        row.update(life=kind, cycles_allowed=N, damage=d, past_table=bool(N and N > cls['cycles'][-1]))
     return dict(damage=total, cycles=count, bound=bound, why='; '.join(dict.fromkeys(why)), rows=out,
                 gap=any(r['damage'] is None for r in out))
 
@@ -153,7 +153,9 @@ def judge_detail(classes, key, duty, required, form, process):
     out['duty_rows'] = d['rows']
     if d['damage'] > 0:
         out.update(life_repeats=float('%.6g' % (1 / d['damage'])), life_cycles=float('%.6g' % (d['cycles'] / d['damage'])),
-                   life_is='less than' if d['bound'] or d['gap'] else 'about')
+                   life_is='less than' if d['bound'] or d['gap'] else
+                   'about, by the formula past the last column' if any(r.get('past_table') for r in d['rows'])
+                   else 'about')
     elif not d['gap']:
         out['life_is'] = 'not limited by fatigue in this table'
     need, no_need = repeats_needed(required, d['cycles'])

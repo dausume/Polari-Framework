@@ -110,6 +110,9 @@ def main():
     n = 10 ** (8 + math.log10(33.4 / 33.0) / math.log10(54.7 / 33.4))
     check('3. past 100 million cycles: the printed formula', near(F.life(C['F'], 'tension', 0, 33.0)[1], n) and n > 1e8)
     d = F.damage(CL, C['F'], [dict(n=1e9, max_mpa=32.8, min_mpa=0), dict(n=2e6, max_mpa=77.2, min_mpa=0)])
+    check('3. a life that rests on that formula says so; one inside the table does not', [run(joint(
+        ['is1024:f2'], [(1e6, s, 0)], need=1))[1]['is1024:f2']['life_is'] for s in (33.0, 54.7)]
+        == ['about, by the formula past the last column', 'about'])
     check('3. 5.3.2 a: stresses at or below the class G floor (32.8 MPa) use nothing up, however often', near(d['damage'], 1))
     check('3. a zero or an all-ignored duty is not limited by fatigue, and says so', run(joint(
         ['is1024:f2'], [(1e9, 20, 0)], need=5))[1]['is1024:f2']['life_is'] == 'not limited by fatigue in this table')
