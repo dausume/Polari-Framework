@@ -7,5 +7,5 @@ it are possible, by whose rules, and what a check found. Suite plan: JOINING_AND
 @consumers composition.composition_seed, composition.custom.joining, polariServer
 """
 from composition.objects.joining import (  # noqa: F401
-    JoinCriterion, JoinEvaluation, JoinProcess, JoinRequirement, JoinSource, JoinToolRequirement,
+    JoinCriterion, JoinDetailClass, JoinEvaluation, JoinProcess, JoinRequirement, JoinSource, JoinToolRequirement,
 )

@@ -4,7 +4,7 @@
   "package": "composition",
   "title": "Composition",
   "description": "Part composition (PART_ARCHETYPES_PLAN.md): components/interfaces with DERIVED levels by separability, promotion as a recorded operation, EBOM/MBOM split, archetypes + design matrices, and the generic role engine (extracted from motors). Material/equation refs are DATA references, never imports. Joining (arc join): which ways of holding an interface are possible, judged side by side by cited standards, with failing designs kept as completed runs.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "official",
   "wave": 2,
   "repo": "https://github.com/dausume/polari-module-composition.git",
@@ -46,6 +46,7 @@
       "objects/interface/InterfaceDefinition",
       "objects/interface/_shared",
       "objects/joining/JoinCriterion",
+      "objects/joining/JoinDetailClass",
       "objects/joining/JoinEvaluation",
       "objects/joining/JoinProcess",
       "objects/joining/JoinRequirement",
@@ -74,16 +75,20 @@
     ],
     "seed": [
       "composition_seed",
+      "joining_fatigue_seed",
       "joining_seed"
     ],
     "selftests": [
       "composition_selftest",
+      "joining_fatigue_selftest",
       "joining_selftest"
     ],
     "custom": [
       "custom/data_refs",
       "custom/fill_models",
+      "custom/is1024_data",
       "custom/joining",
+      "custom/joining_fatigue",
       "custom/part_roles",
       "custom/realization",
       "custom/seed_upsert"
@@ -98,6 +103,7 @@
     "FunctionalPartDefinition",
     "InterfaceDefinition",
     "JoinCriterion",
+    "JoinDetailClass",
     "JoinEvaluation",
     "JoinProcess",
     "JoinRequirement",
@@ -150,6 +156,7 @@
       "composition.joining_basis",
       [
         "JoinCriterion",
+        "JoinDetailClass",
         "JoinEvaluation",
         "JoinProcess",
         "JoinRequirement",

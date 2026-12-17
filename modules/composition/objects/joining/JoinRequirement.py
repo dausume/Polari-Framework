@@ -24,6 +24,7 @@ class JoinRequirement(treeObject):
                  governing_source_refs_json: str = '[]',
                  required_life_json: str = '{}',
                  duty_json: str = '{}',
+                 weld_details_json: str = '[]',
                  consequence: str = '',
                  source: str = '',
                  is_prior: bool = True, provenance_id: str = '', notes: str = '', manager=None):
@@ -38,8 +39,9 @@ class JoinRequirement(treeObject):
         self.material_facts_json = material_facts_json  #: {'carbon_equivalent': {'value': 0.4, 'source': '...'}}
         self.process_refs_json = process_refs_json  #: processes to try; [] = all
         self.governing_source_refs_json = governing_source_refs_json  #: the standards this machine is held to; the others are still judged and shown
-        self.required_life_json = required_life_json  #: this machine's own life: {'cycles', 'basis'}
-        self.duty_json = duty_json  #: stress or load against cycles (join-3)
+        self.required_life_json = required_life_json  #: this machine's own life: {'repeats': times the duty is done} or {'cycles': total}, 'basis'
+        self.duty_json = duty_json  #: one pass of the duty: {'blocks': [{'n', 'max_mpa', 'min_mpa'}] (nominal stress beside the weld, tension +), 'throat_blocks': [...] (on the weld throat), 'direction': LOAD_DIRECTIONS, 'source'}
+        self.weld_details_json = weld_details_json  #: the fatigue details this joint IS, e.g. ['is1024:f3']; [] = not decided
         self.consequence = consequence  #: IS 15728 Annex D category A | B | C; '' = not stated
         self.source = source
         self.is_prior = is_prior

@@ -1,7 +1,7 @@
 """
 @module composition.custom.joining
 
-join-1 / join-2: judge one joint by every criterion that applies, for every process asked. Three rules (Dustin,
+join-1 to join-3: judge one joint by every criterion that applies, for every process asked. Three rules (Dustin,
 2026-12-17, D-join-2):
 
 1. the RUN and the DESIGN are separate facts. A design that fails is a completed run, kept with its numbers;
@@ -13,18 +13,20 @@ join-1 / join-2: judge one joint by every criterion that applies, for every proc
 A missing value is `unknown`, never a pass and never 0. Other modules' rows (TolStack) are read by name, not imported
 at load time.
 
-@consumers the analyses join-evaluate and join-catalogue (composition.joining_seed)
+@consumers the analyses join-evaluate, join-catalogue and join-life-options (composition.joining_seed)
 """
 import hashlib
 import json
 
+from composition.custom import joining_fatigue as F
 from composition.custom.data_refs import named, rows
 from composition.objects.joining._shared import JOINT_FORMS, MATERIAL_GROUPS
 
-VERSION = 'join-2.0'
+VERSION = 'join-3.0'
 _WORST = ('fails', 'unknown', 'meets')
 FAILURE_OF = {'gap_mm': 'fm-weld-root-flaw', 'mismatch_mm': 'fm-weld-root-flaw', 'peaking_deg': 'fm-weld-root-flaw',
               'carbon_equivalent': 'fm-weld-hydrogen-crack'}
+_FATIGUE_OF = {'member': 'fm-weld-toe-fatigue', 'throat': 'fm-weld-throat-fatigue'}
 _FIT_UP = ('gap_mm', 'mismatch_mm', 'peaking_deg')
 
 
@@ -131,6 +133,45 @@ def judge(c, joint):
                 why='%g against a %s of %g %s' % (value, 'maximum' if sense == 'max' else 'minimum', limit, out['unit']))
 
 
+def fatigue_classes(manager):
+    return {c['name']: c for c in (F.load_class(r, _g) for r in rows(manager, 'JoinDetailClass'))}
+
+
+def detail_keys(classes, keys):
+    """the stated details plus what each one brings with it (a load carrying fillet is also checked on its throat)"""
+    out = []
+    for k in keys:
+        _c, d = F.find_detail(classes, k)
+        if d is None:
+            raise ValueError('no fatigue detail %r' % k)
+        out += [x for x in [k] + d['also'] if x not in out]
+    return out
+
+
+def judge_fatigue(c, joint, req, classes, process):
+    """the fatigue criterion -> one result per weld detail of the joint"""
+    base = dict(criterion=_g(c, 'name'), source=_g(c, 'source_ref'), clause=_g(c, 'clause'), stage=_g(c, 'stage'),
+                quantity=_g(c, 'quantity'), value=None, limit=limit_of(_load(c, 'rule_json', {}), {})[0],
+                unit=_g(c, 'unit'), margin=None, verdict='unknown', why='', failure_mode='')
+    ok, unsure = applies(c, joint)
+    if ok is False:
+        return [dict(base, verdict='not-applicable', why=unsure)]
+    mine = {n: k for n, k in classes.items() if k['source'] == _g(c, 'source_ref')}
+    stated = _load(req, 'weld_details_json', [])
+    if not stated:
+        return [dict(base, why='which weld detail this joint is has not been stated')]
+    out = []
+    for key in detail_keys(mine, stated):
+        r = dict(base, **F.judge_detail(mine, key, _load(req, 'duty_json', {}), _load(req, 'required_life_json', {}),
+                                        joint['form'], process))
+        if r['verdict'] in ('meets', 'fails') and ok is None:
+            r.update(verdict='unknown', why='; '.join((unsure, r['why'])))
+        if r['verdict'] == 'fails':
+            r['failure_mode'] = _FATIGUE_OF[r['stress_at']]
+        out.append(r)
+    return out
+
+
 def _worst(verdicts):
     vs = [v for v in verdicts if v in _WORST]
     return min(vs, key=_WORST.index) if vs else ''
@@ -187,22 +228,33 @@ def read_joint(manager, req):
             missing['carbon_equivalent'] = 'carbon_equivalent has no source'
         elif _num(ce.get('value')) is not None:
             worst['carbon_equivalent'] = _num(ce['value'])
+    duty = _load(req, 'duty_json', {})
+    throat = [abs(float(b[k])) for b in duty.get('throat_blocks') or [] for k in ('max_mpa', 'min_mpa')]
+    if throat and not duty.get('source'):
+        missing['throat_stress_mpa'] = 'the duty has no source'
+    elif throat:
+        worst['throat_stress_mpa'] = max(throat)
     return dict(form=form, materials=mats, point=point, worst=worst, missing=missing)
 
 
-def evaluate_joint(manager, req, process, criteria):
+def evaluate_joint(manager, req, process, criteria, classes=None):
     """one joint x one process -> one JoinEvaluation record"""
     pname, rname = _g(process, 'name'), _g(req, 'name')
     rec = dict(requirement_ref=rname, process_ref=pname, run_status='completed', run_note='', governing_verdict='',
                by_source_json='{}', results_json='[]', design_point_json='{}', failure_mode_refs_json='[]',
                evidence='derived', is_prior=False, provenance_id=VERSION)
     inputs = {k: _g(req, k) for k in ('joint_form', 'geometry_json', 'fit_up_json', 'material_group_a',
-                                      'material_group_b', 'material_facts_json', 'governing_source_refs_json')}
+                                      'material_group_b', 'material_facts_json', 'governing_source_refs_json',
+                                      'duty_json', 'required_life_json', 'weld_details_json')}
+    classes = fatigue_classes(manager) if classes is None else classes
     used = []
     try:
         used = [c for c in criteria if pname in _load(c, 'process_refs_json', [])]
         joint = read_joint(manager, req)
-        results = [judge(c, joint) for c in used]
+        results = []
+        for c in used:
+            results += judge_fatigue(c, joint, req, classes, pname) if _g(c, 'check_kind') == 'fatigue-damage' \
+                else [judge(c, joint)]
         live = [r for r in results if r['verdict'] != 'not-applicable']
         by = {s: _worst([r['verdict'] for r in live if r['source'] == s]) for s in sorted({r['source'] for r in live})}
         governing = _load(req, 'governing_source_refs_json', [])
@@ -220,6 +272,8 @@ def evaluate_joint(manager, req, process, criteria):
     except (TypeError, ValueError, KeyError, AttributeError) as e:
         rec.update(run_status='error', run_note='%s: %s' % (type(e).__name__, e))
     rules = [[_g(c, k) for k in ('name', 'sense', 'rule_json', 'applies_json', 'pairs_json')] for c in used]
+    if any(_g(c, 'check_kind') == 'fatigue-damage' for c in used):
+        rules.append(sorted(classes.items()))
     rec['input_version'] = hashlib.sha256(canonical([VERSION, inputs, rules]).encode()).hexdigest()[:12]
     rec['name'] = 'join-eval:%s:%s:%s' % (rname, pname, rec['input_version'])
     return rec
@@ -244,12 +298,63 @@ def join_evaluate(manager=None, requirement='', write='yes', **_):
     lost = sorted(set(want) - {_g(p, 'name') for p in procs})
     if lost:
         return dict(ok=False, error='no JoinProcess %s' % ', '.join(lost))
-    crit = rows(manager, 'JoinCriterion')
-    recs = [evaluate_joint(manager, req, p, crit) for p in sorted(procs, key=lambda p: _g(p, 'name'))]
+    crit, classes = rows(manager, 'JoinCriterion'), fatigue_classes(manager)
+    recs = [evaluate_joint(manager, req, p, crit, classes) for p in sorted(procs, key=lambda p: _g(p, 'name'))]
     kept = sum(_keep(manager, r) for r in recs) if str(write or 'yes').lower() in ('yes', 'true', '1') else 0
     return dict(ok=True, requirement=requirement, runs=[
         dict(r, by_source=json.loads(r['by_source_json']), results=json.loads(r['results_json'])) for r in recs],
-        rows_written=kept, note='fit-up and material limits only: no strength or life is judged yet')
+        rows_written=kept, note='fit-up, material limits, fillet throat stress and weld fatigue. The strength of the joined parts '
+                                   'themselves is not judged')
+
+
+def join_life_options(manager=None, requirement='', **_):
+    """analysis join-life-options: the same joint and duty, made every way the standard has a class for"""
+    req = named(manager, 'JoinRequirement', requirement)
+    if req is None:
+        return dict(ok=False, error='no JoinRequirement %r' % requirement)
+    classes = fatigue_classes(manager)
+    crit = [c for c in rows(manager, 'JoinCriterion') if _g(c, 'check_kind') == 'fatigue-damage']
+    want = _load(req, 'process_refs_json', [])
+    try:
+        joint, duty, life = read_joint(manager, req), _load(req, 'duty_json', {}), _load(req, 'required_life_json', {})
+        stated, options, silent = _load(req, 'weld_details_json', []), {}, {}
+        for p in rows(manager, 'JoinProcess'):
+            pname = _g(p, 'name')
+            if want and pname not in want:
+                continue
+            mine = [c for c in crit if pname in _load(c, 'process_refs_json', [])]
+            live = [(c, applies(c, joint)) for c in mine]
+            if not any(a[0] is not False for _c, a in live):
+                silent[pname] = live[0][1][1] if live else 'no fatigue table here covers this process'
+                continue
+            for c, (_ok, unsure) in live:
+                held = {n: k for n, k in classes.items() if k['source'] == _g(c, 'source_ref')}
+                for key in [d['key'] for k in held.values() for d in k['details'] if d['stress_at'] == 'member']:
+                    parts = [F.judge_detail(held, k, duty, life, joint['form'], pname) for k in detail_keys(held, [key])]
+                    if parts[0]['verdict'] == 'not-applicable':
+                        continue
+                    if key in options:
+                        options[key]['processes'].append(pname)
+                        continue
+                    # the weakest place decides; an unknown place leaves the option's life open
+                    lives = [x['life_repeats'] if x['life_repeats'] else
+                             float('inf') if x['life_is'].startswith('not limited') else None for x in parts]
+                    shortest = None if None in lives else min(lives)
+                    options[key] = dict(
+                        detail=key, detail_class=parts[0]['detail_class'], source=_g(c, 'source_ref'), processes=[pname],
+                        stated=key in stated, needs=parts[0]['needs'],
+                        life_repeats=None if shortest in (None, float('inf')) else shortest,
+                        life_is=('unknown' if shortest is None else parts[lives.index(shortest)]['life_is']),
+                        verdict=_worst([x['verdict'] for x in parts]), checks=parts, unsure=unsure)
+    except (TypeError, ValueError, KeyError, AttributeError) as e:
+        return dict(ok=False, error='%s: %s' % (type(e).__name__, e))
+
+    def order(o):
+        n = {'unknown': -1.0}.get(o['life_is'], o['life_repeats'] if o['life_repeats'] is not None else float('inf'))
+        return -n, o['detail']
+    return dict(ok=True, requirement=requirement, options=sorted(options.values(), key=order), no_life_data=silent,
+                note='fatigue life only, in repeats of the stated duty; longest first. "needs" must really be done and '
+                     'checked for the class to hold. Not a verdict on fit-up, strength or corrosion')
 
 
 def join_catalogue(manager=None, process='', **_):
