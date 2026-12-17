@@ -99,7 +99,7 @@ def envelope(design, ambient_c=40.0, speeds=SPEEDS_RPM, advances=ADVANCE_DEG, of
     i_chop_max = i_edge / 1.06            # the chop band (+5 %) must stay inside the solved map
     edges = card['checks']['validity_edges']
     eddy_edge = next((e['edge_rps'] for e in edges if e['regime'].startswith('eddy')), None)
-    caps = W.capacities(card, g, design.get('potting', 'air'))
+    caps = W.capacities(card, g, S.stack_of(design)[0])
     rows = []
     for rpm in speeds:
         trunc = eddy_edge is not None and rpm / 60.0 > eddy_edge
@@ -130,7 +130,7 @@ def envelope(design, ambient_c=40.0, speeds=SPEEDS_RPM, advances=ADVANCE_DEG, of
             amb = float(ambient_c)
             t_max = float(card['t_winding_max_c'])
             lim = t_max - amb
-            pot = design.get('potting', 'air')
+            pot, frm_ = S.stack_of(design)
 
             def duty_rate(s, d, i_start):
                 """chop level whose CYCLE-AVERAGED copper + steel loss (steel loss from the waveform at that level
@@ -138,8 +138,7 @@ def envelope(design, ambient_c=40.0, speeds=SPEEDS_RPM, advances=ADVANCE_DEG, of
                 def at(i_d):
                     rd, sl, _hs = S._thermal_pass(fm, card, g, P, design, corner, fx, rpm, s['theta_on_deg'],
                                                   s['theta_off_deg'], i_d)
-                    hs = S.hot_spot(card, g, P, amb, d * rd['p_cu_w'], d * sl['known_total_w'], pot,
-                                    design.get('former'))
+                    hs = S.hot_spot(card, g, P, amb, d * rd['p_cu_w'], d * sl['known_total_w'], pot, frm_)
                     return lim / max(hs['hot_spot_c'] - amb, 1e-9), (rd, i_d, sl, hs, i_d >= i_chop_max * 0.999)
                 return _solve_current(at, i_start, i_chop_max)
 

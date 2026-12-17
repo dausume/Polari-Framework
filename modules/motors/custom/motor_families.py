@@ -153,7 +153,7 @@ def limit_of(material, role):
     return None if ent is None else ent.get(role)
 
 
-def check(family_name, stack, t_winding_max_c, manager=None):
+def check(family_name, stack, t_winding_max_c, manager=None, structural_potting=False):
     """gate a coil stack {former, potting} against a family (or, with no family, against the bare winding limit
     for the pilot's PLA rule). -> dict(family, gates=[{gate, ok, why}], notes=[limit notes for the result])"""
     fam = family(family_name, manager)
@@ -167,7 +167,9 @@ def check(family_name, stack, t_winding_max_c, manager=None):
         mat = stack.get(role)
         if fam is None and role == 'potting':
             continue                               # the pilot (no family) never gated its pottings: unchanged
-        lim = limit_of(mat, role)
+        # spool-embedded insulation: the fill between turns is the spool itself, judged as a structure
+        embedded = structural_potting and role == 'potting'
+        lim = limit_of(mat, 'former' if embedded else role)
         ent = SERVICE_LIMITS.get(mat) or {}
         if mat in cons.get('forbidden_materials', ()):
             gates.append(dict(gate='family ' + role, ok=False, why='%s is not allowed in %s' % (mat, fam['name'])))
@@ -178,7 +180,7 @@ def check(family_name, stack, t_winding_max_c, manager=None):
             gates.append(dict(gate='family ' + role, ok=False,
                               why='%s is limited to %g C as a %s, below the %g C winding limit (%s)' % (
                                   mat, lim, role, t_lim, ent.get('source', ''))))
-        elif fam and cons.get(key) and mat not in cons[key]:
+        elif fam and cons.get(key) and mat not in cons[key] and not embedded:
             gates.append(dict(gate='family ' + role, ok=False,
                               why='%s is not in the %s list of %s' % (mat, role, fam['name'])))
         else:

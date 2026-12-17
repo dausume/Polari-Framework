@@ -44,6 +44,12 @@ def _std_child(name, display, description, parent, cls_tag, symbols=()):
 
 
 SEED_FAMILY_MATERIALS = [
+    # ---- enamels (Dustin 2026-12-17): coatings fused or baked onto a surface; wire enamels are the flexible
+    #      electrical ones, one child per chemistry / thermal class (rows in mech.custom.material_enamels) ----
+    _fam('enamel-family', 'Enamels', 'polymer', 'Coatings baked or fused onto a surface as a continuous film.'),
+    _fam('wire-enamel-family', 'Wire enamels (magnet-wire film insulation)', 'polymer',
+         'Flexible insulating films on winding wire, rated by thermal class (the temperature of a 20 000 h life). '
+         'Rigid insulators baked into a spool are not wire enamels.'),
     # ---- metals ----
     _fam('aluminium-metal', 'Aluminium-dominant metals', 'metal', 'Metals whose largest mass fraction is aluminium.',
          symbols=['Al']),
@@ -101,6 +107,24 @@ SOLE = {'sole_precursor': True}
 TEMPER = 'D-mfr-3'
 
 SEED_MATERIAL_LINEAGE = [
+    # ---- enamels (Dustin 2026-12-17) ----
+    _lin('enamel-family', '', 'polymer', {'coating': 'enamel'}, source='Dustin 2026-12-17', decision='enamel section'),
+    _lin('wire-enamel-family', 'enamel-family', 'polymer', {'use': 'magnet-wire film insulation'},
+         source='Dustin 2026-12-17', decision='enamel section'),
+    _lin('wire-enamel-oleoresinous', 'wire-enamel-family', 'polymer', {'thermal_class_c': 105, 'chemistry': 'oleoresinous'},
+         source='Dustin 2026-12-17', decision='enamel section'),
+    _lin('wire-enamel-polyvinyl-formal', 'wire-enamel-family', 'polymer', {'thermal_class_c': 105, 'chemistry': 'polyvinyl formal'},
+         source='Dustin 2026-12-17', decision='enamel section'),
+    _lin('wire-enamel-polyurethane-155', 'wire-enamel-family', 'polymer', {'thermal_class_c': 155, 'chemistry': 'polyurethane'},
+         source='Dustin 2026-12-17', decision='enamel section'),
+    _lin('wire-enamel-polyurethane-180', 'wire-enamel-family', 'polymer', {'thermal_class_c': 180, 'chemistry': 'polyurethane'},
+         source='Dustin 2026-12-17', decision='enamel section'),
+    _lin('wire-enamel-polyester-imide-180', 'wire-enamel-family', 'polymer', {'thermal_class_c': 180, 'chemistry': 'polyester-imide'},
+         source='Dustin 2026-12-17', decision='enamel section'),
+    _lin('wire-enamel-polyester-amide-imide-200', 'wire-enamel-family', 'polymer', {'thermal_class_c': 200, 'chemistry': 'polyester + amide-imide'},
+         source='Dustin 2026-12-17', decision='enamel section'),
+    _lin('wire-enamel-polyimide-240', 'wire-enamel-family', 'polymer', {'thermal_class_c': 240, 'chemistry': 'polyimide'},
+         source='Dustin 2026-12-17', decision='enamel section'),
     # ---- aluminium metals ----
     _lin('aluminium-metal', '', 'metal', {'dominant': 'Al'}),
     _lin('aluminium', 'aluminium-metal', 'metal', {'designation': 'AA 1xxx (commercially pure)'}),

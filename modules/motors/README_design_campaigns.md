@@ -248,6 +248,21 @@ limit and gates the coil-stack materials (adapter `srm-7`, new design choice `fo
 - Open item: no locally makeable wire enamel is cited for either family (class 105 covers a 100 °C winding).
 - `design_campaign_cli torque-compare | torque-speed | operating-envelope` take `--family <name>`.
 
+### Winding insulation: two routes (2026-12-17)
+
+Dustin 2026-12-17: turns are kept apart in one of two physically different ways (`motors/custom/winding_insulation.py`,
+design choice `insulation`; absent = the earlier nominal bought wire).
+
+- Wire coat: a flexible enamel on the wire. The model takes only its add-on to the wire diameter (fewer turns) and
+  gates its thermal class against the winding limit. The enamels are material rows (`mech/custom/material_enamels.py`,
+  family tree `enamel-family > wire-enamel-family`), classes 105-240 °C, cited. Only the oleoresinous "plain enamel"
+  (105 °C) is makeable from plant materials; its row carries an open, UNTESTED low-toxicity recipe (no drier, or
+  iron resinate; ester gum or limed rosin) with breakdown voltage and life unknown.
+- Spool-embedded: bare wire in a spool whose matrix (geopolymer, epoxy, sodium silicate) is the insulation, the
+  former and the fill. Nothing is added to the wire; the turn spacing is bare wire + a 0.2 mm separation, an
+  adjustable value that is NOT cited or tested. The matrix is judged as a structure: at 100 °C geopolymer passes,
+  832HT epoxy (Tg 89 °C) is refused, sodium silicate is unknown (no cited conductivity or limit).
+
 ## 2. Controller / firmware / hardware registry
 
 Each of these is a separate versioned row class in `motors/objects/motor_control/`, with seeds in

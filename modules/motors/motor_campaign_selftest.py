@@ -520,6 +520,39 @@ check('hot spot uses the design\'s former wall: PLA (default) hotter than geopol
       _h_pla['hot_spot_c'] > _h_geo['hot_spot_c'] > _h_al['hot_spot_c'] and _h_pla['stack']['former'] == 'pla'
       and _h_al['stack']['former'] == 'al-6061', (_h_pla['hot_spot_c'], _h_geo['hot_spot_c'], _h_al['hot_spot_c']))
 
+print('== winding insulation: wire coat vs spool-embedded (Dustin 2026-12-17) ==')
+from motors.custom import winding_insulation as WI
+from mech.custom.material_enamels import enamel_new_materials
+_en = {m['name']: m for m in enamel_new_materials()}
+check('wire-enamel material rows: one per chemistry / thermal class, each with a cited thermalClass; only the '
+      'oleoresinous one is open-make; every wire-coat insulation points at one of them with the same class',
+      len(_en) == 7 and all(any(v['property'] == 'thermalClass' and v['source'] for v in m['sections'][0][3])
+                            for m in _en.values())
+      and [n for n, m in _en.items() if 'open-make' in m['tags']] == ['wire-enamel-oleoresinous']
+      and all(e['material_ref'] in _en and 'thermal-class-%d' % e['thermal_class_c'] in _en[e['material_ref']]['tags']
+              for e in WI.INSULATIONS.values() if e['route'] == 'wire-coat'))
+_g0, _dn = _gt(dict(potting='air', former='geopolymer-mk-fireclay'), _hot)[::2]
+_g1, _w_ol, _do = _gt(dict(potting='air', former='geopolymer-mk-fireclay', insulation='oleoresinous-105'), _hot)
+_g2, _w_e, _de = _gt(dict(insulation='embedded-geopolymer-mk-fireclay'), _hot)
+_g3, _w_ep, _ = _gt(dict(insulation='embedded-epoxy-832ht'), _hot)
+_g4i, _w_ss, _ = _gt(dict(insulation='embedded-sodium-silicate'), _hot)
+_g5, _w_mp, _dmp = _gt(dict(potting='air', insulation='embedded-epoxy-832ht'), {'family': 'mfam-mpsrs'})
+check('route 1 (wire coat): only the wire diameter changes - a thicker coat fits fewer turns in the same window; '
+      'the coat\'s thermal class is gated against the winding limit',
+      _g0 and _g1 and _do['winding']['turns'] < _dn['winding']['turns'] and _do['potting'] == 'air'
+      and _do['former'] == 'geopolymer-mk-fireclay' and '+0.0508 mm' in _do['winding']['wire']['enamel_basis'],
+      (_dn['winding']['turns'], _do['winding']['turns']))
+check('route 2 (spool-embedded): bare wire, the spool matrix is both former and fill, the turn separation is '
+      'stated as an adjustable value; the matrix is judged as a structure (832HT epoxy refused at 100 C, Tg 89 C; '
+      'sodium silicate unknown: no cited conductivity or limit)',
+      _g2 and _de['potting'] == _de['former'] == 'geopolymer-mk-fireclay' and 'BARE wire' in
+      _de['winding']['wire']['enamel_basis'] and any('adjustable value' in n for n in _de['family_notes'])
+      and not _g3 and '89 C' in _w_ep[0] and not _g4i and 'unknown' in ' '.join(_w_ss), (_w_ep, _w_ss))
+_gp, _, _dp = _gt(dict(potting='air'), {})
+check('no insulation named = the earlier nominal magnet wire: turns and stack unchanged',
+      _gp and _dp['winding']['turns'] == _d6['winding']['turns'] and _dp['insulation']['route'] == 'nominal'
+      and 'NOMINAL enamel build' in _dp['winding']['wire']['enamel_basis'])
+
 print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
 from motors.custom import solenoid_prototype_sheet as SPS
 _geo = {'coil': {'r_inner_m': 0.0048, 'r_outer_m': 0.00885, 'length_m': 0.01665},

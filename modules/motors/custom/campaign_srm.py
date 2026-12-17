@@ -17,6 +17,10 @@ Design choices (role design), everything else fixed:
                axf_thermal and a cited service limit in motor_families (srm-7). Thermal only; an electrically
                CONDUCTIVE former (aluminium) must be slit and lined, and neither the liner's thermal resistance
                nor the loss induced in the former is modelled: such a design's rating is an UPPER bound (limit note).
+  insulation   absent = nominal bought magnet wire | a winding_insulation entry (srm-7): a WIRE COAT changes only
+               the wire's outer diameter (fewer turns) and must have a thermal class at or above the winding limit;
+               a SPOOL-EMBEDDED entry is bare wire in a spool whose matrix is both former and fill (potting /
+               former choices are then set by it), with the turn separation an adjustable, uncited value.
   potting      air (wound, nothing between turns) | epoxy (832C, k 0.3) | alumina-epoxy-31 (k 0.98, pourable)
                (axf_thermal MATERIALS, cited k; thermal only - the magnetic map is shared by the three). A potted coil
                cannot be rewound or repaired: a tradeoff, recorded, not scored.
@@ -85,6 +89,15 @@ def fixed_for(fixed):
     return fx
 
 
+def stack_of(design):
+    """(potting, former) materials of the design's coil stack; a spool-embedded insulation sets both"""
+    from motors.custom import winding_insulation as WI
+    ent = WI.INSULATIONS.get(design.get('insulation') or '') or {}
+    if ent.get('route') == 'spool-embedded':
+        return ent['matrix'], ent['matrix']
+    return design.get('potting', 'air'), design.get('former')
+
+
 def awg_of(design, fixed):
     """The design's wire gauge (design choice since srm-6), else the experiment's fixed gauge."""
     return int(design.get('wire_awg', dict(FIXED, **(fixed or {}))['wire_awg']))
@@ -140,9 +153,15 @@ def gates(design, fixed):
         return out, der
     out.append(_gate('geometry', True, 'coil side %.2f x %.2f mm at the inner radius' % (g['cw'] / MM, g['ch'] / MM)))
     per = 2 * (g['bs'] * g['rm'] + g['depth'])                     # tooth perimeter at the mean radius
+    from motors.custom import winding_insulation as WI
+    ins = WI.resolve(design.get('insulation'), awg_of(design, fx))
+    out.append(_gate('insulation', ins['ok'], ins.get('why') or ins.get('od_basis') or
+                     'nominal bought magnet wire (class not stated)'))
+    if not ins['ok']:
+        return out, der
     wf = W.fit(dict(build_m=g['cw'], traverse_m=g['ch'], former_perimeter_m=per, lead_length_m=0.15),
                fx['process'], {'awg': awg_of(design, fx)}, enamel_od_mm=fx.get('enamel_od_mm'),
-               t_hot_c=fx['t_winding_max_c'])
+               t_hot_c=fx['t_winding_max_c'], od_add_mm=ins['od_add_mm'], od_basis=ins['od_basis'])
     der['winding'] = wf
     out.append(_gate('winding fit', bool(wf.get('buildable')), wf.get('refusal') or
                      '%d turns / coil, %d layers, %s' % (wf['turns'], wf['layers'], wf['wire']['enamel_basis'])))
@@ -167,22 +186,30 @@ def gates(design, fixed):
                      'SRM needs unipolar phase current with +V / 0 / -V per phase (asymmetric half-bridge, one per '
                      'phase) and a rotor angle; driver %s x %d phases' % (fx['driver_topology'], fx['driver_phases'])))
     from motors.custom import axf_thermal as TH
-    pot = design.get('potting', 'air')
+    # spool-embedded insulation: the spool's matrix IS the fill between turns and the former (winding_insulation)
+    pot = ins.get('potting') or design.get('potting', 'air')
     try:
         k_pot = TH.k_of(pot)
-        out.append(_gate('potting', True, '%s (k %.3g W/m K)' % (POTTING[pot], k_pot)))
+        out.append(_gate('potting', True, '%s (k %.3g W/m K)' % (POTTING.get(pot, pot + ' (the spool matrix)'), k_pot)))
     except TH.Unknown as exc:
         out.append(_gate('potting', False, 'potting conductivity unknown: %s' % exc))
     from motors.custom import motor_families as MF
-    frm = design.get('former', HOT_SPOT_STACK['former'])
+    frm = ins.get('former') or design.get('former', HOT_SPOT_STACK['former'])
     try:
         out.append(_gate('former', True, '%s (k %.3g W/m K)' % (frm, TH.k_of(frm))))
     except TH.Unknown as exc:
         out.append(_gate('former', False, 'former conductivity unknown: %s' % exc))
-    fam = MF.check(fx.get('family'), dict(former=frm, potting=pot), fx['t_winding_max_c'])
+    fam = MF.check(fx.get('family'), dict(former=frm, potting=pot), fx['t_winding_max_c'],
+                   structural_potting=ins['route'] == 'spool-embedded')
     out += [_gate(x['gate'], x['ok'], x['why']) for x in fam['gates']]
+    if ins['route'] == 'wire-coat':
+        ok_cls = ins['thermal_class_c'] >= fx['t_winding_max_c']
+        out.append(_gate('wire enamel class', ok_cls, '%s: thermal class %g C %s the %g C winding limit' % (
+            ins['name'], ins['thermal_class_c'], '>=' if ok_cls else 'is below', fx['t_winding_max_c'])))
+    fam['notes'] = list(fam['notes']) + list(ins.get('notes') or [])
     der.update(params=params_for(design, wf['turns'], fx), mount_adapter=face, case_od_mm=od,
                qualification=q, recipe=design['steel'], potting=pot, former=frm, family=fam['family'],
+               insulation=dict(ins),
                family_notes=fam['notes'],
                serviceability='rewindable' if pot == 'air' else 'potted: not rewindable')
     return out, der
@@ -393,8 +420,8 @@ def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     sl['known_total_w'] = p_fe
     sl['complete'] = (sl.get('status') == 'derived' and hy.get('teeth_w') is not None
                       and bd.get('eddy_w') is not None and bd.get('hysteresis_w') is not None)
-    hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe,
-                  design.get('potting', 'air'), design.get('former'))
+    pot_, frm_ = stack_of(design)
+    hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe, pot_, frm_)
     if not sl['complete']:
         hs['note'] = 'steel loss partly missing (teeth %s, back disc %s): the hot spot is a LOWER bound' % (
             hy['status'], bd['hysteresis_status'])
