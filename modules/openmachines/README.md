@@ -227,11 +227,43 @@ machines that share stock or parts share rows.
     8fd16b260e). v17.08 is OSE's stable version: "Version 17.08 is our most current model"; "In 2021, we are
     still building CEB Press v17.08".
 
-  Together: 197 lines become 193 parts and 29 stock sections. The tool is `~/mech-app/ose-tools/bom_parts.py`.
+  - **since mpm-7:** the CEB press v2509P, the most recent version, on `ose:ceb-press` (where the CEB-Press repo's
+    CAD already sits). Source: OpenSourceEcology/CEB-Press `v2509P/`, commit 329a1f9a0a (2025-11), parametric
+    OpenSCAD.
+
+  - **since mpm-7:** LifeTrac 6, LifeTrac's stable version ("In active use."), on `ose:lifetrac-6`. Its page says
+    "FOR BOM SEE LifeTrac 6 Parts Order". That page's Order sheet is deleted (HTTP 410). The sheet it links
+    "Using BOM Template" is the structural steel order (items 1-11), CSV fetched 2026-12-17, sha1 bd04b091d1.
+
+  Together: 243 lines become 239 parts and 30 stock sections. The 1/2" plate row is used by four machines. The tool is `~/mech-app/ose-tools/bom_parts.py`.
 - **Which versions get a BOM (Dustin 2026-12-16):** only a machine's most recent and its most stable version
   (both if they differ), not every version. Every version is still a project row.
   - An earlier pass used the 2011 Manual Version BOM. It was taken out because it is neither version.
-  - The most recent CEB press, v2509P (parametric OpenSCAD in OSE's CEB-Press repo), is next.
+  - The most recent CEB press, v2509P, is read from its OpenSCAD (mpm-7, below).
+- **CEB press v2509P (mpm-7), from OpenSCAD:**
+  - Each CNC part is a `difference()` whose first solid is its blank. Its size comes from evaluating `vars.scad`,
+    plain arithmetic (`~/mech-app/ose-tools/ceb2509/scadvars.py`). All 178 variables evaluate.
+  - Units are inches (repo README: "The thickness (in inches)"), mm = in × 25.4.
+  - A blank size is stated only where that first solid is a single `cube()`. f4 and a6 are unions and get no
+    outline size. Tabs and holes stay in the SCAD.
+  - Quantity: the assembly model's placements (`~ASSEMBLY.scad` → Dp / Fp / Ap) where the part is placed; else the
+    export cut lists (`xport-*.scad`); else the CNC layout (`~CNCLAYOUT.scad`). The sources disagree (the
+    model places f2 and f9 four times each, the export lists twice, the layout once), so each quote carries all
+    three counts.
+    - The hopper (h1, h2, h7, h8) is not in the assembly: its count is the CNC layout's.
+    - d10, d11 and a6 come from the export lists; f13 only from the CNC layout.
+  - The main cylinder: bore 5", stroke 16", rod OD 2.5", from its named variables.
+  - The model has no bolts, hoses or fittings; those stay unstated for this version.
+  - 34 plates in 1/2" and 1/8": the same two stock rows v17.08 uses (1/2" is also LifeTrac's).
+- **LifeTrac 6 (mpm-7), a steel order:**
+  - Its quantities are for one order (48 bonding plates, 20 ten-foot 4x4 tubes); how many tractors one order
+    builds is not printed. Each use says so (`quantity_basis` "order (machines per order not printed)").
+  - Only the stock bonding plate's outline is printed (1/2"x8"x16"). The pivot plate is "nominal" and modified;
+    the quick-attach and wheel plates are references to their DXF files (named on the page). No sizes are
+    inferred.
+  - The 10 ft 1/4"x4"x4" tube gets a mech recipe. Its stated hole pattern (1-1/8" every 4", first at 2") is in
+    the cut, not the recipe.
+  - Shared: the 1/2" plate row with LifeTrac v25 and both CEB versions.
 - **CEB press v17.08 (mpm-6): what a row leaves open stays open:**
   - The tool checks each row holds the named part and that every inch value used is printed in that row.
   - Rows are quoted without the CONTACT INFO column (vendor e-mail addresses).
@@ -262,8 +294,8 @@ machines that share stock or parts share rows.
   18 cut parts carry their blank's mech recipe and revision. Holes stay on the drawing, and each part's notes say
   how many. The recipes are built by the ose-tools BOM step (`attach_recipes`), so the seed still imports nothing
   from mech.
-- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (by the version rule: CEB press v2509P from its
-  parametric OpenSCAD, LifeTrac 6 as LifeTrac's stable version).
+- Not yet: CAD bodies (FCStd) as part geometry, or more BOMs (by the version rule: the newest Power Cube with a
+  BOM).
 
 ## Hydraulic modules as parameter spaces (arc mpm, mpm-4)
 
@@ -313,6 +345,8 @@ own (D-mpm-4). Everything is **metric** (mpm-4m): kW, rev/min, cm³/rev, bar, L/
   - Power Cube VII: 80 lines and 80 parts, 64 KB against 66 KB flat. It has no CAD in the store.
   - CEB Press v17.08 (mpm-6): 57 rows and 57 parts, 58 KB against 60 KB flat; 4 of its 11 stock sections are
     rows Power Cube VII and LifeTrac already store.
+  - CEB press v2509P (mpm-7): 35 rows, 38 KB against 47 KB flat. Its project holds the CEB-Press repo's 614 store
+    files (60.5 MB), but those cover every version in the repo, so no ratio is claimed for v2509P alone.
   - Caveat: the references hold each part's blank, not its holes. The CAD also holds assemblies and 1.17 MB of DXF
     drawings.
 - **Module groups:** the Power Cube is stored once (its PC VII decomposition plus 25 use rows, 76 KB). Copying it

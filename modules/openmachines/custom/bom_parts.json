@@ -104,6 +104,12 @@
    "notes": "printed in inches only; mm = in x 25.4"
   },
   {
+   "name": "stock:rectangular-tube:405307e6e7",
+   "family": "rectangular-tube",
+   "section_json": "{\"height_mm\": 101.6, \"wall_mm\": 6.35, \"width_mm\": 101.6}",
+   "notes": "printed in inches only; mm = in x 25.4"
+  },
+  {
    "name": "stock:rectangular-tube:7f71488e59",
    "family": "rectangular-tube",
    "section_json": "{\"height_mm\": 152.4, \"wall_mm\": 6.35, \"width_mm\": 50.8}",
@@ -184,6 +190,20 @@
    "material": "",
    "cut_json": "{\"spec\": \"9-6135-50-H 1/2\\\" NPT 30 GPM 1500-3000 PSI RELIEF VALVE RV-H4\", \"vendor\": \"SurplusCenter.com\"}",
    "label": "1/2\" NPT 30 GPM 1500-3000 PSI RELIEF VALVE RV-H4",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:010758f23d",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule8.dxf\"}",
+   "label": "quick attach wheel plate 8",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -290,6 +310,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:0b03079587",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [868.38536, 152.4], \"outline_ref\": \"v2509P/f1p.scad\"}",
+   "label": "F1",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f1p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:0c0796fe69",
    "kind": "cut-stock",
    "stock_ref": "stock:solid-round-rod:28d8c232a3",
@@ -358,6 +392,34 @@
    "notes": "recipe is the blank: 8 holes are on the drawing, not in the recipe",
    "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":152.4,\"length_mm\":1356.5,\"wall_mm\":6.35,\"width_mm\":50.8},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
    "mech_recipe_revision": "2356d1cf3d39e6dbc1647dfda6df8636f7c5faa0864e0353f048bf2d96cda08b"
+  },
+  {
+   "name": "part:1302a68cc7",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [76.2, 101.6], \"outline_ref\": \"v2509P/d7p.scad\"}",
+   "label": "D7",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d7p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:13b1dcdf6a",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Direct5.dxf\"}",
+   "label": "quick attach wheel plate 5",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "modified from 6 in 60",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:14c84687aa",
@@ -444,6 +506,34 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:1bac49b28c",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [31.75, 152.4], \"outline_ref\": \"v2509P/f11p.scad\"}",
+   "label": "F11",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f11p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:1f3d780c77",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [635.0, 152.4], \"outline_ref\": \"v2509P/d6p.scad\"}",
+   "label": "D6",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d6p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:1f6129b555",
    "kind": "purchased",
    "stock_ref": "",
@@ -468,6 +558,34 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:20b79623a2",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule4.dxf\"}",
+   "label": "quick attach wheel plate 4",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:22cd4c5c1d",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [635.0, 139.7], \"outline_ref\": \"v2509P/d3p.scad\"}",
+   "label": "D3",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d3p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -598,6 +716,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:2f0f3a916b",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [101.6, 1981.2], \"outline_ref\": \"v2509P/a1p.scad\"}",
+   "label": "A1",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/a1p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:2f47fa8d81",
    "kind": "purchased",
    "stock_ref": "",
@@ -626,6 +758,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:31d2f3b975",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"hydraulic cylinder, bore 5\\\" (127 mm), stroke 16\\\" (406.4 mm), rod OD 2.5\\\" (63.5 mm)\"}",
+   "label": "main cylinder",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "values from vars.scad: cylMainBore=5, cylMainStroke=16, cylMainD=2.5 (\"Rod OD\")",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:320f58ab2a",
    "kind": "purchased",
    "stock_ref": "",
@@ -636,6 +782,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:3378060a38",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:e24548f8ab",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [1046.18536, 406.4], \"outline_ref\": \"v2509P/h7p.scad\"}",
+   "label": "H7",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/h7p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -832,6 +992,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:435ce7cb88",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:e24548f8ab",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [1046.18536, 368.3], \"outline_ref\": \"v2509P/h8p.scad\"}",
+   "label": "H8",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/h8p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1046,6 +1220,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:5072911014",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline\": \"not a single box (union); outline is in v2509P/f4p.scad\"}",
+   "label": "F4",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f4p.scad",
+   "notes": "outline size not stated: the blank is a union in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:509ca106c8",
    "kind": "purchased",
    "stock_ref": "",
@@ -1056,6 +1244,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:50ba253fa8",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [203.2, 114.3], \"outline_ref\": \"v2509P/f13p.scad\"}",
+   "label": "F13",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f13p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1084,6 +1286,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:53935cb920",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [797.26536, 88.9], \"outline_ref\": \"v2509P/f2p.scad\"}",
+   "label": "F2",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f2p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1130,6 +1346,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:58866deff8",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [177.8, 139.7], \"outline_ref\": \"v2509P/d4p.scad\"}",
+   "label": "D4",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d4p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:5909cfbb95",
    "kind": "printed",
    "stock_ref": "",
@@ -1139,6 +1369,20 @@
    "geometry_id": "8e3beaad",
    "mass_each_kg": 0.05,
    "drawing_ref": "pdf/J5_angle-iron-drill-jig.pdf",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:5971ed6c2c",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule2.dxf\"}",
+   "label": "quick attach wheel plate 2",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -1214,6 +1458,34 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:5e4955d726",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule7.dxf\"}",
+   "label": "quick attach wheel plate 7",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:60a9aa8e1b",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "mild steel",
+   "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes\", \"nominal_bbox_mm\": [203.2, 406.4], \"outline\": \"modified pivot plate (\\\"rounded part was shortened\\\"); outline in the DXF\", \"outline_ref\": \"File:CloverdaleLifeTrac6.zip (\\\"the parts file (DXF drawings) for ordering items 1-11\\\")\"}",
+   "label": "Stock Pivot Plate (modified)",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:61612cec2a",
    "kind": "cut-stock",
    "stock_ref": "stock:solid-round-rod:28d8c232a3",
@@ -1226,6 +1498,20 @@
    "notes": "recipe is the blank: 2 holes are on the drawing, not in the recipe",
    "mech_recipe_json": "{\"family\":\"solid-round-rod\",\"features\":[],\"parameters\":{\"diameter_mm\":25.4,\"length_mm\":160.0},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
    "mech_recipe_revision": "edaf0202a362be46e5f5847c4255757fb8dd4b07b7e28abccfb1e2b9aab6036b"
+  },
+  {
+   "name": "part:65aa63fb57",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [635.0, 558.8], \"outline_ref\": \"v2509P/d1p.scad\"}",
+   "label": "D1",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d1p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
   },
   {
    "name": "part:65c291196a",
@@ -1252,6 +1538,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:684a05d062",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [120.65, 101.6], \"outline_ref\": \"v2509P/d11p.scad\"}",
+   "label": "D11",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d11p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1340,6 +1640,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:71c0f3e0e1",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [1245.63632, 114.3], \"outline_ref\": \"v2509P/f9p.scad\"}",
+   "label": "F9",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f9p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:72a5656f1b",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:f50ab3c060",
@@ -1349,6 +1663,20 @@
    "geometry_id": "4123def0",
    "mass_each_kg": 82.84,
    "drawing_ref": "pdf/P1_side-panel-outer-left.pdf",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:735f77a6bd",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "mild steel",
+   "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes (count and positions in the DXF)\", \"outline_bbox_mm\": [203.2, 406.4], \"outline_ref\": \"File:CloverdaleLifeTrac6.zip (\\\"the parts file (DXF drawings) for ordering items 1-11\\\")\"}",
+   "label": "Stock Bonding Plates",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -1462,6 +1790,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:7e83c7f182",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [1071.58536, 88.9], \"outline_ref\": \"v2509P/f5p.scad\"}",
+   "label": "F5",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f5p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1746,6 +2088,34 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:9af28e6f86",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [101.6, 1828.8], \"outline_ref\": \"v2509P/a3p.scad\"}",
+   "label": "A3",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/a3p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:9af401fd94",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [635.0, 127.0], \"outline_ref\": \"v2509P/d12p.scad\"}",
+   "label": "D12",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d12p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:9b247924dd",
    "kind": "purchased",
    "stock_ref": "",
@@ -1756,6 +2126,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:9c59eb64d3",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [1245.63632, 152.4], \"outline_ref\": \"v2509P/f8p.scad\"}",
+   "label": "F8",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f8p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1798,6 +2182,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:a03acb0632",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [88.9, 88.9], \"outline_ref\": \"v2509P/d9p.scad\"}",
+   "label": "D9",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d9p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1886,6 +2284,20 @@
    "mech_recipe_revision": "afd82abdb7d0cdd456117c8fb1ec383d2b73bca984150aa993f18b537b8db74a"
   },
   {
+   "name": "part:a57683153c",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [457.2, 76.2], \"outline_ref\": \"v2509P/d10p.scad\"}",
+   "label": "D10",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d10p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:a58110387c",
    "kind": "purchased",
    "stock_ref": "",
@@ -1924,6 +2336,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:aa3aa192b3",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline\": \"not a single box (union); outline is in v2509P/a6p.scad\"}",
+   "label": "A6",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/a6p.scad",
+   "notes": "outline size not stated: the blank is a union in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -1990,6 +2416,20 @@
    "material": "",
    "cut_json": "{\"spec\": \"9-7843-12 3/4\\\" NPT FORGED WELD-IN TANK FLANGE\", \"vendor\": \"SurplusCenter.com\"}",
    "label": "3/4\" NPT FORGED WELD-IN TANK FLANGE",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:ae2e9ecec6",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Lt6wheelmodule11.dxf\"}",
+   "label": "quick attach wheel plate 11",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -2138,6 +2578,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:bafd956c9b",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_ref\": \"File:Wheelmodule10.dxf\"}",
+   "label": "quick attach wheel plate 10",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:bb80e64b1f",
    "kind": "purchased",
    "stock_ref": "",
@@ -2166,6 +2620,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:bea76b69e8",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [152.4, 1828.8], \"outline_ref\": \"v2509P/a5p.scad\"}",
+   "label": "A5",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/a5p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:c09468b5ca",
    "kind": "purchased",
    "stock_ref": "",
@@ -2176,6 +2644,34 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:c1267734c5",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:e24548f8ab",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [1422.4, 939.8], \"outline_ref\": \"v2509P/h1p.scad\"}",
+   "label": "H1",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/h1p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:c26deef4ef",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [868.38536, 330.2], \"outline_ref\": \"v2509P/f12p.scad\"}",
+   "label": "F12",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f12p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2390,6 +2886,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:d30a796671",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [152.4, 1828.8], \"outline_ref\": \"v2509P/a4p.scad\"}",
+   "label": "A4",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/a4p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:d30e98450f",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:b58ade0e42",
@@ -2474,6 +2984,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:d99f7b6ddd",
+   "kind": "cut-stock",
+   "stock_ref": "stock:rectangular-tube:405307e6e7",
+   "material": "",
+   "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes every 4\\\" on center, first hole 2\\\" from the end; all four sides the same\", \"length_mm\": 3048.0}",
+   "label": "4x4 square tube, 10 ft",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "holes are not in the recipe (stated pattern: 30 per side on 4\" centers per the change log)",
+   "mech_recipe_json": "{\"family\":\"rectangular-tube\",\"features\":[],\"parameters\":{\"height_mm\":101.6,\"length_mm\":3048.0,\"wall_mm\":6.35,\"width_mm\":101.6},\"schema\":\"polari.compact-part.v1\",\"units\":\"mm\"}",
+   "mech_recipe_revision": "597287e52d1c30de20d3a11742468091337cbdd2f9890c322546d5e4e0853583"
+  },
+  {
    "name": "part:da4ad8cadb",
    "kind": "purchased",
    "stock_ref": "",
@@ -2484,6 +3008,34 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "quantity printed 0.2: a fraction of one pack",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:dab1ceed36",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [668.3375, 88.9], \"outline_ref\": \"v2509P/f14p.scad\"}",
+   "label": "F14",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f14p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:db7dc475dd",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [469.9, 152.4], \"outline_ref\": \"v2509P/d2p.scad\"}",
+   "label": "D2",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d2p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2540,6 +3092,48 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:e62b4a7cad",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [868.38536, 203.2], \"outline_ref\": \"v2509P/f6p.scad\"}",
+   "label": "F6",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f6p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:e657ff6a9b",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [635.0, 152.4], \"outline_ref\": \"v2509P/d5p.scad\"}",
+   "label": "D5",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d5p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:e70f5cb88e",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [152.4, 1981.2], \"outline_ref\": \"v2509P/a2p.scad\"}",
+   "label": "A2",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/a2p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -2656,6 +3250,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:f21e141d1d",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [635.0, 127.0], \"outline_ref\": \"v2509P/d8p.scad\"}",
+   "label": "D8",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/d8p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:f283574e0b",
    "kind": "cut-stock",
    "stock_ref": "stock:expanded-metal-sheet:7cd0388405",
@@ -2690,6 +3298,20 @@
    "material": "",
    "cut_json": "{\"spec\": \"1-2849 49\\\" THROTTLE CONTROL CABLE W/ T-LEVER\", \"vendor\": \"SurplusCenter.com\"}",
    "label": "49\" THROTTLE CONTROL CABLE W/ T-LEVER",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:f3349c57c9",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes\", \"outline\": \"Bobcat quick attach geometry plate\", \"outline_ref\": \"File:CloverdaleLifeTrac6.zip (\\\"the parts file (DXF drawings) for ordering items 1-11\\\")\"}",
+   "label": "Bobcat quick attach geometry plate",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -2824,6 +3446,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:f929615886",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:f50ab3c060",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [868.38536, 88.9], \"outline_ref\": \"v2509P/f3p.scad\"}",
+   "label": "F3",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/f3p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:fa4134f6d8",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:b58ade0e42",
@@ -2848,6 +3484,20 @@
    "mass_each_kg": null,
    "drawing_ref": "",
    "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:fc52764cad",
+   "kind": "cut-stock",
+   "stock_ref": "stock:plate:e24548f8ab",
+   "material": "",
+   "cut_json": "{\"outline_bbox_mm\": [1422.4, 864.709734], \"outline_ref\": \"v2509P/h2p.scad\"}",
+   "label": "H2",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "v2509P/h2p.scad",
+   "notes": "blank only: tabs and holes are cut in the SCAD",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -4850,6 +5500,466 @@
    "quantity_basis": "bom",
    "source": "https://docs.google.com/spreadsheets/d/13KNgqxBnRS74VeV-n_2zgx6M59SItwffWz9smh8bYoA/edit",
    "quote": "row 63: ,\"1\"\" nuts\",,,,,,,,,,40,4,0.5,42"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:a1",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:2f0f3a916b",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/a1p.scad",
+   "quote": "a1p.scad: cube([a1x,a1y,a1z]); vars.scad: a1x=4, a1y=78, a1z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:a2",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:e70f5cb88e",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/a2p.scad",
+   "quote": "a2p.scad: cube([a2x,a2y,a2z]); vars.scad: a2x=6, a2y=78, a2z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:a3",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:9af28e6f86",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/a3p.scad",
+   "quote": "a3p.scad: cube([a3x,a3y,a3z]); vars.scad: a3x=4, a3y=72, a3z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:a4",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:d30a796671",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/a4p.scad",
+   "quote": "a4p.scad: cube([a4x,a4y,a4z]); vars.scad: a4x=6, a4y=72, a4z=0.5; placed 1 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:a5",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:bea76b69e8",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/a5p.scad",
+   "quote": "a5p.scad: cube([a5x,a5y,a5z]); vars.scad: a5x=6, a5y=72, a5z=0.5; placed 1 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:a6",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:aa3aa192b3",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "cut-list",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/a6p.scad",
+   "quote": "a6p.scad: difference() of a union; vars.scad: a6z=0.5; placed 0 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d10",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:a57683153c",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "cut-list",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d10p.scad",
+   "quote": "d10p.scad: cube([d10x,d10y,d10z]); vars.scad: d10x=18, d10y=3, d10z=0.5; placed 0 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d11",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:684a05d062",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "cut-list",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d11p.scad",
+   "quote": "d11p.scad: cube([d11x,d11y,d11z]); vars.scad: d11x=4.75, d11y=4, d11z=0.5; placed 0 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d12",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:9af401fd94",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d12p.scad",
+   "quote": "d12p.scad: cube([d12x,d12y,d12z]); vars.scad: d12x=25, d12y=5, d12z=0.5; placed 1 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d1",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:65aa63fb57",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d1p.scad",
+   "quote": "d1p.scad: cube([d1x,d1y,d1z]); vars.scad: d1x=25, d1y=22, d1z=0.5; placed 1 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d2",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:db7dc475dd",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d2p.scad",
+   "quote": "d2p.scad: cube([d2x,d2y,d2z]); vars.scad: d2x=18.5, d2y=6, d2z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d3",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:22cd4c5c1d",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d3p.scad",
+   "quote": "d3p.scad: cube([d3x,d3y,d3z]); vars.scad: d3x=25, d3y=5.5, d3z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d4",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:58866deff8",
+   "quantity": 3.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d4p.scad",
+   "quote": "d4p.scad: cube([d4x,d4y,d4z]); vars.scad: d4x=7, d4y=5.5, d4z=0.5; placed 3 in the assembly model (Dp/Fp/Ap), 3 in the export cut lists, 3 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d5",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:e657ff6a9b",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d5p.scad",
+   "quote": "d5p.scad: cube([d5x,d5y,d5z]); vars.scad: d5x=25, d5y=6, d5z=0.5; placed 1 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d6",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:1f3d780c77",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d6p.scad",
+   "quote": "d6p.scad: cube([d6x,d6y,d6z]); vars.scad: d6x=25, d6y=6, d6z=0.5; placed 1 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d7",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:1302a68cc7",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d7p.scad",
+   "quote": "d7p.scad: cube([d7x,d7y,d7z]); vars.scad: d7x=3, d7y=4, d7z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d8",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:f21e141d1d",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d8p.scad",
+   "quote": "d8p.scad: cube([d8x,d8y,d8z]); vars.scad: d8x=25, d8y=5, d8z=0.5; placed 1 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:d9",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:a03acb0632",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/d9p.scad",
+   "quote": "d9p.scad: cube([d9x,d9y,d9z]); vars.scad: d9x=3.5, d9y=3.5, d9z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 2 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f11",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:1bac49b28c",
+   "quantity": 6.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f11p.scad",
+   "quote": "f11p.scad: cube([f11x,f11y,f11z]); vars.scad: f11x=1.25, f11y=6, f11z=0.5; placed 6 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f12",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:c26deef4ef",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f12p.scad",
+   "quote": "f12p.scad: cube([f12x,f12y,f12z]); vars.scad: f12x=34.1884, f12y=13, f12z=0.5; placed 1 in the assembly model (Dp/Fp/Ap), 1 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f13",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:50ba253fa8",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "cnc-layout",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f13p.scad",
+   "quote": "f13p.scad: cube([f6y,f9y,f13z]); vars.scad: f6y=8, f9y=4.5, f13z=0.5; placed 0 in the assembly model (Dp/Fp/Ap), 0 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f14",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:dab1ceed36",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f14p.scad",
+   "quote": "f14p.scad: cube([f14x,f14y,f14z]); vars.scad: f14x=26.3125, f14y=3.5, f14z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f1",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:0b03079587",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f1p.scad",
+   "quote": "f1p.scad: cube([f1x,f1y,f1z]); vars.scad: f1x=34.1884, f1y=6, f1z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f2",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:53935cb920",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f2p.scad",
+   "quote": "f2p.scad: cube([f2x,f2y,f2z]); vars.scad: f2x=31.3884, f2y=3.5, f2z=0.5; placed 4 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f3",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:f929615886",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f3p.scad",
+   "quote": "f3p.scad: cube([f3x,f3y,f3z]); vars.scad: f3x=34.1884, f3y=3.5, f3z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f4",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:5072911014",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f4p.scad",
+   "quote": "f4p.scad: difference() of a union; vars.scad: f4z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f5",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:7e83c7f182",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f5p.scad",
+   "quote": "f5p.scad: cube([f5x,f5y,f5z]); vars.scad: f5x=42.1884, f5y=3.5, f5z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f6",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:e62b4a7cad",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f6p.scad",
+   "quote": "f6p.scad: cube([f6x,f6y,f6z]); vars.scad: f6x=34.1884, f6y=8, f6z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f8",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:9c59eb64d3",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f8p.scad",
+   "quote": "f8p.scad: cube([f8x,f8y,f8z]); vars.scad: f8x=49.0408, f8y=6, f8z=0.5; placed 2 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:f9",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:71c0f3e0e1",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/f9p.scad",
+   "quote": "f9p.scad: cube([f9x,f9y,f9z]); vars.scad: f9x=49.0408, f9y=4.5, f9z=0.5; placed 4 in the assembly model (Dp/Fp/Ap), 2 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:h1",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:c1267734c5",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "cnc-layout",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/h1p.scad",
+   "quote": "h1p.scad: cube([h1x,h1y,h1z]); vars.scad: h1x=56, h1y=37, h1z=0.125; placed 0 in the assembly model (Dp/Fp/Ap), 0 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:h2",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:fc52764cad",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "cnc-layout",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/h2p.scad",
+   "quote": "h2p.scad: cube([h2x,h2y,h2z]); vars.scad: h2x=56, h2y=34.0437, h2z=0.125; placed 0 in the assembly model (Dp/Fp/Ap), 0 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:h7",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:3378060a38",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "cnc-layout",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/h7p.scad",
+   "quote": "h7p.scad: cube([h7x,h7y,h7z]); vars.scad: h7x=41.1884, h7y=16, h7z=0.125; placed 0 in the assembly model (Dp/Fp/Ap), 0 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:h8",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:435ce7cb88",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "cnc-layout",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/h8p.scad",
+   "quote": "h8p.scad: cube([h8x,h8y,h8z]); vars.scad: h8x=41.1884, h8y=14.5, h8z=0.125; placed 0 in the assembly model (Dp/Fp/Ap), 0 in the export cut lists, 1 in ~CNCLAYOUT.scad"
+  },
+  {
+   "name": "ose:ceb-press:v2509P:cylMain",
+   "project_ref": "ose:ceb-press",
+   "part_ref": "part:31d2f3b975",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "model",
+   "source": "https://github.com/OpenSourceEcology/CEB-Press/blob/329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/vars.scad",
+   "quote": "vars.scad: cylMainBore = 5; cylMainStroke = 16; cylMainD = 2.5; //Rod OD; ~ASSEMBLY.scad places cylMain once"
+  },
+  {
+   "name": "ose:lifetrac-6:order01",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:735f77a6bd",
+   "quantity": 48.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 2: 1,48,Stock Bonding Plates - 1/2\"x8\"x16\" mild steel plate, 1-1/8\" holes,http://opensourceecology.org/wiki/File:Lt6stockplate.dxf,http://opensourceecology.org/wiki/Stock_Bonding_Plate,Cloverdale Manufacturing,,,?,17.8,855,,,,,Bolt holes are 1-1/8\" - intended for 1\" bolts"
+  },
+  {
+   "name": "ose:lifetrac-6:order02",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:60a9aa8e1b",
+   "quantity": 25.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 3: 2,25,nominal 1/2\"x8\"x16\" mild steel plate - (Modified) Stock Pivot Plate, 1-1/8\" holes,http://opensourceecology.org/wiki/File:Lt6stockpivot.dxf,http://opensourceecology.org/wiki/Stock_Pivot_Plate,Cloverdale Manufacturing,,,?,,About 385 lb.,,,,,Bolt holes are 1-1/8\" - intended for 1\" bolts"
+  },
+  {
+   "name": "ose:lifetrac-6:order03",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:d99f7b6ddd",
+   "quantity": 20.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 4: 3,20,1/4\"x4\"x4\" square tubing - 10' long, 1-1/8\" holes,http://opensourceecology.org/wiki/File:10footstocktube.dxf,http://opensourceecology.org/wiki/Quarter_Inch_Stock_Tubing,Cloverdale Manufacturing,,,?,127,2540,10,200,,,Note bolt holes are 1-1/8\" - intended for 1\" bolts, every 4\" on center, first hole at 2\" from the end on center."
+  },
+  {
+   "name": "ose:lifetrac-6:order04",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:f3349c57c9",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 5: 4,4,Bobcat quick attach geometry plate -1/2\" steel, 1-1/8\" holes,http://opensourceecology.org/wiki/File:Bobcatstandard.dxf,http://opensourceecology.org/wiki/Bobcat_Standard_Quick_Attach_for_LifeTrac,Cloverdale Manufacturing,,,?,,,,,,,same as 6 in 60"
+  },
+  {
+   "name": "ose:lifetrac-6:order05",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:5971ed6c2c",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 6: 5,8,quick attach wheel - plate 2 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule2.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order06",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:20b79623a2",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 7: 6,8,quick attach wheel - plate 4 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule4.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order07",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:13b1dcdf6a",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 8: 7,8,quick attach wheel - plate 5 mod - 1/2\" steel,http://opensourceecology.org/wiki/File:Direct5.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,modified from 6 in 60"
+  },
+  {
+   "name": "ose:lifetrac-6:order08",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:5e4955d726",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 9: 8,8,quick attach wheel - plate 7 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule7.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order09",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:010758f23d",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 10: 9,8,quick attach wheel - plate 8 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule8.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order10",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:bafd956c9b",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 11: 10,8,quick attach wheel - plate 10 - 1/2\" steel,http://opensourceecology.org/wiki/File:Wheelmodule10.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:lifetrac-6:order11",
+   "project_ref": "ose:lifetrac-6",
+   "part_ref": "part:ae2e9ecec6",
+   "quantity": 8.0,
+   "quantity_unit": "each",
+   "quantity_basis": "order (machines per order not printed)",
+   "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
+   "quote": "row 12: 11,8,quick attach wheel - plate 11 - 1/2\" steel,http://opensourceecology.org/wiki/File:Lt6wheelmodule11.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
   }
  ]
 }
