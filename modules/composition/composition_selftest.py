@@ -312,7 +312,14 @@ def selftest_arch2():
                                   objectTypingDict={})
     reports = cs.seed_composition(empty)
     check('seed_composition runs the upsert path per class',
-          len(reports) == 10
+          [r['class'] for r in reports][:10] == [
+              'FailureModeDefinition', 'PartComponentDefinition',
+              'CompositionNode', 'InterfaceDefinition',
+              'FunctionalPartDefinition',
+              'ConstructionVariantDefinition', 'RoutingDefinition',
+              'RoutingOperation', 'DesignMatrixDefinition',
+              'PartArchetypeDefinition']
+          and len(reports) == 17
           and all(r.get('skipped') for r in reports))
 
 

@@ -1136,6 +1136,9 @@ class polariServer(treeObject):
             FunctionalPartDefinition, ConstructionVariantDefinition,
             RoutingDefinition, RoutingOperation,
             PartArchetypeDefinition, DesignMatrixDefinition,
+            # arc join: joining rows on composition's interfaces
+            JoinSource, JoinProcess, JoinCriterion,
+            JoinToolRequirement, JoinRequirement, JoinEvaluation,
             # Magnetic materials Section A (mag-2/2r/2t) + circuits
             # (mag-3).
             MaterialUseRole, MagneticMaterialOption,
