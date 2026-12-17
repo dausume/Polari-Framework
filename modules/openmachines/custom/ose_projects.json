@@ -2953,6 +2953,25 @@
    "summary": "Concept for a local flexible fabrication facility making lifetime products from local and recycled materials with open source tools and designs, also used for training."
   },
   {
+   "display_name": "D3D Pro v23.12",
+   "gvcs_category": "",
+   "gvcs_name": "",
+   "kind": "machine-version",
+   "licence_page_note": "Page also states: \"OSHWA and OSI compliant. CC-BY-SA-4.0 International, GPLv3, DIN SPEC 3105.\" (https://wiki.opensourceecology.org/wiki/D3D_Pro_v23.12).",
+   "makes": null,
+   "name": "ose:d3d-pro-v23.12",
+   "notes": "Added in arc mpm (mpm-9) as the most recent D3D Pro version (version rule: 3D_Printer_Genealogy lists it first, newest on top).",
+   "page_revision": "293085",
+   "page_url": "https://wiki.opensourceecology.org/wiki/D3D_Pro_v23.12",
+   "parent": "ose:3d-printer",
+   "publisher": "ose",
+   "read_on": "2026-12-17",
+   "related": [],
+   "stage": "",
+   "status_stated": "\"D3D Pro v23.12 - Printer build by Alexa. Based on D3D Pro v20.07 with a halogen heated bed.\" (https://wiki.opensourceecology.org/wiki/3D_Printer_Genealogy)",
+   "summary": "D3D Pro 3D printer version built in 2023-12, based on D3D Pro v20.07 with a halogen heated bed; modules: Universal Frame (1/2\" rebar and 3D printed fittings), Universal Axis (8 mm smooth rods, belt driven), Universal Gearless Extruder, Fast Heated Bed (halogen lamps), Universal Controller. Its BOM sheet is linked from D3D_Pro_v23.12_BOM."
+  },
+  {
    "display_name": "Bandsaw",
    "gvcs_category": "",
    "gvcs_name": "",

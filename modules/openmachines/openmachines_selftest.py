@@ -722,6 +722,51 @@ check('27. the stable (VII) and most recent (v17.11) Power Cubes share the same 
       '(1/8" x 15" x 27"), not only its stock', len(_shared_part) == 1
       and json.loads(_pby[next(iter(_shared_part))]['cut_json']) == {'sheet_mm': [381.0, 685.8]}, sorted(_shared_part))
 
+# 28. mpm-9: D3D Pro v20.07 (stable) and v23.12 (most recent); the Universal Axis stored once, per axis
+_D07 = [u for u in PU if u['project_ref'] == 'ose:d3d-pro-v20.07']
+_D23 = [u for u in PU if u['project_ref'] == 'ose:d3d-pro-v23.12']
+_UA = [u for u in PU if u['project_ref'] == 'ose:universal-axis']
+check('28. D3D Pro v20.07 (44 rows) and v23.12 (83 rows): every row quotes its sheet row, per machine',
+      len(_D07) == 44 and len(_D23) == 83
+      and all(u['quote'].startswith('row ') and u['quantity_basis'] == 'bom' and '@' not in u['quote']
+              for u in _D07 + _D23))
+check('28. v23.12 is a project row whose status quotes the genealogy page; both are versions of the 3D printer',
+      _pn.get('ose:d3d-pro-v23.12', {}).get('parent') == 'ose:3d-printer'
+      and 'D3D Pro v23.12 - Printer build by Alexa.' in _pn['ose:d3d-pro-v23.12']['status_stated']
+      and _pn['ose:d3d-pro-v20.07']['parent'] == 'ose:3d-printer')
+_std = {'socket head cap screw M3 x 25 mm', 'flanged ball bearing 6 x 12 x 4 mm',
+        'GT2 pulley, 20 teeth, 5 mm bore, 6 mm belt', 'set screw M6 x 10 mm'}
+_stdp = {json.loads(p['cut_json']).get('spec'): p['name'] for p in MPT if p["kind"] == "purchased"}
+check('28. a standard part (by designation) is ONE part row for v20.07, v23.12 and the Universal Axis; the printed '
+      'wording stays in its label / "also:" notes',
+      all(s_ in _stdp and {u['project_ref'] for u in PU if u['part_ref'] == _stdp[s_]}
+          == {'ose:d3d-pro-v20.07', 'ose:d3d-pro-v23.12', 'ose:universal-axis'} for s_ in _std))
+def _ua_ok(u):
+    tot = float(re.match(r'row \d+: ([\d.]+),', u['quote']).group(1))
+    extra = 2 if 'autoparallel' in u['quote'] else 0
+    return u['quantity'] * 11 == tot - extra and 'row 9: Axes,,There are 11 axes' in u['quote']
+check('28. Universal Axis: 10 rows per axis; each is its quoted sheet total / the 11 axes the quoted axes row states '
+      '(the 2 bearings "for autoparallel" excluded)',
+      len(_UA) == 10 and all(u['quantity_basis'] == 'per axis (sheet total / the 11 axes it states)' and _ua_ok(u)
+                             for u in _UA), [u['name'] for u in _UA if not _ua_ok(u)])
+_rod8 = [s_['name'] for s_ in SS if json.loads(s_['section_json']) == {'diameter_mm': 8.0}]
+_pl18 = [s_['name'] for s_ in SS if json.loads(s_['section_json']) == {'thickness_mm': 3.175} and s_['family'] == 'plate']
+_users = lambda st: {u['project_ref'] for u in PU if _pby[u['part_ref']]['stock_ref'] == st}
+check('28. stock stored once: the 8 mm rod row serves both D3Ds and the axis; the 1/8" plate row serves both CEB '
+      'presses and both D3Ds',
+      len(_rod8) == 1 and _users(_rod8[0]) == {'ose:d3d-pro-v20.07', 'ose:d3d-pro-v23.12', 'ose:universal-axis'}
+      and len(_pl18) == 1 and _users(_pl18[0]) == {'ose:ceb-press', 'ose:ceb-press-v17.08', 'ose:d3d-pro-v20.07',
+                                                   'ose:d3d-pro-v23.12'})
+check('28. an axis length is never invented: the per-axis rod has no length and no recipe; belt length is OSE\'s '
+      'formula as an equation row',
+      all('length_mm' not in json.loads(_pby[u['part_ref']]['cut_json']) and not _pby[u['part_ref']]['mech_recipe_json']
+          for u in _UA if _pby[u['part_ref']]['stock_ref'] in _rod8)
+      and 'eq-om-ua-belt-length' in {e['name'] for e in EQ})
+check('28. the Universal Axis group now names D3D Pro v23.12, D3D Universal v20.07, D3D v20.04.27 and the CNC '
+      'circuit mill, each by its page quote',
+      {'ose:d3d-pro-v23.12', 'ose:d3d-universal-v20.07', 'ose:d3d-v20.04.27', 'ose:cnc-circuit-mill'}
+      <= {u['project_ref'] for u in MU if u['module'] == 'universal-axis'})
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
