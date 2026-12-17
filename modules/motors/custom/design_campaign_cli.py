@@ -70,6 +70,8 @@ def main(argv=None):
     ap.add_argument('--design', default=None, help='SRM design JSON for torque-speed / operating-envelope '
                                                      '(default: the first finalist of exp_srm-6-4-pilot.json in --out)')
     ap.add_argument('--ambient', type=float, default=40.0, help='operating-envelope ambient C')
+    ap.add_argument('--family', default=None, help='torque-speed / torque-compare / operating-envelope: a '
+                                                   'MotorFamilyDefinition name, e.g. mfam-hot-100')
     ap.add_argument('--rpm', default='600', help='torque-compare: comma-separated speeds, rpm')
     ap.add_argument('--frames', default=None, help='torque-compare: comma-separated NEMA frames, e.g. 23,34,42 '
                                                    '(default: the case\'s frame and the two below)')
@@ -109,17 +111,18 @@ def main(argv=None):
         else:
             res = json.load(open(os.path.join(a.out, 'exp_srm-6-4-pilot.json')))
             design = next(c['design'] for c in res['candidates'] if c['status'] == 'finalist')
+        fixed = {'family': a.family} if a.family else None
         if a.campaign == 'torque-compare':
             # direct torque comparison at the same rpm against catalogue motors of the named NEMA frames
             from motors.custom import srm_torque_speed as M
             out, md = M.compare(design, rpms=[float(x) for x in a.rpm.split(',')],
-                                frames=a.frames.split(',') if a.frames else None), M.compare_markdown
+                                frames=a.frames.split(',') if a.frames else None, fixed=fixed), M.compare_markdown
         elif a.campaign == 'torque-speed':
             from motors.custom import srm_torque_speed as M
-            out, md = M.curve(design), M.to_markdown
+            out, md = M.curve(design, fixed=fixed), M.to_markdown
         else:
             from motors.custom import srm_operating_envelope as M
-            out, md = M.envelope(design, ambient_c=a.ambient), M.to_markdown
+            out, md = M.envelope(design, ambient_c=a.ambient, fixed=fixed), M.to_markdown
         stem = 'srm_' + a.campaign.replace('-', '_')
         json.dump(out, open(os.path.join(a.out, stem + '.json'), 'w'), indent=1, default=str)
         open(os.path.join(a.out, stem + '.md'), 'w').write(md(out))

@@ -228,6 +228,26 @@ the owner can correct it.
 - Earlier first-pass envelope (speeds to 8000, duty cap at the bare map edge) zeroed 25 % duty at low speed because
   the chop band left the map; fixed (cap = map edge / 1.06), kept in the scratch outputs only.
 
+### Motor families (constraint sets, 2026-12-17)
+
+Dustin 2026-12-17: designed motors are grouped into constraint-defined families (`MotorFamilyDefinition` rows,
+`motors/custom/motor_families.py`). A campaign names its family in `fixed_json`; the family sets the hard winding
+limit and gates the coil-stack materials (adapter `srm-7`, new design choice `former`).
+
+- `mfam-mpsrs`, MPSRS (Mostly Printed Switched Reluctance Motor Series): PLA formers and body, winding ≤ 50 °C.
+  The extreme-budget family; it stays. The pilot `exp:srm-6-4-pilot` is this family's sweep.
+- `mfam-hot-100`: no PLA, winding ≤ 100 °C. Sweep: `exp:srm-6-4-hot100` (same driver, load and cooling as the
+  pilot).
+- Each material has a cited limit per role: as a FORMER (where it softens or changes) and as a POTTING (the
+  maker's service range). No cited limit = unknown = refused. Limits are never relaxed into a derate.
+- Each family needs a primary route makeable from widely available materials (an open-make former and potting);
+  commercial compounds are extras. Hot series primary route: geopolymer or aluminium 6061 former, unpotted.
+  Refused at 100 °C: alumina-filled epoxy (cited resin Tg 87 °C), PLA. Commercial extras: 832C / 832HT potting.
+- An aluminium former must be slit and lined; liner resistance and induced loss are not modelled, so those rows
+  carry an "upper bound" limit note.
+- Open item: no locally makeable wire enamel is cited for either family (class 105 covers a 100 °C winding).
+- `design_campaign_cli torque-compare | torque-speed | operating-envelope` take `--family <name>`.
+
 ## 2. Controller / firmware / hardware registry
 
 Each of these is a separate versioned row class in `motors/objects/motor_control/`, with seeds in

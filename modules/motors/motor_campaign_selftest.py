@@ -469,6 +469,57 @@ check('direct torque comparison at the same rpm: one row per catalogue motor of 
       and all(r['torque_nm']['1e+06'] is None for r in _ca) and 'SIMULATED' in _cm and '| 0.061 | - |' in _cm,
       len(_ca))
 
+print('== motor families: constraint sets and cited service limits (Dustin 2026-12-17) ==')
+from motors.custom import motor_families as MF, axf_thermal as _TH
+_fams = {f['name']: MF.family(f['name']) for f in MF.SEED_MOTOR_FAMILIES}
+check('two families: MPSRS (PLA, 50 C) and the hot series (no PLA, 100 C); every former / potting a family lists '
+      'has a cited conductivity and a cited limit for that role at or above the family limit',
+      _fams['mfam-mpsrs']['t_winding_max_c'] == 50.0 and _fams['mfam-hot-100']['t_winding_max_c'] == 100.0
+      and 'Mostly Printed' in _fams['mfam-mpsrs']['display_name']
+      and 'pla' in _fams['mfam-hot-100']['constraints']['forbidden_materials']
+      and all(_TH.k_of(m) > 0 and MF.limit_of(m, role) >= f['t_winding_max_c']
+              for f in _fams.values() for role, key in (('former', 'formers'), ('potting', 'pottings'))
+              for m in f['constraints'][key]))
+check('every family has a primary route makeable from widely available materials (an open-make former and an '
+      'open-make potting); commercial compounds are extras; the wire enamel is named as the open item',
+      all(MF.primary_route(f)['ok'] for f in _fams.values())
+      and 'epoxy-832ht' not in MF.primary_route(_fams['mfam-hot-100'])['pottings']
+      and 'OPEN ITEM' in MF.SEED_MOTOR_FAMILIES[1]['description'],
+      {k: MF.primary_route(f) for k, f in _fams.items()})
+_base = {'radii': 'wide', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal', 'scale': 1.0, 'wire_awg': 22}
+_hot = {'family': 'mfam-hot-100'}
+def _gt(d, fx):
+    g_, der_ = SRMC.gates(dict(_base, **d), fx)
+    return all(x['ok'] for x in g_), [x['why'] for x in g_ if not x['ok']], der_
+_ok1, _w1, _d1h = _gt(dict(potting='epoxy-832ht', former='geopolymer-mk-fireclay'), _hot)
+_ok2, _w2, _d2h = _gt(dict(potting='air', former='al-6061'), _hot)
+_ok3, _w3, _ = _gt(dict(potting='alumina-epoxy-31', former='al-6061'), _hot)
+_ok4, _w4, _ = _gt(dict(potting='air'), _hot)
+_ok5, _w5, _ = _gt(dict(potting='air', former='aln-epoxy-52'), _hot)
+_ok6, _w6, _d6 = _gt(dict(potting='air'), {})
+_ok7, _w7, _ = _gt(dict(potting='air'), {'t_winding_max_c': 100.0})
+check('hot series gate: geopolymer former + 832HT potting pass at the family limit 100 C with aluminium hub '
+      'density; an aluminium former passes but its rating is marked an upper bound; alumina-epoxy (Tg 87 C), PLA '
+      'and a material with no cited limit are refused with the reason (never derated, never assumed)',
+      _ok1 and _d1h['params']['t_winding_max_c'] == 100.0 and _d1h['params']['body_density_kg_m3'] == 2700.0
+      and _ok2 and any('UPPER bound' in n for n in _d2h['family_notes']) and not _d1h['family_notes']
+      and not _ok3 and '87 C' in _w3[0] and not _ok4 and 'not allowed' in _w4[0]
+      and not _ok5 and 'unknown' in ' '.join(_w5), (_w3, _w4, _w5))
+check('the MPSRS pilot is unchanged with no family (PLA former, 50 C); raising the limit alone with a PLA former is '
+      'refused: a hotter winding needs a former cited for it',
+      _ok6 and _d6['params']['t_winding_max_c'] == 50.0 and _d6['former'] == 'pla' and not _ok7 and '50 C' in _w7[0],
+      _w7)
+_cdh = dict(wire_d_mm=0.6438, mean_turn_mm=92.0, turns_per_coil=91, t_winding_max_c=100.0, t_ambient_c=40.0,
+            allowed_copper_loss_w=16.0)
+_gh = dict(ns=6, cw=0.005, ch=0.0095, bs=0.5585, rm=0.0325, depth=0.02, ht=0.01)
+_Ph = dict(steel_bh='M400-50A', steel_stacking_factor=0.95)
+_h_pla, _h_geo, _h_al = (SRMC.hot_spot(_cdh, _gh, _Ph, 40.0, 14.0, 1.0, 'epoxy-832ht', f)
+                         for f in (None, 'geopolymer-mk-fireclay', 'al-6061'))
+check('hot spot uses the design\'s former wall: PLA (default) hotter than geopolymer hotter than aluminium at the '
+      'same loss; the stack is recorded',
+      _h_pla['hot_spot_c'] > _h_geo['hot_spot_c'] > _h_al['hot_spot_c'] and _h_pla['stack']['former'] == 'pla'
+      and _h_al['stack']['former'] == 'al-6061', (_h_pla['hot_spot_c'], _h_geo['hot_spot_c'], _h_al['hot_spot_c']))
+
 print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
 from motors.custom import solenoid_prototype_sheet as SPS
 _geo = {'coil': {'r_inner_m': 0.0048, 'r_outer_m': 0.00885, 'length_m': 0.01665},

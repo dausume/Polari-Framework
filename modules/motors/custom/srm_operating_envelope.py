@@ -81,14 +81,14 @@ def _usable(r, truncated):
 
 
 def envelope(design, ambient_c=40.0, speeds=SPEEDS_RPM, advances=ADVANCE_DEG, off_shifts=OFF_SHIFT_DEG,
-             supplies=SUPPLIES_V, duties=DUTIES, load_nm=None):
+             supplies=SUPPLIES_V, duties=DUTIES, load_nm=None, fixed=None):
     from motors.custom import campaign_srm as S, srm_drive_sim as D, srm_winding_thermal as W
     from motors.custom.srm_timing_replay import design_map
-    fm, info = design_map(design, refine=True, speeds=(), ambient_c=ambient_c)
+    fm, info = design_map(design, refine=True, speeds=(), ambient_c=ambient_c, fixed=fixed)
     if fm is None:
         return dict(ok=False, design=design, error=info['error'])
     P = info['params']
-    fx = dict(S.FIXED)
+    fx = S.fixed_for(fixed)
     load = float(load_nm if load_nm is not None else fx['load_torque_nm'])
     card = S._card(P, fx['bus_v'], ambient_c)
     g = S.fmap_geo(P)
@@ -138,7 +138,8 @@ def envelope(design, ambient_c=40.0, speeds=SPEEDS_RPM, advances=ADVANCE_DEG, of
                 def at(i_d):
                     rd, sl, _hs = S._thermal_pass(fm, card, g, P, design, corner, fx, rpm, s['theta_on_deg'],
                                                   s['theta_off_deg'], i_d)
-                    hs = S.hot_spot(card, g, P, amb, d * rd['p_cu_w'], d * sl['known_total_w'], pot)
+                    hs = S.hot_spot(card, g, P, amb, d * rd['p_cu_w'], d * sl['known_total_w'], pot,
+                                    design.get('former'))
                     return lim / max(hs['hot_spot_c'] - amb, 1e-9), (rd, i_d, sl, hs, i_d >= i_chop_max * 0.999)
                 return _solve_current(at, i_start, i_chop_max)
 

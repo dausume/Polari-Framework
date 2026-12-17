@@ -172,16 +172,17 @@ def tune(fmap, R, V, rpm, on, off, i_ref, timing, load_nm, budget, **kw):
                 T_mean_nm=best['T'], meets_load=best['T'] >= load_nm)
 
 
-def design_map(design, refine=True, speeds=(1000.0, 2000.0, 3000.0), ambient_c=25.0):
+def design_map(design, refine=True, speeds=(1000.0, 2000.0, 3000.0), ambient_c=25.0, fixed=None):
     """flux map + hot R + reference policy for an SRM campaign design (FEM; minutes). The chop level is the
     campaign's hot-spot-limited one (adapter srm-3), the LOWEST over the workload speeds at the nominal bus and
     ambient_c: one fixed level the whole speed range can hold without the winding hot spot passing its limit."""
     from motors.custom import campaign_srm as S
-    g, der = S.gates(design, {})
+    FX = S.fixed_for(fixed)                      # a named family sets the winding limit (adapter srm-7)
+    g, der = S.gates(design, fixed or {})
     if not all(x['ok'] for x in g):
         return None, dict(error='gates: ' + '; '.join(x['why'] for x in g if not x['ok']))
     P = der['params']
-    card = S._card(P, S.FIXED['bus_v'], 25.0, full=True)
+    card = S._card(P, FX['bus_v'], 25.0, full=True)
     geo = S.fmap_geo(P)
     if refine:
         tab, err = S._psi_table(P, card['rated_current_a'], angles_deg=S.MAP_ANGLES_DEG, fractions=S.MAP_FRACTIONS)
@@ -194,14 +195,14 @@ def design_map(design, refine=True, speeds=(1000.0, 2000.0, 3000.0), ambient_c=2
     if err:
         return None, dict(error=err)
     on, off = S._policy(geo)
-    ccard = S._card(P, S.FIXED['bus_v'], ambient_c)          # the rating at this ambient (no FEM)
-    i_mean = min(ccard['rated_current_a'], S.FIXED['driver_i_max_a'])
+    ccard = S._card(P, FX['bus_v'], ambient_c)          # the rating at this ambient (no FEM)
+    i_mean = min(ccard['rated_current_a'], FX['driver_i_max_a'])
     hs_pts = []
     i_ref = i_mean
     if fm is not None:
         for sp in speeds:
-            corner = dict(speed_rpm=float(sp), supply_v=S.FIXED['bus_v'], ambient_c=ambient_c)
-            _r, i_s, _sl, _hs, dr = S._hot_spot_derate(fm, ccard, geo, P, design, corner, S.FIXED, float(sp), on,
+            corner = dict(speed_rpm=float(sp), supply_v=FX['bus_v'], ambient_c=ambient_c)
+            _r, i_s, _sl, _hs, dr = S._hot_spot_derate(fm, ccard, geo, P, design, corner, FX, float(sp), on,
                                                        off, i_mean)
             hs_pts.append(dict(speed_rpm=float(sp), **dr))
             i_ref = min(i_ref, i_s)

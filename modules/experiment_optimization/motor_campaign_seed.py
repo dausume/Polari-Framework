@@ -42,6 +42,7 @@ def _c(name, title, adapter, fixed, notes, cap=64):
                 is_prior=True, provenance_id=PROV, notes=notes)
 
 
+SRMH = 'exp:srm-6-4-hot100'
 SOL, SRM, PMV, PMR, PMF, CF = ('exp:solenoid-latch-pilot', 'exp:srm-6-4-pilot', 'exp:pm-coreless-v1909',
                                'exp:pm-coreless-r4to3', 'exp:pm-ferrite-m3', 'exp:cold-fit-grooved-vs-smooth')
 
@@ -58,6 +59,16 @@ SEED_MOTOR_CAMPAIGNS = [
                                               't_winding_max_c': 50.0, 'h_w_m2k': 10.0, 'max_case_od_mm': 100.0,
                                               'case_wall_mm': 6.0},
        'simulated only; stock SimpleFOC BLDC is NOT a driver for it (see the controller registry)', cap=128),
+    _c(SRMH, 'Axial 6/4 SRM, hot series: no PLA, 100 C winding (family mfam-hot-100)',
+       'motors.custom.campaign_srm:ADAPTER', {'family': 'mfam-hot-100', 'bus_v': 24.0, 'driver_i_max_a': 3.0,
+                                              'load_torque_nm': 0.010,
+                                              'driver_topology': 'asymmetric-half-bridge', 'driver_phases': 3,
+                                              'wire_awg': 24, 'process': 'smooth-contact-wound',
+                                              't_winding_max_c': 100.0, 'h_w_m2k': 10.0, 'max_case_od_mm': 100.0,
+                                              'case_wall_mm': 6.0},
+       'simulated only; same driver, load and cooling as the MPSRS pilot so the two families compare directly; '
+       'fired alumina / AlN formers are in the family but not swept here (their wall conducts like aluminium\'s '
+       'in this model); refused options stay in the sweep so every combination keeps a row', cap=512),
     _c(PMV, 'Coreless axial PM screen, v1909 casing (N50, 2 phases)', 'motors.custom.campaign_pm:ADAPTER',
        {'casing': 'v1909', 'min_running_gap_mm': 0.5, 'load_torque_nm': 0.02}, 'screening adapter; copper-only '
                                                                                 'efficiency is not a rating'),
@@ -104,6 +115,15 @@ SEED_MOTOR_PARAMETERS = [
     _p(SRM, 'wire_awg', 'numerical-discrete', [24, 22], order=9,
        basis='magnet wire gauge; the winding re-fits the same window (fewer, thicker turns at AWG 22)'),
 ]
+# the hot series sweeps the pilot's design space plus the former, with its own pottings
+SEED_MOTOR_PARAMETERS += [dict(p, name=p['name'].replace(SRM.split(':', 1)[1], SRMH.split(':', 1)[1]), campaign_ref=SRMH)
+                          for p in SEED_MOTOR_PARAMETERS if p['campaign_ref'] == SRM and p['param'] != 'potting']
+SEED_MOTOR_PARAMETERS += [
+    _p(SRMH, 'potting', 'categorical', ['air', 'epoxy-832ht', 'alumina-epoxy-31'], order=7,
+       basis='832HT: service to 225 C; alumina-epoxy-31 (Tg 87 C) is kept to show its refusal'),
+    _p(SRMH, 'former', 'categorical', ['geopolymer-mk-fireclay', 'al-6061', 'alumina-epoxy-55'], order=10,
+       basis='coil former wall material (thermal only); alumina-epoxy-55 (Tg 87 C) is kept to show its refusal'),
+]
 for camp in (PMV, PMR):
     SEED_MOTOR_PARAMETERS += [
         _p(camp, 'coil_pack', 'categorical', ['base', 'thick'], order=0, basis='the casing\'s coil and +1.5 mm'),
@@ -132,6 +152,7 @@ SEED_MOTOR_PARAMETERS += [
 SEED_MOTOR_TARGETS = [
     _t(SOL, 'actuations_per_j', 'MAX', 0.0, 100.0, '1/J', 'worst corner, 0 when it fails'),
     _t(SRM, 'usable_torque_nm', 'MAX', 0.0, 0.1, 'N m', 'mean torque at speed, worst corner, 0 beyond a regime edge'),
+    _t(SRMH, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'mean torque at speed, worst corner, 0 beyond a regime edge'),
     _t(PMV, 'torque_at_speed_nm', 'MAX', 0.0, 0.2, 'N m', 'worst corner'),
     _t(PMR, 'torque_at_speed_nm', 'MAX', 0.0, 0.2, 'N m', 'worst corner'),
     _t(PMF, 'torque_at_speed_nm', 'MAX', 0.0, 0.05, 'N m', 'worst corner'),

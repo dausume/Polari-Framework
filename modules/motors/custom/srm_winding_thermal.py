@@ -33,7 +33,9 @@ CP_CU, RHO_CU = 385.0, 8960.0
 CP_FE, RHO_FE = 466.0, 7850.0
 CP_CITE = "Wikipedia 'Table of specific heat capacities' (CC BY-SA 4.0): copper 0.385, steel 0.466 J/(g K), solid, 25 C"
 POTTING_CAP = {'epoxy': dict(cp=2100.0, rho=1100.0, source='MG Chemicals 832C TDS (2.1 J/(g K), 1.1 g/mL cured), as '
-                                                             'cited in mech material_printing (epoxy-832c)')}
+                                                             'cited in mech material_printing (epoxy-832c)'),
+               'epoxy-832ht': dict(cp=1600.0, rho=1100.0, source='MG Chemicals 832HT TDS Ver. 6.2 (1.6 J/(g K), '
+                                                                 '1.1 g/mL cured)')}
 SLAB_FACTOR = 8.0 / math.pi ** 2
 MM = 1e-3
 

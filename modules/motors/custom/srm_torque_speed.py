@@ -31,7 +31,7 @@ def curve(design, speeds=SPEEDS_RPM, conditions=CONDITIONS, fixed=None, with_cat
     g, der = S.gates(design, fixed or {})
     if not all(x['ok'] for x in g):
         return dict(ok=False, design=design, error='gates: ' + '; '.join(x['why'] for x in g if not x['ok']))
-    fx = dict(S.FIXED, **(fixed or {}))
+    fx = S.fixed_for(fixed)
     series = []
     for v, amb in conditions:
         pts = []
