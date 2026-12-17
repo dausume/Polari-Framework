@@ -40,8 +40,9 @@ BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-
                                    '(exact). Belt length is the equation eq-om-ua-belt-length (mpm-9)',
              'ose:quick-attach-plate': 'Bobcat-standard Quick Attach V3 (Oct 07, 2017), MALE side, ONE attach = 2 modules: '
                                        'read from the stored shapes of the CAD Bobcat_Standard_Quick_Attach links (revision '
-                                       '160121); no BOM is printed. Embedded licence field "All rights reserved", the wiki '
-                                       'is CC BY-SA 4.0 (D-ose-1) (mpm-10)'}
+                                       '160121); no BOM is printed. FEMALE side (lines qa-female): the '
+                                       'current file, 23 October 2017, 42 in wide for the MicroTrac. Embedded licence field "All rights reserved", the wiki '
+                                       'is CC BY-SA 4.0 (D-ose-1) (mpm-10, mpm-11)'}
 
 
 def _blank_recipe(stock, cut):

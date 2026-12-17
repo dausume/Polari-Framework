@@ -609,6 +609,7 @@ def _mpm4_pairs():
                      SEED_OM_ARCHETYPES)]
 
 
+from openmachines.openmachines_fits import fit_seed_pairs  # noqa: E402 - mpm-11 rows of tolerancing's classes
 from openmachines.openmachines_items import ose2_seed_pairs  # noqa: E402 - ose-2 rows of engineered_items' classes
 
 
@@ -632,7 +633,7 @@ def openmachines_seed_pairs():
             ('MachineCategory', b.MachineCategory, SEED_MACHINE_CATEGORIES),
             ('MachineCategoryAssignment', b.MachineCategoryAssignment, SEED_CATEGORY_ASSIGNMENTS),
             ('MachineModuleParameter', b.MachineModuleParameter, SEED_MODULE_PARAMETERS),
-            ('MachineFootprint', b.MachineFootprint, SEED_FOOTPRINTS)] + _mpm4_pairs() + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName)
+            ('MachineFootprint', b.MachineFootprint, SEED_FOOTPRINTS)] + _mpm4_pairs() + ose2_seed_pairs(SEED_OPEN_PROJECTS, _ByName) + fit_seed_pairs(_ByName)
 
 
 OPENMACHINES_SEED_PAIRS = openmachines_seed_pairs()
