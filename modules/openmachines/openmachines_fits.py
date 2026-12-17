@@ -9,6 +9,8 @@ mpm-13: Dustin declared ISO 2768-c as the general tolerance of this design (2026
 TolGeneralTolerance row, and every +/- taken from it names that row. It reaches only dimensions of parts that are MADE:
 bought bolts and pins keep their maker's tolerance, which is not stated, and the spacing of the two modules is a place in
 the assembly, not a dimension of a part (ISO 2768-1 clause 1). Those stay without one, so their checks stay unknown.
+
+mpm-14: the hand lever turns on its pivot boss in a free-turning fit, H11/c11, the boss made smaller (Dustin 2026-12-17).
 Seeded only when the tolerancing module is enabled.
 """
 import json
@@ -30,7 +32,7 @@ BOUGHT = ('Fusion002', 'Fusion', 'Cylinder004')
 FITS = {
     'wedge-pin-in-housing': ('pin housing tube bore', 31.75, 'Pocket001', 'wedge pin', 28.575, 'Pocket011', ''),
     'lever-on-plate-boss': ('hand lever pivot hole', 22.225, 'Pocket003', 'attach plate pivot boss', 22.225, 'Pocket014',
-                            'Same nominal on both: whether the lever turns depends wholly on the tolerances.'),
+                            'Same nominal on both in the CAD.'),
     'pivot-1-in-lever': ('hand lever link hole', 25.4, 'Pocket003', 'Pivot 1 round end', 22.225, 'Pocket013', ''),
     'shoulder-bolt-in-boss': ('attach plate boss bore', 15.875, 'Pocket014', 'shoulder bolt shank', 15.875, 'Fusion002',
                               'Same nominal on both; a threaded joint would explain it, but no thread is stated.'),
@@ -38,6 +40,13 @@ FITS = {
                                 'Same nominal on both, as drawn for a spring pin.'),
     'spring-bolt-in-pivot-1': ('Pivot 1 cross bore', 12.7, 'Pocket013', 'spring bolt shank', 12.7, 'Fusion',
                                'Same nominal on both.'),
+}
+#: fits somebody has decided: name -> classes, intent, who, why. They replace the general tolerance on those two sizes.
+DECLARED_FITS = {
+    'lever-on-plate-boss': dict(
+        hole='H11', shaft='c11', intent='clearance', by='free-turning fit, pivot made smaller: Dustin 2026-12-17',
+        why='H11/c11 is our choice, the loosest of H8/f7, H9/d9 and H11/c11: a loader works in dirt, and a seized lever is '
+            'worse than a little play. Paint on the boss or in the hole uses up the play.'),
 }
 #: name -> (title, links (label, sign, nominal mm, file, full drawn dimension or None), note). Closing dimension = signed sum; it must stay >= 0.
 STACKS = {
@@ -53,6 +62,11 @@ STACKS = {
         ('male: half the module spacing (533.4, as placed in the model)', 1, 266.7, MALE, None)),
         'Male centred in the female. The pins sit toward the inner edge of the slots: the two pitches differ by '
         '14.986 mm. The module spacing has no tolerance: nothing in the CAD says how the two modules are held apart.'),
+    'lever-on-plate-boss:side-play': ('Quick Attach: room for the hand lever between the boss shoulder and the bolt head', (
+        ('attach plate boss: length of the 22.225 mm step', 1, 12.7, MALE, 12.7),
+        ('hand lever: plate thickness', -1, 12.7, MALE, 12.7)),
+        'Drawn with no room at all. A lever thicker than the step is clamped when the shoulder bolt is tightened (its '
+        '25.4 mm head overlaps the lever), so it would not turn however well the diameters fit.'),
 }
 
 
@@ -88,15 +102,17 @@ def fit_rows():
     """-> (TolSizeTolerance rows, TolFit rows, TolStack rows)"""
     sizes, fits, stacks = [], [], []
     for n, (hl, hd, ho, sl, sd, so, note) in FITS.items():
-        refs = {}
+        refs, own = {}, DECLARED_FITS.get(n)
         for kind, label, d, obj in (('hole', hl, hd, ho), ('shaft', sl, sd, so)):
             refs[kind] = 'ose-qa-v3:%s:%s' % (n, kind)
             sizes.append(dict(name=refs[kind], display_name='Quick Attach V3: ' + label, feature_ref='', kind=kind,
                               nominal_mm=d, source_ref='%s#%s' % (MALE, obj), is_prior=True, provenance_id=PROV,
-                              **_size_tol(d, obj not in BOUGHT)))
+                              **(dict(tolerance_class=own[kind], notes='Nominal as drawn; %s declared: %s.' % (
+                                  own[kind], own['by'])) if own else _size_tol(d, obj not in BOUGHT))))
         fits.append(dict(name='ose-qa-v3:' + n, display_name='Quick Attach V3: %s in %s' % (sl, hl),
-                         hole_ref=refs['hole'], shaft_ref=refs['shaft'], intent='', is_prior=True, provenance_id=PROV,
+                         hole_ref=refs['hole'], shaft_ref=refs['shaft'], intent=own['intent'] if own else '', is_prior=True, provenance_id=PROV,
                          notes=' '.join(x for x in ('Nominal clearance %g mm.' % round(hd - sd, 6), note,
+                                                    '%s. %s' % (own['by'], own['why']) if own else
                                                     'No intended fit is stated.') if x)))
     for n, (title, links, note) in STACKS.items():
         stacks.append(dict(name='ose-qa-v3:' + n, display_name=title, method='worst-case', requirement_min_mm='0',
