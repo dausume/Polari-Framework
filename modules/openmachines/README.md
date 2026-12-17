@@ -336,11 +336,13 @@ machines that share stock or parts share rows.
   - The two CAD files mate at nominal: same 45 and 60 degree faces; seated mid-height the solids do not overlap, and
     both wedge pins pass through the inner slots. Play: 6.17 mm in height, 6.03 mm beside each pin. The male module
     spacing (533.4 mm) and the slot pitch (548.386 mm) differ by 14.986 mm, so the pins sit off-centre in the slots.
-  - Tolerances: neither file states any. `openmachines_fits.py` gives the mating dimensions to arc gdt's classes
-    (12 `TolSizeTolerance`, 6 `TolFit`, 2 `TolStack`; only where `tolerancing` is enabled). With no tolerance declared
-    they all answer **unknown**. Three joints have the same nominal on hole and shaft (lever on its boss, shoulder bolt,
-    spring bolt), so whether they assemble or turn depends wholly on a tolerance nobody has stated; the spring pin is
-    drawn the same way.
+  - Tolerances: neither file states any. **Dustin declared ISO 2768-c (coarse) for this design on 2026-12-17 (mpm-13):** one
+    `TolGeneralTolerance` row, scope `machine-project`; `openmachines_fits.py` puts its +/- on the mating dimensions
+    (12 `TolSizeTolerance`, 6 `TolFit`, 2 `TolStack`) and each names that row. Bought bolts and pins do not get it.
+    - The two sides go together in height: 2.17 to 10.17 mm of play (angles taken as exact).
+    - The hand lever may not fit its pivot: hole and boss are both drawn 22.225 mm, so -1 to +1 mm. It needs a stated fit.
+    - Still unknown: every fit's intent (none is stated), the three fits with bought parts, and the side play at the
+      wedge pins, because nothing says how the two modules are held 533.4 mm apart.
   - What-if only (selftest 30): with every drawn length at an ISO 2768 class, the worst case stays open at f, m and c; at
     v the height play closes up. Declaring a class is a design decision. A `TolGeneralTolerance` row cannot hold it yet:
     its scope is a mech family or variant, not an openmachines part.
