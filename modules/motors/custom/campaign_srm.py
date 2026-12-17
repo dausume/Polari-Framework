@@ -11,12 +11,14 @@ Design choices (role design), everything else fixed:
   steel        mild-sheet-0.5-radial-normal | m400-50a-0.5-radial-normal (material_recipe; both screening recipes)
   scale        1.0 | 1.25: every machine length x scale (radii, tooth / segment axial, back disc) except the air
                gap, lamination gauge and case wall; arcs unchanged; turns re-fit (review item 10, scope interpreted)
+  wire_awg     24 | 22: magnet wire gauge; the winding re-fits the same window (AWG 22: fewer, thicker turns -> lower
+               inductance and back-EMF per amp, the cure tried for the 1.25x voltage limit). Absent = the fixed AWG 24.
   potting      air (wound, nothing between turns) | epoxy (832C, k 0.3) | alumina-epoxy-31 (k 0.98, pourable)
                (axf_thermal MATERIALS, cited k; thermal only - the magnetic map is shared by the three). A potted coil
                cannot be rewound or repaired: a tradeoff, recorded, not scored.
 Fixed (campaign fixed_json): 6/4 three-phase double stator, asymmetric half-bridge driver at 24 V and 3 A, load
-torque, natural convection h 10, allowable winding 50 C (PLA formers), AWG 24 smooth contact-wound (a 0.2 mm FDM
-groove does not resolve AWG 24), nominal enamel (labelled). The winding of each geometry is its real fit
+torque, natural convection h 10, allowable winding 50 C (PLA formers), smooth contact-wound (a 0.2 mm FDM groove does
+not resolve AWG 22-24), nominal enamel (labelled). The winding of each geometry is its real fit
 (winding_process.fit) - turns are never a free knob.
 Conditions: speed 1500 / 3000 rpm, supply 21.6 / 24 V (-10 % sag), ambient 25 / 40 C.
 
@@ -36,11 +38,12 @@ import json
 import math
 import sys
 
-NAME, VERSION = 'srm-6-4', 'srm-5'
+NAME, VERSION = 'srm-6-4', 'srm-6'
 MM = 1e-3
 RADII = {'baseline': (18.0, 34.0), 'wide': (22.5, 42.5)}
 TEETH = {'A': (32.0, 36.0), 'B': (30.0, 32.0)}
 SCALES = (1.0, 1.25)
+WIRE_AWGS = (22, 24)
 SCALED_MM = ('tooth_axial_mm', 'back_disc_mm', 'segment_axial_mm')     # plus the radii (gap / wall / gauge fixed)
 NEMA_FACE_MM = {'NEMA 17': 42.3, 'NEMA 23': 56.4, 'NEMA 34': 86.0, 'NEMA 42': 110.0}
 BASE = 'axf-srm-6s4r-lam05-mild'
@@ -48,7 +51,7 @@ FIXED = dict(bus_v=24.0, driver_i_max_a=3.0, driver_topology='asymmetric-half-br
              load_torque_nm=0.010, h_w_m2k=10.0, t_winding_max_c=50.0, wire_awg=24, process='smooth-contact-wound',
              max_case_od_mm=100.0, case_wall_mm=6.0, intended_control='srm-angle-commutation-current-chop')
 CONTROLS = ({'radii': 'baseline', 'teeth': 'A', 'steel': 'mild-sheet-0.5-radial-normal', 'potting': 'air',
-             'scale': 1.0},)
+             'scale': 1.0, 'wire_awg': 24},)
 FEM_REFINE = 4
 MAP_ANGLES_DEG = (0.0, 7.5, 15.0, 22.5, 30.0, 37.5, 45.0)
 MAP_FRACTIONS = (0.2, 0.45, 0.7, 1.0, 1.3)
@@ -64,6 +67,11 @@ def _base_params():
     return json.loads(next(d for d in SEED_AXF_DESIGNS if d['name'] == BASE)['params_json'])
 
 
+def awg_of(design, fixed):
+    """The design's wire gauge (design choice since srm-6), else the experiment's fixed gauge."""
+    return int(design.get('wire_awg', dict(FIXED, **(fixed or {}))['wire_awg']))
+
+
 def params_for(design, turns, fixed):
     from motors.custom import material_recipe as MR
     P = _base_params()
@@ -76,7 +84,7 @@ def params_for(design, turns, fixed):
     for key in SCALED_MM:
         P[key] = k * float(P[key])
     P.update(tooth_ri_mm=ri, tooth_ro_mm=ro, tooth_arc_deg=ts, segment_arc_deg=tr, coil_turns=int(turns),
-             wire_awg=int(fixed['wire_awg']), steel_bh=rec['bh'], t_winding_max_c=fixed['t_winding_max_c'],
+             wire_awg=awg_of(design, fixed), steel_bh=rec['bh'], t_winding_max_c=fixed['t_winding_max_c'],
              h_w_m2k=fixed['h_w_m2k'], stator_d_mm=2 * ro + 2 * fixed['case_wall_mm'],
              steel_lamination_mm=rec['lamination']['gauge_mm'],
              steel_stacking_factor=rec['lamination']['stack_factor'])
@@ -93,7 +101,8 @@ def gates(design, fixed):
     fx = dict(FIXED, **(fixed or {}))
     out, der = [], {}
     if design.get('radii') not in RADII or design.get('teeth') not in TEETH or \
-            design.get('potting', 'air') not in POTTING or float(design.get('scale', 1.0)) not in SCALES:
+            design.get('potting', 'air') not in POTTING or float(design.get('scale', 1.0)) not in SCALES or \
+            awg_of(design, fixed) not in WIRE_AWGS:
         return [_gate('design', False, 'unknown choice %s' % design)], der
     sup = S.topology_support(6, 4, 3)
     out.append(_gate('topology', sup is None, sup or 'verified 6/4 three-phase layout (axf_srm.topology_support: the '
@@ -110,7 +119,7 @@ def gates(design, fixed):
     out.append(_gate('geometry', True, 'coil side %.2f x %.2f mm at the inner radius' % (g['cw'] / MM, g['ch'] / MM)))
     per = 2 * (g['bs'] * g['rm'] + g['depth'])                     # tooth perimeter at the mean radius
     wf = W.fit(dict(build_m=g['cw'], traverse_m=g['ch'], former_perimeter_m=per, lead_length_m=0.15),
-               fx['process'], {'awg': fx['wire_awg']}, enamel_od_mm=fx.get('enamel_od_mm'),
+               fx['process'], {'awg': awg_of(design, fx)}, enamel_od_mm=fx.get('enamel_od_mm'),
                t_hot_c=fx['t_winding_max_c'])
     der['winding'] = wf
     out.append(_gate('winding fit', bool(wf.get('buildable')), wf.get('refusal') or

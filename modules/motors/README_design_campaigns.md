@@ -136,6 +136,9 @@ the owner can correct it.
       3000 rpm against 0.74 N·m (one row has a curve there); v1909 0.028 N·m at 600 rpm against 0.94 N·m.
     - Torque per kg is 7–30× below the catalogue median.
     - The campaign loads (0.01–0.02 N·m) are small by design, but these machines are large for their torque.
+  - After the wire-gauge rerun the SRM finalists (wide radii, 97 mm case) need a NEMA 42 face, and no NEMA 42
+    catalogue row publishes a curve at 3000 rpm, so they are not compared (no extrapolation). The 86 mm
+    baseline designs above still compare against NEMA 34.
 - **10 "1.25× geometry":** `scale` is an SRM design parameter (1.0, 1.25; adapter srm-5). Radii and axial lengths
   scale; air gap, lamination gauge and case wall stay fixed; turns are re-fit (AWG 24 is still fixed by the experiment).
   Result (simulated, run exp:srm-6-4-pilot):
@@ -145,8 +148,24 @@ the owner can correct it.
   - The limit is voltage, not heat. At 3000 rpm the larger turn count makes current rise take 0.95–1.1 of the
     dwell at 21.6–24 V, so peak current falls to ~0.3 A and torque to 0.006–0.007 N·m. At 1500 rpm the same design
     gives 0.021–0.026 N·m at 25 °C and 40 °C with hot-spot headroom (1.0× drops to 0.008 N·m at 40 °C).
-  - So 1.25× trades the thermal limit for a voltage limit with AWG 24 at full fill. Fewer, thicker turns (wire
-    gauge as a design parameter) is the untested next step.
+  - So 1.25× with AWG 24 at full fill trades the thermal limit for a voltage limit.
+- **Wire gauge (follow-up to 10):** `wire_awg` is an SRM design parameter (24, 22; adapter srm-6); the winding
+  re-fits the same window, so AWG 22 means fewer, thicker turns. Campaign cap raised to 128 so all 96 designs stay
+  rows (an existing DB keeps its old cap: seeding is add-only). Result (simulated, 97 rows, 24 rejected by the
+  envelope):
+  - AWG 22 changes the answer. Finalists are now **wide radii, tooth A, M400, AWG 22 (91 turns)**, potted:
+    refined worst corner 0.0196 N·m (alumina-epoxy-31 and epoxy alike) against the 0.010 N·m load; hot spot held
+    at ≤ 50 °C by the derate; current rise ≤ 0.40 of the dwell at 3000 rpm / 21.6 V.
+  - The previous finalists (baseline, AWG 24, ~0.011 N·m) remain rows, now outranked.
+  - Air-wound designs now carry the load at screen: wide / A / M400 / AWG 22 at +0.25 margin, baseline 1.25× / A /
+    AWG 22 at +0.02–0.06. None was refined (promotion budget), so that is screen-level only.
+  - 1.25× baseline with AWG 22 (112 turns) passes (screen 0.0166–0.0176 N·m) but below the 1.0× wide AWG 22
+    designs; every 1.25× AWG 24 row still fails (best margin −0.38).
+  - Timing replay (analysis `motors-srm-timing-replay`, which now takes `scale` and `wire_awg`) of the
+    alumina-epoxy finalist at 3000 rpm, 0.010 N·m: both MCU design targets meet the load (0.024 N·m at 25 °C,
+    chop 1.85 A; 0.020 N·m at 40 °C, chop derated to 1.07 A, hot spot ≤ 49.98 °C), no limit misses or trips.
+    Status stays `unverified` (simulation only, D-mdc-3). The angle tolerance tightens to 0.72° at 25 °C (1.29°
+    at 40 °C) from 1.9° on the old finalist; still above the encoder's 0.088° step.
 
 ## 2. Controller / firmware / hardware registry
 

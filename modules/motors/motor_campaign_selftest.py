@@ -354,6 +354,16 @@ check('scale 1.25: radii and axial lengths x 1.25, air gap / lamination fixed, t
       and not all(x['ok'] for x in SRMC.gates(dict(_d1, scale=1.5), {})[0]),
       (_p1['coil_turns'], _p2['coil_turns']))
 
+print('== SRM wire gauge design choice ==')
+_g4, _x4 = SRMC.gates(dict(_d1, scale=1.25, wire_awg=22), {})
+_p4 = _x4['params']
+check('wire_awg 22 re-fits the same 1.25x window with fewer, thicker turns; absent = the fixed AWG 24; '
+      'an untabled choice (26) refused',
+      all(x['ok'] for x in _g4) and _p4['wire_awg'] == 22 and _p2['wire_awg'] == 24
+      and _p4['coil_turns'] < _p2['coil_turns'] and _p4['tooth_ro_mm'] == _p2['tooth_ro_mm']
+      and not all(x['ok'] for x in SRMC.gates(dict(_d1, wire_awg=26), {})[0]),
+      (_p2['coil_turns'], _p4['coil_turns']))
+
 print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
 from motors.custom import solenoid_prototype_sheet as SPS
 _geo = {'coil': {'r_inner_m': 0.0048, 'r_outer_m': 0.00885, 'length_m': 0.01665},

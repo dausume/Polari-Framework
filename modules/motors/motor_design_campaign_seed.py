@@ -35,7 +35,8 @@ _ANALYSES = [
      {'radii': 'baseline | wide', 'teeth': 'A | B', 'steel': 'steel recipe',
       'potting': 'air | epoxy | alumina-epoxy-31', 'rpm': 'workload speed (default 3000)',
       'load_nm': 'workload load torque (default 0.005)', 'tune_budget': 'drive runs per controller (default 8)',
-      'ambient_c': 'ambient for the hot-spot-limited chop level (default 25)'},
+      'ambient_c': 'ambient for the hot-spot-limited chop level (default 25)',
+      'scale': '1.0 | 1.25 (default 1.0)', 'wire_awg': '24 | 22 (default 24)'},
      'SRM 6/4 timing replay (SIMULATED): FEM flux map of one campaign design, ideal baseline, timing requirement '
      'from the workload sensitivity, one impairment at a time (encoder, PWM, delay, jitter, ADC; angle events apart '
      'from the current loop), each seeded controller profile whole, speed / load coverage, reference policy then an '

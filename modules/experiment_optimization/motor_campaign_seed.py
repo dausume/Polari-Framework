@@ -5,7 +5,7 @@ The motor / actuator design campaigns (task 2026-12-15) as campaign rows, seeded
 is (a campaign row names its domain and its adapter by string; motors is imported only when a campaign runs).
 
   exp:solenoid-latch-pilot       motors.custom.campaign_solenoid  (2 geometries x 2 plunger x 2 yoke recipes x 2 pulses)
-  exp:srm-6-4-pilot              motors.custom.campaign_srm       (2 radii x 2 tooth proportions x 2 steel recipes x 3 pottings x 2 scales)
+  exp:srm-6-4-pilot              motors.custom.campaign_srm       (2 radii x 2 tooth proportions x 2 steel recipes x 3 pottings x 2 scales x 2 wire gauges)
   exp:pm-coreless-v1909          motors.custom.campaign_pm        (per casing: 2 coil packs x 2 rotor separations x
   exp:pm-coreless-r4to3                                            2 back irons, magnet grade fixed)
   exp:pm-ferrite-m3              motors.custom.campaign_pm        (separate block: sintered / bonded hexaferrite rotors)
@@ -54,10 +54,10 @@ SEED_MOTOR_CAMPAIGNS = [
     _c(SRM, 'Axial 6/4 SRM pilot: radii x tooth proportion x steel recipe at a fixed driver, load and cooling',
        'motors.custom.campaign_srm:ADAPTER', {'bus_v': 24.0, 'driver_i_max_a': 3.0, 'load_torque_nm': 0.010,
                                               'driver_topology': 'asymmetric-half-bridge', 'driver_phases': 3,
-                                              'wire_awg': 24, 'process': 'smooth-contact-wound',
+                                              'wire_awg': 24, 'process': 'smooth-contact-wound',  # default; design wire_awg wins
                                               't_winding_max_c': 50.0, 'h_w_m2k': 10.0, 'max_case_od_mm': 100.0,
                                               'case_wall_mm': 6.0},
-       'simulated only; stock SimpleFOC BLDC is NOT a driver for it (see the controller registry)'),
+       'simulated only; stock SimpleFOC BLDC is NOT a driver for it (see the controller registry)', cap=128),
     _c(PMV, 'Coreless axial PM screen, v1909 casing (N50, 2 phases)', 'motors.custom.campaign_pm:ADAPTER',
        {'casing': 'v1909', 'min_running_gap_mm': 0.5, 'load_torque_nm': 0.02}, 'screening adapter; copper-only '
                                                                                 'efficiency is not a rating'),
@@ -101,6 +101,8 @@ SEED_MOTOR_PARAMETERS = [
        basis='coil fill between turns (thermal only; cited k in motors/custom/axf_thermal); potted = not rewindable'),
     _p(SRM, 'scale', 'numerical-discrete', [1.0, 1.25], order=8,
        basis='every machine length x scale except the air gap, lamination gauge and case wall (review item 10)'),
+    _p(SRM, 'wire_awg', 'numerical-discrete', [24, 22], order=9,
+       basis='magnet wire gauge; the winding re-fits the same window (fewer, thicker turns at AWG 22)'),
 ]
 for camp in (PMV, PMR):
     SEED_MOTOR_PARAMETERS += [

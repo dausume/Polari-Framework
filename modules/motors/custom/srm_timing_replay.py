@@ -268,10 +268,10 @@ def run(fm, R, V, rpm, on, off, i_ref, load, L_min_h, i_abs_max_a=3.0, i_trip_a=
 
 @read_only
 def srm_timing_replay(manager=None, radii='', teeth='', steel='', potting='', rpm='', load_nm='', tune_budget='',
-                      ambient_c='', **_):
+                      ambient_c='', scale='', wire_awg='', **_):
     """analysis motors-srm-timing-replay: FEM map of one SRM campaign design (minutes), then the replay"""
     design = dict(radii=radii or 'wide', teeth=teeth or 'B', steel=steel or 'm400-50a-0.5-radial-normal',
-                  potting=potting or 'air')
+                  potting=potting or 'air', scale=float(scale or 1.0), wire_awg=int(float(wire_awg or 24)))
     fm, info = design_map(design, ambient_c=float(ambient_c or 25.0))
     if fm is None:
         return dict(ok=False, error=info['error'])
