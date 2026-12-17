@@ -26,7 +26,9 @@ BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-
              'ose:ceb-press': 'CEB press v2509P, the most recent version (OpenSourceEcology/CEB-Press v2509P, commit '
                               '329a1f9a0a; OpenSCAD blanks from vars.scad, counts from the assembly model) (mpm-7)',
              'ose:lifetrac-6': 'LifeTrac 6, the stable version ("In active use."): the steel order sheet its Parts Order '
-                               'page links; quantities are per order, machines per order not printed (mpm-7)'}
+                               'page links; quantities are per order, machines per order not printed (mpm-7)',
+             'ose:power-cube-v17.11': 'Power Cube v17.11, the most recent complete Power Cube with a BOM: the sheet its '
+                                      'wiki page embeds (revision 175501), per cube (mpm-8)'}
 
 
 def _blank_recipe(stock, cut):
