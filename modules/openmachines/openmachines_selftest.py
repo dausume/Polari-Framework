@@ -698,6 +698,20 @@ check('25. the stable (v17.08) and most recent (v2509P) CEB presses share their 
 print('ceb v2509P: %d rows (%d CNC plates, %s), %d stock rows shared with v17.08' % (
     len(_C9), len(_c9p), dict(collections.Counter(u['quantity_basis'] for u in _c9p)), len(_sh)))
 
+# 26. mpm-7: LifeTrac 6 (stable version), the steel order sheet its Parts Order page links
+_L6 = [u for u in PU if u['project_ref'] == 'ose:lifetrac-6']
+check('26. LifeTrac 6: 11 order rows, each quoting its sheet row; quantities are per order and say machines per order '
+      'is not printed',
+      len(_L6) == 11 and all(u['quote'].startswith('row ') and u['quantity_basis'] ==
+                             'order (machines per order not printed)' for u in _L6))
+check('26. the stable (LifeTrac 6) and most recent (LifeTrac v25) tractors share the 1/2" plate stock row, which four '
+      'machines now use',
+      any(json.loads(_sby[s_]['section_json']) == {'thickness_mm': 12.7} and len({u['project_ref'] for u in PU if
+          _pby[u['part_ref']]['stock_ref'] == s_}) == 4 for s_ in {_pby[u['part_ref']]['stock_ref'] for u in _L6}))
+check('26. outlines not printed in the order stay references to the drawings (DXF), never sizes',
+      all('outline_bbox_mm' not in _pby[u['part_ref']]['cut_json'] or 'bonding' in _pby[u['part_ref']]['label'].lower()
+          for u in _L6))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
