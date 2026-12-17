@@ -366,6 +366,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:0ca6eb7147",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"DuroMax 16 Hp 1'' Shaft, Recoil Start Engine (XP16HPE)\"}",
+   "label": "DuroMax 16 Hp 1'' Shaft, Recoil Start Engine",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:0f5c2b3653",
    "kind": "cut-stock",
    "stock_ref": "stock:rectangular-tube:10fba30e35",
@@ -459,6 +473,20 @@
    "geometry_id": "ba3b4756",
    "mass_each_kg": 3.71,
    "drawing_ref": "pdf/P17_wheel-hub-lug-plate.pdf",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:1803dafd82",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"14 gpm pump - latest microtrac pump is .61 cu in - 9.5 gpm (GPF2010S9C)\"}",
+   "label": "14 gpm pump - latest microtrac pump is .61 cu in - 9.5 gpm",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
    "notes": "",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
@@ -982,6 +1010,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:3d4f58fd07",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\"x3' hydraulic hose\"}",
+   "label": "3/4\"x3' hydraulic hose",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:3fcf2a2ee7",
    "kind": "purchased",
    "stock_ref": "",
@@ -1192,6 +1234,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:4efda84e7c",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"Hydraulic Fluid Cooler (Hayden 1240)\"}",
+   "label": "Hydraulic Fluid Cooler",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:4f54ba8c0b",
    "kind": "purchased",
    "stock_ref": "",
@@ -1332,6 +1388,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:579e3129fe",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"1/2\\\" quick couplers\"}",
+   "label": "1/2\" quick couplers",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:582103e2bf",
    "kind": "purchased",
    "stock_ref": "",
@@ -1430,6 +1500,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:5a8e4d2990",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\" x 2\\\" NPT nipple\"}",
+   "label": "3/4\" x 2\" NPT nipple",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:5ab977c608",
    "kind": "cut-stock",
    "stock_ref": "stock:rebar:55cbd8b172",
@@ -1472,12 +1556,54 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:5e7f5d03f1",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"1\\\" coupler\"}",
+   "label": "1\" coupler",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:5fa52d18c3",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"9 spline coupling\"}",
+   "label": "9 spline coupling",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:60a9aa8e1b",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:f50ab3c060",
    "material": "mild steel",
    "cut_json": "{\"hole_pattern\": \"1-1/8\\\" holes\", \"nominal_bbox_mm\": [203.2, 406.4], \"outline\": \"modified pivot plate (\\\"rounded part was shortened\\\"); outline in the DXF\", \"outline_ref\": \"File:CloverdaleLifeTrac6.zip (\\\"the parts file (DXF drawings) for ordering items 1-11\\\")\"}",
    "label": "Stock Pivot Plate (modified)",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:6122d9c119",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\" ball valve\"}",
+   "label": "3/4\" ball valve",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -1836,6 +1962,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:8088d09b4f",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"7/16\\\" flat washer\"}",
+   "label": "7/16\" flat washer",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:812bc01a3c",
    "kind": "purchased",
    "stock_ref": "",
@@ -2052,6 +2192,34 @@
    "material": "",
    "cut_json": "{\"spec\": \"bolt 3/4\\\" x 2.5\\\"\"}",
    "label": "bolt 3/4\" x 2.5\"",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:9608b41f1a",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"7/16\\\" x 2\\\" bolts\"}",
+   "label": "7/16\" x 2\" bolts",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:96ecc411ae",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\"NPT return line filter\"}",
+   "label": "3/4\"NPT return line filter",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -2718,6 +2886,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:c5702706ef",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"1/4\\\" NPT Nip x 1\\\"\"}",
+   "label": "1/4\" NPT Nip x 1\"",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:c669379011",
    "kind": "purchased",
    "stock_ref": "",
@@ -2858,12 +3040,54 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:cf5f465ebb",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"filler breather cap\"}",
+   "label": "filler breather cap",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:cf6d7b5706",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"1/2\\\" NPT Nipple thrds both ends\"}",
+   "label": "1/2\" NPT Nipple thrds both ends",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:d135c9c25b",
    "kind": "purchased",
    "stock_ref": "",
    "material": "",
    "cut_json": "{\"spec\": \"bolt 3/4\\\" x 3\\\"\"}",
    "label": "bolt 3/4\" x 3\"",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:d1b3206366",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"7/16\\\" nylon locknut\"}",
+   "label": "7/16\" nylon locknut",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -3222,6 +3446,20 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:eb225ecd55",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"1.5\\\" hose clamp, set of 5\"}",
+   "label": "1.5\" hose clamp, set of 5",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:ec292c6979",
    "kind": "cut-stock",
    "stock_ref": "stock:solid-round-rod:28d8c232a3",
@@ -3250,6 +3488,34 @@
    "mech_recipe_revision": ""
   },
   {
+   "name": "part:f10be71a55",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"SAE 10 to 1/2\\\" NPT\"}",
+   "label": "SAE 10 to 1/2\" NPT",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:f203dc759b",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"1\\\" HYD SUCTION hose, 1.53\\\" OD (9-1279)\"}",
+   "label": "1\" HYD SUCTION hose, 1.53\" OD",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
    "name": "part:f21e141d1d",
    "kind": "cut-stock",
    "stock_ref": "stock:plate:f50ab3c060",
@@ -3273,7 +3539,7 @@
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
-   "notes": "printed \"1/8\" x 15\" x 27\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\")",
+   "notes": "printed \"1/8\" x 15\" x 27\"\": first number read as thickness / wall (the same sheet prints its angle as 1/4\" x 2\" x 2\") also: Expanded Steel, 1/8\" x 15\" x 27\"",
    "mech_recipe_json": "",
    "mech_recipe_revision": ""
   },
@@ -3368,6 +3634,20 @@
    "material": "",
    "cut_json": "{\"spec\": \"1/4\\u201d Key stock (for 1\\u201d engine shaft)\", \"vendor\": \"Hardware Store\"}",
    "label": "1/4\u201d Key stock (for 1\u201d engine shaft)",
+   "geometry_id": "",
+   "mass_each_kg": null,
+   "drawing_ref": "",
+   "notes": "",
+   "mech_recipe_json": "",
+   "mech_recipe_revision": ""
+  },
+  {
+   "name": "part:f61b583ca7",
+   "kind": "purchased",
+   "stock_ref": "",
+   "material": "",
+   "cut_json": "{\"spec\": \"3/4\\\" NPT ISO 7241-1 B quick coupler\"}",
+   "label": "3/4\" NPT ISO 7241-1 B quick coupler",
    "geometry_id": "",
    "mass_each_kg": null,
    "drawing_ref": "",
@@ -5960,6 +6240,216 @@
    "quantity_basis": "order (machines per order not printed)",
    "source": "https://docs.google.com/a/opensourceecology.org/spreadsheet/ccc?key=0ArpE5Y9PpJCXdE8ta3lldFhxQXJhTFViaVNhUFAxcXc",
    "quote": "row 12: 11,8,quick attach wheel - plate 11 - 1/2\" steel,http://opensourceecology.org/wiki/File:Lt6wheelmodule11.dxf,http://opensourceecology.org/wiki/LifeTrac_6_Parts_Order#Quick_attach_wheel_mount_plates_for_the_1_7.2F8.22_shaft_size,Cloverdale Manufacturing,,,?,,,,,,,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r02",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:0ca6eb7147",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 2: 1,DuroMax 16 Hp 1'' Shaft, Recoil Start Engine,XP16HPE,https://www.ebay.com/itm/DuroMax-16-HP-Go-Kart-Log-Splitter-Gas-Power-Engine-Motor-XP16HP-Recoil-Start/171025364467?ssPageName=STRK%3AMEBIDX%3AIT&_trksid=p2060353.m2749.l2649,$269.00,$269.00,64 hp"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r03",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:1803dafd82",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 3: 1,14 gpm pump - latest microtrac pump is .61 cu in - 9.5 gpm,GPF2010S9C,https://www.surpluscenter.com/Hydraulics/Hydraulic-Pumps/Gear-Pumps/0-61-cu-in-Dynamic-GPF2010S9C-Hydraulic-Pump-9-7789-A.axd,$102.95,$102.95,ITEM NUMBER: 9-7789-A"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r04",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:eb225ecd55",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 4: 2,1.5\" hose clamp, set of 5,,http://www.ebay.com/itm/5x-Premium-304-Stainless-Steel-T-Bolt-Turbo-Silicone-Hose-Clamp-1-5-38-44mm-/401023391163?hash=item5d5edb55bb:g:L98AAOSw7hRWPMpl&vxp=mtr,$12.90,$25.80,need 2 per suction line"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r06",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:4efda84e7c",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 6: 1,Hydraulic Fluid Cooler,Hayden 1240,https://www.ebay.com/p/Engine-Oil-Cooler-Hayden-1240/168690744?iid=162997239352&chn=ps,$63.94,$63.94,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r10",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:cf5f465ebb",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 10: 2,filler breather cap,,,,$0.00,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r11",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:96ecc411ae",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 11: 1,3/4\"NPT return line filter,,http://www.surpluscenter.com/Hydraulics/Hydraulic-Filters/Filters/3-4-NPT-25-GPM-Zinga-Return-Line-Filter-25-PSI-Bypass-9-059.axd,$16.95,$16.95,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r12",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:5fa52d18c3",
+   "quantity": 6.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 12: 6,9 spline coupling,,http://www.surpluscenter.com/Power-Transmission/Shaft-Couplers/1-Piece-Solid-Couplers/5-8-9T-Splined-Coupling-03-32-00027-1-1495.axd,$9.70,$58.20,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r13",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:5e7f5d03f1",
+   "quantity": 3.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 13: 3,1\" coupler,,http://www.surpluscenter.com/Brands/Concentric-International/1-Shaft-Coupler-1-1563-E.axd,$10.20,$30.60,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r16",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:6122d9c119",
+   "quantity": 5.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 16: 5,3/4\" ball valve,,https://www.ebay.com/itm/132272434664,$4.10,$20.50,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r17",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:f10be71a55",
+   "quantity": 6.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 17: 6,SAE 10 to 1/2\" NPT,,http://www.surpluscenter.com/Hydraulics/Hydraulic-Adapters-Fittings/SAE-O-ring-to-NPT/SAE-Male-to-NPT-Male---Straight/SAE-10M-To-1-2-NPT-Connector-9-6401-10-8.axd,$2.45,$14.70,for 6 pumps"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r18",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:cf6d7b5706",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 18: 4,1/2\" NPT Nipple thrds both ends,,https://www.zoro.com/zoro-select-black-close-npl-threaded-12x1-18-in-5p650/i/G1230625/,$0.42,$1.68,Through tank wall returns"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r19",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:c5702706ef",
+   "quantity": 3.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 19: 3,1/4\" NPT Nip  x 1\",,https://www.zoro.com/zoro-select-black-pipe-nipple-threaded-14x1-in-1llx1/i/G0653633/?q=,$4.54,$13.62,cut in half. is 1\" long enough?"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r20",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:f61b583ca7",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 20: 1,3/4\" NPT ISO 7241-1 B quick coupler,,https://www.ebay.com/itm/6-Sets-of-3-4-ISO-7241-1-B-Hydraulic-Quick-Disconnect-Couplers/181329788769?_trksid=p2054502.c100227.m3827&_trkparms=aid%3D111001%26algo%3DREC.SEED%26ao%3D1%26asc%3D20160908103841%26meid%3D7204f738704840b398dacbe3e1d938dd%26pid%3D100227%26rk%3D1%26rkt%3D10%26sd%3D181329788769,$13.50,$13.50,got 20 - one for filter return"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r22",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:5a8e4d2990",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 22: 4,3/4\" x 2\" NPT nipple,,https://www.zoro.com/zoro-select-black-pipe-nipple-threaded-34x2-in-5p669/i/G2292071/,$1.03,$4.12,cut 3 in half"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r23",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:3d4f58fd07",
+   "quantity": 1.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 23: 1,3/4\"x3' hydraulic hose,,http://www.surpluscenter.com/Hydraulics/Hydraulic-Hose-and-Hose-Assemblies/Hydraulic-Hose-Assemblies/3-4-X-36-3-4-NPTM-X-3-4-NPTM-SAE-100R16-HYDRAULIC-HOSE-ASSEMBLY-3000-PSI-9-078-36.axd,$18.00,$18.00,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r24",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:f203dc759b",
+   "quantity": 20.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 24: 20,1\" HYD SUCTION hose, 1.53\" OD,9-1279,http://www.surpluscenter.com/Hydraulics/Hydraulic-Hose-and-Hose-Assemblies/Return-Suction-Hose/1-SAE-100R4-Hydraulic-Suction-Return-Line-Hose-Sold-By-The-Foot-16C4-9-1279.axd,$5.35,$107.00,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r25",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:579e3129fe",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 25: 4, 1/2\" quick couplers,,https://www.ebay.com/itm/10-Sets-of-1-2-ISO-7241-1-B-Hydraulic-Quick-Disconnect-Couplers-/181329700641?hash=item2a3817a721:g:QKUAAOSwFdtX0Zjn ,$10.45,$41.80,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r26",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:9608b41f1a",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 26: 2,7/16\" x 2\" bolts,,https://www.mcmaster.com/#91236a677/=18yl7ox,$7.20,$14.40,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r27",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:8088d09b4f",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 27: 4,7/16\" flat washer,,https://www.mcmaster.com/#92141a032/=18yl8g6,$9.82,$39.28,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r28",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:d1b3206366",
+   "quantity": 2.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 28: 2,7/16\" nylon locknut,,https://www.mcmaster.com/#90640a132/=18yl9fj,$10.66,$21.32,"
+  },
+  {
+   "name": "ose:power-cube-v17.11:r29",
+   "project_ref": "ose:power-cube-v17.11",
+   "part_ref": "part:f283574e0b",
+   "quantity": 4.0,
+   "quantity_unit": "each",
+   "quantity_basis": "bom",
+   "source": "https://docs.google.com/spreadsheets/d/1-XNxT2tAiBmut8vKd6KnvgYSLg71kMVLe5gHYYOdXfw/edit#gid=1327173174",
+   "quote": "row 29: 4,Expanded Steel, 1/8\" x 15\" x 27\" ,,Local Steel Supplier,$3.75,$15.00,"
   }
  ]
 }

@@ -712,6 +712,16 @@ check('26. outlines not printed in the order stay references to the drawings (DX
       all('outline_bbox_mm' not in _pby[u['part_ref']]['cut_json'] or 'bonding' in _pby[u['part_ref']]['label'].lower()
           for u in _L6))
 
+# 27. mpm-8: Power Cube v17.11 (most recent complete Power Cube with a BOM)
+_P11 = [u for u in PU if u['project_ref'] == 'ose:power-cube-v17.11']
+check('27. Power Cube v17.11: 21 rows quoting their sheet row, per cube; fills are not parts',
+      len(_P11) == 21 and all(u['quote'].startswith('row ') and u['quantity_basis'] == 'bom' for u in _P11)
+      and not any(re.match(r'row \d+: \d+,(hydraulic fluid|engine oil) *,', u['quote'], re.I) for u in _P11))
+_shared_part = {u['part_ref'] for u in _P11} & {u['part_ref'] for u in PU if u['project_ref'] == 'ose:power-cube-vii'}
+check('27. the stable (VII) and most recent (v17.11) Power Cubes share the same expanded-steel guard PART row '
+      '(1/8" x 15" x 27"), not only its stock', len(_shared_part) == 1
+      and json.loads(_pby[next(iter(_shared_part))]['cut_json']) == {'sheet_mm': [381.0, 685.8]}, sorted(_shared_part))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
