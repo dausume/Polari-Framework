@@ -14,8 +14,10 @@ DOF_AXES = ('tx', 'ty', 'tz', 'rx', 'ry', 'rz')
 #: (embedded review R-12, slice dma-1): the electrical retentions a
 #: wire or board joint needs. Data only, same as above; appended after
 #: 'none' so no existing position moves.
+#: 'weld', 'friction-weld', 'braze' appended (arc join, join-1): same rule.
 RETENTION_SCHEMES = ('snap', 'groove', 'fastener', 'adhesive',
                      'mortar', 'press', 'wound', 'monolithic',
                      'magnetic', 'solder', 'none',
                      'crimp', 'header-mate', 'screw-terminal',
-                     'press-fit-pin')
+                     'press-fit-pin',
+                     'weld', 'friction-weld', 'braze')
