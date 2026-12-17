@@ -591,91 +591,94 @@ def main():
             _sh.rmtree(tmp, ignore_errors=True)
 
     # 2o. arc mfv (mfv-9): recorded videos as batched jobs - planning and viability need no Blender
-    from motors.custom import axf_field_video as FVV
-    tmp = _tf.mkdtemp()
-    old_dir = os.environ.get('POLARI_FIELD_RESULTS_DIR')
-    os.environ['POLARI_FIELD_RESULTS_DIR'] = tmp
-    try:
-        sp = FVV.spec_of('axf-srm-6s4r-lam05-mild', preset='preview', layers=['B_mag', 'arrows_B'],
-                         seconds_per_layer=2.0, segment_frames=20)
-        pl = FVV.plan_video(m, sp, os.path.join(tmp, 'store'))
-        pl2 = FVV.plan_video(m, sp, os.path.join(tmp, 'store'))
-        check('orbit plan: 2 layers x 48 frames in 3-frame-range jobs x 2 = 6 jobs, deterministic (%d)' % len(
-            pl['jobs']), pl['output_frames'] == 96 and len(pl['jobs']) == 6 and pl['jobs'] == pl2['jobs'])
-        g = FVV.plan_video(m, FVV.spec_of('axf-srm-6s4r-lam05-mild', preset='preview', layers=['B_mag'],
-                                          mode='view-grid', az_step_deg=10, elevations_deg=(15, 45),
-                                          segment_frames=12), os.path.join(tmp, 'store'))
-        jg = [json.loads(open(os.path.join(tmp, 'store', 'jobs', h, 'job.json')).read()) for h in g['jobs']]
-        check('view-grid plan: 2 rings x 36 views, short GOP (4), the cut turns with the camera (mode view-grid)',
-              g['output_frames'] == 72 and len(g['shots']) == 2 and all(j['encode']['gop'] == 4 and
-                                                                        j['shot']['mode'] == 'view-grid'
-                                                                        for j in jg))
+    if not _have_meshio:
+        print('(meshio not installed here: the mfv-9/10 field-video checks are skipped, not failed)')
+    else:
+        from motors.custom import axf_field_video as FVV
+        tmp = _tf.mkdtemp()
+        old_dir = os.environ.get('POLARI_FIELD_RESULTS_DIR')
+        os.environ['POLARI_FIELD_RESULTS_DIR'] = tmp
         try:
-            FVV.spec_of('x', mode='view-grid', az_step_deg=7)
-            bad = False
-        except ValueError:
-            bad = True
-        check('an azimuth step that does not divide 360 is refused', bad)
-        bench = dict(name='b', frame_count=30, render_seconds_per_frame=2.0, peak_ram_mib=500.0, bytes_per_image=4e4,
-                     encode_s_per_frame=0.05, job_overhead_s=2.0, threads=4,
-                     capabilities=dict(cpus=4, free_mib=2400.0))
-        a = FVV.assess_video(m, pl, bench)
-        exp = (96 * 2.05 + 6 * 2.0) / 3600
-        check('assessment: measured 30 frames, RAM for 3 workers -> feasible, serial estimate %.4f h' % exp,
-              a['status'] == 'feasible-on-measured-device' and a['workers'] == 3 and
-              abs(a['serial_hours'] - exp) < 1e-3)
-        a = FVV.assess_video(m, pl, bench, max_hours=0.01)
-        check('over the time allowance -> not-recommended (%s)' % a['reason'][:40], a['status'] == 'not-recommended')
-        a = FVV.assess_video(m, pl, dict(bench, frame_count=10))
-        check('a 10-frame benchmark is not evidence -> unassessed', a['status'] == 'unassessed')
-        a = FVV.assess_video(m, pl, dict(bench, peak_ram_mib=5000.0))
-        check('one job needs more RAM than is free -> not-recommended', a['status'] == 'not-recommended')
-        try:
-            FVV.render_video(m, pl, dict(status='unassessed'), os.path.join(tmp, 'x.mp4'))
-            ref = False
-        except ValueError:
-            ref = True
-        check('render refuses without a feasible assessment of this configuration', ref)
-        # mfv-10: the machine, electric fields, the camera rig
-        from motors.custom.axf_srm import srm_field_study
-        st = srm_field_study(m, 'axf-srm-6s4r-lam05-mild', write=False)
-        x_ = st['results'][0]
-        mc, el, ar = x_['manifest']['machine'], x_['manifest']['electric'], x_['arrays']
-        check('machine: 6 teeth per stator, phases A B C A B C with opposite polarity pairs, only A energised',
-              [t_['phase'] for t_ in mc['teeth']] == list('ABCABC') and
-              [t_['polarity'] for t_ in mc['teeth']] == [1, 1, 1, -1, -1, -1] and
-              [t_['energised'] for t_ in mc['teeth']] == [True, False, False, True, False, False])
-        inw = ar['in_winding'] > 0
-        check('electric: the winding cells are exactly the current-carrying cells (%d)' % inw.sum(),
-              (inw == (ar['J_z_A_m2'] != 0)).all())
-        vw = ar['V_wind_V'][inw]
-        check('winding potential spans the bus (%.2f .. %.2f V of %g V) at %.4f V per turn' % (
-            vw.min(), vw.max(), el['bus_v'], el['volts_per_turn']),
-              0 < vw.min() < el['volts_per_turn'] and el['bus_v'] - el['volts_per_turn'] < vw.max() < el['bus_v'])
-        import numpy as _np
-        check('E along the wire = rho(T) I / A_wire, signed like J',
-              _np.allclose(_np.abs(ar['E_wire_z_V_m'][inw]), el['e_wire_v_m']) and
-              (_np.sign(ar['E_wire_z_V_m']) == _np.sign(ar['J_z_A_m2'])).all())
-        pth = FVV.director_path([(0.0, -10.0, 20.0), (1.0, 10.0, 20.0)], 41)
-        check('director path: eased, snapped to the rig, ends on the keys',
-              pth[0] == FVV.rig_node(-10, 20) and pth[-1] == FVV.rig_node(10, 20) and
-              all(b_[0] >= a_[0] for a_, b_ in zip(pth, pth[1:])))
-        check('a view-grid camera is the same rig node as the orbit camera at that angle',
-              jg[0]['shot']['path'][1] == FVV.rig_node(10, 15))
-        lp = FVV.plan_video(m, FVV.spec_of('axf-srm-6s4r-lam05-mild', preset='preview',
-                                           layers=['materials', 'labelled', 'V_wind'], seconds_per_layer=0.5),
-                            os.path.join(tmp, 'store'))
-        jl = [json.loads(open(os.path.join(tmp, 'store', 'jobs', h, 'job.json')).read()) for h in lp['jobs']]
-        check('materials / labelled / electric-on-coils shots plan (wire texture shipped, labelled exploded)',
-              'tex_wire.png' in jl[0]['assets'] and any(j['shot']['explode_m'] > 0 for j in jl
-                                                         if j['shot']['layer'] == 'labelled') and
-              any(j['shot']['electric_3d'] for j in jl if j['shot']['layer'] == 'V_wind'))
-    finally:
-        if old_dir is None:
-            os.environ.pop('POLARI_FIELD_RESULTS_DIR', None)
-        else:
-            os.environ['POLARI_FIELD_RESULTS_DIR'] = old_dir
-        _sh.rmtree(tmp, ignore_errors=True)
+            sp = FVV.spec_of('axf-srm-6s4r-lam05-mild', preset='preview', layers=['B_mag', 'arrows_B'],
+                             seconds_per_layer=2.0, segment_frames=20)
+            pl = FVV.plan_video(m, sp, os.path.join(tmp, 'store'))
+            pl2 = FVV.plan_video(m, sp, os.path.join(tmp, 'store'))
+            check('orbit plan: 2 layers x 48 frames in 3-frame-range jobs x 2 = 6 jobs, deterministic (%d)' % len(
+                pl['jobs']), pl['output_frames'] == 96 and len(pl['jobs']) == 6 and pl['jobs'] == pl2['jobs'])
+            g = FVV.plan_video(m, FVV.spec_of('axf-srm-6s4r-lam05-mild', preset='preview', layers=['B_mag'],
+                                              mode='view-grid', az_step_deg=10, elevations_deg=(15, 45),
+                                              segment_frames=12), os.path.join(tmp, 'store'))
+            jg = [json.loads(open(os.path.join(tmp, 'store', 'jobs', h, 'job.json')).read()) for h in g['jobs']]
+            check('view-grid plan: 2 rings x 36 views, short GOP (4), the cut turns with the camera (mode view-grid)',
+                  g['output_frames'] == 72 and len(g['shots']) == 2 and all(j['encode']['gop'] == 4 and
+                                                                            j['shot']['mode'] == 'view-grid'
+                                                                            for j in jg))
+            try:
+                FVV.spec_of('x', mode='view-grid', az_step_deg=7)
+                bad = False
+            except ValueError:
+                bad = True
+            check('an azimuth step that does not divide 360 is refused', bad)
+            bench = dict(name='b', frame_count=30, render_seconds_per_frame=2.0, peak_ram_mib=500.0, bytes_per_image=4e4,
+                         encode_s_per_frame=0.05, job_overhead_s=2.0, threads=4,
+                         capabilities=dict(cpus=4, free_mib=2400.0))
+            a = FVV.assess_video(m, pl, bench)
+            exp = (96 * 2.05 + 6 * 2.0) / 3600
+            check('assessment: measured 30 frames, RAM for 3 workers -> feasible, serial estimate %.4f h' % exp,
+                  a['status'] == 'feasible-on-measured-device' and a['workers'] == 3 and
+                  abs(a['serial_hours'] - exp) < 1e-3)
+            a = FVV.assess_video(m, pl, bench, max_hours=0.01)
+            check('over the time allowance -> not-recommended (%s)' % a['reason'][:40], a['status'] == 'not-recommended')
+            a = FVV.assess_video(m, pl, dict(bench, frame_count=10))
+            check('a 10-frame benchmark is not evidence -> unassessed', a['status'] == 'unassessed')
+            a = FVV.assess_video(m, pl, dict(bench, peak_ram_mib=5000.0))
+            check('one job needs more RAM than is free -> not-recommended', a['status'] == 'not-recommended')
+            try:
+                FVV.render_video(m, pl, dict(status='unassessed'), os.path.join(tmp, 'x.mp4'))
+                ref = False
+            except ValueError:
+                ref = True
+            check('render refuses without a feasible assessment of this configuration', ref)
+            # mfv-10: the machine, electric fields, the camera rig
+            from motors.custom.axf_srm import srm_field_study
+            st = srm_field_study(m, 'axf-srm-6s4r-lam05-mild', write=False)
+            x_ = st['results'][0]
+            mc, el, ar = x_['manifest']['machine'], x_['manifest']['electric'], x_['arrays']
+            check('machine: 6 teeth per stator, phases A B C A B C with opposite polarity pairs, only A energised',
+                  [t_['phase'] for t_ in mc['teeth']] == list('ABCABC') and
+                  [t_['polarity'] for t_ in mc['teeth']] == [1, 1, 1, -1, -1, -1] and
+                  [t_['energised'] for t_ in mc['teeth']] == [True, False, False, True, False, False])
+            inw = ar['in_winding'] > 0
+            check('electric: the winding cells are exactly the current-carrying cells (%d)' % inw.sum(),
+                  (inw == (ar['J_z_A_m2'] != 0)).all())
+            vw = ar['V_wind_V'][inw]
+            check('winding potential spans the bus (%.2f .. %.2f V of %g V) at %.4f V per turn' % (
+                vw.min(), vw.max(), el['bus_v'], el['volts_per_turn']),
+                  0 < vw.min() < el['volts_per_turn'] and el['bus_v'] - el['volts_per_turn'] < vw.max() < el['bus_v'])
+            import numpy as _np
+            check('E along the wire = rho(T) I / A_wire, signed like J',
+                  _np.allclose(_np.abs(ar['E_wire_z_V_m'][inw]), el['e_wire_v_m']) and
+                  (_np.sign(ar['E_wire_z_V_m']) == _np.sign(ar['J_z_A_m2'])).all())
+            pth = FVV.director_path([(0.0, -10.0, 20.0), (1.0, 10.0, 20.0)], 41)
+            check('director path: eased, snapped to the rig, ends on the keys',
+                  pth[0] == FVV.rig_node(-10, 20) and pth[-1] == FVV.rig_node(10, 20) and
+                  all(b_[0] >= a_[0] for a_, b_ in zip(pth, pth[1:])))
+            check('a view-grid camera is the same rig node as the orbit camera at that angle',
+                  jg[0]['shot']['path'][1] == FVV.rig_node(10, 15))
+            lp = FVV.plan_video(m, FVV.spec_of('axf-srm-6s4r-lam05-mild', preset='preview',
+                                               layers=['materials', 'labelled', 'V_wind'], seconds_per_layer=0.5),
+                                os.path.join(tmp, 'store'))
+            jl = [json.loads(open(os.path.join(tmp, 'store', 'jobs', h, 'job.json')).read()) for h in lp['jobs']]
+            check('materials / labelled / electric-on-coils shots plan (wire texture shipped, labelled exploded)',
+                  'tex_wire.png' in jl[0]['assets'] and any(j['shot']['explode_m'] > 0 for j in jl
+                                                             if j['shot']['layer'] == 'labelled') and
+                  any(j['shot']['electric_3d'] for j in jl if j['shot']['layer'] == 'V_wind'))
+        finally:
+            if old_dir is None:
+                os.environ.pop('POLARI_FIELD_RESULTS_DIR', None)
+            else:
+                os.environ['POLARI_FIELD_RESULTS_DIR'] = old_dir
+            _sh.rmtree(tmp, ignore_errors=True)
 
     # 2p. arc mfv (mfv-12): SRM spin-up in time + the video schedule (synthetic linear-inductance card: no FEM)
     import math as _m
