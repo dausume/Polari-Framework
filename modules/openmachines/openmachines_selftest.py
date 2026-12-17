@@ -666,6 +666,38 @@ print('ceb v17.08: %d rows -> %d parts on %d stock sections, %d shared with Powe
                                            len(_with('ose:power-cube-vii')), len(_with('ose:tractor')),
                                            _cf['bytes'], _cf['flat_bytes']))
 
+# 25. mpm-7: the CEB press v2509P (most recent version), CNC blanks from its OpenSCAD source
+_C9 = [u for u in PU if u['project_ref'] == 'ose:ceb-press']
+_c9p = [u for u in _C9 if _pby[u['part_ref']]['kind'] == 'cut-stock']
+check('25. every v2509P row cites a file at the pinned CEB-Press commit',
+      len(_C9) == 35 and all(u['source'].startswith('https://github.com/OpenSourceEcology/CEB-Press/blob/'
+                                                    '329a1f9a0a789c4a41e7b5e87c1e31cbcf334eaa/v2509P/') for u in _C9))
+check('25. every v2509P plate is 1/2" or 1/8" (12.7 / 3.175 mm), the thicknesses vars.scad sets',
+      _c9p and all(json.loads(_sby[_pby[u['part_ref']]['stock_ref']]['section_json']) in
+                   ({'thickness_mm': 12.7}, {'thickness_mm': 3.175}) for u in _c9p))
+
+
+def _counts(q):
+    return [int(x) for x in re.search(r'placed (\d+) in the assembly model \(Dp/Fp/Ap\), (\d+) in the export cut '
+                                      r'lists, (\d+) in ~CNCLAYOUT', q).groups()]
+
+
+check('25. quantity: the assembly model\'s count where the part is placed, else the export cut list, else the CNC '
+      'layout; all three counts are in the quote',
+      all(u['quantity'] == next(c for c in _counts(u['quote']) if c) and u['quantity_basis'] ==
+          ('model', 'cut-list', 'cnc-layout')[[bool(c) for c in _counts(u['quote'])].index(True)] for u in _c9p))
+check('25. a blank size is stated only for a single-box blank, and each mm value is a vars.scad inch value in the quote '
+      'x 25.4; unions say so',
+      all(all(('=%g' % round(v / 25.4, 6)) in u['quote'] or ('=%g' % (v / 25.4)) in u['quote']
+              for v in json.loads(_pby[u['part_ref']]['cut_json'])['outline_bbox_mm'])
+          if 'outline_bbox_mm' in _pby[u['part_ref']]['cut_json'] else 'union' in _pby[u['part_ref']]['cut_json']
+          for u in _c9p))
+_sh = {_pby[u['part_ref']]['stock_ref'] for u in _c9p} & {_pby[u['part_ref']]['stock_ref'] for u in _cu}
+check('25. the stable (v17.08) and most recent (v2509P) CEB presses share their plate stock rows', len(_sh) == 2,
+      sorted(_sh))
+print('ceb v2509P: %d rows (%d CNC plates, %s), %d stock rows shared with v17.08' % (
+    len(_C9), len(_c9p), dict(collections.Counter(u['quantity_basis'] for u in _c9p)), len(_sh)))
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),
