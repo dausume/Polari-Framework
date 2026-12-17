@@ -344,8 +344,7 @@ machines that share stock or parts share rows.
     - Still unknown: every fit's intent (none is stated), the three fits with bought parts, and the side play at the
       wedge pins, because nothing says how the two modules are held 533.4 mm apart.
   - What-if only (selftest 30): with every drawn length at an ISO 2768 class, the worst case stays open at f, m and c; at
-    v the height play closes up. Declaring a class is a design decision. A `TolGeneralTolerance` row cannot hold it yet:
-    its scope is a mech family or variant, not an openmachines part.
+    v the height play closes up. That check moves the module spacing too, which class c itself does not.
   - The bend is drawn with a 1 mm inside radius on 9.525 mm plate. Treat it as a drawing value: the radius to
     bend with is not stated.
 - **Power Cube v17.11 (mpm-8):**
