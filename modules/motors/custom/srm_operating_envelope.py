@@ -138,7 +138,8 @@ def envelope(design, ambient_c=40.0, speeds=SPEEDS_RPM, advances=ADVANCE_DEG, of
                 def at(i_d):
                     rd, sl, _hs = S._thermal_pass(fm, card, g, P, design, corner, fx, rpm, s['theta_on_deg'],
                                                   s['theta_off_deg'], i_d)
-                    hs = S.hot_spot(card, g, P, amb, d * rd['p_cu_w'], d * sl['known_total_w'], pot, frm_)
+                    hs = S.hot_spot(card, g, P, amb, d * rd['p_cu_w'], d * sl['known_total_w'], pot, frm_,
+                                    design.get('stack', 1))
                     return lim / max(hs['hot_spot_c'] - amb, 1e-9), (rd, i_d, sl, hs, i_d >= i_chop_max * 0.999)
                 return _solve_current(at, i_start, i_chop_max)
 

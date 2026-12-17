@@ -21,6 +21,9 @@ Design choices (role design), everything else fixed:
                the wire's outer diameter (fewer turns) and must have a thermal class at or above the winding limit;
                a SPOOL-EMBEDDED entry is bare wire in a spool whose matrix is both former and fill (potting /
                former choices are then set by it), with the turn separation an adjustable, uncited value.
+  stack        1 (default) | n units ganged face to face on one shaft (srm-7). Per-unit results; each unit's
+               lumped cooling surface shrinks to its rim plus a 1/n share of the two end faces. Stack torque =
+               n x the unit torque. Shaft, bearings and the n drivers are not designed here.
   potting      air (wound, nothing between turns) | epoxy (832C, k 0.3) | alumina-epoxy-31 (k 0.98, pourable)
                (axf_thermal MATERIALS, cited k; thermal only - the magnetic map is shared by the three). A potted coil
                cannot be rewound or repaired: a tradeoff, recorded, not scored.
@@ -54,8 +57,8 @@ NAME, VERSION = 'srm-6-4', 'srm-7'
 MM = 1e-3
 RADII = {'baseline': (18.0, 34.0), 'wide': (22.5, 42.5)}
 TEETH = {'A': (32.0, 36.0), 'B': (30.0, 32.0)}
-SCALES = (1.0, 1.25)
-WIRE_AWGS = (22, 24)
+SCALES = (1.0, 1.25, 1.5, 2.0)       # 1.5 and 2.0: the scaling study (2026-12-17); the pilot sweeps 1.0 / 1.25
+WIRE_AWGS = (18, 20, 22, 24)         # 18 and 20 for scaled-up windows (2026-12-17)
 SCALED_MM = ('tooth_axial_mm', 'back_disc_mm', 'segment_axial_mm')     # plus the radii (gap / wall / gauge fixed)
 NEMA_FACE_MM = {'NEMA 17': 42.3, 'NEMA 23': 56.4, 'NEMA 34': 86.0, 'NEMA 42': 110.0}
 BASE = 'axf-srm-6s4r-lam05-mild'
@@ -139,6 +142,12 @@ def gates(design, fixed):
             design.get('potting', 'air') not in POTTING or float(design.get('scale', 1.0)) not in SCALES or \
             awg_of(design, fixed) not in WIRE_AWGS:
         return [_gate('design', False, 'unknown choice %s' % design)], der
+    try:
+        ok_st = 1 <= int(design.get('stack', 1)) <= 12 and float(design.get('stack', 1)) == int(design.get('stack', 1))
+    except (TypeError, ValueError):
+        ok_st = False
+    if not ok_st:
+        return [_gate('design', False, 'stack must be a whole number of units 1..12, got %r' % design.get('stack'))], der
     sup = S.topology_support(6, 4, 3)
     out.append(_gate('topology', sup is None, sup or 'verified 6/4 three-phase layout (axf_srm.topology_support: the '
                                                      'phase-A teeth align together; coil accounting checked)'))
@@ -336,7 +345,18 @@ def hysteresis_teeth(P, rec, f_e, b_peak, tooth_volume_total):
     return out
 
 
-def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former=None):
+def stack_cooling_factor(card, n):
+    """share of ONE unit's lumped cooling surface left when n units are ganged face to face on one shaft: every
+    unit keeps its rim, the stack keeps only its two outer end faces (touching faces shed nothing - conservative;
+    spacers with air between units are not modelled). The card's area is 2 pi r^2 + 2 pi r L."""
+    n = max(int(n or 1), 1)
+    if n == 1:
+        return 1.0
+    r, L = float(card['outer_diameter_mm']) / 2.0, float(card['body_length_mm'])
+    return (L + r / n) / (L + r)
+
+
+def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former=None, stack_n=1):
     """steady winding hot spot = lumped surface rise (the card's own h A, now carrying copper + the KNOWN steel
     loss) + conduction from the coil centre through the coil (homogenised wire in air, cooled on its tooth face
     only), the printed former wall and half the tooth height (axf_thermal formulas and cited k). Copper loss is
@@ -344,7 +364,7 @@ def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former
     from motors.custom import axf_thermal as TH
     t_max = float(card['t_winding_max_c'])
     t_card = float(card.get('t_ambient_c', corner_ambient_c))
-    hA = card['allowed_copper_loss_w'] / max(t_max - t_card, 1e-9)
+    hA = card['allowed_copper_loss_w'] / max(t_max - t_card, 1e-9) * stack_cooling_factor(card, stack_n)
     d = float(card['wire_d_mm']) * MM
     N = int(card['turns_per_coil'])
     phi = N * math.pi * d * d / 4 / (g['cw'] * g['ch'])
@@ -421,7 +441,8 @@ def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     sl['complete'] = (sl.get('status') == 'derived' and hy.get('teeth_w') is not None
                       and bd.get('eddy_w') is not None and bd.get('hysteresis_w') is not None)
     pot_, frm_ = stack_of(design)
-    hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe, pot_, frm_)
+    hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe, pot_, frm_,
+                  design.get('stack', 1))
     if not sl['complete']:
         hs['note'] = 'steel loss partly missing (teeth %s, back disc %s): the hot spot is a LOWER bound' % (
             hy['status'], bd['hysteresis_status'])
@@ -537,6 +558,14 @@ def _evaluate(design, der, fixed, corner, fidelity):
     for n in der.get('family_notes') or []:
         res['limits'].append(n)
     res['family'] = der.get('family')
+    n_st = int(design.get('stack', 1) or 1)
+    if n_st > 1:                      # ganged units on one shaft: per-unit torque above, the stack's here
+        res['stack_n'] = n_st
+        res['stack_torque_nm'] = n_st * usable
+        res['stack_cooling_factor'] = round(stack_cooling_factor(card, n_st), 4)
+        res['limits'].append('gang of %d on one shaft: each unit keeps %.0f %% of its cooling surface (touching '
+                             'faces shed nothing); needs %d drivers or one rated %d x the phase current; rotors '
+                             'clocked together' % (n_st, 100 * stack_cooling_factor(card, n_st), n_st, n_st))
     if fidelity == 'refine':
         r1, r2, conv = D.converged(fmap, card['phase_resistance_ohm_hot'], float(corner.get('supply_v', fx['bus_v'])),
                                    rpm, 3, on, off, i_ref, dt=2e-6, periods=4,

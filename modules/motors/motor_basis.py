@@ -38,5 +38,6 @@ from motors.objects.motor_card.MotorModelEntry import MotorModelEntry  # noqa: F
 from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis  # noqa: F401
 from motors.objects.motor_variant.MotorVariantRun import MotorVariantRun  # noqa: F401
 from motors.objects.motor_variant.MotorFamilyDefinition import MotorFamilyDefinition  # noqa: F401
+from motors.objects.motor_variant.MotorGangDefinition import MotorGangDefinition  # noqa: F401
 from motors.objects.motor_field.MotorFieldRender import MotorFieldRender  # noqa: F401
 from motors.objects.motor_transient.MotorTransientRun import MotorTransientRun  # noqa: F401

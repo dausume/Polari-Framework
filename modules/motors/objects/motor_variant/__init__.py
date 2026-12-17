@@ -7,3 +7,4 @@ motor families (MotorFamilyDefinition).
 from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis  # noqa: F401
 from motors.objects.motor_variant.MotorVariantRun import MotorVariantRun  # noqa: F401
 from motors.objects.motor_variant.MotorFamilyDefinition import MotorFamilyDefinition  # noqa: F401
+from motors.objects.motor_variant.MotorGangDefinition import MotorGangDefinition  # noqa: F401

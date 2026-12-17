@@ -123,8 +123,11 @@ def compare(design, rpms=(600.0,), frames=None, conditions=CONDITIONS, fixed=Non
         order = [f for f, _ in sorted(N.NEMA_FACE_MM.items(), key=lambda kv: kv[1])]
         k = order.index(N.frame_for(c['case_od_mm'])) if N.frame_for(c['case_od_mm']) in order else len(order) - 1
         frames = [f for f in reversed(order[:k + 1]) if any(str(r.get('nema_frame')) == f for r in N.catalogue())][:3]
-    ours = [dict(motor='this design, %g V, %g C ambient' % (s['supply_v'], s['ambient_c']), evidence='simulated',
-                 torque_nm={'%g' % p['speed_rpm']: (p['usable_torque_nm'] if p.get('ok') else None)
+    n_st = int(design.get('stack', 1) or 1)            # ganged units: the row is the whole stack's torque
+    ours = [dict(motor='this design%s, %g V, %g C ambient' % (' x %d ganged' % n_st if n_st > 1 else '',
+                                                              s['supply_v'], s['ambient_c']),
+                 evidence='simulated', stack_n=n_st,
+                 torque_nm={'%g' % p['speed_rpm']: (n_st * p['usable_torque_nm'] if p.get('ok') else None)
                             for p in s['points']}) for s in c['series']]
     return dict(ok=True, design=design, case_od_mm=c['case_od_mm'], mount_adapter=c['mount_adapter'],
                 rating=c['rating'], policy=c['policy'], rpms=[float(r) for r in rpms], frames=list(frames),

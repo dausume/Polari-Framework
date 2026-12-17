@@ -72,6 +72,10 @@ def main(argv=None):
     ap.add_argument('--ambient', type=float, default=40.0, help='operating-envelope ambient C')
     ap.add_argument('--family', default=None, help='torque-speed / torque-compare / operating-envelope: a '
                                                    'MotorFamilyDefinition name, e.g. mfam-hot-100')
+    ap.add_argument('--driver-amps', type=float, default=None,
+                    help='torque-speed / torque-compare / operating-envelope: driver current limit per phase, A '
+                         '(default: the campaign\'s 3 A)')
+    ap.add_argument('--gang', default=None, help='gang: a MotorGangDefinition name, e.g. mgang-hot-oleoresinous-x6')
     ap.add_argument('--rpm', default='600', help='torque-compare: comma-separated speeds, rpm')
     ap.add_argument('--frames', default=None, help='torque-compare: comma-separated NEMA frames, e.g. 23,34,42 '
                                                    '(default: the case\'s frame and the two below)')
@@ -104,6 +108,16 @@ def main(argv=None):
         open(os.path.join(a.out, 'nema_study.md'), 'w').write(NS.to_markdown(rows))
         print(NS.to_markdown(rows))
         return 0
+    if a.campaign == 'gang':
+        # a MotorGangDefinition row (--gang NAME) -> its stack torque at --rpm beside catalogue motors
+        from motors.custom import motor_gangs as MG, srm_torque_speed as M
+        out = MG.evaluate(a.gang, rpms=[float(x) for x in a.rpm.split(',')],
+                          frames=a.frames.split(',') if a.frames else None)
+        stem = 'gang_' + str(a.gang).replace(':', '_')
+        json.dump(out, open(os.path.join(a.out, stem + '.json'), 'w'), indent=1, default=str)
+        open(os.path.join(a.out, stem + '.md'), 'w').write(M.compare_markdown(out))
+        print(M.compare_markdown(out))
+        return 0 if out.get('ok') else 1
     if a.campaign in ('torque-speed', 'operating-envelope', 'torque-compare'):
         # continuous torque-speed curve / sampled ways to run one SRM design (simulated; FEM, tens of minutes)
         if a.design:
@@ -111,7 +125,8 @@ def main(argv=None):
         else:
             res = json.load(open(os.path.join(a.out, 'exp_srm-6-4-pilot.json')))
             design = next(c['design'] for c in res['candidates'] if c['status'] == 'finalist')
-        fixed = {'family': a.family} if a.family else None
+        fixed = dict(({'family': a.family} if a.family else {}),
+                     **({'driver_i_max_a': a.driver_amps} if a.driver_amps else {})) or None
         if a.campaign == 'torque-compare':
             # direct torque comparison at the same rpm against catalogue motors of the named NEMA frames
             from motors.custom import srm_torque_speed as M

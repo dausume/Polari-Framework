@@ -553,6 +553,32 @@ check('no insulation named = the earlier nominal magnet wire: turns and stack un
       _gp and _dp['winding']['turns'] == _d6['winding']['turns'] and _dp['insulation']['route'] == 'nominal'
       and 'NOMINAL enamel build' in _dp['winding']['wire']['enamel_basis'])
 
+print('== ganged units on one shaft (stack) ==')
+_cs = dict(_cdh, outer_diameter_mm=97.0, body_length_mm=41.0)
+_f1, _f4, _f8 = (SRMC.stack_cooling_factor(_cs, n) for n in (1, 4, 8))
+_hs1, _hs6 = (SRMC.hot_spot(_cs, _gh, _Ph, 40.0, 14.0, 1.0, 'air', 'geopolymer-mk-fireclay', n) for n in (1, 6))
+check('a gang of n keeps each unit\'s rim and a 1/n share of the two end faces: one unit = all of its surface, '
+      'the share falls with n but never below the rim alone; the same loss runs hotter in a stack; a non-integer '
+      'or oversized stack is refused',
+      _f1 == 1.0 and _f1 > _f4 > _f8 > 41.0 / (41.0 + 48.5) and _hs6['hot_spot_c'] > _hs1['hot_spot_c']
+      and abs(_hs6['h_a_w_k'] / _hs1['h_a_w_k'] - SRMC.stack_cooling_factor(_cs, 6)) < 1e-3
+      and not _gt(dict(potting='air', stack=2.5), {})[0] and not _gt(dict(potting='air', stack=40), {})[0]
+      and _gt(dict(potting='air', stack=6), {})[0], (_f4, _f8))
+
+from motors.custom import motor_gangs as MG
+_gg = {g['name']: g for g in MG.SEED_MOTOR_GANGS}
+_g6 = MG.gang('mgang-hot-oleoresinous-x6')
+check('motor gang rows: 3 hot-series units x gangs of 4 / 6 / 8, each naming its unit design, family, coupling, '
+      'clocking, drive, driver current per unit, interface and acceptance tests, and what is not modelled; every '
+      'unit design passes the hot family gates; a gang the model cannot represent (staggered, spaced, belt-summed, '
+      'shared driver) is refused with the reason, never evaluated as if aligned and touching',
+      len(_gg) == 9 and all('not modelled' in g['notes'] and json.loads(g['acceptance_json']) for g in _gg.values())
+      and all(all(x['ok'] for x in SRMC.gates(dict(json.loads(g['unit_design_json']), stack=g['unit_count']),
+                                              {'family': g['family_ref']})[0]) for g in _gg.values())
+      and MG.check(_g6) == [] and all(MG.check(dict(_g6, **kw)) for kw in (
+          dict(clocking='staggered'), dict(unit_spacing_mm=5.0), dict(coupling='belt-summed'),
+          dict(drive='phases-parallel'))) and not MG.evaluate('mgang-nope')['ok'])
+
 print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
 from motors.custom import solenoid_prototype_sheet as SPS
 _geo = {'coil': {'r_inner_m': 0.0048, 'r_outer_m': 0.00885, 'length_m': 0.01665},

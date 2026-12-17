@@ -263,6 +263,25 @@ design choice `insulation`; absent = the earlier nominal bought wire).
   adjustable value that is NOT cited or tested. The matrix is judged as a structure: at 100 °C geopolymer passes,
   832HT epoxy (Tg 89 °C) is refused, sodium silicate is unknown (no cited conductivity or limit).
 
+### Motor gangs and scaling (2026-12-17)
+
+Dustin 2026-12-17: to reach commercial-size torque, study scaling one motor up AND ganging identical units, the
+second as a peer-production strategy (many makers build one small unit to a standard; units are combined).
+
+- `MotorGangDefinition` rows (`motors/custom/motor_gangs.py`; engineering name: tandem motor / multi-stack): the
+  unit design, family, unit count, coupling, clocking, drive, driver current per unit, spacing, the unit-to-unit
+  interface and the acceptance tests a built unit must pass. Seeds: 3 hot-series units x gangs of 4 / 6 / 8.
+  The interface dimensions and acceptance tolerances are NOT set yet.
+- Modelled: SRM design choice `stack` (units touching on one shaft keep their rim and a 1/n share of the two end
+  faces as cooling surface), driver current per unit, bus voltage. Not modelled, stated on every result: shaft and
+  bearings, clocking error, unit-to-unit variation, spacers, shared drivers. A gang row outside the modelled case
+  (staggered, spaced, belt- or gear-summed, shared driver) is refused, not approximated.
+- `design_campaign_cli gang --gang <name> --out <dir> --rpm 600` evaluates a gang row beside catalogue motors;
+  `--driver-amps` sets the driver current limit on torque-compare / torque-speed / operating-envelope.
+- Scaling: `scale` now also takes 1.5 and 2.0 and `wire_awg` 18 and 20 (study values; the pilot sweeps are
+  unchanged). The 3 A driver is a campaign constant, not a motor limit: scaled or ganged results state the driver
+  current they assume.
+
 ## 2. Controller / firmware / hardware registry
 
 Each of these is a separate versioned row class in `motors/objects/motor_control/`, with seeds in
