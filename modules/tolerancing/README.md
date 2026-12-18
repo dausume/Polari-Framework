@@ -96,9 +96,10 @@ are drawn 0.2 mm smaller at their smallest. A coupon measured on the printer rep
 A screw's head and length are toleranced by its **product grade**, not by a general tolerance. `custom/iso4759` holds
 what was read from IS 1367 (Part 2):2002 (= ISO 4759-1:2000) for grade A: head diameter h13, head height h13 up to M5
 and h14 above, length js15. A family is graded only when its own product standard was read and assigns the grade:
-so far `iso4762` (IS 2269:2006 = ISO 4762:2004, product grade A). The classes reproduce that standard's own d_k min
-and k min for M1.6 to M12 (self-test). Not graded yet, so still unknown: button head, countersunk and set screws,
-nuts and washers (their product standards are not read), and thread length.
+so far `iso4762` (IS 2269:2006 = ISO 4762:2004, product grade A) and the length of `iso4026` set screws (IS 6094
+(Part 1):2006 = ISO 4026:2003). The classes reproduce those standards' own d_k min, k min and l min / max (self-test).
+Not graded yet, so still unknown: button head and countersunk screws, nuts and washers (their product standards are
+not read), and thread length.
 
 ## mech features (gdt-3)
 

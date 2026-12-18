@@ -97,6 +97,15 @@ def dimensions(manager, f, fams):
                                 min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=lim['basis']))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
+        elif _g(family, 'name') in iso4759.GRADED_WASHERS and key in ('d2', 'h'):
+            vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
+            lim = iso4759.washer_limits(_g(family, 'name'), key, float(v),
+                                        vd.get('h') if isinstance(vd, dict) else None)
+            if lim['ok']:
+                out.append(dict(base, verdict='passes', source='product grade', tolerance_class=lim['tolerance_class'],
+                                min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=lim['basis']))
+            else:
+                out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif key not in LENGTH_KEYS:
             out.append(dict(base, verdict='unknown', source='',
                             why='dims key %r is not classified as a length: not toleranced by guess' % key))
