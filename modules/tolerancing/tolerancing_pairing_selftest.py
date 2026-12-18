@@ -1,0 +1,121 @@
+"""
+@module tolerancing.tolerancing_pairing_selftest
+
+arc gdt, gdt-9: a part definition paired with its GD&T. Drawn dimensions under a declared general tolerance, the
+printed Gridfinity declarations, the inner-bracket datum pattern, and the pairing status per variant.
+
+Run: PYTHONPATH=.:modules python3 -m tolerancing.tolerancing_pairing_selftest
+"""
+import sys
+from types import SimpleNamespace as NS
+
+from tolerancing.custom import tol_pairing_checks as P
+from tolerancing.custom.tol_checks import capability_tolerance, tol_frame_check
+from tolerancing.tolerancing_gdt9_seed import SEED_GDT9_DATUMS, SEED_GDT9_FRAMES, SEED_GDT9_GENERAL
+from tolerancing.tolerancing_seed import SEED_GDT_ANALYSES, SEED_GDT_SOLUTIONS, TABLES
+
+_results = []
+
+
+def check(label, cond, detail=''):
+    _results.append(bool(cond))
+    print(('PASS' if cond else 'FAIL') + ': ' + label + (('  [%s]' % (detail,)) if not cond else ''))
+
+
+print('== dimensions under a declared general tolerance (synthetic rows) ==')
+
+
+def mgr(general):
+    return NS(objectTables={
+        'MechPartFamily': {'f': NS(name='fam', category='frame', standard='')},
+        'MechPartVariant': {'v': NS(name='var', family_ref='fam', dims_json='{}')},
+        'MechFeature': {
+            's': NS(name='var:slot', variant_ref='var', kind='slot', role='rider', key='slot-6',
+                    dims_json='{"slot_w": 6, "length": 40, "normal_z": 1, "mystery": 3, "note": "x"}'),
+            't': NS(name='var:hole', variant_ref='var', kind='thread', role='female', key='M4x0.7',
+                    dims_json='{"d": 4.0, "pitch": 0.7, "depth": 5}')},
+        'TolGeneralTolerance': {r.name: r for r in general}, 'TolDatum': {}, 'TolFeatureControl': {},
+        'TolSizeTolerance': {}, 'TolThreadTolerance': {}, 'TolProcessCapability': {}})
+
+
+m0 = mgr([])
+d0 = {(x['feature'], x['key']): x for x in P.tol_dimension_limits(m0, variant='var')['results']}
+check('no declaration: every drawn length is unknown, never a guessed tolerance',
+      d0[('var:slot', 'slot_w')]['verdict'] == 'unknown' and 'no general tolerance is declared' in
+      d0[('var:slot', 'slot_w')]['why'])
+check('a face normal and a text entry are not dimensions; an unclassified numeric key is unknown, not a length',
+      ('var:slot', 'normal_z') not in d0 and ('var:slot', 'note') not in d0
+      and d0[('var:slot', 'mystery')]['verdict'] == 'unknown' and 'not classified' in d0[('var:slot', 'mystery')]['why'])
+check("a thread's d and pitch are owned by the thread rules; its depth is a general dimension",
+      d0[('var:hole', 'd')]['verdict'] == 'owned' and d0[('var:hole', 'pitch')]['verdict'] == 'owned'
+      and d0[('var:hole', 'depth')]['verdict'] == 'unknown')
+m1 = mgr([NS(name='g', scope='family', scope_ref='fam', iso2768='m', capability_ref='')])
+d1 = {(x['feature'], x['key']): x for x in P.tol_dimension_limits(m1, variant='var')['results']}
+check('ISO 2768-m declared: slot 6 mm +/- 0.1 (5.9 .. 6.1), length 40 mm +/- 0.3 (39.7 .. 40.3)',
+      d1[('var:slot', 'slot_w')]['min_mm'] == 5.9 and d1[('var:slot', 'slot_w')]['max_mm'] == 6.1
+      and d1[('var:slot', 'length')]['min_mm'] == 39.7 and d1[('var:slot', 'length')]['max_mm'] == 40.3,
+      str(d1[('var:slot', 'length')]))
+p1 = P.tol_definition_pairing(m1, variant='var')['parts'][0]
+check('declared general tolerance, thread by its standard, no frame: partial, and the missing frame is the named gap',
+      p1['status'] == 'partial' and p1['sized'] == {'total': 1, 'limits': 1} and p1['dimensions']['limits'] == 3
+      and any('no feature control frame' in g for g in p1['gaps'])
+      and any('not classified' in g for g in p1['gaps']), str(p1))
+m2 = mgr([NS(name='g', scope='family', scope_ref='fam', iso2768='m', capability_ref='')])
+m2.objectTables['MechFeature']['s'].dims_json = '{"slot_w": 6, "length": 40}'
+m2.objectTables['TolDatum'] = {'A': NS(name='A', letter='A', part_ref='var', feature_ref='var:slot',
+                                       datum_kind='median-plane')}
+m2.objectTables['TolFeatureControl'] = {'fr': NS(name='fr', feature_ref='var:hole', characteristic='position',
+                                                 zone_mm='0.2', zone_shape='diameter', material_modifier='',
+                                                 datum_refs_json='["A"]', size_ref='')}
+p2 = P.tol_definition_pairing(m2, variant='var')['parts'][0]
+check('with a datum and a position frame that states its zone: paired, no gaps',
+      p2['status'] == 'paired' and p2['gaps'] == [] and p2['datums'] == ['A'] and p2['frames'] == {
+          'total': 1, 'passing': 1}, str(p2))
+m2.objectTables['TolFeatureControl']['fr'].zone_mm = ''
+p3 = P.tol_definition_pairing(m2, variant='var')['parts'][0]
+check('the same frame without a zone is unknown and the part falls back to partial (a zone is never derived)',
+      p3['status'] == 'partial' and any('no tolerance zone' in g for g in p3['gaps']), str(p3['gaps']))
+check('a part that is not there is refused', P.tol_definition_pairing(m1, variant='nope')['verdict'] == 'refused')
+
+print('== seed rows over mech\'s catalogue ==')
+try:
+    import mech.mech_catalog_seed  # noqa: F401
+    t, where = capability_tolerance(None, 'process:fdm-print')
+    check('the FDM capability the printed parts lean on is a cited number (%s)' % where, t is not None and t > 0)
+    for fam in ('gridfinity-bin', 'gridfinity-baseplate', 'gridfinity-lid'):
+        d = P.tol_dimension_limits(None, family=fam, limit=100000)
+        check('%s: all %d drawn dimensions have limits from the print declaration' % (fam, d['dimensions']),
+              d['ok'] and d['dimensions'] > 0 and d['counts'] == {'passes': d['dimensions']}
+              and all(abs((x['max_mm'] - x['min_mm']) / 2 - t) < 1e-9 for x in d['results']), str(d.get('counts')))
+    cell = P.tol_dimension_limits(None, feature='gridfinity-bin-1x1x3:cell:0,0')['results']
+    check('a 42 mm grid cell holds 42 +/- the print capability',
+          any(x['key'] == 'grid' and x['nominal_mm'] == 42 and x['min_mm'] == round(42 - t, 6) for x in cell))
+    gp = P.tol_definition_pairing(None, family='gridfinity-bin')
+    check('Gridfinity bins are partial, not paired: dimensions done, no frame locates their sockets',
+          gp['counts'] == {'partial': gp['variants']} and all(p['gaps'] == [
+              'no feature control frame: location and orientation of its features are not controlled']
+              for p in gp['parts']))
+    bi = P.tol_definition_pairing(None, variant='bracket-inner-20')['parts'][0]
+    check('inner bracket: threads limited by their standard, datums A and B, two position frames unknown for want '
+          'of a zone, drawn dimensions unknown (bought part, nothing declared)',
+          bi['sized'] == {'total': 2, 'limits': 2} and bi['datums'] == ['A', 'B'] and bi['frames'] == {
+              'total': 2, 'passing': 0} and bi['dimensions']['limits'] == 0 and bi['status'] == 'partial', str(bi))
+    check('each seeded frame is well formed apart from its missing zone',
+          all(tol_frame_check(None, f['name'])['problems'] == ['no tolerance zone given'] for f in SEED_GDT9_FRAMES),
+          str([tol_frame_check(None, f['name'])['problems'] for f in SEED_GDT9_FRAMES]))
+    for fam in ('extrusion', 'bracket-corner', 'tnut-sliding'):
+        d = P.tol_dimension_limits(None, family=fam, limit=100000)
+        check('%s is bought: no general tolerance is invented (%s)' % (fam, d['counts']),
+              'passes' not in d['counts'] and d['counts'].get('unknown', 0) > 0)
+    from mech.mech_catalog_seed import SEED_FEATURES
+    names = {f['name'] for f in SEED_FEATURES}
+    check('every seeded datum and frame names a real mech feature',
+          all(r['feature_ref'] in names for r in SEED_GDT9_DATUMS + SEED_GDT9_FRAMES))
+except ImportError:
+    print('SKIP: mech not present')
+check('the gdt-9 rows are in the seed tables and both analyses have a run solution',
+      all(r in TABLES['TolGeneralTolerance'] for r in SEED_GDT9_GENERAL)
+      and {'gdt-dimension-limits', 'gdt-definition-pairing'} <= {a['name'] for a in SEED_GDT_ANALYSES}
+      and {'gdt-run-dimension-limits', 'gdt-run-definition-pairing'} <= {s['name'] for s in SEED_GDT_SOLUTIONS})
+print('\n%d/%d checks passed' % (sum(_results), len(_results)))
+sys.exit(0 if all(_results) else 1)

@@ -14,6 +14,7 @@ from polariNoCode import graph_builder as gb
 
 from tolerancing.objects.tol._shared import PROV
 from tolerancing.tolerancing_gdt7_seed import SEED_GDT7_SOURCES, SEED_GENERAL, SEED_MAKER_SIZES
+from tolerancing.tolerancing_gdt9_seed import SEED_GDT9_DATUMS, SEED_GDT9_FRAMES, SEED_GDT9_GENERAL
 
 
 def _j(x):
@@ -128,9 +129,9 @@ SEED_STACKS = [
 
 SEED_SOURCES = SEED_SOURCES + SEED_GDT7_SOURCES
 SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
-TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS, 'TolSizeTolerance': SEED_SIZES,
-          'TolFeatureControl': SEED_FRAMES, 'TolFit': SEED_FITS, 'TolStack': SEED_STACKS, 'TolProcessCapability': [],
-          'TolThreadTolerance': SEED_THREADS, 'TolGeneralTolerance': SEED_GENERAL}
+TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS, 'TolSizeTolerance': SEED_SIZES,
+          'TolFeatureControl': SEED_FRAMES + SEED_GDT9_FRAMES, 'TolFit': SEED_FITS, 'TolStack': SEED_STACKS, 'TolProcessCapability': [],
+          'TolThreadTolerance': SEED_THREADS, 'TolGeneralTolerance': SEED_GENERAL + SEED_GDT9_GENERAL}
 
 _A = (
     ('gdt-limits', 'tol_limits', {'nominal_mm': 'nominal size in mm', 'tolerance_class': "ISO class, e.g. 'H7', 'g6'"},
@@ -200,6 +201,16 @@ _A = (
      'The ISO 15 diameter series of a radial bearing (IS 5669), which picks its V_dp.'),
     ('gdt-constraint-coverage', 'tol_general_checks:tol_constraint_coverage', {},
      "Over mech's features: how many are constrained, by what, and every reason the rest are not."),
+    # gdt-9: a definition paired with its GD&T
+    ('gdt-dimension-limits', 'tol_pairing_checks:tol_dimension_limits',
+     {'feature': 'a MechFeature name', 'variant': 'or: a MechPartVariant', 'family': 'or: a MechPartFamily',
+      'limit': 'rows shown'},
+     'Every drawn linear dimension of mech features (slots, grid cells, counterbores, faces) with the limits the '
+     "part's declared general tolerance gives it; unknown where none is declared."),
+    ('gdt-definition-pairing', 'tol_pairing_checks:tol_definition_pairing',
+     {'variant': 'a MechPartVariant', 'family': 'or: a MechPartFamily'},
+     'Per part variant, whether its definition is paired with GD&T: sized features, drawn dimensions, datums and '
+     'feature control frames, with every gap named.'),
 )
 SEED_GDT_ANALYSES = [dict(name=n, domain='tolerancing',
                           callable_ref='tolerancing.custom.' + (fn if ':' in fn else 'tol_checks:' + fn),

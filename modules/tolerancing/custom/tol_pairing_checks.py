@@ -1,0 +1,171 @@
+"""
+@module tolerancing.custom.tol_pairing_checks
+
+arc gdt, gdt-9 (Dustin 2026-12-18: a part's math definition paired with its GD&T definition is what is stored; CAD
+files are regenerated from the pair). Two read-only checks over mech's features:
+
+  tol_dimension_limits(feature | variant | family)
+      every LINEAR DIMENSION a feature's dims_json states (a slot's width, a grid cell's pitch, a counterbore's
+      depth), with the limits the part's declared general tolerance gives it (a TolGeneralTolerance row: an ISO 2768
+      class, or the capability of the process that makes it). gdt-feature-limits sizes threads, bores and shafts by
+      their own standards; this covers the dimensions those leave out. Policy:
+        - a dimension the size rules own (a thread's d and pitch, a bore's d) is named 'owned' and not re-toleranced;
+        - a key that is not a length (a face normal, a reference to the mating screw) is skipped, said once;
+        - a numeric key this module has not classified is 'unknown' - never treated as a length by guess;
+        - no declared general tolerance: 'unknown'. A declaration is never inferred.
+  tol_definition_pairing(variant | family)
+      per part variant, whether its definition is paired: sized features (gdt-feature-limits), dimensions (above),
+      datums and feature control frames (their own check). 'paired' only when nothing is unknown or failing;
+      otherwise 'partial' or 'unpaired', with each gap named. Position and other geometric zones are never
+      derived from a general tolerance (ISO 2768-2 gives no position value): a frame without a zone stays unknown.
+"""
+from polariNoCode.analysis_calls import read_only
+
+from tolerancing.custom import gdt_rules as R
+from tolerancing.custom import iso2768
+from tolerancing.custom import tol_feature_rules as FR
+from tolerancing.custom.tol_checks import _g, _rows, capability_tolerance, tol_frame_check
+from tolerancing.custom.tol_feature_checks import _families, _features, resolve
+from tolerancing.objects.tol._shared import loads
+
+#: dims_json keys that are lengths in mm drawn on the part (mech's catalogue vocabulary as seeded 2026-12-18)
+LENGTH_KEYS = frozenset((
+    'd', 'd1', 'd2', 'h', 'depth', 'length', 'thickness', 'slot_w', 'width_bottom', 'opening', 'inner_width', 'wall',
+    'slot_top', 'W', 'H', 'grid', 'base_top', 'profile_h', 'size_x', 'size_y', 'size_z', 'slot_travel_mm', 'pilot_d',
+    'pitch'))
+#: numeric keys that are not a drawn length of this part: directions, a reference to the mate, a derived number
+NOT_A_LENGTH = frozenset(('normal_x', 'normal_y', 'normal_z', 'nominal_screw_d', 'engagement_available_mm', 'tap',
+                          'starts', 'teeth'))
+#: dimensions the size rules of gdt-feature-limits own, per feature kind
+OWNED = {'thread': frozenset(('d', 'pitch', 'pilot_d')), 'bore': frozenset(('d', 'd1')), 'shaft': frozenset(('d',))}
+LIMIT = 500
+
+
+def _general(manager, row, nominal):
+    """(+/- mm or None, basis or reason) of one declared general tolerance at one size"""
+    if _g(row, 'capability_ref'):
+        t, where = capability_tolerance(manager, _g(row, 'capability_ref'))
+        if t is None:
+            return None, where
+        return t, '%s holds +/- %g mm (%s)' % (_g(row, 'capability_ref'), t, where)
+    p = iso2768.parse(_g(row, 'iso2768'))
+    if p is None or not p[0]:
+        return None, '%r has no ISO 2768-1 linear class' % _g(row, 'iso2768')
+    r = iso2768.linear(nominal, p[0])
+    if not r['ok']:
+        return None, r['why']
+    return r['plus_minus_mm'], 'ISO 2768-%s: %s' % (p[0], r['basis'])
+
+
+def dimensions(manager, f, fams):
+    """every numeric dims_json entry of one feature -> rows {feature, key, nominal_mm, verdict, ...}"""
+    name, kind = _g(f, 'name'), _g(f, 'kind')
+    dims = loads(_g(f, 'dims_json'), {})
+    if not isinstance(dims, dict):
+        return []
+    variant, family = fams.get(_g(f, 'variant_ref'), (None, None))
+    row = FR.general_row(manager, variant, family)
+    out = []
+    for key in sorted(dims):
+        v = dims[key]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or key in NOT_A_LENGTH:
+            continue
+        base = dict(feature=name, kind=kind, key=key, nominal_mm=float(v), units='mm')
+        if key in OWNED.get(kind, ()):
+            out.append(dict(base, verdict='owned', source='size rules',
+                            why='the %s\'s %s is set by gdt-feature-limits (its own standard or row)' % (kind, key)))
+        elif key not in LENGTH_KEYS:
+            out.append(dict(base, verdict='unknown', source='',
+                            why='dims key %r is not classified as a length: not toleranced by guess' % key))
+        elif v <= 0:
+            out.append(dict(base, verdict='unknown', source='', why='no positive drawn size'))
+        elif row is None:
+            out.append(dict(base, verdict='unknown', source='',
+                            why='no general tolerance is declared for this part (no TolGeneralTolerance row)'))
+        else:
+            t, basis = _general(manager, row, float(v))
+            if t is None:
+                out.append(dict(base, verdict='unknown', source='', general=_g(row, 'name'),
+                                why='general tolerance %s: %s' % (_g(row, 'name'), basis)))
+            else:
+                out.append(dict(base, verdict='passes', source='general', general=_g(row, 'name'), plus_minus_mm=t,
+                                min_mm=round(v - t, 6), max_mm=round(v + t, 6),
+                                why='%s, declared by %s' % (basis, _g(row, 'name'))))
+    return out
+
+
+def _pick(manager, feature, variant, family):
+    rows, where = _features(manager)
+    fams = _families(manager)
+    def fam(f):
+        return _g(fams.get(_g(f, 'variant_ref'), (None, None))[1], 'name') if fams.get(_g(f, 'variant_ref'),
+                                                                                    (None, None))[1] is not None else ''
+    pick = [f for f in rows if (not feature or _g(f, 'name') == feature)
+            and (not variant or _g(f, 'variant_ref') == variant) and (not family or fam(f) == family)]
+    return pick, fams, where
+
+
+@read_only
+def tol_dimension_limits(manager=None, feature='', variant='', family='', limit=None):
+    pick, fams, where = _pick(manager, feature, variant, family)
+    if not pick:
+        return dict(ok=False, verdict='unknown' if not (feature or variant or family) else 'refused',
+                    why='no MechFeature matches (%s)' % where)
+    out = [d for f in pick for d in dimensions(manager, f, fams)]
+    counts = {}
+    for r in out:
+        counts[r['verdict']] = counts.get(r['verdict'], 0) + 1
+    n = int(R.num(limit) or LIMIT)
+    return dict(ok=True, rows_from=where, features=len(pick), dimensions=len(out), counts=counts,
+                shown=min(n, len(out)), results=out[:n],
+                basis='declared general tolerances only: IS 2102-1:1993 (= ISO 2768-1) linear classes, or the '
+                      'measured / cited capability of the process that makes the part')
+
+
+def _pair_one(manager, vname, feats, fams):
+    names = {_g(f, 'name') for f in feats}
+    sized = [resolve(manager, f, fams) for f in feats if _g(f, 'kind') in ('thread', 'bore', 'shaft')]
+    dims = [d for f in feats for d in dimensions(manager, f, fams)]
+    datums = [r for r in _rows(manager, 'TolDatum') if _g(r, 'part_ref') == vname or _g(r, 'feature_ref') in names]
+    frames = [tol_frame_check(manager, _g(r, 'name')) for r in _rows(manager, 'TolFeatureControl')
+              if _g(r, 'feature_ref') in names]
+    gaps = []
+    s_open = [x for x in sized if x['verdict'] not in ('passes',)]
+    d_open = [x for x in dims if x['verdict'] == 'unknown']
+    f_open = [x for x in frames if x.get('verdict') != 'passes']
+    for x in s_open:
+        gaps.append('%s: %s (%s)' % (x['feature'], x['verdict'], x['why'][:120]))
+    for why in sorted({x['why'] for x in d_open}):
+        gaps.append('%d dimension(s): %s' % (sum(1 for x in d_open if x['why'] == why), why))
+    for x in f_open:
+        gaps.append('frame %s: %s (%s)' % (x.get('frame'), x.get('verdict'), '; '.join(x.get('problems', []))[:120]))
+    if not frames:
+        gaps.append('no feature control frame: location and orientation of its features are not controlled')
+    done = sum(1 for x in sized if x['verdict'] == 'passes') + sum(1 for x in dims if x['verdict'] == 'passes')
+    status = 'paired' if not gaps else ('unpaired' if done == 0 and not frames and not datums else 'partial')
+    return dict(variant=vname, status=status, features=len(feats),
+                sized=dict(total=len(sized), limits=len(sized) - len(s_open)),
+                dimensions=dict(total=sum(1 for x in dims if x['verdict'] != 'owned'),
+                                limits=sum(1 for x in dims if x['verdict'] == 'passes')),
+                datums=[_g(r, 'letter') for r in datums], frames=dict(total=len(frames),
+                                                                      passing=len(frames) - len(f_open)),
+                gaps=gaps)
+
+
+@read_only
+def tol_definition_pairing(manager=None, variant='', family=''):
+    pick, fams, where = _pick(manager, '', variant, family)
+    if not pick:
+        return dict(ok=False, verdict='refused' if (variant or family) else 'unknown',
+                    why='no MechFeature matches (%s)' % where)
+    by = {}
+    for f in pick:
+        by.setdefault(_g(f, 'variant_ref'), []).append(f)
+    parts = [_pair_one(manager, v, fs, fams) for v, fs in sorted(by.items())]
+    counts = {}
+    for p in parts:
+        counts[p['status']] = counts.get(p['status'], 0) + 1
+    return dict(ok=True, rows_from=where, variants=len(parts), counts=counts, parts=parts,
+                note='paired = every sized feature and drawn dimension has limits and every frame checks; a part '
+                     'with no frame is at most partial. This says the definition is complete, not that a made part '
+                     'meets it.')
