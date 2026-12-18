@@ -25,6 +25,7 @@ from tolerancing.custom import gdt_rules as R
 from tolerancing.custom import iso2768
 from tolerancing.custom import tol_feature_rules as FR
 from tolerancing.custom.tol_checks import _g, _rows, capability_tolerance, tol_frame_check
+from tolerancing.custom import iso4759
 from tolerancing.custom.tol_feature_checks import _families, _features, resolve
 from tolerancing.objects.tol._shared import loads
 
@@ -48,6 +49,8 @@ NOT_A_LENGTH = frozenset(('normal_x', 'normal_y', 'normal_z', 'nominal_screw_d',
 UNCLASSIFIED_SEEN = frozenset(('slot_a', 'e', 'f', 'C', 'B', 'lead'))
 #: dimensions the size rules of gdt-feature-limits own, per feature kind
 OWNED = {'thread': frozenset(('d', 'pitch', 'pilot_d')), 'bore': frozenset(('d', 'd1')), 'shaft': frozenset(('d',))}
+#: the screw dimensions a product grade tolerances here (tolerancing.custom.iso4759)
+GRADE_KEYS = frozenset(('dk', 'k', 'L'))
 LIMIT = 500
 
 
@@ -86,6 +89,14 @@ def dimensions(manager, f, fams):
         if key in OWNED.get(kind, ()):
             out.append(dict(base, verdict='owned', source='size rules',
                             why='the %s\'s %s is set by gdt-feature-limits (its own standard or row)' % (kind, key)))
+        elif _g(family, 'name') in iso4759.GRADED and key in GRADE_KEYS:
+            # a screw whose product standard assigns a product grade: its own standard's tolerance, not a general one
+            lim = iso4759.limits(_g(family, 'name'), key, float(v), _g(variant, 'size_key') or _g(f, 'key'))
+            if lim['ok']:
+                out.append(dict(base, verdict='passes', source='product grade', tolerance_class=lim['tolerance_class'],
+                                min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=lim['basis']))
+            else:
+                out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif key not in LENGTH_KEYS:
             out.append(dict(base, verdict='unknown', source='',
                             why='dims key %r is not classified as a length: not toleranced by guess' % key))
