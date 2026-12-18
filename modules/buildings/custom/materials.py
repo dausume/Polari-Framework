@@ -89,32 +89,54 @@ def species_rows(group, species):
 def group_rows(group, name, display_name, why):
     """A commercial group sold under one name ('red oak'): a range over the group's species in the table, marked
     derived. The range says what the name can mean; it is not a value of any board."""
-    from materialsScience.material_view import section_seed_rows
     rows = [r for r in WOOD['rows'] if r['group'] == group]
     kinds = sorted({r['species'] for r in rows})
+    return _range_rows(rows, name, display_name, 'group "%s"' % group, ['species-group'],
+                       '%s Species of this group in the Wood Handbook\'s Table 5-3a: %s. Each value is the lowest and '
+                       'highest of those species, for small clear specimens.' % (why, ', '.join(kinds)))
+
+
+def class_rows(klass, name, display_name, why):
+    """Every species of one class of the table ('softwoods'): the widest range a name like "softwood lumber" allows
+    (Dustin 2026-12-18: "take the lower and upper bounds of different variants of that species and test using all of
+    both kinds"). It bounds what the wood can be; it is not a value of any piece, and not a design value."""
+    rows = [r for r in WOOD['rows'] if r['klass'] == klass]
+    n = len({(r['group'], r['species']) for r in rows})
+    return _range_rows(rows, name, display_name, 'all %s' % klass, ['species-class'],
+                       '%s Each value is the lowest and highest of the %d %s in the Wood Handbook\'s Table 5-3a, for '
+                       'small clear specimens; the species at each end is named on the value. The table holds species '
+                       'that are not sold as framing lumber, so the range is wider than any lumber yard\'s.'
+                       % (why, n, klass))
+
+
+def _full_name(r):
+    return ('%s, %s' % (r['group'], r['species'])) if r['group'] else r['species']
+
+
+def _range_rows(rows, name, display_name, label, tags, description):
+    from materialsScience.material_view import section_seed_rows
     material = dict(
-        name=name, display_name=display_name, material_kind='reference', category='structural',
-        description='%s Species of this group in the Wood Handbook\'s Table 5-3a: %s. Each value is the lowest and '
-                    'highest of those species, for small clear specimens.' % (why, ', '.join(kinds)),
-        tags_json=json.dumps(['wood', rows[0]['klass'][:-1], 'building', 'species-group']), aliases_json='[]',
+        name=name, display_name=display_name, material_kind='reference', category='structural', description=description,
+        tags_json=json.dumps(['wood', rows[0]['klass'][:-1], 'building'] + tags), aliases_json='[]',
         element_symbols_json='[]', provenance_id=PROV)
+    source = 'Wood Handbook FPL-GTR-282 (2021), Table 5-3a, %s' % label
     sections, values = [], []
     for state, (cond, conditions) in STATES.items():
         rs = [r for r in rows if r['moisture'] == state]
         for section, model in (('elastic', 'orthotropic'), ('strength', '')):
             vals = []
             for col, key, sec, f, note in TAKEN:
-                got = [(r[col], r['species']) for r in rs if r[col] is not None]
+                got = [(r[col], r['species'] if label.startswith('group') else _full_name(r)) for r in rs if r[col] is not None]
                 if sec != section or not got:
                     continue
                 lo, hi = min(got), max(got)
                 vals.append(dict(property=key, kind='range', low=lo[0] * f, high=hi[0] * f, direction='L',
                                  conditions=conditions, basis='derived',
-                                 source='Wood Handbook FPL-GTR-282 (2021), Table 5-3a, group "%s"' % group,
+                                 source=source,
                                  notes='%s; lowest %s, highest %s, of %d species' % (note.split(';')[0], lo[1], hi[1], len(got))))
             if vals:
                 s, v = section_seed_rows(name, section, vals, condition=cond, model=model, contributed_by='buildings',
-                                         source='Wood Handbook FPL-GTR-282 (2021), Table 5-3a, group "%s"' % group,
+                                         source=source,
                                          axes_note=AXES, provenance_id=PROV)
                 sections.append(s)
                 values += v

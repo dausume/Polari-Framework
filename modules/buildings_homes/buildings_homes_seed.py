@@ -90,6 +90,11 @@ _mats += [
                   'The framing lines ("2x6x9 precut studs", "2x12x16") name a size only. No species, species group or '
                   'grade is printed, so no strength can be given for them.'),
 ]
+# bld-6: the framing's species is printed nowhere (the sheets, and OSE's wiki pages read 2026-12-18), so the frame is
+# bounded by every softwood in the table instead of by a guess at one.
+_m, _s, _v = M.class_rows('softwoods', 'wood-softwood', 'Softwood (any species of the Wood Handbook table)',
+                          'The widest reading of "softwood lumber" when no species is named.')
+_mats.append(_m); _secs += _s; _vals += _v                                                # noqa: E702
 SEED_HOME_MATERIALS, SEED_HOME_MATERIAL_SECTIONS, SEED_HOME_MATERIAL_VALUES = _mats, _secs, _vals
 
 
@@ -137,10 +142,40 @@ for _l in SEED_HOME_ORDER_LINES:
     if _l['row'] in LUMBER_ROWS:
         _l['product_ref'] = 'lumber:softwood:' + LUMBER_ROWS[_l['row']]
 
+# ---- bld-6: the joists, as questions for the structure engine ---------------------------------------------------
+_JOIST_NOTE = ('The sheet prints "%s" and no unit; the last number is read as a length in feet, as lumber is sold. A '
+               'bought length is the longest the piece can span, not its span: the design spans, the spacing and the '
+               'loads are not in the sheets. The load is 1 N/mm (1 kN/m) to show stiffness and stress per unit of load.')
+SEED_HOME_MEMBER_CASES = [_r(
+    name='ose:seed-eco-home-4:member:r%d' % row, display_name=display, building_ref=S4,
+    order_line_ref='ose:seed-eco-home-4:order:final:r%d' % row, product_ref='lumber:softwood:2x12',
+    material_ref='wood-softwood', orientation='edge', span_mm=round(feet * FT, 1), span_basis='bought-length-upper-bound',
+    span_quote=quote, load_N_per_mm=1.0, load_basis='unit', load_quote='', provenance_id='bld-6',
+    notes=_JOIST_NOTE % item)
+    for row, feet, item, display, quote in (
+        (193, 16, '2x12x16', 'Seed Eco-Home 4 joist, 2x12, at its full bought length (16 ft)',
+         'row 193: 2x12x16 | Purpose joists. One house done. | QTY 110'),
+        (214, 20, '2x12x20 joists', 'Seed Eco-Home 4 exterior-structure joist, 2x12, at its full bought length (20 ft)',
+         'row 214: 2x12x20 joists | Purpose joists | QTY 34'))]
+
+
+def member_case_pairs(cases):
+    """[] when buildings_structure is not enabled on this instance (its class would not exist)."""
+    try:
+        from polariApiServer.module_gating import module_enabled
+        if not module_enabled('buildings_structure'):
+            return []
+    except Exception:                                       # noqa: BLE001 - gating absent: treat as all modules on
+        pass
+    import importlib
+    cls = importlib.import_module('buildings_structure.buildings_structure_basis').StructureMemberCase
+    return [('StructureMemberCase', cls, cases)]
+
+
 BUILDINGS_HOMES_SEED_PAIRS = [
     ('Building', Building, SEED_HOME_BUILDINGS), ('HomeModel', HomeModel, SEED_HOME_MODELS),
     ('BuildingOrder', BuildingOrder, SEED_HOME_ORDERS), ('BuildingOrderLine', BuildingOrderLine, SEED_HOME_ORDER_LINES),
     ('BuildingCostLine', BuildingCostLine, SEED_HOME_COST_LINES),
     ('BuildingProduct', BuildingProduct, SEED_HOME_PRODUCTS),
 ] + M.core_pairs(SEED_HOME_MATERIALS, SEED_HOME_MATERIAL_SECTIONS, SEED_HOME_MATERIAL_VALUES) \
-  + M.tolerance_pairs(SEED_HOME_PRODUCTS)
+  + M.tolerance_pairs(SEED_HOME_PRODUCTS) + member_case_pairs(SEED_HOME_MEMBER_CASES)

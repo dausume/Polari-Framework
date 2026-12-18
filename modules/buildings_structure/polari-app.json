@@ -1,0 +1,114 @@
+{
+ "schema": "polari-app/1",
+ "id": "buildings_structure",
+ "package": "buildings_structure",
+ "title": "Buildings: Structure",
+ "description": "Structure, the sub-module of buildings that runs members through a structural engine (arc bld, slice bld-6; Dustin 2026-12-18: \"Go ahead and start with pynite\"): Pynite (MIT) as the engine, the published beam cases it must reproduce before any result is shown, and member cases (a product, a material value or range, a span, a load). A result is refused by name when the engine is absent or fails a proof.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics",
+   "food-living"
+  ],
+  "tags": [
+   "buildings",
+   "structure",
+   "beams",
+   "framing",
+   "simulation"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "buildings"
+  ],
+  "libraries": [],
+  "engines": [
+   {
+    "name": "PyNiteFEA",
+    "kind": "python",
+    "probe": "Pynite",
+    "note": "structural frame engine (MIT); beams and frames"
+   }
+  ]
+ },
+ "files": {
+  "objects": [
+   "objects/structure/StructureMemberCase",
+   "objects/structure/StructureProof",
+   "objects/structure/_shared"
+  ],
+  "basis": [
+   "buildings_structure_basis"
+  ],
+  "seed": [
+   "buildings_structure_seed"
+  ],
+  "selftests": [
+   "buildings_structure_selftest"
+  ],
+  "custom": [
+   "custom/pynite_bridge"
+  ]
+ },
+ "classes": [
+  "StructureMemberCase",
+  "StructureProof"
+ ],
+ "imports": [
+  [
+   "buildings_structure.buildings_structure_basis",
+   [
+    "StructureProof",
+    "StructureMemberCase",
+    "BUILDINGS_STRUCTURE_CLASSES"
+   ]
+  ],
+  [
+   "buildings_structure.buildings_structure_seed",
+   [
+    "BUILDINGS_STRUCTURE_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "buildings_structure.buildings_structure_seed:BUILDINGS_STRUCTURE_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "buildings_structure_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

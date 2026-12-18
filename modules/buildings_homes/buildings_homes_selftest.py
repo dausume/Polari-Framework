@@ -20,15 +20,16 @@ def main():
     from materialsScience.material_sections import MaterialPropertyValue, MaterialSection
     from materialsScience.materials_basis import MaterialsScienceMaterial
     from tolerancing.tolerancing_basis import TolSizeTolerance
+    from buildings_structure.buildings_structure_basis import StructureMemberCase
     cls = dict(Building=B.Building, HomeModel=HomeModel, BuildingOrder=B.BuildingOrder,
                BuildingOrderLine=B.BuildingOrderLine, BuildingCostLine=B.BuildingCostLine,
                BuildingProduct=B.BuildingProduct, MaterialsScienceMaterial=MaterialsScienceMaterial,
                MaterialSection=MaterialSection, MaterialPropertyValue=MaterialPropertyValue,
-               TolSizeTolerance=TolSizeTolerance)
+               TolSizeTolerance=TolSizeTolerance, StructureMemberCase=StructureMemberCase)
     check('1. every seeded row fits its class, has a unique name, and the pairs name the right classes', all(
         c is cls[n] and len({r['name'] for r in rows}) == len(rows)
         and all(set(r) <= set(inspect.signature(c.__init__).parameters) for r in rows)
-        for n, c, rows in S.BUILDINGS_HOMES_SEED_PAIRS) and len(S.BUILDINGS_HOMES_SEED_PAIRS) == 10)
+        for n, c, rows in S.BUILDINGS_HOMES_SEED_PAIRS) and len(S.BUILDINGS_HOMES_SEED_PAIRS) == 11)
     b = {r['name']: r for r in S.SEED_HOME_BUILDINGS}
     check('1. two homes, each a listed kind with a quoted status and a page revision',
           set(b) == {S.S4, S.S5} and all(r['building_kind'] in W.BUILDING_KINDS and r['status_quote']
@@ -86,12 +87,12 @@ def main():
     mats = {m['name']: m for m in S.SEED_HOME_MATERIALS}
     vals, secs = S.SEED_HOME_MATERIAL_VALUES, S.SEED_HOME_MATERIAL_SECTIONS
     check('7. materials are CORE rows: buildings keeps no material class, and every section is contributed by buildings',
-          not any('aterial' in c.__name__ for c in B.BUILDINGS_CLASSES) and len(mats) == 15
+          not any('aterial' in c.__name__ for c in B.BUILDINGS_CLASSES) and len(mats) == 16
           and all(x['contributed_by'] == 'buildings' and x['material_name'] in mats for x in secs)
           and all(v['material_name'] in mats and v['section_name'] in {x['name'] for x in secs} for v in vals))
     check('7. every value uses a vocabulary key in its canonical unit, along the grain, with its printed line as source',
           all(v['property'] in VOCAB and v['unit'] == VOCAB[v['property']][1] == 'Pa' and v['direction'] == 'L'
-              and 'Table 5-3a' in v['source'] for v in vals) and len(vals) == 88)
+              and 'Table 5-3a' in v['source'] for v in vals) and len(vals) == 96)
     nr = {v['name']: v for v in vals if v['material_name'] == 'wood-oak-red-northern-red'}
     check('7. northern red oak, hand-checked against the page: 12 %: MOR 99,000 kPa, MOE 12,500 MPa, crushing 46,600 kPa, '
           'shear 12,300 kPa; green: 57,000 / 9,300 / 23,700 / 8,300',
@@ -138,7 +139,7 @@ def main():
     check('9. a printed size that is not called actual is not stored as one: three mouldings, no cross-section',
           len(mo) == 3 and all(p['actual_size_stated'] is False and p['actual_thickness_mm'] == 0.0
                                and p['size_basis'] == 'not-stated' and p['length_stated'] for p in mo))
-    T = dict(S.BUILDINGS_HOMES_SEED_PAIRS[-1][2] and [(r['name'], r) for r in S.BUILDINGS_HOMES_SEED_PAIRS[-1][2]])
+    T = {r['name']: r for n, _c, rows in S.BUILDINGS_HOMES_SEED_PAIRS if n == 'TolSizeTolerance' for r in rows}
     check('10. GD&T: a standard minimum is a one-sided limit (lower 0, upper not given); a printed actual size has none',
           len(T) == 12 and T['lumber:softwood:2x6:width']['nominal_mm'] == 139.7
           and (T['lumber:softwood:2x6:width']['lower_dev_um'], T['lumber:softwood:2x6:width']['upper_dev_um']) == ('0', '')
