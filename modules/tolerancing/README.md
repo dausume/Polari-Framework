@@ -192,3 +192,18 @@ where the published values were adjusted from them.
 
 Run: `PYTHONPATH=.:modules python3 -m tolerancing.tolerancing_selftest` , `... -m tolerancing.tolerancing_thread_selftest`
 `... -m tolerancing.tolerancing_hole_bearing_selftest` and `... -m tolerancing.tolerancing_gdt7_selftest`
+
+## gdt-14: DIN and ISO counterparts
+
+`TolStandardRelation` rows say which DIN standard has which ISO / EN counterpart: 206 rows, generated once from
+Wikipedia's "List of DIN standards" (revision 1374171552, CC BY-SA 4.0; cited on every row). Analysis
+`gdt-standard-counterparts` looks a designation up from either side (`DIN 912` or `ISO 4762`), or lists the
+counterparts of every mech part family.
+
+The list is a secondary source. It names the replacement and the counterpart; it does not say the dimensions agree,
+and for ten rows its own title says the DIN text is a *modified* version of the ISO one. So every row carries
+interchange `unknown`, and no check carries a value across a pair: a tolerance read from a DIN-derived document does
+not grade an ISO family. A row may be upgraded to `identical` or `differs` only by reading both texts.
+
+Mech families with a listed counterpart: iso4762 (DIN 912), iso10642 (DIN 7991), iso4026 (DIN 913), iso4032 (DIN 934,
+DIN 970), iso4035 (DIN 439, DIN 439-2), iso7089 (DIN 125), iso7093 (DIN 9021). None listed: iso7380-1, din508.

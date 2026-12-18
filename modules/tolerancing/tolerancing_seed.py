@@ -13,6 +13,7 @@ import json
 from polariNoCode import graph_builder as gb
 
 from tolerancing.objects.tol._shared import PROV
+from tolerancing.tolerancing_relations_seed import SEED_STANDARD_RELATIONS
 from tolerancing.tolerancing_gdt7_seed import SEED_GDT7_SOURCES, SEED_GENERAL, SEED_MAKER_SIZES
 from tolerancing.tolerancing_gdt11_seed import SEED_GDT11_CAPABILITIES
 from tolerancing.tolerancing_gdt9_seed import SEED_GDT9_DATUMS, SEED_GDT9_FRAMES, SEED_GDT9_GENERAL
@@ -152,6 +153,7 @@ TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS,
 # gdt-10: position zones derived from the fit; computed from the tables above, so they are added after them
 from tolerancing.tolerancing_gdt10_seed import plate_position_rows  # noqa: E402
 SEED_GDT10_DATUMS, SEED_GDT10_FRAMES = plate_position_rows()
+TABLES['TolStandardRelation'] = SEED_STANDARD_RELATIONS
 TABLES['TolDatum'] = TABLES['TolDatum'] + SEED_GDT10_DATUMS
 TABLES['TolFeatureControl'] = TABLES['TolFeatureControl'] + SEED_GDT10_FRAMES
 
@@ -248,6 +250,11 @@ _A = (
       'screws': 'screws in the pattern (4)', 'samples': 'assemblies (20000)', 'seed': 'random seed (1)'},
      'An ESTIMATE: the hole as drawn and as each IS 1821 clearance series with its tolerance field, simulated '
      'against an assumed hole-centre accuracy; names the tightest series that fits. Never a verdict.'),
+    # gdt-14: DIN <-> ISO / EN counterparts
+    ('gdt-standard-counterparts', 'tol_standard_relations:tol_standard_counterparts',
+     {'standard': "a designation, either side: 'DIN 912' or 'ISO 4762'", 'family': 'or: a MechPartFamily'},
+     'Which standards a list names as counterparts of this one, both directions, or for every mech part family. A '
+     'counterpart is not an identity: no value is carried across.'),
     ('gdt-definition-pairing', 'tol_pairing_checks:tol_definition_pairing',
      {'variant': 'a MechPartVariant', 'family': 'or: a MechPartFamily'},
      'Per part variant, whether its definition is paired with GD&T: sized features, drawn dimensions, datums and '

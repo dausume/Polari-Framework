@@ -44,6 +44,7 @@
    "objects/tol/TolProcessCapability",
    "objects/tol/TolThreadTolerance",
    "objects/tol/TolGeneralTolerance",
+   "objects/tol/TolStandardRelation",
    "objects/tol/_shared"
   ],
   "basis": [
@@ -54,7 +55,8 @@
    "tolerancing_gdt7_seed",
    "tolerancing_gdt9_seed",
    "tolerancing_gdt10_seed",
-   "tolerancing_gdt11_seed"
+   "tolerancing_gdt11_seed",
+   "tolerancing_relations_seed"
   ],
   "selftests": [
    "tolerancing_selftest",
@@ -63,7 +65,8 @@
    "tolerancing_gdt7_selftest",
    "tolerancing_onesided_selftest",
    "tolerancing_pairing_selftest",
-   "tolerancing_position_selftest"
+   "tolerancing_position_selftest",
+   "tolerancing_relations_selftest"
   ],
   "custom": [
    "custom/iso286_data",
@@ -90,7 +93,8 @@
    "custom/tol_general_checks",
    "custom/tol_pairing_checks",
    "custom/iso4759",
-   "custom/tol_position_checks"
+   "custom/tol_position_checks",
+   "custom/tol_standard_relations"
   ]
  },
  "classes": [
@@ -102,7 +106,8 @@
   "TolStack",
   "TolProcessCapability",
   "TolThreadTolerance",
-  "TolGeneralTolerance"
+  "TolGeneralTolerance",
+  "TolStandardRelation"
  ],
  "imports": [
   [
@@ -117,6 +122,7 @@
     "TolProcessCapability",
     "TolThreadTolerance",
     "TolGeneralTolerance",
+    "TolStandardRelation",
     "TOLERANCING_CLASSES"
    ]
   ],
@@ -138,7 +144,8 @@
    "tolerancing_gdt7_selftest",
    "tolerancing_onesided_selftest",
    "tolerancing_pairing_selftest",
-   "tolerancing_position_selftest"
+   "tolerancing_position_selftest",
+   "tolerancing_relations_selftest"
  ],
  "security": {
   "profile": "web-app",
