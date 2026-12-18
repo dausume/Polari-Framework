@@ -136,6 +136,8 @@ SEED_SOURCES = SEED_SOURCES + [
          'ISO 4759-1:2000', '', 'is.1367.2.2002.pdf', '970774660c5e9686dbbbc9d3f4176ce9a688fefedada97ab5c438de01fc8772a', 2562828, fetched='2026-12-18'),
     _src('is-2269-2006', 'IS 2269:2006', 'Hexagon socket head cap screws', 'ISO 4762:2004', '', 'is.2269.2006.pdf',
          '8a18f73990b4f3584889d66d5a6b5c13f32c4c85ff3a5e801f19d41199fd37d0', 1705221, fetched='2026-12-18'),
+    _src('is-6094-1-2006', 'IS 6094 (Part 1):2006', 'Hexagon socket set screws, part 1: with flat point',
+         'ISO 4026:2003', '', 'is.6094.1.2006.pdf', 'f84c699d0e7d9cc241dbb95b3b691722fd0516be1f2c454f1cd9f94369bae940', 1223549, fetched='2026-12-18'),
 ]
 SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS, 'TolSizeTolerance': SEED_SIZES,

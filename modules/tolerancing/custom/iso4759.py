@@ -10,7 +10,9 @@ Only what was read from the open copy is here, and only product grade A, for the
   length l             js15                              clause 3.1.4.4, Figure 20
 The classes are turned into limits by iso286 (IS 919). A family is graded only when its own product standard was read
 and says so: GRADED. Not here: thread length (b +2P / 0 holds only where l_s and l_g are not specified), countersunk
-heads (k is a maximum only, clause 3.1.4.2 Figure 15), nuts, washers, set screws, grades B and C.
+heads (k is a maximum only, clause 3.1.4.2 Figure 15), nuts, washers, grades B and C.
+One cell to know: IS 6094-1 Table 1 prints l = 2 as 1.8 .. 2.3, where js15 gives 1.8 .. 2.2; every other length of
+that table (2.5 to 35) is js15 exactly. mech holds no 2 mm set screw; a 2 mm length here follows the class.
 """
 import re
 
@@ -23,6 +25,8 @@ GRADED = {
     'iso4762': dict(grade='A', source='tolsrc:is-2269-2006',
                     basis='IS 2269:2006 (= ISO 4762:2004) clause 1 (scope: product grade A) and Table 2 '
                           '(tolerances: product grade A, ISO 4759-1)'),
+    'iso4026': dict(grade='A', source='tolsrc:is-6094-1-2006', keys=('L',),
+                    basis='IS 6094 (Part 1):2006 (= ISO 4026:2003) clause 1 (scope: product grade A)'),
 }
 _M = re.compile(r'^M(\d+(?:\.\d+)?)')
 
@@ -50,6 +54,8 @@ def limits(family, key, nominal, thread):
     g = GRADED.get(family)
     if g is None:
         return dict(ok=False, verdict='unknown', why='no product grade read for family %r' % family)
+    if key not in g.get('keys', ('dk', 'k', 'L')):
+        return dict(ok=False, verdict='unknown', why='%r is not a toleranced dimension of family %r here' % (key, family))
     cls, where = tolerance_class(key, thread_d(thread))
     if cls is None:
         return dict(ok=False, verdict='unknown', why=where)

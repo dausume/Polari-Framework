@@ -172,6 +172,19 @@ check('nothing is graded without its product standard read: a button head screw 
       iso4759.limits('iso7380-1', 'dk', 5.7, 'M3')['verdict'] == 'unknown'
       and iso4759.limits('iso4762', 'dw', 5.07, 'M3')['verdict'] == 'unknown'
       and iso4759.limits('iso4762', 'k', 3.0, '')['verdict'] == 'unknown')
+# IS 6094 (Part 1):2006 (= ISO 4026:2003) Table 1, read from the page: l nominal -> (min, max)
+_L1 = {2.5: (2.3, 2.7), 3: (2.8, 3.2), 4: (3.76, 4.24), 5: (4.76, 5.24), 6: (5.76, 6.24), 8: (7.71, 8.29),
+       10: (9.71, 10.29), 12: (11.65, 12.35), 16: (15.65, 16.35), 20: (19.58, 20.42), 25: (24.58, 25.42),
+       30: (29.58, 30.42)}
+_badl = [(l, iso4759.limits('iso4026', 'L', l, 'M6')) for l, (lo, hi) in _L1.items()
+         if (iso4759.limits('iso4026', 'L', l, 'M6').get('min_mm'), iso4759.limits('iso4026', 'L', l, 'M6').get(
+             'max_mm')) != (lo, hi)]
+check('set screws (ISO 4026, grade A): js15 reproduces the set screw standard\'s own l min and max for twelve '
+      'lengths 2.5 to 30 mm', not _badl, str(_badl[:2]))
+check('a set screw has no head: only its length is graded',
+      iso4759.limits('iso4026', 'dk', 5.0, 'M6')['verdict'] == 'unknown'
+      and [d['verdict'] for d in P.tol_dimension_limits(None, variant='iso4026-M3x6')['results'] if d['key'] == 'L']
+      == ['passes'])
 from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC  # noqa: E402
 check('both standards are cited source rows with their file hashes',
       {iso4759.SOURCE, iso4759.GRADED['iso4762']['source']} <= {r['name'] for r in _SRC}
