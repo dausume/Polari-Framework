@@ -99,8 +99,36 @@ if SEED_GDT10_FRAMES:
           str(pr['frames']))
 else:
     print('SKIP: mech not present')
+print('== estimate (gdt-11) ==')
+from tolerancing.custom.tol_checks import capability_tolerance  # noqa: E402
+from tolerancing.tolerancing_seed import SEED_GDT11_CAPABILITIES  # noqa: E402
+cap = SEED_GDT11_CAPABILITIES[0]
+check('the position accuracy row is a knob that says it is an estimate, neither measured nor cited',
+      cap['basis'] == 'knob' and 'ESTIMATE' in cap['display_name'] and 'not measured' in cap['evidence_ref'])
+check('a knob is never applied: capability_tolerance does not hand the estimate to any check',
+      capability_tolerance(None, cap['name'])[0] is None and capability_tolerance(None, 'process:fdm-print')[0] == 0.2,
+      str(capability_tolerance(None, cap['name'])))
+e = Q.tol_position_estimate(M, hole='p:hole', position_pm_mm='0.1', samples='4000')
+check('estimate on the synthetic 5.5 H13 hole: evidence estimate, verdict unknown, as-drawn plus three IS 1821 '
+      'series', e['ok'] and e['evidence'] == 'estimate' and e['verdict'] == 'unknown' and len(e['cases']) == 4
+      and e['cases'][0]['case'] == 'as drawn', str(e.get('why')))
+check('series holes are the standard ones: M5 fine 5.3 H12, medium 5.5 H13, coarse 5.8 H14',
+      [(c['hole_min_mm'], c['hole_max_mm']) for c in e['cases'][1:]] == [(5.3, 5.42), (5.5, 5.68), (5.8, 6.1)],
+      str([(c['hole_min_mm'], c['hole_max_mm']) for c in e['cases'][1:]]))
+check('a larger series never fits worse, and a zero position error fits every time',
+      e['cases'][1]['fit_fraction'] <= e['cases'][2]['fit_fraction'] <= e['cases'][3]['fit_fraction']
+      and all(c['fit_fraction'] == 1.0 for c in Q.tol_position_estimate(
+          M, hole='p:hole', position_pm_mm='0', samples='2000')['cases']))
+check('no estimate held and none given: unknown; a thread is refused',
+      Q.tol_position_estimate(M, hole='p:hole')['verdict'] == 'unknown'
+      and Q.tol_position_estimate(M, hole='q:thread', position_pm_mm='0.1')['verdict'] == 'refused')
+if SEED_GDT10_FRAMES:
+    e17 = Q.tol_position_estimate(None, hole='motor-plate-nema-17:motor-hole:0', samples='4000')
+    check('NEMA 17 plate with the seeded estimate: reads the knob row and suggests a standard series',
+          e17['position_estimate']['plus_minus_mm'] == 0.1 and e17['position_estimate']['basis'] == 'knob'
+          and (e17['suggestion'] or '').startswith('IS 1821'), str(e17.get('suggestion')))
 check('both analyses are seeded and the generated rows are in the tables',
-      {'gdt-position-from-fit', 'gdt-position-sim'} <= {a['name'] for a in SEED_GDT_ANALYSES}
+      {'gdt-position-from-fit', 'gdt-position-sim', 'gdt-position-estimate'} <= {a['name'] for a in SEED_GDT_ANALYSES}
       and all(r in TABLES['TolFeatureControl'] for r in SEED_GDT10_FRAMES))
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

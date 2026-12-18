@@ -14,6 +14,7 @@ from polariNoCode import graph_builder as gb
 
 from tolerancing.objects.tol._shared import PROV
 from tolerancing.tolerancing_gdt7_seed import SEED_GDT7_SOURCES, SEED_GENERAL, SEED_MAKER_SIZES
+from tolerancing.tolerancing_gdt11_seed import SEED_GDT11_CAPABILITIES
 from tolerancing.tolerancing_gdt9_seed import SEED_GDT9_DATUMS, SEED_GDT9_FRAMES, SEED_GDT9_GENERAL
 
 
@@ -130,7 +131,7 @@ SEED_STACKS = [
 SEED_SOURCES = SEED_SOURCES + SEED_GDT7_SOURCES
 SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS, 'TolSizeTolerance': SEED_SIZES,
-          'TolFeatureControl': SEED_FRAMES + SEED_GDT9_FRAMES, 'TolFit': SEED_FITS, 'TolStack': SEED_STACKS, 'TolProcessCapability': [],
+          'TolFeatureControl': SEED_FRAMES + SEED_GDT9_FRAMES, 'TolFit': SEED_FITS, 'TolStack': SEED_STACKS, 'TolProcessCapability': SEED_GDT11_CAPABILITIES,
           'TolThreadTolerance': SEED_THREADS, 'TolGeneralTolerance': SEED_GENERAL + SEED_GDT9_GENERAL}
 # gdt-10: position zones derived from the fit; computed from the tables above, so they are added after them
 from tolerancing.tolerancing_gdt10_seed import plate_position_rows  # noqa: E402
@@ -224,6 +225,13 @@ _A = (
       'seed': 'random seed (1)'},
      'A seeded simulation of the joint: it must assemble every time inside the derived zones and fail some of the '
      'time past them; also the fraction that fits when the part strays as far as its own tolerance allows.'),
+    # gdt-11: an estimate of what a clearance hole should be drawn with
+    ('gdt-position-estimate', 'tol_position_checks:tol_position_estimate',
+     {'hole': 'a clearance-hole MechFeature', 'joint': 'fixed / floating', 'hole_share': "the hole's share (0.5)",
+      'position_pm_mm': 'hole-centre accuracy per axis to assume (default: the estimate row)',
+      'screws': 'screws in the pattern (4)', 'samples': 'assemblies (20000)', 'seed': 'random seed (1)'},
+     'An ESTIMATE: the hole as drawn and as each IS 1821 clearance series with its tolerance field, simulated '
+     'against an assumed hole-centre accuracy; names the tightest series that fits. Never a verdict.'),
     ('gdt-definition-pairing', 'tol_pairing_checks:tol_definition_pairing',
      {'variant': 'a MechPartVariant', 'family': 'or: a MechPartFamily'},
      'Per part variant, whether its definition is paired with GD&T: sized features, drawn dimensions, datums and '

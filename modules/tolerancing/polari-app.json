@@ -53,7 +53,8 @@
    "tolerancing_seed",
    "tolerancing_gdt7_seed",
    "tolerancing_gdt9_seed",
-   "tolerancing_gdt10_seed"
+   "tolerancing_gdt10_seed",
+   "tolerancing_gdt11_seed"
   ],
   "selftests": [
    "tolerancing_selftest",
