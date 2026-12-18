@@ -219,3 +219,87 @@ def tol_position_sim(manager=None, hole='', mate='', joint='fixed', hole_share='
                     ('assemblies fail inside the derived zones' if not holds else
                      'the stressed corner still fits: the derived zone is not the edge'),
                 note='rigid circles in the plane; a simulated result, not a measured one')
+
+
+# ---- gdt-11: an ESTIMATE of what such a hole should be drawn with (Dustin 2026-12-18: "attempt to find specs for
+# what drawn stuff like that should have as tolerances and make a guess"). Never a verdict: an estimate stays unknown.
+POSITION_CAPABILITY = 'process:fdm-print:position'
+FIT_TARGET = 0.999
+
+
+def _position_guess(manager, given):
+    """(+/- mm, where it came from, basis) of the made part's hole-centre accuracy per axis"""
+    g = R.num(given)
+    if g is not None and g >= 0:
+        return g, 'given with the request', 'knob'
+    from tolerancing.custom.tol_checks import _rows
+    for r in _rows(manager, 'TolProcessCapability'):
+        if POSITION_CAPABILITY in (_g(r, 'name'), _g(r, 'process')):
+            t = R.num(_g(r, 'plus_minus_mm'))
+            if t is not None and t >= 0:
+                return t, 'TolProcessCapability %s (%s)' % (_g(r, 'name'), _g(r, 'basis')), _g(r, 'basis')
+    return None, 'no %s row and none given' % POSITION_CAPABILITY, ''
+
+
+def _case(h, lo, hi, joint, share, pm, screws, samples, seed, label, basis):
+    budget = round(lo - h['bolt_max_mm'], 6)
+    d = dict(joint=joint, hole=dict(h, min_mm=lo, max_mm=hi),
+             zones_mm=({'hole': budget} if joint == 'floating' else
+                       {'hole': round(budget * share, 6), 'thread': round(budget * (1 - share), 6)}))
+    row = dict(case=label, hole_min_mm=lo, hole_max_mm=hi, basis=basis, budget_mm=budget,
+               hole_zone_mm=d['zones_mm']['hole'])
+    if budget <= 0:
+        return dict(row, fit_fraction=0.0, why='the smallest hole does not clear the largest screw')
+    need = round(2 * math.sqrt(2) * pm, 6)
+    fails, worst = simulate(d, screws, samples, seed, 1.0, square_half=pm)
+    return dict(row, zone_needed_mm=need, worst_case_holds=bool(d['zones_mm']['hole'] >= need - 1e-9),
+                fit_fraction=round(1 - fails / float(samples), 5), worst_margin_mm=round(worst, 6))
+
+
+@read_only
+def tol_position_estimate(manager=None, hole='', joint='fixed', hole_share='', position_pm_mm='', screws='',
+                          samples='', seed=''):
+    """What the hole would need to be drawn with: the hole as drawn, and as each IS 1821 clearance series with its
+    tolerance field, against an ESTIMATED hole-centre accuracy of the process. evidence 'estimate', verdict unknown."""
+    from tolerancing.custom import iso273
+    joint = joint or 'fixed'
+    if joint not in JOINTS:
+        return dict(ok=False, verdict='refused', why='joint must be one of %s' % (JOINTS,))
+    f = _feature(manager, hole)
+    if f is None or _g(f, 'kind') != 'bore' or not _M_KEY.match(_g(f, 'key') or ''):
+        return dict(ok=False, verdict='refused', why='%r is not a clearance hole keyed by an ISO metric screw' % hole)
+    pm, where, pbasis = _position_guess(manager, position_pm_mm)
+    if pm is None:
+        return dict(ok=False, verdict='unknown', why='no estimate of the process\'s hole-centre accuracy: ' + where)
+    share = HOLE_SHARE if hole_share in (None, '') else R.num(hole_share)
+    if joint == 'fixed' and (share is None or not 0 < share <= 1):
+        return dict(ok=False, verdict='refused', why='hole_share must be in (0, 1]')
+    n, k, sd = int(R.num(screws) or 4), int(R.num(samples) or SAMPLES), int(R.num(seed) or 1)
+    key = _g(f, 'key')
+    bolt = iso965.limits(key, False)
+    if not bolt['ok']:
+        return dict(ok=False, verdict='unknown', why='screw %s: %s' % (key, bolt.get('why', '')))
+    h = dict(feature=hole, key=key, bolt_max_mm=bolt['limits_mm']['d_max'], bolt_min_mm=bolt['limits_mm']['d_min'])
+    cases = []
+    own, _why = _hole(manager, hole, _families(manager))
+    if own is not None:
+        cases.append(_case(h, own['min_mm'], own['max_mm'], joint, share, pm, n, k, sd, 'as drawn',
+                           own['size_basis']))
+    for series in ('fine', 'medium', 'coarse'):
+        sh = iso273.hole(key, series)
+        if not sh.get('ok'):
+            continue
+        cases.append(_case(h, sh['min_mm'], sh['max_mm'], joint, share, pm, n, k, sd,
+                           'IS 1821 %s series, %g %s' % (series, sh['d_h_mm'], sh['tolerance_class']), sh['basis']))
+    fits = [c for c in cases if c.get('fit_fraction', 0) >= FIT_TARGET and c['case'] != 'as drawn']
+    suggestion = fits[0]['case'] if fits else None
+    return dict(ok=True, evidence='estimate', verdict='unknown', hole=hole, key=key, joint=joint,
+                hole_share=share if joint == 'fixed' else None, screws=n, samples=k, seed=sd,
+                position_estimate=dict(plus_minus_mm=pm, source=where, basis=pbasis),
+                cases=cases, suggestion=suggestion,
+                why=('with hole centres within +/- %g mm (%s), the tightest standard clearance hole that fits in at '
+                     'least %g of simulated %d-screw assemblies is: %s' % (pm, pbasis or 'knob', FIT_TARGET, n,
+                                                                          suggestion or 'none of the three series')),
+                note='an estimate: the position accuracy is not measured and the series tolerance fields are '
+                     'informative. It never changes a verdict or a drawn size; a measured '
+                     'TolProcessCapability replaces the estimate.')

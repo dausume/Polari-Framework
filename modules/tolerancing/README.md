@@ -78,6 +78,19 @@ position frame on every motor hole of the printed NEMA motor plates. **Finding:*
 those holes are too small for how they are made. The cited +/- 0.2 mm is a size tolerance used for position; a
 measured position capability of the printer would replace it.
 
+## An estimate of what a clearance hole should be drawn with (gdt-11)
+
+Dustin 2026-12-18: leave the plate holes as drawn, "attempt to find specs for what drawn stuff like that should have
+as tolerances and make a guess". `gdt-position-estimate` simulates the hole as drawn and as each IS 1821 (= ISO 273)
+clearance series with its tolerance field (fine H12, medium H13, coarse H14; informative in the standard) against an
+assumed hole-centre accuracy, and names the tightest series that fits in 99.9 % of assemblies. Its evidence is
+`estimate` and its verdict is always `unknown`: it changes no drawn size and no check.
+
+The assumed accuracy is the knob row `process:fdm-print:position`, +/- 0.1 mm per axis: a guess, because no openly
+licensed measured hole-position capability for material extrusion was found (what was looked at is recorded in
+`tolerancing_gdt11_seed`). With it the printed motor plates come out as: medium series for M2 to M5, where the plates
+are drawn 0.2 mm smaller at their smallest. A coupon measured on the printer replaces the guess.
+
 ## mech features (gdt-3)
 
 A `MechFeature` key is a compatibility key (what the mate must match), not the feature's own class: mech's motor
