@@ -130,5 +130,51 @@ check('the gdt-9 rows are in the seed tables and both analyses have a run soluti
       all(r in TABLES['TolGeneralTolerance'] for r in SEED_GDT9_GENERAL)
       and {'gdt-dimension-limits', 'gdt-definition-pairing'} <= {a['name'] for a in SEED_GDT_ANALYSES}
       and {'gdt-run-dimension-limits', 'gdt-run-definition-pairing'} <= {s['name'] for s in SEED_GDT_SOLUTIONS})
+print('== gdt-12: plate side and counterbore depth are lengths ==')
+_pl = P.tol_dimension_limits(None, variant='motor-plate-nema-11')
+_dm = {(d['feature'].split(':', 1)[1], d['key']): d for d in _pl['results']}
+check('NEMA 11 plate: its 38 mm side and its 1.5 mm counterbore depth get limits from the declared print tolerance',
+      _dm[('motor-face', 'side')]['verdict'] == 'passes' and _dm[('motor-face', 'side')]['plus_minus_mm'] == 0.2
+      and _dm[('motor-hole:0', 'counterbore')]['verdict'] == 'passes'
+      and _dm[('motor-hole:0', 'counterbore')]['min_mm'] == 1.3, str(_dm.get(('motor-hole:0', 'counterbore'))))
+check('a hole with no counterbore (depth 0) reports no counterbore dimension at all, not an unknown',
+      not [d for d in P.tol_dimension_limits(None, variant='motor-plate-nema-23')['results']
+           if d['key'] == 'counterbore'])
+check('a bought motor frame\'s side stays unknown: classified as a length, but no general tolerance is declared',
+      [d['verdict'] for d in P.tol_dimension_limits(None, variant='motor-frame-nema-11')['results']
+       if d['key'] == 'side'] == ['unknown'])
+print('== gdt-13: product grade A for socket head cap screws ==')
+from tolerancing.custom import iso4759  # noqa: E402
+# IS 2269:2006 (= ISO 4762:2004) Table 1, read from the page: thread -> (d_k max plain, d_k min, k max, k min)
+_T1 = {'M1.6': (3.00, 2.86, 1.60, 1.46), 'M2': (3.80, 3.62, 2.00, 1.86), 'M2.5': (4.50, 4.32, 2.50, 2.36),
+       'M3': (5.50, 5.32, 3.00, 2.86), 'M4': (7.00, 6.78, 4.00, 3.82), 'M5': (8.50, 8.28, 5.00, 4.82),
+       'M6': (10.00, 9.78, 6.0, 5.7), 'M8': (13.00, 12.73, 8.00, 7.64), 'M10': (16.00, 15.73, 10.00, 9.64),
+       'M12': (18.00, 17.73, 12.00, 11.57)}
+_bad = []
+for _t, (_dk, _dkmin, _k, _kmin) in _T1.items():
+    _a, _b = iso4759.limits('iso4762', 'dk', _dk, _t), iso4759.limits('iso4762', 'k', _k, _t)
+    if not (_a['ok'] and _b['ok'] and abs(_a['min_mm'] - _dkmin) < 1e-9 and _a['max_mm'] == _dk
+            and abs(_b['min_mm'] - _kmin) < 1e-9 and _b['max_mm'] == _k):
+        _bad.append((_t, _a.get('min_mm'), _b.get('min_mm')))
+check('the grade A classes (d_k h13; k h13 to M5, h14 above) reproduce the product standard\'s own d_k min and k min '
+      'for all ten sizes M1.6 to M12 of IS 2269 Table 1', not _bad, str(_bad))
+check('length is js15: 30 mm -> 29.58 .. 30.42; 6 mm -> 5.76 .. 6.24',
+      (iso4759.limits('iso4762', 'L', 30, 'M8')['min_mm'], iso4759.limits('iso4762', 'L', 30, 'M8')['max_mm'])
+      == (29.58, 30.42) and iso4759.limits('iso4762', 'L', 6, 'M3')['min_mm'] == 5.76)
+_sc = {d['key']: d for d in P.tol_dimension_limits(None, variant='iso4762-M3x10')['results']}
+check('an ISO 4762 screw row: d_k, k and L pass by product grade with both standards cited; the thread stays owned '
+      'by the thread rules; thread length stays unknown',
+      all(_sc[k]['verdict'] == 'passes' and _sc[k]['source'] == 'product grade' and 'IS 2269' in _sc[k]['why']
+          and 'IS 1367' in _sc[k]['why'] for k in ('dk', 'k', 'L'))
+      and _sc['d']['verdict'] == 'owned' and _sc['thread_length']['verdict'] == 'unknown', str(_sc.get('dk')))
+check('nothing is graded without its product standard read: a button head screw (ISO 7380-1) stays unknown, and an '
+      'unread dimension of a graded screw is unknown, not guessed',
+      iso4759.limits('iso7380-1', 'dk', 5.7, 'M3')['verdict'] == 'unknown'
+      and iso4759.limits('iso4762', 'dw', 5.07, 'M3')['verdict'] == 'unknown'
+      and iso4759.limits('iso4762', 'k', 3.0, '')['verdict'] == 'unknown')
+from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC  # noqa: E402
+check('both standards are cited source rows with their file hashes',
+      {iso4759.SOURCE, iso4759.GRADED['iso4762']['source']} <= {r['name'] for r in _SRC}
+      and all(len(r['sha256']) == 64 for r in _SRC if r['name'] in (iso4759.SOURCE, 'tolsrc:is-2269-2006')))
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

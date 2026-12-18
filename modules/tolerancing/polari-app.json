@@ -89,6 +89,7 @@
    "custom/tol_feature_rules",
    "custom/tol_general_checks",
    "custom/tol_pairing_checks",
+   "custom/iso4759",
    "custom/tol_position_checks"
   ]
  },
