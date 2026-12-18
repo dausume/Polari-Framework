@@ -89,12 +89,39 @@ SEED_STRUCTURE_ANALYSES = [dict(name=n, domain='buildings_structure',
                                 notes='arc bld, slice bld-6') for n, fn, p, d in _A]
 
 
+def _solution(analysis_name, params, description):
+    """The no-code solution that runs one analysis (as laminate_mechanics does): the way to ask over the API."""
+    from polariNoCode import graph_builder as gb
+    name = analysis_name.replace('bld-structure-', 'bld-structure-run-', 1)
+    graph = gb.solution(
+        name,
+        gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
+        gb.node('Call', 'AnalysisCall', {'analysis': analysis_name, 'params': {p: gb.var_src(p) for p in params},
+                                         'resultVariable': 'result'}, outs=[['Return']]),
+        gb.ret('Return', 'result'),
+    )
+    return {'name': name, 'function_name': name.replace('-', '_'), 'target_runtime': 'python_backend',
+            'definition': json.dumps(graph),
+            'contract_json': json.dumps({'description': description,
+                                         'inputs': [{'name': p, 'required': False, 'description': 'StructureMemberCase name'}
+                                                    for p in params],
+                                         'returns': [{'name': 'result', 'description': 'the analysis dict'}],
+                                         'executionRights': 'invoker'}),
+            'category': ''}
+
+
+SEED_STRUCTURE_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
+
+
 def _pairs():
+    from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     return [('BuildingSource', BuildingSource, SEED_STRUCTURE_SOURCES),
             ('StructureProof', StructureProof, SEED_STRUCTURE_PROOFS),
             ('AnalysisDefinition', AnalysisDefinition,
-             [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_STRUCTURE_ANALYSES])]
+             [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_STRUCTURE_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition,
+             [dict(r, _converge=('definition', 'contract_json')) for r in SEED_STRUCTURE_SOLUTIONS])]
 
 
 BUILDINGS_STRUCTURE_SEED_PAIRS = _pairs()
