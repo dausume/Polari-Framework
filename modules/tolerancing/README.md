@@ -39,6 +39,24 @@ never a pass.
   stack unknown. motors' `motors-axf-gap-stack` (gdt-4) holds those links to each manufacturing level and turns the
   stack's gap range into a holding torque band (seed stack `axf-v1909-n50-2ph:gap-pair`).
 
+## A definition paired with its GD&T (gdt-9)
+
+Dustin 2026-12-18: what is stored for a part is its math definition paired with its GD&T; CAD files are regenerated
+from the pair. Two checks say how far a part is paired:
+
+- `gdt-dimension-limits` (feature, variant or family): every drawn linear dimension in a feature's dims (a slot width,
+  a grid pitch, a counterbore depth) with the limits the part's **declared** general tolerance gives it. A thread's or
+  bore's own diameter stays with `gdt-feature-limits`. A numeric dims key that is not classified as a length is
+  **unknown**, not guessed; with no `TolGeneralTolerance` row every dimension is **unknown**.
+- `gdt-definition-pairing` (variant or family): per variant, sized features, drawn dimensions, datums and feature
+  control frames, and a status. `paired` needs limits on everything and every frame checking; a part with no frame
+  is at most `partial`. A position zone is never derived from a general tolerance.
+
+Seeded (`tolerancing_gdt9_seed`): the Gridfinity bins, baseplates and lids declare `process:fdm-print` (we print
+them); `bracket-inner-20` carries datums A and B on its legs and a position frame on each threaded hole with no zone
+stated, so those frames are unknown until a zone is declared or cited. Bought parts (extrusions, brackets, T-nuts)
+get no general tolerance: none is cited.
+
 ## mech features (gdt-3)
 
 A `MechFeature` key is a compatibility key (what the mate must match), not the feature's own class: mech's motor
