@@ -73,6 +73,7 @@ FEATURE_MODULES = frozenset({
     # buildings + buildings_homes (arc bld, 2026-12-18): building architecture; one sub-module per kind of building
     'buildings',
     'buildings_homes',
+    'buildings_structure',
     # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails
     'mech_belts',
     'mech_rails',
@@ -172,6 +173,7 @@ FEATURE_REQUIRES = {
     # mbl-1b / mrl-1b parse mech's vendored NopSCADlib through mech.custom.catalog_import
     'mech_belts': ('mech',),
     'buildings_homes': ('buildings',),
+    'buildings_structure': ('buildings',),
     'mech_rails': ('mech',),
     'jig_generation': ('mech', 'material_origami', 'mech_screw'),
     'plant_composites': ('material_standards',),

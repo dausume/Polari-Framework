@@ -81,6 +81,10 @@ ENGINE_MAP = {
         {'name': 'cryptography', 'kind': 'python', 'probe': 'cryptography',
          'note': 'X25519 keygen fallback (device-side keys preferred)'},
     ],
+    'buildings_structure': [
+        {'name': 'PyNiteFEA', 'kind': 'python', 'probe': 'Pynite',
+         'note': 'structural frame engine (MIT); beams and frames'},
+    ],
     'grpcbridge': [
         {'name': 'grpcio', 'kind': 'python', 'probe': 'grpc',
          'note': 'gRPC runtime'},

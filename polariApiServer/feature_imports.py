@@ -951,6 +951,13 @@ FEATURE_IMPORT_BLOCKS = (
         ('buildings_homes.buildings_homes_basis', ('HomeModel', 'BUILDINGS_HOMES_CLASSES')),
         ('buildings_homes.buildings_homes_seed', ('BUILDINGS_HOMES_SEED_PAIRS',)),
     )),
+    # buildings_structure (arc bld, slice bld-6, Dustin 2026-12-18: "Go ahead and start with pynite"): the structure
+    # engine (Pynite, MIT), the published beam cases it must reproduce first, and member cases to run through it.
+    ('buildings_structure', (
+        ('buildings_structure.buildings_structure_basis', ('StructureProof', 'StructureMemberCase',
+                                                           'BUILDINGS_STRUCTURE_CLASSES')),
+        ('buildings_structure.buildings_structure_seed', ('BUILDINGS_STRUCTURE_SEED_PAIRS',)),
+    )),
     # maker_projects (arc prj, Dustin 2026-12-12: a "Project Management" page that assesses a project's viability and
     # what people need to do to make it viable): projects, members, needs, tool acquisition options, assessments.
     ('maker_projects', (

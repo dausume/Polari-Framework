@@ -47,6 +47,11 @@ pandas==2.2.3
 # pulls matplotlib - pinned to the version tested, which has a cp312 musllinux wheel (as do contourpy, kiwisolver,
 # pillow, fonttools), so the Alpine image builds nothing from source.
 composipy==1.7.5
+# buildings_structure (arc bld, slice bld-6, 2026-12-18): Pynite (MIT, pure python) is the structural frame engine.
+# 2.0.2 is the newest release whose stated requirements fit numpy 2.1.3 above; 2.1.0 onward asks for numpy >= 2.4.0.
+# It needs prettytable (pure python) besides numpy, scipy and matplotlib, which are already pinned here.
+PyNiteFEA==2.0.2
+prettytable==3.19.0
 matplotlib==3.10.9
 # DB layer switchability (MATERIALS_SCIENCE_MODULE_PLAN.md Track 3):
 # MariaDB object-DB adapter + KeyDB (redis-protocol) cache tier.
