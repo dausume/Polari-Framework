@@ -69,3 +69,16 @@ checks; engines; pages.
 ```
 PYTHONPATH=<framework>:<framework>/modules python3 modules/buildings/buildings_selftest.py
 ```
+
+## Building codes (bld-5)
+
+| Row | What it is |
+|---|---|
+| `BuildingCodeValue` | one value a building code prints: a least live load, a deflection limit, the longest span a table allows |
+
+The first code held is the 2012 International Residential Code (`bsrc-icc-irc-2012`), read from the scan
+Public.Resource.Org published as law incorporated by reference: Table R301.5 (loads per area), Table R301.7 and the
+2 x 12 columns of Table R502.3.1(2). `custom/codes.py` builds the rows from `custom/irc2012_floor.json` and answers
+`judge_span`. A row says what one edition prints, never which edition is in force at a site. Pounds per square foot
+become kPa by the code's own factor (0.0479); the printed cell is kept. A length known only as an upper bound on a span
+can meet a table, never fail it.
