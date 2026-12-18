@@ -1,0 +1,103 @@
+{
+ "schema": "polari-app/1",
+ "id": "buildings_greenhouses",
+ "package": "buildings_greenhouses",
+ "title": "Buildings: Greenhouses",
+ "description": "Greenhouses, the sub-module of buildings for greenhouses (arc bld, slice bld-4; Dustin 2026-12-18: \"homes and greenhouses can be different submodules\"): what a greenhouse is beyond any building (a height, frame spacing, glazing, purpose), the prebuilt modules a modular greenhouse is assembled from with their glazing panels, and OSE's Aquaponic Greenhouses 1 and 2 and its LongPond concept, with the Modular Greenhouse BOM workbook row by row as printed.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics",
+   "food-living"
+  ],
+  "tags": [
+   "buildings",
+   "greenhouses",
+   "aquaponics",
+   "glazing"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "buildings"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/greenhouse/GreenhouseModel",
+   "objects/greenhouse/GreenhouseModule",
+   "objects/greenhouse/_shared"
+  ],
+  "basis": [
+   "buildings_greenhouses_basis"
+  ],
+  "seed": [
+   "buildings_greenhouses_seed"
+  ],
+  "selftests": [
+   "buildings_greenhouses_selftest"
+  ]
+ },
+ "classes": [
+  "GreenhouseModel",
+  "GreenhouseModule"
+ ],
+ "imports": [
+  [
+   "buildings_greenhouses.buildings_greenhouses_basis",
+   [
+    "GreenhouseModel",
+    "GreenhouseModule",
+    "BUILDINGS_GREENHOUSES_CLASSES"
+   ]
+  ],
+  [
+   "buildings_greenhouses.buildings_greenhouses_seed",
+   [
+    "BUILDINGS_GREENHOUSES_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "buildings_greenhouses.buildings_greenhouses_seed:BUILDINGS_GREENHOUSES_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "buildings_greenhouses_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

@@ -50,6 +50,7 @@ FEATURE_MODULES = frozenset({
     # buildings + buildings_homes (arc bld, 2026-12-18): building architecture; one sub-module per kind of building
     'buildings',
     'buildings_homes',
+    'buildings_greenhouses',
     'buildings_structure',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
@@ -149,6 +150,7 @@ FEATURE_REQUIRES = {
     'kirimoto': ('islemesh',),
     'printcam': ('hardwareapps', 'voron', 'islemesh'),
     'buildings_homes': ('buildings',),
+    'buildings_greenhouses': ('buildings',),
     'buildings_structure': ('buildings',),
 }
 

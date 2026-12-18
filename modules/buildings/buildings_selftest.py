@@ -18,8 +18,8 @@ def main():
           len(B.BUILDINGS_CLASSES) == 9 and all(c(name='x').name == 'x' and {'is_prior', 'provenance_id', 'notes'} <= set(
               inspect.signature(c.__init__).parameters) for c in B.BUILDINGS_CLASSES))
     sy = S.SEED_BUILDING_SYSTEMS
-    check('1. 15 systems, unique names and order, every field a BuildingSystem field',
-          len(sy) == 15 == len({s['name'] for s in sy}) == len({s['order_index'] for s in sy})
+    check('1. 16 systems, unique names and order, every field a BuildingSystem field',
+          len(sy) == 16 == len({s['name'] for s in sy}) == len({s['order_index'] for s in sy})
           and all(s['name'].startswith('bsys-') and s['display_name'] and s['summary']
                   and set(s) <= set(inspect.signature(B.BuildingSystem.__init__).parameters) for s in sy))
     check('1. the core seeds no building: each kind\'s sub-module does',

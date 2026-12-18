@@ -879,6 +879,13 @@ FEATURE_IMPORT_BLOCKS = (
         ('buildings_homes.buildings_homes_basis', ('HomeModel', 'BUILDINGS_HOMES_CLASSES')),
         ('buildings_homes.buildings_homes_seed', ('BUILDINGS_HOMES_SEED_PAIRS',)),
     )),
+    # buildings_greenhouses (arc bld, slice bld-4, Dustin 2026-12-18: "Greenhouses submodule may be good for now"):
+    # what a greenhouse is beyond any building, the modules a modular one is built from, OSE's greenhouses.
+    ('buildings_greenhouses', (
+        ('buildings_greenhouses.buildings_greenhouses_basis', ('GreenhouseModel', 'GreenhouseModule',
+                                                               'BUILDINGS_GREENHOUSES_CLASSES')),
+        ('buildings_greenhouses.buildings_greenhouses_seed', ('BUILDINGS_GREENHOUSES_SEED_PAIRS',)),
+    )),
     # buildings_structure (arc bld, slice bld-6, Dustin 2026-12-18: "Go ahead and start with pynite"): the structure
     # engine (Pynite, MIT), the published beam cases it must reproduce first, and member cases to run through it.
     ('buildings_structure', (

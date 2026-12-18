@@ -930,6 +930,18 @@
    "description": "Homes, the sub-module of buildings for houses (arc bld; Dustin 2026-12-18: \"homes and greenhouses can be different submodules\"): what a home is beyond any building (floor area, solar, materials cost), and OSE's Seed Eco-Home 4 and 5 with the buy list the Seed Eco-Home 4 BOM page links, row by row as printed.",
    "tier": "optional"
   },
+  "buildings_greenhouses": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/buildings_greenhouses",
+   "repo": "",
+   "requires": [
+    "buildings"
+   ],
+   "wave": 4,
+   "description": "Greenhouses, the sub-module of buildings for greenhouses (arc bld, slice bld-4; Dustin 2026-12-18: \"homes and greenhouses can be different submodules\"): what a greenhouse is beyond any building (a height, frame spacing, glazing, purpose), the prebuilt modules a modular greenhouse is assembled from with their glazing panels, and OSE's Aquaponic Greenhouses 1 and 2 and its LongPond concept, with the Modular Greenhouse BOM workbook row by row as printed.",
+   "tier": "optional"
+  },
   "buildings_structure": {
    "kind": "official",
    "downloaded": true,
