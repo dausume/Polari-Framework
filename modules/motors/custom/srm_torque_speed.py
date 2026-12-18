@@ -128,9 +128,16 @@ def compare(design, rpms=(600.0,), frames=None, conditions=CONDITIONS, fixed=Non
                                                               s['supply_v'], s['ambient_c']),
                  evidence='simulated', stack_n=n_st,
                  torque_nm={'%g' % p['speed_rpm']: (n_st * p['usable_torque_nm'] if p.get('ok') else None)
-                            for p in s['points']}) for s in c['series']]
+                            for p in s['points']},
+                 # what each point was run at and what bound it: a current capped by the driver, not by heat,
+                 # reads as a weak motor unless this is shown (the 100 C series at the 3 A default, 2026-12-18)
+                 at={'%g' % p['speed_rpm']: dict(i_ref_a=p.get('i_ref_a'), hot_spot_c=p.get('hot_spot_c'),
+                                                 limits=p.get('limits')) for p in s['points'] if p.get('ok')})
+            for s in c['series']]
     return dict(ok=True, design=design, case_od_mm=c['case_od_mm'], mount_adapter=c['mount_adapter'],
                 rating=c['rating'], policy=c['policy'], rpms=[float(r) for r in rpms], frames=list(frames),
+                turns_per_coil=c.get('turns_per_coil'),
+                bound_by=sorted({l for o in ours for v in o['at'].values() for l in (v.get('limits') or [])}),
                 ours=ours, catalogue=catalogue_at(rpms, frames),
                 note='catalogue torques are datasheet curves, each at its own drive (voltage, current, step mode '
                      'differ); "-" = that speed is outside the motor\'s published curve')
@@ -154,7 +161,8 @@ def compare_markdown(c):
         L.append('| %s | NEMA %s | %s | %s |' % (r_['motor'], r_['frame'],
                                                  '%.3g' % r_['mass_kg'] if r_.get('mass_kg') else '',
                                                  ' | '.join(cell(r_['torque_nm']['%g' % r]) for r in c['rpms'])))
-    return '\n'.join(L + ['', c['note']]) + '\n'
+    bound = ['', 'This design was bound by: ' + '; '.join(c['bound_by'])] if c.get('bound_by') else []
+    return '\n'.join(L + bound + ['', c['note']]) + '\n'
 
 
 if __name__ == '__main__':
