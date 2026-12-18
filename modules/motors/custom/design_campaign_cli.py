@@ -76,6 +76,8 @@ def main(argv=None):
                     help='torque-speed / torque-compare / operating-envelope: driver current limit per phase, A '
                          '(default: the campaign\'s 3 A)')
     ap.add_argument('--gang', default=None, help='gang: a MotorGangDefinition name, e.g. mgang-hot-oleoresinous-x6')
+    ap.add_argument('--route', default='mas-route-ball-screw-eddy', help='gang-lift: a MechLiftRoute name')
+    ap.add_argument('--ratios', default='1,2,3,5', help='gang-lift: comma-separated belt reducer ratios')
     ap.add_argument('--rpm', default='600', help='torque-compare: comma-separated speeds, rpm')
     ap.add_argument('--frames', default=None, help='torque-compare: comma-separated NEMA frames, e.g. 23,34,42 '
                                                    '(default: the case\'s frame and the two below)')
@@ -108,6 +110,16 @@ def main(argv=None):
         open(os.path.join(a.out, 'nema_study.md'), 'w').write(NS.to_markdown(rows))
         print(NS.to_markdown(rows))
         return 0
+    if a.campaign == 'gang-lift':
+        # a MotorGangDefinition row (--gang) on a MechLiftRoute (--route): what it lifts, at --rpm
+        from mech_axis_specs.custom import lift_capability as LC
+        out = LC.gang_lift(LC.seed_manager(), a.gang, a.route, rpms=[float(x) for x in a.rpm.split(',')],
+                           ratios=tuple(float(x) for x in a.ratios.split(',')))
+        stem = 'gang_lift_%s_%s' % (str(a.gang).replace(':', '_'), a.route)
+        json.dump(out, open(os.path.join(a.out, stem + '.json'), 'w'), indent=1, default=str)
+        open(os.path.join(a.out, stem + '.md'), 'w').write(LC.gang_lift_markdown(out))
+        print(LC.gang_lift_markdown(out))
+        return 0 if out.get('ok') else 1
     if a.campaign == 'gang':
         # a MotorGangDefinition row (--gang NAME) -> its stack torque at --rpm beside catalogue motors
         from motors.custom import motor_gangs as MG, srm_torque_speed as M
