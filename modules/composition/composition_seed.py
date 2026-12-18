@@ -680,6 +680,7 @@ def seed_composition(manager):
         ('JoinDetailClass', jb.JoinDetailClass, jf.SEED_JOIN_DETAIL_CLASSES),
         ('JoinCriterion', jb.JoinCriterion, js.SEED_JOIN_CRITERIA),
         ('JoinToolRequirement', jb.JoinToolRequirement, js.SEED_JOIN_TOOLS),
+        ('JoinProcessFact', jb.JoinProcessFact, js.SEED_JOIN_FACTS),
         ('AnalysisDefinition', AnalysisDefinition, js.analysis_rows()),
         ('SolutionDefinition', SolutionDefinition, js.solution_rows()),
     ], tag='CompositionSeed')

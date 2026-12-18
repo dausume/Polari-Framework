@@ -319,7 +319,7 @@ def selftest_arch2():
               'ConstructionVariantDefinition', 'RoutingDefinition',
               'RoutingOperation', 'DesignMatrixDefinition',
               'PartArchetypeDefinition']
-          and len(reports) == 18
+          and len(reports) == 19
           and all(r.get('skipped') for r in reports))
 
 

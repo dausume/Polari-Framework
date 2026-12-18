@@ -643,7 +643,7 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('composition.joining_basis', (
             'JoinCriterion', 'JoinDetailClass', 'JoinEvaluation', 'JoinProcess',
-            'JoinRequirement', 'JoinSource', 'JoinToolRequirement',
+            'JoinProcessFact', 'JoinRequirement', 'JoinSource', 'JoinToolRequirement',
         )),
         ('composition.node_basis', (
             'CompositionNode',
