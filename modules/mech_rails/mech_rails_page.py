@@ -17,13 +17,15 @@ def _run(solution, label, params, **extra):
 def _form(solution, fields, submit, success):
     return {'fields': [{'name': n, 'label': l} for n, l in fields],
             'action': _run(solution, submit, {n: '{%s}' % n for n, _l in fields}),
-            'submit_label': submit, 'success_text': success}
+            'submit_label': submit, 'success_text': success,
+            # the checks write no row: the door-form shows the answer itself under the form (inputs kept)
+            'show_result': True}
 
 
 _F0 = _form('mrl-run-life', [('guide', 'Guide row (e.g. mrl-profile-rail-mgn7)'), ('load_N', 'Load per carriage, N'), ('fw', 'Load factor fW'), ('stroke_mm', 'Stroke, mm'), ('cycles_per_min', 'Cycles per minute')],
-            'Rated life', 'Result below.')
+            'Rated life', 'Checked; the answer is below.')
 _F1 = _form('mrl-run-rail-length', [('rail', 'Rail (e.g. MGN7)'), ('length_mm', 'Length, mm')],
-            'Check the rail length', 'Result below.')
+            'Check the rail length', 'Checked; the answer is below.')
 
 SEED_MRL_PAGE_DISPLAYS = [_page(
     'mech-rails', 'mech-rails',

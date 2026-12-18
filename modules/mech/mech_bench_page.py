@@ -99,5 +99,10 @@ SEED_MECH_BENCH_PAGE_DISPLAYS = [
           'Mechanical parts and joins: every placeable part and how it can be joined, the printable fixture generator, and '
           'saved join designs with their planned sequence. A browser, not a bench: the Mechanical Bench, Assembly Bench and '
           'Part Editor are separate pages still to build (CONFIGURED_PAGES_CONVERSION_PLAN, Dustin 2026-12-09).',
-          'MechBenchDesign', [], title='Mechanical parts and joins', tabs=[_PARTS, _FIXTURE, _DESIGNS]),
+          'MechBenchDesign', [], title='Mechanical parts and joins', tabs=[_PARTS, _FIXTURE, _DESIGNS],
+          scope_query=['part', 'design']),
 ]
+
+# An edited page reaches live instances (the core display seed only inserts a missing page).
+for _display in SEED_MECH_BENCH_PAGE_DISPLAYS:
+    _display['_converge'] = ('definition',)

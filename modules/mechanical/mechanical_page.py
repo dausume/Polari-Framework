@@ -34,7 +34,7 @@ def _checks_tab():
         _row(0, [_table('mech-designs', 0, 12, 'Saved Bench designs - click one to see its checks', 'MechDesignSummary',
                         columns='display_name,revision,occurrences,joins,ground,ground_basis,planned_steps,mobility,'
                                 'dof_status,checked_at,design_ref',
-                        column_formats='design_ref:view:/assembly-bench?design={design_ref}',
+                        column_formats='design_ref:view:/display/mech-bench?tab=designs&design={design_ref}',
                         select_field='check_key', select_scope='design', selected_value=_D,
                         row_action=_run('mech-run-design-check', 'Check', dict(design='{design_ref}')),
                         empty_text='No checked designs yet. Make one on the Assembly Bench, then press Refresh above.',
@@ -117,3 +117,4 @@ for _display in SEED_MECHANICAL_PAGE_DISPLAYS:
         for _item in _r['items']:
             _item['componentProps']['inputs']['refreshKey'] = '{scope:rev}'
     _display['definition'] = _json.dumps(_definition)
+    _display['_converge'] = ('definition',)   # an edited page reaches live instances (the core display seed only inserts)

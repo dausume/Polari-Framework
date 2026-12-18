@@ -17,14 +17,16 @@ from mechanical import mechanical_app_basis as rows
 #: the app's pieces, in the order a person assembles something (moved here from mechanical_api.PIECES; that door was
 #: retired 2026-12-09 and custom/app_rows reads this tuple)
 PIECES = (
-    ('parts', 'Parts library', '/parts', 'parts',
-     'Standard and source-matched parts by category: fasteners, extrusions, rails, inserts; each with its features.'),
-    ('generators', 'Part generators', '/parts/customize', 'families',
-     'Parametric families (threads, profiles, printed fixtures) previewed and generated through the CAD worker.'),
-    ('table', 'Parts table', '/parts/table', 'parts',
-     'Every part the Bench can place, searchable, with dimensions and which saved designs use it.'),
-    ('bench', 'Assembly Bench', '/assembly-bench', 'designs',
-     'Place occurrences, pick feature pairs and a join method, order the joins; saves a revisioned design.'),
+    ('parts', 'Parts library', '/display/mech-library', 'parts',
+     'Standard and source-matched parts by category: fasteners, extrusions, rails, inserts; each with its math definitions.'),
+    ('generators', 'Fixture generator', '/display/mech-bench?tab=fixture', 'families',
+     'A printable screw + insert fixture pair generated through the CAD worker, with Download CAD. The other parametric '
+     'family generators have no configured page yet.'),
+    ('table', 'Parts table', '/display/mech-bench?tab=parts', 'parts',
+     'Every part the Bench can place, searchable, with its features, the mates it can make and which saved designs use it.'),
+    ('bench', 'Saved join designs', '/display/mech-bench?tab=designs', 'designs',
+     'Saved Bench designs with their planned join sequence and compiled assemblies. A browser: placing parts and '
+     'picking mates (the Assembly Bench editor) is still to build.'),
     ('checks', 'Design checks', '/display/mechanical?tab=checks', 'designs',
      'Each saved design through the DOF count and the sequence replay; which engine answered each check.'),
     ('motion', 'Motion cases', '/display/mechanical?tab=motion', 'motion_cases',
@@ -32,7 +34,7 @@ PIECES = (
     ('rendering', 'Display and recording', '/display/mech-rendering', 'render_sessions',
      'Display fidelity, recording jobs and resource checks, independent of the simulation geometry.'),
     # No count: a saved design does not record which app sent it, and a guess by id would miscount.
-    ('pot-flow', 'Pot and tower studies (aquaponics)', '/aquaponics/pot-flow', '',
+    ('pot-flow', 'Pot and tower studies (aquaponics)', '/display/pot-flow', '',
      'A consumer: sized pot candidates open in the Bench as designs. Part of the aquaponics app.'),
 )
 

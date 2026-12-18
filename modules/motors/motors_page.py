@@ -487,12 +487,14 @@ def seed_motors_pages(manager):
     from polariApiServer.tableDefinition import TableDefinition
     from polariApiServer.graphDefinition import GraphDefinition
     from polariApiServer.displayDefinition import DisplayDefinition
+    from motors.axf_page import SEED_AXF_GRAPHS, SEED_AXF_PAGE_DISPLAYS
 
     reports = upsert_seed_pairs(manager, [
         ('TableDefinition', TableDefinition, SEED_MOTOR_TABLES),
-        ('GraphDefinition', GraphDefinition, SEED_MOTOR_GRAPHS),
+        ('GraphDefinition', GraphDefinition,
+         SEED_MOTOR_GRAPHS + SEED_AXF_GRAPHS),
         ('DisplayDefinition', DisplayDefinition,
-         SEED_MOTOR_PAGE_DISPLAYS),
+         SEED_MOTOR_PAGE_DISPLAYS + SEED_AXF_PAGE_DISPLAYS),
     ], tag='MotorsPagesSeed')
 
     repointed = _repoint_display_refs(manager)
