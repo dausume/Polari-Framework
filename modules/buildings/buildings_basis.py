@@ -6,7 +6,9 @@ The INDEX of buildings rows (arc bld): classes live one per file under objects/b
 @consumers buildings.buildings_seed, buildings_homes, polariServer
 """
 from buildings.objects.building import (  # noqa: F401
-    Building, BuildingCostLine, BuildingOrder, BuildingOrderLine, BuildingSystem,
+    Building, BuildingCostLine, BuildingOrder, BuildingOrderLine, BuildingProduct, BuildingSource, BuildingStandardSize,
+    BuildingSystem,
 )
 
-BUILDINGS_CLASSES = [Building, BuildingSystem, BuildingOrder, BuildingOrderLine, BuildingCostLine]
+BUILDINGS_CLASSES = [Building, BuildingSystem, BuildingOrder, BuildingOrderLine, BuildingCostLine, BuildingSource,
+                     BuildingStandardSize, BuildingProduct]

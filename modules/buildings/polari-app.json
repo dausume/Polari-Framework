@@ -38,6 +38,9 @@
    "objects/building/BuildingCostLine",
    "objects/building/BuildingOrder",
    "objects/building/BuildingOrderLine",
+   "objects/building/BuildingProduct",
+   "objects/building/BuildingSource",
+   "objects/building/BuildingStandardSize",
    "objects/building/BuildingSystem",
    "objects/building/_shared"
   ],
@@ -49,6 +52,9 @@
   ],
   "selftests": [
    "buildings_selftest"
+  ],
+  "other": [
+   "buildings_materials"
   ]
  },
  "classes": [
@@ -56,6 +62,9 @@
   "BuildingCostLine",
   "BuildingOrder",
   "BuildingOrderLine",
+  "BuildingProduct",
+  "BuildingSource",
+  "BuildingStandardSize",
   "BuildingSystem"
  ],
  "imports": [
@@ -67,6 +76,9 @@
     "BuildingOrder",
     "BuildingOrderLine",
     "BuildingCostLine",
+    "BuildingSource",
+    "BuildingStandardSize",
+    "BuildingProduct",
     "BUILDINGS_CLASSES"
    ]
   ],

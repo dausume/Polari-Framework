@@ -2,8 +2,11 @@
 @module buildings.buildings_seed
 
 bld-1 seeds: the building systems only. Buildings and their buy lists are seeded by the sub-module of their kind.
+bld-2 adds the two sources and the lumber size table of PS 20-25; products and materials are seeded by the sub-module
+that uses them.
 """
-from buildings.buildings_basis import BuildingSystem
+from buildings import buildings_materials as M
+from buildings.buildings_basis import BuildingSource, BuildingStandardSize, BuildingSystem
 from buildings.objects.building._shared import PROV
 
 _S = (
@@ -26,4 +29,9 @@ _S = (
 SEED_BUILDING_SYSTEMS = [dict(name='bsys-' + k, display_name=t, summary=s, order_index=i + 1, is_prior=True,
                               provenance_id=PROV) for i, (k, t, s) in enumerate(_S)]
 
-BUILDINGS_SEED_PAIRS = [('BuildingSystem', BuildingSystem, SEED_BUILDING_SYSTEMS)]
+SEED_BUILDING_SOURCES = M.source_rows()
+SEED_STANDARD_SIZES = M.standard_size_rows()
+
+BUILDINGS_SEED_PAIRS = [('BuildingSystem', BuildingSystem, SEED_BUILDING_SYSTEMS),
+                        ('BuildingSource', BuildingSource, SEED_BUILDING_SOURCES),
+                        ('BuildingStandardSize', BuildingStandardSize, SEED_STANDARD_SIZES)]

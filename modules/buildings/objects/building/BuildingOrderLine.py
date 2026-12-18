@@ -25,6 +25,7 @@ class BuildingOrderLine(treeObject):
                  total_printed: str = '',
                  purpose: str = '',
                  quote: str = '',
+                 product_ref: str = '',
                  is_prior: bool = True, provenance_id: str = '', notes: str = '', manager=None):
         self.name = name
         self.order_ref = order_ref
@@ -38,6 +39,7 @@ class BuildingOrderLine(treeObject):
         self.total_printed = total_printed
         self.purpose = purpose  #: the sheet's Purpose column: often the real unit, or how many buildings the count is for
         self.quote = quote  #: the row, without link and note columns
+        self.product_ref = product_ref  #: BuildingProduct, where the item names a size we can stand behind (bld-2)
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes
