@@ -84,10 +84,12 @@ def S(*steps):
 
 
 print('== vocabulary: procure in composition (R-3) ==')
-check("composition OPERATION_KINDS gained 'procure' (shape, join, condition-change, promote, procure)",
-      ROUTING_KINDS == ('shape', 'join', 'condition-change', 'promote', 'procure'), str(ROUTING_KINDS))
-check('mech manufacturing kinds still list each kind once (5 kinds, 5 distinct)',
-      len(MECH_KINDS) == 5 and len(set(MECH_KINDS)) == 5 and set(MECH_KINDS) == set(ROUTING_KINDS), str(MECH_KINDS))
+check("composition OPERATION_KINDS gained 'procure' (shape, join, condition-change, promote, procure), then the "
+      "assembly-step kinds inspect, prepare, position, milestone (voron steel, merged 2026-12-18)",
+      ROUTING_KINDS == ('shape', 'join', 'condition-change', 'promote', 'procure', 'inspect', 'prepare', 'position',
+                        'milestone'), str(ROUTING_KINDS))
+check('mech manufacturing kinds still list each kind once (9 kinds, 9 distinct)',
+      len(MECH_KINDS) == 9 and len(set(MECH_KINDS)) == 9 and set(MECH_KINDS) == set(ROUTING_KINDS), str(MECH_KINDS))
 check("RoutingOperation(kind='procure') keeps procure (before R-3 it silently became 'shape')",
       _row(RoutingOperation, name='x', kind='procure').kind == 'procure')
 check("an unknown kind still becomes 'shape' (composition behaviour unchanged)",
