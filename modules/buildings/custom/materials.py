@@ -242,5 +242,8 @@ def tolerance_pairs(products):
     except Exception:                                       # noqa: BLE001 - gating absent: treat as all modules on
         pass
     import importlib
-    cls = importlib.import_module('tolerancing.tolerancing_basis').TolSizeTolerance
+    try:
+        cls = importlib.import_module('tolerancing.tolerancing_basis').TolSizeTolerance
+    except ModuleNotFoundError:                             # an older checkout without the class: no rows, as when off
+        return []
     return [('TolSizeTolerance', cls, [r for p in products for r in size_tolerance_rows(p)])]

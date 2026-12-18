@@ -168,7 +168,10 @@ def member_case_pairs(cases):
     except Exception:                                       # noqa: BLE001 - gating absent: treat as all modules on
         pass
     import importlib
-    cls = importlib.import_module('buildings_structure.buildings_structure_basis').StructureMemberCase
+    try:
+        cls = importlib.import_module('buildings_structure.buildings_structure_basis').StructureMemberCase
+    except ModuleNotFoundError:                             # the sub-module is not in this checkout: no rows, as when off
+        return []
     return [('StructureMemberCase', cls, cases)]
 
 
