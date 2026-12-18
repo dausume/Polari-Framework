@@ -235,6 +235,22 @@ SEED_MAS_ROUTES = [dict(zip(_R, (n, dn, _j(c), _j(d), _j(su), _j(st), _j(wk), _j
      ['fastest', 'no-wear limiter for very many cycles', 'simple'],
      ['light loads only without a counterweight', 'eddy brake design owed'],
      ['belt', 'pulley bearings', 'pawl'], 'ready', ''),
+    ('mas-route-ball-screw-eddy', 'Ball screw 16 x 10, direct or belt-reduced, eddy-current limiter and pin lock',
+     dict(lift='16 mm ball screw, 10 mm lead, turning in a ball nut on the carriage', hold='mas-lock-pin-index',
+          lower='motor-controlled; eddy brake (one-way clutch) always limits the descent',
+          limiter='permanent-magnet eddy disc', absorber='rubber bumper'),
+     dict(efficiency=[{'kind': 'factor', 'value': 0.9,
+                       'basis': _KNOB + ' (rolling-ball nut; no openly licensed figure held, as mech '
+                                        'MECH_LINEAR_EFFICIENCY)'}],
+          lowering='limiter', limiter_speed_mm_s=50, limiter_always_on=True, absorber_stroke_mm=5, lock_pitch_mm=20,
+          transmission={'kind': 'screw', 'lead_mm': 10, 'end_fixity': 'fixed-pinned',
+                        'note': 'SFU1610 size (mech_screw); root diameter not held, so its whirl speed is unknown'}),
+     dict(mass_kg_max=200, height_mm_max=1000, strokes_per_hour_max=600),
+     ['efficient', 'stiff and precise', 'high force from a small torque', 'no tension member to creep'],
+     ['back-drives: needs a lock and a limiter', 'long screws whip', 'ball nut needs bought balls',
+      'eddy brake design owed'],
+     ['ball nut', 'end bearings', 'bumper (per catch)'], 'ready',
+     'arc mas-13 (Dustin 2026-12-18): direct vertical lift from one motor or a gang'),
     ('mas-route-hydraulic', 'Hydraulic cylinder, lowered through a restrictor',
      dict(lift='pump + single-acting cylinder', hold='check valve + pin lock', lower='pressure-compensated restrictor',
           limiter='hose-burst valve', absorber='none (fluid)'),
@@ -394,6 +410,16 @@ _A = [
      'Size the drive for one lift route: every catalogue motor x motors ganged x distributed units x gear ratio, '
      'from the pull-out curve, with the shorted-winding limiter through the same ratio (D-mas-19); writes ranked '
      'MechDriveOption rows.'),
+    ('mas-lift-capability', 'lift_capability:lift_capability',
+     {"route": "MechLiftRoute name", "motor": "MotorCatalogEntry or MotorModelEntry name (its torque-speed curve)",
+      "points_json": "instead of motor: [{rpm, torque_nm, basis}] for the whole shaft", "ganged": "motors on one "
+      "shaft (1)", "derate": "gang derate (0.9 when ganged > 1)", "ratios": "belt reducer ratios to try, e.g. "
+      "1,2,3,5", "sf": "safety factor on the lifted mass (2)", "incline_deg": "90 = straight up",
+      "accel_m_s2": "acceleration to keep in hand (0)", "travel_mm": "lift height, for the screw's free length (500)",
+      "lead_mm": "override the route's screw lead", "pitch_radius_mm": "override the route's pulley pitch radius"},
+     'What one drive can lift on one route: per torque point and belt reducer ratio, the lift force, the mass at '
+     'the safety factor, the lift speed and power; screw whirl and tension members checked, unknowns kept. The '
+     'forward question to mas-drive-size.'),
     ('mas-scale-study', 'drive_size:scale_study', {"study": "MechScaleStudy name"},
      'Sweep one lift scenario over several masses: per mass and route, the fewest-motor drive that meets the duty '
      'and the fastest; writes result_json on the study row.'),
