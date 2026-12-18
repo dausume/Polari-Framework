@@ -21,6 +21,8 @@ Design choices (role design), everything else fixed:
                the wire's outer diameter (fewer turns) and must have a thermal class at or above the winding limit;
                a SPOOL-EMBEDDED entry is bare wire in a spool whose matrix is both former and fill (potting /
                former choices are then set by it), with the turn separation an adjustable, uncited value.
+  turns        optional: turns per coil, at most what the window takes (default: the full window). The
+               turn-count search (srm_turn_search) sweeps it with the wire gauge.
   stack        1 (default) | n units ganged face to face on one shaft (srm-7). Per-unit results; each unit's
                lumped cooling surface shrinks to its rim plus a 1/n share of the two end faces. Stack torque =
                n x the unit torque. Shaft, bearings and the n drivers are not designed here.
@@ -57,7 +59,7 @@ NAME, VERSION = 'srm-6-4', 'srm-7'
 MM = 1e-3
 RADII = {'baseline': (18.0, 34.0), 'wide': (22.5, 42.5)}
 TEETH = {'A': (32.0, 36.0), 'B': (30.0, 32.0)}
-SCALES = (1.0, 1.25, 1.5, 2.0)       # 1.5 and 2.0: the scaling study (2026-12-17); the pilot sweeps 1.0 / 1.25
+SCALES = (1.0, 1.15, 1.25, 1.35, 1.4, 1.5, 1.55, 1.6, 1.7, 1.8, 2.0)       # 1.5 and 2.0: the scaling study (2026-12-17); the pilot sweeps 1.0 / 1.25
 WIRE_AWGS = (18, 20, 22, 24)         # 18 and 20 for scaled-up windows (2026-12-17)
 SCALED_MM = ('tooth_axial_mm', 'back_disc_mm', 'segment_axial_mm')     # plus the radii (gap / wall / gauge fixed)
 NEMA_FACE_MM = {'NEMA 17': 42.3, 'NEMA 23': 56.4, 'NEMA 34': 86.0, 'NEMA 42': 110.0}
@@ -170,7 +172,8 @@ def gates(design, fixed):
         return out, der
     wf = W.fit(dict(build_m=g['cw'], traverse_m=g['ch'], former_perimeter_m=per, lead_length_m=0.15),
                fx['process'], {'awg': awg_of(design, fx)}, enamel_od_mm=fx.get('enamel_od_mm'),
-               t_hot_c=fx['t_winding_max_c'], od_add_mm=ins['od_add_mm'], od_basis=ins['od_basis'])
+               t_hot_c=fx['t_winding_max_c'], od_add_mm=ins['od_add_mm'], od_basis=ins['od_basis'],
+               requested_turns=design.get('turns'))
     der['winding'] = wf
     out.append(_gate('winding fit', bool(wf.get('buildable')), wf.get('refusal') or
                      '%d turns / coil, %d layers, %s' % (wf['turns'], wf['layers'], wf['wire']['enamel_basis'])))
@@ -282,6 +285,32 @@ def _psi_table(P, i_top, angles_deg=None, fractions=(0.1, 0.25, 0.45, 0.7, 1.0, 
             row.append(r['psi'])
         rows.append(row)
     return dict(currents=cur, psi=rows, geometry=g), None
+
+
+_AT_TABLES = {}
+
+
+def _shared_psi_table(P, i_top, angles_deg=None, fractions=MAP_FRACTIONS):
+    """the flux map of ONE iron geometry reused across windings (opt-in: fixed share_flux_map, the turn-count
+    search). The planar solve depends on the winding only through ampere-turns (the coil side is the window; J =
+    N i / area) and psi = N x (flux per turn at N i) - exact in this model. A table solved for one winding serves
+    another whose top ampere-turns sit within 60..100 % of it; otherwise a new table is solved."""
+    from motors.custom import axf_srm as S
+    Q = {k: v for k, v in P.items() if k not in ('coil_turns', 'wire_awg')}
+    gk = json.dumps([S.geometry(P), Q.get('steel_bh'), Q.get('steel_mu_ri'), Q.get('steel_stacking_factor'),
+                     list(angles_deg or ()), list(fractions)], sort_keys=True)
+    N = int(P['coil_turns'])
+    need = N * float(i_top)
+    for at_top, n0, tab in _AT_TABLES.get(gk, []):
+        if 0.6 * at_top <= need <= at_top * 1.0001:
+            k = N / float(n0)
+            return dict(currents=[c / k for c in tab['currents']], psi=[[k * p for p in row] for row in tab['psi']],
+                        geometry=tab['geometry'], shared_from_turns=n0), None
+    tab, err = _psi_table(P, i_top, angles_deg=angles_deg, fractions=fractions)
+    if err:
+        return None, err
+    _AT_TABLES.setdefault(gk, []).append((need, N, tab))
+    return tab, None
 
 
 def _policy(g):
@@ -450,12 +479,44 @@ def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     return rr, sl, hs
 
 
+def _hot_spot_solve(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
+    """opt-in (fixed rate_by_hot_spot; the scaling / gang / turn studies, 2026-12-17): the chop level is SOLVED so
+    the winding hot spot sits at the limit, in both directions, bracketed. The step-down loop below assumes loss ~
+    i^2 and only ever lowers the level: (a) a voltage-limited phase barely responds to the chop level, so eight
+    steps can end ABOVE the limit; (b) a first guess scaled to the lumped copper allowance can sit well below the
+    limit and is never raised. Upper bound: the solved flux map (1.3 x the 25 C rating, less the 6 % chop band)
+    and the driver. A level whose hot spot still exceeds the limit is never returned as passing."""
+    from motors.custom.srm_operating_envelope import _solve_current
+    t_max = float(card['t_winding_max_c'])
+    t_amb = float(corner.get('ambient_c', 25.0))
+    i_cap = min(1.3 * _card(P, fx['bus_v'], 25.0, full=True)['rated_current_a'] / 1.06, fx['driver_i_max_a'])
+    seen = []
+
+    def at(i):
+        rr, sl, hs = _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i)
+        seen.append((i, rr, sl, hs))
+        return max(t_max - t_amb, 1e-9) / max(hs['hot_spot_c'] - t_amb, 1e-9), (rr, i, sl, hs)
+
+    best = _solve_current(at, i_ref, i_cap, tol=1.02, steps=12)
+    ok = best is not None
+    if not ok:                                   # nothing passed: report the coolest level tried, flagged
+        i_b, rr, sl, hs = min(seen, key=lambda x: x[3]['hot_spot_c'])
+        best = (rr, i_b, sl, hs)
+    rr, i_s, sl, hs = best
+    rec = dict(mean_rated_i_a=round(i_ref, 4), mean_rated_hot_spot_c=seen[0][3]['hot_spot_c'], i_a=round(i_s, 4),
+               hot_spot_c=hs['hot_spot_c'], derated=i_s < i_ref * 0.999, raised=i_s > i_ref * 1.001,
+               iterations=len(seen), ok=bool(ok and hs['hot_spot_c'] <= t_max), basis='hot spot solved (bracketed)')
+    return rr, i_s, sl, hs, rec
+
+
 def _hot_spot_derate(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     """long-term limits are hard: lower the chop level until the winding HOT SPOT (not the mean) is at or below
     t_winding_max_c, then judge torque there. Returns (run, i_ref, steel_loss, hot_spot, derate record)."""
     t_max = float(card['t_winding_max_c'])
     t_amb = float(corner.get('ambient_c', 25.0))
     i0 = i_ref
+    if fx.get('rate_by_hot_spot'):
+        return _hot_spot_solve(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
     rr, sl, hs = _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
     first = hs['hot_spot_c']
     steps = 0
@@ -488,7 +549,8 @@ def _evaluate(design, der, fixed, corner, fidelity):
                 return dict(ok=False, error='FEM refused: %s' % err)
             _CACHE[key] = D.two_position_map(tab['currents'], tab['psi'][0], tab['psi'][1], g['bs'], g['br'], 4)
         else:
-            tab, err = _psi_table(P, i_top, angles_deg=MAP_ANGLES_DEG, fractions=MAP_FRACTIONS)
+            tab, err = (_shared_psi_table if fx.get('share_flux_map') else _psi_table)(
+                P, i_top, angles_deg=MAP_ANGLES_DEG, fractions=MAP_FRACTIONS)
             if err:
                 return dict(ok=False, error='FEM map refused: %s' % err)
             _CACHE[key] = D.FluxMap([math.radians(a) for a in MAP_ANGLES_DEG], tab['currents'], tab['psi'], 4,

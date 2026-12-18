@@ -54,7 +54,9 @@ def _g(unit, n):
                 notes='not modelled: ' + '; '.join(NOT_MODELLED))
 
 
-SEED_MOTOR_GANGS = [_g(u, n) for u in UNITS for n in (4, 6, 8)]
+from motors.objects.motor_variant._shared import GANG_STANDARD_COUNTS  # noqa: E402
+
+SEED_MOTOR_GANGS = [_g(u, n) for u in UNITS for n in GANG_STANDARD_COUNTS]
 
 
 def gang(name, manager=None):

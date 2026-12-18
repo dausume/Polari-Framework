@@ -270,7 +270,8 @@ second as a peer-production strategy (many makers build one small unit to a stan
 
 - `MotorGangDefinition` rows (`motors/custom/motor_gangs.py`; engineering name: tandem motor / multi-stack): the
   unit design, family, unit count, coupling, clocking, drive, driver current per unit, spacing, the unit-to-unit
-  interface and the acceptance tests a built unit must pass. Seeds: 3 hot-series units x gangs of 4 / 6 / 8.
+  interface and the acceptance tests a built unit must pass. Seeds: 3 hot-series units x the standard gang counts 2 / 4 / 6 / 8 (`GANG_STANDARD_COUNTS`; other whole counts
+  stay expressible).
   The interface dimensions and acceptance tolerances are NOT set yet.
 - Modelled: SRM design choice `stack` (units touching on one shaft keep their rim and a 1/n share of the two end
   faces as cooling surface), driver current per unit, bus voltage. Not modelled, stated on every result: shaft and

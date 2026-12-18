@@ -568,11 +568,11 @@ check('a gang of n keeps each unit\'s rim and a 1/n share of the two end faces: 
 from motors.custom import motor_gangs as MG
 _gg = {g['name']: g for g in MG.SEED_MOTOR_GANGS}
 _g6 = MG.gang('mgang-hot-oleoresinous-x6')
-check('motor gang rows: 3 hot-series units x gangs of 4 / 6 / 8, each naming its unit design, family, coupling, '
+check('motor gang rows: 3 hot-series units x the standard gang counts 2 / 4 / 6 / 8, each naming its unit design, family, coupling, '
       'clocking, drive, driver current per unit, interface and acceptance tests, and what is not modelled; every '
       'unit design passes the hot family gates; a gang the model cannot represent (staggered, spaced, belt-summed, '
       'shared driver) is refused with the reason, never evaluated as if aligned and touching',
-      len(_gg) == 9 and all('not modelled' in g['notes'] and json.loads(g['acceptance_json']) for g in _gg.values())
+      len(_gg) == 12 and sorted({g['unit_count'] for g in _gg.values()}) == [2, 4, 6, 8] and all('not modelled' in g['notes'] and json.loads(g['acceptance_json']) for g in _gg.values())
       and all(all(x['ok'] for x in SRMC.gates(dict(json.loads(g['unit_design_json']), stack=g['unit_count']),
                                               {'family': g['family_ref']})[0]) for g in _gg.values())
       and MG.check(_g6) == [] and all(MG.check(dict(_g6, **kw)) for kw in (
