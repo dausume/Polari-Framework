@@ -185,6 +185,29 @@ check('a set screw has no head: only its length is graded',
       iso4759.limits('iso4026', 'dk', 5.0, 'M6')['verdict'] == 'unknown'
       and [d['verdict'] for d in P.tol_dimension_limits(None, variant='iso4026-M3x6')['results'] if d['key'] == 'L']
       == ['passes'])
+print('== gdt-13: plain washers, product grade A ==')
+import json as _json  # noqa: E402
+from mech.mech_catalog_seed import SEED_PART_FAMILIES as _FAM  # noqa: E402
+_wbad, _wn = [], 0
+for _f in _FAM:
+    if _f['name'] in iso4759.GRADED_WASHERS:
+        for _size, _row in _json.loads(_f['dimension_table_json']).items():
+            _wn += 1
+            _w = iso4759.washer_limits(_f['name'], 'h', _row['h'], _row['h'])
+            if not (_w['ok'] and abs(_w['max_mm'] - _row['h_max']) < 1e-9):
+                _wbad.append((_f['name'], _size, _row['h'], _row['h_max'], _w.get('max_mm')))
+check('grade A thickness (IS 15274 Table 1 clause 3.3) reproduces the h max mech already holds for all %d washer '
+      'sizes of ISO 7089 and ISO 7093-1: the held rows are grade A' % _wn, _wn == 37 and not _wbad, str(_wbad[:3]))
+_ws = {(d['feature'].split(':')[-1], d['key']): d for d in P.tol_dimension_limits(None, variant='iso7089-M6')['results']}
+check('an M6 normal washer (12 x 1.6): outside diameter h14 = 11.57 .. 12, thickness 1.4 .. 1.8; the hole stays with '
+      'the size rules', _ws[('bore', 'd2')]['min_mm'] == 11.57 and _ws[('bore', 'd2')]['max_mm'] == 12.0
+      and (_ws[('bore', 'h')]['min_mm'], _ws[('bore', 'h')]['max_mm']) == (1.4, 1.8)
+      and _ws[('bore', 'd1')]['verdict'] == 'owned', str(_ws.get(('bore', 'd2'))))
+check('a washer thicker than 4 mm takes h15 on its outside diameter (M36: 66 x 5); an ungraded washer family and a '
+      'missing thickness stay unknown',
+      iso4759.washer_limits('iso7089', 'd2', 66, 5)['tolerance_class'] == 'h15'
+      and iso4759.washer_limits('din125', 'd2', 12, 1.6)['verdict'] == 'unknown'
+      and iso4759.washer_limits('iso7089', 'd2', 12, None)['verdict'] == 'unknown')
 from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC  # noqa: E402
 check('both standards are cited source rows with their file hashes',
       {iso4759.SOURCE, iso4759.GRADED['iso4762']['source']} <= {r['name'] for r in _SRC}

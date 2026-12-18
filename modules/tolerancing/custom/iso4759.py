@@ -10,7 +10,8 @@ Only what was read from the open copy is here, and only product grade A, for the
   length l             js15                              clause 3.1.4.4, Figure 20
 The classes are turned into limits by iso286 (IS 919). A family is graded only when its own product standard was read
 and says so: GRADED. Not here: thread length (b +2P / 0 holds only where l_s and l_g are not specified), countersunk
-heads (k is a maximum only, clause 3.1.4.2 Figure 15), nuts, washers, grades B and C.
+heads (k is a maximum only, clause 3.1.4.2 Figure 15), nuts, grades B and C.
+Plain washers of grade A are at the end of this file (IS 15274 = ISO 4759-3).
 One cell to know: IS 6094-1 Table 1 prints l = 2 as 1.8 .. 2.3, where js15 gives 1.8 .. 2.2; every other length of
 that table (2.5 to 35) is js15 exactly. mech holds no 2 mm set screw; a 2 mm length here follows the class.
 """
@@ -66,3 +67,44 @@ def limits(family, key, nominal, thread):
                 basis='product grade %s by %s; %s %s of %s (%s)' % (g['grade'], g['basis'], cls, where, CITE,
                                                                    lim['basis']),
                 source=SOURCE, product_source=g['source'])
+
+
+# ---- plain washers: IS 15274:2003 (= ISO 4759-3:2000) Table 1, product grade A ----
+WASHER_CITE = 'IS 15274:2003 (= ISO 4759-3:2000) Table 1'
+WASHER_SOURCE = 'tolsrc:is-15274-2003'
+#: thickness h: (h upper bound mm, +/- mm), clause 3.3, product grade A
+WASHER_THICKNESS_A = ((0.5, 0.05), (1.0, 0.1), (2.5, 0.2), (4.0, 0.3), (6.0, 0.6), (10.0, 1.0), (20.0, 1.2))
+#: family -> where its grade was read. The washer product standards themselves are not held: the grade is in their
+#: titles as the ISO catalogue records them, and mech's held h_max agrees with grade A for every size (self-test).
+GRADED_WASHERS = {
+    'iso7089': dict(grade='A', basis='ISO 7089:2000 is titled "Plain washers - Normal series - Product grade A" '
+                                     '(ISO catalogue record; the standard itself is not held)'),
+    'iso7093': dict(grade='A', basis='ISO 7093-1:2000 is titled "Plain washers - Large series - Part 1: Product '
+                                     'grade A" (ISO catalogue record; the standard itself is not held)'),
+}
+
+
+def washer_limits(family, key, nominal, h):
+    """limits of a grade A plain washer's outside diameter d2 (h14 to 4 mm thick, h15 above: clause 3.2) or thickness
+    h (+/- by Table 1 clause 3.3). The hole d1 is left to the size rules that already own it."""
+    g = GRADED_WASHERS.get(family)
+    if g is None:
+        return dict(ok=False, verdict='unknown', why='no product grade read for washer family %r' % family)
+    if h is None or h <= 0:
+        return dict(ok=False, verdict='unknown', why='the washer thickness is not read from this row')
+    if key == 'd2':
+        cls = 'h14' if h <= 4 else 'h15'
+        lim = iso286.limits(nominal, cls)
+        if not lim.get('ok'):
+            return dict(ok=False, verdict='unknown', why='%s: %s' % (cls, lim.get('why', '')))
+        return dict(ok=True, tolerance_class=cls, min_mm=lim['min_mm'], max_mm=lim['max_mm'], grade='A',
+                    source=WASHER_SOURCE, basis='product grade A (%s); outside diameter %s for a %g mm thick washer, '
+                    'clause 3.2 of %s (%s)' % (g['basis'], cls, h, WASHER_CITE, lim['basis']))
+    if key == 'h':
+        t = next((pm for top, pm in WASHER_THICKNESS_A if nominal <= top), None)
+        if t is None:
+            return dict(ok=False, verdict='unknown', why='thickness %g mm is beyond Table 1 (20 mm)' % nominal)
+        return dict(ok=True, tolerance_class='+/- %g' % t, plus_minus_mm=t, min_mm=round(nominal - t, 6),
+                    max_mm=round(nominal + t, 6), grade='A', source=WASHER_SOURCE,
+                    basis='product grade A (%s); thickness +/- %g mm, clause 3.3 of %s' % (g['basis'], t, WASHER_CITE))
+    return dict(ok=False, verdict='unknown', why='%r is not a washer dimension toleranced here' % key)
