@@ -13,9 +13,10 @@ from types import SimpleNamespace
 
 def export():
     from mech.mech_motion_seed import mech_seed_pairs
+    from mech.mech_analysis_seed import mech_analysis_seed_pairs
     from polariNoCode.analysis_calls import call_analysis
     tables = {name: {r['name']: SimpleNamespace(**r) for r in rows}
-              for name, cls, rows in mech_seed_pairs()}
+              for name, cls, rows in list(mech_seed_pairs()) + mech_analysis_seed_pairs()}
     tables['SimulationRun'] = {}
     manager = SimpleNamespace(idList=[], objectTables=tables)
     fixtures = []
@@ -44,12 +45,13 @@ def export():
 def export_inner_brackets():
     """Named-analysis snapshot for the source-derived bracket geometry probe."""
     from mech.mech_motion_seed import mech_seed_pairs
+    from mech.mech_analysis_seed import mech_analysis_seed_pairs
     from polariNoCode.analysis_calls import call_analysis
     snapshot = export()
     fixture = next(f for f in snapshot['fixtures'] if f['assembly']['name'] == 'mfx-1')
     manager = SimpleNamespace(idList=[], objectTables={
         name: {r['name']: SimpleNamespace(**r) for r in rows}
-        for name, cls, rows in mech_seed_pairs()})
+        for name, cls, rows in list(mech_seed_pairs()) + mech_analysis_seed_pairs()})
     return {'source': snapshot['source'], 'source_sha256': snapshot['source_sha256'],
             'legacy_fixture_fit': fixture['polari_fit'],
             'variants': {str(series): call_analysis(manager, 'mech-catalogue-variant',
@@ -59,10 +61,11 @@ def export_inner_brackets():
 def export_extrusion_profiles():
     """Keep source-distinct profiles explicit for subsequent native generators."""
     from mech.mech_motion_seed import mech_seed_pairs
+    from mech.mech_analysis_seed import mech_analysis_seed_pairs
     from polariNoCode.analysis_calls import call_analysis
     manager = SimpleNamespace(idList=[], objectTables={
         name: {r['name']: SimpleNamespace(**r) for r in rows}
-        for name, cls, rows in mech_seed_pairs()})
+        for name, cls, rows in list(mech_seed_pairs()) + mech_analysis_seed_pairs()})
     names = ['extrusion-2020-L300', 'extrusion-2020t-L300', 'extrusion-2020t-L500']
     return {'source': 'offline real seed rows through named AnalysisDefinition calls',
             'source_sha256': export()['source_sha256'],
@@ -72,10 +75,11 @@ def export_extrusion_profiles():
 
 def export_corner_hardware():
     from mech.mech_motion_seed import mech_seed_pairs
+    from mech.mech_analysis_seed import mech_analysis_seed_pairs
     from polariNoCode.analysis_calls import call_analysis
     manager = SimpleNamespace(idList=[], objectTables={
         name: {r['name']: SimpleNamespace(**r) for r in rows}
-        for name, cls, rows in mech_seed_pairs()})
+        for name, cls, rows in list(mech_seed_pairs()) + mech_analysis_seed_pairs()})
     names = ['bracket-corner-20', 'bracket-corner-40', 'tnut-hammer-slot6-M4',
              'iso4762-M4x8', 'iso7089-M4']
     return {'source': 'offline real seed rows through named AnalysisDefinition calls',
