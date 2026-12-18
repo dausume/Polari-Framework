@@ -213,6 +213,12 @@ def engine_checks(mc, e12, eg):
           r2['span_table']['verdict'] == 'fails' and any(
               x['verdict'] == 'fails' and x['margin_best'] < 0 for x in r2['deflection_checks']
               if (x['live_load_kPa'], x['spacing_mm'], x['limit']) == (1.916, 609.6, 'L/360')), r2['span_table'])
+    sl, sl2 = code['span_tables']['room-sleeping'], r2['span_tables']['room-sleeping']
+    check('12. [engine] the sleeping-area table is judged beside the living-area one: 95 of its 128 cells allow '
+          '4876.8 mm, and 7200 mm, which fails the living-area table, is still allowed in 10 sleeping-area cells',
+          set(code['span_tables']) == {'room-not-sleeping', 'room-sleeping'} and code['span_tables']['room-not-sleeping'] == code['span_table']
+          and (sl['cells'], sl['cells_allowing'], sl['clause']) == (128, 95, 'Table R502.3.1(1)')
+          and (sl2['verdict'], sl2['cells_allowing']) == ('unknown', 10), (sl, sl2))
     r3 = P.member_case(mgr(tables('BuildingCodeValue')), mc[0]['name'])
     check('12. [engine] with no code rows held nothing is judged, and the answer says the code limits are missing',
           r3['ok'] and r3['code'] is None and any('no BuildingCodeValue' in x for x in r3['missing']))
