@@ -18,8 +18,8 @@ def main():
           len(B.BUILDINGS_CLASSES) == 9 and all(c(name='x').name == 'x' and {'is_prior', 'provenance_id', 'notes'} <= set(
               inspect.signature(c.__init__).parameters) for c in B.BUILDINGS_CLASSES))
     sy = S.SEED_BUILDING_SYSTEMS
-    check('1. 15 systems, unique names and order, every field a BuildingSystem field',
-          len(sy) == 15 == len({s['name'] for s in sy}) == len({s['order_index'] for s in sy})
+    check('1. 16 systems, unique names and order, every field a BuildingSystem field',
+          len(sy) == 16 == len({s['name'] for s in sy}) == len({s['order_index'] for s in sy})
           and all(s['name'].startswith('bsys-') and s['display_name'] and s['summary']
                   and set(s) <= set(inspect.signature(B.BuildingSystem.__init__).parameters) for s in sy))
     check('1. the core seeds no building: each kind\'s sub-module does',
@@ -69,9 +69,9 @@ def main():
           == [(38.1, '0', ''), (88.9, '0', '')])
     cv = S.SEED_CODE_VALUES
     by = {k: [r for r in cv if r['subject'] == k] for k in W.CODE_SUBJECTS}
-    check('5. 145 code values with unique names, every field a BuildingCodeValue field, each with its source, clause, '
-          'page, printed cell and quote: 9 live loads, 8 deflection limits, 128 spans',
-          len(cv) == 145 == len({r['name'] for r in cv}) and [len(by[k]) for k in W.CODE_SUBJECTS] == [9, 8, 128]
+    check('5. 1041 code values with unique names, every field a BuildingCodeValue field, each with its source, clause, '
+          'page, printed cell and quote: 9 live loads, 8 deflection limits, 1024 spans (2 tables x 4 sizes x 128 cells)',
+          len(cv) == 1041 == len({r['name'] for r in cv}) and [len(by[k]) for k in W.CODE_SUBJECTS] == [9, 8, 1024]
           and all(set(r) <= set(inspect.signature(B.BuildingCodeValue.__init__).parameters) and r['source_ref'] == C.IRC_SOURCE
                   and r['clause'] and r['page'] and r['as_printed'] and r['as_printed'] in r['quote']
                   and r['unit'] in W.CODE_UNITS and r['value'] > 0 for r in cv))
@@ -91,13 +91,27 @@ def main():
           'grades x 2 dead loads',
           len(cell) == 128 and C.ft_in_to_mm('23-3') == 7086.6 and cell[('12', 'Douglas fir-larch', 'SS', 10)]['span_mm'] == 7086.6
           and cell[('24', 'Hem-fir', '#3', 20)]['span_mm'] == 3073.4 and C.spacings_mm(cv, '2x12') == [304.8, 406.4, 487.68, 609.6])
-    sp, gr = ['12', '16', '19.2', '24'], ['SS', '#1', '#2', '#3']
+    sp, gr, sz = ['12', '16', '19.2', '24'], ['SS', '#1', '#2', '#3'], ['2x6', '2x8', '2x10', '2x12']
     groups = sorted({c['species_group'] for c in cells})
-    odd = [k for k in cell if (sp.index(k[0]) and cell[(sp[sp.index(k[0]) - 1],) + k[1:]]['span_mm'] < cell[k]['span_mm'])
-           or (gr.index(k[2]) and cell[(k[0], k[1], gr[gr.index(k[2]) - 1], k[3])]['span_mm'] < cell[k]['span_mm'])
-           or (k[3] == 20 and cell[k[:3] + (10,)]['span_mm'] < cell[k]['span_mm'])]
-    check('5. the table as read is consistent with itself: no span grows with wider spacing, a lower grade or a heavier '
-          'dead load', len(groups) == 4 and not odd, odd)
+    full = {(u, z) + key(c): c['span_mm'] for u in C.FLOOR_USES for z in sz for c in C.span_table(cv, z, u)}
+    odd = [k for k, v in full.items()
+           if (sp.index(k[2]) and full[k[:2] + (sp[sp.index(k[2]) - 1],) + k[3:]] < v)          # wider spacing
+           or (gr.index(k[4]) and full[k[:4] + (gr[gr.index(k[4]) - 1], k[5])] < v)            # lower grade
+           or (k[5] == 20 and full[k[:5] + (10,)] < v)                                         # heavier dead load
+           or (sz.index(k[1]) and full[(k[0], sz[sz.index(k[1]) - 1]) + k[2:]] > v)            # deeper joist
+           or (k[0] == 'room-not-sleeping' and full[('room-sleeping',) + k[1:]] < v)]          # heavier live load
+    check('5. both tables as read are consistent with themselves and each other, in all 1024 cells: no span grows with '
+          'wider spacing, a lower grade, a heavier dead load, a shallower joist or a heavier live load',
+          len(groups) == 4 and len(full) == 1024 and not odd, odd)
+    s30 = {key(c): c for c in C.span_table(cv, '2x8', 'room-sleeping')}
+    names = {r['name']: r for r in cv}
+    check('5. by hand: sleeping areas, 2x8 Southern pine #2 at 16 in, dead load 10 psf, is 14-2 (4318 mm) from Table '
+          'R502.3.1(1); the living-area rows keep the names they had; the one cell the scan prints oddly says so',
+          s30[('16', 'Southern pine', '#2', 10)]['span_mm'] == 4318.0 and s30[('16', 'Southern pine', '#2', 10)]['clause'] == 'Table R502.3.1(1)'
+          and names['irc2012:max-span:2x12:12:douglas-fir-larch:SS:dl10']['clause'] == 'Table R502.3.1(2)'
+          and names['irc2012:max-span:sleeping:2x12:19.2:hem-fir:no2:dl10']['as_printed'] == '17-1'
+          and 'kept as printed' in names['irc2012:max-span:sleeping:2x12:19.2:hem-fir:no2:dl10']['notes']
+          and len([r for r in cv if r['notes'] and r['subject'] == 'max-span']) == 9)
     j16, j20, j10 = (C.judge_span(cv, '2x12', x) for x in (4876.8, 6096.0, 3048.0))
     check('5. a 2x12 span against the table: 3048 mm meets every cell; 4876.8 mm is allowed in 74 of 128 and 6096 mm in '
           '23 of 128, so both are unknown until species group, grade, spacing and dead load are stated',

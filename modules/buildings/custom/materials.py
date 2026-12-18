@@ -151,6 +151,15 @@ def unspecified(name, display_name, why):
                 provenance_id=PROV)
 
 
+def softwood_not_specified():
+    """The one material every softwood cross-section points at when its list names a size and no species. Shared by the
+    sub-modules, so the row reads the same whichever of them seeds it first."""
+    return unspecified('wood-softwood-not-specified', 'Softwood lumber (species and grade not stated)',
+                       'Framing lines that name a size only (for example "2x6x9 precut studs", "2x12x16", '
+                       '"2\" x 8\" x 16\'"). No species, species group or grade is printed with them, so no strength can '
+                       'be given for them.')
+
+
 def core_pairs(materials, sections, values):
     """Seed pairs of the CORE material classes for rows buildings contributes."""
     from materialsScience.material_sections import MaterialPropertyValue, MaterialSection

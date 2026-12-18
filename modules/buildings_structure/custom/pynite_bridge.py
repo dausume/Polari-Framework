@@ -216,7 +216,8 @@ def _code(manager, c, product, span, w, runs):
         return None
     size = _g(product, 'nominal_label')
     upper = _g(c, 'span_basis') != 'stated-in-design'
-    table = C.judge_span(rows, size, span, is_upper_bound=upper)
+    tables = {use: C.judge_span(rows, size, span, is_upper_bound=upper, use=use) for use in _FLOOR_USES}
+    table = tables['room-not-sleeping']                       # the living-area table, as before the second was read
     loads_, limits, spacings = C.live_loads(rows), C.deflection_limits(rows), C.spacings_mm(rows, size)
     checks, missing = [], []
     if not spacings:
@@ -245,7 +246,8 @@ def _code(manager, c, product, span, w, runs):
     if spacings:
         missing.append('the joist spacing (shown at each spacing the span table lists: %s mm)' % ', '.join(
             '%g' % s for s in spacings))
-    return dict(source=table.get('source') or (_g(rows[0], 'source_ref')), span_table=table, deflection_checks=checks,
+    return dict(source=table.get('source') or (_g(rows[0], 'source_ref')), span_table=table, span_tables=tables,
+                deflection_checks=checks,
                 deflection_basis='live load only, as the code\'s deflection section states; simple span; the softwood '
                                  'range of stiffness in each moisture state',
                 spacing_basis='the spacings the span table lists; the design states none', missing=missing,

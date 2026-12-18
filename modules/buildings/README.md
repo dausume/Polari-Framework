@@ -77,8 +77,12 @@ PYTHONPATH=<framework>:<framework>/modules python3 modules/buildings/buildings_s
 | `BuildingCodeValue` | one value a building code prints: a least live load, a deflection limit, the longest span a table allows |
 
 The first code held is the 2012 International Residential Code (`bsrc-icc-irc-2012`), read from the scan
-Public.Resource.Org published as law incorporated by reference: Table R301.5 (loads per area), Table R301.7 and the
-2 x 12 columns of Table R502.3.1(2). `custom/codes.py` builds the rows from `custom/irc2012_floor.json` and answers
-`judge_span`. A row says what one edition prints, never which edition is in force at a site. Pounds per square foot
+Public.Resource.Org published as law incorporated by reference: Table R301.5 (loads per area), Table R301.7 and both
+floor joist tables in full, R502.3.1(1) (sleeping areas, 30 psf) and R502.3.1(2) (living areas, 40 psf): 2 x 6, 2 x 8,
+2 x 10 and 2 x 12, 1024 cells. `custom/codes.py` builds the rows from `custom/irc2012_floor.json` and answers
+`judge_span` for one size and one use of the floor. The tables were read by eye from page images; the selftest checks
+that no span grows with wider spacing, a lower grade, a heavier dead load, a shallower joist or a heavier live load,
+and the 2 x 12 columns of the living-area table were read twice with the same result. One cell is kept as the scan
+prints it although its neighbours suggest a longer span (sleeping areas, Hem-fir #2, 2 x 12 at 19.2 in: "17-1"). A row says what one edition prints, never which edition is in force at a site. Pounds per square foot
 become kPa by the code's own factor (0.0479); the printed cell is kept. A length known only as an upper bound on a span
 can meet a table, never fail it.

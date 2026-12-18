@@ -47,15 +47,15 @@ def source_rows():
                      'incorporated by reference: "%s" Only values and short quotes are held here.' % p['cover_notice'],
         what_read='Sections R301.4, R301.5 and R301.7; Table R301.5 (loads per area); Table R301.7; Table R502.3.1(2), '
                   'the 2 x 12 columns. ' + p['read_how'],
-        not_read='Everything else, among it: Table R301.6 and snow, wind and seismic loads; Table R502.3.1(1) (sleeping '
-                 'areas, 30 psf); the 2 x 6, 2 x 8 and 2 x 10 columns; walls (chapter 6), roofs (chapter 8), foundations '
-                 '(chapter 4); the design values the span tables rest on.',
+        not_read='Everything else, among it: Table R301.6 and snow, wind and seismic loads; the other floor tables '
+                 '(R502.3.1 covers joists; cantilevers, girders and headers are separate tables); walls (chapter 6), '
+                 'roofs and rafters (chapter 8), foundations (chapter 4); the design values the span tables rest on.',
         is_prior=True, provenance_id=PROV, notes=p['edition_note'])]
 
 
 def code_value_rows():
     out = []
-    ll, df, sp = IRC['live_loads'], IRC['deflection'], IRC['floor_joist_spans']
+    ll, df = IRC['live_loads'], IRC['deflection']
     for r in ll['rows']:
         out.append(dict(
             name='irc2012:live-load:' + r['key'], display_name='Least live load: ' + r['use'], source_ref=IRC_SOURCE,
@@ -73,24 +73,32 @@ def code_value_rows():
             footnotes=r.get('footnotes', ''), page=str(df['page']),
             quote='%s: %s | %s. %s' % (df['title'], r['member'], r['printed'], df['note']), is_prior=True,
             provenance_id=PROV, notes=IRC['sections']['R301.7']))
-    for r in sp['rows']:
-        cond = dict(size=r['size'], spacing_in=r['spacing_in'], spacing_mm=round(float(r['spacing_in']) * 25.4, 2),
-                    species_group=r['species_group'], grade=r['grade'], dead_load_psf=int(r['dead_load_psf']),
-                    dead_load_kPa=round(int(r['dead_load_psf']) * PSF, 4), live_load_psf=sp['live_load_psf'],
-                    live_load_kPa=round(sp['live_load_psf'] * PSF, 4), deflection_ratio=sp['deflection_ratio'])
-        key = '%s:%s:%s:%s:dl%s' % (r['size'], r['spacing_in'], r['species_group'].lower().replace(' ', '-'),
-                                    r['grade'].replace('#', 'no'), r['dead_load_psf'])
-        out.append(dict(
-            name='irc2012:max-span:' + key,
-            display_name='Longest floor joist span: %s %s %s at %s in, dead load %s psf' % (
-                r['size'], r['species_group'], r['grade'], r['spacing_in'], r['dead_load_psf']),
-            source_ref=IRC_SOURCE, clause=sp['table'], subject='max-span', applies_to='floor joist, residential living areas',
-            value=ft_in_to_mm(r['span_ft_in']), unit='mm', as_printed=r['span_ft_in'], printed_unit='ft - in.',
-            conversion_quote=IRC['si']['quote_r502'], conditions_json=json.dumps(cond),
-            footnotes=sp['footnotes'][r['footnote']] if r.get('footnote') else '', page=sp['page'],
-            quote='%s: %s | %s %s | 2 x 12, dead load = %s psf | %s' % (
-                sp['title'], r['spacing_in'], r['species_group'], r['grade'], r['dead_load_psf'], r['span_ft_in']),
-            is_prior=True, provenance_id=PROV, notes=r.get('scan_note', '')))
+    for sp in IRC['floor_joist_spans']:
+        # Table R502.3.1(2) (living areas) keeps the names it had when it was the only table held; the sleeping-area
+        # table says so in its names.
+        prefix = 'irc2012:max-span:' + ('sleeping:' if sp['use'] == 'room-sleeping' else '')
+        for r in sp['rows']:
+            cond = dict(size=r['size'], spacing_in=r['spacing_in'], spacing_mm=round(float(r['spacing_in']) * 25.4, 2),
+                        species_group=r['species_group'], grade=r['grade'], dead_load_psf=int(r['dead_load_psf']),
+                        dead_load_kPa=round(int(r['dead_load_psf']) * PSF, 4), live_load_psf=sp['live_load_psf'],
+                        live_load_kPa=round(sp['live_load_psf'] * PSF, 4), deflection_ratio=sp['deflection_ratio'],
+                        use=sp['use'])
+            key = '%s:%s:%s:%s:dl%s' % (r['size'], r['spacing_in'], r['species_group'].lower().replace(' ', '-'),
+                                        r['grade'].replace('#', 'no'), r['dead_load_psf'])
+            size = r['size'].replace('x', ' x ')
+            out.append(dict(
+                name=prefix + key,
+                display_name='Longest floor joist span%s: %s %s %s at %s in, dead load %s psf' % (
+                    ' (sleeping areas)' if sp['use'] == 'room-sleeping' else '', r['size'], r['species_group'],
+                    r['grade'], r['spacing_in'], r['dead_load_psf']),
+                source_ref=IRC_SOURCE, clause=sp['table'], subject='max-span', applies_to=sp['applies_to'],
+                value=ft_in_to_mm(r['span_ft_in']), unit='mm', as_printed=r['span_ft_in'], printed_unit='ft - in.',
+                conversion_quote=IRC['si']['quote_r502'], conditions_json=json.dumps(cond),
+                footnotes=sp['footnotes'][r['footnote']] if r.get('footnote') else '', page=sp['page'],
+                quote='%s: %s | %s %s | %s, dead load = %s psf | %s' % (
+                    sp['title'], r['spacing_in'], r['species_group'], r['grade'], size, r['dead_load_psf'],
+                    r['span_ft_in']),
+                is_prior=True, provenance_id=PROV, notes=r.get('scan_note', '')))
     return out
 
 
@@ -116,29 +124,34 @@ def deflection_limits(rows):
             for r in _of(rows, 'deflection-limit')}
 
 
-def span_table(rows, size):
-    """Every cell held for one lumber size ('2x12' or '2 x 12'), as dicts with the span in mm."""
+FLOOR_USES = ('room-not-sleeping', 'room-sleeping')
+
+
+def span_table(rows, size, use='room-not-sleeping'):
+    """Every cell held for one lumber size ('2x12' or '2 x 12') and one use of the floor, as dicts with the span in
+    mm. The use is a live-load key: 'room-not-sleeping' (40 psf table) or 'room-sleeping' (30 psf table). Rows seeded
+    before the sleeping-area table was held carry no use and are living-area rows."""
     want = size.replace(' ', '').lower()
     out = []
     for r in _of(rows, 'max-span'):
         c = _cond(r)
-        if (c.get('size') or '').replace(' ', '').lower() == want:
+        if (c.get('size') or '').replace(' ', '').lower() == want and c.get('use', 'room-not-sleeping') == use:
             out.append(dict(c, span_mm=_g(r, 'value'), as_printed=_g(r, 'as_printed'), clause=_g(r, 'clause'),
                             source=_g(r, 'source_ref'), name=_g(r, 'name')))
     return out
 
 
 def spacings_mm(rows, size):
-    return sorted({c['spacing_mm'] for c in span_table(rows, size)})
+    return sorted({c['spacing_mm'] for u in FLOOR_USES for c in span_table(rows, size, u)})
 
 
-def judge_span(rows, size, span_mm, is_upper_bound=True):
-    """One span against every cell of the span table for that size. 'meets' = no longer than the shortest allowed
-    span; 'fails' = longer than the longest, and only when the span is the design's own; otherwise 'unknown', with the
-    cells that allow it."""
-    cells = span_table(rows, size)
+def judge_span(rows, size, span_mm, is_upper_bound=True, use='room-not-sleeping'):
+    """One span against every cell of the span table for that size and use of the floor. 'meets' = no longer than the
+    shortest allowed span; 'fails' = longer than the longest, and only when the span is the design's own; otherwise
+    'unknown', with the cells that allow it."""
+    cells = span_table(rows, size, use)
     if not cells:
-        return dict(verdict='unknown', reason='no span table is held for size %r' % size, cells=0)
+        return dict(verdict='unknown', reason='no span table is held for size %r and use %r' % (size, use), cells=0)
     lo, hi = min(cells, key=lambda c: c['span_mm']), max(cells, key=lambda c: c['span_mm'])
     allow = [c for c in cells if c['span_mm'] >= span_mm]
     if len(allow) == len(cells):
@@ -161,5 +174,7 @@ def judge_span(rows, size, span_mm, is_upper_bound=True):
                 margin_to_shortest=(lo['span_mm'] - span_mm) / lo['span_mm'],
                 margin_to_longest=(hi['span_mm'] - span_mm) / hi['span_mm'],
                 allowing=[brief(c) for c in sorted(allow, key=lambda c: -c['span_mm'])],
-                applies_to='floor joists of residential living areas, live load %s kPa, span/deflection %s' % (
-                    cells[0]['live_load_kPa'], cells[0]['deflection_ratio']))
+                use=use,
+                applies_to='floor joists of residential %s areas, live load %s kPa, span/deflection %s' % (
+                    'sleeping' if use == 'room-sleeping' else 'living', cells[0]['live_load_kPa'],
+                    cells[0]['deflection_ratio']))
