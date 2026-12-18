@@ -395,7 +395,7 @@ check('19. every link resolves (use -> part -> stock; use -> seeded project)',
       and all((p['kind'] == 'cut-stock') == bool(p['stock_ref']) and (not p['stock_ref'] or p['stock_ref'] in _sn)
               for p in MPT))
 check('19. every use has a source, a quote (the BOM line), a positive quantity and a unit',
-      all(u['source'] and u['quote'] and u['quantity'] > 0 and u['quantity_unit'] in ('each', 'ft', 'm', 'lot', 'pack') for u in PU))
+      all(u['source'] and u['quote'] and u['quantity'] > 0 and u['quantity_unit'] in ('each', 'ft', 'm', 'lot', 'pack', 'as printed', 'ton') for u in PU))
 check('19. every number in a cut-stock section is a printed mm value or an inch value x 25.4',
       all(all(isinstance(v, (int, float)) and v > 0 for v in json.loads(s['section_json']).values()
               if not isinstance(v, str)) for s in SS))
@@ -933,6 +933,29 @@ else:
               'which standards govern this joint', 'what a failure of this joint would cost']
           and _ms['cylinder-rod-to-piston'] == ['joint form', 'thickness of both parts'] + _ms['end-plate-to-bent-plate'],
           _ms)
+
+# 33. mpm-16: Seed Eco-Home 4, the stable house, from the "Final" sheet its BOM page links
+_SE = [u for u in PU if u['project_ref'] == 'ose:seed-eco-home-4']
+_seq = {int(u['name'].rsplit(':r', 1)[1]): u for u in _SE}
+check('33. 367 lines, every one a bought part by its printed text, each quoting its row; no link or contact copied',
+      len(_SE) == 367 == len(_seq) and len({u['part_ref'] for u in _SE}) == 330 and all(
+          _pby[u['part_ref']]['kind'] == 'purchased' and not _pby[u['part_ref']]['stock_ref']
+          and u['quote'].startswith('row %d: ' % n) and 'http' not in u['quote'] and '@' not in u['quote']
+          and u['quantity'] > 0 and 'docs.google.com' in u['source'] for n, u in _seq.items()))
+check('33. the counts are an order for more than one house, in no stated unit: never "each", never "bom"',
+      {u['quantity_basis'] for u in _SE} == {'order'} and {u['quantity_unit'] for u in _SE} == {'as printed', 'ton'}
+      and 'more than one house' in _SE[0]['notes']
+      and '150 R2000, 114 R1300' in _seq[41]['quote'] and _seq[41]['quantity'] == 230.0
+      and 'both houses' in _seq[88]['quote'] and 'for 3 houses' in _seq[456]['quote'])
+check('33. by hand: row 190 is 588 precut 2x6 studs; row 329 prints 6220 for the PV panels (watts or pieces: not said)',
+      (_seq[190]['quantity'], _pby[_seq[190]['part_ref']]['label']) == (588.0, '2x6x9 precut studs')
+      and _seq[329]['quantity'] == 6220.0 and _seq[329]['quantity_unit'] == 'as printed')
+check('33. left out: land, labour and travel (rows before the materials), lines with no count, and the Savannah line',
+      min(_seq) == 33 and 96 not in _seq and not any('Savannah' in _pby[u['part_ref']]['label'] for u in _SE)
+      and all(_pby[u['part_ref']]['label'] not in ('Land', 'Labor') for u in _SE))
+check('33. lumber is kept by its printed nominal name; no wood stock family is invented',
+      not any('lumber' in s_['family'] or 'wood' in s_['family'] for s_ in SS)
+      and json.loads(_pby[_seq[193]['part_ref']]['cut_json']) == {'spec': '2x12x16'})
 
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))

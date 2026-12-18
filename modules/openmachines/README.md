@@ -360,6 +360,20 @@ machines that share stock or parts share rows.
     not stated.
   - Composition's `join-rank` recommends nothing for either and lists what is missing: material, fit-up, weld detail,
     duty, required life, governing standards, consequence of failure (and, for the rod, the joint form).
+- **Seed Eco-Home 4 (mpm-16), the stable house:** the "Final" sheet that *Seed_Eco-Home_4_BOM* (revision 307303)
+  links first. 367 lines, 330 different bought parts, each quoting its row.
+  - **The counts are an order, not one house.** The sheet's Purpose column says "both houses", "for 3 houses",
+    "150 R2000, 114 R1300" (R1300 is Seed 4 in Maysville, R2000 is Seed 5 in Savannah). So the basis is `order`, and
+    each line keeps its Purpose note. Nothing is divided between houses.
+  - **No unit is printed** for the counts (pieces, boxes, sheets, feet; 6220 for the PV panels may be watts), so the
+    unit is `as printed`.
+  - Left out: land, labour, carrying costs and travel (22 rows before the materials); 194 lines with no count; 6 with
+    count 0; 5 whose count is not a plain number ("?", "12?", "696' needed"); 1 that names Savannah.
+  - Lumber and sheet goods are kept by their printed nominal name ("2x6x9 precut studs", '7/16" OSB'). Actual sizes
+    are not printed, so no wood stock family is made up. Link and note columns are not copied.
+  - Not used: the "Master" sheet the same page links (fetched, a different tally), and the page's Drive folders.
+  - **Seed Eco-Home 7** (the most recent by *Microhouse Genealogy*): its page marks the BOM at 0 % and
+    *Seed_Eco-Home_7_BOM* (revision 316222) holds seven product links and no list. Nothing to bring in.
 - **Power Cube v17.11 (mpm-8):**
   - 21 rows, per cube (the sheet states "# of Power Cube(s): 1"). Nearly all are bought parts: engine, pump,
     cooler, fittings, hoses, bolts. The frame steel is not on this sheet.
