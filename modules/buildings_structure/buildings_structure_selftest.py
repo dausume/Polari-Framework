@@ -104,6 +104,7 @@ def main():
 
     if not P.engine_info()['available']:
         for label in ('8. [engine] the engine reproduces all 18 published formulas',
+                      '8. [engine] the proofs analysis answers passes, and fails for a wrong coefficient',
                       '8. [engine] a wrong coefficient is caught, and member results are then refused by the proof\'s name',
                       '8. [engine] with no proofs held, nothing is shown',
                       '9. [engine] the constants that do not enter change nothing',
@@ -132,6 +133,11 @@ def engine_checks(mc, e12, eg):
     worst = max(c['relative_error'] for x in p['proofs'] for c in x['checks'] if c['tolerance'] == S.EXACT)
     check('8. [engine] Pynite %s (pinned %s) reproduces all 18 published formulas; worst exact one off by %.1e'
           % (info['version'], info['pinned'], worst), info['at_pinned_version'] and p['ok'] and n == 18, p['failed'])
+    ep = P.engine_proofs(mgr(tables()))
+    check('8. [engine] the proofs analysis answers passes with all four proofs and the engine version; with a wrong '
+          'coefficient it answers fails and names the proof',
+          ep['ok'] and ep['verdict'] == 'passes' and ep['count'] == 4 and ep['engine']['version'] == info['version']
+          and not ep['failed'], ep.get('failed'))
     bad = dict(S.SEED_STRUCTURE_PROOFS[0])
     e = json.loads(bad['expected_json'])
     e[2] = dict(e[2], den=380)
@@ -139,6 +145,8 @@ def engine_checks(mc, e12, eg):
     t = tables()
     t['StructureProof'] = dict(t['StructureProof'], **{bad['name']: bad})
     P._PROOF_CACHE.clear()
+    ep = P.engine_proofs(mgr(t))
+    check('8. [engine] the proofs analysis answers fails for it', not ep['ok'] and ep['verdict'] == 'fails' and ep['failed'] == [bad['name']])
     r = P.member_case(mgr(t), mc[0]['name'])
     check('8. [engine] a wrong coefficient (5/380 for 5/384) is caught, and member results are then refused by the '
           'proof\'s name', not r['ok'] and r['verdict'] == 'refused' and bad['name'] in r['error'] and 'runs' not in r, r.get('error'))
