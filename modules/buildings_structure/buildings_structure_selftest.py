@@ -61,8 +61,10 @@ def main():
     check('3. the rounded divisor is honest: the exact one, from the source\'s own deflection formula at its own x, is 184.6, inside 184.5 to 185.5',
           184.5 < 1 / _exact_propped() < 185.5, 1 / _exact_propped())
     an = {a['name']: a for a in S.SEED_STRUCTURE_ANALYSES}
-    check('4. two analyses, each naming a read-only function of the bridge',
-          len(an) == 2 and all(getattr(getattr(P, a['callable_ref'].split(':')[1]), '__name__', '') for a in an.values()))
+    check('4. two analyses, each naming a read-only function of the bridge, and one solution to run each',
+          len(an) == 2 and all(getattr(getattr(P, a['callable_ref'].split(':')[1]), '__name__', '') for a in an.values())
+          and len(S.SEED_STRUCTURE_SOLUTIONS) == 2
+          and all(any('"%s"' % n in x['definition'] for x in S.SEED_STRUCTURE_SOLUTIONS) for n in an))
 
     # ---- refusal when the engine is absent (simulated by asking for a module that does not exist) ----
     real = P.ENGINE_IMPORT
