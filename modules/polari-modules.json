@@ -929,6 +929,18 @@
    "wave": 4,
    "description": "Homes, the sub-module of buildings for houses (arc bld; Dustin 2026-12-18: \"homes and greenhouses can be different submodules\"): what a home is beyond any building (floor area, solar, materials cost), and OSE's Seed Eco-Home 4 and 5 with the buy list the Seed Eco-Home 4 BOM page links, row by row as printed.",
    "tier": "optional"
+  },
+  "buildings_structure": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/buildings_structure",
+   "repo": "",
+   "requires": [
+    "buildings"
+   ],
+   "wave": 4,
+   "description": "Structure, the sub-module of buildings that runs members through a structural engine (arc bld, slice bld-6; Dustin 2026-12-18: \"Go ahead and start with pynite\"): Pynite (MIT) as the engine, the published beam cases it must reproduce before any result is shown, and member cases (a product, a material value or range, a span, a load). A result is refused by name when the engine is absent or fails a proof.",
+   "tier": "optional"
   }
  }
 }

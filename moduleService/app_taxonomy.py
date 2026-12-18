@@ -92,6 +92,7 @@ DEFAULTS = {
     # buildings + buildings_homes: building architecture, one sub-module per kind of building (arc bld)
     'buildings': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'architecture', 'construction', 'houses']),
     'buildings_homes': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'homes', 'houses', 'seed-eco-home']),
+    'buildings_structure': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'structure', 'beams', 'framing', 'simulation']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),
