@@ -95,5 +95,22 @@ check('with no reports, an unplaced instance says it names no machine and no dev
 check('... and a placed one still says its machine has no observation',
       words.get('polari', '').startswith('no TopologyObservation for machine "isle-core"'), words)
 
+print('== 5. the drift check: the instance\'s own container is neither missing nor unexpected; the isle layer is not listed ==')
+ECON2 = obs('econ-core', json.loads(ECON.services_json) and [('isle-esp-engines-esp-engines-1', 'esp-engines'),
+                                                             ('isle-board-engines-board-engines-1', 'board-engines'),
+                                                             ('isle-remote-agent', ''), ('stray-thing', '')])
+d5 = drift_report(mgr(INSTANCES, [ECON2, ISLE, POL]), T)
+kinds = [(r['kind'], r['subject']) for r in d5['rows']]
+check('the engines are not "missing" although their kind (prf-engine-worker) is not the container label',
+      not [k for k in kinds if k[0] == 'missing-service' and k[1] in ('esp-engines', 'board-engines')], kinds)
+check('their containers are not "unexpected"', not [k for k in kinds if k[0] == 'unexpected-service' and 'engines' in k[1]], kinds)
+check('an isle-layer container (isle-remote-agent) is not listed', ('unexpected-service', 'isle-remote-agent') not in kinds, kinds)
+check('a container nothing names is still listed as unexpected', ('unexpected-service', 'stray-thing') in kinds, kinds)
+from topology.topology_analysis import _other_layer_prefixes
+check('knob TOPOLOGY_DRIFT_OTHER_LAYER_PREFIXES: empty lists everything, a list replaces the default',
+      _other_layer_prefixes({'TOPOLOGY_DRIFT_OTHER_LAYER_PREFIXES': ''}) == ()
+      and _other_layer_prefixes({'TOPOLOGY_DRIFT_OTHER_LAYER_PREFIXES': 'isle-, codex-'}) == ('isle-', 'codex-')
+      and _other_layer_prefixes({}) == ('isle-',))
+
 print('\n%d/%d checks passed' % (sum(RES), len(RES)))
 sys.exit(0 if all(RES) else 1)

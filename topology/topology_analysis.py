@@ -781,6 +781,26 @@ def _observed_entries(obs):
     return entries
 
 
+def _holder(obs, instance_name):
+    """The container of this observation that is the instance (topology.observed_placement.holds), or ''."""
+    try:
+        from topology.observed_placement import holds
+        return holds(_loads(obs, 'services_json', []), instance_name)
+    except Exception:  # noqa: BLE001
+        return ''
+
+
+def _other_layer_prefixes(env=None):
+    """Container-name prefixes of the layer below Polari (the isle's own containers: agents, apt, registry, sample
+    apps). They are not Polari instances, so the drift check does not list them as unexpected. Knob
+    TOPOLOGY_DRIFT_OTHER_LAYER_PREFIXES (comma list; empty = list everything)."""
+    import os
+    env = os.environ if env is None else env
+    raw = env.get('TOPOLOGY_DRIFT_OTHER_LAYER_PREFIXES')
+    raw = 'isle-' if raw is None else raw
+    return tuple(p.strip() for p in raw.split(',') if p.strip())
+
+
 def drift_report(manager, topology_name):
     """Desired vs latest observations. Every row carries the
     suggested `pol` command (suggestion, never auto-run).
@@ -800,6 +820,8 @@ def drift_report(manager, topology_name):
         observed_at = {}
     rows = []
     desired_kinds = set()
+    claimed = set()                 # (machine, container) pairs an instance was found running as
+    layer_prefixes = _other_layer_prefixes()
     for inst in instances:
         machine = getattr(inst, 'machine_name', '')
         iname = getattr(inst, 'name', '')
@@ -828,9 +850,13 @@ def drift_report(manager, topology_name):
                 'suggestedCommand': cmd})
             continue
         observed = _observed_entries(obs)
+        # a container named for this instance (topology.observed_placement.holds) is the instance running
+        named = _holder(obs, iname)
+        if named:
+            claimed.add((machine, named))
         for kind in kinds:
-            if not any(kind in okinds or kind in name
-                       for name, okinds in observed):
+            if not named and not any(kind in okinds or kind in name
+                                     for name, okinds in observed):
                 rows.append({
                     'kind': 'missing-service', 'subject': iname,
                     'machine': machine, 'serviceKind': kind,
@@ -840,6 +866,8 @@ def drift_report(manager, topology_name):
                     'suggestedCommand': 'pol topology apply --plan'})
     for machine, obs in latest.items():
         for name, okinds in _observed_entries(obs):
+            if (machine, name) in claimed or name.startswith(layer_prefixes):
+                continue
             if not (okinds & desired_kinds) and not any(
                     kind in name for kind in desired_kinds):
                 rows.append({
