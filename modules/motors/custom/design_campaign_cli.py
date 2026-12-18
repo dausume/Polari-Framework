@@ -75,6 +75,9 @@ def main(argv=None):
     ap.add_argument('--driver-amps', type=float, default=None,
                     help='torque-speed / torque-compare / operating-envelope: driver current limit per phase, A '
                          '(default: the campaign\'s 3 A)')
+    ap.add_argument('--rate-by-hot-spot', action='store_true', help='torque-speed / torque-compare / '
+                    'operating-envelope: solve the chop current so the winding hot spot sits at its limit '
+                    '(fixed rate_by_hot_spot)')
     ap.add_argument('--gang', default=None, help='gang: a MotorGangDefinition name, e.g. mgang-hot-oleoresinous-x6')
     ap.add_argument('--rpm', default='600', help='torque-compare: comma-separated speeds, rpm')
     ap.add_argument('--frames', default=None, help='torque-compare: comma-separated NEMA frames, e.g. 23,34,42 '
@@ -126,7 +129,8 @@ def main(argv=None):
             res = json.load(open(os.path.join(a.out, 'exp_srm-6-4-pilot.json')))
             design = next(c['design'] for c in res['candidates'] if c['status'] == 'finalist')
         fixed = dict(({'family': a.family} if a.family else {}),
-                     **({'driver_i_max_a': a.driver_amps} if a.driver_amps else {})) or None
+                     **({'driver_i_max_a': a.driver_amps} if a.driver_amps else {}),
+                     **({'rate_by_hot_spot': True} if a.rate_by_hot_spot else {})) or None
         if a.campaign == 'torque-compare':
             # direct torque comparison at the same rpm against catalogue motors of the named NEMA frames
             from motors.custom import srm_torque_speed as M
