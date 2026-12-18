@@ -5,7 +5,7 @@ bld-1 seeds: the building systems only. Buildings and their buy lists are seeded
 bld-2 adds the two sources and the lumber size table of PS 20-25; products and materials are seeded by the sub-module
 that uses them.
 """
-from buildings import buildings_materials as M
+from buildings.custom import materials as M
 from buildings.buildings_basis import BuildingSource, BuildingStandardSize, BuildingSystem
 from buildings.objects.building._shared import PROV
 

@@ -34,7 +34,7 @@ submodules".
 
 - **Buildings keeps no material table** (Dustin 2026-12-18). A building material is a core `MaterialsScienceMaterial`.
   Its values are `MaterialSection` and `MaterialPropertyValue` rows contributed by `buildings`, in the core
-  vocabulary's keys and units. `buildings_materials.py` builds them; the sub-module that uses a material seeds it.
+  vocabulary's keys and units. `custom/materials.py` builds them; the sub-module that uses a material seeds it.
 - **Wood values** are read from the Wood Handbook's Table 5-3a (113 species, in `custom/wood_handbook_5_3a.json`).
   They are for small clear specimens, not graded lumber. Taken: bending strength, bending modulus, crushing strength
   and shear, all along the grain, green and at 12 % moisture. Not taken: specific gravity (it is not a density),

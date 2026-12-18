@@ -26,7 +26,7 @@ def main():
           [p[0] for p in S.BUILDINGS_SEED_PAIRS] == ['BuildingSystem', 'BuildingSource', 'BuildingStandardSize'] and W.BUILDING_KINDS == ('home', 'greenhouse'))
     check('1. a cost line with nothing printed is not a zero: amount_stated defaults to False',
           B.BuildingCostLine(name='x').amount_stated is False)
-    from buildings import buildings_materials as M
+    from buildings.custom import materials as M
     src = {r['name']: r for r in S.SEED_BUILDING_SOURCES}
     check('2. two sources, each a listed kind with its file\'s SHA-1, what was read and what was not',
           set(src) == {M.WOOD_SOURCE, M.PS20_SOURCE} and all(

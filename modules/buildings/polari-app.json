@@ -53,8 +53,8 @@
   "selftests": [
    "buildings_selftest"
   ],
-  "other": [
-   "buildings_materials"
+  "custom": [
+   "custom/materials"
   ]
  },
  "classes": [
