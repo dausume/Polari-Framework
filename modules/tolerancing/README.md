@@ -57,6 +57,27 @@ them); `bracket-inner-20` carries datums A and B on its legs and a position fram
 stated, so those frames are unknown until a zone is declared or cited. Bought parts (extrusions, brackets, T-nuts)
 get no general tolerance: none is cited.
 
+## Position zones from the fit (gdt-10)
+
+Dustin 2026-12-18: "work it out from the fit and then by testing it works in simulation we can ascertain it". A
+position zone says how far a hole's centre may be off. It is not chosen here; it is what the fit leaves.
+
+- `gdt-position-from-fit` (hole, mate, joint): budget = smallest hole - largest screw (IS 8000-2 virtual sizes). A
+  **floating** joint (bolt and nut) gives each clearance hole its whole budget; a **fixed** joint (a screw held by a
+  thread) shares one budget between the hole and the thread. The sum is derived; the split is a knob (equal by
+  default). A hole with no limits of its own gives **unknown**. It also says whether the way the part is made can
+  hold the zone: the hole's own +/- applied to both location coordinates needs a zone of 2 sqrt(2) t.
+- `gdt-position-sim`: a seeded simulation of the joint as rigid circles in the plane, a pattern of screws at once. It
+  must assemble every time inside the zones and fail some of the time at 1.5 x the zones, else the zone is not the
+  edge. It also gives the fraction that fits when the part strays as far as its own tolerance allows. Simulated
+  evidence, never measured; screw tilt, form error and thermal growth are not modelled.
+
+Seeded (`tolerancing_gdt10_seed`, generated from the derivation): datums A (motor face) and B (pilot bore axis) and a
+position frame on every motor hole of the printed NEMA motor plates. **Finding:** on most plates the derived zone
+(0.11 to 0.16 mm) is smaller than the 0.57 mm the declared print tolerance (+/- 0.2 mm) could stray, so by worst case
+those holes are too small for how they are made. The cited +/- 0.2 mm is a size tolerance used for position; a
+measured position capability of the printer would replace it.
+
 ## mech features (gdt-3)
 
 A `MechFeature` key is a compatibility key (what the mate must match), not the feature's own class: mech's motor

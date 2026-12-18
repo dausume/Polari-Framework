@@ -132,6 +132,11 @@ SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS, 'TolSizeTolerance': SEED_SIZES,
           'TolFeatureControl': SEED_FRAMES + SEED_GDT9_FRAMES, 'TolFit': SEED_FITS, 'TolStack': SEED_STACKS, 'TolProcessCapability': [],
           'TolThreadTolerance': SEED_THREADS, 'TolGeneralTolerance': SEED_GENERAL + SEED_GDT9_GENERAL}
+# gdt-10: position zones derived from the fit; computed from the tables above, so they are added after them
+from tolerancing.tolerancing_gdt10_seed import plate_position_rows  # noqa: E402
+SEED_GDT10_DATUMS, SEED_GDT10_FRAMES = plate_position_rows()
+TABLES['TolDatum'] = TABLES['TolDatum'] + SEED_GDT10_DATUMS
+TABLES['TolFeatureControl'] = TABLES['TolFeatureControl'] + SEED_GDT10_FRAMES
 
 _A = (
     ('gdt-limits', 'tol_limits', {'nominal_mm': 'nominal size in mm', 'tolerance_class': "ISO class, e.g. 'H7', 'g6'"},
@@ -207,6 +212,18 @@ _A = (
       'limit': 'rows shown'},
      'Every drawn linear dimension of mech features (slots, grid cells, counterbores, faces) with the limits the '
      "part's declared general tolerance gives it; unknown where none is declared."),
+    # gdt-10: position zones from the fit, checked by simulation
+    ('gdt-position-from-fit', 'tol_position_checks:tol_position_from_fit',
+     {'hole': 'a clearance-hole MechFeature', 'mate': 'the thread it bolts to (fixed) or the second clearance hole '
+      '(floating)', 'joint': 'fixed / floating', 'hole_share': "fixed joint: the hole's share of the budget (0.5)"},
+     'The position zone a screw joint leaves: smallest hole minus largest screw, whole for a floating joint, shared '
+     'with the thread for a fixed one; and whether the way the part is made can hold it.'),
+    ('gdt-position-sim', 'tol_position_checks:tol_position_sim',
+     {'hole': 'a clearance-hole MechFeature', 'mate': 'the thread or second hole', 'joint': 'fixed / floating',
+      'hole_share': "the hole's share (0.5)", 'screws': 'screws in the pattern (4)', 'samples': 'assemblies (20000)',
+      'seed': 'random seed (1)'},
+     'A seeded simulation of the joint: it must assemble every time inside the derived zones and fail some of the '
+     'time past them; also the fraction that fits when the part strays as far as its own tolerance allows.'),
     ('gdt-definition-pairing', 'tol_pairing_checks:tol_definition_pairing',
      {'variant': 'a MechPartVariant', 'family': 'or: a MechPartFamily'},
      'Per part variant, whether its definition is paired with GD&T: sized features, drawn dimensions, datums and '

@@ -1,0 +1,106 @@
+"""
+@module tolerancing.tolerancing_position_selftest
+
+arc gdt, gdt-10: position zones worked out from the fit, and the simulation that tests them.
+
+Run: PYTHONPATH=.:modules python3 -m tolerancing.tolerancing_position_selftest
+"""
+import math
+import sys
+from types import SimpleNamespace as NS
+
+from tolerancing.custom import tol_position_checks as Q
+from tolerancing.custom.tol_checks import tol_frame_check
+from tolerancing.custom.tol_pairing_checks import tol_definition_pairing
+from tolerancing.tolerancing_seed import SEED_GDT10_DATUMS, SEED_GDT10_FRAMES, SEED_GDT_ANALYSES, TABLES
+
+_results = []
+
+
+def check(label, cond, detail=''):
+    _results.append(bool(cond))
+    print(('PASS' if cond else 'FAIL') + ': ' + label + (('  [%s]' % (detail,)) if not cond else ''))
+
+
+def mgr(hole_dims='{"d": 5.5, "tolerance": "H13"}'):
+    feats = {'h': NS(name='p:hole', variant_ref='p', kind='bore', role='socket', key='M5x0.8', dims_json=hole_dims),
+             'h2': NS(name='q:hole', variant_ref='q', kind='bore', role='socket', key='M5x0.8',
+                      dims_json='{"d": 5.5, "tolerance": "H13"}'),
+             't': NS(name='q:thread', variant_ref='q', kind='thread', role='female', key='M5x0.8',
+                     dims_json='{"d": 5, "pitch": 0.8}'),
+             't4': NS(name='q:thread4', variant_ref='q', kind='thread', role='female', key='M4x0.7',
+                      dims_json='{"d": 4, "pitch": 0.7}')}
+    return NS(objectTables={'MechFeature': feats, 'MechPartFamily': {}, 'MechPartVariant': {},
+                            'TolGeneralTolerance': {}, 'TolSizeTolerance': {}, 'TolThreadTolerance': {},
+                            'TolProcessCapability': {}, 'TolDatum': {}, 'TolFeatureControl': {}})
+
+
+print('== derivation (synthetic: a 5.5 H13 hole for an M5 screw) ==')
+M = mgr()
+fx = Q.tol_position_from_fit(M, hole='p:hole', mate='q:thread')
+check('fixed joint: 5.5 H13 smallest 5.5 - M5 6g largest 4.976 = 0.524 mm, shared 0.262 / 0.262',
+      fx['ok'] and abs(fx['budget_mm'] - 0.524) < 1e-9 and fx['zones_mm'] == {'p:hole': 0.262, 'q:thread': 0.262},
+      str(fx.get('zones_mm')))
+fl = Q.tol_position_from_fit(M, hole='p:hole', mate='q:hole', joint='floating')
+check('floating joint: each hole keeps its whole budget 0.524 mm',
+      fl['zones_mm'] == {'p:hole': 0.524, 'q:hole': 0.524})
+check('the split is a knob: a hole share of 0.75 gives 0.393 / 0.131 and the sum is unchanged',
+      Q.tol_position_from_fit(M, hole='p:hole', mate='q:thread', hole_share='0.75')['zones_mm'] == {
+          'p:hole': 0.393, 'q:thread': 0.131})
+check('a hole with no limits of its own gives no zone: unknown, nothing invented',
+      Q.tol_position_from_fit(mgr('{"d": 5.5}'), hole='p:hole', mate='q:thread')['verdict'] == 'unknown')
+check('a hole smaller than its screw fails; a thread of another size and a non-hole are refused',
+      Q.tol_position_from_fit(mgr('{"d": 4.9, "tolerance": "H13"}'), hole='p:hole', mate='q:thread')['verdict'] ==
+      'fails' and Q.tol_position_from_fit(M, hole='p:hole', mate='q:thread4')['verdict'] == 'refused'
+      and Q.tol_position_from_fit(M, hole='q:thread')['verdict'] == 'unknown')
+check('process check: H13 on 5.5 mm is 0 .. +0.18, so +/- 0.09: needs 2 sqrt(2) x 0.09 = 0.255 mm, the 0.262 zone holds',
+      abs(fx['process']['zone_needed_mm'] - round(2 * math.sqrt(2) * 0.09, 6)) < 1e-9 and fx['process']['holds'])
+
+print('== simulation ==')
+s = Q.tol_position_sim(M, hole='p:hole', mate='q:thread', samples='5000')
+check('inside the zones every assembly of 4 screws fits and the worst corner is exactly touching (margin 0)',
+      s['verdict'] == 'passes' and s['inside_zones']['failures'] == 0
+      and abs(s['inside_zones']['worst_corner_margin_mm']) < 1e-9 and s['inside_zones']['worst_margin_mm'] >= 0)
+check('at 1.5 x the zones the corner interferes by a quarter of the budget and random assemblies fail: the zone is '
+      'the edge', abs(s['stressed']['worst_corner_margin_mm'] + 0.524 / 4) < 1e-9 and s['stressed']['failures'] > 0,
+      str(s['stressed']))
+s2 = Q.tol_position_sim(M, hole='p:hole', mate='q:thread', samples='5000')
+check('same seed, same result; another seed still has no failure inside the zones',
+      s2['stressed'] == s['stressed'] and Q.tol_position_sim(M, hole='p:hole', mate='q:thread', samples='5000',
+                                                              seed='7')['inside_zones']['failures'] == 0)
+check('the result is labelled simulated and says what it leaves out',
+      s['evidence'] == 'simulated' and any('tilt' in x for x in s['not_modelled']))
+f = Q.tol_position_sim(M, hole='p:hole', mate='q:hole', joint='floating', samples='5000')
+check('floating joint simulates the same way', f['verdict'] == 'passes' and f['inside_zones']['failures'] == 0
+      and f['stressed']['failures'] > 0)
+check('an underivable joint is not simulated',
+      Q.tol_position_sim(mgr('{"d": 5.5}'), hole='p:hole')['simulated'] is False)
+
+print('== seeded motor plates ==')
+if SEED_GDT10_FRAMES:
+    check('%d frames and %d datums generated for the printed motor plates; each frame equals the derivation' % (
+        len(SEED_GDT10_FRAMES), len(SEED_GDT10_DATUMS)), all(
+            float(r['zone_mm']) == Q.derive(None, r['feature_ref'])['zones_mm'][r['feature_ref']]
+            for r in SEED_GDT10_FRAMES))
+    check('every generated frame is well formed and checks (zone stated, datums A and B resolve)',
+          all(tol_frame_check(None, r['name'])['verdict'] == 'passes' for r in SEED_GDT10_FRAMES),
+          str([tol_frame_check(None, r['name'])['problems'] for r in SEED_GDT10_FRAMES[:1]]))
+    one = SEED_GDT10_FRAMES[0]['feature_ref']
+    sim = Q.tol_position_sim(None, hole=one, samples='4000')
+    check('a seeded plate joint (%s): no failure inside its zone, failures past it' % one,
+          sim['verdict'] == 'passes', sim.get('why'))
+    tight = [r['feature_ref'] for r in SEED_GDT10_FRAMES if not Q.derive(None, r['feature_ref'])['process']['holds']]
+    check('finding kept, not hidden: on %d of %d plate holes the derived zone is smaller than the declared print '
+          'tolerance can stray (the frame note says so)' % (len(tight), len(SEED_GDT10_FRAMES)),
+          all('too small for how it is made' in r['notes'] for r in SEED_GDT10_FRAMES if r['feature_ref'] in tight))
+    pr = tol_definition_pairing(None, variant=one.split(':')[0])['parts'][0]
+    check('the plate now has datums A, B and passing frames in its pairing report',
+          pr['datums'] == ['A', 'B'] and pr['frames']['total'] >= 1 and pr['frames']['passing'] == pr['frames']['total'],
+          str(pr['frames']))
+else:
+    print('SKIP: mech not present')
+check('both analyses are seeded and the generated rows are in the tables',
+      {'gdt-position-from-fit', 'gdt-position-sim'} <= {a['name'] for a in SEED_GDT_ANALYSES}
+      and all(r in TABLES['TolFeatureControl'] for r in SEED_GDT10_FRAMES))
+print('\n%d/%d checks passed' % (sum(_results), len(_results)))
+sys.exit(0 if all(_results) else 1)
