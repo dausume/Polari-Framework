@@ -113,6 +113,9 @@ DEFAULTS = {
     'maker_kits': ('polari', ['making-mechanics'], ['kits', 'maker-kits', 'microfactory', 'gridfinity']),
     # tolerancing: Polari GD&T - metric sizes, fits, threads, datums, feature control frames, stacks (arc gdt)
     'tolerancing': ('polari', ['making-mechanics'], ['mechanical', 'tolerancing', 'gdt', 'fits', 'metric', 'threads', 'bearings']),
+    # buildings + buildings_homes: building architecture, one sub-module per kind of building (arc bld)
+    'buildings': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'architecture', 'construction', 'houses']),
+    'buildings_homes': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'homes', 'houses', 'seed-eco-home']),
     # mech_belts / mech_rails: cited standard sizes and checks for belts, pulleys, chains and linear guides (arcs mbl, mrl)
     'mech_belts': ('polari', ['making-mechanics'], ['belts', 'pulleys', 'sprockets', 'roller-chain', 'timing-belt']),
     'mech_rails': ('polari', ['making-mechanics'], ['rails', 'linear-guides', 'bushings', 'v-slot', 'extrusion']),

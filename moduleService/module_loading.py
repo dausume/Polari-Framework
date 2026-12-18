@@ -70,6 +70,9 @@ FEATURE_MODULES = frozenset({
     'maker_kits',
     # tolerancing (arc gdt, 2026-12-15): Polari GD&T - metric sizes, fits, datums, feature control frames, stacks
     'tolerancing',
+    # buildings + buildings_homes (arc bld, 2026-12-18): building architecture; one sub-module per kind of building
+    'buildings',
+    'buildings_homes',
     # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails
     'mech_belts',
     'mech_rails',
@@ -168,6 +171,7 @@ FEATURE_REQUIRES = {
     'maker_kits': ('mech', 'shelving'),
     # mbl-1b / mrl-1b parse mech's vendored NopSCADlib through mech.custom.catalog_import
     'mech_belts': ('mech',),
+    'buildings_homes': ('buildings',),
     'mech_rails': ('mech',),
     'jig_generation': ('mech', 'material_origami', 'mech_screw'),
     'plant_composites': ('material_standards',),

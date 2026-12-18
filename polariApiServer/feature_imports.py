@@ -938,6 +938,18 @@ FEATURE_IMPORT_BLOCKS = (
                                        'PersonAvailability', 'WORKSITES_CLASSES')),
         ('worksites.worksites_seed', ('WORKSITES_SEED_PAIRS',)),
     )),
+    # buildings + buildings_homes (arc bld, Dustin 2026-12-18: "building architecture should likely be it's own module
+    # we put eco-homes into"; "homes and greenhouses can be different submodules"): a building, its systems, its buy
+    # list and non-material costs; one sub-module per kind of building.
+    ('buildings', (
+        ('buildings.buildings_basis', ('Building', 'BuildingSystem', 'BuildingOrder', 'BuildingOrderLine',
+                                       'BuildingCostLine', 'BUILDINGS_CLASSES')),
+        ('buildings.buildings_seed', ('BUILDINGS_SEED_PAIRS',)),
+    )),
+    ('buildings_homes', (
+        ('buildings_homes.buildings_homes_basis', ('HomeModel', 'BUILDINGS_HOMES_CLASSES')),
+        ('buildings_homes.buildings_homes_seed', ('BUILDINGS_HOMES_SEED_PAIRS',)),
+    )),
     # maker_projects (arc prj, Dustin 2026-12-12: a "Project Management" page that assesses a project's viability and
     # what people need to do to make it viable): projects, members, needs, tool acquisition options, assessments.
     ('maker_projects', (

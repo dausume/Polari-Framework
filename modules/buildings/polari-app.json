@@ -1,0 +1,110 @@
+{
+ "schema": "polari-app/1",
+ "id": "buildings",
+ "package": "buildings",
+ "title": "Buildings",
+ "description": "Building architecture (arc bld; Dustin 2026-12-18: \"building architecture should likely be it's own module we put eco-homes into\"): a building, its systems (foundation, framing, envelope, plumbing, electrical, solar ...), and what was bought to build it - a buy list kept apart from design quantities, with land, labour and other non-material costs beside it. Each kind of building has a sub-module (buildings_homes; greenhouses next).",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics",
+   "food-living"
+  ],
+  "tags": [
+   "buildings",
+   "architecture",
+   "construction",
+   "houses"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/building/Building",
+   "objects/building/BuildingCostLine",
+   "objects/building/BuildingOrder",
+   "objects/building/BuildingOrderLine",
+   "objects/building/BuildingSystem",
+   "objects/building/_shared"
+  ],
+  "basis": [
+   "buildings_basis"
+  ],
+  "seed": [
+   "buildings_seed"
+  ],
+  "selftests": [
+   "buildings_selftest"
+  ]
+ },
+ "classes": [
+  "Building",
+  "BuildingCostLine",
+  "BuildingOrder",
+  "BuildingOrderLine",
+  "BuildingSystem"
+ ],
+ "imports": [
+  [
+   "buildings.buildings_basis",
+   [
+    "Building",
+    "BuildingSystem",
+    "BuildingOrder",
+    "BuildingOrderLine",
+    "BuildingCostLine",
+    "BUILDINGS_CLASSES"
+   ]
+  ],
+  [
+   "buildings.buildings_seed",
+   [
+    "BUILDINGS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "buildings.buildings_seed:BUILDINGS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "buildings_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

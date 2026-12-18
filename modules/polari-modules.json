@@ -1136,6 +1136,28 @@
    "wave": 4,
    "description": "Polari GD&T, metric: toleranced sizes (ISO classes such as H7 / g6, or stated deviations), ISO metric screw threads (6H / 6g), datums, feature control frames for the 14 geometrical characteristics, fits, tolerance stacks from a datum, and what each process can hold; read-only checks for limits, fits, frames, the maximum material bonus, stacks and mech's features, clearance holes (ISO 273), radial bearing rings (ISO 492, ISO 15), trapezoidal threads (ISO 2903), washers, general tolerances (ISO 2768) and makers' drawings, every rule cited to free published standards (IS 919, IS 8000, IS 14962, IS 1821, IS 5692, IS 5669, IS 7008, IS 5369, IS 2102) (arc gdt)",
    "tier": "optional"
+  },
+  "buildings": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/buildings",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Building architecture (arc bld; Dustin 2026-12-18: \"building architecture should likely be it's own module we put eco-homes into\"): a building, its systems (foundation, framing, envelope, plumbing, electrical, solar ...), and what was bought to build it - a buy list kept apart from design quantities, with land, labour and other non-material costs beside it. Each kind of building has a sub-module (buildings_homes; greenhouses next).",
+   "tier": "optional"
+  },
+  "buildings_homes": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/buildings_homes",
+   "repo": "",
+   "requires": [
+    "buildings"
+   ],
+   "wave": 4,
+   "description": "Homes, the sub-module of buildings for houses (arc bld; Dustin 2026-12-18: \"homes and greenhouses can be different submodules\"): what a home is beyond any building (floor area, solar, materials cost), and OSE's Seed Eco-Home 4 and 5 with the buy list the Seed Eco-Home 4 BOM page links, row by row as printed.",
+   "tier": "optional"
   }
  }
 }
