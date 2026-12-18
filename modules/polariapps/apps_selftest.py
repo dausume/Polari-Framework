@@ -281,8 +281,8 @@ if __name__ == '__main__':
     check('ungated + enabled-module items are enabled',
           all(it['availability'] == 'enabled'
               for it in mag_items if it not in absent))
-    check('topMenu placement carried through',
-          [g['topMenu'] for g in mag['nav']] == [True, False])
+    check('topMenu placement carried through (Studies on top; the M0-M3 detail pages and the Tree in the side map)',
+          [g['topMenu'] for g in mag['nav']] == [True, False, False])
     check('persona index maps EE to app-hardware + app-magnetics',
           sorted(result['personas']['electrical-engineer'])
           == ['app-hardware', 'app-magnetics'])

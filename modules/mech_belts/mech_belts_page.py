@@ -17,13 +17,15 @@ def _run(solution, label, params, **extra):
 def _form(solution, fields, submit, success):
     return {'fields': [{'name': n, 'label': l} for n, l in fields],
             'action': _run(solution, submit, {n: '{%s}' % n for n, _l in fields}),
-            'submit_label': submit, 'success_text': success}
+            'submit_label': submit, 'success_text': success,
+            # the checks write no row: the door-form shows the answer itself under the form (inputs kept)
+            'show_result': True}
 
 
 _F0 = _form('mbl-run-pulley', [('profile', 'Profile (e.g. G2M, GT2, T5, H5M, 40)'), ('teeth', 'Teeth')],
-            'Pulley geometry', 'Result below.')
+            'Pulley geometry', 'Checked; the answer is below.')
 _F1 = _form('mbl-run-drive-check', [('profile', 'Profile'), ('teeth_1', 'Driver teeth'), ('teeth_2', 'Driven teeth'), ('centre_mm', 'Centre distance, mm'), ('idlers_json', 'Idlers JSON, e.g. [{"kind":"inside-flat","od_mm":10}]')],
-            'Check the drive', 'Result below.')
+            'Check the drive', 'Checked; the answer is below.')
 
 SEED_MBL_PAGE_DISPLAYS = [_page(
     'mech-belts', 'mech-belts',

@@ -461,6 +461,16 @@ _ANALYSES += (
      'row (ok, unknown, refused, never dropped) with its card headline: holding torque, peak power and speed, the '
      'edge that ends its curve, fan-failed rating, mass and availability; ok variants get a MotorModelEntry so drive '
      'sizing can choose among all of them (arc mrg, mrg-3v).'),
+    ('motors-axf-card', 'motors.custom.axf_page_reads:axf_card',
+     {'design': 'axial-flux MotorDesignDefinition', 'write': "'yes' (default) stores it as the design's MotorModelEntry",
+      'bus_v': 'bus voltage override', 'h_w_m2k': 'cooling coefficient override'},
+     "One design's model card by the engine its topology needs: the PM card for the coreless dual-rotor designs, the "
+     'SRM card for the dual-stator reluctance designs; stored as its MotorModelEntry (the motor page computes it from a '
+     'row button).'),
+    ('motors-axf-stored-card', 'motors.custom.axf_page_reads:axf_stored_card',
+     {'design': 'axial-flux MotorDesignDefinition'},
+     'The card a design already has (its MotorModelEntry): headline, validity, gaps and the torque-speed curve with '
+     'the output power of each point (P = 2*pi*n*T). No engine runs, so a page can read it on every pick.'),
 )
 SEED_AXF_ANALYSES, SEED_AXF_SOLUTIONS = [], []
 for _name, _fn, _params, _desc in _ANALYSES:
