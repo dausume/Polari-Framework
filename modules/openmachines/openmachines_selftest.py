@@ -827,16 +827,32 @@ if _TB:
           and 'Dustin' in FT.GENERAL['source_ref'] and any(p['name'] == FT.GENERAL['scope_ref'] for p in P)
           and set(FT.GENERAL) <= set(inspect.signature(_TB.TolGeneralTolerance.__init__).parameters))
     _kind = {p['geometry_id'].split('#')[1]: p['kind'] for p in MPT if p['geometry_id'].startswith('odf:d8f088d2')}
-    check('30. every +/- names the row that declares it, and bought parts get none', all(
+    _kn = {n + ':' + k for n in FT.DECLARED_FITS for k in ('hole', 'shaft')}
+    _own = [r for r in _tz if r['name'].split(':', 1)[1] in _kn]
+    check('30. every +/- names the row that declares it; bought parts get none; a declared fit replaces it', all(
         (_kind[r['source_ref'].split('#')[1]] != 'purchased') == bool(r.get('upper_dev_um'))
-        == (FT.GENERAL['name'] in r['notes']) for r in _tz) and all(
+        == (FT.GENERAL['name'] in r['notes']) for r in _tz if r not in _own) and all(
         ('plus_mm' in l) == (l.get('tolerance_source') == FT.GENERAL['name'])
-        for r in _ts for l in json.loads(r['links_json'])))
-    check('30. by hand: wedge pin 31.75 +/- 0.8 on 28.575 +/- 0.5 leaves 1.875 .. 4.475 mm; the lever (22.225 on 22.225) '
-          'can clash by 1 mm', [(_fc[k]['min_clearance_mm'], _fc[k]['max_clearance_mm']) for k in
-                                ('wedge-pin-in-housing', 'lever-on-plate-boss')] == [(1.875, 4.475), (-1.0, 1.0)])
-    check('30. no intended fit is stated, so no fit passes; with a bought part there is not even a range', all(
-        v['verdict'] == 'unknown' for v in _fc.values()) and sorted(k for k, v in _fc.items() if 'min_clearance_mm' not in v)
+        for r in _ts for l in json.loads(r['links_json'])) and len(_own) == 2 and all(
+        r['tolerance_class'] and 'upper_dev_um' not in r and 'Dustin' in r['notes'] for r in _own))
+    check('30. by hand: wedge pin 31.75 +/- 0.8 on 28.575 +/- 0.5 leaves 1.875 .. 4.475 mm',
+          (_fc['wedge-pin-in-housing']['min_clearance_mm'], _fc['wedge-pin-in-housing']['max_clearance_mm']) == (1.875, 4.475))
+    _lv = _fc['lever-on-plate-boss']
+    check('30. mpm-14: lever H11/c11 by hand: hole 22.225 +0.130/0, boss -0.110/-0.240: 0.11 .. 0.37 mm of play, passes',
+          (_lv['verdict'], round(_lv['min_clearance_mm'], 3), round(_lv['max_clearance_mm'], 3)) == ('passes', 0.11, 0.37)
+          and (round(_lv['shaft']['min_mm'], 3), round(_lv['shaft']['max_mm'], 3)) == (21.985, 22.115), _lv)
+    _sp, _bs = _sc['lever-on-plate-boss:side-play'], FT.DECLARED_SIZES['boss-step-length']
+    check('30. mpm-15: boss step made 14 mm (drawn 12.7, kept): 14 +/- 0.5 less 12.7 +/- 0.5 leaves 0.3 .. 2.3 mm, passes',
+          (_sp['verdict'], round(_sp['closing_min_mm'], 6), round(_sp['closing_max_mm'], 6)) == ('passes', 0.3, 2.3)
+          and (_bs['drawn_mm'], _bs['mm']) == (12.7, 14.0) and 'Dustin' in _bs['by'], _sp)
+    check('30. the lever in that stack is the 12.7 mm plate its part row says',
+          FT.STACKS['lever-on-plate-boss:side-play'][1][1][2] == 12.7
+          and json.loads(next(s_ for s_ in SS if s_['name'] == next(p for p in MPT if p['label'] == 'Hand lever'
+                                                                    and p['geometry_id'].startswith('odf:d8f088d2'))
+                              ['stock_ref'])['section_json'])['thickness_mm'] == 12.7)
+    check('30. no other fit has a stated intent, so none passes; with a bought part there is not even a range', all(
+        v['verdict'] == 'unknown' for k, v in _fc.items() if k not in FT.DECLARED_FITS)
+        and sorted(k for k, v in _fc.items() if 'min_clearance_mm' not in v)
         == ['shoulder-bolt-in-boss', 'spring-bolt-in-pivot-1', 'spring-pin-in-wedge-pin'])
     check('30. the height still goes together at worst (2.17 mm left); the pin side is unknown: module spacing has no '
           'tolerance', _sc['male-in-female:height']['verdict'] == 'passes'

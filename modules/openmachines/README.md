@@ -338,10 +338,14 @@ machines that share stock or parts share rows.
     spacing (533.4 mm) and the slot pitch (548.386 mm) differ by 14.986 mm, so the pins sit off-centre in the slots.
   - Tolerances: neither file states any. **Dustin declared ISO 2768-c (coarse) for this design on 2026-12-17 (mpm-13):** one
     `TolGeneralTolerance` row, scope `machine-project`; `openmachines_fits.py` puts its +/- on the mating dimensions
-    (12 `TolSizeTolerance`, 6 `TolFit`, 2 `TolStack`) and each names that row. Bought bolts and pins do not get it.
+    (12 `TolSizeTolerance`, 6 `TolFit`, 3 `TolStack`) and each names that row. Bought bolts and pins do not get it.
     - The two sides go together in height: 2.17 to 10.17 mm of play (angles taken as exact).
-    - The hand lever may not fit its pivot: hole and boss are both drawn 22.225 mm, so -1 to +1 mm. It needs a stated fit.
-    - Still unknown: every fit's intent (none is stated), the three fits with bought parts, and the side play at the
+    - Hand lever on its pivot boss (mpm-14): drawn 22.225 mm on both. Dustin chose a free-turning fit with the boss made
+      smaller: H11/c11, so hole 22.225 to 22.355 mm, boss 21.985 to 22.115 mm, play 0.11 to 0.37 mm.
+    - Side room for the lever (mpm-15): the CAD draws the boss step and the lever both 12.7 mm, so the lever could be up to
+      1 mm too thick and get clamped by the bolt. Dustin made the step 14 mm (2026-12-17): 0.3 to 2.3 mm of side play.
+      Kept in `DECLARED_SIZES` beside the drawn 12.7; the CAD file is not changed. Not checked: the shoulder bolt's length.
+    - Still unknown: every other fit's intent (none is stated), the three fits with bought parts, and the side play at the
       wedge pins, because nothing says how the two modules are held 533.4 mm apart.
   - What-if only (selftest 30): with every drawn length at an ISO 2768 class, the worst case stays open at f, m and c; at
     v the height play closes up. That check moves the module spacing too, which class c itself does not.
