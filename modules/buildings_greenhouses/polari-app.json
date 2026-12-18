@@ -48,6 +48,9 @@
   ],
   "selftests": [
    "buildings_greenhouses_selftest"
+  ],
+  "custom": [
+   "custom/roof_check"
   ]
  },
  "classes": [

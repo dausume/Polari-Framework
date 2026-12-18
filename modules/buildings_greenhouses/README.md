@@ -32,6 +32,17 @@ Greenhouses: the sub-module of `buildings` for greenhouses (arc bld, slice bld-4
     actual order names an 8 mm sheet.
   - **The roof sheet names a species and grade** ("SYP #1", "SYP #2"), the first in any OSE list read. It is kept as
     printed. The purchase sheets list the same sizes with no species, so the products carry no strength.
+- **Roof rafters against the code (`custom/roof_check.py`):** the roof sheet's longest named lumber (a 16 ft 2x8,
+  "SYP #1", read as Southern pine #1) against the two rafter tables held in `buildings`.
+  - **Greenhouse 1, at its stated 4 ft centres: not covered.** The tables list spacings up to 24 in, so the code's
+    prescriptive table says nothing about it. That is neither a pass nor a failure; it agrees with OSE's own remark
+    that the 2015 version "may pass code, but only with engineering approval".
+  - **The same rafter at the 2 ft centres of 2016:** 17-9 allowed at a dead load of 10 psf, so a 16 ft piece meets
+    it; 15-4 at 20 psf, where a 16 ft bought length is unknown.
+  - Greenhouse 2 has a spacing and no named rafter; LongPond has neither. Both are unknown.
+  - Always missing: the site's ground snow load (only the 20 psf roof live load tables are held), the dead load,
+    whether a ceiling hangs from the rafters, and the design span.
+  - It is a function with a selftest; it is not yet served over the API.
 - **Where the rows come from:** `custom/aquaponic_greenhouse_1_bom.json`, generated from the fetched workbook by a
   tool kept outside the framework (`ose-tools/buildings/gh1_bom.py`). Nothing in it is typed by hand.
 - **Not read:** the Drive folders with the Sweet Home 3D designs and build instructions (both greenhouses), the
