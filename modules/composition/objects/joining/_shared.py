@@ -9,6 +9,9 @@ QUANTITIES = ('gap_mm', 'mismatch_mm', 'peaking_deg', 'carbon_equivalent', 'mate
 STRESS_AT = ('member', 'throat')
 LOAD_DIRECTIONS = ('transverse', 'longitudinal')
 TOOL_KINDS = ('machine', 'force', 'power', 'speed', 'consumable', 'tooling', 'inspection', 'record')
+#: what ranking reads about a process beyond its life (join-4), and the levels of each, best first
+FACT_ASPECTS = ('flaw-detection', 'repair')
+FACT_LEVELS = {'flaw-detection': ('non-destructive', 'destructive-only'), 'repair': ('in-place', 'remake')}
 #: did the run finish? A design that fails its criteria is still 'completed' (Dustin 2026-12-17, D-join-2).
 RUN_STATUSES = ('completed', 'refused', 'error')
 #: what a criterion says about the design, worst first

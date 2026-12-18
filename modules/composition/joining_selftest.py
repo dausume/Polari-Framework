@@ -168,9 +168,12 @@ def main():
           and len({x['name'] for x in made}) == 2, n)
     check('9. unknown names are refused', not J.join_evaluate(m, 'nope')['ok']
           and not J.join_catalogue(m, 'nope')['ok'] and len(J.join_catalogue(m)['processes']) == len(proc))
-    check('9. all three analyses resolve to functions', all(callable(getattr(J, a['callable_ref'].split(':')[1]))
-                                                     for a in S.analysis_rows())
-          and [s['name'] for s in S.solution_rows()] == ['join-run-evaluate', 'join-run-catalogue', 'join-run-life-options'])
+    import importlib
+    check('9. all four analyses resolve to functions', all(callable(getattr(
+        importlib.import_module(a['callable_ref'].split(':')[0]), a['callable_ref'].split(':')[1]))
+        for a in S.analysis_rows())
+          and [s['name'] for s in S.solution_rows()] == ['join-run-evaluate', 'join-run-catalogue',
+                                                         'join-run-life-options', 'join-run-rank'])
     print('\n%d/%d checks passed' % (sum(_res), len(_res)))
     return 0 if all(_res) else 1
 
