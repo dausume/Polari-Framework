@@ -544,5 +544,48 @@ check('a scissor route and a missing route are refused, not guessed',
       and run('mas-lift-capability', route='nope', points_json=_pts)['status'] == 404
       and run('mas-lift-capability', route='mas-route-belt-eddy')['status'] == 404)
 
+print('== screw buckling in the lift evaluation ==')
+from mech_axis_specs.custom import lift_capability as LCM  # noqa: E402
+_b1 = run('mas-lift-capability', route='mas-route-ball-screw-eddy', ratios='1',
+          points_json=json.dumps([{'rpm': 75, 'torque_nm': 1.0}, {'rpm': 76, 'torque_nm': 60.0}]))
+_lo, _hi = _b1['rows'][0], _b1['rows'][1]
+check('each screw row states the root diameter Euler buckling needs (fixed-pinned K 0.699, 600 mm free, SF 3): it '
+      'scales with force^(1/4)', _lo.get('screw_root_needed_mm') and approx(
+          _hi['screw_root_needed_mm'] / _lo['screw_root_needed_mm'], 60.0 ** 0.25, 2e-3),
+      '%s %s' % (_lo.get('screw_root_needed_mm'), _hi.get('screw_root_needed_mm')))
+check('the needed root and the margin at the nominal diameter agree: margin = SF x (16 / needed)^4',
+      approx(_lo['screw_buckling_margin_at_nominal_d'], 3.0 * (16.0 / _lo['screw_root_needed_mm']) ** 4, 5e-3),
+      str(_lo))
+check('root not held: a light row stays unknown and says the root it needs; a row that needs more than the 16 mm '
+      'screw itself is refused',
+      _lo['status'] == 'unknown' and any('needs a root of at least' in f for f in _lo['flags'])
+      and _hi['status'] == 'refused' and any('more than the 16 mm screw itself' in f for f in _hi['flags']),
+      '%s | %s' % (_lo['flags'], _hi['flags']))
+check('a refused row never becomes the reported maximum', _b1['summary']['max_mass']['shaft_torque_nm'] == 1.0)
+_bn = LCM.capability(None, LCM.seed_route('mas-route-ball-screw-eddy'), LCM.torque_points(
+    [dict(rpm=75, torque_nm=60.0)]), ratios=(1,))
+check('without material data the buckling check says unknown and refuses nothing',
+      _bn[0][0]['status'] == 'unknown' and any('buckling not derivable' in g for g in _bn[2]))
+
+print('== a gang row into the lift evaluation ==')
+_cmp = dict(ok=True, unit_count=4, not_modelled=['shaft and bearings'], bound_by=['driver current cap'],
+            ours=[dict(motor='this design x 4 ganged, 24 V, 25 C ambient', torque_nm={'75': 8.0, '150': 6.0})])
+_gl = LCM.gang_lift(None, 'g', 'mas-route-ball-screw-eddy', compare=_cmp, ratios=(1,))
+_one = LCM.capability(None, LCM.seed_route('mas-route-ball-screw-eddy'), LCM.torque_points(
+    [dict(rpm=75, torque_nm=2.0)]), ganged=4, ratios=(1,), reluctance=True)[0][0]
+check('gang lift works from the UNIT torque (8 N m / 4) with ganged = 4, so the derate applies once: 4 x 0.9 x 2 = '
+      '7.2 N m on the shaft, the same mass as the direct call',
+      _gl['ok'] and _gl['unit_torque_nm'] == {'75': 2.0, '150': 1.5}
+      and abs(_gl['rows'][0]['shaft_torque_nm'] - 7.2) < 1e-9 and _gl['rows'][0]['mass_kg'] == _one['mass_kg'],
+      str(_gl.get('rows', [{}])[0]))
+check('it stays simulated, carries what bound the motor and what the gang model leaves out, and reports like a table',
+      _gl['evidence'] == 'simulated' and _gl['bound_by'] == ['driver current cap']
+      and 'shaft and bearings' in _gl['gaps'] and '| 1:1 | 75 |' in LCM.gang_lift_markdown(_gl))
+check('refused cleanly: unknown route, a failed gang evaluation, no torque',
+      LCM.gang_lift(None, 'g', 'nope', compare=_cmp)['status'] == 404
+      and LCM.gang_lift(None, 'g', 'mas-route-ball-screw-eddy', compare=dict(ok=False, error='x'))['knob'] == 'gang'
+      and LCM.gang_lift(None, 'g', 'mas-route-ball-screw-eddy', compare=dict(
+          _cmp, ours=[dict(motor='m', torque_nm={'75': None})]))['status'] == 422)
+
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

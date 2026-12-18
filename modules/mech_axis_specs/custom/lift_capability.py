@@ -88,6 +88,54 @@ def _whirl(manager, scr, travel_mm, gaps):
     return w
 
 
+#: safety factor on Euler buckling of a lifting screw: a knob (columns are sensitive to straightness and end play)
+BUCKLING_SF = 3.0
+#: effective-length factors of the standard end conditions
+BUCKLING_K = {'fixed-free': 2.0, 'pinned-pinned': 1.0, 'fixed-pinned': 0.699, 'fixed-fixed': 0.5}
+
+
+def _buckling(manager, scr, travel_mm, gaps):
+    """what is needed to judge column buckling of the screw, or None when it cannot be judged at all.
+    A screw hung from its top bearing is in tension and cannot buckle: transmission loading 'tension'."""
+    if scr.get('loading') == 'tension':
+        gaps.append('the screw is loaded in tension (hung from its top bearing): no column buckling')
+        return None
+    mat = scr.get('material') or 'steel_carbon'
+    e_gpa, _p = _prop(manager, mat, 'youngs_modulus_gpa') if manager is not None else (None, '')
+    if not _num(e_gpa):
+        gaps.append('screw column buckling not derivable (Young modulus of %s not read): unknown' % mat)
+        return None
+    k = BUCKLING_K[scr.get('end_fixity', 'fixed-pinned')]
+    lfree = (_num(scr.get('free_length_mm')) or travel_mm + _num(scr.get('extra_length_mm'), 100.0)) / 1000.0
+    b = dict(E=_num(e_gpa) * 1e9, K=k, L=lfree, root=_num(scr.get('root_d_mm')), nominal=_num(scr.get('nominal_d_mm')))
+    gaps.append('screw buckling: Euler on the root section, %s (K %g), %.0f mm free, SF %g (a knob); the screw is '
+                'taken as loaded in compression%s' % (scr.get('end_fixity', 'fixed-pinned'), k, lfree * 1000,
+                                                     BUCKLING_SF, '' if b['root'] else
+                                                     '; root diameter not held, so each row states the root it needs'))
+    return b
+
+
+def _buckling_row(manager, b, force, row):
+    """judge one row: fails when even the nominal diameter cannot carry it; unknown while the root is not held"""
+    need = (64.0 * force * BUCKLING_SF * (b['K'] * b['L']) ** 2 / (math.pi ** 3 * b['E'])) ** 0.25 * 1000.0
+    row['screw_root_needed_mm'] = round(need, 2)
+    d = b['root'] or b['nominal']
+    if d:
+        from mech_screw.custom.screw_checks import _eq as screw_eq      # the equation row lives in mech_screw
+        pcr = screw_eq('eq-screw-buckling-load', manager, E=b['E'], D=d / 1000.0, K=b['K'], L=b['L'])
+        row['screw_buckling_margin' if b['root'] else 'screw_buckling_margin_at_nominal_d'] = round(pcr / force, 2)
+    if b['root']:
+        if need > b['root']:
+            row['flags'].append('screw buckles: needs a %.1f mm root, has %g mm: refused' % (need, b['root']))
+            row['refused'] = True
+    elif b['nominal'] and need > b['nominal']:
+        row['flags'].append('screw buckles: needs a %.1f mm root, more than the %g mm screw itself: refused'
+                            % (need, b['nominal']))
+        row['refused'] = True
+    else:
+        row['flags'].append('screw buckling unknown: needs a root of at least %.1f mm (root not held)' % need)
+
+
 def capability(manager, route, points, ganged=1, derate=None, ratios=DEFAULT_RATIOS, sf=2.0, incline_deg=90.0,
                accel_m_s2=0.0, travel_mm=500.0, reluctance=False, lead_mm=None, pitch_radius_mm=None):
     """(rows, summary, gaps, refusal) for one route object and a list of (rpm, torque, basis) points"""
@@ -119,6 +167,7 @@ def capability(manager, route, points, ganged=1, derate=None, ratios=DEFAULT_RAT
     fixed = _num(tx.get('fixed_ratio'), 1.0)
     s_in = math.sin(math.radians(incline_deg))
     whirl = _whirl(manager, tx, travel_mm, gaps) if screw else None
+    buck = _buckling(manager, tx, travel_mm, gaps) if screw else None
     mem = tx.get('member') or {}
     falls = _num(mem.get('falls'), M_)
     holds = drv.get('holds_unpowered') == 'self-locking-screw' and margin is not None and margin >= sf
@@ -142,6 +191,8 @@ def capability(manager, route, points, ganged=1, derate=None, ratios=DEFAULT_RAT
                 elif srps > 0.8 * whirl:
                     row['flags'].append('above 80% of screw whirl (%.1f rev/s): refused' % whirl)
                     row['refused'] = True
+                if buck:
+                    _buckling_row(manager, buck, force, row)
             if mem:
                 tension = eq('eq-mech-strand-tension', manager, m=mass, g=G * s_in, a=accel_m_s2, n=falls)
                 if manager is not None:
@@ -173,8 +224,8 @@ def capability(manager, route, points, ganged=1, derate=None, ratios=DEFAULT_RAT
         notes.append('holds by itself (self-lock margin %.2f)' % margin)
     gaps.append('mass is the force / (SF %g x (g + a)); friction of the guide rails is not included' % sf)
     if screw:
-        gaps.append('screw column buckling, the nut\'s load rating and the end bearings are not checked here: run '
-                    'the mech_screw axis check at the force above before trusting a heavy row')
+        gaps.append('the nut\'s load rating and the end bearings are not checked here (no openly licensed rating '
+                    'held): run the mech_screw axis check at the force above before trusting a heavy row')
     if drv.get('counterweight'):
         notes.append('this route has a counterweight: the mass above is the imbalance the drive lifts beyond it, '
                      'not the whole load')
@@ -223,3 +274,62 @@ def lift_capability(manager, route='', motor='', points_json='', ganged='', dera
     if refusal:
         return dict(ok=False, status=422, knob='route', error=refusal, gaps=gaps)
     return dict(ok=True, route=route, torque_source=src, points=len(pts), rows=rows, summary=summary, gaps=gaps)
+
+
+def seed_manager():
+    """an offline stand-in holding the seeded axis rows and mech materials, for command-line use without an instance
+    (the material data is what the screw whirl / buckling checks read)"""
+    import types
+    from mech.mech_material_seed import SEED_MECH_MATERIAL_OPTIONS
+    from mech_axis_specs import mech_axis_specs_seed as S
+    m = types.SimpleNamespace(objectTables={}, idList=[])
+    for name, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS:
+        if name != 'DisplayDefinition':
+            m.objectTables.setdefault(name, {}).update(
+                {r['name']: types.SimpleNamespace(**{k: v for k, v in r.items() if k != '_converge'}) for r in rows})
+    m.objectTables['MechMaterialOption'] = {r['name']: types.SimpleNamespace(**r) for r in SEED_MECH_MATERIAL_OPTIONS}
+    return m
+
+
+def gang_lift(manager, gang, route, rpms=(150.0, 300.0), condition=0, compare=None, **kw):
+    """a MotorGangDefinition row -> what it lifts on a route. The gang is evaluated by motors.motor_gangs (SIMULATED
+    unit torque x unit_count); the lift is then worked from the UNIT torque with ganged = unit_count, so the gang
+    derate knob is applied once, here, and not hidden in the torque. condition = index of the (supply, ambient)
+    condition of the torque comparison. compare = an already computed motor_gangs.evaluate result (no FEM rerun)."""
+    from motors.custom import motor_gangs as MG
+    c = compare or MG.evaluate(gang, rpms=[float(r) for r in rpms], manager=manager)
+    if not c.get('ok'):
+        return dict(ok=False, status=422, knob='gang', error=c.get('error') or 'gang evaluation failed')
+    rt = (_find(manager, 'MechLiftRoute', route) if manager is not None else None) or seed_route(route)
+    if rt is None:
+        return dict(ok=False, status=404, knob='route', error='no MechLiftRoute %r' % route)
+    n = int(c['unit_count'])
+    ours = c['ours'][int(condition)]
+    pts = torque_points([dict(rpm=float(k), torque_nm=v / n, basis='simulated')
+                         for k, v in ours['torque_nm'].items() if v])
+    if not pts:
+        return dict(ok=False, status=422, knob='gang', error='the gang has no torque at the requested speeds')
+    rows, summary, gaps, refusal = capability(manager, rt, pts, ganged=n, reluctance=True, **kw)
+    if refusal:
+        return dict(ok=False, status=422, knob='route', error=refusal, gaps=gaps)
+    return dict(ok=True, evidence='simulated', gang=gang, unit_count=n, route=route, condition=ours['motor'],
+                unit_torque_nm={'%g' % r: t for r, t, _ in pts}, bound_by=c.get('bound_by') or [],
+                rows=rows, summary=summary, gaps=gaps + list(c.get('not_modelled') or []))
+
+
+def gang_lift_markdown(r):
+    if not r.get('ok'):
+        return '# Gang lift\n\nrefused: %s\n' % r.get('error')
+    L = ['# What gang `%s` lifts on `%s`' % (r['gang'], r['route']), '',
+         '%d motors on one shaft, %s. SIMULATED torque; the lift is arithmetic on it.' % (r['unit_count'],
+                                                                                         r['condition']), '',
+         '| reducer | motor rpm | shaft N m | lift speed mm/s | mass kg | screw root needed mm | status |',
+         '|---|---|---|---|---|---|---|']
+    for x in r['rows']:
+        L.append('| %s:1 | %g | %.3g | %.3g | %.4g | %s | %s |' % (
+            ('%g' % x.get('reducer_ratio', 1)), x.get('motor_rpm') or 0, x.get('shaft_torque_nm') or 0,
+            x.get('lift_speed_mm_s') or 0, x.get('mass_kg') or 0, x.get('screw_root_needed_mm', '-'),
+            x.get('status') or ''))
+    if r.get('bound_by'):
+        L += ['', 'The unit motor was bound by: ' + '; '.join(r['bound_by'])]
+    return '\n'.join(L + [''] + ['- ' + g for g in dict.fromkeys(str(g) for g in r['gaps'])]) + '\n'
