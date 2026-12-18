@@ -69,9 +69,9 @@ def main():
           == [(38.1, '0', ''), (88.9, '0', '')])
     cv = S.SEED_CODE_VALUES
     by = {k: [r for r in cv if r['subject'] == k] for k in W.CODE_SUBJECTS}
-    check('5. 1041 code values with unique names, every field a BuildingCodeValue field, each with its source, clause, '
-          'page, printed cell and quote: 9 live loads, 8 deflection limits, 1024 spans (2 tables x 4 sizes x 128 cells)',
-          len(cv) == 1041 == len({r['name'] for r in cv}) and [len(by[k]) for k in W.CODE_SUBJECTS] == [9, 8, 1024]
+    check('5. 2321 code values with unique names, every field a BuildingCodeValue field, each with its source, clause, '
+          'page, printed cell and quote: 9 live loads, 8 deflection limits, 2304 spans (1024 floor joist cells, 1280 rafter cells)',
+          len(cv) == 2321 == len({r['name'] for r in cv}) and [len(by[k]) for k in W.CODE_SUBJECTS] == [9, 8, 2304]
           and all(set(r) <= set(inspect.signature(B.BuildingCodeValue.__init__).parameters) and r['source_ref'] == C.IRC_SOURCE
                   and r['clause'] and r['page'] and r['as_printed'] and r['as_printed'] in r['quote']
                   and r['unit'] in W.CODE_UNITS and r['value'] > 0 for r in cv))
@@ -111,7 +111,35 @@ def main():
           and names['irc2012:max-span:2x12:12:douglas-fir-larch:SS:dl10']['clause'] == 'Table R502.3.1(2)'
           and names['irc2012:max-span:sleeping:2x12:19.2:hem-fir:no2:dl10']['as_printed'] == '17-1'
           and 'kept as printed' in names['irc2012:max-span:sleeping:2x12:19.2:hem-fir:no2:dl10']['notes']
-          and len([r for r in cv if r['notes'] and r['subject'] == 'max-span']) == 9)
+          and len([r for r in cv if r['notes'] and r['subject'] == 'max-span' and 'rafter' not in r['name']]) == 9)
+    rz = ['2x4', '2x6', '2x8', '2x10', '2x12']
+    raf = {(u, z) + key(c): c for u in C.RAFTER_USES for z in rz for c in C.span_table(cv, z, u)}
+    rv = {k: (c['span_mm'], bool(c['at_least'])) for k, c in raf.items()}
+    odd = [k for k, v in rv.items()
+           if (sp.index(k[2]) and rv[k[:2] + (sp[sp.index(k[2]) - 1],) + k[3:]] < v)          # wider spacing
+           or (gr.index(k[4]) and rv[k[:4] + (gr[gr.index(k[4]) - 1], k[5])] < v)            # lower grade
+           or (k[5] == 20 and rv[k[:5] + (10,)] < v)                                         # heavier dead load
+           or (rz.index(k[1]) and rv[(k[0], rz[rz.index(k[1]) - 1]) + k[2:]] > v)            # deeper rafter
+           or (k[0] == 'rafter-ceiling-attached' and rv[('rafter-ceiling-not-attached',) + k[1:]] < v)]  # tighter limit
+    over = [c for c in raf.values() if c['at_least']]
+    check('5. both rafter tables as read (R802.5.1(1) and (2), 1280 cells) are consistent with themselves and each '
+          'other: no span grows with wider spacing, a lower grade, a heavier dead load, a shallower rafter or the '
+          'tighter deflection limit; 112 cells print "Note b" and are held as "more than 26 ft", not as a span',
+          len(raf) == 1280 and not odd and len(over) == 112 and all(
+              c['span_mm'] == 7924.8 and c['as_printed'] == 'Note b' and c['size'] in ('2x8', '2x10', '2x12') for c in over), odd)
+    SP1 = dict(species_group='Southern pine', grade='#1')
+    r10, r20, wide = (C.judge_span(cv, '2x8', 4876.8, True, use='rafter-ceiling-not-attached',
+                                   where=dict(SP1, dead_load_psf=d), spacing_mm=s_)
+                      for d, s_ in ((10, 609.6), (20, 609.6), (10, 1219.2)))
+    check('5. by hand: a 2x8 Southern pine #1 rafter at 24 in, ceiling not attached, may span 17-9 at dead load 10 psf '
+          '(a 16 ft piece meets it) and 15-4 at 20 psf (a 16 ft bought length is then unknown, not a failure)',
+          (r10['verdict'], r10['longest_allowed']['as_printed'], r10['clause']) == ('meets', '17-9', 'Table R802.5.1(1)')
+          and (r20['verdict'], r20['longest_allowed']['as_printed']) == ('unknown', '15-4') and r10['cells'] == 1)
+    check('5. a spacing wider than any the table lists is "not covered", neither a pass nor a failure; a span beyond a '
+          '"Note b" cell is unknown even when it is the design\'s own; a floor question never sees rafter rows',
+          wide['verdict'] == 'not-covered' and wide['widest_listed_mm'] == 609.6
+          and C.judge_span(cv, '2x12', 8000.0, False, use='rafter-ceiling-not-attached')['verdict'] == 'unknown'
+          and len(C.span_table(cv, '2x12')) == 128 and C.spacings_mm(cv, '2x4') == [])
     j16, j20, j10 = (C.judge_span(cv, '2x12', x) for x in (4876.8, 6096.0, 3048.0))
     check('5. a 2x12 span against the table: 3048 mm meets every cell; 4876.8 mm is allowed in 74 of 128 and 6096 mm in '
           '23 of 128, so both are unknown until species group, grade, spacing and dead load are stated',

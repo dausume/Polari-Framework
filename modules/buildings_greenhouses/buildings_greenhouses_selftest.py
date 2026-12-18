@@ -106,6 +106,29 @@ def main():
     check('5. the roof sheet prints a species and grade ("SYP #1"); it is kept as printed and no strength is claimed',
           'SYP #1' in mod['roof']['parts_json'] and 'SYP' in mod['roof']['notes']
           and all(not p['material_stated'] for p in P.values()))
+    from buildings.custom import codes as C
+    from buildings_greenhouses.custom import roof_check as R
+    cv = C.code_value_rows()
+    g1 = R.roof_rafters(cv, m[S.G1], mod['roof'])
+    check('6. greenhouse 1 roof: its longest named lumber is a 16 ft 2x8 "SYP #1", read as Southern pine #1; at the '
+          'stated 4 ft centres (1219.2 mm) the rafter tables do not cover it, since they stop at 24 in: "not covered", '
+          'neither a pass nor a failure, in all four cases',
+          (g1['rafter']['size'], g1['rafter']['length_mm'], g1['rafter']['species_group'], g1['rafter']['grade'])
+          == ('2x8', 4876.8, 'Southern pine', '#1') and g1['verdict'] == 'not-covered' and len(g1['checks']) == 4
+          and all(c['verdict'] == 'not-covered' and c['widest_listed_mm'] == 609.6 for c in g1['checks'])
+          and "4' centers" in g1['spacing_quote'], g1)
+    at24 = {(c['use'], c['dead_load_psf']): c for c in R.roof_rafters(cv, dict(m[S.G1], frame_spacing_mm=609.6), mod['roof'])['checks']}
+    check('6. the same rafter at the 2 ft centres OSE moved to in 2016 is in the table: 17-9 allowed at dead load '
+          '10 psf (16 ft meets it), 15-4 at 20 psf (a 16 ft bought length is then unknown)',
+          (at24[('rafter-ceiling-not-attached', 10)]['verdict'], at24[('rafter-ceiling-not-attached', 10)]['allowed_printed']) == ('meets', '17-9')
+          and (at24[('rafter-ceiling-not-attached', 20)]['verdict'], at24[('rafter-ceiling-not-attached', 20)]['allowed_printed']) == ('unknown', '15-4')
+          and at24[('rafter-ceiling-attached', 10)]['allowed_printed'] == '16-6')
+    g2, lp = R.roof_rafters(cv, m[S.G2], None), R.roof_rafters(cv, m[S.LP], None)
+    check('6. nothing is assumed: greenhouse 2 has a spacing and no named rafter, LongPond has no spacing; both are '
+          'unknown and say what is missing; every answer lists the snow load, dead load, ceiling and design span as missing',
+          g2['verdict'] == lp['verdict'] == 'unknown' and 'rafter size' in g2['missing'][0] and lp['missing'][0] == 'the frame spacing'
+          and all(len([x for x in r['missing'] if 'snow' in x or 'dead load' in x or 'ceiling' in x or 'design span' in x]) == 4
+                  for r in (g1, g2, lp)))
     print('\n%d/%d checks passed' % (sum(_res), len(_res)))
     return 0 if all(_res) else 1
 

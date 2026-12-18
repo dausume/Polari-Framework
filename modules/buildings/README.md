@@ -79,8 +79,12 @@ PYTHONPATH=<framework>:<framework>/modules python3 modules/buildings/buildings_s
 The first code held is the 2012 International Residential Code (`bsrc-icc-irc-2012`), read from the scan
 Public.Resource.Org published as law incorporated by reference: Table R301.5 (loads per area), Table R301.7 and both
 floor joist tables in full, R502.3.1(1) (sleeping areas, 30 psf) and R502.3.1(2) (living areas, 40 psf): 2 x 6, 2 x 8,
-2 x 10 and 2 x 12, 1024 cells. `custom/codes.py` builds the rows from `custom/irc2012_floor.json` and answers
-`judge_span` for one size and one use of the floor. The tables were read by eye from page images; the selftest checks
+2 x 10 and 2 x 12, 1024 cells. Also the two rafter tables for a roof live load of 20 psf, R802.5.1(1) (ceiling not
+attached, L/180) and R802.5.1(2) (ceiling attached, L/240): 2 x 4 to 2 x 12, 1280 cells, of which 112 print "Note b"
+(span exceeds 26 feet) and are held as "more than 26 ft", not as a span. The rafter tables for ground snow loads are not
+read. `custom/codes.py` builds the rows from `custom/irc2012_floor.json` and answers `judge_span` for one size and one
+use (a floor use or a rafter table), narrowed by whatever is stated (species group, grade, dead load, spacing). A
+spacing wider than the table lists is "not covered", neither a pass nor a failure. The tables were read by eye from page images; the selftest checks
 that no span grows with wider spacing, a lower grade, a heavier dead load, a shallower joist or a heavier live load,
 and the 2 x 12 columns of the living-area table were read twice with the same result. One cell is kept as the scan
 prints it although its neighbours suggest a longer span (sleeping areas, Hem-fir #2, 2 x 12 at 19.2 in: "17-1"). A row says what one edition prints, never which edition is in force at a site. Pounds per square foot
