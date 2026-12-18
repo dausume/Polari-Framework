@@ -841,9 +841,12 @@ if _TB:
     check('30. mpm-14: lever H11/c11 by hand: hole 22.225 +0.130/0, boss -0.110/-0.240: 0.11 .. 0.37 mm of play, passes',
           (_lv['verdict'], round(_lv['min_clearance_mm'], 3), round(_lv['max_clearance_mm'], 3)) == ('passes', 0.11, 0.37)
           and (round(_lv['shaft']['min_mm'], 3), round(_lv['shaft']['max_mm'], 3)) == (21.985, 22.115), _lv)
-    check('30. the lever still fails sideways: 12.7 mm of lever on a 12.7 mm step can lack 1 mm',
-          _sc['lever-on-plate-boss:side-play']['verdict'] == 'fails'
-          and _sc['lever-on-plate-boss:side-play']['closing_min_mm'] == -1.0
+    _sp, _bs = _sc['lever-on-plate-boss:side-play'], FT.DECLARED_SIZES['boss-step-length']
+    check('30. mpm-15: boss step made 14 mm (drawn 12.7, kept): 14 +/- 0.5 less 12.7 +/- 0.5 leaves 0.3 .. 2.3 mm, passes',
+          (_sp['verdict'], round(_sp['closing_min_mm'], 6), round(_sp['closing_max_mm'], 6)) == ('passes', 0.3, 2.3)
+          and (_bs['drawn_mm'], _bs['mm']) == (12.7, 14.0) and 'Dustin' in _bs['by'], _sp)
+    check('30. the lever in that stack is the 12.7 mm plate its part row says',
+          FT.STACKS['lever-on-plate-boss:side-play'][1][1][2] == 12.7
           and json.loads(next(s_ for s_ in SS if s_['name'] == next(p for p in MPT if p['label'] == 'Hand lever'
                                                                     and p['geometry_id'].startswith('odf:d8f088d2'))
                               ['stock_ref'])['section_json'])['thickness_mm'] == 12.7)
