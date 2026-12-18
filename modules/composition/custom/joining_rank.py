@@ -180,7 +180,10 @@ def join_rank(manager=None, requirement='', costs='', **_):
         was = min(mine, key=lambda c: c['rank'])
         gain = ''
         if best['life']['repeats'] and was['life']['repeats']:
-            gain = ': about %.3g times the life' % (best['life']['repeats'] / was['life']['repeats'])
+            gain = ': about %.3g times the life%s' % (
+                best['life']['repeats'] / was['life']['repeats'],
+                ' (a life worked out past the table\'s last column)' if 'past the last column' in best['life']['life_is']
+                else '')
         suggestions.append('make it as %s (class %s) instead of %s (class %s)%s. It demands: %s' % (
             best['detail'], best['life']['detail_class'], was['detail'], was['life']['detail_class'], gain,
             '; '.join(best['life']['needs']) or 'nothing further stated'))
