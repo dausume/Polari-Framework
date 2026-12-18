@@ -216,8 +216,8 @@ def lumber_product(item, thickness, width):
 
 
 def size_tolerance_rows(product):
-    """tolerancing rows for a product's two cross-section sizes (D-bld-4). A standard minimum is a one-sided limit:
-    lower deviation 0, no upper deviation given. A printed actual size carries no tolerance: both are left empty."""
+    """tolerancing rows for a product's two cross-section sizes (D-bld-4). A standard minimum is a one-sided limit,
+    said so with limit='min' (tolerancing gdt-8; Dustin 2026-12-18 "go ahead"): lower deviation 0, no greatest size. A printed actual size carries no tolerance: both are left empty."""
     out = []
     for dim, mm in (('thickness', product['actual_thickness_mm']), ('width', product['actual_width_mm'])):
         if not product['actual_size_stated']:
@@ -226,7 +226,8 @@ def size_tolerance_rows(product):
         out.append(dict(
             name='%s:%s' % (product['name'], dim), display_name='%s, %s' % (product['display_name'], dim),
             feature_ref=product['name'], kind='other', nominal_mm=mm, tolerance_class='',
-            lower_dev_um='0' if least else '', upper_dev_um='', source_ref=product['source_ref'], is_prior=True,
+            lower_dev_um='0' if least else '', upper_dev_um='', limit='min' if least else '',
+            _converge=('limit',), source_ref=product['source_ref'], is_prior=True,
             provenance_id=PROV,
             notes=('Least size by the standard, dry: nothing below it is allowed, and no greatest size is set. ' + SHRINK_NOTE)
             if least else 'Actual size as the seller prints it. No tolerance is stated, so a fit against it is unknown.'))

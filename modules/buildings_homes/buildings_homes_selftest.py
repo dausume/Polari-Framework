@@ -28,7 +28,7 @@ def main():
                TolSizeTolerance=TolSizeTolerance, StructureMemberCase=StructureMemberCase)
     check('1. every seeded row fits its class, has a unique name, and the pairs name the right classes', all(
         c is cls[n] and len({r['name'] for r in rows}) == len(rows)
-        and all(set(r) <= set(inspect.signature(c.__init__).parameters) for r in rows)
+        and all(set(r) - {'_converge'} <= set(inspect.signature(c.__init__).parameters) for r in rows)
         for n, c, rows in S.BUILDINGS_HOMES_SEED_PAIRS) and len(S.BUILDINGS_HOMES_SEED_PAIRS) == 11)
     b = {r['name']: r for r in S.SEED_HOME_BUILDINGS}
     check('1. two homes, each a listed kind with a quoted status and a page revision',
@@ -145,6 +145,16 @@ def main():
           and (T['lumber:softwood:2x6:width']['lower_dev_um'], T['lumber:softwood:2x6:width']['upper_dev_um']) == ('0', '')
           and (T[ro['name'] + ':thickness']['lower_dev_um'], T[ro['name'] + ':thickness']['upper_dev_um']) == ('', '')
           and all(t['feature_ref'] in P for t in T.values()))
+    from tolerancing.custom import gdt_rules
+    def lim(n):
+        t = T[n]
+        return gdt_rules.size_limits(t['nominal_mm'], t['tolerance_class'], t['upper_dev_um'], t['lower_dev_um'], t['kind'], t['limit'])
+    a, b = lim('lumber:softwood:2x6:width'), lim(ro['name'] + ':thickness')
+    check('10. GD&T: the 8 standard-minimum rows say limit min, and tolerancing answers a least size of 139.7 mm with no '
+          'greatest size for the 2x6 width; the printed actual sizes say nothing and stay unknown',
+          sum(t['limit'] == 'min' for t in T.values()) == 8 and sum(t['limit'] == '' for t in T.values()) == 4
+          and a['ok'] and a['min_mm'] == 139.7 and a['max_mm'] is None and a['one_sided'] == 'min'
+          and not b['ok'] and b['verdict'] == 'unknown', (a, b))
     linked = {l['row']: l for l in L if l.get('product_ref')}
     check('10. 12 order lines name a softwood cross-section; each item text starts with its product\'s nominal name; '
           'the SmartSide and "primed" lines are not linked',
