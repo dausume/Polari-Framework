@@ -80,6 +80,34 @@ def read_costs(costs):
     return good, bad
 
 
+def what_is_missing(req):
+    """what a joint has not stated, and what each gap stops -> [{what, stops}]; nothing is filled in for it"""
+    geo, duty = J._load(req, 'geometry_json', {}), J._load(req, 'duty_json', {})
+    life, fit = J._load(req, 'required_life_json', {}), J._load(req, 'fit_up_json', {})
+    gaps = [
+        (not J._g(req, 'joint_form'), 'joint form', 'which limits and weld details apply'),
+        (J._num(geo.get('t_a_mm')) is None or J._num(geo.get('t_b_mm')) is None, 'thickness of both parts',
+         'every limit that scales with thickness'),
+        (not (J._g(req, 'material_group_a') and J._g(req, 'material_group_b')), 'material of both parts',
+         'whether a process and its life table cover this joint at all'),
+        (not any(fit.get(k) for k in J._FIT_UP), 'fit-up (gap, step or angle at the joint, worst case)',
+         'ruling a process in or out'),
+        (not J._load(req, 'weld_details_json', []), 'which weld detail it is (how the weld is made and finished)',
+         'any fatigue life'),
+        (not (duty.get('blocks') or duty.get('throat_blocks')), 'duty (stresses at the weld and how often)',
+         'any fatigue life'),
+        (bool(duty.get('blocks') or duty.get('throat_blocks')) and not duty.get('source'), 'the source of the duty',
+         'using the duty at all'),
+        (not (life.get('repeats') or life.get('cycles')), 'required life of this machine',
+         'saying whether a life is enough, so any recommendation'),
+        (not J._load(req, 'governing_source_refs_json', []), 'which standards govern this joint',
+         'nothing: every source is then applied, the strictest included'),
+        (not J._g(req, 'consequence'), 'what a failure of this joint would cost (category A, B or C)',
+         'choosing how much inspection it needs'),
+    ]
+    return [dict(what=w, stops=s) for miss, w, s in gaps if miss]
+
+
 def _fitness(run, sources):
     """every check of a run except fatigue life -> (verdict, the failing results)
 
@@ -199,7 +227,7 @@ def join_rank(manager=None, requirement='', costs='', **_):
         why_none='' if recommended else 'nothing here is known to last the required life' if ranked
         else 'every process is ruled out or could not be run',
         judged_by=governing or 'every source with a criterion for the process (the joint names no governing standard)',
-        suggestions=suggestions, cost_notes=cost_notes,
+        suggestions=suggestions, cost_notes=cost_notes, missing=what_is_missing(req),
         note='Rank 1 is recommended only when its life is known to meet the requirement. Life is fatigue life by the '
              'cited table; fit-up and material checks must not fail. Corrosion and the strength of the parts are not '
              'judged. Unknown means no source here says; it is never counted as good.')
