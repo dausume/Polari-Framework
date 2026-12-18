@@ -866,6 +866,18 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('engineered_items.engineered_items_seed', ('ENGINEERED_ITEMS_SEED_PAIRS',)),
     )),
+    # buildings + buildings_homes (arc bld, Dustin 2026-12-18: "building architecture should likely be it's own module
+    # we put eco-homes into"; "homes and greenhouses can be different submodules"): a building, its systems, its buy
+    # list and non-material costs; one sub-module per kind of building.
+    ('buildings', (
+        ('buildings.buildings_basis', ('Building', 'BuildingSystem', 'BuildingOrder', 'BuildingOrderLine',
+                                       'BuildingCostLine', 'BUILDINGS_CLASSES')),
+        ('buildings.buildings_seed', ('BUILDINGS_SEED_PAIRS',)),
+    )),
+    ('buildings_homes', (
+        ('buildings_homes.buildings_homes_basis', ('HomeModel', 'BUILDINGS_HOMES_CLASSES')),
+        ('buildings_homes.buildings_homes_seed', ('BUILDINGS_HOMES_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (

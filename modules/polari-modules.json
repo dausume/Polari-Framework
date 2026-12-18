@@ -907,6 +907,28 @@
    "wave": 4,
    "description": "OPTIONAL open machine designs (ose-1): Open Source Ecology GVCS machines (induction furnace, CEB press, D3D printers and circuit mill, the research-stage forge and mills, and the Aluminum Extractor flagged as failing byproduct closure, D-ose-3) plus Precious Plastic and Farm Hack tools, each passing the source licence rule, as ManufacturingCapability + ManufacturingLimit rows of mech's classes referenced by name. Every limit is cited to the page read 2026-12-11; machines with no stated numbers have no limits (named gaps). Owns no classes. Removing it breaks nothing in mech. Admitted from its polari-app.json (sap-3).",
    "tier": "optional"
+  },
+  "buildings": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/buildings",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Building architecture (arc bld; Dustin 2026-12-18: \"building architecture should likely be it's own module we put eco-homes into\"): a building, its systems (foundation, framing, envelope, plumbing, electrical, solar ...), and what was bought to build it - a buy list kept apart from design quantities, with land, labour and other non-material costs beside it. Each kind of building has a sub-module (buildings_homes; greenhouses next).",
+   "tier": "optional"
+  },
+  "buildings_homes": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/buildings_homes",
+   "repo": "",
+   "requires": [
+    "buildings"
+   ],
+   "wave": 4,
+   "description": "Homes, the sub-module of buildings for houses (arc bld; Dustin 2026-12-18: \"homes and greenhouses can be different submodules\"): what a home is beyond any building (floor area, solar, materials cost), and OSE's Seed Eco-Home 4 and 5 with the buy list the Seed Eco-Home 4 BOM page links, row by row as printed.",
+   "tier": "optional"
   }
  }
 }

@@ -3669,6 +3669,8 @@ class polariServer(treeObject):
           + (list(OPENMACHINES_SEED_PAIRS or []) if _module_enabled('openmachines') else []) \
           + (list(SHELVING_SEED_PAIRS or []) if _module_enabled('shelving') else []) \
           + (list(ENGINEERED_ITEMS_SEED_PAIRS or []) if _module_enabled('engineered_items') else []) \
+          + (list(BUILDINGS_SEED_PAIRS or []) if _module_enabled('buildings') else []) \
+          + (list(BUILDINGS_HOMES_SEED_PAIRS or []) if _module_enabled('buildings_homes') else []) \
           + (list(AQUAPONICS_SEED_PAIRS or []) if _module_enabled('aquaponics') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),

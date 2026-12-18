@@ -47,6 +47,9 @@ FEATURE_MODULES = frozenset({
     'shelving',
     # engineered_items (arc eit, 2026-12-08): one item, discipline facets as a tree over other modules' rows
     'engineered_items',
+    # buildings + buildings_homes (arc bld, 2026-12-18): building architecture; one sub-module per kind of building
+    'buildings',
+    'buildings_homes',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',
@@ -144,6 +147,7 @@ FEATURE_REQUIRES = {
     'printing_suite': ('suiteapps', 'hardwareapps', 'islemesh', 'kirimoto'),
     'kirimoto': ('islemesh',),
     'printcam': ('hardwareapps', 'voron', 'islemesh'),
+    'buildings_homes': ('buildings',),
 }
 
 # Modules that MOVE into modules/ (mp-4) but stay required for boot
