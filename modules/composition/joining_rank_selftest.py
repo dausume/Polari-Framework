@@ -71,7 +71,8 @@ def main():
               and c['flaw_detection']['facts'][0]['quote'] and c['life']['verdict'] == 'meets' for c in o['ranked']))
     check('2. the suggestion names the better detail, its gain and what it demands',
           len(o['suggestions']) == 1 and 'is1024:a (class A) instead of is1024:e1 (class E)' in o['suggestions'][0]
-          and 'ground or machined flush' in o['suggestions'][0], o['suggestions'])
+          and 'ground or machined flush' in o['suggestions'][0]
+          and 'past the table\'s last column' in o['suggestions'][0], o['suggestions'])
 
     # cost: the worst-life option made by far the cheapest, the best the dearest
     costs = json.dumps({'tig-weld': {'value': 1, 'unit': 'EUR', 'source': 'test'},
