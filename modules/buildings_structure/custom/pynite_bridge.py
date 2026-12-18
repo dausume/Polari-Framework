@@ -168,7 +168,7 @@ def engine_proofs(manager=None):
     if not eng['available']:
         return dict(ok=False, verdict='refused', error=eng['why'], engine=eng)
     p = proofs_of(_rows(manager, 'StructureProof'))
-    return dict(ok=p['ok'], verdict='passes' if p['ok'] else 'fails', engine=eng, **p)
+    return dict(p, verdict='passes' if p['ok'] else 'fails', engine=eng)
 
 
 def _section(manager, product, orientation):
