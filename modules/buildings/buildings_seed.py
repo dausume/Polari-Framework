@@ -4,9 +4,10 @@
 bld-1 seeds: the building systems only. Buildings and their buy lists are seeded by the sub-module of their kind.
 bld-2 adds the two sources and the lumber size table of PS 20-25; products and materials are seeded by the sub-module
 that uses them.
+bld-5 adds the first building code (IRC 2012): least live loads, deflection limits, 2 x 12 floor joist spans.
 """
-from buildings.custom import materials as M
-from buildings.buildings_basis import BuildingSource, BuildingStandardSize, BuildingSystem
+from buildings.custom import codes as C, materials as M
+from buildings.buildings_basis import BuildingCodeValue, BuildingSource, BuildingStandardSize, BuildingSystem
 from buildings.objects.building._shared import PROV
 
 _S = (
@@ -29,9 +30,11 @@ _S = (
 SEED_BUILDING_SYSTEMS = [dict(name='bsys-' + k, display_name=t, summary=s, order_index=i + 1, is_prior=True,
                               provenance_id=PROV) for i, (k, t, s) in enumerate(_S)]
 
-SEED_BUILDING_SOURCES = M.source_rows()
+SEED_BUILDING_SOURCES = M.source_rows() + C.source_rows()
+SEED_CODE_VALUES = C.code_value_rows()
 SEED_STANDARD_SIZES = M.standard_size_rows()
 
 BUILDINGS_SEED_PAIRS = [('BuildingSystem', BuildingSystem, SEED_BUILDING_SYSTEMS),
                         ('BuildingSource', BuildingSource, SEED_BUILDING_SOURCES),
-                        ('BuildingStandardSize', BuildingStandardSize, SEED_STANDARD_SIZES)]
+                        ('BuildingStandardSize', BuildingStandardSize, SEED_STANDARD_SIZES),
+                        ('BuildingCodeValue', BuildingCodeValue, SEED_CODE_VALUES)]

@@ -109,7 +109,11 @@ def main():
                       '8. [engine] with no proofs held, nothing is shown',
                       '9. [engine] the constants that do not enter change nothing',
                       '10. [engine] joist cases run at both ends of the range in both moisture states and match the closed form',
-                      '10. [engine] the verdict is unknown and names the three things missing',
+                      '10. [engine] the verdict is unknown and names what is missing',
+                      '12. [engine] against IRC 2012: deflection at 2 loads x 4 spacings x 2 limits, closed form matched',
+                      '12. [engine] the span table is judged beside it; a bought length cannot fail',
+                      '12. [engine] a span the design states itself can fail',
+                      '12. [engine] with no code rows held nothing is judged',
                       '11. [engine] a value held for one moisture state is not borrowed for another'):
             _not_run.append(label)
             print('NOT RUN ' + label)
@@ -178,12 +182,40 @@ def engine_checks(mc, e12, eg):
     check('10. [engine] each joist case runs at both ends of the softwood range, dry on the dry least size and green on '
           'the green least size, and deflection, bending stress and shear stress match the closed forms', ok, detail)
     r = P.member_case(m, mc[0]['name'])
-    check('10. [engine] the verdict is unknown and names the three things missing: a design span, a design load, design '
-          'values and code limits; the clear-wood values are carried for scale and marked as not design values',
-          r['ok'] and r['verdict'] == 'unknown' and len(r['missing']) == 3 and 'bought-length' in r['missing'][0]
+    check('10. [engine] the verdict is unknown and names what is missing: a design span, a design load, design values, '
+          'the room use and finish, the joist spacing; the clear-wood values are carried for scale and marked as not design values',
+          r['ok'] and r['verdict'] == 'unknown' and len(r['missing']) == 5 and 'bought-length' in r['missing'][0]
+          and 'room use' in r['missing'][3] and 'spacing' in r['missing'][4]
           and 'unit' in r['missing'][1] and 'grade' in r['missing'][2] and r['proofs_passed'] == 4
           and all('Not design values' in x['clear_wood_reference']['note'] for x in r['runs'])
           and r['runs'][0]['clear_wood_reference']['modulus_of_rupture_MPa'] == [45.0, 112.0], r)
+    code = r['code']
+    ck = {(x['live_load_kPa'], x['spacing_mm'], x['limit']): x for x in code['deflection_checks']}
+    L = mc[0]['span_mm']
+    worst = 5 * (1.916e-3 * 304.8) * L ** 4 / (384 * 4400.0 * (39.7 * 292.1 ** 3 / 12))
+    a, b = ck[(1.916, 304.8, 'L/360')], ck[(1.916, 609.6, 'L/360')]
+    check('12. [engine] against IRC 2012 the first joist is judged at 2 loads x 4 spacings x 2 limits. At 40 psf and '
+          '304.8 mm spacing its worst deflection (softest green softwood) matches the closed form and meets L/360 even '
+          'at its full bought length; at 609.6 mm the softwood range straddles the limit, so that one is unknown',
+          len(ck) == 16 and abs(a['deflection_range_mm'][1] / worst - 1) < 1e-9 and a['verdict'] == 'meets'
+          and abs(a['allowed_deflection_mm'] - L / 360) < 1e-9 and 0 < a['margin_worst'] < 1 and b['verdict'] == 'unknown'
+          and b['margin_worst'] < 0 < b['margin_best'], (a, b))
+    check('12. [engine] the span table is judged beside it (74 of 128 cells allow 4876.8 mm) and no check fails, because '
+          'a bought length is only an upper bound on the span',
+          code['span_table']['cells_allowing'] == 74 and code['span_table']['verdict'] == 'unknown'
+          and code['span_table']['span_is_upper_bound'] and not any(x['verdict'] == 'fails' for x in code['deflection_checks'])
+          and code['source'] == 'bsrc-icc-irc-2012')
+    t = tables()
+    t['StructureMemberCase'] = {k: dict(v, span_basis='stated-in-design', span_mm=7200.0) for k, v in t['StructureMemberCase'].items()}
+    r2 = P.member_case(mgr(t), mc[0]['name'])['code']
+    check('12. [engine] a span the design states itself can fail: 7200 mm is longer than every cell of the table, and '
+          'at 40 psf and 609.6 mm spacing even the stiffest softwood breaks L/360',
+          r2['span_table']['verdict'] == 'fails' and any(
+              x['verdict'] == 'fails' and x['margin_best'] < 0 for x in r2['deflection_checks']
+              if (x['live_load_kPa'], x['spacing_mm'], x['limit']) == (1.916, 609.6, 'L/360')), r2['span_table'])
+    r3 = P.member_case(mgr(tables('BuildingCodeValue')), mc[0]['name'])
+    check('12. [engine] with no code rows held nothing is judged, and the answer says the code limits are missing',
+          r3['ok'] and r3['code'] is None and any('no BuildingCodeValue' in x for x in r3['missing']))
     t = tables()
     t['MaterialSection'] = {k: v for k, v in t['MaterialSection'].items() if '@green' not in k}
     r = P.member_case(mgr(t), mc[0]['name'])

@@ -35,6 +35,7 @@
  "files": {
   "objects": [
    "objects/building/Building",
+   "objects/building/BuildingCodeValue",
    "objects/building/BuildingCostLine",
    "objects/building/BuildingOrder",
    "objects/building/BuildingOrderLine",
@@ -54,11 +55,13 @@
    "buildings_selftest"
   ],
   "custom": [
+   "custom/codes",
    "custom/materials"
   ]
  },
  "classes": [
   "Building",
+  "BuildingCodeValue",
   "BuildingCostLine",
   "BuildingOrder",
   "BuildingOrderLine",

@@ -16,6 +16,9 @@ Honesty rules:
 - a material given as a range is run at both ends; the species at each end is named from the range's own note.
 - the Wood Handbook's values are for small clear specimens. They are shown beside the computed stresses for scale and
   are never turned into a pass: a verdict needs a design value for a grade, a stated span and a stated load.
+- against a building code (bld-5) a case is judged cell by cell and load by load. The design states no joist spacing,
+  so the engine is run at each spacing the code's span table lists, and the answer says that this is the basis. A
+  bought length is an upper bound on the span: it can show a limit is met, never that it is broken.
 - Pynite's member constructor needs G, Poisson's ratio, density, the other second moment and a torsion constant. In a
   beam loaded in one plane with twist held they do not enter the answer; they are set to 1 (selftest: changing them
   changes nothing).
@@ -200,6 +203,55 @@ def _material(manager, ref, state, key):
     return lo / 1e6, hi / 1e6, v
 
 
+_FLOOR_USES = ('room-not-sleeping', 'room-sleeping')
+_FLOOR_LIMITS = ('floor-ceiling-plaster', 'other-member')
+
+
+def _code(manager, c, product, span, w, runs):
+    """The case against the building-code rows held: the span table for its size, and its deflection under the code's
+    live loads at each spacing the table lists. None when no code rows are held."""
+    from buildings.custom import codes as C
+    rows = _rows(manager, 'BuildingCodeValue')
+    if not rows:
+        return None
+    size = _g(product, 'nominal_label')
+    upper = _g(c, 'span_basis') != 'stated-in-design'
+    table = C.judge_span(rows, size, span, is_upper_bound=upper)
+    loads_, limits, spacings = C.live_loads(rows), C.deflection_limits(rows), C.spacings_mm(rows, size)
+    checks, missing = [], []
+    if not spacings:
+        missing.append('a joist spacing (none is stated, and no span table is held for size %r to take spacings from)' % size)
+    for use in _FLOOR_USES:
+        for s_mm in spacings if use in loads_ else []:
+            w_code = loads_[use]['kPa'] * 1e-3 * s_mm
+            defl = [r['midspan_deflection_mm'] * w_code / w for r in runs]
+            worst, best = max(defl), min(defl)
+            for lim in _FLOOR_LIMITS:
+                if lim not in limits:
+                    continue
+                allowed = span / limits[lim]['ratio']
+                if worst <= allowed:
+                    v = 'meets'
+                elif best > allowed and not upper:
+                    v = 'fails'
+                else:
+                    v = 'unknown'
+                checks.append(dict(
+                    use=loads_[use]['use'], live_load_kPa=loads_[use]['kPa'], spacing_mm=s_mm, load_N_per_mm=w_code,
+                    limit=limits[lim]['as_printed'], limit_member=limits[lim]['member'], allowed_deflection_mm=allowed,
+                    deflection_range_mm=[best, worst], span_over_deflection_range=[span / worst, span / best],
+                    margin_worst=(allowed - worst) / allowed, margin_best=(allowed - best) / allowed, verdict=v))
+    missing.append('the room use and floor finish (both loads and both limits are shown)')
+    if spacings:
+        missing.append('the joist spacing (shown at each spacing the span table lists: %s mm)' % ', '.join(
+            '%g' % s for s in spacings))
+    return dict(source=table.get('source') or (_g(rows[0], 'source_ref')), span_table=table, deflection_checks=checks,
+                deflection_basis='live load only, as the code\'s deflection section states; simple span; the softwood '
+                                 'range of stiffness in each moisture state',
+                spacing_basis='the spacings the span table lists; the design states none', missing=missing,
+                note='A row says what this edition prints, not which edition is in force at the site.')
+
+
 @read_only
 def member_case(manager=None, case=''):
     refusal, gate = _gate(manager)
@@ -248,14 +300,19 @@ def member_case(manager=None, case=''):
                 r['modulus_source'] = dict(source=mod[2].get('source'), basis=mod[2].get('basis'))
     if not runs:
         return dict(ok=False, case=case, verdict='unknown', error='; '.join(skipped) or 'nothing to run', **gate)
+    code = _code(manager, c, product, span, w, runs)
     missing = []
     if _g(c, 'span_basis') != 'stated-in-design':
         missing.append('a design span (this one is %s)' % (_g(c, 'span_basis') or 'of no stated basis'))
     if _g(c, 'load_basis') != 'stated-in-design':
         missing.append('a design load (this one is %s)' % (_g(c, 'load_basis') or 'of no stated basis'))
-    missing.append('design values for a species and grade, and the limits of a governing building code')
+    missing.append('design values for a species and grade (bending and shear strength are not judged)')
+    if code is None:
+        missing.append('the limits of a building code (no BuildingCodeValue rows are held)')
+    else:
+        missing.extend(code['missing'])
     d = [r['midspan_deflection_mm'] for r in runs]
     return dict(ok=True, case=case, verdict='unknown', missing=missing, product=_g(product, 'name'),
                 material=_g(c, 'material_ref'), span_mm=span, load_N_per_mm=w, support='simple span, uniform load',
-                runs=runs, skipped=skipped, deflection_range_mm=[min(d), max(d)],
+                runs=runs, skipped=skipped, deflection_range_mm=[min(d), max(d)], code=code,
                 linear='Every result scales in proportion to the load.', **gate)
