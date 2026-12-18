@@ -8,3 +8,6 @@ ORDER_UNITS = ('as printed', 'ton')
 SOURCE_KINDS = ('handbook', 'product-standard', 'building-code', 'design-aid')
 PRODUCT_KINDS = ('dimension-lumber', 'board', 'moulding')
 SIZE_BASES = ('standard-minimum', 'printed-actual', 'not-stated')
+#: bld-5: what a building code prints
+CODE_SUBJECTS = ('live-load', 'deflection-limit', 'max-span')
+CODE_UNITS = ('kPa', 'span/deflection', 'mm')

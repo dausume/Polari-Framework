@@ -14,8 +14,8 @@ def check(label, ok, detail=''):
 
 
 def main():
-    check('1. eight row classes, each constructs by name and carries provenance fields',
-          len(B.BUILDINGS_CLASSES) == 8 and all(c(name='x').name == 'x' and {'is_prior', 'provenance_id', 'notes'} <= set(
+    check('1. nine row classes, each constructs by name and carries provenance fields',
+          len(B.BUILDINGS_CLASSES) == 9 and all(c(name='x').name == 'x' and {'is_prior', 'provenance_id', 'notes'} <= set(
               inspect.signature(c.__init__).parameters) for c in B.BUILDINGS_CLASSES))
     sy = S.SEED_BUILDING_SYSTEMS
     check('1. 15 systems, unique names and order, every field a BuildingSystem field',
@@ -23,13 +23,13 @@ def main():
           and all(s['name'].startswith('bsys-') and s['display_name'] and s['summary']
                   and set(s) <= set(inspect.signature(B.BuildingSystem.__init__).parameters) for s in sy))
     check('1. the core seeds no building: each kind\'s sub-module does',
-          [p[0] for p in S.BUILDINGS_SEED_PAIRS] == ['BuildingSystem', 'BuildingSource', 'BuildingStandardSize'] and W.BUILDING_KINDS == ('home', 'greenhouse'))
+          [p[0] for p in S.BUILDINGS_SEED_PAIRS] == ['BuildingSystem', 'BuildingSource', 'BuildingStandardSize', 'BuildingCodeValue'] and W.BUILDING_KINDS == ('home', 'greenhouse'))
     check('1. a cost line with nothing printed is not a zero: amount_stated defaults to False',
           B.BuildingCostLine(name='x').amount_stated is False)
-    from buildings.custom import materials as M
+    from buildings.custom import codes as C, materials as M
     src = {r['name']: r for r in S.SEED_BUILDING_SOURCES}
-    check('2. two sources, each a listed kind with its file\'s SHA-1, what was read and what was not',
-          set(src) == {M.WOOD_SOURCE, M.PS20_SOURCE} and all(
+    check('2. three sources, each a listed kind with its file\'s SHA-1, what was read and what was not',
+          set(src) == {M.WOOD_SOURCE, M.PS20_SOURCE, C.IRC_SOURCE} and all(
               r['source_kind'] in W.SOURCE_KINDS and len(r['file_sha1']) == 40 and r['what_read'] and r['not_read']
               and r['url'].startswith('https://') for r in src.values()))
     z = {r['name']: r for r in S.SEED_STANDARD_SIZES}
@@ -67,6 +67,46 @@ def main():
           (p['actual_thickness_mm'], p['actual_width_mm']) == (38.1, 88.9) and p['material_stated'] is False
           and [(t['nominal_mm'], t['lower_dev_um'], t['upper_dev_um']) for t in M.size_tolerance_rows(p)]
           == [(38.1, '0', ''), (88.9, '0', '')])
+    cv = S.SEED_CODE_VALUES
+    by = {k: [r for r in cv if r['subject'] == k] for k in W.CODE_SUBJECTS}
+    check('5. 145 code values with unique names, every field a BuildingCodeValue field, each with its source, clause, '
+          'page, printed cell and quote: 9 live loads, 8 deflection limits, 128 spans',
+          len(cv) == 145 == len({r['name'] for r in cv}) and [len(by[k]) for k in W.CODE_SUBJECTS] == [9, 8, 128]
+          and all(set(r) <= set(inspect.signature(B.BuildingCodeValue.__init__).parameters) and r['source_ref'] == C.IRC_SOURCE
+                  and r['clause'] and r['page'] and r['as_printed'] and r['as_printed'] in r['quote']
+                  and r['unit'] in W.CODE_UNITS and r['value'] > 0 for r in cv))
+    ll = C.live_loads(cv)
+    check('5. loads are the printed pounds per square foot times the code\'s own factor 0.0479, which each row quotes: '
+          'rooms 40 -> 1.916 kPa, sleeping rooms 30 -> 1.437 kPa',
+          ll['room-not-sleeping']['kPa'] == 1.916 and ll['room-sleeping']['kPa'] == 1.437 and all(
+              abs(r['value'] - int(r['as_printed']) * 0.0479) < 1e-9 and '0.0479 kPa' in r['conversion_quote'] for r in by['live-load']))
+    dl = C.deflection_limits(cv)
+    check('5. deflection limits: L/360 for floors with plaster or stucco, L/240 for all other members',
+          (dl['floor-ceiling-plaster']['ratio'], dl['other-member']['ratio']) == (360.0, 240.0)
+          and all(r['as_printed'].endswith('/%d' % r['value']) for r in by['deflection-limit']))
+    cells = C.span_table(cv, '2 x 12')
+    key = lambda c: (c['spacing_in'], c['species_group'], c['grade'], c['dead_load_psf'])
+    cell = {key(c): c for c in cells}
+    check('5. spans are feet and inches turned exactly: 23-3 -> 7086.6 mm, 10-1 -> 3073.4 mm; 4 spacings x 4 groups x 4 '
+          'grades x 2 dead loads',
+          len(cell) == 128 and C.ft_in_to_mm('23-3') == 7086.6 and cell[('12', 'Douglas fir-larch', 'SS', 10)]['span_mm'] == 7086.6
+          and cell[('24', 'Hem-fir', '#3', 20)]['span_mm'] == 3073.4 and C.spacings_mm(cv, '2x12') == [304.8, 406.4, 487.68, 609.6])
+    sp, gr = ['12', '16', '19.2', '24'], ['SS', '#1', '#2', '#3']
+    groups = sorted({c['species_group'] for c in cells})
+    odd = [k for k in cell if (sp.index(k[0]) and cell[(sp[sp.index(k[0]) - 1],) + k[1:]]['span_mm'] < cell[k]['span_mm'])
+           or (gr.index(k[2]) and cell[(k[0], k[1], gr[gr.index(k[2]) - 1], k[3])]['span_mm'] < cell[k]['span_mm'])
+           or (k[3] == 20 and cell[k[:3] + (10,)]['span_mm'] < cell[k]['span_mm'])]
+    check('5. the table as read is consistent with itself: no span grows with wider spacing, a lower grade or a heavier '
+          'dead load', len(groups) == 4 and not odd, odd)
+    j16, j20, j10 = (C.judge_span(cv, '2x12', x) for x in (4876.8, 6096.0, 3048.0))
+    check('5. a 2x12 span against the table: 3048 mm meets every cell; 4876.8 mm is allowed in 74 of 128 and 6096 mm in '
+          '23 of 128, so both are unknown until species group, grade, spacing and dead load are stated',
+          j10['verdict'] == 'meets' and (j16['verdict'], j16['cells_allowing']) == ('unknown', 74)
+          and (j20['verdict'], j20['cells_allowing']) == ('unknown', 23) and j20['allowing'][0]['span_mm'] == 7086.6, (j16, j20))
+    check('5. a length that is only an upper bound cannot fail the table; the design\'s own span can; a size with no '
+          'table is unknown',
+          C.judge_span(cv, '2x12', 8000.0, True)['verdict'] == 'unknown' and C.judge_span(cv, '2x12', 8000.0, False)['verdict'] == 'fails'
+          and C.judge_span(cv, '2x4', 1000.0)['verdict'] == 'unknown')
     print('\n%d/%d checks passed' % (sum(_res), len(_res)))
     return 0 if all(_res) else 1
 

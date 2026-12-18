@@ -1,0 +1,1195 @@
+{
+ "provenance": {
+  "title": "2012 International Residential Code for One- and Two-Family Dwellings",
+  "publisher": "International Code Council",
+  "edition": "2012",
+  "url": "https://archive.org/download/gov.law.icc.irc.2012/icc.irc.2012.pdf",
+  "pdf_sha1": "475dd1495e61070f4d3d4d9c538500a6078f70cc",
+  "pdf_pages": 940,
+  "read_how": "The file is a scan with no text layer. Pages were rendered to images and read by eye: printed pages 47, 48, 117 and 118 (PDF pages 77, 78, 147, 148).",
+  "cover_notice": "ICC IRC (2012), the International Residential Code, as mandated by and incorporated by the States and Municipalities, including the City of San Antonio (Texas) in Ordinance 2011-12-01-0984 and by the State of Maryland in the Code of Maryland Administrative Regulations (COMAR), Section 05.02.01.02.",
+  "edition_note": "2012 is the edition that could be read. The current edition at codes.iccsafe.org refused automated reading (HTTP 403) on 2026-12-18. Nothing here says which edition, if any, is in force at a given site."
+ },
+ "si": {
+  "psf_to_kPa": 0.0479,
+  "quote_r301_5": "For SI: 1 pound per square foot = 0.0479 kPa, 1 square inch = 645 mm2, 1 pound = 4.45 N.",
+  "quote_r502": "For SI: 1 inch = 25.4 mm, 1 foot = 304.8 mm, 1 pound per square foot = 0.0479 kPa."
+ },
+ "sections": {
+  "R301.4": "R301.4 Dead load. The actual weights of materials and construction shall be used for determining dead load with consideration for the dead load of fixed service equipment.",
+  "R301.5": "R301.5 Live load. The minimum uniformly distributed live load shall be as provided in Table R301.5.",
+  "R301.7": "R301.7 Deflection. The allowable deflection of any structural member under the live load listed in Sections R301.5 and R301.6 or wind loads determined by Section R301.2.1 shall not exceed the values in Table R301.7."
+ },
+ "live_loads": {
+  "table": "Table R301.5",
+  "title": "MINIMUM UNIFORMLY DISTRIBUTED LIVE LOADS (in pounds per square foot)",
+  "page": 47,
+  "rows": [
+   {
+    "key": "attic-no-storage",
+    "use": "Uninhabitable attics without storage",
+    "footnotes": "b",
+    "printed": "10",
+    "psf": 10
+   },
+   {
+    "key": "attic-limited-storage",
+    "use": "Uninhabitable attics with limited storage",
+    "footnotes": "b, g",
+    "printed": "20",
+    "psf": 20
+   },
+   {
+    "key": "attic-habitable",
+    "use": "Habitable attics and attics served with fixed stairs",
+    "footnotes": "",
+    "printed": "30",
+    "psf": 30
+   },
+   {
+    "key": "balcony-deck",
+    "use": "Balconies (exterior) and decks",
+    "footnotes": "e",
+    "printed": "40",
+    "psf": 40
+   },
+   {
+    "key": "fire-escape",
+    "use": "Fire escapes",
+    "footnotes": "",
+    "printed": "40",
+    "psf": 40
+   },
+   {
+    "key": "garage",
+    "use": "Passenger vehicle garages",
+    "footnotes": "a",
+    "printed": "50",
+    "psf": 50
+   },
+   {
+    "key": "room-not-sleeping",
+    "use": "Rooms other than sleeping room",
+    "footnotes": "",
+    "printed": "40",
+    "psf": 40
+   },
+   {
+    "key": "room-sleeping",
+    "use": "Sleeping rooms",
+    "footnotes": "",
+    "printed": "30",
+    "psf": 30
+   },
+   {
+    "key": "stairs",
+    "use": "Stairs",
+    "footnotes": "c",
+    "printed": "40",
+    "psf": 40
+   }
+  ],
+  "not_held": "Guardrails and handrails (200) and guardrail in-fill components (50): these are concentrated loads by footnotes d, f and h, not loads per area, and are not held as rows."
+ },
+ "deflection": {
+  "table": "Table R301.7",
+  "title": "ALLOWABLE DEFLECTION OF STRUCTURAL MEMBERS",
+  "page": 48,
+  "note": "Note: L = span length, H = span height.",
+  "rows": [
+   {
+    "key": "rafter-steep-no-ceiling",
+    "member": "Rafters having slopes greater than 3:12 with no finished ceiling attached to rafters",
+    "printed": "L/180",
+    "ratio": 180
+   },
+   {
+    "key": "interior-wall",
+    "member": "Interior walls and partitions",
+    "printed": "H/180",
+    "ratio": 180
+   },
+   {
+    "key": "floor-ceiling-plaster",
+    "member": "Floors/ceilings with plaster or stucco finish",
+    "printed": "L/360",
+    "ratio": 360
+   },
+   {
+    "key": "other-member",
+    "member": "All other structural members",
+    "printed": "L/240",
+    "ratio": 240
+   },
+   {
+    "key": "exterior-wall-plaster",
+    "member": "Exterior walls—wind loads with plaster or stucco finish",
+    "printed": "H/360",
+    "ratio": 360,
+    "footnotes": "a"
+   },
+   {
+    "key": "exterior-wall-brittle",
+    "member": "Exterior walls with other brittle finishes",
+    "printed": "H/240",
+    "ratio": 240
+   },
+   {
+    "key": "exterior-wall-flexible",
+    "member": "Exterior walls with flexible finishes",
+    "printed": "H/120",
+    "ratio": 120,
+    "footnotes": "d"
+   },
+   {
+    "key": "lintel-masonry-veneer",
+    "member": "Lintels supporting masonry veneer walls",
+    "printed": "L/600",
+    "ratio": 600,
+    "footnotes": "e"
+   }
+  ]
+ },
+ "floor_joist_spans": {
+  "table": "Table R502.3.1(2)",
+  "page": "117-118",
+  "title": "FLOOR JOIST SPANS FOR COMMON LUMBER SPECIES (Residential living areas, live load = 40 psf, L/Δ = 360)",
+  "live_load_psf": 40,
+  "deflection_ratio": 360,
+  "columns_read": "2 x 12 only, for dead load 10 psf and 20 psf. The 2 x 6, 2 x 8 and 2 x 10 columns are not held.",
+  "footnotes": {
+   "a": "End bearing length shall be increased to 2 inches.",
+   "b": "Dead load limits for townhouses in Seismic Design Category C and all structures in Seismic Design Categories D0, D1, and D2 shall be determined in accordance with Section R301.2.2.2.1.",
+   "note": "Note: Check sources for availability of lumber in lengths greater than 20 feet."
+  },
+  "rows": [
+   {
+    "spacing_in": "12",
+    "species_group": "Douglas fir-larch",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "23-3"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Douglas fir-larch",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "23-3"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Douglas fir-larch",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "22-0"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Douglas fir-larch",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "20-1"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Douglas fir-larch",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "20-7"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Douglas fir-larch",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "18-10"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Douglas fir-larch",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "15-7"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Douglas fir-larch",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-3"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Hem-fir",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "21-11"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Hem-fir",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "21-11"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Hem-fir",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "21-6"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Hem-fir",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "19-7"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Hem-fir",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "20-4"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Hem-fir",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "18-6"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Hem-fir",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "15-7"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Hem-fir",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-3"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Southern pine",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "22-10"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Southern pine",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "22-10"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Southern pine",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "22-5"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Southern pine",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "22-5"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Southern pine",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "21-9"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Southern pine",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "19-10"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Southern pine",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "16-8"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Southern pine",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "15-3"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Spruce-pine-fir",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "21-6"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Spruce-pine-fir",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "21-6"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "20-7"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "18-10"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "20-7"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "18-10"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "15-7"
+   },
+   {
+    "spacing_in": "12",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-3"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Douglas fir-larch",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "21-1"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Douglas fir-larch",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "21-0"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Douglas fir-larch",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "19-1"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Douglas fir-larch",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "17-5"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Douglas fir-larch",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-10"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Douglas fir-larch",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "16-3"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Douglas fir-larch",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "13-6"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Douglas fir-larch",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "12-4"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Hem-fir",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "19-11"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Hem-fir",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "19-11"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Hem-fir",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "18-7"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Hem-fir",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "17-0"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Hem-fir",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-7"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Hem-fir",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "16-1"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Hem-fir",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "13-6"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Hem-fir",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "12-4"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Southern pine",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "20-9"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Southern pine",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "20-9"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Southern pine",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "20-4"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Southern pine",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "19-6"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Southern pine",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "18-10"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Southern pine",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "17-2"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Southern pine",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "14-6"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Southern pine",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "13-2"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Spruce-pine-fir",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "19-6"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Spruce-pine-fir",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "19-6"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-10"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "16-3"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-10"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "16-3"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "13-6"
+   },
+   {
+    "spacing_in": "16",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "12-4"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Douglas fir-larch",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "19-10"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Douglas fir-larch",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "19-2"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Douglas fir-larch",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-5"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Douglas fir-larch",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "15-11"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Douglas fir-larch",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "16-3"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Douglas fir-larch",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-10"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Douglas fir-larch",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "12-4"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Douglas fir-larch",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "11-3"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Hem-fir",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "18-9"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Hem-fir",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "18-9"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Hem-fir",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-0"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Hem-fir",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "15-6"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Hem-fir",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "16-1"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Hem-fir",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-8"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Hem-fir",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "12-4"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Hem-fir",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "11-3"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Southern pine",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "19-6"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Southern pine",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "19-6"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Southern pine",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "19-2"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Southern pine",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "17-9"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Southern pine",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-2"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Southern pine",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "15-8"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Southern pine",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "13-2"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Southern pine",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "12-1"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Spruce-pine-fir",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "18-4"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Spruce-pine-fir",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "17-9"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "16-3",
+    "scan_note": "The grade cell prints \"#\" with the digit lost in the scan; it is the second of four Spruce-pine-fir rows, between SS and #2."
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-10",
+    "scan_note": "The grade cell prints \"#\" with the digit lost in the scan; it is the second of four Spruce-pine-fir rows, between SS and #2."
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "16-3"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-10"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "12-4"
+   },
+   {
+    "spacing_in": "19.2",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "11-3"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Douglas fir-larch",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "18-5"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Douglas fir-larch",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "17-1"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Douglas fir-larch",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "15-7"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Douglas fir-larch",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-3"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Douglas fir-larch",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "14-7"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Douglas fir-larch",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "13-4"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Douglas fir-larch",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "11-0"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Douglas fir-larch",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "10-1"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Hem-fir",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-5"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Hem-fir",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "16-10",
+    "footnote": "a"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Hem-fir",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "15-2"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Hem-fir",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "13-10"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Hem-fir",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "14-4"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Hem-fir",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "13-1"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Hem-fir",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "11-0"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Hem-fir",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "10-1"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Southern pine",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "18-1"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Southern pine",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "18-1"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Southern pine",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-5"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Southern pine",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "15-11"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Southern pine",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "15-5"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Southern pine",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "14-0"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Southern pine",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "11-10"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Southern pine",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "10-9"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Spruce-pine-fir",
+    "grade": "SS",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "17-0"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Spruce-pine-fir",
+    "grade": "SS",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "15-11"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#1",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "14-7"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#1",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "13-4"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#2",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "14-7"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#2",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "13-4"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#3",
+    "dead_load_psf": "10",
+    "size": "2x12",
+    "span_ft_in": "11-0"
+   },
+   {
+    "spacing_in": "24",
+    "species_group": "Spruce-pine-fir",
+    "grade": "#3",
+    "dead_load_psf": "20",
+    "size": "2x12",
+    "span_ft_in": "10-1"
+   }
+  ]
+ }
+}
