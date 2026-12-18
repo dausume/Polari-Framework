@@ -135,7 +135,7 @@ def resolve(manager, f, fams=None):
     sz = _by_feature(manager, 'TolSizeTolerance', name)
     if sz is not None:
         r = R.size_limits(_g(sz, 'nominal_mm'), _g(sz, 'tolerance_class'), _g(sz, 'upper_dev_um'),
-                          _g(sz, 'lower_dev_um'), _g(sz, 'kind'))
+                          _g(sz, 'lower_dev_um'), _g(sz, 'kind'), _g(sz, 'limit'))
         verdict, why = ('passes', '') if r['ok'] else (r['verdict'], r['why'])
         if r['ok'] and d is not None and abs(r['nominal_mm'] - d) > 1e-6:
             verdict, why = 'fails', 'the row\'s nominal %g mm is not the feature\'s d %g mm' % (r['nominal_mm'], d)

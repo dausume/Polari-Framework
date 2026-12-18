@@ -8,7 +8,7 @@ checks. Built so assemblies, motors and engines can say *how much* a part may va
 | Class | One row is |
 |---|---|
 | `TolSource` | a free published standard a rule is cited to (URL, sha256, size, the paid standard it is identical with — named only) |
-| `TolSizeTolerance` | a toleranced size: nominal mm + an ISO class (`H7`, `g6`) or stated deviations in µm |
+| `TolSizeTolerance` | a toleranced size: nominal mm + an ISO class (`H7`, `g6`) or stated deviations in µm; `limit` `min` / `max` for a one-sided size (gdt-8) |
 | `TolDatum` | a datum letter on a part and the feature it is taken from |
 | `TolFeatureControl` | a feature control frame: one of the 14 characteristics, its zone, MMC / LMC, its datums |
 | `TolFit` | a hole and a shaft that mate, and the intended fit |
@@ -27,6 +27,12 @@ features (gdt-3) `gdt-feature-limits`, `gdt-feature-fit`; clearance holes and be
 `gdt-constraint-coverage`. A missing tolerance, zone or requirement gives **unknown**,
 never a pass.
 
+- One-sided sizes (gdt-8): a `TolSizeTolerance` with `limit='min'` and only `lower_dev_um` sets a least size and no
+  greatest size (lumber's standard minimum dressed sizes); `limit='max'` the other way round. The open side is `None`
+  everywhere downstream: a fit gives the clearance end it can and names the open one (its kind only when the known end
+  decides it), a stack's worst case is open on the side the link feeds, a requirement that meets an open end is
+  **unknown**, and RSS refuses a one-sided link. One deviation with no `limit` stays unknown: a blank is never read as
+  "no limit". A class with a `limit` is refused (a class sets both).
 - A `TolFit` whose refs name two `TolThreadTolerance` rows is checked on the pitch diameter (the flank clearance).
 - A `TolStack` link may name a `capability_ref` instead of a +/-: the tolerance then comes from a measured / cited
   `TolProcessCapability`, else mech's `ManufacturingLimit` `dimensional_tol_mm`; a knob or undetermined basis makes the

@@ -44,7 +44,7 @@ def _size(manager, ref):
     if row is None:
         return dict(ok=False, verdict='unknown', why='no TolSizeTolerance %r' % ref)
     return R.size_limits(_g(row, 'nominal_mm'), _g(row, 'tolerance_class'), _g(row, 'upper_dev_um'),
-                         _g(row, 'lower_dev_um'), _g(row, 'kind'))
+                         _g(row, 'lower_dev_um'), _g(row, 'kind'), _g(row, 'limit'))
 
 
 @read_only
@@ -77,12 +77,21 @@ def tol_fit_check(manager=None, fit='', hole_class='', shaft_class='', nominal_m
     why = []
     if intent and f['kind'] != intent:
         why.append('intended %s, the limits give %s' % (intent, f['kind']))
-    if need[0] is not None and f['min_clearance_mm'] < need[0]:
-        why.append('smallest clearance %.4f mm below the required %.4f mm' % (f['min_clearance_mm'], need[0]))
-    if need[1] is not None and f['max_clearance_mm'] > need[1]:
-        why.append('largest clearance %.4f mm above the allowed %.4f mm' % (f['max_clearance_mm'], need[1]))
-    verdict = 'fails' if why else ('passes' if intent or any(x is not None for x in need) else 'unknown')
-    if verdict == 'unknown':
+    cmin, cmax, open_ = f['min_clearance_mm'], f['max_clearance_mm'], []
+    if need[0] is not None:
+        if cmin is None:
+            open_.append('the required smallest clearance %.4f mm meets an open end (%s)' % (need[0], f.get('open')))
+        elif cmin < need[0]:
+            why.append('smallest clearance %.4f mm below the required %.4f mm' % (cmin, need[0]))
+    if need[1] is not None:
+        if cmax is None:
+            open_.append('the allowed largest clearance %.4f mm meets an open end (%s)' % (need[1], f.get('open')))
+        elif cmax > need[1]:
+            why.append('largest clearance %.4f mm above the allowed %.4f mm' % (cmax, need[1]))
+    verdict = 'fails' if why else 'unknown' if open_ else (
+        'passes' if intent or any(x is not None for x in need) else 'unknown')
+    why += open_
+    if verdict == 'unknown' and not open_:
         why.append('no intent or clearance requirement to check against')
     return dict(f, verdict=verdict, why='; '.join(why), units='mm', hole=hole, shaft=shaft)
 
@@ -179,6 +188,10 @@ def _link(manager, link, caps=None):
         z = _size(manager, link['size_ref'])
         if not z['ok']:
             return None, 'link %s: %s' % (link.get('ref') or link['size_ref'], z['why'])
+        if z.get('one_sided') == 'min':  # the least size is known, the link can grow without end
+            return dict(sign=s, nominal_mm=z['min_mm'], plus_mm=None, minus_mm=0.0, source='one-sided min'), None
+        if z.get('one_sided') == 'max':
+            return dict(sign=s, nominal_mm=z['max_mm'], plus_mm=0.0, minus_mm=None, source='one-sided max'), None
         mid = (z['max_mm'] + z['min_mm']) / 2.0
         h = (z['max_mm'] - z['min_mm']) / 2.0
         return dict(sign=s, nominal_mm=mid, plus_mm=h, minus_mm=h), None
@@ -203,13 +216,20 @@ def evaluate_stack(manager, stack, caps=None):
     r = R.stack(links)
     r['link_sources'] = [l.get('source', 'stated') for l in links]
     method = _g(row, 'method') or 'worst-case'
+    if method == 'rss' and r['rss_min_mm'] is None:
+        return dict(ok=False, verdict='refused', method=method, why=r['rss_basis'], units='mm', **r)
     lo, hi = (r['rss_min_mm'], r['rss_max_mm']) if method == 'rss' else (r['worst_min_mm'], r['worst_max_mm'])
     rmin, rmax = R.num(_g(row, 'requirement_min_mm')), R.num(_g(row, 'requirement_max_mm'))
-    fails = [x for x in (('below the minimum %.4f mm' % rmin) if rmin is not None and lo < rmin else '',
-                         ('above the maximum %.4f mm' % rmax) if rmax is not None and hi > rmax else '') if x]
-    verdict = 'fails' if fails else 'passes' if (rmin is not None or rmax is not None) else 'unknown'
+    fails = [x for x in (('below the minimum %.4f mm' % rmin) if rmin is not None and lo is not None and lo < rmin else '',
+                         ('above the maximum %.4f mm' % rmax) if rmax is not None and hi is not None and hi > rmax else '')
+             if x]
+    open_ = [x for x in (('the closing minimum is open (a one-sided link), so the minimum %.4f mm is not shown met' % rmin)
+                         if rmin is not None and lo is None else '',
+                         ('the closing maximum is open (a one-sided link), so the maximum %.4f mm is not shown met' % rmax)
+                         if rmax is not None and hi is None else '') if x]
+    verdict = 'fails' if fails else 'unknown' if open_ else 'passes' if (rmin is not None or rmax is not None) else 'unknown'
     return dict(ok=True, verdict=verdict, method=method, closing_min_mm=lo, closing_max_mm=hi,
-                why='; '.join(fails) or ('' if verdict == 'passes' else 'no requirement on the closing dimension'),
+                why='; '.join(fails + open_) or ('' if verdict == 'passes' else 'no requirement on the closing dimension'),
                 from_datum=_g(row, 'from_datum_ref'), units='mm', **r)
 
 

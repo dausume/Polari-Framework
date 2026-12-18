@@ -57,7 +57,8 @@
    "tolerancing_selftest",
    "tolerancing_thread_selftest",
    "tolerancing_hole_bearing_selftest",
-   "tolerancing_gdt7_selftest"
+   "tolerancing_gdt7_selftest",
+   "tolerancing_onesided_selftest"
   ],
   "custom": [
    "custom/iso286_data",
@@ -126,7 +127,8 @@
   "tolerancing_selftest",
    "tolerancing_thread_selftest",
    "tolerancing_hole_bearing_selftest",
-   "tolerancing_gdt7_selftest"
+   "tolerancing_gdt7_selftest",
+   "tolerancing_onesided_selftest"
  ],
  "security": {
   "profile": "web-app",
