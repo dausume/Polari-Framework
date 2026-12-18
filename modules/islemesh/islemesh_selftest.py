@@ -442,7 +442,8 @@ def main():
           'esp-engines': ('docker-compose.esp-engines.yml', 'esp-engines', 9850, 'esp'),
           'pcb-engines': ('docker-compose.pcb-engines.yml', 'pcb-engines', 9860, 'pcb'),
           'bridge-engines': ('docker-compose.hw-engines.yml', 'bridge-engines', 9870, 'bridge'),
-          'scope-engines': ('docker-compose.scope-engines.yml', 'scope-engines', 9880, 'scope')}    # osc-5
+          'scope-engines': ('docker-compose.scope-engines.yml', 'scope-engines', 9880, 'scope'),    # osc-5
+          'baybe-engines': ('docker-compose.baybe-engines.yml', 'baybe-engines', 9890, 'baybe')}    # release 105
     for hname, (ref, svc, port, eng) in hw.items():
         e = by_name.get(hname, {})
         plan=published.get(hname,{})

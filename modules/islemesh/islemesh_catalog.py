@@ -188,6 +188,16 @@ SEED_CATALOG = [
         'source': 'official',
     },
     {
+        'name': 'baybe-engines',
+        'title': 'BayBE engines (experiment optimization)',
+        'description': 'The BayBE worker: Bayesian optimization of experiments on a pinned CPU PyTorch behind one JSON API (the next batch of experiments for a campaign); the experiment_optimization module resolves it once deployed.',
+        'kind': 'mesh-app',
+        'source_ref': 'docker-compose.baybe-engines.yml',
+        'service': 'baybe-engines', 'port': 9890,
+        'provides_engine': 'baybe', 'category': 'engine',
+        'source': 'official',
+    },
+    {
         'name': 'bridge-engines',
         'title': 'Bridge engines (hosted firmware bridge)',
         'description': 'The hosted firmware bridge worker (a detached JVM per hosted bridge); the grpcbridge module resolves it once deployed.',

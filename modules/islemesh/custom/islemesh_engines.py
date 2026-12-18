@@ -146,6 +146,8 @@ _BINDERS = {
     'bridge': ('topology', _bind_engine_row('bridge')),
     # osc-5: the oscilloscope emulator worker (instruments.custom.scope_engines reads the row)
     'scope': ('topology', _bind_engine_row('scope')),
+    # release 105: the BayBE worker (experiment_optimization.custom.baybe_engine reads the row 'baybe')
+    'baybe': ('topology', _bind_engine_row('baybe')),
     # ai-3: the consumer is the managed reasoning config itself.
     'reasoning': ('reasoning_config', _bind_reasoning),
 }
