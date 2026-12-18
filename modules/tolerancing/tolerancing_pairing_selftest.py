@@ -130,5 +130,18 @@ check('the gdt-9 rows are in the seed tables and both analyses have a run soluti
       all(r in TABLES['TolGeneralTolerance'] for r in SEED_GDT9_GENERAL)
       and {'gdt-dimension-limits', 'gdt-definition-pairing'} <= {a['name'] for a in SEED_GDT_ANALYSES}
       and {'gdt-run-dimension-limits', 'gdt-run-definition-pairing'} <= {s['name'] for s in SEED_GDT_SOLUTIONS})
+print('== gdt-12: plate side and counterbore depth are lengths ==')
+_pl = P.tol_dimension_limits(None, variant='motor-plate-nema-11')
+_dm = {(d['feature'].split(':', 1)[1], d['key']): d for d in _pl['results']}
+check('NEMA 11 plate: its 38 mm side and its 1.5 mm counterbore depth get limits from the declared print tolerance',
+      _dm[('motor-face', 'side')]['verdict'] == 'passes' and _dm[('motor-face', 'side')]['plus_minus_mm'] == 0.2
+      and _dm[('motor-hole:0', 'counterbore')]['verdict'] == 'passes'
+      and _dm[('motor-hole:0', 'counterbore')]['min_mm'] == 1.3, str(_dm.get(('motor-hole:0', 'counterbore'))))
+check('a hole with no counterbore (depth 0) reports no counterbore dimension at all, not an unknown',
+      not [d for d in P.tol_dimension_limits(None, variant='motor-plate-nema-23')['results']
+           if d['key'] == 'counterbore'])
+check('a bought motor frame\'s side stays unknown: classified as a length, but no general tolerance is declared',
+      [d['verdict'] for d in P.tol_dimension_limits(None, variant='motor-frame-nema-11')['results']
+       if d['key'] == 'side'] == ['unknown'])
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)
