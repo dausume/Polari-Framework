@@ -61,7 +61,7 @@ SEED_HOME_ORDER_LINES = [_r(**l) for l in _D['lines']]
 SEED_HOME_COST_LINES = [_r(**c) for c in _D['costs']]
 
 # ---- bld-2: what the Seed Eco-Home 4 lists are made of ----------------------------------------------------------
-from buildings import buildings_materials as M  # noqa: E402
+from buildings.custom import materials as M  # noqa: E402
 from buildings.buildings_basis import BuildingProduct  # noqa: E402
 
 MASTER = ('Seed Eco-Home 4 "Master" sheet (sha1 3dc6b69df5, linked from ' + WIKI + 'Seed_Eco-Home_4_BOM revision 307303), '

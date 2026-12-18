@@ -1,12 +1,12 @@
 """
-@module buildings.buildings_materials
+@module buildings.custom.materials
 
 bld-2 (D-bld-3, Dustin 2026-12-18: "building material specific values and properties are tracked as a sub-object of a
 standard polari material"): buildings keeps no material table. A building material is a core MaterialsScienceMaterial;
 its values are MaterialSection / MaterialPropertyValue rows contributed by 'buildings', in the core vocabulary's keys and
 units, read back through materialsScience.material_view like every other module's.
 
-Wood values come from the Wood Handbook's Table 5-3a (custom/wood_handbook_5_3a.json, read by a tool). Only species a
+Wood values come from the Wood Handbook's Table 5-3a (wood_handbook_5_3a.json beside this file, read by a tool). Only species a
 seeded building uses become materials; the data file holds the whole table.
 
 What is NOT taken from the table, and why:
@@ -36,9 +36,9 @@ TAKEN = (
 #: moisture state of the table -> (section condition, conditions of each value)
 STATES = {'12%': ('', {'moisture_content_pct': 12}), 'Green': ('green', {'moisture': 'green'})}
 
-with open(os.path.join(HERE, 'custom', 'wood_handbook_5_3a.json')) as _f:
+with open(os.path.join(HERE, 'wood_handbook_5_3a.json')) as _f:
     WOOD = json.load(_f)
-with open(os.path.join(HERE, 'custom', 'ps20_table3.json')) as _f:
+with open(os.path.join(HERE, 'ps20_table3.json')) as _f:
     PS20 = json.load(_f)
 
 

@@ -81,7 +81,7 @@ def main():
     check('5. the sheet\'s materials total and the page agree: $60,000 and "$60k"',
           o['materials_total_printed'] == '$60,000' and h[S.S4]['materials_cost'] == 60000.0)
     # ---- bld-2 -------------------------------------------------------------------------------------------------
-    from buildings import buildings_materials as M
+    from buildings.custom import materials as M
     from materialsScience.material_vocabulary import VOCAB
     mats = {m['name']: m for m in S.SEED_HOME_MATERIALS}
     vals, secs = S.SEED_HOME_MATERIAL_VALUES, S.SEED_HOME_MATERIAL_SECTIONS
