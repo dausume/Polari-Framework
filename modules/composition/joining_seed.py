@@ -205,6 +205,35 @@ SEED_JOIN_TOOLS = [
                                      'research phase'),
 ]
 
+def _fact(name, procs, aspect, level, statement, src, clause, quote, forms=(), mode='', notes=''):
+    return dict(name='fact-' + name, process_refs_json=_j(list(procs)), aspect=aspect, level=level, statement=statement,
+                failure_mode_ref=mode, applies_json=_j({'joint_forms': list(forms)} if forms else {}), source_ref=src,
+                clause=clause, quote=quote, notes=notes, is_prior=True, provenance_id='join-4')
+
+
+#: join-4: what the sources say about finding a hidden flaw and about putting a bad joint right. Nothing else is ranked on.
+SEED_JOIN_FACTS = [
+    _fact('arc-butt-proved-sound', ARC, 'flaw-detection', 'non-destructive',
+          'A butt weld can be proved free of defects without destroying it.', 'src-is-1024', '5.4 a',
+          'the weld proved free from defects by non-destructive examination', forms=['butt'],
+          notes='Said of full penetration butt welds. Nothing here says the same of fillet welds: they stay unknown.'),
+    _fact('rotary-friction-kissing-bond', ['rotary-friction-weld'], 'flaw-detection', 'destructive-only',
+          'The flaw that weakens a friction weld cannot be found by ultrasonics; only cut or broken samples show it.',
+          'src-is-15728', 'E.1.7', 'it cannot detect imperfections which weaken the weld such as fine oxide films, stuck '
+          '(kissing) bonds.', mode='fm-weld-kissing-bond',
+          notes='5.1 of the same standard: "Emphasis should be placed on the avoidance of imperfections rather than on '
+                'developing methods to find them."'),
+    _fact('arc-cut-out-and-reweld', ARC, 'repair', 'in-place',
+          'A bad weld is cut out, welded again and inspected again.', 'src-is-9595', '32.2',
+          'the defective portions shall be removed. They shall then be rewelded and reinspected in accordance with this '
+          'standard.'),
+    _fact('nasa-repair-weld', ['tig-weld', 'friction-stir-weld', 'friction-stir-weld-self-reacting'], 'repair', 'in-place',
+          'A defect may be welded again, inside the first weld zone and by a qualified repair procedure.',
+          'src-msfc-spec-3679', 'Repair Welding (p. 34)',
+          'Additional welding operations shall be permitted to correct any unacceptable defect',
+          notes='More than five tries at one place (two in heat sensitive material) goes to a review board.'),
+]
+
 SEED_JOIN_FAILURE_MODES = [
     _r(name='fm-weld-root-flaw', display_name='Weld root flaw from poor fit-up', domain='mechanical', locus='interface',
        summary='A gap or step at the joint leaves the root unfused or stressed unevenly; a crack starts there.',
@@ -224,7 +253,12 @@ _A = (('join-evaluate', 'joining:join_evaluate',
        'Join processes with their criteria, tool needs and sources.'),
       ('join-life-options', 'joining:join_life_options', {'requirement': 'JoinRequirement name'},
        'Every weld detail that fits one joint, longest life first, with what each demands of the welder. Fatigue only: '
-       'it is not a verdict on the joint. Processes with no fatigue table are listed as unknown.'))
+       'it is not a verdict on the joint. Processes with no fatigue table are listed as unknown.'),
+      ('join-rank', 'joining_rank:join_rank',
+       {'requirement': 'JoinRequirement name',
+        'costs': 'optional JSON: {process: {value, unit, source}}; used last, and only with a source'},
+       'Every way to make one joint, best first: life, then whether a hidden flaw can be found, then repair, then tools '
+       'an OSE machine provides, cost last. Says which of these decided each place, and what change would help most.'))
 
 
 def analysis_rows():
