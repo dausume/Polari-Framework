@@ -94,8 +94,10 @@ check('ManufacturingCapability: name first; label, operation_kind, process, tool
 check('ManufacturingLimit: capability_ref, group, key, value / text, unit, material / condition scope, basis, source',
       lim_fields[0] == 'name' and {'capability_ref', 'group', 'key', 'kind', 'value', 'low', 'high', 'text_value', 'unit',
                                    'material_scope', 'condition_scope', 'basis', 'source'} <= set(lim_fields), str(lim_fields))
-check('operation kinds: the four routing kinds and procure',
-      set(OPERATION_KINDS) == {'shape', 'join', 'condition-change', 'promote', 'procure'}, str(OPERATION_KINDS))
+check('operation kinds: the four routing kinds and procure, then the assembly-step kinds inspect, prepare, position '
+      'and milestone (voron steel, merged 2026-12-18)',
+      OPERATION_KINDS == ('shape', 'join', 'condition-change', 'promote', 'procure', 'inspect', 'prepare', 'position',
+                          'milestone'), str(OPERATION_KINDS))
 check('limit groups: material, dimension, scale, tolerance, lead-time, force-torque, rate',
       LIMIT_GROUPS == ('material', 'dimension', 'scale', 'tolerance', 'lead-time', 'force-torque', 'rate'))
 
