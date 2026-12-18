@@ -16,6 +16,16 @@ Homes: the sub-module of `buildings` for houses (arc bld). Requires `buildings`.
   - Left out, and counted on the order row: 194 lines with no count, 6 with count 0, 5 whose count is not a plain
     number, 1 that names Savannah. Link and note columns are not copied.
   - The sheet's materials total, $60,000, agrees with the page's "$60k".
+- **What it is made of (bld-2):**
+  - Core materials for the hardwoods the sheets name: nine red oak species and American basswood with their Wood
+    Handbook values, and "red oak" as a group with ranges. Oak, hardwood, pine and softwood with no species named are
+    materials without values.
+  - Nine products. Two red oak boards carry the actual size their receipt prints (7/16 by 3-1/2 in; 3/4 by 1-1/2 in).
+    Three mouldings carry no cross-section, because their printed size is not called actual. Four softwood sections
+    (2x4, 2x6, 2x12, 1x4) carry the standard's least size.
+  - **The framing lumber's species and grade are not printed anywhere in the sheets**, so no strength is given for it.
+  - 12 order lines are linked to a softwood section. Not linked: the "primed" 1x4 and 1x6 (material not said) and the
+    1x6 and 1x12 whose Purpose column says LP SmartSide, which is not lumber.
 - **Where the rows come from:** `custom/seed_eco_home_4_order.json`, generated from the fetched sheet by a tool kept
   outside the framework (`ose-tools/buildings/seh4_order.py`). Nothing in it is typed by hand.
 - **Not read:** the "Master" sheet the same page links (it has an "Actual Dimensions" column), the page's Drive

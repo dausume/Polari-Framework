@@ -24,6 +24,31 @@ submodules".
 - The machine parts model (`openmachines`: stock sections, parts, part uses) is not used for buildings. A building's
   project page stays an `OpenDesignProject` there, named by `Building.project_ref`.
 
+## Materials, products and sizes (bld-2)
+
+| row | what it is |
+|---|---|
+| `BuildingSource` | one document rows are read from, with its file's SHA-1, what was read and what was not |
+| `BuildingStandardSize` | one line of a size table: a nominal name and the least size the piece must have |
+| `BuildingProduct` | one thing a building is made of, as sold: a 2x6, a red oak board |
+
+- **Buildings keeps no material table** (Dustin 2026-12-18). A building material is a core `MaterialsScienceMaterial`.
+  Its values are `MaterialSection` and `MaterialPropertyValue` rows contributed by `buildings`, in the core
+  vocabulary's keys and units. `buildings_materials.py` builds them; the sub-module that uses a material seeds it.
+- **Wood values** are read from the Wood Handbook's Table 5-3a (113 species, in `custom/wood_handbook_5_3a.json`).
+  They are for small clear specimens, not graded lumber. Taken: bending strength, bending modulus, crushing strength
+  and shear, all along the grain, green and at 12 % moisture. Not taken: specific gravity (it is not a density),
+  compression across the grain (a proportional limit, not a strength), and four columns with no vocabulary key.
+- **A group is a range.** "Red oak" is nine species in the table. The group material carries the lowest and highest
+  of them, marked derived. A material named no closer than "softwood" has no value.
+- **A nominal size is a name.** PS 20-25 Table 3 gives the least dressed size for each nominal name, dry and green
+  (`custom/ps20_table3.json`, 39 sizes). A 2x6 is 38.1 by 139.7 mm at least. Inches are the standard's units of
+  record and are kept as printed beside its own millimetres.
+- **GD&T** (Dustin 2026-12-18): each product's thickness and width is a `TolSizeTolerance` row of the `tolerancing`
+  module. A standard minimum is one-sided: lower deviation 0, no upper deviation. A size a seller prints as actual has
+  no tolerance. `tolerancing` answers "unknown" for both today, because it needs both deviations.
+- The two data files are written by a tool kept outside the framework (`ose-tools/buildings/bld2_sources.py`).
+
 ## Sub-modules
 
 One per kind of building. Each requires `buildings`, owns the rows only its kind needs, and seeds its own buildings.
@@ -35,8 +60,9 @@ One per kind of building. Each requires `buildings`, owns the rows only its kind
 
 ## Not yet
 
-Building materials as stock (lumber with nominal and actual sizes, sheet goods, insulation by R-value, pipe and wire
-by trade size); design quantities per building; structure, energy and code checks; pages.
+Sheet goods, insulation by R-value, pipe and wire by trade size; density, shrinkage and the across-the-grain constants
+of wood; design values of graded lumber; treated lumber; design quantities per building; structure, energy and code
+checks; engines; pages.
 
 ## Selftest
 

@@ -871,7 +871,8 @@ FEATURE_IMPORT_BLOCKS = (
     # list and non-material costs; one sub-module per kind of building.
     ('buildings', (
         ('buildings.buildings_basis', ('Building', 'BuildingSystem', 'BuildingOrder', 'BuildingOrderLine',
-                                       'BuildingCostLine', 'BUILDINGS_CLASSES')),
+                                       'BuildingCostLine', 'BuildingSource', 'BuildingStandardSize', 'BuildingProduct',
+                                       'BUILDINGS_CLASSES')),
         ('buildings.buildings_seed', ('BUILDINGS_SEED_PAIRS',)),
     )),
     ('buildings_homes', (

@@ -17,12 +17,18 @@ def check(label, ok, detail=''):
 
 
 def main():
+    from materialsScience.material_sections import MaterialPropertyValue, MaterialSection
+    from materialsScience.materials_basis import MaterialsScienceMaterial
+    from tolerancing.tolerancing_basis import TolSizeTolerance
     cls = dict(Building=B.Building, HomeModel=HomeModel, BuildingOrder=B.BuildingOrder,
-               BuildingOrderLine=B.BuildingOrderLine, BuildingCostLine=B.BuildingCostLine)
+               BuildingOrderLine=B.BuildingOrderLine, BuildingCostLine=B.BuildingCostLine,
+               BuildingProduct=B.BuildingProduct, MaterialsScienceMaterial=MaterialsScienceMaterial,
+               MaterialSection=MaterialSection, MaterialPropertyValue=MaterialPropertyValue,
+               TolSizeTolerance=TolSizeTolerance)
     check('1. every seeded row fits its class, has a unique name, and the pairs name the right classes', all(
         c is cls[n] and len({r['name'] for r in rows}) == len(rows)
         and all(set(r) <= set(inspect.signature(c.__init__).parameters) for r in rows)
-        for n, c, rows in S.BUILDINGS_HOMES_SEED_PAIRS) and len(S.BUILDINGS_HOMES_SEED_PAIRS) == 5)
+        for n, c, rows in S.BUILDINGS_HOMES_SEED_PAIRS) and len(S.BUILDINGS_HOMES_SEED_PAIRS) == 10)
     b = {r['name']: r for r in S.SEED_HOME_BUILDINGS}
     check('1. two homes, each a listed kind with a quoted status and a page revision',
           set(b) == {S.S4, S.S5} and all(r['building_kind'] in W.BUILDING_KINDS and r['status_quote']
@@ -74,6 +80,76 @@ def main():
           labor == 44590.0 == cb[10]['amount'])
     check('5. the sheet\'s materials total and the page agree: $60,000 and "$60k"',
           o['materials_total_printed'] == '$60,000' and h[S.S4]['materials_cost'] == 60000.0)
+    # ---- bld-2 -------------------------------------------------------------------------------------------------
+    from buildings import buildings_materials as M
+    from materialsScience.material_vocabulary import VOCAB
+    mats = {m['name']: m for m in S.SEED_HOME_MATERIALS}
+    vals, secs = S.SEED_HOME_MATERIAL_VALUES, S.SEED_HOME_MATERIAL_SECTIONS
+    check('7. materials are CORE rows: buildings keeps no material class, and every section is contributed by buildings',
+          not any('aterial' in c.__name__ for c in B.BUILDINGS_CLASSES) and len(mats) == 15
+          and all(x['contributed_by'] == 'buildings' and x['material_name'] in mats for x in secs)
+          and all(v['material_name'] in mats and v['section_name'] in {x['name'] for x in secs} for v in vals))
+    check('7. every value uses a vocabulary key in its canonical unit, along the grain, with its printed line as source',
+          all(v['property'] in VOCAB and v['unit'] == VOCAB[v['property']][1] == 'Pa' and v['direction'] == 'L'
+              and 'Table 5-3a' in v['source'] for v in vals) and len(vals) == 88)
+    nr = {v['name']: v for v in vals if v['material_name'] == 'wood-oak-red-northern-red'}
+    check('7. northern red oak, hand-checked against the page: 12 %: MOR 99,000 kPa, MOE 12,500 MPa, crushing 46,600 kPa, '
+          'shear 12,300 kPa; green: 57,000 / 9,300 / 23,700 / 8,300',
+          [nr['wood-oak-red-northern-red#%s:%s:L' % k]['value'] for k in (
+              ('strength', 'flexuralStrength'), ('elastic', 'flexuralModulus'), ('strength', 'compressiveStrength'),
+              ('strength', 'shearStrength'), ('strength@green', 'flexuralStrength'), ('elastic@green', 'flexuralModulus'),
+              ('strength@green', 'compressiveStrength'), ('strength@green', 'shearStrength'))]
+          == [99e6, 12.5e9, 46.6e6, 12.3e6, 57e6, 9.3e9, 23.7e6, 8.3e6])
+    bw = {v['name']: v for v in vals if v['material_name'] == 'wood-basswood-american'}
+    check('7. American basswood at 12 %: MOR 60,000 kPa, MOE 10,100 MPa; the quote is the printed row',
+          bw['wood-basswood-american#strength:flexuralStrength:L']['value'] == 60e6
+          and bw['wood-basswood-american#elastic:flexuralModulus:L']['value'] == 10.1e9
+          and '60,000' in bw['wood-basswood-american#strength:flexuralStrength:L']['source'])
+    grp = [v for v in vals if v['material_name'] == 'wood-oak-red']
+    sp = [v for v in vals if v['material_name'].startswith('wood-oak-red-')]
+    check('8. "red oak" is a group of 9 species: its values are ranges marked derived, each spanning exactly its species',
+          len(grp) == 8 and all(g['kind'] == 'range' and g['basis'] == 'derived' and g['value'] == 0.0 and (
+              g['low'], g['high']) == (lambda xs: (min(xs), max(xs)))([
+                  v['value'] for v in sp if v['property'] == g['property'] and v['section_name'].endswith('@green')
+                  == g['section_name'].endswith('@green')]) for g in grp)
+          and len({v['material_name'] for v in sp}) == 9)
+    none = [n for n in mats if n.endswith('-not-specified')]
+    check('8. a material named no closer than "oak", "hardwood", "pine" or "softwood" has no value at all',
+          len(none) == 4 and not [v for v in vals if v['material_name'] in none]
+          and not [x for x in secs if x['material_name'] in none])
+    check('8. what the table prints but we do not take is said: specific gravity is not a density, compression '
+          'perpendicular is a proportional limit', 'not a density' in M.__doc__ and 'proportional limit' in M.__doc__
+          and not [v for v in vals if v['property'] in ('density', 'tensileStrength', 'youngsModulus')])
+    P = {p['name']: p for p in S.SEED_HOME_PRODUCTS}
+    check('9. every product fits BuildingProduct, is a listed kind, and names a seeded core material',
+          len(P) == 9 and all(p['product_kind'] in W.PRODUCT_KINDS and p['size_basis'] in W.SIZE_BASES
+                              and p['material_ref'] in mats for p in P.values()))
+    q = P['lumber:softwood:2x6']
+    check('9. a 2x6 is never 2 by 6 inches: 38.1 by 139.7 mm, the standard\'s least dry size (1-1/2 by 5-1/2 in)',
+          (q['actual_thickness_mm'], q['actual_width_mm']) == (38.1, 139.7) and q['size_basis'] == 'standard-minimum'
+          and q['actual_thickness_mm'] < 2 * 25.4 and q['actual_width_mm'] < 6 * 25.4 and '1-1/2' in q['notes']
+          and q['material_stated'] is False and q['length_stated'] is False)
+    ro = P['ose:seed-eco-home-4:product:red-oak-board-1-2x4']
+    check('9. the red oak board: 7/16 by 3-1/2 in as the receipt prints it = 11.1125 by 88.9 mm, 4 ft = 1219.2 mm',
+          (ro['actual_thickness_mm'], ro['actual_width_mm'], ro['length_mm']) == (11.1125, 88.9, 1219.2)
+          and '7/16" x 3-1/2" x 4\' Actual Size' in ro['quote'] and ro['size_basis'] == 'printed-actual'
+          and ro['material_ref'] == 'wood-oak-red' and ro['material_stated'] is True)
+    mo = [p for p in P.values() if p['product_kind'] == 'moulding']
+    check('9. a printed size that is not called actual is not stored as one: three mouldings, no cross-section',
+          len(mo) == 3 and all(p['actual_size_stated'] is False and p['actual_thickness_mm'] == 0.0
+                               and p['size_basis'] == 'not-stated' and p['length_stated'] for p in mo))
+    T = dict(S.BUILDINGS_HOMES_SEED_PAIRS[-1][2] and [(r['name'], r) for r in S.BUILDINGS_HOMES_SEED_PAIRS[-1][2]])
+    check('10. GD&T: a standard minimum is a one-sided limit (lower 0, upper not given); a printed actual size has none',
+          len(T) == 12 and T['lumber:softwood:2x6:width']['nominal_mm'] == 139.7
+          and (T['lumber:softwood:2x6:width']['lower_dev_um'], T['lumber:softwood:2x6:width']['upper_dev_um']) == ('0', '')
+          and (T[ro['name'] + ':thickness']['lower_dev_um'], T[ro['name'] + ':thickness']['upper_dev_um']) == ('', '')
+          and all(t['feature_ref'] in P for t in T.values()))
+    linked = {l['row']: l for l in L if l.get('product_ref')}
+    check('10. 12 order lines name a softwood cross-section; each item text starts with its product\'s nominal name; '
+          'the SmartSide and "primed" lines are not linked',
+          sorted(linked) == sorted(S.LUMBER_ROWS) and len(linked) == 12
+          and all(l['item'].startswith(l['product_ref'].rsplit(':', 1)[1]) and l['product_ref'] in P for l in linked.values())
+          and not {493, 494, 514, 515} & set(linked))
     print('\n%d/%d checks passed' % (sum(_res), len(_res)))
     return 0 if all(_res) else 1
 
