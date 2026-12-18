@@ -208,6 +208,20 @@ check('a washer thicker than 4 mm takes h15 on its outside diameter (M36: 66 x 5
       iso4759.washer_limits('iso7089', 'd2', 66, 5)['tolerance_class'] == 'h15'
       and iso4759.washer_limits('din125', 'd2', 12, 1.6)['verdict'] == 'unknown'
       and iso4759.washer_limits('iso7089', 'd2', 12, None)['verdict'] == 'unknown')
+print('== gdt-13: nut bearing face ==')
+_nb = iso4759.nut_bearing_face('iso4032', 'M2', 3.7)
+check('an M2 nut: bearing face d_w min 3.1 mm from the nut standard, one-sided; the held 3.7 mm drawing value is '
+      'reported as 0.6 mm above it', _nb['ok'] and _nb['min_mm'] == 3.1 and _nb['max_mm'] is None
+      and _nb['held_over_min_mm'] == 0.6, str(_nb))
+check('the two nut standards are entered as printed (M24: 33.3 regular, 33.2 thin); a non-preferred thread and an '
+      'unread family stay unknown',
+      iso4759.nut_bearing_face('iso4032', 'M24')['min_mm'] == 33.3
+      and iso4759.nut_bearing_face('iso4035', 'M24')['min_mm'] == 33.2
+      and iso4759.nut_bearing_face('iso4032', 'M14')['verdict'] == 'unknown'
+      and iso4759.nut_bearing_face('din934', 'M6')['verdict'] == 'unknown')
+_nd = [d for d in P.tol_dimension_limits(None, variant='iso4032-M6')['results'] if d['key'] == 'dw']
+check('the dimension report carries it: M6 nut d_w min 8.9 on both faces', len(_nd) == 2
+      and all(d['verdict'] == 'passes' and d['min_mm'] == 8.9 for d in _nd), str(_nd[:1]))
 from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC  # noqa: E402
 check('both standards are cited source rows with their file hashes',
       {iso4759.SOURCE, iso4759.GRADED['iso4762']['source']} <= {r['name'] for r in _SRC}

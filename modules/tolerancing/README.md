@@ -98,8 +98,12 @@ what was read from IS 1367 (Part 2):2002 (= ISO 4759-1:2000) for grade A: head d
 and h14 above, length js15. A family is graded only when its own product standard was read and assigns the grade:
 so far `iso4762` (IS 2269:2006 = ISO 4762:2004, product grade A) and the length of `iso4026` set screws (IS 6094
 (Part 1):2006 = ISO 4026:2003). The classes reproduce those standards' own d_k min, k min and l min / max (self-test).
-Not graded yet, so still unknown: button head and countersunk screws, nuts and washers (their product standards are
-not read), and thread length.
+Plain washers `iso7089` / `iso7093` take grade A from IS 15274:2003 (= ISO 4759-3:2000): outside diameter h14 / h15,
+thickness +/- by band. Hexagon nuts `iso4032` / `iso4035` get the minimum bearing-face diameter d_w of their own
+standards (IS 1364 Parts 3 and 4), preferred threads only; it is one-sided. The d_w mech holds is a drawing size from
+the FreeCAD fasteners table and is above that minimum for 13 of 19 sizes (by up to 0.7 mm), and 0.1 mm below it at
+M16: a bearing-pressure check should use the minimum. Not graded yet, so still unknown: button head and countersunk
+screws (no identical open copy found; IS 6761:1994 follows DIN 7991, not ISO 10642) and thread length.
 
 ## mech features (gdt-3)
 

@@ -140,6 +140,10 @@ SEED_SOURCES = SEED_SOURCES + [
          'ISO 4026:2003', '', 'is.6094.1.2006.pdf', 'f84c699d0e7d9cc241dbb95b3b691722fd0516be1f2c454f1cd9f94369bae940', 1223549, fetched='2026-12-18'),
     _src('is-15274-2003', 'IS 15274:2003', 'Tolerances for fasteners: plain washers for bolts, screws and nuts - '
          'product grades A and C', 'ISO 4759-3:2000', '', 'is.15274.2003.pdf', 'ba8844fc795f7d23116ddf8ab05b41a84aa94d91da9c5ccf8d024bbe9161511e', 1126823, fetched='2026-12-18'),
+    _src('is-1364-3-2002', 'IS 1364 (Part 3):2002', 'Hexagon head bolts, screws and nuts of product grades A and B, '
+         'part 3: hexagon nuts, style 1', 'ISO 4032:1999', '', 'is.1364.3.2002.pdf', 'cd235ea2ae3078a4094e1b38f3f59a3360a023b0a9fa24df92c5b2e9c02614db', 1282355, fetched='2026-12-18'),
+    _src('is-1364-4-2003', 'IS 1364 (Part 4):2003', 'Hexagon head bolts, screws and nuts of product grades A and B, '
+         'part 4: hexagon thin nuts (chamfered)', 'ISO 4035:1999', '', 'is.1364.4.2003.pdf', 'f7df617c480dd001a0f35785961ee8c96ed5a2b3af9faca6cd6157b5679339b5', 1265190, fetched='2026-12-18'),
 ]
 SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS, 'TolSizeTolerance': SEED_SIZES,
