@@ -91,11 +91,11 @@ print('\n== families: panel and shelf-bracket (parametric_parts recipes) ==')
 schemas = {s['id']: s for s in pp.family_schemas()}
 check('family_schemas: the 6 earlier families first and in order, then panel, shelf-bracket, then the bracket-corner '
       'slice\'s corner-bracket, then the flat-printable slot\'s tslot-nut-sloped, then mpm-4\'s angle-section '
-      '(6 + 2 + 1 + 1 + 1 = 11)',
+      ', then voron steel\'s hex-nut-carrier (6 + 2 + 1 + 1 + 1 + 1 = 12)',
       [s['id'] for s in pp.family_schemas()] == ['annular-spacer', 'drilled-plate', 'solid-round-rod',
                                                  'rectangular-tube', 'voron-deck-panel', 'voron-mgn7-rail',
                                                  'panel', 'shelf-bracket', 'corner-bracket', 'tslot-nut-sloped',
-                                                 'angle-section'])
+                                                 'angle-section', 'hex-nut-carrier'])
 check('earlier recipe revisions unchanged (spacer / plate hashes pinned in parametric_parts_selftest)',
       pp.revision(schemas['annular-spacer']['default']) ==
       '12789c4c2d6025c43a6876643b548b88d448ba07ba22c05bdb08dfbe1963b2ef'

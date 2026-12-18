@@ -179,6 +179,8 @@ class Worker:
             except Exception:
                 self.p.kill()
                 self.p.wait()
+        self.p.stdin.close()
+        self.p.stdout.close()
 
 
 _WORKER = {}
@@ -253,6 +255,26 @@ def variant_spec(manager, name):
     src = _g(v, 'source_ref') or ''
     fam = _g(v, 'family_ref') or ''
     dims = _jl(_g(v, 'dims_json'), {})
+    if src.startswith('voron-native:'):
+        from mech.custom.voron.build_rows import asset_path
+        try:
+            asset = dims['native']
+            path = asset_path(asset)
+        except (OSError, ValueError, KeyError) as exc:
+            return dict(gap='Unresolved native asset %s: %s' % (src, exc))
+        return dict(spec=dict(kind='voron-native', path=str(path), **asset), source=src, material='',
+                    how='Pinned native product geometry; transform on occurrence')
+    if src.startswith('formed-steel:'):
+        from mech.custom.families import formed_steel
+        params = {k: val for k, val in dims.items() if k != 'volume_mm3'}
+        try:
+            model = formed_steel.build(fam, params)
+        except (TypeError, ValueError) as exc:
+            return dict(gap='Invalid formed-steel dimensions: %s' % exc)
+        if src != 'formed-steel:' + fam or model['identity'][:12] != _g(v, 'size_key'):
+            return dict(gap='Formed-steel source identity differs from variant')
+        return dict(spec=dict(kind='formed-steel', family=fam, parameters=params),
+                    source=src, material='steel', how='revision-checked nominal formed section')
     if src.startswith('MechExtrusionBeam:'):
         from mech.custom import extrusion_rows as er
         from mech.custom.families import extrusion_beam as eb
@@ -320,7 +342,19 @@ def variant_spec(manager, name):
                     source='catalogue %s: d %g, L %g, dk %g, k %g, socket s %s t %s' % (
                         name, dims['d'], dims['L'], dims['dk'], dims['k'], dims.get('s_mean'), dims.get('t_min')),
                     material='', how='catalogue dims; thread as the nominal-diameter cylinder (stated)')
-    if fam in ('iso4035', 'gen-nut-hex'):
+    if fam == 'iso4762':
+        return dict(spec=dict(kind='screw-iso4762',d=dims['d'],L=dims['L'],dk=dims['dk_max'],
+                              k=dims['k'],s=dims['s_mean'],t=dims['t']),
+                    source='catalogue '+name, material='steel', how='Nominal socket head and cylindrical shank')
+    if fam in ('tnut-sliding','tnut-hammer'):
+        base = dict(kind='box',size=[dims['width_bottom'],dims['length'],dims['thickness']],
+                    origin=[-dims['width_bottom']/2,-dims['length']/2,0])
+        stem = dict(kind='box',size=[dims['width_top'],dims['length'],dims['height']-dims['thickness']],
+                    origin=[-dims['width_top']/2,-dims['length']/2,dims['thickness']])
+        return dict(spec=dict(kind='cut',base=dict(kind='fuse',base=base,tool=stem),
+                              tool=dict(kind='cylinder',r=dims['d']/2,h=dims['height'])),
+                    source='catalogue '+name,material='',how='Rectangular bounding profile, nominal bore; roll-in path unresolved')
+    if fam in ('iso4035', 'iso4032', 'gen-nut-hex'):
         return dict(spec=dict(kind='nut-hex', d=dims['d'], s=dims['s_nom'], m=dims['m']),
                     source='catalogue %s: s %g, m %g, bore = nominal d %g' % (name, dims['s_nom'], dims['m'], dims['d']),
                     material='', how='catalogue dims; bore nominal (thread not modelled)')
@@ -527,6 +561,8 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
         if 'error' in p:
             gaps.append('%s: the worker refused its solid: %s' % (name, p['error']))
             continue
+        if not p['valid'] or p['solids'] < 1 or p['volume_mm3'] <= 0:
+            gaps.append('%s: invalid or empty native solid; source geometry retained for inspection' % name)
         v = _variant(manager, name)
         fam = (_g(v, 'family_ref') or '') if v is not None else ''
         rho, rbasis, prov = density(manager, specs[name].get('material', ''), fam)
@@ -546,7 +582,7 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
             variants[name]['mass_vs_rows_pct'] = round(dev, 3)
     if place:
         w('place', bodies={bid: dict(key=keyed[b['variant']], pos=b['pos'], rot=b['rot'])
-                           for bid, b in model['bodies'].items() if b['variant'] in keyed})
+                           for bid, b in model['bodies'].items() if b['variant'] in variants})
     if jigs in ('saddle', 'solid'):                  # placed in the worker; chosen per join by the proof session
         model['saddle_cands'] = cands                # against what is there at that join's fit step
         for k in [k for k in model['bodies'] if k.startswith('cand')]:

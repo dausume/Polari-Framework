@@ -32,7 +32,7 @@ VARIANT_AXES = ('standard', 'thread', 'pitch_series', 'nominal_length',
                 'cross_section', 'open_faces', 'weight_class', 'insertion',
                 'seal', 'flange', 'bore', 'od', 'width', 'teeth',
                 'tooth_profile', 'belt_width', 'lead', 'starts',
-                'carriage_length', 'gender', 'handedness', 'hole_count',
+                'forming_route', 'punch_pattern', 'carriage_length', 'gender', 'handedness', 'hole_count',
                 'bearing_code', 'grid_x', 'grid_y', 'height_u', 'series')
 
 #: How a number was arrived at — on dims, masses, load ratings.

@@ -80,17 +80,18 @@ _by = {}
 for c, _cls, rows in _all_pairs:
     _by.setdefault(c, []).append(rows)
 cube_src, cube_fam, cube_seed, cube_feat = seed.corner_cube_rows()
+cube_names = {v['name'] for v in _by['MechPartVariant'][0] if v.get('source_ref', '').startswith('tslot-corner-cube')}
 check('mech_seed_pairs: the cube rows ride the ONE catalogue entry per class (DimensionSource, MechPartFamily, '
       'MechPartVariant, MechFeature each listed once); variants + 9 two-way + 2 three-way (2020, 3030) = + 11, '
       'features + 45 two-way + 2 x 9 three-way (3 faces + 3 counterbores + 3 keys) = + 63',
       all(len(_by[c]) == 1 for c in ('DimensionSource', 'MechPartFamily', 'MechPartVariant', 'MechFeature'))
       and {v['name'] for v in cube_seed} <= {v['name'] for v in _by['MechPartVariant'][0]}
-      and len(_by['MechPartVariant'][0]) == len(SEED_PART_VARIANTS) + 9 + 2
-      and len(_by['MechFeature'][0]) == len(SEED_FEATURES) + 45 + 2 * 9)
+      and len(cube_names) == 9 + 2
+      and sum(f['variant_ref'] in cube_names for f in _by['MechFeature'][0]) == 45 + 2 * 9)
 pairs.update(MechPartVariant=cube_seed, MechPartFamily=cube_fam, DimensionSource=cube_src)
 check("solution 'mech-run-part-from-source' is the one-call graph over the analysis",
-      [s['name'] for s in pairs['SolutionDefinition']] == ['mech-run-part-from-source']
-      and 'mech-part-from-source' in pairs['SolutionDefinition'][0]['definition'])
+      any(s['name']=='mech-run-part-from-source' and 'mech-part-from-source' in s['definition']
+          for s in pairs['SolutionDefinition']))
 cube_seed = pairs['MechPartVariant']
 check('corner cube seeded: 9 configurations -> 9 variants, all generated, family tslot-corner-cube',
       len(cube_seed) == 9 and all(v['source_kind'] == 'generated' and v['family_ref'] == 'tslot-corner-cube'

@@ -29,6 +29,9 @@ from polariNoCode import graph_builder as gb
 
 _S = {'assembly': 'MechAssembly name', 'step': 'the step id (unit/seq) of the current proof session'}
 _OPS = (
+    ('mech-voron-build', 'mech.custom.voron.build_rows:record_build', {},
+     'Validate the configured Voron mechanical package, bind source occurrences and native geometry to a revisioned '
+     'printer assembly and record its checklist and detailed operations in the shared assembly routing tables.'),
     ('mech-assembly-steps', 'mech.custom.assembly_steps:assembly_steps',
      {'assembly': 'MechAssembly name', 'down_json': 'JSON gravity direction (default [0,0,-1])',
       'write': "'yes' (default) writes the RoutingDefinition / RoutingOperation / MechAssemblyOperation rows"},
@@ -101,7 +104,7 @@ SEED_ASSEMBLY_STEPS_ANALYSES = [dict(
     notes='Dustin 2026-11-29: the assembly engine paired with animations and real physics; simulation validation '
           'replaces the physical build (ASSEMBLY_STEP_PROOF_R1).')
     for n, ref, p, d in _OPS]
-_DRIVERS = ('mech-assembly-steps', 'mech-assembly-geometry', 'mech-assembly-step-proof', 'mech-assembly-motion-script',
+_DRIVERS = ('mech-voron-build', 'mech-assembly-steps', 'mech-assembly-geometry', 'mech-assembly-step-proof', 'mech-assembly-motion-script',
             'mech-fastener-variants', 'mech-fastener-generate')
 SEED_ASSEMBLY_STEPS_SOLUTIONS = [_solution(n, p, d) for n, _, p, d in _OPS if n in _DRIVERS]
 

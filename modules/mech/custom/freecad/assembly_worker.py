@@ -68,6 +68,19 @@ def _hexagon(af, z0, h):
 
 def build_spec(spec):
     kind = spec['kind']
+    if kind == 'voron-native':
+        from mech.custom.voron.build_rows import asset_path
+        path = str(asset_path(spec))
+        if spec['format'] == 'STEP':
+            return Part.read(path)
+        doc = A.openDocument(path)
+        try:
+            return doc.getObject(spec['object_ref']).Shape.copy()
+        finally:
+            A.closeDocument(doc.Name)
+    if kind == 'formed-steel':
+        from mech.custom.families import formed_steel
+        return formed_steel.native_shape(formed_steel.build(spec['family'], spec['parameters']))
     if kind == 'csg':
         from mech.custom.families import corner_cube as cc
         return cc.native_shape(dict(math_bundle=dict(rows=dict(MathShapeDefinition=spec['rows']),
@@ -90,6 +103,11 @@ def build_spec(spec):
     if kind == 'prism':                         # a simple polygon (xy, mm) extruded along +z from z0 by h (jgn gauges)
         pts = [A.Vector(x, y, spec.get('z0', 0.0)) for x, y in spec['points']]
         return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(A.Vector(0, 0, spec['h']))
+    if kind == 'screw-iso4762':
+        k = spec['k']
+        head = Part.makeCylinder(spec['dk']/2,k,A.Vector(0,0,-k))
+        socket = _hexagon(spec['s'],-k-0.01,spec['t']+0.01)
+        return head.cut(socket).fuse(Part.makeCylinder(spec['d']/2,spec['L'])).removeSplitter()
     if kind == 'screw-iso7380':
         d, L, dk, k = spec['d'], spec['L'], spec['dk'], spec['k']
         R = ((dk / 2.0) ** 2 + k * k) / (2.0 * k)
@@ -136,7 +154,9 @@ def op_build(req):
                 cached = 'built'
             if not os.path.exists(stl):
                 import MeshPart
-                mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.05, AngularDeflection=0.26)
+                # Meshing attaches triangulation and can change OCC's validity result.
+                # Keep the proof solid independent of whether the display STL was cached.
+                mesh = MeshPart.meshFromShape(Shape=shape.copy(), LinearDeflection=0.05, AngularDeflection=0.26)
                 mesh.write(stl)
             SHAPES[key] = shape
             out[key] = dict(props(shape), cached=cached, brep=brep, stl=stl)

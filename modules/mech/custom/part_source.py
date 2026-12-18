@@ -154,6 +154,7 @@ def _from_beam(manager, name):
                               (cx, cy, r['start_mm']), (0, 0, 1), extent=r['end_mm'] - r['start_mm'],
                               dims=dict({'opening': sysd['slot_opening_mm'], 'depth': sysd['slot_depth_mm'],
                                          'inner_width': sysd['slot_undercut_mm'], 'side_kind': r['kind'],
+                                         'slot_lip_mm': sysd['slot_lip_mm'], 'pitch_mm': p,
                                          'outward': [ox, oy, 0], 'ends': r['ends']}, **sloped),
                               dof_free=('tz',), notes='slot run %g..%g mm, %s' % (r['start_mm'], r['end_mm'], r['ends'])))
     for where, z, ax in (('start', 0.0, -1), ('end', L, 1)):
@@ -516,7 +517,16 @@ def _from_solenoid(manager, ref, material='', recipe=''):
 def part_from_source(manager, source='', material='', recipe='', **_):
     """mech-part-from-source: a generated part -> MechPartVariant + MechFeature rows + mass (see module doc)."""
     cls, _sep, ref = (source or '').partition(':')
-    if cls == 'MechExtrusionBeam':
+    if cls == 'formed-steel':
+        from mech.mech_formed_steel_seed import steel_rows
+        if material not in ('', 'steel'):
+            return dict(ok=False, error='Formed-stock models use the steel material')
+        try:
+            options = json.loads(recipe) if isinstance(recipe,str) and recipe else ({} if recipe == '' else recipe)
+            made, err = steel_rows(ref, options, manager), None
+        except (ValueError, TypeError) as exc:
+            return dict(ok=False, error=str(exc))
+    elif cls == 'MechExtrusionBeam':
         made, err = _from_beam(manager, ref)
     elif cls == 'MechExtrusionFitting':
         made, err = _from_fitting(manager, ref)
@@ -530,7 +540,7 @@ def part_from_source(manager, source='', material='', recipe='', **_):
         made, err = _from_solenoid(manager, ref, material, recipe)
     else:
         return dict(ok=False, error='unknown source %r' % source,
-                    suggestion=dict(knob='source', evidence=['MechExtrusionBeam:<name>', 'MechExtrusionFitting:<name>',
+                    suggestion=dict(knob='source', evidence=['formed-steel:<family>', 'MechExtrusionBeam:<name>', 'MechExtrusionFitting:<name>',
                                                              'tslot-corner-cube:<configuration>',
                                                              'tslot-corner-cube-3way:<configuration>', 'parametric:<family>',
                                                              'solenoid:<design>/<part>']))

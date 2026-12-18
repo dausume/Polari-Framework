@@ -57,16 +57,20 @@ SEED_MECH_FEATURE_KINDS = [
 _OPS = (
     ('mech-part-from-source', 'part_from_source',
      {'source': "'MechExtrusionBeam:<name>' | 'MechExtrusionFitting:<name>' | 'tslot-corner-cube:<configuration>' | "
-                "'tslot-corner-cube-3way:<configuration>' | 'parametric:<family>'",
+                "'tslot-corner-cube-3way:<configuration>' | 'parametric:<family>' | 'formed-steel:<family>'",
       'material': "core material for a corner cube or a parametric recipe ('' = the cube's default pla; a recipe "
                   "then has no mass)",
-      'recipe': "parametric_parts recipe JSON ('' = the family default)"},
+      'recipe': "parametric_parts recipe or formed-steel parameter object (section, length_mm and optional dimensions)"},
      'A generated part as a catalogue part: one MechPartVariant (source_kind generated) with its MechFeature rows '
      '(end faces, slot runs, end taps, holes, keys) and its mass, from a lattice beam, an extrusion fitting, a corner '
      'cube or a parametric_parts recipe. Geometry comes from the generator that owns the part.'),
+    ('mech-beam-attachments', 'beam_attachments',
+     {'host': 'MechPartVariant name or typed {object_type, name} reference to a catalog variant or evaluated MechExtrusionBeam'},
+     'Resolve nominal mount plates, nut retainers and fastening hardware at the usable beam features and stations. '
+     'Returns compact recipes, source fields, fit bounds, access prerequisites and action sequence.'),
 )
 SEED_PART_SOURCE_ANALYSES = [dict(
-    name=n, domain='mech', callable_ref='mech.custom.part_source:' + fn, description=d, params_json=json.dumps(p),
+    name=n, domain='mech', callable_ref=('mech.custom.beam_attachments:' if fn == 'beam_attachments' else 'mech.custom.part_source:') + fn, description=d, params_json=json.dumps(p),
     enabled=True, is_prior=False, provenance_id='dma-2',
     notes='EMBEDDED_PLAN_SET_REVIEW_R1 dma-2: reuses extrusion_beam.analyse, extrusion_fittings.build, '
           'corner_cube.build, parametric_parts.compile_recipe; records MechBenchGeneratedPart rows.')

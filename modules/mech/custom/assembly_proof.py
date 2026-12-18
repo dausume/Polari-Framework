@@ -142,6 +142,9 @@ def _sweep_env(geo, bodies, vec):
 
 
 def session(manager, assembly, out_dir='', down=(0, 0, -1), geometry_order=True, jigs='solid'):
+    model = ag.assembly_model(manager, assembly)
+    if model.get('parameters', {}).get('method_status') == 'source-checklist':
+        return dict(ok=False, error='Source-checklist routing only; physical joint graph and step proofs pending')
     key = (assembly, tuple(down), bool(geometry_order), str(jigs))
     if jigs:                                         # jgn step 2: a jig knob / REGISTRY row edit gives a new session
         from mech.custom import assembly_jigs as aj
