@@ -5,7 +5,7 @@ THE ENGINES SEAM for BayBE (Dustin 2026-12-18: "We should have BayBE in there al
 engine on the isle that can be pinged by polari"). BayBE needs torch, which has no musl wheel, so the Alpine backend
 image cannot carry it. It resolves through the Polari engines ladder, the same shape as tensormath's torch worker:
 
-  1. BAYBE_ENGINES_URL set          -> that worker, ALWAYS (unreachable, or without baybe = refusal; a declared
+  1. BAYESOPT_ENGINES_URL set          -> that worker, ALWAYS (unreachable, or without baybe = refusal; a declared
                                        worker never silently falls back to local)
   2. knob unset, `import baybe` OK  -> this process
   3. nothing local                  -> the isle binding row (EngineProviderBinding 'baybe'), then the topology's
@@ -22,7 +22,9 @@ import time
 import urllib.error
 import urllib.request
 
-KNOB = 'BAYBE_ENGINES_URL'
+#: must NOT start with BAYBE_: BayBE's settings refuse to import when any unknown BAYBE_* environment variable is set
+#: ("Unknown 'BAYBE_*' environment variables"), which broke a host where the knob and baybe are both present
+KNOB = 'BAYESOPT_ENGINES_URL'
 BINDING = 'baybe'
 IMAGE = 'prf-baybe-engines'
 PROVIDER_MODULE = 'experiment_optimization.engines'

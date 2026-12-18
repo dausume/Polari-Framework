@@ -14,7 +14,7 @@ campaign_check (pure python, runs everywhere):
 recommend (BayBE): the campaign built from the rows (SearchSpace from the parameters, SingleTargetObjective or
   DesirabilityObjective from the targets: MAX / MIN as normalized ramps over their bounds, MATCH as a triangular match
   over them), the valid measurements added, and the next batch recommended. The rows become one plain JSON problem
-  (baybe_solve) that runs where the engines ladder resolves (baybe_engine: BAYBE_ENGINES_URL worker, this process,
+  (baybe_solve) that runs where the engines ladder resolves (baybe_engine: BAYESOPT_ENGINES_URL worker, this process,
   or the isle's provider). With no engine anywhere the result says so: unknown, with the check still attached.
 A recommendation is a suggestion of what to try, never a result: the verdict stays unknown.
 
