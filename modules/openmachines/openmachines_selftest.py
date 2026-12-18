@@ -892,6 +892,48 @@ check('31. mirror images are two bodies: the left and right rebar connectors hav
 check('31. files already placed keep their project when a later repo holds a copy',
       all(f['project_ref'] == 'ose:cnc-torch-table-v19.10' for f in F if f['file_name'] == 'RAMPS14_v1904.fcstd'))
 
+# 32. join-5: the first real joints say only what a source states; join-rank lists the rest as missing
+from openmachines import openmachines_joints as JT  # noqa: E402
+try:
+    import types as _ty
+    from composition import joining_fatigue_seed as _JF, joining_seed as _JS
+    from composition.custom import joining_rank as _JR
+    from composition.objects.joining.JoinRequirement import JoinRequirement as _JQ
+except ImportError:
+    _JR = None
+_jt = {j['name'].split(':joint:')[1]: j for j in JT.JOINTS}
+check('32. two joints, each on a real project, each with a source; none states a material, weld, duty or life',
+      set(_jt) == {'end-plate-to-bent-plate', 'cylinder-rod-to-piston'} and all(
+          j['name'].split(':joint:')[0] in {p['name'] for p in P} and j['source'].startswith('https://wiki.opensourceecology.org/')
+          and (j['material_group_a'], j['material_group_b'], j['weld_details_json'], j['duty_json'], j['required_life_json'],
+               j['fit_up_json'], j['consequence']) == ('', '', '[]', '{}', '{}', '{}', '') for j in JT.JOINTS))
+check('32. the end plate joint takes its two thicknesses from the female side\'s stock row (9.525 mm); the rod is 63.5 mm',
+      json.loads(_jt['end-plate-to-bent-plate']['geometry_json']) == {'t_a_mm': 9.525, 't_b_mm': 9.525}
+      and {json.loads(next(s_ for s_ in SS if s_['name'] == _pby[u['part_ref']]['stock_ref'])['section_json'])
+           ['thickness_mm'] for u in _QF.values()} == {9.525}
+      and json.loads(_jt['cylinder-rod-to-piston']['geometry_json']) == {'rod_diameter_mm': 63.5}
+      and _jt['cylinder-rod-to-piston']['joint_form'] == '')
+if _JR is None:
+    print('skip 32: composition is not installed')
+else:
+    check('32. the rows fit composition\'s JoinRequirement', all(
+        set(j) <= set(inspect.signature(_JQ.__init__).parameters) for j in JT.JOINTS))
+    _tb = lambda rs: {r['name']: _ty.SimpleNamespace(**r) for r in rs}   # noqa: E731
+    _jm = _ty.SimpleNamespace(objectTables=dict(
+        JoinProcess=_tb(_JS.SEED_JOIN_PROCESSES), JoinCriterion=_tb(_JS.SEED_JOIN_CRITERIA),
+        JoinToolRequirement=_tb(_JS.SEED_JOIN_TOOLS), JoinDetailClass=_tb(_JF.SEED_JOIN_DETAIL_CLASSES),
+        JoinProcessFact=_tb(_JS.SEED_JOIN_FACTS), JoinRequirement=_tb(JT.JOINTS), JoinEvaluation={}))
+    _rk = {k: _JR.join_rank(_jm, j['name']) for k, j in _jt.items()}
+    _ms = {k: [m['what'].split(' (')[0] for m in r['missing']] for k, r in _rk.items()}
+    check('32. ranked as they stand: nothing is recommended, no life is given, and what is missing is listed',
+          all(r['ok'] and r['recommended'] is None and all(c['life']['verdict'] == 'unknown' and c['life']['repeats'] is None
+                                                           for c in r['ranked']) for r in _rk.values())
+          and _ms['end-plate-to-bent-plate'] == [
+              'material of both parts', 'fit-up', 'which weld detail it is', 'duty', 'required life of this machine',
+              'which standards govern this joint', 'what a failure of this joint would cost']
+          and _ms['cylinder-rod-to-piston'] == ['joint form', 'thickness of both parts'] + _ms['end-plate-to-bent-plate'],
+          _ms)
+
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
       % (len(P), len(gv), len(SP), len(F), len(S.SEED_OSE4_CAPABILITIES), len(nl)))
 print('\n%d capabilities, %d limits (%d cited, %d derived)' % (len(caps), len(lims), len(cited),

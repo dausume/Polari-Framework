@@ -351,6 +351,15 @@ machines that share stock or parts share rows.
     v the height play closes up. That check moves the module spacing too, which class c itself does not.
   - The bend is drawn with a 1 mm inside radius on 9.525 mm plate. Treat it as a drawing value: the radius to
     bend with is not stated.
+- **First real joints (join-5), `openmachines_joints.py`:** two `JoinRequirement` rows of composition, seeded only when
+  composition is enabled. Only what a source states is filled in.
+  - Quick Attach female side, end plate to bent plate: both 9.525 mm, from the CAD. No weld is drawn and nothing says how
+    they are joined.
+  - CEB press cylinder, rod to piston: the *CEB Cylinder* page says the cylinder has "no rod end" and "The Rod is welded
+    to the Piston in my version", so there is no rod eye to join. Rod 63.5 mm (2.5 in). How the rod meets the piston is
+    not stated.
+  - Composition's `join-rank` recommends nothing for either and lists what is missing: material, fit-up, weld detail,
+    duty, required life, governing standards, consequence of failure (and, for the rod, the joint form).
 - **Power Cube v17.11 (mpm-8):**
   - 21 rows, per cube (the sheet states "# of Power Cube(s): 1"). Nearly all are bought parts: engine, pump,
     cooler, fittings, hoses, bolts. The frame steel is not on this sheet.

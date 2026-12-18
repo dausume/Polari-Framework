@@ -151,6 +151,15 @@ def main():
           len(g2['ruled_out']) == 1 and g2['ranked'] == [])
     check('8. an unknown joint is refused, not ranked', rank(butt(), costs='')['ok']
           and R.join_rank(types.SimpleNamespace(objectTables={'JoinRequirement': {}}), 'nope')['ok'] is False)
+    check('8. what is missing: a fully stated joint lacks only its governing standards and consequence; a bare one '
+          'lacks everything, in a fixed order',
+          [m['what'] for m in o['missing']] == ['which standards govern this joint',
+                                               'what a failure of this joint would cost (category A, B or C)']
+          and len(R.what_is_missing(dict(name='x'))) == 9 and all(m['stops'] for m in R.what_is_missing({})))
+    nosrc = butt()
+    nosrc['duty_json'] = json.dumps(dict(json.loads(nosrc['duty_json']), source=''))
+    check('8. a duty with no source is named as missing its source',
+          'the source of the duty' in [m['what'] for m in R.what_is_missing(nosrc)])
     check('8. the result is plain JSON', bool(json.dumps(o, allow_nan=False)))
     print('\n%d/%d checks passed' % (sum(_res), len(_res)))
     return 0 if all(_res) else 1
