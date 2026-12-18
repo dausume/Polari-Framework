@@ -84,7 +84,8 @@
    "custom/iso2903",
    "custom/is5369",
    "custom/tol_feature_rules",
-   "custom/tol_general_checks"
+   "custom/tol_general_checks",
+   "custom/tol_pairing_checks"
   ]
  },
  "classes": [
