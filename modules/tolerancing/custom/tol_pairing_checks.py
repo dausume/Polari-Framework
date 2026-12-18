@@ -32,10 +32,15 @@ from tolerancing.objects.tol._shared import loads
 LENGTH_KEYS = frozenset((
     'd', 'd1', 'd2', 'h', 'depth', 'length', 'thickness', 'slot_w', 'width_bottom', 'opening', 'inner_width', 'wall',
     'slot_top', 'W', 'H', 'grid', 'base_top', 'profile_h', 'size_x', 'size_y', 'size_z', 'slot_travel_mm', 'pilot_d',
-    'pitch'))
+    'pitch',
+    # screws, rods and plates: overall length, thread length, head height and diameter, washer-face diameter, flats
+    'L', 'thread_length', 'k', 'dk', 'dw', 'height', 'width', 'od', 'D', 'flat_depth', 'flat_length', 'travel'))
 #: numeric keys that are not a drawn length of this part: directions, a reference to the mate, a derived number
 NOT_A_LENGTH = frozenset(('normal_x', 'normal_y', 'normal_z', 'nominal_screw_d', 'engagement_available_mm', 'tap',
-                          'starts', 'teeth'))
+                          'starts', 'teeth', 'count', 'keyed_to'))
+#: numeric keys seen in mech's seed whose meaning has not been checked: they stay 'unknown'. The self-test compares
+#: this set with the seed, so a key mech adds (or one classified here) shows up as drift instead of going unseen.
+UNCLASSIFIED_SEEN = frozenset(('side', 'counterbore', 'slot_a', 'e', 'f', 'C', 'B', 'lead'))
 #: dimensions the size rules of gdt-feature-limits own, per feature kind
 OWNED = {'thread': frozenset(('d', 'pitch', 'pilot_d')), 'bore': frozenset(('d', 'd1')), 'shaft': frozenset(('d',))}
 LIMIT = 500

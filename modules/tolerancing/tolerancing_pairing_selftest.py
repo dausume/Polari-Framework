@@ -109,6 +109,19 @@ try:
               'passes' not in d['counts'] and d['counts'].get('unknown', 0) > 0)
     from mech.mech_catalog_seed import SEED_FEATURES
     names = {f['name'] for f in SEED_FEATURES}
+    import json as _json
+    seen = set()
+    for f in SEED_FEATURES:
+        d = _json.loads(f.get('dims_json') or '{}')
+        for k, v in (d.items() if isinstance(d, dict) else ()):
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and k not in P.LENGTH_KEYS \
+                    and k not in P.NOT_A_LENGTH:
+                seen.add(k)
+    check('dims vocabulary drift: the unclassified numeric keys in mech\'s seed are exactly the recorded set '
+          '(a new key must be classified or added to UNCLASSIFIED_SEEN)', seen == set(P.UNCLASSIFIED_SEEN),
+          'new: %s; gone: %s' % (sorted(seen - P.UNCLASSIFIED_SEEN), sorted(P.UNCLASSIFIED_SEEN - seen)))
+    check('no key is in two classes', not (P.LENGTH_KEYS & P.NOT_A_LENGTH) and not (
+        P.UNCLASSIFIED_SEEN & (P.LENGTH_KEYS | P.NOT_A_LENGTH)))
     check('every seeded datum and frame names a real mech feature',
           all(r['feature_ref'] in names for r in SEED_GDT9_DATUMS + SEED_GDT9_FRAMES))
 except ImportError:
