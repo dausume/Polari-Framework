@@ -38,11 +38,6 @@ BOM_NOTES = {'ose:tractor': 'LifeTrac v25 (OpenSourceEcology/LifeTrac, LifeTrac-
              'ose:universal-axis': 'Universal Axis (8 mm), ONE axis: the D3D Mega v23.05 BOM sheet (D3D_Mega_v23.05_BOM, '
                                    'revision 289536) states 11 axes; only rows it ties to the axes, each total / 11 '
                                    '(exact). Belt length is the equation eq-om-ua-belt-length (mpm-9)',
-             'ose:seed-eco-home-4': 'Seed Eco-Home 4, the stable house ("OSE\'s first Production Model"): the "Final" sheet '
-                                    'its BOM page links (Seed_Eco-Home_4_BOM, revision 307303), CSV fetched 2026-12-18 '
-                                    'sha1 fe34819e2a. The sheet states no unit for its counts, and it is the buy list of more than '
-                                    'one house ("both houses", "for 3 houses", "150 R2000, 114 R1300"): a count is not '
-                                    'the count for one Seed Eco-Home 4. Each line keeps its Purpose note (mpm-16)',
              'ose:quick-attach-plate': 'Bobcat-standard Quick Attach V3 (Oct 07, 2017), MALE side, ONE attach = 2 modules: '
                                        'read from the stored shapes of the CAD Bobcat_Standard_Quick_Attach links (revision '
                                        '160121); no BOM is printed. FEMALE side (lines qa-female): the '

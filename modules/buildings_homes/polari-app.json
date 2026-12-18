@@ -1,0 +1,99 @@
+{
+ "schema": "polari-app/1",
+ "id": "buildings_homes",
+ "package": "buildings_homes",
+ "title": "Buildings: Homes",
+ "description": "Homes, the sub-module of buildings for houses (arc bld; Dustin 2026-12-18: \"homes and greenhouses can be different submodules\"): what a home is beyond any building (floor area, solar, materials cost), and OSE's Seed Eco-Home 4 and 5 with the buy list the Seed Eco-Home 4 BOM page links, row by row as printed.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics",
+   "food-living"
+  ],
+  "tags": [
+   "buildings",
+   "homes",
+   "houses",
+   "seed-eco-home"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "buildings"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/home/HomeModel"
+  ],
+  "basis": [
+   "buildings_homes_basis"
+  ],
+  "seed": [
+   "buildings_homes_seed"
+  ],
+  "selftests": [
+   "buildings_homes_selftest"
+  ]
+ },
+ "classes": [
+  "HomeModel"
+ ],
+ "imports": [
+  [
+   "buildings_homes.buildings_homes_basis",
+   [
+    "HomeModel",
+    "BUILDINGS_HOMES_CLASSES"
+   ]
+  ],
+  [
+   "buildings_homes.buildings_homes_seed",
+   [
+    "BUILDINGS_HOMES_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "buildings_homes.buildings_homes_seed:BUILDINGS_HOMES_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "buildings_homes_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}
