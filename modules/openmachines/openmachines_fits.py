@@ -48,6 +48,14 @@ DECLARED_FITS = {
         why='H11/c11 is our choice, the loosest of H8/f7, H9/d9 and H11/c11: a loader works in dirt, and a seized lever is '
             'worse than a little play. Paint on the boss or in the hole uses up the play.'),
 }
+#: sizes somebody has decided to change from the CAD: the drawn value is kept beside the new one
+DECLARED_SIZES = {
+    'boss-step-length': dict(
+        drawn_mm=12.7, mm=14.0, by='Dustin 2026-12-17',
+        why='Drawn the same length as the lever is thick (12.7 mm), so at ISO 2768-c the lever could be 1 mm too thick '
+            'and be clamped by the shoulder bolt. At 14 mm the bolt tightens on the step and the lever stays free. '
+            'The CAD file is not changed. The shoulder bolt must reach 1.3 mm further: its length is not checked.'),
+}
 #: name -> (title, links (label, sign, nominal mm, file, full drawn dimension or None), note). Closing dimension = signed sum; it must stay >= 0.
 STACKS = {
     'male-in-female:height': ('Quick Attach: play along the wall between the female\'s top lip and foot', (
@@ -63,10 +71,12 @@ STACKS = {
         'Male centred in the female. The pins sit toward the inner edge of the slots: the two pitches differ by '
         '14.986 mm. The module spacing has no tolerance: nothing in the CAD says how the two modules are held apart.'),
     'lever-on-plate-boss:side-play': ('Quick Attach: room for the hand lever between the boss shoulder and the bolt head', (
-        ('attach plate boss: length of the 22.225 mm step', 1, 12.7, MALE, 12.7),
+        ('attach plate boss: length of the 22.225 mm step (drawn 12.7, made 14: %s)' % DECLARED_SIZES['boss-step-length']['by'],
+         1, DECLARED_SIZES['boss-step-length']['mm'], MALE, DECLARED_SIZES['boss-step-length']['mm']),
         ('hand lever: plate thickness', -1, 12.7, MALE, 12.7)),
-        'Drawn with no room at all. A lever thicker than the step is clamped when the shoulder bolt is tightened (its '
-        '25.4 mm head overlaps the lever), so it would not turn however well the diameters fit.'),
+        'Drawn with no room at all (step 12.7, lever 12.7). A lever thicker than the step is clamped when the shoulder '
+        'bolt is tightened (its 25.4 mm head overlaps the lever), so the step is made 14 mm. '
+        + DECLARED_SIZES['boss-step-length']['why']),
 }
 
 

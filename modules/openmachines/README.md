@@ -342,8 +342,9 @@ machines that share stock or parts share rows.
     - The two sides go together in height: 2.17 to 10.17 mm of play (angles taken as exact).
     - Hand lever on its pivot boss (mpm-14): drawn 22.225 mm on both. Dustin chose a free-turning fit with the boss made
       smaller: H11/c11, so hole 22.225 to 22.355 mm, boss 21.985 to 22.115 mm, play 0.11 to 0.37 mm.
-    - **Open:** the lever has no room sideways. The boss step and the lever are both 12.7 mm, so the lever can be up to 1 mm
-      too thick and get clamped by the bolt. The step needs to be longer.
+    - Side room for the lever (mpm-15): the CAD draws the boss step and the lever both 12.7 mm, so the lever could be up to
+      1 mm too thick and get clamped by the bolt. Dustin made the step 14 mm (2026-12-17): 0.3 to 2.3 mm of side play.
+      Kept in `DECLARED_SIZES` beside the drawn 12.7; the CAD file is not changed. Not checked: the shoulder bolt's length.
     - Still unknown: every other fit's intent (none is stated), the three fits with bought parts, and the side play at the
       wedge pins, because nothing says how the two modules are held 533.4 mm apart.
   - What-if only (selftest 30): with every drawn length at an ISO 2768 class, the worst case stays open at f, m and c; at
