@@ -902,11 +902,25 @@ try:
 except ImportError:
     _JR = None
 _jt = {j['name'].split(':joint:')[1]: j for j in JT.JOINTS}
-check('32. two joints, each on a real project, each with a source; none states a material, weld, duty or life',
+check('32. two joints, each on a real project, each with a source; neither states a weld, a duty or a fit-up, and the '
+      'cylinder joint states no material or life either',
       set(_jt) == {'end-plate-to-bent-plate', 'cylinder-rod-to-piston'} and all(
           j['name'].split(':joint:')[0] in {p['name'] for p in P} and j['source'].startswith('https://wiki.opensourceecology.org/')
-          and (j['material_group_a'], j['material_group_b'], j['weld_details_json'], j['duty_json'], j['required_life_json'],
-               j['fit_up_json'], j['consequence']) == ('', '', '[]', '{}', '{}', '{}', '') for j in JT.JOINTS))
+          and (j['weld_details_json'], j['duty_json'], j['fit_up_json']) == ('[]', '{}', '{}') for j in JT.JOINTS)
+      and [_jt['cylinder-rod-to-piston'][k] for k in ('material_group_a', 'material_group_b', 'required_life_json',
+                                                       'consequence', 'governing_source_refs_json')] == ['', '', '{}', '', '[]'])
+_qa = _jt['end-plate-to-bent-plate']
+check('32. join-6: the Quick Attach joint carries four declared inputs (unalloyed steel, IS 9595 with IS 1024, 1e8 '
+      'cycles, category A); the notes mark each as declared with its basis and quote, and the fields follow the code',
+      (_qa['material_group_a'], _qa['material_group_b'], _qa['consequence']) == ('steel, unalloyed', 'steel, unalloyed', 'A')
+      and json.loads(_qa['governing_source_refs_json']) == ['src-is-9595', 'src-is-1024']
+      and json.loads(_qa['required_life_json'])['cycles'] == 1e8 and 'declared' in json.loads(_qa['required_life_json'])['basis']
+      and set(JT.QA_DECLARED) == {'material', 'governing', 'required_life', 'consequence'}
+      and all('Declared' in v and v in _qa['notes'] for v in JT.QA_DECLARED.values())
+      and 'Flat plate is mild steel' in _qa['notes'] and 'lifetime design' in _qa['notes']
+      and 'dangerous for the product and the environment' in _qa['notes']
+      and set(_qa['_converge']) == {'material_group_a', 'material_group_b', 'governing_source_refs_json',
+                                    'required_life_json', 'consequence', 'notes'})
 check('32. the end plate joint takes its two thicknesses from the female side\'s stock row (9.525 mm); the rod is 63.5 mm',
       json.loads(_jt['end-plate-to-bent-plate']['geometry_json']) == {'t_a_mm': 9.525, 't_b_mm': 9.525}
       and {json.loads(next(s_ for s_ in SS if s_['name'] == _pby[u['part_ref']]['stock_ref'])['section_json'])
@@ -917,7 +931,8 @@ if _JR is None:
     print('skip 32: composition is not installed')
 else:
     check('32. the rows fit composition\'s JoinRequirement', all(
-        set(j) <= set(inspect.signature(_JQ.__init__).parameters) for j in JT.JOINTS))
+        set(j) - {'_converge'} <= set(inspect.signature(_JQ.__init__).parameters) for j in JT.JOINTS)
+        and {s_['name'] for s_ in _JS.SEED_JOIN_SOURCES} | {_JF.SRC} >= set(json.loads(_qa['governing_source_refs_json'])))
     _tb = lambda rs: {r['name']: _ty.SimpleNamespace(**r) for r in rs}   # noqa: E731
     _jm = _ty.SimpleNamespace(objectTables=dict(
         JoinProcess=_tb(_JS.SEED_JOIN_PROCESSES), JoinCriterion=_tb(_JS.SEED_JOIN_CRITERIA),
@@ -925,13 +940,14 @@ else:
         JoinProcessFact=_tb(_JS.SEED_JOIN_FACTS), JoinRequirement=_tb(JT.JOINTS), JoinEvaluation={}))
     _rk = {k: _JR.join_rank(_jm, j['name']) for k, j in _jt.items()}
     _ms = {k: [m['what'].split(' (')[0] for m in r['missing']] for k, r in _rk.items()}
-    check('32. ranked as they stand: nothing is recommended, no life is given, and what is missing is listed',
+    check('32. ranked as they stand: nothing is recommended, no life is given, and what is missing is listed (three '
+          'things for the Quick Attach joint: fit-up, weld detail, duty)',
           all(r['ok'] and r['recommended'] is None and all(c['life']['verdict'] == 'unknown' and c['life']['repeats'] is None
                                                            for c in r['ranked']) for r in _rk.values())
-          and _ms['end-plate-to-bent-plate'] == [
-              'material of both parts', 'fit-up', 'which weld detail it is', 'duty', 'required life of this machine',
-              'which standards govern this joint', 'what a failure of this joint would cost']
-          and _ms['cylinder-rod-to-piston'] == ['joint form', 'thickness of both parts'] + _ms['end-plate-to-bent-plate'],
+          and _ms['end-plate-to-bent-plate'] == ['fit-up', 'which weld detail it is', 'duty']
+          and _ms['cylinder-rod-to-piston'] == [
+              'joint form', 'thickness of both parts', 'material of both parts', 'fit-up', 'which weld detail it is', 'duty',
+              'required life of this machine', 'which standards govern this joint', 'what a failure of this joint would cost'],
           _ms)
 
 print('\n%d projects (%d GVCS), %d specs, %d files; ose-4 capabilities %d, limits %d'
