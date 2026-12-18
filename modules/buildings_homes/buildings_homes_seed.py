@@ -86,9 +86,7 @@ _mats += [
                   'The "Final" sheet lists a "casing | white hardwood" and names no species.'),
     M.unspecified('wood-pine-not-specified', 'Pine (species not stated)',
                   'A casing sold as "Primed FJ Pine" (finger-jointed): the species of pine is not named.'),
-    M.unspecified('wood-softwood-not-specified', 'Softwood lumber (species and grade not stated)',
-                  'The framing lines ("2x6x9 precut studs", "2x12x16") name a size only. No species, species group or '
-                  'grade is printed, so no strength can be given for them.'),
+    M.softwood_not_specified(),
 ]
 # bld-6: the framing's species is printed nowhere (the sheets, and OSE's wiki pages read 2026-12-18), so the frame is
 # bounded by every softwood in the table instead of by a guess at one.

@@ -26,6 +26,8 @@ _S = (
     ('interior-finish', 'Interior finish', 'trim, flooring, stairs, doors, paint'),
     ('landscape', 'Hardscape and landscaping', 'pavers, block, plants'),
     ('fasteners', 'Fasteners and rigging', 'screws, nails, hangers and lifting gear bought for the whole build'),
+    # bld-4: last, so the earlier systems keep their order_index
+    ('growing-systems', 'Growing systems', 'ponds, tanks, towers and beds, and what is bought to build them'),
 )
 SEED_BUILDING_SYSTEMS = [dict(name='bsys-' + k, display_name=t, summary=s, order_index=i + 1, is_prior=True,
                               provenance_id=PROV) for i, (k, t, s) in enumerate(_S)]
