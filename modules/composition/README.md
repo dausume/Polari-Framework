@@ -45,6 +45,8 @@ The joining rows say why: `JoinProcess`, `JoinCriterion` (one threshold from one
     weld's kissing bond is not found by ultrasonics (IS 15728 E.1.7). Unknown: flaw detection in fillet welds and
     friction stir welds, and repair of a rotary friction weld.
   - A process that fails a fit-up or material limit is ruled out, with the change that would let it back in.
+  - The result also lists what the joint has not stated (`missing`) and what each gap stops.
+  - Not built: ruling a process out by shape or access. A rotary friction weld is still listed for two flat plates.
   - No cost is stored. A caller may pass costs; one without a unit and a source is not used.
 - IS 1024 is written for bridges and dynamically loaded structures. It covers neither friction welds nor aluminium: those
   get no life, and are listed as having none. Three misprints in its tables are recorded on the class rows.
