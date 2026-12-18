@@ -11,6 +11,7 @@ analysis, on an in-memory manager) and write its outputs:
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli solenoid-prototype --out <dir>
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli torque-speed --out <dir> [--design JSON]
   PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli operating-envelope --out <dir> [--design JSON]
+  PYTHONPATH=.:modules python3 -m motors.custom.design_campaign_cli torque-compare --out <dir> --rpm 600[,1000] [--frames 23,34,42]
          [--ambient C]
 
 Writes <dir>/<campaign>.json (every candidate: gates, reasons, derived values, per-corner results, input versions)
@@ -69,6 +70,15 @@ def main(argv=None):
     ap.add_argument('--design', default=None, help='SRM design JSON for torque-speed / operating-envelope '
                                                      '(default: the first finalist of exp_srm-6-4-pilot.json in --out)')
     ap.add_argument('--ambient', type=float, default=40.0, help='operating-envelope ambient C')
+    ap.add_argument('--family', default=None, help='torque-speed / torque-compare / operating-envelope: a '
+                                                   'MotorFamilyDefinition name, e.g. mfam-hot-100')
+    ap.add_argument('--driver-amps', type=float, default=None,
+                    help='torque-speed / torque-compare / operating-envelope: driver current limit per phase, A '
+                         '(default: the campaign\'s 3 A)')
+    ap.add_argument('--gang', default=None, help='gang: a MotorGangDefinition name, e.g. mgang-hot-oleoresinous-x6')
+    ap.add_argument('--rpm', default='600', help='torque-compare: comma-separated speeds, rpm')
+    ap.add_argument('--frames', default=None, help='torque-compare: comma-separated NEMA frames, e.g. 23,34,42 '
+                                                   '(default: the case\'s frame and the two below)')
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     if a.campaign == 'cold-fit':
@@ -98,19 +108,36 @@ def main(argv=None):
         open(os.path.join(a.out, 'nema_study.md'), 'w').write(NS.to_markdown(rows))
         print(NS.to_markdown(rows))
         return 0
-    if a.campaign in ('torque-speed', 'operating-envelope'):
+    if a.campaign == 'gang':
+        # a MotorGangDefinition row (--gang NAME) -> its stack torque at --rpm beside catalogue motors
+        from motors.custom import motor_gangs as MG, srm_torque_speed as M
+        out = MG.evaluate(a.gang, rpms=[float(x) for x in a.rpm.split(',')],
+                          frames=a.frames.split(',') if a.frames else None)
+        stem = 'gang_' + str(a.gang).replace(':', '_')
+        json.dump(out, open(os.path.join(a.out, stem + '.json'), 'w'), indent=1, default=str)
+        open(os.path.join(a.out, stem + '.md'), 'w').write(M.compare_markdown(out))
+        print(M.compare_markdown(out))
+        return 0 if out.get('ok') else 1
+    if a.campaign in ('torque-speed', 'operating-envelope', 'torque-compare'):
         # continuous torque-speed curve / sampled ways to run one SRM design (simulated; FEM, tens of minutes)
         if a.design:
             design = json.loads(a.design)
         else:
             res = json.load(open(os.path.join(a.out, 'exp_srm-6-4-pilot.json')))
             design = next(c['design'] for c in res['candidates'] if c['status'] == 'finalist')
-        if a.campaign == 'torque-speed':
+        fixed = dict(({'family': a.family} if a.family else {}),
+                     **({'driver_i_max_a': a.driver_amps} if a.driver_amps else {})) or None
+        if a.campaign == 'torque-compare':
+            # direct torque comparison at the same rpm against catalogue motors of the named NEMA frames
             from motors.custom import srm_torque_speed as M
-            out, md = M.curve(design), M.to_markdown
+            out, md = M.compare(design, rpms=[float(x) for x in a.rpm.split(',')],
+                                frames=a.frames.split(',') if a.frames else None, fixed=fixed), M.compare_markdown
+        elif a.campaign == 'torque-speed':
+            from motors.custom import srm_torque_speed as M
+            out, md = M.curve(design, fixed=fixed), M.to_markdown
         else:
             from motors.custom import srm_operating_envelope as M
-            out, md = M.envelope(design, ambient_c=a.ambient), M.to_markdown
+            out, md = M.envelope(design, ambient_c=a.ambient, fixed=fixed), M.to_markdown
         stem = 'srm_' + a.campaign.replace('-', '_')
         json.dump(out, open(os.path.join(a.out, stem + '.json'), 'w'), indent=1, default=str)
         open(os.path.join(a.out, stem + '.md'), 'w').write(md(out))

@@ -381,6 +381,72 @@ check('operating envelope: top speed at load per operating choice (a point beyon
       and _sm[('reference angles', 0.5)]['top_speed_at_load_rpm'] == 5000.0
       and _sm[('best angles', 0.5)]['top_speed_at_load_rpm'] == 5000.0 and len(_sm) == 4,
       {k: v['top_speed_at_load_rpm'] for k, v in _sm.items()})
+print('== SRM winding thermal time behaviour and duty on-time limits (pure arithmetic, no FEM) ==')
+from motors.custom import srm_winding_thermal as WT
+_g = dict(ns=6, cw=0.005, ch=0.0095, bs=0.5585, ro=0.0425, ri=0.0225, ht=0.01, tb=0.006)
+_cd = dict(wire_d_mm=0.6438, mean_turn_mm=92.0, turns_per_coil=91)
+_ca, _ce, _cx = (WT.capacities(_cd, _g, p) for p in ('air', 'epoxy', 'alumina-epoxy-31'))
+check('heat capacities: copper + stator steel from cited specific heats; epoxy potting adds its cited capacity; a '
+      'potting with no cited specific heat adds nothing and says so (unknown stays unknown, conservative)',
+      100 < _ca['copper_j_k'] < 125 and 330 < _ca['frame_j_k'] < 380 and _ce['potting_j_k'] > 30
+      and _cx['potting_j_k'] == 0.0 and any('alumina' in x for x in _cx['not_counted'])
+      and not any('potting' in x for x in _ca['not_counted']),
+      (_ca['copper_j_k'], _ca['frame_j_k'], _ce['potting_j_k']))
+_hs = dict(r_coil_to_tooth_k_w=7.14, h_a_w_k=0.2727)
+_net = WT.network(_hs, 12, _ce)
+_ss = WT.steady(_net, 2.0, 0.5)
+check('steady state of the network = the hot-spot formula (surface rise + coil-to-tooth rise); two real time '
+      'constants, the winding one far shorter than the frame one',
+      abs(_ss[0] - (2.5 / 0.2727 + 2.0 * 7.14 / 12)) < 1e-9 and abs(WT.rise_at(_net, 2.0, 0.5, 1e6)[0] - _ss[0]) < 1e-6
+      and _net['tau_s'][0] < 0.1 * _net['tau_s'][1], _net['tau_s'])
+_lim = 10.0
+check('burst from ambient: never when the steady rise is under the limit; finite and shorter at higher loss; '
+      'the rise at the reported time is the limit',
+      WT.burst_time(_net, 2.0, 0.2, _lim) is None and WT.burst_time(_net, 8.0, 0.5, _lim) < WT.burst_time(
+          _net, 4.0, 0.5, _lim) and abs(WT.rise_at(_net, 8.0, 0.5, WT.burst_time(_net, 8.0, 0.5, _lim))[0] - _lim) < 1e-6,
+      (WT.burst_time(_net, 4.0, 0.5, _lim), WT.burst_time(_net, 8.0, 0.5, _lim)))
+_pk = [WT.periodic_peak(_net, 5.0, 0.4, 0.5, t) for t in (0.01, 10.0, 100.0, 1e6)]
+_sv = WT.steady(_net, 5.0, 0.4)[0]
+check('periodic peak under duty: very short on-periods give duty x the steady rise (the cycle-averaged bound), '
+      'the peak grows with the on-period and ends at the continuous steady rise',
+      abs(_pk[0] - 0.5 * _sv) < 0.01 and _pk[0] < _pk[1] < _pk[2] < _pk[3] and abs(_pk[3] - _sv) < 1e-6, _pk)
+_mt = WT.max_on_time(_net, 5.0, 0.4, 0.5, 12.0)
+check('longest repeatable on-period: its periodic peak sits at the limit; unlimited when continuous running is '
+      'under the limit; 0 when even the averaged loss is over; the loss scale for a stated on-period restores the limit',
+      abs(WT.periodic_peak(_net, 5.0, 0.4, 0.5, _mt) - 12.0) < 1e-3 and WT.max_on_time(_net, 1.0, 0.1, 0.5, 12.0) is None
+      and WT.max_on_time(_net, 5.0, 0.4, 0.5, 0.4 * _sv) == 0.0
+      and abs(WT.periodic_peak(_net, 5.0 * WT.loss_scale_for(_net, 5.0, 0.4, 0.5, 60.0, _lim),
+                               0.4 * WT.loss_scale_for(_net, 5.0, 0.4, 0.5, 60.0, _lim), 0.5, 60.0) - _lim) < 1e-9, _mt)
+# a phase that stops following the chop level (voltage-limited): loss flat above 1.2 A, i^2 below
+_loss = lambda i: min(i, 1.2) ** 2
+_calls = []
+def _at(i):
+    _calls.append(i)
+    return 1.0 / _loss(i), i
+_i1 = OE._solve_current(_at, 2.0, 2.4)
+_i2 = OE._solve_current(lambda i: (4.0 / i ** 2, i), 2.2, 2.0)
+_i3 = OE._solve_current(lambda i: (0.5, i), 2.0, 2.4)
+check('chop-level solver: finds a passing level just under the limit even where the loss does not follow i^2; '
+      'stops at the cap when the cap passes; None when nothing passes (never a rated point from a failing level)',
+      _i1 is not None and 0.97 < _i1 <= 1.0 and len(_calls) <= 9 and _i2 == 2.0 and _i3 is None, (_i1, _i2, _i3))
+_env3 = dict(ok=True, design={'radii': 'wide'}, turns_per_coil=91, ambient_c=40.0, load_nm=0.01, rated_current_a=1.17,
+             map_edge_current_a=2.4, eddy_edge_rpm=5773.0,
+             winding_thermal=WT.describe(_net, _ce), rows=[dict(speed_rpm=3000.0, supply_v=24.0, cost='firmware only', rated={
+                 'reference angles': dict(duty=_duty(0.02), advance_deg=0, off_shift_deg=0),
+                 'best angles': dict(duty=_duty(0.02), advance_deg=0, off_shift_deg=0),
+                 OE.SEARCHED: dict(duty=[dict(duty=1.0, torque_nm=0.02, advance_deg=0, off_shift_deg=0),
+                                         dict(duty=0.5, torque_nm=0.036, advance_deg=8, off_shift_deg=0, i_ref_a=1.3,
+                                              burst_from_ambient_s=1190.0, max_repeat_on_time_s=None,
+                                              rated_for_on_time=[dict(on_time_s=60.0, torque_nm=0.035, i_ref_a=1.29),
+                                                                 dict(on_time_s=600.0, torque_nm=0.0, i_ref_a=None)])])})])
+_env3['summary'] = OE.summarise(_env3)
+_md3 = OE.to_markdown(_env3)
+check('envelope report: angles searched per duty is its own row set with its own angles; on-time table says '
+      'SIMULATED, names what heat capacity is not counted, prints "no limit" for an unlimited on-period and "-" '
+      'for an on-period that was not rated',
+      len(_env3['summary']) == 6 and '50 %: advance 8, off +0' in _md3 and 'On-time limits (SIMULATED' in _md3
+      and 'printed formers' in _md3 and '| no limit |' in _md3 and '0.0350 at 1.29 A | - |' in _md3)
+
 _md = TS.to_markdown(dict(ok=True, design={'radii': 'wide'}, turns_per_coil=91, case_od_mm=97.0,
                           mount_adapter='NEMA 42', rating='continuous', policy='reference',
                           series=[dict(supply_v=24.0, ambient_c=25.0, points=[
@@ -391,6 +457,127 @@ _md = TS.to_markdown(dict(ok=True, design={'radii': 'wide'}, turns_per_coil=91, 
                           catalogue_frames={'42': [dict(torque_at_speed_nm=None, n_with_curve_at_speed=0)] * 2}))
 check('torque-speed table: SIMULATED in the title, a truncated point says why, a missing catalogue curve is not '
       'invented', 'SIMULATED' in _md and 'beyond eddy edge' in _md and 'no published curve' in _md)
+
+_ca = TS.catalogue_at((600.0, 1e6), ('23', '34'))
+_cm = TS.compare_markdown(dict(ok=True, design={'radii': 'wide'}, case_od_mm=97.0, mount_adapter='NEMA 42',
+                               rating='continuous', policy='reference', rpms=[600.0, 1e6], frames=['23', '34'],
+                               ours=[dict(motor='this design, 24 V, 25 C ambient',
+                                          torque_nm={'600': 0.061, '1e+06': None})], catalogue=_ca, note='n'))
+check('direct torque comparison at the same rpm: one row per catalogue motor of the chosen frames, datasheet '
+      'torque at that rpm, "-" (never extrapolated) outside a published curve; this design marked SIMULATED',
+      len(_ca) >= 2 and {r['frame'] for r in _ca} == {'23', '34'} and any(r['torque_nm']['600'] for r in _ca)
+      and all(r['torque_nm']['1e+06'] is None for r in _ca) and 'SIMULATED' in _cm and '| 0.061 | - |' in _cm,
+      len(_ca))
+
+print('== motor families: constraint sets and cited service limits (Dustin 2026-12-17) ==')
+from motors.custom import motor_families as MF, axf_thermal as _TH
+_fams = {f['name']: MF.family(f['name']) for f in MF.SEED_MOTOR_FAMILIES}
+check('two families: MPSRS (PLA, 50 C) and the hot series (no PLA, 100 C); every former / potting a family lists '
+      'has a cited conductivity and a cited limit for that role at or above the family limit',
+      _fams['mfam-mpsrs']['t_winding_max_c'] == 50.0 and _fams['mfam-hot-100']['t_winding_max_c'] == 100.0
+      and 'Mostly Printed' in _fams['mfam-mpsrs']['display_name']
+      and 'pla' in _fams['mfam-hot-100']['constraints']['forbidden_materials']
+      and all(_TH.k_of(m) > 0 and MF.limit_of(m, role) >= f['t_winding_max_c']
+              for f in _fams.values() for role, key in (('former', 'formers'), ('potting', 'pottings'))
+              for m in f['constraints'][key]))
+check('every family has a primary route makeable from widely available materials (an open-make former and an '
+      'open-make potting); commercial compounds are extras; the wire enamel is named as the open item',
+      all(MF.primary_route(f)['ok'] for f in _fams.values())
+      and 'epoxy-832ht' not in MF.primary_route(_fams['mfam-hot-100'])['pottings']
+      and 'OPEN ITEM' in MF.SEED_MOTOR_FAMILIES[1]['description'],
+      {k: MF.primary_route(f) for k, f in _fams.items()})
+_base = {'radii': 'wide', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal', 'scale': 1.0, 'wire_awg': 22}
+_hot = {'family': 'mfam-hot-100'}
+def _gt(d, fx):
+    g_, der_ = SRMC.gates(dict(_base, **d), fx)
+    return all(x['ok'] for x in g_), [x['why'] for x in g_ if not x['ok']], der_
+_ok1, _w1, _d1h = _gt(dict(potting='epoxy-832ht', former='geopolymer-mk-fireclay'), _hot)
+_ok2, _w2, _d2h = _gt(dict(potting='air', former='al-6061'), _hot)
+_ok3, _w3, _ = _gt(dict(potting='alumina-epoxy-31', former='al-6061'), _hot)
+_ok4, _w4, _ = _gt(dict(potting='air'), _hot)
+_ok5, _w5, _ = _gt(dict(potting='air', former='aln-epoxy-52'), _hot)
+_ok6, _w6, _d6 = _gt(dict(potting='air'), {})
+_ok7, _w7, _ = _gt(dict(potting='air'), {'t_winding_max_c': 100.0})
+check('hot series gate: geopolymer former + 832HT potting pass at the family limit 100 C with aluminium hub '
+      'density; an aluminium former passes but its rating is marked an upper bound; alumina-epoxy (Tg 87 C), PLA '
+      'and a material with no cited limit are refused with the reason (never derated, never assumed)',
+      _ok1 and _d1h['params']['t_winding_max_c'] == 100.0 and _d1h['params']['body_density_kg_m3'] == 2700.0
+      and _ok2 and any('UPPER bound' in n for n in _d2h['family_notes']) and not _d1h['family_notes']
+      and not _ok3 and '87 C' in _w3[0] and not _ok4 and 'not allowed' in _w4[0]
+      and not _ok5 and 'unknown' in ' '.join(_w5), (_w3, _w4, _w5))
+check('the MPSRS pilot is unchanged with no family (PLA former, 50 C); raising the limit alone with a PLA former is '
+      'refused: a hotter winding needs a former cited for it',
+      _ok6 and _d6['params']['t_winding_max_c'] == 50.0 and _d6['former'] == 'pla' and not _ok7 and '50 C' in _w7[0],
+      _w7)
+_cdh = dict(wire_d_mm=0.6438, mean_turn_mm=92.0, turns_per_coil=91, t_winding_max_c=100.0, t_ambient_c=40.0,
+            allowed_copper_loss_w=16.0)
+_gh = dict(ns=6, cw=0.005, ch=0.0095, bs=0.5585, rm=0.0325, depth=0.02, ht=0.01)
+_Ph = dict(steel_bh='M400-50A', steel_stacking_factor=0.95)
+_h_pla, _h_geo, _h_al = (SRMC.hot_spot(_cdh, _gh, _Ph, 40.0, 14.0, 1.0, 'epoxy-832ht', f)
+                         for f in (None, 'geopolymer-mk-fireclay', 'al-6061'))
+check('hot spot uses the design\'s former wall: PLA (default) hotter than geopolymer hotter than aluminium at the '
+      'same loss; the stack is recorded',
+      _h_pla['hot_spot_c'] > _h_geo['hot_spot_c'] > _h_al['hot_spot_c'] and _h_pla['stack']['former'] == 'pla'
+      and _h_al['stack']['former'] == 'al-6061', (_h_pla['hot_spot_c'], _h_geo['hot_spot_c'], _h_al['hot_spot_c']))
+
+print('== winding insulation: wire coat vs spool-embedded (Dustin 2026-12-17) ==')
+from motors.custom import winding_insulation as WI
+from mech.custom.material_enamels import enamel_new_materials
+_en = {m['name']: m for m in enamel_new_materials()}
+check('wire-enamel material rows: one per chemistry / thermal class, each with a cited thermalClass; only the '
+      'oleoresinous one is open-make; every wire-coat insulation points at one of them with the same class',
+      len(_en) == 7 and all(any(v['property'] == 'thermalClass' and v['source'] for v in m['sections'][0][3])
+                            for m in _en.values())
+      and [n for n, m in _en.items() if 'open-make' in m['tags']] == ['wire-enamel-oleoresinous']
+      and all(e['material_ref'] in _en and 'thermal-class-%d' % e['thermal_class_c'] in _en[e['material_ref']]['tags']
+              for e in WI.INSULATIONS.values() if e['route'] == 'wire-coat'))
+_g0, _dn = _gt(dict(potting='air', former='geopolymer-mk-fireclay'), _hot)[::2]
+_g1, _w_ol, _do = _gt(dict(potting='air', former='geopolymer-mk-fireclay', insulation='oleoresinous-105'), _hot)
+_g2, _w_e, _de = _gt(dict(insulation='embedded-geopolymer-mk-fireclay'), _hot)
+_g3, _w_ep, _ = _gt(dict(insulation='embedded-epoxy-832ht'), _hot)
+_g4i, _w_ss, _ = _gt(dict(insulation='embedded-sodium-silicate'), _hot)
+_g5, _w_mp, _dmp = _gt(dict(potting='air', insulation='embedded-epoxy-832ht'), {'family': 'mfam-mpsrs'})
+check('route 1 (wire coat): only the wire diameter changes - a thicker coat fits fewer turns in the same window; '
+      'the coat\'s thermal class is gated against the winding limit',
+      _g0 and _g1 and _do['winding']['turns'] < _dn['winding']['turns'] and _do['potting'] == 'air'
+      and _do['former'] == 'geopolymer-mk-fireclay' and '+0.0508 mm' in _do['winding']['wire']['enamel_basis'],
+      (_dn['winding']['turns'], _do['winding']['turns']))
+check('route 2 (spool-embedded): bare wire, the spool matrix is both former and fill, the turn separation is '
+      'stated as an adjustable value; the matrix is judged as a structure (832HT epoxy refused at 100 C, Tg 89 C; '
+      'sodium silicate unknown: no cited conductivity or limit)',
+      _g2 and _de['potting'] == _de['former'] == 'geopolymer-mk-fireclay' and 'BARE wire' in
+      _de['winding']['wire']['enamel_basis'] and any('adjustable value' in n for n in _de['family_notes'])
+      and not _g3 and '89 C' in _w_ep[0] and not _g4i and 'unknown' in ' '.join(_w_ss), (_w_ep, _w_ss))
+_gp, _, _dp = _gt(dict(potting='air'), {})
+check('no insulation named = the earlier nominal magnet wire: turns and stack unchanged',
+      _gp and _dp['winding']['turns'] == _d6['winding']['turns'] and _dp['insulation']['route'] == 'nominal'
+      and 'NOMINAL enamel build' in _dp['winding']['wire']['enamel_basis'])
+
+print('== ganged units on one shaft (stack) ==')
+_cs = dict(_cdh, outer_diameter_mm=97.0, body_length_mm=41.0)
+_f1, _f4, _f8 = (SRMC.stack_cooling_factor(_cs, n) for n in (1, 4, 8))
+_hs1, _hs6 = (SRMC.hot_spot(_cs, _gh, _Ph, 40.0, 14.0, 1.0, 'air', 'geopolymer-mk-fireclay', n) for n in (1, 6))
+check('a gang of n keeps each unit\'s rim and a 1/n share of the two end faces: one unit = all of its surface, '
+      'the share falls with n but never below the rim alone; the same loss runs hotter in a stack; a non-integer '
+      'or oversized stack is refused',
+      _f1 == 1.0 and _f1 > _f4 > _f8 > 41.0 / (41.0 + 48.5) and _hs6['hot_spot_c'] > _hs1['hot_spot_c']
+      and abs(_hs6['h_a_w_k'] / _hs1['h_a_w_k'] - SRMC.stack_cooling_factor(_cs, 6)) < 1e-3
+      and not _gt(dict(potting='air', stack=2.5), {})[0] and not _gt(dict(potting='air', stack=40), {})[0]
+      and _gt(dict(potting='air', stack=6), {})[0], (_f4, _f8))
+
+from motors.custom import motor_gangs as MG
+_gg = {g['name']: g for g in MG.SEED_MOTOR_GANGS}
+_g6 = MG.gang('mgang-hot-oleoresinous-x6')
+check('motor gang rows: 3 hot-series units x the standard gang counts 2 / 4 / 6 / 8, each naming its unit design, family, coupling, '
+      'clocking, drive, driver current per unit, interface and acceptance tests, and what is not modelled; every '
+      'unit design passes the hot family gates; a gang the model cannot represent (staggered, spaced, belt-summed, '
+      'shared driver) is refused with the reason, never evaluated as if aligned and touching',
+      len(_gg) == 12 and sorted({g['unit_count'] for g in _gg.values()}) == [2, 4, 6, 8] and all('not modelled' in g['notes'] and json.loads(g['acceptance_json']) for g in _gg.values())
+      and all(all(x['ok'] for x in SRMC.gates(dict(json.loads(g['unit_design_json']), stack=g['unit_count']),
+                                              {'family': g['family_ref']})[0]) for g in _gg.values())
+      and MG.check(_g6) == [] and all(MG.check(dict(_g6, **kw)) for kw in (
+          dict(clocking='staggered'), dict(unit_spacing_mm=5.0), dict(coupling='belt-summed'),
+          dict(drive='phases-parallel'))) and not MG.evaluate('mgang-nope')['ok'])
 
 print('== solenoid prototype build sheet (review item 8, scope interpreted) ==')
 from motors.custom import solenoid_prototype_sheet as SPS

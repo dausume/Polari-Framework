@@ -1,0 +1,225 @@
+"""
+@module mech_axis_specs.custom.lift_capability
+
+mas-lift-capability (arc mas-13): the FORWARD question to mas-drive-size. mas-drive-size starts from a load and
+finds drives; this starts from a drive (one motor, or motors ganged on one shaft, direct or through a belt
+reduction) on one lift route (ball screw, lead screw, belt, tackle) and reports what it can lift straight up:
+
+  per torque point (speed, torque) x reducer ratio g
+    shaft torque     T_s = n f T                             (eq-mech-ganged-torque; f = 1 for a single motor)
+    lift force       F   = T_s G M eta / r                   (eq-mech-load-torque-at-rotor solved for F;
+                                                              G = g x the route's fixed ratio, M = falls / lever,
+                                                              r = pulley pitch radius or lead / 2 pi)
+    mass at SF       m   = F / (SF (g sin(incline) + a))
+    lift speed       v   = 2 pi r n_rotor / (G M)            (eq-mech-load-speed-from-rotor)
+    lift power       P   = m g sin(incline) v                (the useful part: weight x speed)
+
+Policy only; formulas are equation rows. The torque points are whatever the caller holds for the motor: a
+catalogue pull-out curve, a model card, or simulated points with their own basis (continuous, or a stated on-time
+at a duty). Their basis is copied to every row, so an intermittent point is never read as a continuous one.
+
+What it refuses or marks:
+- a screw runs at <= 80 % of its whirling speed; with no root diameter held the whirl speed is unknown, the row is
+  kept and marked;
+- tension members (belt, rope) are checked against our own tests (D-mas-20): an untested belt is 'unknown';
+- a route that does not hold by itself falls when unpowered. A reluctance motor gives no shorted-winding braking
+  (axf-5), so the route's lock and limiter must do it: stated per result, never assumed away;
+- a belt reducer stage's efficiency and the gang derate are named knobs.
+"""
+import json
+import math
+import types
+
+from mech_axis_specs.custom.axis_derive import G, _find, _g, _num
+from mech_axis_specs.custom.axis_equations import eq
+from mech_axis_specs.custom.drive_size import GANG_DERATE, _prop
+from mech_axis_specs.custom.member_check import check_members
+from mech_axis_specs.custom.route_plan import chain_efficiency
+from mech_axis_specs.objects.axis._shared import loads
+
+#: one toothed-belt reducer stage between the motor shaft and the route's drive: the low end of the 95-97 %
+#: measured on a two-stage tensioned belt reduction (mech MECH_LINEAR_EFFICIENCY); a knob until our own test
+REDUCER_STAGE_EFFICIENCY = 0.95
+DEFAULT_RATIOS = (1.0, 2.0, 3.0, 5.0)
+
+
+def seed_route(name):
+    """a seeded MechLiftRoute as an object, for use with no booted manager (studies, the motors CLI)"""
+    from mech_axis_specs.mech_axis_specs_seed import SEED_MAS_ROUTES
+    row = next((r for r in SEED_MAS_ROUTES if r['name'] == name), None)
+    return None if row is None else types.SimpleNamespace(**{k: v for k, v in row.items() if k != '_converge'})
+
+
+def torque_points(source):
+    """[(rpm, torque N m, basis)] from a list of dicts ({rpm | speed_rps, torque_nm, basis}) or a motor row's
+    torque_speed_json; points that cannot be read are dropped"""
+    raw = source
+    if not isinstance(source, (list, tuple)):
+        raw = loads(_g(source, 'torque_speed_json') if not isinstance(source, str) else source, []) or []
+    out = []
+    for p in raw:
+        try:
+            rpm = float(p['rpm']) if p.get('rpm') is not None else float(p['speed_rps']) * 60.0
+            t = float(p['torque_nm'])
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+        if rpm > 0 and t > 0:
+            out.append((rpm, t, str(p.get('basis') or 'stated')))
+    return sorted(out)
+
+
+def _whirl(manager, scr, travel_mm, gaps):
+    """screw whirling speed, rev/s, or None when the root diameter / material data is not held"""
+    dr = _num(scr.get('root_d_mm'))
+    mat = scr.get('material') or 'steel_carbon'
+    e_gpa, _p1 = _prop(manager, mat, 'youngs_modulus_gpa') if manager is not None else (None, '')
+    rho, _p2 = _prop(manager, mat, 'density_kg_m3') if manager is not None else (None, '')
+    if not (dr and _num(e_gpa) and _num(rho)):
+        gaps.append('screw whirling speed not derivable (root diameter or material data not held): unknown, so the '
+                    'screw speeds below are not checked against it')
+        return None
+    bfix = {'pinned-pinned': math.pi, 'fixed-pinned': 3.927, 'fixed-fixed': 4.730}[
+        scr.get('end_fixity', 'fixed-pinned')]
+    lfree = (_num(scr.get('free_length_mm')) or travel_mm + _num(scr.get('extra_length_mm'), 100.0)) / 1000.0
+    w = eq('eq-mech-screw-critical-speed', manager, b=bfix, D=dr / 1000.0, L=lfree, E=_num(e_gpa) * 1e9,
+           rho=_num(rho))
+    gaps.append('screw whirl: %.1f rev/s for a %g mm root, %.0f mm free, %s; run at <= 80%%' % (
+        w, dr, lfree * 1000, scr.get('end_fixity', 'fixed-pinned')))
+    return w
+
+
+def capability(manager, route, points, ganged=1, derate=None, ratios=DEFAULT_RATIOS, sf=2.0, incline_deg=90.0,
+               accel_m_s2=0.0, travel_mm=500.0, reluctance=False, lead_mm=None, pitch_radius_mm=None):
+    """(rows, summary, gaps, refusal) for one route object and a list of (rpm, torque, basis) points"""
+    gaps, notes = [], []
+    drv = loads(_g(route, 'drive_json'), {}) or {}
+    tx = dict(drv.get('transmission') or {})
+    if tx.get('kind') not in ('screw', 'pulley'):
+        return [], {}, gaps, 'route %s has no screw or pulley transmission (a scissor\'s force varies with angle: ' \
+                             'use mas-drive-size)' % _g(route, 'name')
+    if lead_mm:
+        tx['lead_mm'] = lead_mm
+        notes.append('screw lead overridden to %g mm' % lead_mm)
+    if pitch_radius_mm:
+        tx['pitch_radius_mm'] = pitch_radius_mm
+        notes.append('pulley pitch radius overridden to %g mm' % pitch_radius_mm)
+    eta, margin, _lower, ok = chain_efficiency(manager, drv, gaps)
+    if not ok:
+        return [], {}, gaps, 'efficiency not derivable'
+    if not points:
+        return [], {}, gaps, 'no usable torque point (rpm and torque > 0)'
+    n = max(int(ganged), 1)
+    f = (GANG_DERATE if n > 1 else 1.0) if derate is None else float(derate)
+    if f != 1.0:
+        gaps.append('gang derate %g is a knob until tested (D-mas-19)' % f)
+    screw = tx.get('kind') == 'screw'
+    r = eq('eq-mech-screw-effective-radius', manager, L=_num(tx.get('lead_mm')) / 1000.0) if screw else \
+        _num(tx.get('pitch_radius_mm')) / 1000.0
+    M_ = _num(tx.get('mechanical_advantage'), 1.0)
+    fixed = _num(tx.get('fixed_ratio'), 1.0)
+    s_in = math.sin(math.radians(incline_deg))
+    whirl = _whirl(manager, tx, travel_mm, gaps) if screw else None
+    mem = tx.get('member') or {}
+    falls = _num(mem.get('falls'), M_)
+    holds = drv.get('holds_unpowered') == 'self-locking-screw' and margin is not None and margin >= sf
+    rows = []
+    for g_ in ratios:
+        eta_g = eta * (REDUCER_STAGE_EFFICIENCY if g_ != 1 else 1.0)
+        G_ = g_ * fixed
+        for rpm, t, basis in points:
+            ts = eq('eq-mech-ganged-torque', manager, n=n, f=f, T=t)
+            force = ts * G_ * M_ * eta_g / r
+            mass = force / (sf * (G * s_in + accel_m_s2))
+            v = eq('eq-mech-load-speed-from-rotor', manager, w=rpm * 2 * math.pi / 60.0, r=r, G=G_, M=M_)
+            row = dict(reducer_ratio=g_, motor_rpm=rpm, shaft_torque_nm=round(ts, 4), torque_basis=basis,
+                       lift_force_n=round(force, 1), mass_kg=round(mass, 2), lift_speed_mm_s=round(v * 1000, 2),
+                       lift_power_w=round(mass * G * s_in * v, 2), chain_efficiency=round(eta_g, 4), flags=[])
+            if screw:
+                srps = rpm / 60.0 / G_
+                row['screw_rps'] = round(srps, 2)
+                if whirl is None:
+                    row['flags'].append('screw whirl unknown')
+                elif srps > 0.8 * whirl:
+                    row['flags'].append('above 80% of screw whirl (%.1f rev/s): refused' % whirl)
+                    row['refused'] = True
+            if mem:
+                tension = eq('eq-mech-strand-tension', manager, m=mass, g=G * s_in, a=accel_m_s2, n=falls)
+                if manager is not None:
+                    row['members'] = check_members(manager, [('lift', mem.get('kind', 'belt'), mem.get('ref', ''),
+                                                              tension)])
+                    st = row['members'][0]['status']
+                else:
+                    row['members'] = [dict(role='lift', kind=mem.get('kind', 'belt'), ref=mem.get('ref', ''),
+                                           tension_N=round(tension, 2), allowable_N=None, status='unknown',
+                                           why='no manager: tests not read')]
+                    st = 'unknown'
+                if st == 'fails':
+                    row['refused'] = True
+                    row['flags'].append('tension member fails')
+                elif st == 'unknown':
+                    row['flags'].append('tension member %s untested (%.0f N per strand)' % (mem.get('ref', ''),
+                                                                                             tension))
+            row['status'] = 'refused' if row.get('refused') else ('unknown' if row['flags'] else 'derived-ok')
+            rows.append(row)
+    live = [x for x in rows if not x.get('refused')]
+    if not holds:
+        comps = loads(_g(route, 'components_json'), {}) or {}
+        notes.append('does not hold by itself: the load falls when unpowered; it rests on the route\'s lock (%s) '
+                     'and limiter (%s)' % (comps.get('hold'), comps.get('limiter')))
+        if reluctance:
+            notes.append('a reluctance motor has no magnet: shorted windings give no braking, so the limiter must '
+                         'be its own part (eddy disc, brake or a self-locking stage)')
+    else:
+        notes.append('holds by itself (self-lock margin %.2f)' % margin)
+    gaps.append('mass is the force / (SF %g x (g + a)); friction of the guide rails is not included' % sf)
+    if screw:
+        gaps.append('screw column buckling, the nut\'s load rating and the end bearings are not checked here: run '
+                    'the mech_screw axis check at the force above before trusting a heavy row')
+    if drv.get('counterweight'):
+        notes.append('this route has a counterweight: the mass above is the imbalance the drive lifts beyond it, '
+                     'not the whole load')
+    if any(g_ != 1 for g_ in ratios):
+        gaps.append('belt reducer stage %g efficiency is a knob; its belt tension and tooth capacity are not '
+                    'checked here' % REDUCER_STAGE_EFFICIENCY)
+    summary = {}
+    if live:
+        bm = max(live, key=lambda x: x['mass_kg'])
+        bp = max(live, key=lambda x: x['lift_power_w'])
+        summary = dict(max_mass=bm, max_lift_power=bp,
+                       by_basis={b: max((x for x in live if x['torque_basis'] == b), key=lambda x: x['mass_kg'])
+                                 for b in sorted({x['torque_basis'] for x in live})})
+    return rows, dict(summary, notes=notes, holds_unpowered=holds, sf=sf), list(dict.fromkeys(gaps)), None
+
+
+def _floats(text, default):
+    try:
+        v = [float(x) for x in (json.loads(text) if isinstance(text, str) and text.strip().startswith('[')
+                                else str(text).replace(',', ' ').split())]
+        return v or list(default)
+    except (TypeError, ValueError):
+        return list(default)
+
+
+def lift_capability(manager, route='', motor='', points_json='', ganged='', derate='', ratios='', sf='',
+                    incline_deg='', accel_m_s2='', travel_mm='', lead_mm='', pitch_radius_mm='', **_):
+    rt = _find(manager, 'MechLiftRoute', route)
+    if rt is None:
+        return dict(ok=False, status=404, knob='route', error='no MechLiftRoute %r' % route)
+    reluctance, src = False, 'points_json'
+    if str(points_json or '').strip():
+        pts = torque_points(str(points_json))
+    else:
+        mot = _find(manager, 'MotorCatalogEntry', motor) or _find(manager, 'MotorModelEntry', motor)
+        if mot is None:
+            return dict(ok=False, status=404, knob='motor', error='no motor row %r and no points_json' % motor)
+        pts, src = torque_points(mot), motor
+        from mech_axis_specs.custom.drive_size import _no_magnet
+        reluctance = _no_magnet(mot)
+    rows, summary, gaps, refusal = capability(
+        manager, rt, pts, ganged=int(_num(ganged, 1) or 1), derate=_num(derate),
+        ratios=_floats(ratios, DEFAULT_RATIOS), sf=_num(sf, 2.0) or 2.0, incline_deg=_num(incline_deg, 90.0),
+        accel_m_s2=_num(accel_m_s2, 0.0) or 0.0, travel_mm=_num(travel_mm, 500.0) or 500.0, reluctance=reluctance,
+        lead_mm=_num(lead_mm), pitch_radius_mm=_num(pitch_radius_mm))
+    if refusal:
+        return dict(ok=False, status=422, knob='route', error=refusal, gaps=gaps)
+    return dict(ok=True, route=route, torque_source=src, points=len(pts), rows=rows, summary=summary, gaps=gaps)

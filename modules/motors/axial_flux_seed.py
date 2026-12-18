@@ -497,7 +497,19 @@ for _name, _fn, _params, _desc in _ANALYSES:
 from motors.custom.axf_variants import SEED_AXF_VARIANT_AXES  # noqa: E402
 from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis  # noqa: E402
 
+from motors.custom.motor_families import SEED_MOTOR_FAMILIES  # noqa: E402
+from motors.objects.motor_variant.MotorFamilyDefinition import MotorFamilyDefinition  # noqa: E402
+
+from motors.custom.motor_gangs import SEED_MOTOR_GANGS  # noqa: E402
+from motors.objects.motor_variant.MotorGangDefinition import MotorGangDefinition  # noqa: E402
+
 AXF_SEED_PAIRS = [('EquationDefinition', EquationDefinition, SEED_AXF_EQUATION_ROWS),
+                  ('MotorGangDefinition', MotorGangDefinition,
+                   [dict(r, _converge=('display_name', 'unit_design_json', 'interface_json', 'acceptance_json',
+                                       'description', 'notes')) for r in SEED_MOTOR_GANGS]),
+                  ('MotorFamilyDefinition', MotorFamilyDefinition,
+                   [dict(r, _converge=('display_name', 't_winding_max_c', 'constraints_json', 'basis', 'description',
+                                       'notes')) for r in SEED_MOTOR_FAMILIES]),
                   ('MotorVariantAxis', MotorVariantAxis,
                    [dict(r, _converge=('options_json', 'topologies_json', 'description')) for r in
                     SEED_AXF_VARIANT_AXES]),

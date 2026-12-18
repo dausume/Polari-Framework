@@ -491,11 +491,12 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('ten analyses with run solutions and a page',
+check('eleven analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
                                                  'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check',
-                                                 'mas-drive-size', 'mas-scale-study', 'mas-member-check'}
-      and len(S.SEED_MAS_SOLUTIONS) == 10
+                                                 'mas-drive-size', 'mas-scale-study', 'mas-member-check',
+                                                 'mas-lift-capability'}
+      and len(S.SEED_MAS_SOLUTIONS) == 11
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('== review 2026-12-15: a stored option is derived-ok only when nothing it rests on is unknown ==')
@@ -512,6 +513,36 @@ _gl = []
 _d = types.SimpleNamespace(hold_load_N=500.0, spec_ref='no-such-spec')
 check('hold_load_N stated with no spec: the falling-load catch is unknown, not left out',
       _lk.hold_load(types.SimpleNamespace(objectTables={}), _d, _gl)[1] == _lk.FALL_UNKNOWN)
+
+print('\n== lift capability of one drive (mas-13) ==')
+_pts = json.dumps([{'rpm': 300, 'torque_nm': 1.0, 'basis': 'continuous'},
+                   {'rpm': 150, 'torque_nm': 3.0, 'basis': '25 % duty, 60 s on'}])
+LC = run('mas-lift-capability', route='mas-route-ball-screw-eddy', points_json=_pts, ratios='1,2')
+_r = {(x['reducer_ratio'], x['motor_rpm']): x for x in LC['rows']}
+check('ball screw 10 mm lead, 1 N m at 300 rpm, direct: 0.9 x 2 pi / 0.01 = 565.5 N, 28.83 kg at SF 2, 50 mm/s, '
+      '14.14 W', LC['ok'] and approx(_r[(1.0, 300.0)]['lift_force_n'], 565.5) and approx(
+          _r[(1.0, 300.0)]['mass_kg'], 28.83) and approx(_r[(1.0, 300.0)]['lift_speed_mm_s'], 50.0)
+      and approx(_r[(1.0, 300.0)]['lift_power_w'], 14.14, 2e-3), str(_r[(1.0, 300.0)]))
+check('a 2:1 belt reducer doubles the force less one 0.95 stage and halves the speed',
+      approx(_r[(2.0, 300.0)]['mass_kg'], 2 * 0.95 * 28.83, 2e-3) and approx(_r[(2.0, 300.0)]['lift_speed_mm_s'], 25.0))
+check('each row keeps its torque basis; the intermittent point is the larger mass and is reported apart',
+      set(LC['summary']['by_basis']) == {'continuous', '25 % duty, 60 s on'}
+      and LC['summary']['max_mass']['torque_basis'] == '25 % duty, 60 s on')
+check('no root diameter held: screw whirl unknown, rows are unknown not derived-ok; the route does not hold itself',
+      all(x['status'] == 'unknown' and 'screw whirl unknown' in x['flags'] for x in LC['rows'])
+      and LC['summary']['holds_unpowered'] is False and any('falls when unpowered' in n for n in LC['summary']['notes']))
+LB = run('mas-lift-capability', route='mas-route-belt-eddy', points_json=_pts, ganged='4', ratios='1')
+check('belt 1:1 on a 6.366 mm pulley, 4 ganged x 0.9: 3.6 N m -> 2 x 0.95^2 passes; belt untested -> unknown',
+      LB['ok'] and approx(LB['rows'][-1]['shaft_torque_nm'], 3.6) and approx(
+          LB['rows'][-1]['lift_force_n'], 3.6 * 0.95 ** 2 / 0.006366, 2e-3)
+      and LB['rows'][-1]['members'][0]['status'] == 'unknown' and LB['rows'][-1]['status'] == 'unknown')
+LS = run('mas-lift-capability', route='mas-route-screw-jack', points_json=_pts, ratios='1')
+check('the self-locking screw jack holds by itself; its whirl cap (root held) refuses nothing at 5 rev/s or is flagged',
+      LS['ok'] and LS['summary']['holds_unpowered'] is True, str(LS.get('summary', {}).get('notes')))
+check('a scissor route and a missing route are refused, not guessed',
+      run('mas-lift-capability', route='mas-route-scissor-screw', points_json=_pts)['status'] == 422
+      and run('mas-lift-capability', route='nope', points_json=_pts)['status'] == 404
+      and run('mas-lift-capability', route='mas-route-belt-eddy')['status'] == 404)
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

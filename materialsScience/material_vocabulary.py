@@ -104,6 +104,8 @@ VOCAB = {
     'heatDeflection': ('thermal', 'degC', False, {'hdt_c': 1}, 'Heat deflection temperature'),
     'softeningPoint': ('thermal', 'degC', False, {'soften_temp_c': 1}, 'Softening point'),
     'maxServiceTemperature': ('thermal', 'degC', False, {'max_service_temp_c': 1}, 'Maximum continuous service temperature'),
+    'thermalClass': ('thermal', 'degC', False, {'thermal_class_c': 1}, 'Insulation thermal class: the temperature of a '
+                     '20 000 h life (wire enamels, insulation systems)'),
     'latentHeatFusion': ('thermal', 'J/kg', False, {'latent_heat_fusion_j_kg': 1}, 'Latent heat of fusion'),
     'calorificValue': ('thermal', 'J/kg', False, {'calorific_kwh_kg': 3.6e6}, 'Energy content (DIN 51900)'),
     # electrical

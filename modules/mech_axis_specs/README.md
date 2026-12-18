@@ -152,6 +152,18 @@ motors ganged on one shaft x distributed lift units x gear ratio. It writes rank
   Ganging raises the braking too, so the ratio falls.
 - **Envelopes:** geometric height limits refuse an option. A judged mass or duty envelope (D-mas-16) is only noted.
 
+**`mas-lift-capability`** (route, motor or points_json, ganged, ratios) asks the forward question: what can this
+drive lift straight up on this route? Per torque point and belt reducer ratio it gives the lift force, the mass at
+SF 2, the lift speed and the lift power.
+- **Torque points:** a motor row's torque-speed curve, or `points_json` for a whole shaft (for example a simulated
+  gang). Each point keeps its basis, so an intermittent rating is never read as a continuous one.
+- **Routes:** any screw or pulley route. `mas-route-ball-screw-eddy` is a 16 x 10 ball screw; the belt routes lift
+  directly. `lead_mm` and `pitch_radius_mm` override the route's values.
+- **Kept unknown:** an untested belt, and a screw whose root diameter is not held (whirl speed). Screw buckling and
+  nut load rating are not checked here.
+- **Unpowered:** a ball screw and a belt back-drive. A reluctance motor gives no shorted-winding braking, so the
+  route's lock and limiter must hold and slow the load.
+
 **`MechScaleStudy`** with **`mas-scale-study`** sweeps a scenario over several masses. For each mass and route it
 reports the fewest-motor, smallest-motor and fastest drive.
 

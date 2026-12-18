@@ -48,7 +48,7 @@ PROCESSES = {
 }
 
 
-def wire(stock, enamel_od_mm=None):
+def wire(stock, enamel_od_mm=None, od_add_mm=None, od_basis=None):
     """-> dict(bare_d_m, od_m, enamel_basis) or raises ValueError"""
     if stock.get('wire_d_mm'):
         d = float(stock['wire_d_mm']) * 1e-3
@@ -61,7 +61,9 @@ def wire(stock, enamel_od_mm=None):
         label = 'AWG %d' % awg
     else:
         raise ValueError('stock needs awg or wire_d_mm')
-    if enamel_od_mm:
+    if od_add_mm is not None:                 # a named insulation (winding_insulation): coat build or spool spacing
+        od, basis = d + float(od_add_mm) * 1e-3, od_basis or 'stated +%.4f mm on the bare diameter' % float(od_add_mm)
+    elif enamel_od_mm:
         od, basis = float(enamel_od_mm) * 1e-3, 'measured enamel OD %.4f mm' % float(enamel_od_mm)
         if od <= d:
             raise ValueError('measured enamel OD %.4f mm is not larger than the bare %.4f mm' % (od * 1e3, d * 1e3))
@@ -71,14 +73,15 @@ def wire(stock, enamel_od_mm=None):
     return dict(bare_d_m=d, od_m=od, enamel_basis=basis, label=label, measured=bool(enamel_od_mm))
 
 
-def fit(usable, process, stock, enamel_od_mm=None, requested_turns=None, t_hot_c=None, **ignored):
+def fit(usable, process, stock, enamel_od_mm=None, requested_turns=None, t_hot_c=None, od_add_mm=None,
+        od_basis=None, **ignored):
     """THE shared fit. -> dict(ok, buildable, max_turns, turns, layers, ..., refusal?) - see the module doc"""
     pr = PROCESSES.get(process)
     if pr is None:
         return dict(ok=False, buildable=False, refusal='unknown winding process %r (one of %s)' % (
             process, sorted(PROCESSES)))
     try:
-        w = wire(stock, enamel_od_mm)
+        w = wire(stock, enamel_od_mm, od_add_mm, od_basis)
     except ValueError as exc:
         return dict(ok=False, buildable=False, refusal=str(exc))
     od, d = w['od_m'], w['bare_d_m']

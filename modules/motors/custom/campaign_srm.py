@@ -13,9 +13,26 @@ Design choices (role design), everything else fixed:
                gap, lamination gauge and case wall; arcs unchanged; turns re-fit (review item 10, scope interpreted)
   wire_awg     24 | 22: magnet wire gauge; the winding re-fits the same window (AWG 22: fewer, thicker turns -> lower
                inductance and back-EMF per amp, the cure tried for the 1.25x voltage limit). Absent = the fixed AWG 24.
+  former       pla (default, the extreme-budget family) | any coil-former material with a cited conductivity in
+               axf_thermal and a cited service limit in motor_families (srm-7). Thermal only; an electrically
+               CONDUCTIVE former (aluminium) must be slit and lined, and neither the liner's thermal resistance
+               nor the loss induced in the former is modelled: such a design's rating is an UPPER bound (limit note).
+  insulation   absent = nominal bought magnet wire | a winding_insulation entry (srm-7): a WIRE COAT changes only
+               the wire's outer diameter (fewer turns) and must have a thermal class at or above the winding limit;
+               a SPOOL-EMBEDDED entry is bare wire in a spool whose matrix is both former and fill (potting /
+               former choices are then set by it), with the turn separation an adjustable, uncited value.
+  turns        optional: turns per coil, at most what the window takes (default: the full window). The
+               turn-count search (srm_turn_search) sweeps it with the wire gauge.
+  stack        1 (default) | n units ganged face to face on one shaft (srm-7). Per-unit results; each unit's
+               lumped cooling surface shrinks to its rim plus a 1/n share of the two end faces. Stack torque =
+               n x the unit torque. Shaft, bearings and the n drivers are not designed here.
   potting      air (wound, nothing between turns) | epoxy (832C, k 0.3) | alumina-epoxy-31 (k 0.98, pourable)
                (axf_thermal MATERIALS, cited k; thermal only - the magnetic map is shared by the three). A potted coil
                cannot be rewound or repaired: a tradeoff, recorded, not scored.
+Family (campaign fixed_json 'family', srm-7): a MotorFamilyDefinition name (motor_families). It sets the hard
+winding limit t_winding_max_c and gates the coil-stack materials: every former / potting needs a cited service
+limit at or above the family limit, and none may be on the family's forbidden list. No family = the pilot's rule
+(PLA former, the fixed t_winding_max_c).
 Fixed (campaign fixed_json): 6/4 three-phase double stator, asymmetric half-bridge driver at 24 V and 3 A, load
 torque, natural convection h 10, allowable winding 50 C (PLA formers), smooth contact-wound (a 0.2 mm FDM groove does
 not resolve AWG 22-24), nominal enamel (labelled). The winding of each geometry is its real fit
@@ -38,12 +55,12 @@ import json
 import math
 import sys
 
-NAME, VERSION = 'srm-6-4', 'srm-6'
+NAME, VERSION = 'srm-6-4', 'srm-7'
 MM = 1e-3
 RADII = {'baseline': (18.0, 34.0), 'wide': (22.5, 42.5)}
 TEETH = {'A': (32.0, 36.0), 'B': (30.0, 32.0)}
-SCALES = (1.0, 1.25)
-WIRE_AWGS = (22, 24)
+SCALES = (1.0, 1.15, 1.25, 1.35, 1.4, 1.5, 1.55, 1.6, 1.7, 1.8, 2.0)       # 1.5 and 2.0: the scaling study (2026-12-17); the pilot sweeps 1.0 / 1.25
+WIRE_AWGS = (18, 20, 22, 24)         # 18 and 20 for scaled-up windows (2026-12-17)
 SCALED_MM = ('tooth_axial_mm', 'back_disc_mm', 'segment_axial_mm')     # plus the radii (gap / wall / gauge fixed)
 NEMA_FACE_MM = {'NEMA 17': 42.3, 'NEMA 23': 56.4, 'NEMA 34': 86.0, 'NEMA 42': 110.0}
 BASE = 'axf-srm-6s4r-lam05-mild'
@@ -67,6 +84,25 @@ def _base_params():
     return json.loads(next(d for d in SEED_AXF_DESIGNS if d['name'] == BASE)['params_json'])
 
 
+def fixed_for(fixed):
+    """the adapter's fixed values under the campaign's: a named family sets the hard winding limit"""
+    from motors.custom import motor_families as MF
+    fx = dict(FIXED, **(fixed or {}))
+    fam = MF.family(fx.get('family'))
+    if fam:
+        fx['t_winding_max_c'] = float(fam['t_winding_max_c'])
+    return fx
+
+
+def stack_of(design):
+    """(potting, former) materials of the design's coil stack; a spool-embedded insulation sets both"""
+    from motors.custom import winding_insulation as WI
+    ent = WI.INSULATIONS.get(design.get('insulation') or '') or {}
+    if ent.get('route') == 'spool-embedded':
+        return ent['matrix'], ent['matrix']
+    return design.get('potting', 'air'), design.get('former')
+
+
 def awg_of(design, fixed):
     """The design's wire gauge (design choice since srm-6), else the experiment's fixed gauge."""
     return int(design.get('wire_awg', dict(FIXED, **(fixed or {}))['wire_awg']))
@@ -88,6 +124,10 @@ def params_for(design, turns, fixed):
              h_w_m2k=fixed['h_w_m2k'], stator_d_mm=2 * ro + 2 * fixed['case_wall_mm'],
              steel_lamination_mm=rec['lamination']['gauge_mm'],
              steel_stacking_factor=rec['lamination']['stack_factor'])
+    from motors.custom import motor_families as MF
+    cons = (MF.family(fixed.get('family')) or {}).get('constraints', {})
+    if cons.get('body_density_kg_m3'):                     # a non-PLA family: hub mass at its body material
+        P['body_density_kg_m3'] = float(cons['body_density_kg_m3'])
     P.pop('fill', None)
     if rec.get('mu_ri'):
         P['steel_mu_ri'] = rec['mu_ri']
@@ -98,12 +138,18 @@ def params_for(design, turns, fixed):
 
 def gates(design, fixed):
     from motors.custom import axf_srm as S, material_recipe as MR, winding_process as W
-    fx = dict(FIXED, **(fixed or {}))
+    fx = fixed_for(fixed)
     out, der = [], {}
     if design.get('radii') not in RADII or design.get('teeth') not in TEETH or \
             design.get('potting', 'air') not in POTTING or float(design.get('scale', 1.0)) not in SCALES or \
             awg_of(design, fixed) not in WIRE_AWGS:
         return [_gate('design', False, 'unknown choice %s' % design)], der
+    try:
+        ok_st = 1 <= int(design.get('stack', 1)) <= 12 and float(design.get('stack', 1)) == int(design.get('stack', 1))
+    except (TypeError, ValueError):
+        ok_st = False
+    if not ok_st:
+        return [_gate('design', False, 'stack must be a whole number of units 1..12, got %r' % design.get('stack'))], der
     sup = S.topology_support(6, 4, 3)
     out.append(_gate('topology', sup is None, sup or 'verified 6/4 three-phase layout (axf_srm.topology_support: the '
                                                      'phase-A teeth align together; coil accounting checked)'))
@@ -118,9 +164,16 @@ def gates(design, fixed):
         return out, der
     out.append(_gate('geometry', True, 'coil side %.2f x %.2f mm at the inner radius' % (g['cw'] / MM, g['ch'] / MM)))
     per = 2 * (g['bs'] * g['rm'] + g['depth'])                     # tooth perimeter at the mean radius
+    from motors.custom import winding_insulation as WI
+    ins = WI.resolve(design.get('insulation'), awg_of(design, fx))
+    out.append(_gate('insulation', ins['ok'], ins.get('why') or ins.get('od_basis') or
+                     'nominal bought magnet wire (class not stated)'))
+    if not ins['ok']:
+        return out, der
     wf = W.fit(dict(build_m=g['cw'], traverse_m=g['ch'], former_perimeter_m=per, lead_length_m=0.15),
                fx['process'], {'awg': awg_of(design, fx)}, enamel_od_mm=fx.get('enamel_od_mm'),
-               t_hot_c=fx['t_winding_max_c'])
+               t_hot_c=fx['t_winding_max_c'], od_add_mm=ins['od_add_mm'], od_basis=ins['od_basis'],
+               requested_turns=design.get('turns'))
     der['winding'] = wf
     out.append(_gate('winding fit', bool(wf.get('buildable')), wf.get('refusal') or
                      '%d turns / coil, %d layers, %s' % (wf['turns'], wf['layers'], wf['wire']['enamel_basis'])))
@@ -145,14 +198,31 @@ def gates(design, fixed):
                      'SRM needs unipolar phase current with +V / 0 / -V per phase (asymmetric half-bridge, one per '
                      'phase) and a rotor angle; driver %s x %d phases' % (fx['driver_topology'], fx['driver_phases'])))
     from motors.custom import axf_thermal as TH
-    pot = design.get('potting', 'air')
+    # spool-embedded insulation: the spool's matrix IS the fill between turns and the former (winding_insulation)
+    pot = ins.get('potting') or design.get('potting', 'air')
     try:
         k_pot = TH.k_of(pot)
-        out.append(_gate('potting', True, '%s (k %.3g W/m K)' % (POTTING[pot], k_pot)))
+        out.append(_gate('potting', True, '%s (k %.3g W/m K)' % (POTTING.get(pot, pot + ' (the spool matrix)'), k_pot)))
     except TH.Unknown as exc:
         out.append(_gate('potting', False, 'potting conductivity unknown: %s' % exc))
+    from motors.custom import motor_families as MF
+    frm = ins.get('former') or design.get('former', HOT_SPOT_STACK['former'])
+    try:
+        out.append(_gate('former', True, '%s (k %.3g W/m K)' % (frm, TH.k_of(frm))))
+    except TH.Unknown as exc:
+        out.append(_gate('former', False, 'former conductivity unknown: %s' % exc))
+    fam = MF.check(fx.get('family'), dict(former=frm, potting=pot), fx['t_winding_max_c'],
+                   structural_potting=ins['route'] == 'spool-embedded')
+    out += [_gate(x['gate'], x['ok'], x['why']) for x in fam['gates']]
+    if ins['route'] == 'wire-coat':
+        ok_cls = ins['thermal_class_c'] >= fx['t_winding_max_c']
+        out.append(_gate('wire enamel class', ok_cls, '%s: thermal class %g C %s the %g C winding limit' % (
+            ins['name'], ins['thermal_class_c'], '>=' if ok_cls else 'is below', fx['t_winding_max_c'])))
+    fam['notes'] = list(fam['notes']) + list(ins.get('notes') or [])
     der.update(params=params_for(design, wf['turns'], fx), mount_adapter=face, case_od_mm=od,
-               qualification=q, recipe=design['steel'], potting=pot,
+               qualification=q, recipe=design['steel'], potting=pot, former=frm, family=fam['family'],
+               insulation=dict(ins),
+               family_notes=fam['notes'],
                serviceability='rewindable' if pot == 'air' else 'potted: not rewindable')
     return out, der
 
@@ -217,6 +287,32 @@ def _psi_table(P, i_top, angles_deg=None, fractions=(0.1, 0.25, 0.45, 0.7, 1.0, 
     return dict(currents=cur, psi=rows, geometry=g), None
 
 
+_AT_TABLES = {}
+
+
+def _shared_psi_table(P, i_top, angles_deg=None, fractions=MAP_FRACTIONS):
+    """the flux map of ONE iron geometry reused across windings (opt-in: fixed share_flux_map, the turn-count
+    search). The planar solve depends on the winding only through ampere-turns (the coil side is the window; J =
+    N i / area) and psi = N x (flux per turn at N i) - exact in this model. A table solved for one winding serves
+    another whose top ampere-turns sit within 60..100 % of it; otherwise a new table is solved."""
+    from motors.custom import axf_srm as S
+    Q = {k: v for k, v in P.items() if k not in ('coil_turns', 'wire_awg')}
+    gk = json.dumps([S.geometry(P), Q.get('steel_bh'), Q.get('steel_mu_ri'), Q.get('steel_stacking_factor'),
+                     list(angles_deg or ()), list(fractions)], sort_keys=True)
+    N = int(P['coil_turns'])
+    need = N * float(i_top)
+    for at_top, n0, tab in _AT_TABLES.get(gk, []):
+        if 0.6 * at_top <= need <= at_top * 1.0001:
+            k = N / float(n0)
+            return dict(currents=[c / k for c in tab['currents']], psi=[[k * p for p in row] for row in tab['psi']],
+                        geometry=tab['geometry'], shared_from_turns=n0), None
+    tab, err = _psi_table(P, i_top, angles_deg=angles_deg, fractions=fractions)
+    if err:
+        return None, err
+    _AT_TABLES.setdefault(gk, []).append((need, N, tab))
+    return tab, None
+
+
 def _policy(g):
     """the REFERENCE control policy (same rule for every candidate): on 3 deg before pole overlap, off at 35 % of
     the overlap ramp before alignment"""
@@ -252,6 +348,8 @@ def fmap_geo(P):
 HOT_SPOT_STACK = dict(potting='air', former='pla', former_wall_mm=0.5)
 POTTING = {'air': 'none: wound, air between turns (rewindable)',
            'epoxy': 'MG Chemicals 832C class potting epoxy, k 0.3 (cited in axf_thermal); not rewindable',
+           'epoxy-832ht': 'MG Chemicals 832HT high-temperature potting epoxy, k 0.3, service to 225 C, Tg 89 C '
+                          '(cited in axf_thermal / motor_families); not rewindable',
            'alumina-epoxy-31': 'alumina-filled epoxy ~31 vol %, k 0.98 (CC BY papers in axf_thermal); pourable, '
                                'vacuum degassing advised; not rewindable'}
 ALPHA_CU = 0.00393
@@ -276,7 +374,18 @@ def hysteresis_teeth(P, rec, f_e, b_peak, tooth_volume_total):
     return out
 
 
-def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air'):
+def stack_cooling_factor(card, n):
+    """share of ONE unit's lumped cooling surface left when n units are ganged face to face on one shaft: every
+    unit keeps its rim, the stack keeps only its two outer end faces (touching faces shed nothing - conservative;
+    spacers with air between units are not modelled). The card's area is 2 pi r^2 + 2 pi r L."""
+    n = max(int(n or 1), 1)
+    if n == 1:
+        return 1.0
+    r, L = float(card['outer_diameter_mm']) / 2.0, float(card['body_length_mm'])
+    return (L + r / n) / (L + r)
+
+
+def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former=None, stack_n=1):
     """steady winding hot spot = lumped surface rise (the card's own h A, now carrying copper + the KNOWN steel
     loss) + conduction from the coil centre through the coil (homogenised wire in air, cooled on its tooth face
     only), the printed former wall and half the tooth height (axf_thermal formulas and cited k). Copper loss is
@@ -284,13 +393,13 @@ def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air'):
     from motors.custom import axf_thermal as TH
     t_max = float(card['t_winding_max_c'])
     t_card = float(card.get('t_ambient_c', corner_ambient_c))
-    hA = card['allowed_copper_loss_w'] / max(t_max - t_card, 1e-9)
+    hA = card['allowed_copper_loss_w'] / max(t_max - t_card, 1e-9) * stack_cooling_factor(card, stack_n)
     d = float(card['wire_d_mm']) * MM
     N = int(card['turns_per_coil'])
     phi = N * math.pi * d * d / 4 / (g['cw'] * g['ch'])
-    stack = dict(HOT_SPOT_STACK, potting=potting)
+    stack = dict(HOT_SPOT_STACK, potting=potting, former=former or HOT_SPOT_STACK['former'])
     kw = TH.k_winding(TH.k_of(stack['potting']), phi)
-    kf = TH.k_of(HOT_SPOT_STACK['former'])
+    kf = TH.k_of(stack['former'])
     ks, _ = TH.steel_k(P)
     ws = g['bs'] * g['rm']
     A_c = 2 * (ws + g['depth']) * g['ch']
@@ -360,13 +469,44 @@ def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     sl['known_total_w'] = p_fe
     sl['complete'] = (sl.get('status') == 'derived' and hy.get('teeth_w') is not None
                       and bd.get('eddy_w') is not None and bd.get('hysteresis_w') is not None)
-    hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe,
-                  design.get('potting', 'air'))
+    pot_, frm_ = stack_of(design)
+    hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe, pot_, frm_,
+                  design.get('stack', 1))
     if not sl['complete']:
         hs['note'] = 'steel loss partly missing (teeth %s, back disc %s): the hot spot is a LOWER bound' % (
             hy['status'], bd['hysteresis_status'])
     rr.pop('trace', None)
     return rr, sl, hs
+
+
+def _hot_spot_solve(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
+    """opt-in (fixed rate_by_hot_spot; the scaling / gang / turn studies, 2026-12-17): the chop level is SOLVED so
+    the winding hot spot sits at the limit, in both directions, bracketed. The step-down loop below assumes loss ~
+    i^2 and only ever lowers the level: (a) a voltage-limited phase barely responds to the chop level, so eight
+    steps can end ABOVE the limit; (b) a first guess scaled to the lumped copper allowance can sit well below the
+    limit and is never raised. Upper bound: the solved flux map (1.3 x the 25 C rating, less the 6 % chop band)
+    and the driver. A level whose hot spot still exceeds the limit is never returned as passing."""
+    from motors.custom.srm_operating_envelope import _solve_current
+    t_max = float(card['t_winding_max_c'])
+    t_amb = float(corner.get('ambient_c', 25.0))
+    i_cap = min(1.3 * _card(P, fx['bus_v'], 25.0, full=True)['rated_current_a'] / 1.06, fx['driver_i_max_a'])
+    seen = []
+
+    def at(i):
+        rr, sl, hs = _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i)
+        seen.append((i, rr, sl, hs))
+        return max(t_max - t_amb, 1e-9) / max(hs['hot_spot_c'] - t_amb, 1e-9), (rr, i, sl, hs)
+
+    best = _solve_current(at, i_ref, i_cap, tol=1.02, steps=12)
+    ok = best is not None
+    if not ok:                                   # nothing passed: report the coolest level tried, flagged
+        i_b, rr, sl, hs = min(seen, key=lambda x: x[3]['hot_spot_c'])
+        best = (rr, i_b, sl, hs)
+    rr, i_s, sl, hs = best
+    rec = dict(mean_rated_i_a=round(i_ref, 4), mean_rated_hot_spot_c=seen[0][3]['hot_spot_c'], i_a=round(i_s, 4),
+               hot_spot_c=hs['hot_spot_c'], derated=i_s < i_ref * 0.999, raised=i_s > i_ref * 1.001,
+               iterations=len(seen), ok=bool(ok and hs['hot_spot_c'] <= t_max), basis='hot spot solved (bracketed)')
+    return rr, i_s, sl, hs, rec
 
 
 def _hot_spot_derate(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
@@ -375,6 +515,8 @@ def _hot_spot_derate(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     t_max = float(card['t_winding_max_c'])
     t_amb = float(corner.get('ambient_c', 25.0))
     i0 = i_ref
+    if fx.get('rate_by_hot_spot'):
+        return _hot_spot_solve(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
     rr, sl, hs = _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
     first = hs['hot_spot_c']
     steps = 0
@@ -391,7 +533,7 @@ def _hot_spot_derate(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
 
 def _evaluate(design, der, fixed, corner, fidelity):
     from motors.custom import srm_drive_sim as D
-    fx = dict(FIXED, **(fixed or {}))
+    fx = fixed_for(fixed)
     P = der['params']
     card = _card(P, float(corner.get('supply_v', fx['bus_v'])), float(corner.get('ambient_c', 25.0)))
     if card.get('error'):
@@ -407,7 +549,8 @@ def _evaluate(design, der, fixed, corner, fidelity):
                 return dict(ok=False, error='FEM refused: %s' % err)
             _CACHE[key] = D.two_position_map(tab['currents'], tab['psi'][0], tab['psi'][1], g['bs'], g['br'], 4)
         else:
-            tab, err = _psi_table(P, i_top, angles_deg=MAP_ANGLES_DEG, fractions=MAP_FRACTIONS)
+            tab, err = (_shared_psi_table if fx.get('share_flux_map') else _psi_table)(
+                P, i_top, angles_deg=MAP_ANGLES_DEG, fractions=MAP_FRACTIONS)
             if err:
                 return dict(ok=False, error='FEM map refused: %s' % err)
             _CACHE[key] = D.FluxMap([math.radians(a) for a in MAP_ANGLES_DEG], tab['currents'], tab['psi'], 4,
@@ -474,6 +617,17 @@ def _evaluate(design, der, fixed, corner, fidelity):
     if not derate['ok']:
         res['limits'].append('winding hot spot %.1f C still above the %.0f C limit after derating'
                              % (hs['hot_spot_c'], t_max))
+    for n in der.get('family_notes') or []:
+        res['limits'].append(n)
+    res['family'] = der.get('family')
+    n_st = int(design.get('stack', 1) or 1)
+    if n_st > 1:                      # ganged units on one shaft: per-unit torque above, the stack's here
+        res['stack_n'] = n_st
+        res['stack_torque_nm'] = n_st * usable
+        res['stack_cooling_factor'] = round(stack_cooling_factor(card, n_st), 4)
+        res['limits'].append('gang of %d on one shaft: each unit keeps %.0f %% of its cooling surface (touching '
+                             'faces shed nothing); needs %d drivers or one rated %d x the phase current; rotors '
+                             'clocked together' % (n_st, 100 * stack_cooling_factor(card, n_st), n_st, n_st))
     if fidelity == 'refine':
         r1, r2, conv = D.converged(fmap, card['phase_resistance_ohm_hot'], float(corner.get('supply_v', fx['bus_v'])),
                                    rpm, 3, on, off, i_ref, dt=2e-6, periods=4,

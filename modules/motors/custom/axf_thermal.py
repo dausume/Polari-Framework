@@ -46,6 +46,14 @@ MATERIALS = {
     'aln-epoxy-52': dict(k=6.83, source='Lee Sanchez et al., Polymers 14:2950 (2022), CC BY: AlN-filled epoxy '
                                         '~52 vol % (55 um spheres), measured, room T',
                          note='111 Pa s; viscosity rises sharply above ~26 vol %: vacuum + pressure filling'),
+    'epoxy-832ht': dict(k=0.3, source='MG Chemicals 832HT high-temperature epoxy TDS Ver. 6.2 (18 June 2026), '
+                                      'https://mgchemicals.com/downloads/tds/tds-832ht-2parts.pdf: 0.3 W/(m K) at 25 C'),
+    'geopolymer-mk-fireclay': dict(k=0.64, source='Pralat et al., Polymers 14(10):2009 (2022), CC BY 4.0, Table 3: '
+                                                 'metakaolin + potassium silicate, fireclay filler 1:1, dried 48 h '
+                                                 'at 60 C: 0.64-0.65 W/(m K) (0.85-1.06 damp); low end taken'),
+    'geopolymer-mk-sand': dict(k=0.96, source='Pralat et al., Polymers 14(10):2009 (2022), CC BY 4.0, Table 3: '
+                                             'metakaolin + potassium silicate, sand filler 1:1, dried 48 h at '
+                                             '60 C: 0.96-0.97 W/(m K) (1.38-1.75 damp); low end taken'),
     'alumina': dict(k=26.0, source='Wikipedia "List of thermal conductivities" (CC BY-SA), Al2O3 26-40 W/m K at 293 K '
                                    '(NBS note: 99.5 %, 98 % dense); low end taken',
                     note='NIST SRD 30 evaluates 33 +- 2 (licence flagged, not used); 96 % alumina: no open value'),

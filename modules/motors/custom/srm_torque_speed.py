@@ -31,7 +31,7 @@ def curve(design, speeds=SPEEDS_RPM, conditions=CONDITIONS, fixed=None, with_cat
     g, der = S.gates(design, fixed or {})
     if not all(x['ok'] for x in g):
         return dict(ok=False, design=design, error='gates: ' + '; '.join(x['why'] for x in g if not x['ok']))
-    fx = dict(S.FIXED, **(fixed or {}))
+    fx = S.fixed_for(fixed)
     series = []
     for v, amb in conditions:
         pts = []
@@ -98,6 +98,63 @@ def to_markdown(c):
         lines.append('| %g | %s |' % (rpm, ' | '.join(cells)))
     lines += ['', c.get('catalogue_note', '')]
     return '\n'.join(lines) + '\n'
+
+
+def catalogue_at(rpms, frames):
+    """every catalogue motor of the given NEMA frames with its datasheet torque at each rpm (None = that speed is
+    outside its published curve: never extrapolated)"""
+    from motors.custom import nema_study as N
+    fr = [str(f) for f in frames]
+    rows = [r for r in N.catalogue() if str(r.get('nema_frame')) in fr]
+    rows.sort(key=lambda r: (fr.index(str(r.get('nema_frame'))), r['name']))
+    return [dict(motor=r['name'], frame=str(r.get('nema_frame')), mass_kg=r.get('mass_kg'), evidence='datasheet',
+                 torque_nm={'%g' % rpm: N.torque_at(r, rpm / 60.0) for rpm in rpms}) for r in rows]
+
+
+def compare(design, rpms=(600.0,), frames=None, conditions=CONDITIONS, fixed=None):
+    """DIRECT torque comparison at the same rpm: this design (simulated, continuous, each condition) next to every
+    catalogue motor of the chosen NEMA frames (datasheet, each at its own drive). frames None = the case's adapter
+    frame and the two faces below it."""
+    from motors.custom import nema_study as N
+    c = curve(design, speeds=tuple(float(r) for r in rpms), conditions=conditions, fixed=fixed, with_catalogue=False)
+    if not c.get('ok'):
+        return c
+    if not frames:
+        order = [f for f, _ in sorted(N.NEMA_FACE_MM.items(), key=lambda kv: kv[1])]
+        k = order.index(N.frame_for(c['case_od_mm'])) if N.frame_for(c['case_od_mm']) in order else len(order) - 1
+        frames = [f for f in reversed(order[:k + 1]) if any(str(r.get('nema_frame')) == f for r in N.catalogue())][:3]
+    n_st = int(design.get('stack', 1) or 1)            # ganged units: the row is the whole stack's torque
+    ours = [dict(motor='this design%s, %g V, %g C ambient' % (' x %d ganged' % n_st if n_st > 1 else '',
+                                                              s['supply_v'], s['ambient_c']),
+                 evidence='simulated', stack_n=n_st,
+                 torque_nm={'%g' % p['speed_rpm']: (n_st * p['usable_torque_nm'] if p.get('ok') else None)
+                            for p in s['points']}) for s in c['series']]
+    return dict(ok=True, design=design, case_od_mm=c['case_od_mm'], mount_adapter=c['mount_adapter'],
+                rating=c['rating'], policy=c['policy'], rpms=[float(r) for r in rpms], frames=list(frames),
+                ours=ours, catalogue=catalogue_at(rpms, frames),
+                note='catalogue torques are datasheet curves, each at its own drive (voltage, current, step mode '
+                     'differ); "-" = that speed is outside the motor\'s published curve')
+
+
+def compare_markdown(c):
+    if not c.get('ok'):
+        return '# Torque at the same rpm\n\nrefused: %s\n' % c.get('error')
+    L = ['# Torque at the same rpm: this design vs catalogue motors', '',
+         'Design `%s`, case %.1f mm (%s). This design: SIMULATED, %s, %s. Catalogue: DATASHEET.' % (
+             json.dumps(c['design'], sort_keys=True), c['case_od_mm'], c['mount_adapter'], c['rating'], c['policy']),
+         '', '| motor | frame | kg | ' + ' | '.join('N m at %g rpm' % r for r in c['rpms']) + ' |',
+         '|' + '---|' * (3 + len(c['rpms']))]
+
+    def cell(t):
+        return '-' if t is None else '%.3g' % t
+    for o in c['ours']:
+        L.append('| %s | %s | | %s |' % (o['motor'], c['mount_adapter'],
+                                        ' | '.join(cell(o['torque_nm']['%g' % r]) for r in c['rpms'])))
+    for r_ in c['catalogue']:
+        L.append('| %s | NEMA %s | %s | %s |' % (r_['motor'], r_['frame'],
+                                                 '%.3g' % r_['mass_kg'] if r_.get('mass_kg') else '',
+                                                 ' | '.join(cell(r_['torque_nm']['%g' % r]) for r in c['rpms'])))
+    return '\n'.join(L + ['', c['note']]) + '\n'
 
 
 if __name__ == '__main__':

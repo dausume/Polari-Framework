@@ -173,12 +173,28 @@ the owner can correct it.
   torque at 250–6000 rpm, three conditions (24 V / 25 °C, 24 V / 40 °C, 21.6 V / 40 °C), each point the campaign's
   refine evaluation (FEM map, drive in time, steel loss, hot-spot derate, eddy edge). Catalogue NEMA curves of the
   adapter frame and NEMA 34 alongside, interpolated only inside published ranges.
+- Direct comparison at the same rpm (2026-12-17): `design_campaign_cli torque-compare --out <dir> --rpm 600[,1000]
+  [--frames 23,34,42]` lists this design's simulated continuous torque next to the datasheet torque of every
+  catalogue motor of those NEMA frames at that rpm ("-" outside a published curve). At 600 rpm the finalist gives
+  0.062 N·m (25 °C) / 0.025 (40 °C); catalogue NEMA 23: 0.45–1.17, NEMA 34: 0.94–3.25, NEMA 42: 0.65–10.8.
+  Screening only (not a designed motor): the same geometry with the winding limit at 100 °C instead of 50 °C
+  (PLA former conduction kept, so understated for a better-conducting former) gives 0.154 (25 °C) / 0.126 (40 °C)
+  at 600 rpm. Dustin 2026-12-17: PLA / 50 °C is the extreme-budget family; a non-PLA family aims at ~100 °C.
 - `motors/custom/srm_operating_envelope.py` (`design_campaign_cli operating-envelope --out <dir> [--ambient C]`):
   ways to RUN one design for more torque or speed, each tagged by cost: commutation advance 0/4/8/12° × turn-off
-  −3/0/+3° (firmware), duty 100/50/25 % at equal cycle-averaged loss (firmware; NO on-time limit - the winding
-  thermal time constant is not modelled), supply 24/36/48 V (hardware: bus + driver). Currents capped so the chop
-  band stays inside the solved map; zeros carry their reason. "Best angles" is chosen on continuous torque, and
-  duty points reuse those angles (an angle better only under duty is not searched).
+  −3/0/+3° (firmware), duty 100/50/25 % at the cycle-averaged loss bound (firmware), supply 24/36/48 V
+  (hardware: bus + driver). Currents capped so the chop band stays inside the solved map; zeros carry their
+  reason. "Best angles" is chosen on continuous torque; "angles searched per duty" (2026-12-17) reruns the whole
+  angle grid at each duty's current and rates the reference, the continuous-best and the top 3 by torque, so it
+  is never below "best angles". Duty points now take their steel loss from the waveform at the duty current
+  (before: scaled by i² from the continuous point), so some duty numbers moved against the first run.
+- `motors/custom/srm_winding_thermal.py` (2026-12-17): the winding's thermal TIME behaviour, a two-node lumped
+  network (winding hot spot → stator steel → ambient) whose steady state is the campaign's hot-spot formula.
+  Heat capacities are cited (copper, steel: Wikipedia table, CC BY-SA; epoxy: the 832C datasheet already in the
+  material rows); anything without a cited value is not counted (alumina-filled epoxy, rotor, formers, case),
+  which shortens every time. Each duty point of the searched angles carries: the longest single burst from a
+  motor soaked at ambient, the longest on-period that can repeat for ever at that current, and the current and
+  torque that hold the periodic PEAK hot spot at 50 °C for 10 / 60 / 600 s on-periods.
 - Result for the wide / A / M400 / AWG 22 finalist (simulated, N·m):
   - The 50 °C winding limit dominates: continuous torque at 500–1000 rpm is 0.061 at 25 °C ambient but 0.024 at
     40 °C. A former rated hotter than PLA would be the largest single gain (a design change, not tested).
@@ -189,8 +205,83 @@ the owner can correct it.
     current is not modelled rather than not possible.
   - 36 / 48 V only matter above ~2500 rpm or under duty (40 °C, 25 % duty, 3000 rpm: 0.024 at 24 V, 0.073 at
     48 V). At continuous rating and 40 °C they add little: heat is the limit.
+- Angles searched per duty and on-time limits (2026-12-17; same finalist, alumina-epoxy potting, simulated,
+  N·m; the cycle-averaged bound unless an on-period is stated):
+  - Searching the angles per duty matters most where the phase is voltage-limited. At 40 °C, 24 V, 25 % duty:
+    0.051 → 0.080 at 2000 rpm and 0.024 → 0.063 at 3000 rpm (8° advance, turn-off +3°); 50 % duty at 3000 rpm
+    0.024 → 0.038. A later turn-off (+3°) also lifts low-speed duty torque about 10 % (0.092 → 0.104 at
+    500 rpm, 25 %). Above 4000 rpm at 24 V the search adds almost nothing: the bus voltage is the limit.
+  - With searched angles 36 / 48 V pay off more under duty: 40 °C, 25 %, 5000 rpm: 0.025 at 24 V, 0.056 at
+    36 V, 0.064 at 48 V.
+  - Time constants: about 32 s (winding to steel) and about 27 min (stator to air), with the alumina-epoxy
+    potting's heat capacity not counted (no cited value; epoxy 832C adds about 46 J/K and gives 56 s / 30 min).
+  - At 40 °C a duty point rated at the averaged bound only holds for short on-periods (longest repeatable
+    on-period mostly 1–15 s). Rated for a stated on-period instead, 500 rpm, 24 V: 50 % duty gives 0.051 for
+    10 s on, 0.048 for 60 s, 0.041 for 600 s (continuous: 0.024); 25 % duty gives 0.099 / 0.085 / 0.059.
+    One burst from an ambient-soaked motor lasts about 18 min at the 50 % point and about 6 min at the 25 % point.
+  - At 25 °C most duty points sit at the map edge / driver cap (chop 2.27 A), not at the thermal bound, so the
+    25 % points can repeat on-periods of roughly 6–17 min and 50 % points lose about 13–25 % at 600 s on. At 24 V
+    from 4000 rpm up the capped current is sustainable continuously (no on-time limit): voltage, not heat,
+    limits there.
+  - Limits of these numbers: lumped model, natural convection, no measured thermal data; on-periods are rated
+    at one speed (no speed profile within the on-period); starting current is not treated separately.
 - Earlier first-pass envelope (speeds to 8000, duty cap at the bare map edge) zeroed 25 % duty at low speed because
   the chop band left the map; fixed (cap = map edge / 1.06), kept in the scratch outputs only.
+
+### Motor families (constraint sets, 2026-12-17)
+
+Dustin 2026-12-17: designed motors are grouped into constraint-defined families (`MotorFamilyDefinition` rows,
+`motors/custom/motor_families.py`). A campaign names its family in `fixed_json`; the family sets the hard winding
+limit and gates the coil-stack materials (adapter `srm-7`, new design choice `former`).
+
+- `mfam-mpsrs`, MPSRS (Mostly Printed Switched Reluctance Motor Series): PLA formers and body, winding ≤ 50 °C.
+  The extreme-budget family; it stays. The pilot `exp:srm-6-4-pilot` is this family's sweep.
+- `mfam-hot-100`: no PLA, winding ≤ 100 °C. Sweep: `exp:srm-6-4-hot100` (same driver, load and cooling as the
+  pilot).
+- Each material has a cited limit per role: as a FORMER (where it softens or changes) and as a POTTING (the
+  maker's service range). No cited limit = unknown = refused. Limits are never relaxed into a derate.
+- Each family needs a primary route makeable from widely available materials (an open-make former and potting);
+  commercial compounds are extras. Hot series primary route: geopolymer or aluminium 6061 former, unpotted.
+  Refused at 100 °C: alumina-filled epoxy (cited resin Tg 87 °C), PLA. Commercial extras: 832C / 832HT potting.
+- An aluminium former must be slit and lined; liner resistance and induced loss are not modelled, so those rows
+  carry an "upper bound" limit note.
+- Open item: no locally makeable wire enamel is cited for either family (class 105 covers a 100 °C winding).
+- `design_campaign_cli torque-compare | torque-speed | operating-envelope` take `--family <name>`.
+
+### Winding insulation: two routes (2026-12-17)
+
+Dustin 2026-12-17: turns are kept apart in one of two physically different ways (`motors/custom/winding_insulation.py`,
+design choice `insulation`; absent = the earlier nominal bought wire).
+
+- Wire coat: a flexible enamel on the wire. The model takes only its add-on to the wire diameter (fewer turns) and
+  gates its thermal class against the winding limit. The enamels are material rows (`mech/custom/material_enamels.py`,
+  family tree `enamel-family > wire-enamel-family`), classes 105-240 °C, cited. Only the oleoresinous "plain enamel"
+  (105 °C) is makeable from plant materials; its row carries an open, UNTESTED low-toxicity recipe (no drier, or
+  iron resinate; ester gum or limed rosin) with breakdown voltage and life unknown.
+- Spool-embedded: bare wire in a spool whose matrix (geopolymer, epoxy, sodium silicate) is the insulation, the
+  former and the fill. Nothing is added to the wire; the turn spacing is bare wire + a 0.2 mm separation, an
+  adjustable value that is NOT cited or tested. The matrix is judged as a structure: at 100 °C geopolymer passes,
+  832HT epoxy (Tg 89 °C) is refused, sodium silicate is unknown (no cited conductivity or limit).
+
+### Motor gangs and scaling (2026-12-17)
+
+Dustin 2026-12-17: to reach commercial-size torque, study scaling one motor up AND ganging identical units, the
+second as a peer-production strategy (many makers build one small unit to a standard; units are combined).
+
+- `MotorGangDefinition` rows (`motors/custom/motor_gangs.py`; engineering name: tandem motor / multi-stack): the
+  unit design, family, unit count, coupling, clocking, drive, driver current per unit, spacing, the unit-to-unit
+  interface and the acceptance tests a built unit must pass. Seeds: 3 hot-series units x the standard gang counts 2 / 4 / 6 / 8 (`GANG_STANDARD_COUNTS`; other whole counts
+  stay expressible).
+  The interface dimensions and acceptance tolerances are NOT set yet.
+- Modelled: SRM design choice `stack` (units touching on one shaft keep their rim and a 1/n share of the two end
+  faces as cooling surface), driver current per unit, bus voltage. Not modelled, stated on every result: shaft and
+  bearings, clocking error, unit-to-unit variation, spacers, shared drivers. A gang row outside the modelled case
+  (staggered, spaced, belt- or gear-summed, shared driver) is refused, not approximated.
+- `design_campaign_cli gang --gang <name> --out <dir> --rpm 600` evaluates a gang row beside catalogue motors;
+  `--driver-amps` sets the driver current limit on torque-compare / torque-speed / operating-envelope.
+- Scaling: `scale` now also takes 1.5 and 2.0 and `wire_awg` 18 and 20 (study values; the pilot sweeps are
+  unchanged). The 3 A driver is a campaign constant, not a motor limit: scaled or ganged results state the driver
+  current they assume.
 
 ## 2. Controller / firmware / hardware registry
 
