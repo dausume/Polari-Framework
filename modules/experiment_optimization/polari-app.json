@@ -59,6 +59,8 @@
   ],
   "custom": [
    "custom/baybe_bridge",
+   "custom/baybe_solve",
+   "custom/baybe_engine",
    "custom/design_space"
   ]
  },

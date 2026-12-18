@@ -13,8 +13,9 @@ campaign_check (pure python, runs everywhere):
     mean of that run's PlantCompositeTestResult rows of that prop). A run missing a mapped field is listed, not used.
 recommend (BayBE): the campaign built from the rows (SearchSpace from the parameters, SingleTargetObjective or
   DesirabilityObjective from the targets: MAX / MIN as normalized ramps over their bounds, MATCH as a triangular match
-  over them), the valid measurements added, and the next batch recommended. Without BayBE (the Alpine image has no
-  torch wheel) the result says the engine is not available: unknown, with the check still attached.
+  over them), the valid measurements added, and the next batch recommended. The rows become one plain JSON problem
+  (baybe_solve) that runs where the engines ladder resolves (baybe_engine: BAYBE_ENGINES_URL worker, this process,
+  or the isle's provider). With no engine anywhere the result says so: unknown, with the check still attached.
 A recommendation is a suggestion of what to try, never a result: the verdict stays unknown.
 
 Generated campaigns (task 2026-12-15, campaign.adapter set; custom/design_space): only role 'design' parameters reach
@@ -199,17 +200,6 @@ def campaign_check(manager=None, campaign=''):
                 note='passes = the campaign rows are consistent; it says nothing about the experiments themselves')
 
 
-def _target(t, obj):
-    from baybe.targets import NumericalTarget
-    n, m = _g(t, 'target'), _g(t, 'mode')
-    lo, hi = _f(_g(t, 'low')), _f(_g(t, 'high'))
-    if m == 'MATCH':
-        return NumericalTarget.match_triangular(n, cutoffs=(lo, hi))
-    if obj == 'desirability':
-        return NumericalTarget.normalized_ramp(n, cutoffs=(lo, hi), descending=(m == 'MIN'))
-    return NumericalTarget(n, minimize=(m == 'MIN'))
-
-
 @read_only
 def recommend(manager=None, campaign='', batch_size=None, random_seed=None, evidence='measured'):
     """The next batch of experiments for a campaign (BayBE; optional engine)."""
@@ -229,60 +219,51 @@ def recommend(manager=None, campaign='', batch_size=None, random_seed=None, evid
             return dict(ok=False, verdict='unknown', campaign=campaign, check=chk,
                         error='a generated campaign recommends only among FEASIBLE candidates and it has none: run '
                               'exo-design-campaign first (no unconstrained product is searched)')
-    ok, ver = engine_available()
-    if not ok:
+    from experiment_optimization.custom import baybe_engine as eng
+    res = eng.resolve(local=engine_available())
+    if res['how'] == 'refused':
         return dict(ok=False, available=False, engine=ENGINE, verdict='unknown', campaign=campaign, check=chk,
-                    reason='the BayBE engine is not installed here (%s). It is an optional local engine: it needs '
-                           'torch, which has no wheel for the Alpine image; run this where baybe is installed. (The tensormath '
-                           'torch worker, TORCH_ENGINES_URL, does not serve BayBE.)' % ver)
-    import pandas as pd
-    from baybe import Campaign
-    from baybe.objectives import DesirabilityObjective, SingleTargetObjective
-    from baybe.parameters import CategoricalParameter, NumericalContinuousParameter, NumericalDiscreteParameter
-    from baybe.searchspace import SearchSpace
+                    engine_resolution=res,
+                    reason='the BayBE engine is not available: %s. (The tensormath torch worker, TORCH_ENGINES_URL, '
+                           'does not serve BayBE.)' % res['why'])
     g, _why = _gather(manager, campaign)
-    ps = []
     design_params = [p for p in g['params'] if (_g(p, 'role', 'design') or 'design') == 'design']
+    ps = []
     if feasible is not None:
         # discrete over the feasible candidates: each parameter takes only the values feasible builds use
         for p in design_params:
             n, k = _g(p, 'param'), _g(p, 'kind')
             vals = sorted({d[n] for d in feasible if n in d}, key=str)
             if k == 'categorical' or any(not isinstance(v, (int, float)) for v in vals):
-                ps.append(CategoricalParameter(n, values=tuple(str(v) for v in vals)))
+                ps.append(dict(name=n, kind='categorical', values=[str(v) for v in vals]))
             else:
-                ps.append(NumericalDiscreteParameter(n, values=tuple(float(v) for v in vals)))
+                ps.append(dict(name=n, kind='discrete', values=[float(v) for v in vals]))
     for p in (design_params if feasible is None else ()):
         k, n = _g(p, 'kind'), _g(p, 'param')
         if k == 'numerical-continuous':
-            ps.append(NumericalContinuousParameter(n, bounds=(_f(_g(p, 'low')), _f(_g(p, 'high')))))
+            ps.append(dict(name=n, kind='continuous', bounds=[_f(_g(p, 'low')), _f(_g(p, 'high'))]))
         elif k == 'numerical-discrete':
-            ps.append(NumericalDiscreteParameter(n, values=tuple(float(v) for v in loads(_g(p, 'values_json'), []))))
+            ps.append(dict(name=n, kind='discrete', values=[float(v) for v in loads(_g(p, 'values_json'), [])]))
         else:
-            ps.append(CategoricalParameter(n, values=tuple(str(v) for v in loads(_g(p, 'values_json'), []))))
-    obj = chk['objective']
-    ts = [_target(t, obj) for t in g['targets']]
-    objective = SingleTargetObjective(ts[0]) if obj == 'single' else \
-        DesirabilityObjective(ts, weights=[_f(_g(t, 'weight')) or 1.0 for t in g['targets']])
-    if random_seed not in (None, ''):
-        from baybe.utils.random import set_random_seed
-        set_random_seed(int(random_seed))
-    if feasible is not None:
-        names = [_g(p, 'param') for p in design_params]
-        df_space = pd.DataFrame([{n: (str(d[n]) if isinstance(ps[i], CategoricalParameter) else float(d[n]))
-                                  for i, n in enumerate(names)} for d in feasible]).drop_duplicates()
-        space = SearchSpace.from_dataframe(df_space, parameters=ps)
-    else:
-        space = SearchSpace.from_product(ps)
-    camp = Campaign(searchspace=space, objective=objective)
-    dn = {_g(p, 'param') for p in design_params}
-    if chk['measurements']:
-        camp.add_measurements(pd.DataFrame([dict({k: v for k, v in m['params'].items() if k in dn}, **m['targets'])
-                                            for m in chk['measurements']]))
+            ps.append(dict(name=n, kind='categorical', values=[str(v) for v in loads(_g(p, 'values_json'), [])]))
+    dn = [p['name'] for p in ps]
     n = int(_f(batch_size) or _f(_g(g['C'], 'batch_size')) or 1)
-    df = camp.recommend(batch_size=n)
-    recs = [{k: (v.item() if hasattr(v, 'item') else v) for k, v in row.items()} for row in df.to_dict('records')]
-    return dict(ok=True, available=True, engine=ENGINE, engine_version=ver, campaign=campaign, batch_size=n,
+    from experiment_optimization.custom.baybe_solve import CONTRACT
+    problem = dict(
+        contract=CONTRACT, parameters=ps, objective=chk['objective'], batch_size=n,
+        candidates=None if feasible is None else [{k: d[k] for k in dn} for d in feasible],
+        targets=[dict(name=_g(t, 'target'), mode=_g(t, 'mode'), low=_f(_g(t, 'low')), high=_f(_g(t, 'high')),
+                      weight=_f(_g(t, 'weight')) or 1.0) for t in g['targets']],
+        measurements=[dict({k: v for k, v in m['params'].items() if k in dn}, **m['targets'])
+                      for m in chk['measurements']],
+        random_seed=None if random_seed in (None, '') else int(random_seed))
+    out = eng.run(problem, res)
+    if not out.get('ok'):
+        return dict(ok=False, available=True, engine=ENGINE, verdict='unknown', campaign=campaign, check=chk,
+                    engine_resolution=res, error='the BayBE engine (%s) failed: %s' % (res['where'], out.get('error')))
+    recs, ver = out['recommendations'], out.get('engine_version') or res.get('version', '')
+    return dict(ok=True, available=True, engine=ENGINE, engine_version=ver, engine_resolution=res, campaign=campaign,
+                batch_size=n,
                 search_space='feasible candidates (%d)' % len(feasible) if feasible is not None
                 else 'product of the design parameters',
                 measurements_used=len(chk['measurements']), recommendations=recs,

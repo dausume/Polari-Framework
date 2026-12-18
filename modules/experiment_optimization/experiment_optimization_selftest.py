@@ -95,6 +95,36 @@ na = bb.recommend(mgr(), 'exp:binderless-press')
 bb.engine_available = _real
 check('without the engine: available False, unknown, the check still attached (the Alpine image case)',
       na['available'] is False and na['verdict'] == 'unknown' and na['check']['verdict'] == 'passes')
+from experiment_optimization.custom import baybe_engine as be  # noqa: E402
+check('the refusal names the ladder: the knob, the worker image and the provider module',
+      na['engine_resolution']['how'] == 'refused' and all(w in na['reason'] for w in (
+          be.KNOB, be.IMAGE, be.PROVIDER_MODULE)), na.get('reason'))
+import os as _os  # noqa: E402
+_os.environ[be.KNOB] = 'http://127.0.0.1:9'
+be._CAP_CACHE.clear()
+dead = bb.recommend(mgr(), 'exp:binderless-press')
+check('a declared worker that is unreachable refuses, even where baybe is importable (never a silent fallback)',
+      dead['available'] is False and dead['engine_resolution']['how'] == 'refused'
+      and 'unreachable' in dead['engine_resolution']['why'], dead.get('reason'))
+_cap = {'engines': {'baybe': {'available': True, 'version': 'w-1'}}}
+_seen = {}
+_rc, _rr = be.remote_capability, be.recommend_remote
+be.remote_capability = lambda url, timeout=5: _cap
+be.recommend_remote = lambda url, problem, timeout=0: (_seen.update(url=url, problem=problem) or dict(
+    ok=True, recommendations=[{'platen_C': 150.0}], engine_version='w-1'))
+viaw = bb.recommend(mgr(), 'exp:binderless-press', batch_size=1, random_seed=7)
+be.remote_capability, be.recommend_remote = _rc, _rr
+del _os.environ[be.KNOB]
+be._CAP_CACHE.clear()
+check('with the knob set the worker gets one plain JSON problem (contract 1, parameters, targets, seed) and its '
+      'answer comes back as the recommendation, verdict still unknown',
+      viaw['ok'] and viaw['engine_resolution']['how'] == 'remote' and viaw['engine_version'] == 'w-1'
+      and viaw['recommendations'] == [{'platen_C': 150.0}] and viaw['verdict'] == 'unknown'
+      and _seen['problem']['contract'] == 1 and _seen['problem']['random_seed'] == 7
+      and _seen['problem']['batch_size'] == 1 and _seen['problem']['parameters'] and _seen['problem']['targets']
+      and json.loads(json.dumps(_seen['problem'])) == _seen['problem'], str(_seen.get('problem'))[:300])
+check('placement names the worker and the ladder', be.placement()['provider_module'] == 'experiment_optimization.engines'
+      and len(be.placement()['ladder']) == 4)
 ok, ver = bb.engine_available()
 if ok:
     r0 = bb.recommend(mgr(), 'exp:binderless-press', batch_size=3, random_seed=7)
