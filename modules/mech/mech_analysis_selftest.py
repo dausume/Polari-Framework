@@ -83,11 +83,12 @@ fam = call_analysis(mgr, 'mech-catalogue-family', {})
 # motor plates (2026-12-08) add 1 family (motor-plate-nema) and 10 variants (one per frame)
 # shaft couplings (2026-12-08) add 1 family (shaft-coupling, NopSCADlib) and 2 variants
 # formed steel (voron steel, merged 2026-12-18) adds 3 families (slotted angle, strut channel, welded tube) and 4 + 5 + 2 variants
+# open-standard screws (econ-core, merged 2026-12-19) add 2 families (iso4017 hex head, iso7046-1 countersunk) and 67 + 84 variants
 check('family list: 25 + 1 corner cube + 1 three-way cube + 2 Gridfinity generated + 1 ball screw + 1 frame + 1 motor '
-      'body + 1 motor plate + 1 coupling + 3 formed steel = 37 families, 403 + 9 + 2 + 10 + 37 + 10 + 2 + 11 = 484 '
-      'variants',
-      fam['ok'] and fam['count'] == 25 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 3
-      and sum(f['variant_count'] for f in fam['families']) == 403 + 9 + 2 + 10 + 37 + 10 + 2 + 11, str(fam.get('count')))
+      'body + 1 motor plate + 1 coupling + 3 formed steel + 2 open screws = 39 families, 403 + 9 + 2 + 10 + 37 + 10 + 2 '
+      '+ 11 + 151 = 635 variants',
+      fam['ok'] and fam['count'] == 25 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2
+      and sum(f['variant_count'] for f in fam['families']) == 403 + 9 + 2 + 10 + 37 + 10 + 2 + 11 + 67 + 84, str(fam.get('count')))
 check('provenance stamped under _analysis', fam['_analysis']['name'] == 'mech-catalogue-family')
 var = call_analysis(mgr, 'mech-catalogue-variant', {'variant': 'iso4762-M5x10'})
 check('iso4762-M5x10: head Ø 8.5, k 5, 2 features', var['ok'] and var['variant']['dims_json']['dk_max'] == 8.5
