@@ -137,6 +137,19 @@ def main():
           g2['verdict'] == lp['verdict'] == 'unknown' and 'rafter size' in g2['missing'][0] and lp['missing'][0] == 'the frame spacing'
           and all(len([x for x in r['missing'] if 'snow' in x or 'dead load' in x or 'ceiling' in x or 'design span' in x]) == 4
                   for r in (g1, g2, lp)))
+    from buildings.custom import materials as M
+    from buildings_homes import buildings_homes_seed as H
+
+    def named(rows):
+        return {r['name']: r for r in rows}
+    hp, gp = named(H.SEED_HOME_PRODUCTS), named(S.SEED_GREENHOUSE_PRODUCTS)
+    ht, gt = (named([r for p in ps for r in M.size_tolerance_rows(p)])
+              for ps in (H.SEED_HOME_PRODUCTS, S.SEED_GREENHOUSE_PRODUCTS))
+    check('7. rows that homes and greenhouses both seed are the same row: seeding is add-only, so the first module to '
+          'seed wins, and either module must work alone (4 lumber products, 8 size tolerances)',
+          len(set(hp) & set(gp)) == 4 and len(set(ht) & set(gt)) == 8
+          and all(hp[n] == gp[n] for n in set(hp) & set(gp)) and all(ht[n] == gt[n] for n in set(ht) & set(gt)),
+          [n for n in set(ht) & set(gt) if ht[n] != gt[n]] + [n for n in set(hp) & set(gp) if hp[n] != gp[n]])
     print('\n%d/%d checks passed' % (sum(_res), len(_res)))
     return 0 if all(_res) else 1
 
