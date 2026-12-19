@@ -244,6 +244,7 @@ SEED_MAS_ROUTES = [dict(zip(_R, (n, dn, _j(c), _j(d), _j(su), _j(st), _j(wk), _j
                                         'MECH_LINEAR_EFFICIENCY)'}],
           lowering='limiter', limiter_speed_mm_s=50, limiter_always_on=True, absorber_stroke_mm=5, lock_pitch_mm=20,
           transmission={'kind': 'screw', 'lead_mm': 10, 'end_fixity': 'fixed-pinned', 'nominal_d_mm': 16,
+                        'nut': 'ball',
                         'note': 'SFU1610 size (mech_screw); root diameter not held, so its whirl speed is unknown'}),
      dict(mass_kg_max=200, height_mm_max=1000, strokes_per_hour_max=600),
      ['efficient', 'stiff and precise', 'high force from a small torque', 'no tension member to creep'],

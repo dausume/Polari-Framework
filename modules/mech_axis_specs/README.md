@@ -256,3 +256,13 @@ counterweight cord are tested (D-mas-20).
   mechanical schematic.
 
 Page: `/display/mech-axis-specs`. Selftest: `PYTHONPATH=.:modules python3 -m mech_axis_specs.mech_axis_specs_selftest`.
+
+### Ball nut: the rating it needs (estimate)
+
+A ball screw route (`transmission.nut = 'ball'`) states, per row, the basic dynamic axial load rating C_a the nut needs
+to run `NUT_LIFE_HOURS` (168 h, one week, a knob) at that row's force and screw speed:
+C_a = F x (revolutions / 1e6)^(1/3). Sources: IS 3824:2002 (= ISO 281:1990) clause 6.3.1 for the ball-contact life law
+and IS 14872 (Part 1):2000 (= ISO 3408-1:1991) clause 4.3 for what C_a means on a ball screw. The ball screw life
+method itself (ISO 3408-5) is not held, so this is an estimate, and the rating of any real nut stays unknown: compare
+the number with a maker's stated C_a. 16 x 10 is a preferred diameter / lead pair in IS 14872 (Part 2):2000 Table 1.
+Sliding lead screw nuts get no such number.
