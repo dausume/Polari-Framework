@@ -123,6 +123,14 @@ def main():
           (at24[('rafter-ceiling-not-attached', 10)]['verdict'], at24[('rafter-ceiling-not-attached', 10)]['allowed_printed']) == ('meets', '17-9')
           and (at24[('rafter-ceiling-not-attached', 20)]['verdict'], at24[('rafter-ceiling-not-attached', 20)]['allowed_printed']) == ('unknown', '15-4')
           and at24[('rafter-ceiling-attached', 10)]['allowed_printed'] == '16-6')
+    sn = {(c['ground_snow_load_psf'], c['use'].endswith('ceiling-attached'), c['dead_load_psf']): c
+          for c in R.roof_rafters(cv, dict(m[S.G1], frame_spacing_mm=609.6), mod['roof'])['snow_checks']}
+    check('6. under snow the same rafter at 2 ft centres is allowed less: 14-9 at 30 psf of ground snow, 12-0 at 50, '
+          '10-5 at 70 (dead load 10 psf, ceiling not attached). A 16 ft bought length is longer than each, so each is '
+          'unknown: the design span is what is missing. At 4 ft centres all twelve snow cases are "not covered"',
+          len(sn) == 12 and [sn[(n, False, 10)]['allowed_printed'] for n in (30, 50, 70)] == ['14-9', '12-0', '10-5']
+          and all(c['verdict'] == 'unknown' for c in sn.values())
+          and len(g1['snow_checks']) == 12 and all(c['verdict'] == 'not-covered' for c in g1['snow_checks']))
     g2, lp = R.roof_rafters(cv, m[S.G2], None), R.roof_rafters(cv, m[S.LP], None)
     check('6. nothing is assumed: greenhouse 2 has a spacing and no named rafter, LongPond has no spacing; both are '
           'unknown and say what is missing; every answer lists the snow load, dead load, ceiling and design span as missing',

@@ -49,7 +49,7 @@ def source_rows():
                   'the 2 x 12 columns. ' + p['read_how'],
         not_read='Everything else, among it: Table R301.6 and snow, wind and seismic loads; the other floor tables '
                  '(R502.3.1 covers joists; cantilevers, girders and headers are separate tables); walls (chapter 6); '
-                 'the rafter tables for ground snow loads (R802.5.1(3) to (8)) and the ceiling joist tables; '
+                 'the ceiling joist tables; the ground snow load of any site; '
                  'foundations (chapter 4); the design values the span tables rest on.',
         is_prior=True, provenance_id=PROV, notes=p['edition_note'])]
 
@@ -101,22 +101,26 @@ def code_value_rows():
                     r['span_ft_in']),
                 is_prior=True, provenance_id=PROV, notes=r.get('scan_note', '')))
     for sp in IRC.get('rafter_spans', []):
-        kind = 'attached' if sp['use'] == 'rafter-ceiling-attached' else 'not-attached'
+        kind = 'attached' if sp['use'].endswith('ceiling-attached') else 'not-attached'
+        snow = sp.get('ground_snow_load_psf')                 # tables (3) to (8); (1) and (2) are roof live load
+        load = (dict(ground_snow_load_psf=snow, ground_snow_load_kPa=round(snow * PSF, 4)) if snow else
+                dict(live_load_psf=sp['roof_live_load_psf'], live_load_kPa=round(sp['roof_live_load_psf'] * PSF, 4)))
         for r in sp['rows']:
-            over = r['span_ft_in'] == 'Note b'               # "Span exceeds 26 feet in length": a floor, not a span
+            note_b = r['span_ft_in'] == 'Note b'             # "Span exceeds 26 feet in length": a floor, not a span
+            over = note_b or bool(r.get('at_least_ft_in'))   # or a cell the scan prints without its inches
             cond = dict(size=r['size'], spacing_in=r['spacing_in'], spacing_mm=round(float(r['spacing_in']) * 25.4, 2),
                         species_group=r['species_group'], grade=r['grade'], dead_load_psf=int(r['dead_load_psf']),
-                        dead_load_kPa=round(int(r['dead_load_psf']) * PSF, 4), live_load_psf=sp['roof_live_load_psf'],
-                        live_load_kPa=round(sp['roof_live_load_psf'] * PSF, 4), deflection_ratio=sp['deflection_ratio'],
-                        use=sp['use'], at_least=over)
+                        dead_load_kPa=round(int(r['dead_load_psf']) * PSF, 4), deflection_ratio=sp['deflection_ratio'],
+                        use=sp['use'], at_least=over, **load)
             key = '%s:%s:%s:%s:dl%s' % (r['size'], r['spacing_in'], r['species_group'].lower().replace(' ', '-'),
                                         r['grade'].replace('#', 'no'), r['dead_load_psf'])
             out.append(dict(
-                name='irc2012:max-span:rafter:ceiling-%s:%s' % (kind, key),
-                display_name='Longest rafter span (ceiling %s): %s %s %s at %s in, dead load %s psf' % (
-                    kind.replace('-', ' '), r['size'], r['species_group'], r['grade'], r['spacing_in'], r['dead_load_psf']),
+                name='irc2012:max-span:rafter:%sceiling-%s:%s' % ('snow%d:' % snow if snow else '', kind, key),
+                display_name='Longest rafter span (%sceiling %s): %s %s %s at %s in, dead load %s psf' % (
+                    'ground snow %d psf, ' % snow if snow else '', kind.replace('-', ' '), r['size'], r['species_group'], r['grade'], r['spacing_in'], r['dead_load_psf']),
                 source_ref=IRC_SOURCE, clause=sp['table'], subject='max-span', applies_to=sp['applies_to'],
-                value=RAFTER_OVER_MM if over else ft_in_to_mm(r['span_ft_in']), unit='mm', as_printed=r['span_ft_in'],
+                value=(RAFTER_OVER_MM if note_b else ft_in_to_mm(r['at_least_ft_in']) if over
+                       else ft_in_to_mm(r['span_ft_in'].replace(' ', '-'))), unit='mm', as_printed=r['span_ft_in'],
                 printed_unit='feet - inches', conversion_quote=IRC['si']['quote_r502'], conditions_json=json.dumps(cond),
                 footnotes=sp['footnotes'][r['footnote']] if r.get('footnote') else '', page=sp['page'],
                 quote='%s: %s | %s %s | %s, dead load = %s psf | %s' % (
@@ -125,7 +129,7 @@ def code_value_rows():
                 is_prior=True, provenance_id=PROV,
                 notes=' '.join(x for x in (
                     'The cell prints "Note b" in place of a span: the span is more than 26 ft (7924.8 mm), which is '
-                    'stored as a least value, not as the span.' if over else '', r.get('scan_note', '')) if x)))
+                    'stored as a least value, not as the span.' if note_b else '', r.get('scan_note', '')) if x)))
     return out
 
 
@@ -152,7 +156,11 @@ def deflection_limits(rows):
 
 
 FLOOR_USES = ('room-not-sleeping', 'room-sleeping')
-RAFTER_USES = ('rafter-ceiling-not-attached', 'rafter-ceiling-attached')
+RAFTER_USES = ('rafter-ceiling-not-attached', 'rafter-ceiling-attached')          # roof live load 20 psf
+#: ground snow load in psf -> the two tables for it (ceiling not attached, ceiling attached)
+RAFTER_SNOW_USES = {n: ('rafter-snow%d-ceiling-not-attached' % n, 'rafter-snow%d-ceiling-attached' % n)
+                    for n in (30, 50, 70)}
+ALL_RAFTER_USES = RAFTER_USES + tuple(u for n in sorted(RAFTER_SNOW_USES) for u in RAFTER_SNOW_USES[n])
 RAFTER_OVER_MM = 7924.8                     # 26 ft: a rafter cell that prints "Note b" allows more than this
 
 
@@ -204,8 +212,10 @@ def judge_span(rows, size, span_mm, is_upper_bound=True, use='room-not-sleeping'
     if len(allow) == len(cells):
         verdict, reason = 'meets', 'no longer than the shortest span the table allows for this size'
     elif not allow and hi.get('at_least'):
-        verdict, reason = 'unknown', ('longer than 26 ft, where the table prints "Span exceeds 26 feet in length" and '
-                                      'gives no span')
+        verdict, reason = 'unknown', ('longer than %s, where the table gives no span (it prints "%s"), so the longest '
+                                      'span allowed is not known' % (
+                                          '26 ft' if hi['as_printed'] == 'Note b' else '%g mm' % hi['span_mm'],
+                                          hi['as_printed']))
     elif not allow and not is_upper_bound:
         verdict, reason = 'fails', 'longer than the longest span the table allows for this size'
     elif not allow:
@@ -225,9 +235,11 @@ def judge_span(rows, size, span_mm, is_upper_bound=True, use='room-not-sleeping'
                 margin_to_longest=(hi['span_mm'] - span_mm) / hi['span_mm'],
                 allowing=[brief(c) for c in sorted(allow, key=lambda c: -c['span_mm'])],
                 use=use,
-                applies_to=('rafters, roof live load %s kPa, ceiling %s to rafters, span/deflection %s' % (
-                    cells[0]['live_load_kPa'], 'attached' if use == 'rafter-ceiling-attached' else 'not attached',
-                    cells[0]['deflection_ratio'])) if use in RAFTER_USES else (
+                applies_to=('rafters, %s, ceiling %s to rafters, span/deflection %s' % (
+                    'ground snow load %s kPa' % cells[0]['ground_snow_load_kPa'] if 'ground_snow_load_kPa' in cells[0]
+                    else 'roof live load %s kPa' % cells[0]['live_load_kPa'],
+                    'attached' if use.endswith('ceiling-attached') else 'not attached',
+                    cells[0]['deflection_ratio'])) if use in ALL_RAFTER_USES else (
                     'floor joists of residential %s areas, live load %s kPa, span/deflection %s' % (
                         'sleeping' if use == 'room-sleeping' else 'living', cells[0]['live_load_kPa'],
                         cells[0]['deflection_ratio'])))
