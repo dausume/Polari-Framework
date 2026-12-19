@@ -39,6 +39,7 @@ LENGTH_KEYS = frozenset((
     'pitch',
     # screws, rods and plates: overall length, thread length, head height and diameter, washer-face diameter, flats
     'L', 'thread_length', 'k', 'dk', 'dw', 'height', 'width', 'od', 'D', 'flat_depth', 'flat_length', 'travel',
+    's',   # width across flats of a hexagon head (its product standard prints the limits)
     # gdt-12, checked in mech: 'side' = the side of a square face (motor frames and plates); 'counterbore' = the
     # depth of a counterbore under a screw head (catalog_import, motor plates)
     'side', 'counterbore'))
@@ -112,6 +113,24 @@ def dimensions(manager, f, fams, siblings=None):
         if key in OWNED.get(kind, ()):
             out.append(dict(base, verdict='owned', source='size rules',
                             why='the %s\'s %s is set by gdt-feature-limits (its own standard or row)' % (kind, key)))
+        elif _g(family, 'name') in iso4759.PRINTED and (
+                key == 'thread_length' or key in iso4759.PRINTED[_g(family, 'name')]['keys']):
+            # a screw whose product standard prints the limit itself, per thread size
+            vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
+            vd = vd if isinstance(vd, dict) else {}
+            if key == 'thread_length':
+                lim = iso4759.printed_thread_length(_g(family, 'name'), _g(variant, 'size_key'), dims.get('L'),
+                                                    vd, float(v)) if dims.get('L') else dict(
+                    ok=False, why='the screw length L is not on this feature')
+            else:
+                lim = iso4759.printed_limits(_g(family, 'name'), key, float(v), vd)
+            if not lim['ok']:
+                out.append(dict(base, verdict='unknown', source='', why=lim['why']))
+            else:
+                out.append(dict(base, verdict='passes' if lim['inside'] else 'outside', source='product standard',
+                                tolerance_class=lim['tolerance_class'], min_mm=lim['min_mm'], max_mm=lim['max_mm'],
+                                why=lim['basis'] + ('' if lim['inside'] else '; the drawn %g mm lies outside these '
+                                                    'limits: the row disagrees with the standard' % v)))
         elif _g(family, 'name') in iso4759.CAP_THREAD and key == 'thread_length':
             # a cap screw's threaded length: its product standard's own l_s / l_g (or 3 P) rule
             lim = iso4759.cap_thread_length(_g(family, 'name'), _g(variant, 'size_key') or _g(f, 'key'),

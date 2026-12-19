@@ -75,6 +75,7 @@ Every part comes from mech-part-from-source; rows through ParametricAssembly.wri
 'pa-<generator>@<12 hex>' of the parameters (changed parameters -> a new assembly; rows never edited).
 """
 import json
+from mech.custom.gdt_coverage import coverage_of as _coverage_of
 import math
 
 from mech.custom.library_rows import _all, _g
@@ -605,6 +606,7 @@ def _summary(b, name, written, params, generator, extra):
                      counts=dict(b.counts, instances=len(rows['MechPartInstance']), bodies=len(bodies),
                                  fasteners=len(rows['MechPartInstance']) - len(bodies), joints=len(rows['MechJoint']),
                                  invalid_joints=sum(1 for j in rows['MechJoint'] if not j['valid'])),
+                     tolerance_coverage=_coverage_of(b.m, count),
                      instances_by_variant=count, mass_g=round(mass, 2),
                      mass_basis='sum of variant mass_g over instances; variants with undetermined mass excluded: %s' %
                                 ', '.join(sorted(set(undetermined))),

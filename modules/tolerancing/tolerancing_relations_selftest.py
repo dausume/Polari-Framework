@@ -59,9 +59,10 @@ check('a standard the list does not name stays unknown, and absence is not read 
 print('== mech part families ==')
 m = S.tol_standard_counterparts(None, family='', standard='')
 by = {r['family']: r for r in m['results']}
-check('seven fastener families have a listed DIN counterpart (cap screw 912, countersunk 7991, set screw 913, nuts '
-      '934 / 439, washers 125 / 9021)',
-      m['listed'] == 7 and by['iso4762']['counterparts'] == ['DIN 912']
+check('nine fastener families have a listed DIN counterpart (cap screw 912, countersunk 7991, set screw 913, nuts '
+      '934 / 439, washers 125 / 9021, hex head screw 933, cross-recess countersunk 965)',
+      m['listed'] == 9 and by['iso4017']['counterparts'] == ['DIN 933']
+      and by['iso7046-1']['counterparts'] == ['DIN 965'] and by['iso4762']['counterparts'] == ['DIN 912']
       and by['iso10642']['counterparts'] == ['DIN 7991'] and by['iso4026']['counterparts'] == ['DIN 913']
       and 'DIN 934' in by['iso4032']['counterparts'] and 'DIN 439-2' in by['iso4035']['counterparts']
       and 'DIN 125' in by['iso7089']['counterparts'] and by['iso7093']['counterparts'] == ['DIN 9021'], m['listed'])

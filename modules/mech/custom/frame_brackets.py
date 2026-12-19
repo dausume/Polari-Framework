@@ -50,6 +50,7 @@ bottom (screw_min_depth_mm). A sliding nut goes in from a beam end: the rail nut
 before the rail is fitted between two posts; the post nuts go in from the post's open bottom or top end.
 """
 import json
+from mech.custom.gdt_coverage import coverage_of as _coverage_of
 import math
 
 from mech.custom.library_rows import _all, _g
@@ -238,14 +239,30 @@ def catalogue_fit(manager, P, sysd):
     return out
 
 
-def screw_head(manager, size):
-    """ISO 7380-1 head dims of one thread size from the catalogue rows (all lengths share them) + its lengths."""
-    rows = [v for v in _all(manager, 'MechPartVariant') if _g(v, 'family_ref') == 'iso7380-1'
-            and _g(v, 'name').startswith('iso7380-1-%sx' % size)]
+#: screw families whose head seats flat on the bracket, so the same plain clearance hole serves each: the default
+#: button head, the socket cap screw and the hexagon head screw. A countersunk head needs a countersunk hole and is
+#: not one of them. family -> (standard, the dims keys of head diameter / head height / drive size)
+DEFAULT_SCREW_FAMILY = 'iso7380-1'
+FLAT_SEAT_SCREWS = {
+    'iso7380-1': ('ISO 7380-1', 'dk', 'k', 's_mean'),
+    'iso4762': ('ISO 4762', 'dk_max', 'k', 's_mean'),
+    'iso4017': ('ISO 4017', None, 'k', 's'),      # head envelope = the hexagon across corners, 2 s / sqrt(3)
+}
+
+
+def screw_head(manager, size, family=DEFAULT_SCREW_FAMILY):
+    """Head dims of one thread size of a flat-seat screw family from the catalogue rows (all lengths share them) +
+    its lengths. dk is the head's envelope diameter: for a hexagon head the diameter across corners."""
+    if family not in FLAT_SEAT_SCREWS:
+        return None
+    std, k_dk, k_k, k_s = FLAT_SEAT_SCREWS[family]
+    rows = [v for v in _all(manager, 'MechPartVariant') if _g(v, 'family_ref') == family
+            and _g(v, 'name').startswith('%s-%sx' % (family, size))]
     if not rows:
         return None
     d = _jl(rows[0], 'dims_json', {})
-    return dict(size=size, d=float(d['d']), dk=float(d['dk']), k=float(d['k']), s=float(d['s_mean']),
+    dk = float(d[k_dk]) if k_dk else round(2.0 * float(d[k_s]) / math.sqrt(3.0), 6)
+    return dict(size=size, d=float(d['d']), dk=dk, k=float(d[k_k]), s=float(d[k_s]), family=family, standard=std,
                 lengths=sorted(float(_jl(r, 'dims_json', {})['L']) for r in rows))
 
 
@@ -320,9 +337,14 @@ def _legs(manager, variant):
 
 def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, base_params, beam_row, part_from_source,
                   bracket_variant='', tnut_variant='', screws_per_leg=2, bracket_tab_mm=0.0,
-                  bracket_material='pla', generator='open-frame', version='', prov='pfp-1b', beam_r=None, notes=()):
+                  bracket_material='pla', generator='open-frame', version='', prov='pfp-1b', beam_r=None, notes=(),
+                  screw_family=''):
     from mech.custom.parametric_assembly import ParametricAssembly, revision
     bracket_material = bracket_material or 'pla'          # None / '' from a no-code form = the default
+    screw_family = screw_family or DEFAULT_SCREW_FAMILY   # likewise; hashed into the name only when not the default
+    if screw_family not in FLAT_SEAT_SCREWS:
+        return dict(ok=False, error='screw_family %r is not a flat-seat screw family this bracket takes' % screw_family,
+                    suggestion=dict(knob='screw_family', evidence=sorted(FLAT_SEAT_SCREWS)))
     try:
         spl = 2 if screws_per_leg in (None, '') else int(screws_per_leg)
         tab = float(bracket_tab_mm or 0)
@@ -367,9 +389,9 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
     from mech.custom.fit_checks import SLOT_THREADS
     allowed = SLOT_THREADS.get(slot_threads_key(sysd)) or ()
     size = nut['thread'] if nut else (max(allowed, key=lambda s: float(s[1:])) if allowed else '')
-    head = screw_head(manager, size) if size else None
+    head = screw_head(manager, size, screw_family) if size else None
     if head is None:
-        return dict(ok=False, error='no ISO 7380-1 screw rows for %r (the slot %s takes %s)' % (
+        return dict(ok=False, error='no ' + FLAT_SEAT_SCREWS[screw_family][0] + ' screw rows for %r (the slot %s takes %s)' % (
             size, slot_threads_key(sysd), ', '.join(allowed) or 'nothing assessed'), suggestion=dict(knob='tnut_variant'))
     lip, depth = sysd['slot_lip_mm'], sysd['slot_depth_mm']
     if tab:
@@ -433,10 +455,10 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
         lo, hi = t + nut.get('screw_min_depth_mm', lip + nut['body_mm'][1]), t + depth
         L = next((x for x in head['lengths'] if lo - 1e-9 <= x <= hi + 1e-9), None)
         if L is None:
-            fasten_problems.append('no ISO 7380-1 %s length in [t + lip + nut thickness, t + depth] = [%g, %g] '
-                                   '(catalogue: %s)' % (size, lo, hi, ', '.join('%g' % x for x in head['lengths'])))
+            fasten_problems.append('no %s %s length in [t + lip + nut thickness, t + depth] = [%g, %g] '
+                                   '(catalogue: %s)' % (head['standard'], size, lo, hi, ', '.join('%g' % x for x in head['lengths'])))
         else:
-            screw_v = 'iso7380-1-%sx%g' % (size, L)
+            screw_v = '%s-%sx%g' % (screw_family, size, L)
         if spl == 2 and nut['length_mm'] > float(bp.get('hole_pitch_mm', 1e9)) + 1e-9:
             fasten_problems.append('two T-nuts %g mm long do not fit end to end at the %g mm hole pitch' % (
                 nut['length_mm'], float(bp['hole_pitch_mm'])))
@@ -446,6 +468,8 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
     params = dict(base_params, corner='bracket', bracket_rule=BRACKET_RULE, bracket_variant=bracket_variant or '',
                   tnut_variant=tnut_variant or '', screws_per_leg=spl, bracket_tab_mm=tab,
                   bracket_material=bracket_material or '')
+    if screw_family != DEFAULT_SCREW_FAMILY:
+        params['screw_family'] = screw_family
     nut_v = nut['variant'] if nut and fastenable else ''
     # the parts actually chosen from the rows are hashed too: a new catalogue row (a T-nut that fits) gives a NEW
     # assembly name, and the rows written under the old name keep their meaning
@@ -593,6 +617,7 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
                 counts=dict(beams=12, brackets=brackets, screws=screws, tnuts=nuts,
                             instances=len(rows['MechPartInstance']), joints=len(rows['MechJoint']),
                             invalid_joints=sum(1 for j in rows['MechJoint'] if not j['valid'])),
+                tolerance_coverage=_coverage_of(manager, count),
                 instances_by_variant=count, mass_g=round(mass, 2),
                 mass_basis='sum of variant mass_g over instances; %d instance(s) with undetermined mass excluded'
                            % len(undetermined), mass_undetermined=undetermined, unfastened=unfastened,

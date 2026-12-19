@@ -164,7 +164,7 @@ try:
     cov = tol_constraint_coverage()
     check('mech catalog: %d of %d features constrained (%s); open: %s' % (
           cov['constrained'], cov['features'], cov['constrained_by'], cov['open_by_reason']),
-          cov['constrained'] > 600 and cov['features'] == 833)
+          cov['constrained'] > 600 and cov['features'] == 984)   # 833 + 151 threads of iso4017 / iso7046-1
     fl = {x['feature'].split(':')[0] for x in cov['fails']}
     check('the fails are the 4040 / 4080 M12 tap drills only (%d bores)' % len(cov['fails']),
           fl and all(x.startswith(('extrusion-4040', 'extrusion-4080')) for x in fl))

@@ -26,6 +26,12 @@ GRADED = {
     'iso4762': dict(grade='A', source='tolsrc:is-2269-2006',
                     basis='IS 2269:2006 (= ISO 4762:2004) clause 1 (scope: product grade A) and Table 2 '
                           '(tolerances: product grade A, ISO 4759-1)'),
+    'iso4017': dict(grade='A', source='tolsrc:is-1364-2-2002', keys=('L',),
+                    basis='IS 1364 (Part 2):2002 (= ISO 4017:1999) clause 1 (scope: product grade A for threads to '
+                          'M24 and lengths to 10 d or 150 mm) and Table 1 (l min / max)'),
+    'iso7046-1': dict(grade='A', source='tolsrc:is-7485-1-2005', keys=('L',),
+                      basis='IS 7485 (Part 1):2005 (= ISO 7046-1:1994) clause 1 (scope: product grade A) and '
+                            'Table 1 (l min / max)'),
     'iso4026': dict(grade='A', source='tolsrc:is-6094-1-2006', keys=('L',),
                     same_as={'thread_length': 'L'},  # threaded end to end: one dimension under two names
                     basis='IS 6094 (Part 1):2006 (= ISO 4026:2003) clause 1 (scope: product grade A)'),
@@ -114,6 +120,63 @@ def cap_thread_length(family, size, length, drawn=None):
                 inside=inside, source=g['source'],
                 basis='%s, %s; L is %s (%s .. %s mm)' % (g['cite'], how, ll['tolerance_class'], ll['min_mm'],
                                                          ll['max_mm']))
+
+
+# ---- limits a product standard prints itself, per thread size ----
+#: family -> drawn key -> (column holding the minimum, column holding the maximum) of that standard's Table 1, as
+#: mech's variant row carries them (entered from the same table and cited there). None = the standard gives no such
+#: limit: one-sided. 'thread' says how the threaded length is bounded: a = distance from the head to the first
+#: full thread (a_min .. a_max, or only a_max), and whether L includes the head (then b = L - (k + a)).
+PRINTED = {
+    'iso4017': dict(source='tolsrc:is-1364-2-2002', cite='IS 1364 (Part 2):2002 (= ISO 4017:1999) Table 1, product '
+                    'grade A', keys={'k': ('k_min', 'k_max'), 's': ('s_min', 's'), 'dw': ('dw', None)},
+                    thread=dict(a_min='a_min', a_max='a_max', head_in_length=False)),
+    'iso7046-1': dict(source='tolsrc:is-7485-1-2005', cite='IS 7485 (Part 1):2005 (= ISO 7046-1:1994) Table 1',
+                      keys={'dk': ('dk_min', 'dk'), 'k': (None, 'k')},
+                      thread=dict(a_min=None, a_max='a_max', head_in_length=True)),
+}
+
+
+def printed_limits(family, key, nominal, row):
+    """limits of one drawn dimension that the product standard prints per thread size. `row` is the variant's own
+    dims (the standard's Table 1 row). The drawn value must be the printed nominal it is compared with."""
+    g = PRINTED.get(family)
+    if g is None or key not in g['keys']:
+        return dict(ok=False, verdict='unknown', why='%r of family %r has no printed limit entered' % (key, family))
+    lo_k, hi_k = g['keys'][key]
+    lo, hi = (row or {}).get(lo_k) if lo_k else None, (row or {}).get(hi_k) if hi_k else None
+    if (lo_k and lo is None) or (hi_k and hi is None):
+        return dict(ok=False, verdict='unknown', why='the row does not carry %s' % ' / '.join(filter(None, (lo_k, hi_k))))
+    inside = (lo is None or lo <= nominal) and (hi is None or nominal <= hi)
+    cls = 'min' if hi is None else ('max' if lo is None else 'min / max')
+    return dict(ok=True, tolerance_class=cls, min_mm=lo, max_mm=hi, inside=inside, source=g['source'],
+                basis='%s prints %s%s%s for this thread%s' % (
+                    g['cite'], key, '' if lo is None else ' min %g mm' % lo, '' if hi is None else ' max %g mm' % hi,
+                    '' if lo is not None and hi is not None else ' (one-sided: the standard gives no other limit)'))
+
+
+def printed_thread_length(family, size, length, row, drawn=None):
+    """limits of the threaded length of a screw threaded up to the head, from the standard's own distance a between
+    the head and the first full thread. Without a minimum for a the answer is one-sided (a least thread only)."""
+    g = PRINTED.get(family)
+    if g is None:
+        return dict(ok=False, verdict='unknown', why='no printed thread rule for family %r' % family)
+    t, row = g['thread'], row or {}
+    ll = limits(family, 'L', float(length), size)
+    if not ll['ok']:
+        return ll
+    a_max, a_min = row.get(t['a_max']), row.get(t['a_min']) if t['a_min'] else None
+    head = row.get('k') if t['head_in_length'] else 0
+    if a_max is None or head is None:
+        return dict(ok=False, verdict='unknown', why='the row does not carry a (and k) of %s' % g['cite'])
+    lo = round(ll['min_mm'] - head - a_max, 6)
+    hi = None if a_min is None else round(ll['max_mm'] - head - a_min, 6)
+    inside = None if drawn is None else bool(lo <= float(drawn) and (hi is None or float(drawn) <= hi))
+    return dict(ok=True, tolerance_class='a', min_mm=lo, max_mm=hi, inside=inside, source=g['source'],
+                basis='%s: threaded up to the head, the first full thread at most a = %g mm from it%s%s; L is %s '
+                      '(%s .. %s mm)' % (g['cite'], a_max, '' if a_min is None else ' and at least %g mm' % a_min,
+                                         '; L includes the head (k %g mm), so b = L - (k + a)' % head if head else '',
+                                         ll['tolerance_class'], ll['min_mm'], ll['max_mm']))
 
 
 # ---- plain washers: IS 15274:2003 (= ISO 4759-3:2000) Table 1, product grade A ----
