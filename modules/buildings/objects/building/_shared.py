@@ -5,7 +5,7 @@ BUILDING_KINDS = ('home', 'greenhouse')
 #: 'as printed' = the sheet states no unit for the count
 ORDER_UNITS = ('as printed', 'ton')
 #: bld-2
-SOURCE_KINDS = ('handbook', 'product-standard', 'building-code', 'design-aid')
+SOURCE_KINDS = ('handbook', 'product-standard', 'building-code', 'design-aid', 'engineering-manual')
 PRODUCT_KINDS = ('dimension-lumber', 'board', 'moulding')
 SIZE_BASES = ('standard-minimum', 'printed-actual', 'not-stated')
 #: bld-5: what a building code prints
