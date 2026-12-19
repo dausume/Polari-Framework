@@ -343,6 +343,49 @@ SCREW_FAMILIES = [
 ]
 
 
+#: Where the copied upstream table and the part's own standard disagree, the standard wins and the row says so.
+#: iso4762: IS 2269:2006 (= ISO 4762:2004) Table 1, footnote g: lengths in the shaded area are "threaded to the head
+#: within 3 P"; l_s and l_g (a plain shank, thread length b) start at the first nominal length listed per thread.
+STANDARD_FIRST_SHANK_LENGTH = {
+    'iso4762': {'M2': 20, 'M2.5': 25, 'M3': 25, 'M4': 30, 'M5': 30, 'M6': 35, 'M8': 40, 'M10': 45, 'M12': 55},
+}
+STANDARD_FIRST_SHANK_CITE = 'IS 2269:2006 (= ISO 4762:2004) Table 1, footnote g'
+#: (family, thread, key) -> (value by the standard, citation). The upstream table prints d_w 22.4 mm for M16;
+#: IS 1364 (Part 3):2002 (= ISO 4032:1999) and (Part 4):2003 (= ISO 4035:1999) Table 1 give d_w min 22.5 mm.
+STANDARD_CORRECTIONS = {
+    ('iso4032', 'M16', 'dw'): (22.5, 'IS 1364 (Part 3):2002 (= ISO 4032:1999) Table 1: d_w min 22.5 mm'),
+    ('iso4035', 'M16', 'dw'): (22.5, 'IS 1364 (Part 4):2003 (= ISO 4035:1999) Table 1: d_w min 22.5 mm'),
+}
+
+
+#: row name -> the fields a standard correction changed. Seeding only adds rows, so these fields are marked
+#: `_converge`: a database seeded before the correction then follows the code on its next boot.
+_CONVERGE = {}
+
+
+def _mark(name, *fields):
+    _CONVERGE[name] = tuple(sorted(set(_CONVERGE.get(name, ()) + fields)))
+
+
+def _thread_length(fam, size, L, b):
+    """threaded length of a screw of nominal length L whose table gives thread length b (-1 = none)"""
+    first = STANDARD_FIRST_SHANK_LENGTH.get(fam, {}).get(size)
+    if b == -1 or L <= b or (first is not None and L < first):
+        return L
+    return b
+
+
+def _corrected(fam, table):
+    """the upstream table with STANDARD_CORRECTIONS applied -> (table, [note per corrected value])"""
+    notes = []
+    for (f, size, key), (value, cite) in sorted(STANDARD_CORRECTIONS.items()):
+        if f == fam and size in table and table[size].get(key) != value:
+            notes.append('%s %s corrected from the upstream %s to %s (%s)' % (size, key, _num(table[size][key]),
+                                                                             _num(value), cite))
+            table[size] = dict(table[size], **{key: value})
+    return table, notes
+
+
 def _screw_dims(fam, row):
     """Head dims by the standard's own names; -1 where the family has
     none (a set screw has no head)."""
@@ -372,7 +415,9 @@ def import_screws(b):
              'count': 1, 'dims': ['P', 'b', 'd'], 'dof_free': ['rz'],
              'origin_rule': 'head underside centre, shank along -z',
              'notes': 'extent = min(L, b): thread length b for long screws, '
-                      'full length below it'},
+                      'full length below it' + (
+                          '; lengths below the first one the standard gives a shank for are threaded to the '
+                          'head (%s)' % STANDARD_FIRST_SHANK_CITE if fam in STANDARD_FIRST_SHANK_LENGTH else '')},
         ] + ([] if head == 'none' else [
             {'kind': 'face', 'key': 'plane', 'role': 'plane', 'count': 1,
              'dims': ['dk', 'k'], 'dof_free': ['tx', 'ty', 'rz'],
@@ -404,7 +449,11 @@ def import_screws(b):
                 dims['d'] = _num(d)
                 dims['L'] = L
                 bt = row.get('b', -1)
-                thread_len = L if (bt == -1 or L <= bt) else bt
+                thread_len = _thread_length(fam, size, L, bt)
+                if thread_len != (L if (bt == -1 or L <= bt) else bt):   # the standard's rule changed this row
+                    _mark(vname, 'axis_values_json')
+                    _mark(vname + ':thread', 'extent_mm', 'dims_json')
+                    _mark(fam, 'interfaces_json')
                 feats = [_feature(
                     vname, 'thread', 'thread', key, 'male', (0, 0, 0),
                     (0, 0, -1), thread_len,
@@ -436,14 +485,17 @@ NUT_FAMILIES = [
 def import_nuts(b):
     for fam, csvf, dsec, std, display, form in NUT_FAMILIES:
         secs = parse_fs_csv(os.path.join(UPSTREAM, FS_DIR, 'FsData', csvf))
-        table = _table_by_size(secs[dsec])
+        table, fixes = _corrected(fam, _table_by_size(secs[dsec]))
         src = 'fasteners-wb:%s' % csvf
+        if fixes:
+            _mark(fam, 'dimension_table_json', 'notes')
+            _mark(src, 'notes')
         rejected = [{'row': s, 'why': 'above M8: table kept, no variant'}
                     for s in table if s not in VARIANT_THREADS]
         b.sources.append(_source_row(src, FS_DIR, 'FsData/%s' % csvf,
                                      FS_COMMIT, FS_LICENCE, FS_URL,
                                      len(table), rejected,
-                                     notes='section read: %s' % dsec))
+                                     notes='section read: %s' % dsec + ''.join('; ' + n for n in fixes)))
         tmpl = [
             {'kind': 'thread', 'key': 'M{thread}x{P}', 'role': 'female',
              'count': 1, 'dims': ['P', 'm', 's_nom', 'e'],
@@ -459,7 +511,7 @@ def import_nuts(b):
             ['standard', 'thread', 'flange'], '<thread>', table,
             {'kind': 'none'}, tmpl, src, 'nut',
             notes='form=%s; s_nom = across flats, m = height, e = across '
-                  'corners, dw = bearing face diameter' % form))
+                  'corners, dw = bearing face diameter' % form + ''.join('; ' + n for n in fixes)))
         for size in VARIANT_THREADS:
             if size not in table:
                 continue
@@ -2474,6 +2526,10 @@ PROV = %r
 
 ''' % (''.join('  %s: %s (%d files, %d bytes)\n' % (d, c, n, nb) for d, (c, n, nb) in shas.items()),
        len(b.sources), len(b.families), len(b.variants), len(b.features), PROV)
+    for rows in (b.sources, b.families, b.variants, b.features):
+        for r in rows:
+            if r['name'] in _CONVERGE:
+                r['_converge'] = _CONVERGE[r['name']]
     body = (head
             + 'SEED_DIMENSION_SOURCES = ' + _literal(b.sources) + '\n'
             + 'SEED_PART_FAMILIES = ' + _literal(b.families) + '\n'

@@ -101,11 +101,12 @@ so far `iso4762` (IS 2269:2006 = ISO 4762:2004, product grade A) and the length 
 Plain washers `iso7089` / `iso7093` take grade A from IS 15274:2003 (= ISO 4759-3:2000): outside diameter h14 / h15,
 thickness +/- by band. Hexagon nuts `iso4032` / `iso4035` get the minimum bearing-face diameter d_w of their own
 standards (IS 1364 Parts 3 and 4), preferred threads only; it is one-sided. The d_w mech holds is a drawing size from
-the FreeCAD fasteners table and is above that minimum for 13 of 19 sizes (by up to 0.7 mm), and 0.1 mm below it at
-M16: the nut d_w feeds only the tightening-torque estimate (mean bearing diameter), not a pressure check.
+the FreeCAD fasteners table and is above that minimum for 13 of 19 sizes (by up to 0.7 mm). At M16 that table
+printed 22.4 mm, 0.1 mm below the minimum: mech's catalogue import now corrects it to 22.5 mm and the family and
+source rows say so. The nut d_w feeds only the tightening-torque estimate (mean bearing diameter), not a pressure check.
 The one bearing-pressure check (washer on the end plate, mech beam strategy S3) now uses the washer at least material
 (largest hole H13 / H14, smallest outside diameter), about 14 % more pressure for M6 than as drawn. Not graded yet, so still unknown: button head and countersunk
-screws (no identical open copy found; IS 6761:1994 follows DIN 7991, not ISO 10642) and thread length.
+screws (no identical open copy found; IS 6761:1994 follows DIN 7991, not ISO 10642).
 
 ## mech features (gdt-3)
 
@@ -209,6 +210,21 @@ not grade an ISO family. A row may be upgraded to `identical` or `differs` only 
 
 Mech families with a listed counterpart: iso4762 (DIN 912), iso10642 (DIN 7991), iso4026 (DIN 913), iso4032 (DIN 934,
 DIN 970), iso4035 (DIN 439, DIN 439-2), iso7089 (DIN 125), iso7093 (DIN 9021). None listed: iso7380-1, din508.
+
+## gdt-16: bearing ring widths and cap-screw thread lengths
+
+- A radial bearing's ring width (`bearing-ball`, both rings) takes the single width deviation of IS 5692:1988
+  (= ISO 492-1986): 0 / -120 um for bores over 2.5 to 50 mm, 0 / -40 um to 2.5 mm. The row is chosen by the bore; the
+  outer ring takes the same deviation as the inner ring of the same bearing. Tolerance class Normal is assumed, as
+  for the diameters, and the answer says so. Example: a 608 is 6.88 .. 7.00 mm wide.
+- A cap screw's thread length (`iso4762`) comes from IS 2269:2006 (= ISO 4762:2004) Table 1 and its footnote g.
+  Lengths in the shaded area are threaded to the head within 3 P: thread L min - 3 P .. L max. Longer screws have a
+  shank: l_g max = l - b and l_s min = l_g max - 5 P, so the full thread is at least L min - l_g max and the thread
+  with its run-out at most L max - l_s min. The b +2P / 0 of ISO 4759-1 clause 3.1.4.5 applies only where the
+  product standard gives no l_s and l_g, so it is not used here.
+- A drawn value that lies outside its standard's limits gets the verdict **outside**: the row disagrees with the
+  standard. This found eight cap-screw rows (M2.5x20 to M8x35) drawn with thread length b where the standard has them
+  threaded to the head; mech's catalogue import now follows the standard and nothing is outside.
 
 ## gdt-15: aluminium extrusions, an estimate
 

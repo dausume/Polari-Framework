@@ -149,6 +149,14 @@ check('iso4762-M5x10 exposes thread M5x0.8 male, 10 mm of it (L 10 < b 22), '
 th50 = FEAT['iso4762-M5x50:thread']
 check('iso4762-M5x50 has only b = 22 of thread (partial), said in the axis value',
       th50.extent_mm == 22 and J(VAR['iso4762-M5x50'], 'axis_values_json')['thread_extent'] == 'partial')
+check('where the upstream table and the part\'s own standard disagree the standard wins: iso4762-M4x25 is threaded '
+      'to the head (ISO 4762 Table 1 footnote g) while M4x30 keeps b = 20; the M16 nut bearing face is 22.5 mm; '
+      'each corrected row is marked to follow the code on boot',
+      FEAT['iso4762-M4x25:thread'].extent_mm == 25
+      and J(VAR['iso4762-M4x25'], 'axis_values_json')['thread_extent'] == 'full'
+      and FEAT['iso4762-M4x30:thread'].extent_mm == 20
+      and [J(FAM[f], 'dimension_table_json')['M16']['dw'] for f in ('iso4032', 'iso4035')] == [22.5, 22.5]
+      and sum(1 for rows in (SEED_PART_VARIANTS, SEED_FEATURES) for r in rows if '_converge' in r) == 16)
 check('set screws (ISO 4026) have no head seat; nuts offer m as engagement '
       '(ISO 4032 M5 m = 4.7, s 8)',
       len(feats_of('iso4026-M5x10')) == 1

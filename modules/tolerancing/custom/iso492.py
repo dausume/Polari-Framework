@@ -59,6 +59,23 @@ def inner(d, cls='Normal', diameter_series=''):
                 basis=T.CITE[c], source=T.SOURCE)
 
 
+def ring_width(width, d, cls='Normal'):
+    """limits of a single ring width B (inner) or C (outer) of a radial bearing with bore d: 0 / delta_Bs low, the row
+    chosen by the bore. The outer ring's delta_Cs is identical to delta_Bs of the inner ring of the same bearing
+    (Tables 2 and 4), so both rings are answered from the bore. Not the modified (paired / stack-mounted) limit."""
+    r, w = inner(d, cls), R.num(width)
+    if not r['ok']:
+        return r
+    low = r['deviations_um']['delta_Bs_low']
+    if w is None or w <= 0 or low is None:
+        return dict(ok=False, verdict='unknown', why='no ring width, or the table prints no width deviation here')
+    return dict(ok=True, tolerance_class='%s 0/%d um' % (r['tolerance_class'], low), max_mm=w,
+                min_mm=round(w + low / 1000.0, 6), V_Bs_max_um=r['deviations_um']['V_Bs_max'], source=T.SOURCE,
+                basis='single ring width deviation 0 / %d um for bore %g mm, tolerance class %s (assumed: the row '
+                      'names no class), %s; the outer ring width takes the same deviation as the inner ring of the '
+                      'same bearing' % (low, r['d'], r['tolerance_class'], r['basis']))
+
+
 def outer(D, cls='Normal', diameter_series='', capped=False):
     c, D = _cls(cls), R.num(D)
     if c is None:
