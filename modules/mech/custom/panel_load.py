@@ -641,12 +641,13 @@ def screw_note(manager, sup, t):
         return 'screw length not checked (no T-nut fit for the rail slot)'
     lo = t + fit.get('screw_min_depth_mm', sysd['slot_lip_mm'] + fit['body_mm'][1])
     hi = t + sysd['slot_depth_mm']
-    L = next((x for x in (screw_head(manager, fit['thread']) or {}).get('lengths', []) if lo - 1e-9 <= x <= hi + 1e-9),
-             None)
+    head = screw_head(manager, fit['thread'], joint_kind='panel-to-rail') or {}
+    std = head.get('standard', 'screw')
+    L = next((x for x in head.get('lengths', []) if lo - 1e-9 <= x <= hi + 1e-9), None)
     if L is None:
-        return ('DESIGN CHANGE: no held ISO 7380-1 %s length in [%g, %g] for a %g mm panel: the generator would write '
+        return ('DESIGN CHANGE: no held ' + std + ' %s length in [%g, %g] for a %g mm panel: the generator would write '
                 'these joints invalid (a counterbored hole or another screw is needed)' % (fit['thread'], lo, hi, t))
-    return 'screws become ISO 7380-1 %sx%g (L in [%g, %g])' % (fit['thread'], L, lo, hi)
+    return 'screws become %s %sx%g (L in [%g, %g])' % (std, fit['thread'], L, lo, hi)
 
 
 def default_options(manager, sup):

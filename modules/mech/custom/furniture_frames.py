@@ -251,7 +251,9 @@ def open_frame(manager, width_mm=400, depth_mm=300, height_mm=350, profile_mm=30
         cube_v = out['variant']
         cube = next(v for v in _all(manager, 'MechPartVariant') if _g(v, 'name') == cube_v)
     cdims = _jl(cube, 'dims_json', {})
-    screw_v = 'iso7380-1-%sx%g' % (cdims.get('screw', '?'), float(cdims.get('screw_length_mm', -1)))
+    from mech.custom import fastener_choice as fc
+    screw_v = fc.variant_name(manager, fc.screw_family(manager, 'corner-cube')[0], cdims.get('screw', '?'),
+                              float(cdims.get('screw_length_mm', -1)))
     if not any(_g(v, 'name') == screw_v for v in _all(manager, 'MechPartVariant')):
         return dict(ok=False, error='the cube names screw %s, which is not a catalogue MechPartVariant' % screw_v,
                     suggestion=dict(knob='cube_variant'))

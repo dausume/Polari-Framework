@@ -394,6 +394,18 @@ def _screw_dims(fam, row):
     return dk, k
 
 
+#: head form -> how the head seats on the clamped part (read by mech.custom.fastener_choice: no builder names a family)
+SEAT_OF_HEAD = {'cap': 'flat', 'button': 'flat', 'hex': 'flat', 'countersunk': 'countersunk-90'}
+
+
+def _seat(head, table):
+    """the seat description of a family's head-seat interface, naming the dims keys its own table carries"""
+    row = next(iter(table.values()))
+    first = lambda *keys: next((k for k in keys if k in row), None)   # noqa: E731
+    return {'seat': SEAT_OF_HEAD[head], 'head_envelope': first('dk_max', 'dk', 'dk_theo'),
+            'head_height': first('k', 'csh_height'), 'drive_size': first('s_mean', 's')}
+
+
 def import_screws(b):
     for fam, csvf, dsec, lsec, rsec, std, display, head in SCREW_FAMILIES:
         secs = parse_fs_csv(os.path.join(UPSTREAM, FS_DIR, 'FsData', csvf))
@@ -419,10 +431,11 @@ def import_screws(b):
                           '; lengths below the first one the standard gives a shank for are threaded to the '
                           'head (%s)' % STANDARD_FIRST_SHANK_CITE if fam in STANDARD_FIRST_SHANK_LENGTH else '')},
         ] + ([] if head == 'none' else [
-            {'kind': 'face', 'key': 'plane', 'role': 'plane', 'count': 1,
-             'dims': ['dk', 'k'], 'dof_free': ['tx', 'ty', 'rz'],
-             'origin_rule': 'head underside (the clamped face)'},
+            dict({'kind': 'face', 'key': 'plane', 'role': 'plane', 'count': 1,
+                  'dims': ['dk', 'k'], 'dof_free': ['tx', 'ty', 'rz'],
+                  'origin_rule': 'head underside (the clamped face)'}, **_seat(head, table)),
         ])
+        _mark(fam, 'interfaces_json')     # the seat description reaches databases seeded before it existed
         b.families.append(_family(
             fam, '%s %s' % (std, display), 'fastener', 'at-screw', std, axes,
             '<thread>x<nominal_length>', table,
@@ -540,6 +553,8 @@ def import_open_screws(b):
              else 'head top face centre, screw along -z (L includes the head)',
              'notes': 'threaded up to the head (%s)' % o['doc']},
             {'kind': 'face', 'key': 'plane', 'role': 'plane', 'count': 1,
+             'seat': SEAT_OF_HEAD[head], 'head_envelope': {'across_corners_of': 's'} if head == 'hex' else 'dk',
+             'head_height': 'k', 'drive_size': 's' if head == 'hex' else None,
              'dims': seat, 'dof_free': ['tx', 'ty', 'rz'],
              'origin_rule': 'head underside (the clamped face)' if head == 'hex'
              else 'the 90 degree countersink cone under the head'},

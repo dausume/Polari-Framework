@@ -239,31 +239,14 @@ def catalogue_fit(manager, P, sysd):
     return out
 
 
-#: screw families whose head seats flat on the bracket, so the same plain clearance hole serves each: the default
-#: button head, the socket cap screw and the hexagon head screw. A countersunk head needs a countersunk hole and is
-#: not one of them. family -> (standard, the dims keys of head diameter / head height / drive size)
-DEFAULT_SCREW_FAMILY = 'iso7380-1'
-FLAT_SEAT_SCREWS = {
-    'iso7380-1': ('ISO 7380-1', 'dk', 'k', 's_mean'),
-    'iso4762': ('ISO 4762', 'dk_max', 'k', 's_mean'),
-    'iso4017': ('ISO 4017', None, 'k', 's'),      # head envelope = the hexagon across corners, 2 s / sqrt(3)
-}
+def screw_head(manager, size, family='', joint_kind='default'):
+    """Head dims of one thread size of a screw family + its lengths, all read from rows (mech.custom.fastener_choice):
+    the family is the one named, else the MechFastenerPreference row of the joint kind; what its head is comes from
+    the family row's head-seat interface. dk is the head's envelope diameter (a hexagon: across corners)."""
+    from mech.custom import fastener_choice as fc
+    fam = family or fc.screw_family(manager, joint_kind)[0]
+    return fc.head_dims(manager, fam, size) if fam else None
 
-
-def screw_head(manager, size, family=DEFAULT_SCREW_FAMILY):
-    """Head dims of one thread size of a flat-seat screw family from the catalogue rows (all lengths share them) +
-    its lengths. dk is the head's envelope diameter: for a hexagon head the diameter across corners."""
-    if family not in FLAT_SEAT_SCREWS:
-        return None
-    std, k_dk, k_k, k_s = FLAT_SEAT_SCREWS[family]
-    rows = [v for v in _all(manager, 'MechPartVariant') if _g(v, 'family_ref') == family
-            and _g(v, 'name').startswith('%s-%sx' % (family, size))]
-    if not rows:
-        return None
-    d = _jl(rows[0], 'dims_json', {})
-    dk = float(d[k_dk]) if k_dk else round(2.0 * float(d[k_s]) / math.sqrt(3.0), 6)
-    return dict(size=size, d=float(d['d']), dk=dk, k=float(d[k_k]), s=float(d[k_s]), family=family, standard=std,
-                lengths=sorted(float(_jl(r, 'dims_json', {})['L']) for r in rows))
 
 
 def design(P, sysd, head, tab_mm=0.0):
@@ -341,10 +324,18 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
                   screw_family=''):
     from mech.custom.parametric_assembly import ParametricAssembly, revision
     bracket_material = bracket_material or 'pla'          # None / '' from a no-code form = the default
-    screw_family = screw_family or DEFAULT_SCREW_FAMILY   # likewise; hashed into the name only when not the default
-    if screw_family not in FLAT_SEAT_SCREWS:
-        return dict(ok=False, error='screw_family %r is not a flat-seat screw family this bracket takes' % screw_family,
-                    suggestion=dict(knob='screw_family', evidence=sorted(FLAT_SEAT_SCREWS)))
+    from mech.custom import fastener_choice as fc
+    # the family: the parameter, else the MechFastenerPreference row. Hashed into the name only when it is not the
+    # row's choice, so an assembly built before the parameter existed keeps its name.
+    preferred, pref_from = fc.screw_family(manager, 'bracket-to-slot')
+    screw_family = screw_family or preferred
+    if not screw_family:
+        return dict(ok=False, error='no screw family to use: %s' % pref_from)
+    desc = fc.head_description(manager, screw_family)
+    if desc is None or desc['seat'] != 'flat':
+        return dict(ok=False, error='screw_family %r is not a flat-seat screw family this bracket takes (%s)' % (
+            screw_family, 'its family row states seat %r' % desc['seat'] if desc else 'no family row states its seat'),
+                    suggestion=dict(knob='screw_family', evidence=fc.families_with_seat(manager, 'flat')))
     try:
         spl = 2 if screws_per_leg in (None, '') else int(screws_per_leg)
         tab = float(bracket_tab_mm or 0)
@@ -391,7 +382,7 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
     size = nut['thread'] if nut else (max(allowed, key=lambda s: float(s[1:])) if allowed else '')
     head = screw_head(manager, size, screw_family) if size else None
     if head is None:
-        return dict(ok=False, error='no ' + FLAT_SEAT_SCREWS[screw_family][0] + ' screw rows for %r (the slot %s takes %s)' % (
+        return dict(ok=False, error='no ' + desc['standard'] + ' screw rows for %r (the slot %s takes %s)' % (
             size, slot_threads_key(sysd), ', '.join(allowed) or 'nothing assessed'), suggestion=dict(knob='tnut_variant'))
     lip, depth = sysd['slot_lip_mm'], sysd['slot_depth_mm']
     if tab:
@@ -458,7 +449,7 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
             fasten_problems.append('no %s %s length in [t + lip + nut thickness, t + depth] = [%g, %g] '
                                    '(catalogue: %s)' % (head['standard'], size, lo, hi, ', '.join('%g' % x for x in head['lengths'])))
         else:
-            screw_v = '%s-%sx%g' % (screw_family, size, L)
+            screw_v = fc.variant_name(manager, screw_family, size, L)
         if spl == 2 and nut['length_mm'] > float(bp.get('hole_pitch_mm', 1e9)) + 1e-9:
             fasten_problems.append('two T-nuts %g mm long do not fit end to end at the %g mm hole pitch' % (
                 nut['length_mm'], float(bp['hole_pitch_mm'])))
@@ -468,7 +459,7 @@ def bracket_frame(manager, W, D, H, P, profile, kind_used, kind, beam_material, 
     params = dict(base_params, corner='bracket', bracket_rule=BRACKET_RULE, bracket_variant=bracket_variant or '',
                   tnut_variant=tnut_variant or '', screws_per_leg=spl, bracket_tab_mm=tab,
                   bracket_material=bracket_material or '')
-    if screw_family != DEFAULT_SCREW_FAMILY:
+    if screw_family != preferred:
         params['screw_family'] = screw_family
     nut_v = nut['variant'] if nut and fastenable else ''
     # the parts actually chosen from the rows are hashed too: a new catalogue row (a T-nut that fits) gives a NEW

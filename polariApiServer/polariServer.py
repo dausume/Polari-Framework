@@ -1575,7 +1575,7 @@ class polariServer(treeObject):
             MechExtrusionTransition, MechExtrusionSlotRun, MechExtrusionSegmentCell, MechExtrusionFitting,
             # dma-1 feature kinds; dma-2 rides MechPartFamily/Variant/Feature; dma-3 capabilities + limits (voron and
             # shopprofiles seed rows of these by name); dma-4 the route extension row; dma-6 access profiles + tool access
-            MechFeatureKind, ManufacturingCapability, ManufacturingLimit, MechAssemblyOperation, MechAssemblyRun,
+            MechFeatureKind, MechFastenerPreference, ManufacturingCapability, ManufacturingLimit, MechAssemblyOperation, MechAssemblyRun,
             AccessProfile, ToolAccess,
             # beam strategy study: one study row per input revision + one kept result row per strategy
             MechBeamStudy, MechBeamStrategyResult,

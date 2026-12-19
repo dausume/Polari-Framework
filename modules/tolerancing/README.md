@@ -266,6 +266,11 @@ there is the printed bracket and beams, which declare no general tolerance. The 
 fastened: ISO 4017 has no M6 length in the 13 to 15 mm the joint needs. Both new screw families have B-rep builders in
 mech's FreeCAD worker (`screw-iso4017`, `screw-iso7046`).
 
+Which screw family a joint uses is a row, not code (gdt-18b): `MechFastenerPreference` (joint kind -> family, seeded
+with one `default` row naming the button head screw), and each screw family row states its seat (`flat`,
+`countersunk-90`) and which of its dimensions are the head envelope, height and drive size. mech's builders read both
+through `mech.custom.fastener_choice`.
+
 An estimate, an unknown and a drawn value outside its limits do not count as covered. The score orders approaches; it
 does not pass or fail one. Strength and long-term checks still decide that. mech's assembly builders return
 `instances_by_variant`, which is the parts list these analyses take.

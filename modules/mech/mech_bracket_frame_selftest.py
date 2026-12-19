@@ -357,6 +357,32 @@ check('the same frame with a cap screw is its own assembly (new name, the family
       and _alt['iso7380-1']['assembly'] == rh['assembly'] and 'screw_family' not in _alt['iso7380-1']['parameters']
       and not _alt['iso7046-1']['ok'] and 'iso4017' in str(_alt['iso7046-1'].get('suggestion')),
       extra=str({f: (r.get('ok'), r.get('screw'), r.get('error')) for f, r in _alt.items()})[:400])
+print('== the screw family comes from rows, not from the builder ==')
+from mech.custom import fastener_choice as _fc  # noqa: E402
+from mech.mech_part_source_seed import SEED_MECH_FASTENER_PREFERENCES as _SFP  # noqa: E402
+from mech.mech_catalog_seed import SEED_PART_FAMILIES as _SPF  # noqa: E402
+_m3 = _manager()
+for _k, _v in m2.objectTables.items():
+    _m3.objectTables[_k] = dict(_v)
+_m3.objectTables['MechPartFamily'] = {f['name']: NS(**f) for f in _SPF}
+_m3.objectTables['MechFastenerPreference'] = {r['name']: NS(**r) for r in _SFP}
+_r_def = generate(_m3, generator='open-frame', corner='bracket', **F1)
+_m3.objectTables['MechFastenerPreference']['mech-fastener:bracket-to-slot'] = NS(
+    name='mech-fastener:bracket-to-slot', joint_kind='bracket-to-slot', screw_family_ref='iso4762')
+_r_row = generate(_m3, generator='open-frame', corner='bracket', **F1)
+_m3.objectTables['MechFastenerPreference']['mech-fastener:bracket-to-slot'].screw_family_ref = 'iso10642'
+_r_csk = generate(_m3, generator='open-frame', corner='bracket', **F1)
+check('with the seeded preference row the frame is the same assembly as before; a MechFastenerPreference row for '
+      'joint kind bracket-to-slot naming the cap screw changes the screw with no parameter given; a row naming a '
+      'countersunk family is refused from that family row\'s stated seat, and the families offered are the ones '
+      'whose rows state a flat seat',
+      _r_def['assembly'] == rh['assembly'] and _r_def['screw'] == 'iso7380-1-M6x14'
+      and _r_row['ok'] and _r_row['screw'] == 'iso4762-M6x14'
+      and not _r_csk['ok'] and 'countersunk-90' in _r_csk['error']
+      and _r_csk['suggestion']['evidence'] == ['iso4017', 'iso4762', 'iso7380-1']
+      and _fc.families_with_seat(_m3, 'countersunk-90') == ['iso10642', 'iso7046-1']
+      and _fc.screw_family(NS(objectTables=dict(MechFastenerPreference={})), 'x')[0] == '',
+      extra=str((_r_def.get('screw'), _r_row.get('screw'), _r_csk.get('error'), _r_csk.get('suggestion')))[:400])
 _tc = {f: _alt[f].get('tolerance_coverage') or {} for f in ('iso7380-1', 'iso4762')}
 print('   ', {f: (c.get('verdict'), c.get('share'), c.get('weighted'), [x['variant'] for x in c.get('lowest', [])])
               for f, c in _tc.items()})

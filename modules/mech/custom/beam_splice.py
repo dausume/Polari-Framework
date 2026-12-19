@@ -378,7 +378,7 @@ def define(manager, led, kind, profile, material, condition, up='N', given=None)
                     nut_problems=probs)
     sysd = sysd2
     thread = nut['thread']
-    head = screw_head(manager, thread)
+    head = screw_head(manager, thread, joint_kind='beam-splice')
     t, n, s, e1, e2 = (float(k['plate_t_mm']), int(k['screws_per_side']), float(k['screw_pitch_mm']),
                        float(k['first_screw_mm']), float(k['plate_end_mm']))
     if s + 1e-9 < nut['length_mm']:
@@ -390,9 +390,9 @@ def define(manager, led, kind, profile, material, condition, up='N', given=None)
     lo, hi = t + nut.get('screw_min_depth_mm', sysd['slot_lip_mm'] + nut['body_mm'][1]), t + sysd['slot_depth_mm']
     Ls = next((x for x in (head or {}).get('lengths', []) if lo - 1e-9 <= x <= hi + 1e-9), None)
     if head is None or Ls is None:
-        return dict(base, ok=False, refused=True, why='no ISO 7380-1 %s length in [t + nut depth, t + slot depth] = '
+        return dict(base, ok=False, refused=True, why='no ' + (head or {}).get('standard', 'screw') + ' %s length in [t + nut depth, t + slot depth] = '
                                                       '[%g, %g]' % (thread, lo, hi))
-    screw_v = 'iso7380-1-%sx%g' % (thread, Ls)
+    screw_v = '%s-%sx%g' % (head['family'], thread, Ls)
     d_hole = _iso273_medium(float(thread[1:]))
     b = float(sysd['pitch_mm']) - 2.0 * float(sysd['corner_radius_mm'])
     Lp = 2.0 * (e1 + (n - 1) * s + e2)
