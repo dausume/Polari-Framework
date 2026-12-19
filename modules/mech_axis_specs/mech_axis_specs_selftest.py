@@ -562,6 +562,23 @@ check('root not held: a light row stays unknown and says the root it needs; a ro
       and _hi['status'] == 'refused' and any('more than the 16 mm screw itself' in f for f in _hi['flags']),
       '%s | %s' % (_lo['flags'], _hi['flags']))
 check('a refused row never becomes the reported maximum', _b1['summary']['max_mass']['shaft_torque_nm'] == 1.0)
+print('== ball nut: the rating it needs ==')
+check('C_a needed = F x (revolutions / 1e6)^(1/3): 1000 N at 1 rev/s for 168 h = 604800 rev -> 845.7 N; one million '
+      'revolutions needs C_a = F; nothing turning or nothing carried gives no number',
+      approx(LCM.nut_rating_needed(1000.0, 1.0), 845.7, 1e-3)
+      and approx(LCM.nut_rating_needed(500.0, 1.0, hours=1e6 / 3600.0), 500.0, 1e-9)
+      and LCM.nut_rating_needed(1000.0, 0.0) is None and LCM.nut_rating_needed(0.0, 1.0) is None)
+check('each ball screw row carries it for one week of running: force x (screw rev/s x 3600 x 168 / 1e6)^(1/3)',
+      approx(_lo['nut_dynamic_rating_needed_n'], _lo['lift_force_n'] * (_lo['screw_rps'] * 3600 * 168 / 1e6)
+             ** (1 / 3.0), 2e-3) and _lo['nut_life_hours'] == 168.0, str(_lo))
+check('it is stated as an estimate with both open clauses named, and the nut\'s own rating stays unknown',
+      any('ESTIMATE' in g and 'IS 3824:2002' in g and 'IS 14872 (Part 1):2000' in g and 'is unknown' in g
+          for g in _b1['gaps']))
+_ls = run('mas-lift-capability', route='mas-route-screw-jack', ratios='1',
+          points_json=json.dumps([{'rpm': 75, 'torque_nm': 1.0}]))
+check('a sliding lead screw nut gets no rolling-life number (the life law is for ball contacts)',
+      _ls.get('rows') and 'nut_dynamic_rating_needed_n' not in _ls['rows'][0]
+      and any('not checked here' in g for g in _ls['gaps']), str(_ls.get('status')))
 _bn = LCM.capability(None, LCM.seed_route('mas-route-ball-screw-eddy'), LCM.torque_points(
     [dict(rpm=75, torque_nm=60.0)]), ratios=(1,))
 check('without material data the buckling check says unknown and refuses nothing',

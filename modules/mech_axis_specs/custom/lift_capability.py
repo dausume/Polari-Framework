@@ -115,6 +115,24 @@ def _buckling(manager, scr, travel_mm, gaps):
     return b
 
 
+#: hours of running under the lift force a ball nut must survive: one week continuous, the pass bar (a knob)
+NUT_LIFE_HOURS = 168.0
+NUT_LIFE_BASIS = ('ball-contact life law L10 = (C_a / F)^3 million revolutions: IS 3824:2002 (= ISO 281:1990) clause '
+                  '6.3.1, thrust ball bearings; C_a as IS 14872 (Part 1):2000 (= ISO 3408-1:1991) clause 4.3 defines it '
+                  'for a ball screw (the load endured for one million revolutions). An ESTIMATE: the ball screw life '
+                  'method itself (ISO 3408-5) is not held')
+
+
+def nut_rating_needed(force_n, screw_rps, hours=NUT_LIFE_HOURS):
+    """the basic dynamic axial load rating C_a (N) a ball nut needs to run `hours` at `force_n` and `screw_rps`, 90 %
+    survival: C_a = F x (revolutions / 1e6)^(1/3). A requirement to compare with a maker's stated C_a; the rating of
+    any real nut stays unknown here. -> None when nothing turns or nothing is carried."""
+    if not (force_n and force_n > 0 and screw_rps and screw_rps > 0 and hours and hours > 0):
+        return None
+    revs = screw_rps * 3600.0 * hours
+    return force_n * (revs / 1e6) ** (1.0 / 3.0)
+
+
 def _buckling_row(manager, b, force, row):
     """judge one row: fails when even the nominal diameter cannot carry it; unknown while the root is not held"""
     need = (64.0 * force * BUCKLING_SF * (b['K'] * b['L']) ** 2 / (math.pi ** 3 * b['E'])) ** 0.25 * 1000.0
@@ -193,6 +211,11 @@ def capability(manager, route, points, ganged=1, derate=None, ratios=DEFAULT_RAT
                     row['refused'] = True
                 if buck:
                     _buckling_row(manager, buck, force, row)
+                if tx.get('nut') == 'ball':
+                    need = nut_rating_needed(force, srps)
+                    if need is not None:
+                        row['nut_dynamic_rating_needed_n'] = round(need, 0)
+                        row['nut_life_hours'] = NUT_LIFE_HOURS
             if mem:
                 tension = eq('eq-mech-strand-tension', manager, m=mass, g=G * s_in, a=accel_m_s2, n=falls)
                 if manager is not None:
@@ -223,7 +246,12 @@ def capability(manager, route, points, ganged=1, derate=None, ratios=DEFAULT_RAT
     else:
         notes.append('holds by itself (self-lock margin %.2f)' % margin)
     gaps.append('mass is the force / (SF %g x (g + a)); friction of the guide rails is not included' % sf)
-    if screw:
+    if screw and tx.get('nut') == 'ball':
+        gaps.append('ball nut: each row states the dynamic rating C_a the nut needs for %g h of running at that force '
+                    'and screw speed (%s). The rating of the nut itself is unknown (none held): compare with the '
+                    'maker\'s stated C_a. Static rating and end bearings are not checked.' % (NUT_LIFE_HOURS,
+                                                                                            NUT_LIFE_BASIS))
+    elif screw:
         gaps.append('the nut\'s load rating and the end bearings are not checked here (no openly licensed rating '
                     'held): run the mech_screw axis check at the force above before trusting a heavy row')
     if drv.get('counterweight'):
@@ -323,13 +351,14 @@ def gang_lift_markdown(r):
     L = ['# What gang `%s` lifts on `%s`' % (r['gang'], r['route']), '',
          '%d motors on one shaft, %s. SIMULATED torque; the lift is arithmetic on it.' % (r['unit_count'],
                                                                                          r['condition']), '',
-         '| reducer | motor rpm | shaft N m | lift speed mm/s | mass kg | screw root needed mm | status |',
-         '|---|---|---|---|---|---|---|']
+         '| reducer | motor rpm | shaft N m | lift speed mm/s | mass kg | screw root needed mm | nut C_a needed kN '
+         '| status |', '|---|---|---|---|---|---|---|---|']
     for x in r['rows']:
-        L.append('| %s:1 | %g | %.3g | %.3g | %.4g | %s | %s |' % (
+        ca = x.get('nut_dynamic_rating_needed_n')
+        L.append('| %s:1 | %g | %.3g | %.3g | %.4g | %s | %s | %s |' % (
             ('%g' % x.get('reducer_ratio', 1)), x.get('motor_rpm') or 0, x.get('shaft_torque_nm') or 0,
             x.get('lift_speed_mm_s') or 0, x.get('mass_kg') or 0, x.get('screw_root_needed_mm', '-'),
-            x.get('status') or ''))
+            '-' if ca is None else '%.3g' % (ca / 1000.0), x.get('status') or ''))
     if r.get('bound_by'):
         L += ['', 'The unit motor was bound by: ' + '; '.join(r['bound_by'])]
     return '\n'.join(L + [''] + ['- ' + g for g in dict.fromkeys(str(g) for g in r['gaps'])]) + '\n'
