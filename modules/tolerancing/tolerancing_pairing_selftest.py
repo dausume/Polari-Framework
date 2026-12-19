@@ -300,18 +300,35 @@ check('a 2040 extrusion: W 20 +/- 0.46, H 40 +/- 0.65, wall 2 +/- 0.36, each ver
           (('wall', 2.0), 'estimate', '+/- 0.36')] and all('ESTIMATE' in d['why'] for d in _ev.values())
       and all(d['verdict'] == 'unknown' for d in _ex if d['key'] in ('opening', 'depth')), str(sorted(_ev)))
 _all = P.tol_dimension_limits(None)['counts']
-check('104 extrusion dimensions are estimated and counted apart from the 1253 with limits; an estimate never pairs '
-      'a part', _all.get('estimate') == 104 and _all['passes'] == 1253
+check('127 dimensions (104 extrusion, 23 T-nut) are estimated and counted apart from the 1253 with limits; an '
+      'estimate never pairs a part', _all.get('estimate') == 127 and _all['passes'] == 1253
       and P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['status'] != 'paired'
       and any('ESTIMATE' in g for g in P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['gaps']),
       str(_all))
 from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC0  # noqa: E402
+print('== gdt-17: machine-tool T-nuts, an estimate; end faces ==')
+from tolerancing.custom import is2015  # noqa: E402
+_tn = {d['key']: d for d in P.tol_dimension_limits(None, variant='din508-M6-8')['results'] if d['kind'] == 'slot'}
+check('a T-nut for an 8 mm slot: width a 7.5 .. 7.7, width across 12.5 .. 13.0, head height 5.5 .. 6.0 mm, each an '
+      'estimate from IS 2015:1977 Table 1 that says the family names DIN 508; the chamfer stays unknown',
+      [(k, _tn[k]['verdict'], _tn[k]['min_mm'], _tn[k]['max_mm']) for k in ('slot_a', 'e', 'k')]
+      == [('slot_a', 'estimate', 7.5, 7.7), ('e', 'estimate', 12.5, 13.0), ('k', 'estimate', 5.5, 6.0)]
+      and 'DIN 508' in ' '.join(_tn['e']['based_on']['why_estimate']) and _tn['f']['verdict'] == 'unknown', str(_tn))
+check('a tolerance is not moved onto a different size: the 5 mm slot nut is drawn with k 3 where Table 1 prints 2.5, '
+      'and Table 1 has no 16 mm slot; both stay unknown, and so does an unread family',
+      is2015.limit('din508', 'k', 3, 5)['verdict'] == 'unknown' and is2015.limit('din508', 'k', 2.5, 5)['ok']
+      and is2015.limit('din508', 'e', 25, 16)['verdict'] == 'unknown'
+      and is2015.limit('tnut-sliding', 'e', 13, 8)['verdict'] == 'unknown')
+_ef = [d for d in P.tol_dimension_limits(None, limit=100000)['results'] if d.get('same_as')]
+check('22 end faces of rods and lead screws repeat the diameter their shaft or thread already owns and are not asked '
+      'for twice', len(_ef) == 22 and all(d['verdict'] == 'owned' and d['same_as'].endswith((':shaft', ':thread'))
+                                          for d in _ef), str(len(_ef)))
 print('== every estimate states what it was based on ==')
 from tolerancing.custom import estimate_basis as EB  # noqa: E402
 _er = [d for d in P.tol_dimension_limits(None, limit=100000)['results'] if d['verdict'] == 'estimate']
-check('all 104 estimated dimensions carry a complete based_on statement: document, where in it, source row, '
+check('all 127 estimated dimensions carry a complete based_on statement: document, where in it, source row, '
       'assumptions, why it is only an estimate, what replaces it',
-      len(_er) == 104 and not [d['feature'] for d in _er if EB.complete(d.get('based_on'))],
+      len(_er) == 127 and not [d['feature'] for d in _er if EB.complete(d.get('based_on'))],
       str([EB.complete(d.get('based_on')) for d in _er[:1]]))
 _b0 = _ev[('W', 20.0)]['based_on']
 check('2040 width: based on IS 6477:1983 Table 1, over 10 up to and including 20 mm, centre value; source row '
@@ -321,8 +338,8 @@ check('2040 width: based on IS 6477:1983 Table 1, over 10 up to and including 20
       and any('heat-treatable' in a for a in _b0['assumptions']) and 'maker' in _b0['replace_with']
       and _b0['statement'].startswith('Based on IS 6477:1983'), _b0['statement'])
 _sm = P.tol_dimension_limits(None)['estimates_based_on']
-check('the report lists each distinct basis once with how many dimensions rest on it, adding up to 104',
-      sum(e['dimensions'] for e in _sm) == 104 and len(_sm) >= 5
+check('the report lists each distinct basis once with how many dimensions rest on it, adding up to 127',
+      sum(e['dimensions'] for e in _sm) == 127 and len(_sm) >= 5
       and all(not EB.complete(e['based_on']) for e in _sm), str(len(_sm)))
 check('an incomplete statement is caught: missing keys, an empty reason, or none at all',
       EB.complete(None) == ['no based_on statement'] and 'why_estimate is empty' in EB.complete(

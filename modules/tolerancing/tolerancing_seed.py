@@ -149,6 +149,9 @@ SEED_SOURCES = SEED_SOURCES + [
               'sections', '', '', 'is.6477.1983.pdf', '27f2f365bfd28ee71a4ed662598d0273b498f76e070205c808658493bf22654c', 2187115, fetched='2026-12-18'),
          url=_BIS.replace('/S01/', '/S10/') + 'is.6477.1983.pdf',
          notes='not identical with an ISO standard; used only for estimates (gdt-15)'),
+    dict(_src('is-2015-1977', 'IS 2015:1977', 'Specification for T-nuts (first revision)', '', '', 'is.2015.1977.pdf',
+              'a2aa2dcda76286cd4ad632fac590732c0a5667bb952f10b0d0652135a3666330', 915039, fetched='2026-12-19'),
+         notes='not identical with an ISO standard and not a copy of DIN 508; used only for estimates (gdt-17)'),
 ]
 SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS, 'TolSizeTolerance': SEED_SIZES,
