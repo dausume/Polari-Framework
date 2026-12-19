@@ -20,13 +20,18 @@ def check(label, ok, detail=''):
 def main():
     from materialsScience.materials_basis import MaterialsScienceMaterial
     from tolerancing.tolerancing_basis import TolSizeTolerance
+    import importlib
+    from moduleService.door_reads import read_only_problems
+    from polariApiServer.solutionDefinition import SolutionDefinition
+    from polariNoCode.analysis_calls import AnalysisDefinition
     cls = dict(Building=B.Building, GreenhouseModel=GreenhouseModel, GreenhouseModule=GreenhouseModule,
                BuildingOrder=B.BuildingOrder, BuildingOrderLine=B.BuildingOrderLine, BuildingProduct=B.BuildingProduct,
-               MaterialsScienceMaterial=MaterialsScienceMaterial, TolSizeTolerance=TolSizeTolerance)
+               MaterialsScienceMaterial=MaterialsScienceMaterial, TolSizeTolerance=TolSizeTolerance,
+               AnalysisDefinition=AnalysisDefinition, SolutionDefinition=SolutionDefinition)
     check('1. every seeded row fits its class, has a unique name, and the pairs name the right classes', all(
         c is cls[n] and rows and len({r['name'] for r in rows}) == len(rows)
         and all(set(r) - {'_converge'} <= set(inspect.signature(c.__init__).parameters) for r in rows)
-        for n, c, rows in S.BUILDINGS_GREENHOUSES_SEED_PAIRS) and len(S.BUILDINGS_GREENHOUSES_SEED_PAIRS) == 8)
+        for n, c, rows in S.BUILDINGS_GREENHOUSES_SEED_PAIRS) and len(S.BUILDINGS_GREENHOUSES_SEED_PAIRS) == 10)
     b = {r['name']: r for r in S.SEED_GREENHOUSE_BUILDINGS}
     check('1. three greenhouses, each of the kind "greenhouse" with a quoted status and a page revision',
           set(b) == {S.G1, S.G2, S.LP} and all(r['building_kind'] == 'greenhouse' in W.BUILDING_KINDS
@@ -137,6 +142,21 @@ def main():
           g2['verdict'] == lp['verdict'] == 'unknown' and 'rafter size' in g2['missing'][0] and lp['missing'][0] == 'the frame spacing'
           and all(len([x for x in r['missing'] if 'snow' in x or 'dead load' in x or 'ceiling' in x or 'design span' in x]) == 4
                   for r in (g1, g2, lp)))
+    class _Mgr:                                             # the rows as a manager would hold them
+        objectTables = dict(GreenhouseModel=S.SEED_GREENHOUSE_MODELS, GreenhouseModule=S.SEED_GREENHOUSE_MODULES,
+                            BuildingCodeValue=cv)
+    one, every = R.greenhouse_roof(_Mgr, S.G1), R.greenhouse_roof(_Mgr)
+    an, so = S.SEED_GREENHOUSE_ANALYSES[0], S.SEED_GREENHOUSE_SOLUTIONS[0]
+    mod_, fn_ = an['callable_ref'].split(':')
+    check('6. served: the analysis bld-greenhouse-roof-rafters points at a read-only function that exists, and its '
+          'solution calls it; asked for greenhouse 1 it gives the same answer as the function, asked for none it '
+          'gives all three, asked for a building that is not held it says so; with no code rows it is unknown',
+          getattr(importlib.import_module(mod_), fn_) is R.greenhouse_roof and not read_only_problems([an])
+          and so['name'] == 'bld-greenhouse-run-roof-rafters' and S.ROOF_ANALYSIS in so['definition']
+          and one == dict(g1, ok=True) and [x['building'] for x in every['greenhouses']] == sorted([S.G1, S.G2, S.LP])
+          and [x['verdict'] for x in every['greenhouses']] == ['not-covered', 'unknown', 'unknown']
+          and R.greenhouse_roof(_Mgr, 'nope')['ok'] is False
+          and R.greenhouse_roof(type('E', (), dict(objectTables=dict(GreenhouseModel=S.SEED_GREENHOUSE_MODELS))))['verdict'] == 'unknown')
     from buildings.custom import materials as M
     from buildings_homes import buildings_homes_seed as H
 
