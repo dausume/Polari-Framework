@@ -223,3 +223,22 @@ heat-treatable figure; the alloy is not held). That excludes 1515 (1 mm wall) an
 mm): they stay unknown. Covered: 2020, 2040, 3030, 4040, 4080. Example: 2020 is 20 +/- 0.46 mm measured at the
 centres (+/- 0.30 at the corners), wall 2 +/- 0.33. Slot openings, depths and lips are not covered by the standard and
 stay unknown. Replace the estimate when a maker's stated tolerance or a measurement is held.
+
+## Every estimate states what it was based on
+
+Rule (Dustin, 2026-12-18): an estimate carries a statement of what it was based on. `custom/estimate_basis.py` gives
+the one shape used everywhere, as `based_on` on the answer:
+
+| key | meaning |
+|---|---|
+| `document` | what was read, or `no document: ...` for a plain guess |
+| `where` | the table / clause / row that gave the number |
+| `source` | the row that records it (`TolSource`, `TolProcessCapability`) or `''` |
+| `assumptions` | what was assumed to use it |
+| `why_estimate` | why it is not a limit (never empty) |
+| `replace_with` | the evidence that would replace it |
+| `statement` | all of it as one sentence |
+
+Carried by: the extrusion estimate (gdt-15, each dimension row, and `estimates_based_on` on the report: each distinct
+basis once with its dimension count) and the hole-position estimate (gdt-11). `estimate_basis.complete()` is run by
+the self-tests on every estimate; a new estimate without a complete statement fails them.

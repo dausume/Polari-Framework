@@ -130,5 +130,19 @@ if SEED_GDT10_FRAMES:
 check('both analyses are seeded and the generated rows are in the tables',
       {'gdt-position-from-fit', 'gdt-position-sim', 'gdt-position-estimate'} <= {a['name'] for a in SEED_GDT_ANALYSES}
       and all(r in TABLES['TolFeatureControl'] for r in SEED_GDT10_FRAMES))
+from tolerancing.custom import estimate_basis as _EB  # noqa: E402
+_pe = e['based_on']
+check('the hole-position estimate states what it was based on: no document (the value was given with the request), '
+      'its assumptions, why it is a guess, and that a measured coupon row replaces it',
+      not _EB.complete(_pe) and _pe['document'].startswith('no document: given with the request')
+      and _pe['source'] == '' and 'coupon' in _pe['replace_with'] and any('guess' in w for w in _pe['why_estimate'])
+      and len(_pe['assumptions']) == 3, str(_pe))
+_ps = [f['name'] for f in __import__('mech.mech_catalog_seed', fromlist=['x']).SEED_FEATURES
+       if f['name'].startswith('motor-plate-nema') and 'hole' in f['name']][:1]
+_pk = Q.tol_position_estimate(None, hole=_ps[0]) if _ps else {}
+check('from the seeded knob row it names that row as its source',
+      _pk.get('ok') and _pk['based_on']['source'] == Q.POSITION_CAPABILITY
+      and 'TolProcessCapability' in _pk['based_on']['document'], str(_pk.get('based_on') or _pk.get('why')))
+
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

@@ -271,6 +271,29 @@ check('104 extrusion dimensions are estimated and counted apart from the 1133 wi
       and P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['status'] != 'paired'
       and any('ESTIMATE' in g for g in P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['gaps']),
       str(_all))
+from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC0  # noqa: E402
+print('== every estimate states what it was based on ==')
+from tolerancing.custom import estimate_basis as EB  # noqa: E402
+_er = [d for d in P.tol_dimension_limits(None, limit=100000)['results'] if d['verdict'] == 'estimate']
+check('all 104 estimated dimensions carry a complete based_on statement: document, where in it, source row, '
+      'assumptions, why it is only an estimate, what replaces it',
+      len(_er) == 104 and not [d['feature'] for d in _er if EB.complete(d.get('based_on'))],
+      str([EB.complete(d.get('based_on')) for d in _er[:1]]))
+_b0 = _ev[('W', 20.0)]['based_on']
+check('2040 width: based on IS 6477:1983 Table 1, over 10 up to and including 20 mm, centre value; source row '
+      'tolsrc:is-6477-1983 exists; the alloy assumption and the replacement are stated',
+      'IS 6477:1983' in _b0['document'] and 'Table 1' in _b0['where'] and 'over 10 up to and including 20' in
+      _b0['where'] and _b0['source'] == 'tolsrc:is-6477-1983' and any(r['name'] == _b0['source'] for r in _SRC0)
+      and any('heat-treatable' in a for a in _b0['assumptions']) and 'maker' in _b0['replace_with']
+      and _b0['statement'].startswith('Based on IS 6477:1983'), _b0['statement'])
+_sm = P.tol_dimension_limits(None)['estimates_based_on']
+check('the report lists each distinct basis once with how many dimensions rest on it, adding up to 104',
+      sum(e['dimensions'] for e in _sm) == 104 and len(_sm) >= 5
+      and all(not EB.complete(e['based_on']) for e in _sm), str(len(_sm)))
+check('an incomplete statement is caught: missing keys, an empty reason, or none at all',
+      EB.complete(None) == ['no based_on statement'] and 'why_estimate is empty' in EB.complete(
+          dict(EB.based_on('d', 'w', '', [], ['x'], 'r'), why_estimate=[]))
+      and not EB.complete(EB.based_on('d', 'w', '', [], ['x'], 'r')))
 from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC  # noqa: E402
 check('both standards are cited source rows with their file hashes',
       {iso4759.SOURCE, iso4759.GRADED['iso4762']['source']} <= {r['name'] for r in _SRC}
