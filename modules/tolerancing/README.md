@@ -209,3 +209,17 @@ not grade an ISO family. A row may be upgraded to `identical` or `differs` only 
 
 Mech families with a listed counterpart: iso4762 (DIN 912), iso10642 (DIN 7991), iso4026 (DIN 913), iso4032 (DIN 934,
 DIN 970), iso4035 (DIN 439, DIN 439-2), iso7089 (DIN 125), iso7093 (DIN 9021). None listed: iso7380-1, din508.
+
+## gdt-15: aluminium extrusions, an estimate
+
+mech's T-slot extrusion family names no standard. `custom/is6477.py` gives an ESTIMATE of its outside width / height
+and wall thickness from IS 6477:1983 (extruded aluminium hollow sections) Tables 1 and 2, read from the page. It is
+an Indian national standard, not identical with an ISO one, and says itself it is for "the average shape". So the
+dimension report gives these rows the verdict `estimate` (104 today), counted apart from `passes`, and an estimate
+never makes a part `paired`.
+
+Its clause 3.1.6 is applied first: the wall must be at least 1.5 mm and 1/24 of the overall width (the stricter,
+heat-treatable figure; the alloy is not held). That excludes 1515 (1 mm wall) and 2060 / 2080 (2 mm wall on 60 / 80
+mm): they stay unknown. Covered: 2020, 2040, 3030, 4040, 4080. Example: 2020 is 20 +/- 0.46 mm measured at the
+centres (+/- 0.30 at the corners), wall 2 +/- 0.33. Slot openings, depths and lips are not covered by the standard and
+stay unknown. Replace the estimate when a maker's stated tolerance or a measurement is held.
