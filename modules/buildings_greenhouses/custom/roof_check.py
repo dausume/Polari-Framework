@@ -7,12 +7,13 @@ Pure: it reads rows handed to it and answers a dict. Every input stands beside w
 stated is listed as missing instead of being assumed. A spacing the table does not list is "not covered": neither a
 pass nor a failure.
 
-@consumers buildings_greenhouses_selftest (not yet served over the API)
+@consumers buildings_greenhouses_seed (analysis bld-greenhouse-roof-rafters and its solution), buildings_greenhouses_selftest
 """
 import json
 import re
 
 from buildings.custom import codes as C
+from polariNoCode.analysis_calls import read_only
 
 IN, FT = 25.4, 304.8
 #: the trade name on OSE's sheet -> the code table's species group. Our reading: "SYP" is Southern yellow pine.
@@ -80,3 +81,25 @@ def roof_rafters(code_rows, model, roof_module):
                 note='"not-covered" means the prescriptive table does not list this spacing; the member then needs an '
                      'engineered design, which is neither a pass nor a failure here. A row says what this edition '
                      'prints, not which edition is in force at the site.')
+
+
+def _rows(manager, cls):
+    t = (getattr(manager, 'objectTables', None) or {}).get(cls) or {}
+    return list(t.values()) if isinstance(t, dict) else list(t)
+
+
+@read_only
+def greenhouse_roof(manager=None, building=''):
+    """The roof-rafter check of one greenhouse (a Building name), or of every greenhouse held when none is named.
+    Reads only what is held: the GreenhouseModel, its roof GreenhouseModule (if any) and the BuildingCodeValue rows."""
+    models = _rows(manager, 'GreenhouseModel')
+    if building:
+        models = [m for m in models if _g(m, 'building_ref') == building]
+        if not models:
+            return dict(ok=False, building=building, verdict='unknown', error='no GreenhouseModel for building %r' % building)
+    codes = _rows(manager, 'BuildingCodeValue')
+    if not codes:
+        return dict(ok=False, building=building, verdict='unknown', error='no BuildingCodeValue rows are held')
+    roofs = {_g(x, 'building_ref'): x for x in _rows(manager, 'GreenhouseModule') if (_g(x, 'name') or '').endswith(':roof')}
+    out = [roof_rafters(codes, m, roofs.get(_g(m, 'building_ref'))) for m in sorted(models, key=lambda m: _g(m, 'building_ref'))]
+    return dict(out[0], ok=True) if building else dict(ok=True, greenhouses=out)

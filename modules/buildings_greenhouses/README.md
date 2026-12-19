@@ -44,7 +44,8 @@ Greenhouses: the sub-module of `buildings` for greenhouses (arc bld, slice bld-4
     dead load of 10 psf with no ceiling attached. A 16 ft bought length is longer than each, so each is unknown.
   - Always missing: the site's ground snow load (it decides which table applies; none is held), the dead load,
     whether a ceiling hangs from the rafters, and the design span.
-  - It is a function with a selftest; it is not yet served over the API.
+  - **Served** as the analysis `bld-greenhouse-roof-rafters` (read-only) and the solution
+    `bld-greenhouse-run-roof-rafters`: give a Building name, or none for every greenhouse held.
 - **Where the rows come from:** `custom/aquaponic_greenhouse_1_bom.json`, generated from the fetched workbook by a
   tool kept outside the framework (`ose-tools/buildings/gh1_bom.py`). Nothing in it is typed by hand.
 - **Not read:** the Drive folders with the Sweet Home 3D designs and build instructions (both greenhouses), the
