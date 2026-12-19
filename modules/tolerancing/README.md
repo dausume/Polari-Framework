@@ -98,8 +98,14 @@ what was read from IS 1367 (Part 2):2002 (= ISO 4759-1:2000) for grade A: head d
 and h14 above, length js15. A family is graded only when its own product standard was read and assigns the grade:
 so far `iso4762` (IS 2269:2006 = ISO 4762:2004, product grade A) and the length of `iso4026` set screws (IS 6094
 (Part 1):2006 = ISO 4026:2003). The classes reproduce those standards' own d_k min, k min and l min / max (self-test).
-Not graded yet, so still unknown: button head and countersunk screws, nuts and washers (their product standards are
-not read), and thread length.
+Plain washers `iso7089` / `iso7093` take grade A from IS 15274:2003 (= ISO 4759-3:2000): outside diameter h14 / h15,
+thickness +/- by band. Hexagon nuts `iso4032` / `iso4035` get the minimum bearing-face diameter d_w of their own
+standards (IS 1364 Parts 3 and 4), preferred threads only; it is one-sided. The d_w mech holds is a drawing size from
+the FreeCAD fasteners table and is above that minimum for 13 of 19 sizes (by up to 0.7 mm), and 0.1 mm below it at
+M16: the nut d_w feeds only the tightening-torque estimate (mean bearing diameter), not a pressure check.
+The one bearing-pressure check (washer on the end plate, mech beam strategy S3) now uses the washer at least material
+(largest hole H13 / H14, smallest outside diameter), about 14 % more pressure for M6 than as drawn. Not graded yet, so still unknown: button head and countersunk
+screws (no identical open copy found; IS 6761:1994 follows DIN 7991, not ISO 10642) and thread length.
 
 ## mech features (gdt-3)
 
@@ -188,3 +194,18 @@ where the published values were adjusted from them.
 
 Run: `PYTHONPATH=.:modules python3 -m tolerancing.tolerancing_selftest` , `... -m tolerancing.tolerancing_thread_selftest`
 `... -m tolerancing.tolerancing_hole_bearing_selftest` and `... -m tolerancing.tolerancing_gdt7_selftest`
+
+## gdt-14: DIN and ISO counterparts
+
+`TolStandardRelation` rows say which DIN standard has which ISO / EN counterpart: 206 rows, generated once from
+Wikipedia's "List of DIN standards" (revision 1374171552, CC BY-SA 4.0; cited on every row). Analysis
+`gdt-standard-counterparts` looks a designation up from either side (`DIN 912` or `ISO 4762`), or lists the
+counterparts of every mech part family.
+
+The list is a secondary source. It names the replacement and the counterpart; it does not say the dimensions agree,
+and for ten rows its own title says the DIN text is a *modified* version of the ISO one. So every row carries
+interchange `unknown`, and no check carries a value across a pair: a tolerance read from a DIN-derived document does
+not grade an ISO family. A row may be upgraded to `identical` or `differs` only by reading both texts.
+
+Mech families with a listed counterpart: iso4762 (DIN 912), iso10642 (DIN 7991), iso4026 (DIN 913), iso4032 (DIN 934,
+DIN 970), iso4035 (DIN 439, DIN 439-2), iso7089 (DIN 125), iso7093 (DIN 9021). None listed: iso7380-1, din508.

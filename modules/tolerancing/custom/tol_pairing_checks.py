@@ -97,6 +97,14 @@ def dimensions(manager, f, fams):
                                 min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=lim['basis']))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
+        elif _g(family, 'name') in iso4759.NUT_DW_MIN and key == 'dw':
+            lim = iso4759.nut_bearing_face(_g(family, 'name'), _g(variant, 'size_key'), float(v))
+            if lim['ok']:
+                out.append(dict(base, verdict='passes', source='product standard', tolerance_class='min',
+                                min_mm=lim['min_mm'], max_mm=None, held_over_min_mm=lim['held_over_min_mm'],
+                                why=lim['basis']))
+            else:
+                out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif _g(family, 'name') in iso4759.GRADED_WASHERS and key in ('d2', 'h'):
             vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
             lim = iso4759.washer_limits(_g(family, 'name'), key, float(v),

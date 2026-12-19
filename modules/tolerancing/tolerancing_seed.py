@@ -13,6 +13,7 @@ import json
 from polariNoCode import graph_builder as gb
 
 from tolerancing.objects.tol._shared import PROV
+from tolerancing.tolerancing_relations_seed import SEED_STANDARD_RELATIONS
 from tolerancing.tolerancing_gdt7_seed import SEED_GDT7_SOURCES, SEED_GENERAL, SEED_MAKER_SIZES
 from tolerancing.tolerancing_gdt11_seed import SEED_GDT11_CAPABILITIES
 from tolerancing.tolerancing_gdt9_seed import SEED_GDT9_DATUMS, SEED_GDT9_FRAMES, SEED_GDT9_GENERAL
@@ -140,6 +141,10 @@ SEED_SOURCES = SEED_SOURCES + [
          'ISO 4026:2003', '', 'is.6094.1.2006.pdf', 'f84c699d0e7d9cc241dbb95b3b691722fd0516be1f2c454f1cd9f94369bae940', 1223549, fetched='2026-12-18'),
     _src('is-15274-2003', 'IS 15274:2003', 'Tolerances for fasteners: plain washers for bolts, screws and nuts - '
          'product grades A and C', 'ISO 4759-3:2000', '', 'is.15274.2003.pdf', 'ba8844fc795f7d23116ddf8ab05b41a84aa94d91da9c5ccf8d024bbe9161511e', 1126823, fetched='2026-12-18'),
+    _src('is-1364-3-2002', 'IS 1364 (Part 3):2002', 'Hexagon head bolts, screws and nuts of product grades A and B, '
+         'part 3: hexagon nuts, style 1', 'ISO 4032:1999', '', 'is.1364.3.2002.pdf', 'cd235ea2ae3078a4094e1b38f3f59a3360a023b0a9fa24df92c5b2e9c02614db', 1282355, fetched='2026-12-18'),
+    _src('is-1364-4-2003', 'IS 1364 (Part 4):2003', 'Hexagon head bolts, screws and nuts of product grades A and B, '
+         'part 4: hexagon thin nuts (chamfered)', 'ISO 4035:1999', '', 'is.1364.4.2003.pdf', 'f7df617c480dd001a0f35785961ee8c96ed5a2b3af9faca6cd6157b5679339b5', 1265190, fetched='2026-12-18'),
 ]
 SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS, 'TolSizeTolerance': SEED_SIZES,
@@ -148,6 +153,7 @@ TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS,
 # gdt-10: position zones derived from the fit; computed from the tables above, so they are added after them
 from tolerancing.tolerancing_gdt10_seed import plate_position_rows  # noqa: E402
 SEED_GDT10_DATUMS, SEED_GDT10_FRAMES = plate_position_rows()
+TABLES['TolStandardRelation'] = SEED_STANDARD_RELATIONS
 TABLES['TolDatum'] = TABLES['TolDatum'] + SEED_GDT10_DATUMS
 TABLES['TolFeatureControl'] = TABLES['TolFeatureControl'] + SEED_GDT10_FRAMES
 
@@ -244,6 +250,11 @@ _A = (
       'screws': 'screws in the pattern (4)', 'samples': 'assemblies (20000)', 'seed': 'random seed (1)'},
      'An ESTIMATE: the hole as drawn and as each IS 1821 clearance series with its tolerance field, simulated '
      'against an assumed hole-centre accuracy; names the tightest series that fits. Never a verdict.'),
+    # gdt-14: DIN <-> ISO / EN counterparts
+    ('gdt-standard-counterparts', 'tol_standard_relations:tol_standard_counterparts',
+     {'standard': "a designation, either side: 'DIN 912' or 'ISO 4762'", 'family': 'or: a MechPartFamily'},
+     'Which standards a list names as counterparts of this one, both directions, or for every mech part family. A '
+     'counterpart is not an identity: no value is carried across.'),
     ('gdt-definition-pairing', 'tol_pairing_checks:tol_definition_pairing',
      {'variant': 'a MechPartVariant', 'family': 'or: a MechPartFamily'},
      'Per part variant, whether its definition is paired with GD&T: sized features, drawn dimensions, datums and '

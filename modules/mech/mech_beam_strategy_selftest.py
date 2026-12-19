@@ -304,6 +304,11 @@ check('S3 states the rod adds little to E I: unbonded 0; bonded E_rod I_rod = 20
           200000 * I_rod, 100 * 200000 * I_rod / det['S1']['stiffness']['EI']),
       s3['stiffness']['rod_unbonded_EI_added'] == 0.0
       and close(s3['stiffness']['rod_bonded_EI_added'], 200000 * I_rod, 1e-6))
+_wb = next(c for c in s3['checks'] if c['check'].startswith('washer bearing'))
+check('S3 washer bearing uses the M6 washer at least material (hole 6.62, outside 11.57 mm, grade A): '
+      'p = P / (pi/4 (11.57^2 - 6.62^2)), above the as-drawn 12 / 6.4 value',
+      abs(_wb['demand'] - P_h / (math.pi / 4 * (11.57 ** 2 - 6.62 ** 2))) < 1e-3
+      and _wb['demand'] > P_h / (math.pi / 4 * (12 ** 2 - 6.4 ** 2)), _wb)
 check('S3 long-term: creep invalid for the printed beam AND the preload loss named',
       s3['long_term']['status'] == 'invalid' and any(x['part'] == 'rod preload' for x in s3['long_term']['lines']))
 s4f, s4n = det['S4-full'], det['S4-none']

@@ -108,3 +108,52 @@ def washer_limits(family, key, nominal, h):
                     max_mm=round(nominal + t, 6), grade='A', source=WASHER_SOURCE,
                     basis='product grade A (%s); thickness +/- %g mm, clause 3.3 of %s' % (g['basis'], t, WASHER_CITE))
     return dict(ok=False, verdict='unknown', why='%r is not a washer dimension toleranced here' % key)
+
+
+# ---- hexagon nuts: minimum bearing-face diameter d_w, read from each product standard's Table 1 (preferred threads) ----
+_NUT_SIZES = ('M1.6', 'M2', 'M2.5', 'M3', 'M4', 'M5', 'M6', 'M8', 'M10', 'M12', 'M16', 'M20', 'M24', 'M30', 'M36',
+              'M42', 'M48', 'M56', 'M64')
+_DW_4032 = (2.4, 3.1, 4.1, 4.6, 5.9, 6.9, 8.9, 11.6, 14.6, 16.6, 22.5, 27.7, 33.3, 42.8, 51.1, 60, 69.5, 78.7, 88.2)
+#: as printed: ISO 4035 gives 33.2 at M24 where ISO 4032 gives 33.3
+_DW_4035 = (2.4, 3.1, 4.1, 4.6, 5.9, 6.9, 8.9, 11.6, 14.6, 16.6, 22.5, 27.7, 33.2, 42.8, 51.1, 60, 69.5, 78.7, 88.2)
+NUT_DW_MIN = {
+    'iso4032': dict(source='tolsrc:is-1364-3-2002', cite='IS 1364 (Part 3):2002 (= ISO 4032:1999) Table 1',
+                    table=dict(zip(_NUT_SIZES, _DW_4032))),
+    'iso4035': dict(source='tolsrc:is-1364-4-2003', cite='IS 1364 (Part 4):2003 (= ISO 4035:1999) Table 1',
+                    table=dict(zip(_NUT_SIZES, _DW_4035))),
+}
+
+
+def nut_bearing_face(family, size, held=None):
+    """the standard's minimum bearing-face diameter d_w of a hexagon nut: a one-sided limit (no maximum is given).
+    Only preferred threads (Table 1) are entered; a non-preferred size stays unknown. `held` is the value the mech row
+    carries (a drawing size from the FreeCAD fasteners table): where it is above the minimum, a bearing-pressure check
+    that uses it is optimistic, and the answer says by how much."""
+    g = NUT_DW_MIN.get(family)
+    if g is None:
+        return dict(ok=False, verdict='unknown', why='no bearing-face table read for nut family %r' % family)
+    lo = g['table'].get(size)
+    if lo is None:
+        return dict(ok=False, verdict='unknown', why='%s is not a preferred thread of %s; its Table 2 is not entered'
+                    % (size, g['cite']))
+    over = None if held is None else round(float(held) - lo, 6)
+    note = '' if not over or over <= 0 else ('; the held drawing value %g mm is %g mm above this minimum, so use the '
+                                             'minimum for bearing pressure' % (held, over))
+    return dict(ok=True, tolerance_class='min', min_mm=lo, max_mm=None, held_over_min_mm=over, source=g['source'],
+                basis='d_w min %g mm for %s, %s (one-sided: no maximum)%s' % (lo, size, g['cite'], note))
+
+
+def washer_least_material(family, d1_min, d2_max, h):
+    """the least bearing ring a grade A plain washer may have: the largest hole (d1 H13 to 4 mm thick, H14 above:
+    Table 1 clause 3.1) and the smallest outside diameter (clause 3.2). -> dict(ok, d1_max_mm, d2_min_mm, basis)."""
+    if family not in GRADED_WASHERS:
+        return dict(ok=False, verdict='unknown', why='no product grade read for washer family %r' % family)
+    if not (d1_min and d2_max and h):
+        return dict(ok=False, verdict='unknown', why='the washer hole, outside diameter or thickness is not read')
+    hole_cls = 'H13' if h <= 4 else 'H14'
+    hole, outer = iso286.limits(float(d1_min), hole_cls), washer_limits(family, 'd2', float(d2_max), float(h))
+    if not (hole.get('ok') and outer.get('ok')):
+        return dict(ok=False, verdict='unknown', why=hole.get('why') or outer.get('why', ''))
+    return dict(ok=True, d1_max_mm=hole['max_mm'], d2_min_mm=outer['min_mm'], source=WASHER_SOURCE,
+                basis='grade A washer at least material: hole %s -> %g mm, outside diameter %s -> %g mm (%s)'
+                % (hole_cls, hole['max_mm'], outer['tolerance_class'], outer['min_mm'], WASHER_CITE))

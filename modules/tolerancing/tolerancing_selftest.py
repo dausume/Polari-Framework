@@ -150,8 +150,8 @@ check('a link with no tolerance makes the stack unknown',
 
 print('== sources ==')
 srcs = tol_sources()['sources']
-check('the sources analysis lists 22 free standards (gdt-1: 6, gdt-2: 4, gdt-5/6: 2, gdt-7: 6, gdt-13: 4) and 13 makers\' drawings',
-      sum(1 for s in srcs if s['name'].startswith('tolsrc:is-')) == 22 and len(srcs) == 40)
+check('the sources analysis lists 24 free standards (gdt-1: 6, gdt-2: 4, gdt-5/6: 2, gdt-7: 6, gdt-13: 6) and 13 makers\' drawings',
+      sum(1 for s in srcs if s['name'].startswith('tolsrc:is-')) == 24 and len(srcs) == 42)
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)
