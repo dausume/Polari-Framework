@@ -135,10 +135,53 @@ SEED_GREENHOUSE_PRODUCTS = [dict(M.lumber_product(*k)) for k in (
     ('boards', '1', '4'))]
 SEED_GREENHOUSE_MATERIALS = [M.softwood_not_specified()]
 
+ROOF_ANALYSIS = 'bld-greenhouse-roof-rafters'
+_ROOF_DESC = ('A greenhouse\'s longest named roof lumber against the rafter span tables held (IRC 2012 R802.5.1(1) to '
+              '(8)), at its stated frame spacing. Give a Building name, or none for every greenhouse. A spacing the '
+              'tables do not list is "not-covered": neither a pass nor a failure. What is not stated is listed as missing.')
+SEED_GREENHOUSE_ANALYSES = [dict(
+    name=ROOF_ANALYSIS, domain='buildings_greenhouses',
+    callable_ref='buildings_greenhouses.custom.roof_check:greenhouse_roof', description=_ROOF_DESC,
+    params_json=json.dumps({'building': ''}), enabled=True, is_prior=True, provenance_id=PROV, notes='arc bld, slice bld-4b')]
+
+
+def _roof_solution():
+    """The no-code solution that runs the analysis (as buildings_structure does): the way to ask over the API."""
+    from polariNoCode import graph_builder as gb
+    name = 'bld-greenhouse-run-roof-rafters'
+    graph = gb.solution(
+        name,
+        gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
+        gb.node('Call', 'AnalysisCall', {'analysis': ROOF_ANALYSIS, 'params': {'building': gb.var_src('building')},
+                                         'resultVariable': 'result'}, outs=[['Return']]),
+        gb.ret('Return', 'result'),
+    )
+    return {'name': name, 'function_name': name.replace('-', '_'), 'target_runtime': 'python_backend',
+            'definition': json.dumps(graph),
+            'contract_json': json.dumps({'description': _ROOF_DESC,
+                                         'inputs': [{'name': 'building', 'required': False,
+                                                     'description': 'Building name of a greenhouse; empty for all'}],
+                                         'returns': [{'name': 'result', 'description': 'the analysis dict'}],
+                                         'executionRights': 'invoker'}),
+            'category': ''}
+
+
+SEED_GREENHOUSE_SOLUTIONS = [_roof_solution()]
+
+
+def _analysis_pairs():
+    from polariApiServer.solutionDefinition import SolutionDefinition
+    from polariNoCode.analysis_calls import AnalysisDefinition
+    return [('AnalysisDefinition', AnalysisDefinition,
+             [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_GREENHOUSE_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition,
+             [dict(r, _converge=('definition', 'contract_json')) for r in SEED_GREENHOUSE_SOLUTIONS])]
+
+
 BUILDINGS_GREENHOUSES_SEED_PAIRS = [
     ('Building', Building, SEED_GREENHOUSE_BUILDINGS), ('GreenhouseModel', GreenhouseModel, SEED_GREENHOUSE_MODELS),
     ('GreenhouseModule', GreenhouseModule, SEED_GREENHOUSE_MODULES),
     ('BuildingOrder', BuildingOrder, SEED_GREENHOUSE_ORDERS),
     ('BuildingOrderLine', BuildingOrderLine, SEED_GREENHOUSE_ORDER_LINES),
     ('BuildingProduct', BuildingProduct, SEED_GREENHOUSE_PRODUCTS),
-] + M.core_pairs(SEED_GREENHOUSE_MATERIALS, [], [])[:1] + M.tolerance_pairs(SEED_GREENHOUSE_PRODUCTS)
+] + M.core_pairs(SEED_GREENHOUSE_MATERIALS, [], [])[:1] + _analysis_pairs() + M.tolerance_pairs(SEED_GREENHOUSE_PRODUCTS)
