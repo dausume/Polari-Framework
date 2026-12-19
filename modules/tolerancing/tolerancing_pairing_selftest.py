@@ -163,10 +163,11 @@ check('length is js15: 30 mm -> 29.58 .. 30.42; 6 mm -> 5.76 .. 6.24',
       == (29.58, 30.42) and iso4759.limits('iso4762', 'L', 6, 'M3')['min_mm'] == 5.76)
 _sc = {d['key']: d for d in P.tol_dimension_limits(None, variant='iso4762-M3x10')['results']}
 check('an ISO 4762 screw row: d_k, k and L pass by product grade with both standards cited; the thread stays owned '
-      'by the thread rules; thread length stays unknown',
+      'by the thread rules; thread length comes from the product standard (threaded to the head within 3 P)',
       all(_sc[k]['verdict'] == 'passes' and _sc[k]['source'] == 'product grade' and 'IS 2269' in _sc[k]['why']
           and 'IS 1367' in _sc[k]['why'] for k in ('dk', 'k', 'L'))
-      and _sc['d']['verdict'] == 'owned' and _sc['thread_length']['verdict'] == 'unknown', str(_sc.get('dk')))
+      and _sc['d']['verdict'] == 'owned' and _sc['thread_length']['source'] == 'product standard'
+      and (_sc['thread_length']['min_mm'], _sc['thread_length']['max_mm']) == (8.21, 10.29), str(_sc.get('dk')))
 check('nothing is graded without its product standard read: a button head screw (ISO 7380-1) stays unknown, and an '
       'unread dimension of a graded screw is unknown, not guessed',
       iso4759.limits('iso7380-1', 'dk', 5.7, 'M3')['verdict'] == 'unknown'
@@ -187,10 +188,10 @@ check('a set screw has no head: only its length is graded',
       == ['passes'])
 _tl = [d for d in P.tol_dimension_limits(None, variant='iso4026-M3x6')['results'] if d['key'] == 'thread_length']
 check('a set screw is threaded end to end: its thread length is its length, js15 (6 mm: 5.76 .. 6.24); a cap '
-      'screw\'s thread length is not treated that way',
+      'screw\'s may stop up to 3 P short of the head (4.26 .. 6.24)',
       [(d['verdict'], d['min_mm'], d['max_mm']) for d in _tl] == [('passes', 5.76, 6.24)]
-      and all(d['verdict'] == 'unknown' for d in P.tol_dimension_limits(None, variant='iso4762-M3x6')['results']
-              if d['key'] == 'thread_length'), str(_tl))
+      and [(d['min_mm'], d['max_mm']) for d in P.tol_dimension_limits(None, variant='iso4762-M3x6')['results']
+           if d['key'] == 'thread_length'] == [(4.26, 6.24)], str(_tl))
 print('== gdt-13: plain washers, product grade A ==')
 import json as _json  # noqa: E402
 from mech.mech_catalog_seed import SEED_PART_FAMILIES as _FAM  # noqa: E402
@@ -235,6 +236,39 @@ check('the two nut standards are entered as printed (M24: 33.3 regular, 33.2 thi
 _nd = [d for d in P.tol_dimension_limits(None, variant='iso4032-M6')['results'] if d['key'] == 'dw']
 check('the dimension report carries it: M6 nut d_w min 8.9 on both faces', len(_nd) == 2
       and all(d['verdict'] == 'passes' and d['min_mm'] == 8.9 for d in _nd), str(_nd[:1]))
+print('== gdt-16: bearing ring widths and cap-screw thread lengths ==')
+from tolerancing.custom import iso492  # noqa: E402
+_rw = iso492.ring_width(7, 8)
+check('a 608 ring (bore 8, width 7): 6.88 .. 7.00 mm by IS 5692 (single width deviation 0 / -120 um), the class '
+      'Normal said to be assumed; a bore to 2.5 mm takes 0 / -40; a bore outside the table is refused',
+      (_rw['min_mm'], _rw['max_mm']) == (6.88, 7) and 'assumed' in _rw['basis']
+      and iso492.ring_width(1, 2)['min_mm'] == 0.96 and not iso492.ring_width(7, 3000)['ok'], str(_rw))
+_bw = [d for d in P.tol_dimension_limits(None, family='bearing-ball', limit=100000)['results']
+       if d['key'] in ('depth', 'length')]
+check('the dimension report carries it for both rings of all 18 bearings, the outer ring from the bore of the same '
+      'bearing', len(_bw) == 36 and all(d['verdict'] == 'passes' and round(d['max_mm'] - d['min_mm'], 6) in
+                                        (0.12, 0.04) for d in _bw), str(len(_bw)))
+_t1, _t2 = iso4759.cap_thread_length('iso4762', 'M4', 30, 20), iso4759.cap_thread_length('iso4762', 'M4', 25, 25)
+check('an M4x30 cap screw has a shank: l_g max 10, l_s min 6.5 as Table 1 prints them, thread 19.58 .. 23.92 mm; '
+      'M4x25 lies in the shaded area, threaded to the head within 3 P: 22.48 .. 25.42 mm',
+      _t1['shank'] == dict(l_s_min_mm=6.5, l_g_max_mm=10.0) and (_t1['min_mm'], _t1['max_mm']) == (19.58, 23.92)
+      and _t1['inside'] and _t2['shank'] is None and (_t2['min_mm'], _t2['max_mm']) == (22.48, 25.42), str(_t1))
+check('the formulae of footnote g reproduce the printed cells (M2x20 2 / 4, M8x80 45.75 / 52, M12x55 10.25 / 19); '
+      'a drawn thread length the standard contradicts is said to be outside; an unread family stays unknown',
+      [iso4759.cap_thread_length('iso4762', s, L)['shank'] for s, L in (('M2', 20), ('M8', 80), ('M12', 55))]
+      == [dict(l_s_min_mm=2.0, l_g_max_mm=4.0), dict(l_s_min_mm=45.75, l_g_max_mm=52.0),
+          dict(l_s_min_mm=10.25, l_g_max_mm=19.0)]
+      and iso4759.cap_thread_length('iso4762', 'M4', 25, 20)['inside'] is False
+      and iso4759.cap_thread_length('iso7380', 'M4', 25)['verdict'] == 'unknown')
+_tl = [d for d in P.tol_dimension_limits(None, family='iso4762', limit=100000)['results'] if d['key'] == 'thread_length']
+check('all 84 cap-screw thread lengths have limits and none is outside them: the eight rows the standard has '
+      'threaded to the head are drawn that way',
+      len(_tl) == 84 and all(d['verdict'] == 'passes' for d in _tl) and 'outside' not in P.tol_dimension_limits(None)['counts'],
+      str([d['feature'] for d in _tl if d['verdict'] != 'passes']))
+check('the M16 nut bearing face is held at the standard minimum 22.5 mm on both nut families, and the family and '
+      'source rows say it was corrected',
+      all(_json.loads(f['dimension_table_json'])['M16']['dw'] == 22.5 and 'corrected from the upstream 22.4' in
+          f['notes'] for f in _FAM if f['name'] in ('iso4032', 'iso4035')))
 print('== gdt-15: extruded hollow sections, an estimate ==')
 from tolerancing.custom import is6477  # noqa: E402
 _o = is6477.overall(20, 2, 20, 20)
@@ -266,8 +300,8 @@ check('a 2040 extrusion: W 20 +/- 0.46, H 40 +/- 0.65, wall 2 +/- 0.36, each ver
           (('wall', 2.0), 'estimate', '+/- 0.36')] and all('ESTIMATE' in d['why'] for d in _ev.values())
       and all(d['verdict'] == 'unknown' for d in _ex if d['key'] in ('opening', 'depth')), str(sorted(_ev)))
 _all = P.tol_dimension_limits(None)['counts']
-check('104 extrusion dimensions are estimated and counted apart from the 1133 with limits; an estimate never pairs '
-      'a part', _all.get('estimate') == 104 and _all['passes'] == 1133
+check('104 extrusion dimensions are estimated and counted apart from the 1253 with limits; an estimate never pairs '
+      'a part', _all.get('estimate') == 104 and _all['passes'] == 1253
       and P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['status'] != 'paired'
       and any('ESTIMATE' in g for g in P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['gaps']),
       str(_all))

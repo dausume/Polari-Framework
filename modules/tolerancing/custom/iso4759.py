@@ -70,6 +70,52 @@ def limits(family, key, nominal, thread):
                 source=SOURCE, product_source=g['source'])
 
 
+# ---- thread length of a socket head cap screw: IS 2269:2006 (= ISO 4762:2004) Table 1 and its footnote g ----
+#: thread -> (pitch P, thread length b ref, the first nominal length the table gives l_s / l_g for). Shorter lengths
+#: lie in the shaded area: "threaded to the head within 3 P". Below it l_g max = l nom - b and l_s min = l_g max - 5 P
+#: (footnote g); the printed cells agree with the formulae (self-test). M1,6 has no l_s / l_g cell in its range.
+CAP_THREAD = {
+    'iso4762': dict(cite='IS 2269:2006 (= ISO 4762:2004) Table 1, footnote g', source='tolsrc:is-2269-2006', table={
+        'M1.6': (0.35, 15, None), 'M2': (0.4, 16, 20), 'M2.5': (0.45, 17, 25), 'M3': (0.5, 18, 25),
+        'M4': (0.7, 20, 30), 'M5': (0.8, 22, 30), 'M6': (1.0, 24, 35), 'M8': (1.25, 28, 40), 'M10': (1.5, 32, 45),
+        'M12': (1.75, 36, 55)}),
+}
+
+
+def cap_thread_length(family, size, length, drawn=None):
+    """limits of the threaded length of a cap screw of nominal length `length`, measured from the end of the screw.
+    Shaded lengths: the unthreaded part under the head is at most 3 P, so the thread is L min - 3 P .. L max. Lengths
+    with a shank: full thread at least L min - l_g max, thread with its run-out at most L max - l_s min. Clause
+    3.1.4.5 of ISO 4759-1 gives b +2P/0 only where the product standard gives no l_s and l_g, so it is not used.
+    `drawn` is the value the mech row carries; `inside` says whether it lies within the limits."""
+    g = CAP_THREAD.get(family)
+    if g is None:
+        return dict(ok=False, verdict='unknown', why='no thread-length table read for family %r' % family)
+    m = _M.match(str(size or ''))
+    row = g['table'].get('M%g' % float(m.group(1))) if m else None
+    if row is None:
+        return dict(ok=False, verdict='unknown', why='%s is not a thread entered from %s' % (size, g['cite']))
+    pitch, b, first = row
+    ll = limits(family, 'L', float(length), size)
+    if not ll['ok']:
+        return ll
+    if first is None or length < first:
+        lo, hi, shank = ll['min_mm'] - 3 * pitch, ll['max_mm'], None
+        how = 'threaded to the head within 3 P (P = %g mm): L min - 3 P .. L max' % pitch
+    else:
+        lg = float(length) - b
+        ls = lg - 5 * pitch
+        lo, hi, shank = ll['min_mm'] - lg, ll['max_mm'] - ls, dict(l_s_min_mm=round(ls, 6), l_g_max_mm=round(lg, 6))
+        how = ('b ref %g mm, l_g max = %g mm, l_s min = %g mm: full thread at least L min - l_g max, thread with its '
+               'run-out at most L max - l_s min' % (b, lg, ls))
+    lo, hi = round(lo, 6), round(hi, 6)
+    inside = None if drawn is None else bool(lo <= float(drawn) <= hi)
+    return dict(ok=True, tolerance_class='l_s / l_g' if shank else '3 P', min_mm=lo, max_mm=hi, shank=shank,
+                inside=inside, source=g['source'],
+                basis='%s, %s; L is %s (%s .. %s mm)' % (g['cite'], how, ll['tolerance_class'], ll['min_mm'],
+                                                         ll['max_mm']))
+
+
 # ---- plain washers: IS 15274:2003 (= ISO 4759-3:2000) Table 1, product grade A ----
 WASHER_CITE = 'IS 15274:2003 (= ISO 4759-3:2000) Table 1'
 WASHER_SOURCE = 'tolsrc:is-15274-2003'

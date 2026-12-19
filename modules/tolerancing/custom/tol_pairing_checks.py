@@ -27,6 +27,7 @@ from tolerancing.custom import tol_feature_rules as FR
 from tolerancing.custom.tol_checks import _g, _rows, capability_tolerance, tol_frame_check
 from tolerancing.custom import iso4759
 from tolerancing.custom import is6477
+from tolerancing.custom import iso492
 from tolerancing.custom.tol_feature_checks import _families, _features, resolve
 from tolerancing.objects.tol._shared import loads
 
@@ -52,6 +53,8 @@ UNCLASSIFIED_SEEN = frozenset(('slot_a', 'e', 'f', 'C', 'B', 'lead'))
 OWNED = {'thread': frozenset(('d', 'pitch', 'pilot_d')), 'bore': frozenset(('d', 'd1')), 'shaft': frozenset(('d',))}
 #: the screw dimensions a product grade tolerances here (tolerancing.custom.iso4759)
 GRADE_KEYS = frozenset(('dk', 'k', 'L'))
+#: radial bearing families whose ring width is toleranced by IS 5692 (= ISO 492)
+BEARING_FAMILIES = frozenset(('bearing-ball',))
 LIMIT = 500
 
 
@@ -90,6 +93,29 @@ def dimensions(manager, f, fams):
         if key in OWNED.get(kind, ()):
             out.append(dict(base, verdict='owned', source='size rules',
                             why='the %s\'s %s is set by gdt-feature-limits (its own standard or row)' % (kind, key)))
+        elif _g(family, 'name') in iso4759.CAP_THREAD and key == 'thread_length':
+            # a cap screw's threaded length: its product standard's own l_s / l_g (or 3 P) rule
+            lim = iso4759.cap_thread_length(_g(family, 'name'), _g(variant, 'size_key') or _g(f, 'key'),
+                                            dims.get('L'), float(v)) if dims.get('L') else dict(
+                ok=False, why='the screw length L is not on this feature')
+            if not lim['ok']:
+                out.append(dict(base, verdict='unknown', source='', why=lim['why']))
+            else:
+                out.append(dict(base, verdict='passes' if lim['inside'] else 'outside', source='product standard',
+                                tolerance_class=lim['tolerance_class'], min_mm=lim['min_mm'], max_mm=lim['max_mm'],
+                                why=lim['basis'] + ('' if lim['inside'] else '; the drawn %g mm lies outside these '
+                                                    'limits: the row disagrees with the standard' % v)))
+        elif _g(family, 'name') in BEARING_FAMILIES and key in ('depth', 'length') and kind in ('bore', 'shaft'):
+            # a radial bearing's ring width: IS 5692 (= ISO 492) single-width deviation, chosen by the bore
+            vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
+            vd = vd if isinstance(vd, dict) else {}
+            lim = iso492.ring_width(float(v), vd.get('id')) if vd.get('w') == v else dict(
+                ok=False, why='%s is not the ring width of this bearing row' % key)
+            if lim['ok']:
+                out.append(dict(base, verdict='passes', source='product standard', min_mm=lim['min_mm'],
+                                tolerance_class=lim['tolerance_class'], max_mm=lim['max_mm'], why=lim['basis']))
+            else:
+                out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif _g(family, 'name') in iso4759.GRADED and (
                 key in GRADE_KEYS or key in iso4759.GRADED[_g(family, 'name')].get('same_as', {})):
             # a screw whose product standard assigns a product grade: its own standard's tolerance, not a general one
@@ -123,9 +149,12 @@ def dimensions(manager, f, fams):
         elif _g(family, 'name') in iso4759.NUT_DW_MIN and key == 'dw':
             lim = iso4759.nut_bearing_face(_g(family, 'name'), _g(variant, 'size_key'), float(v))
             if lim['ok']:
-                out.append(dict(base, verdict='passes', source='product standard', tolerance_class='min',
-                                min_mm=lim['min_mm'], max_mm=None, held_over_min_mm=lim['held_over_min_mm'],
-                                why=lim['basis']))
+                under = lim['held_over_min_mm'] is not None and lim['held_over_min_mm'] < 0
+                out.append(dict(base, verdict='outside' if under else 'passes', source='product standard',
+                                tolerance_class='min', min_mm=lim['min_mm'], max_mm=None,
+                                held_over_min_mm=lim['held_over_min_mm'],
+                                why=lim['basis'] + ('; the drawn %g mm is below this minimum: the row disagrees '
+                                                    'with the standard' % v if under else '')))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif _g(family, 'name') in iso4759.GRADED_WASHERS and key in ('d2', 'h'):
