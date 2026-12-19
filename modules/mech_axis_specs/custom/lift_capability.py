@@ -123,6 +123,29 @@ NUT_LIFE_BASIS = ('ball-contact life law L10 = (C_a / F)^3 million revolutions: 
                   'method itself (ISO 3408-5) is not held')
 
 
+#: what the needed-rating estimate was based on: the same seven keys as tolerancing.custom.estimate_basis (not imported:
+#: this module does not depend on tolerancing)
+NUT_RATING_BASED_ON = dict(
+    document='IS 3824:2002 (= ISO 281:1990), Rolling bearings - dynamic load ratings and rating life; and IS 14872 '
+             '(Part 1):2000 (= ISO 3408-1:1991), Ball screws - vocabulary and designation',
+    where='IS 3824 clause 6.3.1, basic rating life of a thrust ball bearing L10 = (C_a / P_a)^3 million revolutions; '
+          'IS 14872-1 clause 4.3, basic dynamic axial load rating of a ball screw (the load endured for one million '
+          'revolutions)',
+    source='',
+    assumptions=['a ball screw nut follows the thrust ball bearing life law (exponent 3)',
+                 'the lift force acts for the whole life: %g h of running (a knob), at the row\'s screw speed'
+                 % NUT_LIFE_HOURS, '90 % survival (basic rating life); no shock or misalignment factor'],
+    why_estimate=['the ball screw life method itself (ISO 3408-5) is not held: no open copy was found',
+                  'no nut\'s own rating is held, so this is a requirement, not a check'],
+    replace_with="a maker's stated C_a for the nut compared with this number, or the ISO 3408-5 method once an open "
+                 'copy is held')
+NUT_RATING_BASED_ON['statement'] = (
+    'Based on %(document)s, %(where)s.' % NUT_RATING_BASED_ON
+    + ' Assumed: %s.' % '; '.join(NUT_RATING_BASED_ON['assumptions'])
+    + ' An estimate because: %s.' % '; '.join(NUT_RATING_BASED_ON['why_estimate'])
+    + ' Replace with: %s.' % NUT_RATING_BASED_ON['replace_with'])
+
+
 def nut_rating_needed(force_n, screw_rps, hours=NUT_LIFE_HOURS):
     """the basic dynamic axial load rating C_a (N) a ball nut needs to run `hours` at `force_n` and `screw_rps`, 90 %
     survival: C_a = F x (revolutions / 1e6)^(1/3). A requirement to compare with a maker's stated C_a; the rating of
@@ -267,6 +290,8 @@ def capability(manager, route, points, ganged=1, derate=None, ratios=DEFAULT_RAT
         summary = dict(max_mass=bm, max_lift_power=bp,
                        by_basis={b: max((x for x in live if x['torque_basis'] == b), key=lambda x: x['mass_kg'])
                                  for b in sorted({x['torque_basis'] for x in live})})
+    if any('nut_dynamic_rating_needed_n' in x for x in rows):
+        summary = dict(summary, estimates=[dict(field='nut_dynamic_rating_needed_n', based_on=NUT_RATING_BASED_ON)])
     return rows, dict(summary, notes=notes, holds_unpowered=holds, sf=sf), list(dict.fromkeys(gaps)), None
 
 
@@ -361,4 +386,6 @@ def gang_lift_markdown(r):
             '-' if ca is None else '%.3g' % (ca / 1000.0), x.get('status') or ''))
     if r.get('bound_by'):
         L += ['', 'The unit motor was bound by: ' + '; '.join(r['bound_by'])]
+    if any(x.get('nut_dynamic_rating_needed_n') is not None for x in r['rows']):
+        L += ['', 'Nut C_a needed is an ESTIMATE. ' + NUT_RATING_BASED_ON['statement']]
     return '\n'.join(L + [''] + ['- ' + g for g in dict.fromkeys(str(g) for g in r['gaps'])]) + '\n'

@@ -574,11 +574,22 @@ check('each ball screw row carries it for one week of running: force x (screw re
 check('it is stated as an estimate with both open clauses named, and the nut\'s own rating stays unknown',
       any('ESTIMATE' in g and 'IS 3824:2002' in g and 'IS 14872 (Part 1):2000' in g and 'is unknown' in g
           for g in _b1['gaps']))
+_nb = (_b1['summary'].get('estimates') or [{}])[0]
+check('the estimate states what it was based on: both documents and clauses, three assumptions, why it is only an '
+      'estimate, and what replaces it; all seven keys present',
+      _nb.get('field') == 'nut_dynamic_rating_needed_n'
+      and sorted(_nb['based_on']) == ['assumptions', 'document', 'replace_with', 'source', 'statement', 'where',
+                                       'why_estimate']
+      and 'IS 3824:2002' in _nb['based_on']['document'] and '6.3.1' in _nb['based_on']['where']
+      and '4.3' in _nb['based_on']['where'] and len(_nb['based_on']['assumptions']) == 3
+      and any('ISO 3408-5' in w for w in _nb['based_on']['why_estimate'])
+      and _nb['based_on']['statement'].startswith('Based on IS 3824:2002'), str(_nb)[:300])
 _ls = run('mas-lift-capability', route='mas-route-screw-jack', ratios='1',
           points_json=json.dumps([{'rpm': 75, 'torque_nm': 1.0}]))
 check('a sliding lead screw nut gets no rolling-life number (the life law is for ball contacts)',
       _ls.get('rows') and 'nut_dynamic_rating_needed_n' not in _ls['rows'][0]
-      and any('not checked here' in g for g in _ls['gaps']), str(_ls.get('status')))
+      and any('not checked here' in g for g in _ls['gaps']) and 'estimates' not in _ls['summary'],
+      str(_ls.get('status')))
 _bn = LCM.capability(None, LCM.seed_route('mas-route-ball-screw-eddy'), LCM.torque_points(
     [dict(rpm=75, torque_nm=60.0)]), ratios=(1,))
 check('without material data the buckling check says unknown and refuses nothing',
