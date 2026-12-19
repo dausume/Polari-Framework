@@ -69,9 +69,9 @@ def main():
           == [(38.1, '0', ''), (88.9, '0', '')])
     cv = S.SEED_CODE_VALUES
     by = {k: [r for r in cv if r['subject'] == k] for k in W.CODE_SUBJECTS}
-    check('5. 2321 code values with unique names, every field a BuildingCodeValue field, each with its source, clause, '
-          'page, printed cell and quote: 9 live loads, 8 deflection limits, 2304 spans (1024 floor joist cells, 1280 rafter cells)',
-          len(cv) == 2321 == len({r['name'] for r in cv}) and [len(by[k]) for k in W.CODE_SUBJECTS] == [9, 8, 2304]
+    check('5. 6161 code values with unique names, every field a BuildingCodeValue field, each with its source, clause, '
+          'page, printed cell and quote: 9 live loads, 8 deflection limits, 6144 spans (1024 floor joist cells, 5120 rafter cells)',
+          len(cv) == 6161 == len({r['name'] for r in cv}) and [len(by[k]) for k in W.CODE_SUBJECTS] == [9, 8, 6144]
           and all(set(r) <= set(inspect.signature(B.BuildingCodeValue.__init__).parameters) and r['source_ref'] == C.IRC_SOURCE
                   and r['clause'] and r['page'] and r['as_printed'] and r['as_printed'] in r['quote']
                   and r['unit'] in W.CODE_UNITS and r['value'] > 0 for r in cv))
@@ -140,6 +140,43 @@ def main():
           wide['verdict'] == 'not-covered' and wide['widest_listed_mm'] == 609.6
           and C.judge_span(cv, '2x12', 8000.0, False, use='rafter-ceiling-not-attached')['verdict'] == 'unknown'
           and len(C.span_table(cv, '2x12')) == 128 and C.spacings_mm(cv, '2x4') == [])
+    snow = {(u, z) + key(c): c for n in C.RAFTER_SNOW_USES for u in C.RAFTER_SNOW_USES[n] for z in rz
+            for c in C.span_table(cv, z, u)}
+    sv = {k: (c['span_mm'], bool(c['at_least'])) for k, c in snow.items()}
+    lighter = {'snow50': 'snow30', 'snow70': 'snow50'}
+
+    def other(k, a, b):
+        return (k[0].replace(a, b),) + k[1:]
+    sodd = sorted(k for k, v in sv.items()
+                  if (sp.index(k[2]) and sv[k[:2] + (sp[sp.index(k[2]) - 1],) + k[3:]] < v)
+                  or (gr.index(k[4]) and sv[k[:4] + (gr[gr.index(k[4]) - 1], k[5])] < v)
+                  or (k[5] == 20 and sv[k[:5] + (10,)] < v)
+                  or (rz.index(k[1]) and sv[(k[0], rz[rz.index(k[1]) - 1]) + k[2:]] > v)
+                  or (k[0].endswith('ceiling-attached') and sv[other(k, 'ceiling-attached', 'ceiling-not-attached')] < v)
+                  or any(a in k[0] and sv[other(k, a, b)] < v for a, b in lighter.items()))
+    printed_so = [('rafter-snow50-ceiling-attached', '2x10', '16', 'Spruce-pine-fir', 'SS', 20)]
+    least = [c for c in snow.values() if c['at_least']]
+    check('5. the six snow-load rafter tables as read (R802.5.1(3) to (8), 3840 cells): no span grows with wider '
+          'spacing, a lower grade, a heavier dead load, a shallower rafter, the tighter deflection limit or more snow, '
+          'but for one cell where the code disagrees with itself (table (6) prints 16-8 where table (4) prints 15-11; '
+          'both kept as printed, both say so); 37 "Note b" cells and one cell printed without its inches ("10-") are '
+          'held as least values',
+          len(snow) == 3840 and sodd == printed_so and len(least) == 38
+          and sorted(c['as_printed'] for c in least if c['as_printed'] != 'Note b') == ['10-']
+          and all('16-8' in r['notes'] and '15-11' in r['notes'] for r in cv
+                  if r['name'] in ('irc2012:max-span:rafter:snow50:ceiling-attached:2x10:16:spruce-pine-fir:SS:dl20',
+                                   'irc2012:max-span:rafter:snow50:ceiling-not-attached:2x10:16:spruce-pine-fir:SS:dl20'))
+          and len([r for r in cv if ':snow50:' in r['name'] and '16-8' in r['notes']]) == 2, sodd)
+    s30, s50, s70 = (C.judge_span(cv, '2x8', 3000.0, False, use=C.RAFTER_SNOW_USES[n][0], where=dict(SP1, dead_load_psf=10),
+                                  spacing_mm=609.6) for n in (30, 50, 70))
+    cut = C.judge_span(cv, '2x6', 3100.0, False, use='rafter-snow50-ceiling-not-attached', spacing_mm=609.6,
+                       where=dict(species_group='Douglas fir-larch', grade='SS', dead_load_psf=10))
+    check('5. by hand: a 2x8 Southern pine #1 rafter at 24 in, ceiling not attached, dead load 10 psf, may span 14-9 '
+          'under 30 psf of ground snow, 12-0 under 50 and 10-5 under 70; a span past the cell printed "10-" is unknown, '
+          'never a failure',
+          [j['longest_allowed']['as_printed'] for j in (s30, s50, s70)] == ['14-9', '12-0', '10-5']
+          and [j['verdict'] for j in (s30, s50, s70)] == ['meets'] * 3 and s30['clause'] == 'Table R802.5.1(3)'
+          and 'ground snow load 1.437 kPa' in s30['applies_to'] and cut['verdict'] == 'unknown' and '"10-"' in cut['reason'])
     j16, j20, j10 = (C.judge_span(cv, '2x12', x) for x in (4876.8, 6096.0, 3048.0))
     check('5. a 2x12 span against the table: 3048 mm meets every cell; 4876.8 mm is allowed in 74 of 128 and 6096 mm in '
           '23 of 128, so both are unknown until species group, grade, spacing and dead load are stated',

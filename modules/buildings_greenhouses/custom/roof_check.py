@@ -38,8 +38,8 @@ def rafter_parts(module):
 def roof_rafters(code_rows, model, roof_module):
     """One greenhouse's longest roof lumber against both rafter tables, at its stated frame spacing."""
     name = _g(model, 'building_ref')
-    missing = ['the ground snow load of the site (the tables held are for a roof live load of 20 psf; the snow-load '
-               'tables are not held)', 'the roof dead load (both 10 and 20 psf are shown)',
+    missing = ['the ground snow load of the site (it decides which rafter table applies; the code leaves it to the '
+               'jurisdiction, and none is held)', 'the roof dead load (both 10 and 20 psf are shown)',
                'whether a ceiling or finish hangs from the rafters (both tables are shown)',
                'the design span (a bought length is the longest the piece can span, not its span)']
     if not _g(model, 'frame_spacing_stated'):
@@ -59,13 +59,24 @@ def roof_rafters(code_rows, model, roof_module):
                                allowed_mm=(j.get('longest_allowed') or {}).get('span_mm'),
                                allowed_printed=(j.get('longest_allowed') or {}).get('as_printed'),
                                widest_listed_mm=j.get('widest_listed_mm')))
-    verdicts = {c['verdict'] for c in checks}
+    snow_checks = []                       # the same rafter under each ground snow load the code tabulates
+    for snow in sorted(C.RAFTER_SNOW_USES):
+        for use in C.RAFTER_SNOW_USES[snow]:
+            for dl in (10, 20):
+                j = C.judge_span(code_rows, rafter['size'], rafter['length_mm'], True, use=use, spacing_mm=spacing,
+                                 where=dict(species_group=rafter['species_group'], grade=rafter['grade'], dead_load_psf=dl))
+                snow_checks.append(dict(ground_snow_load_psf=snow, use=use, dead_load_psf=dl, verdict=j['verdict'],
+                                        reason=j['reason'], clause=j.get('clause'),
+                                        allowed_mm=(j.get('longest_allowed') or {}).get('span_mm'),
+                                        allowed_printed=(j.get('longest_allowed') or {}).get('as_printed'),
+                                        widest_listed_mm=j.get('widest_listed_mm')))
+    verdicts = {c['verdict'] for c in checks + snow_checks}
     verdict = verdicts.pop() if len(verdicts) == 1 else 'unknown'
     return dict(building=name, verdict=verdict, spacing_mm=spacing, spacing_quote=_g(model, 'frame_spacing_quote'),
                 rafter=rafter, rafter_basis='the longest lumber on the roof module sheet that names a species and grade; '
                                             'its bought length is an upper bound on the span',
                 species_basis='the sheet prints "%s", read as %s' % (rafter['species_printed'], rafter['species_group']),
-                checks=checks, missing=missing,
+                checks=checks, snow_checks=snow_checks, missing=missing,
                 note='"not-covered" means the prescriptive table does not list this spacing; the member then needs an '
                      'engineered design, which is neither a pass nor a failure here. A row says what this edition '
                      'prints, not which edition is in force at the site.')

@@ -40,7 +40,9 @@ Greenhouses: the sub-module of `buildings` for greenhouses (arc bld, slice bld-4
   - **The same rafter at the 2 ft centres of 2016:** 17-9 allowed at a dead load of 10 psf, so a 16 ft piece meets
     it; 15-4 at 20 psf, where a 16 ft bought length is unknown.
   - Greenhouse 2 has a spacing and no named rafter; LongPond has neither. Both are unknown.
-  - Always missing: the site's ground snow load (only the 20 psf roof live load tables are held), the dead load,
+  - Under snow the same rafter at 2 ft centres is allowed 14-9 (30 psf of ground snow), 12-0 (50) or 10-5 (70), at a
+    dead load of 10 psf with no ceiling attached. A 16 ft bought length is longer than each, so each is unknown.
+  - Always missing: the site's ground snow load (it decides which table applies; none is held), the dead load,
     whether a ceiling hangs from the rafters, and the design span.
   - It is a function with a selftest; it is not yet served over the API.
 - **Where the rows come from:** `custom/aquaponic_greenhouse_1_bom.json`, generated from the fetched workbook by a
