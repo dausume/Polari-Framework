@@ -118,6 +118,7 @@ DEFAULTS = {
     'buildings_homes': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'homes', 'houses', 'seed-eco-home']),
     'buildings_greenhouses': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'greenhouses', 'aquaponics', 'glazing']),
     'buildings_structure': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'structure', 'beams', 'framing', 'simulation']),
+    'buildings_ground': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'ground', 'soil', 'foundations', 'bearing-capacity']),
     # mech_belts / mech_rails: cited standard sizes and checks for belts, pulleys, chains and linear guides (arcs mbl, mrl)
     'mech_belts': ('polari', ['making-mechanics'], ['belts', 'pulleys', 'sprockets', 'roller-chain', 'timing-belt']),
     'mech_rails': ('polari', ['making-mechanics'], ['rails', 'linear-guides', 'bushings', 'v-slot', 'extrusion']),

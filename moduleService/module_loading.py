@@ -75,6 +75,7 @@ FEATURE_MODULES = frozenset({
     'buildings_homes',
     'buildings_greenhouses',
     'buildings_structure',
+    'buildings_ground',
     # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails
     'mech_belts',
     'mech_rails',
@@ -176,6 +177,7 @@ FEATURE_REQUIRES = {
     'buildings_homes': ('buildings',),
     'buildings_greenhouses': ('buildings',),
     'buildings_structure': ('buildings',),
+    'buildings_ground': ('buildings',),
     'mech_rails': ('mech',),
     'jig_generation': ('mech', 'material_origami', 'mech_screw'),
     'plant_composites': ('material_standards',),
