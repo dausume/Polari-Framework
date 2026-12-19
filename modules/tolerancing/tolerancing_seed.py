@@ -145,6 +145,10 @@ SEED_SOURCES = SEED_SOURCES + [
          'part 3: hexagon nuts, style 1', 'ISO 4032:1999', '', 'is.1364.3.2002.pdf', 'cd235ea2ae3078a4094e1b38f3f59a3360a023b0a9fa24df92c5b2e9c02614db', 1282355, fetched='2026-12-18'),
     _src('is-1364-4-2003', 'IS 1364 (Part 4):2003', 'Hexagon head bolts, screws and nuts of product grades A and B, '
          'part 4: hexagon thin nuts (chamfered)', 'ISO 4035:1999', '', 'is.1364.4.2003.pdf', 'f7df617c480dd001a0f35785961ee8c96ed5a2b3af9faca6cd6157b5679339b5', 1265190, fetched='2026-12-18'),
+    dict(_src('is-6477-1983', 'IS 6477:1983', 'Dimensions for wrought aluminium and aluminium alloys, extruded hollow '
+              'sections', '', '', 'is.6477.1983.pdf', '27f2f365bfd28ee71a4ed662598d0273b498f76e070205c808658493bf22654c', 2187115, fetched='2026-12-18'),
+         url=_BIS.replace('/S01/', '/S10/') + 'is.6477.1983.pdf',
+         notes='not identical with an ISO standard; used only for estimates (gdt-15)'),
 ]
 SEED_SIZES = SEED_SIZES + SEED_MAKER_SIZES
 TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS, 'TolSizeTolerance': SEED_SIZES,

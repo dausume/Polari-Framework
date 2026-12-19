@@ -26,6 +26,7 @@ from tolerancing.custom import iso2768
 from tolerancing.custom import tol_feature_rules as FR
 from tolerancing.custom.tol_checks import _g, _rows, capability_tolerance, tol_frame_check
 from tolerancing.custom import iso4759
+from tolerancing.custom import is6477
 from tolerancing.custom.tol_feature_checks import _families, _features, resolve
 from tolerancing.objects.tol._shared import loads
 
@@ -105,6 +106,20 @@ def dimensions(manager, f, fams):
                                 min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=why))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
+        elif _g(family, 'name') in is6477.FAMILIES and key in ('W', 'H', 'wall'):
+            # an extruded aluminium hollow section: an estimate from an open national standard, never a pass
+            vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
+            vd = vd if isinstance(vd, dict) else {}
+            if key == 'wall':
+                lim = is6477.wall_thickness(float(v), vd.get('W'), vd.get('H'))
+            else:
+                lim = is6477.overall(float(v), vd.get(is6477.FAMILIES[_g(family, 'name')]), vd.get('W'), vd.get('H'))
+            if lim['ok']:
+                out.append(dict(base, verdict='estimate', source='estimate', min_mm=lim['min_mm'],
+                                tolerance_class='+/- %g' % lim['plus_minus_mm'], max_mm=lim['max_mm'],
+                                why=lim['basis']))
+            else:
+                out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif _g(family, 'name') in iso4759.NUT_DW_MIN and key == 'dw':
             lim = iso4759.nut_bearing_face(_g(family, 'name'), _g(variant, 'size_key'), float(v))
             if lim['ok']:
@@ -179,7 +194,7 @@ def _pair_one(manager, vname, feats, fams):
               if _g(r, 'feature_ref') in names]
     gaps = []
     s_open = [x for x in sized if x['verdict'] not in ('passes',)]
-    d_open = [x for x in dims if x['verdict'] == 'unknown']
+    d_open = [x for x in dims if x['verdict'] not in ('passes', 'owned')]   # an estimate does not pair a part
     f_open = [x for x in frames if x.get('verdict') != 'passes']
     for x in s_open:
         gaps.append('%s: %s (%s)' % (x['feature'], x['verdict'], x['why'][:120]))

@@ -235,6 +235,42 @@ check('the two nut standards are entered as printed (M24: 33.3 regular, 33.2 thi
 _nd = [d for d in P.tol_dimension_limits(None, variant='iso4032-M6')['results'] if d['key'] == 'dw']
 check('the dimension report carries it: M6 nut d_w min 8.9 on both faces', len(_nd) == 2
       and all(d['verdict'] == 'passes' and d['min_mm'] == 8.9 for d in _nd), str(_nd[:1]))
+print('== gdt-15: extruded hollow sections, an estimate ==')
+from tolerancing.custom import is6477  # noqa: E402
+_o = is6477.overall(20, 2, 20, 20)
+check('IS 6477 Table 1, read from the page: 20 mm overall is +/- 0.46 at the centres (0.30 at the corners), 40 mm '
+      '0.65, 80 mm 1.20, 250 mm 3.30; a band is "over .. up to and including"',
+      _o['ok'] and (_o['plus_minus_mm'], _o['at_corners_mm'], _o['min_mm'], _o['max_mm']) == (0.46, 0.30, 19.54, 20.46)
+      and is6477.overall(40, 5.5, 40, 40)['plus_minus_mm'] == 0.65
+      and is6477.overall(80, 5.5, 40, 80)['plus_minus_mm'] == 1.20
+      and is6477.overall(250, 12, 250, 250)['plus_minus_mm'] == 3.30
+      and is6477.overall(20.01, 2, 20.01, 20)['plus_minus_mm'] == 0.55, str(_o))
+check('Table 2, mean wall by circumscribing circle: 2 mm on 20 x 20 (28.3 mm) 0.33, on 20 x 40 (44.7) 0.36, 5.5 mm '
+      'on 40 x 40 (56.6) 1.02, on 40 x 80 (89.4) 1.07; a blank cell of the table gives no number',
+      is6477.wall_thickness(2, 20, 20)['plus_minus_mm'] == 0.33
+      and is6477.wall_thickness(2, 20, 40)['plus_minus_mm'] == 0.36
+      and is6477.wall_thickness(5.5, 40, 40)['plus_minus_mm'] == 1.02
+      and is6477.wall_thickness(5.5, 40, 80)['plus_minus_mm'] == 1.07
+      and not is6477.wall_thickness(5.5, 10, 10)['ok'])
+check('clause 3.1.6 is applied before any table: a 1 mm wall (1515) and a 2 mm wall on a 60 or 80 mm width (needs '
+      '2.5 / 3.33 mm) get no number; 2 mm on 40 mm (needs 1.67) does',
+      not is6477.overall(15, 1, 15, 15)['ok'] and '3.1.6' in is6477.overall(15, 1, 15, 15)['why']
+      and not is6477.overall(60, 2, 20, 60)['ok'] and not is6477.wall_thickness(2, 20, 80)['ok']
+      and is6477.overall(40, 2, 20, 40)['ok'] and not is6477.overall(20, None, 20, 20)['ok'])
+_ex = P.tol_dimension_limits(None, variant='extrusion-2040-L300', limit=1000)['results']
+_ev = {(d['key'], d['nominal_mm']): d for d in _ex if d['key'] in ('W', 'H', 'wall')}
+check('a 2040 extrusion: W 20 +/- 0.46, H 40 +/- 0.65, wall 2 +/- 0.36, each verdict "estimate" and worded ESTIMATE; '
+      'its slot opening and depth stay unknown (the standard does not cover them)',
+      [(k, _ev[k]['verdict'], _ev[k]['tolerance_class']) for k in sorted(_ev)]
+      == [(('H', 40.0), 'estimate', '+/- 0.65'), (('W', 20.0), 'estimate', '+/- 0.46'),
+          (('wall', 2.0), 'estimate', '+/- 0.36')] and all('ESTIMATE' in d['why'] for d in _ev.values())
+      and all(d['verdict'] == 'unknown' for d in _ex if d['key'] in ('opening', 'depth')), str(sorted(_ev)))
+_all = P.tol_dimension_limits(None)['counts']
+check('104 extrusion dimensions are estimated and counted apart from the 1133 with limits; an estimate never pairs '
+      'a part', _all.get('estimate') == 104 and _all['passes'] == 1133
+      and P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['status'] != 'paired'
+      and any('ESTIMATE' in g for g in P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['gaps']),
+      str(_all))
 from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC  # noqa: E402
 check('both standards are cited source rows with their file hashes',
       {iso4759.SOURCE, iso4759.GRADED['iso4762']['source']} <= {r['name'] for r in _SRC}
