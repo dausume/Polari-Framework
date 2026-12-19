@@ -87,3 +87,28 @@ def polari_inventory(apps, services, devices=()):
             'health_verified': False,
             'message': ('Minimum Polari deployment reported: at least one frontend and one backend across the Isle. Endpoint health and frontend/backend connectivity still require verification.' if not missing else 'Minimum Polari deployment incomplete: missing ' + ' and '.join(missing) + '.'),
             'recommended_shape': 'Usually one frontend and multiple backends; additional frontends are supported.'}
+
+
+def polari_catalog_instances(providers):
+    """The instances the catalog lists for the Polari entry, from polari_inventory()['instances'].
+
+    A backend is an instance. A frontend of the SAME deployment on the SAME device is that instance's door
+    'frontend' (the core publishes a door's name with its instance, as for a store app's doors). A frontend
+    with no backend of its deployment on its device (a frontend-only deployment) is an instance of its own,
+    marked component_role 'frontend'. Before 2026-12-19 only backends were listed, so the core never published
+    the name of a frontend that runs on another device (buildings.isle on a member, release 105)."""
+    found, by_key = [], {}
+    for p in providers:
+        if p.get('component_role') == 'backend':
+            inst = dict(p, app=p['deployment'])
+            found.append(inst)
+            by_key.setdefault((p.get('device'), p['deployment']), inst)
+    for p in providers:
+        if p.get('component_role') != 'frontend' or not p.get('domain'):
+            continue
+        home = by_key.get((p.get('device'), p['deployment']))
+        if home is None:
+            found.append(dict(p, app=p['deployment']))
+        elif p['domain'] != home.get('domain') and all(d['domain'] != p['domain'] for d in home.get('doors', [])):
+            home.setdefault('doors', []).append({'name': 'frontend', 'domain': p['domain']})
+    return found
