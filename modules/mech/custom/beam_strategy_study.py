@@ -927,6 +927,18 @@ def _s3(ctx, bound):
     plate_fy = read_material(ctx.manager, led, 'end plate', k['end_plate_material'], 'yieldStrength', required=False)
     plate_rho = read_material(ctx.manager, led, 'end plate', k['end_plate_material'], 'density', required=False)
     if d1 and d2:
+        # bearing pressure at the washer's least material (largest hole, smallest outside diameter), not as drawn
+        try:
+            from tolerancing.custom.iso4759 import washer_least_material
+            lm = washer_least_material(_g(wrow, 'family_ref'), d1, d2, wd.get('h'))
+        except ImportError:
+            lm = dict(ok=False, why='the tolerancing module is not installed')
+        if lm['ok']:
+            d1, d2 = lm['d1_max_mm'], lm['d2_min_mm']
+            led.read('washer bearing ring', '%g / %g' % (d1, d2), 'mm', 'cited', lm['basis'])
+        else:
+            led.gap('washer least-material sizes', '%s: the bearing check uses the washer as drawn (hole %g, outside '
+                    '%g mm), which is the largest ring it can have' % (lm['why'], d1, d2), required=False)
         bb = fx.check_head_bearing(P, float(d2) / 1e3, float(d1) / 1e3, plate_fy * 1e6 if plate_fy else None)
         checks.append(_check('washer bearing on the steel end plate', 'end plate', 'ends',
                              P / (math.pi / 4 * (float(d2) ** 2 - float(d1) ** 2)), plate_fy,

@@ -208,6 +208,11 @@ check('a washer thicker than 4 mm takes h15 on its outside diameter (M36: 66 x 5
       iso4759.washer_limits('iso7089', 'd2', 66, 5)['tolerance_class'] == 'h15'
       and iso4759.washer_limits('din125', 'd2', 12, 1.6)['verdict'] == 'unknown'
       and iso4759.washer_limits('iso7089', 'd2', 12, None)['verdict'] == 'unknown')
+_lm = iso4759.washer_least_material('iso7089', 6.4, 12, 1.6)
+check('least-material M6 washer: hole H13 6.62, outside h14 11.57; an ungraded family or a missing thickness is '
+      'unknown', _lm['ok'] and (_lm['d1_max_mm'], _lm['d2_min_mm']) == (6.62, 11.57)
+      and not iso4759.washer_least_material('din125', 6.4, 12, 1.6)['ok']
+      and not iso4759.washer_least_material('iso7089', 6.4, 12, None)['ok'], str(_lm))
 print('== gdt-13: nut bearing face ==')
 _nb = iso4759.nut_bearing_face('iso4032', 'M2', 3.7)
 check('an M2 nut: bearing face d_w min 3.1 mm from the nut standard, one-sided; the held 3.7 mm drawing value is '

@@ -141,3 +141,19 @@ def nut_bearing_face(family, size, held=None):
                                              'minimum for bearing pressure' % (held, over))
     return dict(ok=True, tolerance_class='min', min_mm=lo, max_mm=None, held_over_min_mm=over, source=g['source'],
                 basis='d_w min %g mm for %s, %s (one-sided: no maximum)%s' % (lo, size, g['cite'], note))
+
+
+def washer_least_material(family, d1_min, d2_max, h):
+    """the least bearing ring a grade A plain washer may have: the largest hole (d1 H13 to 4 mm thick, H14 above:
+    Table 1 clause 3.1) and the smallest outside diameter (clause 3.2). -> dict(ok, d1_max_mm, d2_min_mm, basis)."""
+    if family not in GRADED_WASHERS:
+        return dict(ok=False, verdict='unknown', why='no product grade read for washer family %r' % family)
+    if not (d1_min and d2_max and h):
+        return dict(ok=False, verdict='unknown', why='the washer hole, outside diameter or thickness is not read')
+    hole_cls = 'H13' if h <= 4 else 'H14'
+    hole, outer = iso286.limits(float(d1_min), hole_cls), washer_limits(family, 'd2', float(d2_max), float(h))
+    if not (hole.get('ok') and outer.get('ok')):
+        return dict(ok=False, verdict='unknown', why=hole.get('why') or outer.get('why', ''))
+    return dict(ok=True, d1_max_mm=hole['max_mm'], d2_min_mm=outer['min_mm'], source=WASHER_SOURCE,
+                basis='grade A washer at least material: hole %s -> %g mm, outside diameter %s -> %g mm (%s)'
+                % (hole_cls, hole['max_mm'], outer['tolerance_class'], outer['min_mm'], WASHER_CITE))

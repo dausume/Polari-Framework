@@ -102,7 +102,9 @@ Plain washers `iso7089` / `iso7093` take grade A from IS 15274:2003 (= ISO 4759-
 thickness +/- by band. Hexagon nuts `iso4032` / `iso4035` get the minimum bearing-face diameter d_w of their own
 standards (IS 1364 Parts 3 and 4), preferred threads only; it is one-sided. The d_w mech holds is a drawing size from
 the FreeCAD fasteners table and is above that minimum for 13 of 19 sizes (by up to 0.7 mm), and 0.1 mm below it at
-M16: a bearing-pressure check should use the minimum. Not graded yet, so still unknown: button head and countersunk
+M16: the nut d_w feeds only the tightening-torque estimate (mean bearing diameter), not a pressure check.
+The one bearing-pressure check (washer on the end plate, mech beam strategy S3) now uses the washer at least material
+(largest hole H13 / H14, smallest outside diameter), about 14 % more pressure for M6 than as drawn. Not graded yet, so still unknown: button head and countersunk
 screws (no identical open copy found; IS 6761:1994 follows DIN 7991, not ISO 10642) and thread length.
 
 ## mech features (gdt-3)
