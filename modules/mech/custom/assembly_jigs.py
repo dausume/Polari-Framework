@@ -22,6 +22,7 @@ the rows (the T-nut recipe's length_mm, the slot feature's opening).
 
 -> jig_bodies(manager, model): {jig id: body dict} added to the model as temporary tool bodies (role 'tool').
 """
+from mech.custom import fastener_choice as _fc
 import json
 import math
 import os
@@ -99,7 +100,7 @@ def jig_bodies(manager, model):
                                                  opening=float(_jl(_g(fb, 'dims_json'), {}).get('opening', 8.0))))
             if f not in [n['id'] for n in r['nuts']]:
                 r['nuts'].append(dict(id=f, variant=b['variant']))
-            sc = next((x for x in j['fasteners'] if (bodies[x]['variant'] or '').startswith(('iso7380', 'gen-screw-'))), None)
+            sc = next((x for x in j['fasteners'] if _fc.is_headed_screw((bodies[x]['variant'] or ''))), None)
             if sc and 'dk' not in r:
                 from mech.custom.assembly_geometry import variant_spec
                 r['dk'] = float(variant_spec(manager, bodies[sc]['variant'])['spec']['dk'])
@@ -223,7 +224,7 @@ def pin_bodies(manager, model):
     for j in model['joints']:
         if not j['valid'] or not j['fasteners']:
             continue
-        sc = next((f for f in j['fasteners'] if (bodies[f]['variant'] or '').startswith(('iso7380', 'gen-screw-'))), None)
+        sc = next((f for f in j['fasteners'] if _fc.is_headed_screw((bodies[f]['variant'] or ''))), None)
         tn = next((f for f in j['fasteners'] if (bodies[f]['variant'] or '').startswith('gen-tslot-nut')), None)
         nut = next((f for f in j['fasteners'] if (bodies[f]['variant'] or '').startswith(('iso4035', 'gen-nut-'))), None)
         wsh = next((f for f in j['fasteners'] if (bodies[f]['variant'] or '').startswith('iso7093')), None)

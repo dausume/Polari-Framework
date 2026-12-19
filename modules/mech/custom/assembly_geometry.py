@@ -27,6 +27,7 @@ Output folder: OUTSIDE the repo (default <scratchpad>/assembly/<assembly>; path 
 
 AnalysisCall `mech-assembly-geometry` (seeded in mech_assembly_steps_seed).
 """
+from mech.custom import fastener_choice as _fc
 import tempfile
 import hashlib
 import json
@@ -418,7 +419,7 @@ def assembly_model(manager, assembly):
     for j in jl:
         for f in j['fasteners']:
             b = bodies.get(f)
-            if b is None or not (b['variant'] or '').startswith(('iso7380', 'gen-screw-')) or b['pose_basis'] != 'placement':
+            if b is None or not _fc.is_headed_screw((b['variant'] or '')) or b['pose_basis'] != 'placement':
                 continue                          # a screw shared by two joints (a seam clamp) is re-posed once
             hole = None
             for side in ('fb', 'fa'):

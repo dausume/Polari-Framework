@@ -31,6 +31,7 @@ Driver: mech-assembly-step-proof (order by assembly-by-disassembly with the GEOM
 through its kind's solution; the motion script). Every physics value names the analysis that produced it
 (`source_analysis`); what no allowed engine can compute is a structured gap {physics, handled_as, needs_engine_kind}.
 """
+from mech.custom import fastener_choice as _fc
 import hashlib
 import json
 import math
@@ -351,7 +352,7 @@ NUT_FREE_PROBE_MM = 0.5        # stated: the small slide each way that a held nu
 def _nut_screw(ctx, nut):
     for j in ctx.joints:
         if nut in j['fasteners']:
-            sc = next((f for f in j['fasteners'] if (ctx.bodies[f]['variant'] or '').startswith(('iso7380', 'gen-screw-'))), None)
+            sc = next((f for f in j['fasteners'] if _fc.is_headed_screw((ctx.bodies[f]['variant'] or ''))), None)
             if sc:
                 return sc, j
     return None, None
@@ -460,7 +461,7 @@ def nut_checks(s, stp, moved, pres):
                          'the opening both ways); along the slot it is held by friction only (its jig, if used, was '
                          'withdrawn on the bench before the member went in)', 'mech-step-geometry'))
     if stp['kind'] == 'fasten' and not any((ctx.bodies[f]['variant'] or '').startswith('gen-tslot-nut') for f in moved):
-        ins = [f for f in moved if (ctx.bodies[f]['variant'] or '').startswith(('iso7380', 'gen-screw-'))]
+        ins = [f for f in moved if _fc.is_headed_screw((ctx.bodies[f]['variant'] or ''))]
         held_by = set()
         for f in ins:
             for j in ctx.joints:
@@ -770,7 +771,7 @@ def nut_drop_check(s, stp, moved):
                 continue
             tn = next((x for x in jn['fasteners'] if (ctx.bodies[x]['variant'] or '').startswith('gen-tslot-nut')), None)
             nut = next((x for x in jn['fasteners'] if (ctx.bodies[x]['variant'] or '').startswith(('iso4035', 'gen-nut-'))), None)
-            if not (tn and nut and (ctx.bodies[f]['variant'] or '').startswith(('iso7380', 'gen-screw-'))):
+            if not (tn and nut and _fc.is_headed_screw((ctx.bodies[f]['variant'] or ''))):
                 continue
             mem = jn['b']
             axf = ctx.bodies[f]['insert_axis']
@@ -886,7 +887,7 @@ def _path(s, stp, moved, pres, expected):
         per, blocked = {}, []
         # within one group the nuts and washers go on before their screws: each body is checked against what is
         # there and against the group's bodies that went in before it, never against a screw still to come
-        moved = sorted(moved, key=lambda x: (ctx.bodies[x]['variant'] or '').startswith(('iso7380', 'gen-screw-')))
+        moved = sorted(moved, key=lambda x: _fc.is_headed_screw((ctx.bodies[x]['variant'] or '')))
         for n_, f in enumerate(moved):
             if ctx.bodies[f].get('snap'):                  # a snap hook passes the edge by its arm flexing (proven
                 per[f] = dict(direction=None, travel_mm=0.0, blocking=[],   # by snap_check), not by a rigid sweep
@@ -1099,7 +1100,7 @@ def step_fit(manager, assembly='', step='', **_):
             continue
         frs = st._jl(_g(jr, 'fastener_refs_json'), [])
         vs = [_g(insts.get(f), 'variant_ref') or '' for f in frs]
-        scr = next((v for v in vs if v.startswith(('iso7380', 'gen-screw-'))), None)
+        scr = next((v for v in vs if _fc.is_headed_screw(v)), None)
         if not scr:
             continue
         d = float(variant_spec(manager, scr)['spec']['d'])

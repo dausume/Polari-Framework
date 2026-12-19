@@ -31,6 +31,7 @@ part_route._put_row; a re-run with the same inputs updates in place (no duplicat
 
 AnalysisCall `mech-assembly-steps` (seeded in mech_assembly_steps_seed).
 """
+from mech.custom import fastener_choice as _fc
 import json
 import math
 import re
@@ -728,7 +729,7 @@ def build_steps(ctx, tree):
         ps = set(present)
         step['seq_tmp'] = len(steps)
         # T-nuts first, then washers, then the screws that pass through them
-        for g in sorted(groups, key=lambda g: (not g.get('nuts'), (g.get('variant') or '').startswith(('iso7380', 'gen-screw-')))):
+        for g in sorted(groups, key=lambda g: (not g.get('nuts'), _fc.is_headed_screw((g.get('variant') or '')))):
             if g.get('done') or not (set(g['pair']) | {b for pr in g.get('extra_pairs', []) for b in pr}) <= ps:
                 continue
             g['done'] = True

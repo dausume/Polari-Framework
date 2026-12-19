@@ -114,3 +114,28 @@ def head_dims(manager, family, size):
                     lengths=sorted(float(_jl(r, 'dims_json', {})['L']) for r in rows))
     except (KeyError, TypeError, ValueError):
         return None
+
+
+#: variants a generator made carry this prefix and have no family row of their own (mech.custom.fastener_generator)
+GENERATED_SCREW_PREFIX = 'gen-screw-'
+_PREFIXES = {}
+
+
+def headed_screw_prefixes(manager=None):
+    """the variant-name prefixes of every screw with a head: '<family>-' of each MechPartFamily row of archetype
+    at-screw whose row states a head seat, plus the generated-screw prefix"""
+    fams = _families(manager)
+    key = (id(manager), len(fams))
+    if key not in _PREFIXES:
+        _PREFIXES.clear()
+        _PREFIXES[key] = tuple(sorted(
+            _g(f, 'name') + '-' for f in fams if _g(f, 'archetype_ref') == 'at-screw'
+            and any(isinstance(i, dict) and i.get('seat') for i in _jl(f, 'interfaces_json', []))
+        )) + (GENERATED_SCREW_PREFIX,)
+    return _PREFIXES[key]
+
+
+def is_headed_screw(variant, manager=None):
+    """whether a variant name is a screw with a head, by the family rows (no family is named in code)"""
+    return bool(variant) and str(variant).startswith(headed_screw_prefixes(manager))
+
