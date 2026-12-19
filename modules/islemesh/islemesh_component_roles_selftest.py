@@ -24,6 +24,21 @@ class RolesTests(unittest.TestCase):
         apps=[dict(name='polari',device_name='a'),dict(name='polari-api',device_name='a')]
         services=[dict(app_name=a['name'],device_name='a',container='prf-isle-'+role) for a,role in zip(apps,['frontend','backend'])]
         self.assertTrue(r.polari_inventory(apps,services)['minimum_deployment_present'])
+    def test_catalog_lists_a_frontend_as_the_door_of_its_backend_or_alone(self):
+        apps=[dict(name='buildings',device_name='m',domain='buildings.isle',modes=['polari-role:frontend','polari-deployment:buildings']),
+              dict(name='buildings-api',device_name='m',domain='api.buildings.isle',modes=['polari-role:backend','polari-deployment:buildings','modules:islemesh,buildings']),
+              dict(name='electronics',device_name='c',domain='electronics.isle',modes=['polari-role:frontend','polari-deployment:electronics']),
+              dict(name='polari-pol-api',device_name='p',domain='api.polari-pol.isle',modes=['polari-role:backend','polari-deployment:polari-pol'])]
+        found=r.polari_catalog_instances(r.polari_inventory(apps,[])['instances'])
+        by={(i['app'],i['device']):i for i in found}
+        self.assertEqual(sorted(by),[('buildings','m'),('electronics','c'),('polari-pol','p')])
+        self.assertEqual(by[('buildings','m')]['domain'],'api.buildings.isle')
+        self.assertEqual(by[('buildings','m')]['doors'],[{'name':'frontend','domain':'buildings.isle'}])
+        self.assertEqual(by[('buildings','m')]['modules'],['islemesh','buildings'])
+        self.assertEqual(by[('electronics','c')]['component_role'],'frontend')      # no backend of its deployment there
+        self.assertNotIn('doors',by[('polari-pol','p')])
+        again=r.polari_catalog_instances(r.polari_inventory(apps+[apps[0]],[])['instances'])   # a doubled report adds no second door
+        self.assertEqual(len([i for i in again if i['app']=='buildings'][0]['doors']),1)
     def test_multiple_frontends_allowed_and_mocks_excluded(self):
         apps=[dict(name='ui1',modes=['polari-role:frontend']),dict(name='ui2',modes=['polari-role:frontend']),dict(name='api',modes=['polari-role:backend'],is_mock=True)]
         result=r.polari_inventory(apps,[])

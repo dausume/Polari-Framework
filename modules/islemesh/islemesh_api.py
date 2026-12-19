@@ -50,7 +50,7 @@ from islemesh.islemesh_catalog import (
     instances_of, option_install_plan, polari_app_options,
     resolve_app_placement)
 from islemesh.custom.islemesh_coherence import assess_topology
-from islemesh.custom.islemesh_roles import component_roles, is_agent_health, polari_inventory
+from islemesh.custom.islemesh_roles import component_roles, is_agent_health, polari_catalog_instances, polari_inventory
 from islemesh.custom.islemesh_capabilities import (
     ACTIONS, validate_evidence, evaluate_isle, MAX_AGE_SECONDS)
 from islemesh.custom.islemesh_test_requirements import test_requirement
@@ -1436,7 +1436,7 @@ class IsleMeshAPI(treeObject):
                          'modes': modes,
                          'is_mock': getattr(r, 'is_mock', False)})
         if entry_name == 'polari':
-            return [dict(p, app=p['deployment']) for p in polari_inventory(rows, list(self._table('IsleAppService').values()))['instances'] if p['component_role'] == 'backend']
+            return polari_catalog_instances(polari_inventory(rows, list(self._table('IsleAppService').values()))['instances'])
         return instances_of(rows, entry_name)
 
     def on_get_catalog(self, request, response):
