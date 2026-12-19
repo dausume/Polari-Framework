@@ -185,6 +185,12 @@ check('a set screw has no head: only its length is graded',
       iso4759.limits('iso4026', 'dk', 5.0, 'M6')['verdict'] == 'unknown'
       and [d['verdict'] for d in P.tol_dimension_limits(None, variant='iso4026-M3x6')['results'] if d['key'] == 'L']
       == ['passes'])
+_tl = [d for d in P.tol_dimension_limits(None, variant='iso4026-M3x6')['results'] if d['key'] == 'thread_length']
+check('a set screw is threaded end to end: its thread length is its length, js15 (6 mm: 5.76 .. 6.24); a cap '
+      'screw\'s thread length is not treated that way',
+      [(d['verdict'], d['min_mm'], d['max_mm']) for d in _tl] == [('passes', 5.76, 6.24)]
+      and all(d['verdict'] == 'unknown' for d in P.tol_dimension_limits(None, variant='iso4762-M3x6')['results']
+              if d['key'] == 'thread_length'), str(_tl))
 print('== gdt-13: plain washers, product grade A ==')
 import json as _json  # noqa: E402
 from mech.mech_catalog_seed import SEED_PART_FAMILIES as _FAM  # noqa: E402
@@ -218,11 +224,13 @@ _nb = iso4759.nut_bearing_face('iso4032', 'M2', 3.7)
 check('an M2 nut: bearing face d_w min 3.1 mm from the nut standard, one-sided; the held 3.7 mm drawing value is '
       'reported as 0.6 mm above it', _nb['ok'] and _nb['min_mm'] == 3.1 and _nb['max_mm'] is None
       and _nb['held_over_min_mm'] == 0.6, str(_nb))
-check('the two nut standards are entered as printed (M24: 33.3 regular, 33.2 thin); a non-preferred thread and an '
-      'unread family stay unknown',
+check('the two nut standards are entered as printed (M24: 33.3 regular, 33.2 thin); non-preferred threads from Table 2 (M3.5: 5 regular, '
+      '5.1 thin); a thread outside both tables and an unread family stay unknown',
       iso4759.nut_bearing_face('iso4032', 'M24')['min_mm'] == 33.3
       and iso4759.nut_bearing_face('iso4035', 'M24')['min_mm'] == 33.2
-      and iso4759.nut_bearing_face('iso4032', 'M14')['verdict'] == 'unknown'
+      and iso4759.nut_bearing_face('iso4032', 'M14')['min_mm'] == 19.6
+      and (iso4759.nut_bearing_face('iso4032', 'M3.5')['min_mm'], iso4759.nut_bearing_face('iso4035', 'M3.5')['min_mm'])
+      == (5, 5.1) and iso4759.nut_bearing_face('iso4032', 'M7')['verdict'] == 'unknown'
       and iso4759.nut_bearing_face('din934', 'M6')['verdict'] == 'unknown')
 _nd = [d for d in P.tol_dimension_limits(None, variant='iso4032-M6')['results'] if d['key'] == 'dw']
 check('the dimension report carries it: M6 nut d_w min 8.9 on both faces', len(_nd) == 2

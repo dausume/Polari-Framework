@@ -89,12 +89,20 @@ def dimensions(manager, f, fams):
         if key in OWNED.get(kind, ()):
             out.append(dict(base, verdict='owned', source='size rules',
                             why='the %s\'s %s is set by gdt-feature-limits (its own standard or row)' % (kind, key)))
-        elif _g(family, 'name') in iso4759.GRADED and key in GRADE_KEYS:
+        elif _g(family, 'name') in iso4759.GRADED and (
+                key in GRADE_KEYS or key in iso4759.GRADED[_g(family, 'name')].get('same_as', {})):
             # a screw whose product standard assigns a product grade: its own standard's tolerance, not a general one
-            lim = iso4759.limits(_g(family, 'name'), key, float(v), _g(variant, 'size_key') or _g(f, 'key'))
+            same = iso4759.GRADED[_g(family, 'name')].get('same_as', {}).get(key)
+            if same and dims.get(same) != v:
+                out.append(dict(base, verdict='unknown', source='', why='%s is expected to equal %s on this part and '
+                                'does not (%s against %s)' % (key, same, v, dims.get(same))))
+                continue
+            lim = iso4759.limits(_g(family, 'name'), same or key, float(v), _g(variant, 'size_key') or _g(f, 'key'))
             if lim['ok']:
+                why = lim['basis'] + ('; the thread runs the whole length of this part, so %s is the same '
+                                      'dimension as %s' % (key, same) if same else '')
                 out.append(dict(base, verdict='passes', source='product grade', tolerance_class=lim['tolerance_class'],
-                                min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=lim['basis']))
+                                min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=why))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif _g(family, 'name') in iso4759.NUT_DW_MIN and key == 'dw':

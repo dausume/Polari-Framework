@@ -27,6 +27,7 @@ GRADED = {
                     basis='IS 2269:2006 (= ISO 4762:2004) clause 1 (scope: product grade A) and Table 2 '
                           '(tolerances: product grade A, ISO 4759-1)'),
     'iso4026': dict(grade='A', source='tolsrc:is-6094-1-2006', keys=('L',),
+                    same_as={'thread_length': 'L'},  # threaded end to end: one dimension under two names
                     basis='IS 6094 (Part 1):2006 (= ISO 4026:2003) clause 1 (scope: product grade A)'),
 }
 _M = re.compile(r'^M(\d+(?:\.\d+)?)')
@@ -116,17 +117,21 @@ _NUT_SIZES = ('M1.6', 'M2', 'M2.5', 'M3', 'M4', 'M5', 'M6', 'M8', 'M10', 'M12', 
 _DW_4032 = (2.4, 3.1, 4.1, 4.6, 5.9, 6.9, 8.9, 11.6, 14.6, 16.6, 22.5, 27.7, 33.3, 42.8, 51.1, 60, 69.5, 78.7, 88.2)
 #: as printed: ISO 4035 gives 33.2 at M24 where ISO 4032 gives 33.3
 _DW_4035 = (2.4, 3.1, 4.1, 4.6, 5.9, 6.9, 8.9, 11.6, 14.6, 16.6, 22.5, 27.7, 33.2, 42.8, 51.1, 60, 69.5, 78.7, 88.2)
+#: Table 2, non-preferred threads. As printed: M3.5 is 5 in ISO 4032 and 5.1 in ISO 4035
+_NUT_SIZES_2 = ('M3.5', 'M14', 'M18', 'M22', 'M27', 'M33', 'M39', 'M45', 'M52', 'M60')
+_DW2_4032 = (5, 19.6, 24.9, 31.4, 38, 46.6, 55.9, 64.7, 74.2, 83.4)
+_DW2_4035 = (5.1, 19.6, 24.9, 31.4, 38, 46.6, 55.9, 64.7, 74.2, 83.4)
 NUT_DW_MIN = {
-    'iso4032': dict(source='tolsrc:is-1364-3-2002', cite='IS 1364 (Part 3):2002 (= ISO 4032:1999) Table 1',
-                    table=dict(zip(_NUT_SIZES, _DW_4032))),
-    'iso4035': dict(source='tolsrc:is-1364-4-2003', cite='IS 1364 (Part 4):2003 (= ISO 4035:1999) Table 1',
-                    table=dict(zip(_NUT_SIZES, _DW_4035))),
+    'iso4032': dict(source='tolsrc:is-1364-3-2002', cite='IS 1364 (Part 3):2002 (= ISO 4032:1999) Tables 1 and 2',
+                    table=dict(list(zip(_NUT_SIZES, _DW_4032)) + list(zip(_NUT_SIZES_2, _DW2_4032)))),
+    'iso4035': dict(source='tolsrc:is-1364-4-2003', cite='IS 1364 (Part 4):2003 (= ISO 4035:1999) Tables 1 and 2',
+                    table=dict(list(zip(_NUT_SIZES, _DW_4035)) + list(zip(_NUT_SIZES_2, _DW2_4035)))),
 }
 
 
 def nut_bearing_face(family, size, held=None):
     """the standard's minimum bearing-face diameter d_w of a hexagon nut: a one-sided limit (no maximum is given).
-    Only preferred threads (Table 1) are entered; a non-preferred size stays unknown. `held` is the value the mech row
+    Preferred (Table 1) and non-preferred (Table 2) threads are entered. `held` is the value the mech row
     carries (a drawing size from the FreeCAD fasteners table): where it is above the minimum, a bearing-pressure check
     that uses it is optimistic, and the answer says by how much."""
     g = NUT_DW_MIN.get(family)
@@ -134,8 +139,7 @@ def nut_bearing_face(family, size, held=None):
         return dict(ok=False, verdict='unknown', why='no bearing-face table read for nut family %r' % family)
     lo = g['table'].get(size)
     if lo is None:
-        return dict(ok=False, verdict='unknown', why='%s is not a preferred thread of %s; its Table 2 is not entered'
-                    % (size, g['cite']))
+        return dict(ok=False, verdict='unknown', why='%s is not a thread of %s' % (size, g['cite']))
     over = None if held is None else round(float(held) - lo, 6)
     note = '' if not over or over <= 0 else ('; the held drawing value %g mm is %g mm above this minimum, so use the '
                                              'minimum for bearing pressure' % (held, over))
