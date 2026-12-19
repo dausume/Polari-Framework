@@ -31,6 +31,7 @@ import random
 from polariNoCode.analysis_calls import read_only
 
 from tolerancing.custom import gdt_rules as R
+from tolerancing.custom.estimate_basis import based_on
 from tolerancing.custom import iso965
 from tolerancing.custom.tol_checks import _g
 from tolerancing.custom.tol_feature_checks import _M_KEY, _families, _features, resolve
@@ -296,6 +297,18 @@ def tol_position_estimate(manager=None, hole='', joint='fixed', hole_share='', p
     return dict(ok=True, evidence='estimate', verdict='unknown', hole=hole, key=key, joint=joint,
                 hole_share=share if joint == 'fixed' else None, screws=n, samples=k, seed=sd,
                 position_estimate=dict(plus_minus_mm=pm, source=where, basis=pbasis),
+                based_on=based_on(
+                    ('no document: ' + where) if (pbasis or 'knob') == 'knob' else where,
+                    'hole-centre accuracy +/- %g mm per axis (%s), with the hole sizes and tolerance fields of '
+                    'IS 1821 clearance series and the screw limits of the thread rules' % (pm, where),
+                    POSITION_CAPABILITY if where.startswith('TolProcessCapability') else '',
+                    ('hole centres stray uniformly and independently per axis within the +/- value',
+                     '%d screws in the pattern, %d simulated assemblies, seed %d' % (n, k, sd),
+                     'the pass bar is %g of assemblies going together' % FIT_TARGET),
+                    ('the hole-centre accuracy is a guess: not measured and not cited' if (pbasis or 'knob') == 'knob'
+                     else 'the hole-centre accuracy is not measured on this machine',
+                     'the series tolerance fields are informative in the standard'),
+                    'a measured TolProcessCapability row from a printed hole-pattern coupon'),
                 cases=cases, suggestion=suggestion,
                 why=('with hole centres within +/- %g mm (%s), the tightest standard clearance hole that fits in at '
                      'least %g of simulated %d-screw assemblies is: %s' % (pm, pbasis or 'knob', FIT_TARGET, n,

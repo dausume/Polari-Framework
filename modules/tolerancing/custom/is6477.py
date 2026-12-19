@@ -20,10 +20,24 @@ openings and depths are not covered by this standard at all.
 """
 import math
 
+from tolerancing.custom.estimate_basis import based_on
+
 CITE = 'IS 6477:1983'
 SOURCE = 'tolsrc:is-6477-1983'
 MIN_WALL_MM = 1.5
 WALL_WIDTH_RATIO = 1.0 / 24.0   # heat-treatable alloys, clause 3.1.6 (the stricter of 1/24 and 1/32)
+
+TITLE = 'IS 6477:1983, Dimensions for wrought aluminium and aluminium alloys, extruded hollow sections'
+WHY_ESTIMATE = ('the part names no standard, and its makers quote European ones that are not held',
+                'IS 6477 is an Indian national standard, not identical with an ISO standard',
+                'its clause 3.1.1 says the tolerances are for the average shape and wider ones may be needed')
+REPLACE_WITH = "the maker's stated tolerance for this profile, or a measurement of bought stock"
+_ALLOY = 'a heat-treatable alloy (the alloy is not held), so clause 3.1.6 needs a wall of 1/24 of the overall width'
+
+
+def _basis(where, extra=()):
+    return based_on(TITLE, where, SOURCE, (_ALLOY,) + tuple(extra), WHY_ESTIMATE, REPLACE_WITH)
+
 
 #: Table 1: (over, up to and including, +/- at the corners, +/- at the centres of the section)
 OVERALL = ((10, 20, 0.30, 0.46), (20, 30, 0.38, 0.55), (30, 40, 0.45, 0.65), (40, 50, 0.52, 0.80),
@@ -69,6 +83,10 @@ def overall(nominal, wall, width, height):
     t = row[3]
     return dict(ok=True, verdict='estimate', plus_minus_mm=t, at_corners_mm=row[2], min_mm=round(nominal - t, 6),
                 max_mm=round(nominal + t, 6), source=SOURCE,
+                based_on=_basis('Table 1 (tolerances on overall dimensions), over %g up to and including %g mm, the '
+                                'value measured at the centres of the section' % (row[0], row[1]),
+                                ('the centre value is used, the wider of the two (it includes concavity and '
+                                 'convexity, clause 3.1.7)',)),
                 basis='ESTIMATE: %s Table 1, over %g to %g mm: +/- %g at the centres of the section (+/- %g at the '
                       'corners). An Indian national standard for the average hollow shape; the part names no standard'
                       % (CITE, row[0], row[1], t, row[2]))
@@ -88,6 +106,11 @@ def wall_thickness(nominal, width, height):
                         % (nominal, ccd, CITE))
     return dict(ok=True, verdict='estimate', plus_minus_mm=t, min_mm=round(nominal - t, 6),
                 max_mm=round(nominal + t, 6), source=SOURCE,
+                based_on=_basis('Table 2 (tolerances on mean wall thickness), wall over %g up to and including %g mm, '
+                                'overall dimension or circumscribing circle over %g up to and including %g mm'
+                                % (row[0], row[1], WALL_COLS[col][0], WALL_COLS[col][1]),
+                                ('the circumscribing circle is the diagonal of the W x H rectangle (%.1f mm)' % ccd,
+                                 'the drawn wall is taken as the mean wall thickness')),
                 basis='ESTIMATE: %s Table 2, mean wall over %g to %g mm, circumscribing circle %.1f mm (over %g to '
                       '%g): +/- %g. An Indian national standard for the average hollow shape; the part names no '
                       'standard' % (CITE, row[0], row[1], ccd, WALL_COLS[col][0], WALL_COLS[col][1], t))

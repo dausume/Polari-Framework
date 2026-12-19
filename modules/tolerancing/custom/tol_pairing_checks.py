@@ -117,7 +117,7 @@ def dimensions(manager, f, fams):
             if lim['ok']:
                 out.append(dict(base, verdict='estimate', source='estimate', min_mm=lim['min_mm'],
                                 tolerance_class='+/- %g' % lim['plus_minus_mm'], max_mm=lim['max_mm'],
-                                why=lim['basis']))
+                                why=lim['basis'], based_on=lim['based_on']))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif _g(family, 'name') in iso4759.NUT_DW_MIN and key == 'dw':
@@ -179,7 +179,14 @@ def tol_dimension_limits(manager=None, feature='', variant='', family='', limit=
     for r in out:
         counts[r['verdict']] = counts.get(r['verdict'], 0) + 1
     n = int(R.num(limit) or LIMIT)
+    est = {}
+    for r in out:
+        if r['verdict'] == 'estimate':
+            b = r.get('based_on') or {}
+            e = est.setdefault((b.get('document'), b.get('where')), dict(based_on=b, dimensions=0))
+            e['dimensions'] += 1
     return dict(ok=True, rows_from=where, features=len(pick), dimensions=len(out), counts=counts,
+                estimates_based_on=list(est.values()),
                 shown=min(n, len(out)), results=out[:n],
                 basis='declared general tolerances only: IS 2102-1:1993 (= ISO 2768-1) linear classes, or the '
                       'measured / cited capability of the process that makes the part')
