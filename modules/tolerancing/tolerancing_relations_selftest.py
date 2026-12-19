@@ -82,7 +82,7 @@ check('rows come from the manager when it has them; an upgraded interchange is r
 print('== nothing crosses a pair ==')
 check('a counterpart does not grade a family: ISO 10642 has DIN 7991 listed and is still ungraded; DIN names are '
       'not graded families',
-      'iso10642' not in iso4759.GRADED and iso4759.limits('din912', 'dk', 5.5, 'M3')['verdict'] == 'unknown')
+      iso4759.graded('iso10642') is None and iso4759.limits('din912', 'dk', 5.5, 'M3')['verdict'] == 'unknown')
 check('the analysis is seeded', any(a['name'] == 'gdt-standard-counterparts' and a['callable_ref'].endswith(
     'tol_standard_relations:tol_standard_counterparts') for a in SEED_GDT_ANALYSES))
 

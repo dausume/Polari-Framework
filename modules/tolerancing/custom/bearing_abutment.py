@@ -13,17 +13,13 @@ A value the makers disagree on is kept as each maker's number; a check takes the
 
   abutment(designation)   dict or None
 """
-ABUTMENT = {
-    '6001': dict(da_min_mm=14.0, da_max_mm={'NSK 6001DDU (contact seals)': 15.5, 'NTN 6001JRXLLBCM (sealed)': 16.0},
-                 Da_max_mm=26.0, ra_max_mm=0.3,
-                 sources=['tolsrc:schaeffler-6001-c-2hrs', 'tolsrc:ntn-6001jrxllbcm-5k', 'tolsrc:nsk-6001ddu']),
-    '608': dict(da_min_mm=10.0, da_max_mm={}, Da_max_mm=20.0, ra_max_mm=0.3,
-                sources=['tolsrc:schaeffler-608', 'tolsrc:ntn-608']),
-}
+from tolerancing.custom import tol_tables as T
+
+TABLE = 'toltab:bearing-abutment'
 
 
 def abutment(designation):
-    a = ABUTMENT.get(str(designation or '').upper().replace('BALL BEARING ', '').strip())
+    a = T.value(TABLE, str(designation or '').upper().replace('BALL BEARING ', '').strip())
     if a is None:
         return None
     out = dict(a, designation=designation)

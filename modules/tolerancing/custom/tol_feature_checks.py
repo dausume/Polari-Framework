@@ -30,6 +30,7 @@ import re
 from polariNoCode.analysis_calls import read_only
 
 from tolerancing.custom import gdt_rules as R
+from tolerancing.custom.tol_tables import bound as _bound
 from tolerancing.custom import iso15, iso273, iso492, iso965
 from tolerancing.custom import tol_feature_rules as FR
 from tolerancing.custom.tol_checks import _g, _rows
@@ -189,6 +190,7 @@ def resolve(manager, f, fams=None):
 
 
 @read_only
+@_bound
 def tol_feature_limits(manager=None, feature='', variant='', limit=None):
     rows, where = _features(manager)
     if not rows:
@@ -211,6 +213,7 @@ def tol_feature_limits(manager=None, feature='', variant='', limit=None):
 
 
 @read_only
+@_bound
 def tol_feature_fit(manager=None, feature_a='', feature_b=''):
     rows, where = _features(manager)
     by = {_g(f, 'name'): f for f in rows}

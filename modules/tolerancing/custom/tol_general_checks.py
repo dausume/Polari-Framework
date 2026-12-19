@@ -16,10 +16,12 @@ import re
 from polariNoCode.analysis_calls import read_only
 
 from tolerancing.custom import gdt_rules as R
+from tolerancing.custom.tol_tables import bound as _bound
 from tolerancing.custom import iso15, iso2768, iso2903, is5369
 
 
 @read_only
+@_bound
 def tol_general_tolerance(manager=None, designation='m', nominal_mm=None, kind='linear', length_mm=None):
     p = iso2768.parse(designation)
     if p is None:
@@ -39,12 +41,14 @@ def tol_general_tolerance(manager=None, designation='m', nominal_mm=None, kind='
 
 
 @read_only
+@_bound
 def tol_trapezoid_limits(manager=None, designation='', kind='', starts=None, engagement_mm=None):
     internal = {'internal': True, 'external': False}.get(kind)
     return iso2903.limits(designation, internal, int(R.num(starts) or 1) if starts else None, R.num(engagement_mm))
 
 
 @read_only
+@_bound
 def tol_washer_limits(manager=None, d1=None, d2=None, h=None):
     if R.num(d1) is None:
         return dict(ok=False, verdict='unknown', why='give the hole d1 (mm)')
@@ -52,6 +56,7 @@ def tol_washer_limits(manager=None, d1=None, d2=None, h=None):
 
 
 @read_only
+@_bound
 def tol_bearing_series(manager=None, d=None, D=None):
     s = iso15.diameter_series(d, D)
     return dict(ok=True, d=R.num(d), D=R.num(D), diameter_series=s, iso15_pair=bool(s), basis=iso15.CITE,
@@ -72,6 +77,7 @@ def _reason(why):
 
 
 @read_only
+@_bound
 def tol_constraint_coverage(manager=None):
     from tolerancing.custom.tol_feature_checks import tol_feature_limits
     r = tol_feature_limits(manager, limit=100000)

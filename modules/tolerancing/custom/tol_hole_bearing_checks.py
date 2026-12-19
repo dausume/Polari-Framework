@@ -12,6 +12,7 @@ Read-only analyses for clearance holes (IS 1821 = ISO 273) and radial bearing ri
                                                       Normal; mech's bearing rings whose dims carry an ISO 286 class;
                                                       mech's clearance holes below the fine series
 """
+from tolerancing.custom.tol_tables import bound as _bound
 from polariNoCode.analysis_calls import read_only
 
 from tolerancing.custom import gdt_rules as R
@@ -21,6 +22,7 @@ from tolerancing.custom import iso492_data as B
 
 
 @read_only
+@_bound
 def tol_clearance_hole(manager=None, thread='', series='', hole_mm=None):
     h = R.num(hole_mm)
     if not thread:
@@ -37,6 +39,7 @@ def tol_clearance_hole(manager=None, thread='', series='', hole_mm=None):
 
 
 @read_only
+@_bound
 def tol_bearing_limits(manager=None, d=None, D=None, tolerance_class='Normal', diameter_series='', capped=False):
     out = dict(ok=True, units='mm (deviations um)')
     if R.num(d) is not None:
@@ -50,6 +53,7 @@ def tol_bearing_limits(manager=None, d=None, D=None, tolerance_class='Normal', d
 
 
 @read_only
+@_bound
 def tol_bearing_fit(manager=None, d=None, shaft_class='', D=None, housing_class='', tolerance_class='Normal'):
     return iso492.bearing_fit(R.num(d), shaft_class, R.num(D), housing_class, tolerance_class)
 
@@ -90,6 +94,7 @@ def class6_inside_normal():
 
 
 @read_only
+@_bound
 def tol_hole_bearing_crosscheck(manager=None):
     from tolerancing.custom.tol_feature_checks import tol_feature_limits
     feats = tol_feature_limits(manager, limit=100000)

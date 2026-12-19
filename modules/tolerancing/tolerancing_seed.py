@@ -168,6 +168,10 @@ TABLES = {'TolSource': SEED_SOURCES, 'TolDatum': SEED_DATUMS + SEED_GDT9_DATUMS,
 from tolerancing.tolerancing_gdt10_seed import plate_position_rows  # noqa: E402
 SEED_GDT10_DATUMS, SEED_GDT10_FRAMES = plate_position_rows()
 TABLES['TolStandardRelation'] = SEED_STANDARD_RELATIONS
+from tolerancing.tolerancing_tables_seed import SEED_STANDARD_TABLES, SEED_STANDARD_TABLE_ENTRIES  # noqa: E402
+from tolerancing.tolerancing_tables_data_seed import SEED_DATA_TABLES, SEED_DATA_TABLE_ENTRIES  # noqa: E402
+TABLES['TolStandardTable'] = SEED_STANDARD_TABLES + SEED_DATA_TABLES     # gdt-19: the standards' tables as rows
+TABLES['TolStandardTableEntry'] = SEED_STANDARD_TABLE_ENTRIES + SEED_DATA_TABLE_ENTRIES
 TABLES['TolDatum'] = TABLES['TolDatum'] + SEED_GDT10_DATUMS
 TABLES['TolFeatureControl'] = TABLES['TolFeatureControl'] + SEED_GDT10_FRAMES
 

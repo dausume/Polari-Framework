@@ -22,6 +22,7 @@ files are regenerated from the pair). Two read-only checks over mech's features:
 from polariNoCode.analysis_calls import read_only
 
 from tolerancing.custom import gdt_rules as R
+from tolerancing.custom.tol_tables import bound as _bound
 from tolerancing.custom import iso2768
 from tolerancing.custom import tol_feature_rules as FR
 from tolerancing.custom.tol_checks import _g, _rows, capability_tolerance, tol_frame_check
@@ -113,8 +114,8 @@ def dimensions(manager, f, fams, siblings=None):
         if key in OWNED.get(kind, ()):
             out.append(dict(base, verdict='owned', source='size rules',
                             why='the %s\'s %s is set by gdt-feature-limits (its own standard or row)' % (kind, key)))
-        elif _g(family, 'name') in iso4759.PRINTED and (
-                key == 'thread_length' or key in iso4759.PRINTED[_g(family, 'name')]['keys']):
+        elif iso4759.printed(_g(family, 'name')) and (
+                key == 'thread_length' or key in iso4759.printed(_g(family, 'name'))['keys']):
             # a screw whose product standard prints the limit itself, per thread size
             vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
             vd = vd if isinstance(vd, dict) else {}
@@ -131,7 +132,7 @@ def dimensions(manager, f, fams, siblings=None):
                                 tolerance_class=lim['tolerance_class'], min_mm=lim['min_mm'], max_mm=lim['max_mm'],
                                 why=lim['basis'] + ('' if lim['inside'] else '; the drawn %g mm lies outside these '
                                                     'limits: the row disagrees with the standard' % v)))
-        elif _g(family, 'name') in iso4759.CAP_THREAD and key == 'thread_length':
+        elif key == 'thread_length' and iso4759.subject_table(_g(family, 'name'), ':thread-length'):
             # a cap screw's threaded length: its product standard's own l_s / l_g (or 3 P) rule
             lim = iso4759.cap_thread_length(_g(family, 'name'), _g(variant, 'size_key') or _g(f, 'key'),
                                             dims.get('L'), float(v)) if dims.get('L') else dict(
@@ -154,10 +155,10 @@ def dimensions(manager, f, fams, siblings=None):
                                 tolerance_class=lim['tolerance_class'], max_mm=lim['max_mm'], why=lim['basis']))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
-        elif _g(family, 'name') in iso4759.GRADED and (
-                key in GRADE_KEYS or key in iso4759.GRADED[_g(family, 'name')].get('same_as', {})):
+        elif iso4759.graded(_g(family, 'name')) and (
+                key in GRADE_KEYS or key in iso4759.graded(_g(family, 'name')).get('same_as', {})):
             # a screw whose product standard assigns a product grade: its own standard's tolerance, not a general one
-            same = iso4759.GRADED[_g(family, 'name')].get('same_as', {}).get(key)
+            same = iso4759.graded(_g(family, 'name')).get('same_as', {}).get(key)
             if same and dims.get(same) != v:
                 out.append(dict(base, verdict='unknown', source='', why='%s is expected to equal %s on this part and '
                                 'does not (%s against %s)' % (key, same, v, dims.get(same))))
@@ -170,7 +171,7 @@ def dimensions(manager, f, fams, siblings=None):
                                 min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=why))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
-        elif key in is2015.FAMILIES.get(_g(family, 'name'), ()):
+        elif key in is2015.family_keys(_g(family, 'name')):
             # a machine-tool T-nut: an estimate from an open national standard for the same kind of part
             lim = is2015.limit(_g(family, 'name'), key, float(v), dims.get('slot_a'))
             if lim['ok']:
@@ -193,7 +194,7 @@ def dimensions(manager, f, fams, siblings=None):
                                 why=lim['basis'], based_on=lim['based_on']))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
-        elif _g(family, 'name') in iso4759.NUT_DW_MIN and key == 'dw':
+        elif key == 'dw' and iso4759.subject_table(_g(family, 'name'), ':dw-min'):
             lim = iso4759.nut_bearing_face(_g(family, 'name'), _g(variant, 'size_key'), float(v))
             if lim['ok']:
                 under = lim['held_over_min_mm'] is not None and lim['held_over_min_mm'] < 0
@@ -204,7 +205,7 @@ def dimensions(manager, f, fams, siblings=None):
                                                     'with the standard' % v if under else '')))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
-        elif _g(family, 'name') in iso4759.GRADED_WASHERS and key in ('d2', 'h'):
+        elif key in ('d2', 'h') and iso4759.graded(_g(family, 'name'), 'washer'):
             vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
             lim = iso4759.washer_limits(_g(family, 'name'), key, float(v),
                                         vd.get('h') if isinstance(vd, dict) else None)
@@ -245,6 +246,7 @@ def _pick(manager, feature, variant, family):
 
 
 @read_only
+@_bound
 def tol_dimension_limits(manager=None, feature='', variant='', family='', limit=None):
     pick, fams, where = _pick(manager, feature, variant, family)
     if not pick:
@@ -302,6 +304,7 @@ def _pair_one(manager, vname, feats, fams):
 
 
 @read_only
+@_bound
 def tol_definition_pairing(manager=None, variant='', family=''):
     pick, fams, where = _pick(manager, '', variant, family)
     if not pick:

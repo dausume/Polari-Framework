@@ -9,6 +9,7 @@ Read-only analyses for ISO metric screw threads (arc gdt, gdt-2), metric only:
                                                                   limits against the tables (agreement counts)
 A TolFit whose refs name TolThreadTolerance rows is checked here too (tol_fit_check hands it over).
 """
+from tolerancing.custom.tol_tables import bound as _bound
 from polariNoCode.analysis_calls import read_only
 
 from tolerancing.custom import iso965, iso965_data as T
@@ -26,6 +27,7 @@ def row_limits(row):
 
 
 @read_only
+@_bound
 def tol_thread_limits(manager=None, designation='', kind='', engagement_mm=None, thread=''):
     if thread:
         row = _row(manager, 'TolThreadTolerance', thread)
@@ -61,6 +63,7 @@ def fit_rows(manager, fit_row):
 
 
 @read_only
+@_bound
 def tol_thread_fit(manager=None, designation='', internal='', external='', engagement_mm=None):
     if internal or external:
         return dict(iso965.fit(internal, external, R.num(engagement_mm)), units='mm')
@@ -68,6 +71,7 @@ def tol_thread_fit(manager=None, designation='', internal='', external='', engag
 
 
 @read_only
+@_bound
 def tol_thread_crosscheck(manager=None):
     """clause 13 formulae vs Tables 1, 3-6; and the printed ISO 965-2 coarse limits vs what the tables compute."""
     fv = iso965.formula_values()

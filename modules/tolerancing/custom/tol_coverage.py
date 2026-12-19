@@ -20,6 +20,7 @@ import json
 
 from polariNoCode.analysis_calls import read_only
 from tolerancing.custom.tol_checks import _g
+from tolerancing.custom.tol_tables import bound as _bound
 from tolerancing.custom.tol_feature_checks import _families
 from tolerancing.custom.tol_pairing_checks import tol_dimension_limits
 from tolerancing.objects.tol._shared import loads
@@ -140,6 +141,7 @@ def _score(manager, parts, fams, cache):
 
 
 @read_only
+@_bound
 def tol_parts_coverage(manager=None, parts='', **_):
     """How much of one parts list ({variant: count}) has limits from an open source; names what is missing and, for a
     screw that is not fully covered, the fully covered screws of the same thread and length."""
@@ -154,6 +156,7 @@ def tol_parts_coverage(manager=None, parts='', **_):
 
 
 @read_only
+@_bound
 def tol_rank_approaches(manager=None, approaches='', **_):
     """Several assembly approaches, each a parts list ({name: {variant: count}}), in order of coverage. Every approach
     stays in the answer. Equal coverage shares a rank, in the order given. An approach with nothing scored is placed last, unranked."""
@@ -191,6 +194,7 @@ def _lean(s):
 
 
 @read_only
+@_bound
 def tol_assembly_coverage(manager=None, assembly='', **_):
     """A stored assembly at three levels: the whole assembly, each sub-assembly unit of its assembly plan, and each
     part. Parts come from its MechPartInstance rows; units from the RoutingDefinition rows the assembly-steps plan

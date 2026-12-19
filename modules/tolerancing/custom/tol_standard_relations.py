@@ -7,6 +7,7 @@ A counterpart is NOT an identity. DIN 912 is 'a modified version of ISO 4762' in
 pairs the list says nothing about dimensions. So every answer here carries interchange 'unknown' unless a row was
 upgraded by reading both texts, and no tolerancing check may carry a value from one side of a pair to the other.
 """
+from tolerancing.custom.tol_tables import bound as _bound
 import json
 import re
 
@@ -64,6 +65,7 @@ def counterparts(manager, standard):
     return out
 
 
+@_bound
 def tol_standard_counterparts(manager, standard='', family='', **_):
     """Analysis: the counterparts of one standard (either side), of one mech part family's standard, or - with neither -
     of every mech part family. Blank inputs arrive as ''."""

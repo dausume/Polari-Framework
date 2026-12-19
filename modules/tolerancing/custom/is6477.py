@@ -18,14 +18,22 @@ Entered: Table 1 (overall dimensions) whole; Table 2 (mean wall thickness) for w
 dimensions over 10 to 100 mm. Not entered: length, straightness, flatness, twist, angle (Tables 3 to 7). Slot
 openings and depths are not covered by this standard at all.
 """
+from tolerancing.custom import tol_tables as _T
+
+
+def __getattr__(name):
+    """every table of this standard is a TolStandardTable row with its entries (toltab:is6477:<NAME>), read through
+    tol_tables: this module holds no number"""
+    if name.isupper():
+        return _T.constant('is6477', name)
+    raise AttributeError(name)
+
 import math
 
 from tolerancing.custom.estimate_basis import based_on
 
 CITE = 'IS 6477:1983'
 SOURCE = 'tolsrc:is-6477-1983'
-MIN_WALL_MM = 1.5
-WALL_WIDTH_RATIO = 1.0 / 24.0   # heat-treatable alloys, clause 3.1.6 (the stricter of 1/24 and 1/32)
 
 TITLE = 'IS 6477:1983, Dimensions for wrought aluminium and aluminium alloys, extruded hollow sections'
 WHY_ESTIMATE = ('the part names no standard, and its makers quote European ones that are not held',
@@ -39,29 +47,13 @@ def _basis(where, extra=()):
     return based_on(TITLE, where, SOURCE, (_ALLOY,) + tuple(extra), WHY_ESTIMATE, REPLACE_WITH)
 
 
-#: Table 1: (over, up to and including, +/- at the corners, +/- at the centres of the section)
-OVERALL = ((10, 20, 0.30, 0.46), (20, 30, 0.38, 0.55), (30, 40, 0.45, 0.65), (40, 50, 0.52, 0.80),
-           (50, 60, 0.60, 1.00), (60, 80, 0.70, 1.20), (80, 100, 0.80, 1.40), (100, 120, 0.90, 1.65),
-           (120, 140, 1.00, 1.90), (140, 160, 1.14, 2.20), (160, 180, 1.27, 2.45), (180, 200, 1.40, 2.70),
-           (200, 225, 1.52, 3.00), (225, 250, 1.65, 3.30))
-#: Table 2 columns: overall dimension or circumscribing circle diameter (over, up to and including)
-WALL_COLS = ((10, 20), (20, 30), (30, 40), (40, 50), (50, 60), (60, 80), (80, 100))
-#: Table 2 rows: (wall over, up to and including, +/- per column; None where the table is blank)
-WALL = ((1, 1.5, (0.28, 0.28, 0.28, 0.30, None, None, None)),
-        (1.5, 2, (0.30, 0.33, 0.33, 0.36, None, None, None)),
-        (2, 2.5, (0.33, 0.33, 0.36, 0.38, 0.43, 0.46, None)),
-        (2.5, 3, (0.41, 0.43, 0.46, 0.48, 0.51, 0.53, 0.56)),
-        (3, 4, (0.53, 0.56, 0.58, 0.61, 0.64, 0.66, 0.69)),
-        (4, 5, (None, 0.71, 0.74, 0.76, 0.79, 0.81, 0.84)),
-        (5, 6, (None, None, 0.97, 0.99, 1.02, 1.04, 1.07)))
-
-
 def _unknown(why):
     return dict(ok=False, verdict='unknown', why=why)
 
 
 def applies(wall, width, height):
     """clause 3.1.6 -> (True, '') or (False, why)"""
+    MIN_WALL_MM, WALL_WIDTH_RATIO = _T.constant('is6477', 'MIN_WALL_MM'), _T.constant('is6477', 'WALL_WIDTH_RATIO')
     if not (wall and width and height):
         return False, 'the section wall or its overall width / height is not read'
     need = max(MIN_WALL_MM, WALL_WIDTH_RATIO * max(width, height))
@@ -74,6 +66,7 @@ def applies(wall, width, height):
 def overall(nominal, wall, width, height):
     """+/- on an overall dimension (Table 1). The centre value is used: it is the wider one and includes concavity
     and convexity (clause 3.1.7); the corner value is reported beside it."""
+    OVERALL = _T.constant('is6477', 'OVERALL')
     ok, why = applies(wall, width, height)
     if not ok:
         return _unknown(why)
@@ -94,6 +87,7 @@ def overall(nominal, wall, width, height):
 
 def wall_thickness(nominal, width, height):
     """+/- on the mean wall thickness (Table 2), by the circumscribing circle of the section."""
+    WALL, WALL_COLS = _T.constant('is6477', 'WALL'), _T.constant('is6477', 'WALL_COLS')
     ok, why = applies(nominal, width, height)
     if not ok:
         return _unknown(why)
@@ -116,5 +110,3 @@ def wall_thickness(nominal, width, height):
                       'standard' % (CITE, row[0], row[1], ccd, WALL_COLS[col][0], WALL_COLS[col][1], t))
 
 
-#: mech part family -> (dims key of the section wall on the variant). Only families listed here are estimated.
-FAMILIES = {'extrusion': 't'}
