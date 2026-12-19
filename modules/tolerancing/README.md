@@ -226,6 +226,18 @@ DIN 970), iso4035 (DIN 439, DIN 439-2), iso7089 (DIN 125), iso7093 (DIN 9021). N
   standard. This found eight cap-screw rows (M2.5x20 to M8x35) drawn with thread length b where the standard has them
   threaded to the head; mech's catalogue import now follows the standard and nothing is outside.
 
+## gdt-17: machine-tool T-nuts, an estimate; end faces
+
+mech's `din508` family names DIN 508, which is not held. `custom/is2015.py` gives an ESTIMATE of the nut's width a,
+width across and head height from IS 2015:1977 (T-nuts for the T-slots of IS 2013) Table 1, read from the page. It is
+a national standard for the same kind of part, not a copy of DIN 508, so the verdict is `estimate` with a `based_on`
+statement. A tolerance is given only where the drawn size equals the size Table 1 prints for that slot: the 5 mm nut's
+head height (drawn 3, printed 2.5) and the 16 mm slot (no such row) stay unknown. Slots 5 to 22 mm are entered.
+Example: an 8 mm slot nut is 7.5 .. 7.7 mm wide.
+
+An end face of a rod or lead screw repeats the diameter of its shaft or thread; the dimension report marks it `owned`
+with `same_as` naming that feature, and does not ask for it twice.
+
 ## gdt-15: aluminium extrusions, an estimate
 
 mech's T-slot extrusion family names no standard. `custom/is6477.py` gives an ESTIMATE of its outside width / height

@@ -26,6 +26,7 @@ from tolerancing.custom import iso2768
 from tolerancing.custom import tol_feature_rules as FR
 from tolerancing.custom.tol_checks import _g, _rows, capability_tolerance, tol_frame_check
 from tolerancing.custom import iso4759
+from tolerancing.custom import is2015
 from tolerancing.custom import is6477
 from tolerancing.custom import iso492
 from tolerancing.custom.tol_feature_checks import _families, _features, resolve
@@ -74,8 +75,21 @@ def _general(manager, row, nominal):
     return r['plus_minus_mm'], 'ISO 2768-%s: %s' % (p[0], r['basis'])
 
 
-def dimensions(manager, f, fams):
-    """every numeric dims_json entry of one feature -> rows {feature, key, nominal_mm, verdict, ...}"""
+def _same_diameter(f, key, v, siblings):
+    """the shaft or thread of the same part whose diameter an end face's d repeats, or None"""
+    if _g(f, 'kind') != 'face' or key != 'd':
+        return None
+    for s in siblings or ():
+        if _g(s, 'kind') in ('shaft', 'thread') and _g(s, 'variant_ref') == _g(f, 'variant_ref'):
+            sd = loads(_g(s, 'dims_json'), {})
+            if isinstance(sd, dict) and sd.get('d') == v:
+                return _g(s, 'name')
+    return None
+
+
+def dimensions(manager, f, fams, siblings=None):
+    """every numeric dims_json entry of one feature -> rows {feature, key, nominal_mm, verdict, ...}. `siblings`:
+    the features of the same part, so a dimension one of them already owns is not asked for twice."""
     name, kind = _g(f, 'name'), _g(f, 'kind')
     dims = loads(_g(f, 'dims_json'), {})
     if not isinstance(dims, dict):
@@ -90,6 +104,11 @@ def dimensions(manager, f, fams):
         if key in ZERO_MEANS_ABSENT and v == 0:
             continue
         base = dict(feature=name, kind=kind, key=key, nominal_mm=float(v), units='mm')
+        same = _same_diameter(f, key, v, siblings)
+        if same:
+            out.append(dict(base, verdict='owned', source='size rules', same_as=same,
+                            why='the end face repeats the diameter of %s, which gdt-feature-limits sets' % same))
+            continue
         if key in OWNED.get(kind, ()):
             out.append(dict(base, verdict='owned', source='size rules',
                             why='the %s\'s %s is set by gdt-feature-limits (its own standard or row)' % (kind, key)))
@@ -130,6 +149,15 @@ def dimensions(manager, f, fams):
                                       'dimension as %s' % (key, same) if same else '')
                 out.append(dict(base, verdict='passes', source='product grade', tolerance_class=lim['tolerance_class'],
                                 min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=why))
+            else:
+                out.append(dict(base, verdict='unknown', source='', why=lim['why']))
+        elif key in is2015.FAMILIES.get(_g(family, 'name'), ()):
+            # a machine-tool T-nut: an estimate from an open national standard for the same kind of part
+            lim = is2015.limit(_g(family, 'name'), key, float(v), dims.get('slot_a'))
+            if lim['ok']:
+                out.append(dict(base, verdict='estimate', source='estimate', min_mm=lim['min_mm'],
+                                tolerance_class=lim['tolerance_class'], max_mm=lim['max_mm'],
+                                why=lim['basis'], based_on=lim['based_on']))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif _g(family, 'name') in is6477.FAMILIES and key in ('W', 'H', 'wall'):
@@ -203,7 +231,10 @@ def tol_dimension_limits(manager=None, feature='', variant='', family='', limit=
     if not pick:
         return dict(ok=False, verdict='unknown' if not (feature or variant or family) else 'refused',
                     why='no MechFeature matches (%s)' % where)
-    out = [d for f in pick for d in dimensions(manager, f, fams)]
+    by_variant = {}
+    for f in _features(manager)[0]:
+        by_variant.setdefault(_g(f, 'variant_ref'), []).append(f)
+    out = [d for f in pick for d in dimensions(manager, f, fams, by_variant.get(_g(f, 'variant_ref')))]
     counts = {}
     for r in out:
         counts[r['verdict']] = counts.get(r['verdict'], 0) + 1
@@ -224,7 +255,7 @@ def tol_dimension_limits(manager=None, feature='', variant='', family='', limit=
 def _pair_one(manager, vname, feats, fams):
     names = {_g(f, 'name') for f in feats}
     sized = [resolve(manager, f, fams) for f in feats if _g(f, 'kind') in ('thread', 'bore', 'shaft')]
-    dims = [d for f in feats for d in dimensions(manager, f, fams)]
+    dims = [d for f in feats for d in dimensions(manager, f, fams, feats)]
     datums = [r for r in _rows(manager, 'TolDatum') if _g(r, 'part_ref') == vname or _g(r, 'feature_ref') in names]
     frames = [tol_frame_check(manager, _g(r, 'name')) for r in _rows(manager, 'TolFeatureControl')
               if _g(r, 'feature_ref') in names]

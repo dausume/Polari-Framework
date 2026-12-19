@@ -93,6 +93,7 @@
    "custom/tol_general_checks",
    "custom/tol_pairing_checks",
    "custom/iso4759",
+   "custom/is2015",
    "custom/is6477",
    "custom/estimate_basis",
    "custom/tol_position_checks",
