@@ -238,6 +238,38 @@ Example: an 8 mm slot nut is 7.5 .. 7.7 mm wide.
 An end face of a rod or lead screw repeats the diameter of its shaft or thread; the dimension report marks it `owned`
 with `same_as` naming that feature, and does not ask for it twice.
 
+## gdt-18: screws read from their own standard; coverage of a parts list
+
+Two screw families are in mech's catalogue from the open text of their own product standards, so every drawn
+dimension has limits: `iso4017` hexagon head screws (IS 1364 Part 2:2002 = ISO 4017:1999) and `iso7046-1`
+cross-recess countersunk screws (IS 7485 Part 1:2005 = ISO 7046-1:1994). `iso4759.PRINTED` names which Table 1 columns
+are the minimum and maximum of each drawn dimension (s, k, d_w; d_k, k); a limit the standard does not give stays
+one-sided. Thread length comes from the standard's distance a between the head and the first full thread. They are the
+open-covered stand-ins for button head (ISO 7380-1) and hex-socket countersunk (ISO 10642) screws, which stay unknown.
+
+`custom/tol_coverage.py` turns the dimension report into an order of preference:
+
+- `gdt-parts-coverage`: a parts list `{variant: count}` -> the share of its drawn dimensions that have limits, per
+  part what is missing, and for a screw that is not fully covered the fully covered screws of the same thread and
+  length with what differs (head form, drive, head height, head diameter). Example: 80 button head M5x12 with 80 thin
+  nuts is 60 % covered; the same joint with cap, hex head or cross-recess countersunk screws is 100 %.
+- `gdt-rank-approaches`: several approaches `{name: {variant: count}}` in order of coverage. Equal coverage shares a
+  rank. Every approach stays in the answer; one with nothing in the catalogue is last and unranked.
+
+- `gdt-assembly-coverage`: a stored assembly at three levels: the whole assembly, each sub-assembly unit of its
+  assembly plan (the RoutingDefinition rows mech-assembly-steps writes) and each part, the lowest-covered first.
+
+mech uses the same count: its frame and furniture builders return `tolerance_coverage` for the parts they placed, and
+the bracket frame takes `screw_family` (`iso7380-1` default, `iso4762`, `iso4017`), each family its own assembly. For
+one 30 mm test frame the button head version is 17 % covered and the cap screw version 46 %; what remains unknown
+there is the printed bracket and beams, which declare no general tolerance. The hexagon head version is built but not
+fastened: ISO 4017 has no M6 length in the 13 to 15 mm the joint needs. Both new screw families have B-rep builders in
+mech's FreeCAD worker (`screw-iso4017`, `screw-iso7046`).
+
+An estimate, an unknown and a drawn value outside its limits do not count as covered. The score orders approaches; it
+does not pass or fail one. Strength and long-term checks still decide that. mech's assembly builders return
+`instances_by_variant`, which is the parts list these analyses take.
+
 ## gdt-15: aluminium extrusions, an estimate
 
 mech's T-slot extrusion family names no standard. `custom/is6477.py` gives an ESTIMATE of its outside width / height

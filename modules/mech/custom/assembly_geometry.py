@@ -49,7 +49,7 @@ VOL_TOL_MM3 = 1e-3
 CONTACT_TOL_MM = 1e-3
 #: fastener family -> the material assumed for its mass when the variant names none (K-4 spirit: the class the
 #: product standard specifies; graded provisional and named)
-FASTENER_MATERIAL = {'gen-screw-button': 'steel', 'gen-nut-hex': 'steel', 'iso7380-1': 'steel', 'iso4035': 'steel', 'iso7093': 'steel', 'iso4762': 'steel',
+FASTENER_MATERIAL = {'gen-screw-button': 'steel', 'gen-nut-hex': 'steel', 'iso7380-1': 'steel', 'iso4035': 'steel', 'iso7093': 'steel', 'iso4762': 'steel', 'iso4017': 'steel', 'iso7046-1': 'steel',
                      'din912': 'steel', 'iso7089': 'steel'}
 
 
@@ -346,6 +346,19 @@ def variant_spec(manager, name):
         return dict(spec=dict(kind='screw-iso4762',d=dims['d'],L=dims['L'],dk=dims['dk_max'],
                               k=dims['k'],s=dims['s_mean'],t=dims['t']),
                     source='catalogue '+name, material='steel', how='Nominal socket head and cylindrical shank')
+    if fam == 'iso4017':
+        return dict(spec=dict(kind='screw-iso4017', d=dims['d'], L=dims['L'], s=dims['s'], k=dims['k']),
+                    source='catalogue %s: d %g, L %g, s %g, k %g (IS 1364 Part 2 = ISO 4017 Table 1)' % (
+                        name, dims['d'], dims['L'], dims['s'], dims['k']),
+                    material='', how='catalogue dims; hexagon head with its 30 degree top chamfer; thread as the '
+                                     'nominal-diameter cylinder (stated)')
+    if fam == 'iso7046-1':
+        return dict(spec=dict(kind='screw-iso7046', d=dims['d'], L=dims['L'], dk=dims['dk'], dk_theo=dims['dk_theo'],
+                              k=dims['k']),
+                    source='catalogue %s: d %g, L %g (head included), dk %g, dk_theo %g, k %g (IS 7485 Part 1 = '
+                           'ISO 7046-1 Table 1)' % (name, dims['d'], dims['L'], dims['dk'], dims['dk_theo'], dims['k']),
+                    material='', how='catalogue dims; 90 degree countersunk head, cross recess not modelled; thread '
+                                     'as the nominal-diameter cylinder (stated)')
     if fam in ('tnut-sliding','tnut-hammer'):
         base = dict(kind='box',size=[dims['width_bottom'],dims['length'],dims['thickness']],
                     origin=[-dims['width_bottom']/2,-dims['length']/2,0])

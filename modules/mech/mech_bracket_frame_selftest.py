@@ -338,6 +338,37 @@ check('the generator picks it; screw = shortest ISO 7380-1 M6 in [t + lip + nut 
       rh['tnut'] == HV and rh['screw'] == 'iso7380-1-M6x14' and rh['fastening']['problems'] == [], extra=str(rh)[:300])
 check('a NEW assembly name (the chosen T-nut and screw are hashed), not the real-row bracket frame',
       AH != AB and rh['parameters']['resolved'] == dict(bracket=rb['bracket'], tnut=HV, screw='iso7380-1-M6x14'))
+
+print('== the screw family is an option: flat-seat families only ==')
+_alt = {fam: generate(m2, generator='open-frame', corner='bracket', screw_family=fam, **F1)
+        for fam in ('iso4762', 'iso4017', 'iso7046-1', 'iso7380-1')}
+print('   ', {f: (r.get('ok'), r.get('screw'), (r.get('fastening') or {}).get('problems'), r.get('error'))
+              for f, r in _alt.items()})
+check('the same frame with a cap screw is its own assembly (new name, the family in its parameters), fastened by '
+      'iso4762-M6x14; with a hexagon head screw it is built but not fastened, and says why: ISO 4017 has no M6 '
+      'length between 13 and 15 mm (12 and 16 are the neighbours); the default family gives the same assembly as '
+      'before; a countersunk family is refused, naming the flat-seat families',
+      _alt['iso4762']['ok'] and _alt['iso4762']['screw'] == 'iso4762-M6x14'
+      and _alt['iso4762']['assembly'] != rh['assembly'] and _alt['iso4762']['parameters']['screw_family'] == 'iso4762'
+      and _alt['iso4762']['fastening']['problems'] == []
+      and _alt['iso4017']['ok'] and _alt['iso4017']['screw'] == ''
+      and 'no ISO 4017 M6 length' in _alt['iso4017']['fastening']['problems'][0]
+      and _alt['iso4017']['assembly'] not in (rh['assembly'], _alt['iso4762']['assembly'])
+      and _alt['iso7380-1']['assembly'] == rh['assembly'] and 'screw_family' not in _alt['iso7380-1']['parameters']
+      and not _alt['iso7046-1']['ok'] and 'iso4017' in str(_alt['iso7046-1'].get('suggestion')),
+      extra=str({f: (r.get('ok'), r.get('screw'), r.get('error')) for f, r in _alt.items()})[:400])
+_tc = {f: _alt[f].get('tolerance_coverage') or {} for f in ('iso7380-1', 'iso4762')}
+print('   ', {f: (c.get('verdict'), c.get('share'), c.get('weighted'), [x['variant'] for x in c.get('lowest', [])])
+              for f, c in _tc.items()})
+check('each frame states how much of its parts list rests on open tolerances: the cap screw frame scores higher '
+      'than the button head one, whose lowest-covered parts include the button head screw with the cap screw named '
+      'as a fully covered alternative; the score does not pass or fail the frame',
+      all(c.get('verdict') in ('scored', 'unknown') for c in _tc.values())
+      and (_tc['iso4762'].get('verdict') != 'scored' or (
+          _tc['iso4762']['share'] > _tc['iso7380-1']['share']
+          and any(x['variant'] == 'iso7380-1-M6x14' and 'iso4762-M6x14' in x['fully_covered_alternatives']
+                  for x in _tc['iso7380-1']['lowest'])
+          and 'does not pass or fail' in _tc['iso4762']['rule'])), extra=str(_tc)[:500])
 IH, JH = rows_of(m2, AH)
 check('parts: 12 beams + 16 brackets + 64 screws + 64 T-nuts = 156 instances; 64 screw joints, all valid, each '
       'listing its screw and nut',

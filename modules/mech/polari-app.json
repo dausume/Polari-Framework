@@ -304,6 +304,7 @@
    "custom/frame_corner_compare",
    "custom/freecad_motion",
    "custom/furniture_frames",
+   "custom/gdt_coverage",
    "custom/furniture_units",
    "custom/gridfinity_layout",
    "custom/implementation_groups",

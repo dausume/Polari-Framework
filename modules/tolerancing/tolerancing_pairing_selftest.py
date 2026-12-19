@@ -300,8 +300,8 @@ check('a 2040 extrusion: W 20 +/- 0.46, H 40 +/- 0.65, wall 2 +/- 0.36, each ver
           (('wall', 2.0), 'estimate', '+/- 0.36')] and all('ESTIMATE' in d['why'] for d in _ev.values())
       and all(d['verdict'] == 'unknown' for d in _ex if d['key'] in ('opening', 'depth')), str(sorted(_ev)))
 _all = P.tol_dimension_limits(None)['counts']
-check('127 dimensions (104 extrusion, 23 T-nut) are estimated and counted apart from the 1253 with limits; an '
-      'estimate never pairs a part', _all.get('estimate') == 127 and _all['passes'] == 1253
+check('127 dimensions (104 extrusion, 23 T-nut) are estimated and counted apart from the 1924 with limits; an '
+      'estimate never pairs a part', _all.get('estimate') == 127 and _all['passes'] == 1924
       and P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['status'] != 'paired'
       and any('ESTIMATE' in g for g in P.tol_definition_pairing(None, variant='extrusion-2040-L300')['parts'][0]['gaps']),
       str(_all))
@@ -323,6 +323,84 @@ _ef = [d for d in P.tol_dimension_limits(None, limit=100000)['results'] if d.get
 check('22 end faces of rods and lead screws repeat the diameter their shaft or thread already owns and are not asked '
       'for twice', len(_ef) == 22 and all(d['verdict'] == 'owned' and d['same_as'].endswith((':shaft', ':thread'))
                                           for d in _ef), str(len(_ef)))
+print('== gdt-18: screws read from their own standard; coverage of a parts list ==')
+from tolerancing.custom import tol_coverage as CV  # noqa: E402
+_hx = {(d['feature'].rsplit(':', 1)[-1], d['key']): d for d in
+       P.tol_dimension_limits(None, variant='iso4017-M6x20')['results']}
+check('an ISO 4017 M6x20 hex head screw: s 9.78 .. 10, k 3.85 .. 4.15, d_w min 8.88 (one-sided) as Table 1 prints '
+      'them; L js15; thread 16.58 .. 19.42 mm from a = 1 .. 3 mm under the head; nothing unknown',
+      [(k, _hx[('head-seat', k)]['min_mm'], _hx[('head-seat', k)]['max_mm']) for k in ('s', 'k', 'dw')]
+      == [('s', 9.78, 10), ('k', 3.85, 4.15), ('dw', 8.88, None)]
+      and (_hx[('thread', 'L')]['min_mm'], _hx[('thread', 'L')]['max_mm']) == (19.58, 20.42)
+      and (_hx[('thread', 'thread_length')]['min_mm'], _hx[('thread', 'thread_length')]['max_mm']) == (16.58, 19.42)
+      and all(d['verdict'] in ('passes', 'owned') for d in _hx.values()), str(_hx.get(('head-seat', 's'))))
+_cs = {(d['feature'].rsplit(':', 1)[-1], d['key']): d for d in
+       P.tol_dimension_limits(None, variant='iso7046-1-M4x20')['results']}
+check('an ISO 7046-1 M4x20 cross-recess countersunk screw: d_k 8.04 .. 8.4, k at most 2.7 (the standard gives no '
+      'minimum), thread at least 15.48 mm (b = L - (k + a), one-sided); nothing unknown',
+      (_cs[('head-seat', 'dk')]['min_mm'], _cs[('head-seat', 'dk')]['max_mm']) == (8.04, 8.4)
+      and (_cs[('head-seat', 'k')]['min_mm'], _cs[('head-seat', 'k')]['max_mm']) == (None, 2.7)
+      and (_cs[('thread', 'thread_length')]['min_mm'], _cs[('thread', 'thread_length')]['max_mm']) == (15.48, None)
+      and all(d['verdict'] in ('passes', 'owned') for d in _cs.values()), str(_cs.get(('thread', 'thread_length'))))
+check('a drawn value the printed limits contradict is outside, and an unread key or family stays unknown',
+      iso4759.printed_limits('iso4017', 's', 10.2, dict(s=10, s_min=9.78))['inside'] is False
+      and iso4759.printed_limits('iso4017', 'e', 11.05, {})['verdict'] == 'unknown'
+      and iso4759.printed_limits('iso7380-1', 'dk', 9.5, {})['verdict'] == 'unknown'
+      and iso4759.printed_thread_length('iso4017', 'M6', 20, dict(a_max=3, a_min=1), 20)['inside'] is False)
+_pc = CV.tol_parts_coverage(None, 'iso7380-1-M5x12 x 80, iso4035-M5 x 80, made-up-part')
+_bh = [p for p in _pc['parts'] if p['variant'] == 'iso7380-1-M5x12'][0]
+check('a parts list: 80 button head screws and 80 thin nuts are 60 % covered (480 of 800 dimensions); the screw '
+      'names its four missing dimensions; a name not in the catalogue is listed as not scored, not guessed',
+      _pc['share'] == 0.6 and _pc['weighted']['total'] == 800 and _pc['weighted']['unknown'] == 320
+      and len(_bh['missing']) == 4 and _pc['not_scored'] == ['made-up-part'], str(_pc.get('weighted')))
+_alt = {a['variant']: a for a in _bh['fully_covered_alternatives']}
+check('the button head screw names the fully covered screws of the same thread and length (cap, hex head, '
+      'cross-recess countersunk) with what differs; a headless set screw is not offered for a headed one',
+      set(_alt) == {'iso4762-M5x12', 'iso4017-M5x12', 'iso7046-1-M5x12'}
+      and _alt['iso4017-M5x12']['differs']['head_form'] == dict(this='button', other='hex')
+      and 'head_height_mm' in _alt['iso4762-M5x12']['differs'], str(sorted(_alt)))
+_rk = CV.tol_rank_approaches(None, {'button head': {'iso7380-1-M5x12': 8, 'iso4035-M5': 8},
+                                    'cap screw': {'iso4762-M5x12': 8, 'iso4035-M5': 8},
+                                    'hex head': {'iso4017-M5x12': 8, 'iso4035-M5': 8}, 'nothing held': {'x': 1}})
+check('approaches in order of coverage: cap screw and hex head share rank 1 (all dimensions covered), button head '
+      'is rank 2 at 60 %; all four are kept, the one with nothing in the catalogue last and unranked',
+      [(a['approach'], a['rank'], a['share']) for a in _rk['approaches']]
+      == [('cap screw', 1, 1.0), ('hex head', 1, 1.0), ('button head', 2, 0.6), ('nothing held', None, None)]
+      and _rk['kept'] == 4 and 'does not pass or fail' in _rk['rule'], str([(a['approach'], a['rank']) for a in _rk['approaches']]))
+import json as _j2  # noqa: E402
+from mech.mech_catalog_seed import SEED_FEATURES as _SF, SEED_PART_FAMILIES as _SPF, SEED_PART_VARIANTS as _SPV  # noqa: E402
+_I = lambda n, v, q=1: NS(name=n, assembly_ref='asm-t', variant_ref=v, quantity=q)  # noqa: E731
+_U = lambda u, parent, kids, names: NS(name='r-' + u, variant_ref='asm-t', per_unit='assembly', notes=_j2.dumps(  # noqa: E731
+    dict(unit=u, kind='unit', parent=parent, children=kids, instances=names)))
+_am = NS(objectTables=dict(
+    MechFeature={f['name']: NS(**f) for f in _SF}, MechPartFamily={f['name']: NS(**f) for f in _SPF},
+    MechPartVariant={v['name']: NS(**v) for v in _SPV},
+    MechPartInstance={i.name: i for i in (_I('s1', 'iso7380-1-M5x12', 4), _I('n1', 'iso4035-M5', 4),
+                                          _I('s2', 'iso4762-M5x12', 4), _I('n2', 'iso4035-M5', 4),
+                                          _I('x', 'printed-thing'))},
+    RoutingDefinition={r.name: r for r in (_U('main', None, ['u1', 'u2'], ['s1', 'n1', 's2', 'n2', 'x']),
+                                           _U('u1', 'main', [], ['s1', 'n1']), _U('u2', 'main', [], ['s2', 'n2']),
+                                           _U('u3', 'main', [], ['gone']))}))
+_ac = CV.tol_assembly_coverage(_am, 'asm-t')
+_un = {u['unit']: u for u in _ac['sub_assemblies']}
+check('a stored assembly is scored at three levels: whole (80 %), each sub-assembly unit of its plan (button head '
+      'unit 60 %, cap screw unit 100 %, lowest first) and each part; a unit naming a missing instance is reported, a '
+      'part not in the catalogue is listed as not scored',
+      _ac['share'] == 0.8 and (_un['u1']['share'], _un['u2']['share']) == (0.6, 1.0)
+      and [u['unit'] for u in _ac['sub_assemblies']][:2] == ['u1', 'main'] and _un['u1']['worst_parts'] == ['iso7380-1-M5x12']
+      and _ac['parts'][0]['variant'] == 'iso7380-1-M5x12' and _ac['not_scored'] == ['printed-thing']
+      and len(_ac['problems']) == 1 and _un['u3']['share'] is None, str([(u['unit'], u['share']) for u in _ac['sub_assemblies']]))
+check('an assembly with no plan rows still gets its whole and per-part score and says how to get the units; with no '
+      'tables or an unknown name the answer is unknown, never a score',
+      CV.tol_assembly_coverage(NS(objectTables=dict(_am.objectTables, RoutingDefinition={})), 'asm-t')[
+          'sub_assemblies_note'].startswith('no assembly plan rows')
+      and CV.tol_assembly_coverage(None, 'asm-t')['verdict'] == 'unknown'
+      and CV.tol_assembly_coverage(_am, 'nope')['verdict'] == 'unknown'
+      and CV.tol_assembly_coverage(_am, '')['verdict'] == 'refused')
+check('a parts list that cannot be read is refused with the reason, not scored as empty',
+      CV.tol_parts_coverage(None, '')['verdict'] == 'refused'
+      and CV.tol_parts_coverage(None, 'iso4762-M5x12 x many')['verdict'] == 'refused'
+      and CV.tol_rank_approaches(None, '{broken')['verdict'] == 'refused')
 print('== every estimate states what it was based on ==')
 from tolerancing.custom import estimate_basis as EB  # noqa: E402
 _er = [d for d in P.tol_dimension_limits(None, limit=100000)['results'] if d['verdict'] == 'estimate']

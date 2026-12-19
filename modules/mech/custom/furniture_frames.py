@@ -50,6 +50,7 @@ cube configuration names. Rows: ParametricAssembly.write_rows (manager=, schedul
 stay untouched.
 """
 import json
+from mech.custom.gdt_coverage import coverage_of as _coverage_of
 
 from mech.custom.library_rows import _all, _g, _put
 from mech.custom.parametric_assembly import ParametricAssembly, revision
@@ -166,7 +167,7 @@ def _num(v, name):
 
 def open_frame(manager, width_mm=400, depth_mm=300, height_mm=350, profile_mm=30, kind='frame', beam_material='',
                cube_variant='', corner='two-way', bracket_variant='', tnut_variant='', screws_per_leg=2,
-               bracket_tab_mm=0, bracket_material='pla', profile='', **_):
+               bracket_tab_mm=0, bracket_material='pla', profile='', screw_family='', **_):
     from mech.custom.part_source import part_from_source
     from mech.objects.assembly._shared import ASSEMBLY_KINDS
     try:
@@ -205,7 +206,7 @@ def open_frame(manager, width_mm=400, depth_mm=300, height_mm=350, profile_mm=30
             manager, W, D, H, P, use, kind_used, kind, beam_material, base, _beam_row, part_from_source,
             bracket_variant=bracket_variant, tnut_variant=tnut_variant, screws_per_leg=screws_per_leg,
             bracket_tab_mm=bracket_tab_mm, bracket_material=bracket_material, generator=GENERATOR, version=VERSION,
-            prov=PROV, beam_r=BEAM_R, notes=notes)
+            prov=PROV, beam_r=BEAM_R, notes=notes, screw_family=screw_family)
     cube_family, cube_configs = CORNERS[corner]
     if P not in cube_configs:
         return dict(ok=False, error='no %s corner cube for profile_mm %r' % (corner, profile_mm),
@@ -368,6 +369,7 @@ def open_frame(manager, width_mm=400, depth_mm=300, height_mm=350, profile_mm=30
                 counts=dict(beams=12, cubes=8, screws=screws, instances=len(rows['MechPartInstance']),
                             joints=len(rows['MechJoint']),
                             invalid_joints=sum(1 for j in rows['MechJoint'] if not j['valid'])),
+                tolerance_coverage=_coverage_of(manager, count),
                 instances_by_variant=count, mass_g=round(mass, 2),
                 mass_basis='sum of variant mass_g over instances; %d instance(s) with undetermined mass excluded'
                            % len(undetermined), mass_undetermined=undetermined, unfastened=unfastened,

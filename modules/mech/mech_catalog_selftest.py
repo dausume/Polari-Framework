@@ -93,11 +93,13 @@ def feats_of(vname):
 
 
 print('== suite: what was seeded (counts stated, not assumed) ==')
-check('24 dimension sources, 29 families, 462 variants, 1726 features (+ motor-frame-nema: 10 NEMA frames, '
-      'motor-body-stepper: 37 motors, motor-plate-nema: 10 plates, shaft-coupling: 2, 2026-12-08)',
-      (len(SRC), len(FAM), len(VAR), len(FEAT)) == (24, 29, 462, 1726),
+check('26 dimension sources, 31 families, 613 variants, 2028 features (+ motor-frame-nema: 10 NEMA frames, '
+      'motor-body-stepper: 37 motors, motor-plate-nema: 10 plates, shaft-coupling: 2, 2026-12-08; + iso4017: 67 '
+      'and iso7046-1: 84 screws read from their own open standards, 2026-12-19)',
+      (len(SRC), len(FAM), len(VAR), len(FEAT)) == (26, 31, 613, 2028),
       extra=str((len(SRC), len(FAM), len(VAR), len(FEAT))))
-CONTRACT = ['iso4762', 'iso7380-1', 'iso10642', 'iso4026', 'iso4032',
+OPEN_STD = {'hand:is-1364-2-2002', 'hand:is-7485-1-2005'}
+CONTRACT = ['iso4762', 'iso7380-1', 'iso10642', 'iso4026', 'iso4017', 'iso7046-1', 'iso4032',
             'iso4035', 'iso7089', 'iso7093', 'din508', 'tnut-sliding',
             'tnut-hammer', 'extrusion', 'bracket-inner', 'bracket-corner',
             'bearing-ball', 'lm-bushing', 'rail-mgn', 'rod', 'leadscrew-tr8',
@@ -396,8 +398,44 @@ check('every fetched source\'s sha256 + bytes match the verbatim file on disk (%
 check('hand-entered sources (rod, drawer-slide, stepper datasheet survey) have no sha and say where their numbers '
       'come from',
       all(s.sha256 == '' and 'plan' in s.url.lower() or 'AI-Notes' in s.url
-          for s in SRC.values() if not s.path)
-      and {s.name for s in SRC.values() if not s.path} == {'hand:rod', 'hand:drawer-slide', 'hand:stepper-survey'})
+          for s in SRC.values() if not s.path and s.name not in OPEN_STD)
+      and {s.name for s in SRC.values() if not s.path} == {'hand:rod', 'hand:drawer-slide', 'hand:stepper-survey'}
+      | OPEN_STD)
+check('the two screw families read from their own open standards cite the public copy of that standard with its '
+      'file hash; ISO 4017 M6 is s 10 (9.78 min), k 4 (3.85 .. 4.15), d_w min 8.88 and ISO 7046-1 M4 is d_k 8.4 '
+      '(8.04 min), k 2.7, as Table 1 of each prints; both are threaded up to the head and draw the least full thread',
+      all(len(SRC[n].sha256) == 64 and SRC[n].url.endswith('.pdf') and SRC[n].bytes > 0 for n in OPEN_STD)
+      and [J(FAM['iso4017'], 'dimension_table_json')['M6'][k] for k in ('s', 's_min', 'k', 'k_min', 'k_max', 'dw')]
+      == [10, 9.78, 4, 3.85, 4.15, 8.88]
+      and [J(FAM['iso7046-1'], 'dimension_table_json')['M4'][k] for k in ('dk', 'dk_min', 'k')] == [8.4, 8.04, 2.7]
+      and J(FEAT['iso4017-M6x20:thread'], 'dims_json')['thread_length'] == 17
+      and J(FEAT['iso7046-1-M4x20:thread'], 'dims_json')['thread_length'] == 15.9
+      and J(VAR['iso7046-1-M4x20'], 'axis_values_json')['drive'] == 'cross recess type H or Z')
+from mech.custom import assembly_geometry as _AG  # noqa: E402
+_hs, _cs = _AG.variant_spec(mgr, 'iso4017-M6x20'), _AG.variant_spec(mgr, 'iso7046-1-M4x20')
+check('both new screw families have a B-rep builder: the hex head spec carries d, L, s, k and the countersunk one '
+      'd, L, dk, dk_theo, k, each naming its standard as the source of the numbers',
+      _hs.get('spec') == dict(kind='screw-iso4017', d=6, L=20, s=10, k=4)
+      and _cs.get('spec') == dict(kind='screw-iso7046', d=4, L=20, dk=8.4, dk_theo=9.4, k=2.7)
+      and 'ISO 4017' in _hs['source'] and 'ISO 7046-1' in _cs['source'], extra=str((_hs, _cs))[:300])
+_fc_ok, _fc_why = _AG.freecad_available()
+if _fc_ok:
+    import math as _m
+    _w = _AG.Worker(120)
+    try:
+        _hv, _cv = _w('spec_solid', spec=_hs['spec']), _w('spec_solid', spec=_cs['spec'])
+    finally:
+        _w.close()
+    _hex_full = _m.sqrt(3) / 2 * 10 * 10 * 4 + _m.pi * 9 * 20          # unchamfered hexagon + shank
+    _z1 = (9.4 - 8.4) / 2
+    _cs_hand = (_m.pi * 4.2 ** 2 * _z1 + _m.pi * (2.7 - _z1) / 3 * (4.2 ** 2 + 4.2 * 2 + 4) + _m.pi * 4 * (20 - 2.7))
+    check('FreeCAD builds both as one valid solid: the countersunk screw matches the hand volume (cylinder edge + '
+          'cone frustum + shank) and the hex head is the full hexagon less only its chamfered corners (under 1 %)',
+          _hv['valid'] and _cv['valid'] and _hv['solids'] == _cv['solids'] == 1
+          and abs(_cv['volume_mm3'] - _cs_hand) < 1e-3 and 0 < _hex_full - _hv['volume_mm3'] < 0.01 * _hex_full,
+          extra=str((_hv['volume_mm3'], _hex_full, _cv['volume_mm3'], _cs_hand)))
+else:
+    print('SKIP: FreeCAD B-rep check of the two new screw builders (%s)' % _fc_why)
 check('every variant\'s family resolves; every feature\'s variant resolves',
       all(v.family_ref in FAM for v in VAR.values())
       and all(f.variant_ref in VAR for f in FEAT.values()))

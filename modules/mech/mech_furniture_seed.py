@@ -37,7 +37,9 @@ _OPS = (
       'tnut_variant': "open-frame corner='bracket': a T-nut MechPartVariant ('' = the best fitting catalogue row)",
       'screws_per_leg': "open-frame corner='bracket': 2 (default) or 1",
       'bracket_tab_mm': "open-frame corner='bracket': slot tab depth per bracket leg (0 = none)",
-      'bracket_material': "open-frame corner='bracket': core material of the printed bracket ('pla')"},
+      'bracket_material': "open-frame corner='bracket': core material of the printed bracket ('pla')",
+      'screw_family': "open-frame corner='bracket': the flat-seat screw family, 'iso7380-1' (default), 'iso4762' or "
+                      "'iso4017'; each is its own assembly, so the approaches can be compared"},
      'A parametric assembly from a small parameter set: the generator obtains its parts through '
      'mech-part-from-source and writes one MechAssembly with its MechPartInstance and MechJoint rows. The name is a '
      'hash of the parameters: changed parameters give a new assembly; earlier rows are never edited. open-frame: 12 '

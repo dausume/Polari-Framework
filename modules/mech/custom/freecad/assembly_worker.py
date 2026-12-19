@@ -31,7 +31,8 @@ Spec kinds: csg (MathShape rows + shape_ref, interpreted by corner_cube.native_s
 mirror (a reflection of another spec through the plane x = y), screw-iso7380 (button head as a spherical cap of base
 dk and height k with the hex socket s x t cut; shank = a plain cylinder of the NOMINAL diameter d and length L: the
 thread is not modelled, its engagement is a fit_checks number), nut-hex (ISO 4035: hexagon s x m, bore = nominal d),
-washer (ISO 7093: d2 x h, bore d1), box (selftests).
+washer (ISO 7093: d2 x h, bore d1), box (selftests), screw-iso4017 (hexagon head s x k with the 30 degree top chamfer,
+plain shank), screw-iso7046 (90 degree countersunk head from dk_theo, trimmed to dk; L includes the head; no recess).
 """
 import json
 import math
@@ -108,6 +109,27 @@ def build_spec(spec):
         head = Part.makeCylinder(spec['dk']/2,k,A.Vector(0,0,-k))
         socket = _hexagon(spec['s'],-k-0.01,spec['t']+0.01)
         return head.cut(socket).fuse(Part.makeCylinder(spec['d']/2,spec['L'])).removeSplitter()
+    if kind == 'screw-iso4017':
+        # hexagon head screw: a hexagon s across flats and k high above the bearing face (z = 0), its top corners cut
+        # by the standard's 30 degree chamfer down to a circle of about 0.95 s; shank = a plain cylinder of the
+        # nominal diameter d and length L (the thread is not modelled)
+        d, L, s, k = spec['d'], spec['L'], spec['s'], spec['k']
+        e = 2.0 * s / math.sqrt(3.0)
+        head = _hexagon(s, -k, k)
+        rc, rise = 0.95 * s / 2.0, (e / 2.0 - 0.95 * s / 2.0) * math.tan(math.radians(30.0))
+        if 0 < rise < k:
+            keep = Part.makeCylinder(e, k - rise, A.Vector(0, 0, -(k - rise))).fuse(
+                Part.makeCone(rc, e / 2.0, rise, A.Vector(0, 0, -k)))
+            head = head.common(keep)
+        return head.fuse(Part.makeCylinder(d / 2.0, L, A.Vector(0, 0, 0))).removeSplitter()
+    if kind == 'screw-iso7046':
+        # countersunk flat head: z = 0 is the flat top, the screw runs along +z and L includes the head. The head is
+        # the 90 degree cone from the theoretical sharp diameter dk_theo down to d over k, trimmed to the actual head
+        # diameter dk; the cross recess is not modelled
+        d, L, dk, dk_theo, k = spec['d'], spec['L'], spec['dk'], spec['dk_theo'], spec['k']
+        cone = Part.makeCone(dk_theo / 2.0, d / 2.0, k, A.Vector(0, 0, 0))
+        head = cone.common(Part.makeCylinder(dk / 2.0, k, A.Vector(0, 0, 0)))
+        return head.fuse(Part.makeCylinder(d / 2.0, L, A.Vector(0, 0, 0))).removeSplitter()
     if kind == 'screw-iso7380':
         d, L, dk, k = spec['d'], spec['L'], spec['dk'], spec['k']
         R = ((dk / 2.0) ** 2 + k * k) / (2.0 * k)

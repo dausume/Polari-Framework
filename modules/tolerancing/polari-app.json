@@ -73,6 +73,7 @@
    "custom/iso286",
    "custom/gdt_rules",
    "custom/tol_checks",
+   "custom/tol_coverage",
    "custom/iso965_data",
    "custom/iso965",
    "custom/tol_thread_checks",

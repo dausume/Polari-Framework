@@ -149,6 +149,13 @@ SEED_SOURCES = SEED_SOURCES + [
               'sections', '', '', 'is.6477.1983.pdf', '27f2f365bfd28ee71a4ed662598d0273b498f76e070205c808658493bf22654c', 2187115, fetched='2026-12-18'),
          url=_BIS.replace('/S01/', '/S10/') + 'is.6477.1983.pdf',
          notes='not identical with an ISO standard; used only for estimates (gdt-15)'),
+    _src('is-1364-2-2002', 'IS 1364 (Part 2):2002', 'Hexagon head bolts, screws and nuts of product grades A and B, '
+         'part 2: hexagon head screws', 'ISO 4017:1999', '', 'is.1364.2.2002.pdf',
+         'a51900a962758a54543a2d4892f54f33d439cfba5338b215614abcfe5aa16948', 1532202, fetched='2026-12-19'),
+    _src('is-7485-1-2005', 'IS 7485 (Part 1):2005', 'Countersunk flat head screws (common head style) with type H or '
+         'type Z cross recess, product grade A, part 1: steel of property class 4.8', 'ISO 7046-1:1994', '',
+         'is.7485.1.2005.pdf', 'f7a148dc722120df03220dedc4d68303c0c4e552a4916171e2a3c03c97286d62', 1203233,
+         fetched='2026-12-19'),
     dict(_src('is-2015-1977', 'IS 2015:1977', 'Specification for T-nuts (first revision)', '', '', 'is.2015.1977.pdf',
               'a2aa2dcda76286cd4ad632fac590732c0a5667bb952f10b0d0652135a3666330', 915039, fetched='2026-12-19'),
          notes='not identical with an ISO standard and not a copy of DIN 508; used only for estimates (gdt-17)'),
@@ -262,6 +269,20 @@ _A = (
      {'standard': "a designation, either side: 'DIN 912' or 'ISO 4762'", 'family': 'or: a MechPartFamily'},
      'Which standards a list names as counterparts of this one, both directions, or for every mech part family. A '
      'counterpart is not an identity: no value is carried across.'),
+    # gdt-18: how much of a parts list rests on open tolerances; assembly approaches in that order
+    ('gdt-parts-coverage', 'tol_coverage:tol_parts_coverage',
+     {'parts': 'a parts list: {"iso7380-1-M5x12": 80, ...} or "iso7380-1-M5x12 x 80, iso4035-M5 x 80"'},
+     'How much of a parts list has tolerances from an open source: per part, dimensions with limits, estimated, '
+     'unknown or outside; for a screw that is not fully covered, the fully covered screws of the same thread and '
+     'length and what differs. It does not say the joint is strong enough.'),
+    ('gdt-assembly-coverage', 'tol_coverage:tol_assembly_coverage',
+     {'assembly': 'a MechAssembly'},
+     'A stored assembly at three levels: how much of the whole assembly, of each sub-assembly unit of its assembly '
+     'plan, and of each part rests on open tolerances, the lowest-covered first. It orders; it does not pass or fail.'),
+    ('gdt-rank-approaches', 'tol_coverage:tol_rank_approaches',
+     {'approaches': '{"approach name": {"variant": count, ...}, ...}'},
+     'Several assembly approaches in order of how much of each rests on open tolerances. Every approach stays in '
+     'the answer with its rank and what it is missing; the score orders, it does not pass or fail.'),
     ('gdt-definition-pairing', 'tol_pairing_checks:tol_definition_pairing',
      {'variant': 'a MechPartVariant', 'family': 'or: a MechPartFamily'},
      'Per part variant, whether its definition is paired with GD&T: sized features, drawn dimensions, datums and '

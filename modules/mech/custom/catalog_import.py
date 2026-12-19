@@ -472,6 +472,115 @@ def import_screws(b):
                                dims, L, feats), feats)
 
 
+# ---- screws read from their own open standard --------------------------------------------
+# Families the vendored upstream tables do not carry, entered from the open texts of their product standards
+# (Indian Standards identical with the ISO ones, posted for public access; read and cited, never copied in).
+_BIS = 'https://law.resource.org/pub/in/bis/S01/'
+OPEN_SCREW_LICENCE = dict(HAND_LICENCE, license_statement=(
+    'Dimension values (facts) hand-entered in modules/mech/custom/catalog_import.py from the cited standard, an '
+    'Indian Standard posted for public access by Public.Resource.Org; the standard is cited, never copied into the '
+    'repository. The rows are under the suite\'s own licence.'))
+OPEN_SCREW_FAMILIES = [
+    dict(fam='iso4017', std='ISO 4017', display='Hexagon head screw, product grade A', head='hex',
+         drive='hexagon head', src='hand:is-1364-2-2002',
+         doc='IS 1364 (Part 2):2002 (= ISO 4017:1999) Table 1', file='is.1364.2.2002.pdf',
+         sha='a51900a962758a54543a2d4892f54f33d439cfba5338b215614abcfe5aa16948', nbytes=1532202,
+         series=[2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80],
+         # P, a max, a min, dw min (grade A), e min (grade A), k nom, k max (A), k min (A), s nom = max, s min (A)
+         cols=('P', 'a_max', 'a_min', 'dw', 'e', 'k', 'k_max', 'k_min', 's', 's_min'),
+         table={'M1.6': (0.35, 1.05, 0.35, 2.27, 3.41, 1.1, 1.225, 0.975, 3.2, 3.02),
+                'M2': (0.4, 1.2, 0.4, 3.07, 4.32, 1.4, 1.525, 1.275, 4, 3.82),
+                'M2.5': (0.45, 1.35, 0.45, 4.07, 5.45, 1.7, 1.825, 1.575, 5, 4.82),
+                'M3': (0.5, 1.5, 0.5, 4.57, 6.01, 2, 2.125, 1.875, 5.5, 5.32),
+                'M4': (0.7, 2.1, 0.7, 5.88, 7.66, 2.8, 2.925, 2.675, 7, 6.78),
+                'M5': (0.8, 2.4, 0.8, 6.88, 8.79, 3.5, 3.65, 3.35, 8, 7.78),
+                'M6': (1, 3, 1, 8.88, 11.05, 4, 4.15, 3.85, 10, 9.78),
+                'M8': (1.25, 4, 1.25, 11.63, 14.38, 5.3, 5.45, 5.15, 13, 12.73)},
+         rng={'M1.6': [2, 16], 'M2': [4, 20], 'M2.5': [5, 25], 'M3': [6, 30], 'M4': [8, 40], 'M5': [10, 50],
+              'M6': [12, 60], 'M8': [16, 80]},
+         notes='threaded up to the head: the distance a from the bearing face to the first full thread is a_min .. '
+               'a_max, and the thread length drawn is the least full thread L - a_max; dw, e, k_min, k_max, s_min are the product grade A limits as printed; L is measured from '
+               'the bearing face'),
+    dict(fam='iso7046-1', std='ISO 7046-1', display='Countersunk flat head screw, cross recess H or Z, grade A',
+         head='countersunk', drive='cross recess type H or Z', src='hand:is-7485-1-2005',
+         doc='IS 7485 (Part 1):2005 (= ISO 7046-1:1994) Table 1', file='is.7485.1.2005.pdf',
+         sha='f7a148dc722120df03220dedc4d68303c0c4e552a4916171e2a3c03c97286d62', nbytes=1203233,
+         series=[3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60],
+         # P, a max, dk theoretical max, dk actual nom = max, dk actual min, k nom = max
+         cols=('P', 'a_max', 'dk_theo', 'dk', 'dk_min', 'k'),
+         table={'M1.6': (0.35, 0.7, 3.6, 3.0, 2.7, 1), 'M2': (0.4, 0.8, 4.4, 3.8, 3.5, 1.2),
+                'M2.5': (0.45, 0.9, 5.5, 4.7, 4.4, 1.5), 'M3': (0.5, 1, 6.3, 5.5, 5.2, 1.65),
+                'M4': (0.7, 1.4, 9.4, 8.4, 8.04, 2.7), 'M5': (0.8, 1.6, 10.4, 9.3, 8.94, 2.7),
+                'M6': (1, 2, 12.6, 11.3, 10.87, 3.3), 'M8': (1.25, 2.5, 17.3, 15.8, 15.37, 4.65),
+                'M10': (1.5, 3, 20, 18.3, 17.78, 5)},
+         rng={'M1.6': [3, 16], 'M2': [3, 20], 'M2.5': [3, 25], 'M3': [4, 30], 'M4': [5, 40], 'M5': [6, 50],
+              'M6': [8, 60], 'M8': [10, 60], 'M10': [12, 60]},
+         notes='L includes the head; threaded up to the head: b = L - (k + a) by footnote 5, a at most a_max; dk is '
+               'the actual head diameter (nom = max), dk_min its minimum, dk_theo the theoretical sharp-corner '
+               'diameter; k is nom = max, the standard gives no minimum; (M3,5) is not entered'),
+]
+
+
+def import_open_screws(b):
+    for o in OPEN_SCREW_FAMILIES:
+        fam, head, src = o['fam'], o['head'], o['src']
+        table = {size: dict(zip(o['cols'], [_num(float(x)) for x in vals]), preferred=1)
+                 for size, vals in o['table'].items()}
+        rejected = [{'row': s, 'why': 'outside M2-M8: table kept, no variant'}
+                    for s in table if s not in VARIANT_THREADS]
+        b.sources.append(dict(
+            name=src, display_name='hand-entered: %s' % o['doc'], url=_BIS + o['file'], commit='', path='',
+            sha256=o['sha'], bytes=o['nbytes'], fetched='2026-12-19', rows_imported=len(table),
+            rows_rejected_json=_j(rejected), is_prior=True, provenance_id=PROV,
+            notes='read from the page of the open copy; sha256 and bytes are of that PDF', **OPEN_SCREW_LICENCE))
+        seat = ['dw', 'k', 's'] if head == 'hex' else ['dk', 'k']
+        tmpl = [
+            {'kind': 'thread', 'key': 'M{thread}x{P}', 'role': 'male', 'count': 1, 'dims': ['P', 'd'],
+             'dof_free': ['rz'], 'origin_rule': 'head underside centre, shank along -z' if head == 'hex'
+             else 'head top face centre, screw along -z (L includes the head)',
+             'notes': 'threaded up to the head (%s)' % o['doc']},
+            {'kind': 'face', 'key': 'plane', 'role': 'plane', 'count': 1,
+             'dims': seat, 'dof_free': ['tx', 'ty', 'rz'],
+             'origin_rule': 'head underside (the clamped face)' if head == 'hex'
+             else 'the 90 degree countersink cone under the head'},
+        ]
+        b.families.append(_family(
+            fam, '%s %s' % (o['std'], o['display']), 'fastener', 'at-screw', o['std'],
+            ['standard', 'thread', 'nominal_length', 'head_form', 'drive', 'thread_extent'],
+            '<thread>x<nominal_length>', table,
+            {'kind': 'stepped', 'series': o['series'], 'per_size': o['rng']}, tmpl, src, 'screw',
+            notes='head_form=%s; drive=%s; variants M2-M8 only, every nominal length of the standard inside its '
+                  'commercial range; %s' % (head, o['drive'], o['notes']), standard_url=_BIS + o['file']))
+        for size in VARIANT_THREADS:
+            if size not in table:
+                continue
+            row = table[size]
+            P, d = row['P'], float(size[1:])
+            lo, hi = o['rng'][size]
+            for L in o['series']:
+                if L < lo or L > hi:
+                    continue
+                vname = '%s-%sx%s' % (fam, size, L)
+                dims = dict(row)
+                dims.pop('preferred', None)
+                dims['d'], dims['L'] = _num(d), L
+                # the least full thread the standard allows: a_max unthreaded under the head
+                tl = _num(round(L - row['a_max'] - (0 if head == 'hex' else row['k']), 6))
+                feats = [_feature(vname, 'thread', 'thread', thread_key(size, P), 'male', (0, 0, 0), (0, 0, -1), tl,
+                                  {'pitch': P, 'd': _num(d), 'thread_length': tl, 'L': L}, ('rz',),
+                                  notes='helical: tz is coupled to rz by the pitch')]
+                if head == 'hex':
+                    feats.append(_plane(vname, 'head-seat', (0, 0, 0), (0, 0, -1),
+                                        {'dw': row['dw'], 'k': row['k'], 's': row['s'], 'normal_z': -1}))
+                else:
+                    feats.append(_plane(vname, 'head-seat', (0, 0, 0), (0, 0, -1),
+                                        {'dk': row['dk'], 'k': row['k'], 'normal_z': -1},
+                                        notes='a 90 degree countersunk seat, carried as a plane like iso10642'))
+                b.add(_variant(vname, fam, size, '%s %sx%s' % (o['std'], size, L),
+                               {'standard': o['std'], 'thread': size, 'nominal_length': L, 'head_form': head,
+                                'drive': o['drive'], 'thread_extent': 'full'}, dims, L, feats), feats)
+
+
 # ---- nuts ------------------------------------------------------------
 
 NUT_FAMILIES = [
@@ -2449,6 +2558,7 @@ def import_drawer_slides(b):
 def build():
     b = Bundle()
     import_screws(b)
+    import_open_screws(b)
     import_nuts(b)
     import_washers(b)
     import_din508(b)
