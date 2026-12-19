@@ -266,3 +266,6 @@ and IS 14872 (Part 1):2000 (= ISO 3408-1:1991) clause 4.3 for what C_a means on 
 method itself (ISO 3408-5) is not held, so this is an estimate, and the rating of any real nut stays unknown: compare
 the number with a maker's stated C_a. 16 x 10 is a preferred diameter / lead pair in IS 14872 (Part 2):2000 Table 1.
 Sliding lead screw nuts get no such number.
+The result's `summary.estimates` carries what this estimate was based on (document, where, source, assumptions,
+why_estimate, replace_with, statement: the same shape as tolerancing's `estimate_basis`), and the gang-lift report
+prints the statement.
