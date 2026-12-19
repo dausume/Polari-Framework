@@ -893,6 +893,12 @@ FEATURE_IMPORT_BLOCKS = (
                                                            'BUILDINGS_STRUCTURE_CLASSES')),
         ('buildings_structure.buildings_structure_seed', ('BUILDINGS_STRUCTURE_SEED_PAIRS',)),
     )),
+    # buildings_ground (arc bld, slice bld-7): bearing capacity of soil under a shallow foundation by the formulae of
+    # EM 1110-1-1905, proved on the manual's own worked examples before anything is answered. No outside engine.
+    ('buildings_ground', (
+        ('buildings_ground.buildings_ground_basis', ('GroundProof', 'BUILDINGS_GROUND_CLASSES')),
+        ('buildings_ground.buildings_ground_seed', ('BUILDINGS_GROUND_SEED_PAIRS',)),
+    )),
     # shelving (Dustin 2026-11-29: "make a module for shelving specifically that stores that data"): kept results
     # of mech's cubby / shelf-unit generators and checks. Requires mech; refers to it by name only.
     ('shelving', (

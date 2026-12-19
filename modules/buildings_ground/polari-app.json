@@ -1,0 +1,105 @@
+{
+ "schema": "polari-app/1",
+ "id": "buildings_ground",
+ "package": "buildings_ground",
+ "title": "Buildings: Ground",
+ "description": "Ground, the sub-module of buildings for the soil under a foundation (arc bld, slice bld-7): the ultimate bearing capacity of a shallow footing by the Terzaghi, Meyerhof, Hansen and Vesic models as the U.S. Army Corps of Engineers manual EM 1110-1-1905 prints them, written out as cited formulae with no outside engine and proved on the manual's own worked examples before anything is answered. A soil value that is not given is asked for, never assumed; the answer is an ultimate capacity, not a foundation design.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics",
+   "food-living"
+  ],
+  "tags": [
+   "buildings",
+   "ground",
+   "soil",
+   "foundations",
+   "bearing-capacity"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "buildings"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/ground/GroundProof",
+   "objects/ground/_shared"
+  ],
+  "basis": [
+   "buildings_ground_basis"
+  ],
+  "seed": [
+   "buildings_ground_seed"
+  ],
+  "selftests": [
+   "buildings_ground_selftest"
+  ],
+  "custom": [
+   "custom/em1905",
+   "custom/ground_checks"
+  ]
+ },
+ "classes": [
+  "GroundProof"
+ ],
+ "imports": [
+  [
+   "buildings_ground.buildings_ground_basis",
+   [
+    "GroundProof",
+    "BUILDINGS_GROUND_CLASSES"
+   ]
+  ],
+  [
+   "buildings_ground.buildings_ground_seed",
+   [
+    "BUILDINGS_GROUND_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "buildings_ground.buildings_ground_seed:BUILDINGS_GROUND_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "buildings_ground_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

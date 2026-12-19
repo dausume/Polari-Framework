@@ -52,6 +52,7 @@ FEATURE_MODULES = frozenset({
     'buildings_homes',
     'buildings_greenhouses',
     'buildings_structure',
+    'buildings_ground',
     'hardwareapps', 'hwmap', 'isle_guestnet', 'isle_relay', 'kirimoto', 'printcam', 'printing_suite', 'suiteapps', 'voron',
     'hwfpga', 'islemesh', 'magnetics', 'mathshapes', 'mealoptions', 'meshassets',
     'microalgae', 'microchip', 'motors', 'mqttbridge', 'nutrition', 'odooconnect',
@@ -152,6 +153,7 @@ FEATURE_REQUIRES = {
     'buildings_homes': ('buildings',),
     'buildings_greenhouses': ('buildings',),
     'buildings_structure': ('buildings',),
+    'buildings_ground': ('buildings',),
 }
 
 # Modules that MOVE into modules/ (mp-4) but stay required for boot

@@ -953,6 +953,18 @@
    "wave": 4,
    "description": "Structure, the sub-module of buildings that runs members through a structural engine (arc bld, slice bld-6; Dustin 2026-12-18: \"Go ahead and start with pynite\"): Pynite (MIT) as the engine, the published beam cases it must reproduce before any result is shown, and member cases (a product, a material value or range, a span, a load). A result is refused by name when the engine is absent or fails a proof.",
    "tier": "optional"
+  },
+  "buildings_ground": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/buildings_ground",
+   "repo": "",
+   "requires": [
+    "buildings"
+   ],
+   "wave": 4,
+   "description": "Ground, the sub-module of buildings for the soil under a foundation (arc bld, slice bld-7): the ultimate bearing capacity of a shallow footing by the Terzaghi, Meyerhof, Hansen and Vesic models as the U.S. Army Corps of Engineers manual EM 1110-1-1905 prints them, written out as cited formulae with no outside engine and proved on the manual's own worked examples before anything is answered. A soil value that is not given is asked for, never assumed; the answer is an ultimate capacity, not a foundation design.",
+   "tier": "optional"
   }
  }
 }

@@ -3673,6 +3673,7 @@ class polariServer(treeObject):
           + (list(BUILDINGS_HOMES_SEED_PAIRS or []) if _module_enabled('buildings_homes') else []) \
           + (list(BUILDINGS_GREENHOUSES_SEED_PAIRS or []) if _module_enabled('buildings_greenhouses') else []) \
           + (list(BUILDINGS_STRUCTURE_SEED_PAIRS or []) if _module_enabled('buildings_structure') else []) \
+          + (list(BUILDINGS_GROUND_SEED_PAIRS or []) if _module_enabled('buildings_ground') else []) \
           + (list(AQUAPONICS_SEED_PAIRS or []) if _module_enabled('aquaponics') else []) \
           + list(PCB_SEED_PAIRS or []) \
           + ([('SuiteAppDefinition', SuiteAppDefinition, SEED_PRINTING_SUITES or []),

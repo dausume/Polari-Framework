@@ -94,6 +94,7 @@ DEFAULTS = {
     'buildings_homes': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'homes', 'houses', 'seed-eco-home']),
     'buildings_greenhouses': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'greenhouses', 'aquaponics', 'glazing']),
     'buildings_structure': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'structure', 'beams', 'framing', 'simulation']),
+    'buildings_ground': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'ground', 'soil', 'foundations', 'bearing-capacity']),
     'nutrition': ('polari', ['food-living'], ['nutrients', 'household']),
     'mealoptions': ('polari', ['food-living'], ['meals', 'recipes']),
     'foodstate': ('polari', ['food-living'], ['food', 'pspp']),
