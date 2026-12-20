@@ -313,16 +313,16 @@ the self-tests on every estimate; a new estimate without a complete statement fa
 No check holds a standard's numbers in code. Every table is a `TolStandardTable` row with its `TolStandardTableEntry`
 rows under it, cited to the place it was read, and the checks read them through `custom/tol_tables.py`.
 
-- 90 tables, 822 entries. 14 are written for their use (product grades, the grade A dimension classes, ISO 4762 thread
+- 93 tables, 881 entries. 17 are written for their use (product grades, the grade A dimension classes, ISO 4762 thread
   lengths, the limits ISO 4017 and ISO 7046-1 print, washer bands, nut bearing faces, the IS 2015 T-nut estimate,
-  IS 5369 precision washers, bearing abutments). 76 are the base tables as printed, one entry per printed line (ISO 286,
+  IS 5369 precision washers, bearing abutments, and the dimension report's own vocabulary: which dims keys are
+  lengths, what the size rules own, which bearing families get a ring width). 76 are the base tables as printed, one entry per printed line (ISO 286,
   ISO 2768, ISO 273, ISO 2903, ISO 965, ISO 492, ISO 15, IS 6477); their values were copied by program from the data
   modules that held them and compared back cell by cell, types included, before those modules were emptied.
 - An analysis answers from the rows of its own manager: an edited entry changes the answer; a table removed there gives
   `unknown` naming the table, never a built-in number. Only where a manager does not hold the two tables at all (a
   selftest's hand-built manager) do the seed rows answer.
 - Still in code, by choice for now: the arithmetic, the words of the estimate statements (IS 6477, IS 2015 why-estimate
-  text is a row), and the report's own vocabulary of which dims keys are lengths or owned by another rule
-  (`tol_pairing_checks`). The as-printed tables keep the shape the checks index; giving each its own band-by-grade
+  text is a row). The as-printed tables keep the shape the checks index; giving each its own band-by-grade
   entries is a later step.
 

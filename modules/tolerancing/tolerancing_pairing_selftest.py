@@ -439,7 +439,7 @@ check('every table row cites a place and, where it names a source, a held TolSou
       all(t['cite'] and (not t['source_ref'] or t['source_ref'] in _srcn) for t in _ST)
       and {e['table_ref'] for e in _SE} == {t['name'] for t in _ST} and len({e['name'] for e in _SE}) == len(_SE)
       and all(isinstance(json.loads(e['values_json']), dict) for e in _SE)
-      and len(_ST) == 90 and len(_SE) == 822)
+      and len(_ST) == 93 and len(_SE) == 881)
 _live = NS(objectTables=dict(TolStandardTable={t['name']: NS(**t) for t in _ST},
                              TolStandardTableEntry={e['name']: NS(**_copy.deepcopy(e)) for e in _SE}))
 _TT.use(_live)
@@ -472,6 +472,21 @@ check('the base tables are rows too: ISO 286 H7 at 10 mm is 10 .. 10.015 from th
       (_h7['min_mm'], _h7['max_mm']) == (10.0, 10.015) and not any(n.isupper() and n[0] != '_' for n in vars(_d286))
       and _no['verdict'] == 'unknown' and 'toltab:iso286:IT_TABLE' in _no['why']
       and _i286.limits(10, 'H7')['max_mm'] == 10.015, str(_no)[:200])
+_live2 = NS(objectTables=dict(TolStandardTable={t['name']: NS(**t) for t in _ST},
+                              TolStandardTableEntry={e['name']: NS(**_copy.deepcopy(e)) for e in _SE}))
+_live2.objectTables['TolStandardTableEntry']['toltab:dimension-report:keys:lead'].values_json = json.dumps(
+    {'class': 'length', 'note': 'test'})
+_TT.use(_live2)
+_voc = P.vocabulary()
+_TT.use(None)
+check('the report\'s own vocabulary is rows: which dims keys are lengths, not lengths or unclassified, what the size '
+      'rules own and which bearing families get a ring width come from the tables, the module holds no list, and '
+      'classifying a key in its row moves it (lead: unclassified -> length)',
+      'lead' in _voc['LENGTH_KEYS'] and 'lead' not in _voc['UNCLASSIFIED_SEEN'] and 'lead' in P.UNCLASSIFIED_SEEN
+      and P.GRADE_KEYS == frozenset(('dk', 'k', 'L')) and P.OWNED['thread'] == frozenset(('d', 'pitch', 'pilot_d'))
+      and P.ZERO_MEANS_ABSENT == frozenset(('counterbore',)) and len(P.LENGTH_KEYS) == 39
+      and P.BEARING_FAMILIES == {'bearing-ball': frozenset(('depth', 'length'))}
+      and not any(isinstance(v, (frozenset, set)) for v in vars(P).values()))
 check('no fastener, washer, T-nut or abutment number is left in the check modules: they hold table names only',
       not any(hasattr(iso4759, n) for n in ('GRADED', 'CAP_THREAD', 'PRINTED', 'NUT_DW_MIN', 'WASHER_THICKNESS_A',
                                             'GRADED_WASHERS'))

@@ -28,36 +28,40 @@ from tolerancing.custom import tol_feature_rules as FR
 from tolerancing.custom.tol_checks import _g, _rows, capability_tolerance, tol_frame_check
 from tolerancing.custom import iso4759
 from tolerancing.custom import is2015
+from tolerancing.custom import tol_tables as _T
 from tolerancing.custom import is6477
 from tolerancing.custom import iso492
 from tolerancing.custom.tol_feature_checks import _families, _features, resolve
 from tolerancing.objects.tol._shared import loads
 
-#: dims_json keys that are lengths in mm drawn on the part (mech's catalogue vocabulary as seeded 2026-12-18)
-LENGTH_KEYS = frozenset((
-    'd', 'd1', 'd2', 'h', 'depth', 'length', 'thickness', 'slot_w', 'width_bottom', 'opening', 'inner_width', 'wall',
-    'slot_top', 'W', 'H', 'grid', 'base_top', 'profile_h', 'size_x', 'size_y', 'size_z', 'slot_travel_mm', 'pilot_d',
-    'pitch',
-    # screws, rods and plates: overall length, thread length, head height and diameter, washer-face diameter, flats
-    'L', 'thread_length', 'k', 'dk', 'dw', 'height', 'width', 'od', 'D', 'flat_depth', 'flat_length', 'travel',
-    's',   # width across flats of a hexagon head (its product standard prints the limits)
-    # gdt-12, checked in mech: 'side' = the side of a square face (motor frames and plates); 'counterbore' = the
-    # depth of a counterbore under a screw head (catalog_import, motor plates)
-    'side', 'counterbore'))
-#: length keys where 0 means the feature has none of it: no dimension is drawn, so none is reported
-ZERO_MEANS_ABSENT = frozenset(('counterbore',))
-#: numeric keys that are not a drawn length of this part: directions, a reference to the mate, a derived number
-NOT_A_LENGTH = frozenset(('normal_x', 'normal_y', 'normal_z', 'nominal_screw_d', 'engagement_available_mm', 'tap',
-                          'starts', 'teeth', 'count', 'keyed_to'))
-#: numeric keys seen in mech's seed whose meaning has not been checked: they stay 'unknown'. The self-test compares
-#: this set with the seed, so a key mech adds (or one classified here) shows up as drift instead of going unseen.
-UNCLASSIFIED_SEEN = frozenset(('slot_a', 'e', 'f', 'C', 'B', 'lead'))
-#: dimensions the size rules of gdt-feature-limits own, per feature kind
-OWNED = {'thread': frozenset(('d', 'pitch', 'pilot_d')), 'bore': frozenset(('d', 'd1')), 'shaft': frozenset(('d',))}
-#: the screw dimensions a product grade tolerances here (tolerancing.custom.iso4759)
-GRADE_KEYS = frozenset(('dk', 'k', 'L'))
-#: radial bearing families whose ring width is toleranced by IS 5692 (= ISO 492)
-BEARING_FAMILIES = frozenset(('bearing-ball',))
+KEYS_TABLE = 'toltab:dimension-report:keys'       #: dims key -> length / not-a-length / unclassified
+OWNED_TABLE = 'toltab:dimension-report:owned'     #: feature kind -> the dims keys the size rules own
+RING_WIDTH_TABLE = 'toltab:iso492:ring-width-families'
+
+
+def vocabulary():
+    """the report's vocabulary, from rows: dict(LENGTH_KEYS, ZERO_MEANS_ABSENT, NOT_A_LENGTH, UNCLASSIFIED_SEEN,
+    OWNED {kind: keys}, GRADE_KEYS, BEARING_FAMILIES {family: ring-width keys})"""
+    def build():
+        keys = _T.per_key(KEYS_TABLE)
+        of = lambda c: frozenset(k for k, v in keys.items() if v.get('class') == c)   # noqa: E731
+        return dict(
+            LENGTH_KEYS=of('length'), NOT_A_LENGTH=of('not-a-length'), UNCLASSIFIED_SEEN=of('unclassified'),
+            ZERO_MEANS_ABSENT=frozenset(k for k, v in keys.items() if v.get('zero_means_absent')),
+            OWNED={k: frozenset(v.get('keys') or ()) for k, v in _T.per_key(OWNED_TABLE).items()},
+            GRADE_KEYS=frozenset(e[0] for e in _T._index()[1].get(iso4759.CLASS_TABLE, ())),
+            BEARING_FAMILIES={k: frozenset(v.get('keys') or ()) for k, v in _T.per_key(RING_WIDTH_TABLE).items()})
+    return _T.cached('dimension-report:vocabulary', build)
+
+
+def __getattr__(name):
+    """LENGTH_KEYS, NOT_A_LENGTH ... : read from the rows (this module holds no list of keys)"""
+    v = vocabulary()
+    if name in v:
+        return v[name]
+    raise AttributeError(name)
+
+
 LIMIT = 500
 
 
@@ -92,6 +96,7 @@ def _same_diameter(f, key, v, siblings):
 def dimensions(manager, f, fams, siblings=None):
     """every numeric dims_json entry of one feature -> rows {feature, key, nominal_mm, verdict, ...}. `siblings`:
     the features of the same part, so a dimension one of them already owns is not asked for twice."""
+    V = vocabulary()
     name, kind = _g(f, 'name'), _g(f, 'kind')
     dims = loads(_g(f, 'dims_json'), {})
     if not isinstance(dims, dict):
@@ -101,9 +106,9 @@ def dimensions(manager, f, fams, siblings=None):
     out = []
     for key in sorted(dims):
         v = dims[key]
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or key in NOT_A_LENGTH:
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or key in V['NOT_A_LENGTH']:
             continue
-        if key in ZERO_MEANS_ABSENT and v == 0:
+        if key in V['ZERO_MEANS_ABSENT'] and v == 0:
             continue
         base = dict(feature=name, kind=kind, key=key, nominal_mm=float(v), units='mm')
         same = _same_diameter(f, key, v, siblings)
@@ -111,7 +116,7 @@ def dimensions(manager, f, fams, siblings=None):
             out.append(dict(base, verdict='owned', source='size rules', same_as=same,
                             why='the end face repeats the diameter of %s, which gdt-feature-limits sets' % same))
             continue
-        if key in OWNED.get(kind, ()):
+        if key in V['OWNED'].get(kind, ()):
             out.append(dict(base, verdict='owned', source='size rules',
                             why='the %s\'s %s is set by gdt-feature-limits (its own standard or row)' % (kind, key)))
         elif iso4759.printed(_g(family, 'name')) and (
@@ -144,7 +149,7 @@ def dimensions(manager, f, fams, siblings=None):
                                 tolerance_class=lim['tolerance_class'], min_mm=lim['min_mm'], max_mm=lim['max_mm'],
                                 why=lim['basis'] + ('' if lim['inside'] else '; the drawn %g mm lies outside these '
                                                     'limits: the row disagrees with the standard' % v)))
-        elif _g(family, 'name') in BEARING_FAMILIES and key in ('depth', 'length') and kind in ('bore', 'shaft'):
+        elif key in V['BEARING_FAMILIES'].get(_g(family, 'name'), ()) and kind in ('bore', 'shaft'):
             # a radial bearing's ring width: IS 5692 (= ISO 492) single-width deviation, chosen by the bore
             vd = loads(_g(variant, 'dims_json'), {}) if variant is not None else {}
             vd = vd if isinstance(vd, dict) else {}
@@ -156,7 +161,7 @@ def dimensions(manager, f, fams, siblings=None):
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
         elif iso4759.graded(_g(family, 'name')) and (
-                key in GRADE_KEYS or key in iso4759.graded(_g(family, 'name')).get('same_as', {})):
+                key in V['GRADE_KEYS'] or key in iso4759.graded(_g(family, 'name')).get('same_as', {})):
             # a screw whose product standard assigns a product grade: its own standard's tolerance, not a general one
             same = iso4759.graded(_g(family, 'name')).get('same_as', {}).get(key)
             if same and dims.get(same) != v:
@@ -214,7 +219,7 @@ def dimensions(manager, f, fams, siblings=None):
                                 min_mm=lim['min_mm'], max_mm=lim['max_mm'], why=lim['basis']))
             else:
                 out.append(dict(base, verdict='unknown', source='', why=lim['why']))
-        elif key not in LENGTH_KEYS:
+        elif key not in V['LENGTH_KEYS']:
             out.append(dict(base, verdict='unknown', source='',
                             why='dims key %r is not classified as a length: not toleranced by guess' % key))
         elif v <= 0:
