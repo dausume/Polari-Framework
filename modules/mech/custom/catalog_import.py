@@ -271,7 +271,7 @@ def _family(name, display, category, archetype, standard, axes, size_rule,
         'dimension_table_json': _j(table),
         'length_rule_json': _j(length_rule),
         'interfaces_json': _j(interfaces),
-        'generator': '', 'generator_version': '',
+        'generator': '', 'generator_version': '', 'generator_params_json': '{}',
         'dimension_source_ref': source_ref,
         'material_default_ids_json': _j(d),
         'material_alternative_ids_json': _j(a),
@@ -392,6 +392,43 @@ def _screw_dims(fam, row):
     dk = row.get('dk_max', row.get('dk', row.get('dk_theo', -1)))
     k = row.get('k', row.get('csh_height', -1))
     return dk, k
+
+
+#: family -> the B-rep builder that draws its variants (mech.custom.assembly_geometry; gdt-18d): (builder, {builder
+#: parameter: the family's dims key}, what the solid models). Families not listed have no builder: generator ''.
+BREP_GENERATORS = {
+    'iso7380-1': ('screw-iso7380', dict(d='d', L='L', dk='dk', k='k', s='s_mean', t='t_min'),
+                  'catalogue dims; thread as the nominal-diameter cylinder (stated)'),
+    'iso4762': ('screw-iso4762', dict(d='d', L='L', dk='dk_max', k='k', s='s_mean', t='t'),
+                'nominal socket head and cylindrical shank'),
+    'iso4017': ('screw-iso4017', dict(d='d', L='L', s='s', k='k'),
+                'catalogue dims; hexagon head with its 30 degree top chamfer; thread as the nominal-diameter cylinder '
+                '(stated)'),
+    'iso7046-1': ('screw-iso7046', dict(d='d', L='L', dk='dk', dk_theo='dk_theo', k='k'),
+                  'catalogue dims; 90 degree countersunk head, cross recess not modelled; thread as the nominal-diameter '
+                  'cylinder (stated)'),
+    'iso4032': ('nut-hex', dict(d='d', s='s_nom', m='m'), 'catalogue dims; bore nominal (thread not modelled)'),
+    'iso4035': ('nut-hex', dict(d='d', s='s_nom', m='m'), 'catalogue dims; bore nominal (thread not modelled)'),
+    'iso7089': ('washer', dict(d1='d1_min', d2='d2_max', h='h'), 'catalogue dims'),
+    'iso7093': ('washer', dict(d1='d1_min', d2='d2_max', h='h'), 'catalogue dims'),
+    'tnut-sliding': ('tnut-block', dict(width_bottom='width_bottom', length='length', thickness='thickness',
+                                        width_top='width_top', height='height', d='d'),
+                     'rectangular bounding profile, nominal bore; roll-in path unresolved'),
+    'tnut-hammer': ('tnut-block', dict(width_bottom='width_bottom', length='length', thickness='thickness',
+                                       width_top='width_top', height='height', d='d'),
+                    'rectangular bounding profile, nominal bore; roll-in path unresolved'),
+}
+
+
+def _brep_generators(b):
+    """name each family's B-rep builder on its row (generator + generator_params_json), and converge both"""
+    for fam in b.families:
+        g = BREP_GENERATORS.get(fam['name'])
+        if g is None:
+            continue
+        fam['generator'] = 'brep:' + g[0]
+        fam['generator_params_json'] = _j(dict(params=g[1], how=g[2]))
+        _mark(fam['name'], 'generator', 'generator_params_json')
 
 
 #: head form -> the family name generated (cut or custom-made) screws of that head were first given; kept so the
@@ -565,6 +602,7 @@ def import_open_screws(b):
              'origin_rule': 'head underside (the clamped face)' if head == 'hex'
              else 'the 90 degree countersink cone under the head'},
         ]
+        _mark(fam, 'interfaces_json')     # the seat description (gdt-18b) reaches databases seeded before it
         b.families.append(_family(
             fam, '%s %s' % (o['std'], o['display']), 'fastener', 'at-screw', o['std'],
             ['standard', 'thread', 'nominal_length', 'head_form', 'drive', 'thread_extent'],
@@ -2599,6 +2637,7 @@ def build():
     import_shaft_couplings(b, _bodies)
     import_gridfinity(b)
     import_drawer_slides(b)
+    _brep_generators(b)
     _check_unique(b)
     return b
 
