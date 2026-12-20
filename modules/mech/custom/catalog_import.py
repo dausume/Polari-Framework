@@ -394,6 +394,9 @@ def _screw_dims(fam, row):
     return dk, k
 
 
+#: head form -> the family name generated (cut or custom-made) screws of that head were first given; kept so the
+#: variant names stored in existing assemblies stay valid. Other families use 'gen-screw-<family>'.
+GENERATED_FAMILY_OF_HEAD = {'button': 'gen-screw-button'}
 #: head form -> how the head seats on the clamped part (read by mech.custom.fastener_choice: no builder names a family)
 SEAT_OF_HEAD = {'cap': 'flat', 'button': 'flat', 'hex': 'flat', 'countersunk': 'countersunk-90'}
 
@@ -402,8 +405,11 @@ def _seat(head, table):
     """the seat description of a family's head-seat interface, naming the dims keys its own table carries"""
     row = next(iter(table.values()))
     first = lambda *keys: next((k for k in keys if k in row), None)   # noqa: E731
-    return {'seat': SEAT_OF_HEAD[head], 'head_envelope': first('dk_max', 'dk', 'dk_theo'),
-            'head_height': first('k', 'csh_height'), 'drive_size': first('s_mean', 's')}
+    out = {'seat': SEAT_OF_HEAD[head], 'head_envelope': first('dk_max', 'dk', 'dk_theo'),
+           'head_height': first('k', 'csh_height'), 'drive_size': first('s_mean', 's')}
+    if head in GENERATED_FAMILY_OF_HEAD:
+        out['generated_family'] = GENERATED_FAMILY_OF_HEAD[head]
+    return out
 
 
 def import_screws(b):

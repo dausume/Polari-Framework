@@ -337,7 +337,8 @@ def variant_spec(manager, name):
         return dict(spec=dict(kind='csg', rows=out['rows']['MathShapeDefinition'], shape_ref=out['shape_ref']),
                     source='parametric_parts.compile_recipe(%s), revision %s (= size_key)' % (family, out['revision'][:12]),
                     material=mat, how='recipe rebuilt from the rows and revision-checked')
-    if fam in ('iso7380-1', 'gen-screw-button'):
+    fam = _fc.head_family_of(manager, fam) or fam      # a generated screw is built as its head family
+    if fam == 'iso7380-1':
         return dict(spec=dict(kind='screw-iso7380', d=dims['d'], L=dims['L'], dk=dims['dk'], k=dims['k'],
                               s=dims.get('s_mean'), t=dims.get('t_min')),
                     source='catalogue %s: d %g, L %g, dk %g, k %g, socket s %s t %s' % (
@@ -514,7 +515,7 @@ def density(manager, material, family=''):
     from mech.custom.part_source import _density
     reason = ''
     if not material:
-        material = FASTENER_MATERIAL.get(family, '')
+        material = FASTENER_MATERIAL.get(family) or FASTENER_MATERIAL.get(_fc.head_family_of(manager, family), '')
         if not material:
             return None, 'no material named for family %s' % family, 'no material'
         reason = ('variant names no material; %s assumed (the product standard %s specifies steel property classes): '

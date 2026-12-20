@@ -19,6 +19,7 @@ fastener_spec, how_obtained ('custom-made', or 'cut from <held longer screw>') a
 import copy
 import json
 
+from mech.custom import fastener_choice as _fc
 from mech.custom.library_rows import _all, _g
 
 GEN_NUT = 'gen-nut-hex'
@@ -82,9 +83,11 @@ def _copy_features(manager, src, dst, dims_patch):
     return out
 
 
-def generate_nut(manager, template='iso4035-M5', height=None, across_flats=None, material_class='steel',
+def generate_nut(manager, template='', height=None, across_flats=None, material_class='steel',
                  how='custom-made'):
-    """A hex nut of the template's thread and pitch, with a generated height m and across-flats s."""
+    """A hex nut of the template's thread and pitch, with a generated height m and across-flats s. With no template
+    the preferred nut family's M5 (MechFastenerPreference, role nut) is the template."""
+    template = template or _fc.sized_variant(manager, 'nut', 'default', 'M5')
     t = _row(manager, 'MechPartVariant', template)
     if t is None:
         return dict(ok=False, error='template %s not held' % template)
@@ -112,15 +115,20 @@ def generate_nut(manager, template='iso4035-M5', height=None, across_flats=None,
     return dict(ok=True, variant=name, dims=dims, features=feats, **note)
 
 
-def generate_screw(manager, template='iso7380-1-M5x14', length=None, how=''):
-    """A screw of the template's head form, thread and pitch with a generated length L."""
+def generate_screw(manager, template='', length=None, how=''):
+    """A screw of the template's head form, thread and pitch with a generated length L. With no template the
+    preferred screw family's M5x14 is the template. The generated family is the one the template's family row
+    states (fastener_choice.generated_family), so any head form can be generated."""
+    template = template or _fc.variant_name(manager, _fc.screw_family(manager)[0], 'M5', 14)
     t = _row(manager, 'MechPartVariant', template)
     if t is None:
         return dict(ok=False, error='template %s not held' % template)
     td = _jl(_g(t, 'dims_json'), {})
     L = float(length)
     d, P = float(td['d']), float(td['P'])
-    name = '%s-M%gx%g' % (GEN_SCREW, d, L)
+    gen_family = _fc.generated_family(manager, _g(t, 'family_ref'))
+    head_std = (_fc.head_description(manager, _g(t, 'family_ref')) or {}).get('standard', _g(t, 'family_ref'))
+    name = '%s-M%gx%g' % (gen_family, d, L)
     dims = dict(td, L=L)
     held = sorted(float(_jl(_g(v, 'dims_json'), {}).get('L', 0)) for v in _all(manager, 'MechPartVariant')
                   if _g(v, 'family_ref') == _g(t, 'family_ref') and float(_jl(_g(v, 'dims_json'), {}).get('d', 0)) == d)
@@ -132,8 +140,9 @@ def generate_screw(manager, template='iso7380-1-M5x14', length=None, how=''):
                   'custom-made (no longer held standard length)')
     note = dict(generated=True, equivalent_of=src or template, fastener_spec=dict(thread='M%gx%g' % (d, P), L=L),
                 how_obtained=how, thread_math=thread_math(d, P), head_from=template)
-    row = dict(name=name, family_ref=GEN_SCREW, size_key='M%g' % d, designation='generated button-head screw M%gx%g '
-               '(non-catalogue; head form as %s)' % (d, L, template),
+    row = dict(name=name, family_ref=gen_family, size_key='M%g' % d,
+               designation='generated %s screw M%gx%g (non-catalogue; head form as %s)' % (
+                   'button-head' if gen_family == GEN_SCREW else head_std + ' head', d, L, template),
                axis_values_json=json.dumps(dict(thread='M%g' % d, nominal_length=L, generated=True)),
                dims_json=json.dumps(dims), length_mm=L, mass_g=-1, mass_g_basis='undetermined',
                interfaces_json=json.dumps([name + ':thread', name + ':head-seat']), item_ref='', is_prior=True,
@@ -146,8 +155,8 @@ def generate_screw(manager, template='iso7380-1-M5x14', length=None, how=''):
 def fastener_generate(manager, kind='nut', template='', height='', across_flats='', length='', **_):
     """mech-fastener-generate (analysis entry)."""
     if kind == 'nut':
-        return generate_nut(manager, template or 'iso4035-M5', float(height) if height != '' else None,
+        return generate_nut(manager, template, float(height) if height != '' else None,
                             float(across_flats) if across_flats != '' else None)
     if kind == 'screw':
-        return generate_screw(manager, template or 'iso7380-1-M5x14', float(length))
+        return generate_screw(manager, template, float(length))
     return dict(ok=False, error='kind must be nut or screw')

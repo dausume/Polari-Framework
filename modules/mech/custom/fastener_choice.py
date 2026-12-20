@@ -191,3 +191,19 @@ def family_of(manager, variant):
     v = next((x for x in _all(manager, 'MechPartVariant') if _g(x, 'name') == variant), None)
     return (_g(v, 'family_ref') or '') if v is not None else ''
 
+
+def generated_family(manager, family):
+    """the family name a generated (cut or custom-made) screw of this head family carries: the one its family row
+    states (head-seat interface, generated_family), else GENERATED_SCREW_PREFIX + the family name"""
+    fam = family_row(manager, family)
+    seat = next((i for i in _jl(fam, 'interfaces_json', []) if isinstance(i, dict) and i.get('seat')), {}) if fam is not None else {}
+    return seat.get('generated_family') or (GENERATED_SCREW_PREFIX + family)
+
+
+def head_family_of(manager, family):
+    """the catalogue screw family whose head a (possibly generated) screw family has; '' when none is held"""
+    held = [_g(f, 'name') for f in _families(manager) if _g(f, 'archetype_ref') == 'at-screw']
+    if family in held:
+        return family
+    return next((f for f in held if generated_family(manager, f) == family), '')
+
