@@ -6,6 +6,7 @@ printed Gridfinity declarations, the inner-bracket datum pattern, and the pairin
 
 Run: PYTHONPATH=.:modules python3 -m tolerancing.tolerancing_pairing_selftest
 """
+import json
 import sys
 from types import SimpleNamespace as NS
 
@@ -197,7 +198,7 @@ import json as _json  # noqa: E402
 from mech.mech_catalog_seed import SEED_PART_FAMILIES as _FAM  # noqa: E402
 _wbad, _wn = [], 0
 for _f in _FAM:
-    if _f['name'] in iso4759.GRADED_WASHERS:
+    if iso4759.graded(_f['name'], 'washer'):
         for _size, _row in _json.loads(_f['dimension_table_json']).items():
             _wn += 1
             _w = iso4759.washer_limits(_f['name'], 'h', _row['h'], _row['h'])
@@ -425,7 +426,55 @@ check('an incomplete statement is caught: missing keys, an empty reason, or none
       and not EB.complete(EB.based_on('d', 'w', '', [], ['x'], 'r')))
 from tolerancing.tolerancing_seed import SEED_SOURCES as _SRC  # noqa: E402
 check('both standards are cited source rows with their file hashes',
-      {iso4759.SOURCE, iso4759.GRADED['iso4762']['source']} <= {r['name'] for r in _SRC}
-      and all(len(r['sha256']) == 64 for r in _SRC if r['name'] in (iso4759.SOURCE, 'tolsrc:is-2269-2006')))
+      {iso4759._cite(iso4759.CLASS_TABLE)[1], iso4759.graded('iso4762')['source']} <= {r['name'] for r in _SRC}
+      and all(len(r['sha256']) == 64 for r in _SRC if r['name'] in (iso4759._cite(iso4759.CLASS_TABLE)[1], 'tolsrc:is-2269-2006')))
+
+print('== gdt-19: the standards\' tables are rows ==')
+import copy as _copy  # noqa: E402
+from tolerancing.custom import tol_tables as _TT  # noqa: E402
+_ST, _SE = TABLES['TolStandardTable'], TABLES['TolStandardTableEntry']
+_srcn = {r['name'] for r in _SRC}
+check('every table row cites a place and, where it names a source, a held TolSource; every entry belongs to a table, '
+      'entry names are unique and each values_json parses',
+      all(t['cite'] and (not t['source_ref'] or t['source_ref'] in _srcn) for t in _ST)
+      and {e['table_ref'] for e in _SE} == {t['name'] for t in _ST} and len({e['name'] for e in _SE}) == len(_SE)
+      and all(isinstance(json.loads(e['values_json']), dict) for e in _SE)
+      and len(_ST) == 90 and len(_SE) == 822)
+_live = NS(objectTables=dict(TolStandardTable={t['name']: NS(**t) for t in _ST},
+                             TolStandardTableEntry={e['name']: NS(**_copy.deepcopy(e)) for e in _SE}))
+_TT.use(_live)
+_b0 = iso4759.nut_bearing_face('iso4035', 'M24')['min_mm']
+_live.objectTables['TolStandardTableEntry']['toltab:iso4035:dw-min:M24'].values_json = json.dumps(dict(dw_min=33.25, table=1))
+_TT.use(_live)
+_b1 = iso4759.nut_bearing_face('iso4035', 'M24')['min_mm']
+del _live.objectTables['TolStandardTable']['toltab:iso4762:thread-length']
+_live.objectTables['TolStandardTableEntry'] = {k: v for k, v in _live.objectTables['TolStandardTableEntry'].items()
+                                               if v.table_ref != 'toltab:product-grade'}
+_TT.use(_live)
+_gone = (iso4759.cap_thread_length('iso4762', 'M5', 40), iso4759.limits('iso4762', 'dk', 8.5, 'M5'))
+_TT.use(None)
+check('the checks answer from the rows of the manager in use: an edited entry changes the answer (d_w min 33.2 -> '
+      '33.25), a table or its entries removed there gives unknown and never the seeded number; with no manager the '
+      'seed rows answer again',
+      (_b0, _b1) == (33.2, 33.25) and all(g['verdict'] == 'unknown' for g in _gone)
+      and iso4759.nut_bearing_face('iso4035', 'M24')['min_mm'] == 33.2
+      and iso4759.cap_thread_length('iso4762', 'M5', 40)['ok'], str((_b0, _b1, _gone))[:300])
+from tolerancing.custom import iso286 as _i286, iso286_data as _d286  # noqa: E402
+_TT.use(_live)
+_h7 = _i286.limits(10, 'H7')
+_live.objectTables['TolStandardTable'].pop('toltab:iso286:IT_TABLE')
+_TT.use(_live)
+from tolerancing.custom.tol_checks import tol_limits as _tl  # noqa: E402
+_no = _tl(_live, nominal_mm=10, tolerance_class='H7')
+_TT.use(None)
+check('the base tables are rows too: ISO 286 H7 at 10 mm is 10 .. 10.015 from the rows, the data module holds no '
+      'number of its own, and with the IT table removed from a manager the analysis answers unknown, naming it',
+      (_h7['min_mm'], _h7['max_mm']) == (10.0, 10.015) and not any(n.isupper() and n[0] != '_' for n in vars(_d286))
+      and _no['verdict'] == 'unknown' and 'toltab:iso286:IT_TABLE' in _no['why']
+      and _i286.limits(10, 'H7')['max_mm'] == 10.015, str(_no)[:200])
+check('no fastener, washer, T-nut or abutment number is left in the check modules: they hold table names only',
+      not any(hasattr(iso4759, n) for n in ('GRADED', 'CAP_THREAD', 'PRINTED', 'NUT_DW_MIN', 'WASHER_THICKNESS_A',
+                                            'GRADED_WASHERS'))
+      and isinstance(is2015.TABLE, str))
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

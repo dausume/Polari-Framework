@@ -45,6 +45,8 @@
    "objects/tol/TolThreadTolerance",
    "objects/tol/TolGeneralTolerance",
    "objects/tol/TolStandardRelation",
+   "objects/tol/TolStandardTable",
+   "objects/tol/TolStandardTableEntry",
    "objects/tol/_shared"
   ],
   "basis": [
@@ -52,6 +54,8 @@
   ],
   "seed": [
    "tolerancing_seed",
+   "tolerancing_tables_seed",
+   "tolerancing_tables_data_seed",
    "tolerancing_gdt7_seed",
    "tolerancing_gdt9_seed",
    "tolerancing_gdt10_seed",
@@ -74,6 +78,7 @@
    "custom/gdt_rules",
    "custom/tol_checks",
    "custom/tol_coverage",
+   "custom/tol_tables",
    "custom/iso965_data",
    "custom/iso965",
    "custom/tol_thread_checks",
@@ -111,7 +116,9 @@
   "TolProcessCapability",
   "TolThreadTolerance",
   "TolGeneralTolerance",
-  "TolStandardRelation"
+  "TolStandardRelation",
+  "TolStandardTable",
+  "TolStandardTableEntry"
  ],
  "imports": [
   [
@@ -127,6 +134,8 @@
     "TolThreadTolerance",
     "TolGeneralTolerance",
     "TolStandardRelation",
+    "TolStandardTable",
+    "TolStandardTableEntry",
     "TOLERANCING_CLASSES"
    ]
   ],

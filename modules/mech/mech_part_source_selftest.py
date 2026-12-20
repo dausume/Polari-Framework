@@ -72,8 +72,10 @@ check('no catalogue seed variant sets source_kind, so all %d read as family' % l
 check("live source kinds family | library | generated; board | wire reserved",
       VARIANT_SOURCE_KINDS == ('family', 'library', 'generated') and VARIANT_SOURCE_KINDS_RESERVED == ('board', 'wire'))
 pairs = {c: rows for c, _cls, rows in seed.part_source_seed_pairs()}
-check('part_source_seed_pairs carries MechFeatureKind, the analysis and its solution',
-      set(pairs) == {'MechFeatureKind', 'AnalysisDefinition', 'SolutionDefinition'})
+check('part_source_seed_pairs carries MechFeatureKind, the fastener preference (gdt-18b: one default row naming a '
+      'held screw family), the analysis and its solution',
+      set(pairs) == {'MechFeatureKind', 'MechFastenerPreference', 'AnalysisDefinition', 'SolutionDefinition'}
+      and [(r['joint_kind'], r['screw_family_ref']) for r in pairs['MechFastenerPreference']] == [('default', 'iso7380-1')])
 from mech.mech_motion_seed import mech_seed_pairs  # noqa: E402
 _all_pairs = list(mech_seed_pairs())
 _by = {}

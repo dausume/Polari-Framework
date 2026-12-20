@@ -21,6 +21,7 @@ T-nut is made through mech-part-from-source (its own revision hash) and linked i
 equivalent to (equivalent_of, fastener_spec, same reference locations). Nothing existing is renamed or removed.
 Design changes (a deeper slot) are tried the same way on a copy of the slot row and reported as candidates, not
 applied (the rail profile is not changed here)."""
+from mech.custom import fastener_choice as _fc
 import json
 
 from mech.custom.library_rows import _all, _g
@@ -117,7 +118,7 @@ def _groups(manager, assembly):
         fr = _jl(_g(jr, 'fastener_refs_json'), [])
         vs = {f: _g(by.get(f), 'variant_ref') or '' for f in fr}
         tn = next((f for f, v in vs.items() if v.startswith('gen-tslot-nut-sloped')), None)
-        sc = next((f for f, v in vs.items() if v.startswith(('iso7380', 'gen-screw-'))), None)
+        sc = next((f for f, v in vs.items() if _fc.is_headed_screw(v, manager)), None)
         if not (tn and sc):
             continue
         wv = next((v for v in vs.values() if v.startswith('iso7093')), None)
@@ -141,7 +142,7 @@ def evaluate(manager, assembly, slot_depths=()):
     if sysd is None:
         return dict(ok=False, error='no sloped-lip MechExtrusionSystem row matches the T-nut\'s slot')
     lengths = {}
-    for name, d in _rows(manager, 'iso7380-1-'):
+    for name, d in _rows(manager, _fc.screw_family(manager)[0] + '-'):
         lengths.setdefault(float(d.get('d', 0)), []).append(float(d['L']))
     cands = candidates(manager)
     rows, chosen = [], {}
@@ -262,7 +263,7 @@ def nut_height_search(manager, assembly, d_max_extra=4.0, step=0.5):
     nuts = sorted([(float(d['d']), float(d['s_nom']), n) for n, d in _rows(manager, 'iso40') if 'd' in d and 's_nom'
                    in d and float(d['d']) >= dmin - 1e-9])
     d_thr, s_nom, src = nuts[0]
-    lengths = sorted(float(dd['L']) for n, dd in _rows(manager, 'iso7380-1-') if float(dd.get('d', 0)) == d_thr)
+    lengths = sorted(float(dd['L']) for n, dd in _rows(manager, _fc.screw_family(manager)[0] + '-') if float(dd.get('d', 0)) == d_thr)
     thick = sorted({k[2] for k in groups})
     w, lip, D0 = (float(sysd[k]) for k in ('slot_opening_mm', 'slot_lip_mm', 'slot_depth_mm'))
     th = el.lip_underside_deg(sysd)
@@ -402,7 +403,7 @@ def station_windows(manager, assembly, slot_depth=None, top=None, optimum=None, 
     from mech.custom import parametric_parts as pp
     base = dict(zip(pp.SLOPED_NUT_DIMS, pp.SLOPED_NUT_DEFAULT), slot_depth_mm=D)
     flank = min(flank, top + max_pocket(base, s_p, round(top + 0.01, 4)))
-    lengths = sorted(float(dd['L']) for n, dd in _rows(manager, 'iso7380-1-') if float(dd.get('d', 0)) == dmin)
+    lengths = sorted(float(dd['L']) for n, dd in _rows(manager, _fc.screw_family(manager)[0] + '-') if float(dd.get('d', 0)) == dmin)
     out = {}
     pok, pmsg = profile_ok(sysd, D)
     for (tv, sv, t, kind), joints in sorted(groups.items()):
@@ -598,7 +599,7 @@ def apply_generated(manager, assembly, suffix='~fv1'):
                 swap[f] = tn['variant']
             elif v.startswith('iso4035'):
                 swap[f] = nut['variant']
-            elif v.startswith('iso7380'):
+            elif _fc.is_headed_screw(v, manager) and not v.startswith(_fc.GENERATED_SCREW_PREFIX):
                 swap[f] = screw_for[_g(jr, 'name')]
     for i in list(_all(manager, 'MechPartInstance')):
         if _g(i, 'assembly_ref') != assembly:

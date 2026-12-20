@@ -757,6 +757,7 @@ FEATURE_IMPORT_BLOCKS = (
             'DimensionSource', 'MechFeature', 'MechPartFamily',
             'MechPartVariant',
             'MechFeatureKind',   # dma-1: the feature-kind vocabulary as rows
+            'MechFastenerPreference',   # gdt-18b: the screw family a joint kind uses, as a row
         )),
         ('mech.mech_catalog_seed', (
             'SEED_DIMENSION_SOURCES', 'SEED_FEATURES', 'SEED_PART_FAMILIES',

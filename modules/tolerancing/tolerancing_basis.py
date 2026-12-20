@@ -17,7 +17,9 @@ from tolerancing.objects.tol.TolStack import TolStack  # noqa: F401
 from tolerancing.objects.tol.TolProcessCapability import TolProcessCapability  # noqa: F401
 from tolerancing.objects.tol.TolStandardRelation import TolStandardRelation  # noqa: F401
 from tolerancing.objects.tol.TolGeneralTolerance import TolGeneralTolerance  # noqa: F401
+from tolerancing.objects.tol.TolStandardTable import TolStandardTable  # noqa: F401
+from tolerancing.objects.tol.TolStandardTableEntry import TolStandardTableEntry  # noqa: F401
 
 TOLERANCING_CLASSES = [TolSource, TolSizeTolerance, TolDatum, TolFeatureControl, TolFit, TolStack,
                        TolProcessCapability, TolThreadTolerance, TolGeneralTolerance,
-                       TolStandardRelation]
+                       TolStandardRelation, TolStandardTable, TolStandardTableEntry]

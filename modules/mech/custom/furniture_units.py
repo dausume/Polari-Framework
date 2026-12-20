@@ -76,6 +76,12 @@ Every part comes from mech-part-from-source; rows through ParametricAssembly.wri
 """
 import json
 from mech.custom.gdt_coverage import coverage_of as _coverage_of
+from mech.custom import fastener_choice as _fc
+
+
+def _screw_standard(manager, joint_kind):
+    """the standard of the screw family a joint kind uses, for a message"""
+    return (_fc.head_description(manager, _fc.screw_family(manager, joint_kind)[0]) or {}).get('standard', 'screw')
 import math
 
 from mech.custom.library_rows import _all, _g
@@ -248,13 +254,15 @@ class Builder:
         return self.nuts[key]
 
     def screw_for(self, fit, sysd, through_mm):
-        """The ISO 7380-1 screw whose tip lands in the nut: L in [through + nut depth, through + slot depth]."""
-        from mech.custom.frame_brackets import screw_head
-        head = screw_head(self.m, fit['thread'])
+        """The screw of the preferred family (MechFastenerPreference, joint kind 'unit-joint') whose tip lands in the
+        nut: L in [through + nut depth, through + slot depth]."""
+        from mech.custom import fastener_choice as fc
+        fam = fc.screw_family(self.m, 'unit-joint')[0]
+        head = fc.head_dims(self.m, fam, fit['thread']) if fam else None
         lo = through_mm + fit.get('screw_min_depth_mm', sysd['slot_lip_mm'] + fit['body_mm'][1])
         hi = through_mm + sysd['slot_depth_mm']
         L = next((x for x in (head or {}).get('lengths', []) if lo - 1e-9 <= x <= hi + 1e-9), None)
-        return ('iso7380-1-%sx%g' % (fit['thread'], L)) if L is not None else None, (lo, hi)
+        return fc.variant_name(self.m, fam, fit['thread'], L) if L is not None else None, (lo, hi)
 
     def fasten_into_slot(self, jname, body_occ, body_feat, mb, out_dir, point, through_mm, axis_into, washer=None,
                          extra_bodies=()):
@@ -273,7 +281,7 @@ class Builder:
         if not why:
             screw, rng = self.screw_for(fit, sysd, through_mm + (washer[1] if washer else 0.0))
             if screw is None:
-                why = 'no ISO 7380-1 %s length in [%g, %g]' % (fit['thread'], rng[0], rng[1])
+                why = 'no %s %s length in [%g, %g]' % (_screw_standard(self.m, 'unit-joint'), fit['thread'], rng[0], rng[1])
         bodies = [(body_occ, body_feat)] + list(extra_bodies)
         if why:
             for i, (b, bf) in enumerate(bodies):
@@ -313,7 +321,7 @@ class Builder:
         from mech.custom import frame_brackets as fb
         from mech.custom.beam_splice import nut_for_face
         fit, probs, sysd = nut_for_face(self.m, 'p30-s8-flat')
-        head = fb.screw_head(self.m, fit['thread'] if fit else 'M5')
+        head = fb.screw_head(self.m, fit['thread'] if fit else 'M5', joint_kind='bracket-to-slot')
         rec, derivation = fb.design(self.P, sysd, head, 0.0)
         v = self.recipe('parametric:corner-bracket', rec, material)
         return v, rec['parameters'], derivation
@@ -482,7 +490,8 @@ def _cube_parts(b):
     if not out.get('ok'):
         raise ValueError('three-way cube: %s' % out.get('error'))
     cdims = _jl(_variant(b.m, out['variant']), 'dims_json', {})
-    screw_v = 'iso7380-1-%sx%g' % (cdims.get('screw', '?'), float(cdims.get('screw_length_mm', -1)))
+    screw_v = _fc.variant_name(b.m, _fc.screw_family(b.m, 'corner-cube')[0], cdims.get('screw', '?'),
+                               float(cdims.get('screw_length_mm', -1)))
     if _variant(b.m, screw_v) is None:
         raise ValueError('the cube names screw %s, which is not a catalogue MechPartVariant' % screw_v)
     return out['variant'], screw_v
@@ -955,7 +964,7 @@ def corner_feet(b, p, W, D, P):
     floor becomes z = -H."""
     from mech.custom.frame_brackets import screw_head
     lowest = min([o['lo'][2] for o in b.bodies] + [0.0])
-    head = screw_head(b.m, 'M5')
+    head = screw_head(b.m, 'M5', joint_kind='foot')
     k = head['k'] if (head and lowest < 0) else 0.0
     H = math.ceil((-lowest + k + FOOT_MARGIN_MM) * 2 - 1e-9) / 2
     cube_v = next((pp['part'] for pp in b.pa.design['parts'] if pp['id'] == 'cube-0-00'), None)
@@ -1028,11 +1037,13 @@ def _top_on_post_taps(b, posts, W, D, H, P, t, mat):
             # the shortest held length giving the engagement is used and the depth is named in the joint notes
             eng = _m.ceil(per_d * d - 1e-9)
             lo = t + eng
-            L = next((x for x in (screw_head(b.m, size) or {}).get('lengths', []) if x >= lo - 1e-9), None)
+            L = next((x for x in (screw_head(b.m, size, joint_kind='unit-joint') or {}).get('lengths', [])
+                      if x >= lo - 1e-9), None)
             if L is None:
-                why = 'no ISO 7380-1 %s length >= t %g + engagement %g = %g' % (size, t, eng, lo)
+                why = 'no %s %s length >= t %g + engagement %g = %g' % (
+                    _screw_standard(b.m, 'unit-joint'), size, t, eng, lo)
             else:
-                screw = 'iso7380-1-%sx%g' % (size, L)
+                screw = _fc.variant_name(b.m, _fc.screw_family(b.m, 'unit-joint')[0], size, L)
         if why:
             b.pa.fasten(jn, 'fixed', occ, '%s:%s' % (pv, hid), mb.occ, _g(tap, 'name') if tap is not None else '',
                         origin=pt, valid=False, invalid_reason=why)

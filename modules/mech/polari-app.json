@@ -58,6 +58,7 @@
    "objects/bench/MechBenchGeneratedPart",
    "objects/catalog/DimensionSource",
    "objects/catalog/MechFeature",
+   "objects/catalog/MechFastenerPreference",
    "objects/catalog/MechFeatureKind",
    "objects/catalog/MechPartFamily",
    "objects/catalog/MechPartVariant",
@@ -303,6 +304,7 @@
    "custom/frame_brackets",
    "custom/frame_corner_compare",
    "custom/freecad_motion",
+   "custom/fastener_choice",
    "custom/furniture_frames",
    "custom/gdt_coverage",
    "custom/furniture_units",
@@ -741,6 +743,7 @@
   "MechExtrusionSystem",
   "MechExtrusionTransition",
   "MechFeature",
+  "MechFastenerPreference",
   "MechFeatureKind",
   "MechAxisDriveTrain",
   "MechNetworkElementKind",
@@ -808,7 +811,8 @@
     "MechFeature",
     "MechPartFamily",
     "MechPartVariant",
-    "MechFeatureKind"
+    "MechFeatureKind",
+    "MechFastenerPreference"
    ]
   ],
   [

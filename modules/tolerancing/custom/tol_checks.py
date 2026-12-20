@@ -16,6 +16,7 @@ Read-only analyses over the tolerancing rows (arc gdt). Verdicts are derived, ne
 Rows: the live table when the manager holds the class (an emptied table stays empty); the seed rows only with no
 manager or no table for the class.
 """
+from tolerancing.custom.tol_tables import bound as _bound
 from polariNoCode.analysis_calls import read_only
 
 from tolerancing.custom import gdt_rules as R
@@ -48,12 +49,14 @@ def _size(manager, ref):
 
 
 @read_only
+@_bound
 def tol_limits(manager=None, nominal_mm=None, tolerance_class=''):
     r = R.size_limits(nominal_mm, tolerance_class)
     return dict(r, units='mm')
 
 
 @read_only
+@_bound
 def tol_fit_check(manager=None, fit='', hole_class='', shaft_class='', nominal_mm=None, intent=''):
     if fit:
         row = _row(manager, 'TolFit', fit)
@@ -104,6 +107,7 @@ def _frame(manager, frame):
 
 
 @read_only
+@_bound
 def tol_frame_check(manager=None, frame=''):
     row, err = _frame(manager, frame)
     if err:
@@ -131,6 +135,7 @@ def tol_frame_check(manager=None, frame=''):
 
 
 @read_only
+@_bound
 def tol_bonus(manager=None, frame='', actual_mm=None):
     row, err = _frame(manager, frame)
     if err:
@@ -234,11 +239,13 @@ def evaluate_stack(manager, stack, caps=None):
 
 
 @read_only
+@_bound
 def tol_stack_check(manager=None, stack=''):
     return evaluate_stack(manager, stack)
 
 
 @read_only
+@_bound
 def tol_sources(manager=None):
     return dict(ok=True, sources=[{k: _g(r, k) for k in ('name', 'designation', 'title', 'identical_with', 'superseded_by',
                                                           'url', 'sha256', 'access_note')}
@@ -246,6 +253,7 @@ def tol_sources(manager=None):
 
 
 @read_only
+@_bound
 def tol_formula_crosscheck(manager=None):
     """IS 919-1 Annex A formulae vs its Table 1 / Table 2 (up to 500 mm). The tables are definitive (Annex A.1);
     a disagreement is reported, never 'fixed'."""

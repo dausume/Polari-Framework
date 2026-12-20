@@ -165,15 +165,27 @@ def corner_cube3_rows():
     return sources, families, variants, features
 
 
+#: arc gdt-18b: the screw family a kind of joint uses. One starting row: the family every builder used while the
+#: choice was still written in code, so existing assemblies keep their names and parts. Add a row per joint kind
+#: ('bracket-to-slot', 'corner-cube', 'panel-to-rail', 'beam-splice', 'unit-joint', 'foot') to change one of them.
+SEED_MECH_FASTENER_PREFERENCES = [dict(
+    name='mech-fastener:default', display_name='Default screw family of a joint', joint_kind='default',
+    screw_family_ref='iso7380-1',
+    reason='the hexagon socket button head screw every builder used before the choice became a row; its dimensions '
+           'have no open tolerance source (gdt-parts-coverage names the covered alternatives)',
+    is_prior=True, provenance_id='gdt-18b', notes='')]
+
+
 def part_source_seed_pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from mech.mech_catalog_basis import MechFeatureKind
+    from mech.mech_catalog_basis import MechFastenerPreference, MechFeatureKind
     # The corner cube rows (corner_cube_rows) are NOT returned here: mech_seed_pairs appends them to the
     # catalogue's own DimensionSource / MechPartFamily / MechPartVariant / MechFeature entries, so every
     # class appears once among the catalogue pairs (selftests build their tables by class name).
     return [
         ('MechFeatureKind', MechFeatureKind, SEED_MECH_FEATURE_KINDS),
+        ('MechFastenerPreference', MechFastenerPreference, SEED_MECH_FASTENER_PREFERENCES),
         ('AnalysisDefinition', AnalysisDefinition, SEED_PART_SOURCE_ANALYSES),
         ('SolutionDefinition', SolutionDefinition, SEED_PART_SOURCE_SOLUTIONS),
     ]

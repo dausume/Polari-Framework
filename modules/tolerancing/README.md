@@ -266,6 +266,11 @@ there is the printed bracket and beams, which declare no general tolerance. The 
 fastened: ISO 4017 has no M6 length in the 13 to 15 mm the joint needs. Both new screw families have B-rep builders in
 mech's FreeCAD worker (`screw-iso4017`, `screw-iso7046`).
 
+Which screw family a joint uses is a row, not code (gdt-18b): `MechFastenerPreference` (joint kind -> family, seeded
+with one `default` row naming the button head screw), and each screw family row states its seat (`flat`,
+`countersunk-90`) and which of its dimensions are the head envelope, height and drive size. mech's builders read both
+through `mech.custom.fastener_choice`.
+
 An estimate, an unknown and a drawn value outside its limits do not count as covered. The score orders approaches; it
 does not pass or fail one. Strength and long-term checks still decide that. mech's assembly builders return
 `instances_by_variant`, which is the parts list these analyses take.
@@ -302,3 +307,22 @@ the one shape used everywhere, as `based_on` on the answer:
 Carried by: the extrusion estimate (gdt-15, each dimension row, and `estimates_based_on` on the report: each distinct
 basis once with its dimension count) and the hole-position estimate (gdt-11). `estimate_basis.complete()` is run by
 the self-tests on every estimate; a new estimate without a complete statement fails them.
+
+## gdt-19: the standards' tables are rows
+
+No check holds a standard's numbers in code. Every table is a `TolStandardTable` row with its `TolStandardTableEntry`
+rows under it, cited to the place it was read, and the checks read them through `custom/tol_tables.py`.
+
+- 90 tables, 822 entries. 14 are written for their use (product grades, the grade A dimension classes, ISO 4762 thread
+  lengths, the limits ISO 4017 and ISO 7046-1 print, washer bands, nut bearing faces, the IS 2015 T-nut estimate,
+  IS 5369 precision washers, bearing abutments). 76 are the base tables as printed, one entry per printed line (ISO 286,
+  ISO 2768, ISO 273, ISO 2903, ISO 965, ISO 492, ISO 15, IS 6477); their values were copied by program from the data
+  modules that held them and compared back cell by cell, types included, before those modules were emptied.
+- An analysis answers from the rows of its own manager: an edited entry changes the answer; a table removed there gives
+  `unknown` naming the table, never a built-in number. Only where a manager does not hold the two tables at all (a
+  selftest's hand-built manager) do the seed rows answer.
+- Still in code, by choice for now: the arithmetic, the words of the estimate statements (IS 6477, IS 2015 why-estimate
+  text is a row), and the report's own vocabulary of which dims keys are lengths or owned by another rule
+  (`tol_pairing_checks`). The as-printed tables keep the shape the checks index; giving each its own band-by-grade
+  entries is a later step.
+

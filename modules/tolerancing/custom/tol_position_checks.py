@@ -25,6 +25,7 @@ with no limits of its own gives no zone: unknown. A budget <= 0 fails: the parts
        otherwise the zone is not the real edge. Evidence: simulated. Not modelled: a tilted screw (the projected
        zone over the clamped thickness), form error of the hole, thermal growth, and what locates the pattern.
 """
+from tolerancing.custom.tol_tables import bound as _bound
 import math
 import random
 
@@ -132,6 +133,7 @@ def derive(manager, hole, mate='', joint='fixed', hole_share=None):
 
 
 @read_only
+@_bound
 def tol_position_from_fit(manager=None, hole='', mate='', joint='fixed', hole_share=''):
     return derive(manager, hole, mate, joint or 'fixed', hole_share)
 
@@ -187,6 +189,7 @@ def worst_case(d, scale=1.0):
 
 
 @read_only
+@_bound
 def tol_position_sim(manager=None, hole='', mate='', joint='fixed', hole_share='', screws='', samples='', seed=''):
     d = derive(manager, hole, mate, joint or 'fixed', hole_share)
     if not d.get('ok') or d['verdict'] != 'passes':
@@ -258,6 +261,7 @@ def _case(h, lo, hi, joint, share, pm, screws, samples, seed, label, basis):
 
 
 @read_only
+@_bound
 def tol_position_estimate(manager=None, hole='', joint='fixed', hole_share='', position_pm_mm='', screws='',
                           samples='', seed=''):
     """What the hole would need to be drawn with: the hole as drawn, and as each IS 1821 clearance series with its
