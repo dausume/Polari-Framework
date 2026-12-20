@@ -68,6 +68,7 @@ AnalysisCall entry points (seeded in mech_beam_strategy_seed):
   beam_fem_cross_check(manager, material, condition, length_mm, depth_mm, load_n, refines_json)
                                                                         -> mech-beam-fem-cross-check
 """
+from mech.custom import fastener_choice as _fc
 import collections
 import datetime
 import hashlib
@@ -869,8 +870,8 @@ def _s3(ctx, bound):
                          formula='p = P / A_section (end plate covers the section)'))
     # rod
     thread = str(k['rod_thread'])
-    nut = 'iso4032-%s' % thread
-    washer = 'iso7089-%s' % thread
+    nut = _fc.sized_variant(ctx.manager, 'nut', 'through-bolt', thread)
+    washer = _fc.sized_variant(ctx.manager, 'washer', 'through-bolt', thread)
     nrow = next((v for v in _all(ctx.manager, 'MechPartVariant') if _g(v, 'name') == nut), None)
     wrow = next((v for v in _all(ctx.manager, 'MechPartVariant') if _g(v, 'name') == washer), None)
     nd = json.loads(_g(nrow, 'dims_json') or '{}') if nrow is not None else {}

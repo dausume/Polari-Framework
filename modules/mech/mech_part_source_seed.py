@@ -168,12 +168,24 @@ def corner_cube3_rows():
 #: arc gdt-18b: the screw family a kind of joint uses. One starting row: the family every builder used while the
 #: choice was still written in code, so existing assemblies keep their names and parts. Add a row per joint kind
 #: ('bracket-to-slot', 'corner-cube', 'panel-to-rail', 'beam-splice', 'unit-joint', 'foot') to change one of them.
-SEED_MECH_FASTENER_PREFERENCES = [dict(
-    name='mech-fastener:default', display_name='Default screw family of a joint', joint_kind='default',
-    screw_family_ref='iso7380-1',
-    reason='the hexagon socket button head screw every builder used before the choice became a row; its dimensions '
-           'have no open tolerance source (gdt-parts-coverage names the covered alternatives)',
-    is_prior=True, provenance_id='gdt-18b', notes='')]
+def _pref(role, kind, family, reason, prov):
+    return dict(name='mech-fastener:%s%s' % ('' if role == 'screw' else role + ':', kind),
+                display_name='%s family of %s' % (role.capitalize(), 'a joint (default)' if kind == 'default' else 'a %s joint' % kind),
+                joint_kind=kind, part_role=role, screw_family_ref=family, reason=reason, is_prior=True,
+                provenance_id=prov, notes='')
+
+
+SEED_MECH_FASTENER_PREFERENCES = [
+    _pref('screw', 'default', 'iso7380-1',
+          'the hexagon socket button head screw every builder used before the choice became a row; its dimensions '
+          'have no open tolerance source (gdt-parts-coverage names the covered alternatives)', 'gdt-18b'),
+    # gdt-18c: the nut and washer families the builders named in code, unchanged
+    _pref('nut', 'default', 'iso4035', 'the thin hexagon nut held captive in printed parts and slots', 'gdt-18c'),
+    _pref('nut', 'through-bolt', 'iso4032', 'the regular hexagon nut of a bolt through a hollow section', 'gdt-18c'),
+    _pref('washer', 'default', 'iso7093', 'the large-series washer that spreads load on printed and wood parts',
+          'gdt-18c'),
+    _pref('washer', 'through-bolt', 'iso7089', 'the normal-series washer under a through-bolt nut', 'gdt-18c'),
+]
 
 
 def part_source_seed_pairs():

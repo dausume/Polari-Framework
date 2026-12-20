@@ -187,8 +187,7 @@ def session(manager, assembly, out_dir='', down=(0, 0, -1), geometry_order=True,
                     for f in stp['moved']:
                         if f in s_of and s_of[f] not in at:       # everything there except the join's own screws
                             at[s_of[f]] = [b for b in present[stp['id']] if b not in own[s_of[f]]] + [
-                                b for b in stp['moved'] if (geo['model']['bodies'].get(b, {}).get('variant') or '')
-                                .startswith('iso7093')]           # its washers go on before the jig
+                                b for b in stp['moved'] if _fc.is_washer((geo['model']['bodies'].get(b, {}).get('variant') or ''))]           # its washers go on before the jig
         else:
             for stp in pl['steps']:
                 if stp['kind'] == 'jig-fit' and stp.get('pins'):
@@ -515,7 +514,7 @@ def saddle_checks(s, stp, moved):
     dat = sad if 'side face' in sb['design']['datum'] else None
     pr = [[sad, mate]] + [[p, ctx.bodies[p]['nut']] for p in pegs] + ([[dat, mem]] if dat else [])
     r = w('pairs', pairs=pr, vol_tol=ag.VOL_TOL_MM3, contact_tol=ag.CONTACT_TOL_MM)
-    wash = [f for f in present if (ctx.bodies.get(f, {}).get('variant') or '').startswith('iso7093')]
+    wash = [f for f in present if _fc.is_washer((ctx.bodies.get(f, {}).get('variant') or ''))]
     rw = w('pairs', pairs=[[sad, x] for x in wash], vol_tol=ag.VOL_TOL_MM3, contact_tol=ag.CONTACT_TOL_MM) if wash else []
     bear = (r[0].get('contact_area_mm2') or 0) + sum(x.get('contact_area_mm2') or 0 for x in rw)
     bottomed = sum(1 for x in r[1:1 + len(pegs)] if (x.get('contact_area_mm2') or 0) > 0 or
@@ -770,7 +769,7 @@ def nut_drop_check(s, stp, moved):
             if jn is None:
                 continue
             tn = next((x for x in jn['fasteners'] if (ctx.bodies[x]['variant'] or '').startswith('gen-tslot-nut')), None)
-            nut = next((x for x in jn['fasteners'] if (ctx.bodies[x]['variant'] or '').startswith(('iso4035', 'gen-nut-'))), None)
+            nut = next((x for x in jn['fasteners'] if _fc.is_nut((ctx.bodies[x]['variant'] or ''))), None)
             if not (tn and nut and _fc.is_headed_screw((ctx.bodies[f]['variant'] or ''))):
                 continue
             mem = jn['b']
@@ -1028,7 +1027,7 @@ def _nut_rule(manager, c, fr, insts, assembly):
     kind = c.get('kind') if isinstance(c, dict) else _g(c, 'kind')
     if NUT_RULE != 'proof-load' or kind != 'thread_engagement_short':
         return c
-    nuts = [f for f in fr if (_g(insts.get('%s/part/%s' % (assembly, f)), 'variant_ref') or '').startswith(('iso4035', 'gen-nut-'))]
+    nuts = [f for f in fr if (_g(insts.get('%s/part/%s' % (assembly, f)), 'variant_ref') or '').startswith(_fc.role_prefixes(None, 'nut'))]
     if not nuts:
         return c                                        # tapped into a part: the engagement rule stands
     vn = _g(insts.get('%s/part/%s' % (assembly, nuts[0])), 'variant_ref')

@@ -3,6 +3,7 @@
 
 agg-1 (EMBEDDED_PLAN_SET_REVIEW_R1 §4, PART_AGGREGATION_PLAN §2 "Beams (end-to-end splices)"): the two beam splices
 as parametric parts with stated geometry, and their joint models, so a spliced beam's stiffness and strength come
+from mech.custom import fastener_choice as _fc
 from the joint and not from the stand-in knob (beam_strategy_study: k = E I / 30 mm, kept and labelled).
 
 UNITS: N, mm, MPa, N mm. A beam's section is taken with one face UP (the face whose outward normal is +y in bending;
@@ -435,7 +436,7 @@ def define(manager, led, kind, profile, material, condition, up='N', given=None)
              dict(role='tnut', count=plates * 2 * n, variant=nut['variant'], label='T-nut %s' % nut['variant'],
                   bought=False, material='pla')]
     if nut['variant'].startswith('gen-tslot-nut-sloped'):
-        parts.append(dict(role='captive nut', count=plates * 2 * n, variant='iso4035-%s' % thread,
+        parts.append(dict(role='captive nut', count=plates * 2 * n, variant=_fc.sized_variant(manager, 'nut', 'beam-splice', thread),
                           label='ISO 4035 %s thin nut, captive in the printed T-nut' % thread, bought=True))
     return dict(base, faces=faces, plates=plates, thread=thread, screw=screw_v, screw_length_mm=Ls, nut=nut['variant'],
                 hole_mm=d_hole, width_mm=b, length_mm=Lp, t_mm=t, n=n, pitch_s_mm=s, e1_mm=e1, e2_mm=e2,

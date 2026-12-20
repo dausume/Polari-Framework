@@ -74,6 +74,19 @@ def _rows(manager, prefix):
             if (_g(v, 'name') or '').startswith(prefix)]
 
 
+def _nut_rows(manager):
+    """the variants of every hexagon nut family held (family rows of archetype at-nut)"""
+    return [r for f in _fc.families_of_role(manager, 'nut') for r in _rows(manager, f + '-')]
+
+
+def _nut_label(manager, family):
+    """'ISO 4035 thin' / 'ISO 4032 regular': the standard and the style word of the family's display name"""
+    row = _fc.family_row(manager, family)
+    std = _g(row, 'standard') or family
+    name = (_g(row, 'display_name') or '').lower()
+    return '%s %s' % (std, 'thin' if 'thin' in name else 'regular')
+
+
 def _system(manager, tnut_variant):
     """The sloped-lip system whose slot the T-nut was made for (its recipe dims: opening, lip, depth, undercut)."""
     from mech.custom.frame_brackets import system_row
@@ -95,7 +108,9 @@ def _system(manager, tnut_variant):
 def candidates(manager):
     """[(spec label, nut dims for nut_design, thread, engagement mm, source rows)] from the rows held (d >= 5)."""
     out = []
-    for fam, label in (('iso4035-', 'ISO 4035 thin'), ('iso4032-', 'ISO 4032 regular')):
+    pref = _fc.nut_family(manager)          # the preferred nut family first, then the other nut families held
+    fams = sorted(_fc.families_of_role(manager, 'nut'), key=lambda f: f != pref)
+    for fam, label in ((f + '-', _nut_label(manager, f)) for f in fams):
         for name, d in sorted(_rows(manager, fam), key=lambda x: float(x[1].get('d', 0))):
             if 'm' not in d or 's_nom' not in d:
                 continue
@@ -121,7 +136,7 @@ def _groups(manager, assembly):
         sc = next((f for f, v in vs.items() if _fc.is_headed_screw(v, manager)), None)
         if not (tn and sc):
             continue
-        wv = next((v for v in vs.values() if v.startswith('iso7093')), None)
+        wv = next((v for v in vs.values() if _fc.is_washer(v)), None)
         mate = _g(by.get(_g(jr, 'instance_a')), 'variant_ref') or ''
         t = float(_jl(_g(var.get(mate), 'dims_json'), {}).get('thickness_mm', 0) or 0)
         if wv:
@@ -260,7 +275,7 @@ def nut_height_search(manager, assembly, d_max_extra=4.0, step=0.5):
     dmin = max(x for x in lim if x is not None) if any(x is not None for x in lim) else None
     if dmin is None:
         return dict(ok=False, error='no tool x material min_thread_d_mm row')
-    nuts = sorted([(float(d['d']), float(d['s_nom']), n) for n, d in _rows(manager, 'iso40') if 'd' in d and 's_nom'
+    nuts = sorted([(float(d['d']), float(d['s_nom']), n) for n, d in _nut_rows(manager) if 'd' in d and 's_nom'
                    in d and float(d['d']) >= dmin - 1e-9])
     d_thr, s_nom, src = nuts[0]
     lengths = sorted(float(dd['L']) for n, dd in _rows(manager, _fc.screw_family(manager)[0] + '-') if float(dd.get('d', 0)) == d_thr)
@@ -386,7 +401,7 @@ def station_windows(manager, assembly, slot_depth=None, top=None, optimum=None, 
     groups = _groups(manager, assembly)
     sysd = _system(manager, next(iter(groups))[0])
     dmin = max(x for x in (thread_limit(manager, [k[0]])['value'] for k in groups) if x is not None)
-    rows = sorted([(float(dd['d']), n, float(dd['m']), float(dd['s_nom'])) for n, dd in _rows(manager, 'iso40')
+    rows = sorted([(float(dd['d']), n, float(dd['m']), float(dd['s_nom'])) for n, dd in _nut_rows(manager)
                    if 'm' in dd and float(dd.get('d', 0)) == dmin])
     standard = [(n, m) for _d, n, m, _s in rows]
     s_nom = rows[0][3]
@@ -472,7 +487,7 @@ def generated_search(manager, assembly, af_step=0.25, m_step=0.1, top_step=0.01)
     if len(base) != len(pp.SLOPED_NUT_DIMS):
         base = dict(zip(pp.SLOPED_NUT_DIMS, pp.SLOPED_NUT_DEFAULT))
     dmin = max(x for x in (thread_limit(manager, [k[0]])['value'] for k in groups) if x is not None)
-    tmpl = next((n for n, dd in _rows(manager, 'iso4035-') if float(dd.get('d', 0)) == dmin), None)
+    tmpl = next((n for n, dd in _rows(manager, _fc.nut_family(manager) + '-') if float(dd.get('d', 0)) == dmin), None)
     tdims = _jl(_g(next(v for v in _all(manager, 'MechPartVariant') if _g(v, 'name') == tmpl), 'dims_json'), {})
     d, s0 = float(tdims['d']), float(tdims['s_nom'])
     D = float(sysd['slot_depth_mm'])
@@ -597,7 +612,7 @@ def apply_generated(manager, assembly, suffix='~fv1'):
             v = _g(tabs['MechPartInstance'].get(f), 'variant_ref') or ''
             if v.startswith('gen-tslot-nut'):
                 swap[f] = tn['variant']
-            elif v.startswith('iso4035'):
+            elif _fc.is_nut(v):
                 swap[f] = nut['variant']
             elif _fc.is_headed_screw(v, manager) and not v.startswith(_fc.GENERATED_SCREW_PREFIX):
                 swap[f] = screw_for[_g(jr, 'name')]
