@@ -21,6 +21,10 @@ DETERMINACY BY RANK (stated on every result as `verdict`):
                 joints whose components move in the null space are named; shared reactions need part stiffness
                 (cft-8, a 3-D frame solver in materialsScience). A component is returned only when the null space
                 proves it unique (its row of the null-space basis is zero), labelled so.
+                cft-8: with stiffness_json (a stiffness model of every free body) the reactions are shared by
+                materialsScience.engines.frame_engine (mech.custom.shared_reactions), verdict 'shared'; a
+                determinate assembly given stiffness_json also reports frame_check, the frame repeating the
+                equilibrium answer.
   mechanism     the loads do work on a free motion (rank < equations and the load is outside the column space): no
                 reaction numbers; the free motion the loads drive is named per body (rotation axis and a point on it,
                 or a translation direction). A mechanism the loads do NOT drive is reported beside a determinate
@@ -260,11 +264,11 @@ def _bool(v):
 
 
 def assembly_reactions(manager, assembly='', load_case='', gravity_direction='', g_m_s2='', self_weight=True,
-                       com_json='', joint_frames_json='', **_):
+                       com_json='', joint_frames_json='', stiffness_json='', **_):
     """mech-assembly-reactions: force and moment each joint carries (see the module doc)."""
     try:
         return _solve(manager, assembly, load_case, gravity_direction, g_m_s2, _bool(self_weight), com_json,
-                      joint_frames_json)
+                      joint_frames_json, stiffness_json)
     except Refusal as r:
         out = dict(r.payload)
         out.setdefault('assembly', assembly)
@@ -273,7 +277,8 @@ def assembly_reactions(manager, assembly='', load_case='', gravity_direction='',
         return out
 
 
-def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight, com_json, joint_frames_json):
+def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight, com_json, joint_frames_json,
+           stiffness_json=''):
     from mech.custom.dof_solver import joint_constraints
     asm = _named(manager, 'MechAssembly', assembly)
     if asm is None:
@@ -309,6 +314,10 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
 
     # ---- loads ----------------------------------------------------------------------------------------------
     applied, weights, ground_loads, basis = [], [], [], []
+    point_loads, weight_by_body = [], {}
+    stiffness = _json(stiffness_json, None)
+    if stiffness_json not in (None, '', {}) and not isinstance(stiffness, dict):
+        _refuse('stiffness_json must be a JSON object {instance: {members: [...]} | "rigid"}', knob='stiffness_json')
     need_down = []
     if self_weight:
         missing_mass, missing_com = [], []
@@ -358,6 +367,7 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
             p = R @ com_local + o
             f = m * g * down
             applied.append((b, f, p))
+            weight_by_body[b] = (f, p, m)
             weights.append(dict(instance=b, mass_kg=m, mass_basis='MechPartVariant %s mass_g %s (%s)' % (
                 _g(v, 'name'), _g(v, 'mass_g'), _g(v, 'mass_g_basis')), weight_n=_r3(f),
                 com_mm=_r3(p, 6), com_source='input com_json (part frame %s mm); rows hold no centre of mass'
@@ -399,6 +409,7 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
             ground_loads.append(dict(entry, note='on the ground instance: carried by ground, not solved'))
         else:
             applied.append((inst, f, p))
+            point_loads.append((inst, f, p))
             basis.append(entry)
 
     # ---- unknowns -------------------------------------------------------------------------------------------
@@ -496,11 +507,15 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
                                        unit='N' if meta[i][2][0] == 't' else 'N*m',
                                        label='uniquely determined despite the redundancy (its null-space row is '
                                              'zero)'))
+        if stiffness and not unbalanced:
+            return _shared(common, stiffness, bodies, ground, poses, joints, frames, point_loads, weight_by_body,
+                           down, g, tol, degree, involved)
         out = dict(common, ok=False, verdict='redundant' if not unbalanced else 'redundant and mechanism',
                    redundant_degree=degree, redundant_joints=involved,
                    error='statically indeterminate: %d redundant degree(s) of freedom among joints %s; the shared '
-                         'reactions need part stiffness (cft-8, a 3-D frame solver in materialsScience), so no '
-                         'reaction numbers are given' % (degree, ', '.join(involved)),
+                         'reactions need part stiffness (cft-8: give stiffness_json, a stiffness model of every free '
+                         'body, and the frame solver in materialsScience shares them), so no reaction numbers are '
+                         'given' % (degree, ', '.join(involved)),
                    uniquely_determined_components=unique, reactions=None)
         if unbalanced:
             out['free_motion'] = motions
@@ -523,29 +538,7 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
                 F += x[i] * e
             else:
                 M += x[i] * e
-        loc = {'tx': F.dot(fr['x']), 'ty': F.dot(fr['y']), 'tz': F.dot(fr['z']),
-               'rx': M.dot(fr['x']), 'ry': M.dot(fr['y']), 'rz': M.dot(fr['z'])}
-        axial = loc['tz']
-        sense = 'none' if abs(axial) <= tol else ('compression' if axial > 0 else 'tension')
-        reactions.append(dict(
-            joint=j['name'], kind=j['kind'], instance_a=j['instance_a'], instance_b=j['instance_b'],
-            sense='the force and moment instance_a applies to instance_b at the joint origin; instance_b applies '
-                  'the opposite to instance_a',
-            origin_mm=_r3(fr['origin_mm'], 6), frame=dict(x=_r3(fr['x']), y=_r3(fr['y']), z=_r3(fr['z']),
-                                                          source=fr['source'], x_source=fr['x_source']),
-            transmits=list(j['transmits']), released=[a for a in AXES if a not in j['transmits']],
-            force_n=_r3(F), moment_nm=_r3(M), force_magnitude_n=round(float(np.linalg.norm(F)), 9),
-            moment_magnitude_nm=round(float(np.linalg.norm(M)), 9),
-            joint_frame=dict(
-                components={k: round(float(v), 9) + 0.0 for k, v in loc.items()},
-                component_units={'tx': 'N', 'ty': 'N', 'tz': 'N', 'rx': 'N*m', 'ry': 'N*m', 'rz': 'N*m'},
-                axial_n=round(float(axial), 9) + 0.0, axial_sense=sense,
-                axial_note='positive = instance_a pushes instance_b along its outward axis (compression)',
-                shear_n=round(float(math.hypot(loc['tx'], loc['ty'])), 9),
-                shear_xy_n=[round(float(loc['tx']), 9) + 0.0, round(float(loc['ty']), 9) + 0.0],
-                torsion_nm=round(float(loc['rz']), 9) + 0.0,
-                bending_nm=round(float(math.hypot(loc['rx'], loc['ry'])), 9),
-                bending_xy_nm=[round(float(loc['rx']), 9) + 0.0, round(float(loc['ry']), 9) + 0.0])))
+        reactions.append(_joint_report(j, fr, F, M, tol))
     for i, (kind, name, a) in enumerate(meta):
         if kind != 'friction':
             continue
@@ -570,11 +563,93 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
                                                                 % RESIDUAL_RTOL),
                residuals_ok=all(r['within'] for r in residuals),
                exact='unique solution of the equilibrium equations (rank = unknowns); exact within round-off')
+    if stiffness:
+        chk = _shared(common, stiffness, bodies, ground, poses, joints, frames, point_loads, weight_by_body, down, g,
+                      tol, 0, [])
+        if chk.get('ok'):
+            diff = max([0.0] + [max(float(np.max(np.abs(np.array(a['force_n']) - np.array(b['force_n'])))),
+                                    float(np.max(np.abs(np.array(a['moment_nm']) - np.array(b['moment_nm'])))))
+                                for a in out['reactions'] for b in chk['reactions'] if a['joint'] == b['joint']])
+            out['frame_check'] = dict(ran=True, largest_difference=diff, units='N and N*m',
+                                      agrees=diff <= max(1e-6, 1e-6 * scale),
+                                      note='a determinate assembly: equilibrium alone fixes the reactions, so the '
+                                           'frame solver must give the same numbers whatever the stiffness')
+        else:
+            out['frame_check'] = dict(ran=True, agrees=None, refused=chk.get('error'))
     if mech_dim > 0:
         out['undriven_mechanism'] = dict(
             degree=mech_dim, note='the joints leave %d free motion(s) the stated loads do not drive; the reactions '
                                   'hold for these loads only' % mech_dim)
     return out
+
+
+def _shared(common, stiffness, bodies, ground, poses, joints, frames, point_loads, weight_by_body, down, g, tol,
+            degree, involved):
+    """cft-8: the redundant reactions shared by the stiffness model (mech.custom.shared_reactions)."""
+    from mech.custom.shared_reactions import LIMITS_C1B, solve_shared
+    r = solve_shared(stiffness, bodies, ground, poses, joints, frames, point_loads, weight_by_body, down, g, tol)
+    base = dict(common, redundant_degree=degree, redundant_joints=involved, provenance='cft-8 (on cft-4)',
+                limits=LIMITS + '; ' + LIMITS_C1B)
+    if not r.get('ok'):
+        return dict(base, ok=False, verdict=r.get('verdict', 'refused'), reactions=None, error=r.get('error'),
+                    knob=r.get('knob', 'stiffness_json'),
+                    **{k: v for k, v in r.items() if k in ('missing', 'unknown', 'dependent', 'moving_nodes',
+                                                          'free_motions', 'failed_proofs', 'instance')})
+    res, model, spec = r['engine_result'], r['model'], r['spec']
+    reactions, friction = [], []
+    for j in joints:
+        rec = res['joints'][j['name']]
+        fr = frames[j['name']]
+        F, Mo = np.asarray(rec['force_n'], float), np.asarray(rec['moment_nmm'], float) / 1000.0
+        reactions.append(_joint_report(j, fr, F, Mo, tol))
+        for a in j.get('friction_axes', ()):
+            v = rec['components'][a] / (1000.0 if a[0] == 'r' else 1.0)
+            friction.append(dict(name='%s:friction:%s' % (j['name'], a), joint=j['name'], axis=a,
+                                 demand=round(float(v), 9) + 0.0, unit='N*m' if a[0] == 'r' else 'N',
+                                 note='held by friction only (dof_solver): transmitted in the frame model; this is '
+                                      'what friction must carry, the slip check is cft-2'))
+    eq = res['equilibrium']
+    return dict(base, ok=True, verdict='shared' if degree else 'determinate (frame check)',
+                method='frame (cft-8): materialsScience.engines.frame_engine, exact joint constraints',
+                reactions=reactions, friction_demand=friction,
+                equilibrium=dict(ok=eq['ok'], force_n=_r3(eq['force_n']), moment_nm=_r3(np.asarray(eq['moment_nmm']) / 1000.0),
+                                 note='ground reactions plus every applied load, about the assembly origin'),
+                stiffness_model=dict(
+                    bodies={b: (dict(kind='rigid', basis=sp['basis']) if sp['kind'] == 'rigid' else
+                                dict(kind='members', members=len(sp['segs']), weight=sp['weight'],
+                                     basis=sp['basis'] or 'not stated')) for b, sp in spec.items()},
+                    nodes=len(model.nodes), beams=len(model.beams), rigid_links=len(model.links),
+                    offsets=model.offsets),
+                proofs=r['proofs'],
+                words='%d redundant degree(s) shared by the stiffness model over %d joint(s)' % (degree, len(reactions))
+                if degree else 'determinate: the frame solver repeats the equilibrium answer')
+
+
+def _joint_report(j, fr, F, M, tol):
+    """One joint's reaction (force F N and moment M N*m on instance_b, assembly axes) in the cft-4 form."""
+    loc = {'tx': F.dot(fr['x']), 'ty': F.dot(fr['y']), 'tz': F.dot(fr['z']),
+           'rx': M.dot(fr['x']), 'ry': M.dot(fr['y']), 'rz': M.dot(fr['z'])}
+    axial = loc['tz']
+    sense = 'none' if abs(axial) <= tol else ('compression' if axial > 0 else 'tension')
+    return dict(
+        joint=j['name'], kind=j['kind'], instance_a=j['instance_a'], instance_b=j['instance_b'],
+        sense='the force and moment instance_a applies to instance_b at the joint origin; instance_b applies '
+              'the opposite to instance_a',
+        origin_mm=_r3(fr['origin_mm'], 6), frame=dict(x=_r3(fr['x']), y=_r3(fr['y']), z=_r3(fr['z']),
+                                                      source=fr['source'], x_source=fr['x_source']),
+        transmits=list(j['transmits']), released=[a for a in AXES if a not in j['transmits']],
+        force_n=_r3(F), moment_nm=_r3(M), force_magnitude_n=round(float(np.linalg.norm(F)), 9),
+        moment_magnitude_nm=round(float(np.linalg.norm(M)), 9),
+        joint_frame=dict(
+            components={k: round(float(v), 9) + 0.0 for k, v in loc.items()},
+            component_units={'tx': 'N', 'ty': 'N', 'tz': 'N', 'rx': 'N*m', 'ry': 'N*m', 'rz': 'N*m'},
+            axial_n=round(float(axial), 9) + 0.0, axial_sense=sense,
+            axial_note='positive = instance_a pushes instance_b along its outward axis (compression)',
+            shear_n=round(float(math.hypot(loc['tx'], loc['ty'])), 9),
+            shear_xy_n=[round(float(loc['tx']), 9) + 0.0, round(float(loc['ty']), 9) + 0.0],
+            torsion_nm=round(float(loc['rz']), 9) + 0.0,
+            bending_nm=round(float(math.hypot(loc['rx'], loc['ry'])), 9),
+            bending_xy_nm=[round(float(loc['rx']), 9) + 0.0, round(float(loc['ry']), 9) + 0.0]))
 
 
 def _describe_motion(driven, bodies, poses, dof):
