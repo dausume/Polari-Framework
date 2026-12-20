@@ -177,3 +177,35 @@ _table('toltab:bearing-abutment', 'Deep groove ball bearing abutment dimensions'
         ('608', dict(da_min_mm=10.0, da_max_mm={}, Da_max_mm=20.0, ra_max_mm=0.3,
                      sources=['tolsrc:schaeffler-608', 'tolsrc:ntn-608']))],
        notes='a value the makers disagree on is kept as each maker\'s number; a check takes the most restrictive')
+
+# ---- gdt-19b: the dimension report's own vocabulary (which dims_json key of a mech feature is what) ----
+_LENGTHS = (
+    ('d d1 d2 h depth length thickness slot_w width_bottom opening inner_width wall slot_top W H grid base_top '
+     'profile_h size_x size_y size_z slot_travel_mm pilot_d pitch', ''),
+    ('L thread_length k dk dw height width od D flat_depth flat_length travel',
+     'screws, rods and plates: overall length, thread length, head height and diameter, washer-face diameter, flats'),
+    ('s', 'width across flats of a hexagon head (its product standard prints the limits)'),
+    ('side', 'gdt-12, checked in mech: the side of a square face (motor frames and plates)'),
+    ('counterbore', 'gdt-12, checked in mech: the depth of a counterbore under a screw head (motor plates)'))
+_table('toltab:dimension-report:keys', 'Dimension report: what each dims key of a mech feature is', 'per-key', '',
+       '', "mech's catalogue vocabulary as seeded 2026-12-18 (mech_catalog_seed dims_json keys)", '',
+       {'class': "'length' = a length in mm drawn on the part | 'not-a-length' = a direction, a reference to the mate "
+                 "or a derived number | 'unclassified' = seen in mech's seed, meaning not checked: stays unknown",
+        'zero_means_absent': 'true where 0 means the feature has none of it, so no dimension is reported',
+        'note': 'what the key is'},
+       [(k, dict({'class': 'length', 'note': note}, **({'zero_means_absent': True} if k == 'counterbore' else {})))
+        for keys, note in _LENGTHS for k in keys.split()]
+       + [(k, {'class': 'not-a-length', 'note': ''}) for k in (
+           'normal_x', 'normal_y', 'normal_z', 'nominal_screw_d', 'engagement_available_mm', 'tap', 'starts', 'teeth',
+           'count', 'keyed_to')]
+       + [(k, {'class': 'unclassified', 'note': ''}) for k in ('slot_a', 'e', 'f', 'C', 'B', 'lead')],
+       notes='the self-test compares the unclassified keys with the seed, so a key mech adds shows up as drift')
+_table('toltab:dimension-report:owned', 'Dimension report: dimensions owned by the size rules', 'per-key', '', '',
+       'gdt-feature-limits (tolerancing.custom.tol_feature_checks): the size rules per feature kind', '',
+       {'keys': 'the dims keys of a feature of this kind whose limits gdt-feature-limits gives'},
+       [('thread', dict(keys=['d', 'pitch', 'pilot_d'])), ('bore', dict(keys=['d', 'd1'])), ('shaft', dict(keys=['d']))])
+_table('toltab:iso492:ring-width-families', 'Bearing families whose ring width ISO 492 tolerances', 'family-rule',
+       '', 'IS 5692:1988 (= ISO 492-1986)', 'IS 5692:1988 (= ISO 492-1986) clause 4.1.1, Tables 1-2 (radial bearings)',
+       'tolsrc:is-5692-1988', {'keys': 'the dims keys of a bore or shaft feature that are the ring width'},
+       [('bearing-ball', dict(keys=['depth', 'length']))])
+

@@ -337,7 +337,8 @@ def variant_spec(manager, name):
         return dict(spec=dict(kind='csg', rows=out['rows']['MathShapeDefinition'], shape_ref=out['shape_ref']),
                     source='parametric_parts.compile_recipe(%s), revision %s (= size_key)' % (family, out['revision'][:12]),
                     material=mat, how='recipe rebuilt from the rows and revision-checked')
-    if fam in ('iso7380-1', 'gen-screw-button'):
+    fam = _fc.head_family_of(manager, fam) or fam      # a generated screw is built as its head family
+    if fam == 'iso7380-1':
         return dict(spec=dict(kind='screw-iso7380', d=dims['d'], L=dims['L'], dk=dims['dk'], k=dims['k'],
                               s=dims.get('s_mean'), t=dims.get('t_min')),
                     source='catalogue %s: d %g, L %g, dk %g, k %g, socket s %s t %s' % (
@@ -368,11 +369,11 @@ def variant_spec(manager, name):
         return dict(spec=dict(kind='cut',base=dict(kind='fuse',base=base,tool=stem),
                               tool=dict(kind='cylinder',r=dims['d']/2,h=dims['height'])),
                     source='catalogue '+name,material='',how='Rectangular bounding profile, nominal bore; roll-in path unresolved')
-    if fam in ('iso4035', 'iso4032', 'gen-nut-hex'):
+    if fam in _fc.families_of_role(manager, 'nut') or name.startswith(_fc.GENERATED_PREFIX['nut']):
         return dict(spec=dict(kind='nut-hex', d=dims['d'], s=dims['s_nom'], m=dims['m']),
                     source='catalogue %s: s %g, m %g, bore = nominal d %g' % (name, dims['s_nom'], dims['m'], dims['d']),
                     material='', how='catalogue dims; bore nominal (thread not modelled)')
-    if fam == 'iso7093':
+    if fam in _fc.families_of_role(manager, 'washer'):
         return dict(spec=dict(kind='washer', d1=dims['d1_min'], d2=dims['d2_max'], h=dims['h']),
                     source='catalogue %s: d1 %g, d2 %g, h %g' % (name, dims['d1_min'], dims['d2_max'], dims['h']),
                     material='', how='catalogue dims')
@@ -445,7 +446,7 @@ def assembly_model(manager, assembly):
             if thr == 0.0:                       # no bore on the through part (a seam clamp between two tiles): its
                 av = _variant(manager, bodies[j['a']]['variant'])          # own thickness is the through length
                 thr = float(_jl(_g(av, 'dims_json'), {}).get('thickness_mm', 0.0) or 0.0)
-            wsh = next((bodies[x] for x in j['fasteners'] if (bodies.get(x, {}).get('variant') or '').startswith('iso7093')),
+            wsh = next((bodies[x] for x in j['fasteners'] if _fc.is_washer((bodies.get(x, {}).get('variant') or ''))),
                        None)
             if wsh is not None:
                 wd = _jl(_g(_variant(manager, wsh['variant']), 'dims_json'), {})
@@ -463,8 +464,7 @@ def assembly_model(manager, assembly):
                 wsh['insert_axis'] = into
             tn = next((bodies[x] for x in j['fasteners'] if (bodies.get(x, {}).get('variant') or '').startswith(
                 'gen-tslot-nut')), None)
-            nut = next((bodies[x] for x in j['fasteners'] if (bodies.get(x, {}).get('variant') or '').startswith(
-                ('iso4035', 'gen-nut-'))), None)
+            nut = next((bodies[x] for x in j['fasteners'] if _fc.is_nut((bodies.get(x, {}).get('variant') or ''))), None)
             if tn is not None and tn.get('pose_basis') == 'placement':
                 # the T-nut's shoulders (its local x) must lie ACROSS the slot: x = slot axis x insertion; the row's
                 # rotation only fixes its z (the generator chose x arbitrarily)
@@ -515,7 +515,7 @@ def density(manager, material, family=''):
     from mech.custom.part_source import _density
     reason = ''
     if not material:
-        material = FASTENER_MATERIAL.get(family, '')
+        material = FASTENER_MATERIAL.get(family) or FASTENER_MATERIAL.get(_fc.head_family_of(manager, family), '')
         if not material:
             return None, 'no material named for family %s' % family, 'no material'
         reason = ('variant names no material; %s assumed (the product standard %s specifies steel property classes): '

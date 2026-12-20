@@ -98,6 +98,7 @@ AnalysisCall entry point (seeded in mech_splice_seed as `mech-beam-splice`):
   splice_check(manager, kind, profile, material, condition, span_mm, load_kg | load_n, load_kind='udl',
                joints_json='[]', up_face='N', knobs_json='{}', allow_middle_fifth='')
 """
+from mech.custom import fastener_choice as _fc
 import collections
 import json
 import math
@@ -435,7 +436,7 @@ def define(manager, led, kind, profile, material, condition, up='N', given=None)
              dict(role='tnut', count=plates * 2 * n, variant=nut['variant'], label='T-nut %s' % nut['variant'],
                   bought=False, material='pla')]
     if nut['variant'].startswith('gen-tslot-nut-sloped'):
-        parts.append(dict(role='captive nut', count=plates * 2 * n, variant='iso4035-%s' % thread,
+        parts.append(dict(role='captive nut', count=plates * 2 * n, variant=_fc.sized_variant(manager, 'nut', 'beam-splice', thread),
                           label='ISO 4035 %s thin nut, captive in the printed T-nut' % thread, bought=True))
     return dict(base, faces=faces, plates=plates, thread=thread, screw=screw_v, screw_length_mm=Ls, nut=nut['variant'],
                 hole_mm=d_hole, width_mm=b, length_mm=Lp, t_mm=t, n=n, pitch_s_mm=s, e1_mm=e1, e2_mm=e2,

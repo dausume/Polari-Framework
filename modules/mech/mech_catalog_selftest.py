@@ -418,6 +418,22 @@ check('both new screw families have a B-rep builder: the hex head spec carries d
       _hs.get('spec') == dict(kind='screw-iso4017', d=6, L=20, s=10, k=4)
       and _cs.get('spec') == dict(kind='screw-iso7046', d=4, L=20, dk=8.4, dk_theo=9.4, k=2.7)
       and 'ISO 4017' in _hs['source'] and 'ISO 7046-1' in _cs['source'], extra=str((_hs, _cs))[:300])
+from mech.custom import fastener_generator as _FG, fastener_choice as _FC  # noqa: E402
+import copy as _cp  # noqa: E402
+_gm = type(mgr)(objectTables={k: dict(v) for k, v in mgr.objectTables.items()}) if hasattr(mgr, 'objectTables') else mgr
+_g_btn = _FG.generate_screw(_gm, length=14.2)
+_g_cap = _FG.generate_screw(_gm, template='iso4762-M5x16', length=14.2)
+_g_nut = _FG.generate_nut(_gm, height=3.0)
+_cap_spec = _AG.variant_spec(_gm, _g_cap.get('variant', ''))
+check('the screw generator takes any head family: with no template it cuts the preferred family (the name it always '
+      'gave, gen-screw-button-M5x14.2); from a cap screw template it makes gen-screw-iso4762-M5x14.2, recognised as a '
+      'headed screw and built by the cap screw builder; the default nut template is the preferred nut family',
+      _g_btn.get('variant') == 'gen-screw-button-M5x14.2' and _g_cap.get('variant') == 'gen-screw-iso4762-M5x14.2'
+      and _FC.is_headed_screw(_g_cap['variant'], _gm) and _FC.head_family_of(_gm, 'gen-screw-iso4762') == 'iso4762'
+      and _FC.head_family_of(_gm, 'gen-screw-button') == 'iso7380-1'
+      and _cap_spec.get('spec', {}).get('kind') == _AG.variant_spec(_gm, 'iso4762-M5x16')['spec']['kind']
+      and _cap_spec['spec']['L'] == 14.2 and _g_nut.get('equivalent_of') == 'iso4035-M5',
+      extra=str((_g_btn.get('variant'), _g_cap.get('variant'), _cap_spec, _g_nut.get('error')))[:300])
 _fc_ok, _fc_why = _AG.freecad_available()
 if _fc_ok:
     import math as _m

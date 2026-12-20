@@ -3,6 +3,7 @@
 Each result describes a single host interface. Joint instances and world placements
 belong to the assembly that selects the candidate. Dimensions are millimetres.
 """
+from mech.custom import fastener_choice as _fc
 import hashlib
 import json
 import math
@@ -93,7 +94,7 @@ def steel_options(family, dims, feature, all_parts, nuts):
         stations = fd['stations_mm']
     for name, female in nuts.items():
         v = all_parts[name]
-        if _g(v,'family_ref') != 'iso4032':
+        if _g(v,'family_ref') != _fc.nut_family(None, 'through-bolt'):
             continue
         nut = json.loads(_g(v,'dims_json'))
         hole = frame_brackets._iso273_medium(nut['d'])
@@ -183,7 +184,7 @@ def aluminium_options(manager, host, feature, nuts):
         return
     for nut in _all(manager,'MechPartVariant'):
         name = _g(nut,'name')
-        if name not in nuts or _g(nut,'family_ref') != 'iso4035':
+        if name not in nuts or _g(nut,'family_ref') != _fc.nut_family(manager):
             continue
         nd = json.loads(_g(nut,'dims_json'))
         opening, depth = fd['opening'],fd['depth']

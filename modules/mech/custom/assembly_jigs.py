@@ -226,8 +226,8 @@ def pin_bodies(manager, model):
             continue
         sc = next((f for f in j['fasteners'] if _fc.is_headed_screw((bodies[f]['variant'] or ''))), None)
         tn = next((f for f in j['fasteners'] if (bodies[f]['variant'] or '').startswith('gen-tslot-nut')), None)
-        nut = next((f for f in j['fasteners'] if (bodies[f]['variant'] or '').startswith(('iso4035', 'gen-nut-'))), None)
-        wsh = next((f for f in j['fasteners'] if (bodies[f]['variant'] or '').startswith('iso7093')), None)
+        nut = next((f for f in j['fasteners'] if _fc.is_nut((bodies[f]['variant'] or ''))), None)
+        wsh = next((f for f in j['fasteners'] if _fc.is_washer((bodies[f]['variant'] or ''))), None)
         if not (sc and tn and nut) or 'pin-' + sc in out:
             continue
         holes = []

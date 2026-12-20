@@ -302,7 +302,7 @@ class Builder:
         occs.append(nocc)
         if fit['variant'].startswith('gen-tslot-nut-sloped'):
             cocc = 'nut-' + tag
-            self.pa.part(cocc, '', {}, '', placement=tuple(point), existing='iso4035-%s' % fit['thread'], rotation=rot,
+            self.pa.part(cocc, '', {}, '', placement=tuple(point), existing=_fc.sized_variant(self.m, 'nut', 'unit-joint', fit['thread']), rotation=rot,
                          role='fastener')
             occs.append(cocc)
         if washer:
@@ -1287,13 +1287,14 @@ def _shelf(b, p, W, D, H, P, nlev, bed, joist_profile):
     if not plan['ok']:
         raise ValueError(plan['error'])
     t = float(p['tile_thickness_mm'])
-    washer = next((v for v in _all(b.m, 'MechPartVariant') if _g(v, 'name') == 'iso7093-M5'), None)
+    washer_v = _fc.sized_variant(b.m, 'washer', 'unit-joint', 'M5')
+    washer = next((v for v in _all(b.m, 'MechPartVariant') if _g(v, 'name') == washer_v), None)
     wh = float(_jl(washer, 'dims_json', {}).get('h', 1.0)) if washer is not None else 1.0
     lay = dict(ground=ground, levels_z=levels, foot_mm=None if cube else foot, tile_plan=plan, levels=[],
                bracket=bvar, bracket_leg_mm=leg)
     for li, z in enumerate(levels):
         lay['levels'].append(_shelf_level(b, p, rails, li, z, W, D, H, P, plan, t, joist_profile,
-                                          ('iso7093-M5', wh), bvar, bp, leg, cube and z in (0.0, H - P)))
+                                          (washer_v, wh), bvar, bp, leg, cube and z in (0.0, H - P)))
     lay['splits_planned'] = dict(posts=len(posts), rails=sum(1 for k in rails if k[0] == 'x'))
     lay['joist_overlaps'] = check_joist_overlaps(b)
     if cube and str(p.get('corner_feet', 'no')) == 'yes':

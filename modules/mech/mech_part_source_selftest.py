@@ -75,7 +75,20 @@ pairs = {c: rows for c, _cls, rows in seed.part_source_seed_pairs()}
 check('part_source_seed_pairs carries MechFeatureKind, the fastener preference (gdt-18b: one default row naming a '
       'held screw family), the analysis and its solution',
       set(pairs) == {'MechFeatureKind', 'MechFastenerPreference', 'AnalysisDefinition', 'SolutionDefinition'}
-      and [(r['joint_kind'], r['screw_family_ref']) for r in pairs['MechFastenerPreference']] == [('default', 'iso7380-1')])
+      and [(r['part_role'], r['joint_kind'], r['screw_family_ref']) for r in pairs['MechFastenerPreference']] == [
+          ('screw', 'default', 'iso7380-1'), ('nut', 'default', 'iso4035'), ('nut', 'through-bolt', 'iso4032'),
+          ('washer', 'default', 'iso7093'), ('washer', 'through-bolt', 'iso7089')])
+from mech.custom import fastener_choice as _fc  # noqa: E402
+_pm = NS(objectTables=dict(MechFastenerPreference={r['name']: NS(**r) for r in pairs['MechFastenerPreference']}))
+_before = (_fc.nut_family(_pm), _fc.nut_family(_pm, 'through-bolt'), _fc.washer_family(_pm, 'unit-joint'))
+_pm.objectTables['MechFastenerPreference']['mech-fastener:nut:default'].screw_family_ref = 'iso4032'
+check('nut and washer families come from the rows by part role and joint kind (a joint kind with no row takes the '
+      'default of its role), an edited row changes the answer, and nuts and washers are recognised from the family '
+      'rows: a T-slot nut is not a hexagon nut',
+      _before == ('iso4035', 'iso4032', 'iso7093') and _fc.nut_family(_pm) == 'iso4032'
+      and _fc.sized_variant(_pm, 'washer', 'through-bolt', 'M8') == 'iso7089-M8'
+      and _fc.is_nut('iso4032-M5') and _fc.is_nut('gen-nut-hex-M5-s8-m4') and not _fc.is_nut('gen-tslot-nut-x')
+      and _fc.is_washer('iso7089-M5') and not _fc.is_washer('iso4035-M5') and _fc.screw_family(_pm)[0] == 'iso7380-1')
 from mech.mech_motion_seed import mech_seed_pairs  # noqa: E402
 _all_pairs = list(mech_seed_pairs())
 _by = {}

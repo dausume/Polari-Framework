@@ -12,6 +12,7 @@ a TolStandardTable and its TolStandardTableEntry rows.
   band(name, key, x)           the values of the entry of `key` whose band holds x (lower < x <= upper), or None
   bands(name, key)             [(lower, upper, values)] in printed order
   tables(kind=, subject=)      the table rows matching
+  cached(key, build)           a value built from the rows in use, rebuilt when use() is called
 
 Where the manager in use does not hold the two tables at all (a selftest's hand-built manager, a call with no
 manager), the seed rows answer. Where it holds them, only its rows answer: a table removed there is unknown.
@@ -154,3 +155,12 @@ def band(name, key, x):
     if x is None:
         return None
     return next((v for lo, hi, v in bands(name, key) if (lo is None or lo < x) and (hi is None or x <= hi)), None)
+
+
+def cached(key, build):
+    """a value built from the rows in use, kept until use() is called again (the index is rebuilt then)"""
+    cache = _index()[2]
+    if key not in cache:
+        cache[key] = build()
+    return cache[key]
+

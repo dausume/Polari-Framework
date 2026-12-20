@@ -632,7 +632,7 @@ def fastener_groups(ctx):
                 continue
             taken.add(f)
             v = ctx.bodies[f]['variant']
-            if slot_member and (v.startswith('gen-tslot-nut') or v.startswith(('iso4035', 'gen-nut-'))):
+            if slot_member and (v.startswith('gen-tslot-nut') or _fc.is_nut(v)):
                 # a T-nut (and its captive nut) goes into the member's slot right after the member, before anything
                 # closes the slot ends; it rides loose there until its screw comes
                 key = (('nuts', slot_member), 'tslot-nut')
@@ -754,7 +754,7 @@ def build_steps(ctx, tree):
                 if pins else None
             if pins:
                 # r6: the washers go on first (the saddle bears on them and its pegs pass their holes)
-                wsh = [f for f in g['fasteners'] if (ctx.bodies[f]['variant'] or '').startswith('iso7093')
+                wsh = [f for f in g['fasteners'] if _fc.is_washer((ctx.bodies[f]['variant'] or ''))
                        and f not in ctx.pin_of]
                 for f in wsh:
                     steps.append(dict(kind='fasten', unit=step['unit'], moved=[f], moved_unit=None,
@@ -790,7 +790,7 @@ def build_steps(ctx, tree):
                 sad = [b_ for sg in sgs for b_ in ctx.saddle_of.get(sg, [])]
                 og = 'fasten:%s:%s:%d:%s' % (step['unit'], ctx.bodies[sad[0]].get('member'), step['seq_tmp'],
                                               '+'.join(map(str, g['pair'])))
-                wsh = [f for f in g['fasteners'] if (ctx.bodies[f]['variant'] or '').startswith('iso7093')]
+                wsh = [f for f in g['fasteners'] if _fc.is_washer((ctx.bodies[f]['variant'] or ''))]
                 for f in wsh:
                     steps.append(dict(kind='fasten', unit=step['unit'], moved=[f], moved_unit=None, direction=axis,
                                       alternatives=[], bodies=[f], joints=g['joints'], pair=g['pair'],

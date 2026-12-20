@@ -35,9 +35,10 @@ def _preferences(manager):
     return list(SEED_MECH_FASTENER_PREFERENCES)
 
 
-def preference(manager, joint_kind='default'):
-    """the MechFastenerPreference row answering for joint_kind (its own row, else the 'default' row), or None"""
-    rows = _preferences(manager)
+def preference(manager, joint_kind='default', role='screw'):
+    """the MechFastenerPreference row answering for joint_kind and part role (its own row, else the 'default' row of
+    that role), or None. A row with no part_role is a screw row."""
+    rows = [r for r in _preferences(manager) if (_g(r, 'part_role') or 'screw') == role]
     for kind in (joint_kind, 'default'):
         hit = next((r for r in rows if _g(r, 'joint_kind') == kind and _g(r, 'screw_family_ref')), None)
         if hit is not None:
@@ -45,14 +46,32 @@ def preference(manager, joint_kind='default'):
     return None
 
 
+def family_for(manager, role, joint_kind='default', override=''):
+    """-> (family name or '', where it came from) for one part role of a joint: 'screw', 'nut' or 'washer'"""
+    if override:
+        return override, 'the %s_family parameter' % role
+    row = preference(manager, joint_kind, role)
+    if row is None:
+        return '', 'no MechFastenerPreference row of role %r for joint kind %r or for default' % (role, joint_kind)
+    return _g(row, 'screw_family_ref'), 'MechFastenerPreference %s' % _g(row, 'name')
+
+
 def screw_family(manager, joint_kind='default', override=''):
     """-> (family name or '', where it came from)"""
-    if override:
-        return override, 'the screw_family parameter'
-    row = preference(manager, joint_kind)
-    if row is None:
-        return '', 'no MechFastenerPreference row for joint kind %r or for default' % joint_kind
-    return _g(row, 'screw_family_ref'), 'MechFastenerPreference %s' % _g(row, 'name')
+    return family_for(manager, 'screw', joint_kind, override)
+
+
+def nut_family(manager, joint_kind='default'):
+    return family_for(manager, 'nut', joint_kind)[0]
+
+
+def washer_family(manager, joint_kind='default'):
+    return family_for(manager, 'washer', joint_kind)[0]
+
+
+def sized_variant(manager, role, joint_kind, thread):
+    """the catalogue name of the preferred nut or washer of one thread: '<family>-<thread>'"""
+    return '%s-%s' % (family_for(manager, role, joint_kind)[0], thread)
 
 
 def _families(manager):
@@ -127,7 +146,6 @@ def headed_screw_prefixes(manager=None):
     fams = _families(manager)
     key = (id(manager), len(fams))
     if key not in _PREFIXES:
-        _PREFIXES.clear()
         _PREFIXES[key] = tuple(sorted(
             _g(f, 'name') + '-' for f in fams if _g(f, 'archetype_ref') == 'at-screw'
             and any(isinstance(i, dict) and i.get('seat') for i in _jl(f, 'interfaces_json', []))
@@ -138,4 +156,54 @@ def headed_screw_prefixes(manager=None):
 def is_headed_screw(variant, manager=None):
     """whether a variant name is a screw with a head, by the family rows (no family is named in code)"""
     return bool(variant) and str(variant).startswith(headed_screw_prefixes(manager))
+
+
+
+#: variants a generator made (mech.custom.fastener_generator), by role; they have no family row of their own
+GENERATED_PREFIX = {'screw': GENERATED_SCREW_PREFIX, 'nut': 'gen-nut-', 'washer': None}
+ARCHETYPE_OF_ROLE = {'nut': 'at-nut', 'washer': 'at-washer'}
+
+
+def families_of_role(manager, role):
+    """names of the MechPartFamily rows of one role's archetype (at-nut, at-washer), in catalogue order"""
+    return [_g(f, 'name') for f in _families(manager) if _g(f, 'archetype_ref') == ARCHETYPE_OF_ROLE[role]]
+
+
+def role_prefixes(manager, role):
+    key = (role, id(manager), len(_families(manager)))
+    if key not in _PREFIXES:
+        gen = GENERATED_PREFIX[role]
+        _PREFIXES[key] = tuple(f + '-' for f in families_of_role(manager, role)) + ((gen,) if gen else ())
+    return _PREFIXES[key]
+
+
+def is_nut(variant, manager=None):
+    """a hexagon nut (a family row of archetype at-nut, or a generated nut); a T-slot nut is not one"""
+    return bool(variant) and str(variant).startswith(role_prefixes(manager, 'nut'))
+
+
+def is_washer(variant, manager=None):
+    return bool(variant) and str(variant).startswith(role_prefixes(manager, 'washer'))
+
+
+def family_of(manager, variant):
+    """the family of a variant row, '' when the variant is not held"""
+    v = next((x for x in _all(manager, 'MechPartVariant') if _g(x, 'name') == variant), None)
+    return (_g(v, 'family_ref') or '') if v is not None else ''
+
+
+def generated_family(manager, family):
+    """the family name a generated (cut or custom-made) screw of this head family carries: the one its family row
+    states (head-seat interface, generated_family), else GENERATED_SCREW_PREFIX + the family name"""
+    fam = family_row(manager, family)
+    seat = next((i for i in _jl(fam, 'interfaces_json', []) if isinstance(i, dict) and i.get('seat')), {}) if fam is not None else {}
+    return seat.get('generated_family') or (GENERATED_SCREW_PREFIX + family)
+
+
+def head_family_of(manager, family):
+    """the catalogue screw family whose head a (possibly generated) screw family has; '' when none is held"""
+    held = [_g(f, 'name') for f in _families(manager) if _g(f, 'archetype_ref') == 'at-screw']
+    if family in held:
+        return family
+    return next((f for f in held if generated_family(manager, f) == family), '')
 
