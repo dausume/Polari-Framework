@@ -1263,6 +1263,20 @@ def hand_limit(manager, key, unit):
                 reasons=why)
 
 
+def push_key(along_gravity):
+    """G14: which hand push limit a path needs, by its direction against gravity (cos of the angle to 'down'):
+    within 45 degrees of down -> push_down_force_n, of up -> push_up_force_n, else push_force_n (the person faces
+    the work). Unknown direction -> the weakest of the three, push_up_force_n."""
+    if along_gravity is None:
+        return 'push_up_force_n', 'path direction unknown: the weakest push limit'
+    c = math.sqrt(0.5)
+    if along_gravity >= c:
+        return 'push_down_force_n', 'the path runs within 45 degrees of down'
+    if along_gravity <= -c:
+        return 'push_up_force_n', 'the path runs within 45 degrees of up'
+    return 'push_force_n', 'the path runs within 45 degrees of horizontal; the person faces the work'
+
+
 def weakest(inputs):
     order = {'valid': 0, 'provisional': 1, 'invalid': 2}
     return max((i['credibility'] for i in inputs), key=lambda g: order[g], default='valid')
@@ -1447,6 +1461,7 @@ def step_insertion_run(manager, assembly='', step='', path_json='', contacts_jso
                               stop_stiffness_n_m=k_in['value'] if k_in else None, run_ref=run, grade=grade,
                               inputs=ins_list),
                simulated=sim, insertion_gaps=gaps)
+    out['insertion']['along_gravity'] = round(along_g, 6)
     if stp['kind'] == 'place-unit':
         out['insertion']['lift_n'] = round(M * G, 4)
     return out
@@ -1823,15 +1838,19 @@ def compose_step(manager, assembly='', step='', geometry=None, mobility=None, fi
             if 'lift_n' in ins:
                 phys['lift_n'] = ins['lift_n']
             runs.append(ins['run_ref'])
-            push = hand_limit(manager, 'push_force_n', 'N')
+            pkey, pwhy = push_key(ins.get('along_gravity'))
+            push = hand_limit(manager, pkey, 'N')
             checks.append(check('insertion force within the hand limit', 'gap' if push['value'] is None else (
                 'pass' if ins['peak_drive_n'] <= float(push['value']) else 'fail'), ins['peak_drive_n'], push['value'],
-                'N', 'required push along the proven path (ghost drive) peak %.3g N, input grade %s; hand push limit: '
-                '%s%s' % (ins['peak_drive_n'], ins.get('grade'), push['source'],
+                'N', 'required push along the proven path (ghost drive) peak %.3g N, input grade %s; hand push limit '
+                '(%s, %s): %s%s' % (ins['peak_drive_n'], ins.get('grade'), pkey, pwhy, push['source'],
                           '; lift %.3g N against no lifting limit row' % ins['lift_n'] if 'lift_n' in ins else ''),
                 'mech-step-insertion-run -> motion_engine.ghost_drive, contact_forces.sliding_insertion',
                 inputs=ins.get('inputs')))
-            gaps.append(gap('hand push / lift capability', 'named gap', 'none (data: a cited ergonomic limit row)'))
+            if push['value'] is None:
+                gaps.append(gap('hand push capability', 'named gap', 'none (data: a cited %s limit row)' % pkey))
+            if 'lift_n' in ins:
+                gaps.append(gap('hand lift capability', 'named gap', 'none (data: a cited lifting limit row)'))
         else:
             checks.append(check('insertion force within the hand limit', 'gap', None, None, 'N', ins.get('note', ''),
                                 'mech-step-insertion-run'))

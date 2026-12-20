@@ -180,10 +180,50 @@ SEED_STEP_KIND_SOLUTIONS = [
 SEED_HAND_CAPABILITY = [dict(
     name='hand-assembly', label='Assembly by hand (a person with a hex key, no torque tool)', operation_kind='join',
     process='hand-assembly', tool_ref='', is_prior=True, provenance_id='asi-2',
-    notes='asi-2 / cft-7: the hand-assembly capability the step proofs read. Push force and lifting limits are '
-          'absent on purpose (no cited ergonomic source held): every insertion force check is a named gap until a '
-          'cited limit row is added.')]
+    notes='asi-2 / cft-7: the hand-assembly capability the step proofs read. G14 (2026-12-20): the push limits are '
+          'cited from MIL-STD-1472H Figure 23 for anyone (the weakest value, two-thirds for the female population); '
+          'the lifting limit is still absent (a named gap). An automated capability carries its own limit rows under '
+          'the same keys, so the same step checks and jigs apply to it.',
+    _converge=('notes',))]
+
+#: G14 (JIG_STRATEGIES_R1; Dustin 2026-12-20: "Anyone can assemble is the ideal assumption"). MIL-STD-1472H,
+#: Department of Defense Design Criteria Standard: Human Engineering, 15 September 2020, Distribution A (public
+#: release), Figure 23 "Arm, hand, and thumb-finger strength (5th percentile male data)", page 104, arm strength in
+#: newtons by shoulder flexion/extension, left and right hand. Read from the text layer of the file saved
+#: 2026-12-20 (~/mech-app/incoming/ergonomics/MIL-STD-1472H.pdf, sha1 10f27aa5386fda78c51540fe4363597d59225631).
+MIL_1472H = ('MIL-STD-1472H (15 Sep 2020, Distribution A), Figure 23 "Arm, hand, and thumb-finger strength (5th '
+             'percentile male data)", p. 104, and 5.1.4.3.3; file sha1 10f27aa5386fda78c51540fe4363597d59225631')
+#: {column: {shoulder angle: (left N, right N)}}, the three columns a push along an assembly path uses.
+FIG23_ARM_N = {
+    'push': {'90 flexion': (187, 222), '60 flexion': (133, 187), '30 flexion': (116, 160), '0 neutral': (98, 160),
+             '30 extension': (98, 151)},
+    'up': {'90 flexion': (40, 62), '60 flexion': (67, 80), '30 flexion': (76, 107), '0 neutral': (76, 89),
+           '30 extension': (67, 89)},
+    'down': {'90 flexion': (58, 76), '60 flexion': (80, 89), '30 flexion': (93, 116), '0 neutral': (93, 116),
+             '30 extension': (80, 89)},
+}
+#: 5.1.4.3.3: "the maximum force requirements shall not exceed those specified on figure 23, and shall be corrected,
+#: where applicable, for females. Two thirds of each value shown is considered to be a reasonable adjustment."
+FEMALE_FACTOR = 2.0 / 3.0
+PUSH_KEYS = {'push': 'push_force_n', 'down': 'push_down_force_n', 'up': 'push_up_force_n'}
+PUSH_WHERE = {'push': 'a push along a path within 45 degrees of horizontal (the person faces the work)',
+              'down': 'a push along a path within 45 degrees of straight down',
+              'up': 'a push along a path within 45 degrees of straight up'}
+
+
+def _weakest(col):
+    return min(min(v) for v in FIG23_ARM_N[col].values())
+
+
 SEED_HAND_LIMITS = [
+    dict(name='hand-assembly:force-torque:%s' % PUSH_KEYS[c], capability_ref='hand-assembly', group='force-torque',
+         key=PUSH_KEYS[c], kind='value', value=round(_weakest(c) * FEMALE_FACTOR, 4), unit='N', basis='cited',
+         source=MIL_1472H, is_prior=False, provenance_id='g14',
+         notes='%s: the weakest Figure 23 "%s" value over every shoulder angle and both hands, %d N, times two-thirds '
+               '(5.1.4.3.3, the female population) = %.4g N, so anyone can do the step.' % (
+                   PUSH_WHERE[c], c.capitalize(), _weakest(c), _weakest(c) * FEMALE_FACTOR))
+    for c in ('push', 'down', 'up')] + [
+
     dict(name='hand-assembly:rate:hand_speed_mm_s', capability_ref='hand-assembly', group='rate',
          key='hand_speed_mm_s', kind='value', value=100.0, unit='mm/s', basis='knob', source='', is_prior=True,
          provenance_id='asi-2', notes='stated knob: a steady hand insertion speed for the prescribed (ghost) motion; '
