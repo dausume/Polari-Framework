@@ -3,7 +3,6 @@
 
 agg-1 (EMBEDDED_PLAN_SET_REVIEW_R1 §4, PART_AGGREGATION_PLAN §2 "Beams (end-to-end splices)"): the two beam splices
 as parametric parts with stated geometry, and their joint models, so a spliced beam's stiffness and strength come
-from mech.custom import fastener_choice as _fc
 from the joint and not from the stand-in knob (beam_strategy_study: k = E I / 30 mm, kept and labelled).
 
 UNITS: N, mm, MPa, N mm. A beam's section is taken with one face UP (the face whose outward normal is +y in bending;
@@ -99,6 +98,7 @@ AnalysisCall entry point (seeded in mech_splice_seed as `mech-beam-splice`):
   splice_check(manager, kind, profile, material, condition, span_mm, load_kg | load_n, load_kind='udl',
                joints_json='[]', up_face='N', knobs_json='{}', allow_middle_fifth='')
 """
+from mech.custom import fastener_choice as _fc
 import collections
 import json
 import math
