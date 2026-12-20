@@ -207,3 +207,26 @@ def head_family_of(manager, family):
         return family
     return next((f for f in held if generated_family(manager, f) == family), '')
 
+
+def base_family_of(manager, family):
+    """the catalogue family whose row describes a fastener family: itself when held, the head family of a generated
+    screw, the preferred nut family for a generated nut; '' when none is held"""
+    if family_row(manager, family) is not None:
+        return family
+    if str(family).startswith(GENERATED_PREFIX['nut']):
+        return nut_family(manager)
+    return head_family_of(manager, family)
+
+
+def family_material(manager, family):
+    """-> (material id or '', basis): the first default material on the row of the family (or of the catalogue
+    family a generated one stands for). The list starts with the base material (steel_carbon for the screws, nuts and
+    washers); the coatings after it are finishes, not what the part is made of."""
+    base = base_family_of(manager, family)
+    row = family_row(manager, base) if base else None
+    ids = _jl(row, 'material_default_ids_json', []) if row is not None else []
+    if not ids:
+        return '', 'no default material on a family row for %s' % family
+    return ids[0], 'MechPartFamily %s material_default_ids_json[0]%s' % (
+        base, '' if base == family else ' (%s stands for %s)' % (family, base))
+

@@ -25,6 +25,7 @@ class MechPartFamily(treeObject):
                  variant_axes_json='[]', size_key_rule='',
                  dimension_table_json='{}', length_rule_json='{}',
                  interfaces_json='[]', generator='', generator_version='',
+                 generator_params_json='{}',
                  dimension_source_ref='', material_default_ids_json='[]',
                  material_alternative_ids_json='[]',
                  material_legacy_ids_json='[]', is_prior=True,
@@ -59,11 +60,15 @@ class MechPartFamily(treeObject):
         #: variant into MechFeature rows; '{thread}' / '{cw}' placeholders
         #: are filled from the size row.
         self.interfaces_json = interfaces_json
-        #: Name of the geometry generator (a MathShape form, mxc-3b); ''
+        #: Name of the geometry generator (a MathShape form, mxc-3b, or a B-rep builder 'brep:<name>', gdt-18d); ''
         #: until one exists — the catalogue is honest that nothing draws
         #: this part yet.
         self.generator = generator
         self.generator_version = generator_version
+        #: How the generator reads this family's dimension row (gdt-18d): {'params': {builder parameter: dims
+        #: key}, 'how': what the solid does and does not model}. With generator 'brep:<builder>' the B-rep
+        #: builder of mech.custom.assembly_geometry draws every variant from it; no family is named in that code.
+        self.generator_params_json = generator_params_json
         #: DimensionSource name the table came from. REQUIRED (selftest).
         self.dimension_source_ref = dimension_source_ref
         #: materials_registry ids (strings) — the Polari default(s) for this

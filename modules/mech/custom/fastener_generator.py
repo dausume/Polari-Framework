@@ -23,7 +23,6 @@ from mech.custom import fastener_choice as _fc
 from mech.custom.library_rows import _all, _g
 
 GEN_NUT = 'gen-nut-hex'
-GEN_SCREW = 'gen-screw-button'
 
 
 def _jl(t, d):
@@ -128,6 +127,7 @@ def generate_screw(manager, template='', length=None, how=''):
     d, P = float(td['d']), float(td['P'])
     gen_family = _fc.generated_family(manager, _g(t, 'family_ref'))
     head_std = (_fc.head_description(manager, _g(t, 'family_ref')) or {}).get('standard', _g(t, 'family_ref'))
+    head_name = (_g(_fc.family_row(manager, _g(t, 'family_ref')), 'display_name') or '').split(' ', 2)[-1].split(',')[0].lower()
     name = '%s-M%gx%g' % (gen_family, d, L)
     dims = dict(td, L=L)
     held = sorted(float(_jl(_g(v, 'dims_json'), {}).get('L', 0)) for v in _all(manager, 'MechPartVariant')
@@ -141,8 +141,8 @@ def generate_screw(manager, template='', length=None, how=''):
     note = dict(generated=True, equivalent_of=src or template, fastener_spec=dict(thread='M%gx%g' % (d, P), L=L),
                 how_obtained=how, thread_math=thread_math(d, P), head_from=template)
     row = dict(name=name, family_ref=gen_family, size_key='M%g' % d,
-               designation='generated %s screw M%gx%g (non-catalogue; head form as %s)' % (
-                   'button-head' if gen_family == GEN_SCREW else head_std + ' head', d, L, template),
+               designation='generated %s M%gx%g (non-catalogue; head form as %s)' % (
+                   head_name or head_std + ' screw', d, L, template),
                axis_values_json=json.dumps(dict(thread='M%g' % d, nominal_length=L, generated=True)),
                dims_json=json.dumps(dims), length_mm=L, mass_g=-1, mass_g_basis='undetermined',
                interfaces_json=json.dumps([name + ':thread', name + ':head-seat']), item_ref='', is_prior=True,

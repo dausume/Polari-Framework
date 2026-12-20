@@ -50,8 +50,40 @@ VOL_TOL_MM3 = 1e-3
 CONTACT_TOL_MM = 1e-3
 #: fastener family -> the material assumed for its mass when the variant names none (K-4 spirit: the class the
 #: product standard specifies; graded provisional and named)
-FASTENER_MATERIAL = {'gen-screw-button': 'steel', 'gen-nut-hex': 'steel', 'iso7380-1': 'steel', 'iso4035': 'steel', 'iso7093': 'steel', 'iso4762': 'steel', 'iso4017': 'steel', 'iso7046-1': 'steel',
-                     'din912': 'steel', 'iso7089': 'steel'}
+def _tnut_block(p):
+    """a T-slot nut as its rectangular bounding profile with the nominal bore: the base block, the stem above it, the
+    bore cut through both"""
+    base = dict(kind='box', size=[p['width_bottom'], p['length'], p['thickness']],
+                origin=[-p['width_bottom'] / 2, -p['length'] / 2, 0])
+    stem = dict(kind='box', size=[p['width_top'], p['length'], p['height'] - p['thickness']],
+                origin=[-p['width_top'] / 2, -p['length'] / 2, p['thickness']])
+    return dict(kind='cut', base=dict(kind='fuse', base=base, tool=stem),
+                tool=dict(kind='cylinder', r=p['d'] / 2, h=p['height']))
+
+
+#: B-rep builders that compose worker solids from their parameters. Any other builder a family row names
+#: ('brep:screw-iso7380', 'brep:nut-hex' ...) is a worker spec kind taking its parameters as they are.
+SPEC_COMPOSERS = {'tnut-block': _tnut_block}
+
+
+def family_brep(manager, family, name, dims):
+    """the B-rep spec of one variant from its family row: generator 'brep:<builder>' and generator_params_json
+    {'params': {builder parameter: dims key}, 'how'}. -> dict(spec, source, material, how) or None (no builder)."""
+    from mech.custom import fastener_choice as fc
+    base = fc.base_family_of(manager, family) or family
+    row = fc.family_row(manager, base)
+    gen = (_g(row, 'generator') or '') if row is not None else ''
+    if not gen.startswith('brep:'):
+        return None
+    g = _jl(_g(row, 'generator_params_json'), {})
+    params = {p: dims[k] for p, k in (g.get('params') or {}).items()}
+    builder = gen[len('brep:'):]
+    spec = SPEC_COMPOSERS[builder](params) if builder in SPEC_COMPOSERS else dict(kind=builder, **params)
+    std = _g(row, 'standard') or base
+    return dict(spec=spec, source='catalogue %s: %s (%s; dimensions from %s; builder %s of family row %s)' % (
+                    name, ', '.join('%s %g' % (p, v) for p, v in params.items()), std,
+                    _g(row, 'dimension_source_ref') or '-', builder, base),
+                material='', how=g.get('how') or '')
 
 
 def _j(v):
@@ -337,46 +369,9 @@ def variant_spec(manager, name):
         return dict(spec=dict(kind='csg', rows=out['rows']['MathShapeDefinition'], shape_ref=out['shape_ref']),
                     source='parametric_parts.compile_recipe(%s), revision %s (= size_key)' % (family, out['revision'][:12]),
                     material=mat, how='recipe rebuilt from the rows and revision-checked')
-    fam = _fc.head_family_of(manager, fam) or fam      # a generated screw is built as its head family
-    if fam == 'iso7380-1':
-        return dict(spec=dict(kind='screw-iso7380', d=dims['d'], L=dims['L'], dk=dims['dk'], k=dims['k'],
-                              s=dims.get('s_mean'), t=dims.get('t_min')),
-                    source='catalogue %s: d %g, L %g, dk %g, k %g, socket s %s t %s' % (
-                        name, dims['d'], dims['L'], dims['dk'], dims['k'], dims.get('s_mean'), dims.get('t_min')),
-                    material='', how='catalogue dims; thread as the nominal-diameter cylinder (stated)')
-    if fam == 'iso4762':
-        return dict(spec=dict(kind='screw-iso4762',d=dims['d'],L=dims['L'],dk=dims['dk_max'],
-                              k=dims['k'],s=dims['s_mean'],t=dims['t']),
-                    source='catalogue '+name, material='steel', how='Nominal socket head and cylindrical shank')
-    if fam == 'iso4017':
-        return dict(spec=dict(kind='screw-iso4017', d=dims['d'], L=dims['L'], s=dims['s'], k=dims['k']),
-                    source='catalogue %s: d %g, L %g, s %g, k %g (IS 1364 Part 2 = ISO 4017 Table 1)' % (
-                        name, dims['d'], dims['L'], dims['s'], dims['k']),
-                    material='', how='catalogue dims; hexagon head with its 30 degree top chamfer; thread as the '
-                                     'nominal-diameter cylinder (stated)')
-    if fam == 'iso7046-1':
-        return dict(spec=dict(kind='screw-iso7046', d=dims['d'], L=dims['L'], dk=dims['dk'], dk_theo=dims['dk_theo'],
-                              k=dims['k']),
-                    source='catalogue %s: d %g, L %g (head included), dk %g, dk_theo %g, k %g (IS 7485 Part 1 = '
-                           'ISO 7046-1 Table 1)' % (name, dims['d'], dims['L'], dims['dk'], dims['dk_theo'], dims['k']),
-                    material='', how='catalogue dims; 90 degree countersunk head, cross recess not modelled; thread '
-                                     'as the nominal-diameter cylinder (stated)')
-    if fam in ('tnut-sliding','tnut-hammer'):
-        base = dict(kind='box',size=[dims['width_bottom'],dims['length'],dims['thickness']],
-                    origin=[-dims['width_bottom']/2,-dims['length']/2,0])
-        stem = dict(kind='box',size=[dims['width_top'],dims['length'],dims['height']-dims['thickness']],
-                    origin=[-dims['width_top']/2,-dims['length']/2,dims['thickness']])
-        return dict(spec=dict(kind='cut',base=dict(kind='fuse',base=base,tool=stem),
-                              tool=dict(kind='cylinder',r=dims['d']/2,h=dims['height'])),
-                    source='catalogue '+name,material='',how='Rectangular bounding profile, nominal bore; roll-in path unresolved')
-    if fam in _fc.families_of_role(manager, 'nut') or name.startswith(_fc.GENERATED_PREFIX['nut']):
-        return dict(spec=dict(kind='nut-hex', d=dims['d'], s=dims['s_nom'], m=dims['m']),
-                    source='catalogue %s: s %g, m %g, bore = nominal d %g' % (name, dims['s_nom'], dims['m'], dims['d']),
-                    material='', how='catalogue dims; bore nominal (thread not modelled)')
-    if fam in _fc.families_of_role(manager, 'washer'):
-        return dict(spec=dict(kind='washer', d1=dims['d1_min'], d2=dims['d2_max'], h=dims['h']),
-                    source='catalogue %s: d1 %g, d2 %g, h %g' % (name, dims['d1_min'], dims['d2_max'], dims['h']),
-                    material='', how='catalogue dims')
+    built = family_brep(manager, fam, name, dims)
+    if built is not None:
+        return built
     return dict(gap='no B-rep builder for variant %s (family %s, source %s)' % (name, fam, src or '-'))
 
 
@@ -515,11 +510,10 @@ def density(manager, material, family=''):
     from mech.custom.part_source import _density
     reason = ''
     if not material:
-        material = FASTENER_MATERIAL.get(family) or FASTENER_MATERIAL.get(_fc.head_family_of(manager, family), '')
+        material, mbasis = _fc.family_material(manager, family)
         if not material:
-            return None, 'no material named for family %s' % family, 'no material'
-        reason = ('variant names no material; %s assumed (the product standard %s specifies steel property classes): '
-                  'provisional' % (material, family))
+            return None, mbasis, 'no material'
+        reason = 'variant names no material; %s, the default of %s: provisional' % (material, mbasis)
     rho, nm, status = _density(manager, material)
     if not rho:
         return None, '%s: %s' % (nm, status), 'no density'
@@ -585,7 +579,7 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
                               bbox_mm=[round(x, 4) for x in p['bbox_mm']], valid=p['valid'], solids=p['solids'],
                               faces=p['faces'], cached=p['cached'], brep=p['brep'], stl=p['stl'],
                               source=specs[name]['source'], how=specs[name]['how'],
-                              material=specs[name].get('material') or FASTENER_MATERIAL.get(fam, ''),
+                              material=specs[name].get('material') or _fc.family_material(manager, fam)[0],
                               density_basis=rbasis, provisional=prov,
                               mass_g=round(mass, 3) if mass is not None else None,
                               rows_mass_g=float(_g(v, 'mass_g') or -1) if v is not None else -1.0,

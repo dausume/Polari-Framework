@@ -38,6 +38,7 @@ import hashlib
 import json
 import os
 import types
+import re
 
 from mech.custom.compatibility import (
     ENGAGEMENT_FACTORS, ROLE_PAIRS, check_pairing, features_compatible,
@@ -434,6 +435,24 @@ check('the screw generator takes any head family: with no template it cuts the p
       and _cap_spec.get('spec', {}).get('kind') == _AG.variant_spec(_gm, 'iso4762-M5x16')['spec']['kind']
       and _cap_spec['spec']['L'] == 14.2 and _g_nut.get('equivalent_of') == 'iso4035-M5',
       extra=str((_g_btn.get('variant'), _g_cap.get('variant'), _cap_spec, _g_nut.get('error')))[:300])
+_em = types.SimpleNamespace(objectTables={k: {n: types.SimpleNamespace(**vars(r)) for n, r in v.items()}
+                                          for k, v in mgr.objectTables.items()})
+_n0 = _AG.variant_spec(_em, 'iso4032-M5')
+_em.objectTables['MechPartFamily']['iso4032'].generator_params_json = json.dumps(
+    dict(params=dict(d='d', s='e', m='m'), how='test: across corners'))
+_n1 = _AG.variant_spec(_em, 'iso4032-M5')
+_em.objectTables['MechPartFamily']['iso4032'].generator = ''
+_n2 = _AG.variant_spec(_em, 'iso4032-M5')
+_em.objectTables['MechPartFamily']['iso4032'].material_default_ids_json = json.dumps(['brass_lead_free'])
+check('the B-rep builder and the default material are read from the family row: the ISO 4032 nut is a nut-hex of '
+      'd, s_nom, m; pointing its row\'s parameter map at another column changes the solid; an empty generator gives '
+      'a stated gap, never a guessed solid; the default material follows the row (a generated nut takes the preferred '
+      'nut family\'s, a generated screw its head family\'s)',
+      _n0['spec'] == dict(kind='nut-hex', d=5, s=8, m=4.7) and _n1['spec']['s'] != _n0['spec']['s']
+      and 'gap' in _n2 and _FC.family_material(_em, 'iso4032')[0] == 'brass_lead_free'
+      and _FC.family_material(mgr, 'gen-nut-hex')[0] == 'steel_carbon'
+      and _FC.family_material(mgr, 'gen-screw-iso4762')[0] == 'steel_carbon'
+      and _FC.family_material(mgr, 'no-such-family')[0] == '', extra=str((_n0, _n1.get('spec'), _n2))[:300])
 _fc_ok, _fc_why = _AG.freecad_available()
 if _fc_ok:
     import math as _m
@@ -464,9 +483,20 @@ check('no family without material roles: default ids on every family, all string
       all(J(f, 'material_default_ids_json') and
           all(isinstance(m, str) for m in J(f, 'material_default_ids_json'))
           for f in FAM.values()))
-check('every family carries an archetype_ref (composition PartArchetypeDefinition name, at-*) '
-      'and an empty generator (nothing draws a part before mxc-3b)',
-      all(f.archetype_ref.startswith('at-') and f.generator == '' for f in FAM.values()))
+import json as _json  # noqa: E402
+_wk = set(re.findall(r"kind == '([a-z0-9-]+)'", open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                'custom', 'freecad', 'assembly_worker.py')).read()))
+_gen = {n: f for n, f in FAM.items() if f.generator}
+check('every family carries an archetype_ref (composition PartArchetypeDefinition name, at-*); a generator, where '
+      'there is one, is a B-rep builder (gdt-18d: brep:<builder>, a worker spec kind or a composer of assembly_geometry) '
+      'whose parameter map names only dims keys every variant of the family carries; the screws, nuts, washers and '
+      'T-slot nuts drawn before have one, ISO 10642, ISO 4026 and DIN 508 have none',
+      all(f.archetype_ref.startswith('at-') for f in FAM.values())
+      and all(f.generator.startswith('brep:') and (f.generator[5:] in _wk or f.generator[5:] in _AG.SPEC_COMPOSERS)
+              and all(set(_json.loads(f.generator_params_json)['params'].values()) <= set(_json.loads(v.dims_json))
+                      for v in VAR.values() if v.family_ref == n) for n, f in _gen.items())
+      and set(_gen) == {'iso7380-1', 'iso4762', 'iso4017', 'iso7046-1', 'iso4032', 'iso4035', 'iso7089', 'iso7093',
+                        'tnut-sliding', 'tnut-hammer'}, extra=str({n: f.generator for n, f in _gen.items()}))
 check('every number names its basis: feature basis in BASES; load ratings carry a basis '
       'wherever given',
       all(('basis' in J(f, 'load_rating_json')) for f in FEAT.values()
