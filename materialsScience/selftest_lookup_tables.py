@@ -122,6 +122,18 @@ def main():
         dl = 0.5 * current ** 2 * (tab['inductance_H'][-1] - tab['inductance_H'][0])
         check('integral F dx over the table = 1/2 I^2 dL within 3 % (virtual work)', abs(work_all / dl - 1) < 0.03,
               (work_all, dl))
+    # mesh cuts: the same edge in different float spellings must give one grid line, not a ~1e-18 m sliver (the
+    # 2026-12-21 latch 2.5 / 5.5 mm failure: focus edge 0.010799999999999999 beside the rounded cut 0.0108)
+    from materialsScience.engines import fem_engine as FE
+    import numpy as np
+    edge = float(np.nextafter(0.0108, 0.0))                 # 0.010799999999999999, as an r0 + t sum gives
+    gx = FE._graded_axis(0.0, 0.25, [0.0025, 0.0108, edge], 0.0, edge, 1e-4, 0.01, 1.25)
+    ux = FE._mesh_aligned_to_features_uniform(0.25, 0.3, [{'x0': 0.0025, 'x1': 0.0108, 'y0': 0.0, 'y1': 0.1},
+                                                          {'x0': edge, 'x1': 0.02, 'y0': 0.0, 'y1': 0.1}], 8).p[0]
+    gmin, umin = float(np.min(np.diff(gx))), float(np.min(np.diff(np.unique(ux))))
+    check('graded mesh axis: near-duplicate cuts merged (no sliver below 1e-9 of the span)', gmin > 1e-9 * 0.25,
+          gmin)
+    check('uniform mesh axis: near-duplicate cuts merged', umin > 1e-9 * 0.25, umin)
     print('%d/%d checks passed' % (PASSED, PASSED + FAILED))
     return FAILED == 0
 
