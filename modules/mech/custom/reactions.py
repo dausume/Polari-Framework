@@ -738,6 +738,11 @@ def _shared(common, stiffness, bodies, ground, poses, joints, frames, point_load
                         about_mm=_r3(model.nodes[gr['about']], 6) if gr['about'] else None,
                         force_n=_r3(gr['force_n']), moment_nm=_r3(np.asarray(gr['moment_nmm']) / 1000.0),
                         force_magnitude_n=round(float(np.linalg.norm(gr['force_n'])), 9))
+        if gr.get('resultants_on'):                # cft-8c: fixed sub-resultants on one node of the group
+            item['resultants_on'] = [dict(instance=o['node'].rsplit('#', 1)[0], node=o['node'], joints=o['joints'],
+                                          about_mm=_r3(model.nodes[o['about']], 6), force_n=_r3(o['force_n']),
+                                          moment_nm=_r3(np.asarray(o['moment_nmm']) / 1000.0), note=o['note'])
+                                     for o in gr['resultants_on']]
         groups.append(item)
     members = {}
     for bn, bo in res['beams'].items():           # cft-8b: member forces, from the unique displacements

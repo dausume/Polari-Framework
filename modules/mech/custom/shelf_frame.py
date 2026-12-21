@@ -49,6 +49,11 @@ LOAD (the ruling, Dustin 2026-11-28, as pfp-3): load_kg_per_beam on every shelf 
 uniform along the beam's centroid line (a line load in a MechLoadCase row), plus the self-weight of every body.
 Pattern loading (some beams loaded, others not) is not run: a stated limit.
 
+JOINT LOADS (cft-8c): joint_loads gives every joint's shear, tension, compression, bending and torsion in its own
+frame, per bound and enveloped, for the fastening checks (shelf_checks). A joint in a redundant group has no load of
+its own; the frame engine fixes the resultant of the group's joints on one node when every other joint there is unique
+(a bracket's two post screws: the bracket's own equilibrium), and from it a PROVEN LOWER BOUND per joint (JOINT_LOAD_RULE).
+
 AnalysisCall-ready function (called by shelf_checks; not seeded on its own):
   shelf_frame(manager, assembly, load_kg_per_beam=10, load_basis='')
 """
@@ -88,7 +93,78 @@ def joint_kind(name):
     return ('cube screw' if n.startswith('cube-') and n.endswith('-screw') else
             'cube key' if n.startswith('cube-') and n.endswith('-key') else
             'bracket post leg' if n.startswith('bracket-') and '-a' in n else
+            'bracket rail leg' if n.startswith('bracket-') and '-b' in n else
+            'foot rest' if n.startswith('foot-') and n.endswith('-rest') else
             'tile' if n.startswith(('tile-', 'clamp-')) else 'plate' if n.startswith('plate-') else 'other')
+
+
+JOINT_LOAD_RULE = ('cft-8c: each joint\'s force in its own frame (z = the joint axis, the screw axis for a screw '
+                   'joint): shear = |(tx, ty)|, axial tz (positive = compression, the parts pressed together); tension '
+                   '= max(0, -tz). A joint whose load is shared through rigid parts with others (a redundant group) '
+                   'has no load of its own in this model (a self-equilibrated part can be added to any split). Its '
+                   'group\'s resultant is reported when it is fixed, and with it a PROVEN LOWER BOUND: n joints whose '
+                   'forces add up to F include one carrying at least |F| / n; when every joint of the group has the '
+                   'same axis z, also at least |F_shear| / n of shear and at least max(0, -F.z) / n of tension. A '
+                   'check at a lower bound can fail for real; its pass proves nothing. Splitting a group (a bolt-group '
+                   'distribution) is not built. Bending and torsion at a joint are reported, not turned into screw '
+                   'tension (no prying model). Envelope over both ends of the GJ bracket.')
+
+
+def _joint_loads(r):
+    """cft-8c: every joint's shear, tension, compression, bending and torsion in its own frame (JOINT_LOAD_RULE)."""
+    by = {x['joint']: x for x in r['reactions']}
+    groups = {n: gr for gr in (r.get('joint_groups') or []) for n in gr['joints']}
+    none = dict(shear_n=None, axial_n=None, tension_n=None, compression_n=None, bending_nm=None, torsion_nm=None)
+    out = {}
+    for x in r['reactions']:
+        if x['kind'] == 'support':
+            continue
+        n = x['joint']
+        rec = dict(kind=joint_kind(n), instance_a=x['instance_a'], instance_b=x['instance_b'])
+        if x.get('unique', True):
+            jf = x['joint_frame']
+            ax = jf['axial_n']
+            rec.update(basis='solved', force_n=x['force_n'], moment_nm=x['moment_nm'], shear_n=jf['shear_n'], axial_n=ax, tension_n=round(max(0.0, -ax), 9),
+                       compression_n=round(max(0.0, ax), 9), bending_nm=jf['bending_nm'],
+                       torsion_nm=abs(jf['torsion_nm']))
+            out[n] = rec
+            continue
+        gr = groups.get(n)
+        rec.update(none, group=gr['group'] if gr else None, group_size=len(gr['joints']) if gr else None)
+        if gr is None:
+            rec.update(basis='not determined (a redundant group with no fixed resultant)')
+            out[n] = rec
+            continue
+        z = np.asarray(by[n]['frame']['z'], float)
+        if gr['unique']:
+            cands = [dict(instance=gr.get('to_instance'), joints=gr['joints'], force_n=gr['force_n'],
+                          moment_nm=gr['moment_nm'], about_mm=gr.get('about_mm'))]
+        else:
+            cands = [o for o in gr.get('resultants_on') or [] if n in o['joints']]
+        if not cands:
+            rec.update(basis='not determined (a redundant group with no fixed resultant)')
+            out[n] = rec
+            continue
+        same = [o for o in cands if all(np.allclose(np.asarray(by[m]['frame']['z'], float), z, atol=1e-9)
+                                        for m in o['joints'])]
+        o = min(same or cands, key=lambda o: (len(o['joints']), str(o['instance'])))
+        F = np.asarray(o['force_n'], float)
+        if o['instance'] != x['instance_b']:
+            F = -F                                       # as this joint's a -> b sense
+        k = len(o['joints'])
+        rec.update(resultant=dict(on=o['instance'], joints=o['joints'], force_n=o['force_n'],
+                                  moment_nm=o['moment_nm'], about_mm=o['about_mm']),
+                   force_lower_bound_n=round(float(np.linalg.norm(F)) / k, 9))
+        if same:
+            ax = float(F @ z)
+            rec.update(basis='group lower bound (one joint of the %d carries at least this)' % k,
+                       shear_n=round(float(np.linalg.norm(F - ax * z)) / k, 9),
+                       tension_n=round(max(0.0, -ax) / k, 9), compression_n=round(max(0.0, ax) / k, 9))
+        else:
+            rec.update(basis='group resultant only (the joints have different axes: no shear or tension bound '
+                             'per joint)')
+        out[n] = rec
+    return out
 
 
 def shelf_frame(manager, assembly='', load_kg_per_beam=10.0, load_basis='', **_):
@@ -268,8 +344,9 @@ def shelf_frame(manager, assembly='', load_kg_per_beam=10.0, load_basis='', **_)
             keep(' + '.join(kinds) + ' (group resultant)', dict(
                 joints=gr['joints'], shear_n=round(float(np.linalg.norm(F - ax * z)), 9),
                 axial_n=round(ax, 9), force_n=gr['force_n'], moment_nm=gr['moment_nm'], unique=True,
-                note='the joints share it through rigid parts; each carries at most the whole (an upper bound '
-                     'for one screw), the split is not fixed'))
+                note='the joints share it through rigid parts; the split is not fixed (a self-equilibrated part can '
+                     'be added), so this is not a bound on one screw: one of the n carries at least |F| / n'))
+        jl = _joint_loads(r)
         mf = r['member_forces']['by_instance']
         posts_f = {_occ(k): v for k, v in mf.items() if _occ(k).startswith('post-')}
         rests = {x['joint'].rsplit('/joint/', 1)[-1].rsplit('-rest', 1)[0]: dict(
@@ -282,12 +359,27 @@ def shelf_frame(manager, assembly='', load_kg_per_beam=10.0, load_basis='', **_)
                                     friction_needed=max(f['horizontal_n'] / f['vertical_n'] for f in feet_r
                                                         if f['vertical_n'] > 0),
                                     feet=feet_r, sum_vertical_n=round(sum(f['vertical_n'] for f in feet_r), 6),
-                                    equilibrium=r.get('equilibrium'), largest_shear_by_kind=joints,
+                                    equilibrium=r.get('equilibrium'), largest_shear_by_kind=joints, joint_loads=jl,
                                     offsets=len((r.get('stiffness_model') or {}).get('offsets') or []))
     vs = [f['vertical_n'] for b in out['bounds'].values() for f in b['feet']]
     s_, o_ = [f['vertical_n'] for f in out['bounds']['stiff']['feet']], [f['vertical_n'] for f in out['bounds']['soft']['feet']]
     pc = [v['compression_max_n'] for b in out['bounds'].values() for v in b['posts'].values()]
     lift = any(c['lift_off'] for b in out['bounds'].values() for c in b['rest_contacts'].values())
+    env = {}
+    for bound, b in out['bounds'].items():           # cft-8c: each joint's envelope over the two GJ ends
+        for n, x in b['joint_loads'].items():
+            e = env.setdefault(n, dict(kind=x['kind'], basis=x['basis'], group=x.get('group'), group_size=x.get(
+                'group_size'), shear_n=None, tension_n=None, compression_n=None, bending_nm=None, torsion_nm=None,
+                shear_bound=None, tension_bound=None))
+            if x['shear_n'] is None:
+                e['basis'] = x['basis']
+                continue
+            for k in ('shear_n', 'tension_n', 'compression_n', 'bending_nm', 'torsion_nm'):
+                if x[k] is not None and (e[k] is None or x[k] > e[k]):
+                    e[k] = x[k]
+                    if k in ('shear_n', 'tension_n'):
+                        e[k.split('_')[0] + '_bound'] = bound
+    out['joint_loads'] = dict(joints=env, rule=JOINT_LOAD_RULE, note='per bound: bounds.<bound>.joint_loads')
     out.update(P_post_max_n=round(max(pc), 6) if pc else None,
                post_bending_max_nm=round(max(v['bending_max_nm'] for b in out['bounds'].values()
                                              for v in b['posts'].values()), 6) if pc else None,

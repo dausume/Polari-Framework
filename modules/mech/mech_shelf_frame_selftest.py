@@ -14,6 +14,9 @@ arithmetic in the label:
   feet       each foot is a free body: the cube pushes it down with (floor reaction - foot weight), compression,
              through the resting contact (rest_as_contact)
   sideways   the floor's horizontal reactions balance (no horizontal load)
+  cft-8c     every fastened joint has a load (solved, or a proven lower bound from its redundant group); each bracket
+             whose screws form a redundant group is a free body: the group's resultant on it + its other joints + its
+             weight = 0
 
   PYTHONPATH=.:modules python3 -m mech.mech_shelf_frame_selftest
 """
@@ -185,6 +188,51 @@ check('the floor friction the frame needs is reported per bound (%s) and its lar
       close(r['friction_needed_max'], max(v['friction_needed'] for v in r['bounds'].values()), 0, 1e-6)
       and r['friction_needed_max'] > 0
       and r['post_bending_max_nm'] > 0)
+
+print('\n== cft-8c: the joint loads for the fastening checks ==')
+import numpy as np  # noqa: E402
+fastened = {_g(j, 'name') for j in _all(m, 'MechJoint') if _g(j, 'assembly_ref') == A
+            and json.loads(_g(j, 'fastener_refs_json') or '[]')}
+env = r['joint_loads']['joints']
+nd = sorted(n for n in fastened if env[n]['shear_n'] is None)
+nsol = len([n for n in fastened if env[n]['basis'] == 'solved'])
+nlow = len([n for n in fastened if env[n]['basis'].startswith('group lower bound')])
+check('every fastened joint (%d) has a load: %d solved, %d a proven group lower bound, none undetermined' % (
+    len(fastened), nsol, nlow), fastened and nsol + nlow == len(fastened) and not nd, str(nd[:4]))
+fb, nfb = [], 0
+for b, bv in r['bounds'].items():
+    jl = bv['joint_loads']
+    for o in sorted(x for x in insts if x.startswith('bracket-')):
+        name = _g(insts[o], 'name')
+        res = {tuple(x['resultant']['joints']): x['resultant'] for x in jl.values()
+               if x.get('resultant') and x['resultant']['on'] == name}
+        if not res:
+            continue
+        inres = {n for k in res for n in k}
+        tot = sum((np.asarray(v['force_n'], float) for v in res.values()), np.zeros(3))
+        for n, x in jl.items():
+            if n in inres or name not in (x['instance_a'], x['instance_b']):
+                continue
+            f = np.asarray(x['force_n'], float) if x.get('force_n') is not None else np.full(3, np.nan)
+            tot += f if x['instance_b'] == name else -f
+        tot += np.array([0.0, 0.0, -mass_n(o)])
+        nfb += 1
+        fb.append(float(np.abs(tot).max()))
+check('each bracket held by a redundant screw group is a free body (%d bracket-bounds): the group resultant on it + '
+      'its other (solved) joints + its weight = 0, largest residual %.2e N' % (nfb, max(fb) if fb else float('nan')),
+      nfb > 0 and max(fb) <= 1e-6, str(fb[:4]))
+lb = [(n, x) for n, x in env.items() if x['basis'].startswith('group lower bound')]
+n0, x0 = lb[0]
+bv0 = r['bounds'][x0['shear_bound']]['joint_loads'][n0]
+F0 = np.asarray(bv0['resultant']['force_n'], float)
+check('a group lower bound is the resultant over the group\'s joints, resolved in the joint frame: %s shear %.6f N = '
+      '|F_shear| / %d, and the force bound |F| / %d = %.6f N' % (
+          n0.rsplit('/joint/', 1)[-1], bv0['shear_n'], len(bv0['resultant']['joints']),
+          len(bv0['resultant']['joints']), bv0['force_lower_bound_n']),
+      close(bv0['force_lower_bound_n'], float(np.linalg.norm(F0)) / len(bv0['resultant']['joints']), 1e-8)
+      and bv0['shear_n'] <= bv0['force_lower_bound_n'] + 1e-9)
+check('the rule is stated (lower bound: a fail is real, a pass proves nothing; no bolt-group split; no prying)',
+      all(w in r['joint_loads']['rule'] for w in ('LOWER BOUND', 'pass proves nothing', 'bolt-group', 'prying')))
 
 print('\n== the model is stated ==')
 mem = {x['instance']: x for x in r['members']}
