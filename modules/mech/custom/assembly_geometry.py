@@ -203,15 +203,16 @@ def close_worker():
 # isle, because this is meant to be isle functionality done via polari". The BUILD (B-rep, STL, mass properties) of a
 # pure export resolves through the cad-engines ladder of mathshapes.cad_remote: the CAD_ENGINES_URL knob, then the
 # isle binding 'cad', then the topology's provider. A declared engine never falls back to a local FreeCAD. The engine
-# runs THIS file's sibling assembly_worker.py (baked into its image); its sha256 must match ours (409 otherwise).
+# runs THIS file's sibling assembly_worker.py (baked into its image); the hash of the build's code
+# (freecad/build_code.BUILD_FILES) must match ours (409 otherwise), not the whole framework commit.
 
 class IsleBuilder:
     """build_geometry's 'build' op on the isle's cad-engines (POST /mech/assembly-build); files land in cache_dir."""
 
     def __init__(self, url):
         self.url, self.calls, self.seconds = url.rstrip('/'), 0, 0.0
-        with open(WORKER, 'rb') as f:
-            self.worker_sha256 = hashlib.sha256(f.read()).hexdigest()
+        from mech.custom.freecad.build_code import build_code_sha
+        self.build_code_sha = build_code_sha(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(WORKER)))))
         self.info = {}
 
     def __call__(self, op, specs=None, cache_dir='', timeout=3600, **_):
@@ -221,7 +222,7 @@ class IsleBuilder:
         import urllib.error
         import urllib.request
         t0 = time.time()
-        body = json.dumps(dict(specs=specs, worker_sha256=self.worker_sha256)).encode()
+        body = json.dumps(dict(specs=specs, build_code_sha=self.build_code_sha)).encode()
         rq = urllib.request.Request(self.url + '/mech/assembly-build', data=body,
                                     headers={'Content-Type': 'application/json'})
         try:
@@ -251,7 +252,7 @@ class IsleBuilder:
             out[key] = r
         self.info = dict(tool='freecad', where='isle cad-engines %s' % self.url,
                          version='.'.join(str(x) for x in (ans.get('freecad_version') or [])[:3]),
-                         worker_sha256=ans.get('worker_sha256'), framework_sha=ans.get('framework_sha'))
+                         build_code_sha=ans.get('build_code_sha'), framework_sha=ans.get('framework_sha'))
         self.calls += 1
         self.seconds += time.time() - t0
         return out
