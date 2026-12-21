@@ -578,6 +578,8 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
         variants[name] = dict(key=key, volume_mm3=round(p['volume_mm3'], 3), com_mm=[round(x, 4) for x in p['com_mm']],
                               bbox_mm=[round(x, 4) for x in p['bbox_mm']], valid=p['valid'], solids=p['solids'],
                               faces=p['faces'], cached=p['cached'], brep=p['brep'], stl=p['stl'],
+                              area_mm2=p.get('area_mm2'), inertia_unit_density_mm5=p.get('inertia_unit_density_mm5'),
+                              tessellation=p.get('tessellation'),
                               source=specs[name]['source'], how=specs[name]['how'],
                               material=specs[name].get('material') or _fc.family_material(manager, fam)[0],
                               density_basis=rbasis, provisional=prov,
