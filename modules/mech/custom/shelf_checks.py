@@ -32,8 +32,13 @@ POSTS (axial load SOLVED by cft-8b, mech.custom.shelf_frame: the unit as a 3-D f
             not modelled, so the braced value K = 1.0 is reported beside it for comparison, not used)
   splice    in compression the butt bears on its end faces (the stud only aligns): bearing stress P / A against the
             printed-Z compressive strength (read; not-evaluated when none is held); the joint stays closed while there is no net tension
-JOINT LOADS: each rail end reaction R = w_total L / 2 (simple distribution), fed to mech-joint-fastening on one joint
-  of each fastened kind (bracket post-leg screw, cube screw, tile screw) as the shear per screw; grades and named gaps
+JOINT LOADS (SOLVED by cft-8c from the cft-8b frame, shelf_frame.JOINT_LOAD_RULE): every fastened joint's shear and
+  tension in its own frame, enveloped over both ends of the GJ bracket; per fastened kind the joint with the largest
+  shear and the joint with the largest tension go to mech-joint-fastening (shear_load_n, tension_load_n per screw: one
+  screw per joint here). A joint in a redundant group takes the group resultant (an upper bound); a group with no
+  single resultant is counted as not determined. Bending and torsion at the joint are reported beside, not turned into
+  screw tension (no prying model: a named gap). When the frame is not solved, the old ASSUMPTION is used and labelled:
+  each rail end reaction R = w_total L / 2 as the shear per screw on one joint of each kind. Grades and named gaps
   reported, not expected valid. mech-assembly-reactions is run on the assembly with one tile load to state its
   determinacy verdict (a redundant frame gets no reaction numbers from it, by design).
 LONG TERM: material_coverage.evaluate(material, 'creep', condition) for every printed member: invalid today (no creep
@@ -287,6 +292,7 @@ def shelf_unit_check(manager, assembly='', load_kg_per_beam=10.0, load_basis='',
     dead_all = sum(mass(i) or 0.0 for o, i in by_occ.items() if _g(i, 'quantity_role', 'body') == 'body'
                    and not o.startswith('post-'))
     unknown = sorted({_g(i, 'variant_ref') for o, i in by_occ.items() if mass(i) is None})
+    frame = {}
     if posts:
         occ, i = sorted(posts)[0]
         beam, v = _beam_of(manager, _g(i, 'variant_ref'))
@@ -352,27 +358,80 @@ def shelf_unit_check(manager, assembly='', load_kg_per_beam=10.0, load_basis='',
                             checks=checks, grade=grade, gaps=gaps, long_term=cl, status='evaluated'))
     # ---- joint loads -> fastening
     fast = []
-    R_end = max((r['load']['w_n_per_mm'] * r['span_mm'] / 2.0 for r in results if r['case'].startswith('shelf-beam')),
-                default=None)
-    if R_end is not None:
-        from mech.custom.joint_fastening import joint_fastening
-        joints = [j for j in _all(manager, 'MechJoint') if _g(j, 'assembly_ref') == assembly and _g(j, 'valid', True)
-                  and _jl(j, 'fastener_refs_json', [])]
-        picks = {}
-        for j in joints:
-            n = _g(j, 'name').rsplit('/joint/', 1)[-1]
-            kind = ('bracket post leg' if n.startswith('bracket-') and '-a1' in n else
-                    'cube screw' if n.startswith('cube-') else 'tile screw' if n.startswith('tile-') and '-e' in n
-                    else None)
-            if kind and kind not in picks:
-                picks[kind] = _g(j, 'name')
-        for kind, jn in sorted(picks.items()):
-            shear = R_end / (2.0 if kind == 'bracket post leg' else 1.0)
-            r = joint_fastening(manager, joint=jn, shear_load_n=shear)
-            fast.append(dict(kind=kind, joint=jn, shear_load_n=_f(shear, 4), ok=r.get('ok'), grade=r.get('grade'),
-                             gaps=r.get('gaps') or r.get('missing') or [], torque_nm=r.get('torque_nm'),
-                             error=r.get('error'), checks=[dict(check=c.get('check'), status=c.get('status'))
-                                                           for c in (r.get('checks') or [])][:12]))
+    from mech.custom.joint_fastening import joint_fastening
+    fjoints = [j for j in _all(manager, 'MechJoint') if _g(j, 'assembly_ref') == assembly and _g(j, 'valid', True)
+               and _jl(j, 'fastener_refs_json', [])]
+    jl = (frame.get('joint_loads') or {}).get('joints') if frame.get('ok') else None
+
+    def fasten(kind, jn, shear, tension, basis, extra):
+        r = joint_fastening(manager, joint=jn, shear_load_n=shear, tension_load_n=tension)
+        fast.append(dict(extra, kind=kind, joint=jn, shear_load_n=_f(shear, 4),
+                         tension_load_n=_f(tension, 4) if tension is not None else None, load_basis=basis,
+                         ok=r.get('ok'), grade=r.get('grade'), gaps=r.get('gaps') or r.get('missing') or [],
+                         torque_nm=r.get('torque_nm'), error=r.get('error'),
+                         checks=[dict(check=c.get('check'), status=c.get('status'))
+                                 for c in (r.get('checks') or [])][:12]))
+    if jl is not None:
+        # cft-8c: the SOLVED joint forces (shelf_frame.JOINT_LOAD_RULE), per fastened kind the joint with the largest
+        # shear and the joint with the largest tension (one screw per joint in the shelf unit)
+        from mech.custom.shelf_frame import JOINT_LOAD_RULE, joint_kind
+        kinds = {}
+        for j in fjoints:
+            n = _g(j, 'name')
+            kinds.setdefault(joint_kind(n), []).append(n)
+        for kind, names in sorted(kinds.items()):
+            recs = [(n, jl[n]) for n in names if n in jl]
+            solved = [(n, x) for n, x in recs if x['basis'] == 'solved']
+            lower = [(n, x) for n, x in recs if x['basis'].startswith('group lower bound')]
+            resultant_only = sorted(n for n, x in recs if x['basis'].startswith('group resultant only'))
+            undetermined = sorted(n for n, x in recs if x['basis'].startswith('not determined'))
+            extra = dict(joints_of_kind=len(names), joints_solved=len(solved), joints_group_lower_bound=len(lower),
+                         joints_group_resultant_only=len(resultant_only), joints_not_determined=len(undetermined),
+                         group_resultant_only=resultant_only[:8], not_determined=undetermined[:8])
+            if not solved and not lower:
+                fast.append(dict(extra, kind=kind, joint=None, ok=False, grade='invalid', load_basis=JOINT_LOAD_RULE,
+                                 error='no joint of this kind has its own load: its groups need a bolt-group split '
+                                       '(not built)'))
+                continue
+            for pool, label in ((solved, 'SOLVED (cft-8c)'),
+                                (lower, 'LOWER BOUND (cft-8c): one joint of its group carries at least this; a fail '
+                                        'is real, a pass proves nothing')):
+                if not pool:
+                    continue
+                picks = []
+                for gov, key in (('largest shear', 'shear_n'), ('largest tension', 'tension_n')):
+                    n, x = max(pool, key=lambda t: (t[1][key], t[0]))
+                    hit = next((p for p in picks if p[0] == n), None)
+                    if hit:
+                        hit[2].append(gov)
+                    else:
+                        picks.append((n, x, [gov]))
+                for n, x, gov in picks:
+                    bt = ('; bending %.6f N*m and torsion %.6f N*m at the joint are not turned into screw tension '
+                          '(no prying model)' % (x['bending_nm'], x['torsion_nm'])) if x['bending_nm'] is not None else ''
+                    fasten(kind, n, x['shear_n'], x['tension_n'],
+                           '%s: %s of this kind; %s; envelope over the GJ bracket (shear at %s, tension at %s)%s' % (
+                               label, ' and '.join(gov), x['basis'], x['shear_bound'], x['tension_bound'], bt),
+                           dict(extra, governs=gov, bound='solved' if pool is solved else 'lower',
+                                joint_bending_nm=x['bending_nm'], joint_torsion_nm=x['torsion_nm'],
+                                joint_compression_n=x['compression_n'], rule=JOINT_LOAD_RULE))
+    else:
+        R_end = max((r['load']['w_n_per_mm'] * r['span_mm'] / 2.0 for r in results
+                     if r['case'].startswith('shelf-beam')), default=None)
+        if R_end is not None:
+            picks = {}
+            for j in fjoints:
+                n = _g(j, 'name').rsplit('/joint/', 1)[-1]
+                kind = ('bracket post leg' if n.startswith('bracket-') and '-a1' in n else
+                        'cube screw' if n.startswith('cube-') else 'tile screw' if n.startswith('tile-') and '-e' in n
+                        else None)
+                if kind and kind not in picks:
+                    picks[kind] = _g(j, 'name')
+            for kind, jn in sorted(picks.items()):
+                shear = R_end / (2.0 if kind == 'bracket post leg' else 1.0)
+                fasten(kind, jn, shear, None,
+                       'ASSUMPTION (simple distribution, the frame was not solved: %s): the rail end reaction R = w L '
+                       '/ 2 as the shear per screw' % (frame.get('error') or 'no posts'), {})
     reactions = _reactions(manager, assembly, tiles, by_occ)
     long_term = dict(status='invalid' if any(c['status'] == 'invalid' for c in creep) else 'provisional', lines=creep,
                      words='long-term (creep): invalid for every printed member: no creepModulus, no '

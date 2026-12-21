@@ -315,6 +315,20 @@ for name, r in (('three-way', cube), ('bracket', brk)):
               oc['floor friction (the feet held sideways)']['status'] == 'not-evaluated'
               and oc['post bending from frame action']['status'] == 'not-evaluated' and post['grade'] != 'valid')
     print('     fastening: %s' % [(f['kind'], f['grade']) for f in sc['fastening']])
+    fz = sc['fastening']
+    if fr.get('solved'):
+        kinds = {f['kind'] for f in fz}
+        check('%s: cft-8c: the fastening checks take the SOLVED joint loads (or a proven group LOWER BOUND), per kind '
+              'the joints with the largest shear and the largest tension; every fastened joint has a load (%s)' % (
+                  name, sorted(kinds)),
+              fz and all(f['load_basis'].startswith(('SOLVED', 'LOWER BOUND')) for f in fz)
+              and all(f['joints_not_determined'] == 0 for f in fz)
+              and {'bracket post leg', 'bracket rail leg', 'plate', 'tile'} <= kinds,
+              str([(f['kind'], f.get('error'), f.get('load_basis', '')[:60]) for f in fz])[:600])
+    else:
+        check('%s: the frame is not solved, so the fastening checks keep the stated simple distribution, labelled an '
+              'ASSUMPTION (R = w L / 2 per screw)' % name,
+              fz and all(f['load_basis'].startswith('ASSUMPTION') for f in fz), str(fz)[:400])
     U[name + ':check'] = sc
 
 # ---------------------------------------------------------------------------------------------------------------------
