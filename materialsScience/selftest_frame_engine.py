@@ -39,6 +39,43 @@ r = fe.solve(nodes, [], links=[dict(name='l' + k, master='c', slave=k) for k in 
 check('a rigid plate on four ball supports: refused as rigid redundancy, the four supports named, no numbers',
       r['ok'] is False and r['verdict'] == 'rigid redundancy' and 'joints' not in r
       and {d['name'] for d in r['dependent'] if d['kind'] == 'joint'} == {'postp1', 'postp2', 'postp3', 'postp4'})
+r = fe.solve(nodes, [], links=[dict(name='l' + k, master='c', slave=k) for k in ('p1', 'p2', 'p3', 'p4')],
+             joints=[dict(name='post' + k, a=None, b=k, frame=F, transmits=['tx', 'ty', 'tz'])
+                     for k in ('p1', 'p2', 'p3', 'p4')], loads=[dict(node='c', F=[0, 0, -100])], redundant='combine')
+check("cft-8b: redundant='combine' still refuses when ground joints are in the dependent set (the support share "
+      "would be a guess), naming them", r['ok'] is False and r['verdict'] == 'rigid redundancy'
+      and 'ground joints' in r['error'])
+
+# cft-8b: a cantilever 400 mm along x, fixed at ground; at its tip a block node held by TWO joints at the same point,
+# each on all six axes (two screws into one rigid pair): 6 dependent rows. 100 N down on the block.
+SEC8 = dict(E=2000.0, G=700.0, A=300.0, Iy=2.0e4, Iz=3.0e4, J=1.0e4)
+cn = {'a': [0, 0, 0], 't': [400, 0, 0], 'k': [400, 0, 0]}
+cb = [dict(name='at', i='a', j='t', **SEC8)]
+fix = dict(name='fix', a=None, b='a', frame=F, transmits=list(fe.AXES))
+one = fe.solve(cn, cb, joints=[fix, dict(name='j1', a='t', b='k', frame=F, transmits=list(fe.AXES))],
+               loads=[dict(node='k', F=[0, 0, -100.0])])
+two_j = [fix] + [dict(name=n, a='t', b='k', frame=F, transmits=list(fe.AXES)) for n in ('j1', 'j2')]
+ref = fe.solve(cn, cb, joints=two_j, loads=[dict(node='k', F=[0, 0, -100.0])])
+check('two joints joining one pair at one point: refused by default (rigid redundancy, 6 dependent, j1 and j2 named)',
+      ref['ok'] is False and ref['verdict'] == 'rigid redundancy' and ref['dependent_count'] == 6
+      and {d['name'] for d in ref['dependent']} == {'j1', 'j2'}, extra=str(ref.get('error')))
+cmb = fe.solve(cn, cb, joints=two_j, loads=[dict(node='k', F=[0, 0, -100.0])], redundant='combine')
+grp = (cmb.get('redundant_groups') or [{}])[0]
+check("combine: ok; the tip deflection, the wall reaction and the member end forces equal the one-joint frame's "
+      "(they do not depend on the split): P L^3 / (3 E Iz) = 100 x 400^3 / (3 x 2000 x 3e4) = %.6f mm (the default "
+      "ref is global Z, so local y is +Z and Iz bends toward z)" % (100 * 400 ** 3 / (3 * 2000 * 3.0e4)),
+      cmb.get('ok') and abs(cmb['displacements']['t'][2] + 100 * 400 ** 3 / (3 * 2000 * 3.0e4)) <= 1e-9 * 36
+      and np.allclose(cmb['displacements']['k'], one['displacements']['k'], rtol=0, atol=1e-9)
+      and np.allclose(cmb['joints']['fix']['force_n'], one['joints']['fix']['force_n'], atol=1e-9)
+      and np.allclose(cmb['beams']['at']['end_forces_local'], one['beams']['at']['end_forces_local'], atol=1e-7),
+      extra=str(cmb.get('error')))
+check('combine: j1 and j2 are flagged not unique on all six axes, the fixed support unique; one group {j1, j2} of 6 '
+      'dependent rows joining one node pair, its resultant = the one joint\'s force (0, 0, -100) N on k, moment 0',
+      cmb.get('ok') and not cmb['joints']['j1']['unique'] and not cmb['joints']['j2']['unique']
+      and sorted(cmb['joints']['j1']['shared_components']) == sorted(fe.AXES) and cmb['joints']['fix']['unique']
+      and len(cmb['redundant_groups']) == 1 and grp['joints'] == ['j1', 'j2'] and grp['dependent'] == 6
+      and grp['unique'] and np.allclose(grp['force_n'], one['joints']['j1']['force_n'], atol=1e-9)
+      and np.allclose(grp['moment_nmm'], [0, 0, 0], atol=1e-6), extra=str(grp))
 r = fe.solve({'a': [0, 0, 0], 'b': [500, 0, 0]},
              [dict(name='ab', i='a', j='b', E=1e3, G=400, A=100, Iy=1e4, Iz=1e4, J=2e4)],
              joints=[dict(name='s', a=None, b='a', frame=F, transmits=['tx', 'ty', 'tz'])],

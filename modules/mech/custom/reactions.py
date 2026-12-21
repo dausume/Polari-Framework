@@ -6,7 +6,7 @@ equilibrium. One AnalysisCall entry point (`fn(manager, **params) -> dict`, seed
 `mech-assembly-reactions`, run through /executeSolutionStepped as `mech-run-assembly-reactions`):
 
   assembly_reactions(manager, assembly, load_case='', gravity_direction='', g_m_s2='', self_weight=True,
-                     com_json='', joint_frames_json='')
+                     com_json='', joint_frames_json='', stiffness_json='', supports_json='', rest_as_contact=False)
 
 THE SYSTEM. Every body instance except the ground instance is a free body with six equations (sum of forces, sum of
 moments about the assembly origin, SI units: N, N*m, positions in m). The unknowns are the force and moment components
@@ -60,6 +60,16 @@ A joint whose transmitted set is not symmetric in x and y (one of tx/ty, or one 
 refuses without one. Axial sense: feature axes point out of their own part (catalogue convention for faces, taps
 and holes), so a positive axial force on instance_b (a pushes b along a's outward axis) is compression and a negative
 one is tension.
+
+cft-8b ADDITIONS. supports_json: outside supports (the floor) at named points of named bodies, each on the axes it
+transmits, frame z given or up (against gravity), x by the same convention as joints; the stored ground instance
+then becomes a free body (a furniture unit generated with one of its own parts as ground stands on its feet
+instead). A load whose point_json has 'to' is uniform along the line from the point to 'to' (rigid equilibrium uses
+its resultant at the middle; the frame puts it on the member that line lies on, refusing a line off every member).
+rest_as_contact: a joint whose limits_json says rest carries its free normal (tz) as a contact; its result says
+lift_off when that normal is a tension. With stiffness_json, joints that share load through rigid parts only are
+flagged unique False (their own numbers left out) and given as a group resultant; member_forces lists the axial,
+shear, bending and torsion per body.
 
 NOT MODELLED (refused by name): coupled joints (screw, gears, belt, rack_pinion: a ratio-tied generalised force);
 instances with quantity != 1. Parts are rigid; every joint is bilateral (a seat that can only push reports a negative
@@ -234,6 +244,58 @@ def _frame(manager, jc, explicit, poses):
 
 # ---- the analysis -----------------------------------------------------------------------------------------------
 
+SUPPORTS = '(supports)'
+
+
+def _supports_in(text, insts, down):
+    """supports_json -> [{name, instance, point, z, x, transmits, basis, source}] ([] when not given)."""
+    if text in (None, '', [], '[]'):
+        return []
+    sup = _json(text, None)
+    if not isinstance(sup, list) or not sup:
+        _refuse('supports_json must be a JSON list [{name, instance, point_mm, transmits, z?, x?, basis}]',
+                knob='supports_json')
+    out, names = [], set()
+    for k, s in enumerate(sup):
+        what = 'supports_json[%d]' % k
+        if not isinstance(s, dict):
+            _refuse('%s is not an object' % what, knob='supports_json')
+        name = str(s.get('name') or '').strip()
+        if not name or name in names:
+            _refuse('%s needs a unique name' % what, knob='supports_json')
+        names.add(name)
+        inst = s.get('instance', '')
+        if inst not in insts or _g(insts[inst], 'quantity_role', 'body') == 'fastener':
+            _refuse('%s: %r is not a body instance of the assembly' % (what, inst), knob='supports_json')
+        tr = list(s.get('transmits') or [])
+        if not tr or any(a not in AXES for a in tr) or len(set(tr)) != len(tr):
+            _refuse('%s: transmits must be a non-empty list of distinct axes from %s' % (what, list(AXES)),
+                    knob='supports_json')
+        if not str(s.get('basis') or '').strip():
+            _refuse('%s: state the basis of the support (what bears on what, and why these axes)' % what,
+                    knob='supports_json')
+        if s.get('z') is not None:
+            z, src = _unit(s['z'], '%s z' % what), 'input supports_json z'
+        elif down is not None:
+            z, src = -down, 'z = up (against the gravity direction)'
+        else:
+            _refuse('%s gives no z and the gravity direction is not stated' % what, knob='supports_json')
+        x = None
+        if s.get('x') is not None:
+            x = _unit(s['x'], '%s x' % what)
+            x = x - x.dot(z) * z
+            if np.linalg.norm(x) < 1e-9:
+                _refuse('%s: x is parallel to z' % what, knob='supports_json')
+            x = x / np.linalg.norm(x)
+        t = set(tr)
+        if x is None and not ((('tx' in t) == ('ty' in t)) and (('rx' in t) == ('ry' in t))):
+            _refuse('%s transmits %s: not symmetric in x and y; give its x' % (what, tr), knob='supports_json')
+        out.append(dict(name='support:' + name, instance=inst,
+                        point=_vec(s.get('point_mm'), '%s point_mm' % what), z=z, x=x,
+                        transmits=sorted(tr, key=AXES.index), basis=str(s['basis']), source=src))
+    return out
+
+
 def _params(assembly_row, gravity_direction, g_m_s2):
     params = _json(_g(assembly_row, 'parameters_json', '{}'), {}) or {}
     if not isinstance(params, dict):
@@ -264,11 +326,12 @@ def _bool(v):
 
 
 def assembly_reactions(manager, assembly='', load_case='', gravity_direction='', g_m_s2='', self_weight=True,
-                       com_json='', joint_frames_json='', stiffness_json='', **_):
+                       com_json='', joint_frames_json='', stiffness_json='', supports_json='', rest_as_contact=False,
+                       **_):
     """mech-assembly-reactions: force and moment each joint carries (see the module doc)."""
     try:
         return _solve(manager, assembly, load_case, gravity_direction, g_m_s2, _bool(self_weight), com_json,
-                      joint_frames_json, stiffness_json)
+                      joint_frames_json, stiffness_json, supports_json, _bool(rest_as_contact))
     except Refusal as r:
         out = dict(r.payload)
         out.setdefault('assembly', assembly)
@@ -278,7 +341,7 @@ def assembly_reactions(manager, assembly='', load_case='', gravity_direction='',
 
 
 def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight, com_json, joint_frames_json,
-           stiffness_json=''):
+           stiffness_json='', supports_json='', rest_as_contact=False):
     from mech.custom.dof_solver import joint_constraints
     asm = _named(manager, 'MechAssembly', assembly)
     if asm is None:
@@ -288,8 +351,11 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
     if not jc.get('ok'):
         _refuse('the DOF solver refuses the assembly: %s' % jc.get('refusal'), knob='MechAssembly.ground_instance')
     ground, insts = jc['ground'], jc['instances']
-    bodies = [b for b in jc['bodies'] if b != ground]
     down, dsrc, g, gsrc = _params(asm, gravity_direction, g_m_s2)
+    supports = _supports_in(supports_json, insts, down)
+    if supports:
+        ground = SUPPORTS                        # the stored ground instance becomes a free body
+    bodies = [b for b in jc['bodies'] if b != ground]
     coms = _json(com_json, {})
     frames_in = _json(joint_frames_json, {})
     if coms is None or not isinstance(coms, dict):
@@ -384,11 +450,25 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
                     "slide from the cabinet front) is not a point in space, and nothing is assumed" % label,
                     knob='MechLoadCase.loads_json[%d].point_json.frame' % i)
         local = _vec([pt.get('x_mm'), pt.get('y_mm'), pt.get('z_mm')], '%s point' % label)
+        to = pt.get('to')
+        if to is not None:
+            if not isinstance(to, dict):
+                _refuse('%s: point_json.to must be {x_mm, y_mm, z_mm} in the same frame' % label,
+                        knob='MechLoadCase.loads_json[%d].point_json.to' % i)
+            to = _vec([to.get('x_mm'), to.get('y_mm'), to.get('z_mm')], '%s to' % label)
+            if np.linalg.norm(to - local) <= 1e-9:
+                _refuse('%s: a line load needs two distinct points (point and to)' % label,
+                        knob='MechLoadCase.loads_json[%d].point_json.to' % i)
         if frame == 'instance':
             R, o = poses(inst)
             p = R @ local + o
+            p_to = R @ to + o if to is not None else None
         else:
-            p = local
+            p, p_to = local, to
+        line = None
+        if p_to is not None:                     # uniform along the line: the resultant acts at its middle
+            line = (p, p_to)
+            p = (p + p_to) / 2.0
         val = float(ld.get('value', 0.0) or 0.0)
         direction = _unit(pt['direction'], '%s direction' % label) if pt.get('direction') else down
         dsource = 'point_json.direction' if pt.get('direction') else 'gravity direction'
@@ -405,15 +485,26 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
             _refuse('%s: unknown load kind %r' % (label, kind), knob='MechLoadCase.loads_json')
         entry = dict(load=i, instance=inst, kind=kind, force_n=_r3(f), position_mm=_r3(p, 6), how=how,
                      basis=ld.get('basis', ''))
+        if line is not None:
+            entry.update(distribution='uniform along a line', line_mm=[_r3(line[0], 6), _r3(line[1], 6)],
+                         position_note='the resultant, at the middle of the line')
         if inst == ground:
             ground_loads.append(dict(entry, note='on the ground instance: carried by ground, not solved'))
         else:
             applied.append((inst, f, p))
-            point_loads.append((inst, f, p))
+            point_loads.append((inst, f, p) if line is None else (inst, f, p, line))
             basis.append(entry)
 
     # ---- unknowns -------------------------------------------------------------------------------------------
     joints = [j for j in jc['joints'] if j['instance_a'] != j['instance_b']]
+    rests = []
+    if rest_as_contact:                          # cft-8b: a resting contact carries its normal (compression only)
+        for j in joints:
+            lim = _json(_g(j['row'], 'limits_json', '{}'), {}) or {}
+            if isinstance(lim, dict) and lim.get('rest') is True and 'tz' not in j['transmits']:
+                j['transmits'] = tuple(a for a in AXES if a in set(j['transmits']) | {'tz'})
+                j['rest_contact'] = True
+                rests.append(j['name'])
     friction_by_joint = {}
     for fr in jc['friction']:
         if fr['joints']:
@@ -421,6 +512,16 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
     for j in joints:
         j['friction_axes'] = tuple(a for fr in friction_by_joint.get(j['name'], ()) for a in fr['axes'])
     frames = {j['name']: _frame(manager, j, frames_in, poses) for j in joints}
+    for sp in supports:
+        R, o = poses(sp['instance'])
+        z = sp['z']
+        x = sp['x'] if sp['x'] is not None else _x_convention(z)
+        frames[sp['name']] = dict(origin_mm=R @ sp['point'] + o, x=x, y=np.cross(z, x), z=z, source=sp['source'],
+                                  x_source='input supports_json' if sp['x'] is not None else
+                                  'convention: the assembly axis least aligned with z, made orthogonal')
+        joints.append(dict(name=sp['name'], row=None, kind='support', instance_a=SUPPORTS, instance_b=sp['instance'],
+                           point=None, transmits=tuple(sp['transmits']), coupling=None, friction_axes=(),
+                           basis=sp['basis']))
     idx = {b: n for n, b in enumerate(bodies)}
     cols, meta = [], []
 
@@ -490,6 +591,13 @@ def _solve(manager, assembly, load_case, gravity_direction, g_m_s2, self_weight,
                   dof_note='joint axes read by dof_solver.joint_constraints; solve_dof mobility %s, '
                            'under-constrained %s' % (jc['dof']['assembly_mobility'],
                                                      [u['instance'] for u in jc['dof']['under_constrained']]),
+                  supports=[dict(name=sp['name'], instance=sp['instance'], point_mm=_r3(sp['point'], 6),
+                                 frame='instance (part frame)', z=_r3(sp['z']), transmits=list(sp['transmits']),
+                                 basis=sp['basis'], source=sp['source']) for sp in supports] or None,
+                  stored_ground=jc['ground'] if supports else None,
+                  rest_contacts=dict(joints=rests, rule='rest_as_contact: a joint whose limits_json says rest also '
+                                                        'carries its free normal (tz), compression only') if rests
+                  else None,
                   rank_tolerance='singular values of the column-scaled matrix > %g x the largest' % RANK_RTOL,
                   invalid_joints=jc['dof']['invalid_joints'])
 
@@ -597,11 +705,23 @@ def _shared(common, stiffness, bodies, ground, poses, joints, frames, point_load
                                                           'free_motions', 'failed_proofs', 'instance')})
     res, model, spec = r['engine_result'], r['model'], r['spec']
     reactions, friction = [], []
+    gidx = {n: k for k, gr in enumerate(res.get('redundant_groups') or []) for n in gr['joints']}
     for j in joints:
         rec = res['joints'][j['name']]
         fr = frames[j['name']]
         F, Mo = np.asarray(rec['force_n'], float), np.asarray(rec['moment_nmm'], float) / 1000.0
-        reactions.append(_joint_report(j, fr, F, Mo, tol))
+        rep = _joint_report(j, fr, F, Mo, tol)
+        rep['unique'] = rec.get('unique', True)
+        if not rep['unique']:
+            rep.update(force_n=None, moment_nm=None, force_magnitude_n=None, moment_magnitude_nm=None,
+                       joint_frame=dict(components={a: (round(rec['components'][a] / (1000.0 if a[0] == 'r' else 1.0),
+                                                              9) + 0.0 if a not in rec['shared_components'] else None)
+                                                    for a in rec['components']}),
+                       shared_components=rec['shared_components'], group=gidx.get(j['name']),
+                       note='not unique: this joint shares load with the others of its group through rigid parts '
+                            'only, so its own split depends on joint stiffness no row holds; the components left '
+                            'are fixed, and the group resultant is in joint_groups')
+        reactions.append(rep)
         for a in j.get('friction_axes', ()):
             v = rec['components'][a] / (1000.0 if a[0] == 'r' else 1.0)
             friction.append(dict(name='%s:friction:%s' % (j['name'], a), joint=j['name'], axis=a,
@@ -609,7 +729,38 @@ def _shared(common, stiffness, bodies, ground, poses, joints, frames, point_load
                                  note='held by friction only (dof_solver): transmitted in the frame model; this is '
                                       'what friction must carry, the slip check is cft-2'))
     eq = res['equilibrium']
-    return dict(base, ok=True, verdict='shared' if degree else 'determinate (frame check)',
+    groups = []
+    for k, gr in enumerate(res.get('redundant_groups') or []):
+        item = dict(group=k, joints=gr['joints'], unique=gr['unique'], note=gr['note'])
+        if gr['unique']:
+            item.update(from_instance=gr['from_node'].rsplit('#', 1)[0] if gr['from_node'] else ground,
+                        to_instance=gr['to_node'].rsplit('#', 1)[0] if gr['to_node'] else ground,
+                        about_mm=_r3(model.nodes[gr['about']], 6) if gr['about'] else None,
+                        force_n=_r3(gr['force_n']), moment_nm=_r3(np.asarray(gr['moment_nmm']) / 1000.0),
+                        force_magnitude_n=round(float(np.linalg.norm(gr['force_n'])), 9))
+        groups.append(item)
+    members = {}
+    for bn, bo in res['beams'].items():           # cft-8b: member forces, from the unique displacements
+        inst = bn.rsplit(':m', 1)[0]
+        fl = np.asarray(bo['end_forces_local'], float)
+        rec = members.setdefault(inst, dict(axial_min_n=None, axial_max_n=None, shear_max_n=0.0, bending_max_nm=0.0,
+                                            torsion_max_nm=0.0, pieces=0))
+        rec['pieces'] += 1
+        for N in (-fl[0], fl[6]):                 # tension positive at each end (forces the nodes put on the piece)
+            rec['axial_min_n'] = N if rec['axial_min_n'] is None else min(rec['axial_min_n'], N)
+            rec['axial_max_n'] = N if rec['axial_max_n'] is None else max(rec['axial_max_n'], N)
+        rec['shear_max_n'] = max(rec['shear_max_n'], float(np.hypot(fl[1], fl[2])), float(np.hypot(fl[7], fl[8])))
+        rec['bending_max_nm'] = max(rec['bending_max_nm'], float(np.hypot(fl[4], fl[5])) / 1000.0,
+                                    float(np.hypot(fl[10], fl[11])) / 1000.0)
+        rec['torsion_max_nm'] = max(rec['torsion_max_nm'], abs(float(fl[3])) / 1000.0, abs(float(fl[9])) / 1000.0)
+    for rec in members.values():
+        for k in ('axial_min_n', 'axial_max_n', 'shear_max_n', 'bending_max_nm', 'torsion_max_nm'):
+            rec[k] = round(float(rec[k]), 9) + 0.0
+        rec['compression_max_n'] = max(0.0, -rec['axial_min_n'])
+    return dict(base, ok=True, joint_groups=groups, member_forces=dict(
+                    by_instance=members, note='per body, over its member pieces, at the piece ends: axial (tension '
+                                              '+), shear, bending and torsion; unique (from the displacements)'),
+                verdict='shared' if degree else 'determinate (frame check)',
                 method='frame (cft-8): materialsScience.engines.frame_engine, exact joint constraints',
                 reactions=reactions, friction_demand=friction,
                 equilibrium=dict(ok=eq['ok'], force_n=_r3(eq['force_n']), moment_nm=_r3(np.asarray(eq['moment_nmm']) / 1000.0),
@@ -631,7 +782,13 @@ def _joint_report(j, fr, F, M, tol):
            'rx': M.dot(fr['x']), 'ry': M.dot(fr['y']), 'rz': M.dot(fr['z'])}
     axial = loc['tz']
     sense = 'none' if abs(axial) <= tol else ('compression' if axial > 0 else 'tension')
-    return dict(
+    extra = {}
+    if j.get('rest_contact'):
+        extra = dict(rest_contact=dict(lift_off=bool(axial < -tol), normal_n=round(float(axial), 9) + 0.0,
+                                       note='a resting contact (limits_json rest) carries its normal only in '
+                                            'compression: a tension here means the parts lift apart, and the '
+                                            'answer does not hold'))
+    return dict(extra,
         joint=j['name'], kind=j['kind'], instance_a=j['instance_a'], instance_b=j['instance_b'],
         sense='the force and moment instance_a applies to instance_b at the joint origin; instance_b applies '
               'the opposite to instance_a',

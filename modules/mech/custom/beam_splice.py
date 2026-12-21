@@ -247,6 +247,20 @@ def section(manager, profile, up='N', step=0.05):
                                 for f in ('N', 'E', 'S', 'W')})
 
 
+def section_axes(manager, profile, step=0.05):
+    """cft-8b: the raw section of a profile in its tree axes (the beam's part frame x, y), for a 3-D member: A, ixx
+    (about x), iyy (about y), ixy, centroid (x, y), bounds; the same integrator and cache as section(). None + why."""
+    from mech.custom.library_rows import _all, _g
+    shape, info = section(manager, profile, 'N', step)
+    if shape is None:
+        return None, info
+    row = next(r for r in _all(manager, 'MechExtrusionProfile') if _g(r, 'name') == profile)
+    s, bounds = _SEC[json.dumps(dict(spec=json.loads(_g(row, 'spec_json') or '{}'), step=step), sort_keys=True)][:2]
+    return dict(A=float(s['area_mm2']), ixx=float(s['ixx_mm4']), iyy=float(s['iyy_mm4']), ixy=float(s['ixy_mm4']),
+                centroid=[float(s['centroid_mm'][0]), float(s['centroid_mm'][1])], bounds=list(map(float, bounds)),
+                polar=float(s['polar_mm4']), formula=shape['formula']), info
+
+
 def _system_row(manager, name):
     from mech.custom.frame_brackets import system_row
     return system_row(manager, name)

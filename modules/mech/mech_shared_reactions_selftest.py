@@ -52,9 +52,12 @@ print('\n== seed contract ==')
 params = json.loads(ANALYSIS['params_json'])
 check('mech-assembly-reactions takes stiffness_json (cft-8) and its row follows the code (_converge)',
       'stiffness_json' in params and 'params_json' in ANALYSIS['_converge'])
+check('cft-8b: it takes supports_json and rest_as_contact, described', all(
+    k in params and 'cft-8b' in params[k] for k in ('supports_json', 'rest_as_contact')))
 sol = seed.SEED_REACTIONS_SOLUTIONS[0]
 check('the solution graph passes stiffness_json by name and follows the code (_converge definition)',
-      'stiffness_json' in sol['definition'] and 'definition' in sol['_converge'])
+      all(k in sol['definition'] for k in ('stiffness_json', 'supports_json', 'rest_as_contact'))
+      and 'definition' in sol['_converge'])
 
 # ---- fixtures (the cft-4 selftest's, plus stiffness) --------------------------------------------------------------
 I = [1, 0, 0, 0]
@@ -254,6 +257,90 @@ check('each support and the load point attach by a 20 mm rigid offset, reported;
       'per post', out.get('ok') and len(out['stiffness_model']['offsets']) == 5
       and all(close(o['offset_mm'], 20.0) for o in out['stiffness_model']['offsets'])
       and all(close(jr(out, 'post-' + k)['force_n'][2], 50.0, 1e-6) for k in corners), extra=str(out.get('error')))
+
+# ---- cft-8b: line loads, supports, resting contacts --------------------------------------------------------------
+print('\n== cft-8b: a line load along the propped cantilever (2 kg over 0 .. 900 mm), self weight off ==')
+T['MechLoadCase']['prop-line'] = NS(name='prop-line', assembly_ref='prop', loads_json=json.dumps([dict(
+    instance='beam', kind='mass', value=2.0, basis='test', point_json=dict(frame='instance', x_mm=0, y_mm=0, z_mm=0,
+                                                                          to=dict(x_mm=900, y_mm=0, z_mm=0)))]))
+out = reactions(m, assembly='prop', load_case='prop-line', gravity_direction=[0, 0, -1], self_weight=False,
+                stiffness_json=json.dumps(BEAM))
+check('Figure 15 through a line load: roller 3wl/8 = %.6f N, wall 5wl/8 = %.6f N, wall moment wl^2/8 = %.6f N*m; '
+      'the load is listed as uniform along a line, its resultant at x = 450' % (3 * wl / 8, 5 * wl / 8, wl * 0.9 / 8),
+      out.get('ok') and close(jr(out, 'roller')['force_n'][2], 3 * wl / 8, 1e-9)
+      and close(jr(out, 'wall-fix')['force_n'][2], 5 * wl / 8, 1e-9)
+      and close(abs(jr(out, 'wall-fix')['moment_nm'][1]), wl * 0.9 / 8, 1e-9)
+      and out['loads'][0]['distribution'] == 'uniform along a line' and close(out['loads'][0]['position_mm'],
+                                                                              [450, 0, 0], 1e-9),
+      extra=str(out.get('error')))
+T['MechLoadCase']['prop-half'] = NS(name='prop-half', assembly_ref='prop', loads_json=json.dumps([dict(
+    instance='beam', kind='force', value=90.0, basis='test', point_json=dict(
+        frame='instance', x_mm=0, y_mm=0, z_mm=0, direction=[0, 0, -1], to=dict(x_mm=450, y_mm=0, z_mm=0)))]))
+out = reactions(m, assembly='prop', load_case='prop-half', self_weight=False, stiffness_json=json.dumps(BEAM))
+w_, a_, L_ = 90.0 / 450.0, 450.0, 900.0
+R1 = w_ * a_ ** 3 * (4 * L_ - a_) / (8 * L_ ** 3)       # compatibility by hand, below
+check('a line load over half the span (90 N on 0 .. 450, w = 0.2 N/mm, next to the wall): the propped end carries, by '
+      'superposition (tip deflection of the cantilever under w on 0..a = w a^3 (4L - a) / (24 EI), cancelled by '
+      'R L^3 / (3 EI)), R = w a^3 (4L - a) / (8 L^3) = 0.2 x 450^3 x 3150 / (8 x 900^3) = %.6f N; the wall the '
+      'rest' % R1,
+      out.get('ok') and close(jr(out, 'roller')['force_n'][2], R1, 1e-9)
+      and close(jr(out, 'wall-fix')['force_n'][2], 90.0 - R1, 1e-9), extra=str(out.get('error')))
+T['MechLoadCase']['prop-off'] = NS(name='prop-off', assembly_ref='prop', loads_json=json.dumps([dict(
+    instance='beam', kind='mass', value=1.0, basis='test', point_json=dict(frame='instance', x_mm=0, y_mm=10, z_mm=0,
+                                                                          to=dict(x_mm=900, y_mm=10, z_mm=0)))]))
+out = reactions(m, assembly='prop', load_case='prop-off', gravity_direction=[0, 0, -1], self_weight=False,
+                stiffness_json=json.dumps(BEAM))
+check('a line load 10 mm off the member line is refused (a line load is carried along a member), naming the body',
+      out['ok'] is False and 'does not lie on one of its members' in out['error'], extra=str(out.get('error')))
+
+print('\n== cft-8b: supports_json: the shelf is the stored ground and stands on the floor ==')
+add('stand', [inst('stand', 'shelf', 'shelf-v')], [], loads=[force('shelf', 200.0, (300, 150, 0), [0, 0, -1])],
+    ground='shelf')
+SUP = [dict(name=k, instance='shelf', point_mm=p, transmits=['tx', 'ty', 'tz'], basis='test: ball on the floor')
+       for k, p in zip(corners, ([0, 0, 0], [600, 0, 0], [0, 300, 0], [600, 300, 0]))]
+out = reactions(m, assembly='stand', load_case='stand-lc', self_weight=False, gravity_direction=[0, 0, -1],
+                stiffness_json=json.dumps(STIFF), supports_json=json.dumps(SUP))
+check('the stored ground (the shelf itself) becomes a free body and the four floor supports share 200 N: 50 N each, '
+      'as the four ball joints did; stored_ground and the supports are on the result',
+      out.get('ok') and out['verdict'] == 'shared' and out['stored_ground'] == 'shelf'
+      and all(close(jr(out, 'support:' + k)['force_n'], [0, 0, 50.0], 1e-6) for k in corners)
+      and len(out['supports']) == 4, extra=str(out.get('error')))
+TRI = [dict(name='A', instance='shelf', point_mm=[0, 0, 0], transmits=['tx', 'ty', 'tz'], basis='test'),
+       dict(name='B', instance='shelf', point_mm=[600, 0, 0], transmits=['ty', 'tz'], x=[1, 0, 0], basis='test'),
+       dict(name='C', instance='shelf', point_mm=[0, 300, 0], transmits=['tz'], basis='test')]
+out = reactions(m, assembly='stand', load_case='stand-lc', self_weight=False, gravity_direction=[0, 0, -1],
+                supports_json=json.dumps(TRI))
+check('a determinate tripod (3 + 2 + 1 axes), no stiffness: rigid equilibrium alone; moments about x = 0: R_B x 600 = '
+      '200 x 300 -> R_B = 100 N; about y = 0: R_C x 300 = 200 x 150 -> R_C = 100 N; R_A = 0',
+      out.get('ok') and out['verdict'] == 'determinate' and close(jr(out, 'support:B')['force_n'], [0, 0, 100.0])
+      and close(jr(out, 'support:C')['force_n'], [0, 0, 100.0]) and close(jr(out, 'support:A')['force_n'], [0, 0, 0]),
+      extra=str(out.get('error')))
+for bad_s, why in (([dict(TRI[0], basis='')], 'basis'), ([dict(TRI[0], transmits=['tq'])], 'transmits'),
+                   ([dict(TRI[0], instance='nope')], 'not a body instance'),
+                   ([TRI[0], dict(TRI[1], x=None)], 'not symmetric'), ([TRI[0], dict(TRI[1], name='A')], 'unique name')):
+    out = reactions(m, assembly='stand', load_case='stand-lc', self_weight=False, gravity_direction=[0, 0, -1],
+                    supports_json=json.dumps(bad_s))
+    check('supports_json refused: %s' % why, out['ok'] is False and why in out['error'] and out['knob'] == 'supports_json',
+          extra=str(out.get('error')))
+
+print('\n== cft-8b: a block resting on a base (slider, limits rest), 2 kg ==')
+T['MechFeature']['wall-v:top'] = feat('wall-v:top', [0, 0, 0], [0, 0, 1])
+rest = joint('rest', 'sit', 'slider', 'wall', 'wall-v:top', 'block')
+rest.limits_json = json.dumps(dict(rest=True, up=[0, 0, 1]))
+add('rest', [inst('rest', 'wall', 'wall-v'), inst('rest', 'block', 'beam-v')], [rest])
+out0 = reactions(m, assembly='rest', gravity_direction=[0, 0, -1], com_json={'block': [0, 0, 0]})
+out = reactions(m, assembly='rest', gravity_direction=[0, 0, -1], com_json={'block': [0, 0, 0]}, rest_as_contact=True)
+check('without rest_as_contact the slider is free along z and the weight drives it (mechanism, cft-4 unchanged); with '
+      'it the resting contact carries its normal: 2 x 9.80665 = %.5f N compression, no lift-off' % (2 * G),
+      out0['ok'] is False and 'mechanism' in out0['verdict'] and out.get('ok')
+      and close(jr(out, 'sit')['joint_frame']['axial_n'], 2 * G, 1e-9) and jr(out, 'sit')['rest_contact']['lift_off'] is False
+      and out['rest_contacts']['joints'] == ['sit'], extra=str((out0.get('verdict'), out.get('error'))))
+T['MechLoadCase']['rest-up'] = NS(name='rest-up', assembly_ref='rest', loads_json=json.dumps([force('block', 50.0, (0, 0, 0), [0, 0, 1])]))
+out = reactions(m, assembly='rest', load_case='rest-up', gravity_direction=[0, 0, -1], com_json={'block': [0, 0, 0]},
+                rest_as_contact=True)
+check('50 N up on the 2 kg block: the contact would pull (50 - 19.61 = %.5f N tension): lift_off flagged' % (50 - 2 * G),
+      out.get('ok') and close(jr(out, 'sit')['joint_frame']['axial_n'], -(50 - 2 * G), 1e-9)
+      and jr(out, 'sit')['rest_contact']['lift_off'] is True, extra=str(out.get('error')))
 
 # ---- 8. the gate ------------------------------------------------------------------------------------------------------
 print('\n== the proofs gate the numbers ==')
