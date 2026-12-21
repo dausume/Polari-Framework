@@ -21,8 +21,11 @@ SHELF BEAM, per distinct (level kind, orientation, splices) case:
             1 / EI_eff = (1 / EI) (1 + (384 EI / (5 w L^4)) sum_k M(x_k) m(x_k) / k_k),  delta = 5 w L^4 / (384 EI_eff)
   stress    M_max c / I against the tensile strength in that condition; the compression side against the compressive
             strength in that condition (read; not-evaluated, named, when the core holds none); the splice's own checks (beam_splice.joint_checks)
-POSTS (axial load by the stated simple distribution: the frame is symmetric, so each post carries a quarter of
-  every load above the floor plus its own weight; an ASSUMPTION, not a solved result, because the frame is redundant):
+POSTS (axial load SOLVED by cft-8b, mech.custom.shelf_frame: the unit as a 3-D frame on its floor contacts, the
+  largest post compression over both ends of the torsion bracket; the floor friction it needs and the post bending
+  from frame action are reported as open checks. When the frame cannot be solved (the three-way unit without corner
+  feet stands on screw heads: asi-2), the stated simple distribution is used instead, labelled an ASSUMPTION: each
+  post a quarter of every load above the floor plus its own weight; the quarter value is always reported beside):
   Euler     P_cr = pi^2 E I_min / (K L_u)^2, E printed-Z (standing), I_min of the post section, L_u the longest
             distance between restraints along the post (the floor or a cube, each level), K = post_k (knob 2.0:
             a sway frame pinned at the floor; the frame has no bracing and the corner joints' rotational stiffness is
@@ -298,7 +301,18 @@ def shelf_unit_check(manager, assembly='', load_kg_per_beam=10.0, load_basis='',
         fc = read_material(manager, led, 'post', material, 'compressiveStrength', 'printed-Z', required=False)
         sN, sE = bs.section(manager, prof, 'N')[0], bs.section(manager, prof, 'E')[0]
         Imin, A = min(sN['I'], sE['I']), sN['A']
-        P_post = ((n_beams * q_kg) + dead_all / 1000.0) * G0 / 4.0 + (mass(i) or 0.0) / 1000.0 * G0
+        P_quarter = ((n_beams * q_kg) + dead_all / 1000.0) * G0 / 4.0 + (mass(i) or 0.0) / 1000.0 * G0
+        from mech.custom.shelf_frame import shelf_frame
+        frame = shelf_frame(manager, assembly, q_kg, load_basis)
+        if frame.get('ok'):
+            P_post = frame['P_post_max_n']
+            p_basis = ('SOLVED (cft-8b, mech.custom.shelf_frame): the largest compression in any post, over both ends '
+                       'of the torsion (GJ) bracket, from the 3-D frame standing on its floor contacts; the quarter '
+                       'rule (%.4f N) is kept beside it for comparison' % P_quarter)
+        else:
+            P_post = P_quarter
+            p_basis = ('ASSUMPTION (simple distribution, the frame is redundant): each post a quarter of every load '
+                       'above the floor + its own weight; the frame was not solved: %s' % frame.get('error'))
         Pcr = math.pi ** 2 * E * Imin / (K * Lu) ** 2 if E else None
         Pcr1 = math.pi ** 2 * E * Imin / (1.0 * Lu) ** 2 if E else None
         joints, cond = _node_splices(manager, _g(i, 'component_ref', '') or '')
@@ -310,6 +324,15 @@ def shelf_unit_check(manager, assembly='', load_kg_per_beam=10.0, load_basis='',
                        demand=_f(P_post / A, 6), capacity=_f(fc, 4),
                        status='not-evaluated' if fc is None else ('pass' if P_post / A <= fc else 'fail'),
                        missing='' if fc is not None else 'compressiveStrength of %s (printed-Z)' % material)]
+        if frame.get('ok'):
+            checks += [dict(check='floor friction (the feet held sideways)', where='each floor contact', units='-',
+                            demand=_f(frame['friction_needed_max'], 6), capacity=None, status='not-evaluated',
+                            missing='static friction coefficient of the foot on the floor (no row holds one); the '
+                                    'frame holds the feet sideways, so it needs at least this ratio of horizontal to '
+                                    'vertical force'),
+                       dict(check='post bending from frame action', where='post piece ends', units='N*m',
+                            demand=_f(frame['post_bending_max_nm'], 6), capacity=None, status='not-evaluated',
+                            missing='a beam-column (axial + bending) check is not built; Euler above is axial only')]
         gaps = led.gaps()
         if unknown:
             gaps['missing'] = gaps.get('missing', []) + ['mass of %s (not in the post load)' % ', '.join(unknown[:8])]
@@ -321,11 +344,11 @@ def shelf_unit_check(manager, assembly='', load_kg_per_beam=10.0, load_basis='',
         results.append(dict(case='post', members=[o for o, _i in sorted(posts)], profile=prof, length_mm=Lp,
                             unbraced_mm=_f(Lu, 3), restraints_z=stops, I_min_mm4=_f(Imin, 1), A_mm2=_f(A, 3),
                             E_mpa=_f(E, 2), P_post_n=_f(P_post, 4), P_cr_n=_f(Pcr, 3), P_cr_braced_n=_f(Pcr1, 3),
+                            P_post_quarter_n=_f(P_quarter, 4),
+                            frame=_frame_summary(frame),
                             splices=[dict(at_mm=x, kind=k) for x, k in joints], condition='printed-Z',
                             load=dict(n_shelf_beams=n_beams, live_kg=n_beams * q_kg, dead_g_above=_f(dead_all, 2),
-                                      post_mass_g=mass(i),
-                                      basis='ASSUMPTION (simple distribution, the frame is redundant): each post a '
-                                            'quarter of every load above the floor + its own weight'),
+                                      post_mass_g=mass(i), basis=p_basis),
                             checks=checks, grade=grade, gaps=gaps, long_term=cl, status='evaluated'))
     # ---- joint loads -> fastening
     fast = []
@@ -368,7 +391,7 @@ def shelf_unit_check(manager, assembly='', load_kg_per_beam=10.0, load_basis='',
             description='mech-shelf-unit-check member case', status=r['status'], parts_json='{}',
             makeability_json='{}', stiffness_json=json.dumps({k: r.get(k) for k in (
                 'EI', 'EI_eff', 'delta_mm', 'delta_rigid_mm', 'delta_splices_mm', 'limit_mm', 'k_theta', 'k_theta_bound',
-                'P_cr_n', 'P_post_n', 'unbraced_mm')}, sort_keys=True, default=str),
+                'P_cr_n', 'P_post_n', 'P_post_quarter_n', 'unbraced_mm')}, sort_keys=True, default=str),
             strength_json='{}', joints_json=json.dumps(r.get('splices') or [], sort_keys=True),
             checks_json=json.dumps(r['checks'], sort_keys=True, default=str), grade=r['grade'],
             gaps_json=json.dumps(r['gaps'], sort_keys=True, default=str),
@@ -396,6 +419,20 @@ def shelf_unit_check(manager, assembly='', load_kg_per_beam=10.0, load_basis='',
                 reactions=reactions, long_term=long_term, rows=names,
                 words='%d shelf-beam case(s) and the posts; %s' % (len(results) - (1 if posts else 0),
                                                                    long_term['words']))
+
+
+def _frame_summary(frame):
+    """The cft-8b frame result, short enough to keep on the result row."""
+    if not frame.get('ok'):
+        return dict(solved=False, error=frame.get('error'), knob=frame.get('knob'), verdict=frame.get('verdict'))
+    return dict(solved=True, provenance=frame['provenance'], load_case=frame['load_case'],
+                P_post_max_n=frame['P_post_max_n'], P_foot_max_n=frame['P_foot_max_n'],
+                friction_needed_max=frame['friction_needed_max'], post_bending_max_nm=frame['post_bending_max_nm'],
+                lift_off=frame['lift_off'], total_weight_n=frame['total_weight_n'],
+                floor={b: [dict(contact=f['contact'], vertical_n=f['vertical_n'], horizontal_n=f['horizontal_n'])
+                           for f in v['feet']] for b, v in frame['bounds'].items()},
+                posts={b: {o: x['compression_max_n'] for o, x in v['posts'].items()} for b, v in frame['bounds'].items()},
+                repointed_joints=frame['repointed_joints']['count'], limits=frame['limits'], words=frame['words'])
 
 
 def _reactions(manager, assembly, tiles, by_occ):

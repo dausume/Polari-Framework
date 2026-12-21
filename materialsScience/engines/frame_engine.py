@@ -20,11 +20,17 @@ WHAT IT SOLVES. Small displacements, linear elastic. Units N, mm, MPa (N/mm^2), 
              side may be None (ground), not both.
   loads      [{node, F: [N], M: [N*mm]}]  and  member_loads [{beam, w: [N/mm, global]}]  (uniform over the beam).
 
+HOW (cft-8b). The stiffness is assembled sparse; every rigid link is substituted exactly (the slave's six dofs
+written from its master's, u = T u_r), so links add no constraint rows; the displacements are solved on the null
+space of the joint rows (exact, no penalty), and the joint forces come from the same SVD.
+
 CONSTRAINTS ARE EXACT (Lagrange multipliers), not penalty springs, so no stiffness is invented for a joint. Two
 consequences are checked before any number is returned:
-  rigid redundancy  the constraint rows are linearly dependent (rank C < rows): the parts and links between those
+  rigid redundancy  the joint rows are linearly dependent (rank C < rows): the parts and links between those
                     joints are rigid, so how the dependent joints share the load depends on joint stiffness, which
-                    no row holds. Refused, naming the joints and links in the dependent set.
+                    no row holds. Refused, naming the joints in the dependent set; with redundant='combine'
+                    (cft-8b, REDUNDANT_COMBINE) solved when no ground joint is among them, the dependent joints
+                    flagged not unique and grouped with their resultant.
   mechanism         the stiffness is singular on the motions the constraints allow: a free motion. Refused, naming
                     the nodes that move.
 
@@ -39,6 +45,7 @@ PROOFS (run in-process, `proofs()`; mech refuses frame results while any fails):
 import math
 
 import numpy as np
+from scipy import sparse
 
 PROV = 'cft-8'
 ENGINE = 'polari frame_engine (numpy, Lagrange-multiplier constraints)'
@@ -122,20 +129,34 @@ def _num(v, what):
     return x
 
 
-def solve(nodes, beams, links=(), joints=(), loads=(), member_loads=()):
-    """Solve the frame. -> {ok, displacements, joints (forces), beams (end forces), equilibrium} or a refusal dict."""
+def solve(nodes, beams, links=(), joints=(), loads=(), member_loads=(), redundant='refuse'):
+    """Solve the frame. -> {ok, displacements, joints (forces), beams (end forces), equilibrium} or a refusal dict.
+    redundant 'refuse' (default) | 'combine' (cft-8b; see REDUNDANT_COMBINE)."""
     try:
-        return _solve(nodes, beams, links, joints, loads, member_loads)
+        return _solve(nodes, beams, links, joints, loads, member_loads, redundant)
     except FrameRefusal as r:
         return dict(r.payload)
 
 
-def _solve(nodes, beams, links, joints, loads, member_loads):
+def _root(slave_of, n):
+    """The node a link chain ends at (a node that is no link's slave)."""
+    seen = set()
+    while n in slave_of:
+        if n in seen:
+            _refuse('rigid links form a loop through node %r' % n)
+        seen.add(n)
+        n = slave_of[n][0]
+    return n
+
+
+def _solve(nodes, beams, links, joints, loads, member_loads, redundant='refuse'):
+    if redundant not in ('refuse', 'combine'):
+        _refuse("redundant must be 'refuse' or 'combine', got %r" % redundant, knob='redundant')
     names = list(nodes)
     idx = {n: k for k, n in enumerate(names)}
     X = {n: np.asarray(nodes[n], float) for n in names}
     ndof = 6 * len(names)
-    K = np.zeros((ndof, ndof))
+    Ki, Kj, Kv = [], [], []
     f = np.zeros(ndof)
     bdata = {}
     for b in beams:
@@ -152,7 +173,10 @@ def _solve(nodes, beams, links, joints, loads, member_loads):
         kl = beam_k_local(float(b['E']), float(b['G']), float(b['A']), float(b['Iy']), float(b['Iz']),
                           float(b['J']), L)
         dofs = list(range(6 * idx[b['i']], 6 * idx[b['i']] + 6)) + list(range(6 * idx[b['j']], 6 * idx[b['j']] + 6))
-        K[np.ix_(dofs, dofs)] += T.T @ kl @ T
+        kg = T.T @ kl @ T
+        Ki.extend(np.repeat(dofs, 12))
+        Kj.extend(np.tile(dofs, 12))
+        Kv.extend(kg.ravel())
         bdata[b['name']] = dict(L=L, T=T, k=kl, dofs=dofs, feq=np.zeros(12))
     for ml in member_loads:
         bd = bdata.get(ml['beam'])
@@ -169,27 +193,42 @@ def _solve(nodes, beams, links, joints, loads, member_loads):
         f[k:k + 3] += np.asarray(ld.get('F', (0, 0, 0)), float)
         f[k + 3:k + 6] += np.asarray(ld.get('M', (0, 0, 0)), float)
 
-    rows, rmeta = [], []
+    K = sparse.csr_matrix((Kv, (Ki, Kj)), shape=(ndof, ndof))
+
+    # ---- rigid links: each slave node moves with its master as a rigid body, substituted exactly (u = T u_r) ------
+    slave_of = {}
     for ln in links:
-        m, s = ln['master'], ln['slave']
-        if m not in idx or s not in idx:
-            _refuse('link %s joins unknown nodes %r, %r' % (ln['name'], m, s))
-        r = X[s] - X[m]
-        im, is_ = 6 * idx[m], 6 * idx[s]
-        Sk = _skew(r)
+        m, s_ = ln['master'], ln['slave']
+        if m not in idx or s_ not in idx:
+            _refuse('link %s joins unknown nodes %r, %r' % (ln['name'], m, s_))
+        if s_ in slave_of:
+            _refuse('node %r is the slave of two links (%s, %s)' % (s_, slave_of[s_][1], ln['name']))
+        slave_of[s_] = (m, ln['name'])
+    free_nodes = [n for n in names if n not in slave_of]
+    ridx = {n: k for k, n in enumerate(free_nodes)}
+    nred = 6 * len(free_nodes)
+    Ti, Tj, Tv = [], [], []
+    for n in names:
+        k = 6 * idx[n]
+        if n not in slave_of:
+            r0 = 6 * ridx[n]
+            for c in range(6):
+                Ti.append(k + c), Tj.append(r0 + c), Tv.append(1.0)
+            continue
+        m = _root(slave_of, n)
+        r0 = 6 * ridx[m]
+        Sk = _skew(X[n] - X[m])
         for c in range(3):
-            row = np.zeros(ndof)
-            row[is_ + c] = 1.0
-            row[im + c] = -1.0
-            row[im + 3:im + 6] += Sk[c]          # u_s - u_m + [r]x theta_m = 0
-            rows.append(row)
-            rmeta.append(('link', ln['name'], 't' + 'xyz'[c]))
-        for c in range(3):
-            row = np.zeros(ndof)
-            row[is_ + 3 + c] = 1.0
-            row[im + 3 + c] = -1.0
-            rows.append(row)
-            rmeta.append(('link', ln['name'], 'r' + 'xyz'[c]))
+            Ti.append(k + c), Tj.append(r0 + c), Tv.append(1.0)              # u_s = u_m - [r]x theta_m
+            Ti.append(k + 3 + c), Tj.append(r0 + 3 + c), Tv.append(1.0)      # theta_s = theta_m
+            for d in range(3):
+                if Sk[c, d] != 0.0:
+                    Ti.append(k + c), Tj.append(r0 + 3 + d), Tv.append(-Sk[c, d])
+    Tm = sparse.csr_matrix((Tv, (Ti, Tj)), shape=(ndof, nred))
+    Kr = (Tm.T @ K @ Tm).toarray()
+    fr_ = Tm.T @ f
+
+    rows, rmeta = [], []
     for jt in joints:
         a, b = jt.get('a'), jt.get('b')
         if (a is None and b is None) or any(n is not None and n not in idx for n in (a, b)):
@@ -209,38 +248,49 @@ def _solve(nodes, beams, links, joints, loads, member_loads):
                 row[6 * idx[a] + off:6 * idx[a] + off + 3] -= e
             rows.append(row)
             rmeta.append(('joint', jt['name'], ax))
-    C = np.array(rows) if rows else np.zeros((0, ndof))
+    nc = len(rows)
+    C = (sparse.csr_matrix(np.array(rows)) @ Tm).toarray() if nc else np.zeros((0, nred))
 
     # ---- rigid redundancy: dependent constraint rows ----------------------------------------------------------
-    nc = C.shape[0]
     if nc:
-        Cn = C / np.linalg.norm(C, axis=1, keepdims=True)
-        U, s, Vt = np.linalg.svd(Cn, full_matrices=True)
-        rank = int(np.sum(s > RANK_RTOL * s[0]))
+        cn = np.linalg.norm(C, axis=1)
+        zero = [rmeta[k] for k in range(nc) if cn[k] <= 1e-12]
+        if zero:
+            _refuse('joint axes that constrain nothing (both sides are one rigid node): %s' % ', '.join(
+                '%s %s' % (n, ax) for _k, n, ax in zero), verdict='rigid redundancy',
+                dependent=[dict(kind=k, name=n) for k, n, _ax in zero], dependent_count=len(zero))
+        Cn = C / cn[:, None]
+        U, sv, Vt = np.linalg.svd(Cn, full_matrices=True)
+        rank = int(np.sum(sv > RANK_RTOL * sv[0]))
     else:
-        rank, U, Vt = 0, np.zeros((0, 0)), np.eye(ndof)
+        rank, U, sv, Vt, cn = 0, np.zeros((0, 0)), np.zeros(0), np.eye(nred), np.zeros(0)
+    dep = U[:, rank:] if nc else np.zeros((0, 0))
+    shared_rows = set(np.where(np.max(np.abs(dep), axis=1) > 1e-8)[0]) if dep.size else set()
     if rank < nc:
-        dep = U[:, rank:]
-        who = np.where(np.max(np.abs(dep), axis=1) > 1e-8)[0]
         named = []
-        for k in who:
+        for k in sorted(shared_rows):
             key = (rmeta[k][0], rmeta[k][1])
             if key not in named:
                 named.append(key)
-        _refuse('rigid redundancy: %d constraint(s) depend on the others among %s. The parts and offsets between '
-                'them are rigid in this model, so how they share the load depends on the stiffness of the joints '
-                'themselves, which no row holds; no numbers' % (nc - rank, ', '.join('%s %s' % k for k in named)),
-                verdict='rigid redundancy', dependent=[dict(kind=k, name=n) for k, n in named],
-                dependent_count=nc - rank)
+        byname = {j['name']: j for j in joints}
+        at_ground = [n for _k, n in named if byname[n].get('a') is None or byname[n].get('b') is None]
+        if redundant == 'refuse' or at_ground:
+            _refuse('rigid redundancy: %d constraint(s) depend on the others among %s. The parts and offsets between '
+                    'them are rigid in this model, so how they share the load depends on the stiffness of the joints '
+                    'themselves, which no row holds; no numbers%s' % (
+                        nc - rank, ', '.join('%s %s' % k for k in named),
+                        '' if redundant == 'refuse' else ' (the ground joints %s are among them)' % ', '.join(at_ground)),
+                    verdict='rigid redundancy', dependent=[dict(kind=k, name=n) for k, n in named],
+                    dependent_count=nc - rank)
 
     # ---- mechanism: stiffness singular on the allowed motions --------------------------------------------------
-    Z = Vt[rank:].T if nc else np.eye(ndof)
-    Kr = Z.T @ K @ Z
-    if Kr.size:
-        ev, evec = np.linalg.eigh(Kr)
-        kmax = max(float(np.max(np.abs(np.diag(K)))), 1e-30)
+    Z = Vt[rank:].T if nc else np.eye(nred)
+    Kz = Z.T @ Kr @ Z
+    kmax = max(float(np.max(np.abs(K.diagonal()))) if ndof else 0.0, 1e-30)
+    if Kz.size:
+        ev, evec = np.linalg.eigh(Kz)
         if ev[0] <= RANK_RTOL * kmax:
-            mode = Z @ evec[:, 0]
+            mode = Tm @ (Z @ evec[:, 0])
             moving = []
             for n in names:
                 k = 6 * idx[n]
@@ -250,28 +300,36 @@ def _solve(nodes, beams, links, joints, loads, member_loads):
             _refuse('a mechanism: %d free motion(s) the beams and joints do not resist; nodes that move: %s'
                     % (free, ', '.join(moving[:20])), verdict='mechanism', moving_nodes=moving, free_motions=free)
 
-    # ---- solve the KKT system --------------------------------------------------------------------------------
-    scale = math.sqrt(max(float(np.max(np.abs(np.diag(K)))), 1.0))
-    Cs = C * scale
-    A = np.block([[K, Cs.T], [Cs, np.zeros((nc, nc))]])
-    rhs = np.concatenate([f, np.zeros(nc)])
-    sol = np.linalg.solve(A, rhs)
-    u, lam = sol[:ndof], sol[ndof:] * scale
+    # ---- solve on the allowed motions; the joint forces from the same factors ----------------------------------
+    ur = Z @ np.linalg.solve(Kz, Z.T @ fr_) if Kz.size else np.zeros(nred)
+    u = Tm @ ur
+    if nc:
+        g = fr_ - Kr @ ur                      # = C^T lam (K u + C^T lam = f, reduced)
+        mu = U[:, :rank] @ ((Vt[:rank] @ g) / sv[:rank])
+        lam = mu / cn                          # minimum-norm where rows are dependent; unique elsewhere
+    else:
+        lam = np.zeros(0)
     # K u + C^T lam = f: the constraint force on the dofs is -C^T lam.
     joint_out = {}
+    byname = {j['name']: j for j in joints}
     for k, (kind, name, ax) in enumerate(rmeta):
         if kind != 'joint':
             continue
-        jt = next(j for j in joints if j['name'] == name)
+        jt = byname[name]
         e = np.asarray(jt['frame']['xyz'.index(ax[1])], float)
         rec = joint_out.setdefault(name, dict(joint=name, a=jt.get('a'), b=jt.get('b'), force_n=np.zeros(3),
-                                              moment_nmm=np.zeros(3), components={}))
+                                              moment_nmm=np.zeros(3), components={}, unique=True,
+                                              shared_components=[]))
         val = -float(lam[k])                    # what a applies to b along e
         rec['components'][ax] = val
+        if k in shared_rows:
+            rec['unique'] = False
+            rec['shared_components'].append(ax)
         if ax[0] == 't':
             rec['force_n'] += val * e
         else:
             rec['moment_nmm'] += val * e
+    groups = _groups(dep, shared_rows, rmeta, byname, joint_out, X, slave_of, Cn) if shared_rows else []
     beam_out = {}
     for name, bd in bdata.items():
         d = bd['T'] @ u[bd['dofs']]
@@ -294,10 +352,88 @@ def _solve(nodes, beams, links, joints, loads, member_loads):
     span = max([float(np.max(np.abs(v))) for v in X.values()] + [1.0])
     return dict(ok=True, provenance=PROV, engine=ENGINE,
                 displacements={n: u[6 * idx[n]:6 * idx[n] + 6] for n in names},
-                joints=joint_out, beams=beam_out,
+                joints=joint_out, beams=beam_out, redundant_groups=groups,
+                rigid_redundancy=dict(dependent=int(nc - rank), mode=redundant) if groups else None,
                 equilibrium=dict(force_n=F, moment_nmm=M,
                                  ok=bool(np.linalg.norm(F) <= 1e-7 * load_scale
                                          and np.linalg.norm(M) <= 1e-7 * load_scale * span)))
+
+
+REDUNDANT_COMBINE = ('cft-8b: redundant=\'combine\' solves a frame whose joint constraints are dependent (rigid '
+                     'redundancy) when no ground joint is among them. The displacements and the member forces are '
+                     'unique (they do not depend on how dependent joints split a load); a joint component in the '
+                     'dependent set is not, and is flagged (unique False, shared_components): its number is the '
+                     'minimum-norm split, one of many. Each set of joints that share load this way is a group; when '
+                     'every joint of a group joins the same two rigid nodes, the group resultant (what one node applies '
+                     'to the other, about the second node) is unique and is given.')
+
+
+def _groups(dep, shared_rows, rmeta, byname, joint_out, X, slave_of, Cn=None):
+    """Joints whose constraints are dependent, grouped by the rigid nodes they share (a basis vector of the null space
+    may mix independent groups, so it is not used to group), with the resultant of a group that joins one pair of
+    rigid nodes. Each group's own dependency count is its rows minus their rank; when the counts do not add up to the
+    whole, the groups are not independent and they are reported as one group with no resultant."""
+    parent = {}
+
+    def find(a):
+        while parent.setdefault(a, a) != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def roots(n):
+        jt = byname[n]
+        return [('node', _root(slave_of, jt[s])) for s in ('a', 'b') if jt.get(s) is not None]
+    for k in shared_rows:
+        n = rmeta[k][1]
+        for r in roots(n):
+            parent[find(r)] = find(('joint', n))
+    comp = {}
+    for k in shared_rows:
+        comp.setdefault(find(('joint', rmeta[k][1])), []).append(k)
+    counts = {c: len(ks) - int(np.linalg.matrix_rank(Cn[ks], tol=None)) for c, ks in comp.items()} if Cn is not None \
+        else {}
+    if Cn is None or sum(counts.values()) != dep.shape[1]:
+        comp = {'all': sorted(shared_rows)}
+        counts = {'all': dep.shape[1]}
+        mixed = True
+    else:
+        mixed = False
+    parent = {}
+    for c, ks in comp.items():
+        for k in ks:
+            parent[rmeta[k][1]] = c
+    sets = {}
+    for n, c in parent.items():
+        sets.setdefault(c, []).append(n)
+    out = []
+    for c, members in sets.items():
+        members = sorted(set(members))
+        pairs = set()
+        ends = {}
+        for n in members:
+            jt = byname[n]
+            ra = _root(slave_of, jt['a']) if jt.get('a') is not None else None
+            rb = _root(slave_of, jt['b']) if jt.get('b') is not None else None
+            ends[n] = (ra, rb)
+            pairs.add(frozenset((ra, rb)))
+        g = dict(joints=members, pairs=len(pairs), dependent=counts[c])
+        if len(pairs) == 1 and not mixed:
+            p_, q_ = ends[members[0]]
+            F, M = np.zeros(3), np.zeros(3)
+            for n in members:
+                rec, jt = joint_out[n], byname[n]
+                sgn = 1.0 if ends[n] == (p_, q_) else -1.0     # what p_ applies to q_
+                at = X[jt['b'] if jt.get('b') is not None else jt['a']]
+                F += sgn * rec['force_n']
+                M += sgn * (rec['moment_nmm'] + np.cross(at - X[q_], rec['force_n']))
+            g.update(unique=True, from_node=p_, to_node=q_, force_n=F, moment_nmm=M, about=q_,
+                     note='the resultant %s applies to %s, moments about %s: unique' % (p_, q_, q_))
+        else:
+            g.update(unique=False, note=('the groups are not independent' if mixed else
+                                         'the group joins %d node pairs' % len(pairs)) + ': no single resultant is fixed')
+        out.append(g)
+    return out
 
 
 # ---- proofs ---------------------------------------------------------------------------------------------------

@@ -28,8 +28,11 @@ cft-4 uses: dof_solver.joint_constraints and reactions._frame). Friction-held ax
 reported apart as friction demand, as in cft-4. The joint force is what instance_a applies to instance_b at the
 joint origin.
 
-REFUSALS (from the engine): rigid redundancy (the redundancy runs through rigid bodies or offsets only, so its share
-depends on joint stiffness that no row holds) and mechanism. Read-only: writes no rows.
+REFUSALS (from the engine): rigid redundancy AT THE GROUND (a support set whose share runs through rigid bodies or
+offsets only depends on joint stiffness that no row holds) and mechanism. cft-8b: rigid redundancy between two parts
+(two screws, or a screw and a key, joining the same pair) is solved with the engine's redundant='combine': every
+member force and every ground reaction is unique; those joints are flagged not unique and their group resultant is
+given (frame_engine.REDUNDANT_COMBINE). Read-only: writes no rows.
 """
 import numpy as np
 
@@ -87,7 +90,8 @@ class _Model:
 
 
 def solve_shared(stiffness, bodies, ground, poses, joints, frames, point_loads, weights, down, g, tol):
-    """-> dict (ok True with reactions) or a refusal dict. `point_loads` [(instance, F N, p mm)] excluding weights;
+    """-> dict (ok True with reactions) or a refusal dict. `point_loads` [(instance, F N, p mm)] excluding weights
+    (a line load is (instance, F N, middle p mm, (p0, p1))); 
     `weights` {instance: (F N, com p mm, mass kg)}."""
     try:
         return _solve(stiffness, bodies, ground, poses, joints, frames, point_loads, weights, down, g, tol)
@@ -120,8 +124,13 @@ def _solve(stiffness, bodies, ground, poses, joints, frames, point_loads, weight
             inst = j['instance_' + side]
             if inst != ground:
                 att[inst].append(('joint', j['name'], side, frames[j['name']]['origin_mm']))
-    for i, (inst, _f, p) in enumerate(point_loads):
-        att[inst].append(('load', i, '', np.asarray(p, float)))
+    lines = {}                                   # load index -> (instance, p0, p1): uniform along a member line
+    for i, ld in enumerate(point_loads):
+        inst, p = ld[0], ld[2]
+        if len(ld) > 3 and stiffness.get(inst) != 'rigid':
+            lines[i] = (inst, np.asarray(ld[3][0], float), np.asarray(ld[3][1], float))
+            continue
+        att[inst].append(('load', i, '', np.asarray(p, float)))   # a rigid body: the resultant is exact
     spec = {}
     for b in bodies:
         s = stiffness[b]
@@ -149,6 +158,24 @@ def _solve(stiffness, bodies, ground, poses, joints, frames, point_loads, weight
             ref = R @ _vec(mbr['y_dir'], what + '.y_dir') if mbr.get('y_dir') is not None else None
             segs.append(dict(p0=p0, p1=p1, sec=sec, ref=ref, ts={0.0, 1.0}))
         spec[b] = dict(kind='members', segs=segs, weight=wmode, basis=s.get('basis', ''))
+        for i, ln in list(lines.items()):
+            if ln[0] != b:
+                continue
+            inst, q0, q1 = ln[:3]
+            on = None
+            for k, sg in enumerate(segs):
+                d = sg['p1'] - sg['p0']
+                ts = [float(np.dot(q - sg['p0'], d) / np.dot(d, d)) for q in (q0, q1)]
+                if all(-1e-12 <= t <= 1 + 1e-12 and np.linalg.norm(sg['p0'] + t * d - q) <= TOUCH_MM
+                       for t, q in zip(ts, (q0, q1))):
+                    on = (k, min(max(min(ts), 0.0), 1.0), min(max(max(ts), 0.0), 1.0))
+                    break
+            if on is None:
+                _refuse('load %d is a line load on %r that does not lie on one of its members (within %g mm): a '
+                        'line load is carried along a member line' % (i, b, TOUCH_MM), knob='MechLoadCase.loads_json',
+                        instance=b)
+            segs[on[0]]['ts'] |= {on[1], on[2]}
+            lines[i] = (inst, q0, q1, on)
         if b in weights and wmode == 'com':
             att[b].append(('com', b, '', np.asarray(weights[b][1], float)))
     for b in bodies:
@@ -202,6 +229,10 @@ def _solve(stiffness, bodies, ground, poses, joints, frames, point_loads, weight
                     continue
                 bn = '%s:m%d.%d' % (b, k, i)
                 M.beams.append(dict(name=bn, i=names[i], j=names[i + 1], ref=sg['ref'], **sg['sec']))
+                for li, ln in lines.items():
+                    if ln[0] == b and ln[3][0] == k and ts[i] >= ln[3][1] - 1e-12 and ts[i + 1] <= ln[3][2] + 1e-12:
+                        f = np.asarray(point_loads[li][1], float) / float(np.linalg.norm(ln[2] - ln[1]))
+                        M.member_loads.append(dict(beam=bn, w=list(f)))
                 if sp['weight'] == 'members' and b in weights:
                     total = sum(float(np.linalg.norm(s2['p1'] - s2['p0'])) for s2 in sp['segs'])
                     w = np.asarray(weights[b][0], float) / total
@@ -224,13 +255,15 @@ def _solve(stiffness, bodies, ground, poses, joints, frames, point_loads, weight
         nb = where.get(('joint', j['name'], 'b')) if j['instance_b'] != ground else None
         M.joints.append(dict(name=j['name'], a=na, b=nb, frame=[fr['x'], fr['y'], fr['z']],
                              transmits=list(j['transmits']) + list(j.get('friction_axes', ()))))
-    for i, (inst, f, p) in enumerate(point_loads):
-        M.loads.append(dict(node=where[('load', i, '')], F=list(map(float, f))))
+    for i, ld in enumerate(point_loads):
+        if i not in lines:
+            M.loads.append(dict(node=where[('load', i, '')], F=list(map(float, ld[1]))))
     for b in bodies:
         if b in weights and (spec[b]['kind'] == 'rigid' or spec[b]['weight'] == 'com'):
             M.loads.append(dict(node=where[('com', b, '')], F=list(map(float, weights[b][0]))))
 
-    res = fe.solve(M.nodes, M.beams, links=M.links, joints=M.joints, loads=M.loads, member_loads=M.member_loads)
+    res = fe.solve(M.nodes, M.beams, links=M.links, joints=M.joints, loads=M.loads, member_loads=M.member_loads,
+                   redundant='combine')
     if not res.get('ok'):
         out = dict(res)
         out['provenance'] = PROV
