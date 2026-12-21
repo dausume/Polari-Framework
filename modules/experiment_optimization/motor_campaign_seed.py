@@ -163,3 +163,64 @@ SEED_MOTOR_TARGETS = [
 ]
 # the ferrite block's 'coil_pack' is held at the casing's (a categorical with one level would fail the check)
 SEED_MOTOR_PARAMETERS = [p for p in SEED_MOTOR_PARAMETERS if p['name'] != 'exp-param:pm-ferrite-m3:coil_pack']
+
+
+# ---- arc srf step 1 (Dustin 2026-12-20): the task-driven solenoid search (adapter sol-2). Per task two blocks (the
+# design_space rule: split a large space into blocks, never truncate it):
+#   exp:sol-task-<task>-materials  a recipe per part (plunger, pole, return tube, end plates) at the task's reference
+#                                  geometry; the candidates per part are every recipe whose stack lies along that
+#                                  part's flux (role_candidates), so a new recipe widens the block on the next boot
+#   exp:sol-task-<task>-geometry   plunger radius, window depth and pulse on-time (continuous, 2 grid levels, then
+#                                  space-fill + BayBE inside the feasible block) at the task's reference recipes
+# The conditions come from the task row (load range, supply and its sag, ambient range). Parameters the block does
+# not list come from the task's reference design. Coil length, wire, spring rate and preload widen in steps 2-3.
+SOLENOID_TASK_BLOCKS = []
+try:
+    from motors.solenoid_task_data import SEED_SOLENOID_TASKS as _TASKS
+    from motors.custom.campaign_solenoid_task import PART_FLUX as _PART_FLUX, role_candidates as _cands
+except ImportError:            # the motors module is not present: no task campaigns
+    _TASKS = []
+_GEOM_BOUNDS = {   # knobs: they bracket the sol-1 pilot's two geometries (plunger r 3 / 4 mm, window 5.2 / 4.2 mm)
+    'plunger_r_mm': (2.5, 4.0, 'knob: brackets the sol-1 latch-r2 (3 mm) and wide-pole (4 mm) plungers'),
+    'window_depth_mm': (3.5, 5.5, 'knob: brackets the sol-1 latch-r2 (5.2 mm) and wide-pole (4.2 mm) windows')}
+for _t_ in _TASKS:
+    _short = _t_['name'].split(':', 1)[1]
+    _task_ref = {'task': _t_['name']}
+    _conds = [('load_N', [_t_['load_low_n'], _t_['load_high_n']], 'N', 'the task load range'),
+              ('supply_v', [round(_t_['supply_v'] * (1 - _t_['supply_sag_frac']), 4), _t_['supply_v']], 'V',
+               'the task supply and its sag'),
+              ('ambient_c', [_t_['ambient_low_c'], _t_['ambient_high_c']], 'C', 'the task ambient range')]
+    for _blk, _title in (('materials', 'a material recipe per part at the reference geometry'),
+                         ('geometry', 'plunger radius x window depth x pulse at the reference recipes')):
+        _camp = 'exp:sol-task-%s-%s' % (_short, _blk)
+        _ps = []
+        if _blk == 'materials':
+            for _o, _k in enumerate(_PART_FLUX):
+                _ps.append(_p(_camp, _k, 'categorical', _cands(_k), order=_o,
+                              basis='every recipe whose stack contains the part\'s %s flux (role_candidates)'
+                                    % _PART_FLUX[_k]))
+        else:
+            for _o, (_k, (_lo, _hi, _b)) in enumerate(_GEOM_BOUNDS.items()):
+                _ps.append(dict(_p(_camp, _k, 'numerical-continuous', low=_lo, high=_hi, unit='mm', order=_o,
+                                   basis=_b), levels_json=_j([_lo, _hi])))
+            _pmax = _t_['pulse_max_ms']
+            _ps.append(dict(_p(_camp, 'pulse_on_ms', 'numerical-continuous', low=_pmax / 2, high=_pmax, unit='ms',
+                               order=2, basis='knob: half to all of the task pulse ceiling'),
+                            levels_json=_j([_pmax / 2, _pmax])))
+        for _o, (_k, _vals, _u, _b) in enumerate(_conds):
+            if _vals[0] != _vals[1]:
+                _ps.append(_p(_camp, _k, 'numerical-discrete', [float(v) for v in _vals], role='condition', unit=_u,
+                              order=10 + _o, basis=_b))
+        _n = 1
+        for _q in _ps:
+            if _q['role'] == 'design':
+                _n *= len(json.loads(_q['values_json'])) if _q['kind'] != 'numerical-continuous' else 2
+        SOLENOID_TASK_BLOCKS.append(_camp)
+        SEED_MOTOR_CAMPAIGNS.append(dict(_c(_camp, '%s: %s' % (_t_['display_name'], _title),
+                                            'motors.custom.campaign_solenoid_task:ADAPTER', _task_ref,
+                                            'arc srf step 1; task row %s; simulated only' % _t_['name'], cap=_n),
+                                         provenance_id='srf-1'))
+        SEED_MOTOR_PARAMETERS += [dict(q, provenance_id='srf-1') for q in _ps]
+        SEED_MOTOR_TARGETS.append(dict(_t(_camp, 'actuations_per_j', 'MAX', 0.0, 1000.0, '1/J',
+                                          'nominal corner, 0 when it fails to pull in at the worst corner or '
+                                          'overheats'), provenance_id='srf-1'))

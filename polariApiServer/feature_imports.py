@@ -688,7 +688,7 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_MOTOR_DESIGNS',
             # arc mcd
             'MotorCapabilityCard', 'MotorCatalogEntry', 'MotorKindDefinition', 'MotorForcePrincipleDefinition',
-            'MotorBaseSource',
+            'MotorBaseSource', 'SolenoidTaskDefinition',
             # arc mrg (mrg-3v): variant axes and every evaluated combination
             'MotorVariantAxis', 'MotorVariantRun',
             # arc mfv (mfv-8): rendered field view assets

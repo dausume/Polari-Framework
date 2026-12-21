@@ -88,3 +88,7 @@ MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTORS_READ_SEED_PAIRS
 # task 2026-12-15: motor design campaigns (cold-fit run sheet) + controller / firmware registry analyses
 from motors.motor_design_campaign_seed import MOTOR_DESIGN_CAMPAIGN_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTOR_DESIGN_CAMPAIGN_SEED_PAIRS
+# arc srf step 1: the solenoid tasks the parameter search optimises to (their campaigns: experiment_optimization)
+from motors.objects.solenoid_task.SolenoidTaskDefinition import SolenoidTaskDefinition  # noqa: E402
+from motors.solenoid_task_data import SEED_SOLENOID_TASKS  # noqa: E402
+MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + [('SolenoidTaskDefinition', SolenoidTaskDefinition, SEED_SOLENOID_TASKS)]
