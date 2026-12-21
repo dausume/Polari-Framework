@@ -288,10 +288,32 @@ for name, r in (('three-way', cube), ('bracket', brk)):
           and (bc['status'] == ('not-evaluated' if fcc is None else ('pass' if sig_c <= fcc else 'fail')))
           and (pc['status'] == ('not-evaluated' if fcz is None else ('pass' if post['P_post_n'] / sN['A'] <= fcz
                                                                      else 'fail'))), str((bc, pc)))
-    check('%s: mech-assembly-reactions was run and gives no reaction numbers for this redundant frame (verdict %s); the '
-          'stated simple distribution is used instead, labelled' % (name, sc['reactions'].get('verdict')),
-          sc['reactions'].get('run') and sc['reactions'].get('verdict') != 'determinate'
-          and 'ASSUMPTION' in post['load']['basis'])
+    check('%s: mech-assembly-reactions on its stored ground (one cube or post) gives no reaction numbers for this '
+          'redundant frame (verdict %s)' % (name, sc['reactions'].get('verdict')),
+          sc['reactions'].get('run') and sc['reactions'].get('verdict') != 'determinate')
+    fr = post['frame']
+    if name == 'three-way':
+        check('three-way without corner feet: the frame is not solved (it stands on screw heads under the bottom joist '
+              'plates, asi-2: knob corner_feet); the quarter rule is used, labelled an ASSUMPTION, and is the reported '
+              'quarter value', fr['solved'] is False and fr['knob'] == 'corner_feet'
+              and 'ASSUMPTION' in post['load']['basis'] and post['P_post_n'] == post['P_post_quarter_n'], str(fr))
+    else:
+        W = fr.get('total_weight_n') or 0.0
+        sums = {b: sum(v.values()) for b, v in (fr.get('posts') or {}).items()}
+        check('bracket: the frame is SOLVED on its four posts standing on the floor (cft-8b); a cut just above the '
+              'floor crosses only the posts, so by statics the four post compressions sum to the whole weight %.4f N '
+              'at both ends of the GJ bracket (%s); the post load is the largest, %.4f N; by symmetry it equals the '
+              'quarter rule %.4f N, kept beside it' % (W, {b: round(x, 4) for b, x in sums.items()},
+                                                         post['P_post_n'], post['P_post_quarter_n']),
+              fr['solved'] and 'SOLVED' in post['load']['basis'] and set(sums) == {'stiff', 'soft'}
+              and all(close(x, W, 1e-7) for x in sums.values())
+              and close(post['P_post_n'], max(max(v.values()) for v in fr['posts'].values()), 1e-6)
+              and close(post['P_post_n'], post['P_post_quarter_n'], 1e-6), str(fr)[:400])
+        oc = {c['check']: c for c in post['checks']}
+        check('bracket: the floor friction the frame needs (%.4f) and the post bending from frame action (%.4f N*m) are '
+              'open checks, named, not passed' % (fr.get('friction_needed_max', -1), fr.get('post_bending_max_nm', -1)),
+              oc['floor friction (the feet held sideways)']['status'] == 'not-evaluated'
+              and oc['post bending from frame action']['status'] == 'not-evaluated' and post['grade'] != 'valid')
     print('     fastening: %s' % [(f['kind'], f['grade']) for f in sc['fastening']])
     U[name + ':check'] = sc
 
