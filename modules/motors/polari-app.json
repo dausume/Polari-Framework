@@ -45,7 +45,9 @@
       "objects/motor/MotorVerificationRun",
       "objects/motor/_shared",
       "objects/motor_card/MotorCapabilityCard",
+      "objects/motor_card/MotorBaseSource",
       "objects/motor_card/MotorCatalogEntry",
+      "objects/motor_card/MotorForcePrincipleDefinition",
       "objects/motor_card/MotorKindDefinition",
       "objects/motor_card/MotorModelEntry",
       "objects/motor_card/_shared",
@@ -200,6 +202,8 @@
     "MotorFamilyDefinition",
     "MotorGangDefinition",
     "MotorFieldRender",
+    "MotorForcePrincipleDefinition",
+    "MotorBaseSource",
     "MotorGoalSpec",
     "MotorKindDefinition",
     "MotorModelEntry",
@@ -229,6 +233,8 @@
         "SEED_MOTOR_DESIGNS",
         "MotorCapabilityCard",
         "MotorCatalogEntry",
+        "MotorForcePrincipleDefinition",
+        "MotorBaseSource",
         "MotorKindDefinition",
         "MotorModelEntry"
       ]

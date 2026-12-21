@@ -29,7 +29,7 @@ import json
 import math
 
 from motors.objects.motor_card._shared import (BASES, CARD_FIELDS, CARD_REVISION, KIND_AXES, MOTIONS,
-                                              QUANTITY_MOTION, SEED_MOTOR_KINDS, TOPOLOGY_KIND)
+                                              QUANTITY_MOTION, SEED_MOTOR_KINDS)
 
 K_SIN45 = 1.8540746773013719      # complete elliptic integral K(k), k = sin 45 deg (pendulum released at 90 deg)
 
@@ -198,8 +198,9 @@ def stepper_card(entry, label='', manager=None):
     card['life_actuations'] = -1.0
     card['basis'] = b
     card['name'] = 'card:%s%s' % (entry.get('name', ''), ('@' + label) if label else '')
-    apply_kind(card, entry.get('motor_kind') or TOPOLOGY_KIND.get(entry.get('topology', ''), 'hybrid-stepper'),
-               manager)
+    if not entry.get('motor_kind'):
+        raise ValueError('catalogue entry %r names no motor_kind' % entry.get('name', ''))
+    apply_kind(card, entry['motor_kind'], manager)
     return _finish(card)
 
 

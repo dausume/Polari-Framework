@@ -12,8 +12,11 @@ from polariNoCode import graph_builder as gb
 from polariNoCode.analysis_calls import AnalysisDefinition
 
 from motors.objects.motor_card.MotorCatalogEntry import MotorCatalogEntry
+from motors.objects.motor_card.MotorBaseSource import MotorBaseSource
+from motors.objects.motor_card.MotorForcePrincipleDefinition import MotorForcePrincipleDefinition
 from motors.objects.motor_card.MotorKindDefinition import MotorKindDefinition
-from motors.objects.motor_card._shared import SEED_MOTOR_KINDS
+from motors.objects.motor_card._shared import SEED_MOTOR_KINDS, SEED_MOTOR_PRINCIPLES
+from motors.motor_base_sources_data import SEED_MOTOR_BASE_SOURCES
 
 PROV = 'mcd-0'
 _ANALYSES = (
@@ -55,7 +58,19 @@ try:
 except ImportError:          # the catalogue file lands with the datasheet survey
     SEED_MOTOR_CATALOG = []
 
-MOTOR_CARD_SEED_PAIRS = [('MotorKindDefinition', MotorKindDefinition, SEED_MOTOR_KINDS),
+MOTOR_CARD_SEED_PAIRS = [
+    # srf-mft: principles are code-owned vocabulary rows; kinds converge so renamed/re-placed kinds reach old DBs
+    ('MotorForcePrincipleDefinition', MotorForcePrincipleDefinition,
+     [dict(p, _converge=('display_name', 'short_names', 'magnet_needed', 'parts', 'physics_model', 'drive',
+                         'unpowered_behaviour', 'make_route', 'priority', 'priority_reason', 'description'))
+      for p in SEED_MOTOR_PRINCIPLES]),
+    ('MotorKindDefinition', MotorKindDefinition,
+     [dict(k, _converge=('display_name', 'force_principle', 'flux_path', 'description', 'examples'))
+      for k in SEED_MOTOR_KINDS]),
+    # srf-mbs: the open / expired-patent / public-domain base per kind; survey-owned, so every field converges
+    ('MotorBaseSource', MotorBaseSource,
+     [dict(r, _converge=tuple(k for k in r if k not in ('name', 'is_prior', 'provenance_id')))
+      for r in SEED_MOTOR_BASE_SOURCES]),
                          ('AnalysisDefinition', AnalysisDefinition, SEED_CARD_ANALYSES),
                          ('SolutionDefinition', SolutionDefinition, SEED_CARD_SOLUTIONS),
                          # the mount classification is code-derived: converge it onto rows already in a DB

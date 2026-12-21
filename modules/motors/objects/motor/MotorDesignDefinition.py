@@ -15,7 +15,7 @@ class MotorDesignDefinition(treeObject):
                  topology='lavet-clock-stepper', ladder_rung='M0',
                  tolerance_tier='T0', params_json='{}',
                  drive_json='{}', build_requirements_json='{}',
-                 is_prior=True, provenance_id='', notes='',
+                 is_prior=True, provenance_id='', notes='', motor_kind='',
                  manager=None):
         self.name = name
         self.display_name = display_name
@@ -23,6 +23,9 @@ class MotorDesignDefinition(treeObject):
         if topology not in MOTOR_TOPOLOGIES:
             raise ValueError('Unknown motor topology: ' + str(topology))
         self.topology = topology
+        #: the MotorKindDefinition this design is (force principle x flux path x motion). Set per design, never
+        #: looked up from the topology: one geometry can carry a reluctance rotor (M1) or a magnet rotor (M2).
+        self.motor_kind = motor_kind
         self.ladder_rung = (ladder_rung
                             if ladder_rung in LADDER_RUNGS else 'M0')
         self.tolerance_tier = (tolerance_tier
