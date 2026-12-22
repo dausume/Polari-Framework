@@ -9,13 +9,14 @@ else the seed rows of motors.clock_power_data), and composes:
                  VCE(sat) table (both ends at forced gain 10); below the lowest point the drop is held at that
                  point (conservative for the coil current), above the highest the end slope is extended; both are
                  flagged
-  supply current during a pulse = i x (1 + n_on / gain) (the base drive of the conducting transistors)
+  supply current during a pulse = i + the base drive of the conducting transistors (and their pre-drivers)
   mean current   pulse charge x rate + the standing current the datasheets bound (timebase ICC max + CPD V f);
                  the oscillator's linear bias and the uncited chips' ICC are NAMED, not added, so every life here
                  is an UPPER bound until a bench measurement
   life           C (1 - s y) = I_mean x 8766 h x y  ->  y = C / (I_mean x 8766 + C s), at the maker's capacity range
                  (s the stated self-discharge bound per year)
-  gates          the base drive a logic output can give (cited at 3.0 V), the cell's max continuous current, the
+  gates          the base drive a logic output can give (cited at 3.0 V), the cell's pulse rating (pulses up to the
+                 stated pulse length) or continuous rating, the
                  parts' minimum supply against the cell's lowest closed-circuit voltage
 
 The coil is treated as settled within the pulse (tau = L/R is microseconds to a millisecond against a 7.8 to 62.5 ms
@@ -115,29 +116,38 @@ def standing_ua(drv, v):
 
 
 def base_drive(drv, i_a):
+    """base current per conducting switch (IC / gain, the forced gain the VCE(sat) maxima are stated at), what a
+    logic output must give (divided by the gain once per pre-driver stage), and the extra supply current"""
     b = _j(drv['base_drive_json'], {})
     gain = float(b.get('forced_gain', 10))
     n_on = int(b.get('transistors_on', 1))
+    stages = int(b.get('pre_driver_stages', 0))
     ib = i_a / gain
+    logic = ib / gain ** stages
+    extra = n_on * sum(ib / gain ** k for k in range(stages + 1))
     lim = b.get('logic_out_limit_ma')
-    return dict(ib_ma=ib * 1e3, n_on=n_on, gain=gain, limit_ma=lim,
-                ok=(lim is None or ib * 1e3 <= float(lim) + 1e-9), basis=b.get('logic_out_basis', ''))
+    return dict(ib_ma=ib * 1e3, logic_ma=logic * 1e3, n_on=n_on, gain=gain, pre_driver_stages=stages,
+                extra_supply_a=extra, limit_ma=lim,
+                ok=(lim is None or logic * 1e3 <= float(lim) + 1e-9), basis=b.get('logic_out_basis', ''))
 
 
-def pulse(drv, cl, v_cell, r20_ohm, t_c=20.0):
+def pulse(drv, cl, v_cell, r20_ohm, t_c=20.0, pulse_ms=None):
     """one pulse at cell voltage v_cell: coil current, supply current, energy from the cell, and the gates"""
     r = r20_ohm * (1 + ALPHA_CU * (t_c - 20.0))
     i, d, inside = coil_current(v_cell, r, drv)
     bd = base_drive(drv, i)
-    i_supply = i * (1 + bd['n_on'] / bd['gain'])
-    on_s = float(drv['pulse_ms']) * 1e-3
+    i_supply = i + bd['extra_supply_a']
+    on_s = float(pulse_ms if pulse_ms is not None else drv['pulse_ms']) * 1e-3
+    pulse_rated = cl['max_pulse_ma'] > 0 and cl['max_pulse_s'] > 0 and on_s <= cl['max_pulse_s']
+    i_lim = cl['max_pulse_ma'] if pulse_rated else cl['max_continuous_ma']
     gates = [dict(gate='base drive from a logic output', ok=bd['ok'],
-                  why='IB %.2f mA per transistor (IC / %g) vs %s mA (%s)' % (bd['ib_ma'], bd['gain'],
-                                                                         bd['limit_ma'], bd['basis'])),
-             dict(gate='cell continuous current', ok=(cl['max_continuous_ma'] < 0
-                                                     or i_supply * 1e3 <= cl['max_continuous_ma'] + 1e-9),
-                  why='%.1f mA in the pulse vs %s mA max continuous (%s)' % (i_supply * 1e3,
-                                                                            cl['max_continuous_ma'], cl['name']))]
+                  why='%.2f mA from the logic output (IC / %g, %d pre-driver stage(s)) vs %s mA (%s)' % (
+                      bd['logic_ma'], bd['gain'], bd['pre_driver_stages'], bd['limit_ma'], bd['basis'])),
+             dict(gate='cell current', ok=(i_lim < 0 or i_supply * 1e3 <= i_lim + 1e-9),
+                  why='%.1f mA in a %.1f ms pulse vs the %s rating %s mA (%s)%s' % (
+                      i_supply * 1e3, on_s * 1e3, 'pulse' if pulse_rated else 'continuous', i_lim, cl['name'],
+                      '; the datasheet states the pulse rating per 1 s pulse, not its repetition rate'
+                      if pulse_rated else ''))]
     return dict(v_cell=v_cell, r_ohm=r, i_coil_a=i, drop_v=d, drop_in_table=inside, v_coil=v_cell - d,
                 i_supply_a=i_supply, on_s=on_s, charge_c=i_supply * on_s, energy_j=v_cell * i_supply * on_s,
                 coil_energy_j=(v_cell - d) * i * on_s, gates=gates)
@@ -157,7 +167,7 @@ def life(cl, i_mean_a):
 
 
 def battery_life(manager=None, cell_name='cell:er14505-bobbin', driver_name='drv:lavet-hc-hbridge',
-                 coil_r20_ohm=None, temp_c=20.0, steps_per_pulse=1, label=''):
+                 coil_r20_ohm=None, temp_c=20.0, steps_per_pulse=1, label='', pulse_ms=None):
     """the clock's life on one cell, at the cell's lowest and highest closed-circuit voltage"""
     cl, drv = cell(cell_name, manager), driver(driver_name, manager)
     if cl is None or drv is None:
@@ -168,7 +178,7 @@ def battery_life(manager=None, cell_name='cell:er14505-bobbin', driver_name='drv
     rate = float(drv['rate_hz'])
     corners, gates = {}, []
     for tag, v in (('ccv_low', cl['ccv_low_v']), ('ccv_high', cl['ccv_high_v'])):
-        p = pulse(drv, cl, float(v), r20, temp_c)
+        p = pulse(drv, cl, float(v), r20, temp_c, pulse_ms)
         sb, unstated = standing_ua(drv, float(v))
         i_mean = p['charge_c'] * rate + sb * 1e-6
         p.update(standing_bound_ua=round(sb, 3), mean_current_ua=round(i_mean * 1e6, 3),
@@ -182,19 +192,20 @@ def battery_life(manager=None, cell_name='cell:er14505-bobbin', driver_name='drv
     sb, unstated = standing_ua(drv, float(cl['ccv_high_v']))
     worst = min(min(c['life_years'].values()) for c in corners.values())
     return dict(ok=True, label=label, cell=cell_name, driver=driver_name, uses_microcontroller=drv[
-        'uses_microcontroller'], coil_r20_ohm=r20, temp_c=temp_c, rate_hz=rate, pulse_ms=drv['pulse_ms'],
+        'uses_microcontroller'], coil_r20_ohm=r20, temp_c=temp_c, rate_hz=rate, pulse_ms=(pulse_ms if pulse_ms is not None else drv['pulse_ms']),
         corners=corners, gates=gates, all_gates_pass=all(g['ok'] for g in gates),
         worst_life_years=worst, unstated_standing=unstated,
         bound='UPPER bound on life: the standing current omits %d unstated item(s) (listed)' % len(unstated),
         evidence='derived from cited datasheet values; nothing measured',
-        method='i = (V - drop(i)) / R(T); supply = i (1 + n_on / gain); mean = charge x rate + standing; '
+        method='i = (V - drop(i)) / R(T); supply = i + base drive (pre-drivers included); mean = charge x rate + standing; '
                'years = C / (I x 8766 + C s)')
 
 
 def clock_battery_life(manager=None, cell='cell:er14505-bobbin', driver='drv:lavet-hc-hbridge', coil_r20_ohm='',
-                       temp_c='', label=''):
+                       temp_c='', label='', pulse_ms=''):
     """the motors-clock-battery-life analysis (blank parameters restored here, feedback-solution-blank-params)"""
     t = float(temp_c) if str(temp_c).strip() else 20.0
     r = float(coil_r20_ohm) if str(coil_r20_ohm).strip() else None
+    pm = float(pulse_ms) if str(pulse_ms).strip() else None
     return battery_life(manager, cell or 'cell:er14505-bobbin', driver or 'drv:lavet-hc-hbridge', r, t,
-                        label=label)
+                        label=label, pulse_ms=pm)

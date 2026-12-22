@@ -148,3 +148,34 @@ SEED_SOLENOID_TASKS.append(dict(
         sort_keys=True),
     notes='The direct 3.5 V tick (sol-task:clock-minute-tick-3v5) failed at every design; this is the lever '
           'variant. Load and return are rough until sic-2.'))
+
+
+# arc cjg (Dustin 2026-12-22: "how long they would last using the 3.5 volt batteries directly", "normal electronics
+# without needing a microcontroller"): the lever tick on the cited cell through the no-microcontroller drive. The supply
+# corners are the cell's stated closed-circuit range (3.0 to 3.4 V) instead of the 3.5 V knob and its 10 % sag; the coil
+# sees them less the switch drop; the pulse levels are the crystal drive's counter stages.
+for _t in SEED_SOLENOID_TASKS:
+    _t.setdefault('cell_ref', '')
+    _t.setdefault('driver_ref', '')
+_L4 = SEED_SOLENOID_TASKS[3]
+SEED_SOLENOID_TASKS.append(dict(
+    _L4, name='sol-task:clock-minute-tick-cell-lever4',
+    display_name='Impulse clock: 6 mm tick through a 4:1 lever, one 3.6 V lithium AA through a no-microcontroller '
+                 'drive, printed spool',
+    supply_v=3.4, supply_sag_frac=round(1 - 3.0 / 3.4, 6), pulse_max_ms=62.5, cell_ref='cell:er14505-bobbin',
+    driver_ref='drv:solenoid-hc-lowside-predriver',
+    reference_design_json=json.dumps(dict(json.loads(_L4['reference_design_json']), pulse_on_ms=62.5),
+                                     sort_keys=True),
+    basis_json=json.dumps(dict(json.loads(_L4['basis_json']), **{
+        'supply': 'cited: the cell row cell:er14505-bobbin, closed-circuit voltage "3.4 to 3.0V (temperature and '
+                  'load dependent)" (Ultralife UHE-ER14505-X): supply_v 3.4 and sag 1 - 3.0 / 3.4; the coil sees it '
+                  'less the switch drop of drv:solenoid-hc-lowside-predriver (cited VCE(sat)); 0.1 A ceiling kept '
+                  'as a knob beside the cell\'s pulse rating',
+        'pulse_max_ms': 'cited: the longest crystal-exact pulse of the drive, HC4060 Q12 (2^11 / 32768 s = 62.5 ms)',
+        'cell_ref / driver_ref': 'the rows the battery life and the drive gates read (motors.clock_power_data)'}),
+        sort_keys=True),
+    search_bounds_json=json.dumps(dict(json.loads(_L4['search_bounds_json']), pulse_on_ms={
+        'levels': [15.625, 62.5], 'unit': 'ms',
+        'basis': 'cited: the drive\'s crystal-exact pulses, HC4060 Q10 and Q12 (drv:solenoid-hc-lowside timing_json)'}),
+        sort_keys=True),
+    notes='The lever tick on the real cell and drive (arc cjg). Load and return are rough until sic-2.'))

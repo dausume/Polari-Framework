@@ -208,17 +208,18 @@ for _t_ in _TASKS:
             for _k in sorted(_bounds):
                 _v = _bounds[_k]
                 if isinstance(_v, dict):              # discrete: stated levels (e.g. wire diameters by gauge)
-                    _ps.append(_p(_camp, _k, 'numerical-discrete', [float(x) for x in _v['levels']], unit='mm',
-                                  order=_o, basis=_v['basis']))
+                    _ps.append(_p(_camp, _k, 'numerical-discrete', [float(x) for x in _v['levels']],
+                                  unit=_v.get('unit', 'mm'), order=_o, basis=_v['basis']))
                 else:
                     _lo, _hi, _b = _v
                     _ps.append(dict(_p(_camp, _k, 'numerical-continuous', low=_lo, high=_hi, unit='mm', order=_o,
                                        basis=_b), levels_json=_j([_lo, _hi])))
                 _o += 1
             _pmax = _t_['pulse_max_ms']
-            _ps.append(dict(_p(_camp, 'pulse_on_ms', 'numerical-continuous', low=_pmax / 2, high=_pmax, unit='ms',
-                               order=_o, basis='knob: half to all of the task pulse ceiling'),
-                            levels_json=_j([_pmax / 2, _pmax])))
+            if 'pulse_on_ms' not in _bounds:         # a task may state its pulse levels (the crystal drive's stages)
+                _ps.append(dict(_p(_camp, 'pulse_on_ms', 'numerical-continuous', low=_pmax / 2, high=_pmax, unit='ms',
+                                   order=_o, basis='knob: half to all of the task pulse ceiling'),
+                                levels_json=_j([_pmax / 2, _pmax])))
         for _o, (_k, _vals, _u, _b) in enumerate(_conds):
             if _vals[0] != _vals[1]:
                 _ps.append(_p(_camp, _k, 'numerical-discrete', [float(v) for v in _vals], role='condition', unit=_u,
@@ -245,14 +246,14 @@ for _t_ in _TASKS:
 # 3.5 volt and be small amps and run a clock effectively as a means to learn making custom motors using printed
 # spools"): the Lavet clock stepper on a printed spool at 3.5 V (adapter lav-3, motors.custom.campaign_lavet; the M0
 # lumped co-energy model, quasi-static, plus the mag-16 part-life gate, and from lav-3 the cited cell + no-microcontroller
-# drive of motors.clock_power_data). 3 x 3 x 3 x 2^4 = 432 designs, 8 corners; the 3.5 V solenoid tick is its comparison.
+# drive of motors.clock_power_data, with or without pre-drivers). 3 x 3 x 3 x 2^5 = 864 designs, 8 corners; the 3.5 V solenoid tick is its comparison.
 LAV = 'exp:lavet-clock-3v5'
 _LAV_SIC = 'SOLENOID_IMPULSE_CLOCK_PLAN.md section 3 (minute hand imbalance ~0.09 mN m, rough hand estimate)'
 SEED_MOTOR_CAMPAIGNS.append(dict(_c(
     LAV, 'Lavet clock stepper at 3.5 V on a printed spool: wire x coil length x build x detent notch x pulse x stator '
          'x rotor', 'motors.custom.campaign_lavet:ADAPTER', {'base_design': 'clock-lavet-m0'},
     'arc srf step 4; the M0 lumped co-energy model (quasi-static, screening only); supply 3.5 V / 0.1 A and the 50 C '
-    'PLA spool limit as sol-task:clock-minute-tick-3v5; simulated only', cap=432), provenance_id='srf-4'))
+    'PLA spool limit as sol-task:clock-minute-tick-3v5; simulated only', cap=864), provenance_id='srf-4'))
 
 
 def _pc(name, lo, hi, unit, basis, order):
@@ -273,6 +274,9 @@ SEED_MOTOR_PARAMETERS += [dict(q, provenance_id='srf-4') for q in (
              'commercial Fe-Si sheet (MagneticMaterialOption rows); every one is judged by the part-life gate'),
     _p(LAV, 'rotor_material', 'categorical', ['opt-bonded-hexaferrite-geopolymer', 'opt-sintered-hexaferrite'],
        order=6, basis='the M0 cast rotor vs a commercial sintered hexaferrite (abundant Sr/Ba-Fe oxide)'),
+    _p(LAV, 'driver', 'categorical', ['drv:lavet-hc-hbridge', 'drv:lavet-hc-hbridge-predriver'], order=7,
+       basis='the two no-microcontroller drive rows (motors.clock_power_data): the plain BJT H-bridge, and the same '
+             'bridge with a pre-driver per switch (four more transistors) so a lower-resistance coil can run'),
     _p(LAV, 'load_torque_nm', 'numerical-discrete', [5e-8, 1e-6], role='condition', unit='N m', order=10,
        basis='low: estimate from %s through the clock-train-m0 1800:1 rotor-to-minute ratio (30 rpm to 1/60 rpm), '
              'train friction ignored: 0.09e-3 / 1800 = 5e-8 N m; high: knob, the clock-train-m0 row\'s stated '

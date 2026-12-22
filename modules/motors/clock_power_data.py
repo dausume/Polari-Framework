@@ -197,3 +197,40 @@ SEED_CLOCK_DRIVERS = [
          basis_json=json.dumps({'min_supply_v': 'as the Lavet drive'}), is_prior=True, provenance_id=PROV,
          notes='Divide-by-60 by a counter and an AND decode, the slave-clock master pattern in discrete logic.'),
 ]
+
+
+def _with_predrivers(row, name, display, extra_parts, n_pre, note):
+    """the same drive with a pre-driver transistor per switch: the logic output then gives IB / gain (cited forced
+    gain again), so a coil current the logic cannot switch directly becomes switchable; the drop is unchanged (the
+    switch still saturates at IB = IC / 10)"""
+    r = dict(row, name=name, display_name=display)
+    parts = json.loads(row['parts_json']) + extra_parts
+    r['parts_json'] = json.dumps(parts)
+    b = json.loads(row['base_drive_json'])
+    b.update(pre_driver_stages=1, pre_driver_basis='each switch\'s base current comes from a small transistor '
+             'saturated at the same forced gain of 10 (its own VCE(sat) rows, the same datasheets), so the logic '
+             'output gives IC / 100; %d pre-driver(s)' % n_pre)
+    r['base_drive_json'] = json.dumps(b)
+    r['notes'] = note
+    return r
+
+
+SEED_CLOCK_DRIVERS += [
+    _with_predrivers(SEED_CLOCK_DRIVERS[0], 'drv:lavet-hc-hbridge-predriver',
+                     'Lavet drive: crystal, HC logic, BJT H-bridge with pre-drivers (no microcontroller)',
+                     [_part('2N3906', 'pre-driver for each low-side NPN (base current from the supply)', 2,
+                            {'vce_sat': _HBRIDGE_DROP, 'where': _P3906}),
+                      _part('2N3904', 'pre-driver for each high-side PNP (base current to ground)', 2,
+                            {'vce_sat': _HBRIDGE_DROP, 'where': _N3904}),
+                      _part('pre-driver base resistors', 'IB = IC / 10 of the pre-driver', 4)], 4,
+                     'A variant row: four more small transistors let a lower-resistance (fewer-turn) coil run from '
+                     'logic outputs.'),
+    _with_predrivers(SEED_CLOCK_DRIVERS[1], 'drv:solenoid-hc-lowside-predriver',
+                     'Solenoid minute-impulse drive: crystal, HC logic, divide by 60, BJT low-side switch with a '
+                     'pre-driver (no microcontroller)',
+                     [_part('2N3906', 'pre-driver: sources the switch base current from the supply', 1,
+                            {'vce_sat': _HBRIDGE_DROP, 'where': _P3906}),
+                      _part('pre-driver base resistor', 'IB = IC / 10 of the pre-driver', 1)], 1,
+                     'A variant row: the 40 to 80 mA solenoid coils need about 4 to 8 mA of base current, more than '
+                     'a logic output gives; one PNP pre-driver supplies it.'),
+]

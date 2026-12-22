@@ -609,11 +609,11 @@ from experiment_optimization.motor_campaign_seed import (SEED_MOTOR_CAMPAIGNS as
                                                          SEED_MOTOR_PARAMETERS as _SMP)
 _lc = next(c for c in _SMC if c['name'] == 'exp:lavet-clock-3v5')
 _lp = [q for q in _SMP if q['campaign_ref'] == _lc['name']]
-check('the Lavet campaign row names the lav-3 adapter; 7 design choices (3 x 3 x 3 x 2^4 = 432 = its cap) and 3 '
+check('the Lavet campaign row names the lav-3 adapter; 8 design choices (3 x 3 x 3 x 2^5 = 864 = its cap) and 3 '
       'condition axes, every one with a basis; the supply corners are the cell row\'s closed-circuit range',
-      _lc['adapter'] == 'motors.custom.campaign_lavet:ADAPTER' and _lc['max_candidates'] == 432
+      _lc['adapter'] == 'motors.custom.campaign_lavet:ADAPTER' and _lc['max_candidates'] == 864
       and json.loads(next(q for q in _lp if q['param'] == 'supply_v')['values_json']) == [3.0, 3.4]
-      and sum(q['role'] == 'design' for q in _lp) == 7 and sum(q['role'] == 'condition' for q in _lp) == 3
+      and sum(q['role'] == 'design' for q in _lp) == 8 and sum(q['role'] == 'condition' for q in _lp) == 3
       and all(q['bounds_basis'] for q in _lp))
 _lm0 = LAV._manager(LAV.base_params())
 _la = _MD._lavet_amplitudes(_lm0, LAV.base_params())[:2]
@@ -664,6 +664,10 @@ check('a low-resistance coil is refused because its transistors would need more 
       'gives (the no-microcontroller drive), with the margin',
       any(x['gate'].startswith('base drive') and not x['ok'] and x['margin'] < 0 for x in _lgb),
       [x for x in _lgb if x['gate'].startswith('base')])
+_lgp = LAV.gates(dict(_ld, wire_awg=40, coil_traverse_mm=6.0, coil_build_mm=1.0,
+                      driver='drv:lavet-hc-hbridge-predriver'), {})[0]
+check('the same coil passes the base-drive gate on the pre-driver drive row (logic gives IC / 100)',
+      any(x['gate'].startswith('base drive') and x['ok'] for x in _lgp))
 
 # == end of sections ==
 n = len(_results)

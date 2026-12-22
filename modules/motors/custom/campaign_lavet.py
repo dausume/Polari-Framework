@@ -191,9 +191,9 @@ def gates(design, fixed):
     out.append(_gate('sourcing', True, '; '.join('%s: %s' % (P[k], src.get(P[k], 'local cast (the M0 recipe)'))
                                                   for k in ('rotor_material', 'stator_material'))))
     from motors.custom import clock_power as CP
-    cl, drv = CP.cell(fx['cell']), CP.driver(fx['driver'])
+    cl, drv = CP.cell(fx['cell']), CP.driver(design.get('driver') or fx['driver'])
     v_hi = float(cl['ocv_v'] if cl['ocv_v'] > 0 else cl['ccv_high_v'])
-    pz = CP.pulse(drv, cl, v_hi, wf['r_20c_ohm'], 20.0)
+    pz = CP.pulse(drv, cl, v_hi, wf['r_20c_ohm'], 20.0, float(design['pulse_ms']))
     i_cold = pz['i_coil_a']
     i_max = float(fx['supply_i_max_a'])
     out.append(_gate('controller / supply', i_cold <= i_max + 1e-12, 'cold current %.3f A at the cell\'s %.2f V open '
@@ -203,9 +203,11 @@ def gates(design, fixed):
         lim = None
         if g['gate'].startswith('base drive'):
             b = CP.base_drive(drv, i_cold)
-            lim = 1 - b['ib_ma'] / float(b['limit_ma']) if b['limit_ma'] else None
-        elif cl['max_continuous_ma'] > 0:
-            lim = 1 - pz['i_supply_a'] * 1e3 / cl['max_continuous_ma']
+            lim = 1 - b['logic_ma'] / float(b['limit_ma']) if b['limit_ma'] else None
+        else:
+            rated = cl['max_pulse_ma'] if (cl['max_pulse_ma'] > 0 and pz['on_s'] <= cl['max_pulse_s']) else \
+                cl['max_continuous_ma']
+            lim = 1 - pz['i_supply_a'] * 1e3 / rated if rated > 0 else None
         out.append(_gate(g['gate'], g['ok'], g['why'] + ' (at the open-circuit voltage)', margin=lim))
     if not all(g['ok'] for g in pz['gates']):
         return out, der
@@ -323,7 +325,7 @@ def _run(design, der, fixed, corner):
     bd = CP.base_drive(drv, i_end)
     # from the cell: the coil's charge (RL integral / v) at the cell voltage, plus the conducting bases
     q_coil = e / v if v > 0 else 0.0
-    q_cell = q_coil * (1 + bd['n_on'] / bd['gain'])
+    q_cell = q_coil * (1 + bd['extra_supply_a'] / i_end) if i_end > 0 else 0.0
     e_cell = v_cell * q_cell
     sb, unstated = CP.standing_ua(drv, v_cell)
     i_mean = q_cell / period + sb * 1e-6

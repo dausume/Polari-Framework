@@ -103,11 +103,17 @@ _CJG_AN, _CJG_SO = _mdc_rows([
      {'cell': 'ClockCellDefinition name (default cell:er14505-bobbin)',
       'driver': 'ClockDriverCircuitDefinition name (default drv:lavet-hc-hbridge)',
       'coil_r20_ohm': 'the coil resistance at 20 C (required)', 'temp_c': 'winding temperature (default 20)',
-      'label': 'free text carried into the result'},
+      'label': 'free text carried into the result',
+      'pulse_ms': 'pulse length (default: the driver row\'s)'},
      'How long a clock runs DIRECTLY from one cell through a discrete-logic drive with no microcontroller: coil '
      'current behind the cited transistor drop, base drive, cell current limit, standing current the datasheets '
      'bound (the oscillator bias and uncited chips named, so the life is an UPPER bound), life over the maker\'s '
-     'capacity range with self-discharge.')])
+     'capacity range with self-discharge.'),
+    ('motors-clock-build', 'motors.custom.clock_build:clock_build',
+     {'clock': 'lavet or solenoid (default lavet)', 'write': 'true to write the assembly routing rows'},
+     'The hand-build clock as a complete assembly (arc cjg): printable train solved against time, arbor layout, '
+     'hands drivable by the motor, motor corners, battery life on one cell through the no-microcontroller drive, part '
+     'life, the jigs paired around their steps, and feasibility for one person vs an assembly microfactory.')])
 for _a in _CJG_AN:
     _a['provenance_id'] = 'cjg-power'
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + [

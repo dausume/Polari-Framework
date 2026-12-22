@@ -24,7 +24,7 @@ class SolenoidTaskDefinition(treeObject):
                  supply_sag_frac=0.0, supply_i_max_a=-1.0, life_actuations=-1.0, ambient_low_c=25.0,
                  ambient_high_c=25.0, envelope_r_mm=-1.0, envelope_len_mm=-1.0, orientation='',
                  insulation_limit_c=-1.0, family_ref='', reference_design_json='{}', objectives_json='[]',
-                 basis_json='{}', search_bounds_json='{}', is_prior=True, provenance_id='', notes='', manager=None):
+                 basis_json='{}', search_bounds_json='{}', cell_ref='', driver_ref='', is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
         self.application = application
@@ -60,6 +60,10 @@ class SolenoidTaskDefinition(treeObject):
         #: {param: {"levels": [...], "basis": ...}} for discrete ones; '{}' = the default latch-pilot ranges. Lets a task
         #: search coil length and wire diameter, and a small task search small (arc srf step 2, Dustin 2026-12-21)
         self.search_bounds_json = search_bounds_json
+        #: the ClockCellDefinition the supply comes from and the ClockDriverCircuitDefinition between it and the coil
+        #: ('' = the supply_v knob drives the coil directly, as before arc cjg)
+        self.cell_ref = cell_ref
+        self.driver_ref = driver_ref
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes
