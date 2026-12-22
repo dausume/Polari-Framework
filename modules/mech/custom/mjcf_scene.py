@@ -22,13 +22,20 @@ needs no mass.
 
 CONTACT: every part collides as an SDF of its own mesh (geom type="sdf" mesh=...), so non-convex parts keep their
 slots and grooves (mj-0: plain mesh geoms collide as the convex hull, 23.89 mm instead of 14 mm in the groove test).
-FRICTION is never a default: `friction` = {mu, basis} for every pair in the scene (one stated value; a per-pair table
-waits for MechContact pairs). The floor, when asked for, is a plane at floor_z_mm with its own {mu, basis}.
+FRICTION is never a default. Either ONE stated value, `friction` = {mu, basis}, for every pair in the scene (the
+floor, when asked for, is a plane at z_mm with its own {mu, basis}); or a TABLE BY MATERIAL PAIR (mj-4),
+`friction` = {pairs: {'a|b': {mu, basis}}} with the material names sorted ('pla|steel_carbon'), each body's material
+from its variant, the floor's from floor['material']. In table mode only the pairs that matter collide: every free
+body against every other body in the scene and the floor, as explicit <contact><pair> elements carrying that pair's
+coefficient (MuJoCo would otherwise combine two geoms' values by taking the larger); a pair missing from the table is
+refused by name. Torsional and rolling friction stay at MuJoCo's defaults (0.005, 0.0001), stated.
+
+`only` (mj-4): build the scene from these bodies alone (the parts already placed at a step, plus the released one).
 
 SOLVER SETTINGS are stated knobs on the result: timestep_s, MuJoCo's default solref / solimp / margin, the octree
 depth of each SDF (MuJoCo's default 6), gravity 9.80665 m/s^2 down (standard gravity).
 
-build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name='')
+build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name='', only=None)
   -> dict(ok, xml, assets{file name: path on disk}, bodies, meshes{variant: check}, knobs, gaps) or ok False + error.
 """
 import math
@@ -87,14 +94,28 @@ def check_mesh(variant):
 
 
 def quat(R):
-    """Unit quaternion (w, x, y, z) of a rotation matrix (rows)."""
+    """Unit quaternion (w, x, y, z) of a rotation matrix (rows), by Shepperd's method: the largest of w, x, y, z is
+    taken from the diagonal and the others from the off-diagonal sums, so a half turn (w = 0) keeps its signs. (mj-4:
+    the earlier copysign form took the signs from R[2,1] - R[1,2] etc., which are 0 for a half turn, and put three
+    shelf parts turned the wrong way.)"""
     R = np.asarray(R, float)
-    w = math.sqrt(max(0.0, 1.0 + R[0, 0] + R[1, 1] + R[2, 2])) / 2.0
-    x = math.copysign(math.sqrt(max(0.0, 1.0 + R[0, 0] - R[1, 1] - R[2, 2])) / 2.0, R[2, 1] - R[1, 2])
-    y = math.copysign(math.sqrt(max(0.0, 1.0 - R[0, 0] + R[1, 1] - R[2, 2])) / 2.0, R[0, 2] - R[2, 0])
-    z = math.copysign(math.sqrt(max(0.0, 1.0 - R[0, 0] - R[1, 1] + R[2, 2])) / 2.0, R[1, 0] - R[0, 1])
-    q = np.array([w, x, y, z])
-    return q / np.linalg.norm(q)
+    t = R[0, 0] + R[1, 1] + R[2, 2]
+    i = int(np.argmax([t, R[0, 0], R[1, 1], R[2, 2]]))
+    if i == 0:
+        r = math.sqrt(1.0 + t) * 2.0
+        q = [r / 4.0, (R[2, 1] - R[1, 2]) / r, (R[0, 2] - R[2, 0]) / r, (R[1, 0] - R[0, 1]) / r]
+    elif i == 1:
+        r = math.sqrt(1.0 + R[0, 0] - R[1, 1] - R[2, 2]) * 2.0
+        q = [(R[2, 1] - R[1, 2]) / r, r / 4.0, (R[0, 1] + R[1, 0]) / r, (R[0, 2] + R[2, 0]) / r]
+    elif i == 2:
+        r = math.sqrt(1.0 - R[0, 0] + R[1, 1] - R[2, 2]) * 2.0
+        q = [(R[0, 2] - R[2, 0]) / r, (R[0, 1] + R[1, 0]) / r, r / 4.0, (R[1, 2] + R[2, 1]) / r]
+    else:
+        r = math.sqrt(1.0 - R[0, 0] - R[1, 1] + R[2, 2]) * 2.0
+        q = [(R[1, 0] - R[0, 1]) / r, (R[0, 2] + R[2, 0]) / r, (R[1, 2] + R[2, 1]) / r, r / 4.0]
+    q = np.array(q)
+    q = q / np.linalg.norm(q)
+    return -q if q[0] < 0 else q
 
 
 def _f(v, nd=9):
@@ -105,20 +126,62 @@ def _refuse(error, knob, **k):
     return dict(ok=False, provenance=PROV, error=error, knob=knob, **k)
 
 
-def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name=''):
+def pair_key(a, b):
+    """the friction table's key of two material names: sorted, joined by '|'"""
+    return '|'.join(sorted((str(a), str(b))))
+
+
+def _stated(v):
+    return v is not None and v.get('mu') is not None and str(v.get('basis') or '').strip()
+
+
+def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name='', only=None):
     """The MJCF of an assembly's geometry (module doc)."""
     if not geometry or not geometry.get('ok'):
         return _refuse('no geometry (mech-assembly-geometry did not run or refused)', 'geometry')
     fr = friction or {}
-    if fr.get('mu') is None or not str(fr.get('basis') or '').strip():
-        return _refuse('friction needs a coefficient and its basis (no default: PLA-on-PLA is not held)', 'friction')
-    if floor is not None and (floor.get('mu') is None or not str(floor.get('basis') or '').strip()):
-        return _refuse('the floor needs its friction coefficient and its basis', 'floor')
+    table = fr.get('pairs')
+    if table is None:
+        if not _stated(fr):
+            return _refuse('friction needs a coefficient and its basis (no default: PLA-on-PLA is not held)',
+                           'friction')
+        if floor is not None and not _stated(floor):
+            return _refuse('the floor needs its friction coefficient and its basis', 'floor')
+    elif floor is not None and not str(floor.get('material') or '').strip():
+        return _refuse('in table mode the floor names its material (its pairs come from the table)', 'floor')
     bodies, variants = geometry['bodies'], geometry['variants']
+    if only is not None:
+        missing = [b for b in only if b not in bodies]
+        if missing:
+            return _refuse('unknown body %s' % ', '.join(missing), 'only')
+        bodies = {b: bodies[b] for b in only}
     free = list(free)
     unknown = [b for b in free if b not in bodies]
     if unknown:
         return _refuse('unknown body %s' % ', '.join(unknown), 'free')
+    contact = []
+    if table is not None:
+        mat = {bid: variants[b['variant']].get('material') for bid, b in bodies.items()}
+        nomat = sorted(b for b in bodies if not mat[b])
+        if nomat:
+            return _refuse('no material on %s (the friction table is by material)' % ', '.join(nomat), 'material')
+        others = [(o, mat[o]) for o in sorted(bodies)]
+        if floor is not None:
+            others.append(('floor', floor['material']))
+        done = set()
+        for f in free:
+            for o, mo in others:
+                if o == f or (o, f) in done:
+                    continue
+                done.add((f, o))
+                k = pair_key(mat[f], mo)
+                v = table.get(k)
+                if not _stated(v):
+                    return _refuse('the friction table has no stated coefficient for %s (%s on %s)' % (k, f, o),
+                                   'friction', pair=k)
+                contact.append('<pair geom1=%s geom2=%s condim="3" friction="%s %s 0.005 0.0001 0.0001"/>' % (
+                    quoteattr('g-' + f), quoteattr('floor' if o == 'floor' else 'g-' + o),
+                    '%.9g' % float(v['mu']), '%.9g' % float(v['mu'])))
     meshes = {}
     for bid, b in bodies.items():
         vn = b['variant']
@@ -128,9 +191,13 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
                 return _refuse('%s (body %s): %s' % (vn, bid, meshes[vn]['error']), 'mesh', meshes={vn: meshes[vn]})
     knobs = dict(timestep_s=timestep_s, gravity_m_s2=[0, 0, -G0], solref='MuJoCo default', solimp='MuJoCo default',
                  margin='MuJoCo default (0)', sdf_octree_maxdepth='MuJoCo default (6)',
-                 friction=dict(mu=float(fr['mu']), basis=fr['basis']), floor=floor,
+                 friction=dict(mu=float(fr['mu']), basis=fr['basis']) if table is None else dict(
+                     pairs={k: dict(mu=float(v['mu']), basis=v['basis']) for k, v in table.items() if _stated(v)},
+                     mode='explicit pairs: free bodies against the rest and the floor only'),
+                 floor=floor, torsional_rolling_friction='MuJoCo defaults 0.005, 0.0001',
                  basis='stated knobs (mj-3); gravity: standard gravity 9.80665 m/s^2')
-    mu = float(fr['mu'])
+    mu = float(fr['mu']) if table is None else 0.0
+    off = '' if table is None else ' contype="0" conaffinity="0"'      # table mode: explicit pairs only
     asset, world, out_bodies = [], [], {}
     keys = {}
     for vn in sorted(meshes):
@@ -139,15 +206,16 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
         asset.append('<mesh name=%s file=%s scale="%s"/>' % (quoteattr('m-' + key), quoteattr(key + '.stl'),
                                                             _f([MM] * 3)))
     if floor is not None:
-        world.append('<geom name="floor" type="plane" size="10 10 0.1" pos="0 0 %s" friction="%s 0.005 0.0001"/>' % (
-            '%.9g' % (float(floor.get('z_mm', 0.0)) * MM), '%.9g' % float(floor['mu'])))
+        world.append('<geom name="floor" type="plane" size="10 10 0.1" pos="0 0 %s" friction="%s 0.005 0.0001"%s/>' % (
+            '%.9g' % (float(floor.get('z_mm', 0.0)) * MM), '%.9g' % float(floor.get('mu') or 0.0), off))
     for bid in sorted(bodies):
         b = bodies[bid]
         v = variants[b['variant']]
         pos = np.asarray(b['pos'], float) * MM
         q = quat(b['rot'])
-        geom = '<geom type="sdf" mesh=%s friction="%s 0.005 0.0001"%s/>' % (
-            quoteattr('m-' + keys[b['variant']]), '%.9g' % mu, ' mass="0"' if bid in free else '')
+        geom = '<geom name=%s type="sdf" mesh=%s friction="%s 0.005 0.0001"%s%s/>' % (
+            quoteattr('g-' + bid), quoteattr('m-' + keys[b['variant']]), '%.9g' % mu,
+            ' mass="0"' if bid in free else '', off)
         if bid not in free:
             world.append('<body name=%s pos="%s" quat="%s">%s</body>' % (quoteattr(bid), _f(pos), _f(q), geom))
             out_bodies[bid] = dict(variant=b['variant'], free=False)
@@ -171,8 +239,9 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
                                inertia_kg_m2=I.tolist(), basis='B-rep: %s; %s' % (v.get('how'), v.get('density_basis')))
     xml = ('<mujoco model=%s><compiler inertiafromgeom="false"/>'
            '<option timestep="%.9g" gravity="0 0 %.9g" cone="elliptic"/>'
-           '<asset>%s</asset><worldbody>%s</worldbody></mujoco>') % (
-        quoteattr(name or geometry.get('assembly') or 'scene'), timestep_s, -G0, ''.join(asset), ''.join(world))
+           '<asset>%s</asset><worldbody>%s</worldbody>%s</mujoco>') % (
+        quoteattr(name or geometry.get('assembly') or 'scene'), timestep_s, -G0, ''.join(asset), ''.join(world),
+        '<contact>%s</contact>' % ''.join(contact) if contact else '')
     return dict(ok=True, provenance=PROV, assembly=geometry.get('assembly'), revision=geometry.get('revision'),
                 xml=xml, assets={keys[vn] + '.stl': variants[vn]['stl'] for vn in meshes}, bodies=out_bodies,
                 meshes=meshes, knobs=knobs, gaps=list(geometry.get('gaps') or []))
