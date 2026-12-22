@@ -92,7 +92,8 @@ def core_props(manager, ref):
     def v(k):
         e = props.get(k)
         return float(e['value']) if isinstance(e, dict) and e.get('value') is not None else None
-    out = dict(ref=ref, mu_r=v('mu_r_eff'), b_sat=v('b_sat_t'), density=v('density_kg_m3'),
+    from motors.custom.dspm import material_section
+    out = dict(ref=ref, section=material_section(manager, ref), mu_r=v('mu_r_eff'), b_sat=v('b_sat_t'), density=v('density_kg_m3'),
                rho=v('resistivity_ohm_m'), basis={k: (props.get(k) or {}).get('provenance') for k in
                                                   ('mu_r_eff', 'b_sat_t', 'density_kg_m3', 'resistivity_ohm_m')})
     if out['mu_r'] is None:

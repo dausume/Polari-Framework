@@ -20,6 +20,13 @@ be wrong for those: they are OUR simulation outputs, tagged
 import json
 
 PROV = 'mag-2'
+#: pms-1 (2026-12-22): the open review the hexaferrite intrinsic values cite
+_JPD_REV = ('topical review "Permanent magnets based on hard ferrite ceramics", J. Phys. D: Appl. Phys. 54 (2021) '
+            '303001, Table 1 (CC BY 4.0; arXiv 2309.15680)')
+_FE16N2_SPS = ('Grigoras et al., "Microstructural and magnetic evolution of alpha\'\'-Fe16N2 bulk magnets consolidated '
+               'by spark plasma sintering", Crystals 15 (2025) 969, Tables 1-2, 548 K / 60 MPa (CC BY 4.0)')
+_SFO_FE = ('"Remanence increase in SrFe12O19/Fe exchange-decoupled hard-soft composite magnets owing to dipolar '
+           'interactions", Nanomaterials 13 (2023) 2097, Table 2 (CC BY 4.0; PMC10386164)')
 
 
 def _props(**kwargs):
@@ -337,7 +344,7 @@ SEED_MATERIAL_OPTIONS = [
     {
         'name': 'opt-carbonyl-iron',
         'display_name': 'Carbonyl/atomized iron powder',
-        'family': 'soft-magnetic',
+        'family': 'switched-reluctance-core',
         'realization_level': 'literature-demonstrated',
         'item_ref': 'carbonyl-iron-powder',
         'powder_ref': 'carbonyl-iron-powder-def',
@@ -539,7 +546,7 @@ SEED_MATERIAL_OPTIONS = [
     {
         'name': 'opt-electrical-steel',
         'display_name': 'Electrical steel laminations (REFERENCE)',
-        'family': 'reference',
+        'family': 'switched-reluctance-core',
         'realization_level': 'literature-demonstrated',
         'item_ref': '',
         'forms_json': json.dumps(['sintered-part']),
@@ -576,7 +583,15 @@ SEED_MATERIAL_OPTIONS = [
             b_r_t=(0.40, 'T', 'literature-est',
                    'sintered order; bonded isotropic ~0.2'),
             h_c_ka_m=(250.0, 'kA/m', 'literature-est'),
-            b_sat_t=(0.45, 'T', 'literature-est'),
+            b_sat_t=(0.48, 'T', 'literature-est',
+                     'pms-1: room-temperature B_s of SrFe12O19, ' + _JPD_REV + ' (was 0.45, uncited)'),
+            m_s_am2_kg=(74.5, 'Am2/kg', 'literature-est', 'room-temperature M_s, ' + _JPD_REV),
+            k1_mj_m3=(0.355, 'MJ/m3', 'literature-est',
+                      'first anisotropy constant K1, 0.35-0.36 MJ/m3 (mid value), ' + _JPD_REV),
+            bh_max_kj_m3=(45.0, 'kJ/m3', 'theoretical',
+                          'the theoretical maximum energy product the review states for M-type ferrite magnets '
+                          '(fully dense, fully aligned); anisotropic sintered magnets reach 33.0-41.8, isotropic '
+                          'about 10, La-Co substituted up to 44 (same review, section 3)'),
             mu_r_eff=(1.3, '', 'literature-est'),
             sigma_s_m=(1.0e-6, 'S/m', 'literature-est'),
             density_kg_m3=(5100.0, 'kg/m3', 'literature-est')),
@@ -759,7 +774,7 @@ SEED_MATERIAL_OPTIONS = [
     {
         'name': 'opt-exchange-spring',
         'display_name': 'Exchange-spring nanocomposite (long-run)',
-        'family': 'hard-magnetic',
+        'family': 'hybrid-magnetic',
         'realization_level': 'theoretical',
         'item_ref': '', 'powder_ref': 'exchange-spring-theoretical',
         'forms_json': json.dumps(['powder']),
@@ -776,7 +791,7 @@ SEED_MATERIAL_OPTIONS = [
     {
         'name': 'opt-ndfeb',
         'display_name': 'NdFeB (REFERENCE ONLY)',
-        'family': 'reference',
+        'family': 'hard-magnetic',
         'realization_level': 'literature-demonstrated',
         'item_ref': '',
         'forms_json': json.dumps(['sintered-part']),
@@ -803,6 +818,65 @@ SEED_MATERIAL_OPTIONS = [
                  '3-6x gap area for parity, §2d). Against the '
                  'local ethos for USE; priced for HONESTY when a '
                  'citation lands.',
+    },
+    # ---- pms-1 (2026-12-22): measured rows from open papers. Sections are a filing, never a gate: a material
+    # outside its home section is used wherever the physics checks pass (Dustin 2026-12-22).
+    {
+        'name': 'opt-fe16n2-sps-bulk',
+        'display_name': "alpha''-Fe16N2 bulk, spark-plasma sintered (measured, isotropic)",
+        'family': 'hard-magnetic',
+        'realization_level': 'literature-demonstrated',
+        'item_ref': '',
+        'forms_json': json.dumps(['sintered-part']),
+        'properties_json': _props(
+            b_r_t=(0.714, 'T', 'literature-est',
+                   'DERIVED here: mu0 x M_r 96.5 Am2/kg x density 5890 kg/m3 (both measured, ' + _FE16N2_SPS + '); '
+                   'isotropic, M_r/M_s 0.42'),
+            h_c_ka_m=(86.5, 'kA/m', 'literature-est', 'measured coercivity, ' + _FE16N2_SPS),
+            bh_max_kj_m3=(15.71, 'kJ/m3', 'literature-est', 'measured, ' + _FE16N2_SPS),
+            m_s_am2_kg=(229.8, 'Am2/kg', 'literature-est', 'measured, ' + _FE16N2_SPS),
+            density_kg_m3=(5890.0, 'kg/m3', 'literature-est', 'measured, 79 % of 7440 theoretical, ' + _FE16N2_SPS)),
+        'role_overrides_json': '{}',
+        'is_prior': True, 'provenance_id': 'pms-1',
+        'notes': 'The measured bulk state of Fe16N2 (iron + nitrogen only, the most abundant possible magnet). '
+                 'Powder: gas-atomised iron, nitrided, 57 % alpha\'\' phase; consolidated by spark plasma '
+                 'sintering (pulsed-DC hot press) at 548 K, because the phase decomposes to alpha-Fe + '
+                 'gamma\'-Fe4N above ~523 K: it cannot be kiln-sintered like ferrite. H_c 86.5 kA/m is under the '
+                 'torque-magnet predicate (100): high remanence, low coercivity, an alnico-like demagnetisation '
+                 'risk. Recoil permeability and long-term service temperature: NOT held (unknown).',
+    },
+    {
+        'name': 'opt-sfo-bonded-aligned',
+        'display_name': 'SrFe12O19 bonded, injection-moulded, aligned (measured reference)',
+        'family': 'hard-magnetic',
+        'realization_level': 'literature-demonstrated',
+        'item_ref': '',
+        'forms_json': json.dumps(['castable-block']),
+        'properties_json': _props(
+            b_r_t=(0.248, 'T', 'literature-est', 'measured remanent polarisation J_R, ' + _SFO_FE),
+            h_c_ka_m=(219.6, 'kA/m', 'literature-est', 'measured, ' + _SFO_FE)),
+        'role_overrides_json': '{}',
+        'is_prior': True, 'provenance_id': 'pms-1',
+        'notes': 'The pure-ferrite twin of opt-sfo-fe-dipolar-bonded, made on the same pilot line (porosity '
+                 '3.8 %): the pair reads the soft-phase effect directly. Polymer binder (injection moulding).',
+    },
+    {
+        'name': 'opt-sfo-fe-dipolar-bonded',
+        'display_name': 'SrFe12O19 + 10 vol% Fe, bonded, aligned (measured hybrid)',
+        'family': 'hybrid-magnetic',
+        'realization_level': 'literature-demonstrated',
+        'item_ref': '',
+        'forms_json': json.dumps(['castable-block']),
+        'properties_json': _props(
+            b_r_t=(0.255, 'T', 'literature-est',
+                   'measured J_R with 50 nm (and 1 um) Fe; 0.250 with 11 um Fe, ' + _SFO_FE),
+            h_c_ka_m=(144.8, 'kA/m', 'literature-est', 'measured with 50 nm Fe (184.7 with 11 um Fe), ' + _SFO_FE)),
+        'role_overrides_json': '{}',
+        'is_prior': True, 'provenance_id': 'pms-1',
+        'notes': 'The measured hybrid: +2.8 % remanence over its pure twin (0.255 vs 0.248 T) for -34 % '
+                 'coercivity (144.8 vs 219.6 kA/m). NOT exchange-coupled (no hard-soft contact; S-shaped '
+                 'demagnetisation curve): the gain is dipolar, ~4 % of the Fe spins align. The exchange-coupled '
+                 'ceiling is the magnetics-hybrid-bound analysis; this row is what was achieved.',
     },
     # ---------------- ELECTRIC CONDUCTORS ---------------- #
     {
@@ -967,7 +1041,7 @@ SEED_MATERIAL_OPTIONS = [
     {
         'name': 'opt-hexaferrite-pm-ring',
         'display_name': 'Hexaferrite PM ring (bearing centering)',
-        'family': 'containment-structural',
+        'family': 'hard-magnetic',
         'realization_level': 'literature-demonstrated',
         'item_ref': 'ceramic-ring-magnet',
         'forms_json': json.dumps(['sintered-part']),

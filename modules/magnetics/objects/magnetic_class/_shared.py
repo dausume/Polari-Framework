@@ -282,6 +282,14 @@ SEED_MATERIAL_MAGNETIC_PROFILES = [
           'iron)', 'estimate', note='steel taken as iron; alloying lowers it slightly'),
     _prof('opt-brass-cuzn', 'diamagnetic', _T, note='Cu and Zn both diamagnetic; leaded/free-machining brass can '
           'carry iron impurity (weak attraction)'),
+    # pms-1 (2026-12-22): measured rows from open papers
+    _prof('opt-fe16n2-sps-bulk', 'ferromagnetic', _T, None, '', note='alpha\'\' phase + alpha-Fe + gamma\'-Fe4N; '
+          'the phase decomposes above ~523 K before any ordering temperature is reached'),
+    _prof('opt-sfo-bonded-aligned', 'ferrimagnetic', _T, 450, _WP + ': "Strontium ferrite 723 450"',
+          active='ferrimagnetic', matrix='diamagnetic'),
+    _prof('opt-sfo-fe-dipolar-bonded', 'ferrimagnetic', _T, 450, _WP + ' (strontium ferrite phase; Fe 770)',
+          active='ferrimagnetic', matrix='diamagnetic',
+          note='hard ferrimagnetic SrFe12O19 + soft ferromagnetic Fe, dipolar-coupled in a polymer'),
 ]
 
 #: form data per option: (anisotropy, alignment, microstructure, functional effects, weak-response mechanism).
@@ -321,6 +329,9 @@ FORM_OF = {
     'opt-ptfe-graphite-pad': (_NA, _NA, 'bonded', [], 'core-diamagnetism'),
     'opt-galvanized-bio-steel': (_C, 'isotropic', 'wrought', ['magnetostrictive'], ''),
     'opt-brass-cuzn': (_NA, _NA, 'wrought', [], 'landau-diamagnetism'),
+    'opt-fe16n2-sps-bulk': (_U, 'isotropic', 'sintered', [], ''),
+    'opt-sfo-bonded-aligned': (_U, 'aligned', 'bonded', [], ''),
+    'opt-sfo-fe-dipolar-bonded': (_U, 'aligned', 'bonded', [], ''),
 }
 for _p in SEED_MATERIAL_MAGNETIC_PROFILES:
     _a, _al, _ms, _fx, _me = FORM_OF[_p['option_ref']]

@@ -821,7 +821,7 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                                                             'position FEM not solved)', 'chopping ripple and '
                                                             'converter losses not modelled', 'torque ripple '
                                                             'not reported']),
-                  steel=dict(curve=bh, stacking_factor=k_stack or 1.0, lamination_mm=lam, resistivity_ohm_m=rho_fe,
+                  steel=dict(curve=bh, section=core['section'] if core else None, stacking_factor=k_stack or 1.0, lamination_mm=lam, resistivity_ohm_m=rho_fe,
                              sheet_mu_r=round(mu_r, 1), volume_cm3=round(v_steel * 1e6, 3),
                              eddy_loss_at_edge_w_est=pts[-1]['eddy_loss_w_est'],
                              eddy_loss_at_edge_w_upper=pts[-1]['eddy_loss_w_upper'],

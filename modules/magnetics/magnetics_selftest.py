@@ -76,9 +76,13 @@ check('7 powder definitions (5 real + 2 theoretical)',
 # 33 since mag-16/17 added opt-galvanized-bio-steel and
 # opt-brass-cuzn as fatigue/role alternatives; the assertion was
 # left at 31 and is corrected here rather than loosened away.
-check('33 catalog options across 5 families',
-      len(SEED_MATERIAL_OPTIONS) == 33
-      and len({o['family'] for o in SEED_MATERIAL_OPTIONS}) == 5,
+# pms-1 (2026-12-22): +3 measured rows (36); sections re-filed: NdFeB + the PM ring are permanent magnets, electrical
+# steel + carbonyl iron switched-reluctance cores, the exchange spring a hybrid, so 'reference' (now a flag,
+# is_reference_only) holds no row: 6 families in use
+check('36 catalog options across 6 families (sections), none filed as reference',
+      len(SEED_MATERIAL_OPTIONS) == 36
+      and len({o['family'] for o in SEED_MATERIAL_OPTIONS}) == 6
+      and not [o for o in SEED_MATERIAL_OPTIONS if o['family'] == 'reference'],
       extra=str(len(SEED_MATERIAL_OPTIONS)))
 check('every option realization level is on the ladder',
       all(o['realization_level'] in

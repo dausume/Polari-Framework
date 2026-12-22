@@ -3537,8 +3537,9 @@ class polariServer(treeObject):
             ('MaterialUseRole', MaterialUseRole, SEED_USE_ROLES),
             ('MagneticPowderDefinition', MagneticPowderDefinition,
              SEED_MAGNETIC_POWDERS),
+            # pms-1: the section (family) is code-owned, so a re-filed row reaches existing DBs
             ('MagneticMaterialOption', MagneticMaterialOption,
-             SEED_MATERIAL_OPTIONS),
+             [dict(o, _converge=('family',)) for o in SEED_MATERIAL_OPTIONS]),
             # mag-3: circuits before nodes/elements that name them.
             ('MagneticCircuitDefinition', MagneticCircuitDefinition,
              SEED_MAGNETIC_CIRCUITS),

@@ -117,6 +117,9 @@ VOCAB = {
     'remanence': ('magnetic', 'T', False, {'b_r_t': 1}, 'Remanent flux density'),
     'coercivity': ('magnetic', 'A/m', False, {'h_c_ka_m': 1e3, 'h_c_a_m': 1}, 'Coercive field'),
     'relativePermeability': ('magnetic', '-', False, {'mu_r_eff': 1, 'mu_r': 1}, 'Relative permeability'),
+    # pms-1 (2026-12-22): the intrinsic values the hard-soft hybrid bound reads
+    'massSaturationMagnetization': ('magnetic', 'A.m2/kg', False, {'m_s_am2_kg': 1}, 'Saturation magnetisation per unit mass M_s'),
+    'anisotropyConstantK1': ('magnetic', 'J/m3', False, {'k1_mj_m3': 1e6}, 'First magnetocrystalline anisotropy constant K1'),
     # appearance (condition = finish)
     'baseColorSrgb': ('appearance', 'json', False, {'base_color_srgb': 1}, 'Base colour, sRGB 0..1 triple'),
     'metallic': ('appearance', '-', False, {'metalness': 1}, 'PBR metallic 0..1'),

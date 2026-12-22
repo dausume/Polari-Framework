@@ -72,6 +72,16 @@ def material_row_props(manager, ref):
     return (json.loads(pj) if isinstance(pj, str) and pj else (pj or {})), None
 
 
+def material_section(manager, ref):
+    """pms-1: the catalogue section (MagneticMaterialOption.family) a material is filed under, live or seed. A filing,
+    never a gate: a material outside its home section is used wherever the physics checks pass (Dustin 2026-12-22)"""
+    row = _named(manager, 'MagneticMaterialOption', ref)
+    if row is None:
+        from magnetics.magnet_seed import SEED_MATERIAL_OPTIONS
+        row = next((r for r in SEED_MATERIAL_OPTIONS if r['name'] == ref), None)
+    return _g(row, 'family') if row is not None else None
+
+
 def magnet_props(manager, ref):
     """(Br T, mu_rec, Hc A/m, density, basis) from the MagneticMaterialOption row, live or seed; None = refused"""
     props, why = material_row_props(manager, ref)
@@ -323,7 +333,7 @@ def dspm_card(manager, design_name, bus_v=None, refine=3, step_deg=3.0):
             od_mm, 1), body_length_mm=round(body_mm, 2),
         rotor_inertia_g_cm2=round(7850.0 * k_stack * j_per_rho * 1e7, 3),
         holds_unpowered=mt['cogging_peak'] > 0, shorted_winding_braking=True, magnet=dict(
-            material=P['magnet_material'], br_t=mag['br'], mu_rec=mag['mu_r'], hc_ka_m=(mag['hc'] or 0) / 1e3,
+            material=P['magnet_material'], section=material_section(manager, P['magnet_material']), br_t=mag['br'], mu_rec=mag['mu_r'], hc_ka_m=(mag['hc'] or 0) / 1e3,
             arc_deg=float(P['magnet_arc_deg']), volume_cm3=round(v_mag * 1e6, 3), basis=mag['basis']),
         demag=demag, curve=curve,
         steel_loss=dict(at_rps=curve[-1]['speed_rps'], eddy_w=curve[-1]['eddy_w'],

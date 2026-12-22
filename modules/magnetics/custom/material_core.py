@@ -43,6 +43,9 @@ CORE_NAMES = {
     'opt-hexaferrite-pm-ring': 'hexaferrite-sintered', 'opt-alumina': 'alumina-ceramic',
     'opt-ptfe-graphite-pad': 'ptfe-graphite', 'opt-galvanized-bio-steel': 'galvanized-bio-steel',
     'opt-brass-cuzn': 'brass-cuzn',
+    # pms-1 (2026-12-22): measured rows from open papers
+    'opt-fe16n2-sps-bulk': 'fe16n2', 'opt-sfo-bonded-aligned': 'hexaferrite-polymer-bonded',
+    'opt-sfo-fe-dipolar-bonded': 'hexaferrite-iron-bonded',
 }
 
 #: reused cores whose identity row another DOMAIN module seeds (magnetics may not import it): always conditioned.
@@ -93,6 +96,13 @@ NEW_CORES = {
     'fired-ceramic': ('Fired ceramic (structural rung)', 'composite', 'structural', ['ceramic', 'structural'],
                       'Fired ceramic body (Table 8.8 structural rung).'),
     'ptfe-graphite': ('PTFE / graphite', 'composite', 'composite', ['polymer', 'composite', 'tribology'], 'Dry-slide pad compound.'),
+    'hexaferrite-polymer-bonded': ('Hexaferrite, polymer-bonded (injection-moulded, aligned)', 'composite', 'composite',
+                                   ['composite', 'ferrite', 'hard-magnetic'], 'SrFe12O19 powder in a polymer binder, '
+                                   'field-aligned while moulded.'),
+    'hexaferrite-iron-bonded': ('Hexaferrite + iron particles, polymer-bonded (hard-soft hybrid)', 'composite',
+                                'composite', ['composite', 'ferrite', 'hard-magnetic', 'soft-magnetic', 'hybrid'],
+                                'SrFe12O19 with 10 vol% Fe particles, aligned and polymer-bonded; dipolar, not '
+                                'exchange-coupled.'),
     'brass-cuzn': ('Brass (Cu-Zn, clock-pinion alloy)', 'mixture', 'structural', ['metal', 'brass'],
                    'Copper-zinc brass of clock pinions (the hardness note names cold-worked CuZn37).'),
 }

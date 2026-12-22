@@ -16,3 +16,7 @@ from magnetics.magnetic_class_seed import MAGNETIC_CLASS_SEED_PAIRS  # noqa: E40
 MAGNETICS_SEED_PAIRS = list(MAGNETICS_SEED_PAIRS) + MAGNETIC_CLASS_SEED_PAIRS
 from magnetics.magnetics_read_seed import MAGNETICS_READ_SEED_PAIRS  # noqa: E402  (cea-3, 2026-12-09)
 MAGNETICS_SEED_PAIRS = list(MAGNETICS_SEED_PAIRS) + MAGNETICS_READ_SEED_PAIRS
+# pms-1 (2026-12-22): the hard-soft hybrid ceiling as an analysis row
+from polariNoCode.analysis_calls import AnalysisDefinition  # noqa: E402
+from magnetics.custom.hybrid_bound import SEED_HYBRID_ANALYSES  # noqa: E402
+MAGNETICS_SEED_PAIRS = list(MAGNETICS_SEED_PAIRS) + [('AnalysisDefinition', AnalysisDefinition, SEED_HYBRID_ANALYSES)]
