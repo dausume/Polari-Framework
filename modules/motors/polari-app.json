@@ -45,7 +45,10 @@
       "objects/motor/MotorVerificationRun",
       "objects/motor/_shared",
       "objects/motor_card/MotorCapabilityCard",
+      "objects/motor_card/MotorBaseSource",
+      "objects/solenoid_task/SolenoidTaskDefinition",
       "objects/motor_card/MotorCatalogEntry",
+      "objects/motor_card/MotorForcePrincipleDefinition",
       "objects/motor_card/MotorKindDefinition",
       "objects/motor_card/MotorModelEntry",
       "objects/motor_card/_shared",
@@ -100,6 +103,8 @@
       "stepper_seed",
       "motor_card_seed",
       "motor_catalog_data",
+      "motor_base_sources_data",
+      "solenoid_task_data",
       "axial_flux_seed",
       "motors_read_seed",
       "motor_design_campaign_seed",
@@ -123,7 +128,8 @@
       "axf_mech_suggest_selftest",
       "axf_page_selftest",
       "motors_read_selftest",
-      "motor_campaign_selftest"
+      "motor_campaign_selftest",
+      "solenoid_task_selftest"
     ],
     "custom": [
       "custom/bench_campaign",
@@ -175,6 +181,7 @@
       "custom/winding_process",
       "custom/material_recipe",
       "custom/campaign_solenoid",
+      "custom/campaign_solenoid_task",
       "custom/campaign_srm",
       "custom/campaign_pm",
       "custom/srm_drive_sim",
@@ -200,6 +207,9 @@
     "MotorFamilyDefinition",
     "MotorGangDefinition",
     "MotorFieldRender",
+    "MotorForcePrincipleDefinition",
+    "MotorBaseSource",
+    "SolenoidTaskDefinition",
     "MotorGoalSpec",
     "MotorKindDefinition",
     "MotorModelEntry",
@@ -229,6 +239,9 @@
         "SEED_MOTOR_DESIGNS",
         "MotorCapabilityCard",
         "MotorCatalogEntry",
+        "MotorForcePrincipleDefinition",
+        "MotorBaseSource",
+        "SolenoidTaskDefinition",
         "MotorKindDefinition",
         "MotorModelEntry"
       ]
@@ -334,7 +347,8 @@
     "stepper_envelope_selftest",
     "motor_card_selftest",
     "motors_read_selftest",
-    "motor_campaign_selftest"
+    "motor_campaign_selftest",
+    "solenoid_task_selftest"
   ],
   "security": {
     "profile": "web-app",

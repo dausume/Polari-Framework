@@ -112,7 +112,7 @@ SEED_AXF_DESIGNS = [
                     'in disc magnets on a 26 mm radius; a 6.4 mm stator of two printed plates, each with ten air-core '
                     'coils, the plates turned 18 deg (90 electrical deg) apart: one phase per plate. Wire 0.2 mm as '
                     'in Dirk\'s build.',
-     'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+     'motor_kind': 'axial-flux-pm', 'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
      'params_json': json.dumps({
          'magnets_per_rotor': 10, 'magnet_d_mm': 14.2875, 'magnet_h_mm': 3.175, 'magnet_pitch_radius_mm': 26.0,
          'magnet_material': 'opt-ndfeb', 'magnet_grade': 'N50 (Dirk; Michel\'s grade unstated)',
@@ -156,7 +156,7 @@ SEED_AXF_DESIGNS = [
      'description': 'Our design at Richard Randazzo\'s magnet-to-coil ratio (4:3) with his magnets (N32 1/2 x 1/4 '
                     'in), wire (28 AWG, 26 ft per coil) and gap (~1 mm a side), on printed rotors with no back '
                     'iron (none stated in his build). The count, radius and coil size are ours.',
-     'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+     'motor_kind': 'axial-flux-pm', 'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
      'params_json': json.dumps({
          'magnets_per_rotor': 12, 'magnet_d_mm': 12.7, 'magnet_h_mm': 6.35, 'magnet_pitch_radius_mm': 31.5,
          'magnet_material': 'opt-ndfeb', 'magnet_grade': 'N32 (Randazzo), the lowest common grade',
@@ -186,7 +186,7 @@ SEED_AXF_DESIGNS.insert(1, {'name': 'axf-v1909-iron3-2ph',
      'display_name': 'v1909 with 3.2 mm steel rotor discs (our fix), two-phase, model',
      'description': 'axf-v1909-n50-2ph with the rotor discs thickened from 1 mm to 3.2 mm, the thickness the model '
                     'says keeps the back iron below 80 % of saturation; everything else as v1909. Ours (D-axf-4).',
-     'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+     'motor_kind': 'axial-flux-pm', 'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
      'params_json': json.dumps(dict(json.loads(SEED_AXF_DESIGNS[0]['params_json']), back_iron_t_mm=3.2,
                                     assumed=['as axf-v1909-n50-2ph', 'disc thickness 3.2 mm (ours)'])),
      'drive_json': SEED_AXF_DESIGNS[0]['drive_json'],
@@ -208,7 +208,7 @@ for _nm, _mat, _grade, _dn, _note in (
         'name': _nm, 'display_name': _dn,
         'description': 'Michel Dhoore\'s v1909 envelope (70 mm rotors, ten poles on 26 mm, two-phase plates) with 6 mm '
                        'thick ferrite discs in place of 1/8 in NdFeB and 3.2 mm steel discs. Ours (D-axf-4).',
-        'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+        'motor_kind': 'axial-flux-pm', 'topology': 'axial-dual-rotor-coreless', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
         'params_json': json.dumps(dict(json.loads(SEED_AXF_DESIGNS[0]['params_json']), magnet_material=_mat,
                                        magnet_grade=_grade, magnet_h_mm=6.0, rotor_plate_t_mm=6.0,
                                        back_iron_t_mm=3.2,
@@ -226,7 +226,7 @@ SEED_AXF_DESIGNS.append({
     'description': 'Magnet-free: two low-carbon steel stator discs with six wedge teeth each (three phases, one coil '
                    'per tooth) and four steel rotor segments in a printed hub between them; flux crosses both gaps '
                    'axially. Teeth on the v1909 radius band (18-34 mm) so the cards compare. Ours (D-axf-4).',
-    'topology': 'axial-dual-stator', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+    'motor_kind': 'axial-flux-reluctance', 'topology': 'axial-dual-stator', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
     'params_json': json.dumps(dict(
         stator_teeth=6, rotor_segments=4, phases=3, tooth_ri_mm=18.0, tooth_ro_mm=34.0, tooth_arc_deg=32.0,
         segment_arc_deg=36.0, tooth_axial_mm=10.0, back_disc_mm=6.0, gap_mm=0.5, segment_axial_mm=8.0,
@@ -264,7 +264,7 @@ def _srm_laminated(name, display, sheet_mm, bh, k_stack, mu_ri, steel_note, mate
         'name': name, 'display_name': display,
         'description': 'axf-srm-6s4r-steel with laminated steel (arc mrg, mrg-3): a tape-wound back ring per stator, '
                        'teeth and rotor segments as radially stacked strip packs. ' + extra_note,
-        'topology': 'axial-dual-stator', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
+        'motor_kind': 'axial-flux-reluctance', 'topology': 'axial-dual-stator', 'ladder_rung': 'M3', 'tolerance_tier': 'T1',
         'params_json': json.dumps(P),
         'drive_json': json.dumps({'bus_v': 24.0, 'kind': 'srm-asymmetric-half-bridge', 't_ambient_c': 25.0}),
         'build_requirements_json': json.dumps({
@@ -514,6 +514,7 @@ AXF_SEED_PAIRS = [('EquationDefinition', EquationDefinition, SEED_AXF_EQUATION_R
                    [dict(r, _converge=('options_json', 'topologies_json', 'description')) for r in
                     SEED_AXF_VARIANT_AXES]),
                   ('MotorDesignDefinition', MotorDesignDefinition,
-                   [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes')) for r in SEED_AXF_DESIGNS]),
+                   [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes', 'motor_kind'))
+                    for r in SEED_AXF_DESIGNS]),
                   ('AnalysisDefinition', AnalysisDefinition, SEED_AXF_ANALYSES),
                   ('SolutionDefinition', SolutionDefinition, SEED_AXF_SOLUTIONS)]

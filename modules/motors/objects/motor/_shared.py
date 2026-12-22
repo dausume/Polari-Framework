@@ -20,7 +20,7 @@ SEED_MOTOR_DESIGNS = [
                        'the instrument: rotation vs time '
                        'progression, missed steps over hours = '
                        'the metric.',
-        'topology': 'lavet-clock-stepper',
+        'motor_kind': 'lavet-clock-stepper', 'topology': 'lavet-clock-stepper',
         'ladder_rung': 'M0', 'tolerance_tier': 'T0',
         'params_json': '{"rotor_material": '
                        '"opt-bonded-hexaferrite-geopolymer", '
@@ -74,7 +74,7 @@ SEED_MOTOR_DESIGNS = [
                        'TODAY; honestly feeble at mu~2, and the '
                        'point is closing the full loop (cast, '
                        'wind, drive, spin).',
-        'topology': 'radial-reluctance',
+        'motor_kind': 'switched-reluctance', 'topology': 'radial-reluctance',
         'ladder_rung': 'M1', 'tolerance_tier': 'T0',
         'params_json': '{"stator_material": '
                        '"opt-geopolymer-ferrite", '
@@ -117,7 +117,8 @@ SEED_MOTOR_DESIGNS = [
         'description': 'Bonded/sintered hexaferrite rotor ring + '
                        'wound stator — the commercial-precedent '
                        'route (cheap BLDC fans are exactly this).',
-        'topology': 'radial-reluctance',
+        # the rotor is a hexaferrite MAGNET: a PM machine on the radial geometry the designer shares with M1
+        'motor_kind': 'pm-synchronous', 'topology': 'radial-reluctance',
         'ladder_rung': 'M2', 'tolerance_tier': 'T1',
         'params_json': '{"stator_material": '
                        '"opt-geopolymer-ferrite", '
@@ -156,7 +157,7 @@ SEED_MOTOR_DESIGNS = [
                        'thesis made geometry. Reluctance-disk '
                        'variant first; ferrite-PM ring for '
                        'torque.',
-        'topology': 'axial-dual-stator',
+        'motor_kind': 'axial-flux-reluctance', 'topology': 'axial-dual-stator',
         'ladder_rung': 'M3', 'tolerance_tier': 'T1',
         'params_json': '{"stator_material": '
                        '"opt-geopolymer-ferrite", '

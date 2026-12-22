@@ -18,7 +18,7 @@ def close(a, b, rel=1e-4):
 
 
 # a SYNTHETIC stepper (test fixture, not a catalogue motor)
-ENTRY = {'name': 'synthetic-17', 'company': 'test', 'model': 'fixture', 'step_angle_deg': 1.8,
+ENTRY = {'name': 'synthetic-17', 'motor_kind': 'hybrid-stepper', 'company': 'test', 'model': 'fixture', 'step_angle_deg': 1.8,
          'holding_torque_nm': 0.4, 'holding_torque_text': '0.4 N m', 'holding_condition': 'both phases, rated',
          'rated_current_a': 1.5, 'phase_resistance_ohm': 1.5, 'rotor_inertia_g_cm2': 54.0,
          'torque_speed_json': json.dumps([{'speed_rps': 1, 'torque_nm': 0.36, 'basis': 'graph-read'},
@@ -54,6 +54,11 @@ def main():
     check('life with no rating is a named gap, never filled', c['life_h'] == -1.0 and
           any(g['field'] == 'life_h' for g in c['gaps']))
     check('step time is labelled a lower bound', 'LOWER bound' in c['basis']['step_time_s']['source'])
+    try:
+        MC.stepper_card({k: v for k, v in ENTRY.items() if k != 'motor_kind'})
+        check('a catalogue entry naming no kind is refused (no topology guess)', False)
+    except ValueError:
+        check('a catalogue entry naming no kind is refused (no topology guess)', True)
     nc = MC.stepper_card(dict(ENTRY, torque_speed_json='[]'))
     check('no curve: energy from holding torque, labelled an estimate (static upper bound)',
           nc['basis']['energy_per_actuation_j']['basis'] == 'estimate' and
@@ -82,11 +87,40 @@ def main():
     except ValueError:
         check('an unknown basis is refused', True)
     # ---- kinds
-    from motors.objects.motor_card._shared import KIND_AXES, SEED_MOTOR_KINDS, TOPOLOGY_KIND
-    from motors.objects.motor._shared import MOTOR_TOPOLOGIES
+    from motors.objects.motor_card._shared import (KIND_AXES, PRINCIPLE_PRIORITIES, SEED_MOTOR_KINDS,
+                                                   SEED_MOTOR_PRINCIPLES)
+    from motors.objects.motor._shared import SEED_MOTOR_DESIGNS
+    from motors.axial_flux_seed import SEED_AXF_DESIGNS
     check('every seeded kind uses only the axis vocabularies', all(k[a] in KIND_AXES[a] for k in SEED_MOTOR_KINDS
                                                                    for a in KIND_AXES))
-    check('every design topology maps to a kind', all(t in TOPOLOGY_KIND for t in MOTOR_TOPOLOGIES))
+    kind_names = {k['name'] for k in SEED_MOTOR_KINDS}
+    check('every seeded design names a seeded kind (no topology lookup)',
+          all(d.get('motor_kind') in kind_names for d in SEED_MOTOR_DESIGNS + SEED_AXF_DESIGNS))
+    by_design = {d['name']: d['motor_kind'] for d in SEED_MOTOR_DESIGNS}
+    check('M1 is a switched-reluctance motor and M2 (hexaferrite magnet rotor) a PM synchronous motor',
+          (by_design['reluctance-6s4p-m1'], by_design['ferrite-pm-m2']) == ('switched-reluctance', 'pm-synchronous'))
+    check('one principle row per force principle, each with a known priority',
+          sorted(p['name'] for p in SEED_MOTOR_PRINCIPLES) == sorted(KIND_AXES['force_principle'])
+          and all(p['priority'] in PRINCIPLE_PRIORITIES for p in SEED_MOTOR_PRINCIPLES))
+    from motors.motor_base_sources_data import SEED_MOTOR_BASE_SOURCES as SRC
+    from motors.objects.motor_card.MotorBaseSource import SOURCE_BASES
+    check('every base source has an allowed basis and names only seeded kinds',
+          all(r['basis'] in SOURCE_BASES and all(k in kind_names for k in r['motor_kinds'].split(',') if k)
+              for r in SRC))
+    check('open-licence sources carry the licence read; expired patents a number and a past or flagged expiry',
+          all(r['licence'] for r in SRC if r['basis'] == 'open-licence')
+          and all(r['patent_number'] and ((r['expiry_date'] and r['expiry_date'] < '2026-12-21')
+                                          or 'status re-check is owed' in r['caveats'])
+                  for r in SRC if r['basis'] == 'expired-patent'))
+    check('no stored path is absolute', all(not r['local_path'].startswith('/') for r in SRC))
+    covered = {k for r in SRC for k in r['motor_kinds'].split(',') if k}
+    now = {k['name'] for k in SEED_MOTOR_KINDS if k['force_principle'] == 'reluctance'}
+    check('every reluctance kind (the now-priority family) has at least one base source', now <= covered)
+    check('the solenoid has a spring base among the shared part sources',
+          any(r['topic'] == 'spring' for r in SRC))
+    check('the solenoid sits under reluctance and the Lavet stepper under permanent magnet',
+          {k['name']: k['force_principle'] for k in SEED_MOTOR_KINDS}['plunger-solenoid'] == 'reluctance'
+          and {k['name']: k['force_principle'] for k in SEED_MOTOR_KINDS}['lavet-clock-stepper'] == 'permanent-magnet')
     check('the catalogue stepper card is a hybrid stepper: radial flux, rotary-stepping, torque',
           (c['motor_kind'], c['flux_path'], c['output_motion'], c['output_quantity']) ==
           ('hybrid-stepper', 'radial', 'rotary-stepping', 'torque'))

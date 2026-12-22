@@ -364,6 +364,12 @@ def run_campaign(manager, campaign, write=True, space_fill_n=0, seed=0, promote_
     if bad:
         return dict(ok=False, error='; '.join(bad))
     fixed = loads(_g(C, 'fixed_json'), {})
+    # an adapter may expand its fixed values from live rows (sol-2: the task row), so they are versioned with results
+    if hasattr(adapter, 'resolve_fixed'):
+        try:
+            fixed = adapter.resolve_fixed(manager, fixed)
+        except ValueError as e:
+            return dict(ok=False, error=str(e))
     cap = int(_g(C, 'max_candidates', 0) or 0) or MAX_BLOCK
     designs, why = generate(roles['design'], cap)
     if why:

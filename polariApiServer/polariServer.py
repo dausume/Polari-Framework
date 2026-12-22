@@ -3564,8 +3564,9 @@ class polariServer(treeObject):
             ('FieldViewGroup', FieldViewGroup, SEED_FIELD_GROUPS),
             # mag-5: the ladder designs; verification runs NEVER
             # seeded (observed state).
+            # srf-mft: each design names its kind (M2 is a PM machine on M1's radial geometry); code-owned
             ('MotorDesignDefinition', MotorDesignDefinition,
-             SEED_MOTOR_DESIGNS),
+             [dict(d, _converge=('motor_kind',)) for d in SEED_MOTOR_DESIGNS]),
             ('MotorVerificationRun', MotorVerificationRun, []),
             # arc mcd: cards are derived state (written by motors-capability-card), never seeded
             ('MotorCapabilityCard', MotorCapabilityCard, []),

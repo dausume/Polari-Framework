@@ -748,12 +748,27 @@ def magnetostatic_capability():
     }
 
 
+def _axis_cuts(lo, hi, cuts, extra=()):
+    """Sorted grid cuts in [lo, hi] with near-duplicates merged. Coordinates that are the same edge but differ in the
+    last bits (an mm -> m conversion, or a sum like r0 + t) would otherwise leave a sliver row ~1e-18 m wide, whose
+    stiffness makes the linear solve meaningless (solenoid latch 2.5 / 5.5 mm, 2026-12-21: condition ~5e21, the Newton
+    step went uphill). The merge tolerance is 1e-9 of the span: far below any real feature."""
+    tol = 1e-9 * max(abs(float(hi) - float(lo)), 1e-300)
+    out = []
+    for c in sorted(float(c) for c in list(cuts) + list(extra) if lo - tol <= c <= hi + tol):
+        if out and c - out[-1] <= tol:
+            continue
+        out.append(c)
+    return out
+
+
 def _graded_axis(lo, hi, cuts, f_lo, f_hi, cell, far, grade):
     """Grid coordinates for the opt-in focus mesh: cell size <= `cell` inside [f_lo, f_hi] (every cut kept as a
     line), growing by `grade` per cell away from the window up to `far`, so the far air stays cheap."""
     import numpy as np
     f_lo, f_hi = max(lo, f_lo), min(hi, f_hi)
-    pts = sorted({round(float(c), 12) for c in cuts if f_lo - 1e-15 <= c <= f_hi + 1e-15} | {f_lo, f_hi})
+    pts = _axis_cuts(f_lo, f_hi, cuts, (f_lo, f_hi))
+    pts[0], pts[-1] = f_lo, f_hi
     inner = []
     for a, b in zip(pts[:-1], pts[1:]):
         if b - a > 0:
@@ -809,9 +824,8 @@ def _mesh_aligned_to_features_uniform(width, height, rects, refine):
     from skfem import MeshTri
 
     def axis(lo, hi, cuts):
-        pts = sorted({round(float(c), 12) for c in cuts
-                      if lo - 1e-15 <= c <= hi + 1e-15}
-                     | {float(lo), float(hi)})
+        pts = _axis_cuts(lo, hi, cuts, (float(lo), float(hi)))
+        pts[0], pts[-1] = float(lo), float(hi)
         target = (hi - lo) / max(4, 4 * int(refine))
         out = []
         for a, b in zip(pts[:-1], pts[1:]):
