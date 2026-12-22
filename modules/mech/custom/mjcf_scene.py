@@ -46,6 +46,7 @@ depth of each SDF (MuJoCo's default 6), gravity 9.80665 m/s^2 down (standard gra
 build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name='', only=None)
   -> dict(ok, xml, assets{file name: path on disk}, bodies, meshes{variant: check}, knobs, gaps) or ok False + error.
 """
+import json
 import math
 import os
 import struct
@@ -148,11 +149,31 @@ def render_template(name, ctx, templates_dir=None):
         src = f.read()
     tmpl = js.extract(src, name)
     try:
-        xml = js.render(tmpl, ctx)
+        xml = js.render(tmpl, ctx, sandboxed=True)      # a template may come from data: sandboxed
     except jinja2.UndefinedError as e:
         return dict(ok=False, error='template %s: the context lacks a key (%s)' % (name, e), knob='context')
     return dict(ok=True, xml=xml, template=dict(name=name, path=path, sha256=js.sha256(src),
                                                 extracted_sha256=js.sha256(tmpl), **js.provenance()))
+
+
+def world_definition(scene, name, duration_s, record=None, derived_from=None, physics='multibody-mujoco-world',
+                     display_name='', description=''):
+    """mj-11: a built scene as a MultibodyModelDefinition row (materialsScience.multibody_model_definition): the world
+    is this module's jinja-script template plus the context build_scene derived, run by Polari's multibody engine
+    family through model_execution. -> the row's fields (a dict; the caller writes it with its manager)."""
+    if not scene or not scene.get('ok'):
+        return _refuse('no scene to make a world of', 'scene')
+    root = os.path.normpath(os.path.join(TEMPLATES, '..', '..', '..', '..'))
+    free = [b for b, v in scene['bodies'].items() if v.get('free')]
+    return dict(ok=True, row=dict(
+        name=name, display_name=display_name or name, description=description, physics_ref=physics,
+        world_json=json.dumps(dict(template=os.path.relpath(os.path.join(TEMPLATES, scene['template']['name']), root),
+                                   context=scene['context'], assets=scene['assets']), sort_keys=True),
+        run_json=json.dumps(dict(duration_s=float(duration_s), record=list(record if record is not None else free))),
+        derived_from_json=json.dumps(dict(derived_from or {}, by='mech.custom.mjcf_scene.world_definition',
+                                          assembly=scene.get('assembly'), revision=scene.get('revision'),
+                                          template_sha256=scene['template']['sha256']), sort_keys=True),
+        last_result_json='{}', last_executed_at='', notes='', enabled=True))
 
 
 def pair_key(a, b):

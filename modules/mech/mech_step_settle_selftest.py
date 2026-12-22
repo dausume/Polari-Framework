@@ -137,6 +137,21 @@ else:
                                   b['mujoco']),
           b['verdict'] == 'seated' and abs(b['support_ratio'] - 1.0) < 0.02 and b['touching'] == ['channel'],
           extra=str(b))
+    from types import SimpleNamespace as _NS
+    from materialsScience import model_execution as _mx
+    from materialsScience.engine_model_seed import SEED_ENGINE_MODEL_TEMPLATES as _TPL
+
+    class _DB:
+        def saveInstanceInDB(self, row):
+            pass
+    _W = _NS(objectTables={'EngineModelTemplate': {t['name']: _NS(**t) for t in _TPL},
+                           'MultibodyModelDefinition': {jb['block']['world']['name']: _NS(**jb['block']['world'])}},
+             db=_DB())
+    _w = _mx.execute_model(_W, jb['block']['world']['name'])
+    _wd = _w['result']['bodies']['block']['displacement_mm'] if _w.get('ok') else None
+    check('the block\'s step as a MultibodyModelDefinition (mj-11) runs through Polari\'s multibody engine family '
+          '(model_execution) to the same displacement as the settle run: %s mm vs %s mm' % (_wd, b['displacement_mm']),
+          _w.get('ok') and abs(_wd - b['displacement_mm']) < 1e-4, extra=str(_w.get('error')))
     check('the drop with nothing under it is UNSUPPORTED (moved past reach %.4f mm at t = %.4f s)' % (reach, rb['drop']['time_s']),
           rb['drop']['verdict'] == 'unsupported' and rb['drop']['touching_at_release'] == [], extra=str(rb['drop']))
 

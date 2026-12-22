@@ -75,6 +75,9 @@ _MODEL_SECTION_FIELDS = {
     'thermodynamicState': 'thermodynamic_state_json',
     'integration': 'integration_json',
     'sampling': 'sampling_json',
+    # MultibodyModelDefinition sections (mj-11)
+    'world': 'world_json',
+    'run': 'run_json',
 }
 
 

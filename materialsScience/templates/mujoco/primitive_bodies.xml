@@ -1,0 +1,19 @@
+<mujoco model="{{ model }}">
+  <!-- mj-11 jinja-script working file (polariFiles.jinja_script, tag schema): a world of primitive bodies (box,
+       sphere, capsule, cylinder: MuJoCo's own geom types, sizes in its convention) on an optional floor. As it stands
+       it is valid MJCF, an empty world. Every number arrives formatted from the context. -->
+  <!-- jinja-start -->
+  <!-- # <option timestep="{{ timestep }}" gravity="0 0 {{ gravity_z }}"/> -->
+  <!-- jinja-end -->
+  <worldbody>
+    <!-- jinja-start -->
+    <!-- # {% if floor %} -->
+    <!-- ## variation: a floor plane at z, with its friction -->
+    <!-- # <geom name="floor" type="plane" size="10 10 0.1" pos="0 0 {{ floor.z }}" friction="{{ floor.mu }} 0.005 0.0001"/> -->
+    <!-- # {% endif %} -->
+    <!-- # {% for b in bodies %} -->
+    <!-- # <body name="{{ b.name|e }}" pos="{{ b.pos }}"{% if b.quat is defined %} quat="{{ b.quat }}"{% endif %}>{% if b.free %}<freejoint/>{% endif %}<geom name="g-{{ b.name|e }}" type="{{ b.type }}" size="{{ b.size }}" mass="{{ b.mass }}" friction="{{ b.mu }} 0.005 0.0001"/></body> -->
+    <!-- # {% endfor %} -->
+    <!-- jinja-end -->
+  </worldbody>
+</mujoco>

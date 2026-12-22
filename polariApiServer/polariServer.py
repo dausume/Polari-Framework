@@ -230,6 +230,7 @@ from polariDataTyping.schema_stability_basis import (
 )
 # msci-26: L3 MD + L2 mesoscale model definitions + seeds.
 from materialsScience.md_model_definition import MDModelDefinition
+from materialsScience.multibody_model_definition import MultibodyModelDefinition
 from materialsScience.meso_model_definition import MesoModelDefinition
 from materialsScience.l2_l3_models_seed import (
     SEED_MD_MODELS, SEED_MESO_MODELS, SEED_L2_L3_SCALE_ROWS,
@@ -1279,6 +1280,8 @@ class polariServer(treeObject):
             BridgePath, PolariBridgeInstance,
             # L3 MD + L2 mesoscale model definitions (msci-26).
             MDModelDefinition, MesoModelDefinition,
+            # mj-11: multibody worlds (MuJoCo, MJCF rendered from jinja-script templates).
+            MultibodyModelDefinition,
             # FPGA register maps as data + FPGA twin (hwsim-3).
             RegisterMapDefinition, RegisterDefinition,
             FpgaRegisterState, LedMatrix4x4State,

@@ -25,8 +25,9 @@ VERDICTS (R-5: mesh-based, it says 'seated' or not, never 'clear'):
   rests-elsewhere  at rest, in reach, but off the placed pose by more than a tolerance
   unsupported      it falls at the free-fall rate: nothing under it carries any of its weight (touching nothing, or
                    only a side face with nothing pressing it), so it must be held (a hand or a jig) until it is
-                   fastened. Exact test: it passes reach no later than a free body would, n <= n_ff + 1 steps, with
-                   n_ff the first step at which MuJoCo's semi-implicit Euler free fall, g dt^2 n(n+1)/2, exceeds reach
+                   fastened. Exact test: it passes reach no later than a free body would, n <= n_ff steps, with n_ff
+                   the first step at which MuJoCo's semi-implicit Euler free fall, g dt^2 n(n+1)/2, exceeds reach
+                   (positions read from the free joint's qpos: after mj_step, xpos is one step behind)
   leaves           moved farther than reach (falls, slides or tips away from where it was put)
   not-settled      still moving faster than rest_speed at settle_time
   not-run          a step this engine does not release yet (a rigid sub-assembly), or a part with no geometry
@@ -40,6 +41,8 @@ with its credibility; friction_from_core() builds the table. A result whose scen
 
 jobs(plan, geometry, friction, floor_material, knobs, down=(0,0,-1), only_steps=None) -> dict(ok, jobs, skipped, ...)
     PURE (no mujoco): one MJCF scene per released step.
+    Each job carries `world`: the step's scene as a MultibodyModelDefinition row (mjcf_scene.world_definition, mj-11),
+    runnable through Polari's multibody engine family (model_execution) as well as by run() here.
 run(jobs_out, mujoco=None) -> results; needs mujoco (the worker, mj-1, or a scratch container):
     python -m mech.custom.step_settle --run jobs.json results.json     (stdlib + numpy + mujoco only)
 """
@@ -217,7 +220,10 @@ def jobs(plan, geometry, friction=None, floor_material=None, knobs=None, down=(0
                         placed=dict(pos_mm=list(map(float, b['pos'])), rot=np.asarray(b['rot'], float).tolist()),
                         mass_kg=sc['bodies'][part]['mass_kg'], pairs_used=sc['pairs_used'],
                         estimates=sorted(k for k, v in sc['pairs_used'].items() if v.get('grade') != 'valid'),
-                        xml=sc['xml'], assets=sc['assets']))
+                        xml=sc['xml'], assets=sc['assets'],
+                        world=ms.world_definition(sc, 'settle:%s' % s['id'], knobs['settle_time_s']['value'],
+                                                  record=[part], derived_from=dict(step=s['id'], unit=unit, part=part,
+                                                                                   analysis=VERSION))['row']))
     return dict(ok=True, provenance=PROV, version=VERSION, assembly=geometry.get('assembly'),
                 revision=geometry.get('revision'), jobs=out, skipped=skipped, knobs=dict(knobs),
                 friction=friction, floor_material=floor_material, floor_z_mm=floor_z, held=HELD,
@@ -253,13 +259,15 @@ def run_job(job, knobs, mujoco, read=None):
     n_ff = 1
     while 9.80665 * dt * dt * n_ff * (n_ff + 1) / 2.0 <= reach:
         n_ff += 1
+    qa = int(m.jnt_qposadr[m.body_jntadr[bid]])          # the free joint: qpos[qa:qa+3] is the body origin
     n = 0
     while d.time < T:
         mujoco.mj_step(m, d)
         n += 1
-        if np.linalg.norm(d.xpos[bid] - p0) > reach:
+        if np.linalg.norm(d.qpos[qa:qa + 3] - p0) > reach:
             left = True
             break
+    mujoco.mj_forward(m, d)               # xpos / contacts at the reached state (mj_step leaves them a step behind)
     disp = float(np.linalg.norm(d.xpos[bid] - p0)) * 1000.0
     rot = _rot_deg(R0, d.xmat[bid].reshape(3, 3))
     vel = np.zeros(6)
@@ -280,7 +288,7 @@ def run_job(job, knobs, mujoco, read=None):
     mg = float(m.body_mass[bid]) * 9.80665
     pos_tol, rot_tol = float(knobs['pos_tol_mm']['value']), float(knobs['rot_tol_deg']['value'])
     if left:
-        verdict = 'unsupported' if n <= n_ff + 1 else 'leaves'
+        verdict = 'unsupported' if n <= n_ff else 'leaves'
     elif point_speed > float(knobs['rest_speed_mm_s']['value']):
         verdict = 'not-settled'
     elif disp <= pos_tol and rot <= rot_tol:
