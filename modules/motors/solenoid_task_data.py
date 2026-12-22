@@ -43,7 +43,7 @@ SEED_SOLENOID_TASKS = [
              'insulation_limit_c': 'knob: enamel class F, as sol-1 (the enamel grade is not measured)',
              'life_actuations': 'not stated for the pilot', 'envelope_len_mm': 'not stated',
              'orientation': 'not stated'}, sort_keys=True),
-         is_prior=True, provenance_id=PROV,
+         search_bounds_json='{}', is_prior=True, provenance_id=PROV,
          notes='Reproduces the conditions of the 16-point sol-1 pilot so the widened search can be compared with it.'),
     dict(name='sol-task:clock-minute-tick', display_name='Impulse clock: one 6 mm tick per minute',
          application='minute-impulse slave clock (arc sic): the plunger drives a pawl one tooth of a 60-tooth '
@@ -76,6 +76,34 @@ SEED_SOLENOID_TASKS = [
              'ambient': 'cited: SOLENOID_IMPULSE_CLOCK_PLAN.md sic-2 (20-40 C corners)',
              'insulation_limit_c': 'knob: enamel class F, as the pilot',
              'envelope': 'not stated', 'orientation': 'not stated'}, sort_keys=True),
-         is_prior=True, provenance_id=PROV,
+         search_bounds_json='{}', is_prior=True, provenance_id=PROV,
          notes='The second task through the same search. Its load and return are rough until sic-2.'),
 ]
+
+# arc srf step 2 (Dustin 2026-12-21: "making this especially small so that it can be used as a 3.5V powered engine
+# directly for a clock"): the minute tick at 3.5 V, searched small, with coil length and wire diameter as design
+# parameters. No envelope is stated: every result reports its housing radius and length, so the size against
+# energy-per-tick frontier is read from the run, not pre-judged.
+_CLOCK = SEED_SOLENOID_TASKS[1]
+_WIRE_AWG = {36: 0.1270, 34: 0.1601, 32: 0.2019, 30: 0.2546}   # motors.custom.motor_winding.AWG_DIAMETER_MM
+SEED_SOLENOID_TASKS.append(dict(
+    _CLOCK, name='sol-task:clock-minute-tick-3v5',
+    display_name='Impulse clock: one 6 mm tick per minute, 3.5 V direct, searched small',
+    supply_v=3.5,
+    basis_json=json.dumps(dict(json.loads(_CLOCK['basis_json']), **{
+        'supply': 'knob: 3.5 V nominal (Dustin 2026-12-21: "a 3.5V powered engine directly for a clock"), -10 % '
+                  'sag as the other tasks (the source is not named: a cell or a regulator would state its own '
+                  'range), 2 A ceiling carried from the pilot (no driver or cell named)',
+        'envelope': 'not stated: searched small; each result reports housing radius and length',
+        'search_bounds': 'knob: plunger 1-3 mm and window 1.5-4 mm reach down to a 5.3 mm housing radius in the '
+                         'gate probe (2026-12-21); coil 8-18 mm; wire AWG 36-30 (thicker draws over 2 A at 3.5 V '
+                         'in the same probe); pulse half to all of the 26 ms ceiling'}), sort_keys=True),
+    search_bounds_json=json.dumps({
+        'plunger_r_mm': [1.0, 3.0, 'knob: small plungers, down to a 5.3 mm housing radius'],
+        'window_depth_mm': [1.5, 4.0, 'knob: shallow to medium windows'],
+        'coil_len_mm': [8.0, 18.0, 'knob: 8 mm (just over the 6 mm stroke) to the 18 mm reference'],
+        'wire_d_mm': {'levels': [_WIRE_AWG[k] for k in (36, 34, 32, 30)],
+                      'basis': 'AWG 36 / 34 / 32 / 30 bare diameters (motors.custom.motor_winding.AWG_DIAMETER_MM); '
+                               'AWG 28 and thicker draw over the 2 A ceiling at 3.5 V'}}, sort_keys=True),
+    notes='The clock tick at 3.5 V direct drive, searched small (arc srf step 2). Load and return are rough until '
+          'sic-2, as the 12 V clock task.'))

@@ -25,8 +25,9 @@ from motors.custom import campaign_solenoid as SOL1, campaign_solenoid_task as S
 
 print('== task rows ==')
 EST_KEYS = {'document', 'where', 'source', 'assumptions', 'why_estimate', 'replace_with', 'statement'}
-check('two tasks: the latch pilot and the clock minute tick', [t['name'] for t in SEED_SOLENOID_TASKS] ==
-      ['sol-task:latch-pilot', 'sol-task:clock-minute-tick'])
+check('three tasks: the latch pilot, the clock minute tick and the 3.5 V small clock tick',
+      [t['name'] for t in SEED_SOLENOID_TASKS] ==
+      ['sol-task:latch-pilot', 'sol-task:clock-minute-tick', 'sol-task:clock-minute-tick-3v5'])
 ok_basis = True
 for t in SEED_SOLENOID_TASKS:
     b = json.loads(t['basis_json'])
@@ -52,9 +53,21 @@ check('the end plates (radial flux) take the solid steel and the washer stack, n
 from experiment_optimization.motor_campaign_seed import (SEED_MOTOR_CAMPAIGNS, SEED_MOTOR_PARAMETERS,  # noqa: E402
                                                          SOLENOID_TASK_BLOCKS)
 from experiment_optimization.custom import design_space as DS  # noqa: E402
-check('two blocks per task (materials, geometry), each on the sol-2 adapter', len(SOLENOID_TASK_BLOCKS) == 4 and all(
+check('two blocks per task (materials, geometry), each on the sol-2 adapter',
+      len(SOLENOID_TASK_BLOCKS) == 2 * len(SEED_SOLENOID_TASKS) and all(
     c['adapter'] == 'motors.custom.campaign_solenoid_task:ADAPTER'
     for c in SEED_MOTOR_CAMPAIGNS if c['name'] in SOLENOID_TASK_BLOCKS))
+_p35 = {p['name'].rsplit(':', 1)[1]: p for p in SEED_MOTOR_PARAMETERS
+        if p['campaign_ref'] == 'exp:sol-task-clock-minute-tick-3v5-geometry'}
+check('a task with its own search_bounds_json searches coil length and wire gauge (3.5 V clock, step 2)',
+      _p35['coil_len_mm']['kind'] == 'numerical-continuous' and _p35['wire_d_mm']['kind'] == 'numerical-discrete'
+      and json.loads(_p35['wire_d_mm']['values_json']) == [0.127, 0.1601, 0.2019, 0.2546]
+      and _p35['supply_v']['role'] == 'condition' and json.loads(_p35['supply_v']['values_json']) == [3.15, 3.5],
+      sorted(_p35))
+_pl = [p['name'].rsplit(':', 1)[1] for p in sorted(SEED_MOTOR_PARAMETERS, key=lambda q: q['order'])
+       if p['campaign_ref'] == 'exp:sol-task-latch-pilot-geometry' and p['role'] == 'design']
+check('a task without bounds keeps the pilot block unchanged (plunger, window, pulse)',
+      _pl == ['plunger_r_mm', 'window_depth_mm', 'pulse_on_ms'], _pl)
 sizes = {}
 for camp in SOLENOID_TASK_BLOCKS:
     ps = [SimpleNamespace(**p) for p in SEED_MOTOR_PARAMETERS if p['campaign_ref'] == camp]

@@ -24,7 +24,7 @@ class SolenoidTaskDefinition(treeObject):
                  supply_sag_frac=0.0, supply_i_max_a=-1.0, life_actuations=-1.0, ambient_low_c=25.0,
                  ambient_high_c=25.0, envelope_r_mm=-1.0, envelope_len_mm=-1.0, orientation='',
                  insulation_limit_c=-1.0, family_ref='', reference_design_json='{}', objectives_json='[]',
-                 basis_json='{}', is_prior=True, provenance_id='', notes='', manager=None):
+                 basis_json='{}', search_bounds_json='{}', is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
         self.application = application
@@ -56,6 +56,10 @@ class SolenoidTaskDefinition(treeObject):
         #: what the search maximises / minimises, in order
         self.objectives_json = objectives_json
         self.basis_json = basis_json
+        #: the geometry block's ranges, {param: [low, high, basis]} for continuous parameters and
+        #: {param: {"levels": [...], "basis": ...}} for discrete ones; '{}' = the default latch-pilot ranges. Lets a task
+        #: search coil length and wire diameter, and a small task search small (arc srf step 2, Dustin 2026-12-21)
+        self.search_bounds_json = search_bounds_json
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes

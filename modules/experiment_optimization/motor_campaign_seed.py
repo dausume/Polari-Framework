@@ -173,7 +173,8 @@ SEED_MOTOR_PARAMETERS = [p for p in SEED_MOTOR_PARAMETERS if p['name'] != 'exp-p
 #   exp:sol-task-<task>-geometry   plunger radius, window depth and pulse on-time (continuous, 2 grid levels, then
 #                                  space-fill + BayBE inside the feasible block) at the task's reference recipes
 # The conditions come from the task row (load range, supply and its sag, ambient range). Parameters the block does
-# not list come from the task's reference design. Coil length, wire, spring rate and preload widen in steps 2-3.
+# not list come from the task's reference design. A task may state its own ranges (search_bounds_json): the 3.5 V
+# clock task searches coil length and wire diameter too (step 2, 2026-12-21). Spring rate and preload widen in step 3.
 SOLENOID_TASK_BLOCKS = []
 try:
     from motors.solenoid_task_data import SEED_SOLENOID_TASKS as _TASKS
@@ -200,12 +201,23 @@ for _t_ in _TASKS:
                               basis='every recipe whose stack contains the part\'s %s flux (role_candidates)'
                                     % _PART_FLUX[_k]))
         else:
-            for _o, (_k, (_lo, _hi, _b)) in enumerate(_GEOM_BOUNDS.items()):
-                _ps.append(dict(_p(_camp, _k, 'numerical-continuous', low=_lo, high=_hi, unit='mm', order=_o,
-                                   basis=_b), levels_json=_j([_lo, _hi])))
+            # the task row's own ranges when it states them (search_bounds_json, arc srf step 2), else the pilot's
+            _bounds = json.loads(_t_.get('search_bounds_json') or '{}') or \
+                {k: [lo, hi, b] for k, (lo, hi, b) in _GEOM_BOUNDS.items()}
+            _o = 0
+            for _k in sorted(_bounds):
+                _v = _bounds[_k]
+                if isinstance(_v, dict):              # discrete: stated levels (e.g. wire diameters by gauge)
+                    _ps.append(_p(_camp, _k, 'numerical-discrete', [float(x) for x in _v['levels']], unit='mm',
+                                  order=_o, basis=_v['basis']))
+                else:
+                    _lo, _hi, _b = _v
+                    _ps.append(dict(_p(_camp, _k, 'numerical-continuous', low=_lo, high=_hi, unit='mm', order=_o,
+                                       basis=_b), levels_json=_j([_lo, _hi])))
+                _o += 1
             _pmax = _t_['pulse_max_ms']
             _ps.append(dict(_p(_camp, 'pulse_on_ms', 'numerical-continuous', low=_pmax / 2, high=_pmax, unit='ms',
-                               order=2, basis='knob: half to all of the task pulse ceiling'),
+                               order=_o, basis='knob: half to all of the task pulse ceiling'),
                             levels_json=_j([_pmax / 2, _pmax])))
         for _o, (_k, _vals, _u, _b) in enumerate(_conds):
             if _vals[0] != _vals[1]:
@@ -215,6 +227,9 @@ for _t_ in _TASKS:
         for _q in _ps:
             if _q['role'] == 'design':
                 _n *= len(json.loads(_q['values_json'])) if _q['kind'] != 'numerical-continuous' else 2
+        if _blk == 'geometry' and json.loads(_t_.get('search_bounds_json') or '{}'):
+            _title = ' x '.join(q['name'].rsplit(':', 1)[1] for q in _ps if q['role'] == 'design') + \
+                ' at the reference recipes'
         SOLENOID_TASK_BLOCKS.append(_camp)
         SEED_MOTOR_CAMPAIGNS.append(dict(_c(_camp, '%s: %s' % (_t_['display_name'], _title),
                                             'motors.custom.campaign_solenoid_task:ADAPTER', _task_ref,
