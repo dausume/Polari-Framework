@@ -2946,6 +2946,8 @@ class polariServer(treeObject):
             ('MaterialProcessDefinition', MaterialProcessDefinition,
              SEED_PROCESS_DEFINITIONS
              + (SEED_CMC_PROCESS_DEFINITIONS or [])
+             # pms-3: powder consolidation by press tier
+             + (SEED_CONSOLIDATION_PROCESS_DEFINITIONS or [])
              + (SEED_FOOD_PROCESSES or [])),
             # fsp-0: the food domain contracts (the one new class).
             ('FoodDomainContract', FoodDomainContract,

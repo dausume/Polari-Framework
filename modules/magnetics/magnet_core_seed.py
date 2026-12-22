@@ -20,3 +20,6 @@ MAGNETICS_SEED_PAIRS = list(MAGNETICS_SEED_PAIRS) + MAGNETICS_READ_SEED_PAIRS
 from polariNoCode.analysis_calls import AnalysisDefinition  # noqa: E402
 from magnetics.custom.hybrid_bound import SEED_HYBRID_ANALYSES  # noqa: E402
 MAGNETICS_SEED_PAIRS = list(MAGNETICS_SEED_PAIRS) + [('AnalysisDefinition', AnalysisDefinition, SEED_HYBRID_ANALYSES)]
+# pms-3 (2026-12-22): which press tier a material needs
+from magnetics.custom.press_tiers import SEED_PRESS_TIER_ANALYSES  # noqa: E402
+MAGNETICS_SEED_PAIRS = list(MAGNETICS_SEED_PAIRS) + [('AnalysisDefinition', AnalysisDefinition, SEED_PRESS_TIER_ANALYSES)]

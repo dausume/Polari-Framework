@@ -280,6 +280,9 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_CMC_PROCESS_DEFINITIONS', 'SEED_CMC_PROCESSING_STAGES',
             'SEED_CMC_PROPERTY_MEANINGS',
         )),
+        ('pspp.consolidation_seed', (
+            'SEED_CONSOLIDATION_PROCESS_DEFINITIONS',
+        )),
         ('pspp.exposure_scenarios_basis', (
             'ExposureScenario', 'SEED_EXPOSURE_SCENARIOS',
         )),
