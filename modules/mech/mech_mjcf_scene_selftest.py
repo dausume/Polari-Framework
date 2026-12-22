@@ -141,6 +141,29 @@ check('every one of the 24 right-angle orientations (the half turns too, w = 0) 
       'from their quaternion: worst error %.1e (mj-4: the copysign form turned half-turned parts the wrong way)' % _err,
       len([R for R in _axis if np.linalg.det(R) > 0]) == 24 and _err < 1e-9)
 
+print('\n== the MJCF is rendered from a jinja-script template (mj-11) ==')
+import xml.etree.ElementTree as ET
+_src = open(os.path.join(ms.TEMPLATES, ms.TEMPLATE)).read()
+check('the working file assembly_scene.xml is valid XML as it stands (an empty MuJoCo world), and the scene names it '
+      'with its sha256', ET.fromstring(_src).tag == 'mujoco' and sc['template']['name'] == ms.TEMPLATE
+      and len(sc['template']['sha256']) == 64)
+_x = ET.fromstring(sc['xml'])
+check('the rendered scene holds the context: two bodies, the cube free with its inertial, the meshes and option from '
+      'the context values', [b.get('name') for b in _x.iter('body')] == ['block', 'channel']
+      and _x.find('.//body[@name="block"]/inertial') is not None and _x.find('option').get('timestep') == '0.0005'
+      and sorted(m.get('file') for m in _x.iter('mesh')) == ['chan.stl', 'cube.stl'])
+_bad = ms.render_template(ms.TEMPLATE, {k: v for k, v in sc['context'].items() if k != 'bodies'})
+check('a context missing a key the template needs is refused by name (StrictUndefined), never rendered empty',
+      not _bad['ok'] and 'bodies' in _bad['error'])
+_dir = tempfile.mkdtemp()
+with open(os.path.join(_dir, 'pendulum.xml'), 'w') as _f:
+    _f.write('<mujoco model="pend">\n  <worldbody>\n    <!-- jinja-start -->\n    <!-- # {% for L in lengths %} -->\n'
+             '    <!-- # <body name="p{{ loop.index }}" pos="0 0 {{ L }}"/> -->\n    <!-- # {% endfor %} -->\n'
+             '    <!-- jinja-end -->\n  </worldbody>\n</mujoco>\n')
+_p = ms.render_template('pendulum.xml', dict(lengths=['0.1', '0.2', '0.3']), templates_dir=_dir)
+check('a template written after the code is loaded at call time from any folder (a new world kind is a new file)',
+      _p['ok'] and [b.get('pos') for b in ET.fromstring(_p['xml']).iter('body')] == ['0 0 0.1', '0 0 0.2', '0 0 0.3'])
+
 print('\n== run (when mujoco is present) ==')
 try:
     import mujoco

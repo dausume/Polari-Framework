@@ -1,0 +1,46 @@
+<mujoco model="{{ model }}">
+  <!-- mj-11 jinja-script working file (polariFiles.jinja_script, tag schema): the MuJoCo scene of an assembly's own
+       geometry. As it stands it is valid MJCF, an empty world; rendered over mech.custom.mjcf_scene.scene_context()
+       it holds the assembly's parts. Every number arrives formatted from the context: the template decides no value. -->
+  <!-- jinja-start -->
+  <!-- ## mass properties come from the B-rep (inertial elements), never from the mesh -->
+  <!-- # <compiler inertiafromgeom="false"/> -->
+  <!-- ## gravity: standard gravity, down -z; elliptic friction cones -->
+  <!-- # <option timestep="{{ timestep }}" gravity="0 0 {{ gravity_z }}" cone="elliptic"/> -->
+  <!-- jinja-end -->
+  <asset>
+    <!-- jinja-start -->
+    <!-- ## one mesh per part variant: the STL the FreeCAD worker exported, referenced as it is, scaled mm -> m -->
+    <!-- # {% for m in meshes %} -->
+    <!-- # <mesh name="{{ m.name|e }}" file="{{ m.file|e }}" scale="{{ m.scale }}"/> -->
+    <!-- # {% endfor %} -->
+    <!-- jinja-end -->
+  </asset>
+  <worldbody>
+    <!-- jinja-start -->
+    <!-- # {% if floor %} -->
+    <!-- ## variation: a floor or bench surface is in the scene -->
+    <!-- # <geom name="floor" type="plane" size="10 10 0.1" pos="0 0 {{ floor.z }}" friction="{{ floor.mu }} 0.005 0.0001"{{ floor.off }}/> -->
+    <!-- # {% endif %} -->
+    <!-- # {% for b in bodies %} -->
+    <!-- # {% if b.free %} -->
+    <!-- ## variation: a released part: a free joint and its B-rep inertia -->
+    <!-- # <body name="{{ b.name|e }}" pos="{{ b.pos }}" quat="{{ b.quat }}"><freejoint/><inertial pos="{{ b.inertial.pos }}" mass="{{ b.inertial.mass }}" fullinertia="{{ b.inertial.fullinertia }}"/><geom name="{{ b.geom.name|e }}" type="sdf" mesh="{{ b.geom.mesh|e }}" friction="{{ b.geom.friction }} 0.005 0.0001" mass="0"{{ b.geom.off }}/></body> -->
+    <!-- # {% else %} -->
+    <!-- ## variation: a part already there, held fixed -->
+    <!-- # <body name="{{ b.name|e }}" pos="{{ b.pos }}" quat="{{ b.quat }}"><geom name="{{ b.geom.name|e }}" type="sdf" mesh="{{ b.geom.mesh|e }}" friction="{{ b.geom.friction }} 0.005 0.0001"{{ b.geom.off }}/></body> -->
+    <!-- # {% endif %} -->
+    <!-- # {% endfor %} -->
+    <!-- jinja-end -->
+  </worldbody>
+  <!-- jinja-start -->
+  <!-- # {% if pairs %} -->
+  <!-- ## variation: friction by material pair: only the pairs that matter collide, each with its own coefficient -->
+  <!-- # <contact> -->
+  <!-- # {% for p in pairs %} -->
+  <!-- # <pair geom1="{{ p.geom1|e }}" geom2="{{ p.geom2|e }}" condim="3" friction="{{ p.mu }} {{ p.mu }} 0.005 0.0001 0.0001"/> -->
+  <!-- # {% endfor %} -->
+  <!-- # </contact> -->
+  <!-- # {% endif %} -->
+  <!-- jinja-end -->
+</mujoco>

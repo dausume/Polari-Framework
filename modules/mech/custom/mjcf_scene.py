@@ -33,6 +33,13 @@ wins: 'steel_carbon' -> 'steel'); a material no prefix matches keeps its own nam
 
 `only` (mj-4): build the scene from these bodies alone (the parts already placed at a step, plus the released one).
 
+THE MJCF IS RENDERED (mj-11, Dustin 2026-12-22): build_scene derives a CONTEXT (scene_context in the result: every
+number formatted here) and renders the jinja-script working file modules/mech/templates/mujoco/assembly_scene.xml
+(polariFiles.jinja_script, tag schema; itself valid MJCF, an empty world). render_template(name, ctx, dir) loads any
+annotated MJCF at call time, so a new world kind is a new file, no code change; the result names the template and its
+sha256. Parity with the hand-built string it replaced: identical canonical XML on the selftest scenes and all 64
+three-way-shelf settle scenes (2026-12-22).
+
 SOLVER SETTINGS are stated knobs on the result: timestep_s, MuJoCo's default solref / solimp / margin, the octree
 depth of each SDF (MuJoCo's default 6), gravity 9.80665 m/s^2 down (standard gravity).
 
@@ -42,7 +49,6 @@ build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, nam
 import math
 import os
 import struct
-from xml.sax.saxutils import quoteattr
 
 import numpy as np
 
@@ -127,6 +133,28 @@ def _refuse(error, knob, **k):
     return dict(ok=False, provenance=PROV, error=error, knob=knob, **k)
 
 
+TEMPLATES = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'templates', 'mujoco'))
+TEMPLATE = 'assembly_scene.xml'
+
+
+def render_template(name, ctx, templates_dir=None):
+    """mj-11: an annotated jinja-script MJCF (tag schema) from templates_dir, extracted and rendered over ctx.
+    Loaded at call time (a new world kind is a new file, no code change). -> {ok, xml, template{name, sha256, ...}}
+    or ok False naming the missing context key."""
+    import jinja2
+    from polariFiles import jinja_script as js
+    path = os.path.join(templates_dir or TEMPLATES, name)
+    with open(path) as f:
+        src = f.read()
+    tmpl = js.extract(src, name)
+    try:
+        xml = js.render(tmpl, ctx)
+    except jinja2.UndefinedError as e:
+        return dict(ok=False, error='template %s: the context lacks a key (%s)' % (name, e), knob='context')
+    return dict(ok=True, xml=xml, template=dict(name=name, path=path, sha256=js.sha256(src),
+                                                extracted_sha256=js.sha256(tmpl), **js.provenance()))
+
+
 def pair_key(a, b):
     """the friction table's key of two material names: sorted, joined by '|'"""
     return '|'.join(sorted((str(a), str(b))))
@@ -190,9 +218,8 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
                     return _refuse('the friction table has no stated coefficient for %s (%s on %s)' % (k, f, o),
                                    'friction', pair=k)
                 used.setdefault(k, dict(mu=float(v['mu']), grade=v.get('grade'), basis=v['basis']))
-                contact.append('<pair geom1=%s geom2=%s condim="3" friction="%s %s 0.005 0.0001 0.0001"/>' % (
-                    quoteattr('g-' + f), quoteattr('floor' if o == 'floor' else 'g-' + o),
-                    '%.9g' % float(v['mu']), '%.9g' % float(v['mu'])))
+                contact.append(dict(geom1='g-' + f, geom2='floor' if o == 'floor' else 'g-' + o,
+                                    mu='%.9g' % float(v['mu'])))
     meshes = {}
     for bid, b in bodies.items():
         vn = b['variant']
@@ -209,26 +236,24 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
                  basis='stated knobs (mj-3); gravity: standard gravity 9.80665 m/s^2')
     mu = float(fr['mu']) if table is None else 0.0
     off = '' if table is None else ' contype="0" conaffinity="0"'      # table mode: explicit pairs only
-    asset, world, out_bodies = [], [], {}
+    meshes_ctx, world, out_bodies = [], [], {}
     keys = {}
     for vn in sorted(meshes):
         key = os.path.splitext(os.path.basename(variants[vn]['stl']))[0]
         keys[vn] = key
-        asset.append('<mesh name=%s file=%s scale="%s"/>' % (quoteattr('m-' + key), quoteattr(key + '.stl'),
-                                                            _f([MM] * 3)))
+        meshes_ctx.append(dict(name='m-' + key, file=key + '.stl', scale=_f([MM] * 3)))
+    floor_ctx = None
     if floor is not None:
-        world.append('<geom name="floor" type="plane" size="10 10 0.1" pos="0 0 %s" friction="%s 0.005 0.0001"%s/>' % (
-            '%.9g' % (float(floor.get('z_mm', 0.0)) * MM), '%.9g' % float(floor.get('mu') or 0.0), off))
+        floor_ctx = dict(z='%.9g' % (float(floor.get('z_mm', 0.0)) * MM), mu='%.9g' % float(floor.get('mu') or 0.0),
+                         off=off)
     for bid in sorted(bodies):
         b = bodies[bid]
         v = variants[b['variant']]
         pos = np.asarray(b['pos'], float) * MM
         q = quat(b['rot'])
-        geom = '<geom name=%s type="sdf" mesh=%s friction="%s 0.005 0.0001"%s%s/>' % (
-            quoteattr('g-' + bid), quoteattr('m-' + keys[b['variant']]), '%.9g' % mu,
-            ' mass="0"' if bid in free else '', off)
+        geom = dict(name='g-' + bid, mesh='m-' + keys[b['variant']], friction='%.9g' % mu, off=off)
         if bid not in free:
-            world.append('<body name=%s pos="%s" quat="%s">%s</body>' % (quoteattr(bid), _f(pos), _f(q), geom))
+            world.append(dict(name=bid, pos=_f(pos), quat=_f(q), free=False, geom=geom))
             out_bodies[bid] = dict(variant=b['variant'], free=False)
             continue
         if v.get('mass_g') is None or not v.get('volume_mm3'):
@@ -242,17 +267,16 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
         I = np.asarray(Iu, float) * rho * 1e-9                    # g mm^2 -> kg m^2
         m_kg = v['mass_g'] / 1000.0
         com = np.asarray(v['com_mm'], float) * MM
-        inertial = '<inertial pos="%s" mass="%.9g" fullinertia="%s"/>' % (
-            _f(com), m_kg, _f([I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]))
-        world.append('<body name=%s pos="%s" quat="%s"><freejoint/>%s%s</body>' % (
-            quoteattr(bid), _f(pos), _f(q), inertial, geom))
+        world.append(dict(name=bid, pos=_f(pos), quat=_f(q), free=True, geom=geom, inertial=dict(
+            pos=_f(com), mass='%.9g' % m_kg, fullinertia=_f([I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]))))
         out_bodies[bid] = dict(variant=b['variant'], free=True, mass_kg=m_kg, com_m=list(com),
                                inertia_kg_m2=I.tolist(), basis='B-rep: %s; %s' % (v.get('how'), v.get('density_basis')))
-    xml = ('<mujoco model=%s><compiler inertiafromgeom="false"/>'
-           '<option timestep="%.9g" gravity="0 0 %.9g" cone="elliptic"/>'
-           '<asset>%s</asset><worldbody>%s</worldbody>%s</mujoco>') % (
-        quoteattr(name or geometry.get('assembly') or 'scene'), timestep_s, -G0, ''.join(asset), ''.join(world),
-        '<contact>%s</contact>' % ''.join(contact) if contact else '')
+    ctx = dict(model=name or geometry.get('assembly') or 'scene', timestep='%.9g' % timestep_s,
+               gravity_z='%.9g' % -G0, meshes=meshes_ctx, floor=floor_ctx, bodies=world, pairs=contact)
+    rendered = render_template(TEMPLATE, ctx)
+    if not rendered['ok']:
+        return dict(rendered, provenance=PROV)
+    xml = rendered['xml']
     return dict(ok=True, provenance=PROV, assembly=geometry.get('assembly'), revision=geometry.get('revision'),
-                pairs_used=used, xml=xml, assets={keys[vn] + '.stl': variants[vn]['stl'] for vn in meshes}, bodies=out_bodies,
+                pairs_used=used, xml=xml, context=ctx, template=rendered['template'], assets={keys[vn] + '.stl': variants[vn]['stl'] for vn in meshes}, bodies=out_bodies,
                 meshes=meshes, knobs=knobs, gaps=list(geometry.get('gaps') or []))
