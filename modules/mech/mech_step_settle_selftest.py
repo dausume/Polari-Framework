@@ -88,30 +88,38 @@ check('every knob is required with its basis; the friction table is required; do
 check('the released part is free with its B-rep mass; the present parts are named as held',
       abs(jb['block']['mass_kg'] - 512.0 * base.RHO / 1000.0) < 1e-12 and 'held fixed' in J['held'])
 
-from mech.custom import mjcf_scene as ms
-T = ss.friction_table()
-P = T['pairs']
-check('the shipped friction table (friction_pairs.json): PLA/PLA 0.12 and PLA/steel 0.20 approved with their sources; '
-      'aluminium/PLA a REFERENCE ESTIMATE equal to PLA/steel, with its reason',
-      P['pla|pla']['mu'] == 0.12 and P['pla|pla']['grade'] == 'approved' and 'doi 10.1177/1464420720978997' in P['pla|pla']['basis']
-      and P['pla|steel']['mu'] == 0.20 and P['pla|steel']['grade'] == 'approved'
-      and P['aluminium|pla']['grade'] == 'reference-estimate' and P['aluminium|pla']['estimate_of'] == 'pla|steel'
-      and P['aluminium|pla']['mu'] == P['pla|steel']['mu'] and 'polymer' in P['aluminium|pla']['basis'])
-check('material classes by longest prefix: steel_carbon -> steel, aluminium-6061-t6 and aluminum-6061 -> aluminium, '
-      'pla -> pla; an unknown material keeps its name',
-      [ms.friction_class(m, T['classes']) for m in ('steel_carbon', 'aluminium-6061-t6', 'aluminum-6061', 'pla', 'oak')]
-      == ['steel', 'aluminium', 'aluminium', 'pla', 'oak'])
+from types import SimpleNamespace
+from mech.custom import material_core as mc
+from mech.mech_material_seed import SEED_MECH_MATERIAL_OPTIONS as OPTIONS
+rows = mc.core_seed_rows(OPTIONS)                         # the material model as the seed builds it
+TT = {cls: {r['name']: SimpleNamespace(**r) for r in rs} for cls, rs in rows.items()}
+TT['MechMaterialOption'] = {o['name']: SimpleNamespace(**o) for o in OPTIONS}
+MGR = SimpleNamespace(objectTables=TT)
+C = ss.friction_from_core(MGR, ['pla', 'steel_carbon', 'aluminium-6061-t6', 'bench-test'])
+P = C['pairs']
+check('friction from the material model (material_view.interaction): PLA on PLA 0.12 (its own frictionStaticSelf, '
+      'Santana et al. 2021) and PLA on steel 0.20 (Stoimenov et al. 2024) VALID; aluminium on PLA 0.20 a derived '
+      'reference estimate, PROVISIONAL; the bench material is a named gap',
+      P['pla|pla']['mu'] == 0.12 and P['pla|pla']['grade'] == 'valid' and 'doi 10.1177/1464420720978997' in P['pla|pla']['basis']
+      and P['pla|steel_carbon']['mu'] == 0.20 and P['pla|steel_carbon']['grade'] == 'valid'
+      and P['aluminium-6061-t6|pla']['mu'] == 0.20 and P['aluminium-6061-t6|pla']['grade'] == 'provisional'
+      and P['aluminium-6061-t6|pla']['basis'].startswith('derived')
+      and any(x.startswith('bench-test|pla') for x in C['gaps']), (sorted(P), C['gaps'][:2]))
 g2 = dict(g, variants=dict(g['variants'], alucube=dict(g['variants']['cube'], material='aluminium-6061-t6',
                                                          mass_g=512.0 * 2700e-6)),
           bodies=dict(g['bodies'], peg=dict(g['bodies']['peg'], variant='alucube')))
-T2 = dict(T, pairs=dict(T['pairs'], **{'bench-test|pla': dict(mu=0.3, basis='test input', grade='approved'),
-                                       'aluminium|bench-test': dict(mu=0.3, basis='test input', grade='approved')}))
+T2 = dict(C, pairs=dict(P, **{'bench-test|pla': dict(mu=0.3, basis='test input', grade='valid'),
+                              'aluminium-6061-t6|bench-test': dict(mu=0.3, basis='test input', grade='valid')}))
 J2 = ss.jobs(plan, g2, T2, 'bench-test', KN)
 j2 = {j['part']: j for j in J2.get('jobs', [])}
-check('with the shipped table an aluminium peg against the PLA channel RUNS and its job names the estimate it rests on '
-      '(aluminium|pla); the PLA block\'s job rests on approved values only',
-      J2['ok'] and j2.get('peg', {}).get('estimates') == ['aluminium|pla'] and j2['block']['estimates'] == []
+check('an aluminium peg against the PLA channel RUNS and its job names the estimate it rests on '
+      '(aluminium-6061-t6|pla); the PLA block\'s job rests on valid values only (PLA on PLA 0.12)',
+      J2['ok'] and j2.get('peg', {}).get('estimates') == ['aluminium-6061-t6|pla'] and j2['block']['estimates'] == []
       and j2['block']['pairs_used']['pla|pla']['mu'] == 0.12, extra=str(J2.get('error') or j2.get('peg', {}).get('estimates')))
+J3 = ss.jobs(plan, g, None, 'bench-test', KN, manager=MGR)
+check('with no table the jobs read the material model; with neither a table nor a manager they refuse',
+      J3['ok'] and J3['friction']['read'].startswith('materialsScience.material_view.interaction')
+      and ss.jobs(plan, g, None, 'bench-test', KN)['knob'] == 'friction')
 check('the floor (bench) material is required', ss.jobs(plan, g, FR, '', KN)['knob'] == 'floor_material')
 
 try:

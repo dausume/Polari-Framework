@@ -139,34 +139,76 @@ def parity_checks():
                for o in OPTIONS for k, e in sorted(((json.loads(o['properties_json']).get('friction_json') or {}).get('value') or {}).items())]
     n_self = sum(1 for o, k, _e, _f in entries if mc.CORE_NAMES[o] == mc.CORE_NAMES[k.split('@')[0]])
     check('mirror: 65 friction_json entries, 9 of them a material on itself', (len(entries), n_self) == (65, 9), (len(entries), n_self))
-    check('core: 18 self values (9 x static + kinetic) and 80 pair rows (40 pairs x 2; 16 entries were the same pair '
-          'from its other side)', (sum(1 for v in rows['MaterialPropertyValue'] if v['property'].endswith('Self')),
-                                   len(rows['MaterialInteraction'])) == (18, 80))
+    selfs = [v for v in rows['MaterialPropertyValue'] if v['property'].endswith('Self')]
+    mirror_self = [v for v in selfs if v['provenance_id'] == 'mat-11-mech-friction']
+    others = sorted(v['name'] for v in selfs if v['provenance_id'] != 'mat-11-mech-friction')
+    derived = [r for r in rows['MaterialInteraction'] if r['basis'] == 'derived']
+    check('core: 18 mirror self values (9 x static + kinetic), plus the 2 cited self values held elsewhere (carbon steel '
+          'oiled, jgn; PLA on PLA, mj-4); 80 pair rows (40 pairs x 2; 16 entries were the same pair from its other side) '
+          'plus 6 derived aluminium-on-PLA reference estimates (mj-4)',
+          len(mirror_self) == 18 and others == ['carbon-steel#tribology@machine-oil:frictionKineticSelf',
+                                                'pla#tribology:frictionStaticSelf']
+          and len(rows['MaterialInteraction']) == 86 and len(derived) == 6
+          and all(r['material_b_ref'] == 'pla' and r['material_a_ref'].startswith('aluminium') for r in derived),
+          (len(mirror_self), others, len(rows['MaterialInteraction']), len(derived)))
     bad = []
+    governed = {r['name'] for r in rows['MaterialInteraction'] if r['provenance_id'] == 'mj-4-friction'
+                and 'supersedes' in r['notes']}
+    superseded = []
     for o, k, e, fj in entries:
         counter, _, state = k.partition('@')
         r = mv.interaction(M, o, counter, 'friction', state=state)
         tag = e.get('basis') or fj.get('provenance')
         want_basis = 'knob' if 'knob' in tag else 'cited'
         same = mc.CORE_NAMES[o] == mc.CORE_NAMES[counter]
+        pair = '~'.join(sorted((mc.CORE_NAMES[o], mc.CORE_NAMES[counter])))
+        if '%s#friction:mu_static' % pair in governed:     # a cited value governs it (mj-4): checked below
+            superseded.append((o, k, e))
+            continue
         if not (r['value'] == {'mu_static': e['mu_static'], 'mu_kinetic': e['mu_kinetic']} and r['self'] is same
                 and r['basis'] == want_basis and r['is_prior'] and r['credibility'] == 'provisional'
                 and 'friction_json[%s]' % k in r['source']):
             bad.append((o, k, r['value'], r['basis'], r['source']))
     check('parity: every mirror entry reads back through interaction() with its values, basis (textbook-prior -> cited '
           'prior, plan-knob -> knob prior), self flag and source; all provisional', not bad, bad[:3])
+    ok_sup = len(superseded) == 1 and superseded[0][:2] == ('pla', 'steel_carbon')
+    for o, k, e in superseded:
+        r = mv.interaction(M, o, k, 'friction')
+        notes = [x['notes'] for x in rows['MaterialInteraction'] if x['name'].startswith('carbon-steel~pla#friction:')]
+        ok_sup = ok_sup and r['value'] == {'mu_static': 0.20, 'mu_kinetic': 0.14} and r['basis'] == 'cited' \
+            and not r['is_prior'] and 'doi 10.24874/ti.1546.08.23.10' in r['source'] \
+            and sorted(notes) == sorted(['lowest of Fig. 10: 0.23 / 0.18 / 0.14 at 30 / 50 / 70 N; approved by Dustin '
+                                         '2026-12-22 (mj-4) [supersedes the cited prior value %g: mech MechMaterialOption '
+                                         'pla friction_json[steel_carbon] (textbook-prior)]' % e['mu_kinetic'],
+                                         'lowest of Fig. 9: 0.30 / 0.22 / 0.20 at 30 / 50 / 70 N; approved by Dustin '
+                                         '2026-12-22 (mj-4) [supersedes the cited prior value %g: mech MechMaterialOption '
+                                         'pla friction_json[steel_carbon] (textbook-prior)]' % e['mu_static']])
+    check('parity: the one mirror entry a cited value governs (PLA on carbon steel) reads the cited 0.20 / 0.14 (Stoimenov '
+          'et al. 2024), not a prior, and each row names the prior it replaced', ok_sup, superseded)
     r = mv.interaction(M, 'steel_carbon', 'steel_carbon', 'friction', state='rolling')
     check('parity: steel@rolling self = 0.03 / 0.02 from the tribology@rolling section',
           r['value'] == {'mu_static': 0.03, 'mu_kinetic': 0.02} and r['self'], r)
     # the furniture pairs (what is held today, nothing invented)
     r = mv.interaction(M, 'pla', 'steel', 'friction', condition_a='printed-XY')
-    check('furniture: PLA@printed-XY on steel = the general prior 0.40 / 0.35, provisional (prior + general condition)',
-          r['value'] == {'mu_static': 0.4, 'mu_kinetic': 0.35} and r['credibility'] == 'provisional'
-          and any('printed-XY' in x for x in r['reasons']), r)
+    check('furniture: PLA@printed-XY on steel = the general cited 0.20 / 0.14 (mj-4), provisional only because the '
+          'printed-XY condition is not held',
+          r['value'] == {'mu_static': 0.20, 'mu_kinetic': 0.14} and r['credibility'] == 'provisional'
+          and r['basis'] == 'cited' and not r['is_prior'] and any('printed-XY' in x for x in r['reasons']), r)
     r = mv.interaction(M, 'pla', 'pla', 'friction', condition_a='printed-XY', condition_b='printed-XY')
-    check('furniture: PLA on PLA is a named gap', r['value'] is None and r['gaps'] == [
-        'friction mu_static: no self or pair value held for pla@printed-XY / pla@printed-XY',
-        'friction mu_kinetic: no self or pair value held for pla@printed-XY / pla@printed-XY'], r['gaps'])
+    st = r['properties']['mu_static']
+    check('furniture: PLA on PLA: static = its own cited frictionStaticSelf 0.12 (Santana et al. 2021, mj-4), provisional '
+          'because printed-XY falls back to the general value; kinetic still a named gap',
+          r['value'] == {'mu_static': 0.12} and st['self'] and st['basis'] == 'cited'
+          and st['credibility'] == 'provisional' and 'doi 10.1177/1464420720978997' in st['source']
+          and r['gaps'] == ['friction mu_kinetic: no self or pair value held for pla@printed-XY / pla@printed-XY'],
+          (r['value'], r['gaps']))
+    r = mv.interaction(M, 'aluminium-6063', 'pla', 'friction', 'mu_static')
+    dv = json.loads([x for x in rows['MaterialInteraction'] if x['name'] == 'aluminium-6063~pla#friction:mu_static'][0]['derivation_json'])
+    check('furniture: aluminium on PLA = 0.20, a DERIVED reference estimate (basis derived, provisional), its rule naming '
+          'the PLA-on-steel input and the reason',
+          r['value'] == 0.20 and r['basis'] == 'derived' and r['credibility'] == 'provisional'
+          and r['reasons'] == ['basis derived'] and dv['inputs'][0]['material'] == 'carbon-steel~pla'
+          and 'polymer side' in dv['rule'], (r['value'], r['basis'], r['reasons']))
     r = mv.interaction(M, 'steel', 'carbon-steel', 'friction')
     check('furniture: steel on steel = its own self property 0.74 / 0.57 (prior), self True',
           r['value'] == {'mu_static': 0.74, 'mu_kinetic': 0.57} and r['self'] and r['credibility'] == 'provisional', r)

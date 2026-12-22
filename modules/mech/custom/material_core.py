@@ -382,6 +382,7 @@ def core_seed_rows(options):
                 source=src, provenance_id=PROV))
         add_sections(m['name'], m['sections'], axes=m.get('axes', ''))
     friction_interaction_rows(options, out)
+    cited_friction_rows(out)                           # mj-4: cited values govern the mirror's priors
     return out
 
 
@@ -429,6 +430,68 @@ def friction_interaction_rows(options, out):
                     held['source'] += '; ' + src
                     if row['notes'] and row['notes'] not in held['notes']:
                         held['notes'] = '; '.join(x for x in (held['notes'], row['notes']) if x)
+    return out
+
+
+# mj-4 (2026-12-22): friction values for MuJoCo contact, the LOWEST published static value (the question asked of them
+# is whether a part slides off where it was set down), each read from its source and approved by Dustin 2026-12-22.
+SANTANA_2021 = ('Santana, Lino Alves, Sabino Netto, "Effect of the angle of the laid-up filaments on the surfaces on the '
+                'coefficient of static friction between parts manufactured by extrusion-based 3D printing", Proc. IMechE '
+                'Part L 235(6):1351-1367, 2021, doi 10.1177/1464420720978997')
+STOIMENOV_2024 = ('Stoimenov, Kandeva, Zagorski, Panev, "Static and Kinetic Friction of 3D Printed Polymers and Composites", '
+                  'Tribology in Industry 46(1):97-106, 2024, doi 10.24874/ti.1546.08.23.10')
+FRICTION_APPROVED = 'approved by Dustin 2026-12-22 (mj-4)'
+AL_ON_PLA_RULE = ('reference estimate (Dustin 2026-12-22): no measurement of PLA on aluminium was found, so the PLA-on-steel '
+                  'value stands in. Reason: aluminium, like steel, is far harder and stiffer than PLA (an anodised face is '
+                  'aluminium oxide, harder still), so in a dry polymer-on-metal contact the polymer side deforms and shears '
+                  'and sets the friction; the counterface roughness matters more than which metal it is. Replace with a '
+                  'measurement (inclined plane, mu = tan theta) when one exists.')
+
+
+def cited_friction_rows(out):
+    """mj-4: PLA on itself (its own frictionStaticSelf), PLA on carbon steel (cited pair rows that govern the mirror's
+    textbook priors, each naming what it replaced), aluminium on PLA (a DERIVED row per core aluminium material: the
+    PLA-on-steel value with its rule, graded provisional by the coverage rules; a held value for the pair wins)."""
+    from materialsScience.material_view import interaction_seed_row
+    srow, vrows = section_seed_rows('pla', 'tribology', [dict(
+        property='frictionStaticSelf', value=0.12, basis='cited', source=SANTANA_2021,
+        conditions={'method': 'inclined plane', 'surfaces': 'as-printed FDM faces, filament angles 0 / 45 / 90 deg',
+                    'state': 'dry'},
+        notes='lowest of the published range 0.12-0.38 (faces with differing filament angles; matching angles '
+              'interlock and give the highest); abstract read, the per-combination table not; ' + FRICTION_APPROVED)],
+        contributed_by='mech', provenance_id='mj-4-friction')
+    if srow['name'] not in {r['name'] for r in out['MaterialSection']}:
+        out['MaterialSection'].append(srow)
+    have = {r['name'] for r in out['MaterialPropertyValue']}
+    out['MaterialPropertyValue'].extend(v for v in vrows if v['name'] not in have)
+    rows = out.setdefault('MaterialInteraction', [])
+    for prop, val, where in (('mu_static', 0.20, 'Fig. 9: 0.30 / 0.22 / 0.20 at 30 / 50 / 70 N'),
+                             ('mu_kinetic', 0.14, 'Fig. 10: 0.23 / 0.18 / 0.14 at 30 / 50 / 70 N')):
+        row = interaction_seed_row('pla', 'carbon-steel', 'friction', prop, val, basis='cited', source=STOIMENOV_2024,
+                                   conditions={'method': 'pull test, micrometer screw and dynamometer, quasi-static, '
+                                               '120 s dwell', 'normal_load_n': 70, 'state': 'dry',
+                                               'pla_surface': 'printed, contact face sanded to Ra 0.123 um'},
+                                   contributed_by='mech', provenance_id='mj-4-friction',
+                                   notes='lowest of %s; %s' % (where, FRICTION_APPROVED))
+        for i, held in enumerate(rows):
+            if held['name'] == row['name']:
+                row['notes'] += ' [supersedes the %s%s value %g: %s]' % (
+                    held['basis'], ' prior' if held['is_prior'] else '', held['value'], held['source'])
+                rows[i] = row
+                break
+        else:
+            rows.append(row)
+    names = {r['name'] for r in rows}
+    for m in sorted(r['name'] for r in out['MaterialsScienceMaterial'] if r['name'].startswith('aluminium')):
+        row = interaction_seed_row(m, 'pla', 'friction', 'mu_static', 0.20, basis='derived',
+                                   source='reference estimate from carbon-steel~pla#friction:mu_static (%s)' % STOIMENOV_2024,
+                                   derivation=dict(rule=AL_ON_PLA_RULE, source=FRICTION_APPROVED, inputs=[dict(
+                                       material='carbon-steel~pla', property='friction mu_static', basis='cited',
+                                       value=0.20)]),
+                                   contributed_by='mech', provenance_id='mj-4-friction',
+                                   notes='REFERENCE ESTIMATE, not a measurement: ' + AL_ON_PLA_RULE)
+        if row['name'] not in names:
+            rows.append(row)
     return out
 
 
