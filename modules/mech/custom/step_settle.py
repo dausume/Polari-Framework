@@ -32,9 +32,11 @@ VERDICTS (R-5: mesh-based, it says 'seated' or not, never 'clear'):
   not-run          a step this engine does not release yet (a rigid sub-assembly), or a part with no geometry
 
 Every knob is stated with its basis and none has a default: pos_tol_mm, rot_tol_deg, settle_time_s, rest_speed_mm_s
-(dict(value, basis) each), and the floor's material. FRICTION is the table by material pair: friction_pairs.json
-beside this file (friction_table(); each pair graded 'approved' or 'reference-estimate') unless one is passed. A
-result whose scene used a reference estimate names it (`estimates`): its verdict rests on a stand-in, not a measure.
+(dict(value, basis) each), and the floor's material. FRICTION comes from the material model (Dustin 2026-12-22):
+materialsScience.material_view.interaction(manager, a, b, 'friction', 'mu_static') for every pair of materials in the
+geometry and the floor (a material on itself is its own frictionStaticSelf; two materials a MaterialInteraction row),
+with its credibility; friction_from_core() builds the table. A result whose scene used a value that is not 'valid'
+(a derived reference estimate, a prior) names it (`estimates`): its verdict rests on a stand-in, not a measurement.
 
 jobs(plan, geometry, friction, floor_material, knobs, down=(0,0,-1), only_steps=None) -> dict(ok, jobs, skipped, ...)
     PURE (no mujoco): one MJCF scene per released step.
@@ -57,10 +59,25 @@ HELD = ('present parts held fixed (taken as fastened or held when the part is re
         'placed pose')
 
 
-def friction_table(path=None):
-    """the friction table by material pair (friction_pairs.json beside this module)"""
-    with open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'friction_pairs.json')) as f:
-        return json.load(f)
+def friction_from_core(manager, materials):
+    """{pairs: {'a|b': {mu, basis, grade, source}}, gaps} for every pair of `materials` (and each with itself), read
+    through the material model's one reader, material_view.interaction(). A pair it does not hold is left out and
+    named in gaps (a step that needs it is not run)."""
+    from materialsScience import material_view as mvw
+    mats = sorted({str(m) for m in materials if m})
+    pairs, gaps = {}, []
+    for i, a in enumerate(mats):
+        for b in mats[i:]:
+            r = mvw.interaction(manager, a, b, 'friction', 'mu_static')
+            k = ms.pair_key(a, b)
+            if r.get('value') is None:
+                gaps.append('%s: %s' % (k, '; '.join(r.get('gaps') or ['not held'])))
+                continue
+            pairs[k] = dict(mu=float(r['value']), grade=r['credibility'], reasons=list(r.get('reasons') or []),
+                            basis='%s (%s%s): %s' % (r['basis'], r['credibility'],
+                                                     ', derived' if r['basis'] == 'derived' else '', r.get('source')),
+                            source_row=r.get('source_row'))
+    return dict(pairs=pairs, gaps=gaps, read='materialsScience.material_view.interaction (mu_static)')
 
 
 def _refuse(error, knob, **k):
@@ -124,7 +141,8 @@ def _gap(a, b):
 
 # ---------- the jobs ----------
 
-def jobs(plan, geometry, friction=None, floor_material=None, knobs=None, down=(0, 0, -1), only_steps=None, timestep_s=0.0005):
+def jobs(plan, geometry, friction=None, floor_material=None, knobs=None, down=(0, 0, -1), only_steps=None, timestep_s=0.0005,
+         manager=None):
     """One MJCF scene per released 'place' step (module doc). PURE."""
     if not plan or not plan.get('ok', True) or not plan.get('steps'):
         return _refuse('no plan (mech-assembly-steps did not run or refused)', 'plan')
@@ -134,11 +152,14 @@ def jobs(plan, geometry, friction=None, floor_material=None, knobs=None, down=(0
         v = (knobs or {}).get(k) or {}
         if v.get('value') is None or not str(v.get('basis') or '').strip():
             return _refuse('%s needs a value and its basis (no default)' % k, k)
-    if friction is None:
-        friction = friction_table()
     if not str(floor_material or '').strip():
         return _refuse('the floor\'s (bench\'s) material is required (its friction pairs come from the table)',
                        'floor_material')
+    if friction is None:
+        if manager is None:
+            return _refuse('friction comes from the material model: pass manager (or a stated table)', 'friction')
+        friction = friction_from_core(manager, [v.get('material') for v in geometry['variants'].values()]
+                                      + [floor_material])
     if not (friction or {}).get('pairs'):
         return _refuse('the friction table by material pair is required ({pairs: {"a|b": {mu, basis}}})', 'friction')
     if tuple(float(x) for x in down) != (0.0, 0.0, -1.0):
@@ -195,7 +216,7 @@ def jobs(plan, geometry, friction=None, floor_material=None, knobs=None, down=(0
                         no_geometry=no_geo, reach_mm=reach, half_diagonal_mm=r,
                         placed=dict(pos_mm=list(map(float, b['pos'])), rot=np.asarray(b['rot'], float).tolist()),
                         mass_kg=sc['bodies'][part]['mass_kg'], pairs_used=sc['pairs_used'],
-                        estimates=sorted(k for k, v in sc['pairs_used'].items() if v.get('grade') != 'approved'),
+                        estimates=sorted(k for k, v in sc['pairs_used'].items() if v.get('grade') != 'valid'),
                         xml=sc['xml'], assets=sc['assets']))
     return dict(ok=True, provenance=PROV, version=VERSION, assembly=geometry.get('assembly'),
                 revision=geometry.get('revision'), jobs=out, skipped=skipped, knobs=dict(knobs),
