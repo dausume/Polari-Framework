@@ -531,6 +531,25 @@
    "related": [],
    "licence_page_note": "",
    "notes": "Published by iGEM 2021 team SJTang. Gas handling: production (biological hydrogen (photo-fermentation) bioreactor with H2 analysis). Maturity: hardware built; no hydrogen produced. Files: Arduino Mega code and PCB design reportedly downloadable (per search summary).. Repos: none. Search summary of the Results page says hydrogen synthesis was not achieved. Quotes could not be verified because the page returned 403."
+  },
+  {
+   "name": "other:fast-open-hot-sheet-press",
+   "display_name": "Open-source cold and hot scientific sheet press (FAST, Pearce group)",
+   "publisher": "other",
+   "kind": "machine",
+   "parent": "",
+   "gvcs_category": "",
+   "stage": "",
+   "status_stated": "Built and characterised in a peer-reviewed hardware paper: Woods, Brooks, Pearce, \"Open-source cold and hot scientific sheet press for investigating polymer-based material properties\", HardwareX 2024;19:e00566, doi:10.1016/j.ohx.2024.e00566; OSHWA certified \"CA000055\", \"Certification Date: August 15, 2024\".",
+   "summary": "A PID-controlled heated platen press for polymer sheets, on a shop hydraulic press frame or as a stand-alone bottle-jack press. Relayed by econ for the powder-consolidation press tiers (tier P2, low-temperature hot press); a polymer press, never tested on metal powders.",
+   "page_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11647965/",
+   "page_revision": "",
+   "read_on": "2026-12-22",
+   "licence": "GPL-3.0 (designs) + CERN-OHL-S-2.0 (hardware)",
+   "licence_basis": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11647965/: \"Designs GNU General Public License (GPL) 3.0 and hardware under CERN OHL v2\"; https://certification.oshwa.org/ca000055.html: \"Hardware: CERN-OHL-S-2.0\", \"Software: GPL-3.0-only\", \"Documentation: GPL-3.0-only\". The paper is \"an open access article under the CC BY license\".",
+   "related": [],
+   "licence_page_note": "The paper's table says 'CERN OHL v2' without the variant; the OSHWA certificate names CERN-OHL-S-2.0, the variant taken here.",
+   "notes": "Stated (https://pmc.ncbi.nlm.nih.gov/articles/PMC11647965/, Table 1, read 2026-12-22): \"PID control, Room Temperature \u2013 350 \u00b0C\"; \"12in x 12in (929 cm2) pressing surface\"; \"8 tons (7258 kg) in a hydraulic press4 tons (3628 kg), bottle jack limiting as an independent machine\" [sic, no space in the source]; heaters \"four 125 W Mica insulated steel strip heaters for a nominal power draw of 1000 W\", \"Power Consumption (maximum) | 1000 W\"; cost rows include \"$652.36 CAD for Mechanical Hardware Assembly\" and \"$505.20 CAD for Resistive Heating Elements\" (Canadian dollars). Files: \"https://osf.io/wqne2/; DOI https://doi.org/10.17605/OSF.IO/WQNE2\" (the OSF page returned no content to the reader, so its file list is unread); Table 2 lists formats such as \"SLDPRT, STEP, DXF\" and \"STEP, STL, 3mf, GCODE File\". Pressure (Europe PMC full text of PMC11647965, read 2026-12-22): 6.1.2 Mechanical - Compression: \"Pressures up to 0.38 MPa are reached in the standalone press.\" (econ pointed to it; it equals 4 t over 929 cm2, 3628 kg x 9.80665 / 0.0929 m2 = 0.383 MPa); 5.1.3: \"The reinforced base configuration is designed to comfortably support 45.5 PSI (pounds per square inch) of force\"; 7.1: \"a 4 ton (\u223c4000 kg) bottle jack was selected to provide approximately 55.5 PSI across the 12\u2033 platen square footprint.\" The standalone jack (Table 3): \"MotoMaster 4-Ton Hydraulic Bottle Jack\". For powder consolidation (econ, 2026-12-22): a die of about 5.9 cm2 under the 4-ton jack, or 11.9 cm2 under 8 tons, would see 60 MPa (derived from the forces above). The published Fe16N2 point, \"548 K and 60 MPa\" (Grigoras et al., Crystals 2025, 15(11), 969, doi:10.3390/cryst15110969, CC BY), was reached by SPARK PLASMA SINTERING \"under vacuum conditions (~10\u22122 Pa)\" for 3 to 8 min, not by a heated press in air: matching its temperature and pressure here is untested, and this press has no vacuum or inert atmosphere."
   }
  ]
 }
