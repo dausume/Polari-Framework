@@ -21,7 +21,11 @@ Polari's notation for variations (BUILD_SYSTEM_PLAN): every conditional branch c
 line (stripped from the template, kept in the source).
 
   extract(text, filename) -> template text           schema_for(filename) -> 'hash' | 'slash' | 'tag'
-  has_markers(text, filename) -> bool                render(template_text, ctx, name='') -> text
+  has_markers(text, filename) -> bool                render(template_text, ctx, sandboxed=False) -> text
+
+A template that reaches the renderer through DATA (a row naming it, an upload) is rendered SANDBOXED
+(jinja2.sandbox.SandboxedEnvironment: no attribute access to Python internals), because a Jinja2 template can
+otherwise run code; repository build files may use the plain environment, as pol-build does.
 """
 import fnmatch
 import hashlib
@@ -29,6 +33,7 @@ import os
 import re
 
 import jinja2
+import jinja2.sandbox
 
 HASH_FILE_TYPES = ('*.py', '*.sh', 'Dockerfile', 'Dockerfile.*', 'docker-compose', 'docker-compose.*', '*.yml', '*.yaml',
                    '*.env', '*.ini', '*.conf', '*.txt')
@@ -119,15 +124,17 @@ def extract(text, filename):
     return ''.join(x + '\n' for x in out)
 
 
-def environment(loader=None):
-    """pol-build render.py's Jinja2 settings (StrictUndefined: a missing key fails by name)"""
-    return jinja2.Environment(loader=loader, trim_blocks=True, lstrip_blocks=False, keep_trailing_newline=True,
-                              undefined=jinja2.StrictUndefined, autoescape=False)
+def environment(loader=None, sandboxed=False):
+    """pol-build render.py's Jinja2 settings (StrictUndefined: a missing key fails by name); sandboxed for data"""
+    cls = jinja2.sandbox.SandboxedEnvironment if sandboxed else jinja2.Environment
+    return cls(loader=loader, trim_blocks=True, lstrip_blocks=False, keep_trailing_newline=True,
+               undefined=jinja2.StrictUndefined, autoescape=False)
 
 
-def render(template_text, ctx, name=''):
-    """the template rendered over ctx; a key the template needs and ctx lacks raises jinja2.UndefinedError"""
-    return environment().from_string(template_text).render(**ctx)
+def render(template_text, ctx, sandboxed=False):
+    """the template rendered over ctx; a key the template needs and ctx lacks raises jinja2.UndefinedError; a
+    sandboxed render that reaches for Python internals raises jinja2.exceptions.SecurityError"""
+    return environment(sandboxed=sandboxed).from_string(template_text).render(**ctx)
 
 
 def sha256(text):

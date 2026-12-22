@@ -64,6 +64,14 @@ try:
 except jinja2.UndefinedError as e:
     strict = 'bodies' in str(e)
 check('StrictUndefined: a context key the template needs and was not given fails by name (bodies)', strict)
+try:
+    js.render("{{ ''.__class__.__mro__[1].__subclasses__() }}", {}, sandboxed=True)
+    sand = False
+except jinja2.exceptions.SecurityError:
+    sand = True
+check('a sandboxed render refuses a template reaching for Python internals (SecurityError); the same template '
+      'renders the MJCF above unchanged when sandboxed',
+      sand and js.render(t, dict(bodies=[dict(name='a', pos='0 0 0.1'), dict(name='b', pos='0 0 0.2')]), sandboxed=True) == r)
 check('has_markers finds the tag start (case-insensitive, like the detector) and nothing in a plain file',
       js.has_markers(MJCF.replace('jinja-start', 'JINJA-START'), 'w.xml') and not js.has_markers('<a/>\n', 'w.xml'))
 
