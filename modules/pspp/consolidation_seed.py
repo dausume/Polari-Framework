@@ -29,7 +29,7 @@ _PEARCE = ('openmachines other:fast-open-hot-sheet-press: open hot sheet press, 
 #: isle-core's tier names (openmachines requested capabilities, 2026-12-22); K is the existing kiln, under its own name
 TIER_REFS = {'P0': 'press-tier:p0-cold-uniaxial-die', 'P1': 'press-tier:p1-field-aligning-die',
              'P2': 'press-tier:p2-low-temp-hot-press', 'P3': 'press-tier:p3-graphite-die-hot-press',
-             'P4': 'press-tier:p4-pulsed-current-sps', 'K': ''}
+             'P4': 'press-tier:p4-pulsed-current-sps', 'K': 'ose:kiln'}
 
 
 def _row(name, display, tier, description, constraints, params, makes, machine, open_base, deposition='', notes=''):
@@ -118,7 +118,9 @@ SEED_CONSOLIDATION_PROCESS_DEFINITIONS = [
           _m('opt-hexaferrite-pm-ring', 'required', 'as opt-sintered-hexaferrite',
              chain=('consolidation-p1-field-aligned-die-press', 'consolidation-k-kiln-sintering'))],
          'kiln (exists in the product routes)', 'existing kiln route', deposition='conventional-heating',
-         notes='Fe16N2 cannot take this tier: the phase decomposes above ~523 K (' + _FE + ').'),
+         notes='Fe16N2 cannot take this tier: the phase decomposes above ~523 K (' + _FE + '). The open kiln row '
+               'ose:kiln (OSE wiki "Kiln") states no temperature, so whether it reaches 1200-1340 C is a NAMED GAP '
+               '(isle-core 2026-12-22); ose:induction-furnace / ose:electric-arc-furnace are melters, not kilns.'),
 ]
 
 #: tiers from the most to the least accessible machine (a pottery kiln is commoner than an aligning press)
