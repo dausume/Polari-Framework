@@ -29,12 +29,13 @@ import sys
 
 from motors.custom import motor_designer as MD
 
-NAME, VERSION = 'lavet-clock', 'lav-1'
+NAME, VERSION = 'lavet-clock', 'lav-2'
 MM = 1e-3
 ALPHA_CU = 0.00393                      # copper resistance temperature coefficient (as the solenoid adapters)
 BASE_DESIGN = 'clock-lavet-m0'
 FIXED = dict(base_design=BASE_DESIGN, supply_v=3.5, supply_i_max_a=0.1, t_winding_max_c=50.0,
-             process='smooth-contact-wound', spool_wall_mm=0.6, h_w_m2k=10.0, rate_hz=1.0, lead_length_m=0.10)
+             process='smooth-contact-wound', spool_wall_mm=0.6, h_w_m2k=10.0, rate_hz=1.0, lead_length_m=0.10,
+             design_life_years=10.0)
 FIXED_BASIS = {
     'supply_v / supply_i_max_a': 'knob: as sol-task:clock-minute-tick-3v5 (3.5 V nominal, 0.1 A ceiling)',
     't_winding_max_c': 'cited: MPSRS family winding limit 50 C (motors.custom.motor_families mfam-mpsrs, PLA)',
@@ -44,6 +45,9 @@ FIXED_BASIS = {
                      'perimeters); not measured',
     'h_w_m2k': 'knob: 10 W/m2 K natural convection, as the SRM campaigns (h_w_m2k)',
     'rate_hz': 'cited: clock-lavet-m0 drive_json rate_hz 1 (one 180-degree step per second)',
+    'design_life_years': 'cited: the 10-year clock duty the mag-16 fatigue check (motors.custom.motor_fatigue) '
+                         'judges the M0 parts at; stricter than the 1-week long-term pass bar, and the cast '
+                         'geopolymer stator fails both (fatigue SF 1.48 at 10 y, 2.25 at 1 week vs 4.0 required)',
     'core': 'derived: the M0 row states overlap_area_m2 1.2e-5 and mean_turn_length_mm 14, consistent with a square '
             'core of side sqrt(area) = 3.46 mm (perimeter 13.9 mm): the spool is wound on that core'}
 CONTROLS = ()
@@ -66,6 +70,47 @@ def _manager(params):
     return types.SimpleNamespace(objectTables={
         'MotorDesignDefinition': {'_campaign': row},
         'MagneticMaterialOption': {r['name']: types.SimpleNamespace(**r) for r in SEED_MATERIAL_OPTIONS}})
+
+
+_LIFE = {}
+#: the M0 part each varied material is judged on: its geometry and load stay the M0 row's, only the material changes
+#: (the same idealisation motor_fatigue.substitution_search makes)
+LIFE_PARTS = {'stator_material': 'lavet-v2-stator', 'rotor_material': 'lavet-v2-rotor-magnet'}
+
+
+def _life_manager():
+    if 'mgr' not in _LIFE:
+        import types
+        from gears.gear_seed import SEED_GEARS, SEED_GEAR_TRAINS
+        from magnetics.magnet_seed import SEED_MAGNETIC_POWDERS, SEED_MATERIAL_OPTIONS, SEED_USE_ROLES
+        from motors.motor_basis import SEED_MOTOR_DESIGNS
+        from motors.motor_parts_basis import SEED_MOTOR_PARTS
+        from motors.motor_shapes_seed import SEED_LAVET_V2_PART_SHAPES
+
+        def t(seed):
+            return {r['name']: types.SimpleNamespace(**r) for r in seed}
+        _LIFE['mgr'] = types.SimpleNamespace(objectTables={
+            'MaterialUseRole': t(SEED_USE_ROLES), 'MagneticMaterialOption': t(SEED_MATERIAL_OPTIONS),
+            'MagneticPowderDefinition': t(SEED_MAGNETIC_POWDERS), 'MotorDesignDefinition': t(SEED_MOTOR_DESIGNS),
+            'MotorPartDefinition': t(SEED_MOTOR_PARTS), 'MathShapeDefinition': t(SEED_LAVET_V2_PART_SHAPES),
+            'GearDefinition': t(SEED_GEARS), 'GearTrainDefinition': t(SEED_GEAR_TRAINS)})
+    return _LIFE['mgr']
+
+
+def part_life(part_name, material, years, base=BASE_DESIGN):
+    """motor_fatigue.part_fatigue on the base design's part with this material (cached: geometry is fixed)"""
+    key = (base, part_name, material, float(years))
+    if key not in _LIFE:
+        from motors.custom.motor_fatigue import part_fatigue
+        mgr = _life_manager()
+        part = mgr.objectTables['MotorPartDefinition'][part_name]
+        orig = part.material_ref
+        try:
+            part.material_ref = material
+            _LIFE[key] = part_fatigue(mgr, base, part_name, years=float(years))
+        finally:
+            part.material_ref = orig
+    return _LIFE[key]
 
 
 def base_params(name=BASE_DESIGN):
@@ -118,7 +163,25 @@ def gates(design, fixed):
         return out, der
     out.append(_gate('material data', True, 'rotor %s, stator %s: B_r, H_c and mu_r stated on the rows' % (
         P['rotor_material'], P['stator_material'])))
+    yrs = float(fx['design_life_years'])
+    life, ok_life, sf_min = [], True, None
+    for key, part_name in LIFE_PARTS.items():
+        r = part_life(part_name, P[key], yrs, fx['base_design'])
+        if not r.get('ok'):
+            ok_life = False
+            life.append('%s in %s: no fatigue answer (%s)' % (part_name, P[key], (r.get('refusal') or '')[:90]))
+            continue
+        ok_life = ok_life and bool(r['passes'])
+        sf = r['fatigueSafetyFactor'] / r['requiredSafetyFactor'] if r.get('fatigueSafetyFactor') else 0.0
+        sf_min = sf if sf_min is None else min(sf_min, sf)
+        life.append('%s in %s: fatigue SF %s vs %s over %g y' % (part_name, P[key], r['fatigueSafetyFactor'],
+                                                                  r['requiredSafetyFactor'], yrs))
+    out.append(_gate('part life (fatigue)', ok_life, '; '.join(life),
+                     margin=None if sf_min is None else sf_min - 1.0))
+    if not ok_life:
+        return out, der
     src = {'opt-electrical-steel': 'commercial-order sheet (abundant Fe-Si; recyclable)',
+           'opt-fired-ferrite-ceramic': 'local fired (the M0b product stator: cast, then kiln-fired)',
            'opt-sintered-hexaferrite': 'commercial-order magnet (abundant Sr/Ba-Fe oxide)'}
     out.append(_gate('sourcing', True, '; '.join('%s: %s' % (P[k], src.get(P[k], 'local cast (the M0 recipe)'))
                                                   for k in ('rotor_material', 'stator_material'))))

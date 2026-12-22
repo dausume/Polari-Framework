@@ -602,16 +602,16 @@ check('prototype sheet: picks the finalist with the shortest plunger eddy time c
       and any('pole eddy' in x for x in _spec['cautions']) and 'nothing here is measured' in _spec['evidence'],
       _spec.get('cautions'))
 
-print('== Lavet clock stepper at 3.5 V on a printed spool (adapter lav-1, arc srf step 4) ==')
+print('== Lavet clock stepper at 3.5 V on a printed spool (adapter lav-2, arc srf step 4) ==')
 from motors.custom import campaign_lavet as LAV  # noqa: E402
 from motors.custom import motor_designer as _MD  # noqa: E402
 from experiment_optimization.motor_campaign_seed import (SEED_MOTOR_CAMPAIGNS as _SMC,  # noqa: E402
                                                          SEED_MOTOR_PARAMETERS as _SMP)
 _lc = next(c for c in _SMC if c['name'] == 'exp:lavet-clock-3v5')
 _lp = [q for q in _SMP if q['campaign_ref'] == _lc['name']]
-check('the Lavet campaign row names the lav-1 adapter; 7 design choices (3 x 2^6 = 192 = its cap) and 3 condition '
-      'axes, every one with a basis',
-      _lc['adapter'] == 'motors.custom.campaign_lavet:ADAPTER' and _lc['max_candidates'] == 192
+check('the Lavet campaign row names the lav-2 adapter; 7 design choices (3 x 3 x 2^5 = 288 = its cap) and 3 '
+      'condition axes, every one with a basis',
+      _lc['adapter'] == 'motors.custom.campaign_lavet:ADAPTER' and _lc['max_candidates'] == 288
       and sum(q['role'] == 'design' for q in _lp) == 7 and sum(q['role'] == 'condition' for q in _lp) == 3
       and all(q['bounds_basis'] for q in _lp))
 _lm0 = LAV._manager(LAV.base_params())
@@ -620,7 +620,13 @@ _ln, _ldir, _ = LAV._steps(_la, 0.0)
 check('the M0 row through the adapter\'s stepper steps every pulse unloaded, as motor_designer.clock_sim does',
       _ln == 4 and _ldir in (1, -1) and _MD.clock_sim(_lm0, '_campaign', pulses=4)['stepsTaken'] == 4)
 _ld = dict(wire_awg=42, coil_traverse_mm=12.0, coil_build_mm=1.0, gap_asym_mm=0.4, pulse_ms=30.0,
-           stator_material='opt-geopolymer-ferrite', rotor_material='opt-bonded-hexaferrite-geopolymer')
+           stator_material='opt-fired-ferrite-ceramic', rotor_material='opt-sintered-hexaferrite')
+_lgc = LAV.gates(dict(_ld, stator_material='opt-geopolymer-ferrite',
+                      rotor_material='opt-bonded-hexaferrite-geopolymer'), {})[0]
+check('the cast geopolymer stator and bonded rotor (the M0 castings) are refused by the part-life gate: mag-16 '
+      'fatigue over the 10-year duty, each part named with its safety factor',
+      any(x['gate'] == 'part life (fatigue)' and not x['ok'] and 'lavet-v2-stator' in x['why']
+          and 'lavet-v2-rotor-magnet' in x['why'] for x in _lgc), [x for x in _lgc if 'life' in x['gate']])
 _lg, _lder = LAV.gates(_ld, {})
 _lc1 = dict(supply_v=3.15, ambient_c=40.0, load_torque_nm=1e-6)
 _lr = LAV.screen(_ld, _lder, {}, _lc1, None)
