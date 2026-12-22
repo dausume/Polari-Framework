@@ -85,25 +85,34 @@ SEED_SOLENOID_TASKS = [
 # parameters. No envelope is stated: every result reports its housing radius and length, so the size against
 # energy-per-tick frontier is read from the run, not pre-judged.
 _CLOCK = SEED_SOLENOID_TASKS[1]
-_WIRE_AWG = {36: 0.1270, 34: 0.1601, 32: 0.2019, 30: 0.2546}   # motors.custom.motor_winding.AWG_DIAMETER_MM
+_WIRE_AWG = {40: 0.0799, 38: 0.1007, 36: 0.1270, 34: 0.1601}   # motors.custom.motor_winding.AWG_DIAMETER_MM
 SEED_SOLENOID_TASKS.append(dict(
     _CLOCK, name='sol-task:clock-minute-tick-3v5',
-    display_name='Impulse clock: one 6 mm tick per minute, 3.5 V direct, searched small',
-    supply_v=3.5,
+    display_name='Impulse clock: one 6 mm tick per minute, 3.5 V direct at small current, printed spool, searched small',
+    supply_v=3.5, supply_i_max_a=0.1, insulation_limit_c=50.0, family_ref='mfam-mpsrs',
+    reference_design_json=_ref(26.0),
     basis_json=json.dumps(dict(json.loads(_CLOCK['basis_json']), **{
-        'supply': 'knob: 3.5 V nominal (Dustin 2026-12-21: "a 3.5V powered engine directly for a clock"), -10 % '
-                  'sag as the other tasks (the source is not named: a cell or a regulator would state its own '
-                  'range), 2 A ceiling carried from the pilot (no driver or cell named)',
+        'supply': 'knob: 3.5 V nominal at "small amps" (Dustin 2026-12-21: "a 3.5V powered engine directly for a '
+                  'clock", "operate at 3.5 volt and be small amps"); -10 % sag as the other tasks (the source is not '
+                  'named); 0.1 A ceiling, a knob five times the M0 Lavet coil current (clock-lavet-m0 coil_amps '
+                  '0.02): every result reports its peak current, so a lower ceiling is read from the run',
+        'insulation_limit_c': 'cited: 50 C, the MPSRS family winding limit (motors.custom.motor_families '
+                              'mfam-mpsrs: printed PLA formers hold shape to about 50 C)',
+        'process': 'Dustin 2026-12-21: "a means to learn making custom motors using printed spools": a printed PLA '
+                   'spool (hence the 50 C limit) wound in contact without a groove (winding_process '
+                   'smooth-contact-wound). The printed groove (fdm-voron-0.2-grooved) needs the wire OD to span '
+                   'GROOVE_MIN_LAYERS 0.2 mm layers, which AWG 34 and finer do not (gate probe 2026-12-21); '
+                   'a finer-layer or resin groove is the route to a grooved fine-wire spool',
         'envelope': 'not stated: searched small; each result reports housing radius and length',
         'search_bounds': 'knob: plunger 1-3 mm and window 1.5-4 mm reach down to a 5.3 mm housing radius in the '
-                         'gate probe (2026-12-21); coil 8-18 mm; wire AWG 36-30 (thicker draws over 2 A at 3.5 V '
-                         'in the same probe); pulse half to all of the 26 ms ceiling'}), sort_keys=True),
+                         'gate probe (2026-12-21); coil 8-18 mm; wire AWG 40-34 (thicker draws far over 0.1 A at '
+                         '3.5 V); pulse half to all of the 26 ms ceiling'}), sort_keys=True),
     search_bounds_json=json.dumps({
         'plunger_r_mm': [1.0, 3.0, 'knob: small plungers, down to a 5.3 mm housing radius'],
         'window_depth_mm': [1.5, 4.0, 'knob: shallow to medium windows'],
         'coil_len_mm': [8.0, 18.0, 'knob: 8 mm (just over the 6 mm stroke) to the 18 mm reference'],
-        'wire_d_mm': {'levels': [_WIRE_AWG[k] for k in (36, 34, 32, 30)],
-                      'basis': 'AWG 36 / 34 / 32 / 30 bare diameters (motors.custom.motor_winding.AWG_DIAMETER_MM); '
-                               'AWG 28 and thicker draw over the 2 A ceiling at 3.5 V'}}, sort_keys=True),
+        'wire_d_mm': {'levels': [_WIRE_AWG[k] for k in (40, 38, 36, 34)],
+                      'basis': 'AWG 40 / 38 / 36 / 34 bare diameters (motors.custom.motor_winding.AWG_DIAMETER_MM); '
+                               'thicker wire draws far over the 0.1 A ceiling at 3.5 V; the M0 Lavet uses AWG 44'}}, sort_keys=True),
     notes='The clock tick at 3.5 V direct drive, searched small (arc srf step 2). Load and return are rough until '
           'sic-2, as the 12 V clock task.'))

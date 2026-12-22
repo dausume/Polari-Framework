@@ -61,7 +61,7 @@ _p35 = {p['name'].rsplit(':', 1)[1]: p for p in SEED_MOTOR_PARAMETERS
         if p['campaign_ref'] == 'exp:sol-task-clock-minute-tick-3v5-geometry'}
 check('a task with its own search_bounds_json searches coil length and wire gauge (3.5 V clock, step 2)',
       _p35['coil_len_mm']['kind'] == 'numerical-continuous' and _p35['wire_d_mm']['kind'] == 'numerical-discrete'
-      and json.loads(_p35['wire_d_mm']['values_json']) == [0.127, 0.1601, 0.2019, 0.2546]
+      and json.loads(_p35['wire_d_mm']['values_json']) == [0.0799, 0.1007, 0.127, 0.1601]
       and _p35['supply_v']['role'] == 'condition' and json.loads(_p35['supply_v']['values_json']) == [3.15, 3.5],
       sorted(_p35))
 _pl = [p['name'].rsplit(':', 1)[1] for p in sorted(SEED_MOTOR_PARAMETERS, key=lambda q: q['order'])
