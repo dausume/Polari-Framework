@@ -82,6 +82,18 @@ MOTORS_SEED_PAIRS += MOTOR_CARD_SEED_PAIRS
 # arc axf: coreless axial-flux designs, their equations and the model-card analyses
 from motors.axial_flux_seed import AXF_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS += AXF_SEED_PAIRS
+# arc srx (2026-12-22): radial SRM design rows beside the axial ones, and the motors-rsrm-card analysis
+from motors.rsrm_seed import SEED_RSRM_DESIGNS, SEED_DSPM_DESIGNS, RSRM_ANALYSES  # noqa: E402
+from motors.objects.motor.MotorDesignDefinition import MotorDesignDefinition as _MDD  # noqa: E402
+from motors.motor_design_campaign_seed import _rows as _srx_rows  # noqa: E402
+_SRX_AN, _SRX_SO = _srx_rows(RSRM_ANALYSES)
+for _a in _SRX_AN:
+    _a['provenance_id'] = 'srx-1'
+MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
+                       [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes', 'motor_kind'))
+                        for r in SEED_RSRM_DESIGNS + SEED_DSPM_DESIGNS]),
+                      ('AnalysisDefinition', AnalysisDefinition, _SRX_AN), ('SolutionDefinition', SolutionDefinition,
+                                                                           _SRX_SO)]
 # cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)
 from motors.motors_read_seed import MOTORS_READ_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTORS_READ_SEED_PAIRS

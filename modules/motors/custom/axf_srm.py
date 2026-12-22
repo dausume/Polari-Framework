@@ -467,19 +467,34 @@ def _fast_angles(fm):
             if start - a + d < pitch / 2]
 
 
+def P_rating_only(d):
+    return bool(_loads(_g(d, 'params_json'), {}).get('_rating_only'))
+
+
 def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_model=None, rating_only=False):
     d = _named(manager, 'MotorDesignDefinition', design_name)
     if d is None:
         return dict(error='no MotorDesignDefinition %r' % design_name)
-    if _g(d, 'topology') != TOPOLOGY:
-        return dict(error='%s is %r, not %s' % (design_name, _g(d, 'topology'), TOPOLOGY))
+    from motors.custom import rsrm as RS
+    radial = _g(d, 'topology') in (RS.TOPOLOGY, 'radial-dspm')
+    if _g(d, 'topology') == 'radial-dspm' and not (rating_only or P_rating_only(d)):
+        return dict(error='%s is a DSPM (magnets in the stator): its card is motors-dspm-card; the SRM card serves '
+                          'only its stator rating' % design_name)
+    if _g(d, 'topology') not in (TOPOLOGY, RS.TOPOLOGY, 'radial-dspm'):
+        return dict(error='%s is %r, not %s or %s' % (design_name, _g(d, 'topology'), TOPOLOGY, RS.TOPOLOGY))
     P, D = _loads(_g(d, 'params_json'), {}), _loads(_g(d, 'drive_json'), {})
-    need = ('stator_teeth', 'rotor_segments', 'phases', 'tooth_ri_mm', 'tooth_ro_mm', 'tooth_arc_deg',
-            'segment_arc_deg', 'tooth_axial_mm', 'back_disc_mm', 'gap_mm', 'segment_axial_mm')
+    need = RS.NEED if radial else ('stator_teeth', 'rotor_segments', 'phases', 'tooth_ri_mm', 'tooth_ro_mm',
+                                   'tooth_arc_deg', 'segment_arc_deg', 'tooth_axial_mm', 'back_disc_mm', 'gap_mm',
+                                   'segment_axial_mm')
     miss = [k for k in need if k not in P]
     if miss:
-        return dict(error='design params missing %s (not an axf-5 SRM design?)' % miss)
-    g = geometry(P)
+        return dict(error='design params missing %s (not an %s SRM design?)' % (miss, 'srx radial' if radial
+                                                                               else 'axf-5'))
+    g = RS.geometry(P) if radial else geometry(P)
+    if radial and not g['ok']:
+        return dict(error='radial geometry does not close: shaft < rotor root < rotor OD < bore < slot bottom < '
+                          'stator OD must hold')
+    fl_fn = RS.flux_linkage if radial else flux_linkage
     m, ns, nr = g['m'], g['ns'], g['nr']
     why = topology_support(ns, nr, m)
     if why:
@@ -510,7 +525,7 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     # enamel OD: measured when the design states it, else bare + grade build
     Dw = float(P['enamel_od_mm']) * MM if P.get('enamel_od_mm') else \
         dw + float(P.get('enamel_build_mm', ENAMEL_BUILD_MM)) * MM
-    window = g['cw'] * g['ch']
+    window = g['window'] if radial else g['cw'] * g['ch']
     fill = float(P.get('fill', 0.5))
     N = int(P['coil_turns']) if P.get('coil_turns') else math.floor(eq('eq-axf-coil-turns', manager, f=fill,
                                                                          W=window, D=Dw))
@@ -522,9 +537,13 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         N, Dw / MM, window / MM / MM))
     if not wfit['buildable']:
         return dict(error='winding does not fit: %s' % wfit['note'], winding_fit=wfit)
-    ws_rm = g['bs'] * g['rm']
-    mlt = 2 * (ws_rm + g['depth']) + math.pi * g['cw']
-    coils_per_phase = 2 * len(phase_layout(ns, m))         # both stators; the FEM section draws the same coils
+    if radial:
+        mlt = g['mlt']
+        coils_per_phase = len(phase_layout(ns, m))            # one stator ring
+    else:
+        ws_rm = g['bs'] * g['rm']
+        mlt = 2 * (ws_rm + g['depth']) + math.pi * g['cw']
+        coils_per_phase = 2 * len(phase_layout(ns, m))     # both stators; the FEM section draws the same coils
     t_amb = float(D.get('t_ambient_c', P.get('t_ambient_c', 25.0)))
     t_max = float(P.get('t_winding_max_c', 50.0))
     Acu = math.pi * dw * dw / 4
@@ -534,11 +553,18 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
 
     # rating: one phase on at a time (flat-topped), loss I^2 R
     hc = _num(h_w_m2k) or float(P.get('h_w_m2k', 10.0))
-    rs = float(P.get('stator_d_mm', 2 * g['ro'] / MM + 10)) * MM / 2
-    body_axial = 2 * (g['tb'] + g['ht'] + g['gap']) + g['tr']
-    area = _num(P.get('cooling_area_m2')) or (2 * math.pi * rs * rs + 2 * math.pi * rs * body_axial)
+    if radial:
+        rs, body_axial = g['r_out'], g['body_len']
+        area = _num(P.get('cooling_area_m2')) or g['cooling_area']
+    else:
+        rs = float(P.get('stator_d_mm', 2 * g['ro'] / MM + 10)) * MM / 2
+        body_axial = 2 * (g['tb'] + g['ht'] + g['gap']) + g['tr']
+        area = _num(P.get('cooling_area_m2')) or (2 * math.pi * rs * rs + 2 * math.pi * rs * body_axial)
     Pallow = eq('eq-axf-convective-heat', manager, h=hc, A=area, T=t_max - t_amb)
     thermal = None
+    if P.get('thermal_path') and radial:
+        return dict(error='thermal_path (the conduction network to finned sinks) is built for the axial machine '
+                          'only; the radial card uses the lumped surface')
     if P.get('thermal_path'):
         # arc mrg (mrg-3t, D-mrg-16): conduction network to finned sinks + fan replaces the lumped surface
         from motors.custom import axf_thermal as TH
@@ -576,7 +602,8 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     # series, from phase_layout: 4 for 6/4, 8 for 12/8)
     # a variant sweep (mrg-3v) solves every thermal variant of one magnetic design on ONE current grid up to
     # fem_current_max_a, so the cached solves are shared; the card's own values are interpolated at its Irated
-    n_sec = sum(1 for c in _section(g, True, iron)['coils'] if c['sign'] > 0)   # one go side per coil
+    n_sec = round(RS.go_sides(RS.section(g, True, iron))) if radial else \
+        sum(1 for c in _section(g, True, iron)['coils'] if c['sign'] > 0)   # one go side per coil
     if n_sec != coils_per_phase:
         return dict(error='winding accounting mismatch: resistance counts %d coils per phase, the field section '
                           'draws %d' % (coils_per_phase, n_sec))
@@ -585,10 +612,10 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     cur = [0.0] + [f * i_fem for f in fr]
     psi_a, psi_u, infos = [0.0], [0.0], []
     for i_ in cur[1:]:
-        a, err = flux_linkage(g, N, i_, True, iron, refine)
+        a, err = fl_fn(g, N, i_, True, iron, refine)
         if err:
             return dict(error='aligned solve: %s' % err)
-        u, err = flux_linkage(g, N, i_, False, iron, refine)
+        u, err = fl_fn(g, N, i_, False, iron, refine)
         if err:
             return dict(error='unaligned solve: %s' % err)
         psi_a.append(a['psi'])
@@ -615,8 +642,8 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     rho_fe = float(P.get('steel_resistivity_ohm_m', 0.0) or 0.0) or float(CURVES[bh]['resistivity_ohm_m'])
     # the SHEET's permeability sets its skin depth (the stacking factor does not enter inside one sheet)
     mu_r = float(P.get('steel_mu_ri', 0.0) or 0.0) or BHCurve(bh).mu_ri
-    parts = {'stator teeth (arc width)': g['bs'] * g['rm'], 'back discs': g['tb'],
-             'rotor segments': min(g['br'] * g['rm'], g['tr'])}
+    parts = dict(g['parts']) if radial else {'stator teeth (arc width)': g['bs'] * g['rm'], 'back discs': g['tb'],
+                                             'rotor segments': min(g['br'] * g['rm'], g['tr'])}
     if lam:
         parts = {'laminations': lam * MM}
     t_thick = max(parts.values())
@@ -648,9 +675,10 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     # classical eddy loss (mrg-3): valid below the penetration edge, which is where the curve stops. UPPER BOUND: the
     # FEM peak flux density over the whole steel volume (k x the stack volume for laminations), thickness = the
     # thickest part (or the sheet), flux frequency = the phase pulse rate N_r x rev/s taken as a sinusoid
-    v_steel = (2 * ns * g['bs'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['ht']
-               + 2 * math.pi * (g['ro'] ** 2 - max(g['ri'] - 3 * MM, 0) ** 2) * g['tb']
-               + nr * g['br'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['tr']) * (k_stack or 1.0)
+    v_steel = (g['v_steel'] if radial else
+               (2 * ns * g['bs'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['ht']
+                + 2 * math.pi * (g['ro'] ** 2 - max(g['ri'] - 3 * MM, 0) ** 2) * g['tb']
+                + nr * g['br'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['tr'])) * (k_stack or 1.0)
     b_pk = float(info['aligned']['peak_b'])
     # eddy ESTIMATE (mrg-3b): each phase's excitation pulses its steel at N_r x rev/s; region-mean B (homogenised
     # stack B / k in the sheets) -> m x sum pi^2 B_r^2 f^2 t^2 / 6 rho V_r. Below the peak-B upper bound; region-mean B
@@ -792,18 +820,25 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
 
     # mass, inertia
     rho_fe = 7850.0
-    v_teeth = 2 * ns * g['bs'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['ht']
-    v_disc = 2 * math.pi * (g['ro'] ** 2 - max(g['ri'] - 3 * MM, 0) ** 2) * g['tb']
-    v_seg = nr * g['br'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['tr']
     m_cu = coils_per_phase * m * N * mlt * Acu * 8960.0
-    rho_body = float(P.get('body_density_kg_m3', 1240.0))
-    m_hub = math.pi * g['ro'] ** 2 * g['tr'] * 0.4 * rho_body
-    mass = rho_fe * (v_teeth + v_disc + v_seg) + m_cu + m_hub
-    m_seg = rho_fe * v_seg
-    J = m_seg * (g['ro'] ** 2 + g['ri'] ** 2) / 2 + 0.5 * m_hub * g['ro'] ** 2
+    if radial:
+        # steel volume x density (the stacking factor thins a laminated stack's steel), rotor of steel only
+        mass = rho_fe * g['v_steel'] * (k_stack or 1.0) + m_cu
+        J = rho_fe * (k_stack or 1.0) * g['rotor_J_per_density']
+    else:
+        v_teeth = 2 * ns * g['bs'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['ht']
+        v_disc = 2 * math.pi * (g['ro'] ** 2 - max(g['ri'] - 3 * MM, 0) ** 2) * g['tb']
+        v_seg = nr * g['br'] / 2 * (g['ro'] ** 2 - g['ri'] ** 2) * g['tr']
+        rho_body = float(P.get('body_density_kg_m3', 1240.0))
+        m_hub = math.pi * g['ro'] ** 2 * g['tr'] * 0.4 * rho_body
+        mass = rho_fe * (v_teeth + v_disc + v_seg) + m_cu + m_hub
+        m_seg = rho_fe * v_seg
+        J = m_seg * (g['ro'] ** 2 + g['ri'] ** 2) / 2 + 0.5 * m_hub * g['ro'] ** 2
     gaps.append('mass excludes shaft, bearings, casing, fasteners and leads')
     step = math.degrees(e)
-    return dict(design=design_name, model_ref=MODEL_REF, validity=VALIDITY, topology=TOPOLOGY, motor_kind=KIND,
+    return dict(design=design_name, model_ref=RS.MODEL_REF if radial else MODEL_REF,
+                validity=RS.VALIDITY if radial else VALIDITY, topology=RS.TOPOLOGY if radial else TOPOLOGY,
+                motor_kind=RS.KIND if radial else KIND,
                 force_principle='reluctance', phases=m, stator_teeth=ns, rotor_segments=nr, turns_per_coil=N,
                 coils_per_phase=coils_per_phase, wire_d_mm=round(dw / MM, 4), mean_turn_mm=round(mlt / MM, 2),
                 phase_resistance_ohm_20c=round(R20, 4), phase_resistance_ohm_hot=round(Rhot, 4),
@@ -818,18 +853,22 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
                 rotor_inertia_g_cm2=round(J * 1e7, 3), mass_kg=round(mass, 4),
                 body_length_mm=round(body_axial / MM, 2), outer_diameter_mm=round(2 * rs / MM, 1),
                 curve=pts, checks=checks, basis=dict(cooling='h %g W/m2K over %.4f m2' % (hc, area),
-                                                     turns='fill %g of the inner-radius coil window' % fill
+                                                     turns='fill %g of the %s coil window' % (
+                                                         fill, 'half-slot sector' if radial else 'inner-radius')
                                                      if not P.get('coil_turns') else 'design param',
-                                                     field='saturating planar FEM, refine %d' % refine),
+                                                     field='saturating planar FEM%s, refine %d' % (
+                                                         ' (log-polar r-theta section)' if radial else '', refine)),
                 gaps=gaps)
 
 
 def write_srm_entry(manager, card, label=''):
     from motors.objects.motor_card.MotorModelEntry import MotorModelEntry
-    name = 'axf-model-' + card['design'].replace('axf-', '', 1)
+    radial = card.get('topology') == 'radial-dual-salient'
+    name = ('rsrm-model-' + card['design'].replace('rsrm-', '', 1)) if radial else \
+        'axf-model-' + card['design'].replace('axf-', '', 1)
     vals = dict(display_name=label or ('%s (model, not measured)' % card['design']), design_ref=card['design'],
-                topology=TOPOLOGY, motor_kind=KIND, status=card.get('status', 'model-not-measured'),
-                model_ref=MODEL_REF, body_length_mm=card['body_length_mm'], outer_diameter_mm=card['outer_diameter_mm'],
+                topology=card.get('topology', TOPOLOGY), motor_kind=card.get('motor_kind', KIND),
+                status=card.get('status', 'model-not-measured'), model_ref=card.get('model_ref', MODEL_REF), body_length_mm=card['body_length_mm'], outer_diameter_mm=card['outer_diameter_mm'],
                 step_angle_deg=card['step_angle_deg'], phases=card['phases'],
                 connection='%d tooth coils in series per phase' % card['coils_per_phase'],
                 rated_current_a=card['rated_current_a'], phase_resistance_ohm=card['phase_resistance_ohm_20c'],
@@ -848,7 +887,7 @@ def write_srm_entry(manager, card, label=''):
                     card['bus_v'], card['valid_speed_max_rps']),
                 curve_current_a=card['rated_current_a'], validity=card['validity'],
                 checks_json=json.dumps(card['checks'], default=float), basis_json=json.dumps(card['basis']),
-                gaps_json=json.dumps(card['gaps']), is_prior=False, provenance_id='axf-5',
+                gaps_json=json.dumps(card['gaps']), is_prior=False, provenance_id='srx-1' if radial else 'axf-5',
                 notes=('measured comparison: %s' % json.dumps(card['measured'])) if card.get('measured') else
                 'computed by motors-axf-srm-card; plan tests with motors-axf-test-plan')
     table = manager.objectTables.get('MotorModelEntry', {})
