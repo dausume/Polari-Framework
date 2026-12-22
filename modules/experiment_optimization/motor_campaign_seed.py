@@ -243,16 +243,16 @@ for _t_ in _TASKS:
 
 # ---- arc srf step 4 (Dustin 2026-12-21: "the solenoid and lavet motor are the ones small enough they can operate at
 # 3.5 volt and be small amps and run a clock effectively as a means to learn making custom motors using printed
-# spools"): the Lavet clock stepper on a printed spool at 3.5 V (adapter lav-2, motors.custom.campaign_lavet; the M0
-# lumped co-energy model, quasi-static, plus the mag-16 part-life gate). 3 x 3 x 2^5 = 288 designs, 8 corners; the 3.5 V
-# solenoid tick is its comparison.
+# spools"): the Lavet clock stepper on a printed spool at 3.5 V (adapter lav-3, motors.custom.campaign_lavet; the M0
+# lumped co-energy model, quasi-static, plus the mag-16 part-life gate, and from lav-3 the cited cell + no-microcontroller
+# drive of motors.clock_power_data). 3 x 3 x 3 x 2^4 = 432 designs, 8 corners; the 3.5 V solenoid tick is its comparison.
 LAV = 'exp:lavet-clock-3v5'
 _LAV_SIC = 'SOLENOID_IMPULSE_CLOCK_PLAN.md section 3 (minute hand imbalance ~0.09 mN m, rough hand estimate)'
 SEED_MOTOR_CAMPAIGNS.append(dict(_c(
     LAV, 'Lavet clock stepper at 3.5 V on a printed spool: wire x coil length x build x detent notch x pulse x stator '
          'x rotor', 'motors.custom.campaign_lavet:ADAPTER', {'base_design': 'clock-lavet-m0'},
     'arc srf step 4; the M0 lumped co-energy model (quasi-static, screening only); supply 3.5 V / 0.1 A and the 50 C '
-    'PLA spool limit as sol-task:clock-minute-tick-3v5; simulated only', cap=288), provenance_id='srf-4'))
+    'PLA spool limit as sol-task:clock-minute-tick-3v5; simulated only', cap=432), provenance_id='srf-4'))
 
 
 def _pc(name, lo, hi, unit, basis, order):
@@ -263,9 +263,10 @@ def _pc(name, lo, hi, unit, basis, order):
 SEED_MOTOR_PARAMETERS += [dict(q, provenance_id='srf-4') for q in (
     _p(LAV, 'wire_awg', 'numerical-discrete', [40, 42, 44], order=0,
        basis='knob: AWG 44 is the M0 coil (clock-lavet-m0 wire_awg); 40 / 42 carry more current at 3.5 V'),
-    _p(LAV, 'pulse_ms', 'numerical-discrete', [15.0, 30.0], unit='ms', order=4,
-       basis='knob: half to all of the M0 pulse (motors.custom.inductance DEFAULT_PULSE_MS 30); the shortest pulse '
-             'the rotor swings through needs the rotor-dynamics review (not built)'),
+    _p(LAV, 'pulse_ms', 'numerical-discrete', [7.8125, 15.625, 62.5], unit='ms', order=4,
+       basis='cited: the pulse lengths the no-microcontroller drive gives crystal-exact, HC4060 stages Q9 / Q10 / Q12 '
+             '(drv:lavet-hc-hbridge timing_json: 2^8, 2^9, 2^11 over 32768 s); the shortest pulse the rotor swings '
+             'through needs the rotor-dynamics review (not built)'),
     _p(LAV, 'stator_material', 'categorical', ['opt-geopolymer-ferrite', 'opt-fired-ferrite-ceramic',
                                                     'opt-electrical-steel'], order=5,
        basis='the M0 cast stator, the M0b fired-ferrite product stator (mag-16: firing is the fatigue answer) and '
@@ -276,8 +277,9 @@ SEED_MOTOR_PARAMETERS += [dict(q, provenance_id='srf-4') for q in (
        basis='low: estimate from %s through the clock-train-m0 1800:1 rotor-to-minute ratio (30 rpm to 1/60 rpm), '
              'train friction ignored: 0.09e-3 / 1800 = 5e-8 N m; high: knob, the clock-train-m0 row\'s stated '
              'input_torque_nm 1e-6 (a seeded prior, about 20x the low)' % _LAV_SIC),
-    _p(LAV, 'supply_v', 'numerical-discrete', [3.15, 3.5], role='condition', unit='V', order=11,
-       basis='3.5 V and its 10 % sag, as sol-task:clock-minute-tick-3v5'),
+    _p(LAV, 'supply_v', 'numerical-discrete', [3.0, 3.4], role='condition', unit='V', order=11,
+       basis='cited: the cell row cell:er14505-bobbin closed-circuit voltage "3.4 to 3.0V (temperature and load '
+             'dependent)" (Ultralife UHE-ER14505-X); the coil sees it less the bridge drop'),
     _p(LAV, 'ambient_c', 'numerical-discrete', [20.0, 40.0], role='condition', unit='C', order=12,
        basis='the clock ambient range (sic-2 corners), as the solenoid clock tasks'))] + [
     _pc('coil_traverse_mm', 6.0, 12.0, 'mm', 'knob: printed spool length along the core', 1),

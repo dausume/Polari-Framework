@@ -29,13 +29,13 @@ import sys
 
 from motors.custom import motor_designer as MD
 
-NAME, VERSION = 'lavet-clock', 'lav-2'
+NAME, VERSION = 'lavet-clock', 'lav-3'
 MM = 1e-3
 ALPHA_CU = 0.00393                      # copper resistance temperature coefficient (as the solenoid adapters)
 BASE_DESIGN = 'clock-lavet-m0'
 FIXED = dict(base_design=BASE_DESIGN, supply_v=3.5, supply_i_max_a=0.1, t_winding_max_c=50.0,
              process='smooth-contact-wound', spool_wall_mm=0.6, h_w_m2k=10.0, rate_hz=1.0, lead_length_m=0.10,
-             design_life_years=10.0)
+             design_life_years=10.0, cell='cell:er14505-bobbin', driver='drv:lavet-hc-hbridge')
 FIXED_BASIS = {
     'supply_v / supply_i_max_a': 'knob: as sol-task:clock-minute-tick-3v5 (3.5 V nominal, 0.1 A ceiling)',
     't_winding_max_c': 'cited: MPSRS family winding limit 50 C (motors.custom.motor_families mfam-mpsrs, PLA)',
@@ -45,6 +45,11 @@ FIXED_BASIS = {
                      'perimeters); not measured',
     'h_w_m2k': 'knob: 10 W/m2 K natural convection, as the SRM campaigns (h_w_m2k)',
     'rate_hz': 'cited: clock-lavet-m0 drive_json rate_hz 1 (one 180-degree step per second)',
+    'cell / driver': 'cited rows (motors.clock_power_data, arc cjg): the 3.6 V Li-SOCl2 AA the clock runs from '
+                     'directly, and the no-microcontroller drive (crystal, HC logic, BJT H-bridge). The corner '
+                     'supply_v is the CELL voltage; the coil sees it less the bridge drop (cited VCE(sat) table, '
+                     'solved with the current); the cell gives the base drive too, and the score is per joule FROM '
+                     'THE CELL',
     'design_life_years': 'cited: the 10-year clock duty the mag-16 fatigue check (motors.custom.motor_fatigue) '
                          'judges the M0 parts at; stricter than the 1-week long-term pass bar, and the cast '
                          'geopolymer stator fails both (fatigue SF 1.48 at 10 y, 2.25 at 1 week vs 4.0 required)',
@@ -185,16 +190,31 @@ def gates(design, fixed):
            'opt-sintered-hexaferrite': 'commercial-order magnet (abundant Sr/Ba-Fe oxide)'}
     out.append(_gate('sourcing', True, '; '.join('%s: %s' % (P[k], src.get(P[k], 'local cast (the M0 recipe)'))
                                                   for k in ('rotor_material', 'stator_material'))))
-    v_hi = float(fx['supply_v'])
-    i_cold = v_hi / wf['r_20c_ohm']
+    from motors.custom import clock_power as CP
+    cl, drv = CP.cell(fx['cell']), CP.driver(fx['driver'])
+    v_hi = float(cl['ocv_v'] if cl['ocv_v'] > 0 else cl['ccv_high_v'])
+    pz = CP.pulse(drv, cl, v_hi, wf['r_20c_ohm'], 20.0)
+    i_cold = pz['i_coil_a']
     i_max = float(fx['supply_i_max_a'])
-    out.append(_gate('controller / supply', i_cold <= i_max + 1e-12, 'cold current %.3f A vs %.2f A' % (i_cold, i_max),
+    out.append(_gate('controller / supply', i_cold <= i_max + 1e-12, 'cold current %.3f A at the cell\'s %.2f V open '
+                     'circuit less the %.2f V bridge drop vs %.2f A' % (i_cold, v_hi, pz['drop_v'], i_max),
                      margin=1 - i_cold / i_max))
+    for g in pz['gates']:
+        lim = None
+        if g['gate'].startswith('base drive'):
+            b = CP.base_drive(drv, i_cold)
+            lim = 1 - b['ib_ma'] / float(b['limit_ma']) if b['limit_ma'] else None
+        elif cl['max_continuous_ma'] > 0:
+            lim = 1 - pz['i_supply_a'] * 1e3 / cl['max_continuous_ma']
+        out.append(_gate(g['gate'], g['ok'], g['why'] + ' (at the open-circuit voltage)', margin=lim))
+    if not all(g['ok'] for g in pz['gates']):
+        return out, der
     g_mean = float(P['gap_base_m']) + float(P['gap_asym_m']) / 2
     l_h = wf['turns'] ** 2 / _loop_r(mgr, P, g_mean)
     outer = side + 2 * wall + 2 * wf['build_used_m']
     der.update(params=P, l_h=l_h, coil_outer_mm=round(outer / MM, 3), coil_traverse_mm=float(design['coil_traverse_mm']),
-               surface_m2=4 * outer * float(design['coil_traverse_mm']) * MM, fixed=fx, i_cold_a=i_cold)
+               surface_m2=4 * outer * float(design['coil_traverse_mm']) * MM, fixed=fx, i_cold_a=i_cold, cell=cl,
+               driver=drv)
     return out, der
 
 
@@ -248,7 +268,9 @@ def _steps(amps, load, direction=None, pulses=4):
 
 def _run(design, der, fixed, corner):
     fx, P, wf = der['fixed'], der['params'], der['winding']
-    v = float(corner.get('supply_v', fx['supply_v']))
+    from motors.custom import clock_power as CP
+    cl, drv = der['cell'], der['driver']
+    v_cell = float(corner.get('supply_v', fx['supply_v']))
     t_amb = float(corner.get('ambient_c', 20.0))
     load = float(corner.get('load_torque_nm', 0.0))
     on_s = float(design['pulse_ms']) * 1e-3
@@ -257,6 +279,8 @@ def _run(design, der, fixed, corner):
     t_w = t_amb
     for _ in range(50):                                      # mean pulse heat off the coil surface
         r = r20 * (1 + ALPHA_CU * (t_w - 20.0))
+        i_set, drop, drop_in = CP.coil_current(v_cell, r, drv)
+        v = v_cell - drop                                    # the coil's voltage behind the bridge
         tau = l_h / r
         e = v * v / r * (on_s - tau * (1 - math.exp(-on_s / tau)))
         t_new = t_amb + (e / period) / (float(fx['h_w_m2k']) * der['surface_m2'])
@@ -296,12 +320,27 @@ def _run(design, der, fixed, corner):
         limits.append('inductance-limited: pulse %.1f tau, the current is still rising at the pulse end' % (on_s / tau))
     limits.append('pulse length not validated: quasi-static, so the shortest pulse the rotor still swings through '
                   'is unknown until the rotor-dynamics review exists (energy here scales with the pulse)')
+    bd = CP.base_drive(drv, i_end)
+    # from the cell: the coil's charge (RL integral / v) at the cell voltage, plus the conducting bases
+    q_coil = e / v if v > 0 else 0.0
+    q_cell = q_coil * (1 + bd['n_on'] / bd['gain'])
+    e_cell = v_cell * q_cell
+    sb, unstated = CP.standing_ua(drv, v_cell)
+    i_mean = q_cell / period + sb * 1e-6
+    life_y = CP.life(cl, i_mean)
+    if not drop_in:
+        limits.append('bridge drop outside the cited VCE(sat) points at %.1f mA (held at the nearest point below 10 mA, '
+                      'extended above 50 mA)' % (i_set * 1e3))
+    limits.append('battery life is an upper bound: the standing current omits %d unstated item(s) (oscillator '
+                  'bias, uncited chips)' % len(unstated))
     ok_perf = stepped and m_th >= 0
-    e_min = e * 60.0 / period                                # energy per clock minute (60 steps at 1 Hz)
+    e_min = e_cell * 60.0 / period                           # energy per clock minute from the cell
     margins = dict(thermal=round(m_th, 4))
     if m_load is not None:
         margins['load_torque'] = round(m_load, 4)
-    return dict(ok=True, score=(1.0 / e if ok_perf and e > 0 else 0.0), margins=margins, limits=limits,
+    return dict(ok=True, score=(1.0 / e_cell if ok_perf and e_cell > 0 else 0.0), margins=margins, limits=limits,
+                cell_v=v_cell, coil_v=v, bridge_drop_v=drop, energy_per_step_from_cell_j=e_cell,
+                mean_current_ua=i_mean * 1e6, standing_bound_ua=sb, life_years=life_y,
                 steps_taken=n, pulses=4, step_direction=direction, max_load_torque_nm=t_max,
                 load_torque_nm=load, detent_amp_j=d_amp, coil_amp_j=c_amp, coil_to_detent=c_amp / d_amp if d_amp else None,
                 calibration=cal,
@@ -312,7 +351,7 @@ def _run(design, der, fixed, corner):
                 evidence='simulated', fidelity='screen (lumped, quasi-static)',
                 validity=MD.VALIDITY + '; back EMF of the moving rotor ignored (current and torque upper bounds); '
                                        'detailed review (planar FEM + rotor ODE) not built',
-                score_basis='steps per joule, 0 when any of 4 pulses misses at this corner or the winding overheats')
+                score_basis='steps per joule from the cell, 0 when any of 4 pulses misses at this corner or the winding overheats')
 
 
 def screen(design, der, fixed, corner, numeric):

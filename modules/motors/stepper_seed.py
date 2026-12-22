@@ -92,3 +92,25 @@ MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTOR_DESIGN_CAMPAIGN_SEED_PAIRS
 from motors.objects.solenoid_task.SolenoidTaskDefinition import SolenoidTaskDefinition  # noqa: E402
 from motors.solenoid_task_data import SEED_SOLENOID_TASKS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + [('SolenoidTaskDefinition', SolenoidTaskDefinition, SEED_SOLENOID_TASKS)]
+# arc cjg (2026-12-22): the cells a clock runs from directly and its no-microcontroller drives, every value cited;
+# the motors-clock-battery-life analysis (motors.custom.clock_power)
+from motors.objects.clock_power.ClockCellDefinition import ClockCellDefinition  # noqa: E402
+from motors.objects.clock_power.ClockDriverCircuitDefinition import ClockDriverCircuitDefinition  # noqa: E402
+from motors.clock_power_data import SEED_CLOCK_CELLS, SEED_CLOCK_DRIVERS  # noqa: E402
+from motors.motor_design_campaign_seed import _rows as _mdc_rows  # noqa: E402
+_CJG_AN, _CJG_SO = _mdc_rows([
+    ('motors-clock-battery-life', 'motors.custom.clock_power:clock_battery_life',
+     {'cell': 'ClockCellDefinition name (default cell:er14505-bobbin)',
+      'driver': 'ClockDriverCircuitDefinition name (default drv:lavet-hc-hbridge)',
+      'coil_r20_ohm': 'the coil resistance at 20 C (required)', 'temp_c': 'winding temperature (default 20)',
+      'label': 'free text carried into the result'},
+     'How long a clock runs DIRECTLY from one cell through a discrete-logic drive with no microcontroller: coil '
+     'current behind the cited transistor drop, base drive, cell current limit, standing current the datasheets '
+     'bound (the oscillator bias and uncited chips named, so the life is an UPPER bound), life over the maker\'s '
+     'capacity range with self-discharge.')])
+for _a in _CJG_AN:
+    _a['provenance_id'] = 'cjg-power'
+MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + [
+    ('ClockCellDefinition', ClockCellDefinition, SEED_CLOCK_CELLS),
+    ('ClockDriverCircuitDefinition', ClockDriverCircuitDefinition, SEED_CLOCK_DRIVERS),
+    ('AnalysisDefinition', AnalysisDefinition, _CJG_AN), ('SolutionDefinition', SolutionDefinition, _CJG_SO)]
