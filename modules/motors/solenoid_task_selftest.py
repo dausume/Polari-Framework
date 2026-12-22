@@ -25,9 +25,16 @@ from motors.custom import campaign_solenoid as SOL1, campaign_solenoid_task as S
 
 print('== task rows ==')
 EST_KEYS = {'document', 'where', 'source', 'assumptions', 'why_estimate', 'replace_with', 'statement'}
-check('three tasks: the latch pilot, the clock minute tick and the 3.5 V small clock tick',
+check('four tasks: the latch pilot, the clock minute tick, the 3.5 V small clock tick and its 4:1 lever variant',
       [t['name'] for t in SEED_SOLENOID_TASKS] ==
-      ['sol-task:latch-pilot', 'sol-task:clock-minute-tick', 'sol-task:clock-minute-tick-3v5'])
+      ['sol-task:latch-pilot', 'sol-task:clock-minute-tick', 'sol-task:clock-minute-tick-3v5',
+       'sol-task:clock-minute-tick-3v5-lever4'])
+_lv, _c35 = SEED_SOLENOID_TASKS[3], SEED_SOLENOID_TASKS[2]
+check('the lever task: 1.5 mm plunger stroke, 4x the tick loads, a 0.005 N preload knob, each with its basis',
+      _lv['stroke_mm'] == 1.5 and abs(_lv['load_high_n'] - 4 * _c35['load_high_n']) < 1e-12
+      and abs(_lv['load_low_n'] - 4 * _c35['load_low_n']) < 1e-12
+      and json.loads(_lv['reference_design_json'])['preload_N'] == 0.005
+      and all(k in json.loads(_lv['basis_json']) for k in ('stroke_mm', 'load_low_n', 'load_high_n', 'preload_n')))
 ok_basis = True
 for t in SEED_SOLENOID_TASKS:
     b = json.loads(t['basis_json'])

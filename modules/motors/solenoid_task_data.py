@@ -116,3 +116,35 @@ SEED_SOLENOID_TASKS.append(dict(
                                'thicker wire draws far over the 0.1 A ceiling at 3.5 V; the M0 Lavet uses AWG 44'}}, sort_keys=True),
     notes='The clock tick at 3.5 V direct drive, searched small (arc srf step 2). Load and return are rough until '
           'sic-2, as the 12 V clock task.'))
+
+# arc srf step 3 (Dustin 2026-12-22, "sure" to a short-stroke lever version): the 3.5 V tick through a 4:1 lever. The
+# 64-design direct search (2026-12-22) failed everywhere: at a 6 mm start gap the best design pulled 0.0038 N against
+# 0.070 N. A lever trades stroke for force: the plunger moves 6 / 4 = 1.5 mm and carries 4x the tick load. Lever
+# friction and mass are ignored (stated). The return-spring preload is a knob, lowered from the latch's 0.05 N.
+_C35 = SEED_SOLENOID_TASKS[2]
+_LEVER = 4.0
+SEED_SOLENOID_TASKS.append(dict(
+    _C35, name='sol-task:clock-minute-tick-3v5-lever4',
+    display_name='Impulse clock: 6 mm tick through a 4:1 lever (1.5 mm plunger stroke), 3.5 V direct at small '
+                 'current, printed spool',
+    stroke_mm=6.0 / _LEVER, load_low_n=_C35['load_low_n'] * _LEVER, load_high_n=_C35['load_high_n'] * _LEVER,
+    reference_design_json=json.dumps(dict(json.loads(_ref(26.0)), preload_N=0.005), sort_keys=True),
+    basis_json=json.dumps(dict(json.loads(_C35['basis_json']), **{
+        'stroke_mm': 'derived: the 6 mm tick (as sol-task:clock-minute-tick) through a 4:1 lever: 1.5 mm at the '
+                     'plunger. Lever ratio a knob: the probe of 2:1 / 3:1 / 4:1 (2026-12-22) found 4:1 strongest',
+        'load_low_n': 'derived: the clock tick low load (1.9 mN estimate, see sol-task:clock-minute-tick) x 4 at the '
+                      'plunger; lever friction and lever mass ignored',
+        'load_high_n': 'derived: the 0.02 N knob of the clock tick x 4 at the plunger; lever friction ignored',
+        'preload_n': 'knob: 0.005 N return preload, a tenth of the latch\'s ASSUMED 0.05 N; the true pawl / click '
+                     'return force needs sic-2',
+        'search_bounds': 'knob: around the probe\'s strongest point (plunger 3 mm, window 4 mm, coil 18 mm, AWG '
+                         '34-36)'}), sort_keys=True),
+    search_bounds_json=json.dumps({
+        'plunger_r_mm': [2.0, 3.0, 'knob: the thick plungers the direct search and the lever probe favoured'],
+        'window_depth_mm': [2.5, 4.0, 'knob: medium windows'],
+        'coil_len_mm': [12.0, 18.0, 'knob: the longer coils (the 18 mm coil pulled 2.3x the 8 mm one in the probe)'],
+        'wire_d_mm': {'levels': [_WIRE_AWG[k] for k in (36, 34)],
+                      'basis': 'AWG 36 / 34: the two gauges that pulled most in the direct search inside 0.1 A'}},
+        sort_keys=True),
+    notes='The direct 3.5 V tick (sol-task:clock-minute-tick-3v5) failed at every design; this is the lever '
+          'variant. Load and return are rough until sic-2.'))

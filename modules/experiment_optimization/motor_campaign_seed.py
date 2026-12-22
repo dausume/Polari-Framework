@@ -239,3 +239,47 @@ for _t_ in _TASKS:
         SEED_MOTOR_TARGETS.append(dict(_t(_camp, 'actuations_per_j', 'MAX', 0.0, 1000.0, '1/J',
                                           'nominal corner, 0 when it fails to pull in at the worst corner or '
                                           'overheats'), provenance_id='srf-1'))
+
+
+# ---- arc srf step 4 (Dustin 2026-12-21: "the solenoid and lavet motor are the ones small enough they can operate at
+# 3.5 volt and be small amps and run a clock effectively as a means to learn making custom motors using printed
+# spools"): the Lavet clock stepper on a printed spool at 3.5 V (adapter lav-1, motors.custom.campaign_lavet; the M0
+# lumped co-energy model, quasi-static). 3 x 2^6 = 192 designs, 8 corners; the 3.5 V solenoid tick is its comparison.
+LAV = 'exp:lavet-clock-3v5'
+_LAV_SIC = 'SOLENOID_IMPULSE_CLOCK_PLAN.md section 3 (minute hand imbalance ~0.09 mN m, rough hand estimate)'
+SEED_MOTOR_CAMPAIGNS.append(dict(_c(
+    LAV, 'Lavet clock stepper at 3.5 V on a printed spool: wire x coil length x build x detent notch x pulse x stator '
+         'x rotor', 'motors.custom.campaign_lavet:ADAPTER', {'base_design': 'clock-lavet-m0'},
+    'arc srf step 4; the M0 lumped co-energy model (quasi-static, screening only); supply 3.5 V / 0.1 A and the 50 C '
+    'PLA spool limit as sol-task:clock-minute-tick-3v5; simulated only', cap=192), provenance_id='srf-4'))
+
+
+def _pc(name, lo, hi, unit, basis, order):
+    return dict(_p(LAV, name, 'numerical-continuous', low=lo, high=hi, unit=unit, order=order, basis=basis),
+                levels_json=_j([lo, hi]), provenance_id='srf-4')
+
+
+SEED_MOTOR_PARAMETERS += [dict(q, provenance_id='srf-4') for q in (
+    _p(LAV, 'wire_awg', 'numerical-discrete', [40, 42, 44], order=0,
+       basis='knob: AWG 44 is the M0 coil (clock-lavet-m0 wire_awg); 40 / 42 carry more current at 3.5 V'),
+    _p(LAV, 'pulse_ms', 'numerical-discrete', [15.0, 30.0], unit='ms', order=4,
+       basis='knob: half to all of the M0 pulse (motors.custom.inductance DEFAULT_PULSE_MS 30); the shortest pulse '
+             'the rotor swings through needs the rotor-dynamics review (not built)'),
+    _p(LAV, 'stator_material', 'categorical', ['opt-geopolymer-ferrite', 'opt-electrical-steel'], order=5,
+       basis='the M0 cast stator vs commercial Fe-Si sheet (MagneticMaterialOption rows)'),
+    _p(LAV, 'rotor_material', 'categorical', ['opt-bonded-hexaferrite-geopolymer', 'opt-sintered-hexaferrite'],
+       order=6, basis='the M0 cast rotor vs a commercial sintered hexaferrite (abundant Sr/Ba-Fe oxide)'),
+    _p(LAV, 'load_torque_nm', 'numerical-discrete', [5e-8, 1e-6], role='condition', unit='N m', order=10,
+       basis='low: estimate from %s through the clock-train-m0 1800:1 rotor-to-minute ratio (30 rpm to 1/60 rpm), '
+             'train friction ignored: 0.09e-3 / 1800 = 5e-8 N m; high: knob, the clock-train-m0 row\'s stated '
+             'input_torque_nm 1e-6 (a seeded prior, about 20x the low)' % _LAV_SIC),
+    _p(LAV, 'supply_v', 'numerical-discrete', [3.15, 3.5], role='condition', unit='V', order=11,
+       basis='3.5 V and its 10 % sag, as sol-task:clock-minute-tick-3v5'),
+    _p(LAV, 'ambient_c', 'numerical-discrete', [20.0, 40.0], role='condition', unit='C', order=12,
+       basis='the clock ambient range (sic-2 corners), as the solenoid clock tasks'))] + [
+    _pc('coil_traverse_mm', 6.0, 12.0, 'mm', 'knob: printed spool length along the core', 1),
+    _pc('coil_build_mm', 1.0, 3.0, 'mm', 'knob: winding depth on the spool (M0 states a 12 mm2 window)', 2),
+    _pc('gap_asym_mm', 0.2, 0.6, 'mm', 'knob: the detent-notch gap step either side of the M0 0.4 mm', 3)]
+SEED_MOTOR_TARGETS.append(dict(_t(LAV, 'steps_per_j', 'MAX', 0.0, 1e4, '1/J',
+                                  'worst corner, 0 when any pulse misses or the winding overheats'),
+                               provenance_id='srf-4'))
