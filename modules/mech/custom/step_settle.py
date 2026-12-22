@@ -32,7 +32,9 @@ VERDICTS (R-5: mesh-based, it says 'seated' or not, never 'clear'):
   not-run          a step this engine does not release yet (a rigid sub-assembly), or a part with no geometry
 
 Every knob is stated with its basis and none has a default: pos_tol_mm, rot_tol_deg, settle_time_s, rest_speed_mm_s
-(dict(value, basis) each); the friction table by material pair and the floor's material (mjcf_scene table mode).
+(dict(value, basis) each), and the floor's material. FRICTION is the table by material pair: friction_pairs.json
+beside this file (friction_table(); each pair graded 'approved' or 'reference-estimate') unless one is passed. A
+result whose scene used a reference estimate names it (`estimates`): its verdict rests on a stand-in, not a measure.
 
 jobs(plan, geometry, friction, floor_material, knobs, down=(0,0,-1), only_steps=None) -> dict(ok, jobs, skipped, ...)
     PURE (no mujoco): one MJCF scene per released step.
@@ -53,6 +55,12 @@ VERSION = 'step-settle-1'
 KNOBS = ('pos_tol_mm', 'rot_tol_deg', 'settle_time_s', 'rest_speed_mm_s')
 HELD = ('present parts held fixed (taken as fastened or held when the part is released); released at rest at its '
         'placed pose')
+
+
+def friction_table(path=None):
+    """the friction table by material pair (friction_pairs.json beside this module)"""
+    with open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'friction_pairs.json')) as f:
+        return json.load(f)
 
 
 def _refuse(error, knob, **k):
@@ -116,7 +124,7 @@ def _gap(a, b):
 
 # ---------- the jobs ----------
 
-def jobs(plan, geometry, friction, floor_material, knobs, down=(0, 0, -1), only_steps=None, timestep_s=0.0005):
+def jobs(plan, geometry, friction=None, floor_material=None, knobs=None, down=(0, 0, -1), only_steps=None, timestep_s=0.0005):
     """One MJCF scene per released 'place' step (module doc). PURE."""
     if not plan or not plan.get('ok', True) or not plan.get('steps'):
         return _refuse('no plan (mech-assembly-steps did not run or refused)', 'plan')
@@ -126,6 +134,11 @@ def jobs(plan, geometry, friction, floor_material, knobs, down=(0, 0, -1), only_
         v = (knobs or {}).get(k) or {}
         if v.get('value') is None or not str(v.get('basis') or '').strip():
             return _refuse('%s needs a value and its basis (no default)' % k, k)
+    if friction is None:
+        friction = friction_table()
+    if not str(floor_material or '').strip():
+        return _refuse('the floor\'s (bench\'s) material is required (its friction pairs come from the table)',
+                       'floor_material')
     if not (friction or {}).get('pairs'):
         return _refuse('the friction table by material pair is required ({pairs: {"a|b": {mu, basis}}})', 'friction')
     if tuple(float(x) for x in down) != (0.0, 0.0, -1.0):
@@ -181,7 +194,9 @@ def jobs(plan, geometry, friction, floor_material, knobs, down=(0, 0, -1), only_
                         direction=s.get('direction'), present=len(there), near=near, floor=floor,
                         no_geometry=no_geo, reach_mm=reach, half_diagonal_mm=r,
                         placed=dict(pos_mm=list(map(float, b['pos'])), rot=np.asarray(b['rot'], float).tolist()),
-                        mass_kg=sc['bodies'][part]['mass_kg'], xml=sc['xml'], assets=sc['assets']))
+                        mass_kg=sc['bodies'][part]['mass_kg'], pairs_used=sc['pairs_used'],
+                        estimates=sorted(k for k, v in sc['pairs_used'].items() if v.get('grade') != 'approved'),
+                        xml=sc['xml'], assets=sc['assets']))
     return dict(ok=True, provenance=PROV, version=VERSION, assembly=geometry.get('assembly'),
                 revision=geometry.get('revision'), jobs=out, skipped=skipped, knobs=dict(knobs),
                 friction=friction, floor_material=floor_material, floor_z_mm=floor_z, held=HELD,
@@ -258,6 +273,8 @@ def run_job(job, knobs, mujoco, read=None):
                 steps=n, free_fall_steps=n_ff,
                 contact_normal_sum_n=round(normal, 5), m_g_n=round(mg, 5),
                 support_ratio=round(normal / mg, 4) if mg else None, near=len(job['near']),
+                friction_pairs={k: v['mu'] for k, v in job.get('pairs_used', {}).items()},
+                estimates=job.get('estimates', []),
                 floor=job['floor'] is not None, mujoco=mujoco.__version__)
 
 
@@ -272,6 +289,7 @@ def run(jobs_out, mujoco=None, read=None, log=None):
             log(r)
     return dict(ok=True, provenance=PROV, version=VERSION, results=res, skipped=jobs_out['skipped'],
                 knobs=jobs_out['knobs'], held=jobs_out['held'], friction=jobs_out['friction'],
+                on_estimates=[r['step'] for r in res if r.get('estimates')],
                 counts={v: sum(r['verdict'] == v for r in res) for v in
                         ('seated', 'rests-elsewhere', 'unsupported', 'leaves', 'not-settled')})
 

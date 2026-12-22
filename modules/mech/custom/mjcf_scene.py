@@ -28,7 +28,8 @@ floor, when asked for, is a plane at z_mm with its own {mu, basis}); or a TABLE 
 from its variant, the floor's from floor['material']. In table mode only the pairs that matter collide: every free
 body against every other body in the scene and the floor, as explicit <contact><pair> elements carrying that pair's
 coefficient (MuJoCo would otherwise combine two geoms' values by taking the larger); a pair missing from the table is
-refused by name. Torsional and rolling friction stay at MuJoCo's defaults (0.005, 0.0001), stated.
+refused by name. `friction['classes']` = {name prefix: class} maps a material to its class first (the longest prefix
+wins: 'steel_carbon' -> 'steel'); a material no prefix matches keeps its own name. Torsional and rolling friction stay at MuJoCo's defaults (0.005, 0.0001), stated.
 
 `only` (mj-4): build the scene from these bodies alone (the parts already placed at a step, plus the released one).
 
@@ -131,6 +132,13 @@ def pair_key(a, b):
     return '|'.join(sorted((str(a), str(b))))
 
 
+def friction_class(material, classes=None):
+    """the material's class for the friction table: the longest matching prefix of `classes`, else the name"""
+    m = str(material or '')
+    hits = [k for k in (classes or {}) if m.lower().startswith(k.lower())]
+    return classes[max(hits, key=len)] if hits else m
+
+
 def _stated(v):
     return v is not None and v.get('mu') is not None and str(v.get('basis') or '').strip()
 
@@ -159,15 +167,17 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
     unknown = [b for b in free if b not in bodies]
     if unknown:
         return _refuse('unknown body %s' % ', '.join(unknown), 'free')
-    contact = []
+    contact, used = [], {}
     if table is not None:
-        mat = {bid: variants[b['variant']].get('material') for bid, b in bodies.items()}
+        cls = fr.get('classes') or {}
+        mat = {bid: variants[b['variant']].get('material') and friction_class(variants[b['variant']]['material'], cls)
+               for bid, b in bodies.items()}
         nomat = sorted(b for b in bodies if not mat[b])
         if nomat:
             return _refuse('no material on %s (the friction table is by material)' % ', '.join(nomat), 'material')
         others = [(o, mat[o]) for o in sorted(bodies)]
         if floor is not None:
-            others.append(('floor', floor['material']))
+            others.append(('floor', friction_class(floor['material'], cls)))
         done = set()
         for f in free:
             for o, mo in others:
@@ -179,6 +189,7 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
                 if not _stated(v):
                     return _refuse('the friction table has no stated coefficient for %s (%s on %s)' % (k, f, o),
                                    'friction', pair=k)
+                used.setdefault(k, dict(mu=float(v['mu']), grade=v.get('grade'), basis=v['basis']))
                 contact.append('<pair geom1=%s geom2=%s condim="3" friction="%s %s 0.005 0.0001 0.0001"/>' % (
                     quoteattr('g-' + f), quoteattr('floor' if o == 'floor' else 'g-' + o),
                     '%.9g' % float(v['mu']), '%.9g' % float(v['mu'])))
@@ -243,5 +254,5 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
         quoteattr(name or geometry.get('assembly') or 'scene'), timestep_s, -G0, ''.join(asset), ''.join(world),
         '<contact>%s</contact>' % ''.join(contact) if contact else '')
     return dict(ok=True, provenance=PROV, assembly=geometry.get('assembly'), revision=geometry.get('revision'),
-                xml=xml, assets={keys[vn] + '.stl': variants[vn]['stl'] for vn in meshes}, bodies=out_bodies,
+                pairs_used=used, xml=xml, assets={keys[vn] + '.stl': variants[vn]['stl'] for vn in meshes}, bodies=out_bodies,
                 meshes=meshes, knobs=knobs, gaps=list(geometry.get('gaps') or []))
