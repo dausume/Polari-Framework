@@ -59,8 +59,9 @@ def _named(manager, cls, name):
     return None
 
 
-def magnet_props(manager, ref):
-    """(Br T, mu_rec, Hc A/m, density, basis) from the MagneticMaterialOption row, live or seed; None = refused"""
+def material_row_props(manager, ref):
+    """the properties_json of a MagneticMaterialOption row, live or seed: ({key: {value, unit, provenance, ...}},
+    None) or (None, why)"""
     row = _named(manager, 'MagneticMaterialOption', ref)
     if row is None:
         from magnetics.magnet_seed import SEED_MATERIAL_OPTIONS
@@ -68,7 +69,14 @@ def magnet_props(manager, ref):
     if row is None:
         return None, 'no MagneticMaterialOption %r' % ref
     pj = _g(row, 'properties_json')
-    props = json.loads(pj) if isinstance(pj, str) and pj else (pj or {})
+    return (json.loads(pj) if isinstance(pj, str) and pj else (pj or {})), None
+
+
+def magnet_props(manager, ref):
+    """(Br T, mu_rec, Hc A/m, density, basis) from the MagneticMaterialOption row, live or seed; None = refused"""
+    props, why = material_row_props(manager, ref)
+    if props is None:
+        return None, why
 
     def v(k):
         e = props.get(k)
@@ -118,11 +126,18 @@ def solve(g, P, mag, turns, current, phi, iron, refine=3, with_magnets=True):
             b_par = B[sel, 1] * m['sign']                      # B along the magnetisation (tangential)
             h_par = (b_par - mag['br']) / (MU0 * mag['mu_r'])
             h_min = float(h_par.min()) if h_min is None else min(h_min, float(h_par.min()))
+    rm_ = r.get('regionMeanBT') or []
+
+    def vol(q):                                    # the sector's physical volume
+        return g['L'] * (math.exp(2 * q['x1']) - math.exp(2 * q['x0'])) / 2 * (q['y1'] - q['y0']) * s['r_ref'] ** 2
+    bvol = [(float(b), vol(q)) for b, q in zip(rm_, s['regions'])
+            if b is not None and (q.get('bh') or q.get('mu_r', 1.0) != 1.0)]
     return dict(torque=float(r['torqueNm']), psi=float(r['fluxLinkageWb']), peak_b=r['peakBT'], h_min=h_min,
-                yoke_b=(r.get('regionMeanBT') or [None])[0]), None
+                yoke_b=rm_[0] if rm_ else None, bvol=bvol), None
 
 
-def torque_map(g, P, mag, turns, i_rated, iron, step_deg=3.0, refine=3, with_magnets=True):
+def torque_map(g, P, mag, turns, i_rated, iron, step_deg=3.0, refine=3, with_magnets=True, solve_fn=None):
+    solve_fn = solve_fn or solve
     nr = g['nr']
     pitch = 2 * math.pi / nr
     n = int(round(math.degrees(pitch) / step_deg))
@@ -133,7 +148,7 @@ def torque_map(g, P, mag, turns, i_rated, iron, step_deg=3.0, refine=3, with_mag
             out[i] = [dict(torque=0.0, psi=0.0, peak_b=0.0, h_min=None, yoke_b=0.0) for _ in th]
             continue
         for t in th:
-            r, err = solve(g, P, mag, turns, i, t, iron, refine, with_magnets)
+            r, err = solve_fn(g, P, mag, turns, i, t, iron, refine, with_magnets)
             if err:
                 return None, 'solve at %.1f deg, %g A: %s' % (math.degrees(t), i, err)
             out[i].append(r)
@@ -165,15 +180,18 @@ def machine_torque(tm, stroke):
 def dspm_card(manager, design_name, bus_v=None, refine=3, step_deg=3.0):
     from motors.custom import axf_srm as SR
     from motors.custom import rsrm as R
+    from motors.custom import dspm_axial as AX
     from motors.custom.axf_equations import eq
     d = _named(manager, 'MotorDesignDefinition', design_name)
     if d is None:
         return dict(error='no MotorDesignDefinition %r' % design_name)
-    if _g(d, 'topology') != TOPOLOGY:
-        return dict(error='%s is %r, not %s' % (design_name, _g(d, 'topology'), TOPOLOGY))
+    if _g(d, 'topology') not in (TOPOLOGY, AX.TOPOLOGY):
+        return dict(error='%s is %r, not %s or %s' % (design_name, _g(d, 'topology'), TOPOLOGY, AX.TOPOLOGY))
+    axial = _g(d, 'topology') == AX.TOPOLOGY
+    solve_fn = AX.solve if axial else solve
     P = json.loads(_g(d, 'params_json') or '{}')
     D = json.loads(_g(d, 'drive_json') or '{}')
-    miss = [k for k in R.NEED + NEED if k not in P]
+    miss = [k for k in (AX.NEED if axial else R.NEED + NEED) if k not in P]
     if miss:
         return dict(error='design params missing %s' % miss)
     mag, why = magnet_props(manager, P['magnet_material'])
@@ -189,7 +207,7 @@ def dspm_card(manager, design_name, bus_v=None, refine=3, step_deg=3.0):
     if w_mag >= slot:
         return dict(error='the magnet (%.1f deg) is wider than the slot it sits behind (%.1f deg): it would cut into '
                           'the teeth roots' % (math.degrees(w_mag), math.degrees(slot)))
-    tm, err = torque_map(g, P, mag, N, I, iron, step_deg, refine)
+    tm, err = torque_map(g, P, mag, N, I, iron, step_deg, refine, solve_fn=solve_fn)
     if err:
         return dict(error=err)
     stroke = 2 * math.pi / (g['m'] * g['nr'])
@@ -203,7 +221,7 @@ def dspm_card(manager, design_name, bus_v=None, refine=3, step_deg=3.0):
     w_base = (bus - I * R_hot) / k_e if k_e > 0 and bus > I * R_hot else 0.0
     h_min = min(r['h_min'] for rs in tm['by_current'].values() for r in rs if r['h_min'] is not None)
     # the same stator with NO magnet slots, by the same method: what the magnets add (the pure radial SRM)
-    ref, err = torque_map(g, P, mag, N, I, iron, step_deg, refine, with_magnets=False)
+    ref, err = torque_map(g, P, mag, N, I, iron, step_deg, refine, with_magnets=False, solve_fn=solve_fn)
     if err:
         return dict(error='SRM reference: %s' % err)
     srm_ref = machine_torque(ref, stroke)
@@ -218,25 +236,79 @@ def dspm_card(manager, design_name, bus_v=None, refine=3, step_deg=3.0):
             h_min / 1e3, mag['hc'] / 1e3))
     # mass: the SRM stator / rotor steel with the yoke share the magnets replace, + copper + magnets
     k_stack = float(P.get('steel_stacking_factor') or 1.0)
-    v_mag = 2 * w_mag / 2 * (g['r_so'] ** 2 - g['r_sy'] ** 2) * g['L']
+    if axial:
+        v_mag, v_st = AX.magnet_volume(g, P), AX.steel_volume(g)
+        od_mm, body_mm = AX.envelope(g, P)
+        j_per_rho, thick = AX.rotor_J_per_density(g), AX.thickest(g)
+    else:
+        v_mag, v_st = 2 * w_mag / 2 * (g['r_so'] ** 2 - g['r_sy'] ** 2) * g['L'], g['v_steel']
+        od_mm, body_mm = 2 * g['r_so'] / MM, g['body_len'] / MM
+        j_per_rho, thick = g['rotor_J_per_density'], max(g['parts'].values())
     m_cu = rating['winding']['coils_per_phase'] * g['m'] * N * wind['mlt_m'] * math.pi * wind['wire_d_m'] ** 2 / 4 * \
         8960.0
-    mass = 7850.0 * k_stack * (g['v_steel'] - v_mag) + m_cu + v_mag * (mag['density'] or 0.0)
+    mass = 7850.0 * k_stack * (v_st - v_mag) + m_cu + v_mag * (mag['density'] or 0.0)
     # eddy penetration edge of the steel (as the SRM card), the curve's other end
     from materialsScience.engines.bh_curves import CURVES, BHCurve
     bh = P.get('steel_bh', 'frohlich-iron')
     rho_fe = float(P.get('steel_resistivity_ohm_m') or 0) or float(CURVES[bh]['resistivity_ohm_m'])
     mu_r = float(P.get('steel_mu_ri') or 0) or BHCurve(bh).mu_ri
-    t_thick = float(P['steel_lamination_mm']) * MM if P.get('steel_lamination_mm') else max(g['parts'].values())
+    t_thick = float(P['steel_lamination_mm']) * MM if P.get('steel_lamination_mm') else thick
     f_pen = eq('eq-axf-penetration-frequency', manager, r=rho_fe, u=MU0 * mu_r, t=t_thick)
     w_pen = 2 * math.pi * f_pen / g['nr']
     w_end = min(w_base, w_pen) if w_base > 0 else 0.0
-    curve = [dict(speed_rps=round(w_end * k / 8 / (2 * math.pi), 5), torque_nm=round(mt['mean'], 6)) for k in range(9)]
-    gaps.append('curve: flat mean torque to %.3g rev/s (%s), an estimate: no current-rise or field-weakening '
-                'simulation' % (w_end / (2 * math.pi), 'back-EMF base speed' if w_base <= w_pen else
-                                'steel eddy penetration edge'))
+    # srx-6: steel loss (as the SRM card's estimates) at the aligned, rated-current field. Classical eddy
+    # m pi^2 f^2 t^2 / (6 rho) sum B_r^2 V_r in the SHEET (B / k, volume k V), f = N_r x rev/s; hysteresis k_h f B^a
+    # for cited grades only. The region-mean B counts the magnets' DC bias as alternating: an UPPER estimate.
+    from materialsScience.engines.steel_losses import hysteresis_spec, hysteresis_w
+    kk = k_stack
+    bvol_sheet = [(b / kk, v * kk) for b, v in tm['by_current'][I][0].get('bvol') or []]
+    b2v_sheet = sum(b * b * v for b, v in bvol_sheet)
+    m_ph = g['m']
+    hspec = hysteresis_spec(bh)
+    h_known = hspec.get('status') != 'unknown' and bool(bvol_sheet)
+    annealed = str(P.get('steel_annealed', 'yes')).lower() not in ('no', 'false', '0')
+
+    def p_fe(w):
+        f = g['nr'] * w / (2 * math.pi)
+        pe = m_ph * math.pi ** 2 * f * f * t_thick ** 2 / (6 * rho_fe) * b2v_sheet
+        ph = (m_ph * hysteresis_w(bh, f, bvol_sheet, annealed) or 0.0) if h_known and f > 0 else 0.0
+        return pe, ph
+    p_allow = I * I * R_hot                       # the rating: copper alone fills the cooling allowance
+    if not h_known:
+        gaps.append('HYSTERESIS UNKNOWN for %s: steel loss is a lower bound there, the derated curve an upper bound'
+                    % bh)
+    # long-term limits are hard: steel heat shares the cooling, so the current is lowered until copper + steel =
+    # the allowance; torque then taken in proportion to current (the magnet torque is linear in i; the reluctance
+    # share falls faster, so this is an UPPER estimate below rated current)
+    # the thermal edge: eddy ~ w^2, hysteresis ~ w; the speed where steel loss alone = the allowance
+    pe1, ph1 = p_fe(1.0)
+    w_th = (-ph1 + math.sqrt(ph1 * ph1 + 4 * pe1 * p_allow)) / (2 * pe1) if pe1 > 0 else \
+        (p_allow / ph1 if ph1 > 0 else None)
+    if w_th is not None and w_th < w_end:
+        w_end = w_th
+    else:
+        w_th = None
+    curve = []
+    for k in range(9):
+        w = w_end * k / 8
+        pe, ph = p_fe(w)
+        left = p_allow - pe - ph
+        i_w = math.sqrt(max(left, 0.0) / R_hot)
+        t_w = mt['mean'] * i_w / I
+        p_out = t_w * w
+        p_in = p_out + i_w * i_w * R_hot + pe + ph
+        curve.append(dict(speed_rps=round(w / (2 * math.pi), 5), torque_nm=round(t_w, 6), current_a=round(i_w, 4),
+                          eddy_w=round(pe, 4), hysteresis_w=round(ph, 4) if h_known else None,
+                          efficiency=round(p_out / p_in, 4) if p_in > 0 and w > 0 else None))
+    gaps.append('curve: mean torque to %.3g rev/s (%s), current derated for the steel loss; an estimate: no '
+                'current-rise or field-weakening simulation' % (w_end / (2 * math.pi), 'back-EMF base speed'
+                                                               if w_base <= w_pen else 'steel eddy penetration edge'))
+    if w_th is not None:
+        gaps.append('VALID ONLY TO %.3g rev/s (thermal: the steel loss alone fills the cooling allowance there, no '
+                    'torque left); thinner or better steel, or more cooling, moves it' % (w_th / (2 * math.pi)))
     return dict(
-        design=design_name, model_ref=MODEL_REF, validity=VALIDITY, topology=TOPOLOGY, motor_kind=KIND,
+        design=design_name, model_ref=AX.MODEL_REF if axial else MODEL_REF,
+        validity=AX.VALIDITY if axial else VALIDITY, topology=AX.TOPOLOGY if axial else TOPOLOGY, motor_kind=KIND,
         force_principle='hybrid-pm-reluctance', phases=g['m'], stator_teeth=g['ns'], rotor_segments=g['nr'],
         turns_per_coil=N, coils_per_phase=wind['coils_per_phase'], phase_resistance_ohm_20c=round(
             wind['r_phase_20c_ohm'], 4), phase_resistance_ohm_hot=round(R_hot, 4), rated_current_a=round(I, 4),
@@ -246,13 +318,19 @@ def dspm_card(manager, design_name, bus_v=None, refine=3, step_deg=3.0):
         torque_constant_nm_a=round(mt['mean'] / I, 6), detent_torque_nm=round(mt['cogging_peak'], 6),
         back_emf_v_s_rad=round(k_e, 6), bus_v=bus, base_speed_rps=round(w_base / (2 * math.pi), 4),
         valid_speed_max_rps=round(w_end / (2 * math.pi), 4), eddy_edge_rps=round(w_pen / (2 * math.pi), 4),
+        thermal_edge_rps=round(w_th / (2 * math.pi), 4) if w_th else None,
         step_angle_deg=round(math.degrees(stroke), 4), mass_kg=round(mass, 4), outer_diameter_mm=round(
-            2 * g['r_so'] / MM, 1), body_length_mm=round(g['body_len'] / MM, 2),
-        rotor_inertia_g_cm2=round(7850.0 * k_stack * g['rotor_J_per_density'] * 1e7, 3),
+            od_mm, 1), body_length_mm=round(body_mm, 2),
+        rotor_inertia_g_cm2=round(7850.0 * k_stack * j_per_rho * 1e7, 3),
         holds_unpowered=mt['cogging_peak'] > 0, shorted_winding_braking=True, magnet=dict(
             material=P['magnet_material'], br_t=mag['br'], mu_rec=mag['mu_r'], hc_ka_m=(mag['hc'] or 0) / 1e3,
             arc_deg=float(P['magnet_arc_deg']), volume_cm3=round(v_mag * 1e6, 3), basis=mag['basis']),
         demag=demag, curve=curve,
+        steel_loss=dict(at_rps=curve[-1]['speed_rps'], eddy_w=curve[-1]['eddy_w'],
+                        hysteresis_w=curve[-1]['hysteresis_w'], hysteresis_status=hspec.get('status'),
+                        lamination_mm=t_thick / MM, resistivity_ohm_m=rho_fe,
+                        basis='classical eddy (region-mean B at the aligned, rated field; DC magnet bias counted as '
+                              'alternating: an upper estimate) + hysteresis for cited grades; rotor and yoke included'),
         srm_reference=dict(mean_nm=round(srm_ref['mean'], 6), min_nm=round(srm_ref['min'], 6),
                            gain=round(mt['mean'] / srm_ref['mean'] - 1, 4) if srm_ref['mean'] > 0 else None,
                            basis='the same stator, rotor, winding and current with a continuous yoke (no magnet '
@@ -263,9 +341,11 @@ def dspm_card(manager, design_name, bus_v=None, refine=3, step_deg=3.0):
                     peak_b_t=max(r['peak_b'] for rs in tm['by_current'].values() for r in rs),
                     yoke_mean_b_t=max(r['yoke_b'] or 0 for rs in tm['by_current'].values() for r in rs),
                     winding=wind, refine=refine, step_deg=step_deg),
-        basis=dict(field='log-polar planar FEM, refine %d, %g deg steps' % (refine, step_deg),
+        basis=dict(field='%s planar FEM, refine %d, %g deg steps' % (
+            'mean-radius unrolled (periodic, two-gap band force)' if axial else 'log-polar', refine, step_deg),
                    rating='the SRM card\'s thermal rating of the same stator (one phase\'s I^2 R)',
-                   source='US5304882 (Lipo & Liao, expired): 6/4 doubly-salient, magnets in the stator'),
+                   source='US5304882 (Lipo & Liao, expired): 6/4 doubly-salient, magnets in the stator%s' % (
+                       '; moved into the axial SRM\'s back discs (srx-4)' if axial else '')),
         gaps=gaps)
 
 
@@ -273,7 +353,7 @@ def write_entry(manager, card, label=''):
     from motors.objects.motor_card.MotorModelEntry import MotorModelEntry
     name = 'dspm-model-' + card['design'].replace('dspm-', '', 1)
     vals = dict(display_name=label or ('%s (model, not measured)' % card['design']), design_ref=card['design'],
-                topology=TOPOLOGY, motor_kind=KIND, status='model-not-measured', model_ref=MODEL_REF,
+                topology=card['topology'], motor_kind=KIND, status='model-not-measured', model_ref=card['model_ref'],
                 body_length_mm=card['body_length_mm'], outer_diameter_mm=card['outer_diameter_mm'],
                 step_angle_deg=card['step_angle_deg'], phases=card['phases'],
                 connection='%d tooth coils in series per phase, bipolar' % card['coils_per_phase'],

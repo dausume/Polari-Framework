@@ -75,6 +75,24 @@ MAP_FRACTIONS = (0.2, 0.45, 0.7, 1.0, 1.3)
 _CACHE = {}
 
 
+def _radial(P):
+    return (P or {}).get('_topology') == 'radial'
+
+
+def _geo(P):
+    """the geometry the campaign reads (axial key names); a radial design gets campaign_rsrm.view"""
+    if _radial(P):
+        from motors.custom import campaign_rsrm as CR
+        return CR.view(P)
+    from motors.custom import axf_srm as S
+    return S.geometry(P)
+
+
+def _flux_fn(P):
+    from motors.custom import axf_srm as S, rsrm as RS
+    return RS.flux_linkage if _radial(P) else S.flux_linkage
+
+
 def _gate(name, ok, why):
     return dict(gate=name, ok=ok, why=why)
 
@@ -230,8 +248,10 @@ def gates(design, fixed):
 class _Mgr:
     def __init__(self, P):
         import types
-        row = types.SimpleNamespace(name='_campaign', params_json=json.dumps(P), topology='axial-dual-stator',
-                                    motor_kind='axial-flux-reluctance')
+        radial = _radial(P)
+        row = types.SimpleNamespace(name='_campaign', params_json=json.dumps(P),
+                                    topology='radial-dual-salient' if radial else 'axial-dual-stator',
+                                    motor_kind='switched-reluctance' if radial else 'axial-flux-reluctance')
         self.objectTables = {'MotorDesignDefinition': {'_campaign': row}}
 
 
@@ -261,9 +281,9 @@ def _card(P, bus_v, ambient_c, full=False):
 
 def _psi_table(P, i_top, angles_deg=None, fractions=(0.1, 0.25, 0.45, 0.7, 1.0, 1.3)):
     """psi on a current grid up to i_top (x the fractions) at aligned / unaligned, or at intermediate angles"""
-    from motors.custom import axf_srm as S
     from materialsScience.engines.bh_curves import CURVES
-    g = S.geometry(P)
+    g = _geo(P)
+    fl = _flux_fn(P)
     bh = P['steel_bh']
     iron = dict(bh=bh, mu_ri=float(P.get('steel_mu_ri') or 1000.0)) if (CURVES.get(bh) or {}).get('kind') == \
         'frohlich' else dict(bh=bh)
@@ -277,9 +297,9 @@ def _psi_table(P, i_top, angles_deg=None, fractions=(0.1, 0.25, 0.45, 0.7, 1.0, 
         row = [0.0]
         for i_ in cur[1:]:
             if angles_deg is None:
-                r, err = S.flux_linkage(g, N, i_, a == 'aligned', iron, FEM_REFINE)
+                r, err = fl(g, N, i_, a == 'aligned', iron, FEM_REFINE)
             else:
-                r, err = S.flux_linkage(g, N, i_, True, iron, FEM_REFINE, phi=math.radians(a))
+                r, err = fl(g, N, i_, True, iron, FEM_REFINE, phi=math.radians(a))
             if err:
                 return None, err
             row.append(r['psi'])
@@ -295,9 +315,8 @@ def _shared_psi_table(P, i_top, angles_deg=None, fractions=MAP_FRACTIONS):
     search). The planar solve depends on the winding only through ampere-turns (the coil side is the window; J =
     N i / area) and psi = N x (flux per turn at N i) - exact in this model. A table solved for one winding serves
     another whose top ampere-turns sit within 60..100 % of it; otherwise a new table is solved."""
-    from motors.custom import axf_srm as S
     Q = {k: v for k, v in P.items() if k not in ('coil_turns', 'wire_awg')}
-    gk = json.dumps([S.geometry(P), Q.get('steel_bh'), Q.get('steel_mu_ri'), Q.get('steel_stacking_factor'),
+    gk = json.dumps([_geo(P), Q.get('steel_bh'), Q.get('steel_mu_ri'), Q.get('steel_stacking_factor'),
                      list(angles_deg or ()), list(fractions)], sort_keys=True)
     N = int(P['coil_turns'])
     need = N * float(i_top)
@@ -340,8 +359,7 @@ def _corner_run(fmap, card, P, corner, fixed, fidelity):
 
 
 def fmap_geo(P):
-    from motors.custom import axf_srm as S
-    return S.geometry(P)
+    return _geo(P)
 
 
 #: the as-built coil thermal stack (both winding processes wind on a printed former); potting is the design choice
@@ -405,7 +423,7 @@ def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former
     A_c = 2 * (ws + g['depth']) * g['ch']
     r_int = (g['cw'] / (2 * kw * A_c) + HOT_SPOT_STACK['former_wall_mm'] * MM / (kf * A_c)
              + g['ht'] / (2 * ks * ws * g['depth']))
-    n_coils = 2 * g['ns']
+    n_coils = g.get('n_coils', 2 * g['ns'])             # axial: both stators; radial (campaign_rsrm.view): one ring
     p_fe = p_fe_w or 0.0
     t_hot, p_cu = t_max, p_cu_w
     for _ in range(30):
@@ -434,8 +452,8 @@ def back_disc_loss(sl, g, P, rec, f_e, m=3):
     (UNDER-estimates, stated): the minor loops of the m pulses, and phase overlap during commutation."""
     from materialsScience.engines.steel_losses import hysteresis_domain, hysteresis_w
     k = g['bs'] * g['rm'] / (2 * g['tb'])
-    v_t = g['bs'] * g['rm'] * g['depth'] * g['ht'] * 2 * g['ns']
-    v_d = 2 * math.pi * (g['ro'] ** 2 - g['ri'] ** 2) * g['tb']
+    v_t = g['bs'] * g['rm'] * g['depth'] * g['ht'] * g.get('n_coils', 2 * g['ns'])
+    v_d = g['v_return'] if 'v_return' in g else 2 * math.pi * (g['ro'] ** 2 - g['ri'] ** 2) * g['tb']
     b_pk = k * float(sl.get('tooth_b_peak_t') or 0.0)
     eddy = (sl.get('eddy_w') or 0.0) / v_t * k * k * m * v_d if sl.get('status') == 'derived' else None
     f_d = f_e
@@ -460,7 +478,7 @@ def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     sl = D.iron_loss_from_waveform(fmap, rr['trace'], card['turns_per_coil'], card['coils_per_phase'], a_t,
                                    a_t * g['ht'], lam, rho, 2 * math.pi / 12, 3)
     hy = hysteresis_teeth(P, MR.recipe(design['steel']), rpm / 60.0 * g['nr'], sl.get('tooth_b_peak_t', 0.0),
-                          a_t * g['ht'] * 2 * g['ns'])
+                          a_t * g['ht'] * g.get('n_coils', 2 * g['ns']))
     sl['hysteresis'] = hy
     bd = back_disc_loss(sl, g, P, MR.recipe(design['steel']), rpm / 60.0 * g['nr'])
     sl['back_disc'] = bd

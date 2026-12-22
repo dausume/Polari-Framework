@@ -67,7 +67,8 @@ check('laminations lift the eddy edge above solid steel', c['valid_speed_max_rps
 check('M400-50A gives more torque than mild sheet at the same current rating', cards['rsrm-6s4r-lam05-m400'][
     'holding_torque_nm'] > c['holding_torque_nm'])
 ax = SR.srm_card(M, 'axf-srm-6s4r-lam05-mild')
-check('same envelope as the axial SRM: 80 mm OD, body length within 5 mm', c['outer_diameter_mm'] ==
+check('radial STATOR OD = the axial CASE OD (80 mm), body length within 5 mm (the cased comparison is the '
+      'campaign\'s matched envelope, campaign_rsrm)', c['outer_diameter_mm'] ==
       ax['outer_diameter_mm'] == 80.0 and abs(c['body_length_mm'] - ax['body_length_mm']) < 5.0)
 print('   radial %.4f N m vs axial %.4f N m at rated current (same steel, envelope, wire, 50 C)' % (
     c['holding_torque_nm'], ax['holding_torque_nm']))
@@ -78,6 +79,30 @@ check('a rotor that does not fit the stator is refused', 'error' in SR.srm_card(
 th = dict(SEED_RSRM_DESIGNS[0], name='rsrm-th', params_json=json.dumps(dict(P, thermal_path='aln')))
 check('the axial conduction network is refused for a radial design (lumped only)',
       'error' in SR.srm_card(NS(objectTables={'MotorDesignDefinition': {'rsrm-th': NS(**th)}}), 'rsrm-th'))
+
+print('== linear cast core (srx-5, M1 route) ==')
+cg = cards['rsrm-6s4r-geoferrite']
+check('the cast geopolymer-ferrite core cards on the linear path (mu_r from its material row, no laminations)',
+      'error' not in cg and cg['aligned_inductance_mh'] > cg['unaligned_inductance_mh'])
+check('mu_r ~2.2 leaves almost no saliency: torque under 1 % of the laminated mild-steel machine',
+      cg['holding_torque_nm'] < 0.01 * c['holding_torque_nm'], (cg['holding_torque_nm'], c['holding_torque_nm']))
+check('no resistivity held: the eddy edge and loss are stated UNKNOWN (no eddy edge on the card), hysteresis too',
+      any(gp.startswith('EDDY UNKNOWN') for gp in cg['gaps']) and any('HYSTERESIS UNKNOWN' in gp for gp in cg['gaps'])
+      and not any(e['regime'].startswith('eddy') for e in cg['checks']['validity_edges']))
+check('mass at the core row\'s density (3120 kg/m3), lighter than the steel machine', cg['mass_kg'] < c['mass_kg'])
+lc = dict(SEED_RSRM_DESIGNS[-1], name='rsrm-lc', params_json=json.dumps(dict(
+    json.loads(SEED_RSRM_DESIGNS[-1]['params_json']), steel_lamination_mm=0.5, steel_stacking_factor=0.9)))
+check('a cast core with laminations is refused', 'error' in SR.srm_card(
+    NS(objectTables={'MotorDesignDefinition': {'rsrm-lc': NS(**lc)}}), 'rsrm-lc'))
+_cp = R.core_props
+R.core_props = lambda mgr, ref: (dict(_cp(mgr, ref)[0], b_sat=0.01), None)      # a core that saturates early
+try:
+    cs = SR.srm_card(M, 'rsrm-6s4r-geoferrite')
+finally:
+    R.core_props = _cp
+check('a linear core past its B_sat is flagged (the linear model holds only to the current where peak B = B_sat)',
+      'error' not in cs and any('PAST SATURATION' in gp for gp in cs['gaps'])
+      and not any('PAST SATURATION' in gp for gp in cg['gaps']))
 
 print('== seeded ==')
 from motors.stepper_seed import MOTORS_SEED_PAIRS  # noqa: E402

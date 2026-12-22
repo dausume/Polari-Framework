@@ -81,6 +81,25 @@ def _x(g, r):
     return math.log(r / (R_REF_FRAC * g['r_sh']))
 
 
+def core_props(manager, ref):
+    """a LINEAR, cast or pressed soft-magnetic core (srx-5: M1's geopolymer-ferrite route on the radial card) from its
+    MagneticMaterialOption row: mu_r (required), saturation B, density, resistivity (each None when not held)"""
+    from motors.custom.dspm import material_row_props
+    props, why = material_row_props(manager, ref)
+    if props is None:
+        return None, why
+
+    def v(k):
+        e = props.get(k)
+        return float(e['value']) if isinstance(e, dict) and e.get('value') is not None else None
+    out = dict(ref=ref, mu_r=v('mu_r_eff'), b_sat=v('b_sat_t'), density=v('density_kg_m3'),
+               rho=v('resistivity_ohm_m'), basis={k: (props.get(k) or {}).get('provenance') for k in
+                                                  ('mu_r_eff', 'b_sat_t', 'density_kg_m3', 'resistivity_ohm_m')})
+    if out['mu_r'] is None:
+        return None, '%s holds no mu_r_eff' % ref
+    return out, None
+
+
 def wrap(lo, width):
     two = 2 * math.pi
     lo %= two

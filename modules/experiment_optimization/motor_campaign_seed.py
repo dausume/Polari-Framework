@@ -161,6 +161,30 @@ SEED_MOTOR_TARGETS = [
     _t(CF, 'rework_count', 'MIN', 0.0, 5.0, '', 'unwinds / re-lays'),
     _t(CF, 'envelope_over_mm', 'MIN', 0.0, 2.0, 'mm', 'wound OD above the former flange'),
 ]
+# ---- arc srx (srx-3, 2026-12-22): the RADIAL 6/4 SRM at the axial pilot's task (same fixed values, conditions,
+# control policy and hot-spot rating; motors.custom.campaign_rsrm). 'matched' puts the radial case at the axial
+# baseline case OD (80 mm), the fair comparison; 'full' is the 80 mm stator in a 92 mm case.
+RSRM = 'exp:rsrm-6-4-pilot'
+SEED_MOTOR_CAMPAIGNS.append(_c(
+    RSRM, 'Radial 6/4 SRM pilot: envelope x split ratio x tooth proportion x steel, at the axial pilot\'s task',
+    'motors.custom.campaign_rsrm:ADAPTER', json.loads(SEED_MOTOR_CAMPAIGNS[1]['fixed_json']),
+    'simulated only; compare with exp:srm-6-4-pilot (same driver, load, cooling, conditions)', cap=256))
+SEED_MOTOR_PARAMETERS += [
+    _p(RSRM, 'envelope', 'categorical', ['matched', 'full'], order=0,
+       basis='stator OD 68 mm (case 80 mm = the axial baseline case) | 80 mm (case 92 mm)'),
+    _p(RSRM, 'split', 'numerical-discrete', [0.45, 0.5, 0.55], order=1, basis='rotor OD / stator OD (knob range)'),
+    _p(RSRM, 'teeth', 'categorical', ['A', 'B'], order=2, basis='A 32 / 36 deg, B 30 / 32 deg (the axial pilot\'s)'),
+    _p(RSRM, 'steel', 'categorical', ['mild-sheet-0.5-radial-normal', 'm400-50a-0.5-radial-normal'], order=3),
+    _p(RSRM, 'potting', 'categorical', ['air', 'epoxy', 'alumina-epoxy-31'], order=4,
+       basis='coil fill (thermal only; cited k in axf_thermal); potted = not rewindable'),
+    _p(RSRM, 'wire_awg', 'numerical-discrete', [24, 22], order=5, basis='magnet wire gauge; the winding re-fits'),
+]
+SEED_MOTOR_PARAMETERS += [dict(p, name=p['name'].replace(SRM.split(':', 1)[1], RSRM.split(':', 1)[1]),
+                               campaign_ref=RSRM)
+                          for p in SEED_MOTOR_PARAMETERS if p['campaign_ref'] == SRM and p['role'] != 'design']
+SEED_MOTOR_TARGETS.append(_t(RSRM, 'usable_torque_nm', 'MAX', 0.0, 0.1, 'N m',
+                             'mean torque at speed, worst corner, 0 beyond a regime edge (as the axial pilot)'))
+
 # the ferrite block's 'coil_pack' is held at the casing's (a categorical with one level would fail the check)
 SEED_MOTOR_PARAMETERS = [p for p in SEED_MOTOR_PARAMETERS if p['name'] != 'exp-param:pm-ferrite-m3:coil_pack']
 

@@ -338,9 +338,12 @@ def step_checks(steps, jigs, units):
     return out
 
 
-def feasibility(steps, parts):
+def feasibility(steps, parts, actors=None, machines=None):
+    """per actor: the machines a step or a made part needs that the actor lacks (each a route), skills, hands;
+    actors / machines default to the clock builds' (srx-7 passes the motor builds')"""
+    actors, machines = actors or D.ACTORS, machines or D.MACHINES
     out = {}
-    for actor, a in D.ACTORS.items():
+    for actor, a in actors.items():
         missing = {}
         for s in steps:
             m = s['machine']
@@ -351,7 +354,7 @@ def feasibility(steps, parts):
                 missing.setdefault(p['machine'], []).append('make ' + p['name'])
         routes = []
         for m, what in missing.items():
-            routes.append(dict(machine=m, machine_is=D.MACHINES.get(m, m), needed_for=sorted(set(what)),
+            routes.append(dict(machine=m, machine_is=machines.get(m, m), needed_for=sorted(set(what)),
                                closes_by=['use a shared %s (a makerspace, pottery studio or the microfactory)' % m,
                                           'buy the part it makes where one is sold'] if m == 'kiln-cone-10' else
                                ['use a shared %s' % m]))
@@ -383,20 +386,22 @@ def _hash(x):
     return hashlib.sha1(json.dumps(x, sort_keys=True, default=str).encode()).hexdigest()[:10]
 
 
-def write_rows(manager, build, units, steps):
+def write_rows(manager, build, units, steps, prefix='clock-build', prov=None, arc='cjg',
+               orientation='back plate down'):
     from composition.routing_basis import RoutingDefinition, RoutingOperation
     from mech.custom.part_route import _put_row
     from mech.mech_route_basis import MechAssemblyOperation
     from mech.custom.assembly_steps import routing_name
-    asm = 'clock-build:%s' % build
+    asm = '%s:%s' % (prefix, build)
+    prov = prov or D.PROV
     h = {u[0]: _hash([u, [s for s in steps if s['unit'] == u[0]]]) for u in units}
     rn = {u[0]: routing_name(asm, u[0], h[u[0]]) for u in units}
     for uid, kind, parent, bodies, base in units:
         _put_row(manager, RoutingDefinition, dict(
             name=rn[uid], display_name='Assembly steps of %s / %s' % (asm, uid), variant_ref=asm, per_unit='assembly',
-            is_prior=True, provenance_id=D.PROV,
+            is_prior=True, provenance_id=prov,
             notes=json.dumps(dict(unit=uid, kind=kind, parent=parent, bodies=bodies, base=base,
-                                  children=[rn[u[0]] for u in units if u[2] == uid], hash=h[uid], arc='cjg'),
+                                  children=[rn[u[0]] for u in units if u[2] == uid], hash=h[uid], arc=arc),
                              sort_keys=True)))
     ops = []
     for i, s in enumerate(steps):
@@ -409,16 +414,17 @@ def write_rows(manager, build, units, steps):
             join_method={'fasten': 'screw', 'place-unit': 'set-subassembly'}.get(s['kind'], s['kind']),
             tool_use_json=json.dumps(dict(method=s['kind'], tool_refs=tools, process=s['process'],
                                           optional=s['optional'], workholding=s['fixture'] or 'the bench')),
-            is_prior=True, provenance_id=D.PROV,
-            notes='Planned clock-build operation (arc cjg); executor: %d hand(s), skill %s' % (s['hands'], s['skill'])))
+            is_prior=True, provenance_id=prov,
+            notes='Planned %s operation (arc %s); executor: %d hand(s), skill %s' % (prefix, arc, s['hands'],
+                                                                                     s['skill'])))
         _put_row(manager, MechAssemblyOperation, dict(
-            name=on, routing_operation_ref=on, build_orientation='back plate down',
+            name=on, routing_operation_ref=on, build_orientation=orientation,
             insertion_path_json='{}', camera_json='',
             checks_json=json.dumps({'level': 'planned', 'grade': 'provisional',
                                     'executor': {'hands': s['hands'], 'needs_fixture': [s['fixture']] if s['fixture']
                                                  else [], 'skill': s['skill'], 'machine': s['machine']}},
                                    sort_keys=True),
-            proof_ref='', is_prior=True, provenance_id=D.PROV, notes='cjg'))
+            proof_ref='', is_prior=True, provenance_id=prov, notes=arc))
         ops.append(on)
     return dict(routings=list(rn.values()), operations=ops)
 

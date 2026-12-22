@@ -11,7 +11,8 @@ Selftest of the radial-machine mode of fem_planar_magnetostatic_nl (arc srx, 202
   4. a salient 2-pole rotor in a 2-pole stator: Arkkio band torque against the central difference of the energy
      (linear, fixed current: co-energy = energy) - remeshing moves grid lines with the rotor, so the difference
      carries mesh noise; it closes as the gap is refined
-  5. refusals: no r_ref, the cartesian body force in log-polar, a torque band in cartesian
+  5. refusals: no r_ref, the cartesian body force in log-polar; a band in cartesian gives a force, not a torque
+     (srx-4: its sign and size are checked against energy in motors.dspm_selftest, the axial DSPM)
 Run from polari-framework/: PYTHONPATH=.:modules python3 -m materialsScience.selftest_planar_logpolar
 """
 import math
@@ -134,9 +135,10 @@ check('log-polar without r_ref is refused', not S(1, 1, 1, coils=[dict(x0=.1, y0
 check('the cartesian Maxwell-shell force is refused in log-polar',
       not S(1, 1, 1, coils=[dict(x0=.1, y0=.1, x1=.2, y1=.2, sign=1), dict(x0=.5, y0=.5, x1=.6, y1=.6, sign=-1)],
             coords='log-polar', r_ref=1e-3, force_bodies={'b': [0]})['ok'])
-check('a torque band in cartesian is refused',
-      not S(1, 1, 1, coils=[dict(x0=.1, y0=.1, x1=.2, y1=.2, sign=1), dict(x0=.5, y0=.5, x1=.6, y1=.6, sign=-1)],
-            torque_band=(0.1, 0.2))['ok'])
+_cb = S(1, 1, 1, coils=[dict(x0=.1, y0=.1, x1=.2, y1=.2, sign=1), dict(x0=.5, y0=.5, x1=.6, y1=.6, sign=-1)],
+        torque_band=(0.3, 0.4))
+check('a band in cartesian (srx-4) gives the band FORCE along y (bandForceN), never a torque',
+      _cb['ok'] and _cb['torqueNm'] is None and _cb['bandForceN'] is not None)
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

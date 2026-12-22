@@ -83,6 +83,22 @@ RSRM_ANALYSES = [
      'rating, co-energy torque from the log-polar r-theta FEM, regime edges, losses, curve).')]
 
 
+# ---- srx-5: M1's material route (cast geopolymer-ferrite, the linear core path of the card) on the radial card, at the
+# rsrm envelope. NOT M1's own geometry: the M1 row (reluctance-6s4p-m1) predates the radial card and holds lumped
+# values only (tooth area, saliency ratio), so its full geometry is not stated anywhere to copy. A variant, kept.
+_GEO = _design('rsrm-6s4r-geoferrite', 'Radial SRM 6/4, cast geopolymer-ferrite core (M1 route), model',
+               'cast geopolymer-ferrite composite core (opt-geopolymer-ferrite: mu_r 2.2, B_sat 0.21 T, literature '
+               'estimates), linear', dict(core_material='opt-geopolymer-ferrite'), 'opt-geopolymer-ferrite',
+               'M1\'s cast-core route, every material local: honestly feeble (mu_r ~2), the card says how feeble.', 20)
+_GEO['build_requirements_json'] = json.dumps(dict(
+    json.loads(_GEO['build_requirements_json']),
+    tools=['printed moulds for the 6-tooth stator ring + the 4-pole rotor', 'drill press', 'FDM printer (coil '
+           'bobbins, end caps)', 'SRM converter: 3 asymmetric half bridges + rotor position sensing'],
+    skills=['casting (geopolymer)', 'winding x6', 'converter setup'],
+    basis='rough_hours: knob (no cited build time); M1 states 12 h for its smaller machine'))
+SEED_RSRM_DESIGNS.append(_GEO)
+
+
 # ---- srx-2: the first hybrid, a doubly-salient PM motor (DSPM) on the radial SRM's stator -------------------------
 #: US5304882 (Lipo & Liao, expired): the 6/4 SRM with two magnets in the stator yoke. Same stator, rotor, winding and
 #: envelope as rsrm-6s4r-*, so the hybrid's gain over the pure SRM is read straight off the two cards. Magnet arc =
@@ -138,8 +154,61 @@ SEED_DSPM_DESIGNS = [
 ]
 RSRM_ANALYSES.append(
     ('motors-dspm-card', 'motors.custom.dspm:dspm_card_analysis',
-     {'design': 'DSPM MotorDesignDefinition (topology radial-dspm)', 'bus_v': 'override the design bus voltage',
+     {'design': 'DSPM MotorDesignDefinition (topology radial-dspm or axial-dspm)', 'bus_v': 'override the design bus voltage',
       'write': "'yes' (default) stores it as the design's MotorModelEntry", 'refine': 'FEM refine (default 3)',
       'step_deg': 'rotor angle step (default 3)'},
      'The first hybrid PM-reluctance motor (doubly-salient PM, US5304882): torque, cogging, back-EMF, demagnetisation '
-     'and battery-free holding from the log-polar FEM over a rotor pitch, on the radial SRM stator\'s thermal rating.'))
+     'and battery-free holding from the planar FEM over a rotor pitch (log-polar for the radial machine, the periodic '
+     'unrolled mean-radius section for the axial one), on the same SRM stator\'s thermal rating.'))
+
+
+# ---- srx-4: the AXIAL DSPM, the hybrid's axial variant (motors.custom.dspm_axial): the axial SRM rows' stator,
+# segments and winding with magnets in BOTH back discs, a quarter turn either side of the A+ tooth. Magnet arc = its
+# tangential length at the axial mean radius 26 mm: 6 mm -> 13.2 deg (knob; the slot is 30 deg).
+def _dspm_axial(name, display, base, magnet, arc_deg, note):
+    from motors.axial_flux_seed import SEED_AXF_DESIGNS
+    b = next(d for d in SEED_AXF_DESIGNS if d['name'] == base)
+    P = json.loads(b['params_json'])
+    P.update(magnet_material=magnet, magnet_arc_deg=arc_deg,
+             magnet_arc_basis='knob: tangential magnet length %.0f mm at the mean radius 26 mm' % (
+                 math.radians(arc_deg) * 26.0))
+    P['assumed'] = list(P.get('assumed') or []) + [
+        'four magnets through the full back-disc depth (two per disc) at the slot centres, tangentially magnetised: '
+        'top disc into the A+ half, bottom disc out of it (the coil flux loop)']
+    req = json.loads(b.get('build_requirements_json') or '{}')
+    req['tools'] = list(req.get('tools') or []) + ['a magnet insertion fixture (no open magnetiser is held)',
+                                                   'motor converter: 3 full H-bridges (bipolar) + rotor position']
+    req['materials'] = list(req.get('materials') or []) + [{'ref': magnet, 'note': 'four blocks, back-disc depth x '
+                                                                                  'tooth length x the stated arc'}]
+    req['rough_hours'] = float(req.get('rough_hours') or 0) + 5 if req.get('rough_hours') else None
+    req['basis'] = 'the axial SRM row\'s, + magnet handling and insertion (rough_hours +5: knob)'
+    return dict(
+        name=name, display_name=display,
+        description='Hybrid PM-reluctance, AXIAL (doubly-salient PM, US5304882 expired, magnets moved into the back '
+                    'discs): the %s stator and segments with four %s magnets set into the two back discs; bipolar '
+                    'drive. %s' % (base, magnet, note),
+        motor_kind='doubly-salient-pm', topology='axial-dspm', ladder_rung='M3', tolerance_tier='T1',
+        params_json=json.dumps(P),
+        drive_json=json.dumps({'bus_v': 24.0, 'kind': 'bipolar-h-bridge-per-phase', 't_ambient_c': 25.0}),
+        build_requirements_json=json.dumps(req), is_prior=True, provenance_id='srx-4',
+        notes='srx-4: the axial hybrid; card motors-dspm-card.')
+
+
+SEED_DSPM_DESIGNS += [
+    _dspm_axial('dspm-axial-6s4r-sintered-lam05-mild', 'Axial DSPM 6/4, sintered ferrite 6 mm, laminated mild steel, '
+                'model', 'axf-srm-6s4r-lam05-mild', 'opt-sintered-hexaferrite', 13.2, 'The open-steel route.'),
+    _dspm_axial('dspm-axial-6s4r-bonded-lam05-mild', 'Axial DSPM 6/4, geopolymer-bonded ferrite 6 mm, laminated mild '
+                'steel, model', 'axf-srm-6s4r-lam05-mild', 'opt-bonded-hexaferrite-geopolymer', 13.2,
+                'The fully local magnet route (bonded, weaker).'),
+    _dspm_axial('dspm-axial-6s4r-sintered-lam05-m400', 'Axial DSPM 6/4, sintered ferrite 6 mm, laminated M400-50A, '
+                'model', 'axf-srm-6s4r-lam05-m400', 'opt-sintered-hexaferrite', 13.2, 'Commercial electrical steel '
+                '(D-mbl-7).'),
+]
+
+RSRM_ANALYSES.append(
+    ('motors-motor-build', 'motors.custom.motor_build:motor_build',
+     {'which': 'rsrm or dspm (default rsrm): the radial SRM or the radial DSPM hand build',
+      'write': 'true to write the assembly routing rows'},
+     'The hand-build radial SRM or DSPM as a complete assembly (arc srx, srx-7): sheet counts, turns, wire length and '
+     'winding time from the design row, the bill of parts, the jigs paired round their steps, and feasibility for one '
+     'person vs an assembly microfactory.'))

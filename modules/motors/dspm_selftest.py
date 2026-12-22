@@ -53,8 +53,17 @@ check('a PM machine: back-EMF constant > 0, shorted-winding braking, holds by th
       c['back_emf_v_s_rad'] > 0 and c['shorted_winding_braking'] and c['holds_unpowered'])
 check('the magnets stay clear of demagnetisation at rated current (least H > -0.9 Hc)', c['demag']['ok'] is True,
       c['demag'])
-check('the curve ends at the lower of the base speed and the steel eddy edge',
-      abs(c['valid_speed_max_rps'] - min(c['base_speed_rps'], c['eddy_edge_rps'])) < 1e-3)
+check('the curve ends at the lowest of the base speed, the steel eddy edge and the thermal edge (steel loss alone '
+      '= the cooling allowance)', abs(c['valid_speed_max_rps'] - min(
+          [c['base_speed_rps'], c['eddy_edge_rps']] + ([c['thermal_edge_rps']] if c['thermal_edge_rps'] else []))) < 1e-3)
+cv = c['curve']
+check('long-term limits are hard: copper + steel loss never exceed the copper-only rating along the curve (the '
+      'current is derated as the steel heats)', all(p['current_a'] ** 2 * c['phase_resistance_ohm_hot'] + p['eddy_w']
+                                                    + (p['hysteresis_w'] or 0) <= c['rated_current_a'] ** 2 *
+                                                    c['phase_resistance_ohm_hot'] * 1.001 for p in cv)
+      and cv[-1]['current_a'] < cv[0]['current_a'])
+check('mild steel has no cited hysteresis: stated unknown (lower-bound loss), never zero-filled',
+      c['steel_loss']['hysteresis_status'] == 'unknown' and c['steel_loss']['hysteresis_w'] is None)
 check('the card states the model limits (superposed phases, copper-only losses, literature magnet values)',
       any('superposed' in g for g in c['gaps']) and any('iron loss' in g for g in c['gaps']))
 
@@ -66,13 +75,41 @@ check('a magnet wider than its slot is refused', 'error' in DS.dspm_card(Mw, 'ds
 check('the SRM card refuses a DSPM design (its card is motors-dspm-card)',
       'error' in SR.srm_card(M, 'dspm-6s4r-sintered-lam05-mild'))
 
+print('== axial DSPM (srx-4) ==')
+from motors.custom import dspm_axial as AX, axf_srm as SR_  # noqa: E402
+from motors.axial_flux_seed import SEED_AXF_DESIGNS  # noqa: E402
+PA = json.loads(next(d for d in SEED_AXF_DESIGNS if d['name'] == 'axf-srm-6s4r-lam05-mild')['params_json'])
+PA['magnet_arc_deg'] = 13.2
+ga = SR_.geometry(PA)
+lin = dict(mu_r=1000.0)
+dphi = math.radians(0.5)
+r0, _ = AX.solve(ga, PA, mag, 80, 1.5, math.radians(15), lin, 2, with_magnets=False)
+rp, _ = AX.solve(ga, PA, mag, 80, 1.5, math.radians(15) + dphi, lin, 2, with_magnets=False)
+rm_, _ = AX.solve(ga, PA, mag, 80, 1.5, math.radians(15) - dphi, lin, 2, with_magnets=False)
+t_e = 1.5 / 2 * (rp['psi'] - rm_['psi']) / (2 * dphi)
+check('axial band torque (lower-gap minus upper-gap Maxwell band, x mean radius) = the energy method (I/2) dpsi/dphi '
+      'at linear iron, sign included, within 2 %', abs(r0['torque'] / t_e - 1) < 0.02, (r0['torque'], t_e))
+pl = [AX.solve(ga, PA, mag, 80, 0.0, math.radians(a), lin, 2)[0]['psi'] for a in (0, 45)]
+ps = [AX.solve(ga, PA, mag, 80, 0.0, math.radians(a), lin, 2, sense='same')[0]['psi'] for a in (0, 45)]
+check('magnet sense: top disc into the A+ half, bottom out of it links the magnet flux (aligned >> unaligned); '
+      'both discs alike links none (the two discs cancel through the rotor)',
+      pl[0] > 3 * abs(pl[1]) and pl[0] > 1e-3 and max(abs(x) for x in ps) < 1e-3 * pl[0], (pl, ps))
+ca = DS.dspm_card(M, 'dspm-axial-6s4r-sintered-lam05-mild', refine=1, step_deg=15.0)
+check('the axial card runs (refine 1, 15 deg: a shape check) and states the axial model', 'error' not in ca and
+      ca.get('model_ref') == AX.MODEL_REF and ca.get('topology') == 'axial-dspm', ca.get('error'))
+check('axial: the magnets add torque over the same axial stator without them', 'error' not in ca and
+      ca['srm_reference']['gain'] > 0.1, ca.get('srm_reference'))
+check('the SRM card refuses an axial DSPM too (stator rating only)',
+      'error' in SR.srm_card(M, 'dspm-axial-6s4r-sintered-lam05-mild'))
+
 print('== seeded ==')
 from motors.stepper_seed import MOTORS_SEED_PAIRS  # noqa: E402
 names = {r['name'] for p in MOTORS_SEED_PAIRS if p[0] == 'MotorDesignDefinition' for r in p[2]}
 an = {r['name'] for p in MOTORS_SEED_PAIRS if p[0] == 'AnalysisDefinition' for r in p[2]}
 kinds = {r['name'] for p in MOTORS_SEED_PAIRS if p[0] == 'MotorKindDefinition' for r in p[2]}
-check('both ferrite routes (sintered and bonded) are design rows, kept as variants',
-      {'dspm-6s4r-sintered-lam05-mild', 'dspm-6s4r-bonded-lam05-mild'} <= names)
+check('both ferrite routes (sintered and bonded) are design rows, radial and axial, kept as variants',
+      {'dspm-6s4r-sintered-lam05-mild', 'dspm-6s4r-bonded-lam05-mild', 'dspm-axial-6s4r-sintered-lam05-mild',
+       'dspm-axial-6s4r-bonded-lam05-mild'} <= names)
 check('the motors-dspm-card analysis and the doubly-salient-pm kind are seeded', 'motors-dspm-card' in an
       and 'doubly-salient-pm' in kinds)
 

@@ -477,10 +477,10 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         return dict(error='no MotorDesignDefinition %r' % design_name)
     from motors.custom import rsrm as RS
     radial = _g(d, 'topology') in (RS.TOPOLOGY, 'radial-dspm')
-    if _g(d, 'topology') == 'radial-dspm' and not (rating_only or P_rating_only(d)):
+    if _g(d, 'topology') in ('radial-dspm', 'axial-dspm') and not (rating_only or P_rating_only(d)):
         return dict(error='%s is a DSPM (magnets in the stator): its card is motors-dspm-card; the SRM card serves '
                           'only its stator rating' % design_name)
-    if _g(d, 'topology') not in (TOPOLOGY, RS.TOPOLOGY, 'radial-dspm'):
+    if _g(d, 'topology') not in (TOPOLOGY, RS.TOPOLOGY, 'radial-dspm', 'axial-dspm'):
         return dict(error='%s is %r, not %s or %s' % (design_name, _g(d, 'topology'), TOPOLOGY, RS.TOPOLOGY))
     P, D = _loads(_g(d, 'params_json'), {}), _loads(_g(d, 'drive_json'), {})
     need = RS.NEED if radial else ('stator_teeth', 'rotor_segments', 'phases', 'tooth_ri_mm', 'tooth_ro_mm',
@@ -518,6 +518,16 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         return dict(error='laminated steel needs steel_stacking_factor (the share of the stack that is steel)')
     if k_stack:
         iron['stack'] = k_stack
+    # srx-5: a LINEAR core (cast / pressed soft-magnetic composite, M1's route) named by its material row replaces
+    # the steel: constant mu_r, no B-H curve, no laminations; its saturation B bounds where the linear model holds
+    core = None
+    if P.get('core_material'):
+        core, why = RS.core_props(manager, P['core_material'])
+        if core is None:
+            return dict(error='core: %s' % why)
+        if lam or k_stack:
+            return dict(error='a cast core (core_material) has no laminations or stacking factor')
+        iron, bh = dict(mu_r=core['mu_r']), P['core_material']
 
     # winding
     from motors.custom.motor_winding import ALPHA_CU, AWG_DIAMETER_MM, ENAMEL_BUILD_MM, RHO_CU_20C
@@ -639,28 +649,43 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     # regime edges (arc mrg, D-mrg-3): the card holds only while the steel is fully penetrated and the current is
     # flat-topped; the curve ENDS at the lower edge (no zero point), so drive sizing never reads past it
     from materialsScience.engines.bh_curves import CURVES, BHCurve
-    rho_fe = float(P.get('steel_resistivity_ohm_m', 0.0) or 0.0) or float(CURVES[bh]['resistivity_ohm_m'])
-    # the SHEET's permeability sets its skin depth (the stacking factor does not enter inside one sheet)
-    mu_r = float(P.get('steel_mu_ri', 0.0) or 0.0) or BHCurve(bh).mu_ri
+    if core:
+        rho_fe, mu_r = core['rho'], core['mu_r']             # rho None: the row holds no resistivity
+    else:
+        rho_fe = float(P.get('steel_resistivity_ohm_m', 0.0) or 0.0) or float(CURVES[bh]['resistivity_ohm_m'])
+        # the SHEET's permeability sets its skin depth (the stacking factor does not enter inside one sheet)
+        mu_r = float(P.get('steel_mu_ri', 0.0) or 0.0) or BHCurve(bh).mu_ri
     parts = dict(g['parts']) if radial else {'stator teeth (arc width)': g['bs'] * g['rm'], 'back discs': g['tb'],
                                              'rotor segments': min(g['br'] * g['rm'], g['tr'])}
     if lam:
         parts = {'laminations': lam * MM}
     t_thick = max(parts.values())
     thick_part = max(parts, key=parts.get)
-    f_pen = eq('eq-axf-penetration-frequency', manager, r=rho_fe, u=4e-7 * math.pi * mu_r, t=t_thick)
+    if rho_fe is None:
+        # the core's resistivity is not held: no eddy edge can be stated (dropped below; a gap says so)
+        f_pen = float('inf')
+    else:
+        f_pen = eq('eq-axf-penetration-frequency', manager, r=rho_fe, u=4e-7 * math.pi * mu_r, t=t_thick)
     w_pen = 2 * math.pi * f_pen / nr
     k_ft = float(P.get('flat_top_time_constants', 3.0))
     w_ft = eq('eq-axf-flat-top-speed', manager, e=e, R=Rhot, k=k_ft, L=La)
     edges = [dict(regime='eddy penetration (t / 2 delta <= 1)', part=thick_part, thickness_mm=round(t_thick / MM, 2),
                   edge_rps=round(w_pen / (2 * math.pi), 4), beyond='laminate the steel, or a transient eddy model '
                                                                        '(gap: not built)', basis='first principles; '
-                  'steel resistivity %.3g ohm m, mu_r %g assumed' % (rho_fe, mu_r)),
+                  'steel resistivity %s ohm m, mu_r %g assumed' % ('%.3g' % rho_fe if rho_fe else 'unknown', mu_r)),
              dict(regime='flat-topped current (stroke >= %g L/R)' % k_ft, edge_rps=round(w_ft / (2 * math.pi), 4),
                   beyond='SRM current-waveform simulation (gap: not built)', basis='knob k = %g' % k_ft),
              dict(regime='voltage (base speed)', edge_rps=round(wb / (2 * math.pi), 4),
                   beyond='single-pulse operation (estimate eq-axf-srm-single-pulse-torque)', basis='Faraday')]
     cm = curve_model or P.get('curve_model', 'flat-top')
+    if rho_fe is None:
+        # srx-5: a core with no held resistivity has no eddy edge and no eddy estimate (unknown, not zero)
+        edges = edges[1:]
+        gaps.append('EDDY UNKNOWN: the core row %s holds no resistivity, so neither the eddy penetration edge nor '
+                    'the eddy loss is stated; the curve ends at the flat-top / base-speed edge' % bh)
+        if cm == 'waveform':
+            cm = 'flat-top'
+            gaps.append('the waveform curve model needs the eddy edge: flat-top used')
     if cm == 'waveform':
         # mrg-3b: the current-waveform simulation replaces the flat-top and base-speed edges (it simulates current
         # rise, regulation and single-pulse operation); the curve ends only at the eddy edge
@@ -686,6 +711,8 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     b2v_sheet = float(info['aligned'].get('b2v') or 0.0) / (k_stack or 1.0)
 
     def eddy_est(f_w):
+        if rho_fe is None:
+            return 0.0                       # unknown (EDDY UNKNOWN gap), never shown as a known zero
         return m * math.pi ** 2 * f_w ** 2 * t_thick ** 2 / (6 * rho_fe) * b2v_sheet
 
     # hysteresis (mrg-3h): k_h f B^alpha per kg in the SHEET (B / k, steel volume k V), m phases, cited grades only;
@@ -732,7 +759,8 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     for k in range(9):
         w = w_valid * k / 8
         f_w = nr * w / (2 * math.pi)
-        pe_up = eq('eq-axf-lamination-eddy-loss', manager, B=b_pk, f=f_w, t=t_thick, r=rho_fe) * v_steel
+        pe_up = eq('eq-axf-lamination-eddy-loss', manager, B=b_pk, f=f_w, t=t_thick, r=rho_fe) * v_steel \
+            if rho_fe is not None else 0.0
         pe = eddy_est(f_w)
         ph = hyst_est(f_w)
         Tw, extra = T, {}
@@ -819,8 +847,20 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
             100 * sat))
 
     # mass, inertia
-    rho_fe = 7850.0
+    rho_fe = float(core['density']) if core and core.get('density') else 7850.0
+    if core and not core.get('density'):
+        gaps.append('core density not held: mass taken at steel density (an upper bound for a composite)')
     m_cu = coils_per_phase * m * N * mlt * Acu * 8960.0
+    if core and core.get('b_sat') and b_pk > core['b_sat']:
+        # a linear core past its saturation B: the linear model over-states flux and torque there. In a linear
+        # circuit B and psi scale with i and torque with i^2, so the current where the peak B reaches B_sat is exact
+        # in this model; the card's torque at rated current is then an UPPER bound
+        i_s = Irated * core['b_sat'] / b_pk
+        gaps.append('LINEAR CORE PAST SATURATION: peak B %.3f T > the core row\'s B_sat %.3f T at rated current; the '
+                    'linear model holds to %.3f A (torque there %.4g N m, x (i/I)^2); the rated torque is an UPPER '
+                    'bound' % (b_pk, core['b_sat'], i_s, T * (i_s / Irated) ** 2))
+    elif core and not core.get('b_sat'):
+        gaps.append('core saturation B not held: the linear model\'s range is unchecked')
     if radial:
         # steel volume x density (the stacking factor thins a laminated stack's steel), rotor of steel only
         mass = rho_fe * g['v_steel'] * (k_stack or 1.0) + m_cu

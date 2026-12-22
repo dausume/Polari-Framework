@@ -123,8 +123,16 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
         return {'ok': False, 'error': 'log-polar needs r_ref > 0 (m): x = ln(r / r_ref)'}
     if force_bodies and polar:
         return {'ok': False, 'error': 'the Maxwell-shell body force is cartesian only; use torque_band in log-polar'}
-    if torque_band and not polar:
-        return {'ok': False, 'error': 'torque_band is a log-polar (radial machine) quantity'}
+    # torque_band: one (x0, x1) band, or several (x0, x1[, weight]) summed with their weights (an axial machine's
+    # rotor force = lower-gap band - upper-gap band: each band gives the force on everything beyond it). In
+    # log-polar it gives the torque (N m); in cartesian the same Maxwell-stress band integral gives the force along
+    # y on everything at larger x than the band (N), reported as bandForceN (srx-4: the unrolled axial machine)
+    bands = None
+    if torque_band:
+        tb_ = list(torque_band)
+        bands = [tuple(float(v) for v in b) for b in tb_] if tb_ and isinstance(tb_[0], (list, tuple)) else \
+            [tuple(float(v) for v in tb_)]
+        bands = [(b[0], b[1], b[2] if len(b) > 2 else 1.0) for b in bands]
     r_ref = float(r_ref) if polar else 1.0
     n_mag_regions = len(magnets)
     # magnets are linear regions too (last match wins: they are laid after the iron)
@@ -334,11 +342,17 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
     region_mean = [float((b_mag[owner == i] * area[owner == i]).sum() / area[owner == i].sum())
                    if np.any(owner == i) else None for i in range(len(regions))]
     flux = depth * float(f_link @ a)
-    torque = None
-    if torque_band:
-        u0, u1 = (float(v) for v in torque_band)
-        band = (centres[0] > u0) & (centres[0] < u1) & (j_vec == 0) & (mat == 0) & (np.abs(nu_lin * MU0 - 1.0) < 1e-12)
-        torque = depth / (MU0 * (u1 - u0)) * float(np.sum(ga_y[band] * (-ga_x[band]) * 0.5 * np.abs(det[band])))
+    torque = band_force = None
+    if bands:
+        tot = 0.0
+        for u0, u1, wt in bands:
+            band = (centres[0] > u0) & (centres[0] < u1) & (j_vec == 0) & (mat == 0) & \
+                (np.abs(nu_lin * MU0 - 1.0) < 1e-12)
+            tot += wt * depth / (MU0 * (u1 - u0)) * float(np.sum(ga_y[band] * (-ga_x[band]) * 0.5 * np.abs(det[band])))
+        if polar:
+            torque = tot
+        else:
+            band_force = tot
     w_field = depth * float(energy.assemble(basis, a=basis.interpolate(a), nul=w_nu_lin, mat=w_mat))
     warnings = ['2-D: end turns and the field beyond the stack ends are not modelled (stack infinitely long)']
     allr = coils + regions
@@ -358,6 +372,7 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
     if polar:
         warnings.append('log-polar: the section is r-theta (x = ln(r / %.6g m), y = theta); depth = stack length' % r_ref)
     out = {'ok': True, 'fluxLinkageWb': flux, 'energyJ': w_field, 'bodyForceN': body_force, 'torqueNm': torque,
+           'bandForceN': band_force,
            'coords': coords,
            'bodyForceRefused': body_refused, 'peakBT': float(b_mag.max()), 'regionMeanBT': region_mean,
            'newtonIterations': its, 'newtonStop': how, 'dofs': int(a.shape[0]), 'elements': int(t.shape[1]),
