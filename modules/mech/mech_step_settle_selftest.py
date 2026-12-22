@@ -88,6 +88,32 @@ check('every knob is required with its basis; the friction table is required; do
 check('the released part is free with its B-rep mass; the present parts are named as held',
       abs(jb['block']['mass_kg'] - 512.0 * base.RHO / 1000.0) < 1e-12 and 'held fixed' in J['held'])
 
+from mech.custom import mjcf_scene as ms
+T = ss.friction_table()
+P = T['pairs']
+check('the shipped friction table (friction_pairs.json): PLA/PLA 0.12 and PLA/steel 0.20 approved with their sources; '
+      'aluminium/PLA a REFERENCE ESTIMATE equal to PLA/steel, with its reason',
+      P['pla|pla']['mu'] == 0.12 and P['pla|pla']['grade'] == 'approved' and 'doi 10.1177/1464420720978997' in P['pla|pla']['basis']
+      and P['pla|steel']['mu'] == 0.20 and P['pla|steel']['grade'] == 'approved'
+      and P['aluminium|pla']['grade'] == 'reference-estimate' and P['aluminium|pla']['estimate_of'] == 'pla|steel'
+      and P['aluminium|pla']['mu'] == P['pla|steel']['mu'] and 'polymer' in P['aluminium|pla']['basis'])
+check('material classes by longest prefix: steel_carbon -> steel, aluminium-6061-t6 and aluminum-6061 -> aluminium, '
+      'pla -> pla; an unknown material keeps its name',
+      [ms.friction_class(m, T['classes']) for m in ('steel_carbon', 'aluminium-6061-t6', 'aluminum-6061', 'pla', 'oak')]
+      == ['steel', 'aluminium', 'aluminium', 'pla', 'oak'])
+g2 = dict(g, variants=dict(g['variants'], alucube=dict(g['variants']['cube'], material='aluminium-6061-t6',
+                                                         mass_g=512.0 * 2700e-6)),
+          bodies=dict(g['bodies'], peg=dict(g['bodies']['peg'], variant='alucube')))
+T2 = dict(T, pairs=dict(T['pairs'], **{'bench-test|pla': dict(mu=0.3, basis='test input', grade='approved'),
+                                       'aluminium|bench-test': dict(mu=0.3, basis='test input', grade='approved')}))
+J2 = ss.jobs(plan, g2, T2, 'bench-test', KN)
+j2 = {j['part']: j for j in J2.get('jobs', [])}
+check('with the shipped table an aluminium peg against the PLA channel RUNS and its job names the estimate it rests on '
+      '(aluminium|pla); the PLA block\'s job rests on approved values only',
+      J2['ok'] and j2.get('peg', {}).get('estimates') == ['aluminium|pla'] and j2['block']['estimates'] == []
+      and j2['block']['pairs_used']['pla|pla']['mu'] == 0.12, extra=str(J2.get('error') or j2.get('peg', {}).get('estimates')))
+check('the floor (bench) material is required', ss.jobs(plan, g, FR, '', KN)['knob'] == 'floor_material')
+
 try:
     import mujoco
 except ImportError:

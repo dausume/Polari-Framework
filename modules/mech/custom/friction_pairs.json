@@ -1,0 +1,30 @@
+{
+  "about": "mj-4: dry static friction by material pair for MuJoCo contact (mech.custom.mjcf_scene table mode, mech.custom.step_settle). The LOWEST published static value is kept: the question asked of it is whether a part slides off where it was set down. Keys are material classes sorted and joined by '|'. Grades: 'approved' (a published value Dustin approved), 'reference-estimate' (no measurement exists; a stated stand-in, flagged on every result that uses it).",
+  "classes": {
+    "pla": "pla",
+    "steel": "steel",
+    "aluminium": "aluminium",
+    "aluminum": "aluminium"
+  },
+  "pairs": {
+    "pla|pla": {
+      "mu": 0.12,
+      "grade": "approved",
+      "approved": "Dustin 2026-12-22",
+      "basis": "lowest static, as-printed FDM PLA on PLA with differing filament angles: Santana, Lino Alves, Sabino Netto, 'Effect of the angle of the laid-up filaments on the surfaces on the coefficient of static friction between parts manufactured by extrusion-based 3D printing', Proc. IMechE Part L 235(6):1351-1367, 2021, doi 10.1177/1464420720978997; inclined plane; range 0.12-0.38 (abstract; the per-combination table was not read)"
+    },
+    "pla|steel": {
+      "mu": 0.20,
+      "grade": "approved",
+      "approved": "Dustin 2026-12-22",
+      "basis": "lowest static, printed PLA (contact face sanded to Ra 0.123 um) on steel at 70 N: Stoimenov, Kandeva, Zagorski, Panev, 'Static and Kinetic Friction of 3D Printed Polymers and Composites', Tribology in Industry 46(1):97-106, 2024, doi 10.24874/ti.1546.08.23.10, Fig. 9; 0.30 / 0.22 / 0.20 at 30 / 50 / 70 N"
+    },
+    "aluminium|pla": {
+      "mu": 0.20,
+      "grade": "reference-estimate",
+      "approved": "Dustin 2026-12-22 (as a reference estimate)",
+      "estimate_of": "pla|steel",
+      "basis": "REFERENCE ESTIMATE, no measurement of PLA on aluminium was found: the PLA-on-steel value stands in. Reason: aluminium, like steel, is far harder and stiffer than PLA (and an anodised face is aluminium oxide, harder still), so in a dry polymer-on-metal contact the polymer side, PLA, deforms and shears and sets the friction; the counterface's roughness matters more than which metal it is. Not a measured value: replace it with one (an inclined-plane test, mu = tan theta) when it exists."
+    }
+  }
+}
