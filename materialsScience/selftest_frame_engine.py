@@ -76,6 +76,29 @@ check('combine: j1 and j2 are flagged not unique on all six axes, the fixed supp
       and len(cmb['redundant_groups']) == 1 and grp['joints'] == ['j1', 'j2'] and grp['dependent'] == 6
       and grp['unique'] and np.allclose(grp['force_n'], one['joints']['j1']['force_n'], atol=1e-9)
       and np.allclose(grp['moment_nmm'], [0, 0, 0], atol=1e-6), extra=str(grp))
+# cft-8c: two rigid blocks B and C, each held to the same cantilever at t (300 mm) and u (400 mm) by fully fixed
+# joints: each block alone ties t to u (6 rows); both together repeat it, 6 dependent rows over FOUR node pairs, so no
+# single resultant. The joints on B carry what B's own equilibrium fixes: minus its load, (0, 0, +100) N, moment 0
+# about B's centre where the load acts; on C (0, 0, +50) N.
+bn = {'a': [0, 0, 0], 't': [300, 0, 0], 'u': [400, 0, 0], 'B': [350, 0, 20], 'B1': [300, 0, 0], 'B2': [400, 0, 0],
+      'C': [350, 0, -20], 'C1': [300, 0, 0], 'C2': [400, 0, 0]}
+bb = [dict(name='at', i='a', j='t', **SEC8), dict(name='tu', i='t', j='u', **SEC8)]
+bl = [dict(name='l' + s_, master=s_[0], slave=s_) for s_ in ('B1', 'B2', 'C1', 'C2')]
+bj = [fix] + [dict(name='j' + s_, a=('t' if s_[1] == '1' else 'u'), b=s_, frame=F, transmits=list(fe.AXES))
+              for s_ in ('B1', 'B2', 'C1', 'C2')]
+two = fe.solve(bn, bb, links=bl, joints=bj, loads=[dict(node='B', F=[0, 0, -100.0]), dict(node='C', F=[0, 0, -50.0])],
+               redundant='combine')
+g2 = (two.get('redundant_groups') or [{}])[0]
+on = {o['node']: o for o in g2.get('resultants_on') or []}
+check('cft-8c: two blocks each held at two points of one beam: one group of 4 joints, 6 dependent, 4 node pairs, no '
+      'single resultant; the resultant the group applies to block B is (0, 0, 100) N with 0 moment about B, to block '
+      'C (0, 0, 50) N (each block\'s own equilibrium); the wall reaction is 150 N (statics)',
+      two.get('ok') and len(two['redundant_groups']) == 1 and g2['dependent'] == 6 and g2['pairs'] == 4
+      and not g2['unique'] and {'B', 'C'} <= set(on) and sorted(on['B']['joints']) == ['jB1', 'jB2']
+      and np.allclose(on['B']['force_n'], [0, 0, 100], atol=1e-7) and np.allclose(on['B']['moment_nmm'], 0, atol=1e-5)
+      and np.allclose(on['C']['force_n'], [0, 0, 50], atol=1e-7) and np.allclose(on['C']['moment_nmm'], 0, atol=1e-5)
+      and np.allclose(two['joints']['fix']['force_n'], [0, 0, 150], atol=1e-7),
+      extra=str({k: (v['joints'], v['force_n'], v['moment_nmm']) for k, v in on.items()}) + str(two.get('error')))
 r = fe.solve({'a': [0, 0, 0], 'b': [500, 0, 0]},
              [dict(name='ab', i='a', j='b', E=1e3, G=400, A=100, Iy=1e4, Iz=1e4, J=2e4)],
              joints=[dict(name='s', a=None, b='a', frame=F, transmits=['tx', 'ty', 'tz'])],

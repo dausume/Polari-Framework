@@ -371,7 +371,8 @@ REDUNDANT_COMBINE = ('cft-8b: redundant=\'combine\' solves a frame whose joint c
 def _groups(dep, shared_rows, rmeta, byname, joint_out, X, slave_of, Cn=None):
     """Joints whose constraints are dependent, grouped by the rigid nodes they share (a basis vector of the null space
     may mix independent groups, so it is not used to group), with the resultant of a group that joins one pair of
-    rigid nodes. Each group's own dependency count is its rows minus their rank; when the counts do not add up to the
+    rigid nodes. cft-8c: in a group with no single resultant, the joints of the group on one node have a fixed resultant
+    on that node when every other joint there is unique (resultants_on). Each group's own dependency count is its rows minus their rank; when the counts do not add up to the
     whole, the groups are not independent and they are reported as one group with no resultant."""
     parent = {}
 
@@ -430,8 +431,32 @@ def _groups(dep, shared_rows, rmeta, byname, joint_out, X, slave_of, Cn=None):
             g.update(unique=True, from_node=p_, to_node=q_, force_n=F, moment_nmm=M, about=q_,
                      note='the resultant %s applies to %s, moments about %s: unique' % (p_, q_, q_))
         else:
-            g.update(unique=False, note=('the groups are not independent' if mixed else
-                                         'the group joins %d node pairs' % len(pairs)) + ': no single resultant is fixed')
+            # cft-8c: the joints of the group on one rigid node (a bracket held to a post by two screws, a panel
+            # held by its clamps). Their resultant ON that node is minus everything else on it, so it is fixed when no
+            # other joint on the node is dependent (the node's other joints are unique; its loads are given).
+            dependent_joints = {rmeta[k][1] for k in shared_rows}
+            on = []
+            for nd in sorted({r for e in ends.values() for r in e} - {None}, key=str):
+                sub = [n for n in members if nd in ends[n]]
+                others = [m for m in dependent_joints if m not in sub and nd in (
+                    _root(slave_of, byname[m]['a']) if byname[m].get('a') is not None else None,
+                    _root(slave_of, byname[m]['b']) if byname[m].get('b') is not None else None)]
+                if others or mixed:
+                    continue
+                F, M = np.zeros(3), np.zeros(3)
+                for n in sub:
+                    rec, jt = joint_out[n], byname[n]
+                    sgn = 1.0 if ends[n][1] == nd else -1.0          # what the joint applies to nd
+                    at = X[jt['b'] if jt.get('b') is not None else jt['a']]
+                    F += sgn * rec['force_n']
+                    M += sgn * (rec['moment_nmm'] + np.cross(at - X[nd], rec['force_n']))
+                on.append(dict(node=nd, joints=sub, force_n=F, moment_nmm=M, about=nd,
+                               note='the resultant these joints apply to node %s, moments about it: unique (the '
+                                    'node\'s other joints are unique; its member forces and loads are fixed)' % nd))
+            g.update(unique=False, resultants_on=on,
+                     note=('the groups are not independent' if mixed else 'the group joins %d node pairs' % len(pairs))
+                     + ': no single resultant is fixed' + ('; the resultants on %d rigid node(s) are' % len(on)
+                                                            if on else ''))
         out.append(g)
     return out
 

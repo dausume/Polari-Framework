@@ -148,12 +148,21 @@ def build_spec(spec):
     raise ValueError('unknown spec kind %r' % kind)
 
 
+#: the ONE tessellation of every part (Dustin 2026-12-21: one mesh shared by FreeCAD, Blender and MuJoCo): OCC's
+#: linear deflection bounds the distance between the mesh and the exact surface
+TESS = dict(linear_mm=0.05, angular_rad=0.26, by='MeshPart.meshFromShape')
+
+
 def props(shape):
     s = shape.Solids[0] if len(shape.Solids) == 1 else shape
     bb = shape.BoundBox
     com = s.CenterOfMass if hasattr(s, 'CenterOfMass') else bb.Center
+    inertia = None
+    if len(shape.Solids) == 1:                # mj-3: OCC's matrix of inertia about the centre of mass, unit density
+        mi = shape.Solids[0].MatrixOfInertia   # (mm^5); times the density it is the inertia tensor
+        inertia = [[mi.A11, mi.A12, mi.A13], [mi.A21, mi.A22, mi.A23], [mi.A31, mi.A32, mi.A33]]
     return dict(volume_mm3=shape.Volume, com_mm=[com.x, com.y, com.z], valid=shape.isValid(), solids=len(shape.Solids),
-                faces=len(shape.Faces), area_mm2=shape.Area,
+                faces=len(shape.Faces), area_mm2=shape.Area, inertia_unit_density_mm5=inertia,
                 bbox_mm=[bb.XMin, bb.YMin, bb.ZMin, bb.XMax, bb.YMax, bb.ZMax])
 
 
@@ -178,10 +187,11 @@ def op_build(req):
                 import MeshPart
                 # Meshing attaches triangulation and can change OCC's validity result.
                 # Keep the proof solid independent of whether the display STL was cached.
-                mesh = MeshPart.meshFromShape(Shape=shape.copy(), LinearDeflection=0.05, AngularDeflection=0.26)
+                mesh = MeshPart.meshFromShape(Shape=shape.copy(), LinearDeflection=TESS['linear_mm'],
+                                              AngularDeflection=TESS['angular_rad'])
                 mesh.write(stl)
             SHAPES[key] = shape
-            out[key] = dict(props(shape), cached=cached, brep=brep, stl=stl)
+            out[key] = dict(props(shape), cached=cached, brep=brep, stl=stl, tessellation=TESS)
         except Exception as exc:              # a refused spec is named, never dropped
             out[key] = dict(error='%s: %s' % (type(exc).__name__, exc))
     return out

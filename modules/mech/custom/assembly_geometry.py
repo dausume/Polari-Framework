@@ -233,6 +233,75 @@ def close_worker():
         w.close()
 
 
+# ---- the isle's FreeCAD (mj-3) --------------------------------------------------------------------------------------
+# Dustin 2026-12-21: "The freecad should be pointing to the freecad engine on the isle or freecad app bound to the
+# isle, because this is meant to be isle functionality done via polari". The BUILD (B-rep, STL, mass properties) of a
+# pure export resolves through the cad-engines ladder of mathshapes.cad_remote: the CAD_ENGINES_URL knob, then the
+# isle binding 'cad', then the topology's provider. A declared engine never falls back to a local FreeCAD. The engine
+# runs THIS file's sibling assembly_worker.py (baked into its image); the hash of the build's code
+# (freecad/build_code.BUILD_FILES) must match ours (409 otherwise), not the whole framework commit.
+
+class IsleBuilder:
+    """build_geometry's 'build' op on the isle's cad-engines (POST /mech/assembly-build); files land in cache_dir."""
+
+    def __init__(self, url):
+        self.url, self.calls, self.seconds = url.rstrip('/'), 0, 0.0
+        from mech.custom.freecad.build_code import build_code_sha
+        self.build_code_sha = build_code_sha(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(WORKER)))))
+        self.info = {}
+
+    def __call__(self, op, specs=None, cache_dir='', timeout=3600, **_):
+        if op != 'build':
+            raise RuntimeError('the isle FreeCAD engine answers only build (op %r needs a local session worker)' % op)
+        import base64
+        import urllib.error
+        import urllib.request
+        t0 = time.time()
+        body = json.dumps(dict(specs=specs, build_code_sha=self.build_code_sha)).encode()
+        rq = urllib.request.Request(self.url + '/mech/assembly-build', data=body,
+                                    headers={'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(rq, timeout=timeout) as r:
+                ans = json.loads(r.read().decode() or '{}')
+        except urllib.error.HTTPError as e:
+            raise RuntimeError('isle FreeCAD engine %s refused the build (%s): %s' % (
+                self.url, e.code, e.read().decode('utf-8', 'replace')[:600]))
+        if not ans.get('ok'):
+            raise RuntimeError('isle FreeCAD engine %s: %s' % (self.url, ans.get('error')))
+        os.makedirs(cache_dir, exist_ok=True)
+        out = {}
+        for key, r in ans['results'].items():
+            if 'error' in r:
+                out[key] = r
+                continue
+            r = dict(r)
+            for ext in ('stl', 'brep'):
+                data = base64.b64decode(r.pop(ext + '_b64'))
+                if hashlib.sha256(data).hexdigest() != r[ext + '_sha256']:
+                    raise RuntimeError('%s.%s arrived damaged (sha256 differs)' % (key, ext))
+                path = os.path.join(cache_dir, '%s.%s' % (key, ext))
+                with open(path, 'wb') as f:
+                    f.write(data)
+                r[ext] = path
+            r['cached'] = 'isle'
+            out[key] = r
+        self.info = dict(tool='freecad', where='isle cad-engines %s' % self.url,
+                         version='.'.join(str(x) for x in (ans.get('freecad_version') or [])[:3]),
+                         build_code_sha=ans.get('build_code_sha'), framework_sha=ans.get('framework_sha'))
+        self.calls += 1
+        self.seconds += time.time() - t0
+        return out
+
+
+def isle_cad_url():
+    """The isle's cad-engines URL by the mathshapes.cad_remote ladder, '' when nothing resolves."""
+    try:
+        from mathshapes.cad_remote import engines_url_for
+        return engines_url_for() or ''
+    except Exception:  # noqa: BLE001
+        return ''
+
+
 # ---- rotations ------------------------------------------------------------------------------------------------------
 
 def quat_to_rot(q):
@@ -561,7 +630,8 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
     cache = os.path.join(out_dir, 'parts')
     gaps = ['%s: %s' % (k, v['gap']) for k, v in specs.items() if 'gap' in v]
     keyed = {k: spec_key(v['spec']) for k, v in specs.items() if 'spec' in v}
-    w = worker()
+    isle = isle_cad_url() if not place else ''           # mj-3: a pure export builds on the isle's FreeCAD
+    w = IsleBuilder(isle) if isle else worker()
     built = w('build', specs={keyed[k]: specs[k]['spec'] for k in keyed}, cache_dir=cache, timeout=3600)
     variants = {}
     for name, key in keyed.items():
@@ -578,6 +648,8 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
         variants[name] = dict(key=key, volume_mm3=round(p['volume_mm3'], 3), com_mm=[round(x, 4) for x in p['com_mm']],
                               bbox_mm=[round(x, 4) for x in p['bbox_mm']], valid=p['valid'], solids=p['solids'],
                               faces=p['faces'], cached=p['cached'], brep=p['brep'], stl=p['stl'],
+                              area_mm2=p.get('area_mm2'), inertia_unit_density_mm5=p.get('inertia_unit_density_mm5'),
+                              tessellation=p.get('tessellation'),
                               source=specs[name]['source'], how=specs[name]['how'],
                               material=specs[name].get('material') or _fc.family_material(manager, fam)[0],
                               density_basis=rbasis, provisional=prov,
@@ -605,7 +677,7 @@ def build_geometry(manager, assembly, out_dir='', place=True, jigs=False):
                            pos=b['pos'], rot=b['rot'], pose_basis=b['pose_basis'])
     return dict(ok=True, assembly=assembly, revision=rev, out_dir=out_dir, variants=variants, bodies=bodies,
                 model=model, gaps=gaps, seconds=round(time.time() - t0, 2), worker_calls=w.calls,
-                engine=freecad_install())
+                engine=w.info if isle else freecad_install())
 
 
 def mass_difference_note(name, v):
