@@ -121,6 +121,26 @@ q = ms.quat([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 check('a placement rotation of 90 deg about z becomes the quaternion (cos 45, 0, 0, sin 45)',
       np.allclose(q, [math.cos(math.pi / 4), 0, 0, math.sin(math.pi / 4)], atol=1e-12), str(q))
 
+
+def _q2R(q):
+    w, x, y, z = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+import itertools
+_axis = [np.array(P) * np.array(S) for P in itertools.permutations(np.eye(3)) for S in itertools.product((1, -1), repeat=3)]
+_rots = [R for R in _axis if np.linalg.det(R) > 0]
+_rng = np.random.default_rng(20261222)
+for _ in range(200):
+    Q, _r = np.linalg.qr(_rng.normal(size=(3, 3)))
+    _rots.append(Q * np.sign(np.linalg.det(Q)))
+_err = max(np.abs(_q2R(ms.quat(R)) - R).max() for R in _rots)
+check('every one of the 24 right-angle orientations (the half turns too, w = 0) and 200 random rotations come back '
+      'from their quaternion: worst error %.1e (mj-4: the copysign form turned half-turned parts the wrong way)' % _err,
+      len([R for R in _axis if np.linalg.det(R) > 0]) == 24 and _err < 1e-9)
+
 print('\n== run (when mujoco is present) ==')
 try:
     import mujoco
@@ -144,4 +164,5 @@ else:
         and np.allclose(m.body_inertia[m.body('block').id], I_exp, rtol=1e-6))
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
-sys.exit(0 if all(_results) else 1)
+if __name__ == '__main__':            # imported by mech_step_settle_selftest for its meshes: that one exits
+    sys.exit(0 if all(_results) else 1)

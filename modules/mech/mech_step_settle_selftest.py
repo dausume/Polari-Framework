@@ -1,0 +1,111 @@
+"""
+@module mech.mech_step_settle_selftest
+
+mj-4: the step-settle analysis (mech.custom.step_settle) on a hand-made plan and geometry whose numbers are closed form
+(the channel and cube of mech_mjcf_scene_selftest: a 20 x 20 x 40 mm U-channel with a 10 x 10 groove, 8 mm cubes).
+
+  unit 'main': base channel; place-unit 'sub' (cubes w1, w2 built first); place block into the groove (rests at
+  z = 10 + 4 = 14 mm); fasten lid on the block (steel); place peg on the bench against the channel's side (steel: its pair is
+  not in the table); place drop in mid-air, nothing under it.
+
+Checks the scene follows the step order (the lid, fitted after the block, is not in the block's scene; the sub's
+cubes are there for every later step), the neighbourhood is reach = pos_tol + r x rot_tol, a step whose friction
+pair has no source is not run and names the pair, every knob is required with its basis, a rigid sub-assembly step is
+not run. With mujoco importable: the block is SEATED in the groove, the drop is UNSUPPORTED; otherwise NOT RUN.
+
+  PYTHONPATH=.:modules python3 -m mech.mech_step_settle_selftest
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+from mech import mech_mjcf_scene_selftest as base     # writes the channel and cube meshes, prints its own checks
+from mech.custom import step_settle as ss
+
+_results = []
+
+
+def check(label, cond, extra=''):
+    _results.append(bool(cond))
+    print('%s: %s' % ('PASS' if cond else 'FAIL', label) + ('  [%s]' % extra if extra and not cond else ''))
+
+
+print('\n\n######## mj-4 step settle ########')
+g = base.geometry()
+g['variants']['chan']['material'] = 'pla'
+g['variants']['cube']['material'] = 'pla'
+steel = dict(g['variants']['cube'], material='steel_carbon', mass_g=512.0 * 7850e-6)
+g['variants']['steelcube'] = steel
+I = np.eye(3).tolist()
+g['bodies'] = dict(
+    channel=dict(variant='chan', pos=[0, 0, 0], rot=I),
+    w1=dict(variant='cube', pos=[0, 30, 4], rot=I), w2=dict(variant='cube', pos=[0, 30, 12], rot=I),
+    block=dict(variant='cube', pos=[0, 0, 14.0], rot=I),
+    lid=dict(variant='steelcube', pos=[0, 0, 22.0], rot=I),
+    peg=dict(variant='steelcube', pos=[14.0, 0, 4.0], rot=I),
+    drop=dict(variant='cube', pos=[0, -200, 100.0], rot=I))
+S = lambda seq, unit, kind, moved, mu=None: dict(seq=seq, id='%s/%03d' % (unit, seq), unit=unit, kind=kind,
+                                                  moved=moved, moved_unit=mu, direction=[0, 0, -1], title=kind)
+plan = dict(ok=True, units={'main': dict(parent=None), 'main/sub': dict(parent='main')}, steps=[
+    S(1, 'main/sub', 'base', ['w1']), S(2, 'main/sub', 'place', ['w2']),
+    S(3, 'main', 'base', ['channel']), S(4, 'main', 'place-unit', ['w1', 'w2'], 'main/sub'),
+    S(5, 'main', 'place', ['block']), S(6, 'main', 'fasten', ['lid']),
+    S(7, 'main', 'place', ['peg']), S(8, 'main', 'place', ['drop'])])
+FR = dict(pairs={'pla|pla': dict(mu=0.35, basis='test input')})
+KN = {k: dict(value=v, basis='test input') for k, v in
+      dict(pos_tol_mm=0.5, rot_tol_deg=1.0, settle_time_s=0.5, rest_speed_mm_s=1.0).items()}
+
+before, content = ss.presence(plan)
+check('presence follows the step order: before the block (main/005) there are the channel and the sub-assembly\'s '
+      'whole content, never the lid fitted after it',
+      sorted(before['main/005'][1]) == ['channel', 'w1', 'w2'] and 'lid' not in before['main/005'][1]
+      and before['main/sub/002'][1] == ['w1'] and sorted(content['main/sub']) == ['w1', 'w2'],
+      extra=str(before))
+
+J = ss.jobs(plan, g, FR, 'bench-test', KN)
+jb = {j['part']: j for j in J.get('jobs', [])}
+sk = {s['step']: s for s in J.get('skipped', [])}
+check('jobs built for the place steps the table covers (w2, block, drop); the lid is a fasten step, never released',
+      J['ok'] and sorted(jb) == ['block', 'drop', 'w2'], extra=str(J.get('error') or sorted(jb)))
+r = 4.0 * math.sqrt(3)                                    # half diagonal of an 8 mm cube
+reach = 0.5 + r * math.radians(1.0)
+check('reach = pos_tol + r x rot_tol = 0.5 + %.4f x %.6f = %.4f mm' % (r, math.radians(1.0), reach),
+      abs(jb['block']['reach_mm'] - reach) < 1e-9 and abs(jb['block']['half_diagonal_mm'] - r) < 1e-9)
+check('the block\'s scene holds only its neighbours: the channel (touching) and not the sub\'s cubes 26 mm away',
+      jb['block']['near'] == ['channel'] and jb['block']['present'] == 3)
+check('the drop in mid-air has nothing in reach and no surface (it is 96 mm above the bench)',
+      jb['drop']['near'] == [] and jb['drop']['floor'] is None)
+check('the peg (steel, on the bench) is NOT RUN and names its pair: no stated friction for pla|steel_carbon',
+      sk.get('main/007', {}).get('verdict') == 'not-run' and sk['main/007'].get('pair') == 'pla|steel_carbon')
+check('the place-unit step is NOT RUN (a rigid sub-assembly release is not built yet)',
+      sk.get('main/004', {}).get('verdict') == 'not-run')
+check('every knob is required with its basis; the friction table is required; down other than -z is refused',
+      all(ss.jobs(plan, g, FR, 'b', dict(KN, **{k: dict(value=1.0)}))['knob'] == k for k in ss.KNOBS)
+      and ss.jobs(plan, g, dict(mu=0.3, basis='x'), 'b', KN)['knob'] == 'friction'
+      and ss.jobs(plan, g, FR, 'b', KN, down=(0, -1, 0))['knob'] == 'down')
+check('the released part is free with its B-rep mass; the present parts are named as held',
+      abs(jb['block']['mass_kg'] - 512.0 * base.RHO / 1000.0) < 1e-12 and 'held fixed' in J['held'])
+
+try:
+    import mujoco
+except ImportError:
+    mujoco = None
+if mujoco is None:
+    print('NOT RUN: mujoco is not importable here (run in the worker image or a scratch container)')
+else:
+    R = ss.run(dict(J, jobs=[jb['block'], jb['drop']]))
+    rb = {x['part']: x for x in R['results']}
+    b = rb['block']
+    check('the block released in the groove is SEATED: moved %.4f mm, turned %.4f deg, normal sum %.4f N vs m g '
+          '%.4f N (mujoco %s)' % (b['displacement_mm'], b['rotation_deg'], b['contact_normal_sum_n'], b['m_g_n'],
+                                  b['mujoco']),
+          b['verdict'] == 'seated' and abs(b['support_ratio'] - 1.0) < 0.02 and b['touching'] == ['channel'],
+          extra=str(b))
+    check('the drop with nothing under it is UNSUPPORTED (moved past reach %.4f mm at t = %.4f s)' % (reach, rb['drop']['time_s']),
+          rb['drop']['verdict'] == 'unsupported' and rb['drop']['touching_at_release'] == [], extra=str(rb['drop']))
+
+n = len(_results)
+print('\n%d/%d checks passed' % (sum(_results), n))
+sys.exit(0 if all(_results) and all(base._results) else 1)
