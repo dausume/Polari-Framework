@@ -18,7 +18,8 @@ def check(msg, ok):
 check('a swept key wins over the held default; a held key fills in',
       A.with_defaults({'teeth': 'A'}, {'design_defaults': {'teeth': 'B', 'steel': 's'}}) == {'teeth': 'A', 'steel': 's'})
 check('no design_defaults leaves the design as it is', A.with_defaults({'x': 1}, {}) == {'x': 1})
-for name, cond in (('exp:srm-axial-torque', [300.0, 600.0]), ('exp:srm-radial-speed', [3000.0, 6000.0])):
+for name, cond in (('exp:srm-axial-torque', [300.0, 600.0]), ('exp:srm-radial-speed', None),
+                   ('exp:dspm-axial-torque', [300.0, 600.0]), ('exp:dspm-radial-speed', None)):
     c = next(x for x in C if x['name'] == name)
     fx = json.loads(c['fixed_json'])
     ad = importlib.import_module(c['adapter'].split(':')[0])
@@ -26,9 +27,48 @@ for name, cond in (('exp:srm-axial-torque', [300.0, 600.0]), ('exp:srm-radial-sp
     combos = list(itertools.product(*[json.loads(p['values_json']) for p in ps]))
     check('%s: 3 levers x 2 levels = 8 designs, cap 8' % name, len(ps) == 3 and len(combos) == 8 and
           c['max_candidates'] == 8)
-    sp = next(p for p in P if p['campaign_ref'] == name and p['param'] == 'speed_rpm')
-    check('%s: its purpose speed corners %s' % (name, cond), json.loads(sp['values_json']) == cond)
+    sp = next((p for p in P if p['campaign_ref'] == name and p['param'] == 'speed_rpm'), None)
+    check('%s: its purpose speed corners %s' % (name, cond),
+          (json.loads(sp['values_json']) if sp else None) == cond)
     ok = all(all(g['ok'] for g in ad.gates({p['param']: v for p, v in zip(ps, k)}, fx)[0]) for k in combos)
     check('%s: every design passes every gate (held choices filled from design_defaults)' % name, ok)
+# the hybrid screen on a stub card (no FEM): the score has no floor and no cap; demagnetisation is a margin
+from motors.custom import campaign_dspm as D
+import motors.custom.dspm as DS
+stub = dict(curve=[dict(speed_rps=0.0, torque_nm=0.08), dict(speed_rps=10.0, torque_nm=0.06),
+                   dict(speed_rps=20.0, torque_nm=0.02)],
+            demag=dict(margin=0.05), valid_speed_max_rps=20.0, base_speed_rps=20.0, eddy_edge_rps=90.0,
+            thermal_edge_rps=None, holding_torque_nm=0.08, srm_reference=dict(mean_nm=0.06, gain=0.33),
+            back_emf_v_s_rad=0.1, turns_per_coil=100, rated_current_a=1.0, mass_kg=0.5, magnet={}, gaps=[])
+check('torque_at interpolates the card curve and is 0 past its end',
+      abs(D.torque_at(stub, 900.0) - 0.04) < 1e-12 and D.torque_at(stub, 1500.0) == 0.0)
+_orig = DS.dspm_card
+DS.dspm_card = lambda *a, **k: stub
+try:
+    der = dict(params={'x': 1})
+    ra = D.screen({}, der, {'machine': 'radial'}, {}, {})
+    ax = D.screen({}, der, {'machine': 'axial', 'supply_v': 21.0}, {'speed_rpm': 600.0}, {})
+finally:
+    DS.dspm_card = _orig
+check('radial hybrid scores the speed it reaches (1200 rpm here), no cap; the limiting edge is named',
+      ra['score'] == 1200.0 and ra['speed_edge'] == 'back-EMF base speed')
+check('axial hybrid scores torque at speed (0.06 N m at 600 rpm), no floor', abs(ax['score'] - 0.06) < 1e-9)
+check('demagnetisation is a margin (0.9 Hc rule: a 5 % margin is below the 10 % rule, so it fails)',
+      abs(ax['margins']['demagnetisation'] + 0.05) < 1e-9)
+DS2 = __import__('motors.custom.axf_srm', fromlist=['srm_card'])
+srm_stub = dict(curve=stub['curve'], valid_speed_max_rps=20.0, base_speed_rps=20.0, holding_torque_nm=0.06,
+                turns_per_coil=144, rated_current_a=1.0, mass_kg=0.4, rotor_inertia_g_cm2=10.0,
+                checks=dict(validity_edges=[dict(regime='eddy penetration', edge_rps=90.0)]))
+_o2 = DS2.srm_card
+DS2.srm_card = lambda *a, **k: srm_stub
+try:
+    rs = D.screen({}, dict(params={'y': 2}), {'machine': 'radial', 'hybrid': False}, {}, {})
+finally:
+    DS2.srm_card = _o2
+check('pure SRM speed campaign: scores its reach (1200 rpm), no cap; an edge above the reach does not bind',
+      rs['score'] == 1200.0 and rs['speed_edge'] == 'base speed' and rs['margins'] == {})
+c_rss = next(x for x in C if x['name'] == 'exp:srm-radial-speed')
+check('the SRM speed campaign runs on the same card-level adapter as the hybrid one, hybrid off',
+      c_rss['adapter'] == 'motors.custom.campaign_dspm:ADAPTER' and json.loads(c_rss['fixed_json'])['hybrid'] is False)
 print('%d/%d checks passed' % (n[1], n[0]))
 sys.exit(0 if n[0] == n[1] else 1)

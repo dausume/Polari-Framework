@@ -198,13 +198,15 @@ SEED_MOTOR_CAMPAIGNS += [
        'srx-6: torque is force x radius, capped by the winding hot spot: wide radii put the area at the longer '
        'lever arm, alumina-epoxy potting and the thicker wire raise the current the hot spot allows. Simulated '
        'only; pure SRM (no magnet); held for the 107 run window', cap=8),
-    _c(RSS, 'Radial 6/4 SRM pushed for SPEED: rotor split x steel x wire gauge, at high speed',
-       'motors.custom.campaign_rsrm:ADAPTER',
-       dict(_fx_pilot, design_defaults={'envelope': 'matched', 'teeth': 'B', 'potting': 'air', 'scale': 1.0}),
-       'srx-6: speed is capped by the voltage the back-EMF and current rise leave at 24 V, and by eddy loss: '
-       'the smaller rotor (split 0.45) cuts tip speed and inertia, M400 cuts steel loss, AWG 22 (fewer turns) '
-       'cuts back-EMF per amp. Scored as the torque still held at the high-speed corner. Simulated only; pure '
-       'SRM; held for the 107 run window', cap=8),
+    _c(RSS, 'Radial 6/4 SRM pushed for SPEED: rotor split x steel x wire gauge, its best reach (no cap)',
+       'motors.custom.campaign_dspm:ADAPTER',
+       dict(_fx_pilot, machine='radial', hybrid=False, supply_v=21.6, ambient_c=40.0,
+            design_defaults={'envelope': 'matched', 'teeth': 'B', 'potting': 'air', 'scale': 1.0}),
+       'srx-6 (Dustin 2026-12-22: "SRM that are speed focused, see what their best is"): speed is set by the '
+       'current rise the 24 V bus allows and by the steel loss edges: the smaller rotor (split 0.45) cuts inertia '
+       'and tip speed, M400 cuts steel loss, AWG 22 (fewer turns) cuts inductance. Scored by the speed the SRM '
+       'card reaches, no cap, at the same card level as exp:dspm-radial-speed. Simulated only; held for the 107 '
+       'run window', cap=8),
 ]
 SEED_MOTOR_PARAMETERS += [
     _p(SRT, 'radii', 'categorical', ['baseline', 'wide'], order=0, basis='18-34 mm | 22.5-42.5 mm (lever arm)'),
@@ -217,16 +219,53 @@ SEED_MOTOR_PARAMETERS += [
     _p(RSS, 'steel', 'categorical', ['mild-sheet-0.5-radial-normal', 'm400-50a-0.5-radial-normal'], order=1,
        basis='steel loss rises with frequency; 6.5 % Si joins when its recipe row is held'),
     _p(RSS, 'wire_awg', 'numerical-discrete', [24, 22], order=2, basis='fewer, thicker turns: lower back-EMF per amp'),
-    _p(RSS, 'speed_rpm', 'numerical-discrete', [3000.0, 6000.0], role='condition', unit='rpm', order=3,
-       basis='the speed purpose: twice the pilot\'s top corner'),
 ]
 SEED_MOTOR_PARAMETERS += [dict(p, name=p['name'].replace(SRM.split(':', 1)[1], c.split(':', 1)[1]), campaign_ref=c)
-                          for c in (SRT, RSS) for p in SEED_MOTOR_PARAMETERS
+                          for c in (SRT,) for p in SEED_MOTOR_PARAMETERS
                           if p['campaign_ref'] == SRM and p['role'] != 'design' and p['param'] != 'speed_rpm']
 SEED_MOTOR_TARGETS += [
     _t(SRT, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'mean torque at speed, worst corner (300 / 600 rpm)'),
-    _t(RSS, 'usable_torque_nm', 'MAX', 0.0, 0.1, 'N m', 'torque still held at the worst corner, up to 6000 rpm: '
-                                                         '0 beyond a regime edge, so the score is the speed reach'),
+    _t(RSS, 'valid_speed_max_rpm', 'MAX', 0.0, 30000.0, 'rpm', 'the speed the SRM card reaches: no cap'),
+]
+
+# ---- srx-6 piece 2: the HYBRID (DSPM) half, the same stators as the SRM pair (motors.custom.campaign_dspm). No
+# torque floor, no speed cap: see where the hybrids' best performances realistically are first. One card per design
+# at the pilots' worst corner (21.6 V, 40 C), stated in fixed_json.
+DAT, DRS = 'exp:dspm-axial-torque', 'exp:dspm-radial-speed'
+SEED_MOTOR_CAMPAIGNS += [
+    _c(DAT, 'Axial 6/4 HYBRID (DSPM) pushed for TORQUE: magnet length x active radii x wire gauge',
+       'motors.custom.campaign_dspm:ADAPTER',
+       dict(_fx_pilot, machine='axial', supply_v=21.6, ambient_c=40.0,
+            design_defaults={'teeth': 'B', 'steel': 'mild-sheet-0.5-radial-normal', 'scale': 1.0, 'potting': 'air',
+                             'magnet': 'opt-sintered-hexaferrite'}),
+       'srx-6 piece 2: a longer magnet drives more flux across the two gaps (the main hybrid lever), wide radii put '
+       'the area at the longer lever arm; the stator is exp:srm-axial-torque\'s. Simulated only; no floor or cap; '
+       'held for the 107 run window', cap=8),
+    _c(DRS, 'Radial 6/4 HYBRID (DSPM) pushed for SPEED: magnet route x steel x wire gauge',
+       'motors.custom.campaign_dspm:ADAPTER',
+       dict(_fx_pilot, machine='radial', supply_v=21.6, ambient_c=40.0,
+            design_defaults={'envelope': 'matched', 'teeth': 'B', 'potting': 'air', 'scale': 1.0, 'split': 0.5,
+                             'magnet_mm': 6.0}),
+       'srx-6 piece 2: the plain-steel rotor carries no magnet; the weaker bonded ferrite lowers back-EMF, M400 '
+       'cuts steel loss, AWG 22 lowers back-EMF per amp. Scored by the speed the card reaches, no cap. Simulated '
+       'only; held for the 107 run window', cap=8),
+]
+SEED_MOTOR_PARAMETERS += [
+    _p(DAT, 'magnet_mm', 'numerical-discrete', [6.0, 12.0], unit='mm', order=0,
+       basis='sintered ferrite tangential length (the seeded 6 mm and the 12 mm screen point)'),
+    _p(DAT, 'radii', 'categorical', ['baseline', 'wide'], order=1, basis='18-34 mm | 22.5-42.5 mm (lever arm)'),
+    _p(DAT, 'wire_awg', 'numerical-discrete', [24, 22], order=2, basis='the winding re-fits the same window'),
+    _p(DAT, 'speed_rpm', 'numerical-discrete', [300.0, 600.0], role='condition', unit='rpm', order=3,
+       basis='the torque purpose (as exp:srm-axial-torque)'),
+    _p(DRS, 'magnet', 'categorical', ['opt-sintered-hexaferrite', 'opt-bonded-hexaferrite-geopolymer'], order=0,
+       basis='sintered (stronger) vs geopolymer-bonded (weaker, fully local): lower back-EMF reaches higher speed'),
+    _p(DRS, 'steel', 'categorical', ['mild-sheet-0.5-radial-normal', 'm400-50a-0.5-radial-normal'], order=1,
+       basis='steel loss rises with frequency'),
+    _p(DRS, 'wire_awg', 'numerical-discrete', [24, 22], order=2, basis='fewer, thicker turns: lower back-EMF per amp'),
+]
+SEED_MOTOR_TARGETS += [
+    _t(DAT, 'torque_at_speed_nm', 'MAX', 0.0, 0.3, 'N m', 'torque at speed from the card curve, worst corner'),
+    _t(DRS, 'valid_speed_max_rpm', 'MAX', 0.0, 30000.0, 'rpm', 'the speed the card reaches: no cap'),
 ]
 
 # the ferrite block's 'coil_pack' is held at the casing's (a categorical with one level would fail the check)
