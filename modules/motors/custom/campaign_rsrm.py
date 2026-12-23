@@ -84,6 +84,7 @@ def gates(design, fixed):
     from motors.custom import axf_srm as S, material_recipe as MR, winding_process as W, rsrm as RS
     from motors.custom import winding_insulation as WI, axf_thermal as TH, motor_families as MF
     fx = A.fixed_for(fixed)
+    design = A.with_defaults(design, fixed)
     out, der = [], {}
     if design.get('envelope') not in ENVELOPES or float(design.get('split', 0)) not in SPLITS or \
             design.get('teeth') not in TEETH or design.get('potting', 'air') not in A.POTTING or \
@@ -159,11 +160,11 @@ def gates(design, fixed):
 
 
 def screen(design, der, fixed, corner, numeric):
-    return A._evaluate(design, der, fixed, corner, 'screen')
+    return A._evaluate(A.with_defaults(design, fixed), der, fixed, corner, 'screen')
 
 
 def refine(design, der, fixed, corner, numeric):
-    return A._evaluate(design, der, fixed, corner, 'refine')
+    return A._evaluate(A.with_defaults(design, fixed), der, fixed, corner, 'refine')
 
 
 ADAPTER = sys.modules[__name__]

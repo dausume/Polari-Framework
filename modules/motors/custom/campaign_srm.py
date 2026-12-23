@@ -102,6 +102,12 @@ def _base_params():
     return json.loads(next(d for d in SEED_AXF_DESIGNS if d['name'] == BASE)['params_json'])
 
 
+def with_defaults(design, fixed):
+    """srx-6: a narrow campaign holds some design choices at one value: its fixed_json 'design_defaults' fills the
+    keys the swept design does not name (a swept key always wins)"""
+    return dict((fixed or {}).get('design_defaults') or {}, **(design or {}))
+
+
 def fixed_for(fixed):
     """the adapter's fixed values under the campaign's: a named family sets the hard winding limit"""
     from motors.custom import motor_families as MF
@@ -156,6 +162,7 @@ def params_for(design, turns, fixed):
 
 def gates(design, fixed):
     from motors.custom import axf_srm as S, material_recipe as MR, winding_process as W
+    design = with_defaults(design, fixed)
     fx = fixed_for(fixed)
     out, der = [], {}
     if design.get('radii') not in RADII or design.get('teeth') not in TEETH or \
@@ -659,10 +666,12 @@ def _evaluate(design, der, fixed, corner, fidelity):
 
 
 def screen(design, der, fixed, corner, numeric):
+    design = with_defaults(design, fixed)
     return _evaluate(design, der, fixed, corner, 'screen')
 
 
 def refine(design, der, fixed, corner, numeric):
+    design = with_defaults(design, fixed)
     return _evaluate(design, der, fixed, corner, 'refine')
 
 

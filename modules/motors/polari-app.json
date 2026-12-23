@@ -115,6 +115,7 @@
       "axf_page"
     ],
     "selftests": [
+      "campaign_purpose_selftest",
       "conductor_swap_selftest",
       "m1_selftest",
       "m2_selftest",

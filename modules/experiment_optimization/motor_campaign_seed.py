@@ -185,6 +185,50 @@ SEED_MOTOR_PARAMETERS += [dict(p, name=p['name'].replace(SRM.split(':', 1)[1], R
 SEED_MOTOR_TARGETS.append(_t(RSRM, 'usable_torque_nm', 'MAX', 0.0, 0.1, 'N m',
                              'mean torque at speed, worst corner, 0 beyond a regime edge (as the axial pilot)'))
 
+# ---- arc srx-6 (Dustin 2026-12-22): one SMALL campaign per purpose, pure SRM first (the fallback if the ferrite
+# routes stall); the hybrid (DSPM) pair follows on the same levers plus the magnet. Only the levers that obviously
+# push each machine toward its purpose are swept (2 x 2 x 2 = 8 designs each); the rest are held at one value
+# through fixed_json 'design_defaults'. Same driver, cooling, supply and ambient corners as the pilots.
+SRT, RSS = 'exp:srm-axial-torque', 'exp:srm-radial-speed'
+_fx_pilot = json.loads(SEED_MOTOR_CAMPAIGNS[1]['fixed_json'])
+SEED_MOTOR_CAMPAIGNS += [
+    _c(SRT, 'Axial 6/4 SRM pushed for TORQUE: active radii x potting x wire gauge, at low speed',
+       'motors.custom.campaign_srm:ADAPTER',
+       dict(_fx_pilot, design_defaults={'teeth': 'B', 'steel': 'mild-sheet-0.5-radial-normal', 'scale': 1.0}),
+       'srx-6: torque is force x radius, capped by the winding hot spot: wide radii put the area at the longer '
+       'lever arm, alumina-epoxy potting and the thicker wire raise the current the hot spot allows. Simulated '
+       'only; pure SRM (no magnet); held for the 107 run window', cap=8),
+    _c(RSS, 'Radial 6/4 SRM pushed for SPEED: rotor split x steel x wire gauge, at high speed',
+       'motors.custom.campaign_rsrm:ADAPTER',
+       dict(_fx_pilot, design_defaults={'envelope': 'matched', 'teeth': 'B', 'potting': 'air', 'scale': 1.0}),
+       'srx-6: speed is capped by the voltage the back-EMF and current rise leave at 24 V, and by eddy loss: '
+       'the smaller rotor (split 0.45) cuts tip speed and inertia, M400 cuts steel loss, AWG 22 (fewer turns) '
+       'cuts back-EMF per amp. Scored as the torque still held at the high-speed corner. Simulated only; pure '
+       'SRM; held for the 107 run window', cap=8),
+]
+SEED_MOTOR_PARAMETERS += [
+    _p(SRT, 'radii', 'categorical', ['baseline', 'wide'], order=0, basis='18-34 mm | 22.5-42.5 mm (lever arm)'),
+    _p(SRT, 'potting', 'categorical', ['air', 'alumina-epoxy-31'], order=1,
+       basis='alumina-epoxy (k 0.98) carries the coil heat out: more current at the same hot spot'),
+    _p(SRT, 'wire_awg', 'numerical-discrete', [24, 22], order=2, basis='the winding re-fits the same window'),
+    _p(SRT, 'speed_rpm', 'numerical-discrete', [300.0, 600.0], role='condition', unit='rpm', order=3,
+       basis='the torque purpose: low speed (as the ferrite PM block)'),
+    _p(RSS, 'split', 'numerical-discrete', [0.45, 0.5], order=0, basis='rotor OD / stator OD: smaller rotor'),
+    _p(RSS, 'steel', 'categorical', ['mild-sheet-0.5-radial-normal', 'm400-50a-0.5-radial-normal'], order=1,
+       basis='steel loss rises with frequency; 6.5 % Si joins when its recipe row is held'),
+    _p(RSS, 'wire_awg', 'numerical-discrete', [24, 22], order=2, basis='fewer, thicker turns: lower back-EMF per amp'),
+    _p(RSS, 'speed_rpm', 'numerical-discrete', [3000.0, 6000.0], role='condition', unit='rpm', order=3,
+       basis='the speed purpose: twice the pilot\'s top corner'),
+]
+SEED_MOTOR_PARAMETERS += [dict(p, name=p['name'].replace(SRM.split(':', 1)[1], c.split(':', 1)[1]), campaign_ref=c)
+                          for c in (SRT, RSS) for p in SEED_MOTOR_PARAMETERS
+                          if p['campaign_ref'] == SRM and p['role'] != 'design' and p['param'] != 'speed_rpm']
+SEED_MOTOR_TARGETS += [
+    _t(SRT, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'mean torque at speed, worst corner (300 / 600 rpm)'),
+    _t(RSS, 'usable_torque_nm', 'MAX', 0.0, 0.1, 'N m', 'torque still held at the worst corner, up to 6000 rpm: '
+                                                         '0 beyond a regime edge, so the score is the speed reach'),
+]
+
 # the ferrite block's 'coil_pack' is held at the casing's (a categorical with one level would fail the check)
 SEED_MOTOR_PARAMETERS = [p for p in SEED_MOTOR_PARAMETERS if p['name'] != 'exp-param:pm-ferrite-m3:coil_pack']
 
