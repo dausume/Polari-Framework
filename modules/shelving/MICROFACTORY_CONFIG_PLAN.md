@@ -84,7 +84,44 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 | mfc-rd | Remote-drive arms: open equivalents of the reference arms whose motors sit off the arm (base or shelf frame) and drive the joints through cables, tendons or Bowden sheaths. See "Remote-drive arms" below | per slice rd-0..rd-5 |
 | mfc-tool | Powered tools at jigs as three capabilities: carry (arm), hold (jig dock), press (standard motorised vice). See "Tools at jigs" below | `shelving.microfactory_tool_press_selftest` |
 | mfc-lift | The jig's bottom lift: a hydraulic slave ram under the platform, fed by a master ram on the standard drive unit; seal friction from the Parker O-Ring Handbook. See "Jig lift" below | `shelving.microfactory_jig_lift_selftest` |
+| mfc-agent | Agents that actually do the actions in simulation: PyTorch policies driving the registry arms (and the shelf's hoists, lifts and vices) in MuJoCo worlds built from our own meshes, first basic skills, then per-scenario actions and whole assembly steps. See "Agents" below | per slice ag-0..ag-5 |
 | later | Gantry and elevator structure from shelving and mech_rails; motion; MuJoCo replay of a solved action; the top-gantry motor bench runs | – |
+
+## Agents (mfc-agent)
+
+**D-mfc-11 (Dustin 2026-12-23): forces-only results are a BASELINE, not a solution.** They show roughly how to
+approach an action and which elements are worth trying. A class or a sub-assembly counts as solved only when agents
+in simulation:
+- grab the parts we need exactly as they are (the same meshes our code generates);
+- position them;
+- execute the actions simulated before, for a complete assembly or at least whole assembly steps.
+
+The order: first agents that do basic actions, then per-scenario actions and agentic capabilities.
+
+What exists to build on:
+- MuJoCo worlds as rows (mj-11), built from our own meshes;
+- the live route `multibody_live` start/step/stop (mj-12), the stepping loop an agent needs;
+- recordings and replay (mj-12);
+- the arm registry and its reach / torque checks (mfc-arms);
+- the forces baselines of this plan;
+- the PyTorch worker `polari-torch-tools` (CPU wheel, engines ladder).
+
+| Slice | Content | Check |
+|---|---|---|
+| ag-0 | Task environment: one action from the shelf plan as a MuJoCo world (arm from the registry, the part's own mesh, jig, optional hoist / lift / vice as actuators), with observation and action spaces, a reset from the forces baseline's pose, and a success predicate (the part's pose within the assembly's tolerance; nothing over a rating) | an environment resets, steps and scores deterministically |
+| ag-1 | Scripted expert for the basic skills (reach, grasp, lift, transport, place, insert, release) from the reach IK and simple controllers: proves each task can be done, and records demonstrations | each skill succeeds on the 1 kg benchmark set, recorded |
+| ag-2 | PyTorch policies for the basic skills: behaviour cloning from ag-1, then reinforcement learning (PPO) to fine-tune. Randomised over the cited ranges only (friction, mass, pose noise); an uncited range stays fixed and is named | success rate per skill against held-out seeds, kept with failures |
+| ag-3 | Per-scenario actions: skills chained per assembly step of the shelf plan; mfc-5's shelf run becomes agent runs | each step of one sub-assembly done end to end |
+| ag-4 | After-the-fact real-life check (standing ruling "check after the fact if something done by mujoco would have lead to failure in real life"): every episode replayed through the force checks (joint torques against ratings, hoist / lift / vice capacity, contact forces against part and fastener limits) | an episode that passes in MuJoCo but breaks a real limit is flagged |
+| ag-5 | Toward real hardware: sim-to-real gaps listed per skill (sensing, latency, motor tier A vs B) | later |
+
+The rating classes are run in the same order (D-mfc-5): the agent work starts on the 1 kg benchmark, whose forces
+baseline exists.
+
+**Open:**
+- where training runs: isle-core containers are capped at 2 CPU / 2 GB, and the torch worker is CPU only;
+- the RL code: our own PyTorch PPO, or an open library (licence to read first);
+- grippers: which registry arms carry a gripper in their model, and grasp contact parameters from the material model.
 
 ## One action as a free body (mfc-3, mfc-4)
 
