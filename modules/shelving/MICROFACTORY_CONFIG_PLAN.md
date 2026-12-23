@@ -94,3 +94,8 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 - **D-mfc-3, RULED (Dustin, 2026-12-23): array-level classes 150, 200 and 300 kg**, to see how far the limits go.
   Above 100 kg is too dangerous on a shelving unit, and making a shelf stable enough for it would make shelves too
   expensive. So 100 kg and below is shelf work, and 150 to 300 kg belongs to non-shelf assembly arrays only.
+- **D-mfc-4, RULED (Dustin, 2026-12-23): array goal classes 500, 1,000 and 1,500 kg.** These set a higher boundary
+  goal: a full tractor assembled by automation. It is not realistic in the short term. The basis is a bracket of the
+  latest stable LifeTrac (v20.12, the last one built), since its own pages state no mass. Cited figures: 136-272 kg
+  per track unit, 181 kg per Power Cube, and OSE's 800-1,200 kg design estimate for the unbuilt v2025. Together they
+  give about 1,000 kg, give or take a few hundred (`openmachines_rating_samples.LIFETRAC_BRACKET`).

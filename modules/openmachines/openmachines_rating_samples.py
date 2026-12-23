@@ -24,11 +24,15 @@ SHELF_CLASSES_KG = (1.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0)
 #: ARRAY-level classes (D-mfc-3): above 100 kg is too dangerous on a shelving unit, and making a shelf stable for it
 #: would push its cost too high, so these belong to non-shelf assembly arrays only.
 ARRAY_CLASSES_KG = (150.0, 200.0, 300.0)
-CLASSES_KG = SHELF_CLASSES_KG + ARRAY_CLASSES_KG
+#: ARRAY-level GOAL classes (D-mfc-4): a long-term upper boundary, not a near-term target - up to a whole tractor
+#: assembled by automation. Basis: LIFETRAC_BRACKET below (a bracket of cited figures, not a computed mass).
+ARRAY_GOAL_CLASSES_KG = (500.0, 1000.0, 1500.0)
+CLASSES_KG = SHELF_CLASSES_KG + ARRAY_CLASSES_KG + ARRAY_GOAL_CLASSES_KG
 SHELF_MAX_KG = SHELF_CLASSES_KG[-1]
 RULING = ('D-mfc-2 (Dustin, 2026-12-23): shelf classes 1, 5, 10, 25, 50, 75, 100 kg; D-mfc-3 (Dustin, 2026-12-23): '
           'array-level classes 150, 200, 300 kg - above 100 kg is too dangerous on a shelf and makes shelf '
-          'stability too expensive')
+          'stability too expensive; D-mfc-4 (Dustin, 2026-12-23): array goal classes 500, 1000, 1500 kg - a full '
+          'tractor by automation as the higher boundary goal, not realistic short term')
 LICENCE = 'CC BY-SA 4.0 (page footer: "Content is available under CreativeCommons by-sa4.0 unless otherwise noted.")'
 READ_ON = '2026-12-23'
 W = 'https://wiki.opensourceecology.org/wiki/'
@@ -43,6 +47,9 @@ PAGES = {
     'ergonomics': (W + 'Build_Ergonomics', 'last edited 19 December 2023', 'section "Example for Seed Home 2"'),
     'sh2-prod': (W + 'Seed_Home_2_Production', 'last edited 3 March 2026', 'section "Assessment of Weights"'),
     'pc7': (W + 'Power_Cube_VII', 'last edited 5 August 2017 (reached via Powercube_7)', 'section 1.2 "Specifications"'),
+    'genealogy': (W + 'LifeTrac_Genealogy', 'last edited 27 August 2026', 'version list (v20.12 check-marked)'),
+    'utu': (W + 'Universal_Track_Unit', 'last edited 14 February 2026', ''),
+    'v2025': (W + 'Lifetrac_v2025', 'last edited 1 February 2026 (with LifeTrac_v25)', 'design estimate, unbuilt'),
     'micro-pc': (W + 'Micro_Power_Cube', 'last edited 16 February 2022 (reached via Power_Cute)',
                  'section "Marcin Feedback", item 4'),
 }
@@ -110,6 +117,31 @@ HUMAN_LIFT = dict(page='sh2-prod', quote='"any part is under 100 lb of weight pe
                   per_person_kg=100 * LB, two_people_kg=150 * LB)
 
 
+#: The whole-tractor bracket behind the goal classes (2026-12-23). The latest STABLE LifeTrac is v20.12 (the last
+#: built version, check-marked on the Genealogy page); its own pages state no mass (specification templates empty,
+#: no BOM or cut list), so its mass is BRACKETED from cited figures, never computed here.
+LIFETRAC_BRACKET = dict(
+    version='v20.12', version_basis=('genealogy', '"v11 - Build during Summer X 2021. Includes work on UTU and UWU."'),
+    modules=('v20.12 Module Breakdown (edited 5 Mar 2022)',
+             '"Universal Track Unit / Frame / Power Cube / Loader / 3 Point Hitch / Shaft + PTO" - no counts'),
+    inputs=[
+        dict(what='Universal Track Unit, each', page='utu', quote='"300-600 lb each Universal Track Unit"',
+             low_kg=300 * LB, high_kg=600 * LB,
+             note='the page builds upon v20.12; it does not state it is v20.12\'s part'),
+        dict(what='Power Cube, each', ref='ose-mass:pc7-whole', low_kg=400 * LB, high_kg=400 * LB,
+             note='Power Cube VII, approximate; the count on v20.12 is not stated'),
+        dict(what='next version (v2025, unbuilt), OSE design estimate', page='v2025',
+             quote='"Machine weight is estimated at 800-1,000 kg (1,760-2,200 lbs)"; elsewhere "~1,200 kg (~2,646 lbs)"',
+             low_kg=800.0, high_kg=1200.0, note='an estimate on the page, stated two ways; not v20.12 data'),
+    ],
+    floor_kg=2 * 300 * LB + 400 * LB,
+    floor_basis='at least two track units (a tracked machine) plus one Power Cube, before frame, loader and hydraulics',
+    reading='about 1000 kg give or take a few hundred: a bracket, not a computed mass',
+    to_compute='the v25 CAD (github.com/OpenSourceEcology/LifeTrac, LifeTrac-v25) through the FreeCAD mass path - '
+               'a real number, but for the unbuilt v25',
+)
+
+
 def by_class(samples=SAMPLES, classes=CLASSES_KG):
     """-> [{class_kg, sample (heaviest at or under, or None), above (lightest over, or None)}]. Only one-piece items
     with a mass count."""
@@ -134,4 +166,5 @@ def level_of(class_kg):
     """'shelf' | 'array' | None: where work of a class may be done."""
     if class_kg is None:
         return None
-    return 'shelf' if class_kg in SHELF_CLASSES_KG else 'array' if class_kg in ARRAY_CLASSES_KG else None
+    return ('shelf' if class_kg in SHELF_CLASSES_KG else 'array' if class_kg in ARRAY_CLASSES_KG
+            else 'array-goal' if class_kg in ARRAY_GOAL_CLASSES_KG else None)
