@@ -101,6 +101,19 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 While the vice presses, the arm must not fight it: it either releases the tool (the tool stays in the vice) or goes
 compliant. Which of the two is open.
 
+**D-mfc-8, RULED (Dustin, 2026-12-23): jig-side vices, light locking heads, bit switching by head rack.** The
+standard vice belongs to the jig side, not to a second arm and not to the tool. The arm carries a light head (driver,
+bit, depth stop, locking nose) and seats it in the jig's dock. The vice takes it, and the arm lets go during the press,
+so the "release or go compliant" question is settled as release. Bits are switched by swapping whole heads from a rack
+on a kinematic coupling (balls on grooves, as Jubilee does; CC BY 4.0). One head with a ball-lock bit holder is the
+alternative. Prior art: positive feed drills whose nose locks onto the drill template (US 4,128,361; US 4,668,134;
+US 4,850,755), clamp-up robot drill heads (US 4,613,262; US 5,848,859; US 6,514,018), and depth-stop cages
+(US 5,096,342). All of these patents have expired.
+
+**Open: what turns each vice's screw.** Turning the screw takes little torque: 80 N x 1.25 on Tr8x1.5 with a POM nut
+is about 0.12 N m at the input, T = F L / (2 pi eta). The candidates are the head's own motor through a feed coupling
+(the positive-feed principle), a shared drive unit on the top gantry, motors in every vice, or a spring wound once.
+
 Code: `shelving/custom/microfactory_tool_press.py`, with `carry`, `dock_requirements`, `vice`, `vice_series` and
 `press`. A process force with no source stays unknown and is not guessed.
 
