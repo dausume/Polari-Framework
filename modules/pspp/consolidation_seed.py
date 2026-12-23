@@ -69,7 +69,9 @@ SEED_CONSOLIDATION_PROCESS_DEFINITIONS = [
          'isotropic (' + _JPD + ').',
          dict(max_temperature_c=None, atmosphere='air'), _PARAMS,
          [_m('opt-sintered-hexaferrite', 'required',
-             'its B_r 0.39 T is an aligned grade; isotropic sintered ferrite is about 0.2 T',
+             'aligned sintered ferrite: measured B_r 0.32-0.44 T across the studies in ' + _JPD + ' sections 3.1/3.3 '
+             '(0.39 T is one of them, Besenicar & Drofenik); isotropic 0.2-0.21 T (Went 1952, cited there). Cited '
+             'examples, not tier limits (isle-core check 2026-12-22)',
              chain=('consolidation-p1-field-aligned-die-press', 'consolidation-k-kiln-sintering')),
           _m('opt-hexaferrite-pm-ring', 'required', 'the same aligned grade as opt-sintered-hexaferrite',
              chain=('consolidation-p1-field-aligned-die-press', 'consolidation-k-kiln-sintering'))],
@@ -110,16 +112,22 @@ SEED_CONSOLIDATION_PROCESS_DEFINITIONS = [
          'pulsed-current sintering press', 'none found open: commercial only; an open design is a gap',
          deposition='joule'),
     _row('consolidation-k-kiln-sintering', 'K kiln sintering of a green compact', 'K',
-         'Pressureless sinter of a pressed green compact in air. Ferrite: densification needs about 1200-1340 C, with '
-         'small SiO2 additions holding grain growth back and CaO aiding densification (' + _JPD + ', section 3.1).',
-         dict(max_temperature_c=None, atmosphere='air'), _PARAMS,
+         'Pressureless sinter of a pressed green compact. Hexaferrites are generally sintered between 1100 and 1350 C '
+         '(' + _JPD + ', section 2.2); Stuijts et al tested 1250-1340 C (section 3.1). Small SiO2 additions suppress '
+         'grain growth (no range stated); 1-1.8 wt% SiO2 is the range for COERCIVITY, above 1.8 wt% lowers it '
+         '(Kobayashi 2013, cited there). CaO promotes densification and so raises remanence, but also causes '
+         'extensive grain growth that lowers coercivity. Atmosphere: not stated in the source (a named unknown).',
+         dict(max_temperature_c=None, atmosphere=None), _PARAMS,
          [_m('opt-sintered-hexaferrite', 'required', 'conventional ferrite route (' + _JPD + ')',
              chain=('consolidation-p1-field-aligned-die-press', 'consolidation-k-kiln-sintering')),
           _m('opt-hexaferrite-pm-ring', 'required', 'as opt-sintered-hexaferrite',
              chain=('consolidation-p1-field-aligned-die-press', 'consolidation-k-kiln-sintering'))],
          'kiln (exists in the product routes)', 'existing kiln route', deposition='conventional-heating',
-         notes='Fe16N2 cannot take this tier: the phase decomposes above ~523 K (' + _FE + '). The open kiln row '
-               'ose:kiln (OSE wiki "Kiln") states no temperature, so whether it reaches 1200-1340 C is a NAMED GAP '
+         notes='Fe16N2 cannot take this tier: "the alpha\'\'-Fe16N2 phase remains stable up to ~523 K, while its '
+               'decomposition into alpha-Fe and gamma\'-Fe4N becomes significant at higher temperatures" (' + _FE +
+               ', abstract); its introduction cites decomposition beyond 473 K at ambient pressure (its refs 11-13). '
+               'The open kiln row '
+               'ose:kiln (OSE wiki "Kiln") states no temperature, so whether it reaches 1100-1350 C is a NAMED GAP '
                '(isle-core 2026-12-22); ose:induction-furnace / ose:electric-arc-furnace are melters, not kilns.'),
 ]
 
