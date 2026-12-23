@@ -166,6 +166,32 @@ How each kind of agent starts:
     MIT, but its weights carry no stated licence, so only its design can be used until that is cleared.
 - **Orchestration agents**: symbolic first, then small learned policies over the tool agents.
 
+*Where training can run (feasibility, 2026-12-23):*
+- **Local devices:** none has a usable GPU on record.
+  - isle-core: Intel UHD 630 integrated graphics, 6 cores, 7.7 GB, and the 2 CPU / 2 GB container cap.
+  - pol-core: an HP ProDesk with no GPU, recorded in the suite's 3D-backends evaluation. It is the production
+    swarm, and heavy jobs stay off it.
+  - The device inventory shows 4–6 cores and 8–16 GB per box.
+- **What CPUs alone can do** (MuJoCo itself runs on the CPU):
+  - classical tool controllers (gantry, hoist, lift, vice), which need no training;
+  - scripted demonstrations;
+  - small state-based policies (simulator state in, no camera), such as behaviour cloning of an MLP or a few-million-
+    parameter ACT / HPT-small;
+  - modest PPO runs.
+- **What CPUs cannot reasonably do:** fine-tuning vision bases such as SmolVLA (450 M) or RDT-170M.
+- **Featherless AI:**
+  - Its serverless product is inference only (text and some vision-language, TTS and OCR), so it cannot train.
+  - Its GPU Cloud (beta) rents AMD MI325X GPUs with PyTorch on ROCm, which runs "if nothing in it depends on
+    CUDA-only code".
+  - Run Jobs cost from $2.29 per GPU-hour and stop at 24 hours, so checkpoints go to a network volume; instances
+    cost from $2.99 per GPU-hour.
+  - Unknown: CPU cores per node (MuJoCo needs them); whether LeRobot / SmolVLA run under ROCm (a smoke test would
+    tell); the energy source.
+  - Sending data and code there is an external service, so it needs Dustin's approval each time.
+- **Proposed order:**
+  1. Local CPU first: tool controllers, demonstrations, small state-based policies.
+  2. Featherless GPU Cloud for the vision-based arm agents, after a short ROCm smoke test.
+
 *Small agents, loaded one at a time:*
 - **skill agents**: one small, goal-conditioned policy per basic skill (reach, grasp, lift, transport, place,
   insert, release, dock, hand-off), in task space (tool-point motion and gripper), so one skill serves every arm;
