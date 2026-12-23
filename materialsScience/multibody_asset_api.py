@@ -14,8 +14,6 @@ are sent as they are (binary STL: what MuJoCo was given).
 import json
 import os
 
-import falcon
-
 from objectTreeDecorators import treeObject, treeObjectInit
 
 
@@ -48,6 +46,7 @@ class MultibodyAssetAPI(treeObject):
             polServer.falconServer.add_route('/api/multibody/{model}/asset/{asset}', self, suffix='asset')
 
     def on_get_asset(self, request, response, model, asset):
+        import falcon                                    # the server's; resolve_asset stays importable without it
         path, why = resolve_asset(self.manager, model, asset)
         if path is None:
             response.status = falcon.HTTP_404
