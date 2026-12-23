@@ -110,9 +110,20 @@ alternative. Prior art: positive feed drills whose nose locks onto the drill tem
 US 4,850,755), clamp-up robot drill heads (US 4,613,262; US 5,848,859; US 6,514,018), and depth-stop cages
 (US 5,096,342). All of these patents have expired.
 
-**Open: what turns each vice's screw.** Turning the screw takes little torque: 80 N x 1.25 on Tr8x1.5 with a POM nut
-is about 0.12 N m at the input, T = F L / (2 pi eta). The candidates are the head's own motor through a feed coupling
-(the positive-feed principle), a shared drive unit on the top gantry, motors in every vice, or a spring wound once.
+**D-mfc-9, RULED (Dustin, 2026-12-23): every vice drive is kept as an option, chosen per scenario.** Turning the
+vice screw takes little torque: 80 N x 1.25 on Tr8x1.5 with a POM nut is about 0.12 N m at the input,
+T = F L / (2 pi eta). Every vice has one standard input: a hex or spline socket with a chamfered lead-in and a
+spring-loaded plunger, aligned by the head's kinematic seat in the dock. The motor counts turns and reads current, so
+it can tell when the coupling has engaged. The options, in the order they are tried (`DRIVE_ORDER`):
+(4) **spring**: wound once, the spring supplies the feed and the depth stop ends it. It is preloaded so the force at
+the end of the stroke is still enough, and the start force must stay within the vice and dock ratings. If it works
+it is the best.
+(1) **head**: the head's own motor drives the vice input through a fixed ratio (positive feed), and feed per turn is
+lead / ratio.
+(2) **gantry**: a shared drive unit on the top gantry couples to the input.
+(3) **vice motors**: motors in every vice. The least efficient option, a last resort.
+`choose_drive` takes the first option that passes and keeps every option's result, failures included. A spring rate
+or gear efficiency with no source stays unknown.
 
 Code: `shelving/custom/microfactory_tool_press.py`, with `carry`, `dock_requirements`, `vice`, `vice_series` and
 `press`. A process force with no source stays unknown and is not guessed.

@@ -90,3 +90,46 @@ def press(force_n, series):
         return dict(ok=False, why='no vice of the series is rated for %.1f N' % force_n)
     pick = min(fit, key=lambda r: (not r['self_locking'], r['motors'], r['rated_force_n']))
     return dict(ok=True, vice=pick, margin=pick['rated_force_n'] / force_n - 1.0)
+
+
+# --- D-mfc-9: what turns the vice. Every option is kept; per scenario the first one that passes is used, in this order.
+DRIVE_ORDER = ('spring', 'head', 'gantry', 'vice_motors')   # 'vice_motors' is the last resort (Dustin, 2026-12-23)
+
+
+def screw_input_torque(force_n, sc):
+    """Torque at the vice screw's input for an axial force: T = F L / (2 pi eta). Unknown efficiency -> None."""
+    if sc.get('efficiency') is None:
+        return None
+    return force_n * (sc['lead_mm'] / 1000.0) / (2 * math.pi * sc['efficiency'])
+
+
+def spring_feed(force_n, stroke_mm, rate_n_per_mm, max_force_n=None):
+    """Option 4: a spring wound once supplies the feed and the depth stop ends it. The force falls by rate x stroke,
+    so the spring is preloaded until the force at the END of the stroke is still force_n. -> forces at start and end,
+    and whether the start force stays within max_force_n (the vice's or dock's rating). Unknown rate -> unknown."""
+    if rate_n_per_mm is None:
+        return dict(ok=None, why='spring rate unknown (no spring designed yet)')
+    start = force_n + rate_n_per_mm * stroke_mm
+    ok = True if max_force_n is None else start <= max_force_n
+    return dict(ok=ok, force_end_n=force_n, force_start_n=start, preload_mm=start / rate_n_per_mm,
+                stroke_mm=stroke_mm, rate_n_per_mm=rate_n_per_mm, max_force_n=max_force_n,
+                why=None if ok else 'start force %.1f N above the %.1f N rating' % (start, max_force_n))
+
+
+def head_feed(force_n, sc, head_torque_nm, ratio, gear_efficiency):
+    """Option 1: the head's own motor drives the vice input through a fixed ratio (positive feed). Needs
+    T_input / (ratio x eta_gear) <= the head's torque, which is shared with the bit. Unknown gear efficiency ->
+    unknown."""
+    t_in = screw_input_torque(force_n * STATIC, sc)
+    if t_in is None or gear_efficiency is None:
+        return dict(ok=None, why='screw or gear efficiency unknown')
+    need = t_in / (ratio * gear_efficiency)
+    return dict(ok=need <= head_torque_nm, head_torque_needed_nm=need, head_torque_nm=head_torque_nm,
+                vice_input_nm=t_in, ratio=ratio, feed_mm_per_head_rev=sc['lead_mm'] / ratio)
+
+
+def choose_drive(results):
+    """results: {option: dict with ok True/False/None}. -> the first option in DRIVE_ORDER that passes, with every
+    option's result kept (failures included)."""
+    pick = next((o for o in DRIVE_ORDER if (results.get(o) or {}).get('ok') is True), None)
+    return dict(drive=pick, order=DRIVE_ORDER, results=results)

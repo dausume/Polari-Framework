@@ -33,6 +33,19 @@ check('press: an unknown process force is not guessed; a force beyond the series
 d = P.dock_requirements(5.0)
 check('dock: must hold the tool torque x 1.25; an unknown press force stays unknown; capacity unknown until designed',
       abs(d['reaction_torque_nm'] - 6.25) < 1e-12 and d['axial_reaction_n'] is None and 'unknown' in d['capacity'], d)
+t = P.screw_input_torque(100.0, S)
+check('vice input torque: T = F L / (2 pi eta) by hand', abs(t - 100.0 * 0.002 / (2 * math.pi * S['efficiency'])) < 1e-12, t)
+sp = P.spring_feed(80.0, 10.0, 2.0, max_force_n=120.0)
+check('spring: preloaded so the stroke END still gives the force; start = F + k s; over the rating is refused; '
+      'unknown rate stays unknown', sp['ok'] and sp['force_start_n'] == 100.0 and sp['preload_mm'] == 50.0
+      and P.spring_feed(80.0, 30.0, 2.0, 120.0)['ok'] is False and P.spring_feed(80.0, 10.0, None)['ok'] is None, sp)
+hf = P.head_feed(80.0, S, 5.0, 10.0, 0.9)
+check('head feed: needs T_in(F x 1.25) / (ratio x eta_gear) of the head; feed per head turn = lead / ratio; unknown '
+      'gear efficiency stays unknown', hf['ok'] and abs(hf['head_torque_needed_nm'] - P.screw_input_torque(100.0, S) / 9.0)
+      < 1e-12 and hf['feed_mm_per_head_rev'] == 0.2 and P.head_feed(80.0, S, 5.0, 10.0, None)['ok'] is None, hf)
+ch = P.choose_drive({'spring': {'ok': None}, 'head': {'ok': False}, 'gantry': {'ok': True}, 'vice_motors': {'ok': True}})
+check('drive choice: spring, head, gantry, then vice motors (last resort); unknown and failed options are kept, not '
+      'chosen', ch['drive'] == 'gantry' and len(ch['results']) == 4, ch)
 try:
     from materialsScience import arm_models as AM  # noqa: F401
     c = P.carry('openarm-right', [{'step': 's1', 'approach': 'a', 'hold_Nm': [10, 0, 0, 0, 0, 0, 0]},
