@@ -83,7 +83,54 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 | mfc-7 | Configurable, simulated gantries: top-mount (XY, rotating plate, z-hoists) and side-mount (the external arm tracks). Built on mech's gantry_check / drivetrain_check (axes, motor through reducers), forces first, then MuJoCo with prismatic joints for replay | selftest: a configured gantry solves; a MuJoCo gantry moves to its commanded pose |
 | mfc-rd | Remote-drive arms: open equivalents of the reference arms whose motors sit off the arm (base or shelf frame) and drive the joints through cables, tendons or Bowden sheaths. See "Remote-drive arms" below | per slice rd-0..rd-5 |
 | mfc-tool | Powered tools at jigs as three capabilities: carry (arm), hold (jig dock), press (standard motorised vice). See "Tools at jigs" below | `shelving.microfactory_tool_press_selftest` |
+| mfc-lift | The jig's bottom lift: a hydraulic slave ram under the platform, fed by a master ram on the standard drive unit; seal friction from the Parker O-Ring Handbook. See "Jig lift" below | `shelving.microfactory_jig_lift_selftest` |
 | later | Gantry and elevator structure from shelving and mech_rails; motion; MuJoCo replay of a solved action; the top-gantry motor bench runs | – |
+
+## Jig lift (mfc-lift)
+
+Code: `shelving/custom/microfactory_jig_lift.py`, selftest `shelving.microfactory_jig_lift_selftest` (17 checks,
+host only, among them Parker's own worked example).
+
+**Layout (most adaptive first).** A slave ram (plunger cylinder, one rod-gland O-ring) under the jig's platform,
+single acting, lowered by the platform's weight. A master ram of the same kind is pushed by the standard SRM drive
+unit through a self-locking lead screw. The one drive unit thus serves vices, lifts and gantries, and the area ratio
+of the two rams is the reduction. Areas and forces use OSE's equations (`openmachines_hydraulics`). With power off,
+the self-locking screw holds the pressure. No cited O-ring leakage rate exists here, so how long it holds is unknown.
+
+**Seal friction**, Parker O-Ring Handbook ORD 5700 (2007), Section V:
+- running friction F = fc·L + fh·A (§5.11.2), with L and A per size from Table 5-4 (copied as printed);
+- break-out at most 3 × running, for 70 durometer on an 8 µin surface (§5.11.1);
+- fc at the gland's maximum squeeze (Design Chart 5-2-a);
+- Figures 5-9 and 5-10 are images. They were read by pixel from a 400 dpi render, calibrated on the gridlines,
+  with the read tolerance added:
+  - fc slopes: 0.0665, 0.1220 and 0.160 lb/in per % for 70, 80 and 90 Shore A. For 70 Shore A the text's
+    example (0.7 at 10 %) is larger than the reading, so 0.070 is used.
+  - fh from 11.3 psi at 27 psi to 70.7 psi at 2898 psi.
+  - The model reproduces the worked example (2-214, 1500 psi: 23.65 lb) to within 3 %, on the high side.
+- The friction holds only inside the curves' basis: chrome surface, MIL-H-5606 oil, room temperature, and speed
+  over 1 ft/min. Slower feeds are refused, not extrapolated.
+- Only 70 Shore A has a stated break-out ratio.
+
+**1 kg class** (solved SRM curve; Tr8x1.5, POM nut, self-locking; 88 gland sizes paired as slave × master):
+- 2 motors: no pair works. 3 motors: 27 pairs work.
+- **Seal friction dominates.** At 1 kg the slave's break-out seal friction (20–46 N) is above the factored load
+  (12.3 N).
+- Least energy: slave 2-009, master 2-006, 0.70 J per mm of lift at 24.7 mm/s, for 0.012 J of useful work.
+- Platform: its mass is unknown (no design yet). The design window is 3 motors, slave 2-111 (11.08 mm ram) and
+  master 2-006:
+  - the lift raises 1 kg plus a platform of at most 9.40 kg;
+  - the empty platform lowers itself against the slave's break-out friction above 4.64 kg.
+  - Below 4.64 kg it needs a return spring or a double-acting ram, neither modelled yet.
+- Stroke: no sourced value, so time and energy are given per mm.
+
+**Open:**
+- platform design and mass;
+- jig stroke;
+- O-ring static leakage (holding time);
+- guide bushing friction under an off-axis load;
+- fluid stiffness;
+- seals other than O-rings (lip seals, ISO 7986 / ISO 10100 friction tests, not read);
+- the OSE Power Cube as the source for the heavier classes.
 
 ## Tools at jigs (mfc-tool)
 
