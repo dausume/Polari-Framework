@@ -85,6 +85,26 @@ else:
     check('check_unit reports targets, the best base and a cover that only lists reached steps',
           r['targets'] == 2 and r['best_base'] is not None and set(sum((c['reached'] for c in r['cover']), [])) <= {'u/1', 'u/2'}
           and r['heaviest_kg'] == 0.131 and json.dumps(r, default=str), r)
+    seen = []
+    q, _, _ = arm.ik(np.array([0.3, 0.0, 0.05]), A.DOWN, rng=np.random.default_rng(1),
+                     accept=lambda q: seen.append(q.copy()) or len(seen) > 1)
+    check('a pose refused by accept() does not end the search: a later restart is asked and returned', q is not None
+          and len(seen) == 2 and arm.refused >= 1 and np.allclose(q, seen[1]), (len(seen), arm.refused))
+
+from materialsScience import arm_models as AM  # noqa: E402  (pure: the registry needs no mujoco)
+
+bad = []
+for k, a in AM.ARMS.items():
+    t = a['tcp']
+    if not (a['repo'].startswith('https://') and a['path'] and a['commit'] and a['licence'] and a['joints']
+            and len(set(a['joints'])) == len(a['joints']) and a['force_note'] and 'basis' in a['stated']
+            and sum(x in t for x in ('site', 'body', 'from_geoms_of')) == 1 and ('frame' in t) == ('from_geoms_of' in t)):
+        bad.append(k)
+check('arm registry: every entry names repo, path, commit, licence, distinct arm joints, one tool-point rule, a force '
+      'note and the basis of its stated figures', not bad, bad)
+check('arm registry: stated figures are cited or unknown (None), never 0', all(
+    all(v is None or (v != 0 and v != (0, 0)) for kk, v in a['stated'].items() if kk != 'basis') for a in AM.ARMS.values()))
+check('arm registry: gaps are named apart from loadable arms', AM.GAPS and not set(AM.GAPS) & set(AM.ARMS))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 raise SystemExit(0 if all(ok) else 1)

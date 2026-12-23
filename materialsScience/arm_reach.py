@@ -44,10 +44,33 @@ def _knob(knobs, k):
 class Arm:
     """An MJCF arm whose base frame is the world origin; `tcp` is the site the targets are for."""
 
-    def __init__(self, xml_path, tcp='tcp', joints=None, floor_geom=None):
+    def __init__(self, xml_path, tcp='tcp', joints=None, floor_geom=None, tcp_body=None, tcp_offset_m=None,
+                 add_floor=False, tcp_from_geoms_of=None, tcp_frame=None):
+        """xml_path: MJCF or URDF. The TCP is the site `tcp`, or - when the model has none - a site added on
+        `tcp_body` at `tcp_offset_m` (the registry states where that offset comes from). add_floor adds a mounting
+        plane at the base (z = 0) named 'floor' when the model has none."""
         import mujoco
         self.mj = mujoco
-        self.m = mujoco.MjModel.from_xml_path(xml_path)
+        if tcp_from_geoms_of:
+            tcp_body, tcp_offset_m = self._tcp_from_geoms(xml_path, tcp_from_geoms_of, tcp_frame)
+            self.tcp_basis = ('derived: centre of the geoms of %s (bounding boxes at the model\'s reference pose), '
+                              'expressed in %s' % (', '.join(tcp_from_geoms_of), tcp_body))
+        else:
+            self.tcp_basis = 'the model\'s own site %r' % tcp if tcp_body is None else (
+                'site added on %s at %s m (registry basis)' % (tcp_body, tcp_offset_m))
+        if tcp_body is not None or add_floor:
+            spec = mujoco.MjSpec.from_file(xml_path)
+            if tcp_body is not None:
+                b = spec.body(tcp_body)
+                if b is None:
+                    raise ValueError('no body %r in %s' % (tcp_body, xml_path))
+                b.add_site(name=tcp, pos=list(tcp_offset_m or (0.0, 0.0, 0.0)))
+            if add_floor:
+                spec.worldbody.add_geom(name='floor', type=mujoco.mjtGeom.mjGEOM_PLANE, size=[1, 1, 0.05])
+                floor_geom = 'floor'
+            self.m = spec.compile()
+        else:
+            self.m = mujoco.MjModel.from_xml_path(xml_path)
         self.d = mujoco.MjData(self.m)
         self.site = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_SITE, tcp)
         if self.site < 0:
@@ -63,6 +86,32 @@ class Arm:
         self.floor = (mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_GEOM, floor_geom) if floor_geom else -1)
         self.axis_local = self._tool_axis()
         self.shoulder, self.max_reach = self._reach_sphere()
+        self.refused = 0   # poses that met the IK tolerances but were refused by `accept` (counted, for reports)
+
+    @staticmethod
+    def _tcp_from_geoms(xml_path, bodies, frame=None):
+        """(body, offset): the centre of the named bodies' geoms (world AABB centres, averaged) at qpos0, expressed in
+        `frame` (the last ARM link - the one the last arm joint moves), default the first named body's parent."""
+        import mujoco
+        m = mujoco.MjModel.from_xml_path(xml_path)
+        d = mujoco.MjData(m)
+        mujoco.mj_forward(m, d)
+        ids = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, b) for b in bodies]
+        if min(ids) < 0:
+            raise ValueError('unknown body in %s' % (bodies,))
+        cs = []
+        for g in range(m.ngeom):
+            if m.geom_bodyid[g] in ids:
+                R = d.geom_xmat[g].reshape(3, 3)
+                cs.append(d.geom_xpos[g] + R @ m.geom_aabb[g][:3])
+        if not cs:
+            raise ValueError('no geoms on %s' % (bodies,))
+        c = np.mean(cs, axis=0)
+        parent = (mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, frame) if frame else int(m.body_parentid[ids[0]]))
+        if parent < 0:
+            raise ValueError('unknown frame body %r' % frame)
+        Rb = d.xmat[parent].reshape(3, 3)
+        return mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, parent), tuple(float(v) for v in Rb.T @ (c - d.xpos[parent]))
 
     def fk(self, q):
         self.d.qpos[:] = self.m.qpos0
@@ -107,12 +156,14 @@ class Arm:
             g = {int(c.geom1), int(c.geom2)}
             if self.floor in g and c.dist < 0:
                 other = (g - {self.floor}).pop()
-                if self.m.geom_bodyid[other] != 0:
+                if self.m.body_weldid[self.m.geom_bodyid[other]] != 0:   # a moving link, not the fixed base
                     return True
         return False
 
-    def ik(self, p_t, a_t, knobs=None, rng=None):
-        """-> (q, pos_err_m, axis_err_deg) of the best restart; q None when no restart met the tolerances."""
+    def ik(self, p_t, a_t, knobs=None, rng=None, accept=None):
+        """-> (q, pos_err_m, axis_err_deg) of the best restart; q None when no restart met the tolerances. `accept(q)`
+        (e.g. no floor contact) is asked of every pose that meets them: a refused pose does not end the search, the
+        next restart may find another branch (elbow up / down) that is accepted."""
         rng = rng or np.random.default_rng(0)
         tol_p = _knob(knobs, 'ik_pos_tol_mm') / 1000.0
         tol_a = math.radians(_knob(knobs, 'ik_axis_tol_deg'))
@@ -150,7 +201,10 @@ class Arm:
             pe = float(np.linalg.norm(p_t - p))
             ae = math.degrees(math.acos(max(-1.0, min(1.0, float((R @ self.axis_local) @ a_t)))))
             if pe < tol_p and ae < math.degrees(tol_a):
-                return q, pe, ae
+                if accept is None or accept(q):
+                    return q, pe, ae
+                self.refused += 1
+                continue
             if pe + ae / 1000 < best[1] + best[2] / 1000:
                 best = (None, pe, ae)
         return best
@@ -206,8 +260,9 @@ def check_unit(arm, tgts, knobs=None, max_bases=None):
         got = {}
         for i, t in enumerate(tgts):
             for name, a in t['approaches']:
-                q, pe, ae = arm.ik(_to_base(b, t['p']), _to_base(b, a, True), knobs, rng)
-                if q is not None and not arm.floor_contact(q):
+                q, pe, ae = arm.ik(_to_base(b, t['p']), _to_base(b, a, True), knobs, rng,
+                                   accept=lambda q: not arm.floor_contact(q))
+                if q is not None:
                     got.setdefault(i, []).append(name)
         reach.append(got)
     best = max(range(len(bases)), key=lambda k: len(reach[k])) if bases else None
