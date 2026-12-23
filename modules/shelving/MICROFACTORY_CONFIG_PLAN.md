@@ -188,9 +188,35 @@ How each kind of agent starts:
   - Unknown: CPU cores per node (MuJoCo needs them); whether LeRobot / SmolVLA run under ROCm (a smoke test would
     tell); the energy source.
   - Sending data and code there is an external service, so it needs Dustin's approval each time.
+- **Budget rule (Dustin 2026-12-23):** only fixed, budgetable cost:
+  - a monthly subscription or flat monthly price; or
+  - prepaid credit, provided we set the exact amount, with no automatic top-up and no overdraft.
+  - Nothing billed by usage that can fluctuate unexpectedly.
+- **Options that fit the rule** (read 2026-12-23 from the providers' own pages):
+  - **Featherless GPU Cloud, prepaid credit.**
+    - AMD MI325X with ROCm PyTorch, Run Jobs from $2.29 per GPU-hour.
+    - "There is no commitment, and credit is prepaid." A Run Job sets aside credit for its full time limit before it
+      starts.
+    - Unstated: what happens when the balance runs out, and whether automatic top-up exists. Ask before buying.
+    - Its only monthly GPU offer is a custom-quoted reservation for inference, not training.
+    - Energy source not stated.
+  - **Hetzner GEX45, flat monthly** (HEL1 Helsinki):
+    - NVIDIA RTX PRO 4000 Blackwell SFF, 24 GB; Intel i5-13500 (20 threads, enough for MuJoCo); 64 GB RAM.
+    - €214.00 per month plus a €209.00 one-time setup fee, excl. VAT.
+    - No minimum term, cancellable immediately.
+    - Traffic unlimited, except for the optional 10G uplink (€1 per TB over 20 TB).
+    - CUDA, so there is no ROCm question.
+    - Hetzner states its Finnish park has run on renewable electricity since its 2018 build, with a hydropower
+      guarantee of origin for 2025–2026, and a PUE of 1.10–1.16 across its sites.
+    - Its page also lists an hourly rate (€0.3429), so the server is ordered on the monthly price.
+  - Hetzner GEX131 (RTX PRO 6000 Blackwell, 96 GB) at €1,499 per month: more than needed now.
+  - A GPU bought for our own machine: a one-time cost run on our own electricity. Not yet priced, and the current
+    boxes are small-form-factor.
 - **Proposed order:**
   1. Local CPU first: tool controllers, demonstrations, small state-based policies.
-  2. Featherless GPU Cloud for the vision-based arm agents, after a short ROCm smoke test.
+  2. For the vision-based arm agents, either:
+     - one month of Hetzner GEX45, which is fixed, CUDA, renewable and holds SmolVLA; or
+     - a set amount of Featherless prepaid credit for short bursts, after a ROCm smoke test.
 
 *Small agents, loaded one at a time:*
 - **skill agents**: one small, goal-conditioned policy per basic skill (reach, grasp, lift, transport, place,
