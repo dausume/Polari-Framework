@@ -112,6 +112,12 @@ ENGINE_REGISTRY = {
         kpts=tuple(int(k) for k in inputs.get('kpts', (3, 3, 3)))),
     # L3 atomistic MD (msci-25): pure-numpy reduced-unit engines —
     # always available; force-field MD (TraPPE/GAFF) is the named gap.
+    # mj-11: the multibody family (MuJoCo worlds rendered from jinja-script MJCF templates); render needs only
+    # Jinja2, run needs mujoco (capability-gated before the call).
+    'multibody.mjcf-render': lambda inputs: __import__(
+        'materialsScience.engines.mujoco_engine', fromlist=['render']).render(inputs),
+    'multibody.mujoco-world': lambda inputs: __import__(
+        'materialsScience.engines.mujoco_engine', fromlist=['run']).run(inputs),
     'md.lj-melt': lambda inputs: md_engine.lj_melt(
         density=float(inputs.get('density', 0.8)),
         temperature=float(inputs.get('temperature', 1.0)),
@@ -240,7 +246,8 @@ def _execute_scale_definition_body(manager, name):
                 'error': f"no MaterialScaleDefinition named '{name}'"}
     definition_class = getattr(row, 'definition_class', '')
     if definition_class in ('FEMModelDefinition', 'DFTModelDefinition',
-                            'MDModelDefinition', 'MesoModelDefinition'):
+                            'MDModelDefinition', 'MesoModelDefinition',
+                            'MultibodyModelDefinition'):
         # A scale level backed by a configured model definition: run it
         # through the model executor, then store the result on THIS row
         # exactly like an EngineComputation (scale_presence gates and
@@ -278,8 +285,9 @@ def _execute_scale_definition_body(manager, name):
                 'error': f"'{name}' is not an executable row "
                          f"(definition_class='{definition_class}') — "
                          "EngineComputation, FEMModelDefinition, "
-                         "DFTModelDefinition, MDModelDefinition, and "
-                         "MesoModelDefinition rows are executable."}
+                         "DFTModelDefinition, MDModelDefinition, "
+                         "MesoModelDefinition and MultibodyModelDefinition "
+                         "rows are executable."}
     try:
         params = json.loads(getattr(row, 'parameters_json', '{}') or '{}')
     except Exception as e:

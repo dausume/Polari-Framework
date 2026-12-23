@@ -22,19 +22,34 @@ needs no mass.
 
 CONTACT: every part collides as an SDF of its own mesh (geom type="sdf" mesh=...), so non-convex parts keep their
 slots and grooves (mj-0: plain mesh geoms collide as the convex hull, 23.89 mm instead of 14 mm in the groove test).
-FRICTION is never a default: `friction` = {mu, basis} for every pair in the scene (one stated value; a per-pair table
-waits for MechContact pairs). The floor, when asked for, is a plane at floor_z_mm with its own {mu, basis}.
+FRICTION is never a default. Either ONE stated value, `friction` = {mu, basis}, for every pair in the scene (the
+floor, when asked for, is a plane at z_mm with its own {mu, basis}); or a TABLE BY MATERIAL PAIR (mj-4),
+`friction` = {pairs: {'a|b': {mu, basis}}} with the material names sorted ('pla|steel_carbon'), each body's material
+from its variant, the floor's from floor['material']. In table mode only the pairs that matter collide: every free
+body against every other body in the scene and the floor, as explicit <contact><pair> elements carrying that pair's
+coefficient (MuJoCo would otherwise combine two geoms' values by taking the larger); a pair missing from the table is
+refused by name. `friction['classes']` = {name prefix: class} maps a material to its class first (the longest prefix
+wins: 'steel_carbon' -> 'steel'); a material no prefix matches keeps its own name. Torsional and rolling friction stay at MuJoCo's defaults (0.005, 0.0001), stated.
+
+`only` (mj-4): build the scene from these bodies alone (the parts already placed at a step, plus the released one).
+
+THE MJCF IS RENDERED (mj-11, Dustin 2026-12-22): build_scene derives a CONTEXT (scene_context in the result: every
+number formatted here) and renders the jinja-script working file modules/mech/templates/mujoco/assembly_scene.xml
+(polariFiles.jinja_script, tag schema; itself valid MJCF, an empty world). render_template(name, ctx, dir) loads any
+annotated MJCF at call time, so a new world kind is a new file, no code change; the result names the template and its
+sha256. Parity with the hand-built string it replaced: identical canonical XML on the selftest scenes and all 64
+three-way-shelf settle scenes (2026-12-22).
 
 SOLVER SETTINGS are stated knobs on the result: timestep_s, MuJoCo's default solref / solimp / margin, the octree
 depth of each SDF (MuJoCo's default 6), gravity 9.80665 m/s^2 down (standard gravity).
 
-build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name='')
+build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name='', only=None)
   -> dict(ok, xml, assets{file name: path on disk}, bodies, meshes{variant: check}, knobs, gaps) or ok False + error.
 """
+import json
 import math
 import os
 import struct
-from xml.sax.saxutils import quoteattr
 
 import numpy as np
 
@@ -87,14 +102,28 @@ def check_mesh(variant):
 
 
 def quat(R):
-    """Unit quaternion (w, x, y, z) of a rotation matrix (rows)."""
+    """Unit quaternion (w, x, y, z) of a rotation matrix (rows), by Shepperd's method: the largest of w, x, y, z is
+    taken from the diagonal and the others from the off-diagonal sums, so a half turn (w = 0) keeps its signs. (mj-4:
+    the earlier copysign form took the signs from R[2,1] - R[1,2] etc., which are 0 for a half turn, and put three
+    shelf parts turned the wrong way.)"""
     R = np.asarray(R, float)
-    w = math.sqrt(max(0.0, 1.0 + R[0, 0] + R[1, 1] + R[2, 2])) / 2.0
-    x = math.copysign(math.sqrt(max(0.0, 1.0 + R[0, 0] - R[1, 1] - R[2, 2])) / 2.0, R[2, 1] - R[1, 2])
-    y = math.copysign(math.sqrt(max(0.0, 1.0 - R[0, 0] + R[1, 1] - R[2, 2])) / 2.0, R[0, 2] - R[2, 0])
-    z = math.copysign(math.sqrt(max(0.0, 1.0 - R[0, 0] - R[1, 1] + R[2, 2])) / 2.0, R[1, 0] - R[0, 1])
-    q = np.array([w, x, y, z])
-    return q / np.linalg.norm(q)
+    t = R[0, 0] + R[1, 1] + R[2, 2]
+    i = int(np.argmax([t, R[0, 0], R[1, 1], R[2, 2]]))
+    if i == 0:
+        r = math.sqrt(1.0 + t) * 2.0
+        q = [r / 4.0, (R[2, 1] - R[1, 2]) / r, (R[0, 2] - R[2, 0]) / r, (R[1, 0] - R[0, 1]) / r]
+    elif i == 1:
+        r = math.sqrt(1.0 + R[0, 0] - R[1, 1] - R[2, 2]) * 2.0
+        q = [(R[2, 1] - R[1, 2]) / r, r / 4.0, (R[0, 1] + R[1, 0]) / r, (R[0, 2] + R[2, 0]) / r]
+    elif i == 2:
+        r = math.sqrt(1.0 - R[0, 0] + R[1, 1] - R[2, 2]) * 2.0
+        q = [(R[0, 2] - R[2, 0]) / r, (R[0, 1] + R[1, 0]) / r, r / 4.0, (R[1, 2] + R[2, 1]) / r]
+    else:
+        r = math.sqrt(1.0 - R[0, 0] - R[1, 1] + R[2, 2]) * 2.0
+        q = [(R[1, 0] - R[0, 1]) / r, (R[0, 2] + R[2, 0]) / r, (R[1, 2] + R[2, 1]) / r, r / 4.0]
+    q = np.array(q)
+    q = q / np.linalg.norm(q)
+    return -q if q[0] < 0 else q
 
 
 def _f(v, nd=9):
@@ -105,20 +134,113 @@ def _refuse(error, knob, **k):
     return dict(ok=False, provenance=PROV, error=error, knob=knob, **k)
 
 
-def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name=''):
+TEMPLATES = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'templates', 'mujoco'))
+TEMPLATE = 'assembly_scene.xml'
+
+
+def render_template(name, ctx, templates_dir=None):
+    """mj-11: an annotated jinja-script MJCF (tag schema) from templates_dir, extracted and rendered over ctx.
+    Loaded at call time (a new world kind is a new file, no code change). -> {ok, xml, template{name, sha256, ...}}
+    or ok False naming the missing context key."""
+    import jinja2
+    from polariFiles import jinja_script as js
+    path = os.path.join(templates_dir or TEMPLATES, name)
+    with open(path) as f:
+        src = f.read()
+    tmpl = js.extract(src, name)
+    try:
+        xml = js.render(tmpl, ctx, sandboxed=True)      # a template may come from data: sandboxed
+    except jinja2.UndefinedError as e:
+        return dict(ok=False, error='template %s: the context lacks a key (%s)' % (name, e), knob='context')
+    return dict(ok=True, xml=xml, template=dict(name=name, path=path, sha256=js.sha256(src),
+                                                extracted_sha256=js.sha256(tmpl), **js.provenance()))
+
+
+def world_definition(scene, name, duration_s, record=None, derived_from=None, physics='multibody-mujoco-world',
+                     display_name='', description=''):
+    """mj-11: a built scene as a MultibodyModelDefinition row (materialsScience.multibody_model_definition): the world
+    is this module's jinja-script template plus the context build_scene derived, run by Polari's multibody engine
+    family through model_execution. -> the row's fields (a dict; the caller writes it with its manager)."""
+    if not scene or not scene.get('ok'):
+        return _refuse('no scene to make a world of', 'scene')
+    root = os.path.normpath(os.path.join(TEMPLATES, '..', '..', '..', '..'))
+    free = [b for b, v in scene['bodies'].items() if v.get('free')]
+    return dict(ok=True, row=dict(
+        name=name, display_name=display_name or name, description=description, physics_ref=physics,
+        world_json=json.dumps(dict(template=os.path.relpath(os.path.join(TEMPLATES, scene['template']['name']), root),
+                                   context=scene['context'], assets=scene['assets']), sort_keys=True),
+        run_json=json.dumps(dict(duration_s=float(duration_s), record=list(record if record is not None else free))),
+        derived_from_json=json.dumps(dict(derived_from or {}, by='mech.custom.mjcf_scene.world_definition',
+                                          assembly=scene.get('assembly'), revision=scene.get('revision'),
+                                          template_sha256=scene['template']['sha256']), sort_keys=True),
+        last_result_json='{}', last_executed_at='', notes='', enabled=True))
+
+
+def pair_key(a, b):
+    """the friction table's key of two material names: sorted, joined by '|'"""
+    return '|'.join(sorted((str(a), str(b))))
+
+
+def friction_class(material, classes=None):
+    """the material's class for the friction table: the longest matching prefix of `classes`, else the name"""
+    m = str(material or '')
+    hits = [k for k in (classes or {}) if m.lower().startswith(k.lower())]
+    return classes[max(hits, key=len)] if hits else m
+
+
+def _stated(v):
+    return v is not None and v.get('mu') is not None and str(v.get('basis') or '').strip()
+
+
+def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005, name='', only=None):
     """The MJCF of an assembly's geometry (module doc)."""
     if not geometry or not geometry.get('ok'):
         return _refuse('no geometry (mech-assembly-geometry did not run or refused)', 'geometry')
     fr = friction or {}
-    if fr.get('mu') is None or not str(fr.get('basis') or '').strip():
-        return _refuse('friction needs a coefficient and its basis (no default: PLA-on-PLA is not held)', 'friction')
-    if floor is not None and (floor.get('mu') is None or not str(floor.get('basis') or '').strip()):
-        return _refuse('the floor needs its friction coefficient and its basis', 'floor')
+    table = fr.get('pairs')
+    if table is None:
+        if not _stated(fr):
+            return _refuse('friction needs a coefficient and its basis (no default: PLA-on-PLA is not held)',
+                           'friction')
+        if floor is not None and not _stated(floor):
+            return _refuse('the floor needs its friction coefficient and its basis', 'floor')
+    elif floor is not None and not str(floor.get('material') or '').strip():
+        return _refuse('in table mode the floor names its material (its pairs come from the table)', 'floor')
     bodies, variants = geometry['bodies'], geometry['variants']
+    if only is not None:
+        missing = [b for b in only if b not in bodies]
+        if missing:
+            return _refuse('unknown body %s' % ', '.join(missing), 'only')
+        bodies = {b: bodies[b] for b in only}
     free = list(free)
     unknown = [b for b in free if b not in bodies]
     if unknown:
         return _refuse('unknown body %s' % ', '.join(unknown), 'free')
+    contact, used = [], {}
+    if table is not None:
+        cls = fr.get('classes') or {}
+        mat = {bid: variants[b['variant']].get('material') and friction_class(variants[b['variant']]['material'], cls)
+               for bid, b in bodies.items()}
+        nomat = sorted(b for b in bodies if not mat[b])
+        if nomat:
+            return _refuse('no material on %s (the friction table is by material)' % ', '.join(nomat), 'material')
+        others = [(o, mat[o]) for o in sorted(bodies)]
+        if floor is not None:
+            others.append(('floor', friction_class(floor['material'], cls)))
+        done = set()
+        for f in free:
+            for o, mo in others:
+                if o == f or (o, f) in done:
+                    continue
+                done.add((f, o))
+                k = pair_key(mat[f], mo)
+                v = table.get(k)
+                if not _stated(v):
+                    return _refuse('the friction table has no stated coefficient for %s (%s on %s)' % (k, f, o),
+                                   'friction', pair=k)
+                used.setdefault(k, dict(mu=float(v['mu']), grade=v.get('grade'), basis=v['basis']))
+                contact.append(dict(geom1='g-' + f, geom2='floor' if o == 'floor' else 'g-' + o,
+                                    mu='%.9g' % float(v['mu'])))
     meshes = {}
     for bid, b in bodies.items():
         vn = b['variant']
@@ -128,28 +250,31 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
                 return _refuse('%s (body %s): %s' % (vn, bid, meshes[vn]['error']), 'mesh', meshes={vn: meshes[vn]})
     knobs = dict(timestep_s=timestep_s, gravity_m_s2=[0, 0, -G0], solref='MuJoCo default', solimp='MuJoCo default',
                  margin='MuJoCo default (0)', sdf_octree_maxdepth='MuJoCo default (6)',
-                 friction=dict(mu=float(fr['mu']), basis=fr['basis']), floor=floor,
+                 friction=dict(mu=float(fr['mu']), basis=fr['basis']) if table is None else dict(
+                     pairs={k: dict(mu=float(v['mu']), basis=v['basis']) for k, v in table.items() if _stated(v)},
+                     mode='explicit pairs: free bodies against the rest and the floor only'),
+                 floor=floor, torsional_rolling_friction='MuJoCo defaults 0.005, 0.0001',
                  basis='stated knobs (mj-3); gravity: standard gravity 9.80665 m/s^2')
-    mu = float(fr['mu'])
-    asset, world, out_bodies = [], [], {}
+    mu = float(fr['mu']) if table is None else 0.0
+    off = '' if table is None else ' contype="0" conaffinity="0"'      # table mode: explicit pairs only
+    meshes_ctx, world, out_bodies = [], [], {}
     keys = {}
     for vn in sorted(meshes):
         key = os.path.splitext(os.path.basename(variants[vn]['stl']))[0]
         keys[vn] = key
-        asset.append('<mesh name=%s file=%s scale="%s"/>' % (quoteattr('m-' + key), quoteattr(key + '.stl'),
-                                                            _f([MM] * 3)))
+        meshes_ctx.append(dict(name='m-' + key, file=key + '.stl', scale=_f([MM] * 3)))
+    floor_ctx = None
     if floor is not None:
-        world.append('<geom name="floor" type="plane" size="10 10 0.1" pos="0 0 %s" friction="%s 0.005 0.0001"/>' % (
-            '%.9g' % (float(floor.get('z_mm', 0.0)) * MM), '%.9g' % float(floor['mu'])))
+        floor_ctx = dict(z='%.9g' % (float(floor.get('z_mm', 0.0)) * MM), mu='%.9g' % float(floor.get('mu') or 0.0),
+                         off=off)
     for bid in sorted(bodies):
         b = bodies[bid]
         v = variants[b['variant']]
         pos = np.asarray(b['pos'], float) * MM
         q = quat(b['rot'])
-        geom = '<geom type="sdf" mesh=%s friction="%s 0.005 0.0001"%s/>' % (
-            quoteattr('m-' + keys[b['variant']]), '%.9g' % mu, ' mass="0"' if bid in free else '')
+        geom = dict(name='g-' + bid, mesh='m-' + keys[b['variant']], friction='%.9g' % mu, off=off)
         if bid not in free:
-            world.append('<body name=%s pos="%s" quat="%s">%s</body>' % (quoteattr(bid), _f(pos), _f(q), geom))
+            world.append(dict(name=bid, pos=_f(pos), quat=_f(q), free=False, geom=geom))
             out_bodies[bid] = dict(variant=b['variant'], free=False)
             continue
         if v.get('mass_g') is None or not v.get('volume_mm3'):
@@ -163,16 +288,16 @@ def build_scene(geometry, free=(), friction=None, floor=None, timestep_s=0.0005,
         I = np.asarray(Iu, float) * rho * 1e-9                    # g mm^2 -> kg m^2
         m_kg = v['mass_g'] / 1000.0
         com = np.asarray(v['com_mm'], float) * MM
-        inertial = '<inertial pos="%s" mass="%.9g" fullinertia="%s"/>' % (
-            _f(com), m_kg, _f([I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]))
-        world.append('<body name=%s pos="%s" quat="%s"><freejoint/>%s%s</body>' % (
-            quoteattr(bid), _f(pos), _f(q), inertial, geom))
+        world.append(dict(name=bid, pos=_f(pos), quat=_f(q), free=True, geom=geom, inertial=dict(
+            pos=_f(com), mass='%.9g' % m_kg, fullinertia=_f([I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]))))
         out_bodies[bid] = dict(variant=b['variant'], free=True, mass_kg=m_kg, com_m=list(com),
                                inertia_kg_m2=I.tolist(), basis='B-rep: %s; %s' % (v.get('how'), v.get('density_basis')))
-    xml = ('<mujoco model=%s><compiler inertiafromgeom="false"/>'
-           '<option timestep="%.9g" gravity="0 0 %.9g" cone="elliptic"/>'
-           '<asset>%s</asset><worldbody>%s</worldbody></mujoco>') % (
-        quoteattr(name or geometry.get('assembly') or 'scene'), timestep_s, -G0, ''.join(asset), ''.join(world))
+    ctx = dict(model=name or geometry.get('assembly') or 'scene', timestep='%.9g' % timestep_s,
+               gravity_z='%.9g' % -G0, meshes=meshes_ctx, floor=floor_ctx, bodies=world, pairs=contact)
+    rendered = render_template(TEMPLATE, ctx)
+    if not rendered['ok']:
+        return dict(rendered, provenance=PROV)
+    xml = rendered['xml']
     return dict(ok=True, provenance=PROV, assembly=geometry.get('assembly'), revision=geometry.get('revision'),
-                xml=xml, assets={keys[vn] + '.stl': variants[vn]['stl'] for vn in meshes}, bodies=out_bodies,
+                pairs_used=used, xml=xml, context=ctx, template=rendered['template'], assets={keys[vn] + '.stl': variants[vn]['stl'] for vn in meshes}, bodies=out_bodies,
                 meshes=meshes, knobs=knobs, gaps=list(geometry.get('gaps') or []))

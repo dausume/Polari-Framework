@@ -230,6 +230,11 @@ from polariDataTyping.schema_stability_basis import (
 )
 # msci-26: L3 MD + L2 mesoscale model definitions + seeds.
 from materialsScience.md_model_definition import MDModelDefinition
+from materialsScience.multibody_model_definition import MultibodyModelDefinition
+# mj-12: one recorded frame of one body of a multibody run; importing multibody_views appends the
+# multibody-worlds scene + binding to the shared simSpace3D seed lists (the crystal_scene_seed idiom).
+from materialsScience.multibody_body_sim_state import MultibodyBodySimState
+from materialsScience import multibody_views  # noqa: F401
 from materialsScience.meso_model_definition import MesoModelDefinition
 from materialsScience.l2_l3_models_seed import (
     SEED_MD_MODELS, SEED_MESO_MODELS, SEED_L2_L3_SCALE_ROWS,
@@ -315,6 +320,7 @@ from simulations.design_space_definition import DesignSpaceDefinition
 from simulations.design_space_run import DesignSpaceRun
 from simulations.design_space_point import DesignSpacePoint
 from simulations.design_space_rows import design_space_seed_pairs
+from materialsScience.multibody_live import live_seed_pairs
 from materialsScience.material_notes_seed import SEED_MATERIAL_NOTES
 from materialsScience.material_feedstocks_seed import SEED_MATERIAL_FEEDSTOCKS
 # orl-gear: food-equipment gear shortlist (feedstocks + notes; core rows come from mech material_gears)
@@ -1300,6 +1306,8 @@ class polariServer(treeObject):
             BridgePath, PolariBridgeInstance,
             # L3 MD + L2 mesoscale model definitions (msci-26).
             MDModelDefinition, MesoModelDefinition,
+            # mj-11: multibody worlds (MuJoCo, MJCF rendered from jinja-script templates).
+            MultibodyModelDefinition, MultibodyBodySimState,
             # FPGA register maps as data + FPGA twin (hwsim-3).
             RegisterMapDefinition, RegisterDefinition,
             FpgaRegisterState, LedMatrix4x4State,
@@ -3640,6 +3648,7 @@ class polariServer(treeObject):
             *solenoid_study_seed_pairs(),
             # mpe-17: LimitStateSurface (empty: rows come from the analysis) + the solenoid limit-state analysis
             *design_space_seed_pairs(),
+            *live_seed_pairs(),
             # orl-0: notes on core materials (by material name).
             ('MaterialNote', MaterialNote, SEED_MATERIAL_NOTES + SEED_GEAR_NOTES),
             # orl-feed: feedstocks of core materials (by material name; aliases = the module names)

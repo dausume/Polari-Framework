@@ -62,6 +62,8 @@ _REGISTRY_INPUT_KEYS = {
                               'npoints', 'dosGrid'},
     'ssp.elastic-constants': {'structureName', 'potential',
                               'fitSigmaToStructure', 'delta'},
+    'multibody.mjcf-render': {'template', 'context', 'assets'},
+    'multibody.mujoco-world': {'template', 'context', 'assets', 'duration_s', 'record', 'record_fps'},
 }
 assert set(_REGISTRY_INPUT_KEYS) <= set(ENGINE_REGISTRY), (
     'engine_model_seed names engines missing from ENGINE_REGISTRY')
@@ -832,6 +834,74 @@ SEED_ENGINE_MODEL_TEMPLATES = [
         'notes': 'Pair potentials obey the Cauchy relation C12 = C44 '
                  'at equilibrium — real materials violate it; that '
                  'discrepancy IS the evidence for many-body terms.',
+        'enabled': True,
+    },
+    # mj-11 (Dustin 2026-12-22): multibody worlds, MJCF rendered from jinja-script templates
+    {
+        'name': 'multibody-mjcf-render',
+        'display_name': 'Multibody - render a MuJoCo world (MJCF from a jinja-script template)',
+        'description': (
+            'Renders a world: its annotated MJCF template (polariFiles.jinja_script, tag schema) over its context, '
+            'sandboxed, with the template, context and MJCF sha256. Needs nothing beyond Jinja2.'
+        ),
+        'engine_kind': 'multibody', 'engine_key': 'multibody.mjcf-render',
+        'parameter_schema_json': _schema([
+            {'section': 'world', 'key': 'template', 'type': 'string', 'required': True,
+             'description': 'the jinja-script annotated MJCF, relative to the framework root, inside a '
+                            'templates/mujoco/ folder (e.g. modules/mech/templates/mujoco/assembly_scene.xml)'},
+            {'section': 'world', 'key': 'context', 'type': 'object', 'required': True,
+             'description': 'the keys the template needs, every number formatted by the code that derived them'},
+            {'section': 'world', 'key': 'assets', 'type': 'object', 'required': False, 'default': {},
+             'description': 'mesh files: {file name in the MJCF: path on disk}'},
+        ]),
+        'section_map_json': json.dumps({'template': 'world.template', 'context': 'world.context', 'assets': 'world.assets'}),
+        'outputs_json': json.dumps([
+            {'key': 'xml', 'type': 'string', 'description': 'the rendered MJCF'},
+            {'key': 'provenance', 'type': 'object', 'description': 'template / context / MJCF sha256, jinja2'},
+        ]),
+        'cost_class': 'cheap',
+        'capability_requirements_json': json.dumps([]),
+        'notes': 'A world kind is a template file plus this kind of row; templates load when used.',
+        'enabled': True,
+    },
+    {
+        'name': 'multibody-mujoco-world',
+        'display_name': 'Multibody - run a MuJoCo world',
+        'description': (
+            'Renders the world and steps it in MuJoCo for duration_s; reports each recorded body\'s start and end '
+            'pose, displacement, turn and contact normal sum against its weight. It interprets nothing: verdicts '
+            'belong to the analysis that derived the world (mech.custom.step_settle for assembly steps).'
+        ),
+        'engine_kind': 'multibody', 'engine_key': 'multibody.mujoco-world',
+        'parameter_schema_json': _schema([
+            {'section': 'world', 'key': 'template', 'type': 'string', 'required': True,
+             'description': 'the jinja-script annotated MJCF, relative to the framework root, inside a '
+                            'templates/mujoco/ folder (e.g. modules/mech/templates/mujoco/assembly_scene.xml)'},
+            {'section': 'world', 'key': 'context', 'type': 'object', 'required': True,
+             'description': 'the keys the template needs, every number formatted by the code that derived them'},
+            {'section': 'world', 'key': 'assets', 'type': 'object', 'required': False, 'default': {},
+             'description': 'mesh files: {file name in the MJCF: path on disk}'},
+            {'section': 'run', 'key': 'duration_s', 'type': 'number', 'required': True, 'min': 0.0, 'max': 600.0,
+             'unit': 's', 'description': 'simulated time to step'},
+            {'section': 'run', 'key': 'record', 'type': 'object', 'required': False, 'default': [],
+             'description': 'bodies to report (empty: every body with a free joint)'},
+            {'section': 'run', 'key': 'record_fps', 'type': 'number', 'required': False, 'default': 0.0, 'min': 0.0,
+             'max': 1000.0, 'unit': '1/s', 'description': 'frames per simulated second to record for the 3D views '
+                                                         '(0: no recording)'},
+        ]),
+        'section_map_json': json.dumps({'template': 'world.template', 'context': 'world.context', 'assets': 'world.assets', 'duration_s': 'run.duration_s', 'record': 'run.record',
+                                       'record_fps': 'run.record_fps'}),
+        'outputs_json': json.dumps([
+            {'key': 'time_s', 'type': 'number', 'unit': 's', 'description': 'simulated time reached'},
+            {'key': 'bodies', 'type': 'object', 'description': 'per body: poses, displacement_mm, rotation_deg, '
+                                                               'contact_normal_sum_n, m_g_n, support_ratio'},
+            {'key': 'provenance', 'type': 'object', 'description': 'shas, jinja2 and mujoco versions, timestep'},
+            {'key': 'recording', 'type': 'object', 'description': 'multibody-recording/1: per frame t and each '
+                                                                  'body\'s position + quaternion (mj-12)'},
+        ]),
+        'cost_class': 'moderate',
+        'capability_requirements_json': json.dumps(['multibody.run']),
+        'notes': 'mujoco-core (Apache-2.0) on the mj-1 worker or a scratch container; mj-0 gate before use.',
         'enabled': True,
     },
 ]

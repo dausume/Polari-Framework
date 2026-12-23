@@ -12,6 +12,8 @@
 @see /OVERLAP_MAP.md
 """
 
+import math
+import json
 from typing import Dict, List, Optional, Tuple
 
 from .common import (
@@ -325,6 +327,8 @@ def _emit_instances(
         position = _resolve_position_3d(class_name, inst, pos_cfg, warnings)
         if position is None:
             continue
+        quat = _resolve_quaternion_3d(class_name, inst, binding.get('rotation'), warnings)
+        position, quat = _to_view_frame(binding.get('frame'), position, quat)
         inst_id = instance_id(inst)
         obj = {
             'id': f'{class_name}:{inst_id}',
@@ -334,6 +338,11 @@ def _emit_instances(
             'styleRef': scene_style_override or resolve_ref(style_ref_cfg, inst, 'matte-blue'),
             'classRef': {'className': class_name, 'instanceId': inst_id},
         }
+        if quat is not None:
+            # mj-12: the viewer applies rotation as three.js Euler XYZ radians; the exact unit quaternion [w,x,y,z]
+            # rides along for renderers that take one
+            obj['rotation'] = quat_to_euler_xyz(quat)
+            obj['quaternion'] = [round(float(c), 12) for c in quat]
         if binding_name:
             obj['userData'] = {'bindingName': binding_name}
         # Per-binding scale (uniform constant, a uniform field, or per-axis
@@ -350,6 +359,76 @@ def _emit_instances(
             continue
         out.append(obj)
     return out
+
+
+# ---- rotation + frame (mj-12: multibody runs, poses from MuJoCo) -------------------------------------------------------
+# frame 'z-up' (MuJoCo, CAD): the view is Y-up, so the world turns -90 deg about x: (x, y, z) -> (x, z, -y), a proper
+# rotation (nothing is mirrored); its quaternion is (cos -45, sin -45, 0, 0).
+_ZUP_TO_VIEW = (math.sqrt(0.5), -math.sqrt(0.5), 0.0, 0.0)
+
+
+def _qmul(a, b):
+    aw, ax, ay, az = a
+    bw, bx, by, bz = b
+    return (aw * bw - ax * bx - ay * by - az * bz, aw * bx + ax * bw + ay * bz - az * by,
+            aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw)
+
+
+def _to_view_frame(frame, position, quat):
+    if frame in (None, '', 'y-up', 'view'):
+        return position, quat
+    if frame == 'z-up':
+        x, y, z = position
+        q = _qmul(_ZUP_TO_VIEW, quat) if quat is not None else None
+        return [x, z, -y], q
+    return position, quat
+
+
+def _resolve_quaternion_3d(class_name, inst, spec, warnings):
+    """A binding rotation as a unit quaternion (w, x, y, z), or None. kinds: quaternion {fields: {w,x,y,z}} or
+    {quatField: '[w,x,y,z]' list field}; euler {fields: {x,y,z}, units, order 'XYZ'} (three.js convention)."""
+    if not spec:
+        return None
+    try:
+        if spec.get('kind') == 'quaternion':
+            if spec.get('fields'):
+                f = spec['fields']
+                q = [float(getattr(inst, f[k], 0) or 0) for k in ('w', 'x', 'y', 'z')]
+            else:
+                raw = getattr(inst, spec.get('quatField') or '', None)
+                if isinstance(raw, str):
+                    raw = json.loads(raw)
+                q = [float(c) for c in raw][:4]
+            n = math.sqrt(sum(c * c for c in q))
+            if n < 1e-12:
+                warnings.append(f"{class_name}: zero quaternion on an instance; no rotation emitted.")
+                return None
+            return tuple(c / n for c in q)
+        if spec.get('kind') == 'euler':
+            f = spec.get('fields') or {}
+            k = math.pi / 180.0 if spec.get('units') == 'degrees' else 1.0
+            ax, ay, az = (float(getattr(inst, f[c], 0) or 0) * k for c in ('x', 'y', 'z'))
+            qx = (math.cos(ax / 2), math.sin(ax / 2), 0.0, 0.0)
+            qy = (math.cos(ay / 2), 0.0, math.sin(ay / 2), 0.0)
+            qz = (math.cos(az / 2), 0.0, 0.0, math.sin(az / 2))
+            return _qmul(_qmul(qx, qy), qz)
+    except (TypeError, ValueError, KeyError):
+        warnings.append(f"{class_name}: rotation fields not numeric on an instance; no rotation emitted.")
+    return None
+
+
+def quat_to_euler_xyz(q):
+    """Unit quaternion (w, x, y, z) -> three.js Euler 'XYZ' radians (Euler.setFromRotationMatrix, order XYZ)."""
+    w, x, y, z = q
+    m11, m12, m13 = 1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)
+    m22, m23 = 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)
+    m32, m33 = 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)
+    ey = math.asin(max(-1.0, min(1.0, m13)))
+    if abs(m13) < 0.9999999:
+        ex, ez = math.atan2(-m23, m33), math.atan2(-m12, m11)
+    else:
+        ex, ez = math.atan2(m32, m22), 0.0
+    return [ex, ey, ez]
 
 
 def _resolve_scale_3d(spec, inst):

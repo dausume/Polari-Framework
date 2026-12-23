@@ -32,7 +32,8 @@ from simulationLocks.overlap_advisor import analyze_branches
 _MAX_SUBMODEL_DEPTH = 4
 
 _MODEL_TABLES = ('FEMModelDefinition', 'DFTModelDefinition',
-                 'MDModelDefinition', 'MesoModelDefinition')
+                 'MDModelDefinition', 'MesoModelDefinition',
+                 'MultibodyModelDefinition')
 
 
 def _rows(manager, class_name):

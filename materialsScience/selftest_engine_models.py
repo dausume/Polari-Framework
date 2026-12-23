@@ -123,9 +123,10 @@ def _seeds():
     # EVERY registry entry a template row.
     from materialsScience.physics_interface_seed import \
         SEED_IMPLEMENTATION_CELLS
-    check('14 templates + the multiphysics cells cover every '
-          'ENGINE_REGISTRY entry',
-          len(names) == 14 and
+    check('16 templates (14 + the two multibody rows, mj-11) + the '
+          'multiphysics cells cover every ENGINE_REGISTRY entry',
+          len(names) == 16 and names[-2:] == ['multibody-mjcf-render',
+                                              'multibody-mujoco-world'] and
           ({t['engine_key'] for t in SEED_ENGINE_MODEL_TEMPLATES}
            | {t['engine_key'] for t in SEED_IMPLEMENTATION_CELLS
               if t['engine_key']}) == set(ENGINE_REGISTRY),
@@ -154,6 +155,18 @@ def _seeds():
                 os.environ.get('MSCI_ENGINES_URL'))
             check(f"{t['name']}: capability verdict matches this "
                   'environment',
+                  verdict['ok'] == expect_ok,
+                  f"ok={verdict['ok']} expected={expect_ok}")
+        elif t['name'] == 'multibody-mujoco-world':
+            # mj-11: available exactly where mujoco imports (the mj-1
+            # worker, a scratch container); an honest miss elsewhere.
+            try:
+                import mujoco  # noqa: F401
+                expect_ok = True
+            except ImportError:
+                expect_ok = False
+            check(f"{t['name']}: capability verdict matches this "
+                  'environment (mujoco importable or not)',
                   verdict['ok'] == expect_ok,
                   f"ok={verdict['ok']} expected={expect_ok}")
         else:

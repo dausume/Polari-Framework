@@ -28,7 +28,8 @@ def find_model(manager, name):
     """A model definition by name, whichever specialized class holds it.
     Returns (row, class_name) or (None, '')."""
     for class_name in ('FEMModelDefinition', 'DFTModelDefinition',
-                       'MDModelDefinition', 'MesoModelDefinition'):
+                       'MDModelDefinition', 'MesoModelDefinition',
+                       'MultibodyModelDefinition'):
         row = find_row(manager, class_name, name)
         if row is not None:
             return row, class_name
@@ -52,11 +53,13 @@ def check_capability_requirements(template) -> Dict:
     suggestions = []
     from materialsScience.engines import (dft_engine, fem_engine,
                                           lattice_dynamics_engine,
-                                          md_engine, meso_engine)
+                                          md_engine, meso_engine,
+                                          mujoco_engine)
     caps = {'fem': fem_engine.capability(), 'dft': dft_engine.capability(),
             'md': md_engine.capability(),
             'meso': meso_engine.capability(),
-            'ssp': lattice_dynamics_engine.capability()}
+            'ssp': lattice_dynamics_engine.capability(),
+            'multibody': mujoco_engine.capability()}
     for req in requirements:
         parts = str(req).split('.')
         node = caps.get(parts[0])
