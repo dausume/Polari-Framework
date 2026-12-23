@@ -147,6 +147,31 @@ class Ctx:
         self._box[b] = ([min(q[r] for q in pts) for r in range(3)], [max(q[r] for q in pts) for r in range(3)])
         return self._box[b]
 
+    def resting(self, gap=1.0):
+        """mj-4 / settle finding (2026-12-22): {part: parts it RESTS ON} - its box's lower face lies on the other's
+        upper face (within gap, the same 1 mm as touching()) with an overlap in plan. Row boxes only (members, panels,
+        nodes); fasteners and feet are left out (feet have their own rule, supports)."""
+        if getattr(self, '_resting', None) is not None:
+            return self._resting
+        ui = max(range(3), key=lambda i: abs(self.up[i]))
+        sgn = 1.0 if self.up[ui] > 0 else -1.0
+        feet = set(self.supports) | set(self.supports.values())
+        bs = [b for b in self.parts if b not in self.fast and b not in feet and self.box(b) is not None]
+        out = {}
+        for r in bs:
+            rb = self.box(r)
+            r_low = rb[0][ui] if sgn > 0 else -rb[1][ui]
+            for x in bs:
+                if x == r:
+                    continue
+                xb = self.box(x)
+                x_top = xb[1][ui] if sgn > 0 else -xb[0][ui]
+                over = all(xb[0][k] < rb[1][k] - 1e-6 and rb[0][k] < xb[1][k] - 1e-6 for k in range(3) if k != ui)
+                if over and abs(r_low - x_top) <= gap and self.centre(r)[ui] * sgn > self.centre(x)[ui] * sgn:
+                    out.setdefault(r, set()).add(x)
+        self._resting = out
+        return out
+
     def feature(self, name):
         if name not in self.feat:
             self.feat[name] = next((f for f in _all(self.m, 'MechFeature') if _g(f, 'name') == name), None)
@@ -429,9 +454,13 @@ def structural_links(ctx, b):
     return out
 
 
-def connected(ctx, bodies):
+def connected(ctx, bodies, floor=None):
     """What stays must stand as one piece: the structural parts connected through structural joints, and every
-    captured panel held by at least one of its capture members that is there (a panel never holds a member up)."""
+    captured panel held by at least one of its capture members that is there (a panel never holds a member up).
+    floor (2026-12-22, gravity order): the level, along up, of the bench (or floor) the unit is built on. Given it,
+    pieces not yet joined may stand apart when each lies on that floor or rests on a part of another piece that is
+    there (ctx.resting): parts laid out on the bench before the part that joins them, so a support can go in before
+    what it carries. The finished unit is still one joined piece (the whole scope is checked without it)."""
     bs = set(bodies)
     panels = {b for b in bs if any(j.get('capture_members') is not None and j['a'] == b for j in ctx.by_body.get(b, []))}
     core = bs - panels - set(getattr(ctx, 'supports', {}))    # a foot stands on the floor by itself
@@ -441,15 +470,41 @@ def connected(ctx, bodies):
             return False
     if len(core) <= 1:
         return True
-    start = next(iter(core))
-    seen, todo = {start}, [start]
-    while todo:
-        b = todo.pop()
-        for o in structural_links(ctx, b):
-            if o in core and o not in seen:
-                seen.add(o)
-                todo.append(o)
-    return seen == core
+    comps, left = [], set(core)
+    while left:
+        start = left.pop()
+        seen, todo = {start}, [start]
+        while todo:
+            b = todo.pop()
+            for o in structural_links(ctx, b):
+                if o in core and o not in seen:
+                    seen.add(o)
+                    todo.append(o)
+        left -= seen
+        comps.append(seen)
+        if floor is None and len(comps) > 1:
+            return False
+    if len(comps) == 1:
+        return True
+    rests = ctx.resting()
+
+    def stands(c):
+        return any(on_floor(ctx, b, floor) or (set(rests.get(b, ())) & (bs - c)) for b in c)
+    return all(stands(c) for c in comps)
+
+
+def bottom(ctx, b):
+    """a body's lowest level along up (row box), or None"""
+    bx = ctx.box(b)
+    if bx is None:
+        return None
+    ui = max(range(3), key=lambda i: abs(ctx.up[i]))
+    return bx[0][ui] if ctx.up[ui] > 0 else -bx[1][ui]
+
+
+def on_floor(ctx, b, floor, gap=1.0):
+    z = bottom(ctx, b)
+    return z is not None and floor is not None and abs(z - floor) <= gap
 
 
 def choose_base(ctx, scope, ground=''):
@@ -516,6 +571,8 @@ def disassemble(ctx, scope, oracle, ground='', depth=0, tag='main', log=None, bu
         if cand_f:
             base_frame = set(max(cand_f, key=lambda f: len(set(f['bodies']) & under))['bodies'])
     feet_all = set(ctx.supports)
+    lows = [z for z in (bottom(ctx, b) for b in parts) if z is not None]
+    floor = min(lows) if lows else None              # the bench (or floor) this unit is built on
 
     def search(state):
         if len(state) <= 1:
@@ -554,11 +611,21 @@ def disassemble(ctx, scope, oracle, ground='', depth=0, tag='main', log=None, bu
         order = PREFER[budget.get('prefer', 'coarse')]
         footed = set(ctx.supports) | set(ctx.supports.values())
         # parts on feet (and the feet) are taken away last, so they go in first: the build stands on its feet early
-        cands.sort(key=lambda c: (any(x in footed for x in c[1]), order[c[0]], far(c), c[1]))
+        # GRAVITY (2026-12-22, the settle trial: corner tiles were placed before two of their four supports and
+        # tipped): a unit that a part still there rests on comes off AFTER that part, so a support goes in before
+        # what it carries. A preference, first in the order: when every candidate is held up the search still goes
+        # on, and the removal says what rested on it ('held_up').
+        rests = ctx.resting()
+        stay = set(state)
+
+        def held_up(c):
+            u = set(c[1])
+            return sorted(r for r in stay - u for x in rests.get(r, ()) if x in u)
+        cands.sort(key=lambda c: (bool(held_up(c)), any(x in footed for x in c[1]), order[c[0]], far(c), c[1]))
         tried = []
         for kind, ub in cands:
             rest = [x for x in state if x not in ub]
-            if not connected(ctx, rest) and not set(rest) <= feet_all:
+            if not connected(ctx, rest, floor) and not set(rest) <= feet_all:
                 continue
             dirs, blockers = joint_free(ctx, ub, rest)
             alts, ok_dir = [], None
@@ -574,6 +641,10 @@ def disassemble(ctx, scope, oracle, ground='', depth=0, tag='main', log=None, bu
             tail = search(rest)
             if tail is None:
                 continue
+            hu = held_up((kind, ub))
+            if hu:
+                alts = alts + [dict(held_up=hu, note='taken off while %s still rest on it: no order found that '
+                                                     'avoids it' % ', '.join(hu))]
             return [('remove', kind, list(ub), list(ok_dir), alts)] + tail
         dead.add(key)
         if len(state) < worst['n']:
