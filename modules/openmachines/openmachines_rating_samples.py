@@ -1,0 +1,118 @@
+"""
+@module openmachines.openmachines_rating_samples
+
+mfc-0 (MICROFACTORY_CONFIG_PLAN, D-mfc-2, Dustin 2026-12-23): sample assemblies for the microfactory rating classes. A
+part or sub-assembly moved as one piece, up to 1, 5, 10, 25, 50, 75 or 100 kg (100 kg at most). Our own assemblies
+have no part above 0.131 kg (the shelf), so the samples come from OSE machines: modules and parts with a STATED mass,
+each quoted verbatim, page by page, with the page's last-edited date.
+
+Rules kept here:
+  - The mass is the page's own figure. lb converts exactly (1 lb = 0.45359237 kg, openmachines_units.LB); a figure
+    with no unit on its page is NOT converted and is not a sample (kept in REJECTED with the reason).
+  - A design requirement ("under 25 lbs") is not a mass. A row weight whose per-unit or total status the page
+    does not state, with qty > 1, is not a sample.
+  - A class's sample is the heaviest stated mass at or under the class; the nearest one above is kept as a
+    reference. A class with no sample says so.
+  - Licence: every page footer says "Content is available under CreativeCommons by-sa4.0 unless otherwise noted."
+
+Writes nothing; pure data and lookups.
+"""
+from openmachines.openmachines_units import LB
+
+CLASSES_KG = (1.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0)
+RULING = 'D-mfc-2 (Dustin, 2026-12-23): rating classes 1, 5, 10, 25, 50, 75, 100 kg (100 kg max)'
+LICENCE = 'CC BY-SA 4.0 (page footer: "Content is available under CreativeCommons by-sa4.0 unless otherwise noted.")'
+READ_ON = '2026-12-23'
+W = 'https://wiki.opensourceecology.org/wiki/'
+
+PAGES = {
+    'mt-bom': (W + 'Microtractor/Bill_of_Materials', 'last edited 20 September 2011', 'table Part | Qty | Weight'),
+    'pc2-bom': (W + 'Power_Cube_II_Bill_of_Materials', 'last edited 7 June 2011', 'section "Weight"'),
+    'd3d-calc': (W + 'D3D_v20.04_Calculations', 'last edited 7 May 2020', 'section "Bed Weight and Lifting Capacity"'),
+    'd3d-design': (W + 'D3D_Printer_Design', 'last edited 8 March 2016 (reached via D3D_Requirements)',
+                   'section 8.1 "Weight calculation for steel sheet frame"'),
+    'pc-engines': (W + 'OSHW-OSE-Power_Cube-Engine_Options', 'last edited 27 December 2013', 'Options > Engine'),
+    'ergonomics': (W + 'Build_Ergonomics', 'last edited 19 December 2023', 'section "Example for Seed Home 2"'),
+    'sh2-prod': (W + 'Seed_Home_2_Production', 'last edited 3 March 2026', 'section "Assessment of Weights"'),
+    'micro-pc': (W + 'Micro_Power_Cube', 'last edited 16 February 2022 (reached via Power_Cute)',
+                 'section "Marcin Feedback", item 4'),
+}
+
+
+def _s(name, item, machine, page, quote, value, unit, one_piece=True, basis='stated', notes=''):
+    kg = value * LB if unit == 'lb' else value if unit == 'kg' else None
+    return dict(name=name, item=item, machine=machine, page=page, quote=quote, value=value, unit=unit,
+                mass_kg=kg, basis=basis, one_piece=one_piece, notes=notes)
+
+
+SAMPLES = [
+    _s('ose-mass:mt-filter', 'NT filter or SC filter (hydraulic)', 'Microtractor', 'mt-bom',
+       'NT filter or SC filter | 1 | 2 lbs', 2.0, 'lb'),
+    _s('ose-mass:mt-pump', 'Hydraulic Pump .677 cu in, 10.1 gmp @3600 RPM, 3000 PSI max', 'Microtractor', 'mt-bom',
+       'Hydraulic Pump ... | 1 | 9 lbs', 9.0, 'lb'),
+    _s('ose-mass:d3d-steel-frame', 'steel sheet frame (2016 design)', 'D3D printer', 'd3d-design',
+       '"Resulting total weight of frame/kg" "~ 4.9"', 4.9, 'kg', basis='estimate on the page',
+       notes='the page\'s own estimate from "Resulting steel volume/m^3" 0.0006048 x "Density of steel/(kg/m^3)" '
+             '~8000 = 4.84 kg; the page reports ~4.9 and does not show how'),
+    _s('ose-mass:d3d-bed', 'print bed', 'D3D v20.04', 'd3d-calc', '"Total bed weight: about 12 lb"', 12.0, 'lb',
+       basis='approximate on the page'),
+    _s('ose-mass:mt-battery', 'Battery', 'Microtractor', 'mt-bom', 'Battery | 1 | 20 lbs', 20.0, 'lb'),
+    _s('ose-mass:pc2-motor-mounting', 'motor mounting', 'Power Cube II', 'pc2-bom', '"Motor mounting - 20 lb"',
+       20.0, 'lb'),
+    _s('ose-mass:mt-valve', '3 spool valve (about 1900-3400 PSI relief setting)', 'Microtractor', 'mt-bom',
+       '3 spool valve ... | 1 | 35 lbs', 35.0, 'lb'),
+    _s('ose-mass:mt-engine', '17.5 HP gas engine', 'Microtractor', 'mt-bom', '17.5 HP gas engine | 1 | 60 lbs',
+       60.0, 'lb'),
+    _s('ose-mass:pc2-engine-81', 'engine (lighter of the two stated)', 'Power Cube II', 'pc2-bom',
+       '"Engine - 81 lb or 106 lb"', 81.0, 'lb', notes='the page gives two engines; both are kept'),
+    _s('ose-mass:pc2-engine-106', 'engine (heavier of the two stated)', 'Power Cube II', 'pc2-bom',
+       '"Engine - 81 lb or 106 lb"', 106.0, 'lb', notes='the page gives two engines; both are kept'),
+    _s('ose-mass:pc-bs28-actual', '28 HP Briggs & Stratton engine', 'Power Cube', 'pc-engines',
+       '"Shipping weight: 100 lbs (in reality: 85 lbs):"', 85.0, 'lb', notes='85 lb is the actual weight; 100 lb '
+       'is shipping'),
+    _s('ose-mass:sh2-wall-panel-avg', 'wall panel, average of 32', 'Seed Home 2', 'ergonomics',
+       '"There are 32 wall panels, on average 157 lb."', 157.0, 'lb',
+       notes='an AVERAGE: individual panels are lighter and heavier'),
+    _s('ose-mass:pc-cat-diesel', '26.4 HP Cat diesel engine', 'Power Cube option', 'pc-engines',
+       '"this 26.4 HP engine weighs 171 lbs dry and without radiator, fan or water"', 171.0, 'lb',
+       notes='dry, without radiator, fan or water'),
+    _s('ose-mass:pc2-frame', 'frame (one welded piece)', 'Power Cube II', 'pc2-bom', '"Frame - 286 lb"', 286.0, 'lb',
+       notes='above the 100 kg maximum class'),
+]
+
+REJECTED = [
+    dict(item='Seed Home 2 total panel weight', page='sh2-prod',
+         quote='"[Total Panel Weight] - 139 for regular and 211 for window:"',
+         why='the page states no unit for these figures; not converted, not a sample'),
+    dict(item='Micro Power Cube', page='micro-pc', quote='"Weight is under 25 lbs"',
+         why='a design requirement in a feedback list, not a stated mass'),
+    dict(item='type E coupler half', page='mt-bom', quote='qty 2 | 1 lbs',
+         why='qty 2 and the page does not say whether 1 lbs is per unit or the row total (its Total of 251 lbs '
+             'only adds up as a row total); not a sample'),
+]
+
+#: OSE's own rules for lifting by people (Seed_Home_2_Production, "Production Engineering", item 2). Lifting by
+#: HAND, kept for the anyone-can-assemble rule; not a hoist rating.
+HUMAN_LIFT = dict(page='sh2-prod', quote='"any part is under 100 lb of weight per person" ... "no more than 150 lb for '
+                                         '2 people, in general"',
+                  per_person_kg=100 * LB, two_people_kg=150 * LB)
+
+
+def by_class(samples=SAMPLES, classes=CLASSES_KG):
+    """-> [{class_kg, sample (heaviest at or under, or None), above (lightest over, or None)}]. Only one-piece items
+    with a mass count."""
+    pts = [s for s in samples if s['mass_kg'] is not None and s['one_piece']]
+    out = []
+    for c in classes:
+        under = [s for s in pts if s['mass_kg'] <= c]
+        over = [s for s in pts if s['mass_kg'] > c]
+        out.append(dict(class_kg=c, sample=max(under, key=lambda s: s['mass_kg']) if under else None,
+                        above=min(over, key=lambda s: s['mass_kg']) if over else None))
+    return out
+
+
+def class_of(mass_kg, classes=CLASSES_KG):
+    """The smallest rating class holding a mass, or None above the largest (or for an unknown mass)."""
+    if mass_kg is None:
+        return None
+    return next((c for c in classes if mass_kg <= c), None)
