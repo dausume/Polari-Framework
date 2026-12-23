@@ -320,6 +320,7 @@ from simulations.design_space_definition import DesignSpaceDefinition
 from simulations.design_space_run import DesignSpaceRun
 from simulations.design_space_point import DesignSpacePoint
 from simulations.design_space_rows import design_space_seed_pairs
+from materialsScience.multibody_live import live_seed_pairs
 from materialsScience.material_notes_seed import SEED_MATERIAL_NOTES
 from materialsScience.material_feedstocks_seed import SEED_MATERIAL_FEEDSTOCKS
 # orl-gear: food-equipment gear shortlist (feedstocks + notes; core rows come from mech material_gears)
@@ -3646,6 +3647,7 @@ class polariServer(treeObject):
             *solenoid_study_seed_pairs(),
             # mpe-17: LimitStateSurface (empty: rows come from the analysis) + the solenoid limit-state analysis
             *design_space_seed_pairs(),
+            *live_seed_pairs(),
             # orl-0: notes on core materials (by material name).
             ('MaterialNote', MaterialNote, SEED_MATERIAL_NOTES + SEED_GEAR_NOTES),
             # orl-feed: feedstocks of core materials (by material name; aliases = the module names)

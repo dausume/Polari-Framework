@@ -25,21 +25,27 @@ SIM = 'multibody-world'
 CLS = 'MultibodyBodySimState'
 
 
+def frame_rows(bodies, extents, frame, step, run, model=''):
+    """One frame [t, pose per body] -> one row dict per body (shared by the recording and the live runner)."""
+    rows = []
+    t = frame[0]
+    for b, pose in zip(bodies, frame[1:]):
+        e = (extents or {}).get(b)
+        size = [e[1][i] - e[0][i] for i in range(3)] if e else [0.0, 0.0, 0.0]
+        rows.append(dict(name='%s/%s/%d' % (run, b, step), simulation_run_ref=run, model_ref=model, body=b,
+                         step=step, time=t, px=pose[0], py=pose[1], pz=pose[2], qw=pose[3], qx=pose[4],
+                         qy=pose[5], qz=pose[6], shape_ref='cube', extent_x_m=size[0], extent_y_m=size[1],
+                         extent_z_m=size[2]))
+    return rows
+
+
 def view_rows(recording, run, model=''):
     """multibody-recording/1 -> [row dict] (one per body per frame). Refuses an unknown format."""
     if not recording or recording.get('format') != 'multibody-recording/1':
         return None
-    ext = recording.get('extent_m') or {}
     rows = []
     for step, fr in enumerate(recording['frames']):
-        t = fr[0]
-        for b, pose in zip(recording['bodies'], fr[1:]):
-            e = ext.get(b)
-            size = [e[1][i] - e[0][i] for i in range(3)] if e else [0.0, 0.0, 0.0]
-            rows.append(dict(name='%s/%s/%d' % (run, b, step), simulation_run_ref=run, model_ref=model, body=b,
-                             step=step, time=t, px=pose[0], py=pose[1], pz=pose[2], qw=pose[3], qx=pose[4],
-                             qy=pose[5], qz=pose[6], shape_ref='cube', extent_x_m=size[0], extent_y_m=size[1],
-                             extent_z_m=size[2]))
+        rows += frame_rows(recording['bodies'], recording.get('extent_m'), fr, step, run, model)
     return rows
 
 
@@ -70,7 +76,7 @@ def persist_recording(manager, model, run_name=None):
     for r in view_rows(rec, run, model):
         MultibodyBodySimState(**r, manager=manager)
     n = len(rec['frames'])
-    SimulationRun(name=run, simulation_ref=SIM, status='completed', total_steps=n, recorded_steps=n,
+    SimulationRun(name=run, simulation_ref=SIM, status='complete', total_steps=n, recorded_steps=n,
                   last_recorded_step=n - 1, label='%s (%s fps, %d bodies)' % (model, rec['fps'], len(rec['bodies'])),
                   manager=manager)
     return {'ok': True, 'run': run, 'rows': len(rows), 'frames': n, 'scene': SCENE,
