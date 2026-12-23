@@ -145,6 +145,22 @@ class Arm:
         r = max(float(np.linalg.norm(self.fk(rng.uniform(self.lo, self.hi))[0] - c)) for _ in range(n))
         return c, r + off + 0.005
 
+    def holding_torque(self, q, payload_kg=None):
+        """Joint torques (N m, arm joints in order) that hold pose q at rest: the model's own gravity load
+        (qfrc_bias with zero velocity) plus a point payload at the TCP (J^T of its weight). payload_kg None = the
+        payload is unknown: only the arm's own load is returned, and the caller must report it so."""
+        m, d = self.m, self.d
+        d.qpos[:] = m.qpos0
+        d.qpos[self.qadr] = q
+        d.qvel[:] = 0
+        self.mj.mj_forward(m, d)
+        tau = d.qfrc_bias[self.dadr].copy()
+        if payload_kg is not None:
+            jp = np.zeros((3, m.nv))
+            self.mj.mj_jacSite(m, d, jp, np.zeros((3, m.nv)), self.site)
+            tau -= jp[:, self.dadr].T @ (payload_kg * np.asarray(m.opt.gravity))
+        return tau
+
     def floor_contact(self, q):
         """True when an arm geom touches the mounting plane at pose q (needs floor_geom)."""
         if self.floor < 0:
@@ -263,7 +279,7 @@ def check_unit(arm, tgts, knobs=None, max_bases=None):
                 q, pe, ae = arm.ik(_to_base(b, t['p']), _to_base(b, a, True), knobs, rng,
                                    accept=lambda q: not arm.floor_contact(q))
                 if q is not None:
-                    got.setdefault(i, []).append(name)
+                    got.setdefault(i, {})[name] = q
         reach.append(got)
     best = max(range(len(bases)), key=lambda k: len(reach[k])) if bases else None
     left, cover = set(range(len(tgts))), []
@@ -274,6 +290,16 @@ def check_unit(arm, tgts, knobs=None, max_bases=None):
             break
         cover.append(k)
         left -= gain
+    def poses(k):
+        """per reached step and approach: the pose and the torques holding it with the step's part"""
+        out = {}
+        for i, by in sorted(reach[k].items()):
+            for name, q in by.items():
+                tau = arm.holding_torque(q, tgts[i]['mass_kg'])
+                out.setdefault(tgts[i]['step'], {})[name] = {
+                    'q_rad': [round(float(v), 5) for v in q], 'hold_Nm': [round(float(v), 4) for v in tau],
+                    'payload_kg': tgts[i]['mass_kg'] if tgts[i]['mass_kg'] is not None else 'unknown'}
+        return out
     desc = lambda k: {'xyz_mm': [round(float(v) * 1000, 1) for v in bases[k]['xyz']],
                       'yaw_deg': round(math.degrees(bases[k]['yaw']), 1), 'ring_mm': bases[k]['ring_mm'],
                       'dz_mm': bases[k]['dz_mm']}
@@ -281,8 +307,9 @@ def check_unit(arm, tgts, knobs=None, max_bases=None):
         'targets': len(tgts), 'bases_tried': len(bases),
         'best_base': desc(best) if best is not None else None,
         'best_base_reached': len(reach[best]) if best is not None else 0,
-        'best_base_steps': {tgts[i]['step']: reach[best][i] for i in sorted(reach[best])} if best is not None else {},
-        'cover': [dict(desc(k), reached=sorted(tgts[i]['step'] for i in reach[k])) for k in cover],
+        'best_base_steps': {tgts[i]['step']: sorted(reach[best][i]) for i in sorted(reach[best])} if best is not None else {},
+        'cover': [dict(desc(k), reached=sorted(tgts[i]['step'] for i in reach[k]), poses=poses(k)) for k in cover],
+        'joints': list(arm.joint_names),
         'never_reached': sorted(tgts[i]['step'] for i in left),
         'heaviest_kg': max((t['mass_kg'] or 0) for t in tgts),
     }

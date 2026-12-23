@@ -85,6 +85,16 @@ else:
     check('check_unit reports targets, the best base and a cover that only lists reached steps',
           r['targets'] == 2 and r['best_base'] is not None and set(sum((c['reached'] for c in r['cover']), [])) <= {'u/1', 'u/2'}
           and r['heaviest_kg'] == 0.131 and json.dumps(r, default=str), r)
+    qh = np.array([0.3, 0.4, -0.6, 0.2, 0.5, 0.1])
+    t0, t1 = arm.holding_torque(qh), arm.holding_torque(qh, 0.5)
+    p, _ = arm.fk(qh)
+    F = 0.5 * np.asarray(arm.m.opt.gravity)
+    hand = [-(arm.d.xaxis[j] @ np.cross(p - arm.d.xanchor[j], F)) for j in arm.jids]   # axis . (r x F), held
+    check('holding torque: the payload part equals axis . (r x weight) at every joint (hand calculation), and an '
+          'unknown payload adds nothing', np.allclose(t1 - t0, hand, atol=1e-9) and np.allclose(
+              arm.holding_torque(qh, None), t0), (t1 - t0, hand))
+    check('holding torque: the arm\'s own load is nonzero away from the vertical and the base yaw carries none of it',
+          np.linalg.norm(t0) > 1e-3 and abs(t0[0]) < 1e-9, t0)
     seen = []
     q, _, _ = arm.ik(np.array([0.3, 0.0, 0.05]), A.DOWN, rng=np.random.default_rng(1),
                      accept=lambda q: seen.append(q.copy()) or len(seen) > 1)
@@ -105,6 +115,13 @@ check('arm registry: every entry names repo, path, commit, licence, distinct arm
 check('arm registry: stated figures are cited or unknown (None), never 0', all(
     all(v is None or (v != 0 and v != (0, 0)) for kk, v in a['stated'].items() if kk != 'basis') for a in AM.ARMS.values()))
 check('arm registry: gaps are named apart from loadable arms', AM.GAPS and not set(AM.GAPS) & set(AM.ARMS))
+check('joint ratings: one cited, positive rating per arm joint, of a named kind, for every arm', set(AM.RATINGS) ==
+      set(AM.ARMS) and all(len(r['Nm']) == len(AM.ARMS[k]['joints']) and min(r['Nm']) > 0 and r['basis'] and
+                           r['kind'] in ('continuous', 'stall', 'upper-bound', 'stated') for k, r in AM.RATINGS.items()))
+jc = AM.joint_check('openarm-right', [10, -20, 4.5, 0, 0, 0, 1.5])
+check('joint check: utilisation is |tau| / rating, the worst joint is named, at the rating counts as within',
+      jc['utilisation'][:3] == [0.5, 1.0, 0.5] and jc['worst_joint'] == 'openarm_right_joint2' and jc['within']
+      and jc['peak_utilisation'] == 0.5, jc)
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 raise SystemExit(0 if all(ok) else 1)

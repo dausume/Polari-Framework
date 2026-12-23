@@ -96,3 +96,55 @@ def load(key, root):
     else:
         kw['add_floor'] = True
     return Arm(p, **kw)
+
+
+KGCM = 0.0980665   # N m per kgf cm (standard gravity, exact by definition)
+
+# Joint torque ratings from the makers' own statements, NOT the models' force ranges. One per arm joint, in the
+# registry's joint order. kind says what the number is:
+#   continuous  the maker's rated (continuous) torque
+#   stall       a momentary maximum only; the continuous rating is not stated, so passing it does not prove the joint
+#   upper-bound motor holding torque x the stated ratio, gear efficiency unknown (so the real figure is lower)
+#   stated      a torque the source gives without saying which kind
+RATINGS = {
+    'parol6-ssg48': dict(
+        kind='upper-bound', Nm=[0.65 * 6.4, 0.65 * 20, 0.45 * 18.095, 0.45 * 4, 0.45 * 4, 0.16 * 10],
+        basis='PAROL-docs docs/03-technical-data/drives-and-ratios.md: J1 65 N cm motor 6.4:1, J2 65 N cm 20:1, '
+              'J3 45 N cm 18.095:1, J4 and J5 45 N cm 4:1, J6 16 N cm 10:1 (holding torques of the BOM steppers); '
+              'gearbox and belt efficiency and the gearboxes\' own torque limits are not stated'),
+    'so-101': dict(
+        kind='stall', Nm=[16.5 * KGCM] * 5,
+        basis='SO-ARM100 README: follower STS3215 7.4 V, "stall torque of 16.5kg.cm at 6V (and likely slightly less '
+              'for a 5V power supply)"; the 12 V version is 30 kg cm'),
+    'so-arm-102': dict(
+        kind='stated', Nm=[30 * KGCM, 50 * KGCM, 50 * KGCM, 30 * KGCM, 30 * KGCM],
+        basis='SO-ARM-102 docs/bom.md: joints 1 and 4 STS3235 "30 kg cm", joints 2 and 3 STS3250 "50 kg cm", '
+              'joint 5 STS3215 12V30KG; the kind (stall or rated) is not stated'),
+    'koch-v1-1': dict(
+        kind='stall', Nm=[1.4, 1.4, 0.52, 0.52, 0.52],
+        basis='low_cost_robot README: XL430 "used for the first two joints", XL330-M288 for the rest; ROBOTIS '
+              'e-manual: XL430-W250 stall 1.4 N m at 11.1 V, XL330-M288 0.52 N m at 5.0 V; ROBOTIS: "Stall torque is '
+              'the maximum momentary torque output"'),
+    'openmanipulator-x': dict(
+        kind='stall', Nm=[4.1] * 4,
+        basis='ROBOTIS OpenMANIPULATOR-X specification: actuator XM430-W350-T, input 12 V; XM430-W350 e-manual: '
+              'stall 4.1 N m at 12.0 V (momentary)'),
+    'openarm-right': dict(
+        kind='continuous', Nm=[20, 20, 9, 9, 3, 3, 3], peak_Nm=[40, 40, 27, 27, 7, 7, 7],
+        basis='joint classes in the model (right_arm.xml: joints 1-2 motor_DM8009, 3-4 motor_DM4340, 5-7 '
+              'motor_DM4310); docs.openarm.dev/1.0/hardware/specifications/motor: rated 20 / 9 / 3 N m, peak '
+              '40 / 27 / 7 N m'),
+}
+
+
+def joint_check(key, hold_Nm):
+    """Holding torques (registry joint order) against the cited ratings -> per joint utilisation |tau| / rating,
+    the worst joint, and what a pass means for that kind of rating."""
+    r = RATINGS[key]
+    u = [abs(t) / n for t, n in zip(hold_Nm, r['Nm'])]
+    w = max(range(len(u)), key=lambda i: u[i])
+    out = dict(kind=r['kind'], utilisation=[round(x, 4) for x in u], worst_joint=ARMS[key]['joints'][w],
+               worst=round(u[w], 4), within=u[w] <= 1.0)
+    if 'peak_Nm' in r:
+        out['peak_utilisation'] = round(max(abs(t) / n for t, n in zip(hold_Nm, r['peak_Nm'])), 4)
+    return out
