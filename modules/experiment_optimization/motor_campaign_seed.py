@@ -268,6 +268,71 @@ SEED_MOTOR_TARGETS += [
     _t(DRS, 'valid_speed_max_rpm', 'MAX', 0.0, 30000.0, 'rpm', 'the speed the card reaches: no cap'),
 ]
 
+# ---- srx-6 piece 3 (Dustin 2026-12-22: "combine all of the materials we saw giving us our best results when varying
+# from the base instead of just varying one at a time"). Every lever that beat the base in an earlier run is held at
+# its winner together; only the open questions are swept (2 x 2 = 4 designs each). The single-lever campaigns above
+# stay as the exploration record. Winners and where they were seen:
+#   family mfam-hot-100 (100 C winding, geopolymer former): the biggest lever - wide/A/M400/AWG 18 gave 0.068 N m at
+#     40 C ambient under it vs 0.0192 N m under the 50 C PLA rule (rerun/hot30 vs rerun/hot srm_torque_compare)
+#   radii wide, teeth A, steel M400: the pilot's two finalists (exp:srm-6-4-pilot, 2026-12-17 outputs)
+#   thicker wire: AWG 22 beat 24 throughout the pilot; 18 / 20 are swept here (the window re-fits)
+#   potting: alumina-epoxy-31 is not on the 100 C family's list (service range), so air vs epoxy-832ht is swept
+#   radial: the 'full' envelope (case 92 mm) is the radial case nearest the axial wide case (97 mm), both < 100 mm
+_HOT = dict(_fx_pilot, family='mfam-hot-100')
+_BEST_AX = {'radii': 'wide', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal', 'scale': 1.0,
+            'former': 'geopolymer-mk-fireclay'}
+_BEST_RA = {'envelope': 'full', 'teeth': 'A', 'steel': 'm400-50a-0.5-radial-normal', 'scale': 1.0,
+            'former': 'geopolymer-mk-fireclay'}
+SRTB, RSSB, DATB, DRSB = (c + '-best' for c in (SRT, RSS, DAT, DRS))
+SEED_MOTOR_CAMPAIGNS += [
+    _c(SRTB, 'Axial 6/4 SRM, TORQUE, every winning lever combined: potting x wire gauge',
+       'motors.custom.campaign_srm:ADAPTER', dict(_HOT, design_defaults=_BEST_AX),
+       'srx-6 piece 3: the winners of the single-lever runs held together (100 C family, wide, A, M400, geopolymer '
+       'former); simulated only', cap=4),
+    _c(RSSB, 'Radial 6/4 SRM, SPEED, every winning lever combined: rotor split x wire gauge',
+       'motors.custom.campaign_dspm:ADAPTER',
+       dict(_HOT, machine='radial', hybrid=False, supply_v=21.6, ambient_c=40.0,
+            design_defaults=dict(_BEST_RA, potting='air')),
+       'srx-6 piece 3: 100 C family, full envelope, A, M400, geopolymer former; scored by its uncapped reach; '
+       'simulated only', cap=4),
+    _c(DATB, 'Axial 6/4 HYBRID, TORQUE, every winning lever combined: magnet length x wire gauge',
+       'motors.custom.campaign_dspm:ADAPTER',
+       dict(_HOT, machine='axial', supply_v=21.6, ambient_c=40.0,
+            design_defaults=dict(_BEST_AX, potting='air', magnet='opt-sintered-hexaferrite')),
+       'srx-6 piece 3: the SRM winners plus sintered ferrite; simulated only', cap=4),
+    _c(DRSB, 'Radial 6/4 HYBRID, SPEED, every winning lever combined: magnet route x wire gauge',
+       'motors.custom.campaign_dspm:ADAPTER',
+       dict(_HOT, machine='radial', supply_v=21.6, ambient_c=40.0,
+            design_defaults=dict(_BEST_RA, potting='air', split=0.5, magnet_mm=6.0)),
+       'srx-6 piece 3: the SRM winners plus the magnet route; simulated only', cap=4),
+]
+SEED_MOTOR_PARAMETERS += [
+    _p(SRTB, 'potting', 'categorical', ['air', 'epoxy-832ht'], order=0,
+       basis='the 100 C family pottings: unpotted (primary route) vs the high-temperature epoxy'),
+    _p(SRTB, 'wire_awg', 'numerical-discrete', [20, 18], order=1, basis='thicker than the pilot winner (22)'),
+    _p(SRTB, 'speed_rpm', 'numerical-discrete', [300.0, 600.0], role='condition', unit='rpm', order=2,
+       basis='the torque purpose (as exp:srm-axial-torque)'),
+    _p(RSSB, 'split', 'numerical-discrete', [0.45, 0.5], order=0, basis='rotor OD / stator OD: smaller rotor'),
+    _p(RSSB, 'wire_awg', 'numerical-discrete', [22, 20], order=1, basis='fewer, thicker turns: lower back-EMF per amp'),
+    _p(DATB, 'magnet_mm', 'numerical-discrete', [6.0, 12.0], unit='mm', order=0,
+       basis='sintered ferrite tangential length (as exp:dspm-axial-torque)'),
+    _p(DATB, 'wire_awg', 'numerical-discrete', [20, 18], order=1, basis='thicker than the pilot winner (22)'),
+    _p(DATB, 'speed_rpm', 'numerical-discrete', [300.0, 600.0], role='condition', unit='rpm', order=2,
+       basis='the torque purpose (as exp:srm-axial-torque)'),
+    _p(DRSB, 'magnet', 'categorical', ['opt-sintered-hexaferrite', 'opt-bonded-hexaferrite-geopolymer'], order=0,
+       basis='sintered vs geopolymer-bonded (lower back-EMF)'),
+    _p(DRSB, 'wire_awg', 'numerical-discrete', [22, 20], order=1, basis='fewer, thicker turns: lower back-EMF per amp'),
+]
+SEED_MOTOR_PARAMETERS += [dict(p, name=p['name'].replace(SRM.split(':', 1)[1], c.split(':', 1)[1]), campaign_ref=c)
+                          for c in (SRTB,) for p in SEED_MOTOR_PARAMETERS
+                          if p['campaign_ref'] == SRM and p['role'] != 'design' and p['param'] != 'speed_rpm']
+SEED_MOTOR_TARGETS += [
+    _t(SRTB, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'mean torque at speed, worst corner (300 / 600 rpm)'),
+    _t(RSSB, 'valid_speed_max_rpm', 'MAX', 0.0, 30000.0, 'rpm', 'the speed the SRM card reaches: no cap'),
+    _t(DATB, 'torque_at_speed_nm', 'MAX', 0.0, 0.3, 'N m', 'torque at speed from the card curve, worst corner'),
+    _t(DRSB, 'valid_speed_max_rpm', 'MAX', 0.0, 30000.0, 'rpm', 'the speed the card reaches: no cap'),
+]
+
 # the ferrite block's 'coil_pack' is held at the casing's (a categorical with one level would fail the check)
 SEED_MOTOR_PARAMETERS = [p for p in SEED_MOTOR_PARAMETERS if p['name'] != 'exp-param:pm-ferrite-m3:coil_pack']
 
