@@ -60,6 +60,26 @@ check('head feed: needs T_in(F x 1.25) / (ratio x eta_gear) of the head; feed pe
 ch = P.choose_drive({'spring': {'ok': None}, 'head': {'ok': False}, 'gantry': {'ok': True}, 'vice_motors': {'ok': True}})
 check('drive choice: spring, head, gantry, then vice motors (last resort); unknown and failed options are kept, not '
       'chosen', ch['drive'] == 'gantry' and len(ch['results']) == 4, ch)
+CU = {'series': [{'supply_v': 24.0, 'ambient_c': 40.0, 'points': [
+    {'speed_rpm': 500, 'ok': True, 'usable_torque_nm': 0.04, 'shaft_power_w': 2.0, 'copper_loss_w': 3.0, 'steel_loss_w': 0.5},
+    {'speed_rpm': 1000, 'ok': True, 'usable_torque_nm': 0.03, 'shaft_power_w': 3.0, 'copper_loss_w': 2.0, 'steel_loss_w': 1.0},
+    {'speed_rpm': 3000, 'ok': False, 'error': 'eddy edge'}]}]}
+UP = P.unit_curve(CU)
+check('unit curve: worst torque per speed with its input power (shaft + copper + steel); a refused point stays refused',
+      UP == [(500.0, 0.04, 5.5, '24 V / 40 C'), (1000.0, 0.03, 6.0, '24 V / 40 C'), (3000.0, None, None, 'eddy edge')], UP)
+U = P.drive_unit(UP, 3)
+check('drive unit: output torque = (motors - 1 failed) x T; a reduction with unknown efficiency is not rated',
+      U['rows'][0]['out_torque_nm'] == 0.08 and U['rows'][0]['input_power_w'] == 11.0
+      and P.drive_unit(UP, 3, 5.0, None)['ok'] is None, U)
+uf = P.unit_feed(U, S, 20.0, 10.0)
+t_need = P.screw_input_torque(25.0, S)
+v500 = 500 / 60 * 2.0
+check('unit feed: speeds whose torque covers T_in(F x 1.25); time = stroke / (n L / 60); energy = P_in x t; least '
+      'energy chosen; the settable force range is reported', uf['ok'] and abs(uf['input_torque_nm'] - t_need) < 1e-12
+      and all(r['rpm'] in (500.0, 1000.0) for r in uf['rows']) and abs(uf['rows'][0]['time_s'] - 10.0 / v500) < 1e-12
+      and uf['chosen']['energy_j'] == min(r['energy_j'] for r in uf['rows']) and uf['force_range_n'][1] > 20.0, uf)
+check('unit feed: a force beyond the unit is refused with what it can give; an unknown force stays unknown',
+      P.unit_feed(U, S, 1e4, 10.0)['ok'] is False and P.unit_feed(U, S, None, 10.0)['ok'] is None)
 try:
     from materialsScience import arm_models as AM  # noqa: F401
     c = P.carry('openarm-right', [{'step': 's1', 'approach': 'a', 'hold_Nm': [10, 0, 0, 0, 0, 0, 0]},

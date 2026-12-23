@@ -166,3 +166,78 @@ def choose_drive(results):
     option's result kept (failures included)."""
     pick = next((o for o in DRIVE_ORDER if (results.get(o) or {}).get('ok') is True), None)
     return dict(drive=pick, order=DRIVE_ORDER, results=results)
+
+
+# --- The standard drive unit (built first: the most adaptive option). One SRM gang with the standard output, coupled
+# to any vice's standard input. The same unit is option 'gantry' when the top gantry holds it and 'vice_motors' when it
+# is fixed to a jig. Force is set by motor current anywhere up to its rating, and holds over any stroke.
+
+def unit_curve(curve):
+    """srm_torque_speed.curve() -> [(rpm, worst usable torque N m, input power W at that torque, condition)]: at
+    each speed the worst condition, with its losses (shaft + copper + steel). A refused point stays refused."""
+    by = {}
+    for s in curve.get('series', []):
+        for p in s['points']:
+            rpm = float(p['speed_rpm'])
+            if not p.get('ok') or p.get('usable_torque_nm') is None:
+                by[rpm] = (None, None, p.get('error') or 'refused')
+                continue
+            t = p['usable_torque_nm']
+            parts = [p.get('shaft_power_w'), p.get('copper_loss_w'), p.get('steel_loss_w')]
+            pin = sum(parts) if None not in parts else None
+            cur = by.get(rpm)
+            if cur is None or (cur[0] is not None and t < cur[0]):
+                by[rpm] = (t, pin, '%g V / %g C' % (s['supply_v'], s['ambient_c']))
+    return [(rpm,) + v for rpm, v in sorted(by.items())]
+
+
+def drive_unit(points, n_motors, reduction=1.0, reduction_efficiency=1.0, reduction_basis='direct drive'):
+    """A drive unit of n_motors on one output, rated with K_MOTOR_FAULTS failed. A reduction needs a cited
+    efficiency; None leaves the unit unknown. -> rows per speed: output torque and speed, input power (all motors,
+    at the rated torque: an upper bound for lighter loads)."""
+    working = n_motors - MR.K_MOTOR_FAULTS
+    if working < 1:
+        return dict(ok=False, why='%d motor(s) leave none working with %d failed' % (n_motors, MR.K_MOTOR_FAULTS))
+    if reduction_efficiency is None:
+        return dict(ok=None, why='reduction efficiency unknown (%s)' % reduction_basis)
+    rows = []
+    for rpm, t, pin, why in points:
+        if t is None:
+            rows.append(dict(rpm=rpm, ok=False, why=why))
+            continue
+        rows.append(dict(rpm=rpm, ok=True, condition=why, out_rpm=rpm / reduction,
+                         out_torque_nm=working * t * reduction * reduction_efficiency,
+                         input_power_w=None if pin is None else working * pin))
+    return dict(ok=True, motors=n_motors, working=working, reduction=reduction,
+                reduction_efficiency=reduction_efficiency, reduction_basis=reduction_basis, rows=rows)
+
+
+def unit_feed(unit, sc, force_n, stroke_mm):
+    """The drive unit feeding a vice screw sc over stroke_mm at force_n (x the static coefficient). -> per speed: can
+    it, the feed speed, the stroke time and the energy (input power x time, an upper bound). Chosen: the least
+    energy, then the faster. Also the largest force the unit can set (its adaptive range)."""
+    if not unit.get('ok'):
+        return dict(ok=unit.get('ok'), why=unit.get('why'))
+    if force_n is None:
+        return dict(ok=None, why='process force unknown (no sourced value)')
+    t_in = screw_input_torque(force_n * STATIC, sc)
+    if t_in is None:
+        return dict(ok=None, why=sc.get('why'))
+    rows, fmax = [], 0.0
+    for r in unit['rows']:
+        if not r['ok']:
+            continue
+        f_can = 2 * math.pi * r['out_torque_nm'] * sc['efficiency'] / (sc['lead_mm'] / 1000.0) / STATIC
+        fmax = max(fmax, f_can)
+        if r['out_torque_nm'] < t_in:
+            continue
+        v = r['out_rpm'] / 60.0 * sc['lead_mm']
+        time_s = stroke_mm / v
+        rows.append(dict(rpm=r['rpm'], feed_mm_s=v, time_s=time_s, force_max_n=f_can,
+                         energy_j=None if r['input_power_w'] is None else r['input_power_w'] * time_s))
+    if not rows:
+        return dict(ok=False, why='the unit gives at most %.1f N on this screw' % fmax, force_max_n=fmax)
+    key = lambda r: (r['energy_j'] if r['energy_j'] is not None else math.inf, -r['feed_mm_s'])
+    return dict(ok=True, chosen=min(rows, key=key), rows=rows, input_torque_nm=t_in, force_max_n=fmax,
+                force_range_n=(0.0, fmax), work_j=force_n * stroke_mm / 1000.0,
+                note='energy is input power at the rated torque x time: an upper bound when the force is lower')

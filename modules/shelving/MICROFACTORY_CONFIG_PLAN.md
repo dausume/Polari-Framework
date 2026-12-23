@@ -128,6 +128,14 @@ feed speed, as the hydraulic checks of air feed drills do (US 2,953,122; US 2,82
 lead / ratio.
 (2) **gantry**: a shared drive unit on the top gantry couples to the input.
 (3) **vice motors**: motors in every vice. The least efficient option, a last resort.
+**Built first (Dustin, 2026-12-23: the most adaptive and generalizable option first): the standard drive unit.** It is
+one ganged-SRM unit with the standard output (`unit_curve`, `drive_unit`, `unit_feed`). The same unit counts as
+'gantry' when the top gantry holds it and 'vice_motors' when it is fixed to a jig. Motor current sets its force
+anywhere up to its rating, and the force holds over any stroke. On the solved curve with Tr8x1.5/POM, direct drive and
+one motor failed: 3 motors give up to 33 N, 4 up to 49 N, 6 up to 82 N. Six motors at 80 N over 10 mm feed at
+25 mm/s, take 0.40 s and use at most 10.1 J, against 0.8 J of useful work. A spring does not do better: it stores
+energy over its whole preload, not only the stroke, through the same 20 %-efficient screw, and its limiter wastes
+the over-wind. A reduction stage would raise force and efficiency once its efficiency is cited.
 `choose_drive` takes the first option that passes and keeps every option's result, failures included. A spring rate
 or gear efficiency with no source stays unknown.
 
