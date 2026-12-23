@@ -19,8 +19,16 @@ Writes nothing; pure data and lookups.
 """
 from openmachines.openmachines_units import LB
 
-CLASSES_KG = (1.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0)
-RULING = 'D-mfc-2 (Dustin, 2026-12-23): rating classes 1, 5, 10, 25, 50, 75, 100 kg (100 kg max)'
+#: SHELF-level classes (D-mfc-2): what a shelf microfactory may be rated for.
+SHELF_CLASSES_KG = (1.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0)
+#: ARRAY-level classes (D-mfc-3): above 100 kg is too dangerous on a shelving unit, and making a shelf stable for it
+#: would push its cost too high, so these belong to non-shelf assembly arrays only.
+ARRAY_CLASSES_KG = (150.0, 200.0, 300.0)
+CLASSES_KG = SHELF_CLASSES_KG + ARRAY_CLASSES_KG
+SHELF_MAX_KG = SHELF_CLASSES_KG[-1]
+RULING = ('D-mfc-2 (Dustin, 2026-12-23): shelf classes 1, 5, 10, 25, 50, 75, 100 kg; D-mfc-3 (Dustin, 2026-12-23): '
+          'array-level classes 150, 200, 300 kg - above 100 kg is too dangerous on a shelf and makes shelf '
+          'stability too expensive')
 LICENCE = 'CC BY-SA 4.0 (page footer: "Content is available under CreativeCommons by-sa4.0 unless otherwise noted.")'
 READ_ON = '2026-12-23'
 W = 'https://wiki.opensourceecology.org/wiki/'
@@ -34,6 +42,7 @@ PAGES = {
     'pc-engines': (W + 'OSHW-OSE-Power_Cube-Engine_Options', 'last edited 27 December 2013', 'Options > Engine'),
     'ergonomics': (W + 'Build_Ergonomics', 'last edited 19 December 2023', 'section "Example for Seed Home 2"'),
     'sh2-prod': (W + 'Seed_Home_2_Production', 'last edited 3 March 2026', 'section "Assessment of Weights"'),
+    'pc7': (W + 'Power_Cube_VII', 'last edited 5 August 2017 (reached via Powercube_7)', 'section 1.2 "Specifications"'),
     'micro-pc': (W + 'Micro_Power_Cube', 'last edited 16 February 2022 (reached via Power_Cute)',
                  'section "Marcin Feedback", item 4'),
 }
@@ -77,7 +86,10 @@ SAMPLES = [
        '"this 26.4 HP engine weighs 171 lbs dry and without radiator, fan or water"', 171.0, 'lb',
        notes='dry, without radiator, fan or water'),
     _s('ose-mass:pc2-frame', 'frame (one welded piece)', 'Power Cube II', 'pc2-bom', '"Frame - 286 lb"', 286.0, 'lb',
-       notes='above the 100 kg maximum class'),
+       notes='above the shelf maximum (100 kg): an array-level sample (150 kg class)'),
+    _s('ose-mass:pc7-whole', 'Power Cube VII, whole (28 HP Briggs & Stratton)', 'Power Cube VII', 'pc7',
+       '"Weight (approximate): 400 lbs"', 400.0, 'lb', basis='approximate on the page',
+       notes='a whole module moved as one piece onto a machine; array level (200 kg class)'),
 ]
 
 REJECTED = [
@@ -116,3 +128,10 @@ def class_of(mass_kg, classes=CLASSES_KG):
     if mass_kg is None:
         return None
     return next((c for c in classes if mass_kg <= c), None)
+
+
+def level_of(class_kg):
+    """'shelf' | 'array' | None: where work of a class may be done."""
+    if class_kg is None:
+        return None
+    return 'shelf' if class_kg in SHELF_CLASSES_KG else 'array' if class_kg in ARRAY_CLASSES_KG else None

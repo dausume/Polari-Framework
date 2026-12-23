@@ -91,3 +91,6 @@ family ends. The largest assemblies stay with people working with jigs, or go to
   it is proven to handle. Sample assemblies for each class come from our own assemblies where they exist, otherwise
   from OSE machines' modules with a stated (cited) mass. openmachines stores no masses yet, so finding them is
   mfc-0.
+- **D-mfc-3, RULED (Dustin, 2026-12-23): array-level classes 150, 200 and 300 kg**, to see how far the limits go.
+  Above 100 kg is too dangerous on a shelving unit, and making a shelf stable enough for it would make shelves too
+  expensive. So 100 kg and below is shelf work, and 150 to 300 kg belongs to non-shelf assembly arrays only.
