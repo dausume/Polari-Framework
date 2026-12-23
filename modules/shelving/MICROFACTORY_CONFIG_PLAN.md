@@ -83,8 +83,16 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 
 ## Open decisions (Dustin)
 
-- **D-mfc-1, fault margin:** survive how many motor failures per ganged actuator (k = 1?), and what factor on the
-  load: a cited standard's factor (a hoist or crane standard), or a declared one?
+- **D-mfc-1, RULED (Dustin, 2026-12-23): load factors.** Every load is checked against all of the standards
+  below at once, each with its own margin, failures included. Directive 2006/42/EC Annex I governs by default: static
+  1.25 (1.5 if hand-operated), dynamic 1.1, rope 5, chain 4, textile accessory 7. The OSHA 1910.179 rules apply
+  alongside: rope 20 % of its breaking strength, and a self-setting holding brake of 125 % of the full-load torque,
+  or 100 % each when there are two. A belt as the lifting member has no coefficient in these texts, so it is a named
+  gap. Each ganged motor actuator survives one motor failure (k = 1). That is our own declared choice: the remaining
+  motors must still meet the load × 1.25. Code: `shelving/custom/microfactory_rating.py`.
+- **D-mfc-5, RULED (Dustin, 2026-12-23): lowest class first.** Ratings are solved from the lowest class up, and a
+  class is unlocked only when every lower class is solved. Each class has a benchmark sample: the class's full mass
+  as a rigid point load, standing for its OSE sample, with geometry and insertion force unknown. Start at 1 kg.
 - **D-mfc-2, RULED (Dustin, 2026-12-23): rating classes.** Equipment is rated for parts or sub-assemblies of up to
   **1, 5, 10, 25, 50, 75 and 100 kg** (100 kg at most) moved as one piece. These classes are the general design
   basis for future parts. Every element's capacity, and each configuration's, is reported as the highest class
