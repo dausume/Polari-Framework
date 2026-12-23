@@ -118,6 +118,54 @@ What exists to build on:
 The rating classes are run in the same order (D-mfc-5): the agent work starts on the 1 kg benchmark, whose forces
 baseline exists.
 
+**Training is deferred (Dustin 2026-12-23).** For now: plan the approach and set up the data structures training
+will need, including the curriculum and the split into small agents, of which only a little is loaded at a time.
+Built: `shelving/custom/agent_curriculum.py`, selftest `shelving.agent_curriculum_selftest` (15 checks, host). This
+is a temporary home: the structures become row classes of their own module once its placement is decided. A new
+module touches the server's registration, so that is an open question.
+
+*Small agents, loaded one at a time:*
+- **skill agents**: one small, goal-conditioned policy per basic skill (reach, grasp, lift, transport, place,
+  insert, release, dock, hand-off), in task space (tool-point motion and gripper), so one skill serves every arm;
+- **embodiment adapters**: per arm, task space to joints, analytic (reach IK or a controller) and not learned;
+- **state encoders** per part family: at first the simulator's own state, so none is needed yet;
+- **sequencer**: an assembly step's skill order, from the shelf plan, symbolic at first;
+- **shield**: the force checks, online and after the fact; never learned.
+
+A scenario's *loadout* is the skills its steps use. Only the active step's agent and the next one (prefetch) are
+loaded, so the peak memory is the largest adjacent pair, not the sum. An unknown policy size leaves the peak
+unknown.
+
+*Curriculum*: a graph of stages, each one skill on one task family at one difficulty.
+- Difficulty axes, easiest first:
+  - mass class, in the rating-class order of D-mfc-5;
+  - part family: box, cylinder, plate, then our own meshes;
+  - clearance: loose, sliding, close;
+  - start pose: fixed, perturbed;
+  - assists: with lift assists, then arm only.
+- Rules, checked by `check_curriculum`:
+  - no cycles, and every prerequisite exists;
+  - every skill has the skill it presupposes earlier, at no harder difficulty;
+  - mass classes go up one class at a time.
+- A stage opens when its prerequisites are promoted. The promotion threshold is an open decision; until it is
+  set, promotion is unknown.
+
+*Data structures* (future rows):
+- skill contract: observation, action and goal fields with units and frames;
+- policy artifact: skill, integer version, status (planned, scripted, behaviour-cloned, reinforced, retired),
+  parameters, bytes, file and licence;
+- curriculum stage;
+- task environment (ag-0): world, arm, the parts' own meshes, jig, actuators, reset source and randomised ranges.
+  A range with no source stays fixed and is named.
+- episode: kept whatever its outcome, with its recording and the after-the-fact check.
+
+Open decisions:
+- the module's placement;
+- the promotion threshold;
+- training compute;
+- the RL code;
+- grippers.
+
 **Open:**
 - where training runs: isle-core containers are capped at 2 CPU / 2 GB, and the torch worker is CPU only;
 - the RL code: our own PyTorch PPO, or an open library (licence to read first);
