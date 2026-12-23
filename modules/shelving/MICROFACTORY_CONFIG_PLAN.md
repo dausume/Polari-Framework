@@ -81,7 +81,66 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 | mfc-6 | At-rest and lock states as preconditions of an action (carriage locked, hoist locked, shelf at rest for hand-off) | selftest |
 | mfc-arms | Every open handler arm modelled for the optimiser: a registry of each arm's open MJCF/URDF (licence, explicitly named arm joints, its tool point), all run through the same reach check and a joint-torque force check | each arm loads; reach and force per arm |
 | mfc-7 | Configurable, simulated gantries: top-mount (XY, rotating plate, z-hoists) and side-mount (the external arm tracks). Built on mech's gantry_check / drivetrain_check (axes, motor through reducers), forces first, then MuJoCo with prismatic joints for replay | selftest: a configured gantry solves; a MuJoCo gantry moves to its commanded pose |
+| mfc-rd | Remote-drive arms: open equivalents of the reference arms whose motors sit off the arm (base or shelf frame) and drive the joints through cables, tendons or Bowden sheaths. See "Remote-drive arms" below | per slice rd-0..rd-5 |
 | later | Gantry and elevator structure from shelving and mech_rails; motion; MuJoCo replay of a solved action; the top-gantry motor bench runs | – |
+
+## Remote-drive arms (mfc-rd)
+
+**D-mfc-6, RULED (Dustin, 2026-12-23).** The current open arms stay as they are, each with its exact sources
+(`materialsScience/arm_models.py`). Alongside them we develop external drives and pulley or tendon systems, to build
+realistic, fully open equivalents from abundant materials. The reason is that our motors (ganged open SRM) are heavy, so
+they belong off the arm, and their force has to be carried to the joints.
+
+### Prior art (each entry says only what its source says; a licence not checked is marked so)
+
+| Work | What it shows | Source | Use to us |
+|---|---|---|---|
+| Townsend, Eberman, Salisbury, DiPietro: "Compact cable transmission with cable differential" | pretensioned cable on smooth flange-less pulleys forms a differential; long, narrow links for whole-arm manipulation | US 4,903,536 (appl. 07/184,273); same title US 5,046,375 (MIT, granted 1991-09-10) and US 5,207,114 | the basis of cable-and-cylinder joints (WAM). The family was filed 1988-1991; confirm its terms have ended before relying on that |
+| MIT AI Lab report, April 1988: "The Effect of Transmission Design on Force-Controlled Manipulator Performance" | a 1-DOF testbed for Coulomb friction effects, and a cable-driven 4-DOF whole-arm manipulator | dspace.mit.edu/handle/1721.1/6835 (AITR-1054) | design method for stiffness and friction in cable joints |
+| Nguyen, Chow, Dhyan, Zhang, Han, Wong, *Robotics* 2024, 13, 128 | UR5-scale 6-DOF arm; the three wrist DOF are cable-driven with their motors moved to the shoulder base; wrist 0.8 kg; 5 kg payload target; a cable tightener that reduces stress at the locking end; cable durability test | mdpi.com/2218-6581/13/9/128 (open access) | closest match to our case: heavy motors moved off the wrist. Cable material and pulley sizes still to be read from its §2.2, 2.3, 4.1 |
+| Luo et al., D3-Arm (arXiv 2502.12963, 2025) | fully decoupled cable-driven arm with all electrical parts at the base; 1.29 mm mean positioning error; 2.0 kg payload | arxiv.org/abs/2502.12963 | all-motors-at-base layout; licence of any files not checked |
+| Kim, IROS 2015, "Design of low inertia manipulator with high stiffness and strength using tension amplifying mechanisms" (LIMS) | cable-driven manipulator; a tension-amplification mechanism keeps stiffness and strength; 1-DOF and 3-DOF joints combined into a 7-DOF arm | doi 10.1109/IROS.2015.7354208 | a way around the low stiffness of plain cable joints |
+| Hirose and Ma, ICRA 1991 (coupled tendon drive); Endo, Horigome, Takata, IEEE RA-L 2019 (Super Dragon) | coupled tendons share the gravity torque across wires; a 10 m arm for 10 kg at the tip, synthetic-fibre tendons plus a thick weight-compensation tendon. A later terminal fixing holds 91.3 % of rope breaking force; static friction 0.0438 for a UHPE-sleeved rope against 0.237 for stainless wire rope | Tokyo Tech repository (t2r2.star.titech.ac.jp) copies | gravity sharing, so the base motors carry less; rope end fixing is its own design problem |
+| REWW-ARM, "Remote Wire Drive" | a base motor unit drives a distal mechanism through a wire transmission | arXiv 2512.06192 | remote drive over a distance |
+| igus robolink | joints driven by antagonistic cable pairs through separable Bowden cables; drives in a separate module; igus states 3800 N Dyneema drive rope | igus documentation; Fraunhofer IFF ALEXA | product, not open: prior art only. The 3800 N figure is a vendor statement |
+| Hangprinter | open cable-driven parallel robot (spools, ODrive), redundantly actuated | hangprinter.org/FAQ: repo GPLv2, auto-calibration MIT | open spool and line handling; also relevant to mfc-7 gantries |
+| New Dexterity Open Bimanual Manipulation System; GummiArm; jshet/Capstan-Drive | Bowden-driven elbow with the motor away from the joint; a 3D-printable tendon arm; a capstan reducer test stand | github.com/newdexterity/Open-Biomanual-Manipulation-System, github.com/GummiArmCE, github.com/jshet/Capstan-Drive | open starting points; **licences not checked** |
+
+### Theory we need (and where it comes from)
+
+- **Capstan and sheath friction.** Euler-Eytelwein (T_out = T_in e^(-mu theta)) is the nominal model. Coulomb, Dahl
+  and LuGre models, and distributed models for any curvature and pretension, are in the tendon-sheath literature
+  (Palli, Borghesan, Melchiorri, *Tendon-based transmission systems for robotic devices*, 2012; arXiv 1807.03731).
+  mu comes from the material model's pair data via interaction(), never a side file.
+- **Stiffness.** Cable stretch (EA/L), sheath compression and pretension set the joint stiffness. LIMS-style tension
+  amplification is a known way to raise it.
+- **Rope life.** Bending fatigue over sheaves is governed by D/d and by tension (Feyrer, *Wire Ropes*, 2007,
+  regression models with per-construction coefficients, still to be read). Crosby's table gives relative bending life 1.0
+  at D/d 12, 2.1 at 16 and 10 at 30. Rope safety coefficients already in `microfactory_rating` apply: EU 2006/42
+  rope 5, textile 7; OSHA rope at 20 % of breaking strength.
+
+### Materials (abundance is the aim; only what the sources say)
+
+- **Steel wire rope.** No measurable creep in the Tokyo Tech test. It is the abundant default for tendons and hoists.
+- **UHMWPE (Dyneema-class) rope.** 1/5 to 1/8 the density of stainless wire rope, and better repeated-bending
+  durability in some conditions. It creeps under persisting load, and heat degrades it. Polymer feedstock, so it is
+  not our abundant baseline. Keep it as a comparison.
+- **Aluminium.** Pure aluminium wire breaks after relatively few cycles in bending-fatigue tests; 6000-series alloys
+  do better (US 10,902,966). In ACSR, steel carries the load and aluminium the current. So aluminium is not a
+  tension-member candidate here.
+- **Kapton (polyimide film).** No source found for it as a tension member. Its possible role as a sheath liner or
+  insulation is **unknown** until a source is read.
+
+### Slices
+
+| Slice | Content | Check |
+|---|---|---|
+| rd-0 | This prior-art table as data: each work with its source, licence (checked or not) and what it is used for | every row cites; unchecked licences flagged |
+| rd-1 | Cable/capstan joint model: pretension, Euler-Eytelwein loss over the wrap and the routing, EA/L stiffness, efficiency. mu from interaction() | selftest against a hand calculation |
+| rd-2 | Tendon-sheath (Bowden) model: Coulomb first, distributed later, with the sheath's total bend angle | selftest: straight sheath loses nothing; loss grows with bend angle |
+| rd-3 | Rope life and safety: standards coefficients (done in mfc-1), D/d and Feyrer once its coefficients are read | refuses a rope with an unread coefficient |
+| rd-4 | A remote-drive equivalent of a reference arm: the same kinematics as an existing entry (its files unchanged), joints driven from base-mounted SRM gangs through MuJoCo tendons and pulleys | the equivalent reaches what the reference reaches; joint torques fit the ganged SRM with k = 1 |
+| rd-5 | Replay review: the simplified cable model against a detailed one on demand (the simplified-models rule) | the review run is kept |
 
 ## Open decisions (Dustin)
 
