@@ -117,7 +117,13 @@ spring-loaded plunger, aligned by the head's kinematic seat in the dock. The mot
 it can tell when the coupling has engaged. The options, in the order they are tried (`DRIVE_ORDER`):
 (4) **spring**: wound once, the spring supplies the feed and the depth stop ends it. It is preloaded so the force at
 the end of the stroke is still enough, and the start force must stay within the vice and dock ratings. If it works
-it is the best.
+it is the best. **Winding:** the vice's self-locking screw compresses the spring against the feed carriage, and a
+driver head seated on the vice's standard input turns that screw, the way it drives a screw. The screw holds the wind.
+The arm only seats the head, because winding takes more turns than a wrist joint can travel. **Over-wind and excess
+(Dustin, 2026-12-23):** the spring may be wound past the minimum as margin. A preloaded slip or breakaway limiter
+between the spring and the carriage caps what reaches the tool and the dock, and turns the excess into heat
+(`dissipated_j`), so over-wind above the limit is margin, not extra force. A hydraulic check (dashpot) can meter the
+feed speed, as the hydraulic checks of air feed drills do (US 2,953,122; US 2,825,427; US 2,852,965).
 (1) **head**: the head's own motor drives the vice input through a fixed ratio (positive feed), and feed per turn is
 lead / ratio.
 (2) **gantry**: a shared drive unit on the top gantry couples to the input.

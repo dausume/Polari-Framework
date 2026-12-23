@@ -103,17 +103,50 @@ def screw_input_torque(force_n, sc):
     return force_n * (sc['lead_mm'] / 1000.0) / (2 * math.pi * sc['efficiency'])
 
 
-def spring_feed(force_n, stroke_mm, rate_n_per_mm, max_force_n=None):
-    """Option 4: a spring wound once supplies the feed and the depth stop ends it. The force falls by rate x stroke,
-    so the spring is preloaded until the force at the END of the stroke is still force_n. -> forces at start and end,
-    and whether the start force stays within max_force_n (the vice's or dock's rating). Unknown rate -> unknown."""
+def spring_feed(force_n, stroke_mm, rate_n_per_mm, max_force_n=None, over_wind_mm=0.0, limit_n=None, sc=None,
+                winder_torque_nm=None):
+    """Option 4: a spring wound once supplies the feed, and the depth stop ends it.
+
+    Winding: the vice's self-locking screw compresses the spring against the feed carriage, and the screw holds the
+    wind. A driver head seated on the vice's standard input turns the screw. The arm only seats the head: winding
+    takes many turns, more than a wrist joint can travel.
+    Over-wind: over_wind_mm of preload beyond the minimum, as margin.
+    Excess: a preloaded slip/breakaway limiter between spring and carriage caps the force that reaches the tool and
+    the dock at limit_n. While the spring is above the limit it slips, and the spring's excess energy becomes heat
+    there. So over-wind above the limit is margin, not extra force.
+
+    -> forces (spring and delivered), the energy dissipated, the winding turns and torque, and the checks:
+    delivered >= force_n over the whole stroke; delivered <= max_force_n (the vice/dock rating); the winding
+    torque within the winder's. An unknown rate stays unknown."""
     if rate_n_per_mm is None:
         return dict(ok=None, why='spring rate unknown (no spring designed yet)')
-    start = force_n + rate_n_per_mm * stroke_mm
-    ok = True if max_force_n is None else start <= max_force_n
-    return dict(ok=ok, force_end_n=force_n, force_start_n=start, preload_mm=start / rate_n_per_mm,
-                stroke_mm=stroke_mm, rate_n_per_mm=rate_n_per_mm, max_force_n=max_force_n,
-                why=None if ok else 'start force %.1f N above the %.1f N rating' % (start, max_force_n))
+    k = rate_n_per_mm
+    start = force_n + k * stroke_mm + k * over_wind_mm       # spring force at the start of the stroke
+    end = start - k * stroke_mm
+    cap = limit_n if limit_n is not None else math.inf
+    delivered_start, delivered_end = min(start, cap), min(end, cap)
+    # energy above the limit over the stroke: integral of (F(x) - limit)+ dx, F falls linearly from start to end
+    if cap >= start:
+        diss = 0.0
+    else:
+        x_star = min(stroke_mm, (start - cap) / k)            # where the spring falls to the limit
+        diss = (start - cap) * x_star / 2.0 / 1000.0          # triangle area, N mm -> J
+    why = []
+    if delivered_end < force_n:
+        why.append('delivered %.1f N at the end of the stroke, below the %.1f N needed' % (delivered_end, force_n))
+    if max_force_n is not None and delivered_start > max_force_n:
+        why.append('delivered %.1f N above the %.1f N rating%s' % (delivered_start, max_force_n,
+                                                                  '' if limit_n is not None else ' (no limiter)'))
+    out = dict(spring_start_n=start, spring_end_n=end, delivered_start_n=delivered_start, delivered_end_n=delivered_end,
+               limit_n=limit_n, dissipated_j=diss, preload_mm=start / k, stroke_mm=stroke_mm, rate_n_per_mm=k,
+               over_wind_mm=over_wind_mm, max_force_n=max_force_n)
+    if sc is not None:
+        t = screw_input_torque(start * STATIC, sc)
+        out.update(wind_turns=out['preload_mm'] / sc['lead_mm'], wind_torque_nm=t, winder_torque_nm=winder_torque_nm)
+        if t is not None and winder_torque_nm is not None and t > winder_torque_nm:
+            why.append('winding needs %.3f N m, the winder gives %.3f' % (t, winder_torque_nm))
+    out.update(ok=not why, why='; '.join(why) or None)
+    return out
 
 
 def head_feed(force_n, sc, head_torque_nm, ratio, gear_efficiency):

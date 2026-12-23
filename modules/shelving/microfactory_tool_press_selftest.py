@@ -37,8 +37,22 @@ t = P.screw_input_torque(100.0, S)
 check('vice input torque: T = F L / (2 pi eta) by hand', abs(t - 100.0 * 0.002 / (2 * math.pi * S['efficiency'])) < 1e-12, t)
 sp = P.spring_feed(80.0, 10.0, 2.0, max_force_n=120.0)
 check('spring: preloaded so the stroke END still gives the force; start = F + k s; over the rating is refused; '
-      'unknown rate stays unknown', sp['ok'] and sp['force_start_n'] == 100.0 and sp['preload_mm'] == 50.0
+      'unknown rate stays unknown', sp['ok'] and sp['spring_start_n'] == 100.0 and sp['preload_mm'] == 50.0
       and P.spring_feed(80.0, 30.0, 2.0, 120.0)['ok'] is False and P.spring_feed(80.0, 10.0, None)['ok'] is None, sp)
+ow = P.spring_feed(80.0, 10.0, 2.0, max_force_n=120.0, over_wind_mm=20.0)
+check('spring over-wound 20 mm without a limiter: start 140 N reaches the dock, so it is refused', ow['ok'] is False
+      and ow['spring_start_n'] == 140.0 and 'no limiter' in ow['why'], ow)
+lim = P.spring_feed(80.0, 10.0, 2.0, max_force_n=120.0, over_wind_mm=20.0, limit_n=110.0)
+check('limiter at 110 N: delivered capped at 110 N; dissipated = (140-110) x 10 mm / 2 = 0.15 J (spring reaches the '
+      'limit at the stroke end); the end still gets 110 N', lim['ok'] and lim['delivered_start_n'] == 110.0
+      and abs(lim['dissipated_j'] - 0.15) < 1e-12 and lim['delivered_end_n'] == 110.0, lim)
+lo = P.spring_feed(80.0, 10.0, 2.0, over_wind_mm=0.0, limit_n=70.0)
+check('a limiter set below the needed force is refused (delivered 70 N < 80 N)', lo['ok'] is False, lo)
+wd = P.spring_feed(80.0, 10.0, 2.0, over_wind_mm=20.0, limit_n=110.0, sc=S, winder_torque_nm=5.0)
+check('winding through the vice screw: turns = preload / lead (70 mm / 2 mm = 35); torque = T_in(spring start x 1.25) '
+      'within the driver head; a weak winder is refused', abs(wd['wind_turns'] - 35.0) < 1e-12 and wd['ok']
+      and abs(wd['wind_torque_nm'] - P.screw_input_torque(175.0, S)) < 1e-12 and P.spring_feed(
+          80.0, 10.0, 2.0, over_wind_mm=20.0, limit_n=110.0, sc=S, winder_torque_nm=0.01)['ok'] is False, wd)
 hf = P.head_feed(80.0, S, 5.0, 10.0, 0.9)
 check('head feed: needs T_in(F x 1.25) / (ratio x eta_gear) of the head; feed per head turn = lead / ratio; unknown '
       'gear efficiency stays unknown', hf['ok'] and abs(hf['head_torque_needed_nm'] - P.screw_input_torque(100.0, S) / 9.0)
