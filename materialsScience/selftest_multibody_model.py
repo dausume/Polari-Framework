@@ -60,7 +60,7 @@ for t in SEED_ENGINE_MODEL_TEMPLATES:
 SPHERE = dict(name='ball', pos='0 0 1', free=True, type='sphere', size='0.02', mass='0.1', mu='0.5')
 BOX = dict(name='box', pos='0 0 0.051', free=True, type='box', size='0.05 0.05 0.05', mass='0.5', mu='0.5')
 M.add('MultibodyModelDefinition', world('w-render', 'multibody-mjcf-render', [SPHERE, BOX], floor=dict(z='0', mu='0.5')))
-M.add('MultibodyModelDefinition', world('w-fall', 'multibody-mujoco-world', [SPHERE], run=dict(duration_s=0.1)))
+M.add('MultibodyModelDefinition', world('w-fall', 'multibody-mujoco-world', [SPHERE], run=dict(duration_s=0.1, record_fps=50)))
 M.add('MultibodyModelDefinition', world('w-rest', 'multibody-mujoco-world', [BOX], floor=dict(z='0', mu='0.5'),
                                         run=dict(duration_s=1.0)))
 M.add('MultibodyModelDefinition', world('w-escape', 'multibody-mjcf-render', [SPHERE], template='/etc/hostname.xml'))
@@ -106,6 +106,14 @@ else:
     got = f['result']['bodies']['ball']['displacement_mm'] if f.get('ok') else None
     check('free fall: dropped %.5f mm in 50 steps = g dt^2 n(n+1)/2 = %.5f mm (mujoco %s)' % (got or -1, want, cap['version']),
           f['ok'] and abs(got - want) < 1e-5, extra=str(f.get('error')))
+    rec = f['result'].get('recording') if f.get('ok') else None
+    zs = [fr[1][2] for fr in rec['frames']] if rec else []
+    wz = [1.0 - 9.80665 * 0.002 ** 2 * n * (n + 1) / 2 for n in (0, 10, 20, 30, 40, 50)]
+    check('recording (mj-12) at 50 fps: 6 frames at t = 0, 0.02 .. 0.1 s, each z = 1 - g dt^2 n(n+1)/2 at its step '
+          '(n = 10 k) within 1e-9 m, unit quaternion w = 1', rec and rec['format'] == 'multibody-recording/1'
+          and [fr[0] for fr in rec['frames']] == [0.0, 0.02, 0.04, 0.06, 0.08, 0.1]
+          and all(abs(a - b) < 1e-9 for a, b in zip(zs, wz)) and len(zs) == 6
+          and all(fr[1][3:] == [1.0, 0.0, 0.0, 0.0] for fr in rec['frames']), extra=str(rec and rec['frames'][:2]))
     s = mx.execute_model(M, 'w-rest')
     b = s['result']['bodies']['box'] if s.get('ok') else {}
     check('rest: the box centre ends at z = %.5f m (half size 0.05), contact normal sum %.5f N vs m g %.5f N' % (

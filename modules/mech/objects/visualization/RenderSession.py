@@ -24,6 +24,7 @@ class RenderSession(treeObject):
                  frame_end=300,
                  frame_step=1,
                  samples=16,
+                 camera_schedule_json='[]',
                  enabled=True, manager=None):
         self.name = name
         self.model_ref = model_ref
@@ -45,4 +46,7 @@ class RenderSession(treeObject):
         self.frame_end = frame_end
         self.frame_step = frame_step
         self.samples = samples
+        # mj-12: which RenderCamera shows which stretch of a recorded run, [{"t0_s", "t1_s", "camera"}] (one entry =
+        # one camera throughout; several = cameras switched while stepping; [] = the viewer's own camera)
+        self.camera_schedule_json = camera_schedule_json
         self.enabled = enabled
