@@ -87,6 +87,7 @@ from accessControl.role import Role
 from simSpace.sim_space_definition import SimSpaceDefinition
 from simSpace.sim_space_binding_definition import SimSpaceBindingDefinition
 from simSpace.sim_space_api import SimSpaceAPI
+from materialsScience.multibody_asset_api import MultibodyAssetAPI
 from simSpace2D.shape_2d_definition import Shape2DDefinition
 from simSpace2D.style_2d_definition import Style2DDefinition
 from simSpace2D.seed_data import SEED_SHAPES_2D, SEED_STYLES_2D, SEED_SIM_SPACES_2D
@@ -811,6 +812,8 @@ class polariServer(treeObject):
         # SimSpace snapshot dispatcher — single URL that compiles either a
         # 2D or 3D scene based on the definition's dimensionality flag.
         simSpaceEndpoint = SimSpaceAPI(polServer=self, manager=self.manager)
+        # mj-12: a multibody world's own mesh files, for the 3D views (only files the world declares)
+        multibodyAssetEndpoint = MultibodyAssetAPI(polServer=self, manager=self.manager)
 
         # Simulation endpoints — storage prediction + run introspection.
         # Runtime engine (the part that actually iterates a step function)

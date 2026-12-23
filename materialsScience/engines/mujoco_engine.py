@@ -137,9 +137,10 @@ class World:
     """One compiled world held in memory: the recorded run (run) and the live runner (materialsScience.multibody_live)
     step it the same way, so a live frame k equals recorded frame k."""
 
-    def __init__(self, m, d, ids, free, provenance, fps):
+    def __init__(self, m, d, ids, free, provenance, fps, mesh_files=None):
         import numpy as np  # noqa: F401  (mujoco brings numpy)
         self.m, self.d, self.ids, self.free, self.provenance, self.fps = m, d, ids, free, provenance, fps
+        self.mesh_files = mesh_files or {}  # MJCF mesh name -> {file, scale [3]} (the rendered XML's <mesh>)
         self.start = {b: (d.xpos[i].copy(), d.xmat[i].reshape(3, 3).copy()) for b, i in ids.items()}
         self.k = 1
 
@@ -196,6 +197,38 @@ class World:
     def extents(self):
         return {b: _body_extent(self.m, i) for b, i in self.ids.items()}
 
+    def mesh_placements(self):
+        """{body: [{asset, scale, pos, quat}]}: where each mesh geom's RAW asset file sits in its body's frame, for views
+        that draw the same file (simSpace3D). MuJoCo compiles a mesh into its own frame: the compiled vertex is
+        R(mesh_quat)^T (scale * v_file - mesh_pos) (checked against MuJoCo's mesh_vert in the multibody selftest), and
+        the geom places it: v_body = geom_pos + R(geom_quat) v_compiled. So v_body = pos + R(quat) (scale * v_file) with
+        quat = geom_quat * conj(mesh_quat) and pos = geom_pos - R(quat) mesh_pos. Bodies without mesh geoms: []."""
+        import mujoco
+        import numpy as np
+        m, out = self.m, {}
+        for b, bid in self.ids.items():
+            rows = []
+            for g in range(m.ngeom):
+                if m.geom_bodyid[g] != bid or m.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH:
+                    continue
+                k = int(m.geom_dataid[g])
+                name = m.mesh(k).name
+                f = self.mesh_files.get(name)
+                if f is None:
+                    continue
+                qm_conj = np.zeros(4)
+                mujoco.mju_negQuat(qm_conj, m.mesh_quat[k])
+                q = np.zeros(4)
+                mujoco.mju_mulQuat(q, m.geom_quat[g], qm_conj)
+                R = np.zeros(9)
+                mujoco.mju_quat2Mat(R, q)
+                pos = m.geom_pos[g] - R.reshape(3, 3) @ m.mesh_pos[k]
+                sg = -1.0 if q[0] < 0 else 1.0
+                rows.append(dict(asset=f['file'], mesh=name, scale=[float(x) for x in f['scale']],
+                                 pos=[round(float(x), 12) for x in pos], quat=[round(sg * float(x), 12) for x in q]))
+            out[b] = rows
+        return out
+
 
 def open_world(inputs):
     """Render + compile + checks -> {'ok': True, 'world': World} or the refusal run() would give."""
@@ -229,7 +262,22 @@ def open_world(inputs):
         return {'ok': False, 'error': 'record_fps %s is negative' % fps, 'suggestion': {'knob': 'run.record_fps'}}
     ids = {b: m.body(b).id for b in record}
     prov = dict(r['provenance'], mujoco=mujoco.__version__, timestep_s=float(m.opt.timestep))
-    return {'ok': True, 'world': World(m, d, ids, free, prov, fps)}
+    return {'ok': True, 'world': World(m, d, ids, free, prov, fps, mesh_files=_mesh_files(r['xml']))}
+
+
+def _mesh_files(xml):
+    """The rendered MJCF's <mesh name file scale> -> {name: {file, scale [3]}} (MJCF: a mesh's name defaults to its
+    file name without the extension; scale defaults to 1 1 1)."""
+    import xml.etree.ElementTree as ET
+    out = {}
+    for el in ET.fromstring(xml).iter('mesh'):
+        f = el.get('file')
+        if not f:
+            continue
+        name = el.get('name') or os.path.splitext(os.path.basename(f))[0]
+        sc = [float(x) for x in (el.get('scale') or '1 1 1').split()]
+        out[name] = dict(file=f, scale=(sc * 3)[:3] if len(sc) == 1 else sc)
+    return out
 
 
 def run(inputs):
@@ -255,5 +303,5 @@ def run(inputs):
         # 1/record_fps s of simulated time (the first step at or past it), each [t_s, [x y z qw qx qy qz] per body
         # in `bodies` order]; metres, unit quaternion with w >= 0
         out['recording'] = {'format': 'multibody-recording/1', 'fps': fps, 'bodies': list(w.ids), 'frames': frames,
-                            'extent_m': w.extents()}
+                            'extent_m': w.extents(), 'meshes_m': w.mesh_placements()}
     return out

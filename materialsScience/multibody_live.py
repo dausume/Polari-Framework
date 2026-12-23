@@ -61,7 +61,7 @@ def _open(manager, model):
 def _write(manager, live, frame, step, run):
     from materialsScience.multibody_body_sim_state import MultibodyBodySimState
     w = live['world']
-    for r in frame_rows(list(w.ids), live['extents'], frame, step, run, live['model']):
+    for r in frame_rows(list(w.ids), live['extents'], frame, step, run, live['model'], live['meshes']):
         MultibodyBodySimState(**r, manager=manager)
 
 
@@ -78,6 +78,7 @@ def start_multibody_live(manager, model='', run_name='', duration_s=''):
     if duration_s not in ('', None):
         live['duration_s'] = float(duration_s)
     live['extents'] = live['world'].extents()
+    live['meshes'] = live['world'].mesh_placements()
     run = _unique(manager, run_name or 'multibody-live-%s' % model)
     _write(manager, live, live['world'].sample(), 0, run)
     w = live['world']
@@ -123,6 +124,7 @@ def _resume(manager, run, row):
                                             "model changed?); start a new live run" % (run, last)}
     live['duration_s'] = float(params.get('duration_s', live['duration_s']))
     live['extents'] = w.extents()
+    live['meshes'] = w.mesh_placements()
     live['frames'] = last + 1
     _LIVE[run] = live
     return live, None
