@@ -110,6 +110,7 @@ VOCAB = {
     'calorificValue': ('thermal', 'J/kg', False, {'calorific_kwh_kg': 3.6e6}, 'Energy content (DIN 51900)'),
     # electrical
     'electricalResistivity': ('electrical', 'ohm.m', False, {'resistivity_ohm_m': 1}, 'Volume resistivity'),
+    'temperatureCoefficientResistance': ('electrical', '1/K', False, {'tcr_per_k': 1}, 'Temperature coefficient of resistance at 20 C (pms-4)'),
     'relativePermittivity': ('electrical', '-', False, {'permittivity': 1, 'eps_r': 1}, 'Relative permittivity'),
     'dissipationFactor': ('electrical', '-', False, {'tan_delta': 1}, 'Dielectric loss tangent'),
     'surfaceResistance': ('electrical', 'ohm', False, {'surface_resistance_ohm': 1}, 'Surface resistance (IEC 60093)'),
@@ -119,6 +120,7 @@ VOCAB = {
     'relativePermeability': ('magnetic', '-', False, {'mu_r_eff': 1, 'mu_r': 1}, 'Relative permeability'),
     # pms-1 (2026-12-22): the intrinsic values the hard-soft hybrid bound reads
     'massSaturationMagnetization': ('magnetic', 'A.m2/kg', False, {'m_s_am2_kg': 1}, 'Saturation magnetisation per unit mass M_s'),
+    'specificCoreLoss': ('magnetic', 'W/kg', False, {'core_loss_w_kg': 1}, 'Specific core loss at the B and f stated in the value note (pms-4)'),
     'anisotropyConstantK1': ('magnetic', 'J/m3', False, {'k1_mj_m3': 1e6}, 'First magnetocrystalline anisotropy constant K1'),
     # appearance (condition = finish)
     'baseColorSrgb': ('appearance', 'json', False, {'base_color_srgb': 1}, 'Base colour, sRGB 0..1 triple'),

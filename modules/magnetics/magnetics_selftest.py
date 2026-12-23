@@ -79,8 +79,9 @@ check('7 powder definitions (5 real + 2 theoretical)',
 # pms-1 (2026-12-22): +3 measured rows (36); sections re-filed: NdFeB + the PM ring are permanent magnets, electrical
 # steel + carbonyl iron switched-reluctance cores, the exchange spring a hybrid, so 'reference' (now a flag,
 # is_reference_only) holds no row: 6 families in use
-check('36 catalog options across 6 families (sections), none filed as reference',
-      len(SEED_MATERIAL_OPTIONS) == 36
+# pms-4: +12 (9 SRM cores, 3 nanocomposite conductors) = 48
+check('48 catalog options across 6 families (sections), none filed as reference',
+      len(SEED_MATERIAL_OPTIONS) == 48
       and len({o['family'] for o in SEED_MATERIAL_OPTIONS}) == 6
       and not [o for o in SEED_MATERIAL_OPTIONS if o['family'] == 'reference'],
       extra=str(len(SEED_MATERIAL_OPTIONS)))

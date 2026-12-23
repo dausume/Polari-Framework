@@ -25,6 +25,25 @@ _JPD_REV = ('topical review "Permanent magnets based on hard ferrite ceramics", 
             '303001, Table 1 (CC BY 4.0; arXiv 2309.15680)')
 _FE16N2_SPS = ('Grigoras et al., "Microstructural and magnetic evolution of alpha\'\'-Fe16N2 bulk magnets consolidated '
                'by spark plasma sintering", Crystals 15 (2025) 969, Tables 1-2, 548 K / 60 MPa (CC BY 4.0)')
+#: pms-4 (2026-12-22): conductor and SRM-core sources (open licences checked; US government works are public domain)
+_NBS100 = 'NBS Handbook 100, Copper Wire Tables (1966), sections 1.2a-b (US government work)'
+_NBS109 = 'NBS Handbook 109, Aluminum Wire Tables (1972), Table 1 (US government work)'
+_NASA15 = 'de Groh, NASA/TM-2015-218882, Table 4 (US government work)'
+_NASA17 = 'de Groh, NASA/TM-2017-219480 (US government work)'
+_CUCNT = ('Kim et al., Sci. Rep. 7:14735 (2017), Table 1 (CC BY 4.0): 5 vol% MWCNT in a CuCr matrix, spark-plasma '
+          'sintered BULK disc')
+_CUGR = 'Das et al., Small Sci. 5:e202500406 (2025), Fig. 4 (CC BY 4.0): CVD graphene on 80 um Cu wire'
+_GO = ('Fu & Fan, Metals 15:268 (2025) (CC BY); Materials 15:8522 (2022) (CC BY); Aggarwal et al., Energies 14:6583 '
+       '(2021) (CC BY); Khoshoo et al., Eng 6:7 (2025) (CC BY, a review)')
+_SI65 = ('Hiratani et al., AIP Adv. 8:056122 (2018), Table I (CC BY); Ma et al., AIP Adv. 13:025044 (2023), Table III '
+         '(CC BY)')
+_FECO = 'Materials 17:1274 (2024), 1J22 Fe-49Co-2V, Fig. 3 (CC BY)'
+_AMOR = 'US 6,784,588 B2 (Metglas), Example 1 (expired; anticipated expiry 2023-02-03)'
+_NANOMET = 'Nishiyama et al., AIP Adv. 6:055925 (2016), Table I (CC BY 3.0)'
+_FINEMET = 'Materials 14:7745 (2021) (CC BY)'
+_SMC = 'Ferraris et al., Energies 14:4400 (2021), Tables 1-2 (CC BY)'
+_NO20 = 'Selema et al., Energies 15:7862 (2022), Appendix A (CC BY)'
+_ASMC = 'US 5,898,253 A (GM) (expired)'
 _SFO_FE = ('"Remanence increase in SrFe12O19/Fe exchange-decoupled hard-soft composite magnets owing to dipolar '
            'interactions", Nanomaterials 13 (2023) 2097, Table 2 (CC BY 4.0; PMC10386164)')
 
@@ -878,6 +897,135 @@ SEED_MATERIAL_OPTIONS = [
                  'demagnetisation curve): the gain is dipolar, ~4 % of the Fe spins align. The exchange-coupled '
                  'ceiling is the magnetics-hybrid-bound analysis; this row is what was achieved.',
     },
+    # ---- pms-4 (2026-12-22): advanced switched-reluctance cores and nanocomposite conductors, measured values from
+    # open sources only. A row with no B-H curve is catalogue-only for the card until its curve is held.
+    {'name': 'opt-go-steel-hi-b', 'display_name': 'Grain-oriented electrical steel, Hi-B (anisotropic)',
+     'family': 'switched-reluctance-core', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['sheet']),
+     'properties_json': _props(
+         core_loss_w_kg=(0.975, 'W/kg', 'literature-est', 'P1.7/50 along the rolling direction (RD), trial grade '
+                         '23Q100; B8 1.902 T in RD, Fu & Fan, Metals 15:268 (2025) (CC BY)')),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'ANISOTROPIC: best in RD, worst at ~55 deg from RD (not 90, which elliptical FEA interpolation wrongly '
+              'gives); beats 0.3 mm non-oriented only within ~+-30 deg of RD; transverse is slightly worse than NO. '
+              'Layout: radial SRM = segmented teeth with RD along each tooth (yoke flux runs across); axial SRM = RD '
+              'axial in each tooth (from the AFPM statement, no open axial-SRM GO paper). GO segment rotor in a 6/4 '
+              'SRM: +1.5 % efficiency at 1800 rpm (a review citing its ref). Saturation, direction-resolved B-H and '
+              '400 Hz loss: NOT held as numbers (figures only): the card cannot run it yet. Sources: ' + _GO},
+    {'name': 'opt-fesi-6p5', 'display_name': 'High-silicon steel 6.5 % Si (CVD sheet, 0.1 mm)',
+     'family': 'switched-reluctance-core', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['sheet']),
+     'properties_json': _props(
+         b_sat_t=(1.79, 'T', 'literature-est', 'J_s, uniform 6.5 % Si, ' + _SI65),
+         h_c_ka_m=(0.0183, 'kA/m', 'literature-est', '18.3 A/m DC, ' + _SI65),
+         resistivity_ohm_m=(8.35e-7, 'ohm.m', 'literature-est', '83.5 uOhm cm, 10JNEX900, ' + _SI65),
+         density_kg_m3=(7490.0, 'kg/m3', 'literature-est', _SI65)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'Isotropic. ~3.5x the resistivity of 3 % Si steel: low eddy loss at SRM pulse frequencies; ~87 % lower '
+              'loss than 0.5 % Si at 1 T (Ma 2023); B at 6000 A/m ~17 % lower. Si is on the US 2025 critical list but '
+              'abundant. The card runs it through bh_curves frohlich-fesi-6.5 (a MODEL curve, J_s cited).'},
+    {'name': 'opt-feco-49-2v', 'display_name': 'Iron-cobalt Fe-49Co-2V (1J22, 0.35 mm)',
+     'family': 'switched-reluctance-core', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['sheet']),
+     'properties_json': _props(b_sat_t=(2.3, 'T', 'literature-est', 'measured peak B_s, annealed 850 C, ' + _FECO)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'The highest saturation (more flux per tooth = more SRM torque before saturation), loss about that of Si '
+              'steel at low and mid frequency. COBALT ~49 % (critical, semi-scarce) and vanadium: fails the abundant '
+              'tiers, kept as a row. Resistivity in the source carries a unit error: not taken. No B-H curve held.'},
+    {'name': 'opt-amorphous-fesib', 'display_name': 'Amorphous Fe-Si-B ribbon (Fe80B11Si9, ~22 um)',
+     'family': 'switched-reluctance-core', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['ribbon']),
+     'properties_json': _props(
+         b_sat_t=(1.56, 'T', 'literature-est', '2605SA1, ' + _AMOR),
+         core_loss_w_kg=(1.6, 'W/kg', 'literature-est', 'measured on a stator at 1.0 T / 400 Hz (0.21 at 50 Hz, 9.5 '
+                         'at 2 kHz), at least 6x below a non-oriented stator at 400 Hz, ' + _AMOR)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'Very low loss, lower saturation. Axial-flux stators are spiral-wound from ribbon with slots cut in one '
+              'face, and the expired US 7,144,468 B2 names switched reluctance motors as a use. Boron is on the US '
+              '2025 critical list. Permeability not held; no B-H curve held.'},
+    {'name': 'opt-nanomet', 'display_name': 'Nanocrystalline Fe-Co-Si-B-P-Cu ribbon (NANOMET type, 30 um)',
+     'family': 'switched-reluctance-core', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['ribbon']),
+     'properties_json': _props(
+         b_sat_t=(1.80, 'T', 'literature-est', _NANOMET),
+         h_c_ka_m=(0.0074, 'kA/m', 'literature-est', '7.4 A/m, ' + _NANOMET),
+         core_loss_w_kg=(0.51, 'W/kg', 'literature-est', 'W1.5/50, ' + _NANOMET)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'Si-steel saturation with ribbon losses. Replacing a non-oriented core in a BLDC motor (80 mN m, 1920 rpm) '
+              'cut core loss 1.4 -> 0.4 W and raised efficiency 85 -> 91 % (same source). Contains 4 % Co and B.'},
+    {'name': 'opt-finemet-type', 'display_name': 'Nanocrystalline Fe-Si-B-Nb-Cu ribbon (FINEMET type, 18 um)',
+     'family': 'switched-reluctance-core', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['ribbon']),
+     'properties_json': _props(
+         b_sat_t=(1.2, 'T', 'literature-est', '"near 1.2 T", ' + _FINEMET),
+         resistivity_ohm_m=(1.41e-6, 'ohm.m', 'literature-est', '141 uOhm cm, ' + _FINEMET),
+         density_kg_m3=(7730.0, 'kg/m3', 'literature-est', _FINEMET)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'High-frequency soft ribbon (data to 300 mT only): low saturation for SRM torque; a soft-core-section '
+              'candidate as much as an SRM one. Niobium (critical) and boron.'},
+    {'name': 'opt-smc-iron-epoxy', 'display_name': 'Soft magnetic composite, iron powder + 0.2 % epoxy (700 MPa)',
+     'family': 'switched-reluctance-core', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['powder', 'sintered-part']),
+     'properties_json': _props(
+         density_kg_m3=(7370.0, 'kg/m3', 'literature-est', _SMC),
+         core_loss_w_kg=(89.06, 'W/kg', 'literature-est', '1 T / 400 Hz at 20 C (80.83 at 125 C; 8.68 at 50 Hz), '
+                         + _SMC)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': '1.33 T at 5000 A/m (best mix; B-H independent of temperature); bending strength 84.5 MPa. ISOTROPIC '
+              'magnetically and thermally, so 3-D flux paths (axial-flux teeth + yoke in one pressed part) need no '
+              'laminations; lower permeability, saturation and strength than laminations. Pressed at P0 (cold die) '
+              'and cured, a local route. No saturation or B-H table held as numbers.'},
+    {'name': 'opt-no20-thin-steel', 'display_name': 'Thin non-oriented electrical steel NO20 (0.20 mm)',
+     'family': 'switched-reluctance-core', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['sheet']),
+     'properties_json': _props(
+         core_loss_w_kg=(12.1, 'W/kg', 'literature-est', '1.0 T / 400 Hz standard value (30.1 at 1.5 T), ' + _NO20),
+         resistivity_ohm_m=(5.1e-7, 'ohm.m', 'literature-est', '51 uOhm cm, ' + _NO20),
+         tensile_mpa=(450.0, 'MPa', 'literature-est', 'Rm, ' + _NO20),
+         density_kg_m3=(7650.0, 'kg/m3', 'literature-est', _NO20)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'Measured on a whole SRM stator stack: laser cutting added ~200 % loss at 1.5 T / 50 Hz and ~50 % at '
+              '400 Hz (same source), so the cutting route matters as much as the grade. No B-H curve held.'},
+    {'name': 'opt-anisotropic-smc', 'display_name': 'Field-aligned (anisotropic) iron-powder composite',
+     'family': 'switched-reluctance-core', 'realization_level': 'theoretical', 'item_ref': '',
+     'forms_json': json.dumps(['powder', 'sintered-part']),
+     'properties_json': _props(),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'An SMC pressed after 1 T field pulses align the particles: U-shaped pieces in a synchronous reluctance '
+              'rotor gave a d/q reactance ratio of 12 (8-15; prior art 4-6), compacted at 50 tsi, ' + _ASMC + '. No '
+              'permeability, loss or strength numbers given: an aspiration row. Made on the P1 field-aligning press.'},
+    {'name': 'opt-cu-cnt-cucr-bulk', 'display_name': 'Cu(Cr)-CNT composite, 5 vol% MWCNT (bulk, low TCR)',
+     'family': 'electric-conductor', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['sintered-part']),
+     'properties_json': _props(
+         sigma_s_m=(5.491e7, 'S/m', 'literature-est', '94.66 % IACS, ' + _CUCNT),
+         tcr_per_k=(0.0014511, '1/K', 'literature-est', '1451.1 ppm/C over 25-125 C (copper 3658 in the same work), '
+                    + _CUCNT),
+         density_kg_m3=(8562.0, 'kg/m3', 'literature-est', _CUCNT)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'THE nanocomposite effect that matters for a hot winding: resistance rises ~2.5x more slowly with '
+              'temperature than copper, so above ~60 C it conducts better than copper. A BULK disc, not a wire: a '
+              'what-if conductor for the card. Drawing it into enamelled wire, enamel compatibility and ageing: '
+              'unknown. Chromium in the matrix.'},
+    {'name': 'opt-cu-graphene-wire', 'display_name': 'Graphene-coated copper wire (80 um)',
+     'family': 'electric-conductor', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['wire']),
+     'properties_json': _props(
+         sigma_s_m=(5.86e7, 'S/m', 'literature-est', '101.03 % IACS x 5.8e7 (derived from the stated % IACS), '
+                    'still ~3.1 % above annealed Cu at 3-9 % strain, ' + _CUGR)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'The best measured WIRE: +1 % over the annealed standard, +3.2 % over its own annealed wire, UTS +14.8 %. '
+              'TCR of the wire: NOT held (a coated foil showed 0.00398, as copper), so the card refuses it rather '
+              'than assume one. CVD at 960 C.'},
+    {'name': 'opt-cu-cnt-wire-commercial', 'display_name': 'Cu-CNT wire, commercial 20 AWG (~5 vol% CNT)',
+     'family': 'electric-conductor', 'realization_level': 'literature-demonstrated', 'item_ref': '',
+     'forms_json': json.dumps(['wire']),
+     'properties_json': _props(
+         sigma_s_m=(5.021e7, 'S/m', 'literature-est', 'comparator diameter, the lowest of the measured samples '
+                    '(5.021-5.413e7), ' + _NASA15)),
+     'role_overrides_json': '{}', 'is_prior': True, 'provenance_id': 'pms-4',
+     'notes': 'Measured 6.7-13 % BELOW the IACS standard, ~3 % below pure Cu from RT to 340 C; ampacity 3.8 % LOWER '
+              'than copper (' + _NASA17 + '). A real wire with no gain yet. TCR and density: not held.'},
     # ---------------- ELECTRIC CONDUCTORS ---------------- #
     {
         'name': 'opt-copper-magnet-wire',
@@ -894,10 +1042,11 @@ SEED_MATERIAL_OPTIONS = [
             poisson_ratio=(0.34, '', 'literature-est'),
             compressive_mpa=(210.0, 'MPa', 'literature-est', 'the compressive/tensile ASYMMETRY here is exactly why von Mises is the wrong criterion for this material'),
             failure_class=('ductile', '', 'literature-est', 'decides the criterion: brittle -> max PRINCIPAL stress, ductile -> von Mises'),
-            sigma_s_m=(5.96e7, 'S/m', 'literature-est',
-                       'IACS copper — the one number nobody '
-                       'disputes'),
-            density_kg_m3=(8960.0, 'kg/m3', 'literature-est')),
+            sigma_s_m=(5.8e7, 'S/m', 'literature-est',
+                       'pms-4: annealed-copper standard (IACS) 1.7241 uOhm cm at 20 C = 100/58, ' + _NBS100 +
+                       ' (was 5.96e7, the pure-copper figure; the cards always used IACS)'),
+            tcr_per_k=(0.00393, '1/K', 'literature-est', 'temperature coefficient at 20 C, 100 % IACS, ' + _NBS100),
+            density_kg_m3=(8890.0, 'kg/m3', 'literature-est', 'at 20 C, ' + _NBS100 + ' (was 8960, uncited)')),
         'role_overrides_json': '{}',
         'is_prior': True, 'provenance_id': PROV,
         'notes': 'made-and-measured is fair here: commodity wire '
@@ -914,8 +1063,11 @@ SEED_MATERIAL_OPTIONS = [
         'item_ref': '',
         'forms_json': json.dumps(['wire']),
         'properties_json': _props(
-            sigma_s_m=(3.5e7, 'S/m', 'literature-est'),
-            density_kg_m3=(2700.0, 'kg/m3', 'literature-est')),
+            sigma_s_m=(3.538e7, 'S/m', 'literature-est',
+                       'pms-4: EC-H19 aluminium 61.0 % IACS, 0.028264 Ohm mm2/m at 20 C, ' + _NBS109 + ' (was 3.5e7, '
+                       'uncited; EC-0 annealed is 61.8 %)'),
+            tcr_per_k=(0.00403, '1/K', 'literature-est', 'EC-H19 at 20 C, ' + _NBS109),
+            density_kg_m3=(2703.0, 'kg/m3', 'literature-est', 'at 20 C, ' + _NBS109)),
         'role_overrides_json': '{}',
         'is_prior': True, 'provenance_id': PROV,
         'notes': 'Power-lite alternative (61% IACS but 1/3 the '
@@ -965,21 +1117,23 @@ SEED_MATERIAL_OPTIONS = [
     },
     {
         'name': 'opt-cnt-yarn',
-        'display_name': 'CNT yarn (theoretical here)',
+        'display_name': 'CNT yarn (commercial yarn measured; not made here)',
         'family': 'electric-conductor',
-        'realization_level': 'theoretical',
+        'realization_level': 'literature-demonstrated',
         'item_ref': '',
         'forms_json': json.dumps(['wire']),
         'properties_json': _props(
-            sigma_s_m=(3.0e6, 'S/m', 'theoretical',
-                       'best published yarns — far from our '
-                       'bench'),
-            density_kg_m3=(1500.0, 'kg/m3', 'theoretical')),
+            sigma_s_m=(2.782e5, 'S/m', 'literature-est',
+                       'pms-4: MEASURED commercial 28 AWG CNT yarn (Nanocomp), ' + _NASA15 + '; it failed at ~1 A after '
+                       '~10 min at 237-296 C (' + _NASA17 + '). Best acid-spun doped fibre 10.9 MS/m, typical 2.5-8.5 '
+                       '(Bulmer et al., Adv. Mater. 2021, CC BY, a review)'),
+            density_kg_m3=(830.0, 'kg/m3', 'literature-est', 'the same yarn, ' + _NASA15)),
         'role_overrides_json': '{}',
         'is_prior': True, 'provenance_id': PROV,
         'notes': 'CNT synthesis is the EXPLICIT far-off '
                  'assumption (src-6) — yarn even further. '
-                 'Simulation-only.',
+                 'pms-4: now literature-demonstrated by a measured commercial yarn (~200x copper resistivity, '
+                 'fails at ~1 A); still simulation-only for us.',
     },
     # ------------- CONTAINMENT / STRUCTURAL / BEARING ------------- #
     {

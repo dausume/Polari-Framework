@@ -290,6 +290,19 @@ SEED_MATERIAL_MAGNETIC_PROFILES = [
     _prof('opt-sfo-fe-dipolar-bonded', 'ferrimagnetic', _T, 450, _WP + ' (strontium ferrite phase; Fe 770)',
           active='ferrimagnetic', matrix='diamagnetic',
           note='hard ferrimagnetic SrFe12O19 + soft ferromagnetic Fe, dipolar-coupled in a polymer'),
+    # pms-4 (2026-12-22): Curie temperatures not held from the open sources read: None, never guessed
+    _prof('opt-go-steel-hi-b', 'ferromagnetic', _T),
+    _prof('opt-fesi-6p5', 'ferromagnetic', _T),
+    _prof('opt-feco-49-2v', 'ferromagnetic', _T),
+    _prof('opt-amorphous-fesib', 'ferromagnetic', _T),
+    _prof('opt-nanomet', 'ferromagnetic', _T),
+    _prof('opt-finemet-type', 'ferromagnetic', _T),
+    _prof('opt-smc-iron-epoxy', 'ferromagnetic', _T, None, '', active='ferromagnetic', matrix='diamagnetic'),
+    _prof('opt-no20-thin-steel', 'ferromagnetic', _T),
+    _prof('opt-anisotropic-smc', 'ferromagnetic', _T, None, '', active='ferromagnetic', matrix='diamagnetic'),
+    _prof('opt-cu-cnt-cucr-bulk', 'diamagnetic', _T, note='Cu and CNT both diamagnetic; Cr is paramagnetic'),
+    _prof('opt-cu-graphene-wire', 'diamagnetic', _T),
+    _prof('opt-cu-cnt-wire-commercial', 'diamagnetic', _T),
 ]
 
 #: form data per option: (anisotropy, alignment, microstructure, functional effects, weak-response mechanism).
@@ -332,6 +345,18 @@ FORM_OF = {
     'opt-fe16n2-sps-bulk': (_U, 'isotropic', 'sintered', [], ''),
     'opt-sfo-bonded-aligned': (_U, 'aligned', 'bonded', [], ''),
     'opt-sfo-fe-dipolar-bonded': (_U, 'aligned', 'bonded', [], ''),
+    'opt-go-steel-hi-b': (_C, 'aligned', 'laminated-sheet', ['magnetostrictive'], ''),
+    'opt-fesi-6p5': (_C, 'isotropic', 'laminated-sheet', ['magnetostrictive'], ''),
+    'opt-feco-49-2v': (_C, 'isotropic', 'laminated-sheet', ['magnetostrictive'], ''),
+    'opt-amorphous-fesib': ('random-averaged', 'isotropic', 'amorphous-ribbon', [], ''),
+    'opt-nanomet': ('random-averaged', 'isotropic', 'nanocrystalline', [], ''),
+    'opt-finemet-type': ('random-averaged', 'isotropic', 'nanocrystalline', [], ''),
+    'opt-smc-iron-epoxy': (_C, 'isotropic', 'powder', [], ''),
+    'opt-no20-thin-steel': (_C, 'isotropic', 'laminated-sheet', ['magnetostrictive'], ''),
+    'opt-anisotropic-smc': ('shape', 'aligned', 'powder', [], ''),
+    'opt-cu-cnt-cucr-bulk': (_NA, _NA, 'sintered', [], 'landau-diamagnetism'),
+    'opt-cu-graphene-wire': (_NA, _NA, 'wire', [], 'landau-diamagnetism'),
+    'opt-cu-cnt-wire-commercial': (_NA, _NA, 'wire', [], 'landau-diamagnetism'),
 }
 for _p in SEED_MATERIAL_MAGNETIC_PROFILES:
     _a, _al, _ms, _fx, _me = FORM_OF[_p['option_ref']]

@@ -8,5 +8,5 @@ OPTION_FAMILIES = ('soft-magnetic', 'hard-magnetic',
                    'switched-reluctance-core', 'hybrid-magnetic',
                    'electric-conductor', 'containment-structural',
                    'reference')
-MATERIAL_FORMS = ('powder', 'castable-block', 'mortar', 'wire',
+MATERIAL_FORMS = ('powder', 'castable-block', 'mortar', 'wire', 'sheet', 'ribbon',
                   'potting', 'sintered-part', 'trace')

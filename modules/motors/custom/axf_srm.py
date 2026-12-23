@@ -557,9 +557,17 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     t_amb = float(D.get('t_ambient_c', P.get('t_ambient_c', 25.0)))
     t_max = float(P.get('t_winding_max_c', 50.0))
     Acu = math.pi * dw * dw / 4
-    s_cu = 1.0 / RHO_CU_20C
-    R20 = coils_per_phase * eq('eq-axf-wire-resistance', manager, a=ALPHA_CU, T=20.0, L=N * mlt, s=s_cu, A=Acu)
-    Rhot = coils_per_phase * eq('eq-axf-wire-resistance', manager, a=ALPHA_CU, T=t_max, L=N * mlt, s=s_cu, A=Acu)
+    # pms-4: the winding conductor is a material row when the design names one (conductor_material), else the
+    # IACS copper constants as before
+    s_cu, a_cu, d_cu, cond = 1.0 / RHO_CU_20C, ALPHA_CU, 8960.0, None
+    if P.get('conductor_material'):
+        from motors.custom.motor_winding import conductor_props
+        cond, why = conductor_props(manager, P['conductor_material'])
+        if cond is None:
+            return dict(error='conductor: %s' % why)
+        s_cu, a_cu, d_cu = cond['sigma_20c_s_m'], cond['tcr_per_k'], cond['density_kg_m3']
+    R20 = coils_per_phase * eq('eq-axf-wire-resistance', manager, a=a_cu, T=20.0, L=N * mlt, s=s_cu, A=Acu)
+    Rhot = coils_per_phase * eq('eq-axf-wire-resistance', manager, a=a_cu, T=t_max, L=N * mlt, s=s_cu, A=Acu)
 
     # rating: one phase on at a time (flat-topped), loss I^2 R
     hc = _num(h_w_m2k) or float(P.get('h_w_m2k', 10.0))
@@ -595,7 +603,8 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
         # variant-sweep pre-pass (mrg-3v) and field studies (mfv-2): the rating and the inputs a solve needs, no FEM
         n_l = max(1, int(g['cw'] // Dw))                         # layers across the coil side
         winding = dict(turns=N, wire_d_m=dw, wire_D_m=Dw, layers=n_l, turns_per_layer=int(math.ceil(N / n_l)),
-                       coils_per_phase=coils_per_phase, mlt_m=mlt, rho_20c_ohm_m=RHO_CU_20C, alpha_cu=ALPHA_CU,
+                       coils_per_phase=coils_per_phase, mlt_m=mlt, rho_20c_ohm_m=1.0 / s_cu, alpha_cu=a_cu,
+                       conductor=cond['ref'] if cond else 'IACS copper (constants)',
                        t_max_c=t_max, r_phase_20c_ohm=R20, r_phase_hot_ohm=Rhot,
                        copper_fill=N * Acu / window, fit=wfit['fit'], wound_fill=wfit['fill'])
         sname = {'frohlich-iron': 'low-carbon (mild) steel', 'frohlich-fe-pure': 'pure iron',
@@ -850,7 +859,7 @@ def srm_card(manager, design_name, bus_v=None, h_w_m2k=None, refine=4, curve_mod
     rho_fe = float(core['density']) if core and core.get('density') else 7850.0
     if core and not core.get('density'):
         gaps.append('core density not held: mass taken at steel density (an upper bound for a composite)')
-    m_cu = coils_per_phase * m * N * mlt * Acu * 8960.0
+    m_cu = coils_per_phase * m * N * mlt * Acu * d_cu
     if core and core.get('b_sat') and b_pk > core['b_sat']:
         # a linear core past its saturation B: the linear model over-states flux and torque there. In a linear
         # circuit B and psi scale with i and torque with i^2, so the current where the peak B reaches B_sat is exact

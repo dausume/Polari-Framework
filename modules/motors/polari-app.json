@@ -115,6 +115,7 @@
       "axf_page"
     ],
     "selftests": [
+      "conductor_swap_selftest",
       "m1_selftest",
       "m2_selftest",
       "motors_selftest",
