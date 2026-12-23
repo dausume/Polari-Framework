@@ -301,3 +301,37 @@ def lift_series(mass_kg, platform_kg, sizes, sc, unit, stroke_mm, hardness=70):
     key = lambda x: (0 if x['result'].get('rows') else 1,
                      (x['result'].get('chosen') or {}).get('energy_j') or math.inf)
     return sorted(out, key=key)
+
+
+def payload_capacity_n(platform_kg, slave, master, sc, unit, stroke_mm, hi_kg=1e4):
+    """The largest force the lift can deliver to a payload on its platform, at the static-test level (the heaviest
+    payload it raises x g x 1.25). Unknown platform -> None. -> dict(ok, capacity_n, payload_kg)."""
+    if platform_kg is None:
+        return dict(ok=None, capacity_n=None, why='platform mass unknown')
+
+    def can(m):
+        return bool(lift(m, platform_kg, slave, master, sc, unit, stroke_mm).get('rows'))
+    if not can(0.0):
+        return dict(ok=False, capacity_n=0.0, why='cannot raise its own platform')
+    lo, hi = 0.0, hi_kg
+    if can(hi):
+        lo = hi
+    else:
+        for _ in range(60):
+            mid = (lo + hi) / 2.0
+            lo, hi = (mid, hi) if can(mid) else (lo, mid)
+    return dict(ok=True, payload_kg=lo, capacity_n=lo * G_N * STATIC,
+                basis='heaviest payload the lift raises with this platform, x g x %g' % STATIC)
+
+
+def force_tolerance_n(load_n, slave, master):
+    """The lift run FORCE-controlled (its drive torque-limited): standing still, the seals can each carry anything up
+    to their break-out friction, so the platform force is uncertain by the slave's break-out plus the master's
+    break-out scaled by the area ratio. A LOWER BOUND: the drive's torque-control error has no source."""
+    f = lift_forces(load_n, slave, master)
+    if not f.get('ok'):
+        return dict(ok=f.get('ok'), tol_n=None, why=f['why'])
+    b = f['breakout']
+    tol = b['slave_seal_n'] + b['master_seal_n'] * slave['area_mm2'] / master['area_mm2']
+    return dict(ok=True, tol_n=tol, kind='lower bound',
+                why='seal break-out band only; the drive\'s torque-control error is unknown')

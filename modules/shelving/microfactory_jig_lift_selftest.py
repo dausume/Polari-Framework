@@ -93,5 +93,17 @@ ser = L.lift_series(1.0, 0.5, ['006', '110', '210'], S, U, 20.0)
 check('series: every slave x master pair, feasible first', len(ser) == 9 and
       [bool(x['result'].get('rows')) for x in ser] == sorted([bool(x['result'].get('rows')) for x in ser], reverse=True))
 
+cap = L.payload_capacity_n(0.5, s, s, S, U, 20.0)
+check('payload capacity: the heaviest payload raised x g x 1.25; just above it the lift fails; unknown platform -> None',
+      cap['ok'] and L.lift(cap['payload_kg'], 0.5, s, s, S, U, 20.0).get('rows')
+      and not L.lift(cap['payload_kg'] * 1.001 + 1e-6, 0.5, s, s, S, U, 20.0).get('rows')
+      and abs(cap['capacity_n'] - cap['payload_kg'] * L.G_N * 1.25) < 1e-9
+      and L.payload_capacity_n(None, s, s, S, U, 20.0)['ok'] is None, cap)
+ft = L.force_tolerance_n(50.0, s, m)
+fb = L.lift_forces(50.0, s, m)['breakout']
+check('force tolerance: slave break-out + master break-out x A_slave / A_master, by hand; labelled a lower bound',
+      abs(ft['tol_n'] - (fb['slave_seal_n'] + fb['master_seal_n'] * s['area_mm2'] / m['area_mm2'])) < 1e-9
+      and ft['kind'] == 'lower bound', ft)
+
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

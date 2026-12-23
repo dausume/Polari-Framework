@@ -75,8 +75,8 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 | mfc-0 | Sample assemblies per rating class: OSE modules with cited masses (our own where they exist) | every mass quoted with its source; a class with no sample says so |
 | mfc-1 | Row classes: `MicrofactoryConfiguration` and its elements, each with a pose, a region and a capacity whose basis is named; an unknown stays unknown | selftest: rows, regions, nothing defaulted |
 | mfc-2 | Ganged-SRM actuator: N motors × solved curve × reduction (ratio, cited efficiency), with k-fault margin | selftest against a hand calculation; refuses without a solved curve |
-| mfc-3 | One action as a free body; the elements whose regions cover it as supports; solved by reactions/shared_reactions; utilisation per element | selftest: a two-hoist share equals the lever rule |
-| mfc-4 | Splitting: choose elements and attachment points to minimise the worst utilisation | selftest: a symmetric case splits evenly |
+| mfc-3 | One action as a free body; the elements whose regions cover it as supports; utilisation per element. Built as `microfactory_action` (own equilibrium equations until mfc-1 rows let reactions/shared_reactions take over). See "One action as a free body" below | `shelving.microfactory_action_selftest` (a two-hoist share equals the lever rule) |
+| mfc-4 | Splitting: choose elements and attachment points to minimise the worst utilisation. Built in `microfactory_action.solve` (linear program); attachment points are still inputs | selftest: the min-worst command equalises the two worst supports by hand |
 | mfc-5 | Shelf plan run: every action of the shelf assembly, one at a time; per-action feasibility; the shelf's "likely" sub-assembly list | the run kept, failures included |
 | mfc-6 | At-rest and lock states as preconditions of an action (carriage locked, hoist locked, shelf at rest for hand-off) | selftest |
 | mfc-arms | Every open handler arm modelled for the optimiser: a registry of each arm's open MJCF/URDF (licence, explicitly named arm joints, its tool point), all run through the same reach check and a joint-torque force check | each arm loads; reach and force per arm |
@@ -85,6 +85,52 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 | mfc-tool | Powered tools at jigs as three capabilities: carry (arm), hold (jig dock), press (standard motorised vice). See "Tools at jigs" below | `shelving.microfactory_tool_press_selftest` |
 | mfc-lift | The jig's bottom lift: a hydraulic slave ram under the platform, fed by a master ram on the standard drive unit; seal friction from the Parker O-Ring Handbook. See "Jig lift" below | `shelving.microfactory_jig_lift_selftest` |
 | later | Gantry and elevator structure from shelving and mech_rails; motion; MuJoCo replay of a solved action; the top-gantry motor bench runs | – |
+
+## One action as a free body (mfc-3, mfc-4)
+
+Code: `shelving/custom/microfactory_action.py`, selftest `shelving.microfactory_action_selftest` (15 checks, host).
+`reactions` and `shared_reactions` need MechAssembly rows, which the shelf elements do not have yet (mfc-1). Until
+then this module writes the same six equilibrium equations for the action's body. A linear program chooses the split
+with the smallest worst utilisation, which is mfc-4.
+
+**Supports:**
+- a hoist pulls up;
+- a lift pushes up;
+- an arm applies a force and a moment at its tool point, with joint torques tau = tau0 + Jpᵀ F + Jrᵀ M checked
+  against its cited ratings.
+
+**Uniqueness:**
+- Screw-fed hoists and lifts and servo arms are position controlled. A redundant split among them follows their
+  stiffness, which is unknown, so it is reported as `indeterminate` with ok None.
+- A split is unique when the position-controlled supports are determinate and every other support is force
+  controlled with a stated tolerance. The tolerance's worst case is carried into every share.
+- Directions held by no support are reported: one lift under a part balances it, but the part would tip.
+
+**1 kg benchmark** (a point mass at the tool point; every reached pose of the six arms; MuJoCo Jacobians in the
+capped container):
+
+| Arm | Rating kind | A: arm alone, poses ok | worst utilisation (min / median / max) |
+|---|---|---|---|
+| SO-ARM-102 | stated | 42/42 | 0.43 / 0.46 / 0.88 |
+| OpenArm | continuous | 71/71 | 0.38 / 0.59 / 0.98 |
+| OpenManipulator-X | stall | 93/96 | 0.43 / 0.64 / 1.19 |
+| PAROL6 | upper bound | 86/98 | 0.53 / 0.65 / 1.08 |
+| SO-101 | stall | 0/44 | 1.08 / 1.78 / 3.44 |
+| Koch v1.1 | stall | 0/24 | 2.42 / 2.45 / 2.66 |
+
+**C: arm plus a force-controlled jig lift fails at every pose.**
+- The setup: 3 motors, slave 2-111, master 2-006, and a 4.64 kg platform. That platform mass is a design choice
+  at the low end of the window, not a design.
+- The lift's force tolerance is at least 235 N, because the master's break-out friction is multiplied by the
+  12.3× area ratio. The best pair of all 88 × 88 is still ±20.96 N, above the 12.26 N factored load.
+- So at 1 kg an O-ring lift cannot share the load with an arm under force control.
+
+**What that leaves at 1 kg:**
+- the arm carries the part alone (four arms pass), or
+- the lift carries it alone, position controlled, while the arm releases as in D-mfc-8. The jig's locating faces
+  then hold the free directions (their capacity is not yet modelled).
+- Sharing between the two needs a stiffness model (`shared_reactions`, after mfc-1) or lower-friction seals
+  (not read).
 
 ## Jig lift (mfc-lift)
 
@@ -130,7 +176,7 @@ the self-locking screw holds the pressure. No cited O-ring leakage rate exists h
 - guide bushing friction under an off-axis load;
 - fluid stiffness;
 - seals other than O-rings (lip seals, ISO 7986 / ISO 10100 friction tests, not read);
-- the OSE Power Cube as the source for the heavier classes.
+- heavier classes stay electric (D-mfc-10): the Power Cube only where the electric route is shown unsolvable.
 
 ## Tools at jigs (mfc-tool)
 
@@ -262,6 +308,13 @@ they belong off the arm, and their force has to be carried to the joints.
 | rd-5 | Replay review: the simplified cable model against a detailed one on demand (the simplified-models rule) | the review run is kept |
 
 ## Open decisions (Dustin)
+
+- **D-mfc-10 (ruled, Dustin 2026-12-23):** push the electrical route (ganged SRM drive units) as far as it goes for
+  every class. The OSE Power Cube is a last resort, used only where a scenario cannot be solved electrically, and
+  that failure is kept as a run that shows it.
+  Why (Dustin): Polari's goal is a fully closed-loop, eco-friendly economy. Even a renewable biofuel, such as the
+  Power Cube's engine burns, still produces combustion emissions. Electric only is the route to net-negative
+  manufacturing, so the vast majority of the work should run on electricity.
 
 - **D-mfc-1, RULED (Dustin, 2026-12-23): load factors.** Every load is checked against all of the standards
   below at once, each with its own margin, failures included. Directive 2006/42/EC Annex I governs by default: static
