@@ -57,40 +57,8 @@ SKILL_PREREQ = {'reach': (), 'grasp': ('reach',), 'lift': ('grasp',), 'transport
 #: which tools an orchestration skill needs at least: checked against the stage's own 'tools'
 ORCHESTRATION_NEEDS = {'sequence_step': 1, 'hand_off': 2, 'share_load': 2, 'change_tool': 1, 'clear_path': 2}
 
-#: Open base models considered for fine-tuning (read 2026-12-23: GitHub license API, Hugging Face model API and
-#: cards). USABLE needs open code AND open weights AND open base models underneath; otherwise excluded or unclear.
-BASE_MODELS = (
-    dict(name='SmolVLA (lerobot/smolvla_base)', framework='pytorch (LeRobot)', params=450046176, code='Apache-2.0',
-         weights='apache-2.0', base='HuggingFaceTB/SmolVLM2-500M-Video-Instruct (apache-2.0)', verdict='usable',
-         src='https://huggingface.co/lerobot/smolvla_base ; https://github.com/huggingface/lerobot'),
-    dict(name='RDT (rdt-170m, rdt-1b)', framework='pytorch', params=None, code='MIT', weights='mit', base='not checked',
-         verdict='usable (base encoders not yet checked)',
-         src='https://huggingface.co/robotics-diffusion-transformer/rdt-170m ; '
-             'https://github.com/thu-ml/RoboticsDiffusionTransformer'),
-    dict(name='HPT (small 3.1M .. xlarge 226.8M)', framework='pytorch', params=3100000, code='MIT', weights='none stated',
-         base='', verdict='unclear: the model cards declare no licence (code MIT)',
-         src='https://github.com/liruiw/HPT ; https://huggingface.co/liruiw/hpt-base'),
-    dict(name='ACT / Diffusion Policy (LeRobot checkpoints)', framework='pytorch (LeRobot)', params=None,
-         code='MIT (originals), Apache-2.0 (LeRobot)', weights='apache-2.0', base='',
-         verdict='usable as ARCHITECTURES; their checkpoints are for other robots and sim tasks',
-         src='https://huggingface.co/lerobot/act_aloha_sim_transfer_cube_human ; https://github.com/tonyzhaozh/act ; '
-             'https://github.com/real-stanford/diffusion_policy'),
-    dict(name='Octo (small, base 1.5)', framework='jax/flax + tensorflow (not pytorch)', params=None, code='MIT',
-         weights='mit', base='', verdict='open, but not pytorch: a port would be needed',
-         src='https://github.com/octo-models/octo ; https://huggingface.co/rail-berkeley/octo-base-1.5'),
-    dict(name='CrossFormer', framework='jax/flax + tensorflow (not pytorch)', params=None, code='MIT', weights='mit',
-         base='', verdict='open and cross-embodiment, but not pytorch',
-         src='https://github.com/rail-berkeley/crossformer ; https://huggingface.co/rail-berkeley/crossformer'),
-    dict(name='OpenVLA 7B', framework='pytorch', params=7541237184, code='MIT', weights='mit (card)',
-         base='Llama-2 language model (Llama 2 Community License)', verdict='unclear: MIT card on a Llama-2 base',
-         src='https://huggingface.co/openvla/openvla-7b'),
-    dict(name='pi0 / pi0.5 (openpi)', framework='jax first, pytorch path', params=3501372176, code='Apache-2.0',
-         weights='gemma', base='google/paligemma-3b-pt-224', verdict='excluded: Gemma terms on the weights',
-         src='https://huggingface.co/lerobot/pi0_base ; https://github.com/Physical-Intelligence/openpi'),
-    dict(name='GR00T N1.5 3B', framework='pytorch', params=2724163520, code='Apache-2.0',
-         weights='NVIDIA OneWay Noncommercial License', base='', verdict='excluded: non-commercial weights',
-         src='https://huggingface.co/nvidia/GR00T-N1.5-3B ; https://github.com/NVIDIA/Isaac-GR00T'),
-)
+#: Open base models considered for fine-tuning: one source, the store's agent-hosting data (appstore).
+from appstore.custom.agent_hosting import ROBOT_OPEN_WEIGHT_MODELS as BASE_MODELS  # noqa: E402
 STATUS = ('planned', 'scripted', 'behaviour_cloned', 'reinforced', 'retired')
 #: difficulty axes: name -> ordered levels (easiest first). mass_class follows the rating classes (D-mfc-5).
 AXES = {

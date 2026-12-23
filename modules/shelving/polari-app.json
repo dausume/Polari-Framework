@@ -28,7 +28,8 @@
  },
  "requires": {
   "modules": [
-   "mech"
+   "mech",
+   "appstore"
   ],
   "libraries": [],
   "engines": []

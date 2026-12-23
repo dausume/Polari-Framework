@@ -2,7 +2,7 @@
 from appstore.appstore_ai_basis import host_check
 
 HOSTING_KINDS_REMOTE = ('cpu-vps', 'gpu-vps', 'gpu-dedicated',
-                        'managed-endpoint')
+                        'managed-endpoint', 'gpu-prepaid')
 def option_fit(option, profiles):
     """Derived fit of one option against the tool's hosting
     profiles — the option's specs run through the SAME ai-6
@@ -60,18 +60,30 @@ def hosting_options_payload(rows, profiles):
             'notes': field('notes'),
             'fit': option_fit(row, profiles),
         })
+        from appstore.custom.agent_hosting import billing_of
+        b, bt = billing_of(field('name'))
+        options[-1].update(billing=b, billing_title=bt['title'],
+                           fixed_cost=bt['fixed_cost'],
+                           budget_rule=bt['rule'])
     options.sort(key=lambda o: (o['kind'], o['provider'], o['name']))
     return {
         'ok': True,
         'count': len(options),
         'options': options,
         'profiles': list(profiles),
+        'agent_hosts': _agent_hosts(),
         'honesty': ('prices are as of their price_as_of date and '
                     'go stale — re-check the source before '
                     'deciding; fit is derived from declared specs, '
                     'unverified where listings vary'),
     }
+def _agent_hosts():
+    from appstore.custom.agent_hosting import agent_hosts_payload
+    return agent_hosts_payload()
+
+
 _AS_OF = '2026-08-16'
+_AS_OF_AGENTS = '2026-12-23'
 SEED_REMOTE_HOSTING = [
     {
         'name': 'digitalocean-basic-8gb',
@@ -165,19 +177,86 @@ SEED_REMOTE_HOSTING = [
     {
         'name': 'hetzner-gex131',
         'provider': 'Hetzner',
-        'title': 'Dedicated GEX131 — RTX PRO 6000 Blackwell 96 GB',
+        'title': 'Dedicated GEX131 — RTX PRO 6000 Blackwell Max-Q '
+                 '96 GB / Xeon Gold 5412U / 256 GB',
         'kind': 'gpu-dedicated',
-        'cores': 0, 'ram_mb': 0, 'disk_mb': 0,
-        'gpu_model': 'RTX PRO 6000 Blackwell 96GB',
-        'price_amount': 889.0, 'price_unit': 'EUR/mo',
-        'price_as_of': _AS_OF,
+        'cores': 0, 'ram_mb': 262144, 'disk_mb': 1966080,
+        'gpu_model': 'RTX PRO 6000 Blackwell Max-Q 96GB',
+        'price_amount': 1499.0, 'price_unit': 'EUR/mo',
+        'price_as_of': _AS_OF_AGENTS,
         'price_source':
-            'https://www.hetzner.com/pressroom/new-gex131/',
-        'price_note': 'also ~EUR 1.42/hr flexible use, no setup '
-                      'fee; CPU/RAM specs on the product page',
+            'https://www.hetzner.com/dedicated-rootserver/gex131',
+        'price_note': 'excl. VAT; + EUR 1,499.00 one-time setup; also '
+                      'EUR 2.4022/hr — order the monthly price; no '
+                      'minimum term, cancellation immediate; core '
+                      'count not stated on the page (was EUR 889/mo '
+                      'on 2026-08-16)',
         'sovereignty': 'your-cloud',
         'notes': 'serious dedicated GPU; far beyond the '
                  'comfortable profile',
+        'published': True, 'is_prior': True,
+    },
+    {
+        'name': 'hetzner-gex45',
+        'provider': 'Hetzner',
+        'title': 'Dedicated GEX45 — RTX PRO 4000 Blackwell SFF 24 GB '
+                 '/ i5-13500 (20 threads) / 64 GB / 2x512 GB NVMe',
+        'kind': 'gpu-dedicated',
+        'cores': 20, 'ram_mb': 65536, 'disk_mb': 1048576,
+        'gpu_model': 'RTX PRO 4000 Blackwell SFF 24GB',
+        'price_amount': 214.0, 'price_unit': 'EUR/mo',
+        'price_as_of': _AS_OF_AGENTS,
+        'price_source':
+            'https://www.hetzner.com/dedicated-rootserver/gex44',
+        'price_note': 'excl. VAT; + EUR 209.00 one-time setup; also '
+                      'EUR 0.3429/hr — order the monthly price; no '
+                      'minimum term, cancellation immediate; traffic '
+                      'unlimited unless the 10G uplink add-on is '
+                      'taken; HEL1 (Helsinki); the gex44 URL now '
+                      'serves the GEX45',
+        'sovereignty': 'your-cloud',
+        'notes': 'the fixed-cost GPU box for agent training and '
+                 'inference (mfc-agent): CUDA, renewable power stated',
+        'published': True, 'is_prior': True,
+    },
+    {
+        'name': 'featherless-gpu-cloud-mi325x',
+        'provider': 'Featherless AI',
+        'title': 'GPU Cloud Run Jobs — AMD MI325X, PyTorch (ROCm)',
+        'kind': 'gpu-prepaid',
+        'cores': 0, 'ram_mb': 0, 'disk_mb': 0,
+        'gpu_model': 'AMD MI325X',
+        'price_amount': 2.29, 'price_unit': 'USD/GPU-hr (prepaid)',
+        'price_as_of': _AS_OF_AGENTS,
+        'price_source':
+            'https://featherless.ai/platform/gpucloud/ondemand',
+        'price_note': 'prepaid credit, no commitment; a Run Job sets '
+                      'aside credit for its full time limit (max 24 h) '
+                      'before it starts; instances from $2.99/GPU-hr; '
+                      'network volume $0.30/GB/month; zero-balance and '
+                      'auto top-up behaviour not stated — ask first',
+        'sovereignty': 'your-cloud',
+        'notes': 'training on prepaid credit; ROCm, so CUDA-only code '
+                 'does not run; CPU/RAM per node not stated',
+        'published': True, 'is_prior': True,
+    },
+    {
+        'name': 'featherless-serverless-payg',
+        'provider': 'Featherless AI',
+        'title': 'Serverless inference — Pay-As-You-Go credit',
+        'kind': 'managed-endpoint',
+        'cores': 0, 'ram_mb': 0, 'disk_mb': 0,
+        'gpu_model': '',
+        'price_amount': 5.0, 'price_unit': 'USD prepaid (minimum)',
+        'price_as_of': _AS_OF_AGENTS,
+        'price_source': 'https://featherless.ai/pricing',
+        'price_note': 'prepaid credits that never expire, billed per '
+                      'token; the $25/mo Chat plan is NOT for app/API '
+                      'traffic or automation',
+        'sovereignty': 'intermediary',
+        'notes': 'inference only (supported text, some vision-language '
+                 '/ TTS / OCR architectures); OpenAI-compatible at '
+                 'https://api.featherless.ai/v1',
         'published': True, 'is_prior': True,
     },
     {
