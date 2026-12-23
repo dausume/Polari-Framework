@@ -61,7 +61,12 @@ check('solder was already there and still is', 'solder' in RETENTION_SCHEMES)
 check('the eleven earlier schemes keep their positions (snap first, none eleventh)',
       RETENTION_SCHEMES[:11] == ('snap', 'groove', 'fastener', 'adhesive', 'mortar', 'press', 'wound',
                                  'monolithic', 'magnetic', 'solder', 'none'))
-check('11 earlier + 4 new = 15 schemes, no duplicate', len(RETENTION_SCHEMES) == 15 == len(set(RETENTION_SCHEMES)))
+check('the 4 electrical schemes stay at positions 12-15', RETENTION_SCHEMES[11:15] == (
+    'crimp', 'header-mate', 'screw-terminal', 'press-fit-pin'))
+check('join-1 appended weld, friction-weld, braze after them (no position moves)',
+      RETENTION_SCHEMES[15:] == ('weld', 'friction-weld', 'braze'))
+check('11 earlier + 4 electrical + 3 joining = 18 schemes, no duplicate',
+      len(RETENTION_SCHEMES) == 18 == len(set(RETENTION_SCHEMES)))
 
 n, ok = len(_results), sum(_results)
 print('\n%d/%d checks passed' % (ok, n))
