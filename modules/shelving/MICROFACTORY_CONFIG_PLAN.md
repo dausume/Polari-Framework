@@ -124,6 +124,48 @@ Built: `shelving/custom/agent_curriculum.py`, selftest `shelving.agent_curriculu
 is a temporary home: the structures become row classes of their own module once its placement is decided. A new
 module touches the server's registration, so that is an open question.
 
+*Two levels (Dustin 2026-12-23):* tool-specific behaviour and tool orchestration are different things.
+- **Tool agents** each actuate one tool:
+  - arm: reach, grasp, lift, transport, place, insert, release, dock;
+  - **gantry**: traverse, lock, unlock, index the plate, relocate. This covers the top XY gantry with its rotating
+    plate and sub-gantry, and the arm tracks an arm locks to.
+  - hoist: attach, haul in, pay out, hold, detach;
+  - jig lift: raise, lower, hold height;
+  - vice: seat, clamp, feed, unclamp.
+- **Orchestration agents** command several tools' agents for one action and actuate nothing themselves:
+  - sequence a step;
+  - hand off between tools;
+  - share a load, using `microfactory_action`'s split;
+  - change a tool head;
+  - clear a path between carriages.
+- An orchestration stage needs an earlier stage of every tool it commands, at no harder difficulty.
+
+*Open base models to fine-tune* (read 2026-12-23 from GitHub's licence API and the Hugging Face model cards; the
+table `BASE_MODELS` keeps each source). Usable needs open code, open weights and open base models underneath.
+
+| Model | Framework | Size | Code / weights | Verdict |
+|---|---|---|---|---|
+| SmolVLA | PyTorch (LeRobot) | 450 M | Apache-2.0 / Apache-2.0; base SmolVLM2-500M Apache-2.0 | usable |
+| RDT-170M, RDT-1B | PyTorch | 170 M, 1 B | MIT / MIT | usable; its base encoders not yet checked |
+| ACT, Diffusion Policy | PyTorch (LeRobot) | small | MIT, Apache-2.0 / Apache-2.0 | usable as architectures; their checkpoints are for other robots |
+| HPT | PyTorch | 3.1 M – 226.8 M | MIT / none stated | unclear: the cards declare no licence |
+| Octo, CrossFormer | JAX / TensorFlow | – | MIT / MIT | open, but not PyTorch |
+| OpenVLA 7B | PyTorch | 7.5 B | MIT / MIT on a Llama-2 base | unclear |
+| π0, π0.5 (openpi) | JAX first | 3.5 B | Apache-2.0 / Gemma terms | excluded |
+| GR00T N1.5 | PyTorch | 2.7 B | Apache-2.0 / NVIDIA non-commercial | excluded |
+
+How each kind of agent starts:
+- **Arm tool agents**: SmolVLA as the pretrained base, or ACT / Diffusion Policy trained small from our own
+  demonstrations (ag-1). SmolVLA needs camera images, and the simulator has no offscreen camera yet (open since
+  mj-12).
+- **Gantry, hoist, jig-lift and vice agents**: no open pretrained policy for these was found. They have few axes,
+  so each starts as a classical controller (planned trajectory, force and rating limits) behind the same agent
+  contract. A small learned policy is added only where control alone falls short, such as hoist sway or
+  coordinated moves.
+  - HPT's layout fits our small-agents plan: a small stem and head per embodiment on a shared trunk. Its code is
+    MIT, but its weights carry no stated licence, so only its design can be used until that is cleared.
+- **Orchestration agents**: symbolic first, then small learned policies over the tool agents.
+
 *Small agents, loaded one at a time:*
 - **skill agents**: one small, goal-conditioned policy per basic skill (reach, grasp, lift, transport, place,
   insert, release, dock, hand-off), in task space (tool-point motion and gripper), so one skill serves every arm;
@@ -164,7 +206,9 @@ Open decisions:
 - the promotion threshold;
 - training compute;
 - the RL code;
-- grippers.
+- grippers;
+- HPT's weights licence (ask its authors?);
+- an offscreen camera in the simulator, for vision-based bases such as SmolVLA.
 
 **Open:**
 - where training runs: isle-core containers are capped at 2 CPU / 2 GB, and the torch worker is CPU only;

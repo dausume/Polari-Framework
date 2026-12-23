@@ -85,5 +85,25 @@ check('episode: a failure is a kept row; the after-the-fact check is None until 
       e['outcome'] == 'failure' and e['real_check'] is None and _raises(lambda: C.episode('t', 'p', 1, 'meh')))
 
 
+g = [C.stage('g_trav', 'traverse', ONE), C.stage('g_lock', 'lock', ONE, ['g_trav'])]
+check('gantry is a tool with its own spine: lock needs traverse first; a stage records its tool and level',
+      C.check_curriculum(g)['ok'] and g[1]['tools'] == ['gantry'] and g[1]['level'] == 'tool'
+      and not C.check_curriculum([C.stage('l', 'lock', ONE)])['ok'])
+h = [C.stage('h_att', 'attach', ONE), C.stage('h_in', 'haul_in', ONE, ['h_att'])]
+ho = C.stage('ho', 'hand_off', ONE, ['release', 'h_in'], tools=['arm', 'hoist'])
+check('orchestration: a hand-off between arm and hoist is valid once both tools have stages before it',
+      C.check_curriculum(base + h + [ho])['ok'] and ho['level'] == 'orchestration', C.check_curriculum(base + h + [ho]))
+check('orchestration: refused when a commanded tool has no stage of its own before it, or with too few tools',
+      not C.check_curriculum(base + [C.stage('ho', 'hand_off', ONE, ['release'], tools=['arm', 'hoist'])])['ok']
+      and not C.check_curriculum(base + [C.stage('sl', 'share_load', ONE, ['release'], tools=['arm'])])['ok'])
+check('every tool kind has skills, every skill has its spine entry, and orchestration skills actuate no tool',
+      set(C.TOOL_SKILLS) == {'arm', 'gantry', 'hoist', 'jig_lift', 'vice'}
+      and all(k in C.SKILL_PREREQ for k in C.SKILLS) and not set(C.ORCHESTRATION_SKILLS) & set(C.TOOL_OF))
+usable = [m for m in C.BASE_MODELS if m['verdict'].startswith('usable')]
+check('base models: a usable one has open code and open weights; Gemma and non-commercial weights are excluded; '
+      'every entry has a source', usable and all(m['weights'].lower() in ('apache-2.0', 'mit') for m in usable)
+      and all(m['verdict'].startswith('excluded') for m in C.BASE_MODELS if m['weights'] in ('gemma',)
+              or 'oncommercial' in m['weights']) and all(m['src'] for m in C.BASE_MODELS))
+
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
