@@ -82,7 +82,41 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 | mfc-arms | Every open handler arm modelled for the optimiser: a registry of each arm's open MJCF/URDF (licence, explicitly named arm joints, its tool point), all run through the same reach check and a joint-torque force check | each arm loads; reach and force per arm |
 | mfc-7 | Configurable, simulated gantries: top-mount (XY, rotating plate, z-hoists) and side-mount (the external arm tracks). Built on mech's gantry_check / drivetrain_check (axes, motor through reducers), forces first, then MuJoCo with prismatic joints for replay | selftest: a configured gantry solves; a MuJoCo gantry moves to its commanded pose |
 | mfc-rd | Remote-drive arms: open equivalents of the reference arms whose motors sit off the arm (base or shelf frame) and drive the joints through cables, tendons or Bowden sheaths. See "Remote-drive arms" below | per slice rd-0..rd-5 |
+| mfc-tool | Powered tools at jigs as three capabilities: carry (arm), hold (jig dock), press (standard motorised vice). See "Tools at jigs" below | `shelving.microfactory_tool_press_selftest` |
 | later | Gantry and elevator structure from shelving and mech_rails; motion; MuJoCo replay of a solved action; the top-gantry motor bench runs | – |
+
+## Tools at jigs (mfc-tool)
+
+**D-mfc-7, RULED (Dustin, 2026-12-23).** A drill or driver used at a jig is three capabilities, checked separately:
+
+1. **Carry (the arm).** The arm brings the tool (benchmark: a 0.31 kg compact driver) to the jig's dock and holds it
+   there. Check: reach plus the tool's holding torques within the arm's cited joint ratings. The arm carries no
+   process force.
+2. **Hold (the jig).** The tool head snaps into the jig's dock, which fixes its position and takes the tool's
+   reaction torque and the press force's reaction. Requirement: the tool's maximum torque x 1.25.
+3. **Press (a standard vice).** A motorised vice wraps the tool head and the dock and presses them together with the
+   process force, once both are in position. A series of standard vices covers the force range. Each is a ganged
+   open-SRM lead screw (the mfc-2 hoist actuator), self-locking, rated with one motor failed and x 1.25.
+
+While the vice presses, the arm must not fight it: it either releases the tool (the tool stays in the vice) or goes
+compliant. Which of the two is open.
+
+Code: `shelving/custom/microfactory_tool_press.py`, with `carry`, `dock_requirements`, `vice`, `vice_series` and
+`press`. A process force with no source stays unknown and is not guessed.
+
+**First results (2026-12-23).**
+
+- *Carry.* Sweeping the 0.31 kg tool over every pose each arm reached: SO-101 cannot hold it at some poses. The others
+  can wherever they reach.
+- *Hold.* The Bosch GO (5 N m) needs a dock good for 6.25 N m, and the Makita DF001D (9 N m) one good for 11.25 N m.
+  Both torques are third-party figures (Lectura Specs). Every arm resists only 0.5-4.1 N m about the tool axis, so the
+  dock must carry the reaction.
+- *Press.* With direct drive on the solved open SRM (worst condition 0.0247 N m at 1000 rpm), Tr8x1.5 with a POM nut
+  gives 20.6 N per motor (screw efficiency 0.20). Four motors are rated for 49 N; six for 82 N, which covers the
+  67-80 N people apply when screwing at maximum torque (Hickok et al., HFES 2014). That figure is a human comparison,
+  not a measured requirement. A drilling feed force for our bits and materials has no source yet, so it is unknown.
+- A reduction stage between motor and screw would cut the motor count, once its efficiency is cited. Self-locking
+  itself costs efficiency, since a self-locking screw stays below 50 %.
 
 ## Remote-drive arms (mfc-rd)
 
