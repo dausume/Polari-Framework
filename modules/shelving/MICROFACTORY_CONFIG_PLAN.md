@@ -79,6 +79,8 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 | mfc-4 | Splitting: choose elements and attachment points to minimise the worst utilisation | selftest: a symmetric case splits evenly |
 | mfc-5 | Shelf plan run: every action of the shelf assembly, one at a time; per-action feasibility; the shelf's "likely" sub-assembly list | the run kept, failures included |
 | mfc-6 | At-rest and lock states as preconditions of an action (carriage locked, hoist locked, shelf at rest for hand-off) | selftest |
+| mfc-arms | Every open handler arm modelled for the optimiser: a registry of each arm's open MJCF/URDF (licence, explicitly named arm joints, its tool point), all run through the same reach check and a joint-torque force check | each arm loads; reach and force per arm |
+| mfc-7 | Configurable, simulated gantries: top-mount (XY, rotating plate, z-hoists) and side-mount (the external arm tracks). Built on mech's gantry_check / drivetrain_check (axes, motor through reducers), forces first, then MuJoCo with prismatic joints for replay | selftest: a configured gantry solves; a MuJoCo gantry moves to its commanded pose |
 | later | Gantry and elevator structure from shelving and mech_rails; motion; MuJoCo replay of a solved action; the top-gantry motor bench runs | – |
 
 ## Open decisions (Dustin)
