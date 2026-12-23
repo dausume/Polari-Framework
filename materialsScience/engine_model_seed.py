@@ -63,7 +63,7 @@ _REGISTRY_INPUT_KEYS = {
     'ssp.elastic-constants': {'structureName', 'potential',
                               'fitSigmaToStructure', 'delta'},
     'multibody.mjcf-render': {'template', 'context', 'assets'},
-    'multibody.mujoco-world': {'template', 'context', 'assets', 'duration_s', 'record'},
+    'multibody.mujoco-world': {'template', 'context', 'assets', 'duration_s', 'record', 'record_fps'},
 }
 assert set(_REGISTRY_INPUT_KEYS) <= set(ENGINE_REGISTRY), (
     'engine_model_seed names engines missing from ENGINE_REGISTRY')
@@ -885,13 +885,19 @@ SEED_ENGINE_MODEL_TEMPLATES = [
              'unit': 's', 'description': 'simulated time to step'},
             {'section': 'run', 'key': 'record', 'type': 'object', 'required': False, 'default': [],
              'description': 'bodies to report (empty: every body with a free joint)'},
+            {'section': 'run', 'key': 'record_fps', 'type': 'number', 'required': False, 'default': 0.0, 'min': 0.0,
+             'max': 1000.0, 'unit': '1/s', 'description': 'frames per simulated second to record for the 3D views '
+                                                         '(0: no recording)'},
         ]),
-        'section_map_json': json.dumps({'template': 'world.template', 'context': 'world.context', 'assets': 'world.assets', 'duration_s': 'run.duration_s', 'record': 'run.record'}),
+        'section_map_json': json.dumps({'template': 'world.template', 'context': 'world.context', 'assets': 'world.assets', 'duration_s': 'run.duration_s', 'record': 'run.record',
+                                       'record_fps': 'run.record_fps'}),
         'outputs_json': json.dumps([
             {'key': 'time_s', 'type': 'number', 'unit': 's', 'description': 'simulated time reached'},
             {'key': 'bodies', 'type': 'object', 'description': 'per body: poses, displacement_mm, rotation_deg, '
                                                                'contact_normal_sum_n, m_g_n, support_ratio'},
             {'key': 'provenance', 'type': 'object', 'description': 'shas, jinja2 and mujoco versions, timestep'},
+            {'key': 'recording', 'type': 'object', 'description': 'multibody-recording/1: per frame t and each '
+                                                                  'body\'s position + quaternion (mj-12)'},
         ]),
         'cost_class': 'moderate',
         'capability_requirements_json': json.dumps(['multibody.run']),

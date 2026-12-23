@@ -231,6 +231,10 @@ from polariDataTyping.schema_stability_basis import (
 # msci-26: L3 MD + L2 mesoscale model definitions + seeds.
 from materialsScience.md_model_definition import MDModelDefinition
 from materialsScience.multibody_model_definition import MultibodyModelDefinition
+# mj-12: one recorded frame of one body of a multibody run; importing multibody_views appends the
+# multibody-worlds scene + binding to the shared simSpace3D seed lists (the crystal_scene_seed idiom).
+from materialsScience.multibody_body_sim_state import MultibodyBodySimState
+from materialsScience import multibody_views  # noqa: F401
 from materialsScience.meso_model_definition import MesoModelDefinition
 from materialsScience.l2_l3_models_seed import (
     SEED_MD_MODELS, SEED_MESO_MODELS, SEED_L2_L3_SCALE_ROWS,
@@ -1302,7 +1306,7 @@ class polariServer(treeObject):
             # L3 MD + L2 mesoscale model definitions (msci-26).
             MDModelDefinition, MesoModelDefinition,
             # mj-11: multibody worlds (MuJoCo, MJCF rendered from jinja-script templates).
-            MultibodyModelDefinition,
+            MultibodyModelDefinition, MultibodyBodySimState,
             # FPGA register maps as data + FPGA twin (hwsim-3).
             RegisterMapDefinition, RegisterDefinition,
             FpgaRegisterState, LedMatrix4x4State,

@@ -25,10 +25,12 @@ inputs (the template's section_map puts them there):
   assets      {file name in the MJCF: path on disk}
   duration_s  seconds of simulated time (mujoco-world)
   record      [body name] to report; empty = every body with a free joint
+  record_fps  frames per simulated second to RECORD (mj-12): the result's `recording`, which Polari's 3D views replay
 """
 import glob
 import hashlib
 import json
+import math
 import os
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
@@ -95,6 +97,35 @@ def render(inputs):
     return {'ok': True, 'xml': xml, 'provenance': prov}
 
 
+MAX_RECORDED_POSES = 2000000
+
+
+def _pose(p, q):
+    sg = -1.0 if q[0] < 0 else 1.0
+    return [round(float(x), 9) for x in p] + [round(sg * float(x), 9) for x in q]
+
+
+def _body_extent(m, bid):
+    """[lo, hi] in the body's own frame over its geoms' boxes (MuJoCo geom_aabb, each turned by its geom_quat), for
+    views that stand a box in for a body until its mesh loads; None for a body without geoms"""
+    import mujoco
+    import numpy as np
+    lo, hi = None, None
+    for g in range(m.ngeom):
+        if m.geom_bodyid[g] != bid:
+            continue
+        c, h = m.geom_aabb[g][:3], m.geom_aabb[g][3:]
+        R = np.zeros(9)
+        mujoco.mju_quat2Mat(R, m.geom_quat[g])
+        R = R.reshape(3, 3)
+        for k in range(8):
+            corner = c + np.array([h[i] if (k >> i) & 1 else -h[i] for i in range(3)])
+            q = m.geom_pos[g] + R @ corner
+            lo = q.copy() if lo is None else np.minimum(lo, q)
+            hi = q.copy() if hi is None else np.maximum(hi, q)
+    return None if lo is None else [[round(float(x), 9) for x in lo], [round(float(x), 9) for x in hi]]
+
+
 def _rot_deg(R0, R1):
     import math
     import numpy as np
@@ -133,8 +164,25 @@ def run(inputs):
     ids = {b: m.body(b).id for b in record}
     start = {b: (d.xpos[i].copy(), d.xmat[i].reshape(3, 3).copy()) for b, i in ids.items()}
     T = float(inputs.get('duration_s') or 0.0)
+    fps = float(inputs.get('record_fps') or 0.0)
+    if fps < 0 or (fps and (T * fps + 1) * len(ids) > MAX_RECORDED_POSES):
+        return {'ok': False, 'error': 'record_fps %s over %s s for %d bodies exceeds %d recorded poses' % (
+            fps, T, len(ids), MAX_RECORDED_POSES), 'suggestion': {'knob': 'run.record_fps'}}
+    frames = []
+
+    def sample():
+        # mj_kinematics makes xpos / xquat those of qpos at d.time (mj_step leaves them a step behind); it changes
+        # nothing the next step integrates
+        mujoco.mj_kinematics(m, d)
+        frames.append([round(float(d.time), 9)] + [_pose(d.xpos[i], d.xquat[i]) for i in ids.values()])
+    if fps:
+        sample()
+    k = 1
     while d.time < T:
         mujoco.mj_step(m, d)
+        if fps and d.time >= k / fps - 1e-12:
+            sample()
+            k = int(math.floor(d.time * fps + 1e-9)) + 1
     # after mj_step, xpos / xmat and the contacts are still those computed at the START of the last step (one step
     # behind qpos and time); recompute them so every reported pose and force is the state at time_s
     mujoco.mj_forward(m, d)
@@ -155,5 +203,12 @@ def run(inputs):
                          contact_normal_sum_n=round(normal, 6), m_g_n=round(mg, 6),
                          support_ratio=round(normal / mg, 6) if mg else None)
     prov = dict(r['provenance'], mujoco=mujoco.__version__, timestep_s=float(m.opt.timestep))
-    return {'ok': True, 'time_s': round(float(d.time), 6), 'bodies': bodies, 'free_bodies': free,
-            'nbody': int(m.nbody), 'provenance': prov}
+    out = {'ok': True, 'time_s': round(float(d.time), 6), 'bodies': bodies, 'free_bodies': free,
+           'nbody': int(m.nbody), 'provenance': prov}
+    if fps:
+        # mj-12: the RECORDING every Polari view replays (simSpace rows, the Blender job, ...): one frame per
+        # 1/record_fps s of simulated time (the first step at or past it), each [t_s, [x y z qw qx qy qz] per body
+        # in `bodies` order]; metres, unit quaternion with w >= 0
+        out['recording'] = {'format': 'multibody-recording/1', 'fps': fps, 'bodies': list(ids), 'frames': frames,
+                            'extent_m': {b: _body_extent(m, i) for b, i in ids.items()}}
+    return out
