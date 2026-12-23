@@ -72,6 +72,7 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 
 | Slice | Content | Check |
 |---|---|---|
+| mfc-0 | Sample assemblies per rating class: OSE modules with cited masses (our own where they exist) | every mass quoted with its source; a class with no sample says so |
 | mfc-1 | Row classes: `MicrofactoryConfiguration` and its elements, each with a pose, a region and a capacity whose basis is named; an unknown stays unknown | selftest: rows, regions, nothing defaulted |
 | mfc-2 | Ganged-SRM actuator: N motors × solved curve × reduction (ratio, cited efficiency), with k-fault margin | selftest against a hand calculation; refuses without a solved curve |
 | mfc-3 | One action as a free body; the elements whose regions cover it as supports; solved by reactions/shared_reactions; utilisation per element | selftest: a two-hoist share equals the lever rule |
@@ -84,5 +85,9 @@ family ends. The largest assemblies stay with people working with jigs, or go to
 
 - **D-mfc-1, fault margin:** survive how many motor failures per ganged actuator (k = 1?), and what factor on the
   load: a cited standard's factor (a hoist or crane standard), or a declared one?
-- **D-mfc-2, which load cases first:** the shelf's own parts (≤ 0.131 kg each, light) only show the method. Which
-  heavier sub-assembly should be the first real hoist case?
+- **D-mfc-2, RULED (Dustin, 2026-12-23): rating classes.** Equipment is rated for parts or sub-assemblies of up to
+  **1, 5, 10, 25, 50, 75 and 100 kg** (100 kg at most) moved as one piece. These classes are the general design
+  basis for future parts. Every element's capacity, and each configuration's, is reported as the highest class
+  it is proven to handle. Sample assemblies for each class come from our own assemblies where they exist, otherwise
+  from OSE machines' modules with a stated (cited) mass. openmachines stores no masses yet, so finding them is
+  mfc-0.
