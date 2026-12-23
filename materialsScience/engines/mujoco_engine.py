@@ -133,13 +133,76 @@ def _rot_deg(R0, R1):
     return math.degrees(math.acos(max(-1.0, min(1.0, c))))
 
 
-def run(inputs):
-    """multibody.mujoco-world (module doc)."""
+class World:
+    """One compiled world held in memory: the recorded run (run) and the live runner (materialsScience.multibody_live)
+    step it the same way, so a live frame k equals recorded frame k."""
+
+    def __init__(self, m, d, ids, free, provenance, fps):
+        import numpy as np  # noqa: F401  (mujoco brings numpy)
+        self.m, self.d, self.ids, self.free, self.provenance, self.fps = m, d, ids, free, provenance, fps
+        self.start = {b: (d.xpos[i].copy(), d.xmat[i].reshape(3, 3).copy()) for b, i in ids.items()}
+        self.k = 1
+
+    def sample(self):
+        """[t_s, pose per body]. mj_kinematics makes xpos / xquat those of qpos at d.time (mj_step leaves them a step
+        behind); it changes nothing the next step integrates."""
+        import mujoco
+        mujoco.mj_kinematics(self.m, self.d)
+        return [round(float(self.d.time), 9)] + [_pose(self.d.xpos[i], self.d.xquat[i]) for i in self.ids.values()]
+
+    def step(self):
+        """One mj_step; the frame when this step reaches the next 1/fps mark, else None."""
+        import mujoco
+        mujoco.mj_step(self.m, self.d)
+        if self.fps and self.d.time >= self.k / self.fps - 1e-12:
+            fr = self.sample()
+            self.k = int(math.floor(self.d.time * self.fps + 1e-9)) + 1
+            return fr
+        return None
+
+    def next_frame(self, until_s=None):
+        """Step to the next 1/fps mark -> its frame; None when until_s comes first (the run's end)."""
+        while until_s is None or self.d.time < until_s:
+            fr = self.step()
+            if fr is not None:
+                return fr
+        return None
+
+    def summary(self):
+        """Per-body result at d.time. After mj_step, xpos / xmat and the contacts are still those computed at the START
+        of the last step (one step behind qpos and time); mj_forward recomputes them first."""
+        import mujoco
+        import numpy as np
+        m, d = self.m, self.d
+        mujoco.mj_forward(m, d)
+        f6 = np.zeros(6)
+        bodies = {}
+        for b, i in self.ids.items():
+            normal = 0.0
+            for k in range(d.ncon):
+                c = d.contact[k]
+                if i in (m.geom_bodyid[c.geom1], m.geom_bodyid[c.geom2]):
+                    mujoco.mj_contactForce(m, d, k, f6)
+                    normal += float(f6[0])
+            p0, R0 = self.start[b]
+            mg = float(m.body_mass[i]) * G0
+            bodies[b] = dict(start_pos_m=[float(x) for x in p0], end_pos_m=[float(x) for x in d.xpos[i]],
+                             displacement_mm=round(float(np.linalg.norm(d.xpos[i] - p0)) * 1000.0, 6),
+                             rotation_deg=round(_rot_deg(R0, d.xmat[i].reshape(3, 3)), 6),
+                             contact_normal_sum_n=round(normal, 6), m_g_n=round(mg, 6),
+                             support_ratio=round(normal / mg, 6) if mg else None)
+        return bodies
+
+    def extents(self):
+        return {b: _body_extent(self.m, i) for b, i in self.ids.items()}
+
+
+def open_world(inputs):
+    """Render + compile + checks -> {'ok': True, 'world': World} or the refusal run() would give."""
     cap = capability()
     if not cap['available']:
         return {'ok': False, 'error': 'mujoco is not importable here', 'suggestion': cap['suggestion']}
     import mujoco
-    import numpy as np
     r = render(inputs)
     if not r['ok']:
         return r
@@ -161,54 +224,36 @@ def run(inputs):
     missing = [b for b in record if b not in [m.body(i).name for i in range(m.nbody)]]
     if missing:
         return {'ok': False, 'error': 'record names bodies the world does not hold: %s' % ', '.join(missing)}
-    ids = {b: m.body(b).id for b in record}
-    start = {b: (d.xpos[i].copy(), d.xmat[i].reshape(3, 3).copy()) for b, i in ids.items()}
-    T = float(inputs.get('duration_s') or 0.0)
     fps = float(inputs.get('record_fps') or 0.0)
-    if fps < 0 or (fps and (T * fps + 1) * len(ids) > MAX_RECORDED_POSES):
-        return {'ok': False, 'error': 'record_fps %s over %s s for %d bodies exceeds %d recorded poses' % (
-            fps, T, len(ids), MAX_RECORDED_POSES), 'suggestion': {'knob': 'run.record_fps'}}
-    frames = []
-
-    def sample():
-        # mj_kinematics makes xpos / xquat those of qpos at d.time (mj_step leaves them a step behind); it changes
-        # nothing the next step integrates
-        mujoco.mj_kinematics(m, d)
-        frames.append([round(float(d.time), 9)] + [_pose(d.xpos[i], d.xquat[i]) for i in ids.values()])
-    if fps:
-        sample()
-    k = 1
-    while d.time < T:
-        mujoco.mj_step(m, d)
-        if fps and d.time >= k / fps - 1e-12:
-            sample()
-            k = int(math.floor(d.time * fps + 1e-9)) + 1
-    # after mj_step, xpos / xmat and the contacts are still those computed at the START of the last step (one step
-    # behind qpos and time); recompute them so every reported pose and force is the state at time_s
-    mujoco.mj_forward(m, d)
-    f6 = np.zeros(6)
-    bodies = {}
-    for b, i in ids.items():
-        normal = 0.0
-        for k in range(d.ncon):
-            c = d.contact[k]
-            if i in (m.geom_bodyid[c.geom1], m.geom_bodyid[c.geom2]):
-                mujoco.mj_contactForce(m, d, k, f6)
-                normal += float(f6[0])
-        p0, R0 = start[b]
-        mg = float(m.body_mass[i]) * G0
-        bodies[b] = dict(start_pos_m=[float(x) for x in p0], end_pos_m=[float(x) for x in d.xpos[i]],
-                         displacement_mm=round(float(np.linalg.norm(d.xpos[i] - p0)) * 1000.0, 6),
-                         rotation_deg=round(_rot_deg(R0, d.xmat[i].reshape(3, 3)), 6),
-                         contact_normal_sum_n=round(normal, 6), m_g_n=round(mg, 6),
-                         support_ratio=round(normal / mg, 6) if mg else None)
+    if fps < 0:
+        return {'ok': False, 'error': 'record_fps %s is negative' % fps, 'suggestion': {'knob': 'run.record_fps'}}
+    ids = {b: m.body(b).id for b in record}
     prov = dict(r['provenance'], mujoco=mujoco.__version__, timestep_s=float(m.opt.timestep))
-    out = {'ok': True, 'time_s': round(float(d.time), 6), 'bodies': bodies, 'free_bodies': free,
-           'nbody': int(m.nbody), 'provenance': prov}
+    return {'ok': True, 'world': World(m, d, ids, free, prov, fps)}
+
+
+def run(inputs):
+    """multibody.mujoco-world (module doc)."""
+    o = open_world(inputs)
+    if not o['ok']:
+        return o
+    w = o['world']
+    T = float(inputs.get('duration_s') or 0.0)
+    fps = w.fps
+    if fps and (T * fps + 1) * len(w.ids) > MAX_RECORDED_POSES:
+        return {'ok': False, 'error': 'record_fps %s over %s s for %d bodies exceeds %d recorded poses' % (
+            fps, T, len(w.ids), MAX_RECORDED_POSES), 'suggestion': {'knob': 'run.record_fps'}}
+    frames = [w.sample()] if fps else []
+    while w.d.time < T:
+        fr = w.step()
+        if fr is not None:
+            frames.append(fr)
+    out = {'ok': True, 'time_s': round(float(w.d.time), 6), 'bodies': w.summary(), 'free_bodies': w.free,
+           'nbody': int(w.m.nbody), 'provenance': w.provenance}
     if fps:
         # mj-12: the RECORDING every Polari view replays (simSpace rows, the Blender job, ...): one frame per
         # 1/record_fps s of simulated time (the first step at or past it), each [t_s, [x y z qw qx qy qz] per body
         # in `bodies` order]; metres, unit quaternion with w >= 0
-        out['recording'] = {'format': 'multibody-recording/1', 'fps': fps, 'bodies': list(ids), 'frames': frames,
-                            'extent_m': {b: _body_extent(m, i) for b, i in ids.items()}}
+        out['recording'] = {'format': 'multibody-recording/1', 'fps': fps, 'bodies': list(w.ids), 'frames': frames,
+                            'extent_m': w.extents()}
     return out
