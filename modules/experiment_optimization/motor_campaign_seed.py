@@ -374,9 +374,10 @@ DRIVE_SIM = dict(map_step_deg=3.0, current_fractions=[0.35, 0.7, 1.0, 1.3], curr
 # window is half the 90 deg pitch). Current rise lags at speed, so turn-on advances to +12 deg (48 deg electrical);
 # turn-off from 6 deg late to 15 deg early (turn-off may not pass the next window's turn-on: off >= on, checked in
 # campaign_dspm._pair_ok). 3 deg steps; 2 coordinate passes then the grid pattern search. A first range, not tuned:
-# the selected pair is reported with every pair tried, so a best on the grid edge shows.
+# the selected pair is reported with every pair tried, so a best on the grid edge shows. Widened 2026-12-24 to 24 deg
+# early: the radial S2 finalist's best sat on the old 15 deg edge at 5400 rpm (S1 / S3 bests were inside, 6-9 deg).
 HYBRID_ANGLE_SEARCH = dict(on_advance_deg=[-6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0],
-                           off_advance_deg=[-6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0], passes=2)
+                           off_advance_deg=[-6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0], passes=2)
 DATD, DRSD = DATB + '-drive', DRSB + '-drive'
 SEED_MOTOR_CAMPAIGNS += [
     _c(DATD, 'Axial 6/4 HYBRID, TORQUE, on the step-by-step bipolar drive with the commutation angles searched',
