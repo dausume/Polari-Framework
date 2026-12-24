@@ -170,3 +170,103 @@ def transit_repos(api, namespace):
     """The transit repos on the hub (one per run; kept by default)."""
     return sorted(m.id for m in api.list_models(author=namespace)
                   if m.id.split('/')[-1].startswith(REPO_PREFIX))
+
+
+# ---- redistribution: a trained policy published as a model (Dustin 2026-12-23: "a way to store and
+# ---- redistribute those as models")
+
+#: Hugging Face licence ids accepted for a published policy: open licences only.
+OPEN_LICENCES = ('apache-2.0', 'mit', 'gpl-3.0', 'agpl-3.0', 'lgpl-3.0', 'bsd-3-clause', 'cc-by-4.0',
+                 'cc-by-sa-4.0', 'openrail')
+POLICY_REPO_PREFIX = 'polari-'
+
+
+def _base_entry(base_model):
+    from appstore.custom.agent_hosting import ROBOT_OPEN_WEIGHT_MODELS
+    for m in ROBOT_OPEN_WEIGHT_MODELS:
+        ids = [u.strip().lower().replace('https://huggingface.co/', '') for u in m['src'].split(';')]
+        if base_model and base_model.lower() in ids:
+            return m
+    return None
+
+
+def policy_repo_id(namespace, skill, version):
+    if not isinstance(version, int) or version < 1:
+        raise ValueError('version is a positive integer')
+    return f'{namespace}/{POLICY_REPO_PREFIX}{skill.replace("_", "-")}-v{version}'
+
+
+def model_card(policy, base_model, licence, stage=None, evaluation=None, runs=(), manifest=None,
+               library_name=None):
+    """README.md for a published policy: YAML front matter (licence, base model, tags) and the facts we hold.
+    An evaluation of None is written as 'not evaluated' (never a number we do not have)."""
+    meta = ['---', f'license: {licence}', f'base_model: {base_model}', 'pipeline_tag: robotics',
+            'tags:', '- robotics', '- polari', f'- skill-{policy["skill"].replace("_", "-")}']
+    if library_name:
+        meta.append(f'library_name: {library_name}')
+    meta.append('---')
+    ev = ('not evaluated yet' if not evaluation else
+          f'{evaluation["metric"]} = {evaluation["value"]} over {evaluation.get("over", "unstated")}'
+          if evaluation.get('value') is not None else f'{evaluation["metric"]}: not measured yet')
+    lines = meta + ['', f'# Polari policy: {policy["skill"]} v{policy["version"]}', '',
+                    f'A {policy.get("architecture") or "policy"} fine-tuned from `{base_model}` for the '
+                    f'`{policy["skill"]}` skill of the Polari microfactory agents (tool level / orchestration as '
+                    'the skill defines).', '',
+                    '## Facts', '',
+                    f'- Licence: {licence}; base model `{base_model}` under its own licence.',
+                    f'- Status: {policy["status"]}.',
+                    f'- Evaluation: {ev}.']
+    if stage:
+        lines.append(f'- Curriculum stage: `{stage["name"]}`, difficulty '
+                     + ', '.join(f'{k}={v}' for k, v in sorted(stage['difficulty'].items())) + '.')
+    if runs:
+        lines.append('- Training runs (transit repos): ' + ', '.join(f'`{r}`' for r in runs) + '.')
+    if policy.get('basis'):
+        lines.append(f'- Basis: {policy["basis"]}')
+    if manifest:
+        lines += ['', '## Files (sha256)', ''] + [f'- `{k}` {v["size"]} bytes, `{v["sha256"]}`'
+                                                 for k, v in sorted(manifest.items())]
+    return '\n'.join(lines) + '\n'
+
+
+def publish_policy(api, checkpoint_dir, namespace, policy, base_model, licence, stage=None, evaluation=None,
+                   runs=(), private=False, library_name=None):
+    """Publish a pulled, verified checkpoint as its own model repo <ns>/polari-<skill>-v<version> (public by
+    default; a version is never overwritten). Returns (repo id, the policy artifact with file_ref set).
+
+    Refused: no or non-open licence; a base model not on the cleared list or not 'usable'; a checkpoint that does
+    not match its manifest; a repo that already exists."""
+    if licence not in OPEN_LICENCES:
+        raise ValueError(f'licence must be one of {OPEN_LICENCES} (a choice for Dustin, never a default)')
+    base = _base_entry(base_model)
+    if base is None or not base['verdict'].startswith('usable'):
+        raise ValueError(f'base model {base_model!r} is not a cleared, usable base '
+                         f'({base["verdict"] if base else "not on the list"})')
+    ck = Path(checkpoint_dir)
+    mpath = ck / 'manifest.json'
+    if not mpath.is_file():
+        raise ValueError('checkpoint has no manifest.json: pull it with agent_transit.pull first')
+    man = json.loads(mpath.read_text())
+    for rel, rec in man.items():
+        p = ck / rel
+        if not p.is_file() or p.stat().st_size != rec['size'] or _sha256(p) != rec['sha256']:
+            raise ValueError(f'{rel} does not match its manifest: not published')
+    repo = policy_repo_id(namespace, policy['skill'], policy['version'])
+    api.create_repo(repo, private=bool(private), exist_ok=False)
+    for rel in sorted(man):
+        if Path(rel).name == '.complete':
+            continue
+        api.upload_file(path_or_fileobj=str(ck / rel), path_in_repo=rel, repo_id=repo,
+                        commit_message=f'{policy["skill"]} v{policy["version"]}: {rel}')
+    api.upload_file(path_or_fileobj=str(mpath), path_in_repo='manifest.json', repo_id=repo,
+                    commit_message='manifest')
+    card = model_card(policy, base_model, licence, stage, evaluation, runs, man, library_name)
+    tmp_card = ck / 'README.publish.md'
+    tmp_card.write_text(card)
+    try:
+        api.upload_file(path_or_fileobj=str(tmp_card), path_in_repo='README.md', repo_id=repo,
+                        commit_message='model card')
+    finally:
+        tmp_card.unlink()
+    return repo, dict(policy, file_ref=f'https://huggingface.co/{repo}', licence=licence,
+                      basis=(policy.get('basis') or '') + f' published {repo} from {ck}')

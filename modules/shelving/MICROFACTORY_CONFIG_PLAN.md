@@ -233,6 +233,11 @@ How each kind of agent starts:
     above the PRO / Team / Enterprise allowances. History counts toward usage. Not stated: what a free account
     sees at its limit. Public storage beyond "the first few gigabytes" is asked to be "genuine value to other
     users".
+  - Redistribution (Dustin 2026-12-23: "a way to store and redistribute those as models"): `publish_policy`
+    republishes a pulled, manifest-verified checkpoint as its own public model repo `<ns>/polari-<skill>-v<n>`
+    (a version is never overwritten) with a model card: licence, base model, curriculum stage, evaluation ("not
+    evaluated yet" until measured), training runs, sha256 of every file. Refused: no or non-open licence; a base
+    not cleared as usable (pi0 / GR00T excluded, OpenVLA / HPT unclear). OPEN: which licence our weights carry.
 - **Proposed order:**
   1. Local CPU first: tool controllers, demonstrations, small state-based policies.
   2. For the vision-based arm agents, either:

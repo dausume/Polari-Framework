@@ -205,6 +205,55 @@ def main():
         check('D-mfc-13: transit_repos lists only transit repos on the hub',
               AT.transit_repos(bad, 'ns') == [repo] and AT.transit_repos(hub, 'ns') == [])
 
+        # redistribution: a pulled checkpoint published as a model
+        from shelving.custom import agent_curriculum as AC
+        pol = AC.policy_artifact('grasp', 1, status='behaviour_cloned', architecture='SmolVLA fine-tune')
+        ckdir = tmp / 'store/out/ckpt/0002'
+        st1 = AC.stage('grasp-1kg-box', 'grasp', {'mass_class_kg': 1, 'part_family': 'box'})
+        pubhub = FakeHub()
+        refusals = []
+        for kw in (dict(base_model='lerobot/smolvla_base', licence=''),
+                   dict(base_model='lerobot/smolvla_base', licence='proprietary'),
+                   dict(base_model='lerobot/pi0_base', licence='apache-2.0'),
+                   dict(base_model='openvla/openvla-7b', licence='apache-2.0'),
+                   dict(base_model='someone/unknown', licence='apache-2.0')):
+            try:
+                AT.publish_policy(pubhub, ckdir, 'ns', pol, **kw)
+                refusals.append(False)
+            except ValueError:
+                refusals.append(True)
+        check('D-mfc-13: publishing refuses a missing or non-open licence, an excluded base (pi0, Gemma terms), '
+              'an unclear base (OpenVLA) and a base not on the cleared list', all(refusals) and not pubhub.repos,
+              refusals)
+        repo_p, art = AT.publish_policy(pubhub, ckdir, 'ns', pol, base_model='lerobot/smolvla_base',
+                                        licence='apache-2.0', stage=st1, runs=[repo], library_name='lerobot')
+        files = pubhub.repos[repo_p]
+        card = files['README.md'].decode()
+        check('D-mfc-13: a verified checkpoint is published PUBLIC as <ns>/polari-<skill>-v<version> with its '
+              'weights, manifest and a model card (licence, base model, "not evaluated yet"); the marker file is '
+              'left out; the artifact points at it',
+              repo_p == 'ns/polari-grasp-v1' and pubhub.private[repo_p] is False
+              and 'weights.bin' in files and 'sub/cfg.json' in files and 'manifest.json' in files
+              and '.complete' not in files and 'license: apache-2.0' in card
+              and 'base_model: lerobot/smolvla_base' in card and 'not evaluated yet' in card
+              and 'mass_class_kg=1' in card and repo in card
+              and art['file_ref'] == 'https://huggingface.co/ns/polari-grasp-v1' and art['licence'] == 'apache-2.0'
+              and not (ckdir / 'README.publish.md').exists(), sorted(files))
+        try:
+            AT.publish_policy(pubhub, ckdir, 'ns', pol, base_model='lerobot/smolvla_base', licence='apache-2.0')
+            again = False
+        except Exception:  # noqa: BLE001
+            again = True
+        (ckdir / 'weights.bin').write_bytes(b'tampered')
+        try:
+            AT.publish_policy(FakeHub(), ckdir, 'ns', AC.policy_artifact('grasp', 2), base_model='lerobot/smolvla_base',
+                              licence='apache-2.0')
+            tamper = False
+        except ValueError:
+            tamper = True
+        check('D-mfc-13: a published version is never overwritten, and a checkpoint that no longer matches its '
+              'manifest is never published', again and tamper)
+
         # stopped by SIGTERM (time limit / credit at zero): still uploads what finished, and writes status
         hub2 = FakeHub()
         repo2 = AT.repo_id('ns', 'term')
