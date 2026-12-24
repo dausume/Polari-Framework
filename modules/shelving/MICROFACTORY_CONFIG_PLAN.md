@@ -184,7 +184,8 @@ How each kind of agent starts:
   - Its GPU Cloud (beta) rents AMD MI325X GPUs with PyTorch on ROCm, which runs "if nothing in it depends on
     CUDA-only code".
   - Run Jobs cost from $2.29 per GPU-hour and stop at 24 hours, so checkpoints go to a network volume; instances
-    cost from $2.99 per GPU-hour.
+    cost from $2.99 per GPU-hour. Both headline rates are at EIGHT GPUs: one GPU is $2.59 (Run Job) and $3.29
+    (instance), beta prices as of 2026-11-22 (same page, read again 2026-12-23).
   - Unknown: CPU cores per node (MuJoCo needs them); whether LeRobot / SmolVLA run under ROCm (a smoke test would
     tell); the energy source.
   - Sending data and code there is an external service, so it needs Dustin's approval each time.
@@ -197,7 +198,10 @@ How each kind of agent starts:
     - AMD MI325X with ROCm PyTorch, Run Jobs from $2.29 per GPU-hour.
     - "There is no commitment, and credit is prepaid." A Run Job sets aside credit for its full time limit before it
       starts.
-    - Unstated: what happens when the balance runs out, and whether automatic top-up exists. Ask before buying.
+    - Answered 2026-12-23 (docs.cloud.featherless.ai/account/billing): auto top-up exists but is off until an owner
+      switches it on. At zero, running instances stop (container disks erased) and Run Jobs fail; network volumes
+      keep billing and CAN take the balance below zero, so volumes are deleted when the work is done.
+    - Its own console, credit ($10 to $10,000) and scoped API keys, separate from the serverless account.
     - Its only monthly GPU offer is a custom-quoted reservation for inference, not training.
     - Energy source not stated.
   - **Hetzner GEX45, flat monthly** (HEL1 Helsinki):
@@ -212,6 +216,11 @@ How each kind of agent starts:
   - Hetzner GEX131 (RTX PRO 6000 Blackwell, 96 GB) at €1,499 per month: more than needed now.
   - A GPU bought for our own machine: a one-time cost run on our own electricity. Not yet priced, and the current
     boxes are small-form-factor.
+- **D-mfc-12 (Dustin 2026-12-23, tentative: "it seems likely"):** training goes on Featherless GPU Cloud,
+  PREPAID, by the GPU-hour (the instance rate he named: $2.99 at eight GPUs, $3.29 for one). Recommended within
+  that: develop and smoke-test on an instance, stopped whenever idle; run the real training as Run Jobs ($2.59 for
+  one GPU), which stop billing when the command exits, so a forgotten machine cannot spend the credit. Budget per
+  purchase = GPU-hours planned x rate + volume GB x $0.30/month; credit bought is that amount.
 - **Proposed order:**
   1. Local CPU first: tool controllers, demonstrations, small state-based policies.
   2. For the vision-based arm agents, either:

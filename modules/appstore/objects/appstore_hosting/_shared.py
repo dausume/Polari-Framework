@@ -222,25 +222,46 @@ SEED_REMOTE_HOSTING = [
     {
         'name': 'featherless-gpu-cloud-mi325x',
         'provider': 'Featherless AI',
-        'title': 'GPU Cloud Run Jobs — AMD MI325X, PyTorch (ROCm)',
+        'title': 'GPU Cloud Run Job — 1x AMD MI325X, PyTorch (ROCm)',
         'kind': 'gpu-prepaid',
         'cores': 0, 'ram_mb': 0, 'disk_mb': 0,
         'gpu_model': 'AMD MI325X',
-        'price_amount': 2.29, 'price_unit': 'USD/GPU-hr (prepaid)',
+        'price_amount': 2.59, 'price_unit': 'USD/GPU-hr (prepaid)',
         'price_as_of': _AS_OF_AGENTS,
         'price_source':
             'https://featherless.ai/platform/gpucloud/ondemand',
-        'price_note': 'prepaid credit, no commitment; a Run Job sets '
-                      'aside credit for its full time limit (max 24 h) '
-                      'before it starts; instances from $2.99/GPU-hr; '
-                      'network volume $0.30/GB/month; its OWN credit '
-                      '($10 minimum) and keys, separate from serverless; '
-                      'auto top-up off unless switched on; at zero, jobs '
-                      'fail but volumes keep billing below zero '
-                      '(docs.cloud.featherless.ai/account/billing)',
+        'price_note': 'ONE GPU (the headline $2.29 is the rate at eight '
+                      'GPUs); beta prices as of 2026-11-22; billed per '
+                      'second only while the command runs; credit for '
+                      'the full --timeout (max 24 h) is set aside first; '
+                      'its OWN credit ($10 minimum), keys and console; '
+                      'auto top-up off unless an owner switches it on; '
+                      'volumes $0.30/GB/month keep billing below zero',
         'sovereignty': 'your-cloud',
-        'notes': 'training on prepaid credit; ROCm, so CUDA-only code '
-                 'does not run; CPU/RAM per node not stated',
+        'notes': 'training, evals, batch work that finishes; queued '
+                 'when the cluster is full; ROCm, not CUDA',
+        'published': True, 'is_prior': True,
+    },
+    {
+        'name': 'featherless-gpu-cloud-instance-mi325x',
+        'provider': 'Featherless AI',
+        'title': 'GPU Cloud instance — 1x AMD MI325X, PyTorch (ROCm)',
+        'kind': 'gpu-prepaid',
+        'cores': 0, 'ram_mb': 0, 'disk_mb': 0,
+        'gpu_model': 'AMD MI325X',
+        'price_amount': 3.29, 'price_unit': 'USD/GPU-hr (prepaid)',
+        'price_as_of': _AS_OF_AGENTS,
+        'price_source':
+            'https://featherless.ai/platform/gpucloud/ondemand',
+        'price_note': 'ONE GPU (the headline $2.99 is the rate at eight '
+                      'GPUs; list $3.80); beta prices as of 2026-11-22; '
+                      'billed per second until STOPPED or deleted (a '
+                      'stopped instance pays no compute); starts only '
+                      'when credit covers one hour; at zero it stops '
+                      'and its container disk is erased',
+        'sovereignty': 'your-cloud',
+        'notes': 'a GPU you keep: interactive development, notebooks, '
+                 'serving on an HTTPS port; root SSH and JupyterLab',
         'published': True, 'is_prior': True,
     },
     {

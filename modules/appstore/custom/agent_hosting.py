@@ -96,7 +96,8 @@ BILLING_TYPES = {
     'flat-monthly': dict(title='Flat monthly price', fixed_cost=True,
                          rule='fits: the same amount each month'),
     'prepaid-credit': dict(title='Prepaid credit of an amount we set', fixed_cost=None,
-                           rule='fits only if WE set the amount and it cannot top itself up or overdraw'),
+                           rule='fits when WE set the amount and auto top-up stays off; Featherless GPU '
+                                'Cloud volumes still bill below zero, so delete them when done'),
     'subscription': dict(title='Monthly subscription', fixed_cost=True, rule='fits: the same amount each month'),
     'usage-hourly': dict(title='Usage billed by the hour or second', fixed_cost=False,
                          rule='excluded: the bill moves with usage'),
@@ -175,6 +176,27 @@ AGENT_HOSTS = (
          src='https://featherless.ai/platform/gpucloud/ondemand ; https://docs.cloud.featherless.ai/account/billing ; '
              'https://docs.cloud.featherless.ai/get-started/credentials ; '
              'https://docs.cloud.featherless.ai/examples/fine-tune-run-job', as_of=AS_OF),
+    dict(name='featherless-gpu-cloud-instance', option='featherless-gpu-cloud-instance-mi325x',
+         provider='Featherless AI', host_type='GPU instance on prepaid credit (AMD MI325X, PyTorch on ROCm)',
+         billing='prepaid-credit', workloads=['training', 'inference'],
+         categories=['robot-arm', 'robot-tool', '3d-reconstruction'], sovereignty='your-cloud',
+         energy='not stated by Featherless',
+         caveats=['bills until you STOP it: a forgotten instance spends the credit down (it then stops and its '
+                  'container disk is erased); keep work on a network volume',
+                  'same console, credit and keys as Run Jobs; volumes bill below zero'],
+         setup={'training': [
+             'Add GPU Cloud credit of the amount you choose (auto top-up left off).',
+             'Create a network volume, then launch an instance from the PyTorch (ROCm) template with 1 GPU and '
+             'the volume mounted; connect by SSH or JupyterLab.',
+             'Develop and smoke-test the training script interactively; keep code, data and checkpoints on the '
+             'volume.',
+             'STOP the instance whenever you step away (a stopped instance pays no compute).',
+             'Long or repeatable runs: submit them as Run Jobs instead, which stop billing when the command '
+             'exits.'],
+             'inference': ['Serve a model on the instance\'s HTTPS port (vLLM template) for batch evaluation; '
+                           'stop it afterwards.']},
+         src='https://featherless.ai/platform/gpucloud/ondemand ; https://docs.cloud.featherless.ai/instances/manage',
+         as_of=AS_OF),
     dict(name='featherless-serverless', option='featherless-serverless-payg', provider='Featherless AI',
          host_type='serverless inference endpoint (intermediary)', billing='prepaid-credit',
          workloads=['inference'], categories=['reasoning-chat', 'speech', 'vision'],
