@@ -333,6 +333,34 @@ SEED_MOTOR_TARGETS += [
     _t(DRSB, 'valid_speed_max_rpm', 'MAX', 0.0, 30000.0, 'rpm', 'the speed the card reaches: no cap'),
 ]
 
+# ---- srx-6 commutation angles (Dustin 2026-12-23: "start on the code", the commutation-angle lever). The pure-SRM
+# -best campaigns with the per-corner angle search on (campaign_srm._angle_search): at every corner the turn-on /
+# turn-off pair is searched as advances (deg mechanical, + = earlier) from the reference policy, each pair judged
+# after the winding hot-spot derate. Grid basis: turn-on may advance until it reaches the half rotor pitch (the
+# reference sits 8 deg from it on the radial 6/4 leader, 11 deg on the axial); turn-off from 12 deg LATER to 6 deg
+# earlier - the radial leader's first test (2026-12-23) moved off 3 deg earlier / on 2 deg earlier for +17 %
+# at 5400 rpm, and its best sat inside this range. 2 deg / 3 deg steps; coordinate passes 2.
+ANGLE_SEARCH = dict(on_advance_deg=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0], off_advance_deg=[-12.0, -9.0, -6.0, -3.0, 0.0, 3.0, 6.0],
+                    passes=2)
+SRTA, RSSA = SRTB + '-angles', RSSB + '-angles'
+SEED_MOTOR_CAMPAIGNS += [
+    _c(SRTA, 'Axial 6/4 SRM, TORQUE, -best levers with the commutation angles searched per corner',
+       'motors.custom.campaign_srm:ADAPTER', dict(_HOT, design_defaults=_BEST_AX, angle_search=ANGLE_SEARCH),
+       'srx-6: as %s, with the turn-on / turn-off angles searched at every corner; simulated only' % SRTB, cap=4),
+    _c(RSSA, 'Radial 6/4 SRM, SPEED, -best levers with the commutation angles searched per corner',
+       'motors.custom.campaign_rsrm:ADAPTER',
+       dict(_HOT, machine='radial', hybrid=False, supply_v=21.6, ambient_c=40.0,
+            design_defaults=dict(_BEST_RA, potting='air'), angle_search=ANGLE_SEARCH),
+       'srx-6: the radial SRM on the drive simulation (campaign_rsrm) with the angles searched at every corner; '
+       'simulated only', cap=4),
+]
+SEED_MOTOR_PARAMETERS += [dict(p, name=p['name'] + '-angles', campaign_ref=p['campaign_ref'] + '-angles')
+                          for p in list(SEED_MOTOR_PARAMETERS) if p['campaign_ref'] in (SRTB, RSSB)]
+SEED_MOTOR_TARGETS += [
+    _t(SRTA, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'mean torque at speed, worst corner, angles searched'),
+    _t(RSSA, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'mean torque at speed, angles searched'),
+]
+
 # the ferrite block's 'coil_pack' is held at the casing's (a categorical with one level would fail the check)
 SEED_MOTOR_PARAMETERS = [p for p in SEED_MOTOR_PARAMETERS if p['name'] != 'exp-param:pm-ferrite-m3:coil_pack']
 

@@ -347,13 +347,89 @@ def _policy(g):
     return -(flat + ramp) - 3.0, -(flat + 0.35 * ramp)
 
 
-def _corner_run(fmap, card, P, corner, fixed, fidelity):
+def _angles_ok(on, off, nr):
+    """a commutation pair the drive can run: on after the previous half pitch (no wrap into the last stroke),
+    off before alignment, at least 1 deg of dwell"""
+    return on > -180.0 / nr + 1e-6 and off <= 0.0 and off - on >= 1.0
+
+
+def _angle_search(fmap, card, g, P, design, corner, fixed, fidelity):
+    """srx-6 (Dustin 2026-12-23, "start on the code": commutation angles). The turn-on / turn-off angles chosen
+    PER CORNER, as a controller's speed table would hold them: a coordinate search over advances from the
+    reference policy (_policy), on then off, repeated, then a grid pattern search. The grid is the campaign's (fixed angle_search:
+    on_advance_deg, off_advance_deg, passes - seed rows, no defaults here). Each pair is judged by its torque AFTER
+    the winding hot-spot derate (the same _hot_spot_derate the reference runs take): a longer dwell adds copper
+    heat, so a pair that wins at the mean rating can lose at the hot spot (seen on the radial leader at 5400 rpm,
+    2026-12-23). Returns (run, i_ref, on, off, policy, (steel loss, hot spot, derate))."""
+    spec = fixed['angle_search']
+    on0, off0 = _policy(fmap_geo(P))
+    adv_on = [float(x) for x in spec['on_advance_deg']]
+    adv_off = [float(x) for x in spec['off_advance_deg']]
+    seen = {}
+
+    def run(a_on, a_off):
+        k = (a_on, a_off)
+        if k not in seen:
+            on, off = on0 - a_on, off0 - a_off
+            if not _angles_ok(on, off, fmap.nr):
+                seen[k] = None
+            else:
+                r, i_ref, on, off = _corner_run(fmap, card, P, corner, fixed, fidelity, on, off)
+                rpm = float(corner.get('speed_rpm', 3000.0))
+                r, i_ref, sl, hs, dr = _hot_spot_derate(fmap, card, g, P, design, corner, fixed, rpm, on, off, i_ref)
+                seen[k] = (r, i_ref, on, off, (sl, hs, dr))
+        return seen[k]
+
+    def t(k):
+        r = seen.get(k)
+        return r[0]['T_mean_nm'] if r and r[4][2]['ok'] else None
+
+    best = (0.0, 0.0)
+    run(*best)
+    for _ in range(int(spec.get('passes', 2))):
+        moved = False
+        for axis in (0, 1):
+            for a in (adv_on if axis == 0 else adv_off):
+                k = (a, best[1]) if axis == 0 else (best[0], a)
+                run(*k)
+                if t(k) is not None and t(k) > (t(best) or -1e18) * (1 + 1e-6):
+                    best, moved = k, True
+        if not moved:
+            break
+    # then a pattern search on the grid: the 8 neighbours of the best pair, until none is better (the one-axis
+    # passes miss a ridge that needs both angles to move together; the selftest holds such a case)
+    so, sf = sorted(adv_on), sorted(adv_off)
+    while True:
+        io, jf = so.index(best[0]) if best[0] in so else None, sf.index(best[1]) if best[1] in sf else None
+        if io is None or jf is None:
+            break
+        nb = [(so[io + di], sf[jf + dj]) for di in (-1, 0, 1) for dj in (-1, 0, 1)
+              if (di or dj) and 0 <= io + di < len(so) and 0 <= jf + dj < len(sf)]
+        for k in nb:
+            run(*k)
+        top = max(nb, key=lambda k: t(k) if t(k) is not None else -1e18)
+        if t(top) is not None and t(top) > (t(best) or -1e18) * (1 + 1e-6):
+            best = top
+        else:
+            break
+    r, i_ref, on, off, thermal = seen[best]
+    tried = [dict(on_advance_deg=k[0], off_advance_deg=k[1], torque_nm=t(k),
+                  i_a=round(seen[k][1], 4) if seen[k] else None) for k in sorted(seen)]
+    return r, i_ref, on, off, dict(kind='searched', on_advance_deg=best[0], off_advance_deg=best[1],
+                                   reference=dict(theta_on_deg=round(on0, 2), theta_off_deg=round(off0, 2)),
+                                   reference_torque_nm=t((0.0, 0.0)), tried=tried,
+                                   basis='per-corner coordinate search over the campaign angle grid, each pair '
+                                         'judged after the winding hot-spot derate'), thermal
+
+
+def _corner_run(fmap, card, P, corner, fixed, fidelity, on=None, off=None):
     from motors.custom import srm_drive_sim as D
     rpm = float(corner.get('speed_rpm', 3000.0))
     v = float(corner.get('supply_v', fixed['bus_v']))
     R = card['phase_resistance_ohm_hot']
     p_allow = card['allowed_copper_loss_w']
-    on, off = _policy(fmap_geo(P))
+    if on is None:
+        on, off = _policy(fmap_geo(P))
     i_ref = min(card['rated_current_a'], fixed['driver_i_max_a'])
     r = None
     for _ in range(3):                                   # scale the chop level to the thermal allowance
@@ -581,11 +657,15 @@ def _evaluate(design, der, fixed, corner, fidelity):
             _CACHE[key] = D.FluxMap([math.radians(a) for a in MAP_ANGLES_DEG], tab['currents'], tab['psi'], 4,
                                     'fem-map')
     fmap = _CACHE[key]
-    r, i_ref, on, off = _corner_run(fmap, card, P, corner, fx, fidelity)
     rpm = float(corner.get('speed_rpm', 3000.0))
-    # long-term limits are hard: screen AND refine rate the chop level by the winding hot spot
-    r, i_ref, sl_ref, hs_ref, derate = _hot_spot_derate(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
-    thermal = (sl_ref, hs_ref, derate)
+    if fx.get('angle_search'):
+        r, i_ref, on, off, pol, thermal = _angle_search(fmap, card, g, P, design, corner, fx, fidelity)
+    else:
+        r, i_ref, on, off = _corner_run(fmap, card, P, corner, fx, fidelity)
+        pol = dict(kind='reference')
+        # long-term limits are hard: screen AND refine rate the chop level by the winding hot spot
+        r, i_ref, sl_ref, hs_ref, derate = _hot_spot_derate(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref)
+        thermal = (sl_ref, hs_ref, derate)
     T_load = float(corner.get('load_torque_nm', fx['load_torque_nm']))
     edges = card['checks']['validity_edges']
     eddy_edge = next((e['edge_rps'] for e in edges if e['regime'].startswith('eddy')), None)
@@ -615,7 +695,7 @@ def _evaluate(design, der, fixed, corner, fidelity):
                margins=dict(torque=round(r['T_mean_nm'] / T_load - 1.0, 4)),
                limits=limits, torque_mean_nm=r['T_mean_nm'], usable_torque_nm=usable,
                ripple_pp_over_mean=r['ripple_pp_over_mean'], i_ref_a=i_ref, i_peak_a=r['i_peak_a'],
-               policy=dict(kind='reference', theta_on_deg=round(on, 2), theta_off_deg=round(off, 2)),
+               policy=dict(pol, theta_on_deg=round(on, 2), theta_off_deg=round(off, 2)),
                current_rise_s=rise, dwell_s=dwell, rise_over_dwell=rise / dwell if dwell > 0 else None,
                copper_loss_w=r['p_cu_w'], allowed_copper_loss_w=card['allowed_copper_loss_w'],
                               inertia_kg_m2=J, accel_margin_rad_s2=(r['T_mean_nm'] - T_load) / J if J else None,

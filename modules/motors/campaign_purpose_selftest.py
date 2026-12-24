@@ -88,6 +88,40 @@ finally:
     DS2.srm_card = _o2
 check('pure SRM speed campaign: scores its reach (1200 rpm), no cap; an edge above the reach does not bind',
       rs['score'] == 1200.0 and rs['speed_edge'] == 'base speed' and rs['margins'] == {})
+# srx-6 commutation angles: the per-corner search picks the pair that is best AFTER the hot-spot derate, never a
+# pair past the half rotor pitch; on a stub drive whose raw torque rises with dwell but whose heat derate punishes it
+import types as _ty
+A_ = D.A
+_s2 = (A_._corner_run, A_._hot_spot_derate, A_._policy, A_.fmap_geo)
+A_._policy = lambda g: (-37.0, -13.0)
+A_.fmap_geo = lambda P: {}
+
+
+def _cr(fmap, card, P, corner, fixed, fidelity, on=None, off=None):
+    dwell = off - on
+    return dict(T_mean_nm=0.001 * dwell), 3.0, on, off
+
+
+def _hd(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
+    dwell = off - on
+    t = 0.001 * dwell * (1.0 if dwell <= 27.0 else 0.5)           # past 27 deg of dwell the hot spot halves it
+    return dict(T_mean_nm=t), i_ref, {}, {}, dict(ok=True, derated=dwell > 27.0)
+
+
+A_._corner_run, A_._hot_spot_derate = _cr, _hd
+try:
+    out = A_._angle_search(_ty.SimpleNamespace(nr=4), {}, {}, {}, {}, {'speed_rpm': 5400.0},
+                           dict(angle_search=dict(on_advance_deg=[0.0, 2.0, 4.0, 8.0, 10.0],
+                                                  off_advance_deg=[-6.0, -3.0, 0.0, 3.0], passes=2)), 'screen')
+finally:
+    A_._corner_run, A_._hot_spot_derate, A_._policy, A_.fmap_geo = _s2
+_, _, on_, off_, pol_, _ = out
+check('angle search: best pair after the hot-spot derate (dwell 27 deg: on -37, off -10, a diagonal move), not the longest dwell',
+      (on_, off_) == (-37.0, -10.0) and pol_['kind'] == 'searched')
+check('angle search: turn-on past the half rotor pitch (-45 deg for 4 rotor poles) is never run',
+      all(x['torque_nm'] is None for x in pol_['tried'] if x['on_advance_deg'] >= 8.0))
+check('angle search: the reference pair is reported beside the chosen one',
+      pol_['reference'] == dict(theta_on_deg=-37.0, theta_off_deg=-13.0) and abs(pol_['reference_torque_nm'] - 0.024) < 1e-12)
 c_rss = next(x for x in C if x['name'] == 'exp:srm-radial-speed')
 check('the SRM speed campaign runs on the same card-level adapter as the hybrid one, hybrid off',
       c_rss['adapter'] == 'motors.custom.campaign_dspm:ADAPTER' and json.loads(c_rss['fixed_json'])['hybrid'] is False)
