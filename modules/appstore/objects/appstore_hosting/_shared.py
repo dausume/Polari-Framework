@@ -233,9 +233,11 @@ SEED_REMOTE_HOSTING = [
         'price_note': 'prepaid credit, no commitment; a Run Job sets '
                       'aside credit for its full time limit (max 24 h) '
                       'before it starts; instances from $2.99/GPU-hr; '
-                      'network volume $0.30/GB/month; auto top-up '
-                      'is opt-in, OFF by default (account dashboard, '
-                      '2026-12-23); a job at zero balance: not stated',
+                      'network volume $0.30/GB/month; its OWN credit '
+                      '($10 minimum) and keys, separate from serverless; '
+                      'auto top-up off unless switched on; at zero, jobs '
+                      'fail but volumes keep billing below zero '
+                      '(docs.cloud.featherless.ai/account/billing)',
         'sovereignty': 'your-cloud',
         'notes': 'training on prepaid credit; ROCm, so CUDA-only code '
                  'does not run; CPU/RAM per node not stated',

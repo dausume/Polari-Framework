@@ -190,6 +190,63 @@ class OpenAIReasoningProvider:
                 "capabilities": GATED_CAPABILITIES, "mode": "model", "model": self.model}
 
 
+class FeatherlessReasoningProvider:
+    """Featherless serverless inference through the isle's own client (featherless_client: urllib via the
+    outbound seam, no SDK). Same envelope and gated tool loop as OpenAIReasoningProvider."""
+
+    name = "featherless"
+
+    def __init__(self, api_key=None, model=None):
+        from polariApiServer import featherless_client
+        if not api_key:
+            raise featherless_client.FeatherlessNotConfigured("no Featherless API key stored")
+        if not model:
+            raise ValueError("featherless needs a model (a Hugging Face id)")
+        self._fc = featherless_client
+        self._key = api_key
+        self.model = model
+
+    def respond(self, message, node_context, history=None):
+        import json as _json
+        try:
+            from polariApiServer import ai_tools
+        except ImportError:
+            import ai_tools
+        tools = ai_tools.openai_tools()
+        counts = node_context.get("class_counts", {})
+        awareness = ", ".join(f"{k}={v}" for k, v in counts.items())
+        system = (
+            "You are the in-app AI assistant for Polari. Inspect before you write; every "
+            "interface mutation is a two-step gated proposal the human confirms; you cannot "
+            f"self-approve high-authority actions. Node awareness: {awareness}."
+        )
+        msgs = [{"role": "system", "content": system}]
+        for turn in (history or []):
+            if turn.get("role") in ("user", "assistant") and turn.get("content"):
+                msgs.append({"role": turn["role"], "content": turn["content"]})
+        msgs.append({"role": "user", "content": message})
+        proposals, text = [], ""
+        for _ in range(6):
+            resp = self._fc.chat(self.model, msgs, max_tokens=1024, tools=tools, api_key=self._key)
+            msg = (resp.get("choices") or [{}])[0].get("message") or {}
+            text = msg.get("content") or text
+            calls = msg.get("tool_calls") or []
+            msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls}
+                        if calls else {"role": "assistant", "content": msg.get("content") or ""})
+            if not calls:
+                break
+            for c in calls:
+                fn = c.get("function") or {}
+                try:
+                    args = _json.loads(fn.get("arguments") or "{}")
+                except ValueError:
+                    args = {}
+                out = ai_tools.dispatch(fn.get("name"), args, proposals)
+                msgs.append({"role": "tool", "tool_call_id": c.get("id"), "content": out})
+        return {"reply": text or "(no text response)", "proposals": proposals,
+                "capabilities": GATED_CAPABILITIES, "mode": "model", "model": self.model}
+
+
 def build_provider(name):
     """Construct a provider by name from the managed config (raises on failure).
     Used by get_provider (with fallback) and by config.validate (probe)."""
@@ -206,6 +263,8 @@ def build_provider(name):
         return AnthropicReasoningProvider(api_key=secret, model=model)
     if name in ("openai", "openai_compatible"):
         return OpenAIReasoningProvider(api_key=secret, model=model, base_url=settings.get("base_url"))
+    if name == "featherless":
+        return FeatherlessReasoningProvider(api_key=secret, model=model)
     raise ValueError(f"unknown provider {name!r}")
 
 

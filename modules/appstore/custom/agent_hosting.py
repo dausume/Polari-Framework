@@ -147,25 +147,34 @@ AGENT_HOSTS = (
          host_type='GPU jobs on prepaid credit (AMD MI325X, PyTorch on ROCm)', billing='prepaid-credit',
          workloads=['training', 'inference'], categories=['robot-arm', 'robot-tool', '3d-reconstruction'],
          sovereignty='your-cloud', energy='not stated by Featherless',
-         caveats=['automatic top-up exists for Pay-As-You-Go credit and is OFF by default (Dustin\'s account '
-                  'dashboard, 2026-12-23); whether GPU Cloud draws on the same balance, and what happens to a '
-                  'running job at zero, is not stated: confirm before buying (gpu@featherless.ai)',
+         caveats=['a SEPARATE console (console.cloud.featherless.ai, same login) with its OWN credit ($10 to '
+                  '$10,000, whole dollars) and its OWN scoped API keys: the serverless $5 credit does not train',
+                  'auto top-up is off until an owner switches it on; at zero, running instances stop (container '
+                  'disks erased) and Run Jobs fail, but network volumes keep billing and the balance CAN go below '
+                  'zero: delete volumes when done',
                   'ROCm: code that depends on CUDA-only parts does not run; smoke-test first',
-                  'a Run Job stops at 24 hours; a network volume costs $0.30 per GB per month while it exists'],
+                  'an instance starts only when credit covers one hour of its rate; a Run Job sets aside credit for '
+                  'its time limit'],
          setup={'training': [
-             'Buy prepaid credit of the exact amount you choose, with "Enable auto top-up" left unchecked (the '
-             'default for Pay-As-You-Go credit).',
-             'Create a network volume and put the code, task environments and demonstrations on it.',
-             'First run a short smoke test on the PyTorch (ROCm) template: import LeRobot / SmolVLA and take one '
-             'training step.',
-             'Submit the training as a Run Job on the PyTorch (ROCm) template with a time limit of at most 24 '
-             'hours: credit for the full limit is set aside before it starts.',
-             'Write checkpoints to the network volume, so the next Run Job resumes from them.',
-             'Download the trained policies, record them as policy artifacts, then delete the volume.'],
+             'Sign in at console.cloud.featherless.ai (same Featherless login) and add credit of the exact amount '
+             'you choose; leave auto top-up off.',
+             'Create a GPU Cloud API key on the Credentials page with the narrowest scopes (Instances: write) and '
+             'an expiry. It is a different key from the serverless one; store it the same way (never in chat).',
+             'Install the featherless-cloud CLI on the machine that submits jobs (a human step: it is an install).',
+             'Create a network volume (e.g. featherless-cloud volume create training --gb 20) and copy the code, '
+             'task environments and demonstrations onto it (volume cp).',
+             'Submit a Run Job: featherless-cloud exec --template featherless/rocm-pytorch --gpu-count 1 '
+             '--volume training:/workspace --env HF_HOME=/workspace/hf --timeout <seconds, max 24 h> -- <command>. '
+             'The base model is named INSIDE the script (a Hugging Face id, e.g. lerobot/smolvla_base), and '
+             'HF_HOME on the volume keeps the download for the next run.',
+             'Write checkpoints to the volume, so the next Run Job resumes from them.',
+             'Copy the trained policies back (volume cp -r), record each as a policy artifact, then DELETE the '
+             'volume: it bills until deleted, even below zero.'],
              'inference': ['Possible on an instance, but robot agents run locally beside the machine; use this for '
                            'batch evaluation only.']},
-         src='https://featherless.ai/platform/gpucloud/ondemand ; '
-             'https://featherless.ai/platform/gpucloud/mi325x-gpu-rental', as_of=AS_OF),
+         src='https://featherless.ai/platform/gpucloud/ondemand ; https://docs.cloud.featherless.ai/account/billing ; '
+             'https://docs.cloud.featherless.ai/get-started/credentials ; '
+             'https://docs.cloud.featherless.ai/examples/fine-tune-run-job', as_of=AS_OF),
     dict(name='featherless-serverless', option='featherless-serverless-payg', provider='Featherless AI',
          host_type='serverless inference endpoint (intermediary)', billing='prepaid-credit',
          workloads=['inference'], categories=['reasoning-chat', 'speech', 'vision'],
@@ -182,12 +191,17 @@ AGENT_HOSTS = (
              'Buy Pay-As-You-Go credit of the amount you choose.',
              'Leave "Enable auto top-up" UNCHECKED (the default) and keep both balance alerts on, so the spend '
              'stops at the credit bought.',
-             'Pick a model of a supported architecture (text, and some vision-language, TTS and OCR): public '
-             'Hugging Face models with 100+ downloads are available automatically.',
-             'Enter the API key into the instance\'s secret store (a human action).',
-             'Connect it in the store: openai_compatible with base_url https://api.featherless.ai/v1.']},
+             'Create an API key on the Featherless dashboard (step 2, Create key). Copy it straight into Polari: '
+             'never into a chat or a file.',
+             'In the store, open Featherless, click Load the model catalogue and choose a model by its Hugging '
+             'Face id. Nothing is loaded in advance: each request names its model, and any public model with '
+             '100+ downloads of a supported architecture is available.',
+             'Paste the key into the password field and click Select, save key & validate. The key is stored '
+             'chmod 600 on the backend and never shown again; the validate step makes one small paid request.',
+             'Your own fine-tuned model: connect your Hugging Face account on Featherless (Pay-As-You-Go, up to 10 '
+             'private slots, compatible classes up to 72B, full safetensors weights at fp16, not LoRA or GGUF).']},
          src='https://featherless.ai/pricing ; https://featherless.ai/docs/model-compatibility ; '
-             'https://featherless.ai/llms.txt', as_of=AS_OF),
+             'https://featherless.ai/docs/getting-started ; https://featherless.ai/llms.txt', as_of=AS_OF),
 )
 #: billing of hosting options checked on their own pages (others stay 'not-checked')
 OPTION_BILLING = {h['option']: h['billing'] for h in AGENT_HOSTS}

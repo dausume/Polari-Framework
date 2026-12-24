@@ -480,10 +480,10 @@ if __name__ == '__main__':
         AI_LINKAGES, API_FAMILIES, HOSTING_KINDS, LINKAGE_STATUSES,
         tool_report)
     from appstore.appstore_seed import SEED_AI_TOOLS
-    check('ai-0: the four tools Dustin named, one row each '
-          '(openai covers Codex)',
+    check('ai-0: the tools Dustin named, one row each '
+          '(openai covers Codex; featherless added 2026-12-23)',
           {t['name'] for t in SEED_AI_TOOLS}
-          == {'null', 'claude', 'openai', 'localai'})
+          == {'null', 'claude', 'openai', 'localai', 'featherless'})
     check('ai-0: every seed uses a known hosting kind + API family',
           all(t['hosting'] in HOSTING_KINDS
               and t['api_family'] in API_FAMILIES
@@ -523,15 +523,16 @@ if __name__ == '__main__':
     resp = _Resp()
     ai_api.on_get_ai_tools(_req(params={}), resp)
     tools = {t['name']: t for t in resp.media['tools']}
-    check('ai-1: list returns all four tools + the vocabulary',
-          resp.media['ok'] and resp.media['count'] == 4
+    check('ai-1: list returns all five tools + the vocabulary',
+          resp.media['ok'] and resp.media['count'] == 5
           and set(resp.media['linkages']) == set(AI_LINKAGES))
     check('ai-1: readiness joins LIVE from reasoning_config for '
           'provider-backed tools (booleans, never a secret)',
           all(tools[n]['readiness'] is not None
               and isinstance(tools[n]['readiness']['ready'], bool)
               and 'api_key' not in json.dumps(resp.media)
-              for n in ('null', 'claude', 'openai', 'localai')))
+              for n in ('null', 'claude', 'openai', 'localai',
+                        'featherless')))
     check('ai-1: the null fallback reports ready (always '
           'available, no LLM)',
           tools['null']['readiness']['ready'] is True)
