@@ -125,5 +125,41 @@ check('angle search: the reference pair is reported beside the chosen one',
 c_rss = next(x for x in C if x['name'] == 'exp:srm-radial-speed')
 check('the SRM speed campaign runs on the same card-level adapter as the hybrid one, hybrid off',
       c_rss['adapter'] == 'motors.custom.campaign_dspm:ADAPTER' and json.loads(c_rss['fixed_json'])['hybrid'] is False)
+# srx-6c: the hybrid drive's flux table / map on an analytic machine (stub solve, no FEM): psi = PSI cos(nr phi) +
+# (L0 + L1 cos(nr phi)) i, band torque = its co-energy derivative + cogging - the map check must agree
+import math as _m
+_NR, _PSI, _L0, _L1, _TC = 4, 0.02, 5e-3, 2e-3, 0.004
+
+
+def _stub_solve(g, P_, mag, N, i, ph, iron, refine):
+    c_, s_ = _m.cos(_NR * ph), _m.sin(_NR * ph)
+    return dict(psi=_PSI * c_ + (_L0 + _L1 * c_) * i,
+                torque=-_NR * s_ * (_PSI * i + 0.5 * _L1 * i * i) + _TC * _m.sin(2 * _NR * ph)), None
+
+
+_sm = D.machine
+D.machine = lambda der, fixed: (dict(nr=_NR), {}, {}, 50, 2.0, {}, {})
+try:
+    tab, err = D.flux_table({}, {}, 2.0, dict(map_step_deg=3.0, current_fractions=[0.35, 0.7, 1.0, 1.3]),
+                            solve_fn=_stub_solve)
+finally:
+    D.machine = _sm
+fm_ = D.fmap_of(tab)
+check('hybrid flux table: 30 angles over the 90 deg pitch x 9 currents (0 and +/- 4 fractions of the ceiling)',
+      err is None and len(tab['phis']) == 30 and len(tab['currents']) == 9 and tab['currents'][4] == 0.0
+      and abs(tab['currents'][-1] - 2.6) < 1e-12)
+check('hybrid flux map: the band torque agrees with the co-energy torque the drive uses (analytic machine, < 2 %)',
+      fm_.check['rms_diff_over_rms'] < 0.02)
+check('hybrid pairs: turn-off past the next window\'s turn-on (off < on) is refused; equal advances run',
+      not D._pair_ok(fm_, 6.0, 3.0) and D._pair_ok(fm_, 6.0, 6.0) and D._pair_ok(fm_, 0.0, 9.0))
+_c0 = dict(curve=[dict(speed_rps=0.0), dict(speed_rps=50.0, eddy_w=2.0, hysteresis_w=1.0)])
+pe_, ph_ = D.steel_loss_at(_c0, 6000.0)
+check('hybrid drive steel loss: eddy ~ w^2, hysteresis ~ w from the card curve (2x speed: 8 W, 2 W)',
+      abs(pe_ - 8.0) < 1e-9 and abs(ph_ - 2.0) < 1e-9)
+_cd = next(x for x in C if x['name'] == 'exp:dspm-axial-torque-best-drive')
+_fd = json.loads(_cd['fixed_json'])
+check('the hybrid drive campaigns carry the drive grid and the hybrid angle grid as seed rows',
+      _fd['drive_sim']['map_step_deg'] == 3.0 and 'angle_search_hybrid' in _fd and
+      any(x['name'] == 'exp:dspm-radial-speed-best-drive' for x in C))
 print('%d/%d checks passed' % (n[1], n[0]))
 sys.exit(0 if n[0] == n[1] else 1)

@@ -353,18 +353,58 @@ def _angles_ok(on, off, nr):
     return on > -180.0 / nr + 1e-6 and off <= 0.0 and off - on >= 1.0
 
 
+def grid_search(spec, value):
+    """the angle grid search both machines share (srx-6): from the reference pair (0, 0), coordinate passes (on,
+    then off, fixed spec passes), then a pattern search on the grid - the 8 neighbours of the best pair until none
+    is better (the one-axis passes miss a ridge that needs both angles to move together; the selftest holds such a
+    case). value(a_on, a_off) -> the judged torque, or None for a pair refused or failed. Returns the best pair."""
+    adv_on = [float(x) for x in spec['on_advance_deg']]
+    adv_off = [float(x) for x in spec['off_advance_deg']]
+    memo = {}
+
+    def v(k):
+        if k not in memo:
+            memo[k] = value(*k)
+        return memo[k]
+
+    def better(k, b):
+        return v(k) is not None and v(k) > (v(b) if v(b) is not None else -1e18) * (1 + 1e-6)
+    best = (0.0, 0.0)
+    v(best)
+    for _ in range(int(spec.get('passes', 2))):
+        moved = False
+        for axis in (0, 1):
+            for a in (adv_on if axis == 0 else adv_off):
+                k = (a, best[1]) if axis == 0 else (best[0], a)
+                if better(k, best):
+                    best, moved = k, True
+        if not moved:
+            break
+    so, sf = sorted(adv_on), sorted(adv_off)
+    while True:
+        if best[0] not in so or best[1] not in sf:
+            break
+        io, jf = so.index(best[0]), sf.index(best[1])
+        nb = [(so[io + di], sf[jf + dj]) for di in (-1, 0, 1) for dj in (-1, 0, 1)
+              if (di or dj) and 0 <= io + di < len(so) and 0 <= jf + dj < len(sf)]
+        top = max(nb, key=lambda k: v(k) if v(k) is not None else -1e18)
+        if better(top, best):
+            best = top
+        else:
+            break
+    return best
+
+
 def _angle_search(fmap, card, g, P, design, corner, fixed, fidelity):
     """srx-6 (Dustin 2026-12-23, "start on the code": commutation angles). The turn-on / turn-off angles chosen
     PER CORNER, as a controller's speed table would hold them: a coordinate search over advances from the
-    reference policy (_policy), on then off, repeated, then a grid pattern search. The grid is the campaign's (fixed angle_search:
+    reference policy (_policy), on then off, repeated, then a grid pattern search (grid_search). The grid is the campaign's (fixed angle_search:
     on_advance_deg, off_advance_deg, passes - seed rows, no defaults here). Each pair is judged by its torque AFTER
     the winding hot-spot derate (the same _hot_spot_derate the reference runs take): a longer dwell adds copper
     heat, so a pair that wins at the mean rating can lose at the hot spot (seen on the radial leader at 5400 rpm,
     2026-12-23). Returns (run, i_ref, on, off, policy, (steel loss, hot spot, derate))."""
     spec = fixed['angle_search']
     on0, off0 = _policy(fmap_geo(P))
-    adv_on = [float(x) for x in spec['on_advance_deg']]
-    adv_off = [float(x) for x in spec['off_advance_deg']]
     seen = {}
 
     def run(a_on, a_off):
@@ -384,34 +424,7 @@ def _angle_search(fmap, card, g, P, design, corner, fixed, fidelity):
         r = seen.get(k)
         return r[0]['T_mean_nm'] if r and r[4][2]['ok'] else None
 
-    best = (0.0, 0.0)
-    run(*best)
-    for _ in range(int(spec.get('passes', 2))):
-        moved = False
-        for axis in (0, 1):
-            for a in (adv_on if axis == 0 else adv_off):
-                k = (a, best[1]) if axis == 0 else (best[0], a)
-                run(*k)
-                if t(k) is not None and t(k) > (t(best) or -1e18) * (1 + 1e-6):
-                    best, moved = k, True
-        if not moved:
-            break
-    # then a pattern search on the grid: the 8 neighbours of the best pair, until none is better (the one-axis
-    # passes miss a ridge that needs both angles to move together; the selftest holds such a case)
-    so, sf = sorted(adv_on), sorted(adv_off)
-    while True:
-        io, jf = so.index(best[0]) if best[0] in so else None, sf.index(best[1]) if best[1] in sf else None
-        if io is None or jf is None:
-            break
-        nb = [(so[io + di], sf[jf + dj]) for di in (-1, 0, 1) for dj in (-1, 0, 1)
-              if (di or dj) and 0 <= io + di < len(so) and 0 <= jf + dj < len(sf)]
-        for k in nb:
-            run(*k)
-        top = max(nb, key=lambda k: t(k) if t(k) is not None else -1e18)
-        if t(top) is not None and t(top) > (t(best) or -1e18) * (1 + 1e-6):
-            best = top
-        else:
-            break
+    best = grid_search(spec, lambda a, b: (run(a, b), t((a, b)))[1])
     r, i_ref, on, off, thermal = seen[best]
     tried = [dict(on_advance_deg=k[0], off_advance_deg=k[1], torque_nm=t(k),
                   i_a=round(seen[k][1], 4) if seen[k] else None) for k in sorted(seen)]

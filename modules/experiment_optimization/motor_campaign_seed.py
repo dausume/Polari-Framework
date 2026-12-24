@@ -361,6 +361,49 @@ SEED_MOTOR_TARGETS += [
     _t(RSSA, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'mean torque at speed, angles searched'),
 ]
 
+# ---- srx-6c the HYBRID on the step-by-step drive (Dustin 2026-12-23 "yes" to the hybrid drive simulation; 2026-12-24
+# "please work on them"): motors.custom.campaign_dspm.drive_screen on dspm_drive_sim (dds-1).
+# Flux map grid: 3 deg over the 90 deg rotor pitch (30 angles, the card's own step) x currents 0 and +/- 0.35, 0.7,
+# 1.0, 1.3 of the chop ceiling min(card rating, driver cap); 1.3 covers the sim's 1.25 x chop current limit. The
+# axial solve costs ~8 s (radial ~0.45 s) on this machine (2026-12-24), so 270 solves = ~36 min per axial design:
+# finalists only. dt 2 us and 4 periods as the pure-SRM drive runs (campaign_srm._corner_run). The hot-spot derate
+# bisects the chop level 10 times (0.1 % of the start level: below the map's own uncertainty).
+DRIVE_SIM = dict(map_step_deg=3.0, current_fractions=[0.35, 0.7, 1.0, 1.3], current_top_factor=1.0, dt_s=2e-6,
+                 periods=4, derate_bisections=10)
+# Hybrid commutation advances (deg mechanical, + = earlier) from the magnet-flux zero crossings (bipolar: each sign's
+# window is half the 90 deg pitch). Current rise lags at speed, so turn-on advances to +12 deg (48 deg electrical);
+# turn-off from 6 deg late to 15 deg early (turn-off may not pass the next window's turn-on: off >= on, checked in
+# campaign_dspm._pair_ok). 3 deg steps; 2 coordinate passes then the grid pattern search. A first range, not tuned:
+# the selected pair is reported with every pair tried, so a best on the grid edge shows.
+HYBRID_ANGLE_SEARCH = dict(on_advance_deg=[-6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0],
+                           off_advance_deg=[-6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0], passes=2)
+DATD, DRSD = DATB + '-drive', DRSB + '-drive'
+SEED_MOTOR_CAMPAIGNS += [
+    _c(DATD, 'Axial 6/4 HYBRID, TORQUE, on the step-by-step bipolar drive with the commutation angles searched',
+       'motors.custom.campaign_dspm:ADAPTER',
+       dict(_HOT, machine='axial', supply_v=21.6, ambient_c=40.0, drive_sim=DRIVE_SIM,
+            angle_search_hybrid=HYBRID_ANGLE_SEARCH,
+            design_defaults=dict(_BEST_AX, potting='air', magnet='opt-sintered-hexaferrite')),
+       'srx-6c: as %s, judged by the hybrid drive simulation (full-pitch FEM map, driver cap, winding hot spot) '
+       'instead of the card curve; simulated only' % DATB, cap=4),
+    _c(DRSD, 'Radial 6/4 HYBRID, SPEED, on the step-by-step bipolar drive with the commutation angles searched',
+       'motors.custom.campaign_dspm:ADAPTER',
+       dict(_HOT, machine='radial', supply_v=21.6, ambient_c=40.0, drive_sim=DRIVE_SIM,
+            angle_search_hybrid=HYBRID_ANGLE_SEARCH,
+            design_defaults=dict(_BEST_RA, potting='air', split=0.5, magnet_mm=6.0)),
+       'srx-6c: as %s, torque at the speed corners from the hybrid drive simulation; simulated only' % DRSB, cap=4),
+]
+SEED_MOTOR_PARAMETERS += [dict(p, name=p['name'] + '-drive', campaign_ref=p['campaign_ref'] + '-drive')
+                          for p in list(SEED_MOTOR_PARAMETERS) if p['campaign_ref'] in (DATB, DRSB)]
+SEED_MOTOR_PARAMETERS += [
+    _p(DRSD, 'speed_rpm', 'numerical-discrete', [3000.0, 5400.0], role='condition', unit='rpm', order=2,
+       basis='the speed purpose\'s rungs (as the radial SRM drive runs: 5400 rpm scored, 3000 reported)'),
+]
+SEED_MOTOR_TARGETS += [
+    _t(DATD, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'drive-sim mean torque at speed, worst corner, angles searched'),
+    _t(DRSD, 'usable_torque_nm', 'MAX', 0.0, 0.3, 'N m', 'drive-sim mean torque at the speed corners, angles searched'),
+]
+
 # the ferrite block's 'coil_pack' is held at the casing's (a categorical with one level would fail the check)
 SEED_MOTOR_PARAMETERS = [p for p in SEED_MOTOR_PARAMETERS if p['name'] != 'exp-param:pm-ferrite-m3:coil_pack']
 
