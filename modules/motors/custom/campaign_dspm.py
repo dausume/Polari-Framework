@@ -33,7 +33,7 @@ import sys
 
 from motors.custom import campaign_srm as A
 
-NAME, VERSION = 'dspm-purpose', 'srx-6'
+NAME, VERSION = 'dspm-purpose', 'srx-6b'
 MM = 1e-3
 _CACHE = {}
 MAGNETS = ('opt-sintered-hexaferrite', 'opt-bonded-hexaferrite-geopolymer', 'opt-fe16n2-sps-bulk')
@@ -167,12 +167,67 @@ def torque_at(c, rpm):
     return cv[0]['torque_nm']
 
 
+def limited(c, der, design, fixed):
+    """srx-6b (Dustin 2026-12-23, "a thorough search ... for both SRM and Hybrid"): the hybrid card under the SAME
+    hard limits the pure-SRM drive runs carry. The card's current at each speed (copper + steel filling the MEAN
+    rating) is capped at the driver current (fixed driver_i_max_a) and then lowered until the winding HOT SPOT
+    (campaign_srm.hot_spot: the same lumped surface + coil / former / half-tooth conduction, the design's potting and
+    former) is at or below the family limit; torque is taken in proportion to current, as the card does. The steel
+    loss is held at the card's rated-field value (an upper estimate below rated current). Still no current-rise
+    simulation: the curve stays an UPPER estimate at speed. Copper loss uses the card's own I^2 R_hot convention."""
+    fx = A.fixed_for(fixed)
+    P = der['params']
+    amb = float(fixed.get('ambient_c', 40.0))
+    sc = A._card(P, float(fixed.get('supply_v', 21.6)), amb)
+    if sc.get('error'):
+        return dict(c, error='hot-spot card: %s' % sc['error'])
+    g = A.fmap_geo(P)
+    pot, frm = A.stack_of(design)
+    t_max = float(sc['t_winding_max_c'])
+    R, i_cap = float(c['phase_resistance_ohm_hot']), float(fx['driver_i_max_a'])
+    out, binds = [], set()
+    for p in c['curve']:
+        i_w = float(p.get('current_a') or 0.0)
+        if i_w <= 0 or p['torque_nm'] <= 0:
+            out.append(dict(p, torque_nm=0.0, current_a=0.0, limited_by='none left'))
+            continue
+        i, why = i_w, 'card rating'
+        if i > i_cap:
+            i, why = i_cap, 'driver cap %.1f A' % i_cap
+        pfe = float(p.get('eddy_w') or 0.0) + float(p.get('hysteresis_w') or 0.0)
+
+        def hot(x):
+            return A.hot_spot(sc, g, P, amb, x * x * R, pfe, pot, frm, design.get('stack', 1))
+        hs = hot(i)
+        if hs['hot_spot_c'] > t_max:
+            if hot(0.0)['hot_spot_c'] > t_max:
+                i, why, hs = 0.0, 'hot spot over %.0f C at any current (steel loss alone)' % t_max, hot(0.0)
+            else:                                     # bisect: steel loss does not scale with i, so no i^2 shortcut
+                lo, hi = 0.0, i
+                for _ in range(40):
+                    mid = (lo + hi) / 2
+                    if hot(mid)['hot_spot_c'] <= t_max:
+                        lo = mid
+                    else:
+                        hi = mid
+                i, why = lo, 'hot spot %.0f C' % t_max
+                hs = hot(i)
+        binds.add(why)
+        out.append(dict(p, torque_nm=round(p['torque_nm'] * i / i_w, 6), current_a=round(i, 4),
+                        hot_spot_c=hs['hot_spot_c'], limited_by=why))
+    return dict(c, curve=out, curve_card=c['curve'], limits_applied=sorted(binds),
+                limit_basis='srx-6b: driver cap + winding hot spot (campaign_srm.hot_spot), as the pure-SRM runs')
+
+
 def screen(design, der, fixed, corner, numeric):
     c = card(der, fixed, numeric)
     if c.get('error'):
         return dict(ok=False, error='card refused: %s' % c['error'])
     if not hybrid(fixed):
         return _srm_screen(c, fixed, corner)
+    c = limited(c, der, A.with_defaults(design, fixed), fixed)
+    if c.get('error'):
+        return dict(ok=False, error=c['error'])
     dm = c['demag']
     margins = {}
     if dm.get('margin') is not None:
@@ -185,15 +240,18 @@ def screen(design, der, fixed, corner, numeric):
                   speed_edge=edge[0], back_emf_v_s_rad=c['back_emf_v_s_rad'], turns_per_coil=c['turns_per_coil'],
                   rated_current_a=c['rated_current_a'], mass_kg=c['mass_kg'], demag=dm,
                   magnet=c['magnet'], curve=c['curve'], gaps=c['gaps'], evidence='simulated')
+    common['limits_applied'] = c['limits_applied']
     if _radial(fixed):
         mid = torque_at(c, v_rpm / 2)
-        return dict(ok=True, score=round(v_rpm, 1), margins=margins, limits=[edge[0]],
+        return dict(ok=True, score=round(v_rpm, 1), margins=margins, limits=[edge[0]] + c['limits_applied'],
                     torque_at_half_reach_nm=round(mid, 6), score_basis='the speed the card reaches (rpm), no cap',
                     **common)
     rpm = float(corner.get('speed_rpm', 300.0))
     T = torque_at(c, rpm)
-    return dict(ok=True, score=round(T, 6), margins=margins, limits=[], torque_at_speed_nm=round(T, 6),
-                speed_rpm=rpm, score_basis='torque at speed from the card\'s curve, no floor', **common)
+    return dict(ok=True, score=round(T, 6), margins=margins, limits=list(c['limits_applied']),
+                torque_at_speed_nm=round(T, 6), speed_rpm=rpm,
+                score_basis='torque at speed from the card\'s curve under the driver cap and hot spot, no floor',
+                **common)
 
 
 def refine(design, der, fixed, corner, numeric):

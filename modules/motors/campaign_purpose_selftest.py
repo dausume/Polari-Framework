@@ -42,14 +42,35 @@ stub = dict(curve=[dict(speed_rps=0.0, torque_nm=0.08), dict(speed_rps=10.0, tor
             back_emf_v_s_rad=0.1, turns_per_coil=100, rated_current_a=1.0, mass_kg=0.5, magnet={}, gaps=[])
 check('torque_at interpolates the card curve and is 0 past its end',
       abs(D.torque_at(stub, 900.0) - 0.04) < 1e-12 and D.torque_at(stub, 1500.0) == 0.0)
-_orig = DS.dspm_card
+_orig, _lim = DS.dspm_card, D.limited
 DS.dspm_card = lambda *a, **k: stub
+D.limited = lambda c, *a, **k: dict(c, limits_applied=[])      # the limits have their own check below
 try:
     der = dict(params={'x': 1})
     ra = D.screen({}, der, {'machine': 'radial'}, {}, {})
     ax = D.screen({}, der, {'machine': 'axial', 'supply_v': 21.0}, {'speed_rpm': 600.0}, {})
 finally:
-    DS.dspm_card = _orig
+    DS.dspm_card, D.limited = _orig, _lim
+# srx-6b: the hybrid curve under the driver cap + hot spot, on a stub thermal model hot = amb + 10 (i^2 R + p_fe)
+A_ = D.A
+_s = (A_._card, A_.fmap_geo, A_.hot_spot)
+A_._card = lambda *a, **k: dict(t_winding_max_c=100.0)
+A_.fmap_geo = lambda P: {}
+A_.hot_spot = lambda sc, g, P, amb, pcu, pfe, *a: dict(hot_spot_c=amb + 10.0 * (pcu + pfe))
+try:
+    cl = dict(phase_resistance_ohm_hot=1.0, curve=[
+        dict(speed_rps=0.0, torque_nm=0.2, current_a=4.0, eddy_w=0.0),      # cap 3 A -> 9 W -> 130 C: hot spot binds
+        dict(speed_rps=10.0, torque_nm=0.1, current_a=2.0, eddy_w=1.0),     # 5 W -> 90 C: card rating stands
+        dict(speed_rps=20.0, torque_nm=0.1, current_a=1.0, eddy_w=7.0)])    # steel alone: 40 + 70 = 110 C, none
+    L = D.limited(cl, dict(params={}), {}, {'ambient_c': 40.0})
+finally:
+    A_._card, A_.fmap_geo, A_.hot_spot = _s
+c0, c1, c2 = L['curve']
+check('hybrid limits: the hot spot is solved to the limit (i = sqrt(6) A, torque in proportion to current)',
+      abs(c0['current_a'] - 6 ** 0.5) < 1e-3 and abs(c0['torque_nm'] - 0.2 * 6 ** 0.5 / 4) < 1e-4)
+check('hybrid limits: a point inside both limits keeps the card current',
+      c1['current_a'] == 2.0 and c1['torque_nm'] == 0.1 and c1['limited_by'] == 'card rating')
+check('hybrid limits: steel loss alone over the limit leaves no torque', c2['torque_nm'] == 0.0)
 check('radial hybrid scores the speed it reaches (1200 rpm here), no cap; the limiting edge is named',
       ra['score'] == 1200.0 and ra['speed_edge'] == 'back-EMF base speed')
 check('axial hybrid scores torque at speed (0.06 N m at 600 rpm), no floor', abs(ax['score'] - 0.06) < 1e-9)
