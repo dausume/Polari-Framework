@@ -147,12 +147,14 @@ AGENT_HOSTS = (
          host_type='GPU jobs on prepaid credit (AMD MI325X, PyTorch on ROCm)', billing='prepaid-credit',
          workloads=['training', 'inference'], categories=['robot-arm', 'robot-tool', '3d-reconstruction'],
          sovereignty='your-cloud', energy='not stated by Featherless',
-         caveats=['their pages do not say what happens at zero balance or whether automatic top-up exists: '
-                  'confirm both before buying (gpu@featherless.ai)',
+         caveats=['automatic top-up exists for Pay-As-You-Go credit and is OFF by default (Dustin\'s account '
+                  'dashboard, 2026-12-23); whether GPU Cloud draws on the same balance, and what happens to a '
+                  'running job at zero, is not stated: confirm before buying (gpu@featherless.ai)',
                   'ROCm: code that depends on CUDA-only parts does not run; smoke-test first',
                   'a Run Job stops at 24 hours; a network volume costs $0.30 per GB per month while it exists'],
          setup={'training': [
-             'Buy prepaid credit of the exact amount you choose, after confirming there is no automatic top-up.',
+             'Buy prepaid credit of the exact amount you choose, with "Enable auto top-up" left unchecked (the '
+             'default for Pay-As-You-Go credit).',
              'Create a network volume and put the code, task environments and demonstrations on it.',
              'First run a short smoke test on the PyTorch (ROCm) template: import LeRobot / SmolVLA and take one '
              'training step.',
@@ -171,9 +173,15 @@ AGENT_HOSTS = (
          caveats=['inference only: it cannot train, and it serves no robot policies',
                   'the $25/month Chat plan excludes app/API traffic and background automation: agents need '
                   'Pay-As-You-Go credit (from $5, never expires, billed per token)',
-                  'another party processes the data (the privacy-filter recommendation applies)'],
+                  'another party processes the data (the privacy-filter recommendation applies)',
+                  'auto top-up is an opt-in checkbox, OFF by default; the dashboard says it exists "so requests '
+                  'don\'t fail", i.e. at zero requests fail rather than overdraw; alerts below $5 and at empty '
+                  '(account dashboard, 2026-12-23). Dustin is testing that no top-up happens: until then, '
+                  'observed, not proven'],
          setup={'inference': [
              'Buy Pay-As-You-Go credit of the amount you choose.',
+             'Leave "Enable auto top-up" UNCHECKED (the default) and keep both balance alerts on, so the spend '
+             'stops at the credit bought.',
              'Pick a model of a supported architecture (text, and some vision-language, TTS and OCR): public '
              'Hugging Face models with 100+ downloads are available automatically.',
              'Enter the API key into the instance\'s secret store (a human action).',

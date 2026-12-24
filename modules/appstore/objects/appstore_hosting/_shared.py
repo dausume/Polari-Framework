@@ -233,8 +233,9 @@ SEED_REMOTE_HOSTING = [
         'price_note': 'prepaid credit, no commitment; a Run Job sets '
                       'aside credit for its full time limit (max 24 h) '
                       'before it starts; instances from $2.99/GPU-hr; '
-                      'network volume $0.30/GB/month; zero-balance and '
-                      'auto top-up behaviour not stated — ask first',
+                      'network volume $0.30/GB/month; auto top-up '
+                      'is opt-in, OFF by default (account dashboard, '
+                      '2026-12-23); a job at zero balance: not stated',
         'sovereignty': 'your-cloud',
         'notes': 'training on prepaid credit; ROCm, so CUDA-only code '
                  'does not run; CPU/RAM per node not stated',
@@ -251,8 +252,10 @@ SEED_REMOTE_HOSTING = [
         'price_as_of': _AS_OF_AGENTS,
         'price_source': 'https://featherless.ai/pricing',
         'price_note': 'prepaid credits that never expire, billed per '
-                      'token; the $25/mo Chat plan is NOT for app/API '
-                      'traffic or automation',
+                      'token; auto top-up opt-in, OFF by default '
+                      '(account dashboard, 2026-12-23; no-top-up test '
+                      'pending); the $25/mo Chat plan is NOT for '
+                      'app/API traffic or automation',
         'sovereignty': 'intermediary',
         'notes': 'inference only (supported text, some vision-language '
                  '/ TTS / OCR architectures); OpenAI-compatible at '
