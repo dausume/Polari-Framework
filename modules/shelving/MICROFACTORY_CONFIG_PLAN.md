@@ -221,6 +221,18 @@ How each kind of agent starts:
   that: develop and smoke-test on an instance, stopped whenever idle; run the real training as Run Jobs ($2.59 for
   one GPU), which stop billing when the command exits, so a forgotten machine cannot spend the credit. Budget per
   purchase = GPU-hours planned x rate + volume GB x $0.30/month; credit bought is that amount.
+- **D-mfc-13 (Dustin 2026-12-23): training data goes through Hugging Face as the transit ("A2"), never a
+  Featherless network volume.** One repo per run (`<ns>/transit-<run>`): the isle stages in/ (code, data, resume
+  checkpoint); the Run Job (no `--volume`; its container disk is erased when it ends) uploads each finished
+  checkpoint with a sha256 manifest as it is written, and status.json at exit or on SIGTERM; pol-core pulls out/
+  to its 2 TB store and verifies every file. The repo is KEPT afterwards ("leaving the repo is fine"); delete is
+  opt-in and refused unless every check passes. Built: `shelving/custom/agent_transit.py`,
+  `shelving/remote/hf_transit_job.py`, selftest 14/14.
+  - Cost where it sits (huggingface.co/docs/hub/storage-limits, read 2026-12-23): a free account has
+    "Best-effort" public storage and 100 GB private; pay-as-you-go private storage ($18/TB/month) is listed only
+    above the PRO / Team / Enterprise allowances. History counts toward usage. Not stated: what a free account
+    sees at its limit. Public storage beyond "the first few gigabytes" is asked to be "genuine value to other
+    users".
 - **Proposed order:**
   1. Local CPU first: tool controllers, demonstrations, small state-based policies.
   2. For the vision-based arm agents, either:
