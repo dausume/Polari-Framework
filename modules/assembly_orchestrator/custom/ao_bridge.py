@@ -49,16 +49,20 @@ class Bridge:
         self.faults, self.log = [], []
 
     # ---- one control tick
-    def tick(self, ctrl=None):
+    def tick(self, ctrl=None, twin_ctrl=None):
         """Apply control inputs (or keep the held ones), step both worlds, compare. -> dict(ok, tick, time_s,
-        events, space, readings) where readings is the REAL side's drive readings (what firmware would report)."""
+        events, space, readings) where readings is the REAL side's drive readings (what firmware would report).
+        twin_ctrl: what the twin's drives get when that differs from the real ones (each world has its own
+        simulated device closing its own loop on the same command object); None = the same as `ctrl`."""
         if ctrl:
             r = self.real.set_ctrl(ctrl)
             if not r['ok']:
                 return dict(ok=False, error=r['error'])
-            t = self.twin.set_ctrl(ctrl)
-            if not t['ok']:           # cannot happen with identical actuators; kept so the two never diverge silently
-                return dict(ok=False, error='the twin refused what the real world accepted: %s' % t['error'])
+        tc = ctrl if twin_ctrl is None else twin_ctrl
+        if tc:
+            t = self.twin.set_ctrl(tc)
+            if not t['ok']:           # kept so the two never diverge silently
+                return dict(ok=False, error='the twin refused its control input: %s' % t['error'])
         for _ in range(self.n):
             self.real.step()
             self.twin.step()

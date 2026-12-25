@@ -46,11 +46,14 @@
    "controlspace_seed"
   ],
   "selftests": [
-   "controlspace_selftest",
+   "control_device_mujoco_selftest",
+   "control_device_selftest",
+   "control_mujoco_selftest",
    "controlspace_rows_selftest",
-   "control_mujoco_selftest"
+   "controlspace_selftest"
   ],
   "custom": [
+   "custom/control_device",
    "custom/control_sim",
    "custom/control_state",
    "custom/control_wire"
@@ -85,7 +88,8 @@
  "initialData": false,
  "selftests": [
   "controlspace_selftest",
-  "controlspace_rows_selftest"
+  "controlspace_rows_selftest",
+  "control_device_selftest"
  ],
  "security": {
   "profile": "web-app",

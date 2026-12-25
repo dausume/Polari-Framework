@@ -29,6 +29,8 @@ import math
 RESULTS = ('applied', 'rejected-invalid', 'rejected-busy')     # LightStateV2's vocabulary
 STATUS = ('idle', 'active', 'saturated', 'fault')
 COMMAND_ID_MAX = 65535
+#: string fields carried as one byte on the wire (the standing EnumMapping idea; 0 = none of these)
+ENUMS = {'status': list(STATUS), 'last_command_result': list(RESULTS)}
 
 #: (field, type, direction, meaning). direction: key | command | telemetry | both
 FIELDS = (
