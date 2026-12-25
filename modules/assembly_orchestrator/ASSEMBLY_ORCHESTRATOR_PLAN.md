@@ -106,6 +106,38 @@ actions where current is too coarse (to be found per action, not assumed).
 What an agent's error is under this rule: the misalignment that stays below the event threshold, and the time an
 event takes to be noticed. That is what the measured error model holds, and what training scales toward.
 
+**Cameras are pairs (Dustin 2026-12-24).** Every camera exists twice, in the real space and in the twin, and the
+two must match; `ao_cameras` holds both poses and their difference (over tolerance = a `camera moved` event).
+Three mounts:
+
+| Mount | Good for | Limit |
+|---|---|---|
+| fixed, on the frame | a steady overview; a reference the others are checked against | fixed view, blocked by whatever stands in front |
+| on a working arm (wrist) | a close view of that arm's own tool point | goes where the work goes: not counted on to watch anything else while its arm is busy |
+| on a dedicated camera arm | can be sent to look at a place | one view at a time; it is another arm to place, power and keep clear |
+
+Which mix is needed is computed, not assumed: list the **critical points** (where an event would matter: each jig,
+bin, hand-off, path) with the views each needs, and `coverage` proves which are unwatched (view cone, range, line
+of sight past obstacle spheres). `camera_arm_views` gives where a camera arm could stand to see a point, and
+`cover_with` adds cameras until every point has its views. Seeing a place is necessary for catching an event there,
+not sufficient, so coverage only proves a point unwatched.
+
+**The simReal space (Dustin 2026-12-24).** For training and testing, a second simulated space plays reality.
+Agents read only the twin; cameras and drive readings come out of simReal. The two start identical, then
+**purposeful faults** are applied to simReal alone: an object added, moved, removed or swapped for another part, a
+camera knocked, a load scaled (a wrong mass, friction or fit). What was injected is the ground truth, so a run is
+scored (`ao_simreal.score`):
+- **caught**, with the delay from fault to report, and whether the response was at least the expected one (stop
+  for a new object or a force mismatch, rescan for an object update or a moved camera);
+- **missed**: it could have been observed and was not;
+- **coverage gap**: nothing could have observed it (no camera saw the place, or that drive is not measured). Not a
+  fault of the monitor: it is the evidence for more cameras or a camera arm;
+- **below threshold**: correctly silent. This is the error an agent must tolerate;
+- **false alarm**: reported with nothing behind it.
+A reference monitor that reports every observable difference sets the ceiling a real monitor is compared with.
+Built at the bookkeeping level (plain records, host); the same faults and scoring carry over when both spaces are
+MuJoCo worlds (ao-4c).
+
 | Part | Reads | Gives | May be |
 |---|---|---|---|
 | Camera registration | camera frames | each camera's pose in the twin | classical, residual, learned |
@@ -154,13 +186,16 @@ Not registered with the server yet: there are no row classes, only pure code and
 | ao-1 | Level 0: regions, elements, force bounds, tools, actions, the sequence screen, the level-1 replay hand-off, lock stops, sphere clearance. **Built** | `assembly_orchestrator_selftest` (host) |
 | ao-2 | Composite contracts, object tokens, the measured error model and `observe()`, `check_composition`. **Built** | same selftest |
 | ao-3 | Elements from real rows: the six registry arms (derived reach sphere, cited ratings), a `mech` gantry and drivetrain, the hoist, lift and vice modules; the shelf plan's actions as `action` rows; placement search | the 1 kg benchmark screened at level 0 agrees with its level-1 result (no level-1 pass that level 0 refused) |
-| ao-4 | `ao_twin`: object tokens over an mj-11 world; ray cast, distance, clearance and look-ahead queries; divergence from a rendered against an observed view | needs the offscreen camera (open since mj-12) |
+| ao-4a | Camera pairs (real and twin pose), mounts, coverage of critical points, camera-arm candidate views. **Built** (`ao_cameras`) | same selftest |
+| ao-4b | simReal: faults injected into the space playing reality, ground truth, observability, scoring of a monitor and of the responses. **Built** (`ao_simreal`, bookkeeping level) | same selftest |
+| ao-4c | `ao_twin`: simReal and twin as two mj-11 worlds; object tokens; ray cast, distance, clearance and look-ahead queries; events from a rendered against an observed view | needs the offscreen camera (open since mj-12) |
 | ao-5 | `ao_perception`: camera registration to the twin; the first measured error model (one camera, one known part) | a real measurement; hardware needed |
 | ao-6 | `ao_agents`: device agents behind the contract (classical first), the symbolic orchestrator, `observe()` wired into training as the state-error curriculum axis | one shelf step done end to end in sim |
 | ao-7 | Row classes, server registration, a page | – |
 
 ## Open decisions (Dustin)
 
+- **The critical points** of a shelf and the views each needs (one, or two for depth), which decide the camera mix.
 - **Event thresholds**: how far a shape or a force may be off before it counts as an event (sets the error an agent
   must tolerate), and for which actions motor current is too coarse and a force sensor is suggested.
 - **May a device agent query the twin's look-ahead itself**, or only the orchestrator? (more capable, slower step)

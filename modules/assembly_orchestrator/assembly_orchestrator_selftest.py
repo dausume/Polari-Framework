@@ -5,8 +5,10 @@ import sys
 
 import numpy as np
 
+from assembly_orchestrator.custom import ao_cameras as K
 from assembly_orchestrator.custom import ao_composite as C
 from assembly_orchestrator.custom import ao_regions as R
+from assembly_orchestrator.custom import ao_simreal as S
 
 ok = []
 
@@ -229,6 +231,118 @@ except ValueError:
 check('an unknown event kind is refused', bad)
 check('the divergence monitor reads joint state too (force events need it)',
       'joint_state' in C.KINDS['twin.divergence_monitor'][0])
+
+# ---- cameras as real / sim pairs
+v0 = K.view([0, 0, 1000], [0, 0, -1])
+top = K.camera('top', 'fixed', v0, v0, 30, (200, 1500))
+check('a camera pair that agrees: mismatch 0, matches', K.mismatch(top) == dict(position_mm=0.0, angle_deg=0.0)
+      and K.matches(top, 1.0, 0.5) is True)
+knocked = K.camera('top', 'fixed', K.view([3, 4, 1000], [0, 0, -1]), v0, 30, (200, 1500))
+check('real camera 5 mm off its twin: over a 1 mm tolerance (a camera_moved event), within 10 mm',
+      abs(K.mismatch(knocked)['position_mm'] - 5.0) < 1e-9 and K.matches(knocked, 1.0, 0.5) is False
+      and K.matches(knocked, 10.0, 0.5) is True)
+check('no tolerance given, or a camera not registered in the twin: unknown',
+      K.matches(knocked, None, 0.5) is None and K.matches(K.camera('c', 'fixed', v0, None, 30, (1, 2)), 1, 1) is None)
+check('view cone by hand: 500 mm off axis at 1000 mm is 26.6 deg (inside 30); 600 mm is 31.0 deg (outside)',
+      K.sees(top, [500, 0, 0])['ok'] is True and K.sees(top, [600, 0, 0])['ok'] is False)
+check('range: 100 mm below the lens is too near', K.sees(top, [0, 0, 900])['ok'] is False
+      and 'range' in K.sees(top, [0, 0, 900])['why'])
+check('line of sight: a 50 mm sphere on the ray blocks it; 60 mm aside it does not',
+      K.sees(top, [0, 0, 0], [dict(center_mm=[0, 0, 500], r_mm=50)])['ok'] is False
+      and K.sees(top, [0, 0, 0], [dict(center_mm=[60, 0, 500], r_mm=50)])['ok'] is True)
+check('unknown range: unknown, not unseen', K.sees(K.camera('c', 'fixed', v0, v0, 30, None), [0, 0, 0])['ok'] is None)
+try:
+    K.camera('w', 'arm', v0, v0, 30, (1, 2))
+    bad = False
+except ValueError:
+    bad = True
+check('a moving mount must name its arm', bad)
+pts = {'jig': [0, 0, 0], 'bin': [900, 0, 0]}
+cov = K.coverage([top], pts)
+check('coverage: the jig is watched, the bin is proven unwatched', cov['ok'] is False and cov['unwatched'] == ['bin']
+      and cov['points']['jig']['seen_by'] == ['top'])
+wrist = K.camera('wrist', 'arm', K.aim([900, 0, 300], [900, 0, 0]), K.aim([900, 0, 300], [900, 0, 0]), 30,
+                 (100, 600), parent='a1', busy=True)
+check('a busy arm camera over the bin is not counted on; idle it covers the bin',
+      K.coverage([top, wrist], pts)['unwatched'] == ['bin']
+      and K.coverage([top, dict(wrist, busy=False)], pts)['ok'] is True)
+check('two views needed of the jig, one camera: unwatched', K.coverage([top], {'jig': ([0, 0, 0], 2)})['ok'] is False)
+cands = K.camera_arm_views('cam', 'camarm', [900, -400, 200], 700, [900, 0, 0], 25, (300, 500))
+check('a camera arm (reach 700 mm) has candidate views of the bin, all inside its reach and above nothing forbidden',
+      len(cands) > 0 and all(np.linalg.norm(np.array(c['real']['position_mm']) - [900, -400, 200]) <= 700 + 1e-6
+                             for c in cands), len(cands))
+cw = K.cover_with([top], cands, pts)
+check('adding camera-arm views covers the bin with ONE view (an arm holds one view at a time)',
+      cw['coverage']['ok'] is True and len(cw['added']) == 1, cw['added'])
+cw2 = K.cover_with([top], cands, {'jig': [0, 0, 0], 'bin': ([900, 0, 0], 2)})
+check('two views of the bin from one camera arm: still short (it can only be in one place)',
+      cw2['coverage']['ok'] is False and len(cw2['added']) == 1, cw2['coverage'])
+
+# ---- simReal: purposeful faults, then scoring
+bodies = [dict(id='plate', part_ref='plate-a', position_m=[0, 0, 0], r_m=0.05),
+          dict(id='bolt', part_ref='bolt-m6', position_m=[0.2, 0, 0], r_m=0.01),
+          dict(id='binpart', part_ref='nut-m6', position_m=[0.9, 0, 0], r_m=0.01)]
+w0 = S.world(bodies, [top], loads={'arm:j2': 2.0, 'hoist:z': 50.0})
+TH = dict(position_m=0.002, camera_position_mm=1.0, camera_angle_deg=0.5, load_ratio=0.15)
+real, twin = S.pair(w0)
+check('simReal and the twin start identical: no differences', S.differences(real, twin, TH)['differences'] == [])
+fs = [S.fault('move_object', 'bolt', 1.0, by_m=[0.01, 0, 0]),
+      S.fault('add_object', '', 2.0, body=dict(id='stray', part_ref='', position_m=[0.1, 0.1, 0], r_m=0.01)),
+      S.fault('move_object', 'binpart', 3.0, by_m=[0, 0.02, 0]),
+      S.fault('scale_load', 'arm:j2', 4.0, factor=1.4),
+      S.fault('move_object', 'plate', 5.0, by_m=[0.001, 0, 0]),
+      S.fault('swap_part', 'bolt', 6.0, part_ref='bolt-m8')]
+for f in fs:
+    S.inject(real, f)
+check('the twin was not touched by any fault', twin['bodies']['bolt']['position_m'] == [0.2, 0, 0]
+      and 'stray' not in twin['bodies'] and twin['loads']['arm:j2'] == 2.0)
+d = S.differences(real, twin, TH)['differences']
+check('ground truth: 5 differences over threshold (the 1 mm plate move is under the 2 mm threshold)',
+      sorted((x['kind'], x['subject']) for x in d) == [
+          ('force_mismatch', 'arm:j2'), ('new_object', 'stray'), ('object_update', 'binpart'),
+          ('object_update', 'bolt'), ('object_update', 'bolt')], d)
+rep = S.perfect_monitor(real, twin, TH, 7.0, measured_loads=('arm:j2',))
+sc = S.score(fs, rep, real, twin, TH, measured_loads=('arm:j2',))
+check('the reference monitor: catches what can be seen; the bin part (outside every camera) is a COVERAGE GAP, '
+      'not a miss; the 1 mm move is below threshold',
+      len(sc['caught']) == 4 and not sc['missed'] and [g['subject'] for g in sc['coverage_gaps']] == ['binpart']
+      and [b['subject'] for b in sc['below_threshold']] == ['plate'] and sc['rates']['caught_of_observable'] == 1.0,
+      sc)
+check('delays are report time minus fault time (worst 6 s here)', sc['rates']['worst_delay_s'] == 6.0)
+real2, twin2 = S.pair(w0)
+for f in fs:
+    S.inject(real2, f)
+real2['cameras']['wrist'] = dict(wrist, busy=False)
+twin2['cameras']['wrist'] = dict(wrist, busy=False)
+sc2 = S.score(fs, S.perfect_monitor(real2, twin2, TH, 7.0, ('arm:j2',)), real2, twin2, TH, ('arm:j2',))
+check('with an idle arm camera over the bin the gap closes: 5 caught, no gap',
+      len(sc2['caught']) == 5 and not sc2['coverage_gaps'], sc2)
+weak = [r for r in rep if r['kind'] != 'new_object'] + [C.event('object_update', 'plate', 7.5, 'noise')]
+sc3 = S.score(fs, weak, real, twin, TH, measured_loads=('arm:j2',),
+              responses={0: 'stop', 1: 'continue', 2: 'rescan', 3: 'rescan'})
+check('a weaker monitor: the stray object is a MISS (it was observable), and its report of the plate is a false alarm',
+      [m['subject'] for m in sc3['missed']] == ['stray'] and len(sc3['false_alarms']) == 1
+      and abs(sc3['rates']['caught_of_observable'] - 0.75) < 1e-9, sc3)
+check('responses: a stronger response passes, "continue" after an object update fails',
+      sc3['rates']['response_ok'] is not None and 0 < sc3['rates']['response_ok'] < 1, sc3['caught'])
+sc4 = S.score(fs, S.perfect_monitor(real, twin, TH, 7.0, measured_loads=()), real, twin, TH, measured_loads=())
+check('if the arm drive\'s load is not measured, the force fault is a coverage gap, not a miss',
+      'arm:j2' in [g['subject'] for g in sc4['coverage_gaps']] and not sc4['missed'], sc4)
+sc5 = S.score(fs, [], real, twin, dict(TH, position_m=None))
+check('no position threshold: moves cannot be judged, and that is said', len(sc5['unjudged']) == 3, sc5['unjudged'])
+real3, twin3 = S.pair(w0)
+S.inject(real3, S.fault('shift_camera', 'top', 1.0, by_mm=[3, 4, 0]))
+d3 = S.differences(real3, twin3, TH)['differences']
+check('a knocked camera: one camera_moved difference of 5 mm, observable because it still sees known bodies',
+      len(d3) == 1 and d3[0]['kind'] == 'camera_moved' and abs(d3[0]['magnitude']['position_mm'] - 5) < 1e-9
+      and S.observable(d3[0], real3)[0] is True, d3)
+try:
+    S.fault('gremlin', 'x', 0)
+    bad = False
+except ValueError:
+    bad = True
+check('an unknown fault kind is refused; every fault maps to an event kind', bad
+      and set(S.FAULTS.values()) == set(C.EVENT_KINDS))
 
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
