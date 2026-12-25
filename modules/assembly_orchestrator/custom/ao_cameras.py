@@ -40,18 +40,19 @@ def view(position_mm, axis, basis=''):
     return dict(position_mm=list(np.asarray(position_mm, float)), axis=_unit(axis).tolist(), basis=basis)
 
 
-def camera(name, mount, real, sim, half_angle_deg, range_mm, parent='', busy=False, basis=''):
+def camera(name, mount, real, sim, half_angle_deg, range_mm, parent='', busy=False, basis='', pixels_across=None):
     """A camera pair. real / sim: view() in the real space and in the twin (None = not registered yet).
     half_angle_deg: half the field of view (a cone; the narrower image side, to stay on the safe side).
     range_mm: (nearest, farthest) distance at which it resolves what it must (None = unknown).
     parent: the element carrying it (an arm's name) for a moving mount. busy: an `arm` mount whose arm is working
-    now."""
+    now. pixels_across: image pixels across the full view cone (2 x half_angle), None = unknown."""
     if mount not in MOUNTS:
         raise ValueError('mount must be one of %s' % (MOUNTS,))
     if mount != 'fixed' and not parent:
         raise ValueError('a moving mount names the arm that carries it')
     return dict(name=name, mount=mount, real=real, sim=sim, half_angle_deg=half_angle_deg,
-                range_mm=None if range_mm is None else tuple(range_mm), parent=parent, busy=busy, basis=basis)
+                range_mm=None if range_mm is None else tuple(range_mm), parent=parent, busy=busy, basis=basis,
+                pixels_across=pixels_across)
 
 
 def mismatch(cam):

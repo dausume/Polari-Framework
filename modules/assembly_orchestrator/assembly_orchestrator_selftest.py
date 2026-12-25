@@ -7,6 +7,7 @@ import numpy as np
 
 from assembly_orchestrator.custom import ao_cameras as K
 from assembly_orchestrator.custom import ao_composite as C
+from assembly_orchestrator.custom import ao_obsfield as O
 from assembly_orchestrator.custom import ao_regions as R
 from assembly_orchestrator.custom import ao_simreal as S
 
@@ -356,6 +357,93 @@ check('adding the wrist camera closes the gap (2 caught)', tab[('top + idle wris
       and not tab[('top + idle wrist', '2 mm')]['coverage_gaps'])
 check('at a 5 mm threshold the 3 mm bolt move goes unreported: the error an agent must then tolerate',
       tab[('top + idle wrist', '5 mm')]['below_threshold'] == ['bolt'] and tab[('top + idle wrist', '5 mm')]['caught'] == 1)
+
+# ---- the observational vector field
+T30 = math.tan(math.radians(30))
+c1 = K.camera('c1', 'fixed', K.aim([0, 0, 1000], [0, 0, 0]), K.aim([0, 0, 1000], [0, 0, 0]), 30, (100, 2000),
+              pixels_across=1000)
+c2 = K.camera('c2', 'fixed', K.aim([1000, 0, 0], [0, 0, 0]), K.aim([1000, 0, 0], [0, 0, 0]), 30, (100, 2000),
+              pixels_across=1000)
+f1 = O.vectors_at([c1], [0, 0, 0])['vectors']
+rho = 1000 / (2 * 1000 * T30)
+check('one vector per observing camera: direction to the camera, rho = 1000 px / (2 x 1000 mm x tan 30) = 0.866 px/mm',
+      len(f1) == 1 and np.allclose(f1[0]['v'], [0, 0, 1]) and abs(f1[0]['rho_px_per_mm'] - rho) < 1e-12)
+check('obs-detect, one camera: across its line of sight 1 px is 1 / rho = 1.155 mm; along it nothing (inf)',
+      abs(O.detectable_mm(f1, 1.0, [1, 0, 0])['delta_mm'] - 1 / rho) < 1e-9
+      and math.isinf(O.detectable_mm(f1, 1.0, [0, 0, 1])['delta_mm']))
+w1 = O.detectable_mm(f1, 1.0)
+check('obs-worst, one camera: infinite, and the blind direction is its line of sight',
+      math.isinf(w1['delta_mm']) and abs(abs(w1['direction'][2]) - 1) < 1e-9)
+f2 = O.vectors_at([c1, c2], [0, 0, 0])['vectors']
+w2 = O.detectable_mm(f2, 1.0)
+check('two cameras at 90 deg: eigenvalues rho^2, rho^2, 2 rho^2 by hand; worst direction detects 1 / rho = 1.155 mm',
+      np.allclose(w2['eigenvalues'], [rho ** 2, rho ** 2, 2 * rho ** 2]) and abs(w2['delta_mm'] - 1 / rho) < 1e-9, w2)
+check('the direction both see (y) is better: 1 / (rho sqrt 2) = 0.816 mm',
+      abs(O.detectable_mm(f2, 1.0, [0, 1, 0])['delta_mm'] - 1 / (rho * math.sqrt(2))) < 1e-9)
+check('twice as far: half the resolution', abs(
+    O.vectors_at([c1], [0, 0, -1000])['vectors'][0]['rho_px_per_mm'] - rho / 2) < 1e-12)
+check('the field is empty where no camera looks, and behind an obstacle',
+      O.vectors_at([c1], [900, 0, 0])['vectors'] == []
+      and O.vectors_at([c1], [0, 0, 0], [dict(center_mm=[0, 0, 500], r_mm=50)])['vectors'] == [])
+check('obs-surface: a patch facing c1 gets rho; tilted 60 deg gets rho / 2; facing away gets 0',
+      abs(O.surface_quality(f1, [0, 0, 1])['px_per_mm'] - rho) < 1e-12
+      and abs(O.surface_quality(f1, [math.sin(math.radians(60)), 0, 0.5])['px_per_mm'] - rho / 2) < 1e-9
+      and O.surface_quality(f1, [0, 0, -1])['px_per_mm'] == 0.0)
+refs = {
+    'jig face': O.reference([0, 0, 0], need_mm=2.0),
+    'jig depth': O.reference([0, 0, 0], need_mm=2.0, direction=[0, 0, 1]),
+    'under shelf': O.reference([900, 0, -50], need_mm=2.0, accept_gap='parts there are fixed by screws'),
+    'label': O.reference([0, 0, 0], normal=[0, 0, 1], need_px_per_mm=0.5),
+    'report only': O.reference([0, 0, 0]),
+}
+ev = O.evaluate([c1, c2], refs, k_px=1.0)
+check('two cameras: jig ok in every direction (1.155 mm < 2 mm); the label resolved',
+      ev['references']['jig face']['verdict'] == 'ok' and ev['references']['label']['verdict'] == 'ok'
+      and abs(ev['references']['label']['surface_px_per_mm'] - rho) < 1e-12, ev['references']['jig face'])
+check('a gap with a stated reason is an ACCEPTED gap, listed apart; overall ok stays True',
+      ev['references']['under shelf']['verdict'] == 'accepted gap' and ev['accepted'] == ['under shelf']
+      and ev['ok'] is True, ev['references']['under shelf'])
+ev1 = O.evaluate([c1], refs, k_px=1.0)
+check('one camera: depth at the jig is a gap (nothing detectable along its line of sight), and so is the worst case',
+      ev1['references']['jig depth']['verdict'] == 'gap' and 'jig face' in ev1['gaps'] and ev1['ok'] is False,
+      ev1['gaps'])
+check('every result carries the equations that judged it, as text an agent can read',
+      set(ev['references']['label']['equations']) == {'obs-info', 'obs-worst', 'obs-surface'}
+      and 'rho_i^2' in ev['references']['jig face']['equations']['obs-info']
+      and set(ev['references']['jig depth']['equations']) == {'obs-info', 'obs-detect'})
+check('k not measured: a requirement cannot be judged (unknown), a report-only reference is still ok',
+      O.evaluate([c1, c2], refs, k_px=None)['references']['jig face']['verdict'] is None
+      and O.evaluate([c1, c2], refs, k_px=None)['references']['report only']['verdict'] == 'ok')
+nopix = K.camera('c3', 'fixed', K.aim([1000, 0, 0], [0, 0, 0]), K.aim([1000, 0, 0], [0, 0, 0]), 30, (100, 2000))
+check('a camera with no pixel count: a shortfall becomes unknown (it might close it), never a silent gap or pass',
+      O.evaluate([c1, nopix], refs, k_px=1.0)['references']['jig depth']['verdict'] is None)
+sm = O.sample([c1, c2], [-100, 0, 0], [100, 0, 0], 100, 1.0)
+check('sampling the air on a grid: 3 points, two vectors at each, finite detectability',
+      len(sm['points']) == 3 and sm['n_vectors'] == [2, 2, 2] and all(math.isfinite(d) for d in sm['delta_mm']), sm)
+
+# ---- known objects act on the field
+occ = O.occluders({'crate': dict(position_m=[0, 0, 0.5], r_m=0.05), 'bar': dict(spheres=[
+    dict(center_mm=[500, 0, 0], r_mm=40), dict(center_mm=[500, 80, 0], r_mm=40)])})
+check('the twin\'s bodies become occluding spheres, each with its owner',
+      [o['owner'] for o in occ] == ['crate', 'bar', 'bar'] and occ[0]['center_mm'] == [0, 0, 500] and occ[0]['r_mm'] == 50)
+check('skip leaves a body out', [o['owner'] for o in O.occluders({'a': dict(position_m=[0, 0, 0], r_m=0.1)}, skip=('a',))] == [])
+fo = O.vectors_at([c1, c2], [0, 0, 0], occ)['vectors']
+check('a crate under c1 and a bar in front of c2: both vectors are removed from the air at the jig', fo == [])
+jig = {'jig': O.reference([0, 0, 0], need_mm=2.0)}
+clear = {'crate': dict(position_m=[0.4, 0.4, 0.5], r_m=0.05)}
+link = {'crate': dict(position_m=[0.4, 0.4, 0.5], r_m=0.05), 'arm link': dict(position_m=[0, 0, 0.5], r_m=0.05)}
+oa = O.over_action([c1, c2], jig, [dict(name='approach', bodies=clear), dict(name='over the jig', bodies=link),
+                                    dict(name='retreat', bodies=clear)], k_px=1.0)
+check('over an action: the arm link shadows c1 only while it is over the jig; the jig is judged by that worst '
+      'frame (depth lost, a gap), with every frame kept',
+      oa['references']['jig']['worst_frame'] == 'over the jig' and oa['references']['jig']['verdict'] == 'gap'
+      and [r['verdict'] for r in oa['references']['jig']['per_frame']] == ['ok', 'gap', 'ok']
+      and oa['references']['jig']['per_frame'][1]['cameras'] == ['c2'], oa)
+oa2 = O.over_action([c1, c2], {'jig': O.reference([0, 0, 0], need_mm=2.0,
+                                                  accept_gap='the arm holds the part there; drive current watches it')},
+                    [dict(name='approach', bodies=clear), dict(name='over the jig', bodies=link)], k_px=1.0)
+check('the same shadow, accepted with its reason: an accepted gap, overall ok', oa2['ok'] is True
+      and oa2['accepted'] == ['jig'])
 
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

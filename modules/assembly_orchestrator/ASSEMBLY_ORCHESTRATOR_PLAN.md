@@ -122,6 +122,31 @@ of sight past obstacle spheres). `camera_arm_views` gives where a camera arm cou
 `cover_with` adds cameras until every point has its views. Seeing a place is necessary for catching an event there,
 not sufficient, so coverage only proves a point unwatched.
 
+**The observational vector field (Dustin 2026-12-24).** The open space (the air) carries, at every point, one
+vector per camera that observes it: the direction to that camera and the image resolution there. Cameras modulate
+the field (cone, range, resolution), and **known objects act on it too**: every body the twin holds, the arms' own
+links and the carried part included, blocks lines of sight and removes vectors from the air behind it. Observation
+quality is then an equation evaluated at reference locations on parts and along actions (`ao_obsfield`):
+
+| Id | Equation | Meaning |
+|---|---|---|
+| obs-info | M(p) = sum_i rho_i^2 (I - v_i v_i^T), rho_i = pixels_i / (2 d_i tan(half angle_i)) | a camera measures a displacement only across its line of sight; M adds up what all of them measure |
+| obs-detect | delta(u) = k / sqrt(u^T M u) | the smallest displacement along u that moves an image by k pixels |
+| obs-worst | delta = k / sqrt(lambda_min(M)) | the worst direction; one camera alone gives infinity along its line of sight (no depth) |
+| obs-surface | q(n) = max_i rho_i max(0, n . v_i) | resolution on a surface with normal n, with foreshortening |
+
+- k is what the detector needs to notice a shift, in pixels: a measured property of the detector (unknown until
+  measured, and then requirements cannot be judged).
+- A reference location states what it needs (a detectable displacement, a surface resolution) or nothing. **Some
+  coverage and resolution gaps are acceptable**: a reference may carry the reason its gap is accepted, and is then
+  listed as an accepted gap, apart from the real ones.
+- Over an action (`over_action`) the field is evaluated at every frame, since the arm and the part shadow it as
+  they move; a location is judged by its worst frame, every frame kept.
+- **Every result carries the equations that judged it, as text.** The AI is given the same record: which
+  observational equation evaluated a part, the value, and the blind direction, so it can weigh an event, or the
+  chance of having missed one, on that basis instead of on an opaque score.
+- This also gives the event thresholds a physical floor: nothing smaller than delta can be an event at that place.
+
 **The simReal space, also called realitySim (Dustin 2026-12-24).** For training and testing, a second simulated space plays reality.
 Agents read only the twin; cameras and drive readings come out of simReal. The two start identical, then
 **purposeful faults** are applied to simReal alone: an object added, moved, removed or swapped for another part, a
@@ -188,6 +213,7 @@ Not registered with the server yet: there are no row classes, only pure code and
 | ao-3 | Elements from real rows: the six registry arms (derived reach sphere, cited ratings), a `mech` gantry and drivetrain, the hoist, lift and vice modules; the shelf plan's actions as `action` rows; placement search | the 1 kg benchmark screened at level 0 agrees with its level-1 result (no level-1 pass that level 0 refused) |
 | ao-4a | Camera pairs (real and twin pose), mounts, coverage of critical points, camera-arm candidate views. **Built** (`ao_cameras`) | same selftest |
 | ao-4b | simReal: faults injected into the space playing reality, ground truth, observability, scoring of a monitor and of the responses. **Built** (`ao_simreal`, bookkeeping level) | same selftest |
+| ao-4d | The observational vector field: per-point camera vectors, known objects as occluders, the four equations, reference locations with needs and accepted gaps, evaluation over an action. **Built** (`ao_obsfield`) | same selftest |
 | ao-4c | `ao_twin`: simReal and twin as two mj-11 worlds; object tokens; ray cast, distance, clearance and look-ahead queries; events from a rendered against an observed view | needs the offscreen camera (open since mj-12) |
 | ao-5 | `ao_perception`: camera registration to the twin; the first measured error model (one camera, one known part) | a real measurement; hardware needed |
 | ao-6 | `ao_agents`: device agents behind the contract (classical first), the symbolic orchestrator, `observe()` wired into training as the state-error curriculum axis | one shelf step done end to end in sim |
