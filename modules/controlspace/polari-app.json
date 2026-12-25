@@ -50,12 +50,14 @@
    "control_compile_selftest",
    "control_device_mujoco_selftest",
    "control_device_selftest",
+   "control_firmware_avr_selftest",
    "control_mujoco_selftest",
    "controlspace_rows_selftest",
    "controlspace_selftest"
   ],
   "custom": [
    "custom/control_device",
+   "custom/control_firmware",
    "custom/control_fixed",
    "custom/control_sim",
    "custom/control_state",

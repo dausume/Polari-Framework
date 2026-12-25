@@ -157,3 +157,131 @@ class Shuttle:
         rep = read_reports(self.rx_real, self.spec, up_r)
         pred = read_reports(self.rx_twin, self.spec, up_t)
         return dict(r, report=rep[-1], predicted=pred[-1], bytes_up=len(up_r))
+
+
+class FixedDevice:
+    """The MODEL of the generated firmware (control_firmware): the loop in fixed point behind the standing frames,
+    with the board's edge (the codec's 4-byte float <-> count) reproduced. Its report frames are what the firmware
+    must send, byte for byte.
+
+    How it differs from SimDevice (which runs the float reference):
+      - a setpoint is held as a count, so what is reported back is the commanded value rounded to one count and
+        then to the board's 4-byte float; limits are compared in counts
+      - arithmetic overflow in the loop is a fault: output 0, loop off (like a missing measurement)
+      - a report goes up every `report_every` periods (a frame takes longer to send than one period can spare)
+      - the measurement comes as a count, or None for 'missing'
+
+    prog: control_fixed.compile_design(...). The design must have one setpoint, one measurement, one output."""
+
+    def __init__(self, prog, name, boot_session, report_every, design_rev=0, spec=None, device_id=0):
+        from controlspace.custom import control_fixed as FX
+        d = prog['design']
+        kinds = [d['specs'][n]['kind'] for n in prog['inputs']]
+        if sorted(kinds) != ['measurement', 'setpoint'] or len(prog['outputs']) != 1:
+            raise ValueError('the firmware loop takes one setpoint, one measurement and one output; design %s has '
+                             'inputs %s and %d output(s)' % (prog['name'], kinds, len(prog['outputs'])))
+        if not isinstance(report_every, int) or isinstance(report_every, bool) or report_every < 1:
+            raise ValueError('report_every %r: state a whole number of periods' % (report_every,))
+        self.FX, self.prog, self.name = FX, prog, name
+        self.sp = next(n for n in prog['inputs'] if d['specs'][n]['kind'] == 'setpoint')
+        self.y = next(n for n in prog['inputs'] if d['specs'][n]['kind'] == 'measurement')
+        self.actuator = prog['nodes'][prog['outputs'][0]]['actuator']
+        self.lo = prog['nodes'][self.sp].get('lo', -FX.I32_MAX)
+        self.hi = prog['nodes'][self.sp].get('hi', FX.I32_MAX)
+        self.F = prog['frac_bits']
+        self.spec = spec or wire_spec()
+        self.device_id, self.design_rev, self.report_every = device_id, design_rev, report_every
+        self.controller = FX.FixedController(prog)
+        self.parser = new_parser()
+        self.restart(boot_session)
+
+    def restart(self, boot_session):
+        self.controller.reset()
+        self.parser = new_parser()
+        self.s = dict(seq=0, boot_session=boot_session, enable=False, sp=0, meas=0, out=0, err=0, saturated=False,
+                      last_command_id=0, last_command_result='', status='idle')
+
+    def _sat(self, v):
+        m = self.FX.I32_MAX
+        return m if v > m else -m if v < -m else v
+
+    def receive(self, data):
+        from grpcbridge.custom import wire_ref
+        s, n = self.s, 0
+        for mt, _dev, _seq, payload, ver in self.parser.feed(data):
+            if mt != MSG_TYPE:
+                continue
+            n += 1
+            try:
+                if ver != self.spec['wire_version']:
+                    raise ValueError('another wire version')
+                _ix, present, vals = wire_ref.decode(self.spec, payload)
+            except (ValueError, IndexError, struct.error):
+                s['last_command_result'] = 'rejected-invalid'
+                continue
+            cid = vals.get('command_id')
+            if cid is None or not 1 <= cid <= ST.COMMAND_ID_MAX:
+                s['last_command_result'] = 'rejected-invalid'
+                continue
+            if cid == s['last_command_id']:
+                continue
+            s['last_command_id'] = cid
+            bad = bool(set(present) - {'command_id', 'setpoint', 'enable', 'name'}) or not (
+                'setpoint' in vals or 'enable' in vals)
+            c = None
+            if 'setpoint' in vals:
+                c = self.FX.f32_bits_to_count(self.FX.f32_bits(vals['setpoint']), self.F)
+                bad = bad or c is None or c < self.lo or c > self.hi
+            if bad:
+                s['last_command_result'] = 'rejected-invalid'
+            elif s['status'] == 'fault':
+                s['last_command_result'] = 'rejected-busy'
+            else:
+                s['last_command_result'] = 'applied'
+                if c is not None:
+                    s['sp'] = c
+                if 'enable' in vals:
+                    s['enable'] = bool(vals['enable'])
+        return n
+
+    def _fault(self):
+        self.controller.reset()
+        self.s.update(out=0, saturated=False, status='fault', enable=False)
+
+    def tick(self, measurement_count):
+        """One control period. -> (output count, the report frame or None when this period sends none)."""
+        s = self.s
+        s['seq'] += 1
+        if measurement_count is None:
+            self._fault()
+        else:
+            s['meas'] = measurement_count
+            if not s['enable']:
+                self.controller.reset()
+                s.update(out=0, err=self._sat(s['sp'] - s['meas']), saturated=False,
+                         status='fault' if s['status'] == 'fault' else 'idle')
+            else:
+                out = self.controller.step_counts({self.sp: s['sp'], self.y: s['meas']})[self.actuator]
+                if self.controller.overflow:
+                    self._fault()
+                else:
+                    sat = any(st.get('saturated') for st in self.controller.state.values())
+                    s.update(out=out, err=self._sat(s['sp'] - s['meas']), saturated=sat,
+                             status='saturated' if sat else 'active')
+        return s['out'], (self.report_frame() if s['seq'] % self.report_every == 0 else None)
+
+    def report(self):
+        """The report as the Polari object's values (floats in SI: the board's 4-byte floats, widened exactly)."""
+        s, FX = self.s, self.FX
+        f = lambda c: FX.f32_value(FX.count_to_f32_bits(c, self.F))
+        return dict(name=self.name, seq=s['seq'], boot_session=s['boot_session'], design=self.prog['name'],
+                    design_rev=self.design_rev, enable=s['enable'], setpoint=f(s['sp']), measurement=f(s['meas']),
+                    output=f(s['out']), error=f(s['err']), saturated=s['saturated'],
+                    last_command_id=s['last_command_id'], last_command_result=s['last_command_result'],
+                    status=s['status'])
+
+    def report_frame(self):
+        from grpcbridge.custom import wire_ref
+        vals = self.report()
+        return wire_ref.frame(MSG_TYPE, self.device_id, self.s['seq'],
+                              wire_ref.encode(self.spec, vals, present=list(vals)), version=self.spec['wire_version'])

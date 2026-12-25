@@ -217,6 +217,49 @@ else:
                   '%d periods, bit for bit: %s (%d distinct outputs, overflow raised on %d)' % (len(want), label, varied, ovf),
                   got is not None and got == want and varied > 100 and ovf >= 1,
                   err if got is None else next(((i, g, w) for i, (g, w) in enumerate(zip(got, want)) if g != w), len(got)))
+        # ---- the board's edge: binary32 bits <-> count, the C against an independent Python reading (struct)
+        EDGE = r"""
+#include <stdio.h>
+#include "ctl_edge.h"
+int main(void)
+{
+    char op; long a; unsigned f; unsigned long b;
+    while (scanf(" %c", &op) == 1) {
+        if (op == 'c') { if (scanf("%ld %u", &a, &f) != 2) return 2; printf("%lu\n", (unsigned long)ctl_f32bits_from_count((int32_t)a, (uint8_t)f)); }
+        else { int32_t o = 0; unsigned k; if (scanf("%lu %u", &b, &f) != 2) return 2; k = ctl_count_from_f32bits((uint32_t)b, (uint8_t)f, &o); printf("%u %ld\n", k, (long)(k ? o : 0)); }
+    }
+    return 0;
+}
+"""
+        open(os.path.join(tmp, 'ctl_edge.h'), 'w').write(FX.render_edge_c())
+        open(os.path.join(tmp, 'edge.c'), 'w').write(EDGE)
+        b = subprocess.run([CC, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-pedantic', '-o', os.path.join(tmp, 'edge'),
+                            os.path.join(tmp, 'edge.c')], capture_output=True, text=True, timeout=120)
+        counts = [0, 1, -1, 2 ** 24 - 1, 2 ** 24, 2 ** 24 + 1, 2 ** 24 + 3, 2 ** 25 + 2, 2 ** 25 + 6, FX.I32_MAX, -FX.I32_MAX,
+                  2 ** 31 - 64, 2 ** 31 - 128, 2 ** 31 - 129] + [rnd.randint(-FX.I32_MAX, FX.I32_MAX) for _ in range(3000)] \
+            + [rnd.randint(-70000, 70000) for _ in range(1000)]
+        fl = [0.0, -0.0, 0.5, -0.5, 1.5, 2.5, 1e-9, 1e-30, 32767.9999, 32768.0, -32768.0, 1e10, float('inf'), float('nan'),
+              0.700013, 1 / 3.0] + [rnd.uniform(-40000, 40000) for _ in range(2000)] + [rnd.uniform(-3, 3) for _ in range(2000)]
+        lines, want = [], []
+        for F in (8, 16, 24, 30):
+            for cc in counts:
+                lines.append('c %d %d' % (cc, F)); want.append(str(FX.count_to_f32_bits(cc, F)))
+            for x in fl:
+                bits = FX.f32_bits(x)
+                k = FX.f32_bits_to_count(bits, F)
+                lines.append('f %d %d' % (bits, F)); want.append('0 0' if k is None else '1 %d' % k)
+        r = subprocess.run([os.path.join(tmp, 'edge')], input='\n'.join(lines) + '\n', capture_output=True, text=True,
+                           timeout=120) if not b.returncode else None
+        got = r.stdout.split('\n')[:-1] if r else None
+        check('the board\'s edge (a 4-byte float\'s bits to a count and back, integers only) equals an independent '
+              'Python reading on %d cases at 8, 16, 24 and 30 fraction bits: ties, values past 24 bits, infinity and nan '
+              'refused, values that do not fit refused' % len(want),
+              got == want and '0 0' in want, b.stderr if b.returncode else next(
+                  ((lines[i], g, w) for i, (g, w) in enumerate(zip(got, want)) if g != w), len(got)))
+        check('a count of up to 24 bits crosses the float exactly; a longer one comes back within the float\'s rounding',
+              all(FX.f32_bits_to_count(FX.count_to_f32_bits(cc, 16), 16) == cc for cc in counts if abs(cc) < 2 ** 24)
+              and all(abs(FX.f32_bits_to_count(FX.count_to_f32_bits(cc, 16), 16) - cc) <= 64
+                      for cc in counts if abs(cc) <= 2 ** 31 - 129))
         text = FX.render_c(FX.compile_design(EVERY, 16))
         import re
         code = re.sub(r'/\*.*?\*/', '', text, flags=re.S)

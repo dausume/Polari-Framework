@@ -12,6 +12,7 @@ Control loops as no-code block diagrams, and the state object that commands a bu
 - **`custom/control_device`**: the simulated device, speaking the same frame bytes as a real board, and the
   shuttle that runs one in simReal and one in the twin.
 - **`custom/control_fixed`**: the fixed-point compiler: a design to an integer program and its C.
+- **`custom/control_firmware`**: the generated firmware project for the ATmega328P around that C and the standing codec.
 - **`custom/control_wire`**: the reference for a fixed-point board's float to count and back translation.
 
 Every value is a float in its SI unit above the board. No rows are seeded: gains come from a bench or from tuning.

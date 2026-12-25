@@ -140,6 +140,31 @@ check('a missing measurement: the device reports fault with output 0',
       u == 0.0 and DV.read_reports(rx, spec, up)[0]['status'] == 'fault')
 check('a report is %d bytes on the wire' % len(up), 12 + spec['prelude_bytes'] + 4 < len(up) < 160, len(up))
 
+# ---- the model of the fixed-point firmware (the generated firmware is compared with it on the AVR twin)
+from controlspace.custom import control_fixed as FX
+prog = FX.compile_design(design, 16)
+fd, sd = DV.FixedDevice(prog, 'axis', 7, 5, design_rev=3, spec=spec), device()
+(s1, r1), (s2, r2) = CS.first_order(1.0, 0.2), CS.first_order(1.0, 0.2)
+go = DV.command_frame(spec, 1, ST.command('axis', 1, setpoint=0.700013, enable=True))
+fd.receive(go)
+sd.receive(go)
+rx_f, n_frames, worst = DV.new_parser(), 0, 0.0
+for i in range(400):
+    u, fr = fd.tick(FX.rha(r1() * 2 ** 16))
+    s1(u * prog['lsb'], 0.01)
+    u2, _ = sd.tick(r2())
+    s2(u2, 0.01)
+    worst = max(worst, abs(r1() - r2()))
+    if fr:
+        n_frames += 1
+        rep_f = DV.read_reports(rx_f, spec, fr)[0]
+check('the fixed-point device model reports every 5th period (80 frames in 400 periods) with the same fields, and '
+      'its plant stays within 2 counts of the float device\'s',
+      n_frames == 80 and set(rep_f) == set(ST.FIELD_NAMES) - {'command_id'} and worst <= 2 * prog['lsb']
+      and ST.confirmed(rep_f, 1, 7) is True, (n_frames, worst / prog['lsb']))
+check('the setpoint it reports back is the commanded one rounded to a count (within half a count), as a 4-byte float',
+      abs(rep_f['setpoint'] - 0.700013) <= prog['lsb'] / 2 and rep_f['setpoint'] == FX.f32_value(FX.f32_bits(rep_f['setpoint'])))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
