@@ -34,7 +34,7 @@ import hashlib
 import json
 from pathlib import Path
 
-JOB_SCRIPT = Path(__file__).resolve().parents[1] / 'remote' / 'hf_transit_job.py'
+JOB_SCRIPT = Path(__file__).resolve().parent / 'remote' / 'hf_transit_job.py'
 JOB_SCRIPT_IN_REPO = 'in/transit/hf_transit_job.py'
 REPO_PREFIX = 'transit-'
 

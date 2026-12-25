@@ -56,12 +56,27 @@
    "shelving_scenario_seed"
   ],
   "selftests": [
-   "shelving_selftest",
-   "shelving_gridfinity_selftest"
+   "agent_curriculum_selftest",
+   "agent_transit_selftest",
+   "microfactory_action_selftest",
+   "microfactory_hoist_selftest",
+   "microfactory_jig_lift_selftest",
+   "microfactory_rating_selftest",
+   "microfactory_tool_press_selftest",
+   "shelving_gridfinity_selftest",
+   "shelving_selftest"
   ],
   "custom": [
-   "custom/shelving_records",
+   "custom/agent_curriculum",
+   "custom/agent_transit",
+   "custom/microfactory_action",
+   "custom/microfactory_hoist",
+   "custom/microfactory_jig_lift",
+   "custom/microfactory_rating",
+   "custom/microfactory_tool_press",
+   "custom/remote/hf_transit_job",
    "custom/shelving_gridfinity",
+   "custom/shelving_records",
    "custom/shelving_scenario"
   ]
  },
@@ -136,8 +151,15 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
-  "shelving_selftest",
-  "shelving_gridfinity_selftest"
+  "agent_curriculum_selftest",
+  "agent_transit_selftest",
+  "microfactory_action_selftest",
+  "microfactory_hoist_selftest",
+  "microfactory_jig_lift_selftest",
+  "microfactory_rating_selftest",
+  "microfactory_tool_press_selftest",
+  "shelving_gridfinity_selftest",
+  "shelving_selftest"
  ],
  "security": {
   "profile": "web-app",

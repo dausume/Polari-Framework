@@ -227,7 +227,7 @@ How each kind of agent starts:
   checkpoint with a sha256 manifest as it is written, and status.json at exit or on SIGTERM; pol-core pulls out/
   to its 2 TB store and verifies every file. The repo is KEPT afterwards ("leaving the repo is fine"); delete is
   opt-in and refused unless every check passes. Built: `shelving/custom/agent_transit.py`,
-  `shelving/remote/hf_transit_job.py`, selftest 14/14.
+  `shelving/custom/remote/hf_transit_job.py`, selftest 14/14.
   - Cost where it sits (huggingface.co/docs/hub/storage-limits, read 2026-12-23): a free account has
     "Best-effort" public storage and 100 GB private; pay-as-you-go private storage ($18/TB/month) is listed only
     above the PRO / Team / Enterprise allowances. History counts toward usage. Not stated: what a free account

@@ -119,6 +119,8 @@ DEFAULTS = {
     'buildings_greenhouses': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'greenhouses', 'aquaponics', 'glazing']),
     'buildings_structure': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'structure', 'beams', 'framing', 'simulation']),
     'buildings_ground': ('polari', ['making-mechanics', 'food-living'], ['buildings', 'ground', 'soil', 'foundations', 'bearing-capacity']),
+    # assembly_orchestrator: feasibility of assemblies by regions, forces and tools; twin, cameras, simReal (arc ao)
+    'assembly_orchestrator': ('polari', ['making-mechanics'], ['assembly', 'robot-arms', 'gantries', 'digital-twin', 'simulation']),
     # controlspace: control loops as no-code block diagrams + the loop state object that goes to firmware (cs-2)
     'controlspace': ('polari', ['materials-devices', 'making-mechanics'], ['control', 'pid', 'firmware', 'no-code', 'simulation']),
     # mech_belts / mech_rails: cited standard sizes and checks for belts, pulleys, chains and linear guides (arcs mbl, mrl)

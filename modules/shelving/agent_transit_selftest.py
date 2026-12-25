@@ -15,7 +15,7 @@ import threading
 from pathlib import Path
 
 from shelving.custom import agent_transit as AT
-from shelving.remote import hf_transit_job as JOB
+from shelving.custom.remote import hf_transit_job as JOB
 
 PASS = FAIL = 0
 LFS_FROM = 64   # the fake stores files of at least this many bytes as LFS (hub sha256); smaller ones by git blob id

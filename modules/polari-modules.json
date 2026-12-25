@@ -883,7 +883,8 @@
    "path": "modules/shelving",
    "repo": "",
    "requires": [
-    "mech"
+    "mech",
+    "appstore"
    ],
    "wave": 4,
    "description": "Kept results of mech's cubby / shelf-unit generators and checks (Dustin 2026-11-29): ShelvingDesign, ShelvingInterior, ShelvingLoadCheck, ShelvingOptionStudy, ShelvingOptionResult, ShelvingStowageResult, ShelvingCostResult rows written by its analyses, which run mech's analyses by name. Imports nothing from mech.",

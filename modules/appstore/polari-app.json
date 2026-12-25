@@ -3,7 +3,7 @@
   "id": "appstore",
   "package": "appstore",
   "title": "Appstore",
-  "description": "Polari App Store (appstore-1): installable native shells over the polariapps content layer \u2014 catalog/identity, one-time enrollment tokens (hashed at rest), overlaid Gradle source archives + prebuilt binaries from MinIO.",
+  "description": "Polari App Store (appstore-1): installable native shells over the polariapps content layer — catalog/identity, one-time enrollment tokens (hashed at rest), overlaid Gradle source archives + prebuilt binaries from MinIO.",
   "version": "0.1.0",
   "kind": "official",
   "wave": 7,
@@ -78,6 +78,7 @@
       "planner_selftest"
     ],
     "custom": [
+      "custom/agent_hosting",
       "custom/app_deb_builder",
       "custom/app_forms",
       "custom/appstore_minio",
