@@ -46,6 +46,7 @@
    "controlspace_seed"
   ],
   "selftests": [
+   "control_avr_selftest",
    "control_compile_selftest",
    "control_device_mujoco_selftest",
    "control_device_selftest",
