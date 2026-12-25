@@ -69,9 +69,19 @@ check('rows shaped as the classes run in the reference evaluator: a PI loop brin
 
 # ---- seeds: none, on purpose
 check('the three classes register with no seeded rows (a seeded design would carry gains with no source)',
-      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS]
+      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:3]]
       == [('ControlDesign', 'ControlDesign', 0), ('ControlNode', 'ControlNode', 0),
           ('ControlLoopState', 'ControlLoopState', 0)])
+from grpcbridge.custom import wire_contract as WC
+from controlspace.custom import control_device as DV
+erows = [SimpleNamespace(**r) for r in S.SEED_CONTROL_ENUM_MAPPINGS]
+emgr = SimpleNamespace(objectTables={'EnumMapping': {r.name: r for r in erows}})
+tabs = WC.enum_tables(emgr, 'ControlLoopState')
+check('the only seeded rows are the two word-to-byte mappings, as rows of the gRPC bridge module\'s own class; a '
+      'server reading those rows builds the same wire (same hash) as the code-held labels',
+      S.CONTROLSPACE_SEED_PAIRS[3][0] == 'EnumMapping' and len(S.CONTROLSPACE_SEED_PAIRS) == 4
+      and {k: v['labels'] for k, v in tabs.items()} == ST.ENUMS
+      and WC.spec('ControlLoopState', DV.field_map(), enums=tabs)['hash_v2'] == DV.wire_spec()['hash_v2'], tabs)
 
 # ---- registration
 from moduleService import manifests, module_loading, app_taxonomy

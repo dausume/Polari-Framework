@@ -1,17 +1,43 @@
 """
 @module controlspace.controlspace_seed
 
-cs-2: the classes register with NO seeded rows. A seeded design would carry gains, limits and a period, and none of
+cs-2: the classes register with NO seeded designs. A seeded design would carry gains, limits and a period, and none of
 those has a source yet: they come from a plant on a bench (cs-4) or from tuning (cs-5), never from a guess.
 """
+import json
+
 from controlspace.controlspace_basis import ControlDesign, ControlNode, ControlLoopState
+from controlspace.custom.control_state import ENUMS
 
 SEED_CONTROL_DESIGNS = []
 SEED_CONTROL_NODES = []
 SEED_CONTROL_LOOP_STATES = []
+
+# The two word fields of ControlLoopState travel as one byte each. That mapping is a row of the gRPC bridge module's
+# own class (EnumMapping), seeded here because the class it describes is ours; with that module absent there is no
+# wire to map, and the labels stay in control_state.ENUMS.
+_ENUM_NOTES = {
+    'status': 'cs-3b: idle (loop off) | active (driving) | saturated (output at a limit) | fault (no valid '
+              'measurement; output 0). Wire: 1 byte (0 = unknown).',
+    'last_command_result': 'cs-3b: how the device answered the command named by last_command_id -- applied, '
+                           'rejected-invalid (malformed, a report field set, or a setpoint outside the design\'s '
+                           'limits) or rejected-busy (in a fault). Wire: 1 byte (0 = unknown, i.e. no command '
+                           'answered since the device started).',
+}
+SEED_CONTROL_ENUM_MAPPINGS = [
+    {'name': 'ControlLoopState.%s' % f, 'object_class': 'ControlLoopState', 'field': f,
+     'labels_json': json.dumps(labels), 'unknown_label': 'unknown', 'wire_type': 'u8', 'origin': 'seeded',
+     'notes': _ENUM_NOTES[f]}
+    for f, labels in sorted(ENUMS.items())]
 
 CONTROLSPACE_SEED_PAIRS = [
     ('ControlDesign', ControlDesign, SEED_CONTROL_DESIGNS),
     ('ControlNode', ControlNode, SEED_CONTROL_NODES),
     ('ControlLoopState', ControlLoopState, SEED_CONTROL_LOOP_STATES),
 ]
+
+try:
+    from grpcbridge.mapping_basis import EnumMapping
+    CONTROLSPACE_SEED_PAIRS.append(('EnumMapping', EnumMapping, SEED_CONTROL_ENUM_MAPPINGS))
+except ImportError:      # the gRPC bridge module is not in this checkout
+    pass

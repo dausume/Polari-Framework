@@ -1,0 +1,237 @@
+"""Selftest of the fixed-point compiler (cs-3): the integer model against the float reference (measured), and the
+generated C against the integer model (bit for bit, built with the host C compiler). Host only.
+From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_compile_selftest"""
+import json
+import math
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+
+from controlspace.custom import control_fixed as FX
+from controlspace.custom import control_sim as CS
+
+ok = []
+skipped = []
+
+
+def check(label, cond, extra=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', label, '' if cond else '  -> %s' % (extra,)))
+
+
+def bad(fn):
+    try:
+        fn()
+        return ''
+    except ValueError as e:
+        return str(e)
+
+
+def design(name, nodes, period=0.01):
+    rows = [SimpleNamespace(name=n, design_name=name, kind=k, params_json=json.dumps(p), inputs_json=json.dumps(i))
+            for n, k, p, i in nodes]
+    return CS.design_specs(SimpleNamespace(objectTables={
+        'ControlDesign': {name: SimpleNamespace(name=name, period_s=period)},
+        'ControlNode': {r.name: r for r in rows}}), name)
+
+
+def pid_loop(name, kp, ki, kd, out=(-5.0, 5.0), n=None):
+    pid = dict(kp=kp, ki=ki, kd=kd, out_min=out[0], out_max=out[1])
+    if n is not None:
+        pid['n'] = n
+    return design(name, [('sp', 'setpoint', dict(lo=-1.0, hi=1.0, unit='rad'), []),
+                         ('y', 'measurement', dict(unit='rad'), []),
+                         ('err', 'sum', dict(signs=[1, -1]), ['sp', 'y']),
+                         ('pid', 'pid', pid, ['err']),
+                         ('out', 'output', dict(actuator='drive', unit='N m'), ['pid'])])
+
+
+# every node kind in one design
+EVERY = design('every', [
+    ('sp', 'setpoint', dict(lo=-2.0, hi=2.0, unit='rad'), []),
+    ('y', 'measurement', dict(unit='rad'), []),
+    ('ff', 'feedforward', dict(unit='N m'), []),
+    ('sp-rate', 'rate_limit', dict(per_s=3.0), ['sp']),
+    ('y-filt', 'lowpass', dict(tau_s=0.03), ['y']),
+    ('err', 'sum', dict(signs=[1, -1]), ['sp-rate', 'y-filt']),
+    ('err-db', 'deadband', dict(width=0.004), ['err']),
+    ('pid', 'pid', dict(kp=12.5, ki=30.0, kd=0.8, n=40.0, out_min=-4.0, out_max=4.0), ['err-db']),
+    ('ff-g', 'gain', dict(k=0.731), ['ff']),
+    ('err-q', 'gain', dict(k=0.25), ['err']),
+    ('total', 'sum', dict(signs=[1, 1, -1]), ['pid', 'ff-g', 'err-q']),
+    ('lim', 'limit', dict(lo=-3.5, hi=3.5), ['total']),
+    ('out', 'output', dict(actuator='drive', unit='N m'), ['lim'])])
+
+# ---- the format
+check('the number of fraction bits must be stated: none, or one outside 1..30, is refused',
+      'frac_bits' in bad(lambda: FX.compile_design(EVERY, None)) and 'frac_bits' in bad(lambda: FX.compile_design(EVERY, 31)))
+P = FX.compile_design(EVERY, 16)
+check('at 16 fraction bits one count is 2^-16 of the SI unit and the range is +-32768',
+      P['lsb'] == 2.0 ** -16 and abs(P['range'] - 32768) < 1e-4)
+check('a limit that does not fit the format is refused, naming the node: an output limit of 40000 at 16 bits',
+      "node 'pid'" in bad(lambda: FX.compile_design(pid_loop('big', 1.0, 0.0, 0.0, out=(-40000.0, 40000.0)), 16)))
+check('a rate limit below one count a period is refused (the output would never move)',
+      'never move' in bad(lambda: FX.compile_design(design('slow', [
+          ('sp', 'setpoint', {}, []), ('r', 'rate_limit', dict(per_s=0.0001), ['sp']),
+          ('out', 'output', dict(actuator='a'), ['r'])]), 16)))
+c = {x['name']: x for x in P['coefficients']}
+check('each coefficient carries its own shift, as large as keeps it under 2^30, and its rounding error is reported: '
+      'kp 12.5 is exact, kd/dt 80 is exact, 0.731 is within 1e-9 of itself',
+      c['pid.kp']['carried'] == 12.5 and c['pid.kd/dt']['carried'] == 80.0 and 0 < c['ff-g.k']['rel_error'] < 1e-9
+      and all(abs(x['count']) < 2 ** 30 and 0 <= x['shift'] <= 30 for x in P['coefficients']), c['ff-g.k'])
+check('a coefficient too large to carry is refused', 'too large' in bad(lambda: FX.coefficient('k', 2.0 ** 30)))
+check('the stall of each filter is stated: a 0.25 low-pass factor stops within 2 counts of its input',
+      {x['node']: x['stall_counts'] for x in P['notes']}['y-filt'] == 2, P['notes'])
+check('rounding on integers is half away from zero, both signs',
+      [FX.shift_round(v, 2) for v in (5, 6, 7, -5, -6, -7, 2, -2)] == [1, 2, 2, -1, -2, -2, 1, -1])
+
+# ---- fixed point against the float reference: measured, not assumed
+def compare(dsg, F, ticks, plant, sp):
+    prog = FX.compile_design(dsg, F)
+    fx, fl = FX.FixedController(prog), CS.Controller(dsg)
+    (s1, r1), (s2, r2) = plant(), plant()
+    worst_u = worst_y = 0.0
+    for i in range(ticks):
+        r = sp(i * dsg['period_s'])
+        u1 = fx.step({'sp': r, 'y': r1()})['drive']
+        u2 = fl.step({'sp': r, 'y': r2()})['drive']
+        worst_u, worst_y = max(worst_u, abs(u1 - u2)), max(worst_y, abs(r1() - r2()))
+        s1(u1, dsg['period_s'])
+        s2(u2, dsg['period_s'])
+    return dict(worst_u_counts=worst_u / prog['lsb'], worst_y_counts=worst_y / prog['lsb'], y_fixed=r1(), y_float=r2(),
+                overflow=fx.overflow)
+
+
+PI = pid_loop('pi', 5.0, 20.0, 0.0, out=(-10.0, 10.0))
+m16 = compare(PI, 16, 600, lambda: CS.first_order(1.0, 0.2), lambda t: 0.700013)
+m24 = compare(PI, 24, 600, lambda: CS.first_order(1.0, 0.2), lambda t: 0.700013)
+print('     measured, PI on a first-order plant: 16 bits %.2f counts of output, %.2f of plant; 24 bits %.2f, %.2f'
+      % (m16['worst_u_counts'], m16['worst_y_counts'], m24['worst_u_counts'], m24['worst_y_counts']))
+check('a PI loop in fixed point follows the float reference: at 16 fraction bits the plant never differs by more '
+      'than 2 counts (3e-5) and settles on the setpoint within 1 count; no overflow',
+      m16['worst_y_counts'] <= 2.0 and abs(m16['y_fixed'] - 0.700013) <= 2.0 ** -16 and not m16['overflow'], m16)
+check('more fraction bits bring it closer in SI units: 24 bits is at least 100 times nearer than 16',
+      m24['worst_y_counts'] * 2.0 ** -24 * 100 <= max(m16['worst_y_counts'], 0.01) * 2.0 ** -16, (m16, m24))
+PD = pid_loop('pd', 400.0, 0.0, 40.0, out=(-1000.0, 1000.0))
+mpd = compare(PD, 16, 400, lambda: CS.mass_damper(1.0, 0.0), lambda t: 1.0)
+check('a PD loop on a mass (critically damped): the fixed-point position stays within 4 counts of the float one',
+      mpd['worst_y_counts'] <= 4.0 and not mpd['overflow'], mpd)
+sat = compare(pid_loop('sat', 50.0, 100.0, 0.0, out=(-1.0, 1.0)), 16, 600, lambda: CS.first_order(1.0, 0.5),
+              lambda t: 0.9)
+check('a loop that saturates and recovers (anti-windup) does so the same way in fixed point: within 8 counts '
+      'throughout, the same final value within 1 count',
+      sat['worst_y_counts'] <= 8.0 and abs(sat['y_fixed'] - sat['y_float']) <= 2.0 ** -16, sat)
+fx = FX.FixedController(FX.compile_design(pid_loop('ovf', 1000.0, 0.0, 0.0, out=(-30000.0, 30000.0)), 16))
+fx.step({'sp': 1.0, 'y': -1000.0})
+check('arithmetic that leaves 32 bits saturates and raises the overflow flag; it does not wrap to a wrong sign',
+      fx.overflow and fx.step({'sp': 1.0, 'y': -1000.0})['drive'] > 0)
+check('a value that does not fit the boundary is refused, not clipped',
+      'refused, not clipped' in bad(lambda: fx.step({'sp': 1.0, 'y': 40000.0})))
+
+# ---- the generated C against the integer model: bit for bit
+HARNESS = r'''
+#include <stdio.h>
+#include <string.h>
+#include "%(name)s_ctl.h"
+int main(void)
+{
+    static %(name)s_ctl_t s;
+    int32_t in[%(up)s_N_IN], out[%(up)s_N_OUT];
+    char line[512];
+    int i;
+    %(name)s_ctl_reset(&s);
+    while (fgets(line, sizeof line, stdin)) {
+        char *p = line;
+        int n = 0;
+        if (line[0] == 'R') { %(name)s_ctl_reset(&s); continue; }
+        for (i = 0; i < %(up)s_N_IN; i++) { long v; if (sscanf(p, "%%ld%%n", &v, &n) != 1) return 2; in[i] = (int32_t)v; p += n; }
+        {
+            unsigned o = %(name)s_ctl_step(&s, in, out);
+            for (i = 0; i < %(up)s_N_OUT; i++) printf("%%ld ", (long)out[i]);
+            printf("%%u\n", o);
+        }
+    }
+    return 0;
+}
+'''
+
+
+def run_c(prog, lines, tmp):
+    name = FX._ident(prog['name'])
+    open(os.path.join(tmp, name + '_ctl.h'), 'w').write(FX.render_c(prog))
+    open(os.path.join(tmp, name + '_main.c'), 'w').write(HARNESS % dict(name=name, up=name.upper()))
+    exe = os.path.join(tmp, name + '_test')
+    b = subprocess.run([CC, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-pedantic', '-o', exe,
+                        os.path.join(tmp, name + '_main.c')], capture_output=True, text=True, timeout=120)
+    if b.returncode:
+        return None, b.stderr
+    r = subprocess.run([exe], input='\n'.join(lines) + '\n', capture_output=True, text=True, timeout=120)
+    return r.stdout.split('\n')[:-1], r.stderr
+
+
+def model(prog, lines):
+    fx, out = FX.FixedController(prog), []
+    for ln in lines:
+        if ln == 'R':
+            fx.reset()
+            continue
+        vals = [int(t) for t in ln.split()]
+        o = fx.step_counts(dict(zip(prog['inputs'], vals)))
+        out.append(' '.join(str(o[prog['nodes'][n]['actuator']]) for n in prog['outputs']) + ' %d' % int(fx.overflow))
+    return out
+
+
+CC = shutil.which('cc') or shutil.which('gcc')
+if not CC:
+    skipped.append('no C compiler on this host: the generated C was NOT compared with the integer model')
+else:
+    tmp = tempfile.mkdtemp(prefix='ctl-c-')
+    try:
+        rnd = random.Random(20261225)
+        cases = [('every node kind, 16 bits', FX.compile_design(EVERY, 16), 60000),
+                 ('every node kind, 24 bits', FX.compile_design(EVERY, 24), 100),
+                 ('a PID with an unfiltered derivative, 12 bits', FX.compile_design(pid_loop('pidraw', 3.3, 7.7, 0.05), 12), 500000)]
+        for label, prog, amp in cases:
+            lines = []
+            for seg in range(6):
+                if seg:
+                    lines.append('R')
+                hold = [0] * len(prog['inputs'])
+                for i in range(400):
+                    if i % 37 == 0:          # step the inputs, sometimes far (saturation), sometimes a little
+                        a = amp if rnd.random() < 0.5 else max(1, amp // 200)
+                        hold = [rnd.randint(-a, a) for _ in prog['inputs']]
+                    lines.append(' '.join(str(h + rnd.randint(-3, 3)) for h in hold))
+            big = ['2147483647' if i % 2 == 0 else '-2147483647' for i in range(len(prog['inputs']))]
+            neg = [b[1:] if b[0] == '-' else '-' + b for b in big]
+            lines += ['R', ' '.join(big), ' '.join(neg), ' '.join(big)]      # the far corners of the input range
+            got, err = run_c(prog, lines, tmp)
+            want = model(prog, lines)
+            ovf = sum(1 for w in want if w.endswith(' 1'))
+            varied = len(set(want))
+            check('the generated C builds with -Wall -Wextra -Werror -pedantic (C99) and equals the integer model on '
+                  '%d periods, bit for bit: %s (%d distinct outputs, overflow raised on %d)' % (len(want), label, varied, ovf),
+                  got is not None and got == want and varied > 100 and ovf >= 1,
+                  err if got is None else next(((i, g, w) for i, (g, w) in enumerate(zip(got, want)) if g != w), len(got)))
+        text = FX.render_c(FX.compile_design(EVERY, 16))
+        import re
+        code = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+        check('the C uses integers only: no float, no double, no division',
+              not any(w in code for w in ('float', 'double', '/', '%')), [w for w in ('float', 'double', '/', '%') if w in code])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    for s in skipped:
+        print('SKIPPED %s' % s)
+    print('%d/%d checks passed%s' % (sum(ok), len(ok), ' (%d skipped)' % len(skipped) if skipped else ''))
+    return 0 if all(ok) and not skipped else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
