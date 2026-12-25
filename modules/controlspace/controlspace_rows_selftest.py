@@ -71,10 +71,11 @@ check('rows shaped as the classes run in the reference evaluator: a PI loop brin
 PAIRS = {}
 for _n, _c, _r in S.CONTROLSPACE_SEED_PAIRS:
     PAIRS.setdefault(_n, []).extend(_r)
-check('the five classes register with no seeded rows: a seeded design or plant would carry numbers with no source, '
-      'and runs are made by trials',
-      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:5]]
-      == [(c, c, 0) for c in ('ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun')])
+check('the six classes register with no seeded rows: a seeded design, plant or binding would carry numbers with no '
+      'source, and runs are made by trials',
+      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:6]]
+      == [(c, c, 0) for c in ('ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun',
+                              'ControlBinding')])
 from grpcbridge.custom import wire_contract as WC
 from controlspace.custom import control_device as DV
 erows = [SimpleNamespace(**r) for r in S.SEED_CONTROL_ENUM_MAPPINGS]
@@ -83,7 +84,7 @@ tabs = WC.enum_tables(emgr, 'ControlLoopState')
 check('what IS seeded are rows of other modules\' classes that describe ours: the compiler, four analyses with their '
       'one-call solutions, and the two word-to-byte mappings; a server reading the mappings builds the same wire '
       '(same hash) as the code-held labels',
-      sorted(PAIRS) == sorted(['ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun',
+      sorted(PAIRS) == sorted(['ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun', 'ControlBinding',
                                'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping'])
       and len(PAIRS['AnalysisDefinition']) == 4 and len(PAIRS['SolutionDefinition']) == 4
       and {k: v['labels'] for k, v in tabs.items()} == ST.ENUMS

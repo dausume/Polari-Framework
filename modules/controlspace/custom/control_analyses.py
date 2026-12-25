@@ -9,7 +9,7 @@ no module API class.
   step_response(design_name, plant, setpoint,    the design against a ControlPlant: metrics, margins       read-only
                 t_end, limits)                   against stated limits, fixed point against float
   step_response_record(...)                      the same, and the trial is KEPT as a ControlRun row       writes
-  compile(design_name, loop_name)                the fixed-point C / the firmware project, through the     read-only
+  compile(design_name, loop_name | binding_name) the fixed-point C / the firmware project, through the     read-only
                                                  registered graph compiler (its enable knob respected)
 
 Nothing is assumed: a trial states its setpoint and duration; a plant states every number and where they came
@@ -196,9 +196,9 @@ def step_response_record(manager, design_name='', plant='', setpoint=None, t_end
 
 
 @read_only
-def compile(manager, design_name='', loop_name='', device_id=0, **_):   # noqa: A001 - the door's name
-    """The design's fixed-point C, or with loop_name the whole firmware project, through the registered graph
-    compiler row (a disabled row refuses)."""
+def compile(manager, design_name='', loop_name='', device_id=0, binding_name='', **_):   # noqa: A001 - the door's name
+    """The design's fixed-point C; with loop_name the whole firmware project; with binding_name (a ControlBinding
+    row) that project with its sensor and drive. Through the registered graph compiler row (a disabled row refuses)."""
     def run():
         from controlspace.control_compile_seed import NAME, SEED_CONTROLSPACE_COMPILER
         from polariNoCode.graph_compilers import compile_with
@@ -209,7 +209,7 @@ def compile(manager, design_name='', loop_name='', device_id=0, **_):   # noqa: 
             row = SimpleNamespace(**row)
         try:
             out = compile_with(row, {'manager': manager, 'design_name': design_name, 'loop_name': loop_name or '',
-                                     'device_id': device_id})
+                                     'device_id': device_id, 'binding_name': binding_name or ''})
         except RuntimeError as exc:                             # the disabled knob
             raise ValueError(str(exc))
         return dict(ok=True, design=design_name, firmware=bool(out.get('firmware')), artifacts=out['artifacts'])

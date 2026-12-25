@@ -271,11 +271,12 @@ def report_bytes(loop_name, design_name, spec):
                               version=spec['wire_version']))
 
 
-def project(prog, loop_name, report_every, design_rev=0, device_id=0, script=None):
+def project(prog, loop_name, report_every, design_rev=0, device_id=0, script=None, binding=None):
     """-> dict(files={name: text}, report_bytes, report_ms, model_args). Refuses what the firmware cannot do:
     a period that is not a whole number of milliseconds, more than one setpoint / measurement / output, a report
     that cannot be sent within report_every periods at 115200 Bd, names too long for the codec.
-    script: for a TEST build, one measurement count per period (None = missing)."""
+    script: for a TEST build, one measurement count per period (None = missing).
+    binding: control_binding.compile_binding(...): the sensor and drive of a real board (hw_binding.c)."""
     from grpcbridge.custom import c_twin, proto_gen
     d = prog['design']
     kinds = [d['specs'][n]['kind'] for n in prog['inputs']]
@@ -328,6 +329,11 @@ def project(prog, loop_name, report_every, design_rev=0, device_id=0, script=Non
     if script is not None:
         rows = ',\n'.join('    %s' % ('(int32_t)(-2147483647L - 1L)' if v is None else '%dL' % v) for v in script)
         files['hw_script.c'] = (HW_SCRIPT_C % dict(n=len(script), rows=rows)).lstrip('\n')
+    if binding is not None:
+        if script is not None:
+            raise ValueError('a project has ONE source of its measurement: a binding or a test script, not both')
+        from controlspace.custom import control_binding as CB
+        files['hw_binding.c'] = CB.render_c(prog, binding)
     return dict(files=files, report_bytes=nbytes, report_ms=report_ms, spec=spec,
                 cflags=['-mmcu=atmega328p', '-DF_CPU=%dUL' % F_CPU, '-Os', '-std=gnu99', '-Wall', '-Wextra', '-Werror',
                         '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections'])

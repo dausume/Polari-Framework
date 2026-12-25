@@ -440,6 +440,98 @@ def gen(board='uno', classes=None, work=None, api='', variant=None, manager=None
     return row
 
 
+def _compiler_row(name, manager=None):
+    """The GraphCompilerDefinition row `name`: this server's row (its enable knob respected), else the seed row a module
+    ships (offline, as `pol board gen` runs)."""
+    from types import SimpleNamespace
+    t = ((getattr(manager, 'objectTables', None) or {}).get('GraphCompilerDefinition') or {})
+    for r in (t.values() if isinstance(t, dict) else t):
+        if (r.get('name') if isinstance(r, dict) else getattr(r, 'name', '')) == name:
+            return SimpleNamespace(**r) if isinstance(r, dict) else r
+    if manager is None or not t:
+        import importlib
+        for mod, attr in COMPILER_SEEDS.get(name, ()):
+            return SimpleNamespace(**getattr(importlib.import_module(mod), attr))
+    raise GenRefused('no graph compiler named %r (known offline: %s)' % (name, ', '.join(sorted(COMPILER_SEEDS)) or 'none'))
+
+
+#: graph compilers `pol board gen --compiler` can run with no server: name -> ((module, seed row attribute),). The compiler
+#: itself stays in its own module; the board module only writes what it returns where `pol board build` looks.
+COMPILER_SEEDS = {'controlspace-loop': (('controlspace.control_compile_seed', 'SEED_CONTROLSPACE_COMPILER'),)}
+
+
+def gen_compiled(board='uno', compiler='', params=None, work=None, manager=None):
+    """A firmware project made by a registered GRAPH COMPILER (polariNoCode.graph_compilers) instead of this module's template:
+    the compiler's C artifacts become the project, with the same record `pol board build` and the installer read. The compiler
+    must say it made firmware for this board (`firmware_board`), that it links (`linkable`), and which classes it speaks
+    (`firmware_classes`). `manager`: where the compiler finds its rows (a server's manager, or a stand-in holding exported rows)."""
+    from polariNoCode.graph_compilers import compile_with
+    board = board_name(board)
+    crow = _compiler_row(compiler, manager)
+    try:
+        out = compile_with(crow, dict(params or {}, manager=manager))
+    except (ValueError, RuntimeError) as e:
+        raise GenRefused('compiler %s: %s' % (compiler, e))
+    if not out.get('firmware') or out.get('firmware_board') != board:
+        raise GenRefused('compiler %s made no firmware project for %s with these parameters (%s)'
+                         % (compiler, board, ', '.join(sorted(params or {})) or 'none'))
+    if not out.get('linkable'):
+        raise GenRefused('compiler %s made a project that does not link (no sensor and drive bound): it would not build' % compiler)
+    srcs = [a for a in out['artifacts'] if a.get('kind') in ('c-source', 'c-header')]
+    if 'main.c' not in [a['name'] for a in srcs] or any(os.path.basename(a['name']) != a['name'] or not a['name'].endswith(('.c', '.h')) for a in srcs):
+        raise GenRefused('compiler %s: a project is main.c plus plain .c/.h files by bare name' % compiler)
+    work = work or default_work(board)
+    project = os.path.join(work, 'project')
+    if os.path.isdir(project):
+        shutil.rmtree(project)
+    shutil.rmtree(os.path.join(work, 'out'), ignore_errors=True)
+    os.makedirs(project)
+    for a in srcs:
+        open(os.path.join(project, a['name']), 'w').write(a['text'])
+    viol = rule2_violations(project)
+    if viol:
+        raise GenRefused('RULE 2: a generated project holds only .c/.h/.v/.sv + Makefile/linker script — found %s' % viol)
+    for a in out['artifacts']:
+        if a.get('kind') == 'compile-report':   # beside the project, not in it (RULE 2)
+            open(os.path.join(work, a['name']), 'w').write(a['text'])
+    class_rows = []
+    for c in out.get('firmware_classes') or []:
+        text = open(os.path.join(project, c['header'])).read()
+        class_rows.append(dict(c, header_sha256=sha256(text)))
+    if not class_rows:
+        raise GenRefused('compiler %s does not say which classes its firmware speaks' % compiler)
+    ssha = source_sha(project)
+    shown = {k: v for k, v in sorted((params or {}).items())}
+    variant = 'compiled:%s' % compiler
+    row = {'name': '%s-%s' % (compiler, ssha[:12]), 'board_definition': board, 'state': 'generated', 'variant': variant,
+           'classes_json': json.dumps(class_rows), 'template': 'graph compiler %s (%s)' % (compiler, getattr(crow, 'compiler_ref', '')),
+           'source_sha': ssha, 'header_sha256': compat.combined_sha(class_rows),
+           'tag_order_json': json.dumps({c['class']: c.get('tag_order', []) for c in class_rows}),
+           'contract_hash_v2': class_rows[0]['hash_v2'] if len(class_rows) == 1 else sha256('\n'.join('%s:%s' % (c['class'], c['hash_v2']) for c in class_rows))[:16],
+           'bridge_name': '', 'instance_index': 0,
+           'artifact_sha256': '', 'engines_json': '{}', 'size_text': 0, 'size_data': 0, 'size_bss': 0, 'built_at': '',
+           'flashed_to': '', 'flash_log': '', 'generated_at': datetime.datetime.now().isoformat(timespec='seconds'), 'hex_path': '',
+           'repro_json': json.dumps({'inputs': [{'label': 'compiled %s' % a['name'], 'path': 'project/' + a['name'], 'sha256': sha256(a['text'])} for a in srcs],
+                                    'knobs': {'variant': variant, 'compiler': compiler, 'params': shown},
+                                    'how_to_regenerate': 'pol board gen uno --compiler %s %s' % (compiler, ' '.join('--param %s=%s' % kv for kv in shown.items()))}),
+           'notes': 'generated by graph compiler %s (%s); `pol board build uno` compiles it'
+                    % (compiler, ', '.join('%s=%s' % kv for kv in shown.items())), 'project_dir': project, 'work_dir': work}
+    write_record(work, row)
+    return row
+
+
+def rows_manager(path):
+    """A stand-in manager over exported rows, for the command line: a JSON file {"ClassName": [{field: value, ...}, ...]}."""
+    from types import SimpleNamespace
+    try:
+        data = json.load(open(path))
+    except (OSError, ValueError) as e:
+        raise GenRefused('--rows %s: %s' % (path, e))
+    if not isinstance(data, dict) or not all(isinstance(v, list) and all(isinstance(r, dict) for r in v) for v in data.values()):
+        raise GenRefused('--rows %s: expected {"ClassName": [{field: value}, ...]}' % path)
+    return SimpleNamespace(objectTables={cls: {str(r.get('name', i)): SimpleNamespace(**r) for i, r in enumerate(rows)} for cls, rows in data.items()})
+
+
 def write_record(work, row):
     os.makedirs(work, exist_ok=True)
     json.dump(row, open(os.path.join(work, 'firmware_build.json'), 'w'), indent=1)
@@ -492,7 +584,29 @@ def main(argv):
     ap.add_argument('--device-id', type=int)
     ap.add_argument('--u2x', type=int, dest='usart_u2x')
     ap.add_argument('--instance-index', type=int, dest='instance_index', help='brd-wire: this build\'s index among the bridge\'s bound instances')
+    ap.add_argument('--compiler', default='', help='a registered graph compiler that makes the whole project (e.g. controlspace-loop) instead of a template variant')
+    ap.add_argument('--param', action='append', default=[], help='with --compiler: name=value, repeatable')
+    ap.add_argument('--rows', default='', help='with --compiler: a JSON file of exported rows {"ClassName": [{...}]} the compiler reads')
     a = ap.parse_args(argv)
+    if a.compiler:
+        try:
+            if a.variant or a.classes or a.api:
+                raise GenRefused('--compiler makes the whole project: it does not combine with --variant, --class or --api')
+            bad = [p for p in a.param if '=' not in p]
+            if bad:
+                raise GenRefused('--param takes name=value (got %s)' % ', '.join(bad))
+            if not a.rows:
+                raise GenRefused('--compiler reads its design from rows: pass --rows <file.json> (an export of the rows it needs)')
+            row = gen_compiled(a.board, a.compiler, dict(p.split('=', 1) for p in a.param), a.out, rows_manager(a.rows))
+        except GenRefused as e:
+            print('[REFUSED] %s' % e)
+            return 1
+        print('[ OK ] %s  variant=%s  state=%s' % (row['name'], row['variant'], row['state']))
+        print('       project  %s  (%s)' % (row['project_dir'], ', '.join(sorted(os.listdir(row['project_dir'])))))
+        for c in json.loads(row['classes_json']):
+            print('       header   %s  contract v%s hash %s  wire v2 hash2 %s' % (c['header'], c['contract_version'], c['contract_hash'], c.get('hash_v2')))
+        print('       next     pol board build %s' % a.board)
+        return 0
     try:
         row = gen(a.board, a.classes, a.out, a.api, variant=a.variant or None, rig_name=a.rig_name, device_id=a.device_id, usart_u2x=a.usart_u2x,
                   instance_index=a.instance_index)

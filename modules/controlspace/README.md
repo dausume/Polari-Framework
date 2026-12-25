@@ -10,6 +10,10 @@ Control loops as no-code block diagrams, and the state object that commands a bu
 - **`ControlPlant`** and **`ControlRun`**: a simple plant to try a design against (its numbers must state their
   source), and every trial kept, met or missed.
 - **`custom/control_analyses`**: the doors: validate, step response, record a trial, compile; run by row name.
+- **`ControlBinding`** and **`custom/control_binding`**: a loop on a board's pins: a potentiometer on an analogue
+  pin, a PWM drive. Made and built through the board module:
+  `pol board gen uno --compiler controlspace-loop --param design_name=D --param binding_name=B --rows rows.json`,
+  then `pol board build uno`.
 - **`custom/control_sim`**: the reference evaluator, plants and step metrics.
 - **`custom/control_state`**: the reference of what a board does with a command and in one control period.
 - **`custom/control_device`**: the simulated device, speaking the same frame bytes as a real board, and the

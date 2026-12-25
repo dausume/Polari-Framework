@@ -118,7 +118,8 @@ def build(board='uno', work=None, run=engine_run.run):
         'seeds': {'deterministic': True, 'why': 'avr-gcc/objcopy are deterministic on identical inputs, flags and versions (no timestamps in the .hex)'},
         'recorded_at': datetime.datetime.now().isoformat(timespec='seconds'),
         'host': {'node': platform.node(), 'machine': platform.machine()},
-        'how_to_rerun': 'pol board gen uno --variant %s (same knobs) && pol board build uno' % row.get('variant', 'uno-sim-rig'), 'cost': cost,
+        'how_to_rerun': ('%s && pol board build uno' % repro['how_to_regenerate']) if repro.get('how_to_regenerate') else   # a compiled project (gen.gen_compiled)
+        'pol board gen uno --variant %s (same knobs) && pol board build uno' % row.get('variant', 'uno-sim-rig'), 'cost': cost,
         'rule': 'every result carries the initial conditions and seeds that produced it (2026-09-26)'})
     row.update(size_text=sizes.get('.text', 0), size_data=sizes.get('.data', 0), size_bss=sizes.get('.bss', 0),
                engines_json=json.dumps(engines), repro_json=json.dumps(repro), built_at=t0.isoformat(timespec='seconds'),

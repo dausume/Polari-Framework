@@ -35,6 +35,7 @@
  },
  "files": {
   "objects": [
+   "objects/control/ControlBinding",
    "objects/control/ControlDesign",
    "objects/control/ControlLoopState",
    "objects/control/ControlNode",
@@ -52,6 +53,8 @@
   "selftests": [
    "control_analyses_selftest",
    "control_avr_selftest",
+   "control_binding_avr_selftest",
+   "control_binding_selftest",
    "control_compile_selftest",
    "control_device_mujoco_selftest",
    "control_device_selftest",
@@ -62,6 +65,7 @@
   ],
   "custom": [
    "custom/control_analyses",
+   "custom/control_binding",
    "custom/control_device",
    "custom/control_firmware",
    "custom/control_fixed",
@@ -71,6 +75,7 @@
   ]
  },
  "classes": [
+  "ControlBinding",
   "ControlDesign",
   "ControlLoopState",
   "ControlNode",
@@ -86,6 +91,7 @@
     "ControlLoopState",
     "ControlPlant",
     "ControlRun",
+    "ControlBinding",
     "CONTROLSPACE_CLASSES"
    ]
   ],
@@ -103,6 +109,7 @@
  "initialData": false,
  "selftests": [
   "control_analyses_selftest",
+  "control_binding_selftest",
   "control_compile_selftest",
   "control_device_selftest",
   "controlspace_rows_selftest",

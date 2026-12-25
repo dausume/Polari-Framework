@@ -23,7 +23,8 @@ _A = (
      'The same trial, kept as a ControlRun row whether it meets its limits or misses them.'),
     ('controlspace-compile', 'compile',
      {'design_name': 'a ControlDesign name', 'loop_name': 'optional: the loop\'s name on its board (gives the whole firmware project)',
-      'device_id': 'optional wire device id'},
+      'device_id': 'optional wire device id',
+      'binding_name': 'optional: a ControlBinding name (the project with its sensor and drive; it builds)'},
      'The design\'s fixed-point C step function, or with a loop name the whole ATmega328P firmware project, as text '
      'artifacts. The design must state frac_bits (and report_every for a project).'),
 )
