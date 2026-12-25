@@ -344,5 +344,18 @@ except ValueError:
 check('an unknown fault kind is refused; every fault maps to an event kind', bad
       and set(S.FAULTS.values()) == set(C.EVENT_KINDS))
 
+# ---- experiments: camera mixes and thresholds are found by running scenarios
+moves = [S.fault('move_object', 'bolt', 1.0, by_m=[0.003, 0, 0]), S.fault('move_object', 'binpart', 2.0, by_m=[0, 0.02, 0])]
+rows = S.experiment(bodies, {'arm:j2': 2.0}, {'top only': [top], 'top + idle wrist': [top, dict(wrist, busy=False)]},
+                    {'2 mm': TH, '5 mm': dict(TH, position_m=0.005)}, {'two moves': moves})
+tab = {(r['cameras'], r['thresholds']): r for r in rows}
+check('experiment: 2 camera sets x 2 thresholds x 1 fault set = 4 rows, all kept', len(rows) == 4)
+check('top only, 2 mm: the 3 mm bolt move is caught, the bin move is a coverage gap',
+      tab[('top only', '2 mm')]['caught'] == 1 and tab[('top only', '2 mm')]['coverage_gaps'] == ['binpart'])
+check('adding the wrist camera closes the gap (2 caught)', tab[('top + idle wrist', '2 mm')]['caught'] == 2
+      and not tab[('top + idle wrist', '2 mm')]['coverage_gaps'])
+check('at a 5 mm threshold the 3 mm bolt move goes unreported: the error an agent must then tolerate',
+      tab[('top + idle wrist', '5 mm')]['below_threshold'] == ['bolt'] and tab[('top + idle wrist', '5 mm')]['caught'] == 1)
+
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

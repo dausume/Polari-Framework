@@ -122,7 +122,7 @@ of sight past obstacle spheres). `camera_arm_views` gives where a camera arm cou
 `cover_with` adds cameras until every point has its views. Seeing a place is necessary for catching an event there,
 not sufficient, so coverage only proves a point unwatched.
 
-**The simReal space (Dustin 2026-12-24).** For training and testing, a second simulated space plays reality.
+**The simReal space, also called realitySim (Dustin 2026-12-24).** For training and testing, a second simulated space plays reality.
 Agents read only the twin; cameras and drive readings come out of simReal. The two start identical, then
 **purposeful faults** are applied to simReal alone: an object added, moved, removed or swapped for another part, a
 camera knocked, a load scaled (a wrong mass, friction or fit). What was injected is the ground truth, so a run is
@@ -193,11 +193,20 @@ Not registered with the server yet: there are no row classes, only pure code and
 | ao-6 | `ao_agents`: device agents behind the contract (classical first), the symbolic orchestrator, `observe()` wired into training as the state-error curriculum axis | one shelf step done end to end in sim |
 | ao-7 | Row classes, server registration, a page | – |
 
+## Found by experiment, not decided (Dustin 2026-12-24)
+
+"We will need to experiment with scenarios in realitySim to be able to determine something like that, guessing does
+not make sense." These are outputs of `ao_simreal.experiment` (every camera set x threshold set x fault set, each
+row kept), not choices made up front:
+- the camera mix (fixed, on working arms, dedicated camera arms) and the views each critical point needs;
+- the event thresholds (how far a shape or a force may be off before it counts), and with them the error an agent
+  must tolerate;
+- where motor current is too coarse and a force sensor is worth adding.
+The bookkeeping level gives each camera mix's ceiling (what it could catch). Real answers need ao-4c: both spaces as
+MuJoCo worlds with rendered cameras and a real monitor in the loop.
+
 ## Open decisions (Dustin)
 
-- **The critical points** of a shelf and the views each needs (one, or two for depth), which decide the camera mix.
-- **Event thresholds**: how far a shape or a force may be off before it counts as an event (sets the error an agent
-  must tolerate), and for which actions motor current is too coarse and a force sensor is suggested.
 - **May a device agent query the twin's look-ahead itself**, or only the orchestrator? (more capable, slower step)
 - **The control period** per device (the latency budget `check_composition` checks against).
 - **Module placement** of `agent_curriculum` / `agent_transit`: move under `ao_agents`?

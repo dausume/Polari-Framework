@@ -1,7 +1,7 @@
 """
 @module assembly_orchestrator.custom.ao_simreal
 
-ao-4b (ASSEMBLY_ORCHESTRATOR_PLAN): the simReal space (Dustin 2026-12-24): "a simulated space acting as the real space
+ao-4b (ASSEMBLY_ORCHESTRATOR_PLAN): the simReal space, also called realitySim (Dustin 2026-12-24): "a simulated space acting as the real space
 for training purposes where we may implement purposeful events and errors to teach the AI and/or see if it catches
 the events and responds appropriately".
 
@@ -211,6 +211,33 @@ def perfect_monitor(sim_real, twin, thresholds, time_s, measured_loads=None):
         if observable(d, sim_real, measured_loads)[0]:
             out.append(event(d['kind'], d['subject'], time_s, 'reference monitor', d.get('magnitude')))
     return out
+
+
+def experiment(bodies, loads, camera_sets, threshold_sets, fault_sets, monitor=perfect_monitor, measured_loads=None,
+               report_time_s=None):
+    """Camera mixes and event thresholds are FOUND, not guessed (Dustin 2026-12-24: "we will need to experiment with
+    scenarios in realitySim to be able to determine something like that, guessing does not make sense").
+    Runs every camera set x threshold set x fault set: builds simReal and the twin, injects the faults, lets the
+    monitor report, scores. camera_sets / threshold_sets / fault_sets: {name: ...}. monitor(sim_real, twin,
+    thresholds, time_s, measured_loads) -> events; the default is the reference monitor, which gives what each
+    camera mix COULD catch (its ceiling), so differences between rows are due to cameras and thresholds alone.
+    -> rows, one per combination, every one kept."""
+    rows = []
+    for cn, cams in camera_sets.items():
+        for tn, th in threshold_sets.items():
+            for fn, faults in fault_sets.items():
+                real, twin = pair(world(bodies, cams, loads))
+                for f in faults:
+                    inject(real, f)
+                t = report_time_s if report_time_s is not None else max([f['time_s'] for f in faults] or [0.0])
+                sc = score(faults, monitor(real, twin, th, t, measured_loads), real, twin, th, measured_loads)
+                rows.append(dict(cameras=cn, thresholds=tn, faults=fn, injected=len(faults),
+                                 caught=len(sc['caught']), missed=len(sc['missed']),
+                                 coverage_gaps=[g['subject'] for g in sc['coverage_gaps']],
+                                 below_threshold=[b['subject'] for b in sc['below_threshold']],
+                                 false_alarms=len(sc['false_alarms']), unjudged=sc['unjudged'],
+                                 worst_delay_s=sc['rates']['worst_delay_s']))
+    return rows
 
 
 assert set(FAULTS.values()) == set(EVENT_KINDS)
