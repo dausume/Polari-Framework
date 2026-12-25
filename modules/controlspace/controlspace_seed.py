@@ -36,6 +36,11 @@ CONTROLSPACE_SEED_PAIRS = [
     ('ControlLoopState', ControlLoopState, SEED_CONTROL_LOOP_STATES),
 ]
 
+# The firmware compiler registers through the core's graph-compiler seam: a row of the core's own class.
+from polariNoCode.graph_compilers import GraphCompilerDefinition
+from controlspace.control_compile_seed import SEED_CONTROLSPACE_COMPILER
+CONTROLSPACE_SEED_PAIRS.append(('GraphCompilerDefinition', GraphCompilerDefinition, [SEED_CONTROLSPACE_COMPILER]))
+
 try:
     from grpcbridge.mapping_basis import EnumMapping
     CONTROLSPACE_SEED_PAIRS.append(('EnumMapping', EnumMapping, SEED_CONTROL_ENUM_MAPPINGS))

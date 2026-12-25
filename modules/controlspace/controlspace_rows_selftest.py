@@ -79,7 +79,7 @@ emgr = SimpleNamespace(objectTables={'EnumMapping': {r.name: r for r in erows}})
 tabs = WC.enum_tables(emgr, 'ControlLoopState')
 check('the only seeded rows are the two word-to-byte mappings, as rows of the gRPC bridge module\'s own class; a '
       'server reading those rows builds the same wire (same hash) as the code-held labels',
-      S.CONTROLSPACE_SEED_PAIRS[3][0] == 'EnumMapping' and len(S.CONTROLSPACE_SEED_PAIRS) == 4
+      [x[0] for x in S.CONTROLSPACE_SEED_PAIRS[3:]] == ['GraphCompilerDefinition', 'EnumMapping']
       and {k: v['labels'] for k, v in tabs.items()} == ST.ENUMS
       and WC.spec('ControlLoopState', DV.field_map(), enums=tabs)['hash_v2'] == DV.wire_spec()['hash_v2'], tabs)
 
@@ -118,6 +118,42 @@ ha = c_twin.render_c_header('ControlLoopState', fm, 1, version=1, contract_hash=
 check('the generated C codec exists for a host and for an AVR board (which has no 8-byte double: the standing '
       'software conversion is used), both with every field',
       all(n in hh and n in ha for n in f) and 'polari_f32_to_f64' in ha and 'polari_f32_to_f64' not in hh)
+
+# ---- the compiler, through the core's graph-compiler seam
+from polariNoCode.graph_compilers import compile_with
+crow = SimpleNamespace(**S.CONTROLSPACE_SEED_PAIRS[3][2][0])
+
+
+def refused(**k):
+    try:
+        compile_with(crow, dict(k))
+        return ''
+    except Exception as e:
+        return str(e)
+
+
+m_plain = mgr([row(B.ControlDesign, name='r', period_s=0.01)], nodes)
+m_fw = mgr([row(B.ControlDesign, name='r', period_s=0.01, revision=4, frac_bits=16, report_every=5)], nodes)
+check('a design that does not state its fraction bits is refused by the compiler (it still validates and runs)',
+      'frac_bits' in refused(manager=m_plain, design_name='r'), refused(manager=m_plain, design_name='r'))
+res = compile_with(crow, dict(manager=m_fw, design_name='r'))
+names = [a['name'] for a in res['artifacts']]
+rep = json.loads(res['artifacts'][-1]['text'])
+check('with them stated, the registered compiler gives the step function, the edge and a report of every '
+      'coefficient with its rounding error',
+      names == ['r_ctl.h', 'ctl_edge.h', 'r_ctl_report.json'] and 'r_ctl_step' in res['artifacts'][0]['text']
+      and rep['revision'] == 4 and {c['name'] for c in rep['coefficients']} >= {'r-pid.kp', 'r-pid.ki*dt'}, names)
+fw = compile_with(crow, dict(manager=m_fw, design_name='r', loop_name='axis-1'))
+fn = [a['name'] for a in fw['artifacts']]
+cfg = next(a['text'] for a in fw['artifacts'] if a['name'] == 'control_loop_cfg.h')
+check('given a loop name it gives the whole firmware project, with the design\'s revision and report rate in its '
+      'config and the standing codec header unaltered',
+      set(fn) == {'main.c', 'control_loop_cfg.h', 'controlloopstate_packets.h', 'ctl_edge.h', 'r_ctl.h',
+                  'r_ctl_report.json'} and '#define CTL_DESIGN_REV 4' in cfg and '#define CTL_REPORT_EVERY 5u' in cfg
+      and next(a['text'] for a in fw['artifacts'] if a['name'] == 'controlloopstate_packets.h').startswith('/*'),
+      fn)
+check('a disabled compiler row refuses', refused(manager=m_fw, design_name='r') == '' and 'disabled' in (lambda: (
+    setattr(crow, 'enabled', False), refused(manager=m_fw, design_name='r'))[1])().lower())
 
 
 def main():

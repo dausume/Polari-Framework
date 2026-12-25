@@ -43,6 +43,7 @@
    "controlspace_basis"
   ],
   "seed": [
+   "control_compile_seed",
    "controlspace_seed"
   ],
   "selftests": [

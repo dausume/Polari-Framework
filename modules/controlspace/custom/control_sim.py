@@ -126,6 +126,8 @@ def design_specs(manager, design_name):
     if len(set(acts)) != len(acts):
         raise ValueError("two outputs drive the same actuator")
     return dict(name=design_name, period_s=period, specs=specs, order=order,
+                revision=int(getattr(design, 'revision', 0) or 0), frac_bits=getattr(design, 'frac_bits', None),
+                report_every=getattr(design, 'report_every', None),
                 inputs=[n for n in order if specs[n]['kind'] in INPUT_KINDS], outputs=outputs)
 
 
