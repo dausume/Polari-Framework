@@ -134,6 +134,7 @@ class Shuttle:
         self.bridge, self.real, self.twin, self.drive = bridge, real, twin, drive
         self.spec = real.spec
         self.rx_real, self.rx_twin = new_parser(), new_parser()
+        self.last_real = self.last_twin = None
         self.sent = 0
 
     def send(self, cmd):
@@ -144,19 +145,34 @@ class Shuttle:
         self.twin.receive(data)
         return data
 
+    @staticmethod
+    def _step(dev, y):
+        """One period of either kind of device on a measurement in SI. -> (output in SI, the report frame or None).
+        A FixedDevice (the firmware's model) takes and gives counts: the measurement is rounded to a count at the
+        board's edge, and one that does not fit reads as missing."""
+        prog = getattr(dev, 'prog', None)
+        if prog is None:
+            return dev.tick(y)
+        c = dev.FX.rha(y * 2 ** prog['frac_bits'])
+        out, frame = dev.tick(c if abs(c) <= dev.FX.I32_MAX else None)
+        return out * prog['lsb'], frame
+
     def tick(self):
-        """One control period in both worlds. -> dict(ok, report, predicted, events, ...): `report` is what the
-        REAL device sent up (decoded from its bytes), `predicted` what the twin's device sent."""
+        """One control period in both worlds. -> dict(ok, report, predicted, events, ...): `report` is the latest
+        the REAL device sent up (decoded from its bytes), `predicted` the latest the twin's device sent; either is
+        None until that device has reported (a firmware device reports every few periods, not every one)."""
         y_r = self.bridge.real.readings()['drives'][self.drive]['position']
         y_t = self.bridge.twin.readings()['drives'][self.drive]['position']
-        u_r, up_r = self.real.tick(y_r)
-        u_t, up_t = self.twin.tick(y_t)
+        u_r, up_r = self._step(self.real, y_r)
+        u_t, up_t = self._step(self.twin, y_t)
         r = self.bridge.tick({self.drive: u_r}, twin_ctrl={self.drive: u_t})
         if not r['ok']:
             return r
-        rep = read_reports(self.rx_real, self.spec, up_r)
-        pred = read_reports(self.rx_twin, self.spec, up_t)
-        return dict(r, report=rep[-1], predicted=pred[-1], bytes_up=len(up_r))
+        if up_r:
+            self.last_real = read_reports(self.rx_real, self.spec, up_r)[-1]
+        if up_t:
+            self.last_twin = read_reports(self.rx_twin, self.spec, up_t)[-1]
+        return dict(r, report=self.last_real, predicted=self.last_twin, bytes_up=len(up_r or b''))
 
 
 class FixedDevice:
@@ -183,6 +199,7 @@ class FixedDevice:
         if not isinstance(report_every, int) or isinstance(report_every, bool) or report_every < 1:
             raise ValueError('report_every %r: state a whole number of periods' % (report_every,))
         self.FX, self.prog, self.name = FX, prog, name
+        self.design = d
         self.sp = next(n for n in prog['inputs'] if d['specs'][n]['kind'] == 'setpoint')
         self.y = next(n for n in prog['inputs'] if d['specs'][n]['kind'] == 'measurement')
         self.actuator = prog['nodes'][prog['outputs'][0]]['actuator']

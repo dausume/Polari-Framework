@@ -137,6 +137,40 @@ for brx in (a, b):
                  for t in (s.tick() for _ in range(300))])
 check('the same scenario run twice gives the same reports and events, tick for tick', outs[0] == outs[1])
 
+# ---- the same, with the FIRMWARE's model in both worlds (fixed point, a report every 5th period)
+from controlspace.custom import control_fixed as FX
+prog = FX.compile_design(design, 16)
+fmk = lambda: DV.FixedDevice(prog, 'shoulder', 1, 5, design_rev=1, spec=spec)
+fb = Bridge(make(), make(), steps_per_tick=5, tolerance=dict(position_m=0.002, ratio=0.15, force_floor=0.05))
+fs = DV.Shuttle(fb, fmk(), fmk(), 'shoulder_motor')
+fs.send(ST.command('shoulder', 1, setpoint=0.4, enable=True))
+
+
+def frun(n):
+    ev, r, tail = [], None, []
+    for i in range(n):
+        r = fs.tick()
+        got = [(e['kind'], e['subject']) for e in r['events']]
+        ev += got
+        if i >= n - 200:
+            tail += got
+    return r, ev, tail
+
+
+r, ev, tail = frun(800)
+check('with the firmware\'s fixed-point model as the device in both worlds: the arm holds 0.4 rad within 2 mrad, the '
+      'report (every 5th period) reads the hand-computed holding torque g cos(0.4) x 0.165 = 1.491 N m within 1 %, '
+      'the twin predicts the same report field for field, no event',
+      abs(r['report']['measurement'] - 0.4) < 2e-3 and abs(abs(r['report']['output']) - h_twin) / h_twin < 0.01
+      and r['report'] == r['predicted'] and r['report']['seq'] % 5 == 0 and ev == [], (r['report'], sorted(set(ev))))
+fb.fault_mass('payload', 1.4)
+r, ev, tail = frun(800)
+check('a 40 % heavier REAL payload: the fixed-point loops still hold position, the real report reads 2.033 N m '
+      'against 1.491 predicted (each within 1 %), and the drive raises a force mismatch',
+      abs(r['report']['measurement'] - 0.4) < 2e-3 and abs(abs(r['report']['output']) - h_real) / h_real < 0.01
+      and abs(abs(r['predicted']['output']) - h_twin) / h_twin < 0.01
+      and ('force_mismatch', 'drive:shoulder_motor') in tail, (r['report']['output'], r['predicted']['output'], sorted(set(tail))))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
