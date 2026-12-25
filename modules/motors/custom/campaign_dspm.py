@@ -387,10 +387,11 @@ def drive_run(fm, c, der, design, fixed, corner, a_on, a_off):
         # bracketed bisection on the chop level (steel loss does not fall with current, so an i^2 step-down
         # creeps and can stop above the limit - seen on the radial S1 finalist, 2026-12-24); the low end is a
         # zero-current hot spot (steel alone) checked without a run
-        if A.hot_spot(sc, g, P, amb, 0.0, pe + ph, pot, frm, design.get('stack', 1))['hot_spot_c'] > t_max:
+        h0 = A.hot_spot(sc, g, P, amb, 0.0, pe + ph, pot, frm, design.get('stack', 1))['hot_spot_c']
+        if h0 > t_max:
             r0 = dict(r, T_mean_nm=0.0)
             return r0, 0.0, hot(dict(p_cu_w=0.0)), dict(
-                mean_rated_i_a=round(i0, 4), mean_rated_hot_spot_c=first, i_a=0.0, hot_spot_c=None, derated=True,
+                mean_rated_i_a=round(i0, 4), mean_rated_hot_spot_c=first, i_a=0.0, hot_spot_c=h0, derated=True,
                 iterations=0, ok=False, why='steel loss alone puts the hot spot over the limit',
                 steel_w=dict(eddy=pe, hysteresis=ph))
         lo, hi, best = 0.0, i_ref, None
@@ -470,7 +471,8 @@ def drive_screen(design, der, fixed, corner, numeric=None):
         limits.append('magnet back-EMF above the %.1f V supply in %d samples: past the field-weakening edge, not '
                       'qualified' % (float(corner.get('supply_v', fixed.get('supply_v', 21.6))), r['emf_over_bus']))
     if not rec['ok']:
-        limits.append('winding hot spot %.1f C still above the limit after derating' % rec['hot_spot_c'])
+        limits.append('winding hot spot %.1f C still above the limit after derating%s' % (
+            rec['hot_spot_c'], ' (%s)' % rec['why'] if rec.get('why') else ''))
     if rec['derated']:
         limits.append('hot spot: chop level %.3f -> %.3f A' % (rec['mean_rated_i_a'], rec['i_a']))
     usable = r['T_mean_nm'] if not (truncated or r['out_of_domain'] or r['emf_over_bus'] or not rec['ok']) else 0.0
