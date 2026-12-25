@@ -1,0 +1,149 @@
+# Assembly Orchestrator: plan (ao)
+
+Asked by Dustin, 2026-12-24: "a framework for designing Assembly Orchestrators, starting from solving the generic
+design for arms and gantries and their sphere and such approximations to establish feasibility of any Assembly
+Orchestration in terms of forces and tools, and then defining the composite multimodal components for creating the
+overall Assembly Orchestrator AI. This may need to be its own module that interacts with other new sub-modules."
+
+An **Assembly Orchestrator** is the thing that gets one assembly built on one configuration of equipment: it decides
+which element does which action with which tool, proves that the forces and tools allow it, and then drives the
+device agents that do it. This module is the framework for designing one. The microfactory shelf
+(`shelving/MICROFACTORY_CONFIG_PLAN.md`) is its first user, not its only one.
+
+## Two halves
+
+1. **Feasibility** (no AI): can this configuration build this assembly at all, in forces and tools? A ladder of
+   models, cheapest first, each rung replayed by the next.
+2. **The composite AI**: the perception, twin, device-agent, orchestrator and safety parts, as contracts, so each
+   can be built, trained and swapped on its own.
+
+The first half bounds the second: an agent is only ever asked to do an action the ladder has passed, and the same
+force checks run again on what the agent actually did.
+
+## Half 1: the feasibility ladder
+
+| Level | Model | Can prove | Cost | Code |
+|---|---|---|---|---|
+| 0 | Regions (shell, box, column) and force bounds from cited ratings; tools by capability | **infeasible** only | microseconds, host | `ao_regions` (ao-1, built) |
+| 1 | Arm IK at each point and joint torques from the Jacobians; the six-equation split among supports | feasible in statics, per pose | seconds, MuJoCo container for arms | `materialsScience/arm_reach`, `shelving/microfactory_action` (exist) |
+| 2 | Dynamics: the action replayed in a MuJoCo world built from our own meshes, by a scripted controller | feasible in motion, contacts and clearances | minutes | mj-11 / mj-12 worlds; ag-0, ag-1 (planned) |
+| 3 | Agents: learned or classical device agents doing it from the twin's state | done, with a success rate | training | half 2 |
+
+Rules of the ladder:
+- **A lower level only rejects.** Level 0 says `infeasible` (proven by a necessary condition), `candidate` (must be
+  replayed) or unknown. It never accepts on its own (`simplified-models-need-review`).
+- **Every candidate names its replay**, and the replay can be run on demand (`level1_plan`).
+- **Unknown stays unknown.** A missing mass, rating, reach or friction gives no verdict; it is never 0.
+- **Failures are kept** (`design-failures-are-successful-runs`): a sequence's result holds every action's result.
+- **The smallest worst utilisation wins**, not the cheapest set (`longevity-and-reliability-first`).
+
+### The generic element (level 0)
+
+Every piece of equipment is an element with a region, a force bound and the tools it carries or holds:
+
+| Element | Region | Force bound | Basis it needs |
+|---|---|---|---|
+| Arm (locked on its carriage) | spherical shell about the shoulder: outer reach, inner radius, cut below its mount plane | shoulder pitch rating / horizontal distance to the load (own weight ignored: optimistic for links extending toward the load, so a refusal is real there; a folded-back arm goes to level 1) | reach from `arm_reach` or the maker; rating from `arm_models.RATINGS` |
+| Gantry | box: the tool point's travel per axis | the z axis force from `mech_drivetrain.drivetrain_check` | a gantry and drivetrain row |
+| Hoist | column: the gantry's XY travel by the rope's z range | its capacity | `microfactory_hoist` |
+| Jig lift | column over its footprint, by its stroke | its capacity | `microfactory_jig_lift` |
+| Jig, vice | a fixed box | none travelling; a vice's press force as a tool | `microfactory_tool_press` |
+
+An **action** is the points its tool point must reach, the moved body's mass and centre of mass, an extra downward
+load (an insertion force), and the tools it needs. **Tools** are matched by capability: a gripper by stroke and by
+grip force for the friction it has (2 jaws: 2 mu F >= W x factor; mu must come from `materialsScience`
+`interaction()`, never a side file), a driver by torque, a press by force. All loads carry the governing static
+factor 1.25 (D-mfc-1).
+
+### Designing a configuration (level 0)
+
+- **Where a carriage must lock**: an arm's shoulder moves on a line along its track, so the stretch of track from
+  which a target is in reach is the root of a quadratic. `lock_stops` gives the fewest lock positions covering every
+  target (exact with one interval per target; an upper bound when the inner radius splits intervals).
+- **Clearance**: bodies as sets of spheres (every point of the body inside some sphere, so a gap found is
+  conservative), swept along straight moves against obstacle spheres.
+- Next (ao-3): the same for the top gantry's travel and plate, element counts, and a search over placements that
+  minimises the worst utilisation over the whole sequence.
+
+## Half 2: the composite AI
+
+**The principle (Dustin 2026-12-23).** Facts that are native to simulation (an object's pose and identity, a ray
+cast, a clearance, a look-ahead) are not lost on the real shelf: perception agents keep a live twin of the real
+scene, real cameras are tied to cameras at the same pose in the twin, and every agent reads the twin in simulation
+and in reality alike. So that information is not removed after training. It becomes an **estimate**, and the frame
+is built around that:
+
+- an object reaches an agent as an **object token**: id, part, position, rotation, covariance, age, confidence,
+  source;
+- a learned reader of tokens is trained against the perception stack's **measured error model** (position and
+  rotation noise, delay, miss rate, mislabel rate), never a guessed one. `observe()` passes the simulator's exact
+  state through it, scaled 0..1 as a curriculum axis from exact state to the measured error;
+- a **divergence monitor** compares what the twin predicts each camera sees with what it sees, so a wrong twin is
+  noticed;
+- what vision cannot give (contact force, friction, seating) comes from joint torque, motor current or force
+  sensing, or stays unknown;
+- physics is **given, not relearned**: predicted joint torques, margins to rating, reach and travel, and time to
+  contact are computed from the twin and fed in. A device agent may be classical (a controller), residual (a
+  controller plus a learned correction) or learned, behind one contract.
+
+| Part | Reads | Gives | May be |
+|---|---|---|---|
+| Camera registration | camera frames | each camera's pose in the twin | classical, residual, learned |
+| 2D detector | camera frames | detections | learned |
+| 3D pose | frames, camera poses, detections | object tokens | classical, residual, learned |
+| World state (the twin) | object tokens, joint state | twin state | classical |
+| Twin queries | twin state | ray casts, distances, clearance, look-ahead | classical |
+| Divergence monitor | twin state, frames, camera poses | divergence | classical, learned |
+| Physics features | twin state, joint state | torques, margins, time to contact | classical |
+| Orchestrator | step plan, tokens, twin answers, divergence | skill commands | classical, residual, learned |
+| Device agent (arm, gantry, hoist, lift, vice) | skill command, joint state, tokens, physics features | actuation | classical, residual, learned |
+| Shield | actuation, joint state, force sensing, divergence | checked actuation | classical only |
+
+`check_composition` refuses a wiring when: an input has no producer; there is no shield (the only way to hardware
+is through it, and it is never learned); there is not exactly one orchestrator (it actuates nothing); tokens are
+used with no divergence monitor; an element kind of the configuration has no device agent; the chain is over the
+control period. It reports as **unproven** (ok None): a learned reader of tokens with no complete measured error
+model, a learned part naming no model, an unmeasured latency.
+
+How this meets what exists:
+- skills, curriculum, loadout, policy artifacts: `shelving/custom/agent_curriculum.py`;
+- open base models and where agents can be hosted, by the same categories: `appstore/custom/agent_hosting.py`;
+- remote training and publishing policies: `shelving/custom/agent_transit.py`;
+- the orchestration skills (sequence a step, hand off, share a load, change a tool, clear a path) are the
+  orchestrator's skill commands.
+
+## Module and sub-modules
+
+`assembly_orchestrator` holds the framework: the ladder, the element and action vocabulary, the composite contracts.
+It imports `shelving` (the force solver and ratings) and `appstore` (agent categories). Proposed sub-modules, each
+built when its first slice is:
+
+| Sub-module | Holds | First slice |
+|---|---|---|
+| `ao_twin` | the world state: object tokens over a MuJoCo world, queries, the divergence monitor | ao-4 |
+| `ao_perception` | camera registration, detectors, 3D pose against our own meshes; the error-model measurements | ao-5 |
+| `ao_agents` | device agents and the orchestrator; today's `agent_curriculum` and `agent_transit` would move here | ao-6 |
+
+Not registered with the server yet: there are no row classes, only pure code and its selftest. Registration
+(feature_imports, module_loading, polari-modules.json, app_taxonomy) comes with the first row class.
+
+## Slices
+
+| Slice | Content | Check |
+|---|---|---|
+| ao-1 | Level 0: regions, elements, force bounds, tools, actions, the sequence screen, the level-1 replay hand-off, lock stops, sphere clearance. **Built** | `assembly_orchestrator_selftest` (host) |
+| ao-2 | Composite contracts, object tokens, the measured error model and `observe()`, `check_composition`. **Built** | same selftest |
+| ao-3 | Elements from real rows: the six registry arms (derived reach sphere, cited ratings), a `mech` gantry and drivetrain, the hoist, lift and vice modules; the shelf plan's actions as `action` rows; placement search | the 1 kg benchmark screened at level 0 agrees with its level-1 result (no level-1 pass that level 0 refused) |
+| ao-4 | `ao_twin`: object tokens over an mj-11 world; ray cast, distance, clearance and look-ahead queries; divergence from a rendered against an observed view | needs the offscreen camera (open since mj-12) |
+| ao-5 | `ao_perception`: camera registration to the twin; the first measured error model (one camera, one known part) | a real measurement; hardware needed |
+| ao-6 | `ao_agents`: device agents behind the contract (classical first), the symbolic orchestrator, `observe()` wired into training as the state-error curriculum axis | one shelf step done end to end in sim |
+| ao-7 | Row classes, server registration, a page | – |
+
+## Open decisions (Dustin)
+
+- **Sensors** on arms and gantries for what vision cannot see: joint torque, motor current, wrist force.
+- **May a device agent query the twin's look-ahead itself**, or only the orchestrator? (more capable, slower step)
+- **The control period** per device (the latency budget `check_composition` checks against).
+- **Module placement** of `agent_curriculum` / `agent_transit`: move under `ao_agents`?
+- **The arm bound for folded-back poses**: keep level 0 optimistic there and leave it to level 1, or add the arm's
+  own weight from the model (needs link masses per arm).
