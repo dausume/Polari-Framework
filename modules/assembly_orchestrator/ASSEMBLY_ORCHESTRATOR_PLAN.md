@@ -214,6 +214,11 @@ used with no divergence monitor; an element kind of the configuration has no dev
 control period. It reports as **unproven** (ok None): a learned reader of tokens with no complete measured error
 model, a learned part naming no model, an unmeasured latency.
 
+**Control inputs are state objects (Dustin 2026-12-24).** A device agent does not emit raw actuator values: it
+emits `ControlLoopState` commands (a setpoint, enable, a command number) for its device's control loops, in the
+standard firmware object form, and a Control Space design (`controlspace/CONTROL_SPACE_PLAN.md`) turns each into
+the actuator value at the control period. The same objects go to real firmware and to the simulated board.
+
 How this meets what exists:
 - skills, curriculum, loadout, policy artifacts: `shelving/custom/agent_curriculum.py`;
 - open base models and where agents can be hosted, by the same categories: `appstore/custom/agent_hosting.py`;
@@ -247,6 +252,7 @@ Not registered with the server yet: there are no row classes, only pure code and
 | ao-4b | simReal: faults injected into the space playing reality, ground truth, observability, scoring of a monitor and of the responses. **Built** (`ao_simreal`, bookkeeping level) | same selftest |
 | ao-4d | The observational vector field: per-point camera vectors, known objects as occluders, the four equations, reference locations with needs and accepted gaps, evaluation over an action. **Built** (`ao_obsfield`) | same selftest |
 | ao-4e | Sim vs real baked into the objects: one object, two sides, its own tolerance / confirmation / last event; the space says who plays real; agent view and sensor side; faults only under simreal; `split` to the scoring's two-world form. **Built** (`ao_paired`) | same selftest |
+| ao-4c stage 1 | Two MuJoCo worlds in one engine, in lockstep: `World` control inputs / readings / set-state, `ao_bridge.Bridge` (same commands to both, paired space and events per tick, faults to real only, corrections to twin only). **Built** | `ao_bridge_selftest` 25/25, capped container |
 | ao-4c | `ao_twin`: simReal and twin as two mj-11 worlds; object tokens; ray cast, distance, clearance and look-ahead queries; events from a rendered against an observed view | needs the offscreen camera (open since mj-12) |
 | ao-5 | `ao_perception`: camera registration to the twin; the first measured error model (one camera, one known part) | a real measurement; hardware needed |
 | ao-6 | `ao_agents`: device agents behind the contract (classical first), the symbolic orchestrator, `observe()` wired into training as the state-error curriculum axis | one shelf step done end to end in sim |
