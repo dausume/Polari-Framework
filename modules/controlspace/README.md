@@ -1,0 +1,22 @@
+# controlspace
+
+Control loops as no-code block diagrams, and the state object that commands a built loop.
+
+- **`ControlDesign`** and **`ControlNode`**: a loop drawn as blocks (setpoint, measurement, sum, gain, PID, limits,
+  filters, output). Nothing has a default: a design with no period, or a PID with a gain left out, is refused.
+- **`ControlLoopState`**: the Polari object that carries a command down (setpoint, enable, a command number) and the
+  report up (measurement, output, error, which command was last answered and how). It is the same object to a real
+  board, to the twin and to simReal; its wire format is generated from the class by the standing gRPC automation.
+- **`custom/control_sim`**: the reference evaluator, plants and step metrics.
+- **`custom/control_state`**: the reference of what a board does with a command and in one control period.
+- **`custom/control_wire`**: the reference for a fixed-point board's float to count and back translation.
+
+Every value is a float in its SI unit above the board. No rows are seeded: gains come from a bench or from tuning.
+
+Plan and slices: `CONTROL_SPACE_PLAN.md`.
+
+```
+# from modules/
+PYTHONPATH=.:.. python3 -m controlspace.controlspace_selftest
+PYTHONPATH=.:.. python3 -m controlspace.controlspace_rows_selftest
+```

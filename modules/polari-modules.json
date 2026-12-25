@@ -1194,6 +1194,16 @@
    "wave": 4,
    "description": "Ground, the sub-module of buildings for the soil under a foundation (arc bld, slice bld-7): the ultimate bearing capacity of a shallow footing by the Terzaghi, Meyerhof, Hansen and Vesic models as the U.S. Army Corps of Engineers manual EM 1110-1-1905 prints them, written out as cited formulae with no outside engine and proved on the manual's own worked examples before anything is answered. A soil value that is not given is asked for, never assumed; the answer is an ultimate capacity, not a foundation design.",
    "tier": "optional"
+  },
+  "controlspace": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/controlspace",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Control Space (Dustin 2026-12-24): control loops as no-code block diagrams (setpoint, measurement, PID, limits), checked and simulated against a plant; and ControlLoopState, the Polari state object that commands a built loop and carries its report, the same object to a real board, the twin and simReal.",
+   "tier": "optional"
   }
  }
 }

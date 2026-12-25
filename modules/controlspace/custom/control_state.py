@@ -52,6 +52,14 @@ FIELD_NAMES = tuple(f[0] for f in FIELDS)
 COMMAND_FIELDS = tuple(f[0] for f in FIELDS if f[2] in ('command', 'both'))
 
 
+def field_snapshot():
+    """FIELDS as the field snapshot the framework's own contract rules read (grpcbridge proto_gen.merge_field_map):
+    the wire contract is GENERATED from the Polari class by the standing automation, never written by hand here."""
+    kind = {'str': dict(dominantType='str', dominantAffinity='TEXT'), 'int': dict(dominantType='int', dominantAffinity='INTEGER'),
+            'float': dict(dominantType='float', dominantAffinity='REAL'), 'bool': dict(dominantType='bool', dominantAffinity='TEXT')}
+    return {f[0]: dict(kind[f[1]]) for f in FIELDS}
+
+
 def new_state(name, design, design_rev, boot_session):
     """A board's loop at start: disabled, nothing answered."""
     return dict(name=name, seq=0, boot_session=boot_session, design=design, design_rev=design_rev, enable=False,

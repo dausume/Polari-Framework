@@ -3764,6 +3764,7 @@ class polariServer(treeObject):
           + (list(BUILDINGS_GREENHOUSES_SEED_PAIRS or []) if _module_enabled('buildings_greenhouses') else []) \
           + (list(BUILDINGS_STRUCTURE_SEED_PAIRS or []) if _module_enabled('buildings_structure') else []) \
           + (list(BUILDINGS_GROUND_SEED_PAIRS or []) if _module_enabled('buildings_ground') else []) \
+          + (list(CONTROLSPACE_SEED_PAIRS or []) if _module_enabled('controlspace') else []) \
           + (list(MECH_RAILS_SEED_PAIRS or []) if _module_enabled('mech_rails') else []) \
           + (list(MECH_AXIS_SPECS_SEED_PAIRS or []) if _module_enabled('mech_axis_specs') else []) \
           + (list(MODEL_REGIMES_SEED_PAIRS or []) if _module_enabled('model_regimes') else []) \

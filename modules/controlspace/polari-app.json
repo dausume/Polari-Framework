@@ -1,0 +1,112 @@
+{
+ "schema": "polari-app/1",
+ "id": "controlspace",
+ "package": "controlspace",
+ "title": "Control Space",
+ "description": "Control Space (Dustin 2026-12-24): control loops as no-code block diagrams (setpoint, measurement, PID, limits), checked and simulated against a plant; and ControlLoopState, the Polari state object that commands a built loop and carries its report, the same object to a real board, the twin and simReal.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "materials-devices",
+   "making-mechanics"
+  ],
+  "tags": [
+   "control",
+   "pid",
+   "firmware",
+   "no-code",
+   "simulation"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/control/ControlDesign",
+   "objects/control/ControlNode",
+   "objects/control/ControlLoopState"
+  ],
+  "basis": [
+   "controlspace_basis"
+  ],
+  "seed": [
+   "controlspace_seed"
+  ],
+  "selftests": [
+   "controlspace_selftest",
+   "controlspace_rows_selftest",
+   "control_mujoco_selftest"
+  ],
+  "custom": [
+   "custom/control_sim",
+   "custom/control_state",
+   "custom/control_wire"
+  ]
+ },
+ "classes": [
+  "ControlDesign",
+  "ControlNode",
+  "ControlLoopState"
+ ],
+ "imports": [
+  [
+   "controlspace.controlspace_basis",
+   [
+    "ControlDesign",
+    "ControlNode",
+    "ControlLoopState",
+    "CONTROLSPACE_CLASSES"
+   ]
+  ],
+  [
+   "controlspace.controlspace_seed",
+   [
+    "CONTROLSPACE_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "controlspace.controlspace_seed:CONTROLSPACE_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "controlspace_selftest",
+  "controlspace_rows_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

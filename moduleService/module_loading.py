@@ -76,6 +76,8 @@ FEATURE_MODULES = frozenset({
     'buildings_greenhouses',
     'buildings_structure',
     'buildings_ground',
+    # controlspace (cs-2, 2026-12-25): no-code control designs and the ControlLoopState firmware state object
+    'controlspace',
     # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails
     'mech_belts',
     'mech_rails',
