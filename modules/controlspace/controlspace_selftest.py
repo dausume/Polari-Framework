@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 from controlspace.custom import control_sim as CS
 from controlspace.custom import control_state as ST
+from controlspace.custom import control_wire as WR
 
 ok = []
 
@@ -195,6 +196,104 @@ check('a design with two setpoints cannot be one loop state', 'one setpoint' in 
     CS.design_specs(manager([SimpleNamespace(name='t', period_s=0.01)], [
         node('t', 'a', 'setpoint'), node('t', 'b', 'setpoint'), node('t', 's', 'sum', dict(signs=[1, 1]), ['a', 'b']),
         node('t', 'o', 'output', dict(actuator='x'), ['s'])]), 't'))))
+
+
+# ---- the translation layer: float above the boundary, fixed point on it, float again (Dustin 2026-12-25)
+def wire_loop(sp=(-1.0, 1.0), y=(-2.0, 2.0), out=(-10.0, 10.0), sp_unit='rad'):
+    n = 'w'
+    return CS.design_specs(manager([SimpleNamespace(name=n, period_s=0.01)], [
+        node(n, 'w-sp', 'setpoint', dict(lo=sp[0], hi=sp[1], unit=sp_unit)),
+        node(n, 'w-y', 'measurement', dict(lo=y[0], hi=y[1], unit='rad') if y else dict(unit='rad')),
+        node(n, 'w-err', 'sum', dict(signs=[1, -1]), ['w-sp', 'w-y']),
+        node(n, 'w-pid', 'pid', dict(kp=5.0, ki=20.0, kd=0.0, out_min=out[0], out_max=out[1]), ['w-err']),
+        node(n, 'w-out', 'output', dict(actuator='drive', unit='N m', lo=out[0], hi=out[1]), ['w-pid'])]), n)
+
+
+wd = wire_loop()
+F16 = WR.formats_for(wd, 16)
+check('formats come from the ranges the design declares: setpoint +-1 rad over 16 bits is 1/32767 rad a count; '
+      'the error range is derived (+-3 rad)',
+      set(F16) == set(WR.FLOAT_FIELDS) and abs(F16['setpoint']['lsb'] - 1.0 / 32767) < 1e-15
+      and abs(F16['error']['lsb'] - 3.0 / 32767) < 1e-15 and F16['output']['unit'] == 'N m', F16)
+check('a design that declares no measurement range cannot be put on a fixed-point wire: refused, naming the field',
+      'measurement' in bad(lambda: WR.formats_for(wire_loop(y=None), 16)))
+check('a format with no basis or a non-positive count size is refused',
+      'basis' in bad(lambda: WR.fixed_format('x', 0.001, 16, 'rad', ''))
+      and 'lsb' in bad(lambda: WR.fixed_format('x', 0.0, 16, 'rad', 'b'))
+      and 'bits' in bad(lambda: WR.fixed_format('x', 0.001, 12, 'rad', 'b')))
+fm = WR.fixed_format('setpoint', 0.001, 16, 'rad', 'test: 1 mrad a count')
+check('rounding is half away from zero, the same for both signs (at 1 mrad a count: +-0.5 mrad -> +-1 count)',
+      WR.to_fixed(0.0005, fm) == 1 and WR.to_fixed(-0.0005, fm) == -1 and WR.to_fixed(0.00049, fm) == 0
+      and WR.to_fixed(0.2504, fm) == 250 and WR.to_fixed(-0.2506, fm) == -251)
+worst = 0.0
+for i in range(-4000, 4001):
+    v = i * 1.737e-5                                          # values that fall between counts
+    for f in (fm, F16['setpoint']):
+        if abs(v) <= f['value_max']:
+            worst = max(worst, abs(WR.from_fixed(WR.to_fixed(v, f), f) - v) / f['lsb'])
+check('one trip moves a value by at most half a count', 0.4 < worst <= 0.5 + 1e-9, worst)
+check('a relayed value translates to the same count again, for every count of a 16-bit format: what the board '
+      'reports back is exactly what it was sent',
+      all(WR.to_fixed(WR.from_fixed(c, f), f) == c for f in (fm, F16['setpoint'], F16['error'])
+          for c in range(f['count_min'], f['count_max'] + 1)))
+check('a value outside the format is refused, not clipped or wrapped; so are nan and infinity',
+      'refused, not clipped' in bad(lambda: WR.to_fixed(32.768, fm)) and WR.to_fixed(32.767, fm) == 32767
+      and 'finite' in bad(lambda: WR.to_fixed(float('nan'), fm))
+      and 'finite' in bad(lambda: WR.to_fixed(float('inf'), fm))
+      and 'count' in bad(lambda: WR.from_fixed(40000, fm)))
+check('accuracy is a comparison with a stated need: 1 mrad a count meets a 2 mrad need, not a 0.1 mrad one, and '
+      'with no need stated the answer is unknown',
+      WR.meets(fm, 0.002) is True and WR.meets(fm, 0.0001) is False and WR.meets(fm, None) is None
+      and WR.worst_error(fm) == 0.0005)
+cmd = ST.command('w', 3, setpoint=0.123456, enable=True)
+wire_cmd = WR.encode(cmd, F16)
+got = WR.decode(wire_cmd, F16)
+check('a command crosses as integers and comes out a float in SI units within half a count; the other fields are '
+      'untouched',
+      isinstance(wire_cmd['setpoint'], int) and abs(got['setpoint'] - 0.123456) <= WR.worst_error(F16['setpoint'])
+      and got['enable'] is True and got['command_id'] == 3 and got['name'] == 'w', (wire_cmd, got))
+check('a float field with no format cannot cross', 'no fixed-point format' in bad(
+    lambda: WR.encode(cmd, {k: v for k, v in F16.items() if k != 'setpoint'})))
+check('a setpoint the design allows always fits its wire format; one outside is refused at the boundary before it '
+      'is sent',
+      WR.encode(ST.command('w', 4, setpoint=1.0), F16)['setpoint'] == 32767
+      and WR.encode(ST.command('w', 4, setpoint=-1.0), F16)['setpoint'] == -32767
+      and 'setpoint' in bad(lambda: WR.encode(ST.command('w', 4, setpoint=1.01), F16)))
+
+# the same loop run twice: floats all the way, and with every command and report crossing a 16-bit boundary
+def run(formats):
+    ctl = CS.Controller(wd)
+    step, read = CS.first_order(1.0, 0.2)
+    st = ST.new_state('w', 'w', 1, 7)
+    reports = []
+    for i in range(400):
+        if i == 10:
+            c = ST.command('w', 1, setpoint=0.700013, enable=True)
+            st = ST.apply_command(st, WR.relay(c, formats) if formats else c, ST.setpoint_limits(wd))
+        y = read()
+        if formats:
+            y = WR.relay(dict(measurement=y), formats)['measurement']     # the board reads its sensor in counts
+        st, u = ST.loop_tick(st, ctl, y, 'w-sp', 'w-y', 'drive')
+        if formats:
+            u = WR.relay(dict(output=u), formats)['output']               # and drives in counts
+        step(u, ctl.dt)
+        reports.append(WR.relay(st, formats) if formats else dict(st))
+    return reports, read()
+
+
+ref, y_ref = run(None)
+fx, y_fx = run(F16)
+half = {f: WR.worst_error(F16[f]) for f in WR.FLOAT_FIELDS}
+check('through the boundary the command is still confirmed by number, and the setpoint read back is the one sent '
+      'within half a count',
+      ST.confirmed(fx[-1], 1, 7) is True and abs(fx[-1]['setpoint'] - 0.700013) <= half['setpoint']
+      and fx[-1]['setpoint'] == fx[20]['setpoint'], fx[-1])
+check('the plant settles on the relayed setpoint within one count of the measurement, the same place as the float '
+      'run within the counts involved',
+      abs(y_fx - fx[-1]['setpoint']) <= F16['measurement']['lsb']
+      and abs(y_fx - y_ref) <= half['setpoint'] + F16['measurement']['lsb'], (y_fx, y_ref))
+check('every report of the fixed-point run is a float report in SI units with the full field map',
+      all(set(r) == set(ST.FIELD_NAMES) and all(isinstance(r[f], float) for f in WR.FLOAT_FIELDS) for r in fx))
 
 
 def main():
