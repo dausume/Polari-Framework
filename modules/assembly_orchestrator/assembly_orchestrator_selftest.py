@@ -8,6 +8,7 @@ import numpy as np
 from assembly_orchestrator.custom import ao_cameras as K
 from assembly_orchestrator.custom import ao_composite as C
 from assembly_orchestrator.custom import ao_obsfield as O
+from assembly_orchestrator.custom import ao_paired as P
 from assembly_orchestrator.custom import ao_regions as R
 from assembly_orchestrator.custom import ao_simreal as S
 
@@ -444,6 +445,75 @@ oa2 = O.over_action([c1, c2], {'jig': O.reference([0, 0, 0], need_mm=2.0,
                     [dict(name='approach', bodies=clear), dict(name='over the jig', bodies=link)], k_px=1.0)
 check('the same shadow, accepted with its reason: an accepted gap, overall ok', oa2['ok'] is True
       and oa2['accepted'] == ['jig'])
+
+# ---- sim vs real baked into the objects
+bolt = P.twin_of('body', 'bolt', dict(part_ref='bolt-m6', position_m=[0.2, 0, 0], r_m=0.01), dict(position_m=0.002))
+j2 = P.twin_of('load', 'arm:j2', 2.0, dict(ratio=0.15))
+camo = P.twin_of('camera', 'top', v0, dict(position_mm=1.0, angle_deg=0.5),
+                 meta=dict(camera=K.camera('top', 'fixed', v0, v0, 30, (200, 1500))))
+sp = P.space([bolt, j2, camo], 'simreal')
+c0 = P.check(sp)
+check('one object, two sides: a fresh simReal space agrees everywhere, every object confirmed, no event',
+      c0['events'] == [] and sorted(c0['confirmed']) == ['arm:j2', 'bolt', 'top'])
+P.set_real(sp, 'bolt', dict(part_ref='bolt-m6', position_m=[0.21, 0, 0], r_m=0.01))
+P.set_real(sp, 'stray', dict(part_ref='', position_m=[0.1, 0.1, 0], r_m=0.01), kind='body')
+P.set_real(sp, 'arm:j2', 2.8)
+sp['time_s'] = 3.0
+av = P.agent_view(sp)
+check('the agent view holds the SIM side only: the bolt where the twin says, no stray, the predicted load; and how '
+      'long since each was confirmed', av['bolt']['value']['position_m'] == [0.2, 0, 0] and 'stray' not in av
+      and av['arm:j2']['value'] == 2.0 and av['bolt']['age_s'] == 3.0
+      and not any('real' in v for v in av.values()), av)
+check('the sensor side holds the REAL side: the moved bolt and the stray',
+      P.sensor_side(sp)['bolt']['value']['position_m'] == [0.21, 0, 0] and 'stray' in P.sensor_side(sp))
+c1_ = P.check(sp)
+check('check: three events from the objects themselves (bolt moved 10 mm, a new object, load 40 % over), the camera '
+      'still confirmed', sorted((e['kind'], e['subject']) for e in c1_['events']) == [
+          ('force_mismatch', 'arm:j2'), ('new_object', 'stray'), ('object_update', 'bolt')]
+      and c1_['confirmed'] == ['top'] and sp['objects']['bolt']['last_event']['kind'] == 'object_update', c1_)
+P.correct(sp, 'bolt')
+P.correct(sp, 'stray')
+c2_ = P.check(sp)
+check('correct: the twin takes reality for the bolt and now holds the stray; only the load event remains',
+      [e['subject'] for e in c2_['events']] == ['arm:j2'] and P.agent_view(sp)['bolt']['value']['position_m'] == [0.21, 0, 0]
+      and 'stray' in P.agent_view(sp) and P.agent_view(sp)['bolt']['age_s'] == 0.0)
+P.set_real(sp, 'bolt', dict(part_ref='bolt-m6', position_m=[0.211, 0, 0], r_m=0.01))
+check('a 1 mm move under the 2 mm tolerance: still aligned (the error an agent tolerates)', P.aligned(sp['objects']['bolt'])[0] is True)
+P.set_real(sp, 'bolt', None)
+check('absence is a value: real None = removed from reality, an object_update', P.aligned(sp['objects']['bolt'])[:2] == (False, 'object_update'))
+hw = P.space([P.paired('body', 'bolt', dict(part_ref='bolt-m6', position_m=[0.2, 0, 0])),
+              P.paired('load', 'arm:j2', 2.0, tolerance=dict(ratio=0.15))], 'hardware')
+try:
+    P.set_real(hw, 'bolt', None)
+    bad = False
+except PermissionError:
+    bad = True
+check('on hardware a fault cannot be injected: the real side is not ours to set', bad)
+ch = P.check(hw)
+check('on hardware before any measurement: the real side is unknown, not assumed equal and not an event',
+      ch['unknown'] == ['bolt', 'arm:j2'] and ch['events'] == [] and ch['confirmed'] == [] and P.sensor_side(hw) == {})
+try:
+    P.correct(hw, 'bolt')
+    bad = False
+except ValueError:
+    bad = True
+check('the twin is never corrected toward an unmeasured real side', bad)
+P.measure(hw, 'arm:j2', 2.1)
+P.measure(hw, 'tool', dict(part_ref='', position_m=[0, 0.3, 0]), kind='body')
+ch = P.check(hw)
+check('hardware after measuring: the load agrees (5 % under 15 %), a thing the twin does not hold is a new object; '
+      'the same code as simReal', ch['confirmed'] == ['arm:j2'] and [(e['kind'], e['subject']) for e in ch['events']] == [
+          ('new_object', 'tool')] and ch['unknown'] == ['bolt'], ch)
+check('a difference with no tolerance is unjudged, never silently equal',
+      P.aligned(P.paired('load', 'x', 2.0, 2.5))[0] is None)
+sp2 = P.space([bolt, j2, camo, P.twin_of('body', 'plate', dict(part_ref='plate-a', position_m=[0, 0, 0], r_m=0.05),
+                                         dict(position_m=0.002))], 'simreal')
+P.set_real(sp2, 'bolt', dict(part_ref='bolt-m6', position_m=[0.21, 0, 0], r_m=0.01))
+rw, tw = P.split(sp2)
+dd = S.differences(rw, tw, TH)['differences']
+check('split gives ao_simreal\'s two worlds, so its scoring runs on paired objects: the same single difference',
+      [(x['kind'], x['subject']) for x in dd] == [('object_update', 'bolt')]
+      and tw['bodies']['bolt']['position_m'] == [0.2, 0, 0] and rw['bodies']['bolt']['position_m'] == [0.21, 0, 0], dd)
 
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

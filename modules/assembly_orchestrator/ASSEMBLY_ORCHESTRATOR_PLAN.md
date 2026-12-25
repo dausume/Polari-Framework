@@ -147,6 +147,38 @@ quality is then an equation evaluated at reference locations on parts and along 
   chance of having missed one, on that basis instead of on an opaque score.
 - This also gives the event thresholds a physical floor: nothing smaller than delta can be an event at that place.
 
+**Sim vs real baked into the objects (Dustin 2026-12-24).** A scene is not two worlds that happen to share ids.
+Every observed thing (a body, a camera, a load) is ONE object with two sides (`ao_paired`):
+- **sim**: what the twin holds. Agents read this side and only this side (`agent_view` has no real value in it);
+- **real**: what reality holds. Only sensors act on it (`sensor_side`);
+- and the object itself carries how the two relate: its tolerance, when the sides were last confirmed to agree, and
+  the event that last proved them apart. `check` compares the sides and raises the events from the objects;
+  `correct` brings the twin to reality for one object after an event.
+
+Who plays real is a property of the **space**, not of the objects:
+
+| real_source | Real side | Faults |
+|---|---|---|
+| simreal | a simulation plays reality; known exactly | injected with `set_real`, so runs are scored against the truth |
+| hardware | the real shelf; unknown until a sensor measures it (never assumed equal, never 0) | refused: reality is measured, not set |
+
+The same objects, agents and code run under both. Absence is a value: an object present on one side only is a new
+object or a removed one. A difference with no tolerance is unjudged, never silently equal. The twin is never
+corrected toward a real side that has not been measured.
+
+*As rows (ao-7, proposed, not built):* today a simulation row holds one state (`MultibodyBodySimState`: a run, a
+body, a step, a pose). The paired form keeps that row for each side and adds one row that binds them, so no
+existing row changes:
+
+| Row | Holds |
+|---|---|
+| `SimRealSpace` | the scene; `real_source` (simreal / hardware); the sim run and the real run (a second simulation run under simreal; the sensor log under hardware) |
+| `SimRealPair` | one per object: kind, the sim-side and real-side state refs, tolerance with its basis, confirmed at, last event ref |
+| `SimRealEvent` | kind, subject pair, time, evidence, magnitude, the response taken |
+
+Open: whether this pairing belongs in `materialsScience` beside the simulation rows, so every simulation can have a
+real side, or stays in this module.
+
 **The simReal space, also called realitySim (Dustin 2026-12-24).** For training and testing, a second simulated space plays reality.
 Agents read only the twin; cameras and drive readings come out of simReal. The two start identical, then
 **purposeful faults** are applied to simReal alone: an object added, moved, removed or swapped for another part, a
@@ -214,6 +246,7 @@ Not registered with the server yet: there are no row classes, only pure code and
 | ao-4a | Camera pairs (real and twin pose), mounts, coverage of critical points, camera-arm candidate views. **Built** (`ao_cameras`) | same selftest |
 | ao-4b | simReal: faults injected into the space playing reality, ground truth, observability, scoring of a monitor and of the responses. **Built** (`ao_simreal`, bookkeeping level) | same selftest |
 | ao-4d | The observational vector field: per-point camera vectors, known objects as occluders, the four equations, reference locations with needs and accepted gaps, evaluation over an action. **Built** (`ao_obsfield`) | same selftest |
+| ao-4e | Sim vs real baked into the objects: one object, two sides, its own tolerance / confirmation / last event; the space says who plays real; agent view and sensor side; faults only under simreal; `split` to the scoring's two-world form. **Built** (`ao_paired`) | same selftest |
 | ao-4c | `ao_twin`: simReal and twin as two mj-11 worlds; object tokens; ray cast, distance, clearance and look-ahead queries; events from a rendered against an observed view | needs the offscreen camera (open since mj-12) |
 | ao-5 | `ao_perception`: camera registration to the twin; the first measured error model (one camera, one known part) | a real measurement; hardware needed |
 | ao-6 | `ao_agents`: device agents behind the contract (classical first), the symbolic orchestrator, `observe()` wired into training as the state-error curriculum axis | one shelf step done end to end in sim |
@@ -233,6 +266,8 @@ MuJoCo worlds with rendered cameras and a real monitor in the loop.
 
 ## Open decisions (Dustin)
 
+- **Where the sim/real pairing lives as rows**: in `materialsScience` beside the simulation rows (every simulation
+  can have a real side), or in this module only.
 - **May a device agent query the twin's look-ahead itself**, or only the orchestrator? (more capable, slower step)
 - **The control period** per device (the latency budget `check_composition` checks against).
 - **Module placement** of `agent_curriculum` / `agent_transit`: move under `ao_agents`?
