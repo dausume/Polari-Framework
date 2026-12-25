@@ -7,6 +7,9 @@ Control loops as no-code block diagrams, and the state object that commands a bu
 - **`ControlLoopState`**: the Polari object that carries a command down (setpoint, enable, a command number) and the
   report up (measurement, output, error, which command was last answered and how). It is the same object to a real
   board, to the twin and to simReal; its wire format is generated from the class by the standing gRPC automation.
+- **`ControlPlant`** and **`ControlRun`**: a simple plant to try a design against (its numbers must state their
+  source), and every trial kept, met or missed.
+- **`custom/control_analyses`**: the doors: validate, step response, record a trial, compile; run by row name.
 - **`custom/control_sim`**: the reference evaluator, plants and step metrics.
 - **`custom/control_state`**: the reference of what a board does with a command and in one control period.
 - **`custom/control_device`**: the simulated device, speaking the same frame bytes as a real board, and the

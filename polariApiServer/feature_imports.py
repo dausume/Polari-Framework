@@ -976,8 +976,8 @@ FEATURE_IMPORT_BLOCKS = (
     # controlspace (CONTROL_SPACE_PLAN cs-2, Dustin 2026-12-24): control loops as no-code block diagrams, and
     # ControlLoopState, the state object that commands a built loop on a real board, in the twin and in simReal.
     ('controlspace', (
-        ('controlspace.controlspace_basis', ('ControlDesign', 'ControlNode', 'ControlLoopState',
-                                             'CONTROLSPACE_CLASSES')),
+        ('controlspace.controlspace_basis', ('ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant',
+                                             'ControlRun', 'CONTROLSPACE_CLASSES')),
         ('controlspace.controlspace_seed', ('CONTROLSPACE_SEED_PAIRS',)),
     )),
     # maker_projects (arc prj, Dustin 2026-12-12: a "Project Management" page that assesses a project's viability and

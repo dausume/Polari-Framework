@@ -6,7 +6,7 @@ those has a source yet: they come from a plant on a bench (cs-4) or from tuning 
 """
 import json
 
-from controlspace.controlspace_basis import ControlDesign, ControlNode, ControlLoopState
+from controlspace.controlspace_basis import ControlDesign, ControlNode, ControlLoopState, ControlPlant, ControlRun
 from controlspace.custom.control_state import ENUMS
 
 SEED_CONTROL_DESIGNS = []
@@ -34,12 +34,18 @@ CONTROLSPACE_SEED_PAIRS = [
     ('ControlDesign', ControlDesign, SEED_CONTROL_DESIGNS),
     ('ControlNode', ControlNode, SEED_CONTROL_NODES),
     ('ControlLoopState', ControlLoopState, SEED_CONTROL_LOOP_STATES),
+    # cs-4a: no plant is seeded (its numbers need a source) and no run (runs are made by trials)
+    ('ControlPlant', ControlPlant, []),
+    ('ControlRun', ControlRun, []),
 ]
 
 # The firmware compiler registers through the core's graph-compiler seam: a row of the core's own class.
 from polariNoCode.graph_compilers import GraphCompilerDefinition
 from controlspace.control_compile_seed import SEED_CONTROLSPACE_COMPILER
 CONTROLSPACE_SEED_PAIRS.append(('GraphCompilerDefinition', GraphCompilerDefinition, [SEED_CONTROLSPACE_COMPILER]))
+
+from controlspace.control_analysis_seed import analysis_pairs
+CONTROLSPACE_SEED_PAIRS += analysis_pairs()
 
 try:
     from grpcbridge.mapping_basis import EnumMapping

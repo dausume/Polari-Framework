@@ -36,17 +36,21 @@
  "files": {
   "objects": [
    "objects/control/ControlDesign",
+   "objects/control/ControlLoopState",
    "objects/control/ControlNode",
-   "objects/control/ControlLoopState"
+   "objects/control/ControlPlant",
+   "objects/control/ControlRun"
   ],
   "basis": [
    "controlspace_basis"
   ],
   "seed": [
+   "control_analysis_seed",
    "control_compile_seed",
    "controlspace_seed"
   ],
   "selftests": [
+   "control_analyses_selftest",
    "control_avr_selftest",
    "control_compile_selftest",
    "control_device_mujoco_selftest",
@@ -57,6 +61,7 @@
    "controlspace_selftest"
   ],
   "custom": [
+   "custom/control_analyses",
    "custom/control_device",
    "custom/control_firmware",
    "custom/control_fixed",
@@ -67,8 +72,10 @@
  },
  "classes": [
   "ControlDesign",
+  "ControlLoopState",
   "ControlNode",
-  "ControlLoopState"
+  "ControlPlant",
+  "ControlRun"
  ],
  "imports": [
   [
@@ -77,6 +84,8 @@
     "ControlDesign",
     "ControlNode",
     "ControlLoopState",
+    "ControlPlant",
+    "ControlRun",
     "CONTROLSPACE_CLASSES"
    ]
   ],
@@ -93,6 +102,7 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
+  "control_analyses_selftest",
   "control_compile_selftest",
   "control_device_selftest",
   "controlspace_rows_selftest",

@@ -68,18 +68,24 @@ check('rows shaped as the classes run in the reference evaluator: a PI loop brin
       abs(tr[-1]['y'] - 0.5) < 1e-4, tr[-1])
 
 # ---- seeds: none, on purpose
-check('the three classes register with no seeded rows (a seeded design would carry gains with no source)',
-      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:3]]
-      == [('ControlDesign', 'ControlDesign', 0), ('ControlNode', 'ControlNode', 0),
-          ('ControlLoopState', 'ControlLoopState', 0)])
+PAIRS = {}
+for _n, _c, _r in S.CONTROLSPACE_SEED_PAIRS:
+    PAIRS.setdefault(_n, []).extend(_r)
+check('the five classes register with no seeded rows: a seeded design or plant would carry numbers with no source, '
+      'and runs are made by trials',
+      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:5]]
+      == [(c, c, 0) for c in ('ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun')])
 from grpcbridge.custom import wire_contract as WC
 from controlspace.custom import control_device as DV
 erows = [SimpleNamespace(**r) for r in S.SEED_CONTROL_ENUM_MAPPINGS]
 emgr = SimpleNamespace(objectTables={'EnumMapping': {r.name: r for r in erows}})
 tabs = WC.enum_tables(emgr, 'ControlLoopState')
-check('the only seeded rows are the two word-to-byte mappings, as rows of the gRPC bridge module\'s own class; a '
-      'server reading those rows builds the same wire (same hash) as the code-held labels',
-      [x[0] for x in S.CONTROLSPACE_SEED_PAIRS[3:]] == ['GraphCompilerDefinition', 'EnumMapping']
+check('what IS seeded are rows of other modules\' classes that describe ours: the compiler, four analyses with their '
+      'one-call solutions, and the two word-to-byte mappings; a server reading the mappings builds the same wire '
+      '(same hash) as the code-held labels',
+      sorted(PAIRS) == sorted(['ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun',
+                               'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping'])
+      and len(PAIRS['AnalysisDefinition']) == 4 and len(PAIRS['SolutionDefinition']) == 4
       and {k: v['labels'] for k, v in tabs.items()} == ST.ENUMS
       and WC.spec('ControlLoopState', DV.field_map(), enums=tabs)['hash_v2'] == DV.wire_spec()['hash_v2'], tabs)
 
@@ -121,7 +127,7 @@ check('the generated C codec exists for a host and for an AVR board (which has n
 
 # ---- the compiler, through the core's graph-compiler seam
 from polariNoCode.graph_compilers import compile_with
-crow = SimpleNamespace(**S.CONTROLSPACE_SEED_PAIRS[3][2][0])
+crow = SimpleNamespace(**PAIRS['GraphCompilerDefinition'][0])
 
 
 def refused(**k):
