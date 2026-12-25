@@ -218,5 +218,17 @@ check('an incomplete error model is refused for training', bad)
 check('an error model with no basis is incomplete',
       not C.error_model('nobasis', 0.002, 0.01, 0.04, 0.05, 0.02, basis='')['complete'])
 
+e = C.event('force_mismatch', 'arm:j2', 1.5, 'motor current 1.8 A against 1.1 A predicted', magnitude=0.7)
+check('events: the four kinds; a force mismatch is one of them; an unknown kind is refused',
+      set(C.EVENT_KINDS) == {'new_object', 'object_update', 'camera_moved', 'force_mismatch'} and e['subject'] == 'arm:j2')
+try:
+    C.event('vibes', 'x', 0, '')
+    bad = False
+except ValueError:
+    bad = True
+check('an unknown event kind is refused', bad)
+check('the divergence monitor reads joint state too (force events need it)',
+      'joint_state' in C.KINDS['twin.divergence_monitor'][0])
+
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

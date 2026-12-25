@@ -17,6 +17,14 @@ ESTIMATES, and the frame makes that explicit:
 - what vision cannot give (contact force, friction, seating) comes from joint torque / current / force sensing,
   or stays unknown.
 
+THE TWIN IS THE OBSERVATION (Dustin 2026-12-24). The sim and the real scene are two parts of one way of observing
+reality: a sim shape is ASSUMED to match its real part unless an EVENT proves otherwise. Agents therefore read the
+twin as though it were real (every face, every angle, any probe), and cameras do not have to capture everything;
+they have to catch events. EVENT_KINDS lists them. So the error an agent lives with is not per-frame camera noise:
+it is the misalignment that stays BELOW the event threshold, plus the time an event takes to be noticed. The
+error model's fields are read that way (position / rotation sigma = undetected misalignment; delay = time to
+notice; miss rate = events missed).
+
 Metric: positions m, angles rad (quaternion w x y z), time s, force N, torque N m. Pure: dicts in, dicts out.
 """
 import numpy as np
@@ -34,7 +42,8 @@ SIGNALS = {
     'object_tokens': 'the scene as OBJECT_TOKEN records',
     'twin_state': 'the simulated world matched to reality: bodies, poses, velocities',
     'twin_answers': 'answers to queries on the twin: ray casts, distances, clearance of a path, a short look-ahead',
-    'divergence': 'per object and per camera: predicted view against observed view, and a flag when they disagree',
+    'divergence': 'events (EVENT_KINDS): the twin is assumed right until one arrives; each names its subject and '
+                  'evidence',
     'physics_features': 'computed, not learned: predicted joint torques, margins to rating / reach / travel, time '
                         'to contact',
     'step_plan': 'the assembly step to do: actions, elements and tools chosen, from the feasibility ladder',
@@ -42,6 +51,26 @@ SIGNALS = {
     'actuation': 'a device agent\'s proposed motion command',
     'checked_actuation': 'an actuation the shield has passed (or replaced by a stop)',
 }
+# What can prove the twin wrong. The first three are seen by cameras; the last is not a shape, so no camera sees
+# it: it is the same rule (assume the sim, watch for the event) applied to force, and its detector is whatever the
+# drive already measures (motor current / joint torque), or an added force sensor.
+EVENT_KINDS = {
+    'new_object': 'something entered the scene that the twin does not hold',
+    'object_update': 'a known object is not where, or not what, the twin says (moved, removed, re-identified)',
+    'camera_moved': 'a real camera no longer matches its twin camera',
+    'force_mismatch': 'a measured joint torque, motor current or force differs from what the twin predicts for the '
+                      'same motion (a slip, a jam, an unseated part, a wrong mass or friction)',
+}
+
+
+def event(kind, subject, time_s, evidence, magnitude=None):
+    """One event from the divergence monitor: what kind, which twin body or camera, when, the evidence it rests
+    on, and how far off (None if not measured)."""
+    if kind not in EVENT_KINDS:
+        raise ValueError('unknown event kind %r' % kind)
+    return dict(kind=kind, subject=subject, time_s=time_s, evidence=evidence, magnitude=magnitude)
+
+
 SOURCES = ('camera_frame', 'joint_state', 'force_sense', 'step_plan')   # come from outside the composite
 SINK = 'checked_actuation'                                             # the only thing hardware / sim accepts
 
@@ -51,7 +80,7 @@ OBJECT_TOKEN = (
     ('position_m', 'x y z in the twin frame'),
     ('quaternion', 'w x y z in the twin frame'),
     ('covariance', '6 values: position variance (m^2) x y z, rotation variance (rad^2) about x y z'),
-    ('age_s', 'time since it was last observed'),
+    ('age_s', 'time since it was last confirmed against reality (no event since)'),
     ('confidence', '0..1 that the identification is right'),
     ('source', 'which perception component(s) last updated it'),
 )
@@ -68,7 +97,8 @@ KINDS = {
                            '3d-reconstruction'),
     'twin.world_state': (('object_tokens', 'joint_state'), ('twin_state',), ('classical',), None),
     'twin.query': (('twin_state',), ('twin_answers',), ('classical',), None),
-    'twin.divergence_monitor': (('twin_state', 'camera_frame', 'camera_pose'), ('divergence',), ('classical', 'learned'),
+    'twin.divergence_monitor': (('twin_state', 'camera_frame', 'camera_pose', 'joint_state'), ('divergence',),
+                                ('classical', 'learned'),
                                 'vision'),
     'physics.features': (('twin_state', 'joint_state'), ('physics_features',), ('classical',), None),
     'agent.orchestrator': (('step_plan', 'object_tokens', 'twin_answers', 'divergence'), ('skill_command',), IMPL,

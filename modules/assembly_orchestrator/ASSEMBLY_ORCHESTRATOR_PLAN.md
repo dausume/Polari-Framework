@@ -86,6 +86,26 @@ is built around that:
   contact are computed from the twin and fed in. A device agent may be classical (a controller), residual (a
   controller plus a learned correction) or learned, behind one contract.
 
+**The twin is the observation (Dustin 2026-12-24).** The sim and the real scene are two parts of one way of
+observing reality. A sim shape is assumed to match its real part **unless an event proves otherwise**, so agents
+treat the twin as real: they know every face and every angle and can probe any shape, and the cameras do not need
+to capture everything. The cameras' job is to catch events:
+
+| Event | Meaning | Seen by |
+|---|---|---|
+| new object | something entered the scene that the twin does not hold | cameras |
+| object update | a known object is not where, or not what, the twin says | cameras |
+| camera moved | a real camera no longer matches its twin camera | cameras |
+| force mismatch | a measured torque, current or force differs from the twin's prediction for the same motion (a slip, a jam, an unseated part, a wrong mass or friction) | the drive's own current / torque reading; a force sensor only where that is too coarse |
+
+The last row is the same rule applied to what is not a shape. Force, friction and seating are predicted by the twin
+like everything else; a camera cannot contradict them, so something that measures force has to. The motor drive
+already measures current, so the default adds no sensor; a wrist or jaw force sensor is a suggestion for the
+actions where current is too coarse (to be found per action, not assumed).
+
+What an agent's error is under this rule: the misalignment that stays below the event threshold, and the time an
+event takes to be noticed. That is what the measured error model holds, and what training scales toward.
+
 | Part | Reads | Gives | May be |
 |---|---|---|---|
 | Camera registration | camera frames | each camera's pose in the twin | classical, residual, learned |
@@ -93,7 +113,7 @@ is built around that:
 | 3D pose | frames, camera poses, detections | object tokens | classical, residual, learned |
 | World state (the twin) | object tokens, joint state | twin state | classical |
 | Twin queries | twin state | ray casts, distances, clearance, look-ahead | classical |
-| Divergence monitor | twin state, frames, camera poses | divergence | classical, learned |
+| Divergence monitor | twin state, frames, camera poses, joint state | events | classical, learned |
 | Physics features | twin state, joint state | torques, margins, time to contact | classical |
 | Orchestrator | step plan, tokens, twin answers, divergence | skill commands | classical, residual, learned |
 | Device agent (arm, gantry, hoist, lift, vice) | skill command, joint state, tokens, physics features | actuation | classical, residual, learned |
@@ -141,7 +161,8 @@ Not registered with the server yet: there are no row classes, only pure code and
 
 ## Open decisions (Dustin)
 
-- **Sensors** on arms and gantries for what vision cannot see: joint torque, motor current, wrist force.
+- **Event thresholds**: how far a shape or a force may be off before it counts as an event (sets the error an agent
+  must tolerate), and for which actions motor current is too coarse and a force sensor is suggested.
 - **May a device agent query the twin's look-ahead itself**, or only the orchestrator? (more capable, slower step)
 - **The control period** per device (the latency budget `check_composition` checks against).
 - **Module placement** of `agent_curriculum` / `agent_transit`: move under `ao_agents`?
