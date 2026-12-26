@@ -340,7 +340,10 @@ SEED_MOTOR_TARGETS += [
 # reference sits 8 deg from it on the radial 6/4 leader, 11 deg on the axial); turn-off from 12 deg LATER to 6 deg
 # earlier - the radial leader's first test (2026-12-23) moved off 3 deg earlier / on 2 deg earlier for +17 %
 # at 5400 rpm, and its best sat inside this range. 2 deg / 3 deg steps; coordinate passes 2.
-ANGLE_SEARCH = dict(on_advance_deg=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0], off_advance_deg=[-12.0, -9.0, -6.0, -3.0, 0.0, 3.0, 6.0],
+# Widened 2026-12-25 to turn-on 16 deg early: the 12 V radial S1 finalist's best sat on the old 10 deg edge at
+# 3000 rpm (torque still rising, flat: 0.0354 at 6, 0.0361 at 10). Pairs past the rotor geometry are refused by
+# campaign_srm._angles_ok, so the extra levels cost runs only where they are valid.
+ANGLE_SEARCH = dict(on_advance_deg=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0], off_advance_deg=[-12.0, -9.0, -6.0, -3.0, 0.0, 3.0, 6.0],
                     passes=2)
 SRTA, RSSA = SRTB + '-angles', RSSB + '-angles'
 SEED_MOTOR_CAMPAIGNS += [
