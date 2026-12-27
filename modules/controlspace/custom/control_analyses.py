@@ -526,6 +526,81 @@ def plant_from_world(manager, plant_name='', world_xml='', actuator='', joint=''
 
 
 @read_only
+def joint_link(manager, binding_name='', setpoint=None, t_end=None, silent_at_s=None, **_):
+    """A can-joint ControlBinding tried against its twin THROUGH THE GATEWAY: the command goes down as the standing
+    frame a real device gets, the gateway (control_gateway) turns it into CAN frames on a bus (control_can_bus, a
+    local socket pair carrying the kernel's own frame layout), the simulated joint the binding's `twin` entry states
+    answers, and the report comes back up as standing frames. The gateway and the link are the code that drives a
+    real unit; only the far end of the bus differs.
+    silent_at_s: the gateway stops at that time (it crashed, the cable was cut) while the joint goes on: what the
+    joint's own command lease then does, and where the shaft ends."""
+    def run():
+        from controlspace.custom import control_can_bus as BUS
+        from controlspace.custom import control_device as DEV
+        from controlspace.custom import control_gateway as GW
+        from controlspace.custom import control_state as ST
+        if setpoint is None or t_end is None:
+            raise ValueError('state the setpoint (the step, rad of the output shaft) and t_end (how long to run, s)')
+        sp, T = _num('setpoint', setpoint), _num('t_end', t_end)
+        if T <= 0:
+            raise ValueError('t_end must be above 0')
+        quiet = None if silent_at_s is None else _num('silent_at_s', silent_at_s)
+        if quiet is not None and not 0 < quiet < T:
+            raise ValueError('silent_at_s must lie between 0 and t_end')
+        b = GW.read_binding(manager, binding_name)
+        near, far = BUS.pair()
+        try:
+            gw = GW.JointGateway(near, {b['device_id']: GW.link_of(b, 1)})
+            seg = GW.twin_segment(manager, [binding_name], far)
+            link, joint, dt = gw.links[b['device_id']], seg.joints[0], gw.period
+            parser, reports = DEV.new_parser(), []
+            for _ in range(int(round(1.0 / dt))):               # the link's start: it asks the joint what it is
+                gw.tick()
+                seg.pump(dt)
+                if link.phase in ('ready', 'unsupported'):
+                    break
+            if link.phase != 'ready':
+                raise ValueError("the link did not come ready on joint %d: %s" % (link.node, link.lost or link.phase))
+            start_s = gw.ticks * dt
+            gw.receive(DEV.command_frame(gw.spec, 1, ST.command(b['loop_name'], 1, setpoint=sp, enable=True),
+                                         device_id=b['device_id']))
+            answer = link.state['last_command_result']
+            if answer != 'applied':
+                raise ValueError('the command was answered %s (the travel the design states is %g to %g rad)'
+                                 % (answer, b['limits'][0], b['limits'][1]))
+            trace, stop, t_open, p_quiet = [], None, None, None
+            for k in range(int(round(T / dt))):
+                t = k * dt
+                if quiet is None or t < quiet - 1e-12:
+                    for r in DEV.read_reports(parser, gw.spec, gw.tick()):
+                        reports.append(r)
+                        trace.append(dict(t=t, r=sp, y=r['measurement'], u=r['output']))
+                elif p_quiet is None:
+                    p_quiet, v_quiet, bridge_was = joint.read(), joint.read.outputs()['velocity'], joint.bridge
+                seg.pump(dt)
+                if p_quiet is not None and t_open is None and not joint.bridge:
+                    t_open = (k + 1) * dt - quiet
+            if quiet is not None:
+                lo, hi = b['limits']
+                stop = dict(silent_at_s=quiet, velocity_then_rad_s=v_quiet, bridge_was_closed=bridge_was,
+                            lease_s=joint.lease_s, bridge_open_after_s=t_open, travel_after_rad=joint.read() - p_quiet,
+                            final_position_rad=joint.read(), inside_travel=lo <= joint.read() <= hi,
+                            joint_fault=[n for bit, n in sorted(GW.CAN.FAULTS.items()) if joint.fault & bit])
+            last = reports[-1]
+            m = CS.step_metrics(trace) if len(trace) > 1 else {}
+            stride = max(1, int(math.ceil(len(trace) / float(TRACE_POINTS))))
+            return dict(ok=True, binding=binding_name, design=b['design']['name'], loop=b['loop_name'],
+                        inputs=dict(setpoint=sp, t_end=T, silent_at_s=quiet), start_s=start_s, joint=link.facts(),
+                        confirmed=ST.confirmed(last, 1, 1), report=last, metrics=m, stop=stop,
+                        bus=dict(gateway=near.counts(), far_end=far.counts()),
+                        trace=[dict(t=round(p_['t'], 9), y=p_['y'], u=p_['u']) for p_ in trace[::stride]])
+        finally:
+            near.close()
+            far.close()
+    return _answer(run)
+
+
+@read_only
 def compile(manager, design_name='', binding_name='', **_):   # noqa: A001 - the door's name
     """The design's fixed-point C; with binding_name (a ControlBinding row) also the design-dependent part of its
     firmware (config, sensor and drive binding) as text, the files the board module's uno-control-loop variant

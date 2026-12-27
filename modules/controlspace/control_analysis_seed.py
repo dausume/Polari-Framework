@@ -67,6 +67,14 @@ _A = (
      'differences), kept as a state-space ControlPlant with how it was made and a review: the same drive step replayed '
      'on the world and on the model. Optionally keeps the world itself as a plant, so designs can be tried against '
      'the detailed model. Needs MuJoCo.'),
+    ('controlspace-joint-link', 'joint_link',
+     {'binding_name': "a ControlBinding of board 'can-joint' that states its twin",
+      'setpoint': 'the step, rad of the output shaft', 't_end': 'how long to run, s',
+      'silent_at_s': 'optional: the gateway stops at this time while the joint goes on'},
+     'A joint behind a CAN bus tried against its twin through the gateway: the command goes down and the report comes '
+     'up as the standing frames of any device, the gateway and link are the code that drives a real unit, and only '
+     'the far end of the bus is simulated. With silent_at_s: what the joint\'s own command lease does when the '
+     'gateway stops, and where the shaft ends.'),
     ('controlspace-compile', 'compile',
      {'design_name': 'a ControlDesign name',
       'binding_name': 'optional: a ControlBinding name (adds the design-dependent part of the firmware)'},

@@ -207,75 +207,173 @@ check('what does not fit is refused, never sent clamped: joint id 0 and 64, a po
 
 # ---- the gateway's link against a joint that answers the same frames and moves as the cascade above says
 SEND = 0.005                                   # s: 200 Hz, the rate the specification's group sync runs at
+# what a real YH_JM says of itself, stated for the twin: torque exponent 1 (firmware/App/config.h CFG_TORQUE_EXP, not
+# overridden in Boards/YH_JM/board_config.h); stop deceleration 80 / gear = 10 rad/s2 at the output (config.h
+# CFG_STOP_DECEL_RAD_S2 = CFG_POS_ACC_DEFAULT); board 1 = YH_JM (yfoc_protocol.toml); firmware 1.8 (the protocol
+# document's current version). The capability byte of a real unit has not been read: the twin states the bits for
+# current sensing, the current protocol and the motion extension.
+SAYS = dict(bus_voltage=24.0, torque_exp=1, torque_constant=KT, gear_ratio=GEAR, stop_decel_rad_s2=80.0 / GEAR, board=1,
+            firmware=(1, 8), capability=CAN.CAP_CURRENT | CAN.CAP_CURRENT_LOOP | CAN.CAP_CONTROL_EXT)
 make, _facts = A.plant_factory(M, 'yh-jm1')
-joint = CAN.SimJoint(5, CS.design_specs(M, 'jm1-position'), make(), 'pref', 'p', 'vq', MEAS, ('vel/vpi', GEAR * KT), 24.0)
-link = CAN.JointLink('shoulder', 5, SEND, RATED_SPEED, (-3.0, 3.0), boot_session=7, torque_exp=0, design='jm1-position', design_rev=1)
+new_joint = lambda **k: CAN.SimJoint(5, CS.design_specs(M, 'jm1-position'), make(), 'pref', 'p', 'vq', MEAS, ('vel/vpi', GEAR * KT),
+                                     **dict(SAYS, **k))
+new_link = lambda: CAN.JointLink('shoulder', 5, SEND, RATED_SPEED, (-3.0, 3.0), boot_session=7, design='jm1-position', design_rev=1)
+joint, link = new_joint(), new_link()
 log = []
+wire = dict(up=True, lose=0)                   # the cable; `lose`: how many of the joint's next answers are lost
 
 
-def bus(frames):
+def bus(lnk, jnt, frames):
     for fr in frames:
-        log.append(fr[0])
-        for back in joint.send(fr):
-            link.receive(back)
+        log.append(fr)
+        if not wire['up']:
+            continue
+        for back in jnt.send(fr):
+            if wire['lose']:
+                wire['lose'] -= 1
+            else:
+                lnk.receive(back)
 
 
-def run_for(seconds):
+def run_for(seconds, lnk=None, jnt=None):
+    lnk, jnt = lnk or link, jnt or joint
     for _ in range(int(round(seconds / SEND))):
-        bus(link.tick())
-        for back in joint.advance(SEND):
-            link.receive(back)
+        bus(lnk, jnt, lnk.tick())
+        for back in jnt.advance(SEND):
+            if wire['up']:
+                lnk.receive(back)
 
 
-bus(link.start())
+ids = lambda frames: [fr[0] for fr in frames]
+early = link.command(ST.command('shoulder', 1, setpoint=0.1, enable=True))
 run_for(0.05)
-r0 = link.report()
-check('the loop\'s control input is the same state object as on any board. Before it is enabled the link only asks '
-      'for feedback: the joint is in position mode with a 40 ms lease, both acknowledged, its bridge is off and the '
-      'position is known (%.4f rad)' % r0['measurement'],
-      joint.mode == 'position' and abs(joint.lease_s - 0.040) < 1e-12 and [a_['result'] for a_ in link.acks] == ['ok', 'ok']
-      and joint.bridge is False and r0['status'] == 'idle' and r0['enable'] is False and set(log[2:]) == {0x205}, (r0, link.acks))
-link.command(ST.command('shoulder', 1, setpoint=0.5, enable=True))
+r0, f0 = link.report(), link.facts()
+check('the link is told nothing the joint can say itself. It asks, one request at a time, each acknowledged: device '
+      'info (board %s, firmware %d.%d), configuration page 2 (torque exponent %d, %.2f N m/A, gear %.0f), position '
+      'mode, a 40 ms lease, status; only then is it ready. A command sent before that is answered rejected-busy. '
+      'Before it is enabled it only asks for feedback and, every 8 periods, status: the bridge is off and the '
+      'position is known' % (f0['board'], f0['firmware'][0], f0['firmware'][1], f0['torque_exp'],
+                             f0['torque_constant_nm_per_a'], f0['gear_ratio']),
+      early['last_command_result'] == 'rejected-busy' and early['enable'] is False and f0['phase'] == 'ready'
+      and f0['board'] == 'YH_JM' and f0['firmware'] == (1, 8) and f0['torque_exp'] == 1 and f0['lease_ms'] == 40
+      and abs(f0['torque_constant_nm_per_a'] - KT) < 1e-12 and f0['gear_ratio'] == GEAR
+      and [fr[1][0] for fr in log[:5]] == [CAN.CMD_GET_DEVICE_INFO, CAN.CMD_GET_CURRENT_CONFIG, CAN.CMD_SET_MODE,
+                                           CAN.CMD_SET_CMD_TIMEOUT, CAN.CMD_GET_STATUS]
+      and joint.mode == 'position' and abs(joint.lease_s - 0.040) < 1e-12 and joint.bridge is False
+      and r0['status'] == 'idle' and set(ids(log)) == {0x205}, (early, r0, f0))
+n0 = len(log)
+link.command(ST.command('shoulder', 2, setpoint=0.5, enable=True))
 run_for(1.0)
 r1 = link.report()
 check('a command by number (setpoint 0.5 rad, enable) is answered applied and confirmed for that board start; the '
       'link then sends the target every 5 ms and the joint, running the three-layer cascade against the three-state '
-      'plant, reports %.4f rad after 1 s (the wire resolves 0.0001 rad), status active'
-      % r1['measurement'], ST.confirmed(r1, 1, 7) is True and abs(r1['measurement'] - 0.5) <= 1.5e-4 and r1['status'] == 'active'
-      and abs(r1['error']) <= 1.5e-4 and log.count(0x1C5) == 200, r1)
-link.command(ST.command('shoulder', 2, setpoint=9.0))
+      'plant, reports %.4f rad after 1 s (the wire resolves 0.0001 rad), status active; the torque it reports is read '
+      'with the exponent the joint gave (steps of 0.01 N m)' % r1['measurement'],
+      ST.confirmed(r1, 2, 7) is True and abs(r1['measurement'] - 0.5) <= 1.5e-4 and r1['status'] == 'active'
+      and abs(r1['error']) <= 1.5e-4 and ids(log[n0:]).count(0x1C5) == 200
+      and abs(r1['output'] * 100 - round(r1['output'] * 100)) < 1e-9, r1)
+link.command(ST.command('shoulder', 3, setpoint=9.0))
 r2 = link.report()
-link.command(ST.command('shoulder', 3, enable=False))
+link.command(ST.command('shoulder', 4, enable=False))
 n0 = len(log)
 run_for(0.05)
 r3 = link.report()
 check('a setpoint outside the stated travel is answered rejected-invalid and nothing changes; enable off sends ONE '
-      'DISABLE (acknowledged, bridge off, no fault) and then only feedback requests',
+      'DISABLE (acknowledged, bridge off, no fault) and then only feedback and status requests',
       r2['last_command_result'] == 'rejected-invalid' and r2['setpoint'] == 0.5 and r3['enable'] is False and r3['status'] == 'idle'
       and joint.bridge is False and joint.fault == 0 and link.acks[-1]['command'] == CAN.CMD_DISABLE
-      and 0x1C5 not in log[n0:], (r2, r3))
-link.command(ST.command('shoulder', 4, setpoint=0.2, enable=True))
-run_for(0.1)
-moving = joint.bridge
-for back in joint.advance(0.1):                 # the gateway goes silent: no target for 100 ms
+      and sum(1 for fr in log[n0:] if fr[1][0] == CAN.CMD_DISABLE) == 1 and 0x1C5 not in ids(log[n0:]), (r2, r3))
+link.command(ST.command('shoulder', 5, setpoint=2.5, enable=True))
+run_for(0.15)
+p_at, v_at = joint.read(), joint.read.outputs()['velocity']
+heard = []
+t_open = None
+for k in range(int(round(6.0 / SEND))):          # the gateway goes silent: no target any more
+    heard += joint.advance(SEND)
+    if k == 9:
+        mid = (joint.bridge, joint.fault, joint.stopping is not None)
+    if t_open is None and not joint.bridge:
+        t_open = (k + 1) * SEND
+for back in heard:
     link.receive(back)
+travel = joint.read() - p_at
 r4 = link.report()
-link.command(ST.command('shoulder', 5, enable=True))
+link.command(ST.command('shoulder', 6, enable=True))
 r5 = link.report()
-check('if the gateway goes silent the joint\'s lease runs out (40 ms): it opens its bridge, latches command-timeout '
-      'and says so unasked; the loop\'s status becomes fault, enable goes off, and a new command is answered '
-      'rejected-busy, never applied',
-      moving is True and joint.bridge is False and link.faults == ['command-timeout'] and r4['status'] == 'fault'
-      and r4['enable'] is False and r5['last_command_result'] == 'rejected-busy' and r5['enable'] is False, (r4, r5, link.faults))
-bus(link.clear_fault())
-link.command(ST.command('shoulder', 6, setpoint=0.2, enable=True))
-run_for(1.0)
+ideal = v_at ** 2 / (2 * SAYS['stop_decel_rad_s2'])
+check('if the gateway goes silent while the joint moves (%.1f rad/s), the joint\'s lease runs out after 40 ms: it '
+      'latches command-timeout and says so unasked, ONCE, keeps its bridge closed and brings its speed down at its '
+      'stated %.0f rad/s2, then opens the bridge (%.2f s after the last target; %.2f s is speed over deceleration). It '
+      'travels %.2f rad in that stop (%.2f rad is the ramp alone), ending at %.2f rad: PAST the 3 rad travel the '
+      'loop states, because the joint knows no travel. The loop\'s status becomes fault, enable goes off, and a new '
+      'command is answered rejected-busy'
+      % (v_at, SAYS['stop_decel_rad_s2'], t_open or -1, v_at / SAYS['stop_decel_rad_s2'], travel, ideal, joint.read()),
+      mid == (True, CAN.FAULT_CMD_TIMEOUT, True) and len(heard) == 1 and joint.bridge is False and t_open is not None
+      and v_at / SAYS['stop_decel_rad_s2'] < t_open < v_at / SAYS['stop_decel_rad_s2'] + 0.04 + 1.1
+      and 0.9 * ideal < travel < 1.1 * ideal + v_at * 0.045 and joint.read() > 3.0
+      and link.faults == ['command-timeout'] and r4['status'] == 'fault'
+      and r4['enable'] is False and r5['last_command_result'] == 'rejected-busy' and r5['enable'] is False,
+      (mid, len(heard), t_open, travel, ideal, r4, r5, link.faults))
+link.clear_fault()
+run_for(0.05)
+link.command(ST.command('shoulder', 7, setpoint=0.2, enable=True))
+run_for(3.0)
 r6 = link.report()
-check('after an explicit clear-fault the joint reports running, the loop takes commands again and reaches the new '
-      'setpoint (%.4f rad)' % r6['measurement'],
-      link.fault is False and ST.confirmed(r6, 6, 7) is True and abs(r6['measurement'] - 0.2) <= 1.5e-4 and r6['status'] == 'active', r6)
-check('frames for another joint are not answered and not read',
-      joint.send(CAN.position_command(6, 1.0, 5.0)) == [] and link.receive((0x306, bytes(8))) is None)
+check('after an explicit clear-fault (acknowledged, then the joint\'s status read) the loop takes commands again and '
+      'reaches the new setpoint (%.4f rad)' % r6['measurement'],
+      link.fault is False and ST.confirmed(r6, 7, 7) is True and abs(r6['measurement'] - 0.2) <= 1.5e-4 and r6['status'] == 'active', r6)
+wire['up'] = False
+run_for(0.04)
+still = link.facts()['phase']
+run_for(0.01)
+r7, f7 = link.report(), link.facts()
+joint_time = joint.time
+for back in joint.advance(0.5):
+    pass
+joint.restart()                                  # the joint lost power: its mode and lease are gone
+wire['up'] = True
+run_for(0.1)
+r8, f8 = link.report(), link.facts()
+check('a joint that stops answering (the cable, its power) is found by its silence: after 8 send periods without '
+      'feedback the link calls it offline (%r), the loop\'s status is fault and enable is off. The link keeps asking; '
+      'when the joint answers again it has lost mode and lease (they are RAM only), so the link starts over from '
+      'device info and ends ready with the loop idle: nothing moves until a new command enables it'
+      % f7['lost'], still == 'ready' and f7['phase'] == 'offline' and r7['status'] == 'fault' and r7['enable'] is False
+      and f8['phase'] == 'ready' and f8['starts'] == 2 and joint.mode == 'position' and abs(joint.lease_s - 0.040) < 1e-12
+      and r8['status'] == 'idle' and r8['enable'] is False and joint.bridge is False, (still, f7, r7, f8, r8))
+old, lk2 = new_joint(firmware=(1, 7)), new_link()
+n0 = len(log)
+run_for(0.1, lk2, old)
+c2 = lk2.command(ST.command('shoulder', 1, setpoint=0.1, enable=True))
+nocap, lk3 = new_joint(capability=CAN.CAP_CURRENT), new_link()
+run_for(0.1, lk3, nocap)
+check('a joint this link cannot hold safely is refused, and says why: firmware 1.7 has no command lease (%r); a '
+      'capability byte without the extensions used (%r). Nothing but the one question was sent to it, and commands '
+      'are answered rejected-busy' % (lk2.lost, lk3.lost),
+      lk2.phase == 'unsupported' and 'lease' in lk2.lost and lk3.phase == 'unsupported' and 'capability' in lk3.lost
+      and c2['last_command_result'] == 'rejected-busy' and lk2.report()['status'] == 'fault'
+      and [fr[1][0] for fr in log[n0:]] == [CAN.CMD_GET_DEVICE_INFO] * 2, (lk2.facts(), lk3.facts()))
+j4, lk4 = new_joint(), new_link()
+wire['lose'] = 2
+n0 = len(log)
+run_for(0.1, lk4, j4)
+tries = [fr for fr in log[n0:] if fr[1][0] == CAN.CMD_GET_DEVICE_INFO]
+j5, lk5 = new_joint(), new_link()
+wire['lose'] = 3
+run_for(0.15, lk5, j5)
+wire['lose'] = 0
+at5, why5 = next(((t, w) for t, ph, w in lk5.events if ph == 'offline'), (None, ''))
+check('an answer that is lost is asked for again after 20 ms with the SAME sequence number, twice at most (the '
+      'specification\'s recommendation): two lost answers and the link is ready on the third; three and the joint '
+      'is called offline (%r) after 60 ms; it is then found again by the next answer and started over' % why5,
+      lk4.phase == 'ready' and len(tries) == 3 and len({fr[1] for fr in tries}) == 1
+      and at5 == 13 and 'no answer to request 0x09 after 3 tries' in why5
+      and lk5.phase == 'ready' and lk5.starts == 2, (lk4.facts(), lk5.facts()))
+check('frames for another joint are not answered and not read; the broadcast DISABLE (id 200) opens the bridge and '
+      'is not answered',
+      joint.send(CAN.position_command(6, 1.0, 5.0)) == [] and link.receive((0x306, bytes(8))) is None
+      and joint.send(CAN.position_command(5, 0.2, 5.0)) != [] and joint.bridge is True
+      and joint.send(CAN.broadcast_disable()) == [] and joint.bridge is False)
 
 
 def main():

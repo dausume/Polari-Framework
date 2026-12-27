@@ -11,13 +11,20 @@ class ControlBinding(treeObject):
     sensor and drive it is wired to. It is everything the firmware generator needs beyond the design itself.
 
     Fields: `design_name` is the ControlDesign; `loop_name` the name the board reports under (the name of its
-    ControlLoopState); `device_id` its wire device id; `board` the board definition (only `arduino-uno-r3` today).
+    ControlLoopState); `device_id` its wire device id; `board` the board definition (`arduino-uno-r3`, or `can-joint`, below).
     `sensor_json` and `drive_json` each hold a `kind` and that kind's numbers, all stated, none defaulted, with a
     `source` saying where they came from (controlspace.custom.control_binding lists them):
       sensor  {"kind": "potentiometer", "adc_channel": 0..5, "value_at_gnd": SI, "value_at_ref": SI, "source": ...}
               the measured value with the wiper at the GND end and at the AVcc end of its travel
       drive   {"kind": "pwm", "pwm_pin": 5|6|9|10, "value_at_full_duty": SI, "direction_pin": 2..13 (optional),
                "source": ...}   the output that full duty stands for; the direction pin is high for positive
+
+    A joint behind a CAN bus is the board `can-joint` (CONTROL_SPACE_PLAN cs-11; controlspace.custom.control_gateway
+    lists the entries). The joint runs its maker's firmware, so nothing is compiled: `design_name` is the design
+    that MODELS its loops (its setpoint's lo / hi are the joint's travel, and the twin runs it), and
+      sensor  {"kind": "joint", "source": ...}    the joint's own encoder, read over the bus
+      drive   {"kind": "can_joint", "node": 1..63, "send_period_s": s, "max_velocity_rad_s": rad/s, "source": ...,
+               "twin": {...}}   `twin` states what a real joint says of itself, for the simulated one only
 
     Related concepts: ControlDesign; ControlLoopState (what the bound board reports); the board module's
     `pol board gen --compiler controlspace-loop` (how the project is made and built).
