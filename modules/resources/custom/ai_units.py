@@ -178,3 +178,21 @@ def run_options(params, bandwidth_bytes_s, bw_fraction, usable_bytes):
         out.append({'quant': q, 'memory_gb': round(need / 1e9, 3), 'fits': usable_bytes >= need,
                     'tokens_per_s': float('%.4g' % tps) if tps else None})
     return out
+
+
+# Fine-tuning (QLoRA: a frozen 4-bit base + small trained adapters; Dettmers et al. 2023): the base is read in the
+# forward pass and in the backward pass for activation gradients, but needs no weight gradients or optimizer state:
+# about 4 of the 6 FLOPs per parameter-token (prior), and 0.75 bytes per base parameter (the ai_capacity rule).
+QLORA_BYTES_PER_PARAM = 0.75
+FINETUNE_FLOP_FRACTION = 4.0 / 6.0
+FINETUNE_BASIS = ('QLoRA (Dettmers et al. 2023): 4-bit frozen base, adapters trained; memory 0.75 B/param; compute '
+                  '4/6 of full training per parameter-token (no weight gradients for the base): a prior')
+
+
+def finetune_job_atu(params, tokens):
+    """A fine-tune of a P-parameter base on T tokens, in ATU (full-training-equivalent parameter-tokens)."""
+    return params * tokens * FINETUNE_FLOP_FRACTION / ATU_PARAM_TOKENS
+
+
+def finetunable_params(usable_bytes):
+    return usable_bytes / QLORA_BYTES_PER_PARAM if usable_bytes else 0.0

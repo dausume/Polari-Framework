@@ -135,6 +135,28 @@ check('run: a run node with no reading is unknown on both axes, never a crash',
 check('refused: a run substrate kind that does not exist',
       tp.estimate(dict(params=1e8, substrate='card', run_substrate_kind='moon', run_substrate='x'), OFFERS)['ok'] is False)
 
+# fine-tuning, the third verdict (QLoRA on a pretrained base)
+ft = tp.estimate(dict(params=1e9, substrate='card'), OFFERS)['finetune']
+check('fine-tune: 1B base x 100M tokens x 4/6 = 0.0667 ATU; buffered 0.08', ft['atu_bare'] == 0.06667
+      and ft['atu_buffered'] == 0.08, ft)
+check('fine-tune: 0.08 ATU / 0.036 an hour = 2.22 h, feasible and practical', ft['time']['buffered_text'] == '2.22 h'
+      and ft['feasible']['verdict'] == 'feasible' and ft['practical']['verdict'] == 'practical', ft)
+check('fine-tune: the card holds a 4-bit base up to 24 GB x 0.7 / 0.75 = 22.4B', ft['finetunes_up_to'] == '22.4B', ft)
+both = tp.estimate(dict(params=1e10, substrate='card'), OFFERS)
+check('train and fine-tune differ: 10B is infeasible to train on the card but feasible to fine-tune',
+      both['feasible']['verdict'] == 'infeasible' and both['finetune']['feasible']['verdict'] == 'feasible',
+      (both['feasible'], both['finetune']['feasible']))
+ft = tp.estimate(dict(params=3e10, substrate='card'), OFFERS, READ)['finetune']
+check('fine-tune: infeasible when the 4-bit base does not fit (30B x 0.75 = 22.5 GB), naming what could hold it',
+      ft['feasible']['verdict'] == 'infeasible' and 'rent' in ft['feasible']['could_hold_it']
+      and ft['practical']['verdict'] == 'n/a', ft['feasible'])
+ft = tp.estimate(dict(params=1e9, substrate='card', finetune_tokens=1e11), OFFERS)['finetune']
+check('fine-tune: feasible but impractical with a lot of data (1B x 100B tokens: 7.7 weeks)',
+      ft['feasible']['verdict'] == 'feasible' and ft['practical']['verdict'] == 'impractical', ft)
+check('fine-tune: says its basis (QLoRA, 4/6 a prior)', 'prior' in ft['basis'])
+check('fine-tune: unknown rate is unknown', tp.estimate(dict(params=1e8, substrate='mystery'), OFFERS)['finetune']
+      ['feasible']['verdict'] == 'unknown')
+
 # seeded example, rows, solutions
 check('seed: the example plan is a full row', all(set(p) <= set(getattr(getattr(TrainingPlan.__init__, '__wrapped__',
       TrainingPlan.__init__), '__code__').co_varnames) for p in SEED_TRAINING_PLANS))

@@ -13,7 +13,8 @@ class TrainingPlan(treeObject):
     (parameters x tokens / 1e18), with a safety buffer (default 1.2x the bare minimum), the time it takes there, what
     it costs, and two separate verdicts. FEASIBLE (at all, given any time): a model the substrate cannot hold is
     infeasible at any time. PRACTICAL (worth doing as asked): one that fits but takes longer than `practical_days` of
-    continuous running is feasible but impractical; one past max_days or max_usd is feasible but over its limit. RUNNING it is a separate verdict (AIU): on run_substrate (default: the training one), the
+    continuous running is feasible but impractical; one past max_days or max_usd is feasible but over its limit.
+    The same two verdicts a third time for FINE-TUNING a pretrained model of that size (QLoRA, finetune_tokens). RUNNING it is a separate verdict (AIU): on run_substrate (default: the training one), the
     highest precision that holds the model and decodes at least min_tokens_per_s.
 
     substrate_kind / substrate: 'offer' + a ComputeOffer name, 'node' + a NodeComputeReading node name, or 'isle'
@@ -25,7 +26,8 @@ class TrainingPlan(treeObject):
                  stack: str = 'tuned', buffer: float = 1.2, headroom: float = 0.7, max_days: float = 0.0,
                  max_usd: float = 0.0, practical_days: float = 14.0, kwh_price: float = 0.15,
                  usd_per_eur: float = 1.10, run_substrate_kind: str = '', run_substrate: str = '',
-                 min_tokens_per_s: float = 5.0, is_prior: bool = False, notes: str = '', manager=None):
+                 min_tokens_per_s: float = 5.0, finetune_tokens: float = 1e8, is_prior: bool = False,
+                 notes: str = '', manager=None):
         self.name = name
         #: What is being trained (free text: an architecture, a task).
         self.model_name = model_name
@@ -58,5 +60,8 @@ class TrainingPlan(treeObject):
         self.run_substrate = run_substrate
         #: The slowest acceptable decoding, tokens a second (a control loop: decisions a second x tokens a decision).
         self.min_tokens_per_s = min_tokens_per_s
+        #: FINE-TUNING (the third verdict): tokens to fine-tune a pretrained model of `params` on, QLoRA, on the
+        #: training substrate. Default 100M.
+        self.finetune_tokens = finetune_tokens
         self.is_prior = is_prior
         self.notes = notes

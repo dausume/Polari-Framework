@@ -27,6 +27,9 @@ The estimate:
     over-limit    training: past max_days or max_usd
     practical     otherwise
   So 100M on a few old computers is feasible (it fits, it finishes) and impractical (it takes months).
+  The same two questions a third time for FINE-TUNING a pretrained model of `params` (QLoRA, on the training
+  substrate, finetune_tokens tokens, default 100M): it holds the 4-bit base at 0.75 bytes/param, and does about 4/6 of
+  full training's compute per parameter-token (ai_units.FINETUNE_BASIS), with the same buffer and limits.
   limits      with max_days / max_usd: the largest compute-optimal model the substrate trains within them (buffered)
 """
 import math
@@ -38,13 +41,13 @@ from resources.custom import compute_offers as co
 ROW = 'TrainingPlan'
 FIELDS = ('name', 'model_name', 'params', 'tokens', 'tokens_per_param', 'substrate_kind', 'substrate', 'stack',
           'buffer', 'headroom', 'max_days', 'max_usd', 'practical_days', 'kwh_price', 'usd_per_eur', 'notes',
-          'run_substrate_kind', 'run_substrate', 'min_tokens_per_s')
+          'run_substrate_kind', 'run_substrate', 'min_tokens_per_s', 'finetune_tokens')
 DEFAULTS = {'model_name': '', 'params': 0.0, 'tokens': 0.0, 'tokens_per_param': 20.0, 'substrate_kind': 'offer',
             'substrate': '', 'stack': 'tuned', 'buffer': 1.2, 'headroom': 0.7, 'max_days': 0.0, 'max_usd': 0.0,
             'practical_days': 14.0, 'kwh_price': 0.15, 'usd_per_eur': 1.10, 'notes': '',
-            'run_substrate_kind': '', 'run_substrate': '', 'min_tokens_per_s': 5.0}
+            'run_substrate_kind': '', 'run_substrate': '', 'min_tokens_per_s': 5.0, 'finetune_tokens': 1e8}
 _NUM = ('params', 'tokens', 'tokens_per_param', 'buffer', 'headroom', 'max_days', 'max_usd', 'practical_days',
-        'kwh_price', 'usd_per_eur', 'min_tokens_per_s')
+        'kwh_price', 'usd_per_eur', 'min_tokens_per_s', 'finetune_tokens')
 _MIB = 1024.0 * 1024.0
 _g = co._g
 
@@ -211,20 +214,8 @@ def estimate(plan, offers=(), readings=()):
     if out['feasible']['verdict'] != 'feasible':
         out['practical'] = {'verdict': 'n/a', 'why': 'not feasible' if out['feasible']['verdict'] == 'infeasible'
                             else 'its time is unknown'}
-    elif hours > p['practical_days'] * 24:
-        out['practical'] = {'verdict': 'impractical', 'why': 'takes %s, past %g days of continuous running'
-                            % (out['time']['buffered_text'], p['practical_days'])}
     else:
-        over = []
-        if p['max_days'] and hours > p['max_days'] * 24:
-            over.append('takes %s, past the %g-day deadline' % (out['time']['buffered_text'], p['max_days']))
-        if p['max_usd'] and cost is not None and cost > p['max_usd']:
-            over.append('costs $%.0f, past the $%.0f limit' % (cost, p['max_usd']))
-        out['practical'] = ({'verdict': 'over-limit', 'why': '; '.join(over)} if over else
-                            {'verdict': 'practical', 'why': 'finishes in %s (buffered), within %g days'
-                             % (out['time']['buffered_text'], p['practical_days'])})
-    if cwhy:
-        out['practical']['why'] += '; ' + cwhy
+        out['practical'] = _judge(p, hours, cost, out['time']['buffered_text'], cwhy)
     # the largest compute-optimal model within the limits (buffered)
     lim = {}
     if units['atu_per_hour']:
@@ -238,6 +229,60 @@ def estimate(plan, offers=(), readings=()):
             lim['largest_in_max_usd'] = {'params': au.fmt_params(m['params']), 'bound_by': m['bound_by']}
     out['limits'] = lim
     out['running'] = _running(p, offers, readings)
+    out['finetune'] = _finetune(p, units, offer, offers, readings)
+    return out
+
+
+def _judge(p, hours, cost, text, cwhy=''):
+    """The practical axis for a feasible job: practical_days, then max_days / max_usd."""
+    if hours > p['practical_days'] * 24:
+        v = {'verdict': 'impractical', 'why': 'takes %s, past %g days of continuous running' % (text, p['practical_days'])}
+    else:
+        over = []
+        if p['max_days'] and hours > p['max_days'] * 24:
+            over.append('takes %s, past the %g-day deadline' % (text, p['max_days']))
+        if p['max_usd'] and cost is not None and cost > p['max_usd']:
+            over.append('costs $%.0f, past the $%.0f limit' % (cost, p['max_usd']))
+        v = ({'verdict': 'over-limit', 'why': '; '.join(over)} if over else
+             {'verdict': 'practical', 'why': 'finishes in %s (buffered), within %g days' % (text, p['practical_days'])})
+    if cwhy:
+        v['why'] += '; ' + cwhy
+    return v
+
+
+def _finetune(p, units, offer, offers, readings):
+    """FINE-TUNE feasibility and practicality, apart from training from scratch: QLoRA on a pretrained base of
+    `params`, on the training substrate."""
+    usable = units['trainable_params'] * au.TRAIN_BYTES_PER_PARAM
+    ceiling = au.finetunable_params(usable)
+    atu = au.finetune_job_atu(p['params'], p['finetune_tokens'])
+    atu_buf = atu * p['buffer']
+    hours = atu_buf / units['atu_per_hour'] if units['atu_per_hour'] else None
+    out = {'method': 'QLoRA', 'base_params': au.fmt_params(p['params']), 'tokens': au.fmt_params(p['finetune_tokens']),
+           'atu_bare': co._r(atu), 'atu_buffered': co._r(atu_buf),
+           'memory_gb': round(p['params'] * au.QLORA_BYTES_PER_PARAM / 1e9, 2), 'finetunes_up_to': au.fmt_params(ceiling),
+           'time': {'bare_text': au.fmt_duration(atu / units['atu_per_hour'], True) if hours else None,
+                    'buffered_text': au.fmt_duration(hours, True), 'buffered_hours': co._r(hours)},
+           'basis': au.FINETUNE_BASIS}
+    cost, cwhy = _cost(offer, hours, p) if hours else (None, '')
+    out['cost'] = {'usd_buffered': round(cost, 2) if cost is not None else None, 'note': cwhy}
+    if ceiling < p['params']:
+        k = {'headroom': p['headroom'], 'stack': p['stack']}
+        holders = [_g(o, 'name') for o in offers
+                   if au.finetunable_params(co._offer_units(o, k)['trainable_params'] * au.TRAIN_BYTES_PER_PARAM) >= p['params']]
+        holders += ['node:%s' % _g(r, 'node_name') for r in readings
+                    if au.finetunable_params(_node_rate(r, p)['trainable_params'] * au.TRAIN_BYTES_PER_PARAM) >= p['params']]
+        out['feasible'] = {'verdict': 'infeasible', 'why': 'it cannot hold the 4-bit base (%.1f GB; room for %s): no '
+                           'amount of time helps' % (out['memory_gb'], out['finetunes_up_to']),
+                           'could_hold_it': holders or ['none of the recorded offers or nodes']}
+        out['practical'] = {'verdict': 'n/a', 'why': 'not feasible'}
+    elif hours is None:
+        out['feasible'] = {'verdict': 'unknown', 'why': 'its ATU rate is unknown'}
+        out['practical'] = {'verdict': 'n/a', 'why': 'its time is unknown'}
+    else:
+        out['feasible'] = {'verdict': 'feasible', 'why': 'it holds the 4-bit base and finishes, in %s (buffered)'
+                           % out['time']['buffered_text']}
+        out['practical'] = _judge(p, hours, cost, out['time']['buffered_text'], cwhy)
     return out
 
 
