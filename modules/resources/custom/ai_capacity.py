@@ -53,6 +53,8 @@ Every number in the answer says whether it came from a measurement or from these
 """
 import json
 import math
+
+from resources.custom import ai_units as au
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -296,6 +298,8 @@ def _strategy(name, cands, seconds, best_single_flops, note):
            'largest_that_fits_members': biggest[2]['members'],
            'largest_that_fits_days': round(FLOPS_PER_PARAM_TOKEN * TOKENS_PER_PARAM * biggest[0] ** 2
                                            / biggest[1] / 86400.0, 1) if biggest[1] else None}
+    out['largest_that_fits_time_text'] = (au.fmt_duration(out['largest_that_fits_days'] * 24.0, training=True)
+                                          if out['largest_that_fits_days'] is not None else None)
     if fit:
         p, feff, extra = fit
         out.update({'train_params': int(p), 'train_params_text': _fmt_params(p), 'members': extra['members'],

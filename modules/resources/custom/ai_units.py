@@ -142,3 +142,23 @@ def fmt_params(p):
         if p >= div:
             return '%.3g%s' % (p / div, suf)
     return '%d' % p
+
+
+HOURS_PER_MONTH_CONTINUOUS = 730.0
+
+
+def fmt_duration(hours, training=False):
+    """A time in the unit a person reads: up to 24 hours in hours, above that in days. For training to a stated
+    parameter / token amount or budget (training=True) also: above 7 days in weeks, above 5 weeks in months of
+    continuous running (730 h each). Deterministic; None stays None."""
+    if hours is None:
+        return None
+    if hours <= 24:
+        return '%.3g h' % hours if hours >= 0.1 else '%.2g min' % (hours * 60)
+    days = hours / 24.0
+    if not training or days <= 7:
+        return '%.3g days' % days
+    weeks = days / 7.0
+    if weeks <= 5:
+        return '%.3g weeks' % weeks
+    return '%.3g months continuous' % (hours / HOURS_PER_MONTH_CONTINUOUS)

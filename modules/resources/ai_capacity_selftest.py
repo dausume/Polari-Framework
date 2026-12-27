@@ -190,5 +190,9 @@ check('solution resources-run-ai-capacity answers the core maximum and the clust
 by_name = call_analysis(mgr, 'resources-ai-capacity', {})
 check('analysis by row name carries its provenance', by_name.get('_analysis', {}).get('name') == 'resources-ai-capacity')
 
+_rep = r['training']['cluster_equivalent'].get('replicated') or {}
+check('the largest-that-fits training time reads in days, weeks or months of continuous running (never raw days)',
+      _rep.get('largest_that_fits_time_text') is None or _rep['largest_that_fits_time_text'].endswith(
+          ('h', 'min', 'days', 'weeks', 'months continuous')), _rep.get('largest_that_fits_time_text'))
 print('%d/%d checks passed' % (sum(_results), len(_results)))
 raise SystemExit(0 if all(_results) else 1)

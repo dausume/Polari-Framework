@@ -191,10 +191,18 @@ def isle_units(rows, k):
     for r in rows:
         u = au.rate(float(_g(r, 'cpu_gflops') or 0) * 1e9, float(_g(r, 'mem_gbps') or 0) * 1e9,
                     float(_g(r, 'ram_available_mb') or 0) * _MIB * k['headroom'], 'cpu', k['stack'])
-        out.append(dict({'node': _g(r, 'node_name'), 'busy': bool(_g(r, 'busy'))}, **_adds(u, k)))
+        d = dict({'node': _g(r, 'node_name'), 'busy': bool(_g(r, 'busy'))}, **_adds(u, k))
+        if k['job_atu'] is not None and u['atu_per_hour']:
+            d['job_time_text'] = au.fmt_duration(k['job_atu'] / u['atu_per_hour'], training=True)
+            d['job_fits'] = k['train_params'] is None or u['trainable_params'] >= k['train_params']
+        out.append(d)
     total = sum(d['atu_per_day'] or 0 for d in out)
-    return {'devices': sorted(out, key=lambda d: d['node'] or ''), 'atu_per_day_all': _r(total),
-            'aiu_per_hour_all': _r(sum(d['aiu_per_hour'] or 0 for d in out))}
+    job = {}
+    if k['job_atu'] is not None and total:
+        # every device at once, ideally (no syncing cost): a floor on the isle's time, not a plan
+        job = {'job_time_text_all': au.fmt_duration(k['job_atu'] / total * 24.0, training=True)}
+    return dict(job, **{'devices': sorted(out, key=lambda d: d['node'] or ''), 'atu_per_day_all': _r(total),
+            'aiu_per_hour_all': _r(sum(d['aiu_per_hour'] or 0 for d in out))})
 
 
 def compare(offers, isle_rows=(), **knobs):
@@ -229,6 +237,8 @@ def compare(offers, isle_rows=(), **knobs):
             if parts.get('host_unpriced'):
                 whys.append(parts['host_unpriced'])
             r['hours'] = round(hours, 1)
+            # a job is training to a stated amount: days, then weeks, then months of continuous running
+            r['time_text'] = au.fmt_duration(hours, training=k['job_atu'] is not None)
         r.update({'total_usd': round(total, 2) if total is not None else None,
                   'per_month_usd': round(total / k['months'], 2) if total is not None else None, 'parts': parts})
         if total is not None and hours:

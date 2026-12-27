@@ -59,6 +59,13 @@ check('deterministic: the same inputs give the identical answer',
       au.rate(1e15, 5e12, 100e9, 'rocm', 'stock') == au.rate(1e15, 5e12, 100e9, 'rocm', 'stock'))
 check('every backend names its basis and source', all(s['basis'] and s['source'] for s in au.STACKS.values()))
 
+check('time: up to 24 hours in hours, above in days', au.fmt_duration(5) == '5 h' and au.fmt_duration(24) == '24 h'
+      and au.fmt_duration(36) == '1.5 days' and au.fmt_duration(24 * 30) == '30 days')
+check('time, training: above 7 days in weeks, above 5 weeks in months of continuous running (730 h)',
+      au.fmt_duration(24 * 7, True) == '7 days' and au.fmt_duration(24 * 14, True) == '2 weeks'
+      and au.fmt_duration(24 * 35, True) == '5 weeks' and au.fmt_duration(1460, True) == '2 months continuous'
+      and au.fmt_duration(None) is None)
+
 # ---------------------------------------------------------------- offers (ASIC with a stated 0.6: round numbers)
 HOURLY = dict(name='hourly', kind='rent_hourly', currency='USD', price=2.0, backend='asic', train_efficiency=0.6,
               bw_efficiency=1.0, memory_gb=80, tflops_bf16=500, mem_gbps=3000, prepaid=True)
@@ -122,6 +129,12 @@ jobs = {b['against']: b for b in by(w, 'card')['break_even']}
 check('job: the break-even against an hourly rental is in jobs: 1000 / (2 x 2 - 0.1 x 10) = 333.3',
       jobs['hourly']['buy_pays_off_after_jobs'] == 333.3, jobs['hourly'])
 p = co.compare([HOURLY, CARD], months=1, train_params=3e7)
+check('job: each offer\'s time in a readable unit (2 h; 10 h)', by(w, 'hourly')['time_text'] == '2 h'
+      and by(w, 'card')['time_text'] == '10 h', by(w, 'hourly'))
+lj = co.compare([CARD], [dict(node_name='a', cpu_gflops=300, mem_gbps=19, ram_available_mb=9000)], months=12, atu=40)
+check('job: a long job reads in months of continuous running, on an offer and on the isle',
+      by(lj, 'card')['time_text'] == '1.52 months continuous' and by(co.compare([CARD], months=12, atu=1), 'card')['time_text'] == '1.16 days' and by(co.compare([CARD], months=12, atu=10), 'card')['time_text'] == '1.65 weeks' and 'months continuous' in lj['isle_now']['job_time_text_all']
+      and lj['isle_now']['devices'][0]['job_time_text'], (by(lj, 'card')['time_text'], lj['isle_now']))
 check('job by parameters: 30M params at 20 tokens each = 0.018 ATU', p['job']['atu'] == 0.018, p['job'])
 check('job by parameters: train_tokens overrides the 20 per parameter (30M x 1B = 0.03 ATU)',
       co.compare([CARD], months=1, train_params=3e7, train_tokens=1e9)['job']['atu'] == 0.03)
