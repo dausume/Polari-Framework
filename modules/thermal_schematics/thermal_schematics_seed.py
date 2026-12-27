@@ -8,7 +8,8 @@ import json
 
 from polariNoCode import graph_builder as gb
 
-from thermal_schematics.objects.thermal._shared import PROV, SEED_THERMAL_ELEMENT_KINDS  # noqa: F401
+from thermal_schematics.objects.thermal._shared import (PROV, SEED_THERMAL_ELEMENT_KINDS,  # noqa: F401
+                                                       SEED_THERMAL_FIN_SHAPES)
 
 
 def _j(x):
@@ -189,6 +190,79 @@ SEED_WINDOWS.append(_win(
                     outer_material='steel-s355', length_mm=30.0, clearance_mm=0.015, assembly_C=20.0),
     source='derived from the core materials\' thermalExpansion (example design: 30 mm, 0.015 mm diametral clearance)'))
 
+# ------------------------------------------------------------------------- fins (arc tsc-fin, Dustin 2026-12-27)
+_FN = 'arc tsc-fin (Dustin 2026-12-27: wrap any part with fins; a core part of the Thermal Bench)'
+
+
+def _fins(key, display, shape, dims, layers, make, src):
+    return dict(name='thermal-fins:' + key, display_name=display, shape_ref='thermal-fin-shape:' + shape,
+                dims_json=_j(dims), layers_json=_j(layers), make_note=make, source_note=src, is_prior=True,
+                provenance_id='tsc-fin', notes=_FN)
+
+
+def _wrap(key, display, subject, kind, fins, base, attach, field='none', src=''):
+    return dict(name='thermal-fin-wrap:' + key, display_name=display, subject_ref=subject, subject_kind=kind,
+                fin_array_ref='thermal-fins:' + fins, base_json=_j(base), attach_json=_j(attach), near_field=field,
+                source_note=src, is_prior=True, provenance_id='tsc-fin', notes=_FN)
+
+
+_SRX = ('the motor cards\' default sink (motors axf_thermal sink: al-6061, fin 15 mm, 1.5 mm, pitch 5 mm; '
+        'SRM_RADIAL_AND_HYBRID_PLAN srx-6 cooling cases)')
+#: the core material aluminium-6061-t6 holds no thermalConductivity yet: the layers state the motor cards' cited value
+#: (motors axf_thermal MATERIALS al-6061) until the core row carries it
+_AL_K = dict(material='aluminium-6061-t6', k_W_mK=154.0,
+             source='NIST Cryogenic Material Properties, 6061-T6 fit at 293 K (public domain), as motors axf_thermal')
+SEED_FIN_ARRAYS = [
+    _fins('al-h15-t1.5-p5', 'Aluminium straight fins 15 / 1.5 / 5 mm', 'straight',
+          dict(fin_height_m=0.015, pitch_m=0.005), [dict(_AL_K, thickness_m=0.0015)],
+          'extruded or machined aluminium', _SRX),
+    _fins('al-long-h15-t1.5-p5', 'Aluminium longitudinal fins 15 / 1.5 / 5 mm round a housing', 'longitudinal',
+          dict(fin_height_m=0.015, pitch_m=0.005), [dict(_AL_K, thickness_m=0.0015)],
+          'extruded aluminium housing', _SRX + ', laid along a cylinder'),
+    _fins('pla-al-skin-h15-p6', 'Printed PLA fins with aluminium skins (example)', 'straight',
+          dict(fin_height_m=0.015, pitch_m=0.006),
+          [dict(_AL_K, thickness_m=0.0001), dict(material='pla', thickness_m=0.0012), dict(_AL_K, thickness_m=0.0001)],
+          'FDM PLA core, a 0.1 mm aluminium skin bonded on each face (SRM plan A2 fin skins)',
+          'example design (econ-core 2026-12-27); the skin is aluminium-6061-t6 standing in for a foil grade '
+          'not held'),
+]
+SEED_FIN_WRAPS = [
+    _wrap('example-board-spreader', 'Example: a 100 x 60 mm board heat spreader with straight fins',
+          'example design', 'board', 'al-h15-t1.5-p5', dict(kind='flat', length_m=0.06, width_m=0.1),
+          dict(contact_ref='thermal-pad'), src='example design (econ-core 2026-12-27)'),
+    _wrap('example-board-spreader-skinned', 'Example: the same spreader with printed skinned fins',
+          'example design', 'board', 'pla-al-skin-h15-p6', dict(kind='flat', length_m=0.06, width_m=0.1),
+          dict(contact_ref='thermal-pad'), src='example design (econ-core 2026-12-27)'),
+    _wrap('example-motor-housing', 'Example: a 97 mm motor housing, 60 mm long, with longitudinal fins',
+          'example design', 'motor', 'al-long-h15-t1.5-p5', dict(kind='cylinder', diameter_m=0.097, length_m=0.06),
+          dict(contact_ref='silicone-grease'), field='magnetic',
+          src='example design (econ-core 2026-12-27): case OD of the srx-6 radial leader, length stated for the example'),
+]
+_F = 'example-finned-board'
+SEED_SCHEMATICS.append(_sch(_F, 'Example: a 10 W board spreader with fins, still air and a 2 m/s fan',
+                            'example design', 'workshop', '', ['fins in still air: plate h on fin faces (upper bound)'],
+                            'arc tsc-fin test case: one part wrapped with fins, still and fanned'))
+SEED_NODES += [_n(_F, 'board', 'Board heat spreader', material_ref='aluminium-6061-t6'),
+               _n(_F, 'fins', 'Fin array base'),
+               _n(_F, 'ambient', 'Workshop air', boundary='ambient')]
+SEED_ELEMENTS += [
+    _e(_F, 'loss', 'heat-source', 'board', src='example design: 10 W', P_W=10.0),
+    _e(_F, 'attach', 'contact', 'board', 'fins', contact_ref='thermal-pad', area_m2=0.06 * 0.1),
+    _e(_F, 'fins-still', 'finned-surface', 'fins', 'ambient', fin_wrap='thermal-fin-wrap:example-board-spreader',
+       correlation='natural-vertical', length_m=0.06)]
+_FC = 'example-finned-board-channel'
+SEED_SCHEMATICS.append(_sch(_FC, 'Example: the same 10 W board spreader, fin channel counted (Bar-Cohen & Rohsenow)',
+                            'example design', 'workshop', '', [],
+                            'arc tsc-fin test case: the still-air rating with the channel between fins counted'))
+SEED_NODES += [_n(_FC, 'board', 'Board heat spreader', material_ref='aluminium-6061-t6'),
+               _n(_FC, 'fins', 'Fin array base'),
+               _n(_FC, 'ambient', 'Workshop air', boundary='ambient')]
+SEED_ELEMENTS += [
+    _e(_FC, 'loss', 'heat-source', 'board', src='example design: 10 W', P_W=10.0),
+    _e(_FC, 'attach', 'contact', 'board', 'fins', contact_ref='thermal-pad', area_m2=0.06 * 0.1),
+    _e(_FC, 'fins-channel', 'finned-surface', 'fins', 'ambient', fin_wrap='thermal-fin-wrap:example-board-spreader',
+       correlation='natural-fin-channel-vertical', length_m=0.06)]
+
 _A = (
     ('tsc-solve', 'thermal_solve', 'solve',
      {'schematic': 'ThermalSchematic name', 'environment': 'ThermalEnvironment (blank = the schematic\'s)',
@@ -245,7 +319,11 @@ def _pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     from thermal_schematics.thermal_bench_page import SEED_THERMAL_BENCH_PAGE_DISPLAYS
+    from thermal_schematics.thermal_schematics_basis import ThermalFinArray, ThermalFinShape, ThermalFinWrap
     return [('ThermalElementKind', ThermalElementKind, SEED_THERMAL_ELEMENT_KINDS),
+            ('ThermalFinShape', ThermalFinShape, SEED_THERMAL_FIN_SHAPES),
+            ('ThermalFinArray', ThermalFinArray, SEED_FIN_ARRAYS),
+            ('ThermalFinWrap', ThermalFinWrap, SEED_FIN_WRAPS),
             ('ThermalEnvironment', ThermalEnvironment, SEED_ENVIRONMENTS),
             ('ThermalWindow', ThermalWindow, SEED_WINDOWS),
             ('ThermalSchematic', ThermalSchematic, SEED_SCHEMATICS),

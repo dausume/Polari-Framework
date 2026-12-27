@@ -38,7 +38,9 @@ _SEEDS = {}
 def _seed(cls):
     if not _SEEDS:
         from thermal_schematics import thermal_schematics_seed as S
-        _SEEDS.update({'ThermalElementKind': S.SEED_THERMAL_ELEMENT_KINDS, 'ThermalEnvironment': S.SEED_ENVIRONMENTS,
+        _SEEDS.update({'ThermalFinShape': S.SEED_THERMAL_FIN_SHAPES, 'ThermalFinArray': S.SEED_FIN_ARRAYS,
+                       'ThermalFinWrap': S.SEED_FIN_WRAPS,
+                       'ThermalElementKind': S.SEED_THERMAL_ELEMENT_KINDS, 'ThermalEnvironment': S.SEED_ENVIRONMENTS,
                        'ThermalWindow': S.SEED_WINDOWS, 'ThermalSchematic': S.SEED_SCHEMATICS,
                        'ThermalNode': S.SEED_NODES, 'ThermalElement': S.SEED_ELEMENTS})
     return _SEEDS.get(cls, [])
@@ -150,8 +152,127 @@ def _conductance(manager, el, kind, p, gaps, eps_bound=None, eps_only=None):
         g = lambda ta, tb: A * f(ta, tb, L, v, clamp=True)       # noqa: E731 - iterates may leave the table
         g.strict = lambda ta, tb: A * f(ta, tb, L, v)            # the converged state may not
         return g, {'area_m2': A, 'correlation': corr, 'length_m': L, 'velocity_m_s': v}
+    if kind == 'finned-surface':
+        return _finned(manager, el, p, gaps)
     gaps.append('%s: kind %s is not a conductance' % (key, kind))
     return None, {}
+
+
+# ------------------------------------------------------------------------------------------- fins (arc tsc-fin)
+def fin_layers(manager, arr):
+    """([(k, t)], [layer records], why-not) for a ThermalFinArray's layers; k stated or from the core material."""
+    out, recs = [], []
+    for i, ly in enumerate(loads(_g(arr, 'layers_json'), [])):
+        t, k, basis = _num(ly.get('thickness_m')), _num(ly.get('k_W_mK')), ly.get('source') or 'stated'
+        if k is None:
+            k, basis = _mat(manager, ly.get('material'), 'thermalConductivity')
+        if not t or k is None:
+            return None, recs, 'fin layer %d: needs thickness_m and k (%s)' % (i, basis if k is None else 'ok')
+        out.append((k, t))
+        recs.append({'material': ly.get('material'), 'k_W_mK': k, 'k_basis': basis, 'thickness_m': t})
+    return (out or None), recs, ('' if out else 'no fin layers')
+
+
+def fin_field_check(manager, wrap, arr=None):
+    """when a wrap sits in a field: each fin layer material's relative permeability and resistivity, or unknown.
+    Fins there should conduct heat but be field-inert: magnetic -> flux leaks into the fins; conductive in an AC
+    field -> eddy loss in the fins (neither is modelled; the check only says so)."""
+    field = (_g(wrap, 'near_field') or 'none').strip()
+    if field in ('', 'none'):
+        return {'near_field': 'none', 'layers': [], 'flags': []}
+    arr = arr or _by(manager, 'ThermalFinArray', _g(wrap, 'fin_array_ref'))
+    layers, flags = [], []
+    for ly in loads(_g(arr, 'layers_json'), []) if arr is not None else []:
+        m = ly.get('material')
+        mu, _ = _mat(manager, m, 'relativePermeability')
+        rho, _ = _mat(manager, m, 'electricalResistivity')
+        rec = {'material': m, 'mu_r': mu, 'resistivity_ohm_m': rho}
+        if field in ('magnetic', 'both'):
+            if mu is None:
+                flags.append('%s: permeability not held - magnetic or not is UNKNOWN' % m)
+            elif mu > KNOBS['fin_magnetic_mu_r']:
+                flags.append('%s: magnetic (mu_r %.3g) - draws flux from the field' % (m, mu))
+        if field in ('magnetic', 'electric', 'both'):
+            if rho is None:
+                flags.append('%s: resistivity not held - eddy / leakage risk UNKNOWN' % m)
+            elif rho < KNOBS['fin_conductive_ohm_m']:
+                flags.append('%s: electrically conductive (%.3g ohm m) - eddy currents in an AC field (not modelled)'
+                             % (m, rho))
+        layers.append(rec)
+    return {'near_field': field, 'layers': layers, 'flags': flags,
+            'basis': 'knobs fin_magnetic_mu_r / fin_conductive_ohm_m (labelled, not from a source)'}
+
+
+def _finned(manager, el, p, gaps):
+    from materialsScience.engines import fin_array as FA
+    key = _g(el, 'key')
+    wrap = _by(manager, 'ThermalFinWrap', p.get('fin_wrap') or '')
+    if wrap is None:
+        gaps.append('%s: no ThermalFinWrap %r' % (key, p.get('fin_wrap')))
+        return None, {}
+    arr = _by(manager, 'ThermalFinArray', _g(wrap, 'fin_array_ref'))
+    shape_row = _by(manager, 'ThermalFinShape', _g(arr, 'shape_ref')) if arr is not None else None
+    if arr is None or shape_row is None:
+        gaps.append('%s: fin array or shape of wrap %s not found' % (key, _g(wrap, 'name')))
+        return None, {}
+    layers, recs, why = fin_layers(manager, arr)
+    if layers is None:
+        gaps.append('%s: %s' % (key, why))
+        return None, {}
+    k, t_tot = FA.k_layered(layers)
+    dims = dict(loads(_g(arr, 'dims_json'), {}))
+    base = loads(_g(wrap, 'base_json'), {})
+    shape = _g(shape_row, 'shape_key')
+    if shape != 'pin':
+        dims['fin_thickness_m'] = t_tot
+    if shape == 'annular':
+        dims['base_radius_m'] = _num(base.get('diameter_m') or 0) / 2.0
+    tip = p.get('tip') or 'corrected'
+    try:
+        A = FA.base_area(base)
+        FA.cell(shape, 10.0, k, dims, tip)                     # dimensions checked once, up front
+    except (FA.FinError, KeyError, TypeError) as e:
+        gaps.append('%s: fin wrap %s: %s' % (key, _g(wrap, 'name'), e))
+        return None, {}
+    info = {'fin_wrap': _g(wrap, 'name'), 'fin_array': _g(arr, 'name'), 'shape': shape, 'k_fin_W_mK': k,
+            'layers': recs, 'base_area_m2': A, 'tip': tip, 'field': fin_field_check(manager, wrap, arr)}
+    h_st = _num(p.get('h_W_m2K'))
+    if h_st:
+        G, c = FA.conductance(shape, h_st, k, dims, A, tip)
+        return tn.constant_g(G), dict(info, h_W_m2K=h_st, h_basis='stated', eta=c['eta'], multiplier=c['multiplier'],
+                                      biot=c['biot'])
+    corr, L, v = p.get('correlation') or '', _num(p.get('length_m')), _num(p.get('velocity_m_s'))
+    D_ = _data()
+    if corr == 'natural-fin-channel-vertical':
+        if shape not in ('straight', 'longitudinal') or not L:
+            gaps.append('%s: the fin-channel correlation needs straight / longitudinal fins and length_m (fin length '
+                        'up the plate)' % key)
+            return None, {}
+        gap = float(dims['pitch_m']) - float(dims['fin_thickness_m'])
+
+        def gc(ta, tb, strict=False):
+            h = D_.h_fin_channel_vertical(ta, tb, L, gap, clamp=not strict)
+            return h * A * FA.cell(shape, max(h, 1e-9), k, dims, tip)['multiplier']
+        G = lambda ta, tb: gc(ta, tb)                             # noqa: E731
+        G.strict = lambda ta, tb: gc(ta, tb, True)
+        return G, dict(info, correlation=corr, length_m=L, gap_m=gap,
+                       h_note='vertical fin channel (Bar-Cohen & Rohsenow): the channel between fins counted; the '
+                              'exposed base takes the same h; isothermal plates assumed',
+                       gap_optimum_at_30K_m=D_.fin_gap_optimum(55.0, 25.0, L))
+    if corr not in D_.CORRELATIONS or not L or (corr.startswith('forced') and not v):
+        gaps.append('%s: finned surface needs h_W_m2K, or a correlation (%s | natural-fin-channel-vertical) with '
+                    'length_m (and velocity_m_s when forced)' % (key, ' | '.join(sorted(D_.CORRELATIONS))))
+        return None, {}
+    f = D_.CORRELATIONS[corr]
+
+    def g(ta, tb, strict=False):
+        h = f(ta, tb, L, v) if strict else f(ta, tb, L, v, clamp=True)
+        return h * A * FA.cell(shape, max(h, 1e-9), k, dims, tip)['multiplier']
+    G = lambda ta, tb: g(ta, tb)                                  # noqa: E731
+    G.strict = lambda ta, tb: g(ta, tb, True)
+    note = ('UPPER BOUND: plate natural convection on every fin face; the channel between close fins is not held'
+            if corr.startswith('natural') else 'plate forced convection on every fin face (no channel / duct model)')
+    return G, dict(info, correlation=corr, length_m=L, velocity_m_s=v, h_note=note)
 
 
 def _stream(el, p, gaps):

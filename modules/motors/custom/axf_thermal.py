@@ -141,19 +141,22 @@ def h_forced(v, flow_len):
 
 
 def sink_resistance(A_base, flow_len, fin_area_per_base, sink, h):
-    """R (K/W) of a finned base: exposed base + fin area at efficiency eta."""
+    """R (K/W) of a finned base: exposed base + fin area at efficiency eta. The fin law is the general one
+    (materialsScience.engines.fin_array, arc tsc-fin), straight fins with the tip counted as before (tip
+    'legacy-area': eta from the corrected length, fin area 2H/pitch) so the motor cards' numbers are unchanged.
+    fin_area_per_base is kept for the callers; it must be the straight-fin 2H/pitch (checked)."""
+    from materialsScience.engines import fin_array as FA
     kf = k_of(sink.get('material', 'al-6061'))
     t = float(sink.get('fin_t_mm', 1.5)) * 1e-3
     hf = float(sink.get('fin_h_mm', 15.0)) * 1e-3
     pitch = float(sink.get('fin_pitch_mm', 5.0)) * 1e-3
     if hf <= 0:
         return 1.0 / (h * A_base), dict(eta=None, fin_area_m2=0.0)
-    m = math.sqrt(2 * h / (kf * t))
-    L = hf + t / 2
-    eta = math.tanh(m * L) / (m * L)
-    a_fin = fin_area_per_base(hf, pitch) * A_base
-    a_exp = A_base * (1 - t / pitch)
-    return 1.0 / (h * (a_exp + eta * a_fin)), dict(eta=round(eta, 3), fin_area_m2=round(a_fin, 5))
+    c = FA.cell('straight', h, kf, dict(fin_height_m=hf, fin_thickness_m=t, pitch_m=pitch), tip='legacy-area')
+    if abs(fin_area_per_base(hf, pitch) - c['fin_area_per_base']) > 1e-9 * max(1.0, c['fin_area_per_base']):
+        raise Unknown('fin area per base %r is not the straight-fin 2H/pitch the fin law uses' % fin_area_per_base)
+    a_fin = c['fin_area_per_base'] * A_base
+    return 1.0 / (h * A_base * c['multiplier']), dict(eta=round(c['eta'], 3), fin_area_m2=round(a_fin, 5))
 
 
 def _h(path, P, flow_len):
