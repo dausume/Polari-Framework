@@ -55,6 +55,21 @@ SEED_COMPUTE_OFFERS = [
          read_on='2026-12-27', verified=False,
          notes='the GPU of the Hetzner GEX45. Low profile + 70 W: may go in a small-form-factor box with a free x16 slot '
                '(check the box). BF16 47.9 TFLOP/s dense FP32-accumulate from hmc-tech.com: unconfirmed.'),
+    dict(name='buy-arc-pro-b50', backend='xpu', kind='buy', provider='retail', title='Intel Arc Pro B50 16 GB',
+         currency='USD', price=349.0, gpu_name='Intel Arc Pro B50', memory_gb=16.0, tflops_bf16=85.0, mem_gbps=224.0,
+         power_w=70.0, needs_host=False, fits_sff=True,
+         source='Intel Arc Pro B50 datasheet (16 GB GDDR6, 224 GB/s, 128 XMX, 170 INT8 TOPS, 70 W slot powered); '
+                'TechPowerUp ($349 SRP); ServeTheHome / StorageReview reviews (low profile, dual slot)',
+         read_on='2026-12-27', verified=False,
+         notes='XPU backend (Battlemage). BF16 derived as half the INT8 TOPS: confirm. Arc is known to need Resizable '
+               'BAR for good performance: check the box (pol-core\'s 2014-era board has none).'),
+    dict(name='buy-rtx-3060-12gb-used', backend='cuda', kind='buy', provider='used market (eBay)',
+         title='NVIDIA RTX 3060 12 GB, used', currency='USD', price=290.0, gpu_name='NVIDIA GeForce RTX 3060 12GB',
+         memory_gb=12.0, tflops_bf16=25.6, mem_gbps=360.0, power_w=170.0, needs_host=True,
+         host_note='full-length card, one 8-pin (or 12-pin) and a 450 W+ supply: a tower, not our small boxes',
+         source='Resale Prices (used eBay average $290, fair $279-301, July 2026); Tom\'s Hardware (new retail near '
+                '$500, 2026); specs as remembered (GA106: 360 GB/s; FP16 tensor with FP32 accumulate about 25.6 dense)',
+         read_on='2026-12-27', verified=False, notes='used price from July 2026 data: re-read. TFLOP/s from memory.'),
 ]
 
 _ANALYSES = (
@@ -113,6 +128,15 @@ _PLAN_ANALYSES = (
      'and the limits); and the same two questions for RUNNING it (AIU) where it is meant to run, and for FINE-TUNING a '
      'pretrained model of that size (QLoRA).'),
     ('resources-training-plans', 'training_plans', {}, 'Estimate every saved TrainingPlan. Reads only.'),
+    ('resources-memory-rungs', 'memory_rungs',
+     {'rungs': 'GPU memory rungs, GB, comma-separated (12,16,24,32,48,64,96)',
+      'models': 'Model sizes, params, comma-separated (1e6 ... 7e10)', 'headroom': 'Usable fraction (0.7)',
+      'tflops': 'A peak BF16 TFLOP/s to judge practicality (blank = feasibility only)',
+      'gbps': 'Memory bandwidth GB/s to judge running speed', 'backend': 'cuda | rocm | xpu | cpu',
+      'stack': 'tuned | stock', 'buffer': '1.2', 'practical_days': '14', 'finetune_tokens': '1e8',
+      'min_tokens_per_s': '5'},
+     'THE MEMORY LADDER: per GPU memory rung, what can be trained from scratch, fine-tuned and run, as three '
+     'feasible / practical verdicts per model size, and the cards on record at that rung. Reads only.'),
     ('resources-training-plan-record', 'record_training_plan', dict({'name': 'The plan\'s name'}, **_PLAN_FIELDS),
      'Save (or update) a TrainingPlan row, then estimate it.'),
 )

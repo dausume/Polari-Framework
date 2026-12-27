@@ -161,6 +161,35 @@ check('fine-tune: says its basis (QLoRA, 4/6 a prior)', 'prior' in ft['basis'])
 check('fine-tune: unknown rate is unknown', tp.estimate(dict(params=1e8, substrate='mystery'), OFFERS)['finetune']
       ['feasible']['verdict'] == 'unknown')
 
+# the memory ladder
+lad = tp.memory_rungs(offers=OFFERS)
+rung = {g['memory_gb']: g for g in lad['rungs']}
+check('ladder: the default rungs include 12 and 16 GB', lad['ok'] and {12, 16, 24, 32, 48, 64, 96} <= set(rung), sorted(rung))
+check('ladder: 12 GB trains up to 525M, fine-tunes up to 11.2B, runs up to 14.9B at int4 (x 0.7 headroom)',
+      rung[12]['trains_up_to'] == '525M' and rung[12]['finetunes_up_to'] == '11.2B' and rung[12]['runs_up_to_int4'] == '14.9B',
+      rung[12])
+check('ladder: 16 GB trains up to 700M, fine-tunes up to 14.9B', rung[16]['trains_up_to'] == '700M'
+      and rung[16]['finetunes_up_to'] == '14.9B', rung[16])
+cell = lambda gb, params: next(c for c in rung[gb]['models'] if c['params'] == params)
+check('ladder: at 12 GB, 500M is feasible to train, 1B is not; 7B fine-tunes; 13B runs, 30B does not',
+      cell(12, '500M')['train']['feasible'] == 'feasible' and cell(12, '1B')['train']['feasible'] == 'infeasible'
+      and cell(12, '7B')['finetune']['feasible'] == 'feasible' and cell(12, '13B')['run']['feasible'] == 'feasible'
+      and cell(12, '30B')['run']['feasible'] == 'infeasible')
+check('ladder: without a speed, practical is not guessed', cell(16, '100M')['train']['practical'] == 'needs a speed')
+sp = {g['memory_gb']: g for g in tp.memory_rungs(rungs='16', tflops=100, gbps=500, offers=[])['rungs']}
+c = next(x for x in sp[16]['models'] if x['params'] == '100M')
+check('ladder: with a speed, practical and a time (100M at 100 TFLOP/s CUDA: 0.24 ATU / 0.024 ATU/h = 10 h)',
+      c['train']['practical'] == 'practical' and c['train']['time'] == '10 h' and c['run']['practical'] == 'practical', c)
+check('ladder: the cards on record sit on their rung, each with what is practical on it',
+      [x['name'] for x in rung[24]['cards_on_record']] == ['card'] and rung[24]['cards_on_record'][0]['practical_up_to']['train'])
+check('ladder: custom rungs and models', [g['memory_gb'] for g in tp.memory_rungs(rungs='8,12', models='1e8')['rungs']]
+      == [8.0, 12.0])
+check('ladder: refused input', tp.memory_rungs(rungs='x')['ok'] is False and tp.memory_rungs(rungs='0')['ok'] is False
+      and tp.memory_rungs(backend='quantum')['ok'] is False)
+check('seed: the 12 and 16 GB cards are on record, with sources, marked unverified where derived',
+      all(any(o['name'] == n and o['source'] and not o['verified'] for o in SEED_COMPUTE_OFFERS)
+          for n in ('buy-rtx-3060-12gb-used', 'buy-arc-pro-b50')))
+
 # seeded example, rows, solutions
 check('seed: the example plan is a full row', all(set(p) <= set(getattr(getattr(TrainingPlan.__init__, '__wrapped__',
       TrainingPlan.__init__), '__code__').co_varnames) for p in SEED_TRAINING_PLANS))
@@ -173,7 +202,7 @@ mgr = types.SimpleNamespace(objectTables={
     'NodeComputeReading': {r['node_name']: dict(r) for r in READ},
     'AnalysisDefinition': {a['name']: types.SimpleNamespace(**a) for a in SEED_RESOURCES_PLAN_ANALYSES},
     'SolutionDefinition': {x['name']: types.SimpleNamespace(**x) for x in SEED_RESOURCES_PLAN_SOLUTIONS}}, idList=[])
-check('seed: three analyses pointing at functions that exist',
+check('seed: four analyses pointing at functions that exist',
       all(callable(getattr(tp, a['callable_ref'].split(':')[1])) for a in SEED_RESOURCES_PLAN_ANALYSES))
 
 
@@ -191,6 +220,9 @@ check('solution: a plan given inline', isinstance(ret, dict) and ret.get('ok') a
 ret = run('resources-run-training-plan-record', {'name': 'mine', 'params': '2e8', 'substrate': 'buy-rtx-pro-4000-sff'})
 check('solution: record saves a row and estimates it', isinstance(ret, dict) and ret.get('saved') == 'mine'
       and 'mine' in mgr.objectTables['TrainingPlan'], str(ret)[:300])
+ret = run('resources-run-memory-rungs', {'rungs': '12,16'})
+check('solution: the memory ladder', isinstance(ret, dict) and ret.get('ok') and len(ret['rungs']) == 2
+      and ret['rungs'][0]['cards_on_record'][0]['name'] == 'buy-rtx-3060-12gb-used', str(ret)[:300])
 ret = run('resources-run-training-plans', {})
 check('solution: every saved plan estimated', isinstance(ret, dict) and ret.get('count') == 2, str(ret)[:300])
 

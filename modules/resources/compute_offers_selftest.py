@@ -184,11 +184,14 @@ check('seed: the row class takes every seeded field',
       all(set(o) <= set(getattr(getattr(ComputeOffer.__init__, '__wrapped__', ComputeOffer.__init__), '__code__').co_varnames)
           for o in SEED_COMPUTE_OFFERS))
 s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=300)
-check('seeded, 300 h a month for a year: buying the SFF card is cheapest and pays off against Hetzner within a year',
-      s['cheapest'] == 'buy-rtx-pro-4000-sff'
-      and by(s, 'buy-rtx-pro-4000-sff')['break_even'][0]['buy_pays_off_after_months'] < 12, by(s, 'buy-rtx-pro-4000-sff'))
+check('seeded, 300 h a month for a year: the $349 Arc Pro B50 (no host needed) is cheapest; the SFF card still pays off '
+      'against Hetzner within a year', s['cheapest'] == 'buy-arc-pro-b50'
+      and by(s, 'buy-rtx-pro-4000-sff')['break_even'][0]['buy_pays_off_after_months'] < 12, s['cheapest'])
 s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=20)
-check('seeded, 20 h a month: prepaid rental by the hour is cheapest', s['cheapest'] == 'featherless-mi325x-runjob', s['cheapest'])
+check('seeded, 20 h a month: the B50 still beats renting by the hour over a year ($349 vs $622)',
+      s['cheapest'] == 'buy-arc-pro-b50', s['cheapest'])
+s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=2)
+check('seeded, 2 h a month: prepaid rental by the hour is cheapest', s['cheapest'] == 'featherless-mi325x-runjob', s['cheapest'])
 t, k = co.compare(SEED_COMPUTE_OFFERS, months=12, train_params=1e9), co.compare(SEED_COMPUTE_OFFERS, months=12, train_params=1e9, stack='stock')
 check('seeded, a 1B model: untuned ROCm costs more than tuned (the stack matters)',
       by(k, 'featherless-mi325x-runjob')['total_usd'] > by(t, 'featherless-mi325x-runjob')['total_usd'])

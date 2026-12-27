@@ -385,3 +385,101 @@ def record_training_plan(manager, **fields):
             row[k] = v if isinstance(row, dict) else setattr(row, k, v)
     ac._persist(manager, 'training-plan')
     return dict(plan_training(manager, plan=keep['name']), saved=keep['name'])
+
+
+# ---------------------------------------------------------------- the memory ladder (aic-7)
+RUNGS_GB = (12, 16, 24, 32, 48, 64, 96)
+LADDER_MODELS = (1e6, 1e7, 1e8, 5e8, 1e9, 2e9, 7e9, 13e9, 30e9, 70e9)
+
+
+def _list(v, default):
+    if v in (None, '', []):
+        return list(default)
+    if isinstance(v, (list, tuple)):
+        return [float(x) for x in v]
+    return [float(x) for x in str(v).replace(' ', '').split(',') if x]
+
+
+def memory_rungs(manager=None, rungs='', models='', headroom='', tflops='', gbps='', backend='', stack='',
+                 buffer='', practical_days='', finetune_tokens='', min_tokens_per_s='', offers=None):
+    """THE MEMORY LADDER: for each GPU memory rung, what can be trained from scratch, fine-tuned (QLoRA) and run, as
+    three verdicts per model size. Memory alone decides FEASIBLE. PRACTICAL needs a speed: give tflops (and gbps for
+    running), or read the cards on record at that rung (ComputeOffer rows of that memory), each judged by the same
+    rules as a training plan."""
+    try:
+        rungs_l, models_l = _list(rungs, RUNGS_GB), _list(models, LADDER_MODELS)
+        k = {'headroom': float(headroom or 0.7), 'buffer': float(buffer or 1.2),
+             'practical_days': float(practical_days or 14), 'finetune_tokens': float(finetune_tokens or 1e8),
+             'min_tokens_per_s': float(min_tokens_per_s or 5), 'tflops': float(tflops or 0), 'gbps': float(gbps or 0),
+             'backend': backend or 'cuda', 'stack': stack or 'tuned'}
+    except ValueError as exc:
+        return {'ok': False, 'error': 'not a number: %s' % exc}
+    if not rungs_l or not models_l or any(x <= 0 for x in rungs_l + models_l) or not 0 < k['headroom'] <= 1 \
+            or k['buffer'] < 1:
+        return {'ok': False, 'error': 'rungs and models > 0; headroom in (0, 1]; buffer >= 1'}
+    if k['stack'] not in au.STACK_NAMES or k['backend'] not in au.STACKS:
+        return {'ok': False, 'error': 'stack: %s; backend: %s' % (', '.join(au.STACK_NAMES), ', '.join(au.STACKS))}
+    if offers is None:
+        offers = _rows(manager, co.ROW) if manager is not None else []
+    out = []
+    for gb in sorted(rungs_l):
+        usable = gb * 1e9 * k['headroom']
+        u = au.rate(k['tflops'] * 1e12, k['gbps'] * 1e9, usable, k['backend'], k['stack']) if k['tflops'] or k['gbps'] \
+            else None
+        cells = []
+        for p in sorted(models_l):
+            c = {'params': au.fmt_params(p)}
+            for axis, fits, job, rate in (
+                    ('train', au.trainable_params(usable) >= p, au.optimal_atu(p) * k['buffer'],
+                     u and u['atu_per_hour']),
+                    ('finetune', au.finetunable_params(usable) >= p,
+                     au.finetune_job_aftu(p, k['finetune_tokens']) * k['buffer'], u and u['aftu_per_hour'])):
+                if not fits:
+                    c[axis] = {'feasible': 'infeasible', 'practical': 'n/a'}
+                elif rate:
+                    h = job / rate
+                    c[axis] = {'feasible': 'feasible', 'time': au.fmt_duration(h, True),
+                               'practical': 'practical' if h <= k['practical_days'] * 24 else 'impractical'}
+                else:
+                    c[axis] = {'feasible': 'feasible', 'practical': 'needs a speed'}
+            opts = au.run_options(p, k['gbps'] * 1e9, (u or {}).get('bw_fraction') or 0, usable)
+            fit = [o for o in opts if o['fits']]
+            if not fit:
+                c['run'] = {'feasible': 'infeasible', 'practical': 'n/a'}
+            elif k['gbps']:
+                ok = [o for o in fit if (o['tokens_per_s'] or 0) >= k['min_tokens_per_s']]
+                best = ok[0] if ok else max(fit, key=lambda o: o['tokens_per_s'] or 0)
+                c['run'] = {'feasible': 'feasible', 'quant': best['quant'], 'tokens_per_s': best['tokens_per_s'],
+                            'practical': 'practical' if ok else 'impractical'}
+            else:
+                c['run'] = {'feasible': 'feasible', 'quant': fit[0]['quant'], 'practical': 'needs a speed'}
+            cells.append(c)
+        cards = []
+        for o in offers:
+            if abs(float(_g(o, 'memory_gb') or 0) * max(1, int(_g(o, 'gpus') or 1)) - gb) >= 0.5:
+                continue
+            prac = {'train': [], 'finetune': [], 'run': []}
+            for p in sorted(models_l):
+                e = estimate({'params': p, 'substrate': _g(o, 'name'), 'headroom': k['headroom'], 'stack': k['stack'],
+                              'buffer': k['buffer'], 'practical_days': k['practical_days'],
+                              'finetune_tokens': k['finetune_tokens'], 'min_tokens_per_s': k['min_tokens_per_s']},
+                             [o])
+                if not e.get('ok'):
+                    continue
+                for axis, v in (('train', e['practical']['verdict']), ('finetune', e['finetune']['practical']['verdict']),
+                                ('run', e['running'].get('practical'))):
+                    if v == 'practical':
+                        prac[axis].append(au.fmt_params(p))
+            cards.append({'name': _g(o, 'name'), 'gpu_name': _g(o, 'gpu_name'), 'kind': _g(o, 'kind'),
+                          'price': _g(o, 'price'), 'currency': _g(o, 'currency'), 'backend': _g(o, 'backend'),
+                          'verified': bool(_g(o, 'verified')), 'practical_up_to': {
+                              a: (v[-1] if v else None) for a, v in prac.items()}})
+        out.append({'memory_gb': gb, 'trains_up_to': au.fmt_params(au.trainable_params(usable)),
+                    'finetunes_up_to': au.fmt_params(au.finetunable_params(usable)),
+                    'runs_up_to_int4': au.fmt_params(au.runnable_params(usable)),
+                    'runs_up_to_bf16': au.fmt_params(usable / au.RUN_BYTES_PER_PARAM['bf16']),
+                    'models': cells, 'cards_on_record': cards})
+    return {'ok': True, 'knobs': k, 'rungs': out,
+            'basis': 'feasible = memory only (train 16 B/param, fine-tune 0.75, run 2 / 1 / 0.5625 at bf16 / int8 / int4, '
+                     'all x headroom); practical = the same rules as a training plan at the speed given (compute-optimal '
+                     'training, buffered); without a speed, see the cards on record with pol resources train-plan'}
