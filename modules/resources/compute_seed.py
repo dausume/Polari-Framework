@@ -30,9 +30,14 @@ _ANALYSES = (
       'headroom': 'Fraction of available memory a run may use (default 0.7)',
       'sync_every': 'Replicated cluster: steps between syncs, 1 = data parallel, >1 = local SGD (default 1)',
       'step_tokens': 'Tokens per optimiser step across all members (default 32768)',
-      'link_efficiency': 'Fraction of the link speed a collective achieves (default 0.9)'},
-     'What ONE computer can train alone (the core AI maximum) and what the devices can do clustered (the cluster '
-     'equivalent, replicated and sharded), from the NodeComputeReading rows. Reads only; estimates by cited rules.'),
+      'link_efficiency': 'Fraction of the link speed a collective achieves (default 0.9)',
+      'quant': 'Running a model: bf16 | int8 | int4 (default int4)',
+      'min_tokens_per_s': 'Running a model: the slowest decoding that counts as runnable (default 5)',
+      'prompt_tokens': 'Running a model: prompt length for the time to the first token (default 1000)',
+      'hop_latency_ms': 'Running a model: network latency per hop between devices (default 0.5)'},
+     'For TRAINING and for RUNNING a model, separately: what ONE computer can do alone (the core AI maximum) and what '
+     'the devices can do clustered (the cluster equivalent: replicated / sharded for training; replicas / pipeline / '
+     'tensor parallel for running), from the NodeComputeReading rows. Reads only; estimates by cited rules.'),
 )
 
 

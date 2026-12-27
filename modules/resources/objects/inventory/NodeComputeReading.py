@@ -8,19 +8,20 @@ from objectTreeDecorators import treeObject, treeObjectInit
 
 
 class NodeComputeReading(treeObject):
-    """WHAT ONE DEVICE CAN DO FOR AI, AS LAST MEASURED THERE: its CPU's measured matrix throughput, its memory, its
-    GPUs and the PyTorch backend it can run, and its network link. A backend in a container cannot measure the
+    """WHAT ONE DEVICE CAN DO FOR AI, AS LAST MEASURED THERE: its CPU's measured matrix throughput and memory
+    bandwidth, its memory, its GPUs and the PyTorch backend it can run, and its network link. A backend in a container cannot measure the
     device, so the reading is taken ON it (`pol resources compute --record <node>`) and kept here, one row per
-    device (a new reading replaces the old). resources-ai-capacity reads these rows to say what one computer can
-    train alone (its core AI maximum) and what the devices can do clustered (the cluster equivalent): two different
-    capabilities, never one summed number.
+    device (a new reading replaces the old). resources-ai-capacity reads these rows to say, for TRAINING and for
+    RUNNING a model separately, what one computer can do alone (its core AI maximum) and what the devices can do
+    clustered (the cluster equivalent): four different capabilities, never one summed number.
 
     A throughput measured while the device was busy is a reading of what was FREE then, not of the device: `busy`
     says so, and the capacity answer names it."""
 
     @treeObjectInit
     def __init__(self, name: str = '', node_name: str = '', cpu_model: str = '', cpu_cores: int = 0,
-                 cpu_flags: str = '', cpu_gflops: float = 0.0, cpu_gflops_how: str = '', load_avg: float = 0.0,
+                 cpu_flags: str = '', cpu_gflops: float = 0.0, cpu_gflops_how: str = '', mem_gbps: float = 0.0,
+                 load_avg: float = 0.0,
                  busy: bool = False, ram_total_mb: int = 0, ram_available_mb: int = 0, nic_mbps: int = 0,
                  accelerators_json: str = '[]', torch_backend: str = 'cpu', observed_at: str = '',
                  is_prior: bool = False, notes: str = '', manager=None):
@@ -38,6 +39,9 @@ class NodeComputeReading(treeObject):
         self.cpu_gflops = cpu_gflops
         #: How cpu_gflops was had: 'measured numpy <ver> <blas>' | 'not measured (<why>)'.
         self.cpu_gflops_how = cpu_gflops_how
+        #: Memory bandwidth measured on the device, GB/s (best of five 256 MB copies, read + write; one thread, so a
+        #: floor). Running a model is bound by it: every generated token reads every weight once.
+        self.mem_gbps = mem_gbps
         #: The 1-minute load average when it was measured.
         self.load_avg = load_avg
         #: True when load_avg was above half the cores: the throughput is what was free, not what the device has.
