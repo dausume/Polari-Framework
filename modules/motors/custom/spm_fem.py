@@ -88,8 +88,8 @@ def section(P, F, phi, iron):
                 band=(X(tip) + 1e-9, X(r_face) - 1e-9))
 
 
-def solve(P, F, br, mu_r, iron, phi, currents=None, refine=12):
-    """one rotor position; currents {phase: ampere-turns per coil} or None -> phase linkage per turn, torque, peak B"""
+def solve(P, F, br, mu_r, iron, phi, currents=None, refine=12, keep=False):
+    """one rotor position; keep adds the mesh, A and B (spm_iron samples them); currents {phase: ampere-turns per coil} or None -> phase linkage per turn, torque, peak B"""
     from materialsScience.engines.fem_planar_magnetostatic_nl import solve_planar_magnetostatic_nl as S
     s = section(P, F, phi, iron)
     coils = [dict(x0=c['x0'], x1=c['x1'], y0=c['y0'], y1=c['y1'], sign=c['sign'],
@@ -131,7 +131,8 @@ def solve(P, F, br, mu_r, iron, phi, currents=None, refine=12):
     return dict(lam={k: v * L * s['rep'] for k, v in lam.items()}, torque=float(r['torqueNm']) * s['rep'],
                 peak_b=r['peakBT'], h_min=h_min, n=len(tri),
                 magnet_h=np.concatenate(hh) if hh else np.zeros(0), magnet_area=np.concatenate(ha) if ha else np.zeros(0), newton=r.get('newtonIterations'),
-                region_b=[None if b is None else float(b) for b in rm]), None
+                region_b=[None if b is None else float(b) for b in rm],
+                **(dict(mesh=(pts, tri, a, bxy), section=s) if keep else {})), None
 
 
 def demag_share(r, h_c):

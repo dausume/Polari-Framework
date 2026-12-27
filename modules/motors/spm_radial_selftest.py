@@ -36,14 +36,15 @@ check('every seeded design, drive unit and variant axis constructs', not bad, ba
 names = {r['name'] for p in MOTORS_SEED_PAIRS for r in p[2] if isinstance(r, dict) and 'name' in r}
 check('the mdu analyses are seeded',
       {'motors-spm-card', 'motors-spm-variants', 'motors-drive-unit-card', 'motors-spm-field-check',
-       'motors-drive-unit-thermal', 'motors-spm-ferrite-routes'} <= names)
+       'motors-drive-unit-thermal', 'motors-spm-ferrite-routes', 'motors-spm-speed-check',
+       'motors-spm-shape-search'} <= names)
 an = [r for p in MOTORS_SEED_PAIRS if p[0] == 'AnalysisDefinition' for r in p[2] if r['name'].startswith('motors-spm')
       or r['name'].startswith('motors-drive-unit')]
 ok = True
 for r in an:
     mod, fn = r['callable_ref'].split(':')
     ok = ok and callable(getattr(importlib.import_module(mod), fn, None))
-check('their callable_refs resolve', ok and len(an) == 6)
+check('their callable_refs resolve', ok and len(an) == 8)
 
 # 2. physics pieces
 w = S.winding_factor(24, 14)
@@ -161,6 +162,36 @@ check('ferrite routes: swap < slim teeth < flux-concentrating rotor < as built',
       < q_['spoke-6']['torque_vs_as_built'] < 1, q_)
 check('ferrite routes: the extra stage multiplies the output by its ratio',
       abs(q_['geared']['output_torque_vs_as_built'] / q_['geared']['torque_vs_as_built'] - (1 + 42 / 18)) < 0.01)
+
+# 10. steel loss at speed (mdu-6)
+from motors.custom import spm_iron as I  # noqa: E402
+k_, how_ = I.excess_k('M400-50A')
+h_ = 2.01e-2 * 50 * 1.5 ** 1.87 + (math.pi * 5e-4 * 75) ** 2 / (6 * 4.6e-7 * 7650) + k_ * 75 ** 1.5
+check('steel: the high-side terms add up to the grade guarantee (4.00 W/kg)', abs(h_ - 4.0) < 1e-6, h_)
+s_ = I.speed_check(None, 'mdu-yh-jm1', routes='geared', speeds_x='1')
+q_ = {r['route']: r for r in s_.get('rows', [])}
+check('steel: as-built and geared both run at rated output speed', s_['ok'] and all(r['status'] == 'ok' for r in q_.values()), s_)
+a_, g_ = q_['as-built'], q_['geared']
+check('steel: loss grows with the geared speed and stays under a tenth of the copper loss',
+      a_['steel_w'] < g_['steel_w'] < 0.1 * g_['copper_w'], (a_['steel_w'], g_['steel_w']))
+check('steel: more loss, less winding current than without it',
+      g_['at_peak'] < I.allowed_at(I.path(dict(S._design_params(None, 'spm-yh-wk4310h-ref')[0], fem_section=dict(
+          json.loads(next(d for d in SEED_SPM_DESIGNS if d['name'] == 'spm-yh-wk4310h-ref')['params_json'])['fem_section'],
+          tooth_width_frac=0.2)), I.base(None, 'mdu-yh-jm1')[1], I.base(None, 'mdu-yh-jm1')[4],
+          I.base(None, 'mdu-yh-jm1')[3]), I.base(None, 'mdu-yh-jm1')[1], I.base(None, 'mdu-yh-jm1')[1]['cooling'][1],
+          0.0, 0.0)[0])
+
+# 11. shape search (mdu-7)
+from motors.custom import spm_search as X  # noqa: E402
+c_ = X.context(None, 'mdu-yh-jm1')
+P_, _v, why_ = X.decode(c_['P0'], c_['space'], X.as_built_u(c_))
+check('search: the as-built shape is a point of the space', why_ is None and all(
+    abs(P_[k] - c_['P0'][k]) < 1e-6 for k in ('stator_tip_radius_mm', 'magnet_thickness_mm', 'magnet_width_mm')), why_)
+r_ = X.search(None, 'mdu-yh-jm1', 'opt-sintered-hexaferrite', extra_stage='none', n_start='2', n_refine='1')
+check('search: every point kept, the best at least the plain swap', r_['ok'] and r_['n'] == 4 and
+      r_['best']['score'] >= r_['as_built_shape']['score'] > 0, r_.get('n'))
+check('JM2 unit is marked reference-only', next(u for u in SEED_DRIVE_UNITS if u['name'] == 'mdu-yh-jm2')
+      ['is_reference_only'] is True)
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))

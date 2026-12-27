@@ -135,11 +135,13 @@ _MATERIALS_COMMON = [
 #: the shared heat path; every value here is a KNOB except the two case sizes set per unit
 _FINS = {'material': 'al-6061', 'h_mm': 15.0, 't_mm': 1.5, 'pitch_mm': 8.0}
 _THERMAL = dict(limit_c=100.0, ambient_c=40.0, potting='epoxy', liner='epoxy', liner_mm=0.2, bond='epoxy', bond_mm=0.1,
-                steel='steel-low-carbon', tooth_width_frac=0.45, max_copper_share=0.75,
+                steel='steel-low-carbon', tooth_width_frac=0.45, max_copper_share=0.75, sheet_mm=0.5,
+                shell_sigma_s_m=8.41e6,
                 cooling=[{'name': 'still air, bare case'}, {'name': 'still air, 8 mm fins', 'fins': _FINS},
                          {'name': 'fan 2.6 m/s, 8 mm fins', 'fins': _FINS, 'air_m_s': 2.6}],
                 assumed='winding limit 100 C (magnet and enamel limits are not stated by the source), 40 C ambient, '
-                        'epoxy-potted winding, 0.2 mm epoxy liner, 0.1 mm epoxy stator bond, tooth width 0.45 of the '
+                        '0.5 mm sheet (as the M400-50A curve), solid rotor shell at the conductivity of 1010 steel '
+                        '(engines.bh_curves), epoxy-potted winding, 0.2 mm epoxy liner, 0.1 mm epoxy stator bond, tooth width 0.45 of the '
                         'slot pitch, fins 15 x 1.5 mm at 8 mm pitch with the axis vertical (not part of the '
                         'published unit)')
 
@@ -214,8 +216,8 @@ SEED_DRIVE_UNITS = [
               'sourcing': 'unknown'},
              {'part': 'gears (8)', 'material': 'not stated', 'stated_by_source': False, 'sourcing': 'unknown'}]),
          measured_json=json.dumps([]), source_json=json.dumps(SOURCE),
-         thermal_json=json.dumps(dict(_THERMAL, case_d_mm=78.0, case_l_mm=81.4)),   # assembly STEP bounds is_reference_only=True, is_prior=True,
-         provenance_id=PROV, notes='Robot-arm and control-bus use of this unit: isle (hand-off 2026-12-27).'),
+         thermal_json=json.dumps(dict(_THERMAL, case_d_mm=78.0, case_l_mm=81.4)),   # assembly STEP bounds
+         is_reference_only=True, is_prior=True, provenance_id=PROV, notes='Robot-arm and control-bus use of this unit: isle (hand-off 2026-12-27).'),
 ]
 
 # ---------------------------------------------------------------- variant axes (MotorVariantAxis rows)
@@ -287,6 +289,31 @@ SEED_SPM_VARIANT_AXES.append(dict(
         _opt('spoke-10-long', 'flux-concentrating rotor, 10 mm magnets, 1.5 times the stack',
              dict(_FE, spoke={'radial_mm': 10.0, 'magnet_frac': 0.35}, stack_x=1.5), 'commercial'),
     ])))
+#: the space motors-spm-shape-search looks in (mdu-7): ranges are KNOBS, each with why it ends where it does; its own
+#: topology tag keeps it out of the analytic sweep
+SEED_SPM_VARIANT_AXES.append(dict(
+    name='spm-shape-space', display_name='Shape space inside the as-built envelope', axis_key='shape-space',
+    topologies_json=json.dumps(['radial-outer-rotor-spm-search']), default_option='', options_json=json.dumps([
+        _opt('slots_pole_pairs', 'slots, pole pairs', {'choices': [[24, 14], [24, 10], [36, 21], [36, 15]]}, 'open-make',
+             'tooth-wound three-phase pairs of winding factor 0.933 that repeat at least every half turn'),
+        _opt('rotor', 'magnets on the surface, or between steel poles', {'choices': ['surface', 'spoke']}, 'open-make'),
+        _opt('extra_stage', 'extra planetary stage: none, or sun and ring teeth',
+             {'choices': [None, [18, 42], [18, 54], [15, 57]]}, 'open-make', 'buildable with three planets: 3.33, 4, 4.8'),
+        _opt('magnet_mm', 'surface magnet thickness', {'low': 1.0, 'high': 5.0}, 'open-make',
+             'thinner is fragile; thicker eats the stator'),
+        _opt('magnet_arc', 'surface magnet width / pole pitch', {'low': 0.6, 'high': 0.98}, 'open-make'),
+        _opt('back_iron_mm', 'rotor shell', {'low': 0.6, 'high': 2.5}, 'open-make'),
+        _opt('spoke_depth_mm', 'radial depth of the between-pole magnets', {'low': 3.0, 'high': 8.0}, 'open-make'),
+        _opt('spoke_magnet_frac', 'between-pole magnet width / pole pitch', {'low': 0.25, 'high': 0.6}, 'open-make'),
+        _opt('yoke_mm', 'stator yoke', {'low': 0.8, 'high': 4.0}, 'open-make'),
+        _opt('shoe_mm', 'tooth tip', {'low': 0.4, 'high': 1.5}, 'open-make'),
+        _opt('tooth_width_frac', 'tooth width / slot pitch', {'low': 0.15, 'high': 0.6}, 'open-make',
+             'under about 0.8 mm a stamped tooth is fragile'),
+        _opt('stage_efficiency', 'efficiency charged for the extra stage', {'value': 0.974}, 'open-make',
+             'the JM1 stage at peak load (motors-drive-unit-card), tooth sliding only'),
+        _opt('demag_share', 'magnet area allowed past coercivity', {'max': 0.01}, 'open-make',
+             'sharp-corner singularities always give a little'),
+    ])))
 for _a in SEED_SPM_VARIANT_AXES:
     _a.update(is_prior=True, provenance_id=PROV, description=_a['display_name'] + ' (arc mdu)')
 
@@ -316,6 +343,19 @@ SPM_ANALYSES = [
       'load': "'yes' (default) adds the saturated torque ratio and the demagnetised share at the peak current"},
      'Ways for a ferrite motor to reach the as-built magnet\'s torque at equal copper heat: slimmer teeth, thicker '
      'magnets, a longer stack, a flux-concentrating rotor, an extra gear stage. MODEL.'),
+    ('motors-spm-speed-check', 'motors.custom.spm_iron:speed_check',
+     {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)',
+      'routes': 'comma list of spm-ferrite-route options (default swap,slim-teeth,geared)',
+      'speeds_x': 'multiples of the rated output speed (default 1)', 'cooling': 'a cooling case name of the unit',
+      'bound': "steel loss 'high' (default) or 'low'"},
+     'Continuous output torque of the as-built motor and of ferrite routes at the SAME output speed, steel loss '
+     'included, with the turns and driver current that speed needs. MODEL.'),
+    ('motors-spm-shape-search', 'motors.custom.spm_search:search',
+     {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)', 'magnet': 'MagneticMaterialOption name',
+      'extra_stage': 'any (default) or none', 'n_start': 'spread points', 'n_refine': 'points around the best',
+      'seed': 'random seed'},
+     'Re-shape a drive unit motor for one magnet inside the as-built envelope and score its continuous output torque '
+     'at the as-built output speed; every point kept. MODEL.'),
     ('motors-drive-unit-thermal', 'motors.custom.spm_thermal:thermal_card',
      {'unit': 'MechanicalDriveUnitDefinition with a thermal_json (default mdu-yh-jm1)',
       'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)',
