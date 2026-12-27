@@ -60,6 +60,7 @@
    "control_device_selftest",
    "control_firmware_avr_selftest",
    "control_mujoco_selftest",
+   "control_optimal_selftest",
    "controlspace_rows_selftest",
    "controlspace_selftest"
   ],
@@ -71,6 +72,7 @@
    "custom/control_fixed",
    "custom/control_sim",
    "custom/control_state",
+   "custom/control_synthesis",
    "custom/control_wire"
   ]
  },
@@ -112,6 +114,7 @@
   "control_binding_selftest",
   "control_compile_selftest",
   "control_device_selftest",
+  "control_optimal_selftest",
   "controlspace_rows_selftest",
   "controlspace_selftest"
  ],

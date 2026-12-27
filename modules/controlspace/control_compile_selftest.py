@@ -185,6 +185,38 @@ def model(prog, lines):
     return out
 
 
+# ---- cs-5a: the state-space block
+SS_A = [[0.9, 0.1, 0.0], [-0.2, 0.7, 0.05], [0.0, -0.3, 0.5]]
+SS_B = [[0.5, -0.5], [0.0, 1.25], [0.3, 0.0]]
+SS_C, SS_D = [1.0, -2.0, 0.75], [0.25, 0.0]
+SSD = design('ss', [('sp', 'setpoint', dict(lo=-2.0, hi=2.0, unit='rad'), []), ('y', 'measurement', dict(unit='rad'), []),
+                    ('k', 'state_space', dict(a=SS_A, b=SS_B, c=SS_C, d=SS_D, x0=[0.1, 0.0, -0.2]), ['sp', 'y']),
+                    ('out', 'output', dict(actuator='drive', unit='N m'), ['k'])])
+import numpy as np
+ctl, fxs = CS.Controller(SSD), FX.FixedController(FX.compile_design(SSD, 20))
+x, worst, worst_fx = np.array([0.1, 0.0, -0.2]), 0.0, 0.0
+rs = random.Random(5)
+for i in range(300):
+    u = np.array([rs.uniform(-2, 2), rs.uniform(-2, 2)])
+    want = float(np.dot(SS_C, x) + np.dot(SS_D, u))
+    x = np.array(SS_A) @ x + np.array(SS_B) @ u
+    got = ctl.step(dict(sp=u[0], y=u[1]))['drive']
+    worst = max(worst, abs(got - want))
+    worst_fx = max(worst_fx, abs(fxs.step(dict(sp=u[0], y=u[1]))['drive'] - want))
+check('a state_space block (3 states, 2 inputs, a stated start state) gives y = c.x + d.u then x = a x + b u: the '
+      'reference equals an independent numpy recursion on 300 random periods (worst %.1e)' % worst, worst < 1e-12, worst)
+check('the same block in fixed point at 20 fraction bits stays within %.1f counts of the exact recursion over those '
+      '300 periods (each product is rounded once; this block is stable, so the rounding does not build up)'
+      % (worst_fx * 2 ** 20), worst_fx * 2 ** 20 < 40 and not fxs.overflow, worst_fx * 2 ** 20)
+ssn = lambda **k: design('ssb', [('sp', 'setpoint', {}, []), ('k', 'state_space', dict(dict(a=[[0.5]], b=[[1.0]], c=[1.0], d=[0.0]), **k), ['sp']),
+                                 ('out', 'output', dict(actuator='drive'), ['k'])])
+check('a block whose matrices do not fit together is refused by name: b with the wrong number of columns, a not '
+      'square, a start state of the wrong length, a missing matrix',
+      'b must be 1 row(s) of 1' in bad(lambda: ssn(b=[[1.0, 2.0]])) and 'a must be' in bad(lambda: ssn(a=[[0.5, 0.1]]))
+      and 'x0 must be' in bad(lambda: ssn(x0=[0.0, 0.0])) and 'missing d' in bad(lambda: design('ssc', [
+          ('sp', 'setpoint', {}, []), ('k', 'state_space', dict(a=[[0.5]], b=[[1.0]], c=[1.0]), ['sp']),
+          ('out', 'output', dict(actuator='drive'), ['k'])])), bad(lambda: ssn(b=[[1.0, 2.0]])))
+
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
     skipped.append('no C compiler on this host: the generated C was NOT compared with the integer model')
@@ -194,7 +226,8 @@ else:
         rnd = random.Random(20261225)
         cases = [('every node kind, 16 bits', FX.compile_design(EVERY, 16), 60000),
                  ('every node kind, 24 bits', FX.compile_design(EVERY, 24), 100),
-                 ('a PID with an unfiltered derivative, 12 bits', FX.compile_design(pid_loop('pidraw', 3.3, 7.7, 0.05), 12), 500000)]
+                 ('a PID with an unfiltered derivative, 12 bits', FX.compile_design(pid_loop('pidraw', 3.3, 7.7, 0.05), 12), 500000),
+                 ('a state-space block of 3 states and 2 inputs, 20 bits', FX.compile_design(SSD, 20), 2000000)]
         for label, prog, amp in cases:
             lines = []
             for seg in range(6):

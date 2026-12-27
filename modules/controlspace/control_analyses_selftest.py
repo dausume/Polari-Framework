@@ -68,11 +68,12 @@ M = SimpleNamespace(objectTables={
 run = lambda name, **p: call_analysis(M, name, p)
 
 # ---- the doors are rows
-check('four analyses are seeded, each with a one-call solution; three only read, one keeps a row',
-      [r['name'] for r in PAIRS['AnalysisDefinition']] == ['controlspace-validate', 'controlspace-step-response',
-                                                           'controlspace-step-response-record', 'controlspace-compile']
-      and [is_read_only(getattr(A, r['callable_ref'].split(':')[1])) for r in PAIRS['AnalysisDefinition']]
-      == [True, True, False, True]
+BYNAME = {r['name']: r for r in PAIRS['AnalysisDefinition']}
+FOUR = ['controlspace-validate', 'controlspace-step-response', 'controlspace-step-response-record', 'controlspace-compile']
+check('the doors are seeded as analyses, each with a one-call solution; of validate, step-response, its recording '
+      'twin and compile, three only read and one keeps a row',
+      set(FOUR) <= set(BYNAME) and len(PAIRS['SolutionDefinition']) == len(BYNAME)
+      and [is_read_only(getattr(A, BYNAME[n]['callable_ref'].split(':')[1])) for n in FOUR] == [True, True, False, True]
       and [r['name'] for r in PAIRS['SolutionDefinition']][1] == 'controlspace-run-step-response')
 sols = {r['name']: json.loads(r['definition']) for r in PAIRS['SolutionDefinition']}
 check('a solution that only reads runs without the writer\'s lease; the one that keeps a run does not',

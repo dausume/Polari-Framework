@@ -81,14 +81,14 @@ from controlspace.custom import control_device as DV
 erows = [SimpleNamespace(**r) for r in S.SEED_CONTROL_ENUM_MAPPINGS]
 emgr = SimpleNamespace(objectTables={'EnumMapping': {r.name: r for r in erows}})
 tabs = WC.enum_tables(emgr, 'ControlLoopState')
-check('what IS seeded are rows of other modules\' classes that describe ours: the compiler, four analyses with their '
-      'one-call solutions, the board module\'s firmware variant for a loop, and the two word-to-byte mappings; a server reading the mappings builds the same wire '
+check('what IS seeded are rows of other modules\' classes that describe ours: the compiler, the analyses each with its '
+      'one-call solution, the board module\'s firmware variant for a loop, and the two word-to-byte mappings; a server reading the mappings builds the same wire '
       '(same hash) as the code-held labels',
       sorted(PAIRS) == sorted(['ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun', 'ControlBinding',
                                'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping',
                                'FirmwareVariant'])
       and [v['app'] for v in PAIRS['FirmwareVariant']] == ['control_loop']
-      and len(PAIRS['AnalysisDefinition']) == 4 and len(PAIRS['SolutionDefinition']) == 4
+      and len(PAIRS['AnalysisDefinition']) >= 4 and len(PAIRS['SolutionDefinition']) == len(PAIRS['AnalysisDefinition'])
       and {k: v['labels'] for k, v in tabs.items()} == ST.ENUMS
       and WC.spec('ControlLoopState', DV.field_map(), enums=tabs)['hash_v2'] == DV.wire_spec()['hash_v2'], tabs)
 

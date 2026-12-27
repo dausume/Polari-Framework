@@ -131,6 +131,18 @@ def compile_design(design, frac_bits):
             notes.append(dict(node=n, what='low-pass', stall_counts=int(math.ceil(0.5 / a))))
         elif k == 'deadband':
             e['half'] = cnt(n, 'width/2', p['width'] / 2.0)
+        elif k == 'state_space':
+            # every matrix entry is a coefficient (count, shift); a zero entry costs nothing in the C. States are counts
+            # like every signal: a state that leaves 32 bits saturates and raises the overflow flag (a fault)
+            e.update(a=[[coef(n, 'a[%d][%d]' % (i, j), v) for j, v in enumerate(r)] for i, r in enumerate(p['a'])],
+                     b=[[coef(n, 'b[%d][%d]' % (i, j), v) for j, v in enumerate(r)] for i, r in enumerate(p['b'])],
+                     c=[coef(n, 'c[%d]' % j, v) for j, v in enumerate(p['c'])],
+                     d=[coef(n, 'd[%d]' % j, v) for j, v in enumerate(p['d'])],
+                     x0=[cnt(n, 'x0[%d]' % j, v) for j, v in enumerate(p.get('x0') or [0.0] * len(p['a']))])
+            notes.append(dict(node=n, what='state-space block', states=len(p['a']), inputs=len(p['b'][0]),
+                              products=sum(1 for r in e['a'] + e['b'] + [e['c'], e['d']] for c in r if c[0]),
+                              rounding='each product is rounded to a count before the row is summed: a row of k '
+                                       'terms is within k/2 counts of the exact sum'))
         else:
             e['actuator'] = p['actuator']
         nodes[n] = e
@@ -229,6 +241,12 @@ class FixedController:
                 st['y'] = y
             elif k == 'deadband':
                 y = 0 if abs(x[0]) <= e['half'] else x[0] - (e['half'] if x[0] > 0 else -e['half'])
+            elif k == 'state_space':
+                xs = st.get('x') or list(e['x0'])
+                row = lambda cx, cu: self._sat(sum(self._mul(c, v_) for c, v_ in zip(cx, xs) if c[0])
+                                               + sum(self._mul(c, v_) for c, v_ in zip(cu, x) if c[0]))
+                y = row(e['c'], e['d'])
+                st['x'] = [row(ar, br) for ar, br in zip(e['a'], e['b'])]
             else:
                 y = x[0]
             v[n] = y
@@ -366,6 +384,23 @@ def render_c(prog):
                 body.append('        %s = ctl_sat((int64_t)prev + ctl_mul(%dL, %du, ctl_sat(d, &s->overflow), '
                             '&s->overflow), &s->overflow);' % (v, e['a'][0], e['a'][1]))
             body += ['        %s_y = %s; %s_has_y = 1;' % (s, v, s), '    }']
+        elif k == 'state_space':
+            nm = _ident(n)
+            ns = len(e['a'])
+            fields += ['    int32_t %s_x[%d];' % (nm, ns), '    uint8_t %s_has_x;' % nm]
+
+            def row(cx, cu):
+                t = ['(int64_t)ctl_mul(%dL, %du, x[%d], &s->overflow)' % (c[0], c[1], j) for j, c in enumerate(cx) if c[0]]
+                t += ['(int64_t)ctl_mul(%dL, %du, %s, &s->overflow)' % (c[0], c[1], x[j]) for j, c in enumerate(cu) if c[0]]
+                return 'ctl_sat(%s, &s->overflow)' % (' + '.join(t) if t else '(int64_t)0')
+            body += ['    int32_t %s;' % v, '    {', '        int32_t x[%d], nx[%d];' % (ns, ns), '        uint8_t i;',
+                     '        if (!%s_has_x) {' % s]
+            body += ['            %s_x[%d] = (int32_t)%dL;' % (s, j, c) for j, c in enumerate(e['x0'])]
+            body += ['            %s_has_x = 1;' % s, '        }',
+                     '        for (i = 0; i < %du; i++) x[i] = %s_x[i];' % (ns, s),
+                     '        %s = %s;' % (v, row(e['c'], e['d']))]
+            body += ['        nx[%d] = %s;' % (i, row(ar, br)) for i, (ar, br) in enumerate(zip(e['a'], e['b']))]
+            body += ['        for (i = 0; i < %du; i++) %s_x[i] = nx[i];' % (ns, s), '    }']
         elif k == 'deadband':
             h = e['half']
             body.append('    const int32_t %s = (%s > (int32_t)%dL) ? %s - (int32_t)%dL : (%s < -(int32_t)%dL) ? %s + '

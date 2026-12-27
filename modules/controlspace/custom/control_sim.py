@@ -32,7 +32,7 @@ import json
 import math
 
 NODE_KINDS = ('setpoint', 'measurement', 'feedforward', 'sum', 'gain', 'pid', 'limit', 'rate_limit', 'lowpass',
-              'deadband', 'output')
+              'deadband', 'state_space', 'output')
 INPUT_KINDS = ('setpoint', 'measurement', 'feedforward')
 #: kind -> (required params, number of inputs: an int, or None for "one or more")
 SHAPE = {
@@ -41,6 +41,8 @@ SHAPE = {
     'pid': (('kp', 'ki', 'kd', 'out_min', 'out_max'), 1),
     'limit': (('lo', 'hi'), 1), 'rate_limit': (('per_s',), 1), 'lowpass': (('tau_s',), 1),
     'deadband': (('width',), 1), 'output': (('actuator',), 1),
+    # cs-5a: a linear block in state-space form, DISCRETE time at the design's period (see state_space_shape)
+    'state_space': (('a', 'b', 'c', 'd'), None),
 }
 
 
@@ -87,7 +89,39 @@ def node_spec(node):
             or kind == 'deadband' and params['width'] < 0:
         raise ValueError("node '%s': a negative %s" % (node.name, {'lowpass': 'tau_s', 'rate_limit': 'per_s',
                                                                    'deadband': 'width'}[kind]))
+    if kind == 'state_space':
+        state_space_shape(node.name, params, len(inputs))
     return dict(name=node.name, kind=kind, params=params, inputs=inputs)
+
+
+STATE_SPACE_MAX = (16, 8)        # states, inputs: what one node may hold (the firmware's cost grows as n x (n + m))
+
+
+def state_space_shape(name, p, n_in):
+    """A state_space node's matrices, checked -> (n, m). The block is DISCRETE time at the design's period:
+        y[k]   = c . x[k] + d . u[k]          (one output: c is a row of n numbers, d a row of m)
+        x[k+1] = a x[k] + b u[k]              (a is n x n, b is n x m; u = the node's inputs, in order)
+    x starts at x0 (n numbers) when stated, else at zero, and returns there on reset. A controller, an estimator
+    with its controller (LQG) and a filter are all this one block; what its numbers mean is the designer's."""
+    def mat(key, rows, cols):
+        v = p[key]
+        if rows == 1 and isinstance(v, list) and v and not isinstance(v[0], list):
+            v = [v]
+        ok = isinstance(v, list) and len(v) == rows and all(
+            isinstance(r, list) and len(r) == cols and all(
+                isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in r) for r in v)
+        if not ok:
+            raise ValueError("node '%s': %s must be %d row(s) of %d finite number(s)" % (name, key, rows, cols))
+        return [[float(x) for x in r] for r in v]
+    a = p['a']
+    n = len(a) if isinstance(a, list) else 0
+    if not 1 <= n <= STATE_SPACE_MAX[0] or not 1 <= n_in <= STATE_SPACE_MAX[1]:
+        raise ValueError("node '%s': a state_space block holds 1..%d states and takes 1..%d inputs (has %d, %d)"
+                         % (name, STATE_SPACE_MAX[0], STATE_SPACE_MAX[1], n, n_in))
+    p['a'], p['b'], p['c'], p['d'] = mat('a', n, n), mat('b', n, n_in), mat('c', 1, n)[0], mat('d', 1, n_in)[0]
+    if p.get('x0') is not None:
+        p['x0'] = mat('x0', 1, n)[0]
+    return n, n_in
 
 
 def design_specs(manager, design_name):
@@ -197,6 +231,11 @@ class Controller:
             elif k == 'deadband':
                 h = p['width'] / 2.0
                 y = 0.0 if abs(x[0]) <= h else x[0] - math.copysign(h, x[0])
+            elif k == 'state_space':
+                xs = st.get('x') or list(p.get('x0') or [0.0] * len(p['a']))
+                y = sum(ci * xi for ci, xi in zip(p['c'], xs)) + sum(di * ui for di, ui in zip(p['d'], x))
+                st['x'] = [sum(aij * xj for aij, xj in zip(ar, xs)) + sum(bij * uj for bij, uj in zip(br, x))
+                           for ar, br in zip(p['a'], p['b'])]
             else:   # output
                 y = x[0]
             v[n] = y

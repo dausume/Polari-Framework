@@ -21,6 +21,28 @@ _A = (
      {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step', 't_end': 'duration, s',
       'limits': 'optional JSON object of limits', 'notes': 'optional'},
      'The same trial, kept as a ControlRun row whether it meets its limits or misses them.'),
+    ('controlspace-lqr', 'lqr',
+     {'plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s', 'q': 'the cost on each state: n numbers (a diagonal) or an n x n matrix',
+      'r': 'the cost on the drive (above 0)', 'setpoint': 'optional: a step to simulate on the model', 't_end': 'optional: for how long, s'},
+     'LQR: the state-feedback gain that minimises the stated cost on the plant\'s linear model, with every state '
+     'measured. Gives the gain row, the gain on the setpoint, the closed-loop poles and the solution\'s own residual; '
+     'with a setpoint and a duration, the step response of the model under that law. Nothing is kept.'),
+    ('controlspace-lqg', 'lqg',
+     {'plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s', 'q': 'the cost on each state', 'r': 'the cost on the drive',
+      'w': 'how much each state is disturbed a period (variances: n numbers or a matrix)', 'v': 'the measurement\'s variance',
+      'noise_source': 'where w and v came from', 'integral': 'true or false: integral action on the error',
+      'qi': 'optional: with integral, the cost on the summed error'},
+     'LQG: LQR on the states a steady-state Kalman filter estimates from the one measurement. Gives the controller as '
+     'one state-space block (inputs setpoint and measurement, output the drive), the estimator gain, and the '
+     'controller\'s and estimator\'s poles. Nothing is kept.'),
+    ('controlspace-lqg-design', 'lqg_design',
+     {'design_name': 'the new ControlDesign name', 'plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s',
+      'q': 'the cost on each state', 'r': 'the cost on the drive', 'w': 'state disturbance variances', 'v': 'measurement variance',
+      'noise_source': 'where w and v came from', 'integral': 'true or false', 'qi': 'optional: cost on the summed error',
+      'actuator': 'what the output drives', 'setpoint_lo': 'optional', 'setpoint_hi': 'optional', 'out_min': 'optional',
+      'out_max': 'optional', 'frac_bits': 'optional: for firmware', 'report_every': 'optional: for firmware'},
+     'The LQG controller kept as a design (a ControlDesign and its nodes), ready for the same validate, step-response, '
+     'compile and board binding as any other design. An existing design is never overwritten.'),
     ('controlspace-compile', 'compile',
      {'design_name': 'a ControlDesign name',
       'binding_name': 'optional: a ControlBinding name (adds the design-dependent part of the firmware)'},
