@@ -129,13 +129,13 @@ _PLAN_ANALYSES = (
      'pretrained model of that size (QLoRA).'),
     ('resources-training-plans', 'training_plans', {}, 'Estimate every saved TrainingPlan. Reads only.'),
     ('resources-memory-rungs', 'memory_rungs',
-     {'rungs': 'GPU memory rungs, GB, comma-separated (12,16,24,32,48,64,96)',
+     {'rungs': 'GPU memory rungs, GB, comma-separated (6,8,12,16,24,32,48,64,96)',
       'models': 'Model sizes, params, comma-separated (1e6 ... 7e10)', 'headroom': 'Usable fraction (0.7)',
       'tflops': 'A peak BF16 TFLOP/s to judge practicality (blank = feasibility only)',
       'gbps': 'Memory bandwidth GB/s to judge running speed', 'backend': 'cuda | rocm | xpu | cpu',
       'stack': 'tuned | stock', 'buffer': '1.2', 'practical_days': '14', 'finetune_tokens': '1e8',
       'min_tokens_per_s': '5'},
-     'THE MEMORY LADDER: per GPU memory rung, what can be trained from scratch, fine-tuned and run, as three '
+     'THE MEMORY LADDER: per GPU memory rung (6 to 96 GB), what can be trained from scratch, fine-tuned and run, as three '
      'feasible / practical verdicts per model size, and the cards on record at that rung. Reads only.'),
     ('resources-training-plan-record', 'record_training_plan', dict({'name': 'The plan\'s name'}, **_PLAN_FIELDS),
      'Save (or update) a TrainingPlan row, then estimate it.'),

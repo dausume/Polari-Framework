@@ -164,13 +164,19 @@ check('fine-tune: unknown rate is unknown', tp.estimate(dict(params=1e8, substra
 # the memory ladder
 lad = tp.memory_rungs(offers=OFFERS)
 rung = {g['memory_gb']: g for g in lad['rungs']}
-check('ladder: the default rungs include 12 and 16 GB', lad['ok'] and {12, 16, 24, 32, 48, 64, 96} <= set(rung), sorted(rung))
+cell = lambda gb, params: next(c for c in rung[gb]['models'] if c['params'] == params)
+check('ladder: the default rungs are 6, 8, 12, 16, 24, 32, 48, 64, 96 GB', lad['ok'] and sorted(rung) == [6, 8, 12, 16, 24, 32, 48, 64, 96], sorted(rung))
+check('ladder: 6 GB trains up to 262M, fine-tunes up to 5.6B, runs up to 7.47B; 8 GB: 350M, 7.47B, 9.96B',
+      (rung[6]['trains_up_to'], rung[6]['finetunes_up_to'], rung[6]['runs_up_to_int4']) == ('262M', '5.6B', '7.47B')
+      and (rung[8]['trains_up_to'], rung[8]['finetunes_up_to'], rung[8]['runs_up_to_int4']) == ('350M', '7.47B', '9.96B'))
+check('ladder: at 6 GB, 100M trains, 1B fine-tunes, 7B only runs', cell(6, '100M')['train']['feasible'] == 'feasible'
+      and cell(6, '1B')['finetune']['feasible'] == 'feasible' and cell(6, '7B')['finetune']['feasible'] == 'infeasible'
+      and cell(6, '7B')['run']['feasible'] == 'feasible')
 check('ladder: 12 GB trains up to 525M, fine-tunes up to 11.2B, runs up to 14.9B at int4 (x 0.7 headroom)',
       rung[12]['trains_up_to'] == '525M' and rung[12]['finetunes_up_to'] == '11.2B' and rung[12]['runs_up_to_int4'] == '14.9B',
       rung[12])
 check('ladder: 16 GB trains up to 700M, fine-tunes up to 14.9B', rung[16]['trains_up_to'] == '700M'
       and rung[16]['finetunes_up_to'] == '14.9B', rung[16])
-cell = lambda gb, params: next(c for c in rung[gb]['models'] if c['params'] == params)
 check('ladder: at 12 GB, 500M is feasible to train, 1B is not; 7B fine-tunes; 13B runs, 30B does not',
       cell(12, '500M')['train']['feasible'] == 'feasible' and cell(12, '1B')['train']['feasible'] == 'infeasible'
       and cell(12, '7B')['finetune']['feasible'] == 'feasible' and cell(12, '13B')['run']['feasible'] == 'feasible'

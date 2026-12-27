@@ -388,7 +388,7 @@ def record_training_plan(manager, **fields):
 
 
 # ---------------------------------------------------------------- the memory ladder (aic-7)
-RUNGS_GB = (12, 16, 24, 32, 48, 64, 96)
+RUNGS_GB = (6, 8, 12, 16, 24, 32, 48, 64, 96)   # 6 / 8 GB: laptop and entry cards (CUDA 7.5+)
 LADDER_MODELS = (1e6, 1e7, 1e8, 5e8, 1e9, 2e9, 7e9, 13e9, 30e9, 70e9)
 
 
