@@ -20,7 +20,8 @@ class ComputeOffer(treeObject):
     @treeObjectInit
     def __init__(self, name: str = '', kind: str = 'buy', provider: str = '', title: str = '', currency: str = 'USD',
                  price: float = 0.0, setup_fee: float = 0.0, gpu_name: str = '', gpus: int = 1,
-                 memory_gb: float = 0.0, tflops_bf16: float = 0.0, mem_gbps: float = 0.0, power_w: float = 0.0,
+                 backend: str = '', memory_gb: float = 0.0, tflops_bf16: float = 0.0, mem_gbps: float = 0.0, train_efficiency: float = 0.0,
+                 bw_efficiency: float = 0.0, efficiency_source: str = '', power_w: float = 0.0,
                  needs_host: bool = False, host_price: float = 0.0, host_note: str = '', prepaid: bool = False,
                  fits_sff: bool = False, source: str = '', read_on: str = '', verified: bool = False,
                  is_prior: bool = True, notes: str = '', manager=None):
@@ -38,13 +39,23 @@ class ComputeOffer(treeObject):
         self.setup_fee = setup_fee
         self.gpu_name = gpu_name
         self.gpus = gpus
+        #: cuda | rocm | xpu | cpu | asic: the software stack it trains on (ai_units.STACKS gives its achieved
+        #: efficiency, unless train_efficiency states a measured or published one).
+        self.backend = backend
         #: GPU memory per GPU, GB.
         self.memory_gb = memory_gb
-        #: Dense BF16/FP16 tensor TFLOP/s per GPU (0 = not stated: the offer cannot be timed for work, nor its training
+        #: Peak dense BF16 tensor TFLOP/s per GPU, FP32 accumulate (the mixed-precision training rate) (0 = not stated: the offer cannot be timed for work, nor its training
         #: ceiling computed).
         self.tflops_bf16 = tflops_bf16
         #: GPU memory bandwidth, GB/s (running a model is bound by it).
         self.mem_gbps = mem_gbps
+        #: Achieved fraction of tflops_bf16 when training (0 = the backend's figure). REQUIRED for an ASIC: without
+        #: it the ASIC's ATU rate is unknown, never guessed.
+        self.train_efficiency = train_efficiency
+        #: Achieved fraction of mem_gbps when decoding (0 = the backend's figure).
+        self.bw_efficiency = bw_efficiency
+        #: Where train_efficiency / bw_efficiency come from (a benchmark run or a publication).
+        self.efficiency_source = efficiency_source
         #: Board power, W (buy: the electricity it costs while working).
         self.power_w = power_w
         #: buy: True when no box we have can take the card (size, power connector, power supply).

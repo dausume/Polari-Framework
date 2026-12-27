@@ -1,10 +1,10 @@
 """
-Selftest for resources.custom.compute_offers (aic-4): rent or buy.
+Selftest for resources.custom.ai_units and resources.custom.compute_offers (aic-4/aic-5): AI units, rent or buy.
 
 Run from polari-framework/:
   PYTHONPATH=.:modules python3 -m resources.compute_offers_selftest
 
-Stdlib only: hand-made offers with round numbers (so every total can be checked by hand), the seeded offers, and the
+Stdlib only: hand-made offers with round numbers (so every figure can be checked by hand), the seeded offers, and the
 two seeded solutions through the real solution engine. No DB, no network, no price looked up.
 """
 import json
@@ -12,6 +12,7 @@ import types
 
 from polariNoCode import graph_builder as gb
 
+from resources.custom import ai_units as au
 from resources.custom import compute_offers as co
 from resources.compute_basis import ComputeOffer
 from resources.compute_offers_seed import (SEED_COMPUTE_OFFERS, SEED_RESOURCES_OFFER_ANALYSES,
@@ -25,13 +26,47 @@ def check(label, cond, extra=''):
     print(f'{"PASS" if cond else "FAIL"}: {label}' + (f' — {extra}' if extra and not cond else ''))
 
 
-HOURLY = dict(name='hourly', kind='rent_hourly', currency='USD', price=2.0, memory_gb=80, tflops_bf16=500,
-              mem_gbps=3000, prepaid=True)
+# ---------------------------------------------------------------- the units
+check('1 ATU = 1e18 parameter-tokens: 1B params x 1B tokens, 100M x 10B, 7B x 1/7 B',
+      au.job_atu(1e9, 1e9) == 1.0 and au.job_atu(1e8, 1e10) == 1.0 and abs(au.job_atu(7e9, 1e9 / 7) - 1) < 1e-12)
+check('a compute-optimal model costs 20 (P/1B)^2 ATU: 100M 0.2, 1B 20, 7B 980',
+      abs(au.optimal_atu(1e8) - 0.2) < 1e-12 and au.optimal_atu(1e9) == 20.0 and abs(au.optimal_atu(7e9) - 980) < 1e-6)
+check('one ATU is 6e18 FLOP of model work', au.ATU_FLOP == 6e18)
+check('ATU an hour = peak x efficiency x 3600 / 6e18 (600 TFLOP/s at 0.5 = 0.18)',
+      abs(au.atu_per_hour(600e12, 0.5) - 0.18) < 1e-12)
+check('AIU an hour = bandwidth x fraction x 3600 / (1e15 x 0.5625) (1 TB/s at 0.5 = 3.2)',
+      abs(au.aiu_per_hour(1e12, 0.5) - 3.2) < 1e-12)
+check('ceilings: trainable = memory / 16 bytes, runnable = memory / 0.5625 bytes (16 GB: 1B and 28.4B)',
+      au.trainable_params(16e9) == 1e9 and abs(au.runnable_params(16e9) - 28.444e9) < 1e7)
+check('the optimal model a budget trains: sqrt(ATU x 1e18 / 20), held to the memory ceiling',
+      au.optimal_params(20, 1e12) == {'params': 1e9, 'bound_by': 'compute'}
+      and au.optimal_params(20, 5e8) == {'params': 5e8, 'bound_by': 'memory'})
+cuda, rocm = au.rate(1e15, 5e12, 100e9, 'cuda'), au.rate(1e15, 5e12, 100e9, 'rocm')
+check('the same peak trains at different speeds on CUDA and ROCm (by their achieved efficiency)',
+      cuda['atu_per_hour'] != rocm['atu_per_hour']
+      and abs(cuda['atu_per_hour'] / rocm['atu_per_hour'] - au.STACKS['cuda']['tuned'] / au.STACKS['rocm']['tuned']) < 1e-12)
+check('stock (untuned public PyTorch) is never faster than tuned, on every backend',
+      all((s['stock'] or 0) <= (s['tuned'] or 0) for s in au.STACKS.values()))
+check('an ASIC with no stated efficiency has an unknown rate (None), never a guess',
+      au.rate(1e15, 5e12, 100e9, 'asic')['atu_per_hour'] is None)
+check('...and with a stated one it is on the same scale, and says where the figure came from',
+      au.rate(1e15, 5e12, 100e9, 'asic', train_override=0.5, bw_override=0.8, override_source='our run')
+      ['atu_per_hour'] == au.atu_per_hour(1e15, 0.5)
+      and au.rate(1e15, 5e12, 100e9, 'asic', train_override=0.5, override_source='our run')['source'] == 'our run')
+check('a CPU is on the same scale from its measured matrix throughput',
+      au.rate(300e9, 19e9, 9e9, 'cpu')['atu_per_hour'] == au.atu_per_hour(300e9, au.STACKS['cpu']['tuned']))
+check('deterministic: the same inputs give the identical answer',
+      au.rate(1e15, 5e12, 100e9, 'rocm', 'stock') == au.rate(1e15, 5e12, 100e9, 'rocm', 'stock'))
+check('every backend names its basis and source', all(s['basis'] and s['source'] for s in au.STACKS.values()))
+
+# ---------------------------------------------------------------- offers (ASIC with a stated 0.6: round numbers)
+HOURLY = dict(name='hourly', kind='rent_hourly', currency='USD', price=2.0, backend='asic', train_efficiency=0.6,
+              bw_efficiency=1.0, memory_gb=80, tflops_bf16=500, mem_gbps=3000, prepaid=True)
 METERED = dict(HOURLY, name='metered', prepaid=False)
 MONTHLY = dict(name='monthly', kind='rent_monthly', currency='EUR', price=200.0, setup_fee=100.0, memory_gb=24,
-               mem_gbps=400)
-CARD = dict(name='card', kind='buy', currency='USD', price=1000.0, memory_gb=24, tflops_bf16=100, mem_gbps=900,
-            power_w=500)
+               mem_gbps=400, backend='cuda')
+CARD = dict(name='card', kind='buy', currency='USD', price=1000.0, backend='asic', train_efficiency=0.6,
+            bw_efficiency=1.0, memory_gb=24, tflops_bf16=100, mem_gbps=900, power_w=500)
 BIGCARD = dict(CARD, name='bigcard', needs_host=True, host_note='full height')
 OFFERS = [HOURLY, METERED, MONTHLY, CARD, BIGCARD]
 
@@ -41,17 +76,22 @@ def by(r, name):
 
 
 r = co.compare(OFFERS, months=10, hours_per_month=100, kwh_price=0.2, usd_per_eur=1.0)
-check('the answer is ok and names the cheapest', r['ok'] and r['cheapest'], r)
+check('the answer is ok, names the cheapest and states the units', r['ok'] and r['cheapest'] and r['units']['atu'], r)
 check('rent by the hour: price x hours (2 x 1000 = 2000)', by(r, 'hourly')['total_usd'] == 2000.0, by(r, 'hourly'))
 check('rent by the month: setup + price x months (100 + 200 x 10 = 2100, EUR at 1.0)',
       by(r, 'monthly')['total_usd'] == 2100.0, by(r, 'monthly'))
 check('buy: price + power x hours x tariff (1000 + 0.5 kW x 1000 h x 0.2 = 1100)',
       by(r, 'card')['total_usd'] == 1100.0, by(r, 'card'))
+check('per unit: USD per ATU = total / ATU done (1100 / (0.036 ATU/h x 1000 h) = 30.56)',
+      by(r, 'card')['usd_per_atu'] == 30.56, by(r, 'card')['usd_per_atu'])
+check('per unit: an hourly rental costs the same per ATU at any hours (2 / 0.18 = 11.11)',
+      by(r, 'hourly')['usd_per_atu'] == 11.11, by(r, 'hourly')['usd_per_atu'])
+check('cheapest per ATU and per AIU are named', r['cheapest_per_atu'] == 'hourly' and r['cheapest_per_aiu'], r)
 check('EUR converts at the usd_per_eur knob (2100 x 1.2 = 2520)',
       by(co.compare(OFFERS, months=10, hours_per_month=100, usd_per_eur=1.2), 'monthly')['total_usd'] == 2520.0)
 check('resale_fraction takes that part of the price off a purchase (1100 - 500 = 600)',
       by(co.compare(OFFERS, months=10, hours_per_month=100, kwh_price=0.2, resale_fraction=0.5), 'card')['total_usd'] == 600.0)
-check('a card that needs an unpriced host is shown but does not count as meeting the need, and says why',
+check('a card that needs an unpriced host is shown but does not meet the need, and says why',
       by(r, 'bigcard')['meets'] is False and 'not priced' in by(r, 'bigcard')['why'], by(r, 'bigcard'))
 check('...and once the host is priced it counts (1100 + 400 = 1500)',
       by(co.compare([dict(BIGCARD, host_price=400)], months=10, hours_per_month=100, kwh_price=0.2), 'bigcard')
@@ -62,52 +102,66 @@ check('budget rule: prepaid hourly, monthly and a purchase fit; metered hourly d
       and not by(r, 'metered')['budget_fit'])
 check('cheapest within the budget rule skips an offer that does not fit it',
       co.compare([METERED, dict(HOURLY, price=3.0)], months=1, hours_per_month=10)['cheapest_within_budget_rule'] == 'hourly')
-
 be = {b['against']: b for b in by(r, 'card')['break_even']}
-check('break-even vs an hourly rental: price / ((rate - electricity per hour) x months) = 1000 / ((2 - 0.1) x 10) = 52.6 h/month',
+check('break-even vs an hourly rental: 1000 / ((2 - 0.1) x 10) = 52.6 h/month',
       be['hourly']['buy_pays_off_at_hours_per_month'] == 52.6, be['hourly'])
-check('break-even vs a monthly rental: (price - setup) / (monthly - electricity a month) = 900 / (200 - 10) = 4.7 months',
+check('break-even vs a monthly rental: (1000 - 100) / (200 - 10) = 4.7 months',
       be['monthly']['buy_pays_off_after_months'] == 4.7, be['monthly'])
 cheap = co.compare([dict(HOURLY, price=0.05), CARD], months=10, hours_per_month=100, kwh_price=0.2)
 check('a rental cheaper per hour than the card\'s electricity: the purchase never pays off, and it says so',
       by(cheap, 'card')['break_even'][0]['buy_pays_off_at_hours_per_month'] is None
       and 'never' in by(cheap, 'card')['break_even'][0]['note'])
 
-# the need as work
-w = co.compare([HOURLY, CARD, MONTHLY], months=1, work_pflop=360, kwh_price=0.2, mfu=0.5)
-check('work: hours on an offer = work / (TFLOP/s x mfu): 360 PFLOP on 500 TFLOP/s at 0.5 = 0.4 h',
-      by(w, 'hourly')['hours'] == 0.4, by(w, 'hourly'))
-check('work: the slower card takes 5x the hours (2 h)', by(w, 'card')['hours'] == 2.0, by(w, 'card'))
-check('work: an offer with no stated TFLOP/s cannot be timed, and says so',
+# ---------------------------------------------------------------- the need as a job, in ATU or parameters
+w = co.compare([HOURLY, CARD, MONTHLY], months=1, atu=0.36, kwh_price=0.2)
+check('job: hours = ATU / ATU an hour: 0.36 ATU at 0.18 ATU/h = 2 h; at 0.036 = 10 h',
+      by(w, 'hourly')['hours'] == 2.0 and by(w, 'card')['hours'] == 10.0, (by(w, 'hourly'), by(w, 'card')))
+check('job: the monthly offer (CUDA, no stated TFLOP/s) cannot be timed, and says so',
       by(w, 'monthly')['total_usd'] is None and 'cannot be timed' in by(w, 'monthly')['why'])
 jobs = {b['against']: b for b in by(w, 'card')['break_even']}
-check('work: the break-even against an hourly rental is in jobs: 1000 / (2 x 0.4 - 0.1 x 2) = 1666.7',
-      jobs['hourly']['buy_pays_off_after_jobs'] == 1666.7, jobs['hourly'])
+check('job: the break-even against an hourly rental is in jobs: 1000 / (2 x 2 - 0.1 x 10) = 333.3',
+      jobs['hourly']['buy_pays_off_after_jobs'] == 333.3, jobs['hourly'])
+p = co.compare([HOURLY, CARD], months=1, train_params=3e7)
+check('job by parameters: 30M params at 20 tokens each = 0.018 ATU', p['job']['atu'] == 0.018, p['job'])
+check('job by parameters: train_tokens overrides the 20 per parameter (30M x 1B = 0.03 ATU)',
+      co.compare([CARD], months=1, train_params=3e7, train_tokens=1e9)['job']['atu'] == 0.03)
+check('job by PFLOP converts at 6000 PFLOP per ATU', co.compare([CARD], months=1, work_pflop=2160)['job']['atu'] == 0.36)
+big = co.compare([HOURLY, CARD], months=12, train_params=2e9)
+check('a model over an offer\'s trainable ceiling does not meet the need there, and says so (24 GB x 0.7 / 16 = 1.05B)',
+      by(big, 'card')['meets'] is False and 'trains up to 1.05B' in by(big, 'card')['why']
+      and by(big, 'hourly')['meets'], by(big, 'card'))
 
-# what an offer adds, by ai_capacity's rules
+# ---------------------------------------------------------------- what an offer adds; refusals
 adds = by(r, 'card')['adds']
-check('adds: the model it runs alone (24 GB x 0.7 / 0.5625 bytes = 29.9B at int4)', adds['runs_params_text'] == '29.9B', adds)
-check('adds: the model it trains in 7 days, with stated TFLOP/s', adds['trains_params_text'], adds)
-check('adds: no TFLOP/s, no training ceiling (not guessed)', by(r, 'monthly')['adds']['trains_params_text'] is None)
-
-# memory need, knobs, refusals
+check('adds: ATU a day (0.036 x 24 = 0.864) and AIU an hour (900 GB/s: 5.76)',
+      adds['atu_per_day'] == 0.864 and adds['aiu_per_hour'] == 5.76, adds)
+check('adds: the trainable and runnable ceilings (1.05B, 29.9B)', adds['trains_up_to'] == '1.05B'
+      and adds['runs_up_to'] == '29.9B', adds)
+check('adds: the compute-optimal model it trains in 7 days, and what bounds it', adds['optimal_model_in_train_days']
+      and adds['optimal_bound_by'] in ('compute', 'memory'), adds)
+check('adds: where the efficiency came from', adds['basis'] == 'stated' and adds['efficiency'] == 0.6, adds)
 m = co.compare(OFFERS, months=10, hours_per_month=100, need_memory_gb=40)
 check('memory need: a 24 GB offer does not meet a 40 GB need, and says how much it has',
       by(m, 'card')['meets'] is False and 'has 24 GB' in by(m, 'card')['why'] and by(m, 'hourly')['meets'])
-check('more hours a month than one machine has are refused for a monthly rental and a card',
-      by(co.compare([MONTHLY, CARD], months=1, work_pflop=200000, mfu=0.5), 'card')['total_usd'] is None)  # 1111 h
-check('the need must be exactly one of hours or work', co.compare(OFFERS, months=1)['ok'] is False
-      and co.compare(OFFERS, months=1, hours_per_month=1, work_pflop=1)['ok'] is False)
+check('more hours a month than one card has are refused (40 ATU on 0.036 ATU/h in a month = 1111 h)',
+      by(co.compare([CARD], months=1, atu=40), 'card')['total_usd'] is None)
+check('the need must be exactly one of hours, params, ATU or PFLOP', co.compare(OFFERS, months=1)['ok'] is False
+      and co.compare(OFFERS, months=1, hours_per_month=1, atu=1)['ok'] is False)
 check('hours above a month\'s 730 are refused', co.compare(OFFERS, hours_per_month=800)['ok'] is False)
-check('a negative or non-number knob is refused', co.compare(OFFERS, hours_per_month=-1)['ok'] is False
-      and co.compare(OFFERS, hours_per_month='x')['ok'] is False)
+check('a negative or non-number knob, or an unknown stack, is refused',
+      co.compare(OFFERS, hours_per_month=-1)['ok'] is False and co.compare(OFFERS, hours_per_month='x')['ok'] is False
+      and co.compare(OFFERS, hours_per_month=1, stack='fast')['ok'] is False)
+isle = co.compare([CARD], [dict(node_name='a', cpu_gflops=300, mem_gbps=19, ram_available_mb=9000)], hours_per_month=1)
+check('the isle\'s own devices are read on the same scale',
+      abs(isle['isle_now']['devices'][0]['atu_per_day'] - au.atu_per_hour(300e9, 0.5) * 24) < 1e-5, isle['isle_now'])
 
-# the seeded offers
-check('seed: every offer has a kind, a price, a source and the day it was read',
-      all(o['kind'] in co.KINDS and o['price'] > 0 and o['source'] and o['read_on'] for o in SEED_COMPUTE_OFFERS))
-check('seed: a figure derived or remembered is marked verified False (the 3090\'s TFLOP/s, the B60\'s BF16)',
-      not next(o for o in SEED_COMPUTE_OFFERS if o['name'] == 'buy-rtx-3090-used')['verified']
-      and not next(o for o in SEED_COMPUTE_OFFERS if o['name'] == 'buy-arc-pro-b60')['verified'])
+# ---------------------------------------------------------------- the seeded offers
+check('seed: every offer has a kind, a backend, a price, a source and the day it was read',
+      all(o['kind'] in co.KINDS and o['backend'] in co.BACKENDS and o['price'] > 0 and o['source'] and o['read_on']
+          for o in SEED_COMPUTE_OFFERS))
+check('seed: a figure derived or remembered is marked verified False (3090, B60, 5060 Ti, PRO 4000 TFLOP/s)',
+      all(not next(o for o in SEED_COMPUTE_OFFERS if o['name'] == n)['verified']
+          for n in ('buy-rtx-3090-used', 'buy-arc-pro-b60', 'buy-rtx-5060-ti-16gb', 'buy-rtx-pro-4000-sff')))
 check('seed: the row class takes every seeded field',
       all(set(o) <= set(getattr(getattr(ComputeOffer.__init__, '__wrapped__', ComputeOffer.__init__), '__code__').co_varnames)
           for o in SEED_COMPUTE_OFFERS))
@@ -117,8 +171,11 @@ check('seeded, 300 h a month for a year: buying the SFF card is cheapest and pay
       and by(s, 'buy-rtx-pro-4000-sff')['break_even'][0]['buy_pays_off_after_months'] < 12, by(s, 'buy-rtx-pro-4000-sff'))
 s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=20)
 check('seeded, 20 h a month: prepaid rental by the hour is cheapest', s['cheapest'] == 'featherless-mi325x-runjob', s['cheapest'])
+t, k = co.compare(SEED_COMPUTE_OFFERS, months=12, train_params=1e9), co.compare(SEED_COMPUTE_OFFERS, months=12, train_params=1e9, stack='stock')
+check('seeded, a 1B model: untuned ROCm costs more than tuned (the stack matters)',
+      by(k, 'featherless-mi325x-runjob')['total_usd'] > by(t, 'featherless-mi325x-runjob')['total_usd'])
 
-# rows, analyses, solutions
+# ---------------------------------------------------------------- rows, analyses, solutions
 mgr = types.SimpleNamespace(objectTables={
     'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},
     'AnalysisDefinition': {a['name']: types.SimpleNamespace(**a) for a in SEED_RESOURCES_OFFER_ANALYSES},
@@ -134,9 +191,10 @@ def run(solution, params):
 
 ret = run('resources-run-compute-offers', {})
 check('solution resources-run-compute-offers lists the rows', isinstance(ret, dict) and ret.get('count') == len(SEED_COMPUTE_OFFERS), str(ret)[:200])
-ret = run('resources-run-compute-compare', {'months': '12', 'hours_per_month': '300'})
+ret = run('resources-run-compute-compare', {'months': '12', 'train_params': '1e9', 'stack': 'stock'})
 check('solution resources-run-compute-compare answers with the knobs applied',
-      isinstance(ret, dict) and ret.get('ok') and ret['knobs']['hours_per_month'] == 300.0, str(ret)[:300])
+      isinstance(ret, dict) and ret.get('ok') and ret['knobs']['train_params'] == 1e9 and ret['knobs']['stack'] == 'stock',
+      str(ret)[:300])
 
 print('%d/%d checks passed' % (sum(_results), len(_results)))
 raise SystemExit(0 if all(_results) else 1)
