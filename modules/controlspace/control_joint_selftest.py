@@ -161,6 +161,123 @@ check('the same plant row serves the optimal designs: LQR on the three states at
       q['ok'] and len(q['K'][0]) == 3 and q['slowest_pole'] < 1 and q['state_names' if 'state_names' in q else 'states'] == DR.STATES, q)
 
 
+# ================================================================ the joint behind its CAN bus
+from controlspace.custom import control_can_motor as CAN
+from controlspace.custom import control_sim as CS
+from controlspace.custom import control_state as ST
+
+
+def bad(fn):
+    try:
+        fn()
+        return ''
+    except ValueError as exc:
+        return str(exc)
+
+
+hx = lambda fr: '%03X %s' % (fr[0], fr[1].hex())
+check('frames are built from SI values exactly as the specification lays them out (checked against bytes worked by '
+      'hand): position 1.2345 rad at up to 10 rad/s to joint 5 is id 1C5, 12345 and 100 little-endian; -0.5 rad is '
+      'FFFFEC78; a position-mode request and a 40 ms lease are management frames on id 205',
+      hx(CAN.position_command(5, 1.2345, 10.0)) == '1C5 3930000064000000'
+      and hx(CAN.position_command(5, -0.5, 36.0)) == '1C5 78ecffff68010000'
+      and hx(CAN.set_mode(5, 1, 'position')) == '205 0601020000000000'
+      and hx(CAN.set_command_timeout(5, 2, 40)) == '205 0b02280000000000'
+      and hx(CAN.set_gains(5, 3, 'position', 43.98, 0.0, 0.0)) == '185 02032e1100000000',
+      [hx(CAN.position_command(5, 1.2345, 10.0)), hx(CAN.position_command(5, -0.5, 36.0)), hx(CAN.set_mode(5, 1, 'position')),
+       hx(CAN.set_command_timeout(5, 2, 40)), hx(CAN.set_gains(5, 3, 'position', 43.98, 0.0, 0.0))])
+fb = CAN.parse((0x305, bytes.fromhex('78ecffff0c005901')), torque_exp=0)
+stt = CAN.parse((0x385, bytes.fromhex('03800060090000c0')))
+check('frames from a joint are read back into SI: feedback (-0.5 rad, 1.2 rad/s, 0.345 N m; the torque is not read at '
+      'all unless the joint\'s torque exponent is stated), status (fault, command-timeout, 24.00 V, position mode, '
+      'current inner loop)',
+      abs(fb['position'] + 0.5) < 1e-12 and abs(fb['velocity'] - 1.2) < 1e-12 and abs(fb['torque'] - 0.345) < 1e-12
+      and CAN.parse((0x305, bytes.fromhex('78ecffff0c005901')))['torque'] is None
+      and abs(CAN.parse((0x305, bytes.fromhex('78ecffff0c005901')), torque_exp=-1)['torque'] - 0.0345) < 1e-12
+      and stt['state'] == 'fault' and stt['faults'] == ['command-timeout'] and abs(stt['bus_voltage'] - 24.0) < 1e-9
+      and stt['mode'] == 'position' and stt['inner_loop'] == 'current', (fb, stt))
+check('what does not fit is refused, never sent clamped: joint id 0 and 64, a position beyond the 32-bit field, a '
+      'speed limit of 0, a value that is not finite, a lease outside 10..1000 ms, a derivative gain in velocity mode; '
+      'the lease for a 5 ms send period is 40 ms (8 periods, as the specification asks) and a 0.2 s period has none',
+      'node id' in bad(lambda: CAN.position_command(0, 0.0, 1.0)) and 'node id' in bad(lambda: CAN.position_command(64, 0.0, 1.0))
+      and 'does not fit' in bad(lambda: CAN.position_command(5, 3e5, 1.0)) and 'does not fit' in bad(lambda: CAN.position_command(5, 0.0, 0.0))
+      and 'not a finite' in bad(lambda: CAN.position_command(5, float('nan'), 1.0))
+      and 'lease' in bad(lambda: CAN.set_command_timeout(5, 1, 5)) and 'must be 0' in bad(lambda: CAN.set_gains(5, 1, 'velocity', 0.1, 0.1, 0.1))
+      and CAN.lease_for(0.005) == 40 and 'at most 1000' in bad(lambda: CAN.lease_for(0.2)))
+
+# ---- the gateway's link against a joint that answers the same frames and moves as the cascade above says
+SEND = 0.005                                   # s: 200 Hz, the rate the specification's group sync runs at
+make, _facts = A.plant_factory(M, 'yh-jm1')
+joint = CAN.SimJoint(5, CS.design_specs(M, 'jm1-position'), make(), 'pref', 'p', 'vq', MEAS, ('vel/vpi', GEAR * KT), 24.0)
+link = CAN.JointLink('shoulder', 5, SEND, RATED_SPEED, (-3.0, 3.0), boot_session=7, torque_exp=0, design='jm1-position', design_rev=1)
+log = []
+
+
+def bus(frames):
+    for fr in frames:
+        log.append(fr[0])
+        for back in joint.send(fr):
+            link.receive(back)
+
+
+def run_for(seconds):
+    for _ in range(int(round(seconds / SEND))):
+        bus(link.tick())
+        for back in joint.advance(SEND):
+            link.receive(back)
+
+
+bus(link.start())
+run_for(0.05)
+r0 = link.report()
+check('the loop\'s control input is the same state object as on any board. Before it is enabled the link only asks '
+      'for feedback: the joint is in position mode with a 40 ms lease, both acknowledged, its bridge is off and the '
+      'position is known (%.4f rad)' % r0['measurement'],
+      joint.mode == 'position' and abs(joint.lease_s - 0.040) < 1e-12 and [a_['result'] for a_ in link.acks] == ['ok', 'ok']
+      and joint.bridge is False and r0['status'] == 'idle' and r0['enable'] is False and set(log[2:]) == {0x205}, (r0, link.acks))
+link.command(ST.command('shoulder', 1, setpoint=0.5, enable=True))
+run_for(1.0)
+r1 = link.report()
+check('a command by number (setpoint 0.5 rad, enable) is answered applied and confirmed for that board start; the '
+      'link then sends the target every 5 ms and the joint, running the three-layer cascade against the three-state '
+      'plant, reports %.4f rad after 1 s (the wire resolves 0.0001 rad), status active'
+      % r1['measurement'], ST.confirmed(r1, 1, 7) is True and abs(r1['measurement'] - 0.5) <= 1.5e-4 and r1['status'] == 'active'
+      and abs(r1['error']) <= 1.5e-4 and log.count(0x1C5) == 200, r1)
+link.command(ST.command('shoulder', 2, setpoint=9.0))
+r2 = link.report()
+link.command(ST.command('shoulder', 3, enable=False))
+n0 = len(log)
+run_for(0.05)
+r3 = link.report()
+check('a setpoint outside the stated travel is answered rejected-invalid and nothing changes; enable off sends ONE '
+      'DISABLE (acknowledged, bridge off, no fault) and then only feedback requests',
+      r2['last_command_result'] == 'rejected-invalid' and r2['setpoint'] == 0.5 and r3['enable'] is False and r3['status'] == 'idle'
+      and joint.bridge is False and joint.fault == 0 and link.acks[-1]['command'] == CAN.CMD_DISABLE
+      and 0x1C5 not in log[n0:], (r2, r3))
+link.command(ST.command('shoulder', 4, setpoint=0.2, enable=True))
+run_for(0.1)
+moving = joint.bridge
+for back in joint.advance(0.1):                 # the gateway goes silent: no target for 100 ms
+    link.receive(back)
+r4 = link.report()
+link.command(ST.command('shoulder', 5, enable=True))
+r5 = link.report()
+check('if the gateway goes silent the joint\'s lease runs out (40 ms): it opens its bridge, latches command-timeout '
+      'and says so unasked; the loop\'s status becomes fault, enable goes off, and a new command is answered '
+      'rejected-busy, never applied',
+      moving is True and joint.bridge is False and link.faults == ['command-timeout'] and r4['status'] == 'fault'
+      and r4['enable'] is False and r5['last_command_result'] == 'rejected-busy' and r5['enable'] is False, (r4, r5, link.faults))
+bus(link.clear_fault())
+link.command(ST.command('shoulder', 6, setpoint=0.2, enable=True))
+run_for(1.0)
+r6 = link.report()
+check('after an explicit clear-fault the joint reports running, the loop takes commands again and reaches the new '
+      'setpoint (%.4f rad)' % r6['measurement'],
+      link.fault is False and ST.confirmed(r6, 6, 7) is True and abs(r6['measurement'] - 0.2) <= 1.5e-4 and r6['status'] == 'active', r6)
+check('frames for another joint are not answered and not read',
+      joint.send(CAN.position_command(6, 1.0, 5.0)) == [] and link.receive((0x306, bytes(8))) is None)
+
+
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
     return 0 if all(ok) else 1

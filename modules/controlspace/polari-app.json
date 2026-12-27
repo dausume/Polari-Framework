@@ -70,6 +70,7 @@
   "custom": [
    "custom/control_analyses",
    "custom/control_binding",
+   "custom/control_can_motor",
    "custom/control_device",
    "custom/control_drive",
    "custom/control_firmware",

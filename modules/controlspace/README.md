@@ -59,3 +59,19 @@ analysed alone, and the board runs one loop.
 Limits as built: one control period per stack; an LQG block is linear, so a long output saturation misleads its
 estimate (and winds up its integral); a board binding carries one sensor, so a cascade with two sensors runs in the
 simulators but is not yet generated for a board; plants from a mechanical bench design are not built.
+
+## Rates and a real joint (cs-6b, cs-10)
+
+Each design in a stack keeps its own period. The stack steps at the fastest one; a slower layer's nodes are computed
+every k-th step and held between. `controlspace-layers` shows each layer's period and rate.
+
+A drive joint is a plant (`controlspace-drive-plant`: phase resistance and inductance, torque constant, gear ratio,
+inertia and the shaft it is stated at, friction or the words `not modelled`, and the source) with three named
+outputs: `current`, `velocity`, `position`. `control_joint_selftest` builds the YHorizon YH-JM1 joint this way from
+its published figures and runs its cascade as three designs: current at 20 kHz under velocity and position at 4 kHz.
+
+A joint behind a CAN bus is driven through `control_can_motor.JointLink`: the control input is still a
+`ControlLoopState` command, answered by number; the link sends the target every send period (which renews the
+joint's command lease) and turns the joint's feedback and status frames into the loop's report. `SimJoint` answers
+the same frames for the twin. Not run against a real adapter or a real joint.
+
