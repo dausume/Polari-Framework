@@ -263,6 +263,30 @@ SEED_SPM_VARIANT_AXES = [
                   'abundant; R x 1.64, rated current / 1.28 at equal copper loss'),
          ])),
 ]
+_FE = {'magnet': 'opt-sintered-hexaferrite'}
+_STAGE_333 = {'sun_teeth': 18, 'ring_teeth': 42, 'planets': 3}
+#: routes to win back the torque an abundant ferrite magnet gives up (mdu-5): evaluated by motors-spm-ferrite-routes in
+#: the 2-D field, NOT part of the analytic sweep (its own topology tag keeps it out)
+SEED_SPM_VARIANT_AXES.append(dict(
+    name='spm-ferrite-route', display_name='Ferrite routes toward the as-built torque', axis_key='ferrite-route',
+    topologies_json=json.dumps(['radial-outer-rotor-spm-field']), default_option='swap', options_json=json.dumps([
+        _opt('swap', 'ferrite, nothing else changed', dict(_FE), 'commercial'),
+        _opt('slim-teeth', 'narrower teeth, more copper', dict(_FE, tooth_width_frac=0.2), 'commercial',
+             'ferrite leaves the steel far from saturation'),
+        _opt('slim-thick', 'narrower teeth, magnets three times as thick',
+             dict(_FE, tooth_width_frac=0.2, magnet_thickness_x=3), 'commercial'),
+        _opt('slim-thick-long', 'the same, twice the stack', dict(_FE, tooth_width_frac=0.2, magnet_thickness_x=3,
+                                                                  stack_x=2), 'commercial'),
+        _opt('geared', 'narrower teeth and an extra 3.33:1 planetary stage',
+             dict(_FE, tooth_width_frac=0.2, extra_stage=_STAGE_333), 'commercial'),
+        _opt('spoke-6', 'flux-concentrating rotor, 6 mm magnets',
+             dict(_FE, spoke={'radial_mm': 6.0, 'magnet_frac': 0.35}), 'commercial',
+             'tangential magnets between steel poles, no steel shell outside them'),
+        _opt('spoke-10', 'flux-concentrating rotor, 10 mm magnets',
+             dict(_FE, spoke={'radial_mm': 10.0, 'magnet_frac': 0.35}), 'commercial'),
+        _opt('spoke-10-long', 'flux-concentrating rotor, 10 mm magnets, 1.5 times the stack',
+             dict(_FE, spoke={'radial_mm': 10.0, 'magnet_frac': 0.35}, stack_x=1.5), 'commercial'),
+    ])))
 for _a in SEED_SPM_VARIANT_AXES:
     _a.update(is_prior=True, provenance_id=PROV, description=_a['display_name'] + ' (arc mdu)')
 
@@ -286,6 +310,12 @@ SPM_ANALYSES = [
       'load': "'yes' (default) also solves torque at the peak current for the first tooth width"},
      '2-D saturating field check of the surface-PM card: torque-constant ratios between magnets with real steel '
      'curves beside the analytic ratios, over a range of tooth widths (the published models do not show it). MODEL.'),
+    ('motors-spm-ferrite-routes', 'motors.custom.spm_fem:ferrite_routes',
+     {'design': 'radial-outer-rotor-spm design with a fem_section (default spm-yh-wk4310h-ref)',
+      'routes': 'comma list of spm-ferrite-route options (default all)',
+      'load': "'yes' (default) adds the saturated torque ratio and the demagnetised share at the peak current"},
+     'Ways for a ferrite motor to reach the as-built magnet\'s torque at equal copper heat: slimmer teeth, thicker '
+     'magnets, a longer stack, a flux-concentrating rotor, an extra gear stage. MODEL.'),
     ('motors-drive-unit-thermal', 'motors.custom.spm_thermal:thermal_card',
      {'unit': 'MechanicalDriveUnitDefinition with a thermal_json (default mdu-yh-jm1)',
       'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)',

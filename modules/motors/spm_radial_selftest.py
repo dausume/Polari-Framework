@@ -36,14 +36,14 @@ check('every seeded design, drive unit and variant axis constructs', not bad, ba
 names = {r['name'] for p in MOTORS_SEED_PAIRS for r in p[2] if isinstance(r, dict) and 'name' in r}
 check('the mdu analyses are seeded',
       {'motors-spm-card', 'motors-spm-variants', 'motors-drive-unit-card', 'motors-spm-field-check',
-       'motors-drive-unit-thermal'} <= names)
+       'motors-drive-unit-thermal', 'motors-spm-ferrite-routes'} <= names)
 an = [r for p in MOTORS_SEED_PAIRS if p[0] == 'AnalysisDefinition' for r in p[2] if r['name'].startswith('motors-spm')
       or r['name'].startswith('motors-drive-unit')]
 ok = True
 for r in an:
     mod, fn = r['callable_ref'].split(':')
     ok = ok and callable(getattr(importlib.import_module(mod), fn, None))
-check('their callable_refs resolve', ok and len(an) == 5)
+check('their callable_refs resolve', ok and len(an) == 6)
 
 # 2. physics pieces
 w = S.winding_factor(24, 14)
@@ -79,6 +79,8 @@ check('a unit re-evaluates with another motor by name', u3['ok'] and u3['motor']
 v = S.spm_variants(None, 'spm-yh-wk4310h-ref')
 n_opts = 1
 for a in SEED_SPM_VARIANT_AXES:
+    if S.TOPOLOGY not in json.loads(a['topologies_json']):
+        continue
     n_opts *= len(json.loads(a['options_json']))
 check('every combination kept (%d)' % n_opts, v['n'] == n_opts and all(r['status'] in
       ('ok', 'bound', 'refused', 'unknown') for r in v['rows']))
@@ -149,6 +151,16 @@ for u in ('mdu-yh-jm1', 'mdu-yh-jm2'):
     check('%s: a hotter room lowers every rating' % u,
           all(a['current_a_peak'] < b['current_a_peak'] for a, b in zip(c_['rows'], t_['rows'])))
 check('a unit without a heat path is refused', TH.thermal_card(None, 'nope')['ok'] is False)
+
+# 9. ferrite routes (mdu-5)
+f_ = F.ferrite_routes(None, 'spm-yh-wk4310h-ref', routes='swap,slim-teeth,geared,spoke-6', load='no')
+q_ = {r['route']: r for r in f_.get('rows', [])}
+check('ferrite routes: all evaluated', f_['ok'] and len(q_) == 4 and all(r['status'] == 'ok' for r in q_.values()), f_)
+check('ferrite routes: swap < slim teeth < flux-concentrating rotor < as built',
+      q_['swap']['torque_vs_as_built'] < q_['slim-teeth']['torque_vs_as_built']
+      < q_['spoke-6']['torque_vs_as_built'] < 1, q_)
+check('ferrite routes: the extra stage multiplies the output by its ratio',
+      abs(q_['geared']['output_torque_vs_as_built'] / q_['geared']['torque_vs_as_built'] - (1 + 42 / 18)) < 0.01)
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))

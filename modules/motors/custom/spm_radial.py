@@ -323,7 +323,7 @@ def axes_for(manager):
             rows.append({k: getattr(r, k) for k in ('name', 'axis_key', 'options_json', 'default_option')})
     if not rows:
         from motors.spm_radial_seed import SEED_SPM_VARIANT_AXES
-        rows = [dict(r) for r in SEED_SPM_VARIANT_AXES]
+        rows = [dict(r) for r in SEED_SPM_VARIANT_AXES if TOPOLOGY in _j(r['topologies_json'])]
     return sorted(rows, key=lambda r: r['name'])
 
 
