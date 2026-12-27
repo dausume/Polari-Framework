@@ -35,14 +35,15 @@ for cls_name, cls, rows in MOTORS_SEED_PAIRS:
 check('every seeded design, drive unit and variant axis constructs', not bad, bad)
 names = {r['name'] for p in MOTORS_SEED_PAIRS for r in p[2] if isinstance(r, dict) and 'name' in r}
 check('the mdu analyses are seeded',
-      {'motors-spm-card', 'motors-spm-variants', 'motors-drive-unit-card', 'motors-spm-field-check'} <= names)
+      {'motors-spm-card', 'motors-spm-variants', 'motors-drive-unit-card', 'motors-spm-field-check',
+       'motors-drive-unit-thermal'} <= names)
 an = [r for p in MOTORS_SEED_PAIRS if p[0] == 'AnalysisDefinition' for r in p[2] if r['name'].startswith('motors-spm')
-      or r['name'] == 'motors-drive-unit-card']
+      or r['name'].startswith('motors-drive-unit')]
 ok = True
 for r in an:
     mod, fn = r['callable_ref'].split(':')
     ok = ok and callable(getattr(importlib.import_module(mod), fn, None))
-check('their callable_refs resolve', ok and len(an) == 4)
+check('their callable_refs resolve', ok and len(an) == 5)
 
 # 2. physics pieces
 w = S.winding_factor(24, 14)
@@ -134,6 +135,20 @@ check('field with near-ideal iron agrees with the analytic linkage within 15 %',
 b_, e_ = F.loaded(_WK5515H, g_, 0.39, 1.1, ideal, a_, 35.0)
 check('field torque agrees with the linkage torque within 5 % once the mesh bias is cancelled',
       not e_ and b_['torque_nm'] > 0 and abs(b_['torque_nm'] / b_['torque_from_linkage_nm'] - 1) < 0.05, b_)
+
+# 8. hot-spot rating (mdu-4)
+from motors.custom import spm_thermal as TH  # noqa: E402
+for u in ('mdu-yh-jm1', 'mdu-yh-jm2'):
+    t_ = TH.thermal_card(None, u)
+    q_ = [r['heat_w'] for r in t_.get('rows', [])]
+    check('%s: heat carried rises bare -> fins -> fan' % u, t_['ok'] and q_ == sorted(q_) and q_[0] > 0, t_)
+    check('%s: heat balance closes at the hot-spot limit' % u,
+          all(abs(r['case_c'] + r['heat_w'] * sum(t_['resistances_k_w'].values()) - t_['limit_c']) < 0.2
+              for r in t_['rows']))
+    c_ = TH.thermal_card(None, u, ambient_c='60')
+    check('%s: a hotter room lowers every rating' % u,
+          all(a['current_a_peak'] < b['current_a_peak'] for a, b in zip(c_['rows'], t_['rows'])))
+check('a unit without a heat path is refused', TH.thermal_card(None, 'nope')['ok'] is False)
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))

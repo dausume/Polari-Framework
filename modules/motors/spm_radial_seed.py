@@ -91,6 +91,15 @@ _WK4310H = dict(
         'conductor': 'NOT STATED by the source: copper assumed'})
 
 
+#: phase inductance the field gives at the turns the stated K_t implies, against the stated one (tooth width 0.35-0.55)
+L_NOTE = {
+    'spm-yh-wk4310h-ref': 'about 2.3-2.6 mH per phase against 0.45 stated. K_t is kept: it fits the slot (copper share '
+                          'about 0.4) and the measured 5 N m.',
+    'spm-yh-wk5515h-ref': 'about 0.26-0.30 mH per phase against 2.0 stated. K_t is kept: the turns the stated '
+                          'inductance needs would not fit the slot at the stated resistance. JM2 torque is '
+                          'LOW CONFIDENCE until K_t is measured.'}
+
+
 def _design(name, display, P, note):
     return dict(name=name, display_name=display, topology='radial-outer-rotor-spm', motor_kind='pm-synchronous',
                 ladder_rung='M3', tolerance_tier='T2', params_json=json.dumps(P), drive_json=json.dumps(
@@ -101,7 +110,8 @@ def _design(name, display, P, note):
                             'GPL-3.0 firmware): modelled and modulated; its NdFeB magnets are reference-only for us.'
                             % note,
                 is_prior=True, provenance_id=PROV,
-                notes='Turns are not published: k_w N_ph is back-solved from the stated K_t (motors-spm-card).')
+                notes='Turns are not published: k_w N_ph is back-solved from the stated K_t (motors-spm-card). The stated '
+                      'inductance does NOT agree with that K_t in the 2-D field (2026-12-27): %s' % L_NOTE[name])
 
 
 SEED_SPM_DESIGNS = [
@@ -121,6 +131,17 @@ _MATERIALS_COMMON = [
     {'part': 'stator laminations', 'material': 'not stated', 'stated_by_source': False, 'sourcing': 'unknown'},
     {'part': 'winding', 'material': 'copper (assumed)', 'stated_by_source': False, 'sourcing': 'see the conductor axis'},
 ]
+
+#: the shared heat path; every value here is a KNOB except the two case sizes set per unit
+_FINS = {'material': 'al-6061', 'h_mm': 15.0, 't_mm': 1.5, 'pitch_mm': 8.0}
+_THERMAL = dict(limit_c=100.0, ambient_c=40.0, potting='epoxy', liner='epoxy', liner_mm=0.2, bond='epoxy', bond_mm=0.1,
+                steel='steel-low-carbon', tooth_width_frac=0.45, max_copper_share=0.75,
+                cooling=[{'name': 'still air, bare case'}, {'name': 'still air, 8 mm fins', 'fins': _FINS},
+                         {'name': 'fan 2.6 m/s, 8 mm fins', 'fins': _FINS, 'air_m_s': 2.6}],
+                assumed='winding limit 100 C (magnet and enamel limits are not stated by the source), 40 C ambient, '
+                        'epoxy-potted winding, 0.2 mm epoxy liner, 0.1 mm epoxy stator bond, tooth width 0.45 of the '
+                        'slot pitch, fins 15 x 1.5 mm at 8 mm pitch with the axis vertical (not part of the '
+                        'published unit)')
 
 SEED_DRIVE_UNITS = [
     dict(name='mdu-yh-jm1', display_name='YH-JM1 joint actuator (YHorizon-JM), reference drive unit',
@@ -162,6 +183,9 @@ SEED_DRIVE_UNITS = [
               '425 Hz; 0.92 ms at 350 Hz', 'kind': 'measured', 'source': 'README bench results (firmware 1.5)'},
              {'what': 'output torque at 48 V', 'value': '6-8 N m bucket-load; peak above 10 N m', 'kind': 'estimate',
               'source': 'README: stated as estimates, not measured'}]),
+         thermal_json=json.dumps(dict(_THERMAL, case_d_mm=58.0, case_l_mm=58.0,
+                                      short_run={'output_torque_nm': 5.0, 'seconds': 300.0,
+                                                 'source': 'README load run, 32 V'})),
          source_json=json.dumps(SOURCE), is_reference_only=True, is_prior=True, provenance_id=PROV,
          notes='Robot-arm and control-bus use of this unit: isle (hand-off 2026-12-27).'),
     dict(name='mdu-yh-jm2', display_name='YH-JM2 joint actuator, 80 series (YHorizon-JM), reference drive unit',
@@ -189,7 +213,8 @@ SEED_DRIVE_UNITS = [
              {'part': 'structural parts (12)', 'material': 'not stated', 'stated_by_source': False,
               'sourcing': 'unknown'},
              {'part': 'gears (8)', 'material': 'not stated', 'stated_by_source': False, 'sourcing': 'unknown'}]),
-         measured_json=json.dumps([]), source_json=json.dumps(SOURCE), is_reference_only=True, is_prior=True,
+         measured_json=json.dumps([]), source_json=json.dumps(SOURCE),
+         thermal_json=json.dumps(dict(_THERMAL, case_d_mm=78.0, case_l_mm=81.4)),   # assembly STEP bounds is_reference_only=True, is_prior=True,
          provenance_id=PROV, notes='Robot-arm and control-bus use of this unit: isle (hand-off 2026-12-27).'),
 ]
 
@@ -261,6 +286,13 @@ SPM_ANALYSES = [
       'load': "'yes' (default) also solves torque at the peak current for the first tooth width"},
      '2-D saturating field check of the surface-PM card: torque-constant ratios between magnets with real steel '
      'curves beside the analytic ratios, over a range of tooth widths (the published models do not show it). MODEL.'),
+    ('motors-drive-unit-thermal', 'motors.custom.spm_thermal:thermal_card',
+     {'unit': 'MechanicalDriveUnitDefinition with a thermal_json (default mdu-yh-jm1)',
+      'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)',
+      'limit_c': 'winding hot-spot limit override, C', 'ambient_c': 'ambient override, C',
+      'potting': 'winding matrix override (axf_thermal material, e.g. air, epoxy, alumina-epoxy-31)'},
+     'Continuous current and torque of a drive unit where the winding hot spot meets its limit, for each cooling case '
+     'in the row (bare case, fins, fins and fan), beside the firmware rating. MODEL.'),
     ('motors-drive-unit-card', 'motors.custom.spm_radial:drive_unit_card',
      {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)',
       'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)',

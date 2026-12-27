@@ -115,7 +115,7 @@ MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
                         for r in SEED_SPM_DESIGNS]),
                       ('MechanicalDriveUnitDefinition', MechanicalDriveUnitDefinition,
                        [dict(r, _converge=('gear_stages_json', 'encoder_json', 'electronics_json', 'materials_json',
-                                           'measured_json', 'source_json', 'description', 'notes'))
+                                           'measured_json', 'source_json', 'thermal_json', 'description', 'notes'))
                         for r in SEED_DRIVE_UNITS]),
                       ('MotorVariantAxis', _MVA, [dict(r, _converge=('options_json', 'topologies_json', 'description'))
                                                   for r in SEED_SPM_VARIANT_AXES]),

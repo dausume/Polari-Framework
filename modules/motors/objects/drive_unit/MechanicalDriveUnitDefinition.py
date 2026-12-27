@@ -17,7 +17,7 @@ class MechanicalDriveUnitDefinition(treeObject):
     @treeObjectInit
     def __init__(self, name='', display_name='', description='', motor_design_ref='', gear_stages_json='[]',
                  encoder_json='{}', electronics_json='{}', envelope_json='{}', materials_json='[]',
-                 measured_json='[]', source_json='{}', is_reference_only=False, is_prior=True, provenance_id='',
+                 measured_json='[]', source_json='{}', thermal_json='{}', is_reference_only=False, is_prior=True, provenance_id='',
                  notes='', manager=None):
         #: 'mdu-<maker>-<model>', e.g. 'mdu-yh-jm1'.
         self.name = name
@@ -40,6 +40,9 @@ class MechanicalDriveUnitDefinition(treeObject):
         self.measured_json = measured_json
         #: {repo, commit, licences {path: SPDX}, read}.
         self.source_json = source_json
+        #: the heat path for motors-drive-unit-thermal: {case_d_mm, case_l_mm, limit_c, ambient_c, potting, liner,
+        #:   liner_mm, bond, bond_mm, steel, tooth_width_frac, cooling [{name, fins?, air_m_s?}], assumed}.
+        self.thermal_json = thermal_json
         #: True when a part relies on a material we only study (e.g. NdFeB): the unit is modelled and modulated, not
         #: built as published.
         self.is_reference_only = is_reference_only
