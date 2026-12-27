@@ -94,6 +94,11 @@ check('per unit: USD per ATU = total / ATU done (1100 / (0.036 ATU/h x 1000 h) =
 check('per unit: an hourly rental costs the same per ATU at any hours (2 / 0.18 = 11.11)',
       by(r, 'hourly')['usd_per_atu'] == 11.11, by(r, 'hourly')['usd_per_atu'])
 check('cheapest per ATU and per AIU are named', r['cheapest_per_atu'] == 'hourly' and r['cheapest_per_aiu'], r)
+check('per unit: USD per AFTU too (the card: 1100 / (0.054 AFTU/h x 1000 h) = 20.37), and the cheapest named',
+      by(r, 'card')['usd_per_aftu'] == 20.37 and r['cheapest_per_aftu'] == 'hourly', by(r, 'card')['usd_per_aftu'])
+check('adds: AFTU a day and the fine-tune ceiling (24 GB x 0.7 / 0.75 = 22.4B)',
+      by(r, 'card')['adds']['aftu_per_day'] == 1.296 and by(r, 'card')['adds']['finetunes_up_to'] == '22.4B', by(r, 'card')['adds'])
+check('the units name AFTU', 'AFTU' in r['units']['aftu'] and 'aftu' in r['units']['version'])
 check('EUR converts at the usd_per_eur knob (2100 x 1.2 = 2520)',
       by(co.compare(OFFERS, months=10, hours_per_month=100, usd_per_eur=1.2), 'monthly')['total_usd'] == 2520.0)
 check('resale_fraction takes that part of the price off a purchase (1100 - 500 = 600)',

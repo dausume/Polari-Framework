@@ -137,9 +137,13 @@ check('refused: a run substrate kind that does not exist',
 
 # fine-tuning, the third verdict (QLoRA on a pretrained base)
 ft = tp.estimate(dict(params=1e9, substrate='card'), OFFERS)['finetune']
-check('fine-tune: 1B base x 100M tokens x 4/6 = 0.0667 ATU; buffered 0.08', ft['atu_bare'] == 0.06667
-      and ft['atu_buffered'] == 0.08, ft)
-check('fine-tune: 0.08 ATU / 0.036 an hour = 2.22 h, feasible and practical', ft['time']['buffered_text'] == '2.22 h'
+check('fine-tune in its own unit: 1B base x 100M tokens = 0.1 AFTU; buffered 0.12', ft['aftu_bare'] == 0.1
+      and ft['aftu_buffered'] == 0.12, ft)
+check('fine-tune rate: 0.036 ATU/h x 6/4 = 0.054 AFTU/h (1.296 a day), its basis a prior until measured',
+      ft['aftu_per_day'] == 1.296 and 'prior' in ft['rate_basis'], ft)
+check('AFTU: a measured fine-tune rate wins over the derived one', au.aftu_per_hour(0.036, 0.07) == 0.07
+      and abs(au.aftu_per_hour(0.036) - 0.054) < 1e-12)
+check('fine-tune: 0.12 AFTU / 0.054 an hour = 2.22 h, feasible and practical', ft['time']['buffered_text'] == '2.22 h'
       and ft['feasible']['verdict'] == 'feasible' and ft['practical']['verdict'] == 'practical', ft)
 check('fine-tune: the card holds a 4-bit base up to 24 GB x 0.7 / 0.75 = 22.4B', ft['finetunes_up_to'] == '22.4B', ft)
 both = tp.estimate(dict(params=1e10, substrate='card'), OFFERS)

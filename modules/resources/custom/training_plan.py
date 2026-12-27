@@ -28,8 +28,8 @@ The estimate:
     practical     otherwise
   So 100M on a few old computers is feasible (it fits, it finishes) and impractical (it takes months).
   The same two questions a third time for FINE-TUNING a pretrained model of `params` (QLoRA, on the training
-  substrate, finetune_tokens tokens, default 100M): it holds the 4-bit base at 0.75 bytes/param, and does about 4/6 of
-  full training's compute per parameter-token (ai_units.FINETUNE_BASIS), with the same buffer and limits.
+  substrate, finetune_tokens tokens, default 100M), in its own unit, AFTU (base-parameter-tokens / 1e18): it holds the
+  4-bit base at 0.75 bytes/param; its AFTU rate is the substrate's (ai_units.aftu_per_hour), same buffer and limits.
   limits      with max_days / max_usd: the largest compute-optimal model the substrate trains within them (buffered)
 """
 import math
@@ -127,6 +127,7 @@ def _substrate(p, offers, readings):
         enote = 'ideal sum (ai-capacity failed: %s)' % exc
     atu_h = sum(u['atu_per_hour'] or 0 for u in units) * eff
     merged = dict(units[0], atu_per_hour=atu_h or None, atu_per_day=atu_h * 24 or None,
+                  aftu_per_hour=au.aftu_per_hour(atu_h), aftu_per_day=(au.aftu_per_hour(atu_h) or 0) * 24 or None,
                   trainable_params=sum(u['trainable_params'] for u in units), basis='prior', source=enote)
     return ({'kind': 'isle', 'name': 'isle (%d nodes)' % len(readings), 'backend': 'cpu'}, merged, None, [enote])
 
@@ -255,13 +256,15 @@ def _finetune(p, units, offer, offers, readings):
     `params`, on the training substrate."""
     usable = units['trainable_params'] * au.TRAIN_BYTES_PER_PARAM
     ceiling = au.finetunable_params(usable)
-    atu = au.finetune_job_atu(p['params'], p['finetune_tokens'])
-    atu_buf = atu * p['buffer']
-    hours = atu_buf / units['atu_per_hour'] if units['atu_per_hour'] else None
+    aftu = au.finetune_job_aftu(p['params'], p['finetune_tokens'])
+    aftu_buf = aftu * p['buffer']
+    rate_h = units.get('aftu_per_hour')
+    hours = aftu_buf / rate_h if rate_h else None
     out = {'method': 'QLoRA', 'base_params': au.fmt_params(p['params']), 'tokens': au.fmt_params(p['finetune_tokens']),
-           'atu_bare': co._r(atu), 'atu_buffered': co._r(atu_buf),
+           'aftu_bare': co._r(aftu), 'aftu_buffered': co._r(aftu_buf), 'aftu_per_day': co._r(rate_h * 24) if rate_h else None,
+           'rate_basis': au.FINETUNE_RATE_BASIS, 'units': au.AFTU_TEXT,
            'memory_gb': round(p['params'] * au.QLORA_BYTES_PER_PARAM / 1e9, 2), 'finetunes_up_to': au.fmt_params(ceiling),
-           'time': {'bare_text': au.fmt_duration(atu / units['atu_per_hour'], True) if hours else None,
+           'time': {'bare_text': au.fmt_duration(aftu / rate_h, True) if hours else None,
                     'buffered_text': au.fmt_duration(hours, True), 'buffered_hours': co._r(hours)},
            'basis': au.FINETUNE_BASIS}
     cost, cwhy = _cost(offer, hours, p) if hours else (None, '')
@@ -277,7 +280,7 @@ def _finetune(p, units, offer, offers, readings):
                            'could_hold_it': holders or ['none of the recorded offers or nodes']}
         out['practical'] = {'verdict': 'n/a', 'why': 'not feasible'}
     elif hours is None:
-        out['feasible'] = {'verdict': 'unknown', 'why': 'its ATU rate is unknown'}
+        out['feasible'] = {'verdict': 'unknown', 'why': 'its AFTU rate is unknown'}
         out['practical'] = {'verdict': 'n/a', 'why': 'its time is unknown'}
     else:
         out['feasible'] = {'verdict': 'feasible', 'why': 'it holds the 4-bit base and finishes, in %s (buffered)'

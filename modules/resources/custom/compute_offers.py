@@ -60,7 +60,7 @@ def _rows(manager, cls):
 def offers_listed(manager):
     out = [{f: _g(r, f) for f in FIELDS} for r in _rows(manager, ROW)]
     return {'ok': True, 'offers': sorted(out, key=lambda o: (o['kind'] or '', o['name'] or '')), 'count': len(out),
-            'units': [au.ATU_TEXT, au.AIU_TEXT, au.UNITS_VERSION]}
+            'units': [au.ATU_TEXT, au.AFTU_TEXT, au.AIU_TEXT, au.UNITS_VERSION]}
 
 
 def _f(v):
@@ -128,7 +128,8 @@ def _adds(units, k):
     """In units and parameters: its rates, its ceilings, and the compute-optimal model it trains in train_days."""
     opt = au.optimal_params(units['atu_per_hour'] * 24 * k['train_days'], units['trainable_params']) \
         if units['atu_per_hour'] else None
-    return {'atu_per_day': _r(units['atu_per_day']), 'aiu_per_hour': _r(units['aiu_per_hour']),
+    return {'atu_per_day': _r(units['atu_per_day']), 'aftu_per_day': _r(units['aftu_per_day']),
+            'aiu_per_hour': _r(units['aiu_per_hour']), 'finetunes_up_to': _fmt(units['finetunable_params']),
             'trains_up_to': _fmt(units['trainable_params']), 'runs_up_to': _fmt(units['runnable_params']),
             'optimal_model_in_train_days': _fmt(opt['params']) if opt else None,
             'optimal_bound_by': opt['bound_by'] if opt else None,
@@ -202,7 +203,8 @@ def isle_units(rows, k):
         # every device at once, ideally (no syncing cost): a floor on the isle's time, not a plan
         job = {'job_time_text_all': au.fmt_duration(k['job_atu'] / total * 24.0, training=True)}
     return dict(job, **{'devices': sorted(out, key=lambda d: d['node'] or ''), 'atu_per_day_all': _r(total),
-            'aiu_per_hour_all': _r(sum(d['aiu_per_hour'] or 0 for d in out))})
+            'aiu_per_hour_all': _r(sum(d['aiu_per_hour'] or 0 for d in out)),
+            'aftu_per_day_all': _r(sum(d['aftu_per_day'] or 0 for d in out))})
 
 
 def compare(offers, isle_rows=(), **knobs):
@@ -242,12 +244,14 @@ def compare(offers, isle_rows=(), **knobs):
         r.update({'total_usd': round(total, 2) if total is not None else None,
                   'per_month_usd': round(total / k['months'], 2) if total is not None else None, 'parts': parts})
         if total is not None and hours:
+            aftu_done = (units['aftu_per_hour'] or 0) * hours
+            r['usd_per_aftu'] = round(total / aftu_done, 2) if aftu_done else None
             atu_done = (units['atu_per_hour'] or 0) * hours
             aiu_done = (units['aiu_per_hour'] or 0) * hours
             r['usd_per_atu'] = round(total / atu_done, 2) if atu_done else None
             r['usd_per_aiu'] = round(total / aiu_done, 4) if aiu_done else None
         else:
-            r['usd_per_atu'] = r['usd_per_aiu'] = None
+            r['usd_per_atu'] = r['usd_per_aiu'] = r['usd_per_aftu'] = None
         r['why'] = '; '.join(w for w in whys if w)
         r['meets'] = not r['why']
         rows.append((o, r, units))
@@ -258,7 +262,8 @@ def compare(offers, isle_rows=(), **knobs):
     ranked = sorted((r for r in out if r['meets']), key=lambda r: r['total_usd'])
     within = next((r for r in ranked if r['budget_fit']), None)
     best = lambda key: min((r for r in out if r['meets'] and r[key]), key=lambda r: r[key], default=None)
-    return {'ok': True, 'knobs': k, 'units': {'atu': au.ATU_TEXT, 'aiu': au.AIU_TEXT, 'version': au.UNITS_VERSION},
+    return {'ok': True, 'knobs': k, 'units': {'atu': au.ATU_TEXT, 'aftu': au.AFTU_TEXT, 'aiu': au.AIU_TEXT,
+                                              'version': au.UNITS_VERSION},
             'job': ({'atu': _r(k['job_atu']), 'params': _fmt(k['train_params']) if k['train_params'] else None,
                      'tokens': _fmt(k['train_tokens']) if k['train_tokens'] else None} if k['job_atu'] else None),
             'isle_now': isle_units(isle_rows, k) if isle_rows else None,
@@ -267,6 +272,7 @@ def compare(offers, isle_rows=(), **knobs):
             'cheapest_within_budget_rule': within['name'] if within else None,
             'cheapest_per_atu': (best('usd_per_atu') or {}).get('name'),
             'cheapest_per_aiu': (best('usd_per_aiu') or {}).get('name'),
+            'cheapest_per_aftu': (best('usd_per_aftu') or {}).get('name'),
             'basis': 'units deterministic from each row\'s numbers (%s); prices and specs from each row\'s source on its '
                      'read_on day (verified false = derived or unconfirmed); achieved efficiency per stack from '
                      'ai_units.STACKS (published or prior, each cited) unless a row states its own; electricity and the '

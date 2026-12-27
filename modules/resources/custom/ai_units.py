@@ -12,6 +12,13 @@ definition so figures stay comparable across time.
                           FLOPs-per-parameter-per-token rule (Kaplan et al. 2020) one ATU is 6e18 FLOP of model work.
                           A COMPUTE-OPTIMAL model of P params (20 tokens per param, Hoffmann et al. 2022) costs
                           20 * (P/1e9)^2 ATU: 100M = 0.2 ATU, 1B = 20 ATU, 7B = 980 ATU.
+  AFTU AI Fine-Tuning Unit
+                          10^18 BASE-PARAMETER-TOKENS of QLoRA fine-tuning of a pretrained model: a P-parameter base
+                          fine-tuned on T tokens is P*T/1e18 AFTU (1B x 1B tokens = 1 AFTU; 7B x 100M = 0.7 AFTU).
+                          Its own unit because its own work: a frozen 4-bit base (0.75 bytes/param) with small trained
+                          adapters, about 4 FLOPs per parameter-token (no weight gradients for the base), and its own
+                          kernels (dequantising, small adapter matmuls), so its rate is measured apart. Until measured:
+                          AFTU an hour = ATU an hour x 6/4 (a prior).
   AIU  AI Inference Unit  10^15 PARAMETER-TOKENS DECODED at int4 (4.5 bits/weight): 1M tokens from a 1B model, or 125k
                           tokens from an 8B one. Decoding reads every weight once per token, so one AIU is
                           1e15 * 0.5625 bytes of weight reads, bound by memory bandwidth.
@@ -32,7 +39,7 @@ Two stacks: `tuned` (the best published result for the hardware: the OPTIMAL ben
 """
 import math
 
-UNITS_VERSION = 'atu-1/aiu-1 (2026-12-27)'
+UNITS_VERSION = 'atu-1/aftu-1/aiu-1 (2026-12-27)'
 ATU_PARAM_TOKENS = 1.0e18
 FLOPS_PER_PARAM_TOKEN_TRAIN = 6.0
 ATU_FLOP = ATU_PARAM_TOKENS * FLOPS_PER_PARAM_TOKEN_TRAIN
@@ -42,6 +49,7 @@ AIU_BYTES = AIU_PARAM_TOKENS * INT4_BYTES_PER_PARAM
 TRAIN_BYTES_PER_PARAM = 16.0
 TOKENS_PER_PARAM_OPTIMAL = 20.0
 ATU_TEXT = '1 ATU = 1e18 parameter-tokens of training (e.g. 1B params x 1B tokens); a compute-optimal P-param model = 20(P/1B)^2 ATU'
+AFTU_TEXT = '1 AFTU = 1e18 base-parameter-tokens of QLoRA fine-tuning (e.g. 1B base x 1B tokens; 7B x 100M = 0.7)'
 AIU_TEXT = '1 AIU = 1e15 parameter-tokens decoded at int4 (e.g. 1M tokens from a 1B model)'
 STACK_NAMES = ('tuned', 'stock')
 
@@ -122,7 +130,10 @@ def rate(peak_flops, bandwidth_bytes_s, usable_bytes, backend, stack='tuned', tr
     e = efficiency(backend, stack, train_override, bw_override, override_source)
     atu_h = atu_per_hour(peak_flops, e['train'])
     aiu_h = aiu_per_hour(bandwidth_bytes_s, e['bw'])
+    aftu_h = aftu_per_hour(atu_h)
     return {'stack': stack, 'atu_per_hour': atu_h, 'atu_per_day': atu_h * 24 if atu_h else None,
+            'aftu_per_hour': aftu_h, 'aftu_per_day': aftu_h * 24 if aftu_h else None,
+            'finetunable_params': usable_bytes / 0.75 if usable_bytes else 0.0,
             'aiu_per_hour': aiu_h, 'trainable_params': trainable_params(usable_bytes),
             'runnable_params': runnable_params(usable_bytes), 'efficiency': e['train'], 'bw_fraction': e['bw'],
             'basis': e['basis'], 'source': e['source']}
@@ -189,9 +200,20 @@ FINETUNE_BASIS = ('QLoRA (Dettmers et al. 2023): 4-bit frozen base, adapters tra
                   '4/6 of full training per parameter-token (no weight gradients for the base): a prior')
 
 
-def finetune_job_atu(params, tokens):
-    """A fine-tune of a P-parameter base on T tokens, in ATU (full-training-equivalent parameter-tokens)."""
-    return params * tokens * FINETUNE_FLOP_FRACTION / ATU_PARAM_TOKENS
+AFTU_PARAM_TOKENS = 1.0e18
+FINETUNE_RATE_BASIS = 'prior: ATU an hour x 6/4 (no measured fine-tune benchmark yet)'
+
+
+def finetune_job_aftu(params, tokens):
+    """A QLoRA fine-tune of a P-parameter base on T tokens, in AFTU."""
+    return params * tokens / AFTU_PARAM_TOKENS
+
+
+def aftu_per_hour(atu_h, measured_aftu_h=None):
+    """AFTU an hour: a measured figure when there is one, else from the ATU rate by the 4-of-6 FLOPs rule (prior)."""
+    if measured_aftu_h:
+        return float(measured_aftu_h)
+    return atu_h / FINETUNE_FLOP_FRACTION if atu_h else None
 
 
 def finetunable_params(usable_bytes):
