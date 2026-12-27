@@ -33,7 +33,8 @@
    "objects/profile/ModuleResourceProfile",
    "objects/inventory/NodeInstalledTool",
    "objects/inventory/NodeComputeReading",
-   "objects/inventory/ComputeOffer"
+   "objects/inventory/ComputeOffer",
+   "objects/inventory/TrainingPlan"
   ],
   "basis": [
    "profile_basis",
@@ -59,12 +60,15 @@
    "tool_lookup_selftest",
    "tools_selftest",
    "ai_capacity_selftest",
-   "compute_offers_selftest"
+   "compute_offers_selftest",
+   "training_plan_selftest"
   ],
   "custom": [
    "custom/admission_advisor",
    "custom/ai_capacity",
+   "custom/ai_units",
    "custom/compute_offers",
+   "custom/training_plan",
    "custom/node_resources",
    "custom/profile_analysis",
    "custom/profile_measure",
@@ -94,7 +98,8 @@
   "tools_selftest",
   "tool_lookup_selftest",
   "ai_capacity_selftest",
-  "compute_offers_selftest"
+  "compute_offers_selftest",
+  "training_plan_selftest"
  ],
  "security": {
   "profile": "web-app",

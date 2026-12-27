@@ -1,0 +1,131 @@
+"""
+Selftest for resources.custom.training_plan (aic-6): a training plan estimated on its substrate, with a buffer, and
+whether it is feasible at all.
+
+Run from polari-framework/:
+  PYTHONPATH=.:modules python3 -m resources.training_plan_selftest
+
+Stdlib only: hand-made offers and readings with round numbers, the seeded example plan, and the three seeded
+solutions through the real solution engine.
+"""
+import json
+import types
+
+from polariNoCode import graph_builder as gb
+
+from resources.custom import ai_units as au
+from resources.custom import training_plan as tp
+from resources.compute_basis import TrainingPlan
+from resources.compute_offers_seed import (SEED_COMPUTE_OFFERS, SEED_TRAINING_PLANS, SEED_RESOURCES_PLAN_ANALYSES,
+                                           SEED_RESOURCES_PLAN_SOLUTIONS)
+
+_results = []
+
+
+def check(label, cond, extra=''):
+    _results.append(bool(cond))
+    print(f'{"PASS" if cond else "FAIL"}: {label}' + (f' — {extra}' if extra and not cond else ''))
+
+
+# an ASIC card at a stated 0.6 of 100 TFLOP/s: 0.036 ATU an hour; 24 GB x 0.7 / 16 = 1.05B trainable
+CARD = dict(name='card', kind='buy', currency='USD', price=1000.0, backend='asic', train_efficiency=0.6,
+            memory_gb=24, tflops_bf16=100, mem_gbps=900, power_w=500)
+RENT = dict(name='rent', kind='rent_hourly', currency='USD', price=2.0, backend='asic', train_efficiency=0.6,
+            memory_gb=80, tflops_bf16=500, mem_gbps=3000, prepaid=True, notes='stops at 24 h')
+MYSTERY = dict(name='mystery', kind='rent_hourly', currency='USD', price=1.0, backend='asic', memory_gb=80,
+               tflops_bf16=500)
+OFFERS = [CARD, RENT, MYSTERY]
+READ = [dict(node_name='a', cpu_cores=4, cpu_gflops=300, mem_gbps=19, ram_available_mb=9000, ram_total_mb=16000,
+             nic_mbps=1000, load_avg=0.5, accelerators_json='[]', busy=False),
+        dict(node_name='b', cpu_cores=6, cpu_gflops=300, mem_gbps=15, ram_available_mb=9000, ram_total_mb=16000,
+             nic_mbps=1000, load_avg=4.0, accelerators_json='[]', busy=True)]
+
+r = tp.estimate(dict(params=1e8, tokens=1e9, substrate='card', kwh_price=0.2), OFFERS, READ)
+check('job: 100M x 1B tokens = 0.1 ATU bare; buffered x1.2 = 0.12', r['job']['atu_bare'] == 0.1
+      and r['job']['atu_buffered'] == 0.12, r['job'])
+check('the buffer defaults to 1.2', r['job']['buffer'] == 1.2)
+check('time: bare 0.1 / 0.036 = 2.78 h; buffered 3.33 h', r['time']['bare_text'] == '2.78 h'
+      and r['time']['buffered_text'] == '3.33 h', r['time'])
+check('cost on a purchase: card + electricity over the buffered hours (1000 + 0.5 kW x 3.33 h x 0.2)',
+      r['cost']['usd_buffered'] == round(1000 + 0.5 * (0.12 / 0.036) * 0.2, 2), r['cost'])
+check('feasible: fits in memory and finishes', r['feasible']['verdict'] == 'feasible', r['feasible'])
+check('tokens default to tokens_per_param x params (100M x 20 = 2B: 0.2 ATU)',
+      tp.estimate(dict(params=1e8, substrate='card'), OFFERS)['job']['atu_bare'] == 0.2)
+check('the buffer is a knob (1.5 x 0.1 = 0.15)',
+      tp.estimate(dict(params=1e8, tokens=1e9, substrate='card', buffer=1.5), OFFERS)['job']['atu_buffered'] == 0.15)
+
+big = tp.estimate(dict(params=3e9, substrate='card'), OFFERS, READ)
+check('infeasible at any time: the card cannot hold 3B to train (48 GB with Adam), whatever the time',
+      big['feasible']['verdict'] == 'infeasible' and 'no amount of time helps' in big['feasible']['why'], big['feasible'])
+check('...and it names what could hold it (the 80 GB offers)', set(big['feasible']['could_hold_it']) == {'rent', 'mystery'},
+      big['feasible'])
+check('unknown: an ASIC with no stated efficiency cannot be timed, and says so',
+      tp.estimate(dict(params=1e8, substrate='mystery'), OFFERS)['feasible']['verdict'] == 'unknown')
+slow = tp.estimate(dict(params=1e9, substrate='card'), OFFERS)
+check('impractical: 1B x 2T tokens on the card (2400 ATU buffered / 0.036 = 91 months) is past 12 months; '
+      '1B compute-optimal (24 ATU buffered: 3.97 weeks) is not',
+      tp.estimate(dict(params=1e9, tokens=2e12, substrate='card'), OFFERS)['feasible']['verdict'] == 'impractical'
+      and slow['feasible']['verdict'] == 'feasible', slow['feasible'])
+check('impractical reads its time in months of continuous running',
+      'months continuous' in tp.estimate(dict(params=1e9, tokens=2e12, substrate='card'), OFFERS)['feasible']['why'])
+dl = tp.estimate(dict(params=1e9, substrate='card', max_days=7), OFFERS)
+check('over-limit: past a deadline, with the largest compute-optimal model that meets it (buffered)',
+      dl['feasible']['verdict'] == 'over-limit' and 'deadline' in dl['feasible']['why']
+      and dl['limits']['largest_in_max_days']['params']
+      == au.fmt_params(au.optimal_params(0.036 * 7 * 24 / 1.2, 1.05e9)['params']), dl)
+mu = tp.estimate(dict(params=1e9, substrate='rent', max_usd=100), OFFERS)
+check('over-limit: past a money limit on an hourly rental, with the largest model the money trains',
+      mu['feasible']['verdict'] == 'over-limit' and 'limit' in mu['feasible']['why']
+      and mu['limits']['largest_in_max_usd']['params'] == au.fmt_params(au.optimal_params(0.18 * 50 / 1.2, 1e12)['params']), mu)
+check('a 24-hour run limit is said', any('24 h' in n for n in mu['notes']), mu['notes'])
+
+n = tp.estimate(dict(params=3e7, substrate_kind='node', substrate='a'), OFFERS, READ)
+check('node: a node trains on its measured CPU (0.018 ATU x 1.2 / (300 GFLOP/s x 0.5))',
+      n['time']['buffered_hours'] == float('%.4g' % (0.0216 / au.atu_per_hour(300e9, 0.5))), n['time'])
+check('node: a busy reading is said', 'busy' in ' '.join(tp.estimate(dict(params=3e7, substrate_kind='node', substrate='b'), OFFERS, READ)['notes']))
+i = tp.estimate(dict(params=1e8, substrate_kind='isle'), OFFERS, READ)
+check('isle: every node sharded together, slower than the ideal sum (network efficiency from ai-capacity)',
+      i['ok'] and i['rate']['atu_per_day'] < 2 * au.atu_per_hour(300e9, 0.5) * 24 and 'efficiency' in i['rate']['source'], i)
+check('isle: memory adds up when sharded (two nodes hold more than one)',
+      tp.estimate(dict(params=7e8, substrate_kind='isle'), OFFERS, READ)['feasible']['verdict'] != 'infeasible'
+      and tp.estimate(dict(params=7e8, substrate_kind='node', substrate='a'), OFFERS, READ)['feasible']['verdict'] == 'infeasible')
+for bad, why in ((dict(params=0, substrate='card'), 'params'), (dict(params=1e8, substrate='card', buffer=0.9), 'buffer'),
+                 (dict(params=1e8, substrate='nope'), 'no ComputeOffer'), (dict(params=1e8, substrate_kind='node', substrate='z'), 'no compute reading'),
+                 (dict(params=1e8, substrate_kind='moon', substrate='x'), 'substrate_kind'), (dict(params=1e8, substrate='card', stack='x'), 'stack')):
+    res = tp.estimate(bad, OFFERS, READ)
+    check('refused: %s' % why, res['ok'] is False and why in res['error'], res)
+
+# seeded example, rows, solutions
+check('seed: the example plan is a full row', all(set(p) <= set(getattr(getattr(TrainingPlan.__init__, '__wrapped__',
+      TrainingPlan.__init__), '__code__').co_varnames) for p in SEED_TRAINING_PLANS))
+ex = tp.estimate(SEED_TRAINING_PLANS[0], SEED_COMPUTE_OFFERS)
+check('seed: the example plan estimates as feasible on the seeded offers', ex['feasible']['verdict'] == 'feasible', ex)
+mgr = types.SimpleNamespace(objectTables={
+    'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},
+    'TrainingPlan': {p['name']: dict(p) for p in SEED_TRAINING_PLANS},
+    'NodeComputeReading': {r['node_name']: dict(r) for r in READ},
+    'AnalysisDefinition': {a['name']: types.SimpleNamespace(**a) for a in SEED_RESOURCES_PLAN_ANALYSES},
+    'SolutionDefinition': {x['name']: types.SimpleNamespace(**x) for x in SEED_RESOURCES_PLAN_SOLUTIONS}}, idList=[])
+check('seed: three analyses pointing at functions that exist',
+      all(callable(getattr(tp, a['callable_ref'].split(':')[1])) for a in SEED_RESOURCES_PLAN_ANALYSES))
+
+
+def run(solution, params):
+    sol = next(x for x in SEED_RESOURCES_PLAN_SOLUTIONS if x['name'] == solution)
+    return getattr(gb.execute(json.loads(sol['definition']), manager=mgr, params=params), 'final_return_value', None)
+
+
+ret = run('resources-run-training-plan', {'plan': 'example-100m-from-scratch'})
+check('solution: a saved plan by name', isinstance(ret, dict) and ret.get('ok') and ret['plan'] == 'example-100m-from-scratch', str(ret)[:300])
+ret = run('resources-run-training-plan', {'plan': 'example-100m-from-scratch', 'buffer': '1.5'})
+check('solution: a field given with the name overrides the saved one', isinstance(ret, dict) and ret['job']['buffer'] == 1.5, str(ret)[:300])
+ret = run('resources-run-training-plan', {'params': '3e7', 'substrate_kind': 'node', 'substrate': 'a'})
+check('solution: a plan given inline', isinstance(ret, dict) and ret.get('ok') and ret['substrate']['name'] == 'a', str(ret)[:300])
+ret = run('resources-run-training-plan-record', {'name': 'mine', 'params': '2e8', 'substrate': 'buy-rtx-pro-4000-sff'})
+check('solution: record saves a row and estimates it', isinstance(ret, dict) and ret.get('saved') == 'mine'
+      and 'mine' in mgr.objectTables['TrainingPlan'], str(ret)[:300])
+ret = run('resources-run-training-plans', {})
+check('solution: every saved plan estimated', isinstance(ret, dict) and ret.get('count') == 2, str(ret)[:300])
+
+print('%d/%d checks passed' % (sum(_results), len(_results)))
+raise SystemExit(0 if all(_results) else 1)

@@ -153,12 +153,13 @@ def fmt_duration(hours, training=False):
     continuous running (730 h each). Deterministic; None stays None."""
     if hours is None:
         return None
+    n = lambda x: '{:,.0f}'.format(x) if x >= 1000 else '%.3g' % x
     if hours <= 24:
         return '%.3g h' % hours if hours >= 0.1 else '%.2g min' % (hours * 60)
     days = hours / 24.0
     if not training or days <= 7:
-        return '%.3g days' % days
+        return '%s days' % n(days)
     weeks = days / 7.0
     if weeks <= 5:
-        return '%.3g weeks' % weeks
-    return '%.3g months continuous' % (hours / HOURS_PER_MONTH_CONTINUOUS)
+        return '%s weeks' % n(weeks)
+    return '%s months continuous' % n(hours / HOURS_PER_MONTH_CONTINUOUS)

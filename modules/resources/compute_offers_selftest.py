@@ -64,7 +64,7 @@ check('time: up to 24 hours in hours, above in days', au.fmt_duration(5) == '5 h
 check('time, training: above 7 days in weeks, above 5 weeks in months of continuous running (730 h)',
       au.fmt_duration(24 * 7, True) == '7 days' and au.fmt_duration(24 * 14, True) == '2 weeks'
       and au.fmt_duration(24 * 35, True) == '5 weeks' and au.fmt_duration(1460, True) == '2 months continuous'
-      and au.fmt_duration(None) is None)
+      and au.fmt_duration(None) is None and au.fmt_duration(730 * 3290, True) == '3,290 months continuous')
 
 # ---------------------------------------------------------------- offers (ASIC with a stated 0.6: round numbers)
 HOURLY = dict(name='hourly', kind='rent_hourly', currency='USD', price=2.0, backend='asic', train_efficiency=0.6,

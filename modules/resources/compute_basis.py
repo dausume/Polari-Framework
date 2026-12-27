@@ -18,3 +18,4 @@ read it.
 """
 from resources.objects.inventory.NodeComputeReading import NodeComputeReading  # noqa: F401
 from resources.objects.inventory.ComputeOffer import ComputeOffer  # noqa: F401,E402  (aic-4: rent or buy)
+from resources.objects.inventory.TrainingPlan import TrainingPlan  # noqa: F401,E402  (aic-6: training plans)

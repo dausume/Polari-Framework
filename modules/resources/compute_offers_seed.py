@@ -86,3 +86,38 @@ def _analysis(name, fn, params, description):
 
 SEED_RESOURCES_OFFER_ANALYSES = [_analysis(n, fn, p, d) for n, fn, p, d in _ANALYSES]
 SEED_RESOURCES_OFFER_SOLUTIONS = [_solution(n, p, d) for n, _, p, d in _ANALYSES]
+
+
+# ---------------------------------------------------------------- training plans (aic-6)
+SEED_TRAINING_PLANS = [
+    dict(name='example-100m-from-scratch', model_name='a 100M dense transformer, from scratch',
+         params=1e8, tokens=0.0, tokens_per_param=20.0, substrate_kind='offer', substrate='featherless-mi325x-runjob',
+         stack='tuned', buffer=1.2, is_prior=True,
+         notes='An example to copy: change the model, the size and the substrate, then run resources-training-plan.'),
+]
+
+_PLAN_FIELDS = {'params': 'Parameters to train', 'tokens': 'Tokens (0 = tokens_per_param x params)',
+                'tokens_per_param': 'Default 20 (compute-optimal)', 'substrate_kind': 'offer | node | isle',
+                'substrate': 'ComputeOffer name or node name', 'stack': 'tuned | stock',
+                'buffer': 'Multiplier on the bare minimum (default 1.2)', 'headroom': 'Usable memory fraction (0.7)',
+                'max_days': 'Deadline in days (0 = none)', 'max_usd': 'Money limit (0 = none)',
+                'practical_months': 'Past this many months of continuous running = impractical (12)',
+                'kwh_price': 'USD per kWh (0.15)', 'usd_per_eur': 'EUR to USD (1.10)', 'model_name': 'What it is'}
+_PLAN_ANALYSES = (
+    ('resources-training-plan', 'plan_training', dict({'plan': 'A saved TrainingPlan name (or give the fields)'}, **_PLAN_FIELDS),
+     'Estimate one training plan on its substrate in AI units: the job\'s ATU with the buffer, the time, the cost, and '
+     'whether it is feasible at all (infeasible: cannot hold the model at any time; impractical; over a limit).'),
+    ('resources-training-plans', 'training_plans', {}, 'Estimate every saved TrainingPlan. Reads only.'),
+    ('resources-training-plan-record', 'record_training_plan', dict({'name': 'The plan\'s name'}, **_PLAN_FIELDS),
+     'Save (or update) a TrainingPlan row, then estimate it.'),
+)
+
+
+def _plan_analysis(name, fn, params, description):
+    return dict(name=name, domain='resources', callable_ref='resources.custom.training_plan:' + fn,
+                description=description, params_json=json.dumps(params), enabled=True, is_prior=False,
+                provenance_id='resources-training-plan-v1', notes='aic-6')
+
+
+SEED_RESOURCES_PLAN_ANALYSES = [_plan_analysis(n, fn, p, d) for n, fn, p, d in _PLAN_ANALYSES]
+SEED_RESOURCES_PLAN_SOLUTIONS = [_solution(n, p, d) for n, _, p, d in _PLAN_ANALYSES]
