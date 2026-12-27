@@ -368,8 +368,8 @@ def drive_run(fm, c, der, design, fixed, corner, a_on, a_off):
 
     def sim(i):
         return DD.simulate(fm, R, v, rpm, 3, a_on, a_off, i, dt=float(spec['dt_s']), periods=int(spec['periods']),
-                           i_limit=min(1.25 * i, cap))
-    i_ref = min(float(c['rated_current_a']), cap)
+                           i_limit=min(1.25 * i, cap), band=float(fx['chop_band_rel']))
+    i_ref = min(float(c['rated_current_a']), A.chop_ref_cap(fx))
     r = sim(i_ref)
     for _ in range(3):
         if r.get('ok') is False or r['p_cu_w'] <= p_allow * 1.01:
@@ -502,7 +502,8 @@ def drive_screen(design, der, fixed, corner, numeric=None):
         R = float(c['phase_resistance_ohm_hot'])
         _, _, conv = DD.converged(fm, R, float(corner.get('supply_v', fixed.get('supply_v', 21.6))), rpm, 3,
                                   best[0], best[1], i_ref, dt=float(spec['dt_s']), periods=int(spec['periods']),
-                                  i_limit=min(1.25 * i_ref, float(A.fixed_for(fixed)['driver_i_max_a'])))
+                                  i_limit=min(1.25 * i_ref, float(A.fixed_for(fixed)['driver_i_max_a'])),
+                                  band=float(A.fixed_for(fixed)['chop_band_rel']))
         res['timestep'] = conv
         if not conv['converged']:
             res['limits'].append('timestep not converged (%.2g %% torque)' % (100 * conv['torque_rel']))

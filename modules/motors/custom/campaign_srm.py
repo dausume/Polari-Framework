@@ -65,7 +65,7 @@ SCALED_MM = ('tooth_axial_mm', 'back_disc_mm', 'segment_axial_mm')     # plus th
 NEMA_FACE_MM = {'NEMA 17': 42.3, 'NEMA 23': 56.4, 'NEMA 34': 86.0, 'NEMA 42': 110.0}
 BASE = 'axf-srm-6s4r-lam05-mild'
 FIXED = dict(bus_v=24.0, driver_i_max_a=3.0, driver_topology='asymmetric-half-bridge', driver_phases=3,
-             load_torque_nm=0.010, h_w_m2k=10.0, t_winding_max_c=50.0, wire_awg=24, process='smooth-contact-wound',
+             load_torque_nm=0.010, h_w_m2k=10.0, chop_band_rel=0.05, t_winding_max_c=50.0, wire_awg=24, process='smooth-contact-wound',
              max_case_od_mm=100.0, case_wall_mm=6.0, intended_control='srm-angle-commutation-current-chop')
 CONTROLS = ({'radii': 'baseline', 'teeth': 'A', 'steel': 'mild-sheet-0.5-radial-normal', 'potting': 'air',
              'scale': 1.0, 'wire_awg': 24},)
@@ -106,6 +106,14 @@ def with_defaults(design, fixed):
     """srx-6: a narrow campaign holds some design choices at one value: its fixed_json 'design_defaults' fills the
     keys the swept design does not name (a swept key always wins)"""
     return dict((fixed or {}).get('design_defaults') or {}, **(design or {}))
+
+
+def chop_ref_cap(fx):
+    """the highest chop reference the driver can hold: hysteresis chopping lets the current reach i_ref x (1 +
+    chop_band_rel), so a reference at the driver cap overshoots it every cycle (srx-6 36 V overshoot probe,
+    2026-12-26: peaks 3.17 A at a 3.0 A cap, 36-58 % of samples over). The reference is capped so the band top
+    sits at the driver cap."""
+    return float(fx['driver_i_max_a']) / (1.0 + float(fx['chop_band_rel']))
 
 
 def fixed_for(fixed):
@@ -443,11 +451,11 @@ def _corner_run(fmap, card, P, corner, fixed, fidelity, on=None, off=None):
     p_allow = card['allowed_copper_loss_w']
     if on is None:
         on, off = _policy(fmap_geo(P))
-    i_ref = min(card['rated_current_a'], fixed['driver_i_max_a'])
+    i_ref = min(card['rated_current_a'], chop_ref_cap(fixed))
     r = None
     for _ in range(3):                                   # scale the chop level to the thermal allowance
         r = D.simulate(fmap, R, v, rpm, 3, on, off, i_ref, dt=2e-6, periods=4,
-                       i_limit=min(1.25 * i_ref, fixed['driver_i_max_a']))
+                       i_limit=min(1.25 * i_ref, fixed['driver_i_max_a']), band=float(fixed['chop_band_rel']))
         if r['p_cu_w'] <= p_allow * 1.01:
             break
         i_ref *= math.sqrt(p_allow / r['p_cu_w']) * 0.99
@@ -567,7 +575,7 @@ def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     from motors.custom import srm_drive_sim as D, material_recipe as MR
     v = float(corner.get('supply_v', fx['bus_v']))
     rr = D.simulate(fmap, card['phase_resistance_ohm_hot'], v, rpm, 3, on, off, i_ref, dt=2e-6, periods=4,
-                    i_limit=min(1.25 * i_ref, fx['driver_i_max_a']), record=True)
+                    i_limit=min(1.25 * i_ref, fx['driver_i_max_a']), band=float(fx['chop_band_rel']), record=True)
     lam = P.get('steel_lamination_mm', 0) * MM
     rho = card['checks']['steel']['resistivity_ohm_m']
     a_t = g['bs'] * g['rm'] * g['depth']
@@ -603,7 +611,7 @@ def _hot_spot_solve(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
     from motors.custom.srm_operating_envelope import _solve_current
     t_max = float(card['t_winding_max_c'])
     t_amb = float(corner.get('ambient_c', 25.0))
-    i_cap = min(1.3 * _card(P, fx['bus_v'], 25.0, full=True)['rated_current_a'] / 1.06, fx['driver_i_max_a'])
+    i_cap = min(1.3 * _card(P, fx['bus_v'], 25.0, full=True)['rated_current_a'] / 1.06, chop_ref_cap(fx))
     seen = []
 
     def at(i):
@@ -687,7 +695,7 @@ def _evaluate(design, der, fixed, corner, fidelity):
     if truncated:
         limits.append('beyond the eddy-penetration edge (%.3g rps < %.0f rps): TRUNCATED regime, no solved '
                       'successor - scored 0' % (eddy_edge, rpm / 60.0))
-    if i_ref < min(card['rated_current_a'], fx['driver_i_max_a']) * 0.999 and not (thermal and thermal[2]['derated']):
+    if i_ref < min(card['rated_current_a'], chop_ref_cap(fx)) * 0.999 and not (thermal and thermal[2]['derated']):
         limits.append('thermal: chop level reduced to %.3f A to keep copper loss within %.2f W' % (
             i_ref, card['allowed_copper_loss_w']))
     if card['rated_current_a'] > fx['driver_i_max_a']:
@@ -749,7 +757,7 @@ def _evaluate(design, der, fixed, corner, fidelity):
     if fidelity == 'refine':
         r1, r2, conv = D.converged(fmap, card['phase_resistance_ohm_hot'], float(corner.get('supply_v', fx['bus_v'])),
                                    rpm, 3, on, off, i_ref, dt=2e-6, periods=4,
-                                   i_limit=min(1.25 * i_ref, fx['driver_i_max_a']))
+                                   i_limit=min(1.25 * i_ref, fx['driver_i_max_a']), band=float(fx['chop_band_rel']))
         res['timestep'] = conv
         res['stroke_consistency'] = fmap.stroke_check()
         if not conv['converged']:
