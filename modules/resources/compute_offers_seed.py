@@ -101,12 +101,15 @@ _PLAN_FIELDS = {'params': 'Parameters to train', 'tokens': 'Tokens (0 = tokens_p
                 'substrate': 'ComputeOffer name or node name', 'stack': 'tuned | stock',
                 'buffer': 'Multiplier on the bare minimum (default 1.2)', 'headroom': 'Usable memory fraction (0.7)',
                 'max_days': 'Deadline in days (0 = none)', 'max_usd': 'Money limit (0 = none)',
-                'practical_months': 'Past this many months of continuous running = impractical (12)',
-                'kwh_price': 'USD per kWh (0.15)', 'usd_per_eur': 'EUR to USD (1.10)', 'model_name': 'What it is'}
+                'practical_days': 'Past this many days of continuous running = impractical, still feasible (14)',
+                'kwh_price': 'USD per kWh (0.15)', 'usd_per_eur': 'EUR to USD (1.10)', 'model_name': 'What it is',
+                'run_substrate_kind': 'Where it runs: offer | node | isle (blank = where it trains)',
+                'run_substrate': 'The run ComputeOffer or node name', 'min_tokens_per_s': 'Slowest acceptable decoding (5)'}
 _PLAN_ANALYSES = (
     ('resources-training-plan', 'plan_training', dict({'plan': 'A saved TrainingPlan name (or give the fields)'}, **_PLAN_FIELDS),
      'Estimate one training plan on its substrate in AI units: the job\'s ATU with the buffer, the time, the cost, and '
-     'whether it is feasible at all (infeasible: cannot hold the model at any time; impractical; over a limit).'),
+     'whether it is feasible at all (given any time) and, apart from that, practical (within practical_days '
+     'and the limits); and the same two questions for RUNNING it (AIU) where it is meant to run.'),
     ('resources-training-plans', 'training_plans', {}, 'Estimate every saved TrainingPlan. Reads only.'),
     ('resources-training-plan-record', 'record_training_plan', dict({'name': 'The plan\'s name'}, **_PLAN_FIELDS),
      'Save (or update) a TrainingPlan row, then estimate it.'),

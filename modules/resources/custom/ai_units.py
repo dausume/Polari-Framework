@@ -163,3 +163,18 @@ def fmt_duration(hours, training=False):
     if weeks <= 5:
         return '%s weeks' % n(weeks)
     return '%s months continuous' % n(hours / HOURS_PER_MONTH_CONTINUOUS)
+
+
+RUN_BYTES_PER_PARAM = {'bf16': 2.0, 'int8': 1.0, 'int4': INT4_BYTES_PER_PARAM}
+
+
+def run_options(params, bandwidth_bytes_s, bw_fraction, usable_bytes):
+    """Running (decoding) a P-parameter model, per precision: does it fit, and its tokens a second (every weight read
+    once per token, bound by memory bandwidth). Highest precision first."""
+    out = []
+    for q in ('bf16', 'int8', 'int4'):
+        need = params * RUN_BYTES_PER_PARAM[q]
+        tps = (bandwidth_bytes_s * bw_fraction / need) if bandwidth_bytes_s and bw_fraction and need else None
+        out.append({'quant': q, 'memory_gb': round(need / 1e9, 3), 'fits': usable_bytes >= need,
+                    'tokens_per_s': float('%.4g' % tps) if tps else None})
+    return out

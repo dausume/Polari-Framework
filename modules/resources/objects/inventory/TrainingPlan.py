@@ -11,9 +11,10 @@ class TrainingPlan(treeObject):
     """A PLAN TO TRAIN ONE MODEL ON ONE SUBSTRATE, made without code (a row: fill it in the UI, or `pol resources
     train-plan ... --save`). resources-training-plan estimates it in AI units on the substrate chosen: the job's ATU
     (parameters x tokens / 1e18), with a safety buffer (default 1.2x the bare minimum), the time it takes there, what
-    it costs, and whether it is feasible AT ALL: a model the substrate cannot hold is infeasible at any time, one
-    that takes longer than `practical_months` of continuous running is impractical, one past max_days or max_usd
-    misses its limit.
+    it costs, and two separate verdicts. FEASIBLE (at all, given any time): a model the substrate cannot hold is
+    infeasible at any time. PRACTICAL (worth doing as asked): one that fits but takes longer than `practical_days` of
+    continuous running is feasible but impractical; one past max_days or max_usd is feasible but over its limit. RUNNING it is a separate verdict (AIU): on run_substrate (default: the training one), the
+    highest precision that holds the model and decodes at least min_tokens_per_s.
 
     substrate_kind / substrate: 'offer' + a ComputeOffer name, 'node' + a NodeComputeReading node name, or 'isle'
     (every recorded node together, sharded over the network at ai-capacity's efficiency)."""
@@ -22,8 +23,9 @@ class TrainingPlan(treeObject):
     def __init__(self, name: str = '', model_name: str = '', params: float = 0.0, tokens: float = 0.0,
                  tokens_per_param: float = 20.0, substrate_kind: str = 'offer', substrate: str = '',
                  stack: str = 'tuned', buffer: float = 1.2, headroom: float = 0.7, max_days: float = 0.0,
-                 max_usd: float = 0.0, practical_months: float = 12.0, kwh_price: float = 0.15,
-                 usd_per_eur: float = 1.10, is_prior: bool = False, notes: str = '', manager=None):
+                 max_usd: float = 0.0, practical_days: float = 14.0, kwh_price: float = 0.15,
+                 usd_per_eur: float = 1.10, run_substrate_kind: str = '', run_substrate: str = '',
+                 min_tokens_per_s: float = 5.0, is_prior: bool = False, notes: str = '', manager=None):
         self.name = name
         #: What is being trained (free text: an architecture, a task).
         self.model_name = model_name
@@ -46,9 +48,15 @@ class TrainingPlan(treeObject):
         self.max_days = max_days
         #: Money limit in USD (0 = none).
         self.max_usd = max_usd
-        #: Longer than this many months of continuous running is called impractical.
-        self.practical_months = practical_months
+        #: Longer than this many days of continuous running is impractical (still feasible). Default 14.
+        self.practical_days = practical_days
         self.kwh_price = kwh_price
         self.usd_per_eur = usd_per_eur
+        #: Where the trained model RUNS ('' = where it trains): offer | node | isle, and its name. Running is judged
+        #: apart from training (AIU, not ATU): it may run on a machine that could never train it.
+        self.run_substrate_kind = run_substrate_kind
+        self.run_substrate = run_substrate
+        #: The slowest acceptable decoding, tokens a second (a control loop: decisions a second x tokens a decision).
+        self.min_tokens_per_s = min_tokens_per_s
         self.is_prior = is_prior
         self.notes = notes

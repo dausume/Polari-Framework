@@ -29,9 +29,9 @@ def check(label, cond, extra=''):
 
 # an ASIC card at a stated 0.6 of 100 TFLOP/s: 0.036 ATU an hour; 24 GB x 0.7 / 16 = 1.05B trainable
 CARD = dict(name='card', kind='buy', currency='USD', price=1000.0, backend='asic', train_efficiency=0.6,
-            memory_gb=24, tflops_bf16=100, mem_gbps=900, power_w=500)
+            bw_efficiency=1.0, memory_gb=24, tflops_bf16=100, mem_gbps=900, power_w=500)
 RENT = dict(name='rent', kind='rent_hourly', currency='USD', price=2.0, backend='asic', train_efficiency=0.6,
-            memory_gb=80, tflops_bf16=500, mem_gbps=3000, prepaid=True, notes='stops at 24 h')
+            bw_efficiency=1.0, memory_gb=80, tflops_bf16=500, mem_gbps=3000, prepaid=True, notes='stops at 24 h')
 MYSTERY = dict(name='mystery', kind='rent_hourly', currency='USD', price=1.0, backend='asic', memory_gb=80,
                tflops_bf16=500)
 OFFERS = [CARD, RENT, MYSTERY]
@@ -48,7 +48,8 @@ check('time: bare 0.1 / 0.036 = 2.78 h; buffered 3.33 h', r['time']['bare_text']
       and r['time']['buffered_text'] == '3.33 h', r['time'])
 check('cost on a purchase: card + electricity over the buffered hours (1000 + 0.5 kW x 3.33 h x 0.2)',
       r['cost']['usd_buffered'] == round(1000 + 0.5 * (0.12 / 0.036) * 0.2, 2), r['cost'])
-check('feasible: fits in memory and finishes', r['feasible']['verdict'] == 'feasible', r['feasible'])
+check('feasible: fits in memory and finishes; practical: in 14 days', r['feasible']['verdict'] == 'feasible'
+      and r['practical']['verdict'] == 'practical', (r['feasible'], r['practical']))
 check('tokens default to tokens_per_param x params (100M x 20 = 2B: 0.2 ATU)',
       tp.estimate(dict(params=1e8, substrate='card'), OFFERS)['job']['atu_bare'] == 0.2)
 check('the buffer is a knob (1.5 x 0.1 = 0.15)',
@@ -57,25 +58,31 @@ check('the buffer is a knob (1.5 x 0.1 = 0.15)',
 big = tp.estimate(dict(params=3e9, substrate='card'), OFFERS, READ)
 check('infeasible at any time: the card cannot hold 3B to train (48 GB with Adam), whatever the time',
       big['feasible']['verdict'] == 'infeasible' and 'no amount of time helps' in big['feasible']['why'], big['feasible'])
+check('infeasible is not asked whether it is practical', big['practical']['verdict'] == 'n/a', big['practical'])
 check('...and it names what could hold it (the 80 GB offers)', set(big['feasible']['could_hold_it']) == {'rent', 'mystery'},
       big['feasible'])
 check('unknown: an ASIC with no stated efficiency cannot be timed, and says so',
       tp.estimate(dict(params=1e8, substrate='mystery'), OFFERS)['feasible']['verdict'] == 'unknown')
 slow = tp.estimate(dict(params=1e9, substrate='card'), OFFERS)
-check('impractical: 1B x 2T tokens on the card (2400 ATU buffered / 0.036 = 91 months) is past 12 months; '
-      '1B compute-optimal (24 ATU buffered: 3.97 weeks) is not',
-      tp.estimate(dict(params=1e9, tokens=2e12, substrate='card'), OFFERS)['feasible']['verdict'] == 'impractical'
-      and slow['feasible']['verdict'] == 'feasible', slow['feasible'])
-check('impractical reads its time in months of continuous running',
-      'months continuous' in tp.estimate(dict(params=1e9, tokens=2e12, substrate='card'), OFFERS)['feasible']['why'])
-dl = tp.estimate(dict(params=1e9, substrate='card', max_days=7), OFFERS)
-check('over-limit: past a deadline, with the largest compute-optimal model that meets it (buffered)',
-      dl['feasible']['verdict'] == 'over-limit' and 'deadline' in dl['feasible']['why']
+check('FEASIBLE BUT IMPRACTICAL: 1B compute-optimal on the card (24 ATU buffered: 3.97 weeks) fits and finishes, '
+      'past the 14 practical days', slow['feasible']['verdict'] == 'feasible'
+      and slow['practical']['verdict'] == 'impractical', (slow['feasible'], slow['practical']))
+check('...and practical with a longer practical_days (30)',
+      tp.estimate(dict(params=1e9, substrate='card', practical_days=30), OFFERS)['practical']['verdict'] == 'practical')
+check('impractical reads its time in months of continuous running when long (1B x 2T tokens: 91 months)',
+      'months continuous' in tp.estimate(dict(params=1e9, tokens=2e12, substrate='card'), OFFERS)['practical']['why'])
+old = tp.estimate(dict(params=1e8, substrate_kind='isle'), OFFERS, READ)
+check('100M on old clustered computers: feasible, but impractical', old['feasible']['verdict'] == 'feasible'
+      and old['practical']['verdict'] == 'impractical', (old['time'], old['practical']))
+dl = tp.estimate(dict(params=1e9, substrate='card', max_days=7, practical_days=60), OFFERS)
+check('over-limit: feasible, past a deadline, with the largest compute-optimal model that meets it (buffered)',
+      dl['feasible']['verdict'] == 'feasible' and dl['practical']['verdict'] == 'over-limit'
+      and 'deadline' in dl['practical']['why']
       and dl['limits']['largest_in_max_days']['params']
       == au.fmt_params(au.optimal_params(0.036 * 7 * 24 / 1.2, 1.05e9)['params']), dl)
 mu = tp.estimate(dict(params=1e9, substrate='rent', max_usd=100), OFFERS)
 check('over-limit: past a money limit on an hourly rental, with the largest model the money trains',
-      mu['feasible']['verdict'] == 'over-limit' and 'limit' in mu['feasible']['why']
+      mu['practical']['verdict'] == 'over-limit' and 'limit' in mu['practical']['why']
       and mu['limits']['largest_in_max_usd']['params'] == au.fmt_params(au.optimal_params(0.18 * 50 / 1.2, 1e12)['params']), mu)
 check('a 24-hour run limit is said', any('24 h' in n for n in mu['notes']), mu['notes'])
 
@@ -95,11 +102,45 @@ for bad, why in ((dict(params=0, substrate='card'), 'params'), (dict(params=1e8,
     res = tp.estimate(bad, OFFERS, READ)
     check('refused: %s' % why, res['ok'] is False and why in res['error'], res)
 
+# running (AIU), judged apart from training (ATU)
+ru = tp.estimate(dict(params=1e9, substrate='card', run_substrate_kind='node', run_substrate='a'), OFFERS, READ)['running']
+check('run: on its own substrate (a node), apart from where it trains', ru['on']['name'] == 'a', ru)
+check('run: the highest precision that fits and is fast enough: 1B at bf16 = 2 GB, 19 GB/s / 2 GB = 9.5 tokens/s',
+      ru['verdict'] == 'feasible' and ru['quant'] == 'bf16' and ru['tokens_per_s'] == 9.5, ru)
+ru = tp.estimate(dict(params=1e9, substrate='card', run_substrate_kind='node', run_substrate='a', min_tokens_per_s=12),
+                 OFFERS, READ)['running']
+check('run: a faster floor moves it to a lower precision (int8: 19 tokens/s)', ru['quant'] == 'int8'
+      and ru['tokens_per_s'] == 19.0, ru)
+ru = tp.estimate(dict(params=1e9, substrate='card', run_substrate_kind='node', run_substrate='a', min_tokens_per_s=100),
+                 OFFERS, READ)['running']
+check('run: too slow at every precision is feasible but impractical, not infeasible', ru['verdict'] == 'feasible'
+      and ru['practical'] == 'impractical', ru)
+check('run: practical when fast enough', tp.estimate(dict(params=1e9, substrate='card', run_substrate_kind='node',
+      run_substrate='a'), OFFERS, READ)['running']['practical'] == 'practical')
+ru = tp.estimate(dict(params=1e8, substrate='card', run_substrate='mystery', run_substrate_kind='offer'), OFFERS)['running']
+check('run: an ASIC with no stated bandwidth efficiency has an unknown speed, said as unknown', ru['verdict'] == 'unknown', ru)
+ru = tp.estimate(dict(params=2e10, substrate='rent', run_substrate_kind='node', run_substrate='a'), OFFERS, READ)['running']
+check('run: infeasible when it cannot hold the model even at int4 (20B x 0.5625 = 11.25 GB > 6.15 GB)',
+      ru['verdict'] == 'infeasible' and 'even at int4' in ru['why'], ru)
+both = tp.estimate(dict(params=3e9, substrate_kind='node', substrate='a', run_substrate='rent', run_substrate_kind='offer'),
+                   OFFERS, READ)
+check('train and run differ: a 3B model infeasible to train on a node can still run on an offer',
+      both['feasible']['verdict'] == 'infeasible' and both['running']['verdict'] == 'feasible', both['running'])
+check('run: defaults to where it trains; the isle runs on its best single node (no cluster needed to run)',
+      tp.estimate(dict(params=1e8, substrate_kind='isle'), OFFERS, READ)['running']['on']['name'] == 'a')
+check('run: its AIU an hour is reported', tp.estimate(dict(params=1e8, substrate='card'), OFFERS)['running']['aiu_per_hour'])
+check('run: a run node with no reading is unknown on both axes, never a crash',
+      tp.estimate(dict(params=1e8, substrate='card', run_substrate_kind='node', run_substrate='zz'), OFFERS, READ)
+      ['running'] == {'verdict': 'unknown', 'practical': 'n/a', 'why': "no compute reading for node 'zz'"})
+check('refused: a run substrate kind that does not exist',
+      tp.estimate(dict(params=1e8, substrate='card', run_substrate_kind='moon', run_substrate='x'), OFFERS)['ok'] is False)
+
 # seeded example, rows, solutions
 check('seed: the example plan is a full row', all(set(p) <= set(getattr(getattr(TrainingPlan.__init__, '__wrapped__',
       TrainingPlan.__init__), '__code__').co_varnames) for p in SEED_TRAINING_PLANS))
 ex = tp.estimate(SEED_TRAINING_PLANS[0], SEED_COMPUTE_OFFERS)
-check('seed: the example plan estimates as feasible on the seeded offers', ex['feasible']['verdict'] == 'feasible', ex)
+check('seed: the example plan estimates as feasible and practical on the seeded offers',
+      ex['feasible']['verdict'] == 'feasible' and ex['practical']['verdict'] == 'practical', ex)
 mgr = types.SimpleNamespace(objectTables={
     'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},
     'TrainingPlan': {p['name']: dict(p) for p in SEED_TRAINING_PLANS},

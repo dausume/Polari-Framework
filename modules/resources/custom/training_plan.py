@@ -15,13 +15,18 @@ The estimate:
               sharded together, at ai-capacity's sharded network efficiency (not the ideal sum)
   time        buffered ATU / ATU an hour, read as days / weeks / months of continuous running
   cost        offer only: hourly x hours; monthly: setup + whole months; buy: card + host + electricity
-  feasible?   (first that applies)
-    infeasible    it cannot hold the model to train (params x 16 bytes > usable memory): no amount of time helps;
-                  the offers and nodes that could hold it are named
-    unknown       its ATU rate is unknown (no stated TFLOP/s, or an ASIC with no stated efficiency)
-    impractical   it could, but takes longer than practical_months of continuous running (default 12)
-    over-limit    past max_days or max_usd
-    feasible      none of the above
+  Two separate questions, for training (ATU) and again for running (AIU):
+  FEASIBLE   can it be done AT ALL, given any amount of time?
+    infeasible    training: it cannot hold the model (params x 16 bytes > usable memory); running: not even at int4.
+                  No amount of time helps; for training, the offers and nodes that could hold it are named
+    unknown       its rate is unknown (no stated TFLOP/s or bandwidth, or an ASIC with no stated efficiency)
+    feasible      otherwise
+  PRACTICAL  is it worth doing as asked? (only asked of a feasible plan)
+    impractical   training: takes longer than practical_days of continuous running (default 14, a knob);
+                  running: decodes under min_tokens_per_s at every precision that fits
+    over-limit    training: past max_days or max_usd
+    practical     otherwise
+  So 100M on a few old computers is feasible (it fits, it finishes) and impractical (it takes months).
   limits      with max_days / max_usd: the largest compute-optimal model the substrate trains within them (buffered)
 """
 import math
@@ -32,12 +37,14 @@ from resources.custom import compute_offers as co
 
 ROW = 'TrainingPlan'
 FIELDS = ('name', 'model_name', 'params', 'tokens', 'tokens_per_param', 'substrate_kind', 'substrate', 'stack',
-          'buffer', 'headroom', 'max_days', 'max_usd', 'practical_months', 'kwh_price', 'usd_per_eur', 'notes')
+          'buffer', 'headroom', 'max_days', 'max_usd', 'practical_days', 'kwh_price', 'usd_per_eur', 'notes',
+          'run_substrate_kind', 'run_substrate', 'min_tokens_per_s')
 DEFAULTS = {'model_name': '', 'params': 0.0, 'tokens': 0.0, 'tokens_per_param': 20.0, 'substrate_kind': 'offer',
             'substrate': '', 'stack': 'tuned', 'buffer': 1.2, 'headroom': 0.7, 'max_days': 0.0, 'max_usd': 0.0,
-            'practical_months': 12.0, 'kwh_price': 0.15, 'usd_per_eur': 1.10, 'notes': ''}
-_NUM = ('params', 'tokens', 'tokens_per_param', 'buffer', 'headroom', 'max_days', 'max_usd', 'practical_months',
-        'kwh_price', 'usd_per_eur')
+            'practical_days': 14.0, 'kwh_price': 0.15, 'usd_per_eur': 1.10, 'notes': '',
+            'run_substrate_kind': '', 'run_substrate': '', 'min_tokens_per_s': 5.0}
+_NUM = ('params', 'tokens', 'tokens_per_param', 'buffer', 'headroom', 'max_days', 'max_usd', 'practical_days',
+        'kwh_price', 'usd_per_eur', 'min_tokens_per_s')
 _MIB = 1024.0 * 1024.0
 _g = co._g
 
@@ -56,12 +63,18 @@ def _clean(fields):
         return None, 'params must be > 0'
     if p['buffer'] < 1:
         return None, 'buffer must be >= 1 (it is a margin on the bare minimum)'
-    if not 0 < p['headroom'] <= 1 or not p['usd_per_eur'] > 0 or not p['practical_months'] > 0:
-        return None, 'headroom in (0, 1]; usd_per_eur, practical_months > 0'
+    if not 0 < p['headroom'] <= 1 or not p['usd_per_eur'] > 0 or not p['practical_days'] > 0:
+        return None, 'headroom in (0, 1]; usd_per_eur, practical_days > 0'
     if p['substrate_kind'] not in ('offer', 'node', 'isle'):
         return None, 'substrate_kind must be offer, node or isle'
     if p['substrate_kind'] != 'isle' and not p['substrate']:
         return None, 'name the substrate (a ComputeOffer name or a node name)'
+    if p['run_substrate_kind'] and p['run_substrate_kind'] not in ('offer', 'node', 'isle'):
+        return None, 'run_substrate_kind must be offer, node or isle'
+    if p['run_substrate_kind'] and p['run_substrate_kind'] != 'isle' and not p['run_substrate']:
+        return None, 'name the run substrate (a ComputeOffer name or a node name)'
+    if not p['min_tokens_per_s'] > 0:
+        return None, 'min_tokens_per_s must be > 0'
     if p['stack'] not in au.STACK_NAMES:
         return None, 'stack must be one of %s' % ', '.join(au.STACK_NAMES)
     if not p['tokens']:
@@ -181,7 +194,7 @@ def estimate(plan, offers=(), readings=()):
                    'buffered_hours': co._r(hours), 'buffered_days': co._r(hours / 24) if hours else None}
     cost, cwhy = _cost(offer, hours, p) if hours else (None, '')
     out['cost'] = {'usd_buffered': round(cost, 2) if cost is not None else None, 'note': cwhy}
-    # feasibility, first that applies
+    # feasible: at all, given any time
     if units['trainable_params'] < p['params']:
         holders = _could_hold(p['params'], p, offers, readings)
         out['feasible'] = {'verdict': 'infeasible', 'why': (
@@ -191,20 +204,27 @@ def estimate(plan, offers=(), readings=()):
     elif hours is None:
         out['feasible'] = {'verdict': 'unknown', 'why': 'its ATU rate is unknown (%s)' % (
             'no stated TFLOP/s' if units['efficiency'] else 'no achieved efficiency for its stack: state one')}
-    elif hours > p['practical_months'] * au.HOURS_PER_MONTH_CONTINUOUS:
-        out['feasible'] = {'verdict': 'impractical', 'why': 'it fits, but takes %s, past %g months of continuous running'
-                           % (out['time']['buffered_text'], p['practical_months'])}
+    else:
+        out['feasible'] = {'verdict': 'feasible', 'why': 'it holds the model and finishes, in %s (buffered)'
+                           % out['time']['buffered_text']}
+    # practical: worth doing as asked (only for a feasible plan)
+    if out['feasible']['verdict'] != 'feasible':
+        out['practical'] = {'verdict': 'n/a', 'why': 'not feasible' if out['feasible']['verdict'] == 'infeasible'
+                            else 'its time is unknown'}
+    elif hours > p['practical_days'] * 24:
+        out['practical'] = {'verdict': 'impractical', 'why': 'takes %s, past %g days of continuous running'
+                            % (out['time']['buffered_text'], p['practical_days'])}
     else:
         over = []
         if p['max_days'] and hours > p['max_days'] * 24:
             over.append('takes %s, past the %g-day deadline' % (out['time']['buffered_text'], p['max_days']))
         if p['max_usd'] and cost is not None and cost > p['max_usd']:
             over.append('costs $%.0f, past the $%.0f limit' % (cost, p['max_usd']))
-        out['feasible'] = ({'verdict': 'over-limit', 'why': '; '.join(over)} if over else
-                           {'verdict': 'feasible', 'why': 'fits in memory and finishes in %s (buffered)'
-                            % out['time']['buffered_text']})
-        if cwhy and out['feasible']['verdict'] == 'feasible':
-            out['feasible']['why'] += '; ' + cwhy
+        out['practical'] = ({'verdict': 'over-limit', 'why': '; '.join(over)} if over else
+                            {'verdict': 'practical', 'why': 'finishes in %s (buffered), within %g days'
+                             % (out['time']['buffered_text'], p['practical_days'])})
+    if cwhy:
+        out['practical']['why'] += '; ' + cwhy
     # the largest compute-optimal model within the limits (buffered)
     lim = {}
     if units['atu_per_hour']:
@@ -217,6 +237,61 @@ def estimate(plan, offers=(), readings=()):
                                   units['trainable_params'])
             lim['largest_in_max_usd'] = {'params': au.fmt_params(m['params']), 'bound_by': m['bound_by']}
     out['limits'] = lim
+    out['running'] = _running(p, offers, readings)
+    return out
+
+
+def _run_target(p, offers, readings):
+    """(description, bandwidth B/s, bandwidth fraction, usable bytes, basis) of where the model RUNS: the run
+    substrate, or the training one. Running needs no cluster: on the isle, the best single node (replicas add streams,
+    not a larger or faster model)."""
+    kind = p['run_substrate_kind'] or p['substrate_kind']
+    name = p['run_substrate'] if p['run_substrate_kind'] else p['substrate']
+    if kind == 'offer':
+        o = next((x for x in offers if _g(x, 'name') == name), None)
+        if o is None:
+            return None, 'no ComputeOffer named %r' % name
+        e = au.efficiency(_g(o, 'backend') or '', p['stack'], _g(o, 'train_efficiency'), _g(o, 'bw_efficiency'))
+        return ({'kind': 'offer', 'name': name, 'backend': _g(o, 'backend')}, float(_g(o, 'mem_gbps') or 0) * 1e9,
+                e['bw'], float(_g(o, 'memory_gb') or 0) * 1e9 * p['headroom'], e['basis'])
+    rows = list(readings) if kind == 'isle' else [r for r in readings if _g(r, 'node_name') == name]
+    if not rows:
+        return None, ('no compute reading for node %r' % name) if kind == 'node' else 'no compute readings for the isle'
+    best = max(rows, key=lambda r: float(_g(r, 'mem_gbps') or 0))
+    return ({'kind': 'node', 'name': _g(best, 'node_name'), 'backend': 'cpu'}, float(_g(best, 'mem_gbps') or 0) * 1e9,
+            au.STACKS['cpu']['bw'], float(_g(best, 'ram_available_mb') or 0) * _MIB * p['headroom'], 'measured')
+
+
+def _running(p, offers, readings):
+    """AIU feasibility, apart from training: can the substrate hold the model at some precision, and does it decode
+    at least min_tokens_per_s. Picks the highest precision that does both."""
+    t = _run_target(p, offers, readings)
+    if t[0] is None:
+        return {'verdict': 'unknown', 'practical': 'n/a', 'why': t[1]}
+    desc, bw, frac, usable, basis = t
+    opts = au.run_options(p['params'], bw, frac, usable)
+    aiu_h = au.aiu_per_hour(bw, frac)
+    out = {'on': desc, 'options': opts, 'aiu_per_hour': co._r(aiu_h), 'min_tokens_per_s': p['min_tokens_per_s'],
+           'runs_up_to': au.fmt_params(au.runnable_params(usable)), 'bandwidth_basis': basis}
+    fits = [o for o in opts if o['fits']]
+    timed = [o for o in fits if o['tokens_per_s']]
+    good = [o for o in timed if o['tokens_per_s'] >= p['min_tokens_per_s']]
+    if not fits:
+        out.update(verdict='infeasible', why='it cannot hold %s parameters even at int4 (%.3g GB; room for %s): no '
+                   'setting helps' % (au.fmt_params(p['params']), opts[-1]['memory_gb'], out['runs_up_to']),
+                   practical='n/a')
+    elif not timed:
+        out.update(verdict='unknown', why='it holds it, but its decoding speed is unknown (no stated bandwidth, or '
+                   'an ASIC with no stated bandwidth efficiency)', practical='n/a')
+    elif not good:
+        best = max(timed, key=lambda o: o['tokens_per_s'])
+        out.update(verdict='feasible', practical='impractical', quant=best['quant'], tokens_per_s=best['tokens_per_s'],
+                   why='it holds it and runs, but at %g tokens/s at best (%s), under the %g asked'
+                   % (best['tokens_per_s'], best['quant'], p['min_tokens_per_s']))
+    else:
+        g = good[0]
+        out.update(verdict='feasible', practical='practical', quant=g['quant'], tokens_per_s=g['tokens_per_s'],
+                   why='runs at %s, %g tokens/s (%.3g GB)' % (g['quant'], g['tokens_per_s'], g['memory_gb']))
     return out
 
 
