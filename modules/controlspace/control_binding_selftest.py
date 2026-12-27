@@ -121,79 +121,124 @@ check('a drive smaller than the design\'s output limit is refused (it would be f
       'not); a design whose output states no limit is refused too',
       'flat out' in bad(lambda: CB.compile_binding(PROG, SENSOR, dict(DRIVE, value_at_full_duty=2.0)))
       and 'states no lo / hi' in bad(lambda: CB.compile_binding(prog_of(rows(out=None)), SENSOR, DRIVE)))
-c_text = CB.render_c(PROG, b)
-code = re.sub(r'/\*.*?\*/|#include[^\n]*', '', c_text, flags=re.S)
-check('the generated hw_binding.c is integers only (no float, no double, no division) and names the stated sources',
+hal, macros = CB.hal_part(b)
+c_text = CB.render_c(PROG, b, macros)
+code = re.sub(r'/\*.*?\*/|#include[^\n]*|#error[^\n]*', '', c_text, flags=re.S)
+check('the generated hw_binding.c is integers only (no float, no double, no division), names the stated sources, and '
+      'names NO register: the ADC through hal.h, the duty and the direction pin through generated HAL units',
       not re.search(r'\b(float|double)\b|/|%', code) and 'selftest premise: 300 degrees' in c_text
-      and 'OCR0A' in code and 'PORTD' in code, code[:300])
-check('D9 uses Timer1 in the same 8-bit fast mode', 'TCCR1A' in CB.render_c(PROG, CB.compile_binding(PROG, SENSOR, dict(DRIVE, pwm_pin=9))))
+      and not re.search(r'\b(OCR\w+|PORT\w|DDR\w|ADMUX|ADCSRA|TCCR\w+)\b', code)
+      and 'hal_adc_read(ADC_CHANNEL)' in code and 'HAL_PWM_SET_DUTY(' in code and 'HAL_GPIO_SET_LOW_PD7()' in code, code[:300])
+check('what the binding REQUIRES of the HAL is exactly the direction pin\'s three units on its pin; a drive with no '
+      'direction pin requires nothing',
+      [u['key'] for u in hal['units']] and {u['operation'] for u in hal['units']} == set(CB.DIR_OPS)
+      and {u['pin'] for u in hal['units']} == {'PD7'}
+      and CB.hal_part(CB.compile_binding(prog_of(rows(out=(0.0, 3.0))), SENSOR,
+                                         {k: v for k, v in DRIVE.items() if k != 'direction_pin'})) == (None, {}), hal['units'])
+rp = CB.compile_binding(PROG, dict(kind='replay', counts=[5, None, -7], source='selftest table'), dict(kind='none', source='selftest'))
+check('a replay sensor (tests, bench replays) reads a table and no pin, a "none" drive drives nothing: no board knob is '
+      'fixed and nothing is required of the HAL',
+      CB.knobs(rp) == {} and CB.hal_part(rp) == (None, {}) and 'hal_adc_read' not in CB.render_c(PROG, rp, {})
+      and 'HAL_PWM' not in CB.render_c(PROG, rp, {})
+      and 'whole numbers' in bad(lambda: CB.compile_binding(PROG, dict(kind='replay', counts=[1.5], source='x'), DRIVE)))
 
-# ---- through the registered compiler and the board module's gen
-from board.custom import gen as G
+# ---- as a variant of the board module's template: `pol board gen uno --variant uno-control-loop`
+from board.custom import gen as G, variants as V
+from controlspace.custom import control_device as DV
+from controlspace.custom import control_firmware as FW
 BIND = row(B.ControlBinding, name='pot-pos-on-uno', design_name='pot-pos', loop_name='axis', device_id=4,
            board='arduino-uno-r3', sensor_json=json.dumps(SENSOR), drive_json=json.dumps(DRIVE))
-tables = dict(rows(), ControlBinding=[BIND])
+tables = dict(rows(), ControlBinding=[BIND], EnumMapping=[dict(r_) for r_ in S.SEED_CONTROL_ENUM_MAPPINGS])
 tmp = tempfile.mkdtemp(prefix='ctl-bind-')
 try:
-    r = G.gen_compiled('uno', 'controlspace-loop', dict(design_name='pot-pos', binding_name='pot-pos-on-uno'),
-                       os.path.join(tmp, 'w1'), mgr(tables))
+    r = FW.generate(mgr(tables), 'pot-pos-on-uno', os.path.join(tmp, 'w1'))
     files = sorted(os.listdir(r['project_dir']))
-    check('`pol board gen` with the control space\'s compiler writes the whole project where `pol board build` looks: %s'
-          % ', '.join(files),
-          files == ['control_loop_cfg.h', 'controlloopstate_packets.h', 'ctl_edge.h', 'hw_binding.c', 'main.c', 'pot_pos_ctl.h']
-          and r['state'] == 'generated' and r['variant'] == 'compiled:controlspace-loop'
-          and G.read_record(os.path.join(tmp, 'w1'))['source_sha'] == r['source_sha'], files)
+    TEMPLATE = {'Makefile', 'hal.c', 'hal.h', 'main.c'}
+    BOARD_GEN = {'board_config.h', 'controlloopstate_packets.h', 'polari_hal_atmega328p.h'}
+    COMPILED = {'control_loop_cfg.h', 'ctl_edge.h', 'hw_binding.c', 'pot_pos_ctl.h'}
+    tpl = os.path.join(os.path.dirname(G.__file__), 'firmware', 'uno')
+    check('the project is the board template\'s (%s), what the board module generates for every variant (%s) and the '
+          'part compiled from the design\'s rows (%s), in one folder' % tuple(', '.join(sorted(x)) for x in (TEMPLATE, BOARD_GEN, COMPILED)),
+          set(files) == TEMPLATE | BOARD_GEN | COMPILED and r['variant'] == 'uno-control-loop' and r['state'] == 'generated'
+          and open(os.path.join(r['project_dir'], 'main.c')).read() == open(os.path.join(tpl, 'apps', 'control_loop.c')).read()
+          and open(os.path.join(r['project_dir'], 'hal.c')).read() == open(os.path.join(tpl, 'hal.c')).read(), files)
+    cfg = open(os.path.join(r['project_dir'], 'board_config.h')).read()
+    hh = open(os.path.join(r['project_dir'], 'polari_hal_atmega328p.h')).read()
+    check('the rows fix the board\'s knobs: the loop\'s name and device id, the pot\'s channel, the drive\'s pin; only the '
+          'features this loop uses are on',
+          '#define RIG_NAME     "axis"' in cfg and '#define DEVICE_ID    4u' in cfg and '#define PWM_PIN      6' in cfg
+          and '#define ADC_CHANNEL  0' in cfg and '#define FEATURE_LED  0' in cfg and '#define FEATURE_ADC  1' in cfg
+          and '#define RX_RING 128' in cfg, cfg)
+    units = set(re.findall(r'^/\* (\w+\.\w+) on', hh, re.M))
+    check('the ONE generated HAL header holds what this build uses and nothing else: the serial link, the tick, the ADC, '
+          'the PWM output on D6 and the direction pin on D7; no LED, no button, no interrupt-pin unit (%d kinds of unit)'
+          % len(units),
+          {'gpio.set_high', 'gpio.set_low', 'pwm.set_duty', 'adc.result', 'uart.write', 'timer.init_ctc'} <= units
+          and not any(u.startswith('int.') or u == 'gpio.pull_up' for u in units) and 'PB5' not in hh
+          and 'HAL_GPIO_SET_LOW_PD7' in hh and 'HAL_PWM_SET_DUTY_PD6' in hh, sorted(units))
     cls = json.loads(r['classes_json'])
     rep = json.load(open(os.path.join(tmp, 'w1', 'pot_pos_ctl_report.json')))
-    check('the build record names the class the firmware speaks, with its contract and wire hashes and the hash of the '
-          'header in the project; the compile report (beside the project, not in it) carries the binding with its '
-          'sources; the record has every field a FirmwareBuild row takes',
-          [c['class'] for c in cls] == ['ControlLoopState'] and cls[0]['hash_v2'] and cls[0]['contract_hash']
-          and cls[0]['header_sha256'] == G.sha256(open(os.path.join(r['project_dir'], 'controlloopstate_packets.h')).read())
-          and rep['binding']['sensor']['source'].startswith('selftest premise') and rep['loop_name'] == 'axis'
-          and 'CTL_DEVICE_ID 4u' in open(os.path.join(r['project_dir'], 'control_loop_cfg.h')).read()
-          and set(G.row_fields(r)) >= {'name', 'variant', 'classes_json', 'source_sha', 'repro_json'}, cls)
+    repro = json.loads(r['repro_json'])
+    comp_in = [x for x in repro['inputs'] if x['label'].startswith('compiled by controlspace-loop')]
+    check('the build record is the board module\'s own: the class from its pinned contract with the same wire hash the '
+          'model uses, every compiled file listed as an input by hash with the rows it came from, the knobs that name '
+          'those rows; the compile report sits beside the project with the binding\'s sources',
+          [(c['class'], c['source']) for c in cls] == [('ControlLoopState', 'pinned')]
+          and cls[0]['hash_v2'] == DV.wire_spec()['hash_v2']
+          and {x['path'] for x in comp_in} == {'project/' + f for f in COMPILED}
+          and 'binding_name=pot-pos-on-uno' in comp_in[0]['label']
+          and repro['knobs']['control_design'] == 'pot-pos' and repro['knobs']['control_binding'] == 'pot-pos-on-uno'
+          and rep['binding']['sensor']['source'].startswith('selftest premise') and rep['loop_name'] == 'axis', (cls, comp_in[:1]))
+    pin = json.load(open(os.path.join(os.path.dirname(G.__file__), 'contracts', 'ControlLoopState.v1.json')))
+    from grpcbridge.custom import proto_gen
+    from controlspace.custom import control_state as ST
+    check('the contract pinned in the board module is the class\'s own: same field map, same hash as the framework '
+          'derives from the class now',
+          pin['field_map'] == DV.field_map() and pin['contract_hash'] == proto_gen.contract_hash(ST.field_snapshot())
+          and V.APP_CLASSES['control_loop'] == ('ControlLoopState',))
 
-    def refused(params, t=None, m=None):
+    def refused(fn):
         try:
-            G.gen_compiled('uno', 'controlspace-loop', params, os.path.join(tmp, 'wx'), m or mgr(t or tables))
+            fn()
             return ''
-        except G.GenRefused as e:
+        except (G.GenRefused, ValueError) as e:
             return str(e)
-    check('a project with no sensor and drive is refused here (it would not build); so are an unknown binding, a '
-          'binding of another design, and a compiler that does not exist',
-          'does not link' in refused(dict(design_name='pot-pos', loop_name='axis'))
-          and 'no ControlBinding' in refused(dict(design_name='pot-pos', binding_name='nope'))
-          and "is for design 'other'" in refused(dict(design_name='pot-pos', binding_name='pot-pos-on-uno'),
-                                                  dict(tables, ControlBinding=[dict(BIND, design_name='other')]))
-          )
-    try:
-        G.gen_compiled('uno', 'no-such-compiler', {}, os.path.join(tmp, 'wx'), mgr(tables))
-        nc = ''
-    except G.GenRefused as e:
-        nc = str(e)
-    m2 = mgr(tables)
-    m2.objectTables['GraphCompilerDefinition'] = {'controlspace-loop': SimpleNamespace(
+    seedv = [dict(v) for v in S.SEED_CONTROL_VARIANTS]
+    no_enum = {k: v for k, v in tables.items() if k != 'EnumMapping'}
+    m_off = mgr(tables)
+    m_off.objectTables['GraphCompilerDefinition'] = {'controlspace-loop': SimpleNamespace(
         **dict(next(r_ for n, c, rs in S.CONTROLSPACE_SEED_PAIRS if n == 'GraphCompilerDefinition' for r_ in rs), enabled=False))}
-    check('a compiler nobody registered is refused by name; on a server whose compiler row is switched off, the door is closed',
-          'no graph compiler' in nc and 'disabled' in refused(dict(design_name='pot-pos', binding_name='pot-pos-on-uno'), m=m2),
-          (nc, refused(dict(design_name='pot-pos', binding_name='pot-pos-on-uno'), m=m2)))
-    # the command line, as `pol board gen uno --compiler ...` runs it
+    g = lambda m, **k: G.gen('uno', work=os.path.join(tmp, 'wx'), variant='uno-control-loop', manager=m, variant_rows=seedv, **k)
+    both = dict(control_design='pot-pos', control_binding='pot-pos-on-uno')
+    check('gen refuses, naming why: the variant with no design or binding stated; no rows to read; an unknown binding; a '
+          'knob that contradicts the rows; a compiler row switched off; a server whose word-to-byte mappings differ '
+          'from the ones the firmware\'s model uses',
+          'state the knob(s) control_binding, control_design' in refused(lambda: g(mgr(tables)))
+          and 'pass --rows' in refused(lambda: g(None, **both))
+          and 'no ControlBinding' in refused(lambda: g(mgr(tables), control_design='pot-pos', control_binding='nope'))
+          and 'change the rows, not the knob' in refused(lambda: g(mgr(tables), pwm_pin=5, **both))
+          and 'disabled' in refused(lambda: g(m_off, **both))
+          and 'wire hash' in refused(lambda: g(mgr(no_enum), **both)),
+          [refused(lambda: g(mgr(tables))), refused(lambda: g(None, **both)), refused(lambda: g(mgr(tables), pwm_pin=5, **both)),
+           refused(lambda: g(m_off, **both)), refused(lambda: g(mgr(no_enum), **both))])
+    # the command line, as `pol board gen uno ...` runs it on a machine with no server
     rf = os.path.join(tmp, 'rows.json')
-    json.dump(tables, open(rf, 'w'))
+    json.dump(FW.export_rows(mgr(tables), 'pot-pos-on-uno'), open(rf, 'w'))
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        rc = G.main(['uno', '--compiler', 'controlspace-loop', '--param', 'design_name=pot-pos', '--param',
-                     'binding_name=pot-pos-on-uno', '--rows', rf, '--out', os.path.join(tmp, 'w2')])
-        rc2 = G.main(['uno', '--compiler', 'controlspace-loop', '--param', 'design_name=pot-pos', '--out', os.path.join(tmp, 'w3')])
+        rc = G.main(['uno', '--variant', 'uno-control-loop', '--knob', 'control_design=pot-pos', '--knob',
+                     'control_binding=pot-pos-on-uno', '--rows', rf, '--out', os.path.join(tmp, 'w2')])
+        rc2 = G.main(['uno', '--variant', 'uno-control-loop', '--knob', 'control_design=pot-pos', '--knob',
+                      'control_binding=pot-pos-on-uno', '--out', os.path.join(tmp, 'w3')])
     text = out.getvalue()
-    check('the command line: `pol board gen uno --compiler controlspace-loop --param ... --rows <export>` makes the '
-          'same project (same source hash); without rows it refuses and says what to pass',
-          rc == 0 and rc2 == 1 and 'pass --rows' in text
-          and G.read_record(os.path.join(tmp, 'w2'))['source_sha'] == r['source_sha'], text[-400:])
+    check('the command line: `pol board gen uno --variant uno-control-loop --knob control_design=... --knob '
+          'control_binding=... --rows <export>` makes the same project (same source hash) from an export of the rows; '
+          'without the export it is refused',
+          rc == 0 and rc2 == 1 and G.read_record(os.path.join(tmp, 'w2'))['source_sha'] == r['source_sha'], text[-500:])
     r0 = G.gen('uno', None, os.path.join(tmp, 'w4'))
-    check('the board module\'s own template path is untouched: the default variant still generates',
-          r0['variant'] == 'uno-sim-rig' and r0['state'] == 'generated')
+    check('every other variant is as before: the default still generates, with no compiled part in its record',
+          r0['variant'] == 'uno-sim-rig' and r0['state'] == 'generated' and 'compiled by' not in r0['repro_json']
+          and V.APP_COMPILED == {'control_loop': V.APP_COMPILED['control_loop']})
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

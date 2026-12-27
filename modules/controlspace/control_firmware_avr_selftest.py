@@ -1,5 +1,7 @@
-"""Selftest: the generated control-loop FIRMWARE on the ATmega328P twin (cs-3c). The project is built with avr-gcc
-(the board module's flags), run on polari-avr-twin with command frames injected into its UART at fixed cycles and a
+"""Selftest: the control-loop FIRMWARE on the ATmega328P twin (cs-3c, cs-4c). The project is the board module's
+variant uno-control-loop, made by its own generator (template app + shared hardware layer + generated HAL header +
+the part compiled from the design's rows; the measurement is a REPLAY table). It is built with avr-gcc (the board
+module's flags), run on polari-avr-twin with command frames injected into its UART at fixed cycles and a
 reset part way, and every report frame it sends is compared, byte for byte, with the model
 (control_device.FixedDevice). Needs the board engines image:
 
@@ -56,16 +58,19 @@ PROG = FX.compile_design(design('shoulder-pos', LOOP), 16)
 SPEC = DV.wire_spec()
 EVERY, REV, NAME = 5, 3, 'shoulder'
 
+from controlspace.custom import control_binding as CB
+RP = CB.compile_binding(PROG, dict(kind='replay', counts=[0], source='selftest'), dict(kind='none', source='selftest'))
+
 # ---- what the generator refuses
 check('a report that cannot be sent in the time given is refused with the arithmetic: %d bytes at 115200 Bd is '
       '%.2f ms, more than one 5 ms period' % (FW.report_bytes(NAME, 'fast', SPEC), FW.report_bytes(NAME, 'fast', SPEC) / 11.52),
-      'does not fit' in bad(lambda: FW.project(FX.compile_design(design('fast', LOOP, period=0.005), 16), NAME, 1)))
+      'does not fit' in bad(lambda: FW.parts(FX.compile_design(design('fast', LOOP, period=0.005), 16), NAME, 1, RP)))
 check('a period that is not a whole number of milliseconds is refused (the board\'s tick is 1 ms)',
-      'whole number of milliseconds' in bad(lambda: FW.project(FX.compile_design(design('odd', LOOP, period=0.0105), 16), NAME, 5)))
+      'whole number of milliseconds' in bad(lambda: FW.parts(FX.compile_design(design('odd', LOOP, period=0.0105), 16), NAME, 5, RP)))
 check('a design with a feedforward input is refused: this firmware loop takes one setpoint and one measurement',
-      'one setpoint' in bad(lambda: FW.project(FX.compile_design(design('ff', LOOP[:4] + [
+      'one setpoint' in bad(lambda: FW.parts(FX.compile_design(design('ff', LOOP[:4] + [
           ('ff', 'feedforward', {}, []), ('tot', 'sum', dict(signs=[1, 1]), ['pid', 'ff']),
-          ('out', 'output', dict(actuator='drive'), ['tot'])]), 16), NAME, 5)))
+          ('out', 'output', dict(actuator='drive'), ['tot'])]), 16), NAME, 5, RP)))
 
 # ---- the scenario: commands at fixed times (ms), a missing measurement, a reset
 c = lambda cid, **k: DV.command_frame(SPEC, cid, ST.command(NAME, cid, **k))
@@ -128,18 +133,31 @@ if not have:
 else:
     from board.custom import build as board_build
     flash_max, ram_max, _cite = board_build.limits('arduino-uno-r3')
-    tmp = tempfile.mkdtemp(prefix='ctl-fw-')
+    tmp = tmp_root = tempfile.mkdtemp(prefix='ctl-fw-')
     try:
-        pr = FW.project(PROG, NAME, EVERY, design_rev=REV, script=SCRIPT)
-        for fn, text in pr['files'].items():
-            open(os.path.join(tmp, fn), 'w').write(text)
-        check('the project is plain C only: %s' % ', '.join(sorted(pr['files'])),
-              all(f.endswith(('.c', '.h')) for f in pr['files'])
-              and list(board_build.CFLAGS) + list(board_build.LDFLAGS) == pr['cflags'], pr['cflags'])
-        srcs = sorted(f for f in pr['files'] if f.endswith('.c'))
-        b = subprocess.run(['avr-gcc'] + pr['cflags'] + ['-o', 'firmware.elf'] + srcs, cwd=tmp, capture_output=True,
+        from controlspace import controlspace_seed as SEED
+        nrow = lambda n, k, p, i: dict(name=n, design_name='shoulder-pos', kind=k, params_json=json.dumps(p), inputs_json=json.dumps(i))
+        tables = {
+            'ControlDesign': [dict(name='shoulder-pos', period_s=0.01, revision=REV, frac_bits=16, report_every=EVERY)],
+            'ControlNode': [nrow(*x) for x in LOOP],
+            'ControlBinding': [dict(name='shoulder-replay', design_name='shoulder-pos', loop_name=NAME, device_id=0,
+                                    board='arduino-uno-r3',
+                                    sensor_json=json.dumps(dict(kind='replay', counts=SCRIPT, source='this selftest: the '
+                                                                'model in closed loop on a first-order plant')),
+                                    drive_json=json.dumps(dict(kind='none', source='this selftest: nothing driven')))],
+            'EnumMapping': [dict(r) for r in SEED.SEED_CONTROL_ENUM_MAPPINGS]}
+        mg = SimpleNamespace(objectTables={c: {r['name']: SimpleNamespace(**r) for r in rs} for c, rs in tables.items()})
+        rec = FW.generate(mg, 'shoulder-replay', os.path.join(tmp, 'work'))
+        tmp_root, tmp = tmp, rec['project_dir']
+        files = sorted(os.listdir(tmp))
+        cflags = list(board_build.CFLAGS) + list(board_build.LDFLAGS)
+        srcs = sorted(f for f in files if f.endswith('.c'))
+        check('the project `pol board gen uno --variant uno-control-loop` makes is plain C on the board template: %s'
+              % ', '.join(files), all(f.endswith(('.c', '.h')) or f == 'Makefile' for f in files)
+              and srcs == ['hal.c', 'hw_binding.c', 'main.c'], files)
+        b = subprocess.run(['avr-gcc'] + cflags + ['-o', 'firmware.elf'] + srcs, cwd=tmp, capture_output=True,
                            text=True, timeout=300)
-        nolink = subprocess.run(['avr-gcc'] + pr['cflags'] + ['-o', 'nohw.elf', 'main.c'], cwd=tmp, capture_output=True,
+        nolink = subprocess.run(['avr-gcc'] + cflags + ['-o', 'nohw.elf', 'hal.c', 'main.c'], cwd=tmp, capture_output=True,
                                 text=True, timeout=300)
         check('it builds for the ATmega328P with the board module\'s own flags (-Os -Wall -Wextra -Werror); without a '
               'measurement and output binding it does NOT link (ctl_hw_read is undefined), on purpose',
@@ -208,7 +226,7 @@ else:
             check('every report names its loop, its design and the design\'s revision',
                   all(v['name'] == NAME and v['design'] == 'shoulder-pos' and v['design_rev'] == REV for v, _ in got))
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree(tmp_root, ignore_errors=True)
 
 
 def main():

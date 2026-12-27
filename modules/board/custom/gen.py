@@ -206,7 +206,7 @@ def hal_check(variant, knobs, manager=None):
     return hal
 
 
-def render_routes(r):
+def render_routes(r, compiled=None):
     """The catom route files of a resolved variant and the ONE HAL header they need -> (rendered button route | None,
     rendered sense route | None, merged HAL header | None). Writes nothing: gen() writes them into the project and the HAL page
     shows the same header (hal-1), so the page and the build can never differ."""
@@ -234,7 +234,7 @@ def render_routes(r):
     # hal-3a: plus the units the shared template uno/hal.c needs for THIS build's features and pins (base_roles), each also
     # under its role name (HAL_LED_SET_HIGH ...). Always written: hal.c includes it; a build needing nothing gets an empty one.
     from hal.custom import project as HP
-    parts = [x for x in (rendered, rendered_sense) if (x or {}).get('hal_header')]
+    parts = [x for x in (rendered, rendered_sense, compiled) if (x or {}).get('hal_header')]   # cs-4c: + what a compiled part requires
     base = base_roles(r)
     base_hdr = HP.project_header('atmega328p', {b['variable']: b['ops'] for b in base}, {b['variable']: b['pin'] for b in base}) if base else None
     headers = ([base_hdr] if base_hdr else []) + [x['hal_header'] for x in parts]
@@ -347,10 +347,64 @@ def hal_header_for(variant, board='uno', manager=None, variant_rows=None, board_
     return {'variant': r['name'], 'title': v.get('title', ''), 'app': r['app'], 'routes': routes, 'header': hdr, 'why': why}
 
 
+def compiled_parts(v, knobs, manager=None):
+    """cs-4c: the part of a variant's project that a registered GRAPH COMPILER makes from rows (V.APP_COMPILED: the app names the
+    compiler and which knobs name its rows) -> None for an ordinary app, else {compiler, params, files[{name, text, kind}],
+    knobs (what the rows fix: pins, name, device id), hal_header (the HAL units its C requires, or None), route, wire_hash_v2
+    {class: hash}, report[{name, text}]}. Refuses, naming why, when the rows are not there or the compiler does."""
+    spec = V.APP_COMPILED.get(v.get('app') or '')
+    if not spec:
+        return None
+    k = dict(V._j(v.get('knobs_json'), {}), **{a: b for a, b in knobs.items() if b is not None})
+    params = {param: k.get(knob) for knob, param in spec['knobs'].items()}
+    missing = sorted(knob for knob, param in spec['knobs'].items() if not params[param])
+    if missing:
+        raise GenRefused('variant %s (app %s) is made from rows: state the knob(s) %s (in the variant\'s knobs, or --knob name=value)'
+                         % (v.get('name'), v.get('app'), ', '.join(missing)))
+    if manager is None:
+        raise GenRefused('variant %s (app %s) is made from rows (%s): generate on a server, or pass --rows <export.json>'
+                         % (v.get('name'), v.get('app'), ', '.join('%s=%s' % kv for kv in sorted(params.items()))))
+    from types import SimpleNamespace
+    from polariNoCode.graph_compilers import compile_with
+    table = ((getattr(manager, 'objectTables', None) or {}).get('GraphCompilerDefinition') or {})
+    crow = next((r for r in (table.values() if isinstance(table, dict) else table)
+                 if (r.get('name') if isinstance(r, dict) else getattr(r, 'name', '')) == spec['compiler']), None)
+    if crow is None:   # a server that never seeded the row, or exported rows: the module's own seed row
+        import importlib
+        try:
+            crow = getattr(importlib.import_module(spec['seed'][0]), spec['seed'][1])
+        except ImportError as e:
+            raise GenRefused('app %s needs graph compiler %s, whose module is not here: %s' % (v.get('app'), spec['compiler'], e))
+    if isinstance(crow, dict):
+        crow = SimpleNamespace(**crow)
+    try:
+        out = compile_with(crow, dict(params, manager=manager, board_part=True, rig_name=k.get('rig_name'), device_id=k.get('device_id')))
+    except (ValueError, RuntimeError) as e:
+        raise GenRefused('compiler %s: %s' % (spec['compiler'], e))
+    part = out.get('board_part')
+    if not part:
+        raise GenRefused('compiler %s returned no board part for app %s' % (spec['compiler'], v.get('app')))
+    files = [a for a in out['artifacts'] if a.get('kind') in ('c-source', 'c-header')]
+    odd = [a['name'] for a in files if os.path.basename(a['name']) != a['name'] or not a['name'].endswith(('.c', '.h'))
+           or a['name'] in TEMPLATE_FILES + ('main.c', 'board_config.h')]
+    if odd:
+        raise GenRefused('compiler %s: a part is plain .c/.h files by bare name, none of them a template file (%s)' % (spec['compiler'], ', '.join(odd)))
+    return {'compiler': spec['compiler'], 'compiler_ref': getattr(crow, 'compiler_ref', ''), 'params': params, 'files': files,
+            'knobs': dict(part.get('knobs') or {}), 'hal_header': part.get('hal_header'), 'route': 'compiled:%s' % spec['compiler'],
+            'wire_hash_v2': dict(part.get('wire_hash_v2') or {}),
+            'report': [a for a in out['artifacts'] if a.get('kind') == 'compile-report']}
+
+
 def gen(board='uno', classes=None, work=None, api='', variant=None, manager=None, variant_rows=None, board_tables=None, **knobs):
     board = board_name(board)
     v = pick_variant(list(classes or []), variant, variant_rows)
     pins, pin_src, bsha, brows = board_pins(board, manager, board_tables)
+    comp = compiled_parts(v, knobs, manager)   # cs-4c: None for every app but one made from rows
+    if comp:
+        clash = sorted(a for a, b in comp['knobs'].items() if knobs.get(a) is not None and knobs[a] != b)
+        if clash:
+            raise GenRefused('the rows compiler %s read fix %s; change the rows, not the knob' % (comp['compiler'], ', '.join('%s=%s' % (a, comp['knobs'][a]) for a in clash)))
+        knobs = dict(knobs, **comp['knobs'])
     try:
         r = V.resolve(v, {a: b for a, b in knobs.items() if b is not None}, base=pins)
     except V.VariantRefused as e:
@@ -376,10 +430,14 @@ def gen(board='uno', classes=None, work=None, api='', variant=None, manager=None
     extra_headers = APP_EXTRA_HEADERS.get(r['app'], ())
     for rel in extra_headers:
         shutil.copy(os.path.join(tpl, rel), os.path.join(project, os.path.basename(rel)))
-    rendered, rendered_sense, hal_hdr = render_routes(r)
+    rendered, rendered_sense, hal_hdr = render_routes(r, comp)
     for f in (rendered, rendered_sense, hal_hdr):
         if f:
             open(os.path.join(project, f['file']), 'w').write(f['text'])
+    for f in (comp or {}).get('files', []):   # cs-4c: the compiled part, beside the template files
+        open(os.path.join(project, f['name']), 'w').write(f['text'])
+    for f in (comp or {}).get('report', []):   # beside the project, not in it (RULE 2)
+        open(os.path.join(work, f['name']), 'w').write(f['text'])
     class_rows, orders = [], {}
     bridge = str(r['knobs'].get('bridge') or '')
     rx_parser = str(r['knobs'].get('rx_parser') or 'resync')
@@ -393,6 +451,10 @@ def gen(board='uno', classes=None, work=None, api='', variant=None, manager=None
                              'another interface first, or pick 0..%d' % (r['knobs']['instance_index'], cls, count, bridge or '-',
                                                                          'no index at all' if count == 1 else '%d-bit index' % width
                                                                          if width else 'an explicit index', count - 1))
+        want = (comp or {}).get('wire_hash_v2', {}).get(cls)
+        if want and prov.get('hash_v2') != want:   # cs-4c: the compiled part was made (and is modelled) against ONE wire
+            raise GenRefused('%s: the header this build would carry has wire hash %s, the compiled part expects %s (the EnumMapping '
+                             'rows or the contract here differ from the compiler\'s)' % (cls, prov.get('hash_v2'), want))
         hfn = '%s_packets.h' % cls.lower()
         open(os.path.join(project, hfn), 'w').write(text)
         order = prov.pop('tag_order', None) or _order_from_header(text, cls)
@@ -416,6 +478,9 @@ def gen(board='uno', classes=None, work=None, api='', variant=None, manager=None
     if rendered_sense:
         tinputs += [{'label': 'isotope template (jinja2)', 'path': rendered_sense['template'], 'sha256': rendered_sense['template_sha256']},
                     {'label': 'isotope template macros (jinja2)', 'path': 'board/custom/firmware/uno/catoms/sense-led-line/_common.j2', 'sha256': rendered_sense['common_sha256']}]
+    for f in (comp or {}).get('files', []):
+        tinputs.append({'label': 'compiled by %s (%s)' % (comp['compiler'], ', '.join('%s=%s' % kv for kv in sorted(comp['params'].items()))),
+                        'path': 'project/' + f['name'], 'sha256': sha256(f['text'])})
     if hal_hdr:
         tinputs.append({'label': 'generated HAL (%d units)' % len(hal_hdr['keys']), 'path': 'hal.custom.project -> ' + hal_hdr['file'],
                         'sha256': hal_hdr['sha256'], 'units': hal_hdr['keys']})
@@ -440,88 +505,8 @@ def gen(board='uno', classes=None, work=None, api='', variant=None, manager=None
     return row
 
 
-def _compiler_row(name, manager=None):
-    """The GraphCompilerDefinition row `name`: this server's row (its enable knob respected), else the seed row a module
-    ships (offline, as `pol board gen` runs)."""
-    from types import SimpleNamespace
-    t = ((getattr(manager, 'objectTables', None) or {}).get('GraphCompilerDefinition') or {})
-    for r in (t.values() if isinstance(t, dict) else t):
-        if (r.get('name') if isinstance(r, dict) else getattr(r, 'name', '')) == name:
-            return SimpleNamespace(**r) if isinstance(r, dict) else r
-    if manager is None or not t:
-        import importlib
-        for mod, attr in COMPILER_SEEDS.get(name, ()):
-            return SimpleNamespace(**getattr(importlib.import_module(mod), attr))
-    raise GenRefused('no graph compiler named %r (known offline: %s)' % (name, ', '.join(sorted(COMPILER_SEEDS)) or 'none'))
-
-
-#: graph compilers `pol board gen --compiler` can run with no server: name -> ((module, seed row attribute),). The compiler
-#: itself stays in its own module; the board module only writes what it returns where `pol board build` looks.
-COMPILER_SEEDS = {'controlspace-loop': (('controlspace.control_compile_seed', 'SEED_CONTROLSPACE_COMPILER'),)}
-
-
-def gen_compiled(board='uno', compiler='', params=None, work=None, manager=None):
-    """A firmware project made by a registered GRAPH COMPILER (polariNoCode.graph_compilers) instead of this module's template:
-    the compiler's C artifacts become the project, with the same record `pol board build` and the installer read. The compiler
-    must say it made firmware for this board (`firmware_board`), that it links (`linkable`), and which classes it speaks
-    (`firmware_classes`). `manager`: where the compiler finds its rows (a server's manager, or a stand-in holding exported rows)."""
-    from polariNoCode.graph_compilers import compile_with
-    board = board_name(board)
-    crow = _compiler_row(compiler, manager)
-    try:
-        out = compile_with(crow, dict(params or {}, manager=manager))
-    except (ValueError, RuntimeError) as e:
-        raise GenRefused('compiler %s: %s' % (compiler, e))
-    if not out.get('firmware') or out.get('firmware_board') != board:
-        raise GenRefused('compiler %s made no firmware project for %s with these parameters (%s)'
-                         % (compiler, board, ', '.join(sorted(params or {})) or 'none'))
-    if not out.get('linkable'):
-        raise GenRefused('compiler %s made a project that does not link (no sensor and drive bound): it would not build' % compiler)
-    srcs = [a for a in out['artifacts'] if a.get('kind') in ('c-source', 'c-header')]
-    if 'main.c' not in [a['name'] for a in srcs] or any(os.path.basename(a['name']) != a['name'] or not a['name'].endswith(('.c', '.h')) for a in srcs):
-        raise GenRefused('compiler %s: a project is main.c plus plain .c/.h files by bare name' % compiler)
-    work = work or default_work(board)
-    project = os.path.join(work, 'project')
-    if os.path.isdir(project):
-        shutil.rmtree(project)
-    shutil.rmtree(os.path.join(work, 'out'), ignore_errors=True)
-    os.makedirs(project)
-    for a in srcs:
-        open(os.path.join(project, a['name']), 'w').write(a['text'])
-    viol = rule2_violations(project)
-    if viol:
-        raise GenRefused('RULE 2: a generated project holds only .c/.h/.v/.sv + Makefile/linker script — found %s' % viol)
-    for a in out['artifacts']:
-        if a.get('kind') == 'compile-report':   # beside the project, not in it (RULE 2)
-            open(os.path.join(work, a['name']), 'w').write(a['text'])
-    class_rows = []
-    for c in out.get('firmware_classes') or []:
-        text = open(os.path.join(project, c['header'])).read()
-        class_rows.append(dict(c, header_sha256=sha256(text)))
-    if not class_rows:
-        raise GenRefused('compiler %s does not say which classes its firmware speaks' % compiler)
-    ssha = source_sha(project)
-    shown = {k: v for k, v in sorted((params or {}).items())}
-    variant = 'compiled:%s' % compiler
-    row = {'name': '%s-%s' % (compiler, ssha[:12]), 'board_definition': board, 'state': 'generated', 'variant': variant,
-           'classes_json': json.dumps(class_rows), 'template': 'graph compiler %s (%s)' % (compiler, getattr(crow, 'compiler_ref', '')),
-           'source_sha': ssha, 'header_sha256': compat.combined_sha(class_rows),
-           'tag_order_json': json.dumps({c['class']: c.get('tag_order', []) for c in class_rows}),
-           'contract_hash_v2': class_rows[0]['hash_v2'] if len(class_rows) == 1 else sha256('\n'.join('%s:%s' % (c['class'], c['hash_v2']) for c in class_rows))[:16],
-           'bridge_name': '', 'instance_index': 0,
-           'artifact_sha256': '', 'engines_json': '{}', 'size_text': 0, 'size_data': 0, 'size_bss': 0, 'built_at': '',
-           'flashed_to': '', 'flash_log': '', 'generated_at': datetime.datetime.now().isoformat(timespec='seconds'), 'hex_path': '',
-           'repro_json': json.dumps({'inputs': [{'label': 'compiled %s' % a['name'], 'path': 'project/' + a['name'], 'sha256': sha256(a['text'])} for a in srcs],
-                                    'knobs': {'variant': variant, 'compiler': compiler, 'params': shown},
-                                    'how_to_regenerate': 'pol board gen uno --compiler %s %s' % (compiler, ' '.join('--param %s=%s' % kv for kv in shown.items()))}),
-           'notes': 'generated by graph compiler %s (%s); `pol board build uno` compiles it'
-                    % (compiler, ', '.join('%s=%s' % kv for kv in shown.items())), 'project_dir': project, 'work_dir': work}
-    write_record(work, row)
-    return row
-
-
 def rows_manager(path):
-    """A stand-in manager over exported rows, for the command line: a JSON file {"ClassName": [{field: value, ...}, ...]}."""
+    """cs-4c: a stand-in manager over exported rows, for the command line: a JSON file {"ClassName": [{field: value, ...}, ...]}."""
     from types import SimpleNamespace
     try:
         data = json.load(open(path))
@@ -584,32 +569,18 @@ def main(argv):
     ap.add_argument('--device-id', type=int)
     ap.add_argument('--u2x', type=int, dest='usart_u2x')
     ap.add_argument('--instance-index', type=int, dest='instance_index', help='brd-wire: this build\'s index among the bridge\'s bound instances')
-    ap.add_argument('--compiler', default='', help='a registered graph compiler that makes the whole project (e.g. controlspace-loop) instead of a template variant')
-    ap.add_argument('--param', action='append', default=[], help='with --compiler: name=value, repeatable')
-    ap.add_argument('--rows', default='', help='with --compiler: a JSON file of exported rows {"ClassName": [{...}]} the compiler reads')
+    ap.add_argument('--knob', action='append', default=[], help='name=value, repeatable: any other knob of the variant (cs-4c: control_design, control_binding)')
+    ap.add_argument('--rows', default='', help='cs-4c: a JSON export {"ClassName": [{field: value}]} for a variant made from rows (its design, its FirmwareVariant)')
     a = ap.parse_args(argv)
-    if a.compiler:
-        try:
-            if a.variant or a.classes or a.api:
-                raise GenRefused('--compiler makes the whole project: it does not combine with --variant, --class or --api')
-            bad = [p for p in a.param if '=' not in p]
-            if bad:
-                raise GenRefused('--param takes name=value (got %s)' % ', '.join(bad))
-            if not a.rows:
-                raise GenRefused('--compiler reads its design from rows: pass --rows <file.json> (an export of the rows it needs)')
-            row = gen_compiled(a.board, a.compiler, dict(p.split('=', 1) for p in a.param), a.out, rows_manager(a.rows))
-        except GenRefused as e:
-            print('[REFUSED] %s' % e)
-            return 1
-        print('[ OK ] %s  variant=%s  state=%s' % (row['name'], row['variant'], row['state']))
-        print('       project  %s  (%s)' % (row['project_dir'], ', '.join(sorted(os.listdir(row['project_dir'])))))
-        for c in json.loads(row['classes_json']):
-            print('       header   %s  contract v%s hash %s  wire v2 hash2 %s' % (c['header'], c['contract_version'], c['contract_hash'], c.get('hash_v2')))
-        print('       next     pol board build %s' % a.board)
-        return 0
     try:
-        row = gen(a.board, a.classes, a.out, a.api, variant=a.variant or None, rig_name=a.rig_name, device_id=a.device_id, usart_u2x=a.usart_u2x,
-                  instance_index=a.instance_index)
+        bad = [x for x in a.knob if '=' not in x]
+        if bad:
+            raise GenRefused('--knob takes name=value (got %s)' % ', '.join(bad))
+        extra = {n: (int(x) if re.match(r'^-?\d+$', x) else x) for n, x in (x.split('=', 1) for x in a.knob)}
+        manager = rows_manager(a.rows) if a.rows else None
+        vrows = list(((getattr(manager, 'objectTables', None) or {}).get('FirmwareVariant') or {}).values()) or None
+        row = gen(a.board, a.classes, a.out, a.api, variant=a.variant or None, manager=manager, variant_rows=vrows, rig_name=a.rig_name,
+                  device_id=a.device_id, usart_u2x=a.usart_u2x, instance_index=a.instance_index, **extra)
     except GenRefused as e:
         print('[REFUSED] %s' % e)
         return 1

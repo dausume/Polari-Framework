@@ -1,5 +1,6 @@
 """Selftest: a control loop BOUND to a potentiometer and a PWM drive, on the ATmega328P twin (cs-4b). The project is
-made through the board module's door (gen.gen_compiled, what `pol board gen uno --compiler controlspace-loop` runs),
+the board module's variant uno-control-loop (what `pol board gen uno --variant uno-control-loop` makes: its template
+app and shared hardware layer, the generated HAL header, and the part compiled from the design's rows),
 built with avr-gcc, and run with a voltage on A0; the board's own report frames and its PWM compare register are
 compared with the Python models (control_binding.read_count / write_duty, control_device.FixedDevice).
 
@@ -76,16 +77,14 @@ else:
     from board.custom import build as BB, gen as G
     tmp = tempfile.mkdtemp(prefix='ctl-bind-avr-')
     try:
-        tables = dict(H.rows(), ControlBinding=[H.BIND])
-        row = G.gen_compiled('uno', 'controlspace-loop', dict(design_name='pot-pos', binding_name='pot-pos-on-uno'),
-                             os.path.join(tmp, 'work'), H.mgr(tables))
+        row = FW.generate(H.mgr(H.tables), 'pot-pos-on-uno', os.path.join(tmp, 'work'))
         proj = row['project_dir']
         srcs = sorted(f for f in os.listdir(proj) if f.endswith('.c'))
         b = subprocess.run(['avr-gcc'] + list(BB.CFLAGS) + list(BB.LDFLAGS) + ['-o', 'firmware.elf'] + srcs, cwd=proj,
                            capture_output=True, text=True, timeout=300)
-        check('the project `pol board gen --compiler controlspace-loop` wrote builds with the board module\'s own '
+        check('the project `pol board gen uno --variant uno-control-loop` wrote builds with the board module\'s own '
               'compiler line (the one `pol board build` uses: -Os -Wall -Wextra -Werror), sources %s' % ', '.join(srcs),
-              b.returncode == 0 and srcs == ['hw_binding.c', 'main.c'], b.stderr[-1500:])
+              b.returncode == 0 and srcs == ['hal.c', 'hw_binding.c', 'main.c'], b.stderr[-1500:])
         if b.returncode == 0:
             subprocess.run(['avr-objcopy', '-O', 'ihex', '-R', '.eeprom', 'firmware.elf', 'firmware.hex'], cwd=proj, check=True)
             sizes = BB.parse_size_A(subprocess.run(['avr-size', '-A', 'firmware.elf'], cwd=proj, capture_output=True, text=True).stdout)

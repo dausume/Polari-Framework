@@ -1,20 +1,23 @@
 """
 @module controlspace.control_compile_seed
 
-cs-3d: the registered graph compiler 'controlspace-loop' (the GraphCompilerDefinition seam, as hwdigital's logic
-compiler uses it). Domain rows in, generated artifacts out:
+cs-3d / cs-4c: the registered graph compiler 'controlspace-loop' (the GraphCompilerDefinition seam, as hwdigital's
+logic compiler uses it). Domain rows in, generated artifacts out:
 
   {'manager', 'design_name'}                    -> the design's fixed-point C (`<design>_ctl.h`), the board's edge
                                                    (`ctl_edge.h`) and a compile report (JSON: every coefficient
                                                    with its rounding error, the stated limits of each filter)
-  ... + 'loop_name' (and 'device_id')           -> also the whole firmware project for the ATmega328P
-                                                   (control_firmware.project): the standing codec header, the app,
-                                                   its config. It does not link: no sensor, no drive
-  ... + 'binding_name' (a ControlBinding row)   -> the same project WITH its sensor and drive (hw_binding.c): a
-                                                   project that builds; `pol board gen uno --compiler
-                                                   controlspace-loop` writes it where `pol board build uno` finds it
+  ... + 'binding_name' (a ControlBinding row)   -> also the DESIGN-DEPENDENT PART of the firmware (control_firmware
+                                                   .parts): the loop's config and hw_binding.c for the bound sensor
+                                                   and drive; and `board_part`: the board knobs the binding fixes
+                                                   (name, device id, pins), the HAL units its C requires, and the
+                                                   wire hash its model expects
 
-The design row must state `frac_bits` (and `report_every` for a firmware project); neither is guessed here.
+The board module asks for the second form itself: `pol board gen uno --variant uno-control-loop --knob
+control_design=D --knob control_binding=B` (board.custom.gen.compiled_parts) and puts the files beside its template
+app. Nothing here writes a project.
+
+The design row must state `frac_bits` (and `report_every` for a firmware part); neither is guessed here.
 
 @consumers polariNoCode.graph_compilers.compile_with (through the seeded GraphCompilerDefinition row)
 """
@@ -25,7 +28,6 @@ from controlspace.custom import control_device as DV
 from controlspace.custom import control_firmware as FW
 from controlspace.custom import control_fixed as FX
 from controlspace.custom import control_sim as CS
-from controlspace.custom import control_state as ST
 
 NAME = 'controlspace-loop'
 
@@ -40,11 +42,6 @@ def _g(row, key, default=None):
 def _rows(manager, cls):
     t = (getattr(manager, 'objectTables', {}) or {}).get(cls, {}) or {}
     return list(t.values()) if isinstance(t, dict) else list(t)
-
-
-def proto_gen_hash():
-    from grpcbridge.custom import proto_gen
-    return proto_gen.contract_hash(ST.field_snapshot())
 
 
 def compile_control_design(domain_rows):
@@ -63,10 +60,11 @@ def compile_control_design(domain_rows):
     arts = [{'kind': 'c-header', 'name': '%s_ctl.h' % ident, 'text': head + FX.render_c(prog)},
             {'kind': 'c-header', 'name': 'ctl_edge.h', 'text': head + FX.render_edge_c()}]
     out = {'definition': None, 'frac_bits': prog['frac_bits']}
-    loop, device_id, binding = domain_rows.get('loop_name'), int(domain_rows.get('device_id', 0) or 0), None
     bname = domain_rows.get('binding_name')
     if bname:
-        # cs-4b: a ControlBinding row names the design's loop on a board and its sensor and drive
+        if design.get('report_every') is None:
+            raise ValueError("design '%s' does not state report_every: how often the board reports is not guessed"
+                             % design['name'])
         brow = next((r for r in _rows(domain_rows['manager'], 'ControlBinding') if _g(r, 'name') == bname), None)
         if brow is None:
             raise ValueError("no ControlBinding named '%s'" % bname)
@@ -79,35 +77,19 @@ def compile_control_design(domain_rows):
         except ValueError:
             raise ValueError("binding '%s': sensor_json / drive_json is not JSON" % bname)
         binding = CB.compile_binding(prog, sensor, drive)
+        hal, macros = CB.hal_part(binding)
+        knobs = CB.knobs(binding)
         loop, device_id = _g(brow, 'loop_name'), int(_g(brow, 'device_id', 0) or 0)
         if not loop:
             raise ValueError("binding '%s' does not state its loop_name" % bname)
-    if loop:
-        if design.get('report_every') is None:
-            raise ValueError("design '%s' does not state report_every: how often the board reports is not guessed"
-                             % design['name'])
-        pr = FW.project(prog, loop, int(design['report_every']), design_rev=design['revision'], device_id=device_id,
-                        binding=binding)
-        arts = [{'kind': 'c-source' if fn.endswith('.c') else 'c-header', 'name': fn,
-                 'text': text if fn == 'controlloopstate_packets.h' else head + text}
+        pr = FW.parts(prog, loop, int(design['report_every']), binding, design_rev=design['revision'], hal_macros=macros)
+        arts = [{'kind': 'c-source' if fn.endswith('.c') else 'c-header', 'name': fn, 'text': head + text}
                 for fn, text in sorted(pr['files'].items())]
-        report.update(loop_name=loop, report_every=int(design['report_every']), report_bytes=pr['report_bytes'],
-                      report_ms=pr['report_ms'], cflags=pr['cflags'])
-        if binding is None:
-            report['needs'] = 'ctl_hw_read and ctl_hw_write: the binding to a sensor and a drive (a ControlBinding row)'
-        else:
-            report['binding'] = dict(name=bname, **binding)
-        out['firmware'] = True
-        # what a board build record says of the classes this firmware speaks (board.custom.gen.gen_compiled)
-        spec = pr['spec']
-        out['firmware_board'] = BOARD
-        out['firmware_classes'] = [{'class': DV.CLASS, 'header': 'controlloopstate_packets.h', 'msg_type': DV.MSG_TYPE,
-                                    'contract_version': 1, 'contract_hash': proto_gen_hash(), 'hash_v2': spec['hash_v2'],
-                                    'index_width': spec['index_width'], 'instance_count': spec['instance_count'],
-                                    'tag_order': [f['name'] for f in spec['fields']] if 'fields' in spec else [],
-                                    'source': 'controlspace.custom.control_state (code-held field list)', 'target': 'avr',
-                                    'wire': 2, 'bridge': ''}]
-        out['linkable'] = binding is not None
+        report.update(loop_name=loop, device_id=device_id, report_every=int(design['report_every']),
+                      report_bytes=pr['report_bytes'], report_ms=pr['report_ms'])
+        report['binding'] = dict(name=bname, **binding)
+        out['board_part'] = {'board': BOARD, 'knobs': dict(knobs, rig_name=loop, device_id=device_id), 'hal_header': hal,
+                             'wire_hash_v2': {DV.CLASS: pr['spec']['hash_v2']}}
     arts.append({'kind': 'compile-report', 'name': '%s_ctl_report.json' % ident,
                  'text': json.dumps(report, indent=1, sort_keys=True)})
     out['artifacts'] = arts
@@ -119,8 +101,8 @@ SEED_CONTROLSPACE_COMPILER = {
     'domain': 'controlspace',
     'compiler_ref': 'controlspace.control_compile_seed:compile_control_design',
     'description': 'ControlDesign + ControlNode rows -> the loop\'s fixed-point C step function (integers only) and, '
-                   'given a loop name, the whole ATmega328P firmware project around the standing ControlLoopState '
-                   'codec; given a ControlBinding name, that project with its sensor and drive (it builds). Needs '
+                   'given a ControlBinding name, the design-dependent part of its ATmega328P firmware (config, sensor '
+                   'and drive binding against the HAL) for the board module\'s uno-control-loop variant. Needs '
                    'frac_bits (and report_every) stated on the design.',
     'enabled': True,
 }

@@ -54,3 +54,29 @@ try:
     CONTROLSPACE_SEED_PAIRS.append(('EnumMapping', EnumMapping, SEED_CONTROL_ENUM_MAPPINGS))
 except ImportError:      # the gRPC bridge module is not in this checkout
     pass
+
+
+# cs-4c: the firmware of a control loop is a VARIANT of the board module's UNO template (app control_loop). The row is
+# board's FirmwareVariant, seeded only with board present. It names no design: a loop's own variant row (or
+# `pol board gen --knob`) states control_design and control_binding, and gen refuses without them.
+SEED_CONTROL_VARIANTS = []
+try:
+    from board.board_basis import FirmwareVariant
+    from board.custom.variants import _v as _variant
+    SEED_CONTROL_VARIANTS = [dict(_variant(
+        'uno-control-loop', 'Control loop: a no-code design on a potentiometer and a PWM drive',
+        'One control loop designed in the control space (ControlDesign), in fixed point, bound to a sensor and a drive '
+        '(ControlBinding). The board runs the loop every period, answers each command by its number and reports the '
+        'setpoint, measurement, output, error and status as a ControlLoopState.',
+        'control_loop', ['ControlLoopState'], {'led': False, 'pwm': True, 'adc': True, 'commands': True},
+        {'rig_name': 'uno-loop', 'telemetry_hz': 10},
+        'Enable the loop with a setpoint: the measurement moves to it, status reads active (saturated at the output\'s '
+        'limit); last_command_id echoes the command\'s number with applied or rejected-invalid. Pull the sensor\'s '
+        'wire to an end: the reading goes to that end of its travel.', {},
+        notes='made from rows: state the knobs control_design and control_binding (a ControlDesign and a ControlBinding '
+              'name). telemetry_hz is not used: the design\'s report_every sets the report rate. RX_RING=128 so a '
+              'command (~40 B) is never dropped while a report (~110 B, 9.5 ms) is being sent'),
+        build_flags_json='["RX_RING=128"]', origin='seeded by controlspace')]
+    CONTROLSPACE_SEED_PAIRS.append(('FirmwareVariant', FirmwareVariant, SEED_CONTROL_VARIANTS))
+except ImportError:   # board is not on this instance: no firmware variant
+    pass

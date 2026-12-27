@@ -11,9 +11,13 @@ Control loops as no-code block diagrams, and the state object that commands a bu
   source), and every trial kept, met or missed.
 - **`custom/control_analyses`**: the doors: validate, step response, record a trial, compile; run by row name.
 - **`ControlBinding`** and **`custom/control_binding`**: a loop on a board's pins: a potentiometer on an analogue
-  pin, a PWM drive. Made and built through the board module:
-  `pol board gen uno --compiler controlspace-loop --param design_name=D --param binding_name=B --rows rows.json`,
-  then `pol board build uno`.
+  pin, a PWM drive (or a replayed table and no drive, for tests). The generated C names no register: it uses the
+  board template's hardware layer and requires its extra units of the HAL.
+- **The firmware is a variant of the board module's UNO template**, `uno-control-loop` (seeded here, app
+  `board/custom/firmware/uno/apps/control_loop.c`). The board's generator runs this module's compiler for the part
+  that depends on the design and places it in the project:
+  `pol board gen uno --variant uno-control-loop --knob control_design=D --knob control_binding=B --rows rows.json`
+  (`--rows` on a machine with no server: `control_firmware.export_rows`), then `pol board build uno`.
 - **`custom/control_sim`**: the reference evaluator, plants and step metrics.
 - **`custom/control_state`**: the reference of what a board does with a command and in one control period.
 - **`custom/control_device`**: the simulated device, speaking the same frame bytes as a real board, and the

@@ -82,10 +82,12 @@ erows = [SimpleNamespace(**r) for r in S.SEED_CONTROL_ENUM_MAPPINGS]
 emgr = SimpleNamespace(objectTables={'EnumMapping': {r.name: r for r in erows}})
 tabs = WC.enum_tables(emgr, 'ControlLoopState')
 check('what IS seeded are rows of other modules\' classes that describe ours: the compiler, four analyses with their '
-      'one-call solutions, and the two word-to-byte mappings; a server reading the mappings builds the same wire '
+      'one-call solutions, the board module\'s firmware variant for a loop, and the two word-to-byte mappings; a server reading the mappings builds the same wire '
       '(same hash) as the code-held labels',
       sorted(PAIRS) == sorted(['ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun', 'ControlBinding',
-                               'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping'])
+                               'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping',
+                               'FirmwareVariant'])
+      and [v['app'] for v in PAIRS['FirmwareVariant']] == ['control_loop']
       and len(PAIRS['AnalysisDefinition']) == 4 and len(PAIRS['SolutionDefinition']) == 4
       and {k: v['labels'] for k, v in tabs.items()} == ST.ENUMS
       and WC.spec('ControlLoopState', DV.field_map(), enums=tabs)['hash_v2'] == DV.wire_spec()['hash_v2'], tabs)
@@ -150,15 +152,21 @@ check('with them stated, the registered compiler gives the step function, the ed
       'coefficient with its rounding error',
       names == ['r_ctl.h', 'ctl_edge.h', 'r_ctl_report.json'] and 'r_ctl_step' in res['artifacts'][0]['text']
       and rep['revision'] == 4 and {c['name'] for c in rep['coefficients']} >= {'r-pid.kp', 'r-pid.ki*dt'}, names)
-fw = compile_with(crow, dict(manager=m_fw, design_name='r', loop_name='axis-1'))
+from controlspace.custom import control_device as DV0
+REPLAY = dict(name='r-replay', design_name='r', loop_name='axis-1', device_id=2, board='arduino-uno-r3',
+              sensor_json=json.dumps(dict(kind='replay', counts=[0, 100, None], source='selftest table')),
+              drive_json=json.dumps(dict(kind='none', source='selftest: nothing driven')))
+m_fw.objectTables['ControlBinding'] = {'r-replay': SimpleNamespace(**REPLAY)}
+fw = compile_with(crow, dict(manager=m_fw, design_name='r', binding_name='r-replay'))
 fn = [a['name'] for a in fw['artifacts']]
 cfg = next(a['text'] for a in fw['artifacts'] if a['name'] == 'control_loop_cfg.h')
-check('given a loop name it gives the whole firmware project, with the design\'s revision and report rate in its '
-      'config and the standing codec header unaltered',
-      set(fn) == {'main.c', 'control_loop_cfg.h', 'controlloopstate_packets.h', 'ctl_edge.h', 'r_ctl.h',
-                  'r_ctl_report.json'} and '#define CTL_DESIGN_REV 4' in cfg and '#define CTL_REPORT_EVERY 5u' in cfg
-      and next(a['text'] for a in fw['artifacts'] if a['name'] == 'controlloopstate_packets.h').startswith('/*'),
-      fn)
+check('given a binding it gives the DESIGN-DEPENDENT PART of the firmware only (config, step function, edge, sensor '
+      'and drive binding): no app, no codec header, no hardware layer, which are the board template\'s; and it says '
+      'which board knobs the rows fix and which wire its model expects',
+      set(fn) == {'control_loop_cfg.h', 'ctl_edge.h', 'r_ctl.h', 'hw_binding.c', 'r_ctl_report.json'}
+      and '#define CTL_DESIGN_REV 4' in cfg and '#define CTL_REPORT_EVERY 5u' in cfg
+      and fw['board_part']['knobs'] == {'rig_name': 'axis-1', 'device_id': 2} and fw['board_part']['hal_header'] is None
+      and fw['board_part']['wire_hash_v2'] == {'ControlLoopState': DV0.wire_spec()['hash_v2']}, (fn, fw.get('board_part')))
 check('a disabled compiler row refuses', refused(manager=m_fw, design_name='r') == '' and 'disabled' in (lambda: (
     setattr(crow, 'enabled', False), refused(manager=m_fw, design_name='r'))[1])().lower())
 

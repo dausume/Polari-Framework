@@ -148,10 +148,16 @@ check('a refused trial keeps nothing', len(M.objectTables['ControlRun']) == n_be
 c = run('controlspace-compile', design_name='crit')
 check('compile refuses a design that does not state its fraction bits', c['ok'] is False and 'frac_bits' in c['error'], c)
 c = run('controlspace-compile', design_name='light')
-f = run('controlspace-compile', design_name='light', loop_name='axis-x')
-check('compile gives the step function as text; with a loop name, the whole firmware project',
+M.objectTables['ControlBinding'] = {'light-replay': SimpleNamespace(
+    name='light-replay', design_name='light', loop_name='axis-x', device_id=0, board='arduino-uno-r3',
+    sensor_json=json.dumps(dict(kind='replay', counts=[0, 1, 2], source='selftest table')),
+    drive_json=json.dumps(dict(kind='none', source='selftest: nothing driven')))}
+f = run('controlspace-compile', design_name='light', binding_name='light-replay')
+check('compile gives the step function as text; with a binding, also the design-dependent part of the firmware '
+      '(its config and its sensor and drive binding), never the app or the hardware layer',
       c['ok'] and [a['name'] for a in c['artifacts']] == ['light_ctl.h', 'ctl_edge.h', 'light_ctl_report.json']
-      and f['firmware'] and 'main.c' in [a['name'] for a in f['artifacts']], [a['name'] for a in f.get('artifacts', [])])
+      and f['firmware_part'] and {'hw_binding.c', 'control_loop_cfg.h'} <= {a['name'] for a in f['artifacts']}
+      and 'main.c' not in [a['name'] for a in f['artifacts']], [a['name'] for a in f.get('artifacts', [])])
 M.objectTables['GraphCompilerDefinition']['controlspace-loop'].enabled = False
 c = run('controlspace-compile', design_name='light')
 check('with the compiler\'s row disabled, the door refuses', c['ok'] is False and 'disabled' in c['error'], c)

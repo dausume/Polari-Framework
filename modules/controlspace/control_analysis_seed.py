@@ -22,11 +22,11 @@ _A = (
       'limits': 'optional JSON object of limits', 'notes': 'optional'},
      'The same trial, kept as a ControlRun row whether it meets its limits or misses them.'),
     ('controlspace-compile', 'compile',
-     {'design_name': 'a ControlDesign name', 'loop_name': 'optional: the loop\'s name on its board (gives the whole firmware project)',
-      'device_id': 'optional wire device id',
-      'binding_name': 'optional: a ControlBinding name (the project with its sensor and drive; it builds)'},
-     'The design\'s fixed-point C step function, or with a loop name the whole ATmega328P firmware project, as text '
-     'artifacts. The design must state frac_bits (and report_every for a project).'),
+     {'design_name': 'a ControlDesign name',
+      'binding_name': 'optional: a ControlBinding name (adds the design-dependent part of the firmware)'},
+     'The design\'s fixed-point C step function as text; with a binding, also the config and the sensor and drive '
+     'binding the board module\'s uno-control-loop variant places in its project. The design must state frac_bits '
+     '(and report_every with a binding). Making and building the project: pol board gen / pol board build.'),
 )
 SEED_CONTROL_ANALYSES = [dict(name=n, domain='controlspace', callable_ref='controlspace.custom.control_analyses:' + fn,
                               description=d, params_json=json.dumps(p), enabled=True, is_prior=True, provenance_id=PROV,
