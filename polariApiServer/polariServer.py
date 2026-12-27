@@ -226,9 +226,14 @@ from resources.tools_seed import (
 )
 # AI capacity (aic-1): a compute reading per device, read there by the
 # CLI; the core AI maximum and the cluster equivalent come from the rows.
-from resources.compute_basis import NodeComputeReading
+from resources.compute_basis import NodeComputeReading, ComputeOffer
 from resources.compute_seed import (
     SEED_RESOURCES_COMPUTE_ANALYSES, SEED_RESOURCES_COMPUTE_SOLUTIONS,
+)
+# Rent or buy (aic-4): offers of more compute, read with their sources.
+from resources.compute_offers_seed import (
+    SEED_COMPUTE_OFFERS, SEED_RESOURCES_OFFER_ANALYSES,
+    SEED_RESOURCES_OFFER_SOLUTIONS,
 )
 # Schema stabilization: per-class trust state + captured OOPS events
 # (stat-freezing for object schemas; typing work exits the tree).
@@ -1297,6 +1302,7 @@ class polariServer(treeObject):
             # Installed tools per device (iwd-7a).
             NodeInstalledTool,
             NodeComputeReading,
+            ComputeOffer,
             # XR settings cascade + interface variants (xr-1).
             XrGlobalSettings, XrTypeDefault, XrInterfaceVariant,
             # Schema stabilization (freeze/oops/adapt).
@@ -3724,6 +3730,13 @@ class polariServer(treeObject):
              SEED_RESOURCES_COMPUTE_ANALYSES),
             ('SolutionDefinition', SolutionDefinition,
              SEED_RESOURCES_COMPUTE_SOLUTIONS),
+            # Rent or buy (aic-4): the offers read so far (each with its
+            # source and day), and the two analyses as solutions.
+            ('ComputeOffer', ComputeOffer, SEED_COMPUTE_OFFERS),
+            ('AnalysisDefinition', AnalysisDefinition,
+             SEED_RESOURCES_OFFER_ANALYSES),
+            ('SolutionDefinition', SolutionDefinition,
+             SEED_RESOURCES_OFFER_SOLUTIONS),
             # XR cascade (xr-1): the global singleton + category type
             # defaults (Q9 seeds — suggestions made durable, editable).
             ('XrGlobalSettings', XrGlobalSettings,

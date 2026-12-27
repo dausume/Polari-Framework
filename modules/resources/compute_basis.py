@@ -17,3 +17,4 @@ read it.
   - polari-cli scripts/resources.sh (`pol resources compute`, `pol resources ai-capacity`)
 """
 from resources.objects.inventory.NodeComputeReading import NodeComputeReading  # noqa: F401
+from resources.objects.inventory.ComputeOffer import ComputeOffer  # noqa: F401,E402  (aic-4: rent or buy)

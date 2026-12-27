@@ -32,7 +32,8 @@
   "objects": [
    "objects/profile/ModuleResourceProfile",
    "objects/inventory/NodeInstalledTool",
-   "objects/inventory/NodeComputeReading"
+   "objects/inventory/NodeComputeReading",
+   "objects/inventory/ComputeOffer"
   ],
   "basis": [
    "profile_basis",
@@ -47,7 +48,8 @@
   "seed": [
    "profile_seed",
    "tools_seed",
-   "compute_seed"
+   "compute_seed",
+   "compute_offers_seed"
   ],
   "selftests": [
    "admission_selftest",
@@ -56,11 +58,13 @@
    "profiles_selftest",
    "tool_lookup_selftest",
    "tools_selftest",
-   "ai_capacity_selftest"
+   "ai_capacity_selftest",
+   "compute_offers_selftest"
   ],
   "custom": [
    "custom/admission_advisor",
    "custom/ai_capacity",
+   "custom/compute_offers",
    "custom/node_resources",
    "custom/profile_analysis",
    "custom/profile_measure",
@@ -89,7 +93,8 @@
   "profiles_selftest",
   "tools_selftest",
   "tool_lookup_selftest",
-  "ai_capacity_selftest"
+  "ai_capacity_selftest",
+  "compute_offers_selftest"
  ],
  "security": {
   "profile": "web-app",
