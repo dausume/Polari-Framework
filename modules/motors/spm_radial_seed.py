@@ -3,7 +3,7 @@
 
 Arc mdu (Dustin 2026-12-27): the YHorizon-JM joint actuators as reference MECHANICAL DRIVE UNITS (motor + planetary
 reduction + vernier encoder), their two frameless motors as radial surface-PM design rows, the variant axes that
-modulate them (magnet material and thickness, winding conductor), and the three analyses (motors.custom.spm_radial).
+modulate them (magnet material and thickness, winding conductor), and the analyses (motors.custom.spm_radial, spm_fem).
 
 Source: YHorizon-Robot/YHorizon-JM, github.com/YHorizon-Robot/YHorizon-JM @ f201eae4cb254a01fddb4b22d09b783da300e7ea
 (2026-12-17), read 2026-12-27. Licences (its LICENSE file): firmware/, host-rs/, sdk/, tools/ GPL-3.0-only;
@@ -40,6 +40,9 @@ _WK5515H = dict(
     rotor='outer', slots=24, pole_pairs=14, n_magnets=28,
     stator_tip_radius_mm=27.3, gap_mm=0.29, magnet_thickness_mm=1.3, magnet_width_mm=5.0, magnet_shape='flat-block',
     active_length_mm=15.0, slot_opening_frac=0.30, rotor_back_iron_mm=1.11,
+    fem_section={'bore_radius_mm': 17.25, 'yoke_radius_mm': 19.6, 'shoe_radius_mm': 26.2, 'bh': 'M400-50A',
+                 'basis': 'bore, yoke and shoe radii from the stator STEP section (where the arc fill jumps); '
+                          'the sheet and shell steel are NOT STATED: M400-50A curve assumed'},
     magnet='opt-ndfeb', magnet_grade_stated=False, conductor='opt-copper-magnet-wire',
     electrical=dict(kt_nm_a_peak=0.14, r_ll_ohm=1.30, l_ll_h=4.0e-3, rated_a_peak=2.5, i_max_a_peak=5.0, rated_rad_s=25.0,
                     bus_v=24.0, v_limit_ratio=0.45, note=_ELEC_NOTE),
@@ -67,6 +70,9 @@ _WK4310H = dict(
     rotor='outer', slots=24, pole_pairs=14, n_magnets=28,
     stator_tip_radius_mm=21.75, gap_mm=0.55, magnet_thickness_mm=1.2, magnet_width_mm=3.6, magnet_shape='arc',
     active_length_mm=10.0, slot_opening_frac=0.295, rotor_back_iron_mm=1.0,
+    fem_section={'bore_radius_mm': 12.5, 'yoke_radius_mm': 14.7, 'shoe_radius_mm': 21.3, 'bh': 'M400-50A',
+                 'basis': 'bore, yoke and shoe radii from the stator STEP section (where the arc fill jumps); '
+                          'the sheet and shell steel are NOT STATED: M400-50A curve assumed'},
     magnet='opt-ndfeb', magnet_grade_stated=False, conductor='opt-copper-magnet-wire',
     electrical=dict(kt_nm_a_peak=0.23, r_ll_ohm=6.02, l_ll_h=0.9e-3, rated_a_peak=1.7, i_max_a_peak=3.2, rated_rad_s=36.0,
                     bus_v=24.0, v_limit_ratio=0.45, note=_ELEC_NOTE),
@@ -247,6 +253,14 @@ SPM_ANALYSES = [
      'Every combination of the SPM variant axes (magnet material, magnet thickness, conductor) on a base design, each '
      'kept with its status (ok / bound / refused / unknown) and its sourcing: the non-abundant reference beside its '
      'abundant substitutes, never dropped.'),
+    ('motors-spm-field-check', 'motors.custom.spm_fem:field_check',
+     {'design': 'radial-outer-rotor-spm design with a fem_section (default spm-yh-wk5515h-ref)',
+      'magnets': 'comma list of MagneticMaterialOption names (default NdFeB and sintered hexaferrite)',
+      'thickness': 'magnet thickness multipliers (default 1,3)',
+      'tooth_width_fracs': 'tooth body width / slot pitch values to sweep (default 0.45,0.35,0.55)',
+      'load': "'yes' (default) also solves torque at the peak current for the first tooth width"},
+     '2-D saturating field check of the surface-PM card: torque-constant ratios between magnets with real steel '
+     'curves beside the analytic ratios, over a range of tooth widths (the published models do not show it). MODEL.'),
     ('motors-drive-unit-card', 'motors.custom.spm_radial:drive_unit_card',
      {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)',
       'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)',

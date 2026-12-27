@@ -34,15 +34,15 @@ for cls_name, cls, rows in MOTORS_SEED_PAIRS:
                 bad.append((r['name'], str(e)))
 check('every seeded design, drive unit and variant axis constructs', not bad, bad)
 names = {r['name'] for p in MOTORS_SEED_PAIRS for r in p[2] if isinstance(r, dict) and 'name' in r}
-check('the three mdu analyses are seeded',
-      {'motors-spm-card', 'motors-spm-variants', 'motors-drive-unit-card'} <= names)
+check('the mdu analyses are seeded',
+      {'motors-spm-card', 'motors-spm-variants', 'motors-drive-unit-card', 'motors-spm-field-check'} <= names)
 an = [r for p in MOTORS_SEED_PAIRS if p[0] == 'AnalysisDefinition' for r in p[2] if r['name'].startswith('motors-spm')
       or r['name'] == 'motors-drive-unit-card']
 ok = True
 for r in an:
     mod, fn = r['callable_ref'].split(':')
     ok = ok and callable(getattr(importlib.import_module(mod), fn, None))
-check('their callable_refs resolve', ok and len(an) == 3)
+check('their callable_refs resolve', ok and len(an) == 4)
 
 # 2. physics pieces
 w = S.winding_factor(24, 14)
@@ -119,6 +119,21 @@ for u in (u1, u2):
 check('JM1: the measured 5 N m still fits after gear loss', u1['gear_check']['peak']['output_torque_nm'] >= 5.0)
 gone = G.stage_check({'sun_teeth': 12}, 1.0, 1.0, {}, {})
 check('a stage without tooth data is unknown, never guessed', gone['status'] == 'unknown')
+
+# 7. the 2-D field check (mdu-3)
+from motors.custom import spm_fem as F  # noqa: E402
+from motors.spm_radial_seed import _WK5515H  # noqa: E402
+g_ = dict(_WK5515H['fem_section'], tooth_width_frac=0.45)
+ideal = dict(mu_r=5000.0)
+a_, e_ = F.no_load(_WK5515H, g_, 0.39, 1.1, ideal, 6, 8)
+check('field: three phases balanced', not e_ and max(a_['lam1'].values()) / min(a_['lam1'].values()) - 1 < 0.01, e_)
+G_, W_ = S.geometry(_WK5515H), S.winding_factor(24, 14)
+an_ = W_['kw'] * 8 * S._flux_per_pole(G_, S.field(G_, S.magnet_props(None, 'opt-sintered-hexaferrite')[0], 1.1)['b1_t'])
+check('field with near-ideal iron agrees with the analytic linkage within 15 %',
+      not e_ and abs(a_['lam1']['A'] / an_ - 1) < 0.15, (a_ and a_['lam1']['A'], an_))
+b_, e_ = F.loaded(_WK5515H, g_, 0.39, 1.1, ideal, a_, 35.0)
+check('field torque agrees with the linkage torque within 5 % once the mesh bias is cancelled',
+      not e_ and b_['torque_nm'] > 0 and abs(b_['torque_nm'] / b_['torque_from_linkage_nm'] - 1) < 0.05, b_)
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
