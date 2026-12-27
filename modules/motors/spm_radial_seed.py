@@ -14,11 +14,13 @@ drawings), each with where it was read; no source text or code is copied.
 
 What the sources do NOT state is left unknown or marked assumed, never filled: the magnet material and grade (NdFeB
 is assumed - the class of frameless motor; reference-only for us), the lamination steel, the winding conductor and
-turns (turns are back-solved from the stated K_t), the JM2 gear face widths and materials.
+turns (turns are back-solved from the stated K_t), the JM2 gear materials, the JM1 gear hardness.
 
 @consumers motors.stepper_seed (MOTORS_SEED_PAIRS), motors.spm_radial_selftest
 """
 import json
+
+from motors.yhorizon_gear_profiles_data import JM1_STAGE_1, JM2_STAGE_1, JM2_STAGE_2
 
 PROV = 'mdu-1'
 SOURCE = {'repo': 'https://github.com/YHorizon-Robot/YHorizon-JM',
@@ -39,7 +41,7 @@ _WK5515H = dict(
     stator_tip_radius_mm=27.3, gap_mm=0.29, magnet_thickness_mm=1.3, magnet_width_mm=5.0, magnet_shape='flat-block',
     active_length_mm=15.0, slot_opening_frac=0.30, rotor_back_iron_mm=1.11,
     magnet='opt-ndfeb', magnet_grade_stated=False, conductor='opt-copper-magnet-wire',
-    electrical=dict(kt_nm_a_peak=0.14, r_ll_ohm=1.30, l_ll_h=4.0e-3, rated_a_peak=2.5, i_max_a_peak=5.0,
+    electrical=dict(kt_nm_a_peak=0.14, r_ll_ohm=1.30, l_ll_h=4.0e-3, rated_a_peak=2.5, i_max_a_peak=5.0, rated_rad_s=25.0,
                     bus_v=24.0, v_limit_ratio=0.45, note=_ELEC_NOTE),
     basis={
         'slots': 'stator section at mid-height: 24 tooth runs (circle-face intersections, r 19.6-27.3 mm)',
@@ -66,7 +68,7 @@ _WK4310H = dict(
     stator_tip_radius_mm=21.75, gap_mm=0.55, magnet_thickness_mm=1.2, magnet_width_mm=3.6, magnet_shape='arc',
     active_length_mm=10.0, slot_opening_frac=0.295, rotor_back_iron_mm=1.0,
     magnet='opt-ndfeb', magnet_grade_stated=False, conductor='opt-copper-magnet-wire',
-    electrical=dict(kt_nm_a_peak=0.23, r_ll_ohm=6.02, l_ll_h=0.9e-3, rated_a_peak=1.7, i_max_a_peak=3.2,
+    electrical=dict(kt_nm_a_peak=0.23, r_ll_ohm=6.02, l_ll_h=0.9e-3, rated_a_peak=1.7, i_max_a_peak=3.2, rated_rad_s=36.0,
                     bus_v=24.0, v_limit_ratio=0.45, note=_ELEC_NOTE),
     basis={
         'slots': 'stator solid (10262 mm3) section at mid-height: 24 tooth runs',
@@ -123,6 +125,7 @@ SEED_DRIVE_UNITS = [
          gear_stages_json=json.dumps([dict(
              kind='planetary', configuration='ring-fixed', sun_teeth=12, planet_teeth=36, ring_teeth=84, planets=3,
              module_mm=0.5, sun_shift=0.38, planet_shift=-0.38, ring_shift=0.38, face_width_mm=5.0,
+             tooth_profiles=JM1_STAGE_1,
              material='45 steel, hardened; profile-modified; wire-EDM cut to the drawing',
              basis='%s: tooth counts, module 0.5, profile shifts +0.38 / -0.38 / +0.38, face 5 +/-0.02; three planets '
                    '= three identical 943 mm3 solids in the kit assembly STEP' % _JM1_GEAR_DRAWINGS)]),
@@ -161,12 +164,12 @@ SEED_DRIVE_UNITS = [
          motor_design_ref='spm-yh-wk5515h-ref',
          gear_stages_json=json.dumps([
              dict(kind='planetary', configuration='ring-fixed', sun_teeth=14, planet_teeth=16, ring_teeth=46,
-                  planets=3, module_mm=0.5, face_width_mm=None, material=None,
+                  planets=3, module_mm=0.5, face_width_mm=5.0, material=None, tooth_profiles=JM2_STAGE_1,
                   basis='mechanical/JM2/gears file names (teeth x module) and README; three planets = three identical '
-                        'solids in the assembly STEP; face width and material not stated (STEP only)'),
+                        'solids in the assembly STEP; face 5 mm measured from the gear STEPs; material not stated'),
              dict(kind='planetary', configuration='ring-fixed', sun_teeth=15, planet_teeth=45, ring_teeth=105,
-                  planets=3, module_mm=0.6, face_width_mm=None, material=None,
-                  basis='as stage 1; the product 4.2857 x 8 = 240/7 matches CFG_GEAR_RATIO')]),
+                  planets=3, module_mm=0.6, face_width_mm=9.0, material=None, tooth_profiles=JM2_STAGE_2,
+                  basis='as stage 1; face = the narrowest member (planet 9, ring 9.5, sun 10 mm); the product 4.2857 x 8 = 240/7 matches CFG_GEAR_RATIO')]),
          encoder_json=json.dumps(dict(
              sensors='2 x KTH7812', vernier_teeth=[30, 31], vernier_module_mm=0.5,
              basis='README: +/-0.452 output turns (+/-162.75 deg) span; gear files 30 x 0.5 / 31 x 0.5')),
@@ -246,8 +249,11 @@ SPM_ANALYSES = [
      'abundant substitutes, never dropped.'),
     ('motors-drive-unit-card', 'motors.custom.spm_radial:drive_unit_card',
      {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)',
-      'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)'},
+      'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)',
+      'gear_material': 'GearRatingBasis the teeth are rated against (default grb-medium-carbon-steel-proxy)',
+      'lubricant': 'GearRatingBasis of the lubricant (default grb-lube-50cp)'},
      'Mechanical drive unit card: the motor card through the planetary stages (ratio, build rules, planet clearance), '
-     'output torque and speed (ideal gearing), the vernier encoder\'s absolute span, published test results beside '
+     'output torque and speed (ideal, and after tooth sliding loss), tooth bending and contact stress at rated and '
+     'peak motor torque (gears.custom.gear_strength), the vernier encoder\'s absolute span, published test results beside '
      'the model.'),
 ]

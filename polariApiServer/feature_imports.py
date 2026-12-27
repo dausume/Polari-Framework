@@ -748,7 +748,7 @@ FEATURE_IMPORT_BLOCKS = (
     ('gears', (
         ('gears.gear_basis', (
             'GearDefinition', 'GearMeshDefinition', 'GearTrainDefinition',
-            'GearTypeDefinition', 'GearVerificationRun',
+            'GearTypeDefinition', 'GearVerificationRun', 'GearRatingBasis',
             'ShaftNodeDefinition',
         )),
         ('gears.gear_seed', (

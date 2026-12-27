@@ -94,6 +94,32 @@ check('sintered hexaferrite: K_t below NdFeB, thicker magnets raise it',
       > fe['kt_nm_a_peak'])
 check('a low-coercivity magnet is refused, not dropped', row['cond=copper/magnet=alnico/hm=x1']['status'] == 'refused')
 
+# 6. gears (mdu-2): the NASA TP-1622 worked example, the CC BY planetary formula, a plain cantilever, the units
+from gears.custom import gear_strength as G  # noqa: E402
+nasa = [(G.friction(w, 0.0397, 50.0, vs, vt), f) for w, vs, vt, f in
+        ((1892, 1.608, 10.51, 0.0279), (1892, 1.542, 10.53, 0.0282), (3785, 0.3418, 10.83, 0.0394))]
+check('Benedict-Kelley friction matches NASA TP-1622 table III within 2 %', all(abs(a / b - 1) < 0.02 for a, b in nasa),
+      nasa)
+mesh = G.mesh_efficiency(48, 80, 3.175, 79.4, 130.2, 3785, 39.7, 2000 * math.pi / 30, 50.0)
+check('NASA example: sliding-only mesh efficiency lies above the report\'s 99.34 % system figure and below 1',
+      0.9934 < mesh['eta'] < 1.0, mesh)
+flat = G.lewis([[9.0, 2.0], [9.5, 2.0], [10.0, 2.0]], 11.0, 10.0, 100.0, 5.0)
+check('Lewis: a straight tooth is a cantilever, 6 F l / (b t^2) at the deepest section',
+      abs(flat['stress_mpa'] / (6 * 100 * 2 / (5 * 4)) - 1) < 0.01 and flat['at_radius_mm'] == 9.0, flat)
+for u in (u1, u2):
+    g = u['gear_check']
+    st = [s for k in ('rated', 'peak') for s in g[k]['stages']]
+    check('%s: gear check runs, efficiency 0.90-0.99, output below ideal' % u['unit'],
+          all(g[k]['status'] == 'ok' and 0.90 < g[k]['efficiency'] < 0.99 for k in g)
+          and g['peak']['output_torque_nm'] < u['output_torque_peak_nm'], g['peak'].get('why'))
+    check('%s: weakest section on the root side, contact reported without a made-up limit' % u['unit'],
+          all(s['members']['sun']['at_radius_mm'] < s_['module_mm'] * s_['sun_teeth'] / 2 for s, s_ in
+              zip(g['peak']['stages'], json.loads(next(r for r in SEED_DRIVE_UNITS if r['name'] == u['unit'])
+                                                 ['gear_stages_json']))) and all(s['contact']['limit'] is None for s in st))
+check('JM1: the measured 5 N m still fits after gear loss', u1['gear_check']['peak']['output_torque_nm'] >= 5.0)
+gone = G.stage_check({'sun_teeth': 12}, 1.0, 1.0, {}, {})
+check('a stage without tooth data is unknown, never guessed', gone['status'] == 'unknown')
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

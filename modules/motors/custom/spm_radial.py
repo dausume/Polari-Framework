@@ -31,7 +31,7 @@ Physics (each a stated relation, no fitted constant):
 
 Not modelled (named in every card): iron and magnet eddy losses (efficiency is not reported), tooth saturation (the
 published stator models merge coil and core, so tooth width is not measured), cogging, gear losses (output torque is
-ideal), temperature (the thermal anchor is the firmware's own rated current at equal copper loss).
+ideal; the unit card adds tooth sliding loss from gears.custom.gear_strength), temperature (the thermal anchor is the firmware's own rated current at equal copper loss).
 
 @consumers motors.spm_radial_seed (analyses motors-spm-card / motors-spm-variants / motors-drive-unit-card)
 """
@@ -376,7 +376,31 @@ def _stage(st):
                 neighbour_ok=2 * a * math.sin(math.pi / n) > tip_p)
 
 
-def drive_unit_card(manager=None, unit='', motor_design='', **_):
+def _gear_check(manager, raw, torque_nm, w_motor, material, lubricant):
+    """the stages in series at one motor torque: each stage's output (after its loss) drives the next sun"""
+    from gears.custom import gear_strength as GS
+    mat, lub = GS.basis_row(manager, material), GS.basis_row(manager, lubricant)
+    if mat is None or lub is None:
+        return dict(status='unknown', why='no GearRatingBasis %r' % (material if mat is None else lubricant))
+    t, w, eta, out = torque_nm, w_motor, 1.0, []
+    for st in raw:
+        c = GS.stage_check(st, t, w, mat, lub)
+        out.append(c)
+        if c['status'] != 'ok':
+            return dict(status=c['status'], why=c.get('why'), stages=out)
+        ratio = 1.0 + st['ring_teeth'] / st['sun_teeth']
+        eta *= c['efficiency']
+        t, w = t * ratio * c['efficiency'], w / ratio
+    margins = [m['margin'] for c in out for m in c['members'].values() if m['margin'] is not None]
+    return dict(status='ok', motor_torque_nm=torque_nm, motor_speed_rad_s=w_motor, output_torque_nm=round(t, 3),
+                efficiency=round(eta, 4), min_bending_margin=min(margins) if margins else None, stages=out,
+                material=dict(ref=material, standing=mat['standing']), lubricant=dict(ref=lubricant,
+                                                                                    standing=lub['standing']),
+                basis='efficiency is an UPPER bound (tooth sliding only); bending margin against a fatigue limit, '
+                      'whole load at the tooth tip, no fillet stress concentration')
+
+
+def drive_unit_card(manager=None, unit='', motor_design='', gear_material='', lubricant='', **_):
     """analysis motors-drive-unit-card: motor card x planetary stages x vernier encoder span. motor_design swaps the
     unit's motor for a variant design (same envelope)"""
     U = named(manager, 'MechanicalDriveUnitDefinition', unit or 'mdu-yh-jm1')
@@ -392,6 +416,13 @@ def drive_unit_card(manager=None, unit='', motor_design='', **_):
     if not mc.get('ok'):
         return dict(ok=False, refusal=mc.get('refusal'), stages=stages)
     c = mc['card']
+    raw = _j(U['gear_stages_json'])
+    P, _why = _design_params(manager, mc['design'])
+    w_rated = P['electrical'].get('rated_rad_s')
+    gears = {k: _gear_check(manager, raw, c[f], w_rated, gear_material or 'grb-medium-carbon-steel-proxy',
+                            lubricant or 'grb-lube-50cp') if c.get(f) and w_rated else
+             dict(status='unknown', why='no motor torque or rated speed')
+             for k, f in (('rated', 'torque_rated_nm'), ('peak', 'torque_peak_nm'))}
     enc = _j(U['encoder_json'])
     span = None
     if enc.get('vernier_teeth'):
@@ -405,7 +436,7 @@ def drive_unit_card(manager=None, unit='', motor_design='', **_):
                output_torque_peak_nm=round(c['torque_peak_nm'] * ratio, 3) if c.get('torque_peak_nm') else None,
                output_speed_no_load_rad_s=round(c['speed_no_load_rad_s'] / ratio, 3)
                if c.get('speed_no_load_rad_s') is not None else None,
-               torque_basis='ideal gearing: gear losses are not held (no cited efficiency); motor card status %s'
+               gear_check=gears, torque_basis='ideal gearing; gear_check holds the torque after tooth sliding loss; motor card status %s'
                             % c['status'],
                encoder_span=span, measured=_j(U.get('measured_json')), materials=_j(U.get('materials_json')),
                card=c)

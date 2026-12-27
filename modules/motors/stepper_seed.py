@@ -99,6 +99,14 @@ from motors.spm_radial_seed import (SEED_SPM_DESIGNS, SEED_DRIVE_UNITS, SEED_SPM
                                     SPM_ANALYSES, PROV as _MDU_PROV)
 from motors.objects.drive_unit.MechanicalDriveUnitDefinition import MechanicalDriveUnitDefinition  # noqa: E402
 from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis as _MVA  # noqa: E402
+try:   # gears is optional here: without it the drive unit card reports no gear check
+    from gears.objects.gear.GearRatingBasis import GearRatingBasis
+    from gears.gear_rating_seed import SEED_GEAR_RATING_BASES
+    _GEAR_RATING_PAIRS = [('GearRatingBasis', GearRatingBasis,
+                           [dict(r, _converge=('props_json', 'standing', 'source', 'notes'))
+                            for r in SEED_GEAR_RATING_BASES])]
+except ImportError:
+    _GEAR_RATING_PAIRS = []
 _MDU_AN, _MDU_SO = _srx_rows(SPM_ANALYSES)
 for _a in _MDU_AN:
     _a.update(provenance_id=_MDU_PROV, notes='arc mdu: YHorizon-JM drive units')
@@ -112,7 +120,7 @@ MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
                       ('MotorVariantAxis', _MVA, [dict(r, _converge=('options_json', 'topologies_json', 'description'))
                                                   for r in SEED_SPM_VARIANT_AXES]),
                       ('AnalysisDefinition', AnalysisDefinition, _MDU_AN),
-                      ('SolutionDefinition', SolutionDefinition, _MDU_SO)]
+                      ('SolutionDefinition', SolutionDefinition, _MDU_SO)] + _GEAR_RATING_PAIRS
 # cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)
 from motors.motors_read_seed import MOTORS_READ_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTORS_READ_SEED_PAIRS
