@@ -35,3 +35,27 @@ Plan and slices: `CONTROL_SPACE_PLAN.md`.
 PYTHONPATH=.:.. python3 -m controlspace.controlspace_selftest
 PYTHONPATH=.:.. python3 -m controlspace.controlspace_rows_selftest
 ```
+
+## Optimal control, layers and plants from the bench (cs-5 to cs-7)
+
+Classical control comes first (Dustin 2026-12-27): loops are the instincts under the orchestrator AI, so the bench
+offers the classical families side by side, all as the same rows and through the same doors.
+
+| What | How it is stated | Door |
+|---|---|---|
+| PID and the general blocks | nodes of a `ControlDesign` | validate, step-response, compile |
+| A linear block (controller, estimator, filter) | node kind `state_space`: `a`, `b`, `c`, `d` at the design's period | the same |
+| LQR | a plant row, the period, cost weights `q`, `r` | `controlspace-lqr` (reads) |
+| LQG | the same plus noise `w`, `v` and their source, and whether to integrate (`qi`) | `controlspace-lqg` (reads), `controlspace-lqg-design` (keeps a design) |
+| A design inside a design | node kind `component`: `design`, `ports` | `controlspace-layers`; trials take `measurements` and `probes` |
+| A plant from a MuJoCo world | the world, actuator, joint, rest point, a review step | `controlspace-plant-from-world` (keeps a plant and its review) |
+
+Nothing has a default: weights, noise figures, the period, the rest point and the review are stated or the door
+refuses. An LQG controller is one `state_space` node, so it validates, simulates, compiles to integer C and binds to
+a board exactly as a PID design does. A layered design expands to one flat diagram whose node names are paths
+(`pos/vel/vpi`), so any signal at any depth can be recorded in any trial, each layer stays a design that can be
+analysed alone, and the board runs one loop.
+
+Limits as built: one control period per stack; an LQG block is linear, so a long output saturation misleads its
+estimate (and winds up its integral); a board binding carries one sensor, so a cascade with two sensors runs in the
+simulators but is not yet generated for a board; plants from a mechanical bench design are not built.

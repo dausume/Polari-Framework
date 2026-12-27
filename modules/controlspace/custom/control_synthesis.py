@@ -130,9 +130,13 @@ def model_matrices(model, period_s):
     if model['time'] == 'continuous':
         ad, bd = discretize(a, b, period_s)
     else:
-        if abs(float(model['period_s']) - period_s) > 1e-12:
-            raise ValueError('the model is discrete at %r s; the loop\'s period is %r s' % (model['period_s'], period_s))
-        ad, bd = a, b
+        k = period_s / float(model['period_s'])
+        if abs(k - round(k)) > 1e-9 or round(k) < 1:
+            raise ValueError('the model is discrete at %r s; the loop\'s period %r s is not a whole number of those '
+                             'steps' % (model['period_s'], period_s))
+        ad, bd = np.eye(n), np.zeros((n, 1))
+        for _ in range(int(round(k))):          # k model steps with the drive held: A^k and (A^(k-1) + ... + I) B
+            ad, bd = a @ ad, a @ bd + b
     return ad, bd, c
 
 

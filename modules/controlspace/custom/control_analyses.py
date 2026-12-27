@@ -6,12 +6,14 @@ AnalysisDefinition, with a one-call SolutionDefinition beside it), run through t
 no module API class.
 
   validate(design_name)                          is the diagram a runnable loop, and in what order        read-only
+  layers(design_name)                            the designs a design is built from, and its flat diagram   read-only
   step_response(design_name, plant, setpoint,    the design against a ControlPlant: metrics, margins       read-only
                 t_end, limits)                   against stated limits, fixed point against float
   step_response_record(...)                      the same, and the trial is KEPT as a ControlRun row       writes
   lqr(plant, period_s, q, r)                     the optimal gain row on a plant's linear model            read-only
   lqg(plant, period_s, q, r, w, v, ...)          the optimal controller from one measurement, as a block   read-only
   lqg_design(design_name, plant, ...)            the same, KEPT as a ControlDesign and its nodes           writes
+  plant_from_world(plant_name, world_xml, ...)   a MuJoCo world linearised into a plant, with its review   writes
   compile(design_name[, binding_name])           the fixed-point C / the firmware's design part, through   read-only
                                                  registered graph compiler (its enable knob respected)
 
@@ -32,8 +34,12 @@ from polariNoCode.analysis_calls import read_only
 PLANT_KINDS = {'first_order': ('gain', 'tau_s'), 'mass_damper': ('mass', 'damping'),
                # cs-5b: any linear model, x' = a x + b u, y = c x (one drive, one measured output); `time` says whether
                # the matrices are continuous or already discrete (then period_s is theirs)
-               'state_space': ('a', 'b', 'c', 'time')}
-PLANT_OPTIONAL = {'first_order': ('y0',), 'mass_damper': ('load', 'x0', 'v0'), 'state_space': ('period_s', 'x0', 'load')}
+               'state_space': ('a', 'b', 'c', 'time'),
+               # cs-7: the physics bench itself (needs MuJoCo): a world, the actuator driven, the joint measured, the
+               # rest point worked about. Drive and position are deviations from that rest point
+               'mujoco_world': ('world_xml', 'actuator', 'joint', 'at')}
+PLANT_OPTIONAL = {'first_order': ('y0',), 'mass_damper': ('load', 'x0', 'v0'), 'state_space': ('period_s', 'x0', 'load', 'states', 'rest'),
+                  'mujoco_world': ()}
 #: the limits a trial may state, each an upper bound on that metric (the error one on its size)
 LIMITS = ('overshoot_max', 'settling_s_max', 'rise_s_max', 'steady_state_error_max')
 TRACE_POINTS = 200
@@ -75,6 +81,11 @@ def plant_factory(manager, plant_name):
     extra = sorted(set(p) - set(PLANT_KINDS[kind]) - set(PLANT_OPTIONAL[kind]))
     if extra:
         raise ValueError("plant '%s' (%s) has numbers it does not use: %s" % (plant_name, kind, ', '.join(extra)))
+    if kind == 'mujoco_world':
+        from controlspace.custom import control_linearize as LZ
+        make = LZ.world_plant(p['world_xml'], p['actuator'], p['joint'], p['at'])
+        return make, dict(name=plant_name, kind=kind, params=dict(p, world_xml='(%d characters)' % len(p['world_xml'])),
+                          source=_g(row, 'source', ''))
     if kind == 'state_space':
         model = _linear_of(plant_name, kind, p)
         import numpy as np
@@ -92,9 +103,11 @@ def plant_factory(manager, plant_name):
                     st['m'][dt] = SY.model_matrices(model, dt)
                 ad, bd, _c = st['m'][dt]
                 st['x'] = ad @ st['x'] + bd[:, 0] * (u + load)
-            return step, lambda: float(np.dot(np.array(model['c'], dtype=float).ravel(), st['x']))
+            crow = np.array(model['c'], dtype=float).ravel()
+            return step, CS._reader(lambda: float(np.dot(crow, st['x'])),
+                                    lambda: dict({'x%d' % i: float(v) for i, v in enumerate(st['x'])},
+                                                 y=float(np.dot(crow, st['x']))))
         return make, dict(name=plant_name, kind=kind, params=p, source=_g(row, 'source', ''))
-    p = {k: _num("plant '%s' %s" % (plant_name, k), v) for k, v in p.items()}
     p = {k: _num("plant '%s' %s" % (plant_name, k), v) for k, v in p.items()}
     if kind == 'first_order':
         if p['tau_s'] <= 0:
@@ -110,6 +123,9 @@ def plant_factory(manager, plant_name):
 def _linear_of(plant_name, kind, p):
     """The linear model of a plant row's numbers -> dict(a, b, c, time, period_s, states). first_order and mass_damper
     ARE linear models, so the optimal designs work on them as they stand."""
+    if kind == 'mujoco_world':
+        raise ValueError("plant '%s' is a physics world, not a linear model: make one from it with "
+                         "controlspace-plant-from-world" % plant_name)
     if kind == 'first_order':
         tau, gain = _num('tau_s', p['tau_s']), _num('gain', p['gain'])
         return dict(a=[[-1.0 / tau]], b=[[gain / tau]], c=[[1.0]], time='continuous', period_s=None, states=['output'])
@@ -129,7 +145,7 @@ def _linear_of(plant_name, kind, p):
         raise ValueError("plant '%s': a must be square" % plant_name)
     return dict(a=a.tolist(), b=b.tolist(), c=c.tolist(), time=p['time'],
                 period_s=None if p.get('period_s') is None else _num('period_s', p['period_s']),
-                states=['x%d' % i for i in range(n)])
+                states=list(p.get('states') or ['x%d' % i for i in range(n)]))
 
 
 def linear_model(manager, plant_name):
@@ -138,20 +154,39 @@ def linear_model(manager, plant_name):
     return _linear_of(plant_name, facts['kind'], facts['params']), facts
 
 
-def _single(design):
+def _single(design, measurements=None):
+    """(setpoint node, primary measurement node, actuator, {other measurement node: plant output name}). A trial
+    drives ONE setpoint and ONE output; a design with several measurements (a cascade: each loop has its own
+    sensor) says which plant output feeds each, and the one named `primary` (or the only one left) is the y the
+    step is measured on."""
     sps = [n for n in design['inputs'] if design['specs'][n]['kind'] == 'setpoint']
     ys = [n for n in design['inputs'] if design['specs'][n]['kind'] == 'measurement']
     others = [n for n in design['inputs'] if n not in sps + ys]
-    if len(sps) != 1 or len(ys) != 1 or others or len(design['outputs']) != 1:
-        raise ValueError("a step trial needs one setpoint, one measurement and one output; design '%s' has %d, %d, "
-                         "%d other input(s) and %d output(s)" % (design['name'], len(sps), len(ys), len(others),
-                                                                  len(design['outputs'])))
-    return sps[0], ys[0], design['specs'][design['outputs'][0]]['params']['actuator']
+    if len(sps) != 1 or not ys or others or len(design['outputs']) != 1:
+        raise ValueError("a step trial needs one setpoint, at least one measurement and one output; design '%s' has "
+                         "%d, %d, %d other input(s) and %d output(s)" % (design['name'], len(sps), len(ys), len(others),
+                                                                         len(design['outputs'])))
+    m = dict(measurements or {})
+    unknown = sorted(set(m) - set(ys))
+    if unknown:
+        raise ValueError('measurements names %s, not measurement node(s) of this design (%s)'
+                         % (', '.join(unknown), ', '.join(ys)))
+    prim = [n for n in ys if n not in m or m[n] == 'primary']
+    if len(prim) != 1:
+        raise ValueError("design '%s' has measurements %s: state measurements, {node: plant output}, for all but the "
+                         "one the step is measured on (or name that one 'primary')" % (design['name'], ', '.join(ys)))
+    return sps[0], prim[0], design['specs'][design['outputs'][0]]['params']['actuator'], \
+        {n: o for n, o in m.items() if n != prim[0]}
 
 
-def _trial(manager, design_name, plant, setpoint, t_end, limits):
+def _trial(manager, design_name, plant, setpoint, t_end, limits, measurements=None, probes=None):
     design = CS.design_specs(manager, design_name)
-    sp, y, act = _single(design)
+    sp, y, act, more = _single(design, measurements)
+    probes = list(probes or [])
+    gone = [p_ for p_ in probes if p_ not in design['specs']]
+    if gone:
+        raise ValueError('probe(s) %s are not nodes of this design; a node inside a component is named '
+                         '<component>/<node>' % ', '.join(gone))
     if setpoint is None or t_end is None:
         raise ValueError('a trial states its setpoint and its duration t_end (s); neither is assumed')
     setpoint, t_end = _num('setpoint', setpoint), _num('t_end', t_end)
@@ -169,7 +204,12 @@ def _trial(manager, design_name, plant, setpoint, t_end, limits):
         raise ValueError('unknown limit(s) %s; the limits are %s' % (', '.join(unknown), ', '.join(LIMITS)))
     limits = {k: _num(k, v) for k, v in limits.items()}
     make, facts = plant_factory(manager, plant)
-    trace = CS.closed_loop(CS.Controller(design), make(), setpoint, t_end, sp, y, act)
+    pl = make()
+    have = pl[1].outputs()
+    bad_out = sorted(o for o in more.values() if o not in have)
+    if bad_out:
+        raise ValueError("plant '%s' has no output %s; it measures %s" % (plant, ', '.join(bad_out), ', '.join(sorted(have))))
+    trace = CS.closed_loop(CS.Controller(design), pl, setpoint, t_end, sp, y, act, measurements=more, probes=probes)
     m = CS.step_metrics(trace)
     measured = dict(overshoot_max=m['overshoot'], settling_s_max=m['settling_s'], rise_s_max=m['rise_s'],
                     steady_state_error_max=abs(m['steady_state_error']))
@@ -182,21 +222,24 @@ def _trial(manager, design_name, plant, setpoint, t_end, limits):
     if design.get('frac_bits') is not None:
         prog = FX.compile_design(design, int(design['frac_bits']))
         fx = FX.FixedController(prog)
-        step, read = make()
-        worst = 0.0
         try:
-            for i, pt in enumerate(trace[:-1]):
-                worst = max(worst, abs(read() - pt['y']))
-                step(fx.step({sp: setpoint, y: read()})[act], design['period_s'])
+            ftrace = CS.closed_loop(fx, make(), setpoint, t_end, sp, y, act, measurements=more)
+            worst = max(abs(a_['y'] - b_['y']) for a_, b_ in zip(ftrace, trace))
             fixed = dict(frac_bits=prog['frac_bits'], lsb=prog['lsb'], worst_difference_counts=worst / prog['lsb'],
-                         final_difference_counts=abs(read() - trace[-1]['y']) / prog['lsb'], overflow=fx.overflow)
+                         final_difference_counts=abs(ftrace[-1]['y'] - trace[-1]['y']) / prog['lsb'], overflow=fx.overflow)
         except ValueError as exc:
             fixed = dict(frac_bits=prog['frac_bits'], refused=str(exc))
     stride = max(1, int(math.ceil(len(trace) / float(TRACE_POINTS))))
-    thin = [dict(t=round(p_['t'], 9), y=p_['y'], u=p_['u']) for p_ in trace[::stride]]
+    thin = [dict(dict(t=round(p_['t'], 9), y=p_['y'], u=p_['u']), **({'probe': p_['probe']} if 'probe' in p_ else {}))
+            for p_ in trace[::stride]]
+    seen = {}
+    for p_ in probes:
+        vals = [pt['probe'][p_] for pt in trace[:-1]]
+        seen[p_] = dict(min=min(vals), max=max(vals), final=vals[-1], inside=design['specs'][p_]['inside'],
+                        path=design['specs'][p_]['path'], kind=design['specs'][p_]['kind'])
     return dict(ok=True, design=design['name'], design_rev=design['revision'], period_s=design['period_s'], plant=facts,
-                inputs=dict(setpoint=setpoint, t_end=t_end, limits=limits), metrics=m, margins=margins, verdict=verdict,
-                fixed=fixed, trace=thin)
+                inputs=dict(setpoint=setpoint, t_end=t_end, limits=limits, measurements=more, probes=probes),
+                metrics=m, margins=margins, verdict=verdict, fixed=fixed, probes=seen, trace=thin)
 
 
 def _answer(fn):
@@ -219,14 +262,46 @@ def validate(manager, design_name='', **_):
 
 
 @read_only
-def step_response(manager, design_name='', plant='', setpoint=None, t_end=None, limits=None, **_):
-    """Try a design against a ControlPlant. Nothing is kept."""
-    return _answer(lambda: _trial(manager, design_name, plant, setpoint, t_end, limits))
+def layers(manager, design_name='', **_):
+    """The layers of a design: which designs it is built from, to any depth, how each is wired in, and the one flat
+    diagram it all becomes (every node with the layer it sits in). The names here are the probe names of a trial."""
+    def run():
+        d = CS.design_specs(manager, design_name)
+
+        def walk(t, depth, path):
+            me = dict(design=t['design'], revision=t['revision'], depth=depth, path=path, own_nodes=len(t['nodes']),
+                      components=[])
+            for c in t['components']:
+                sub = walk(c, depth + 1, path + [c['node']])
+                sub.update(node=c['node'], wired={port: src for port, src in c['ports'].items()}, output=c['output'])
+                me['components'].append(sub)
+            return me
+        tree = walk(d['layers'], 0, [])
+
+        def deepest(t):
+            return max([t['depth']] + [deepest(c) for c in t['components']])
+
+        def count(t):
+            return 1 + sum(count(c) for c in t['components'])
+        return dict(ok=True, design=d['name'], period_s=d['period_s'], depth=deepest(tree), designs_used=count(tree),
+                    tree=tree, inputs=d['inputs'], outputs=d['outputs'],
+                    flat=[dict(name=n, kind=d['specs'][n]['kind'], layer=len(d['specs'][n]['path']),
+                               inside=d['specs'][n]['inside'], reads=d['specs'][n]['inputs']) for n in d['order']])
+    return _answer(run)
 
 
-def step_response_record(manager, design_name='', plant='', setpoint=None, t_end=None, limits=None, notes='', **_):
+@read_only
+def step_response(manager, design_name='', plant='', setpoint=None, t_end=None, limits=None, measurements=None,
+                  probes=None, **_):
+    """Try a design against a ControlPlant. Nothing is kept. measurements: for a design with several, {measurement
+    node: plant output}; probes: nodes anywhere in the stack (`<component>/<node>`) whose signal is recorded."""
+    return _answer(lambda: _trial(manager, design_name, plant, setpoint, t_end, limits, measurements, probes))
+
+
+def step_response_record(manager, design_name='', plant='', setpoint=None, t_end=None, limits=None, notes='',
+                         measurements=None, probes=None, **_):
     """The same trial, KEPT as a ControlRun row whether it meets its limits or not. A refused trial keeps nothing."""
-    res = step_response(manager, design_name, plant, setpoint, t_end, limits)
+    res = step_response(manager, design_name, plant, setpoint, t_end, limits, measurements, probes)
     if not res.get('ok'):
         return res
     base = '%s@%d:%s' % (res['design'], res['design_rev'], plant)
@@ -370,6 +445,53 @@ def lqg_design(manager, design_name='', plant='', period_s=None, q=None, r=None,
         return dict(ok=True, design=design_name, plant=facts['name'], nodes=[n for n, _k, _p, _i in nodes],
                     block_states=blk['block_states'], controller_poles=blk['controller_poles'],
                     estimator_poles=blk['estimator_poles'], notes=why)
+    return _answer(run)
+
+
+def plant_from_world(manager, plant_name='', world_xml='', actuator='', joint='', at='', review_drive=None,
+                     review_s=None, input_unit='', output_unit='', keep_world_as='', **_):
+    """A plant taken from the physics bench: the MuJoCo world linearised about a stated rest point, KEPT as a
+    ControlPlant (kind state_space, discrete at the world's timestep) whose source says how it was made, with the
+    review that every simplification owes: the same drive step replayed on the world and on the model, and how far
+    apart they end. keep_world_as: also keep the world itself as a plant (kind mujoco_world) under that name, so
+    any design can be tried against the detailed model at any time. Existing plants are not overwritten."""
+    def run():
+        from controlspace.custom import control_linearize as LZ
+        if not plant_name or not world_xml:
+            raise ValueError('state plant_name (the new plant) and world_xml (the MuJoCo world)')
+        have = {_g(r, 'name') for r in _rows(manager, 'ControlPlant')}
+        for nm in (plant_name, keep_world_as):
+            if nm and nm in have:
+                raise ValueError("a ControlPlant named '%s' exists: it is not overwritten" % nm)
+        if review_drive is None or review_s is None:
+            raise ValueError('state review_drive (a drive step, in the actuator\'s unit) and review_s: the model is kept '
+                             'only with a replay against the world it simplifies')
+        lin = LZ.linearise(world_xml, actuator, joint, at)
+        rev = LZ.review(world_xml, actuator, joint, at, lin, _num('review_drive', review_drive), _num('review_s', review_s))
+        f = lin['facts']
+        src = ('linearised from a MuJoCo %s world (sha256 %s) about rest point %r by %s; actuator %s, joint %s; drive and '
+               'position are deviations from the rest drive %r and rest position %r'
+               % (f['mujoco'], f['world_sha256'][:16], at, f['method'], actuator, joint, lin['rest']['drive'],
+                  lin['rest']['position']))
+        notes = ('review: a drive step of %r held %r s moves the world %.6g and the model differs by at most %.3g (%s of '
+                 'the motion). The model holds for motions of that size about the rest point; replay again for larger ones.'
+                 % (rev['drive'], rev['seconds'], rev['largest_motion'], rev['worst_difference'],
+                    'n/a' if rev['relative'] is None else '%.2f %%' % (100 * rev['relative'])))
+        _keep(manager, 'ControlPlant', dict(
+            name=plant_name, display_name=plant_name, kind='state_space', input_unit=input_unit, output_unit=output_unit,
+            params_json=json.dumps(dict(a=lin['a'], b=lin['b'], c=lin['c'], time='discrete', period_s=lin['period_s'],
+                                        states=lin['states'], rest=lin['rest'])),
+            source=src, notes=notes, is_prior=False, provenance_id='controlspace-plant-from-world'), 'controlspace plant')
+        if keep_world_as:
+            _keep(manager, 'ControlPlant', dict(
+                name=keep_world_as, display_name=keep_world_as, kind='mujoco_world', input_unit=input_unit,
+                output_unit=output_unit, params_json=json.dumps(dict(world_xml=world_xml, actuator=actuator, joint=joint, at=at)),
+                source='the MuJoCo world itself (sha256 %s), stepped by MuJoCo; deviations from rest point %r'
+                       % (f['world_sha256'][:16], at), notes='', is_prior=False,
+                provenance_id='controlspace-plant-from-world'), 'controlspace plant')
+        return dict(ok=True, plant=plant_name, world_plant=keep_world_as or None, states=lin['states'],
+                    period_s=lin['period_s'], rest=lin['rest'], poles=f['poles'], unstable=f['poles'][0] > 1 + 1e-9,
+                    review=rev, source=src)
     return _answer(run)
 
 

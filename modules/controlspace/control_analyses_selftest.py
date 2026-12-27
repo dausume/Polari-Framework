@@ -74,7 +74,7 @@ check('the doors are seeded as analyses, each with a one-call solution; of valid
       'twin and compile, three only read and one keeps a row',
       set(FOUR) <= set(BYNAME) and len(PAIRS['SolutionDefinition']) == len(BYNAME)
       and [is_read_only(getattr(A, BYNAME[n]['callable_ref'].split(':')[1])) for n in FOUR] == [True, True, False, True]
-      and [r['name'] for r in PAIRS['SolutionDefinition']][1] == 'controlspace-run-step-response')
+      and 'controlspace-run-step-response' in [r['name'] for r in PAIRS['SolutionDefinition']])
 sols = {r['name']: json.loads(r['definition']) for r in PAIRS['SolutionDefinition']}
 check('a solution that only reads runs without the writer\'s lease; the one that keeps a run does not',
       read_only_solution(M, sols['controlspace-run-step-response']) is True

@@ -32,7 +32,7 @@ import json
 import math
 
 NODE_KINDS = ('setpoint', 'measurement', 'feedforward', 'sum', 'gain', 'pid', 'limit', 'rate_limit', 'lowpass',
-              'deadband', 'state_space', 'output')
+              'deadband', 'state_space', 'component', 'output')
 INPUT_KINDS = ('setpoint', 'measurement', 'feedforward')
 #: kind -> (required params, number of inputs: an int, or None for "one or more")
 SHAPE = {
@@ -43,6 +43,8 @@ SHAPE = {
     'deadband': (('width',), 1), 'output': (('actuator',), 1),
     # cs-5a: a linear block in state-space form, DISCRETE time at the design's period (see state_space_shape)
     'state_space': (('a', 'b', 'c', 'd'), None),
+    # cs-6: another design used as one block (see expand_components); never reaches the evaluators
+    'component': (('design', 'ports'), None),
 }
 
 
@@ -124,19 +126,95 @@ def state_space_shape(name, p, n_in):
     return n, n_in
 
 
-def design_specs(manager, design_name):
-    """The validated design -> dict(name, period_s, specs, order, inputs, outputs). Refuses: a dangling input, a
-    cycle (the loop must close through the plant), no output, no period."""
+COMPONENT_DEPTH = 8
+
+
+def _own_specs(manager, design_name):
     design, nodes = load_design(manager, design_name)
     period = float(getattr(design, 'period_s', 0) or 0)
     if not period > 0:
         raise ValueError("design '%s' has no control period (period_s)" % design_name)
     specs = {}
     for n in nodes:
-        s = node_spec(n)
-        if s['name'] in specs:
-            raise ValueError("two nodes are named '%s'" % s['name'])
-        specs[s['name']] = s
+        sp = node_spec(n)
+        if sp['name'] in specs:
+            raise ValueError("two nodes are named '%s'" % sp['name'])
+        if '/' in sp['name']:
+            raise ValueError("node '%s': '/' is kept for the path of a node inside a component" % sp['name'])
+        specs[sp['name']] = sp
+    return design, period, specs
+
+
+def expand_components(manager, design_name, _stack=()):
+    """cs-6: a design with every `component` node replaced by the nodes of the design it names -> (design row, period,
+    flat specs, layer tree).
+
+    A component node uses ANOTHER DESIGN as one block: params `design` (its name), `ports` (that design's input nodes,
+    one per input of this node, in order) and, when it has several outputs, `output` (which one this node gives).
+    Inside, every node is named `<component node>/<its own name>`, to any depth, so a signal anywhere in the stack has
+    one name and can be recorded in any trial. Each input of the inner design becomes a pass-through of the signal
+    wired to it, or a LIMIT when the inner design states lo / hi for it (an inner loop's setpoint limit still holds
+    when an outer loop drives it). The inner design's output node becomes a pass-through under the component node's
+    own name; its actuator is not used (the outermost design's outputs drive the actuators).
+    Refused: a different control period inside (one stack runs at one period), a design inside itself, a port that
+    is not an input of the inner design or is left unwired."""
+    if design_name in _stack:
+        raise ValueError('design %s contains itself (%s)' % (design_name, ' > '.join(_stack + (design_name,))))
+    if len(_stack) >= COMPONENT_DEPTH:
+        raise ValueError('components nested deeper than %d: %s' % (COMPONENT_DEPTH, ' > '.join(_stack)))
+    design, period, specs = _own_specs(manager, design_name)
+    flat, tree = {}, dict(design=design_name, revision=int(getattr(design, 'revision', 0) or 0), nodes=[], components=[])
+    for name, sp in specs.items():
+        if sp['kind'] != 'component':
+            flat[name] = dict(sp, path=[], inside=design_name)
+            tree['nodes'].append(name)
+            continue
+        p = sp['params']
+        _d, cperiod, cflat, ctree = expand_components(manager, p['design'], _stack + (design_name,))
+        if abs(cperiod - period) > 1e-12:
+            raise ValueError("component '%s': design %s runs at %r s, this design at %r s; one stack runs at one period"
+                             % (name, p['design'], cperiod, period))
+        c_in = [n for n, c in cflat.items() if c['kind'] in INPUT_KINDS and not c['path']]
+        c_out = [n for n, c in cflat.items() if c['kind'] == 'output' and not c['path']]
+        ports = list(p['ports'])
+        if len(ports) != len(sp['inputs']) or len(set(ports)) != len(ports):
+            raise ValueError("component '%s': ports must name one input of %s per wire, each once" % (name, p['design']))
+        if sorted(ports) != sorted(c_in):
+            raise ValueError("component '%s': design %s has inputs %s; ports wires %s (every input is wired, none is "
+                             "invented)" % (name, p['design'], ', '.join(sorted(c_in)), ', '.join(sorted(ports))))
+        which = p.get('output')
+        if which is None and len(c_out) == 1:
+            which = c_out[0]
+        if which not in c_out:
+            raise ValueError("component '%s': state output, one of %s" % (name, ', '.join(c_out)))
+        wire = dict(zip(ports, sp['inputs']))
+        pre = lambda n: '%s/%s' % (name, n)
+        for n, c in cflat.items():
+            c2 = dict(c, name=pre(n), inputs=[pre(i) for i in c['inputs']], path=[name] + c['path'])
+            if n in wire:                       # an input of the inner design: the wired signal, limited if it says so
+                ip = c['params']
+                if ip.get('lo') is not None and ip.get('hi') is not None:
+                    c2.update(kind='limit', params=dict(lo=ip['lo'], hi=ip['hi'], unit=ip.get('unit'), port_of=c['kind']))
+                else:
+                    c2.update(kind='sum', params=dict(signs=[1], unit=ip.get('unit'), port_of=c['kind']))
+                c2['inputs'] = [wire[n]]
+            elif c['kind'] == 'output' and not c['path']:
+                if n != which:
+                    continue                     # an output of the inner design this component does not use
+                c2.update(name=name, kind='sum', params=dict(signs=[1], unit=c['params'].get('unit'), port_of='output'),
+                          path=[])
+                c2['inside'] = design_name
+            flat[c2['name']] = c2
+        tree['nodes'].append(name)
+        tree['components'].append(dict(ctree, node=name, ports=wire, output=which))
+    return design, period, flat, tree
+
+
+def design_specs(manager, design_name):
+    """The validated design -> dict(name, period_s, specs, order, inputs, outputs, layers). Components are expanded
+    (expand_components), so what comes back is one flat diagram whatever the depth. Refuses: a dangling input, a
+    cycle (the loop must close through the plant), no output, no period."""
+    design, period, specs, tree = expand_components(manager, design_name)
     for s in specs.values():
         for src in s['inputs']:
             if src not in specs:
@@ -159,7 +237,7 @@ def design_specs(manager, design_name):
     acts = [specs[n]['params']['actuator'] for n in outputs]
     if len(set(acts)) != len(acts):
         raise ValueError("two outputs drive the same actuator")
-    return dict(name=design_name, period_s=period, specs=specs, order=order,
+    return dict(name=design_name, period_s=period, specs=specs, order=order, layers=tree,
                 revision=int(getattr(design, 'revision', 0) or 0), frac_bits=getattr(design, 'frac_bits', None),
                 report_every=getattr(design, 'report_every', None),
                 inputs=[n for n in order if specs[n]['kind'] in INPUT_KINDS], outputs=outputs)
@@ -250,6 +328,14 @@ class Controller:
 
 # ---------------------------------------------------------------- plants for bench runs
 
+def _reader(primary, outputs):
+    """A plant's read(): the primary measurement, with read.outputs() -> every named quantity it can measure."""
+    def read():
+        return primary()
+    read.outputs = outputs
+    return read
+
+
 def first_order(gain, tau_s, y0=0.0):
     """tau y' = -y + gain u. Stepped exactly over a period with u held (zero-order hold)."""
     st = dict(y=y0)
@@ -258,7 +344,7 @@ def first_order(gain, tau_s, y0=0.0):
         a = math.exp(-dt / tau_s)
         st['y'] = a * st['y'] + (1 - a) * gain * u
         return st['y']
-    return step, (lambda: st['y'])
+    return step, _reader(lambda: st['y'], lambda: dict(output=st['y']))
 
 
 def mass_damper(mass, damping, x0=0.0, v0=0.0, load=0.0, substeps=50):
@@ -271,12 +357,15 @@ def mass_damper(mass, damping, x0=0.0, v0=0.0, load=0.0, substeps=50):
             st['v'] += h * (u - damping * st['v'] - load) / mass
             st['x'] += h * st['v']
         return st['x']
-    return step, (lambda: st['x'])
+    return step, _reader(lambda: st['x'], lambda: dict(position=st['x'], velocity=st['v']))
 
 
-def closed_loop(controller, plant, setpoint, t_end, setpoint_node, measurement_node, actuator, extra=None):
+def closed_loop(controller, plant, setpoint, t_end, setpoint_node, measurement_node, actuator, extra=None,
+                measurements=None, probes=None):
     """Run a design against a plant: each period the measurement is read, the controller steps, the plant advances
-    with the output held. setpoint: a number or a function of time. -> the trace."""
+    with the output held. setpoint: a number or a function of time. -> the trace.
+    measurements: {measurement node: plant output name} for a design with more measurements than the primary one
+    (an inner loop's own sensor). probes: node names, anywhere in the stack, whose value is kept each period."""
     step, read = plant
     controller.reset()
     t, tr = 0.0, []
@@ -285,9 +374,15 @@ def closed_loop(controller, plant, setpoint, t_end, setpoint_node, measurement_n
         r = setpoint(t) if callable(setpoint) else setpoint
         y = read()
         ins = {setpoint_node: r, measurement_node: y}
+        if measurements:
+            outs = read.outputs()
+            ins.update({node: outs[name] for node, name in measurements.items()})
         ins.update(extra or {})
         u = controller.step(ins)[actuator]
-        tr.append(dict(t=t, r=r, y=y, u=u))
+        pt = dict(t=t, r=r, y=y, u=u)
+        if probes:
+            pt['probe'] = {p: controller.values[p] for p in probes}
+        tr.append(pt)
         step(u, controller.dt)
         t += controller.dt
     tr.append(dict(t=t, r=setpoint(t) if callable(setpoint) else setpoint, y=read(), u=None))

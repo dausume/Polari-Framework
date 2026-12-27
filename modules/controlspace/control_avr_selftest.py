@@ -193,6 +193,39 @@ else:
                   % (label, got['flash'], flash_max, got['ram'], ram_max, dsg['period_s'] * 1e3, tmax / F_CPU * 1e3),
                   got['flash'] <= flash_max and got['ram'] <= ram_max and 0 < tmax / F_CPU < dsg['period_s']
                   and got['ticks'][1] < 65000, got)
+        # ---- cs-5a: what a state-space block costs on this chip, by its number of states (dense matrices: every
+        # entry a product; an LQG controller for an n-state model is such a block with 2 inputs)
+        cost = []
+        for n in (1, 2, 4, 8):
+            rs = random.Random(1000 + n)
+            dense = lambda rows, cols, scale: [[rs.choice((-1, 1)) * rs.uniform(0.2, 1.0) * scale for _ in range(cols)]
+                                               for _ in range(rows)]
+            dsg = design('ss%d' % n, [
+                ('sp', 'setpoint', dict(lo=-2.0, hi=2.0), []), ('y', 'measurement', {}, []),
+                ('blk', 'state_space', dict(a=dense(n, n, 0.9 / n), b=dense(n, 2, 0.5), c=dense(1, n, 1.0)[0],
+                                            d=dense(1, 2, 1.0)[0]), ['sp', 'y']),
+                ('out', 'output', dict(actuator='drive'), ['blk'])])
+            prog = FX.compile_design(dsg, 16)
+            rows = vectors(prog, 200, 60000, 77 + n)
+            want, got = model(prog, rows), run_avr(prog, rows, tmp)
+            if 'error' in got:
+                check('a state-space block of %d state(s) builds and runs on the simulated chip' % n, False, got)
+                continue
+            products = next(x['products'] for x in prog['notes'] if x['what'] == 'state-space block')
+            bad = next(((i, g, w) for i, (g, w) in enumerate(zip(got['outs'], want)) if g != w), None)
+            tmax = got['ticks'][1] * PRESCALE
+            cost.append((n, products, tmax, got['flash'] - got['vector_bytes'], got['ram']))
+            check('a state-space block of %d state(s) and 2 inputs (%d products a period) on the ATmega328P equals the '
+                  'integer model bit for bit on %d periods; worst period %d CPU cycles = %.2f ms at 16 MHz, flash %d B, '
+                  'static RAM %d B' % (n, products, len(rows), tmax, tmax / F_CPU * 1e3, got['flash'] - got['vector_bytes'], got['ram']),
+                  got['ended'] and len(got['outs']) == len(rows) and bad is None and got['ticks'][1] < 65000
+                  and got['flash'] <= flash_max and got['ram'] <= ram_max, (len(got['outs']), bad, got['raw']))
+        if len(cost) == 4:
+            per = [c[2] / float(c[1]) for c in cost]
+            print('     measured: CPU cycles per product %s' % ', '.join('%d states: %.0f' % (c[0], p_) for c, p_ in zip(cost, per)))
+            check('the cost follows the number of products (n x n + 3 n + 2 for a dense block of n states and 2 inputs): '
+                  'between %.0f and %.0f CPU cycles a product across 1 to 8 states, so the period a block needs can be '
+                  'told from its size before it is built' % (min(per), max(per)), max(per) < 2.0 * min(per), per)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

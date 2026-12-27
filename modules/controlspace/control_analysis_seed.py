@@ -10,16 +10,22 @@ PROV = 'cs-4a'
 _A = (
     ('controlspace-validate', 'validate', {'design_name': 'a ControlDesign name'},
      'Is this control diagram a runnable loop: its evaluation order, inputs, outputs and period, or why not.'),
+    ('controlspace-layers', 'layers', {'design_name': 'a ControlDesign name'},
+     'The layers of a control design: the designs it is built from (components inside components), how each is wired '
+     'in, and the single flat diagram they become, every node named by its path. Those names are what a trial can probe.'),
     ('controlspace-step-response', 'step_response',
      {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
       't_end': 'how long to run, s',
-      'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max'},
+      'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max',
+      'measurements': 'optional: for a design with several measurements, {measurement node: plant output}',
+      'probes': 'optional: node names anywhere in the stack whose signal is recorded'},
      'Try a control design against a plant: rise time, overshoot, settling time and steady-state error; the margin to '
      'each limit stated (a limit not stated is not judged); and, when the design states its fraction bits, how far the '
      'firmware\'s fixed point is from the float reference, in counts. Nothing is kept.'),
     ('controlspace-step-response-record', 'step_response_record',
      {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step', 't_end': 'duration, s',
-      'limits': 'optional JSON object of limits', 'notes': 'optional'},
+      'limits': 'optional JSON object of limits', 'notes': 'optional', 'measurements': 'optional: {measurement node: plant output}',
+      'probes': 'optional: node names to record'},
      'The same trial, kept as a ControlRun row whether it meets its limits or misses them.'),
     ('controlspace-lqr', 'lqr',
      {'plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s', 'q': 'the cost on each state: n numbers (a diagonal) or an n x n matrix',
@@ -43,6 +49,15 @@ _A = (
       'out_max': 'optional', 'frac_bits': 'optional: for firmware', 'report_every': 'optional: for firmware'},
      'The LQG controller kept as a design (a ControlDesign and its nodes), ready for the same validate, step-response, '
      'compile and board binding as any other design. An existing design is never overwritten.'),
+    ('controlspace-plant-from-world', 'plant_from_world',
+     {'plant_name': 'the new ControlPlant name', 'world_xml': 'the MuJoCo world (MJCF text)', 'actuator': 'the actuator driven',
+      'joint': 'the hinge or slide joint measured', 'at': "the rest point: 'model' or a keyframe name",
+      'review_drive': 'a drive step to replay on both', 'review_s': 'for how long, s', 'input_unit': 'optional',
+      'output_unit': 'optional', 'keep_world_as': 'optional: also keep the world itself as a plant under this name'},
+     'A plant from the physics bench: the world linearised about a stated rest point (MuJoCo\'s own finite '
+     'differences), kept as a state-space ControlPlant with how it was made and a review: the same drive step replayed '
+     'on the world and on the model. Optionally keeps the world itself as a plant, so designs can be tried against '
+     'the detailed model. Needs MuJoCo.'),
     ('controlspace-compile', 'compile',
      {'design_name': 'a ControlDesign name',
       'binding_name': 'optional: a ControlBinding name (adds the design-dependent part of the firmware)'},

@@ -82,6 +82,11 @@ def compile_design(design, frac_bits):
     F, dt = frac_bits, design['period_s']
     scale, rng = 2 ** F, I32_MAX / 2 ** F
     coefs, notes, nodes = [], [], {}
+    idents = {}
+    for n in design['order']:
+        if idents.setdefault(_ident(n), n) != n:
+            raise ValueError("nodes '%s' and '%s' would have the same name in C (%s): rename one"
+                             % (idents[_ident(n)], n, _ident(n)))
 
     def cnt(node, what, v):
         c = rha(v * scale)
