@@ -13,6 +13,7 @@ no module API class.
   lqr(plant, period_s, q, r)                     the optimal gain row on a plant's linear model            read-only
   lqg(plant, period_s, q, r, w, v, ...)          the optimal controller from one measurement, as a block   read-only
   lqg_design(design_name, plant, ...)            the same, KEPT as a ControlDesign and its nodes           writes
+  drive_plant(plant_name, source, ...)           a motor + gearbox + inertia as a three-state plant         writes
   plant_from_world(plant_name, world_xml, ...)   a MuJoCo world linearised into a plant, with its review   writes
   compile(design_name[, binding_name])           the fixed-point C / the firmware's design part, through   read-only
                                                  registered graph compiler (its enable knob respected)
@@ -105,7 +106,7 @@ def plant_factory(manager, plant_name):
                 st['x'] = ad @ st['x'] + bd[:, 0] * (u + load)
             crow = np.array(model['c'], dtype=float).ravel()
             return step, CS._reader(lambda: float(np.dot(crow, st['x'])),
-                                    lambda: dict({'x%d' % i: float(v) for i, v in enumerate(st['x'])},
+                                    lambda: dict({nm: float(v) for nm, v in zip(model['states'], st['x'])},
                                                  y=float(np.dot(crow, st['x']))))
         return make, dict(name=plant_name, kind=kind, params=p, source=_g(row, 'source', ''))
     p = {k: _num("plant '%s' %s" % (plant_name, k), v) for k, v in p.items()}
@@ -270,6 +271,7 @@ def layers(manager, design_name='', **_):
 
         def walk(t, depth, path):
             me = dict(design=t['design'], revision=t['revision'], depth=depth, path=path, own_nodes=len(t['nodes']),
+                      period_s=t['period_s'], every=int(round(t['period_s'] / d['period_s'])),
                       components=[])
             for c in t['components']:
                 sub = walk(c, depth + 1, path + [c['node']])
@@ -283,10 +285,11 @@ def layers(manager, design_name='', **_):
 
         def count(t):
             return 1 + sum(count(c) for c in t['components'])
-        return dict(ok=True, design=d['name'], period_s=d['period_s'], depth=deepest(tree), designs_used=count(tree),
+        return dict(ok=True, design=d['name'], period_s=d['period_s'], rates=d['rates'], depth=deepest(tree), designs_used=count(tree),
                     tree=tree, inputs=d['inputs'], outputs=d['outputs'],
                     flat=[dict(name=n, kind=d['specs'][n]['kind'], layer=len(d['specs'][n]['path']),
-                               inside=d['specs'][n]['inside'], reads=d['specs'][n]['inputs']) for n in d['order']])
+                               inside=d['specs'][n]['inside'], every=d['specs'][n]['every'],
+                               reads=d['specs'][n]['inputs']) for n in d['order']])
     return _answer(run)
 
 
@@ -445,6 +448,33 @@ def lqg_design(manager, design_name='', plant='', period_s=None, q=None, r=None,
         return dict(ok=True, design=design_name, plant=facts['name'], nodes=[n for n, _k, _p, _i in nodes],
                     block_states=blk['block_states'], controller_poles=blk['controller_poles'],
                     estimator_poles=blk['estimator_poles'], notes=why)
+    return _answer(run)
+
+
+def drive_plant(manager, plant_name='', source='', phase_resistance_ohm=None, phase_inductance_h=None,
+                torque_constant_nm_per_a=None, gear_ratio=None, inertia_kg_m2=None, inertia_side=None, friction=None,
+                notes='', **_):
+    """The plant of a drive joint (motor q-axis, gearbox, inertia), KEPT as a ControlPlant of three named states:
+    current (A), velocity (rad/s) and position (rad) of the OUTPUT shaft; the drive is the q-axis voltage (V).
+    Every number and where they came from (source) is stated; friction is a number or 'not modelled'."""
+    def run():
+        from controlspace.custom import control_drive as DR
+        if not plant_name or not str(source or '').strip():
+            raise ValueError('state plant_name and source (where the motor and gearbox numbers came from)')
+        if any(_g(r, 'name') == plant_name for r in _rows(manager, 'ControlPlant')):
+            raise ValueError("a ControlPlant named '%s' exists: it is not overwritten" % plant_name)
+        m = DR.model(phase_resistance_ohm, phase_inductance_h, torque_constant_nm_per_a, gear_ratio, inertia_kg_m2,
+                     inertia_side, friction)
+        left_out = ('NOT in this model: gearbox efficiency and backlash, Coulomb friction, cogging, the inverter\'s '
+                    'delay and voltage limit, saturation of the inductance%s.'
+                    % ('; viscous friction (not modelled)' if friction == 'not modelled' else ''))
+        _keep(manager, 'ControlPlant', dict(
+            name=plant_name, display_name=plant_name, kind='state_space', input_unit='V', output_unit='rad',
+            params_json=json.dumps(dict(a=m['a'], b=m['b'], c=m['c'], time='continuous', states=m['states'])),
+            source=source, notes=(left_out + ' ' + str(notes or '')).strip(), is_prior=False,
+            provenance_id='controlspace-drive-plant'), 'controlspace plant')
+        return dict(ok=True, plant=plant_name, states=m['states'], drive='q-axis voltage, V', facts=m['facts'],
+                    notes=left_out)
     return _answer(run)
 
 

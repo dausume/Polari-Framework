@@ -217,6 +217,50 @@ check('a block whose matrices do not fit together is refused by name: b with the
           ('sp', 'setpoint', {}, []), ('k', 'state_space', dict(a=[[0.5]], b=[[1.0]], c=[1.0]), ['sp']),
           ('out', 'output', dict(actuator='drive'), ['k'])])), bad(lambda: ssn(b=[[1.0, 2.0]])))
 
+# ---- cs-6b: layers at different rates
+def stack(name, designs):
+    """designs: [(design name, period, nodes)] -> the specs of `name`."""
+    dz, nz = {}, {}
+    for dn, per, nodes in designs:
+        dz[dn] = SimpleNamespace(name=dn, period_s=per)
+        for n, k, p, i in nodes:
+            nz['%s:%s' % (dn, n)] = SimpleNamespace(name=n, design_name=dn, kind=k, params_json=json.dumps(p), inputs_json=json.dumps(i))
+    return CS.design_specs(SimpleNamespace(objectTables={'ControlDesign': dz, 'ControlNode': nz}), name)
+
+
+FAST = ('fast', 0.001, [('fsp', 'setpoint', dict(lo=-3.0, hi=3.0), []), ('fy', 'measurement', {}, []),
+                        ('fe', 'sum', dict(signs=[1, -1]), ['fsp', 'fy']),
+                        ('fpi', 'pid', dict(kp=2.0, ki=30.0, kd=0.0, out_min=-9.0, out_max=9.0), ['fe']),
+                        ('fo', 'output', dict(actuator='inner'), ['fpi'])])
+MR = stack('slow', [FAST, ('slow', 0.01, [
+    ('sp', 'setpoint', dict(lo=-2.0, hi=2.0), []), ('y', 'measurement', {}, []), ('y2', 'measurement', {}, []),
+    ('e', 'sum', dict(signs=[1, -1]), ['sp', 'y']),
+    ('pi', 'pid', dict(kp=1.5, ki=4.0, kd=0.02, out_min=-3.0, out_max=3.0), ['e']),
+    ('lp', 'lowpass', dict(tau_s=0.05), ['pi']), ('ramp', 'rate_limit', dict(per_s=20.0), ['lp']),
+    ('inner', 'component', dict(design='fast', ports=['fsp', 'fy']), ['ramp', 'y2']),
+    ('out', 'output', dict(actuator='drive'), ['inner'])])])
+check('layers may run at different rates: a 1 ms loop inside a 10 ms design is one stack stepped every 1 ms, in '
+      'which the outer layer\'s nodes are computed every 10th step and the output follows the inner loop',
+      MR['period_s'] == 0.001 and MR['rates'] == [1, 10] and MR['specs']['pi']['every'] == 10 and MR['specs']['pi']['dt'] == 0.01
+      and MR['specs']['inner/fpi']['every'] == 1 and MR['specs']['out']['every'] == 1 and MR['specs']['y2']['every'] == 1,
+      {n: (s_['every'], s_['dt']) for n, s_ in MR['specs'].items()})
+mc = CS.Controller(MR)
+seen = []
+for i in range(40):
+    mc.step(dict(sp=1.0, y=0.0, y2=0.0))
+    seen.append((mc.values['pi'], mc.values['inner/fpi'], mc.state['pi']['i']))
+check('a slower layer holds its value between its own periods and integrates over ITS period: the outer PID changes '
+      'only every 10th step (4 values in 40 steps) while the inner one moves every step; after 4 outer periods on a '
+      'constant error of 1 the outer integral is 4 x 0.01 s',
+      len({a_ for a_, _b, _c in seen}) == 4 and len({b_ for _a, b_, _c in seen}) == 40
+      and all(seen[i][0] == seen[i - i % 10][0] for i in range(40)) and abs(seen[-1][2] - 0.04) < 1e-12,
+      (len({a_ for a_, _b, _c in seen}), seen[-1]))
+check('a period that is not a whole number of the fastest one is refused by name',
+      'not a whole number' in bad(lambda: stack('slow', [FAST, ('slow', 0.0025, [
+          ('sp', 'setpoint', {}, []), ('y', 'measurement', {}, []),
+          ('inner', 'component', dict(design='fast', ports=['fsp', 'fy']), ['sp', 'y']),
+          ('out', 'output', dict(actuator='drive'), ['inner'])])])))
+
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
     skipped.append('no C compiler on this host: the generated C was NOT compared with the integer model')
@@ -227,7 +271,8 @@ else:
         cases = [('every node kind, 16 bits', FX.compile_design(EVERY, 16), 60000),
                  ('every node kind, 24 bits', FX.compile_design(EVERY, 24), 100),
                  ('a PID with an unfiltered derivative, 12 bits', FX.compile_design(pid_loop('pidraw', 3.3, 7.7, 0.05), 12), 500000),
-                 ('a state-space block of 3 states and 2 inputs, 20 bits', FX.compile_design(SSD, 20), 2000000)]
+                 ('a state-space block of 3 states and 2 inputs, 20 bits', FX.compile_design(SSD, 20), 2000000),
+                 ('two layers at two rates (1 ms inside 10 ms), 16 bits', FX.compile_design(MR, 16), 60000)]
         for label, prog, amp in cases:
             lines = []
             for seg in range(6):

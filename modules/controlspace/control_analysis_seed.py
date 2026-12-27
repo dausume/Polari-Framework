@@ -49,6 +49,15 @@ _A = (
       'out_max': 'optional', 'frac_bits': 'optional: for firmware', 'report_every': 'optional: for firmware'},
      'The LQG controller kept as a design (a ControlDesign and its nodes), ready for the same validate, step-response, '
      'compile and board binding as any other design. An existing design is never overwritten.'),
+    ('controlspace-drive-plant', 'drive_plant',
+     {'plant_name': 'the new ControlPlant name', 'source': 'where the numbers came from',
+      'phase_resistance_ohm': 'phase resistance, ohm', 'phase_inductance_h': 'phase (q-axis) inductance, H',
+      'torque_constant_nm_per_a': 'torque constant, N m per A of peak q-axis current', 'gear_ratio': 'motor turns per output turn',
+      'inertia_kg_m2': 'inertia, kg m2', 'inertia_side': "'motor' or 'output': the shaft the inertia is stated at",
+      'friction': "viscous friction at the output, N m s/rad, or 'not modelled'", 'notes': 'optional'},
+     'The plant of a drive joint: a motor\'s torque axis, a gearbox and an inertia as a three-state linear model '
+     '(current, output velocity, output position; the drive is the q-axis voltage), kept as a ControlPlant that '
+     'says what it leaves out.'),
     ('controlspace-plant-from-world', 'plant_from_world',
      {'plant_name': 'the new ControlPlant name', 'world_xml': 'the MuJoCo world (MJCF text)', 'actuator': 'the actuator driven',
       'joint': 'the hinge or slide joint measured', 'at': "the rest point: 'model' or a keyframe name",

@@ -145,7 +145,7 @@ check('kinds mix freely: the same ramp layer over an LQG design (made by the lqg
       (d.get('error'), q.get('error'), q.get('metrics')))
 
 # ---- refusals
-design('slow', VEL, period=0.01)
+design('slow', VEL, period=0.0015)
 design('bad-period', [('s', 'setpoint', {}, []), ('m', 'measurement', {}, []),
                       ('c', 'component', dict(design='slow', ports=['vsp', 'v']), ['s', 'm']), ('o', 'output', dict(actuator='d'), ['c'])])
 design('selfish', [('s', 'setpoint', {}, []), ('c', 'component', dict(design='selfish', ports=['s']), ['s']),
@@ -154,10 +154,10 @@ design('unwired', [('s', 'setpoint', {}, []), ('c', 'component', dict(design='ve
                    ('o', 'output', dict(actuator='d'), ['c'])])
 design('slash', [('a/b', 'setpoint', {}, []), ('o', 'output', dict(actuator='d'), ['a/b'])])
 err = lambda n: run('controlspace-validate', design_name=n).get('error', '')
-check('what would be guessed is refused by name: a component at another period, a design inside itself, an inner '
+check('what would be guessed is refused by name: a component whose period is not a whole number of the fastest, a design inside itself, an inner '
       'input left unwired, a node name using the path separator; and in a trial, an unstated second measurement, a '
       'plant output that does not exist, a probe that is not a node',
-      'one stack runs at one period' in err('bad-period') and 'contains itself' in err('selfish')
+      'not a whole number' in err('bad-period') and 'contains itself' in err('selfish')
       and 'every input is wired' in err('unwired') and "'/' is kept" in err('slash')
       and 'state measurements' in run('controlspace-step-response', design_name='axis', plant='cart', setpoint=1.0, t_end=1.0)['error']
       and 'has no output' in run('controlspace-step-response', design_name='axis', plant='cart', setpoint=1.0, t_end=1.0,

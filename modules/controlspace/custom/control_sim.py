@@ -127,6 +127,7 @@ def state_space_shape(name, p, n_in):
 
 
 COMPONENT_DEPTH = 8
+EVERY_MAX = 10000          # the slowest layer of a stack runs at most this many times slower than the fastest
 
 
 def _own_specs(manager, design_name):
@@ -156,24 +157,22 @@ def expand_components(manager, design_name, _stack=()):
     wired to it, or a LIMIT when the inner design states lo / hi for it (an inner loop's setpoint limit still holds
     when an outer loop drives it). The inner design's output node becomes a pass-through under the component node's
     own name; its actuator is not used (the outermost design's outputs drive the actuators).
-    Refused: a different control period inside (one stack runs at one period), a design inside itself, a port that
-    is not an input of the inner design or is left unwired."""
+    Each design keeps ITS OWN period (design_specs turns the periods into rates: see there).
+    Refused: a design inside itself, a port that is not an input of the inner design or is left unwired."""
     if design_name in _stack:
         raise ValueError('design %s contains itself (%s)' % (design_name, ' > '.join(_stack + (design_name,))))
     if len(_stack) >= COMPONENT_DEPTH:
         raise ValueError('components nested deeper than %d: %s' % (COMPONENT_DEPTH, ' > '.join(_stack)))
     design, period, specs = _own_specs(manager, design_name)
-    flat, tree = {}, dict(design=design_name, revision=int(getattr(design, 'revision', 0) or 0), nodes=[], components=[])
+    flat, tree = {}, dict(design=design_name, revision=int(getattr(design, 'revision', 0) or 0), period_s=period,
+                          nodes=[], components=[])
     for name, sp in specs.items():
         if sp['kind'] != 'component':
-            flat[name] = dict(sp, path=[], inside=design_name)
+            flat[name] = dict(sp, path=[], inside=design_name, period=period)
             tree['nodes'].append(name)
             continue
         p = sp['params']
         _d, cperiod, cflat, ctree = expand_components(manager, p['design'], _stack + (design_name,))
-        if abs(cperiod - period) > 1e-12:
-            raise ValueError("component '%s': design %s runs at %r s, this design at %r s; one stack runs at one period"
-                             % (name, p['design'], cperiod, period))
         c_in = [n for n, c in cflat.items() if c['kind'] in INPUT_KINDS and not c['path']]
         c_out = [n for n, c in cflat.items() if c['kind'] == 'output' and not c['path']]
         ports = list(p['ports'])
@@ -203,7 +202,7 @@ def expand_components(manager, design_name, _stack=()):
                     continue                     # an output of the inner design this component does not use
                 c2.update(name=name, kind='sum', params=dict(signs=[1], unit=c['params'].get('unit'), port_of='output'),
                           path=[])
-                c2['inside'] = design_name
+                c2['inside'] = design_name          # the alias keeps the INNER period: it carries the inner loop's output
             flat[c2['name']] = c2
         tree['nodes'].append(name)
         tree['components'].append(dict(ctree, node=name, ports=wire, output=which))
@@ -237,7 +236,31 @@ def design_specs(manager, design_name):
     acts = [specs[n]['params']['actuator'] for n in outputs]
     if len(set(acts)) != len(acts):
         raise ValueError("two outputs drive the same actuator")
-    return dict(name=design_name, period_s=period, specs=specs, order=order, layers=tree,
+    # ---- rates (cs-6b). The stack steps at its FASTEST layer's period; a node of a slower layer is evaluated every
+    # `every`-th step and holds its value between (and uses its own layer's period as its dt). The outermost
+    # design's inputs are wires: always the latest sample. An output follows the rate of what it reads, so a fast
+    # inner loop under a slow outer design still drives the actuator at its own rate.
+    base = min(s['period'] for s in specs.values())
+    def periods(t):
+        return [(t['design'], t['period_s'])] + [x for c in t['components'] for x in periods(c)]
+    for dn, per in periods(tree):
+        k = per / base
+        if abs(k - round(k)) > 1e-9 * k or round(k) > EVERY_MAX:
+            raise ValueError("design %s runs at %r s, which is not a whole number (up to %d) of the stack's fastest "
+                             "period %r s" % (dn, per, EVERY_MAX, base))
+    for n in order:
+        s = specs[n]
+        if s['kind'] in INPUT_KINDS and not s['path']:
+            s['period'] = base
+        elif s['kind'] == 'output':
+            s['period'] = specs[s['inputs'][0]]['period']
+        k = s['period'] / base
+        if abs(k - round(k)) > 1e-9 * k or round(k) > EVERY_MAX:
+            raise ValueError("node '%s' (in design %s) runs at %r s, which is not a whole number (up to %d) of the "
+                             "stack's fastest period %r s" % (n, s['inside'], s['period'], EVERY_MAX, base))
+        s['every'], s['dt'] = int(round(k)), s['period']
+    return dict(name=design_name, period_s=base, own_period_s=period, specs=specs, order=order, layers=tree,
+                rates=sorted({s['every'] for s in specs.values()}),
                 revision=int(getattr(design, 'revision', 0) or 0), frac_bits=getattr(design, 'frac_bits', None),
                 report_every=getattr(design, 'report_every', None),
                 inputs=[n for n in order if specs[n]['kind'] in INPUT_KINDS], outputs=outputs)
@@ -267,6 +290,10 @@ class Controller:
         for n in d['order']:
             s = d['specs'][n]
             p, st = s['params'], self.state[n]
+            if s.get('every', 1) > 1 and self.ticks % s['every']:
+                v[n] = self.values[n]                    # a slower layer's node between its own periods: held
+                continue
+            dt = s.get('dt', self.dt)
             x = [v[i] for i in s['inputs']]
             k = s['kind']
             if k in INPUT_KINDS:
