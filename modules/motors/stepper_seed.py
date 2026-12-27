@@ -94,6 +94,25 @@ MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
                         for r in SEED_RSRM_DESIGNS + SEED_DSPM_DESIGNS]),
                       ('AnalysisDefinition', AnalysisDefinition, _SRX_AN), ('SolutionDefinition', SolutionDefinition,
                                                                            _SRX_SO)]
+# arc mdu (2026-12-27): YHorizon-JM reference drive units, their radial surface-PM motors, variant axes, analyses
+from motors.spm_radial_seed import (SEED_SPM_DESIGNS, SEED_DRIVE_UNITS, SEED_SPM_VARIANT_AXES,  # noqa: E402
+                                    SPM_ANALYSES, PROV as _MDU_PROV)
+from motors.objects.drive_unit.MechanicalDriveUnitDefinition import MechanicalDriveUnitDefinition  # noqa: E402
+from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis as _MVA  # noqa: E402
+_MDU_AN, _MDU_SO = _srx_rows(SPM_ANALYSES)
+for _a in _MDU_AN:
+    _a.update(provenance_id=_MDU_PROV, notes='arc mdu: YHorizon-JM drive units')
+MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
+                       [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes', 'motor_kind'))
+                        for r in SEED_SPM_DESIGNS]),
+                      ('MechanicalDriveUnitDefinition', MechanicalDriveUnitDefinition,
+                       [dict(r, _converge=('gear_stages_json', 'encoder_json', 'electronics_json', 'materials_json',
+                                           'measured_json', 'source_json', 'description', 'notes'))
+                        for r in SEED_DRIVE_UNITS]),
+                      ('MotorVariantAxis', _MVA, [dict(r, _converge=('options_json', 'topologies_json', 'description'))
+                                                  for r in SEED_SPM_VARIANT_AXES]),
+                      ('AnalysisDefinition', AnalysisDefinition, _MDU_AN),
+                      ('SolutionDefinition', SolutionDefinition, _MDU_SO)]
 # cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)
 from motors.motors_read_seed import MOTORS_READ_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTORS_READ_SEED_PAIRS

@@ -6,7 +6,9 @@ MOTOR_TOPOLOGIES = ('lavet-clock-stepper', 'radial-reluctance',
                     'axial-dual-rotor-coreless',
                     # arc srx (2026-12-22): radial SRM and the radial / axial doubly-salient PM hybrids; missing here
                     # made boot seeding drop their 11 design rows ("Unknown motor topology", found 2026-12-27)
-                    'radial-dual-salient', 'radial-dspm', 'axial-dspm')
+                    'radial-dual-salient', 'radial-dspm', 'axial-dspm',
+                    # arc mdu (2026-12-27): radial surface-PM, outer rotor, tooth-wound stator (YHorizon-JM motors)
+                    'radial-outer-rotor-spm')
 LADDER_RUNGS = ('M0', 'M1', 'M2', 'M3')
 TOLERANCE_TIERS = ('T0', 'T1', 'T2', 'T3')
 SEED_MOTOR_DESIGNS = [

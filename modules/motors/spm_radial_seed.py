@@ -1,0 +1,253 @@
+"""
+@module motors.spm_radial_seed
+
+Arc mdu (Dustin 2026-12-27): the YHorizon-JM joint actuators as reference MECHANICAL DRIVE UNITS (motor + planetary
+reduction + vernier encoder), their two frameless motors as radial surface-PM design rows, the variant axes that
+modulate them (magnet material and thickness, winding conductor), and the three analyses (motors.custom.spm_radial).
+
+Source: YHorizon-Robot/YHorizon-JM, github.com/YHorizon-Robot/YHorizon-JM @ f201eae4cb254a01fddb4b22d09b783da300e7ea
+(2026-12-17), read 2026-12-27. Licences (its LICENSE file): firmware/, host-rs/, sdk/, tools/ GPL-3.0-only;
+mechanical/, hardware/, images/ and docs CERN-OHL-S-2.0. Both are open and allow commercial use; both are STRONGLY
+RECIPROCAL: what is distributed as a derivative carries the same licence. These rows hold FACTS read from the sources
+(dimensions measured from the STEP models with FreeCAD 1.1.4, values stated in board_config.h, the README and the gear
+drawings), each with where it was read; no source text or code is copied.
+
+What the sources do NOT state is left unknown or marked assumed, never filled: the magnet material and grade (NdFeB
+is assumed - the class of frameless motor; reference-only for us), the lamination steel, the winding conductor and
+turns (turns are back-solved from the stated K_t), the JM2 gear face widths and materials.
+
+@consumers motors.stepper_seed (MOTORS_SEED_PAIRS), motors.spm_radial_selftest
+"""
+import json
+
+PROV = 'mdu-1'
+SOURCE = {'repo': 'https://github.com/YHorizon-Robot/YHorizon-JM',
+          'commit': 'f201eae4cb254a01fddb4b22d09b783da300e7ea', 'commit_date': '2026-12-17', 'read': '2026-12-27',
+          'licences': {'firmware/, host-rs/, sdk/, tools/': 'GPL-3.0-only',
+                       'mechanical/, hardware/, images/, docs': 'CERN-OHL-S-2.0'},
+          'reciprocity': 'both strongly reciprocal: derivatives we distribute carry the same licence',
+          'not_used': 'YHorizon-Robot/YHorizon-HALL-Lab carries no licence (all rights reserved)'}
+
+_FW = 'firmware/Boards/%s/board_config.h'
+_ELEC_NOTE = ('K_t is per ampere of PHASE-PEAK q-axis current (the board_config comment); R and L line-to-line as '
+              'the controller takes them; v_limit_ratio = CFG_V_LIMIT 0.45 (README, current loop)')
+
+#: WK5515H, the YH-JM2 motor: every geometry value measured from mechanical/JM2/motor/*.STEP and the WK5515H
+#: sub-assembly STEP (FreeCAD 1.1.4, 2026-12-27)
+_WK5515H = dict(
+    rotor='outer', slots=24, pole_pairs=14, n_magnets=28,
+    stator_tip_radius_mm=27.3, gap_mm=0.29, magnet_thickness_mm=1.3, magnet_width_mm=5.0, magnet_shape='flat-block',
+    active_length_mm=15.0, slot_opening_frac=0.30, rotor_back_iron_mm=1.11,
+    magnet='opt-ndfeb', magnet_grade_stated=False, conductor='opt-copper-magnet-wire',
+    electrical=dict(kt_nm_a_peak=0.14, r_ll_ohm=1.30, l_ll_h=4.0e-3, rated_a_peak=2.5, i_max_a_peak=5.0,
+                    bus_v=24.0, v_limit_ratio=0.45, note=_ELEC_NOTE),
+    basis={
+        'slots': 'stator section at mid-height: 24 tooth runs (circle-face intersections, r 19.6-27.3 mm)',
+        'pole_pairs': 'CFG_POLE_PAIRS 14 (%s); 28 magnet solids in the sub-assembly' % (_FW % 'YH_JM2'),
+        'stator_tip_radius_mm': 'stator STEP bounding box 54.6 mm across',
+        'gap_mm': 'magnet inner-face centre radius 27.59 mm (block vertices in the sub-assembly) less 27.3',
+        'magnet_thickness_mm': 'magnet STEP 15 x 5 x 1.3 mm block', 'magnet_width_mm': 'magnet STEP',
+        'active_length_mm': 'magnet axial length 15 mm (z 0..15); the stator STEP is ONE solid merging core and coils '
+                            '(z -2..17 with end turns), tooth tips present at mid-height, absent at z -1.5 / 16.5',
+        'slot_opening_frac': 'tooth-tip arc fill 0.700 at r 27.29 mm, mid-height (1 - 0.70)',
+        'rotor_back_iron_mm': 'EFFECTIVE: rotor shell OD 60 mm (STEP) less the magnet outer face radius 28.89 mm; '
+                              'the shell has magnet pockets, so this is a thickness for the OD rule only',
+        'electrical': '%s: CFG_MOTOR_KT_NM_A 0.14, R_LL 1.30, L_LL 4.0 mH, RATED_A 2.5; I_max = min(2 x rated, 20) '
+                      '= 5.0 A by the README rule for boards other than YH_JM; 24 V kit supply' % (_FW % 'YH_JM2'),
+        'magnet': 'NOT STATED by the source: NdFeB assumed (frameless motor class); opt-ndfeb is reference-only',
+        'conductor': 'NOT STATED by the source: copper assumed'},
+    stator_fill_profile_mid={'r_mm': [19.6, 20.0, 22.0, 24.0, 26.0, 26.2, 27.0, 27.29],
+                             'fill': [0.458, 0.957, 0.870, 0.797, 0.736, 0.356, 0.708, 0.701],
+                             'note': 'core and coils are one solid in the STEP: fill is NOT the iron fraction'})
+
+#: WK4310H, the YH-JM1 motor, measured inside mechanical/JM1/asm (kit assembly STEP; the motor has no own STEP)
+_WK4310H = dict(
+    rotor='outer', slots=24, pole_pairs=14, n_magnets=28,
+    stator_tip_radius_mm=21.75, gap_mm=0.55, magnet_thickness_mm=1.2, magnet_width_mm=3.6, magnet_shape='arc',
+    active_length_mm=10.0, slot_opening_frac=0.295, rotor_back_iron_mm=1.0,
+    magnet='opt-ndfeb', magnet_grade_stated=False, conductor='opt-copper-magnet-wire',
+    electrical=dict(kt_nm_a_peak=0.23, r_ll_ohm=6.02, l_ll_h=0.9e-3, rated_a_peak=1.7, i_max_a_peak=3.2,
+                    bus_v=24.0, v_limit_ratio=0.45, note=_ELEC_NOTE),
+    basis={
+        'slots': 'stator solid (10262 mm3) section at mid-height: 24 tooth runs',
+        'pole_pairs': 'CFG_POLE_PAIRS 14 (%s); 28 magnet solids of 44.45 mm3 in the kit assembly' % (_FW % 'YH_JM'),
+        'stator_tip_radius_mm': 'stator solid radii 12.5-21.75 mm about the magnet-ring axis',
+        'gap_mm': 'magnet radii 22.3-23.5 mm (arc segments: both ends round numbers) less 21.75',
+        'magnet_width_mm': 'arc at the inner face from the volume: 44.45 mm3 / (10 mm x annulus 22.3-23.5) -> '
+                           '0.161 rad x 22.3 mm', 'active_length_mm': 'magnet axial extent -5..5 mm',
+        'slot_opening_frac': 'tooth-tip arc fill 0.705 at r 21.7 mm (1 - 0.705)',
+        'rotor_back_iron_mm': 'rotor shell radius 24.5 mm (STEP) less the magnet outer radius 23.5',
+        'electrical': '%s: CFG_MOTOR_KT_NM_A 0.23, R_LL 6.02 (phase R ~3.01 identified twice), L_LL 0.9 mH, '
+                      'RATED_A 1.7 (I2t base), I_MAX 3.2' % (_FW % 'YH_JM'),
+        'magnet': 'NOT STATED by the source (WK4310H "magnet-sheet version"): NdFeB assumed; reference-only',
+        'conductor': 'NOT STATED by the source: copper assumed'})
+
+
+def _design(name, display, P, note):
+    return dict(name=name, display_name=display, topology='radial-outer-rotor-spm', motor_kind='pm-synchronous',
+                ladder_rung='M3', tolerance_tier='T2', params_json=json.dumps(P), drive_json=json.dumps(
+                    {'controller': 'FOC, current inner loop (YHorizon-JM firmware 1.8)', 'bus_v': P['electrical']['bus_v']}),
+                build_requirements_json=json.dumps({'source': SOURCE}),
+                description='Frameless outer-rotor surface-PM motor, 24 slots / 28 poles, tooth-wound three-phase '
+                            'stator. %s Reference design from the open YHorizon-JM actuator (CERN-OHL-S-2.0 hardware, '
+                            'GPL-3.0 firmware): modelled and modulated; its NdFeB magnets are reference-only for us.'
+                            % note,
+                is_prior=True, provenance_id=PROV,
+                notes='Turns are not published: k_w N_ph is back-solved from the stated K_t (motors-spm-card).')
+
+
+SEED_SPM_DESIGNS = [
+    _design('spm-yh-wk5515h-ref', 'WK5515H frameless (YH-JM2 motor), reference', _WK5515H,
+            '54.6 mm stator, 15 mm magnets, 0.29 mm gap.'),
+    _design('spm-yh-wk4310h-ref', 'WK4310H frameless (YH-JM1 motor), reference', _WK4310H,
+            '43.5 mm stator, 10 mm magnets, 0.55 mm gap.'),
+]
+
+# ---------------------------------------------------------------- the drive units
+
+_JM1_GEAR_DRAWINGS = 'mechanical/JM1/gears/YH-JM{太阳轮,行星轮,内齿圈}开源版本.pdf (kit gear set)'
+_MATERIALS_COMMON = [
+    {'part': 'magnets', 'material': 'NdFeB (assumed)', 'stated_by_source': False,
+     'sourcing': 'reference-only (opt-ndfeb; D-orl-22 rare: commercial + recycled only): studied and modulated, the '
+                 'magnet variant axis carries the abundant substitutes'},
+    {'part': 'stator laminations', 'material': 'not stated', 'stated_by_source': False, 'sourcing': 'unknown'},
+    {'part': 'winding', 'material': 'copper (assumed)', 'stated_by_source': False, 'sourcing': 'see the conductor axis'},
+]
+
+SEED_DRIVE_UNITS = [
+    dict(name='mdu-yh-jm1', display_name='YH-JM1 joint actuator (YHorizon-JM), reference drive unit',
+         description='Frameless WK4310H outer-rotor PM motor driving one 8:1 planetary stage (ring fixed, three '
+                     'planets), dual magnetic encoders on a 30 / 31 tooth vernier for absolute output position at '
+                     'power-up, FOC driver on CAN. 58 x 58 mm, 360 g.',
+         motor_design_ref='spm-yh-wk4310h-ref',
+         gear_stages_json=json.dumps([dict(
+             kind='planetary', configuration='ring-fixed', sun_teeth=12, planet_teeth=36, ring_teeth=84, planets=3,
+             module_mm=0.5, sun_shift=0.38, planet_shift=-0.38, ring_shift=0.38, face_width_mm=5.0,
+             material='45 steel, hardened; profile-modified; wire-EDM cut to the drawing',
+             basis='%s: tooth counts, module 0.5, profile shifts +0.38 / -0.38 / +0.38, face 5 +/-0.02; three planets '
+                   '= three identical 943 mm3 solids in the kit assembly STEP' % _JM1_GEAR_DRAWINGS)]),
+         encoder_json=json.dumps(dict(
+             sensors='2 x MT6701 magnetic angle sensors', vernier_teeth=[30, 31], gear_material='POM',
+             magnet='5 x 2 mm diametral disc per encoder',
+             basis='README: 30/31-tooth vernier, 31 motor turns, 3.875 output turns span; mechanical/JM1/bom/README.md '
+                   'POM encoder gears')),
+         electronics_json=json.dumps(dict(
+             mcu='GD32F303CCT6, 112 MHz', gate_driver='FD6288', power_switches='6 x HSBB6066 (60 V abs max)',
+             bus='Classic CAN 2.0 1 Mbps, Motor CAN Protocol V1.0', supply_v=24.0,
+             current_loop='20 kHz dq PI, 350 Hz default bandwidth; I_max 3.2 A short-term, 1.7 A derated (I2t)',
+             basis='README (current actuator, current loop); hardware/JM1/BOM_YH-JM1.xlsx not read')),
+         envelope_json=json.dumps({'diameter_mm': 58.0, 'length_mm': 58.0, 'mass_g': 360.0, 'basis': 'README table'}),
+         materials_json=json.dumps(_MATERIALS_COMMON + [
+             {'part': 'structural parts (7 CNC)', 'material': '6061 aluminium (rear shell may be printed)',
+              'stated_by_source': True, 'sourcing': 'abundant elements (Al, Mg, Si)'},
+             {'part': 'sun / planets / ring', 'material': '45 steel, hardened', 'stated_by_source': True,
+              'sourcing': 'abundant elements (Fe, C, Mn)'},
+             {'part': 'encoder gears', 'material': 'POM', 'stated_by_source': True, 'sourcing': 'polymer'},
+             {'part': 'bearings', 'material': '6707VV, 6704ZZ, 2 x 6701ZZ, 4 x 603ZZ, 4x7x2 flanged',
+              'stated_by_source': True, 'sourcing': 'bought standard parts'}]),
+         measured_json=json.dumps([
+             {'what': 'output torque, load run', 'value': '5 N m for over five minutes', 'conditions': '32 V, weight '
+              'plates on a lever arm', 'kind': 'measured', 'source': 'README'},
+             {'what': 'repeatability', 'value': '5 arcmin (~0.0833 deg)', 'kind': 'measured', 'source': 'README'},
+             {'what': 'current-loop step, d axis +/-0.28 A', 'value': '0.34 ms 10-90 % rise, 8.2 % overshoot at '
+              '425 Hz; 0.92 ms at 350 Hz', 'kind': 'measured', 'source': 'README bench results (firmware 1.5)'},
+             {'what': 'output torque at 48 V', 'value': '6-8 N m bucket-load; peak above 10 N m', 'kind': 'estimate',
+              'source': 'README: stated as estimates, not measured'}]),
+         source_json=json.dumps(SOURCE), is_reference_only=True, is_prior=True, provenance_id=PROV,
+         notes='Robot-arm and control-bus use of this unit: isle (hand-off 2026-12-27).'),
+    dict(name='mdu-yh-jm2', display_name='YH-JM2 joint actuator, 80 series (YHorizon-JM), reference drive unit',
+         description='Frameless WK5515H outer-rotor PM motor driving two planetary stages, 240/7 (~34.3:1), dual '
+                     'KTH7812 encoders on a 30 / 31 tooth vernier.',
+         motor_design_ref='spm-yh-wk5515h-ref',
+         gear_stages_json=json.dumps([
+             dict(kind='planetary', configuration='ring-fixed', sun_teeth=14, planet_teeth=16, ring_teeth=46,
+                  planets=3, module_mm=0.5, face_width_mm=None, material=None,
+                  basis='mechanical/JM2/gears file names (teeth x module) and README; three planets = three identical '
+                        'solids in the assembly STEP; face width and material not stated (STEP only)'),
+             dict(kind='planetary', configuration='ring-fixed', sun_teeth=15, planet_teeth=45, ring_teeth=105,
+                  planets=3, module_mm=0.6, face_width_mm=None, material=None,
+                  basis='as stage 1; the product 4.2857 x 8 = 240/7 matches CFG_GEAR_RATIO')]),
+         encoder_json=json.dumps(dict(
+             sensors='2 x KTH7812', vernier_teeth=[30, 31], vernier_module_mm=0.5,
+             basis='README: +/-0.452 output turns (+/-162.75 deg) span; gear files 30 x 0.5 / 31 x 0.5')),
+         electronics_json=json.dumps(dict(
+             mcu='GD32F303, 8 MHz crystal', bus='Classic CAN 2.0 1 Mbps', supply_v=24.0,
+             current_loop='300 Hz default bandwidth; I_max = min(2 x rated, 20 A) with I2t derating',
+             basis='README; hardware/JM2 BOM not read')),
+         envelope_json=json.dumps({'diameter_mm': None, 'length_mm': None, 'mass_g': None,
+                                   'basis': 'not stated; the assembly STEP bounds 80 x 78 x 81 mm'}),
+         materials_json=json.dumps(_MATERIALS_COMMON + [
+             {'part': 'structural parts (12)', 'material': 'not stated', 'stated_by_source': False,
+              'sourcing': 'unknown'},
+             {'part': 'gears (8)', 'material': 'not stated', 'stated_by_source': False, 'sourcing': 'unknown'}]),
+         measured_json=json.dumps([]), source_json=json.dumps(SOURCE), is_reference_only=True, is_prior=True,
+         provenance_id=PROV, notes='Robot-arm and control-bus use of this unit: isle (hand-off 2026-12-27).'),
+]
+
+# ---------------------------------------------------------------- variant axes (MotorVariantAxis rows)
+
+_TOP = json.dumps(['radial-outer-rotor-spm'])
+
+
+def _opt(value, label, patch, availability, basis='', notes=''):
+    return dict(value=value, label=label, patch=patch, availability=availability, basis=basis, notes=notes)
+
+
+_MAG_AVAIL = 'availability from the magnet row: reference-only / buyable / our own make route'
+SEED_SPM_VARIANT_AXES = [
+    dict(name='spm-magnet', display_name='Rotor magnet material (same geometry)', axis_key='magnet',
+         topologies_json=_TOP, default_option='ndfeb', options_json=json.dumps([
+             _opt('ndfeb', 'NdFeB (reference only)', {'magnet': 'opt-ndfeb'}, 'commercial', _MAG_AVAIL,
+                  'D-orl-22: rare -> commercial + recycled only; the as-built reference'),
+             _opt('sintered-hexaferrite', 'sintered hexaferrite', {'magnet': 'opt-sintered-hexaferrite'}, 'commercial',
+                  _MAG_AVAIL, 'buyable now; our kiln-sinter rung once powder lands (the row notes); thin sintered '
+                  'segments are brittle'),
+             _opt('srfe12o19', 'SrFe12O19 (strontium hexaferrite)', {'magnet': 'opt-srfe12o19'}, 'unknown', _MAG_AVAIL),
+             _opt('bafe12o19', 'BaFe12O19 (barium hexaferrite)', {'magnet': 'opt-bafe12o19'}, 'unknown', _MAG_AVAIL),
+             _opt('bonded-hexaferrite-geopolymer', 'geopolymer-bonded hexaferrite',
+                  {'magnet': 'opt-bonded-hexaferrite-geopolymer'}, 'open-make', _MAG_AVAIL),
+             _opt('sfo-bonded-aligned', 'bonded aligned SrFe12O19', {'magnet': 'opt-sfo-bonded-aligned'}, 'unknown',
+                  _MAG_AVAIL),
+             _opt('mnal-tau', 'MnAl tau phase', {'magnet': 'opt-mnal-tau'}, 'unknown', _MAG_AVAIL),
+             _opt('alnico', 'AlNiCo', {'magnet': 'opt-alnico'}, 'unknown', _MAG_AVAIL, 'low coercivity: demag check'),
+             _opt('fe16n2-sps', "alpha''-Fe16N2 SPS bulk (isotropic, measured)", {'magnet': 'opt-fe16n2-sps-bulk'},
+                  'unknown', _MAG_AVAIL),
+         ])),
+    dict(name='spm-magnet-thickness', display_name='Magnet thickness (outer rotor grows outward, stator unchanged)',
+         axis_key='hm', topologies_json=_TOP, default_option='x1', options_json=json.dumps([
+             _opt('x1', 'as built', {}, 'open-make', 'the reference geometry'),
+             _opt('x2', 'twice as thick', {'magnet_thickness_mm': {'x': 2}}, 'open-make',
+                  'rotor OD grows by 2 x the added thickness'),
+             _opt('x3', 'three times as thick', {'magnet_thickness_mm': {'x': 3}}, 'open-make',
+                  'rotor OD grows by 2 x the added thickness'),
+         ])),
+    dict(name='spm-conductor', display_name='Winding conductor (same slot copper area and turns)', axis_key='cond',
+         topologies_json=_TOP, default_option='copper', options_json=json.dumps([
+             _opt('copper', 'copper magnet wire', {'conductor': 'opt-copper-magnet-wire'}, 'commercial',
+                  'the assumed as-built conductor'),
+             _opt('aluminium', 'aluminium magnet wire', {'conductor': 'opt-aluminum-wire'}, 'commercial',
+                  'abundant; R x 1.64, rated current / 1.28 at equal copper loss'),
+         ])),
+]
+for _a in SEED_SPM_VARIANT_AXES:
+    _a.update(is_prior=True, provenance_id=PROV, description=_a['display_name'] + ' (arc mdu)')
+
+SPM_ANALYSES = [
+    ('motors-spm-card', 'motors.custom.spm_radial:spm_card',
+     {'design': "a MotorDesignDefinition of topology 'radial-outer-rotor-spm' (default spm-yh-wk5515h-ref)"},
+     'Radial surface-PM motor card: Carter-corrected gap field from the magnet row, star-of-slots winding factor, '
+     'torque constant (turns back-solved from the as-built K_t when the source states none), resistance and rated '
+     'current by conductor, voltage-limited speed, a demagnetisation estimate at peak current. MODEL, NOT MEASURED.'),
+    ('motors-spm-variants', 'motors.custom.spm_radial:spm_variants',
+     {'design': 'base radial-outer-rotor-spm design (default spm-yh-wk5515h-ref)',
+      'axes': 'comma list of axis keys (magnet, hm, cond; default all)'},
+     'Every combination of the SPM variant axes (magnet material, magnet thickness, conductor) on a base design, each '
+     'kept with its status (ok / bound / refused / unknown) and its sourcing: the non-abundant reference beside its '
+     'abundant substitutes, never dropped.'),
+    ('motors-drive-unit-card', 'motors.custom.spm_radial:drive_unit_card',
+     {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)',
+      'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)'},
+     'Mechanical drive unit card: the motor card through the planetary stages (ratio, build rules, planet clearance), '
+     'output torque and speed (ideal gearing), the vernier encoder\'s absolute span, published test results beside '
+     'the model.'),
+]

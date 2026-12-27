@@ -42,5 +42,7 @@ from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis  # no
 from motors.objects.motor_variant.MotorVariantRun import MotorVariantRun  # noqa: F401
 from motors.objects.motor_variant.MotorFamilyDefinition import MotorFamilyDefinition  # noqa: F401
 from motors.objects.motor_variant.MotorGangDefinition import MotorGangDefinition  # noqa: F401
+# arc mdu (2026-12-27): motor + reduction stages + encoders as one unit
+from motors.objects.drive_unit.MechanicalDriveUnitDefinition import MechanicalDriveUnitDefinition  # noqa: F401
 from motors.objects.motor_field.MotorFieldRender import MotorFieldRender  # noqa: F401
 from motors.objects.motor_transient.MotorTransientRun import MotorTransientRun  # noqa: F401
