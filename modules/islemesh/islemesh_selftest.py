@@ -376,10 +376,10 @@ def main():
         SEED_AI_TOOLS = []
     if SEED_AI_TOOLS:
         ai_opts = ai_tool_options(SEED_AI_TOOLS, set())
-        check('ai-2: all four seeded tools derive as category-ai '
+        check('ai-2: all five seeded tools derive as category-ai '
               'entries with sovereignty stated',
               [o['name'] for o in ai_opts]
-              == ['claude', 'localai', 'null', 'openai']
+              == ['claude', 'featherless', 'localai', 'null', 'openai']
               and all(o['category'] == 'ai' and o['derived']
                       and 'internet_required' in o
                       and 'data_leaves_isle' in o
@@ -399,7 +399,7 @@ def main():
               'isle app deploy localai' in plans['localai']['steps'][0]
               and '--engine reasoning' in plans['localai']['steps'][0])
         check('ai-2: a taken name is skipped (persisted rows win)',
-              len(ai_tool_options(SEED_AI_TOOLS, {'localai'})) == 3)
+              len(ai_tool_options(SEED_AI_TOOLS, {'localai'})) == 4)
         check('ai-2: unknown hosting kind refuses honestly',
               not ai_tool_install_plan({'hosting': 'bogus'})['ok'])
     else:

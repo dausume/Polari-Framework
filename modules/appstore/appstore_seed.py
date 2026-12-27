@@ -169,6 +169,47 @@ SEED_AI_TOOLS = [
                  'recommended upstream (decision 6)',
     },
     {
+        'name': 'featherless',
+        'title': 'Featherless (serverless open-weight inference)',
+        'description': 'A REMOTE INTERMEDIARY for open-weight models: '
+                       'Featherless serves Hugging Face models by id '
+                       'over an OpenAI-compatible API. The isle holds '
+                       'the key (entered by a human in this store, '
+                       'stored chmod 600 on the backend) and sends '
+                       'through its own client. Pick a model by its '
+                       'Hugging Face id. Inference only: training is '
+                       'Featherless GPU Cloud (separate credit + keys).',
+        'hosting': 'remote-intermediary',
+        'api_family': 'openai-compatible',
+        'provider_name': 'featherless',
+        'linkages_json': '['
+                         '{"kind": "reasoning-chat", '
+                         '"status": "feasible", '
+                         '"note": "FeatherlessReasoningProvider via '
+                         'featherless_client; unproven until a '
+                         'credentialed live call"}, '
+                         '{"kind": "tool-calling", '
+                         '"status": "feasible", '
+                         '"note": "OpenAI tool format; model-'
+                         'dependent per Featherless docs"}, '
+                         '{"kind": "vision", '
+                         '"status": "feasible", '
+                         '"note": "catalogue rows flag image_input; '
+                         'no polari seam sends one yet"}, '
+                         '{"kind": "tts", "status": "feasible", '
+                         '"note": "/v1/audio/speech exists; the '
+                         '/ai/voice seam does not route featherless"}'
+                         ']',
+        'internet_required': True,
+        'data_leaves_isle': True,
+        'source_ref': 'https://api.featherless.ai/v1',
+        'published': True,
+        'is_prior': True,
+        'notes': 'seed (ai-11, Dustin 2026-12-23): prepaid Pay-As-'
+                 'You-Go credit, auto top-up left off; privacy-'
+                 'filter recommended upstream (decision 6)',
+    },
+    {
         'name': 'localai',
         'title': 'LocalAI (self-hosted)',
         'description': 'The LOCAL-HOSTED family: an MIT-licensed '

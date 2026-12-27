@@ -1,0 +1,82 @@
+{
+ "schema": "polari-app/1",
+ "id": "assembly_orchestrator",
+ "package": "assembly_orchestrator",
+ "title": "Assembly Orchestrator",
+ "description": "Assembly Orchestrator (Dustin 2026-12-24): a framework for designing assembly orchestrators. A feasibility ladder for arms, gantries, hoists and lifts by regions, forces and tools; the twin as the observation, with events that prove it wrong; camera real/sim pairs; an observational vector field with stated equations; paired sim/real objects; simReal with purposeful faults; and a bridge that runs two MuJoCo worlds in step. Pure code: no rows yet. Reads shelving (microfactory_action) and materialsScience (the MuJoCo engine).",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "assembly",
+   "robot-arms",
+   "gantries",
+   "digital-twin",
+   "simulation"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "selftests": [
+   "ao_bridge_selftest",
+   "assembly_orchestrator_selftest"
+  ],
+  "custom": [
+   "custom/ao_bridge",
+   "custom/ao_cameras",
+   "custom/ao_composite",
+   "custom/ao_obsfield",
+   "custom/ao_paired",
+   "custom/ao_regions",
+   "custom/ao_simreal"
+  ]
+ },
+ "classes": [],
+ "imports": [],
+ "endpoints": null,
+ "seedPairs": null,
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "assembly_orchestrator_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": false,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

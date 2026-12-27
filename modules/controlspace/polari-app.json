@@ -1,0 +1,140 @@
+{
+ "schema": "polari-app/1",
+ "id": "controlspace",
+ "package": "controlspace",
+ "title": "Control Space",
+ "description": "Control Space (Dustin 2026-12-24): control loops as no-code block diagrams (setpoint, measurement, PID, limits), checked and simulated against a plant; and ControlLoopState, the Polari state object that commands a built loop and carries its report, the same object to a real board, the twin and simReal.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "materials-devices",
+   "making-mechanics"
+  ],
+  "tags": [
+   "control",
+   "pid",
+   "firmware",
+   "no-code",
+   "simulation"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/control/ControlBinding",
+   "objects/control/ControlDesign",
+   "objects/control/ControlLoopState",
+   "objects/control/ControlNode",
+   "objects/control/ControlPlant",
+   "objects/control/ControlRun"
+  ],
+  "basis": [
+   "controlspace_basis"
+  ],
+  "seed": [
+   "control_analysis_seed",
+   "control_compile_seed",
+   "controlspace_seed"
+  ],
+  "selftests": [
+   "control_analyses_selftest",
+   "control_avr_selftest",
+   "control_binding_avr_selftest",
+   "control_binding_selftest",
+   "control_compile_selftest",
+   "control_device_mujoco_selftest",
+   "control_device_selftest",
+   "control_firmware_avr_selftest",
+   "control_mujoco_selftest",
+   "controlspace_rows_selftest",
+   "controlspace_selftest"
+  ],
+  "custom": [
+   "custom/control_analyses",
+   "custom/control_binding",
+   "custom/control_device",
+   "custom/control_firmware",
+   "custom/control_fixed",
+   "custom/control_sim",
+   "custom/control_state",
+   "custom/control_wire"
+  ]
+ },
+ "classes": [
+  "ControlBinding",
+  "ControlDesign",
+  "ControlLoopState",
+  "ControlNode",
+  "ControlPlant",
+  "ControlRun"
+ ],
+ "imports": [
+  [
+   "controlspace.controlspace_basis",
+   [
+    "ControlDesign",
+    "ControlNode",
+    "ControlLoopState",
+    "ControlPlant",
+    "ControlRun",
+    "ControlBinding",
+    "CONTROLSPACE_CLASSES"
+   ]
+  ],
+  [
+   "controlspace.controlspace_seed",
+   [
+    "CONTROLSPACE_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "controlspace.controlspace_seed:CONTROLSPACE_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "control_analyses_selftest",
+  "control_binding_selftest",
+  "control_compile_selftest",
+  "control_device_selftest",
+  "controlspace_rows_selftest",
+  "controlspace_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

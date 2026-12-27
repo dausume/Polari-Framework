@@ -8,6 +8,7 @@ POST /ai/providers {action: ...}
      action "select"   {provider, settings?}   -> set the active provider
      action "set_auth" {provider, secret}      -> store a secret locally (600)
      action "validate" {provider}              -> probe the provider
+     action "models"   {provider: featherless}  -> the provider's model catalogue (ai-11)
 
 Automates provider selection + authentication: detection of installed SDKs and
 credentials, a persisted active choice, and validation. Secrets are write-only —
@@ -57,9 +58,18 @@ class providersAPI(treeObject):
                 result = reasoning_config.set_secret(provider, secret)
             elif action == 'validate':
                 result = reasoning_config.validate(provider, build_provider)
+            elif action == 'models':
+                if provider != 'featherless':
+                    raise ValueError("models is offered for provider 'featherless' only")
+                from polariApiServer import featherless_client
+                try:
+                    rows = featherless_client.models()
+                    result = {"ok": True, "count": len(rows), "models": rows}
+                except Exception as exc:  # noqa: BLE001 - never the key: errors are scrubbed
+                    result = {"ok": False, "detail": f"{type(exc).__name__}: {exc}"}
             else:
                 response.status = falcon.HTTP_400
-                response.media = {"error": "action must be one of: select, set_auth, validate"}
+                response.media = {"error": "action must be one of: select, set_auth, validate, models"}
                 response.set_header('Powered-By', 'Polari')
                 return
         except ValueError as err:

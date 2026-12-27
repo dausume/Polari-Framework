@@ -76,6 +76,8 @@ FEATURE_MODULES = frozenset({
     'buildings_greenhouses',
     'buildings_structure',
     'buildings_ground',
+    # controlspace (cs-2, 2026-12-25): no-code control designs and the ControlLoopState firmware state object
+    'controlspace',
     # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails
     'mech_belts',
     'mech_rails',
@@ -162,7 +164,8 @@ FEATURE_REQUIRES = {
     # ose-1: open machine capabilities + limits are rows of mech's ManufacturingCapability / ManufacturingLimit
     'openmachines': ('mech',),
     # shelving runs mech's analyses by name and reads mech rows by class name (it imports nothing from mech)
-    'shelving': ('mech',),
+    # appstore: the agent curriculum and transit read its open-weight robot model catalogue (ai-10)
+    'shelving': ('mech', 'appstore'),
     # arc msr / jgn / bpc (2026-12-10/11): the manifests' requires.modules
     'mech_screw': ('mech',),
     'mech_protection': ('mech',),

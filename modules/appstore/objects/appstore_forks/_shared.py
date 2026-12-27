@@ -29,10 +29,20 @@ def fork_pins_payload(rows):
         })
     pins.sort(key=lambda p: (p['status'] != 'forked', p['role'],
                              p['name']))
+    from appstore.custom.agent_hosting import (
+        AGENT_CATEGORIES, ROLE_CATEGORY, ROBOT_OPEN_WEIGHT_MODELS,
+        categorise_pins)
+    for p in pins:
+        p['category'] = ROLE_CATEGORY.get(p['role'], 'serving')
     return {
         'ok': True,
         'count': len(pins),
         'pins': pins,
+        # open-weight agents by category (Dustin 2026-12-23): the pins
+        # grouped, plus the robot base models (code AND weights)
+        'categories': list(AGENT_CATEGORIES),
+        'by_category': categorise_pins(pins),
+        'robot_models': list(ROBOT_OPEN_WEIGHT_MODELS),
         'honesty': ('verified_at is when each fork was last '
                     'CHECKED on GitHub; not-pinned rows are '
                     'dependencies we rely on without our own pin '

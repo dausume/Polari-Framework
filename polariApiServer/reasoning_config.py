@@ -56,6 +56,16 @@ PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
                        "a LiteLLM proxy, or a future local open-weight server). Needs a "
                        "base_url; key optional for local servers.",
     },
+    # ai-11 (Dustin 2026-12-23): Featherless serverless inference. Its endpoint is fixed, its key required,
+    # and a model must be chosen (a Hugging Face id: Featherless loads none by default). No SDK: the isle's
+    # own client (featherless_client) sends through the outbound seam.
+    "featherless": {
+        "sdk": None, "secret_env": "FEATHERLESS_API_KEY", "needs_base_url": False,
+        "base_url": "https://api.featherless.ai/v1", "needs_model": True,
+        "default_model": None,
+        "description": "Featherless serverless inference (OpenAI-compatible, open-weight models by Hugging "
+                       "Face id). Needs an API key and a model. Inference only; prepaid credit.",
+    },
 }
 
 
@@ -149,13 +159,19 @@ def provider_status(name: str) -> dict[str, Any]:
         needs.append(f"set {spec.get('secret_env')} (or enter it via the backend)")
     if spec.get("needs_base_url") and not settings.get("base_url"):
         needs.append("set base_url")
-    ready = installed and cred and not (spec.get("needs_base_url") and not settings.get("base_url"))
+    no_model = bool(spec.get("needs_model")) and not (settings.get("model") or spec.get("default_model"))
+    if no_model:
+        needs.append("set model (a Hugging Face id from the provider's catalogue)")
+    ready = (installed and cred and not no_model
+             and not (spec.get("needs_base_url") and not settings.get("base_url")))
     return {
         "name": name,
         "description": spec.get("description"),
         "sdk_installed": installed,
         "has_credential": cred,          # boolean only — never the value
         "needs_base_url": bool(spec.get("needs_base_url")),
+        "needs_model": bool(spec.get("needs_model")),
+        "base_url": spec.get("base_url"),
         "settings": {k: v for k, v in settings.items() if k != "api_key"},
         "default_model": spec.get("default_model"),
         "ready": ready,
