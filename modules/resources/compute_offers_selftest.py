@@ -200,6 +200,11 @@ check('seeded, 20 h a month: a cheap card still beats renting by the hour over a
 check('seeded, a need in hours carries the caution and names the cheapest per ATU instead',
       'cheapest_per_atu' in s['caution'] and s['cheapest_per_atu'] in s['caution'] and s['cheapest_per_atu'] != 'buy-rtx-3050-6gb',
       (s['caution'], s['cheapest_per_atu']))
+hc = by(co.compare(SEED_COMPUTE_OFFERS, months=12, atu=1), 'buy-rtx-3060-12gb-used')
+check('seeded: a card that needs a host now carries its priced host (the $290 3060 + a $424.95 refurbished P520)',
+      hc['meets'] and hc['total_usd'] >= 290 + 424.95, hc)
+check('seeded: the 5090 and PRO 6000 hosts stay unpriced (a 1000 W+ supply nobody priced), and say so',
+      not by(co.compare(SEED_COMPUTE_OFFERS, months=12, atu=1), 'buy-rtx-5090')['meets'])
 check('seeded, a need as work carries no caution', co.compare(SEED_COMPUTE_OFFERS, months=12, atu=1)['caution'] == '')
 s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=300, need_memory_gb=16)
 check('seeded, 300 h a month needing 16 GB: the $349 Arc Pro B50 (no host needed) is cheapest', s['cheapest'] == 'buy-arc-pro-b50',
