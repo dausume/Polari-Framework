@@ -264,7 +264,58 @@ SEED_MOTOR_MATERIAL_ROLES = [
            'axial-dspm': _NO_AXIS}),
 ]
 
+def _shape(key, path, label, unit, trades, seen, default_from='', range_ref='', basis=''):
+    return dict(name='msp-%s-%s' % (_SPM, key), topology=_SPM, key=key, path=path, label=label, unit=unit,
+                trades=trades, seen_by_json=json.dumps(list(seen)), default_from=default_from,
+                range_ref=range_ref and 'spm-shape-space:' + range_ref, provenance_id=PROV,
+                basis=basis or 'a dimension of the design row; the trend engine moves it by a small share each way')
+
+
+_BOTH, _FIELD = ('card', 'field'), ('field',)
+#: the shape numbers of a kind of motor a search may move. Only the radial surface-magnet motor has rows: the other
+#: kinds get theirs when they join the motor engine
+SEED_MOTOR_SHAPE_PARAMETERS = [
+    _shape('magnet-thickness', 'magnet_thickness_mm', 'Magnet thickness', 'mm',
+           'more flux and demagnetisation margin against magnet mass and a larger rotor', _BOTH, range_ref='magnet_mm'),
+    _shape('magnet-width', 'magnet_width_mm', 'Magnet width along the gap', 'mm',
+           'more flux against magnet mass and leakage between neighbours', _BOTH, range_ref='magnet_arc'),
+    _shape('gap', 'gap_mm', 'Running gap', 'mm', 'more flux against the clearance the build can hold', _BOTH),
+    _shape('rotor-shell', 'rotor_back_iron_mm', 'Rotor shell behind the magnets', 'mm',
+           'less saturation in the shell against rotor mass and inertia', _FIELD, range_ref='back_iron_mm'),
+    _shape('slot-opening', 'slot_opening_frac', 'Slot opening / slot pitch', '',
+           'an easier winding against a weaker gap field (Carter)', ('card',),
+           basis='the analytic card reads it; the field model takes the opening from the tooth shape instead'),
+    _shape('stator-yoke-radius', 'fem_section.yoke_radius_mm', 'Outer radius of the stator yoke', 'mm',
+           'less saturation in the yoke against coil height', _BOTH, range_ref='yoke_mm'),
+    _shape('tooth-tip-radius', 'fem_section.shoe_radius_mm', 'Radius where the tooth tip starts', 'mm',
+           'a thinner tip saturates, a thicker one takes coil height', _BOTH, range_ref='shoe_mm'),
+    _shape('tooth-width', 'fem_section.tooth_width_frac', 'Tooth body width / slot pitch', '',
+           'steel for the flux against room for copper', _FIELD,
+           default_from='the unit thermal row (tooth_width_frac) when the design states none',
+           range_ref='tooth_width_frac',
+           basis='the card takes its copper room from the unit thermal row, so only the field model sees the design\'s '
+                 'tooth width'),
+]
+
 DRIVE_ANALYSES = [
+    ('motors-shape-trends', 'motors.custom.motor_shape_trends:shape_trends',
+     {'purpose': 'MechanicalDrivePurpose the trends are taken for (default mdp-arm-drive-unit)',
+      'unit': 'MechanicalDriveUnitDefinition whose motor is moved (default mdu-yh-jm1)',
+      'request': "one of the purpose's MechanicalDriveRequest rows (default as motors-material-search)",
+      'parameters': 'shape parameter keys, comma-separated (default every row of the motor kind)',
+      'patch': 'JSON patch on the design the trends are taken at, e.g. another magnet (default none: as built)',
+      'step': 'share each number is moved by, each way (default 0.05)',
+      'check': "'yes' (default) repeats at half the step and marks a trend noisy when the two disagree by over 0.1",
+      'detail': 'motor engine detail: card (default) or field (about a minute per run)',
+      'write': "'yes' (default) keeps each trend as a MechanicalMotorShapeTrend row"},
+     'The SPECIFIC motor search, first step: move each shape number of a kind of motor a small share each way at one '
+     'design, for one use case, and keep which way the result moved and by how much (d ln result / d ln number). '
+     'MODEL.'),
+    ('motors-shape-trends-kept', 'motors.custom.motor_shape_trends:trends_kept',
+     {'purpose': 'MechanicalDrivePurpose (blank = all)', 'topology': 'motor kind (blank = all)',
+      'unit': 'MechanicalDriveUnitDefinition (blank = all)'},
+     'The trends kept so far, strongest first, with the manipulation they suggest next for each use case and motor. '
+     'Read-only.'),
     ('motors-material-search', 'motors.custom.motor_material_search:material_search',
      {'purpose': 'MechanicalDrivePurpose the materials are searched for (default mdp-arm-drive-unit)',
       'unit': 'MechanicalDriveUnitDefinition whose motor, gearbox and case are used (default mdu-yh-jm1)',

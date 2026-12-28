@@ -117,12 +117,13 @@ MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
 from motors.drive_interconnect_seed import (SEED_INTERCONNECT_KINDS, SEED_INTERCONNECTS,  # noqa: E402
                                             SEED_DRIVE_REQUESTS, DRIVE_ANALYSES, PROV as _MDG_PROV,
                                             SEED_MOTOR_GENERATORS, SEED_STATOR_TOOTH_GENERATORS,
-                                            SEED_DRIVE_PURPOSES, SEED_MOTOR_MATERIAL_ROLES)
+                                            SEED_DRIVE_PURPOSES, SEED_MOTOR_MATERIAL_ROLES,
+                                            SEED_MOTOR_SHAPE_PARAMETERS)
 from motors.objects.drive_unit import (MechanicalDriveInterconnectKind,  # noqa: E402
                                        MechanicalDriveInterconnect,
                                        MechanicalDriveRequest, MechanicalMotorGenerator,
                                        MechanicalStatorToothGenerator, MechanicalDrivePurpose,
-                                       MechanicalMotorMaterialRole)
+                                       MechanicalMotorMaterialRole, MechanicalMotorShapeParameter)
 _MDG_AN, _MDG_SO = _srx_rows(DRIVE_ANALYSES)
 for _a in _MDG_AN:
     _a.update(provenance_id=_MDG_PROV, notes='arc mdg: mechanical drive generator')
@@ -134,7 +135,8 @@ MOTORS_SEED_PAIRS += [(_c.__name__, _c, [dict(r, _converge=tuple(k for k in r if
                                      (MechanicalMotorGenerator, SEED_MOTOR_GENERATORS),
                                      (MechanicalStatorToothGenerator, SEED_STATOR_TOOTH_GENERATORS),
                                      (MechanicalDrivePurpose, SEED_DRIVE_PURPOSES),
-                                     (MechanicalMotorMaterialRole, SEED_MOTOR_MATERIAL_ROLES))]
+                                     (MechanicalMotorMaterialRole, SEED_MOTOR_MATERIAL_ROLES),
+                                     (MechanicalMotorShapeParameter, SEED_MOTOR_SHAPE_PARAMETERS))]
 MOTORS_SEED_PAIRS += [('AnalysisDefinition', AnalysisDefinition, _MDG_AN),
                       ('SolutionDefinition', SolutionDefinition, _MDG_SO)]
 # cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)

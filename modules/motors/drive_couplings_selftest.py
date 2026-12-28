@@ -166,6 +166,51 @@ allp = MS.purpose_solutions(None)
 check('the purposes list apart as confirmed and asserted', allp['confirmed'] == ['mdp-arm-drive-unit'] and set(
     allp['asserted']) == {'mdp-gantry-axis', 'mdp-lift-axis'} and is_read_only(MS.purpose_solutions))
 
+# the specific motor search: shape numbers of a kind of motor, and the trends kept
+from motors.custom import motor_shape_trends as MT  # noqa: E402
+sp = MT.parameters_for(None, 'radial-outer-rotor-spm')
+check('shape numbers are rows of one kind of motor, each with a path, what it trades and which details see it; a '
+      'kind that has not joined has none', len(sp) == 8 and all(r_['path'] and r_['trades'] and json.loads(
+          r_['seen_by_json']) for r_ in sp) and MT.parameters_for(None, 'axial-dual-stator') == [])
+tr = MT.shape_trends(None)
+by = {r_['parameter']: r_ for r_ in tr['trends']}
+check('JM1 for the arm drive unit, card: the base is the common search\'s 0.964; wider and thicker magnets and a '
+      'smaller gap raise the margin, and the two step sizes agree', tr['ok'] and abs(tr['base_result'] - r0['margin'])
+      < 1e-9 and by['magnet-width']['direction'] == 'raise' and by['magnet-thickness']['direction'] == 'raise'
+      and by['gap']['direction'] == 'lower' and all(r_['status'] == 'ok' for r_ in (
+          by['magnet-width'], by['magnet-thickness'], by['gap'])) and abs(by['magnet-width']['sensitivity'] - 0.534)
+      < 5e-3, {k_: (v_['status'], v_['sensitivity']) for k_, v_ in by.items()})
+check('a magnet twice as heavy per share is said so beside the gain (magnet mass sensitivity 1), and the strongest '
+      'clean trend is the suggested next move', abs(by['magnet-width']['others']['magnet_kg'] - 1.0) < 1e-6
+      and tr['next']['parameter'] == 'magnet-width')
+check('a number the card does not see is marked not-seen, never zero',
+      by['rotor-shell']['status'] == 'not-seen' and by['rotor-shell']['sensitivity'] is None
+      and by['tooth-width']['status'] == 'not-seen' and by['tooth-width']['sensitivity'] is None,
+      (by['rotor-shell']['status'], by['tooth-width']))
+mgr2 = _types.SimpleNamespace(objectTables={})
+
+
+class _Tr:
+    def __init__(self, name='', manager=None, **k):
+        self.__dict__.update(k, name=name)
+        manager.objectTables['MechanicalMotorShapeTrend'][name] = self
+
+
+import motors.objects.drive_unit.MechanicalMotorShapeTrend  # noqa: E402,F401
+_MT = sys.modules['motors.objects.drive_unit.MechanicalMotorShapeTrend']
+_keep2, _MT.MechanicalMotorShapeTrend = _MT.MechanicalMotorShapeTrend, _Tr
+w1 = MT.shape_trends(mgr2, parameters='gap,magnet-width', check='no')
+w2 = MT.shape_trends(mgr2, parameters='gap', check='no', patch='{"magnet": "opt-sintered-hexaferrite"}')
+w3 = MT.shape_trends(mgr2, parameters='gap', check='no')
+_MT.MechanicalMotorShapeTrend = _keep2
+kept = MT.trends_kept(mgr2, purpose='mdp-arm-drive-unit')
+check('trends are kept as rows: a rerun replaces its row, another magnet is its own row, and the kept trends read back '
+      'by use case with the next move', [x_['did'] for x_ in w1['written']] == ['created', 'created'] and w2[
+          'written'][0]['did'] == 'created' and w3['written'][0]['did'] == 'updated' and kept['n'] == 3 and len(
+              kept['next_by_use_case']) == 2 and is_read_only(MT.trends_kept), (kept['n'], kept['next_by_use_case']))
+check('an asserted use case with no request has no trends to take: refused saying so',
+      'asserted' in MT.shape_trends(None, purpose='mdp-lift-axis').get('refusal', ''))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

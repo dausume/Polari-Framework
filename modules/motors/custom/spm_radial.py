@@ -76,6 +76,8 @@ def _seed_row(cls, name):
         from motors.drive_interconnect_seed import SEED_DRIVE_REQUESTS as S
     elif cls == 'MechanicalDriveInterconnectKind':
         from motors.drive_interconnect_seed import SEED_INTERCONNECT_KINDS as S
+    elif cls == 'MechanicalMotorShapeParameter':
+        from motors.drive_interconnect_seed import SEED_MOTOR_SHAPE_PARAMETERS as S
     elif cls == 'MechanicalDrivePurpose':
         from motors.drive_interconnect_seed import SEED_DRIVE_PURPOSES as S
     elif cls == 'MechanicalMotorMaterialRole':
