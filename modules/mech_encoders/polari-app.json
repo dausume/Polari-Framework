@@ -34,7 +34,8 @@
   "objects": [
    "objects/encoder/MechanicalEncoderDefinition",
    "objects/encoder/MechanicalEncoderSpace",
-   "objects/encoder/MechanicalEncoderCandidate"
+   "objects/encoder/MechanicalEncoderCandidate",
+   "objects/encoder/MechanicalEncoderGenerator"
   ],
   "basis": [
    "mech_encoders_basis"
@@ -52,7 +53,8 @@
  "classes": [
   "MechanicalEncoderDefinition",
   "MechanicalEncoderSpace",
-  "MechanicalEncoderCandidate"
+  "MechanicalEncoderCandidate",
+  "MechanicalEncoderGenerator"
  ],
  "imports": [
   [
@@ -61,6 +63,7 @@
     "MechanicalEncoderDefinition",
     "MechanicalEncoderSpace",
     "MechanicalEncoderCandidate",
+    "MechanicalEncoderGenerator",
     "MECH_ENCODERS_CLASSES"
    ]
   ],

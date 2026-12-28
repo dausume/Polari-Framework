@@ -8,3 +8,5 @@ from motors.objects.drive_unit.MechanicalDriveInterconnectKind import Mechanical
 from motors.objects.drive_unit.MechanicalDriveInterconnect import MechanicalDriveInterconnect  # noqa: F401
 from motors.objects.drive_unit.MechanicalDriveRequest import MechanicalDriveRequest  # noqa: F401
 from motors.objects.drive_unit.MechanicalMotorCandidate import MechanicalMotorCandidate  # noqa: F401
+from motors.objects.drive_unit.MechanicalMotorGenerator import MechanicalMotorGenerator  # noqa: F401
+from motors.objects.drive_unit.MechanicalStatorToothGenerator import MechanicalStatorToothGenerator  # noqa: F401

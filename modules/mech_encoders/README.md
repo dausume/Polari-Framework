@@ -22,3 +22,14 @@ Not modelled: temperature drift of the magnet, tilt, sensors that read something
 ```
 PYTHONPATH=.:modules:polariApiServer python3 modules/mech_encoders/mech_encoders_selftest.py
 ```
+
+## Encoder generators
+
+The kind of encoder is a row (`MechanicalEncoderGenerator`), named by the check and the sizing search as `generator` (`all` lists every built kind together):
+
+- `meg-vernier-pair` (default): two single-turn sensors on a vernier tooth pair; the search lists every pair of a `MechanicalEncoderSpace`.
+- `meg-motor-and-output`: one sensor on the motor shaft, one on the output. Absolute over one output turn; the turn count survives 180 / ratio degrees at the output against output sensor error + reduction backlash + motor sensor error / ratio.
+- `meg-single-turn`: one sensor on the motor shaft: absolute within one motor turn.
+- `meg-optical-disc`, `meg-inductive-pcb`: not built.
+
+A new kind is a new row naming two functions: one giving the absolute range and the turn-count step, one listing what the kind can be for a need.

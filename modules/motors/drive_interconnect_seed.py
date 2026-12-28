@@ -98,6 +98,80 @@ def _rated(design, ratio):
 _LIMITS = json.dumps({'min_bending_margin': 1.0,
                       'basis': 'KNOB: 1.0 is the fatigue limit itself with no reserve and planets sharing perfectly'})
 _SUPPLY = json.dumps({'bus_v': 24.0, 'basis': '24 V kit supply'})
+
+_NOT_JOINED = ('its own model answers in its own shape (cards, campaigns); it does not yet answer as the motor engine '
+               'asks (open_motor: one shape, card and field detail, ask at an operating point)')
+_SPM_PARAMS = {
+    'slots': 'stator slots', 'pole_pairs': 'rotor pole pairs', 'stator_tip_radius_mm': 'stator radius at the gap',
+    'gap_mm': 'air gap', 'magnet_thickness_mm': 'magnet thickness, radial', 'magnet_width_mm': 'magnet width',
+    'active_length_mm': 'stack length', 'rotor_back_iron_mm': 'rotor shell thickness behind the magnets',
+    'fem_section': 'bore, yoke and shoe radii and the sheet curve of the stator section',
+    'magnet': 'MagneticMaterialOption of the magnets', 'conductor': 'MagneticMaterialOption of the winding',
+    'stator_tooth_generator': 'MechanicalStatorToothGenerator of the teeth (blank = the default one)',
+    'electrical': 'what the source states: torque constant, resistance, inductance, currents, bus'}
+
+
+def _mmg(topology, label, kind, own, status, model='', params=None, teeth=(), details=(), gaps=(), source=''):
+    return dict(name='mmg-' + topology, label=label, topology=topology, motor_kind=kind, model_ref=model,
+                own_model=own, parameters_json=json.dumps(params or {}),
+                stator_tooth_generators_json=json.dumps(list(teeth)), details_json=json.dumps(list(details)),
+                status=status, source=source, gaps_json=json.dumps(list(gaps)),
+                basis='MODEL behind the motor engine.' if status == 'built' else _NOT_JOINED, provenance_id=PROV)
+
+
+#: the kinds of motor: the motor engine looks a design's topology up here
+SEED_MOTOR_GENERATORS = [
+    _mmg('radial-outer-rotor-spm', 'Radial flux, outer rotor, surface magnets', 'permanent-magnet',
+         'motors.custom.spm_radial', 'built', 'motors.custom.motor_engine_spm:open_motor', _SPM_PARAMS,
+         ('mst-parallel-shoe', 'mst-straight-open'), ('card', 'field'),
+         ('magnet eddy loss', 'cogging', 'field weakening', 'uneven phase heat at standstill', 'heat into the mounting'),
+         'YHorizon-JM1 and JM2 motors (CERN-OHL-S-2.0) as reference designs'),
+    _mmg('axial-dual-rotor-coreless', 'Axial flux, two rotors, coreless stator', 'permanent-magnet',
+         'motors.custom.axial_flux', 'not-joined'),
+    _mmg('axial-dual-stator', 'Axial flux switched reluctance, two stators', 'switched-reluctance',
+         'motors.custom.axf_srm', 'not-joined'),
+    _mmg('radial-dual-salient', 'Radial flux switched reluctance', 'switched-reluctance', 'motors.custom.rsrm',
+         'not-joined'),
+    _mmg('radial-dspm', 'Radial flux doubly salient with stator magnets', 'hybrid', 'motors.custom.dspm', 'not-joined'),
+    _mmg('axial-dspm', 'Axial flux doubly salient with stator magnets', 'hybrid', 'motors.custom.dspm_axial',
+         'not-joined'),
+]
+
+#: the shapes of stator tooth: a design names one (stator_tooth_generator), blank = the default row
+SEED_STATOR_TOOTH_GENERATORS = [
+    dict(name='mst-parallel-shoe', label='Parallel-sided tooth with a shoe at the gap', tooth_kind='parallel-shoe',
+         applies_to_json=json.dumps(['radial-outer-rotor-spm']), status='built', is_default=True,
+         prepare_ref='motors.custom.spm_fem:tooth_prepare_parallel_shoe',
+         regions_ref='motors.custom.spm_fem:tooth_regions_body_and_shoe',
+         parameters_json=json.dumps(dict(
+             tooth_width_frac=dict(default=None, meaning='tooth body width / slot pitch (fem_section)',
+                                   basis='from the design, else the drive unit\'s heat path'),
+             slot_opening_frac=dict(default=None, meaning='slot opening / slot pitch at the gap',
+                                    basis='from the design: measured on the published stators'))),
+         refuses='a design that states no slot opening',
+         source='the YHorizon-JM stators: tooth body between yoke and shoe radius, shoe from there to the gap',
+         gaps_json=json.dumps(['shoe drawn as a block: no taper, no tip radius']),
+         basis='MODEL. Tooth body and shoe as two blocks in the unrolled section.', provenance_id=PROV),
+    dict(name='mst-straight-open', label='Straight tooth, no shoe, open slot', tooth_kind='straight',
+         applies_to_json=json.dumps(['radial-outer-rotor-spm']), status='built', is_default=False,
+         prepare_ref='motors.custom.spm_fem:tooth_prepare_straight_open',
+         regions_ref='motors.custom.spm_fem:tooth_regions_body_and_shoe',
+         parameters_json=json.dumps(dict(
+             tooth_width_frac=dict(default=None, meaning='tooth width / slot pitch, the same from yoke to gap',
+                                   basis='from the design, else the drive unit\'s heat path'))),
+         refuses='nothing; the slot opening is not a parameter: it is the whole slot',
+         source='the same section with the shoe as wide as the tooth: a tooth a wound coil slides onto',
+         gaps_json=json.dumps(['the coil still stops at the shoe radius: the room the missing shoe frees is not '
+                               'given to the winding']),
+         basis='MODEL. One block from yoke to gap; slot opening = 1 - tooth width.', provenance_id=PROV),
+    dict(name='mst-tapered', label='Tapered tooth, parallel-sided slot', tooth_kind='tapered',
+         applies_to_json=json.dumps(['radial-outer-rotor-spm']), status='not-built', is_default=False, prepare_ref='',
+         regions_ref='', parameters_json='{}', refuses='everything: not built',
+         source='',
+         gaps_json=json.dumps(['the coil window, the steel mass, the analytic iron path and the heat path all take '
+                               'the tooth as one width: each must take its shape from the generator first']),
+         basis='A named seam, not built.', provenance_id=PROV),
+]
 SEED_DRIVE_REQUESTS = [
     dict(name='mdr-yh-jm1-own-duty', display_name='What YH-JM1 is published to do',
          description='The generator is judged by landing near JM1 when asked for this.',
@@ -131,6 +205,12 @@ DRIVE_ANALYSES = [
       'detail': 'motor engine detail: card (default) or field (steel loss counted, under a minute more)'},
      'What the motor, gearbox, encoder, driver and case of a drive unit exchange, checked against a request: each '
      'interconnect ok, not met or unknown, with the values on both sides. MODEL.'),
+    ('motors-drive-control-numbers', 'motors.custom.drive_control_numbers:drive_control_numbers',
+     {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)'},
+     'What a control model of a drive unit needs, in SI units, each number with its source and kind (stated, '
+     'measured, model, unknown): phase resistance and inductance, torque constant, gear ratio, inertia at the motor '
+     'shaft, friction, efficiency, backlash, output limits and position sensing. Unknown is None with words, never 0. '
+     'Read-only.'),
     ('motors-engine-motor', 'motors.custom.motor_engine:motor_analysis',
      {'unit': 'MechanicalDriveUnitDefinition whose case, cooling and motor are used (default mdu-yh-jm1)',
       'motor_design': "another MotorDesignDefinition in that case (default the unit's own)",

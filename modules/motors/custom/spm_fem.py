@@ -30,6 +30,60 @@ def _wrap(lo, width, H):
     return [(lo, hi)] if hi <= H + 1e-12 else [(lo, H), (0.0, hi - H)]
 
 
+def _call(ref):
+    import importlib
+    mod, fn = ref.split(':')
+    return getattr(importlib.import_module(mod), fn)
+
+
+def tooth_generator(name='', manager=None):
+    """the MechanicalStatorToothGenerator row a design names (blank = the default one), as a dict; raises ValueError
+    naming a row that is missing or not built"""
+    from motors.custom import spm_radial as S
+    from motors.drive_interconnect_seed import SEED_STATOR_TOOTH_GENERATORS
+    name = name or next(r['name'] for r in SEED_STATOR_TOOTH_GENERATORS if r['is_default'])
+    g = S.named(manager, 'MechanicalStatorToothGenerator', name)
+    if g is None:
+        raise ValueError('no MechanicalStatorToothGenerator %r' % name)
+    if g['status'] != 'built':
+        raise ValueError('stator tooth generator %s is %s: %s' % (g['name'], g['status'], g['basis']))
+    return g
+
+
+def tooth_prepared(P, manager=None):
+    """the design's params with its tooth generator's own parameters settled"""
+    g = tooth_generator(P.get('stator_tooth_generator') or '', manager)
+    return _call(g['prepare_ref'])(P, g)
+
+
+def tooth_prepare_parallel_shoe(P, gen):
+    """prepare_ref of mst-parallel-shoe: body width and slot opening are the design's own"""
+    if P.get('slot_opening_frac') is None:
+        raise ValueError('%s needs slot_opening_frac' % gen['name'])
+    return P
+
+
+def tooth_prepare_straight_open(P, gen):
+    """prepare_ref of mst-straight-open: no shoe, so the slot opening is whatever the tooth leaves"""
+    return dict(P, slot_opening_frac=1.0 - P['fem_section']['tooth_width_frac'])
+
+
+def tooth_regions_body_and_shoe(a, ph, sg, G):
+    """regions_ref: one tooth at angle a as a body block (yoke to shoe radius, width wt) and a shoe block (shoe radius
+    to the gap, width ws), with a coil side each side of the body. -> (iron regions, coil regions)"""
+    X, H, iron = G['X'], G['H'], G['iron']
+    regs, coils = [], []
+    for lo, hi in _wrap(a - G['wt'] / 2, G['wt'], H):
+        regs.append(dict(iron, x0=X(G['yoke']), x1=X(G['shoe']), y0=lo, y1=hi))
+    for lo, hi in _wrap(a - G['ws'] / 2, G['ws'], H):
+        regs.append(dict(iron, x0=X(G['shoe']), x1=X(G['tip']), y0=lo, y1=hi))
+    for start, s in ((a - G['wt'] / 2 - G['side'], sg), (a + G['wt'] / 2, -sg)):
+        for lo, hi in _wrap(start, G['side'], H):
+            coils.append(dict(x0=X(G['yoke']), x1=X(G['shoe']), y0=lo, y1=hi, sign=s, frac=(hi - lo) / G['side'],
+                              phase=ph))
+    return regs, coils
+
+
 def coils_of(Q, p):
     """[(tooth angle, phase, sign)] by the star of slots, the layout the card's winding factor uses"""
     from motors.custom import axial_flux as AX
@@ -39,7 +93,9 @@ def coils_of(Q, p):
 
 
 def section(P, F, phi, iron):
-    """regions, magnets, coils of the repeat, in log-polar"""
+    """regions, magnets, coils of the repeat, in log-polar; the teeth by the design's stator tooth generator"""
+    if P.get('stator_tooth_generator'):
+        P = tooth_prepared(dict(P, fem_section=F))
     Q, p = int(P['slots']), int(P['pole_pairs'])
     rep = math.gcd(Q, p)
     H = 2 * math.pi / rep
@@ -56,15 +112,12 @@ def section(P, F, phi, iron):
     wt, ws = F['tooth_width_frac'] * ts, (1 - P['slot_opening_frac']) * ts
     lay = [c for c in coils_of(Q, p) if c[0] < H - 1e-9]
     side = (ts - wt) / 2
+    lay_tooth = _call(tooth_generator(P.get('stator_tooth_generator') or '')['regions_ref'])
     for a, ph, sg in lay:
-        for lo, hi in _wrap(a - wt / 2, wt, H):
-            regs.append(dict(iron, x0=X(F['yoke_radius_mm']), x1=X(F['shoe_radius_mm']), y0=lo, y1=hi))
-        for lo, hi in _wrap(a - ws / 2, ws, H):
-            regs.append(dict(iron, x0=X(F['shoe_radius_mm']), x1=X(tip), y0=lo, y1=hi))
-        for start, s in ((a - wt / 2 - side, sg), (a + wt / 2, -sg)):
-            for lo, hi in _wrap(start, side, H):
-                coils.append(dict(x0=X(F['yoke_radius_mm']), x1=X(F['shoe_radius_mm']), y0=lo, y1=hi, sign=s,
-                                  frac=(hi - lo) / side, phase=ph))
+        t_regs, t_coils = lay_tooth(a, ph, sg, dict(iron=iron, X=X, H=H, yoke=F['yoke_radius_mm'],
+                                                    shoe=F['shoe_radius_mm'], tip=tip, wt=wt, ws=ws, side=side))
+        regs += t_regs
+        coils += t_coils
     for k in range(GAP_LAYERS):
         regs.append(dict(x0=X(tip + P['gap_mm'] * k / GAP_LAYERS), x1=X(tip + P['gap_mm'] * (k + 1) / GAP_LAYERS),
                          y0=0.0, y1=H, mu_r=1.0))

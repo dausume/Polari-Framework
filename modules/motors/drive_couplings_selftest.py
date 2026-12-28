@@ -90,6 +90,32 @@ check('JM2 asked for a full absolute turn: not met, 0.904 turns', next(
     r for r in swap['interconnects'] if r['kind'] == 'mdi-ratio-gearbox-encoder')['status'] == 'not-met')
 check('an unknown request is refused', not C.drive_couplings(None, 'mdu-yh-jm1', request='mdr-none')['ok'])
 
+# numbers for a control model (asked for by isle's controlspace)
+from motors.custom.drive_control_numbers import drive_control_numbers as DCN  # noqa: E402
+from polariNoCode.analysis_calls import is_read_only  # noqa: E402
+cn = DCN(None, 'mdu-yh-jm1')
+check('control numbers of JM1: phase R 3.01 ohm and L 0.45 mH (half the stated line-to-line), Kt 0.23, ratio 8, each '
+      'stated with its source', cn['ok'] and abs(cn['phase_resistance_ohm']['value'] - 3.01) < 1e-9
+      and abs(cn['phase_inductance_h']['value'] - 0.00045) < 1e-12 and cn['torque_constant_nm_per_a']['value'] == 0.23
+      and cn['gear_ratio']['value'] == 8.0 and all(cn[k]['kind'] == 'stated' and cn[k]['source'] for k in (
+          'phase_resistance_ohm', 'phase_inductance_h', 'torque_constant_nm_per_a', 'gear_ratio')))
+check('inertia is a model at the motor shaft, rotor plus gearbox, and says it is a floor', cn['inertia_kg_m2'][
+    'kind'] == 'model' and cn['inertia_kg_m2']['inertia_side'] == 'motor' and abs(
+        cn['inertia_kg_m2']['value'] - cn['inertia_kg_m2']['rotor_kg_m2'] - cn['inertia_kg_m2']['gearbox_at_input_kg_m2'])
+    < 1e-18 and 'FLOOR' in cn['inertia_kg_m2']['leaves_out'])
+check('what nobody states comes back None with words, never 0: backlash, travel, counts, turn-count margin; friction '
+      'is the words not modelled', cn['backlash_rad']['value'] is None and cn['limits']['travel_rad']['value'] is None
+      and cn['position']['resolution_rad_per_count']['value'] is None and cn['friction']['value'] == 'not modelled'
+      and {'backlash_rad', 'friction', 'limits.travel_rad'} <= set(cn['unknown'])
+      and all(v['source'] for v in (cn['backlash_rad'], cn['limits']['travel_rad'])))
+check('efficiency is marked an upper bound; the absolute range is 3.875 output turns', cn['efficiency'][
+    'is_bound'] == 'upper' and abs(cn['position']['absolute_range_rad']['value'] / (2 * 3.141592653589793) - 3.875) < 1e-9)
+check('speeds at the output: rated 4.5 rad/s stated, no-load 8.80 rad/s from the motor model (voltage limit, no load)',
+      abs(cn['limits']['max_speed_rad_s']['value'] - 4.5) < 1e-9 and abs(cn['limits']['no_load_speed_rad_s']['value']
+                                                                         - 8.804) < 0.01
+      and cn['limits']['no_load_speed_rad_s']['kind'] == 'model', cn['limits']['no_load_speed_rad_s'])
+check('it is declared read-only and refuses an unknown unit', is_read_only(DCN) and not DCN(None, 'mdu-none')['ok'])
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

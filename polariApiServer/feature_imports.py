@@ -1035,6 +1035,7 @@ FEATURE_IMPORT_BLOCKS = (
     ('mech_encoders', (
         ('mech_encoders.mech_encoders_basis', (
             'MechanicalEncoderDefinition', 'MechanicalEncoderSpace', 'MechanicalEncoderCandidate',
+            'MechanicalEncoderGenerator',
             'MECH_ENCODERS_CLASSES',
         )),
         ('mech_encoders.mech_encoders_seed', ('MECH_ENCODERS_SEED_PAIRS',)),

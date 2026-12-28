@@ -76,6 +76,10 @@ def _seed_row(cls, name):
         from motors.drive_interconnect_seed import SEED_DRIVE_REQUESTS as S
     elif cls == 'MechanicalDriveInterconnectKind':
         from motors.drive_interconnect_seed import SEED_INTERCONNECT_KINDS as S
+    elif cls == 'MechanicalMotorGenerator':
+        from motors.drive_interconnect_seed import SEED_MOTOR_GENERATORS as S
+    elif cls == 'MechanicalStatorToothGenerator':
+        from motors.drive_interconnect_seed import SEED_STATOR_TOOTH_GENERATORS as S
     else:
         return None
     return next((dict(r) for r in S if r['name'] == name), None)

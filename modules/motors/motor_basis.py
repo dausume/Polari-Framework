@@ -47,6 +47,7 @@ from motors.objects.drive_unit.MechanicalDriveUnitDefinition import MechanicalDr
 # arc mdg: its gearbox, encoder, interconnects and request as their own rows
 from motors.objects.drive_unit import (MechanicalDriveInterconnectKind,  # noqa: F401
                                        MechanicalDriveInterconnect,
-                                       MechanicalDriveRequest, MechanicalMotorCandidate)
+                                       MechanicalDriveRequest, MechanicalMotorCandidate,
+                                       MechanicalMotorGenerator, MechanicalStatorToothGenerator)
 from motors.objects.motor_field.MotorFieldRender import MotorFieldRender  # noqa: F401
 from motors.objects.motor_transient.MotorTransientRun import MotorTransientRun  # noqa: F401

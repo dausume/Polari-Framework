@@ -18,6 +18,9 @@ def check(name, ok, extra=''):
 
 from motors.custom import drive_couplings as DC, motor_engine as ME, spm_iron as I, spm_radial as S, spm_thermal as TH  # noqa: E402
 from motors.objects.drive_unit import MechanicalMotorCandidate  # noqa: E402
+from motors.custom import spm_fem as F  # noqa: E402
+from motors import drive_interconnect_seed as DIS  # noqa: E402
+import types  # noqa: E402
 
 U1, FE = 'mdu-yh-jm1', 'opt-sintered-hexaferrite'
 near = lambda a, b, rel=1e-3: abs(a / b - 1) < rel  # noqa: E731
@@ -54,6 +57,50 @@ m = _M('MotorDesignDefinition', name='x-srm', topology='axial-flux-srm', params_
 check('a family with no model yet is refused by name', 'axial-flux-srm' in (ME.open_motor(m, 'x-srm', C)[2] or ''))
 check('unknown design, detail and cooling are refused', all(ME.open_motor(None, *x)[2] for x in (
     ('none', C), (design, C, None, 'best'), (design, dict(C, cooling='ice')))))
+gens = ME.generators(None)
+check('motor generators are rows: every seeded design topology has one, the built one names a function that exists', {
+    'radial-outer-rotor-spm', 'axial-dual-rotor-coreless', 'axial-dual-stator', 'radial-dual-salient', 'radial-dspm',
+    'axial-dspm'} <= set(gens) and all(callable(F._call(g['model_ref'])) for g in gens.values() if g['status'] == 'built')
+    and all(__import__('importlib').import_module(g['own_model']) for g in gens.values()))
+m2 = types.SimpleNamespace(objectTables={'MotorDesignDefinition': {'x': types.SimpleNamespace(
+    name='x-axsrm', topology='axial-dual-stator', params_json='{}')}})
+why_nj = ME.open_motor(m2, 'x-axsrm', C)[2] or ''
+check('a kind whose model is not joined to the engine is refused, naming its own model', 'not-joined' in why_nj
+      and 'motors.custom.axf_srm' in why_nj, why_nj)
+tg = {r['name']: r for r in DIS.SEED_STATOR_TOOTH_GENERATORS}
+check('stator tooth generators are rows: one default, every built one names functions that exist', sum(
+    1 for r in tg.values() if r['is_default']) == 1 and all(callable(F._call(r[k])) for r in tg.values()
+                                                             if r['status'] == 'built' for k in ('prepare_ref', 'regions_ref')))
+P1 = S._j(S.named(None, 'MotorDesignDefinition', design)['params_json'])
+F1 = dict(P1['fem_section'], tooth_width_frac=0.45)
+iron = dict(mu_r=1000.0)
+base = F.section(P1, F1, 0.0, iron)
+named_ = F.section(dict(P1, stator_tooth_generator='mst-parallel-shoe'), F1, 0.0, iron)
+open_ = F.section(dict(P1, stator_tooth_generator='mst-straight-open'), F1, 0.0, iron)
+check('naming the default tooth generator changes nothing in the section', json.dumps(base, default=str, sort_keys=True)
+      == json.dumps(named_, default=str, sort_keys=True))
+
+
+def _shoe_widths(sec):
+    regs = sec['regs']
+    xs = sorted({round(r['x0'], 9) for r in regs if 'y0' in r})
+    return regs, xs
+
+
+rb, _ = _shoe_widths(base)
+ro, _ = _shoe_widths(open_)
+check('the straight open tooth has the same blocks with the shoe as wide as the body (iron area at the gap falls)',
+      len(rb) == len(ro) and sum((r['y1'] - r['y0']) * (r['x1'] - r['x0']) for r in ro if r.get('mu_r') != 1.0) < sum(
+          (r['y1'] - r['y0']) * (r['x1'] - r['x0']) for r in rb if r.get('mu_r') != 1.0))
+so = ME.open_motor(None, design, C, {'stator_tooth_generator': 'mst-straight-open'})
+check('a design patched to the straight open tooth answers at card detail in the same shape', so[2] is None
+      and all(f in so[0] for f in ME.FIELDS), so[2])
+bad_t = None
+try:
+    ME.open_motor(None, design, C, {'stator_tooth_generator': 'mst-tapered'})
+except ValueError as e_:
+    bad_t = str(e_)
+check('a tooth generator not built yet is refused by name', bad_t and 'not-built' in bad_t, bad_t)
 check('a free winding is refused at card detail', ME.open_motor(None, design, C, None, 'card', dict(
     copper_share=.4, design_speed_rad_s=36.))[2])
 check('a half-stated free winding is refused', not ME.motor_analysis(None, copper_share='0.4')['ok'])

@@ -15,15 +15,24 @@ nothing downstream has to know which family it is looking at. It knows nothing o
     ask(torque_nm, speed_rad_s) -> what that operating point takes: current, the speed the bus still reaches at that
                 torque, the torque heat allows there (either argument may be None)
 
-A family joins by one entry in MODELS. A design whose family has none is refused by name, never approximated.
+A family joins by a MechanicalMotorGenerator row (status built, model_ref). A design whose family has none, or one
+that is not joined yet, is refused by name, never approximated.
 
 @consumers motors.custom.drive_couplings, motors.drive_interconnect_seed (analysis motors-engine-motor)
 """
 import importlib
 import json
 
-#: design topology -> the family's model
-MODELS = {'radial-outer-rotor-spm': 'motors.custom.motor_engine_spm:open_motor'}
+def generators(manager=None):
+    """the MechanicalMotorGenerator rows by topology: live rows over the seeds"""
+    from motors.drive_interconnect_seed import SEED_MOTOR_GENERATORS
+    out = {r['topology']: dict(r) for r in SEED_MOTOR_GENERATORS}
+    for r in ((getattr(manager, 'objectTables', {}) or {}).get('MechanicalMotorGenerator', {}) or {}).values() \
+            if manager is not None else ():
+        out[r.topology] = {k: getattr(r, k) for k in ('name', 'label', 'topology', 'motor_kind', 'model_ref',
+                                                      'own_model', 'status', 'basis', 'details_json',
+                                                      'stator_tooth_generators_json', 'parameters_json')}
+    return out
 
 #: every result carries exactly these; a value nobody can give is None and is named in gaps
 FIELDS = ('design', 'topology', 'model', 'detail', 'status', 'conditions', 'dims', 'masses', 'rotor_inertia_kg_m2',
@@ -50,14 +59,19 @@ def open_motor(manager, design, conditions, patch=None, detail='card', winding=N
     row = S.named(manager, 'MotorDesignDefinition', design)
     if row is None:
         return None, None, 'no MotorDesignDefinition %r' % design
-    if row.get('topology') not in MODELS:
-        return None, None, 'no motor model behind the engine yet for topology %r; have %s' % (row.get('topology'),
-                                                                                             sorted(MODELS))
+    gens = generators(manager)
+    gen = gens.get(row.get('topology'))
+    built = sorted(t for t, g in gens.items() if g['status'] == 'built')
+    if gen is None:
+        return None, None, 'no motor model behind the engine yet for topology %r; have %s' % (row.get('topology'), built)
+    if gen['status'] != 'built':
+        return None, None, 'motor generator %s is %s: %s (own model: %s); have %s' % (
+            gen['name'], gen['status'], gen['basis'], gen['own_model'], built)
     if detail not in ('card', 'field'):
         return None, None, 'detail is card or field, not %r' % detail
     if conditions['cooling'] not in [c['name'] for c in conditions['thermal']['cooling']]:
         return None, None, 'no cooling case %r' % conditions['cooling']
-    mod, fn = MODELS[row['topology']].split(':')
+    mod, fn = gen['model_ref'].split(':')
     res, ask, why = getattr(importlib.import_module(mod), fn)(manager, row, conditions, patch or {}, detail, winding or {})
     if why:
         return None, None, why
@@ -67,7 +81,7 @@ def open_motor(manager, design, conditions, patch=None, detail='card', winding=N
         case_d_mm=T['case_d_mm'], case_l_mm=T['case_l_mm']))
     bad = [f for f in FIELDS if f not in res] + ['curve.' + f for p in res['curve'] for f in POINT if f not in p]
     if bad:
-        raise ValueError('%s leaves out %s' % (MODELS[row['topology']], sorted(set(bad))))
+        raise ValueError('%s leaves out %s' % (gen['model_ref'], sorted(set(bad))))
     return res, ask, None
 
 

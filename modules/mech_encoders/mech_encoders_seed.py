@@ -38,6 +38,55 @@ SEED_ENCODERS = [
 ]
 
 _KNOB = 'KNOB: '
+
+#: the kinds of position sensing: the check and the sizing search name one of these rows
+SEED_ENCODER_GENERATORS = [
+    dict(name='meg-vernier-pair', label='Two angle sensors on a vernier tooth pair', encoder_kind='magnetic-angle',
+         arrangement='one single-turn sensor on the sensed shaft, a second on a gear beside it with a different tooth '
+                     'count; their difference counts the turns',
+         relations_ref='mech_encoders.custom.encoder:relations_vernier',
+         size_ref='mech_encoders.custom.encoder:size_vernier', status='built', is_default=True,
+         parameters_json=json.dumps(dict(space=dict(default='mes-vernier-small', meaning='MechanicalEncoderSpace of '
+                                                    'tooth counts the search looks in', basis='the neighbourhood of '
+                                                    'the published 30 / 31 pair'))),
+         takes_json=json.dumps(['vernier_teeth', 'sensor_error_deg', 'pair_backlash_deg']),
+         refuses='nothing; a pair too short for the range is listed not-met',
+         source='YHorizon-JM1 and JM2 (CERN-OHL-S-2.0): 30 / 31 pair; the gcd rule',
+         gaps_json=json.dumps(['eccentricity of the tooth pair']), basis='MODEL. Exact counting relations.',
+         provenance_id=PROV),
+    dict(name='meg-motor-and-output', label='One angle sensor on the motor shaft, one on the output',
+         encoder_kind='magnetic-angle',
+         arrangement='a single-turn sensor on the motor shaft for commutation and fine angle, a second on the output '
+                     'shaft that says which motor turn it is',
+         relations_ref='mech_encoders.custom.encoder:relations_motor_and_output',
+         size_ref='mech_encoders.custom.encoder:size_motor_and_output', status='built', is_default=False,
+         parameters_json=json.dumps(dict(decode_margin_min=dict(
+             default=2.0, meaning='turn-count margin wanted when none is given', basis='KNOB: as mes-vernier-small'))),
+         takes_json=json.dumps(['sensor_error_deg', 'output_sensor_error_deg', 'reduction_backlash_deg']),
+         refuses='nothing; absolute over one output turn only, and the reduction\'s backlash eats the turn-count step',
+         source='the counting relation alone; no published unit of this kind is held as a row',
+         gaps_json=json.dumps(['wind-up of the reduction under load (adds to its backlash)',
+                               'where the output sensor and its magnet fit: no geometry']),
+         basis='MODEL. Exact counting relation: steps of 360 / ratio degrees at the output.', provenance_id=PROV),
+    dict(name='meg-single-turn', label='One angle sensor on the motor shaft', encoder_kind='magnetic-angle',
+         arrangement='a single-turn sensor on the motor shaft only',
+         relations_ref='mech_encoders.custom.encoder:relations_single',
+         size_ref='mech_encoders.custom.encoder:size_single', status='built', is_default=False, parameters_json='{}',
+         takes_json=json.dumps(['sensor_error_deg']),
+         refuses='nothing; absolute within one motor turn, so 1 / ratio of an output turn',
+         source='the counting relation alone',
+         gaps_json=json.dumps(['a kept turn count or a homing move: not modelled']),
+         basis='MODEL. Absolute within one turn of the sensed shaft.', provenance_id=PROV),
+    dict(name='meg-optical-disc', label='Optical code disc', encoder_kind='optical', arrangement='a patterned disc '
+         'read by light', relations_ref='', size_ref='', status='not-built', is_default=False, parameters_json='{}',
+         takes_json='[]', refuses='everything: not built', source='', gaps_json=json.dumps(['the whole generator']),
+         basis='A named seam, not built: needs a disc pattern generator and an optical model.', provenance_id=PROV),
+    dict(name='meg-inductive-pcb', label='Inductive, coils on a circuit board', encoder_kind='inductive',
+         arrangement='transmit and receive coils on a board facing a patterned conductive target', relations_ref='',
+         size_ref='', status='not-built', is_default=False, parameters_json='{}', takes_json='[]',
+         refuses='everything: not built', source='', gaps_json=json.dumps(['the whole generator']),
+         basis='A named seam, not built: needs a coil pattern generator and a coupling model.', provenance_id=PROV),
+]
 SEED_ENCODER_SPACES = [
     dict(name='mes-vernier-small', display_name='Small vernier tooth pairs beside a motor shaft',
          description='Two single-turn angle sensors on a tooth pair, the neighbourhood of the published 30 / 31 pair.',
@@ -57,6 +106,9 @@ _SENSING = {
     'vernier_teeth': "tooth pair to use instead of the row's, e.g. 30,31",
     'counts_per_turn': 'counts per turn of one sensor', 'sensor_error_deg': 'angle error of one sensor, degrees',
     'pair_backlash_deg': 'backlash of the tooth pair seen at the second gear, degrees',
+    'generator': "MechanicalEncoderGenerator row to read the sensing set as (blank = the row's own, else the default)",
+    'output_sensor_error_deg': 'angle error of a sensor on the output shaft, degrees (meg-motor-and-output)',
+    'reduction_backlash_deg': 'backlash of the reduction at the output, degrees (meg-motor-and-output)',
     'delay_s': 'age of a reading when it is used, s', 'sample_hz': 'readings per second',
     'max_speed_rad_s': 'highest speed the sensor follows', 'magnet_d_mm': 'magnet diameter',
     'magnet_t_mm': 'magnet thickness', 'air_gap_mm': 'magnet face to the sensing point',
@@ -82,10 +134,15 @@ _A = [
       'output_resolution_deg': 'resolution wanted at the output (optional)',
       'decode_margin_min': "turn-count margin wanted (default: the space's)",
       'space': 'MechanicalEncoderSpace to look in (default mes-vernier-small)',
+      'generator': "MechanicalEncoderGenerator row, the kind of encoder (blank = the default one; 'all' = every "
+                   'built kind listed together)',
+      'output_sensor_error_deg': 'angle error of a sensor on the output shaft, degrees (meg-motor-and-output)',
+      'reduction_backlash_deg': 'backlash of the reduction at the output, degrees (meg-motor-and-output)',
       'limit': 'rows to list (default 40); every pair is counted', 'save': 'index of a listed row to save',
       'save_as': 'name of the MechanicalEncoderCandidate row to write it as'},
-     'Every vernier tooth pair the space holds against an absolute range wanted at the output, each with the range it '
-     'gives and the sensor error its turn count survives. MODEL, NOT MEASURED.'),
+     'What one kind of encoder (a MechanicalEncoderGenerator row) can be for an absolute range wanted at the output: '
+     'for a vernier pair every tooth pair the space holds, each with the range it gives and the sensor error its turn '
+     'count survives. MODEL, NOT MEASURED.'),
 ]
 
 
@@ -110,7 +167,8 @@ SEED_ANALYSES = [dict(name=n, domain='mech_encoders', callable_ref=fn, descripti
 SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 #: seed rows by class, for the analyses when no manager holds them
-SEEDS = {'MechanicalEncoderDefinition': SEED_ENCODERS, 'MechanicalEncoderSpace': SEED_ENCODER_SPACES}
+SEEDS = {'MechanicalEncoderDefinition': SEED_ENCODERS, 'MechanicalEncoderSpace': SEED_ENCODER_SPACES,
+         'MechanicalEncoderGenerator': SEED_ENCODER_GENERATORS}
 
 
 def _all(rows):
@@ -123,6 +181,7 @@ def _pairs():
     from polariNoCode.analysis_calls import AnalysisDefinition
     return [('MechanicalEncoderDefinition', b.MechanicalEncoderDefinition, _all(SEED_ENCODERS)),
             ('MechanicalEncoderSpace', b.MechanicalEncoderSpace, _all(SEED_ENCODER_SPACES)),
+            ('MechanicalEncoderGenerator', b.MechanicalEncoderGenerator, _all(SEED_ENCODER_GENERATORS)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_SOLUTIONS)]
 

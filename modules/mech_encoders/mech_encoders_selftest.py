@@ -142,6 +142,58 @@ check('counts needed for the resolution: 4500 -> 13 bits; 4096 given is not enou
 check('a missing ratio and an unknown space are refused', not E.encoder_size(None)['ok']
       and not E.encoder_size(None, ratio='8', absolute_output_turns='1', space='mes-none')['ok'])
 
+# encoder generators as rows
+gens = {r_['name']: r_ for r_ in S.SEED_ENCODER_GENERATORS}
+check('encoder generators are rows: one default, every built one names functions that exist', sum(
+    1 for r_ in gens.values() if r_['is_default']) == 1 and all(
+        callable(E.call(r_[k])) for r_ in gens.values() if r_['status'] == 'built' for k in ('relations_ref', 'size_ref')))
+check('a kind not built yet refuses by name', 'not-built' in E.encoder_size(
+    None, ratio='8', absolute_output_turns='1', generator='meg-optical-disc').get('refusal', ''))
+mo = E.encoder_size(None, ratio='8', absolute_output_turns='1', generator='meg-motor-and-output', sensor_error_deg='1.0',
+                    output_sensor_error_deg='1.0', reduction_backlash_deg='0.5')
+r0 = mo['rows'][0]
+check('motor and output sensors at ratio 8: one output turn, the turn count survives 180 / 8 = 22.5 deg at the output; '
+      'error 1 + 0.5 + 1/8 = 1.625 deg, margin 13.8', mo['ok'] and r0['output_turns'] == 1.0 and near(
+          r0['allowed_error_deg'], 22.5) and near(r0['error_deg'], 1.625) and near(r0['margin'], 22.5 / 1.625)
+      and r0['status'] == 'ok', r0)
+# brute force: the motor turn picked from a noisy output reading is right up to half a step and wrong past it
+import random  # noqa: E402
+random.seed(3)
+
+
+def _picked_right(ratio_, err_):
+    for _ in range(400):
+        th = random.uniform(0, 360.0 * ratio_)                       # true motor angle over one output turn
+        out_read = th / ratio_ + err_ * random.choice((-1, 1))       # output sensor reading with its error
+        k = round((out_read * ratio_ - th % 360.0) / 360.0)          # which motor turn
+        if k * 360.0 + th % 360.0 != th and abs(k * 360.0 + th % 360.0 - th) > 1e-6:
+            return False
+    return True
+
+
+check('proved by brute force: right at 0.95 of the allowed error, wrong at 1.05 (ratios 8 and 240/7)', all(
+    _picked_right(q, 0.95 * 180.0 / q) and not _picked_right(q, 1.05 * 180.0 / q) for q in (8.0, 240 / 7)))
+check('the same pair without the backlash given: margin unknown, said so', E.encoder_size(
+    None, ratio='8', absolute_output_turns='1', generator='meg-motor-and-output', sensor_error_deg='1.0')['rows'][0][
+        'status'] == 'unknown')
+check('it cannot give more than one output turn', E.encoder_size(
+    None, ratio='8', absolute_output_turns='2', generator='meg-motor-and-output')['rows'][0]['status'] == 'not-met')
+sg = E.encoder_size(None, ratio='8', absolute_output_turns='1', generator='meg-single-turn')['rows'][0]
+check('one sensor on the motor shaft: 1/8 of an output turn, not met for a whole one', sg['status'] == 'not-met'
+      and near(sg['output_turns'], 0.125))
+al = E.encoder_size(None, ratio=str(240 / 7), absolute_output_turns='1', generator='all', limit='500')
+check('all kinds listed together, each row naming its generator; for JM2\'s 240/7 the motor-and-output kind covers '
+      'the whole turn the published 30 / 31 pair does not', al['ok'] and set(al['by_generator']) == {
+          n_ for n_, r_ in gens.items() if r_['status'] == 'built'} and all('generator' in r_ for r_ in al['rows'])
+      and [r_ for r_ in al['rows'] if r_['generator'] == 'meg-motor-and-output'][0]['output_turns'] == 1.0)
+ck = E.encoder_check(None, encoder='enc-yh-jm1', generator='meg-motor-and-output', ratio='8', absolute_output_turns='1',
+                     sensor_error_deg='1', output_sensor_error_deg='1', reduction_backlash_deg='0.5',
+                     decode_margin_min='2')
+check('the check reads a sensing set as another kind when asked', ck['ok'] and ck['span']['output_turns'] == 1.0
+      and near(ck['decode']['allowed_error_deg'], 22.5) and ck['items'][0]['status'] == 'met')
+check('the default kind answers as before: JM1 30 / 31 through 8 gives 3.875 output turns', E.encoder_check(
+    None, encoder='enc-yh-jm1', ratio='8')['span']['output_turns'] == 3.875)
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

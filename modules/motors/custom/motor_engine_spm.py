@@ -14,7 +14,7 @@ field  one fixed winding over every speed. The field solves do not depend on spe
 Left out by both: magnet eddy loss, cogging, field weakening (i_d = 0), heat of one phase carrying more than its share
 at standstill, inductance outside the section (end turns), heat into the mounting.
 
-@consumers motors.custom.motor_engine (MODELS)
+@consumers motors.custom.motor_engine (MechanicalMotorGenerator mmg-radial-outer-rotor-spm)
 """
 import math
 
@@ -355,8 +355,10 @@ def _field_open(manager, P, ref, mag, cond, C, winding):
 
 def _teeth(P, T):
     """the published models do not show the tooth width: a design that states none takes the heat path's"""
+    from motors.custom import spm_fem
     F = P['fem_section']
-    return dict(P, fem_section=dict(F, tooth_width_frac=F.get('tooth_width_frac', T['tooth_width_frac'])))
+    return spm_fem.tooth_prepared(dict(P, fem_section=dict(F, tooth_width_frac=F.get('tooth_width_frac',
+                                                                                    T['tooth_width_frac']))))
 
 
 def _height(P):
