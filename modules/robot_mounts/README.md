@@ -79,6 +79,25 @@ No sleeve is seeded: its numbers come from a drawing.
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.sleeve_mechanism_selftest
 
+## Swappable controllers (`RoboticArmController`, `custom/arm_controllers.py`)
+
+The arm's state and how it is measured stay the same; what is swapped per task is the controller: the axes it
+commands, the loop design on each, its rates, the ACTIONS it offers and the state that is its own. A row whose scope
+is every axis and that offers every action is the single large controller the swappable ones are compared with.
+
+- `ArmControllers.activate(name)` changes controller only when every axis either one commands is at rest and no
+  shared drive unit of theirs is changing joint or in fault. Everything is checked first; designs are loaded only
+  where they differ; a change that fails part way is undone and the old controller stays.
+- `act(action, **params)` turns a defined action of the active controller into goals for a device agent. An action
+  is a stated LINEAR map from its parameters to changes of the axes' desired places, with the range where it holds
+  ("move the head 3 mm left" taken at a pose); outside it, or outside a loop's travel, it is refused.
+- A controller's own state is kept while another is active. `RoboticArmState.controller_json` says which is active.
+- Loading a design on a running loop is `controlspace` `load_design`: built for the twin only. A real drive unit has
+  no loader yet (the firmware interpreter), so that is refused rather than relabelled. A command sent straight to a
+  loop outside the active scope is not refused at the gateway.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.arm_controllers_selftest
+
 ## Doors
 
 `robot-mounts-check` (one mount; with the unit's torque and speed at its shaft, those at the axis),

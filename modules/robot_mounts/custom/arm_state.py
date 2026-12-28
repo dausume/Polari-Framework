@@ -99,7 +99,7 @@ def _motion(m, trans, loop, loops, rest, tol, actions, unit_facts):
 
 
 def arm_state(manager, arm_ref, shared=None, as_of='', live_source='', loops=None, moved_tolerance=None, actions=None,
-              rest=None):
+              rest=None, controller=None):
     """-> dict(arm, as_of, live_source, joints [...], units [...], directly_mounted [axes], hazards [words]).
     shared: a gateway's facts()['shared'] ({unit instance: facts}) or None. loops: {loop: its ControlLoopState
     report} or None. moved_tolerance: {axis: how far, in the loop's unit, a joint may be from where it is wanted or
@@ -159,12 +159,17 @@ def arm_state(manager, arm_ref, shared=None, as_of='', live_source='', loops=Non
                 hazards.append('drive unit %s is in fault: %s' % (e['unit'], e['why']))
     return dict(arm=arm_ref, as_of=str(as_of or ''), live_source=str(live_source or '') if (shared or loops) else '',
                 joints=joints, units=[units[k] for k in sorted(units)],
+                # which controller is active and its own state (arm_controllers.ArmControllers.facts()); the joints
+                # above are the same object whichever it is
+                controller=None if controller is None else dict(active=controller.get('active', ''), scope=list(controller.get('scope') or []),
+                                                                state=dict((controller.get('state') or {}).get(controller.get('active', ''), {})),
+                                                                loaded=dict(controller.get('loaded') or {})),
                 directly_mounted=[j['axis'] for j in joints if j['directly_mounted']], hazards=hazards)
 
 
 def _fields(st):
     return dict(name=st['arm'], arm_ref=st['arm'], joints_json=json.dumps(st['joints']), units_json=json.dumps(st['units']),
-                as_of=st['as_of'], live_source=st['live_source'], notes='')
+                controller_json=json.dumps(st['controller'] or {}), as_of=st['as_of'], live_source=st['live_source'], notes='')
 
 
 _MOVING = ('known', 'desired', 'known_at_axis', 'desired_at_axis', 'error')
@@ -186,7 +191,8 @@ def _same(old, new, tol):
     return True
 
 
-def keep(manager, arm_ref, shared=None, as_of='', live_source='', loops=None, moved_tolerance=None, actions=None):
+def keep(manager, arm_ref, shared=None, as_of='', live_source='', loops=None, moved_tolerance=None, actions=None,
+         controller=None):
     """The arm's state, written to its RoboticArmState row when it differs from what the row holds: a state, a flag,
     a pending action, or a joint's known or desired place by more than its stated tolerance (so calling it every
     period writes only on a change). Where a joint stood when its loop went off is carried on from the row.
@@ -194,9 +200,9 @@ def keep(manager, arm_ref, shared=None, as_of='', live_source='', loops=None, mo
     row = next((r for r in MM._rows(manager, CLASS) if MM._g(r, 'name') == arm_ref), None)
     old = json.loads(MM._g(row, 'joints_json') or '[]') if row is not None else []
     rest = {j['axis']: j.get('rest_at') for j in old if j.get('rest_at') is not None and j.get('enabled') is False}
-    st = arm_state(manager, arm_ref, shared, as_of, live_source, loops, moved_tolerance, actions, rest)
+    st = arm_state(manager, arm_ref, shared, as_of, live_source, loops, moved_tolerance, actions, rest, controller)
     f = _fields(st)
-    same = row is not None and all(MM._g(row, k) == f[k] for k in ('units_json', 'live_source')) and _same(old, st['joints'], moved_tolerance)
+    same = row is not None and all(MM._g(row, k) == f[k] for k in ('units_json', 'live_source', 'controller_json')) and _same(old, st['joints'], moved_tolerance)
     if same:
         return dict(changed=False, state=st)
     if row is not None:
@@ -228,5 +234,6 @@ def arm_state_now(manager, arm_ref='', **_):
             return dict(ok=True, kept=False, **arm_state(manager, arm_ref))
         joints, units = json.loads(MM._g(row, 'joints_json') or '[]'), json.loads(MM._g(row, 'units_json') or '[]')
         return dict(ok=True, kept=True, arm=arm_ref, as_of=MM._g(row, 'as_of') or '', live_source=MM._g(row, 'live_source') or '',
-                    joints=joints, units=units, directly_mounted=[j['axis'] for j in joints if j.get('directly_mounted')])
+                    joints=joints, units=units, directly_mounted=[j['axis'] for j in joints if j.get('directly_mounted')],
+                    controller=json.loads(MM._g(row, 'controller_json') or '{}') or None)
     return MM._answer(run)

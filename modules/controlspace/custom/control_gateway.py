@@ -157,6 +157,45 @@ def twin_drive_unit(manager, b):
     return unit
 
 
+def load_design(manager, link, design_name, twin_unit=None, twin=None):
+    """Put ANOTHER design on one loop while it runs (a controller swapped for a task). The loop's state object stays
+    the same; its `design` and `design_rev` say what now runs, and its travel is the new design's setpoint lo / hi.
+
+    Where the design is actually loaded is the DEVICE's side. Built so far: the twin (`twin_unit`, a SimDriveUnit, with
+    the binding's `twin` entry): its controller is replaced by the new design's, starting with empty state (no
+    integrator is carried over: under a standing load the output steps; a transfer without that step is not built).
+    A real drive unit runs its maker's firmware and has no loader yet, so without `twin_unit` this is refused rather
+    than relabel a loop that still runs something else.
+    Refused too: a design with no stated travel, a loop that is on with its setpoint outside the new travel, a design
+    of another period than the unit's (its rate is fixed), a design without the twin's torque node."""
+    from controlspace.custom import control_analyses as A
+    from controlspace.custom import control_sim as CS
+    from controlspace.custom import control_state as ST
+    design = CS.design_specs(manager, design_name)
+    lo, hi = ST.setpoint_limits(design)
+    if lo is None or hi is None:
+        raise ValueError("design '%s': its setpoint states no lo / hi; a drive unit's travel must be stated there" % design_name)
+    s = link.state
+    at = s['setpoint'] if s['enable'] else s['measurement']
+    if isinstance(at, (int, float)) and not lo <= at <= hi:
+        raise ValueError("loop '%s' stands at %g, outside the travel %g to %g of design '%s'" % (s['name'], at, lo, hi, design_name))
+    if twin_unit is None:
+        raise ValueError("loop '%s': there is no way yet to load a design into a real drive unit (the firmware's interpreter "
+                         "is not built); only the twin's unit can take one" % s['name'])
+    if twin is None:
+        raise ValueError('the binding\'s twin entry is needed to load a design into the simulated unit')
+    sp, y, act, more = A._single(design, twin['measurements'])
+    if twin['torque_node'] not in design['specs']:
+        raise ValueError("design '%s' has no node '%s' (the twin's torque node)" % (design_name, twin['torque_node']))
+    ctl = CS.Controller(design)
+    if abs(ctl.dt - twin_unit.ctl.dt) > 1e-12:
+        raise ValueError("design '%s' runs at %g s; the unit's loop runs at %g s" % (design_name, ctl.dt, twin_unit.ctl.dt))
+    twin_unit.ctl, twin_unit.sp, twin_unit.y, twin_unit.act, twin_unit.more = ctl, sp, y, act, dict(more or {})
+    link.limits = (lo, hi)
+    link.state = dict(s, design=design['name'], design_rev=design['revision'])
+    return dict(loop=s['name'], design=design['name'], design_rev=design['revision'], limits=(lo, hi))
+
+
 def twin_segment(manager, binding_names, far_end):
     return BUS.SimSegment(far_end, [twin_drive_unit(manager, read_binding(manager, n)) for n in binding_names])
 

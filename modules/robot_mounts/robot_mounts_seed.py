@@ -8,7 +8,7 @@ import json
 
 from robot_mounts.robot_mounts_basis import (RoboticJointMount, JointMechanicalDriveMount, RoboticCableBoxJointMount,
                                              RoboticSwitchedJointMount, RoboticArmState,
-                                             SwitchedJointSleeveMechanism)
+                                             SwitchedJointSleeveMechanism, RoboticArmController)
 
 PROV = 'rm-1'
 _A = (
@@ -53,6 +53,12 @@ _A = (
      'spring and actuator against the flanks\' push with its friction), up to what load the lock can be released, in '
      'what window the joint must rest for the lock to enter, the play of a locked joint, how far a joint can move if '
      'power is lost, and whether the mount row claims more than the mechanism gives.'),
+    ('robot-mounts-arm-controllers', 'arm_controllers:controllers_of',
+     {'arm_ref': 'the arm'},
+     'The controllers an arm can be switched between (RoboticArmController rows): for each, the axes it commands, the '
+     'loop design on each, its rates, the actions it offers (each a stated linear map from its parameters to changes '
+     'of the axes\' desired places, with the range where it holds) and the state that is its own; whether it is a '
+     'whole-arm controller. A row that does not hold together is listed with the reason.'),
 )
 SEED_ROBOT_MOUNT_ANALYSES = [dict(name=n, domain='robot_mounts', callable_ref='robot_mounts.custom.' + (fn if ':' in fn else 'mount_map:' + fn),
                                   description=d, params_json=json.dumps(p), enabled=True, is_prior=True,
@@ -89,6 +95,7 @@ ROBOT_MOUNTS_SEED_PAIRS = [
     ('RoboticSwitchedJointMount', RoboticSwitchedJointMount, []),
     ('RoboticArmState', RoboticArmState, []),
     ('SwitchedJointSleeveMechanism', SwitchedJointSleeveMechanism, []),
+    ('RoboticArmController', RoboticArmController, []),
 ]
 
 

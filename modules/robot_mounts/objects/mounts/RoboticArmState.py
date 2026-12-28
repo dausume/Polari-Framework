@@ -29,7 +29,9 @@ class RoboticArmState(treeObject):
     the loop off too, so a joint moved from outside is seen.
     `units_json` is a list, one entry per physical unit: `unit`, `drive_unit`, `shared`, `can_select` (the axes it
     can be switched onto), `selected` (the axis taking commands, or ''), `engaged`, `phase` (steady / shifting /
-    fault / not-known), `why`. `as_of` is when the live part was read, as the writer states it ('' = not stated).
+    fault / not-known), `why`. `controller_json` names the controller that is active
+    (RoboticArmController), its scope, its own state and the design loaded on each loop; the joints are the same object
+    whichever controller that is. `as_of` is when the live part was read, as the writer states it ('' = not stated).
     `live_source` says where the live part came from; '' means the row holds only what the mount rows say and every
     switched joint is `not-known`.
 
@@ -38,11 +40,13 @@ class RoboticArmState(treeObject):
 
     @treeObjectInit
     def __init__(self, name: str = '', arm_ref: str = '', joints_json: str = '[]', units_json: str = '[]',
+                 controller_json: str = '{}',
                  as_of: str = '', live_source: str = '', notes: str = '', manager=None):
         self.name = name
         self.arm_ref = arm_ref
         self.joints_json = joints_json
         self.units_json = units_json
+        self.controller_json = controller_json
         self.as_of = as_of
         self.live_source = live_source
         self.notes = notes
