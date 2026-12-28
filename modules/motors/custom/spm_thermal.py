@@ -77,6 +77,27 @@ def _bisect(f, lo, hi, n=60):
     return (lo + hi) / 2
 
 
+def motor_heat(P, c, cond, T):
+    """the motor alone in the heat path T: its resistances and the current each cooling case allows. c = its card
+    -> (dict, None) or (dict with the winding, why)"""
+    from motors.custom import spm_radial as S
+    cal = c['calibration']
+    W = _winding(P, S.geometry(P), cal['n_ph'] / (P['slots'] / 3), cal['r_ph_ref'], cond, cal['sigma_ref'], T)
+    if W['coil_mm'] <= 0 or W['phi'] >= T['max_copper_share']:
+        return dict(winding=W), 'the winding does not fit: copper share %.2f' % W['phi']
+    R, kw = _resistances(P, W, T)
+    r_in = sum(R.values())
+    hot, amb = T['limit_c'], T['ambient_c']
+    r_hot = c['r_ph_ohm'] * (1 + cond['tcr_per_k'] * (hot - 20.0))
+    rows = []
+    for cool in T['cooling']:
+        tc = _bisect(lambda t: (hot - t) / r_in - case_loss(T, cool, t, amb), amb, hot)
+        q = (hot - tc) / r_in
+        i = math.sqrt(q / (1.5 * r_hot))
+        rows.append(dict(cooling=cool['name'], q=q, case_c=tc, current=i, use=min(i, c['i_max_a_peak'])))
+    return dict(winding=W, R=R, k_winding=kw, r_in=r_in, r_hot=r_hot, rows=rows), None
+
+
 def thermal_card(manager=None, unit='', motor_design='', limit_c='', ambient_c='', potting='', **_):
     """analysis motors-drive-unit-thermal"""
     from motors.custom import spm_radial as S
@@ -102,15 +123,11 @@ def thermal_card(manager=None, unit='', motor_design='', limit_c='', ambient_c='
     cond, why = conductor_props(manager, P['conductor'])
     if cond is None:
         return dict(ok=False, refusal=why)
-    cal = c['calibration']
-    n_coil = cal['n_ph'] / (P['slots'] / 3)
-    W = _winding(P, S.geometry(P), n_coil, cal['r_ph_ref'], cond, cal['sigma_ref'], T)
-    if W['coil_mm'] <= 0 or W['phi'] >= T['max_copper_share']:
-        return dict(ok=False, refusal='the winding does not fit: copper share %.2f' % W['phi'], winding=W)
-    R, kw = _resistances(P, W, T)
-    r_in = sum(R.values())
+    H, why = motor_heat(P, c, cond, T)
+    if why:
+        return dict(ok=False, refusal=why, winding=H['winding'])
+    W, R, kw, r_in = H['winding'], H['R'], H['k_winding'], H['r_in']
     hot, amb = T['limit_c'], T['ambient_c']
-    r_hot = c['r_ph_ohm'] * (1 + cond['tcr_per_k'] * (hot - 20.0))
     stages, _enc, why = S.unit_parts(manager, U)
     if why:
         return dict(ok=False, refusal=why)
@@ -119,12 +136,9 @@ def thermal_card(manager=None, unit='', motor_design='', limit_c='', ambient_c='
         ratio *= 1.0 + s['ring_teeth'] / s['sun_teeth']
     fw, imax = c['i_rated_a_peak'], c['i_max_a_peak']
     rows = []
-    for cool in T['cooling']:
-        tc = _bisect(lambda t: (hot - t) / r_in - case_loss(T, cool, t, amb), amb, hot)
-        q = (hot - tc) / r_in
-        i = math.sqrt(q / (1.5 * r_hot))
-        use = min(i, imax)
-        rows.append(dict(cooling=cool['name'], heat_w=round(q, 2), case_c=round(tc, 1), current_a_peak=round(i, 3),
+    for h in H['rows']:
+        q, tc, i, use = h['q'], h['case_c'], h['current'], h['use']
+        rows.append(dict(cooling=h['cooling'], heat_w=round(q, 2), case_c=round(tc, 1), current_a_peak=round(i, 3),
                          vs_firmware_rating=round(i / fw, 3), driver_limited=i > imax,
                          motor_torque_nm=round(c['kt_nm_a_peak'] * use, 4),
                          output_torque_ideal_nm=round(c['kt_nm_a_peak'] * use * ratio, 3)))

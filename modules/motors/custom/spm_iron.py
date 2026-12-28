@@ -125,6 +125,14 @@ def losses(P, curve, st, f_hz, sheet_mm, shell_sigma):
     return out
 
 
+def linkage(nl, st, p, steps):
+    """phase linkage per turn of a scan against the EMF axis: (the part that makes torque, the inductive part)"""
+    th = [math.pi / p * k / steps for k in range(steps)]
+    z = [2.0 / steps * sum(l[q] * complex(math.cos(p * t), -math.sin(p * t)) for l, t in zip(st['lam'], th))
+         * complex(math.cos(-nl['arg'][q]), math.sin(-nl['arg'][q])) for q in PHASES]
+    return sum(v.real for v in z) / 3, abs(sum(v.imag for v in z) / 3)
+
+
 def path(P, T, phi, cond):
     """heat path and copper heat per (ampere-turn peak)^2 of a section at copper share phi"""
     from motors.custom import spm_thermal as TH
@@ -185,12 +193,8 @@ def operating_point(P, mag, T, cool, w_motor, phi, cond, volts, i_max, bound='hi
         at = new
         if done:
             break
-    # phase linkage per turn against the EMF axis: lam_d makes torque, lam_q the inductive voltage
-    th = [math.pi / p * k / steps for k in range(steps)]
-    z = {q: 2.0 / steps * sum(l[q] * complex(math.cos(p * t), -math.sin(p * t)) for l, t in zip(st['lam'], th))
-         * complex(math.cos(-nl['arg'][q]), math.sin(-nl['arg'][q])) for q in PHASES}
-    lam_d = sum(v.real for v in z.values()) / 3
-    lam_q = abs(sum(v.imag for v in z.values()) / 3) * at / at_f
+    lam_d, lam_q = linkage(nl, st, p, steps)
+    lam_q *= at / at_f
     tq = 1.5 * p * lam_d * at
     r_ph = P['slots'] / 3 * H['r_turn']
     v1 = math.hypot(p * w_motor * lam_d + r_ph * at, p * w_motor * lam_q)

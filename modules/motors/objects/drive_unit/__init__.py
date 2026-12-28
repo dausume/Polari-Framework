@@ -9,3 +9,4 @@ from motors.objects.drive_unit.MechanicalEncoderDefinition import MechanicalEnco
 from motors.objects.drive_unit.MechanicalDriveInterconnectKind import MechanicalDriveInterconnectKind  # noqa: F401
 from motors.objects.drive_unit.MechanicalDriveInterconnect import MechanicalDriveInterconnect  # noqa: F401
 from motors.objects.drive_unit.MechanicalDriveRequest import MechanicalDriveRequest  # noqa: F401
+from motors.objects.drive_unit.MechanicalMotorCandidate import MechanicalMotorCandidate  # noqa: F401

@@ -127,7 +127,21 @@ DRIVE_ANALYSES = [
     ('motors-drive-couplings', 'motors.custom.drive_couplings:drive_couplings',
      {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)',
       'request': "MechanicalDriveRequest (default the unit's own request_ref)",
-      'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)'},
+      'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)',
+      'detail': 'motor engine detail: card (default) or field (steel loss counted, under a minute more)'},
      'What the motor, gearbox, encoder, driver and case of a drive unit exchange, checked against a request: each '
      'interconnect ok, not met or unknown, with the values on both sides. MODEL.'),
+    ('motors-engine-motor', 'motors.custom.motor_engine:motor_analysis',
+     {'unit': 'MechanicalDriveUnitDefinition whose case, cooling and motor are used (default mdu-yh-jm1)',
+      'motor_design': "another MotorDesignDefinition in that case (default the unit's own)",
+      'patch': "JSON of design params to change, as a MotorVariantAxis option patch, e.g. {\"magnet\": \"opt-sintered-hexaferrite\"}",
+      'detail': 'card (default: analytic, copper heat only) or field (2-D field, steel loss counted, under a minute)',
+      'cooling': 'a cooling case name of the unit (default still air with fins)',
+      'bus_v': "bus voltage (default the design's own)",
+      'torque_nm': 'motor torque to ask about', 'speed_rad_s': 'motor speed to ask about',
+      'copper_share': 'free winding: copper share of the slot (with design_speed_rad_s, detail field)',
+      'design_speed_rad_s': 'free winding: the speed the bus must still reach, which sets the turns',
+      'save_as': 'write the answer as the MechanicalMotorCandidate row of this name'},
+     'One motor in the shape every family will answer in: continuous and peak torque, current, heat and efficiency from '
+     'standstill to no-load, sizes, masses, inertia, winding, limits and what is left out. MODEL, NOT MEASURED.'),
 ]

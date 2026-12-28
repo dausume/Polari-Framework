@@ -1,8 +1,8 @@
 """
 @module motors.custom.drive_couplings
 
-Arc mdg (mdg-0): evaluate the interconnects of one mechanical drive unit against a request. Each engine (motor card and
-hot spot, gear strength, encoder span) is asked on its own; what one gives the other is compared HERE and nowhere else.
+Arc mdg (mdg-0): evaluate the interconnects of one mechanical drive unit against a request. Each engine (motor, gear strength, encoder span) is asked on its own; what one gives the other is compared HERE and nowhere else.
+The motor answers through motors.custom.motor_engine, so any family it holds can stand here.
 Every interconnect is returned with a status:
   ok       every value that crosses it is known and fits
   not-met  a known value does not fit
@@ -64,9 +64,7 @@ def ratio_span(ctx):
 
 
 def heat(ctx):
-    rows = {r['cooling']: r for r in ctx['thermal'].get('rows', [])}
-    cool = ctx['request'].get('cooling') or next((c for c in rows if 'fins' in c), '')
-    r, out = rows.get(cool), []
+    out = []
     for p, m in ctx['points']:
         if p.get('seconds'):
             s = ctx['thermal'].get('short_run') or {}
@@ -79,8 +77,8 @@ def heat(ctx):
                                                'judge' % (hot, i['needed']))
             out.append(i)
         else:
-            out.append(_item('continuous motor torque at %s' % p['point'], 'N m', r and r['motor_torque_nm'], m['torque'],
-                             _at_least, note='copper heat only, %s; no heat into the mounting' % cool))
+            out.append(_item('continuous motor torque at %s' % p['point'], 'N m', m['ask']['heat_limited_torque_nm'],
+                             m['torque'], _at_least, note=m['ask']['heat_note']))
     return out
 
 
@@ -88,21 +86,17 @@ def envelope(ctx):
     have, want = S._j(ctx['unit'].get('envelope_json')), S._j(ctx['request'].get('envelope_json'))
     out = [_item(k, u, have.get(k), want.get(k), _at_most) for k, u in (('diameter_mm', 'mm'), ('length_mm', 'mm'),
                                                                         ('mass_g', 'g'))]
-    od = ctx['card']['card']['geometry'].get('rotor_od_m')
-    return out + [_item('rotor inside the case', 'mm', od and od * 1e3, S._j(ctx['unit'].get('thermal_json')).get(
+    return out + [_item('rotor inside the case', 'mm', ctx['motor']['dims']['outer_d_mm'], S._j(ctx['unit'].get('thermal_json')).get(
         'case_d_mm'), _at_most)]
 
 
 def electrical(ctx):
-    c, out = ctx['card']['card'], []
-    bus = S._j(ctx['request'].get('supply_json')).get('bus_v')
-    pp = c['geometry']['p']
+    out = []
     for p, m in ctx['points']:
-        i = m['torque'] / c['kt_nm_a_peak'] if m['torque'] is not None else None
-        out.append(_item('driver current at %s' % p['point'], 'A peak', c['i_max_a_peak'], i, _at_least))
-        w = S._speed(c['r_ph_ohm'], c['l_ph_h'], c['kt_nm_a_peak'] / (1.5 * pp), i, ctx['v_ratio'] * bus, pp) \
-            if i is not None and bus else None
-        out.append(_item('motor speed at %s' % p['point'], 'rad/s', w, m['speed'], _at_least))
+        out.append(_item('driver current at %s' % p['point'], 'A peak', ctx['motor']['limits']['driver_i_max_a_peak'],
+                         m['ask']['current_a_peak'], _at_least))
+        out.append(_item('motor speed at %s' % p['point'], 'rad/s', m['ask']['speed_reachable_rad_s'], m['speed'],
+                         _at_least))
     return out
 
 
@@ -120,9 +114,10 @@ def _rows(manager, cls, seeds):
     return [S.named(manager, cls, getattr(r, 'name', '')) for r in (t or {}).values()] or [dict(r) for r in seeds]
 
 
-def drive_couplings(manager=None, unit='', request='', motor_design='', **_):
+def drive_couplings(manager=None, unit='', request='', motor_design='', detail='', **_):
     """analysis motors-drive-couplings"""
     from motors import drive_interconnect_seed as D
+    from motors.custom import motor_engine as ME
     from motors.custom.spm_thermal import thermal_card
     unit = unit or 'mdu-yh-jm1'
     card = S.drive_unit_card(manager, unit, motor_design)
@@ -134,11 +129,19 @@ def drive_couplings(manager=None, unit='', request='', motor_design='', **_):
     if R is None:
         return dict(ok=False, refusal='no MechanicalDriveRequest %r' % request)
     stages, sensing, _why = S.unit_parts(manager, U)
-    E = S._design_params(manager, card['motor']['design'])[0]['electrical']
+    C, _own, why = ME.unit_conditions(manager, unit, S._j(R.get('supply_json')).get('bus_v'), R.get('cooling'))
+    if why:
+        return dict(ok=False, refusal=why)
+    motor, ask, why = ME.open_motor(manager, card['motor']['design'], C, detail=detail or 'card')
+    if why:
+        return dict(ok=False, refusal=why)
     ctx = dict(manager=manager, unit=U, request=R, card=card, stages=stages, sensing=sensing,
                limits=S._j(R.get('limits_json')), position=S._j(R.get('position_json')),
-               rated_rad_s=E['rated_rad_s'], v_ratio=E['v_limit_ratio'], thermal=thermal_card(manager, unit, motor_design))
+               motor=motor,
+               rated_rad_s=motor['limits']['rated_speed_rad_s'], thermal=thermal_card(manager, unit, motor_design))
     ctx['points'] = [(p, _motor_side(ctx, p)) for p in S._j(R['duty_json'])]
+    for _p, m in ctx['points']:
+        m['ask'] = ask(m['torque'], m['speed'])
     kinds = {k['name']: k for k in _rows(manager, 'MechanicalDriveInterconnectKind', D.SEED_INTERCONNECT_KINDS)}
     out = []
     for r in sorted((r for r in _rows(manager, 'MechanicalDriveInterconnect', D.SEED_INTERCONNECTS)
@@ -159,10 +162,10 @@ def drive_couplings(manager=None, unit='', request='', motor_design='', **_):
                         not_modelled=S._j(k['not_modelled_json'])))
     if not out:
         return dict(ok=False, refusal='%r has no MechanicalDriveInterconnect rows' % unit)
-    ref_only = card['card']['magnet']['reference_only']
+    ref_only = motor['materials']['reference_only']
     return dict(ok=True, unit=unit, request=request, motor=card['motor']['design'],
                 status=_worst([r['status'] for r in out]), interconnects=out,
-                material=dict(policy=R['material_policy'], magnet=card['card']['magnet']['ref'], reference_only=ref_only,
+                material=dict(policy=R['material_policy'], magnet=motor['materials']['magnet'], reference_only=ref_only,
                               status='not-met' if ref_only and R['material_policy'] == 'abundant-only' else 'ok'),
                 basis='MODEL. Engines: motors-spm-card, motors-drive-unit-thermal, gears.custom.gear_strength (%s, %s), '
                       'vernier span rule' % (GEAR_MATERIAL, LUBRICANT))
