@@ -96,6 +96,11 @@ of the design's setpoint, where every loop keeps its limits.
 - `controlspace-joint-link` tries a binding through the whole path against its twin; with `silent_at_s` it answers
   what the joint does when the gateway stops.
 
+An emulated CAN bus needs no hardware: `control_vcan_selftest` runs the gateway and the simulated joints on a
+Linux virtual CAN interface, each through its own CAN socket, as on an adapter. An administrator makes the interface
+(`sudo modprobe vcan; sudo ip link add dev vcan0 type vcan; sudo ip link set up vcan0`); without one the selftest
+says it did not run. It refuses any CAN interface that is not virtual.
+
 What still differs between twin and real, and is said in the code: bus timing and error handling
 (`control_can_bus`), and the simulated joint's simplifications (`SimJoint`). Not run against a CAN interface, an
 adapter or a joint. Not built: the carrier of the gateway's frames to a running Polari server.
