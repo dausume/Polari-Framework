@@ -36,6 +36,7 @@
   "selftests": [
    "ao_bridge_selftest",
    "ao_loops_selftest",
+   "ao_plan_selftest",
    "assembly_orchestrator_selftest"
   ],
   "custom": [
@@ -45,6 +46,7 @@
    "custom/ao_loops",
    "custom/ao_obsfield",
    "custom/ao_paired",
+   "custom/ao_plan",
    "custom/ao_regions",
    "custom/ao_simreal"
   ]

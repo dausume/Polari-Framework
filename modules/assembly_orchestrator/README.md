@@ -34,3 +34,13 @@ they report (`controlspace.custom.control_actions`). `ao_loops` gives the compos
 - **`policy`**: the silence limit and a response (`stop` or `pass`) to every event kind. Which events stop a
   device is settled by experiment in simReal, so it is a table the caller states, not a rule built in.
 
+## The symbolic orchestrator (ao-6b)
+
+`ao_plan` holds a step plan and hands each device agent one skill at a time; it actuates nothing itself. A step is
+`name`, `device`, `goal` and `after` (the steps that must be done first).
+
+- Steps on different devices run together once what they come after is done; one device runs one step at a time.
+- What a stop does is stated: `halt_all` stops every running step and starts nothing further;
+  `continue_independent` carries on with steps that do not depend on the stopped one and marks the rest blocked.
+- The outcome is kept in full: done, stopped (with the shield's reason), blocked (by which step), halted.
+
