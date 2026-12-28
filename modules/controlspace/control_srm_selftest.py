@@ -129,6 +129,29 @@ except ValueError:
 check('whether the cap is an input is stated, never assumed', unstated)
 
 
+class _Count:
+    """A stand-in controller that counts its steps (dt 10 ms)."""
+    dt = 0.01
+
+    def __init__(self):
+        self.n = 0
+
+    def reset(self):
+        self.n = 0
+
+    def step(self, ins):
+        self.n += 1
+        return dict(u=float(self.n))
+
+
+_c = _Count()
+_l = SR.SampledLoop(_c, 'sp', 'y', 'u', 1.0)
+_seen = [_l(t_, 0.0) for t_ in (0.0, 0.004, 0.011, 0.055, 0.056, 0.0601)]
+check('a design inside a finer-stepping control-plant runs once per period and holds between; when the control-plant '
+      'jumps past whole periods (11 ms to 55 ms) the controller runs ONCE on the new measurement and the periods in '
+      'between are counted as missed (%d), not made up by stepping again on the same reading' % _l.missed,
+      _seen == [1.0, 1.0, 2.0, 3.0, 3.0, 4.0] and _l.steps == 4 and _l.missed == 3, (_seen, _l.steps, _l.missed))
+
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
     return 0 if all(ok) else 1

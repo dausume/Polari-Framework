@@ -88,6 +88,8 @@ class Rig:
         act, state = self.agent.step(self.reports) if actuation == 'agent' else (actuation, dict(done=False, why='given'))
         ages = {n: self.t - self.heard[n] for n in self.heard}
         checked = AL.shield(self.sp, act, self.reports, ages, events, pol)
+        if not checked['passed']:
+            self.agent.halted()
         for cmd in AL.to_commands(self.sp, checked, self.next_id):
             self.seq += 1
             self.next_id[cmd['name']] += 1
@@ -199,6 +201,32 @@ check('silence is a reason by itself: a loop last heard 5 send periods ago again
       stale['passed'] is False and 'last heard' in stale['why'][0] and unheard['passed'] is False and unheard['why'] == ['elbow: not heard from']
       and AL.shield(r3.sp, act_ok, ok_rep, fresh, [], pol)['passed'] is True, (stale, unheard))
 
+odd = dict(kind='move_object', subject='crate', time_s=0.0, evidence='selftest: a kind the bridge uses and the policy does not answer')
+nan_rep = dict(ok_rep, shoulder=dict(ok_rep['shoulder'], measurement=float('nan')))
+ag = AL.MoveAgent(r3.sp, dict(shoulder=RATE, elbow=RATE), PERIOD, dict(shoulder=TOL, elbow=TOL))
+ag.skill(dict(shoulder=0.5))
+blind_act, blind_state = ag.step(nan_rep)
+check('found by an independent review, each now held: an event of a kind the policy does not answer stops the '
+      'device instead of raising; an age that is not a number counts as not heard; a measurement that is not a '
+      'number stops the device, and the agent gives no actuation for it (it had become a full-scale command)',
+      AL.shield(r3.sp, act_ok, ok_rep, fresh, [odd], pol)['why'] == ["event of a kind the policy does not answer ('move_object') on crate"]
+      and AL.shield(r3.sp, act_ok, ok_rep, dict(shoulder=float('nan'), elbow=0.0), [], pol)['why'] == ['shoulder: not heard from']
+      and AL.shield(r3.sp, act_ok, ok_rep, None, [], pol)['passed'] is False
+      and AL.shield(r3.sp, act_ok, nan_rep, fresh, [], pol)['why'] == ['shoulder: its measurement is not a number']
+      and blind_act is None and 'not a number' in blind_state['why'])
+after_stop, st_after = r3.decide()
+ag2 = AL.MoveAgent(r3.sp, dict(shoulder=RATE, elbow=RATE), PERIOD, dict(shoulder=TOL, elbow=TOL))
+ag2.skill(dict(shoulder=1.0))
+a1, _ = ag2.step(ok_rep)
+ag2.halted()
+a2, s2 = ag2.step(ok_rep)
+ag2.skill(dict(shoulder=1.0))
+a3, _ = ag2.step(ok_rep)
+check('a stop ends the move: told it was halted, the agent has no skill any more and gives nothing until a new one '
+      'is given; the new move then starts again from where the loop IS and asks for enable again (before, it kept '
+      'ramping its setpoint while the device was off)',
+      st_after['why'] == 'no skill given' and after_stop['passed'] is False and a1['enable'] == dict(shoulder=True)
+      and a2 is None and s2['why'] == 'no skill given' and a3['enable'] == dict(shoulder=True) and a3['vector'] == a1['vector'], (st_after, a1, a2, a3))
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

@@ -14,9 +14,12 @@ So the composite's signals get a concrete form here (controlspace.custom.control
 Two parts are built, both classical:
   MoveAgent   an agent.device for joint-space moves. Skill: goals in the loops' own units. Each decision period the
               setpoint moves toward its goal by at most rate x period; the rate per loop is STATED (a joint's
-              speed limit, from its binding). The loops do the rest.
+              speed limit, from its binding). The loops do the rest. A move starts from where the loop IS
+              (its measurement), and a stop ends it: whoever runs the agent calls halted() when the shield does
+              not pass, and a new skill is needed to move again.
   shield      the safety.shield. It passes an actuation or replaces it by a stop, for stated reasons only:
-              a number outside -1..+1, a loop not heard from within `stale_after_s`, a loop in fault, or an event
+              a number outside -1..+1, a loop not heard from within `stale_after_s`, a loop in fault or whose
+              measurement is not a number, an event of a kind the policy does not answer, or an event
               (ao_composite.EVENT_KINDS) whose response the policy says is stop. Which events stop a device is a
               table the caller states for ALL kinds: it is found by experiment in simReal, never assumed here.
 One loop lost stops the whole device: an arm with one joint gone is not an arm with the others still moving.
@@ -62,17 +65,24 @@ def shield(space, actuation, reports, ages_s, events, pol):
     {loop: report}; ages_s: {loop: seconds since that report arrived}; events: the divergence monitor's events
     since the last call. -> the checked actuation: dict(passed, why, vector, enable)."""
     why = []
+    ages_s = ages_s or {}
     for l in space['loops']:
         loop = l['loop']
-        if loop not in reports or ages_s.get(loop) is None:
+        age, rep = ages_s.get(loop), reports.get(loop)
+        if rep is None or not isinstance(age, (int, float)) or isinstance(age, bool) or not math.isfinite(age):
             why.append('%s: not heard from' % loop)
-        elif ages_s[loop] > pol['stale_after_s']:
-            why.append('%s: last heard %.3f s ago (limit %.3f s)' % (loop, ages_s[loop], pol['stale_after_s']))
-        elif reports[loop]['status'] == 'fault':
-            why.append('%s: in fault' % loop)
+        elif age > pol['stale_after_s']:
+            why.append('%s: last heard %.3f s ago (limit %.3f s)' % (loop, age, pol['stale_after_s']))
+        elif rep.get('status') not in ('idle', 'active', 'saturated'):
+            why.append('%s: %s' % (loop, 'in fault' if rep.get('status') == 'fault' else 'its report states no known status'))
+        elif not isinstance(rep.get('measurement'), (int, float)) or not math.isfinite(rep['measurement']):
+            why.append('%s: its measurement is not a number' % loop)
     for e in events or ():
-        if pol['on_event'][e['kind']] == 'stop':
-            why.append('event %s on %s' % (e['kind'], e['subject']))
+        kind = e.get('kind')
+        if kind not in pol['on_event']:              # an event the policy has no answer for stops the device
+            why.append('event of a kind the policy does not answer (%r) on %s' % (kind, e.get('subject')))
+        elif pol['on_event'][kind] == 'stop':
+            why.append('event %s on %s' % (kind, e.get('subject')))
     if actuation is None:
         why.append('the agent gave no actuation')
     else:
@@ -125,6 +135,12 @@ class MoveAgent:
                                  % (n, v, entries[n]['lo'], entries[n]['hi'], entries[n]['unit'] or ''))
         self.goal, self.at, self.enabled = {n: float(v) for n, v in goal.items()}, {}, False
 
+    def halted(self):
+        """Tell the agent its device was stopped (the shield did not pass). The move is OVER: the agent does not
+        take it up again by itself, and where its setpoints had got to is forgotten. A new skill starts from
+        where the loops then are."""
+        self.goal, self.at, self.enabled = None, {}, False
+
     def step(self, reports):
         """One decision period. -> (actuation or None, dict(done, why)). None = it cannot act (a loop of the move
         has not been heard from: its starting point is not known, and it is never assumed to be 0)."""
@@ -133,6 +149,10 @@ class MoveAgent:
         unheard = sorted(n for n in self.goal if n not in reports)
         if unheard:
             return None, dict(done=False, why='not heard from: %s' % ', '.join(unheard))
+        blind = sorted(n for n in self.goal if not isinstance(reports[n].get('measurement'), (int, float))
+                       or not math.isfinite(reports[n]['measurement']))
+        if blind:
+            return None, dict(done=False, why='the measurement is not a number for: %s' % ', '.join(blind))
         vector, enable = [], {}
         for l in self.space['loops']:
             n = l['loop']

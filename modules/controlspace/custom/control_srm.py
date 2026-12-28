@@ -58,19 +58,22 @@ class SampledLoop:
     """A design as a function of time for a control-plant that steps on its own, finer, clock: the controller runs once per
     period and its output is HELD until the next (what a board does). Call it as (t, measurement, *more): `more`
     are the values of the nodes named in `more_nodes`, in that order (a limit, a feedforward); values the control-plant
-    passes beyond those are not read."""
+    passes beyond those are not read. A period the control-plant stepped past is counted in `missed`."""
 
     def __init__(self, controller, setpoint_node, measurement_node, actuator, setpoint, more_nodes=()):
         self.c, self.sp, self.y, self.act, self.setpoint = controller, setpoint_node, measurement_node, actuator, setpoint
         self.more = tuple(more_nodes)
         self.c.reset()
-        self.next_t, self.u, self.steps = 0.0, None, 0
+        self.next_t, self.u, self.steps, self.missed = 0.0, None, 0, 0
 
     def __call__(self, t, measurement, *more):
-        while self.u is None or t >= self.next_t:
+        if self.u is None or t >= self.next_t:
             ins = {self.sp: self.setpoint, self.y: measurement}
             ins.update(zip(self.more, more))
             self.u = self.c.step(ins)[self.act]
-            self.next_t += self.c.dt
             self.steps += 1
+            self.next_t += self.c.dt
+            while self.next_t <= t:                 # the plant jumped past whole periods: they were MISSED, not
+                self.next_t += self.c.dt            # made up by stepping again on the same measurement
+                self.missed += 1
         return self.u

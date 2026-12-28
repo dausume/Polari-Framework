@@ -53,7 +53,7 @@ check('a search runs EVERY stated value and returns each with what it did: six d
       '1 kg mass give overshoots %s against the textbook %s; the limit (overshoot at most 5 %%) is met by kd 28, 40 '
       'and 60 and missed by 4, 12 and 20 (the loop is sampled at 1 ms, so it sits within 0.015 of the continuous result)' % (', '.join('%.3f' % cs[k]['metrics']['overshoot'] for k in KD),
                                               ', '.join('%.3f' % theory(k) for k in KD)),
-      t['ok'] and is_read_only(A.tune) and t['counts'] == dict(tried=6, met=3, missed=3, diverged=0, not_judged=0)
+      t['ok'] and is_read_only(A.tune) and t['counts'] == dict(tried=6, met=3, missed=3, diverged=0, refused=0, not_judged=0, unranked=0)
       and all(abs(cs[k]['metrics']['overshoot'] - theory(k)) < 0.015 for k in KD)
       and [cs[k]['verdict'] for k in KD] == ['missed'] * 3 + ['met'] * 3, t.get('counts') or t)
 by_hand = {}
@@ -72,7 +72,7 @@ check('the best is the candidate with the smallest objective AMONG THOSE THAT ME
 check('the answer is also a map: for each value of each axis, how many candidates met the limits and the best '
       'objective seen there (null where none did), so what does NOT work is as visible as what does',
       [(g['value'], g['met'], g['best_objective'] is None) for g in t['map']['pid.kd']]
-      == [(k, 1 if k >= 28 else 0, k < 28) for k in KD] and t['owners'] == [dict(key='pid.kd', design='pd', node='pid', param='kd', now=4.0)],
+      == [(k, 1 if k >= 28 else 0, k < 28) for k in KD] and t['owners'] == [dict(key='pid.kd', design='pd', node='pid', param='kd', now=4.0, uses_in_stack=1, design_rev=1)],
       t['map'])
 
 # ---- the axes
@@ -175,6 +175,66 @@ check('numbers anywhere in a stack are searched by path: the position gain of th
       and lap['ok'] and lap['revisions'] == {'jm1-position': r_pos + 1, 'jm1-velocity': r_vel + 1}
       and json.loads(M.objectTables['ControlNode']['jm1-velocity:vpi'].params_json)['kp'] == lay['best']['params']['vel/vpi.kp'],
       (lay.get('counts'), lay.get('best'), lap))
+
+# ---- found by an independent review of this code (2026-12-27), each now held
+pd('two')
+tw = run('controlspace-tune-record', design_name='two', control_plant='unit-mass', setpoint=1.0, t_end=2.0, objective='settling_s',
+         limits=dict(overshoot_max=0.05), search={'pid.kd': dict(values=[28.0, 40.0]), 'pid.kp': dict(values=[400.0, 500.0])})
+twa = run('controlspace-tune-apply', run_name=tw['run'])
+row = json.loads(M.objectTables['ControlNode']['two:pid'].params_json)
+check('two numbers of ONE node are applied together: kp %g and kd %g are both in the row afterwards (an earlier '
+      'version wrote the node once per number and kept only the last)' % (row['kp'], row['kd']),
+      twa['ok'] and len(twa['changed']) == 2 and row['kp'] == tw['best']['params']['pid.kp'] and row['kd'] == tw['best']['params']['pid.kd'],
+      (twa, row))
+pd('inv')
+inv = run('controlspace-tune', design_name='inv', control_plant='unit-mass', setpoint=1.0, t_end=2.0, objective='settling_s',
+          search={'pid.out_max': dict(values=[-2000.0, 1000.0])})
+ic = {c['params']['pid.out_max']: c for c in inv.get('candidates', [])}
+check('a candidate that is not a valid design (an upper limit of -2000 under a lower limit of -1000) is kept as '
+      '`refused` with the design check\'s own words and is never the best; the valid one runs',
+      inv['ok'] and ic[-2000.0]['verdict'] == 'refused' and 'out_min is above out_max' in ic[-2000.0]['why']
+      and inv['counts']['refused'] == 1 and inv['best']['params'] == {'pid.out_max': 1000.0}, inv.get('counts'))
+short = run('controlspace-tune-record', design_name='inv', control_plant='unit-mass', setpoint=1.0, t_end=0.02, objective='rise_s',
+            limits=dict(drive_max=2000.0), search={'pid.kd': dict(values=[28.0, 40.0])})
+check('when candidates meet the limits but the objective never happened in the time given (no rise within 20 ms), '
+      'the verdict is still `met`, there is no best, and the answer says why in words; applying that run is refused '
+      'with the same words',
+      short['ok'] and short['counts']['met'] == 2 and short['counts']['unranked'] == 2 and short['best'] is None and short['verdict'] == 'met'
+      and 'none has a measured rise_s' in short['no_best']
+      and 'none has a measured rise_s' in run('controlspace-tune-apply', run_name=short['run'])['error'], (short.get('counts'), short.get('no_best')))
+pd('wide', frac_bits=16)
+wide = run('controlspace-tune', design_name='wide', control_plant='unit-mass', setpoint=1.0, t_end=2.0, objective='settling_s',
+           search={'pid.out_max': dict(values=[40000.0])})
+check('a best candidate that does not fit the design\'s fixed point does not throw the search away: the candidates '
+      'are returned and the fixed-point entry carries the compiler\'s refusal',
+      wide['ok'] and len(wide['candidates']) == 1 and 'error' in wide['fixed'], wide.get('fixed') or wide)
+names = sorted(n_ for n_ in M.objectTables['ControlRun'] if n_.startswith('pd@1:unit-mass:tune:'))
+del M.objectTables['ControlRun'][names[0]]
+again2 = run('controlspace-tune-record', **dict(ASK, design_name='pd-4'))
+a3 = run('controlspace-tune-record', **dict(ASK, design_name='pd-4'))
+del M.objectTables['ControlRun'][a3['run'][:-1] + '1']
+a4 = run('controlspace-tune-record', **dict(ASK, design_name='pd-4'))
+check('a kept run is never overwritten: after run 1 of a series is deleted the next one is numbered above the '
+      'highest in use (%s), not given the number of one that still exists' % a4['run'],
+      a3['run'].endswith(':2') and a4['run'].endswith(':3') and a3['run'] in M.objectTables['ControlRun'], (again2.get('run'), a3['run'], a4['run']))
+J.design('twice', 0.001, [
+    ('r', 'setpoint', dict(lo=-1.0, hi=1.0, unit='rad'), []), ('m', 'measurement', dict(unit='rad'), []),
+    ('a', 'component', dict(design='pd', ports=['sp', 'y']), ['r', 'm']),
+    ('b', 'component', dict(design='pd', ports=['sp', 'y']), ['a', 'm']),
+    ('out', 'output', dict(actuator='drive', unit='N'), ['b'])])
+tw2 = run('controlspace-tune-record', design_name='twice', control_plant='unit-mass', setpoint=0.5, t_end=1.0, objective='iae',
+          search={'a/pid.kp': dict(values=[300.0, 400.0])})
+check('a design used twice in one stack, searched in one place only, is not applied: that would change both uses, a '
+      'stack that was never tried',
+      tw2.get('ok') and tw2['owners'][0]['uses_in_stack'] == 2
+      and 'used 2 times' in run('controlspace-tune-apply', run_name=tw2['run']).get('error', ''), tw2.get('error') or tw2.get('owners'))
+pdk = run('controlspace-tune-record', design_name='pd', control_plant='unit-mass', setpoint=1.0, t_end=2.0, objective='settling_s',
+          search={'pid.kd': dict(values=[30.0, 44.0])})
+rev_twice = M.objectTables['ControlDesign']['twice'].revision
+pda = run('controlspace-tune-apply', run_name=pdk['run'])
+check('applying to a design that other designs hold as a component raises THEIR revision too (their firmware '
+      'changes with it): `twice` goes from %d to %d when `pd` is retuned' % (rev_twice, pda.get('revisions', {}).get('twice', -1)),
+      pda['ok'] and pda['revisions'].get('twice') == rev_twice + 1 and 'pd' in pda['revisions'], pda)
 
 # ---- the weights of an LQR law, searched the same way (on the joint's linear model)
 RS = [1.0, 0.1, 0.01, 0.001]

@@ -68,6 +68,25 @@ def load_design(manager, design_name):
     return design, sorted(nodes, key=lambda n: n.name)
 
 
+def check_params(name, kind, params, n_inputs):
+    """The checks on one node's numbers (also run on every candidate of a tuning search)."""
+    for k, v in params.items():
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and not math.isfinite(v):
+            raise ValueError("node '%s': %s is not finite" % (name, k))
+    if kind == 'sum' and (len(params['signs']) != n_inputs or any(s not in (1, -1) for s in params['signs'])):
+        raise ValueError("node '%s': signs must be +1 or -1, one per input" % name)
+    for lo, hi in (('lo', 'hi'), ('out_min', 'out_max')):
+        if lo in params and hi in params and params[lo] is not None and params[hi] is not None \
+                and params[lo] > params[hi]:
+            raise ValueError("node '%s': %s is above %s" % (name, lo, hi))
+    if kind in ('lowpass',) and params['tau_s'] < 0 or kind == 'rate_limit' and params['per_s'] < 0 \
+            or kind == 'deadband' and params['width'] < 0:
+        raise ValueError("node '%s': a negative %s" % (name, {'lowpass': 'tau_s', 'rate_limit': 'per_s',
+                                                                   'deadband': 'width'}[kind]))
+    if kind == 'state_space':
+        state_space_shape(name, params, n_inputs)
+
+
 def node_spec(node):
     """Normalize one row -> {name, kind, params, inputs}; refuses an unknown kind, a missing parameter, a wrong
     number of inputs, a non-finite number."""
@@ -85,21 +104,7 @@ def node_spec(node):
         raise ValueError("node '%s' (%s) takes %s input(s), has %d" % (
             node.name, kind, 'one or more' if n_in is None else n_in if isinstance(n_in, int)
             else ' or '.join(str(c) for c in n_in), len(inputs)))
-    for k, v in params.items():
-        if isinstance(v, (int, float)) and not isinstance(v, bool) and not math.isfinite(v):
-            raise ValueError("node '%s': %s is not finite" % (node.name, k))
-    if kind == 'sum' and (len(params['signs']) != len(inputs) or any(s not in (1, -1) for s in params['signs'])):
-        raise ValueError("node '%s': signs must be +1 or -1, one per input" % node.name)
-    for lo, hi in (('lo', 'hi'), ('out_min', 'out_max')):
-        if lo in params and hi in params and params[lo] is not None and params[hi] is not None \
-                and params[lo] > params[hi]:
-            raise ValueError("node '%s': %s is above %s" % (node.name, lo, hi))
-    if kind in ('lowpass',) and params['tau_s'] < 0 or kind == 'rate_limit' and params['per_s'] < 0 \
-            or kind == 'deadband' and params['width'] < 0:
-        raise ValueError("node '%s': a negative %s" % (node.name, {'lowpass': 'tau_s', 'rate_limit': 'per_s',
-                                                                   'deadband': 'width'}[kind]))
-    if kind == 'state_space':
-        state_space_shape(node.name, params, len(inputs))
+    check_params(node.name, kind, params, len(inputs))
     return dict(name=node.name, kind=kind, params=params, inputs=inputs)
 
 

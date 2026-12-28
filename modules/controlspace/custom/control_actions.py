@@ -43,13 +43,17 @@ def _rows(manager, cls):
 
 
 def _response(manager, design, rev):
-    """The latest kept run of this design at this revision that measured a step -> its metrics, or None."""
+    """The latest kept STEP TRIAL of this design at this revision -> its metrics, or None. A tuning run is not
+    used: its best candidate is another set of gains until it is applied, and applying makes a new revision."""
     runs = [r for r in _rows(manager, 'ControlRun') if _g(r, 'design_name') == design and _g(r, 'design_rev') == rev
-            and _g(r, 'kind') in ('step-response', 'tuning')]
+            and _g(r, 'kind') == 'step-response']       # a tuning run's best is NOT this revision's gains
     runs = [r for r in runs if json.loads(_g(r, 'metrics_json') or '{}')]
     if not runs:
         return None
-    r = max(runs, key=lambda x: (str(_g(x, 'ran_at') or ''), str(_g(x, 'name'))))
+    def number(x):
+        tail = str(_g(x, 'name')).rpartition(':')[2]
+        return int(tail) if tail.isdigit() else 0
+    r = max(runs, key=lambda x: (str(_g(x, 'ran_at') or ''), number(x)))
     m = json.loads(_g(r, 'metrics_json'))
     return dict(run=_g(r, 'name'), kind=_g(r, 'kind'), verdict=_g(r, 'verdict'), control_plant=_g(r, 'control_plant_name'),
                 rise_s=m.get('rise_s'), settling_s=m.get('settling_s'), overshoot=m.get('overshoot'))
@@ -121,6 +125,9 @@ def commands(sp, vector, next_ids, outside, enable=None):
     unknown = sorted(set(enable) - {l['loop'] for l in sp['loops']})
     if unknown:
         raise ValueError('enable names loop(s) not in the space: %s' % ', '.join(unknown))
+    wrong = sorted(k for k, v in enable.items() if not isinstance(v, bool))
+    if wrong:
+        raise ValueError('enable is true or false; not so for: %s' % ', '.join(wrong))
     out, clipped, setpoints = [], [], {}
     for entry, a in zip(sp['loops'], vector):
         loop, value = entry['loop'], None
@@ -156,6 +163,10 @@ def observe(sp, reports, sent=None):
         if r is None:
             values += [None] * len(PER_LOOP)
             continue
+        lacking = sorted(k for k in ('setpoint', 'measurement', 'error', 'output', 'saturated', 'enable', 'status',
+                                     'boot_session', 'last_command_id', 'last_command_result') if k not in r)
+        if lacking:
+            raise ValueError("the report of loop '%s' lacks %s: a report is a whole ControlLoopState" % (loop, ', '.join(lacking)))
         span = entry['hi'] - entry['lo']
         conf = None
         if loop in sent:

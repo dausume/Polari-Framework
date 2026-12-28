@@ -103,6 +103,8 @@ def with_params(design, assignment):
     specs = dict(design['specs'])
     for (node, param), value in assignment.items():
         specs[node] = dict(specs[node], params=dict(specs[node]['params'], **{param: value}))
+    for node in {n for n, _p in assignment}:               # a candidate is a design: the same checks as any other
+        CS.check_params(node, specs[node]['kind'], specs[node]['params'], len(specs[node]['inputs']))
     return dict(design, specs=specs)
 
 
@@ -136,8 +138,11 @@ def search(design, make_plant, sp, y, act, more, setpoint, t_end, search_spec, o
     axes = targets(design, search_spec)
 
     def one(params):
-        return measure(with_params(design, {(a[1], a[2]): params[a[0]] for a in axes}), make_plant(), sp, y, act, more,
-                       setpoint, t_end)
+        try:
+            cand = with_params(design, {(a[1], a[2]): params[a[0]] for a in axes})
+        except ValueError as exc:
+            return None, 'not a valid design: %s' % exc, 'refused'
+        return measure(cand, make_plant(), sp, y, act, more, setpoint, t_end)
     return judge(axes, one, objective, limits)
 
 
@@ -168,10 +173,12 @@ def weight_axes(q, r, search_spec):
 def judge(axes, run_one, objective, limits):
     """The grid over `axes` (each (key, ..., ..., values)), every combination run by run_one({key: value}) ->
     (metrics or None, why). -> dict(axes, candidates, best, nearest_miss, counts, map).
-    candidates: [dict(n, params {key: value}, verdict 'met' | 'missed' | 'diverged' | '' (no limit stated), metrics,
+    candidates: [dict(n, params {key: value}, verdict 'met' | 'missed' | 'diverged' | 'refused' (not a valid design)
+    | '' (no limit stated), metrics,
     margins, why)]. best: the candidate with the smallest objective among those that meet the limits (all that ran,
-    when no limit is stated); None when none does. nearest_miss: then, the candidate whose worst miss is smallest
-    as a fraction of its limit."""
+    when no limit is stated) AND have a measured objective; None when none does (`no_best` says why).
+    nearest_miss: when none met the limits, the candidate whose worst miss is smallest as a fraction of its limit
+    (a limit of 0 has no fraction: its miss counts as it is)."""
     if objective not in OBJECTIVES:
         raise ValueError('state the objective, the measured value to make small: one of %s' % ', '.join(OBJECTIVES))
     limits = dict(limits or {})
@@ -182,10 +189,11 @@ def judge(axes, run_one, objective, limits):
     cands = []
     for n, combo in enumerate(itertools.product(*[a[3] for a in axes]), 1):
         params = {a[0]: v for a, v in zip(axes, combo)}
-        m, why = run_one(params)
+        got = run_one(params)
+        m, why = got[0], got[1]
         c = dict(n=n, params=params, metrics=m, margins={}, why=why)
         if m is None:
-            c['verdict'] = 'diverged'
+            c['verdict'] = got[2] if len(got) > 2 else 'diverged'
         else:
             c['margins'] = margins_of(m, limits)
             c['verdict'] = '' if not limits else 'met' if all(v is not None and v >= 0 for v in c['margins'].values()) else 'missed'
@@ -207,8 +215,15 @@ def judge(axes, run_one, objective, limits):
             grid[key].append(dict(value=v, tried=len(here), met=sum(1 for c in here if c['verdict'] in ('met', '')),
                                   diverged=sum(1 for c in here if c['verdict'] == 'diverged'),
                                   best_objective=min(good) if good else None))
-    counts = {v: sum(1 for c in cands if c['verdict'] == v) for v in ('met', 'missed', 'diverged', '')}
+    counts = {v: sum(1 for c in cands if c['verdict'] == v) for v in ('met', 'missed', 'diverged', 'refused', '')}
+    unranked = sum(1 for c in cands if c['verdict'] in ('met', '') and c['metrics'] is not None and c['metrics'][objective] is None)
+    no_best = ''
+    if best is None:
+        no_best = ('%d candidate(s) met the limits but none has a measured %s (it never happened within t_end), so none '
+                   'can be called best' % (unranked, objective)) if unranked else \
+            'no candidate met the limits' if limits else 'no candidate ran'
     return dict(axes=[dict(key=a[0], node=a[1], param=a[2], values=a[3]) for a in axes], candidates=cands,
                 best=best, nearest_miss=nearest, counts=dict(tried=len(cands), met=counts['met'], missed=counts['missed'],
-                                                             diverged=counts['diverged'], not_judged=counts['']),
+                                                             diverged=counts['diverged'], refused=counts['refused'],
+                                                             not_judged=counts[''], unranked=unranked), no_best=no_best,
                 map=grid, objective=objective, limits=limits)

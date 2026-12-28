@@ -58,6 +58,11 @@ check('what the loop can do is part of the space: with no kept run of the design
       '%.3f, from run %s)' % (rs['rise_s'] * 1e3, rs['settling_s'] * 1e3, rs['overshoot'], rs['run']),
       none_yet is None and kept['ok'] and rs['run'] == kept['run'] and rs['rise_s'] == kept['metrics']['rise_s']
       and rs['settling_s'] == kept['metrics']['settling_s'] and rs['control_plant'] == 'yh-jm1', (none_yet, rs))
+tk = J.run('controlspace-tune-record', design_name='jm1-position', control_plant='yh-jm1', setpoint=0.5, t_end=0.4, measurements=J.MEAS,
+           objective='settling_s', search={'pk.k': dict(values=[2 * 3.141592653589793 * J.F_POSITION * 1.5])})
+check('a kept TUNING run is not taken for what the loop can do: its best candidate is another set of gains until '
+      'it is applied (and applying makes a new revision). The space still names the step trial',
+      tk['ok'] and AC.space(M, NAMES)['loops'][0]['response']['run'] == kept['run'], tk.get('error'))
 
 # ---- an action -> commands
 c = AC.commands(sp, [0.3, -0.2], dict(shoulder=1, elbow=1), 'refuse', enable=dict(shoulder=True, elbow=True))
@@ -78,6 +83,8 @@ check('what happens to an action beyond -1..+1 is stated, never assumed: `refuse
       and 'not a finite' in bad(lambda: AC.commands(sp, [float('nan'), 0.0], dict(shoulder=5, elbow=5), 'clip'))
       and 'has 1 numbers' in bad(lambda: AC.commands(sp, [0.0], dict(shoulder=5), 'clip'))
       and 'no command number' in bad(lambda: AC.commands(sp, [0.0, 0.0], dict(shoulder=5), 'clip'))
+      and 'true or false' in bad(lambda: AC.commands(sp, [0.0, 0.0], dict(shoulder=5, elbow=5), 'clip', enable=dict(elbow=None)))
+      and 'lacks' in bad(lambda: AC.observe(sp, dict(shoulder=dict(setpoint=0.0))))
       and 'not in the space' in bad(lambda: AC.commands(sp, [0.0, 0.0], dict(shoulder=5, elbow=5), 'clip', enable=dict(wrist=True))), clip)
 
 # ---- before anything is heard

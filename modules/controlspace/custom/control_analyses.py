@@ -308,7 +308,7 @@ def step_response_record(manager, design_name='', control_plant='', setpoint=Non
     if not res.get('ok'):
         return res
     base = '%s@%d:%s' % (res['design'], res['design_rev'], control_plant)
-    n = 1 + sum(1 for r in _rows(manager, 'ControlRun') if str(_g(r, 'name', '')).startswith(base + ':'))
+    n = _next_run(manager, base)
     fields = dict(name='%s:%d' % (base, n), design_name=res['design'], design_rev=res['design_rev'], control_plant_name=control_plant,
                   kind='step-response', inputs_json=json.dumps(res['inputs'], sort_keys=True),
                   metrics_json=json.dumps(res['metrics'], sort_keys=True),
@@ -317,6 +317,17 @@ def step_response_record(manager, design_name='', control_plant='', setpoint=Non
                   ran_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), notes=notes or '')
     _keep(manager, 'ControlRun', fields, 'controlspace step-response run')
     return dict(res, run=fields['name'])
+
+
+def _next_run(manager, base):
+    """The next free number for a kept run named `base:<n>`: one above the highest in use (a deleted run's number
+    is not given out again while a higher one exists, so no kept run is overwritten)."""
+    used = [0]
+    for r in _rows(manager, 'ControlRun'):
+        head, _, tail = str(_g(r, 'name', '')).rpartition(':')
+        if head == base and tail.isdigit():
+            used.append(int(tail))
+    return max(used) + 1
 
 
 def _keep(manager, cls_name, fields, reason):
@@ -429,7 +440,8 @@ def _lqr_tune(manager, control_plant, period_s, q, r, search, objective, limits,
                 axes=[dict(key=a_[0], weight=a_[1], index=a_[2], values=a_[3]) for a_ in axes], counts=res['counts'],
                 map=res['map'], best=best, nearest_miss=res['nearest_miss'], weights=dict(q=chosen.get('q'), r=chosen.get('r')),
                 K=chosen.get('K'), setpoint_gain=chosen.get('setpoint_gain'),
-                verdict='' if not res['limits'] else 'met' if best is not None else 'missed', candidates=res['candidates'],
+                no_best=res['no_best'],
+                verdict='' if not res['limits'] else 'met' if res['counts']['met'] else 'missed', candidates=res['candidates'],
                 note='each candidate is tried on the control-plant\'s LINEAR MODEL, which has no actuator limit: state drive_max '
                      'to hold the search to what the actuator gives')
 
@@ -451,7 +463,7 @@ def lqr_tune_record(manager, control_plant='', period_s=None, q=None, r=None, se
     if not res.get('ok'):
         return res
     base = 'lqr:%s:tune' % control_plant
-    n = 1 + sum(1 for row in _rows(manager, 'ControlRun') if str(_g(row, 'name', '')).startswith(base + ':'))
+    n = _next_run(manager, base)
     best = res['best'] or {}
     fields = dict(name='%s:%d' % (base, n), design_name='', design_rev=0, control_plant_name=control_plant, kind='lqr-tuning',
                   inputs_json=json.dumps(dict(res['inputs'], period_s=res['period_s'], weights=res['weights'], K=res['K'],
@@ -638,17 +650,24 @@ def _tune(manager, design_name, control_plant, setpoint, t_end, search, objectiv
         apply = dict(best['params'])
         tuned = TU.with_params(design, {(a_['node'], a_['param']): best['params'][a_['key']] for a_ in res['axes']})
         step_limits = {k: v for k, v in res['limits'].items() if k in LIMITS}
-        fixed = _trial(manager, design_name, control_plant, setpoint, t_end, step_limits, more, design=tuned)['fixed']
+        try:
+            fixed = _trial(manager, design_name, control_plant, setpoint, t_end, step_limits, more, design=tuned)['fixed']
+        except ValueError as exc:                  # the search stands; what fails is the best one's fixed point
+            fixed = dict(error=str(exc))
     for a_ in res['axes']:
         spec = design['specs'][a_['node']]
+        places = {tuple(x['path']) for x in design['specs'].values() if x['inside'] == spec['inside']}
         owners.append(dict(key=a_['key'], design=spec['inside'], node=a_['node'].rsplit('/', 1)[-1], param=a_['param'],
-                           now=spec['params'][a_['param']]))
+                           now=spec['params'][a_['param']], uses_in_stack=len(places),
+                           design_rev=next((int(_g(r, 'revision') or 0) for r in _rows(manager, 'ControlDesign')
+                                            if _g(r, 'name') == spec['inside']), 0)))
     return dict(ok=True, design=design['name'], design_rev=design['revision'], period_s=design['period_s'], control_plant=facts,
                 inputs=dict(setpoint=setpoint, t_end=t_end, search=search, objective=objective, limits=res['limits'],
                             measurements=more),
                 axes=res['axes'], owners=owners, counts=res['counts'], map=res['map'], best=best,
                 nearest_miss=res['nearest_miss'], apply=apply, fixed=fixed,
-                verdict='' if not res['limits'] else 'met' if best is not None else 'missed', candidates=res['candidates'])
+                no_best=res['no_best'],
+                verdict='' if not res['limits'] else 'met' if res['counts']['met'] else 'missed', candidates=res['candidates'])
 
 
 @read_only
@@ -668,10 +687,10 @@ def tune_record(manager, design_name='', control_plant='', setpoint=None, t_end=
     if not res.get('ok'):
         return res
     base = '%s@%d:%s:tune' % (res['design'], res['design_rev'], control_plant)
-    n = 1 + sum(1 for r in _rows(manager, 'ControlRun') if str(_g(r, 'name', '')).startswith(base + ':'))
+    n = _next_run(manager, base)
     best = res['best'] or {}
     fields = dict(name='%s:%d' % (base, n), design_name=res['design'], design_rev=res['design_rev'], control_plant_name=control_plant,
-                  kind='tuning', inputs_json=json.dumps(dict(res['inputs'], owners=res['owners'], apply=res['apply'],
+                  kind='tuning', inputs_json=json.dumps(dict(res['inputs'], owners=res['owners'], apply=res['apply'], no_best=res['no_best'],
                                                              counts=res['counts']), sort_keys=True),
                   metrics_json=json.dumps(best.get('metrics') or {}, sort_keys=True),
                   margins_json=json.dumps(best.get('margins') or {}, sort_keys=True), verdict=res['verdict'],
@@ -684,8 +703,11 @@ def tune_record(manager, design_name='', control_plant='', setpoint=None, t_end=
 def tune_apply(manager, run_name='', **_):
     """Put a kept tuning run's best numbers into the design's rows. Each number goes to the design that OWNS its
     node (a layer inside the stack may be another design, shared by other stacks: the answer names every design
-    changed), and each changed design's revision goes up by one, as does the tuned design's own. Refused when the
-    run found no candidate that met its limits, or when the tuned design has changed since the run."""
+    changed), and the revision goes up by one on the tuned design, on each design changed, and on every other
+    design that holds a changed one as a component (their firmware changes too). Several numbers of one node are
+    written together. Refused, with nothing changed: when the run has no best candidate; when the tuned design, an
+    owning design or a tuned number changed since the run; when a changed design is used more than once in the
+    stack and the search changed it in one place only."""
     def run():
         row = next((r for r in _rows(manager, 'ControlRun') if _g(r, 'name') == run_name), None)
         if row is None or _g(row, 'kind') != 'tuning':
@@ -693,30 +715,51 @@ def tune_apply(manager, run_name='', **_):
         asked = json.loads(_g(row, 'inputs_json') or '{}')
         apply, owners = asked.get('apply') or {}, asked.get('owners') or []
         if not apply:
-            raise ValueError("tuning run '%s' found no candidate that met its limits: there is nothing to apply (its "
-                             'candidates are kept, and its nearest miss is in the search\'s answer)' % run_name)
+            raise ValueError("tuning run '%s' has no best candidate (%s): there is nothing to apply. Its candidates "
+                             'are kept' % (run_name, asked.get('no_best') or 'none met its limits'))
         top = _g(row, 'design_name')
         now = CS.design_specs(manager, top)
         if now['revision'] != _g(row, 'design_rev'):
             raise ValueError("design '%s' is at revision %d; the run tuned revision %d: search again"
                              % (top, now['revision'], _g(row, 'design_rev')))
-        changed, touched = [], []
         for o in owners:
-            node = next((r for r in _rows(manager, 'ControlNode')
-                         if _g(r, 'design_name') == o['design'] and _g(r, 'name') == o['node']), None)
-            if node is None:
-                raise ValueError("node '%s' of design '%s' is gone; nothing was changed" % (o['node'], o['design']))
-            params = json.loads(_g(node, 'params_json') or '{}')
+            if o['design'] != top and o.get('uses_in_stack', 1) > 1:
+                raise ValueError("design '%s' is used %d times in this stack and the search changed it in one place "
+                                 "only (%s): applying would change every use, a stack that was never tried. Nothing was "
+                                 'changed' % (o['design'], o['uses_in_stack'], o['key']))
+        for o in owners:
+            rev = next((int(_g(r, 'revision') or 0) for r in _rows(manager, 'ControlDesign') if _g(r, 'name') == o['design']), None)
+            if 'design_rev' in o and rev != o['design_rev']:
+                raise ValueError("design '%s' is at revision %s; the run tuned it at revision %d: search again. Nothing "
+                                 'was changed' % (o['design'], rev, o['design_rev']))
+        changed, nodes = [], {}
+        for o in owners:                                           # check everything first, write after
+            key = (o['design'], o['node'])
+            if key not in nodes:
+                node = next((r for r in _rows(manager, 'ControlNode')
+                             if _g(r, 'design_name') == o['design'] and _g(r, 'name') == o['node']), None)
+                if node is None:
+                    raise ValueError("node '%s' of design '%s' is gone; nothing was changed" % (o['node'], o['design']))
+                nodes[key] = (node, json.loads(_g(node, 'params_json') or '{}'))
+            params = nodes[key][1]
             if params.get(o['param']) != o['now']:
                 raise ValueError("%s.%s of design '%s' is %r now, not the %r the run started from; nothing was changed"
                                  % (o['node'], o['param'], o['design'], params.get(o['param']), o['now']))
-            touched.append((node, params, o))
-        for node, params, o in touched:
-            params[o['param']] = apply[o['key']]
-            _set(node, 'params_json', json.dumps(params))
+        for o in owners:                                           # several numbers of ONE node go into one write
+            nodes[(o['design'], o['node'])][1][o['param']] = apply[o['key']]
             changed.append(dict(design=o['design'], node=o['node'], param=o['param'], was=o['now'], now=apply[o['key']]))
+        for node, params in nodes.values():
+            _set(node, 'params_json', json.dumps(params))
+        users, grew = {top} | {o['design'] for o in owners}, True
+        while grew:                                                # every design that holds a changed one as a component
+            grew = False
+            for r in _rows(manager, 'ControlNode'):
+                if _g(r, 'kind') == 'component' and json.loads(_g(r, 'params_json') or '{}').get('design') in users \
+                        and _g(r, 'design_name') not in users:
+                    users.add(_g(r, 'design_name'))
+                    grew = True
         revs = {}
-        for name in sorted({top} | {o['design'] for o in owners}):
+        for name in sorted(users):
             d = next(r for r in _rows(manager, 'ControlDesign') if _g(r, 'name') == name)
             _set(d, 'revision', int(_g(d, 'revision') or 0) + 1)
             revs[name] = int(_g(d, 'revision'))
