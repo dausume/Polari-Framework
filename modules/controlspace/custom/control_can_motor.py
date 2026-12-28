@@ -447,6 +447,9 @@ class SimDriveUnit:
         from controlspace.custom import control_sim as CS
         self.node, self.ctl, (self.step, self.read) = _node(node), CS.Controller(design), control_plant
         self.position_unknown = False      # set True: the unit reports it does not know its absolute position
+        # a torque from OUTSIDE at the output shaft, N m (a hand moving the arm, a test's applied force); it needs the
+        # inertia at the output shaft, which whoever builds the unit sets from the control-plant's own numbers
+        self.outside_torque_nm, self.inertia_at_output_kg_m2 = 0.0, None
         self.sp, self.y, self.act, self.more, self.torque_of = setpoint, measurement, actuator, dict(measurements or {}), torque_of
         if isinstance(torque_exp, bool) or not isinstance(torque_exp, int) or not 0 <= torque_exp <= TORQUE_EXP_MAX:
             raise ValueError('torque_exp %r: a drive unit reports 0..%d' % (torque_exp, TORQUE_EXP_MAX))
@@ -574,6 +577,11 @@ class SimDriveUnit:
                 ins = {self.sp: self.target, self.y: self.read()}
                 ins.update({n: outs[o] for n, o in self.more.items()})
                 u = self.ctl.step(ins)[self.act]
+            if self.outside_torque_nm:
+                if self.inertia_at_output_kg_m2 is None or not hasattr(self.step, 'kick'):
+                    raise ValueError('this simulated drive unit cannot be pushed from outside: its control-plant states no '
+                                     'velocity and inertia (a state-space model of a drive is needed)')
+                self.step.kick('velocity', self.outside_torque_nm / self.inertia_at_output_kg_m2 * dt)
             self.step(u, dt)
             self.time += dt
         return sent

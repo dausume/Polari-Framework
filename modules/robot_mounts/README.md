@@ -55,6 +55,12 @@ mount rows; what IS comes only from a live report (a gateway's `facts()['shared'
 is `not-known`, never taken as locked. `keep(...)` writes the row only when something changed; the door
 `robot-mounts-arm-state` reads it.
 
+Each joint also holds where it IS (`known`, its loop's measurement) and where it is WANTED (`desired`, its setpoint
+while the loop is on), the actions pending to get there, and two flags against a stated tolerance: `off_target`
+(loop on, joint not where wanted) and `moved_unasked` (loop off, joint not where it was left). The sensors are read
+with the loop off too, so a joint moved by hand or by a test's applied force is seen. In the twin such a push is
+`SimDriveUnit.outside_torque_nm` (controlspace).
+
 ## The physical lock and connection (`SwitchedJointSleeveMechanism`, `custom/sleeve_mechanism.py`)
 
 A switched joint is locked and connected by ONE part: a three-position sliding dog sleeve on the joint's input

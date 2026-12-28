@@ -142,10 +142,19 @@ def twin_drive_unit(manager, b):
     missing = sorted(o for o in list(b['measurements'].values()) + ['velocity'] if o not in have)
     if missing:
         raise ValueError("control-plant '%s' has no output %s; it measures %s" % (t['control_plant'], ', '.join(missing), ', '.join(sorted(have))))
-    return CAN.SimDriveUnit(b['drive']['node'], b['design'], control_plant, b['setpoint'], b['measurement'], b['actuator'],
+    unit = CAN.SimDriveUnit(b['drive']['node'], b['design'], control_plant, b['setpoint'], b['measurement'], b['actuator'],
                         b['measurements'], (t['torque_node'], t['gear_ratio'] * t['torque_constant_nm_per_a']),
                         t['bus_voltage'], t['torque_exp'], t['torque_constant_nm_per_a'], t['gear_ratio'],
                         t['stop_decel_rad_s2'], t['board'], tuple(t['firmware']), t['capability'])
+    # for a torque from outside: the inertia at the output shaft, from the control-plant's own matrix (control_drive's
+    # model has d(velocity)/dt = (gear x Kt / J) x current), where it is such a model
+    p = _facts.get('params') or {}
+    states = list(p.get('states') or [])
+    if _facts.get('kind') == 'state_space' and 'current' in states and 'velocity' in states:
+        per_amp = float(p['a'][states.index('velocity')][states.index('current')])
+        if per_amp > 0:
+            unit.inertia_at_output_kg_m2 = t['gear_ratio'] * t['torque_constant_nm_per_a'] / per_amp
+    return unit
 
 
 def twin_segment(manager, binding_names, far_end):

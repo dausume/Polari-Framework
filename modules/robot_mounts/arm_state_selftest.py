@@ -94,6 +94,62 @@ check('the door robot-mounts-arm-state is read-only and gives the kept row (as o
       and json.loads(M.objectTables['RoboticArmState'][ARM].joints_json) == row['joints']
       and set(j['state'] for j in row['joints']) <= set(AS.STATES), (d, d0))
 
+# ---- where each joint is, where it is wanted, and a joint moved from outside
+check('during a change of joint the step under way is among the joint\'s pending actions (%r)' % J(k_mid['state'])['shoulder']['pending'],
+      any(x.startswith('change of joint: ') for x in J(k_mid['state'])['shoulder']['pending'])
+      and J(k1['state'])['shoulder']['pending'] == [])
+ARM_D, TOL = 'arm-d', dict(shoulder=0.005, elbow=0.005)       # rad at the loop: selftest choices
+for axis, direction, zero in (('shoulder', 1, 0.0), ('elbow', -1, 0.1)):
+    R.row(B.RoboticJointMount, name='d-' + axis, arm_ref=ARM_D, axis_ref=axis, drive_unit_ref='unit-1', variant='drive-at-joint',
+          direction=direction, zero_offset_rad=zero, binding_ref='%s-joint' % axis, source=R.SRC)
+    R.row(B.JointMechanicalDriveMount, name='d-%s-d' % axis, mount_ref='d-' + axis, body_on='base', output_on='link', source=R.SRC)
+d = R.Rig(72)                                            # two directly mounted joints, nothing shared
+unit = {u.node: u for u in d.seg.drive_units}
+reports = lambda: {l: ln.report() for l, ln in d.link.items()}
+kd = lambda t, **k: AS.keep(M, ARM_D, as_of=t, live_source='selftest loop reports', loops=reports(), moved_tolerance=TOL, **k)
+d.gw.receive(G.DEV.command_frame(d.gw.spec, 1, G.ST.command('shoulder', 1, setpoint=0.4, enable=True), device_id=3))
+d.spin(1.0)
+a0 = kd('t0', actions=dict(shoulder=['plan step raise: shoulder to 0.4']))
+a1 = kd('t1', actions=dict(shoulder=['plan step raise: shoulder to 0.4']))
+js, je = J(a0['state'])['shoulder'], J(a0['state'])['elbow']
+check('each joint holds where it IS and where it is WANTED, from its loop\'s report: the shoulder, loop on, known %.4f and '
+      'desired %.4f rad with the planned action pending; the elbow, loop off, known %.4f rad, no desired place, and '
+      'where it stands is kept as its rest. At the axis the mount\'s direction and zero are applied (elbow: direction '
+      '-1, zero 0.1, so %.4f rad). Nothing having moved, a period later the row is not rewritten'
+      % (js['known'], js['desired'], je['known'], je['known_at_axis']),
+      js['enabled'] is True and abs(js['known'] - 0.4) <= 2e-4 and js['desired'] == 0.4 and js['off_target'] is False
+      and js['pending'] == ['plan step raise: shoulder to 0.4'] and js['directly_mounted'] and js['known_at_axis'] == js['known']
+      and je['enabled'] is False and je['desired'] is None and je['error'] is None and je['rest_at'] == je['known']
+      and je['moved_unasked'] is False and abs(je['known_at_axis'] - (0.1 - je['known'])) < 1e-12
+      and a0['changed'] and a1['changed'] is False and a0['state']['hazards'] == [], (js, je))
+unit[6].outside_torque_nm = 0.5                         # a hand on the forearm: N m at the elbow's shaft, its loop off
+d.spin(0.2)
+unit[6].outside_torque_nm = 0.0
+d.spin(0.3)
+a2 = kd('t2')
+je2 = J(a2['state'])['elbow']
+check('a joint moved from OUTSIDE is seen: with its loop off the elbow is pushed with 0.5 N m for 0.2 s; its sensor is still '
+      'read, the state says it now stands at %.4f rad, %.4f from where it was left (rest kept at %.4f), flags it '
+      '`moved_unasked` and lists it (%s). The shoulder is untouched'
+      % (je2['known'], je2['known'] - je2['rest_at'], je2['rest_at'], '; '.join(a2['state']['hazards'])),
+      a2['changed'] and je2['moved_unasked'] is True and je2['rest_at'] == je['rest_at'] and je2['known'] - je2['rest_at'] > 0.05
+      and any('axis elbow has moved' in h for h in a2['state']['hazards']) and J(a2['state'])['shoulder']['off_target'] is False, je2)
+unit[5].outside_torque_nm = 5.0                         # and a push against a joint whose loop is ON
+d.spin(0.03)
+a3 = kd('t3')
+unit[5].outside_torque_nm = 0.0
+d.spin(0.5)
+a4 = kd('t4')
+js3, js4 = J(a3['state'])['shoulder'], J(a4['state'])['shoulder']
+check('a push against a joint whose loop is ON shows as known against desired: 5 N m at the shoulder puts it %.4f rad off '
+      'its desired 0.4 (`off_target`) while the loop pushes back; released, it is back within tolerance (%.4f rad) and '
+      'the flag clears. A tolerance not stated is not judged: the flag is then neither true nor false'
+      % (-js3['error'], js4['known']),
+      js3['off_target'] is True and abs(js3['error']) > 0.005 and js3['desired'] == 0.4 and js4['off_target'] is False
+      and abs(js4['known'] - 0.4) <= 0.005
+      and J(AS.arm_state(M, ARM_D, live_source='x', loops=reports()))['shoulder']['off_target'] is None
+      and 'say where it came from' in R.bad(lambda: AS.arm_state(M, ARM_D, loops=reports())), (js3, js4))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

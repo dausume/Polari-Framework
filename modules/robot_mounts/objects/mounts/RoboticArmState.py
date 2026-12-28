@@ -21,6 +21,12 @@ class RoboticArmState(treeObject):
     `engaged-locked` (the unit is on it but its lock is closed), `changing` (a change of joint involving it is under
     way), `free` (lock reported open and no unit holding it: a hazard), `not-known`. `locked` is the lock's own
     report: true, false, or null when there is no report or no lock to report; never assumed.
+    Each joint also holds where it IS and where it is WANTED, from its loop's report: `known` and `desired` (the
+    loop's own unit, the drive unit's output shaft, rad; `desired` only while the loop is on), `known_at_axis` and
+    `desired_at_axis` where the mount allows it, `error`, `enabled`, `loop_status`, `pending` (the actions under way
+    or planned to reach the desired state), `rest_at` (where it stood when its loop went off), and the flags
+    `off_target` and `moved_unasked` (true, false, or null where no tolerance was stated): the sensors are read with
+    the loop off too, so a joint moved from outside is seen.
     `units_json` is a list, one entry per physical unit: `unit`, `drive_unit`, `shared`, `can_select` (the axes it
     can be switched onto), `selected` (the axis taking commands, or ''), `engaged`, `phase` (steady / shifting /
     fault / not-known), `why`. `as_of` is when the live part was read, as the writer states it ('' = not stated).

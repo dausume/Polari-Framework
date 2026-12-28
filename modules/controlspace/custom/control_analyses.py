@@ -104,6 +104,14 @@ def plant_factory(manager, control_plant_name):
                     st['m'][dt] = SY.model_matrices(model, dt)
                 ad, bd, _c = st['m'][dt]
                 st['x'] = ad @ st['x'] + bd[:, 0] * (u + load)
+
+            def kick(state, delta):
+                """Something outside the loop changes one named state by `delta` (a hand on the arm, a test's applied
+                force, integrated by whoever calls). Not a drive input: the loop does not know of it."""
+                if state not in model['states']:
+                    raise ValueError("control-plant '%s' has no state '%s' (%s)" % (control_plant_name, state, ', '.join(model['states'])))
+                st['x'][model['states'].index(state)] += float(delta)
+            step.kick = kick
             crow = np.array(model['c'], dtype=float).ravel()
             return step, CS._reader(lambda: float(np.dot(crow, st['x'])),
                                     lambda: dict({nm: float(v) for nm, v in zip(model['states'], st['x'])},
