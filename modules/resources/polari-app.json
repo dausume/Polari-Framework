@@ -34,7 +34,8 @@
    "objects/inventory/NodeInstalledTool",
    "objects/inventory/NodeComputeReading",
    "objects/inventory/ComputeOffer",
-   "objects/inventory/TrainingPlan"
+   "objects/inventory/TrainingPlan",
+   "objects/inventory/AcceleratorBenchmark"
   ],
   "basis": [
    "profile_basis",
@@ -50,7 +51,8 @@
    "profile_seed",
    "tools_seed",
    "compute_seed",
-   "compute_offers_seed"
+   "compute_offers_seed",
+   "benchmark_seed"
   ],
   "selftests": [
    "admission_selftest",
@@ -61,12 +63,14 @@
    "tools_selftest",
    "ai_capacity_selftest",
    "compute_offers_selftest",
-   "training_plan_selftest"
+   "training_plan_selftest",
+   "benchmarks_selftest"
   ],
   "custom": [
    "custom/admission_advisor",
    "custom/ai_capacity",
    "custom/ai_units",
+   "custom/benchmarks",
    "custom/compute_offers",
    "custom/training_plan",
    "custom/node_resources",
@@ -99,7 +103,8 @@
   "tool_lookup_selftest",
   "ai_capacity_selftest",
   "compute_offers_selftest",
-  "training_plan_selftest"
+  "training_plan_selftest",
+  "benchmarks_selftest"
  ],
  "security": {
   "profile": "web-app",

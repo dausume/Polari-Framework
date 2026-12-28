@@ -8,6 +8,7 @@ read it.
                                PyTorch backend, network link)
   resources-compute-record     a reading taken on a device -> its NodeComputeReading row
   resources-compute-list       the rows as they stand
+  AcceleratorBenchmark         what one device ACHIEVED under PyTorch (torch-engines /benchmark), measured (aic-8)
   resources-ai-capacity        the core AI maximum (one computer alone) and the cluster equivalent (replicated and
                                sharded), from the rows
 
@@ -19,3 +20,4 @@ read it.
 from resources.objects.inventory.NodeComputeReading import NodeComputeReading  # noqa: F401
 from resources.objects.inventory.ComputeOffer import ComputeOffer  # noqa: F401,E402  (aic-4: rent or buy)
 from resources.objects.inventory.TrainingPlan import TrainingPlan  # noqa: F401,E402  (aic-6: training plans)
+from resources.objects.inventory.AcceleratorBenchmark import AcceleratorBenchmark  # noqa: F401,E402  (aic-8: measured rates)

@@ -12,7 +12,8 @@ on the bare minimum, and an honest verdict on whether it can be done at all.
 The estimate:
   job         ATU = params x tokens / 1e18 (tokens default tokens_per_param x params); buffered = ATU x buffer (1.2)
   substrate   offer: its ATU an hour on the stack; node: its CPU from its measured reading; isle: every recorded node
-              sharded together, at ai-capacity's sharded network efficiency (not the ideal sum)
+              sharded together, at ai-capacity's sharded network efficiency (not the ideal sum); benchmark: a device's
+              AcceleratorBenchmark (torch-engines /benchmark): ATU, AFTU and AIU an hour all MEASURED
   time        buffered ATU / ATU an hour, read as days / weeks / months of continuous running
   cost        offer only: hourly x hours; monthly: setup + whole months; buy: card + host + electricity
   Two separate questions, for training (ATU) and again for running (AIU):
@@ -42,6 +43,7 @@ import math
 from resources.custom import ai_units as au
 from resources.custom import ai_capacity as ac
 from resources.custom import compute_offers as co
+from resources.custom import benchmarks as bm
 
 ROW = 'TrainingPlan'
 FIELDS = ('name', 'model_name', 'params', 'tokens', 'tokens_per_param', 'substrate_kind', 'substrate', 'stack',
@@ -77,12 +79,12 @@ def _clean(fields):
         return None, 'buffer must be >= 1 (it is a margin on the bare minimum)'
     if not 0 < p['headroom'] <= 1 or not p['usd_per_eur'] > 0 or not p['practical_days'] > 0:
         return None, 'headroom in (0, 1]; usd_per_eur, practical_days > 0'
-    if p['substrate_kind'] not in ('offer', 'node', 'isle'):
-        return None, 'substrate_kind must be offer, node or isle'
+    if p['substrate_kind'] not in ('offer', 'node', 'isle', 'benchmark'):
+        return None, 'substrate_kind must be offer, node, isle or benchmark'
     if p['substrate_kind'] != 'isle' and not p['substrate']:
-        return None, 'name the substrate (a ComputeOffer name or a node name)'
-    if p['run_substrate_kind'] and p['run_substrate_kind'] not in ('offer', 'node', 'isle'):
-        return None, 'run_substrate_kind must be offer, node or isle'
+        return None, 'name the substrate (a ComputeOffer name, a node name, or a benchmark: <node>[:accelerator|:cpu])'
+    if p['run_substrate_kind'] and p['run_substrate_kind'] not in ('offer', 'node', 'isle', 'benchmark'):
+        return None, 'run_substrate_kind must be offer, node, isle or benchmark'
     if p['run_substrate_kind'] and p['run_substrate_kind'] != 'isle' and not p['run_substrate']:
         return None, 'name the run substrate (a ComputeOffer name or a node name)'
     if p['count'] < 1 or p['count'] != int(p['count']):
@@ -107,7 +109,7 @@ def _node_rate(r, p):
                    float(_g(r, 'ram_available_mb') or 0) * _MIB * p['headroom'], 'cpu', p['stack'])
 
 
-def _substrate(p, offers, readings):
+def _substrate(p, offers, readings, benchmarks=()):
     """(description, units, offer row or None, notes) or (None, why)."""
     kind, name = p['substrate_kind'], p['substrate']
     k = {'headroom': p['headroom'], 'stack': p['stack']}
@@ -122,6 +124,18 @@ def _substrate(p, offers, readings):
             notes.append('a figure on this offer is derived or remembered: confirm it')
         return _clustered(p, ({'kind': 'offer', 'name': name, 'backend': _g(o, 'backend'), 'title': _g(o, 'title')},
                               co._offer_units(o, k), o, notes))
+    if kind == 'benchmark':
+        b = _bench(name, benchmarks)
+        if b is None:
+            return None, ('no AcceleratorBenchmark for %r (pol resources benchmark --record %s)'
+                          % (name, name.split(':')[0]))
+        ram = _bench_ram(b, readings)
+        if not _g(b, 'memory_gb') and not ram:
+            return None, 'a CPU benchmark of %r needs the node\'s compute reading for its memory' % _g(b, 'node_name')
+        u = bm.measured_rate(b, p['headroom'], ram)
+        notes = ['MEASURED rates (%s); the training step is MLP-only, the fine-tune LoRA-shaped' % _g(b, 'observed_at')]
+        return _clustered(p, ({'kind': 'benchmark', 'name': _g(b, 'name'), 'backend': _g(b, 'backend') or 'cpu',
+                               'title': _g(b, 'device_name')}, u, None, notes))
     if kind == 'node':
         r = next((x for x in readings if _g(x, 'node_name') == name), None)
         if r is None:
@@ -145,6 +159,24 @@ def _substrate(p, offers, readings):
                   aftu_per_hour=au.aftu_per_hour(atu_h), aftu_per_day=(au.aftu_per_hour(atu_h) or 0) * 24 or None,
                   trainable_params=sum(u['trainable_params'] for u in units), basis='prior', source=enote)
     return ({'kind': 'isle', 'name': 'isle (%d nodes)' % len(readings), 'backend': 'cpu'}, merged, None, [enote])
+
+
+def _bench(name, benchmarks):
+    """An AcceleratorBenchmark by row name ('<node>:accelerator' | '<node>:cpu'), or by node (its accelerator run
+    when it has one, else its CPU run)."""
+    rows = list(benchmarks)
+    hit = next((b for b in rows if _g(b, 'name') == name), None)
+    if hit is not None or ':' in name:
+        return hit
+    mine = [b for b in rows if _g(b, 'node_name') == name]
+    return next((b for b in mine if _g(b, 'target') == 'accelerator'), mine[0] if mine else None)
+
+
+def _bench_ram(b, readings):
+    if _g(b, 'memory_gb'):
+        return 0.0
+    r = next((x for x in readings if _g(x, 'node_name') == _g(b, 'node_name')), None)
+    return float(_g(r, 'ram_available_mb') or 0) * _MIB if r is not None else 0.0
 
 
 def cluster_efficiency(params, n, one_usable_bytes, one_flops, link_gbps, step_tokens, micro_tokens):
@@ -237,11 +269,12 @@ def _could_hold(params, p, offers, readings):
     return names
 
 
-def estimate(plan, offers=(), readings=()):
+def estimate(plan, offers=(), readings=(), benchmarks=()):
     p, why = _clean(plan)
     if p is None:
         return {'ok': False, 'error': why}
-    sub = _substrate(p, list(offers), list(readings))
+    benchmarks = list(benchmarks)
+    sub = _substrate(p, list(offers), list(readings), benchmarks)
     if sub[0] is None:
         return {'ok': False, 'error': sub[1]}
     desc, units, offer, notes = sub
@@ -293,7 +326,7 @@ def estimate(plan, offers=(), readings=()):
                                   units['trainable_params'])
             lim['largest_in_max_usd'] = {'params': au.fmt_params(m['params']), 'bound_by': m['bound_by']}
     out['limits'] = lim
-    out['running'] = _running(p, offers, readings)
+    out['running'] = _running(p, offers, readings, benchmarks)
     out['finetune'] = _finetune(p, units, offer, offers, readings)
     return out
 
@@ -353,7 +386,7 @@ def _finetune(p, units, offer, offers, readings):
     return out
 
 
-def _run_target(p, offers, readings):
+def _run_target(p, offers, readings, benchmarks=()):
     """(description, bandwidth B/s, bandwidth fraction, usable bytes, basis) of where the model RUNS: the run
     substrate, or the training one. Running needs no cluster: on the isle, the best single node (replicas add streams,
     not a larger or faster model)."""
@@ -366,6 +399,13 @@ def _run_target(p, offers, readings):
         e = au.efficiency(_g(o, 'backend') or '', p['stack'], _g(o, 'train_efficiency'), _g(o, 'bw_efficiency'))
         return ({'kind': 'offer', 'name': name, 'backend': _g(o, 'backend')}, float(_g(o, 'mem_gbps') or 0) * 1e9,
                 e['bw'], float(_g(o, 'memory_gb') or 0) * 1e9 * p['headroom'], e['basis'])
+    if kind == 'benchmark':
+        b = _bench(name, benchmarks)
+        if b is None:
+            return None, 'no AcceleratorBenchmark for %r' % name
+        u = bm.measured_rate(b, p['headroom'], _bench_ram(b, readings))
+        return ({'kind': 'benchmark', 'name': _g(b, 'name'), 'backend': _g(b, 'backend')}, u['decode_bytes_s'], 1.0,
+                u['usable_bytes'], 'measured')
     rows = list(readings) if kind == 'isle' else [r for r in readings if _g(r, 'node_name') == name]
     if not rows:
         return None, ('no compute reading for node %r' % name) if kind == 'node' else 'no compute readings for the isle'
@@ -374,10 +414,10 @@ def _run_target(p, offers, readings):
             au.STACKS['cpu']['bw'], float(_g(best, 'ram_available_mb') or 0) * _MIB * p['headroom'], 'measured')
 
 
-def _running(p, offers, readings):
+def _running(p, offers, readings, benchmarks=()):
     """AIU feasibility, apart from training: can the substrate hold the model at some precision, and does it decode
     at least min_tokens_per_s. Picks the highest precision that does both."""
-    t = _run_target(p, offers, readings)
+    t = _run_target(p, offers, readings, benchmarks)
     if t[0] is None:
         return {'verdict': 'unknown', 'practical': 'n/a', 'why': t[1]}
     desc, bw, frac, usable, basis = t
@@ -419,7 +459,7 @@ def plan_training(manager, plan='', **fields):
         base = {f: _g(row, f) for f in FIELDS}
         base.update({k: v for k, v in fields.items() if v not in (None, '')})
         fields = base
-    return estimate(fields, _rows(manager, co.ROW), _rows(manager, 'NodeComputeReading'))
+    return estimate(fields, _rows(manager, co.ROW), _rows(manager, 'NodeComputeReading'), _rows(manager, bm.ROW))
 
 
 def training_plans(manager):
