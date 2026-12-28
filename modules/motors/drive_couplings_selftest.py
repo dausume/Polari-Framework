@@ -116,6 +116,56 @@ check('speeds at the output: rated 4.5 rad/s stated, no-load 8.80 rad/s from the
       and cn['limits']['no_load_speed_rad_s']['kind'] == 'model', cn['limits']['no_load_speed_rad_s'])
 check('it is declared read-only and refuses an unknown unit', is_read_only(DCN) and not DCN(None, 'mdu-none')['ok'])
 
+# the common motor search: materials by role, for a purpose
+from motors.custom import motor_material_search as MS  # noqa: E402
+from motors import drive_interconnect_seed as DS  # noqa: E402
+import types as _types  # noqa: E402
+pur = {r_['name']: r_ for r_ in DS.SEED_DRIVE_PURPOSES}
+check('purposes are confirmed or asserted, each saying on what; one with no request says where its numbers come from',
+      all(r_['standing'] in ('confirmed', 'asserted') and r_['standing_basis'] for r_ in pur.values())
+      and all((r_['status'] == 'quantified') == bool(json.loads(r_['request_refs_json'])) and r_['numbers_from']
+              for r_ in pur.values()) and pur['mdp-arm-drive-unit']['standing'] == 'confirmed')
+have, lack = MS.roles_for(None, 'radial-outer-rotor-spm')
+hx, lx = MS.roles_for(None, 'axial-dual-stator')
+check('material roles are asked the same way of every kind: the radial PM motor has magnet and conductor choices, the '
+      'axial SRM steel, sheet, anneal, potting and former, and each role without choices says why',
+      {h_['role'] for h_ in have} == {'magnet', 'conductor'} and {h_['role'] for h_ in hx} == {
+          'core-steel', 'sheet', 'anneal', 'potting', 'former'} and all(l_['why'] for l_ in lack + lx)
+      and next(l_ for l_ in lx if l_['role'] == 'magnet')['why'] == 'no magnets')
+ms = MS.material_search(None)
+r0 = ms['rows'][0]
+check('JM1 for the arm drive unit purpose: 18 combinations (9 magnets x 2 conductors), every one kept; the as-built '
+      'copper and NdFeB leads with margin 0.964 at its own firmware rating', ms['ok'] and ms['n'] == 18 and sum(
+          ms['counts'].values()) == 18 and r0['code'] == 'conductor=copper/magnet=ndfeb' and abs(r0['margin'] - 0.964)
+      < 2e-3 and ms['standing'] == 'confirmed', (ms.get('counts'), r0.get('code'), r0.get('margin')))
+ab = MS.material_search(None, material_policy='abundant-only', roles='magnet')
+check('abundant-only marks the reference-only magnet not-met and still lists it; one role varied gives 9 rows',
+      ab['n'] == 9 and 'reference only' in next(r_ for r_ in ab['rows'] if r_['choices']['magnet'] == 'ndfeb')['why'])
+check('a purpose with no request is refused saying it is asserted and where its numbers would come from',
+      'asserted' in MS.material_search(None, purpose='mdp-gantry-axis').get('refusal', ''))
+mgr = _types.SimpleNamespace(objectTables={'MechanicalMotorCandidate': {}})
+
+
+class _Cand:
+    def __init__(self, name='', manager=None, **k):
+        self.__dict__.update(k, name=name, notes='')
+        manager.objectTables['MechanicalMotorCandidate'][name] = self
+
+
+import motors.objects.drive_unit.MechanicalMotorCandidate  # noqa: E402,F401
+_MC = sys.modules['motors.objects.drive_unit.MechanicalMotorCandidate']
+_keep, _MC.MechanicalMotorCandidate = _MC.MechanicalMotorCandidate, _Cand
+sv = MS.material_search(mgr, roles='magnet', save='0', save_as='mmc-test-arm')
+_MC.MechanicalMotorCandidate = _keep
+look = MS.purpose_solutions(mgr, 'mdp-arm-drive-unit')['purposes'][0]
+check('what an assembly looks up: the purpose, its standing, its requests, the units that serve it and the candidate '
+      'saved for it', sv.get('written') == 'created' and look['standing'] == 'confirmed' and {
+          u_['name'] for u_ in look['drive_units']} == {'mdu-yh-jm1', 'mdu-yh-jm2'} and [
+              c_['name'] for c_ in look['motor_candidates']] == ['mmc-test-arm'], (sv.get('written'), look))
+allp = MS.purpose_solutions(None)
+check('the purposes list apart as confirmed and asserted', allp['confirmed'] == ['mdp-arm-drive-unit'] and set(
+    allp['asserted']) == {'mdp-gantry-axis', 'mdp-lift-axis'} and is_read_only(MS.purpose_solutions))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

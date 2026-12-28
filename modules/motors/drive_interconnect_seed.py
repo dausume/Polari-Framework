@@ -197,7 +197,91 @@ SEED_DRIVE_REQUESTS = [
          notes=json.dumps(SOURCE)),
 ]
 
+def _purpose(name, label, description, requests, standing, standing_basis, looked_up_by, numbers_from, optimise=None):
+    return dict(name=name, label=label, description=description, request_refs_json=json.dumps(list(requests)),
+                optimise_json=json.dumps(optimise or {}), material_policy='', looked_up_by=looked_up_by,
+                numbers_from=numbers_from, status='quantified' if requests else 'no-request', standing=standing,
+                standing_basis=standing_basis, provenance_id=PROV)
+
+
+_MARGIN = {'quantity': 'continuous torque margin', 'point': 'the worst continuous duty point of the request',
+           'basis': 'KNOB: what heat allows at the requested speed over what is asked; the larger the better'}
+#: what mechanical drives are for. Not a fixed list: confirmed use cases and asserted ones, each saying on what
+SEED_DRIVE_PURPOSES = [
+    _purpose('mdp-arm-drive-unit', 'Drive unit of a robot arm',
+             'A compact geared drive with absolute output position, turning one axis of an arm.',
+             ('mdr-yh-jm1-own-duty', 'mdr-yh-jm2-own-duty'), 'confirmed',
+             'the published YHorizon-JM1 and JM2 units are built and run as this (their README load runs)',
+             'robot arm assemblies (isle: openmachines, controlspace)',
+             'the two published units\' own stated duty', _MARGIN),
+    _purpose('mdp-gantry-axis', 'Axis of a gantry (printer, mill, plotter)',
+             'A drive moving a carriage along a linear axis through a belt, screw or rack.', (), 'asserted',
+             'Dustin 2026-12-28: a mechanical drive "also serves gantries, printers" (as isle relayed it); no drive '
+             'unit of ours has been checked against a gantry axis',
+             'gantry assemblies (mech: gantry and axis specification rows)',
+             'the load ranges of an axis specification; not linked to a request row yet'),
+    _purpose('mdp-lift-axis', 'Lift axis holding a load against gravity',
+             'A drive raising and holding a load, where holding torque without heat and safe lowering matter.', (),
+             'asserted', 'asserted by econ 2026-12-28 from the lift routes of the axis specifications; no drive unit '
+             'of ours has been checked against one',
+             'lift and shelf assemblies (mech: axis specification rows, lift routes)',
+             'the lift scenarios of an axis specification; not linked to a request row yet'),
+]
+
+_AX = 'axial-dual-stator'
+_AXPM = 'axial-dual-rotor-coreless'
+_SPM = 'radial-outer-rotor-spm'
+_NO_AXIS = 'no MotorVariantAxis for this role on this kind yet'
+
+
+def _role(role, label, decides, axes, not_mapped):
+    return dict(name='mmr-' + role, role=role, label=label, description='', axes_json=json.dumps(axes),
+                not_mapped_json=json.dumps(not_mapped), decides=decides, provenance_id=PROV)
+
+
+#: the material roles a motor has, asked the same way for every kind; each names the axis row holding its choices there
+SEED_MOTOR_MATERIAL_ROLES = [
+    _role('magnet', 'Magnet material', 'flux per pole, demagnetisation margin, sourcing tier',
+          {_SPM: 'spm-magnet'}, {_AXPM: _NO_AXIS, 'radial-dspm': _NO_AXIS, 'axial-dspm': _NO_AXIS,
+                                _AX: 'no magnets', 'radial-dual-salient': 'no magnets'}),
+    _role('conductor', 'Winding conductor', 'resistance, heat, mass',
+          {_SPM: 'spm-conductor'}, {k: _NO_AXIS for k in (_AX, _AXPM, 'radial-dual-salient', 'radial-dspm',
+                                                         'axial-dspm')}),
+    _role('core-steel', 'Core steel', 'saturation, steel loss', {_AX: 'axf-steel'},
+          {_SPM: 'the sheet grade is one assumed curve in the design (fem_section.bh): no axis yet',
+           _AXPM: 'coreless stator', 'radial-dual-salient': _NO_AXIS, 'radial-dspm': _NO_AXIS, 'axial-dspm': _NO_AXIS}),
+    _role('sheet', 'Core sheet thickness', 'eddy loss, stacking factor', {_AX: 'axf-sheet'},
+          {_SPM: _NO_AXIS, _AXPM: 'coreless stator', 'radial-dual-salient': _NO_AXIS, 'radial-dspm': _NO_AXIS,
+           'axial-dspm': _NO_AXIS}),
+    _role('anneal', 'Final anneal of the core steel', 'hysteresis loss after cutting', {_AX: 'axf-anneal'},
+          {_SPM: _NO_AXIS, _AXPM: 'coreless stator', 'radial-dual-salient': _NO_AXIS, 'radial-dspm': _NO_AXIS,
+           'axial-dspm': _NO_AXIS}),
+    _role('potting', 'Winding potting', 'heat path out of the winding, temperature class',
+          {_AX: 'axf-potting', _AXPM: 'axf-potting'},
+          {_SPM: _NO_AXIS, 'radial-dual-salient': _NO_AXIS, 'radial-dspm': _NO_AXIS, 'axial-dspm': _NO_AXIS}),
+    _role('former', 'Coil former or stator plate', 'temperature class, heat path', {_AX: 'axf-former', _AXPM: 'axf-former'},
+          {_SPM: 'wound on the teeth: no former', 'radial-dual-salient': _NO_AXIS, 'radial-dspm': _NO_AXIS,
+           'axial-dspm': _NO_AXIS}),
+]
+
 DRIVE_ANALYSES = [
+    ('motors-material-search', 'motors.custom.motor_material_search:material_search',
+     {'purpose': 'MechanicalDrivePurpose the materials are searched for (default mdp-arm-drive-unit)',
+      'unit': 'MechanicalDriveUnitDefinition whose motor, gearbox and case are used (default mdu-yh-jm1)',
+      'request': "one of the purpose's MechanicalDriveRequest rows (default the unit's own if the purpose lists it, "
+                 'else the first)',
+      'roles': 'material roles to vary, comma-separated (default every role mapped for the motor kind)',
+      'material_policy': "reference-allowed or abundant-only (default the purpose's, else the request's)",
+      'detail': 'motor engine detail: card (default) or field (about a minute per combination)',
+      'limit': 'rows to list (default 60); every combination is counted',
+      'save': 'index of a listed row to save', 'save_as': 'MechanicalMotorCandidate row to write it as'},
+     'The COMMON motor search: every combination of material choices, by role, for a purpose, on any kind of motor the '
+     'motor engine answers for. It never looks at the motor\'s geometry. Each combination kept with its status, its '
+     'continuous torque margin at the request and its sourcing. MODEL.'),
+    ('motors-purpose-solutions', 'motors.custom.motor_material_search:purpose_solutions',
+     {'purpose': 'MechanicalDrivePurpose (blank = list every purpose)'},
+     'What a larger assembly looks up: a purpose, whether it is confirmed or asserted, the requests that put numbers on '
+     'it, the drive units that serve it and the motor candidates saved for it. Read-only.'),
     ('motors-drive-couplings', 'motors.custom.drive_couplings:drive_couplings',
      {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)',
       'request': "MechanicalDriveRequest (default the unit's own request_ref)",

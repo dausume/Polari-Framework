@@ -10,3 +10,5 @@ from motors.objects.drive_unit.MechanicalDriveRequest import MechanicalDriveRequ
 from motors.objects.drive_unit.MechanicalMotorCandidate import MechanicalMotorCandidate  # noqa: F401
 from motors.objects.drive_unit.MechanicalMotorGenerator import MechanicalMotorGenerator  # noqa: F401
 from motors.objects.drive_unit.MechanicalStatorToothGenerator import MechanicalStatorToothGenerator  # noqa: F401
+from motors.objects.drive_unit.MechanicalDrivePurpose import MechanicalDrivePurpose  # noqa: F401
+from motors.objects.drive_unit.MechanicalMotorMaterialRole import MechanicalMotorMaterialRole  # noqa: F401
