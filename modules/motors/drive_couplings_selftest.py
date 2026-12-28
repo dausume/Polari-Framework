@@ -163,7 +163,7 @@ check('what an assembly looks up: the purpose, its standing, its requests, the u
           u_['name'] for u_ in look['drive_units']} == {'mdu-yh-jm1', 'mdu-yh-jm2'} and [
               c_['name'] for c_ in look['motor_candidates']] == ['mmc-test-arm'], (sv.get('written'), look))
 allp = MS.purpose_solutions(None)
-check('the purposes list apart as confirmed and asserted', allp['confirmed'] == ['mdp-arm-drive-unit'] and set(
+check('the purposes list apart as confirmed and asserted', allp['confirmed'] == ['mdp-arm-drive-unit', 'mdp-small-servo-arm-joint'] and set(
     allp['asserted']) == {'mdp-gantry-axis', 'mdp-lift-axis'} and is_read_only(MS.purpose_solutions))
 
 # the specific motor search: shape numbers of a kind of motor, and the trends kept
@@ -210,6 +210,24 @@ check('trends are kept as rows: a rerun replaces its row, another magnet is its 
               kept['next_by_use_case']) == 2 and is_read_only(MT.trends_kept), (kept['n'], kept['next_by_use_case']))
 check('an asserted use case with no request has no trends to take: refused saying so',
       'asserted' in MT.shape_trends(None, purpose='mdp-lift-axis').get('refusal', ''))
+
+# the joints of an open arm as requests: can a drive unit of ours stand in for the bought actuator
+def _sub(u_, q_):
+    r_ = C.drive_couplings(None, u_, 'mdr-openarm-%s-joint' % q_)
+    return r_, {i_['quantity']: i_ for c_ in r_['interconnects'] for i_ in c_['items']}
+
+
+sw, iw = _sub('mdu-yh-jm1', 'wrist')
+check('JM1 at the OpenArm wrist joint: the continuous torque is there (0.386 against 0.383 N m at the motor), the '
+      'speed is not (37.7 against 100.5 rad/s) and the peak is over the driver; kept as not-met with each reason',
+      sw['status'] == 'not-met' and iw['continuous motor torque at rated']['status'] == 'ok'
+      and iw['motor speed at rated']['status'] == 'not-met' and abs(iw['motor speed at rated']['given'] - 37.7) < 0.1
+      and iw['driver current at peak']['status'] == 'not-met', {k_: v_['status'] for k_, v_ in iw.items()})
+se, ie = _sub('mdu-yh-jm2', 'elbow')
+check('JM2 at the OpenArm elbow joint: continuous torque and gears hold, speed reaches 89.6 of 129.3 rad/s, its '
+      'unstated size stays unknown', ie['continuous motor torque at rated']['status'] == 'ok' and ie[
+          'bending margin at peak']['status'] == 'ok' and ie['motor speed at rated']['status'] == 'not-met' and ie[
+              'diameter_mm']['status'] == 'unknown', {k_: v_['status'] for k_, v_ in ie.items()})
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))

@@ -6,6 +6,7 @@ the kinds of interconnect, how YH-JM1 and YH-JM2 make each one, and each unit's 
 motors-drive-couplings evaluates them.
 """
 import json
+import math
 
 from motors.spm_radial_seed import SEED_SPM_DESIGNS, SOURCE
 
@@ -197,6 +198,40 @@ SEED_DRIVE_REQUESTS = [
          notes=json.dumps(SOURCE)),
 ]
 
+_OPENARM = ('OpenArm 2.0 (Enactic, Apache-2.0): website/docs/hardware/openarm-2.0/motor.mdx (rated and peak torque, rated '
+            'speed, diameter, height, weight of the actuator each joint uses), general.mdx (peak payload: moved over 3 s '
+            'and held 1 s), openarm_description joint_limits.yaml (joint ranges)')
+
+
+def _openarm(key, joints, rated_nm, rated_rpm, peak_nm, d_mm, l_mm, g, turns, range_basis):
+    return dict(name='mdr-openarm-' + key, display_name='OpenArm 2.0 %s (%s)' % (key.replace('-', ' '), joints),
+                description='What the arm asks of the drive at this joint, read from the actuator it is built with: a '
+                            'substitute is judged against the same numbers.',
+                duty_json=json.dumps([
+                    dict(point='rated', output_torque_nm=rated_nm, output_speed_rad_s=rated_rpm * 2 * math.pi / 60,
+                         seconds=None, basis='rated torque at rated speed of the fitted actuator (motor.mdx), %g rpm'
+                                             % rated_rpm),
+                    dict(point='peak', output_torque_nm=peak_nm, output_speed_rad_s=None, seconds=4.0,
+                         basis='peak torque of the fitted actuator (motor.mdx); 4 s from the peak payload definition '
+                               '(3 s move, 1 s hold, general.mdx); speed not stated')]),
+                envelope_json=json.dumps({'diameter_mm': d_mm, 'length_mm': l_mm, 'mass_g': g,
+                                          'basis': 'the fitted actuator (motor.mdx)'}),
+                supply_json=json.dumps({'bus_v': 24.0, 'basis': 'motor.mdx rated voltage'}), cooling='',
+                position_json=json.dumps({'absolute_output_turns': turns, 'resolution_deg': None, 'basis': range_basis}),
+                limits_json=_LIMITS, material_policy='reference-allowed', is_prior=True, provenance_id=PROV,
+                notes=json.dumps({'source': _OPENARM, 'bus': 'CAN (motor.mdx control interface)'}))
+
+
+#: the joints of an open arm as requests: what a substitute drive is checked against
+SEED_DRIVE_REQUESTS += [
+    _openarm('wrist-joint', 'joints 5, 6, 7', 3.0, 120.0, 7.0, 56.0, 46.0, 300.0, 0.5,
+             'joint_limits.yaml: the widest of the three turns 3.1416 rad'),
+    _openarm('elbow-joint', 'joints 3, 4', 9.0, 36.0, 27.0, 57.0, 53.3, 362.0, 0.5,
+             'joint_limits.yaml: the wider of the two turns 3.1416 rad'),
+    _openarm('shoulder-joint', 'joints 1, 2', 20.0, 100.0, 40.0, 98.0, 61.7, 896.0, 0.7778,
+             'joint_limits.yaml: joint 1 turns 4.887 rad'),
+]
+
 def _purpose(name, label, description, requests, standing, standing_basis, looked_up_by, numbers_from, optimise=None):
     return dict(name=name, label=label, description=description, request_refs_json=json.dumps(list(requests)),
                 optimise_json=json.dumps(optimise or {}), material_policy='', looked_up_by=looked_up_by,
@@ -210,10 +245,18 @@ _MARGIN = {'quantity': 'continuous torque margin', 'point': 'the worst continuou
 SEED_DRIVE_PURPOSES = [
     _purpose('mdp-arm-drive-unit', 'Drive unit of a robot arm',
              'A compact geared drive with absolute output position, turning one axis of an arm.',
-             ('mdr-yh-jm1-own-duty', 'mdr-yh-jm2-own-duty'), 'confirmed',
-             'the published YHorizon-JM1 and JM2 units are built and run as this (their README load runs)',
+             ('mdr-yh-jm1-own-duty', 'mdr-yh-jm2-own-duty', 'mdr-openarm-wrist-joint', 'mdr-openarm-elbow-joint',
+              'mdr-openarm-shoulder-joint'), 'confirmed',
+             'the published YHorizon-JM1 and JM2 units are built and run as this (their README load runs); the '
+             'OpenArm 2.0 joints are built and run with bought actuators',
              'robot arm assemblies (isle: openmachines, controlspace)',
-             'the two published units\' own stated duty', _MARGIN),
+             'the two published units\' own stated duty; the OpenArm 2.0 joints from its own documents', _MARGIN),
+    _purpose('mdp-small-servo-arm-joint', 'Joint of a small servo arm (SO-101 class)',
+             'A joint driven by a serial-bus hobby-class servo in a printed arm.', (), 'confirmed',
+             'the SO-101 arm (TheRobotStudio SO-ARM100, Apache-2.0) is built and run this way',
+             'small printed arm assemblies',
+             'its simulation file gives a force limit of 2.94 N m per joint (so101_new_calib.xml, class sts3215); no '
+             'speed, duration or continuous torque is stated in the repository, so there is no request row yet'),
     _purpose('mdp-gantry-axis', 'Axis of a gantry (printer, mill, plotter)',
              'A drive moving a carriage along a linear axis through a belt, screw or rack.', (), 'asserted',
              'Dustin 2026-12-28: a mechanical drive "also serves gantries, printers" (as isle relayed it); no drive '
