@@ -76,9 +76,10 @@ def open_motor(manager, design, conditions, patch=None, detail='card', winding=N
     if why:
         return None, None, why
     T = conditions['thermal']
-    res.update(design=design, topology=row['topology'], detail=detail, patch=patch or {}, conditions=dict(
+    # a model that uses its own heat path says so in conditions_own: those values are the ones that applied
+    res.update(design=design, topology=row['topology'], detail=detail, patch=patch or {}, conditions=dict(dict(
         cooling=conditions['cooling'], bus_v=conditions['bus_v'], limit_c=T['limit_c'], ambient_c=T['ambient_c'],
-        case_d_mm=T['case_d_mm'], case_l_mm=T['case_l_mm']))
+        case_d_mm=T['case_d_mm'], case_l_mm=T['case_l_mm']), **res.pop('conditions_own', {})))
     bad = [f for f in FIELDS if f not in res] + ['curve.' + f for p in res['curve'] for f in POINT if f not in p]
     if bad:
         raise ValueError('%s leaves out %s' % (gen['model_ref'], sorted(set(bad))))

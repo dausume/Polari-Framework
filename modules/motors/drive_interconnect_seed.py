@@ -102,6 +102,19 @@ _SUPPLY = json.dumps({'bus_v': 24.0, 'basis': '24 V kit supply'})
 
 _NOT_JOINED = ('its own model answers in its own shape (cards, campaigns); it does not yet answer as the motor engine '
                'asks (open_motor: one shape, card and field detail, ask at an operating point)')
+_CARD_MODEL = 'motors.custom.motor_engine_card:open_motor'
+#: what a kind joined through its own card does not answer yet
+_CARD_GAPS = ('the drive simulation past the card\'s validity edge', 'peak torque and current',
+              'the case and cooling of a drive unit (the card uses its own heat path)', 'a free winding',
+              'shape parameter rows')
+
+
+def _card(ref, **kwargs):
+    return {'card_ref': {'default': ref, 'kwargs': kwargs,
+                         'meaning': 'the own model\'s card function, read by motors.custom.motor_engine_card',
+                         'basis': 'the model that already exists for this kind'}}
+
+
 _SPM_PARAMS = {
     'slots': 'stator slots', 'pole_pairs': 'rotor pole pairs', 'stator_tip_radius_mm': 'stator radius at the gap',
     'gap_mm': 'air gap', 'magnet_thickness_mm': 'magnet thickness, radial', 'magnet_width_mm': 'magnet width',
@@ -117,7 +130,9 @@ def _mmg(topology, label, kind, own, status, model='', params=None, teeth=(), de
                 own_model=own, parameters_json=json.dumps(params or {}),
                 stator_tooth_generators_json=json.dumps(list(teeth)), details_json=json.dumps(list(details)),
                 status=status, source=source, gaps_json=json.dumps(list(gaps)),
-                basis='MODEL behind the motor engine.' if status == 'built' else _NOT_JOINED, provenance_id=PROV)
+                basis=('MODEL behind the motor engine.' if model != _CARD_MODEL else
+                       'MODEL behind the motor engine at card detail, through its own card.')
+                if status == 'built' else _NOT_JOINED, provenance_id=PROV)
 
 
 #: the kinds of motor: the motor engine looks a design's topology up here
@@ -128,14 +143,20 @@ SEED_MOTOR_GENERATORS = [
          ('magnet eddy loss', 'cogging', 'field weakening', 'uneven phase heat at standstill', 'heat into the mounting'),
          'YHorizon-JM1 and JM2 motors (CERN-OHL-S-2.0) as reference designs'),
     _mmg('axial-dual-rotor-coreless', 'Axial flux, two rotors, coreless stator', 'permanent-magnet',
-         'motors.custom.axial_flux', 'not-joined'),
+         'motors.custom.axial_flux', 'built', _CARD_MODEL, _card('motors.custom.axial_flux:pm_card'), (), ('card',),
+         _CARD_GAPS, 'our own design rows (axf-*)'),
     _mmg('axial-dual-stator', 'Axial flux switched reluctance, two stators', 'switched-reluctance',
-         'motors.custom.axf_srm', 'not-joined'),
+         'motors.custom.axf_srm', 'built', _CARD_MODEL, _card('motors.custom.axf_srm:srm_card'), (), ('card',),
+         _CARD_GAPS, 'our own design rows (axf-srm-*)'),
     _mmg('radial-dual-salient', 'Radial flux switched reluctance', 'switched-reluctance', 'motors.custom.rsrm',
-         'not-joined'),
-    _mmg('radial-dspm', 'Radial flux doubly salient with stator magnets', 'hybrid', 'motors.custom.dspm', 'not-joined'),
+         'built', _CARD_MODEL, _card('motors.custom.rsrm:rsrm_card', write='no'), (), ('card',), _CARD_GAPS,
+         'our own design rows (rsrm-*)'),
+    _mmg('radial-dspm', 'Radial flux doubly salient with stator magnets', 'hybrid', 'motors.custom.dspm', 'built',
+         _CARD_MODEL, _card('motors.custom.dspm:dspm_card'), (), ('card',), _CARD_GAPS,
+         'our own design rows (dspm-*)'),
     _mmg('axial-dspm', 'Axial flux doubly salient with stator magnets', 'hybrid', 'motors.custom.dspm_axial',
-         'not-joined'),
+         'built', _CARD_MODEL, _card('motors.custom.dspm:dspm_card'), (), ('card',), _CARD_GAPS,
+         'our own design rows (dspm-axial-*)'),
 ]
 
 #: the shapes of stator tooth: a design names one (stator_tooth_generator), blank = the default row
@@ -341,6 +362,15 @@ SEED_MOTOR_SHAPE_PARAMETERS = [
 ]
 
 DRIVE_ANALYSES = [
+    ('motors-own-motor-for-request', 'motors.custom.motor_engine_fit:motor_for_request',
+     {'request': 'MechanicalDriveRequest (default mdr-openarm-wrist-joint)',
+      'designs': 'our MotorDesignDefinition rows, comma-separated (default every design of the chosen kinds)',
+      'topologies': 'motor kinds, comma-separated (default every kind joined through its own card; the axial hybrid '
+                    'takes about twelve minutes a design)',
+      'bus_v': "supply (default the request's)"},
+     'Which of our own motor designs could drive a request, and through what gear ratio: the shaft power on each '
+     'motor\'s continuous curve against the power the request asks, with the ratio window, size and mass. Ideal '
+     'reduction. Every design kept. Read-only. MODEL.'),
     ('motors-shape-trends', 'motors.custom.motor_shape_trends:shape_trends',
      {'purpose': 'MechanicalDrivePurpose the trends are taken for (default mdp-arm-drive-unit)',
       'unit': 'MechanicalDriveUnitDefinition whose motor is moved (default mdu-yh-jm1)',

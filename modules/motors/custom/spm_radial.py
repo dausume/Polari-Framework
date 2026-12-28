@@ -88,7 +88,12 @@ def _seed_row(cls, name):
         from motors.drive_interconnect_seed import SEED_STATOR_TOOTH_GENERATORS as S
     else:
         return None
-    return next((dict(r) for r in S if r['name'] == name), None)
+    hit = next((dict(r) for r in S if r['name'] == name), None)
+    if hit is None and cls == 'MotorDesignDefinition':      # our own designs of the other kinds
+        from motors.custom.motor_engine_card import _seed_tables
+        r = _seed_tables().get(cls, {}).get(name)
+        hit = dict(vars(r)) if r is not None else None
+    return hit
 
 
 def named(manager, cls, name):

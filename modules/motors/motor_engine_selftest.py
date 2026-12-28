@@ -65,8 +65,44 @@ check('motor generators are rows: every seeded design topology has one, the buil
 m2 = types.SimpleNamespace(objectTables={'MotorDesignDefinition': {'x': types.SimpleNamespace(
     name='x-axsrm', topology='axial-dual-stator', params_json='{}')}})
 why_nj = ME.open_motor(m2, 'x-axsrm', C)[2] or ''
-check('a kind whose model is not joined to the engine is refused, naming its own model', 'not-joined' in why_nj
-      and 'motors.custom.axf_srm' in why_nj, why_nj)
+check('a design its own model cannot read is refused in that model\'s words', 'motors.custom.axf_srm:srm_card' in why_nj
+      and 'missing' in why_nj, why_nj)
+m3 = types.SimpleNamespace(objectTables={'MechanicalMotorGenerator': {'g': types.SimpleNamespace(
+    name='mmg-x', label='', topology='radial-dual-salient', motor_kind='', model_ref='', own_model='motors.custom.rsrm',
+    status='not-joined', basis='not yet', details_json='[]', stator_tooth_generators_json='[]', parameters_json='{}')}})
+why_nj2 = ME.open_motor(m3, 'rsrm-6s4r-lam05-mild', C)[2] or ''
+check('a kind whose generator row is not joined is refused, naming its own model', 'not-joined' in why_nj2
+      and 'motors.custom.rsrm' in why_nj2, why_nj2)
+# our own motors, joined through their cards
+from motors.custom import motor_engine_card as MC  # noqa: E402
+OC = MC.own_conditions(24.0)
+check('every kind of motor we design is joined: its generator row is built and names the card adapter', all(
+    gens[t]['status'] == 'built' and gens[t]['model_ref'] == 'motors.custom.motor_engine_card:open_motor' and json.loads(
+        gens[t]['parameters_json'])['card_ref']['default'] for t in (
+            'axial-dual-rotor-coreless', 'axial-dual-stator', 'radial-dual-salient', 'radial-dspm', 'axial-dspm')))
+rr, rask, rwhy = ME.open_motor(None, 'rsrm-6s4r-lam05-mild', OC)
+check('our radial reluctance motor opens in the engine\'s shape, on its own heat path, and its curve ends at the '
+      'card\'s validity edge', rwhy is None and rr['status'] == 'ok' and rr['conditions']['heat_path'] == 'own model'
+      and rr['conditions']['limit_c'] == 50.0 and rr['dims']['outer_d_mm'] == 80.0 and rr['masses']['magnet_kg'] == 0.0
+      and abs(rr['curve'][-1]['speed_rad_s'] - rr['limits']['valid_speed_max_rad_s']) < 1e-3
+      and rr['limits']['base_speed_rad_s'] > rr['limits']['valid_speed_max_rad_s'], rwhy)
+t0, wv = rr['curve'][0]['continuous_torque_nm'], rr['limits']['valid_speed_max_rad_s']
+a_in, a_peak, a_fast = rask(t0 / 2, wv / 2), rask(2 * t0, None), rask(t0 / 2, 3 * wv)
+check('asked inside its curve it answers; a peak above the curve or a speed past the edge is not modelled, never zero',
+      a_in['driver_ok'] is True and abs(a_in['heat_limited_torque_nm'] - t0) < 1e-12 and a_peak['driver_ok'] is None
+      and a_peak['speed_reachable_rad_s'] is None and a_fast['heat_limited_torque_nm'] is None
+      and a_fast['speed_reachable_rad_s'] is None and 'not modelled' in a_fast['heat_note'], (a_in, a_peak, a_fast))
+r2x = ME.open_motor(None, 'rsrm-6s4r-lam05-mild', OC, {'stack_mm': {'x': 2}})[0]
+check('a patch reaches the own model (a stack twice as long gives more torque and mass) and the stored design is '
+      'untouched', r2x['curve'][0]['continuous_torque_nm'] > 1.5 * t0 and r2x['masses']['active_kg'] > rr['masses'][
+          'active_kg'] and ME.open_motor(None, 'rsrm-6s4r-lam05-mild', OC)[0]['curve'][0]['continuous_torque_nm'] == t0)
+pm, pask, pwhy = ME.open_motor(None, 'axf-v1909-n50-2ph', OC)
+check('our coreless axial PM motor opens too: its curve runs to its no-load speed and its NdFeB magnet is marked '
+      'reference only', pwhy is None and pm['limits']['no_load_speed_rad_s'] == pm['curve'][-1]['speed_rad_s']
+      and pm['curve'][-1]['continuous_torque_nm'] == 0.0 and pm['materials']['reference_only'] is True, pwhy)
+check('field detail and a free winding are refused for a card-joined kind, saying what is missing', all(
+    'not behind the' in (ME.open_motor(None, 'rsrm-6s4r-lam05-mild', OC, *x)[2] or '') for x in (
+        (None, 'field'), (None, 'card', {'copper_share': 0.4}))))
 tg = {r['name']: r for r in DIS.SEED_STATOR_TOOTH_GENERATORS}
 check('stator tooth generators are rows: one default, every built one names functions that exist', sum(
     1 for r in tg.values() if r['is_default']) == 1 and all(callable(F._call(r[k])) for r in tg.values()
@@ -137,6 +173,23 @@ check('field: more than the driver can give is said so', oask(10.0, 10.0)['drive
 top = oask(own['curve'][0]['peak_torque_nm'] * 1.05, None)
 check('field: a current the bus cannot push hot reaches no speed', top['driver_ok'] and top['speed_reachable_rad_s'] == 0.0, top)
 check('couplings: an unknown detail is refused', not DC.drive_couplings(None, U1, detail='best')['ok'])
+
+# which of our own motors could drive a request, and through what ratio
+from motors.custom import motor_engine_fit as MF  # noqa: E402
+from polariNoCode.analysis_calls import is_read_only as _iro  # noqa: E402
+pt = MF._point([(0.0, 1.0), (100.0, 1.0), (200.0, 0.4), (300.0, 0.0)], dict(point='p', output_torque_nm=4.0,
+                                                                         output_speed_rad_s=20.0))
+check('a duty point against a motor curve: 100 W on the curve over 80 W asked is margin 1.25 at ratio 5, and the '
+      'ratio window is every ratio whose curve point still carries it', pt['status'] == 'fits' and abs(
+          pt['power_margin'] - 1.25) < 1e-12 and pt['ratio_at_best'] == 5.0 and pt['ratio_window'] == [5.0, 10.0], pt)
+fit = MF.motor_for_request(None, 'mdr-openarm-wrist-joint', designs='rsrm-6s4r-lam05-mild,axf-v1909-n50-2ph,none')
+fb = {r_['design']: r_ for r_ in fit['rows']}
+check('our own designs against the OpenArm wrist joint: each kept with its power margin, best first, peak points '
+      'named as not modelled; read-only', fit['ok'] and set(fb) == {'rsrm-6s4r-lam05-mild', 'axf-v1909-n50-2ph'}
+      and all(r_['status'] == 'short' and 0 < r_['power_margin'] < 1 for r_ in fb.values())
+      and fit['rows'][0]['design'] == 'axf-v1909-n50-2ph' and fit['peak_points_not_modelled'] == ['peak']
+      and fb['axf-v1909-n50-2ph']['size']['diameter_mm']['inside'] is False and _iro(MF.motor_for_request),
+      {k_: (v_['status'], v_['power_margin']) for k_, v_ in fb.items()})
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))

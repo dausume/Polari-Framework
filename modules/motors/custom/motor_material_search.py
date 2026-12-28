@@ -100,6 +100,9 @@ def _judge(motor, ask, points):
                    current_a_peak=a['current_a_peak'], driver_ok=a['driver_ok'],
                    speed_reachable_rad_s=a['speed_reachable_rad_s'], heat_limited_torque_nm=a['heat_limited_torque_nm'])
         bad = []
+        if a['driver_ok'] is None:                   # the model does not answer this point (a peak, or past its edge)
+            unknown = True
+            row['not_modelled'] = a.get('heat_note')
         if a['driver_ok'] is False:
             bad.append('needs %.3g A, over the driver' % a['current_a_peak'])
         if m['speed'] is not None and a['speed_reachable_rad_s'] is not None and a['speed_reachable_rad_s'] < m['speed'] * (
