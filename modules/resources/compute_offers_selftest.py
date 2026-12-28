@@ -177,19 +177,29 @@ check('the isle\'s own devices are read on the same scale',
 check('seed: every offer has a kind, a backend, a price, a source and the day it was read',
       all(o['kind'] in co.KINDS and o['backend'] in co.BACKENDS and o['price'] > 0 and o['source'] and o['read_on']
           for o in SEED_COMPUTE_OFFERS))
-check('seed: a figure derived or remembered is marked verified False (3090, B60, 5060 Ti, PRO 4000 TFLOP/s)',
-      all(not next(o for o in SEED_COMPUTE_OFFERS if o['name'] == n)['verified']
-          for n in ('buy-rtx-3090-used', 'buy-arc-pro-b60', 'buy-rtx-5060-ti-16gb', 'buy-rtx-pro-4000-sff')))
+check('seed: a figure derived or remembered is marked verified False (B60, 5060 Ti, PRO 4000 and the GEX45 on it, R9700, '
+      'the 395)', all(not next(o for o in SEED_COMPUTE_OFFERS if o['name'] == n)['verified']
+          for n in ('buy-arc-pro-b60', 'buy-rtx-5060-ti-16gb', 'buy-rtx-pro-4000-sff', 'hetzner-gex45',
+                    'buy-radeon-ai-pro-r9700', 'buy-framework-desktop-395-64gb')))
+seed = {o['name']: o for o in SEED_COMPUTE_OFFERS}
+check('seed: the 3090 is 71.2 dense BF16 (whitepaper, FP32 accumulate), not its 35.6 FP32 rate; the 5060 Ti 47.4; '
+      'the PRO 4000 SFF 96.3', (seed['buy-rtx-3090-used']['tflops_bf16'], seed['buy-rtx-5060-ti-16gb']['tflops_bf16'],
+                                seed['buy-rtx-pro-4000-sff']['tflops_bf16']) == (71.2, 47.4, 96.3))
+check('seed: a card on every rung of the ladder (6, 8, 12, 16, 24, 32, 48, 64, 96 GB)',
+      {6, 8, 12, 16, 24, 32, 48, 64, 96} <= {int(o['memory_gb']) for o in SEED_COMPUTE_OFFERS})
 check('seed: the row class takes every seeded field',
       all(set(o) <= set(getattr(getattr(ComputeOffer.__init__, '__wrapped__', ComputeOffer.__init__), '__code__').co_varnames)
           for o in SEED_COMPUTE_OFFERS))
 s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=300)
-check('seeded, 300 h a month for a year: the $349 Arc Pro B50 (no host needed) is cheapest; the SFF card still pays off '
-      'against Hetzner within a year', s['cheapest'] == 'buy-arc-pro-b50'
+check('seeded, 300 h a month for a year (any card counts: a need in hours): the $169 slot-powered RTX 3050 is cheapest; '
+      'the SFF card still pays off against Hetzner within a year', s['cheapest'] == 'buy-rtx-3050-6gb'
       and by(s, 'buy-rtx-pro-4000-sff')['break_even'][0]['buy_pays_off_after_months'] < 12, s['cheapest'])
 s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=20)
-check('seeded, 20 h a month: the B50 still beats renting by the hour over a year ($349 vs $622)',
-      s['cheapest'] == 'buy-arc-pro-b50', s['cheapest'])
+check('seeded, 20 h a month: a cheap card still beats renting by the hour over a year',
+      s['cheapest'] == 'buy-rtx-3050-6gb', s['cheapest'])
+s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=300, need_memory_gb=16)
+check('seeded, 300 h a month needing 16 GB: the $349 Arc Pro B50 (no host needed) is cheapest', s['cheapest'] == 'buy-arc-pro-b50',
+      s['cheapest'])
 s = co.compare(SEED_COMPUTE_OFFERS, months=12, hours_per_month=2)
 check('seeded, 2 h a month: prepaid rental by the hour is cheapest', s['cheapest'] == 'featherless-mi325x-runjob', s['cheapest'])
 t, k = co.compare(SEED_COMPUTE_OFFERS, months=12, train_params=1e9), co.compare(SEED_COMPUTE_OFFERS, months=12, train_params=1e9, stack='stock')
