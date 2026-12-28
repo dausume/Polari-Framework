@@ -44,5 +44,9 @@ from motors.objects.motor_variant.MotorFamilyDefinition import MotorFamilyDefini
 from motors.objects.motor_variant.MotorGangDefinition import MotorGangDefinition  # noqa: F401
 # arc mdu (2026-12-27): motor + reduction stages + encoders as one unit
 from motors.objects.drive_unit.MechanicalDriveUnitDefinition import MechanicalDriveUnitDefinition  # noqa: F401
+# arc mdg: its gearbox, encoder, interconnects and request as their own rows
+from motors.objects.drive_unit import (MechanicalGearboxDefinition, MechanicalEncoderDefinition,  # noqa: F401
+                                       MechanicalDriveInterconnectKind, MechanicalDriveInterconnect,
+                                       MechanicalDriveRequest)
 from motors.objects.motor_field.MotorFieldRender import MotorFieldRender  # noqa: F401
 from motors.objects.motor_transient.MotorTransientRun import MotorTransientRun  # noqa: F401

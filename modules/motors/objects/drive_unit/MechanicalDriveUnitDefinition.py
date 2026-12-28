@@ -15,8 +15,8 @@ class MechanicalDriveUnitDefinition(treeObject):
     and machines point at a unit by name; its control bus binding belongs to the control side, not here."""
 
     @treeObjectInit
-    def __init__(self, name='', display_name='', description='', motor_design_ref='', gear_stages_json='[]',
-                 encoder_json='{}', electronics_json='{}', envelope_json='{}', materials_json='[]',
+    def __init__(self, name='', display_name='', description='', motor_design_ref='', gearbox_ref='',
+                 encoder_ref='', request_ref='', gear_stages_json='[]', encoder_json='{}', electronics_json='{}', envelope_json='{}', materials_json='[]',
                  measured_json='[]', source_json='{}', thermal_json='{}', is_reference_only=False, is_prior=True, provenance_id='',
                  notes='', manager=None):
         #: 'mdu-<maker>-<model>', e.g. 'mdu-yh-jm1'.
@@ -25,6 +25,12 @@ class MechanicalDriveUnitDefinition(treeObject):
         self.description = description
         #: the MotorDesignDefinition the unit carries as built.
         self.motor_design_ref = motor_design_ref
+        #: the MechanicalGearboxDefinition and MechanicalEncoderDefinition the unit carries. A unit without them may
+        #: hold the same data inline in the two fields below, never both.
+        self.gearbox_ref = gearbox_ref
+        self.encoder_ref = encoder_ref
+        #: the MechanicalDriveRequest the unit is checked against unless another is named.
+        self.request_ref = request_ref
         #: [{kind 'planetary', sun_teeth, planet_teeth, ring_teeth, planets, module_mm, *_shift, face_width_mm,
         #:   material, configuration, basis}] input to output.
         self.gear_stages_json = gear_stages_json

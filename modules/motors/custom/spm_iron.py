@@ -220,8 +220,11 @@ def base(manager, unit):
     c = S.card(manager, P)
     cal = c['calibration']
     W = TH._winding(P, S.geometry(P), cal['n_ph'] / (P['slots'] / 3), cal['r_ph_ref'], cond, cal['sigma_ref'], T)
+    stages, _enc, why = S.unit_parts(manager, U)
+    if why:
+        raise ValueError(why)
     ratio = 1.0
-    for s in S._j(U['gear_stages_json']):
+    for s in stages:
         ratio *= 1.0 + s['ring_teeth'] / s['sun_teeth']
     return U, T, P, cond, W['phi'], ratio
 

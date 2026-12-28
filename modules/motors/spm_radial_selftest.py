@@ -118,8 +118,7 @@ for u in (u1, u2):
           and g['peak']['output_torque_nm'] < u['output_torque_peak_nm'], g['peak'].get('why'))
     check('%s: weakest section on the root side, contact reported without a made-up limit' % u['unit'],
           all(s['members']['sun']['at_radius_mm'] < s_['module_mm'] * s_['sun_teeth'] / 2 for s, s_ in
-              zip(g['peak']['stages'], json.loads(next(r for r in SEED_DRIVE_UNITS if r['name'] == u['unit'])
-                                                 ['gear_stages_json']))) and all(s['contact']['limit'] is None for s in st))
+              zip(g['peak']['stages'], S.unit_parts(None, S.named(None, 'MechanicalDriveUnitDefinition', u['unit']))[0])) and all(s['contact']['limit'] is None for s in st))
 check('JM1: the measured 5 N m still fits after gear loss', u1['gear_check']['peak']['output_torque_nm'] >= 5.0)
 gone = G.stage_check({'sun_teeth': 12}, 1.0, 1.0, {}, {})
 check('a stage without tooth data is unknown, never guessed', gone['status'] == 'unknown')

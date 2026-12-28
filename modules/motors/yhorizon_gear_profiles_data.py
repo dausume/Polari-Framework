@@ -8,7 +8,7 @@ Source: YHorizon-Robot/YHorizon-JM @ f201eae4 (CERN-OHL-S-2.0 hardware); measure
   planet's (0.647 computed). The kit assembly STEP draws UNSHIFTED gears 6 mm wide; the drawings are what is cut.
 - JM2: circle sections of the gear STEP files at mid-face.
 
-@consumers motors.spm_radial_seed (gear_stages_json)
+@consumers motors.spm_radial_seed (SEED_GEARBOXES stages_json)
 """
 JM1_STAGE_1 = {
     'sun': {'tip_radius_mm': 3.72, 'r_t_mm': [

@@ -114,13 +114,32 @@ MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
                        [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes', 'motor_kind'))
                         for r in SEED_SPM_DESIGNS]),
                       ('MechanicalDriveUnitDefinition', MechanicalDriveUnitDefinition,
-                       [dict(r, _converge=('gear_stages_json', 'encoder_json', 'electronics_json', 'materials_json',
+                       [dict(r, _converge=('gearbox_ref', 'encoder_ref', 'request_ref', 'gear_stages_json', 'encoder_json', 'electronics_json', 'materials_json',
                                            'measured_json', 'source_json', 'thermal_json', 'description', 'notes'))
                         for r in SEED_DRIVE_UNITS]),
                       ('MotorVariantAxis', _MVA, [dict(r, _converge=('options_json', 'topologies_json', 'description'))
                                                   for r in SEED_SPM_VARIANT_AXES]),
                       ('AnalysisDefinition', AnalysisDefinition, _MDU_AN),
                       ('SolutionDefinition', SolutionDefinition, _MDU_SO)] + _GEAR_RATING_PAIRS
+# arc mdg (mdg-0): the gearbox, position sensing, interconnects and requests of the drive units
+from motors.spm_radial_seed import SEED_GEARBOXES, SEED_ENCODERS  # noqa: E402
+from motors.drive_interconnect_seed import (SEED_INTERCONNECT_KINDS, SEED_INTERCONNECTS,  # noqa: E402
+                                            SEED_DRIVE_REQUESTS, DRIVE_ANALYSES, PROV as _MDG_PROV)
+from motors.objects.drive_unit import (MechanicalGearboxDefinition, MechanicalEncoderDefinition,  # noqa: E402
+                                       MechanicalDriveInterconnectKind, MechanicalDriveInterconnect,
+                                       MechanicalDriveRequest)
+_MDG_AN, _MDG_SO = _srx_rows(DRIVE_ANALYSES)
+for _a in _MDG_AN:
+    _a.update(provenance_id=_MDG_PROV, notes='arc mdg: mechanical drive generator')
+MOTORS_SEED_PAIRS += [(_c.__name__, _c, [dict(r, _converge=tuple(k for k in r if k not in ('name', 'provenance_id',
+                                                                                        'is_prior'))) for r in _r])
+                      for _c, _r in ((MechanicalGearboxDefinition, SEED_GEARBOXES),
+                                     (MechanicalEncoderDefinition, SEED_ENCODERS),
+                                     (MechanicalDriveInterconnectKind, SEED_INTERCONNECT_KINDS),
+                                     (MechanicalDriveInterconnect, SEED_INTERCONNECTS),
+                                     (MechanicalDriveRequest, SEED_DRIVE_REQUESTS))]
+MOTORS_SEED_PAIRS += [('AnalysisDefinition', AnalysisDefinition, _MDG_AN),
+                      ('SolutionDefinition', SolutionDefinition, _MDG_SO)]
 # cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)
 from motors.motors_read_seed import MOTORS_READ_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTORS_READ_SEED_PAIRS

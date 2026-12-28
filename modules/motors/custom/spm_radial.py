@@ -68,6 +68,14 @@ def _seed_row(cls, name):
         from motors.spm_radial_seed import SEED_DRIVE_UNITS as S
     elif cls == 'MotorVariantAxis':
         from motors.spm_radial_seed import SEED_SPM_VARIANT_AXES as S
+    elif cls == 'MechanicalGearboxDefinition':
+        from motors.spm_radial_seed import SEED_GEARBOXES as S
+    elif cls == 'MechanicalEncoderDefinition':
+        from motors.spm_radial_seed import SEED_ENCODERS as S
+    elif cls == 'MechanicalDriveRequest':
+        from motors.drive_interconnect_seed import SEED_DRIVE_REQUESTS as S
+    elif cls == 'MechanicalDriveInterconnectKind':
+        from motors.drive_interconnect_seed import SEED_INTERCONNECT_KINDS as S
     else:
         return None
     return next((dict(r) for r in S if r['name'] == name), None)
@@ -364,6 +372,25 @@ def spm_variants(manager=None, design='', axes='', **_):
 
 # ---------------------------------------------------------------- the drive unit
 
+def unit_parts(manager, U):
+    """(gear stages, encoder dict, None) of a unit from its gearbox and encoder rows, or from its inline fields;
+    (None, None, why) when a named row is missing or both are given"""
+    out = []
+    for ref, inline, cls, field in (('gearbox_ref', 'gear_stages_json', 'MechanicalGearboxDefinition', 'stages_json'),
+                                    ('encoder_ref', 'encoder_json', 'MechanicalEncoderDefinition', 'sensing_json')):
+        name, here = U.get(ref), _j(U.get(inline))
+        if not name:
+            out.append(here)
+            continue
+        if here:
+            return None, None, '%s gives both %s and %s' % (U['name'], ref, inline)
+        row = named(manager, cls, name)
+        if row is None:
+            return None, None, 'no %s %r' % (cls, name)
+        out.append(_j(row[field]))
+    return out[0], out[1], None
+
+
 def _stage(st):
     from gears.custom.planetary import planetary_ratio
     r = planetary_ratio(st['sun_teeth'], st['ring_teeth'], st.get('configuration', 'ring-fixed'), st['planets'])
@@ -406,7 +433,10 @@ def drive_unit_card(manager=None, unit='', motor_design='', gear_material='', lu
     U = named(manager, 'MechanicalDriveUnitDefinition', unit or 'mdu-yh-jm1')
     if U is None:
         return dict(ok=False, refusal='no MechanicalDriveUnitDefinition %r' % unit)
-    stages = [_stage(s) for s in _j(U['gear_stages_json'])]
+    raw, enc, why = unit_parts(manager, U)
+    if why:
+        return dict(ok=False, refusal=why)
+    stages = [_stage(s) for s in raw]
     if not all(s.get('buildable') and s['planet_teeth_ok'] and s['neighbour_ok'] for s in stages):
         return dict(ok=False, refusal='a stage cannot be built', stages=stages)
     ratio = 1.0
@@ -416,14 +446,12 @@ def drive_unit_card(manager=None, unit='', motor_design='', gear_material='', lu
     if not mc.get('ok'):
         return dict(ok=False, refusal=mc.get('refusal'), stages=stages)
     c = mc['card']
-    raw = _j(U['gear_stages_json'])
     P, _why = _design_params(manager, mc['design'])
     w_rated = P['electrical'].get('rated_rad_s')
     gears = {k: _gear_check(manager, raw, c[f], w_rated, gear_material or 'grb-medium-carbon-steel-proxy',
                             lubricant or 'grb-lube-50cp') if c.get(f) and w_rated else
              dict(status='unknown', why='no motor torque or rated speed')
              for k, f in (('rated', 'torque_rated_nm'), ('peak', 'torque_peak_nm'))}
-    enc = _j(U['encoder_json'])
     span = None
     if enc.get('vernier_teeth'):
         za, zb = enc['vernier_teeth']

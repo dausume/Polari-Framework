@@ -145,24 +145,50 @@ _THERMAL = dict(limit_c=100.0, ambient_c=40.0, potting='epoxy', liner='epoxy', l
                         'slot pitch, fins 15 x 1.5 mm at 8 mm pitch with the axis vertical (not part of the '
                         'published unit)')
 
-SEED_DRIVE_UNITS = [
-    dict(name='mdu-yh-jm1', display_name='YH-JM1 joint actuator (YHorizon-JM), reference drive unit',
-         description='Frameless WK4310H outer-rotor PM motor driving one 8:1 planetary stage (ring fixed, three '
-                     'planets), dual magnetic encoders on a 30 / 31 tooth vernier for absolute output position at '
-                     'power-up, FOC driver on CAN. 58 x 58 mm, 360 g.',
-         motor_design_ref='spm-yh-wk4310h-ref',
-         gear_stages_json=json.dumps([dict(
+#: the gearbox and the position sensing of each unit, as their own rows (mdg-0)
+SEED_GEARBOXES = [
+    dict(name='gbx-yh-jm1', display_name='YH-JM1 gearbox, one planetary stage 8:1',
+         stages_json=json.dumps([dict(
              kind='planetary', configuration='ring-fixed', sun_teeth=12, planet_teeth=36, ring_teeth=84, planets=3,
              module_mm=0.5, sun_shift=0.38, planet_shift=-0.38, ring_shift=0.38, face_width_mm=5.0,
              tooth_profiles=JM1_STAGE_1,
              material='45 steel, hardened; profile-modified; wire-EDM cut to the drawing',
              basis='%s: tooth counts, module 0.5, profile shifts +0.38 / -0.38 / +0.38, face 5 +/-0.02; three planets '
                    '= three identical 943 mm3 solids in the kit assembly STEP' % _JM1_GEAR_DRAWINGS)]),
-         encoder_json=json.dumps(dict(
+         source_json=json.dumps(SOURCE), is_prior=True, provenance_id='mdg-0'),
+    dict(name='gbx-yh-jm2', display_name='YH-JM2 gearbox, two planetary stages 240/7',
+         stages_json=json.dumps([
+             dict(kind='planetary', configuration='ring-fixed', sun_teeth=14, planet_teeth=16, ring_teeth=46,
+                  planets=3, module_mm=0.5, face_width_mm=5.0, material=None, tooth_profiles=JM2_STAGE_1,
+                  basis='mechanical/JM2/gears file names (teeth x module) and README; three planets = three identical '
+                        'solids in the assembly STEP; face 5 mm measured from the gear STEPs; material not stated'),
+             dict(kind='planetary', configuration='ring-fixed', sun_teeth=15, planet_teeth=45, ring_teeth=105,
+                  planets=3, module_mm=0.6, face_width_mm=9.0, material=None, tooth_profiles=JM2_STAGE_2,
+                  basis='as stage 1; face = the narrowest member (planet 9, ring 9.5, sun 10 mm); the product 4.2857 x 8 = 240/7 matches CFG_GEAR_RATIO')]),
+         source_json=json.dumps(SOURCE), is_prior=True, provenance_id='mdg-0'),
+]
+SEED_ENCODERS = [
+    dict(name='enc-yh-jm1', display_name='YH-JM1 position sensing, two sensors on a 30 / 31 vernier',
+         sensing_json=json.dumps(dict(
              sensors='2 x MT6701 magnetic angle sensors', vernier_teeth=[30, 31], gear_material='POM',
              magnet='5 x 2 mm diametral disc per encoder',
              basis='README: 30/31-tooth vernier, 31 motor turns, 3.875 output turns span; mechanical/JM1/bom/README.md '
                    'POM encoder gears')),
+         source_json=json.dumps(SOURCE), is_prior=True, provenance_id='mdg-0'),
+    dict(name='enc-yh-jm2', display_name='YH-JM2 position sensing, two sensors on a 30 / 31 vernier',
+         sensing_json=json.dumps(dict(
+             sensors='2 x KTH7812', vernier_teeth=[30, 31], vernier_module_mm=0.5,
+             basis='README: +/-0.452 output turns (+/-162.75 deg) span; gear files 30 x 0.5 / 31 x 0.5')),
+         source_json=json.dumps(SOURCE), is_prior=True, provenance_id='mdg-0'),
+]
+
+SEED_DRIVE_UNITS = [
+    dict(name='mdu-yh-jm1', display_name='YH-JM1 joint actuator (YHorizon-JM), reference drive unit',
+         description='Frameless WK4310H outer-rotor PM motor driving one 8:1 planetary stage (ring fixed, three '
+                     'planets), dual magnetic encoders on a 30 / 31 tooth vernier for absolute output position at '
+                     'power-up, FOC driver on CAN. 58 x 58 mm, 360 g.',
+         motor_design_ref='spm-yh-wk4310h-ref',
+         gearbox_ref='gbx-yh-jm1', encoder_ref='enc-yh-jm1', request_ref='mdr-yh-jm1-own-duty',
          electronics_json=json.dumps(dict(
              mcu='GD32F303CCT6, 112 MHz', gate_driver='FD6288', power_switches='6 x HSBB6066 (60 V abs max)',
              bus='Classic CAN 2.0 1 Mbps, Motor CAN Protocol V1.0', supply_v=24.0,
@@ -194,17 +220,7 @@ SEED_DRIVE_UNITS = [
          description='Frameless WK5515H outer-rotor PM motor driving two planetary stages, 240/7 (~34.3:1), dual '
                      'KTH7812 encoders on a 30 / 31 tooth vernier.',
          motor_design_ref='spm-yh-wk5515h-ref',
-         gear_stages_json=json.dumps([
-             dict(kind='planetary', configuration='ring-fixed', sun_teeth=14, planet_teeth=16, ring_teeth=46,
-                  planets=3, module_mm=0.5, face_width_mm=5.0, material=None, tooth_profiles=JM2_STAGE_1,
-                  basis='mechanical/JM2/gears file names (teeth x module) and README; three planets = three identical '
-                        'solids in the assembly STEP; face 5 mm measured from the gear STEPs; material not stated'),
-             dict(kind='planetary', configuration='ring-fixed', sun_teeth=15, planet_teeth=45, ring_teeth=105,
-                  planets=3, module_mm=0.6, face_width_mm=9.0, material=None, tooth_profiles=JM2_STAGE_2,
-                  basis='as stage 1; face = the narrowest member (planet 9, ring 9.5, sun 10 mm); the product 4.2857 x 8 = 240/7 matches CFG_GEAR_RATIO')]),
-         encoder_json=json.dumps(dict(
-             sensors='2 x KTH7812', vernier_teeth=[30, 31], vernier_module_mm=0.5,
-             basis='README: +/-0.452 output turns (+/-162.75 deg) span; gear files 30 x 0.5 / 31 x 0.5')),
+         gearbox_ref='gbx-yh-jm2', encoder_ref='enc-yh-jm2', request_ref='mdr-yh-jm2-own-duty',
          electronics_json=json.dumps(dict(
              mcu='GD32F303, 8 MHz crystal', bus='Classic CAN 2.0 1 Mbps', supply_v=24.0,
              current_loop='300 Hz default bandwidth; I_max = min(2 x rated, 20 A) with I2t derating',

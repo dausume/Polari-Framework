@@ -1,0 +1,133 @@
+"""
+@module motors.drive_interconnect_seed
+
+Arc mdg (mdg-0, Dustin 2026-12-27): what couples a motor, a gearbox and an encoder into one mechanical drive, as rows:
+the kinds of interconnect, how YH-JM1 and YH-JM2 make each one, and each unit's own duty as a request. The analysis
+motors-drive-couplings evaluates them.
+"""
+import json
+
+from motors.spm_radial_seed import SEED_SPM_DESIGNS, SOURCE
+
+PROV = 'mdg-0'
+
+
+def _kind(name, display, a, b, carries, rule, missing, text):
+    return dict(name=name, display_name=display, side_a=a, side_b=b, rule=rule, description=text,
+                carries_json=json.dumps([dict(zip(('quantity', 'unit', 'given_by', 'needed_by'), c)) for c in carries]),
+                not_modelled_json=json.dumps(missing), is_prior=True, provenance_id=PROV)
+
+
+SEED_INTERCONNECT_KINDS = [
+    _kind('mdi-shaft-motor-gearbox', 'Motor shaft into the first gear', 'motor', 'gearbox',
+          [('torque', 'N m', 'motor', 'gearbox'), ('speed', 'rad/s', 'motor', 'gearbox'),
+           ('bending margin', '1', 'gearbox', 'load')], 'shaft-torque',
+          ['rotor and gear inertia', 'shaft and pin strength', 'planet load sharing (taken as perfect)'],
+          'The motor torque each duty point needs, tooth loss included, and the tooth bending margin it leaves.'),
+    _kind('mdi-shaft-motor-encoder', 'Motor shaft to the angle sensors', 'motor', 'encoder',
+          [('speed', 'rad/s', 'motor', 'encoder'), ('runout', 'mm', 'motor', 'encoder'),
+           ('stray field', 'T', 'motor', 'encoder')], 'shaft-sensor',
+          ['runout', 'stray field of the motor at the sensor'],
+          'The sensor turns at motor speed, so an extra gear ratio raises it.'),
+    _kind('mdi-ratio-gearbox-encoder', 'Gear ratio to the absolute range', 'gearbox', 'encoder',
+          [('ratio', '1', 'gearbox', 'encoder'), ('absolute range at the output', 'turns', 'encoder', 'load')],
+          'ratio-span', ['resolution and error at the output', 'backlash'],
+          'Both sensors sit on the motor side: every step of ratio divides the absolute range at the output.'),
+    _kind('mdi-heat-motor-case', 'Heat of motor, gears and driver into one case', 'motor', 'case',
+          [('copper loss', 'W', 'motor', 'case'), ('tooth loss', 'W', 'gearbox', 'case'),
+           ('driver loss', 'W', 'driver', 'case')], 'heat',
+          ['steel loss (motors-spm-speed-check holds it)', 'gear and driver heat into the case', 'mounting as a heat sink'],
+          'The hot-spot limit sets the continuous torque through the shared case.'),
+    _kind('mdi-envelope-parts-case', 'Diameter shared, lengths added', 'case', 'load',
+          [('diameter', 'mm', 'motor', 'case'), ('length', 'mm', 'gearbox', 'case'), ('mass', 'g', 'case', 'load')],
+          'envelope', ['length of each part along the axis'],
+          'The finished unit against the asked envelope, and the rotor against the case.'),
+    _kind('mdi-electrical-driver-motor', 'Driver to the winding', 'driver', 'motor',
+          [('phase current', 'A peak', 'driver', 'motor'), ('voltage', 'V', 'driver', 'motor'),
+           ('electrical frequency', 'Hz', 'motor', 'driver')], 'electrical',
+          ['current loop bandwidth', 'winding resistance at temperature'],
+          'The current each duty point needs against the driver limit, and the speed the bus voltage still reaches at it.'),
+    _kind('mdi-structure-bearings', 'Bearings and torque reaction', 'case', 'load',
+          [('radial and axial load', 'N', 'load', 'case'), ('torque reaction', 'N m', 'gearbox', 'case')], '',
+          ['everything: no bearing or housing load is held'], 'Named so it is never forgotten; no rule yet.'),
+]
+
+_RM, _BOM = 'README.en.md', 'mechanical/JM1/bom/README.md'
+_ARR = {
+    'mdu-yh-jm1': {
+        'mdi-shaft-motor-gearbox': ('the sun gear is pinned to the rotor (3 x 30 mm pin, one piece in the kit) and drives '
+                                    'three planets in a fixed ring; the carrier, on three pins, is the output',
+                                    _RM + ' (internals table); ' + _BOM),
+        'mdi-shaft-motor-encoder': ('one sensor reads the motor shaft, which carries the central 30-tooth gear; the other '
+                                    'reads the 31-tooth gear beside it', _RM + ' (vernier section); ' + _BOM),
+        'mdi-ratio-gearbox-encoder': ('both sensors are on the motor side; the output has no sensor. The vernier is read '
+                                      'at power-up only, then the motor sensor counts', _RM + ' (vernier section)'),
+        'mdi-heat-motor-case': ('stator bonded into the 58 mm case', 'ASSUMED in thermal_json; not stated by the source'),
+        'mdi-envelope-parts-case': ('motor, gearbox and sensors in one 58 x 58 mm case', _RM + ' (table)'),
+        'mdi-electrical-driver-motor': ('driver board of the unit, three phases, current control at 20 kHz',
+                                        _RM + ' (current loop)'),
+        'mdi-structure-bearings': ('rotor and gearbox located by 2 mm dowel pins; bearings 6707VV, 6704ZZ, 2 x 6701ZZ, '
+                                   '4 x 603ZZ', _BOM)},
+    'mdu-yh-jm2': {
+        'mdi-shaft-motor-gearbox': ('two planetary stages in series, 14-tooth sun first; how the sun is fixed to the rotor '
+                                    'is not stated', 'mechanical/JM2/README.md (file list)'),
+        'mdi-shaft-motor-encoder': ('one sensor reads the motor shaft, the other the second gear of a 30 / 31 pair',
+                                    _RM + ' (vernier section)'),
+        'mdi-ratio-gearbox-encoder': ('both sensors are on the motor side; the output has no sensor. The vernier is read '
+                                      'at power-up only, then the motor sensor counts', _RM + ' (vernier section)'),
+        'mdi-heat-motor-case': ('stator bonded into the case', 'ASSUMED in thermal_json; not stated by the source'),
+        'mdi-envelope-parts-case': ('motor, two stages and sensors in one case', 'assembly STEP'),
+        'mdi-electrical-driver-motor': ('driver board of the unit, three phases, current control at 20 kHz',
+                                        _RM + ' (current loop)'),
+        'mdi-structure-bearings': ('', 'not read')}}
+SEED_INTERCONNECTS = [
+    dict(name='%s/%s' % (u, k), display_name='%s of %s' % (next(
+        r['display_name'] for r in SEED_INTERCONNECT_KINDS if r['name'] == k), u), unit_ref=u, kind_ref=k,
+         arrangement=a, basis=b, interface_ref='', is_prior=True, provenance_id=PROV)
+    for u, ks in _ARR.items() for k, (a, b) in ks.items()]
+
+
+def _rated(design, ratio):
+    e = json.loads(next(d for d in SEED_SPM_DESIGNS if d['name'] == design)['params_json'])['electrical']
+    return dict(point='firmware rating', output_torque_nm=e['rated_a_peak'] * e['kt_nm_a_peak'] * ratio,
+                output_speed_rad_s=e['rated_rad_s'] / ratio, seconds=None,
+                basis='firmware rated current x stated K_t x ratio, and rated motor speed / ratio; ideal gearing. The '
+                      'source does not say this current is continuous')
+
+
+_LIMITS = json.dumps({'min_bending_margin': 1.0,
+                      'basis': 'KNOB: 1.0 is the fatigue limit itself with no reserve and planets sharing perfectly'})
+_SUPPLY = json.dumps({'bus_v': 24.0, 'basis': '24 V kit supply'})
+SEED_DRIVE_REQUESTS = [
+    dict(name='mdr-yh-jm1-own-duty', display_name='What YH-JM1 is published to do',
+         description='The generator is judged by landing near JM1 when asked for this.',
+         duty_json=json.dumps([
+             _rated('spm-yh-wk4310h-ref', 8.0),
+             dict(point='load run', output_torque_nm=5.0, output_speed_rad_s=None, seconds=300.0,
+                  basis='README load run, over five minutes at 32 V; speed not stated')]),
+         envelope_json=json.dumps({'diameter_mm': 58.0, 'length_mm': 58.0, 'mass_g': 360.0, 'basis': 'README table'}),
+         supply_json=_SUPPLY, cooling='',
+         position_json=json.dumps({'absolute_output_turns': 1.0, 'resolution_deg': None,
+                                   'basis': 'KNOB: one full output turn, so the joint knows where it is at power-up; the '
+                                            'unit gives 3.875'}),
+         limits_json=_LIMITS, material_policy='reference-allowed', is_prior=True, provenance_id=PROV,
+         notes=json.dumps(SOURCE)),
+    dict(name='mdr-yh-jm2-own-duty', display_name='What YH-JM2 is published to do',
+         description='JM2 torque is low confidence until its K_t is measured.',
+         duty_json=json.dumps([_rated('spm-yh-wk5515h-ref', 240.0 / 7.0)]),
+         envelope_json=json.dumps({'diameter_mm': None, 'length_mm': None, 'mass_g': None, 'basis': 'not stated'}),
+         supply_json=_SUPPLY, cooling='',
+         position_json=json.dumps({'absolute_output_turns': 0.904, 'resolution_deg': None,
+                                   'basis': 'README +/-0.452 output turns: under one full turn'}),
+         limits_json=_LIMITS, material_policy='reference-allowed', is_prior=True, provenance_id=PROV,
+         notes=json.dumps(SOURCE)),
+]
+
+DRIVE_ANALYSES = [
+    ('motors-drive-couplings', 'motors.custom.drive_couplings:drive_couplings',
+     {'unit': 'MechanicalDriveUnitDefinition (default mdu-yh-jm1)',
+      'request': "MechanicalDriveRequest (default the unit's own request_ref)",
+      'motor_design': 'swap in a variant radial-outer-rotor-spm design (same envelope)'},
+     'What the motor, gearbox, encoder, driver and case of a drive unit exchange, checked against a request: each '
+     'interconnect ok, not met or unknown, with the values on both sides. MODEL.'),
+]

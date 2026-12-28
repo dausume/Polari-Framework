@@ -111,8 +111,11 @@ def thermal_card(manager=None, unit='', motor_design='', limit_c='', ambient_c='
     r_in = sum(R.values())
     hot, amb = T['limit_c'], T['ambient_c']
     r_hot = c['r_ph_ohm'] * (1 + cond['tcr_per_k'] * (hot - 20.0))
+    stages, _enc, why = S.unit_parts(manager, U)
+    if why:
+        return dict(ok=False, refusal=why)
     ratio = 1.0
-    for s in S._j(U['gear_stages_json']):
+    for s in stages:
         ratio *= 1.0 + s['ring_teeth'] / s['sun_teeth']
     fw, imax = c['i_rated_a_peak'], c['i_max_a_peak']
     rows = []
