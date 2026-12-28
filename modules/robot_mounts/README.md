@@ -92,8 +92,10 @@ is every axis and that offers every action is the single large controller the sw
   is a stated LINEAR map from its parameters to changes of the axes' desired places, with the range where it holds
   ("move the head 3 mm left" taken at a pose); outside it, or outside a loop's travel, it is refused.
 - A controller's own state is kept while another is active. `RoboticArmState.controller_json` says which is active.
-- Loading a design on a running loop is `controlspace` `load_design`: built for the twin only. A real drive unit has
-  no loader yet (the firmware interpreter), so that is refused rather than relabelled. A command sent straight to a
+- Loading a design on a running loop is `controlspace` `load_design`: built for the twin only, and a real drive unit
+  is refused rather than relabelled. The device's side now exists (controlspace cs-12: an interpreter and loader in
+  firmware generated over the HAL, taking a design as `ControlProgramPart` objects), but the gateway does not send
+  programs through it yet. A command sent straight to a
   loop outside the active scope is not refused at the gateway.
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.arm_controllers_selftest

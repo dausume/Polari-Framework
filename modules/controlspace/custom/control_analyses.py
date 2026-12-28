@@ -883,3 +883,25 @@ def compile(manager, design_name='', binding_name='', **_):   # noqa: A001 - the
             raise ValueError(str(exc))
         return dict(ok=True, design=design_name, firmware_part=bool(out.get('board_part')), artifacts=out['artifacts'])
     return _answer(run)
+
+
+@read_only
+def program(manager, design_name='', **_):
+    """cs-12: the design as a PROGRAM for a device's interpreter (controlspace.custom.control_vm): the bytes a running
+    firmware loads in place of its controller, with what a device must hold to run them and how many parts carry
+    them. The same integer program the compile door renders as C; nothing is sent by this door."""
+    def run():
+        from controlspace.custom import control_fixed as FX
+        from controlspace.custom import control_vm as VM
+        design = CS.design_specs(manager, design_name)
+        if design.get('frac_bits') is None:
+            raise ValueError("design '%s' does not state frac_bits: the fixed-point format is not guessed" % design['name'])
+        prog = FX.compile_design(design, int(design['frac_bits']))
+        img = VM.image(prog, design_rev=int(design['revision']))
+        m = VM.Machine(img)
+        return dict(ok=True, design=design['name'], revision=design['revision'], frac_bits=prog['frac_bits'], period_s=prog['period_s'],
+                    bytes=len(img), image_hex=img.hex(), crc32='%08x' % int.from_bytes(img[-4:], 'little'), needs=VM.needs(img),
+                    inputs=[dict(slot=i, kind=k, lo=lo, hi=hi) for i, (k, (lo, hi)) in enumerate(zip(m.input_kinds, m.input_limits))],
+                    outputs=len(prog['outputs']), parts=2 + -(-len(img) // VM.PART_DATA_MAX), part_bytes=VM.PART_DATA_MAX,
+                    coefficients=prog['coefficients'], notes=prog['notes'])
+    return _answer(run)

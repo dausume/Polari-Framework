@@ -36,6 +36,43 @@ PYTHONPATH=.:.. python3 -m controlspace.controlspace_selftest
 PYTHONPATH=.:.. python3 -m controlspace.controlspace_rows_selftest
 ```
 
+## A controller a device loads while it runs (cs-12)
+
+A no-code design is one integer program with two forms that do the same operations, both held bit for bit to
+`control_fixed.FixedController`:
+
+| Form | What it is | Changing the controller |
+|---|---|---|
+| compiled (`control_fixed.render_c`) | C for one design, built into the firmware | a new build |
+| loaded (`control_vm.image`) | bytes a fixed interpreter walks every period | new bytes, sent while it runs |
+
+- **`custom/control_vm`**: the image format, `check` (everything the step relies on is checked once, at commit), the
+  interpreter's Python model `Machine` (it knows only the bytes), the `Loader` (begin, data, commit; the running
+  program is untouched until a complete, checked one is committed, and commit is refused while the loop is on), and
+  `render_c()`: `ctl_vm.h`, C99 with integers only, no register and no library call. Capacities
+  (`CTL_VM_MAX_NODES`, `_STATE`, `_IMAGE`, `_IO`, `_SS`) are stated by the build; none has a default.
+- **`ControlProgramPart`**: the Polari object that carries a program to a device in parts, in the standing generated
+  wire format (the word field `step` as one byte, an `EnumMapping` row).
+- **Door `controlspace-program`**: a design as its program bytes, what a device must hold, how many parts carry it.
+- **`custom/control_vm_firmware`** and the C-atom **`custom/catoms/run-control-loop`** (isotope `interpreted`): the
+  firmware around the interpreter. `ctl_app.c` calls the HAL by role only (a polled tick, a polled receive, no
+  interrupt syntax), and its `isotope.json` declares the HAL operations it requires, so the HAL answers for every chip:
+  `fit(soc)`, `answer(soc, pins, baud_op)`, and `project(...)`, the plain-C files for a chip it can answer for. The
+  board's numbers (clock, division factors, rates, full-scale counts), the interpreter's capacities and the sensor
+  and drive scales are stated, each with its source.
+
+As built: the ATmega328P fits (drive on PB1, PB2, PB3, PD5 or PD6). The ESP32-C3 does not yet: the HAL's rules for it
+record GPIO only, so its timer, converter, UART and PWM needs are answered as missing, by name. The project for the
+ATmega328P has NOT been built with an AVR compiler or run on the simulated chip here; the loop's C is built on the
+host against a stand-in HAL header of the same role names and compared with its model. The link's framing (the
+generated codec turning bytes into commands and program parts, and reports back) is not in the project yet. The
+gateway's `load_design` still loads only the twin's unit.
+
+```
+PYTHONPATH=.:.. python3 -m controlspace.control_vm_selftest
+PYTHONPATH=.:.. python3 -m controlspace.control_vm_firmware_selftest
+```
+
 ## Optimal control, layers and control-plants from the bench (cs-5 to cs-7)
 
 Classical control comes first (Dustin 2026-12-27): loops are the instincts under the orchestrator AI, so the bench

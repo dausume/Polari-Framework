@@ -1,0 +1,37 @@
+"""
+@module controlspace.objects.control.ControlProgramPart
+
+Row class ControlProgramPart of the controlspace module, one class per file (cs-12). Its fields are exactly
+controlspace.custom.control_vm.PART_FIELDS (the selftest holds them equal).
+"""
+from objectTreeDecorators import treeObject, treeObjectInit
+
+
+class ControlProgramPart(treeObject):
+    """What it is: ONE PART OF A CONTROL PROGRAM ON ITS WAY TO A DEVICE. A no-code ControlDesign is compiled to a
+    program (controlspace.custom.control_vm.image) that a device's interpreter runs; the program reaches the device as
+    these objects, in order: `begin` (the whole length), `data` parts (an offset and up to 48 bytes each), `commit`.
+    The device keeps running what it has until a complete, checked program is committed, and it commits only while
+    its loop is off. This Polari object is what travels, in the standing generated wire format, to a real board, to
+    the twin and to simReal alike; nothing is hand-written per transport.
+
+    Fields: `name` is the loop on its device. `command_id` numbers the part as a command (1..65535): the device
+    answers each by number, like any command, so a part that was not heard is sent again (a repeat changes nothing).
+    `design` and `design_rev` say which ControlDesign the program was compiled from. `step` is begin | data | commit.
+    `total` (begin) is the program's length in bytes; `offset` and `data` (data) are the bytes and where they go.
+
+    Related concepts: ControlDesign (what is compiled); ControlLoopState (the loop's commands and reports, which say
+    which design now runs).
+    """
+
+    @treeObjectInit
+    def __init__(self, name: str = '', command_id: int = 0, design: str = '', design_rev: int = 0, step: str = '',
+                 total: int = 0, offset: int = 0, data: bytes = b'', manager=None):
+        self.name = name  # the loop's name on its device (the Push match key)
+        self.command_id = command_id  # the number of this part as a command (1..65535)
+        self.design = design  # the ControlDesign the program was compiled from
+        self.design_rev = design_rev  # that design's revision
+        self.step = step  # begin | data | commit
+        self.total = total  # begin: the length of the whole program in bytes
+        self.offset = offset  # data: where these bytes go in the program
+        self.data = data  # data: the bytes

@@ -200,6 +200,10 @@ OPERATIONS += [
     dict(_P, name='uart.write', family='uart', title='Queue one byte for transmission',
          args=[{'name': 'byte', 'ctype': 'uint8_t', 'meaning': 'the byte'}], parts=[{'role': 'uart_data', 'action': 'write', 'value': '{byte}'}],
          returns='void', c_name='HAL_UART_WRITE', intent='a push into the transmit buffer (call when tx_ready)', basis='%s (uart_poll_out)' % _ZU),
+    dict(_P, name='uart.rx_ready', family='uart', title='Is a received byte waiting?', parts=[{'role': 'uart_rx_ready', 'action': 'read'}],
+         returns='flag', c_name='HAL_UART_RX_READY',
+         intent='nonzero when the receive buffer holds an unread byte: the polled way to receive, with no interrupt vector, so the code '
+                'that calls it is the same text on every chip', basis='%s (uart_poll_in returns -1 when no byte is waiting)' % _ZU),
     dict(_P, name='uart.read', family='uart', title='Take the oldest received byte', parts=[{'role': 'uart_data', 'action': 'read_value'}],
          returns='byte', c_name='HAL_UART_READ', intent='a pop from the receive buffer (the error flags of that byte must be read first)',
          basis='%s (uart_poll_in)' % _ZU),
@@ -226,6 +230,13 @@ OPERATIONS += [
          basis='%s; %s' % (_ZC, _AW)),
     dict(_P, name='timer.irq_enable', family='timer', title='Interrupt once per period', parts=[{'role': 'timer_irq_enable', 'action': 'set'}],
          returns='void', c_name='HAL_TIMER_IRQ_ENABLE', intent='the period vector runs at every restart', basis=_ZC),
+    dict(_P, name='timer.elapsed', family='timer', title='Has a period ended since the flag was last cleared?',
+         parts=[{'role': 'timer_flag', 'action': 'read'}], returns='flag', c_name='HAL_TIMER_ELAPSED',
+         intent='nonzero once the counter has restarted: the polled way to keep a period, with no interrupt vector, so the code that '
+                'calls it is the same text on every chip', basis='%s (counter_get_pending_int)' % _ZC),
+    dict(_P, name='timer.elapsed_clear', family='timer', title='Take note of the period that ended',
+         parts=[{'role': 'timer_flag', 'action': 'clear'}], returns='void', c_name='HAL_TIMER_ELAPSED_CLEAR',
+         intent='the flag timer.elapsed reads is dropped, so the next period is seen once', basis='no Arduino / Zephyr call: the flag register of the chip'),
     dict(_P, name='timer.vector', family='timer', title='The period interrupt vector', parts=[{'role': 'timer_vector', 'action': 'symbol'}],
          returns='vector name', c_name='HAL_TIMER_VECTOR', intent='the name an ISR() for the period is declared with', basis='avr-libc ISR(vector) naming'),
 ]
@@ -272,8 +283,8 @@ ROLES = ('direction', 'output', 'input', 'pull_up', 'pull_down', 'digital_input_
          'edge_sense', 'level_sense', 'edge_flag', 'edge_mask', 'edge_vector',
          'pwm_output', 'pwm_duty', 'pwm_mode', 'pwm_clock', 'pwm_update', 'route_out', 'route_in', 'io_mux_func',
          'uart_baud', 'uart_baud_x2', 'uart_double_speed', 'uart_frame_bits', 'uart_parity', 'uart_stop_bits', 'uart_tx_enable',
-         'uart_rx_enable', 'uart_rx_irq', 'uart_tx_ready', 'uart_data', 'uart_frame_error', 'uart_overrun', 'uart_rx_vector',
-         'timer_mode', 'timer_clock', 'timer_top', 'timer_irq_enable', 'timer_vector',
+         'uart_rx_enable', 'uart_rx_irq', 'uart_rx_ready', 'uart_tx_ready', 'uart_data', 'uart_frame_error', 'uart_overrun', 'uart_rx_vector',
+         'timer_mode', 'timer_clock', 'timer_top', 'timer_irq_enable', 'timer_flag', 'timer_vector',
          'adc_reference', 'adc_enable', 'adc_prescaler', 'adc_channel', 'adc_start', 'adc_busy', 'adc_result',
          'wdt_enable', 'wdt_kick', 'wdt_disable', 'wdt_reset_flag', 'wdt_reset_flags')
 ACTIONS = ('set', 'clear', 'toggle', 'read', 'lookup', 'symbol', 'write', 'read_value', 'strobe', 'wait', 'call')

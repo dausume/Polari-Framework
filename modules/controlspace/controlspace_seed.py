@@ -6,7 +6,7 @@ those has a source yet: they come from a control-plant on a bench (cs-4) or from
 """
 import json
 
-from controlspace.controlspace_basis import ControlDesign, ControlNode, ControlLoopState, ControlPlant, ControlRun, ControlBinding
+from controlspace.controlspace_basis import ControlDesign, ControlNode, ControlLoopState, ControlPlant, ControlRun, ControlBinding, ControlProgramPart
 from controlspace.custom.control_state import ENUMS
 
 SEED_CONTROL_DESIGNS = []
@@ -29,6 +29,13 @@ SEED_CONTROL_ENUM_MAPPINGS = [
      'labels_json': json.dumps(labels), 'unknown_label': 'unknown', 'wire_type': 'u8', 'origin': 'seeded',
      'notes': _ENUM_NOTES[f]}
     for f, labels in sorted(ENUMS.items())]
+# cs-12: the one word field of ControlProgramPart, the same way
+from controlspace.custom.control_vm import PART_ENUMS as _PART_ENUMS  # noqa: E402
+SEED_CONTROL_ENUM_MAPPINGS += [
+    {'name': 'ControlProgramPart.step', 'object_class': 'ControlProgramPart', 'field': 'step',
+     'labels_json': json.dumps(_PART_ENUMS['step']), 'unknown_label': 'unknown', 'wire_type': 'u8', 'origin': 'seeded',
+     'notes': 'cs-12: begin (the program\'s whole length follows) | data (bytes at an offset) | commit (run it, if '
+              'complete, checked and the loop is off). Wire: 1 byte (0 = unknown).'}]
 
 CONTROLSPACE_SEED_PAIRS = [
     ('ControlDesign', ControlDesign, SEED_CONTROL_DESIGNS),
@@ -39,6 +46,7 @@ CONTROLSPACE_SEED_PAIRS = [
     ('ControlRun', ControlRun, []),
     # cs-4b: no binding is seeded (a pot's travel and a drive's full scale are facts of one bench)
     ('ControlBinding', ControlBinding, []),
+    ('ControlProgramPart', ControlProgramPart, []),
 ]
 
 # The firmware compiler registers through the core's graph-compiler seam: a row of the core's own class.

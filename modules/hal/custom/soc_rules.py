@@ -115,6 +115,7 @@ RULES = {
             'uart_tx_enable': {'registers': ['UCSR{u}B'], 'match': 'name', 'field': 'TXEN{u}', 'cite': '§20.11.3 UCSRnB p.202 (TXENn)'},
             'uart_rx_enable': {'registers': ['UCSR{u}B'], 'match': 'name', 'field': 'RXEN{u}', 'cite': '§20.11.3 UCSRnB p.202 (RXENn)'},
             'uart_rx_irq': {'registers': ['UCSR{u}B'], 'match': 'name', 'field': 'RXCIE{u}', 'cite': '§20.11.3 UCSRnB p.201 (RXCIEn)'},
+            'uart_rx_ready': {'registers': ['UCSR{u}A'], 'match': 'name', 'field': 'RXC{u}', 'cite': '§20.11.2 UCSRnA p.200 (RXCn: unread data in the receive buffer)'},
             'uart_tx_ready': {'registers': ['UCSR{u}A'], 'match': 'name', 'field': 'UDRE{u}', 'cite': '§20.11.2 UCSRnA p.201 (UDREn)'},
             'uart_data': {'registers': ['UDR{u}'], 'match': 'name', 'field': 'UDR{u}',
                           'cite': '§20.11.1 UDRn p.200: one address, the receive buffer on read and the transmit buffer on write'},
@@ -132,6 +133,7 @@ RULES = {
                           'cite': '§18.7.2 CTC mode p.155: the counter clears when it matches OCR2A, so a period is (OCR2A + 1) prescaled clocks; '
                                   'section 18.11.4 OCR2A p.166 (8-bit)'},
             'timer_irq_enable': {'registers': ['TIMSK{t}'], 'match': 'name', 'field': 'OCIE{t}A', 'cite': '§18.11.6 TIMSK2 p.166-167 (OCIE2A)'},
+            'timer_flag': {'registers': ['TIFR{t}'], 'match': 'name', 'field': 'OCF{t}A', 'cite': '§18.11.7 TIFR2 p.167 (OCF2A: set on a compare match, cleared by writing one)'},
             'timer_vector': {'vector': 'TIMER{t}_COMPA_vect', 'cite': 'avr-libc <avr/io.h> vector table (TIMER2_COMPA_vect)'},
             # adc family (peripheral ADC)
             'adc_reference': {'registers': ['ADMUX'], 'match': 'name', 'field': 'REFS', 'values': {'supply': 1},

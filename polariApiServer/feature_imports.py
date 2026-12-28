@@ -977,7 +977,7 @@ FEATURE_IMPORT_BLOCKS = (
     # ControlLoopState, the state object that commands a built loop on a real board, in the twin and in simReal.
     ('controlspace', (
         ('controlspace.controlspace_basis', ('ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant',
-                                             'ControlRun', 'ControlBinding', 'CONTROLSPACE_CLASSES')),
+                                             'ControlRun', 'ControlBinding', 'ControlProgramPart', 'CONTROLSPACE_CLASSES')),
         ('controlspace.controlspace_seed', ('CONTROLSPACE_SEED_PAIRS',)),
     )),
     # robot_mounts (Dustin 2026-12-28): how a mechanical drive unit reaches one axis of a robot arm.

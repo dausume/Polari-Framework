@@ -5,7 +5,8 @@ ISOTOPE FIT, derived from what each isotope REQUIRES of the HAL (hal-2, HAL_CATO
 doing a catom's job) fits a pin of a chip when every HAL operation it declares for that variable resolves there. Nothing per board
 is coded: a new chip (or a new isotope) is answered by the same rule.
 
-  catalogue()                     -> [{catom, isotope, dir, requires{variable: [ops]}}] for every isotope.json under board's catoms
+  catalogue()                     -> [{catom, isotope, dir, requires{variable: [ops]}, owner}] for every isotope.json under board's catoms
+                                     and under any module's own custom/catoms/ (roots())
   fit(catom, isotope, soc)        -> [{pin, verdict fits | missing, missing ops, why}] one row per pin the chip's tables reach
   summary()                       -> [{catom, isotope, requires, <soc>_fits, ...}] one row per isotope with its fit count per chip
 
@@ -25,12 +26,28 @@ def _catoms_root():
     return os.path.join(os.path.dirname(bc.__file__), 'firmware', 'uno', 'catoms')
 
 
+def roots():
+    """Every place isotopes are declared: the board module's catalogue, then any module's own `custom/catoms/` (cs-12: a
+    module that owns a piece of firmware declares it beside its code; the fit rule is the same and nothing is listed by hand).
+    -> [(owner module, directory)]"""
+    modules = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    out = [('board', _catoms_root())]
+    for d in sorted(glob.glob(os.path.join(modules, '*', 'custom', 'catoms'))):
+        out.append((os.path.basename(os.path.dirname(os.path.dirname(d))), d))
+    return out
+
+
 def catalogue():
-    out = []
-    for p in sorted(glob.glob(os.path.join(_catoms_root(), '*', 'isotopes', '*', 'isotope.json'))):
-        d = os.path.dirname(p)
-        catom = os.path.basename(os.path.dirname(os.path.dirname(d)))
-        out.append({'catom': catom, 'isotope': os.path.basename(d), 'dir': d, 'requires': HP.requires(d)})
+    out, seen = [], {}
+    for owner, root in roots():
+        for p in sorted(glob.glob(os.path.join(root, '*', 'isotopes', '*', 'isotope.json'))):
+            d = os.path.dirname(p)
+            catom = os.path.basename(os.path.dirname(os.path.dirname(d)))
+            key = (catom, os.path.basename(d))
+            if key in seen:
+                raise ValueError('isotope %s:%s is declared twice (modules %s and %s)' % (key[0], key[1], seen[key], owner))
+            seen[key] = owner
+            out.append({'catom': catom, 'isotope': os.path.basename(d), 'dir': d, 'requires': HP.requires(d), 'owner': owner})
     return out
 
 

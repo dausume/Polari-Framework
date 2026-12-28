@@ -160,6 +160,16 @@ check('compile gives the step function as text; with a binding, also the design-
       and f['firmware_part'] and {'hw_binding.c', 'control_loop_cfg.h'} <= {a['name'] for a in f['artifacts']}
       and 'main.c' not in [a['name'] for a in f['artifacts']], [a['name'] for a in f.get('artifacts', [])])
 M.objectTables['GraphCompilerDefinition']['controlspace-loop'].enabled = False
+pg = run('controlspace-program', design_name='light')
+from controlspace.custom import control_vm as _VM
+_m = _VM.Machine(bytes.fromhex(pg.get('image_hex', '')) or b'') if pg.get('ok') else None
+check('the program door gives the same design as the bytes a running firmware loads in place of its controller '
+      '(%s bytes for %s nodes, in %s parts), with what a device must hold and the setpoint\'s limits in counts; it '
+      'reads only, and refuses a design that does not state its fraction bits'
+      % (pg.get('bytes'), pg.get('needs', {}).get('nodes'), pg.get('parts')),
+      pg['ok'] and _m is not None and _m.frac_bits == 16 and pg['needs']['image'] == pg['bytes'] == len(pg['image_hex']) // 2
+      and pg['inputs'][0]['kind'] == 'setpoint' and pg['inputs'][0]['lo'] is not None and pg['revision'] == _m.design_rev
+      and is_read_only(A.program) and 'frac_bits' in run('controlspace-program', design_name='crit').get('error', ''), pg)
 c = run('controlspace-compile', design_name='light')
 check('with the compiler\'s row disabled, the door refuses', c['ok'] is False and 'disabled' in c['error'], c)
 M.objectTables['AnalysisDefinition']['controlspace-validate'].enabled = False

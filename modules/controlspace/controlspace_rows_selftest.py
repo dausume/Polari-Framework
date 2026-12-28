@@ -28,6 +28,11 @@ py = {'str': str, 'int': int, 'float': float, 'bool': bool}
 check('ControlLoopState has exactly the fields of the reference map, in its order, each with the map\'s type',
       [p.name for p in a] == list(ST.FIELD_NAMES) and all(p.annotation is py[f[1]] for p, f in zip(a, ST.FIELDS)),
       [p.name for p in a])
+ap = args(B.ControlProgramPart)
+from controlspace.custom import control_vm as VMX
+check('ControlProgramPart (cs-12) has exactly the fields of its reference map, in its order, each with the map\'s type',
+      [p.name for p in ap] == [f[0] for f in VMX.PART_FIELDS]
+      and all(p.annotation is dict(py, bytes=bytes)[f[1]] for p, f in zip(ap, VMX.PART_FIELDS)), [p.name for p in ap])
 check('every argument of the three classes has a default and manager comes last',
       all(p.default is not inspect.Parameter.empty for c in B.CONTROLSPACE_CLASSES for p in args(c))
       and all(list(inspect.signature(getattr(c.__init__, '__wrapped__', c.__init__)).parameters)[-1] == 'manager'
@@ -71,11 +76,11 @@ check('rows shaped as the classes run in the reference evaluator: a PI loop brin
 PAIRS = {}
 for _n, _c, _r in S.CONTROLSPACE_SEED_PAIRS:
     PAIRS.setdefault(_n, []).extend(_r)
-check('the six classes register with no seeded rows: a seeded design, control-plant or binding would carry numbers with no '
+check('the seven classes register with no seeded rows: a seeded design, control-plant or binding would carry numbers with no '
       'source, and runs are made by trials',
-      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:6]]
+      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:7]]
       == [(c, c, 0) for c in ('ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun',
-                              'ControlBinding')])
+                              'ControlBinding', 'ControlProgramPart')])
 from grpcbridge.custom import wire_contract as WC
 from controlspace.custom import control_device as DV
 erows = [SimpleNamespace(**r) for r in S.SEED_CONTROL_ENUM_MAPPINGS]
@@ -85,7 +90,7 @@ check('what IS seeded are rows of other modules\' classes that describe ours: th
       'one-call solution, the board module\'s firmware variant for a loop, and the two word-to-byte mappings; a server reading the mappings builds the same wire '
       '(same hash) as the code-held labels',
       sorted(PAIRS) == sorted(['ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun', 'ControlBinding',
-                               'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping',
+                               'ControlProgramPart', 'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping',
                                'FirmwareVariant'])
       and [v['app'] for v in PAIRS['FirmwareVariant']] == ['control_loop']
       and len(PAIRS['AnalysisDefinition']) >= 4 and len(PAIRS['SolutionDefinition']) == len(PAIRS['AnalysisDefinition'])

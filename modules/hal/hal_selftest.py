@@ -102,8 +102,8 @@ def main():
         for r in rows:
             cls(**r, manager=m)
     check('seven classes (+ HalIsotopeNeed, hal-iso); two seeded (operations, mechanisms)', len(HAL_CLASSES) == 7 and [p[0] for p in HAL_SEED_PAIRS] == ['HalOperation', 'HalAccessMechanism'])
-    check('52 operations (10 GPIO + 12 interrupt incl. the two level triggers, hal-iso + 5 pwm, hal-3b; 13 uart + 3 timer + 5 adc + 4 wdt, hal-3b step 1; gpio.pull_none + gpio.digital_input_off for the analog isotope), every part\'s role and action in the vocabulary',
-          len(OPS.OPERATIONS) == 52 and all(p['role'] in OPS.ROLES and p['action'] in OPS.ACTIONS for o in OPS.OPERATIONS for p in OPS.parts(o))
+    check('55 operations (10 GPIO + 12 interrupt incl. the two level triggers, hal-iso + 5 pwm, hal-3b; 14 uart + 5 timer + 5 adc + 4 wdt, hal-3b step 1 and the polled tick and receive of cs-12; gpio.pull_none + gpio.digital_input_off for the analog isotope), every part\'s role and action in the vocabulary',
+          len(OPS.OPERATIONS) == 55 and all(p['role'] in OPS.ROLES and p['action'] in OPS.ACTIONS for o in OPS.OPERATIONS for p in OPS.parts(o))
           and all(o['basis'] for o in OPS.OPERATIONS))
     check('every implemented access mechanism has templates for its actions and a cite',
           all(mm['cite'] and (mm['kind'] == 'setup' or not mm.get('implemented', True) or mm['templates']) for mm in MX.MECHANISMS))
@@ -241,9 +241,9 @@ def main():
     print('-- doors + page')
     api = HalAPI(polServer=None, manager=m)
     rs = _Resp(); api.on_get_units(_Req(), rs, 'atmega328p')
-    check('/api/hal/socs/atmega328p/units: one row per pin op x pin (27 x 23) + one per peripheral op x its own instance (25: USART0 13, TIMER2 3, ADC 5, WDT 4), '
-          '8 x 23 + 6 gpio + 106 interrupt + 29 pwm + 25 peripheral resolved',
-          rs.media['ok'] and rs.media['count'] == 27 * 23 + 25 and rs.media['resolved'] == 8 * 23 + 6 + 106 + 29 + 25, (rs.media['count'], rs.media['resolved']))
+    check('/api/hal/socs/atmega328p/units: one row per pin op x pin (27 x 23) + one per peripheral op x its own instance (28: USART0 14, TIMER2 5, ADC 5, WDT 4), '
+          '8 x 23 + 6 gpio + 106 interrupt + 29 pwm + 28 peripheral resolved',
+          rs.media['ok'] and rs.media['count'] == 27 * 23 + 28 and rs.media['resolved'] == 8 * 23 + 6 + 106 + 29 + 28, (rs.media['count'], rs.media['resolved']))
     rs = _Resp(); api.on_get_units(_Req({'board': 'arduino-uno-r3', 'pins': 'D13,D2'}), rs, 'atmega328p')
     check('?board=&pins= reads board pins (2 pins x 27 pin ops)', rs.media['count'] == 54 and rs.media['rows'][0]['board_pin'] == 'D13')
     for view in ('steps', 'levels', 'bindings', 'checks'):
@@ -262,7 +262,7 @@ def main():
     check('/api/hal/socs/esp32c3/header?pins=GPIO8 previews just that pin: the file + its lines',
           rs.media['ok'] and 0 < rs.media['units'] < 30 and rs.media['rows'][0]['line'] == 1, rs.media.get('units'))
     rs = _Resp(); api.on_get_operations(_Req(), rs)
-    check('/api/hal/operations reads the loaded rows', rs.media['from'] == 'rows' and rs.media['count'] == 52)
+    check('/api/hal/operations reads the loaded rows', rs.media['from'] == 'rows' and rs.media['count'] == 55)
     page = SEED_HAL_PAGE_DISPLAYS[0]
     import json as _j
     blob = page['definition']
@@ -485,8 +485,8 @@ def main():
     check('read-button/pin-change-interrupt requires 5 HAL operations on button_pin and fits all 23 UNO chip pins (Port C cited)',
           pci['requires'].count(',') == 4 and pci['atmega328p_fits'] == '23 of 23 pins', pci)
     # hal-3b step 1: every isotope of the sample now names its HAL operations (none left 'not written against the HAL yet'), and every one fits the UNO
-    check('every isotope is written against the HAL and fits the UNO (13 isotopes, the sample\'s jobs)',
-          len(rs.media['rows']) == 13 and not [r for r in rs.media['rows'] if r['atmega328p_fits'] == 'not written against the HAL yet' or not r['requires']]
+    check('every isotope is written against the HAL and fits the UNO (14 isotopes: the sample\'s jobs and, from the controlspace module\'s own catalogue, the interpreted control loop)',
+          len(rs.media['rows']) == 14 and not [r for r in rs.media['rows'] if r['atmega328p_fits'] == 'not written against the HAL yet' or not r['requires']]
           and all(r['atmega328p_fits'].startswith('fits') or r['atmega328p_fits'].split(' of ')[0] not in ('0', '') for r in rs.media['rows']),
           [(r['key'], r['atmega328p_fits']) for r in rs.media['rows']])
     rs = _Resp(); api.on_get_isotope_fit(_Req({'soc': 'esp32c3'}), rs, 'read-button:pin-change-interrupt')

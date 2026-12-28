@@ -118,6 +118,12 @@ _A = (
      'The design\'s fixed-point C step function as text; with a binding, also the config and the sensor and drive '
      'binding the board module\'s uno-control-loop variant places in its project. The design must state frac_bits '
      '(and report_every with a binding). Making and building the project: pol board gen / pol board build.'),
+    ('controlspace-program', 'program',
+     {'design_name': 'a ControlDesign name'},
+     'The design as a program for a device\'s interpreter: the bytes a running firmware loads in place of its '
+     'controller (the same integer operations as the compiled C), what a device must hold to run them (nodes, words '
+     'of state, bytes), its inputs with their stated limits in counts, and how many ControlProgramPart objects carry '
+     'it. The design must state frac_bits. Nothing is sent.'),
 )
 SEED_CONTROL_ANALYSES = [dict(name=n, domain='controlspace', callable_ref='controlspace.custom.control_analyses:' + fn,
                               description=d, params_json=json.dumps(p), enabled=True, is_prior=True, provenance_id=PROV,

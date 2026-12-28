@@ -72,7 +72,8 @@ def decode(spec, payload):
             values[f['name']] = payload[p] != 0; p += 1
         else:
             n = struct.unpack_from('<H', payload, p)[0]; p += 2
-            values[f['name']] = payload[p:p + n].decode('utf-8', 'replace'); p += n
+            raw = bytes(payload[p:p + n]); p += n
+            values[f['name']] = raw if f['ptype'] == 'bytes' else raw.decode('utf-8', 'replace')   # a byte field is bytes, not text
     if p != len(payload):
         raise ValueError('payload has %d trailing byte(s) after the present fields' % (len(payload) - p))
     return index, present, values
