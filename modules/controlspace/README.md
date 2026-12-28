@@ -99,6 +99,18 @@ design or the number changed since the search.
 model. That model has no actuator limit, so state `drive_max`: on the YH-JM1 joint a drive weight of 0.001 asks for
 154 V of a 10.8 V bus. `controlspace-lqr-tune-record` keeps the search as a run of kind `lqr-tuning`.
 
+### The SRM speed loop as a design
+
+The motors module wrote its SRM speed loop in code (`motors.custom.axf_srm_transient.run`). `control_srm` gives the
+same loop as design nodes, with the gains from that module's own rule, and `SampledLoop` runs any design inside a
+plant that steps on its own finer clock (the controller runs once per period, its output is held between).
+The motors run takes it as `speed_loop=`; without it the run is unchanged.
+
+Measured on the synthetic card of the motors selftest (20 rev/s command): the design at 20 kHz stays within 0.13 %
+of the command of the motors loop's speed trace, at 1 kHz within 0.14 %. One difference is stated, not hidden: a
+design's upper limit is one number, while the machine's current cap falls with speed. A limit read from an input
+would close it; no node kind does that yet.
+
 ## A joint as a device: the gateway (cs-11)
 
 A joint is bound like a board: a `ControlBinding` row of board `can-joint` (design, loop name, wire device id; in
