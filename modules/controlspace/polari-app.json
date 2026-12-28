@@ -51,6 +51,7 @@
    "controlspace_seed"
   ],
   "selftests": [
+   "control_actions_selftest",
    "control_analyses_selftest",
    "control_avr_selftest",
    "control_binding_avr_selftest",
@@ -72,6 +73,7 @@
    "controlspace_selftest"
   ],
   "custom": [
+   "custom/control_actions",
    "custom/control_analyses",
    "custom/control_binding",
    "custom/control_can_bus",

@@ -117,6 +117,23 @@ The machine's current cap falls with speed, and a loop that does not know it is 
 passed. It is the same in the float reference, the fixed-point model and the generated C (bit for bit).
 On the SRM, the same loop without the cap as an input is 0.181 rad/s from the motors loop instead of 0.035.
 
+## The layer above the loops (cs-9, first part)
+
+What plans or learns above the loops acts by moving their setpoints and reads what they report. `control_actions`
+states that interface as data, read from the rows that exist:
+
+- **Action space:** one number per loop, where -1..+1 stands for the `lo..hi` of the design's setpoint block.
+  `enable` is a yes/no beside it. Gains are not actions.
+- **Observation space:** per loop, from its `ControlLoopState` report: setpoint and measurement on the same scale,
+  error as a fraction of the range, output, saturated, enabled, status, and whether the last command was
+  confirmed (1, 0, or not known).
+- **What the loop can do:** the latest kept run of its design at this revision (rise, settling, overshoot). No
+  kept run means not known, never 0.
+
+An action beyond -1..+1 is refused or clipped, whichever the caller states; a clipped loop is named. A value not
+yet heard is `None`; a vector for a network is made only by stating what `None` becomes, with a `known` flag per
+entry. Commands made here travel the same path as any other command (wire frame, gateway, bus).
+
 ## A joint as a device: the gateway (cs-11)
 
 A joint is bound like a board: a `ControlBinding` row of board `can-joint` (design, loop name, wire device id; in
