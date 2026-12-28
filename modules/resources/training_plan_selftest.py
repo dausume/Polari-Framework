@@ -64,9 +64,13 @@ check('...and it names what could hold it (the 80 GB offers)', set(big['feasible
 check('unknown: an ASIC with no stated efficiency cannot be timed, and says so',
       tp.estimate(dict(params=1e8, substrate='mystery'), OFFERS)['feasible']['verdict'] == 'unknown')
 slow = tp.estimate(dict(params=1e9, substrate='card'), OFFERS)
-check('FEASIBLE BUT IMPRACTICAL: 1B compute-optimal on the card (24 ATU buffered: 3.97 weeks) fits and finishes, '
-      'past the 14 practical days', slow['feasible']['verdict'] == 'feasible'
-      and slow['practical']['verdict'] == 'impractical', (slow['feasible'], slow['practical']))
+check('FEASIBLE, PRACTICAL-SLOW: 1B on the card (3.97 weeks) is past the 14-day line but inside 2 x it: graded, '
+      'not a cliff', slow['feasible']['verdict'] == 'feasible'
+      and slow['practical']['verdict'] == 'practical-slow', (slow['feasible'], slow['practical']))
+check('...and impractical with slow_factor 1 (the old hard line) or past 28 days (2B on the card)',
+      tp.estimate(dict(params=1e9, substrate='card', slow_factor=1), OFFERS)['practical']['verdict'] == 'impractical'
+      and tp.estimate(dict(params=2e9, substrate='card', count=2), OFFERS)['practical']['verdict'] == 'impractical')
+check('...slow_factor under 1 is refused', not tp.estimate(dict(params=1e9, substrate='card', slow_factor=0.5), OFFERS)['ok'])
 check('...and practical with a longer practical_days (30)',
       tp.estimate(dict(params=1e9, substrate='card', practical_days=30), OFFERS)['practical']['verdict'] == 'practical')
 check('impractical reads its time in months of continuous running when long (1B x 2T tokens: 91 months)',
@@ -323,6 +327,27 @@ _c1 = tp.estimate({'params': 5e8, 'substrate': 'buy-rtx-3090-used', 'count': 4, 
 _c10 = tp.estimate({'params': 5e8, 'substrate': 'buy-rtx-3090-used', 'count': 4, 'link_gbps': 10}, SEED_COMPUTE_OFFERS)
 check('network: four bought 3090s at 10 Gb/s carry the network in the cost, and the note names it',
       'ConnectX-3' in _c10['cost']['note'] and _c10['cost']['usd_buffered'] > 4 * (650 + 424.95), _c10['cost'])
+
+_to = tp.estimate(dict(params=1e9, substrate='buy-rtx-3090-used', count=4, link_gbps=10, sync_every=8),
+                  SEED_COMPUTE_OFFERS)
+check('trade-off: 1B on 4 used 3090s at 10 Gb/s (2.14 weeks) is practical-slow, and the trade-off is attached',
+      _to['practical']['verdict'] == 'practical-slow' and _to['trade_off']['ok'], _to['practical'])
+_own = {x['option']: x for x in _to['trade_off']['frontier_to_own']}
+check('trade-off: to own, the 3090 cluster is dominated (2 R9700s: a little faster, under half the cost), and the '
+      'cheapest practical bought option is named with what it saves (4 PRO 4000 SFF: cheaper AND inside 14 days)',
+      _to['trade_off']['verdict'].startswith('dominated to own: buy-radeon-ai-pro-r9700 x2')
+      and _to['trade_off']['cheapest_practical']['option'] == 'buy-rtx-pro-4000-sff x4'
+      and _to['trade_off']['cheapest_practical']['costs_more_by_usd'] < 0
+      and 'buy-radeon-ai-pro-r9700 x4' in _own and 'buy-rtx-3090-used x4' not in _own, _to['trade_off'].get('verdict'))
+check('trade-off: rentals are compared apart (cheaper for one job, nothing kept): the cheapest rented is named',
+      _to['trade_off']['cheapest_rented']['option'].startswith('featherless-mi325x')
+      and not any(x['kind'] == 'rent_hourly' for x in _to['trade_off']['frontier_to_own']))
+_w = tp.estimate(dict(params=1e9, substrate='buy-rtx-3090-used', count=4, link_gbps=10, sync_every=8,
+                      usd_per_day=100), SEED_COMPUTE_OFFERS)['trade_off']
+check('trade-off: usd_per_day weighs them (cost + days x it) and names the best; unset, nothing is weighed',
+      _w['best_weighed'] and all('weighed_usd' in x for x in _w['frontier']) and 'best_weighed' not in _to['trade_off'])
+check('trade-off: a plainly practical plan carries none',
+      'trade_off' not in tp.estimate(dict(params=1e8, substrate='buy-rtx-3090-used'), SEED_COMPUTE_OFFERS))
 
 mgr = types.SimpleNamespace(objectTables={
     'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},

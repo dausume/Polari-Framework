@@ -23,11 +23,17 @@ The estimate:
                   No amount of time helps; for training, the offers and nodes that could hold it are named
     unknown       its rate is unknown (no stated TFLOP/s or bandwidth, or an ASIC with no stated efficiency)
     feasible      otherwise
-  PRACTICAL  is it worth doing as asked? (only asked of a feasible plan)
-    impractical   training: takes longer than practical_days of continuous running (default 14, a knob);
-                  running: decodes under min_tokens_per_s at every precision that fits
-    over-limit    training: past max_days or max_usd
-    practical     otherwise
+  PRACTICAL  is it worth doing as asked? (only asked of a feasible plan). Graded, not a cliff:
+    practical       training: within practical_days of continuous running (default 14, a knob)
+    practical-slow  past practical_days but within slow_factor x it (default 2: up to 28 days). Slower is worth it
+                    when it costs less: the trade-off says against what (the options on record that are faster,
+                    cheaper, or both)
+    impractical     training: past slow_factor x practical_days; running: under min_tokens_per_s at every precision
+    over-limit      training: past max_days or max_usd (the user's own hard limits stay hard)
+  TRADE-OFF  for a plan that is not plainly practical, the same job on every offer on record (1, 2 and 4 copies,
+    the plan's link and sync): its time and cost, and which are on the frontier (no other option both faster and
+    no dearer, or cheaper and no slower). With usd_per_day (what a day sooner is worth to you; 0 = not set) each
+    also gets weighed_usd = cost + days x usd_per_day, and the best weighed is named. Nothing is weighed for you.
   So 100M on a few old computers is feasible (it fits, it finishes) and impractical (it takes months).
   The same two questions a third time for FINE-TUNING a pretrained model of `params` (QLoRA, on the training
   substrate, finetune_tokens tokens, default 100M), in its own unit, AFTU (base-parameter-tokens / 1e18): it holds the
@@ -50,16 +56,16 @@ ROW = 'TrainingPlan'
 FIELDS = ('name', 'model_name', 'params', 'tokens', 'tokens_per_param', 'substrate_kind', 'substrate', 'stack',
           'buffer', 'headroom', 'max_days', 'max_usd', 'practical_days', 'kwh_price', 'usd_per_eur', 'notes',
           'run_substrate_kind', 'run_substrate', 'min_tokens_per_s', 'finetune_tokens', 'count', 'link_gbps',
-          'step_tokens', 'micro_tokens', 'sync_every', 'link_efficiency')
+          'step_tokens', 'micro_tokens', 'sync_every', 'link_efficiency', 'slow_factor', 'usd_per_day')
 DEFAULTS = {'model_name': '', 'params': 0.0, 'tokens': 0.0, 'tokens_per_param': 20.0, 'substrate_kind': 'offer',
             'substrate': '', 'stack': 'tuned', 'buffer': 1.2, 'headroom': 0.7, 'max_days': 0.0, 'max_usd': 0.0,
             'practical_days': 14.0, 'kwh_price': 0.15, 'usd_per_eur': 1.10, 'notes': '',
             'run_substrate_kind': '', 'run_substrate': '', 'min_tokens_per_s': 5.0, 'finetune_tokens': 1e8,
             'count': 1.0, 'link_gbps': 1.0, 'step_tokens': 524288.0, 'micro_tokens': 16384.0, 'sync_every': 1.0,
-            'link_efficiency': 0.9}
+            'link_efficiency': 0.9, 'slow_factor': 2.0, 'usd_per_day': 0.0}
 _NUM = ('params', 'tokens', 'tokens_per_param', 'buffer', 'headroom', 'max_days', 'max_usd', 'practical_days',
         'kwh_price', 'usd_per_eur', 'min_tokens_per_s', 'finetune_tokens', 'count', 'link_gbps', 'step_tokens',
-        'micro_tokens', 'sync_every', 'link_efficiency')
+        'micro_tokens', 'sync_every', 'link_efficiency', 'slow_factor', 'usd_per_day')
 LINK_EFFICIENCY = ac.DEFAULTS['link_efficiency']   # the share of a link's rate a collective gets (ai-capacity's)
 _MIB = 1024.0 * 1024.0
 _g = co._g
@@ -97,6 +103,8 @@ def _clean(fields):
         return None, 'the isle is already a cluster: count applies to an offer or a node'
     if not (p['link_gbps'] > 0 and p['step_tokens'] > 0 and p['micro_tokens'] > 0):
         return None, 'link_gbps, step_tokens and micro_tokens must be > 0'
+    if p['slow_factor'] < 1:
+        return None, 'slow_factor must be >= 1 (1 = practical_days is a hard line)'
     if not 0 < p['link_efficiency'] <= 1:
         return None, 'link_efficiency must be in (0, 1] (the share of the link a collective gets; measure it with the worker\'s /collective)'
     if p['sync_every'] < 1 or p['sync_every'] != int(p['sync_every']):
@@ -309,9 +317,10 @@ def _clustered(p, sub):
     desc, one, o, notes = sub
     one_usable = one['trainable_params'] * au.TRAIN_BYTES_PER_PARAM
     one_flops = (one['atu_per_hour'] or 0) * au.ATU_PARAM_TOKENS * 6.0 / 3600.0
-    strat, eff, comp, comm = cluster_efficiency(p['params'], n, one_usable, one_flops, p['link_gbps'],
-                                                p['step_tokens'], p['micro_tokens'], p['sync_every'],
-                                                p['link_efficiency'])
+    ce = cluster_efficiency(p['params'], n, one_usable, one_flops, p['link_gbps'], p['step_tokens'],
+                            p['micro_tokens'], p['sync_every'], p['link_efficiency'])
+    # None: the copies together cannot hold the model, or one copy has no rate; memory still adds (infeasible / unknown)
+    strat, eff, comp, comm = ce if ce else ('none (it does not fit, or no rate)', 0.0, None, None)
     atu_h = (one['atu_per_hour'] or 0) * n * eff or None
     merged = dict(one, atu_per_hour=atu_h, atu_per_day=atu_h * 24 if atu_h else None,
                   aftu_per_hour=au.aftu_per_hour(atu_h), aftu_per_day=(au.aftu_per_hour(atu_h) or 0) * 24 or None,
@@ -321,6 +330,9 @@ def _clustered(p, sub):
     desc = dict(desc, name='%s x%d' % (desc['name'], n), count=n, link_gbps=p['link_gbps'],
                 cluster={'strategy': strat, 'efficiency': round(eff, 3), 'compute_s_per_step': co._r(comp),
                          'network_s_per_step': co._r(comm), 'one_copy_trains_up_to': au.fmt_params(one['trainable_params'])})
+    if not ce:
+        return desc, merged, o, list(notes) + ['%d copies together cannot train it (it does not fit, or one copy has no '
+                                               'rate)' % n]
     notes = list(notes) + ['%d copies over %g Gb/s: %s, the network takes %.0f%% of each step' % (
         n, p['link_gbps'], strat, (1 - eff) * 100)]
     if eff < 0.5:
@@ -417,7 +429,7 @@ def _could_hold(params, p, offers, readings):
     return names
 
 
-def estimate(plan, offers=(), readings=(), benchmarks=()):
+def estimate(plan, offers=(), readings=(), benchmarks=(), _weigh=True):
     p, why = _clean(plan)
     if p is None:
         return {'ok': False, 'error': why}
@@ -476,21 +488,102 @@ def estimate(plan, offers=(), readings=(), benchmarks=()):
     out['limits'] = lim
     out['running'] = _running(p, offers, readings, benchmarks)
     out['finetune'] = _finetune(p, units, offer, offers, readings)
+    if _weigh and out['practical']['verdict'] in ('practical-slow', 'impractical', 'over-limit') and len(offers) > 1:
+        out['trade_off'] = trade_offs(p, offers, (hours, cost, _label(p)))
+    return out
+
+
+def _label(p):
+    n = int(p['count'])
+    return ('%s x%d' % (p['substrate'], n) if n > 1 else p['substrate']) if p['substrate_kind'] != 'isle' else 'the isle'
+
+
+def trade_offs(plan, offers, this=None, counts=(1, 2, 4)):
+    """The same job (the plan's params, tokens, link, sync) on every offer on record at 1, 2 and 4 copies: time,
+    cost, verdict, and the frontier (no other option both faster and no dearer, or cheaper and no slower).
+    `this` = (hours, usd, label) of the plan asked about, placed among them. usd_per_day > 0 adds weighed_usd."""
+    p, err = (plan, None) if 'slow_factor' in plan else _clean(plan)
+    if err:
+        return {'ok': False, 'error': err}
+    keep = {k: p[k] for k in ('params', 'tokens', 'tokens_per_param', 'stack', 'buffer', 'headroom', 'practical_days',
+                              'slow_factor', 'kwh_price', 'usd_per_eur', 'link_gbps', 'step_tokens', 'micro_tokens',
+                              'sync_every', 'link_efficiency')}
+    opts = []
+    for o in offers:
+        for n in counts:
+            e = estimate(dict(keep, substrate=_g(o, 'name'), count=n), offers, _weigh=False)
+            if not e.get('ok') or e['feasible']['verdict'] != 'feasible' or e['cost']['usd_buffered'] is None:
+                continue
+            cn = e['cost']['note'] or ''                         # an unpriced host or network: not comparable on cost
+            if 'host that is not priced' in cn or ('network between' in cn and 'not priced' in cn):
+                continue
+            opts.append({'option': '%s x%d' % (_g(o, 'name'), n) if n > 1 else _g(o, 'name'), 'kind': _g(o, 'kind'),
+                         'hours': e['time']['buffered_hours'], 'time': e['time']['buffered_text'],
+                         'usd': e['cost']['usd_buffered'], 'practical': e['practical']['verdict']})
+    if this and this[0] and this[1] is not None and not any(x['option'] == this[2] for x in opts):
+        opts.append({'option': this[2], 'kind': 'asked', 'hours': co._r(this[0]), 'time': au.fmt_duration(this[0], True),
+                     'usd': round(this[1], 2), 'practical': 'asked'})
+    beats = lambda y, x: (y['hours'] <= x['hours'] and y['usd'] < x['usd']) or (y['hours'] < x['hours'] and y['usd'] <= x['usd'])
+    owned = [x for x in opts if x['kind'] in ('buy', 'asked')]
+    for x in opts:
+        x['frontier'] = not any(beats(y, x) for y in opts)
+        # to own: among bought options only (a rental is cheaper for one job and leaves nothing; a bought card stays)
+        x['frontier_to_own'] = x in owned and not any(beats(y, x) for y in owned)
+        if p['usd_per_day']:
+            x['weighed_usd'] = round(x['usd'] + x['hours'] / 24.0 * p['usd_per_day'], 2)
+    opts.sort(key=lambda x: (x.get('weighed_usd', x['usd']), x['hours']))
+    front = [x for x in opts if x['frontier']]
+    out = {'ok': True, 'options': len(opts), 'frontier': sorted(front, key=lambda x: x['hours']),
+           'frontier_to_own': sorted([x for x in opts if x['frontier_to_own']], key=lambda x: x['hours']),
+           'usd_per_day': p['usd_per_day'] or None,
+           'note': 'cost and time are not weighed unless usd_per_day says what a day sooner is worth; options with an '
+                   'unpriced host or network are left out; a rental is priced for this one job and leaves nothing, a '
+                   'bought card stays yours (to own: bought options only)'}
+    if p['usd_per_day'] and opts:
+        out['best_weighed'] = opts[0]['option']
+    if this:
+        me = next((x for x in opts if x['option'] == this[2]), None)
+        if me:
+            out['this'] = me
+            pool = owned if me in owned else opts
+            better = [y for y in pool if beats(y, me)]
+            key = 'frontier_to_own' if me in owned else 'frontier'
+            out['verdict'] = (('on the frontier%s: nothing on record is both faster and no dearer'
+                               % (' to own' if me in owned else '')) if me[key] else
+                              'dominated%s: %s is faster or cheaper, and no worse at the other'
+                              % (' to own' if me in owned else '', min(better, key=lambda y: (y['usd'], y['hours']))['option']))
+            rented = [y for y in opts if y['kind'] not in ('buy', 'asked')]
+            if rented and me in owned:
+                rq = min(rented, key=lambda y: (y['usd'], y['hours']))
+                out['cheapest_rented'] = {'option': rq['option'], 'time': rq['time'], 'usd': rq['usd']}
+            quick = [y for y in pool if y['practical'] == 'practical']
+            if quick:
+                q = min(quick, key=lambda y: y['usd'])
+                out['cheapest_practical'] = {'option': q['option'], 'time': q['time'], 'usd': q['usd'],
+                                             'costs_more_by_usd': round(q['usd'] - me['usd'], 2),
+                                             'saves_days': round((me['hours'] - q['hours']) / 24.0, 2)}
     return out
 
 
 def _judge(p, hours, cost, text, cwhy=''):
-    """The practical axis for a feasible job: practical_days, then max_days / max_usd."""
-    if hours > p['practical_days'] * 24:
-        v = {'verdict': 'impractical', 'why': 'takes %s, past %g days of continuous running' % (text, p['practical_days'])}
+    """The practical axis for a feasible job: practical_days (graded by slow_factor), then max_days / max_usd."""
+    slow = p['practical_days'] * p['slow_factor']
+    if hours > slow * 24:
+        v = {'verdict': 'impractical', 'why': 'takes %s, past %g days of continuous running (%g x the %g-day line)'
+             % (text, slow, p['slow_factor'], p['practical_days'])}
     else:
         over = []
         if p['max_days'] and hours > p['max_days'] * 24:
             over.append('takes %s, past the %g-day deadline' % (text, p['max_days']))
         if p['max_usd'] and cost is not None and cost > p['max_usd']:
             over.append('costs $%.0f, past the $%.0f limit' % (cost, p['max_usd']))
-        v = ({'verdict': 'over-limit', 'why': '; '.join(over)} if over else
-             {'verdict': 'practical', 'why': 'finishes in %s (buffered), within %g days' % (text, p['practical_days'])})
+        if over:
+            v = {'verdict': 'over-limit', 'why': '; '.join(over)}
+        elif hours > p['practical_days'] * 24:
+            v = {'verdict': 'practical-slow', 'why': 'takes %s: past the %g-day line, within %g days; worth it when it '
+                 'costs less (see the trade-off)' % (text, p['practical_days'], slow)}
+        else:
+            v = {'verdict': 'practical', 'why': 'finishes in %s (buffered), within %g days' % (text, p['practical_days'])}
     if cwhy:
         v['why'] += '; ' + cwhy
     return v
@@ -738,7 +831,7 @@ def memory_rungs(manager=None, rungs='', models='', headroom='', tflops='', gbps
         for o in offers:
             if abs(float(_g(o, 'memory_gb') or 0) * max(1, int(_g(o, 'gpus') or 1)) - gb) >= 0.5:
                 continue
-            prac = {'train': [], 'finetune': [], 'run': []}
+            prac, slow = {'train': [], 'finetune': [], 'run': []}, []
             for p in sorted(models_l):
                 e = estimate({'params': p, 'substrate': _g(o, 'name'), 'headroom': k['headroom'], 'stack': k['stack'],
                               'buffer': k['buffer'], 'practical_days': k['practical_days'],
@@ -752,6 +845,8 @@ def memory_rungs(manager=None, rungs='', models='', headroom='', tflops='', gbps
                                 ('run', e['running'].get('practical'))):
                     if v == 'practical':
                         prac[axis].append(au.fmt_params(p))
+                    elif v == 'practical-slow' and axis == 'train':
+                        slow.append(au.fmt_params(p))
             box, _ = _cost(o, 0.0, {'count': 1, 'kwh_price': 0.0, 'usd_per_eur': 1.10, 'link_gbps': 1.0}) \
                 if _g(o, 'kind') == 'buy' else (None, '')
             host_unpriced = bool(_g(o, 'needs_host')) and not _g(o, 'host_price')
@@ -759,7 +854,8 @@ def memory_rungs(manager=None, rungs='', models='', headroom='', tflops='', gbps
                           'added_usd': None if host_unpriced or box is None else round(box, 2),
                           'price': _g(o, 'price'), 'currency': _g(o, 'currency'), 'backend': _g(o, 'backend'),
                           'verified': bool(_g(o, 'verified')), 'practical_up_to': {
-                              a: (v[-1] if v else None) for a, v in prac.items()}})
+                              a: (v[-1] if v else None) for a, v in prac.items()},
+                          'slow_up_to': slow[-1] if slow else None})
         bought = [c for c in cards if c['added_usd'] is not None]
         cheapest = min(bought, key=lambda c: c['added_usd'], default=None)
         out.append({'memory_gb': gb, 'count': n,
