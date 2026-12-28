@@ -6,7 +6,7 @@ spaces (hwdigital's logic blocks): a ControlDesign row and its ControlNode rows 
 shared validator, and a reference evaluator that the firmware build and the twin must both agree with.
 
 A design is a block diagram evaluated once per control period, in dependency order. The loop closes OUTSIDE the
-diagram, through the plant (a drive, a MuJoCo joint, a bench rig), so the diagram itself has no cycles.
+diagram, through the control-plant (a drive, a MuJoCo joint, a bench rig), so the diagram itself has no cycles.
 
 Node kinds (NODE_KINDS):
   setpoint      an input: the commanded value (from a state object's command fields). params: lo, hi (optional
@@ -219,7 +219,7 @@ def expand_components(manager, design_name, _stack=()):
 def design_specs(manager, design_name):
     """The validated design -> dict(name, period_s, specs, order, inputs, outputs, layers). Components are expanded
     (expand_components), so what comes back is one flat diagram whatever the depth. Refuses: a dangling input, a
-    cycle (the loop must close through the plant), no output, no period."""
+    cycle (the loop must close through the control-plant), no output, no period."""
     design, period, specs, tree = expand_components(manager, design_name)
     for s in specs.values():
         for src in s['inputs']:
@@ -232,7 +232,7 @@ def design_specs(manager, design_name):
     while left:
         ready = [n for n in left if all(i in done for i in specs[n]['inputs'])]
         if not ready:
-            raise ValueError("the diagram has a cycle among %s: a loop closes through the plant, not inside the "
+            raise ValueError("the diagram has a cycle among %s: a loop closes through the control-plant, not inside the "
                              "diagram" % ', '.join(left))
         order += ready
         done.update(ready)
@@ -364,10 +364,10 @@ class Controller:
                 for n, st in self.state.items() if 'e' in st}
 
 
-# ---------------------------------------------------------------- plants for bench runs
+# ---------------------------------------------------------------- control-plants for bench runs
 
 def _reader(primary, outputs):
-    """A plant's read(): the primary measurement, with read.outputs() -> every named quantity it can measure."""
+    """A control-plant's read(): the primary measurement, with read.outputs() -> every named quantity it can measure."""
     def read():
         return primary()
     read.outputs = outputs
@@ -398,13 +398,13 @@ def mass_damper(mass, damping, x0=0.0, v0=0.0, load=0.0, substeps=50):
     return step, _reader(lambda: st['x'], lambda: dict(position=st['x'], velocity=st['v']))
 
 
-def closed_loop(controller, plant, setpoint, t_end, setpoint_node, measurement_node, actuator, extra=None,
+def closed_loop(controller, control_plant, setpoint, t_end, setpoint_node, measurement_node, actuator, extra=None,
                 measurements=None, probes=None):
-    """Run a design against a plant: each period the measurement is read, the controller steps, the plant advances
+    """Run a design against a control-plant: each period the measurement is read, the controller steps, the control-plant advances
     with the output held. setpoint: a number or a function of time. -> the trace.
-    measurements: {measurement node: plant output name} for a design with more measurements than the primary one
+    measurements: {measurement node: control-plant output name} for a design with more measurements than the primary one
     (an inner loop's own sensor). probes: node names, anywhere in the stack, whose value is kept each period."""
-    step, read = plant
+    step, read = control_plant
     controller.reset()
     t, tr = 0.0, []
     n = int(round(t_end / controller.dt))

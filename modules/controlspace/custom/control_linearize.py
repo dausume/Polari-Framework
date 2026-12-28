@@ -1,8 +1,8 @@
 """
 @module controlspace.custom.control_linearize
 
-cs-7 (CONTROL_SPACE_PLAN): a plant taken FROM A BENCH: a MuJoCo world linearised about a rest point into the
-linear model LQR / LQG design on, and the same world as a plant a design can be tried against.
+cs-7 (CONTROL_SPACE_PLAN): a control-plant taken FROM A BENCH: a MuJoCo world linearised about a rest point into the
+linear model LQR / LQG design on, and the same world as a control-plant a design can be tried against.
 
   linearise(xml, actuator, joint, at)   -> the discrete model (a, b, c at the world's timestep), in DEVIATIONS from
                                            the rest point: u is drive added to the rest drive, y is the joint's
@@ -11,7 +11,7 @@ linear model LQR / LQG design on, and the same world as a plant a design can be 
   review(xml, ..., model, drive, seconds) -> the simplification replayed against the detailed world: the same drive
                                            step given to both, the worst difference between them. A linear model is
                                            only as good as this says, at the size of motion it was replayed at.
-  world_plant(xml, actuator, joint, at) -> the world itself as a (step, read) plant in the same deviations.
+  world_plant(xml, actuator, joint, at) -> the world itself as a (step, read) control-plant in the same deviations.
 
 A model about a point that is not a rest point would need a constant term the linear form does not carry: refused.
 Needs mujoco (a capped container on isle-core); importing this module without it raises ImportError at the call.
@@ -82,7 +82,7 @@ def linearise(xml, actuator, joint, at, eps=1e-6):
 
 
 def world_plant(xml, actuator, joint, at):
-    """The world as a plant, in deviations from the rest point. -> a function making a fresh (step, read)."""
+    """The world as a control-plant, in deviations from the rest point. -> a function making a fresh (step, read)."""
     mj, m0, d0, a, j = _open(xml, actuator, joint, at)
     q0, u0, h = float(d0.qpos[m0.jnt_qposadr[j]]), float(d0.ctrl[a]), float(m0.opt.timestep)
     qa, da = int(m0.jnt_qposadr[j]), int(m0.jnt_dofadr[j])

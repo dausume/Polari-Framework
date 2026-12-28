@@ -47,7 +47,7 @@ def manager(period_s, cap_input, name='srm-speed'):
                                                  inputs_json=json.dumps(i)) for n, k, p, i in nodes}
     return SimpleNamespace(objectTables=dict(
         ControlDesign={name: SimpleNamespace(name=name, period_s=period_s, revision=1, frac_bits=None, report_every=None,
-                                             plant_ref='', notes=SR.RULE_SOURCE, is_prior=False)},
+                                             control_plant_ref='', notes=SR.RULE_SOURCE, is_prior=False)},
         ControlNode=rows))
 
 

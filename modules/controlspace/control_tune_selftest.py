@@ -1,4 +1,4 @@
-"""Selftest of tuning (cs-8): numbers of a design searched against a plant, every candidate kept, the best applied as
+"""Selftest of tuning (cs-8): numbers of a design searched against a control-plant, every candidate kept, the best applied as
 a new revision. Host only (numpy, scipy). From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_tune_selftest
 
 The last part tunes the YH-JM1 joint's cascade and so builds on the rows of control_joint_selftest, which it runs
@@ -44,7 +44,7 @@ def pd(name, **k):
 
 pd('pd', frac_bits=16)
 KD = [4.0, 12.0, 20.0, 28.0, 40.0, 60.0]
-ASK = dict(design_name='pd', plant='unit-mass', setpoint=1.0, t_end=2.0, search={'pid.kd': dict(values=KD)},
+ASK = dict(design_name='pd', control_plant='unit-mass', setpoint=1.0, t_end=2.0, search={'pid.kd': dict(values=KD)},
            objective='settling_s', limits=dict(overshoot_max=0.05))
 t = run('controlspace-tune', **ASK)
 cs = {c['params']['pid.kd']: c for c in t.get('candidates', [])}
@@ -60,7 +60,7 @@ by_hand = {}
 for k in KD:
     pd('pd-%g' % k)
     M.objectTables['ControlNode']['pd-%g:pid' % k].params_json = json.dumps(dict(kp=400.0, ki=0.0, kd=k, out_min=-1000.0, out_max=1000.0))
-    by_hand[k] = run('controlspace-step-response', design_name='pd-%g' % k, plant='unit-mass', setpoint=1.0, t_end=2.0)['metrics']
+    by_hand[k] = run('controlspace-step-response', design_name='pd-%g' % k, control_plant='unit-mass', setpoint=1.0, t_end=2.0)['metrics']
 want = min((k for k in KD if by_hand[k]['overshoot'] <= 0.05), key=lambda k: by_hand[k]['settling_s'])
 check('the best is the candidate with the smallest objective AMONG THOSE THAT MEET THE LIMITS, and it is the one six '
       'separate step trials of six separately written designs pick (kd %g, settled in %.3f s); each candidate\'s '
@@ -102,7 +102,7 @@ J.design('p-free', 0.01, [('sp', 'setpoint', dict(lo=-2.0, hi=2.0, unit='m'), []
 M.objectTables['ControlPlant']['damped-mass'] = SimpleNamespace(
     name='damped-mass', kind='mass_damper', params_json=json.dumps(dict(mass=1.0, damping=8.0)), input_unit='N', output_unit='m',
     source='selftest: 1 kg with 8 N s/m of damping')
-b = run('controlspace-tune', design_name='p-free', plant='damped-mass', setpoint=1.0, t_end=6.0,
+b = run('controlspace-tune', design_name='p-free', control_plant='damped-mass', setpoint=1.0, t_end=6.0,
         search={'k.k': dict(values=[4.0, 16.0, 64.0, 1e6])}, objective='settling_s', limits=dict(overshoot_max=0.1, drive_max=20.0))
 bc = {c['params']['k.k']: c for c in b.get('candidates', [])}
 check('a candidate that blows up is kept as `diverged` with why, and does not stop the search: a gain of 1e6 on a '
@@ -111,7 +111,7 @@ check('a candidate that blows up is kept as `diverged` with why, and does not st
       % bc[1e6]['why'][:60], b['ok'] and bc[1e6]['verdict'] == 'diverged' and bc[1e6]['metrics'] is None and bc[1e6]['why']
       and b['counts']['diverged'] == 1 and bc[64.0]['verdict'] == 'missed' and bc[64.0]['margins']['drive_max'] < 0
       and abs(bc[64.0]['metrics']['peak_drive'] - 64.0) < 1e-9 and b['best']['params'] == {'k.k': 16.0}, (b.get('counts'), bc[64.0]))
-g = run('controlspace-tune', design_name='pd', plant='unit-mass', setpoint=1.0, t_end=2.0, objective='iae',
+g = run('controlspace-tune', design_name='pd', control_plant='unit-mass', setpoint=1.0, t_end=2.0, objective='iae',
         search={'pid.kd': dict(lo=20.0, hi=60.0, steps=3, scale='linear'), 'pid.kp': dict(values=[200.0, 400.0, 800.0])},
         limits=dict(overshoot_max=0.05))
 check('two numbers are searched as a grid, every combination (3 x 3 = 9), and the map has one line per value of '
@@ -135,7 +135,7 @@ check('when no candidate meets the limits the search still answers (verdict miss
 k = run('controlspace-tune-record', **ASK)
 rev0 = M.objectTables['ControlDesign']['pd'].revision
 ap = run('controlspace-tune-apply', run_name=k['run'])
-after = run('controlspace-step-response', design_name='pd', plant='unit-mass', setpoint=1.0, t_end=2.0, limits=dict(overshoot_max=0.05))
+after = run('controlspace-step-response', design_name='pd', control_plant='unit-mass', setpoint=1.0, t_end=2.0, limits=dict(overshoot_max=0.05))
 again = run('controlspace-tune-apply', run_name=k['run'])
 check('a kept search is applied by its name: the design\'s own row now holds kd %g (it was 4), its revision went from '
       '%d to %d, and a plain step trial of the design reproduces the candidate\'s metrics and meets the limit. Applying '
@@ -155,7 +155,7 @@ check('if the number was changed by hand after the search, applying is refused a
 # ---- a layered design: the joint's cascade, a number in the top layer and one inside a component
 vel = json.loads(M.objectTables['ControlNode']['jm1-velocity:vpi'].params_json)
 wp = 2 * math.pi * J.F_POSITION
-LAY = dict(design_name='jm1-position', plant='yh-jm1', setpoint=0.5, t_end=0.4, measurements=J.MEAS, objective='settling_s',
+LAY = dict(design_name='jm1-position', control_plant='yh-jm1', setpoint=0.5, t_end=0.4, measurements=J.MEAS, objective='settling_s',
            limits=dict(overshoot_max=0.02, drive_max=J.V_MAX),
            search={'pk.k': dict(values=[wp, 1.5 * wp, 2 * wp]), 'vel/vpi.kp': dict(values=[vel['kp'], 2 * vel['kp']])})
 lay = run('controlspace-tune-record', **LAY)
@@ -178,12 +178,12 @@ check('numbers anywhere in a stack are searched by path: the position gain of th
 
 # ---- the weights of an LQR law, searched the same way (on the joint's linear model)
 RS = [1.0, 0.1, 0.01, 0.001]
-LQ = dict(plant='yh-jm1', period_s=1 / J.F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6,
+LQ = dict(control_plant='yh-jm1', period_s=1 / J.F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6,
           search={'r': dict(values=RS)}, objective='settling_s')
 free = run('controlspace-lqr-tune', **LQ)
 lim = run('controlspace-lqr-tune', **dict(LQ, limits=dict(drive_max=J.V_MAX)))
 fr = {c['params']['r']: c for c in free.get('candidates', [])}
-one = run('controlspace-lqr', plant='yh-jm1', period_s=1 / J.F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6)
+one = run('controlspace-lqr', control_plant='yh-jm1', period_s=1 / J.F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6)
 check('LQR weights are searched by the same grid: four weights on the drive, each solved for its gain row and tried '
       'as a step on the joint\'s linear model. A cheaper drive is asked for more (peak %s V for r = %s), and each '
       'candidate equals the plain LQR door at the same weights. With no limit stated the candidates are not judged '

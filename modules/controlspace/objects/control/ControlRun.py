@@ -7,11 +7,11 @@ from objectTreeDecorators import treeObject, treeObjectInit
 
 
 class ControlRun(treeObject):
-    """What it is: one kept trial of a control design against a plant: what was asked, what the loop did, and how
+    """What it is: one kept trial of a control design against a control-plant: what was asked, what the loop did, and how
     far each stated requirement was met or missed. A trial that misses a requirement is kept exactly like one
     that meets it: the misses are what map which designs work.
 
-    Fields: `design_name` and `design_rev` say which design, at which revision, was tried; `plant_name` against
+    Fields: `design_name` and `design_rev` say which design, at which revision, was tried; `control_plant_name` against
     what. `inputs_json` is the trial as asked (setpoint, duration, limits). `metrics_json` is the measured
     response: rise time, overshoot (a fraction of the step), settling time, steady-state error; a value that never
     happened is null, not 0. `margins_json` has, for each limit that was stated, the limit minus the measured value
@@ -26,21 +26,21 @@ class ControlRun(treeObject):
     (its numbers, verdict met / missed / diverged, metrics, margins); `metrics_json` and `margins_json` are the
     best candidate's; `verdict` is `met` when some candidate met the limits.
 
-    A run of kind `lqr-tuning` is a search over LQR weights on a plant's linear model: no design (`design_name`
+    A run of kind `lqr-tuning` is a search over LQR weights on a control-plant's linear model: no design (`design_name`
     empty); `inputs_json` holds the weights searched and the best candidate's weights and gain row.
 
     Related concepts: ControlDesign, ControlPlant.
     """
 
     @treeObjectInit
-    def __init__(self, name: str = '', design_name: str = '', design_rev: int = 0, plant_name: str = '',
+    def __init__(self, name: str = '', design_name: str = '', design_rev: int = 0, control_plant_name: str = '',
                  kind: str = '', inputs_json: str = '{}', metrics_json: str = '{}', margins_json: str = '{}',
                  verdict: str = '', fixed_json: str = '{}', trace_json: str = '[]', ran_at: str = '',
                  notes: str = '', manager=None):
         self.name = name
         self.design_name = design_name
         self.design_rev = design_rev
-        self.plant_name = plant_name
+        self.control_plant_name = control_plant_name
         self.kind = kind  # step-response | tuning | lqr-tuning
         self.inputs_json = inputs_json
         self.metrics_json = metrics_json

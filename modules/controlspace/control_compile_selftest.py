@@ -90,10 +90,10 @@ check('rounding on integers is half away from zero, both signs',
       [FX.shift_round(v, 2) for v in (5, 6, 7, -5, -6, -7, 2, -2)] == [1, 2, 2, -1, -2, -2, 1, -1])
 
 # ---- fixed point against the float reference: measured, not assumed
-def compare(dsg, F, ticks, plant, sp):
+def compare(dsg, F, ticks, control_plant, sp):
     prog = FX.compile_design(dsg, F)
     fx, fl = FX.FixedController(prog), CS.Controller(dsg)
-    (s1, r1), (s2, r2) = plant(), plant()
+    (s1, r1), (s2, r2) = control_plant(), control_plant()
     worst_u = worst_y = 0.0
     for i in range(ticks):
         r = sp(i * dsg['period_s'])
@@ -109,9 +109,9 @@ def compare(dsg, F, ticks, plant, sp):
 PI = pid_loop('pi', 5.0, 20.0, 0.0, out=(-10.0, 10.0))
 m16 = compare(PI, 16, 600, lambda: CS.first_order(1.0, 0.2), lambda t: 0.700013)
 m24 = compare(PI, 24, 600, lambda: CS.first_order(1.0, 0.2), lambda t: 0.700013)
-print('     measured, PI on a first-order plant: 16 bits %.2f counts of output, %.2f of plant; 24 bits %.2f, %.2f'
+print('     measured, PI on a first-order control-plant: 16 bits %.2f counts of output, %.2f of control-plant; 24 bits %.2f, %.2f'
       % (m16['worst_u_counts'], m16['worst_y_counts'], m24['worst_u_counts'], m24['worst_y_counts']))
-check('a PI loop in fixed point follows the float reference: at 16 fraction bits the plant never differs by more '
+check('a PI loop in fixed point follows the float reference: at 16 fraction bits the control-plant never differs by more '
       'than 2 counts (3e-5) and settles on the setpoint within 1 count; no overflow',
       m16['worst_y_counts'] <= 2.0 and abs(m16['y_fixed'] - 0.700013) <= 2.0 ** -16 and not m16['overflow'], m16)
 check('more fraction bits bring it closer in SI units: 24 bits is at least 100 times nearer than 16',

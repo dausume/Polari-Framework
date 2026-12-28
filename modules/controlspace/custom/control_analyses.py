@@ -7,18 +7,18 @@ no module API class.
 
   validate(design_name)                          is the diagram a runnable loop, and in what order        read-only
   layers(design_name)                            the designs a design is built from, and its flat diagram   read-only
-  step_response(design_name, plant, setpoint,    the design against a ControlPlant: metrics, margins       read-only
+  step_response(design_name, control-plant, setpoint,    the design against a ControlPlant: metrics, margins       read-only
                 t_end, limits)                   against stated limits, fixed point against float
   step_response_record(...)                      the same, and the trial is KEPT as a ControlRun row       writes
-  lqr(plant, period_s, q, r)                     the optimal gain row on a plant's linear model            read-only
-  lqg(plant, period_s, q, r, w, v, ...)          the optimal controller from one measurement, as a block   read-only
-  lqg_design(design_name, plant, ...)            the same, KEPT as a ControlDesign and its nodes           writes
-  drive_plant(plant_name, source, ...)           a motor + gearbox + inertia as a three-state plant         writes
-  plant_from_world(plant_name, world_xml, ...)   a MuJoCo world linearised into a plant, with its review   writes
+  lqr(control-plant, period_s, q, r)                     the optimal gain row on a control-plant's linear model            read-only
+  lqg(control-plant, period_s, q, r, w, v, ...)          the optimal controller from one measurement, as a block   read-only
+  lqg_design(design_name, control-plant, ...)            the same, KEPT as a ControlDesign and its nodes           writes
+  drive_plant(control_plant_name, source, ...)           a motor + gearbox + inertia as a three-state control-plant         writes
+  plant_from_world(control_plant_name, world_xml, ...)   a MuJoCo world linearised into a control-plant, with its review   writes
   compile(design_name[, binding_name])           the fixed-point C / the firmware's design part, through   read-only
                                                  registered graph compiler (its enable knob respected)
 
-Nothing is assumed: a trial states its setpoint and duration; a plant states every number and where they came
+Nothing is assumed: a trial states its setpoint and duration; a control-plant states every number and where they came
 from; a limit that is not stated is not judged (verdict empty, never 'met').
 
 A refusal is an answer: {'ok': False, 'error': ...}, never an exception out of the door.
@@ -61,40 +61,40 @@ def _num(what, v):
     return float(v)
 
 
-def plant_factory(manager, plant_name):
+def plant_factory(manager, control_plant_name):
     """A ControlPlant row -> (a function making a fresh (step, read) pair, the row's facts). Refuses an unknown
-    kind, a missing number, and a plant that does not say where its numbers came from."""
-    row = next((r for r in _rows(manager, 'ControlPlant') if _g(r, 'name') == plant_name), None)
+    kind, a missing number, and a control-plant that does not say where its numbers came from."""
+    row = next((r for r in _rows(manager, 'ControlPlant') if _g(r, 'name') == control_plant_name), None)
     if row is None:
-        raise ValueError("no ControlPlant named '%s'" % plant_name)
+        raise ValueError("no ControlPlant named '%s'" % control_plant_name)
     kind = _g(row, 'kind', '')
     if kind not in PLANT_KINDS:
-        raise ValueError("plant '%s': kind %r is not one of %s" % (plant_name, kind, ', '.join(sorted(PLANT_KINDS))))
+        raise ValueError("control-plant '%s': kind %r is not one of %s" % (control_plant_name, kind, ', '.join(sorted(PLANT_KINDS))))
     if not str(_g(row, 'source', '') or '').strip():
-        raise ValueError("plant '%s' does not say where its numbers came from (source)" % plant_name)
+        raise ValueError("control-plant '%s' does not say where its numbers came from (source)" % control_plant_name)
     try:
         p = json.loads(_g(row, 'params_json', '{}') or '{}')
     except ValueError:
-        raise ValueError("plant '%s': params_json is not JSON" % plant_name)
+        raise ValueError("control-plant '%s': params_json is not JSON" % control_plant_name)
     missing = [k for k in PLANT_KINDS[kind] if k not in p]
     if missing:
-        raise ValueError("plant '%s' (%s) is missing %s" % (plant_name, kind, ', '.join(missing)))
+        raise ValueError("control-plant '%s' (%s) is missing %s" % (control_plant_name, kind, ', '.join(missing)))
     extra = sorted(set(p) - set(PLANT_KINDS[kind]) - set(PLANT_OPTIONAL[kind]))
     if extra:
-        raise ValueError("plant '%s' (%s) has numbers it does not use: %s" % (plant_name, kind, ', '.join(extra)))
+        raise ValueError("control-plant '%s' (%s) has numbers it does not use: %s" % (control_plant_name, kind, ', '.join(extra)))
     if kind == 'mujoco_world':
         from controlspace.custom import control_linearize as LZ
         make = LZ.world_plant(p['world_xml'], p['actuator'], p['joint'], p['at'])
-        return make, dict(name=plant_name, kind=kind, params=dict(p, world_xml='(%d characters)' % len(p['world_xml'])),
+        return make, dict(name=control_plant_name, kind=kind, params=dict(p, world_xml='(%d characters)' % len(p['world_xml'])),
                           source=_g(row, 'source', ''))
     if kind == 'state_space':
-        model = _linear_of(plant_name, kind, p)
+        model = _linear_of(control_plant_name, kind, p)
         import numpy as np
         from controlspace.custom import control_synthesis as SY
         x0 = [0.0] * len(model['a']) if p.get('x0') is None else [_num('x0', v) for v in p['x0']]
         load = _num('load', p.get('load', 0.0))
         if len(x0) != len(model['a']):
-            raise ValueError("plant '%s': x0 has %d numbers for %d states" % (plant_name, len(x0), len(model['a'])))
+            raise ValueError("control-plant '%s': x0 has %d numbers for %d states" % (control_plant_name, len(x0), len(model['a'])))
 
         def make():
             st = dict(x=np.array(x0, dtype=float), m={})
@@ -108,25 +108,25 @@ def plant_factory(manager, plant_name):
             return step, CS._reader(lambda: float(np.dot(crow, st['x'])),
                                     lambda: dict({nm: float(v) for nm, v in zip(model['states'], st['x'])},
                                                  y=float(np.dot(crow, st['x']))))
-        return make, dict(name=plant_name, kind=kind, params=p, source=_g(row, 'source', ''))
-    p = {k: _num("plant '%s' %s" % (plant_name, k), v) for k, v in p.items()}
+        return make, dict(name=control_plant_name, kind=kind, params=p, source=_g(row, 'source', ''))
+    p = {k: _num("control-plant '%s' %s" % (control_plant_name, k), v) for k, v in p.items()}
     if kind == 'first_order':
         if p['tau_s'] <= 0:
-            raise ValueError("plant '%s': tau_s must be above 0" % plant_name)
+            raise ValueError("control-plant '%s': tau_s must be above 0" % control_plant_name)
         make = lambda: CS.first_order(p['gain'], p['tau_s'], p.get('y0', 0.0))
     else:
         if p['mass'] <= 0:
-            raise ValueError("plant '%s': mass must be above 0" % plant_name)
+            raise ValueError("control-plant '%s': mass must be above 0" % control_plant_name)
         make = lambda: CS.mass_damper(p['mass'], p['damping'], p.get('x0', 0.0), p.get('v0', 0.0), p.get('load', 0.0))
-    return make, dict(name=plant_name, kind=kind, params=p, source=_g(row, 'source', ''))
+    return make, dict(name=control_plant_name, kind=kind, params=p, source=_g(row, 'source', ''))
 
 
-def _linear_of(plant_name, kind, p):
-    """The linear model of a plant row's numbers -> dict(a, b, c, time, period_s, states). first_order and mass_damper
+def _linear_of(control_plant_name, kind, p):
+    """The linear model of a control-plant row's numbers -> dict(a, b, c, time, period_s, states). first_order and mass_damper
     ARE linear models, so the optimal designs work on them as they stand."""
     if kind == 'mujoco_world':
-        raise ValueError("plant '%s' is a physics world, not a linear model: make one from it with "
-                         "controlspace-plant-from-world" % plant_name)
+        raise ValueError("control-plant '%s' is a physics world, not a linear model: make one from it with "
+                         "controlspace-control-plant-from-world" % control_plant_name)
     if kind == 'first_order':
         tau, gain = _num('tau_s', p['tau_s']), _num('gain', p['gain'])
         return dict(a=[[-1.0 / tau]], b=[[gain / tau]], c=[[1.0]], time='continuous', period_s=None, states=['output'])
@@ -135,30 +135,30 @@ def _linear_of(plant_name, kind, p):
         return dict(a=[[0.0, 1.0], [0.0, -c / m]], b=[[0.0], [1.0 / m]], c=[[1.0, 0.0]], time='continuous', period_s=None,
                     states=['position', 'velocity'])
     if p['time'] not in ('continuous', 'discrete'):
-        raise ValueError("plant '%s': time must be continuous or discrete" % plant_name)
+        raise ValueError("control-plant '%s': time must be continuous or discrete" % control_plant_name)
     if p['time'] == 'discrete' and p.get('period_s') is None:
-        raise ValueError("plant '%s': a discrete model states its period_s" % plant_name)
+        raise ValueError("control-plant '%s': a discrete model states its period_s" % control_plant_name)
     from controlspace.custom import control_synthesis as SY
-    a = SY._mat("plant '%s' a" % plant_name, p['a'])
+    a = SY._mat("control-plant '%s' a" % control_plant_name, p['a'])
     n = a.shape[0]
-    b, c = SY._mat("plant '%s' b" % plant_name, p['b'], rows=n, cols=1), SY._mat("plant '%s' c" % plant_name, p['c'], rows=1, cols=n)
+    b, c = SY._mat("control-plant '%s' b" % control_plant_name, p['b'], rows=n, cols=1), SY._mat("control-plant '%s' c" % control_plant_name, p['c'], rows=1, cols=n)
     if a.shape != (n, n):
-        raise ValueError("plant '%s': a must be square" % plant_name)
+        raise ValueError("control-plant '%s': a must be square" % control_plant_name)
     return dict(a=a.tolist(), b=b.tolist(), c=c.tolist(), time=p['time'],
                 period_s=None if p.get('period_s') is None else _num('period_s', p['period_s']),
                 states=list(p.get('states') or ['x%d' % i for i in range(n)]))
 
 
-def linear_model(manager, plant_name):
+def linear_model(manager, control_plant_name):
     """A ControlPlant row -> its linear model and facts. Same refusals as plant_factory (source, kind, numbers)."""
-    _make, facts = plant_factory(manager, plant_name)
-    return _linear_of(plant_name, facts['kind'], facts['params']), facts
+    _make, facts = plant_factory(manager, control_plant_name)
+    return _linear_of(control_plant_name, facts['kind'], facts['params']), facts
 
 
 def _single(design, measurements=None):
-    """(setpoint node, primary measurement node, actuator, {other measurement node: plant output name}). A trial
+    """(setpoint node, primary measurement node, actuator, {other measurement node: control-plant output name}). A trial
     drives ONE setpoint and ONE output; a design with several measurements (a cascade: each loop has its own
-    sensor) says which plant output feeds each, and the one named `primary` (or the only one left) is the y the
+    sensor) says which control-plant output feeds each, and the one named `primary` (or the only one left) is the y the
     step is measured on."""
     sps = [n for n in design['inputs'] if design['specs'][n]['kind'] == 'setpoint']
     ys = [n for n in design['inputs'] if design['specs'][n]['kind'] == 'measurement']
@@ -174,13 +174,13 @@ def _single(design, measurements=None):
                          % (', '.join(unknown), ', '.join(ys)))
     prim = [n for n in ys if n not in m or m[n] == 'primary']
     if len(prim) != 1:
-        raise ValueError("design '%s' has measurements %s: state measurements, {node: plant output}, for all but the "
+        raise ValueError("design '%s' has measurements %s: state measurements, {node: control-plant output}, for all but the "
                          "one the step is measured on (or name that one 'primary')" % (design['name'], ', '.join(ys)))
     return sps[0], prim[0], design['specs'][design['outputs'][0]]['params']['actuator'], \
         {n: o for n, o in m.items() if n != prim[0]}
 
 
-def _trial(manager, design_name, plant, setpoint, t_end, limits, measurements=None, probes=None, design=None):
+def _trial(manager, design_name, control_plant, setpoint, t_end, limits, measurements=None, probes=None, design=None):
     design = design or CS.design_specs(manager, design_name)
     sp, y, act, more = _single(design, measurements)
     probes = list(probes or [])
@@ -204,12 +204,12 @@ def _trial(manager, design_name, plant, setpoint, t_end, limits, measurements=No
     if unknown:
         raise ValueError('unknown limit(s) %s; the limits are %s' % (', '.join(unknown), ', '.join(LIMITS)))
     limits = {k: _num(k, v) for k, v in limits.items()}
-    make, facts = plant_factory(manager, plant)
+    make, facts = plant_factory(manager, control_plant)
     pl = make()
     have = pl[1].outputs()
     bad_out = sorted(o for o in more.values() if o not in have)
     if bad_out:
-        raise ValueError("plant '%s' has no output %s; it measures %s" % (plant, ', '.join(bad_out), ', '.join(sorted(have))))
+        raise ValueError("control-plant '%s' has no output %s; it measures %s" % (control_plant, ', '.join(bad_out), ', '.join(sorted(have))))
     trace = CS.closed_loop(CS.Controller(design), pl, setpoint, t_end, sp, y, act, measurements=more, probes=probes)
     m = CS.step_metrics(trace)
     measured = dict(overshoot_max=m['overshoot'], settling_s_max=m['settling_s'], rise_s_max=m['rise_s'],
@@ -238,7 +238,7 @@ def _trial(manager, design_name, plant, setpoint, t_end, limits, measurements=No
         vals = [pt['probe'][p_] for pt in trace[:-1]]
         seen[p_] = dict(min=min(vals), max=max(vals), final=vals[-1], inside=design['specs'][p_]['inside'],
                         path=design['specs'][p_]['path'], kind=design['specs'][p_]['kind'])
-    return dict(ok=True, design=design['name'], design_rev=design['revision'], period_s=design['period_s'], plant=facts,
+    return dict(ok=True, design=design['name'], design_rev=design['revision'], period_s=design['period_s'], control_plant=facts,
                 inputs=dict(setpoint=setpoint, t_end=t_end, limits=limits, measurements=more, probes=probes),
                 metrics=m, margins=margins, verdict=verdict, fixed=fixed, probes=seen, trace=thin)
 
@@ -294,22 +294,22 @@ def layers(manager, design_name='', **_):
 
 
 @read_only
-def step_response(manager, design_name='', plant='', setpoint=None, t_end=None, limits=None, measurements=None,
+def step_response(manager, design_name='', control_plant='', setpoint=None, t_end=None, limits=None, measurements=None,
                   probes=None, **_):
     """Try a design against a ControlPlant. Nothing is kept. measurements: for a design with several, {measurement
-    node: plant output}; probes: nodes anywhere in the stack (`<component>/<node>`) whose signal is recorded."""
-    return _answer(lambda: _trial(manager, design_name, plant, setpoint, t_end, limits, measurements, probes))
+    node: control-plant output}; probes: nodes anywhere in the stack (`<component>/<node>`) whose signal is recorded."""
+    return _answer(lambda: _trial(manager, design_name, control_plant, setpoint, t_end, limits, measurements, probes))
 
 
-def step_response_record(manager, design_name='', plant='', setpoint=None, t_end=None, limits=None, notes='',
+def step_response_record(manager, design_name='', control_plant='', setpoint=None, t_end=None, limits=None, notes='',
                          measurements=None, probes=None, **_):
     """The same trial, KEPT as a ControlRun row whether it meets its limits or not. A refused trial keeps nothing."""
-    res = step_response(manager, design_name, plant, setpoint, t_end, limits, measurements, probes)
+    res = step_response(manager, design_name, control_plant, setpoint, t_end, limits, measurements, probes)
     if not res.get('ok'):
         return res
-    base = '%s@%d:%s' % (res['design'], res['design_rev'], plant)
+    base = '%s@%d:%s' % (res['design'], res['design_rev'], control_plant)
     n = 1 + sum(1 for r in _rows(manager, 'ControlRun') if str(_g(r, 'name', '')).startswith(base + ':'))
-    fields = dict(name='%s:%d' % (base, n), design_name=res['design'], design_rev=res['design_rev'], plant_name=plant,
+    fields = dict(name='%s:%d' % (base, n), design_name=res['design'], design_rev=res['design_rev'], control_plant_name=control_plant,
                   kind='step-response', inputs_json=json.dumps(res['inputs'], sort_keys=True),
                   metrics_json=json.dumps(res['metrics'], sort_keys=True),
                   margins_json=json.dumps(res['margins'], sort_keys=True), verdict=res['verdict'],
@@ -345,17 +345,17 @@ def _period(period_s):
 
 
 @read_only
-def lqr(manager, plant='', period_s=None, q=None, r=None, setpoint=None, t_end=None, **_):
-    """LQR on a plant's linear model, every state measured: the gain row K (u = setpoint_gain x setpoint - K x), the
+def lqr(manager, control_plant='', period_s=None, q=None, r=None, setpoint=None, t_end=None, **_):
+    """LQR on a control-plant's linear model, every state measured: the gain row K (u = setpoint_gain x setpoint - K x), the
     closed-loop poles, the solution's own residual; and, when setpoint and t_end are stated, the step response of
     the MODEL under that law (rise, overshoot, settling, the largest drive asked for). Nothing is kept."""
     def run():
         import numpy as np
         from controlspace.custom import control_synthesis as SY
-        model, facts = linear_model(manager, plant)
+        model, facts = linear_model(manager, control_plant)
         dt = _period(period_s)
         res = SY.lqr_design(model, dt, q, r)
-        out = dict(ok=True, plant=facts['name'], states=model['states'], weights=dict(q=q, r=r), **{
+        out = dict(ok=True, control_plant=facts['name'], states=model['states'], weights=dict(q=q, r=r), **{
             k: res[k] for k in ('period_s', 'K', 'setpoint_gain', 'rest_state', 'rest_drive', 'poles', 'slowest_pole',
                                 'riccati_residual')})
         if setpoint is not None or t_end is not None:
@@ -382,11 +382,11 @@ def _model_step(res, sp, te, dt):
     return trace, umax
 
 
-def _lqr_tune(manager, plant, period_s, q, r, search, objective, limits, setpoint, t_end):
+def _lqr_tune(manager, control_plant, period_s, q, r, search, objective, limits, setpoint, t_end):
     import math as _m
     from controlspace.custom import control_synthesis as SY
     from controlspace.custom import control_tune as TU
-    model, facts = linear_model(manager, plant)
+    model, facts = linear_model(manager, control_plant)
     dt = _period(period_s)
     if setpoint is None or t_end is None:
         raise ValueError('a search states its setpoint and its duration t_end (s); neither is assumed')
@@ -424,36 +424,36 @@ def _lqr_tune(manager, plant, period_s, q, r, search, objective, limits, setpoin
     res = TU.judge(axes, one, objective, limits)
     best = res['best']
     chosen = gains[tuple(sorted(best['params'].items()))] if best is not None else {}
-    return dict(ok=True, plant=facts['name'], states=model['states'], period_s=dt,
+    return dict(ok=True, control_plant=facts['name'], states=model['states'], period_s=dt,
                 inputs=dict(q=q, r=r, search=search, objective=objective, limits=res['limits'], setpoint=sp, t_end=te),
                 axes=[dict(key=a_[0], weight=a_[1], index=a_[2], values=a_[3]) for a_ in axes], counts=res['counts'],
                 map=res['map'], best=best, nearest_miss=res['nearest_miss'], weights=dict(q=chosen.get('q'), r=chosen.get('r')),
                 K=chosen.get('K'), setpoint_gain=chosen.get('setpoint_gain'),
                 verdict='' if not res['limits'] else 'met' if best is not None else 'missed', candidates=res['candidates'],
-                note='each candidate is tried on the plant\'s LINEAR MODEL, which has no actuator limit: state drive_max '
+                note='each candidate is tried on the control-plant\'s LINEAR MODEL, which has no actuator limit: state drive_max '
                      'to hold the search to what the actuator gives')
 
 
 @read_only
-def lqr_tune(manager, plant='', period_s=None, q=None, r=None, search=None, objective='', limits=None, setpoint=None,
+def lqr_tune(manager, control_plant='', period_s=None, q=None, r=None, search=None, objective='', limits=None, setpoint=None,
              t_end=None, **_):
     """Search the WEIGHTS of an LQR design: r and entries of a diagonal q (`r`, `q[0]`, ...), every combination
-    solved for its gain row and tried as a step on the plant's linear model. The best is the candidate with the
+    solved for its gain row and tried as a step on the control-plant's linear model. The best is the candidate with the
     smallest objective among those that meet the limits; its weights and gains are returned. Nothing is kept."""
-    return _answer(lambda: _lqr_tune(manager, plant, period_s, q, r, search, objective, limits, setpoint, t_end))
+    return _answer(lambda: _lqr_tune(manager, control_plant, period_s, q, r, search, objective, limits, setpoint, t_end))
 
 
-def lqr_tune_record(manager, plant='', period_s=None, q=None, r=None, search=None, objective='', limits=None,
+def lqr_tune_record(manager, control_plant='', period_s=None, q=None, r=None, search=None, objective='', limits=None,
                     setpoint=None, t_end=None, notes='', **_):
-    """The same search, KEPT as one ControlRun row (kind `lqr-tuning`, no design: the law is a gain row on a plant)
+    """The same search, KEPT as one ControlRun row (kind `lqr-tuning`, no design: the law is a gain row on a control-plant)
     holding every candidate."""
-    res = lqr_tune(manager, plant, period_s, q, r, search, objective, limits, setpoint, t_end)
+    res = lqr_tune(manager, control_plant, period_s, q, r, search, objective, limits, setpoint, t_end)
     if not res.get('ok'):
         return res
-    base = 'lqr:%s:tune' % plant
+    base = 'lqr:%s:tune' % control_plant
     n = 1 + sum(1 for row in _rows(manager, 'ControlRun') if str(_g(row, 'name', '')).startswith(base + ':'))
     best = res['best'] or {}
-    fields = dict(name='%s:%d' % (base, n), design_name='', design_rev=0, plant_name=plant, kind='lqr-tuning',
+    fields = dict(name='%s:%d' % (base, n), design_name='', design_rev=0, control_plant_name=control_plant, kind='lqr-tuning',
                   inputs_json=json.dumps(dict(res['inputs'], period_s=res['period_s'], weights=res['weights'], K=res['K'],
                                               setpoint_gain=res['setpoint_gain'], counts=res['counts']), sort_keys=True),
                   metrics_json=json.dumps(best.get('metrics') or {}, sort_keys=True),
@@ -464,9 +464,9 @@ def lqr_tune_record(manager, plant='', period_s=None, q=None, r=None, search=Non
     return dict(res, run=fields['name'])
 
 
-def _lqg(manager, plant, period_s, q, r, w, v, noise_source, integral, qi):
+def _lqg(manager, control_plant, period_s, q, r, w, v, noise_source, integral, qi):
     from controlspace.custom import control_synthesis as SY
-    model, facts = linear_model(manager, plant)
+    model, facts = linear_model(manager, control_plant)
     if not str(noise_source or '').strip():
         raise ValueError('state noise_source: where w and v came from (a sensor datasheet, a measured variance, a '
                          'tuning choice). They decide how far the estimate trusts the model against the sensor')
@@ -475,18 +475,18 @@ def _lqg(manager, plant, period_s, q, r, w, v, noise_source, integral, qi):
 
 
 @read_only
-def lqg(manager, plant='', period_s=None, q=None, r=None, w=None, v=None, noise_source='', integral=None, qi=None, **_):
-    """LQG on a plant's linear model from ONE measurement: the controller as a state_space block (a, b, c, d for
+def lqg(manager, control_plant='', period_s=None, q=None, r=None, w=None, v=None, noise_source='', integral=None, qi=None, **_):
+    """LQG on a control-plant's linear model from ONE measurement: the controller as a state_space block (a, b, c, d for
     inputs setpoint, measurement), the estimator gain, the controller's and the estimator's poles. Nothing is kept."""
     def run():
-        model, facts, blk = _lqg(manager, plant, period_s, q, r, w, v, noise_source, integral, qi)
-        return dict(ok=True, plant=facts['name'], state_names=model['states'],
+        model, facts, blk = _lqg(manager, control_plant, period_s, q, r, w, v, noise_source, integral, qi)
+        return dict(ok=True, control_plant=facts['name'], state_names=model['states'],
                     weights=dict(q=q, r=r, w=w, v=v, qi=qi, noise_source=noise_source),
                     **{k: blk[k] for k in blk if k not in ('ad', 'bd', 'c_model')})
     return _answer(run)
 
 
-def lqg_design(manager, design_name='', plant='', period_s=None, q=None, r=None, w=None, v=None, noise_source='',
+def lqg_design(manager, design_name='', control_plant='', period_s=None, q=None, r=None, w=None, v=None, noise_source='',
                integral=None, qi=None, setpoint_lo=None, setpoint_hi=None, out_min=None, out_max=None, actuator='',
                frac_bits=None, report_every=None, **_):
     """The LQG controller of `lqg`, KEPT as a design: a ControlDesign row and its nodes (setpoint, measurement, one
@@ -499,8 +499,8 @@ def lqg_design(manager, design_name='', plant='', period_s=None, q=None, r=None,
             raise ValueError("a ControlDesign named '%s' exists: it is not overwritten; choose another name" % design_name)
         if (out_min is None) != (out_max is None) or (setpoint_lo is None) != (setpoint_hi is None):
             raise ValueError('state both ends of a limit or neither (out_min / out_max, setpoint_lo / setpoint_hi)')
-        model, facts, blk = _lqg(manager, plant, period_s, q, r, w, v, noise_source, integral, qi)
-        prow = next(x for x in _rows(manager, 'ControlPlant') if _g(x, 'name') == plant)
+        model, facts, blk = _lqg(manager, control_plant, period_s, q, r, w, v, noise_source, integral, qi)
+        prow = next(x for x in _rows(manager, 'ControlPlant') if _g(x, 'name') == control_plant)
         yu, uu = _g(prow, 'output_unit', '') or '', _g(prow, 'input_unit', '') or ''
         nm = lambda x: '%s-%s' % (design_name, x)
         spp, outp = dict(unit=yu), dict(actuator=actuator, unit=uu)
@@ -515,14 +515,14 @@ def lqg_design(manager, design_name='', plant='', period_s=None, q=None, r=None,
             outp.update(lo=lo, hi=hi)
             last = nm('lim')
         nodes.append((nm('out'), 'output', outp, [last]))
-        why = ('LQG for plant %s at %r s: q=%s r=%s w=%s v=%s (%s), integral=%s%s. Controller poles |z| <= %.4f, '
+        why = ('LQG for control-plant %s at %r s: q=%s r=%s w=%s v=%s (%s), integral=%s%s. Controller poles |z| <= %.4f, '
                'estimator poles |z| <= %.4f. The block is linear: with a limit after it the estimate still assumes '
                'the unlimited drive, so a long saturation misleads it (and with integral action, winds it up).'
-               % (plant, blk['period_s'], json.dumps(q), json.dumps(r), json.dumps(w), json.dumps(v), noise_source,
+               % (control_plant, blk['period_s'], json.dumps(q), json.dumps(r), json.dumps(w), json.dumps(v), noise_source,
                   blk['integral'], '' if qi is None else ' qi=%r' % qi,
                   max(math.hypot(*z) for z in blk['controller_poles']), max(math.hypot(*z) for z in blk['estimator_poles'])))
-        design = dict(name=design_name, display_name=design_name, description='LQG controller derived from plant %s' % plant,
-                      period_s=blk['period_s'], revision=1, frac_bits=frac_bits, report_every=report_every, plant_ref=plant,
+        design = dict(name=design_name, display_name=design_name, description='LQG controller derived from control-plant %s' % control_plant,
+                      period_s=blk['period_s'], revision=1, frac_bits=frac_bits, report_every=report_every, control_plant_ref=control_plant,
                       notes=why, is_prior=False, provenance_id='controlspace-lqg-design')
         # validate BEFORE keeping anything: the rows must be a runnable loop
         probe = SimpleNamespace(objectTables={
@@ -535,52 +535,52 @@ def lqg_design(manager, design_name='', plant='', period_s=None, q=None, r=None,
             _keep(manager, 'ControlNode', dict(name=n, design_name=design_name, kind=k, params_json=json.dumps(p),
                                                inputs_json=json.dumps(i), description='', is_prior=False,
                                                provenance_id='controlspace-lqg-design'), 'controlspace lqg design')
-        return dict(ok=True, design=design_name, plant=facts['name'], nodes=[n for n, _k, _p, _i in nodes],
+        return dict(ok=True, design=design_name, control_plant=facts['name'], nodes=[n for n, _k, _p, _i in nodes],
                     block_states=blk['block_states'], controller_poles=blk['controller_poles'],
                     estimator_poles=blk['estimator_poles'], notes=why)
     return _answer(run)
 
 
-def drive_plant(manager, plant_name='', source='', phase_resistance_ohm=None, phase_inductance_h=None,
+def drive_plant(manager, control_plant_name='', source='', phase_resistance_ohm=None, phase_inductance_h=None,
                 torque_constant_nm_per_a=None, gear_ratio=None, inertia_kg_m2=None, inertia_side=None, friction=None,
                 notes='', **_):
-    """The plant of a drive joint (motor q-axis, gearbox, inertia), KEPT as a ControlPlant of three named states:
+    """The control-plant of a drive joint (motor q-axis, gearbox, inertia), KEPT as a ControlPlant of three named states:
     current (A), velocity (rad/s) and position (rad) of the OUTPUT shaft; the drive is the q-axis voltage (V).
     Every number and where they came from (source) is stated; friction is a number or 'not modelled'."""
     def run():
         from controlspace.custom import control_drive as DR
-        if not plant_name or not str(source or '').strip():
-            raise ValueError('state plant_name and source (where the motor and gearbox numbers came from)')
-        if any(_g(r, 'name') == plant_name for r in _rows(manager, 'ControlPlant')):
-            raise ValueError("a ControlPlant named '%s' exists: it is not overwritten" % plant_name)
+        if not control_plant_name or not str(source or '').strip():
+            raise ValueError('state control_plant_name and source (where the motor and gearbox numbers came from)')
+        if any(_g(r, 'name') == control_plant_name for r in _rows(manager, 'ControlPlant')):
+            raise ValueError("a ControlPlant named '%s' exists: it is not overwritten" % control_plant_name)
         m = DR.model(phase_resistance_ohm, phase_inductance_h, torque_constant_nm_per_a, gear_ratio, inertia_kg_m2,
                      inertia_side, friction)
         left_out = ('NOT in this model: gearbox efficiency and backlash, Coulomb friction, cogging, the inverter\'s '
                     'delay and voltage limit, saturation of the inductance%s.'
                     % ('; viscous friction (not modelled)' if friction == 'not modelled' else ''))
         _keep(manager, 'ControlPlant', dict(
-            name=plant_name, display_name=plant_name, kind='state_space', input_unit='V', output_unit='rad',
+            name=control_plant_name, display_name=control_plant_name, kind='state_space', input_unit='V', output_unit='rad',
             params_json=json.dumps(dict(a=m['a'], b=m['b'], c=m['c'], time='continuous', states=m['states'])),
             source=source, notes=(left_out + ' ' + str(notes or '')).strip(), is_prior=False,
-            provenance_id='controlspace-drive-plant'), 'controlspace plant')
-        return dict(ok=True, plant=plant_name, states=m['states'], drive='q-axis voltage, V', facts=m['facts'],
+            provenance_id='controlspace-drive-control-plant'), 'controlspace control-plant')
+        return dict(ok=True, control_plant=control_plant_name, states=m['states'], drive='q-axis voltage, V', facts=m['facts'],
                     notes=left_out)
     return _answer(run)
 
 
-def plant_from_world(manager, plant_name='', world_xml='', actuator='', joint='', at='', review_drive=None,
+def plant_from_world(manager, control_plant_name='', world_xml='', actuator='', joint='', at='', review_drive=None,
                      review_s=None, input_unit='', output_unit='', keep_world_as='', **_):
-    """A plant taken from the physics bench: the MuJoCo world linearised about a stated rest point, KEPT as a
+    """A control-plant taken from the physics bench: the MuJoCo world linearised about a stated rest point, KEPT as a
     ControlPlant (kind state_space, discrete at the world's timestep) whose source says how it was made, with the
     review that every simplification owes: the same drive step replayed on the world and on the model, and how far
-    apart they end. keep_world_as: also keep the world itself as a plant (kind mujoco_world) under that name, so
-    any design can be tried against the detailed model at any time. Existing plants are not overwritten."""
+    apart they end. keep_world_as: also keep the world itself as a control-plant (kind mujoco_world) under that name, so
+    any design can be tried against the detailed model at any time. Existing control-plants are not overwritten."""
     def run():
         from controlspace.custom import control_linearize as LZ
-        if not plant_name or not world_xml:
-            raise ValueError('state plant_name (the new plant) and world_xml (the MuJoCo world)')
+        if not control_plant_name or not world_xml:
+            raise ValueError('state control_plant_name (the new control-plant) and world_xml (the MuJoCo world)')
         have = {_g(r, 'name') for r in _rows(manager, 'ControlPlant')}
-        for nm in (plant_name, keep_world_as):
+        for nm in (control_plant_name, keep_world_as):
             if nm and nm in have:
                 raise ValueError("a ControlPlant named '%s' exists: it is not overwritten" % nm)
         if review_drive is None or review_s is None:
@@ -598,24 +598,24 @@ def plant_from_world(manager, plant_name='', world_xml='', actuator='', joint=''
                  % (rev['drive'], rev['seconds'], rev['largest_motion'], rev['worst_difference'],
                     'n/a' if rev['relative'] is None else '%.2f %%' % (100 * rev['relative'])))
         _keep(manager, 'ControlPlant', dict(
-            name=plant_name, display_name=plant_name, kind='state_space', input_unit=input_unit, output_unit=output_unit,
+            name=control_plant_name, display_name=control_plant_name, kind='state_space', input_unit=input_unit, output_unit=output_unit,
             params_json=json.dumps(dict(a=lin['a'], b=lin['b'], c=lin['c'], time='discrete', period_s=lin['period_s'],
                                         states=lin['states'], rest=lin['rest'])),
-            source=src, notes=notes, is_prior=False, provenance_id='controlspace-plant-from-world'), 'controlspace plant')
+            source=src, notes=notes, is_prior=False, provenance_id='controlspace-control-plant-from-world'), 'controlspace control-plant')
         if keep_world_as:
             _keep(manager, 'ControlPlant', dict(
                 name=keep_world_as, display_name=keep_world_as, kind='mujoco_world', input_unit=input_unit,
                 output_unit=output_unit, params_json=json.dumps(dict(world_xml=world_xml, actuator=actuator, joint=joint, at=at)),
                 source='the MuJoCo world itself (sha256 %s), stepped by MuJoCo; deviations from rest point %r'
                        % (f['world_sha256'][:16], at), notes='', is_prior=False,
-                provenance_id='controlspace-plant-from-world'), 'controlspace plant')
-        return dict(ok=True, plant=plant_name, world_plant=keep_world_as or None, states=lin['states'],
+                provenance_id='controlspace-control-plant-from-world'), 'controlspace control-plant')
+        return dict(ok=True, control_plant=control_plant_name, world_plant=keep_world_as or None, states=lin['states'],
                     period_s=lin['period_s'], rest=lin['rest'], poles=f['poles'], unstable=f['poles'][0] > 1 + 1e-9,
                     review=rev, source=src)
     return _answer(run)
 
 
-def _tune(manager, design_name, plant, setpoint, t_end, search, objective, limits, measurements):
+def _tune(manager, design_name, control_plant, setpoint, t_end, search, objective, limits, measurements):
     from controlspace.custom import control_tune as TU
     design = CS.design_specs(manager, design_name)
     sp, y, act, more = _single(design, measurements)
@@ -627,23 +627,23 @@ def _tune(manager, design_name, plant, setpoint, t_end, search, objective, limit
     lim = design['specs'][sp]['params']
     if (lim.get('lo') is not None and setpoint < lim['lo']) or (lim.get('hi') is not None and setpoint > lim['hi']):
         raise ValueError("setpoint %r is outside the design's limits %r..%r" % (setpoint, lim.get('lo'), lim.get('hi')))
-    make, facts = plant_factory(manager, plant)
+    make, facts = plant_factory(manager, control_plant)
     have = make()[1].outputs()
     bad_out = sorted(o for o in more.values() if o not in have)
     if bad_out:
-        raise ValueError("plant '%s' has no output %s; it measures %s" % (plant, ', '.join(bad_out), ', '.join(sorted(have))))
+        raise ValueError("control-plant '%s' has no output %s; it measures %s" % (control_plant, ', '.join(bad_out), ', '.join(sorted(have))))
     res = TU.search(design, make, sp, y, act, more, setpoint, t_end, search, objective, limits)
     best, apply, fixed, owners = res['best'], {}, {}, []
     if best is not None:
         apply = dict(best['params'])
         tuned = TU.with_params(design, {(a_['node'], a_['param']): best['params'][a_['key']] for a_ in res['axes']})
         step_limits = {k: v for k, v in res['limits'].items() if k in LIMITS}
-        fixed = _trial(manager, design_name, plant, setpoint, t_end, step_limits, more, design=tuned)['fixed']
+        fixed = _trial(manager, design_name, control_plant, setpoint, t_end, step_limits, more, design=tuned)['fixed']
     for a_ in res['axes']:
         spec = design['specs'][a_['node']]
         owners.append(dict(key=a_['key'], design=spec['inside'], node=a_['node'].rsplit('/', 1)[-1], param=a_['param'],
                            now=spec['params'][a_['param']]))
-    return dict(ok=True, design=design['name'], design_rev=design['revision'], period_s=design['period_s'], plant=facts,
+    return dict(ok=True, design=design['name'], design_rev=design['revision'], period_s=design['period_s'], control_plant=facts,
                 inputs=dict(setpoint=setpoint, t_end=t_end, search=search, objective=objective, limits=res['limits'],
                             measurements=more),
                 axes=res['axes'], owners=owners, counts=res['counts'], map=res['map'], best=best,
@@ -652,25 +652,25 @@ def _tune(manager, design_name, plant, setpoint, t_end, search, objective, limit
 
 
 @read_only
-def tune(manager, design_name='', plant='', setpoint=None, t_end=None, search=None, objective='', limits=None,
+def tune(manager, design_name='', control_plant='', setpoint=None, t_end=None, search=None, objective='', limits=None,
          measurements=None, **_):
     """Search numbers of a design (gains, limits) against a ControlPlant by the step metrics. Every combination of
     the stated values is run and returned with what it did; `best` is the one with the smallest objective among
     those that meet the limits, `apply` its numbers. Nothing is kept and the design is not changed."""
-    return _answer(lambda: _tune(manager, design_name, plant, setpoint, t_end, search, objective, limits, measurements))
+    return _answer(lambda: _tune(manager, design_name, control_plant, setpoint, t_end, search, objective, limits, measurements))
 
 
-def tune_record(manager, design_name='', plant='', setpoint=None, t_end=None, search=None, objective='', limits=None,
+def tune_record(manager, design_name='', control_plant='', setpoint=None, t_end=None, search=None, objective='', limits=None,
                 measurements=None, notes='', **_):
     """The same search, KEPT as one ControlRun row (kind `tuning`) holding every candidate, whether any met the
     limits or not: the candidates that missed or diverged are the map of what does not work."""
-    res = tune(manager, design_name, plant, setpoint, t_end, search, objective, limits, measurements)
+    res = tune(manager, design_name, control_plant, setpoint, t_end, search, objective, limits, measurements)
     if not res.get('ok'):
         return res
-    base = '%s@%d:%s:tune' % (res['design'], res['design_rev'], plant)
+    base = '%s@%d:%s:tune' % (res['design'], res['design_rev'], control_plant)
     n = 1 + sum(1 for r in _rows(manager, 'ControlRun') if str(_g(r, 'name', '')).startswith(base + ':'))
     best = res['best'] or {}
-    fields = dict(name='%s:%d' % (base, n), design_name=res['design'], design_rev=res['design_rev'], plant_name=plant,
+    fields = dict(name='%s:%d' % (base, n), design_name=res['design'], design_rev=res['design_rev'], control_plant_name=control_plant,
                   kind='tuning', inputs_json=json.dumps(dict(res['inputs'], owners=res['owners'], apply=res['apply'],
                                                              counts=res['counts']), sort_keys=True),
                   metrics_json=json.dumps(best.get('metrics') or {}, sort_keys=True),

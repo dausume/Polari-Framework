@@ -29,7 +29,7 @@ A ControlBinding row of board 'can-joint' (ControlBinding's own fields, no new o
   drive_json    {"kind": "can_joint", "node": 1..63, "send_period_s": ..., "max_velocity_rad_s": ..., "source": ...,
                  "twin": {...}}
                 `twin` (only the twin reads it) is what a real joint would say or do by itself, stated:
-                  plant, measurements {design node: plant output}, torque_node (the node whose value is the q-axis
+                  control-plant, measurements {design node: control-plant output}, torque_node (the node whose value is the q-axis
                   current, A), bus_voltage, torque_exp, torque_constant_nm_per_a, gear_ratio, stop_decel_rad_s2,
                   board, firmware [major, minor], capability, source
 
@@ -47,7 +47,7 @@ from controlspace.custom import control_device as DEV
 BOARD = 'can-joint'
 SENSOR_FIELDS = ('source',)
 DRIVE_FIELDS = ('node', 'send_period_s', 'max_velocity_rad_s', 'source')
-TWIN_FIELDS = ('plant', 'measurements', 'torque_node', 'bus_voltage', 'torque_exp', 'torque_constant_nm_per_a',
+TWIN_FIELDS = ('control_plant', 'measurements', 'torque_node', 'bus_voltage', 'torque_exp', 'torque_constant_nm_per_a',
                'gear_ratio', 'stop_decel_rad_s2', 'board', 'firmware', 'capability', 'source')
 
 
@@ -128,7 +128,7 @@ def gateway_from_bindings(manager, binding_names, bus, boot_session, report_ever
 
 
 def twin_joint(manager, b):
-    """The simulated joint a binding's `twin` entry describes, on a fresh plant."""
+    """The simulated joint a binding's `twin` entry describes, on a fresh control-plant."""
     from controlspace.custom import control_analyses as A
     t = b['twin']
     if t is None:
@@ -136,13 +136,13 @@ def twin_joint(manager, b):
     if t['torque_node'] not in b['design']['specs']:
         raise ValueError("binding '%s': twin torque_node '%s' is not a node of design '%s'"
                          % (b['name'], t['torque_node'], b['design']['name']))
-    make, _facts = A.plant_factory(manager, t['plant'])
-    plant = make()
-    have = plant[1].outputs()
+    make, _facts = A.plant_factory(manager, t['control_plant'])
+    control_plant = make()
+    have = control_plant[1].outputs()
     missing = sorted(o for o in list(b['measurements'].values()) + ['velocity'] if o not in have)
     if missing:
-        raise ValueError("plant '%s' has no output %s; it measures %s" % (t['plant'], ', '.join(missing), ', '.join(sorted(have))))
-    return CAN.SimJoint(b['drive']['node'], b['design'], plant, b['setpoint'], b['measurement'], b['actuator'],
+        raise ValueError("control-plant '%s' has no output %s; it measures %s" % (t['control_plant'], ', '.join(missing), ', '.join(sorted(have))))
+    return CAN.SimJoint(b['drive']['node'], b['design'], control_plant, b['setpoint'], b['measurement'], b['actuator'],
                         b['measurements'], (t['torque_node'], t['gear_ratio'] * t['torque_constant_nm_per_a']),
                         t['bus_voltage'], t['torque_exp'], t['torque_constant_nm_per_a'], t['gear_ratio'],
                         t['stop_decel_rad_s2'], t['board'], tuple(t['firmware']), t['capability'])

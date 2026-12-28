@@ -7,7 +7,7 @@ Control loops as no-code block diagrams, and the state object that commands a bu
 - **`ControlLoopState`**: the Polari object that carries a command down (setpoint, enable, a command number) and the
   report up (measurement, output, error, which command was last answered and how). It is the same object to a real
   board, to the twin and to simReal; its wire format is generated from the class by the standing gRPC automation.
-- **`ControlPlant`** and **`ControlRun`**: a simple plant to try a design against (its numbers must state their
+- **`ControlPlant`** and **`ControlRun`**: a simple control-plant to try a design against (its numbers must state their
   source), and every trial kept, met or missed.
 - **`custom/control_analyses`**: the doors: validate, step response, record a trial, compile; run by row name.
 - **`ControlBinding`** and **`custom/control_binding`**: a loop on a board's pins: a potentiometer on an analogue
@@ -18,7 +18,7 @@ Control loops as no-code block diagrams, and the state object that commands a bu
   that depends on the design and places it in the project:
   `pol board gen uno --variant uno-control-loop --knob control_design=D --knob control_binding=B --rows rows.json`
   (`--rows` on a machine with no server: `control_firmware.export_rows`), then `pol board build uno`.
-- **`custom/control_sim`**: the reference evaluator, plants and step metrics.
+- **`custom/control_sim`**: the reference evaluator, control-plants and step metrics.
 - **`custom/control_state`**: the reference of what a board does with a command and in one control period.
 - **`custom/control_device`**: the simulated device, speaking the same frame bytes as a real board, and the
   shuttle that runs one in simReal and one in the twin.
@@ -36,7 +36,7 @@ PYTHONPATH=.:.. python3 -m controlspace.controlspace_selftest
 PYTHONPATH=.:.. python3 -m controlspace.controlspace_rows_selftest
 ```
 
-## Optimal control, layers and plants from the bench (cs-5 to cs-7)
+## Optimal control, layers and control-plants from the bench (cs-5 to cs-7)
 
 Classical control comes first (Dustin 2026-12-27): loops are the instincts under the orchestrator AI, so the bench
 offers the classical families side by side, all as the same rows and through the same doors.
@@ -45,10 +45,10 @@ offers the classical families side by side, all as the same rows and through the
 |---|---|---|
 | PID and the general blocks | nodes of a `ControlDesign` | validate, step-response, compile |
 | A linear block (controller, estimator, filter) | node kind `state_space`: `a`, `b`, `c`, `d` at the design's period | the same |
-| LQR | a plant row, the period, cost weights `q`, `r` | `controlspace-lqr` (reads) |
+| LQR | a control-plant row, the period, cost weights `q`, `r` | `controlspace-lqr` (reads) |
 | LQG | the same plus noise `w`, `v` and their source, and whether to integrate (`qi`) | `controlspace-lqg` (reads), `controlspace-lqg-design` (keeps a design) |
 | A design inside a design | node kind `component`: `design`, `ports` | `controlspace-layers`; trials take `measurements` and `probes` |
-| A plant from a MuJoCo world | the world, actuator, joint, rest point, a review step | `controlspace-plant-from-world` (keeps a plant and its review) |
+| A control-plant from a MuJoCo world | the world, actuator, joint, rest point, a review step | `controlspace-control-plant-from-world` (keeps a control-plant and its review) |
 
 Nothing has a default: weights, noise figures, the period, the rest point and the review are stated or the door
 refuses. An LQG controller is one `state_space` node, so it validates, simulates, compiles to integer C and binds to
@@ -58,14 +58,14 @@ analysed alone, and the board runs one loop.
 
 Limits as built: one control period per stack; an LQG block is linear, so a long output saturation misleads its
 estimate (and winds up its integral); a board binding carries one sensor, so a cascade with two sensors runs in the
-simulators but is not yet generated for a board; plants from a mechanical bench design are not built.
+simulators but is not yet generated for a board; control-plants from a mechanical bench design are not built.
 
 ## Rates and a real joint (cs-6b, cs-10)
 
 Each design in a stack keeps its own period. The stack steps at the fastest one; a slower layer's nodes are computed
 every k-th step and held between. `controlspace-layers` shows each layer's period and rate.
 
-A drive joint is a plant (`controlspace-drive-plant`: phase resistance and inductance, torque constant, gear ratio,
+A drive joint is a control-plant (`controlspace-drive-control-plant`: phase resistance and inductance, torque constant, gear ratio,
 inertia and the shaft it is stated at, friction or the words `not modelled`, and the source) with three named
 outputs: `current`, `velocity`, `position`. `control_joint_selftest` builds the YHorizon YH-JM1 joint this way from
 its published figures and runs its cascade as three designs: current at 20 kHz under velocity and position at 4 kHz.
@@ -77,7 +77,7 @@ the same frames for the twin. Not run against a real adapter or a real joint.
 
 ## Tuning (cs-8)
 
-`controlspace-tune` searches numbers of a design against a plant: a PID's gains, a gain block's `k`, a limit.
+`controlspace-tune` searches numbers of a design against a control-plant: a PID's gains, a gain block's `k`, a limit.
 
 - **What is searched is stated.** `search` is `{"<node>.<param>": axis}`; a node inside a component is named by its
   path (`vel/vpi.kp`). An axis is `{"values": [...]}` or `{"lo", "hi", "steps", "scale": "linear" | "log"}`.
@@ -95,7 +95,7 @@ node, and every design changed gets a new revision. It is refused when no candid
 design or the number changed since the search.
 
 `controlspace-lqr-tune` searches the **weights of an LQR law** by the same grid: `r` and entries of a diagonal
-`q` (`q[0]`, `q[1]`, ...). Each candidate is solved for its gain row and tried as a step on the plant's linear
+`q` (`q[0]`, `q[1]`, ...). Each candidate is solved for its gain row and tried as a step on the control-plant's linear
 model. That model has no actuator limit, so state `drive_max`: on the YH-JM1 joint a drive weight of 0.001 asks for
 154 V of a 10.8 V bus. `controlspace-lqr-tune-record` keeps the search as a run of kind `lqr-tuning`.
 
@@ -103,7 +103,7 @@ model. That model has no actuator limit, so state `drive_max`: on the YH-JM1 joi
 
 The motors module wrote its SRM speed loop in code (`motors.custom.axf_srm_transient.run`). `control_srm` gives the
 same loop as design nodes, with the gains from that module's own rule, and `SampledLoop` runs any design inside a
-plant that steps on its own finer clock (the controller runs once per period, its output is held between).
+control-plant that steps on its own finer clock (the controller runs once per period, its output is held between).
 The motors run takes it as `speed_loop=`; without it the run is unchanged.
 
 Measured on the synthetic card of the motors selftest (20 rev/s command): the design's speed trace stays within

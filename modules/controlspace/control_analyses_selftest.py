@@ -1,4 +1,4 @@
-"""Selftest of the control space's doors (cs-4a): analyses by row name, plants, kept runs. Host only, pure.
+"""Selftest of the control space's doors (cs-4a): analyses by row name, control-plants, kept runs. Host only, pure.
 From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_analyses_selftest"""
 import inspect
 import json
@@ -88,28 +88,28 @@ check('a design that does not exist is an answer, not an exception',
       run('controlspace-validate', design_name='nope') ['ok'] is False)
 
 # ---- a trial states everything
-r = run('controlspace-step-response', design_name='crit', plant='unit-mass')
+r = run('controlspace-step-response', design_name='crit', control_plant='unit-mass')
 check('a trial with no setpoint or duration is refused: neither is assumed', r['ok'] is False and 'neither is assumed' in r['error'], r)
-check('a plant with no source for its numbers is refused',
-      'where its numbers came from' in run('controlspace-step-response', design_name='crit', plant='no-source', setpoint=1.0, t_end=2.0)['error'])
-check('a plant missing a number, or of an unknown kind, is refused by name',
-      'missing damping' in run('controlspace-step-response', design_name='crit', plant='half', setpoint=1.0, t_end=2.0)['error']
-      and 'not one of' in run('controlspace-step-response', design_name='crit', plant='odd', setpoint=1.0, t_end=2.0)['error'])
+check('a control-plant with no source for its numbers is refused',
+      'where its numbers came from' in run('controlspace-step-response', design_name='crit', control_plant='no-source', setpoint=1.0, t_end=2.0)['error'])
+check('a control-plant missing a number, or of an unknown kind, is refused by name',
+      'missing damping' in run('controlspace-step-response', design_name='crit', control_plant='half', setpoint=1.0, t_end=2.0)['error']
+      and 'not one of' in run('controlspace-step-response', design_name='crit', control_plant='odd', setpoint=1.0, t_end=2.0)['error'])
 check('a setpoint the board would refuse is refused here too',
-      'board would refuse' in run('controlspace-step-response', design_name='crit', plant='unit-mass', setpoint=3.0, t_end=2.0)['error'])
+      'board would refuse' in run('controlspace-step-response', design_name='crit', control_plant='unit-mass', setpoint=3.0, t_end=2.0)['error'])
 check('an unknown limit is refused rather than ignored',
-      'unknown limit' in run('controlspace-step-response', design_name='crit', plant='unit-mass', setpoint=1.0, t_end=2.0,
+      'unknown limit' in run('controlspace-step-response', design_name='crit', control_plant='unit-mass', setpoint=1.0, t_end=2.0,
                              limits=dict(overshoot=0.1))['error'])
 
 # ---- textbook results through the door
-r = run('controlspace-step-response', design_name='crit', plant='unit-mass', setpoint=1.0, t_end=2.0)
+r = run('controlspace-step-response', design_name='crit', control_plant='unit-mass', setpoint=1.0, t_end=2.0)
 check('kp 400, kd 40 on a 1 kg mass is critically damped (wn 20 rad/s, zeta 1): no overshoot to speak of, settled; '
       'with no limit stated there is no verdict',
       r['ok'] and r['metrics']['overshoot'] < 0.01 and r['metrics']['settling_s'] is not None and r['verdict'] == ''
       and r['margins'] == {} and r['fixed'] == {} and len(r['trace']) <= 201, r.get('metrics'))
 zeta = 4.0 / (2 * 20.0)
 theory = math.exp(-math.pi * zeta / math.sqrt(1 - zeta ** 2))
-r = run('controlspace-step-response', design_name='light', plant='unit-mass', setpoint=1.0, t_end=4.0,
+r = run('controlspace-step-response', design_name='light', control_plant='unit-mass', setpoint=1.0, t_end=4.0,
         limits=dict(overshoot_max=0.2, settling_s_max=3.0))
 check('kp 400, kd 4 is lightly damped (zeta 0.1): overshoot near the textbook exp(-pi zeta / sqrt(1 - zeta^2)) = %.3f '
       '(a 1 kHz loop, so sampling adds little: within 0.03)' % theory, abs(r['metrics']['overshoot'] - theory) < 0.03, r['metrics'])
@@ -119,30 +119,30 @@ check('against a stated overshoot limit of 0.2 the trial is MISSED, with the mar
 check('this design states 16 fraction bits, so the trial also says how far the firmware\'s fixed point is from the float '
       'reference: within 16 counts throughout (2.4e-4 m), no overflow',
       r['fixed']['frac_bits'] == 16 and r['fixed']['worst_difference_counts'] <= 16 and r['fixed']['overflow'] is False, r['fixed'])
-r = run('controlspace-step-response', design_name='p-only', plant='lag', setpoint=1.0, t_end=4.0,
+r = run('controlspace-step-response', design_name='p-only', control_plant='lag', setpoint=1.0, t_end=4.0,
         limits=dict(steady_state_error_max=0.05))
-check('P control (kp 4) on a first-order plant of gain 2 settles at 8/9: steady-state error 1/9 by hand, so a 0.05 '
+check('P control (kp 4) on a first-order control-plant of gain 2 settles at 8/9: steady-state error 1/9 by hand, so a 0.05 '
       'limit is missed by 0.061',
       abs(r['metrics']['steady_state_error'] - 1 / 9.0) < 1e-3 and r['verdict'] == 'missed'
       and abs(r['margins']['steady_state_error_max'] - (0.05 - 1 / 9.0)) < 1e-3, (r['metrics'], r['margins']))
-r = run('controlspace-step-response', design_name='p-only', plant='lag', setpoint=1.0, t_end=0.05, limits=dict(settling_s_max=1.0))
+r = run('controlspace-step-response', design_name='p-only', control_plant='lag', setpoint=1.0, t_end=0.05, limits=dict(settling_s_max=1.0))
 check('a response that never settles in the time run has no settling time (null, not 0) and misses its limit',
       r['metrics']['settling_s'] is None and r['margins']['settling_s_max'] is None and r['verdict'] == 'missed', r['metrics'])
 
 # ---- kept runs
-k1 = run('controlspace-step-response-record', design_name='light', plant='unit-mass', setpoint=1.0, t_end=4.0,
+k1 = run('controlspace-step-response-record', design_name='light', control_plant='unit-mass', setpoint=1.0, t_end=4.0,
          limits=dict(overshoot_max=0.2))
-k2 = run('controlspace-step-response-record', design_name='crit', plant='unit-mass', setpoint=1.0, t_end=2.0,
+k2 = run('controlspace-step-response-record', design_name='crit', control_plant='unit-mass', setpoint=1.0, t_end=2.0,
          limits=dict(overshoot_max=0.2))
-k3 = run('controlspace-step-response-record', design_name='light', plant='unit-mass', setpoint=0.5, t_end=4.0)
+k3 = run('controlspace-step-response-record', design_name='light', control_plant='unit-mass', setpoint=0.5, t_end=4.0)
 runs = M.objectTables.get('ControlRun', {})
-check('recorded trials are kept as rows, the missed one exactly like the met one, named by design, revision and plant',
+check('recorded trials are kept as rows, the missed one exactly like the met one, named by design, revision and control-plant',
       sorted(runs) == ['crit@0:unit-mass:1', 'light@2:unit-mass:1', 'light@2:unit-mass:2']
       and runs[k1['run']].verdict == 'missed' and runs[k2['run']].verdict == 'met' and runs[k3['run']].verdict == ''
       and json.loads(runs[k1['run']].margins_json)['overshoot_max'] < 0 and runs[k1['run']].design_rev == 2, sorted(runs))
 check('a kept run has every field of the row class and nothing else', set(vars(runs[k1['run']])) == {p.name for p in args(B.ControlRun)})
 n_before = len(runs)
-run('controlspace-step-response-record', design_name='light', plant='no-source', setpoint=1.0, t_end=1.0)
+run('controlspace-step-response-record', design_name='light', control_plant='no-source', setpoint=1.0, t_end=1.0)
 check('a refused trial keeps nothing', len(M.objectTables['ControlRun']) == n_before)
 
 # ---- compile through the door

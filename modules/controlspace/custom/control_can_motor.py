@@ -16,7 +16,7 @@ are GPL-3.0-only; this module is apache-2.0).
   JointLink     the gateway's side: a ControlLoopState in, frames out; frames in, the report out. It asks the
                 joint what it is before it will drive it, waits for every answer, and watches that the joint
                 keeps answering
-  SimJoint      a joint that answers the same frames, run by a control-space design against a plant (the twin)
+  SimJoint      a joint that answers the same frames, run by a control-space design against a control-plant (the twin)
 
 The link is given nothing about a joint that the joint can say itself (firmware, capabilities, torque exponent), so
 the same link code runs against the twin and a real unit (Dustin 2026-12-27: "the simReal and Real should be as
@@ -401,8 +401,8 @@ class JointLink:
 
 class SimJoint:
     """A joint on the bus, for the twin: it answers the frames above the way the specification says, and moves as a
-    control-space design run against a plant says. design: the specs of the joint's position cascade; plant: a
-    (step, read) pair; setpoint / measurement: the design's nodes; measurements: {node: plant output} for the rest;
+    control-space design run against a control-plant says. design: the specs of the joint's position cascade; control-plant: a
+    (step, read) pair; setpoint / measurement: the design's nodes; measurements: {node: control-plant output} for the rest;
     actuator: its output; torque_of: (node, N m at the output per unit of that node) for the feedback's torque field.
     What a real joint reports of itself is STATED here, none defaulted: bus_voltage, torque_exp, torque_constant,
     gear_ratio (its configuration page 2), stop_decel_rad_s2 (its deceleration at lease expiry, output shaft; 0 = a
@@ -418,10 +418,10 @@ class SimJoint:
     is 0 V, not an open circuit; clear-fault is taken at once (the real joint asks for the current to have fallen);
     configuration pages 0 and 1 are not carried (answered invalid-command)."""
 
-    def __init__(self, node, design, plant, setpoint, measurement, actuator, measurements, torque_of, bus_voltage,
+    def __init__(self, node, design, control_plant, setpoint, measurement, actuator, measurements, torque_of, bus_voltage,
                  torque_exp, torque_constant, gear_ratio, stop_decel_rad_s2, board, firmware, capability):
         from controlspace.custom import control_sim as CS
-        self.node, self.ctl, (self.step, self.read) = _node(node), CS.Controller(design), plant
+        self.node, self.ctl, (self.step, self.read) = _node(node), CS.Controller(design), control_plant
         self.sp, self.y, self.act, self.more, self.torque_of = setpoint, measurement, actuator, dict(measurements or {}), torque_of
         if isinstance(torque_exp, bool) or not isinstance(torque_exp, int) or not 0 <= torque_exp <= TORQUE_EXP_MAX:
             raise ValueError('torque_exp %r: a joint reports 0..%d' % (torque_exp, TORQUE_EXP_MAX))

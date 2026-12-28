@@ -3,7 +3,7 @@
  "id": "controlspace",
  "package": "controlspace",
  "title": "Control Space",
- "description": "Control Space (Dustin 2026-12-24): control loops as no-code block diagrams (setpoint, measurement, PID, limits), checked and simulated against a plant; and ControlLoopState, the Polari state object that commands a built loop and carries its report, the same object to a real board, the twin and simReal.",
+ "description": "Control Space (Dustin 2026-12-24): control loops as no-code block diagrams (setpoint, measurement, PID, limits), checked and simulated against a control-plant; and ControlLoopState, the Polari state object that commands a built loop and carries its report, the same object to a real board, the twin and simReal.",
  "version": "0.1.0",
  "kind": "official",
  "wave": 4,

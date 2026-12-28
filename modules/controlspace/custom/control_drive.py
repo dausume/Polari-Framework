@@ -1,7 +1,7 @@
 """
 @module controlspace.custom.control_drive
 
-cs-10 (CONTROL_SPACE_PLAN): the plant of a DRIVE JOINT, from the numbers a motor and gearbox are described by.
+cs-10 (CONTROL_SPACE_PLAN): the control-plant of a DRIVE JOINT, from the numbers a motor and gearbox are described by.
 A permanent-magnet motor's torque-producing (q) axis, a gearbox and an inertia are a three-state linear model:
 
     L di/dt   = v - R i - Ke N w          i  q-axis current, A (peak phase current)
@@ -13,7 +13,7 @@ A permanent-magnet motor's torque-producing (q) axis, a gearbox and an inertia a
     p psi w_motor, so the volts per (rad/s of the MOTOR shaft) are the torque constant over 1.5.
     J is the inertia AT THE OUTPUT SHAFT: an inertia stated at the motor shaft is multiplied by N^2.
 
-Not in the model, and said so on the plant row: gearbox efficiency and backlash, Coulomb friction, cogging, the
+Not in the model, and said so on the control-plant row: gearbox efficiency and backlash, Coulomb friction, cogging, the
 inverter's delay and voltage limit (the limit belongs to the loop's design, as a limit node), saturation of L.
 Every number is stated with its source; friction is a number or the words 'not modelled' (never a silent zero).
 """
@@ -25,7 +25,7 @@ STATES = ['current', 'velocity', 'position']
 
 def model(phase_resistance_ohm=None, phase_inductance_h=None, torque_constant_nm_per_a=None, gear_ratio=None,
           inertia_kg_m2=None, inertia_side=None, friction=None):
-    """-> dict(a, b, c, states, facts). c measures the output position; the plant also offers current and velocity."""
+    """-> dict(a, b, c, states, facts). c measures the output position; the control-plant also offers current and velocity."""
     given = dict(phase_resistance_ohm=phase_resistance_ohm, phase_inductance_h=phase_inductance_h,
                  torque_constant_nm_per_a=torque_constant_nm_per_a, gear_ratio=gear_ratio, inertia_kg_m2=inertia_kg_m2)
     for k in FIELDS:
@@ -40,7 +40,7 @@ def model(phase_resistance_ohm=None, phase_inductance_h=None, torque_constant_nm
         b = float(friction)
     else:
         raise ValueError("state friction: the viscous friction at the output shaft in N m s/rad, or the words "
-                         "'not modelled' (the plant row will say so)")
+                         "'not modelled' (the control-plant row will say so)")
     R, L, kt, n = float(phase_resistance_ohm), float(phase_inductance_h), float(torque_constant_nm_per_a), float(gear_ratio)
     j = float(inertia_kg_m2) * (n * n if inertia_side == 'motor' else 1.0)
     ke = kt / 1.5

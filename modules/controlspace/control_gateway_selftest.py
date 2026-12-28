@@ -3,7 +3,7 @@ its frames, and the gateway that makes it a device like any board. Host only (nu
 bus is a local socket pair carrying the kernel's own frame layout.
 From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_gateway_selftest
 
-It builds on the rows of control_joint_selftest (the YH-JM1 plant and its three-layer cascade, every figure cited
+It builds on the rows of control_joint_selftest (the YH-JM1 control-plant and its three-layer cascade, every figure cited
 there), which it runs first and requires to pass.
 """
 import contextlib
@@ -62,7 +62,7 @@ check('what is not a standard data frame is told apart by the id\'s flag bits (e
 
 # ================================================================ the binding rows
 SEND = J.SEND
-TWIN = dict(plant='yh-jm1', measurements=J.MEAS, torque_node='vel/vpi', bus_voltage=J.SAYS['bus_voltage'],
+TWIN = dict(control_plant='yh-jm1', measurements=J.MEAS, torque_node='vel/vpi', bus_voltage=J.SAYS['bus_voltage'],
             torque_exp=J.SAYS['torque_exp'], torque_constant_nm_per_a=J.KT, gear_ratio=J.GEAR,
             stop_decel_rad_s2=J.SAYS['stop_decel_rad_s2'], board=J.SAYS['board'], firmware=list(J.SAYS['firmware']),
             capability=J.SAYS['capability'], source='%s; see control_joint_selftest (SAYS)' % J.UP)
@@ -248,11 +248,11 @@ for s_ in (near, far, n2, f2):
 
 # ================================================================ the door
 d = run('controlspace-joint-link', binding_name='shoulder-joint', setpoint=0.5, t_end=1.0)
-direct = run('controlspace-step-response', design_name='jm1-position', plant='yh-jm1', setpoint=0.5, t_end=1.0, measurements=J.MEAS)
+direct = run('controlspace-step-response', design_name='jm1-position', control_plant='yh-jm1', setpoint=0.5, t_end=1.0, measurements=J.MEAS)
 check('the door (read-only) tries a binding through the whole path with nothing but its name, a step and a time: the '
       'link came ready %.3f s after the gateway started, the command was confirmed, and the step seen through the '
       'gateway\'s 5 ms reports (rise %.0f ms, settled %.0f ms, overshoot %.3f) agrees with the same design tried '
-      'directly against the plant (rise %.1f ms) to within the report period and the bus\'s one-period delay'
+      'directly against the control-plant (rise %.1f ms) to within the report period and the bus\'s one-period delay'
       % (d.get('start_s', -1), d.get('metrics', {}).get('rise_s', 0) * 1e3, (d.get('metrics', {}).get('settling_s') or 0) * 1e3,
          d.get('metrics', {}).get('overshoot', -1), direct['metrics']['rise_s'] * 1e3),
       d['ok'] and is_read_only(A.joint_link) and d['confirmed'] is True and d['stop'] is None

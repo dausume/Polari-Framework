@@ -87,7 +87,7 @@ for i in range(300):
     same = same and u == u2 and all((rep[f] if rep[f] != 'unknown' else '') == st[f] for f in ST.FIELD_NAMES
                                     if f != 'command_id')
 check('300 periods through frames equal the same loop run directly, every reported field bit for bit (a double '
-      'crosses the wire unchanged); the plant settles on the setpoint',
+      'crosses the wire unchanged); the control-plant settles on the setpoint',
       same and abs(read() - 0.700013) < 1e-4 and rep['setpoint'] == 0.700013, (rep, st))
 check('the board does not report the command number it was sent, only the one it answered',
       rep['command_id'] == 0 and rep['last_command_id'] == 1)
@@ -159,7 +159,7 @@ for i in range(400):
         n_frames += 1
         rep_f = DV.read_reports(rx_f, spec, fr)[0]
 check('the fixed-point device model reports every 5th period (80 frames in 400 periods) with the same fields, and '
-      'its plant stays within 2 counts of the float device\'s',
+      'its control-plant stays within 2 counts of the float device\'s',
       n_frames == 80 and set(rep_f) == set(ST.FIELD_NAMES) - {'command_id'} and worst <= 2 * prog['lsb']
       and ST.confirmed(rep_f, 1, 7) is True, (n_frames, worst / prog['lsb']))
 check('the setpoint it reports back is the commanded one rounded to a count (within half a count), as a 4-byte float',

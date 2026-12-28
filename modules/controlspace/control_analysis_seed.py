@@ -2,7 +2,7 @@
 @module controlspace.control_analysis_seed
 
 cs-4a: the control space's doors as AnalysisDefinition rows, each with a one-call SolutionDefinition (the way to
-ask over the API: the generic solution door). No plant and no run is seeded.
+ask over the API: the generic solution door). No control-plant and no run is seeded.
 """
 import json
 
@@ -14,27 +14,27 @@ _A = (
      'The layers of a control design: the designs it is built from (components inside components), how each is wired '
      'in, and the single flat diagram they become, every node named by its path. Those names are what a trial can probe.'),
     ('controlspace-step-response', 'step_response',
-     {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
+     {'design_name': 'a ControlDesign name', 'control_plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
       't_end': 'how long to run, s',
       'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max',
-      'measurements': 'optional: for a design with several measurements, {measurement node: plant output}',
+      'measurements': 'optional: for a design with several measurements, {measurement node: control-plant output}',
       'probes': 'optional: node names anywhere in the stack whose signal is recorded'},
-     'Try a control design against a plant: rise time, overshoot, settling time and steady-state error; the margin to '
+     'Try a control design against a control-plant: rise time, overshoot, settling time and steady-state error; the margin to '
      'each limit stated (a limit not stated is not judged); and, when the design states its fraction bits, how far the '
      'firmware\'s fixed point is from the float reference, in counts. Nothing is kept.'),
     ('controlspace-step-response-record', 'step_response_record',
-     {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step', 't_end': 'duration, s',
-      'limits': 'optional JSON object of limits', 'notes': 'optional', 'measurements': 'optional: {measurement node: plant output}',
+     {'design_name': 'a ControlDesign name', 'control_plant': 'a ControlPlant name', 'setpoint': 'the step', 't_end': 'duration, s',
+      'limits': 'optional JSON object of limits', 'notes': 'optional', 'measurements': 'optional: {measurement node: control-plant output}',
       'probes': 'optional: node names to record'},
      'The same trial, kept as a ControlRun row whether it meets its limits or misses them.'),
     ('controlspace-lqr', 'lqr',
-     {'plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s', 'q': 'the cost on each state: n numbers (a diagonal) or an n x n matrix',
+     {'control_plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s', 'q': 'the cost on each state: n numbers (a diagonal) or an n x n matrix',
       'r': 'the cost on the drive (above 0)', 'setpoint': 'optional: a step to simulate on the model', 't_end': 'optional: for how long, s'},
-     'LQR: the state-feedback gain that minimises the stated cost on the plant\'s linear model, with every state '
+     'LQR: the state-feedback gain that minimises the stated cost on the control-plant\'s linear model, with every state '
      'measured. Gives the gain row, the gain on the setpoint, the closed-loop poles and the solution\'s own residual; '
      'with a setpoint and a duration, the step response of the model under that law. Nothing is kept.'),
     ('controlspace-lqg', 'lqg',
-     {'plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s', 'q': 'the cost on each state', 'r': 'the cost on the drive',
+     {'control_plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s', 'q': 'the cost on each state', 'r': 'the cost on the drive',
       'w': 'how much each state is disturbed a period (variances: n numbers or a matrix)', 'v': 'the measurement\'s variance',
       'noise_source': 'where w and v came from', 'integral': 'true or false: integral action on the error',
       'qi': 'optional: with integral, the cost on the summed error'},
@@ -42,63 +42,63 @@ _A = (
      'one state-space block (inputs setpoint and measurement, output the drive), the estimator gain, and the '
      'controller\'s and estimator\'s poles. Nothing is kept.'),
     ('controlspace-lqg-design', 'lqg_design',
-     {'design_name': 'the new ControlDesign name', 'plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s',
+     {'design_name': 'the new ControlDesign name', 'control_plant': 'a ControlPlant name', 'period_s': 'the loop\'s period, s',
       'q': 'the cost on each state', 'r': 'the cost on the drive', 'w': 'state disturbance variances', 'v': 'measurement variance',
       'noise_source': 'where w and v came from', 'integral': 'true or false', 'qi': 'optional: cost on the summed error',
       'actuator': 'what the output drives', 'setpoint_lo': 'optional', 'setpoint_hi': 'optional', 'out_min': 'optional',
       'out_max': 'optional', 'frac_bits': 'optional: for firmware', 'report_every': 'optional: for firmware'},
      'The LQG controller kept as a design (a ControlDesign and its nodes), ready for the same validate, step-response, '
      'compile and board binding as any other design. An existing design is never overwritten.'),
-    ('controlspace-drive-plant', 'drive_plant',
-     {'plant_name': 'the new ControlPlant name', 'source': 'where the numbers came from',
+    ('controlspace-drive-control-plant', 'drive_plant',
+     {'control_plant_name': 'the new ControlPlant name', 'source': 'where the numbers came from',
       'phase_resistance_ohm': 'phase resistance, ohm', 'phase_inductance_h': 'phase (q-axis) inductance, H',
       'torque_constant_nm_per_a': 'torque constant, N m per A of peak q-axis current', 'gear_ratio': 'motor turns per output turn',
       'inertia_kg_m2': 'inertia, kg m2', 'inertia_side': "'motor' or 'output': the shaft the inertia is stated at",
       'friction': "viscous friction at the output, N m s/rad, or 'not modelled'", 'notes': 'optional'},
-     'The plant of a drive joint: a motor\'s torque axis, a gearbox and an inertia as a three-state linear model '
+     'The control-plant of a drive joint: a motor\'s torque axis, a gearbox and an inertia as a three-state linear model '
      '(current, output velocity, output position; the drive is the q-axis voltage), kept as a ControlPlant that '
      'says what it leaves out.'),
-    ('controlspace-plant-from-world', 'plant_from_world',
-     {'plant_name': 'the new ControlPlant name', 'world_xml': 'the MuJoCo world (MJCF text)', 'actuator': 'the actuator driven',
+    ('controlspace-control-plant-from-world', 'plant_from_world',
+     {'control_plant_name': 'the new ControlPlant name', 'world_xml': 'the MuJoCo world (MJCF text)', 'actuator': 'the actuator driven',
       'joint': 'the hinge or slide joint measured', 'at': "the rest point: 'model' or a keyframe name",
       'review_drive': 'a drive step to replay on both', 'review_s': 'for how long, s', 'input_unit': 'optional',
-      'output_unit': 'optional', 'keep_world_as': 'optional: also keep the world itself as a plant under this name'},
-     'A plant from the physics bench: the world linearised about a stated rest point (MuJoCo\'s own finite '
+      'output_unit': 'optional', 'keep_world_as': 'optional: also keep the world itself as a control-plant under this name'},
+     'A control-plant from the physics bench: the world linearised about a stated rest point (MuJoCo\'s own finite '
      'differences), kept as a state-space ControlPlant with how it was made and a review: the same drive step replayed '
-     'on the world and on the model. Optionally keeps the world itself as a plant, so designs can be tried against '
+     'on the world and on the model. Optionally keeps the world itself as a control-plant, so designs can be tried against '
      'the detailed model. Needs MuJoCo.'),
     ('controlspace-tune', 'tune',
-     {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
+     {'design_name': 'a ControlDesign name', 'control_plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
       't_end': 'how long each candidate runs, s',
       'search': 'JSON object: {"<node>.<param>": {"values": [...]} or {"lo", "hi", "steps", "scale": "linear"|"log"}}; a node inside a component is <component>/<node>',
       'objective': 'the measured value to make small: rise_s, settling_s, overshoot, steady_state_error, iae or peak_drive',
       'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',
-      'measurements': 'optional: for a design with several measurements, {measurement node: plant output}'},
-     'Tuning: numbers of a design (gains, limits) searched against a plant. Every combination of the stated values is '
+      'measurements': 'optional: for a design with several measurements, {measurement node: control-plant output}'},
+     'Tuning: numbers of a design (gains, limits) searched against a control-plant. Every combination of the stated values is '
      'run and returned with its response; the best is the one with the smallest objective among those that meet the '
      'limits. A candidate that misses or diverges is an answer too. Nothing is kept or changed.'),
     ('controlspace-tune-record', 'tune_record',
-     {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
+     {'design_name': 'a ControlDesign name', 'control_plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
       't_end': 'how long each candidate runs, s',
       'search': 'JSON object: {"<node>.<param>": {"values": [...]} or {"lo", "hi", "steps", "scale": "linear"|"log"}}; a node inside a component is <component>/<node>',
       'objective': 'the measured value to make small: rise_s, settling_s, overshoot, steady_state_error, iae or peak_drive',
       'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',
-      'measurements': 'optional: for a design with several measurements, {measurement node: plant output}', 'notes': 'optional'},
+      'measurements': 'optional: for a design with several measurements, {measurement node: control-plant output}', 'notes': 'optional'},
      'The same search, kept as one ControlRun row (kind tuning) with every candidate, whether any met the limits or not.'),
     ('controlspace-tune-apply', 'tune_apply', {'run_name': 'a kept tuning run (ControlRun of kind tuning)'},
      'Put a kept tuning run\'s best numbers into the design: each goes to the design that owns its node, and every '
      'design changed gets a new revision. Refused when no candidate met the limits or the design changed since.'),
     ('controlspace-lqr-tune', 'lqr_tune',
-     {'plant': 'a ControlPlant name', 'period_s': 'the loop period, s', 'q': 'the diagonal of the state weight, one number per state',
+     {'control_plant': 'a ControlPlant name', 'period_s': 'the loop period, s', 'q': 'the diagonal of the state weight, one number per state',
       'r': 'the weight on the drive', 'search': 'JSON object: {"r": axis, "q[0]": axis, ...}; an axis is {"values": [...]} or {"lo", "hi", "steps", "scale": "linear"|"log"}',
       'objective': 'the measured value to make small: rise_s, settling_s, overshoot, steady_state_error, iae or peak_drive',
       'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',
       'setpoint': 'the step', 't_end': 'how long each candidate runs, s'},
      'Tuning of LQR weights: r and entries of a diagonal q searched as a grid, every candidate solved for its gains and '
-     'tried as a step on the plant\'s linear model. The best is the smallest objective among those that meet the limits '
+     'tried as a step on the control-plant\'s linear model. The best is the smallest objective among those that meet the limits '
      '(state drive_max: the model has no actuator limit). Nothing is kept.'),
     ('controlspace-lqr-tune-record', 'lqr_tune_record',
-     {'plant': 'a ControlPlant name', 'period_s': 'the loop period, s', 'q': 'the diagonal of the state weight, one number per state',
+     {'control_plant': 'a ControlPlant name', 'period_s': 'the loop period, s', 'q': 'the diagonal of the state weight, one number per state',
       'r': 'the weight on the drive', 'search': 'JSON object: {"r": axis, "q[0]": axis, ...}; an axis is {"values": [...]} or {"lo", "hi", "steps", "scale": "linear"|"log"}',
       'objective': 'the measured value to make small: rise_s, settling_s, overshoot, steady_state_error, iae or peak_drive',
       'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',

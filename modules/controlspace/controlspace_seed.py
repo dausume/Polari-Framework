@@ -2,7 +2,7 @@
 @module controlspace.controlspace_seed
 
 cs-2: the classes register with NO seeded designs. A seeded design would carry gains, limits and a period, and none of
-those has a source yet: they come from a plant on a bench (cs-4) or from tuning (cs-5), never from a guess.
+those has a source yet: they come from a control-plant on a bench (cs-4) or from tuning (cs-5), never from a guess.
 """
 import json
 
@@ -34,7 +34,7 @@ CONTROLSPACE_SEED_PAIRS = [
     ('ControlDesign', ControlDesign, SEED_CONTROL_DESIGNS),
     ('ControlNode', ControlNode, SEED_CONTROL_NODES),
     ('ControlLoopState', ControlLoopState, SEED_CONTROL_LOOP_STATES),
-    # cs-4a: no plant is seeded (its numbers need a source) and no run (runs are made by trials)
+    # cs-4a: no control-plant is seeded (its numbers need a source) and no run (runs are made by trials)
     ('ControlPlant', ControlPlant, []),
     ('ControlRun', ControlRun, []),
     # cs-4b: no binding is seeded (a pot's travel and a drive's full scale are facts of one bench)

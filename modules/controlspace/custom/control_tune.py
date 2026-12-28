@@ -2,7 +2,7 @@
 @module controlspace.custom.control_tune
 
 cs-8 (CONTROL_SPACE_PLAN): TUNING. Numbers of a design (a PID's gains, a gain block's k, a limit) are searched against
-a plant by the step metrics, and EVERY candidate is kept with what it did: one that misses its limits, or diverges,
+a control-plant by the step metrics, and EVERY candidate is kept with what it did: one that misses its limits, or diverges,
 is a result like any other. The table of candidates is the map of which settings work (Dustin: a failed design is a
 successful run; analysis systems and the AI build intuition from the simulations).
 
@@ -15,7 +15,7 @@ Nothing is assumed:
               steady_state_error_max) and `drive_max` (the largest size of the actuator output seen).
 
 The same grid searches the WEIGHTS of an LQR design (weight_axes, control_analyses.lqr_tune): r and the entries of a
-diagonal q, each candidate a gain row solved for and tried on the plant's linear model.
+diagonal q, each candidate a gain row solved for and tried on the control-plant's linear model.
 
 The search is the full grid, every combination, up to CANDIDATES_MAX: nothing is skipped by a heuristic, so the map
 has no holes. The design's rows are NOT changed by a search; `apply` (control_analyses.tune_apply) does that, from a
@@ -106,10 +106,10 @@ def with_params(design, assignment):
     return dict(design, specs=specs)
 
 
-def measure(design, plant, sp, y, act, more, setpoint, t_end):
-    """One candidate against a fresh plant -> (metrics or None, why it has none)."""
+def measure(design, control_plant, sp, y, act, more, setpoint, t_end):
+    """One candidate against a fresh control-plant -> (metrics or None, why it has none)."""
     try:
-        trace = CS.closed_loop(CS.Controller(design), plant, setpoint, t_end, sp, y, act, measurements=more)
+        trace = CS.closed_loop(CS.Controller(design), control_plant, setpoint, t_end, sp, y, act, measurements=more)
     except (ValueError, OverflowError, ZeroDivisionError) as exc:
         return None, str(exc)
     ys = [p['y'] for p in trace]
@@ -132,7 +132,7 @@ def margins_of(metrics, limits):
 
 
 def search(design, make_plant, sp, y, act, more, setpoint, t_end, search_spec, objective, limits):
-    """Every combination of a design's stated numbers, run against a plant. -> judge()'s table."""
+    """Every combination of a design's stated numbers, run against a control-plant. -> judge()'s table."""
     axes = targets(design, search_spec)
 
     def one(params):

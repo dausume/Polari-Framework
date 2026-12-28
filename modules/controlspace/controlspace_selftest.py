@@ -63,7 +63,7 @@ check('limits the wrong way round are refused',
 Mc = manager([SimpleNamespace(name='c', period_s=0.01)], [
     node('c', 'a', 'gain', dict(k=1), ['b']), node('c', 'b', 'gain', dict(k=1), ['a']),
     node('c', 'o', 'output', dict(actuator='x'), ['a'])])
-check('a cycle inside the diagram is refused: the loop closes through the plant', 'cycle' in bad(lambda: CS.design_specs(Mc, 'c')))
+check('a cycle inside the diagram is refused: the loop closes through the control-plant', 'cycle' in bad(lambda: CS.design_specs(Mc, 'c')))
 check('a dangling input, no output, and no period are each refused',
       'not a node' in bad(lambda: CS.design_specs(manager([SimpleNamespace(name='q', period_s=0.01)], [
           node('q', 'g', 'gain', dict(k=1), ['ghost']), node('q', 'o', 'output', dict(actuator='x'), ['g'])]), 'q'))
@@ -103,16 +103,16 @@ check('rate limit 1/s over 0.1 s = 0.1; lowpass tau = dt moves half way (0.5); d
       'limit 0.5 plus feedforward 0.25 = 0.75', abs(o['rl'] - 0.1) < 1e-12 and abs(o['lp'] - 0.5) < 1e-12
       and abs(o['db'] - 0.8) < 1e-12 and abs(o['sm'] - 0.75) < 1e-12, o)
 
-# ---- closed loop against a plant: the textbook results
+# ---- closed loop against a control-plant: the textbook results
 K, TAU = 2.0, 0.5
 tr = CS.closed_loop(CS.Controller(d), CS.first_order(K, TAU), 1.0, 5.0, 'p-sp', 'p-y', 'drive')
 mt = CS.step_metrics(tr)
-check('P on a first-order plant (gain 2, kp 4): settles at K kp / (1 + K kp) = 8/9, steady-state error 1/9',
+check('P on a first-order control-plant (gain 2, kp 4): settles at K kp / (1 + K kp) = 8/9, steady-state error 1/9',
       abs(tr[-1]['y'] - 8 / 9) < 1e-4 and abs(mt['steady_state_error'] - 1 / 9) < 1e-4 and mt['settling_s'] is None, mt)
 pi = CS.Controller(CS.design_specs(loop('pi', 1.0, 4.0, 0.0), 'pi'))
 tr = CS.closed_loop(pi, CS.first_order(K, TAU), 1.0, 8.0, 'pi-sp', 'pi-y', 'drive')
 mt = CS.step_metrics(tr)
-check('PI on the same plant: the steady-state error goes to 0, it settles within 2 %, and the output is 1 / K = 0.5',
+check('PI on the same control-plant: the steady-state error goes to 0, it settles within 2 %, and the output is 1 / K = 0.5',
       abs(mt['steady_state_error']) < 1e-4 and mt['settling_s'] is not None and abs(tr[-2]['u'] - 0.5) < 1e-3, mt)
 pd = CS.Controller(CS.design_specs(loop('pd', 100.0, 0.0, 20.0, out=(-1000.0, 1000.0), period=0.001), 'pd'))
 tr = CS.closed_loop(pd, CS.mass_damper(1.0, 0.0), 1.0, 3.0, 'pd-sp', 'pd-y', 'drive')
@@ -173,7 +173,7 @@ check('confirmed only by number, result and the same board start; another start 
       ST.confirmed(s1, 1, 77) is True and ST.confirmed(s2, 2, 77) is False and ST.confirmed(s1, 1, 78) is None
       and ST.confirmed(s1, 9, 77) is False)
 
-# ---- command -> board loop -> plant: the whole path an agent's input takes
+# ---- command -> board loop -> control-plant: the whole path an agent's input takes
 ctl = CS.Controller(dl)
 step, read = CS.first_order(K, TAU)
 st = s0
@@ -185,7 +185,7 @@ for i in range(800):
     step(u, ctl.dt)
     if i == 99:
         idle = dict(st)
-check('before the command the loop is idle and outputs 0; after it, the plant reaches the setpoint 0.5',
+check('before the command the loop is idle and outputs 0; after it, the control-plant reaches the setpoint 0.5',
       idle['status'] == 'idle' and idle['output'] == 0.0 and st['status'] == 'active' and abs(read() - 0.5) < 1e-3
       and abs(st['measurement'] - 0.5) < 1e-3 and st['seq'] == 800, st)
 check('the report an agent reads back has every field of the map and nothing else', set(st) == set(ST.FIELD_NAMES))
@@ -288,7 +288,7 @@ check('through the boundary the command is still confirmed by number, and the se
       'within half a count',
       ST.confirmed(fx[-1], 1, 7) is True and abs(fx[-1]['setpoint'] - 0.700013) <= half['setpoint']
       and fx[-1]['setpoint'] == fx[20]['setpoint'], fx[-1])
-check('the plant settles on the relayed setpoint within one count of the measurement, the same place as the float '
+check('the control-plant settles on the relayed setpoint within one count of the measurement, the same place as the float '
       'run within the counts involved',
       abs(y_fx - fx[-1]['setpoint']) <= F16['measurement']['lsb']
       and abs(y_fx - y_ref) <= half['setpoint'] + F16['measurement']['lsb'], (y_fx, y_ref))

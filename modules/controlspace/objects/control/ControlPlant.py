@@ -14,11 +14,11 @@ class ControlPlant(treeObject):
     settles toward gain x output with time constant tau_s) or `mass_damper` (a mass pushed by the output against
     damping and a steady load; the measurement is its position). `params_json` holds that kind's numbers in SI
     units; none has a default. `source` says where the numbers came from (a datasheet, a bench measurement, a
-    hand calculation): a plant with no source is refused, because a response computed from made-up numbers reads
+    hand calculation): a control-plant with no source is refused, because a response computed from made-up numbers reads
     exactly like a real one. `input_unit` is the unit of the loop's output, `output_unit` of its measurement.
 
     Related concepts: ControlDesign (the loop tried against it); ControlRun (each kept trial). A full mechanical
-    model (a MuJoCo world) is the other, later kind of plant.
+    model (a MuJoCo world) is the other, later kind of control-plant.
     """
 
     @treeObjectInit

@@ -1,4 +1,4 @@
-"""Selftest of a real drive joint in the control space (cs-10): the YHorizon YH-JM1 open joint actuator as a plant
+"""Selftest of a real drive joint in the control space (cs-10): the YHorizon YH-JM1 open joint actuator as a control-plant
 and its cascade (current at 20 kHz under velocity and position at 4 kHz) as three layered designs at two rates.
 Host only (numpy, scipy). From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_joint_selftest
 
@@ -65,9 +65,9 @@ SRC = ('%s: phase R and L, Kt, gear ratio from firmware/Boards/YH_JM/board_confi
        'upstream TEST FIXTURE values (tests/current_calibration_test.c), not measurements of a unit' % UP)
 JOINT = dict(phase_resistance_ohm=R_PHASE, phase_inductance_h=L_PHASE, torque_constant_nm_per_a=KT, gear_ratio=GEAR,
              inertia_kg_m2=J_MOTOR, inertia_side='motor', friction=B_MOTOR * GEAR ** 2)
-p = run('controlspace-drive-plant', plant_name='yh-jm1', source=SRC, **JOINT)
+p = run('controlspace-drive-control-plant', control_plant_name='yh-jm1', source=SRC, **JOINT)
 f = p.get('facts', {})
-check('a drive joint becomes a plant from the numbers a motor and gearbox are described by: three named states '
+check('a drive joint becomes a control-plant from the numbers a motor and gearbox are described by: three named states '
       '(current, velocity, position of the output shaft), the drive is the q-axis voltage. For the YH-JM1: electrical '
       'time constant %.3f ms, %.2f N m per A at the output, %.2f rad/s per volt, mechanical time constant %.1f ms'
       % (f.get('electrical_time_constant_s', 0) * 1e3, f.get('torque_per_amp_at_output_nm', 0),
@@ -75,11 +75,11 @@ check('a drive joint becomes a plant from the numbers a motor and gearbox are de
       p['ok'] and not is_read_only(A.drive_plant) and p['states'] == ['current', 'velocity', 'position']
       and abs(f['electrical_time_constant_s'] - L_PHASE / R_PHASE) < 1e-15 and abs(f['torque_per_amp_at_output_nm'] - 1.84) < 1e-12
       and abs(f['inertia_at_output_kg_m2'] - J_MOTOR * 64) < 1e-15 and 'NOT in this model' in M.objectTables['ControlPlant']['yh-jm1'].notes, p)
-e = lambda **k: run('controlspace-drive-plant', **dict(dict(JOINT, plant_name='x', source=SRC), **k)).get('error', '')
+e = lambda **k: run('controlspace-drive-control-plant', **dict(dict(JOINT, control_plant_name='x', source=SRC), **k)).get('error', '')
 check('nothing is assumed: friction left unstated, the shaft the inertia is at, a missing number, no source are each '
-      'refused; friction may be the words "not modelled" and the plant row then says so',
+      'refused; friction may be the words "not modelled" and the control-plant row then says so',
       'state friction' in e(friction=None) and 'inertia_side' in e(inertia_side=None) and 'gear_ratio' in e(gear_ratio=None)
-      and 'source' in e(source='') and run('controlspace-drive-plant', **dict(JOINT, plant_name='yh-jm1-nofric', source=SRC,
+      and 'source' in e(source='') and run('controlspace-drive-control-plant', **dict(JOINT, control_plant_name='yh-jm1-nofric', source=SRC,
                                                                               friction='not modelled'))['ok']
       and 'viscous friction (not modelled)' in M.objectTables['ControlPlant']['yh-jm1-nofric'].notes,
       [e(friction=None), e(inertia_side=None), e(gear_ratio=None), e(source='')])
@@ -111,7 +111,7 @@ M.objectTables['ControlPlant']['jm1-winding'] = SimpleNamespace(
     name='jm1-winding', kind='state_space', source='%s: the phase winding alone (rotor not moving): L di/dt = v - R i' % UP,
     params_json=json.dumps(dict(a=[[-R_PHASE / L_PHASE]], b=[[1 / L_PHASE]], c=[[1.0]], time='continuous')),
     input_unit='V', output_unit='A')
-c = run('controlspace-step-response', design_name='jm1-current', plant='jm1-winding', setpoint=0.28, t_end=0.01)
+c = run('controlspace-step-response', design_name='jm1-current', control_plant='jm1-winding', setpoint=0.28, t_end=0.01)
 rise = c['metrics']['rise_s']
 check('the current loop alone, with the PI the upstream rule gives (kp = L 2 pi f = %.4f V/A, ki = R 2 pi f = %.0f '
       'V/(A s) at 350 Hz), run at 20 kHz against the winding: a 0.28 A step rises in %.2f ms. Upstream MEASURED '
@@ -129,11 +129,11 @@ check('the cascade is three designs in three layers at two rates: position and v
       and (t['every'], t['components'][0]['every'], t['components'][0]['components'][0]['every']) == (5, 5, 1), L)
 MEAS = dict(v='velocity', i='current')
 PROBES = ['vel/cur/iref', 'vel/cur/ipi', 'pk', 'vel/vpi']
-s1 = run('controlspace-step-response', design_name='jm1-position', plant='yh-jm1', setpoint=0.5, t_end=0.6, measurements=MEAS,
+s1 = run('controlspace-step-response', design_name='jm1-position', control_plant='yh-jm1', setpoint=0.5, t_end=0.6, measurements=MEAS,
          probes=PROBES, limits=dict(overshoot_max=0.05, steady_state_error_max=0.001, settling_s_max=0.4))
 print('     %s' % (s1.get('metrics') or s1.get('error')))
 pr = s1['probes']
-check('a 0.5 rad step of the output shaft through all three layers against the three-state plant meets stated limits '
+check('a 0.5 rad step of the output shaft through all three layers against the three-state control-plant meets stated limits '
       '(rise %.1f ms, overshoot %.3f, settled in %.0f ms); the current asked for peaked at %.2f A (limit 3.2 A) and '
       'the voltage at %.2f V (limit 10.8 V): both limits come from the inner layers and hold under the outer ones'
       % (s1['metrics']['rise_s'] * 1e3, s1['metrics']['overshoot'], s1['metrics']['settling_s'] * 1e3,
@@ -148,14 +148,14 @@ M.objectTables['ControlPlant']['yh-jm1-speed'] = SimpleNamespace(
     name='yh-jm1-speed', kind='state_space', source=SRC + '; the same joint, measured at its output SPEED',
     params_json=json.dumps(dict(a=DR.model(**JOINT)['a'], b=DR.model(**JOINT)['b'], c=[[0.0, 1.0, 0.0]], time='continuous',
                                 states=DR.STATES)), input_unit='V', output_unit='rad/s')
-v1 = run('controlspace-step-response', design_name='jm1-velocity', plant='yh-jm1-speed', setpoint=5.0, t_end=0.3, measurements=dict(i='current'))
+v1 = run('controlspace-step-response', design_name='jm1-velocity', control_plant='yh-jm1-speed', setpoint=5.0, t_end=0.3, measurements=dict(i='current'))
 check('each layer is still a design of its own: the velocity loop over the current loop, tried alone against the '
       'joint\'s speed (5 rad/s step: rise %.1f ms, steady error %.1e rad/s), is faster than the position loop above it'
       % (v1['metrics']['rise_s'] * 1e3, v1['metrics']['steady_state_error']),
       v1['ok'] and v1['metrics']['rise_s'] < s1['metrics']['rise_s'] and abs(v1['metrics']['steady_state_error']) < 0.05,
       v1.get('metrics') or v1)
-q = run('controlspace-lqr', plant='yh-jm1', period_s=1 / F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6)
-check('the same plant row serves the optimal designs: LQR on the three states at 4 kHz gives three gains (V per A, '
+q = run('controlspace-lqr', control_plant='yh-jm1', period_s=1 / F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6)
+check('the same control-plant row serves the optimal designs: LQR on the three states at 4 kHz gives three gains (V per A, '
       'per rad/s, per rad) and a stable loop (slowest pole %.4f); its model step peaks at %.1f V, far above the 10.8 V the bus gives: these weights would need a dearer drive (r) on this joint'
       % (q.get('slowest_pole', 9), q.get('response', {}).get('largest_drive', 0)),
       q['ok'] and len(q['K'][0]) == 3 and q['slowest_pole'] < 1 and q['state_names' if 'state_names' in q else 'states'] == DR.STATES, q)
@@ -267,7 +267,7 @@ run_for(1.0)
 r1 = link.report()
 check('a command by number (setpoint 0.5 rad, enable) is answered applied and confirmed for that board start; the '
       'link then sends the target every 5 ms and the joint, running the three-layer cascade against the three-state '
-      'plant, reports %.4f rad after 1 s (the wire resolves 0.0001 rad), status active; the torque it reports is read '
+      'control-plant, reports %.4f rad after 1 s (the wire resolves 0.0001 rad), status active; the torque it reports is read '
       'with the exponent the joint gave (steps of 0.01 N m)' % r1['measurement'],
       ST.confirmed(r1, 2, 7) is True and abs(r1['measurement'] - 0.5) <= 1.5e-4 and r1['status'] == 'active'
       and abs(r1['error']) <= 1.5e-4 and ids(log[n0:]).count(0x1C5) == 200

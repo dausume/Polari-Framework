@@ -51,7 +51,7 @@ def _response(manager, design, rev):
         return None
     r = max(runs, key=lambda x: (str(_g(x, 'ran_at') or ''), str(_g(x, 'name'))))
     m = json.loads(_g(r, 'metrics_json'))
-    return dict(run=_g(r, 'name'), kind=_g(r, 'kind'), verdict=_g(r, 'verdict'), plant=_g(r, 'plant_name'),
+    return dict(run=_g(r, 'name'), kind=_g(r, 'kind'), verdict=_g(r, 'verdict'), control_plant=_g(r, 'control_plant_name'),
                 rise_s=m.get('rise_s'), settling_s=m.get('settling_s'), overshoot=m.get('overshoot'))
 
 

@@ -49,7 +49,7 @@ check('a loop whose design states no range cannot be acted on, and two bindings 
       and 'more than one binding' in bad(lambda: AC.space(M, ['shoulder-joint', G.binding('shoulder-again', 13, 'shoulder')]))
       and 'no ControlBinding' in bad(lambda: AC.space(M, ['nope'])) and 'name the bindings' in bad(lambda: AC.space(M, [])))
 none_yet = sp['loops'][0]['response']
-kept = J.run('controlspace-step-response-record', design_name='jm1-position', plant='yh-jm1', setpoint=0.5, t_end=0.4,
+kept = J.run('controlspace-step-response-record', design_name='jm1-position', control_plant='yh-jm1', setpoint=0.5, t_end=0.4,
              measurements=J.MEAS)
 sp = AC.space(M, NAMES)
 rs = sp['loops'][0]['response']
@@ -57,7 +57,7 @@ check('what the loop can do is part of the space: with no kept run of the design
       '(None, not 0); once a step trial is kept, the space carries it (rise %.0f ms, settled in %.0f ms, overshoot '
       '%.3f, from run %s)' % (rs['rise_s'] * 1e3, rs['settling_s'] * 1e3, rs['overshoot'], rs['run']),
       none_yet is None and kept['ok'] and rs['run'] == kept['run'] and rs['rise_s'] == kept['metrics']['rise_s']
-      and rs['settling_s'] == kept['metrics']['settling_s'] and rs['plant'] == 'yh-jm1', (none_yet, rs))
+      and rs['settling_s'] == kept['metrics']['settling_s'] and rs['control_plant'] == 'yh-jm1', (none_yet, rs))
 
 # ---- an action -> commands
 c = AC.commands(sp, [0.3, -0.2], dict(shoulder=1, elbow=1), 'refuse', enable=dict(shoulder=True, elbow=True))

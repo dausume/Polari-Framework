@@ -64,14 +64,14 @@ except ValueError as e:
 check('rows shaped as the classes with the period left unstated: the design is refused', 'period' in refused, refused)
 d = CS.design_specs(mgr([row(B.ControlDesign, name='r', period_s=0.01)], nodes), 'r')
 tr = CS.closed_loop(CS.Controller(d), CS.first_order(1.0, 0.2), 0.5, 4.0, 'r-sp', 'r-y', 'drive')
-check('rows shaped as the classes run in the reference evaluator: a PI loop brings a first-order plant to 0.5',
+check('rows shaped as the classes run in the reference evaluator: a PI loop brings a first-order control-plant to 0.5',
       abs(tr[-1]['y'] - 0.5) < 1e-4, tr[-1])
 
 # ---- seeds: none, on purpose
 PAIRS = {}
 for _n, _c, _r in S.CONTROLSPACE_SEED_PAIRS:
     PAIRS.setdefault(_n, []).extend(_r)
-check('the six classes register with no seeded rows: a seeded design, plant or binding would carry numbers with no '
+check('the six classes register with no seeded rows: a seeded design, control-plant or binding would carry numbers with no '
       'source, and runs are made by trials',
       [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:6]]
       == [(c, c, 0) for c in ('ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun',

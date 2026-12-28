@@ -92,7 +92,7 @@ COMMANDS = [(33, c(1, setpoint=0.25, enable=True), 'enable, setpoint 0.25'),
 
 
 def make_script(n):
-    """The measurement of each period: the model in closed loop on a first-order plant (so the numbers are a real
+    """The measurement of each period: the model in closed loop on a first-order control-plant (so the numbers are a real
     response), commands applied on the nominal schedule; one period has no measurement."""
     dev = DV.FixedDevice(PROG, NAME, 1, EVERY, design_rev=REV, spec=SPEC)
     step, read = CS.first_order(1.0, 0.15)
@@ -143,7 +143,7 @@ else:
             'ControlBinding': [dict(name='shoulder-replay', design_name='shoulder-pos', loop_name=NAME, device_id=0,
                                     board='arduino-uno-r3',
                                     sensor_json=json.dumps(dict(kind='replay', counts=SCRIPT, source='this selftest: the '
-                                                                'model in closed loop on a first-order plant')),
+                                                                'model in closed loop on a first-order control-plant')),
                                     drive_json=json.dumps(dict(kind='none', source='this selftest: nothing driven')))],
             'EnumMapping': [dict(r) for r in SEED.SEED_CONTROL_ENUM_MAPPINGS]}
         mg = SimpleNamespace(objectTables={c: {r['name']: SimpleNamespace(**r) for r in rs} for c, rs in tables.items()})

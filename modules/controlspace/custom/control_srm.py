@@ -55,9 +55,9 @@ def speed_loop_nodes(rated_current_a, speed_max_rad_s, gains, cap_input):
 
 
 class SampledLoop:
-    """A design as a function of time for a plant that steps on its own, finer, clock: the controller runs once per
+    """A design as a function of time for a control-plant that steps on its own, finer, clock: the controller runs once per
     period and its output is HELD until the next (what a board does). Call it as (t, measurement, *more): `more`
-    are the values of the nodes named in `more_nodes`, in that order (a limit, a feedforward); values the plant
+    are the values of the nodes named in `more_nodes`, in that order (a limit, a feedforward); values the control-plant
     passes beyond those are not read."""
 
     def __init__(self, controller, setpoint_node, measurement_node, actuator, setpoint, more_nodes=()):

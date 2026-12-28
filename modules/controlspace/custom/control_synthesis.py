@@ -160,7 +160,7 @@ def lqg_block(model, period_s, q, r, w, v, integral=None, qi=None):
     """LQG as ONE state_space block, inputs (setpoint, measurement), output the drive.
 
     integral False:  xh+ = (A - B K - L C) xh + B G r + L y;   u = -K xh + G r      (G = Nu + K Nx)
-                     It rests on the setpoint only if the model is right and nothing pushes steadily on the plant.
+                     It rests on the setpoint only if the model is right and nothing pushes steadily on the control-plant.
     integral True:   one more state z, the running sum of (r - y) x period, weighted qi in the cost; the drive is
                      u = -Kx xh - Kz z. A steady push or a wrong gain is then removed (no feedforward needed).
 

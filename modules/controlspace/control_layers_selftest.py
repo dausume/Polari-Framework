@@ -39,14 +39,14 @@ def design(name, nodes, period=0.001, **k):
             name=n, design_name=name, kind=kind, params_json=json.dumps(params), inputs_json=json.dumps(inputs))
 
 
-def plant(name, kind, **params):
+def control_plant(name, kind, **params):
     M.objectTables['ControlPlant'][name] = SimpleNamespace(name=name, kind=kind, params_json=json.dumps(params),
                                                            source='selftest premise', input_unit='N', output_unit='m')
 
 
 # a 2 kg cart with 4 N s/m of damping. Its velocity alone is a first-order lag: gain 1/4, time constant 2/4 s
-plant('cart', 'mass_damper', mass=2.0, damping=4.0)
-plant('cart-velocity', 'first_order', gain=0.25, tau_s=0.5)
+control_plant('cart', 'mass_damper', mass=2.0, damping=4.0)
+control_plant('cart-velocity', 'first_order', gain=0.25, tau_s=0.5)
 VEL = [('vsp', 'setpoint', dict(lo=-0.5, hi=0.5, unit='m/s'), []), ('v', 'measurement', dict(unit='m/s'), []),
        ('verr', 'sum', dict(signs=[1, -1]), ['vsp', 'v']),
        ('vpi', 'pid', dict(kp=80.0, ki=400.0, kd=0.0, out_min=-60.0, out_max=60.0), ['verr']),
@@ -81,10 +81,10 @@ check('a design can be a block of another, to any depth: the axis is three desig
       and flat['pos/vel/vpi']['layer'] == 2 and flat['pos/vel/vpi']['inside'] == 'vel-loop'
       and sorted(L['inputs']) == ['p', 'target', 'v'] and L['outputs'] == ['force'], L)
 MEAS = dict(v='velocity')
-r = run('controlspace-step-response', design_name='axis', plant='cart', setpoint=1.0, t_end=6.0, measurements=MEAS,
+r = run('controlspace-step-response', design_name='axis', control_plant='cart', setpoint=1.0, t_end=6.0, measurements=MEAS,
         probes=['ramp', 'pos/vel/vsp', 'pos/vel/vpi', 'pos/pk'],
         limits=dict(overshoot_max=0.02, steady_state_error_max=0.002, settling_s_max=4.5))
-f = run('controlspace-step-response', design_name='axis-flat', plant='cart', setpoint=1.0, t_end=6.0, measurements=MEAS)
+f = run('controlspace-step-response', design_name='axis-flat', control_plant='cart', setpoint=1.0, t_end=6.0, measurements=MEAS)
 check('the layered design IS the flat diagram: against the cart, its trace equals the same loops drawn by hand as '
       'one design, point for point (%d points)' % len(r['trace']),
       r['ok'] and f['ok'] and [(p['y'], p['u']) for p in r['trace']] == [(p['y'], p['u']) for p in f['trace']], (r.get('error'), f.get('error')))
@@ -95,9 +95,9 @@ check('any signal at any depth can be recorded in a trial by its path: the outer
       % (pr['pos/pk']['max'], pr['pos/vel/vsp']['max'], r['metrics']['overshoot'], r['metrics']['settling_s']),
       pr['pos/pk']['max'] > 0.5 and pr['pos/vel/vsp']['max'] == 0.5 and pr['pos/vel/vpi']['inside'] == 'vel-loop'
       and pr['pos/vel/vsp']['path'] == ['pos', 'vel'] and r['verdict'] == 'met', (pr, r['metrics'], r['margins']))
-i1 = run('controlspace-step-response', design_name='vel-loop', plant='cart-velocity', setpoint=0.3, t_end=1.0,
+i1 = run('controlspace-step-response', design_name='vel-loop', control_plant='cart-velocity', setpoint=0.3, t_end=1.0,
          limits=dict(overshoot_max=0.2, steady_state_error_max=0.001))
-i2 = run('controlspace-step-response', design_name='pos-loop', plant='cart', setpoint=0.2, t_end=4.0, measurements=MEAS)
+i2 = run('controlspace-step-response', design_name='pos-loop', control_plant='cart', setpoint=0.2, t_end=4.0, measurements=MEAS)
 check('each layer stays a design of its own, so it can be analysed alone at any time: the velocity loop against the '
       'cart\'s velocity (rise %.3f s), the position-over-velocity pair against the cart (rise %.2f s): the inner '
       'loop is the faster one, as a cascade needs' % (i1['metrics']['rise_s'], i2['metrics']['rise_s']),
@@ -128,15 +128,15 @@ check('the three layers compile to ONE integer program for a board (%d nodes; th
       c['ok'] and len(prog['order']) == len(L['flat']) and (built is True or not CC), (c.get('error'), built))
 
 # ---- an optimal controller as a layer under a classical one
-plant('cart-model', 'mass_damper', mass=2.0, damping=4.0)
-d = run('controlspace-lqg-design', design_name='cart-lqg', plant='cart-model', period_s=0.001, q=[400.0, 1.0], r=0.01,
+control_plant('cart-model', 'mass_damper', mass=2.0, damping=4.0)
+d = run('controlspace-lqg-design', design_name='cart-lqg', control_plant='cart-model', period_s=0.001, q=[400.0, 1.0], r=0.01,
         w=[1e-8, 1e-5], v=1e-6, noise_source='selftest premise', integral=True, qi=40000.0, actuator='drive',
         setpoint_lo=-2.0, setpoint_hi=2.0, out_min=-60.0, out_max=60.0)
 design('axis-lqg', [('target', 'setpoint', dict(lo=-2.0, hi=2.0, unit='m'), []), ('p', 'measurement', dict(unit='m'), []),
                     ('ramp', 'rate_limit', dict(per_s=0.4), ['target']),
                     ('pos', 'component', dict(design='cart-lqg', ports=['cart-lqg-sp', 'cart-lqg-y']), ['ramp', 'p']),
                     ('force', 'output', dict(actuator='drive', unit='N'), ['pos'])])
-q = run('controlspace-step-response', design_name='axis-lqg', plant='cart', setpoint=1.0, t_end=6.0,
+q = run('controlspace-step-response', design_name='axis-lqg', control_plant='cart', setpoint=1.0, t_end=6.0,
         probes=['pos/cart-lqg-lqg'], limits=dict(overshoot_max=0.02, steady_state_error_max=0.002))
 check('kinds mix freely: the same ramp layer over an LQG design (made by the lqg-design door, used as a component) '
       'drives the cart from the position sensor alone, within the same limits (overshoot %.4f, steady error %.1e)'
@@ -156,13 +156,13 @@ design('slash', [('a/b', 'setpoint', {}, []), ('o', 'output', dict(actuator='d')
 err = lambda n: run('controlspace-validate', design_name=n).get('error', '')
 check('what would be guessed is refused by name: a component whose period is not a whole number of the fastest, a design inside itself, an inner '
       'input left unwired, a node name using the path separator; and in a trial, an unstated second measurement, a '
-      'plant output that does not exist, a probe that is not a node',
+      'control-plant output that does not exist, a probe that is not a node',
       'not a whole number' in err('bad-period') and 'contains itself' in err('selfish')
       and 'every input is wired' in err('unwired') and "'/' is kept" in err('slash')
-      and 'state measurements' in run('controlspace-step-response', design_name='axis', plant='cart', setpoint=1.0, t_end=1.0)['error']
-      and 'has no output' in run('controlspace-step-response', design_name='axis', plant='cart', setpoint=1.0, t_end=1.0,
+      and 'state measurements' in run('controlspace-step-response', design_name='axis', control_plant='cart', setpoint=1.0, t_end=1.0)['error']
+      and 'has no output' in run('controlspace-step-response', design_name='axis', control_plant='cart', setpoint=1.0, t_end=1.0,
                                  measurements=dict(v='speed'))['error']
-      and 'not nodes of this design' in run('controlspace-step-response', design_name='axis', plant='cart', setpoint=1.0,
+      and 'not nodes of this design' in run('controlspace-step-response', design_name='axis', control_plant='cart', setpoint=1.0,
                                             t_end=1.0, measurements=MEAS, probes=['pos/nothing'])['error'],
       [err('bad-period'), err('selfish'), err('unwired'), err('slash')])
 
