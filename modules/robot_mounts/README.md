@@ -45,6 +45,16 @@ settle tolerance is stated at the axis and becomes `ratio` times that at the loo
 a joint with no lock, a mount with no binding, a loop the gateway does not carry, a selector or tolerance not given.
 The rows' hazards and unknowns come back with the unit, in words.
 
+## The arm's state object (`RoboticArmState`, `custom/arm_state.py`)
+
+One row per arm, saying at one moment which joints each drive unit can be switched onto, which joint it is on, and
+which joints are locked. A joint whose unit sits at the joint is flagged `directly_mounted` and is
+`always-connected`, with nothing that can select it. A switched joint is `selected`, `locked`, `engaged-locked`,
+`changing`, `free` (lock open, nothing holding it: listed as a hazard) or `not-known`. What CAN be comes from the
+mount rows; what IS comes only from a live report (a gateway's `facts()['shared']`), and without one a switched joint
+is `not-known`, never taken as locked. `keep(...)` writes the row only when something changed; the door
+`robot-mounts-arm-state` reads it.
+
 ## Doors
 
 `robot-mounts-check` (one mount; with the unit's torque and speed at its shaft, those at the axis),
@@ -60,3 +70,4 @@ one unit's shaft as one axis: an arm is commanded in its loops' units (shaft ang
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.robot_mounts_selftest
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.mount_control_selftest
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.arm_state_selftest

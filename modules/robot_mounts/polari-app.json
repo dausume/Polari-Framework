@@ -35,6 +35,7 @@
  "files": {
   "objects": [
    "objects/mounts/JointMechanicalDriveMount",
+   "objects/mounts/RoboticArmState",
    "objects/mounts/RoboticCableBoxJointMount",
    "objects/mounts/RoboticJointMount",
    "objects/mounts/RoboticSwitchedJointMount"
@@ -47,15 +48,18 @@
   ],
   "selftests": [
    "robot_mounts_selftest",
-   "mount_control_selftest"
+   "mount_control_selftest",
+   "arm_state_selftest"
   ],
   "custom": [
+   "custom/arm_state",
    "custom/mount_control",
    "custom/mount_map"
   ]
  },
  "classes": [
   "JointMechanicalDriveMount",
+  "RoboticArmState",
   "RoboticCableBoxJointMount",
   "RoboticJointMount",
   "RoboticSwitchedJointMount"
@@ -68,6 +72,7 @@
     "JointMechanicalDriveMount",
     "RoboticCableBoxJointMount",
     "RoboticSwitchedJointMount",
+    "RoboticArmState",
     "ROBOT_MOUNTS_CLASSES"
    ]
   ],

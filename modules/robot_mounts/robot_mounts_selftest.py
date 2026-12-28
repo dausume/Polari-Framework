@@ -43,11 +43,11 @@ def row(cls, **k):
 
 
 # ---- the rows
-check('the rows are RoboticJointMount and its three variants; every argument has a default, manager comes last, '
+check('the rows are RoboticJointMount, its three variants and the arm state row; every argument has a default, manager comes last, '
       'and no number has a default value: a radius, a length, a zero offset not stated is None, a direction and a '
       'number of cable runs not stated is 0 (refused), never a guess',
       [c.__name__ for c in B.ROBOT_MOUNTS_CLASSES] == ['RoboticJointMount', 'JointMechanicalDriveMount', 'RoboticCableBoxJointMount',
-                                                    'RoboticSwitchedJointMount']
+                                                    'RoboticSwitchedJointMount', 'RoboticArmState']
       and all(p.default is not inspect.Parameter.empty for c in B.ROBOT_MOUNTS_CLASSES for p in args(c))
       and all(list(inspect.signature(getattr(c.__init__, '__wrapped__', c.__init__)).parameters)[-1] == 'manager'
               for c in B.ROBOT_MOUNTS_CLASSES)
@@ -188,7 +188,7 @@ check('the doors are AnalysisDefinition rows with a one-call solution each, all 
       'seeded (a pulley radius is a fact of one built arm). robot-mounts-check answers one mount; robot-mounts-arm '
       'reads every mount of an arm, names the coupled axes, and gives the shafts for the axes or the axes for the '
       'shafts; a refusal is an answer (ok False with the words)',
-      sorted(call) == ['robot-mounts-arm', 'robot-mounts-check', 'robot-mounts-shared-unit'] and len(S.SEED_ROBOT_MOUNT_SOLUTIONS) == 3
+      sorted(call) == ['robot-mounts-arm', 'robot-mounts-arm-state', 'robot-mounts-check', 'robot-mounts-shared-unit'] and len(S.SEED_ROBOT_MOUNT_SOLUTIONS) == 4
       and all(getattr(f, 'polari_read_only', False) is True for f in call.values())
       and all(rows == [] for n, _c, rows in S.ROBOT_MOUNTS_SEED_PAIRS if n in M.objectTables)
       and c1['ok'] and abs(c1['at_axis']['torque_nm'] - 8.4681) < 1e-9 and c1['variant'] == 'cable-box'

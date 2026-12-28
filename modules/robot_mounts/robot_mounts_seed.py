@@ -7,7 +7,7 @@ and none has a source yet. The doors are AnalysisDefinition rows, each with a on
 import json
 
 from robot_mounts.robot_mounts_basis import (RoboticJointMount, JointMechanicalDriveMount, RoboticCableBoxJointMount,
-                                             RoboticSwitchedJointMount)
+                                             RoboticSwitchedJointMount, RoboticArmState)
 
 PROV = 'rm-1'
 _A = (
@@ -34,8 +34,14 @@ _A = (
      'elsewhere, what is unsafe about it (a joint with no lock, a lock that lets go without power, a lock weaker than '
      'its load), where a toothed clutch or lock can rest, and, for a list of moves, the steps in their safe order '
      '(lock, confirm, unload, disengage, align, engage, confirm, hold with the unit, release) with the time they take.'),
+    ('robot-mounts-arm-state', 'arm_state:arm_state_now',
+     {'arm_ref': 'the arm'},
+     'The state of one arm\'s joints and drive units: which joints each drive unit can be switched onto, which joint '
+     'it is on now, which joints are locked, and which are directly mounted (the unit at the joint, nothing to '
+     'select). The kept RoboticArmState row where a controller keeps one; otherwise what the mount rows alone say, '
+     'with every switched joint not-known.'),
 )
-SEED_ROBOT_MOUNT_ANALYSES = [dict(name=n, domain='robot_mounts', callable_ref='robot_mounts.custom.mount_map:' + fn,
+SEED_ROBOT_MOUNT_ANALYSES = [dict(name=n, domain='robot_mounts', callable_ref='robot_mounts.custom.' + (fn if ':' in fn else 'mount_map:' + fn),
                                   description=d, params_json=json.dumps(p), enabled=True, is_prior=True,
                                   provenance_id=PROV, notes='robot_mounts rm-1') for n, fn, p, d in _A]
 
@@ -68,6 +74,7 @@ ROBOT_MOUNTS_SEED_PAIRS = [
     ('JointMechanicalDriveMount', JointMechanicalDriveMount, []),
     ('RoboticCableBoxJointMount', RoboticCableBoxJointMount, []),
     ('RoboticSwitchedJointMount', RoboticSwitchedJointMount, []),
+    ('RoboticArmState', RoboticArmState, []),
 ]
 
 
