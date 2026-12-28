@@ -30,7 +30,7 @@ class TrainingPlan(treeObject):
                  max_usd: float = 0.0, practical_days: float = 14.0, kwh_price: float = 0.15,
                  usd_per_eur: float = 1.10, run_substrate_kind: str = '', run_substrate: str = '',
                  min_tokens_per_s: float = 5.0, finetune_tokens: float = 1e8, count: float = 1.0,
-                 link_gbps: float = 1.0, step_tokens: float = 524288.0, micro_tokens: float = 16384.0,
+                 link_gbps: float = 1.0, step_tokens: float = 524288.0, micro_tokens: float = 16384.0, sync_every: float = 1.0,
                  is_prior: bool = False,
                  notes: str = '', manager=None):
         self.name = name
@@ -76,5 +76,8 @@ class TrainingPlan(treeObject):
         self.link_gbps = link_gbps
         self.step_tokens = step_tokens
         self.micro_tokens = micro_tokens
+        #: Data parallel syncs every step (1); > 1 is LOCAL SGD: a sync every that many steps, the network cost
+        #: divided by it, convergence somewhat slower per token (not priced: keep the buffer).
+        self.sync_every = sync_every
         self.is_prior = is_prior
         self.notes = notes

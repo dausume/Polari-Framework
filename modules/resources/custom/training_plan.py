@@ -50,15 +50,15 @@ ROW = 'TrainingPlan'
 FIELDS = ('name', 'model_name', 'params', 'tokens', 'tokens_per_param', 'substrate_kind', 'substrate', 'stack',
           'buffer', 'headroom', 'max_days', 'max_usd', 'practical_days', 'kwh_price', 'usd_per_eur', 'notes',
           'run_substrate_kind', 'run_substrate', 'min_tokens_per_s', 'finetune_tokens', 'count', 'link_gbps',
-          'step_tokens', 'micro_tokens')
+          'step_tokens', 'micro_tokens', 'sync_every')
 DEFAULTS = {'model_name': '', 'params': 0.0, 'tokens': 0.0, 'tokens_per_param': 20.0, 'substrate_kind': 'offer',
             'substrate': '', 'stack': 'tuned', 'buffer': 1.2, 'headroom': 0.7, 'max_days': 0.0, 'max_usd': 0.0,
             'practical_days': 14.0, 'kwh_price': 0.15, 'usd_per_eur': 1.10, 'notes': '',
             'run_substrate_kind': '', 'run_substrate': '', 'min_tokens_per_s': 5.0, 'finetune_tokens': 1e8,
-            'count': 1.0, 'link_gbps': 1.0, 'step_tokens': 524288.0, 'micro_tokens': 16384.0}
+            'count': 1.0, 'link_gbps': 1.0, 'step_tokens': 524288.0, 'micro_tokens': 16384.0, 'sync_every': 1.0}
 _NUM = ('params', 'tokens', 'tokens_per_param', 'buffer', 'headroom', 'max_days', 'max_usd', 'practical_days',
         'kwh_price', 'usd_per_eur', 'min_tokens_per_s', 'finetune_tokens', 'count', 'link_gbps', 'step_tokens',
-        'micro_tokens')
+        'micro_tokens', 'sync_every')
 LINK_EFFICIENCY = ac.DEFAULTS['link_efficiency']   # the share of a link's rate a collective gets (ai-capacity's)
 _MIB = 1024.0 * 1024.0
 _g = co._g
@@ -96,6 +96,8 @@ def _clean(fields):
         return None, 'the isle is already a cluster: count applies to an offer or a node'
     if not (p['link_gbps'] > 0 and p['step_tokens'] > 0 and p['micro_tokens'] > 0):
         return None, 'link_gbps, step_tokens and micro_tokens must be > 0'
+    if p['sync_every'] < 1 or p['sync_every'] != int(p['sync_every']):
+        return None, 'sync_every must be a whole number >= 1 (1 = data parallel, > 1 = local SGD)'
     if not p['min_tokens_per_s'] > 0:
         return None, 'min_tokens_per_s must be > 0'
     if p['stack'] not in au.STACK_NAMES:
@@ -184,17 +186,18 @@ def _bench_ram(b, readings):
     return float(_g(r, 'ram_available_mb') or 0) * _MIB if r is not None else 0.0
 
 
-def cluster_efficiency(params, n, one_usable_bytes, one_flops, link_gbps, step_tokens, micro_tokens):
+def cluster_efficiency(params, n, one_usable_bytes, one_flops, link_gbps, step_tokens, micro_tokens, sync_every=1):
     """How a cluster of n identical members trains `params`: (strategy, efficiency, compute_s, comm_s).
     The same collectives as ai-capacity: data parallel when one member holds the model (a ring all-reduce of the
     fp32 gradients, 2(n-1)/n x 4P bytes a member, once per optimiser step of step_tokens: Patarasuk & Yuan 2009);
     sharded (ZeRO-3 / FSDP) when it does not (weights all-gathered twice and gradients reduce-scattered,
     3 x 2P x (n-1)/n bytes, every micro-batch of n x micro_tokens: Rajbhandari et al. 2020, sec. 7.2.2).
     Efficiency = compute / (compute + communication), no overlap assumed."""
-    return members_efficiency(params, [(one_usable_bytes, one_flops)] * int(n), link_gbps, step_tokens, micro_tokens)
+    return members_efficiency(params, [(one_usable_bytes, one_flops)] * int(n), link_gbps, step_tokens, micro_tokens,
+                              sync_every)
 
 
-def members_efficiency(params, members, link_gbps, step_tokens, micro_tokens):
+def members_efficiency(params, members, link_gbps, step_tokens, micro_tokens, sync_every=1):
     """The same for members that differ ([(usable_bytes, achieved FLOP/s), ...]): data parallel when EVERY member
     holds the model, the batch split by speed so they finish a step together (compute = 6P x tokens / sum F);
     else sharded with equal shards, so it holds up to n x the SMALLEST member's memory. None when it cannot hold it."""
@@ -205,7 +208,9 @@ def members_efficiency(params, members, link_gbps, step_tokens, micro_tokens):
     link = link_gbps * 1e9 / 8.0 * LINK_EFFICIENCY
     need = params * au.TRAIN_BYTES_PER_PARAM
     if all(u >= need for u, _ in members):
-        strategy, tokens, comm_bytes = 'data parallel', step_tokens, 2.0 * (n - 1) / n * 4.0 * params
+        h = max(1, int(sync_every))
+        strategy = 'data parallel' if h == 1 else 'local SGD (a sync every %d steps)' % h
+        tokens, comm_bytes = step_tokens * h, 2.0 * (n - 1) / n * 4.0 * params
     elif n * min(u for u, _ in members) >= need:
         strategy, tokens, comm_bytes = 'sharded (ZeRO-3 / FSDP)', n * micro_tokens, 3.0 * 2.0 * params * (n - 1) / n
     else:
@@ -254,7 +259,7 @@ def _mixed(p, offers, readings, benchmarks):
     vendor = {b if b in ('rocm', 'xpu', 'cpu') else 'cuda' for b in backends}
     members = [(u['trainable_params'] * au.TRAIN_BYTES_PER_PARAM, u['atu_per_hour'] * au.ATU_FLOP / 3600.0)
                for _, u in subs]
-    e = members_efficiency(p['params'], members, p['link_gbps'], p['step_tokens'], p['micro_tokens'])
+    e = members_efficiency(p['params'], members, p['link_gbps'], p['step_tokens'], p['micro_tokens'], p['sync_every'])
     holds = len(members) * min(m for m, _ in members) / au.TRAIN_BYTES_PER_PARAM
     strat, eff, comp, comm = e if e else ('cannot hold it', 0.0, 0.0, 0.0)
     atu_h = sum(u['atu_per_hour'] for _, u in subs) * eff or None
@@ -279,7 +284,15 @@ def _mixed(p, offers, readings, benchmarks):
     if e and eff < 0.5:
         notes.append('the link is the bottleneck: a link faster than %g Gb/s, or fewer, larger cards would help'
                      % p['link_gbps'])
-    return desc, merged, rows, notes
+    return desc, merged, rows, notes + _sync_note(p, strat)
+
+
+def _sync_note(p, strat):
+    if strat.startswith('local SGD'):
+        return ['local SGD syncs every %d steps: the network cost falls by %d, but it converges somewhat slower than '
+                'data parallel per token (Lin et al. 2020; Douillard et al. 2023, DiLoCo); the plan does not price '
+                'that loss: keep the buffer, or raise it' % (int(p['sync_every']), int(p['sync_every']))]
+    return []
 
 
 def _clustered(p, sub):
@@ -292,7 +305,7 @@ def _clustered(p, sub):
     one_usable = one['trainable_params'] * au.TRAIN_BYTES_PER_PARAM
     one_flops = (one['atu_per_hour'] or 0) * au.ATU_PARAM_TOKENS * 6.0 / 3600.0
     strat, eff, comp, comm = cluster_efficiency(p['params'], n, one_usable, one_flops, p['link_gbps'],
-                                                p['step_tokens'], p['micro_tokens'])
+                                                p['step_tokens'], p['micro_tokens'], p['sync_every'])
     atu_h = (one['atu_per_hour'] or 0) * n * eff or None
     merged = dict(one, atu_per_hour=atu_h, atu_per_day=atu_h * 24 if atu_h else None,
                   aftu_per_hour=au.aftu_per_hour(atu_h), aftu_per_day=(au.aftu_per_hour(atu_h) or 0) * 24 or None,
@@ -307,7 +320,7 @@ def _clustered(p, sub):
     if eff < 0.5:
         notes.append('the link is the bottleneck: a link faster than %g Gb/s, or fewer, larger cards would help'
                      % p['link_gbps'])
-    return desc, merged, o, notes
+    return desc, merged, o, notes + _sync_note(p, strat)
 
 
 def _row_dict(r):
@@ -611,7 +624,7 @@ def _list(v, default):
 
 def memory_rungs(manager=None, rungs='', models='', headroom='', tflops='', gbps='', backend='', stack='',
                  buffer='', practical_days='', finetune_tokens='', min_tokens_per_s='', count='', link_gbps='',
-                 step_tokens='', micro_tokens='', offers=None):
+                 step_tokens='', micro_tokens='', sync_every='', offers=None):
     """THE MEMORY LADDER: for each GPU memory rung, what can be trained from scratch, fine-tuned (QLoRA) and run, as
     three verdicts per model size. Memory alone decides FEASIBLE. PRACTICAL needs a speed: give tflops (and gbps for
     running), or read the cards on record at that rung (ComputeOffer rows of that memory), each judged by the same
@@ -625,14 +638,16 @@ def memory_rungs(manager=None, rungs='', models='', headroom='', tflops='', gbps
              'backend': backend or 'cuda', 'stack': stack or 'tuned', 'count': float(count or 1),
              'link_gbps': float(link_gbps or DEFAULTS['link_gbps']),
              'step_tokens': float(step_tokens or DEFAULTS['step_tokens']),
-             'micro_tokens': float(micro_tokens or DEFAULTS['micro_tokens'])}
+             'micro_tokens': float(micro_tokens or DEFAULTS['micro_tokens']),
+             'sync_every': float(sync_every or 1)}
     except ValueError as exc:
         return {'ok': False, 'error': 'not a number: %s' % exc}
     if not rungs_l or not models_l or any(x <= 0 for x in rungs_l + models_l) or not 0 < k['headroom'] <= 1 \
             or k['buffer'] < 1 or k['count'] < 1 or k['count'] != int(k['count']) \
-            or not (k['link_gbps'] > 0 and k['step_tokens'] > 0 and k['micro_tokens'] > 0):
+            or not (k['link_gbps'] > 0 and k['step_tokens'] > 0 and k['micro_tokens'] > 0) \
+            or k['sync_every'] < 1 or k['sync_every'] != int(k['sync_every']):
         return {'ok': False, 'error': 'rungs and models > 0; headroom in (0, 1]; buffer >= 1; count a whole number '
-                                      '>= 1; link_gbps, step_tokens, micro_tokens > 0'}
+                                      '>= 1; link_gbps, step_tokens, micro_tokens > 0; sync_every a whole number >= 1'}
     n = int(k['count'])
     if k['stack'] not in au.STACK_NAMES or k['backend'] not in au.STACKS:
         return {'ok': False, 'error': 'stack: %s; backend: %s' % (', '.join(au.STACK_NAMES), ', '.join(au.STACKS))}
@@ -649,7 +664,8 @@ def memory_rungs(manager=None, rungs='', models='', headroom='', tflops='', gbps
             eff = 1.0
             if n > 1 and u and u['atu_per_hour']:
                 strat, eff, _, _ = cluster_efficiency(p, n, usable, u['atu_per_hour'] * au.ATU_FLOP / 3600.0,
-                                                      k['link_gbps'], k['step_tokens'], k['micro_tokens'])
+                                                      k['link_gbps'], k['step_tokens'], k['micro_tokens'],
+                                                      k['sync_every'])
                 c['cluster'] = {'strategy': strat, 'efficiency': round(eff, 3)}
             for axis, fits, job, rate in (
                     ('train', au.trainable_params(usable * n) >= p, au.optimal_atu(p) * k['buffer'],
@@ -687,7 +703,7 @@ def memory_rungs(manager=None, rungs='', models='', headroom='', tflops='', gbps
                               'buffer': k['buffer'], 'practical_days': k['practical_days'],
                               'finetune_tokens': k['finetune_tokens'], 'min_tokens_per_s': k['min_tokens_per_s'],
                               'count': n, 'link_gbps': k['link_gbps'], 'step_tokens': k['step_tokens'],
-                              'micro_tokens': k['micro_tokens']},
+                              'micro_tokens': k['micro_tokens'], 'sync_every': k['sync_every']},
                              [o])
                 if not e.get('ok'):
                     continue

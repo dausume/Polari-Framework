@@ -284,6 +284,22 @@ check('mixed: a member with no rate (an ASIC with no stated efficiency) refuses'
       'no known training rate' in tp.estimate({'params': 1e8, 'substrate_kind': 'cluster',
                                                 'substrate': 'offer:card,offer:mystery'}, OFFERS)['error'])
 
+# ---- local SGD: a sync every H steps (500M on 4 cards over 1 Gb/s: 20% data parallel)
+ls = tp.estimate({'params': 5e8, 'substrate': 'card', 'count': 4, 'link_gbps': 1, 'sync_every': 8}, OFFERS)
+cl = ls['substrate']['cluster']
+# compute 8 x 6.55 s = 52.4 s per sync; network 26.7 s: 66%
+check('local SGD: syncing every 8 steps lifts 4 cards on 1 Gb/s from 20% to 66%', cl['strategy'].startswith('local SGD')
+      and cl['efficiency'] == 0.663, cl)
+check('local SGD: the plan says convergence is slower and not priced', any('converges somewhat slower' in n for n in ls['notes']))
+check('local SGD: sharded models ignore it (ZeRO-3 must gather every micro-batch)',
+      tp.estimate({'params': 2e9, 'substrate': 'card', 'count': 4, 'link_gbps': 1, 'sync_every': 8}, OFFERS)
+      ['substrate']['cluster']['strategy'].startswith('sharded'))
+check('local SGD: sync_every must be a whole number >= 1',
+      not tp.estimate({'params': 5e8, 'substrate': 'card', 'count': 4, 'sync_every': 0.5}, OFFERS)['ok'])
+lad = tp.memory_rungs(rungs='24', models='1e9', tflops=150, count=4, link_gbps=1, sync_every=8, offers=[])['rungs'][0]
+check('local SGD on the ladder: 1B on 4 x 24 GB over 1 Gb/s becomes practical', lad['models'][0]['train']['practical'] == 'practical',
+      lad['models'][0])
+
 mgr = types.SimpleNamespace(objectTables={
     'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},
     'TrainingPlan': {p['name']: dict(p) for p in SEED_TRAINING_PLANS},

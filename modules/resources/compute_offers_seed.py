@@ -208,7 +208,8 @@ _PLAN_FIELDS = {'params': 'Parameters to train', 'tokens': 'Tokens (0 = tokens_p
                 'finetune_tokens': 'Tokens to fine-tune a pretrained model of this size on, QLoRA (100M)',
                 'count': 'A cluster of this many copies of the substrate (1)', 'link_gbps': 'The network between them, Gb/s (1)',
                 'step_tokens': 'Tokens an optimiser step, data parallel (524288)',
-                'micro_tokens': 'Tokens a micro-batch a member, sharded (16384)'}
+                'micro_tokens': 'Tokens a micro-batch a member, sharded (16384)',
+                'sync_every': 'Steps between syncs: 1 = data parallel, > 1 = local SGD (1)'}
 _PLAN_ANALYSES = (
     ('resources-training-plan', 'plan_training', dict({'plan': 'A saved TrainingPlan name (or give the fields)'}, **_PLAN_FIELDS),
      'Estimate one training plan on its substrate in AI units: the job\'s ATU with the buffer, the time, the cost, and '
@@ -223,7 +224,7 @@ _PLAN_ANALYSES = (
       'gbps': 'Memory bandwidth GB/s to judge running speed', 'backend': 'cuda | rocm | xpu | cpu',
       'stack': 'tuned | stock', 'buffer': '1.2', 'practical_days': '14', 'finetune_tokens': '1e8',
       'min_tokens_per_s': '5', 'count': 'cards per rung (1)', 'link_gbps': 'network between them, Gb/s (1)',
-      'step_tokens': '524288', 'micro_tokens': '16384'},
+      'step_tokens': '524288', 'micro_tokens': '16384', 'sync_every': '1 (> 1 = local SGD)'},
      'THE MEMORY LADDER: per GPU memory rung (6 to 96 GB), what can be trained from scratch, fine-tuned and run, as three '
      'feasible / practical verdicts per model size, and the cards on record at that rung. Reads only.'),
     ('resources-training-plan-record', 'record_training_plan', dict({'name': 'The plan\'s name'}, **_PLAN_FIELDS),
