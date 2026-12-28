@@ -202,6 +202,44 @@ check('seed: the example plan is a full row', all(set(p) <= set(getattr(getattr(
 ex = tp.estimate(SEED_TRAINING_PLANS[0], SEED_COMPUTE_OFFERS)
 check('seed: the example plan estimates as feasible and practical on the seeded offers',
       ex['feasible']['verdict'] == 'feasible' and ex['practical']['verdict'] == 'practical', ex)
+# ---- clusters: count copies of an offer over a link (CARD: 24 GB x 0.7 holds 1.05B; 100 TF x 0.6 = 0.036 ATU/h)
+c4 = tp.estimate({'params': 5e8, 'substrate': 'card', 'count': 4, 'link_gbps': 10}, OFFERS)
+cl = c4['substrate'].get('cluster') or {}
+# data parallel: compute 6 x 5e8 x 524288 / (4 x 60e12) = 6.55 s; network 2 x 3/4 x 4 x 5e8 B / (10e9/8 x 0.9) = 2.67 s
+check('cluster: 500M on 4 cards over 10 Gb/s trains data parallel at 71% (6.55 s compute, 2.67 s network a step)',
+      cl.get('strategy') == 'data parallel' and cl.get('efficiency') == 0.711 and c4['substrate']['name'] == 'card x4', cl)
+check('cluster: ...so 4 x 0.036 x 0.711 ATU/h: 6 ATU buffered in 2.44 days', c4['time']['buffered_text'] == '2.44 days',
+      c4['time'])
+check('cluster: cost is 4 copies (card + its electricity), and says the network is not priced',
+      abs(c4['cost']['usd_buffered'] - 4 * (1000 + 0.5 * c4['time']['buffered_hours'] * 0.15)) < 0.5
+      and 'not priced' in c4['cost']['note'], c4['cost'])
+one = tp.estimate({'params': 2e9, 'substrate': 'card'}, OFFERS)
+two = tp.estimate({'params': 2e9, 'substrate': 'card', 'count': 2, 'link_gbps': 10}, OFFERS)
+check('cluster: 2B is infeasible on one card (1.05B) and feasible on two (memory adds: 2.1B)',
+      one['feasible']['verdict'] == 'infeasible' and two['feasible']['verdict'] == 'feasible'
+      and two['rate']['trains_up_to'] == '2.1B', (one['feasible'], two['rate']))
+s4 = tp.estimate({'params': 2e9, 'substrate': 'card', 'count': 4, 'link_gbps': 10}, OFFERS)['substrate']['cluster']
+# sharded: compute 6 x 2e9 x 4 x 16384 / (4 x 60e12) = 3.28 s; network 3 x 2 x 2e9 x 3/4 B / 1.125e9 B/s = 8 s
+check('cluster: 2B on 4 cards trains sharded (ZeRO-3), the network 8 s of an 11.3 s micro-batch: 29%',
+      s4['strategy'].startswith('sharded') and s4['efficiency'] == 0.291, s4)
+slow = tp.estimate({'params': 5e8, 'substrate': 'card', 'count': 4, 'link_gbps': 1}, OFFERS)
+check('cluster: on 1 Gb/s the same 4 cards reach 20% and the plan says the link is the bottleneck',
+      slow['substrate']['cluster']['efficiency'] == 0.197 and any('bottleneck' in n for n in slow['notes']),
+      (slow['substrate']['cluster'], slow['notes']))
+check('cluster: running is judged per copy (a copy needs no cluster)',
+      c4['running']['runs_up_to'] == tp.estimate({'params': 5e8, 'substrate': 'card'}, OFFERS)['running']['runs_up_to'])
+check('cluster: count must be whole, and not on the isle (it is already a cluster)',
+      not tp.estimate({'params': 1e8, 'substrate': 'card', 'count': 2.5}, OFFERS)['ok']
+      and not tp.estimate({'params': 1e8, 'substrate_kind': 'isle', 'count': 2}, OFFERS, READ)['ok'])
+fast = tp.memory_rungs(rungs='24', models='1e9', tflops=150, count=4, link_gbps=10, offers=[])['rungs'][0]
+slow = tp.memory_rungs(rungs='24', models='1e9', tflops=150, count=4, link_gbps=1, offers=[])['rungs'][0]
+check('ladder x4: four 24 GB cards train up to 4.2B, fine-tune up to 89.6B; run per card (29.9B)',
+      (fast['trains_up_to'], fast['finetunes_up_to'], fast['runs_up_to_int4']) == ('4.2B', '89.6B', '29.9B'), fast)
+check('ladder x4: 1B from scratch on 4 x 24 GB is practical over 10 Gb/s (235 h: 1.4 weeks), impractical over 1 Gb/s (845 h: 1.16 months continuous)',
+      fast['models'][0]['train'] == {'feasible': 'feasible', 'time': '1.4 weeks', 'practical': 'practical'}
+      and slow['models'][0]['train']['practical'] == 'impractical' and slow['models'][0]['train']['time'] == '1.16 months continuous',
+      (fast['models'][0]['train'], slow['models'][0]['train']))
+
 mgr = types.SimpleNamespace(objectTables={
     'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},
     'TrainingPlan': {p['name']: dict(p) for p in SEED_TRAINING_PLANS},

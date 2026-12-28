@@ -18,7 +18,8 @@ class TrainingPlan(treeObject):
     highest precision that holds the model and decodes at least min_tokens_per_s.
 
     substrate_kind / substrate: 'offer' + a ComputeOffer name, 'node' + a NodeComputeReading node name, or 'isle'
-    (every recorded node together, sharded over the network at ai-capacity's efficiency)."""
+    (every recorded node together, sharded over the network at ai-capacity's efficiency). count > 1 makes an
+    offer or node a cluster of that many over link_gbps."""
 
     @treeObjectInit
     def __init__(self, name: str = '', model_name: str = '', params: float = 0.0, tokens: float = 0.0,
@@ -26,7 +27,9 @@ class TrainingPlan(treeObject):
                  stack: str = 'tuned', buffer: float = 1.2, headroom: float = 0.7, max_days: float = 0.0,
                  max_usd: float = 0.0, practical_days: float = 14.0, kwh_price: float = 0.15,
                  usd_per_eur: float = 1.10, run_substrate_kind: str = '', run_substrate: str = '',
-                 min_tokens_per_s: float = 5.0, finetune_tokens: float = 1e8, is_prior: bool = False,
+                 min_tokens_per_s: float = 5.0, finetune_tokens: float = 1e8, count: float = 1.0,
+                 link_gbps: float = 1.0, step_tokens: float = 524288.0, micro_tokens: float = 16384.0,
+                 is_prior: bool = False,
                  notes: str = '', manager=None):
         self.name = name
         #: What is being trained (free text: an architecture, a task).
@@ -63,5 +66,13 @@ class TrainingPlan(treeObject):
         #: FINE-TUNING (the third verdict): tokens to fine-tune a pretrained model of `params` on, QLoRA, on the
         #: training substrate. Default 100M.
         self.finetune_tokens = finetune_tokens
+        #: A CLUSTER of `count` copies of the offer or node, joined by a `link_gbps` network (default 1 Gb/s,
+        #: home Ethernet). A model one copy holds trains data-parallel (gradients synced once per step of
+        #: step_tokens, default 0.5M); a larger one trains sharded (ZeRO-3 / FSDP: weights gathered every
+        #: micro-batch of micro_tokens a member). The network's share of each step is paid out of the rate.
+        self.count = count
+        self.link_gbps = link_gbps
+        self.step_tokens = step_tokens
+        self.micro_tokens = micro_tokens
         self.is_prior = is_prior
         self.notes = notes
