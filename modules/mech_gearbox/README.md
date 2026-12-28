@@ -21,3 +21,13 @@ Not modelled: backlash, bearings and pins, carrier strength, planet load sharing
 ```
 PYTHONPATH=.:modules:polariApiServer python3 modules/mech_gearbox/mech_gearbox_selftest.py
 ```
+
+## Tooth generators
+
+How a tooth is generated is a row (`MechanicalGearToothGenerator`), named by the generator forms, the check and the sizing search as `tooth_generator`:
+
+- `mgt-involute-clear` (default): the gear math object. Refuses a gear that would be undercut and names the shift that clears it.
+- `mgt-involute-rack-cut`: the tooth a rack leaves, undercut drawn and its cost stated (involute lost, neck thickness, contact ratio lost). External gears; the ring stays with the default one and is shortened to the planet's form radius. Equal to the measured YHorizon-JM2 teeth on the involute within 0.004 mm, and to pygears for a sharp cutter.
+- `mgt-cycloidal`: not built.
+
+A new way of cutting a tooth is a new row naming three functions: one that draws a gear, one that gives tooth thickness against radius for the strength check, one that checks a planetary stage runs together.

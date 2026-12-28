@@ -66,6 +66,7 @@
    "custom/planetary",
    "custom/planetary_geometry",
       "custom/tooth_profile",
+      "custom/rack_cut_tooth",
       "custom/pygears_bridge"
   ]
  },

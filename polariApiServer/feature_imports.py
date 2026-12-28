@@ -1028,7 +1028,7 @@ FEATURE_IMPORT_BLOCKS = (
     ('mech_gearbox', (
         ('mech_gearbox.mech_gearbox_basis', (
             'MechanicalGearboxDefinition', 'MechanicalGearboxSpace', 'MechanicalGearboxCandidate',
-            'MechanicalGearDrawing', 'MECH_GEARBOX_CLASSES',
+            'MechanicalGearDrawing', 'MechanicalGearToothGenerator', 'MECH_GEARBOX_CLASSES',
         )),
         ('mech_gearbox.mech_gearbox_seed', ('MECH_GEARBOX_SEED_PAIRS',)),
     )),

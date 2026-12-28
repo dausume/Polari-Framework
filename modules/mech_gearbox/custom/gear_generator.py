@@ -5,7 +5,10 @@ Arc mdg (Dustin 2026-12-28: "a gear generator and gear generator page similar to
 gear generator gives, from the gear math Polari already holds: type in teeth, module, pressure angle and profile shift,
 get the gear drawn with its reference circles, a dimension table, and an outline to cut from.
 
-  gear / internal gear   one involute gear (mathshapes.custom.gear_geometry draws it, refuses undercut and pointed teeth)
+  gear / internal gear   one gear, its teeth by a MechanicalGearToothGenerator row (tooth_generator): the default one
+                         keeps clear of undercut and refuses a gear that is not (mathshapes.custom.gear_geometry);
+                         mgt-involute-rack-cut draws the tooth a rack leaves, undercut and all
+                         (gears.custom.rack_cut_tooth), and says what the undercut cost
   pair                   two gears in mesh at their working centre distance (pygears gives it for shifted pairs)
   planetary stage        sun, planets and ring placed in mesh (gears.custom.planetary_geometry), from tooth counts or
                          from a stage of a MechanicalGearboxDefinition row
@@ -38,20 +41,82 @@ def _f(v, d=None):
 
 
 def member(teeth, module_mm, shift=0.0, internal=False, pressure_angle_deg=20.0, face_width_mm=1.0, bore_mm=0.0,
-           rim_mm=None, fit_clearance_mm=0.0, addendum_coeff=None, center=(0.0, 0.0), rotation_deg=0.0):
-    """(dict(params, object, derived, outline), None) or (None, why). shift: positive = thicker tooth"""
+           rim_mm=None, fit_clearance_mm=0.0, addendum_coeff=None, center=(0.0, 0.0), rotation_deg=0.0, gen=None,
+           manager=None):
+    """(dict(params, object, derived, outline), None) or (None, why), by a tooth generator row (gen: the dict
+    gearbox.tooth_generator gives; None = the default one). A generator that makes no internal gear leaves the ring
+    to the default one. shift: positive = thicker tooth"""
+    from mech_gearbox.custom import gearbox as GB
+    base, why = GB.tooth_generator(manager, '')
+    if base is None:
+        return None, why
+    g = gen or base
+    if ('internal' if internal else 'external') not in g['applies_to']:
+        g = base
+    out, why = GB.call(g['member_ref'])(teeth, module_mm, shift, internal, pressure_angle_deg, face_width_mm, bore_mm,
+                                        rim_mm, fit_clearance_mm, addendum_coeff, center, rotation_deg, g['knobs'])
+    if out is not None:
+        out['generator'] = g['name']
+    return out, why
+
+
+def involute_clear_profile(teeth, module_mm, shift, internal, knobs, addendum_coeff=None):
+    """profile_ref of mgt-involute-clear"""
+    from gears.custom import tooth_profile as TP
+    return TP.generated(teeth, module_mm, shift, internal, addendum_coeff=addendum_coeff)
+
+
+def rack_cut_profile(teeth, module_mm, shift, internal, knobs, addendum_coeff=None):
+    """profile_ref of mgt-involute-rack-cut (external gears)"""
+    from gears.custom import rack_cut_tooth as RC
+    return RC.generated(teeth, module_mm, shift, **{k: knobs[k] for k in ('tip_round_coeff', 'dedendum_coeff',
+                                                                         'addendum_coeff') if k in knobs})
+
+
+def rack_cut_member(teeth, module_mm, shift=0.0, internal=False, pressure_angle_deg=20.0, face_width_mm=1.0,
+                    bore_mm=0.0, rim_mm=None, fit_clearance_mm=0.0, addendum_coeff=None, center=(0.0, 0.0),
+                    rotation_deg=0.0, knobs=None):
+    """member_ref of mgt-involute-rack-cut: an external gear as a rack cuts it"""
+    from gears.custom import rack_cut_tooth as RC
+    knobs = knobs or {}
+    t, why = RC.tooth(teeth, module_mm, shift, pressure_angle_deg, fit_clearance_mm=fit_clearance_mm or 0.0,
+                      **{k: knobs[k] for k in ('tip_round_coeff', 'dedendum_coeff', 'addendum_coeff') if k in knobs})
+    if t is None:
+        return None, why
+    bore = float(bore_mm or 0.0) / 2.0
+    if bore >= t['r_f']:
+        return None, 'the bore (radius %.4g) swallows the root circle (%.4g)' % (bore, t['r_f'])
+    obj = dict(m=t['m'], z=t['z'], alpha=t['alpha'], r_p=t['r_p'], r_b=t['r_b'], r_a=t['r_a'], r_f=t['r_f'],
+               face=float(face_width_mm or 1.0), bore=bore)
+    derived = dict(pitchRadius=t['r_p'], baseRadius=round(t['r_b'], 6), tipRadius=round(t['r_a'], 6),
+                   rootRadius=round(t['r_f'], 6), toothThicknessAtPitch=round(t['thickness_at_pitch'], 6),
+                   tipLand=round(t['tip_land'], 6), undercutLimitTeeth=round(t['undercut_free_from_teeth'], 2),
+                   cutterTipRound=round(t['rho'], 6), formRadius=round(t['form_radius'], 6), undercut=t['undercut'],
+                   involuteLost=round(t['involute_lost_mm'], 6), neckThickness=round(t['neck_thickness'], 6),
+                   neckRadius=round(t['neck_radius'], 6))
+    return dict(params=None, object=obj, derived=derived, outline=RC.outline(t, center, rotation_deg), internal=False,
+                shift=float(shift), center=[float(center[0]), float(center[1])], form_radius=t['form_radius']), None
+
+
+def involute_clear_member(teeth, module_mm, shift=0.0, internal=False, pressure_angle_deg=20.0, face_width_mm=1.0,
+                          bore_mm=0.0, rim_mm=None, fit_clearance_mm=0.0, addendum_coeff=None, center=(0.0, 0.0),
+                          rotation_deg=0.0, knobs=None):
+    """member_ref of mgt-involute-clear: the gear math object draws it and refuses undercut and pointed teeth"""
     from mathshapes.custom.gear_geometry import gear_coherence, gear_profile
+    if knobs is None:
+        from mech_gearbox.custom import gearbox as GB
+        knobs = GB.tooth_generator(None, 'mgt-involute-clear')[0]['knobs']
     p = dict(teeth=int(teeth), module=float(module_mm), pressure_angle_deg=float(pressure_angle_deg),
              profile_shift=-float(shift) if internal else float(shift), face_width=float(face_width_mm or 1.0),
              center=[float(center[0]), float(center[1]), 0.0], axis='z', rotation_deg=float(rotation_deg))
     if fit_clearance_mm:
         p['fit_clearance'] = float(fit_clearance_mm)
     if internal:
-        p.update(kind='internal', rim_thickness=float(rim_mm) if rim_mm else 2.5 * float(module_mm))
+        p.update(kind='internal', rim_thickness=float(rim_mm) if rim_mm else knobs['rim_modules'] * float(module_mm))
         if addendum_coeff is not None:
             p['addendum_coeff'] = float(addendum_coeff)
     else:
-        p['root_fillet_coeff'] = 0.38
+        p['root_fillet_coeff'] = knobs['root_fillet_coeff']
         if bore_mm:
             p['bore_radius'] = float(bore_mm) / 2.0
     c = gear_coherence(p)
@@ -73,7 +138,7 @@ def dimensions(g):
                pitch_d_mm=2 * o['r_p'], base_d_mm=round(2 * o['r_b'], 6), tip_d_mm=round(2 * o['r_a'], 6),
                root_d_mm=round(2 * o['r_f'], 6), circular_pitch_mm=round(math.pi * m, 6),
                base_pitch_mm=round(math.pi * m * math.cos(a), 6), tip_land_mm=d.get('tipLand'),
-               face_width_mm=o.get('face'))
+               face_width_mm=o.get('face'), tooth_generator=g.get('generator'))
     if g['internal']:
         out.update(space_width_at_pitch_mm=d.get('spaceWidthAtPitch'),
                    tooth_thickness_at_pitch_mm=round(math.pi * m - d['spaceWidthAtPitch'], 6)
@@ -83,6 +148,8 @@ def dimensions(g):
         k = max(2, int(round(z * a / math.pi + 0.5)))
         out.update(tooth_thickness_at_pitch_mm=d.get('toothThicknessAtPitch'),
                    undercut_free_from_teeth=d.get('undercutLimitTeeth'), root_fillet_radius_mm=d.get('rootFilletRadius'),
+                   cutter_tip_round_mm=d.get('cutterTipRound'), undercut=d.get('undercut', False),
+                   involute_lost_to_undercut_mm=d.get('involuteLost'), neck_thickness_mm=d.get('neckThickness'),
                    form_d_mm=round(2 * d['formRadius'], 6) if d.get('formRadius') else None,
                    bore_d_mm=2 * o.get('bore', 0.0) or None, span_teeth=k,
                    span_measurement_mm=round(m * math.cos(a) * (math.pi * (k - 0.5) + z * inv) + 2 * x * m
@@ -110,10 +177,21 @@ def mesh(g1, g2):
     dist, aw = r[0], math.radians(r[1])
     reach = lambda o: math.sqrt(max(o['r_a'] ** 2 - o['r_b'] ** 2, 0.0))  # noqa: E731
     pb = math.pi * m * math.cos(a)
-    eps = ((reach(o1) - reach(o2) + dist * math.sin(aw)) if internal else
-           (reach(o1) + reach(o2) - dist * math.sin(aw))) / pb
+    along = dist * math.sin(aw)
+    # along the line of action from the first gear's base circle: contact runs from where the mate's tip meets the
+    # flank to the gear's own tip. A rack-cut gear has involute only above its form radius: contact under it is lost
+    start = lambda g: math.sqrt(max(g['form_radius'] ** 2 - g['object']['r_b'] ** 2, 0.0)) if g.get(  # noqa: E731
+        'form_radius') else None
+    lo, hi = (reach(o2) - along, reach(o1)) if internal else (along - reach(o2), reach(o1))
+    full = hi - lo
+    if start(g1) is not None:
+        lo = max(lo, start(g1))
+    if start(g2) is not None and not internal:
+        hi = min(hi, along - start(g2))
+    eps, lost = (hi - lo) / pb, (full - (hi - lo)) / pb
     return dict(status='ok', centre_distance_mm=round(dist, 6), working_pressure_angle_deg=round(math.degrees(aw), 5),
-                contact_ratio=round(eps, 4), ratio=o2['z'] / o1['z'], internal=internal,
+                contact_ratio=round(eps, 4), contact_ratio_lost_to_undercut=round(lost, 4), ratio=o2['z'] / o1['z'],
+                internal=internal,
                 centre_distance_by='pygears %s' % PB.version() if PB.version() else 'standard (shifts balance)',
                 note=None if eps >= 1.2 else 'contact ratio under 1.2: the load passes abruptly from tooth to tooth'
                 if eps >= 1.0 else 'contact ratio under 1: the teeth lose contact between meshes')
@@ -193,7 +271,7 @@ def dxf(members):
 
 def _shape_rows(name, members, roles):
     return [dict(name='%s-%s' % (name, role), family='gear', parameters_json=json.dumps(g['params']))
-            for g, role in zip(members, roles)]
+            for g, role in zip(members, roles) if g['params'] is not None]
 
 
 def _result(kind, name, label, params, members, roles, meshes=None, extra=None):
@@ -204,8 +282,8 @@ def _result(kind, name, label, params, members, roles, meshes=None, extra=None):
                 svg_text=svg(members, label, 'module %g, pressure angle %g deg' % (
                     members[0]['object']['m'], math.degrees(members[0]['object']['alpha']))),
                 dxf_text=dxf(members), shape_rows=_shape_rows(name or kind, members, roles), gaps=list(GAPS),
-                basis='MODEL. Involute outlines from mathshapes.custom.gear_geometry (rounded-rack root 0.38 m on '
-                      'external gears, plain root on a ring); exact involute relations for the table.')
+                basis='MODEL. Teeth by %s (MechanicalGearToothGenerator rows); exact involute relations for the '
+                      'table.' % ', '.join(sorted({g['generator'] for g in members})))
 
 
 def write_drawing(manager, name, res):
@@ -238,7 +316,7 @@ def _finish(manager, res, save_as, with_text):
 
 def gear_generate(manager=None, teeth='', module_mm='', pressure_angle_deg='', profile_shift='', internal='',
                   face_width_mm='', bore_mm='', rim_mm='', fit_clearance_mm='', mate_teeth='', mate_profile_shift='',
-                  mate_internal='', save_as='', text='', **_):
+                  mate_internal='', tooth_generator='', save_as='', text='', **_):
     """analysis mech-gear-generate: one gear, or a pair when mate_teeth is given"""
     try:
         z, m = int(_f(teeth, 0)), _f(module_mm)
@@ -253,12 +331,18 @@ def gear_generate(manager=None, teeth='', module_mm='', pressure_angle_deg='', p
         mate_inner = str(mate_internal).strip().lower() in ('yes', 'true', '1', 'internal')
     except ValueError as e:
         return dict(ok=False, refusal='not a number: %s' % e)
+    from mech_gearbox.custom import gearbox as GB
+    gen, why = GB.tooth_generator(manager, tooth_generator)
+    if gen is None:
+        return dict(ok=False, refusal=why)
+    common.update(gen=gen, manager=manager)
     params = dict(teeth=z, module_mm=m, pressure_angle_deg=alpha, profile_shift=x, internal=inner,
+                  tooth_generator=gen['name'],
                   face_width_mm=common['face_width_mm'], bore_mm=_f(bore_mm, 0.0), rim_mm=_f(rim_mm),
                   fit_clearance_mm=common['fit_clearance_mm'])
     g1, why = member(z, m, x, inner, bore_mm=_f(bore_mm, 0.0), rim_mm=_f(rim_mm), **common)
     if g1 is None:
-        return dict(ok=False, refusal=why)
+        return dict(ok=False, refusal=why, tooth_generators=_others(manager, gen))
     if not zm:
         kind = 'internal-gear' if inner else 'gear'
         label = '%s gear, %d teeth, module %g, shift %+g' % ('Internal' if inner else 'External', z, m, x)
@@ -288,10 +372,25 @@ def gear_generate(manager=None, teeth='', module_mm='', pressure_angle_deg='', p
     return _finish(manager, res, save_as, text)
 
 
+def _others(manager, gen):
+    """the other built tooth generators, for a refusal to point at"""
+    from mech_gearbox.custom import gearbox as GB
+    from mech_gearbox import mech_gearbox_seed as S
+    out = []
+    for r in S.SEED_GEAR_TOOTH_GENERATORS:
+        g = GB.row(manager, 'MechanicalGearToothGenerator', r['name'])
+        if g and g['status'] == 'built' and g['name'] != gen['name']:
+            out.append(dict(name=g['name'], label=g['label'], refuses=g['refuses']))
+    return out
+
+
 def planetary_generate(manager=None, gearbox='', stage='', sun_teeth='', ring_teeth='', planets='', module_mm='',
-                       face_width_mm='', sun_shift='', save_as='', text='', **_):
+                       face_width_mm='', sun_shift='', tooth_generator='', save_as='', text='', **_):
     """analysis mech-gear-planetary: a planetary stage placed in mesh, from tooth counts or a gearbox row's stage"""
     from mech_gearbox.custom import gearbox as GB
+    gen, why = GB.tooth_generator(manager, tooth_generator)
+    if gen is None:
+        return dict(ok=False, refusal=why)
     try:
         if gearbox:
             g = GB.row(manager, 'MechanicalGearboxDefinition', gearbox) or \
@@ -310,23 +409,31 @@ def planetary_generate(manager=None, gearbox='', stage='', sun_teeth='', ring_te
                 return dict(ok=False, refusal='give a gearbox row, or sun_teeth, ring_teeth and module_mm')
             if (zr - zs) % 2:
                 return dict(ok=False, refusal='ring minus sun teeth must be even: the planet has (ring - sun) / 2')
-            x = _f(sun_shift) if _f(sun_shift) is not None else GB.min_shift(zs)
+            x = _f(sun_shift) if _f(sun_shift) is not None else GB.default_sun_shift(gen, zs)
             st = dict(sun_teeth=zs, planet_teeth=(zr - zs) // 2, ring_teeth=zr, planets=int(_f(planets, 3)),
                       module_mm=_f(module_mm), face_width_mm=_f(face_width_mm, 1.0), sun_shift=x, planet_shift=-x,
                       ring_shift=x)
     except ValueError as e:
         return dict(ok=False, refusal='not a number: %s' % e)
-    fit = GB.mesh_fit(st, name=save_as or 'stage')
+    if tooth_generator or not st.get('tooth_generator'):
+        st['tooth_generator'] = gen['name']
+    else:
+        gen, why = GB.tooth_generator(manager, st['tooth_generator'])
+        if gen is None:
+            return dict(ok=False, refusal=why)
+    fit = GB.mesh_fit(st, name=save_as or 'stage', manager=manager)
     if fit['status'] != 'ok':
-        return dict(ok=False, refusal=fit['why'], stage=st,
-                    note='a published gearbox whose teeth are not on the sun x / planet -x / ring x rule, or are '
-                         'undercut as drawn, cannot be redrawn from counts alone' if gearbox else None)
+        return dict(ok=False, refusal=fit['why'], stage=st, tooth_generators=_others(manager, gen),
+                    note='a published gearbox whose teeth are not on the sun x / planet -x / ring x rule cannot be '
+                         'redrawn from counts alone; one whose teeth are undercut as drawn needs a tooth generator '
+                         'that draws undercut' if gearbox else None)
     lay, m = fit['layout'], float(st['module_mm'])
     x, face = float(st.get('sun_shift', 0.0) or 0.0), float(st.get('face_width_mm') or 1.0)
-    sun, _ = member(st['sun_teeth'], m, x, face_width_mm=face)
-    ring, _ = member(st['ring_teeth'], m, x, True, face_width_mm=face, addendum_coeff=fit['ring_addendum_coeff'],
-                     rotation_deg=lay['ring']['rotationDeg'])
-    pl = [member(st['planet_teeth'], m, -x, face_width_mm=face, center=p['center'], rotation_deg=p['rotationDeg'])[0]
+    kw = dict(face_width_mm=face, gen=gen, manager=manager)
+    sun, _ = member(st['sun_teeth'], m, x, **kw)
+    ring, _ = member(st['ring_teeth'], m, x, True, addendum_coeff=fit['ring_addendum_coeff'],
+                     rotation_deg=lay['ring']['rotationDeg'], **kw)
+    pl = [member(st['planet_teeth'], m, -x, center=p['center'], rotation_deg=p['rotationDeg'], **kw)[0]
           for p in lay['planets']]
     meshes = {'sun-planet': mesh(sun, pl[0]), 'planet-ring': mesh(pl[0], ring)}
     label = 'Planetary stage %d / %d / %d teeth, %d planets, module %g, ratio %g' % (
@@ -335,6 +442,9 @@ def planetary_generate(manager=None, gearbox='', stage='', sun_teeth='', ring_te
                   ['ring', 'sun'] + ['planet-%d' % (i + 1) for i in range(len(pl))], meshes,
                   dict(ratio_ring_fixed=1 + st['ring_teeth'] / st['sun_teeth'],
                        carrier_radius_mm=lay['centerDistance'], planet_tip_gap_mm=fit['planet_tip_gap_mm'],
-                       ring_addendum_coeff=fit['ring_addendum_coeff'], ring_shortened=fit['ring_shortened']))
+                       ring_addendum_coeff=fit['ring_addendum_coeff'], ring_shortened=fit['ring_shortened'],
+                       undercut=fit.get('undercut')))
+    if not fit['rows']:
+        res['gaps'].append('no 3-D shape rows: the gear math object refuses an undercut gear')
     res['shape_rows'] = [dict(name=r['name'], family='gear', parameters_json=r['parameters_json']) for r in fit['rows']]
     return _finish(manager, res, save_as, text)

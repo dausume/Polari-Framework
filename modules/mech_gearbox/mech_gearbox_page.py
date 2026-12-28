@@ -28,21 +28,22 @@ def _form(solution, fields, submit, success):
 
 
 _SAVE = ('save_as', 'Name to save the drawing under (e.g. mgd-my-gear)')
+_TG = ('tooth_generator', 'Tooth generator row (blank = mgt-involute-clear; mgt-involute-rack-cut draws undercut)')
 _G = _form('mech-gear-run-generate',
            [('teeth', 'Teeth'), ('module_mm', 'Module, mm'), ('pressure_angle_deg', 'Pressure angle, deg (20)'),
             ('profile_shift', 'Profile shift, + = thicker tooth (0)'), ('internal', "Internal gear? ('yes')"),
             ('face_width_mm', 'Face width, mm'), ('bore_mm', 'Bore diameter, mm'),
             ('fit_clearance_mm', 'Step every flank back by, mm (0 = zero backlash)'),
             ('mate_teeth', 'Mate teeth (blank = one gear)'), ('mate_profile_shift', 'Mate profile shift (0)'),
-            ('mate_internal', "Mate is a ring? ('yes')"), _SAVE],
+            ('mate_internal', "Mate is a ring? ('yes')"), _TG, _SAVE],
            'Generate the gear', 'Drawing written; pick it in the drawings table.')
 _P = _form('mech-gear-run-planetary',
            [('sun_teeth', 'Sun teeth'), ('ring_teeth', 'Ring teeth'), ('planets', 'Planets (3)'),
             ('module_mm', 'Module, mm'), ('face_width_mm', 'Face width, mm'),
-            ('sun_shift', 'Sun shift (blank = just clear of undercut)'), _SAVE],
+            ('sun_shift', 'Sun shift (blank = what the tooth generator uses)'), _TG, _SAVE],
            'Generate the planetary stage', 'Drawing written; pick it in the drawings table.')
 _B = _form('mech-gear-run-planetary',
-           [('gearbox', 'Gearbox or candidate row (e.g. gbx-yh-jm1)'), ('stage', 'Stage number (1)'), _SAVE],
+           [('gearbox', 'Gearbox or candidate row (e.g. gbx-yh-jm1)'), ('stage', 'Stage number (1)'), _TG, _SAVE],
            'Draw a gearbox stage', 'Drawing written; pick it in the drawings table.')
 _C = _form('mech-gearbox-run-check',
            [('gearbox', 'Gearbox (e.g. gbx-yh-jm1)'), ('torque_nm', 'Torque in, N m'),
@@ -53,7 +54,7 @@ _S = _form('mech-gearbox-run-size',
            [('ratio', 'Reduction wanted'), ('torque_nm', 'Torque in, N m'), ('speed_rad_s', 'Speed in, rad/s'),
             ('ratio_tol', 'Ratio tolerance, fraction (0.02)'), ('outer_d_mm', 'Largest ring outside diameter, mm'),
             ('length_mm', 'Largest length, mm'), ('min_bending_margin', 'Tooth margin wanted (1)'),
-            ('save', 'Which listed candidate to save (0 = the smallest)'),
+            _TG, ('save', 'Which listed candidate to save (0 = the smallest)'),
             ('save_as', 'Name to save it under (e.g. mgc-ratio8)')],
            'Size a gearbox', 'Best candidate written; see the candidates table.')
 
@@ -67,15 +68,18 @@ SEED_MECH_GEARBOX_PAGE_DISPLAYS = [_page(
     'gearbox at a load and list every gearbox that makes a ratio. Models, not measurements.',
     'MechanicalGearDrawing',
     [_row(0, [_component('mech-gear-form-gear', 0, 4, 'Generate a gear or a pair', 'door-form', _G,
-                         description='One involute gear, or two in mesh when mate teeth are given. A gear that would '
-                                     'be undercut or pointed is refused with the shift that fixes it.'),
+                         description='One involute gear, or two in mesh when mate teeth are given. The default '
+                                     'tooth generator refuses a gear that would be undercut and names the shift that '
+                                     'fixes it; mgt-involute-rack-cut draws it as a rack cuts it and says what the '
+                                     'undercut cost.'),
               _component('mech-gear-form-planetary', 1, 4, 'Generate a planetary stage', 'door-form', _P,
                          description='Planet teeth = (ring - sun) / 2. The planet takes the opposite shift and the '
                                      'ring follows the planet, so both centre distances stay standard; a ring whose '
                                      'tips would reach the planet root is shortened.'),
               _component('mech-gear-form-stage', 2, 4, 'Draw a stage of a gearbox row', 'door-form', _B,
                          description='Redraws a stage from its counts, module and shifts. A published gearbox cut to '
-                                     'another rule is refused, saying why.')]),
+                                     'another rule is refused, saying why; one cut with undercut (gbx-yh-jm2) needs '
+                                     'mgt-involute-rack-cut.')]),
      _row(1, [_svg_panel('mech-gear-svg', 0, 12, 'Drawing - the picked gear, pair or stage, 1 unit = 1 mm',
                          '/MechanicalGearDrawing?name=%s' % _D,
                          description='Pick a drawing in the table below. Dash-dot red = pitch circle, dotted green = '
@@ -102,7 +106,12 @@ SEED_MECH_GEARBOX_PAGE_DISPLAYS = [_page(
                                  'stage form above.'),
               _component('mech-gearbox-form-size', 1, 4, 'Size a gearbox for a ratio and a load', 'door-form', _S)],
           min_height=340),
-     _row(5, [_table('mech-gearbox-spaces', 0, 12, 'Where the sizing search looks', 'MechanicalGearboxSpace',
+     _row(5, [_table('mech-gear-tooth-generators', 0, 12, 'Tooth generators', 'MechanicalGearToothGenerator',
+                     columns='name,label,tooth_kind,status,is_default,applies_to_json,parameters_json,refuses,source,'
+                             'gaps_json',
+                     description='The ways a tooth can be generated. Every form above takes one of these names; a '
+                                 'row marked not-built is a way nobody has written yet.')], min_height=220),
+     _row(6, [_table('mech-gearbox-spaces', 0, 12, 'Where the sizing search looks', 'MechanicalGearboxSpace',
                      columns='name,display_name,ranges_json,rules_json,basis_json',
                      description='Tooth-count, module and planet ranges and the body rules behind the size estimates; '
                                  'basis_json says where each comes from (KNOB = nobody published it).')],

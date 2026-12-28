@@ -7,3 +7,4 @@ from mech_gearbox.objects.gearbox.MechanicalGearboxDefinition import MechanicalG
 from mech_gearbox.objects.gearbox.MechanicalGearboxSpace import MechanicalGearboxSpace  # noqa: F401
 from mech_gearbox.objects.gearbox.MechanicalGearboxCandidate import MechanicalGearboxCandidate  # noqa: F401
 from mech_gearbox.objects.gearbox.MechanicalGearDrawing import MechanicalGearDrawing  # noqa: F401
+from mech_gearbox.objects.gearbox.MechanicalGearToothGenerator import MechanicalGearToothGenerator  # noqa: F401

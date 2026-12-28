@@ -50,6 +50,42 @@ def row(manager, cls, name):
     return next((dict(r) for r in S.SEEDS.get(cls, ()) if r['name'] == name), None)
 
 
+def tooth_generator(manager, name=''):
+    """(the MechanicalGearToothGenerator row as a dict with its knobs' defaults, None) or (None, why); blank = the
+    default row"""
+    from mech_gearbox import mech_gearbox_seed as S
+    if name:
+        g = row(manager, 'MechanicalGearToothGenerator', name)
+    else:
+        live = [r for r in ((getattr(manager, 'objectTables', {}) or {}).get('MechanicalGearToothGenerator', {})
+                            or {}).values()] if manager is not None else []
+        d = next((r.name for r in live if getattr(r, 'is_default', False)), None) or next(
+            r['name'] for r in S.SEED_GEAR_TOOTH_GENERATORS if r['is_default'])
+        g = row(manager, 'MechanicalGearToothGenerator', d)
+    if g is None:
+        return None, 'no MechanicalGearToothGenerator %r' % name
+    if g['status'] != 'built':
+        return None, 'tooth generator %s is %s: %s' % (g['name'], g['status'], g['basis'])
+    return dict(g, applies_to=_j(g['applies_to_json']) or [],
+                knobs={k: v.get('default') for k, v in (_j(g['parameters_json']) or {}).items()}), None
+
+
+def rack_knobs(gen):
+    return {k: gen['knobs'][k] for k in ('tip_round_coeff', 'dedendum_coeff', 'addendum_coeff') if k in gen['knobs']}
+
+
+def default_sun_shift(gen, z):
+    """the sun shift a generator uses when none is given (its sun_shift_rule knob)"""
+    return min_shift(z) if gen['knobs'].get('sun_shift_rule') == 'clear-undercut' else 0.0
+
+
+def call(ref):
+    """the function a row names as 'package.module:function'"""
+    import importlib
+    mod, fn = ref.split(':')
+    return getattr(importlib.import_module(mod), fn)
+
+
 def ratio_of(stages):
     out = 1.0
     for s in stages:
@@ -87,13 +123,79 @@ def cross_check(st):
                 by='pygears %s (GPL-3.0-or-later), gears.custom.pygears_bridge' % PB.version())
 
 
-def mesh_fit(st, rim_modules=2.5, name='stage'):
+def mesh_fit(st, rim_modules=2.5, name='stage', manager=None):
+    """do the generated teeth of one stage run together, by the stage's tooth generator (its row's fit_ref)"""
+    gen, why = tooth_generator(manager, st.get('tooth_generator') or '')
+    if gen is None:
+        return dict(status='refused', why=why)
+    return call(gen['fit_ref'])(st, rim_modules, name, gen)
+
+
+def _balanced(st):
+    x = float(st.get('sun_shift', 0.0) or 0.0)
+    return (abs(float(st.get('planet_shift', 0.0) or 0.0) + x) < 1e-9
+            and abs(float(st.get('ring_shift', 0.0) or 0.0) - x) < 1e-9)
+
+
+def rack_cut_fit(st, rim_modules=2.5, name='stage', gen=None):
+    """a stage whose sun and planets are rack-cut (gears.custom.rack_cut_tooth), undercut allowed. Sun and planet are
+    both cut by the same rack, so neither can reach metal the rack left on the other: that mesh cannot jam, it only
+    loses contact under the form radius. The ring is not a rack: its tips must stay on the planet's clean involute, so
+    it is shortened to the planet's form radius. -> dict(status ok | refused, ring_addendum_coeff, ...)"""
+    from gears.custom.planetary_geometry import planetary_layout
+    from gears.custom import rack_cut_tooth as RC
+    from gears.custom import tooth_profile as TP
+    if not _balanced(st):
+        return dict(status='unknown', why='shifts are not sun x / planet -x / ring x: the fit check draws only that set')
+    if gen is None:
+        gen, _why = tooth_generator(None, 'mgt-involute-rack-cut')
+    m, x, n = float(st['module_mm']), float(st.get('sun_shift', 0.0) or 0.0), st['planets']
+    lay = planetary_layout(st['sun_teeth'], st['ring_teeth'], n, m)
+    if not lay.get('ok'):
+        return dict(status='refused', why=lay.get('refusal'))
+    teeth = {}
+    for role, z, xx in (('sun', st['sun_teeth'], x), ('planet', lay['planetTeeth'], -x)):
+        teeth[role], why = RC.tooth(z, m, xx, **rack_knobs(gen))
+        if teeth[role] is None:
+            return dict(status='refused', why='%s (%d teeth): %s' % (role, z, why))
+    a = lay['centerDistance']
+    gap = 2.0 * a * math.sin(math.pi / n) - 2.0 * teeth['planet']['r_a']
+    if n > 1 and gap <= 0:
+        return dict(status='refused', why='%d planets of %d teeth do not fit side by side (their tips overlap by %.3g)'
+                                          % (n, lay['planetTeeth'], -gap))
+    p, alpha = teeth['planet'], teeth['planet']['alpha']
+    ha, shortened = float(st.get('ring_addendum_coeff', 1.0)), False
+    for _ in range(2):
+        ring, why = TP.math_object(st['ring_teeth'], m, -x, True, math.degrees(alpha), rim_mm=rim_modules * m,
+                                   addendum_coeff=ha)
+        if ring is None:
+            return dict(status='refused', why='ring (%d teeth): %s' % (st['ring_teeth'], why))
+        # the lowest point of the planet flank the ring tip touches must be on its clean involute
+        tip_min = math.hypot(ring['r_b'], a * math.sin(alpha) + math.sqrt(max(p['form_radius'] ** 2 - p['r_b'] ** 2, 0.0)))
+        over = tip_min - ring['r_a']
+        if over <= 1e-9:
+            break
+        if shortened or 'ring_addendum_coeff' in st:
+            return dict(status='refused', why='ring (%d teeth): its tips reach under the start of the planet\'s involute '
+                                              'by %.3g mm' % (st['ring_teeth'], over))
+        ha = math.floor(((ring['r_p'] - ring['r_a'] - over) / m - x) * 100.0 + 1e-9) / 100.0
+        shortened = True
+    return dict(status='ok', ring_addendum_coeff=ha, ring_shortened=shortened, planet_tip_gap_mm=round(gap, 6),
+                rows=[], layout=lay, derived={},
+                undercut={k: dict(undercut=t['undercut'], involute_lost_mm=round(t['involute_lost_mm'], 5),
+                                  form_radius_mm=round(t['form_radius'], 5), neck_thickness_mm=round(
+                                      t['neck_thickness'], 5)) for k, t in teeth.items()},
+                basis='sun and planets rack-cut (%s): they cannot jam on each other; ring addendum %.2f m%s' % (
+                    gen['name'], ha, ' (shortened to the planet\'s form radius)' if shortened else ''))
+
+
+def involute_clear_fit(st, rim_modules=2.5, name='stage', gen=None):
     """do the generated teeth of one stage run together: undercut, tips clear of the mates' roots, planets clear of one
     another (gears.custom.planetary_geometry). A ring whose tips reach the planet's root is given the shortened
     addendum that clears it, the usual answer. -> dict(status ok | refused, ring_addendum_coeff, ...)"""
     from gears.custom.planetary_geometry import planetary_shape_rows
     m, x = float(st['module_mm']), float(st.get('sun_shift', 0.0) or 0.0)
-    if abs(float(st.get('planet_shift', 0.0) or 0.0) + x) > 1e-9 or abs(float(st.get('ring_shift', 0.0) or 0.0) - x) > 1e-9:
+    if not _balanced(st):
         return dict(status='unknown', why='shifts are not sun x / planet -x / ring x: the fit check draws only that set')
     kw = dict(module=m, face_width=float(st.get('face_width_mm') or 1.0), sun_shift=x, rim_thickness=rim_modules * m)
     ha = float(st.get('ring_addendum_coeff', 1.0))
@@ -112,18 +214,24 @@ def mesh_fit(st, rim_modules=2.5, name='stage'):
                     ha, ' (shortened to clear the planet root)' if shortened else ''))
 
 
-def profiles(st):
-    """(tooth profiles of sun, planet and ring, 'measured' | 'generated', None) or (None, None, why)"""
+def profiles(st, manager=None):
+    """(tooth profiles of sun, planet and ring, 'measured' | 'generated', None) or (None, None, why). Generated teeth
+    come from the stage's tooth generator row (tooth_generator; blank = the default one); a ring from the default one
+    when the stage's generator makes no internal gear"""
     held = st.get('tooth_profiles') or {}
     if all(held.get(k) for k in ('sun', 'planet', 'ring')):
         return held, 'measured', None
-    from gears.custom import tooth_profile as TP
+    gen, why = tooth_generator(manager, st.get('tooth_generator') or '')
+    if gen is None:
+        return None, None, why
+    base, _why = tooth_generator(manager, '')
     m, out = float(st['module_mm']), {}
     for k, z, x, internal in (('sun', st['sun_teeth'], st.get('sun_shift', 0.0), False),
                               ('planet', st['planet_teeth'], st.get('planet_shift', 0.0), False),
                               ('ring', st['ring_teeth'], -float(st.get('ring_shift', 0.0)), True)):
-        out[k], why = TP.generated(z, m, float(x or 0.0), internal,
-                                   addendum_coeff=st.get('ring_addendum_coeff') if internal else None)
+        g = gen if ('internal' if internal else 'external') in gen['applies_to'] else base
+        out[k], why = call(g['profile_ref'])(z, m, float(x or 0.0), internal, g['knobs'],
+                                             addendum_coeff=st.get('ring_addendum_coeff') if internal else None)
         if out[k] is None:
             return None, None, '%s: %s' % (k, why)
     return out, 'generated', None
@@ -138,7 +246,7 @@ def check(manager, stages, torque_nm, w_in, material=MATERIAL, lubricant=LUBRICA
     t, w, eta, out = torque_nm, w_in, 1.0, []
     for st in stages:
         if st.get('face_width_mm') and not all((st.get('tooth_profiles') or {}).get(k) for k in ('sun', 'planet', 'ring')):
-            prof, _how, why = profiles(st)
+            prof, _how, why = profiles(st, manager)
             if prof is None:
                 return dict(status='refused', why=why, stages=out)
             st = dict(st, tooth_profiles=prof)
@@ -215,7 +323,7 @@ def answer(manager, stages, torque_nm, w_in, material=MATERIAL, lubricant=LUBRIC
     mat = GS.basis_row(manager, material)
     c = check(manager, stages, torque_nm, w_in, material, lubricant)
     B = body(stages, rules, (mat or {}).get('density_kg_m3'))
-    how = [profiles(s)[1] for s in stages]
+    how = [profiles(s, manager)[1] for s in stages]
     status = c['status']
     if not all(g.get('buildable') and g['planet_teeth_ok'] and g['neighbour_ok'] for g in geo):
         status = 'refused'
@@ -224,7 +332,7 @@ def answer(manager, stages, torque_nm, w_in, material=MATERIAL, lubricant=LUBRIC
     return dict(status=status, ratio=ratio_of(stages),
                 stages=[dict({k: v for k, v in s.items() if k != 'tooth_profiles'}, teeth=h, geometry=g,
                              centre_cross_check=cross_check(s),
-                             mesh_fit=({k: v for k, v in mesh_fit(s, rules['rim_modules']).items()
+                             mesh_fit=({k: v for k, v in mesh_fit(s, rules['rim_modules'], manager=manager).items()
                                         if k not in ('rows', 'layout', 'derived')} if h == 'generated' else
                                        dict(status='not-checked', why='teeth measured from the source: its own '
                                                                       'tip and root are what was cut')))
@@ -245,12 +353,15 @@ def min_shift(z):
     return math.ceil(x * 100.0) / 100.0 if x > 0 else 0.0
 
 
-def stage_options(ranges):
-    """every (sun, planet, ring, planets) the space allows, with why not when it cannot be built"""
+def stage_options(ranges, gen=None):
+    """every (sun, planet, ring, planets) the space allows, with why not when it cannot be built; shifts by the tooth
+    generator's rule"""
+    if gen is None:
+        gen, _why = tooth_generator(None, '')
     lo, hi = ranges['sun_teeth']
     out = []
     for zs in range(lo, hi + 1):
-        xs = min_shift(zs)
+        xs = default_sun_shift(gen, zs)
         for zp in range(ranges['planet_teeth_min'], (ranges['ring_teeth_max'] - zs) // 2 + 1):
             zr = zs + 2 * zp
             for n in ranges['planets']:
@@ -260,7 +371,7 @@ def stage_options(ranges):
                 elif (zs + zp) * math.sin(math.pi / n) <= zp + 2 - 2 * xs:
                     why = 'neighbouring planets touch'
                 out.append(dict(sun_teeth=zs, planet_teeth=zp, ring_teeth=zr, planets=n, sun_shift=xs, planet_shift=-xs,
-                                ring_shift=xs, ratio=1.0 + zr / zs, why=why))
+                                ring_shift=xs, ratio=1.0 + zr / zs, why=why, tooth_generator=gen['name']))
     return out
 
 
@@ -271,7 +382,7 @@ def unit_stress(o):
     """(worst member's bending stress in MPa at module 1 mm, face 1 mm, 1 N on the tooth tip; which member), or
     (None, why): the tooth shape decides it, and the shape scales with the module"""
     from gears.custom import gear_strength as GS
-    key = (o['sun_teeth'], o['planet_teeth'], o['ring_teeth'], o['sun_shift'])
+    key = (o['sun_teeth'], o['planet_teeth'], o['ring_teeth'], o['sun_shift'], o.get('tooth_generator') or '')
     if key not in _UNIT:
         prof, _how, why = profiles(dict(o, module_mm=1.0))
         if prof is None:
@@ -295,7 +406,7 @@ def _size_stage(o, torque_nm, modules, rules, limit, margin, max_od):
         face = max(rules['face_min_mm'], math.ceil(face * 10.0 - 1e-9) / 10.0)
         st = dict(kind='planetary', configuration='ring-fixed', module_mm=m, face_width_mm=face,
                   **{k: o[k] for k in ('sun_teeth', 'planet_teeth', 'ring_teeth', 'planets', 'sun_shift', 'planet_shift',
-                                       'ring_shift')})
+                                       'ring_shift', 'tooth_generator')})
         d = 2.0 * m * (o['ring_teeth'] / 2.0 + 1.25 + o['ring_shift'] + rules['rim_modules'])
         why = None
         if face > rules['face_per_sun_diameter_max'] * m * o['sun_teeth']:
@@ -308,7 +419,7 @@ def _size_stage(o, torque_nm, modules, rules, limit, margin, max_od):
 
 
 def size(manager, ratio, torque_nm, w_in, ratio_tol=0.02, outer_d_mm=None, length_mm=None, min_margin=1.0,
-         material=MATERIAL, lubricant=LUBRICANT, space=SPACE):
+         material=MATERIAL, lubricant=LUBRICANT, space=SPACE, generator=''):
     """-> dict(ok, rows [every candidate], counts by status)"""
     from gears.custom import gear_strength as GS
     ranges, rules, why = _space(manager, space)
@@ -317,7 +428,10 @@ def size(manager, ratio, torque_nm, w_in, ratio_tol=0.02, outer_d_mm=None, lengt
     mat = GS.basis_row(manager, material)
     if mat is None or not mat.get('bending_fatigue_limit_mpa'):
         return dict(ok=False, refusal='%r holds no bending fatigue limit: a face width cannot be sized' % material)
-    limit, opts = mat['bending_fatigue_limit_mpa'], stage_options(ranges)
+    gen, why = tooth_generator(manager, generator)
+    if gen is None:
+        return dict(ok=False, refusal=why)
+    limit, opts = mat['bending_fatigue_limit_mpa'], stage_options(ranges, gen)
     good = [o for o in opts if not o['why']]
     lo, hi = ratio * (1 - ratio_tol), ratio * (1 + ratio_tol)
     combos = [(o,) for o in good if lo <= o['ratio'] <= hi]
@@ -355,7 +469,7 @@ def size(manager, ratio, torque_nm, w_in, ratio_tol=0.02, outer_d_mm=None, lengt
         r['pareto'] = not any(_beats(q, r) for q in fit)
     front = sorted((r for r in fit if r['pareto']), key=lambda r: (r['outer_d_mm'] * r['length_mm'], abs(r['ratio_error'])))
     for r in front[:int(rules['full_checks_max'])]:
-        fits = [mesh_fit(st, rules['rim_modules']) for st in r['stages']]
+        fits = [mesh_fit(st, rules['rim_modules'], manager=manager) for st in r['stages']]
         if any(f['status'] != 'ok' for f in fits):
             r.update(status='refused', why='; '.join(f['why'] for f in fits if f['status'] != 'ok'))
             continue
@@ -375,7 +489,7 @@ def size(manager, ratio, torque_nm, w_in, ratio_tol=0.02, outer_d_mm=None, lengt
                              r.get('outer_d_mm', 0) * r.get('length_mm', 0)))
     return dict(ok=True, asked=dict(ratio=ratio, ratio_tol=ratio_tol, input_torque_nm=torque_nm, input_speed_rad_s=w_in,
                                     outer_d_mm=outer_d_mm, length_mm=length_mm, min_bending_margin=min_margin),
-                space=space or SPACE, material=material, lubricant=lubricant, n=len(rows), counts=counts,
+                space=space or SPACE, material=material, lubricant=lubricant, tooth_generator=gen['name'], n=len(rows), counts=counts,
                 tooth_sets_that_cannot_be_built=unbuildable, rows=rows, gaps=list(GAPS),
                 basis='MODEL. ok = checked in full (teeth generated and run together: undercut, tip clearance, the '
                       'ring shortened where its tips would reach the planet root; bending; sliding loss); sized = face '
@@ -432,12 +546,14 @@ def gearbox_check(manager=None, gearbox='', torque_nm='', speed_rad_s='', min_be
 
 
 def gearbox_size(manager=None, ratio='', torque_nm='', speed_rad_s='', ratio_tol='', outer_d_mm='', length_mm='',
-                 min_bending_margin='', material='', lubricant='', space='', limit='', save='', save_as='', **_):
+                 min_bending_margin='', material='', lubricant='', space='', limit='', save='', save_as='',
+                 tooth_generator='', **_):
     """analysis mech-gearbox-size"""
     if None in (_f(ratio), _f(torque_nm), _f(speed_rad_s)):
         return dict(ok=False, refusal='give ratio, torque_nm and speed_rad_s (at the input)')
     out = size(manager, _f(ratio), _f(torque_nm), _f(speed_rad_s), _f(ratio_tol) or 0.02, _f(outer_d_mm),
-               _f(length_mm), _f(min_bending_margin) or 1.0, material or MATERIAL, lubricant or LUBRICANT, space or SPACE)
+               _f(length_mm), _f(min_bending_margin) or 1.0, material or MATERIAL, lubricant or LUBRICANT, space or SPACE,
+               tooth_generator)
     if not out['ok']:
         return out
     if save_as:

@@ -3,7 +3,7 @@
  "id": "mech_gearbox",
  "package": "mech_gearbox",
  "title": "Mechanical gearboxes",
- "description": "Gearboxes as rows, checked and sized natively (arc mdg): reduction stages as MechanicalGearboxDefinition rows; a check at a load (tooth bending, contact pressure, sliding loss from the gears module, on measured or generated teeth) with estimated size, mass and inertia; and a sizing search that lists every planetary gearbox a MechanicalGearboxSpace can make for a ratio and a load. A CAD-style gear generator (one gear, a pair, a planetary stage: drawing, dimension table, SVG and DXF outline) on the page /display/mech-gears. Reference rows: the two published YHorizon-JM gearboxes (CERN-OHL-S-2.0)",
+ "description": "Gearboxes as rows, checked and sized natively (arc mdg): reduction stages as MechanicalGearboxDefinition rows; a check at a load (tooth bending, contact pressure, sliding loss from the gears module, on measured or generated teeth) with estimated size, mass and inertia; and a sizing search that lists every planetary gearbox a MechanicalGearboxSpace can make for a ratio and a load. A CAD-style gear generator (one gear, a pair, a planetary stage: drawing, dimension table, SVG and DXF outline) on the page /display/mech-gears, its teeth by MechanicalGearToothGenerator rows (kept clear of undercut, or as a rack cuts them with the undercut drawn). Reference rows: the two published YHorizon-JM gearboxes (CERN-OHL-S-2.0)",
  "version": "0.1.0",
  "kind": "official",
  "wave": 4,
@@ -39,7 +39,8 @@
    "objects/gearbox/MechanicalGearboxDefinition",
    "objects/gearbox/MechanicalGearboxSpace",
    "objects/gearbox/MechanicalGearboxCandidate",
-   "objects/gearbox/MechanicalGearDrawing"
+   "objects/gearbox/MechanicalGearDrawing",
+   "objects/gearbox/MechanicalGearToothGenerator"
   ],
   "basis": [
    "mech_gearbox_basis"
@@ -63,7 +64,8 @@
   "MechanicalGearboxDefinition",
   "MechanicalGearboxSpace",
   "MechanicalGearboxCandidate",
-  "MechanicalGearDrawing"
+  "MechanicalGearDrawing",
+  "MechanicalGearToothGenerator"
  ],
  "imports": [
   [
@@ -73,6 +75,7 @@
     "MechanicalGearboxSpace",
     "MechanicalGearboxCandidate",
     "MechanicalGearDrawing",
+    "MechanicalGearToothGenerator",
     "MECH_GEARBOX_CLASSES"
    ]
   ],

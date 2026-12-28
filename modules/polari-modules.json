@@ -1091,7 +1091,7 @@
     "mathshapes"
    ],
    "wave": 4,
-   "description": "Gearboxes as rows, checked and sized natively (arc mdg): reduction stages as MechanicalGearboxDefinition rows; a check at a load (tooth bending, contact pressure, sliding loss from the gears module, on measured or generated teeth) with estimated size, mass and inertia; and a sizing search that lists every planetary gearbox a MechanicalGearboxSpace can make for a ratio and a load. A CAD-style gear generator (one gear, a pair, a planetary stage: drawing, dimension table, SVG and DXF outline) on the page /display/mech-gears. Reference rows: the two published YHorizon-JM gearboxes (CERN-OHL-S-2.0)",
+   "description": "Gearboxes as rows, checked and sized natively (arc mdg): reduction stages as MechanicalGearboxDefinition rows; a check at a load (tooth bending, contact pressure, sliding loss from the gears module, on measured or generated teeth) with estimated size, mass and inertia; and a sizing search that lists every planetary gearbox a MechanicalGearboxSpace can make for a ratio and a load. A CAD-style gear generator (one gear, a pair, a planetary stage: drawing, dimension table, SVG and DXF outline) on the page /display/mech-gears, its teeth by MechanicalGearToothGenerator rows (kept clear of undercut, or as a rack cuts them with the undercut drawn). Reference rows: the two published YHorizon-JM gearboxes (CERN-OHL-S-2.0)",
    "tier": "optional"
   },
   "mech_screw": {

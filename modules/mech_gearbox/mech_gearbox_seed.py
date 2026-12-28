@@ -47,6 +47,56 @@ SEED_GEARBOXES = [
 ]
 
 _KNOB = 'KNOB: '
+
+#: the ways of generating a gear tooth: the generator, the check and the sizing search name one of these rows
+SEED_GEAR_TOOTH_GENERATORS = [
+    dict(name='mgt-involute-clear', label='Involute, kept clear of undercut', tooth_kind='involute',
+         applies_to_json=json.dumps(['external', 'internal']), status='built', is_default=True,
+         member_ref='mech_gearbox.custom.gear_generator:involute_clear_member',
+         profile_ref='mech_gearbox.custom.gear_generator:involute_clear_profile',
+         fit_ref='mech_gearbox.custom.gearbox:involute_clear_fit',
+         parameters_json=json.dumps(dict(
+             root_fillet_coeff=dict(default=0.38, meaning='root fillet of an external gear, in modules',
+                                    basis='ISO 53 basic rack, as mathshapes.custom.gear_root states it'),
+             rim_modules=dict(default=2.5, meaning='wall of a ring beyond its tooth roots, in modules',
+                              basis='KNOB: no published value'),
+             sun_shift_rule=dict(default='clear-undercut', meaning='sun shift when none is given: the least that '
+                                 'clears undercut, the planet the opposite, the ring with the planet',
+                                 basis='how the YHorizon-JM1 set is cut (+0.38 / -0.38 / +0.38)'))),
+         refuses='a gear whose flank would be undercut (teeth under 2 (1 - x) / sin^2 a) and a tooth sharpened to '
+                 'nothing; names the profile shift that clears it',
+         source='mathshapes.custom.gear_geometry (the gear math object)',
+         gaps_json=json.dumps(['backlash allowance', 'tip relief and crowning', 'helix']),
+         basis='MODEL. The same math object that makes the 3-D gear shape.', provenance_id=PROV),
+    dict(name='mgt-involute-rack-cut', label='Involute as a rack cuts it, undercut drawn', tooth_kind='involute',
+         applies_to_json=json.dumps(['external']), status='built', is_default=False,
+         member_ref='mech_gearbox.custom.gear_generator:rack_cut_member',
+         profile_ref='mech_gearbox.custom.gear_generator:rack_cut_profile',
+         fit_ref='mech_gearbox.custom.gearbox:rack_cut_fit',
+         parameters_json=json.dumps(dict(
+             tip_round_coeff=dict(default=0.38, meaning='round on the cutter tip, in modules (0 = sharp)',
+                                  basis='ISO 53 basic rack; the measured YHorizon-JM2 teeth lie between 0.25 and 0.38'),
+             dedendum_coeff=dict(default=1.25, meaning='depth of the cutter under the reference line, in modules',
+                                 basis='standard full-depth tooth'),
+             addendum_coeff=dict(default=1.0, meaning='tooth height over the pitch circle, in modules',
+                                 basis='standard full-depth tooth'),
+             sun_shift_rule=dict(default='zero', meaning='sun shift when none is given: none',
+                                 basis='how the YHorizon-JM2 sets are cut (no shift on 14, 15 and 16 teeth)'))),
+         refuses='only a tooth cut through or sharpened to nothing; an undercut gear is drawn and its loss stated',
+         source='gears.custom.rack_cut_tooth; equal to pygears (FreeCAD Gears, GPL-3.0-or-later) for a sharp cutter; '
+                'within 0.035 mm of the measured YHorizon-JM2 gears (14, 15, 16 teeth at zero shift), which are cut '
+                'this way',
+         gaps_json=json.dumps(['a pinion-shaped cutter (cuts less undercut than a rack)', 'backlash allowance',
+                               'tip relief and crowning', 'helix', 'no 3-D shape row: the gear math object refuses '
+                               'an undercut gear; the DXF outline is the cut path']),
+         basis='MODEL. Each part of the rack leaves one curve; the tooth is what lies inside all of them.',
+         provenance_id=PROV),
+    dict(name='mgt-cycloidal', label='Cycloidal (clock) tooth', tooth_kind='cycloidal',
+         applies_to_json=json.dumps(['external']), status='not-built', is_default=False, member_ref='', profile_ref='',
+         parameters_json='{}', refuses='everything: not built',
+         source='named by mathshapes.custom.gear_geometry as the answer for low tooth counts',
+         gaps_json=json.dumps(['the whole generator']), basis='A named seam, not built.', provenance_id=PROV),
+]
 SEED_GEARBOX_SPACES = [
     dict(name='mgs-planetary-small', display_name='Small ring-fixed planetary stages, modules 0.3 to 1',
          description='The neighbourhood of the two published YHorizon-JM gearboxes: joint actuators of a few newton '
@@ -87,6 +137,7 @@ _A = [
       'min_bending_margin': 'margin asked of the weakest tooth (default 1)',
       'material': 'GearRatingBasis of the teeth', 'lubricant': 'GearRatingBasis of the lubricant',
       'space': 'MechanicalGearboxSpace to look in (default mgs-planetary-small)',
+      'tooth_generator': 'MechanicalGearToothGenerator row the teeth are cut by (blank = the default one)',
       'limit': 'rows to list (default 60); every candidate is counted',
       'save': 'index of a listed row to save', 'save_as': 'name of the MechanicalGearboxCandidate row to write it as'},
      'Every planetary gearbox the space can make for a ratio and a load, each with its face width solved for the tooth '
@@ -97,7 +148,9 @@ _A = [
       'face_width_mm': 'face width', 'bore_mm': 'bore diameter', 'rim_mm': 'wall of an internal gear beyond its roots',
       'fit_clearance_mm': 'every flank stepped back by this much (default 0)',
       'mate_teeth': 'teeth of a mating gear (blank = one gear)', 'mate_profile_shift': 'its profile shift',
-      'mate_internal': "'yes' when the mate is a ring", 'save_as': 'MechanicalGearDrawing row to write',
+      'mate_internal': "'yes' when the mate is a ring",
+      'tooth_generator': 'MechanicalGearToothGenerator row (blank = the default one)',
+      'save_as': 'MechanicalGearDrawing row to write',
       'text': "'yes' to return the SVG and DXF text in the answer too"},
      'A CAD-style gear generator: one involute gear or a pair in mesh, drawn, with its dimension table and its '
      'outline as SVG and DXF at 1 unit per mm. MODEL.'),
@@ -105,7 +158,8 @@ _A = [
      {'gearbox': 'MechanicalGearboxDefinition or Candidate whose stage to draw (blank = from the counts below)',
       'stage': 'which stage, from 1', 'sun_teeth': 'sun teeth', 'ring_teeth': 'ring teeth',
       'planets': 'number of planets (default 3)', 'module_mm': 'module', 'face_width_mm': 'face width',
-      'sun_shift': 'sun profile shift (blank = just clear of undercut)',
+      'sun_shift': 'sun profile shift (blank = what the tooth generator needs: just clear of undercut, or none)',
+      'tooth_generator': 'MechanicalGearToothGenerator row (blank = the default one)',
       'save_as': 'MechanicalGearDrawing row to write', 'text': "'yes' to return the SVG and DXF text too"},
      'A planetary stage placed in mesh and drawn: sun, planets and ring, with both meshes\' centre distance and '
      'contact ratio, the ring shortened where its tips would reach the planet root. MODEL.'),
@@ -134,7 +188,8 @@ SEED_ANALYSES = [dict(name=n, domain='mech_gearbox', callable_ref=fn, descriptio
 SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 #: seed rows by class, for the analyses when no manager holds them
-SEEDS = {'MechanicalGearboxDefinition': SEED_GEARBOXES, 'MechanicalGearboxSpace': SEED_GEARBOX_SPACES}
+SEEDS = {'MechanicalGearboxDefinition': SEED_GEARBOXES, 'MechanicalGearboxSpace': SEED_GEARBOX_SPACES,
+         'MechanicalGearToothGenerator': SEED_GEAR_TOOTH_GENERATORS}
 
 
 def _all(rows):
@@ -152,6 +207,7 @@ def _pairs():
                                                   for r in SEED_GEAR_RATING_BASES]),
             ('MechanicalGearboxDefinition', b.MechanicalGearboxDefinition, _all(SEED_GEARBOXES)),
             ('MechanicalGearboxSpace', b.MechanicalGearboxSpace, _all(SEED_GEARBOX_SPACES)),
+            ('MechanicalGearToothGenerator', b.MechanicalGearToothGenerator, _all(SEED_GEAR_TOOTH_GENERATORS)),
             ('MechanicalGearDrawing', b.MechanicalGearDrawing, []),
             ('MechanicalGearboxCandidate', b.MechanicalGearboxCandidate, []),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),

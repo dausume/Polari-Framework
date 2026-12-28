@@ -21,7 +21,7 @@ def check(name, ok, extra=''):
 from gears.custom import gear_strength as GS, tooth_profile as TP  # noqa: E402
 from mech_gearbox.custom import gearbox as G  # noqa: E402
 from mech_gearbox import mech_gearbox_seed as S  # noqa: E402
-from mech_gearbox.custom.yhorizon_gear_profiles import JM1_STAGE_1, JM2_STAGE_1  # noqa: E402
+from mech_gearbox.custom.yhorizon_gear_profiles import JM1_STAGE_1, JM2_STAGE_1, JM2_STAGE_2  # noqa: E402
 
 near = lambda a, b, rel=1e-3: abs(a / b - 1) < rel  # noqa: E731
 
@@ -212,6 +212,114 @@ check('the page: every table reads a row class of this module', all(
     if i['componentProps']['componentName'] == 'class-rows-table'),
     [i['componentProps']['inputs'].get('className') for r_ in page['rows'] for i in r_['items']
      if i['componentProps']['componentName'] == 'class-rows-table'])
+
+# tooth generators as rows
+from gears.custom import rack_cut_tooth as RC  # noqa: E402
+gens = {r_['name']: r_ for r_ in S.SEED_GEAR_TOOTH_GENERATORS}
+check('tooth generators are rows: one default, every built one names functions that exist', sum(
+    1 for r_ in gens.values() if r_['is_default']) == 1 and all(
+        callable(G.call(r_[k])) for r_ in gens.values() if r_['status'] == 'built'
+        for k in ('member_ref', 'profile_ref', 'fit_ref')))
+check('a generator not built yet refuses by name', 'not-built' in GG.gear_generate(
+    None, teeth='20', module_mm='1', tooth_generator='mgt-cycloidal').get('refusal', ''))
+check('the default generator\'s refusal of an undercut gear lists the generator that draws it', 'mgt-involute-rack-cut' in [
+    g_['name'] for g_ in GG.gear_generate(None, teeth='14', module_mm='0.5').get('tooth_generators', [])])
+t17, t14 = RC.tooth(40, 1.0)[0], RC.tooth(14, 0.5)[0]
+check('rack-cut: 40 teeth are not undercut, 14 are, and 14 lose under 0.01 mm of involute at module 0.5',
+      not t17['undercut'] and t14['undercut'] and 0 < t14['involute_lost_mm'] < 0.01, t14['involute_lost_mm'])
+clear = TP.generated(40, 1.0)[0]
+rc40 = RC.generated(40, 1.0)[0]
+check('rack-cut and the gear math object draw the same tooth where there is no undercut (40 teeth, within 0.01 module)',
+      max(abs(a_[1] - b_[1]) for a_, b_ in zip(clear['r_t_mm'], rc40['r_t_mm']) if abs(a_[0] - b_[0]) < 1e-6) < 0.01)
+
+
+def _thick(t_, r_):
+    for (r0, h0), (r1, h1) in zip(t_['flank'], t_['flank'][1:]):
+        if r0 <= r_ <= r1:
+            return 2 * r_ * (h0 + (h1 - h0) * (r_ - r0) / (r1 - r0))
+
+
+worst = 0.0
+for prof_, z_, m_ in ((JM2_STAGE_1['sun'], 14, 0.5), (JM2_STAGE_1['planet'], 16, 0.5), (JM2_STAGE_2['sun'], 15, 0.6),
+                      (JM2_STAGE_2['planet'], 45, 0.6)):
+    t_ = RC.tooth(z_, m_)[0]
+    worst = max([worst] + [abs(_thick(t_, r_) - th_) for r_, th_ in prof_['r_t_mm'] if r_ >= t_['form_radius']
+                           and _thick(t_, r_) is not None])
+check('rack-cut teeth equal the measured YHorizon-JM2 teeth on the involute (14, 15, 16, 45 teeth: within 0.004 mm)',
+      worst < 0.004, worst)
+check('the measured JM2 suns are undercut: thinner under the involute than at its start',
+      JM2_STAGE_1['sun']['r_t_mm'][2][1] < JM2_STAGE_1['sun']['r_t_mm'][4][1])
+PBm = PB.load()[0]
+if PBm is not None:
+    import sys as _sys
+    it = _sys.modules['_polari_pygears.involute_tooth'].InvoluteTooth(
+        m=0.5, num_teeth=14, shift=0.0, pressure_angle=math.radians(20), clearance=0.25, backlash=0.0, undercut=True)
+    pts = [(math.hypot(a_, b_), abs(math.atan2(b_, a_))) for seg in it.points(num=40) for a_, b_ in seg]
+    sharp = RC.tooth(14, 0.5, tip_round_coeff=0.0)[0]
+    dev = max(abs(2 * r_ * a_ - _thick(sharp, r_)) for r_, a_ in pts if sharp['r_f'] + 0.02 < r_ < sharp['r_a'] - 1e-6
+              and _thick(sharp, r_) is not None)
+    check('rack-cut with a sharp cutter equals pygears\' undercut tooth (14 teeth, within 0.005 mm)', dev < 0.005, dev)
+else:
+    check('pygears not usable here: the undercut cross-check is skipped, said so', True)
+j2 = [GG.planetary_generate(None, gearbox='gbx-yh-jm2', stage=str(i_), tooth_generator='mgt-involute-rack-cut', text='yes')
+      for i_ in (1, 2)]
+check('both JM2 stages are refused by the default generator and drawn by the rack-cut one', all(
+    not GG.planetary_generate(None, gearbox='gbx-yh-jm2', stage=str(i_))['ok'] for i_ in (1, 2)) and all(
+        j_['ok'] and j_['status'] == 'ok' for j_ in j2), [j_.get('refusal') for j_ in j2])
+check('their contact ratios stay over 1.2 and the undercut costs under 0.1 of one',
+      all(1.2 < m_['contact_ratio'] and m_['contact_ratio_lost_to_undercut'] < 0.1
+          for j_ in j2 for m_ in j_['dimensions']['meshes'].values()))
+
+
+def _rolled_clash(i_, ha_):
+    """JM2 stage i_ rolled through one sun pitch with the carrier held: how many outline points of a planet lie
+    inside the sun or outside the ring's opening, or of the sun inside the planet"""
+    from gears.custom.planetary_geometry import _point_in
+    st_ = bare2[i_]
+    gen_ = G.tooth_generator(None, 'mgt-involute-rack-cut')[0]
+    lay_ = G.mesh_fit(dict(st_, tooth_generator=gen_['name']))['layout']
+    zs_, zp_, zr_, m_, p_ = st_['sun_teeth'], st_['planet_teeth'], st_['ring_teeth'], st_['module_mm'], lay_['planets'][0]
+    bad = 0
+    for k_ in range(24):
+        roll = 360.0 / zs_ * k_ / 24
+        s_ = GG.member(zs_, m_, 0, rotation_deg=roll, gen=gen_)[0]['outline']
+        pl_ = GG.member(zp_, m_, 0, center=p_['center'], rotation_deg=p_['rotationDeg'] - roll * zs_ / zp_,
+                        gen=gen_)[0]['outline']
+        rg_ = GG.member(zr_, m_, 0, True, addendum_coeff=ha_, gen=gen_,
+                        rotation_deg=lay_['ring']['rotationDeg'] - roll * zs_ / zr_)[0]['outline']
+        near_s = [q for q in pl_ if math.hypot(*q) < m_ * (zs_ / 2 + 1.2)]
+        near_r = [q for q in pl_ if math.hypot(*q) > m_ * (zr_ / 2 - 1.5)]
+        bad += sum(1 for q in near_s if _point_in(s_, q) and _far(s_, q)) + sum(
+            1 for q in near_r if not _point_in(rg_, q) and _far(rg_, q)) + sum(
+            1 for q in s_ if math.hypot(q[0] - p_['center'][0], q[1] - p_['center'][1]) < m_ * (zp_ / 2 + 1.2)
+            and _point_in(pl_, q) and _far(pl_, q))
+    return bad
+
+
+def _far(poly, q, tol=2e-3):
+    """q is more than tol from the outline (touching flanks at zero backlash are not a clash)"""
+    from gears.custom.planetary_geometry import _dist
+    return _dist(poly, q) > tol
+
+
+bare2 = [{k: v for k, v in st_.items() if k != 'tooth_profiles'} for st_ in json.loads(next(
+    g_ for g_ in S.SEED_GEARBOXES if g_['name'] == 'gbx-yh-jm2')['stages_json'])]
+clash = [_rolled_clash(i_, j2[i_]['dimensions']['ring_addendum_coeff']) for i_ in (0, 1)]
+check('rolled through a tooth pitch, no JM2 tooth enters another by more than 2 micrometres (sun, planet, ring)',
+      clash == [0, 0], clash)
+full = [_rolled_clash(0, 1.0)]
+check('with the ring at full height instead (as the JM2 drawing has it) the outlines do clash: the shortening is '
+      'needed for these generated teeth', full[0] > 0, full)
+cm = G.check(None, json.loads(next(g_ for g_ in S.SEED_GEARBOXES if g_['name'] == 'gbx-yh-jm2')['stages_json']), 0.2, 100.0)
+cg = G.check(None, [dict(st_, tooth_generator='mgt-involute-rack-cut', ring_addendum_coeff=j_['dimensions'][
+    'ring_addendum_coeff']) for st_, j_ in zip(bare2, j2)], 0.2, 100.0)
+check('JM2 rated on rack-cut generated teeth: tooth margin within 15 % of the measured teeth\'s',
+      cm['status'] == 'ok' and cg['status'] == 'ok' and abs(cg['min_bending_margin'] / cm['min_bending_margin'] - 1) < 0.15,
+      (cm.get('min_bending_margin'), cg.get('min_bending_margin'), cg.get('why')))
+sz = G.size(None, 8.0, 0.401, 100.0, outer_d_mm=50.0, min_margin=2.0, generator='mgt-involute-rack-cut')
+check('sizing with the rack-cut generator: candidates carry it, suns take no shift, some pass in full', sz['ok'] and all(
+    st_['tooth_generator'] == 'mgt-involute-rack-cut' and st_['sun_shift'] == 0.0 for r_ in sz['rows'] if 'stages' in r_
+    for st_ in r_['stages']) and sz['counts'].get('ok', 0) > 0, sz.get('counts'))
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
