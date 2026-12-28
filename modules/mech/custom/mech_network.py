@@ -174,6 +174,14 @@ def build_network(manager, drivetrain='', write='yes', **_):
         return {'ok': False, 'error': 'axis, motor or travel per rev missing for %s' % drivetrain}
     layout = _named(manager, 'MechGantryLayoutKind', g['mech_layout'])
     stages = _j(tr, 'mech_stages_json', [])
+    if any(st.get('gearbox_ref') for st in stages):
+        # a stage that names a gearbox row holds no ratio of its own: the drivetrain check computes it
+        from mech.custom.mech_drivetrain import drivetrain_check
+        d = drivetrain_check(manager, drivetrain)
+        if len(d.get('mech_stages') or []) != len(stages):
+            return {'ok': False, 'error': 'a gearbox stage of %s cannot be resolved: %s' % (
+                drivetrain, d.get('error') or d.get('errors'))}
+        stages = d['mech_stages']
     s_mm = float(ax['mech_travel_per_motor_rev_mm'])
     travel = float(ax.get('travel_mm') or 0)
     m = float(tr.moving_mass_kg)

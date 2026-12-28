@@ -1,0 +1,106 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_gearbox",
+ "package": "mech_gearbox",
+ "title": "Mechanical gearboxes",
+ "description": "Gearboxes as rows, checked and sized natively (arc mdg): reduction stages as MechanicalGearboxDefinition rows; a check at a load (tooth bending, contact pressure, sliding loss from the gears module, on measured or generated teeth) with estimated size, mass and inertia; and a sizing search that lists every planetary gearbox a MechanicalGearboxSpace can make for a ratio and a load. A CAD-style gear generator (one gear, a pair, a planetary stage: drawing, dimension table, SVG and DXF outline) on the page /display/mech-gears. Reference rows: the two published YHorizon-JM gearboxes (CERN-OHL-S-2.0)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "gears",
+   "gearbox",
+   "planetary",
+   "actuator"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "gears",
+   "mathshapes"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/gearbox/MechanicalGearboxDefinition",
+   "objects/gearbox/MechanicalGearboxSpace",
+   "objects/gearbox/MechanicalGearboxCandidate",
+   "objects/gearbox/MechanicalGearDrawing"
+  ],
+  "basis": [
+   "mech_gearbox_basis"
+  ],
+  "seed": [
+   "mech_gearbox_seed"
+  ],
+  "selftests": [
+   "mech_gearbox_selftest"
+  ],
+  "custom": [
+   "custom/gearbox",
+   "custom/gear_generator",
+   "custom/yhorizon_gear_profiles"
+  ],
+  "page": [
+   "mech_gearbox_page"
+  ]
+ },
+ "classes": [
+  "MechanicalGearboxDefinition",
+  "MechanicalGearboxSpace",
+  "MechanicalGearboxCandidate",
+  "MechanicalGearDrawing"
+ ],
+ "imports": [
+  [
+   "mech_gearbox.mech_gearbox_basis",
+   [
+    "MechanicalGearboxDefinition",
+    "MechanicalGearboxSpace",
+    "MechanicalGearboxCandidate",
+    "MechanicalGearDrawing",
+    "MECH_GEARBOX_CLASSES"
+   ]
+  ],
+  [
+   "mech_gearbox.mech_gearbox_seed",
+   [
+    "MECH_GEARBOX_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_gearbox.mech_gearbox_seed:MECH_GEARBOX_SEED_PAIRS",
+ "pages": [
+  "mech_gearbox.mech_gearbox_page:SEED_MECH_GEARBOX_PAGE_DISPLAYS"
+ ],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_gearbox_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

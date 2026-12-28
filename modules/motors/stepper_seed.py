@@ -99,14 +99,6 @@ from motors.spm_radial_seed import (SEED_SPM_DESIGNS, SEED_DRIVE_UNITS, SEED_SPM
                                     SPM_ANALYSES, PROV as _MDU_PROV)
 from motors.objects.drive_unit.MechanicalDriveUnitDefinition import MechanicalDriveUnitDefinition  # noqa: E402
 from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis as _MVA  # noqa: E402
-try:   # gears is optional here: without it the drive unit card reports no gear check
-    from gears.objects.gear.GearRatingBasis import GearRatingBasis
-    from gears.gear_rating_seed import SEED_GEAR_RATING_BASES
-    _GEAR_RATING_PAIRS = [('GearRatingBasis', GearRatingBasis,
-                           [dict(r, _converge=('props_json', 'standing', 'source', 'notes'))
-                            for r in SEED_GEAR_RATING_BASES])]
-except ImportError:
-    _GEAR_RATING_PAIRS = []
 _MDU_AN, _MDU_SO = _srx_rows(SPM_ANALYSES)
 for _a in _MDU_AN:
     _a.update(provenance_id=_MDU_PROV, notes='arc mdu: YHorizon-JM drive units')
@@ -120,22 +112,19 @@ MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
                       ('MotorVariantAxis', _MVA, [dict(r, _converge=('options_json', 'topologies_json', 'description'))
                                                   for r in SEED_SPM_VARIANT_AXES]),
                       ('AnalysisDefinition', AnalysisDefinition, _MDU_AN),
-                      ('SolutionDefinition', SolutionDefinition, _MDU_SO)] + _GEAR_RATING_PAIRS
-# arc mdg (mdg-0): the gearbox, position sensing, interconnects and requests of the drive units
-from motors.spm_radial_seed import SEED_GEARBOXES, SEED_ENCODERS  # noqa: E402
+                      ('SolutionDefinition', SolutionDefinition, _MDU_SO)]
+# arc mdg (mdg-0): the interconnects and requests of the drive units (gearboxes: mech_gearbox, sensing: mech_encoders)
 from motors.drive_interconnect_seed import (SEED_INTERCONNECT_KINDS, SEED_INTERCONNECTS,  # noqa: E402
                                             SEED_DRIVE_REQUESTS, DRIVE_ANALYSES, PROV as _MDG_PROV)
-from motors.objects.drive_unit import (MechanicalGearboxDefinition, MechanicalEncoderDefinition,  # noqa: E402
-                                       MechanicalDriveInterconnectKind, MechanicalDriveInterconnect,
+from motors.objects.drive_unit import (MechanicalDriveInterconnectKind,  # noqa: E402
+                                       MechanicalDriveInterconnect,
                                        MechanicalDriveRequest)
 _MDG_AN, _MDG_SO = _srx_rows(DRIVE_ANALYSES)
 for _a in _MDG_AN:
     _a.update(provenance_id=_MDG_PROV, notes='arc mdg: mechanical drive generator')
 MOTORS_SEED_PAIRS += [(_c.__name__, _c, [dict(r, _converge=tuple(k for k in r if k not in ('name', 'provenance_id',
                                                                                         'is_prior'))) for r in _r])
-                      for _c, _r in ((MechanicalGearboxDefinition, SEED_GEARBOXES),
-                                     (MechanicalEncoderDefinition, SEED_ENCODERS),
-                                     (MechanicalDriveInterconnectKind, SEED_INTERCONNECT_KINDS),
+                      for _c, _r in ((MechanicalDriveInterconnectKind, SEED_INTERCONNECT_KINDS),
                                      (MechanicalDriveInterconnect, SEED_INTERCONNECTS),
                                      (MechanicalDriveRequest, SEED_DRIVE_REQUESTS))]
 MOTORS_SEED_PAIRS += [('AnalysisDefinition', AnalysisDefinition, _MDG_AN),

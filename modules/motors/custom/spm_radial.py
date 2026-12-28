@@ -69,9 +69,9 @@ def _seed_row(cls, name):
     elif cls == 'MotorVariantAxis':
         from motors.spm_radial_seed import SEED_SPM_VARIANT_AXES as S
     elif cls == 'MechanicalGearboxDefinition':
-        from motors.spm_radial_seed import SEED_GEARBOXES as S
+        from mech_gearbox.mech_gearbox_seed import SEED_GEARBOXES as S
     elif cls == 'MechanicalEncoderDefinition':
-        from motors.spm_radial_seed import SEED_ENCODERS as S
+        from mech_encoders.mech_encoders_seed import SEED_ENCODERS as S
     elif cls == 'MechanicalDriveRequest':
         from motors.drive_interconnect_seed import SEED_DRIVE_REQUESTS as S
     elif cls == 'MechanicalDriveInterconnectKind':
@@ -392,39 +392,14 @@ def unit_parts(manager, U):
 
 
 def _stage(st):
-    from gears.custom.planetary import planetary_ratio
-    r = planetary_ratio(st['sun_teeth'], st['ring_teeth'], st.get('configuration', 'ring-fixed'), st['planets'])
-    m = float(st['module_mm'])
-    zs, zp, n = st['sun_teeth'], st['planet_teeth'], st['planets']
-    a = m * (zs + zp) / 2.0
-    tip_p = m * (zp + 2 + 2 * float(st.get('planet_shift', 0.0)))
-    return dict(r, stated_planet_teeth=zp, planet_teeth_ok=(r.get('planetTeeth') == zp), centre_distance_mm=a,
-                planet_tip_d_mm=round(tip_p, 3), neighbour_room_mm=round(2 * a * math.sin(math.pi / n) - tip_p, 3),
-                neighbour_ok=2 * a * math.sin(math.pi / n) > tip_p)
+    from mech_gearbox.custom.gearbox import stage_geometry
+    return stage_geometry(st)
 
 
 def _gear_check(manager, raw, torque_nm, w_motor, material, lubricant):
-    """the stages in series at one motor torque: each stage's output (after its loss) drives the next sun"""
-    from gears.custom import gear_strength as GS
-    mat, lub = GS.basis_row(manager, material), GS.basis_row(manager, lubricant)
-    if mat is None or lub is None:
-        return dict(status='unknown', why='no GearRatingBasis %r' % (material if mat is None else lubricant))
-    t, w, eta, out = torque_nm, w_motor, 1.0, []
-    for st in raw:
-        c = GS.stage_check(st, t, w, mat, lub)
-        out.append(c)
-        if c['status'] != 'ok':
-            return dict(status=c['status'], why=c.get('why'), stages=out)
-        ratio = 1.0 + st['ring_teeth'] / st['sun_teeth']
-        eta *= c['efficiency']
-        t, w = t * ratio * c['efficiency'], w / ratio
-    margins = [m['margin'] for c in out for m in c['members'].values() if m['margin'] is not None]
-    return dict(status='ok', motor_torque_nm=torque_nm, motor_speed_rad_s=w_motor, output_torque_nm=round(t, 3),
-                efficiency=round(eta, 4), min_bending_margin=min(margins) if margins else None, stages=out,
-                material=dict(ref=material, standing=mat['standing']), lubricant=dict(ref=lubricant,
-                                                                                    standing=lub['standing']),
-                basis='efficiency is an UPPER bound (tooth sliding only); bending margin against a fatigue limit, '
-                      'whole load at the tooth tip, no fillet stress concentration')
+    """the stages in series at one motor torque (mech_gearbox.custom.gearbox)"""
+    from mech_gearbox.custom.gearbox import check
+    return check(manager, raw, torque_nm, w_motor, material, lubricant)
 
 
 def drive_unit_card(manager=None, unit='', motor_design='', gear_material='', lubricant='', **_):
@@ -454,11 +429,8 @@ def drive_unit_card(manager=None, unit='', motor_design='', gear_material='', lu
              for k, f in (('rated', 'torque_rated_nm'), ('peak', 'torque_peak_nm'))}
     span = None
     if enc.get('vernier_teeth'):
-        za, zb = enc['vernier_teeth']
-        span_motor = zb / math.gcd(za, zb)   # za on the motor shaft, zb beside it
-        span = dict(motor_turns=span_motor, output_turns=round(span_motor / ratio, 4),
-                    basis='two single-turn encoders on a %d / %d tooth pair: their phase difference repeats every %g '
-                          'motor turns (gcd rule)' % (za, zb, span_motor))
+        from mech_encoders.custom.encoder import span as _span   # za on the motor shaft, zb beside it
+        span = _span(enc['vernier_teeth'], ratio)
     out = dict(ratio=round(ratio, 6), stages=stages, motor=dict(design=mc['design'], status=c['status']),
                output_torque_rated_nm=round(c['torque_rated_nm'] * ratio, 3) if c.get('torque_rated_nm') else None,
                output_torque_peak_nm=round(c['torque_peak_nm'] * ratio, 3) if c.get('torque_peak_nm') else None,

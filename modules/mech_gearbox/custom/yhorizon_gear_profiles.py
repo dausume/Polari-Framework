@@ -1,5 +1,5 @@
 """
-@module motors.yhorizon_gear_profiles_data
+@module mech_gearbox.custom.yhorizon_gear_profiles
 
 Measured tooth profiles of the YHorizon-JM planetary gears (arc mdu, mdu-2): [radius mm, arc thickness mm] of one tooth.
 Source: YHorizon-Robot/YHorizon-JM @ f201eae4 (CERN-OHL-S-2.0 hardware); measurements, nothing copied.
@@ -8,7 +8,7 @@ Source: YHorizon-Robot/YHorizon-JM @ f201eae4 (CERN-OHL-S-2.0 hardware); measure
   planet's (0.647 computed). The kit assembly STEP draws UNSHIFTED gears 6 mm wide; the drawings are what is cut.
 - JM2: circle sections of the gear STEP files at mid-face.
 
-@consumers motors.spm_radial_seed (SEED_GEARBOXES stages_json)
+@consumers mech_gearbox.mech_gearbox_seed (SEED_GEARBOXES stages_json)
 """
 JM1_STAGE_1 = {
     'sun': {'tip_radius_mm': 3.72, 'r_t_mm': [

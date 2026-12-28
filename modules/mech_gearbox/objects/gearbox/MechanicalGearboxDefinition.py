@@ -1,15 +1,15 @@
 """
-@module motors.objects.drive_unit.MechanicalGearboxDefinition
+@module mech_gearbox.objects.gearbox.MechanicalGearboxDefinition
 
-Row class MechanicalGearboxDefinition of the motors module, one class per file. Arc mdg (Dustin 2026-12-27: "independent
-engines for the 3 and designing the interconnects to use those engines together"). The class docstring is the explanation.
+Row class MechanicalGearboxDefinition of the mech_gearbox module, one class per file. Arc mdg. The class docstring is the
+explanation.
 """
 from objectTreeDecorators import treeObject, treeObjectInit
 
 
 class MechanicalGearboxDefinition(treeObject):
-    """ONE GEARBOX: reduction stages in series, input to output, that a drive unit points at by name. Holds what the
-    gearbox engine needs and nothing about the motor or the encoder. A GearTrainDefinition is a graph of gears on fixed
+    """ONE GEARBOX: reduction stages in series, input to output, that a drive unit or an axis drivetrain points at by
+    name. Holds nothing about the motor or the encoder. A GearTrainDefinition is a graph of gears on fixed
     shafts; planets orbit, so planetary stages are held here."""
 
     @treeObjectInit
@@ -20,7 +20,9 @@ class MechanicalGearboxDefinition(treeObject):
         self.display_name = display_name
         self.description = description
         #: [{kind 'planetary', sun_teeth, planet_teeth, ring_teeth, planets, module_mm, *_shift, face_width_mm,
-        #: material, configuration, tooth_profiles, basis}] input to output.
+        #: material, configuration, tooth_profiles, basis}] input to output. tooth_profiles holds MEASURED teeth
+        #: ({sun, planet, ring: {tip_radius_mm, r_t_mm}}); without it the teeth are generated from the counts, module
+        #: and shifts. A positive *_shift makes that member's tooth thicker at the pitch circle.
         self.stages_json = stages_json
         #: {repo, commit, licences, read}.
         self.source_json = source_json

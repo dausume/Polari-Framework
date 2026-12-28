@@ -1023,6 +1023,22 @@ FEATURE_IMPORT_BLOCKS = (
         ('model_regimes.model_regimes_basis', ('PhysicsModelApplicability', 'MODEL_REGIMES_CLASSES')),
         ('model_regimes.model_regimes_seed', ('MODEL_REGIMES_SEED_PAIRS',)),
     )),
+    # mech_gearbox / mech_encoders (arc mdg, Dustin 2026-12-27: gearbox and encoder work native in Polari, integrated with
+    # the gear modules): gearboxes checked and sized, the gear generator; position sensing checked and sized.
+    ('mech_gearbox', (
+        ('mech_gearbox.mech_gearbox_basis', (
+            'MechanicalGearboxDefinition', 'MechanicalGearboxSpace', 'MechanicalGearboxCandidate',
+            'MechanicalGearDrawing', 'MECH_GEARBOX_CLASSES',
+        )),
+        ('mech_gearbox.mech_gearbox_seed', ('MECH_GEARBOX_SEED_PAIRS',)),
+    )),
+    ('mech_encoders', (
+        ('mech_encoders.mech_encoders_basis', (
+            'MechanicalEncoderDefinition', 'MechanicalEncoderSpace', 'MechanicalEncoderCandidate',
+            'MECH_ENCODERS_CLASSES',
+        )),
+        ('mech_encoders.mech_encoders_seed', ('MECH_ENCODERS_SEED_PAIRS',)),
+    )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.
     ('mech_screw', (

@@ -26,7 +26,9 @@
   "requires": {
     "modules": [
       "composition",
-      "magnetics"
+      "magnetics",
+      "mech_encoders",
+      "mech_gearbox"
     ],
     "libraries": [],
     "engines": []
@@ -61,8 +63,6 @@
       "objects/scale_goals/MotorGoalSpec",
       "objects/scale_goals/_shared",
       "objects/drive_unit/MechanicalDriveUnitDefinition",
-      "objects/drive_unit/MechanicalGearboxDefinition",
-      "objects/drive_unit/MechanicalEncoderDefinition",
       "objects/drive_unit/MechanicalDriveInterconnectKind",
       "objects/drive_unit/MechanicalDriveInterconnect",
       "objects/drive_unit/MechanicalDriveRequest",
@@ -217,8 +217,6 @@
     "MotorControllerProfile",
     "MotorDesignDefinition",
     "MechanicalDriveUnitDefinition",
-    "MechanicalGearboxDefinition",
-    "MechanicalEncoderDefinition",
     "MechanicalDriveInterconnectKind",
     "MechanicalDriveInterconnect",
     "MechanicalDriveRequest",

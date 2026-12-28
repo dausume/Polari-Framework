@@ -1,0 +1,12 @@
+{
+ "what": "pygears, the pure-Python gear geometry library inside the FreeCAD Gears workbench: involute, cycloid and bevel tooth outlines, the involute rack, centre distance and operating pressure angle of profile-shifted external and internal pairs, planetary phase angles. Stored verbatim. Unlike the data-only upstream folders, this one IS executed: gears/custom/pygears_bridge.py imports the package by path (nothing is installed) and uses it as an independent second implementation beside mathshapes.custom.gear_geometry.",
+ "project": "https://github.com/looooo/freecad.gears",
+ "commit": "4164073946282ee6e88594b0f7d1774a60b04f76",
+ "commit_date": "2026-11-12",
+ "version": "pygears 1.4.0",
+ "licence": "GPL-3.0-or-later (repository LICENSE, copied verbatim beside this file; every file header says version 3 or later). The framework is GPL-3.0, so the code may be run and distributed with it under the same licence.",
+ "fetched": "2026-12-01 (shallow clone, ruling of that day), copied here 2026-12-27",
+ "files": ["LICENSE", "pygears/__init__.py", "pygears/_functions.py", "pygears/bevel_tooth.py", "pygears/computation.py", "pygears/cycloid_tooth.py", "pygears/involute_tooth.py", "pygears/profile.py", "pygears/transformation.py"],
+ "needs": ["numpy", "scipy", "sympy"],
+ "not_taken": "freecad/gears (the FreeCAD workbench itself: needs FreeCAD), examples, tests, docs"
+}

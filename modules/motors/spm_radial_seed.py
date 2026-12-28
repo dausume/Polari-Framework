@@ -20,7 +20,6 @@ turns (turns are back-solved from the stated K_t), the JM2 gear materials, the J
 """
 import json
 
-from motors.yhorizon_gear_profiles_data import JM1_STAGE_1, JM2_STAGE_1, JM2_STAGE_2
 
 PROV = 'mdu-1'
 SOURCE = {'repo': 'https://github.com/YHorizon-Robot/YHorizon-JM',
@@ -123,7 +122,6 @@ SEED_SPM_DESIGNS = [
 
 # ---------------------------------------------------------------- the drive units
 
-_JM1_GEAR_DRAWINGS = 'mechanical/JM1/gears/YH-JM{太阳轮,行星轮,内齿圈}开源版本.pdf (kit gear set)'
 _MATERIALS_COMMON = [
     {'part': 'magnets', 'material': 'NdFeB (assumed)', 'stated_by_source': False,
      'sourcing': 'reference-only (opt-ndfeb; D-orl-22 rare: commercial + recycled only): studied and modulated, the '
@@ -144,43 +142,6 @@ _THERMAL = dict(limit_c=100.0, ambient_c=40.0, potting='epoxy', liner='epoxy', l
                         '(engines.bh_curves), epoxy-potted winding, 0.2 mm epoxy liner, 0.1 mm epoxy stator bond, tooth width 0.45 of the '
                         'slot pitch, fins 15 x 1.5 mm at 8 mm pitch with the axis vertical (not part of the '
                         'published unit)')
-
-#: the gearbox and the position sensing of each unit, as their own rows (mdg-0)
-SEED_GEARBOXES = [
-    dict(name='gbx-yh-jm1', display_name='YH-JM1 gearbox, one planetary stage 8:1',
-         stages_json=json.dumps([dict(
-             kind='planetary', configuration='ring-fixed', sun_teeth=12, planet_teeth=36, ring_teeth=84, planets=3,
-             module_mm=0.5, sun_shift=0.38, planet_shift=-0.38, ring_shift=0.38, face_width_mm=5.0,
-             tooth_profiles=JM1_STAGE_1,
-             material='45 steel, hardened; profile-modified; wire-EDM cut to the drawing',
-             basis='%s: tooth counts, module 0.5, profile shifts +0.38 / -0.38 / +0.38, face 5 +/-0.02; three planets '
-                   '= three identical 943 mm3 solids in the kit assembly STEP' % _JM1_GEAR_DRAWINGS)]),
-         source_json=json.dumps(SOURCE), is_prior=True, provenance_id='mdg-0'),
-    dict(name='gbx-yh-jm2', display_name='YH-JM2 gearbox, two planetary stages 240/7',
-         stages_json=json.dumps([
-             dict(kind='planetary', configuration='ring-fixed', sun_teeth=14, planet_teeth=16, ring_teeth=46,
-                  planets=3, module_mm=0.5, face_width_mm=5.0, material=None, tooth_profiles=JM2_STAGE_1,
-                  basis='mechanical/JM2/gears file names (teeth x module) and README; three planets = three identical '
-                        'solids in the assembly STEP; face 5 mm measured from the gear STEPs; material not stated'),
-             dict(kind='planetary', configuration='ring-fixed', sun_teeth=15, planet_teeth=45, ring_teeth=105,
-                  planets=3, module_mm=0.6, face_width_mm=9.0, material=None, tooth_profiles=JM2_STAGE_2,
-                  basis='as stage 1; face = the narrowest member (planet 9, ring 9.5, sun 10 mm); the product 4.2857 x 8 = 240/7 matches CFG_GEAR_RATIO')]),
-         source_json=json.dumps(SOURCE), is_prior=True, provenance_id='mdg-0'),
-]
-SEED_ENCODERS = [
-    dict(name='enc-yh-jm1', display_name='YH-JM1 position sensing, two sensors on a 30 / 31 vernier',
-         sensing_json=json.dumps(dict(
-             sensors='2 x MT6701 magnetic angle sensors', vernier_teeth=[30, 31], gear_material='POM',
-             magnet='5 x 2 mm diametral disc per encoder',
-             basis='README: 30/31-tooth vernier, 31 motor turns, 3.875 output turns span; mechanical/JM1/bom/README.md '
-                   'POM encoder gears')),
-         source_json=json.dumps(SOURCE), is_prior=True, provenance_id='mdg-0'),
-    dict(name='enc-yh-jm2', display_name='YH-JM2 position sensing, two sensors on a 30 / 31 vernier',
-         sensing_json=json.dumps(dict(
-             sensors='2 x KTH7812', vernier_teeth=[30, 31], vernier_module_mm=0.5,
-             basis='README: +/-0.452 output turns (+/-162.75 deg) span; gear files 30 x 0.5 / 31 x 0.5')),
-         source_json=json.dumps(SOURCE), is_prior=True, provenance_id='mdg-0'),
-]
 
 SEED_DRIVE_UNITS = [
     dict(name='mdu-yh-jm1', display_name='YH-JM1 joint actuator (YHorizon-JM), reference drive unit',

@@ -479,7 +479,9 @@
    "repo": "https://github.com/dausume/polari-module-motors.git",
    "requires": [
     "magnetics",
-    "composition"
+    "composition",
+    "mech_gearbox",
+    "mech_encoders"
    ],
    "wave": 4,
    "description": "Electric motors Section C: the M0-M3 ladder of buildable samples (Lavet clock stepper -> reluctance -> ferrite-PM -> dual-stator axial flux), clock control-case sim, torque curves, torque_parity (MAGNETIC_MATERIALS_PLAN.md).",
@@ -1067,6 +1069,29 @@
    ],
    "wave": 4,
    "description": "Mechanical Rails and Linear Guides (arc mrl-1, Dustin 2026-12-12: dedicated modules for belts, pulleys and rails, pulling in broad open standards): cited reference rows for linear guides: profile rails, shafts and bushings, supports, V-slot, slides with V/I/D/A evidence, and read-only checks. Page /display/mech-rails.",
+   "tier": "optional"
+  },
+  "mech_encoders": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_encoders",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Position sensing of a mechanical drive as rows, checked and sized natively (arc mdg): a sensing set (angle sensors, magnet, vernier tooth pair) as a MechanicalEncoderDefinition row; a check against a need (absolute range through a reduction, how much sensor error the turn count survives, resolution and angle lag at the output, the magnet's field at the sensor, wander from an off-axis sensor, stray field); and a search over vernier tooth pairs for a range wanted. A sensor figure nobody states stays unknown. Reference rows: the two published YHorizon-JM actuators (CERN-OHL-S-2.0)",
+   "tier": "optional"
+  },
+  "mech_gearbox": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_gearbox",
+   "repo": "",
+   "requires": [
+    "gears",
+    "mathshapes"
+   ],
+   "wave": 4,
+   "description": "Gearboxes as rows, checked and sized natively (arc mdg): reduction stages as MechanicalGearboxDefinition rows; a check at a load (tooth bending, contact pressure, sliding loss from the gears module, on measured or generated teeth) with estimated size, mass and inertia; and a sizing search that lists every planetary gearbox a MechanicalGearboxSpace can make for a ratio and a load. A CAD-style gear generator (one gear, a pair, a planetary stage: drawing, dimension table, SVG and DXF outline) on the page /display/mech-gears. Reference rows: the two published YHorizon-JM gearboxes (CERN-OHL-S-2.0)",
    "tier": "optional"
   },
   "mech_screw": {

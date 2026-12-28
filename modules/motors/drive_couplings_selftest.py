@@ -18,12 +18,14 @@ def check(name, ok, extra=''):
 
 from motors.custom import drive_couplings as C, spm_iron as I, spm_radial as S, spm_thermal as T  # noqa: E402
 from motors import drive_interconnect_seed as D  # noqa: E402
-from motors.spm_radial_seed import SEED_DRIVE_UNITS, SEED_ENCODERS, SEED_GEARBOXES  # noqa: E402
+from mech_gearbox.mech_gearbox_seed import MECH_GEARBOX_SEED_PAIRS, SEED_GEARBOXES  # noqa: E402
+from mech_encoders.mech_encoders_seed import MECH_ENCODERS_SEED_PAIRS, SEED_ENCODERS  # noqa: E402
+from motors.spm_radial_seed import SEED_DRIVE_UNITS  # noqa: E402
 from motors.stepper_seed import MOTORS_SEED_PAIRS  # noqa: E402
 
 NEW = ('MechanicalGearboxDefinition', 'MechanicalEncoderDefinition', 'MechanicalDriveInterconnectKind',
        'MechanicalDriveInterconnect', 'MechanicalDriveRequest')
-seeded = {n: (c, r) for n, c, r in MOTORS_SEED_PAIRS if n in NEW}
+seeded = {n: (c, r) for n, c, r in MOTORS_SEED_PAIRS + MECH_GEARBOX_SEED_PAIRS + MECH_ENCODERS_SEED_PAIRS if n in NEW}
 bad = []
 for n, (c, rows) in seeded.items():
     for r in rows:
@@ -31,8 +33,13 @@ for n, (c, rows) in seeded.items():
         bad += [(n, r['name'], k) for k in r if not k.startswith('_') and getattr(o, k) != r[k]]
 check('all five classes are seeded and every row constructs', set(seeded) == set(NEW) and not bad, bad)
 man = json.load(open('modules/motors/polari-app.json'))
-check('the manifest lists their files and classes', all(
-    n in man['classes'] and 'objects/drive_unit/' + n in man['files']['objects'] for n in NEW))
+gman = json.load(open('modules/mech_gearbox/polari-app.json'))
+eman = json.load(open('modules/mech_encoders/polari-app.json'))
+check('the manifests list their files and classes (the gearbox in mech_gearbox, the sensing in mech_encoders)', all(
+    (n in man['classes'] and 'objects/drive_unit/' + n in man['files']['objects'])
+    or (n in gman['classes'] and 'objects/gearbox/' + n in gman['files']['objects'])
+    or (n in eman['classes'] and 'objects/encoder/' + n in eman['files']['objects']) for n in NEW)
+    and 'MechanicalGearboxDefinition' not in man['classes'])
 fn = D.DRIVE_ANALYSES[0][1].split(':')
 check('the analysis callable resolves', callable(getattr(importlib.import_module(fn[0]), fn[1], None)))
 

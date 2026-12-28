@@ -64,7 +64,9 @@
    "custom/gear_strength",
    "custom/gear_motor",
    "custom/planetary",
-   "custom/planetary_geometry"
+   "custom/planetary_geometry",
+      "custom/tooth_profile",
+      "custom/pygears_bridge"
   ]
  },
  "classes": [

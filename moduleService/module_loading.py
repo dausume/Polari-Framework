@@ -53,6 +53,9 @@ FEATURE_MODULES = frozenset({
     'material_origami',
     # mech_screw (arc msr, 2026-12-10): threads, lead / ball screws, nuts, screw-axis checks
     'mech_screw',
+    # mech_gearbox / mech_encoders (arc mdg, 2026-12-28): gearboxes checked and sized, the gear generator; position
+    # sensing checked and sized
+    'mech_gearbox', 'mech_encoders',
     # mech_protection (arc mpr, 2026-12-11): shear pins, crush fuses and the other machine fault guards
     'mech_protection',
     # mech_faults (arc mfd, 2026-12-11): faults derived from mechanical schematics through the existing checks
@@ -148,7 +151,9 @@ FEATURE_REQUIRES = {
     'climate': ('aquaponics', 'dmvdata'),
     'dmvdata': ('scoring',),
     'magnetics': ('supplychain',),
-    'motors': ('magnetics',),
+    'motors': ('magnetics', 'mech_gearbox', 'mech_encoders'),
+    # arc mdg: gearbox rows rate their teeth through gears and draw them through mathshapes
+    'mech_gearbox': ('gears', 'mathshapes'),
     # gr-1: gears imports nothing from mathshapes YET (the geometry
     # generator is gr-3), but the registry entry names the coupling
     # so a drop refuses honestly once gr-3 lands.
