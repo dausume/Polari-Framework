@@ -176,6 +176,40 @@ check('numbers anywhere in a stack are searched by path: the position gain of th
       and json.loads(M.objectTables['ControlNode']['jm1-velocity:vpi'].params_json)['kp'] == lay['best']['params']['vel/vpi.kp'],
       (lay.get('counts'), lay.get('best'), lap))
 
+# ---- the weights of an LQR law, searched the same way (on the joint's linear model)
+RS = [1.0, 0.1, 0.01, 0.001]
+LQ = dict(plant='yh-jm1', period_s=1 / J.F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6,
+          search={'r': dict(values=RS)}, objective='settling_s')
+free = run('controlspace-lqr-tune', **LQ)
+lim = run('controlspace-lqr-tune', **dict(LQ, limits=dict(drive_max=J.V_MAX)))
+fr = {c['params']['r']: c for c in free.get('candidates', [])}
+one = run('controlspace-lqr', plant='yh-jm1', period_s=1 / J.F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6)
+check('LQR weights are searched by the same grid: four weights on the drive, each solved for its gain row and tried '
+      'as a step on the joint\'s linear model. A cheaper drive is asked for more (peak %s V for r = %s), and each '
+      'candidate equals the plain LQR door at the same weights. With no limit stated the candidates are not judged '
+      'and the fastest wins (r %g); held to the bus\'s %.1f V the best is r %g, and its gain row is returned'
+      % (', '.join('%.1f' % fr[r_]['metrics']['peak_drive'] for r_ in RS), ', '.join('%g' % r_ for r_ in RS),
+         free['best']['params']['r'], J.V_MAX, lim['best']['params']['r']),
+      free['ok'] and lim['ok'] and is_read_only(A.lqr_tune) and free['counts']['not_judged'] == 4
+      and all(fr[a_]['metrics']['peak_drive'] < fr[b_]['metrics']['peak_drive'] for a_, b_ in zip(RS, RS[1:]))
+      and abs(fr[0.01]['metrics']['peak_drive'] - one['response']['largest_drive']) < 1e-9
+      and fr[0.01]['metrics']['settling_s'] == one['response']['metrics']['settling_s']
+      and lim['best']['metrics']['peak_drive'] <= J.V_MAX and lim['weights']['r'] == lim['best']['params']['r']
+      and lim['best']['metrics']['settling_s'] == min(c['metrics']['settling_s'] for c in lim['candidates'] if c['verdict'] == 'met')
+      and any(c['verdict'] == 'missed' for c in lim['candidates']) and len(lim['K'][0]) == 3, (free.get('best'), lim.get('counts'), lim.get('error')))
+qg = run('controlspace-lqr-tune-record', **dict(LQ, search={'q[2]': dict(lo=1.0, hi=100.0, steps=3, scale='log'), 'r': dict(values=[0.1, 0.01])},
+                                               limits=dict(drive_max=J.V_MAX, overshoot_max=0.05)))
+le = lambda **k: run('controlspace-lqr-tune', **dict(LQ, **k)).get('error', '')
+check('an entry of q is searched by its index (`q[2]`, the position weight) together with r: 3 x 2 candidates, kept '
+      'as one run of kind lqr-tuning with all six. A weight that is not there, a full-matrix q and a weight of 0 on '
+      'the drive are refused or kept as a candidate that did not run, never guessed',
+      qg['ok'] and qg['counts']['tried'] == 6 and M.objectTables['ControlRun'][qg['run']].kind == 'lqr-tuning'
+      and len(json.loads(M.objectTables['ControlRun'][qg['run']].trace_json)) == 6
+      and 'q[0]..q[2]' in le(search={'q[3]': dict(values=[1.0])}) and 'q[0]..q[2]' in le(search={'k': dict(values=[1.0])})
+      and 'as its diagonal' in le(q=[[0.0, 0, 0], [0, 0.01, 0], [0, 0, 100.0]])
+      and run('controlspace-lqr-tune', **dict(LQ, search={'r': dict(values=[0.0, 0.01])}))['counts']['diverged'] == 1,
+      (qg.get('counts'), qg.get('error'), le(search={'q[3]': dict(values=[1.0])})))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

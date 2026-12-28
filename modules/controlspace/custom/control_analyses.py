@@ -362,16 +362,106 @@ def lqr(manager, plant='', period_s=None, q=None, r=None, setpoint=None, t_end=N
             if setpoint is None or t_end is None:
                 raise ValueError('for a response state both the setpoint and t_end (s)')
             sp, te = _num('setpoint', setpoint), _num('t_end', t_end)
-            ad, bd, c, k = np.array(res['ad']), np.array(res['bd']), np.array(res['c']), np.array(res['K'])
-            x, trace, umax = np.zeros(ad.shape[0]), [], 0.0
-            for i in range(int(round(te / dt)) + 1):
-                u = float(res['setpoint_gain'] * sp - (k @ x)[0])
-                trace.append(dict(t=i * dt, y=float((c @ x)[0]), u=u, r=sp))
-                umax = max(umax, abs(u))
-                x = ad @ x + bd[:, 0] * u
+            trace, umax = _model_step(res, sp, te, dt)
             out['response'] = dict(setpoint=sp, t_end=te, metrics=CS.step_metrics(trace), largest_drive=umax)
         return out
     return _answer(run)
+
+
+def _model_step(res, sp, te, dt):
+    """The step response of the linear MODEL under an LQR law (control_synthesis.lqr_design's result). -> (trace, the
+    largest drive asked for). The model has no limit: a drive beyond what the real actuator gives shows as that number."""
+    import numpy as np
+    ad, bd, c, k = np.array(res['ad']), np.array(res['bd']), np.array(res['c']), np.array(res['K'])
+    x, trace, umax = np.zeros(ad.shape[0]), [], 0.0
+    for i in range(int(round(te / dt)) + 1):
+        u = float(res['setpoint_gain'] * sp - (k @ x)[0])
+        trace.append(dict(t=i * dt, y=float((c @ x)[0]), u=u, r=sp))
+        umax = max(umax, abs(u))
+        x = ad @ x + bd[:, 0] * u
+    return trace, umax
+
+
+def _lqr_tune(manager, plant, period_s, q, r, search, objective, limits, setpoint, t_end):
+    import math as _m
+    from controlspace.custom import control_synthesis as SY
+    from controlspace.custom import control_tune as TU
+    model, facts = linear_model(manager, plant)
+    dt = _period(period_s)
+    if setpoint is None or t_end is None:
+        raise ValueError('a search states its setpoint and its duration t_end (s); neither is assumed')
+    sp, te = _num('setpoint', setpoint), _num('t_end', t_end)
+    if sp == 0 or te < 2 * dt:
+        raise ValueError('the setpoint must not be 0 and t_end must cover at least two control periods')
+    if r is None:
+        raise ValueError('state r, the weight on the drive (the search replaces it only where the search names it)')
+    axes = TU.weight_axes(q, r, search)
+    gains = {}
+
+    def one(params):
+        qq, rr = list(q), r
+        for key, which, ix, _vals in axes:
+            if which == 'r':
+                rr = params[key]
+            else:
+                qq[ix] = params[key]
+        try:
+            res = SY.lqr_design(model, dt, qq, rr)
+            trace, umax = _model_step(res, sp, te, dt)
+        except (ValueError, ArithmeticError) as exc:
+            return None, str(exc)
+        except Exception as exc:                                   # noqa: BLE001 - a solver that does not converge
+            return None, '%s: %s' % (type(exc).__name__, exc)
+        if not all(_m.isfinite(p_['y']) and _m.isfinite(p_['u']) for p_ in trace):
+            return None, 'the response is not finite'
+        m = CS.step_metrics(trace)
+        m['iae'] = sum(abs(p_['r'] - p_['y']) for p_ in trace[:-1]) * dt
+        m['peak_drive'] = umax
+        m['steady_state_error'] = abs(m['steady_state_error'])
+        m['slowest_pole'] = res['slowest_pole']
+        gains[tuple(sorted(params.items()))] = dict(K=res['K'], setpoint_gain=res['setpoint_gain'], q=qq, r=rr)
+        return m, ''
+    res = TU.judge(axes, one, objective, limits)
+    best = res['best']
+    chosen = gains[tuple(sorted(best['params'].items()))] if best is not None else {}
+    return dict(ok=True, plant=facts['name'], states=model['states'], period_s=dt,
+                inputs=dict(q=q, r=r, search=search, objective=objective, limits=res['limits'], setpoint=sp, t_end=te),
+                axes=[dict(key=a_[0], weight=a_[1], index=a_[2], values=a_[3]) for a_ in axes], counts=res['counts'],
+                map=res['map'], best=best, nearest_miss=res['nearest_miss'], weights=dict(q=chosen.get('q'), r=chosen.get('r')),
+                K=chosen.get('K'), setpoint_gain=chosen.get('setpoint_gain'),
+                verdict='' if not res['limits'] else 'met' if best is not None else 'missed', candidates=res['candidates'],
+                note='each candidate is tried on the plant\'s LINEAR MODEL, which has no actuator limit: state drive_max '
+                     'to hold the search to what the actuator gives')
+
+
+@read_only
+def lqr_tune(manager, plant='', period_s=None, q=None, r=None, search=None, objective='', limits=None, setpoint=None,
+             t_end=None, **_):
+    """Search the WEIGHTS of an LQR design: r and entries of a diagonal q (`r`, `q[0]`, ...), every combination
+    solved for its gain row and tried as a step on the plant's linear model. The best is the candidate with the
+    smallest objective among those that meet the limits; its weights and gains are returned. Nothing is kept."""
+    return _answer(lambda: _lqr_tune(manager, plant, period_s, q, r, search, objective, limits, setpoint, t_end))
+
+
+def lqr_tune_record(manager, plant='', period_s=None, q=None, r=None, search=None, objective='', limits=None,
+                    setpoint=None, t_end=None, notes='', **_):
+    """The same search, KEPT as one ControlRun row (kind `lqr-tuning`, no design: the law is a gain row on a plant)
+    holding every candidate."""
+    res = lqr_tune(manager, plant, period_s, q, r, search, objective, limits, setpoint, t_end)
+    if not res.get('ok'):
+        return res
+    base = 'lqr:%s:tune' % plant
+    n = 1 + sum(1 for row in _rows(manager, 'ControlRun') if str(_g(row, 'name', '')).startswith(base + ':'))
+    best = res['best'] or {}
+    fields = dict(name='%s:%d' % (base, n), design_name='', design_rev=0, plant_name=plant, kind='lqr-tuning',
+                  inputs_json=json.dumps(dict(res['inputs'], period_s=res['period_s'], weights=res['weights'], K=res['K'],
+                                              setpoint_gain=res['setpoint_gain'], counts=res['counts']), sort_keys=True),
+                  metrics_json=json.dumps(best.get('metrics') or {}, sort_keys=True),
+                  margins_json=json.dumps(best.get('margins') or {}, sort_keys=True), verdict=res['verdict'],
+                  fixed_json='{}', trace_json=json.dumps(res['candidates']),
+                  ran_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), notes=notes or '')
+    _keep(manager, 'ControlRun', fields, 'controlspace lqr tuning run')
+    return dict(res, run=fields['name'])
 
 
 def _lqg(manager, plant, period_s, q, r, w, v, noise_source, integral, qi):

@@ -88,6 +88,22 @@ _A = (
     ('controlspace-tune-apply', 'tune_apply', {'run_name': 'a kept tuning run (ControlRun of kind tuning)'},
      'Put a kept tuning run\'s best numbers into the design: each goes to the design that owns its node, and every '
      'design changed gets a new revision. Refused when no candidate met the limits or the design changed since.'),
+    ('controlspace-lqr-tune', 'lqr_tune',
+     {'plant': 'a ControlPlant name', 'period_s': 'the loop period, s', 'q': 'the diagonal of the state weight, one number per state',
+      'r': 'the weight on the drive', 'search': 'JSON object: {"r": axis, "q[0]": axis, ...}; an axis is {"values": [...]} or {"lo", "hi", "steps", "scale": "linear"|"log"}',
+      'objective': 'the measured value to make small: rise_s, settling_s, overshoot, steady_state_error, iae or peak_drive',
+      'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',
+      'setpoint': 'the step', 't_end': 'how long each candidate runs, s'},
+     'Tuning of LQR weights: r and entries of a diagonal q searched as a grid, every candidate solved for its gains and '
+     'tried as a step on the plant\'s linear model. The best is the smallest objective among those that meet the limits '
+     '(state drive_max: the model has no actuator limit). Nothing is kept.'),
+    ('controlspace-lqr-tune-record', 'lqr_tune_record',
+     {'plant': 'a ControlPlant name', 'period_s': 'the loop period, s', 'q': 'the diagonal of the state weight, one number per state',
+      'r': 'the weight on the drive', 'search': 'JSON object: {"r": axis, "q[0]": axis, ...}; an axis is {"values": [...]} or {"lo", "hi", "steps", "scale": "linear"|"log"}',
+      'objective': 'the measured value to make small: rise_s, settling_s, overshoot, steady_state_error, iae or peak_drive',
+      'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',
+      'setpoint': 'the step', 't_end': 'how long each candidate runs, s', 'notes': 'optional'},
+     'The same search, kept as one ControlRun row (kind lqr-tuning) with every candidate.'),
     ('controlspace-joint-link', 'joint_link',
      {'binding_name': "a ControlBinding of board 'can-joint' that states its twin",
       'setpoint': 'the step, rad of the output shaft', 't_end': 'how long to run, s',

@@ -14,6 +14,9 @@ Nothing is assumed:
   limits      the requirements (the step trial's own: overshoot_max, settling_s_max, rise_s_max,
               steady_state_error_max) and `drive_max` (the largest size of the actuator output seen).
 
+The same grid searches the WEIGHTS of an LQR design (weight_axes, control_analyses.lqr_tune): r and the entries of a
+diagonal q, each candidate a gain row solved for and tried on the plant's linear model.
+
 The search is the full grid, every combination, up to CANDIDATES_MAX: nothing is skipped by a heuristic, so the map
 has no holes. The design's rows are NOT changed by a search; `apply` (control_analyses.tune_apply) does that, from a
 kept run, and raises the design's revision.
@@ -129,7 +132,42 @@ def margins_of(metrics, limits):
 
 
 def search(design, make_plant, sp, y, act, more, setpoint, t_end, search_spec, objective, limits):
-    """Every combination, run. -> dict(axes, candidates, best, nearest_miss, counts, map).
+    """Every combination of a design's stated numbers, run against a plant. -> judge()'s table."""
+    axes = targets(design, search_spec)
+
+    def one(params):
+        return measure(with_params(design, {(a[1], a[2]): params[a[0]] for a in axes}), make_plant(), sp, y, act, more,
+                       setpoint, t_end)
+    return judge(axes, one, objective, limits)
+
+
+def weight_axes(q, r, search_spec):
+    """The search over LQR weights, checked: keys `r` and `q[i]` (the i-th entry of a diagonal q, counted from 0).
+    -> [(key, 'q' | 'r', index or None, [values])]"""
+    if not isinstance(q, list) or not q or any(isinstance(v, list) for v in q):
+        raise ValueError('to search weights state q as its diagonal, a list with one number per state')
+    if not isinstance(search_spec, dict) or not search_spec:
+        raise ValueError('state the search: {"r": axis, "q[0]": axis, ...}; an axis is {"values": [...]} or '
+                         '{"lo", "hi", "steps", "scale"}')
+    out, total = [], 1
+    for key in sorted(search_spec):
+        if key == 'r':
+            which, ix = 'r', None
+        elif key.startswith('q[') and key.endswith(']') and key[2:-1].isdigit() and int(key[2:-1]) < len(q):
+            which, ix = 'q', int(key[2:-1])
+        else:
+            raise ValueError("search '%s': the weights are r and q[0]..q[%d]" % (key, len(q) - 1))
+        vals = axis(key, search_spec[key])
+        total *= len(vals)
+        out.append((key, which, ix, vals))
+    if total > CANDIDATES_MAX:
+        raise ValueError('the search is %d candidates; at most %d are tried in one search' % (total, CANDIDATES_MAX))
+    return out
+
+
+def judge(axes, run_one, objective, limits):
+    """The grid over `axes` (each (key, ..., ..., values)), every combination run by run_one({key: value}) ->
+    (metrics or None, why). -> dict(axes, candidates, best, nearest_miss, counts, map).
     candidates: [dict(n, params {key: value}, verdict 'met' | 'missed' | 'diverged' | '' (no limit stated), metrics,
     margins, why)]. best: the candidate with the smallest objective among those that meet the limits (all that ran,
     when no limit is stated); None when none does. nearest_miss: then, the candidate whose worst miss is smallest
@@ -141,12 +179,11 @@ def search(design, make_plant, sp, y, act, more, setpoint, t_end, search_spec, o
     if unknown:
         raise ValueError('unknown limit(s) %s; the limits are %s' % (', '.join(unknown), ', '.join(LIMITS)))
     limits = {k: _num(k, v) for k, v in limits.items()}
-    axes = targets(design, search_spec)
     cands = []
     for n, combo in enumerate(itertools.product(*[a[3] for a in axes]), 1):
-        assign = {(a[1], a[2]): v for a, v in zip(axes, combo)}
-        m, why = measure(with_params(design, assign), make_plant(), sp, y, act, more, setpoint, t_end)
-        c = dict(n=n, params={a[0]: v for a, v in zip(axes, combo)}, metrics=m, margins={}, why=why)
+        params = {a[0]: v for a, v in zip(axes, combo)}
+        m, why = run_one(params)
+        c = dict(n=n, params=params, metrics=m, margins={}, why=why)
         if m is None:
             c['verdict'] = 'diverged'
         else:

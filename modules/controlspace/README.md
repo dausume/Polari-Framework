@@ -94,6 +94,11 @@ the same frames for the twin. Not run against a real adapter or a real joint.
 node, and every design changed gets a new revision. It is refused when no candidate met the limits, or when the
 design or the number changed since the search.
 
+`controlspace-lqr-tune` searches the **weights of an LQR law** by the same grid: `r` and entries of a diagonal
+`q` (`q[0]`, `q[1]`, ...). Each candidate is solved for its gain row and tried as a step on the plant's linear
+model. That model has no actuator limit, so state `drive_max`: on the YH-JM1 joint a drive weight of 0.001 asks for
+154 V of a 10.8 V bus. `controlspace-lqr-tune-record` keeps the search as a run of kind `lqr-tuning`.
+
 ## A joint as a device: the gateway (cs-11)
 
 A joint is bound like a board: a `ControlBinding` row of board `can-joint` (design, loop name, wire device id; in

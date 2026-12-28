@@ -26,6 +26,9 @@ class ControlRun(treeObject):
     (its numbers, verdict met / missed / diverged, metrics, margins); `metrics_json` and `margins_json` are the
     best candidate's; `verdict` is `met` when some candidate met the limits.
 
+    A run of kind `lqr-tuning` is a search over LQR weights on a plant's linear model: no design (`design_name`
+    empty); `inputs_json` holds the weights searched and the best candidate's weights and gain row.
+
     Related concepts: ControlDesign, ControlPlant.
     """
 
@@ -38,7 +41,7 @@ class ControlRun(treeObject):
         self.design_name = design_name
         self.design_rev = design_rev
         self.plant_name = plant_name
-        self.kind = kind  # step-response | tuning
+        self.kind = kind  # step-response | tuning | lqr-tuning
         self.inputs_json = inputs_json
         self.metrics_json = metrics_json
         self.margins_json = margins_json
