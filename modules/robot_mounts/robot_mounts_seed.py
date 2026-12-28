@@ -7,7 +7,8 @@ and none has a source yet. The doors are AnalysisDefinition rows, each with a on
 import json
 
 from robot_mounts.robot_mounts_basis import (RoboticJointMount, JointMechanicalDriveMount, RoboticCableBoxJointMount,
-                                             RoboticSwitchedJointMount, RoboticArmState)
+                                             RoboticSwitchedJointMount, RoboticArmState,
+                                             SwitchedJointSleeveMechanism)
 
 PROV = 'rm-1'
 _A = (
@@ -40,6 +41,18 @@ _A = (
      'it is on now, which joints are locked, and which are directly mounted (the unit at the joint, nothing to '
      'select). The kept RoboticArmState row where a controller keeps one; otherwise what the mount rows alone say, '
      'with every switched joint not-known.'),
+    ('robot-mounts-sleeve-check', 'sleeve_mechanism:sleeve_check',
+     {'mount_name': 'a switched RoboticJointMount that has a SwitchedJointSleeveMechanism row',
+      'hold_torque_at_axis_nm': 'optional: the torque the lock must hold at the axis, N m',
+      'drive_torque_at_axis_nm': 'optional: the torque the connection must carry at the axis, N m',
+      'unit_position_error_rad': 'optional: how closely the drive unit positions its shaft, rad',
+      'joint_rest_error_at_axis_rad': 'optional: how closely the joint comes to rest, rad at the axis'},
+     'Is the physical lock-and-connect mechanism of one switched joint (a three-position sliding dog sleeve between a '
+     'ground ring and a drive ring) mechanically sound: can the joint ever be free, what torque the lock holds with no '
+     'power and the connection carries (dog shear, bearing and bending from the material model\'s yield strength; '
+     'spring and actuator against the flanks\' push with its friction), up to what load the lock can be released, in '
+     'what window the joint must rest for the lock to enter, the play of a locked joint, how far a joint can move if '
+     'power is lost, and whether the mount row claims more than the mechanism gives.'),
 )
 SEED_ROBOT_MOUNT_ANALYSES = [dict(name=n, domain='robot_mounts', callable_ref='robot_mounts.custom.' + (fn if ':' in fn else 'mount_map:' + fn),
                                   description=d, params_json=json.dumps(p), enabled=True, is_prior=True,
@@ -75,6 +88,7 @@ ROBOT_MOUNTS_SEED_PAIRS = [
     ('RoboticCableBoxJointMount', RoboticCableBoxJointMount, []),
     ('RoboticSwitchedJointMount', RoboticSwitchedJointMount, []),
     ('RoboticArmState', RoboticArmState, []),
+    ('SwitchedJointSleeveMechanism', SwitchedJointSleeveMechanism, []),
 ]
 
 

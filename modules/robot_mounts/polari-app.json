@@ -38,7 +38,8 @@
    "objects/mounts/RoboticArmState",
    "objects/mounts/RoboticCableBoxJointMount",
    "objects/mounts/RoboticJointMount",
-   "objects/mounts/RoboticSwitchedJointMount"
+   "objects/mounts/RoboticSwitchedJointMount",
+   "objects/mounts/SwitchedJointSleeveMechanism"
   ],
   "basis": [
    "robot_mounts_basis"
@@ -49,12 +50,14 @@
   "selftests": [
    "robot_mounts_selftest",
    "mount_control_selftest",
-   "arm_state_selftest"
+   "arm_state_selftest",
+   "sleeve_mechanism_selftest"
   ],
   "custom": [
    "custom/arm_state",
    "custom/mount_control",
-   "custom/mount_map"
+   "custom/mount_map",
+   "custom/sleeve_mechanism"
   ]
  },
  "classes": [
@@ -62,7 +65,8 @@
   "RoboticArmState",
   "RoboticCableBoxJointMount",
   "RoboticJointMount",
-  "RoboticSwitchedJointMount"
+  "RoboticSwitchedJointMount",
+  "SwitchedJointSleeveMechanism"
  ],
  "imports": [
   [
@@ -73,6 +77,7 @@
     "RoboticCableBoxJointMount",
     "RoboticSwitchedJointMount",
     "RoboticArmState",
+    "SwitchedJointSleeveMechanism",
     "ROBOT_MOUNTS_CLASSES"
    ]
   ],

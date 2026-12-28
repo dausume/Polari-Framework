@@ -55,6 +55,24 @@ mount rows; what IS comes only from a live report (a gateway's `facts()['shared'
 is `not-known`, never taken as locked. `keep(...)` writes the row only when something changed; the door
 `robot-mounts-arm-state` reads it.
 
+## The physical lock and connection (`SwitchedJointSleeveMechanism`, `custom/sleeve_mechanism.py`)
+
+A switched joint is locked and connected by ONE part: a three-position sliding dog sleeve on the joint's input
+shaft, between a ground ring fixed to the link (the lock) and a drive ring turned by the shared unit (the
+connection). A spring pushes it into the ground ring, an actuator toward the drive ring: home = locked, middle =
+locked and connected, full stroke = connected. The two engagements together are longer than the stroke, so the
+sleeve is never in neither ring and the joint cannot be free.
+
+`check()` and the door `robot-mounts-sleeve-check` say whether a stated sleeve is sound: dog shear, bearing and
+bending from the material model's yield strength; the flanks' axial push against spring and actuator with the
+material model's friction; the torque the lock holds with no power and the connection carries; up to what load the
+lock can be pulled out; the window in which the joint must rest for the lock to enter; the play when locked; how far
+a joint can move if power is lost; and whether the mount row claims more than the sleeve gives. `SleeveSelector` is
+the twin's selector made of such sleeves, so the controller's order is run against the travel and the lock places.
+No sleeve is seeded: its numbers come from a drawing.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.sleeve_mechanism_selftest
+
 ## Doors
 
 `robot-mounts-check` (one mount; with the unit's torque and speed at its shaft, those at the axis),
