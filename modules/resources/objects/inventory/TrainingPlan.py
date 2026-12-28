@@ -19,7 +19,9 @@ class TrainingPlan(treeObject):
 
     substrate_kind / substrate: 'offer' + a ComputeOffer name, 'node' + a NodeComputeReading node name, or 'isle'
     (every recorded node together, sharded over the network at ai-capacity's efficiency). count > 1 makes an
-    offer or node a cluster of that many over link_gbps."""
+    offer or node a cluster of that many over link_gbps. 'benchmark' + a node: its MEASURED rates. 'cluster' +
+    members ('offer:a*2, offer:b, benchmark:box'): different cards together over link_gbps (data parallel when every
+    member holds the model, else equal shards; across GPU vendors the collectives go over gloo)."""
 
     @treeObjectInit
     def __init__(self, name: str = '', model_name: str = '', params: float = 0.0, tokens: float = 0.0,
@@ -40,7 +42,7 @@ class TrainingPlan(treeObject):
         self.tokens = tokens
         #: 20 = compute-optimal (Hoffmann et al. 2022).
         self.tokens_per_param = tokens_per_param
-        #: offer | node | isle
+        #: offer | node | isle | benchmark | cluster
         self.substrate_kind = substrate_kind
         #: The ComputeOffer name or node name ('' for isle).
         self.substrate = substrate

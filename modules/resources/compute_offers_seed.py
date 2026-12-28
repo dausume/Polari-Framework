@@ -174,8 +174,8 @@ SEED_TRAINING_PLANS = [
 ]
 
 _PLAN_FIELDS = {'params': 'Parameters to train', 'tokens': 'Tokens (0 = tokens_per_param x params)',
-                'tokens_per_param': 'Default 20 (compute-optimal)', 'substrate_kind': 'offer | node | isle',
-                'substrate': 'ComputeOffer name or node name', 'stack': 'tuned | stock',
+                'tokens_per_param': 'Default 20 (compute-optimal)', 'substrate_kind': 'offer | node | isle | benchmark | cluster',
+                'substrate': 'ComputeOffer name, node name, benchmark <node>, or cluster members: offer:a*2, benchmark:box, ...', 'stack': 'tuned | stock',
                 'buffer': 'Multiplier on the bare minimum (default 1.2)', 'headroom': 'Usable memory fraction (0.7)',
                 'max_days': 'Deadline in days (0 = none)', 'max_usd': 'Money limit (0 = none)',
                 'practical_days': 'Past this many days of continuous running = impractical, still feasible (14)',

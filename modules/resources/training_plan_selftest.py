@@ -240,6 +240,38 @@ check('ladder x4: 1B from scratch on 4 x 24 GB is practical over 10 Gb/s (235 h:
       and slow['models'][0]['train']['practical'] == 'impractical' and slow['models'][0]['train']['time'] == '1.16 months continuous',
       (fast['models'][0]['train'], slow['models'][0]['train']))
 
+# ---- mixed clusters: different members over one link (CARD 24 GB / 60 TF achieved; RENT 80 GB / 300 TF achieved)
+mx = tp.estimate({'params': 5e8, 'substrate_kind': 'cluster', 'substrate': 'offer:card, offer:rent', 'link_gbps': 10}, OFFERS)
+c = mx['substrate']['cluster']
+# data parallel: compute 6 x 5e8 x 524288 / (60e12 + 300e12) = 4.37 s; network 2 x 1/2 x 4 x 5e8 / 1.125e9 = 1.78 s
+check('mixed: a card and a rental both hold 500M: data parallel, the batch split by speed (4.37 s compute, 1.78 s network)',
+      c['strategy'] == 'data parallel' and c['compute_s_per_step'] == 4.369 and c['network_s_per_step'] == 1.778, c)
+check('mixed: the rate is the SUM of the members x the efficiency ((0.036 + 0.18) x 0.711)',
+      abs(mx['rate']['atu_per_day'] - (0.036 + 0.18) * 24 * c['efficiency']) < 0.01, (mx['rate'], c))
+check('mixed: the cost is each member\'s own (the card bought + the rental by the hour)',
+      abs(mx['cost']['usd_buffered'] - (1000 + 0.5 * mx['time']['buffered_hours'] * 0.15
+                                        + 2.0 * mx['time']['buffered_hours'])) < 1, mx['cost'])
+sh = tp.estimate({'params': 3e9, 'substrate_kind': 'cluster', 'substrate': 'offer:card*3', 'link_gbps': 10}, OFFERS)
+check('mixed: equal shards, so three 24 GB cards hold 3 x 1.05B = 3.15B: 3B trains sharded',
+      sh['feasible']['verdict'] == 'feasible' and sh['substrate']['cluster']['strategy'].startswith('sharded'), sh['feasible'])
+check('mixed: running uses the member that decodes fastest (the rental, 3000 GB/s)',
+      tp.estimate({'params': 5e8, 'substrate_kind': 'cluster', 'substrate': 'offer:card,offer:rent'}, OFFERS)['running']['on']['name'] == 'rent')
+xv = tp.estimate({'params': 1e8, 'substrate_kind': 'cluster', 'substrate': 'offer:card,offer:rx', 'link_gbps': 10},
+                 OFFERS + [dict(CARD, name='rx', backend='rocm', train_efficiency=0.3)])
+check('mixed: CUDA-class and ROCm members say the collectives go over gloo', any('CROSS-VENDOR' in n for n in xv['notes']),
+      xv.get('notes'))
+check('mixed: refused - one member, a bad member, a member count, count with a cluster',
+      not tp.estimate({'params': 1e8, 'substrate_kind': 'cluster', 'substrate': 'offer:card'}, OFFERS)['ok']
+      and not tp.estimate({'params': 1e8, 'substrate_kind': 'cluster', 'substrate': 'disk:card,offer:rent'}, OFFERS)['ok']
+      and not tp.estimate({'params': 1e8, 'substrate_kind': 'cluster', 'substrate': 'offer:card*x,offer:rent'}, OFFERS)['ok']
+      and not tp.estimate({'params': 1e8, 'substrate_kind': 'cluster', 'substrate': 'offer:card,offer:rent', 'count': 2},
+                          OFFERS)['ok'])
+check('mixed: an unknown member is named', 'member offer:nope' in tp.estimate(
+    {'params': 1e8, 'substrate_kind': 'cluster', 'substrate': 'offer:card,offer:nope'}, OFFERS)['error'])
+check('mixed: a member with no rate (an ASIC with no stated efficiency) refuses',
+      'no known training rate' in tp.estimate({'params': 1e8, 'substrate_kind': 'cluster',
+                                                'substrate': 'offer:card,offer:mystery'}, OFFERS)['error'])
+
 mgr = types.SimpleNamespace(objectTables={
     'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},
     'TrainingPlan': {p['name']: dict(p) for p in SEED_TRAINING_PLANS},

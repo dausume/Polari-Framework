@@ -13,7 +13,8 @@ The estimate:
   job         ATU = params x tokens / 1e18 (tokens default tokens_per_param x params); buffered = ATU x buffer (1.2)
   substrate   offer: its ATU an hour on the stack; node: its CPU from its measured reading; isle: every recorded node
               sharded together, at ai-capacity's sharded network efficiency (not the ideal sum); benchmark: a device's
-              AcceleratorBenchmark (torch-engines /benchmark): ATU, AFTU and AIU an hour all MEASURED
+              AcceleratorBenchmark (torch-engines /benchmark): ATU, AFTU and AIU an hour all MEASURED; cluster: different
+              members ('offer:a*2, benchmark:box') over link_gbps, the batch split by speed (members_efficiency)
   time        buffered ATU / ATU an hour, read as days / weeks / months of continuous running
   cost        offer only: hourly x hours; monthly: setup + whole months; buy: card + host + electricity
   Two separate questions, for training (ATU) and again for running (AIU):
@@ -79,8 +80,10 @@ def _clean(fields):
         return None, 'buffer must be >= 1 (it is a margin on the bare minimum)'
     if not 0 < p['headroom'] <= 1 or not p['usd_per_eur'] > 0 or not p['practical_days'] > 0:
         return None, 'headroom in (0, 1]; usd_per_eur, practical_days > 0'
-    if p['substrate_kind'] not in ('offer', 'node', 'isle', 'benchmark'):
-        return None, 'substrate_kind must be offer, node, isle or benchmark'
+    if p['substrate_kind'] not in ('offer', 'node', 'isle', 'benchmark', 'cluster'):
+        return None, 'substrate_kind must be offer, node, isle, benchmark or cluster'
+    if p['substrate_kind'] == 'cluster' and p['count'] > 1:
+        return None, 'a cluster lists its members (offer:a*2, ...): count is for one offer, node or benchmark'
     if p['substrate_kind'] != 'isle' and not p['substrate']:
         return None, 'name the substrate (a ComputeOffer name, a node name, or a benchmark: <node>[:accelerator|:cpu])'
     if p['run_substrate_kind'] and p['run_substrate_kind'] not in ('offer', 'node', 'isle', 'benchmark'):
@@ -124,6 +127,8 @@ def _substrate(p, offers, readings, benchmarks=()):
             notes.append('a figure on this offer is derived or remembered: confirm it')
         return _clustered(p, ({'kind': 'offer', 'name': name, 'backend': _g(o, 'backend'), 'title': _g(o, 'title')},
                               co._offer_units(o, k), o, notes))
+    if kind == 'cluster':
+        return _mixed(p, offers, readings, benchmarks)
     if kind == 'benchmark':
         b = _bench(name, benchmarks)
         if b is None:
@@ -186,16 +191,95 @@ def cluster_efficiency(params, n, one_usable_bytes, one_flops, link_gbps, step_t
     sharded (ZeRO-3 / FSDP) when it does not (weights all-gathered twice and gradients reduce-scattered,
     3 x 2P x (n-1)/n bytes, every micro-batch of n x micro_tokens: Rajbhandari et al. 2020, sec. 7.2.2).
     Efficiency = compute / (compute + communication), no overlap assumed."""
+    return members_efficiency(params, [(one_usable_bytes, one_flops)] * int(n), link_gbps, step_tokens, micro_tokens)
+
+
+def members_efficiency(params, members, link_gbps, step_tokens, micro_tokens):
+    """The same for members that differ ([(usable_bytes, achieved FLOP/s), ...]): data parallel when EVERY member
+    holds the model, the batch split by speed so they finish a step together (compute = 6P x tokens / sum F);
+    else sharded with equal shards, so it holds up to n x the SMALLEST member's memory. None when it cannot hold it."""
+    n = len(members)
     if n <= 1:
         return 'single', 1.0, 0.0, 0.0
+    fsum = sum(f for _, f in members)
     link = link_gbps * 1e9 / 8.0 * LINK_EFFICIENCY
-    if params * au.TRAIN_BYTES_PER_PARAM <= one_usable_bytes:
+    need = params * au.TRAIN_BYTES_PER_PARAM
+    if all(u >= need for u, _ in members):
         strategy, tokens, comm_bytes = 'data parallel', step_tokens, 2.0 * (n - 1) / n * 4.0 * params
-    else:
+    elif n * min(u for u, _ in members) >= need:
         strategy, tokens, comm_bytes = 'sharded (ZeRO-3 / FSDP)', n * micro_tokens, 3.0 * 2.0 * params * (n - 1) / n
-    comp = 6.0 * params * tokens / (n * one_flops) if one_flops else float('inf')
+    else:
+        return None
+    comp = 6.0 * params * tokens / fsum if fsum else float('inf')
     comm = comm_bytes / link
     return strategy, comp / (comp + comm), comp, comm
+
+
+def _parse_members(spec):
+    """'offer:a*2, benchmark:box, node:n' -> [('offer', 'a'), ('offer', 'a'), ('benchmark', 'box'), ('node', 'n')]."""
+    out = []
+    for part in [x.strip() for x in str(spec or '').split(',') if x.strip()]:
+        times = 1
+        if '*' in part:
+            part, t = part.rsplit('*', 1)
+            if not t.strip().isdigit() or int(t) < 1:
+                return None, 'a member count must be a whole number >= 1: %r' % part
+            times = int(t)
+        kind, _, name = part.partition(':')
+        if kind not in ('offer', 'node', 'benchmark') or not name:
+            return None, 'a member is offer:<name>, node:<name> or benchmark:<node> (optionally *N): %r' % part
+        out += [(kind, name.strip())] * times
+    if len(out) < 2:
+        return None, 'a cluster needs at least two members'
+    return out, ''
+
+
+def _mixed(p, offers, readings, benchmarks):
+    """substrate_kind 'cluster': different members (cards, rentals, measured boxes) over one link_gbps network."""
+    mem, why = _parse_members(p['substrate'])
+    if mem is None:
+        return None, why
+    subs, rows, notes, backends = [], [], [], set()
+    for kind, name in mem:
+        sub = _substrate(dict(p, substrate_kind=kind, substrate=name, count=1.0), offers, readings, benchmarks)
+        if sub[0] is None:
+            return None, 'member %s:%s: %s' % (kind, name, sub[1])
+        desc, u, o, n = sub
+        if not u.get('atu_per_hour'):
+            return None, 'member %s:%s has no known training rate' % (kind, name)
+        subs.append((desc, u))
+        rows.append(o)
+        backends.add(str(desc.get('backend') or 'cpu'))
+        notes += [x for x in n if x not in notes]
+    vendor = {b if b in ('rocm', 'xpu', 'cpu') else 'cuda' for b in backends}
+    members = [(u['trainable_params'] * au.TRAIN_BYTES_PER_PARAM, u['atu_per_hour'] * au.ATU_FLOP / 3600.0)
+               for _, u in subs]
+    e = members_efficiency(p['params'], members, p['link_gbps'], p['step_tokens'], p['micro_tokens'])
+    holds = len(members) * min(m for m, _ in members) / au.TRAIN_BYTES_PER_PARAM
+    strat, eff, comp, comm = e if e else ('cannot hold it', 0.0, 0.0, 0.0)
+    atu_h = sum(u['atu_per_hour'] for _, u in subs) * eff or None
+    merged = dict(subs[0][1], atu_per_hour=atu_h, atu_per_day=atu_h * 24 if atu_h else None,
+                  aftu_per_hour=au.aftu_per_hour(atu_h), aftu_per_day=(au.aftu_per_hour(atu_h) or 0) * 24 or None,
+                  trainable_params=holds, finetunable_params=au.finetunable_params(holds * au.TRAIN_BYTES_PER_PARAM),
+                  efficiency=None, basis='measured' if all(u['basis'] == 'measured' for _, u in subs) else 'mixed',
+                  source='%d members over %g Gb/s, %s at %.0f%% network efficiency (derived)' % (
+                      len(subs), p['link_gbps'], strat, eff * 100))
+    names = ['%s:%s' % m for m in mem]
+    desc = {'kind': 'cluster', 'name': ' + '.join(names), 'backend': '+'.join(sorted(backends)), 'count': len(subs),
+            'link_gbps': p['link_gbps'], 'members': [d['name'] for d, _ in subs],
+            'cluster': {'strategy': strat, 'efficiency': round(eff, 3), 'compute_s_per_step': co._r(comp),
+                        'network_s_per_step': co._r(comm),
+                        'one_copy_trains_up_to': au.fmt_params(min(m for m, _ in members) / au.TRAIN_BYTES_PER_PARAM)}}
+    if len(vendor) > 1:
+        notes.append('CROSS-VENDOR (%s): NCCL and RCCL do not talk to each other, so the collectives run over gloo '
+                     '(through host memory), and the job must keep one dtype and one model code path on every '
+                     'backend; feasible with torch.distributed, slower than one vendor' % ', '.join(sorted(vendor)))
+    notes.append('%d members over %g Gb/s: %s, the network takes %.0f%% of each step; the batch is split by speed'
+                 % (len(subs), p['link_gbps'], strat, (1 - eff) * 100))
+    if e and eff < 0.5:
+        notes.append('the link is the bottleneck: a link faster than %g Gb/s, or fewer, larger cards would help'
+                     % p['link_gbps'])
+    return desc, merged, rows, notes
 
 
 def _clustered(p, sub):
@@ -221,7 +305,8 @@ def _clustered(p, sub):
     notes = list(notes) + ['%d copies over %g Gb/s: %s, the network takes %.0f%% of each step' % (
         n, p['link_gbps'], strat, (1 - eff) * 100)]
     if eff < 0.5:
-        notes.append('the link is the bottleneck: a faster one (10 or 25 Gb/s) or fewer, larger cards would help')
+        notes.append('the link is the bottleneck: a link faster than %g Gb/s, or fewer, larger cards would help'
+                     % p['link_gbps'])
     return desc, merged, o, notes
 
 
@@ -232,6 +317,14 @@ def _row_dict(r):
 
 
 def _cost(o, hours, p):
+    if isinstance(o, list):                                # a mixed cluster: each member's own cost, summed
+        q = dict(p, count=1.0)
+        parts = [_cost(x, hours, q) for x in o if x is not None]
+        if not parts:
+            return None, ''
+        why = '; '.join(sorted({w for _, w in parts if w} | {'members you already own cost only electricity you have '
+                                                              'not priced'} if None in o else {w for _, w in parts if w}))
+        return sum(c or 0 for c, _ in parts), why
     if o is None:
         return None, ''
     kind, cur = _g(o, 'kind'), _g(o, 'currency') or 'USD'
@@ -255,6 +348,9 @@ def _cost(o, hours, p):
 
 
 def _hourly_usd(o, p):
+    if isinstance(o, list):
+        rates = [_hourly_usd(x, dict(p, count=1.0)) for x in o]
+        return sum(rates) if rates and all(rates) else None
     if o is None or _g(o, 'kind') != 'rent_hourly':
         return None
     cur = _g(o, 'currency') or 'USD'
@@ -392,6 +488,15 @@ def _run_target(p, offers, readings, benchmarks=()):
     not a larger or faster model)."""
     kind = p['run_substrate_kind'] or p['substrate_kind']
     name = p['run_substrate'] if p['run_substrate_kind'] else p['substrate']
+    if kind == 'cluster':                                  # running needs no cluster: the member that decodes fastest
+        mem, why = _parse_members(name)
+        if mem is None:
+            return None, why
+        got = [_run_target(dict(p, run_substrate_kind=k, run_substrate=n), offers, readings, benchmarks) for k, n in set(mem)]
+        got = [g for g in got if g[0] is not None]
+        if not got:
+            return None, 'no member has a known bandwidth'
+        return max(got, key=lambda g: (g[1] * g[2], g[3]))
     if kind == 'offer':
         o = next((x for x in offers if _g(x, 'name') == name), None)
         if o is None:
