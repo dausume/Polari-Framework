@@ -347,13 +347,31 @@ def _row_dict(r):
     return {k: getattr(r, k, None) for k in ac.READING_KEYS + ('node_name', 'name', 'busy', 'observed_at')}
 
 
-# The network between the members of a cluster: 1 Gb/s is taken as on every board already; 10 Gb/s is priced from
-# cited used / street parts. Two members connect directly (no switch); up to four share one 4-port switch.
-NETWORK_10G = {
-    'nic_usd': 26.09,   # a used Mellanox ConnectX-3 MCX311A-XCAT (one SFP+ port): an eBay sale, 2025-11 (research 2026-12-27)
-    'switch_usd': 122.95, 'switch_ports': 4,   # MikroTik CRS305-1G-4S+IN, 4x SFP+: Baltic Networks, read 2026-12-27
-    'note': 'SFP+ direct-attach cables are not priced',
-}
+# The network between the members of a cluster, by link tier (research 2026-12-28: used / street ASKING prices, mostly
+# from search snippets, not checked: confirm before buying). 1 Gb/s is taken as on every board already. Two members
+# connect directly (two cards, one cable); more go through the smallest switch that has a port each, with a cable each.
+# A link rate between tiers is priced at the next tier up.
+NETWORK_TIERS = (
+    {'gbps': 2.5, 'nic': ('a Realtek RTL8125 card', 23.48), 'cable': ('Cat6A', 2.69),
+     'switches': ((5, 'a TP-Link TL-SG105-M2', 89.99),)},
+    {'gbps': 5, 'nic': ('a Realtek RTL8126 card (PCIe x1)', 20.55), 'cable': ('Cat6A', 2.69),
+     'switches': ((4, 'a MikroTik CRS304-4XG-IN', 199.0),)},
+    {'gbps': 10, 'nic': ('a used Mellanox ConnectX-3 (SFP+)', 26.09), 'cable': ('an SFP+ DAC', 14.0),
+     'switches': ((4, 'a MikroTik CRS305-1G-4S+IN', 122.95), (8, 'a MikroTik CRS309-1G-8S+IN', 269.0))},
+    {'gbps': 20, 'nic': ('a used dual-port ConnectX-3, both ports bonded', 26.09), 'cable': ('two SFP+ DACs', 28.0),
+     'switches': ((4, 'a MikroTik CRS309-1G-8S+IN (two ports a member)', 269.0),),
+     'caveat': 'bonding reaches 20 Gb/s only over several flows: one connection tops out at 10'},
+    {'gbps': 25, 'nic': ('a used ConnectX-4 Lx (SFP28; PCIe 3.0 x4 carries one port)', 44.99),
+     'cable': ('an SFP28 DAC', 26.0),
+     'switches': ((4, 'a MikroTik CRS504-4XQ-IN ($799 list) and a QSFP28 to 4x SFP28 breakout ($38), one cable '
+                     'for the four', 837.0 - 4 * 26.0),
+                  (8, 'a MikroTik CRS510-8XS-2XQ-IN ($999 list)', 999.0))},
+    {'gbps': 40, 'nic': ('a used ConnectX-3 Pro (QSFP+, PCIe 3.0 x8)', 39.99), 'cable': ('a QSFP+ DAC', 19.99),
+     'switches': ()},
+    {'gbps': 50, 'nic': ('a used ConnectX-4 MCX4131A', 76.59), 'cable': ('a QSFP28 DAC', 39.99), 'switches': ()},
+    {'gbps': 100, 'nic': ('a used ConnectX-4 MCX455A (QSFP28, PCIe 3.0 x16)', 99.90), 'cable': ('a QSFP28 DAC', 39.99),
+     'switches': ((4, 'a MikroTik CRS504-4XQ-IN ($799 list)', 799.0),)},
+)
 
 
 def network_usd(members, link_gbps):
@@ -361,14 +379,24 @@ def network_usd(members, link_gbps):
     n = int(members)
     if n < 2 or link_gbps <= 1:
         return 0.0, ''
-    if link_gbps > 10:
-        return None, 'the %g Gb/s network between the %d is not priced (10 Gb/s is)' % (link_gbps, n)
-    if n > NETWORK_10G['switch_ports']:
-        return None, ('the 10 Gb/s network between the %d is not priced: more than one %d-port switch'
-                      % (n, NETWORK_10G['switch_ports']))
-    usd = NETWORK_10G['nic_usd'] * n + (NETWORK_10G['switch_usd'] if n > 2 else 0.0)
-    return usd, ('the 10 Gb/s network: %d used ConnectX-3 cards%s, $%.0f; %s'
-                 % (n, ' and a 4-port SFP+ switch' if n > 2 else ' cabled directly', usd, NETWORK_10G['note']))
+    tier = next((t for t in NETWORK_TIERS if t['gbps'] >= link_gbps), None)
+    if tier is None:
+        return None, 'the %g Gb/s network between the %d is not priced (tiers up to 100 Gb/s are)' % (link_gbps, n)
+    (nic, nic_usd), (cable, cable_usd) = tier['nic'], tier['cable']
+    up = ' (priced at the %g Gb/s tier)' % tier['gbps'] if tier['gbps'] != link_gbps else ''
+    if n == 2:
+        usd, how = 2 * nic_usd + cable_usd, 'two of %s, cabled directly with %s' % (nic, cable)
+    else:
+        sw = next((x for x in tier['switches'] if x[0] >= n), None)
+        if sw is None:
+            return None, ('the %g Gb/s network between the %d is not priced: %s' % (tier['gbps'], n,
+                          'no switch on record for it (direct links only)' if not tier['switches']
+                          else 'more than one %d-port switch' % tier['switches'][-1][0]))
+        usd, how = n * (nic_usd + cable_usd) + sw[2], '%d of %s, %s each, and %s' % (n, nic, cable, sw[1])
+    note = 'the %g Gb/s network%s: %s, $%.0f (asking prices 2026-12-28, unconfirmed)' % (tier['gbps'], up, how, usd)
+    if tier.get('caveat'):
+        note += '; ' + tier['caveat']
+    return usd, note
 
 
 def _cost(o, hours, p):

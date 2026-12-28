@@ -228,7 +228,7 @@ check('cluster: ...so 4 x 0.036 x 0.711 ATU/h: 6 ATU buffered in 2.44 days', c4[
       c4['time'])
 check('cluster: cost is 4 copies (card + its electricity) + the 10 Gb/s network (4 NICs + a switch, cables unpriced)',
       abs(c4['cost']['usd_buffered'] - 4 * (1000 + 0.5 * c4['time']['buffered_hours'] * 0.15)
-          - (4 * 26.09 + 122.95)) < 0.5 and 'not priced' in c4['cost']['note'], c4['cost'])
+          - tp.network_usd(4, 10)[0]) < 0.5 and 'ConnectX-3' in c4['cost']['note'], c4['cost'])
 one = tp.estimate({'params': 2e9, 'substrate': 'card'}, OFFERS)
 two = tp.estimate({'params': 2e9, 'substrate': 'card', 'count': 2, 'link_gbps': 10}, OFFERS)
 check('cluster: 2B is infeasible on one card (1.05B) and feasible on two (memory adds: 2.1B)',
@@ -318,11 +318,21 @@ check('plans: link_efficiency is a knob, in (0, 1] (4 cards on 10 Gb/s at a meas
       ['substrate']['cluster']['efficiency'] < 0.711
       and not tp.estimate({'params': 5e8, 'substrate': 'card', 'link_efficiency': 1.5}, OFFERS)['ok'])
 
-check('network: 1 Gb/s costs nothing (on every board); two at 10 Gb/s = two used NICs cabled directly',
-      tp.network_usd(4, 1) == (0.0, '') and abs(tp.network_usd(2, 10)[0] - 52.18) < 0.01)
-check('network: three or four at 10 Gb/s add the 4-port switch; five, or 25 Gb/s, are unpriced and say so',
-      abs(tp.network_usd(4, 10)[0] - (4 * 26.09 + 122.95)) < 0.01 and tp.network_usd(5, 10)[0] is None
-      and tp.network_usd(2, 25)[0] is None and 'not priced' in tp.network_usd(5, 10)[1])
+check('network: 1 Gb/s costs nothing (on every board); two at 10 Gb/s = two used NICs and one DAC, cabled directly',
+      tp.network_usd(4, 1) == (0.0, '') and abs(tp.network_usd(2, 10)[0] - 66.18) < 0.01)
+check('network: four at 10 Gb/s = a card and a cable each + the 4-port switch; five take the 8-port switch',
+      abs(tp.network_usd(4, 10)[0] - (4 * 40.09 + 122.95)) < 0.01
+      and abs(tp.network_usd(5, 10)[0] - (5 * 40.09 + 269)) < 0.01)
+check('network: every tier 2.5-100 Gb/s priced for two (25 Gb/s: $115.98, as the research summed)',
+      all(tp.network_usd(2, g)[0] for g in (2.5, 5, 10, 20, 25, 40, 50, 100))
+      and abs(tp.network_usd(2, 25)[0] - 115.98) < 0.01)
+check('network: four at 25 Gb/s = the CRS504 and one breakout ($1,017, as summed); 40/50 Gb/s for four are direct '
+      'links only: unpriced and said so; past 100 unpriced',
+      abs(tp.network_usd(4, 25)[0] - 1016.96) < 0.01 and tp.network_usd(4, 40)[0] is None
+      and 'direct links only' in tp.network_usd(4, 50)[1] and tp.network_usd(2, 200)[0] is None)
+check('network: a rate between tiers is priced at the next up and says so; bonded 20 Gb/s says one flow tops at 10',
+      'priced at the 20 Gb/s tier' in tp.network_usd(2, 15)[1]
+      and 'one connection tops out at 10' in tp.network_usd(2, 20)[1], tp.network_usd(2, 15)[1])
 _c1 = tp.estimate({'params': 5e8, 'substrate': 'buy-rtx-3090-used', 'count': 4, 'link_gbps': 1}, SEED_COMPUTE_OFFERS)
 _c10 = tp.estimate({'params': 5e8, 'substrate': 'buy-rtx-3090-used', 'count': 4, 'link_gbps': 10}, SEED_COMPUTE_OFFERS)
 check('network: four bought 3090s at 10 Gb/s carry the network in the cost, and the note names it',
