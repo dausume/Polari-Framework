@@ -229,6 +229,7 @@ class DriveUnitLink:
         self.state = ST.new_state(loop_name, design, design_rev, boot_session)
         self.acks, self._seq, self._ticks, self.starts, self.events = [], 0, 0, 0, []
         self.torque_exp = self.torque_constant = self.gear_ratio = self.firmware = self.board = self.capability = None
+        self.held = ''                     # words while the link takes no commands (hold / release); survives a restart
         self._begin()
 
     # ---- the order of things
@@ -268,7 +269,19 @@ class DriveUnitLink:
 
     @property
     def busy(self):
-        return self.fault or self.phase != 'ready' or self.position_unknown
+        return self.fault or self.phase != 'ready' or self.position_unknown or bool(self.held)
+
+    def hold(self, why, keep_enabled=False):
+        """Take no commands until release(), saying why (a joint whose drive unit is connected to another joint, a
+        change of joint under way). keep_enabled: the loop goes on holding its setpoint; otherwise it is switched
+        off (one DISABLE on the bus)."""
+        self.held = str(why) or 'held'
+        if not keep_enabled and self.state['enable']:
+            self.state = dict(self.state, enable=False)          # _was_enabled stays: the next period sends DISABLE
+        self.state['status'] = self._status()
+
+    def release(self):
+        self.held = ''
 
     # ---- the loop's side
     def command(self, cmd):
@@ -406,7 +419,7 @@ class DriveUnitLink:
         return dict(node=self.node, phase=self.phase, lost=self.lost, board=self.board, firmware=self.firmware,
                     capability=self.capability, torque_exp=self.torque_exp, torque_constant_nm_per_a=self.torque_constant,
                     gear_ratio=self.gear_ratio, send_period_s=self.period, lease_ms=self.lease_ms, unit_state=self.unit_state,
-                    faults=list(self.faults), warnings=list(self.warnings), position_unknown=self.position_unknown, bus_voltage=self.bus_voltage, starts=self.starts,
+                    faults=list(self.faults), warnings=list(self.warnings), position_unknown=self.position_unknown, held=self.held, bus_voltage=self.bus_voltage, starts=self.starts,
                     events=[list(e) for e in self.events[-8:]])
 
 

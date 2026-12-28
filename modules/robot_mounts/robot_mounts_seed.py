@@ -33,7 +33,7 @@ _A = (
      'One drive unit shared by several joints through a selector: which joints, how each is held while the unit is '
      'elsewhere, what is unsafe about it (a joint with no lock, a lock that lets go without power, a lock weaker than '
      'its load), where a toothed clutch or lock can rest, and, for a list of moves, the steps in their safe order '
-     '(lock, confirm, unload, disengage, align, engage, confirm, release) with the time they take.'),
+     '(lock, confirm, unload, disengage, align, engage, confirm, hold with the unit, release) with the time they take.'),
 )
 SEED_ROBOT_MOUNT_ANALYSES = [dict(name=n, domain='robot_mounts', callable_ref='robot_mounts.custom.mount_map:' + fn,
                                   description=d, params_json=json.dumps(p), enabled=True, is_prior=True,

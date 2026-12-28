@@ -27,7 +27,7 @@ A linear axis is not here: a gantry or printer axis driven through a belt or scr
   joint (kind, does it hold without power, how much torque, at which places); where teeth let the joint rest (the
   coarser of the clutch's and the lock's pitch, so at worst half of it from the angle wanted); and for a list of
   moves the steps in their one safe order: lock, confirm, unload the unit, disengage, align, engage, confirm,
-  release the lock. The joints move one at a time. What is unsafe is named: a joint with no lock, a lock that lets
+  take the load with the unit, release the lock. The joints move one at a time. What is unsafe is named: a joint with no lock, a lock that lets
   go without power, a lock weaker than its load, a clutch that can slip.
 - **An arm's mounts together** (`arm_map`): `shafts = M (q - q0)`, one row per mount, and the axes from the
   shafts by solving it.

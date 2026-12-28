@@ -229,12 +229,12 @@ group = MM.shared_units([MM.read(M, 'sw-lift'), MM.read(M, 'sw-swing')])['box-un
 plan = MM.shared_plan(group, [('lift', 0.5), ('swing', -1.0), ('lift', 0.25)], engaged='lift', max_speed_rad_s=4.0)
 check('the joints of a shared unit move ONE AT A TIME, and a change of joint is done in one order only: lock the joint '
       'the unit is on, confirm it, unload the unit, disengage; align to the next joint\'s teeth, engage, confirm, '
-      'release its lock. Three moves (lift 0.5 rad, swing -1 rad, lift 0.25 rad) starting on the lift are 2 shifts '
+      'take its load with the unit, release its lock. Three moves (lift 0.5 rad, swing -1 rad, lift 0.25 rad) starting on the lift are 2 shifts '
       'and, by hand, 0.5 x 4 / 4 + 0.5 + 1 x 2 / 4 + 0.5 + 0.25 x 4 / 4 = %.2f s' % plan['time_s'],
       plan['shifts'] == 2 and plan['one_at_a_time'] is True and abs(plan['time_s'] - 2.25) < 1e-12 and plan['ends_on'] == 'lift'
-      and plan['steps'][:10] == [('move', 'lift', 0.5), ('lock', 'lift'), ('confirm-locked', 'lift'), ('unload-unit', 'lift'),
+      and plan['steps'][:11] == [('move', 'lift', 0.5), ('lock', 'lift'), ('confirm-locked', 'lift'), ('unload-unit', 'lift'),
                                  ('disengage', 'lift'), ('align', 'swing'), ('engage', 'swing'), ('confirm-engaged', 'swing'),
-                                 ('release-lock', 'swing'), ('move', 'swing', -1.0)]
+                                 ('hold-with-unit', 'swing'), ('release-lock', 'swing'), ('move', 'swing', -1.0)]
       and MM.shared_plan(group, [('swing', 0.1)])['steps'][0] == ('align', 'swing'), plan)
 check('teeth decide where a joint can rest: the lift can stop only on the coarser of its two pitches (the clutch\'s '
       '%.4f rad), so at worst %.4f rad from where it is wanted; the answer gives that per axis, not a promise of any '

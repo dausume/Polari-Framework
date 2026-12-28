@@ -158,6 +158,7 @@ class DriveUnitGateway:
       receive(data)   standing frames from Polari's side. -> how many commands were answered. A frame for a device
                       id this gateway does not carry is counted (`unrouted`), never answered by another drive unit
       tick()          one send period: read the bus, let each link send, -> the reports due, as standing frames
+      share(shared_unit) / select(unit, loop)   loops behind ONE shared drive unit, and the request to change joint
       clear_fault(device_id)   an operator's act
       stop_all()      every loop off, and the broadcast DISABLE on the bus"""
 
@@ -177,6 +178,7 @@ class DriveUnitGateway:
         self.spec = spec or DEV.wire_spec()
         self.parser = DEV.new_parser()
         self.ticks = self.unrouted = self.undecodable = 0
+        self.shared = {}                   # {name: control_shared.SharedUnit}: drive units several joints share
 
     def receive(self, data):
         from grpcbridge.custom import wire_ref
@@ -211,6 +213,8 @@ class DriveUnitGateway:
         for link in self.links.values():
             for frame in link.tick():
                 self.bus.send(frame)
+        for su in self.shared.values():
+            su.tick()
         if self.ticks % self.report_every:
             return b''
         out = []
@@ -219,6 +223,23 @@ class DriveUnitGateway:
             out.append(wire_ref.frame(DEV.MSG_TYPE, dev, st['seq'], wire_ref.encode(self.spec, st),
                                       version=self.spec['wire_version']))
         return b''.join(out)
+
+    def share(self, shared_unit):
+        """Put several of this gateway's loops behind one shared drive unit (control_shared.SharedUnit)."""
+        mine = {id(ln) for ln in self.links.values()}
+        if shared_unit.name in self.shared or any(id(ln) not in mine for ln in shared_unit.links.values()):
+            raise ValueError("shared unit '%s': the name is taken, or a loop of it is not this gateway's" % shared_unit.name)
+        taken = {id(ln) for su in self.shared.values() for ln in su.links.values()}
+        if any(id(ln) in taken for ln in shared_unit.links.values()):
+            raise ValueError("shared unit '%s': one of its loops is already behind another shared unit" % shared_unit.name)
+        self.shared[shared_unit.name] = shared_unit
+
+    def select(self, unit_name, loop):
+        """Ask a shared drive unit to change to `loop`. -> dict(ok, why). An operator's or a plan's act: the
+        standing frames carry no such request."""
+        if unit_name not in self.shared:
+            return dict(ok=False, why="no shared unit named '%s'" % unit_name)
+        return self.shared[unit_name].request(loop)
 
     def clear_fault(self, device_id):
         self.links[device_id].clear_fault()
@@ -231,7 +252,7 @@ class DriveUnitGateway:
 
     def facts(self):
         return dict(period_s=self.period, report_every=self.report_every, unrouted=self.unrouted, undecodable=self.undecodable,
-                    bus=self.bus.counts(), drive_units={dev: ln.facts() for dev, ln in sorted(self.links.items())})
+                    bus=self.bus.counts(), shared={n: su.facts() for n, su in sorted(self.shared.items())}, drive_units={dev: ln.facts() for dev, ln in sorted(self.links.items())})
 
 
 def run(gateway, seconds=None, down=None, up=None, clock=time.monotonic, sleep=time.sleep, stop=None):

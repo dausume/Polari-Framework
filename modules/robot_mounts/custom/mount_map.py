@@ -239,7 +239,9 @@ def switch_steps(from_axis, to_axis):
     steps = []
     if from_axis:
         steps += [('lock', from_axis), ('confirm-locked', from_axis), ('unload-unit', from_axis), ('disengage', from_axis)]
-    steps += [('align', to_axis), ('engage', to_axis), ('confirm-engaged', to_axis), ('release-lock', to_axis)]
+    # the unit takes the joint's load BEFORE its lock lets go: a lock released onto an unloaded unit drops the joint
+    steps += [('align', to_axis), ('engage', to_axis), ('confirm-engaged', to_axis), ('hold-with-unit', to_axis),
+              ('release-lock', to_axis)]
     return steps
 
 

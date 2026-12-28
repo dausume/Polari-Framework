@@ -168,3 +168,21 @@ Found on the twin: a joint whose gateway goes silent mid-move stops by its own r
 8.7 rad/s with the YH-JM1's stated 10 rad/s2 it runs 4.1 rad further and ends outside a 3 rad travel. Travel limits
 need a mechanical stop or a slower commanded speed; the gateway cannot hold them once it is gone.
 
+## One drive unit shared by several joints (`custom/control_shared.py`)
+
+A selector connects one drive unit to one joint at a time; every other joint is held by a lock of its own
+(`robot_mounts.RoboticSwitchedJointMount` describes the mechanics). `SharedUnit` is the controller's part:
+
+- a loop takes commands only while its joint is ENGAGED; the others are held (`DriveUnitLink.hold`), answer
+  `rejected-busy`, and say why in their facts;
+- `DriveUnitGateway.select(unit, loop)` asks for a change of joint, refused while the current joint is still moving;
+- the change runs in one order, each step waited for: lock the old joint while the unit still holds it, unload the
+  unit, disengage, align, engage, load the unit on the new joint where it stands, release its lock;
+- a step not confirmed in the stated number of periods, or a selector report that disagrees with what was
+  commanded, is a fault: the unit goes on holding the joint it is still loaded on, every other loop is off, every
+  lock is asked to close. A person clears it, and only when every joint is reported locked.
+
+Not there yet: the selector's and locks' real wire; a request to change joint in the standing frames (it is a call
+on the gateway); a twin in which one unit physically moves both joints and a lock holds a shaft.
+
+    PYTHONPATH=.:.. python3 -m controlspace.control_shared_selftest
