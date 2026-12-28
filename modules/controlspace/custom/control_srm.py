@@ -9,12 +9,13 @@ The loop in motors.custom.axf_srm_transient.run (the source of every number here
     held to 0 .. the card's continuous-safe current for the present speed; the integral is not advanced while the
     output is saturated in the error's direction.
 As a design: setpoint (rad/s) - measurement (rad/s) -> pid(kp, ki = kp ki_per_s, kd 0, out 0 .. I_rated) -> output
-(A). TWO things differ, and both are stated on every run rather than hidden:
-  1. a design runs at a fixed PERIOD and holds its output between periods; the motors loop is evaluated at every
-     integration step of the machine (20 us or less);
-  2. the design's upper limit is ONE number (the rated current). The machine's cap falls with speed, so between the
-     cap for the present speed and the rated current the design does not know it is being held back and its
-     integral keeps running. A limit read from an input would close this; no node kind does that yet.
+(A). The pid's second input is the machine's current cap for the present speed, so the design's anti-windup sees
+the same limit the motors loop does. ONE thing differs, and it is stated on every run rather than hidden: a design
+runs at a fixed PERIOD and holds its output between periods, while the motors loop is evaluated at every
+integration step of the machine (20 us or less).
+
+`cap_input=False` gives the loop WITHOUT that input (its only limit the rated current), kept so the cost of not
+knowing the moving cap can be measured.
 
 Pure: numbers in, node specs and a callable out. motors is imported by the caller, never here.
 """
@@ -38,28 +39,38 @@ def speed_pi_gains(rated_current_a, speed_cmd_rad_s, kp_frac, ki_per_s):
     return dict(kp=kp, ki=kp * _pos('ki_per_s', ki_per_s))
 
 
-def speed_loop_nodes(rated_current_a, speed_max_rad_s, gains):
-    """The speed loop as design nodes: [(short name, kind, params, inputs)]."""
+def speed_loop_nodes(rated_current_a, speed_max_rad_s, gains, cap_input):
+    """The speed loop as design nodes: [(short name, kind, params, inputs)]. cap_input (stated): True = the
+    machine's present current cap is an input (`cap`) and limits the pid; False = the rated current only."""
+    if cap_input not in (True, False):
+        raise ValueError('state cap_input: true (the present current cap is an input) or false')
     i = _pos('rated_current_a', rated_current_a)
     return [('sp', 'setpoint', dict(lo=0.0, hi=_pos('speed_max_rad_s', speed_max_rad_s), unit='rad/s'), []),
-            ('w', 'measurement', dict(unit='rad/s'), []),
-            ('err', 'sum', dict(signs=[1, -1]), ['sp', 'w']),
-            ('pi', 'pid', dict(kp=gains['kp'], ki=gains['ki'], kd=0.0, out_min=0.0, out_max=i), ['err']),
-            ('out', 'output', dict(actuator='phase_current', unit='A'), ['pi'])]
+            ('w', 'measurement', dict(unit='rad/s'), [])] + \
+        ([('cap', 'feedforward', dict(unit='A'), [])] if cap_input else []) + \
+        [('err', 'sum', dict(signs=[1, -1]), ['sp', 'w']),
+         ('pi', 'pid', dict(kp=gains['kp'], ki=gains['ki'], kd=0.0, out_min=0.0, out_max=i),
+          ['err', 'cap'] if cap_input else ['err']),
+         ('out', 'output', dict(actuator='phase_current', unit='A'), ['pi'])]
 
 
 class SampledLoop:
     """A design as a function of time for a plant that steps on its own, finer, clock: the controller runs once per
-    period and its output is HELD until the next (what a board does). Call it as (t, measurement, ...)."""
+    period and its output is HELD until the next (what a board does). Call it as (t, measurement, *more): `more`
+    are the values of the nodes named in `more_nodes`, in that order (a limit, a feedforward); values the plant
+    passes beyond those are not read."""
 
-    def __init__(self, controller, setpoint_node, measurement_node, actuator, setpoint):
+    def __init__(self, controller, setpoint_node, measurement_node, actuator, setpoint, more_nodes=()):
         self.c, self.sp, self.y, self.act, self.setpoint = controller, setpoint_node, measurement_node, actuator, setpoint
+        self.more = tuple(more_nodes)
         self.c.reset()
         self.next_t, self.u, self.steps = 0.0, None, 0
 
-    def __call__(self, t, measurement, *_):
+    def __call__(self, t, measurement, *more):
         while self.u is None or t >= self.next_t:
-            self.u = self.c.step({self.sp: self.setpoint, self.y: measurement})[self.act]
+            ins = {self.sp: self.setpoint, self.y: measurement}
+            ins.update(zip(self.more, more))
+            self.u = self.c.step(ins)[self.act]
             self.next_t += self.c.dt
             self.steps += 1
         return self.u

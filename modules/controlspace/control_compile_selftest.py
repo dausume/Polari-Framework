@@ -132,6 +132,55 @@ check('arithmetic that leaves 32 bits saturates and raises the overflow flag; it
 check('a value that does not fit the boundary is refused, not clipped',
       'refused, not clipped' in bad(lambda: fx.step({'sp': 1.0, 'y': 40000.0})))
 
+# a PID whose upper limit comes from an input (a cap that moves: the SRM's current cap falls with speed)
+CAPPED = design('capped', [
+    ('sp', 'setpoint', dict(lo=-1.0, hi=1.0, unit='rad'), []),
+    ('y', 'measurement', dict(unit='rad'), []),
+    ('cap', 'feedforward', dict(unit='N m'), []),
+    ('err', 'sum', dict(signs=[1, -1]), ['sp', 'y']),
+    ('pid', 'pid', dict(kp=3.0, ki=20.0, kd=0.0, out_min=-2.0, out_max=5.0), ['err', 'cap']),
+    ('out', 'output', dict(actuator='drive', unit='N m'), ['pid'])])
+
+
+def capped_run(cap_of_t, ticks=400):
+    """The capped loop with the error held at +0.5: -> (outputs, the integral at the end)."""
+    c = CS.Controller(CAPPED)
+    us = [c.step(dict(sp=0.5, y=0.0, cap=cap_of_t(i)))['drive'] for i in range(ticks)]
+    return us, c.state['pid']['i']
+
+
+us_free, i_free = capped_run(lambda i: 9.0)
+us_cap, i_cap = capped_run(lambda i: 1.25)
+us_low, _ = capped_run(lambda i: -7.0)
+us_rel, i_rel = capped_run(lambda i: 1.25 if i < 200 else 9.0)
+check('a PID takes a SECOND input, the upper limit for this period. By hand, error held at +0.5 with kp 3, ki 20, '
+      '10 ms: the proportional part alone is 1.5 and the integral adds 0.1 per period. Limit input 9 (above out_max '
+      '5): the integral stops at 0.17, the last value that keeps the output within 5 (output 4.9). Limit input 1.25: '
+      'the output is 1.25 from the first period and the integral never moves (%.4f), where a loop that did not know '
+      'of the limit would have wound up. When the limit lifts after 2 s the output goes 1.6, 1.7, 1.8: it rises from '
+      'the proportional part, not from a stored sum. A limit input below out_min gives out_min (-2)' % i_cap,
+      abs(us_free[-1] - 4.9) < 1e-9 and abs(i_free - 0.17) < 1e-9 and set(us_cap) == {1.25} and i_cap == 0.0
+      and set(us_low) == {-2.0} and us_rel[199] == 1.25 and all(abs(a_ - b_) < 1e-9 for a_, b_ in zip(us_rel[200:203], (1.6, 1.7, 1.8)))
+      and bad(lambda: design('three', [('a', 'setpoint', {}, []), ('b', 'measurement', {}, []), ('c', 'feedforward', {}, []),
+                                       ('pid', 'pid', dict(kp=1.0, ki=0.0, kd=0.0, out_min=-1.0, out_max=1.0), ['a', 'b', 'c']),
+                                       ('out', 'output', dict(actuator='d'), ['pid'])])),
+      (us_free[-1], us_cap[-1], set(us_low), i_cap, i_free, us_rel[198:203]))
+
+_cp = FX.compile_design(CAPPED, 16)
+_fx, _fl, _worst = FX.FixedController(_cp), CS.Controller(CAPPED), 0.0
+for _i in range(600):
+    # Inputs are whole counts (what a board reads), off the round numbers: where the float sum lands EXACTLY on a
+    # limit, rounding decides which side it is on and the two may hold the integral one period apart.
+    _capc = round(1.2537 * 65536) if _i < 200 else round((0.4037 + 0.00413 * (_i - 200)) * 65536)
+    _yc = round(0.0131 * 65536) if _i < 400 else round(0.8713 * 65536)
+    _spc = round(0.5171 * 65536)
+    _uf = _fl.step(dict(sp=_spc / 65536.0, y=_yc / 65536.0, cap=_capc / 65536.0))['drive']
+    _uc = _fx.step_counts(dict(sp=_spc, y=_yc, cap=_capc))['drive']
+    _worst = max(_worst, abs(_uc - _uf * 65536))
+check('the fixed-point model of that PID follows the float reference through a held limit, a moving one and a sign '
+      'change of the error: worst difference %.2f counts at 16 bits, no overflow' % _worst,
+      _worst < 8 and not _fx.overflow, _worst)
+
 # ---- the generated C against the integer model: bit for bit
 HARNESS = r'''
 #include <stdio.h>
@@ -271,6 +320,7 @@ else:
         cases = [('every node kind, 16 bits', FX.compile_design(EVERY, 16), 60000),
                  ('every node kind, 24 bits', FX.compile_design(EVERY, 24), 100),
                  ('a PID with an unfiltered derivative, 12 bits', FX.compile_design(pid_loop('pidraw', 3.3, 7.7, 0.05), 12), 500000),
+                 ('a PID whose upper limit is an input, 16 bits', FX.compile_design(CAPPED, 16), 200000),
                  ('a state-space block of 3 states and 2 inputs, 20 bits', FX.compile_design(SSD, 20), 2000000),
                  ('two layers at two rates (1 ms inside 10 ms), 16 bits', FX.compile_design(MR, 16), 60000)]
         for label, prog, amp in cases:

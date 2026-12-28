@@ -41,8 +41,8 @@ DEF = {k: v.default for k, v in inspect.signature(TR.run).parameters.items()}
 GAINS = SR.speed_pi_gains(CARD['rated_current_a'], W_CMD, DEF['kp_frac'], DEF['ki_per_s'])
 
 
-def manager(period_s, gains=GAINS, name='srm-speed'):
-    nodes = SR.speed_loop_nodes(CARD['rated_current_a'], 2 * math.pi * CARD['valid_speed_max_rps'], gains)
+def manager(period_s, cap_input, name='srm-speed'):
+    nodes = SR.speed_loop_nodes(CARD['rated_current_a'], 2 * math.pi * CARD['valid_speed_max_rps'], GAINS, cap_input)
     rows = {'%s:%s' % (name, n): SimpleNamespace(name=n, design_name=name, kind=k, params_json=json.dumps(p),
                                                  inputs_json=json.dumps(i)) for n, k, p, i in nodes}
     return SimpleNamespace(objectTables=dict(
@@ -51,12 +51,12 @@ def manager(period_s, gains=GAINS, name='srm-speed'):
         ControlNode=rows))
 
 
-def spin(period_s=None, t_end=3.0):
+def spin(period_s=None, cap_input=True, t_end=3.0):
     """The machine to the command: with the motors module's own loop (period None) or with the design in its place."""
     loop = None
     if period_s is not None:
-        design = CS.design_specs(manager(period_s), 'srm-speed')
-        loop = SR.SampledLoop(CS.Controller(design), 'sp', 'w', 'phase_current', W_CMD)
+        design = CS.design_specs(manager(period_s, cap_input), 'srm-speed')
+        loop = SR.SampledLoop(CS.Controller(design), 'sp', 'w', 'phase_current', W_CMD, ('cap',) if cap_input else ())
     sm, ser = TR.run(S, speed_cmd_rps=CMD_RPS, t_end_s=t_end, speed_loop=loop, **LOAD)
     return sm, ser, loop
 
@@ -113,12 +113,20 @@ check('at a 1 kHz period, what a small board would run: still reaches the comman
       slow['reached'] == 'command-speed' and abs(slow['final_speed_rps'] - own['final_speed_rps']) < 0.01 * CMD_RPS
       and apart(own_ser, slow_ser) < 0.01 * W_CMD and abs(slow_loop.steps - round(slow['t_end_s'] / 1e-3)) <= 1
       and slow['peak_current_a'] <= 1.5 + 1e-6, (slow['reached'], slow['final_speed_rps'], apart(own_ser, slow_ser), slow_loop.steps))
-peak = {k: float(s_['omega_rad_s'].max()) / W_CMD for k, s_ in (('own', own_ser), ('fast', fast_ser), ('slow', slow_ser))}
-check('the stated difference, measured: the design\'s limit is one number (1.5 A) while the machine\'s cap falls with '
-      'speed (%.3f A at %g rev/s), so the design asks for more than it gets for part of the run. Highest speed seen: '
-      '%.4f of the command with the motors loop, %.4f and %.4f with the design'
-      % (TR._interp_table(S['table'], 'i_ref_a', W_CMD), CMD_RPS, peak['own'], peak['fast'], peak['slow']),
-      TR._interp_table(S['table'], 'i_ref_a', W_CMD) < 1.5 and all(0.99 < v < 1.05 for v in peak.values()), peak)
+blind, blind_ser, _ = spin(1e-3, cap_input=False)
+check('WITHOUT the cap as an input (the design\'s only limit the rated 1.5 A, while the machine allows %.3f A at '
+      '%g rev/s) the loop still reaches the command, but it does not know when it is being held back: its trace is '
+      '%.3f rad/s from the motors loop at worst, against %.3f rad/s with the cap as an input (same 1 kHz period). '
+      'That is what the limit input is for'
+      % (TR._interp_table(S['table'], 'i_ref_a', W_CMD), CMD_RPS, apart(own_ser, blind_ser), apart(own_ser, slow_ser)),
+      blind['reached'] == 'command-speed' and TR._interp_table(S['table'], 'i_ref_a', W_CMD) < 1.5
+      and apart(own_ser, slow_ser) <= apart(own_ser, blind_ser), (apart(own_ser, blind_ser), apart(own_ser, slow_ser)))
+try:
+    SR.speed_loop_nodes(1.5, 500.0, GAINS, None)
+    unstated = False
+except ValueError:
+    unstated = True
+check('whether the cap is an input is stated, never assumed', unstated)
 
 
 def main():

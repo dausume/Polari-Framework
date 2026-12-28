@@ -232,11 +232,14 @@ class FixedController:
                     acc_try, self.overflow = -INTEGRAL_LIMIT, True
                 pk = self._mul(e['kp'], err)
                 u = pk + self._mul_wide(e['ki_dt'], acc_try) + dk
-                if (u > e['out_max'] and err > 0) or (u < e['out_min'] and err < 0):
+                hi = e['out_max']
+                if len(x) == 2:                                   # this period's upper limit, from an input
+                    hi = max(min(hi, x[1]), e['out_min'])
+                if (u > hi and err > 0) or (u < e['out_min'] and err < 0):
                     u = pk + self._mul_wide(e['ki_dt'], acc) + dk
                 else:
                     acc = acc_try
-                y = e['out_max'] if u > e['out_max'] else e['out_min'] if u < e['out_min'] else u
+                y = hi if u > hi else e['out_min'] if u < e['out_min'] else u
                 st.update(i=acc, e=err, d=dk, saturated=bool(y != u))
             elif k == 'limit':
                 y = min(max(x[0], e['lo']), e['hi'])
@@ -361,7 +364,7 @@ def render_c(prog):
                        '    uint8_t %s_has_e;' % _ident(n), '    uint8_t %s_saturated;' % _ident(n)]
             body += ['    int32_t %s;' % v, '    {',
                      '        const int32_t err = %s;' % x[0],
-                     '        int64_t acc = %s_i, acc_try, u;' % s, '        int32_t dk = 0, pk;']
+                     '        int64_t acc = %s_i, acc_try, u;' % s, '        int32_t dk = 0, pk, hi;']
             if e['has_d']:
                 body += ['        if (%s_has_e) {' % s,
                          '            dk = ctl_mul(%dL, %du, ctl_sat((int64_t)err - %s_e, &s->overflow), &s->overflow);'
@@ -375,12 +378,15 @@ def render_c(prog):
                      's->overflow = 1; }',
                      '        pk = ctl_mul(%dL, %du, err, &s->overflow);' % (e['kp'][0], e['kp'][1]),
                      '        u = (int64_t)pk + ctl_mul(%dL, %du, acc_try, &s->overflow) + dk;' % tuple(e['ki_dt']),
-                     '        if ((u > (int64_t)%dL && err > 0) || (u < (int64_t)%dL && err < 0)) {'
-                     % (e['out_max'], e['out_min']),
+                     '        hi = (int32_t)%dL;' % e['out_max']]
+            if len(x) == 2:                                   # this period's upper limit, from an input
+                body += ['        if (%s < hi) { hi = %s; }' % (x[1], x[1]),
+                         '        if (hi < (int32_t)%dL) { hi = (int32_t)%dL; }' % (e['out_min'], e['out_min'])]
+            body += ['        if ((u > (int64_t)hi && err > 0) || (u < (int64_t)%dL && err < 0)) {' % e['out_min'],
                      '            u = (int64_t)pk + ctl_mul(%dL, %du, acc, &s->overflow) + dk;' % tuple(e['ki_dt']),
                      '        } else {', '            acc = acc_try;', '        }',
-                     '        %s = (u > (int64_t)%dL) ? (int32_t)%dL : (u < (int64_t)%dL) ? (int32_t)%dL : (int32_t)u;'
-                     % (v, e['out_max'], e['out_max'], e['out_min'], e['out_min']),
+                     '        %s = (u > (int64_t)hi) ? hi : (u < (int64_t)%dL) ? (int32_t)%dL : (int32_t)u;'
+                     % (v, e['out_min'], e['out_min']),
                      '        %s_saturated = (uint8_t)((int64_t)%s != u);' % (s, v),
                      '        %s_i = acc; %s_e = err; %s_d = dk; %s_has_e = 1;' % (s, s, s, s), '    }']
         elif k == 'limit':

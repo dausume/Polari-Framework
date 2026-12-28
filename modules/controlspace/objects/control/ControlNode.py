@@ -16,6 +16,10 @@ class ControlNode(treeObject):
     guessed one. A setpoint, measurement or output block may state `lo`, `hi` and `unit`: the range and SI unit of
     its value, which is also what a fixed-point board derives its count size from.
 
+    A `pid` node takes the error as its input and may take a second: the upper limit of its output for this period
+    (a current cap that falls with speed). The anti-windup then sees that limit; `out_max` stays the limit that is
+    never passed.
+
     Related concepts: ControlDesign (the diagram it is on, named by `design_name`); LogicBlockNode (the same row
     shape for digital logic).
     """

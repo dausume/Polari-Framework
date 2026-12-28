@@ -18,6 +18,11 @@ Node kinds (NODE_KINDS):
   pid           input is the error. u = kp e + ki I + kd D, with I the integral of e and D the (filtered) derivative.
                 params: kp, ki, kd, n (derivative filter, 1/s; absent = unfiltered), out_min, out_max.
                 Anti-windup: the integral is not advanced while the output is saturated in the error's direction.
+                A SECOND input, when given, is the upper limit FOR THIS PERIOD, in the output's unit (a current cap
+                that falls with speed, a torque the twin allows now): the output is held to
+                out_min .. min(out_max, that input), and the anti-windup sees that limit, so the integral does not
+                run on while something outside holds the output back. out_max stays the limit that is never passed;
+                a limit input below out_min gives out_min.
   limit         clamp to [lo, hi]. params: lo, hi
   rate_limit    the output moves toward the input by at most per_s * dt. params: per_s
   lowpass       first order, time constant tau_s (backward Euler). params: tau_s
@@ -38,7 +43,7 @@ INPUT_KINDS = ('setpoint', 'measurement', 'feedforward')
 SHAPE = {
     'setpoint': ((), 0), 'measurement': ((), 0), 'feedforward': ((), 0),
     'sum': (('signs',), None), 'gain': (('k',), 1),
-    'pid': (('kp', 'ki', 'kd', 'out_min', 'out_max'), 1),
+    'pid': (('kp', 'ki', 'kd', 'out_min', 'out_max'), (1, 2)),   # 2: the second is this period's upper limit
     'limit': (('lo', 'hi'), 1), 'rate_limit': (('per_s',), 1), 'lowpass': (('tau_s',), 1),
     'deadband': (('width',), 1), 'output': (('actuator',), 1),
     # cs-5a: a linear block in state-space form, DISCRETE time at the design's period (see state_space_shape)
@@ -75,9 +80,11 @@ def node_spec(node):
     missing = [p for p in need if p not in params]
     if missing:
         raise ValueError("node '%s' (%s) is missing %s: no default is assumed" % (node.name, kind, ', '.join(missing)))
-    if (n_in is None and not inputs) or (n_in is not None and len(inputs) != n_in):
+    if (n_in is None and not inputs) or (isinstance(n_in, int) and len(inputs) != n_in) \
+            or (isinstance(n_in, tuple) and len(inputs) not in n_in):
         raise ValueError("node '%s' (%s) takes %s input(s), has %d" % (
-            node.name, kind, 'one or more' if n_in is None else n_in, len(inputs)))
+            node.name, kind, 'one or more' if n_in is None else n_in if isinstance(n_in, int)
+            else ' or '.join(str(c) for c in n_in), len(inputs)))
     for k, v in params.items():
         if isinstance(v, (int, float)) and not isinstance(v, bool) and not math.isfinite(v):
             raise ValueError("node '%s': %s is not finite" % (node.name, k))
@@ -316,6 +323,10 @@ class Controller:
                 i_try = i_ + e * dt
                 u = p['kp'] * e + p['ki'] * i_try + p['kd'] * dterm
                 lo, hi = p['out_min'], p['out_max']
+                if len(x) == 2:                                             # this period's upper limit, from an input
+                    hi = x[1] if hi is None else min(hi, x[1])
+                    if lo is not None and hi < lo:
+                        hi = lo
                 sat_hi, sat_lo = hi is not None and u > hi, lo is not None and u < lo
                 if (sat_hi and e > 0) or (sat_lo and e < 0):
                     u = p['kp'] * e + p['ki'] * i_ + p['kd'] * dterm       # hold the integral (anti-windup)

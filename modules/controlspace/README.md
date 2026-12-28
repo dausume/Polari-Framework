@@ -106,10 +106,16 @@ same loop as design nodes, with the gains from that module's own rule, and `Samp
 plant that steps on its own finer clock (the controller runs once per period, its output is held between).
 The motors run takes it as `speed_loop=`; without it the run is unchanged.
 
-Measured on the synthetic card of the motors selftest (20 rev/s command): the design at 20 kHz stays within 0.13 %
-of the command of the motors loop's speed trace, at 1 kHz within 0.14 %. One difference is stated, not hidden: a
-design's upper limit is one number, while the machine's current cap falls with speed. A limit read from an input
-would close it; no node kind does that yet.
+Measured on the synthetic card of the motors selftest (20 rev/s command): the design's speed trace stays within
+0.005 rad/s of the motors loop's at 20 kHz and within 0.035 rad/s at 1 kHz (0.03 % of the command).
+
+### A limit that moves: the PID's second input
+
+The machine's current cap falls with speed, and a loop that does not know it is being held back winds up. So a
+`pid` node may take a **second input: the upper limit for this period**, in the output's unit. The output is held to
+`out_min .. min(out_max, that input)` and the anti-windup sees that limit. `out_max` stays the limit that is never
+passed. It is the same in the float reference, the fixed-point model and the generated C (bit for bit).
+On the SRM, the same loop without the cap as an input is 0.181 rad/s from the motors loop instead of 0.035.
 
 ## A joint as a device: the gateway (cs-11)
 
