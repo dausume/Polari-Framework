@@ -64,6 +64,7 @@
    "control_layers_selftest",
    "control_mujoco_selftest",
    "control_optimal_selftest",
+   "control_tune_selftest",
    "control_vcan_selftest",
    "control_world_selftest",
    "controlspace_rows_selftest",
@@ -83,6 +84,7 @@
    "custom/control_sim",
    "custom/control_state",
    "custom/control_synthesis",
+   "custom/control_tune",
    "custom/control_wire"
   ]
  },

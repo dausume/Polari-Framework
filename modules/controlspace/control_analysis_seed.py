@@ -67,6 +67,27 @@ _A = (
      'differences), kept as a state-space ControlPlant with how it was made and a review: the same drive step replayed '
      'on the world and on the model. Optionally keeps the world itself as a plant, so designs can be tried against '
      'the detailed model. Needs MuJoCo.'),
+    ('controlspace-tune', 'tune',
+     {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
+      't_end': 'how long each candidate runs, s',
+      'search': 'JSON object: {"<node>.<param>": {"values": [...]} or {"lo", "hi", "steps", "scale": "linear"|"log"}}; a node inside a component is <component>/<node>',
+      'objective': 'the measured value to make small: rise_s, settling_s, overshoot, steady_state_error, iae or peak_drive',
+      'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',
+      'measurements': 'optional: for a design with several measurements, {measurement node: plant output}'},
+     'Tuning: numbers of a design (gains, limits) searched against a plant. Every combination of the stated values is '
+     'run and returned with its response; the best is the one with the smallest objective among those that meet the '
+     'limits. A candidate that misses or diverges is an answer too. Nothing is kept or changed.'),
+    ('controlspace-tune-record', 'tune_record',
+     {'design_name': 'a ControlDesign name', 'plant': 'a ControlPlant name', 'setpoint': 'the step, in the setpoint\'s unit',
+      't_end': 'how long each candidate runs, s',
+      'search': 'JSON object: {"<node>.<param>": {"values": [...]} or {"lo", "hi", "steps", "scale": "linear"|"log"}}; a node inside a component is <component>/<node>',
+      'objective': 'the measured value to make small: rise_s, settling_s, overshoot, steady_state_error, iae or peak_drive',
+      'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',
+      'measurements': 'optional: for a design with several measurements, {measurement node: plant output}', 'notes': 'optional'},
+     'The same search, kept as one ControlRun row (kind tuning) with every candidate, whether any met the limits or not.'),
+    ('controlspace-tune-apply', 'tune_apply', {'run_name': 'a kept tuning run (ControlRun of kind tuning)'},
+     'Put a kept tuning run\'s best numbers into the design: each goes to the design that owns its node, and every '
+     'design changed gets a new revision. Refused when no candidate met the limits or the design changed since.'),
     ('controlspace-joint-link', 'joint_link',
      {'binding_name': "a ControlBinding of board 'can-joint' that states its twin",
       'setpoint': 'the step, rad of the output shaft', 't_end': 'how long to run, s',

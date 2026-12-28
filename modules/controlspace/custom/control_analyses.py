@@ -180,8 +180,8 @@ def _single(design, measurements=None):
         {n: o for n, o in m.items() if n != prim[0]}
 
 
-def _trial(manager, design_name, plant, setpoint, t_end, limits, measurements=None, probes=None):
-    design = CS.design_specs(manager, design_name)
+def _trial(manager, design_name, plant, setpoint, t_end, limits, measurements=None, probes=None, design=None):
+    design = design or CS.design_specs(manager, design_name)
     sp, y, act, more = _single(design, measurements)
     probes = list(probes or [])
     gone = [p_ for p_ in probes if p_ not in design['specs']]
@@ -523,6 +523,128 @@ def plant_from_world(manager, plant_name='', world_xml='', actuator='', joint=''
                     period_s=lin['period_s'], rest=lin['rest'], poles=f['poles'], unstable=f['poles'][0] > 1 + 1e-9,
                     review=rev, source=src)
     return _answer(run)
+
+
+def _tune(manager, design_name, plant, setpoint, t_end, search, objective, limits, measurements):
+    from controlspace.custom import control_tune as TU
+    design = CS.design_specs(manager, design_name)
+    sp, y, act, more = _single(design, measurements)
+    if setpoint is None or t_end is None:
+        raise ValueError('a search states its setpoint and its duration t_end (s); neither is assumed')
+    setpoint, t_end = _num('setpoint', setpoint), _num('t_end', t_end)
+    if setpoint == 0 or t_end < 2 * design['period_s']:
+        raise ValueError('the setpoint must not be 0 and t_end must cover at least two control periods')
+    lim = design['specs'][sp]['params']
+    if (lim.get('lo') is not None and setpoint < lim['lo']) or (lim.get('hi') is not None and setpoint > lim['hi']):
+        raise ValueError("setpoint %r is outside the design's limits %r..%r" % (setpoint, lim.get('lo'), lim.get('hi')))
+    make, facts = plant_factory(manager, plant)
+    have = make()[1].outputs()
+    bad_out = sorted(o for o in more.values() if o not in have)
+    if bad_out:
+        raise ValueError("plant '%s' has no output %s; it measures %s" % (plant, ', '.join(bad_out), ', '.join(sorted(have))))
+    res = TU.search(design, make, sp, y, act, more, setpoint, t_end, search, objective, limits)
+    best, apply, fixed, owners = res['best'], {}, {}, []
+    if best is not None:
+        apply = dict(best['params'])
+        tuned = TU.with_params(design, {(a_['node'], a_['param']): best['params'][a_['key']] for a_ in res['axes']})
+        step_limits = {k: v for k, v in res['limits'].items() if k in LIMITS}
+        fixed = _trial(manager, design_name, plant, setpoint, t_end, step_limits, more, design=tuned)['fixed']
+    for a_ in res['axes']:
+        spec = design['specs'][a_['node']]
+        owners.append(dict(key=a_['key'], design=spec['inside'], node=a_['node'].rsplit('/', 1)[-1], param=a_['param'],
+                           now=spec['params'][a_['param']]))
+    return dict(ok=True, design=design['name'], design_rev=design['revision'], period_s=design['period_s'], plant=facts,
+                inputs=dict(setpoint=setpoint, t_end=t_end, search=search, objective=objective, limits=res['limits'],
+                            measurements=more),
+                axes=res['axes'], owners=owners, counts=res['counts'], map=res['map'], best=best,
+                nearest_miss=res['nearest_miss'], apply=apply, fixed=fixed,
+                verdict='' if not res['limits'] else 'met' if best is not None else 'missed', candidates=res['candidates'])
+
+
+@read_only
+def tune(manager, design_name='', plant='', setpoint=None, t_end=None, search=None, objective='', limits=None,
+         measurements=None, **_):
+    """Search numbers of a design (gains, limits) against a ControlPlant by the step metrics. Every combination of
+    the stated values is run and returned with what it did; `best` is the one with the smallest objective among
+    those that meet the limits, `apply` its numbers. Nothing is kept and the design is not changed."""
+    return _answer(lambda: _tune(manager, design_name, plant, setpoint, t_end, search, objective, limits, measurements))
+
+
+def tune_record(manager, design_name='', plant='', setpoint=None, t_end=None, search=None, objective='', limits=None,
+                measurements=None, notes='', **_):
+    """The same search, KEPT as one ControlRun row (kind `tuning`) holding every candidate, whether any met the
+    limits or not: the candidates that missed or diverged are the map of what does not work."""
+    res = tune(manager, design_name, plant, setpoint, t_end, search, objective, limits, measurements)
+    if not res.get('ok'):
+        return res
+    base = '%s@%d:%s:tune' % (res['design'], res['design_rev'], plant)
+    n = 1 + sum(1 for r in _rows(manager, 'ControlRun') if str(_g(r, 'name', '')).startswith(base + ':'))
+    best = res['best'] or {}
+    fields = dict(name='%s:%d' % (base, n), design_name=res['design'], design_rev=res['design_rev'], plant_name=plant,
+                  kind='tuning', inputs_json=json.dumps(dict(res['inputs'], owners=res['owners'], apply=res['apply'],
+                                                             counts=res['counts']), sort_keys=True),
+                  metrics_json=json.dumps(best.get('metrics') or {}, sort_keys=True),
+                  margins_json=json.dumps(best.get('margins') or {}, sort_keys=True), verdict=res['verdict'],
+                  fixed_json=json.dumps(res['fixed'], sort_keys=True), trace_json=json.dumps(res['candidates']),
+                  ran_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), notes=notes or '')
+    _keep(manager, 'ControlRun', fields, 'controlspace tuning run')
+    return dict(res, run=fields['name'])
+
+
+def tune_apply(manager, run_name='', **_):
+    """Put a kept tuning run's best numbers into the design's rows. Each number goes to the design that OWNS its
+    node (a layer inside the stack may be another design, shared by other stacks: the answer names every design
+    changed), and each changed design's revision goes up by one, as does the tuned design's own. Refused when the
+    run found no candidate that met its limits, or when the tuned design has changed since the run."""
+    def run():
+        row = next((r for r in _rows(manager, 'ControlRun') if _g(r, 'name') == run_name), None)
+        if row is None or _g(row, 'kind') != 'tuning':
+            raise ValueError("no kept tuning run named '%s'" % run_name)
+        asked = json.loads(_g(row, 'inputs_json') or '{}')
+        apply, owners = asked.get('apply') or {}, asked.get('owners') or []
+        if not apply:
+            raise ValueError("tuning run '%s' found no candidate that met its limits: there is nothing to apply (its "
+                             'candidates are kept, and its nearest miss is in the search\'s answer)' % run_name)
+        top = _g(row, 'design_name')
+        now = CS.design_specs(manager, top)
+        if now['revision'] != _g(row, 'design_rev'):
+            raise ValueError("design '%s' is at revision %d; the run tuned revision %d: search again"
+                             % (top, now['revision'], _g(row, 'design_rev')))
+        changed, touched = [], []
+        for o in owners:
+            node = next((r for r in _rows(manager, 'ControlNode')
+                         if _g(r, 'design_name') == o['design'] and _g(r, 'name') == o['node']), None)
+            if node is None:
+                raise ValueError("node '%s' of design '%s' is gone; nothing was changed" % (o['node'], o['design']))
+            params = json.loads(_g(node, 'params_json') or '{}')
+            if params.get(o['param']) != o['now']:
+                raise ValueError("%s.%s of design '%s' is %r now, not the %r the run started from; nothing was changed"
+                                 % (o['node'], o['param'], o['design'], params.get(o['param']), o['now']))
+            touched.append((node, params, o))
+        for node, params, o in touched:
+            params[o['param']] = apply[o['key']]
+            _set(node, 'params_json', json.dumps(params))
+            changed.append(dict(design=o['design'], node=o['node'], param=o['param'], was=o['now'], now=apply[o['key']]))
+        revs = {}
+        for name in sorted({top} | {o['design'] for o in owners}):
+            d = next(r for r in _rows(manager, 'ControlDesign') if _g(r, 'name') == name)
+            _set(d, 'revision', int(_g(d, 'revision') or 0) + 1)
+            revs[name] = int(_g(d, 'revision'))
+        try:
+            from polariApiServer.persist_debounce import schedule_persist
+            schedule_persist(manager, reason='controlspace tuning applied')
+        except Exception:                                      # noqa: BLE001 - a stub manager cannot persist
+            pass
+        return dict(ok=True, run=run_name, changed=changed, revisions=revs,
+                    note='firmware built from an earlier revision of these designs reports that revision; rebuild it')
+    return _answer(run)
+
+
+def _set(row, key, value):
+    if isinstance(row, dict):
+        row[key] = value
+    else:
+        setattr(row, key, value)
 
 
 @read_only

@@ -20,6 +20,12 @@ class ControlRun(treeObject):
     trial (worst difference, in counts), present only when the design states its fraction bits. `trace_json` is the
     response itself, thinned to at most 200 points.
 
+    A run of kind `tuning` (cs-8) is one SEARCH: `inputs_json` holds the search as asked (which numbers, which
+    values, the objective, the limits), which design owns each tuned number and what it was, and `apply`, the best
+    candidate's numbers (empty when none met the limits). `trace_json` is then the table of EVERY candidate
+    (its numbers, verdict met / missed / diverged, metrics, margins); `metrics_json` and `margins_json` are the
+    best candidate's; `verdict` is `met` when some candidate met the limits.
+
     Related concepts: ControlDesign, ControlPlant.
     """
 
@@ -32,7 +38,7 @@ class ControlRun(treeObject):
         self.design_name = design_name
         self.design_rev = design_rev
         self.plant_name = plant_name
-        self.kind = kind  # step-response
+        self.kind = kind  # step-response | tuning
         self.inputs_json = inputs_json
         self.metrics_json = metrics_json
         self.margins_json = margins_json

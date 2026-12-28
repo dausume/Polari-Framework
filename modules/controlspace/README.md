@@ -75,6 +75,25 @@ A joint behind a CAN bus is driven through `control_can_motor.JointLink`: the co
 joint's command lease) and turns the joint's feedback and status frames into the loop's report. `SimJoint` answers
 the same frames for the twin. Not run against a real adapter or a real joint.
 
+## Tuning (cs-8)
+
+`controlspace-tune` searches numbers of a design against a plant: a PID's gains, a gain block's `k`, a limit.
+
+- **What is searched is stated.** `search` is `{"<node>.<param>": axis}`; a node inside a component is named by its
+  path (`vel/vpi.kp`). An axis is `{"values": [...]}` or `{"lo", "hi", "steps", "scale": "linear" | "log"}`.
+- **Every combination is run**, up to 2000 per search. Nothing is skipped, so the answer is a map with no holes.
+- **`objective`** is the measured value made small: `rise_s`, `settling_s`, `overshoot`, `steady_state_error`,
+  `iae` (integral of the absolute error) or `peak_drive`.
+- **`limits`** are the step trial's own plus `drive_max`. The best candidate is the one with the smallest
+  objective among those that meet them.
+- **A candidate that misses or diverges is an answer too**: it is in the table with its verdict and why. When none
+  meets the limits the answer names the nearest miss.
+
+`controlspace-tune-record` keeps the search as one `ControlRun` of kind `tuning` holding every candidate.
+`controlspace-tune-apply` puts a kept run's best numbers into the design: each goes to the design that owns its
+node, and every design changed gets a new revision. It is refused when no candidate met the limits, or when the
+design or the number changed since the search.
+
 ## A joint as a device: the gateway (cs-11)
 
 A joint is bound like a board: a `ControlBinding` row of board `can-joint` (design, loop name, wire device id; in
