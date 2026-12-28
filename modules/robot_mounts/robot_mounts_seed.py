@@ -6,7 +6,8 @@ and none has a source yet. The doors are AnalysisDefinition rows, each with a on
 """
 import json
 
-from robot_mounts.robot_mounts_basis import RoboticJointMount, JointMechanicalDriveMount, RoboticCableBoxJointMount
+from robot_mounts.robot_mounts_basis import (RoboticJointMount, JointMechanicalDriveMount, RoboticCableBoxJointMount,
+                                             RoboticSwitchedJointMount)
 
 PROV = 'rm-1'
 _A = (
@@ -23,6 +24,16 @@ _A = (
       'shafts': 'optional JSON object {mount: shaft angle in rad}: gives the axis angles'},
      'Every mount of one arm together: the matrix from axis angles to drive-unit shaft angles (cables that cross an '
      'axis couple it), and the angles on the other side of it for the ones given.'),
+    ('robot-mounts-shared-unit', 'shared_unit',
+     {'arm_ref': 'the arm', 'drive_unit_instance': 'the one physical drive unit several switched mounts share',
+      'moves': 'optional JSON list, in order: [{"axis": ..., "by_rad": ...}], the joints to move one after another',
+      'engaged': 'optional: the axis the unit is connected to at the start',
+      'max_speed_rad_s': 'optional: the drive unit\'s speed at its output shaft, rad/s',
+      'loads': 'optional JSON object {axis: the torque its lock must hold, N m}'},
+     'One drive unit shared by several joints through a selector: which joints, how each is held while the unit is '
+     'elsewhere, what is unsafe about it (a joint with no lock, a lock that lets go without power, a lock weaker than '
+     'its load), where a toothed clutch or lock can rest, and, for a list of moves, the steps in their safe order '
+     '(lock, confirm, unload, disengage, align, engage, confirm, release) with the time they take.'),
 )
 SEED_ROBOT_MOUNT_ANALYSES = [dict(name=n, domain='robot_mounts', callable_ref='robot_mounts.custom.mount_map:' + fn,
                                   description=d, params_json=json.dumps(p), enabled=True, is_prior=True,
@@ -56,6 +67,7 @@ ROBOT_MOUNTS_SEED_PAIRS = [
     ('RoboticJointMount', RoboticJointMount, []),
     ('JointMechanicalDriveMount', JointMechanicalDriveMount, []),
     ('RoboticCableBoxJointMount', RoboticCableBoxJointMount, []),
+    ('RoboticSwitchedJointMount', RoboticSwitchedJointMount, []),
 ]
 
 

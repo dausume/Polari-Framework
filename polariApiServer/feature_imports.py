@@ -983,7 +983,8 @@ FEATURE_IMPORT_BLOCKS = (
     # robot_mounts (Dustin 2026-12-28): how a mechanical drive unit reaches one axis of a robot arm.
     ('robot_mounts', (
         ('robot_mounts.robot_mounts_basis', ('RoboticJointMount', 'JointMechanicalDriveMount',
-                                             'RoboticCableBoxJointMount', 'ROBOT_MOUNTS_CLASSES')),
+                                             'RoboticCableBoxJointMount', 'RoboticSwitchedJointMount',
+                                             'ROBOT_MOUNTS_CLASSES')),
         ('robot_mounts.robot_mounts_seed', ('ROBOT_MOUNTS_SEED_PAIRS',)),
     )),
     # maker_projects (arc prj, Dustin 2026-12-12: a "Project Management" page that assesses a project's viability and

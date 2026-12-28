@@ -36,7 +36,8 @@
   "objects": [
    "objects/mounts/JointMechanicalDriveMount",
    "objects/mounts/RoboticCableBoxJointMount",
-   "objects/mounts/RoboticJointMount"
+   "objects/mounts/RoboticJointMount",
+   "objects/mounts/RoboticSwitchedJointMount"
   ],
   "basis": [
    "robot_mounts_basis"
@@ -54,7 +55,8 @@
  "classes": [
   "JointMechanicalDriveMount",
   "RoboticCableBoxJointMount",
-  "RoboticJointMount"
+  "RoboticJointMount",
+  "RoboticSwitchedJointMount"
  ],
  "imports": [
   [
@@ -63,6 +65,7 @@
     "RoboticJointMount",
     "JointMechanicalDriveMount",
     "RoboticCableBoxJointMount",
+    "RoboticSwitchedJointMount",
     "ROBOT_MOUNTS_CLASSES"
    ]
   ],

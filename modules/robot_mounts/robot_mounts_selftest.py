@@ -43,10 +43,11 @@ def row(cls, **k):
 
 
 # ---- the rows
-check('the three rows are RoboticJointMount and its two variants; every argument has a default, manager comes last, '
+check('the rows are RoboticJointMount and its three variants; every argument has a default, manager comes last, '
       'and no number has a default value: a radius, a length, a zero offset not stated is None, a direction and a '
       'number of cable runs not stated is 0 (refused), never a guess',
-      [c.__name__ for c in B.ROBOT_MOUNTS_CLASSES] == ['RoboticJointMount', 'JointMechanicalDriveMount', 'RoboticCableBoxJointMount']
+      [c.__name__ for c in B.ROBOT_MOUNTS_CLASSES] == ['RoboticJointMount', 'JointMechanicalDriveMount', 'RoboticCableBoxJointMount',
+                                                    'RoboticSwitchedJointMount']
       and all(p.default is not inspect.Parameter.empty for c in B.ROBOT_MOUNTS_CLASSES for p in args(c))
       and all(list(inspect.signature(getattr(c.__init__, '__wrapped__', c.__init__)).parameters)[-1] == 'manager'
               for c in B.ROBOT_MOUNTS_CLASSES)
@@ -55,7 +56,7 @@ check('the three rows are RoboticJointMount and its two variants; every argument
       and {p.name: p.default for p in args(B.RoboticCableBoxJointMount)}['cable_runs'] == 0)
 check('a drive unit is named, never described: no row of this module holds a motor, gearbox or encoder figure',
       not [p.name for c in B.ROBOT_MOUNTS_CLASSES for p in args(c)
-           if any(w in p.name for w in ('gear', 'motor', 'encoder', 'torque', 'inertia', 'resistance'))]
+           if any(w in p.name for w in ('gear', 'motor', 'encoder', 'rated', 'inertia', 'resistance', 'constant'))]
       and 'drive_unit_ref' in [p.name for p in args(B.RoboticJointMount)])
 
 # ---- a drive unit at the joint
@@ -141,7 +142,7 @@ check('a mount is refused without its drive unit, its source, a direction of +1 
       'does not state its drive_unit_ref' in bad(lambda: mount(drive_unit_ref=''))
       and 'does not state its source' in bad(lambda: mount(source=''))
       and 'does not state its direction' in bad(lambda: mount(direction=0))
-      and 'it is one of cable-box, drive-at-joint' in bad(lambda: mount(variant='belt'))
+      and 'it is one of cable-box, drive-at-joint, switched' in bad(lambda: mount(variant='belt'))
       and 'has 0 JointMechanicalDriveMount rows' in bad(lambda: mount())
       and "no RoboticJointMount named 'nope'" in bad(lambda: MM.read(M, 'nope')))
 
@@ -183,11 +184,11 @@ for a_ in S.SEED_ROBOT_MOUNT_ANALYSES:
 c1 = call['robot-mounts-check'](M, mount_name='el', rated_torque_nm='3.0', max_speed_rad_s=4.0)
 c2 = call['robot-mounts-arm'](M, arm_ref='arm-a', axes=json.dumps(q))
 c3 = call['robot-mounts-arm'](M, arm_ref='arm-a', shafts=dict(sh=0.5, el=-1.9))
-check('the two doors are AnalysisDefinition rows with a one-call solution each, both marked read-only, and no mount is '
+check('the doors are AnalysisDefinition rows with a one-call solution each, all marked read-only, and no mount is '
       'seeded (a pulley radius is a fact of one built arm). robot-mounts-check answers one mount; robot-mounts-arm '
       'reads every mount of an arm, names the coupled axes, and gives the shafts for the axes or the axes for the '
       'shafts; a refusal is an answer (ok False with the words)',
-      sorted(call) == ['robot-mounts-arm', 'robot-mounts-check'] and len(S.SEED_ROBOT_MOUNT_SOLUTIONS) == 2
+      sorted(call) == ['robot-mounts-arm', 'robot-mounts-check', 'robot-mounts-shared-unit'] and len(S.SEED_ROBOT_MOUNT_SOLUTIONS) == 3
       and all(getattr(f, 'polari_read_only', False) is True for f in call.values())
       and all(rows == [] for n, _c, rows in S.ROBOT_MOUNTS_SEED_PAIRS if n in M.objectTables)
       and c1['ok'] and abs(c1['at_axis']['torque_nm'] - 8.4681) < 1e-9 and c1['variant'] == 'cable-box'
@@ -196,6 +197,102 @@ check('the two doors are AnalysisDefinition rows with a one-call solution each, 
       and call['robot-mounts-arm'](M, arm_ref='no-arm') == dict(ok=False, error="no RoboticJointMount states arm_ref 'no-arm'")
       and call['robot-mounts-check'](M, mount_name='el', rated_torque_nm='much')['ok'] is False, (c1, c2, c3))
 
+
+# ---- one drive unit shared by several joints through a selector
+import math
+
+
+def switched(axis, output, **k):
+    row(B.RoboticJointMount, name='sw-' + axis, arm_ref='arm-s', axis_ref=axis, drive_unit_ref='unit-1',
+        drive_unit_instance='box-unit', variant='switched', direction=1, zero_offset_rad=0.0, source=SRC)
+    d = dict(name='sw-%s-d' % axis, mount_ref='sw-' + axis, box_on='base', selector_kind='dog-clutch', output=output, ratio=4.0,
+             engage_positions=6, efficiency='0.9', lock_kind='dog-lock', lock_positions=72, lock_holds_without_power='yes',
+             lock_holding_torque_nm='20', shift_time_s='0.5', source=SRC)
+    row(B.RoboticSwitchedJointMount, **dict(d, **k))
+
+
+switched('lift', 1)
+switched('swing', 2, ratio=2.0)
+ts = MM.transmission(MM.read(M, 'sw-lift'))
+sa = MM.at_axis(ts, rated_torque_nm=3.0, max_speed_rad_s=4.0)
+check('a SWITCHED mount: the unit reaches this joint through a selector at a ratio of 4, so its 3 N m and 4 rad/s are '
+      '%.1f N m and %.0f rad/s at the axis while it is the joint connected. A 6-tooth dog clutch engages every '
+      '2 pi / 6 / 4 = %.4f rad of the axis and a 72-place dog lock holds every 2 pi / 72 = %.4f rad; the lock holds '
+      'without power, up to 20 N m' % (sa['torque_nm'], sa['speed_rad_s'], ts['switched']['engage_pitch_at_axis_rad'],
+                                       ts['switched']['lock_pitch_at_axis_rad']),
+      ts['ratio'] == 4.0 and abs(sa['torque_nm'] - 3.0 * 4 * 0.9) < 1e-12 and sa['speed_rad_s'] == 1.0
+      and abs(ts['switched']['engage_pitch_at_axis_rad'] - 2 * math.pi / 24) < 1e-12
+      and abs(ts['switched']['lock_pitch_at_axis_rad'] - 2 * math.pi / 72) < 1e-12
+      and ts['switched']['lock_holds_without_power'] is True and ts['switched']['lock_holding_torque_nm'] == 20.0
+      and ts['switched']['hazards'] == [] and ts['unknown'] == [], ts)
+group = MM.shared_units([MM.read(M, 'sw-lift'), MM.read(M, 'sw-swing')])['box-unit']
+plan = MM.shared_plan(group, [('lift', 0.5), ('swing', -1.0), ('lift', 0.25)], engaged='lift', max_speed_rad_s=4.0)
+check('the joints of a shared unit move ONE AT A TIME, and a change of joint is done in one order only: lock the joint '
+      'the unit is on, confirm it, unload the unit, disengage; align to the next joint\'s teeth, engage, confirm, '
+      'release its lock. Three moves (lift 0.5 rad, swing -1 rad, lift 0.25 rad) starting on the lift are 2 shifts '
+      'and, by hand, 0.5 x 4 / 4 + 0.5 + 1 x 2 / 4 + 0.5 + 0.25 x 4 / 4 = %.2f s' % plan['time_s'],
+      plan['shifts'] == 2 and plan['one_at_a_time'] is True and abs(plan['time_s'] - 2.25) < 1e-12 and plan['ends_on'] == 'lift'
+      and plan['steps'][:10] == [('move', 'lift', 0.5), ('lock', 'lift'), ('confirm-locked', 'lift'), ('unload-unit', 'lift'),
+                                 ('disengage', 'lift'), ('align', 'swing'), ('engage', 'swing'), ('confirm-engaged', 'swing'),
+                                 ('release-lock', 'swing'), ('move', 'swing', -1.0)]
+      and MM.shared_plan(group, [('swing', 0.1)])['steps'][0] == ('align', 'swing'), plan)
+check('teeth decide where a joint can rest: the lift can stop only on the coarser of its two pitches (the clutch\'s '
+      '%.4f rad), so at worst %.4f rad from where it is wanted; the answer gives that per axis, not a promise of any '
+      'angle' % (plan['rest']['lift']['pitch_rad'], plan['rest']['lift']['worst_error_rad']),
+      abs(plan['rest']['lift']['pitch_rad'] - 2 * math.pi / 24) < 1e-12
+      and abs(plan['rest']['lift']['worst_error_rad'] - math.pi / 24) < 1e-12
+      and abs(plan['rest']['swing']['pitch_rad'] - 2 * math.pi / 12) < 1e-12)
+switched('swing', 2, ratio=2.0, lock_kind='none', lock_positions=None, lock_holds_without_power='', lock_holding_torque_nm='',
+         shift_time_s='not stated')
+switched('lift', 1, lock_kind='spring-brake', lock_positions=None, lock_holds_without_power='no', selector_kind='friction-clutch',
+         engage_positions=None)
+g_bad = [MM.read(M, 'sw-lift'), MM.read(M, 'sw-swing')]
+mixed = bad(lambda: MM.shared_units(g_bad))
+switched('swing', 2, ratio=2.0, lock_kind='none', lock_positions=None, lock_holds_without_power='', lock_holding_torque_nm='',
+         shift_time_s='not stated', selector_kind='friction-clutch', engage_positions=None)
+g2 = MM.shared_units([MM.read(M, 'sw-lift'), MM.read(M, 'sw-swing')])['box-unit']
+p2 = MM.shared_plan(g2, [('swing', 1.0)], engaged='lift', max_speed_rad_s=4.0, loads=dict(lift=25.0))
+check('what is unsafe is said, not left to be found: a joint with no lock (free whenever the unit is elsewhere), a lock '
+      'that lets go without power, a lock holding 20 N m under a 25 N m load, and a friction clutch (it can slip, so '
+      'the unit\'s encoder does not give the axis). A shift time not stated leaves the time unknown, not short',
+      len(p2['hazards']) == 5 and any('no lock' in h for h in p2['hazards']) and any('lets go without power' in h for h in p2['hazards'])
+      and any('holds 20 N m; its load is 25 N m' in h for h in p2['hazards'])
+      and sum(1 for h in p2['hazards'] if 'can slip' in h) == 2 and p2['time_s'] is None and len(p2['unknown']) == 1, p2)
+switched('lift', 1)
+switched('swing', 2, ratio=2.0)
+row(B.RoboticJointMount, name='fixed-too', arm_ref='arm-s', axis_ref='wrist', drive_unit_ref='unit-1',
+    drive_unit_instance='box-unit', variant='drive-at-joint', direction=1, zero_offset_rad=0.0, source=SRC)
+row(B.JointMechanicalDriveMount, name='fixed-too-d', mount_ref='fixed-too', body_on='base', output_on='hand', source=SRC)
+also_fixed = bad(lambda: MM.shared_units([MM.read(M, n) for n in ('sw-lift', 'sw-swing', 'fixed-too')]))
+del M.objectTables['RoboticJointMount']['fixed-too']
+
+
+def sw_bad(**k):
+    switched('swing', k.pop('output', 2), **dict(dict(ratio=2.0), **k))
+    try:
+        return bad(lambda: MM.shared_units([MM.read(M, 'sw-lift'), MM.read(M, 'sw-swing')]))
+    finally:
+        switched('swing', 2, ratio=2.0)
+
+
+check('a shared unit must be one thing: joints stating different selector kinds, two joints on one selector output, the '
+      'unit placed on different links, and a unit behind a selector that is also fixed to an axis are refused; so are '
+      'a dog clutch without its tooth count, a lock that does not say whether it holds without power, a lock kind '
+      'left empty (none must be SAID), and tooth counts on a clutch or lock that has no teeth',
+      'different selector kinds' in mixed and 'same selector output' in sw_bad(output=1)
+      and 'on different links' in sw_bad(box_on='upper-arm') and 'cannot also be fixed to an axis' in also_fixed
+      and 'engage_positions' in sw_bad(engage_positions=None) and 'state lock_holds_without_power' in sw_bad(lock_holds_without_power='')
+      and 'none is a statement too' in sw_bad(lock_kind='') and 'belongs to a dog lock' in sw_bad(lock_kind='spring-brake')
+      and 'belongs to a dog clutch' in sw_bad(selector_kind='differential-brake'), (mixed, also_fixed))
+d1 = call['robot-mounts-shared-unit'](M, arm_ref='arm-s', drive_unit_instance='box-unit', engaged='lift', max_speed_rad_s='4',
+                                      moves=json.dumps([dict(axis='lift', by_rad=0.5), dict(axis='swing', by_rad=-1.0)]))
+d2 = call['robot-mounts-arm'](M, arm_ref='arm-s')
+check('through the doors: robot-mounts-shared-unit gives the joints of the unit, each one\'s lock, the steps and the '
+      'time (%.1f s for the two moves); robot-mounts-arm names the unit and the axes sharing it; asking for a unit '
+      'that is not shared is an answer' % d1['time_s'],
+      d1['ok'] and d1['axes'] == ['lift', 'swing'] and d1['shifts'] == 1 and abs(d1['time_s'] - 1.5) < 1e-12
+      and d1['locks']['lift']['lock'] == 'dog-lock' and d2['ok'] and d2['shared_units'] == {'box-unit': ['lift', 'swing']}
+      and call['robot-mounts-shared-unit'](M, arm_ref='arm-s', drive_unit_instance='other')['ok'] is False, (d1, d2))
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
