@@ -222,9 +222,9 @@ check('cluster: 500M on 4 cards over 10 Gb/s trains data parallel at 71% (6.55 s
       cl.get('strategy') == 'data parallel' and cl.get('efficiency') == 0.711 and c4['substrate']['name'] == 'card x4', cl)
 check('cluster: ...so 4 x 0.036 x 0.711 ATU/h: 6 ATU buffered in 2.44 days', c4['time']['buffered_text'] == '2.44 days',
       c4['time'])
-check('cluster: cost is 4 copies (card + its electricity), and says the network is not priced',
-      abs(c4['cost']['usd_buffered'] - 4 * (1000 + 0.5 * c4['time']['buffered_hours'] * 0.15)) < 0.5
-      and 'not priced' in c4['cost']['note'], c4['cost'])
+check('cluster: cost is 4 copies (card + its electricity) + the 10 Gb/s network (4 NICs + a switch, cables unpriced)',
+      abs(c4['cost']['usd_buffered'] - 4 * (1000 + 0.5 * c4['time']['buffered_hours'] * 0.15)
+          - (4 * 26.09 + 122.95)) < 0.5 and 'not priced' in c4['cost']['note'], c4['cost'])
 one = tp.estimate({'params': 2e9, 'substrate': 'card'}, OFFERS)
 two = tp.estimate({'params': 2e9, 'substrate': 'card', 'count': 2, 'link_gbps': 10}, OFFERS)
 check('cluster: 2B is infeasible on one card (1.05B) and feasible on two (memory adds: 2.1B)',
@@ -262,7 +262,8 @@ check('mixed: the rate is the SUM of the members x the efficiency ((0.036 + 0.18
       abs(mx['rate']['atu_per_day'] - (0.036 + 0.18) * 24 * c['efficiency']) < 0.01, (mx['rate'], c))
 check('mixed: the cost is each member\'s own (the card bought + the rental by the hour)',
       abs(mx['cost']['usd_buffered'] - (1000 + 0.5 * mx['time']['buffered_hours'] * 0.15
-                                        + 2.0 * mx['time']['buffered_hours'])) < 1, mx['cost'])
+                                        + 2.0 * mx['time']['buffered_hours'])) < 1
+      and 'internet' in mx['cost']['note'], mx['cost'])
 sh = tp.estimate({'params': 3e9, 'substrate_kind': 'cluster', 'substrate': 'offer:card*3', 'link_gbps': 10}, OFFERS)
 check('mixed: equal shards, so three 24 GB cards hold 3 x 1.05B = 3.15B: 3B trains sharded',
       sh['feasible']['verdict'] == 'feasible' and sh['substrate']['cluster']['strategy'].startswith('sharded'), sh['feasible'])
@@ -312,6 +313,16 @@ check('plans: link_efficiency is a knob, in (0, 1] (4 cards on 10 Gb/s at a meas
       tp.estimate({'params': 5e8, 'substrate': 'card', 'count': 4, 'link_gbps': 10, 'link_efficiency': 0.5}, OFFERS)
       ['substrate']['cluster']['efficiency'] < 0.711
       and not tp.estimate({'params': 5e8, 'substrate': 'card', 'link_efficiency': 1.5}, OFFERS)['ok'])
+
+check('network: 1 Gb/s costs nothing (on every board); two at 10 Gb/s = two used NICs cabled directly',
+      tp.network_usd(4, 1) == (0.0, '') and abs(tp.network_usd(2, 10)[0] - 52.18) < 0.01)
+check('network: three or four at 10 Gb/s add the 4-port switch; five, or 25 Gb/s, are unpriced and say so',
+      abs(tp.network_usd(4, 10)[0] - (4 * 26.09 + 122.95)) < 0.01 and tp.network_usd(5, 10)[0] is None
+      and tp.network_usd(2, 25)[0] is None and 'not priced' in tp.network_usd(5, 10)[1])
+_c1 = tp.estimate({'params': 5e8, 'substrate': 'buy-rtx-3090-used', 'count': 4, 'link_gbps': 1}, SEED_COMPUTE_OFFERS)
+_c10 = tp.estimate({'params': 5e8, 'substrate': 'buy-rtx-3090-used', 'count': 4, 'link_gbps': 10}, SEED_COMPUTE_OFFERS)
+check('network: four bought 3090s at 10 Gb/s carry the network in the cost, and the note names it',
+      'ConnectX-3' in _c10['cost']['note'] and _c10['cost']['usd_buffered'] > 4 * (650 + 424.95), _c10['cost'])
 
 mgr = types.SimpleNamespace(objectTables={
     'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},

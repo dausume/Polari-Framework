@@ -335,15 +335,46 @@ def _row_dict(r):
     return {k: getattr(r, k, None) for k in ac.READING_KEYS + ('node_name', 'name', 'busy', 'observed_at')}
 
 
+# The network between the members of a cluster: 1 Gb/s is taken as on every board already; 10 Gb/s is priced from
+# cited used / street parts. Two members connect directly (no switch); up to four share one 4-port switch.
+NETWORK_10G = {
+    'nic_usd': 26.09,   # a used Mellanox ConnectX-3 MCX311A-XCAT (one SFP+ port): an eBay sale, 2025-11 (research 2026-12-27)
+    'switch_usd': 122.95, 'switch_ports': 4,   # MikroTik CRS305-1G-4S+IN, 4x SFP+: Baltic Networks, read 2026-12-27
+    'note': 'SFP+ direct-attach cables are not priced',
+}
+
+
+def network_usd(members, link_gbps):
+    """(usd, note) for the network a cluster of `members` machines needs at `link_gbps`; usd None when unpriced."""
+    n = int(members)
+    if n < 2 or link_gbps <= 1:
+        return 0.0, ''
+    if link_gbps > 10:
+        return None, 'the %g Gb/s network between the %d is not priced (10 Gb/s is)' % (link_gbps, n)
+    if n > NETWORK_10G['switch_ports']:
+        return None, ('the 10 Gb/s network between the %d is not priced: more than one %d-port switch'
+                      % (n, NETWORK_10G['switch_ports']))
+    usd = NETWORK_10G['nic_usd'] * n + (NETWORK_10G['switch_usd'] if n > 2 else 0.0)
+    return usd, ('the 10 Gb/s network: %d used ConnectX-3 cards%s, $%.0f; %s'
+                 % (n, ' and a 4-port SFP+ switch' if n > 2 else ' cabled directly', usd, NETWORK_10G['note']))
+
+
 def _cost(o, hours, p):
     if isinstance(o, list):                                # a mixed cluster: each member's own cost, summed
         q = dict(p, count=1.0)
         parts = [_cost(x, hours, q) for x in o if x is not None]
         if not parts:
             return None, ''
-        why = '; '.join(sorted({w for _, w in parts if w} | {'members you already own cost only electricity you have '
-                                                              'not priced'} if None in o else {w for _, w in parts if w}))
-        return sum(c or 0 for c, _ in parts), why
+        why = sorted({w for _, w in parts if w} | ({'members you already own cost only electricity you have '
+                                                    'not priced'} if None in o else set()))
+        total = sum(c or 0 for c, _ in parts)
+        if any(str(_g(x, 'kind') or '').startswith('rent') for x in o if x is not None):
+            why.append('the link to a rented machine is the internet, not a network you buy: not priced')
+        else:
+            net, nwhy = network_usd(len(o), p['link_gbps'])
+            total += net or 0.0
+            why.append(nwhy)
+        return total, '; '.join(w for w in why if w)
     if o is None:
         return None, ''
     kind, cur = _g(o, 'kind'), _g(o, 'currency') or 'USD'
@@ -360,9 +391,11 @@ def _cost(o, hours, p):
         energy = float(_g(o, 'power_w') or 0) / 1000.0 * hours * p['kwh_price']
         why = ('needs a host that is not priced (%s)' % (_g(o, 'host_note') or 'a box that can take it')
                if _g(o, 'needs_host') and not _g(o, 'host_price') else '')
+        net = 0.0
         if n > 1:
-            why = '; '.join(x for x in (why, 'the %g Gb/s network between the %d is not priced' % (p['link_gbps'], n)) if x)
-        return (usd(price + host) + energy) * n, why
+            net, nwhy = network_usd(n, p['link_gbps'])
+            why = '; '.join(x for x in (why, nwhy) if x)
+        return (usd(price + host) + energy) * n + (net or 0.0), why
     return None, ''
 
 
