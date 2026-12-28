@@ -26,6 +26,7 @@ import copy
 import numpy as np
 
 from assembly_orchestrator.custom import ao_cameras as CAM
+from assembly_orchestrator.custom import ao_lasers as LZ
 from assembly_orchestrator.custom.ao_composite import EVENT_KINDS, event
 
 FAULTS = {
@@ -36,18 +37,21 @@ FAULTS = {
     'swap_part': 'object_update',      # a body is a different part than the twin says
     'shift_camera': 'camera_moved',    # a real camera is knocked off its registered pose
     'scale_load': 'force_mismatch',    # the real mass / friction / fit differs: the drive reads another torque
+    'shift_arm': 'alignment_mismatch',  # the real arm's base is not where the twin holds it (ao_lasers checks)
 }
 RESPONSES = ('stop', 'rescan', 'replan', 'continue')
 # the least an orchestrator must do per event; a stronger response (earlier in RESPONSES) also passes
-EXPECTED = {'new_object': 'stop', 'object_update': 'rescan', 'camera_moved': 'rescan', 'force_mismatch': 'stop'}
+EXPECTED = {'new_object': 'stop', 'object_update': 'rescan', 'camera_moved': 'rescan', 'force_mismatch': 'stop',
+            'alignment_mismatch': 'stop'}
 
 
-def world(bodies=(), cameras=(), loads=None):
+def world(bodies=(), cameras=(), loads=None, checks=()):
     """bodies: [{'id', 'part_ref', 'position_m', 'r_m' (bounding radius, for line of sight)}]
     cameras: ao_cameras.camera() pairs (their `real` pose is the simReal camera, `sim` the twin camera)
-    loads: {joint or drive name: predicted torque / force}, the same in both worlds until a fault."""
+    loads: {joint or drive name: predicted torque / force}, the same in both worlds until a fault.
+    checks: ao_lasers.check() alignment checks (the laser's `real` pose is simReal's, `sim` the twin's)."""
     return dict(bodies={b['id']: dict(b) for b in bodies}, cameras={c['name']: copy.deepcopy(c) for c in cameras},
-                loads=dict(loads or {}))
+                loads=dict(loads or {}), checks={c['name']: copy.deepcopy(c) for c in checks})
 
 
 def pair(w):
@@ -62,7 +66,8 @@ def fault(kind, subject, time_s, **params):
     remove_object  -
     swap_part      part_ref=...
     shift_camera   by_mm=[dx, dy, dz] and / or axis=[...]
-    scale_load     factor=..."""
+    scale_load     factor=...
+    shift_arm      by_mm=[dx, dy, dz] and / or turn_deg=[rx, ry, rz] about about_mm=[x, y, z] (subject: the arm)"""
     if kind not in FAULTS:
         raise ValueError('unknown fault %r' % kind)
     return dict(kind=kind, subject=subject, time_s=time_s, params=params, expect=FAULTS[kind])
@@ -86,6 +91,11 @@ def inject(sim_real, f):
         c['real'] = CAM.view(pos, p.get('axis', c['real']['axis']), 'shifted by a fault')
     elif k == 'scale_load':
         sim_real['loads'][s] = sim_real['loads'][s] * p['factor']
+    elif k == 'shift_arm':                             # every laser the arm carries goes with it
+        for c in sim_real.get('checks', {}).values():
+            if c['laser']['parent'] == s and c['laser']['real'] is not None:
+                c['laser']['real'] = LZ.moved(c['laser']['real'], p.get('by_mm', (0, 0, 0)), p.get('turn_deg', (0, 0, 0)),
+                                              p.get('about_mm', (0, 0, 0)))
     return sim_real
 
 
@@ -131,6 +141,21 @@ def differences(sim_real, twin, thresholds):
                 unjudged.append('%s load differs, no load threshold' % j)
             elif abs(v / tv - 1.0) > thresholds['load_ratio']:
                 out.append(dict(kind='force_mismatch', subject=j, magnitude=v / tv))
+    arms = {}
+    for n, c in sim_real.get('checks', {}).items():
+        tw = twin.get('checks', {}).get(n)
+        if tw is None or c['laser']['real'] is None or tw['laser']['sim'] is None:
+            continue
+        m = CAM.mismatch(dict(real=c['laser']['real'], sim=tw['laser']['sim']))
+        if m and (m['position_mm'] > 0 or m['angle_deg'] > 0):
+            a = arms.setdefault(c['laser']['parent'], dict(position_mm=0.0, angle_deg=0.0))
+            a.update(position_mm=max(a['position_mm'], m['position_mm']), angle_deg=max(a['angle_deg'], m['angle_deg']))
+    for arm, m in sorted(arms.items()):
+        tp, ta = thresholds.get('arm_position_mm'), thresholds.get('arm_angle_deg')
+        if tp is None or ta is None:
+            unjudged.append('%s is not where the twin holds it, no arm threshold' % arm)
+        elif m['position_mm'] > tp or m['angle_deg'] > ta:
+            out.append(dict(kind='alignment_mismatch', subject=arm, magnitude=m))
     return dict(differences=out, unjudged=unjudged)
 
 
@@ -153,6 +178,17 @@ def observable(diff, sim_real, measured_loads=None):
         seen = any(CAM.sees(c, (np.asarray(b['position_m'], float) * 1000).tolist())['ok']
                    for b in sim_real['bodies'].values())
         return (True, '') if seen else (False, 'the camera sees nothing known to compare against')
+    if k == 'alignment_mismatch':
+        # caught only if some alignment check of that arm reads other than the twin expects: its real beam against
+        # the real bodies, the twin's beam as the twin holds it
+        mine = [c for c in sim_real.get('checks', {}).values() if c['laser']['parent'] == diff['subject']]
+        if not mine:
+            return False, 'the arm carries no alignment laser'
+        for c in mine:
+            lit = LZ.sense(c, _spheres(sim_real))
+            if lit is not None and c['laser']['sim'] is not None and lit != LZ.cast(c['laser']['sim'], c['sensor'])['lit']:
+                return True, ''
+        return False, 'no alignment check of that arm changes its sensor: the error lies where its beams are blind'
     if measured_loads is None:
         return None, 'which drives are measured is not stated'
     return (True, '') if diff['subject'] in measured_loads else (False, 'that drive\'s load is not measured')

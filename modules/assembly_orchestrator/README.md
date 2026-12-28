@@ -56,3 +56,27 @@ they report (`controlspace.custom.control_actions`). `ao_loops` gives the compos
   `not_engaged(step, shared)` lets whoever runs a plan stop a move on a locked joint instead of waiting for ever.
   `ao_shared_selftest` runs all of it from mount rows to motion.
 
+## Arm-alignment lasers (`custom/ao_lasers.py`)
+
+Fixed photo-sensors sit in corners of the orchestration space; a laser is mounted at a stated place on an arm. The
+twin casts a ray from that same place (what is expected); the sensor is lit or dark (what is). Agreeing, they prove
+the arm aligned within what the check can tell, which is stated: the aperture's radius sideways, about radius over
+beam length in tilt, nothing along or about the beam. Disagreeing, they raise an `alignment_mismatch` event.
+`observability()` takes a set of checks as readings of one rigid error of the arm's base and says which of its six
+directions are caught, so sensors and check poses are added until none is left. In simReal the fault `shift_arm`
+moves the real arm and leaves the twin alone; an error no beam can see is a coverage gap, not a miss. A dark sensor
+says "outside", not by how much; beam spread, reflections and the sensor's threshold are not modelled.
+
+    PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_lasers_selftest
+
+## Mounting surfaces and mixed cells (`custom/ao_surfaces.py`)
+
+A gantry all round the space is one option. Work surfaces with hole grids (threaded or through holes), on the floor
+and on chosen sides, take jigs, fixed arms, sensors and cameras by a bolt pattern. `layout()` says whether the mounts
+fit; `bolt_loads()` what each bolt carries under a force and a moment (elastic bolt group; prying not modelled; a
+bolt's allowable is stated or the answer is unknown). A `cell()` is a mix: surfaces, side gantries on none, some or
+all sides, a top gantry or not, mounts. `elements()` turns it into the feasibility ladder's elements (a fixed arm is
+an arm whose shoulder is where its mount puts it) and `compare()` screens one assembly against several cells, each
+kept with its verdict.
+
+    PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_surfaces_selftest

@@ -38,18 +38,22 @@
    "ao_loops_selftest",
    "ao_plan_selftest",
    "assembly_orchestrator_selftest",
-   "ao_shared_selftest"
+   "ao_shared_selftest",
+   "ao_lasers_selftest",
+   "ao_surfaces_selftest"
   ],
   "custom": [
    "custom/ao_bridge",
    "custom/ao_cameras",
    "custom/ao_composite",
+   "custom/ao_lasers",
    "custom/ao_loops",
    "custom/ao_obsfield",
    "custom/ao_paired",
    "custom/ao_plan",
    "custom/ao_regions",
-   "custom/ao_simreal"
+   "custom/ao_simreal",
+   "custom/ao_surfaces"
   ]
  },
  "classes": [],

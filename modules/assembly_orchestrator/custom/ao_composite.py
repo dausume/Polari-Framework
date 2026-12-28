@@ -60,6 +60,9 @@ EVENT_KINDS = {
     'camera_moved': 'a real camera no longer matches its twin camera',
     'force_mismatch': 'a measured joint torque, motor current or force differs from what the twin predicts for the '
                       'same motion (a slip, a jam, an unseated part, a wrong mass or friction)',
+    # seen by neither camera nor drive: a fixed photo-sensor against the twin's ray cast from a laser on the arm
+    'alignment_mismatch': 'an alignment laser\'s photo-sensor is lit or dark where the twin\'s ray cast says the '
+                          'opposite: the arm is not where the twin holds it, or the beam is blocked (ao_lasers)',
 }
 
 
