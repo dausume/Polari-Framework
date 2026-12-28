@@ -376,6 +376,34 @@ check('frames for another drive unit are not answered and not read; the broadcas
       and drive_unit.send(CAN.broadcast_disable()) == [] and drive_unit.bridge is False)
 
 
+# ---- a drive unit that does not know where its shaft is
+u9, l9 = new_unit(), new_link()
+run_for(0.05, l9, u9)
+u9.position_unknown = True
+run_for(0.1, l9, u9)
+c9 = l9.command(ST.command('shoulder', 1, setpoint=0.5, enable=True))
+run_for(0.3, l9, u9)
+r9, f9, p9 = l9.report(), l9.facts(), u9.read()
+u9.position_unknown = False
+run_for(0.1, l9, u9)
+l9.command(ST.command('shoulder', 2, setpoint=0.5, enable=True))
+run_for(0.02, l9, u9)
+l9.command(ST.command('shoulder', 3, setpoint=-0.2))
+run_for(0.3, l9, u9)
+moving = u9.bridge
+u9.position_unknown = True
+n9 = len(log)
+run_for(0.1, l9, u9)
+r10 = l9.report()
+check('a drive unit that says it does not know its absolute position is not enabled: the command is answered '
+      'rejected-busy, the loop stays off, the shaft does not move (%.4f rad) and the link\'s facts say why; when the '
+      'warning is gone commands are taken again; and a loop that is ON when the warning appears is switched off '
+      'with one DISABLE within the 8 periods between status reads' % p9,
+      c9['last_command_result'] == 'rejected-busy' and r9['enable'] is False and r9['status'] == 'idle' and abs(p9) < 1e-9
+      and f9['position_unknown'] is True and 'absolute-position-unknown' in f9['warnings'] and moving is True
+      and r10['enable'] is False and u9.bridge is False
+      and sum(1 for fr in log[n9:] if fr[1][0] == CAN.CMD_DISABLE) == 1, (c9, r9, r10))
+
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
     return 0 if all(ok) else 1

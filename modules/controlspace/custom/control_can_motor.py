@@ -207,6 +207,9 @@ class DriveUnitLink:
     status request: the drive unit sends its status unasked only when a NEW fault or warning appears.
 
     LOSS. No answer to a request after its retries, or no feedback for 8 send periods (the lease), and the drive unit is
+    POSITION UNKNOWN. While the drive unit's status carries the warning 'absolute-position-unknown' the link holds
+    the loop off (one DISABLE if it was on) and answers commands rejected-busy; it takes commands again by itself
+    when the warning is gone.
     'offline': the loop's status is fault, enable goes off, commands are answered rejected-busy, and the link only
     asks for feedback. The drive unit keeps mode and lease in RAM only, so when it answers again the link starts over
     from device info. `events` keeps what happened: (send period, 'start' | 'ready' | 'offline' | 'unsupported', why). A drive unit fault (its status frame) likewise turns the loop to fault until clear_fault() and the
@@ -258,8 +261,14 @@ class DriveUnitLink:
         return 'idle' if not s['enable'] else 'saturated' if s['saturated'] else 'active'
 
     @property
+    def position_unknown(self):
+        """The drive unit says it does not know where its output shaft is (its warning bit 4): a position loop on it
+        would move toward a setpoint from an unknown place, so the link does not hold it enabled."""
+        return 'absolute-position-unknown' in self.warnings
+
+    @property
     def busy(self):
-        return self.fault or self.phase != 'ready'
+        return self.fault or self.phase != 'ready' or self.position_unknown
 
     # ---- the loop's side
     def command(self, cmd):
@@ -376,6 +385,8 @@ class DriveUnitLink:
             if self.fault:
                 s['enable'] = False
                 self._was_enabled = False
+            elif self.position_unknown:
+                s['enable'] = False                               # _was_enabled stays: the next period sends DISABLE
         elif m['kind'] == 'ack':
             self.acks.append(m)
         self.state = s
@@ -395,7 +406,7 @@ class DriveUnitLink:
         return dict(node=self.node, phase=self.phase, lost=self.lost, board=self.board, firmware=self.firmware,
                     capability=self.capability, torque_exp=self.torque_exp, torque_constant_nm_per_a=self.torque_constant,
                     gear_ratio=self.gear_ratio, send_period_s=self.period, lease_ms=self.lease_ms, unit_state=self.unit_state,
-                    faults=list(self.faults), warnings=list(self.warnings), bus_voltage=self.bus_voltage, starts=self.starts,
+                    faults=list(self.faults), warnings=list(self.warnings), position_unknown=self.position_unknown, bus_voltage=self.bus_voltage, starts=self.starts,
                     events=[list(e) for e in self.events[-8:]])
 
 
@@ -422,6 +433,7 @@ class SimDriveUnit:
                  torque_exp, torque_constant, gear_ratio, stop_decel_rad_s2, board, firmware, capability):
         from controlspace.custom import control_sim as CS
         self.node, self.ctl, (self.step, self.read) = _node(node), CS.Controller(design), control_plant
+        self.position_unknown = False      # set True: the unit reports it does not know its absolute position
         self.sp, self.y, self.act, self.more, self.torque_of = setpoint, measurement, actuator, dict(measurements or {}), torque_of
         if isinstance(torque_exp, bool) or not isinstance(torque_exp, int) or not 0 <= torque_exp <= TORQUE_EXP_MAX:
             raise ValueError('torque_exp %r: a drive unit reports 0..%d' % (torque_exp, TORQUE_EXP_MAX))
@@ -438,7 +450,8 @@ class SimDriveUnit:
         self.lease_s, self.since, self.time, self.out = LEASE_MS_DEFAULT / 1000.0, 0.0, 0.0, []
 
     def _status(self):
-        return status_frame(self.node, 'fault' if self.fault else 'running', self.fault, self.vbus, self.mode)
+        return status_frame(self.node, 'fault' if self.fault else 'running', self.fault, self.vbus, self.mode,
+                            warnings=0x10 if self.position_unknown else 0)
 
     def _feedback(self):
         outs = self.read.outputs()
