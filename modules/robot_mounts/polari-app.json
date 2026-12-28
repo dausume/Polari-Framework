@@ -1,0 +1,106 @@
+{
+ "schema": "polari-app/1",
+ "id": "robot_mounts",
+ "package": "robot_mounts",
+ "title": "Robot Mounts",
+ "description": "Robot Mounts (Dustin 2026-12-28): how a mechanical drive unit reaches one axis of a robot arm. The drive unit (engine, gearbox, encoder, input and output shaft) is its own row and also serves gantries and printers; a mount is the arm's side: RoboticJointMount, with the drive unit at the joint (JointMechanicalDriveMount) or in a cable box moving the joint through pulleys (RoboticCableBoxJointMount). Gives the ratio, the coupling between axes a cable crosses, the cable's stiffness at the axis and what is not known.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "robot-arms",
+   "drive-units",
+   "mounts",
+   "cable-drive",
+   "kinematics"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/mounts/JointMechanicalDriveMount",
+   "objects/mounts/RoboticCableBoxJointMount",
+   "objects/mounts/RoboticJointMount"
+  ],
+  "basis": [
+   "robot_mounts_basis"
+  ],
+  "seed": [
+   "robot_mounts_seed"
+  ],
+  "selftests": [
+   "robot_mounts_selftest"
+  ],
+  "custom": [
+   "custom/mount_map"
+  ]
+ },
+ "classes": [
+  "JointMechanicalDriveMount",
+  "RoboticCableBoxJointMount",
+  "RoboticJointMount"
+ ],
+ "imports": [
+  [
+   "robot_mounts.robot_mounts_basis",
+   [
+    "RoboticJointMount",
+    "JointMechanicalDriveMount",
+    "RoboticCableBoxJointMount",
+    "ROBOT_MOUNTS_CLASSES"
+   ]
+  ],
+  [
+   "robot_mounts.robot_mounts_seed",
+   [
+    "ROBOT_MOUNTS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "robot_mounts.robot_mounts_seed:ROBOT_MOUNTS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "robot_mounts_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

@@ -1,0 +1,69 @@
+"""
+@module robot_mounts.robot_mounts_seed
+
+The classes register with NO seeded mounts: a mount's pulley radii, cable and direction are facts of one built arm,
+and none has a source yet. The doors are AnalysisDefinition rows, each with a one-call SolutionDefinition.
+"""
+import json
+
+from robot_mounts.robot_mounts_basis import RoboticJointMount, JointMechanicalDriveMount, RoboticCableBoxJointMount
+
+PROV = 'rm-1'
+_A = (
+    ('robot-mounts-check', 'mount_check',
+     {'mount_name': 'a RoboticJointMount name',
+      'rated_torque_nm': 'optional: the drive unit\'s rated torque at its output shaft, N m',
+      'max_speed_rad_s': 'optional: the drive unit\'s speed at its output shaft, rad/s'},
+     'What lies between a drive unit\'s output shaft and the arm axis it moves: the ratio, the coupling to axes its '
+     'cable crosses, the cable\'s stiffness at the axis, the torque up to which both cable runs stay taut, where the '
+     'unit\'s mass rides, and what is not known or not modelled. With the unit\'s torque and speed, those at the axis.'),
+    ('robot-mounts-arm', 'arm_mounts',
+     {'arm_ref': 'the arm whose mounts are read together',
+      'axes': 'optional JSON object {axis: angle in rad}: gives the shaft angles',
+      'shafts': 'optional JSON object {mount: shaft angle in rad}: gives the axis angles'},
+     'Every mount of one arm together: the matrix from axis angles to drive-unit shaft angles (cables that cross an '
+     'axis couple it), and the angles on the other side of it for the ones given.'),
+)
+SEED_ROBOT_MOUNT_ANALYSES = [dict(name=n, domain='robot_mounts', callable_ref='robot_mounts.custom.mount_map:' + fn,
+                                  description=d, params_json=json.dumps(p), enabled=True, is_prior=True,
+                                  provenance_id=PROV, notes='robot_mounts rm-1') for n, fn, p, d in _A]
+
+
+def _solution(analysis_name, params, description):
+    """The no-code solution that runs one analysis: the way to ask over the API."""
+    from polariNoCode import graph_builder as gb
+    name = analysis_name.replace('robot-mounts-', 'robot-mounts-run-', 1)
+    graph = gb.solution(
+        name,
+        gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
+        gb.node('Call', 'AnalysisCall', {'analysis': analysis_name, 'params': {p: gb.var_src(p) for p in params},
+                                         'resultVariable': 'result'}, outs=[['Return']]),
+        gb.ret('Return', 'result'),
+    )
+    return {'name': name, 'function_name': name.replace('-', '_'), 'target_runtime': 'python_backend',
+            'definition': json.dumps(graph),
+            'contract_json': json.dumps({'description': description,
+                                         'inputs': [{'name': p, 'required': not m.startswith('optional'), 'description': m}
+                                                    for p, m in params.items()],
+                                         'returns': [{'name': 'result', 'description': 'the analysis dict (ok, ...)'}],
+                                         'executionRights': 'invoker'}),
+            'category': ''}
+
+
+SEED_ROBOT_MOUNT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
+
+ROBOT_MOUNTS_SEED_PAIRS = [
+    ('RoboticJointMount', RoboticJointMount, []),
+    ('JointMechanicalDriveMount', JointMechanicalDriveMount, []),
+    ('RoboticCableBoxJointMount', RoboticCableBoxJointMount, []),
+]
+
+
+def analysis_pairs():
+    from polariApiServer.solutionDefinition import SolutionDefinition
+    from polariNoCode.analysis_calls import AnalysisDefinition
+    return [('AnalysisDefinition', AnalysisDefinition, SEED_ROBOT_MOUNT_ANALYSES),
+            ('SolutionDefinition', SolutionDefinition, SEED_ROBOT_MOUNT_SOLUTIONS)]
+
+
+ROBOT_MOUNTS_SEED_PAIRS += analysis_pairs()

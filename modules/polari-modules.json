@@ -1205,6 +1205,16 @@
    "wave": 4,
    "description": "Control Space (Dustin 2026-12-24): control loops as no-code block diagrams (setpoint, measurement, PID, limits), checked and simulated against a plant; and ControlLoopState, the Polari state object that commands a built loop and carries its report, the same object to a real board, the twin and simReal.",
    "tier": "optional"
+  },
+  "robot_mounts": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/robot_mounts",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Robot Mounts (Dustin 2026-12-28): how a mechanical drive unit reaches one axis of a robot arm. The drive unit (engine, gearbox, encoder, input and output shaft) is its own row and also serves gantries and printers; a mount is the arm's side: RoboticJointMount, with the drive unit at the joint (JointMechanicalDriveMount) or in a cable box moving the joint through pulleys (RoboticCableBoxJointMount). Gives the ratio, the coupling between axes a cable crosses, the cable's stiffness at the axis and what is not known.",
+   "tier": "optional"
   }
  }
 }

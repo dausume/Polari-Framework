@@ -123,6 +123,8 @@ DEFAULTS = {
     'assembly_orchestrator': ('polari', ['making-mechanics'], ['assembly', 'robot-arms', 'gantries', 'digital-twin', 'simulation']),
     # controlspace: control loops as no-code block diagrams + the loop state object that goes to firmware (cs-2)
     'controlspace': ('polari', ['materials-devices', 'making-mechanics'], ['control', 'pid', 'firmware', 'no-code', 'simulation']),
+    # robot_mounts: a drive unit at the joint or in a cable box, and what that does to motion and torque (rm-1)
+    'robot_mounts': ('polari', ['making-mechanics'], ['robot-arms', 'drive-units', 'mounts', 'cable-drive', 'kinematics']),
     # mech_belts / mech_rails: cited standard sizes and checks for belts, pulleys, chains and linear guides (arcs mbl, mrl)
     'mech_belts': ('polari', ['making-mechanics'], ['belts', 'pulleys', 'sprockets', 'roller-chain', 'timing-belt']),
     'mech_rails': ('polari', ['making-mechanics'], ['rails', 'linear-guides', 'bushings', 'v-slot', 'extrusion']),
