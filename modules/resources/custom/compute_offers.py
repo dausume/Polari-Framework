@@ -12,7 +12,8 @@ ASIC with a stated figure), with its parameter ceilings (the largest model it ca
   compare(offers, isle_rows=(), months, ...)  the same over plain dicts (pure; the selftest's door)
 
 The need (exactly one of):
-  hours_per_month     the hours a month the work keeps the compute busy (the same on every offer), or
+  hours_per_month     the hours a month the work keeps the compute busy (the same on every offer: an hour of a slow
+                      card is not an hour of a fast one, and the answer says so in `caution`), or
   train_params        a model to train, in parameters (train_tokens tokens; default 20 per parameter, compute-optimal):
                       the job is train_params x train_tokens / 1e18 ATU, and an offer must be able to hold it, or
   atu                 a training job given directly in ATU, or
@@ -273,6 +274,10 @@ def compare(offers, isle_rows=(), **knobs):
             'cheapest_per_atu': (best('usd_per_atu') or {}).get('name'),
             'cheapest_per_aiu': (best('usd_per_aiu') or {}).get('name'),
             'cheapest_per_aftu': (best('usd_per_aftu') or {}).get('name'),
+            'caution': ('a need in hours is an hour of EACH offer: a slow card does far less work in its hour than a '
+                        'fast one, so the cheapest here is the cheapest to keep busy, not to get work done. For work, '
+                        'read cheapest_per_atu (%s), or state the need as train_params or atu'
+                        % ((best('usd_per_atu') or {}).get('name') or 'none')) if k['hours_per_month'] is not None else '',
             'basis': 'units deterministic from each row\'s numbers (%s); prices and specs from each row\'s source on its '
                      'read_on day (verified false = derived or unconfirmed); achieved efficiency per stack from '
                      'ai_units.STACKS (published or prior, each cited) unless a row states its own; electricity and the '
