@@ -1,5 +1,5 @@
 """Selftest of the symbolic orchestrator (ao-6, second part): a step plan carried out by two classical device agents
-behind their shields, end to end to two simulated joints over the gateway and the bus; and what a stop does to the
+behind their shields, end to end to two simulated drive units over the gateway and the bus; and what a stop does to the
 rest of the plan. Host only.
 From modules/:  PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_plan_selftest
 """
@@ -19,9 +19,9 @@ ok = []
 M, GW, BUS, DEV = G.M, G.GW, G.BUS, G.DEV
 SEND = G.SEND
 PERIOD = 4 * SEND                 # the agents decide every 4th send period (a selftest choice)
-RATE = 1.0                        # rad/s: a selftest choice, well inside the joint's speed limit
+RATE = 1.0                        # rad/s: a selftest choice, well inside the drive unit's speed limit
 TOL = 1.5e-4                      # rad: the gateway selftest's own measure of "there"
-DEVICES = dict(upper='shoulder-joint', fore='elbow-joint')       # two devices of one joint each, for the test
+DEVICES = dict(upper='shoulder-joint', fore='elbow-joint')       # two devices of one drive unit each, for the test
 LOOP = dict(upper='shoulder', fore='elbow')
 POL = AL.policy(4 * SEND, {k: 'stop' for k in CO.EVENT_KINDS})
 
@@ -67,7 +67,7 @@ check('steps on different devices start together (%s); one device runs one step 
 
 
 class Rig:
-    """Two simulated joints behind one gateway; one agent and one shield per device; the orchestrator above."""
+    """Two simulated drive units behind one gateway; one agent and one shield per device; the orchestrator above."""
 
     def __init__(self, boot, on_stop):
         self.near, self.far = BUS.pair()
@@ -137,7 +137,7 @@ r = Rig(41, 'halt_all')
 r.pump(20)
 out = r.run(6.0)
 T = r.times
-check('the plan is carried out end to end on two simulated joints: `raise` and `bend` run together from %.2f s, '
+check('the plan is carried out end to end on two simulated drive units: `raise` and `bend` run together from %.2f s, '
       '`straighten` starts when `bend` is done (%.2f s) and `settle` only when both are (%.2f s, with `raise` done at '
       '%.2f s); all four done at %.2f s, shoulder at %.4f rad and elbow at %.4f rad'
       % (T['raise'][0], T['straighten'][0], T['settle'][0], T['raise'][1], r.t, r.reports['shoulder']['measurement'],
@@ -158,7 +158,7 @@ def lose_elbow(on_stop, boot):
 h, oh = lose_elbow('halt_all', 42)
 h.pump(8)
 check('a stop under `halt_all`: the elbow is unplugged while `raise` and `bend` are both under way. `bend` is stopped '
-      'by its shield (%s), `raise` is halted with the plan though its own joint is fine, the two later steps are '
+      'by its shield (%s), `raise` is halted with the plan though its own drive unit is fine, the two later steps are '
       'blocked, and the shoulder reports enabled off at %.3f rad, short of its 0.5 rad goal'
       % (oh['stopped']['bend'], h.reports['shoulder']['measurement']),
       oh['over'] and not oh['complete'] and list(oh['stopped']) == ['bend'] and 'elbow' in oh['stopped']['bend']

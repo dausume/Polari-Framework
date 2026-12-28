@@ -1,5 +1,5 @@
 """Selftest of the composite's device side on the Control Space's loops (ao-6, first part): a classical device agent
-and the shield, end to end to two simulated joints over the gateway and the bus. Host only.
+and the shield, end to end to two simulated drive units over the gateway and the bus. Host only.
 From modules/:  PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_loops_selftest
 
 Builds on the rows and the bus of controlspace.control_gateway_selftest, which it runs first and requires to pass.
@@ -20,7 +20,7 @@ M, GW, BUS, DEV = G.M, G.GW, G.BUS, G.DEV
 NAMES = ['shoulder-joint', 'elbow-joint']
 SEND = G.SEND
 PERIOD = 4 * SEND                 # the agent decides every 4th send period (a selftest choice)
-RATE = 1.0                        # rad/s: a selftest choice, well inside the joint's speed limit
+RATE = 1.0                        # rad/s: a selftest choice, well inside the drive unit's speed limit
 TOL = 1.5e-4                      # rad: the gateway selftest's own measure of "there"
 
 
@@ -50,7 +50,7 @@ check('the shield\'s policy is stated in full: how long a loop may be silent, an
       and 'above 0' in bad(lambda: AL.policy(None, ALL_STOP)))
 PARTS = [CO.component('register', 'perception.camera_registration'), CO.component('pose', 'perception.pose_3d'),
          CO.component('world', 'twin.world_state'), CO.component('monitor', 'twin.divergence_monitor'),
-         CO.component('plan', 'agent.orchestrator'), CO.component('joints', 'agent.device', device='arm'),
+         CO.component('plan', 'agent.orchestrator'), CO.component('drive_units', 'agent.device', device='arm'),
          CO.component('shield', 'safety.shield')]
 wiring = CO.check_composition(PARTS, element_kinds=('arm',))
 no_shield = CO.check_composition([c for c in PARTS if c['kind'] != 'safety.shield'], element_kinds=('arm',))
@@ -58,11 +58,11 @@ check('the device agent and the shield built here take their places in a composi
       'finds no rule broken in (perception, twin, divergence monitor, orchestrator, the arm\'s agent, the shield); '
       'what it still calls unproven is named, not hidden (%s). Without the shield the same wiring is refused'
       % '; '.join(wiring['unknown']),
-      wiring['errors'] == [] and wiring['ok'] is None and wiring['unknown'] and wiring['order'].index('joints') < wiring['order'].index('shield')
+      wiring['errors'] == [] and wiring['ok'] is None and wiring['unknown'] and wiring['order'].index('drive_units') < wiring['order'].index('shield')
       and no_shield['ok'] is False and any('no safety.shield' in e for e in no_shield['errors']), wiring)
 
 class Rig:
-    """Two simulated joints behind a gateway, an agent and the shield in front."""
+    """Two simulated drive units behind a gateway, an agent and the shield in front."""
 
     def __init__(self, boot, rate=RATE):
         self.near, self.far = BUS.pair()
@@ -76,7 +76,7 @@ class Rig:
         self.agent = AL.MoveAgent(self.sp, dict(shoulder=rate, elbow=rate), PERIOD, dict(shoulder=TOL, elbow=TOL))
 
     def pump(self):
-        """One send period of gateway, bus and joints."""
+        """One send period of gateway, bus and drive units."""
         for _mt, d, _seq, payload, _ver in self.parser.feed(self.gw.tick()):
             self.reports[self.ids[d]] = wire_ref.decode(self.gw.spec, payload)[2]
             self.heard[self.ids[d]] = self.t
@@ -113,7 +113,7 @@ class Rig:
 r = Rig(31)
 r.agent.skill(dict(shoulder=0.9, elbow=-0.6))
 first, state0 = r.decide()
-check('before the joints have been heard from the agent does not act (its starting point is not known and is never '
+check('before the drive units have been heard from the agent does not act (its starting point is not known and is never '
       'taken as 0), and the shield turns that into a stop: %s' % '; '.join(first['why'][:3]),
       first['passed'] is False and 'not heard from' in state0['why'] and first['enable'] == dict(shoulder=False, elbow=False)
       and any('gave no actuation' in w for w in first['why']), (first, state0))
@@ -126,12 +126,12 @@ steps = [b - a for a, b in zip(sps, sps[1:])]
 t_done = r.t
 check('a move skill (shoulder to 0.9 rad, elbow to -0.6 rad) is carried out by moving SETPOINTS: each decision the '
       'setpoint advances by at most rate x period = %g rad (largest step sent %.4f), the loops follow, and the move '
-      'is done at %.2f s with both joints within %.2f mrad of their goals (%.5f, %.5f). At 1 rad/s the longer move, '
+      'is done at %.2f s with both drive units within %.2f mrad of their goals (%.5f, %.5f). At 1 rad/s the longer move, '
       '0.9 rad, cannot take less than 0.9 s'
       % (RATE * PERIOD, max(steps), t_done, TOL * 1e3, r.reports['shoulder']['measurement'], r.reports['elbow']['measurement']),
       state['done'] and checked['passed'] and max(steps) <= RATE * PERIOD + 1e-12 and min(steps) >= -1e-12 and t_done >= 0.9
       and abs(r.reports['shoulder']['measurement'] - 0.9) <= TOL and abs(r.reports['elbow']['measurement'] + 0.6) <= TOL
-      and abs(sps[-1] - 0.9) < 1e-12 and all(j.bridge for j in r.seg.joints), (state, checked, t_done, max(steps)))
+      and abs(sps[-1] - 0.9) < 1e-12 and all(j.bridge for j in r.seg.drive_units), (state, checked, t_done, max(steps)))
 check('a goal outside a loop\'s range, a loop that is not this device\'s, and an agent built without a rate or a '
       'tolerance for one of its loops are refused before anything moves',
       'outside its range' in bad(lambda: r.agent.skill(dict(shoulder=3.5))) and 'not its loops: wrist' in bad(lambda: r.agent.skill(dict(wrist=0.1)))
@@ -143,10 +143,10 @@ bad_act, _ = r.decide(actuation=dict(vector=[1.3, 0.0], enable={}))
 for _ in range(8):
     r.pump()
 check('an actuation outside -1..+1 (from an agent that is wrong, here handed in directly) never reaches the loops: '
-      'the shield replaces it by a stop, both loops report enabled off and the joints\' bridges open. Nothing is '
+      'the shield replaces it by a stop, both loops report enabled off and the drive units\' bridges open. Nothing is '
       'clipped into range on the way: %s' % bad_act['why'][0],
       bad_act['passed'] is False and 'outside -1..+1' in bad_act['why'][0] and r.reports['shoulder']['enable'] is False
-      and r.reports['elbow']['enable'] is False and not any(j.bridge for j in r.seg.joints)
+      and r.reports['elbow']['enable'] is False and not any(j.bridge for j in r.seg.drive_units)
       and abs(r.reports['shoulder']['measurement'] - 0.9) < 0.01, (bad_act, r.reports['shoulder']))
 
 r2 = Rig(32)
@@ -189,7 +189,7 @@ for _ in range(40):
         break
 for _ in range(8):
     r3.pump()
-check('one joint lost stops the whole device: the elbow is unplugged mid-move, its loop goes to fault, and the '
+check('one drive unit lost stops the whole device: the elbow is unplugged mid-move, its loop goes to fault, and the '
       'shield stops the shoulder too (%s); the shoulder, still on the bus, reports enabled off'
       % '; '.join(lost['why']),
       lost['passed'] is False and any(w.startswith('elbow:') for w in lost['why']) and r3.reports['elbow']['status'] == 'fault'
@@ -229,14 +229,14 @@ check('a stop ends the move: told it was halted, the agent has no skill any more
       and a2 is None and s2['why'] == 'no skill given' and a3['enable'] == dict(shoulder=True) and a3['vector'] == a1['vector'], (st_after, a1, a2, a3))
 
 # ---- the commander falls silent mid-move: what moving SETPOINTS buys
-FAST = 8.0                                         # rad/s: a selftest choice, near what the joint reached in cs-11
-HI = 3.0                                           # rad: the end of the joint's travel (its design's setpoint hi)
+FAST = 8.0                                         # rad/s: a selftest choice, near what the drive unit reached in cs-11
+HI = 3.0                                           # rad: the end of the drive unit's travel (its design's setpoint hi)
 
 
 def silent_run(quiet_after_s, boot, one_command):
     """Shoulder from -2.5 rad toward +2.9 rad; the commander falls silent `quiet_after_s` into the move.
     one_command False: the agent, moving the setpoint at 8 rad/s. True: ONE command with the far setpoint.
-    -> (where the shaft ends, its speed when the silence began, the last setpoint the joint was given)."""
+    -> (where the shaft ends, its speed when the silence began, the last setpoint the drive unit was given)."""
     rig = Rig(boot, rate=FAST)
     for _ in range(20):
         rig.pump()
@@ -251,14 +251,14 @@ def silent_run(quiet_after_s, boot, one_command):
         rig.agent.skill(dict(shoulder=2.9))
         for _ in range(int(round(quiet_after_s / PERIOD))):
             rig.decide()
-    joint = next(j for j in rig.seg.joints if j.node == 5)
+    drive_unit = next(j for j in rig.seg.drive_units if j.node == 5)
     last = [c['setpoint'] for c in rig.sent if c['name'] == 'shoulder' and 'setpoint' in c][-1]
-    before = joint.read()
+    before = drive_unit.read()
     rig.seg.pump(SEND)
-    speed = (joint.read() - before) / SEND
-    for _ in range(int(round(2.5 / SEND))):        # the gateway is gone; the joint and the bus go on
+    speed = (drive_unit.read() - before) / SEND
+    for _ in range(int(round(2.5 / SEND))):        # the gateway is gone; the drive unit and the bus go on
         rig.seg.pump(SEND)
-    return joint.read(), speed, last
+    return drive_unit.read(), speed, last
 
 
 TIMES = [0.1 * k for k in range(1, 9)]
@@ -266,14 +266,14 @@ stepped = [silent_run(t_, 50 + k, False) for k, t_ in enumerate(TIMES)]
 far = [silent_run(t_, 70 + k, True) for k, t_ in enumerate(TIMES)]
 over = max(abs(end - last) for end, _v, last in stepped)
 check('a commander that falls silent mid-move is survived BECAUSE the agent moves setpoints: lost at each of %d '
-      'instants of a move at 8 rad/s toward 2.9 rad (the shaft at up to %.1f rad/s), the joint ends within %.1f mrad '
+      'instants of a move at 8 rad/s toward 2.9 rad (the shaft at up to %.1f rad/s), the drive unit ends within %.1f mrad '
       'of the last setpoint it was given (one decision\'s step is %.0f mrad) and never passes the goal'
       % (len(TIMES), max(v for _e, v, _l in stepped), over * 1e3, FAST * PERIOD * 1e3),
       over <= FAST * PERIOD and all(end <= 2.9 + TOL for end, _v, _l in stepped) and max(v for _e, v, _l in stepped) > 5.0, stepped)
 worst = max(far)
-check('the same move given as ONE command with the far setpoint is not: lost at the same instants, the joint is left '
+check('the same move given as ONE command with the far setpoint is not: lost at the same instants, the drive unit is left '
       'chasing 2.9 rad on its own; its lease stop from %.1f rad/s ends as far as %.2f rad, %s. So a far setpoint is '
-      'only as safe as the joint\'s own stop, and stepping the setpoint is what keeps a silent commander harmless'
+      'only as safe as the drive unit\'s own stop, and stepping the setpoint is what keeps a silent commander harmless'
       % (worst[1], worst[0], 'outside its %g rad travel' % HI if worst[0] > HI else 'inside its %g rad travel' % HI),
       max(v for _e, v, _l in far) > max(v for _e, v, _l in stepped) - 1.0 and worst[0] > max(e for e, _v, _l in stepped), far)
 

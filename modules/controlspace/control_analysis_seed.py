@@ -55,7 +55,7 @@ _A = (
       'torque_constant_nm_per_a': 'torque constant, N m per A of peak q-axis current', 'gear_ratio': 'motor turns per output turn',
       'inertia_kg_m2': 'inertia, kg m2', 'inertia_side': "'motor' or 'output': the shaft the inertia is stated at",
       'friction': "viscous friction at the output, N m s/rad, or 'not modelled'", 'notes': 'optional'},
-     'The control-plant of a drive joint: a motor\'s torque axis, a gearbox and an inertia as a three-state linear model '
+     'The control-plant of a drive unit: a motor\'s torque axis, a gearbox and an inertia as a three-state linear model '
      '(current, output velocity, output position; the drive is the q-axis voltage), kept as a ControlPlant that '
      'says what it leaves out.'),
     ('controlspace-control-plant-from-world', 'plant_from_world',
@@ -104,13 +104,13 @@ _A = (
       'limits': 'optional JSON object: overshoot_max, settling_s_max, rise_s_max, steady_state_error_max, drive_max',
       'setpoint': 'the step', 't_end': 'how long each candidate runs, s', 'notes': 'optional'},
      'The same search, kept as one ControlRun row (kind lqr-tuning) with every candidate.'),
-    ('controlspace-joint-link', 'joint_link',
-     {'binding_name': "a ControlBinding of board 'can-joint' that states its twin",
+    ('controlspace-drive-unit-link', 'drive_unit_link',
+     {'binding_name': "a ControlBinding of board 'can-drive-unit' that states its twin",
       'setpoint': 'the step, rad of the output shaft', 't_end': 'how long to run, s',
-      'silent_at_s': 'optional: the gateway stops at this time while the joint goes on'},
-     'A joint behind a CAN bus tried against its twin through the gateway: the command goes down and the report comes '
+      'silent_at_s': 'optional: the gateway stops at this time while the drive unit goes on'},
+     'A drive unit behind a CAN bus tried against its twin through the gateway: the command goes down and the report comes '
      'up as the standing frames of any device, the gateway and link are the code that drives a real unit, and only '
-     'the far end of the bus is simulated. With silent_at_s: what the joint\'s own command lease does when the '
+     'the far end of the bus is simulated. With silent_at_s: what the drive unit\'s own command lease does when the '
      'gateway stops, and where the shaft ends.'),
     ('controlspace-compile', 'compile',
      {'design_name': 'a ControlDesign name',

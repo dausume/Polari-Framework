@@ -8,7 +8,7 @@ the SETPOINTS of loops that already hold position, and reads what they report.
 So the composite's signals get a concrete form here (controlspace.custom.control_actions is what they are made of):
   actuation           dict(vector, enable): one number per loop, -1..+1 over that loop's stated range, None for a
                       loop not commanded this period; enable {loop: yes/no} where it changes
-  joint_state         the loops' ControlLoopState reports, with how old each is
+  unit_state         the loops' ControlLoopState reports, with how old each is
   checked_actuation   the same dict after the shield, or a STOP: every loop of the device switched off
 
 Two parts are built, both classical:

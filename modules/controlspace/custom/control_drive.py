@@ -1,7 +1,7 @@
 """
 @module controlspace.custom.control_drive
 
-cs-10 (CONTROL_SPACE_PLAN): the control-plant of a DRIVE JOINT, from the numbers a motor and gearbox are described by.
+cs-10 (CONTROL_SPACE_PLAN): the control-plant of a DRIVE UNIT, from the numbers a motor and gearbox are described by.
 A permanent-magnet motor's torque-producing (q) axis, a gearbox and an inertia are a three-state linear model:
 
     L di/dt   = v - R i - Ke N w          i  q-axis current, A (peak phase current)

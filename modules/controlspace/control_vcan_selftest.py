@@ -1,5 +1,5 @@
-"""Selftest of the joint gateway on an EMULATED CAN BUS (cs-11): the gateway opens a CAN socket on a Linux virtual
-CAN interface exactly as it would on a real adapter's interface, and the simulated joints sit on the same bus through
+"""Selftest of the drive unit gateway on an EMULATED CAN BUS (cs-11): the gateway opens a CAN socket on a Linux virtual
+CAN interface exactly as it would on a real adapter's interface, and the simulated drive units sit on the same bus through
 a second CAN socket. No hardware. From modules/:
 
     PYTHONPATH=.:.. python3 -m controlspace.control_vcan_selftest            (interface vcan0)
@@ -12,9 +12,9 @@ NEEDS a virtual CAN interface, which only an administrator can make (it is not m
     sudo ip link set up vcan0
 
 Without one nothing is opened and the selftest says it did not run (exit 2). It refuses an interface that is not a
-VIRTUAL CAN interface: it sends frames, and frames on a real bus would reach real joints.
+VIRTUAL CAN interface: it sends frames, and frames on a real bus would reach real drive units.
 
-It builds on the rows of control_gateway_selftest (which builds on control_joint_selftest) and requires both to pass.
+It builds on the rows of control_gateway_selftest (which builds on control_drive_unit_selftest) and requires both to pass.
 """
 import contextlib
 import io
@@ -64,7 +64,7 @@ def main():
         ok.append(bool(cond))
         print('%s %s%s' % ('PASS' if cond else 'FAIL', label, '' if cond else '  -> %s' % (extra,)))
 
-    check('the selftests this builds on pass (%d joint, %d gateway checks)' % (len(G.J.ok), len(G.ok)), all(G.J.ok) and all(G.ok))
+    check('the selftests this builds on pass (%d drive unit, %d gateway checks)' % (len(G.J.ok), len(G.ok)), all(G.J.ok) and all(G.ok))
     M, SEND, NAMES = G.M, G.SEND, G.NAMES
     near, far = BUS.open_can(IFACE), BUS.open_can(IFACE)
     try:
@@ -75,7 +75,7 @@ def main():
         near.received = far.received = 0
         gw = GW.gateway_from_bindings(M, NAMES, near, boot_session=21)
         seg = GW.twin_segment(M, NAMES, far)
-        jt = {j.node: j for j in seg.joints}
+        jt = {j.node: j for j in seg.drive_units}
         parser, reports = DEV.new_parser(), {3: [], 4: []}
 
         def up(data):
@@ -85,13 +85,13 @@ def main():
         # the kernel carries the frames; simulated time moves one send period per gateway period
         go = lambda seconds: GW.run(gw, seconds=seconds, up=up, sleep=lambda w: (time.sleep(w), seg.pump(SEND)))
         hold = gw.stop_all
-        gw.stop_all = lambda: True                           # between the runs below the joints are left as they are
+        gw.stop_all = lambda: True                           # between the runs below the drive units are left as they are
         r0 = go(0.2)
         f = gw.facts()
-        check('on %s the gateway opens a CAN socket as it would on an adapter\'s interface, the simulated joints a '
-              'second one; each link asks its joint what it is through the kernel\'s CAN layer and comes ready '
-              '(firmware %s, torque exponent %s); no frame failed to send' % (IFACE, f['joints'][3]['firmware'], f['joints'][3]['torque_exp']),
-              all(f['joints'][d]['phase'] == 'ready' and f['joints'][d]['firmware'] == (1, 8) for d in (3, 4))
+        check('on %s the gateway opens a CAN socket as it would on an adapter\'s interface, the simulated drive units a '
+              'second one; each link asks its drive unit what it is through the kernel\'s CAN layer and comes ready '
+              '(firmware %s, torque exponent %s); no frame failed to send' % (IFACE, f['drive_units'][3]['firmware'], f['drive_units'][3]['torque_exp']),
+              all(f['drive_units'][d]['phase'] == 'ready' and f['drive_units'][d]['firmware'] == (1, 8) for d in (3, 4))
               and near.tx_failed == far.tx_failed == 0 and near.errors == 0, f)
         gw.receive(DEV.command_frame(gw.spec, 1, ST.command('elbow', 1, setpoint=0.5, enable=True), device_id=4))
         r1 = go(1.0)
@@ -101,10 +101,10 @@ def main():
               'on this machine' % (e['measurement'], s['measurement'], r1['late'], r1['periods']),
               ST.confirmed(e, 1, 21) is True and abs(e['measurement'] - 0.5) <= 1.5e-4 and e['status'] == 'active'
               and s['status'] == 'idle' and abs(s['measurement']) < 1e-4 and jt[6].bridge and not jt[5].bridge, (e, s, r1))
-        check('a socket on a CAN bus does not hear its own frames: the gateway received only what the joints sent '
-              '(%d) and the joints only what the gateway sent (%d)' % (near.received, far.received),
+        check('a socket on a CAN bus does not hear its own frames: the gateway received only what the drive units sent '
+              '(%d) and the drive units only what the gateway sent (%d)' % (near.received, far.received),
               near.received <= far.sent and far.received <= near.sent and far.received > 200, (near.counts(), far.counts()))
-        for _ in range(60):                                  # the gateway is gone; the joints go on
+        for _ in range(60):                                  # the gateway is gone; the drive units go on
             seg.pump(SEND)
         got = [CAN.parse(fr) for fr in near.recv()]
         timeouts = [m for m in got if m and m['kind'] == 'status' and m['node'] == 6]
@@ -115,7 +115,7 @@ def main():
         gw.stop_all()
         seg.pump(SEND)
         check('the broadcast DISABLE crosses the emulated bus too', far.received > 0 and not jt[5].bridge and not jt[6].bridge)
-        print('  (frames already on %s before the run, not ours: %d read by the gateway\'s socket, %d by the joints\')'
+        print('  (frames already on %s before the run, not ours: %d read by the gateway\'s socket, %d by the drive units\')'
               % (IFACE, stale[0], stale[1]))
     finally:
         near.close()

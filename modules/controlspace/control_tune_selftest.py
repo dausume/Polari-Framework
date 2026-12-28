@@ -1,7 +1,7 @@
 """Selftest of tuning (cs-8): numbers of a design searched against a control-plant, every candidate kept, the best applied as
 a new revision. Host only (numpy, scipy). From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_tune_selftest
 
-The last part tunes the YH-JM1 joint's cascade and so builds on the rows of control_joint_selftest, which it runs
+The last part tunes the YH-JM1 drive unit's cascade and so builds on the rows of control_drive_unit_selftest, which it runs
 first and requires to pass.
 """
 import contextlib
@@ -12,7 +12,7 @@ import sys
 from types import SimpleNamespace
 
 with contextlib.redirect_stdout(io.StringIO()):
-    from controlspace import control_joint_selftest as J
+    from controlspace import control_drive_unit_selftest as J
 from controlspace.custom import control_analyses as A
 from controlspace.custom import control_tune as TU
 from polariNoCode.analysis_calls import is_read_only
@@ -26,7 +26,7 @@ def check(label, cond, extra=''):
     print('%s %s%s' % ('PASS' if cond else 'FAIL', label, '' if cond else '  -> %s' % (extra,)))
 
 
-check('the joint selftest this builds on passes (%d checks)' % len(J.ok), all(J.ok))
+check('the drive unit selftest this builds on passes (%d checks)' % len(J.ok), all(J.ok))
 
 # ---- a 1 kg mass with no damping under a PD loop: closed loop s2 + kd s + kp, so with kp = 400 the damping ratio
 # is kd / 40 and the overshoot of a step is exp(-pi z / sqrt(1 - z2)) (the textbook second-order result).
@@ -152,7 +152,7 @@ check('if the number was changed by hand after the search, applying is refused a
       and json.loads(M.objectTables['ControlNode']['pd:pid'].params_json)['kd'] == 41.0
       and 'no kept tuning run' in run('controlspace-tune-apply', run_name='nope')['error'])
 
-# ---- a layered design: the joint's cascade, a number in the top layer and one inside a component
+# ---- a layered design: the drive unit's cascade, a number in the top layer and one inside a component
 vel = json.loads(M.objectTables['ControlNode']['jm1-velocity:vpi'].params_json)
 wp = 2 * math.pi * J.F_POSITION
 LAY = dict(design_name='jm1-position', control_plant='yh-jm1', setpoint=0.5, t_end=0.4, measurements=J.MEAS, objective='settling_s',
@@ -163,7 +163,7 @@ hand = next(c for c in lay.get('candidates', []) if c['params'] == {'pk.k': wp, 
 r_pos, r_vel = M.objectTables['ControlDesign']['jm1-position'].revision, M.objectTables['ControlDesign']['jm1-velocity'].revision
 lap = run('controlspace-tune-apply', run_name=lay.get('run', ''))
 check('numbers anywhere in a stack are searched by path: the position gain of the top layer and the velocity loop\'s '
-      'kp inside the component (`vel/vpi.kp`) of the YH-JM1 cascade, 3 x 2 candidates against the three-state joint. '
+      'kp inside the component (`vel/vpi.kp`) of the YH-JM1 cascade, 3 x 2 candidates against the three-state drive unit. '
       'The hand-picked gains settle in %.0f ms; the best candidate (position gain %.1f 1/s, velocity kp %.4f) in '
       '%.0f ms with %.3f overshoot, the drive within the bus\'s %.1f V. Applied, each number goes to the design that '
       'OWNS its node (jm1-position and jm1-velocity) and both get a new revision'
@@ -236,7 +236,7 @@ check('applying to a design that other designs hold as a component raises THEIR 
       'changes with it): `twice` goes from %d to %d when `pd` is retuned' % (rev_twice, pda.get('revisions', {}).get('twice', -1)),
       pda['ok'] and pda['revisions'].get('twice') == rev_twice + 1 and 'pd' in pda['revisions'], pda)
 
-# ---- the weights of an LQR law, searched the same way (on the joint's linear model)
+# ---- the weights of an LQR law, searched the same way (on the drive unit's linear model)
 RS = [1.0, 0.1, 0.01, 0.001]
 LQ = dict(control_plant='yh-jm1', period_s=1 / J.F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6,
           search={'r': dict(values=RS)}, objective='settling_s')
@@ -245,7 +245,7 @@ lim = run('controlspace-lqr-tune', **dict(LQ, limits=dict(drive_max=J.V_MAX)))
 fr = {c['params']['r']: c for c in free.get('candidates', [])}
 one = run('controlspace-lqr', control_plant='yh-jm1', period_s=1 / J.F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6)
 check('LQR weights are searched by the same grid: four weights on the drive, each solved for its gain row and tried '
-      'as a step on the joint\'s linear model. A cheaper drive is asked for more (peak %s V for r = %s), and each '
+      'as a step on the drive unit\'s linear model. A cheaper drive is asked for more (peak %s V for r = %s), and each '
       'candidate equals the plain LQR door at the same weights. With no limit stated the candidates are not judged '
       'and the fastest wins (r %g); held to the bus\'s %.1f V the best is r %g, and its gain row is returned'
       % (', '.join('%.1f' % fr[r_]['metrics']['peak_drive'] for r_ in RS), ', '.join('%g' % r_ for r_ in RS),

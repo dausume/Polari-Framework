@@ -1,7 +1,7 @@
 """
 @module controlspace.custom.control_can_motor
 
-cs-10 (CONTROL_SPACE_PLAN): a drive joint BEHIND A CAN BUS as the device of a control loop. The joint runs its own
+cs-10 (CONTROL_SPACE_PLAN): a drive unit BEHIND A CAN BUS as the device of a control loop. The drive unit runs its own
 inner loops in its own firmware; what the control space sends it is a setpoint, and what comes back is its report.
 So the agent's control input stays what it is everywhere else: a ControlLoopState (control_state).
 
@@ -13,12 +13,12 @@ are GPL-3.0-only; this module is apache-2.0).
 
   frames        position_command, velocity_command, management commands, set_gains  ->  (can_id, 8 bytes)
   parse(frame)  -> dict(kind='feedback' | 'status' | 'ack' | 'gains' | ..., node, ...) in SI units
-  JointLink     the gateway's side: a ControlLoopState in, frames out; frames in, the report out. It asks the
-                joint what it is before it will drive it, waits for every answer, and watches that the joint
+  DriveUnitLink     the gateway's side: a ControlLoopState in, frames out; frames in, the report out. It asks the
+                drive unit what it is before it will drive it, waits for every answer, and watches that the drive unit
                 keeps answering
-  SimJoint      a joint that answers the same frames, run by a control-space design against a control-plant (the twin)
+  SimDriveUnit      a drive unit that answers the same frames, run by a control-space design against a control-plant (the twin)
 
-The link is given nothing about a joint that the joint can say itself (firmware, capabilities, torque exponent), so
+The link is given nothing about a drive unit that the drive unit can say itself (firmware, capabilities, torque exponent), so
 the same link code runs against the twin and a real unit (Dustin 2026-12-27: "the simReal and Real should be as
 similar as is feasible so it can act as an effective means of testing"). What carries the frames is control_can_bus;
 what turns loops into the standing wire frames is control_gateway.
@@ -41,7 +41,7 @@ CMD_SET_GAINS = 0x20
 CMD_GET_DEVICE_INFO, CMD_GET_CURRENT_CONFIG = 0x09, 0x22
 BOARDS = {1: 'YH_JM', 2: 'YH_JM2', 3: 'YH_ESC_G4'}
 CAP_CURRENT, CAP_CURRENT_LOOP, CAP_CONTROL_EXT = 0x02, 0x08, 0x10     # capability bits of GET_DEVICE_INFO
-#: what this link needs of a joint: the command lease is firmware 1.8 ("Real-time command lease (firmware 1.8)"),
+#: what this link needs of a drive unit: the command lease is firmware 1.8 ("Real-time command lease (firmware 1.8)"),
 #: DISABLE / GET_FEEDBACK are the motion extension (bit4), amperes and the inner-loop state the current protocol (bit3)
 FIRMWARE_MIN = (1, 8)
 CAP_NEEDED = CAP_CURRENT_LOOP | CAP_CONTROL_EXT
@@ -65,7 +65,7 @@ LEASE_PERIODS = 8          # the specification: set the lease to 8 send periods
 
 def _node(node):
     if isinstance(node, bool) or not isinstance(node, int) or not NODE_MIN <= node <= NODE_MAX:
-        raise ValueError('node id %r: a joint\'s id is a whole number from %d to %d' % (node, NODE_MIN, NODE_MAX))
+        raise ValueError('node id %r: a drive unit\'s id is a whole number from %d to %d' % (node, NODE_MIN, NODE_MAX))
     return node
 
 
@@ -107,8 +107,8 @@ def set_command_timeout(node, seq, lease_ms):
 
 
 def set_gains(node, seq, mode, kp, ki, kd):
-    """The joint's OWN outer-loop gains, in the wire's units: velocity kp in pu per rad/s and ki in pu per rad;
-    position kp in 1/s, ki in 1/s^2, kd dimensionless (pu = the joint's per-unit torque command)."""
+    """The drive unit's OWN outer-loop gains, in the wire's units: velocity kp in pu per rad/s and ki in pu per rad;
+    position kp in 1/s, ki in 1/s^2, kd dimensionless (pu = the drive unit's per-unit torque command)."""
     if mode not in GAIN_LSB:
         raise ValueError('gains of mode %r are not carried here (velocity, position)' % (mode,))
     raw = []
@@ -123,17 +123,17 @@ def set_gains(node, seq, mode, kp, ki, kd):
 
 
 def lease_for(send_period_s):
-    """The lease the specification asks for at a send period: 8 periods, in whole ms, within what the joint takes."""
+    """The lease the specification asks for at a send period: 8 periods, in whole ms, within what the drive unit takes."""
     ms = int(math.ceil(LEASE_PERIODS * send_period_s * 1000.0 - 1e-9))
     if ms > LEASE_MS_MAX:
-        raise ValueError('a send period of %r s needs a lease of %d ms; the joint takes at most %d (send at 8 Hz or faster)'
+        raise ValueError('a send period of %r s needs a lease of %d ms; the drive unit takes at most %d (send at 8 Hz or faster)'
                          % (send_period_s, ms, LEASE_MS_MAX))
     return max(ms, LEASE_MS_MIN)
 
 
 def parse(frame, torque_exp=None):
-    """A frame FROM a joint -> what it says, in SI units; None for an id this file does not carry.
-    torque_exp: the joint's decimal exponent for torque fields (its current-configuration page 2, byte 7); without
+    """A frame FROM a drive unit -> what it says, in SI units; None for an id this file does not carry.
+    torque_exp: the drive unit's decimal exponent for torque fields (its current-configuration page 2, byte 7); without
     it the torque of a feedback frame is not read (None), never assumed."""
     can_id, data = frame
     if len(data) != 8:
@@ -173,50 +173,50 @@ def parse(frame, torque_exp=None):
 
 
 def broadcast_disable():
-    """Every joint on the bus opens its bridge; none answers (the specification: node id 0, DISABLE only)."""
+    """Every drive unit on the bus opens its bridge; none answers (the specification: node id 0, DISABLE only)."""
     return (ID_MGMT, bytes([CMD_DISABLE]) + bytes(7))
 
 
 def status_frame(node, state, fault_code, bus_voltage, mode, inner_current=True, warnings=0):
-    """What a joint sends as its status (used by SimJoint)."""
+    """What a drive unit sends as its status (used by SimDriveUnit)."""
     st = {v: k for k, v in STATES.items()}[state]
     return (ID_STATUS + _node(node), struct.pack('<BHHHB', st, fault_code, _count('bus voltage', bus_voltage, VBUS_LSB, 0, 65535),
                                                  0, (warnings & 0x1F) | (MODES[mode] << 5) | (0x80 if inner_current else 0)))
 
 
-class JointLink:
-    """The gateway's side of one joint in position mode: commands arrive as ControlLoopState commands, are answered
-    by number as on any board, and leave as frames; the joint's frames become the loop's report.
+class DriveUnitLink:
+    """The gateway's side of one drive unit in position mode: commands arrive as ControlLoopState commands, are answered
+    by number as on any board, and leave as frames; the drive unit's frames become the loop's report.
 
       tick()         -> frames for this send period
       receive(frame) a frame from the bus
       command(cmd)   a ControlLoopState command (setpoint in rad of the output shaft, enable)
-      clear_fault()  an operator's act: ask the joint to clear its latched fault
+      clear_fault()  an operator's act: ask the drive unit to clear its latched fault
       report()       the ControlLoopState, as the loop's report
 
-    START. The link drives nothing until the joint has said what it is. In order, one request at a time, each
+    START. The link drives nothing until the drive unit has said what it is. In order, one request at a time, each
     waited for (20 ms, two retries, the specification's recommendation):
       device info     firmware at least 1.8 (the command lease) and the capabilities this link uses, else the
-                      joint is refused (`phase` 'unsupported', `lost` says why)
+                      drive unit is refused (`phase` 'unsupported', `lost` says why)
       configuration   page 2: the torque exponent of its feedback, its torque constant and gear ratio
       position mode, the command lease for this send period (8 periods), its status
     Until then a command is answered rejected-busy.
 
-    RUNNING. Every period: the target while enabled (which renews the joint's lease), one DISABLE (waited for) when
+    RUNNING. Every period: the target while enabled (which renews the drive unit's lease), one DISABLE (waited for) when
     enable goes off, otherwise a request for feedback, so the position stays known. Every `status_every` periods a
-    status request: the joint sends its status unasked only when a NEW fault or warning appears.
+    status request: the drive unit sends its status unasked only when a NEW fault or warning appears.
 
-    LOSS. No answer to a request after its retries, or no feedback for 8 send periods (the lease), and the joint is
+    LOSS. No answer to a request after its retries, or no feedback for 8 send periods (the lease), and the drive unit is
     'offline': the loop's status is fault, enable goes off, commands are answered rejected-busy, and the link only
-    asks for feedback. The joint keeps mode and lease in RAM only, so when it answers again the link starts over
-    from device info. `events` keeps what happened: (send period, 'start' | 'ready' | 'offline' | 'unsupported', why). A joint fault (its status frame) likewise turns the loop to fault until clear_fault() and the
-    joint reports no fault."""
+    asks for feedback. The drive unit keeps mode and lease in RAM only, so when it answers again the link starts over
+    from device info. `events` keeps what happened: (send period, 'start' | 'ready' | 'offline' | 'unsupported', why). A drive unit fault (its status frame) likewise turns the loop to fault until clear_fault() and the
+    drive unit reports no fault."""
 
     def __init__(self, loop_name, node, send_period_s, max_velocity_rad_s, setpoint_limits, boot_session, design='',
                  design_rev=0, status_every=LEASE_PERIODS):
         if setpoint_limits is None or len(setpoint_limits) != 2 or None in tuple(setpoint_limits) \
                 or not setpoint_limits[0] < setpoint_limits[1]:
-            raise ValueError('state the setpoint limits (lo, hi) in rad of the output shaft: the joint\'s travel')
+            raise ValueError('state the setpoint limits (lo, hi) in rad of the output shaft: the drive unit\'s travel')
         if isinstance(status_every, bool) or not isinstance(status_every, int) or status_every < 1:
             raise ValueError('status_every %r: a whole number of send periods' % (status_every,))
         self.node, self.period, self.vmax, self.limits = _node(node), float(send_period_s), max_velocity_rad_s, tuple(setpoint_limits)
@@ -231,7 +231,7 @@ class JointLink:
     # ---- the order of things
     def _begin(self):
         self.phase, self.lost, self.fault, self.faults, self.warnings = 'info', '', False, [], []
-        self.joint_state = self.bus_voltage = self.temperature = None
+        self.unit_state = self.bus_voltage = self.temperature = None
         self._queue, self._was_enabled, self._silent = [], False, 0
         self.starts += 1
         self.events.append((self._ticks, 'start', ''))
@@ -323,7 +323,7 @@ class JointLink:
     def _answered(self, q, m):
         cmd = q['cmd']
         if q['expect'] == 'ack' and m['result'] != 'ok' and cmd not in (CMD_DISABLE, CMD_CLEAR_FAULT):
-            return self._stop('unsupported', 'the joint answered %s to request 0x%02X' % (m['result'], cmd))
+            return self._stop('unsupported', 'the drive unit answered %s to request 0x%02X' % (m['result'], cmd))
         if cmd == CMD_GET_DEVICE_INFO:
             self.board, self.capability, self.firmware = m['board'], m['capability'], m['firmware']
             if m['firmware'] < FIRMWARE_MIN:
@@ -349,7 +349,7 @@ class JointLink:
             self._ask(CMD_GET_STATUS, expect='status')
         elif cmd == CMD_GET_STATUS and self.phase == 'status':
             if m['mode'] != 'position':
-                return self._stop('unsupported', 'the joint reports mode %r after being set to position' % (m['mode'],))
+                return self._stop('unsupported', 'the drive unit reports mode %r after being set to position' % (m['mode'],))
             self.phase, self._silent = 'ready', 0
             self.events.append((self._ticks, 'ready', ''))
 
@@ -369,7 +369,7 @@ class JointLink:
             s.update(measurement=m['position'], error=s['setpoint'] - m['position'],
                      output=0.0 if m['torque'] is None else m['torque'])
         elif m['kind'] == 'status':
-            self.joint_state, self.faults, self.warnings = m['state'], m['faults'], m['warnings']
+            self.unit_state, self.faults, self.warnings = m['state'], m['faults'], m['warnings']
             self.bus_voltage, self.temperature = m['bus_voltage'], m['temperature']
             self.fault = bool(m['fault_code']) or m['state'] == 'fault'
             s['saturated'] = 'current-limit' in m['warnings']
@@ -386,25 +386,25 @@ class JointLink:
             self._answered(q, m)
         elif q and q['wait'] is not None and m['kind'] == 'ack' and q['expect'] != 'ack' and m['seq'] == q['seq'] \
                 and m['command'] == q['cmd']:                    # refused where an answer frame was expected
-            self._stop('unsupported', 'the joint answered %s to request 0x%02X' % (m['result'], q['cmd']))
+            self._stop('unsupported', 'the drive unit answered %s to request 0x%02X' % (m['result'], q['cmd']))
         self.state['status'] = self._status()
         return m
 
     def facts(self):
-        """What the link knows of its joint, for a person: all of it READ from the joint but the send period."""
+        """What the link knows of its drive unit, for a person: all of it READ from the drive unit but the send period."""
         return dict(node=self.node, phase=self.phase, lost=self.lost, board=self.board, firmware=self.firmware,
                     capability=self.capability, torque_exp=self.torque_exp, torque_constant_nm_per_a=self.torque_constant,
-                    gear_ratio=self.gear_ratio, send_period_s=self.period, lease_ms=self.lease_ms, joint_state=self.joint_state,
+                    gear_ratio=self.gear_ratio, send_period_s=self.period, lease_ms=self.lease_ms, unit_state=self.unit_state,
                     faults=list(self.faults), warnings=list(self.warnings), bus_voltage=self.bus_voltage, starts=self.starts,
                     events=[list(e) for e in self.events[-8:]])
 
 
-class SimJoint:
-    """A joint on the bus, for the twin: it answers the frames above the way the specification says, and moves as a
-    control-space design run against a control-plant says. design: the specs of the joint's position cascade; control-plant: a
+class SimDriveUnit:
+    """A drive unit on the bus, for the twin: it answers the frames above the way the specification says, and moves as a
+    control-space design run against a control-plant says. design: the specs of the drive unit's position cascade; control-plant: a
     (step, read) pair; setpoint / measurement: the design's nodes; measurements: {node: control-plant output} for the rest;
     actuator: its output; torque_of: (node, N m at the output per unit of that node) for the feedback's torque field.
-    What a real joint reports of itself is STATED here, none defaulted: bus_voltage, torque_exp, torque_constant,
+    What a real drive unit reports of itself is STATED here, none defaulted: bus_voltage, torque_exp, torque_constant,
     gear_ratio (its configuration page 2), stop_decel_rad_s2 (its deceleration at lease expiry, output shaft; 0 = a
     pure damped stop), board, firmware, capability (its device info).
 
@@ -412,10 +412,10 @@ class SimJoint:
     says so, drops every later target, brings its reference speed from the measured speed down to 0 at stop_decel,
     and opens its bridge once the speed has stayed under 0.2 rad/s for 100 ms, or 1 s after the reference stopped.
 
-    Simplified, and said here: the stop follows the ramp with the design's own position loop (the real joint uses a
+    Simplified, and said here: the stop follows the ramp with the design's own position loop (the real drive unit uses a
     damping term) and the braking current is not held to half the rated current; the speed limit of a position
     command is kept but not applied (the design's own velocity limit is what holds); with the bridge open the drive
-    is 0 V, not an open circuit; clear-fault is taken at once (the real joint asks for the current to have fallen);
+    is 0 V, not an open circuit; clear-fault is taken at once (the real drive unit asks for the current to have fallen);
     configuration pages 0 and 1 are not carried (answered invalid-command)."""
 
     def __init__(self, node, design, control_plant, setpoint, measurement, actuator, measurements, torque_of, bus_voltage,
@@ -424,11 +424,11 @@ class SimJoint:
         self.node, self.ctl, (self.step, self.read) = _node(node), CS.Controller(design), control_plant
         self.sp, self.y, self.act, self.more, self.torque_of = setpoint, measurement, actuator, dict(measurements or {}), torque_of
         if isinstance(torque_exp, bool) or not isinstance(torque_exp, int) or not 0 <= torque_exp <= TORQUE_EXP_MAX:
-            raise ValueError('torque_exp %r: a joint reports 0..%d' % (torque_exp, TORQUE_EXP_MAX))
+            raise ValueError('torque_exp %r: a drive unit reports 0..%d' % (torque_exp, TORQUE_EXP_MAX))
         if stop_decel_rad_s2 is None or stop_decel_rad_s2 < 0:
-            raise ValueError('state stop_decel_rad_s2, the joint\'s deceleration at lease expiry (0 = a damped stop)')
+            raise ValueError('state stop_decel_rad_s2, the drive unit\'s deceleration at lease expiry (0 = a damped stop)')
         if board not in BOARDS or len(tuple(firmware)) != 2:
-            raise ValueError('state the board (%s) and the firmware (major, minor) the joint reports'
+            raise ValueError('state the board (%s) and the firmware (major, minor) the drive unit reports'
                              % ', '.join('%d %s' % kv for kv in sorted(BOARDS.items())))
         self.vbus, self.exp, self.decel = bus_voltage, torque_exp, float(stop_decel_rad_s2)
         self.board, self.firmware, self.capability = board, tuple(firmware), capability
@@ -460,7 +460,7 @@ class SimJoint:
         self.ctl.reset()
 
     def send(self, frame):
-        """A frame from the host -> the frames the joint answers with."""
+        """A frame from the host -> the frames the drive unit answers with."""
         can_id, data = frame
         base, node = can_id & ~0x3F, can_id & 0x3F
         if can_id == ID_MGMT:                                      # the broadcast: DISABLE only, never answered
@@ -521,7 +521,7 @@ class SimJoint:
         self.mode, self.fault, self.lease_s, self.since = 'motion', 0, LEASE_MS_DEFAULT / 1000.0, 0.0
 
     def advance(self, seconds):
-        """Let time pass. -> frames the joint sends on its own (a status frame when a new fault appears)."""
+        """Let time pass. -> frames the drive unit sends on its own (a status frame when a new fault appears)."""
         sent, dt = [], self.ctl.dt
         for _ in range(int(round(seconds / dt))):
             outs = self.read.outputs()

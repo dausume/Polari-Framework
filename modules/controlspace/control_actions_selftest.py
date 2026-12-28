@@ -1,6 +1,6 @@
 """Selftest of the layer above the loops (cs-9, first part): the loops' setpoints as an action space and their
 reports as an observation space, driven end to end: a -1..+1 action becomes commands, crosses the gateway and the
-bus to two simulated joints, and comes back as an observation. Host only.
+bus to two simulated drive units, and comes back as an observation. Host only.
 From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_actions_selftest
 
 Builds on the rows and the bus of control_gateway_selftest, which it runs first and requires to pass.
@@ -37,7 +37,7 @@ check('the gateway selftest this builds on passes (%d checks)' % len(G.ok), all(
 # ---- the spaces, from the rows
 sp = AC.space(M, NAMES)
 check('the action space is read from the rows that exist: one number per loop, -1..+1 standing for the travel its '
-      'design states (%g to %g rad for both joints); gains are not in it. The observation space is %d values per '
+      'design states (%g to %g rad for both drive units); gains are not in it. The observation space is %d values per '
       'loop, each named, with its unit and how it is scaled'
       % (sp['actions'][0]['lo'], sp['actions'][0]['hi'], len(AC.PER_LOOP)),
       [(a['loop'], a['lo'], a['hi'], a['unit']) for a in sp['actions']] == [('shoulder', -3.0, 3.0, 'rad'), ('elbow', -3.0, 3.0, 'rad')]
@@ -95,7 +95,7 @@ check('before any report every value is None and `seen` is False for both loops;
       o0['values'] == [None] * 22 and o0['seen'] == dict(shoulder=False, elbow=False) and o0['names'][0] == 'shoulder.setpoint'
       and v0['vector'] == [0.0] * 22 and v0['known'] == [0.0] * 22 and 'state fill' in bad(lambda: AC.vector(o0, None)))
 
-# ---- end to end: action -> commands -> gateway -> bus -> two joints -> reports -> observation
+# ---- end to end: action -> commands -> gateway -> bus -> two drive units -> reports -> observation
 BOOT = 21
 near, far = BUS.pair()
 gw = GW.gateway_from_bindings(M, NAMES, near, boot_session=BOOT)
@@ -126,7 +126,7 @@ spin(1.5)
 o = AC.observe(sp, latest, sent=dict(shoulder=(1, BOOT), elbow=(1, BOOT)))
 val = dict(zip(o['names'], o['values']))
 TOL = 1.5e-4 / 3.0        # the gateway selftest's 0.15 mrad on a travel whose half is 3 rad
-check('end to end: the action (0.3, -0.2) crosses the gateway and the bus to two simulated joints and the '
+check('end to end: the action (0.3, -0.2) crosses the gateway and the bus to two simulated drive units and the '
       'observation that comes back says so on the same scale: measured %.5f and %.5f, both commands confirmed, both '
       'loops enabled and active, the error a small fraction of the travel'
       % (val['shoulder.measurement'], val['elbow.measurement']),
@@ -149,9 +149,9 @@ act([None, None], dict(shoulder=2, elbow=3), enable=dict(shoulder=False, elbow=F
 spin(0.2)
 o3 = dict(zip(o['names'], AC.observe(sp, latest)['values']))
 check('enable is a yes/no beside the action, not a number in it: both loops switched off report enabled 0 and '
-      'status idle, and the joints\' bridges are open',
+      'status idle, and the drive units\' bridges are open',
       o3['shoulder.enabled'] == o3['elbow.enabled'] == 0.0 and o3['shoulder.status_idle'] == o3['elbow.status_idle'] == 1.0
-      and all(j.bridge is False for j in seg.joints), o3)
+      and all(j.bridge is False for j in seg.drive_units), o3)
 
 
 def main():

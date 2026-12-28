@@ -556,7 +556,7 @@ def lqg_design(manager, design_name='', control_plant='', period_s=None, q=None,
 def drive_plant(manager, control_plant_name='', source='', phase_resistance_ohm=None, phase_inductance_h=None,
                 torque_constant_nm_per_a=None, gear_ratio=None, inertia_kg_m2=None, inertia_side=None, friction=None,
                 notes='', **_):
-    """The control-plant of a drive joint (motor q-axis, gearbox, inertia), KEPT as a ControlPlant of three named states:
+    """The control-plant of a drive unit (motor q-axis, gearbox, inertia), KEPT as a ControlPlant of three named states:
     current (A), velocity (rad/s) and position (rad) of the OUTPUT shaft; the drive is the q-axis voltage (V).
     Every number and where they came from (source) is stated; friction is a number or 'not modelled'."""
     def run():
@@ -781,14 +781,14 @@ def _set(row, key, value):
 
 
 @read_only
-def joint_link(manager, binding_name='', setpoint=None, t_end=None, silent_at_s=None, **_):
-    """A can-joint ControlBinding tried against its twin THROUGH THE GATEWAY: the command goes down as the standing
+def drive_unit_link(manager, binding_name='', setpoint=None, t_end=None, silent_at_s=None, **_):
+    """A can-drive-unit ControlBinding tried against its twin THROUGH THE GATEWAY: the command goes down as the standing
     frame a real device gets, the gateway (control_gateway) turns it into CAN frames on a bus (control_can_bus, a
-    local socket pair carrying the kernel's own frame layout), the simulated joint the binding's `twin` entry states
+    local socket pair carrying the kernel's own frame layout), the simulated drive unit the binding's `twin` entry states
     answers, and the report comes back up as standing frames. The gateway and the link are the code that drives a
     real unit; only the far end of the bus differs.
-    silent_at_s: the gateway stops at that time (it crashed, the cable was cut) while the joint goes on: what the
-    joint's own command lease then does, and where the shaft ends."""
+    silent_at_s: the gateway stops at that time (it crashed, the cable was cut) while the drive unit goes on: what the
+    drive unit's own command lease then does, and where the shaft ends."""
     def run():
         from controlspace.custom import control_can_bus as BUS
         from controlspace.custom import control_device as DEV
@@ -805,17 +805,17 @@ def joint_link(manager, binding_name='', setpoint=None, t_end=None, silent_at_s=
         b = GW.read_binding(manager, binding_name)
         near, far = BUS.pair()
         try:
-            gw = GW.JointGateway(near, {b['device_id']: GW.link_of(b, 1)})
+            gw = GW.DriveUnitGateway(near, {b['device_id']: GW.link_of(b, 1)})
             seg = GW.twin_segment(manager, [binding_name], far)
-            link, joint, dt = gw.links[b['device_id']], seg.joints[0], gw.period
+            link, drive_unit, dt = gw.links[b['device_id']], seg.drive_units[0], gw.period
             parser, reports = DEV.new_parser(), []
-            for _ in range(int(round(1.0 / dt))):               # the link's start: it asks the joint what it is
+            for _ in range(int(round(1.0 / dt))):               # the link's start: it asks the drive unit what it is
                 gw.tick()
                 seg.pump(dt)
                 if link.phase in ('ready', 'unsupported'):
                     break
             if link.phase != 'ready':
-                raise ValueError("the link did not come ready on joint %d: %s" % (link.node, link.lost or link.phase))
+                raise ValueError("the link did not come ready on drive unit %d: %s" % (link.node, link.lost or link.phase))
             start_s = gw.ticks * dt
             gw.receive(DEV.command_frame(gw.spec, 1, ST.command(b['loop_name'], 1, setpoint=sp, enable=True),
                                          device_id=b['device_id']))
@@ -831,21 +831,21 @@ def joint_link(manager, binding_name='', setpoint=None, t_end=None, silent_at_s=
                         reports.append(r)
                         trace.append(dict(t=t, r=sp, y=r['measurement'], u=r['output']))
                 elif p_quiet is None:
-                    p_quiet, v_quiet, bridge_was = joint.read(), joint.read.outputs()['velocity'], joint.bridge
+                    p_quiet, v_quiet, bridge_was = drive_unit.read(), drive_unit.read.outputs()['velocity'], drive_unit.bridge
                 seg.pump(dt)
-                if p_quiet is not None and t_open is None and not joint.bridge:
+                if p_quiet is not None and t_open is None and not drive_unit.bridge:
                     t_open = (k + 1) * dt - quiet
             if quiet is not None:
                 lo, hi = b['limits']
                 stop = dict(silent_at_s=quiet, velocity_then_rad_s=v_quiet, bridge_was_closed=bridge_was,
-                            lease_s=joint.lease_s, bridge_open_after_s=t_open, travel_after_rad=joint.read() - p_quiet,
-                            final_position_rad=joint.read(), inside_travel=lo <= joint.read() <= hi,
-                            joint_fault=[n for bit, n in sorted(GW.CAN.FAULTS.items()) if joint.fault & bit])
+                            lease_s=drive_unit.lease_s, bridge_open_after_s=t_open, travel_after_rad=drive_unit.read() - p_quiet,
+                            final_position_rad=drive_unit.read(), inside_travel=lo <= drive_unit.read() <= hi,
+                            unit_fault=[n for bit, n in sorted(GW.CAN.FAULTS.items()) if drive_unit.fault & bit])
             last = reports[-1]
             m = CS.step_metrics(trace) if len(trace) > 1 else {}
             stride = max(1, int(math.ceil(len(trace) / float(TRACE_POINTS))))
             return dict(ok=True, binding=binding_name, design=b['design']['name'], loop=b['loop_name'],
-                        inputs=dict(setpoint=sp, t_end=T, silent_at_s=quiet), start_s=start_s, joint=link.facts(),
+                        inputs=dict(setpoint=sp, t_end=T, silent_at_s=quiet), start_s=start_s, drive_unit=link.facts(),
                         confirmed=ST.confirmed(last, 1, 1), report=last, metrics=m, stop=stop,
                         bus=dict(gateway=near.counts(), far_end=far.counts()),
                         trace=[dict(t=round(p_['t'], 9), y=p_['y'], u=p_['u']) for p_ in trace[::stride]])

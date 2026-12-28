@@ -1,6 +1,6 @@
-"""Selftest of a real drive joint in the control space (cs-10): the YHorizon YH-JM1 open joint actuator as a control-plant
+"""Selftest of a real drive unit in the control space (cs-10): the YHorizon YH-JM1 open drive unit actuator as a control-plant
 and its cascade (current at 20 kHz under velocity and position at 4 kHz) as three layered designs at two rates.
-Host only (numpy, scipy). From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_joint_selftest
+Host only (numpy, scipy). From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_drive_unit_selftest
 
 Where the numbers come from: github.com/YHorizon-Robot/YHorizon-JM at commit f201eae4 (read 2026-12-27; firmware
 GPL-3.0-only, hardware and documents CERN-OHL-S-2.0). Only published FIGURES are used here, each cited; no upstream
@@ -67,7 +67,7 @@ JOINT = dict(phase_resistance_ohm=R_PHASE, phase_inductance_h=L_PHASE, torque_co
              inertia_kg_m2=J_MOTOR, inertia_side='motor', friction=B_MOTOR * GEAR ** 2)
 p = run('controlspace-drive-control-plant', control_plant_name='yh-jm1', source=SRC, **JOINT)
 f = p.get('facts', {})
-check('a drive joint becomes a control-plant from the numbers a motor and gearbox are described by: three named states '
+check('a drive unit becomes a control-plant from the numbers a motor and gearbox are described by: three named states '
       '(current, velocity, position of the output shaft), the drive is the q-axis voltage. For the YH-JM1: electrical '
       'time constant %.3f ms, %.2f N m per A at the output, %.2f rad/s per volt, mechanical time constant %.1f ms'
       % (f.get('electrical_time_constant_s', 0) * 1e3, f.get('torque_per_amp_at_output_nm', 0),
@@ -145,23 +145,23 @@ check('the firmware\'s fixed point runs the same two-rate stack: at 16 fraction 
                                                            s1['fixed']['final_difference_counts'] * 2.0 ** -16),
       s1['fixed'].get('overflow') is False and s1['fixed']['final_difference_counts'] * 2.0 ** -16 < 1e-3, s1['fixed'])
 M.objectTables['ControlPlant']['yh-jm1-speed'] = SimpleNamespace(
-    name='yh-jm1-speed', kind='state_space', source=SRC + '; the same joint, measured at its output SPEED',
+    name='yh-jm1-speed', kind='state_space', source=SRC + '; the same drive unit, measured at its output SPEED',
     params_json=json.dumps(dict(a=DR.model(**JOINT)['a'], b=DR.model(**JOINT)['b'], c=[[0.0, 1.0, 0.0]], time='continuous',
                                 states=DR.STATES)), input_unit='V', output_unit='rad/s')
 v1 = run('controlspace-step-response', design_name='jm1-velocity', control_plant='yh-jm1-speed', setpoint=5.0, t_end=0.3, measurements=dict(i='current'))
 check('each layer is still a design of its own: the velocity loop over the current loop, tried alone against the '
-      'joint\'s speed (5 rad/s step: rise %.1f ms, steady error %.1e rad/s), is faster than the position loop above it'
+      'drive unit\'s speed (5 rad/s step: rise %.1f ms, steady error %.1e rad/s), is faster than the position loop above it'
       % (v1['metrics']['rise_s'] * 1e3, v1['metrics']['steady_state_error']),
       v1['ok'] and v1['metrics']['rise_s'] < s1['metrics']['rise_s'] and abs(v1['metrics']['steady_state_error']) < 0.05,
       v1.get('metrics') or v1)
 q = run('controlspace-lqr', control_plant='yh-jm1', period_s=1 / F_CTRL, q=[0.0, 0.01, 100.0], r=0.01, setpoint=0.5, t_end=0.6)
 check('the same control-plant row serves the optimal designs: LQR on the three states at 4 kHz gives three gains (V per A, '
-      'per rad/s, per rad) and a stable loop (slowest pole %.4f); its model step peaks at %.1f V, far above the 10.8 V the bus gives: these weights would need a dearer drive (r) on this joint'
+      'per rad/s, per rad) and a stable loop (slowest pole %.4f); its model step peaks at %.1f V, far above the 10.8 V the bus gives: these weights would need a dearer drive (r) on this drive unit'
       % (q.get('slowest_pole', 9), q.get('response', {}).get('largest_drive', 0)),
       q['ok'] and len(q['K'][0]) == 3 and q['slowest_pole'] < 1 and q['state_names' if 'state_names' in q else 'states'] == DR.STATES, q)
 
 
-# ================================================================ the joint behind its CAN bus
+# ================================================================ the drive unit behind its CAN bus
 from controlspace.custom import control_can_motor as CAN
 from controlspace.custom import control_sim as CS
 from controlspace.custom import control_state as ST
@@ -177,7 +177,7 @@ def bad(fn):
 
 hx = lambda fr: '%03X %s' % (fr[0], fr[1].hex())
 check('frames are built from SI values exactly as the specification lays them out (checked against bytes worked by '
-      'hand): position 1.2345 rad at up to 10 rad/s to joint 5 is id 1C5, 12345 and 100 little-endian; -0.5 rad is '
+      'hand): position 1.2345 rad at up to 10 rad/s to drive unit 5 is id 1C5, 12345 and 100 little-endian; -0.5 rad is '
       'FFFFEC78; a position-mode request and a 40 ms lease are management frames on id 205',
       hx(CAN.position_command(5, 1.2345, 10.0)) == '1C5 3930000064000000'
       and hx(CAN.position_command(5, -0.5, 36.0)) == '1C5 78ecffff68010000'
@@ -188,15 +188,15 @@ check('frames are built from SI values exactly as the specification lays them ou
        hx(CAN.set_command_timeout(5, 2, 40)), hx(CAN.set_gains(5, 3, 'position', 43.98, 0.0, 0.0))])
 fb = CAN.parse((0x305, bytes.fromhex('78ecffff0c005901')), torque_exp=0)
 stt = CAN.parse((0x385, bytes.fromhex('03800060090000c0')))
-check('frames from a joint are read back into SI: feedback (-0.5 rad, 1.2 rad/s, 0.345 N m; the torque is not read at '
-      'all unless the joint\'s torque exponent is stated), status (fault, command-timeout, 24.00 V, position mode, '
+check('frames from a drive unit are read back into SI: feedback (-0.5 rad, 1.2 rad/s, 0.345 N m; the torque is not read at '
+      'all unless the drive unit\'s torque exponent is stated), status (fault, command-timeout, 24.00 V, position mode, '
       'current inner loop)',
       abs(fb['position'] + 0.5) < 1e-12 and abs(fb['velocity'] - 1.2) < 1e-12 and abs(fb['torque'] - 0.345) < 1e-12
       and CAN.parse((0x305, bytes.fromhex('78ecffff0c005901')))['torque'] is None
       and abs(CAN.parse((0x305, bytes.fromhex('78ecffff0c005901')), torque_exp=-1)['torque'] - 0.0345) < 1e-12
       and stt['state'] == 'fault' and stt['faults'] == ['command-timeout'] and abs(stt['bus_voltage'] - 24.0) < 1e-9
       and stt['mode'] == 'position' and stt['inner_loop'] == 'current', (fb, stt))
-check('what does not fit is refused, never sent clamped: joint id 0 and 64, a position beyond the 32-bit field, a '
+check('what does not fit is refused, never sent clamped: drive unit id 0 and 64, a position beyond the 32-bit field, a '
       'speed limit of 0, a value that is not finite, a lease outside 10..1000 ms, a derivative gain in velocity mode; '
       'the lease for a 5 ms send period is 40 ms (8 periods, as the specification asks) and a 0.2 s period has none',
       'node id' in bad(lambda: CAN.position_command(0, 0.0, 1.0)) and 'node id' in bad(lambda: CAN.position_command(64, 0.0, 1.0))
@@ -205,7 +205,7 @@ check('what does not fit is refused, never sent clamped: joint id 0 and 64, a po
       and 'lease' in bad(lambda: CAN.set_command_timeout(5, 1, 5)) and 'must be 0' in bad(lambda: CAN.set_gains(5, 1, 'velocity', 0.1, 0.1, 0.1))
       and CAN.lease_for(0.005) == 40 and 'at most 1000' in bad(lambda: CAN.lease_for(0.2)))
 
-# ---- the gateway's link against a joint that answers the same frames and moves as the cascade above says
+# ---- the gateway's link against a drive unit that answers the same frames and moves as the cascade above says
 SEND = 0.005                                   # s: 200 Hz, the rate the specification's group sync runs at
 # what a real YH_JM says of itself, stated for the twin: torque exponent 1 (firmware/App/config.h CFG_TORQUE_EXP, not
 # overridden in Boards/YH_JM/board_config.h); stop deceleration 80 / gear = 10 rad/s2 at the output (config.h
@@ -215,12 +215,12 @@ SEND = 0.005                                   # s: 200 Hz, the rate the specifi
 SAYS = dict(bus_voltage=24.0, torque_exp=1, torque_constant=KT, gear_ratio=GEAR, stop_decel_rad_s2=80.0 / GEAR, board=1,
             firmware=(1, 8), capability=CAN.CAP_CURRENT | CAN.CAP_CURRENT_LOOP | CAN.CAP_CONTROL_EXT)
 make, _facts = A.plant_factory(M, 'yh-jm1')
-new_joint = lambda **k: CAN.SimJoint(5, CS.design_specs(M, 'jm1-position'), make(), 'pref', 'p', 'vq', MEAS, ('vel/vpi', GEAR * KT),
+new_unit = lambda **k: CAN.SimDriveUnit(5, CS.design_specs(M, 'jm1-position'), make(), 'pref', 'p', 'vq', MEAS, ('vel/vpi', GEAR * KT),
                                      **dict(SAYS, **k))
-new_link = lambda: CAN.JointLink('shoulder', 5, SEND, RATED_SPEED, (-3.0, 3.0), boot_session=7, design='jm1-position', design_rev=1)
-joint, link = new_joint(), new_link()
+new_link = lambda: CAN.DriveUnitLink('shoulder', 5, SEND, RATED_SPEED, (-3.0, 3.0), boot_session=7, design='jm1-position', design_rev=1)
+drive_unit, link = new_unit(), new_link()
 log = []
-wire = dict(up=True, lose=0)                   # the cable; `lose`: how many of the joint's next answers are lost
+wire = dict(up=True, lose=0)                   # the cable; `lose`: how many of the drive unit's next answers are lost
 
 
 def bus(lnk, jnt, frames):
@@ -236,7 +236,7 @@ def bus(lnk, jnt, frames):
 
 
 def run_for(seconds, lnk=None, jnt=None):
-    lnk, jnt = lnk or link, jnt or joint
+    lnk, jnt = lnk or link, jnt or drive_unit
     for _ in range(int(round(seconds / SEND))):
         bus(lnk, jnt, lnk.tick())
         for back in jnt.advance(SEND):
@@ -248,7 +248,7 @@ ids = lambda frames: [fr[0] for fr in frames]
 early = link.command(ST.command('shoulder', 1, setpoint=0.1, enable=True))
 run_for(0.05)
 r0, f0 = link.report(), link.facts()
-check('the link is told nothing the joint can say itself. It asks, one request at a time, each acknowledged: device '
+check('the link is told nothing the drive unit can say itself. It asks, one request at a time, each acknowledged: device '
       'info (board %s, firmware %d.%d), configuration page 2 (torque exponent %d, %.2f N m/A, gear %.0f), position '
       'mode, a 40 ms lease, status; only then is it ready. A command sent before that is answered rejected-busy. '
       'Before it is enabled it only asks for feedback and, every 8 periods, status: the bridge is off and the '
@@ -259,16 +259,16 @@ check('the link is told nothing the joint can say itself. It asks, one request a
       and abs(f0['torque_constant_nm_per_a'] - KT) < 1e-12 and f0['gear_ratio'] == GEAR
       and [fr[1][0] for fr in log[:5]] == [CAN.CMD_GET_DEVICE_INFO, CAN.CMD_GET_CURRENT_CONFIG, CAN.CMD_SET_MODE,
                                            CAN.CMD_SET_CMD_TIMEOUT, CAN.CMD_GET_STATUS]
-      and joint.mode == 'position' and abs(joint.lease_s - 0.040) < 1e-12 and joint.bridge is False
+      and drive_unit.mode == 'position' and abs(drive_unit.lease_s - 0.040) < 1e-12 and drive_unit.bridge is False
       and r0['status'] == 'idle' and set(ids(log)) == {0x205}, (early, r0, f0))
 n0 = len(log)
 link.command(ST.command('shoulder', 2, setpoint=0.5, enable=True))
 run_for(1.0)
 r1 = link.report()
 check('a command by number (setpoint 0.5 rad, enable) is answered applied and confirmed for that board start; the '
-      'link then sends the target every 5 ms and the joint, running the three-layer cascade against the three-state '
+      'link then sends the target every 5 ms and the drive unit, running the three-layer cascade against the three-state '
       'control-plant, reports %.4f rad after 1 s (the wire resolves 0.0001 rad), status active; the torque it reports is read '
-      'with the exponent the joint gave (steps of 0.01 N m)' % r1['measurement'],
+      'with the exponent the drive unit gave (steps of 0.01 N m)' % r1['measurement'],
       ST.confirmed(r1, 2, 7) is True and abs(r1['measurement'] - 0.5) <= 1.5e-4 and r1['status'] == 'active'
       and abs(r1['error']) <= 1.5e-4 and ids(log[n0:]).count(0x1C5) == 200
       and abs(r1['output'] * 100 - round(r1['output'] * 100)) < 1e-9, r1)
@@ -281,36 +281,36 @@ r3 = link.report()
 check('a setpoint outside the stated travel is answered rejected-invalid and nothing changes; enable off sends ONE '
       'DISABLE (acknowledged, bridge off, no fault) and then only feedback and status requests',
       r2['last_command_result'] == 'rejected-invalid' and r2['setpoint'] == 0.5 and r3['enable'] is False and r3['status'] == 'idle'
-      and joint.bridge is False and joint.fault == 0 and link.acks[-1]['command'] == CAN.CMD_DISABLE
+      and drive_unit.bridge is False and drive_unit.fault == 0 and link.acks[-1]['command'] == CAN.CMD_DISABLE
       and sum(1 for fr in log[n0:] if fr[1][0] == CAN.CMD_DISABLE) == 1 and 0x1C5 not in ids(log[n0:]), (r2, r3))
 link.command(ST.command('shoulder', 5, setpoint=2.5, enable=True))
 run_for(0.15)
-p_at, v_at = joint.read(), joint.read.outputs()['velocity']
+p_at, v_at = drive_unit.read(), drive_unit.read.outputs()['velocity']
 heard = []
 t_open = None
 for k in range(int(round(6.0 / SEND))):          # the gateway goes silent: no target any more
-    heard += joint.advance(SEND)
+    heard += drive_unit.advance(SEND)
     if k == 9:
-        mid = (joint.bridge, joint.fault, joint.stopping is not None)
-    if t_open is None and not joint.bridge:
+        mid = (drive_unit.bridge, drive_unit.fault, drive_unit.stopping is not None)
+    if t_open is None and not drive_unit.bridge:
         t_open = (k + 1) * SEND
 for back in heard:
     link.receive(back)
-travel = joint.read() - p_at
+travel = drive_unit.read() - p_at
 r4 = link.report()
 link.command(ST.command('shoulder', 6, enable=True))
 r5 = link.report()
 ideal = v_at ** 2 / (2 * SAYS['stop_decel_rad_s2'])
-check('if the gateway goes silent while the joint moves (%.1f rad/s), the joint\'s lease runs out after 40 ms: it '
+check('if the gateway goes silent while the drive unit moves (%.1f rad/s), the drive unit\'s lease runs out after 40 ms: it '
       'latches command-timeout and says so unasked, ONCE, keeps its bridge closed and brings its speed down at its '
       'stated %.0f rad/s2, then opens the bridge (%.2f s after the last target; %.2f s is speed over deceleration). It '
       'travels %.2f rad in that stop (%.2f rad is the ramp alone), ending at %.2f rad: PAST the 3 rad travel the '
-      'loop states, because the joint knows no travel. The loop\'s status becomes fault, enable goes off, and a new '
+      'loop states, because the drive unit knows no travel. The loop\'s status becomes fault, enable goes off, and a new '
       'command is answered rejected-busy'
-      % (v_at, SAYS['stop_decel_rad_s2'], t_open or -1, v_at / SAYS['stop_decel_rad_s2'], travel, ideal, joint.read()),
-      mid == (True, CAN.FAULT_CMD_TIMEOUT, True) and len(heard) == 1 and joint.bridge is False and t_open is not None
+      % (v_at, SAYS['stop_decel_rad_s2'], t_open or -1, v_at / SAYS['stop_decel_rad_s2'], travel, ideal, drive_unit.read()),
+      mid == (True, CAN.FAULT_CMD_TIMEOUT, True) and len(heard) == 1 and drive_unit.bridge is False and t_open is not None
       and v_at / SAYS['stop_decel_rad_s2'] < t_open < v_at / SAYS['stop_decel_rad_s2'] + 0.04 + 1.1
-      and 0.9 * ideal < travel < 1.1 * ideal + v_at * 0.045 and joint.read() > 3.0
+      and 0.9 * ideal < travel < 1.1 * ideal + v_at * 0.045 and drive_unit.read() > 3.0
       and link.faults == ['command-timeout'] and r4['status'] == 'fault'
       and r4['enable'] is False and r5['last_command_result'] == 'rejected-busy' and r5['enable'] is False,
       (mid, len(heard), t_open, travel, ideal, r4, r5, link.faults))
@@ -319,7 +319,7 @@ run_for(0.05)
 link.command(ST.command('shoulder', 7, setpoint=0.2, enable=True))
 run_for(3.0)
 r6 = link.report()
-check('after an explicit clear-fault (acknowledged, then the joint\'s status read) the loop takes commands again and '
+check('after an explicit clear-fault (acknowledged, then the drive unit\'s status read) the loop takes commands again and '
       'reaches the new setpoint (%.4f rad)' % r6['measurement'],
       link.fault is False and ST.confirmed(r6, 7, 7) is True and abs(r6['measurement'] - 0.2) <= 1.5e-4 and r6['status'] == 'active', r6)
 wire['up'] = False
@@ -327,53 +327,53 @@ run_for(0.04)
 still = link.facts()['phase']
 run_for(0.01)
 r7, f7 = link.report(), link.facts()
-joint_time = joint.time
-for back in joint.advance(0.5):
+unit_time = drive_unit.time
+for back in drive_unit.advance(0.5):
     pass
-joint.restart()                                  # the joint lost power: its mode and lease are gone
+drive_unit.restart()                                  # the drive unit lost power: its mode and lease are gone
 wire['up'] = True
 run_for(0.1)
 r8, f8 = link.report(), link.facts()
-check('a joint that stops answering (the cable, its power) is found by its silence: after 8 send periods without '
+check('a drive unit that stops answering (the cable, its power) is found by its silence: after 8 send periods without '
       'feedback the link calls it offline (%r), the loop\'s status is fault and enable is off. The link keeps asking; '
-      'when the joint answers again it has lost mode and lease (they are RAM only), so the link starts over from '
+      'when the drive unit answers again it has lost mode and lease (they are RAM only), so the link starts over from '
       'device info and ends ready with the loop idle: nothing moves until a new command enables it'
       % f7['lost'], still == 'ready' and f7['phase'] == 'offline' and r7['status'] == 'fault' and r7['enable'] is False
-      and f8['phase'] == 'ready' and f8['starts'] == 2 and joint.mode == 'position' and abs(joint.lease_s - 0.040) < 1e-12
-      and r8['status'] == 'idle' and r8['enable'] is False and joint.bridge is False, (still, f7, r7, f8, r8))
-old, lk2 = new_joint(firmware=(1, 7)), new_link()
+      and f8['phase'] == 'ready' and f8['starts'] == 2 and drive_unit.mode == 'position' and abs(drive_unit.lease_s - 0.040) < 1e-12
+      and r8['status'] == 'idle' and r8['enable'] is False and drive_unit.bridge is False, (still, f7, r7, f8, r8))
+old, lk2 = new_unit(firmware=(1, 7)), new_link()
 n0 = len(log)
 run_for(0.1, lk2, old)
 c2 = lk2.command(ST.command('shoulder', 1, setpoint=0.1, enable=True))
-nocap, lk3 = new_joint(capability=CAN.CAP_CURRENT), new_link()
+nocap, lk3 = new_unit(capability=CAN.CAP_CURRENT), new_link()
 run_for(0.1, lk3, nocap)
-check('a joint this link cannot hold safely is refused, and says why: firmware 1.7 has no command lease (%r); a '
+check('a drive unit this link cannot hold safely is refused, and says why: firmware 1.7 has no command lease (%r); a '
       'capability byte without the extensions used (%r). Nothing but the one question was sent to it, and commands '
       'are answered rejected-busy' % (lk2.lost, lk3.lost),
       lk2.phase == 'unsupported' and 'lease' in lk2.lost and lk3.phase == 'unsupported' and 'capability' in lk3.lost
       and c2['last_command_result'] == 'rejected-busy' and lk2.report()['status'] == 'fault'
       and [fr[1][0] for fr in log[n0:]] == [CAN.CMD_GET_DEVICE_INFO] * 2, (lk2.facts(), lk3.facts()))
-j4, lk4 = new_joint(), new_link()
+j4, lk4 = new_unit(), new_link()
 wire['lose'] = 2
 n0 = len(log)
 run_for(0.1, lk4, j4)
 tries = [fr for fr in log[n0:] if fr[1][0] == CAN.CMD_GET_DEVICE_INFO]
-j5, lk5 = new_joint(), new_link()
+j5, lk5 = new_unit(), new_link()
 wire['lose'] = 3
 run_for(0.15, lk5, j5)
 wire['lose'] = 0
 at5, why5 = next(((t, w) for t, ph, w in lk5.events if ph == 'offline'), (None, ''))
 check('an answer that is lost is asked for again after 20 ms with the SAME sequence number, twice at most (the '
-      'specification\'s recommendation): two lost answers and the link is ready on the third; three and the joint '
+      'specification\'s recommendation): two lost answers and the link is ready on the third; three and the drive unit '
       'is called offline (%r) after 60 ms; it is then found again by the next answer and started over' % why5,
       lk4.phase == 'ready' and len(tries) == 3 and len({fr[1] for fr in tries}) == 1
       and at5 == 13 and 'no answer to request 0x09 after 3 tries' in why5
       and lk5.phase == 'ready' and lk5.starts == 2, (lk4.facts(), lk5.facts()))
-check('frames for another joint are not answered and not read; the broadcast DISABLE (id 200) opens the bridge and '
+check('frames for another drive unit are not answered and not read; the broadcast DISABLE (id 200) opens the bridge and '
       'is not answered',
-      joint.send(CAN.position_command(6, 1.0, 5.0)) == [] and link.receive((0x306, bytes(8))) is None
-      and joint.send(CAN.position_command(5, 0.2, 5.0)) != [] and joint.bridge is True
-      and joint.send(CAN.broadcast_disable()) == [] and joint.bridge is False)
+      drive_unit.send(CAN.position_command(6, 1.0, 5.0)) == [] and link.receive((0x306, bytes(8))) is None
+      and drive_unit.send(CAN.position_command(5, 0.2, 5.0)) != [] and drive_unit.bridge is True
+      and drive_unit.send(CAN.broadcast_disable()) == [] and drive_unit.bridge is False)
 
 
 def main():

@@ -1,14 +1,14 @@
 """
 @module controlspace.custom.control_can_bus
 
-cs-11 (CONTROL_SPACE_PLAN): WHAT CARRIES THE FRAMES between a gateway and its joints. Dustin 2026-12-27: "the
+cs-11 (CONTROL_SPACE_PLAN): WHAT CARRIES THE FRAMES between a gateway and its drive units. Dustin 2026-12-27: "the
 simReal and Real should be as similar as is feasible so it can act as an effective means of testing". So there is
 ONE bus class, over a socket, and the same bytes on it in both cases:
 
   real      open_can('can0')   a Linux SocketCAN raw socket. Any adapter the kernel has a driver for appears as such
                                an interface (USB adapters of the gs_usb family, PCAN, a board's own controller).
   twin      pair()             two ends of a local datagram socket pair; the far end is a SimSegment holding the
-                               simulated joints.
+                               simulated drive units.
 
 Either way one read gives one frame in the kernel's own layout, `struct can_frame` (linux/can.h): the id as 32 bits
 with its three flag bits (extended 0x80000000, remote 0x40000000, error 0x20000000), the data length, three unused
@@ -17,7 +17,7 @@ bytes, eight data bytes: 16 bytes, native byte order. Nothing above this file ca
 What still differs, and cannot be made the same without a CAN interface: arbitration and bit timing (a frame here
 takes no time on the wire), the bus's own error handling (error frames, bus-off) and a transmit queue that fills
 when no node acknowledges. The last two are COUNTED here (`errors`, `tx_failed`), never raised: a link finds a dead
-bus by its joint not answering, the same way it finds a dead joint.
+bus by its drive unit not answering, the same way it finds a dead drive unit.
 
 Frames are (can_id, data) pairs with a standard 11-bit id, as in control_can_motor.
 """
@@ -107,7 +107,7 @@ class SocketBus:
 
 def open_can(interface):
     """The bus of a real CAN interface (SocketCAN raw socket). The interface, its bit rate (1 Mbit/s for these
-    joints) and bringing it up are the machine's set-up, done outside this module."""
+    drive units) and bringing it up are the machine's set-up, done outside this module."""
     sock = socket.socket(socket.AF_CAN, socket.SOCK_RAW, socket.CAN_RAW)
     try:
         sock.bind((interface,))
@@ -124,16 +124,16 @@ def pair():
 
 
 class SimSegment:
-    """The far end of a twin bus: the simulated joints wired to it. Every joint sees every frame, as on a real bus.
+    """The far end of a twin bus: the simulated drive units wired to it. Every drive unit sees every frame, as on a real bus.
 
-      pump(seconds)   read what the gateway sent, let each joint answer, then let that much time pass
-      unplug(node) / plug(node)   a joint that is off the bus neither hears nor answers (it still moves)"""
+      pump(seconds)   read what the gateway sent, let each drive unit answer, then let that much time pass
+      unplug(node) / plug(node)   a drive unit that is off the bus neither hears nor answers (it still moves)"""
 
-    def __init__(self, bus, joints):
-        nodes = [j.node for j in joints]
+    def __init__(self, bus, drive_units):
+        nodes = [j.node for j in drive_units]
         if len(set(nodes)) != len(nodes):
-            raise ValueError('two joints on one bus have the same node id (%s)' % sorted(nodes))
-        self.bus, self.joints, self.off = bus, list(joints), set()
+            raise ValueError('two drive units on one bus have the same node id (%s)' % sorted(nodes))
+        self.bus, self.drive_units, self.off = bus, list(drive_units), set()
 
     def unplug(self, node):
         self.off.add(node)
@@ -143,11 +143,11 @@ class SimSegment:
 
     def pump(self, seconds):
         for frame in self.bus.recv():
-            for j in self.joints:
+            for j in self.drive_units:
                 if j.node not in self.off:
                     for back in j.send(frame):
                         self.bus.send(back)
-        for j in self.joints:
+        for j in self.drive_units:
             for back in j.advance(seconds):
                 if j.node not in self.off:
                     self.bus.send(back)

@@ -1,34 +1,34 @@
 """
 @module controlspace.custom.control_gateway
 
-cs-11 (CONTROL_SPACE_PLAN): THE GATEWAY. A joint behind a CAN bus speaks its maker's frames, not Polari's. The
+cs-11 (CONTROL_SPACE_PLAN): THE GATEWAY. A drive unit behind a CAN bus speaks its maker's frames, not Polari's. The
 gateway stands between: towards Polari it is a device like any board, the SAME BYTES (the standing wire frames
-carrying ControlLoopState, control_device), one wire device id per joint; towards the bus it is one JointLink per
-joint (control_can_motor) on one bus (control_can_bus).
+carrying ControlLoopState, control_device), one wire device id per drive unit; towards the bus it is one DriveUnitLink per
+drive unit (control_can_motor) on one bus (control_can_bus).
 
-  Polari / the isle's bridge  <- standing frames ->  JointGateway  <- CAN frames ->  joints (real, or a SimSegment)
+  Polari / the isle's bridge  <- standing frames ->  DriveUnitGateway  <- CAN frames ->  drive units (real, or a SimSegment)
 
-So what commands an Arduino loop commands a joint, and what reads its report reads a joint's. And because the bus is
+So what commands an Arduino loop commands a drive unit, and what reads its report reads a drive unit's. And because the bus is
 the same class whether real or twin, the gateway that is tested against the twin is, to the last line, the gateway
 that drives the unit.
 
-  joint_binding(sensor, drive)        a ControlBinding row of board 'can-joint', checked: nothing defaulted
+  drive_unit_binding(sensor, drive)        a ControlBinding row of board 'can-drive-unit', checked: nothing defaulted
   gateway_from_bindings(...)          the gateway of some ControlBinding rows on a bus
   twin_segment(...)                   the SimSegment of the SAME rows (their `twin` entries) on the far end
-  JointGateway.receive(bytes)         commands, as standing frames; the frame's device id says which joint
-  JointGateway.tick()                 one send period -> the reports, as standing frames
-  run(gateway, ...)                   the gateway against a clock; when it stops, for any reason, every joint on
+  DriveUnitGateway.receive(bytes)         commands, as standing frames; the frame's device id says which drive unit
+  DriveUnitGateway.tick()                 one send period -> the reports, as standing frames
+  run(gateway, ...)                   the gateway against a clock; when it stops, for any reason, every drive unit on
                                       the bus is told to open its bridge (the broadcast DISABLE)
 
-A ControlBinding row of board 'can-joint' (ControlBinding's own fields, no new ones):
-  design_name   the design that MODELS the joint's own loops. Its setpoint node's lo / hi are the joint's travel
+A ControlBinding row of board 'can-drive-unit' (ControlBinding's own fields, no new ones):
+  design_name   the design that MODELS the drive unit's own loops. Its setpoint node's lo / hi are the drive unit's travel
                 (the same place every loop keeps its limits); the twin runs it. Nothing is compiled from it: the
-                joint runs its maker's firmware.
+                drive unit runs its maker's firmware.
   loop_name, device_id   as on a board
-  sensor_json   {"kind": "joint", "source": ...}    the joint's own encoder, read over the bus
-  drive_json    {"kind": "can_joint", "node": 1..63, "send_period_s": ..., "max_velocity_rad_s": ..., "source": ...,
+  sensor_json   {"kind": "drive_unit", "source": ...}    the drive unit's own encoder, read over the bus
+  drive_json    {"kind": "can_drive_unit", "node": 1..63, "send_period_s": ..., "max_velocity_rad_s": ..., "source": ...,
                  "twin": {...}}
-                `twin` (only the twin reads it) is what a real joint would say or do by itself, stated:
+                `twin` (only the twin reads it) is what a real drive unit would say or do by itself, stated:
                   control-plant, measurements {design node: control-plant output}, torque_node (the node whose value is the q-axis
                   current, A), bus_voltage, torque_exp, torque_constant_nm_per_a, gear_ratio, stop_decel_rad_s2,
                   board, firmware [major, minor], capability, source
@@ -44,7 +44,7 @@ from controlspace.custom import control_can_bus as BUS
 from controlspace.custom import control_can_motor as CAN
 from controlspace.custom import control_device as DEV
 
-BOARD = 'can-joint'
+BOARD = 'can-drive-unit'
 SENSOR_FIELDS = ('source',)
 DRIVE_FIELDS = ('node', 'send_period_s', 'max_velocity_rad_s', 'source')
 TWIN_FIELDS = ('control_plant', 'measurements', 'torque_node', 'bus_voltage', 'torque_exp', 'torque_constant_nm_per_a',
@@ -69,15 +69,15 @@ def _stated(what, d, need, optional=()):
         raise ValueError('the %s has entries it does not use: %s' % (what, ', '.join(extra)))
 
 
-def joint_binding(sensor, drive):
-    """The sensor and drive entries of a 'can-joint' binding, checked -> (drive, twin or None)."""
-    if not isinstance(sensor, dict) or sensor.get('kind') != 'joint':
-        raise ValueError("a can-joint binding's sensor is {\"kind\": \"joint\", \"source\": ...}: the joint's own "
+def drive_unit_binding(sensor, drive):
+    """The sensor and drive entries of a 'can-drive-unit' binding, checked -> (drive, twin or None)."""
+    if not isinstance(sensor, dict) or sensor.get('kind') != 'drive_unit':
+        raise ValueError("a can-drive-unit binding's sensor is {\"kind\": \"drive_unit\", \"source\": ...}: the drive unit's own "
                          "encoder, read over the bus")
-    _stated('sensor (joint)', sensor, SENSOR_FIELDS)
-    if not isinstance(drive, dict) or drive.get('kind') != 'can_joint':
-        raise ValueError('a can-joint binding\'s drive is {"kind": "can_joint", ...}')
-    _stated('drive (can_joint)', drive, DRIVE_FIELDS, ('twin',))
+    _stated('sensor (drive unit)', sensor, SENSOR_FIELDS)
+    if not isinstance(drive, dict) or drive.get('kind') != 'can_drive_unit':
+        raise ValueError('a can-drive-unit binding\'s drive is {"kind": "can_drive_unit", ...}')
+    _stated('drive (can_drive_unit)', drive, DRIVE_FIELDS, ('twin',))
     CAN._node(drive['node'])
     CAN.lease_for(drive['send_period_s'])
     CAN.position_command(drive['node'], 0.0, drive['max_velocity_rad_s'])
@@ -90,7 +90,7 @@ def joint_binding(sensor, drive):
 
 
 def read_binding(manager, binding_name):
-    """A ControlBinding row of board 'can-joint' -> dict(name, loop_name, device_id, design (specs), drive, twin,
+    """A ControlBinding row of board 'can-drive-unit' -> dict(name, loop_name, device_id, design (specs), drive, twin,
     limits, setpoint, measurement, actuator, measurements)."""
     from controlspace.custom import control_analyses as A
     from controlspace.custom import control_sim as CS
@@ -104,13 +104,13 @@ def read_binding(manager, binding_name):
         sensor, drive = json.loads(_g(row, 'sensor_json') or '{}'), json.loads(_g(row, 'drive_json') or '{}')
     except ValueError:
         raise ValueError("binding '%s': sensor_json / drive_json is not JSON" % binding_name)
-    drive, twin = joint_binding(sensor, drive)
+    drive, twin = drive_unit_binding(sensor, drive)
     if not _g(row, 'loop_name'):
         raise ValueError("binding '%s' does not state its loop_name" % binding_name)
     design = CS.design_specs(manager, _g(row, 'design_name'))
     limits = ST.setpoint_limits(design)
     if limits[0] is None or limits[1] is None:
-        raise ValueError("design '%s': its setpoint states no lo / hi; a joint's travel must be stated there" % design['name'])
+        raise ValueError("design '%s': its setpoint states no lo / hi; a drive unit's travel must be stated there" % design['name'])
     sp, y, act, more = A._single(design, twin['measurements']) if twin is not None else (None, None, None, {})
     return dict(name=binding_name, loop_name=_g(row, 'loop_name'), device_id=int(_g(row, 'device_id') or 0), design=design,
                 drive=drive, twin=twin, limits=limits, setpoint=sp, measurement=y, actuator=act, measurements=more)
@@ -118,17 +118,17 @@ def read_binding(manager, binding_name):
 
 def link_of(b, boot_session):
     d = b['drive']
-    return CAN.JointLink(b['loop_name'], d['node'], d['send_period_s'], d['max_velocity_rad_s'], b['limits'], boot_session,
+    return CAN.DriveUnitLink(b['loop_name'], d['node'], d['send_period_s'], d['max_velocity_rad_s'], b['limits'], boot_session,
                          design=b['design']['name'], design_rev=b['design']['revision'])
 
 
 def gateway_from_bindings(manager, binding_names, bus, boot_session, report_every=1):
-    return JointGateway(bus, {b['device_id']: link_of(b, boot_session)
+    return DriveUnitGateway(bus, {b['device_id']: link_of(b, boot_session)
                               for b in (read_binding(manager, n) for n in binding_names)}, report_every)
 
 
-def twin_joint(manager, b):
-    """The simulated joint a binding's `twin` entry describes, on a fresh control-plant."""
+def twin_drive_unit(manager, b):
+    """The simulated drive unit a binding's `twin` entry describes, on a fresh control-plant."""
     from controlspace.custom import control_analyses as A
     t = b['twin']
     if t is None:
@@ -142,34 +142,34 @@ def twin_joint(manager, b):
     missing = sorted(o for o in list(b['measurements'].values()) + ['velocity'] if o not in have)
     if missing:
         raise ValueError("control-plant '%s' has no output %s; it measures %s" % (t['control_plant'], ', '.join(missing), ', '.join(sorted(have))))
-    return CAN.SimJoint(b['drive']['node'], b['design'], control_plant, b['setpoint'], b['measurement'], b['actuator'],
+    return CAN.SimDriveUnit(b['drive']['node'], b['design'], control_plant, b['setpoint'], b['measurement'], b['actuator'],
                         b['measurements'], (t['torque_node'], t['gear_ratio'] * t['torque_constant_nm_per_a']),
                         t['bus_voltage'], t['torque_exp'], t['torque_constant_nm_per_a'], t['gear_ratio'],
                         t['stop_decel_rad_s2'], t['board'], tuple(t['firmware']), t['capability'])
 
 
 def twin_segment(manager, binding_names, far_end):
-    return BUS.SimSegment(far_end, [twin_joint(manager, read_binding(manager, n)) for n in binding_names])
+    return BUS.SimSegment(far_end, [twin_drive_unit(manager, read_binding(manager, n)) for n in binding_names])
 
 
-class JointGateway:
-    """links: {wire device id: JointLink}, all on `bus`, all at one send period (the gateway's period).
+class DriveUnitGateway:
+    """links: {wire device id: DriveUnitLink}, all on `bus`, all at one send period (the gateway's period).
 
       receive(data)   standing frames from Polari's side. -> how many commands were answered. A frame for a device
-                      id this gateway does not carry is counted (`unrouted`), never answered by another joint
+                      id this gateway does not carry is counted (`unrouted`), never answered by another drive unit
       tick()          one send period: read the bus, let each link send, -> the reports due, as standing frames
       clear_fault(device_id)   an operator's act
       stop_all()      every loop off, and the broadcast DISABLE on the bus"""
 
     def __init__(self, bus, links, report_every=1, spec=None):
         if not links:
-            raise ValueError('a gateway carries at least one joint')
+            raise ValueError('a gateway carries at least one drive unit')
         periods = sorted({ln.period for ln in links.values()})
         if len(periods) != 1:
-            raise ValueError('the joints of one gateway send at one period; these state %s s' % ', '.join('%g' % p for p in periods))
+            raise ValueError('the drive units of one gateway send at one period; these state %s s' % ', '.join('%g' % p for p in periods))
         nodes = [ln.node for ln in links.values()]
         if len(set(nodes)) != len(nodes):
-            raise ValueError('two bindings name the same joint (node ids %s)' % sorted(nodes))
+            raise ValueError('two bindings name the same drive unit (node ids %s)' % sorted(nodes))
         if isinstance(report_every, bool) or not isinstance(report_every, int) or report_every < 1:
             raise ValueError('report_every %r: state a whole number of periods' % (report_every,))
         self.bus, self.links, self.period, self.report_every = bus, dict(links), periods[0], report_every
@@ -231,13 +231,13 @@ class JointGateway:
 
     def facts(self):
         return dict(period_s=self.period, report_every=self.report_every, unrouted=self.unrouted, undecodable=self.undecodable,
-                    bus=self.bus.counts(), joints={dev: ln.facts() for dev, ln in sorted(self.links.items())})
+                    bus=self.bus.counts(), drive_units={dev: ln.facts() for dev, ln in sorted(self.links.items())})
 
 
 def run(gateway, seconds=None, down=None, up=None, clock=time.monotonic, sleep=time.sleep, stop=None):
     """The gateway against a clock: one tick per period, on a schedule that does not drift (each deadline is counted
     from the start, not from the last tick). down(): bytes that arrived from Polari's side, or b''; up(bytes): the
-    reports. A period that finished after the next was due is counted (`late`): the joints' lease is 8 periods, so
+    reports. A period that finished after the next was due is counted (`late`): the drive units' lease is 8 periods, so
     a few late periods are harmless and many are a reason to send slower.
     However it ends (the time is up, stop() says so, an exception), the bus is sent the broadcast DISABLE.
     -> dict(periods, late)"""

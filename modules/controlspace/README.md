@@ -67,12 +67,12 @@ every k-th step and held between. `controlspace-layers` shows each layer's perio
 
 A drive joint is a control-plant (`controlspace-drive-control-plant`: phase resistance and inductance, torque constant, gear ratio,
 inertia and the shaft it is stated at, friction or the words `not modelled`, and the source) with three named
-outputs: `current`, `velocity`, `position`. `control_joint_selftest` builds the YHorizon YH-JM1 joint this way from
+outputs: `current`, `velocity`, `position`. `control_drive_unit_selftest` builds the YHorizon YH-JM1 joint this way from
 its published figures and runs its cascade as three designs: current at 20 kHz under velocity and position at 4 kHz.
 
-A joint behind a CAN bus is driven through `control_can_motor.JointLink`: the control input is still a
+A joint behind a CAN bus is driven through `control_can_motor.DriveUnitLink`: the control input is still a
 `ControlLoopState` command, answered by number; the link sends the target every send period (which renews the
-joint's command lease) and turns the joint's feedback and status frames into the loop's report. `SimJoint` answers
+joint's command lease) and turns the joint's feedback and status frames into the loop's report. `SimDriveUnit` answers
 the same frames for the twin. Not run against a real adapter or a real joint.
 
 ## Tuning (cs-8)
@@ -136,14 +136,14 @@ entry. Commands made here travel the same path as any other command (wire frame,
 
 ## A joint as a device: the gateway (cs-11)
 
-A joint is bound like a board: a `ControlBinding` row of board `can-joint` (design, loop name, wire device id; in
+A joint is bound like a board: a `ControlBinding` row of board `can-drive-unit` (design, loop name, wire device id; in
 its drive entry the node id, send period and speed limit, each with its source). The joint's travel is the lo / hi
 of the design's setpoint, where every loop keeps its limits.
 
-    Polari  <- standing frames ->  JointGateway  <- CAN frames ->  joints (real, or simulated)
+    Polari  <- standing frames ->  DriveUnitGateway  <- CAN frames ->  joints (real, or simulated)
 
-- `control_gateway.JointGateway` is a device like any board towards Polari: the same command bytes, the same
-  report bytes, one wire device id per joint. Towards the bus it holds one `JointLink` per joint.
+- `control_gateway.DriveUnitGateway` is a device like any board towards Polari: the same command bytes, the same
+  report bytes, one wire device id per joint. Towards the bus it holds one `DriveUnitLink` per joint.
 - `control_can_bus.SocketBus` is the one bus class. `open_can('can0')` gives it a Linux SocketCAN interface;
   `pair()` gives it a local socket pair whose far end holds the simulated joints. Both carry the kernel's own
   16-byte frame, so the gateway cannot tell which it has. That is the point: what is tested against the twin is
@@ -152,7 +152,7 @@ of the design's setpoint, where every loop keeps its limits.
   a joint without the command lease (firmware before 1.8). Every request is waited for and retried; a joint that
   stops answering turns its loop to fault within 8 send periods.
 - `control_gateway.run` runs a gateway against a clock. However it ends, the bus is sent the broadcast DISABLE.
-- `controlspace-joint-link` tries a binding through the whole path against its twin; with `silent_at_s` it answers
+- `controlspace-drive-unit-link` tries a binding through the whole path against its twin; with `silent_at_s` it answers
   what the joint does when the gateway stops.
 
 An emulated CAN bus needs no hardware: `control_vcan_selftest` runs the gateway and the simulated joints on a
@@ -161,7 +161,7 @@ Linux virtual CAN interface, each through its own CAN socket, as on an adapter. 
 says it did not run. It refuses any CAN interface that is not virtual.
 
 What still differs between twin and real, and is said in the code: bus timing and error handling
-(`control_can_bus`), and the simulated joint's simplifications (`SimJoint`). Not run against a CAN interface, an
+(`control_can_bus`), and the simulated joint's simplifications (`SimDriveUnit`). Not run against a CAN interface, an
 adapter or a joint. Not built: the carrier of the gateway's frames to a running Polari server.
 
 Found on the twin: a joint whose gateway goes silent mid-move stops by its own ramp and knows no travel. At
