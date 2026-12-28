@@ -171,7 +171,30 @@ SEED_TRAINING_PLANS = [
          params=1e8, tokens=0.0, tokens_per_param=20.0, substrate_kind='offer', substrate='featherless-mi325x-runjob',
          stack='tuned', buffer=1.2, is_prior=True,
          notes='An example to copy: change the model, the size and the substrate, then run resources-training-plan.'),
-]
+] + [dict(name=n, model_name=m, params=pp, tokens=0.0, tokens_per_param=20.0, substrate_kind=k, substrate=sub,
+          stack='tuned', buffer=1.2, practical_days=pd, is_prior=True, notes='STANDARD TIER (the user, 2026-12-28): ' + nt)
+     for n, m, pp, k, sub, pd, nt in (
+    # The self-hosted tiers, each the plan that shows it. Verdicts come from the estimate, never from these notes.
+    ('tier-1m-any-computer', 'a 1M model, from scratch', 1e6, 'isle', '', 14.0,
+     '1M: any computer, or a few normal ones clustered, whatever they are.'),
+    ('tier-10m-any-computer', 'a 10M model, from scratch', 1e7, 'isle', '', 14.0,
+     '10M: any computer, or a few normal ones clustered, whatever they are.'),
+    ('tier-100m-clustered-computers', 'a 100M model, from scratch', 1e8, 'isle', '', 14.0,
+     '100M on a few normal computers clustered: feasible, but impractical (weeks to months).'),
+    ('tier-100m-one-gpu', 'a 100M model, from scratch', 1e8, 'offer', 'buy-rtx-3060-12gb-used', 14.0,
+     '100M on ONE GPU of 6 GB or more: practical (about a day to three); here a used 12 GB RTX 3060.'),
+    ('tier-500m-one-24gb-gpu', 'a 500M model, from scratch', 5e8, 'offer', 'buy-rtx-3090-used', 30.0,
+     '500M: one 12 GB+ GPU holds it, a 24 GB card trains it in about two weeks (judged at 30 practical days); here '
+     'a used RTX 3090. GPUs that do: NVIDIA (CUDA), AMD Radeon PRO / AI PRO (ROCm), Intel Arc Pro (XPU).'),
+    ('tier-1b-one-32gb-gpu', 'a 1B model, from scratch', 1e9, 'offer', 'buy-radeon-ai-pro-r9700', 30.0,
+     '1B: one 32 GB+ card, about a month (here the $1,299 Radeon AI PRO R9700); a home cluster of consumer cards '
+     'is not practical (the network eats the step); or rent.'),
+    ('tier-1b-rented', 'a 1B model, from scratch', 1e9, 'offer', 'featherless-mi325x-runjob', 14.0,
+     '1B rented by the hour on one MI325X: about four days, in runs that stop at 24 h (checkpoint and resume).'),
+    ('tier-7b-finetune-24gb', 'fine-tune a pretrained 7B (QLoRA)', 7e9, 'offer', 'buy-rtx-3090-used', 14.0,
+     'Past 1B, self-hosted means FINE-TUNING a pretrained model: 7B on one 24 GB card (training 7B from scratch '
+     'is infeasible there, and the plan says so).'),
+)]
 
 _PLAN_FIELDS = {'params': 'Parameters to train', 'tokens': 'Tokens (0 = tokens_per_param x params)',
                 'tokens_per_param': 'Default 20 (compute-optimal)', 'substrate_kind': 'offer | node | isle | benchmark | cluster',

@@ -199,6 +199,18 @@ check('seed: the 12 and 16 GB cards are on record, with sources, marked unverifi
 # seeded example, rows, solutions
 check('seed: the example plan is a full row', all(set(p) <= set(getattr(getattr(TrainingPlan.__init__, '__wrapped__',
       TrainingPlan.__init__), '__code__').co_varnames) for p in SEED_TRAINING_PLANS))
+TIERS = {p['name']: tp.estimate(p, SEED_COMPUTE_OFFERS, READ) for p in SEED_TRAINING_PLANS if p['name'].startswith('tier-')}
+v = lambda n, axis='train': (lambda e: (e['feasible']['verdict'], e['practical']['verdict']) if axis == 'train' else
+                             (e[axis]['feasible']['verdict'], e[axis]['practical']['verdict']))(TIERS[n])
+check('tiers: eight standard tiers, each a plan that estimates', len(TIERS) == 8 and all(e['ok'] for e in TIERS.values()))
+check('tiers: 1M and 10M are practical on a few normal computers', v('tier-1m-any-computer') == v('tier-10m-any-computer')
+      == ('feasible', 'practical'), (v('tier-1m-any-computer'), v('tier-10m-any-computer')))
+check('tiers: 100M clustered computers = feasible but impractical; on one GPU practical',
+      v('tier-100m-clustered-computers') == ('feasible', 'impractical') and v('tier-100m-one-gpu') == ('feasible', 'practical'))
+check('tiers: 500M on one 24 GB card and 1B on one 32 GB card are practical at their 30 days, and 1B rented',
+      v('tier-500m-one-24gb-gpu') == v('tier-1b-one-32gb-gpu') == v('tier-1b-rented') == ('feasible', 'practical'))
+check('tiers: 7B cannot be trained from scratch on 24 GB, but fine-tunes there practically',
+      v('tier-7b-finetune-24gb') == ('infeasible', 'n/a') and v('tier-7b-finetune-24gb', 'finetune') == ('feasible', 'practical'))
 ex = tp.estimate(SEED_TRAINING_PLANS[0], SEED_COMPUTE_OFFERS)
 check('seed: the example plan estimates as feasible and practical on the seeded offers',
       ex['feasible']['verdict'] == 'feasible' and ex['practical']['verdict'] == 'practical', ex)
@@ -300,7 +312,7 @@ ret = run('resources-run-memory-rungs', {'rungs': '12,16'})
 check('solution: the memory ladder', isinstance(ret, dict) and ret.get('ok') and len(ret['rungs']) == 2
       and ret['rungs'][0]['cards_on_record'][0]['name'] == 'buy-rtx-3060-12gb-used', str(ret)[:300])
 ret = run('resources-run-training-plans', {})
-check('solution: every saved plan estimated', isinstance(ret, dict) and ret.get('count') == 2, str(ret)[:300])
+check('solution: every saved plan estimated (the example, the 8 standard tiers, the one recorded)', isinstance(ret, dict) and ret.get('count') == 10, str(ret)[:300])
 
 print('%d/%d checks passed' % (sum(_results), len(_results)))
 raise SystemExit(0 if all(_results) else 1)
