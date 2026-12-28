@@ -28,6 +28,10 @@ they report (`controlspace.custom.control_actions`). `ao_loops` gives the compos
 - **`MoveAgent`**: a classical device agent for joint-space moves. Each decision the setpoint moves toward its
   goal by at most a stated rate times the period. It does not act until every loop of the move has been heard
   from: a starting point is never taken as 0.
+  Moving the setpoint in steps is also what makes a lost commander harmless: in the selftest, with the gateway
+  silenced at eight instants of an 8 rad/s move, the joint ended within 12.4 mrad of the last setpoint it had been
+  given. The same move sent as one far setpoint left the joint to its own stop, which ended at 5.82 rad of a
+  3 rad travel.
 - **`shield`**: the classical safety shield. It passes an actuation or replaces it by a stop of the whole device,
   for stated reasons only: a number outside the range, a loop silent longer than the stated limit, a loop in fault,
   or an event the policy answers with stop. Nothing is clipped into range.

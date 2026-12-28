@@ -64,7 +64,7 @@ check('the device agent and the shield built here take their places in a composi
 class Rig:
     """Two simulated joints behind a gateway, an agent and the shield in front."""
 
-    def __init__(self, boot):
+    def __init__(self, boot, rate=RATE):
         self.near, self.far = BUS.pair()
         self.gw = GW.gateway_from_bindings(M, NAMES, self.near, boot_session=boot)
         self.seg = GW.twin_segment(M, NAMES, self.far)
@@ -73,7 +73,7 @@ class Rig:
         self.dev = {l['loop']: l['device_id'] for l in self.sp['loops']}
         self.parser, self.reports, self.heard, self.t = DEV.new_parser(), {}, {}, 0.0
         self.next_id, self.seq, self.sent, self.log = {n: 1 for n in self.dev}, 0, [], []
-        self.agent = AL.MoveAgent(self.sp, dict(shoulder=RATE, elbow=RATE), PERIOD, dict(shoulder=TOL, elbow=TOL))
+        self.agent = AL.MoveAgent(self.sp, dict(shoulder=rate, elbow=rate), PERIOD, dict(shoulder=TOL, elbow=TOL))
 
     def pump(self):
         """One send period of gateway, bus and joints."""
@@ -227,6 +227,55 @@ check('a stop ends the move: told it was halted, the agent has no skill any more
       'ramping its setpoint while the device was off)',
       st_after['why'] == 'no skill given' and after_stop['passed'] is False and a1['enable'] == dict(shoulder=True)
       and a2 is None and s2['why'] == 'no skill given' and a3['enable'] == dict(shoulder=True) and a3['vector'] == a1['vector'], (st_after, a1, a2, a3))
+
+# ---- the commander falls silent mid-move: what moving SETPOINTS buys
+FAST = 8.0                                         # rad/s: a selftest choice, near what the joint reached in cs-11
+HI = 3.0                                           # rad: the end of the joint's travel (its design's setpoint hi)
+
+
+def silent_run(quiet_after_s, boot, one_command):
+    """Shoulder from -2.5 rad toward +2.9 rad; the commander falls silent `quiet_after_s` into the move.
+    one_command False: the agent, moving the setpoint at 8 rad/s. True: ONE command with the far setpoint.
+    -> (where the shaft ends, its speed when the silence began, the last setpoint the joint was given)."""
+    rig = Rig(boot, rate=FAST)
+    for _ in range(20):
+        rig.pump()
+    rig.agent.skill(dict(shoulder=-2.5))
+    rig.run(4.0)
+    if one_command:
+        rig.agent.halted()
+        rig.decide(actuation=dict(vector=[AC.to_action(rig.sp['loops'][0], 2.9), None], enable=dict(shoulder=True)))
+        for _ in range(int(round(quiet_after_s / SEND)) - int(round(PERIOD / SEND))):
+            rig.pump()
+    else:
+        rig.agent.skill(dict(shoulder=2.9))
+        for _ in range(int(round(quiet_after_s / PERIOD))):
+            rig.decide()
+    joint = next(j for j in rig.seg.joints if j.node == 5)
+    last = [c['setpoint'] for c in rig.sent if c['name'] == 'shoulder' and 'setpoint' in c][-1]
+    before = joint.read()
+    rig.seg.pump(SEND)
+    speed = (joint.read() - before) / SEND
+    for _ in range(int(round(2.5 / SEND))):        # the gateway is gone; the joint and the bus go on
+        rig.seg.pump(SEND)
+    return joint.read(), speed, last
+
+
+TIMES = [0.1 * k for k in range(1, 9)]
+stepped = [silent_run(t_, 50 + k, False) for k, t_ in enumerate(TIMES)]
+far = [silent_run(t_, 70 + k, True) for k, t_ in enumerate(TIMES)]
+over = max(abs(end - last) for end, _v, last in stepped)
+check('a commander that falls silent mid-move is survived BECAUSE the agent moves setpoints: lost at each of %d '
+      'instants of a move at 8 rad/s toward 2.9 rad (the shaft at up to %.1f rad/s), the joint ends within %.1f mrad '
+      'of the last setpoint it was given (one decision\'s step is %.0f mrad) and never passes the goal'
+      % (len(TIMES), max(v for _e, v, _l in stepped), over * 1e3, FAST * PERIOD * 1e3),
+      over <= FAST * PERIOD and all(end <= 2.9 + TOL for end, _v, _l in stepped) and max(v for _e, v, _l in stepped) > 5.0, stepped)
+worst = max(far)
+check('the same move given as ONE command with the far setpoint is not: lost at the same instants, the joint is left '
+      'chasing 2.9 rad on its own; its lease stop from %.1f rad/s ends as far as %.2f rad, %s. So a far setpoint is '
+      'only as safe as the joint\'s own stop, and stepping the setpoint is what keeps a silent commander harmless'
+      % (worst[1], worst[0], 'outside its %g rad travel' % HI if worst[0] > HI else 'inside its %g rad travel' % HI),
+      max(v for _e, v, _l in far) > max(v for _e, v, _l in stepped) - 1.0 and worst[0] > max(e for e, _v, _l in stepped), far)
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
