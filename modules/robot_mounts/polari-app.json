@@ -46,9 +46,11 @@
    "robot_mounts_seed"
   ],
   "selftests": [
-   "robot_mounts_selftest"
+   "robot_mounts_selftest",
+   "mount_control_selftest"
   ],
   "custom": [
+   "custom/mount_control",
    "custom/mount_map"
   ]
  },

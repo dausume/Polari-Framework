@@ -47,4 +47,12 @@ they report (`controlspace.custom.control_actions`). `ao_loops` gives the compos
 - What a stop does is stated: `halt_all` stops every running step and starts nothing further;
   `continue_independent` carries on with steps that do not depend on the stopped one and marks the rest blocked.
 - The outcome is kept in full: done, stopped (with the shield's reason), blocked (by which step), halted.
+- A step has a `kind`: `move` (the default) or `select`, a change of joint on a drive unit several joints share
+  (`controlspace` `control_shared`). `with_selects(steps, shared)` puts a select step before every move on a joint
+  its unit is not on, and chains the steps on one unit so it is where the plan says when a move starts. Two joints
+  of one shared unit in one move are refused. `ao_loops.SelectAgent` carries a select out: it asks the gateway,
+  asks again for a stated number of periods while the old joint has not come to rest, and waits for the unit to
+  report the joint engaged, loaded and unlocked; a fault of the unit is a stop with the unit's words.
+  `not_engaged(step, shared)` lets whoever runs a plan stop a move on a locked joint instead of waiting for ever.
+  `ao_shared_selftest` runs all of it from mount rows to motion.
 

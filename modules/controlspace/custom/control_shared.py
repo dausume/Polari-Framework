@@ -17,6 +17,11 @@ allows: while the unit is still loaded on a joint it goes on holding it; after t
 asked to close either way. In steady state a selector report that disagrees with what was commanded (a lock found open,
 the unit found on another joint) is a fault too. A fault is cleared by a person, never by itself.
 
+A joint is never left with its lock open and nothing holding it: when the loop of the engaged joint goes off (switched
+off, a stop from above, a fault, the unit lost), its lock is closed at once and the joint is taken up again only by
+asking for it (the unit takes the load where the joint stands, then the lock opens). facts()['takes_commands'] names
+the one joint that is engaged, loaded and unlocked, or ''.
+
 The selector is anything with act(action, loop) and report() -> dict(locked {loop: bool}, engaged loop or '',
 aligned loop or ''). SimSelector is one for the twin. Not here: the selector's and locks' real wire (there is none
 yet), and a twin in which one unit physically moves two joints (each loop still has its own simulated unit).
@@ -80,7 +85,7 @@ class SharedUnit:
         self.settle = {l: float(settle[l]) for l in links}
         self.settle_periods, self.confirm_periods = _count('settle_periods', settle_periods), _count('confirm_periods', confirm_periods)
         self.on, self.phase, self.why, self.shifts = '', 'steady', '', 0
-        self._steps, self._issued, self._waited, self._settled, self._to = [], False, 0, 0, ''
+        self._steps, self._issued, self._waited, self._settled, self._to, self._changes = [], False, 0, 0, '', False
         for l, ln in self.links.items():
             ln.hold('locked: drive unit %s is not connected to this joint' % name)
         r = selector.report()
@@ -106,7 +111,8 @@ class SharedUnit:
             steps = [('lock', self.on), ('confirm-locked', self.on), ('unload-unit', self.on), ('disengage', self.on)] if self.on else []
             steps += [('align', loop), ('engage', loop), ('confirm-engaged', loop), ('hold-with-unit', loop), ('release-lock', loop)]
         self._steps, self._issued, self._waited, self._to, self.phase = steps, False, 0, loop, 'shifting'
-        self.why = 'changing from %s to %s' % (self.on or 'no joint', loop)
+        self._changes = loop != self.on
+        self.why = 'changing from %s to %s' % (self.on or 'no joint', loop) if self._changes else 'taking %s up again' % loop
         if self.on and self.on != loop:    # no command reaches the old joint from here on; it goes on holding
             self.links[self.on].hold('shared unit %s is leaving this joint' % self.name, keep_enabled=True)
         return dict(ok=True, why=self.why)
@@ -125,6 +131,12 @@ class SharedUnit:
                 return self._fault('the lock of %s is reported open while the unit is %s' % (', '.join(open_), 'on ' + self.on if self.on else 'on no joint'))
             if r['engaged'] != self.on:
                 return self._fault('the selector reports the unit on %r; it was left on %r' % (r['engaged'], self.on))
+            if ln is not None and not ln.held and (not ln.state['enable'] or ln.fault):
+                # the unit has stopped holding the joint it is on (switched off, a stop, a fault, the unit lost) while
+                # that joint's lock is open: close the lock. The joint is taken up again by asking for it.
+                ln.hold('locked: drive unit %s stopped holding this joint (its loop went off); ask for the joint again' % self.name)
+                self._steps, self._issued, self._waited, self._to = [('lock', self.on), ('confirm-locked', self.on)], False, 0, self.on
+                self.phase, self.why = 'shifting', 'locking %s: its loop is off' % self.on
             return
         what, loop = self._steps[0]
         ln = self.links[loop]
@@ -160,8 +172,10 @@ class SharedUnit:
         elif what == 'confirm-engaged':
             self.on = loop
         if not self._steps:
-            self.links[loop].release()
-            self.phase, self.why, self._settled, self.shifts = 'steady', '', 0, self.shifts + 1
+            if what == 'release-lock':     # a change of joint is complete (not: a joint locked because its loop went off)
+                self.links[loop].release()
+                self.shifts += 1 if self._changes else 0
+            self.phase, self.why, self._settled = 'steady', '', 0
 
     def _fault(self, why):
         """Stop in the safest place the moment allows, and say why."""
@@ -190,6 +204,8 @@ class SharedUnit:
 
     def facts(self):
         r = self.selector.report()
-        return dict(name=self.name, on=self.on, phase=self.phase, why=self.why, shifts=self.shifts, loops=sorted(self.links),
+        takes = self.on if self.phase == 'steady' and self.on and not self.links[self.on].held else ''
+        return dict(name=self.name, on=self.on, takes_commands=takes, phase=self.phase, why=self.why, shifts=self.shifts,
+                    loops=sorted(self.links),
                     step=self._steps[0] if self._steps else None, locked=r['locked'], engaged=r['engaged'],
                     held={l: ln.held for l, ln in sorted(self.links.items())})

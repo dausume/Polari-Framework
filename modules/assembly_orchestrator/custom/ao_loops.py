@@ -24,6 +24,11 @@ Two parts are built, both classical:
               table the caller states for ALL kinds: it is found by experiment in simReal, never assumed here.
 One loop lost stops the whole device: an arm with one joint gone is not an arm with the others still moving.
 
+  SelectAgent a change of joint on a drive unit several joints share (controlspace.custom.control_shared). It asks
+              the gateway once, asks again while the answer is no (the joint the unit is on has not come to rest
+              yet) for a STATED number of periods, then waits for the unit to report the joint engaged, loaded and
+              unlocked. A fault of the unit, or patience run out, is a stop with the unit's own words.
+
 Pure: dicts in, dicts out. Units are the loops' own (SI), time s.
 """
 import math
@@ -169,3 +174,48 @@ class MoveAgent:
         self.enabled = True
         done = all(abs(reports[n]['measurement'] - g) <= self.tol[n] for n, g in self.goal.items())
         return dict(vector=vector, enable=enable), dict(done=done, why='')
+
+
+class SelectAgent:
+    """agent.device, classical: one change of joint on a shared drive unit. patience_periods: how many decision
+    periods a refused request is asked again before the step is stopped; stated."""
+
+    def __init__(self, patience_periods):
+        if isinstance(patience_periods, bool) or not isinstance(patience_periods, int) or patience_periods < 1:
+            raise ValueError('patience_periods: state a whole number of periods, 1 or more')
+        self.patience, self.goal, self.asked, self.waited = patience_periods, None, False, 0
+
+    def skill(self, goal):
+        """skill_command: dict(unit, loop)."""
+        if set(goal or {}) != {'unit', 'loop'} or not goal['unit'] or not goal['loop']:
+            raise ValueError('a select names its unit and its loop')
+        self.goal, self.asked, self.waited = dict(goal), False, 0
+
+    def halted(self):
+        """The plan halted. A change of joint already under way is NOT broken off: the unit finishes it or faults by
+        itself, and either way leaves no joint free. The agent only stops watching."""
+        self.goal, self.asked, self.waited = None, False, 0
+
+    def step(self, select, shared):
+        """One decision period. select(unit, loop) -> dict(ok, why): the gateway's select; shared: the gateway's
+        facts()['shared']. -> dict(done, stopped, why)."""
+        if self.goal is None:
+            return dict(done=False, stopped=True, why='no skill given')
+        unit, loop = self.goal['unit'], self.goal['loop']
+        u = (shared or {}).get(unit)
+        if u is None:
+            return dict(done=False, stopped=True, why="no shared unit named '%s'" % unit)
+        if u.get('phase') == 'fault':
+            return dict(done=False, stopped=True, why="shared unit '%s' is in fault: %s" % (unit, u.get('why')))
+        if not self.asked:
+            if u.get('takes_commands') == loop:
+                return dict(done=True, stopped=False, why='already on %s' % loop)
+            answer = select(unit, loop)
+            if answer.get('ok'):
+                self.asked = True
+                return dict(done=False, stopped=False, why=answer.get('why', ''))
+            self.waited += 1
+            if self.waited > self.patience:
+                return dict(done=False, stopped=True, why='refused for %d periods: %s' % (self.patience, answer.get('why')))
+            return dict(done=False, stopped=False, why=answer.get('why', ''))
+        return dict(done=u.get('phase') == 'steady' and u.get('takes_commands') == loop, stopped=False, why=u.get('why') or '')

@@ -181,6 +181,13 @@ A selector connects one drive unit to one joint at a time; every other joint is 
 - a step not confirmed in the stated number of periods, or a selector report that disagrees with what was
   commanded, is a fault: the unit goes on holding the joint it is still loaded on, every other loop is off, every
   lock is asked to close. A person clears it, and only when every joint is reported locked.
+- a joint is never left unlocked with nothing holding it: when the loop of the engaged joint goes off (switched
+  off, a stop from above, a fault, the unit lost), its lock is closed at once; asking for the joint again loads the
+  unit where the joint stands and opens the lock. `facts()['takes_commands']` names the one joint that is engaged,
+  loaded and unlocked, or `''`.
+
+`robot_mounts.custom.mount_control.share_on_gateway` builds the shared units of an arm from its mount rows, and
+`assembly_orchestrator`'s plan puts a select step before each move on a locked joint.
 
 Not there yet: the selector's and locks' real wire; a request to change joint in the standing frames (it is a call
 on the gateway); a twin in which one unit physically moves both joints and a lock holds a shaft.

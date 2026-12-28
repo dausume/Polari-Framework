@@ -37,7 +37,8 @@
    "ao_bridge_selftest",
    "ao_loops_selftest",
    "ao_plan_selftest",
-   "assembly_orchestrator_selftest"
+   "assembly_orchestrator_selftest",
+   "ao_shared_selftest"
   ],
   "custom": [
    "custom/ao_bridge",

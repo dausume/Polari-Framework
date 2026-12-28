@@ -211,6 +211,30 @@ su6 = SH.SharedUnit('z', r6.link, open_sel, dict(shoulder=1e-3, elbow=1e-3), 5, 
 check('a selector that reports a lock open at the start is a fault from the first moment', su6.facts()['phase'] == 'fault'
       and 'every joint must be locked' in su6.facts()['why'] and su6.request('elbow')['ok'] is False)
 
+r7 = Rig(47)
+r7.gw.select('box', 'shoulder')
+r7.spin(0.3)
+r7.cmd('shoulder', setpoint=0.3, enable=True)
+r7.spin(1.0)
+t0 = r7.su.facts()['takes_commands']
+off = r7.cmd('shoulder', enable=False)               # a stop from above: the loop of the engaged joint switched off
+r7.spin(0.2)
+g7 = r7.su.facts()
+c7 = r7.cmd('shoulder', setpoint=0.0, enable=True)
+a7 = r7.gw.select('box', 'shoulder')
+r7.spin(0.3)
+c8 = r7.cmd('shoulder', setpoint=0.1)
+r7.spin(1.0)
+check('a joint is never left unlocked with nothing holding it: when the loop of the engaged joint is switched off, its '
+      'lock is closed at once (%r), commands are refused, and no joint takes commands. Asking for the joint again loads '
+      'the unit where the joint stands, opens the lock, and it moves again (%.4f rad for 0.1). That is not counted as '
+      'a change of joint (%d)' % (g7['held']['shoulder'], r7.pos('shoulder'), r7.su.facts()['shifts']),
+      t0 == 'shoulder' and off['last_command_result'] == 'applied' and g7['phase'] == 'steady' and g7['on'] == 'shoulder'
+      and g7['takes_commands'] == '' and g7['locked'] == dict(shoulder=True, elbow=True)
+      and 'stopped holding this joint' in g7['held']['shoulder'] and c7['last_command_result'] == 'rejected-busy'
+      and a7['ok'] and r7.su.facts()['takes_commands'] == 'shoulder' and c8['last_command_result'] == 'applied'
+      and abs(r7.pos('shoulder') - 0.1) <= 2e-4 and r7.su.facts()['shifts'] == 1, (g7, c7, a7, r7.su.facts()))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

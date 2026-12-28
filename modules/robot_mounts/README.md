@@ -36,6 +36,15 @@ Every number is stated with its source. What is left out is the words `not model
 as unknown, never as 0. Not modelled at all: cable creep and sheath friction, pulley and bearing compliance, the
 change of free length as crossed axes move.
 
+## From the rows to the controller (`custom/mount_control.py`)
+
+`share_on_gateway(manager, gateway, arm_ref, selectors, settle_rad, settle_periods, confirm_periods)` turns the
+switched mounts that name one `drive_unit_instance` into a controlspace `SharedUnit` on a gateway: one joint
+engaged, the others locked and refusing commands. Each mount says which loop is its joint's by `binding_ref`. A
+settle tolerance is stated at the axis and becomes `ratio` times that at the loop. Refused before any loop is held:
+a joint with no lock, a mount with no binding, a loop the gateway does not carry, a selector or tolerance not given.
+The rows' hazards and unknowns come back with the unit, in words.
+
 ## Doors
 
 `robot-mounts-check` (one mount; with the unit's torque and speed at its shaft, those at the axis),
@@ -45,8 +54,9 @@ change of free length as crossed axes move.
 ## Not yet
 
 No mount is seeded (no built arm's figures have a source yet). The drive unit's own figures are passed in by hand
-until the analysis `motors-drive-control-numbers` is on a branch this module can read. Nothing in controlspace
-reads a mount yet: its gateway still takes one unit's shaft as one axis, and a loop has no engaged / locked state,
-so a switched joint cannot be commanded through it yet.
+until the analysis `motors-drive-control-numbers` is on a branch this module can read. The gateway still takes
+one unit's shaft as one axis: an arm is commanded in its loops' units (shaft angles), not yet in axis angles through
+`arm_map`. And it wants one bus node per loop, where a real shared unit is one node behind several joints.
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.robot_mounts_selftest
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.mount_control_selftest
