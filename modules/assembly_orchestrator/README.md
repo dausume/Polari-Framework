@@ -19,3 +19,18 @@ Pure code: no rows are registered yet. Plan and slices: `ASSEMBLY_ORCHESTRATOR_P
 # from modules/
 PYTHONPATH=.:.. python3 -m assembly_orchestrator.assembly_orchestrator_selftest
 ```
+
+## The device side on the Control Space's loops (ao-6a)
+
+A device agent does not drive motors. It moves the setpoints of loops that already hold position, and reads what
+they report (`controlspace.custom.control_actions`). `ao_loops` gives the composite's signals that concrete form:
+
+- **`MoveAgent`**: a classical device agent for joint-space moves. Each decision the setpoint moves toward its
+  goal by at most a stated rate times the period. It does not act until every loop of the move has been heard
+  from: a starting point is never taken as 0.
+- **`shield`**: the classical safety shield. It passes an actuation or replaces it by a stop of the whole device,
+  for stated reasons only: a number outside the range, a loop silent longer than the stated limit, a loop in fault,
+  or an event the policy answers with stop. Nothing is clipped into range.
+- **`policy`**: the silence limit and a response (`stop` or `pass`) to every event kind. Which events stop a
+  device is settled by experiment in simReal, so it is a table the caller states, not a rule built in.
+

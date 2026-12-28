@@ -1,0 +1,151 @@
+"""
+@module assembly_orchestrator.custom.ao_loops
+
+ao-6 (ASSEMBLY_ORCHESTRATOR_PLAN), first part: the composite's device side made concrete on the Control Space's
+loops. Classical control is the instincts level (Dustin 2026-12-27): a device agent does not drive motors, it moves
+the SETPOINTS of loops that already hold position, and reads what they report.
+
+So the composite's signals get a concrete form here (controlspace.custom.control_actions is what they are made of):
+  actuation           dict(vector, enable): one number per loop, -1..+1 over that loop's stated range, None for a
+                      loop not commanded this period; enable {loop: yes/no} where it changes
+  joint_state         the loops' ControlLoopState reports, with how old each is
+  checked_actuation   the same dict after the shield, or a STOP: every loop of the device switched off
+
+Two parts are built, both classical:
+  MoveAgent   an agent.device for joint-space moves. Skill: goals in the loops' own units. Each decision period the
+              setpoint moves toward its goal by at most rate x period; the rate per loop is STATED (a joint's
+              speed limit, from its binding). The loops do the rest.
+  shield      the safety.shield. It passes an actuation or replaces it by a stop, for stated reasons only:
+              a number outside -1..+1, a loop not heard from within `stale_after_s`, a loop in fault, or an event
+              (ao_composite.EVENT_KINDS) whose response the policy says is stop. Which events stop a device is a
+              table the caller states for ALL kinds: it is found by experiment in simReal, never assumed here.
+One loop lost stops the whole device: an arm with one joint gone is not an arm with the others still moving.
+
+Pure: dicts in, dicts out. Units are the loops' own (SI), time s.
+"""
+import math
+
+from assembly_orchestrator.custom import ao_composite as CO
+from controlspace.custom import control_actions as AC
+
+RESPONSES = ('stop', 'pass')
+
+
+def _pos(what, v):
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v <= 0:
+        raise ValueError('%s: %r is not a number above 0' % (what, v))
+    return float(v)
+
+
+def policy(stale_after_s, on_event):
+    """The shield's stated policy. stale_after_s: a loop not heard from for longer stops the device. on_event:
+    {event kind: 'stop' | 'pass'} for EVERY kind of ao_composite.EVENT_KINDS."""
+    missing = sorted(set(CO.EVENT_KINDS) - set(on_event or {}))
+    extra = sorted(set(on_event or {}) - set(CO.EVENT_KINDS))
+    if missing or extra:
+        raise ValueError('the policy states a response for every event kind%s%s' % (
+            '; missing: ' + ', '.join(missing) if missing else '', '; not an event kind: ' + ', '.join(extra) if extra else ''))
+    wrong = sorted(k for k, v in on_event.items() if v not in RESPONSES)
+    if wrong:
+        raise ValueError('the response to %s must be one of %s' % (', '.join(wrong), ' / '.join(RESPONSES)))
+    return dict(stale_after_s=_pos('stale_after_s', stale_after_s), on_event=dict(on_event))
+
+
+def stop(space, why):
+    """The stop: nothing commanded, every loop of the device switched off."""
+    return dict(passed=False, why=list(why), vector=[None] * len(space['loops']),
+                enable={l['loop']: False for l in space['loops']})
+
+
+def shield(space, actuation, reports, ages_s, events, pol):
+    """safety.shield for one device. actuation: dict(vector, enable) or None (the agent could not act). reports:
+    {loop: report}; ages_s: {loop: seconds since that report arrived}; events: the divergence monitor's events
+    since the last call. -> the checked actuation: dict(passed, why, vector, enable)."""
+    why = []
+    for l in space['loops']:
+        loop = l['loop']
+        if loop not in reports or ages_s.get(loop) is None:
+            why.append('%s: not heard from' % loop)
+        elif ages_s[loop] > pol['stale_after_s']:
+            why.append('%s: last heard %.3f s ago (limit %.3f s)' % (loop, ages_s[loop], pol['stale_after_s']))
+        elif reports[loop]['status'] == 'fault':
+            why.append('%s: in fault' % loop)
+    for e in events or ():
+        if pol['on_event'][e['kind']] == 'stop':
+            why.append('event %s on %s' % (e['kind'], e['subject']))
+    if actuation is None:
+        why.append('the agent gave no actuation')
+    else:
+        if len(actuation['vector']) != len(space['loops']):
+            why.append('the actuation has %d numbers for %d loops' % (len(actuation['vector']), len(space['loops'])))
+        else:
+            for l, a in zip(space['loops'], actuation['vector']):
+                if a is None:
+                    continue
+                if not isinstance(a, (int, float)) or isinstance(a, bool) or not math.isfinite(a) or abs(a) > 1.0:
+                    why.append('%s: asked for %r, outside -1..+1' % (l['loop'], a))
+    if why:
+        return stop(space, why)
+    return dict(passed=True, why=[], vector=list(actuation['vector']), enable=dict(actuation.get('enable') or {}))
+
+
+def to_commands(space, checked, next_ids):
+    """A checked actuation -> control_state commands (the path to the loops). Nothing is clipped: the shield has
+    already refused anything outside the range."""
+    return AC.commands(space, checked['vector'], next_ids, 'refuse', enable=checked['enable'])['commands']
+
+
+class MoveAgent:
+    """agent.device, classical: joint-space moves by moving setpoints at a stated rate."""
+
+    def __init__(self, space, rates, period_s, tolerance):
+        """rates: {loop: the most its setpoint may move per second, in the loop's unit}; period_s: how often step()
+        is called; tolerance: {loop: how close the MEASURED value must be to the goal to call the move done}."""
+        loops = [l['loop'] for l in space['loops']]
+        for what, given in (('rates', rates), ('tolerance', tolerance)):
+            missing = [n for n in loops if n not in (given or {})]
+            if missing:
+                raise ValueError('%s is not stated for: %s' % (what, ', '.join(missing)))
+        self.space, self.period = space, _pos('period_s', period_s)
+        self.rates = {n: _pos('rate of %s' % n, rates[n]) for n in loops}
+        self.tol = {n: _pos('tolerance of %s' % n, tolerance[n]) for n in loops}
+        self.goal, self.at, self.enabled = None, {}, False
+
+    def skill(self, goal):
+        """skill_command: {loop: where to be, in the loop's unit}. A goal outside a loop's range is refused here,
+        before anything moves."""
+        entries = {l['loop']: l for l in self.space['loops']}
+        unknown = sorted(set(goal) - set(entries))
+        if unknown or not goal:
+            raise ValueError('a move names loops of this device%s' % ('; not its loops: ' + ', '.join(unknown) if unknown else ''))
+        for n, v in goal.items():
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) \
+                    or not entries[n]['lo'] <= v <= entries[n]['hi']:
+                raise ValueError('goal for %s is %r, outside its range %g to %g %s'
+                                 % (n, v, entries[n]['lo'], entries[n]['hi'], entries[n]['unit'] or ''))
+        self.goal, self.at, self.enabled = {n: float(v) for n, v in goal.items()}, {}, False
+
+    def step(self, reports):
+        """One decision period. -> (actuation or None, dict(done, why)). None = it cannot act (a loop of the move
+        has not been heard from: its starting point is not known, and it is never assumed to be 0)."""
+        if self.goal is None:
+            return None, dict(done=False, why='no skill given')
+        unheard = sorted(n for n in self.goal if n not in reports)
+        if unheard:
+            return None, dict(done=False, why='not heard from: %s' % ', '.join(unheard))
+        vector, enable = [], {}
+        for l in self.space['loops']:
+            n = l['loop']
+            if n not in self.goal:
+                vector.append(None)
+                continue
+            if n not in self.at:
+                self.at[n] = reports[n]['measurement']           # start from where it IS
+            step = self.rates[n] * self.period
+            self.at[n] += max(-step, min(step, self.goal[n] - self.at[n]))
+            vector.append(max(-1.0, min(1.0, AC.to_action(l, self.at[n]))))
+            if not self.enabled:
+                enable[n] = True
+        self.enabled = True
+        done = all(abs(reports[n]['measurement'] - g) <= self.tol[n] for n, g in self.goal.items())
+        return dict(vector=vector, enable=enable), dict(done=done, why='')

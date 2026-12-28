@@ -1,0 +1,209 @@
+"""Selftest of the composite's device side on the Control Space's loops (ao-6, first part): a classical device agent
+and the shield, end to end to two simulated joints over the gateway and the bus. Host only.
+From modules/:  PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_loops_selftest
+
+Builds on the rows and the bus of controlspace.control_gateway_selftest, which it runs first and requires to pass.
+"""
+import contextlib
+import io
+import sys
+
+with contextlib.redirect_stdout(io.StringIO()):
+    from controlspace import control_gateway_selftest as G
+from assembly_orchestrator.custom import ao_composite as CO
+from assembly_orchestrator.custom import ao_loops as AL
+from controlspace.custom import control_actions as AC
+from grpcbridge.custom import wire_ref
+
+ok = []
+M, GW, BUS, DEV = G.M, G.GW, G.BUS, G.DEV
+NAMES = ['shoulder-joint', 'elbow-joint']
+SEND = G.SEND
+PERIOD = 4 * SEND                 # the agent decides every 4th send period (a selftest choice)
+RATE = 1.0                        # rad/s: a selftest choice, well inside the joint's speed limit
+TOL = 1.5e-4                      # rad: the gateway selftest's own measure of "there"
+
+
+def check(label, cond, extra=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', label, '' if cond else '  -> %s' % (extra,)))
+
+
+def bad(fn):
+    try:
+        fn()
+        return ''
+    except ValueError as exc:
+        return str(exc)
+
+
+check('the gateway selftest this builds on passes (%d checks)' % len(G.ok), all(G.ok))
+
+ALL_STOP = {k: 'stop' for k in CO.EVENT_KINDS}
+pol = AL.policy(stale_after_s=4 * SEND, on_event=ALL_STOP)
+check('the shield\'s policy is stated in full: how long a loop may be silent, and a response to EVERY event kind '
+      '(%s). A kind left out, a response that is neither stop nor pass, and no silence limit are refused'
+      % ', '.join(sorted(CO.EVENT_KINDS)),
+      'missing: force_mismatch' in bad(lambda: AL.policy(0.02, {k: 'stop' for k in CO.EVENT_KINDS if k != 'force_mismatch'}))
+      and 'must be one of' in bad(lambda: AL.policy(0.02, dict(ALL_STOP, new_object='slow')))
+      and 'not an event kind' in bad(lambda: AL.policy(0.02, dict(ALL_STOP, earthquake='stop')))
+      and 'above 0' in bad(lambda: AL.policy(None, ALL_STOP)))
+PARTS = [CO.component('register', 'perception.camera_registration'), CO.component('pose', 'perception.pose_3d'),
+         CO.component('world', 'twin.world_state'), CO.component('monitor', 'twin.divergence_monitor'),
+         CO.component('plan', 'agent.orchestrator'), CO.component('joints', 'agent.device', device='arm'),
+         CO.component('shield', 'safety.shield')]
+wiring = CO.check_composition(PARTS, element_kinds=('arm',))
+no_shield = CO.check_composition([c for c in PARTS if c['kind'] != 'safety.shield'], element_kinds=('arm',))
+check('the device agent and the shield built here take their places in a composite that ao_composite\'s own checker '
+      'finds no rule broken in (perception, twin, divergence monitor, orchestrator, the arm\'s agent, the shield); '
+      'what it still calls unproven is named, not hidden (%s). Without the shield the same wiring is refused'
+      % '; '.join(wiring['unknown']),
+      wiring['errors'] == [] and wiring['ok'] is None and wiring['unknown'] and wiring['order'].index('joints') < wiring['order'].index('shield')
+      and no_shield['ok'] is False and any('no safety.shield' in e for e in no_shield['errors']), wiring)
+
+class Rig:
+    """Two simulated joints behind a gateway, an agent and the shield in front."""
+
+    def __init__(self, boot):
+        self.near, self.far = BUS.pair()
+        self.gw = GW.gateway_from_bindings(M, NAMES, self.near, boot_session=boot)
+        self.seg = GW.twin_segment(M, NAMES, self.far)
+        self.sp = AC.space(M, NAMES)
+        self.ids = {l['device_id']: l['loop'] for l in self.sp['loops']}
+        self.dev = {l['loop']: l['device_id'] for l in self.sp['loops']}
+        self.parser, self.reports, self.heard, self.t = DEV.new_parser(), {}, {}, 0.0
+        self.next_id, self.seq, self.sent, self.log = {n: 1 for n in self.dev}, 0, [], []
+        self.agent = AL.MoveAgent(self.sp, dict(shoulder=RATE, elbow=RATE), PERIOD, dict(shoulder=TOL, elbow=TOL))
+
+    def pump(self):
+        """One send period of gateway, bus and joints."""
+        for _mt, d, _seq, payload, _ver in self.parser.feed(self.gw.tick()):
+            self.reports[self.ids[d]] = wire_ref.decode(self.gw.spec, payload)[2]
+            self.heard[self.ids[d]] = self.t
+        self.seg.pump(SEND)
+        self.t += SEND
+
+    def decide(self, events=(), actuation='agent'):
+        """One decision period: agent -> shield -> commands -> gateway, then the loops run."""
+        act, state = self.agent.step(self.reports) if actuation == 'agent' else (actuation, dict(done=False, why='given'))
+        ages = {n: self.t - self.heard[n] for n in self.heard}
+        checked = AL.shield(self.sp, act, self.reports, ages, events, pol)
+        for cmd in AL.to_commands(self.sp, checked, self.next_id):
+            self.seq += 1
+            self.next_id[cmd['name']] += 1
+            self.sent.append(cmd)
+            self.gw.receive(DEV.command_frame(self.gw.spec, self.seq, cmd, device_id=self.dev[cmd['name']]))
+        self.log.append((self.t, checked, state))
+        for _ in range(int(round(PERIOD / SEND))):
+            self.pump()
+        return checked, state
+
+    def run(self, seconds, **k):
+        out = None
+        for _ in range(int(round(seconds / PERIOD))):
+            out = self.decide(**k)
+            if out[1]['done'] or not out[0]['passed']:
+                break
+        return out
+
+
+# ---- a move, end to end
+r = Rig(31)
+r.agent.skill(dict(shoulder=0.9, elbow=-0.6))
+first, state0 = r.decide()
+check('before the joints have been heard from the agent does not act (its starting point is not known and is never '
+      'taken as 0), and the shield turns that into a stop: %s' % '; '.join(first['why'][:3]),
+      first['passed'] is False and 'not heard from' in state0['why'] and first['enable'] == dict(shoulder=False, elbow=False)
+      and any('gave no actuation' in w for w in first['why']), (first, state0))
+for _ in range(20):
+    r.pump()
+r.agent.skill(dict(shoulder=0.9, elbow=-0.6))
+checked, state = r.run(3.0)
+sps = [c['setpoint'] for c in r.sent if c['name'] == 'shoulder' and 'setpoint' in c]
+steps = [b - a for a, b in zip(sps, sps[1:])]
+t_done = r.t
+check('a move skill (shoulder to 0.9 rad, elbow to -0.6 rad) is carried out by moving SETPOINTS: each decision the '
+      'setpoint advances by at most rate x period = %g rad (largest step sent %.4f), the loops follow, and the move '
+      'is done at %.2f s with both joints within %.2f mrad of their goals (%.5f, %.5f). At 1 rad/s the longer move, '
+      '0.9 rad, cannot take less than 0.9 s'
+      % (RATE * PERIOD, max(steps), t_done, TOL * 1e3, r.reports['shoulder']['measurement'], r.reports['elbow']['measurement']),
+      state['done'] and checked['passed'] and max(steps) <= RATE * PERIOD + 1e-12 and min(steps) >= -1e-12 and t_done >= 0.9
+      and abs(r.reports['shoulder']['measurement'] - 0.9) <= TOL and abs(r.reports['elbow']['measurement'] + 0.6) <= TOL
+      and abs(sps[-1] - 0.9) < 1e-12 and all(j.bridge for j in r.seg.joints), (state, checked, t_done, max(steps)))
+check('a goal outside a loop\'s range, a loop that is not this device\'s, and an agent built without a rate or a '
+      'tolerance for one of its loops are refused before anything moves',
+      'outside its range' in bad(lambda: r.agent.skill(dict(shoulder=3.5))) and 'not its loops: wrist' in bad(lambda: r.agent.skill(dict(wrist=0.1)))
+      and 'rates is not stated for: elbow' in bad(lambda: AL.MoveAgent(r.sp, dict(shoulder=1.0), PERIOD, dict(shoulder=TOL, elbow=TOL)))
+      and 'tolerance is not stated for: shoulder' in bad(lambda: AL.MoveAgent(r.sp, dict(shoulder=1.0, elbow=1.0), PERIOD, dict(elbow=TOL))))
+
+# ---- the shield
+bad_act, _ = r.decide(actuation=dict(vector=[1.3, 0.0], enable={}))
+for _ in range(8):
+    r.pump()
+check('an actuation outside -1..+1 (from an agent that is wrong, here handed in directly) never reaches the loops: '
+      'the shield replaces it by a stop, both loops report enabled off and the joints\' bridges open. Nothing is '
+      'clipped into range on the way: %s' % bad_act['why'][0],
+      bad_act['passed'] is False and 'outside -1..+1' in bad_act['why'][0] and r.reports['shoulder']['enable'] is False
+      and r.reports['elbow']['enable'] is False and not any(j.bridge for j in r.seg.joints)
+      and abs(r.reports['shoulder']['measurement'] - 0.9) < 0.01, (bad_act, r.reports['shoulder']))
+
+r2 = Rig(32)
+for _ in range(20):
+    r2.pump()
+r2.agent.skill(dict(shoulder=1.5, elbow=1.5))
+for _ in range(10):
+    r2.decide()
+moving = dict(r2.reports['shoulder'])
+ev = CO.event('force_mismatch', 'elbow', r2.t, 'selftest: a measured torque off the twin\'s prediction', magnitude=None)
+hit, _ = r2.decide(events=[ev])
+for _ in range(8):
+    r2.pump()
+check('an event stops the device when the policy says so: mid-move (shoulder at %.3f rad, active) a force_mismatch '
+      'on the elbow arrives, the shield stops BOTH loops, and the reason names the event'
+      % moving['measurement'],
+      moving['status'] in ('active', 'saturated') and 0.05 < moving['measurement'] < 1.4 and hit['passed'] is False
+      and hit['why'] == ['event force_mismatch on elbow'] and r2.reports['shoulder']['enable'] is False and r2.reports['elbow']['enable'] is False,
+      (moving, hit))
+lenient = AL.policy(4 * SEND, dict(ALL_STOP, force_mismatch='pass'))
+act_ok = dict(vector=[0.0, 0.0], enable={})
+fresh = {n: 0.0 for n in r2.reports}
+ok_rep = {n: dict(rep, status='active') for n, rep in r2.reports.items()}
+check('the same event under a policy that says pass does not stop the device: the response to each event kind is a '
+      'stated table (to be settled by experiment in simReal), not a rule built in here',
+      AL.shield(r2.sp, act_ok, ok_rep, fresh, [ev], lenient)['passed'] is True
+      and AL.shield(r2.sp, act_ok, ok_rep, fresh, [ev], pol)['passed'] is False)
+
+r3 = Rig(33)
+for _ in range(20):
+    r3.pump()
+r3.agent.skill(dict(shoulder=1.5, elbow=1.5))
+for _ in range(10):
+    r3.decide()
+r3.seg.unplug(6)                                   # the elbow's cable
+lost = None
+for _ in range(40):
+    lost, _st = r3.decide()
+    if not lost['passed']:
+        break
+for _ in range(8):
+    r3.pump()
+check('one joint lost stops the whole device: the elbow is unplugged mid-move, its loop goes to fault, and the '
+      'shield stops the shoulder too (%s); the shoulder, still on the bus, reports enabled off'
+      % '; '.join(lost['why']),
+      lost['passed'] is False and any(w.startswith('elbow:') for w in lost['why']) and r3.reports['elbow']['status'] == 'fault'
+      and r3.reports['shoulder']['enable'] is False and r3.reports['shoulder']['status'] != 'fault', (lost, r3.reports))
+stale = AL.shield(r3.sp, act_ok, ok_rep, dict(shoulder=0.0, elbow=5 * SEND), [], pol)
+unheard = AL.shield(r3.sp, act_ok, dict(shoulder=ok_rep['shoulder']), dict(shoulder=0.0), [], pol)
+check('silence is a reason by itself: a loop last heard 5 send periods ago against a limit of 4, or never heard, '
+      'stops the device whatever its last report said',
+      stale['passed'] is False and 'last heard' in stale['why'][0] and unheard['passed'] is False and unheard['why'] == ['elbow: not heard from']
+      and AL.shield(r3.sp, act_ok, ok_rep, fresh, [], pol)['passed'] is True, (stale, unheard))
+
+
+def main():
+    print('%d/%d checks passed' % (sum(ok), len(ok)))
+    return 0 if all(ok) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
