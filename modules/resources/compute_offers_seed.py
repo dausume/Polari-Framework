@@ -209,7 +209,8 @@ _PLAN_FIELDS = {'params': 'Parameters to train', 'tokens': 'Tokens (0 = tokens_p
                 'count': 'A cluster of this many copies of the substrate (1)', 'link_gbps': 'The network between them, Gb/s (1)',
                 'step_tokens': 'Tokens an optimiser step, data parallel (524288)',
                 'micro_tokens': 'Tokens a micro-batch a member, sharded (16384)',
-                'sync_every': 'Steps between syncs: 1 = data parallel, > 1 = local SGD (1)'}
+                'sync_every': 'Steps between syncs: 1 = data parallel, > 1 = local SGD (1)',
+                'link_efficiency': 'Share of the link a collective gets (0.9; measure with the torch worker /collective)'}
 _PLAN_ANALYSES = (
     ('resources-training-plan', 'plan_training', dict({'plan': 'A saved TrainingPlan name (or give the fields)'}, **_PLAN_FIELDS),
      'Estimate one training plan on its substrate in AI units: the job\'s ATU with the buffer, the time, the cost, and '

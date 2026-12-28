@@ -300,6 +300,19 @@ lad = tp.memory_rungs(rungs='24', models='1e9', tflops=150, count=4, link_gbps=1
 check('local SGD on the ladder: 1B on 4 x 24 GB over 1 Gb/s becomes practical', lad['models'][0]['train']['practical'] == 'practical',
       lad['models'][0])
 
+lad = {g['memory_gb']: g for g in tp.memory_rungs(offers=SEED_COMPUTE_OFFERS)['rungs']}
+check('ladder: per rung the cheapest added cost - 12 GB: the $290 used 3060 + its $424.95 host',
+      lad[12]['cheapest_added'] and lad[12]['cheapest_added']['name'] == 'buy-rtx-3060-12gb-used'
+      and lad[12]['cheapest_added']['usd'] == 714.95, lad[12]['cheapest_added'])
+check('ladder: a slot-powered card that goes in a computer you have counts alone (16 GB: the $349 Arc Pro B50)',
+      lad[16]['cheapest_added']['usd'] == 349.0, lad[16]['cheapest_added'])
+check('ladder: an unpriced host leaves a card out of the cheapest (96 GB: the PRO 6000 needs a 1200 W+ box nobody priced)',
+      lad[96]['cheapest_added'] is None, lad[96]['cheapest_added'])
+check('plans: link_efficiency is a knob, in (0, 1] (4 cards on 10 Gb/s at a measured 0.5: 74%)',
+      tp.estimate({'params': 5e8, 'substrate': 'card', 'count': 4, 'link_gbps': 10, 'link_efficiency': 0.5}, OFFERS)
+      ['substrate']['cluster']['efficiency'] < 0.711
+      and not tp.estimate({'params': 5e8, 'substrate': 'card', 'link_efficiency': 1.5}, OFFERS)['ok'])
+
 mgr = types.SimpleNamespace(objectTables={
     'ComputeOffer': {o['name']: dict(o) for o in SEED_COMPUTE_OFFERS},
     'TrainingPlan': {p['name']: dict(p) for p in SEED_TRAINING_PLANS},
