@@ -48,6 +48,11 @@ LINK = ('loop_name', 'device_id', 'report_every', 'idle_report_ticks', 'rx_ring'
 STORE = ('bytes', 'slots', 'slot_bytes', 'name_max', 'source')
 STORE_MARK, STORE_ERASED = 0xA5, 0xFF
 (P_IDLE, P_COMPARE, P_UNMARK, P_WRITE, P_VERIFY, P_MARK, P_CONFIRM) = range(7)
+#: cs-12d, the core controller: a no-code design COMPILED into the firmware, and what the board does at restart
+CORE = ('design', 'at_restart')
+AT_RESTART = ('off', 'hold')
+SRC_NONE, SRC_PROGRAM, SRC_CORE = 0, 1, 2
+FAULT_PROGRAM, FAULT_CORE = 1, 2
 APPLIED, INVALID, BUSY = 0, 1, 2
 R_NONE, R_SHAPE, R_FRAC, R_PERIOD = 0, 1, 2, 3
 REFUSALS = ('', 'not one setpoint and one measurement in and one output', 'another fraction-bit count than this build is scaled for',
@@ -160,6 +165,53 @@ def link_checked(link, knobs):
     return dict(link)
 
 
+def core_checked(core, knobs):
+    """The core controller, checked and compiled at the build's fraction bits -> dict(design, at_restart, prog, name, rev,
+    ident, sp_slot, ticks, lo, hi). `core`: dict(design: control_sim.design_specs(...), at_restart: 'off' | 'hold').
+    Nothing has a default: whether a board holds on its core after a restart is the builder's stated choice."""
+    missing = [k for k in CORE if not isinstance(core, dict) or core.get(k) in (None, '')]
+    if missing:
+        raise ValueError('state the core controller: %s (no default)' % ', '.join(missing))
+    if core['at_restart'] not in AT_RESTART:
+        raise ValueError('core at_restart %r: state one of %s (no default)' % (core['at_restart'], ', '.join(AT_RESTART)))
+    d = core['design']
+    prog = FX.compile_design(d, knobs['frac_bits'])
+    kinds = [prog['nodes'][n]['kind'] for n in prog['inputs']]
+    if sorted(kinds) != ['measurement', 'setpoint'] or len(prog['outputs']) != 1:
+        raise ValueError("core design '%s': %s" % (d['name'], REFUSALS[R_SHAPE]))
+    e6 = FX.rha(prog['period_s'] * 1e6) * knobs['tick_hz']
+    if e6 == 0 or e6 % 1000000:
+        raise ValueError("core design '%s': %s (period %g s, tick %d Hz)" % (d['name'], REFUSALS[R_PERIOD], prog['period_s'], knobs['tick_hz']))
+    nm = d['name']
+    if not 1 <= len(nm.encode()) <= codec()['name_max'] or '"' in nm or '\\' in nm or any(ord(ch) < 32 for ch in nm):
+        raise ValueError('core design name %r: 1 to %d bytes, no quote, backslash or control character' % (nm, codec()['name_max']))
+    sp = kinds.index('setpoint')
+    spn = prog['nodes'][prog['inputs'][sp]]
+    return dict(design=d, at_restart=core['at_restart'], prog=prog, name=nm, rev=d['revision'] % 65536, ident=FX._ident(nm), sp_slot=sp,
+                ticks=e6 // 1000000, lo=spn.get('lo'), hi=spn.get('hi'))
+
+
+def core_files(core):
+    """-> (ctl_core.h text, the cfg lines that name it). The header is control_fixed's compiled design, without the
+    arithmetic helpers the interpreter's header already gives (the same text, once)."""
+    c = FX.render_c(core['prog'])
+    pre = FX.C_PRELUDE.strip('\n')
+    if c.count(pre) != 1:
+        raise ValueError('control_fixed.render_c no longer carries its prelude as one block')
+    c = c.replace(pre, '/* ctl_sat, ctl_shr, ctl_mul: from ctl_vm.h, included before this file */')
+    i = core['ident']
+    cfg = ['/* the core controller: design %s revision %d, compiled into this firmware */' % (core['name'], core['rev']),
+           '#define CTL_CORE_NAME "%s"' % core['name'], '#define CTL_CORE_REV %du' % core['rev'],
+           '#define CTL_CORE_T %s_ctl_t' % i, '#define CTL_CORE_RESET(s) %s_ctl_reset(s)' % i,
+           '#define CTL_CORE_STEP(s, in, out) %s_ctl_step((s), (in), (out))' % i,
+           '#define CTL_CORE_SATURATED(s) (%s)' % FX.saturated_expr(core['prog'], 's'),
+           '#define CTL_CORE_SP_SLOT %du' % core['sp_slot'], '#define CTL_CORE_TICKS %dUL' % core['ticks'],
+           '#define CTL_CORE_HAS_LO %du' % int(core['lo'] is not None), '#define CTL_CORE_LO %dL' % (core['lo'] or 0),
+           '#define CTL_CORE_HAS_HI %du' % int(core['hi'] is not None), '#define CTL_CORE_HI %dL' % (core['hi'] or 0),
+           '#define CTL_CORE_AT_RESTART_HOLD %d' % int(core['at_restart'] == 'hold')]
+    return c, cfg
+
+
 def store_checked(store, caps):
     """The kept library's stated layout, checked. Nothing has a default."""
     missing = [k for k in STORE if not isinstance(store, dict) or store.get(k) in (None, '')]
@@ -199,8 +251,8 @@ def report_bytes_max():
     return 12 + c_twin_v2.payload_max(codec()['state']) + 4
 
 
-def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, store=None):
-    """-> dict(files {name: text}, needs [records], requires, hal_header, ram_bytes, sha256, link, codec, store)."""
+def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, store=None, core=None):
+    """-> dict(files {name: text}, needs [records], requires, hal_header, ram_bytes, sha256, link, codec, store, core)."""
     from hal.custom import needs as N
     missing = [k for k in KNOBS if k not in knobs]
     if missing:
@@ -212,6 +264,8 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
     VM._caps(caps)
     link = link_checked(link, knobs)
     store = store_checked(store, caps)
+    core = core_checked(core, knobs)
+    core_h, core_cfg = core_files(core)
     cd = codec()
     sc = scale(knobs['frac_bits'], sensor, drive)
     reqs = requires(baud_op)
@@ -247,6 +301,7 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
             '/* the link */',
             '#define CTL_LINK_LOOP_NAME "%s"' % link['loop_name'], '#define CTL_LINK_DEVICE_ID %du' % link['device_id'],
             '#define CTL_LINK_REPORT_EVERY %dUL' % link['report_every'], '#define CTL_LINK_IDLE_REPORT_TICKS %dUL' % link['idle_report_ticks'],
+            ] + core_cfg + [
             '/* the kept library: %s */' % store['source'],
             '#define CTL_STORE_BYTES %dUL' % store['bytes'], '#define CTL_STORE_SLOTS %du' % store['slots'],
             '#define CTL_STORE_SLOT_BYTES %du' % store['slot_bytes'], '#define CTL_STORE_NAME_MAX %du' % store['name_max'],
@@ -254,10 +309,10 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
             ' * macro\'s name is the codec\'s own, from its host test; here it is the build\'s choice of type) */',
             '#define POLARI_RX_PAYLOAD_MAX %du' % cd['rx_payload_max'], '#define POLARI_AVR_DOUBLE_TEST 1',
             '#endif', '']
-    files = {h['name']: h['text'], 'ctl_vm.h': VM.render_c(), 'ctl_app.c': app, 'ctl_link.h': lnk, 'ctl_store.h': sto, 'ctl_edge.h': FX.render_edge_c(),
+    files = {h['name']: h['text'], 'ctl_vm.h': VM.render_c(), 'ctl_app.c': app, 'ctl_link.h': lnk, 'ctl_store.h': sto, 'ctl_core.h': core_h, 'ctl_edge.h': FX.render_edge_c(),
              'ctl_app_cfg.h': '\n'.join(cfg)}
     files.update(cd['files'])
-    return dict(files=files, needs=h['needs'], requires=reqs, hal_header=h['name'], scale=sc, link=link, codec=cd, store=store,
+    return dict(files=files, needs=h['needs'], requires=reqs, hal_header=h['name'], scale=sc, link=link, codec=cd, store=store, core=core,
                 # the interpreter's own arrays: the running and the arriving program, each node's value, the blocks' state
                 ram_bytes=2 * caps['image'] + 4 * caps['nodes'] + 4 * caps['state'],
                 sha256=hashlib.sha256('\n'.join('%s\n%s' % (n, files[n]) for n in sorted(files)).encode()).hexdigest())
@@ -266,14 +321,52 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
 class AppModel:
     """ctl_app.c in Python, operation for operation (the device's side of a loop with a loadable controller)."""
 
-    def __init__(self, knobs, caps, sc):
+    def __init__(self, knobs, caps, sc, core, code=0):
+        """core: core_checked(...). code: what the converter reads at restart (a board that holds at restart reads it)."""
         self.k, self.sc, self.load = knobs, sc, VM.Loader(caps)
+        self.core, self.fc = core, FX.FixedController(core['prog'])
         self.setpoint = self.measurement = self.output = self.error = 0
         self.periods = self.ticks_per_period = self.tick = self.code = self.duty = 0
-        self.dir, self.enable, self.fault, self.saturated, self.refusal, self.sp_slot, self.y_slot = 0, False, False, False, 0, 0, 1
+        self.dir, self.enable, self.fault, self.saturated, self.refusal, self.sp_slot, self.y_slot = 0, False, 0, False, 0, 0, 1
+        self.source, self.prog_sp_slot, self.prog_ticks = SRC_NONE, 0, 0
+        if core['at_restart'] == 'hold':
+            self._to_core(code)
+            self.enable = True
 
     def _sense(self, code):
         self.code, self.measurement = code, read_count(self.sc, code, self.k['adc_codes'])
+
+    def _hold(self, code):
+        """Stand where it is: the setpoint becomes what the sensor reads now."""
+        self.tick = 0
+        self._sense(code)
+        self.setpoint = self.measurement
+        self.error, self.output, self.saturated = 0, 0, False
+
+    def _to_core(self, code):
+        self.fc.reset()
+        self.source, self.sp_slot = SRC_CORE, self.core['sp_slot']
+        self.y_slot, self.ticks_per_period = 1 - self.sp_slot, self.core['ticks']
+        self._hold(code)
+
+    def use_core(self, code):
+        if self.fault == FAULT_CORE:
+            return VM.R_FAULTED
+        if self.source != SRC_CORE:
+            self._to_core(code)
+        return VM.R_OK
+
+    def use_program(self, code):
+        if self.fault:
+            return VM.R_FAULTED
+        if self.load.machine is None:
+            return VM.R_NO_PROGRAM
+        if self.source != SRC_PROGRAM:
+            self.load.machine.reset()
+            self.source, self.sp_slot = SRC_PROGRAM, self.prog_sp_slot
+            self.y_slot, self.ticks_per_period = 1 - self.sp_slot, self.prog_ticks
+            self._hold(code)
+        return VM.R_OK
 
     def tick_(self, code):
         """One tick. code: what the converter would read now. -> True when a control period ran."""
@@ -286,33 +379,47 @@ class AppModel:
         self._sense(code)
         self.error = max(-FX.I32_MAX, min(FX.I32_MAX, self.setpoint - self.measurement))
         self.saturated, self.output = False, 0
-        m = self.load.machine
-        if self.enable and m is not None and not self.fault:
-            ins = [0, 0]
-            ins[self.sp_slot], ins[self.y_slot] = self.setpoint, self.measurement
+        ins = [0, 0]
+        ins[self.sp_slot], ins[self.y_slot] = self.setpoint, self.measurement
+        if self.enable and self.source == SRC_PROGRAM:
+            m = self.load.machine
             out = m.step_counts(ins)
             if m.overflow:
-                self.fault, self.enable = True, False
+                self.fault = FAULT_PROGRAM              # the core holds from here
+                self._to_core(code)
             else:
                 self.output, self.saturated = out[0], m.saturated
+        elif self.enable and self.source == SRC_CORE:
+            fc = self.fc
+            out = fc.step_counts(dict(zip(fc.p['inputs'], ins)))
+            if fc.overflow:
+                self.fault, self.enable = FAULT_CORE, False
+            else:
+                self.output = out[fc.p['nodes'][fc.p['outputs'][0]]['actuator']]
+                self.saturated = any(st.get('saturated') for st in fc.state.values())
         self.duty, self.dir = duty_of(self.sc, self.output, self.k['pwm_top'])
         self.periods += 1
         return True
 
     def command(self, setpoint=None, enable=None):
-        if self.fault:
+        if self.fault == FAULT_CORE:
             return BUSY
-        m = self.load.machine
-        if m is None:
+        if self.source == SRC_NONE:
             return INVALID
+        if self.fault and (setpoint is not None or enable):
+            return BUSY                                 # with the program's fault latched the core only holds
+        m = self.load.machine
         if setpoint is not None:
-            lo, hi = m.input_limits[self.sp_slot]
+            lo, hi = (self.core['lo'], self.core['hi']) if self.source == SRC_CORE else m.input_limits[self.sp_slot]
             if (lo is not None and setpoint < lo) or (hi is not None and setpoint > hi):
                 return INVALID
             self.setpoint = setpoint
         if enable is not None:
             if enable and not self.enable:
-                m.reset()
+                if self.source == SRC_CORE:
+                    self.fc.reset()
+                else:
+                    m.reset()
             self.enable = bool(enable)
         return APPLIED
 
@@ -349,19 +456,20 @@ class AppModel:
     def commit(self, code):
         """code: what the converter reads now (a commit takes one reading to hold the loop where it stands)."""
         L, self.refusal = self.load, R_NONE
-        if self.enable:
-            return VM.R_BUSY
+        if self.enable and self.source == SRC_PROGRAM:
+            return VM.R_BUSY                            # it is the one running
         r, m, e6 = self.check()
         if r != VM.R_OK:
             return r
         r = L.commit(False)
         if r == VM.R_OK:
-            self.sp_slot = m.input_kinds.index('setpoint')
-            self.y_slot = 1 - self.sp_slot
-            self.ticks_per_period, self.tick = e6 // 1000000, 0
-            self._sense(code)
-            self.setpoint = self.measurement
-            self.error, self.output, self.saturated = 0, 0, False
+            self.prog_sp_slot, self.prog_ticks = m.input_kinds.index('setpoint'), e6 // 1000000
+            if self.fault == FAULT_PROGRAM:
+                self.fault = 0                          # that program is gone
+            if self.source != SRC_CORE:                 # the core, if it runs, goes on running
+                self.source, self.sp_slot = SRC_PROGRAM, self.prog_sp_slot
+                self.y_slot, self.ticks_per_period = 1 - self.sp_slot, self.prog_ticks
+                self._hold(code)
         return r
 
 
@@ -496,7 +604,7 @@ class StoreModel:
             return VM.R_STORE_BUSY, ''
         if not self._slot(slot):
             return VM.R_NO_SLOT, ''
-        if app.enable:
+        if app.enable and app.source == SRC_PROGRAM:
             return VM.R_BUSY, ''
         base = slot * self.cfg['slot_bytes']
         r, ln, nb, hn = self.header(base)

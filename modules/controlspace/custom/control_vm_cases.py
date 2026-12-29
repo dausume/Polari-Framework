@@ -59,8 +59,9 @@ STORE = dict(bytes=1024, slots=4, slot_bytes=256, name_max=24,
 
 
 
-def project():
-    return FW.project('atmega328p', PINS, KNOBS, CAPS, SENSOR, DRIVE, link=LINK, baud_op=BAUD_OP, store=STORE)
+def project(**core):
+    """The ATmega328P project of these cases. core: what to state otherwise about the core (at_restart='hold')."""
+    return FW.project('atmega328p', PINS, KNOBS, CAPS, SENSOR, DRIVE, link=LINK, baud_op=BAUD_OP, store=STORE, core=dict(CORE, **core))
 
 
 plain = lambda name, nodes, period=0.01: design(name, [('sp', 'setpoint', dict(lo=-1.0, hi=1.0, unit='rad'), []), ('y', 'measurement', dict(unit='rad'), []),
@@ -73,5 +74,9 @@ DESIGNS = dict(general=pid_loop('general', 2.0, 0.0, 0.0), precise=pid_loop('pre
                other_bits=pid_loop('bits16', 2.0, 1.0, 0.0), three_in=CAPPED,
                odd_period=plain('odd', [('g', 'gain', dict(k=1.0), ['err'])], 0.0025),
                boom=plain('boom', [('g', 'gain', dict(k=1000000.0), ['err'])]))
+# the core controller compiled into the firmware (cs-12d): a selftest's choice. Proportional, like `general`, so that what
+# a board reports on it does not depend on how many periods have run; after a restart the loop is off (the cases that
+# hold at restart say so)
+CORE = dict(design=pid_loop('hold', 3.0, 0.0, 0.0), at_restart='off')
 IMG = {n: VM.image(FX.compile_design(d, 16 if n == 'other_bits' else 12), 3) for n, d in DESIGNS.items()}
 SSPEC, PSPEC, DEV_ID = DV.wire_spec(), VM.part_spec(), LINK['device_id']

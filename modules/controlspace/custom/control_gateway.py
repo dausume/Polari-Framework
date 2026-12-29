@@ -166,6 +166,9 @@ def load_design(manager, link, design_name, twin_unit=None, twin=None, slot=None
         to a program at the board's fraction bits, checked against what the board holds and can time, and sent part
         by part over its line; the board commits it only with its loop off and answers each part by number. Refused,
         with the board's own reason, when it cannot run it.
+        If the loop is ON and the board's compiled core is stated (cs-12d), the change is made through the core: the
+        loop goes onto it, holding where it stands, the new design is loaded or selected, and the loop goes back onto
+        the program. Without a stated core a change with the loop on is refused, as before.
         With `slot` (cs-12c) the design is run FROM THE BOARD'S KEPT LIBRARY: if that slot already holds this design
         at this revision it is only selected (no program crosses the line and nothing is written to the board's
         storage); otherwise it is kept there first (written once, read back), then selected.
@@ -183,7 +186,10 @@ def load_design(manager, link, design_name, twin_unit=None, twin=None, slot=None
     if slot is not None and not hasattr(link, 'run_kept'):
         raise ValueError("loop '%s' has no kept library: a slot is a board's (control_vm_link.BoardLoop)" % getattr(link, 'name', '?'))
     if hasattr(link, 'load') and hasattr(link, 'fits'):          # a board that runs the interpreted loop firmware
-        done = link.load(design) if slot is None else link.run_kept(design, slot)
+        if getattr(link, 'core', None) is not None and link.state is not None and link.state.get('enable'):
+            done = link.swap(design, slot)                  # the loop is on: the board's compiled core holds meanwhile
+        else:
+            done = link.load(design) if slot is None else link.run_kept(design, slot)
         return dict(done, loop=link.name, design=design['name'], design_rev=design['revision'], limits=link.limits)
     lo, hi = ST.setpoint_limits(design)
     if lo is None or hi is None:

@@ -470,10 +470,12 @@ class Loader:
 PART_CLASS = 'ControlProgramPart'
 PART_MSG_TYPE = 2
 PART_DATA_MAX = 48                    # bytes of program in one part (the standing codec's byte field holds 64)
-PART_STEPS = ('begin', 'data', 'commit', 'keep', 'select', 'slot')    # cs-12c: the last three are the kept library's
+#: cs-12c: keep, select, slot are the kept library's; cs-12d: use-core, use-program say which controller the loop runs
+PART_STEPS = ('begin', 'data', 'commit', 'keep', 'select', 'slot', 'use-core', 'use-program')
 #: a device's answer to a part: the Loader's RESULTS in their order, then what only the link can say
 PART_RESULTS = ('ok', 'repeat', 'busy', 'not-begun', 'too-large', 'gap', 'past', 'incomplete', 'program', 'malformed',
-                'storing', 'store-busy', 'no-slot', 'empty', 'damaged', 'store-failed', 'name-too-long')
+                'storing', 'store-busy', 'no-slot', 'empty', 'damaged', 'store-failed', 'name-too-long',
+                'faulted', 'no-program')
 R_MALFORMED = len(RESULTS)
 #: cs-12c, the kept library's own answers, after the loader's and 'malformed'
 R_STORING, R_STORE_BUSY, R_NO_SLOT, R_EMPTY, R_DAMAGED, R_STORE_FAILED, R_NAME_LONG = range(R_MALFORMED + 1, R_MALFORMED + 8)
@@ -482,12 +484,16 @@ STORE_WORDS = ('being kept: the storage is being written', 'refused: a program i
                'refused: what the slot holds does not read back as it was kept (the running program is untouched)',
                'refused: a kept byte did not read back as written (the slot is left empty)',
                'refused: the design\'s name is longer than a slot keeps')
+#: cs-12d, changing which controller runs
+R_FAULTED, R_NO_PROGRAM = R_MALFORMED + 8, R_MALFORMED + 9
+SOURCE_WORDS = ('refused: a fault is latched (a program\'s until a new program is committed or selected; the core\'s until restart)',
+                'refused: the board holds no program')
 #: why a program was refused (result 'program'): none, then ERRORS[1:] in their order, then the loop's own reasons
 ERROR_LABELS = ('too-short', 'magic', 'length', 'image-too-large', 'checksum', 'nodes', 'state', 'io', 'record', 'operation',
                 'order', 'arity', 'slot', 'coefficient', 'state-space', 'state-total', 'frac-bits', 'cycle')
 LOOP_REASONS = ('loop-shape', 'loop-frac-bits', 'loop-period')
 PART_REASONS = ('none',) + ERROR_LABELS + LOOP_REASONS
-assert len(PART_RESULTS) == len(RESULTS) + 1 + len(STORE_WORDS) and len(ERROR_LABELS) == len(ERRORS) - 1
+assert len(PART_RESULTS) == len(RESULTS) + 1 + len(STORE_WORDS) + len(SOURCE_WORDS) and len(ERROR_LABELS) == len(ERRORS) - 1
 PART_ENUMS = {'step': list(PART_STEPS), 'result': list(PART_RESULTS), 'reason': list(PART_REASONS)}
 
 

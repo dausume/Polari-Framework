@@ -22,6 +22,10 @@ BoardLoop.keep() sends a program to a slot (the board checks it, writes only the
 .kept() asks what a slot holds; .select() runs it; .run_kept() does what is needed and no more. Selecting writes
 nothing on the board.
 
+cs-12d, THE CORE CONTROLLER: a board's firmware has one controller compiled in. BoardLoop.use_core() puts the loop on
+it (holding where it stands), .use_program() back on the program, and .swap() changes the program WITH THE LOOP ON:
+onto the core, the new program loaded or selected, back onto the program.
+
 Limits, stated: the device answers ONE part at a time (a sender that sends a second part before the first is answered
 can lose the first answer); boot_session is not reported, so a restart shows as a report with no design, not as a new
 session number; nothing is selected at restart (the host asks what the slots hold and selects).
@@ -80,9 +84,12 @@ class DeviceModel:
                      leave. code: what the converter reads now. -> the bytes that left in this pass
       tx_per_poll    how many bytes the transmitter takes in one pass (None: all of them)"""
 
-    def __init__(self, knobs, caps, sc, link, tx_per_poll=None, store=None, mem=None, write_polls=0, held=False):
+    def __init__(self, knobs, caps, sc, link, tx_per_poll=None, store=None, mem=None, write_polls=0, held=False, core=None, code=0):
+        """core: control_vm_firmware.core_checked(...) (project()['core']). code: what the converter reads at restart."""
         self.k, self.link, self.tx_per_poll = knobs, link, tx_per_poll
-        self.app = FW.AppModel(knobs, caps, sc)
+        if core is None:
+            raise ValueError('state the core controller the firmware was built with (project()[\'core\'])')
+        self.app = FW.AppModel(knobs, caps, sc, core, code)
         self.store = FW.StoreModel(FW.store_checked(store, caps), mem, write_polls, held)
         cd = FW.codec()
         self.state_spec, self.part_spec = cd['state'], cd['part']
@@ -167,8 +174,10 @@ class DeviceModel:
         f = lambda c: FX.f32_value(FX.count_to_f32_bits(c, F))
         vals = dict(name=self.link['loop_name'], seq=self.frames + 1, enable=bool(a.enable), last_command_id=self.last_command_id,
                     last_command_result=self.last_result, status=self.status())
-        if a.load.machine is not None:
-            vals.update(design=self.design, design_rev=struct.unpack_from('<H', a.load.active, 16)[0], setpoint=f(a.setpoint),
+        if a.source != FW.SRC_NONE:
+            on_core = a.source == FW.SRC_CORE
+            vals.update(design=a.core['name'] if on_core else self.design,
+                        design_rev=a.core['rev'] if on_core else struct.unpack_from('<H', a.load.active, 16)[0], setpoint=f(a.setpoint),
                         measurement=f(a.measurement), output=f(a.output), error=f(a.error), saturated=bool(a.saturated))
         return vals
 
@@ -219,7 +228,7 @@ class DeviceModel:
 
     @staticmethod
     def _result(res):
-        return ('applied' if res in (VM.R_OK, VM.R_REPEAT, VM.R_STORING) else 'rejected-busy' if res in (VM.R_BUSY, VM.R_STORE_BUSY)
+        return ('applied' if res in (VM.R_OK, VM.R_REPEAT, VM.R_STORING) else 'rejected-busy' if res in (VM.R_BUSY, VM.R_STORE_BUSY, VM.R_FAULTED)
                 else 'rejected-invalid')
 
     def _part(self, payload, ver, code):
@@ -242,7 +251,15 @@ class DeviceModel:
         a.refusal, L.error = FW.R_NONE, 0
         res, kept = VM.R_MALFORMED, False
         name = (vals.get('design') or '').encode()[:FW.codec()['name_max']].decode('utf-8', 'replace')
-        if S.phase:
+        if step == 'use-core':                              # never held up by a store
+            res = a.use_core(code)
+            if res == VM.R_OK:
+                self.count = 0
+        elif step == 'use-program':
+            res = a.use_program(code)
+            if res == VM.R_OK:
+                self.count = 0
+        elif S.phase:
             res = VM.R_STORE_BUSY                           # the arriving program's bytes are the store's source
         elif step == 'keep':
             res = S.keep(a, slot, name, cid)
@@ -270,7 +287,7 @@ class DeviceModel:
 
 REASONS = dict(zip(VM.ERROR_LABELS, VM.ERRORS[1:]))
 REASONS.update(zip(VM.LOOP_REASONS, FW.REFUSALS[1:]))
-RESULT_WORDS = dict(zip(VM.PART_RESULTS, tuple(VM.RESULTS) + ('refused: the part lacks what its step needs',) + VM.STORE_WORDS))
+RESULT_WORDS = dict(zip(VM.PART_RESULTS, tuple(VM.RESULTS) + ('refused: the part lacks what its step needs',) + VM.STORE_WORDS + VM.SOURCE_WORDS))
 
 
 def why(answer):
@@ -346,9 +363,11 @@ class BoardLoop:
     frac_bits, caps and tick_hz are the BUILD's (control_vm_firmware.project's knobs and caps): what the board was built
     with, so a program it cannot run is refused here, with the reason, before a byte is sent."""
 
-    def __init__(self, loop_name, device_id, frac_bits, caps, tick_hz, exchange, first_command_id=1, answer_periods=20, store=None):
+    def __init__(self, loop_name, device_id, frac_bits, caps, tick_hz, exchange, first_command_id=1, answer_periods=20, store=None,
+                 core=None):
         self.name, self.device_id, self.frac_bits, self.caps, self.tick_hz = loop_name, device_id, frac_bits, VM._caps(caps), tick_hz
         self.store = FW.store_checked(store, caps) if store is not None else None      # the build's kept library, if stated
+        self.core, self.on_core = core, False      # the design compiled into the build as its core, if stated; is the loop on it
         self.exchange, self.answer_periods = exchange, answer_periods
         self.reader = Reader(device_id=device_id)
         self.spec = self.reader.state_spec
@@ -359,6 +378,8 @@ class BoardLoop:
         for kind, vals in self.reader.feed(data):
             if kind == 'state':
                 self.state, self.reports = vals, self.reports + 1
+                if self.core is not None and 'design' in vals:
+                    self.on_core = vals['design'] == self.core['name']
             else:
                 self.answers.append(vals)
 
@@ -390,6 +411,8 @@ class BoardLoop:
     def fits(self, design):
         """Can this board run `design` (control_sim.design_specs)? -> (prog, image). Refused with the reason if not: the
         interpreter's own check at the board's capacities, then the loop's (its shape, its period against the tick)."""
+        if self.core is not None and design['name'] == self.core['name']:
+            raise ValueError("design '%s' has the name of the core compiled into loop '%s': a program needs another" % (design['name'], self.name))
         prog = FX.compile_design(design, self.frac_bits)
         img = VM.image(prog, design['revision'] % 65536)
         code, _words = VM.check(img, self.caps)
@@ -407,14 +430,50 @@ class BoardLoop:
         """Put `design` on the board. The loop must be off (the device refuses otherwise; refused here first when its last
         report says it is on). -> dict(parts, sent, bytes). Raises ValueError with the device's reason."""
         _prog, img = self.fits(design)
-        if self.state is not None and self.state.get('enable'):
-            raise ValueError("loop '%s' is on: a program is changed with the loop off" % self.name)
+        self._not_running()
         n_parts = 2 + -(-len(img) // VM.PART_DATA_MAX)
         ps = self._run(ProgramSender(img, design['name'], design['revision'] % 65536, self._number(n_parts), self.device_id))
         if ps.state != 'done':
             raise ValueError("loop '%s' did not take design '%s': %s" % (self.name, design['name'], ps.why))
-        self.limits = ST.setpoint_limits(design)
+        if not self.on_core:                            # on the core its travel stays the loop's until use_program
+            self.limits = ST.setpoint_limits(design)
         return dict(parts=len(ps.parts), sent=ps.sent, bytes=len(img))
+
+    def _not_running(self):
+        """A program is changed only while it is not the one running: the loop off, or on the core."""
+        if self.state is not None and self.state.get('enable') and not self.on_core:
+            raise ValueError("loop '%s' is on: a program is changed with the loop off%s" % (
+                self.name, ', or on its core (use_core, or swap)' if self.core is not None else ''))
+
+    # ---- the core controller (cs-12d)
+    def use_core(self):
+        """The loop runs the board's compiled core from here, holding where it stands."""
+        a = self._one(step='use-core')
+        if a.get('result') != 'ok':
+            raise ValueError("loop '%s' did not go to its core: %s" % (self.name, why(a)))
+        self.on_core = True
+        self.limits = ST.setpoint_limits(self.core) if self.core is not None else (None, None)
+        return dict(core=self.core['name'] if self.core is not None else None)
+
+    def use_program(self, design):
+        """The loop runs its program from here (which must be `design`: its travel becomes the loop's), holding where it stands."""
+        a = self._one(step='use-program')
+        if a.get('result') != 'ok':
+            raise ValueError("loop '%s' did not go to its program: %s" % (self.name, why(a)))
+        self.on_core = False
+        self.limits = ST.setpoint_limits(design)
+        return dict(design=design['name'])
+
+    def swap(self, design, slot=None):
+        """Change the program WITH THE LOOP ON: onto the core (holding), `design` loaded (or run from `slot` of the kept
+        library), back onto the program. -> what load / run_kept returned, with via_core=True."""
+        if self.core is None:
+            raise ValueError("loop '%s': state the core compiled into the board (core=...) to change a program with the loop on" % self.name)
+        self.fits(design)
+        self.use_core()
+        done = self.load(design) if slot is None else self.run_kept(design, slot)
+        self.use_program(design)
+        return dict(done, via_core=True)
 
     def _run(self, ps):
         """Send a sender's parts, one at a time, each until it is answered or the wait runs out. -> the sender."""
@@ -482,8 +541,7 @@ class BoardLoop:
         Nothing is written on the board. -> dict(slot, design, design_rev)."""
         self._slot(slot)
         self.fits(design)
-        if self.state is not None and self.state.get('enable'):
-            raise ValueError("loop '%s' is on: a program is changed with the loop off" % self.name)
+        self._not_running()
         k = self.kept(slot)
         rev = design['revision'] % 65536
         if k['state'] != 'kept' or (k['design'], k['design_rev']) != (design['name'], rev):
@@ -493,7 +551,8 @@ class BoardLoop:
         a = self._one(step='select', slot=slot)
         if a.get('result') != 'ok':
             raise ValueError("loop '%s' did not run slot %d: %s" % (self.name, slot, why(a)))
-        self.limits = ST.setpoint_limits(design)
+        if not self.on_core:
+            self.limits = ST.setpoint_limits(design)
         return dict(slot=slot, design=design['name'], design_rev=rev)
 
     def run_kept(self, design, slot):
@@ -501,8 +560,7 @@ class BoardLoop:
         -> dict(slot, kept: whether a program had to be sent and stored, parts, sent, bytes)."""
         self._slot(slot)
         _prog, img = self.fits(design)
-        if self.state is not None and self.state.get('enable'):
-            raise ValueError("loop '%s' is on: a program is changed with the loop off" % self.name)
+        self._not_running()
         k = self.kept(slot)
         done = dict(slot=slot, kept=False, parts=0, sent=0, bytes=len(img))
         if k['state'] != 'kept' or (k['design'], k['design_rev']) != (design['name'], design['revision'] % 65536):

@@ -17,8 +17,8 @@
  *   - the slot's mark is cleared before its first byte changes and set after its last was read back, so a slot whose
  *     writing was cut short (power lost) reads as empty, never as a program;
  *   - SELECTING writes nothing. It reads the slot, checks its header's checksum, the program's own checksum and
- *     everything the interpreter and the loop check at a commit, and only then replaces the running program (with the
- *     loop off). A slot that no longer reads as it was kept is refused (damaged) and the running program stays.
+ *     everything the interpreter and the loop check at a commit, and only then replaces the program (which must not be
+ *     the one running: the loop off, or on the core). A slot that no longer reads as it was kept is refused (damaged) and the running program stays.
  *
  * A slot, from its first address:
  *   mark (1)        CTL_STORE_MARK: a program is kept here; anything else (erased storage reads 0xFF): nothing
@@ -193,7 +193,7 @@ static uint8_t ctl_store_select(uint8_t has_slot, int64_t slot)
     uint8_t r;
     if (ctl_store.phase) return CTL_STORE_BUSY;
     if (!has_slot || slot < 0 || slot >= (int64_t)CTL_STORE_SLOTS) return CTL_STORE_NO_SLOT;
-    if (ctl_app.enable) return CTL_LOAD_BUSY;
+    if (ctl_app.enable && ctl_app.source == CTL_APP_SRC_PROGRAM) return CTL_LOAD_BUSY;      /* it is the one running */
     base = (uint16_t)((uint16_t)slot * (uint16_t)CTL_STORE_SLOT_BYTES);
     r = ctl_store_header(base, &len);
     if (r != CTL_LOAD_OK) return r;

@@ -17,6 +17,8 @@
  *                       ok or store-failed when it ends); `select` runs what a slot holds; `slot` asks what it holds
  *                       (a question changes nothing, so it is answered afresh every time it is asked; it waits for
  *                       the line like any answer). While a store is under way every other part is answered store-busy.
+ *                       cs-12d: `use-core` and `use-program` say which controller the loop runs (ctl_app.c); they are
+ *                       taken while a store is under way too.
  * UP:
  *   ControlLoopState    a report every CTL_LINK_REPORT_EVERY control periods (with no program: every
  *                       CTL_LINK_IDLE_REPORT_TICKS ticks, and then without the values a loop with no program does not have).
@@ -45,6 +47,7 @@ typedef char ctl_link_results_in_the_loaders_order[
      && CONTROLPROGRAMPART_RESULT_NO_SLOT == CTL_STORE_NO_SLOT + 1 && CONTROLPROGRAMPART_RESULT_EMPTY == CTL_STORE_EMPTY + 1
      && CONTROLPROGRAMPART_RESULT_DAMAGED == CTL_STORE_DAMAGED + 1 && CONTROLPROGRAMPART_RESULT_STORE_FAILED == CTL_STORE_FAILED + 1
      && CONTROLPROGRAMPART_RESULT_NAME_TOO_LONG == CTL_STORE_NAME_LONG + 1
+     && CONTROLPROGRAMPART_RESULT_FAULTED == CTL_APP_FAULTED + 1 && CONTROLPROGRAMPART_RESULT_NO_PROGRAM == CTL_APP_NO_PROGRAM + 1
      && CONTROLPROGRAMPART_REASON_LOOP_SHAPE == CONTROLPROGRAMPART_REASON_CYCLE + (int)CTL_APP_R_SHAPE
      && CONTROLPROGRAMPART_REASON_LOOP_PERIOD == CONTROLPROGRAMPART_REASON_CYCLE + (int)CTL_APP_R_PERIOD) ? 1 : -1];
 typedef char ctl_link_a_frame_fits_the_send_buffer[
@@ -118,11 +121,16 @@ static void ctl_link_report(void)
     s->last_command_result = ctl_link.last_result;
     s->status = ctl_app.fault ? CONTROLLOOPSTATE_STATUS_FAULT : !ctl_app.enable ? CONTROLLOOPSTATE_STATUS_IDLE
         : ctl_app.saturated ? CONTROLLOOPSTATE_STATUS_SATURATED : CONTROLLOOPSTATE_STATUS_ACTIVE;
-    if (ctl_app.load.have) {            /* what a loop has only once it holds a program */
+    if (ctl_app.source != CTL_APP_SRC_NONE) {       /* what a loop has only once it runs a controller */
         m |= (ControlLoopState_mask_t)(CONTROLLOOPSTATE_F_DESIGN | CONTROLLOOPSTATE_F_DESIGN_REV | CONTROLLOOPSTATE_F_SETPOINT
             | CONTROLLOOPSTATE_F_MEASUREMENT | CONTROLLOOPSTATE_F_OUTPUT | CONTROLLOOPSTATE_F_ERROR | CONTROLLOOPSTATE_F_SATURATED);
-        strcpy(s->design, ctl_link.design);
-        s->design_rev = (int64_t)ctl_vm_u16(ctl_app.load.active + 16);
+        if (ctl_app.source == CTL_APP_SRC_CORE) {    /* the core's own name and revision, from the build */
+            strcpy(s->design, CTL_CORE_NAME);
+            s->design_rev = (int64_t)CTL_CORE_REV;
+        } else {
+            strcpy(s->design, ctl_link.design);
+            s->design_rev = (int64_t)ctl_vm_u16(ctl_app.load.active + 16);
+        }
         s->setpoint = ctl_link_float(ctl_app.setpoint);
         s->measurement = ctl_link_float(ctl_app.measurement);
         s->output = ctl_link_float(ctl_app.output);
@@ -162,7 +170,7 @@ static void ctl_link_answer(void)
 static uint8_t ctl_link_result(uint8_t res)     /* a part's result as ControlLoopState's last_command_result */
 {
     return (res == CTL_LOAD_OK || res == CTL_LOAD_REPEAT || res == CTL_STORE_STORING) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_APPLIED
-        : (res == CTL_LOAD_BUSY || res == CTL_STORE_BUSY) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_BUSY
+        : (res == CTL_LOAD_BUSY || res == CTL_STORE_BUSY || res == CTL_APP_FAULTED) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_BUSY
         : CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_INVALID;
 }
 
@@ -249,7 +257,13 @@ static void ctl_link_part(const polari_rx_t *r)
     ctl_link.last_command_id = id;
     ctl_app.refusal = CTL_APP_R_NONE;
     ctl_app.load.error = 0;
-    if (ctl_store.phase) {
+    if (p->step == CONTROLPROGRAMPART_STEP_USE_CORE) {          /* never held up by a store: it is what the board falls back on */
+        res = ctl_app_use_core();
+        if (res == CTL_LOAD_OK) ctl_link.count = 0;
+    } else if (p->step == CONTROLPROGRAMPART_STEP_USE_PROGRAM) {
+        res = ctl_app_use_program();
+        if (res == CTL_LOAD_OK) ctl_link.count = 0;
+    } else if (ctl_store.phase) {
         res = CTL_STORE_BUSY;                                   /* the arriving program's bytes are the store's source */
     } else if (p->step == CONTROLPROGRAMPART_STEP_KEEP) {
         res = ctl_store_keep(has_slot, p->slot, p->design, id);

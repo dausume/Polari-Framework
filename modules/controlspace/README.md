@@ -48,7 +48,8 @@ A no-code design is one integer program with two forms that do the same operatio
 
 - **`custom/control_vm`**: the image format, `check` (everything the step relies on is checked once, at commit), the
   interpreter's Python model `Machine` (it knows only the bytes), the `Loader` (begin, data, commit; the running
-  program is untouched until a complete, checked one is committed, and commit is refused while the loop is on), and
+  program is untouched until a complete, checked one is committed, and commit is refused while that program is the
+  one running), and
   `render_c()`: `ctl_vm.h`, C99 with integers only, no register and no library call. Capacities
   (`CTL_VM_MAX_NODES`, `_STATE`, `_IMAGE`, `_IO`, `_SS`) are stated by the build; none has a default.
 - **`ControlProgramPart`**: the Polari object that carries a program to a device in parts, in the standing generated
@@ -73,6 +74,33 @@ A no-code design is one integer program with two forms that do the same operatio
   reason), `BoardLoop` (the host's handle of such a loop), which `control_gateway.load_design` uses to put a design
   on a board from `ControlDesign` rows.
 
+### The core controller: compiled in, always there (cs-12d)
+
+The firmware holds two controllers. The **program** is the loaded one above. The **core** is a no-code design
+compiled into the firmware at build time (`control_fixed.render_c`, as `ctl_core.h`): it cannot be replaced over the
+link, and it is what the board falls back on. The build states it (`core = dict(design, at_restart)`; no default):
+the design must have the loop's shape and a period of whole ticks, and its name, revision and travel become the
+build's.
+
+| Event | What the loop does |
+|---|---|
+| `use-core` | runs the core from here, holding: the setpoint becomes the measurement of that moment |
+| `use-program` | runs the program from here, holding the same way. Refused `no-program`, or `faulted` |
+| a program arrives, or a slot is selected | taken while the program is not the one running: loop off, or on the core |
+| the program's arithmetic leaves 32 bits | the loop goes onto the core in that period and holds; the fault is latched: setpoints and `use-program` are refused, turning the loop off is not; a new program committed or selected clears it |
+| the core's own arithmetic fails | the loop is off until restart |
+| restart, built `at_restart = 'hold'` | the loop comes up enabled on the core, holding where the axis is, with nothing sent |
+| restart, built `at_restart = 'off'` | the loop is off with no controller, as before cs-12d |
+
+So a program is changed with the loop on: `BoardLoop.swap(design, slot=None)` goes onto the core, loads the design
+(or runs it from the kept library) and goes back; `control_gateway.load_design` does this by itself when the loop is
+on and the board's core is stated (`BoardLoop(core=...)`). Reports name the core as the design while it runs.
+
+Limits, stated: a change of controller starts the incoming one from rest, so its output can step (a transfer
+without a step is not built). Holding means a position setpoint equal to the present reading; a core for a
+speed loop would hold the present speed, which is rarely what is wanted. The fault that hands over to the core is
+the arithmetic one only: a program that is wrong but does not overflow keeps running. No watchdog hand-over yet.
+
 ### The kept library: more controllers than RAM holds (cs-12c)
 
 A board keeps several programs in storage that survives a restart (on the ATmega328P its EEPROM), in numbered slots,
@@ -82,7 +110,7 @@ may be slow; what matters is that the storage lasts and that a bad slot can neve
 | Step (`ControlProgramPart.step`) | What the board does |
 |---|---|
 | `keep` (in place of `commit`) | checks the program that arrived, stores it in `slot`, answers `storing` and then `ok` |
-| `select` | reads `slot`, checks it again, and runs it (loop off). Writes nothing |
+| `select` | reads `slot`, checks it again, and runs it (loop off, or on the core). Writes nothing |
 | `slot` | says what `slot` holds: the design's name and revision, the program's length |
 
 - **Wear is spent only where needed.** A program is checked in RAM before it is kept, so one the board cannot run
@@ -108,11 +136,12 @@ name); the selftests use 4 slots of 256 bytes.
 As built and tested:
 
 - **ATmega328P**: fits (drive on PB1, PB2, PB3, PD5 or PD6). The generated project builds with avr-gcc
-  (`-Os -Wall -Wextra -Werror`): 22,642 B of flash, 1,676 B of static RAM at the selftest's capacities. On the
+  (`-Os -Wall -Wextra -Werror`): 24,196 B of flash, 1,705 B of static RAM at the selftest's capacities, the core
+  included (it added 1,554 B of flash and 29 B of RAM). On the
   simulated chip every frame it sends equals the model's byte for byte, through keeps, selects, a damaged slot and a
   reset part-way through a store; the interpreter equals the integer reference bit for bit. One interpreted period
-  costs 0.45 to 0.95 ms at 16 MHz, 2.4 to 2.8 times the same design compiled. The stack reached within 115 B of the
-  static data in those runs; that is a measurement of two runs, not a bound, and it is the tightest number here.
+  costs 0.45 to 0.95 ms at 16 MHz, 2.4 to 2.8 times the same design compiled. The stack reached within 88 B of the
+  static data in those runs; that is a measurement of three runs, not a bound, and it is the tightest number here.
 - **Not measured**: how long a keep takes on a real chip. The simulated chip finishes an EEPROM write at once, so
   the firmware's behaviour while the storage is slow is shown only on the host build (writes that take several
   passes: the loop's periods all ran). How many writes a real cell lasts is the chip maker's figure, not checked here.

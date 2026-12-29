@@ -31,6 +31,10 @@ class ControlProgramPart(treeObject):
     what `slot` holds, with the loop off, after checking it again; `slot` asks what a slot holds (the answer's `design`,
     `design_rev` and `total`). Selecting writes nothing, so it costs the storage no wear.
 
+    THE CORE (cs-12d). A device's firmware also has one controller COMPILED IN, its core: `use-core` puts the loop on it
+    and `use-program` back on the program, each holding where the loop stands. While the core runs the program can be
+    replaced with the loop on, and a program whose arithmetic fails leaves the loop on the core, holding.
+
     Related concepts: ControlDesign (what is compiled); ControlLoopState (the loop's commands and reports, which say
     which design now runs).
     """
@@ -43,7 +47,7 @@ class ControlProgramPart(treeObject):
         self.command_id = command_id  # the number of this part as a command (1..65535)
         self.design = design  # the ControlDesign the program was compiled from
         self.design_rev = design_rev  # that design's revision
-        self.step = step  # begin | data | commit | keep | select | slot
+        self.step = step  # begin | data | commit | keep | select | slot | use-core | use-program
         self.total = total  # begin: the length of the whole program in bytes
         self.offset = offset  # data: where these bytes go in the program
         self.data = data  # data: the bytes

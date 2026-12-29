@@ -43,14 +43,14 @@ class Line:
 
     def __init__(self, lose_down=(), lose_up=(), dead=False, store=None, write_polls=2, held=False):
         self.store = store or P['store']
-        self.dev = LK.DeviceModel(K.KNOBS, K.CAPS, P['scale'], P['link'], store=self.store, write_polls=write_polls, held=held)
+        self.dev = LK.DeviceModel(K.KNOBS, K.CAPS, P['scale'], P['link'], store=self.store, core=P['core'], write_polls=write_polls, held=held)
         self.code, self.down, self.up, self.bytes_down = 512, 0, 0, 0
         self.lose_down, self.lose_up, self.dead = set(lose_down), set(lose_up), dead
 
     def restart(self):
         """The board loses power and starts again: its RAM starts over, its kept storage stays."""
         old = self.dev.store
-        self.dev = LK.DeviceModel(K.KNOBS, K.CAPS, P['scale'], P['link'], store=self.store, mem=old.mem, write_polls=old.write_polls)
+        self.dev = LK.DeviceModel(K.KNOBS, K.CAPS, P['scale'], P['link'], store=self.store, core=P['core'], mem=old.mem, write_polls=old.write_polls)
         self.dev.store.all_writes = old.all_writes
 
     def exchange(self, data):
@@ -337,6 +337,83 @@ check('control_gateway.load_design with a slot runs a design from the board\'s l
       g_a['kept'] is True and g_a['design_rev'] == 4 and g_c['kept'] is False and g_c['sent'] == 0 and W(ln10) == w_b and w_b > w_a > 0
       and b10.state['design'] == 'general' and b10.state['design_rev'] == 4 and g_c['limits'] == (-1.0, 1.0) and 'has no kept library' in e_gw_slot
       and ln10.dev.app.load.loads == 3, (g_a, g_c, w_a, w_b, W(ln10), e_gw_slot))
+
+
+# ---------------------------------------------------------------- the core controller (cs-12d)
+CORE_D = K.CORE['design']
+ln11 = Line()
+b11 = loop_on(ln11, core=CORE_D)
+b11.load(D['general'])
+b11.command(enable=True)
+b11.command(setpoint=0.25)
+settle(b11, 12)
+seen = []
+take = b11._take
+b11._take = lambda data: (take(data), seen.append(dict(b11.state)) if b11.state else None)[0]
+e_run = bad(lambda: b11.load(D['firm']))
+sw = b11.swap(D['firm'])
+settle(b11, 12)
+names = []
+for s_ in seen:
+    if not names or names[-1] != s_.get('design'):
+        names.append(s_.get('design'))
+check('a program is changed with the loop ON through the board\'s compiled core: a plain load is still refused (%r), swap '
+      'puts the loop on the core, loads the firm controller (%d parts) and puts the loop on it; over the whole change the '
+      'board never reported its loop off (%d reports, designs in order: %s) and the host holds the new design\'s travel'
+      % (e_run[-58:], sw['parts'], len(seen), ' > '.join(names)),
+      'or on its core' in e_run and sw['via_core'] and names == ['general', 'hold', 'firm'] and all(s_['enable'] for s_ in seen) and len(seen) >= 10
+      and b11.state['design'] == 'firm' and not b11.on_core and b11.limits == (-1.0, 1.0) and ln11.dev.app.load.loads == 2, (e_run, sw, names))
+b11.use_core()
+settle(b11)
+held = dict(b11.state)
+n_sp = b11.command(setpoint=-0.25)
+settle(b11, 12)
+w0 = W(ln11)
+s_a = b11.swap(D['general'], slot=0)
+s_b = b11.swap(D['firm'], slot=1)
+w1 = W(ln11)
+s_c = b11.swap(D['general'], slot=0)
+settle(b11)
+e_nocore = bad(lambda: loop_on(ln11).swap(D['firm']))
+e_name = bad(lambda: b11.load(pid_named('hold')))
+check('use_core holds where the loop stands (the board reports %r, setpoint = measurement = %.4f rad, enabled) and the '
+      'core then takes commands within ITS travel; with the kept library a swap keeps a design only the first time (kept '
+      '%s, then %s; %d writes) and going back to one already kept sends no program and writes nothing (kept %s, %d '
+      'writes), the loop on all the while. A loop whose core was not stated cannot swap (%r), and a program may not carry '
+      'the core\'s name (%r)'
+      % (held['design'], held['setpoint'], s_a['kept'], s_b['kept'], w1 - w0, s_c['kept'], W(ln11) - w1, e_nocore[:48], e_name[:52]),
+      held['design'] == 'hold' and held['enable'] and held['setpoint'] == held['measurement'] and n_sp > 0 and ln11.dev.app.enable
+      and s_a['kept'] and s_b['kept'] and w1 > w0 and s_c['kept'] is False and s_c['sent'] == 0 and W(ln11) == w1 and b11.state['design'] == 'general'
+      and b11.state['enable'] and all(s_['enable'] for s_ in seen) and 'state the core' in e_nocore and 'has the name of the core' in e_name,
+      (held, s_a, s_b, s_c, w0, w1, W(ln11), e_nocore, e_name))
+g_on = GW.load_design(M, b11, 'firm')
+settle(b11)
+g_slot = GW.load_design(M, b11, 'general', slot=2)
+settle(b11)
+check('control_gateway.load_design uses the core when the loop is on and the board\'s core is stated: the firm design '
+      '(revision %d) replaces the running one through the core (%d parts), and with a slot the general one is kept and '
+      'run the same way; the loop stayed on (the board reports %r revision %d, enabled)'
+      % (g_on['design_rev'], g_on['parts'], b11.state['design'], b11.state['design_rev']),
+      g_on.get('via_core') and g_on['design_rev'] == 4 and g_slot.get('via_core') and g_slot['kept'] and b11.state['design'] == 'general'
+      and b11.state['design_rev'] == 4 and b11.state['enable'] and all(s_['enable'] for s_ in seen), (g_on, g_slot, b11.state))
+# a program that faults: the board holds on its core, and the host sees it
+ln12 = Line()
+b12 = loop_on(ln12, core=CORE_D)
+b12.load(D['boom'])
+b12.command(enable=True)
+b12.command(setpoint=1.0)
+settle(b12, 12)
+fl = dict(b12.state)
+e_back = bad(lambda: b12.use_program(D['boom']))
+b12.load(D['general'])                              # on the core: allowed with the loop on; it clears the fault
+b12.use_program(D['general'])
+settle(b12)
+check('a program whose arithmetic fails leaves the board holding on its core, and the host sees it: status %r, design %r, '
+      'enabled %s; going back to that program is refused (%r); a new program loaded with the loop still on clears the '
+      'fault and runs (%r, status %s)'
+      % (fl['status'], fl['design'], fl['enable'], e_back[-90:], b12.state['design'], b12.state['status']),
+      fl['status'] == 'fault' and fl['design'] == 'hold' and fl['enable'] and b12.on_core is False and 'a fault is latched' in e_back
+      and b12.state['design'] == 'general' and b12.state['status'] != 'fault' and b12.state['enable'], (fl, e_back, b12.state))
 
 
 def main():

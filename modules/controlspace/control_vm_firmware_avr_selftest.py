@@ -293,6 +293,8 @@ def twin(tmp, P, ev, end_ms, tag='fw', extra=()):
         if kind == 'rx':
             open(os.path.join(d, 'f%d.bin' % i), 'wb').write(v)
             argv += ['--inject', 'f%d.bin@%d' % (i, t * MS)]
+        elif kind == 'reset' and v is None:             # the chip is reset at this time
+            argv += ['--reset-at', 'cycle=%d' % (t * MS)]
         elif kind == 'reset':                           # v: (a function, n): the chip is reset as it enters it the n-th time
             argv += ['--reset-at', 'pc=0x%x,nth=%d' % (sym[v[0]], v[1])]
         else:
@@ -327,9 +329,10 @@ def explain(frames, ev, P, first_adc, mem=None):
     finished store sends. `mem`: what the kept storage held before the run. A 'reset' event restarts the model with the
     storage it has.
     -> dict(matched, why, used, model, stores: how many stores ended)"""
-    new = lambda mem_: LK.DeviceModel(H.KNOBS, H.CAPS, P['scale'], P['link'], store=P['store'], mem=mem_, held=True)
-    m = new(mem)
+    new = lambda mem_, code_: LK.DeviceModel(H.KNOBS, H.CAPS, P['scale'], P['link'], store=P['store'], core=P['core'], mem=mem_, held=True,
+                                             code=code_)
     code, used, stores, cut = code_of(first_adc), 0, 0, []
+    m = new(mem, code)
 
     def next_frames(mm, cd, ticks, tick_first):
         if tick_first:                  # a tick was already waiting when the main loop came round
@@ -368,7 +371,7 @@ def explain(frames, ev, P, first_adc, mem=None):
             used += 1
             if kind == 'reset':                         # what the model was about to send is what a reset may have cut short
                 cut.append(next_frames(copy.deepcopy(m), code, longest, False))
-                m = new(m.store.mem)
+                m = new(m.store.mem, code)
             elif kind == 'rx':
                 for o in range(0, len(v), 32):          # as on the chip: the main loop runs while a frame arrives
                     m.rx(v[o:o + 32])
@@ -391,7 +394,7 @@ def whole_firmware(tmp):
     sc = got['scen']
     free = sc['min_sp'] - got['bss_end'] if got['bss_end'] else None
     check('the generated project (control_vm_firmware.project for the ATmega328P: the HAL header, the loop, the link, the '
-          'interpreter, the two codec headers, unedited) builds with avr-gcc -Os -Wall -Wextra -Werror and fits the board: '
+          'interpreter, the compiled core controller, the two codec headers, unedited) builds with avr-gcc -Os -Wall -Wextra -Werror and fits the board: '
           'flash %d of %d B, static RAM %d of %d B; over the run its stack reached down to address %d, leaving %s B free '
           'above the static data (measured on the simulated chip in THIS run; another program or deeper call is not covered)'
           % (got['flash'], flash_max, got['ram'], ram_max, sc['min_sp'], free),
@@ -422,10 +425,10 @@ def whole_firmware(tmp):
           'outside the travel is rejected-invalid; the new program\'s commit with the loop on is answered busy, with the '
           'loop off ok, and the firmer controller then runs; the programs this build cannot run are refused with %s; a '
           'part heard twice is answered twice; the flipped frame is not answered; the program whose arithmetic leaves 32 '
-          'bits ends in status %s with the next command %s'
+          'bits leaves the loop ON THE CORE, holding (status %s, design %r, enabled), with the next command %s'
           % (max(s_['output'] for s_ in by_design.get('general', [{'output': 0}])), by_design['general'][0]['measurement'],
              [s_['output'] for s_ in by_design['general'] if s_['enable']][-1], ', '.join(r[2] for r in commits if r[1] == 'program'),
-             last['status'], last['last_command_result']),
+             last['status'], last['design'], last['last_command_result']),
           commits[:3] == [('commit', 'ok', 'none'), ('commit', 'busy', 'none'), ('commit', 'ok', 'none')]
           and [r[2] for r in commits if r[1] == 'program'] == ['loop-frac-bits', 'loop-shape', 'loop-period']
           and any(s_['last_command_result'] == 'rejected-invalid' and 'design' not in s_ for s_ in states)
@@ -433,7 +436,8 @@ def whole_firmware(tmp):
           and 'firm' in by_design and any(s_['enable'] and s_['setpoint'] == -0.5 for s_ in by_design['firm'])
           and len({s_['output'] for s_ in by_design['general'] if s_['enable']}) >= 2
           and sum(1 for a in answers if a['command_id'] == again_id) == 2
-          and last['status'] == 'fault' and last['last_command_result'] == 'rejected-busy' and last['design'] == 'boom', (commits, last))
+          and last['status'] == 'fault' and last['last_command_result'] == 'rejected-busy' and last['design'] == H.CORE['design']['name'] and last['enable']
+          and last['setpoint'] == last['measurement'], (commits, last))
     # ---- timing, from the cycle each byte left the chip
     starts, at = [], 0
     for f in frames:
@@ -451,6 +455,93 @@ def whole_firmware(tmp):
           'arriving and periods computed no tick was lost'
           % (len(steady), len(gaps), min(steady), max(steady), skipped, max(abs(o) for o in off), end_ms / 1000.0),
           len(steady) >= 30 and max(abs(o) for o in off) < 12.0, (sorted(gaps)[:3], sorted(gaps)[-3:], skipped))
+
+
+# ---------------------------------------------------------------- 2b. the core controller on the twin (cs-12d)
+def core_scenario():
+    """A build that HOLDS at restart. Proportional designs only (see scenario())."""
+    ids, seqs = iter(range(1, 60000)), iter(range(1, 60000))
+    ev, tags = [], {}
+    cmd = lambda t, **k: ev.append((t, 'rx', H.DV.command_frame(H.SSPEC, next(seqs), dict(command_id=next(ids), **k), device_id=H.DEV_ID)))
+
+    def part(t, tag, **k):
+        tags[tag] = next(ids)
+        ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(dict(command_id=tags[tag], design='', design_rev=0), **k), H.DEV_ID)))
+
+    def load(t, name, gap=45):
+        ps = VM.parts(H.IMG[name], '', H.DESIGNS[name]['name'], 3, next(ids))
+        for _ in ps[1:]:
+            next(ids)
+        for p in ps:
+            ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), p, H.DEV_ID)))
+            t += gap
+        return t
+
+    cmd(400, setpoint=0.5)                          # nothing was sent before this: the board came up holding on its core
+    ev.append((700, 'adc', 3750))
+    t = load(900, 'general')                        # a program arrives with the loop on (the core runs)
+    part(t + 100, 'to_program', step='use-program')
+    cmd(t + 250, setpoint=-0.5)
+    ev.append((t + 400, 'adc', 1250))
+    part(t + 550, 'to_core', step='use-core')
+    t = load(t + 700, 'boom')
+    part(t + 100, 'to_boom', step='use-program')
+    cmd(t + 250, setpoint=1.0)                      # the arithmetic leaves 32 bits: the core holds
+    cmd(t + 500, setpoint=0.0)                      # answered busy
+    ev.append((t + 650, 'adc', 4000))
+    ev.append((t + 850, 'reset', None))             # the board restarts with the axis somewhere else
+    cmd(t + 1300, setpoint=0.25)
+    return ev, t + 1700, tags
+
+
+def whole_core(tmp):
+    P = H.project(at_restart='hold')
+    CN = H.CORE['design']['name']
+    ev, end_ms, tags = core_scenario()
+    got = twin(tmp, P, ev, end_ms, tag='core')
+    if 'error' in got:
+        check('the project that holds at restart builds for the ATmega328P and runs on the twin', False, got['error'])
+        return
+    sc = got['scen']
+    frames, rest = split(got['uart'])
+    ex = explain(frames, ev, P, got['first_adc'])
+    cut = ex['cut'][0] if ex['cut'] else b''
+    free = sc['min_sp'] - got['bss_end'] if got['bss_end'] else None
+    check('the CORE CONTROLLER on the simulated chip, in the build that holds at restart: over %.1f s, with a program '
+          'arriving while the loop runs, two changes of controller, a program that faults and a restart, every one of the '
+          '%d whole frames the chip sent is EXACTLY the model\'s, byte for byte; what was left over (%d bytes) is the '
+          'start of the frame the restart cut short; no byte lost by the receiver (%d); the stack reached down to %d, '
+          '%s B above the static data in this run'
+          % (end_ms / 1000.0, len(frames), len(rest), sc['watches'][0]['final'], sc['min_sp'], free),
+          ex['matched'] == len(frames) and ex['used'] == len(ev) and len(frames) > 40 and sc['watches'][0]['final'] == 0
+          and (not rest or cut.startswith(bytes(rest))) and free is not None and free > 64,
+          (ex['matched'], len(frames), ex['why'], ex['used'], len(ev), len(rest), free))
+    up = LK.Reader(device_id=H.DEV_ID).feed(got['uart'][:len(got['uart']) - len(rest)])
+    states = [v for k, v in up if k == 'state']
+    ans = {v['command_id']: v['result'] for k, v in up if k == 'answer'}
+    names = []
+    for s_ in states:
+        if not names or names[-1] != s_.get('design'):
+            names.append(s_.get('design'))
+    first = states[0]
+    flt = [s_ for s_ in states if s_['status'] == 'fault']
+    after = states[next((i for i in range(1, len(states)) if states[i]['seq'] < states[i - 1]['seq']), 0):]     # the count starts again at a restart
+    check('read back with the host\'s own reader: with NOTHING sent to it the chip\'s first report already shows the loop '
+          'enabled on its core, holding (design %r, setpoint = measurement = %.4f rad, output %g V); it takes a setpoint '
+          'and drives (%.3f V); the general program is committed with the loop on and use-program is answered %r; '
+          'use-core %r; the program that faults leaves status %s on design %r, still enabled, the next setpoint %s; '
+          'after the restart, with the converter\'s input moved meanwhile, the chip again reports the core holding where '
+          'the axis now is (%.4f rad) and takes a setpoint. Never, in %d reports, is the loop reported off. Designs in '
+          'order: %s'
+          % (first['design'], first['setpoint'], first['output'], max(s_['output'] for s_ in states[:8]), ans.get(tags['to_program']),
+             ans.get(tags['to_core']), flt[0]['status'], flt[0]['design'], flt[-1]['last_command_result'], after[0]['measurement'], len(states),
+             ' > '.join(names)),
+          first['design'] == CN and first['enable'] and first['setpoint'] == first['measurement'] and first['output'] == 0 and first['last_command_id'] == 0
+          and ans.get(tags['to_program']) == 'ok' and ans.get(tags['to_core']) == 'ok' and ans.get(tags['to_boom']) == 'ok'
+          and names == [CN, 'general', CN, 'boom', CN] and flt[0]['design'] == CN and flt[0]['enable'] and flt[-1]['last_command_result'] == 'rejected-busy'
+          and all(s_['enable'] for s_ in states) and after[0]['design'] == CN and after[0]['status'] != 'fault'
+          and after[0]['setpoint'] == after[0]['measurement'] and after[0]['measurement'] != flt[0]['measurement']
+          and after[-1]['setpoint'] == 0.25 and after[-1]['last_command_result'] == 'applied', (first, ans, names, flt[:1], after[:1], after[-1]))
 
 
 # ---------------------------------------------------------------- 3. the kept library on the twin (cs-12c)
@@ -612,6 +703,7 @@ else:
     try:
         interpreter_alone(tmp)
         whole_firmware(tmp)
+        whole_core(tmp)
         whole_library(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

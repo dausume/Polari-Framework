@@ -37,7 +37,7 @@ def bad(fn):
     return ''
 
 
-from controlspace.custom.control_vm_cases import (KNOBS, PINS, CAPS, SENSOR, DRIVE, BAUD_OP, LINK, C3_PINS, DESIGNS, IMG, SSPEC, PSPEC, DEV_ID, STORE)  # noqa: E402
+from controlspace.custom.control_vm_cases import (KNOBS, PINS, CAPS, SENSOR, DRIVE, BAUD_OP, LINK, C3_PINS, DESIGNS, IMG, SSPEC, PSPEC, DEV_ID, STORE, CORE)  # noqa: E402
 
 iso = FW.isotope()
 fit_avr, fit_c3 = FW.fit('atmega328p'), FW.fit('esp32c3')
@@ -67,7 +67,7 @@ check('the generated project for the ATmega328P is plain C: %s. Its HAL header (
       '%d bytes of RAM at the stated capacities'
       % (', '.join(sorted(P['files'])), hal.count('\n'), len(names), re.search(r'#define HAL_TIMER_HANDLER_TIMER2 (.*)', hal).group(1), re.search(r'#define HAL_UART_RX_HANDLER_USART0 (.*)', hal).group(1),
          'sei()', P['ram_bytes']),
-      sorted(P['files']) == sorted(['ctl_app.c', 'ctl_app_cfg.h', 'ctl_edge.h', 'ctl_link.h', 'ctl_store.h', 'ctl_vm.h', 'controlloopstate_packets.h',
+      sorted(P['files']) == sorted(['ctl_app.c', 'ctl_app_cfg.h', 'ctl_core.h', 'ctl_edge.h', 'ctl_link.h', 'ctl_store.h', 'ctl_vm.h', 'controlloopstate_packets.h',
                                     'controlprogrampart_packets.h', P['hal_header']]) and names <= set(defs)
       and not re.search(r'\b(ISR|_vect|sei|cli|PORT[A-D]|DDR[A-D]|TCCR|UCSR|ADCSRA|EECR|EEAR|EEDR|eeprom|avr/)\b', app + P['files']['ctl_link.h'] + P['files']['ctl_store.h'] + P['files']['ctl_vm.h'])
       and '#define HAL_TIMER_HANDLER_TIMER2 ISR(TIMER2_COMPA_vect)' in hal and '#define HAL_UART_RX_HANDLER_USART0 ISR(USART_RX_vect)' in hal
@@ -76,7 +76,7 @@ check('the generated project for the ATmega328P is plain C: %s. Its HAL header (
       and 'uint16_t data_len;' in P['files']['controlprogrampart_packets.h']
       and '#define CTL_APP_SENSE_AT_ZERO -4096L' in P['files']['ctl_app_cfg.h'] and P['scale'] == dict(sense_at_zero=-4096, sense_span=8192, drive_full=20480),
       sorted(names - set(defs)))
-e = lambda **k: bad(lambda: FW.project(**dict(dict(soc='atmega328p', pins=PINS, knobs=KNOBS, caps=CAPS, sensor=SENSOR, drive=DRIVE, link=LINK, baud_op=BAUD_OP, store=STORE), **k)))
+e = lambda **k: bad(lambda: FW.project(**dict(dict(soc='atmega328p', pins=PINS, knobs=KNOBS, caps=CAPS, sensor=SENSOR, drive=DRIVE, link=LINK, baud_op=BAUD_OP, store=STORE, core=CORE), **k)))
 check('nothing has a default and nothing is guessed: a knob left out, a capacity left out, no baud-rate operation, a '
       'sensor without its source, a link left out or without its name, a ring that is not a power of two, reports closer '
       'together than a report takes to send (%r), a pin with no PWM (%r) and the ESP32-C3 (%r) are each refused by name'
@@ -87,7 +87,10 @@ check('nothing has a default and nothing is guessed: a knob left out, a capacity
       and 'report less often' in e(link=dict(LINK, idle_report_ticks=5))
       and 'pwm' in e(pins=dict(PINS, drive_pin='PD7')) and 'cannot be given this firmware yet' in e(soc='esp32c3', pins=C3_PINS)
       and 'state the kept storage' in e(store=None) and 'source' in e(store=dict(STORE, source=''))
-      and 'more than the 1024 bytes' in e(store=dict(STORE, slots=5)) and 'smallest program' in e(store=dict(STORE, slot_bytes=16)))
+      and 'more than the 1024 bytes' in e(store=dict(STORE, slots=5)) and 'smallest program' in e(store=dict(STORE, slot_bytes=16))
+      and 'state the core controller' in e(core=None) and 'at_restart' in e(core=dict(design=CORE['design']))
+      and 'state one of off, hold' in e(core=dict(CORE, at_restart='on'))
+      and FW.REFUSALS[FW.R_SHAPE] in e(core=dict(CORE, design=DESIGNS['three_in'])) and FW.REFUSALS[FW.R_PERIOD] in e(core=dict(CORE, design=DESIGNS['odd_period'])))
 
 # ---- the loop's C on the host. The stand-in HAL header has the chip header's file name and the SAME role names with
 # the same arguments; it stores what was asked in a simulated chip. Every other file is the ATmega328P project's own
@@ -276,8 +279,9 @@ SCRIPT += ['K 37', 'L 40', 'S']
 SCRIPT += load('boom')[0] + down(cmd(enable=True)) + down(cmd(setpoint=1.0)) + ['T 200'] + down(cmd(setpoint=0.0)) + ['T 120', 'S']
 
 
-def model(script, tx_log=None):
-    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], store=P['store'])
+def model(script, tx_log=None, proj=None):
+    proj = proj or P
+    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], store=P['store'], core=proj['core'])
     pos, out, tx = 0, [], bytearray()
 
     def one(tick):
@@ -318,8 +322,8 @@ def model(script, tx_log=None):
             m.store.mem[int(arg)] ^= 1
         elif c == 'Z':                                     # a restart: RAM starts over, the kept storage stays
             old = m
-            m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], tx_per_poll=old.tx_per_poll, store=P['store'], mem=old.store.mem,
-                               write_polls=old.store.write_polls)
+            m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], tx_per_poll=old.tx_per_poll, store=P['store'], core=proj['core'], mem=old.store.mem,
+                               write_polls=old.store.write_polls, code=pos // 64)
             m.store.stuck, m.store.all_writes = old.store.stuck, old.store.all_writes
         elif c == 'D':
             out.append('d %d %d %d %s' % (m.store.all_writes, m.store.writes, m.store.phase, bytes(m.store.mem).hex()))
@@ -383,7 +387,7 @@ check('the link\'s own cases: a part heard twice is answered twice and applied o
       'answer waits for the report that is leaving and %d report(s) that fell due meanwhile were skipped and counted; '
       'more bytes than the ring holds with the main loop away are counted lost (%d) and the frame, sent again, is '
       'taken; 37 ticks that piled up were all served (%d behind at most); a program whose arithmetic leaves 32 bits '
-      'turns the loop off (status %s) and later commands are answered rejected-busy'
+      'leaves the loop ON THE CORE, holding (status %s) and a later setpoint is answered rejected-busy'
       % (sum(1 for a in answers if a['command_id'] == [x for x in answers if x['step'] == 'begin' and x['total'] == len(IMG['general'])][-1]['command_id']),
          [a['result'] for a in answers if a['step'] == 'data' and a['result'] == 'malformed'][0],
          [a['result'] for a in answers if a['result'] in ('incomplete', 'too-large')][-1], svals[5][3], svals[6][2], svals[8][1], states[-1]['status']),
@@ -392,7 +396,8 @@ check('the link\'s own cases: a part heard twice is answered twice and applied o
       and any(s_['last_command_id'] == FIELD_ID and s_['last_command_result'] == 'rejected-invalid' for s_ in states) and SLOW_ID in by_id and svals[4][3] == 0
       and svals[6][2] > 0 and svals[7][2] == svals[6][2] and svals[7][5] == svals[6][5] + 1
       and svals[8][1] == 37 and svals[8][0] - svals[7][0] >= 3 and states[-1]['status'] == 'fault' and states[-1]['last_command_result'] == 'rejected-busy'
-      and mfin.app.fault and not mfin.app.enable, (svals, states[-1]))
+      and mfin.app.fault == FW.FAULT_PROGRAM and mfin.app.enable and mfin.app.source == FW.SRC_CORE and states[-1]['design'] == CORE['design']['name'],
+      (svals, states[-1]))
 
 # ---------------------------------------------------------------- the kept library (cs-12c)
 ID = {}
@@ -524,6 +529,118 @@ check('a slot that no longer reads as it was kept is refused and the running pro
       and D2[-1][0] == D2[6][0] and m2.app.load.loads == 1, (R('sel0_bad'), A('sel0_bad'), R('ask0_bad'), A('ask_unheard'), R('ask_heard'), last2))
 
 
+# ---------------------------------------------------------------- the core controller (cs-12d)
+CN = CORE['design']['name']
+S3 = ['P 400', 'T 120'] + part('up_none', step='use-program') + part('uc', step='use-core') + ['T 30'] + down(cmd(enable=True)) + ['T 300', 'S']
+S3 += down(cmd(setpoint=0.5)) + down(cmd(setpoint=1.5)) + ['T 5000', 'S']
+# a program arrives WHILE the loop runs on the core, and the loop is then put on it
+c_lines, c_parts = load('general')
+S3 += c_lines + ['T 120'] + part('up', step='use-program') + ['T 120'] + down(cmd(setpoint=-0.5)) + ['T 5000', 'S']
+# the program that RUNS cannot be replaced; on the core it can
+f_lines, f_parts = load('firm', commit=False)
+ID['commit_running'] = next(ids)
+S3 += f_lines + down(LK.part_frame(PSPEC, next(seqs), dict(command_id=ID['commit_running'], design='firm', design_rev=3, step='commit'), DEV_ID)) + ['L 2']
+S3 += part('uc2', step='use-core') + ['T 20']
+ID['commit_on_core'] = next(ids)
+S3 += down(LK.part_frame(PSPEC, next(seqs), dict(command_id=ID['commit_on_core'], design='firm', design_rev=3, step='commit'), DEV_ID)) + ['L 2', 'T 120']
+S3 += part('up2', step='use-program') + ['T 300', 'S']
+# a program whose arithmetic leaves 32 bits: the core takes over and holds; nothing but turning the loop off is taken
+S3 += part('uc3', step='use-core') + load('boom')[0] + part('up3', step='use-program') + ['T 50'] + down(cmd(setpoint=1.0)) + ['T 300', 'S']
+S3 += down(cmd(setpoint=0.0)) + part('up_faulted', step='use-program') + ['T 120'] + down(cmd(enable=False)) + ['T 120'] + down(cmd(enable=True)) + ['T 120', 'S']
+# a new program clears that fault
+S3 += load('general')[0] + ['T 120'] + down(cmd(enable=True)) + part('up4', step='use-program') + ['T 200', 'S']
+# the kept library with the loop on the core: a select; and use-core is taken while a store is under way
+k_c, _ = keep('kc', 'firm', 1)
+S3 += part('uc4', step='use-core') + ['W 3'] + k_c + part('store_begin', step='begin', total=64) + part('up5', step='use-program') + part('uc5', step='use-core')
+S3 += ['T 3000'] + part('sel_core', step='select', slot=1) + ['T 120'] + part('up6', step='use-program') + ['T 200', 'S']
+
+WANT3, m3 = model(S3)
+UP3 = LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(WANT3[-1][2:]))
+st3 = [v for k, v in UP3 if k == 'state']
+an3 = {}
+for k, v in UP3:
+    if k == 'answer':
+        an3.setdefault(v['command_id'], []).append(v)
+R3 = lambda tag: [a['result'] for a in an3.get(ID[tag], [])]
+s3 = [[int(x) for x in w.split()[1:]] for w in WANT3 if w[0] == 's']
+runs3, cur = [], []
+for w in WANT3:
+    if w[0] == 'p':
+        cur.append([int(x) for x in w.split()[1:]])
+    elif w[0] == 's':
+        runs3.append(cur)
+        cur = []
+seq_designs = []
+for s_ in st3:
+    d_ = s_.get('design', '')
+    if not seq_designs or seq_designs[-1] != d_:
+        seq_designs.append(d_)
+on_core = [s_ for s_ in st3 if s_.get('design') == CN and s_['enable']]
+check('the CORE CONTROLLER, compiled into the firmware from a no-code design (%r, in ctl_core.h; its name, revision, '
+      'period in ticks and travel are the build\'s): with no program on the board use-program is answered %r and use-core '
+      '%r; enabled on the core the loop HOLDS where it stood (the sensor at code %d, %d periods with output 0), a setpoint '
+      'within the core\'s travel moves it (to code %d, asked 768) and one outside it is answered rejected-invalid; the '
+      'reports name the core as the design that runs'
+      % (CN, R3('up_none')[0], R3('uc')[0], runs3[0][-1][0], len(runs3[0]), runs3[1][-1][0]),
+      R3('up_none') == ['no-program'] and R3('uc') == ['ok'] and len(runs3[0]) >= 30 and all(r[0] == 400 and r[2] == 0 for r in runs3[0])
+      and sum(1 for r in runs3[0] if r[5]) == 30
+      and abs(runs3[1][-1][0] - 768) <= 3 and on_core[0]['design_rev'] == P['core']['rev'] and on_core[0]['setpoint'] == on_core[0]['measurement']
+      and any(s_['last_command_result'] == 'rejected-invalid' and s_.get('design') == CN and s_['setpoint'] == 0.5 for s_ in st3),
+      (R3('up_none'), R3('uc'), runs3[0][:2], runs3[1][-1], on_core[0]))
+c_ok = [an3[p_['command_id']][0]['result'] for p_ in c_parts]
+held = next(s_ for s_ in st3 if s_.get('design') == 'general')      # its first report: nothing commanded yet
+check('a program is changed WITH THE LOOP ON by going through the core: the general controller arrives and is committed '
+      'while the loop runs on the core (every part %s; the reports go on naming the core), use-program then puts the loop '
+      'on it, HOLDING where it stands (its first report: setpoint = measurement = %.4f rad, output %g), and it is driven to -0.5 rad (code %d, '
+      'asked 256). The program that RUNS cannot be replaced (a commit is answered %r); with the loop on the core the same '
+      'commit is %r, and use-program runs the new one. Designs reported, in order: %s'
+      % (c_ok[0], held['setpoint'], held['output'], runs3[2][-1][0], R3('commit_running')[0], R3('commit_on_core')[0], ' > '.join(d_ or '(none)' for d_ in seq_designs[:6])),
+      c_ok == ['ok'] * len(c_parts) and R3('up') == ['ok'] and held['output'] == 0 and held['setpoint'] == held['measurement'] and abs(held['measurement'] - 0.5) < 0.01 and held['enable']
+      and abs(runs3[2][-1][0] - 256) <= 3
+      and R3('commit_running') == ['busy'] and R3('uc2') == ['ok'] and R3('commit_on_core') == ['ok'] and R3('up2') == ['ok']
+      and seq_designs[:6] == ['', CN, 'general', CN, 'firm', CN], (c_ok, R3('up'), held, runs3[2][-1], seq_designs))
+flt = [s_ for s_ in st3 if s_['status'] == 'fault']
+check('a program whose arithmetic leaves 32 bits no longer leaves the axis undriven: the loop goes onto the core in that '
+      'period and holds (status %s, design %r, still enabled, setpoint = the measurement of that moment: %s); with the '
+      'fault latched a setpoint is %s and use-program is %r, but turning the loop off is applied (and on again is not); a '
+      'new program committed clears the fault, and the loop is enabled and put on it (%r, status %s)'
+      % (flt[0]['status'], flt[0]['design'], flt[0]['setpoint'] == flt[0]['measurement'], 'rejected-busy', R3('up_faulted')[0], R3('up4')[0], st3[-30]['status']),
+      R3('up3') == ['ok'] and flt[0]['design'] == CN and flt[0]['enable'] and flt[0]['setpoint'] == flt[0]['measurement'] and R3('up_faulted') == ['faulted']
+      and any(s_['status'] == 'fault' and s_['last_command_result'] == 'rejected-busy' and s_['enable'] for s_ in flt)
+      and any(s_['status'] == 'fault' and not s_['enable'] and s_['last_command_result'] == 'applied' for s_ in flt)
+      and flt[-1]['last_command_result'] == 'rejected-busy' and not flt[-1]['enable']
+      and R3('up4') == ['ok'] and s3[5][7] == 0 and any(s_.get('design') == 'general' and s_['enable'] and s_['status'] != 'fault' for s_ in st3[st3.index(flt[-1]):]),
+      (R3('up3'), flt[0], R3('up_faulted'), flt[-1], R3('up4')))
+check('the core and the kept library: while a program is being kept a begin is answered %r (the store reads those bytes) '
+      'but use-core is taken at once (%r: it is what the board falls back on; use-program too, %r); with the loop ON the '
+      'core a slot is selected (%r) and use-program then runs it (%r, the board reports %r)'
+      % (R3('store_begin')[0], R3('uc5')[0], R3('up5')[0], R3('sel_core')[0], R3('up6')[0], st3[-1].get('design')),
+      R3('kc') == ['storing', 'ok'] and R3('store_begin') == ['store-busy'] and R3('up5') == ['ok'] and R3('uc5') == ['ok']
+      and R3('sel_core') == ['ok'] and R3('up6') == ['ok'] and st3[-1].get('design') == 'firm' and st3[-1]['enable'] and m3.app.source == FW.SRC_PROGRAM,
+      (R3('kc'), R3('store_begin'), R3('up5'), R3('uc5'), R3('sel_core'), R3('up6'), st3[-1]))
+# a build that HOLDS at restart
+PH = C.project(at_restart='hold')
+S4 = ['P 300', 'Z', 'T 250', 'S'] + down(cmd(setpoint=0.0)) + ['T 5000', 'S', 'P 700', 'Z', 'T 250', 'S']
+WANT4, m4 = model(S4, proj=PH)
+st4 = [v for k, v in LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(WANT4[-1][2:])) if k == 'state']
+runs4, cur = [], []
+for w in WANT4:
+    if w[0] == 'p':
+        cur.append([int(x) for x in w.split()[1:]])
+    elif w[0] == 's':
+        runs4.append(cur)
+        cur = []
+check('what a board does at restart is the build\'s stated choice: built with at_restart = hold it comes up ENABLED ON ITS '
+      'CORE, holding where it stands, with nothing sent to it (restarted at code 300: %d periods, each reading 300 with '
+      'output 0, reports naming %r with setpoint = measurement); it then takes a setpoint (to code %d, asked 512), and '
+      'restarted at code 700 it holds there. Built with at_restart = off (every other case here) it comes up with the '
+      'loop off and no controller'
+      % (len(runs4[0]), st4[-1]['design'], runs4[1][-1][0]),
+      len(runs4[0]) == 25 and all(r[0] == 300 and r[2] == 0 and r[5] == 1 for r in runs4[0]) and abs(runs4[1][-1][0] - 512) <= 3
+      and all(r[0] == 700 and r[2] == 0 for r in runs4[2]) and st4[-1]['design'] == CN and st4[-1]['enable'] and st4[-1]['setpoint'] == st4[-1]['measurement']
+      and '#define CTL_CORE_AT_RESTART_HOLD 1' in PH['files']['ctl_app_cfg.h'] and '#define CTL_CORE_AT_RESTART_HOLD 0' in P['files']['ctl_app_cfg.h']
+      and 'design' not in st2[0], (runs4[0][:2], runs4[1][-1], runs4[2][:2], st4[-1]))
+
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
     skipped.append('no C compiler on this host: the loop\'s C was NOT compared with its model')
@@ -539,6 +656,21 @@ else:
         check('the loop\'s C with its link (the project\'s own files but the HAL header) builds on the host against the '
               'stand-in HAL with -Wall -Wextra -Werror (C99)', b.returncode == 0, b.stderr[:2000])
         if b.returncode == 0:
+            r3 = subprocess.run([exe], input='\n'.join(S3) + '\n', capture_output=True, text=True, timeout=120)
+            got3 = r3.stdout.split('\n')[:-1]
+            check('the core controller\'s C (the compiled design beside the interpreter, and the loop\'s change of source) does '
+                  'what its model does over that scenario: the %d bytes it sends, every control period and every counter'
+                  % (len(WANT3[-1]) // 2 - 1), got3 == WANT3,
+                  next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got3, WANT3)) if g != w), (len(got3), len(WANT3), r3.stderr[:300])))
+            open(os.path.join(tmp, 'ctl_app_cfg.h'), 'w').write(PH['files']['ctl_app_cfg.h'])
+            exe_h = os.path.join(tmp, 'app_hold')
+            bh = subprocess.run([CC, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-o', exe_h, os.path.join(tmp, 'host_main.c')],
+                                capture_output=True, text=True, timeout=120)
+            r4 = subprocess.run([exe_h], input='\n'.join(S4) + '\n', capture_output=True, text=True, timeout=120) if bh.returncode == 0 else None
+            got4 = r4.stdout.split('\n')[:-1] if r4 else []
+            check('and so does the build that holds at restart (the same files but the one stated line of its configuration)',
+                  bh.returncode == 0 and got4 == WANT4 and sorted(n for n in P['files'] if P['files'][n] != PH['files'][n]) == ['ctl_app_cfg.h'],
+                  (bh.stderr[:600], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got4, WANT4)) if g != w), (len(got4), len(WANT4)))))
             r2 = subprocess.run([exe], input='\n'.join(S2) + '\n', capture_output=True, text=True, timeout=120)
             got2 = r2.stdout.split('\n')[:-1]
             check('the kept library\'s C does what its model does over that whole scenario: the %d bytes it sends are the model\'s '
