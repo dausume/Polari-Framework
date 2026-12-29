@@ -68,7 +68,7 @@ typedef struct {
     uint8_t ask_due, ask_slot, ask_has_slot;
     uint8_t last_result;                /* ControlLoopState's last_command_result on the wire; 0 = none answered yet */
     uint8_t answer_due, answer_result, answer_reason, answer_step;
-    char design[64];                    /* the design the running program was compiled from */
+    char design[CTL_APP_NAME_MAX + 1u];     /* the design the running program was compiled from */
 } ctl_link_t;
 
 static ctl_link_t ctl_link;

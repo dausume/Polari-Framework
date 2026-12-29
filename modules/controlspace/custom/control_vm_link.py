@@ -91,7 +91,7 @@ class DeviceModel:
             raise ValueError('state the core controller the firmware was built with (project()[\'core\'])')
         self.app = FW.AppModel(knobs, caps, sc, core, code)
         self.store = FW.StoreModel(FW.store_checked(store, caps), mem, write_polls, held)
-        cd = FW.codec()
+        cd = FW.codec(link['name_max'])
         self.state_spec, self.part_spec = cd['state'], cd['part']
         from board.custom.packet_ref import StreamParser
         self.parser = StreamParser(max_payload=cd['rx_payload_max'])
@@ -250,7 +250,7 @@ class DeviceModel:
         self.last_command_id = cid
         a.refusal, L.error = FW.R_NONE, 0
         res, kept = VM.R_MALFORMED, False
-        name = (vals.get('design') or '').encode()[:FW.codec()['name_max']].decode('utf-8', 'replace')
+        name = (vals.get('design') or '').encode()[:self.link['name_max']].decode('utf-8', 'replace')
         if step == 'use-core':                              # never held up by a store
             res = a.use_core(code)
             if res == VM.R_OK:
@@ -364,9 +364,10 @@ class BoardLoop:
     with, so a program it cannot run is refused here, with the reason, before a byte is sent."""
 
     def __init__(self, loop_name, device_id, frac_bits, caps, tick_hz, exchange, first_command_id=1, answer_periods=20, store=None,
-                 core=None):
+                 core=None, name_max=None):
         self.name, self.device_id, self.frac_bits, self.caps, self.tick_hz = loop_name, device_id, frac_bits, VM._caps(caps), tick_hz
         self.store = FW.store_checked(store, caps) if store is not None else None      # the build's kept library, if stated
+        self.name_max = name_max                    # the longest name the board's build holds (its link's name_max), if stated
         self.core, self.on_core = core, False      # the design compiled into the build as its core, if stated; is the loop on it
         self.exchange, self.answer_periods = exchange, answer_periods
         self.reader = Reader(device_id=device_id)
@@ -413,6 +414,9 @@ class BoardLoop:
         interpreter's own check at the board's capacities, then the loop's (its shape, its period against the tick)."""
         if self.core is not None and design['name'] == self.core['name']:
             raise ValueError("design '%s' has the name of the core compiled into loop '%s': a program needs another" % (design['name'], self.name))
+        if self.name_max is not None and len(design['name'].encode()) > self.name_max:
+            raise ValueError("design '%s' cannot run on loop '%s': its name (%d bytes) is longer than the board's build holds (%d)"
+                             % (design['name'], self.name, len(design['name'].encode()), self.name_max))
         prog = FX.compile_design(design, self.frac_bits)
         img = VM.image(prog, design['revision'] % 65536)
         code, _words = VM.check(img, self.caps)

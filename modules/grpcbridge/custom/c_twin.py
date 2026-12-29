@@ -272,13 +272,16 @@ def payload_max(field_map):
 
 def render_c_header(class_name, field_map, msg_type, version=0,
                     contract_hash='', target='host', wire=None,
-                    rx_parser='resync'):
+                    rx_parser='resync', str_max=None):
     """The complete `<class>_packets.h`: struct (tag order) + encode
     + decode, on top of the shared framing block. `target` = 'host'
     (default, unchanged) | 'avr' (software double conversion).
     `wire` (grpc-j4): a wire_contract.spec → the WIRE V2 header
     (prelude: instance index + presence; enums; resync parser) from
-    c_twin_v2; None = the v1 header, byte-identical as before."""
+    c_twin_v2; None = the v1 header, byte-identical as before.
+    `str_max` (wire v2 only): a string field's bytes in the struct,
+    end mark included, when the build states fewer than C_STR_MAX;
+    None = C_STR_MAX, the header as before."""
     if target not in TARGETS:
         raise ValueError('unknown c_twin target %r — one of %s'
                          % (target, TARGETS))
@@ -286,7 +289,10 @@ def render_c_header(class_name, field_map, msg_type, version=0,
         from grpcbridge.custom.c_twin_v2 import render as render_v2
         return render_v2(class_name, wire, msg_type, version=version,
                          contract_hash=contract_hash, target=target,
-                         rx_parser=rx_parser)
+                         rx_parser=rx_parser, str_max=str_max)
+    if str_max is not None:
+        raise ValueError('str_max needs a wire v2 header (wire=spec); '
+                         'the v1 header is pinned')
     if rx_parser != 'resync':
         raise ValueError('rx_parser %r needs a wire v2 header (wire=spec); '
                          'the v1 header is pinned' % rx_parser)

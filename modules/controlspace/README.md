@@ -101,6 +101,21 @@ without a step is not built). Holding means a position setpoint equal to the pre
 speed loop would hold the present speed, which is rarely what is wanted. The fault that hands over to the core is
 the arithmetic one only: a program that is wrong but does not overflow keeps running. No watchdog hand-over yet.
 
+### Where the RAM goes, and the longest name (cs-12e)
+
+Most of this firmware's RAM is the link's: the receive buffer, the object being decoded, the frame being sent, and the
+running design's name. Each was sized for 63-byte names (the codec's maximum), twice over in a report (loop and
+design). The link now states `name_max`, the longest name the build holds; the codec is generated with string fields
+of that size (`grpcbridge.custom.c_twin.render_c_header(..., str_max=)`; byte buffers are unchanged, and so is the
+wire). At 32 bytes the simulated ATmega328P build went from 1,705 to 1,484 B of static RAM.
+
+- A longer name arriving is cut to what the build holds, as it was at 63. The host is told the number
+  (`BoardLoop(name_max=...)`) and then refuses such a design before sending.
+- What is left, measured: the two program buffers (running and arriving, 256 B each at these capacities), the
+  interpreter's values and state (144 B), the receive state and buffer (211 B), the decoded object (175 B) and the
+  outgoing frame (162 B).
+  The stack's own depth in these runs was 254 B, most of it the interpreter's 64-bit step; not reduced.
+
 ### The kept library: more controllers than RAM holds (cs-12c)
 
 A board keeps several programs in storage that survives a restart (on the ATmega328P its EEPROM), in numbered slots,
@@ -136,12 +151,12 @@ name); the selftests use 4 slots of 256 bytes.
 As built and tested:
 
 - **ATmega328P**: fits (drive on PB1, PB2, PB3, PD5 or PD6). The generated project builds with avr-gcc
-  (`-Os -Wall -Wextra -Werror`): 24,196 B of flash, 1,705 B of static RAM at the selftest's capacities, the core
+  (`-Os -Wall -Wextra -Werror`): 24,196 B of flash, 1,484 B of static RAM at the selftest's capacities, the core
   included (it added 1,554 B of flash and 29 B of RAM). On the
   simulated chip every frame it sends equals the model's byte for byte, through keeps, selects, a damaged slot and a
   reset part-way through a store; the interpreter equals the integer reference bit for bit. One interpreted period
-  costs 0.45 to 0.95 ms at 16 MHz, 2.4 to 2.8 times the same design compiled. The stack reached within 88 B of the
-  static data in those runs; that is a measurement of three runs, not a bound, and it is the tightest number here.
+  costs 0.45 to 0.95 ms at 16 MHz, 2.4 to 2.8 times the same design compiled. The stack reached within 309 B of the
+  static data in those runs (88 B before the link's `name_max`, below); that is a measurement of three runs, not a bound, and it is the tightest number here.
 - **Not measured**: how long a keep takes on a real chip. The simulated chip finishes an EEPROM write at once, so
   the firmware's behaviour while the storage is slow is shown only on the host build (writes that take several
   passes: the loop's periods all ran). How many writes a real cell lasts is the chip maker's figure, not checked here.

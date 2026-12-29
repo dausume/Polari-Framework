@@ -51,7 +51,9 @@ SENSOR = dict(value_at_zero_code=-1.0, value_at_full_scale=1.0, source='selftest
 DRIVE = dict(value_at_full_duty=5.0, source='selftest: full duty means 5 V')
 BAUD_OP = 'uart.set_baud_x2'
 # the link: a selftest's choices (a report every 10 control periods; with no program, every 100 ticks; a 64-byte ring)
-LINK = dict(loop_name='bench-loop', device_id=7, report_every=10, idle_report_ticks=100, rx_ring=64)
+# name_max 32: a selftest's choice (cs-12e), above the slots' 24 so that a name a slot cannot keep still reaches the board;
+# the codec allows up to 63, at 31 more bytes in each of four buffers
+LINK = dict(loop_name='bench-loop', device_id=7, report_every=10, idle_report_ticks=100, rx_ring=64, name_max=32)
 C3_PINS = dict(tick='', adc='', uart='', cpu='', store='', drive_pin='GPIO4', dir_pin='GPIO5')
 # the kept library (cs-12c): the chip's 1024 bytes of EEPROM as 4 slots of 256 bytes (a selftest's choice of layout)
 STORE = dict(bytes=1024, slots=4, slot_bytes=256, name_max=24,

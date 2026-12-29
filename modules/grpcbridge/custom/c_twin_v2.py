@@ -198,18 +198,29 @@ def _cid(text):
     return ''.join(ch if ch.isalnum() else '_' for ch in str(text)).upper()
 
 
-def payload_max(s):
+def _str_cap(str_max):
+    """The struct's bytes for a string field (its end mark included): C_STR_MAX unless the build states fewer."""
+    if str_max is None:
+        return C_STR_MAX
+    if not isinstance(str_max, int) or isinstance(str_max, bool) or not 2 <= str_max <= C_STR_MAX:
+        raise ValueError('str_max %r: 2 to %d (a string field\'s bytes in the struct, its end mark included)' % (str_max, C_STR_MAX))
+    return str_max
+
+
+def payload_max(s, str_max=None):
+    """The longest payload. str_max: see render(); a string then carries at most str_max - 1 bytes (bytes fields are unchanged)."""
+    cap = _str_cap(str_max)
     total = s['prelude_bytes']
     for f in s['fields']:
         if f['enum']:
             total += 1
         else:
             fixed = C_TYPES[f['ptype']][1]
-            total += fixed if fixed is not None else 2 + C_STR_MAX
+            total += fixed if fixed is not None else 2 + (C_STR_MAX if f['ptype'] == 'bytes' or str_max is None else cap - 1)
     return total
 
 
-def _field_code(cls, upper, f, avr):
+def _field_code(cls, upper, f, avr, str_max=None):
     """(struct line, encode lines, decode lines) of one field; encode/decode guarded by its presence bit."""
     name, ptype, bit = f['name'], f['ptype'], '%s_F_%s' % (upper, _cid(f['name']))
     if f['enum']:
@@ -219,7 +230,8 @@ def _field_code(cls, upper, f, avr):
     ctype, _ = C_TYPES[ptype]
     if avr and ptype == 'double':
         ctype = 'polari_avr_double_t'
-    struct = (f'    {ctype.split("[")[0]} {name}[{C_STR_MAX}];' if '[' in ctype else f'    {ctype} {name};')
+    cap = C_STR_MAX if ptype == 'bytes' else _str_cap(str_max)
+    struct = (f'    {ctype.split("[")[0]} {name}[{cap}];' if '[' in ctype else f'    {ctype} {name};')
     if ptype == 'int64':
         enc = (f'    if (present & {bit}) {{\n        polari_put_u32(p, (uint32_t)s->{name});\n'
                f'        polari_put_u32(p + 4, (uint32_t)((uint64_t)s->{name} >> 32)); p += 8;\n    }}')
@@ -249,12 +261,15 @@ def _field_code(cls, upper, f, avr):
         enc = (f'    if (present & {bit}) {{\n        n = (uint16_t)strlen(s->{name});\n'
                f'        polari_put_u16(p, n); p += 2;\n        memcpy(p, s->{name}, n); p += n;\n    }}')
         dec = (f'    if (m & {bit}) {{\n        if (end - p < 2) return -1;\n        n = polari_get_u16(p); p += 2;\n'
-               f'        if ({avail} < n) return -1;\n        cp = n < {C_STR_MAX - 1}u ? n : {C_STR_MAX - 1}u;\n'
+               f'        if ({avail} < n) return -1;\n        cp = n < {cap - 1}u ? n : {cap - 1}u;\n'
                f'        memcpy(s->{name}, p, cp); s->{name}[cp] = 0; p += n;\n    }}')
     return struct, [enc], [dec]
 
 
-def render(class_name, s, msg_type, version=0, contract_hash='', target='host', rx_parser='resync'):
+def render(class_name, s, msg_type, version=0, contract_hash='', target='host', rx_parser='resync', str_max=None):
+    # str_max (cs-12e): a STRING field's bytes in the struct, end mark included, for a build short of RAM. None = C_STR_MAX,
+    # the header as before, byte for byte. The wire is unchanged: a longer string arriving is cut to what the struct holds
+    # (as at C_STR_MAX), and a frame longer than the smaller PAYLOAD_MAX is not taken. bytes fields keep C_STR_MAX.
     avr = target == 'avr'
     upper = class_name.upper()
     w, n, nbytes, ib = s['index_width'], s['field_count'], s['bitfield_bytes'], s['index_bytes']
@@ -268,7 +283,7 @@ def render(class_name, s, msg_type, version=0, contract_hash='', target='host', 
     mask_t, pre_t = _uint_for(n), _pre_type(s['prelude_bits'])
     struct_lines, enc, dec, bits, enums = [], [], [], [], []
     for f in s['fields']:
-        st, e, d = _field_code(class_name, upper, f, avr)
+        st, e, d = _field_code(class_name, upper, f, avr, str_max)
         struct_lines.append(st)
         enc += e
         dec += d
@@ -302,13 +317,13 @@ def render(class_name, s, msg_type, version=0, contract_hash='', target='host', 
 #define {upper}_PACKETS_H
 
 #ifndef POLARI_RX_PAYLOAD_MAX
-#define POLARI_RX_PAYLOAD_MAX {payload_max(s)}u
+#define POLARI_RX_PAYLOAD_MAX {payload_max(s, str_max)}u
 #endif
 
 {common}
 
 #define {upper}_MSG_TYPE {int(msg_type)}u
-#define {upper}_PAYLOAD_MAX {payload_max(s)}u
+#define {upper}_PAYLOAD_MAX {payload_max(s, str_max)}u
 #define {upper}_WIRE_VERSION {s["wire_version"]}u
 {'' if one else f'#define {upper}_INDEX_WIDTH {w}u' + nl + f'#define {upper}_INDEX_BYTES {ib}u' + nl}#define {upper}_PRELUDE_BYTES {s["prelude_bytes"]}u
 #define {upper}_HASH_V2 "{s["hash_v2"]}"

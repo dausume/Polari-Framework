@@ -416,6 +416,20 @@ check('a program whose arithmetic fails leaves the board holding on its core, an
       and b12.state['design'] == 'general' and b12.state['status'] != 'fault' and b12.state['enable'], (fl, e_back, b12.state))
 
 
+# ---------------------------------------------------------------- the build's longest name (cs-12e)
+ln13 = Line()
+long_name = 'n' * (K.LINK['name_max'] + 1)
+e_long = bad(lambda: loop_on(ln13, name_max=K.LINK['name_max']).load(pid_named(long_name)))
+b13 = loop_on(ln13)                                 # the build's longest name NOT stated to the host: the board cuts the name
+b13.load(pid_named(long_name))
+settle(b13)
+check('the build states the longest name it holds (link name_max = %d here; it sizes the codec\'s structs and frame buffers). '
+      'Told that number the host refuses a design with a longer name before sending anything (%r); not told, the program '
+      'is taken and the board reports the name cut to %d bytes, so a host that knows the number must be given it'
+      % (K.LINK['name_max'], e_long[-62:], len(b13.state['design'])),
+      'longer than the board\'s build holds' in e_long and b13.state['design'] == long_name[:K.LINK['name_max']], (e_long, b13.state))
+
+
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
     return 0 if all(ok) else 1

@@ -53,7 +53,7 @@
 #define CTL_STORE_P_CONFIRM 6u      /* the mark read back */
 
 typedef char ctl_store_layout_fits_the_storage[
-    (CTL_STORE_SLOTS >= 1 && CTL_STORE_SLOTS <= 255 && CTL_STORE_NAME_MAX >= 1 && CTL_STORE_NAME_MAX <= 63
+    (CTL_STORE_SLOTS >= 1 && CTL_STORE_SLOTS <= 255 && CTL_STORE_NAME_MAX >= 1 && CTL_STORE_NAME_MAX <= CTL_APP_NAME_MAX
      && CTL_STORE_SLOT_BYTES >= 8u + CTL_VM_HEADER + 4u && CTL_STORE_BYTES <= 65536UL
      && (unsigned long)CTL_STORE_SLOTS * (unsigned long)CTL_STORE_SLOT_BYTES <= (unsigned long)CTL_STORE_BYTES) ? 1 : -1];
 

@@ -42,7 +42,9 @@ CATOM, ISOTOPE = 'run-control-loop', 'interpreted'
 KNOBS = ('f_cpu_hz', 'tick_prescaler', 'tick_hz', 'adc_prescaler', 'adc_channel', 'adc_codes', 'pwm_prescaler', 'pwm_top',
          'baud', 'frac_bits')
 BAUD_OPS = ('uart.set_baud', 'uart.set_baud_x2')
-LINK = ('loop_name', 'device_id', 'report_every', 'idle_report_ticks', 'rx_ring')
+#: name_max (cs-12e): the longest name (the loop's, a design's) this build holds, in bytes. It sizes the codec's structs and
+#: the frame buffers, which are most of the firmware's RAM
+LINK = ('loop_name', 'device_id', 'report_every', 'idle_report_ticks', 'rx_ring', 'name_max')
 #: cs-12c, the kept library: how many bytes the chip's kept storage has (with where that is stated), how many slots, the
 #: bytes of each, and the longest design name a slot keeps
 STORE = ('bytes', 'slots', 'slot_bytes', 'name_max', 'source')
@@ -126,20 +128,20 @@ def app_text(name='ctl_app.c'):
     return open(os.path.join(isotope()['dir'], name)).read()
 
 
-def codec():
+def codec(name_max):
     """The standing codec for the two classes this firmware speaks -> dict(files {header name: text}, state (spec), part (spec),
-    rx_payload_max). Rendered by the framework's own generator from the classes' wire specs; `avr` is its 4-byte-float form
+    rx_payload_max, name_max). name_max: the longest name the build holds (the link's stated number). Rendered by the framework's own generator from the classes' wire specs; `avr` is its 4-byte-float form
     (binary32 in the struct, binary64 on the wire, converted on integers), used here on every chip."""
     from grpcbridge.custom import c_twin, c_twin_v2, proto_gen
     from controlspace.custom import control_device as DV
     from controlspace.custom import control_state as ST
     st, pt = DV.wire_spec(), VM.part_spec()
     files = {'controlloopstate_packets.h': c_twin.render_c_header(DV.CLASS, proto_gen.merge_field_map(ST.field_snapshot()), DV.MSG_TYPE,
-                                                                   target='avr', wire=st),
+                                                                   target='avr', wire=st, str_max=name_max + 1),
              'controlprogrampart_packets.h': c_twin.render_c_header(VM.PART_CLASS, proto_gen.merge_field_map(VM.part_snapshot()),
-                                                                     VM.PART_MSG_TYPE, target='avr', wire=pt)}
-    return dict(files=files, state=st, part=pt, rx_payload_max=max(c_twin_v2.payload_max(st), c_twin_v2.payload_max(pt)),
-                name_max=c_twin.C_STR_MAX - 1)
+                                                                     VM.PART_MSG_TYPE, target='avr', wire=pt, str_max=name_max + 1)}
+    return dict(files=files, state=st, part=pt, rx_payload_max=max(c_twin_v2.payload_max(st, name_max + 1), c_twin_v2.payload_max(pt, name_max + 1)),
+                name_max=name_max)
 
 
 def link_checked(link, knobs):
@@ -147,9 +149,13 @@ def link_checked(link, knobs):
     missing = [k for k in LINK if not isinstance(link, dict) or link.get(k) in (None, '')]
     if missing:
         raise ValueError('state the link: %s (no default)' % ', '.join(missing))
+    from grpcbridge.custom import c_twin
+    nmax = link['name_max']
+    if not isinstance(nmax, int) or isinstance(nmax, bool) or not 1 <= nmax <= c_twin.C_STR_MAX - 1:
+        raise ValueError('link name_max %r: 1 to %d bytes' % (nmax, c_twin.C_STR_MAX - 1))
     nm = link['loop_name']
-    if not isinstance(nm, str) or not 1 <= len(nm.encode()) <= codec()['name_max'] or '"' in nm or '\\' in nm or any(ord(ch) < 32 for ch in nm):
-        raise ValueError('loop_name %r: 1 to %d bytes, no quote, backslash or control character' % (nm, codec()['name_max']))
+    if not isinstance(nm, str) or not 1 <= len(nm.encode()) <= nmax or '"' in nm or '\\' in nm or any(ord(ch) < 32 for ch in nm):
+        raise ValueError('loop_name %r: 1 to %d bytes, no quote, backslash or control character' % (nm, nmax))
     if not isinstance(link['device_id'], int) or isinstance(link['device_id'], bool) or not 0 <= link['device_id'] <= 65535:
         raise ValueError('device_id %r: 0 to 65535' % (link['device_id'],))
     _whole('report_every', link['report_every'])
@@ -158,14 +164,14 @@ def link_checked(link, knobs):
     if r > 256 or r & (r - 1):
         raise ValueError('rx_ring %r: a power of two from 2 to 256 (the ring\'s indices are one byte each)' % r)
     # a report must have left before the next is due, or reports are skipped: checked for the one interval the build knows
-    worst = report_bytes_max() * 10.0 / knobs['baud']
+    worst = report_bytes_max(nmax) * 10.0 / knobs['baud']
     if worst >= link['idle_report_ticks'] / float(knobs['tick_hz']):
         raise ValueError('a report of up to %d bytes takes %.1f ms at %d Bd, longer than the %d idle tick(s) between reports; '
-                         'report less often' % (report_bytes_max(), worst * 1e3, knobs['baud'], link['idle_report_ticks']))
+                         'report less often' % (report_bytes_max(nmax), worst * 1e3, knobs['baud'], link['idle_report_ticks']))
     return dict(link)
 
 
-def core_checked(core, knobs):
+def core_checked(core, knobs, name_max):
     """The core controller, checked and compiled at the build's fraction bits -> dict(design, at_restart, prog, name, rev,
     ident, sp_slot, ticks, lo, hi). `core`: dict(design: control_sim.design_specs(...), at_restart: 'off' | 'hold').
     Nothing has a default: whether a board holds on its core after a restart is the builder's stated choice."""
@@ -183,8 +189,8 @@ def core_checked(core, knobs):
     if e6 == 0 or e6 % 1000000:
         raise ValueError("core design '%s': %s (period %g s, tick %d Hz)" % (d['name'], REFUSALS[R_PERIOD], prog['period_s'], knobs['tick_hz']))
     nm = d['name']
-    if not 1 <= len(nm.encode()) <= codec()['name_max'] or '"' in nm or '\\' in nm or any(ord(ch) < 32 for ch in nm):
-        raise ValueError('core design name %r: 1 to %d bytes, no quote, backslash or control character' % (nm, codec()['name_max']))
+    if not 1 <= len(nm.encode()) <= name_max or '"' in nm or '\\' in nm or any(ord(ch) < 32 for ch in nm):
+        raise ValueError('core design name %r: 1 to %d bytes (the link\'s name_max), no quote, backslash or control character' % (nm, name_max))
     sp = kinds.index('setpoint')
     spn = prog['nodes'][prog['inputs'][sp]]
     return dict(design=d, at_restart=core['at_restart'], prog=prog, name=nm, rev=d['revision'] % 65536, ident=FX._ident(nm), sp_slot=sp,
@@ -212,7 +218,7 @@ def core_files(core):
     return c, cfg
 
 
-def store_checked(store, caps):
+def store_checked(store, caps, name_max=None):
     """The kept library's stated layout, checked. Nothing has a default."""
     missing = [k for k in STORE if not isinstance(store, dict) or store.get(k) in (None, '')]
     if missing:
@@ -223,8 +229,8 @@ def store_checked(store, caps):
         raise ValueError('store: at most 65536 bytes and 255 slots (addresses are 16 bits, a slot number one byte)')
     if store['slots'] * store['slot_bytes'] > store['bytes']:
         raise ValueError('store: %d slots of %d bytes are more than the %d bytes of kept storage' % (store['slots'], store['slot_bytes'], store['bytes']))
-    if store['name_max'] > codec()['name_max']:
-        raise ValueError('store name_max %d: a name on the wire has at most %d bytes' % (store['name_max'], codec()['name_max']))
+    if name_max is not None and store['name_max'] > name_max:
+        raise ValueError('store name_max %d: this build holds a name of at most %d bytes (the link\'s name_max)' % (store['name_max'], name_max))
     if store['slot_bytes'] < 8 + VM.HEADER + 4:
         raise ValueError('store slot_bytes %d: the smallest program with its slot header takes %d' % (store['slot_bytes'], 8 + VM.HEADER + 4))
     return dict(store)
@@ -245,10 +251,10 @@ def slot_fits(store, name, img):
     return '' if need <= store['slot_bytes'] else 'it takes %d bytes of a slot that has %d' % (need, store['slot_bytes'])
 
 
-def report_bytes_max():
+def report_bytes_max(name_max):
     """The longest frame this firmware sends (a report with every field and the longest names)."""
     from grpcbridge.custom import c_twin_v2
-    return 12 + c_twin_v2.payload_max(codec()['state']) + 4
+    return 12 + c_twin_v2.payload_max(codec(name_max)['state'], name_max + 1) + 4
 
 
 def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, store=None, core=None):
@@ -263,10 +269,10 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
         raise ValueError('frac_bits %r: 1 to 30' % knobs['frac_bits'])
     VM._caps(caps)
     link = link_checked(link, knobs)
-    store = store_checked(store, caps)
-    core = core_checked(core, knobs)
+    store = store_checked(store, caps, link['name_max'])
+    core = core_checked(core, knobs, link['name_max'])
     core_h, core_cfg = core_files(core)
-    cd = codec()
+    cd = codec(link['name_max'])
     sc = scale(knobs['frac_bits'], sensor, drive)
     reqs = requires(baud_op)
     try:
@@ -307,6 +313,7 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
             '#define CTL_STORE_SLOT_BYTES %du' % store['slot_bytes'], '#define CTL_STORE_NAME_MAX %du' % store['name_max'],
             '/* the codec: the longest payload either class carries, and its 4-byte float as `float` on every chip (the',
             ' * macro\'s name is the codec\'s own, from its host test; here it is the build\'s choice of type) */',
+            '#define CTL_APP_NAME_MAX %du   /* the longest name this build holds, bytes */' % link['name_max'],
             '#define POLARI_RX_PAYLOAD_MAX %du' % cd['rx_payload_max'], '#define POLARI_AVR_DOUBLE_TEST 1',
             '#endif', '']
     files = {h['name']: h['text'], 'ctl_vm.h': VM.render_c(), 'ctl_app.c': app, 'ctl_link.h': lnk, 'ctl_store.h': sto, 'ctl_core.h': core_h, 'ctl_edge.h': FX.render_edge_c(),

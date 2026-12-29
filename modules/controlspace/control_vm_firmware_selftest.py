@@ -72,7 +72,7 @@ check('the generated project for the ATmega328P is plain C: %s. Its HAL header (
       and not re.search(r'\b(ISR|_vect|sei|cli|PORT[A-D]|DDR[A-D]|TCCR|UCSR|ADCSRA|EECR|EEAR|EEDR|eeprom|avr/)\b', app + P['files']['ctl_link.h'] + P['files']['ctl_store.h'] + P['files']['ctl_vm.h'])
       and '#define HAL_TIMER_HANDLER_TIMER2 ISR(TIMER2_COMPA_vect)' in hal and '#define HAL_UART_RX_HANDLER_USART0 ISR(USART_RX_vect)' in hal
       and 'sei();' in hal and '<avr/interrupt.h>' in hal and P['ram_bytes'] == 640
-      and P['files']['controlprogrampart_packets.h'] == FW.codec()['files']['controlprogrampart_packets.h']
+      and P['files']['controlprogrampart_packets.h'] == FW.codec(LINK['name_max'])['files']['controlprogrampart_packets.h']
       and 'uint16_t data_len;' in P['files']['controlprogrampart_packets.h']
       and '#define CTL_APP_SENSE_AT_ZERO -4096L' in P['files']['ctl_app_cfg.h'] and P['scale'] == dict(sense_at_zero=-4096, sense_span=8192, drive_full=20480),
       sorted(names - set(defs)))
@@ -88,6 +88,11 @@ check('nothing has a default and nothing is guessed: a knob left out, a capacity
       and 'pwm' in e(pins=dict(PINS, drive_pin='PD7')) and 'cannot be given this firmware yet' in e(soc='esp32c3', pins=C3_PINS)
       and 'state the kept storage' in e(store=None) and 'source' in e(store=dict(STORE, source=''))
       and 'more than the 1024 bytes' in e(store=dict(STORE, slots=5)) and 'smallest program' in e(store=dict(STORE, slot_bytes=16))
+      and 'name_max' in e(link={k: v for k, v in LINK.items() if k != 'name_max'}) and 'name_max 64' in e(link=dict(LINK, name_max=64))
+      and 'loop_name' in e(link=dict(LINK, name_max=5)) and 'this build holds a name of at most 16' in e(link=dict(LINK, name_max=16))
+      and 'core design name' in e(core=dict(CORE, design=dict(CORE['design'], name='x' * 33)))
+      and '[33];' in P['files']['controlloopstate_packets.h'] and '[64];' not in P['files']['controlloopstate_packets.h']
+      and 'uint8_t data[64];' in P['files']['controlprogrampart_packets.h']
       and 'state the core controller' in e(core=None) and 'at_restart' in e(core=dict(design=CORE['design']))
       and 'state one of off, hold' in e(core=dict(CORE, at_restart='on'))
       and FW.REFUSALS[FW.R_SHAPE] in e(core=dict(CORE, design=DESIGNS['three_in'])) and FW.REFUSALS[FW.R_PERIOD] in e(core=dict(CORE, design=DESIGNS['odd_period'])))
