@@ -358,6 +358,17 @@ check('the cut falls INSIDE the bared length: the stripper bares 12 mm, its face
       and abs(wc['cut']['next_start_bare_m'] - 0.006) < 1e-12 and wc['cut']['both_bare'] and len(wc['sequence']) == 4 and '0.024 m' in wc['sequence'][2]
       and 'within the bared length' in bad(lambda: TH.cut_place(0.012, 0.02, 0.03))
       and 'drawn back' in TH.wire_feed(fc, [gd, sr, ct], COVERED, cut=dict(strip_length_m=0.05, cut_from_strip_start_m=0.04))['why'], wc)
+TW = dict(COVERED, needs_swivel=True)
+gsw = dict(gd, passage=dict(gd['passage'], swivel=True))
+gno = dict(gd, passage=dict(gd['passage'], swivel=False))
+sno = dict(sr, passage=dict(sr['passage'], swivel=False))
+fno = dict(fc, lines=[dict(fc['lines'][0], swivel=False)])
+check('a wire the arm\'s twist joints turn needs to turn freely somewhere: with a free-turning bore in the guide it passes; '
+      'with every way through stated as not turning it is refused, with the other answer named (a swivel at the spool); '
+      'where it is not stated the answer is unknown; a wire that does not ask for it is not checked',
+      TH.wire_feed(fc, [gsw, sr, ct], TW)['ok'] is True and 'no way through lets it turn' in TH.wire_feed(fno, [gno, sno, ct], TW)['why']
+      and TH.wire_feed(fc, [gd, sr, ct], TW)['ok'] is None and TH.wire_feed(fno, [gno, sno, ct], COVERED)['ok'] is True
+      and 'swivel is true or false' in bad(lambda: TH._passage('p', dict(swivel='yes'))))
 both = TH.sampler_loads(TH.carried(cp, h_st), cs)
 check('two couplings on one arm, the hand\'s head on the wrist and the wire feed on link6 by its own coupling (joint 7 is '
       'not crossed): their loads go to the arm sampler as one list, each on its own link (0.35 kg on wrist, 0.46 kg on '

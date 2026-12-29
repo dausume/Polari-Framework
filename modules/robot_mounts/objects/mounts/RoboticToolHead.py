@@ -30,7 +30,8 @@ class RoboticToolHead(treeObject):
     `stack_face_json` {"at_m", "axis", "x_axis"} (given in that head's frame: where the next head's face is).
     `always_fitted` is `yes` or `no` (empty = no): a head that is never put down (the guide of a wire feed).
     `operation` is what it does to what passes through it, one of tool_heads.OPERATIONS or empty.
-    `passage_json` {"bore_m", "lip_radius_m"} is the way through the head for a wire (empty: it has none).
+    `passage_json` {"bore_m", "lip_radius_m", "swivel": true/false} is the way through the head for a wire (empty: it
+    has none); `swivel` says whether the wire can turn freely in it, which a wire twisted by the arm's joints needs.
     `electrical_json` is what the head needs fed to it while it works: {"supply_v", "continuous_w", "peak_w",
     "peak_s", "duty", "signals": [...]}; a key left out is not stated, never 0, and an empty object says nothing
     is known (a head whose engine is at the station, or a passive one, states {"continuous_w": 0.0} when that is so).

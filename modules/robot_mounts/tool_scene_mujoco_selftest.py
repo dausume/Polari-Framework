@@ -206,7 +206,7 @@ check('CAN THE ARM CARRY THE HEAD. The sample set made again from the same model
 
 # ---- a wire feed on link 6 by its own coupling, beside the head at the hand (joint 7 is not crossed)
 LINK6 = mujoco.mj_id2name(probe.m, mujoco.mjtObj.mjOBJ_BODY, int(probe.m.body_parentid[probe.body]))
-row(B.RoboticToolCoupling, name='feed', arm_ref=KEY, on_link=LINK6, face_json=json.dumps(dict(at_m=[0, 0, 0], axis=[0, 0, 1], x_axis=[1, 0, 0])),
+row(B.RoboticToolCoupling, name='feed', arm_ref=KEY, on_link=LINK6, face_json=json.dumps(dict(at_m=[0.0, 0.0, -0.045], axis=[0, 0, -1], x_axis=[1, 0, 0])),
     arm_half_mass_kg=0.10, head_half_mass_kg=0.05, seat='balls on grooves', lock_kind='screw-lock', lock_holds_without_power='yes',
     lock_torque_nm='not stated', lock_axial_n='not stated', lock_moment_nm='not stated', repeat_m='not stated',
     lines_json=json.dumps([dict(name='w', kind='passage')]), source=SRC)
@@ -222,9 +222,9 @@ both = arm_samples.from_mujoco(probe.arm, KEY, SET['poses'], SET['payload_kg'], 
 u3 = use(both).max(axis=0)
 check('THE DRIVER AT THE HAND AND A WIRE FEED ON LINK 6 TOGETHER (the feed on its own coupling on %s, so the wire does not '
       'cross joint 7 and the hand stays free): a made-up stack of guide, stripper and cutter, %.2f kg with its coupling '
-      'halves, at the link\'s origin (no feed head is designed, and the place is this selftest\'s). With the %g kg payload '
-      'as well, the largest share of each joint\'s effort over the %d poses is %s; no joint passes its effort (the shoulder joints carry more; a wrist joint can carry less, the feed '
-      'sitting on the other side of its axis from the hand)'
+      'halves (no feed head is designed: the masses are this selftest\'s), at the place where the wire route of '
+      'mech_pulleys ends on that link, 45 mm past joint 6 (its guide setback, not a designed place). With the %g kg payload '
+      'as well, the largest share of each joint\'s effort over the %d poses is %s; no joint passes its effort'
       % (LINK6, FEED['total_kg'], SET['payload_kg'], len(SET['poses']), ' / '.join('%.2f' % v for v in u3)),
       LINK6.endswith('link6') and abs(FEED['total_kg'] - 0.46) < 1e-12 and u3.max() < 1.0 and u3[0] > u1[0] and u3[1] > u1[1]
       and {c['body'] for c in both['carried']} == {probe.link, LINK6}, (u3, LINK6))

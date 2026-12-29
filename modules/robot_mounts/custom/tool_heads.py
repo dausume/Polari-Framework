@@ -83,6 +83,10 @@ def _passage(what, p):
         if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0):
             raise ValueError('%s: %s is a number above 0, or left out (not stated)' % (what, k))
         out[k] = None if v is None else float(v)
+    sw = p.get('swivel')
+    if sw is not None and not isinstance(sw, bool):
+        raise ValueError('%s: swivel is true or false (does the wire turn freely in it), or left out (not stated)' % what)
+    out['swivel'] = sw
     return out
 
 
@@ -362,7 +366,8 @@ def cut_place(strip_length_m, cut_from_strip_start_m, strip_to_cut_m):
 def wire_feed(coupling, heads, wire, cut=None):
     """A wire fed through heads in series (Dustin 2026-12-29: the guide is always there, the stripper and the cutter
     in series with it; "you guide it and then at the end of guiding it gets stripped briefly and then cut").
-    wire: {'kind', 'diameter_m', 'least_bend_radius_m', 'stripped': True/False (has it a cover to strip)}; a figure
+    wire: {'kind', 'diameter_m', 'least_bend_radius_m', 'stripped': True/False (has it a cover to strip), optionally
+    'needs_swivel': True when the arm's twist joints turn the wire and nothing before the heads lets it turn}; a figure
     left out is not stated. cut: {'strip_length_m', 'cut_from_strip_start_m'} for a wire that is stripped (see
     cut_place; the distance from stripper to cutter along the wire is taken between their faces in the stack); left
     out: not stated. -> the order the wire meets the heads, the sequence of one feed, and whether the wire
@@ -394,6 +399,13 @@ def wire_feed(coupling, heads, wire, cut=None):
             why.append("head '%s' has no way through for the wire" % h['name'])
         else:
             ways.append(("head '%s'" % h['name'], h['passage']))
+    if wire.get('needs_swivel') is True:        # the arm's twist joints turn the wire's end against its start (econ's route)
+        sws = [p['swivel'] for _w, p in ways]
+        if True not in sws:
+            if None in sws:
+                unknown.append('whether the wire can turn freely in any way through (the arm twists it; swivel not stated)')
+            else:
+                why.append('the arm twists the wire and no way through lets it turn freely (a swivel at the spool is the other answer; then the wire does not need one here)')
     d, rb = wire.get('diameter_m'), wire.get('least_bend_radius_m')
     for what, p in ways:
         if d is None or p['bore_m'] is None:
