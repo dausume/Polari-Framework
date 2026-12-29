@@ -307,6 +307,65 @@ def reaction(torque_nm, coupling, station=None, arm_about_axis_nm=None, press_fo
                 why='; '.join(fails) or None, unknown=unknown)
 
 
+def engine_choice(coupling, variants, station, scenario, units):
+    """Where the engine sits is chosen PER SCENARIO (Dustin 2026-12-29: "it would vary per scenario so we should be
+    able to configure for both"). variants: head rows that are the same tool with the engine in different places.
+    station: the dock of the scenario, or None for work with no dock. units: {drive unit name: {'mass_kg',
+    'torque_nm', 'speed_rad_s'}} given by hand.
+    scenario: {'torque_nm': at the bit, 'arm_lets_go': True/False, 'arm_about_axis_nm': what the arm holds about the
+    spindle axis there (None = not stated), 'press_force_n': optional}; every key but the last is stated.
+    -> every variant's result (failures and unknowns kept, with the words) and the pick: among those that pass, the
+    one the arm carries least with. Nothing is picked from an unknown."""
+    for k in ('torque_nm', 'arm_lets_go', 'arm_about_axis_nm'):
+        if k not in scenario:
+            raise ValueError('engine_choice: the scenario states %s' % k)
+    if not isinstance(scenario['arm_lets_go'], bool):
+        raise ValueError('engine_choice: arm_lets_go is True or False')
+    if station is None and scenario['arm_lets_go']:
+        raise ValueError('engine_choice: with no dock the arm cannot let go of the head')
+    t = scenario['torque_nm']
+    rows = []
+    for h in variants:
+        why, unknown = [], []
+        place = h['engine_place']
+        unit_name = (station or {}).get('drive_unit') if place == 'at-station' else h['drive_unit']
+        unit = units.get(unit_name) if unit_name else None
+        if place == 'none':
+            why.append('this head turns nothing')
+        elif place == 'at-station':
+            if station is None:
+                why.append('its engine is fixed to a dock, and this work has none')
+            elif station['drive_unit'] is None:
+                why.append("dock '%s' has no drive unit" % station['name'])
+        else:
+            fed_by_dock = station is not None and station['feeds_head']
+            if scenario['arm_lets_go'] and not fed_by_dock:
+                why.append('the arm lets go, and only the coupling feeds the engine in the head')
+            elif not scenario['arm_lets_go'] and not (coupling['feeds_power'] or fed_by_dock):
+                why.append('nothing feeds the engine in the head')
+        sp = None
+        if not why:
+            sp = spindle(dict(h, need_torque_nm=t), station, dict(unit or {}, name=unit_name))
+            if sp['torque_nm'] is None:
+                unknown.append('the torque at the bit')
+            elif sp['torque_nm'] < t:
+                why.append('%.4g N m at the bit, the work asks %.4g' % (sp['torque_nm'], t))
+            r = reaction(t, coupling, station, scenario['arm_about_axis_nm'], scenario.get('press_force_n'))
+            if r['ok'] is False:
+                why.append(r['why'])
+            elif r['ok'] is None:
+                unknown += r['unknown']
+        c = carried(coupling, h, unit if place == 'in-head' else None)
+        if c['unknown']:
+            unknown += c['unknown']
+        rows.append(dict(head=h['name'], engine_place=place, drive_unit=unit_name, carried_kg=c['total_kg'],
+                         torque_at_bit_nm=None if sp is None else sp['torque_nm'],
+                         ok=False if why else (None if unknown else True), why='; '.join(why) or None, unknown=unknown))
+    good = [r for r in rows if r['ok'] is True]
+    pick = min(good, key=lambda r: r['carried_kg'])['head'] if good else None
+    return dict(pick=pick, rows=rows, rule='among the variants that pass, the one the arm carries least with')
+
+
 def hazards(coupling, heads, stations):
     """What is unsafe, and what is not stated, about one coupling with its heads and stations -> (hazards, unknown),
     each a list of sentences."""

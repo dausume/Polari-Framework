@@ -271,6 +271,31 @@ check('the door robot-mounts-tool-head is read-only and seeds no row: for the dr
       and d2['ok'] and d2['spindle']['ok'] is None and abs(d2['carried']['total_kg'] - 0.35) < 1e-12
       and door(M, head_name='nope') == dict(ok=False, error="no RoboticToolHead named 'nope'"), (d1, d2))
 
+# ---- the engine's place, chosen per scenario
+UN = {'unit-s': dict(mass_kg=0.25, torque_nm=1.0, speed_rad_s=60.0), 'unit-d': dict(mass_kg=2.0, torque_nm=4.0, speed_rad_s=20.0)}
+h_st1 = dict(h_st, spindle_efficiency=0.9)
+fed_dock = dict(dock, feeds_head=True)
+e1 = TH.engine_choice(cp, [h_in, h_st1], dock, dict(torque_nm=3.0, arm_lets_go=True, arm_about_axis_nm=None), UN)
+e2 = TH.engine_choice(cp, [h_in, h_st1], fed_dock, dict(torque_nm=3.0, arm_lets_go=True, arm_about_axis_nm=None), UN)
+e3 = TH.engine_choice(cp, [h_in, h_st1], None, dict(torque_nm=1.0, arm_lets_go=False, arm_about_axis_nm=1.5), UN)
+e4 = TH.engine_choice(cp, [h_in, h_st], dock, dict(torque_nm=3.0, arm_lets_go=True, arm_about_axis_nm=None), UN)
+by = lambda e: {r['head']: r for r in e['rows']}
+check('the engine\'s place is chosen per scenario, both kept as variants of one tool. At a dock with the arm letting go: '
+      'the engine-in-head variant is refused (only the coupling feeds it), the engine-at-dock variant passes (4.0 x 0.9 '
+      '= 3.6 N m for 3.0) and is picked, the arm carrying 0.35 kg. At a dock that feeds the head both pass, and the pick is '
+      'still the lighter one on the arm (0.35 against 0.60 kg). With NO dock (1.0 N m, the arm holding 1.5): only the '
+      'engine in the head can do it. An efficiency not stated leaves that variant unknown, and nothing is picked from an '
+      'unknown',
+      e1['pick'] == 'drv-st' and by(e1)['drv-in']['ok'] is False and 'only the coupling feeds' in by(e1)['drv-in']['why']
+      and abs(by(e1)['drv-st']['torque_at_bit_nm'] - 3.6) < 1e-12 and abs(by(e1)['drv-st']['carried_kg'] - 0.35) < 1e-12
+      and e2['pick'] == 'drv-st' and by(e2)['drv-in']['ok'] is True and abs(by(e2)['drv-in']['carried_kg'] - 0.60) < 1e-12
+      and e3['pick'] == 'drv-in' and 'this work has none' in by(e3)['drv-st']['why']
+      and e4['pick'] is None and by(e4)['drv-st']['ok'] is None and by(e4)['drv-st']['unknown'], (e1, e2, e3, e4))
+check('a scenario says everything it rests on: one with no word on whether the arm lets go is refused, and so is letting '
+      'go with no dock',
+      'arm_lets_go' in bad(lambda: TH.engine_choice(cp, [h_in], dock, dict(torque_nm=1.0, arm_about_axis_nm=None), UN))
+      and 'cannot let go' in bad(lambda: TH.engine_choice(cp, [h_in], None, dict(torque_nm=1.0, arm_lets_go=True, arm_about_axis_nm=1.0), UN)))
+
 row(B.RoboticToolHead, name='laser', coupling_ref='cp', kind='other', mass_kg=0.05, com_json='[0, 0, 0.02]',
     engine_place='none', electrical_json=json.dumps(dict(supply_v=5.0, continuous_w=0.5)), source=SRC)
 el = TH.read_head(M, 'laser')['electrical']

@@ -123,6 +123,9 @@ A drive unit is named, never described: its mass, torque and speed are given by 
 - `hazards(...)`: in words. Among them: **a head whose engine is in the head and fed only through the coupling cannot
   be let go of while it runs**, which D-mfc-8 asks for. Either the dock feeds the seated head, or the engine is fixed
   to the dock and the head is a bare spindle (`at-station`: the arm then carries no engine and no line for one).
+- `engine_choice(coupling, variants, station, scenario, units)`: the engine's place is chosen per scenario (Dustin
+  2026-12-29), with both kept as variants of one tool: each variant's result for that dock, torque and whether the arm
+  lets go, and the pick, which is the passing variant the arm carries least with. Nothing is picked from an unknown.
 - `Changer`: the state of one coupling and its stations and the only order allowed. A head is at every moment held by
   the locked coupling or by a station; the spindle runs only where its torque is taken and its engine is fed;
   `power_lost()` says what would fall.
