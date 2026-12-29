@@ -63,7 +63,7 @@ class _Patched:
 
 def _interp(curve, w):
     """continuous torque of the curve at speed w (rad/s), None past its end"""
-    if not curve or w > curve[-1][0] * (1 + 1e-9):
+    if not curve or w > curve[-1][0] * (1 + 1e-9) or w < curve[0][0] * (1 - 1e-9):
         return None
     for (w0, t0), (w1, t1) in zip(curve, curve[1:]):
         if w <= w1:
@@ -91,9 +91,11 @@ def open_motor(manager, row, conditions, patch, detail, winding):
     ref = knob.get('default')
     if not ref:
         return None, None, 'motor generator %s names no card_ref' % gen['name']
+    if detail == 'drive':
+        from motors.custom import motor_engine_drive
+        return motor_engine_drive.open_motor(manager, row, conditions, patch, gen)
     if detail != 'card':
-        return None, None, ('%s answers at detail card only: its drive simulation is not behind the motor engine yet'
-                            % gen['name'])
+        return None, None, '%s answers at detail card or drive, not %s' % (gen['name'], detail)
     if winding:
         return None, None, '%s takes the winding of the design row; a free winding is not behind the engine yet' % \
             gen['name']

@@ -100,9 +100,55 @@ pm, pask, pwhy = ME.open_motor(None, 'axf-v1909-n50-2ph', OC)
 check('our coreless axial PM motor opens too: its curve runs to its no-load speed and its NdFeB magnet is marked '
       'reference only', pwhy is None and pm['limits']['no_load_speed_rad_s'] == pm['curve'][-1]['speed_rad_s']
       and pm['curve'][-1]['continuous_torque_nm'] == 0.0 and pm['materials']['reference_only'] is True, pwhy)
-check('field detail and a free winding are refused for a card-joined kind, saying what is missing', all(
-    'not behind the' in (ME.open_motor(None, 'rsrm-6s4r-lam05-mild', OC, *x)[2] or '') for x in (
-        (None, 'field'), (None, 'card', {'copper_share': 0.4}))))
+check('the levels of detail a kind answers at come from its generator row: field is refused for a reluctance motor, '
+      'naming card and drive; a free winding is refused saying what is missing',
+      'card or drive' in (ME.open_motor(None, 'rsrm-6s4r-lam05-mild', OC, None, 'field')[2] or '')
+      and 'not behind the' in (ME.open_motor(None, 'rsrm-6s4r-lam05-mild', OC, None, 'card', {'copper_share': 0.4})[2]
+                               or ''))
+# detail drive: the campaign's step-by-step drive simulation, speed by speed
+check('a design row with no campaign description is refused at detail drive, pointing at card',
+      'campaign description' in (ME.open_motor(None, 'rsrm-6s4r-lam05-mild', OC, None, 'drive')[2] or ''))
+lead = {r_['name']: r_ for r_ in DIS.SEED_CAMPAIGN_LEADER_DESIGNS}
+check('the four search leaders are design rows, one per kind, each holding the campaign design, its fixed conditions '
+      'and where it came from', {r_['topology'] for r_ in lead.values()} == {
+          'axial-dual-stator', 'radial-dual-salient', 'axial-dspm', 'radial-dspm'} and all(
+              {'adapter', 'design', 'fixed', 'source'} <= set(json.loads(r_['params_json'])['campaign'])
+              for r_ in lead.values()))
+_calls = []
+
+
+def _fake_gates(design, fixed):
+    return [dict(ok=design.get('wire_awg') != 99, why='wire too thin')], dict(case_od_mm=80.0, winding=dict(turns=50))
+
+
+def _fake_drive(design, der, fixed, corner, numeric):
+    _calls.append(corner)
+    if corner['speed_rpm'] > 3000:
+        return dict(ok=False, error='past the eddy edge')
+    return dict(ok=True, usable_torque_nm=0.05 * corner['supply_v'] / 24.0, i_peak_a=3.0, copper_loss_w=5.0,
+                hot_spot_c=90.0, limits=['driver cap'])
+
+
+sys.modules['_mdg_fake'] = types.SimpleNamespace(gates=_fake_gates, drive=_fake_drive)
+gk = json.loads(gens['radial-dual-salient']['parameters_json'])
+gk['drive_ref']['default'], gk['gates_ref']['default'] = '_mdg_fake:drive', '_mdg_fake:gates'
+gk['drive_speeds_rpm']['default'] = [600.0, 3000.0, 5400.0]
+m4 = types.SimpleNamespace(objectTables={'MechanicalMotorGenerator': {'g': types.SimpleNamespace(**dict(
+    gens['radial-dual-salient'], parameters_json=json.dumps(gk)))}})
+dr, dask, dwhy = ME.open_motor(m4, 'srx6-srm-radial-speed-s1', MC.own_conditions(36.0), None, 'drive')
+check('detail drive asks the named campaign function once per speed at the supply given, keeps a refused speed as a '
+      'point with torque 0 and its reason, and answers in the engine\'s shape', dwhy is None and len(_calls) == 3
+      and all(c_['supply_v'] == 36.0 for c_ in _calls) and [round(p_['continuous_torque_nm'], 4) for p_ in dr['curve']]
+      == [0.075, 0.075, 0.0] and 'eddy edge' in dr['curve'][2]['limited_by'] and dr['detail'] == 'drive'
+      and dr['conditions']['heat_path'] == 'own model' and dr['limits']['driver_i_max_a_peak'] == 3.0, dwhy)
+w600 = 600 * 2 * 3.141592653589793 / 60
+a_d, a_lo, a_pk = dask(0.05, 2 * w600), dask(0.05, w600 / 2), dask(0.2, 2 * w600)
+check('asked between simulated speeds it interpolates; below the lowest speed or above the curve it is not modelled',
+      a_d['driver_ok'] is True and abs(a_d['heat_limited_torque_nm'] - 0.075) < 1e-9 and a_lo['heat_limited_torque_nm']
+      is None and 'not modelled' in a_lo['heat_note'] and a_pk['driver_ok'] is None, (a_d, a_lo, a_pk))
+check('a patch changes a campaign design choice; a key that is not one, or a design the gates refuse, is refused',
+      'not a design choice' in (ME.open_motor(m4, 'srx6-srm-radial-speed-s1', OC, {'stack_mm': 3}, 'drive')[2] or '')
+      and 'wire too thin' in (ME.open_motor(m4, 'srx6-srm-radial-speed-s1', OC, {'wire_awg': 99}, 'drive')[2] or ''))
 tg = {r['name']: r for r in DIS.SEED_STATOR_TOOTH_GENERATORS}
 check('stator tooth generators are rows: one default, every built one names functions that exist', sum(
     1 for r in tg.values() if r['is_default']) == 1 and all(callable(F._call(r[k])) for r in tg.values()

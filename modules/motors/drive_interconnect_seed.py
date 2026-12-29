@@ -104,7 +104,7 @@ _NOT_JOINED = ('its own model answers in its own shape (cards, campaigns); it do
                'asks (open_motor: one shape, card and field detail, ask at an operating point)')
 _CARD_MODEL = 'motors.custom.motor_engine_card:open_motor'
 #: what a kind joined through its own card does not answer yet
-_CARD_GAPS = ('the drive simulation past the card\'s validity edge', 'peak torque and current',
+_CARD_GAPS = ('peak torque and current',
               'the case and cooling of a drive unit (the card uses its own heat path)', 'a free winding',
               'shape parameter rows')
 
@@ -114,6 +114,25 @@ def _card(ref, **kwargs):
                          'meaning': 'the own model\'s card function, read by motors.custom.motor_engine_card',
                          'basis': 'the model that already exists for this kind'}}
 
+
+def _drive(drive_ref, gates_ref, card, **fixed_from):
+    """the knobs of a kind that also answers at detail drive (the campaign's step-by-step drive simulation)"""
+    return dict(card, drive_ref={'default': drive_ref, 'meaning': 'the campaign function run at each speed',
+                                 'basis': 'the drive simulation that already exists for this kind'},
+                gates_ref={'default': gates_ref, 'meaning': 'the campaign gates and derived values of a design',
+                           'basis': 'as drive_ref'},
+                drive_speeds_rpm={'default': [300.0, 600.0, 1000.0, 1500.0, 2000.0, 3000.0, 4000.0, 5400.0],
+                                  'meaning': 'speeds the drive simulation is asked at, one run each',
+                                  'basis': 'KNOB: the corner speeds of the four srx-6 purposes (300, 600, 1500, 3000, '
+                                           '5400) with points between; the top stays under the 0.5 mm sheet eddy '
+                                           'edge (5772 rpm)'},
+                drive_fixed_from={'default': {k: 'experiment_optimization.motor_campaign_seed:' + v
+                                              for k, v in fixed_from.items()},
+                                  'meaning': 'simulation settings taken from the seeded campaign constants when the '
+                                             'design row fixes none (grid, commutation angle search)',
+                                  'basis': 'the settings the srx-6 finalist replays ran with'},
+                drive_ambient_c={'default': 40.0, 'meaning': 'ambient when the campaign design fixes none',
+                                 'basis': 'KNOB: the hot corner of the srx-6 searches'})
 
 _SPM_PARAMS = {
     'slots': 'stator slots', 'pole_pairs': 'rotor pole pairs', 'stator_tip_radius_mm': 'stator radius at the gap',
@@ -146,16 +165,20 @@ SEED_MOTOR_GENERATORS = [
          'motors.custom.axial_flux', 'built', _CARD_MODEL, _card('motors.custom.axial_flux:pm_card'), (), ('card',),
          _CARD_GAPS, 'our own design rows (axf-*)'),
     _mmg('axial-dual-stator', 'Axial flux switched reluctance, two stators', 'switched-reluctance',
-         'motors.custom.axf_srm', 'built', _CARD_MODEL, _card('motors.custom.axf_srm:srm_card'), (), ('card',),
+         'motors.custom.axf_srm', 'built', _CARD_MODEL, _drive('motors.custom.campaign_srm:refine', 'motors.custom.campaign_srm:gates', _card('motors.custom.axf_srm:srm_card'),
+                angle_search='ANGLE_SEARCH'), (), ('card', 'drive'),
          _CARD_GAPS, 'our own design rows (axf-srm-*)'),
     _mmg('radial-dual-salient', 'Radial flux switched reluctance', 'switched-reluctance', 'motors.custom.rsrm',
-         'built', _CARD_MODEL, _card('motors.custom.rsrm:rsrm_card', write='no'), (), ('card',), _CARD_GAPS,
+         'built', _CARD_MODEL, _drive('motors.custom.campaign_rsrm:refine', 'motors.custom.campaign_rsrm:gates', _card('motors.custom.rsrm:rsrm_card', write='no'),
+                angle_search='ANGLE_SEARCH'), (), ('card', 'drive'), _CARD_GAPS,
          'our own design rows (rsrm-*)'),
     _mmg('radial-dspm', 'Radial flux doubly salient with stator magnets', 'hybrid', 'motors.custom.dspm', 'built',
-         _CARD_MODEL, _card('motors.custom.dspm:dspm_card'), (), ('card',), _CARD_GAPS,
+         _CARD_MODEL, _drive('motors.custom.campaign_dspm:drive_screen', 'motors.custom.campaign_dspm:gates', _card('motors.custom.dspm:dspm_card'),
+                drive_sim='DRIVE_SIM', angle_search_hybrid='HYBRID_ANGLE_SEARCH'), (), ('card', 'drive'), _CARD_GAPS,
          'our own design rows (dspm-*)'),
     _mmg('axial-dspm', 'Axial flux doubly salient with stator magnets', 'hybrid', 'motors.custom.dspm_axial',
-         'built', _CARD_MODEL, _card('motors.custom.dspm:dspm_card'), (), ('card',), _CARD_GAPS,
+         'built', _CARD_MODEL, _drive('motors.custom.campaign_dspm:drive_screen', 'motors.custom.campaign_dspm:gates', _card('motors.custom.dspm:dspm_card'),
+                drive_sim='DRIVE_SIM', angle_search_hybrid='HYBRID_ANGLE_SEARCH'), (), ('card', 'drive'), _CARD_GAPS,
          'our own design rows (dspm-axial-*)'),
 ]
 
@@ -252,6 +275,199 @@ SEED_DRIVE_REQUESTS += [
     _openarm('shoulder-joint', 'joints 1, 2', 20.0, 100.0, 40.0, 98.0, 61.7, 896.0, 0.7778,
              'joint_limits.yaml: joint 1 turns 4.887 rad'),
 ]
+
+#: the leaders of the srx-6 searches (one per kind, start S1, 24 V class) as design rows: the campaign's own design
+#: choices and fixed conditions, which is what the drive simulation takes. SIMULATED designs, nothing built.
+_LEADERS = json.loads(r'''[
+ {
+  "name": "srx6-srm-axial-torque-s1",
+  "display_name": "Axial SRM 6/4, torque leader of the 24 V search",
+  "topology": "axial-dual-stator",
+  "motor_kind": "switched-reluctance",
+  "design": {
+   "radii": "wide",
+   "teeth": "B",
+   "steel": "m400-50a-0.5-radial-normal",
+   "scale": 1.0,
+   "former": "geopolymer-mk-fireclay",
+   "potting": "epoxy-832ht",
+   "wire_awg": 22
+  },
+  "fixed": {
+   "bus_v": 24.0,
+   "case_wall_mm": 6.0,
+   "design_defaults": {
+    "former": "geopolymer-mk-fireclay",
+    "radii": "wide",
+    "scale": 1.0,
+    "steel": "m400-50a-0.5-radial-normal",
+    "teeth": "A"
+   },
+   "driver_i_max_a": 3.0,
+   "driver_phases": 3,
+   "driver_topology": "asymmetric-half-bridge",
+   "family": "mfam-hot-100",
+   "h_w_m2k": 10.0,
+   "load_torque_nm": 0.01,
+   "max_case_od_mm": 100.0,
+   "process": "smooth-contact-wound",
+   "t_winding_max_c": 50.0,
+   "wire_awg": 24
+  },
+  "score": 0.13390239375985913,
+  "purpose": "srm-axial-torque",
+  "adapter": "motors.custom.campaign_srm"
+ },
+ {
+  "name": "srx6-srm-radial-speed-s1",
+  "display_name": "Radial SRM 6/4, speed leader of the 24 V search",
+  "topology": "radial-dual-salient",
+  "motor_kind": "switched-reluctance",
+  "design": {
+   "envelope": "full",
+   "teeth": "A",
+   "steel": "mild-sheet-0.5-radial-normal",
+   "scale": 1.0,
+   "former": "geopolymer-mk-fireclay",
+   "potting": "air",
+   "split": 0.55,
+   "wire_awg": 20
+  },
+  "fixed": {
+   "ambient_c": 40.0,
+   "bus_v": 24.0,
+   "case_wall_mm": 6.0,
+   "design_defaults": {
+    "envelope": "full",
+    "former": "geopolymer-mk-fireclay",
+    "potting": "air",
+    "scale": 1.0,
+    "steel": "m400-50a-0.5-radial-normal",
+    "teeth": "A"
+   },
+   "driver_i_max_a": 3.0,
+   "driver_phases": 3,
+   "driver_topology": "asymmetric-half-bridge",
+   "family": "mfam-hot-100",
+   "h_w_m2k": 10.0,
+   "hybrid": false,
+   "load_torque_nm": 0.01,
+   "machine": "radial",
+   "max_case_od_mm": 100.0,
+   "process": "smooth-contact-wound",
+   "supply_v": 21.6,
+   "t_winding_max_c": 50.0,
+   "wire_awg": 24
+  },
+  "score": 0.02381946097956412,
+  "purpose": "srm-radial-speed",
+  "adapter": "motors.custom.campaign_rsrm"
+ },
+ {
+  "name": "srx6-dspm-axial-torque-s1",
+  "display_name": "Axial hybrid 6/4, torque leader of the 24 V search",
+  "topology": "axial-dspm",
+  "motor_kind": "hybrid",
+  "design": {
+   "radii": "wide",
+   "teeth": "B",
+   "steel": "m400-50a-0.5-radial-normal",
+   "scale": 1.0,
+   "former": "geopolymer-mk-fireclay",
+   "potting": "air",
+   "magnet": "opt-sintered-hexaferrite",
+   "magnet_mm": 6.0,
+   "wire_awg": 22
+  },
+  "fixed": {
+   "ambient_c": 40.0,
+   "bus_v": 24.0,
+   "case_wall_mm": 6.0,
+   "design_defaults": {
+    "former": "geopolymer-mk-fireclay",
+    "magnet": "opt-sintered-hexaferrite",
+    "potting": "air",
+    "radii": "wide",
+    "scale": 1.0,
+    "steel": "m400-50a-0.5-radial-normal",
+    "teeth": "A"
+   },
+   "driver_i_max_a": 3.0,
+   "driver_phases": 3,
+   "driver_topology": "asymmetric-half-bridge",
+   "family": "mfam-hot-100",
+   "h_w_m2k": 10.0,
+   "load_torque_nm": 0.01,
+   "machine": "axial",
+   "max_case_od_mm": 100.0,
+   "process": "smooth-contact-wound",
+   "supply_v": 21.6,
+   "t_winding_max_c": 50.0,
+   "wire_awg": 24
+  },
+  "score": 0.142139,
+  "purpose": "dspm-axial-torque",
+  "adapter": "motors.custom.campaign_dspm"
+ },
+ {
+  "name": "srx6-dspm-radial-speed-s1",
+  "display_name": "Radial hybrid 6/4, speed leader of the 24 V search",
+  "topology": "radial-dspm",
+  "motor_kind": "hybrid",
+  "design": {
+   "envelope": "full",
+   "teeth": "B",
+   "steel": "m400-50a-0.5-radial-normal",
+   "scale": 1.0,
+   "former": "geopolymer-mk-fireclay",
+   "potting": "air",
+   "split": 0.55,
+   "magnet_mm": 6.0,
+   "magnet": "opt-sintered-hexaferrite",
+   "wire_awg": 20
+  },
+  "fixed": {
+   "ambient_c": 40.0,
+   "bus_v": 24.0,
+   "case_wall_mm": 6.0,
+   "design_defaults": {
+    "envelope": "full",
+    "former": "geopolymer-mk-fireclay",
+    "magnet_mm": 6.0,
+    "potting": "air",
+    "scale": 1.0,
+    "split": 0.5,
+    "steel": "m400-50a-0.5-radial-normal",
+    "teeth": "A"
+   },
+   "driver_i_max_a": 3.0,
+   "driver_phases": 3,
+   "driver_topology": "asymmetric-half-bridge",
+   "family": "mfam-hot-100",
+   "h_w_m2k": 10.0,
+   "load_torque_nm": 0.01,
+   "machine": "radial",
+   "max_case_od_mm": 100.0,
+   "process": "smooth-contact-wound",
+   "supply_v": 21.6,
+   "t_winding_max_c": 50.0,
+   "wire_awg": 24
+  },
+  "score": 0.06956912141604663,
+  "purpose": "dspm-radial-speed",
+  "adapter": "motors.custom.campaign_dspm"
+ }
+]''')
+SEED_CAMPAIGN_LEADER_DESIGNS = [dict(
+    name=x['name'], display_name=x['display_name'], topology=x['topology'], motor_kind=x['motor_kind'],
+    description='Best design of the srx-6 coordinate search for purpose %s (start S1), kept as the campaign describes '
+                'it. Search score %.4g N m (worst corner, SIMULATED).' % (x['purpose'], x['score']),
+    params_json=json.dumps({'campaign': {'adapter': x['adapter'], 'design': x['design'], 'fixed': x['fixed'],
+                                         'source': 'srx-6 search 2026-12-23/24, purpose %s, start S1' % x['purpose']}}),
+    drive_json=json.dumps({'bus_v': x['fixed']['bus_v'], 'driver_i_max_a': x['fixed']['driver_i_max_a'],
+                           'kind': x['fixed']['driver_topology']}),
+    ladder_rung='', tolerance_tier='', build_requirements_json='{}', is_prior=False, provenance_id=PROV,
+    notes='arc mdg: campaign leader as a design row for the motor engine drive detail') for x in _LEADERS]
 
 def _purpose(name, label, description, requests, standing, standing_basis, looked_up_by, numbers_from, optimise=None):
     return dict(name=name, label=label, description=description, request_refs_json=json.dumps(list(requests)),
@@ -367,7 +583,9 @@ DRIVE_ANALYSES = [
       'designs': 'our MotorDesignDefinition rows, comma-separated (default every design of the chosen kinds)',
       'topologies': 'motor kinds, comma-separated (default every kind joined through its own card; the axial hybrid '
                     'takes about twelve minutes a design)',
-      'bus_v': "supply (default the request's)"},
+      'bus_v': "supply (default the request's)",
+      'detail': 'card (default) or drive: the step-by-step drive simulation, minutes a design, only for design rows '
+                'that hold a campaign description'},
      'Which of our own motor designs could drive a request, and through what gear ratio: the shaft power on each '
      'motor\'s continuous curve against the power the request asks, with the ratio window, size and mass. Ideal '
      'reduction. Every design kept. Read-only. MODEL.'),

@@ -51,7 +51,7 @@ def _point(curve, p):
 
 
 @read_only
-def motor_for_request(manager=None, request='', designs='', topologies='', bus_v='', **_):
+def motor_for_request(manager=None, request='', designs='', topologies='', bus_v='', detail='', **_):
     """analysis motors-own-motor-for-request"""
     from motors.custom import motor_engine as ME, motor_engine_card as MC, spm_radial as S
     R = S.named(manager, 'MechanicalDriveRequest', request or 'mdr-openarm-wrist-joint')
@@ -66,7 +66,7 @@ def motor_for_request(manager=None, request='', designs='', topologies='', bus_v
     for d in designs_for(manager, [t.strip() for t in (topologies or '').split(',') if t.strip()],
                          [n.strip() for n in (designs or '').split(',') if n.strip()]):
         try:
-            m, _ask, why = ME.open_motor(manager, d['name'], MC.own_conditions(volts))
+            m, _ask, why = ME.open_motor(manager, d['name'], MC.own_conditions(volts), None, detail or 'card')
         except Exception as e:                       # noqa: BLE001 - a design its model cannot solve stays a row
             m, why = None, '%s: %s' % (type(e).__name__, e)
         if why:
@@ -86,13 +86,14 @@ def motor_for_request(manager=None, request='', designs='', topologies='', bus_v
                          else None, points=pts, size=size, materials=m['materials'],
                          winding_limit_c=m['limits'].get('winding_limit_c'),
                          curve_ends_rad_s=curve[-1][0] if curve else None,
-                         curve_end_is='the card\'s validity edge' if m['limits'].get('no_load_speed_rad_s') is None
-                         else 'the no-load speed', model=m['model']))
+                         curve_end_is='the last simulated speed' if m['detail'] == 'drive' else
+                         'the card\'s validity edge' if m['limits'].get('no_load_speed_rad_s') is None
+                         else 'the no-load speed', model=m['model'], detail=m['detail']))
     rows.sort(key=lambda r: -(r['power_margin'] or -1.0))
     counts = {}
     for r in rows:
         counts[r['status']] = counts.get(r['status'], 0) + 1
-    return dict(ok=True, request=R['name'], bus_v=volts, envelope=env, n=len(rows), counts=counts, rows=rows,
+    return dict(ok=True, request=R['name'], detail=detail or 'card', bus_v=volts, envelope=env, n=len(rows), counts=counts, rows=rows,
                 peak_points_not_modelled=timed,
                 basis='MODEL. Ideal reduction (no gear loss); the motor alone against the envelope; each motor on its '
                       'own heat path and winding limit; curves end where the card says.')

@@ -67,8 +67,9 @@ def open_motor(manager, design, conditions, patch=None, detail='card', winding=N
     if gen['status'] != 'built':
         return None, None, 'motor generator %s is %s: %s (own model: %s); have %s' % (
             gen['name'], gen['status'], gen['basis'], gen['own_model'], built)
-    if detail not in ('card', 'field'):
-        return None, None, 'detail is card or field, not %r' % detail
+    details = json.loads(gen.get('details_json') or '[]')         # the levels of detail a kind answers at: its row
+    if detail not in details:
+        return None, None, 'detail is %s for %s, not %r' % (' or '.join(details), gen['name'], detail)
     if conditions['cooling'] not in [c['name'] for c in conditions['thermal']['cooling']]:
         return None, None, 'no cooling case %r' % conditions['cooling']
     mod, fn = gen['model_ref'].split(':')

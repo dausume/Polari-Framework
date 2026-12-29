@@ -118,7 +118,7 @@ from motors.drive_interconnect_seed import (SEED_INTERCONNECT_KINDS, SEED_INTERC
                                             SEED_DRIVE_REQUESTS, DRIVE_ANALYSES, PROV as _MDG_PROV,
                                             SEED_MOTOR_GENERATORS, SEED_STATOR_TOOTH_GENERATORS,
                                             SEED_DRIVE_PURPOSES, SEED_MOTOR_MATERIAL_ROLES,
-                                            SEED_MOTOR_SHAPE_PARAMETERS)
+                                            SEED_MOTOR_SHAPE_PARAMETERS, SEED_CAMPAIGN_LEADER_DESIGNS)
 from motors.objects.drive_unit import (MechanicalDriveInterconnectKind,  # noqa: E402
                                        MechanicalDriveInterconnect,
                                        MechanicalDriveRequest, MechanicalMotorGenerator,
@@ -136,7 +136,8 @@ MOTORS_SEED_PAIRS += [(_c.__name__, _c, [dict(r, _converge=tuple(k for k in r if
                                      (MechanicalStatorToothGenerator, SEED_STATOR_TOOTH_GENERATORS),
                                      (MechanicalDrivePurpose, SEED_DRIVE_PURPOSES),
                                      (MechanicalMotorMaterialRole, SEED_MOTOR_MATERIAL_ROLES),
-                                     (MechanicalMotorShapeParameter, SEED_MOTOR_SHAPE_PARAMETERS))]
+                                     (MechanicalMotorShapeParameter, SEED_MOTOR_SHAPE_PARAMETERS),
+                                     (_MDD, SEED_CAMPAIGN_LEADER_DESIGNS))]
 MOTORS_SEED_PAIRS += [('AnalysisDefinition', AnalysisDefinition, _MDG_AN),
                       ('SolutionDefinition', SolutionDefinition, _MDG_SO)]
 # cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)
