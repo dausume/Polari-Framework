@@ -211,6 +211,7 @@ def core_files(core):
            '#define CTL_CORE_T %s_ctl_t' % i, '#define CTL_CORE_RESET(s) %s_ctl_reset(s)' % i,
            '#define CTL_CORE_STEP(s, in, out) %s_ctl_step((s), (in), (out))' % i,
            '#define CTL_CORE_SATURATED(s) (%s)' % FX.saturated_expr(core['prog'], 's'),
+           '#define CTL_CORE_INTEGRAL(s, ovf) (%s)' % FX.integral_expr(core['prog'], 's', 'ovf'),
            '#define CTL_CORE_SP_SLOT %du' % core['sp_slot'], '#define CTL_CORE_TICKS %dUL' % core['ticks'],
            '#define CTL_CORE_HAS_LO %du' % int(core['lo'] is not None), '#define CTL_CORE_LO %dL' % (core['lo'] or 0),
            '#define CTL_CORE_HAS_HI %du' % int(core['hi'] is not None), '#define CTL_CORE_HI %dL' % (core['hi'] or 0),
@@ -332,7 +333,7 @@ class AppModel:
         """core: core_checked(...). code: what the converter reads at restart (a board that holds at restart reads it)."""
         self.k, self.sc, self.load = knobs, sc, VM.Loader(caps)
         self.core, self.fc = core, FX.FixedController(core['prog'])
-        self.setpoint = self.measurement = self.output = self.error = 0
+        self.setpoint = self.measurement = self.output = self.error = self.carry = 0
         self.periods = self.ticks_per_period = self.tick = self.code = self.duty = 0
         self.dir, self.enable, self.fault, self.saturated, self.refusal, self.sp_slot, self.y_slot = 0, False, 0, False, 0, 0, 1
         self.source, self.prog_sp_slot, self.prog_ticks = SRC_NONE, 0, 0
@@ -344,13 +345,37 @@ class AppModel:
         self.code, self.measurement = code, read_count(self.sc, code, self.k['adc_codes'])
 
     def _hold(self, code):
-        """Stand where it is: the setpoint becomes what the sensor reads now."""
+        """Stand where it is: the setpoint becomes what the sensor reads now, and what is on the drive stays on it (the carry)."""
         self.tick = 0
         self._sense(code)
         self.setpoint = self.measurement
-        self.error, self.output, self.saturated = 0, 0, False
+        self.error, self.output, self.saturated = 0, self.carry, False
 
-    def _to_core(self, code):
+    def _take_carry(self, faulted=False):
+        """The steady load as the outgoing controller knew it: the carry it ran with plus its own integral part, inside
+        the drive's full scale; under one step of the drive it is nothing. A faulted program's integral is not trusted."""
+        t = 0
+        if self.enable:
+            t = self.carry
+            if self.source == SRC_CORE:
+                t += self.fc.integral_out()
+            elif self.source == SRC_PROGRAM and not faulted:
+                t += self.load.machine.integral_out()
+            full = self.sc['drive_full']
+            t = max(-full, min(full, t))
+            if duty_of(self.sc, t, self.k['pwm_top'])[0] == 0:
+                t = 0
+        self.carry = t
+
+    def _with_carry(self, out):
+        """A controller's output plus the carry, inside the drive's full scale (outside it: saturated)."""
+        t, full = out + self.carry, self.sc['drive_full']
+        if abs(t) > full:
+            t, self.saturated = (full if t > 0 else -full), True
+        return t
+
+    def _to_core(self, code, faulted=False):
+        self._take_carry(faulted)
         self.fc.reset()
         self.source, self.sp_slot = SRC_CORE, self.core['sp_slot']
         self.y_slot, self.ticks_per_period = 1 - self.sp_slot, self.core['ticks']
@@ -369,6 +394,7 @@ class AppModel:
         if self.load.machine is None:
             return VM.R_NO_PROGRAM
         if self.source != SRC_PROGRAM:
+            self._take_carry()
             self.load.machine.reset()
             self.source, self.sp_slot = SRC_PROGRAM, self.prog_sp_slot
             self.y_slot, self.ticks_per_period = 1 - self.sp_slot, self.prog_ticks
@@ -385,7 +411,7 @@ class AppModel:
         self.tick = 0
         self._sense(code)
         self.error = max(-FX.I32_MAX, min(FX.I32_MAX, self.setpoint - self.measurement))
-        self.saturated, self.output = False, 0
+        self.saturated, total = False, 0
         ins = [0, 0]
         ins[self.sp_slot], ins[self.y_slot] = self.setpoint, self.measurement
         if self.enable and self.source == SRC_PROGRAM:
@@ -393,17 +419,20 @@ class AppModel:
             out = m.step_counts(ins)
             if m.overflow:
                 self.fault = FAULT_PROGRAM              # the core holds from here
-                self._to_core(code)
+                self._to_core(code, faulted=True)
+                total = self.output
             else:
-                self.output, self.saturated = out[0], m.saturated
+                self.saturated = m.saturated
+                total = self._with_carry(out[0])
         elif self.enable and self.source == SRC_CORE:
             fc = self.fc
             out = fc.step_counts(dict(zip(fc.p['inputs'], ins)))
             if fc.overflow:
                 self.fault, self.enable = FAULT_CORE, False
             else:
-                self.output = out[fc.p['nodes'][fc.p['outputs'][0]]['actuator']]
                 self.saturated = any(st.get('saturated') for st in fc.state.values())
+                total = self._with_carry(out[fc.p['nodes'][fc.p['outputs'][0]]['actuator']])
+        self.output = total
         self.duty, self.dir = duty_of(self.sc, self.output, self.k['pwm_top'])
         self.periods += 1
         return True
@@ -427,6 +456,7 @@ class AppModel:
                     self.fc.reset()
                 else:
                     m.reset()
+                self.carry = 0                          # nothing was on the drive
             self.enable = bool(enable)
         return APPLIED
 
@@ -476,6 +506,7 @@ class AppModel:
             if self.source != SRC_CORE:                 # the core, if it runs, goes on running
                 self.source, self.sp_slot = SRC_PROGRAM, self.prog_sp_slot
                 self.y_slot, self.ticks_per_period = 1 - self.sp_slot, self.prog_ticks
+                self.carry = 0                          # the loop is off: nothing is on the drive
                 self._hold(code)
         return r
 

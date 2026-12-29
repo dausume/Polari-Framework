@@ -36,7 +36,7 @@ XML = """
 """
 KEPT = TM.load_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'timing_profiles', 'atmega328p-bench-loop.json'))
 PID_STEP = 'pid, 16 fraction bits'
-D1, D2, CORE = C.pid_loop('first', 20.0, 40.0, 2.0), C.pid_loop('second', 30.0, 60.0, 2.5), C.pid_loop('hold', 25.0, 0.0, 2.0)
+D1, D2, CORE = C.pid_loop('first', 20.0, 40.0, 2.0), C.pid_loop('second', 30.0, 60.0, 2.5), C.pid_loop('hold', 25.0, 50.0, 2.0)
 HOLD = 9.81 * (0.1 * 0.15 + 0.5 * 0.3)       # the weight's moment about the joint with the arm level, by hand
 
 
@@ -73,7 +73,7 @@ def run(w, lp, until, each=None):
 
 
 def timed(seed):
-    return TD.TimedLoop(KEPT, D1, CORE, 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'), 10, seed)
+    return TD.TimedLoop(KEPT, D1, CORE, 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'), 10, seed, 5.0)
 
 
 # ---- the delay, against the same loop without it
@@ -97,16 +97,16 @@ plan = lt.swap(float(wt.d.time), D2, 'load', load_of='general')
 sw = []
 run(wt, lt, 3.5, lambda t, y, u: sw.append((t, lt.source, y, u)))
 core = [x for x in sw if x[1] == TD.CORE]
-after = lt.command(setpoint=0.0)
 run(wt, lt, 7.0)
-check('a swap asked at 3 s in that world: the first program runs on until %.4f s, the core holds until %.4f s (%.1f ms; the '
-      'arm sags to %.4f rad under the proportional core, its drive between %.2f and %.2f N m and never outside the motor\'s '
-      'range), then the second program holds where the arm stood; the setpoint sent again (%s), the arm is level (%.4f rad '
-      'off) under %r'
-      % (plan[1][0], plan[3][0], (plan[3][0] - plan[1][0]) * 1e3, core[-1][2], min(x[3] for x in core), max(x[3] for x in core), after,
-         float(wt.d.qpos[0]), lt.design['name']),
-      abs(core[0][0] - plan[1][0]) <= 0.002 + 1e-9 and abs(core[-1][0] - plan[3][0]) <= 0.004 + 1e-9 and 0.01 < abs(core[-1][2]) < 0.2
-      and after == 'applied' and abs(float(wt.d.qpos[0])) < 1e-3 and lt.design['name'] == 'second' and lt.source == TD.PROGRAM, (plan, core[:1], core[-1:]))
+check('a swap asked at 3 s in that world: the first program runs on until %.4f s, the core holds until %.4f s (%.1f ms), then '
+      'the second program holds where the arm stood. THE ARM DOES NOT SAG: the weight is handed on at each change (the carry '
+      'is %.3f N m against %.3f by hand), the drive stays between %.3f and %.3f N m throughout, the joint moves at most '
+      '%.5f rad over the swap, and with nothing sent again it is level (%.5f rad off) under %r'
+      % (plan[1][0], plan[3][0], (plan[3][0] - plan[1][0]) * 1e3, abs(lt.carry), HOLD, min(abs(x[3]) for x in sw), max(abs(x[3]) for x in sw),
+         max(abs(x[2]) for x in sw), float(wt.d.qpos[0]), lt.design['name']),
+      abs(core[0][0] - plan[1][0]) <= 0.002 + 1e-9 and abs(core[-1][0] - plan[3][0]) <= 0.004 + 1e-9 and max(abs(x[2]) for x in sw) < 1e-3
+      and abs(abs(lt.carry) - HOLD) / HOLD < 0.01 and min(abs(x[3]) for x in sw) > 0.95 * HOLD and max(abs(x[3]) for x in sw) < 1.05 * HOLD
+      and abs(float(wt.d.qpos[0])) < 1e-3 and lt.design['name'] == 'second' and lt.source == TD.PROGRAM, (plan, core[:1], core[-1:]))
 
 # ---- many simulations, each with its own timing
 def one(seed):
@@ -124,12 +124,12 @@ def one(seed):
 runs = [one(s) for s in range(30)]
 dur = [r[0] for r in runs]
 check('thirty simulations of the same task (hold, swap out of the kept library, move to 0.2 rad), each with its own draw of '
-      'the timing: the swap took from %.1f to %.1f ms, the arm sagged between %.4f and %.4f rad meanwhile, and EVERY one '
+      'the timing: the swap took from %.1f to %.1f ms, the arm was at most %.5f rad off level when it was over, and EVERY one '
       'ended at 0.2 rad (worst %.5f rad off): the task comes out the same in each. Seed 4 run again gives the same world to '
       'the last digit kept'
-      % (min(dur) * 1e3, max(dur) * 1e3, min(abs(r[1]) for r in runs), max(abs(r[1]) for r in runs), max(abs(r[2] - 0.2) for r in runs)),
+      % (min(dur) * 1e3, max(dur) * 1e3, max(abs(r[1]) for r in runs), max(abs(r[2] - 0.2) for r in runs)),
       len({round(x, 9) for x in dur}) >= 25 and max(dur) - min(dur) > 0.005 and all(abs(r[2] - 0.2) < 1e-3 for r in runs)
-      and max(abs(r[1]) for r in runs) > min(abs(r[1]) for r in runs) > 0 and one(4)[3] == runs[4][3], (min(dur), max(dur)))
+      and max(abs(r[1]) for r in runs) < 1e-3 and one(4)[3] == runs[4][3], (min(dur), max(dur)))
 
 # ---- a restart, in the world
 wr, lr = world(), timed(2)
@@ -141,10 +141,10 @@ run(wr, lr, up + 1.5, lambda t, y, u: rs.append((t, lr.source, y, u)))
 down = [x for x in rs if x[1] == TD.NONE]
 first = next(x for x in rs if x[1] == TD.CORE)
 check('a restart at 2 s: for %.1f ms (the profile\'s restart time) the motor is given nothing and the arm falls %.4f rad; the '
-      'build then comes up holding on its core at the place it finds the arm (%.4f rad) and keeps it near there (%.4f rad '
-      '1.5 s on)' % ((up - 2.0) * 1e3, abs(down[-1][2]), first[2], float(wr.d.qpos[0])),
+      'build then comes up holding on its core at the place it finds the arm (%.4f rad) and brings it back there (%.4f rad '
+      '1.5 s on: nothing is carried over a restart, the core\'s integral takes the weight up)' % ((up - 2.0) * 1e3, abs(down[-1][2]), first[2], float(wr.d.qpos[0])),
       abs(len(down) * 0.002 - TM.seconds(KEPT, 'restart-hold')) <= 0.002 + 1e-9 and all(x[3] == 0.0 for x in down) and abs(first[2]) > 0.02
-      and abs(lr.setpoint - first[2]) < 1e-12 and abs(float(wr.d.qpos[0]) - first[2]) < 0.12 and lr.source == TD.CORE, (len(down), first))
+      and abs(lr.setpoint - first[2]) < 1e-12 and abs(float(wr.d.qpos[0]) - first[2]) < 5e-3 and lr.carry == 0.0 and lr.source == TD.CORE, (len(down), first))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

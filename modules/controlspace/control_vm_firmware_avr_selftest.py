@@ -409,7 +409,7 @@ def explain(frames, ev, P, first_adc, mem=None):
 
 
 def whole_firmware(tmp):
-    P = H.project()
+    P = H.project(design=H.CORE_PROPORTIONAL)
     ev, end_ms, again_id = scenario()
     got = twin(tmp, P, ev, end_ms)
     if 'error' in got:
@@ -527,7 +527,7 @@ def core_scenario():
 
 
 def whole_core(tmp):
-    P = H.project(at_restart='hold')
+    P = H.project(at_restart='hold', design=H.CORE_PROPORTIONAL)
     CN = H.CORE['design']['name']
     ev, end_ms, tags = core_scenario()
     got = twin(tmp, P, ev, end_ms, tag='core')
@@ -649,7 +649,7 @@ def library_scenario():
 
 
 def whole_library(tmp):
-    P = H.project()
+    P = H.project(design=H.CORE_PROPORTIONAL)
     ev, end_ms, ID, mem0 = library_scenario()
     SB, DUMP = H.STORE['slot_bytes'], 64                 # the twin presets and reads out at most 64 bytes at a time, one read-out a run
     extra = ['--eeprom-dump', '0x%x:%d' % (2 * SB, DUMP)]
@@ -745,6 +745,72 @@ def library_read_back(got, pre, n_cut, post, ev, ID, sc, reset_cycle):
 PROFILE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'timing_profiles', 'atmega328p-bench-loop.json')
 
 
+def whole_carry(tmp):
+    """The cases' own core (with integral action) on the chip, and the steady load handed on at a change of source
+    (cs-15). The sensor is held at one voltage, so an error asked for does not go away: the core's integral part builds up
+    until its output is at its limit, and from then on nothing depends on the period an event landed in. The LAST report
+    of each stretch (core, program, core again) is held to the model's."""
+    P = H.project(at_restart='hold')
+    ids, seqs = iter(range(1, 60000)), iter(range(1, 60000))
+    ev = [(400, 'rx', H.DV.command_frame(H.SSPEC, next(seqs), dict(command_id=next(ids), setpoint=0.2), device_id=H.DEV_ID))]
+    t = 2000
+    ps = VM.parts(H.IMG['general'], '', H.DESIGNS['general']['name'], 3, next(ids))
+    for p in ps:
+        ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(p, command_id=next(ids)), H.DEV_ID)))
+        t += 45
+    for step in ('use-program', 'use-core'):
+        t += 500
+        ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(command_id=next(ids), design='', design_rev=0, step=step), H.DEV_ID)))
+    end_ms = t + 500
+    got = twin(tmp, P, ev, end_ms, tag='carry')
+    if 'error' in got:
+        check('the project with the integral core builds for the ATmega328P and runs on the twin', False, got['error'])
+        return
+    code = code_of(got['first_adc'])
+    m = LK.DeviceModel(H.KNOBS, H.CAPS, P['scale'], P['link'], store=P['store'], core=P['core'], held=True, code=code)
+    sent = bytearray()
+    for ms in range(end_ms):
+        for _t, _k, v in (e for e in ev if e[0] == ms):
+            for o_ in range(0, len(v), 32):             # as on the chip: the main loop runs while a frame arrives
+                m.rx(v[o_:o_ + 32])
+                sent += m.poll(code)
+        m.tick()
+        sent += m.poll(code)
+
+    def stretches(data):
+        """The last report of each stretch of reports that name the same design, in order -> [(design, report)]."""
+        out = []
+        for k, v in LK.Reader(device_id=H.DEV_ID).feed(bytes(data)):
+            if k == 'state':
+                if out and out[-1][0] == v.get('design'):
+                    out[-1] = (v.get('design'), v)
+                else:
+                    out.append((v.get('design'), v))
+        return out
+    frames, _rest = split(got['uart'])
+    chip, model = stretches(b''.join(frames)), stretches(sent)
+    same = lambda a, b: all(a[1].get(f) == b[1].get(f) for f in set(a[1]) | set(b[1]) if f != 'seq')
+    from board.custom import build as board_build
+    flash_max, ram_max, _cite = board_build.limits('arduino-uno-r3')
+    sc = got['scen']
+    free = sc['min_sp'] - got['bss_end'] if got['bss_end'] else None
+    CN, full = H.CORE['design']['name'], H.DRIVE['value_at_full_duty']
+    o = [c[1]['output'] for c in chip] + [None] * 3
+    check('THE STEADY LOAD IS CARRIED ON THE CHIP (cs-15), in the cases\' own build (the core with integral action, holding at '
+          'restart: flash %d of %d B, static RAM %d of %d B, the stack %s B above the static data): with the sensor held at one '
+          'voltage and a setpoint 0.2 rad from it, the core\'s integral part builds up until one more period of it would pass the '
+          'limit and stops there (output %.4f V of %.1f); '
+          'use-program hands its integral part on and the proportional program, from rest with no error, drives exactly that '
+          '(%.4f V); use-core hands the same carry back (%.4f V). The last report of each of the %d stretches (%s) is the '
+          'model\'s in every field but its count'
+          % (got['flash'], flash_max, got['ram'], ram_max, free, o[0] or 0, full, o[1] or 0, o[2] or 0,
+             len(chip), ' > '.join(c[0] or '(none)' for c in chip)),
+          [c[0] for c in chip] == [CN, 'general', CN] and len(model) == 3 and all(same(a, b) for a, b in zip(chip, model))
+          and full - 0.05 < o[0] <= full and 1.0 < o[1] < full and o[2] == o[1] and chip[1][1]['setpoint'] == chip[1][1]['measurement']
+          and got['flash'] <= flash_max and got['ram'] <= ram_max and free is not None and free > 64 and sc['watches'][0]['final'] == 0,
+          (chip, model, got['flash'], got['ram'], free))
+
+
 def timing_profile():
     """The runs above, as the build's TIMING PROFILE (cs-13), held against the one kept in the repository."""
     from controlspace.custom import control_timing as TM
@@ -793,7 +859,7 @@ def timing_profile():
         T.append(TM.entry('restart-hold', sec(M['restart']), 'from the reset to the last byte of the first report leaving (a build that holds at '
                           'restart; the loop holds from before that report), on %s; one measurement, no range' % on, cycles=M['restart']))
     T.append(TM.entry('keep', None, 'not measured: the simulated chip finishes a write to its kept storage at once, a real one does not'))
-    P = H.project(at_restart='hold')
+    P = H.project(at_restart='hold', design=H.CORE_PROPORTIONAL)
     prof = TM.profile('atmega328p-bench-loop', None, None, None, 'atmega328p',
                       dict(f_cpu_hz=F_CPU, tick_hz=H.KNOBS['tick_hz'], baud=H.KNOBS['baud'], frac_bits=H.KNOBS['frac_bits'], caps=H.CAPS,
                            name_max=H.LINK['name_max'], core_design=H.CORE['design']['name'], at_restart='hold', project_sha256=P['sha256']),
@@ -801,7 +867,9 @@ def timing_profile():
                       'the selftest\'s bench build; not bound to an arm. The step timings are of the selftest\'s own designs. One run each: '
                       'an answer that has to wait for a report leaving takes longer than these. The hash names the build that holds at '
                       'restart (use-core, use-program, part, load, restart-hold); select was measured on the same files built to '
-                      'come up off, the steps on the interpreter and the compiled design alone.')
+                      'come up off, the steps on the interpreter and the compiled design alone. The link actions were measured with a '
+                      'PROPORTIONAL core compiled in (the frame-exact scenarios need one); the core with integral action is a few more '
+                      'operations at a change of source, not measured here.')
     out = os.environ.get('CONTROL_TIMING_OUT')
     if out:
         with open(out, 'w') as f:
@@ -836,6 +904,7 @@ else:
         whole_firmware(tmp)
         whole_core(tmp)
         whole_library(tmp)
+        whole_carry(tmp)
         timing_profile()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -30,13 +30,13 @@ def bad(fn):
 
 KEPT = TM.load_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'timing_profiles', 'atmega328p-bench-loop.json'))
 PID_STEP, EVERY_STEP = 'pid, 16 fraction bits', 'every, 16 fraction bits'
-D1, D2, CORE = C.pid_loop('first', 20.0, 40.0, 2.0), C.pid_loop('second', 30.0, 60.0, 2.5), C.pid_loop('hold', 25.0, 0.0, 2.0)
+D1, D2, CORE = C.pid_loop('first', 20.0, 40.0, 2.0), C.pid_loop('second', 30.0, 60.0, 2.5), C.pid_loop('hold', 25.0, 50.0, 2.0)
 DT = 0.0005                             # the world's step in this selftest: half a millisecond
 J, B, MGL = 0.05, 0.5, 1.6              # a 0.3 m arm with a payload, about one joint: inertia, damping, weight moment
 
 
 def loop(seed, profile=KEPT, design=D1, step=(PID_STEP, 'interpreted')):
-    return TD.TimedLoop(profile, design, CORE, 'sp', 'y', 'drive', step, (PID_STEP, 'compiled'), 10, seed)
+    return TD.TimedLoop(profile, design, CORE, 'sp', 'y', 'drive', step, (PID_STEP, 'compiled'), 10, seed, 5.0)
 
 
 class Arm:
@@ -82,24 +82,32 @@ on_core = [x for x in trace if x[1] == TD.CORE]
 uc, ld, up = (lp.draws[('use-core', '', '')][0], lp.draws[('load', 'general', '')][0], lp.draws[('use-program', '', '')][0])
 check('a change of program with the loop on takes the profiled time: asked at %.3f s, the first program runs on for the '
       'use-core time (%.1f ms), then the CORE holds for the load and use-program times (%.1f + %.1f ms; %d steps of the world on '
-      'the core, its setpoint the reading when it took over), then the second program starts from rest, holding. Largest '
-      'movement of the joint over the swap: %.4f rad'
+      'the core, its setpoint the reading when it took over), then the second program starts from rest, holding. THE ARM '
+      'DOES NOT SAG: the weight the first program was holding is handed to the core and on to the second program (the '
+      'carry), and the largest movement of the joint over the swap is %.5f rad'
       % (t0, uc * 1e3, ld * 1e3, up * 1e3, len(on_core), max(abs(x[3]) for x in trace)),
       abs(plan[1][0] - (t0 + uc)) < 1e-12 and abs(plan[3][0] - (t0 + uc + ld + up)) < 1e-12
       and abs(on_core[0][0] - math.ceil((t0 + uc) / DT - 1e-9) * DT) < 1e-9 and abs(len(on_core) * DT - (ld + up)) <= DT + 1e-9
       and trace[0][1] == TD.PROGRAM and trace[-1][1] == TD.PROGRAM and lp.design['name'] == 'second' and not lp.swapping
-      and len({x[2] for x in on_core}) == 1 and abs(on_core[0][2]) < 2e-3 and max(abs(x[3]) for x in trace) < 0.2
+      and len({x[2] for x in on_core}) == 1 and abs(on_core[0][2]) < 2e-3 and max(abs(x[3]) for x in trace) < 1e-3
+      and abs(lp.carry - MGL) < 0.02
       and 'already under way' in bad(lambda: (lp.swap(arm.t, D1, 'select'), lp.swap(arm.t, D1, 'select'))), (plan, on_core[:2], len(on_core)))
 arm.run(lp, arm.t + 3.0)
 held_at = arm.q
-ans = lp.command(setpoint=0.0)
-arm.run(lp, arm.t + 3.0)
-check('what a swap leaves behind, as on the real board: the new program HOLDS WHERE THE JOINT STOOD at the hand-over, and this '
-      'core, being proportional, had let the arm sag under its weight: after the swap (and one more, out of the kept library) '
-      'the arm rests %.4f rad off level under program %r. The setpoint is not restored by the board: the one who asked for the '
-      'swap sends it again (%s), and the arm is level (%.4f rad off)' % (held_at, lp.design['name'], ans, arm.q),
-      0.02 < abs(held_at) < 0.2 and lp.design['name'] == 'first' and lp.source == TD.PROGRAM
-      and ans == 'applied' and abs(arm.q) < 2e-3, (held_at, arm.q, lp.log[-3:]))
+# the same two swaps with the carry taken away at each change of source: what the hand-over is worth
+lz, az = loop(1), Arm()
+lz._take_carry = lambda: setattr(lz, 'carry', 0.0)
+lz.command(setpoint=0.0, enable=True)
+az.run(lz, 3.0)
+lz.swap(az.t, D2, 'load', load_of='general')
+zt = []
+az.run(lz, az.t + 0.4, lambda t, u: zt.append(az.q))
+check('what a swap leaves behind: the new program holds where the joint stood at the hand-over, and since nothing sagged that '
+      'is where it was: after the swap (and one more, out of the kept library) the arm rests %.5f rad off level under program '
+      '%r, with no setpoint sent again. WITHOUT the carry (taken away here for the comparison) the same first swap moves '
+      'the joint %.4f rad: every controller starting from rest lets go of the weight until its own integral has it again'
+      % (held_at, lp.design['name'], max(abs(q) for q in zt)),
+      abs(held_at) < 1e-3 and lp.design['name'] == 'first' and lp.source == TD.PROGRAM and max(abs(q) for q in zt) > 0.02, (held_at, max(abs(q) for q in zt), lp.log[-3:]))
 
 # ---- re-randomized per simulation, replayable
 def swap_run(seed):
@@ -109,7 +117,6 @@ def swap_run(seed):
     pl = l_.swap(a_.t, D2, 'load', load_of='general')
     a_.run(l_, 2.5)                     # every swap is over by then (the longest the profile allows is under 0.2 s)
     sag = a_.q
-    l_.command(setpoint=0.0)            # the one who asked sends the setpoint again
     a_.run(l_, 6.0)
     return pl[3][0] - pl[0][0], a_.q, l_, sag
 
@@ -120,14 +127,14 @@ rng_lo = sum(TM.find(KEPT, a, d)['min_seconds'] for a, d in (('use-core', ''), (
 rng_hi = sum(TM.find(KEPT, a, d)['max_seconds'] for a, d in (('use-core', ''), ('load', 'general'), ('use-program', '')))
 again = swap_run(7)
 check('each simulation draws its own times: over 40 simulations (seeds 0..39) the same swap took from %.1f to %.1f ms (the '
-      'profile allows %.1f to %.1f), %d different durations; the arm sagged between %.3f and %.3f rad under the core; and in EVERY '
-      'one, the setpoint sent again, the arm ended level under the new program (worst %.4f rad '
+      'profile allows %.1f to %.1f), %d different durations; the arm was between %.5f and %.5f rad off level when the swap was '
+      'over; and in EVERY one, with nothing sent again, the arm ended level under the new program (worst %.5f rad '
       'off): the same answer whatever the timing. The same seed replays the same run exactly'
       % (min(tot) * 1e3, max(tot) * 1e3, rng_lo * 1e3, rng_hi * 1e3, len({round(x, 9) for x in tot}), min(abs(r[3]) for r in runs), max(abs(r[3]) for r in runs),
          max(abs(r[1]) for r in runs)),
       len({round(x, 9) for x in tot}) >= 35 and rng_lo - 1e-12 <= min(tot) and max(tot) <= rng_hi + 1e-12 and max(tot) - min(tot) > 0.01
       and all(abs(r[1]) < 2e-3 and r[2].design['name'] == 'second' and r[2].swapping is False for r in runs)
-      and max(abs(r[3]) for r in runs) > min(abs(r[3]) for r in runs) > 0.01
+      and max(abs(r[3]) for r in runs) < 1e-3
       and again[0] == runs[7][0] and again[1] == runs[7][1] and again[2].applied == runs[7][2].applied, (min(tot), max(tot)))
 
 # ---- a step that does not fit its period; compiled against interpreted
@@ -165,11 +172,11 @@ lo_.restart(ao.t)
 ao.run(lo_, ao.t + 0.5)
 check('a restart: nothing is driven for the profile\'s restart time (%.1f ms: %d steps of the world with output 0, the arm '
       'sagging %.3f rad meanwhile), then this build comes up holding on its core WHERE THE ARM THEN IS (%.3f rad), and holds '
-      'it there (%.3f rad two seconds on; the core is proportional and gives a little under the weight); a command during '
+      'it there (%.3f rad two seconds on: the core\'s integral takes the weight up, nothing is carried over a restart); a command during '
       'the restart is refused. A build that comes up off stays off (output %.1f, no controller)'
       % (TM.seconds(KEPT, 'restart-hold') * 1e3, len(down), abs(first_up[3]), first_up[3], ar.q, lo_.output),
       abs(len(down) * DT - TM.seconds(KEPT, 'restart-hold')) <= DT + 1e-9 and all(x[2] == 0.0 for x in down) and abs(first_up[3]) > 0.05
-      and abs(lr.setpoint - first_up[3]) < 1e-12 and abs(ar.q - first_up[3]) < 0.08 and lr.source == TD.CORE and lr.enable
+      and abs(lr.setpoint - first_up[3]) < 1e-12 and abs(ar.q - first_up[3]) < 2e-3 and lr.carry == 0.0 and lr.source == TD.CORE and lr.enable
       and lo_.source == TD.NONE and lo_.output == 0.0 and lo_.command(enable=True) == 'rejected-invalid', (len(down), first_up, ar.q))
 
 # ---- what is refused
@@ -180,6 +187,7 @@ check('refused, never guessed: a swap over the link with no stated load timing, 
       'state load_of' in bad(lambda: loop(1).swap(0.0, D2, 'load')) and 'no timing for select' in bad(lambda: loop(1, profile=NOSEL).swap(0.0, D2, 'select'))
       and 'no timing for step nothing compiled' in bad(lambda: loop(1, step=('nothing', 'compiled')))
       and 'no timing for load unknown' in bad(lambda: loop(1).swap(0.0, D2, 'load', load_of='unknown'))
+      and 'state drive_full' in bad(lambda: TD.TimedLoop(KEPT, D1, CORE, 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'), 10, 1, None))
       and 'at_restart' in bad(lambda: loop(1, profile=dict(KEPT, implementation=dict(f_cpu_hz=1, tick_hz=1, baud=1)))))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))

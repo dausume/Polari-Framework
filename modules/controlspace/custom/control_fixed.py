@@ -265,6 +265,15 @@ class FixedController:
         self.values, self.ticks = v, self.ticks + 1
         return {P['nodes'][n]['actuator']: v[n] for n in P['outputs']}
 
+    def integral_out(self):
+        """The integral part of the output, a count: what the pid that feeds the (first) output directly has built up
+        against a steady load. 0 for a design with no such pid. Changes nothing (no overflow flag is set)."""
+        n = integral_node(self.p)
+        if n is None:
+            return 0
+        v = shift_round(self.p['nodes'][n]['ki_dt'][0] * self.state[n].get('i', 0), self.p['nodes'][n]['ki_dt'][1])
+        return max(-I32_MAX, min(I32_MAX, v))
+
     def _mul_wide(self, c, acc):
         """coefficient times the 64-bit integral sum (|acc| <= 2^32, |c| < 2^30: the product fits 64 bits)."""
         return self._sat(shift_round(c[0] * acc, c[1]))
@@ -542,6 +551,22 @@ static uint8_t ctl_count_from_f32bits(uint32_t b, uint8_t f, int32_t *out)
 
 def render_edge_c():
     return C_EDGE.lstrip('\n')
+
+
+def integral_node(prog):
+    """The pid that feeds the program's first output directly, or None."""
+    src = prog['nodes'][prog['outputs'][0]]['inputs'][0]
+    return src if prog['nodes'][src]['kind'] == 'pid' else None
+
+
+def integral_expr(prog, s='s', ovf='ovf'):
+    """A C expression: the integral part of the output, a count (FixedController.integral_out); `ovf` a uint8_t * to a
+    flag of the caller's (the design's own overflow flag is not touched)."""
+    n = integral_node(prog)
+    if n is None:
+        return '((void)(%s), (void)(%s), (int32_t)0)' % (s, ovf)
+    c = prog['nodes'][n]['ki_dt']
+    return 'ctl_mul(%dL, %du, (%s)->%s_i, (%s))' % (c[0], c[1], s, _ident(n), ovf)
 
 
 def saturated_expr(prog, s='s'):

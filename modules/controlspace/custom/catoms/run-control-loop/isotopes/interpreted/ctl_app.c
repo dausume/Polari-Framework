@@ -20,7 +20,15 @@
  * time): it is always there, it cannot be replaced over the link, and it is what the board falls back on. The PROGRAM is
  * the one that arrives over the link or is selected from the kept library. `source` says which one the loop runs.
  *   - use-core / use-program change the source. Every change of source HOLDS: the setpoint becomes the measurement of
- *     that moment and the incoming controller starts from rest (its output may step; a transfer without a step is not built).
+ *     that moment and the incoming controller starts from rest. THE STEADY LOAD IS CARRIED (cs-15): the integral part
+ *     of the outgoing controller's output (what it had built up against a steady load; 0 for a controller whose output
+ *     is not fed by a pid) is added to the carry it ran with, and from there the drive is the incoming controller's
+ *     output plus that carry, inside the drive's full scale. So a load the outgoing controller was holding stays held
+ *     while the incoming one starts, and what the outgoing one was doing about the error of the moment is dropped (a
+ *     change of source during a move brakes, it does not coast). The carry is 0 when the loop is turned on from off
+ *     and after a restart, and when it is under one step of the drive. It STAYS until the loop is turned off: the next
+ *     change of source adds to it; a controller with integral action works off whatever of it no longer fits, one
+ *     without keeps it as a constant offset. A FAULTED program's integral is not trusted: the carry stays as it was.
  *   - the program is replaced only while it is NOT the one running: with the loop off, or with the loop on the core.
  *   - a FAULT of the program (arithmetic that left 32 bits) puts the loop on the core, holding, with the fault latched:
  *     setpoints and use-program are refused until a new program is committed or selected; turning the loop off is not.
@@ -65,6 +73,7 @@
 typedef struct {
     ctl_load_t load;
     int32_t setpoint, measurement, output, error;
+    int32_t carry;                      /* the steady load handed on at each change of source (a count); 0 from off */
     uint32_t periods, ticks_per_period, tick, prog_ticks;
     uint16_t code, duty;
     uint8_t enable, fault, saturated, refusal, sp_slot, y_slot;
@@ -116,7 +125,7 @@ static void ctl_link_send(void);            /* bytes waiting to leave */
 static void ctl_link_stored(void);          /* a store has ended: its answer */
 static void ctl_store_init(void);
 static void ctl_store_poll(void);           /* one step of a store under way */
-static void ctl_app_to_core(void);
+static void ctl_app_to_core(uint8_t faulted);
 
 void ctl_app_init(void)
 {
@@ -136,7 +145,7 @@ void ctl_app_init(void)
     ctl_ticks = 0; ctl_rx_head = 0; ctl_rx_lost = 0;
     ctl_app.ticks_seen = 0; ctl_app.rx_tail = 0; ctl_app.behind = 0;
     ctl_load_init(&ctl_app.load);
-    ctl_app.setpoint = 0; ctl_app.measurement = 0; ctl_app.output = 0; ctl_app.error = 0;
+    ctl_app.setpoint = 0; ctl_app.measurement = 0; ctl_app.output = 0; ctl_app.error = 0; ctl_app.carry = 0;
     ctl_app.periods = 0; ctl_app.ticks_per_period = 0; ctl_app.tick = 0; ctl_app.code = 0; ctl_app.duty = 0;
     ctl_app.enable = 0; ctl_app.fault = 0; ctl_app.saturated = 0; ctl_app.refusal = CTL_APP_R_NONE;
     ctl_app.sp_slot = 0; ctl_app.y_slot = 1;
@@ -145,7 +154,7 @@ void ctl_app_init(void)
     ctl_store_init();
     ctl_link_init();
 #if CTL_CORE_AT_RESTART_HOLD
-    ctl_app_to_core();                  /* the build states it: after a restart the board holds where it stands */
+    ctl_app_to_core(0);                 /* the build states it: after a restart the board holds where it stands */
     ctl_app.enable = 1;
 #endif
     HAL_UART_RX_IRQ_ENABLE();
@@ -173,17 +182,69 @@ static void ctl_app_sense(void)
                                     + ctl_app_div((int64_t)CTL_APP_SENSE_SPAN * ctl_app.code, (int64_t)CTL_APP_ADC_CODES));
 }
 
-/* stand where it is: the setpoint becomes what the sensor reads now; nothing is driven until the next period */
+/* stand where it is: the setpoint becomes what the sensor reads now; the carry is the caller's */
 static void ctl_app_hold(void)
 {
     ctl_app.tick = 0;
     ctl_app_sense();
     ctl_app.setpoint = ctl_app.measurement;
-    ctl_app.error = 0; ctl_app.output = 0; ctl_app.saturated = 0;
+    ctl_app.error = 0; ctl_app.output = ctl_app.carry; ctl_app.saturated = 0;
 }
 
-static void ctl_app_to_core(void)
+/* the integral part of the program's output, a count: what the pid that feeds its output directly has built up.
+ * 0 for a program with no such pid (control_vm.Machine.integral_out) */
+static int32_t ctl_app_prog_integral(void)
 {
+    const uint8_t *img = ctl_app.load.active, *r = img + CTL_VM_HEADER;
+    const int32_t *st = ctl_app.load.vm.st;
+    uint8_t i, src = 255u, scratch = 0;
+    uint16_t a = 0;
+    for (i = 0; i < img[7]; i++) {
+        if (r[2] == CTL_VM_OP_OUT) { src = r[7]; break; }
+        r += ctl_vm_u16(r);
+    }
+    r = img + CTL_VM_HEADER;
+    for (i = 0; i < img[7]; i++) {
+        if (i == src) {
+            const uint8_t *k = r + 7u + r[3] + 6u;                       /* the pid's integral coefficient */
+            if (r[2] != CTL_VM_OP_PID) return 0;
+            return ctl_mul(ctl_vm_i32(k), k[4], (int64_t)st[a + 1u] * (int64_t)4294967296LL + (int64_t)ctl_vm_word(st[a]), &scratch);
+        }
+        a = (uint16_t)(a + r[6]);
+        r += ctl_vm_u16(r);
+    }
+    return 0;
+}
+
+/* at a change of source: the steady load as the outgoing controller knew it (the carry it ran with plus its own
+ * integral part), inside the drive's full scale; under one step of the drive it is nothing */
+static void ctl_app_take_carry(uint8_t faulted)
+{
+    int64_t t = 0;
+    uint8_t scratch = 0;
+    if (ctl_app.enable) {
+        t = ctl_app.carry;
+        if (ctl_app.source == CTL_APP_SRC_CORE) t += CTL_CORE_INTEGRAL(&ctl_core, &scratch);
+        else if (ctl_app.source == CTL_APP_SRC_PROGRAM && !faulted) t += ctl_app_prog_integral();
+        if (t > (int64_t)CTL_APP_DRIVE_FULL) t = (int64_t)CTL_APP_DRIVE_FULL;
+        if (t < -(int64_t)CTL_APP_DRIVE_FULL) t = -(int64_t)CTL_APP_DRIVE_FULL;
+        if (ctl_app_div(((t < 0) ? -t : t) * (int64_t)CTL_APP_PWM_TOP, (int64_t)CTL_APP_DRIVE_FULL) == 0) t = 0;
+    }
+    ctl_app.carry = (int32_t)t;
+}
+
+/* a controller's output plus the carry, inside the drive's full scale (outside it: saturated) */
+static int32_t ctl_app_with_carry(int32_t out)
+{
+    int64_t t = (int64_t)out + ctl_app.carry;
+    if (t > (int64_t)CTL_APP_DRIVE_FULL) { t = (int64_t)CTL_APP_DRIVE_FULL; ctl_app.saturated = 1; }
+    else if (t < -(int64_t)CTL_APP_DRIVE_FULL) { t = -(int64_t)CTL_APP_DRIVE_FULL; ctl_app.saturated = 1; }
+    return (int32_t)t;
+}
+
+static void ctl_app_to_core(uint8_t faulted)
+{
+    ctl_app_take_carry(faulted);
     CTL_CORE_RESET(&ctl_core);
     ctl_app.source = CTL_APP_SRC_CORE;
     ctl_app.sp_slot = (uint8_t)CTL_CORE_SP_SLOT;
@@ -195,31 +256,32 @@ static void ctl_app_to_core(void)
 /* one control period */
 static void ctl_app_period(void)
 {
-    int32_t in[2], out[1];
+    int32_t in[2], out[1], total = 0;
     uint8_t scratch = 0;
     ctl_app_sense();
     ctl_app.error = ctl_sat((int64_t)ctl_app.setpoint - ctl_app.measurement, &scratch);
     ctl_app.saturated = 0;
-    ctl_app.output = 0;
     in[ctl_app.sp_slot] = ctl_app.setpoint;
     in[ctl_app.y_slot] = ctl_app.measurement;
     out[0] = 0;
     if (ctl_app.enable && ctl_app.source == CTL_APP_SRC_PROGRAM) {
         if (ctl_vm_step(&ctl_app.load.vm, in, out)) {
             ctl_app.fault = CTL_APP_FAULT_PROGRAM;          /* its arithmetic left 32 bits: the core holds from here */
-            ctl_app_to_core();
+            ctl_app_to_core(1);
+            total = ctl_app.output;
         } else {
-            ctl_app.output = out[0];
             ctl_app.saturated = ctl_app.load.vm.saturated;
+            total = ctl_app_with_carry(out[0]);
         }
     } else if (ctl_app.enable && ctl_app.source == CTL_APP_SRC_CORE) {
         if (CTL_CORE_STEP(&ctl_core, in, out)) {
             ctl_app.fault = CTL_APP_FAULT_CORE; ctl_app.enable = 0;     /* the core itself: off until restart */
         } else {
-            ctl_app.output = out[0];
             ctl_app.saturated = (uint8_t)(CTL_CORE_SATURATED(&ctl_core) ? 1u : 0u);
+            total = ctl_app_with_carry(out[0]);
         }
     }
+    ctl_app.output = total;
     ctl_app_drive(ctl_app.output);
     ctl_app.periods++;
 }
@@ -246,6 +308,7 @@ uint8_t ctl_app_command(uint8_t has_setpoint, int32_t setpoint, uint8_t has_enab
         if (enable && !ctl_app.enable) {                    /* start from rest */
             if (ctl_app.source == CTL_APP_SRC_CORE) { CTL_CORE_RESET(&ctl_core); }
             else { ctl_vm_reset(&ctl_app.load.vm, ctl_app.load.active); }
+            ctl_app.carry = 0;                              /* nothing was on the drive */
         }
         ctl_app.enable = (uint8_t)(enable != 0u);
     }
@@ -300,6 +363,7 @@ uint8_t ctl_app_commit(void)
             ctl_app.sp_slot = sp;
             ctl_app.y_slot = (uint8_t)(1u - ctl_app.sp_slot);
             ctl_app.ticks_per_period = ticks;
+            ctl_app.carry = 0;                               /* the loop is off: nothing is on the drive */
             ctl_app_hold();                                  /* nothing is commanded yet: hold where it stands */
         }
     }
@@ -310,7 +374,7 @@ uint8_t ctl_app_commit(void)
 uint8_t ctl_app_use_core(void)
 {
     if (ctl_app.fault == CTL_APP_FAULT_CORE) return CTL_APP_FAULTED;
-    if (ctl_app.source != CTL_APP_SRC_CORE) ctl_app_to_core();
+    if (ctl_app.source != CTL_APP_SRC_CORE) ctl_app_to_core(0);
     return CTL_LOAD_OK;
 }
 
@@ -320,6 +384,7 @@ uint8_t ctl_app_use_program(void)
     if (ctl_app.fault) return CTL_APP_FAULTED;
     if (!ctl_app.load.have) return CTL_APP_NO_PROGRAM;
     if (ctl_app.source != CTL_APP_SRC_PROGRAM) {
+        ctl_app_take_carry(0);
         ctl_vm_reset(&ctl_app.load.vm, ctl_app.load.active);
         ctl_app.source = CTL_APP_SRC_PROGRAM;
         ctl_app.sp_slot = ctl_app.prog_sp_slot;

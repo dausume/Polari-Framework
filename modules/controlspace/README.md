@@ -175,15 +175,44 @@ The caller owns time (`advance(t, measurement)` at every step of its world), so 
 step of the world: at MuJoCo's 2 ms step a 0.3 to 0.9 ms step time shows as one step.
 
 What the selftests show (the bench profile, a 0.3 m arm with a 0.5 kg payload, in MuJoCo): the timed and the untimed
-loop both hold the arm level, at most 0.0011 rad apart on the way; a swap over the link held by the core for about
-120 ms lets the arm sag 0.047 rad, because this core is proportional only; after a swap the program holds where the
-arm stood, so whoever asked for the swap sends the setpoint again; over thirty simulations with different draws a
-swap out of the kept library took 38.7 to 65.1 ms and every run ended at its target; the same seed replays the same
-world.
+loop both hold the arm level, at most 0.0011 rad apart on the way; over a swap through the core (about 120 ms on the
+core) the joint moves at most 0.00004 rad, because the weight is handed on at each change of source (cs-15, below;
+without the carry the same swap moves it 0.088 rad); over thirty simulations with different draws a swap out of the
+kept library took 38.7 to 65.1 ms and every run ended at its target; the same seed replays the same world.
 
 Limits, stated: commands, the sensor's conversion and the reports are not timed; one loop per joint, no arm scene
 yet; the step timing a design is taken to cost like is the caller's statement (the profile times the designs that
 were profiled, not this one); the profile is the simulated bench chip's, not an arm's.
+
+### The steady load is carried over a change of source (cs-15)
+
+A swap is only usable in a task if the arm holds steady through it. Two things make it so:
+
+- **The core has integral action.** A core that only answers the error of the moment gives way under a steady load
+  (a weight); what the board falls back on must hold against it. The cases' core is a PI (`control_vm_cases.CORE`).
+- **The load is handed on.** At every change of source (`use-core`, `use-program`, a program's fault) the firmware
+  takes the integral part of the outgoing controller's output, which is what it had built up against the steady
+  load, adds it to the carry it ran with, and from there drives the incoming controller's output plus that carry,
+  inside the drive's full scale (`ctl_app.c`: `ctl_app_take_carry`, `ctl_app_with_carry`; the models:
+  `AppModel._take_carry`, `FixedController.integral_out`, `Machine.integral_out`, `control_sim.Controller.integral_out`,
+  `TimedLoop`). The incoming controller still starts from rest with the setpoint at the reading.
+
+What is deliberately not carried: what the outgoing controller was doing about the error of the moment (its
+proportional and derivative parts), so a change of source during a move brakes and does not coast; a faulted program's
+integral (its state is not trusted: the carry stays as it was); anything over a restart or from off (nothing was on
+the drive); a carry under one step of the drive.
+
+Limits, stated. The integral part is read only from a pid that feeds the output directly; any other design hands on
+nothing of its own. The carry stays until the loop is turned off: a controller with integral action works off what no
+longer fits (after a move the load is another), one without keeps it as a constant offset. A pid's own limits do not
+know the carry, so with a large carry its integral can wind up to its own limit while the drive is already full.
+After a hand-over the setpoint is the reading of that moment, so over many swaps the held place can creep by the
+sensor's resolution each time; the one who asked can send the setpoint again.
+
+On the chip (simulated ATmega328P, the cases' build with the PI core): flash 25,956 of 32,256 B, static RAM 1,488 of
+2,048 B. The frame-exact chip scenarios compile a proportional core in (`CORE_PROPORTIONAL`), because they cannot know
+in which period an event landed; the integral core and the carry are held on the chip by `whole_carry`, on states that
+no longer depend on the period.
 
 ### The kept library: more controllers than RAM holds (cs-12c)
 

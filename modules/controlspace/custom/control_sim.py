@@ -292,6 +292,16 @@ class Controller:
         self.values = {}
         self.ticks = 0
 
+    def integral_out(self, actuator):
+        """The integral part of the output to `actuator`: what the pid that feeds that output directly has built up
+        against a steady load. 0.0 for a design with no such pid. As the fixed-point controllers' integral_out."""
+        d = self.design
+        out = next(n for n in d['outputs'] if d['specs'][n]['params']['actuator'] == actuator)
+        src = d['specs'][out]['inputs'][0]
+        if d['specs'][src]['kind'] != 'pid':
+            return 0.0
+        return d['specs'][src]['params']['ki'] * self.state[src].get('i', 0.0)
+
     def step(self, inputs):
         """inputs: {input node name: value}. Every input node must be given (a missing measurement is refused,
         never read as 0). -> {actuator: value}."""

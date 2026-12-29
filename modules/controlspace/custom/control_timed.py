@@ -9,6 +9,9 @@ board is only timing, read from a ControlTimingProfile (control_timing):
     is an OVERRUN: the output of that period is not applied, the last one stays);
   - a change of program with the loop on goes through the CORE: after a `use-core` time the core holds where the joint
     stands, after the `load` (or `select`) and `use-program` times the new program starts from rest, holding;
+  - THE STEADY LOAD IS CARRIED over every change of source, as the firmware does it (cs-15, ctl_app.c): the integral part
+    of the outgoing controller's output is added to the carry, and the drive is the incoming controller's output plus
+    the carry, inside the drive's full scale. The carry is 0 from off and after a restart;
   - after a restart nothing is driven for the `restart-hold` time, then the loop holds on its core, or stays off, as
     the profiled build states.
 
@@ -33,11 +36,15 @@ NONE, PROGRAM, CORE = 'none', 'program', 'core'
 
 
 class TimedLoop:
-    def __init__(self, profile, design, core, setpoint_node, measurement_node, actuator, step_of, core_step_of, n_samples, seed):
+    def __init__(self, profile, design, core, setpoint_node, measurement_node, actuator, step_of, core_step_of, n_samples, seed, drive_full):
         """profile: a control_timing profile. design, core: control_sim.design_specs(...) of the program and of the
         compiled core; both use the same three node names. step_of / core_step_of: which of the profile's step timings
         stands for each, as (profiled design, form): the profile times the designs that were profiled, and the caller
-        says which one this design is taken to cost like. n_samples, seed: this simulation's draw."""
+        says which one this design is taken to cost like. n_samples, seed: this simulation's draw. drive_full: the
+        drive's full scale in the output's unit (the output with its carry is kept inside +- it)."""
+        if drive_full is None or not drive_full > 0:
+            raise ValueError('state drive_full: the drive\'s full scale in the output\'s unit')
+        self.drive_full, self.carry = float(drive_full), 0.0
         self.p = profile
         self.sp, self.y, self.act = setpoint_node, measurement_node, actuator
         self.at_restart = profile['implementation'].get('at_restart')
@@ -78,6 +85,14 @@ class TimedLoop:
     def _active(self):
         return self.core if self.source == CORE else self.ctl
 
+    def _take_carry(self):
+        """The steady load as the outgoing controller knew it: its carry plus its own integral part."""
+        t = 0.0
+        if self.enable and self.source != NONE:
+            t = self.carry + self._active().integral_out(self.act)
+            t = max(-self.drive_full, min(self.drive_full, t))
+        self.carry = t
+
     def _hold(self, t):
         if self.measurement is not None:
             self.setpoint = self.measurement
@@ -96,6 +111,7 @@ class TimedLoop:
         if enable is not None:
             if enable and not self.enable:
                 self._active().reset()
+                self.carry = 0.0
             self.enable = bool(enable)
             if not self.enable:
                 self.output, self.pending = 0.0, []
@@ -126,7 +142,7 @@ class TimedLoop:
     def restart(self, t):
         """The board restarts at t: nothing is driven until the restart-hold time has passed."""
         self.output, self.pending, self.events, self.swapping = 0.0, [], [], False
-        self.source, self.enable = NONE, False
+        self.source, self.enable, self.carry = NONE, False, 0.0
         self.down_until = t + self.take('restart-hold')
         self.log.append((t, 'restart'))
         return self.down_until
@@ -147,6 +163,7 @@ class TimedLoop:
         while self.events and self.events[0][0] <= t + 1e-12:
             _te, what, arg = self.events.pop(0)
             self.pending = []
+            self._take_carry()
             if what == 'to-core':
                 self.core.reset()
                 self.source = CORE
@@ -166,7 +183,8 @@ class TimedLoop:
             began = self.next_period
             self.next_period = began + ctl.dt
             self.periods += 1
-            u = ctl.step({self.sp: self.setpoint, self.y: self.measurement})[self.act]
+            u = ctl.step({self.sp: self.setpoint, self.y: self.measurement})[self.act] + self.carry
+            u = max(-self.drive_full, min(self.drive_full, u))
             cost = self.take('step', *self._steps[self.source])
             if cost >= ctl.dt:
                 self.overruns += 1                        # the step did not fit its period: this output is not applied

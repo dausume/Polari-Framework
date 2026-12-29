@@ -646,6 +646,73 @@ check('what a board does at restart is the build\'s stated choice: built with at
       and '#define CTL_CORE_AT_RESTART_HOLD 1' in PH['files']['ctl_app_cfg.h'] and '#define CTL_CORE_AT_RESTART_HOLD 0' in P['files']['ctl_app_cfg.h']
       and 'design' not in st2[0], (runs4[0][:2], runs4[1][-1], runs4[2][:2], st4[-1]))
 
+
+# ---------------------------------------------------------------- the steady load is carried over a change of source (cs-15)
+# a LOAD the bench mechanism does not have: the sensor is held at one code whatever the drive does, so the controller's
+# integral part builds up as it would against a weight
+def stuck(a, n, code=400):
+    for _ in range(n * a.ticks_per_period):
+        a.tick_(code)
+
+
+a5 = FW.AppModel(KNOBS, CAPS, P['scale'], P['core'])
+a5.use_core(400)
+a5.command(enable=True)
+a5.command(setpoint=a5.setpoint + 40)                   # 40 counts above where it stands: an error that does not go away
+stuck(a5, 30)
+core_i, core_out = a5.fc.integral_out(), a5.output
+img5 = IMG['integral']
+a5.begin(len(img5)); a5.data(0, img5); a5.commit(400)
+r_up = a5.use_program(400)
+at_up = (a5.carry, a5.output, a5.setpoint == a5.measurement)
+stuck(a5, 1)
+first_prog = a5.output                                  # the program from rest, no error: its own output is 0
+a5.command(setpoint=a5.setpoint + 40)
+stuck(a5, 30)
+prog_i, carry_before = a5.load.machine.integral_out(), a5.carry
+a5.use_core(400)
+at_uc = a5.carry
+stuck(a5, 1)
+back_on_core = a5.output
+a5.command(enable=False); stuck(a5, 1); off_out = a5.output
+a5.command(enable=True); stuck(a5, 1)
+from_off = (a5.carry, a5.output)
+b5 = FW.AppModel(KNOBS, CAPS, P['scale'], P['core'])
+b5.use_core(400); b5.command(enable=True); b5.command(setpoint=b5.setpoint + 1); stuck(b5, 3)
+small_i = b5.fc.integral_out()
+b5.begin(len(img5)); b5.data(0, img5); b5.commit(400); b5.use_program(400)
+one_step = -(-P['scale']['drive_full'] // (2 * KNOBS['pwm_top']))        # the smallest count the drive shows as one step (rounded half up)
+check('THE STEADY LOAD IS CARRIED over a change of source (cs-15), against a load (the sensor held at one code, an error of 40 '
+      'counts that does not go away): after 30 periods the core\'s output is %d counts, %d of them its INTEGRAL part; use-program '
+      'then hands exactly that integral part on (carry %d; what the core did about the error of the moment is dropped), the '
+      'program starts from rest with the setpoint at the reading and the drive is carry + its own output = %d; 30 periods on, '
+      'the program\'s own integral part is %d, and use-core hands on the SUM (%d + %d = %d), which the core starts from (%d). '
+      'Turned off the drive is %d, and turned on again nothing is carried (%d). An integral part under one step of the drive '
+      '(%d counts, a step is %d) is carried as nothing (%d)'
+      % (core_out, core_i, at_up[0], first_prog, prog_i, carry_before, prog_i, at_uc, back_on_core, off_out, from_off[0], small_i, one_step, b5.carry),
+      r_up == VM.R_OK and core_i > one_step and core_out > core_i and at_up == (core_i, core_i, True) and first_prog == core_i
+      and prog_i > 0 and carry_before == core_i and at_uc == core_i + prog_i and back_on_core == at_uc
+      and off_out == 0 and from_off == (0, 0) and 0 < small_i < one_step and b5.carry == 0,
+      (core_out, core_i, at_up, first_prog, prog_i, at_uc, back_on_core, off_out, from_off, small_i, one_step, b5.carry))
+# the same hand-overs on the bench mechanism, in the middle of moves, for the C to be held to
+S5 = ['P 400', 'T 120'] + part('uc_5', step='use-core') + down(cmd(enable=True)) + ['T 30'] + load('integral')[0]
+S5 += down(cmd(setpoint=0.9)) + ['T 400'] + part('up_5', step='use-program') + ['T 300'] + down(cmd(setpoint=-0.6)) + ['T 700']
+S5 += part('uc_5b', step='use-core') + ['T 300', 'S', 'T 9000', 'S']
+WANT5, m5 = model(S5)
+runs5, cur = [], []
+for w in WANT5:
+    if w[0] == 'p':
+        cur.append([int(x) for x in w.split()[1:]])
+    elif w[0] == 's':
+        runs5.append(cur)
+        cur = []
+check('the same hand-overs in the middle of moves on the bench mechanism (which has no load): a carry is handed on (%d counts '
+      'at the end, never taken back while the loop is on), the core\'s own integral works it off, and the mechanism comes to '
+      'rest and stays (the last 200 periods at code %d with the drive at 0)'
+      % (m5.app.carry, runs5[1][-1][0]),
+      m5.app.carry != 0 and len({r_[0] for r_ in runs5[1][-200:]}) == 1 and all(r_[3] == 0 for r_ in runs5[1][-200:]) and m5.app.source == FW.SRC_CORE,
+      (m5.app.carry, runs5[1][-3:]))
+
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
     skipped.append('no C compiler on this host: the loop\'s C was NOT compared with its model')
@@ -667,6 +734,11 @@ else:
                   'what its model does over that scenario: the %d bytes it sends, every control period and every counter'
                   % (len(WANT3[-1]) // 2 - 1), got3 == WANT3,
                   next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got3, WANT3)) if g != w), (len(got3), len(WANT3), r3.stderr[:300])))
+            r5 = subprocess.run([exe], input='\n'.join(S5) + '\n', capture_output=True, text=True, timeout=120)
+            got5 = r5.stdout.split('\n')[:-1]
+            check('and the C hands the load on as its model does: over the hand-overs in the middle of moves, every one of %d '
+                  'control periods and every byte sent' % sum(1 for w in WANT5 if w[0] == 'p'), got5 == WANT5,
+                  next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got5, WANT5)) if g != w), (len(got5), len(WANT5), r5.stderr[:300])))
             open(os.path.join(tmp, 'ctl_app_cfg.h'), 'w').write(PH['files']['ctl_app_cfg.h'])
             exe_h = os.path.join(tmp, 'app_hold')
             bh = subprocess.run([CC, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-o', exe_h, os.path.join(tmp, 'host_main.c')],

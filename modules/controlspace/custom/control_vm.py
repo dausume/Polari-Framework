@@ -340,6 +340,19 @@ class Machine:
     def _mul(self, c, x):
         return self._sat(FX.shift_round(c[0] * x, c[1]))
 
+    def integral_out(self):
+        """The integral part of the output, a count: what the pid that feeds the (first) output directly has built up.
+        0 for a program with no such pid. As control_fixed.FixedController.integral_out. Changes nothing."""
+        out = next(r for r in self.recs if r['op'] == 'output')
+        r = self.recs[out['x'][0]]
+        if r['op'] != 'pid':
+            return 0
+        a = r['at']
+        acc = self.st[a] | (self.st[a + 1] << 32)
+        if acc >= 1 << 63:
+            acc -= 1 << 64
+        return max(-FX.I32_MAX, min(FX.I32_MAX, FX.shift_round(r['ki_dt'][0] * acc, r['ki_dt'][1])))
+
     def step_counts(self, inputs):
         """inputs: the counts, in slot order. -> the outputs' counts, in slot order."""
         if len(inputs) != self.n_in or any(not isinstance(q, int) or abs(q) > FX.I32_MAX for q in inputs):
