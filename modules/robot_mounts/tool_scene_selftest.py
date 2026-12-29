@@ -289,6 +289,31 @@ check('one feed of a wire as timed steps: 0.30 m at 0.05 m/s is 6.0 s, strip 0.5
       abs(f1['seconds'] - 7.18) < 1e-9 and [r['step'] for r in f1['steps']] == ['feed through the guide', 'strip', 'feed on to the cut place', 'cut']
       and f2['seconds'] is None and len(f2['not_stated']) == 2, (f1, f2))
 
+# ---- a stack on the arm scene: the cutter of a wire feed changed
+FACE2 = ([0.0, 0.0, 0.04], [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+GD = dict(HEADS[0], name='guide', mass_kg=0.08, com_m=[0, 0, 0.02], always_fitted=True, operation='guide', stack_face=FACE2, stacks_on=None)
+CT = dict(HEADS[0], name='cut', mass_kg=0.07, com_m=[0, 0, 0.01], operation='cut', stacks_on='guide', stack_face=None)
+CT2 = dict(CT, name='cut-b', mass_kg=0.11)
+w = World()
+loops = {j: TD.TimedLoop(KEPT, jdesign(j, j + '-f'), jdesign(j, j + '-c'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'),
+                         10, i, next(x for x in SET['joints'] if x['name'] == j)['effort_nm']) for i, j in enumerate(sorted(PHYS))}
+arm = AS.ArmScene(SET, loops, lambda: w.t, lambda j: w.q[j], lambda j, v: w.u.__setitem__(j, v), w.step)
+chs = TH.Changer(CP, [GD, CT, CT2], STATIONS[:2], {'rack_d': 'cut-b'}, on_arm='guide', stacked=['cut'])
+tss = TS.ToolScene(arm, chs, {}, {k: POSE[k] for k in ('rack_g', 'rack_d')}, 0.002, w.set_carried, {})
+arm.enable(True)
+kg0 = tss.carried_kg()
+x1 = tss.top_off('rack_g')
+go(tss, 'rack_g')
+x2 = tss.top_off('rack_g')
+kg1 = tss.carried_kg()
+go(tss, 'rack_d')
+x3 = tss.top_on('rack_d')
+check('a stack on the arm scene: the arm carries guide and cutter, %.2f kg with the coupling halves; the cutter is left '
+      'in a pocket only with the arm there, and the arm then carries %.2f kg; the other cutter is fitted on at its '
+      'pocket and the arm carries %.2f kg, which the world is told (%.2f kg)' % (kg0, kg1, tss.carried_kg(), w.kg),
+      abs(kg0 - 0.35) < 1e-12 and x1['ok'] is False and x2['ok'] and abs(kg1 - 0.23) < 1e-12 and x3['ok']
+      and abs(tss.carried_kg() - 0.39) < 1e-12 and abs(w.kg - 0.39) < 1e-12 and chs.stack_now() == ['guide', 'cut-b'], (x1, x2, x3))
+
 # ---- refusals at construction
 def build(**k):
     w = World()

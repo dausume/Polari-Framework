@@ -136,8 +136,8 @@ A drive unit is named, never described: its mass, torque and speed are given by 
   per feed, and the answer gives how far to feed between strip and cut. The feed sits on its OWN coupling on the link
   before the hand (link 6 on OpenArm), so the wire does not cross the last joint; `sampler_loads` puts several
   couplings' loads into one arm sample set. A wire the arm's twist joints turn (`needs_swivel`) must be able to turn
-  freely in some way through (`swivel` on a passage), or the spool must swivel instead. Not built: the `Changer` taking one head of a stack off and putting
-  another on.
+  freely in some way through (`swivel` on a passage), or the spool must swivel instead. The `Changer` changes the outermost head of a stack at a station
+  (`top_off`, `top_on`), the rest staying on the arm: another cutter for another wire kind.
 - `Changer`: the state of one coupling and its stations and the only order allowed. A head is at every moment held by
   the locked coupling or by a station; the spindle runs only where its torque is taken and its engine is fed;
   `power_lost()` says what would fall.

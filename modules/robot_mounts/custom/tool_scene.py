@@ -74,10 +74,34 @@ class ToolScene:
 
     def _tell(self):
         self.riding = self.changer.rides_on_arm()
-        self.set_carried(self.loads[self.riding]['loads'])
+        stack = self.changer.stack_now() if self.riding else []
+        if len(stack) > 1:                      # heads in series: the whole stack's masses, each from the face before it
+            c = TH.carried_stack(self.changer.coupling, [self.changer.heads[h] for h in stack], self.units)
+            if c['unknown']:
+                raise ValueError('what the arm carries with %s is not known: %s' % (' + '.join(stack), '; '.join(c['unknown'])))
+            self.now_carried = c
+        else:
+            self.now_carried = self.loads[self.riding]
+        self.set_carried(self.now_carried['loads'])
+
+    def _top(self, station, fn):
+        why = self.at(station)
+        if why:
+            return dict(ok=False, why=why)
+        r = fn(station)
+        self._tell()
+        return r
+
+    def top_off(self, station):
+        """Leave the outermost head of the stack in a station, with the arm there."""
+        return self._top(station, self.changer.top_off)
+
+    def top_on(self, station):
+        """Fit the head waiting in a station onto the outermost head on the arm, with the arm there."""
+        return self._top(station, self.changer.top_on)
 
     def carried_kg(self):
-        return self.loads[self.riding]['total_kg']
+        return self.now_carried['total_kg']
 
     # ---- where the arm is
     def at(self, station):

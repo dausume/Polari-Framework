@@ -626,7 +626,7 @@ class Changer:
     coupling (locked on), `mated` the station the coupling's face is at, `seated` {station: head}, `station_locked`
     {station: True/False}, `running` the head whose spindle turns."""
 
-    def __init__(self, coupling, heads, stations, seated, on_arm=None, free_run_torque_nm=None):
+    def __init__(self, coupling, heads, stations, seated, on_arm=None, free_run_torque_nm=None, stacked=()):
         """seated: {station name: head name} at the start; on_arm: the head locked on the arm at the start, or None.
         free_run_torque_nm: the torque up to which a spindle may run on the arm with no station (what the arm and
         the coupling were shown to hold, by the caller); None = a spindle never runs off a station."""
@@ -636,7 +636,10 @@ class Changer:
         for s, h in seated.items():
             if s not in self.stations or h not in self.heads:
                 raise ValueError("seated: station '%s' or head '%s' is not one of these" % (s, h))
-        placed = list(seated.values()) + ([on_arm] if on_arm else [])
+        stacked = list(stacked)             # heads fitted in series onto the one on the coupling, from it outward
+        if stacked and on_arm is None:
+            raise ValueError('stacked: heads are fitted onto the head on the coupling, and none is on it')
+        placed = list(seated.values()) + ([on_arm] if on_arm else []) + stacked
         if on_arm is not None and on_arm not in self.heads:
             raise ValueError("on_arm: '%s' is not one of these heads" % on_arm)
         if sorted(placed) != sorted(self.heads):
@@ -645,6 +648,12 @@ class Changer:
         self.seated = {s: seated.get(s) for s in self.stations}
         self.station_locked = {s: (self.seated[s] is not None and self.stations[s]['locks']) for s in self.stations}
         self.on_arm = on_arm
+        self.stacked = []
+        for h in stacked:
+            why = self._fits_on_top(h)
+            if why:
+                raise ValueError('stacked: ' + why)
+            self.stacked.append(h)
         self.mated = None
         self.running = None
         self.free_run_torque_nm = free_run_torque_nm
@@ -707,6 +716,8 @@ class Changer:
             return self._no('no head is on the coupling')
         if self.heads[h].get('always_fitted'):
             return self._no("head '%s' is always fitted: it is not put down" % h)
+        if self.stacked:
+            return self._no("head '%s' has '%s' fitted onto it: the outermost head comes off first" % (h, self.stacked[-1]))
         if self.mated is None or self.seated[self.mated] != h:
             return self._no("head '%s' is in no station: it would fall" % h)
         s = self.stations[self.mated]
@@ -779,6 +790,59 @@ class Changer:
         st = next((s for s, x in self.seated.items() if x == self.running), None)
         return st if st is not None else 'arm'
 
+    # -- heads in series: only the outermost one is taken off or put on, at a station, with the rest staying on the arm
+    def stack_now(self):
+        """The heads on the arm from the coupling outward ([] with none)."""
+        return ([self.on_arm] if self.on_arm else []) + list(self.stacked)
+
+    def _fits_on_top(self, h):
+        top = self.stack_now()[-1] if self.on_arm else None
+        if top is None:
+            return 'no head is on the coupling'
+        if self.heads[h].get('stacks_on') != top:
+            return "head '%s' is fitted onto '%s', and the outermost head on the arm is '%s'" % (h, self.heads[h].get('stacks_on'), top)
+        if self.heads[top].get('stack_face') is None:
+            return "head '%s' states no stack face" % top
+        return ''
+
+    def top_off(self, station):
+        """The outermost head of the stack is left in a station (the arm at it): seated, the station locked, then let
+        go. The head on the coupling itself is not a top: it is put down with put_down."""
+        if station not in self.stations:
+            return self._no("no station '%s'" % station)
+        if not self.stacked:
+            return self._no('no head is fitted onto the one on the coupling')
+        if self.running is not None:
+            return self._no('the spindle is running')
+        if self.mated is not None:
+            return self._no("the arm is at station '%s'" % self.mated)
+        if self.seated[station] is not None:
+            return self._no("station '%s' holds head '%s'" % (station, self.seated[station]))
+        h = self.stacked.pop()
+        self.seated[station] = h
+        self.station_locked[station] = self.stations[station]['locks']
+        return self._did('%s left in %s' % (h, station))
+
+    def top_on(self, station):
+        """The head waiting in a station is fitted onto the outermost head on the arm (the arm at it): locked on,
+        then the station lets go."""
+        if station not in self.stations:
+            return self._no("no station '%s'" % station)
+        h = self.seated.get(station)
+        if h is None:
+            return self._no("no head is in station '%s'" % station)
+        if self.running is not None:
+            return self._no('the spindle is running')
+        if self.mated is not None:
+            return self._no("the arm is at station '%s'" % self.mated)
+        why = self._fits_on_top(h)
+        if why:
+            return self._no(why)
+        self.stacked.append(h)
+        self.seated[station] = None
+        self.station_locked[station] = False
+        return self._did('%s fitted onto %s' % (h, self.stack_now()[-2]))
+
     def rides_on_arm(self):
         """The head whose weight the arm carries now: the one on the coupling, unless a station holds it too (then
         the station is taken to carry it). None = the coupling's arm half only."""
@@ -793,7 +857,7 @@ class Changer:
             st = next((s for s, x in self.seated.items() if x == h), None)
             by_station = st is not None and (not self.stations[st]['locks'] or (
                 self.station_locked[st] and self.stations[st]['holds_without_power']))
-            by_arm = self.on_arm == h and self.coupling['holds_without_power']
+            by_arm = h in self.stack_now() and self.coupling['holds_without_power']   # a stack's joints are the same coupling
             if not (by_station or by_arm):
                 out.append("head '%s' is held by nothing without power" % h)
         return out

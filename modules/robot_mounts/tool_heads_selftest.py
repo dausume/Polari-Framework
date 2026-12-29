@@ -358,6 +358,32 @@ check('the cut falls INSIDE the bared length: the stripper bares 12 mm, its face
       and abs(wc['cut']['next_start_bare_m'] - 0.006) < 1e-12 and wc['cut']['both_bare'] and len(wc['sequence']) == 4 and '0.024 m' in wc['sequence'][2]
       and 'within the bared length' in bad(lambda: TH.cut_place(0.012, 0.02, 0.03))
       and 'drawn back' in TH.wire_feed(fc, [gd, sr, ct], COVERED, cut=dict(strip_length_m=0.05, cut_from_strip_start_m=0.04))['why'], wc)
+# ---- one head of a stack changed: another cutter for another wire kind
+ct2 = dict(ct, name='cut-glass')
+FP = [dict(pockets[0], name=n, coupling='fc') for n in ('f1', 'f2')]
+sc_ = TH.Changer(fc, [gd, sr, ct, ct2], FP, {'f1': 'cut-glass'}, on_arm='guide', stacked=['strip', 'cut'])
+m1 = sc_.top_on('f1')
+m2 = sc_.top_off('f1')
+o1 = sc_.top_off('f2')
+o2 = sc_.top_on('f1')
+check('the outermost head of a stack is changed at a station with the rest staying on the arm: the copper cutter is left '
+      'in a free pocket (seated and locked there), the glass cutter is taken from its pocket onto the stripper. Refused: '
+      'fitting a head while the place it goes onto is taken, leaving a head in a pocket that holds one; the guide under '
+      'the stack is never let go; nothing falls if power is lost',
+      m1['ok'] is False and "outermost head on the arm is 'cut'" in m1['why'] and m2['ok'] is False and "holds head 'cut-glass'" in m2['why']
+      and o1 == dict(ok=True, did='cut left in f2') and o2 == dict(ok=True, did='cut-glass fitted onto strip')
+      and sc_.stack_now() == ['guide', 'strip', 'cut-glass'] and sc_.seated == dict(f1=None, f2='cut') and sc_.station_locked['f2']
+      and sc_.unlock_coupling()['ok'] is False and sc_.power_lost() == []
+      and 'none is on it' in bad(lambda: TH.Changer(fc, [gd, sr], FP, {'f1': 'guide'}, stacked=['strip']))
+      and "fitted onto 'strip'" in bad(lambda: TH.Changer(fc, [gd, sr, ct], FP, {'f1': 'strip'}, on_arm='guide', stacked=['cut'])), (m1, m2, o1, o2))
+s2 = TH.Changer(fc, [gd, sr, ct], FP, {}, on_arm='guide', stacked=['strip', 'cut'])
+s2.top_off('f1')
+s2.top_off('f2')
+check('a stack comes apart from the outside in (cutter, then stripper) down to the guide alone, and goes back in the same '
+      'order only: the cutter is refused while the stripper is off',
+      s2.stack_now() == ['guide'] and s2.top_off('f1')['ok'] is False and s2.top_on('f1')['ok'] is False
+      and s2.top_on('f2')['ok'] and s2.top_on('f1')['ok'] and s2.stack_now() == ['guide', 'strip', 'cut'])
+
 TW = dict(COVERED, needs_swivel=True)
 gsw = dict(gd, passage=dict(gd['passage'], swivel=True))
 gno = dict(gd, passage=dict(gd['passage'], swivel=False))
