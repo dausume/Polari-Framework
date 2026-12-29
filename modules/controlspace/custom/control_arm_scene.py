@@ -125,8 +125,14 @@ class ArmScene:
             self.ramp = None
         return why or 'applied'
 
-    def move(self, pose, seconds):
-        """The same target, approached on a straight line in joint space over `seconds` from the setpoints as they are."""
+    def move(self, pose, seconds, profile='line'):
+        """The same target, approached on a straight line in joint space over `seconds` from the setpoints as they are.
+        profile 'line': at constant speed (the setpoints start and stop moving at once, which asks the loops for a jump
+        in speed at both ends). 'smooth': along the same line with the share done s = 3 f^2 - 2 f^3 of the time share f,
+        so the speed starts and ends at zero and peaks at 1.5 times the average in the middle."""
+        if profile not in ('line', 'smooth'):
+            raise ValueError("move: profile 'line' or 'smooth'")
+        self.profile = profile
         if not seconds > 0:
             raise ValueError('move: a positive time')
         why = self.refusal(pose)
@@ -182,7 +188,8 @@ class ArmScene:
         if self.ramp:
             t0, t1, a, b = self.ramp
             f = min(1.0, (t - t0) / (t1 - t0))
-            why = self._send({j: a[j] + f * (b[j] - a[j]) for j in self.joints})
+            g = f * f * (3.0 - 2.0 * f) if getattr(self, 'profile', 'line') == 'smooth' else f
+            why = self._send({j: a[j] + g * (b[j] - a[j]) for j in self.joints})
             if why:                         # a joint that does not take its setpoint (restarting, off) stops the whole move
                 self.ramp, self.stopped = None, why
             elif f >= 1.0:

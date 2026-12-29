@@ -6,7 +6,7 @@ how fast, and what torque its drive gave. These are the orchestration's figures 
 supply) is built on: they are handed over as numbers, with what was not modelled named.
 
 A step is one of
-    ('move', pose name, seconds)                 a straight line in joint space, then settling
+    ('move', pose name, seconds[, profile])      a straight line in joint space ('line' or 'smooth'), then settling
     ('take', station) / ('put_down', station)    the changer's sequences, done at once in the scene
     ('work', dock, torque N m, speed rad/s, let_go)   seat, lock, run the spindle until the screw has seated
     ('finish', dock)
@@ -19,7 +19,7 @@ import math
 
 
 def _acc():
-    return dict(n=0, sq=0.0, ab=0.0, peak_t=0.0, peak_w=0.0, moving=0, moved=0.0)
+    return dict(n=0, sq=0.0, ab=0.0, peak_t=0.0, peak_w=0.0, moving=0, moved=0.0, peak_at=None)
 
 
 def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeout_s):
@@ -53,7 +53,8 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
                 a['sq'] += u * u
                 a['ab'] += abs(u)
                 a['peak_t'] = max(a['peak_t'], abs(u))
-                a['peak_w'] = max(a['peak_w'], abs(w))
+                if abs(w) > a['peak_w']:
+                    a['peak_w'], a['peak_at'] = abs(w), t
                 a['moving'] += abs(w) > moving_rad_s
                 a['moved'] += abs(q[j] - last[j])
             last[j] = q[j]
@@ -84,6 +85,7 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
         rows.append(dict(step=step, start_s=t0, seconds=dt_step, answer=answer,
                          joints={j: dict(moving_s=cur[j]['moving'] * tick_s, peak_speed_rad_s=cur[j]['peak_w'],
                                          rms_torque_nm=math.sqrt(cur[j]['sq'] / n), peak_torque_nm=cur[j]['peak_t'],
+                                         peak_speed_after_s=None if cur[j]['peak_at'] is None else cur[j]['peak_at'] - t0,
                                          moved_rad=cur[j]['moved']) for j in joints}, **more))
 
     t_begin = arm.now()
@@ -91,7 +93,7 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
         cur = {j: _acc() for j in joints}
         t0, kind = arm.now(), st[0]
         if kind == 'move':
-            r = ts.move(poses[st[1]], st[2])
+            r = ts.move(poses[st[1]], st[2], st[3] if len(st) > 3 else 'line')
             off = None
             if r == 'applied':
                 ts.run(arm.now() + st[2], tick)

@@ -114,7 +114,7 @@ class ToolScene:
         off = max(abs(q[j] - p[j]) for j in p)
         return '' if off <= self.tol else "the arm is %.4g rad from station '%s' (tolerance %g)" % (off, station, self.tol)
 
-    def move(self, pose, seconds):
+    def move(self, pose, seconds, profile='line'):
         """ArmScene.move, refused while a station and the coupling both hold a head. Leaving a station the arm is at
         is told to the changer."""
         c = self.changer
@@ -129,7 +129,7 @@ class ToolScene:
             if not r['ok']:
                 return r['why']
             self._tell()
-        return self.arm.move(pose, seconds)
+        return self.arm.move(pose, seconds, profile)
 
     def _there(self, station, fn):
         why = self.at(station)

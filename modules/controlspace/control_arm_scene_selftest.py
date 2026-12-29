@@ -153,5 +153,27 @@ check('refused at the start: a loop that drives harder than the sample set allow
       'the sample set allows 20' in bad(lambda: scene(1, full=dict(a=25.0))) and 'states no effort' in bad(lambda: scene(1, sample_set=NOEFF))
       and 'one loop for every joint' in bad(lambda: AS.ArmScene(SET, {}, None, None, None, None)))
 
+def moved(profile):
+    sc_, w_ = scene(4)
+    sc_.enable()
+    sc_.run(1.0)
+    sc_.move(dict(a=1.0, b=0.25), 2.0, profile)
+    sp, first = [], None
+    prev = sc_.loops['a'].setpoint
+    def each(s_):
+        nonlocal prev
+        sp.append((s_.loops['a'].setpoint - prev) / DT)
+        prev = s_.loops['a'].setpoint
+    sc_.run(3.5, each)
+    return max(sp), sp[1], abs(w_.q['a'] - 1.0), max(abs(u) for u in [sc_.loops['a'].output])
+
+
+ln, sm = moved('line'), moved('smooth')
+check('a move\'s profile: on a line at constant speed the setpoint moves at 0.5 rad/s from its first step; smooth (3 f^2 - 2 f^3) '
+      'starts from rest (%.4f rad/s in its first step), peaks at 1.5 times the average (%.3f rad/s) and ends at the same pose; '
+      'any other profile is refused' % (sm[1], sm[0]),
+      abs(ln[0] - 0.5) < 1e-6 and ln[1] > 0.49 and sm[1] < 0.01 and abs(sm[0] - 0.75) < 1e-3 and sm[2] < 1e-3 and ln[2] < 1e-3
+      and 'profile' in bad(lambda: scene(4)[0].move(dict(a=1.0, b=0.25), 2.0, 'jump')), (ln, sm))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

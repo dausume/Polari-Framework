@@ -74,6 +74,7 @@ class Sim:
         self.tcp = [float(v) for v in m.site_pos[self.arm.site]]
         self.damping = {j: float(m.dof_damping[self.arm.dadr[k]]) for k, j in enumerate(JOINTS)}
         self.loads, self.axis_link, self.react = [], None, 0.0
+        self.payload_kg = 0.0           # a part held at the tool point besides the head (0.0: none)
         self.sw = self.sa = self.su = 0.0
         self.screw = False
         mujoco.mj_resetData(m, self.d)
@@ -103,6 +104,8 @@ class Sim:
         R = d.xmat[self.body].reshape(3, 3)
         for kg, at in self.loads:
             mujoco.mj_applyFT(m, d, kg * np.asarray(m.opt.gravity), np.zeros(3), d.xpos[self.body] + R @ at, self.body, d.qfrc_applied)
+        if self.payload_kg:
+            mujoco.mj_applyFT(m, d, self.payload_kg * np.asarray(m.opt.gravity), np.zeros(3), d.site_xpos[self.arm.site], self.body, d.qfrc_applied)
         if self.react:
             mujoco.mj_applyFT(m, d, np.zeros(3), self.react * (R @ self.axis_link), d.xpos[self.body], self.body, d.qfrc_applied)
         mujoco.mj_step(m, d)
@@ -335,6 +338,35 @@ check('THE TASK MEASURED (empty to the rack, take the driver, to the dock, drive
       all((r['answer'] == 'applied' and r['settled']) if r['step'][0] == 'move' else r['answer']['ok'] for r in T['steps'])
       and next(r for r in T['steps'] if r['step'][0] == 'work')['seated'] and T['lower_bound'] and ts.changer.seated['rack'] == 'driver'
       and all(x['peak_torque_nm'] <= e + 1e-9 for x, e in zip(tj, EFFORT)), [(r['step'][0], r['answer'], r.get('settled'), r.get('off_rad')) for r in T['steps']])
+
+# ---- on request: the task at several move times, as figures for the physics side (TOOL_TASK_REPORT=1; not a check)
+if os.environ.get('TOOL_TASK_REPORT'):
+    def tcp_length(a, b, n=200):
+        pts = [probe.arm.fk(np.array([a[j] + (b[j] - a[j]) * k / n for j in JOINTS]))[0] for k in range(n + 1)]
+        return float(sum(np.linalg.norm(q - p) for p, q in zip(pts, pts[1:])))
+    q_of = lambda pose: np.array([pose[j] for j in JOINTS])
+    rep = dict(poses={k: [round(v, 4) for v in q_of(p)] for k, p in POSE.items()}, payload_kg=1.0, head_kg=HEAD_KG,
+               hold_nm={k: [round(float(v), 3) for v in probe.arm.holding_torque(q_of(p), 1.0, loads)] for k, p in POSE.items()},
+               tcp_path_rack_to_dock_m=round(tcp_length(POSE['rack'], POSE['dock']), 4), runs=[])
+    for move_s, prof in [(m_, p_) for p_ in ('smooth', 'line') for m_ in (1.5, 3.0, 6.0)]:
+        ts, sim = scene(3, None)
+        for j_ in JOINTS:                   # the arm starts at rest AT the dock's pose, not at the model's reference pose
+            sim.d.qpos[sim.qadr[j_]] = POSE['dock'][j_]
+        mujoco.mj_forward(sim.m, sim.d)
+        ts.arm.command(POSE['dock'])
+        sim.payload_kg = 1.0
+        ts.run(1.0)
+        sim.screw = True
+        T = TT.run(ts, [('move', 'rack', move_s, prof), ('take', 'rack'), ('move', 'dock', move_s, prof), ('work', 'dock', BIT_NM, SP['speed'], True),
+                        ('finish', 'dock'), ('move', 'rack', move_s, prof), ('put_down', 'rack')], POSE, {}, moving_rad_s=0.01, settle_s=3.0,
+                   settled_rad=0.003, work_timeout_s=5.0)
+        mv = next(r for r in T['steps'] if r['step'][:2] == ('move', 'dock'))
+        rep['runs'].append(dict(move_s=move_s, profile=prof, time_s=round(T['time_s'], 3), all_ok=all((r['answer'] == 'applied' and r['settled']) if r['step'][0] == 'move'
+                                                                                      else r['answer']['ok'] for r in T['steps']),
+                                task={k: [round(T['joints'][j][k], 3) for j in JOINTS] for k in ('moving_s', 'holding_s', 'peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm')},
+                                rack_to_dock={k: [round(mv['joints'][j][k], 3) for j in JOINTS] for k in ('peak_speed_rad_s', 'peak_speed_after_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
+                                rack_to_dock_seconds=round(mv['seconds'], 3), spindle={k: round(v, 3) for k, v in T['spindle'].items()}))
+    print('REPORT ' + json.dumps(rep))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
