@@ -5,7 +5,7 @@ Arc mpl: the electricity one arm needs. Per drive unit two figures from its solv
 rated point (the least it draws there: no loss counted) and the most its gang can take continuously at that speed
 (shaft power + the heat the simulation gives at the continuous rating). The attachment's need as its own rows state
 it (robot_mounts RoboticToolHead electrical_json, isle's): a key not stated stays not stated and makes the total
-'at least'. And the loom: the conductors that run along the arm to what rides on it.
+'at least'. And the harness: the conductors that run along the arm to what rides on it.
 """
 import json
 import math
@@ -21,8 +21,8 @@ def _sum(vals):
     return (sum(known) if known else None), len(known) == len(vals)
 
 
-def loom_drop_and_density(length_m, amps, volts, K):
-    """one supply pair of the loom: the copper area that keeps BOTH the current density under its ceiling and the
+def harness_drop_and_density(length_m, amps, volts, K):
+    """one supply pair of the harness: the copper area that keeps BOTH the current density under its ceiling and the
     voltage lost along out-and-back under its share of the supply; its copper mass (insulation not counted)."""
     if amps is None or not volts:
         return dict(amps=amps, area_mm2=None, mass_g=None, why='current or supply not stated')
@@ -40,7 +40,7 @@ def count_supply(arm, entries, mountings, attachment, K):
     for j in joints:                       # the way along the arm to each joint: the joints' offsets, end to end
         run += float(np.linalg.norm(j['_p']))
         reach[j['name']] = run
-    drives, loom = [], []
+    drives, harness = [], []
     volts = K['supply_v']
     for e in entries:
         n = int(e.get('units') or 1)
@@ -48,20 +48,20 @@ def count_supply(arm, entries, mountings, attachment, K):
         hi = None if e.get('most_continuous_input_w') is None else n * e['most_continuous_input_w']
         drives.append(dict(joint=e['joint'], units=n, at_least_w=lo, at_most_continuous_w=hi))
         if mountings[e['mounting']].get('rides_on_arm') and e['joint'] != joints[0]['name']:
-            L = reach[e['joint']] * K['loom_slack']
+            L = reach[e['joint']] * K['harness_slack']
             for _ in range(n):
-                loom.append(dict(to='unit of %s' % e['joint'], length_m=L, **loom_drop_and_density(
+                harness.append(dict(to='unit of %s' % e['joint'], length_m=L, **harness_drop_and_density(
                     L, None if hi is None else hi / n / volts, volts, K)))
     att = dict(attachment or {})
     a_cont, a_peak, a_v = att.get('continuous_w'), att.get('peak_w'), att.get('supply_v')
     if attachment is not None:
-        L = run * K['loom_slack']
+        L = run * K['harness_slack']
         need = a_peak if a_peak is not None else a_cont
-        loom.append(dict(to='attachment', length_m=L, signals=att.get('signals'), **loom_drop_and_density(
+        harness.append(dict(to='attachment', length_m=L, signals=att.get('signals'), **harness_drop_and_density(
             L, None if need is None or not a_v else need / a_v, a_v, K)))
     lo, lo_all = _sum([d['at_least_w'] for d in drives])
     hi, hi_all = _sum([d['at_most_continuous_w'] for d in drives])
-    mass, mass_all = _sum([x['mass_g'] for x in loom]) if loom else (0.0, True)
+    mass, mass_all = _sum([x['mass_g'] for x in harness]) if harness else (0.0, True)
     stated = attachment is None or a_cont is not None
     return dict(
         supply_v=volts, drives=drives,
@@ -73,7 +73,7 @@ def count_supply(arm, entries, mountings, attachment, K):
         arm_at_most_continuous_w=None if hi is None else hi + (a_cont or 0.0),
         arm_current_at_most_a=None if hi is None else (hi + (a_cont or 0.0)) / volts,
         complete=bool(lo_all and hi_all and stated),
-        loom=loom, loom_copper_g=mass, loom_complete=mass_all,
+        harness=harness, harness_copper_g=mass, harness_complete=mass_all,
         basis='every drive at its rated point at once (worst case). at_least = shaft power the motors must give, no '
               'motor or driver loss; at_most_continuous = the most the gang can take continuously at that speed '
               '(shaft power + simulated heat at its continuous rating). The true draw lies between. Attachment as '

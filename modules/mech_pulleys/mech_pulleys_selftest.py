@@ -271,18 +271,41 @@ check('an attachment\'s masses ride on the last link and load every joint before
 _Es = [dict(_E[0], rated_shaft_w=20.0, most_continuous_input_w=72.0), dict(_E[1], rated_shaft_w=10.0, most_continuous_input_w=50.0),
        dict(_E[2], rated_shaft_w=40.0, most_continuous_input_w=200.0)]
 su = SU.arm_supply(None, joints=json.dumps(_Es), attachment='{"supply_v": 36.0, "continuous_w": 18.0, "peak_w": 72.0}')
-lm = {x['to']: x for x in su.get('loom', [])}
+lm = {x['to']: x for x in su.get('harness', [])}
 none = SU.arm_supply(None, joints=json.dumps(_Es), attachment='{"signals": 2}')
 check('the supply of an arm: units x each drive between least and most, plus the attachment; a supply pair to each '
       'unit riding on the arm and to the attachment, sized by current density or voltage drop',
       su['ok'] and near(su['arm_at_least_w'], 2 * 20 + 10 + 2 * 40 + 18) and near(su['arm_at_most_continuous_w'], 2 * 72 + 50 + 400 + 18)
-      and su['complete'] and len(su['loom']) == 3 and near(lm['attachment']['amps'], 2.0)
+      and su['complete'] and len(su['harness']) == 3 and near(lm['attachment']['amps'], 2.0)
       and near(lm['attachment']['area_mm2'], max(2.0 / 4.0, 1.7241e-8 * 2 * lm['attachment']['length_m'] * 2.0 / (0.02 * 36) * 1e6))
       and near(lm['unit of joint4']['amps'], 2.0), su.get('refusal'))
 check('an attachment that states no power is not counted and the total says so; drives without figures stay unknown',
-      none['ok'] and not none['complete'] and none['loom'][-1]['area_mm2'] is None and near(none['arm_at_least_w'], 130.0)
+      none['ok'] and not none['complete'] and none['harness'][-1]['area_mm2'] is None and near(none['arm_at_least_w'], 130.0)
       and SU.arm_supply(None, joints=json.dumps(_E))['arm_at_least_w'] is None and not SU.arm_supply(None)['ok']
       and not SU.arm_supply(None, joints=json.dumps(_Es), knobs='{"nope": 1}')['ok'])
+from mech_pulleys.custom import wire_feed as WF  # noqa: E402
+wf = WF.wire_feed_route(None, past_joint='joint4', wire='mwk-copper-enamelled', wire_diameter_mm=0.64)
+idl = [e for e in wf.get('elements', []) if e['kind'] == 'idler']
+check('a wire fed from the gantry past the elbow stays on its idlers at every pose; the length in the arm changes '
+      'by idler radius x the change of wrap, summed; a wire with no stated bend radius is not judged',
+      wf['ok'] and wf['status'] == 'valid' and len(idl) == 2 and wf['elements'][0]['kind'] == 'gantry guide'
+      and near(wf['take_up_mm'], sum(15.0 * math.radians(e['wrap_max_deg'] - e['wrap_min_deg']) for e in idl), 0.2)
+      and wf['bend']['judged'] is False and len(wf['stations']) == 6
+      and wf['for_heads']['stripped'] is True and near(wf['for_heads']['diameter_m'], 0.00064)
+      and wf['for_heads']['least_bend_radius_m'] is None and wf['for_heads']['ends_on_link'] == 'link4'
+      and [s['station'] for s in sorted((s for s in wf['stations'] if s.get('in_series')), key=lambda s: s['in_series'])]
+      == ['end guide', 'stripper', 'cutter'] and len(wf['sequence']) == 3, wf.get('refusal'))
+_ln, _S = wf['line'], A.samples(None, 'mecharm-openarm-v2', '', None, knobs=dict(count=8))[0]
+_lim = A._j(next(r for r in S.SEED_ROUTINGS if r['name'] == 'mpr-feed-through')['limits_json'])
+check('a wire with a stated least bend radius is judged against the smallest idler; unknown wire, joint and knob '
+      'are refused',
+      WF.check(_ln, _S, _lim, dict(name='w', min_bend_radius_per_diameter=10.0), 1.0)['bend']['ok'] is True
+      and WF.check(_ln, _S, _lim, dict(name='w', min_bend_radius_per_diameter=10.0), 2.0)['bend']['ok'] is False
+      and not WF.wire_feed_route(None, wire='nope')['ok'] and not WF.wire_feed_route(None, past_joint='nope')['ok']
+      and not WF.wire_feed_route(None, knobs='{"nope": 1}')['ok'])
+check('every wire kind says what it carries, and none holds a figure without a source',
+      all(A._j(w['carries_json']) and (w['resistivity_ohm_m'] is None or 'resistivity_density' in A._j(w['source_json']))
+          and w['min_bend_radius_per_diameter'] is None for w in S.SEED_WIRE_KINDS))
 check('the drawing names every unit', bay['svg'].startswith('<svg') and all(n in bay['svg'] for n in by))
 
 n_ok = sum(1 for _, ok in CHECKS if ok)

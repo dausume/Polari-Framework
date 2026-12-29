@@ -83,3 +83,13 @@ analyses to run again, in order. `mech-arm-arrangement-loads` takes one arrangem
 that ride on the arm into the links carrying them, samples the arm bare and with them and gives per joint what the
 units add (`carried_nm`, for the motors solve's `carried_loads`); `save_as` keeps it as a `MechArmDriveArrangement`
 row. Solve an arrangement from the far end of the arm to the base. STATICS.
+
+## mpl-6 / mpl-7: electricity per arm, wire kinds, a wire fed along the arm
+
+`mech-arm-supply` (rule rows `MechArmSupplyRule`) counts what one arm draws: drive units between the least and the
+most they take continuously, the attachment as its robot_mounts row states it, and the HARNESS (the supply pairs
+along the arm to whatever rides on it). `MechWireKind` rows describe wire as a machine handles it. Routing row
+`mpr-feed-through` and `mech-wire-feed-route` lead ONE wire from the gantry (where its spool, feed and take-up
+rest) over idlers and through eyelets to a guide at the end of the arm, and check it at every pose: on its idlers,
+the change of length in the arm (the take-up's job), every bend against the wire. The tools at the end (guide,
+cutter, stripper) are composed attachments, robot_mounts' rows.

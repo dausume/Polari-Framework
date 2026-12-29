@@ -68,18 +68,18 @@ def _disc(K, **kw):
     return dict(kw, width_mm=K['pulley_width_mm'] if kw.get('radius_mm') else 0.0)
 
 
-def _pass(arm, driven, K, want):
+def _pass(arm, driven, K, want, upto=None):
     """the cords from the base up to the driven joint: eyelets through every twist passed, a whole turn round an
     idler at every bend passed. -> (joints, k, cords {+1: [...], -1: [...]}, kinds passed) or a refusal string"""
     joints, _links = A.chain(arm)
     if any(abs(x) > 1e-9 for j in joints for x in j.get('rpy_rad', [0, 0, 0])):
         return 'the routing rules read joint axes in the parent link frame: %s has turned joint frames' % arm['name']
     names = [j['name'] for j in joints]
-    if driven not in names or names.index(driven) == 0:
+    if upto is None and (driven not in names or names.index(driven) == 0):
         return 'driven joint %r is not a joint past the first of %s' % (driven, arm['name'])
-    k = names.index(driven)
+    k = names.index(driven) if upto is None else upto          # upto: pass that many joints, drive none
     kinds = joint_kinds(arm, K)
-    if kinds[k]['kind'] != want:
+    if upto is None and kinds[k]['kind'] != want:
         return '%s is a %s joint: this rule drives a %s' % (driven, kinds[k]['kind'], want)
     e, h, lane = K['cord_offset_mm'] / 1e3, K['guide_setback_mm'] / 1e3, K['lane_offset_mm'] / 1e3
     runs = _runs(joints)
@@ -90,7 +90,7 @@ def _pass(arm, driven, K, want):
         if kinds[i]['kind'] == 'twist':
             # each eyelet is held apart from its twin along the axis of the pulley its cord runs to on that side, so
             # the cord stays in that pulley's plane however the joint turns; the twist is taken between two points
-            nxt = _unit(joints[i + 1]['axis'])
+            nxt = _unit(joints[i + 1]['axis']) if i + 1 < len(joints) else C.frame(axis)[0]
             if abs(float(nxt @ axis)) > 0.9:
                 nxt = C.frame(axis)[0]
             if side is None or abs(float(side @ axis)) > 0.9:
