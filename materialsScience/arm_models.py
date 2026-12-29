@@ -67,6 +67,19 @@ ARMS = {
                                                           'minute in the worst posture" (the model here is v1)'),
         force_note='model effort forcerange 40 N m; the bimanual model also holds the left arm (not moved here); the '
                    'right arm\'s base is not the world origin, so station coordinates are in the model\'s world frame'),
+    # the same maker's v2 arm on its pedestal (2026-12-29, for the sample sets compared with the URDF skeleton)
+    'openarm-right-v2': dict(
+        handler='handler-openarm', repo='https://github.com/enactic/openarm_mujoco',
+        path='v2/pedestal/pedestal.xml', fetched='openarm_mujoco', commit='e7deade (2026-12-08)',
+        licence='Apache-2.0 ("Licensed under the Apache License 2.0", Copyright 2025 Enactic)',
+        joints=['openarm_right_joint%d' % i for i in range(1, 8)],
+        # the model's own site right_ee_control_point sits ON the last joint's axis (the wrist), not where a load is held
+        tcp=dict(from_geoms_of=['openarm_right_ee_inner_finger', 'openarm_right_ee_outer_finger'],
+                 frame='openarm_right_ee_base_link'), floor='floor',
+        stated=dict(reach_mm=None, payload_g=4100, basis='docs.openarm.dev v2.0: nominal payload "4.1 kg, held for 1 '
+                                                          'minute in the worst posture"'),
+        force_note='model joint actuatorfrcrange 40 / 40 / 27 / 27 / 7 / 7 / 7 N m; the pedestal model also holds the '
+                   'left arm (not moved here); the arm\'s first axis is horizontal in the model\'s world'),
 }
 
 GAPS = {
@@ -134,6 +147,11 @@ RATINGS = {
         basis='joint classes in the model (right_arm.xml: joints 1-2 motor_DM8009, 3-4 motor_DM4340, 5-7 '
               'motor_DM4310); docs.openarm.dev/1.0/hardware/specifications/motor: rated 20 / 9 / 3 N m, peak '
               '40 / 27 / 7 N m'),
+    'openarm-right-v2': dict(
+        kind='stated', Nm=[40, 40, 27, 27, 7, 7, 7],
+        basis='the v2 model\'s own joint actuatorfrcrange (read from the compiled model: 40 / 40 / 27 / 27 / 7 / 7 / 7 '
+              'N m); these equal the v1 motors\' PEAK figures, so they are probably peaks, but the v2 motor '
+              'specification was not read: the kind is not stated'),
 }
 
 
