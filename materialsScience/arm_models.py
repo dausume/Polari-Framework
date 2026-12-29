@@ -90,12 +90,13 @@ GAPS = {
 }
 
 
-def load(key, root):
-    """An arm_reach.Arm for ARMS[key], the model read from <root>/<fetched>/<path>."""
+def load(key, root, path=None):
+    """An arm_reach.Arm for ARMS[key], the model read from <root>/<fetched>/<path>. path: another file of the same
+    repository to read in place of the registry's (the same arm with other actuators, say); the caller states which."""
     import os
     from materialsScience.arm_reach import Arm
     a = ARMS[key]
-    p = os.path.join(root, a['fetched'], a['path'])
+    p = os.path.join(root, a['fetched'], path or a['path'])
     t = a['tcp']
     kw = dict(joints=a['joints'])
     if 'site' in t:

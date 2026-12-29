@@ -184,6 +184,34 @@ Limits, stated: commands, the sensor's conversion and the reports are not timed;
 yet; the step timing a design is taken to cost like is the caller's statement (the profile times the designs that
 were profiled, not this one); the profile is the simulated bench chip's, not an arm's.
 
+### The arm scene: timed loops per joint, held to a sample set (cs-16)
+
+`custom/control_arm_scene.ArmScene` is what an orchestrator in training talks to: one `TimedLoop` per joint and one
+sample set of the arm (`materialsScience.arm_samples`). `command(pose)` and `move(pose, seconds)` take a pose whole or
+not at all (every joint, inside the sample set's travel); `swap` and `restart` are the board actions with their
+profiled times; `nearest(pose)` gives the load the sample set states near a pose. A loop may not drive harder than
+the sample set's effort for its joint. The scene does not know the engine: the caller hands it the time, a joint's
+angle, a drive's command and one step of the world. A board that restarts during a move stops the whole move.
+
+`gains(inertia, damping, omega)` gives PID gains by formula for one joint (stated as a starting point, not a tuning)
+and `derivative_ratio(kd, inertia_min, period)` says whether a control period is short enough.
+
+On the OpenArm v2 right arm in MuJoCo (the maker's model with its torque motors; `control_arm_scene_mujoco_selftest`,
+which needs the downloaded model: `ARM_MODEL_ROOT`): seven loops move the arm with the 1 kg payload to the sample
+that loads the shoulder most (16.8 N m) following the line within 0.03 rad, and hold it within 0.0003 rad; **each
+drive then holds minus the load the sample set states for that pose, to within the joint's dry friction**; the
+shoulder's controller is swapped under that load with the joint moving 0.0006 rad; six simulations with different
+draws of the timing all end at the pose.
+
+What it found: the first joint turns 23 times the inertia stretched out that it turns folded (0.020 to 0.470 kg m^2
+over the sample set). One set of gains for it must be made for the largest and run at a period short enough for the
+smallest: 1 ms here, where the other joints run at 5 and 10 ms. Gains made at one pose alone lagged 0.72 rad on the
+way. That is a case for controllers per region of the workspace, swapped as the arm moves.
+
+Limits, stated. The payload has weight and no inertia (as in the sample sets: a force at the tool point). The left arm
+is not in the scene (kept still by the model's own gravity term). Nothing checks collisions or speed on the way between
+two poses. The timing profile is the simulated bench chip's, with step times of the bench designs.
+
 ### The steady load is carried over a change of source (cs-15)
 
 A swap is only usable in a task if the arm holds steady through it. Two things make it so:
