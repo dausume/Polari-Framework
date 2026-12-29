@@ -1,0 +1,53 @@
+# mech_pulleys
+
+Cord and pulley systems that carry a drive's motion to a joint further along an arm (arc mpl, 2026-12-28).
+
+## What it holds
+
+| Row class | What one row is |
+|---|---|
+| `MechArmDefinition` | the skeleton of an arm: joints (axis, limits, stated effort and speed), links (mass, centre of mass), tip, which way is down |
+| `MechArmSampling` | one way of choosing poses through all the joint ranges (a function + knobs) |
+| `MechArmSampleSet` | the summary of one sampling of one arm: per joint, the range of the torque weight puts on it and the worst pose |
+| `MechPulleyRouting` | one rule for leading two cords from drums at the base to a joint (a function + knobs, limits, tensioner) |
+| `MechPulleySystem` | one cord drive laid out: every drum, idler, eyelet and pulley with the link it is fixed to, and what the check at every pose found |
+
+A new arm, sampling or routing rule is a new row, not a code branch.
+
+## Analyses
+
+- `mech-arm-samples` (`mech-run-arm-samples`): an arm at poses through all its joint ranges; the weight torque on every joint.
+- `mech-pulley-route` (`mech-run-pulley-route`): lay a cord drive out for one joint and check it at every sampled pose.
+
+## The model
+
+- **Poses**: 512 low-discrepancy poses inside the ranges plus every combination of joint limits (128 for seven joints).
+- **Weight torque**: statics, each link's mass at its centre of mass plus a load at the tip.
+- **Taut path** (`custom/cord_path.py`): the cord runs straight between pulleys and meets each tangentially; wrap,
+  fleet angle and length follow. A pulley the straight cord would miss is reported as left.
+- **Check** (`custom/pulley_system.py`): at every pose the path is followed from the middle pose; the lever of each
+  cord on each joint is d(length)/d(angle). A pose is valid when no cord leaves a pulley, wraps and fleet angles are
+  inside the limits and the two cords' slack is inside the tensioner's travel.
+- **Routing rule `mpr-full-turn`**: through a twist joint the cords pass close to the axis through eyelets; at a bend
+  each cord goes a whole turn round its own idler on the joint's axis, one each way round.
+
+## What the checks found on OpenArm 2.0 (the model's own numbers, not measurements)
+
+- Elbow bend (joint 4) and wrist bend (joint 6) cord drives are valid at all 640 poses; tensioner travel 2.4 / 2.8 mm.
+- The drum follows the driven joint AND every bend the cords pass: its turns are more than the joint's own range.
+- The cords load the bends they pass: tension difference x idler radius (the shoulder bend carries idler radius /
+  joint pulley radius of the elbow's torque).
+- Driven twist joints (3, 5, 7) are refused by this rule: the cords would have to turn round the arm's axis.
+
+## Left out, stated
+
+Cord thickness, stiffness, stretch and strength (strength only from our own tension tests, D-mas-20); friction;
+cords touching links or each other; the eyelets and the tensioner as parts; motion. Which way is down for the arm's
+base is an assumption on the arm row. A simulation of the arm (isle's MuJoCo model) can supply the sample set in
+place of the static one: same poses-and-torques shape, origin named on the `MechArmSampleSet` row.
+
+## Sources
+
+OpenArm 2.0 skeleton: enactic/openarm_description, Apache-2.0 (commit on the arm row).
+
+Selftest: `PYTHONPATH=.:modules:polariApiServer python3 modules/mech_pulleys/mech_pulleys_selftest.py`

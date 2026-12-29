@@ -197,7 +197,7 @@ def limited(c, der, design, fixed):
         pfe = float(p.get('eddy_w') or 0.0) + float(p.get('hysteresis_w') or 0.0)
 
         def hot(x):
-            return A.hot_spot(sc, g, P, amb, x * x * R, pfe, pot, frm, design.get('stack', 1))
+            return A.hot_spot(sc, g, P, amb, x * x * R, pfe, pot, frm, A.gang_of(design))
         hs = hot(i)
         if hs['hot_spot_c'] > t_max:
             if hot(0.0)['hot_spot_c'] > t_max:
@@ -380,14 +380,14 @@ def drive_run(fm, c, der, design, fixed, corner, a_on, a_off):
         return r, i_ref, None, dict(ok=False, why=r.get('error'))
 
     def hot(rr):
-        return A.hot_spot(sc, g, P, amb, rr['p_cu_w'], pe + ph, pot, frm, design.get('stack', 1))
+        return A.hot_spot(sc, g, P, amb, rr['p_cu_w'], pe + ph, pot, frm, A.gang_of(design))
     i0, hs = i_ref, hot(r)
     first, steps = hs['hot_spot_c'], 0
     if hs['hot_spot_c'] > t_max:
         # bracketed bisection on the chop level (steel loss does not fall with current, so an i^2 step-down
         # creeps and can stop above the limit - seen on the radial S1 finalist, 2026-12-24); the low end is a
         # zero-current hot spot (steel alone) checked without a run
-        h0 = A.hot_spot(sc, g, P, amb, 0.0, pe + ph, pot, frm, design.get('stack', 1))['hot_spot_c']
+        h0 = A.hot_spot(sc, g, P, amb, 0.0, pe + ph, pot, frm, A.gang_of(design))['hot_spot_c']
         if h0 > t_max:
             r0 = dict(r, T_mean_nm=0.0)
             return r0, 0.0, hot(dict(p_cu_w=0.0)), dict(

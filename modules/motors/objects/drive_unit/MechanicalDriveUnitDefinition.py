@@ -16,7 +16,7 @@ class MechanicalDriveUnitDefinition(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', display_name='', description='', motor_design_ref='', gearbox_ref='',
-                 encoder_ref='', request_ref='', gear_stages_json='[]', encoder_json='{}', electronics_json='{}', envelope_json='{}', materials_json='[]',
+                 encoder_ref='', request_ref='', motor_count=1, motor_gang_cooling='', motor_gang_gap_mm=None, gear_stages_json='[]', encoder_json='{}', electronics_json='{}', envelope_json='{}', materials_json='[]',
                  measured_json='[]', source_json='{}', thermal_json='{}', is_reference_only=False, is_prior=True, provenance_id='',
                  notes='', manager=None):
         #: 'mdu-<maker>-<model>', e.g. 'mdu-yh-jm1'.
@@ -31,6 +31,12 @@ class MechanicalDriveUnitDefinition(treeObject):
         self.encoder_ref = encoder_ref
         #: the MechanicalDriveRequest the unit is checked against unless another is named.
         self.request_ref = request_ref
+        #: how many identical motors of motor_design_ref share the input shaft (1 = one motor), and the
+        #: MechanicalMotorGangCooling case they sit in ('' with one motor).
+        self.motor_count = motor_count
+        self.motor_gang_cooling = motor_gang_cooling
+        #: air gap between neighbouring motors, mm (None = the cooling case's own).
+        self.motor_gang_gap_mm = motor_gang_gap_mm
         #: [{kind 'planetary', sun_teeth, planet_teeth, ring_teeth, planets, module_mm, *_shift, face_width_mm,
         #:   material, configuration, basis}] input to output.
         self.gear_stages_json = gear_stages_json

@@ -1,0 +1,125 @@
+"""
+@module mech_pulleys.mech_pulleys_selftest
+
+Arc mpl (mpl-1): arm rows and pose samples, the taut cord path against closed forms, and a cord drive laid out and
+checked at every pose.
+Run: PYTHONPATH=.:modules:polariApiServer python3 modules/mech_pulleys/mech_pulleys_selftest.py
+"""
+import importlib
+import json
+import math
+import sys
+
+import numpy as np
+
+CHECKS = []
+
+
+def check(name, ok, extra=''):
+    CHECKS.append((name, bool(ok)))
+    print(('PASS ' if ok else 'FAIL ') + name + ((' :: ' + str(extra)) if extra and not ok else ''), flush=True)
+
+
+from mech_pulleys.custom import arm_samples as A, cord_path as C, pulley_system as PS  # noqa: E402
+from mech_pulleys import mech_pulleys_seed as S  # noqa: E402
+
+near = lambda a, b, tol=1e-6: abs(a - b) <= tol  # noqa: E731
+
+bad = []
+for n, c, rows in S.MECH_PULLEYS_SEED_PAIRS:
+    for r in rows:
+        o = c(**{k: v for k, v in r.items() if not k.startswith('_')})
+        bad += [(n, r['name'], k) for k in r if not k.startswith('_') and getattr(o, k) != r[k]]
+check('every seed row constructs', not bad and {'MechArmDefinition', 'MechArmSampling', 'MechPulleyRouting',
+                                               'AnalysisDefinition'} <= {n for n, _c, _r in S.MECH_PULLEYS_SEED_PAIRS}, bad)
+man = json.load(open('modules/mech_pulleys/polari-app.json'))
+reg = json.load(open('modules/polari-modules.json'))['modules']
+check('manifest and module register list it', set(man['classes']) == {c.__name__ for c in importlib.import_module(
+    'mech_pulleys.mech_pulleys_basis').MECH_PULLEYS_CLASSES} and reg['mech_pulleys']['path'] == 'modules/mech_pulleys')
+check('the analysis callables resolve', all(callable(A.call(a[1])) for a in S._A))
+
+# ---- arm samples
+one = dict(name='t', joints_json=json.dumps([dict(name='j', parent='a', child='b', origin_m=[0, 0, 0], rpy_rad=[0, 0, 0],
+                                                  axis=[0, 1, 0], lower_rad=-1.0, upper_rad=1.0, effort_nm=10,
+                                                  velocity_rad_s=1)]),
+           links_json=json.dumps([dict(name='a', mass_kg=0, com_m=[0, 0, 0]), dict(name='b', mass_kg=2.0, com_m=[0.3, 0, 0])]),
+           tip_json=json.dumps({'link': 'b', 'at_m': [0.5, 0, 0]}), gravity_json=json.dumps({'down': [0, 0, -1], 'g': 9.80665}),
+           payload_json='{}')
+joints, links = A.chain(one)
+t0 = A.gravity_torques(joints, links, [0.0], np.array([0, 0, -1.0]), 9.80665, 0.0, A._j(one['tip_json']))[0]
+t1 = A.gravity_torques(joints, links, [0.5], np.array([0, 0, -1.0]), 9.80665, 1.0, A._j(one['tip_json']))[0]
+check('one link: weight torque = m g x arm, and with a load at the tip, at an angle',
+      near(abs(t0), 2 * 9.80665 * 0.3) and near(abs(t1), (2 * 0.3 + 1 * 0.5) * 9.80665 * math.cos(0.5)), (t0, t1))
+r = A.arm_samples(None)
+check('OpenArm: 512 inside poses + 128 corners, every joint inside its stated effort with no load',
+      r['ok'] and r['n_poses'] == 640 and all(j['share_of_effort'] < 1 for j in r['joints']), r.get('refusal'))
+check('the sampling is deterministic', [j['worst_abs_nm'] for j in A.arm_samples(None)['joints']]
+      == [j['worst_abs_nm'] for j in r['joints']])
+check('an unknown arm or sampling is refused', not A.arm_samples(None, arm='nope')['ok']
+      and not A.arm_samples(None, sampling='nope')['ok'])
+
+# ---- taut path against closed forms
+rr = 0.02
+P = [dict(c=[0, 0, 0], axis=[0, 0, 1], r=rr, sense=1, fixed=math.pi), dict(c=[0.2, 0, 0], axis=[0, 0, 1], r=rr, sense=1, fixed=0.0)]
+s = C.solve(C.ready(P))
+check('two equal pulleys, open side: the span is the centre distance', s['ok'] and near(s['spans_m'][0], 0.2))
+s2 = C.solve(C.ready([P[0], dict(P[1], fixed=0.5)]))
+check('turning the end pulley by an angle takes radius x angle of cord', near(s2['length_m'] - s['length_m'], rr * 0.5))
+s6 = C.solve(C.ready([P[0], dict(P[1], sense=-1)]))
+check('crossed pair: span = sqrt(d^2 - (2 r)^2)', s6['ok'] and near(s6['spans_m'][0], math.sqrt(0.2 ** 2 - (2 * rr) ** 2)))
+s3 = C.solve(C.ready([P[0], dict(c=[0.1, -0.03, 0], axis=[0, 0, 1], r=0.01, sense=-1), P[1]]))
+s4 = C.solve(C.ready([P[0], dict(c=[0.1, 0.2, 0], axis=[0, 0, 1], r=0.01, sense=-1), P[1]]))
+check('an idler the straight cord misses is reported as left; one pressed in holds a wrap',
+      s3['pulleys'][1]['left'] and not s4['pulleys'][1]['left'] and s4['pulleys'][1]['wrap_rad'] > 1)
+s5 = C.solve(C.ready([P[0], dict(c=[0.1, 0.2, 0.01], axis=[0, 0, 1], r=0.01, sense=-1), P[1]]))
+check('an idler out of plane gives a fleet angle', s5['pulleys'][1]['fleet_rad'] > 0.01 and s4['pulleys'][1]['fleet_rad'] < 1e-9)
+g = C.solve(C.ready([dict(c=[0, 0, 0], axis=[0, 0, 1], r=0.0, fixed=0.0), dict(c=[0.1, 0, 0], axis=[0, 0, 1], r=0.03, sense=1, fixed=0.0)]))
+check('an eyelet to a pulley: the tangent from a point, length sqrt(d^2 - r^2)', g['ok'] and near(g['spans_m'][0], math.sqrt(0.01 - 0.0009)))
+
+# ---- a cord drive laid out and checked
+few = json.dumps({'count': 24, 'corners': True})
+arm = A.row(None, 'MechArmDefinition', 'mecharm-openarm-v2')
+K = {k: v['default'] for k, v in A._j(S.SEED_ROUTINGS[0]['parameters_json']).items()}
+lay, why = PS.route_full_turn(arm, 'joint4', K)
+check('joint 4 is reached past a twist, a bend and a twist', why is None and [k['kind'] for k in lay['joints_passed']]
+      == ['twist', 'bend', 'twist'] and len(lay['cords']) == 2)
+Sm, _ = A.samples(None, 'mecharm-openarm-v2', knobs=A._j(few), payload_kg=1.0)
+
+
+def system(lay_, joint, lim=None, ten=None):
+    R = S.SEED_ROUTINGS[0]
+    return dict(driven_joint=joint, cords_json=json.dumps(lay_['cords']), limits_json=lim or R['limits_json'],
+                tensioner_json=ten or R['tensioner_json'])
+
+
+c4 = PS.check(None, system(lay, 'joint4'), Sm)
+check('the elbow drive is valid at every pose, its lever is the joint pulley radius',
+      c4['ok'] and c4['status'] == 'valid' and near(c4['lever_mm']['min'], 25.0, 1e-3) and near(c4['lever_mm']['max'], 25.0, 1e-3), c4)
+jr = next(j for j in Sm['joints'] if j['name'] == 'joint4')
+j2 = next(j for j in Sm['joints'] if j['name'] == 'joint2')
+check('the drum follows the driven joint (x 25 / 20) AND the bend the cords pass (x 15 / 20)',
+      near(c4['drum']['turns'] * 2 * math.pi, ((jr['upper_rad'] - jr['lower_rad']) * 25
+                                               + (j2['upper_rad'] - j2['lower_rad']) * 15) / 20, 2e-3), c4['drum'])
+worst = max(abs(t[3]) for t in Sm['torques'])
+check('the largest cord tension = pretension + worst weight torque / lever', near(c4['tension_n']['max'], 20 + worst / 0.025, 0.5),
+      (c4['tension_n'], worst))
+check('the bend it passes is loaded by tension difference x idler radius: 15 / 25 of the elbow torque',
+      near(next(x['worst'] for x in c4['load_on_other_joints_nm'] if x['joint'] == 'joint2'), worst * 15 / 25, 0.02))
+lay6, _ = PS.route_full_turn(arm, 'joint6', K)
+c6 = PS.check(None, system(lay6, 'joint6'), Sm)
+check('the wrist bend drive, past two bends and three twists, is valid at every pose', c6['status'] == 'valid', c6.get('not_valid_because'))
+tight = PS.check(None, system(lay, 'joint4', ten=json.dumps({'travel_mm': 0.5, 'pretension_n': 20.0})), Sm)
+check('a tensioner with too little travel makes poses not valid, with the reason counted',
+      tight['status'] == 'not-valid' and 'slack beyond the tensioner travel' in tight['not_valid_because'])
+lay0, _ = PS.route_full_turn(arm, 'joint4', dict(K, idler_turns=0))
+c0 = PS.check(None, system(lay0, 'joint4'), Sm)
+check('without the whole turn the cord leaves an idler at some poses: found, not hidden',
+      c0['status'] == 'not-valid' and 'cord leaves an idler' in c0['not_valid_because'], c0.get('not_valid_because'))
+check('a driven twist joint and the first joint are refused, with the reason',
+      not PS.pulley_route(None, driven_joint='joint5', knobs='', sampling='')['ok']
+      and not PS.pulley_route(None, driven_joint='joint1')['ok'] and not PS.pulley_route(None)['ok']
+      and not PS.pulley_route(None, driven_joint='joint4', knobs='{"nope": 1}')['ok'])
+
+n_ok = sum(1 for _, ok in CHECKS if ok)
+print('%d/%d checks passed' % (n_ok, len(CHECKS)))
+sys.exit(0 if n_ok == len(CHECKS) else 1)

@@ -66,7 +66,25 @@ def ratio_span(ctx):
 def heat(ctx):
     out = []
     for p, m in ctx['points']:
-        if p.get('seconds'):
+        if p.get('seconds') and 'short_run' not in ctx['thermal']:
+            # no short-run heat model for this motor: a torque it holds continuously it holds for the seconds too
+            if m['assumed_speed']:                    # no speed stated: the most the motor holds at any speed
+                top = max(ctx['motor']['curve'], key=lambda c: c['continuous_torque_nm'] or 0.0)
+                held = [c['speed_rad_s'] for c in ctx['motor']['curve'] if m['torque'] is not None and
+                        (c['continuous_torque_nm'] or 0.0) >= m['torque'] * (1 - 1e-9)]
+                have = top['continuous_torque_nm']
+                note = 'this point states no speed: the most the motor holds continuously at any speed%s' % (
+                    ' (it holds this torque up to %.4g rad/s at the motor)' % max(held) if held else '')
+            else:
+                have, note = m['ask']['heat_limited_torque_nm'], m['ask']['heat_note']
+            i = _item('continuous motor torque at %s' % p['point'], 'N m', have, m['torque'], _at_least,
+                      note='held continuously, so for %g s too; %s' % (p['seconds'], note))
+            if i['status'] == 'not-met':             # under the continuous rating is not a failed short run
+                i.update(status='unknown', why='needs %.4g N m for %g s, the continuous rating is %.4g N m and '
+                                               'this motor has no short-time rating yet' % (
+                                                   m['torque'], p['seconds'], have))
+            out.append(i)
+        elif p.get('seconds'):
             s = ctx['thermal'].get('short_run') or {}
             same = s.get('output_torque_nm') == p['output_torque_nm'] and s.get('seconds') == p['seconds']
             hot = ctx['thermal']['ambient_c'] + s['case_rise_max_k'] + s['winding_over_case_k'] if same else None
@@ -84,8 +102,17 @@ def heat(ctx):
 
 def envelope(ctx):
     have, want = S._j(ctx['unit'].get('envelope_json')), S._j(ctx['request'].get('envelope_json'))
-    out = [_item(k, u, have.get(k), want.get(k), _at_most) for k, u in (('diameter_mm', 'mm'), ('length_mm', 'mm'),
-                                                                        ('mass_g', 'g'))]
+    M = S.named(ctx['manager'], 'MechanicalDriveMounting', want.get('mounting')) if want.get('mounting') else None
+    binds = S._j(M['binds_json']) if M else {}
+    out = []
+    for k, u in (('diameter_mm', 'mm'), ('length_mm', 'mm'), ('mass_g', 'g')):
+        i = _item(k, u, have.get(k), want.get(k), _at_most)
+        b = binds.get(k, 'limit')
+        if b != 'limit':                              # the mounting says this value does not limit the unit
+            why = '%s at %s: %s' % (b, M['name'], (binds.get('why') or {}).get(k, ''))
+            i.update(status='ok' if b == 'not a limit' else 'unknown', note=why,
+                     **({} if b == 'not a limit' else {'why': why}))
+        out.append(i)
     return out + [_item('rotor inside the case', 'mm', ctx['motor']['dims']['outer_d_mm'], S._j(ctx['unit'].get('thermal_json')).get(
         'case_d_mm'), _at_most)]
 
@@ -114,38 +141,82 @@ def _rows(manager, cls, seeds):
     return [S.named(manager, cls, getattr(r, 'name', '')) for r in (t or {}).values()] or [dict(r) for r in seeds]
 
 
+def unit_frame(manager, U):
+    """(what a unit's gearbox and sensing give whatever its motor is: stages, ratio, absolute range; None) or
+    (None, why)"""
+    raw, sensing, why = S.unit_parts(manager, U)
+    if why:
+        return None, why
+    stages = [S._stage(s) for s in raw]
+    if not all(s.get('buildable') and s['planet_teeth_ok'] and s['neighbour_ok'] for s in stages):
+        return None, 'a stage cannot be built'
+    ratio = 1.0
+    for s in stages:
+        ratio *= s['ratio']
+    span = None
+    if sensing.get('vernier_teeth'):
+        from mech_encoders.custom.encoder import span as _span   # za on the motor shaft, zb beside it
+        span = _span(sensing['vernier_teeth'], ratio)
+    return dict(raw=raw, sensing=sensing, ratio=round(ratio, 6), encoder_span=span), None
+
+
 def drive_couplings(manager=None, unit='', request='', motor_design='', detail='', **_):
     """analysis motors-drive-couplings"""
-    from motors import drive_interconnect_seed as D
     from motors.custom import motor_engine as ME
-    from motors.custom.spm_thermal import thermal_card
     unit = unit or 'mdu-yh-jm1'
-    card = S.drive_unit_card(manager, unit, motor_design)
-    if not card.get('ok'):
-        return dict(ok=False, refusal=card.get('refusal'))
     U = S.named(manager, 'MechanicalDriveUnitDefinition', unit)
+    if U is None:
+        return dict(ok=False, refusal='no MechanicalDriveUnitDefinition %r' % unit)
     request = request or U.get('request_ref')
     R = S.named(manager, 'MechanicalDriveRequest', request) if request else None
     if R is None:
         return dict(ok=False, refusal='no MechanicalDriveRequest %r' % request)
-    stages, sensing, _why = S.unit_parts(manager, U)
-    C, _own, why = ME.unit_conditions(manager, unit, S._j(R.get('supply_json')).get('bus_v'), R.get('cooling'))
+    bus = S._j(R.get('supply_json')).get('bus_v') or S._j(U.get('electronics_json')).get('supply_v')
+    C, _own, why = ME.unit_conditions(manager, unit, bus, R.get('cooling'))
     if why:
         return dict(ok=False, refusal=why)
-    motor, ask, why = ME.open_motor(manager, card['motor']['design'], C, detail=detail or 'card')
+    design = motor_design or U['motor_design_ref']
+    n = int(U.get('motor_count') or 1)
+    motor, ask, why = ME.open_gang(manager, design, C, n, U.get('motor_gang_cooling') or '',
+                                   U.get('motor_gang_gap_mm'),
+                                   detail=detail or S._j(U.get('electronics_json')).get('motor_detail') or 'card')
     if why:
         return dict(ok=False, refusal=why)
+    return evaluate(manager, U, R, motor, ask, motor_design=motor_design)
+
+
+def evaluate(manager, U, R, motor, ask, interconnects=None, motor_design=''):
+    """the interconnects of one unit (a row as a dict, saved or not) against one request, its motor already opened"""
+    from motors import drive_interconnect_seed as D
+    unit, request = U['name'], R['name']
+    frame, why = unit_frame(manager, U)
+    if why:
+        return dict(ok=False, refusal=why)
+    card = dict(frame, motor=dict(design=motor['design']))
+    stages, sensing = frame['raw'], frame['sensing']
+    if motor['conditions'].get('heat_path') == 'own model':       # the motor's own model holds its heat path
+        thermal = dict(limit_c=motor['conditions'].get('limit_c'), ambient_c=motor['conditions'].get('ambient_c'))
+    else:
+        from motors.custom.spm_thermal import thermal_card
+        thermal = thermal_card(manager, unit, motor_design)
     ctx = dict(manager=manager, unit=U, request=R, card=card, stages=stages, sensing=sensing,
                limits=S._j(R.get('limits_json')), position=S._j(R.get('position_json')),
-               motor=motor,
-               rated_rad_s=motor['limits']['rated_speed_rad_s'], thermal=thermal_card(manager, unit, motor_design))
+               motor=motor, ask=ask,
+               rated_rad_s=motor['limits']['rated_speed_rad_s'], thermal=thermal)
     ctx['points'] = [(p, _motor_side(ctx, p)) for p in S._j(R['duty_json'])]
+    own = 'short_run' not in thermal
     for _p, m in ctx['points']:
-        m['ask'] = ask(m['torque'], m['speed'])
+        w = m['speed']
+        if w is None and own and m['torque'] is not None:      # no speed stated: the fastest the motor holds it at
+            held = [c['speed_rad_s'] for c in motor['curve'] if (c['continuous_torque_nm'] or 0.0) >= m['torque'] * (
+                1 - 1e-9)]
+            w = max(held) if held else None
+        m['ask'] = ask(m['torque'], w)
     kinds = {k['name']: k for k in _rows(manager, 'MechanicalDriveInterconnectKind', D.SEED_INTERCONNECT_KINDS)}
     out = []
-    for r in sorted((r for r in _rows(manager, 'MechanicalDriveInterconnect', D.SEED_INTERCONNECTS)
-                     if r['unit_ref'] == unit), key=lambda r: r['name']):
+    mine = interconnects if interconnects is not None else [
+        r for r in _rows(manager, 'MechanicalDriveInterconnect', D.SEED_INTERCONNECTS) if r['unit_ref'] == unit]
+    for r in sorted(mine, key=lambda r: r['name']):
         k = kinds.get(r['kind_ref'])
         row = dict(interconnect=r['name'], kind=r['kind_ref'], arrangement=r['arrangement'])
         if k is None or (k['rule'] and k['rule'] not in RULES):
@@ -164,6 +235,7 @@ def drive_couplings(manager=None, unit='', request='', motor_design='', detail='
         return dict(ok=False, refusal='%r has no MechanicalDriveInterconnect rows' % unit)
     ref_only = motor['materials']['reference_only']
     return dict(ok=True, unit=unit, request=request, motor=card['motor']['design'],
+                **({'gang': motor['gang']} if motor.get('gang') else {}),
                 status=_worst([r['status'] for r in out]), interconnects=out,
                 material=dict(policy=R['material_policy'], magnet=motor['materials']['magnet'], reference_only=ref_only,
                               status='not-met' if ref_only and R['material_policy'] == 'abundant-only' else 'ok'),

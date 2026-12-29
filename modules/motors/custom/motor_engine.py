@@ -87,6 +87,90 @@ def open_motor(manager, design, conditions, patch=None, detail='card', winding=N
     return res, ask, None
 
 
+def _fill(patch, n, gap):
+    """a position's patch with the count and the gap put in"""
+    if isinstance(patch, dict):
+        return {k: _fill(v, n, gap) for k, v in patch.items()}
+    return n if patch == '<n>' else gap if patch == '<gap>' else patch
+
+
+def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, patch=None, detail='card', winding=None):
+    """several identical motors on one shaft, asked as ONE motor (Dustin 2026-12-28: ganging inside a drive unit, "as
+    compact as possible while accounting for cooling differences"). How the units sit is a MechanicalMotorGangCooling
+    row: the places a unit can have (all alike; or two ends and a middle) and what the motor's own model is told at
+    each. One motor run per place; a unit in a cooler place carries more. Torque, heat and mass add up over the
+    units; current is PER UNIT, each on its own driver. -> (result, ask, None) | (None, None, why)"""
+    from motors.custom import spm_radial as S
+    n = int(count or 1)
+    if n == 1:
+        return open_motor(manager, design, conditions, patch, detail, winding)
+    C = S.named(manager, 'MechanicalMotorGangCooling', cooling)
+    if C is None:
+        return None, None, 'no MechanicalMotorGangCooling %r for a gang of %d' % (cooling, n)
+    gap = C['gap_mm'] if gap_mm in (None, '') else float(gap_mm)
+    places, left = [], n
+    for P in S._j(C['positions_json']):
+        k = left if P['count'] in ('all', 'rest') else min(int(P['count']), left)
+        left -= k
+        if k:
+            places.append((P, k))
+    if any(P['patch'] for P, _k in places) and detail not in S._j(C['details_json']):
+        return None, None, 'gang cooling %s is answered at detail %s, not %r' % (
+            C['name'], ' or '.join(S._j(C['details_json'])), detail)
+    runs = []
+    for P, k in places:
+        r, a, why = open_motor(manager, design, conditions, dict(patch or {}, **_fill(P['patch'], n, gap)), detail,
+                               winding)
+        if why:
+            return None, None, '%s unit: %s' % (P['position'], why)
+        runs.append((P['position'], k, r, a))
+    res = json.loads(json.dumps(runs[0][2], default=float))
+    for i, p in enumerate(res['curve']):
+        each = [(pos, k, r['curve'][i]) for pos, k, r, _a in runs]
+        p['units'] = [dict(position=pos, count=k, continuous_torque_nm=c['continuous_torque_nm'],
+                           current_a_peak=c.get('current_a_peak'), hot_spot_c=c.get('hot_spot_c'),
+                           limited_by=c.get('limited_by'), gang=c.get('gang')) for pos, k, c in each]
+        for f in ('continuous_torque_nm', 'heat_w', 'peak_torque_nm'):
+            v = [c.get(f) for _pos, _k, c in each]
+            p[f] = None if any(x is None for x in v) else sum(k * x for (_pos, k, _c), x in zip(each, v))
+        cur = [c.get('current_a_peak') for _pos, _k, c in each if c.get('current_a_peak') is not None]
+        p['current_a_peak'] = max(cur) if cur else None
+        p['limited_by'] = '; '.join('%s: %s' % (pos, c.get('limited_by')) for pos, _k, c in each)
+    res['masses'] = {k: (n * v if isinstance(v, (int, float)) else v) for k, v in res['masses'].items()}
+    L = res['dims'].get('length_over_end_turns_mm')
+    res['dims'] = dict(res['dims'], unit_length_mm=L, gap_mm=gap,
+                       length_over_end_turns_mm=n * L + (n - 1) * gap if L is not None and gap is not None else None)
+    if res.get('rotor_inertia_kg_m2') is not None:
+        res['rotor_inertia_kg_m2'] *= n
+    top = max(res['curve'], key=lambda c: (c['continuous_torque_nm'] or 0.0) * c['speed_rad_s'])
+    res['limits'] = dict(res['limits'], rated_speed_rad_s=top['speed_rad_s'])
+    res['gang'] = dict(count=n, cooling=C['name'], gap_mm=gap, drivers=n, current='per unit, one driver each',
+                       positions=[dict(position=pos, count=k) for pos, k, _r, _a in runs], basis=C['basis'])
+    res['gaps'] = list(res['gaps']) + S._j(C['not_modelled_json'])
+    res['basis'] += '; GANG of %d, %s' % (n, C['label'])
+
+    def gang_ask(torque, w):
+        """the gang at one point: each place carries its share of the torque in proportion to what it can hold"""
+        caps = [(k, a(None, w)) for _pos, k, _r, a in runs]
+        total = None if any(c.get('heat_limited_torque_nm') is None for _k, c in caps) else sum(
+            k * c['heat_limited_torque_nm'] for k, c in caps)
+        out = None
+        for (k, c), (_pos, _k, _r, a) in zip(caps, runs):
+            share = None if torque is None else torque / n if not total else torque * c['heat_limited_torque_nm'] / total
+            one = a(share, w)
+            if out is None:
+                out = dict(one)
+                continue
+            for f in ('current_a_peak', 'speed_reachable_rad_s'):        # the worst place decides
+                pick = max if f == 'current_a_peak' else min
+                out[f] = None if one.get(f) is None or out.get(f) is None else pick(out[f], one[f])
+            out['driver_ok'] = None if one.get('driver_ok') is None or out.get('driver_ok') is None else (
+                one['driver_ok'] and out['driver_ok'])
+        out.update(torque_nm=torque, heat_limited_torque_nm=total)
+        return out
+    return res, gang_ask, None
+
+
 def write_candidate(manager, res, name, request=''):
     """one MechanicalMotorCandidate row per name: written, or its values replaced"""
     from motors.objects.drive_unit.MechanicalMotorCandidate import MechanicalMotorCandidate

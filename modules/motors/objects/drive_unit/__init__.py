@@ -14,3 +14,6 @@ from motors.objects.drive_unit.MechanicalDrivePurpose import MechanicalDrivePurp
 from motors.objects.drive_unit.MechanicalMotorMaterialRole import MechanicalMotorMaterialRole  # noqa: F401
 from motors.objects.drive_unit.MechanicalMotorShapeParameter import MechanicalMotorShapeParameter  # noqa: F401
 from motors.objects.drive_unit.MechanicalMotorShapeTrend import MechanicalMotorShapeTrend  # noqa: F401
+from motors.objects.drive_unit.MechanicalMotorGangCooling import MechanicalMotorGangCooling  # noqa: F401
+from motors.objects.drive_unit.MechanicalDriveMounting import MechanicalDriveMounting  # noqa: F401
+from motors.objects.drive_unit.MechanicalDriveUnitGenerator import MechanicalDriveUnitGenerator  # noqa: F401

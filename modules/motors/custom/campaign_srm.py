@@ -507,6 +507,29 @@ def stack_cooling_factor(card, n):
     return (L + r / n) / (L + r)
 
 
+def gang_of(design):
+    """what the heat model is told about a unit's neighbours: {'faces', 'gap_mm'} for a unit in a SPACED gang (design
+    choice 'gang'), else the count of a touching stack (design choice 'stack', 1 = alone)"""
+    return design.get('gang') or design.get('stack', 1)
+
+
+def spaced_h_a(card, gang, h_a_alone, ambient_c, surface_c):
+    """one unit's lumped h A (W/K) when `faces` of its two end faces look at a neighbour across an air gap
+    (Dustin 2026-12-28: a gang as compact as possible "while accounting for cooling differences" - an end unit has one
+    such face, a middle unit two). The card's h is one value over rim and both faces; a facing face keeps only what a
+    still-air channel between two warm vertical plates carries (thermal_schematics h_fin_channel_vertical: Bar-Cohen
+    & Rohsenow, plate height = the case diameter), never more than the free face. Left out, stated: radiation out of
+    the gap (none credited), the shaft crossing the gap, air warmed by the unit below when the shaft is vertical."""
+    from thermal_schematics.objects.thermal._data import h_fin_channel_vertical
+    r, L = float(card['outer_diameter_mm']) / 2.0 * MM, float(card['body_length_mm']) * MM
+    a_rim, a_face = 2 * math.pi * r * L, math.pi * r * r
+    h0 = h_a_alone / (a_rim + 2 * a_face)
+    k, s = int(gang['faces']), float(gang['gap_mm']) * MM
+    h_ch = min(h_fin_channel_vertical(ambient_c, max(surface_c, ambient_c + 0.1), 2 * r, s), h0) if s > 0 else 0.0
+    return h0 * (a_rim + (2 - k) * a_face) + k * a_face * h_ch, dict(
+        faces=k, gap_mm=float(gang['gap_mm']), h_free_w_m2k=round(h0, 3), h_facing_w_m2k=round(h_ch, 3))
+
+
 def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former=None, stack_n=1):
     """steady winding hot spot = lumped surface rise (the card's own h A, now carrying copper + the KNOWN steel
     loss) + conduction from the coil centre through the coil (homogenised wire in air, cooled on its tooth face
@@ -515,7 +538,10 @@ def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former
     from motors.custom import axf_thermal as TH
     t_max = float(card['t_winding_max_c'])
     t_card = float(card.get('t_ambient_c', corner_ambient_c))
-    hA = card['allowed_copper_loss_w'] / max(t_max - t_card, 1e-9) * stack_cooling_factor(card, stack_n)
+    spaced = stack_n if isinstance(stack_n, dict) else None
+    hA1 = card['allowed_copper_loss_w'] / max(t_max - t_card, 1e-9)
+    hA = hA1 if spaced else hA1 * stack_cooling_factor(card, stack_n)
+    gang_note = None
     d = float(card['wire_d_mm']) * MM
     N = int(card['turns_per_coil'])
     phi = N * math.pi * d * d / 4 / (g['cw'] * g['ch'])
@@ -532,6 +558,9 @@ def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former
     t_hot, p_cu = t_max, p_cu_w
     for _ in range(30):
         p_cu = p_cu_w * (1 + ALPHA_CU * (t_hot - 20.0)) / (1 + ALPHA_CU * (t_max - 20.0))
+        if spaced:                                   # the facing faces' h follows the surface temperature
+            hA, gang_note = spaced_h_a(card, spaced, hA1, corner_ambient_c,
+                                       corner_ambient_c + (p_cu + p_fe) / hA)
         surf = corner_ambient_c + (p_cu + p_fe) / hA
         new = surf + p_cu / n_coils * r_int
         if abs(new - t_hot) < 0.01:
@@ -541,7 +570,8 @@ def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former
     return dict(status='derived', hot_spot_c=round(t_hot, 2), surface_c=round(surf, 2), limit_c=t_max,
                 copper_loss_at_hot_w=round(p_cu, 4), steel_loss_in_w=round(p_fe, 4),
                 r_coil_to_tooth_k_w=round(r_int, 3), copper_share=round(phi, 3), k_winding=round(kw, 4),
-                stack=stack, h_a_w_k=round(hA, 4),
+                stack=stack, h_a_w_k=round(hA, 4), **({'gang': dict(gang_note, share_of_alone=round(hA / hA1, 4))}
+                                                       if gang_note else {}),
                 basis='lumped surface (card h A) + coil / former / half-tooth conduction per coil (axf_thermal); '
                       'slot faces and radiation not credited')
 
@@ -593,7 +623,7 @@ def _thermal_pass(fmap, card, g, P, design, corner, fx, rpm, on, off, i_ref):
                       and bd.get('eddy_w') is not None and bd.get('hysteresis_w') is not None)
     pot_, frm_ = stack_of(design)
     hs = hot_spot(card, g, P, float(corner.get('ambient_c', 25.0)), rr['p_cu_w'], p_fe, pot_, frm_,
-                  design.get('stack', 1))
+                  gang_of(design))
     if not sl['complete']:
         hs['note'] = 'steel loss partly missing (teeth %s, back disc %s): the hot spot is a LOWER bound' % (
             hy['status'], bd['hysteresis_status'])
@@ -723,7 +753,7 @@ def _evaluate(design, der, fixed, corner, fidelity):
                energy_closure_rel=r['energy_closure_rel'], periodic=r['periodic'], out_of_domain=r['out_of_domain'],
                validity_edges=edges, truncated_regime=truncated, rated_current_a=card['rated_current_a'],
                turns_per_coil=card['turns_per_coil'], phase_r_hot_ohm=card['phase_resistance_ohm_hot'],
-               mass_kg=card['mass_kg'], case_od_mm=der['case_od_mm'], mount_adapter=der['mount_adapter'],
+               mass_kg=card['mass_kg'], body_length_mm=card.get('body_length_mm'), case_od_mm=der['case_od_mm'], mount_adapter=der['mount_adapter'],
                evidence='simulated', qualification=der['qualification']['status'])
     sl, hs, derate = thermal
     res['steel_loss'] = sl

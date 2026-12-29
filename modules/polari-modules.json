@@ -1081,6 +1081,16 @@
    "description": "Position sensing of a mechanical drive as rows, checked and sized natively (arc mdg): a sensing set (angle sensors, magnet, vernier tooth pair) as a MechanicalEncoderDefinition row; a check against a need (absolute range through a reduction, how much sensor error the turn count survives, resolution and angle lag at the output, the magnet's field at the sensor, wander from an off-axis sensor, stray field); and a search over vernier tooth pairs for a range wanted. A sensor figure nobody states stays unknown. Reference rows: the two published YHorizon-JM actuators (CERN-OHL-S-2.0)",
    "tier": "optional"
   },
+  "mech_pulleys": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_pulleys",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Cord and pulley systems that carry a drive's motion to a joint further along an arm (arc mpl): the skeleton of an arm as a MechArmDefinition row, deterministic samplings of its poses through all its joint ranges with the torque weight puts on every joint (statics only; a simulation of the arm can stand in), and the cord paths solved against those samples. Reference arm: OpenArm 2.0 (Apache-2.0)",
+   "tier": "optional"
+  },
   "mech_gearbox": {
    "kind": "official",
    "downloaded": true,

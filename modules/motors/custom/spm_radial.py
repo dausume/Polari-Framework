@@ -84,6 +84,12 @@ def _seed_row(cls, name):
         from motors.drive_interconnect_seed import SEED_MOTOR_MATERIAL_ROLES as S
     elif cls == 'MechanicalMotorGenerator':
         from motors.drive_interconnect_seed import SEED_MOTOR_GENERATORS as S
+    elif cls == 'MechanicalMotorGangCooling':
+        from motors.drive_interconnect_seed import SEED_GANG_COOLINGS as S
+    elif cls == 'MechanicalDriveMounting':
+        from motors.drive_interconnect_seed import SEED_DRIVE_MOUNTINGS as S
+    elif cls == 'MechanicalDriveUnitGenerator':
+        from motors.drive_interconnect_seed import SEED_DRIVE_UNIT_GENERATORS as S
     elif cls == 'MechanicalStatorToothGenerator':
         from motors.drive_interconnect_seed import SEED_STATOR_TOOTH_GENERATORS as S
     else:

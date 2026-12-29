@@ -53,7 +53,7 @@ def open_motor(manager, row, conditions, patch, gen):
     for k, v in (patch or {}).items():
         if k == 'fixed' and isinstance(v, dict):
             fixed.update(v)
-        elif k in design or k in ('stack',):
+        elif k in design or k in ('stack', 'gang'):
             design[k] = v
         else:
             return None, None, 'patch key %r is not a design choice of this campaign design (%s)' % (k, sorted(design))
@@ -111,7 +111,8 @@ def open_motor(manager, row, conditions, patch, gen):
     out = dict(
         model=refs['drive_ref'], status='ok' if any(p['torque'] > 0 for p in pts) else 'unknown',
         dims=dict(outer_d_mm=der.get('case_od_mm'), bore_d_mm=None, active_length_mm=None,
-                  length_over_end_turns_mm=der.get('body_length_mm') or card.get('body_length_mm'),
+                  length_over_end_turns_mm=first.get('body_length_mm') or der.get('body_length_mm') or card.get(
+                      'body_length_mm'),
                   end_turn_basis='the campaign\'s derived case'),
         masses=dict(active_kg=mass, magnet_kg=None if mag else 0.0, copper_kg=None, stator_steel_kg=None,
                     rotor_steel_kg=None, basis='the campaign\'s derived values; what is None it does not report'),
@@ -132,7 +133,8 @@ def open_motor(manager, row, conditions, patch, gen):
                     limited_by=p['why'] or 'winding hot spot / driver cap',
                     current_a_peak=(p['r'] or {}).get('i_peak_a'), heat_w=(p['r'] or {}).get('copper_loss_w'),
                     efficiency=None, peak_torque_nm=None, hot_spot_c=(p['r'] or {}).get('hot_spot_c'),
-                    i_ref_a=(p['r'] or {}).get('i_ref_a')) for p in pts],
+                    i_ref_a=(p['r'] or {}).get('i_ref_a'),
+                    gang=((p['r'] or {}).get('hot_spot') or {}).get('gang')) for p in pts],
         gaps=['heat path is the campaign\'s, not a drive unit case and cooling', 'peak torque (continuous rating only)',
               'speeds between and outside the simulated ones (interpolated between, not modelled outside)',
               'no-load speed', 'rotor inertia and part masses'],

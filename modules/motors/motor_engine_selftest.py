@@ -125,8 +125,9 @@ def _fake_drive(design, der, fixed, corner, numeric):
     _calls.append(corner)
     if corner['speed_rpm'] > 3000:
         return dict(ok=False, error='past the eddy edge')
-    return dict(ok=True, usable_torque_nm=0.05 * corner['supply_v'] / 24.0, i_peak_a=3.0, copper_loss_w=5.0,
-                hot_spot_c=90.0, limits=['driver cap'])
+    faces = (design.get('gang') or {}).get('faces', 0)             # a unit with neighbours holds less
+    return dict(ok=True, usable_torque_nm=0.05 * corner['supply_v'] / 24.0 * (1 - 0.1 * faces), i_peak_a=3.0,
+                copper_loss_w=5.0, hot_spot_c=90.0, limits=['driver cap'], body_length_mm=40.0, mass_kg=1.0)
 
 
 sys.modules['_mdg_fake'] = types.SimpleNamespace(gates=_fake_gates, drive=_fake_drive)
@@ -149,6 +150,48 @@ check('asked between simulated speeds it interpolates; below the lowest speed or
 check('a patch changes a campaign design choice; a key that is not one, or a design the gates refuse, is refused',
       'not a design choice' in (ME.open_motor(m4, 'srx6-srm-radial-speed-s1', OC, {'stack_mm': 3}, 'drive')[2] or '')
       and 'wire too thin' in (ME.open_motor(m4, 'srx6-srm-radial-speed-s1', OC, {'wire_awg': 99}, 'drive')[2] or ''))
+# ---- a gang of our own motors as one motor, and a whole drive unit solved from it
+gr, gask, gwhy = ME.open_gang(m4, 'srx6-srm-radial-speed-s1', MC.own_conditions(36.0), 8, 'mgc-spaced', detail='drive')
+gp = gr['curve'][0] if gr else {}
+check('a spaced gang of 8 is run once per place (2 end units with one facing face, 6 middle with two), the torques '
+      'add up place by place, the current stays per unit, and its length is 8 units and 7 gaps',
+      gwhy is None and [(u_['position'], u_['count']) for u_ in gp['units']] == [('end', 2), ('middle', 6)]
+      and abs(gp['continuous_torque_nm'] - (2 * 0.075 * 0.9 + 6 * 0.075 * 0.8)) < 1e-9 and gp['current_a_peak'] == 3.0
+      and gr['dims']['length_over_end_turns_mm'] == 8 * 40.0 + 7 * 8.0 and gr['gang']['drivers'] == 8
+      and abs(gr['masses']['active_kg'] - 8.0) < 1e-9, (gwhy, gp))
+ga = gask(0.3, 2 * w600)
+check('asked at a point, the gang splits the torque by what each place can hold and answers with the sum',
+      abs(ga['heat_limited_torque_nm'] - gp['continuous_torque_nm']) < 1e-9 and ga['driver_ok'] is True
+      and gask(9.0, 2 * w600)['driver_ok'] is None, ga)
+check('a gang cooling case that tells the model about neighbours is refused at a detail it is not answered at; an '
+      'unknown case is refused by name',
+      'detail drive' in (ME.open_gang(m4, 'srx6-srm-radial-speed-s1', OC, 4, 'mgc-touching', detail='card')[2] or '')
+      and 'mgc-none' in (ME.open_gang(m4, 'srx6-srm-radial-speed-s1', OC, 4, 'mgc-none', detail='drive')[2] or ''))
+from motors.custom import campaign_srm as CS, drive_unit_solve as DUS, drive_box as DB  # noqa: E402
+_c = dict(outer_diameter_mm=97.0, body_length_mm=41.0)
+_sh = [CS.spaced_h_a(_c, dict(faces=2, gap_mm=g_), 1.0, 40.0, 80.0)[0] for g_ in (0.0, 4.0, 8.0, 25.0)]
+check('a unit between two neighbours keeps more of its cooling the wider the gap, never all of it, and with no gap '
+      'only its rim; an end unit keeps more than a middle one', _sh == sorted(_sh) and _sh[-1] < 1.0
+      and abs(_sh[0] - 41.0 / (41.0 + 48.5)) < 1e-9
+      and CS.spaced_h_a(_c, dict(faces=1, gap_mm=8.0), 1.0, 40.0, 80.0)[0] > _sh[2], _sh)
+check('a solid shaft in torsion: 40 N m at 150 MPa needs 11.07 mm', abs(DB.shaft_d_mm(40.0, 150.0) - 11.0736) < 1e-3)
+sv = DUS.solve(m4, motor_design='srx6-srm-radial-speed-s1', motor_count=8, bus_v=36, reduction=30)
+sb = sv.get('box') or {}
+check('a whole drive unit for the shoulder on the base from 8 of our motors: the reduction asked, planetary stages '
+      'sized and checked at the request\'s fatigue margin of 3, the parts laid out in an open frame with their lengths '
+      'adding up, a 17 mm output shaft at the same margin, and '
+      'every interconnect given a status; the unit comes back as drive unit fields', sv.get('ok')
+      and abs(sv['gearbox']['ratio'] / 30 - 1) <= 0.02 and sv['gearbox']['min_bending_margin'] >= 3.0
+      and sb['output_shaft']['d_mm'] == 17 and abs(sb['body_length_mm'] - (12 + 6 + 376 + 6 + sv['gearbox']['length_mm']
+                                                                         + 6)) < 1e-6
+      and sv['unit']['motor_count'] == 8 and sv['unit']['motor_gang_cooling'] == 'mgc-spaced'
+      and len(sv['couplings']['interconnects']) == 7, sv.get('refusal') or sv.get('status'))
+env = next(i_ for i_ in sv['couplings']['interconnects'] if i_['kind'] == 'mdi-envelope-parts-case') if sv.get('ok') else {}
+check('resting on the base, mass is not a limit and the room is not stated: mass passes whatever it is, size stays '
+      'unknown', {i_['quantity']: i_['status'] for i_ in env.get('items', [])[:3]} == {
+          'diameter_mm': 'unknown', 'length_mm': 'unknown', 'mass_g': 'ok'}, env.get('items'))
+check('a request that leaves the supply open needs one; a unit is not solved without a motor design',
+      'bus_v' in DUS.solve(m4, motor_design='x')['refusal'] and 'motor_design' in DUS.solve(m4, bus_v=36)['refusal'])
 tg = {r['name']: r for r in DIS.SEED_STATOR_TOOTH_GENERATORS}
 check('stator tooth generators are rows: one default, every built one names functions that exist', sum(
     1 for r in tg.values() if r['is_default']) == 1 and all(callable(F._call(r[k])) for r in tg.values()
@@ -236,6 +279,18 @@ check('our own designs against the OpenArm wrist joint: each kept with its power
       and fit['rows'][0]['design'] == 'axf-v1909-n50-2ph' and fit['peak_points_not_modelled'] == ['peak']
       and fb['axf-v1909-n50-2ph']['size']['diameter_mm']['inside'] is False and _iro(MF.motor_for_request),
       {k_: (v_['status'], v_['power_margin']) for k_, v_ in fb.items()})
+
+from motors.custom import drive_unit_solve as _DS  # noqa: E402
+from motors.custom import spm_radial as _S  # noqa: E402
+_Rc = _S.named(None, 'MechanicalDriveRequest', 'mdr-own-arm-elbow-by-cord')
+_Rd, _cord = _DS.at_the_drum(None, _Rc, '2.0', '1.111')
+_d = json.loads(_Rd['duty_json'])
+_Rs, _none = _DS.at_the_drum(None, _S.named(None, 'MechanicalDriveRequest', 'mdr-own-arm-shoulder-on-base'))
+check('a cord-connected request is solved at the drum: torque / 2, speed x 2, the drum turns as given; a joint-mounted '
+      'one is left alone', abs(_d[0]['output_torque_nm'] - 4.5) < 1e-9 and abs(_d[1]['output_torque_nm'] - 13.5) < 1e-9
+      and abs(_d[0]['output_speed_rad_s'] - 2 * json.loads(_Rc['duty_json'])[0]['output_speed_rad_s']) < 1e-9
+      and json.loads(_Rd['position_json'])['absolute_output_turns'] == 1.111 and _cord['drum_turns_per_joint_turn'] == 2.0
+      and _none is None and _Rs['name'] == 'mdr-own-arm-shoulder-on-base')
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))

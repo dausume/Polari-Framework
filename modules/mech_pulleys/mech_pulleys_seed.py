@@ -1,0 +1,190 @@
+"""
+@module mech_pulleys.mech_pulleys_seed
+
+Seed rows of the mech_pulleys module (arc mpl, Dustin 2026-12-28): the skeleton of one open arm, the ways of sampling
+its poses, and the analyses.
+
+Source of the arm row: enactic/openarm_description @ 1717c4fa (Apache-2.0), assets/arm/openarm_v2.0/config: joint
+origins, axes and limits, link masses and mass centres, the tip mounting point. Values copied as stated (numbers are
+facts); nothing else is taken. Link 7 has no inertial in the source (an empty link the end effector mounts on).
+
+@consumers polari-app.json (seedPairs), mech_pulleys.custom.arm_samples
+"""
+import json
+
+from polariNoCode import graph_builder as gb
+
+PROV = 'mpl-1'
+OPENARM_SOURCE = {'repo': 'https://github.com/enactic/openarm_description',
+                  'commit': '1717c4fa8948cb8156fb1eea48307f5634a269e2', 'commit_date': '2026-12-08',
+                  'read': '2026-12-28', 'licence': 'Apache-2.0',
+                  'files': 'assets/arm/openarm_v2.0/config/{joint/joint_origins, joint/joint_axes, joint/joint_limits, '
+                           'struct/topology, struct/reference_points, inertials/nominal}.yaml'}
+
+_OPENARM_JOINTS = [
+    {'name': 'joint1', 'parent': 'base_link', 'child': 'link1', 'origin_m': [0.0, -0.0625, 0.0], 'rpy_rad': [0.0, 0.0, 0.0], 'axis': [0.0, -1.0, 0.0], 'lower_rad': -1.3963, 'upper_rad': 3.4907, 'effort_nm': 40, 'velocity_rad_s': 16.755},
+    {'name': 'joint2', 'parent': 'link1', 'child': 'link2', 'origin_m': [0.0, -0.0600000000000001, 0.0], 'rpy_rad': [0.0, 0.0, 0.0], 'axis': [-1.0, 0.0, 0.0], 'lower_rad': -0.17453, 'upper_rad': 3.3161, 'effort_nm': 40, 'velocity_rad_s': 16.755},
+    {'name': 'joint3', 'parent': 'link2', 'child': 'link3', 'origin_m': [0.0, 0.0, -0.0662500000000008], 'rpy_rad': [0.0, 0.0, 0.0], 'axis': [0.0, 0.0, -1.0], 'lower_rad': -1.5708, 'upper_rad': 1.5708, 'effort_nm': 27, 'velocity_rad_s': 5.4454},
+    {'name': 'joint4', 'parent': 'link3', 'child': 'link4', 'origin_m': [0.0, 0.0, -0.15375], 'rpy_rad': [0.0, 0.0, 0.0], 'axis': [0.0, -1.0, 0.0], 'lower_rad': 0, 'upper_rad': 2.4435, 'effort_nm': 27, 'velocity_rad_s': 5.4454},
+    {'name': 'joint5', 'parent': 'link4', 'child': 'link5', 'origin_m': [0.0, 0.0, -0.0955000000000005], 'rpy_rad': [0.0, 0.0, 0.0], 'axis': [0.0, 0.0, -1.0], 'lower_rad': -1.5708, 'upper_rad': 1.5708, 'effort_nm': 7, 'velocity_rad_s': 20.944},
+    {'name': 'joint6', 'parent': 'link5', 'child': 'link6', 'origin_m': [0.0, 0.0, -0.120499999999998], 'rpy_rad': [0.0, 0.0, 0.0], 'axis': [0.0, 1.0, 0.0], 'lower_rad': -0.7854, 'upper_rad': 0.7854, 'effort_nm': 7, 'velocity_rad_s': 20.944},
+    {'name': 'joint7', 'parent': 'link6', 'child': 'link7', 'origin_m': [0.0, 0.0, 0.0], 'rpy_rad': [0.0, 0.0, 0.0], 'axis': [1.0, 0.0, 0.0], 'lower_rad': -1.5708, 'upper_rad': 1.5708, 'effort_nm': 7, 'velocity_rad_s': 20.944},
+]
+_OPENARM_LINKS = [
+    {'name': 'base_link', 'mass_kg': 1.1432284943239561, 'com_m': [0.00253123748061566, -0.0258185540330169, 2.70658291858903e-05]},
+    {'name': 'link1', 'mass_kg': 1.1416684646202298, 'com_m': [0.000900350355624244, -0.0444659716892874, 2.88441021165683e-05]},
+    {'name': 'link2', 'mass_kg': 0.2775092746011571, 'com_m': [-0.0247184924346635, 7.60578399428002e-08, -0.0312643102292087]},
+    {'name': 'link3', 'mass_kg': 1.073863338202347, 'com_m': [-0.00300861804638783, -0.000514813312550808, -0.109368241429434]},
+    {'name': 'link4', 'mass_kg': 0.6348534566833373, 'com_m': [-0.00310326243752606, -0.00136538979048502, -0.0574601379354351]},
+    {'name': 'link5', 'mass_kg': 0.6156588026168502, 'com_m': [-0.000737188580130584, -0.000412406544351845, -0.047093829077211]},
+    {'name': 'link6', 'mass_kg': 0.475202773187987, 'com_m': [2.27438423593244e-05, 0.00068649602098908, 5.44000494765995e-05]},
+    {'name': 'link7', 'mass_kg': None, 'com_m': None},
+]
+
+SEED_ARMS = [dict(
+    name='mecharm-openarm-v2', display_name='OpenArm 2.0, one arm (Enactic), skeleton for statics',
+    description='Seven turning joints from the shoulder to the wrist: joints 1 and 2 at the shoulder, 3 the twist of '
+                'the upper arm, 4 the elbow, 5 the twist of the forearm, 6 and 7 the wrist.',
+    joints_json=json.dumps(_OPENARM_JOINTS), links_json=json.dumps(_OPENARM_LINKS),
+    tip_json=json.dumps({'link': 'link7', 'at_m': [0.0205, 0.0, 0.0],
+                         'basis': 'reference_points.yaml ee_mount_point: where the end effector mounts'}),
+    gravity_json=json.dumps({'direction': [0.0, 0.0, -1.0], 'g_m_s2': 9.80665,
+                             'basis': 'ASSUMED: down is -z of the base link, so the arm hangs along its own length at '
+                                      'zero angles. How our base holds the arm is not decided; the source mounts its '
+                                      'two arms turned on a body'}),
+    payload_json=json.dumps({'kg': None, 'basis': 'not stated in the description repository; the end effector\'s own '
+                                                  'mass is not in this row either'}),
+    source_json=json.dumps(OPENARM_SOURCE), is_prior=True, provenance_id=PROV,
+    notes='Statics only. The robot model (control, collision, dynamics) is the robotics side\'s (isle).')]
+
+
+def _knob(default, meaning, basis):
+    return {'default': default, 'meaning': meaning, 'basis': basis}
+
+
+SEED_SAMPLINGS = [
+    dict(name='mechsample-halton-corners', label='Even spread through the joint ranges, plus every corner',
+         description='A low-discrepancy set of poses through the whole range of every joint, and every combination '
+                     'of joint limits. Few enough poses to solve a cord path at each.',
+         poses_ref='mech_pulleys.custom.arm_samples:poses_halton',
+         parameters_json=json.dumps({
+             'count': _knob(512, 'poses inside the ranges', 'KNOB: enough to find the worst weight torque of the '
+                                                            'seeded arm within a few percent of the full grid'),
+             'corners': _knob(True, 'add every combination of joint limits', 'loads and cord wraps are most extreme '
+                                                                             'at the limits'),
+             'bases': _knob([2, 3, 5, 7, 11, 13, 17, 19, 23, 29], 'one prime base per joint',
+                            'the Halton sequence (J. H. Halton 1960); the first primes')}),
+         is_default=True, basis='deterministic: the same arm and knobs give the same poses', is_prior=True,
+         provenance_id=PROV),
+    dict(name='mechsample-grid', label='Full grid between the limits',
+         description='Every combination of evenly spaced angles per joint, limits included. Grows as levels to the '
+                     'power of the joint count: 5 levels on 7 joints is 78125 poses.',
+         poses_ref='mech_pulleys.custom.arm_samples:poses_grid',
+         parameters_json=json.dumps({'levels': _knob(5, 'angles per joint', 'KNOB: limits, middle and quarter '
+                                                                            'points')}),
+         is_default=False, basis='deterministic', is_prior=True, provenance_id=PROV),
+]
+
+_RAD = 0.017453292519943295
+SEED_ROUTINGS = [dict(
+    name='mpr-full-turn', label='Eyelets through twists, a whole turn round an idler at bends',
+    description="Walking from the base to the driven joint: at a joint whose axis lies along the arm (a twist) both "
+                "cords pass close to the axis through an eyelet each side; at a joint whose axis lies across the arm "
+                "(a bend) each cord goes a whole turn round its own idler on the joint's axis, one each way round, "
+                "so bending lengthens one cord exactly as it shortens the other and neither can leave its idler. "
+                "The driven joint carries a pulley with both cords fixed to its rim; one drum per cord on the base, "
+                "on one shaft.",
+    route_ref='mech_pulleys.custom.pulley_system:route_full_turn',
+    parameters_json=json.dumps({
+        'idler_radius_mm': _knob(15.0, 'radius of every idler on a bend joint',
+                                 'KNOB: no cord bend-radius limit is held yet; to be set by the cord'),
+        'idler_turns': _knob(1, 'whole turns each cord makes round an idler',
+                             'one turn keeps the cord on over a bend of nearly half a turn each way'),
+        'joint_pulley_radius_mm': _knob(25.0, "radius of the pulley on the driven joint: the cords' lever",
+                                        'KNOB: larger lowers the cord tension and raises the drum turns'),
+        'drum_radius_mm': _knob(20.0, 'radius of the drums at the base', 'KNOB'),
+        'drum_setback_mm': _knob(60.0, 'how far before the first joint the drums sit', 'KNOB'),
+        'cord_offset_mm': _knob(3.0, 'half the distance the two cords are held apart',
+                                'KNOB: room for two cords and two idlers side by side'),
+        'guide_setback_mm': _knob(15.0, 'how far each eyelet sits from a twist joint', 'KNOB'),
+        'twist_angle_deg': _knob(30.0, "a joint whose axis is within this of the arm's run is a twist", 'KNOB')}),
+    limits_json=json.dumps({'wrap_min_rad': 30 * _RAD, 'wrap_max_rad': 690 * _RAD, 'fleet_max_rad': 2 * _RAD,
+                            'basis': "KNOBS, provisional: at least 30 degrees of cord on an idler, under two full "
+                                     "turns, and no more than 2 degrees out of a pulley's plane. No open source for a "
+                                     "fleet angle limit of small cord pulleys is held yet"}),
+    tensioner_json=json.dumps({'travel_mm': 4.0, 'pretension_n': 20.0,
+                               'basis': 'KNOBS, provisional: a sprung idler with 4 mm of travel holding 20 N in the '
+                                        'slack cord; neither is designed'}),
+    serves="a driven joint whose axis lies across the arm (a bend) and that is not the first joint; a driven twist "
+           "joint needs the cords turned round the arm's own axis, which this rule does not do",
+    status='built', is_default=True,
+    not_modelled_json=json.dumps(['cord thickness, stiffness and stretch', 'cord strength (our own tension tests)',
+                                  'friction at eyelets and idlers',
+                                  'cords touching links, each other or the idlers of other cord drives sharing a joint',
+                                  'the eyelets as real parts (a point here)', 'the tensioner as a part',
+                                  'motion: inertia and cord dynamics']),
+    basis='mech_pulleys.custom.cord_path (taut path) and pulley_system (levers by small differences)',
+    is_prior=True, provenance_id=PROV)]
+
+_A = [
+    ('mech-arm-samples', 'mech_pulleys.custom.arm_samples:arm_samples',
+     {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
+      'sampling': 'MechArmSampling (default the default row)',
+      'payload_kg': "load carried at the tip, kg (default the arm row's; none = the arm's own weight only)",
+      'write': "'yes' (default) keeps the summary as a MechArmSampleSet row"},
+     'An arm placed at poses through all its joint ranges, and the torque weight puts on every joint at each: per '
+     'joint the range, the worst pose, and the share of the joint\'s stated effort. STATICS, weight only.'),
+    ('mech-pulley-route', 'mech_pulleys.custom.pulley_system:pulley_route',
+     {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
+      'driven_joint': 'the joint the cords drive, e.g. joint4',
+      'routing_name': 'MechPulleyRouting (default the default row)',
+      'knobs': 'JSON of routing knobs to change, e.g. {"joint_pulley_radius_mm": 30}',
+      'sampling': 'MechArmSampling the poses come from (default the default row)',
+      'payload_kg': "load carried at the tip, kg (default the arm row's)",
+      'save_as': 'write the laid-out system as the MechPulleySystem row of this name'},
+     "A cord drive laid out for one joint of an arm and checked at every sampled pose: valid or not and why, the "
+     "tensioner travel it needs, the drum's turns and torque, the largest cord tension and the load the cords put "
+     "on the joints they pass. MODEL: statics, weight only."),
+]
+
+
+def _solution(name, params, desc):
+    sol = name.replace('mech-', 'mech-run-', 1)
+    graph = gb.solution(sol, gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
+                        gb.node('Call', 'AnalysisCall', {'analysis': name, 'params': {p: gb.var_src(p) for p in params},
+                                                         'resultVariable': 'result'}, outs=[['Return']]),
+                        gb.ret('Return', 'result'))
+    return dict(name=sol, function_name=sol.replace('-', '_'), target_runtime='python_backend',
+                definition=json.dumps(graph), category='', _converge=('definition', 'contract_json'),
+                contract_json=json.dumps({'description': desc,
+                                          'inputs': [{'name': p, 'required': False, 'description': d}
+                                                     for p, d in params.items()],
+                                          'returns': [{'name': 'result', 'description': 'the analysis dict'}],
+                                          'executionRights': 'invoker'}))
+
+
+SEED_ANALYSES = [dict(name=n, domain='mech_pulleys', callable_ref=fn, description=d, params_json=json.dumps(p),
+                      enabled=True, is_prior=True, provenance_id=PROV, notes='arc mpl',
+                      _converge=('callable_ref', 'description', 'params_json')) for n, fn, p, d in _A]
+SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
+
+#: seed rows by class, for the analyses when no manager holds them
+SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'MechPulleyRouting': SEED_ROUTINGS}
+
+
+def _all(rows):
+    return [dict(r, _converge=tuple(k for k in r if k not in ('name', 'provenance_id', 'is_prior'))) for r in rows]
+
+
+def _pairs():
+    import mech_pulleys.mech_pulleys_basis as b
+    from polariApiServer.solutionDefinition import SolutionDefinition
+    from polariNoCode.analysis_calls import AnalysisDefinition
+    return [('MechArmDefinition', b.MechArmDefinition, _all(SEED_ARMS)),
+            ('MechArmSampling', b.MechArmSampling, _all(SEED_SAMPLINGS)),
+            ('MechPulleyRouting', b.MechPulleyRouting, _all(SEED_ROUTINGS)),
+            ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),
+            ('SolutionDefinition', SolutionDefinition, SEED_SOLUTIONS)]
+
+
+MECH_PULLEYS_SEED_PAIRS = _pairs()

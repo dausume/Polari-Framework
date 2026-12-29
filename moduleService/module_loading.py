@@ -56,6 +56,8 @@ FEATURE_MODULES = frozenset({
     # mech_gearbox / mech_encoders (arc mdg, 2026-12-28): gearboxes checked and sized, the gear generator; position
     # sensing checked and sized
     'mech_gearbox', 'mech_encoders',
+    # mech_pulleys (arc mpl, 2026-12-28): arm skeletons, pose samples, cord and pulley systems solved against them
+    'mech_pulleys',
     # mech_protection (arc mpr, 2026-12-11): shear pins, crush fuses and the other machine fault guards
     'mech_protection',
     # mech_faults (arc mfd, 2026-12-11): faults derived from mechanical schematics through the existing checks

@@ -577,7 +577,195 @@ SEED_MOTOR_SHAPE_PARAMETERS = [
                  'tooth width'),
 ]
 
+# ---------------------------------------------------------------- whole drive units built from our own motors
+
+def _gc(name, label, text, positions, details, gap, missing, basis):
+    return dict(name=name, label=label, description=text, positions_json=json.dumps(positions),
+                details_json=json.dumps(list(details)), gap_mm=gap, not_modelled_json=json.dumps(missing), basis=basis,
+                is_prior=True, provenance_id=PROV)
+
+
+_GANG_GAPS = ['the shared shaft and its bearings', 'clocking error between the rotors',
+              'unit-to-unit variation (each unit\'s winding and air gap)',
+              'any drive other than one driver per unit']
+_SPACED = {'gang': {'gap_mm': '<gap>'}}
+#: how the motors of a gang sit, as far as heat goes: touching and far apart are the two ends, a set gap lies between
+SEED_GANG_COOLINGS = [
+    _gc('mgc-touching', 'units touching, face to face',
+        'Every unit keeps its rim; the gang keeps only its two outer end faces, shared evenly. The shortest gang and '
+        'the least cooling.', [{'position': 'every unit', 'count': 'all', 'patch': {'stack': '<n>'}}], ('drive',), 0.0,
+        _GANG_GAPS + ['that the middle units run hotter than the end ones (the lost faces are shared evenly)'],
+        'the campaigns\' own gang model (design choice stack: campaign_srm.stack_cooling_factor)'),
+    _gc('mgc-spaced', 'units with an air gap between them',
+        'Every unit keeps its rim; a face that looks at a neighbour across the gap keeps what still air rising '
+        'through the gap carries. The two end units have one such face and are rated higher than the middle ones, '
+        'which have two.',
+        [{'position': 'end', 'count': 2, 'patch': {'gang': {'faces': 1, 'gap_mm': '<gap>'}}},
+         {'position': 'middle', 'count': 'rest', 'patch': {'gang': {'faces': 2, 'gap_mm': '<gap>'}}}], ('drive',), 8.0,
+        _GANG_GAPS + ['radiation out of the gap (none credited)', 'the shaft and any spacer crossing the gap',
+                      'a vertical shaft (the gaps then lie flat and the channel law does not hold)',
+                      'a fan or conductive plates in the gaps'],
+        'campaign_srm.spaced_h_a: Bar-Cohen & Rohsenow channel between vertical plates (thermal_schematics). The 8 mm '
+        'default is a KNOB: for a 97 mm case 40 K over the air the facing faces gain little past about 8 mm (a middle '
+        'unit keeps 0.46 of its cooling touching, 0.55 at 4 mm, 0.79 at 8 mm, 0.82 at 25 mm)'),
+    _gc('mgc-apart', 'units far apart in free air',
+        'Every unit cools as it does alone. The most cooling; it holds only when the units are far enough apart that '
+        'each end face sees free air and the room.', [{'position': 'every unit', 'count': 'all', 'patch': {}}], (),
+        None, _GANG_GAPS + ['the spacing that gives each unit free air (so the length of the gang is not known)',
+                            'the longer shaft between spaced units'],
+        'each unit as simulated alone, times the count'),
+]
+
+
+def _mount(name, label, text, transmission, binds, why, status, missing, basis):
+    return dict(name=name, label=label, description=text, transmission=transmission,
+                binds_json=json.dumps(dict(binds, why=why)), status=status, basis=basis,
+                not_modelled_json=json.dumps(missing), is_prior=True, provenance_id=PROV)
+
+
+_ALL = {'diameter_mm': 'limit', 'length_mm': 'limit', 'mass_g': 'limit'}
+SEED_DRIVE_MOUNTINGS = [
+    _mount('mdm-joint-mounted', 'In the joint, carried by the arm',
+           'The unit is the joint: its output turns the next link and the links before it carry its weight.',
+           'direct', _ALL, {}, 'built', [], 'how the OpenArm 2.0 and YHorizon-JM joints are built'),
+    _mount('mdm-joint-on-base', 'In the joint, resting on the base',
+           'The unit is the joint, but the joint sits on the base or gantry, which carries its weight (the first '
+           'shoulder joint of an arm).', 'direct',
+           {'diameter_mm': 'not stated', 'length_mm': 'not stated', 'mass_g': 'not a limit'},
+           {'mass_g': 'the base carries it (Dustin 2026-12-28)',
+            'diameter_mm': 'the room at the base is not stated; the request holds the fitted actuator\'s size',
+            'length_mm': 'the room at the base is not stated; the request holds the fitted actuator\'s size'},
+           'built', ['the load path of the unit\'s weight into the base'],
+           'Dustin 2026-12-28: joint mounted first, at the shoulder, where the weight is not a concern'),
+    _mount('mdm-cord-connected', 'Away from the joint, joined by a cord',
+           'The unit sits where its size and weight do not matter and a cord or cable carries the motion to the '
+           'joint.', 'cord', {'diameter_mm': 'not a limit', 'length_mm': 'not a limit', 'mass_g': 'not a limit'},
+           {k: 'the unit is not at the joint' for k in _ALL}, 'built',
+           ['cord stretch and friction (the duty at the drum is the joint duty through the two radii, no loss)',
+            'cord strength: only from our own tension tests',
+            'the routing itself is solved in mech_pulleys (mech-pulley-route), not here'],
+           'Dustin 2026-12-28: for joints whose single or ganged unit is too large to be joint mounted; cables are '
+           'to be solved before these joints'),
+]
+
+_OWN_SHOULDER = next(r for r in SEED_DRIVE_REQUESTS if r['name'] == 'mdr-openarm-shoulder-joint')
+SEED_DRIVE_REQUESTS += [dict(
+    _OWN_SHOULDER, name='mdr-own-arm-shoulder-on-base',
+    display_name='Shoulder joint resting on the base, our own drive (duty of OpenArm 2.0 joints 1, 2)',
+    description='The first use case for a drive unit built from our own motors: the shoulder joint, where the unit '
+                'rests on the base or gantry. The duty and the position range are the OpenArm 2.0 shoulder\'s; the '
+                'supply is ours to choose.',
+    envelope_json=json.dumps(dict(json.loads(_OWN_SHOULDER['envelope_json']), mounting='mdm-joint-on-base')),
+    supply_json=json.dumps({'bus_v': None, 'basis': 'our own driver: a step of the voltage ladder, chosen when the '
+                                                    'unit is solved'}),
+    limits_json=json.dumps({
+        'min_bending_margin': 3.0,
+        'basis': 'KNOB, provisional (Dustin 2026-12-28: "a safety margin that is actually appropriately sized"): a '
+                 'factor on the steel fatigue limit to stand for what the tooth check leaves out - the root fillet '
+                 'stress concentration, unequal load between planets, shock - until each is computed. No open source '
+                 'gives one number: NASA-STD-5017B 4.12.1 lists what a gear analysis must account for and leaves the '
+                 'factor to the programme; the gear rating standards are paid. Replace with the root stress of the '
+                 'generated tooth by FEM and a planet load-sharing factor'}),
+    material_policy='abundant-only')]
+
+
+def _by_cord(key, source, joints):
+    src = next(r for r in SEED_DRIVE_REQUESTS if r['name'] == source)
+    return dict(
+        src, name='mdr-own-arm-%s-by-cord' % key,
+        display_name='%s joint driven by cords from the base, our own drive (duty of OpenArm 2.0 %s)'
+                     % (key.capitalize(), joints),
+        description='A drive unit of our own motors at the base turning a drum; two cords carry the motion past the '
+                    'joints in between to a pulley on the joint (mech_pulleys). The duty and range are the joint\'s; '
+                    'the unit is solved for what they come to at the drum.',
+        envelope_json=json.dumps(dict(json.loads(src['envelope_json']), mounting='mdm-cord-connected', cord={
+            'drum_turns_per_joint_turn': 1.25,
+            'basis': 'the default radii of the routing row mpr-full-turn: joint pulley 25 mm over drum 20 mm (both '
+                     'KNOBS there). Give drum_turns_per_joint_turn to the solve for another laid-out system'})),
+        supply_json=_OWN_SHOULDER_ON_BASE['supply_json'], limits_json=_OWN_SHOULDER_ON_BASE['limits_json'],
+        material_policy='abundant-only')
+
+
+_OWN_SHOULDER_ON_BASE = SEED_DRIVE_REQUESTS[-1]
+SEED_DRIVE_REQUESTS += [_by_cord('elbow', 'mdr-openarm-elbow-joint', 'joints 3, 4'),
+                        _by_cord('wrist', 'mdr-openarm-wrist-joint', 'joints 5, 6, 7')]
+
+
+def _knob(default, meaning, basis):
+    return {'default': default, 'meaning': meaning, 'basis': basis}
+
+
+SEED_DRIVE_UNIT_GENERATORS = [dict(
+    name='mdug-gang-planetary-vernier', label='One or more of our own motors, planetary reduction, vernier sensing',
+    description='A drive unit for a request from one motor design: a gang of identical motors on the input shaft, the '
+                'reduction that leaves the most margin at the worst point of the duty, planetary stages sized for '
+                'the largest torque of the duty, and a vernier pair of angle sensors on the motor shaft.',
+    model_ref='motors.custom.drive_unit_solve:gang_planetary', status='built',
+    parameters_json=json.dumps({
+        'detail': _knob('drive', 'motor engine detail the motor is asked at',
+                        'the drive simulation is the level our reluctance and hybrid motors are rated at'),
+        'gang_cooling': _knob('mgc-spaced', 'MechanicalMotorGangCooling of a gang when none is asked',
+                              'the compact arrangement that still cools every unit'),
+        'ratio_ref': _knob('motors.custom.drive_unit_solve:ratio_best_worst_point',
+                           'the function that chooses the reduction from the motor curve and the duty',
+                           'KNOB: the largest margin at the worst duty point, so a torque-only peak and a fast rated '
+                           'point are balanced; ratio_most_power is the other one held'),
+        'ratio_scan_steps': _knob(60, 'reductions tried between the slowest and fastest simulated motor speed',
+                                  'KNOB: steps of about 1 in the reduction over the simulated speeds'),
+        'ratio_tol': _knob(0.02, 'how far the tooth counts may miss the reduction', 'as mech-gearbox-size'),
+        'gear_space': _knob('mgs-planetary-small', 'MechanicalGearboxSpace the stages are sized in', 'the one held'),
+        'gear_material': _knob('grb-medium-carbon-steel-proxy', 'gear material row', 'as motors-drive-couplings'),
+        'lubricant': _knob('grb-lube-50cp', 'lubricant row', 'as motors-drive-couplings'),
+        'encoder_ref': _knob('enc-yh-jm2', 'MechanicalEncoderDefinition the unit carries',
+                             'the open 30 / 31 vernier pair already held; its range is checked at the new reduction'),
+        'box': _knob({'frame': 'open', 'end_plate_mm': 6.0, 'sensing_length_mm': 12.0, 'frame_margin_mm': 10.0,
+                      'shaft_material': 'grb-medium-carbon-steel-proxy', 'shaft_margin': 3.0,
+                      'shaft_sizes_mm': [4, 5, 6, 8, 10, 12, 15, 17, 20, 25, 30], 'output_stub_diameters': 2.0},
+                     'how the parts are laid out in one frame (motors.custom.drive_box)',
+                     'KNOBS, design choices not measurements: 6 mm plates and 12 mm for the sensing pair are '
+                     'allowances until those parts are designed; 10 mm each side for the tie rods; shaft sizes are '
+                     'the common small bearing bores; shaft margin 3.0 is provisional, as the gear margin of the '
+                     'own-shoulder request, standing for keyways, shoulders and bending that are not computed; the output stub is two diameters long'),
+        'driver': _knob({'per': 'unit', 'basis': 'one driver per motor, the only gang drive modelled'},
+                        'how the motors are driven', 'the campaigns\' gang model')}),
+    interconnects_json=json.dumps([
+        {'kind_ref': 'mdi-shaft-motor-gearbox',
+         'arrangement': 'the gang\'s common shaft carries the sun gear of the first stage'},
+        {'kind_ref': 'mdi-shaft-motor-encoder',
+         'arrangement': 'one sensor reads the common motor shaft, the other the second gear of the vernier pair'},
+        {'kind_ref': 'mdi-ratio-gearbox-encoder', 'arrangement': 'both sensors on the motor side'},
+        {'kind_ref': 'mdi-heat-motor-case', 'arrangement': 'each motor on its own heat path, as its own model holds it'},
+        {'kind_ref': 'mdi-envelope-parts-case', 'arrangement': 'motors in line on one shaft, then the gear stages'},
+        {'kind_ref': 'mdi-electrical-driver-motor', 'arrangement': 'one driver per motor'},
+        {'kind_ref': 'mdi-structure-bearings', 'arrangement': ''}]),
+    gaps_json=json.dumps(['the common shaft, couplings and bearings', 'the case that joins motors and gearbox',
+                          'the driver boards (count and current only)', 'short-time (peak) rating of the motors',
+                          'gear and driver heat']),
+    basis='joins motors.custom.motor_engine (gang), mech_gearbox.custom.gearbox (size) and '
+          'mech_encoders.custom.encoder (span); checked by motors.custom.drive_couplings',
+    is_prior=True, provenance_id=PROV)]
+
+
 DRIVE_ANALYSES = [
+    ('motors-own-drive-unit-solve', 'motors.custom.drive_unit_solve:solve',
+     {'request': 'MechanicalDriveRequest (default mdr-own-arm-shoulder-on-base)',
+      'motor_design': 'the MotorDesignDefinition every motor of the unit is',
+      'motor_count': 'how many of them share the input shaft (default 1)',
+      'gang_cooling': 'MechanicalMotorGangCooling: mgc-spaced (default), mgc-touching or mgc-apart',
+      'gang_gap_mm': "air gap between the motors, mm (default the cooling row's)",
+      'bus_v': "supply (default the request's; a request that leaves it open needs one)",
+      'generator': 'MechanicalDriveUnitGenerator (default mdug-gang-planetary-vernier)',
+      'fatigue_margin': "steel fatigue margin asked of the gear teeth and the shafts alike (default the request's "
+                        "gear margin and the generator row's shaft margin)",
+      'reduction': "the reduction to build, e.g. 40 (default: chosen by the generator row's rule)",
+      'drum_turns_per_joint_turn': "cord-connected requests only: joint pulley radius over drum radius (default the "
+                                   "request's)",
+      'drum_turns': 'cord-connected requests only: the turns the drum makes over every pose, from mech-pulley-route '
+                    '(it also follows the bends the cords pass)',
+      'save_as': 'write the unit as the MechanicalDriveUnitDefinition row of this name, with its interconnect rows'},
+     'A whole drive unit for a request from our own motors: the gang as one motor, the reduction, planetary stages '
+     'sized for the largest torque of the duty, the vernier range, and every interconnect checked. The drive '
+     'simulation runs once per speed: tens of minutes. MODEL.'),
     ('motors-own-motor-for-request', 'motors.custom.motor_engine_fit:motor_for_request',
      {'request': 'MechanicalDriveRequest (default mdr-openarm-wrist-joint)',
       'designs': 'our MotorDesignDefinition rows, comma-separated (default every design of the chosen kinds)',

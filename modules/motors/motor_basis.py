@@ -50,6 +50,8 @@ from motors.objects.drive_unit import (MechanicalDriveInterconnectKind,  # noqa:
                                        MechanicalDriveRequest, MechanicalMotorCandidate,
                                        MechanicalMotorGenerator, MechanicalStatorToothGenerator,
                                        MechanicalDrivePurpose, MechanicalMotorMaterialRole,
-                                       MechanicalMotorShapeParameter, MechanicalMotorShapeTrend)
+                                       MechanicalMotorShapeParameter, MechanicalMotorShapeTrend,
+                                       MechanicalMotorGangCooling, MechanicalDriveMounting,
+                                       MechanicalDriveUnitGenerator)
 from motors.objects.motor_field.MotorFieldRender import MotorFieldRender  # noqa: F401
 from motors.objects.motor_transient.MotorTransientRun import MotorTransientRun  # noqa: F401
