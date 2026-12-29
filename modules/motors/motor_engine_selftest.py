@@ -292,6 +292,13 @@ check('a cord-connected request is solved at the drum: torque / 2, speed x 2, th
       and json.loads(_Rd['position_json'])['absolute_output_turns'] == 1.111 and _cord['drum_turns_per_joint_turn'] == 2.0
       and _none is None and _Rs['name'] == 'mdr-own-arm-shoulder-on-base')
 
+_Rp, _pl = _DS.with_passed_cords(None, _Rs, '[{"request": "mdr-openarm-elbow-joint", "share": 0.3}]')
+_dp = {p['point']: p['output_torque_nm'] for p in json.loads(_Rp['duty_json'])}
+check('cords passing a joint add their share of the torque they carry to its duty: shoulder 20 + 0.3 x 9, 40 + 0.3 x 27',
+      abs(_dp['rated'] - 22.7) < 1e-9 and abs(_dp['peak'] - 48.1) < 1e-9 and len(_pl['added']) == 2
+      and isinstance(_DS.with_passed_cords(None, _Rs, '[{"request": "nope", "share": 1}]')[1], str)
+      and _DS.with_passed_cords(None, _Rs)[1] is None)
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

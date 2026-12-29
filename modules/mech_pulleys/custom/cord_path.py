@@ -105,8 +105,21 @@ def solve(pulleys, prev=None):
     Ps, n = pulleys, len(pulleys)
     leave, meet, good = [None] * n, [None] * n, True
     for i in range(n - 1):
-        g = (prev['leave'][i], prev['meet'][i + 1]) if prev else None
-        leave[i], meet[i + 1], ok = _span(Ps[i], Ps[i + 1], g)
+        A, B = Ps[i], Ps[i + 1]
+        tries = [None]
+        if prev:
+            # the touch points of the pose before, two ways: as angles on the pulleys (right when a pulley turns
+            # with its link) and as directions in space (right when a pulley turns under a cord that stays put)
+            da, db = prev['leave_d'][i], prev['meet_d'][i + 1]
+            tries = [(prev['leave'][i], prev['meet'][i + 1]),
+                     (_near(math.atan2(float(da @ A['v']), float(da @ A['u'])), prev['leave'][i]),
+                      _near(math.atan2(float(db @ B['v']), float(db @ B['u'])), prev['meet'][i + 1])), None]
+        for g in tries:
+            leave[i], meet[i + 1], ok = _span(A, B, g)
+            if ok:
+                break
+        if ok and prev:                           # the same touch point, not one a whole turn away
+            leave[i], meet[i + 1] = _near(leave[i], prev['leave'][i]), _near(meet[i + 1], prev['meet'][i + 1])
         good = good and ok
     out, spans, length = [], [], 0.0
     for i, P in enumerate(Ps):
@@ -133,4 +146,6 @@ def solve(pulleys, prev=None):
         s = float(np.linalg.norm(_pt(Ps[i + 1], meet[i + 1]) - _pt(Ps[i], leave[i])))
         spans.append(s)
         length += s
-    return dict(ok=good, length_m=length, pulleys=out, spans_m=spans, leave=leave, meet=meet)
+    return dict(ok=good, length_m=length, pulleys=out, spans_m=spans, leave=leave, meet=meet,
+                leave_d=[None if a is None else _e(P, a) for P, a in zip(Ps, leave)],
+                meet_d=[None if a is None else _e(P, a) for P, a in zip(Ps, meet)])

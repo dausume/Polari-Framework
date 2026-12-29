@@ -115,10 +115,68 @@ lay0, _ = PS.route_full_turn(arm, 'joint4', dict(K, idler_turns=0))
 c0 = PS.check(None, system(lay0, 'joint4'), Sm)
 check('without the whole turn the cord leaves an idler at some poses: found, not hidden',
       c0['status'] == 'not-valid' and 'cord leaves an idler' in c0['not_valid_because'], c0.get('not_valid_because'))
-check('a driven twist joint and the first joint are refused, with the reason',
-      not PS.pulley_route(None, driven_joint='joint5', knobs='', sampling='')['ok']
-      and not PS.pulley_route(None, driven_joint='joint1')['ok'] and not PS.pulley_route(None)['ok']
+check('the first joint, no joint and an unknown knob are refused, with the reason',
+      not PS.pulley_route(None, driven_joint='joint1')['ok'] and not PS.pulley_route(None)['ok']
       and not PS.pulley_route(None, driven_joint='joint4', knobs='{"nope": 1}')['ok'])
+
+# ---- twist joints, drives side by side, the size search
+check('joints are sorted into twists and bends; joint 7, sitting on joint 6, is a bend',
+      [x['kind'] for x in PS.joint_kinds(arm, K)] == ['twist', 'bend', 'twist', 'bend', 'twist', 'bend', 'bend'])
+check('each rule refuses the other kind of driven joint, and the default rule follows the joint',
+      PS.route_full_turn(arm, 'joint5', K)[0] is None and PS.routing(None, '', arm, 'joint5')[0]['name']
+      == 'mpr-quarter-turn-twist' and PS.routing(None, '', arm, 'joint4')[0]['name'] == 'mpr-full-turn')
+Rt = A.row(None, 'MechPulleyRouting', 'mpr-quarter-turn-twist')
+Kt = {k: v['default'] for k, v in A._j(Rt['parameters_json']).items()}
+for jt in ('joint3', 'joint5'):
+    layt, whyt = PS.route_quarter_turn_twist(arm, jt, Kt)
+    ct = PS.check(None, dict(driven_joint=jt, cords_json=json.dumps(layt['cords']), limits_json=Rt['limits_json'],
+                             tensioner_json=Rt['tensioner_json']), Sm)
+    red = [p for c in ct['cords'] for p in c['pulleys'] if p['kind'] == 'redirect']
+    check('twist %s: valid at every pose, the redirect idlers hold a quarter turn, no fleet angle, lever = pulley radius' % jt,
+          ct['status'] == 'valid' and all(near(p['wrap_min_deg'], 90, 0.2) and near(p['wrap_max_deg'], 90, 0.2)
+                                          and p['fleet_max_deg'] < 0.01 for p in red)
+          and near(ct['lever_mm']['min'], 25.0, 1e-3), (ct.get('not_valid_because'), red))
+d = lay['cords'][0]['drum'], lay['cords'][1]['drum']
+check('the two drums of a drive stand on one shaft, a cord spacing apart',
+      d[0]['one_shaft'] and d[0]['axis'] == d[1]['axis'] and near(float(np.linalg.norm(
+          np.cross(np.array(d[0]['center_m']) - np.array(d[1]['center_m']), np.array(d[0]['axis'])))), 0.0, 1e-9)
+      and near(float(np.linalg.norm(np.array(d[0]['center_m']) - np.array(d[1]['center_m']))), 0.006, 1e-9))
+same, _n = PS.fit([('elbow', lay['cords']), ('wrist', lay6['cords'])])
+la, _ = PS.route_full_turn(arm, 'joint4', dict(K, lane_offset_mm=-7.0))
+lb, _ = PS.route_full_turn(arm, 'joint6', dict(K, lane_offset_mm=7.0))
+apart, n_pairs = PS.fit([('elbow', la['cords']), ('wrist', lb['cords'])])
+check('two drives in the same lane clash on the axes they share; 14 mm apart they fit',
+      same and any('joint2' in c['a'] and 'joint2' in c['b'] for c in same) and not apart and n_pairs > 10, apart[:3])
+cb = PS.check(None, system(lb, 'joint6'), Sm)
+Kn = dict(K, lane_offset_mm=5.5, guide_setback_mm=45.0, cord_offset_mm=2.5, pulley_width_mm=4.0)
+ln, _ = PS.route_full_turn(arm, 'joint6', Kn)
+le, _ = PS.route_full_turn(arm, 'joint4', dict(Kn, lane_offset_mm=-5.5))
+cn = PS.check(None, system(ln, 'joint6'), Sm)
+check('a lane costs slack: 7 mm off the twist axes the cords go slack together (found, not hidden); narrower '
+      'pulleys in 5.5 mm lanes with eyelets 45 mm from the twists stay valid and still fit',
+      cb['status'] == 'not-valid' and set(cb['not_valid_because']) == {'slack beyond the tensioner travel'}
+      and cn['status'] == 'valid' and not PS.fit([('elbow', le['cords']), ('wrist', ln['cords'])])[0],
+      (cb.get('not_valid_because'), cn.get('not_valid_because'), PS.fit([('elbow', le['cords']), ('wrist', ln['cords'])])[0][:2]))
+Dm = dict(joints=[dict(name='x%d' % i, lower_rad=j['lower_rad'], upper_rad=j['upper_rad']) for i, j in enumerate(Sm['joints'])],
+          poses=Sm['poses'], torques=[[2 * t for t in row_] for row_ in Sm['torques']], payload_kg=1.0, model={'kind': 'made-up'})
+ld = A.sample_set_load(None, name='t', set_json=json.dumps(Dm))
+check('a set made elsewhere loads by joint order, keeps its origin, and is compared with the static model at its '
+      'own poses; another arm\'s limits are refused',
+      ld['ok'] and ld['origin'] == 'made-up' and ld['against_static'][3]['sign'] == 'same'
+      and near(ld['against_static'][3]['a_worst_nm'], 2 * ld['against_static'][3]['b_worst_nm'], 1e-6)
+      and not A.sample_set_load(None, name='t', set_json=json.dumps(dict(Dm, joints=[dict(j, upper_rad=j['upper_rad'] + 0.1)
+                                                                                  for j in Dm['joints']])))['ok'])
+hand = A.arm_samples(None, arm='mecharm-openarm-v2-with-hand', payload_kg='1')
+check('the arm row with the hand: 16.4 and 16.8 N m on the shoulder joints at 1 kg, as the MuJoCo v2 statics give',
+      near(hand['joints'][0]['worst_abs_nm'], 16.36, 0.05) and near(hand['joints'][1]['worst_abs_nm'], 16.77, 0.05),
+      [j['worst_abs_nm'] for j in hand['joints']])
+sr = PS.pulley_search(None, driven_joint='joint4', candidates='{"joint_pulley_radius_mm": [25, 40], "idler_radius_mm": [12]}',
+                      joint_peak_nm='27', sampling='mechsample-halton-corners', payload_kg='1',
+                      drum_turns_max='1.0')
+check('the search tries every combination, ranks the valid ones by load on the passed joints, and drops what turns '
+      'the drum too far', sr['ok'] and sr['tried'] == 2 and sr['valid'] == 1 and sr['best']['knobs']['joint_pulley_radius_mm'] == 25
+      and near(sr['best']['load_share_on_passed_joints'], 12 / 25, 1e-3)
+      and near(sr['best']['tension_at_peak_n'], 20 + 27 / 0.025, 0.5) and sr['not_valid'][0]['inside_drum_turns'] is False, sr)
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))

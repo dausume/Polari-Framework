@@ -15,7 +15,7 @@ class MechPulleyRouting(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', label='', description='', route_ref='', parameters_json='{}', limits_json='{}',
-                 tensioner_json='{}', serves='', status='', is_default=False, not_modelled_json='[]', basis='',
+                 tensioner_json='{}', search_json='{}', driven_kind='', serves='', status='', is_default=False, not_modelled_json='[]', basis='',
                  is_prior=True, provenance_id='', notes='', manager=None):
         #: 'mpr-<rule>'.
         self.name = name
@@ -29,6 +29,10 @@ class MechPulleyRouting(treeObject):
         self.limits_json = limits_json
         #: {travel_mm, pretension_n, basis}: the tensioner a system laid out this way carries.
         self.tensioner_json = tensioner_json
+        #: {candidates {knob: [values]}, rank [what to prefer, in order], basis}: what mech-pulley-search tries.
+        self.search_json = search_json
+        #: 'bend' | 'twist': the kind of driven joint the rule serves ('' = any).
+        self.driven_kind = driven_kind
         #: in words: which driven joints the rule can serve.
         self.serves = serves
         #: 'built' | 'named'.

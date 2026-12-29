@@ -39,6 +39,18 @@ A new arm, sampling or routing rule is a new row, not a code branch.
   joint pulley radius of the elbow's torque).
 - Driven twist joints (3, 5, 7) are refused by this rule: the cords would have to turn round the arm's axis.
 
+## Added 2026-12-29 (mpl-2)
+
+- `mpr-quarter-turn-twist`: a driven twist joint; the default routing row follows the kind of the driven joint.
+- `mech-pulley-search`: every combination of the routing row's candidate sizes, ranked.
+- `mech-pulley-fit`: whether cord drives fit beside each other on the links they share (knobs `lane_offset_mm`,
+  `pulley_width_mm`). A lane costs slack: both cords then sit off the twist axes on the same side.
+- `mech-arm-sample-set-load`: a pose-and-torque set made elsewhere (isle's MuJoCo model) kept as a row, compared with
+  the static model at its own poses, and taken by the cord analyses through `sample_set`.
+- `mecharm-openarm-v2-with-hand`: the arm with the MuJoCo v2 model's hand as a point mass; with it the static model
+  equals the MuJoCo statics to 0.01 N m on every joint.
+- Joint 7 (a bend on joint 6's origin) has no layout yet.
+
 ## Left out, stated
 
 Cord thickness, stiffness, stretch and strength (strength only from our own tension tests, D-mas-20); friction;

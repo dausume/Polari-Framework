@@ -57,6 +57,23 @@ SEED_ARMS = [dict(
     source_json=json.dumps(OPENARM_SOURCE), is_prior=True, provenance_id=PROV,
     notes='Statics only. The robot model (control, collision, dynamics) is the robotics side\'s (isle).')]
 
+_HAND_SOURCE = {'model': 'enactic/openarm_mujoco v2/pedestal/pedestal.xml @ e7deade', 'licence': 'Apache-2.0',
+                'read_by': 'isle (compiled MuJoCo model), 2026-12-29',
+                'what': 'all bodies past joint7 lumped as a point mass: ee_base_link 0.5283 + inner finger 0.1260 + '
+                        'outer finger 0.1137 kg, fingers at their reference position; NOT link7\'s own inertial, '
+                        'and whether 0.5283 kg already holds the mechanical link7 is not known'}
+SEED_ARMS.append(dict(
+    SEED_ARMS[0], name='mecharm-openarm-v2-with-hand',
+    display_name='OpenArm 2.0, one arm with its hand as a point mass, skeleton for statics',
+    links_json=json.dumps([dict(l, mass_kg=0.768, com_m=[0.00510, 0.00606, -0.07000], basis=_HAND_SOURCE['what'])
+                           if l['name'] == 'link7' else l for l in _OPENARM_LINKS]),
+    tip_json=json.dumps({'link': 'link7', 'at_m': [-0.00942, -0.00001, -0.12333],
+                         'basis': 'the centre between the two finger bodies of the MuJoCo v2 model, from joint7\'s '
+                                  'anchor (isle 2026-12-29)'}),
+    payload_json=json.dumps({'kg': None, 'basis': 'not stated; the hand\'s own mass is in this row as a point mass'}),
+    source_json=json.dumps(dict(OPENARM_SOURCE, hand=_HAND_SOURCE)),
+    notes='The first row with the hand of the MuJoCo v2 model added past joint 7. Statics only.'))
+
 
 def _knob(default, meaning, basis):
     return {'default': default, 'meaning': meaning, 'basis': basis}
@@ -106,6 +123,10 @@ SEED_ROUTINGS = [dict(
         'drum_setback_mm': _knob(60.0, 'how far before the first joint the drums sit', 'KNOB'),
         'cord_offset_mm': _knob(3.0, 'half the distance the two cords are held apart',
                                 'KNOB: room for two cords and two idlers side by side'),
+        'lane_offset_mm': _knob(0.0, 'how far this drive\'s pulleys are moved along the joint axes they sit on, so '
+                                     'that two drives can share an axis side by side', 'KNOB: 0 = centred'),
+        'pulley_width_mm': _knob(5.0, 'width of every idler, drum and joint pulley along its axis',
+                                 'KNOB: under the 6 mm the two cords of a drive are held apart'),
         'guide_setback_mm': _knob(15.0, 'how far each eyelet sits from a twist joint', 'KNOB'),
         'twist_angle_deg': _knob(30.0, "a joint whose axis is within this of the arm's run is a twist", 'KNOB')}),
     limits_json=json.dumps({'wrap_min_rad': 30 * _RAD, 'wrap_max_rad': 690 * _RAD, 'fleet_max_rad': 2 * _RAD,
@@ -115,8 +136,15 @@ SEED_ROUTINGS = [dict(
     tensioner_json=json.dumps({'travel_mm': 4.0, 'pretension_n': 20.0,
                                'basis': 'KNOBS, provisional: a sprung idler with 4 mm of travel holding 20 N in the '
                                         'slack cord; neither is designed'}),
+    search_json=json.dumps({
+        'candidates': {'joint_pulley_radius_mm': [20.0, 25.0, 30.0, 40.0], 'idler_radius_mm': [9.0, 12.0, 15.0]},
+        'rank': ['load_share_on_passed_joints', 'tension_at_peak_n', 'drum_turns'],
+        'screen': {'count': 24, 'corners': True},
+        'basis': 'KNOBS: the sizes tried and what is preferred among the valid ones, in order (smaller is better '
+                 'for each). Every size tried is screened on fewer poses first; the valid ones are checked at all'}),
+    driven_kind='bend',
     serves="a driven joint whose axis lies across the arm (a bend) and that is not the first joint; a driven twist "
-           "joint needs the cords turned round the arm's own axis, which this rule does not do",
+           "is served by mpr-quarter-turn-twist",
     status='built', is_default=True,
     not_modelled_json=json.dumps(['cord thickness, stiffness and stretch', 'cord strength (our own tension tests)',
                                   'friction at eyelets and idlers',
@@ -124,7 +152,28 @@ SEED_ROUTINGS = [dict(
                                   'the eyelets as real parts (a point here)', 'the tensioner as a part',
                                   'motion: inertia and cord dynamics']),
     basis='mech_pulleys.custom.cord_path (taut path) and pulley_system (levers by small differences)',
-    is_prior=True, provenance_id=PROV)]
+    is_prior=True, provenance_id=PROV,
+    _converge=('description', 'parameters_json', 'limits_json', 'tensioner_json', 'search_json', 'driven_kind',
+               'serves', 'not_modelled_json'))]
+
+_FULL = SEED_ROUTINGS[0]
+SEED_ROUTINGS.append(dict(
+    _FULL, name='mpr-quarter-turn-twist', label='A quarter turn onto the rim of a twist joint\'s pulley',
+    description="For a driven joint whose axis lies along the arm (a twist): each cord, arriving along the arm, is "
+                "turned a quarter turn by a redirect idler on the near link and runs onto the rim of the joint's "
+                "pulley across the arm, one cord each way round. The redirect idler stands in the plane that touches "
+                "the rim; an eyelet before it sits where that plane crosses the plane of the last bend idler. Up to "
+                "the driven joint the cords pass as in mpr-full-turn.",
+    route_ref='mech_pulleys.custom.pulley_system:route_quarter_turn_twist',
+    parameters_json=json.dumps(dict(json.loads(_FULL['parameters_json']), **{
+        'redirect_radius_mm': _knob(10.0, 'radius of the two redirect idlers', 'KNOB: no cord bend-radius limit is '
+                                                                             'held yet'),
+        'redirect_distance_mm': _knob(30.0, 'how far each redirect idler stands from where its cord meets the rim',
+                                      'KNOB: room for the idler beside the pulley')})),
+    search_json=json.dumps(dict(json.loads(_FULL['search_json']), candidates={
+        'joint_pulley_radius_mm': [20.0, 25.0, 30.0], 'idler_radius_mm': [9.0, 12.0, 15.0]})),
+    driven_kind='twist', serves='a driven joint whose axis lies along the arm (a twist) and that is not the first joint',
+    is_default=False))
 
 _A = [
     ('mech-arm-samples', 'mech_pulleys.custom.arm_samples:arm_samples',
@@ -134,6 +183,14 @@ _A = [
       'write': "'yes' (default) keeps the summary as a MechArmSampleSet row"},
      'An arm placed at poses through all its joint ranges, and the torque weight puts on every joint at each: per '
      'joint the range, the worst pose, and the share of the joint\'s stated effort. STATICS, weight only.'),
+    ('mech-arm-sample-set-load', 'mech_pulleys.custom.arm_samples:sample_set_load',
+     {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
+      'name': 'the name the set is kept under',
+      'set_json': 'the set: {joints [{name, lower_rad, upper_rad}], poses [[rad]], torques [[N m]], payload_kg, '
+                  'model {kind, ...}}'},
+     'A pose-and-torque set made elsewhere (a physics model of the arm) kept as a MechArmSampleSet row, with how '
+     'far it sits from the arm row\'s own statics at the same poses, joint by joint. The cord analyses take it by '
+     'name in place of the static samples.'),
     ('mech-pulley-route', 'mech_pulleys.custom.pulley_system:pulley_route',
      {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
       'driven_joint': 'the joint the cords drive, e.g. joint4',
@@ -141,10 +198,29 @@ _A = [
       'knobs': 'JSON of routing knobs to change, e.g. {"joint_pulley_radius_mm": 30}',
       'sampling': 'MechArmSampling the poses come from (default the default row)',
       'payload_kg': "load carried at the tip, kg (default the arm row's)",
+      'sample_set': 'a kept outside MechArmSampleSet to use in place of the static poses and torques',
       'save_as': 'write the laid-out system as the MechPulleySystem row of this name'},
      "A cord drive laid out for one joint of an arm and checked at every sampled pose: valid or not and why, the "
      "tensioner travel it needs, the drum's turns and torque, the largest cord tension and the load the cords put "
      "on the joints they pass. MODEL: statics, weight only."),
+    ('mech-pulley-search', 'mech_pulleys.custom.pulley_system:pulley_search',
+     {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
+      'driven_joint': 'the joint the cords drive, e.g. joint4',
+      'routing_name': 'MechPulleyRouting (default the built row that drives this kind of joint)',
+      'candidates': 'JSON {knob: [values]} to try (default the routing row\'s)',
+      'knobs': 'JSON of routing knobs held fixed, e.g. {"lane_offset_mm": 8}',
+      'joint_peak_nm': 'the largest torque the joint is asked for, N m (tension and loads are given at it)',
+      'drum_turns_max': 'the most turns the drum may make (what the position sensing covers at the reduction)',
+      'sampling': 'MechArmSampling of the full check (default the default row)',
+      'payload_kg': "load carried at the tip, kg (default the arm row's)",
+      'sample_set': 'a kept outside MechArmSampleSet for the full check, in place of the static one'},
+     'Every combination of the candidate sizes laid out and checked: screened on fewer poses, the valid ones at '
+     'every pose, then ranked by the routing row\'s order. Minutes. MODEL.'),
+    ('mech-pulley-fit', 'mech_pulleys.custom.pulley_system:pulley_fit',
+     {'systems': 'MechPulleySystem rows, comma-separated: cord drives of one arm',
+      'clearance_mm': 'least gap asked between two pulleys (default 1)'},
+     'Whether cord drives of one arm fit beside each other: every pair of pulleys, drums and eyelets fixed to the '
+     'same link is checked for overlap. Pulleys on different links and cords crossing are not checked.'),
 ]
 
 

@@ -95,8 +95,9 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
         K = dict(K, box=dict(K['box'], shaft_margin=margin))
     margin = S._j(R.get('limits_json')).get('min_bending_margin') or 1.0
     pick, eff, sz = None, 1.0, None
+    low = ratio * (1.0 - K['ratio_tol'])  # the gear set found may be this much under the reduction asked: sized for it
     for _ in range(2):                    # sized once without loss, then for the torque the loss adds
-        sz = GB.size(manager, ratio, t_big / ratio / eff, best['speed_rad_s'], ratio_tol=K['ratio_tol'],
+        sz = GB.size(manager, ratio, t_big / low / eff, best['speed_rad_s'], ratio_tol=K['ratio_tol'],
                      min_margin=margin, material=K['gear_material'], lubricant=K['lubricant'], space=K['gear_space'])
         if not sz.get('ok'):
             return dict(ok=False, refusal=sz.get('refusal'), motor=motor)
@@ -192,9 +193,36 @@ def at_the_drum(manager, R, asked='', turns=''):
                  not_modelled=['cord and pulley loss', 'cord stretch', 'cord strength']))
 
 
+def with_passed_cords(manager, R, loads=''):
+    """cords that pass this joint on their way to joints further along load it: each puts (its share) x (the torque
+    of the joint it drives) on this one. loads: JSON [{request, share}], the share from mech-pulley-route / search
+    (idler radius over joint pulley radius for a bend passed). Added to every duty point of the same name, all at
+    once and all the same way: the worst case, stated. -> (request for the unit, what was added | None | refusal)"""
+    if loads in ('', None):
+        return R, None
+    rows = S._j(loads) if isinstance(loads, str) else loads
+    duty, added = [dict(p) for p in S._j(R['duty_json'])], []
+    for L in rows:
+        O = S.named(manager, 'MechanicalDriveRequest', L.get('request'))
+        if O is None or L.get('share') is None:
+            return R, 'passed_cord_loads: no MechanicalDriveRequest %r, or no share' % L.get('request')
+        theirs = {p['point']: p.get('output_torque_nm') for p in S._j(O['duty_json'])}
+        for p in duty:
+            t = theirs.get(p['point'])
+            if t is None or p.get('output_torque_nm') is None:
+                return R, 'passed_cord_loads: %s states no torque at the %r point' % (O['name'], p['point'])
+            p['output_torque_nm'] += float(L['share']) * t
+            added.append(dict(point=p['point'], request=O['name'], share=float(L['share']), added_nm=float(L['share']) * t))
+    for p in duty:
+        p['basis'] = '%s; PLUS the cords passing this joint, all at once and the same way: +%.3g N m' % (
+            p.get('basis', ''), sum(a['added_nm'] for a in added if a['point'] == p['point']))
+    return dict(R, duty_json=json.dumps(duty)), dict(added=added, duty=duty, basis='worst case: every passing cord '
+                                                     'drive at the same duty point at once, loads adding')
+
+
 def solve(manager=None, request='', motor_design='', motor_count='', gang_cooling='', bus_v='', generator='',
           reduction='', gang_gap_mm='', fatigue_margin='', save_as='', drum_turns_per_joint_turn='', drum_turns='',
-          **_):
+          passed_cord_loads='', **_):
     """analysis motors-own-drive-unit-solve"""
     R = S.named(manager, 'MechanicalDriveRequest', request or 'mdr-own-arm-shoulder-on-base')
     if R is None:
@@ -202,6 +230,9 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
     R, cord = at_the_drum(manager, R, drum_turns_per_joint_turn, drum_turns)
     if isinstance(cord, str):
         return dict(ok=False, refusal=cord)
+    R, passed = with_passed_cords(manager, R, passed_cord_loads)
+    if isinstance(passed, str):
+        return dict(ok=False, refusal=passed)
     G = S.named(manager, 'MechanicalDriveUnitGenerator', generator or 'mdug-gang-planetary-vernier')
     if G is None or G['status'] != 'built':
         return dict(ok=False, refusal='no built MechanicalDriveUnitGenerator %r' % generator)
@@ -219,6 +250,8 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
     out.update(request=R['name'], generator=G['name'], bus_v=bus)
     if cord:
         out['cord'] = cord
+    if passed:
+        out['passed_cord_loads'] = passed
     if save_as and out.get('ok'):
         if manager is None:
             return dict(ok=False, refusal='nowhere to save %r: no manager' % save_as)
