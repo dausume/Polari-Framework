@@ -91,6 +91,43 @@ check('kept in the control systems model as a ControlTimingProfile row and read 
       TM.from_row(rw) == P and [f for f, _t, _m in TM.FIELDS] == [n for n in sig.parameters if n not in ('self', 'manager')]
       and sorted(TM.row(P)) == sorted(f for f, _t, _m in TM.FIELDS) and m.objectTables['ControlTimingProfile']['p2'].arm == ''
       and TM.from_row(m.objectTables['ControlTimingProfile']['p2']) == P2, (TM.row(P), list(sig.parameters)))
+# ---------------------------------------------------------------- ranges and samples (cs-13b)
+lo, hi = TM.wire_range(37, 57, 115200, 0.0027, 96)
+check('a link action\'s shortest and longest time FROM BYTE COUNTS: 37 + 57 bytes at 115200 baud, 10 bits a byte, is %.3f ms '
+      'on the wire; with 2.7 ms of processing the shortest is %.3f ms, and waiting for one 96-byte frame already leaving '
+      'makes the longest %.3f ms. The processing time is the caller\'s (no default). An estimate is widened to hold what '
+      'was measured, and how many measurements lay outside it is counted'
+      % (94 * 10 / 115200.0 * 1e3, lo * 1e3, hi * 1e3),
+      abs(lo - (94 * 10 / 115200.0 + 0.0027)) < 1e-15 and abs(hi - lo - 96 * 10 / 115200.0) < 1e-15
+      and 'state processing_s' in bad(lambda: TM.wire_range(37, 57, 115200, None, 96)) and 'whole number' in bad(lambda: TM.wire_range(0, 57, 115200, 0.0, 96))
+      and TM.widened(0.010, 0.020, [0.012, 0.025, 0.009]) == (0.009, 0.025, 2) and TM.widened(0.010, 0.020, [0.015]) == (0.010, 0.020, 0))
+TR = [TM.entry('use-core', 0.012, 'made up', min_seconds=0.010, max_seconds=0.019, range_basis='made up for this selftest'),
+      TM.entry('select', 0.030, 'made up'), TM.entry('keep', None, 'not measured in this selftest'),
+      TM.entry('step', 0.0009, 'made up', 'd1', 'interpreted', None, 0.0006, 0.0009, 'made up for this selftest')]
+PR = TM.profile('pr', None, None, None, 'board-x', IMPL, TR, None, 'nothing: made up', '')
+s1, s1b, s2 = TM.samples(PR, 'use-core', '', '', 10, 1), TM.samples(PR, 'use-core', '', '', 10, 1), TM.samples(PR, 'use-core', '', '', 10, 2)
+many = [TM.samples(PR, 'use-core', '', '', 10, k) for k in range(200)]
+check('samples for ONE simulation: 10 times, the shortest (10 ms) and the longest (19 ms) both among them, the other eight '
+      'inside the range; the same seed gives the same list (a run can be replayed), another simulation\'s seed another list; '
+      'over 200 simulations every list holds both ends and the ends fall at different places (%d different places for the '
+      'shortest)' % len({m_.index(0.010) for m_ in many}),
+      len(s1) == 10 and min(s1) == 0.010 and max(s1) == 0.019 and s1.count(0.010) == 1 and s1.count(0.019) == 1 and s1 == s1b and s1 != s2
+      and all(min(m_) == 0.010 and max(m_) == 0.019 and all(0.010 <= x <= 0.019 for x in m_) for m_ in many)
+      and len({m_.index(0.010) for m_ in many}) >= 8 and len({round(x, 9) for m_ in many for x in m_}) > 1500, (s1, s2))
+dr = TM.draw(PR, 10, 7)
+check('a timing with one measurement and no range gives that time every '
+      'time (select: %s); one that was not measured and has no range is refused, and draw() leaves it out and lists it '
+      '(%s); a range must be in order, hold the measured time and state where it comes from; n is at least 2 and the '
+      'seed is stated' % (sorted(set(TM.samples(PR, 'select', '', '', 10, 1))), dr['not_sampled']),
+      TM.samples(PR, 'select', '', '', 10, 1) == [0.030] * 10 and 'was not measured' in bad(lambda: TM.samples(PR, 'keep', '', '', 10, 1))
+      and dr['not_sampled'] == ['keep'] and sorted(k for k in dr if k != 'not_sampled') == [('select', '', ''), ('step', 'd1', 'interpreted'), ('use-core', '', '')]
+      and dr[('use-core', '', '')] == TM.samples(PR, 'use-core', '', '', 10, 7) and min(dr[('step', 'd1', 'interpreted')]) == 0.0006
+      and 'must be in order and hold' in bad(lambda: TM.entry('select', 0.030, 'x', min_seconds=0.031, max_seconds=0.04, range_basis='x'))
+      and 'both ends' in bad(lambda: TM.entry('select', 0.030, 'x', min_seconds=0.02))
+      and 'where its range comes from' in bad(lambda: TM.entry('select', 0.030, 'x', min_seconds=0.02, max_seconds=0.04))
+      and 'at least 2' in bad(lambda: TM.samples(PR, 'use-core', '', '', 1, 1)) and 'seed' in bad(lambda: TM.samples(PR, 'use-core', '', '', 10, None))
+      and TM.from_row(TM.row(PR)) == PR, dr)
+
 KEPT = TM.load_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'timing_profiles', 'atmega328p-bench-loop.json'))
 steps = {}
 for t in KEPT['timings']:
@@ -108,6 +145,16 @@ check('the profile kept in the repository (measured by control_vm_firmware_avr_s
       and 0.05 < ks['total_s'] < 0.5 and KEPT['arm'] is None and KEPT['pose_set'] is None
       and 'was not measured' in bad(lambda: TM.seconds(KEPT, 'keep')) and len(KEPT['implementation']['project_sha256']) == 64
       and all(t['basis'] for t in KEPT['timings']), (steps, ks))
+kd = TM.draw(KEPT, 10, 20261229)
+ku = TM.find(KEPT, 'use-core')
+check('the kept profile sampled for a simulation: every timing but the keep gives 10 times; use-core between %.2f and %.2f '
+      'ms (estimated from its bytes), a load of the general controller between %.1f and %.1f ms, a step between its best '
+      'and worst measured period; the restart, measured once, gives its one time'
+      % (ku['min_seconds'] * 1e3, ku['max_seconds'] * 1e3, min(kd[('load', 'general', '')]) * 1e3, max(kd[('load', 'general', '')]) * 1e3),
+      kd['not_sampled'] == ['keep'] and all(len(v) == 10 for k, v in kd.items() if k != 'not_sampled')
+      and min(kd[('use-core', '', '')]) == ku['min_seconds'] and max(kd[('use-core', '', '')]) == ku['max_seconds'] and ku['min_seconds'] < ku['max_seconds']
+      and len(set(kd[('restart-hold', '', '')])) == 1
+      and all(t['min_seconds'] is not None and t['min_seconds'] < t['max_seconds'] for t in KEPT['timings'] if t['action'] == 'step'), kd)
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

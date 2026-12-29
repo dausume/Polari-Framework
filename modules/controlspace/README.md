@@ -138,6 +138,14 @@ seconds, each with its basis.
   `simplified()` is the whole hand-over, with what was not measured listed.
 - `pose_set` names the arm sample set that limits the poses (`materialsScience/arm_samples`).
 
+**Ranges and samples (cs-13b).** A timing may state a shortest and a longest time. For a step they are the best and
+worst measured period. For an action on the link they are estimated from byte counts (`wire_range`): request plus
+answer bytes at the baud rate, plus a processing time taken from the simplest measured action, and at most one report
+in the way; the estimate is widened to hold what was measured. `samples(profile, action, design, form, n, seed)`
+gives n times for one simulation: the shortest and the longest are always among them, the rest are plain random
+between the two, and each simulation draws again with its own seed (the same seed replays the same list). This is
+randomization for training, not a model of the chip: only the two ends are tied to it.
+
 As measured (`custom/timing_profiles/atmega328p-bench-loop.json`, simulated ATmega328P at 16 MHz, 115200 baud, the
 selftest's bench build, not bound to an arm): interpreted step 0.45 to 0.95 ms against 0.19 to 0.39 ms compiled; one
 part 27.8 ms; a load of the general controller 87.6 ms; a select 28.0 ms; use-core and use-program 10.8 and 10.9 ms; a

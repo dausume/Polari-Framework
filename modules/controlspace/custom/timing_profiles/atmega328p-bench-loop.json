@@ -31,6 +31,9 @@
    "cycles": 7272,
    "design": "pid, 16 fraction bits",
    "form": "interpreted",
+   "max_seconds": 0.0004545,
+   "min_seconds": 0.000312,
+   "range_basis": "measured: the best and the worst period of the run",
    "seconds": 0.0004545
   },
   {
@@ -39,6 +42,9 @@
    "cycles": 2968,
    "design": "pid, 16 fraction bits",
    "form": "compiled",
+   "max_seconds": 0.0001855,
+   "min_seconds": 9.9e-05,
+   "range_basis": "measured: the best and the worst period of the run",
    "seconds": 0.0001855
   },
   {
@@ -47,6 +53,9 @@
    "cycles": 15168,
    "design": "every, 16 fraction bits",
    "form": "interpreted",
+   "max_seconds": 0.000948,
+   "min_seconds": 0.0007995,
+   "range_basis": "measured: the best and the worst period of the run",
    "seconds": 0.000948
   },
   {
@@ -55,6 +64,9 @@
    "cycles": 5400,
    "design": "every, 16 fraction bits",
    "form": "compiled",
+   "max_seconds": 0.0003375,
+   "min_seconds": 0.000249,
+   "range_basis": "measured: the best and the worst period of the run",
    "seconds": 0.0003375
   },
   {
@@ -63,6 +75,9 @@
    "cycles": 14904,
    "design": "every, 24 fraction bits",
    "form": "interpreted",
+   "max_seconds": 0.0009315,
+   "min_seconds": 0.000776,
+   "range_basis": "measured: the best and the worst period of the run",
    "seconds": 0.0009315
   },
   {
@@ -71,6 +86,9 @@
    "cycles": 5424,
    "design": "every, 24 fraction bits",
    "form": "compiled",
+   "max_seconds": 0.000339,
+   "min_seconds": 0.000235,
+   "range_basis": "measured: the best and the worst period of the run",
    "seconds": 0.000339
   },
   {
@@ -79,6 +97,9 @@
    "cycles": 14728,
    "design": "ss2, 16 fraction bits",
    "form": "interpreted",
+   "max_seconds": 0.0009205,
+   "min_seconds": 0.000888,
+   "range_basis": "measured: the best and the worst period of the run",
    "seconds": 0.0009205
   },
   {
@@ -87,6 +108,9 @@
    "cycles": 6256,
    "design": "ss2, 16 fraction bits",
    "form": "compiled",
+   "max_seconds": 0.000391,
+   "min_seconds": 0.0003535,
+   "range_basis": "measured: the best and the worst period of the run",
    "seconds": 0.000391
   },
   {
@@ -95,6 +119,9 @@
    "cycles": 445035,
    "design": "",
    "form": "",
+   "max_seconds": 0.0278146875,
+   "min_seconds": 0.011159472222222223,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.653 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 1 of 10 measured lay outside the estimate",
    "seconds": 0.0278146875
   },
   {
@@ -103,6 +130,9 @@
    "cycles": 1365499,
    "design": "boom",
    "form": "",
+   "max_seconds": 0.11048486111111112,
+   "min_seconds": 0.06751611111111111,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.653 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured (summed over the parts); the measured sum lay inside the estimate",
    "seconds": 0.0853436875
   },
   {
@@ -111,6 +141,9 @@
    "cycles": 1401384,
    "design": "general",
    "form": "",
+   "max_seconds": 0.11387027777777779,
+   "min_seconds": 0.07090152777777778,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.653 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured (summed over the parts); the measured sum lay inside the estimate",
    "seconds": 0.0875865
   },
   {
@@ -119,6 +152,9 @@
    "cycles": 448399,
    "design": "",
    "form": "",
+   "max_seconds": 0.0280249375,
+   "min_seconds": 0.011333083333333334,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.653 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 1 of 2 measured lay outside the estimate",
    "seconds": 0.0280249375
   },
   {
@@ -127,6 +163,9 @@
    "cycles": 172996,
    "design": "",
    "form": "",
+   "max_seconds": 0.019406,
+   "min_seconds": 0.01081225,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.653 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 0 of 1 measured lay outside the estimate",
    "seconds": 0.01081225
   },
   {
@@ -135,14 +174,20 @@
    "cycles": 173827,
    "design": "",
    "form": "",
+   "max_seconds": 0.019406,
+   "min_seconds": 0.01081225,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.653 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 0 of 2 measured lay outside the estimate",
    "seconds": 0.0108641875
   },
   {
    "action": "restart-hold",
-   "basis": "from the reset to the last byte of the first report leaving (a build that holds at restart; the loop holds from before that report), on simavr ATmega328P at 16000000 Hz, cycle counts",
+   "basis": "from the reset to the last byte of the first report leaving (a build that holds at restart; the loop holds from before that report), on simavr ATmega328P at 16000000 Hz, cycle counts; one measurement, no range",
    "cycles": 1797529,
    "design": "",
    "form": "",
+   "max_seconds": null,
+   "min_seconds": null,
+   "range_basis": "",
    "seconds": 0.1123455625
   },
   {
@@ -151,6 +196,9 @@
    "cycles": null,
    "design": "",
    "form": "",
+   "max_seconds": null,
+   "min_seconds": null,
+   "range_basis": "",
    "seconds": null
   }
  ]

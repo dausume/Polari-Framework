@@ -193,7 +193,7 @@ def interpreter_alone(tmp):
         bad = next(((i, g, w) for i, (g, w) in enumerate(zip(got['outs'], want)) if g != w), None)
         ti, tc = got['ticks'][1] * PRESCALE, comp['ticks'][1] * PRESCALE
         cost.append((label, ti, tc))
-        MEASURED['step'].append(('%s, %d fraction bits' % (dsg['name'], F), ti, tc))
+        MEASURED['step'].append(('%s, %d fraction bits' % (dsg['name'], F), ti, tc, got['ticks'][0] * PRESCALE, comp['ticks'][0] * PRESCALE))
         check('%s (%d-byte program): loaded as bytes into the interpreter built for the ATmega328P (-Os -Wall -Wextra -Werror) '
               'and run on simavr, all %d periods equal the integer reference bit for bit (%d distinct outputs, overflow reached), '
               'and equal the same design COMPILED to C on the same chip. Worst period: interpreted %d CPU cycles = %.2f ms, '
@@ -206,7 +206,7 @@ def interpreter_alone(tmp):
 
 
 # ---------------------------------------------------------------- what the runs below measure, for the timing profile (cs-13)
-MEASURED = dict(step=[], turn={}, load={}, restart=None, sha=None)
+MEASURED = dict(step=[], turn={}, load={}, restart=None, sha=None, report_bytes=0)     # turn / load: (cycles, request bytes, answer bytes)
 
 
 def answer_ends(frames, cycles):
@@ -218,13 +218,16 @@ def answer_ends(frames, cycles):
         for kind, vals in LK.Reader(device_id=H.DEV_ID).feed(f):
             every.append((end, kind))
             if kind == 'answer':
-                ends.setdefault(vals['command_id'], end)
+                ends.setdefault(vals['command_id'], (end, len(f)))
+            else:
+                MEASURED['report_bytes'] = max(MEASURED['report_bytes'], len(f))
     return ends, every
 
 
-def turnaround(ends, at_ms, cid):
-    """Cycles from the frame being given to the chip's serial input to the last byte of its answer leaving."""
-    return ends[cid] - at_ms * MS
+def turnaround(ends, sent, cid):
+    """(cycles from the frame being given to the chip's serial input to the last byte of its answer leaving, the request's
+    bytes, the answer's bytes). sent: {command number: (ms it is sent at, its bytes)}."""
+    return ends[cid][0] - sent[cid][0] * MS, sent[cid][1], ends[cid][1]
 
 
 # ---------------------------------------------------------------- 2. the generated project on the twin
@@ -491,8 +494,8 @@ def core_scenario():
 
     def part(t, tag, **k):
         tags[tag] = next(ids)
-        at[tags[tag]] = t
         ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(dict(command_id=tags[tag], design='', design_rev=0), **k), H.DEV_ID)))
+        at[tags[tag]] = (t, len(ev[-1][2]))
 
     def load(t, name, gap=45):
         ps = VM.parts(H.IMG[name], '', H.DESIGNS[name]['name'], 3, next(ids))
@@ -500,8 +503,8 @@ def core_scenario():
             next(ids)
         loads[name] = [p['command_id'] for p in ps]
         for p in ps:
-            at[p['command_id']] = t
             ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), p, H.DEV_ID)))
+            at[p['command_id']] = (t, len(ev[-1][2]))
             t += gap
         return t
 
@@ -539,9 +542,9 @@ def whole_core(tmp):
     ends, every = answer_ends(frames, got['cycles'])
     MEASURED['sha'] = P['sha256']
     for tag, action in (('to_program', 'use-program'), ('to_core', 'use-core'), ('to_boom', 'use-program')):
-        MEASURED['turn'].setdefault(action, []).append(turnaround(ends, tags['at'][tags[tag]], tags[tag]))
+        MEASURED['turn'].setdefault(action, []).append(turnaround(ends, tags['at'], tags[tag]))
     for name, cids in tags['loads'].items():
-        MEASURED['load'][H.DESIGNS[name]['name']] = [turnaround(ends, tags['at'][c], c) for c in cids]
+        MEASURED['load'][H.DESIGNS[name]['name']] = [turnaround(ends, tags['at'], c) for c in cids]
     after_reset = [e for e, _k in every if e > tags['reset_ms'] * MS]
     MEASURED['restart'] = (after_reset[0] - tags['reset_ms'] * MS) if after_reset else None
     check('the CORE CONTROLLER on the simulated chip, in the build that holds at restart: over %.1f s, with a program '
@@ -596,8 +599,8 @@ def library_scenario():
 
     def part(t, tag, **k):
         ID[tag] = next(ids)
-        LIB_AT[ID[tag]] = t
         ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(command_id=ID[tag], **k), H.DEV_ID)))
+        LIB_AT[ID[tag]] = (t, len(ev[-1][2]))
 
     def keep(t, tag, name, slot, gap=45):
         ps = VM.parts(H.IMG[name], '', H.DESIGNS[name]['name'], 3, next(ids), slot=slot)
@@ -694,7 +697,8 @@ def library_read_back(got, pre, n_cut, post, ev, ID, sc, reset_cycle):
             for kind, vals in rd.feed(f):
                 timed.append((got['cycles'][at], kind, vals))
                 if kind == 'answer' and vals['command_id'] in (ID['sel0'], ID['sel1']) and vals['result'] == 'ok':
-                    MEASURED['turn'].setdefault('select', []).append(got['cycles'][at + len(f) - 1] - LIB_AT[vals['command_id']] * MS)
+                    MEASURED['turn'].setdefault('select', []).append((got['cycles'][at + len(f) - 1] - LIB_AT[vals['command_id']][0] * MS,
+                                                                     LIB_AT[vals['command_id']][1], len(f)))
             at += len(f)
         at += skip
     ans = {}
@@ -750,21 +754,44 @@ def timing_profile():
     turn = ('from the frame being given to the chip\'s serial input to the last byte of its answer leaving, at %d baud; '
             'the worst of %%d in the run' % H.KNOBS['baud'])
     T = []
-    for name, ti, tc in M['step']:
-        T.append(TM.entry('step', sec(ti), 'worst period of the run on %s; the interpreter alone, without the loop around it' % on, name, 'interpreted', ti))
-        T.append(TM.entry('step', sec(tc), 'worst period of the run on %s; the same design compiled, alone' % on, name, 'compiled', tc))
-    parts = [c for cs in M['load'].values() for c in cs]
+    for name, ti, tc, ti0, tc0 in M['step']:
+        rb = 'measured: the best and the worst period of the run'
+        T.append(TM.entry('step', sec(ti), 'worst period of the run on %s; the interpreter alone, without the loop around it' % on, name, 'interpreted', ti,
+                          sec(ti0), sec(ti), rb))
+        T.append(TM.entry('step', sec(tc), 'worst period of the run on %s; the same design compiled, alone' % on, name, 'compiled', tc, sec(tc0), sec(tc), rb))
+    baud, rpt = H.KNOBS['baud'], M['report_bytes']
+    simple = M['turn'].get('use-core', []) + M['turn'].get('use-program', [])
+    wire = lambda rq, an: (rq + an) * 10.0 / baud
+    proc = min(sec(c) - wire(rq, an) for c, rq, an in simple)       # the time that is not bytes on the wire, on the simplest action
+    est = ('estimated from byte counts (control_timing.wire_range): request + answer bytes at %d baud, 10 bits a byte, plus %.3f ms '
+           'of processing (the least left over on use-core / use-program in this run), at most one %d-byte report in the way; '
+           'widened to hold what was measured' % (baud, proc * 1e3, rpt))
+
+    def ranged(action, got, design=''):
+        """One request-and-answer action from its measured samples [(cycles, request bytes, answer bytes)]."""
+        lo = min(TM.wire_range(rq, an, baud, proc, rpt)[0] for _c, rq, an in got)
+        hi = max(TM.wire_range(rq, an, baud, proc, rpt)[1] for _c, rq, an in got)
+        lo, hi, out = TM.widened(lo, hi, [sec(c) for c, _r, _a in got])
+        worst = max(c for c, _r, _a in got)
+        return TM.entry(action, sec(worst), turn % len(got), design, '', worst, lo, hi, est + ('; %d of %d measured lay outside the estimate' % (out, len(got))))
+    parts = [x for xs in M['load'].values() for x in xs]
     if parts:
-        T.append(TM.entry('part', sec(max(parts)), turn % len(parts), cycles=max(parts)))
+        T.append(ranged('part', parts))
     for d in sorted(M['load']):
-        T.append(TM.entry('load', sec(sum(M['load'][d])), 'the %d parts of this program, each %s, one sent when the last was answered '
-                          '(a sum of measured parts, not one measured load)' % (len(M['load'][d]), (turn % 1).split(';')[0]), d, cycles=sum(M['load'][d])))
+        got = M['load'][d]
+        lo = sum(TM.wire_range(rq, an, baud, proc, rpt)[0] for _c, rq, an in got)
+        hi = sum(TM.wire_range(rq, an, baud, proc, rpt)[1] for _c, rq, an in got)
+        tot = sum(c for c, _r, _a in got)
+        lo, hi, out = TM.widened(lo, hi, [sec(tot)])
+        T.append(TM.entry('load', sec(tot), 'the %d parts of this program, each %s, one sent when the last was answered '
+                          '(a sum of measured parts, not one measured load)' % (len(got), (turn % 1).split(';')[0]), d, '', tot, lo, hi,
+                          est + ' (summed over the parts); the measured sum lay %s the estimate' % ('outside' if out else 'inside')))
     for a in ('select', 'use-core', 'use-program'):
         if M['turn'].get(a):
-            T.append(TM.entry(a, sec(max(M['turn'][a])), turn % len(M['turn'][a]), cycles=max(M['turn'][a])))
+            T.append(ranged(a, M['turn'][a]))
     if M['restart']:
         T.append(TM.entry('restart-hold', sec(M['restart']), 'from the reset to the last byte of the first report leaving (a build that holds at '
-                          'restart; the loop holds from before that report), on %s' % on, cycles=M['restart']))
+                          'restart; the loop holds from before that report), on %s; one measurement, no range' % on, cycles=M['restart']))
     T.append(TM.entry('keep', None, 'not measured: the simulated chip finishes a write to its kept storage at once, a real one does not'))
     P = H.project(at_restart='hold')
     prof = TM.profile('atmega328p-bench-loop', None, None, None, 'atmega328p',
@@ -787,12 +814,15 @@ def timing_profile():
     swp = TM.swap(prof, H.DESIGNS['general']['name'], 'load')
     check('THE TIMING PROFILE of this build (cs-13), from the runs above: %d timings over the actions %s; e.g. a swap to the '
           'general controller over the link takes %.1f ms, %.1f of them held by the core, one out of the kept library %.1f ms, '
-          'and a restart is reported holding after %.1f ms; a keep is listed as NOT measured. It equals, number for number, the '
+          'and a restart is reported holding after %.1f ms; a keep is listed as NOT measured. Each link action also carries a '
+          'shortest and a longest time estimated from its byte counts (%.2f ms of processing left over on the simplest '
+          'action; a %d-byte report in the way at most), each step its best and worst period. It equals, number for number, the '
           'profile kept in the repository (custom/timing_profiles/atmega328p-bench-loop.json), which names this build by the '
           'hash of its files: a change to the firmware fails here until the profile is measured again (CONTROL_TIMING_OUT=<file>)'
           % (len(T), ', '.join(acts), swp['total_s'] * 1e3, swp['hold_s'] * 1e3, TM.swap(prof, '', 'select')['total_s'] * 1e3,
-             TM.seconds(prof, 'restart-hold') * 1e3),
-          kept == prof and len(M['step']) == 4 and set(acts) == set(TM.ACTIONS) - {'keep'} and TM.find(prof, 'keep')['seconds'] is None,
+             TM.seconds(prof, 'restart-hold') * 1e3, proc * 1e3, rpt),
+          kept == prof and len(M['step']) == 4 and set(acts) == set(TM.ACTIONS) - {'keep'} and TM.find(prof, 'keep')['seconds'] is None
+          and all(t['min_seconds'] is not None for t in T if t['action'] not in ('keep', 'restart-hold')) and 0 < proc < 0.01,
           'kept profile differs' if 'error' not in kept else kept['error'])
 
 

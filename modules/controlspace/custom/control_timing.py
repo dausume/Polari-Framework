@@ -23,6 +23,15 @@ and a list of timings. One timing = one ACTION, how many seconds it took, and wh
 
 A timing whose seconds is None was NOT MEASURED; asking for it is refused, it is never read as 0.
 
+THE RANGE OF A TIMING, AND SAMPLES OF IT (cs-13b). A timing may also state a shortest and a longest time with where
+they come from: measured (a step's best and worst period), or ESTIMATED FROM BYTE COUNTS for an action on the link
+(wire_range: the request's and the answer's bytes at the baud rate plus a stated processing time; at most one frame
+that was already leaving is waited for), widened to hold what was measured. samples() draws n times from it for a
+simulation: the shortest and the longest are always among them, the rest are plain random between the two, and every
+simulation draws again with its own seed. Dustin, 2026-12-29: the purpose "is not to be a perfect simulation but to
+across training runs ensure that in a chaotic reality our model can come to the correct solution". So the shape of the
+draw is not a model of the chip; only its two ends are tied to it.
+
 What the simplified side takes from a profile is simplified(): for each design and form, the computation's share of the
 period it must fit; for each design, how long a swap takes and how long of that the core holds; and the name of the
 pose set that limits the arm's poses. No waveform, no register, no byte: only seconds.
@@ -44,7 +53,8 @@ FIELDS = [
     ('binding_name', 'str', 'the ControlBinding it profiles (empty = none)'),
     ('board', 'str', 'the board or chip'),
     ('implementation_json', 'str', 'the build: clock, tick, baud, capacities, core design, what it does at restart, the hash of its files'),
-    ('timings_json', 'str', 'the list of timings: action, design, form, seconds (null = not measured), cycles, basis'),
+    ('timings_json', 'str', 'the list of timings: action, design, form, seconds (null = not measured), cycles, basis, and its range '
+                            '(min_seconds, max_seconds, range_basis; null = none stated)'),
     ('pose_set', 'str', 'the arm sample set that limits the poses (empty = none stated)'),
     ('measured_on', 'str', 'what the timings were measured on (a simulated chip is not the real one)'),
     ('notes', 'str', ''),
@@ -53,8 +63,9 @@ FIELDS = [
 ]
 
 
-def entry(action, seconds, basis, design='', form='', cycles=None):
-    """One timing, checked. seconds None = not measured (the basis says why)."""
+def entry(action, seconds, basis, design='', form='', cycles=None, min_seconds=None, max_seconds=None, range_basis=''):
+    """One timing, checked. seconds None = not measured (the basis says why). min_seconds / max_seconds: its range, both or
+    neither, with range_basis saying where the two come from; a measured seconds lies inside it."""
     if action not in ACTIONS:
         raise ValueError('timing action %r: one of %s' % (action, ', '.join(ACTIONS)))
     if (action == 'step') != (form in FORMS) or (action != 'step' and form):
@@ -67,7 +78,81 @@ def entry(action, seconds, basis, design='', form='', cycles=None):
         raise ValueError('timing %r: cycles %r must be a positive whole number or None' % (action, cycles))
     if not basis or not str(basis).strip():
         raise ValueError('timing %r: state its basis (where the number comes from, or why there is none)' % action)
-    return dict(action=action, design=design, form=form, seconds=None if seconds is None else float(seconds), cycles=cycles, basis=str(basis))
+    if (min_seconds is None) != (max_seconds is None):
+        raise ValueError('timing %r: state both ends of its range, or neither' % action)
+    if min_seconds is not None:
+        for v in (min_seconds, max_seconds):
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+                raise ValueError('timing %r: a range end %r must be a positive number (never 0)' % (action, v))
+        if min_seconds > max_seconds or (seconds is not None and not min_seconds - 1e-12 <= seconds <= max_seconds + 1e-12):
+            raise ValueError('timing %r: its range %g..%g s must be in order and hold its measured %r s' % (action, min_seconds, max_seconds, seconds))
+        if not range_basis or not str(range_basis).strip():
+            raise ValueError('timing %r: state where its range comes from' % action)
+    elif range_basis:
+        raise ValueError('timing %r: a range basis with no range' % action)
+    return dict(action=action, design=design, form=form, seconds=None if seconds is None else float(seconds), cycles=cycles, basis=str(basis),
+                min_seconds=None if min_seconds is None else float(min_seconds), max_seconds=None if max_seconds is None else float(max_seconds),
+                range_basis=str(range_basis or ''))
+
+
+def wire_range(request_bytes, answer_bytes, baud, processing_s, blocking_bytes, bits_per_byte=10):
+    """The shortest and longest plausible time of one request-and-answer on a serial link, FROM BYTE COUNTS -> (min s, max s).
+        min = (request + answer bytes) * bits per byte / baud + processing_s
+        max = min + blocking_bytes * bits per byte / baud      (the answer waits for one frame that was already leaving)
+    processing_s is the caller's, with its source (e.g. measured on the simplest action). bits_per_byte 10 = 8 data bits,
+    one start and one stop bit (8N1). It is an estimate: more than one frame in the way, a slow check or a write to kept
+    storage are not in it."""
+    for k, v in (('request_bytes', request_bytes), ('answer_bytes', answer_bytes), ('baud', baud), ('blocking_bytes', blocking_bytes)):
+        if isinstance(v, bool) or not isinstance(v, int) or v < (0 if k == 'blocking_bytes' else 1):
+            raise ValueError('wire_range: %s %r must be a whole number' % (k, v))
+    if processing_s is None or processing_s < 0:
+        raise ValueError('wire_range: state processing_s (the time that is not bytes on the wire)')
+    byte_s = bits_per_byte / float(baud)
+    lo = (request_bytes + answer_bytes) * byte_s + processing_s
+    return lo, lo + blocking_bytes * byte_s
+
+
+def widened(lo, hi, measured):
+    """An estimated range made to hold what was measured -> (min, max, how many of the measurements lay outside it)."""
+    out = sum(1 for m in measured if m < lo - 1e-12 or m > hi + 1e-12)
+    return min([lo] + list(measured)), max([hi] + list(measured)), out
+
+
+def samples(p, action, design, form, n, seed):
+    """n times for the action in ONE simulation: the range's shortest and longest are both among them (at random places),
+    the others are uniform between the two. seed: this simulation's (a whole number; the same seed gives the same list, so
+    a run can be replayed; a new simulation states a new one). A timing with no range gives its one measured time n times.
+    Refused: a timing that was not measured and has no range."""
+    import random
+    if isinstance(n, bool) or not isinstance(n, int) or n < 2:
+        raise ValueError('samples: n %r, at least 2 (the shortest and the longest)' % (n,))
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError('samples: state this simulation\'s seed (a whole number)')
+    t = find(p, action, design, form)
+    what = ' '.join(x for x in (action, design, form) if x)
+    if t is None:
+        raise ValueError("timing profile '%s' has no timing for %s" % (p['name'], what))
+    if t['min_seconds'] is None:
+        return [seconds(p, action, design, form)] * n
+    rng = random.Random('%s|%s|%d' % (p['name'], what, seed))
+    out = [rng.uniform(t['min_seconds'], t['max_seconds']) for _ in range(n)]
+    i, j = rng.sample(range(n), 2)
+    out[i], out[j] = t['min_seconds'], t['max_seconds']
+    return out
+
+
+def draw(p, n, seed):
+    """Every timing of the profile sampled for one simulation -> {(action, design, form): [n seconds]}; what cannot be sampled
+    (not measured, no range) is left out and listed under the key 'not_sampled'."""
+    out, no = {}, []
+    for t in p['timings']:
+        key = (t['action'], t['design'], t['form'])
+        if t['seconds'] is None and t['min_seconds'] is None:
+            no.append(' '.join(x for x in key if x))
+        else:
+            out[key] = samples(p, t['action'], t['design'], t['form'], n, seed)
+    out['not_sampled'] = no
+    return out
 
 
 def profile(name, arm, joint, binding_name, board, implementation, timings, pose_set, measured_on, notes):
@@ -80,7 +165,8 @@ def profile(name, arm, joint, binding_name, board, implementation, timings, pose
             raise ValueError('timing profile %r: the implementation states %s (a positive whole number)' % (name, k))
     seen, out = set(), []
     for t in timings:
-        e = entry(t['action'], t['seconds'], t['basis'], t.get('design', ''), t.get('form', ''), t.get('cycles'))
+        e = entry(t['action'], t['seconds'], t['basis'], t.get('design', ''), t.get('form', ''), t.get('cycles'),
+                  t.get('min_seconds'), t.get('max_seconds'), t.get('range_basis', ''))
         key = (e['action'], e['design'], e['form'])
         if key in seen:
             raise ValueError('timing profile %r: %s stated twice' % (name, key))
