@@ -1,0 +1,269 @@
+"""Selftest of robot_mounts.custom.tool_scene: a tool changer on an arm scene of timed loops. Pure Python: the "world"
+is two joints (each a bare inertia with damping under a load) and one spindle; the MuJoCo version, on a real arm
+model, is tool_scene_mujoco_selftest. Every number is a selftest choice, not a fact of any arm, head or dock.
+
+    PYTHONPATH=.:.. python3 -m robot_mounts.tool_scene_selftest
+"""
+import json
+import os
+import sys
+from types import SimpleNamespace
+
+import controlspace
+from controlspace.custom import control_arm_scene as AS
+from controlspace.custom import control_timed as TD
+from controlspace.custom import control_timing as TM
+from robot_mounts import robot_mounts_basis as B
+from robot_mounts.custom import tool_heads as TH
+from robot_mounts.custom import tool_scene as TS
+
+ok = []
+
+
+def check(name, cond, info=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', name, '' if cond else '  -> %s' % (info,)))
+
+
+def bad(fn):
+    try:
+        fn()
+    except ValueError as e:
+        return str(e)
+    return ''
+
+
+KEPT = TM.load_file(os.path.join(os.path.dirname(os.path.abspath(controlspace.__file__)), 'custom', 'timing_profiles', 'atmega328p-bench-loop.json'))
+PID_STEP = 'pid, 16 fraction bits'
+DT, PERIOD, OMEGA, G = 0.001, 0.01, 12.0, 9.81
+# the arm: inertia, damping, the load with nothing carried (N m), and the lever a carried kilogram has on the joint (m)
+PHYS = dict(a=dict(J=0.4, b=1.0, load=-6.0, lever=0.5), b=dict(J=0.05, b=0.5, load=1.5, lever=0.1))
+SET = dict(arm='two-joint (made up for this selftest)', payload_kg=0.0, torque_meaning='load torque about the joint axis; holding = minus this',
+           joints=[dict(name='a', lower_rad=-1.0, upper_rad=2.0, effort_nm=20.0, velocity_rad_s=None),
+                   dict(name='b', lower_rad=-0.5, upper_rad=0.5, effort_nm=5.0, velocity_rad_s=None)],
+           poses=[[0.0, 0.0], [1.0, 0.25], [1.5, -0.4]], torques=[[-6.0, 1.5]] * 3)
+# the spindle: inertia at the bit, friction; the screw resists with a torque that grows with the angle turned
+SP = dict(J=2e-4, b=1e-3, w=40.0, period=0.005, screw_nm_per_rad=0.05)
+POSE = dict(rack_g=dict(a=0.2, b=0.1), rack_d=dict(a=0.5, b=-0.2), dock=dict(a=1.2, b=0.3), away=dict(a=0.8, b=0.0))
+
+
+class World:
+    def __init__(self):
+        self.t, self.k = 0.0, 0
+        self.q, self.w, self.u = {j: 0.0 for j in PHYS}, {j: 0.0 for j in PHYS}, {j: 0.0 for j in PHYS}
+        self.kg = 0.0
+        self.sw, self.sa, self.su, self.screw = 0.0, 0.0, 0.0, False
+        self.on_arm_nm = 0.0            # the spindle's reaction on joint b (the spindle axis is taken along b's axis)
+        self.taken = []
+
+    def set_carried(self, loads):
+        self.kg = sum(ld['mass_kg'] for ld in loads)
+
+    def reaction(self, by, nm):
+        self.on_arm_nm = -nm if by == 'arm' else 0.0
+        if by is not None and (not self.taken or self.taken[-1] != by):
+            self.taken.append(by)
+
+    def step(self):
+        for j, p in PHYS.items():
+            ext = self.on_arm_nm if j == 'b' else 0.0
+            self.w[j] += DT * (self.u[j] + p['load'] - self.kg * G * p['lever'] + ext - p['b'] * self.w[j]) / p['J']
+            self.q[j] += DT * self.w[j]
+        res = min(SP['screw_nm_per_rad'] * max(self.sa, 0.0), abs(self.su)) if self.screw else 0.0
+        self.sw += DT * (self.su - res - SP['b'] * self.sw) / SP['J']
+        self.sa += DT * self.sw
+        self.k += 1
+        self.t = self.k * DT
+
+
+def jdesign(j, name):
+    sp = next(x for x in SET['joints'] if x['name'] == j)
+    return AS.joint_design(name, lower_rad=sp['lower_rad'], upper_rad=sp['upper_rad'], effort=sp['effort_nm'], period_s=PERIOD,
+                           **{k: v for k, v in AS.gains(PHYS[j]['J'], PHYS[j]['b'], OMEGA).items() if k != 'form'})
+
+
+M = SimpleNamespace(objectTables={c.__name__: {} for c in B.ROBOT_MOUNTS_CLASSES})
+
+
+def row(cls, **k):
+    M.objectTables[cls.__name__][k['name']] = SimpleNamespace(**k)
+
+
+row(B.RoboticToolCoupling, name='cp', arm_ref='two-joint', on_link='b',
+    face_json=json.dumps(dict(at_m=[0.1, 0, 0], axis=[1, 0, 0], x_axis=[0, 1, 0])), arm_half_mass_kg=0.1, head_half_mass_kg=0.05,
+    seat='balls on grooves', lock_kind='spring-ball-lock', lock_holds_without_power='yes', lock_torque_nm='2.0',
+    lock_axial_n='not stated', lock_moment_nm='not stated', repeat_m='not stated', lines_json='[]', source='selftest')
+row(B.RoboticToolHead, name='grip', coupling_ref='cp', kind='gripper', mass_kg=0.3, com_json='[0, 0, 0.05]', tool_point_json='[]',
+    spindle_axis_json='[]', engine_place='none', drive_unit_ref='', engine_at_json='[]', spindle_ratio=None, spindle_efficiency='',
+    electrical_json='{}', spindle_torque_nm='', spindle_speed_rad_s='', source='selftest')
+row(B.RoboticToolHead, name='drv', coupling_ref='cp', kind='driver', mass_kg=0.2, com_json='[0, 0, 0.04]', tool_point_json='[0, 0, 0.1]',
+    spindle_axis_json='[0, 0, 1]', engine_place='at-station', drive_unit_ref='', engine_at_json='[]', spindle_ratio=1.0,
+    spindle_efficiency='not stated', electrical_json='{}', spindle_torque_nm='not stated', spindle_speed_rad_s='not stated', source='selftest')
+for n in ('rack_g', 'rack_d'):
+    row(B.RoboticToolStation, name=n, kind='rack-pocket', cell_ref='', jig_ref='', coupling_ref='cp', lock_kind='detent',
+        lock_holds_without_power='yes', hold_torque_nm='not stated', hold_axial_n='not stated', hold_moment_nm='not stated',
+        senses_seated='yes', drive_unit_ref='', feeds_head='no', source='selftest')
+row(B.RoboticToolStation, name='dock', kind='jig-dock', cell_ref='', jig_ref='jig', coupling_ref='cp', lock_kind='vice',
+    lock_holds_without_power='yes', hold_torque_nm='1.0', hold_axial_n='not stated', hold_moment_nm='not stated',
+    senses_seated='yes', drive_unit_ref='unit-d', feeds_head='no', source='selftest')
+CP = TH.read_coupling(M, 'cp')
+HEADS = [TH.read_head(M, 'grip'), TH.read_head(M, 'drv')]
+STATIONS = [TH.read_station(M, n) for n in ('rack_g', 'rack_d', 'dock')]
+# the same driver with its engine in the head (a 0.25 kg drive unit), on a coupling that passes power
+CP_FED = dict(CP, lines=[dict(name='p', kind='power')], feeds_power=True)
+DRV_IN = dict(HEADS[1], engine_place='in-head', drive_unit='unit-s', engine_at_m=[0.0, 0.0, 0.06])
+KP, KI = 2 * SP['J'] * SP['w'] - SP['b'], SP['J'] * SP['w'] ** 2          # both poles of the speed loop at -w
+
+
+def scene(seed, free=None, on_arm='grip', in_head=False):
+    w = World()
+    loops = {j: TD.TimedLoop(KEPT, jdesign(j, j + '-first'), jdesign(j, j + '-core'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'),
+                             (PID_STEP, 'compiled'), 10, seed * 100 + i, next(x for x in SET['joints'] if x['name'] == j)['effort_nm'])
+             for i, j in enumerate(sorted(PHYS))}
+    arm = AS.ArmScene(SET, loops, lambda: w.t, lambda j: w.q[j], lambda j, v: w.u.__setitem__(j, v), w.step)
+    sd = TS.spindle_design('spin', KP, KI, 60.0, 1.0, SP['period'])
+    sl = TD.TimedLoop(KEPT, sd, sd, 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'), 10, seed * 100 + 9, 1.0)
+    seated = {s: h for s, h in dict(rack_g='grip', rack_d='drv').items() if h != on_arm}
+    ch = TH.Changer(CP_FED if in_head else CP, [HEADS[0], DRV_IN] if in_head else HEADS, STATIONS, seated, on_arm=on_arm, free_run_torque_nm=free)
+    ts = TS.ToolScene(arm, ch, {'unit-s': dict(mass_kg=0.25)}, {k: v for k, v in POSE.items() if k != 'away'}, 0.002, w.set_carried,
+                      dict(drv=dict(loop=sl, read=lambda: w.sw, drive=lambda v: setattr(w, 'su', v), reaction=w.reaction)))
+    arm.enable(True)
+    return ts, w
+
+
+def go(ts, name, seconds=1.0, settle=1.0):
+    r = ts.move(POSE[name], seconds)
+    if r != 'applied':
+        return r
+    ts.run(ts.arm.now() + seconds + settle)
+    return r
+
+
+# ---- a swap: gripper down, driver up
+ts, w = scene(1)
+ts.run(1.0)
+k0, u0 = ts.carried_kg(), dict(ts.arm.drives())
+n1 = ts.put_down('rack_g')
+go(ts, 'rack_g')
+trace = []
+r1 = ts.put_down('rack_g')
+k1 = ts.carried_kg()
+ts.run(ts.arm.now() + 1.0, lambda s: trace.append(abs(w.q['a'] - POSE['rack_g']['a'])))
+u1 = dict(ts.arm.drives())
+n2 = ts.take('rack_d')
+go(ts, 'rack_d')
+r2 = ts.take('rack_d')
+ts.run(ts.arm.now() + 1.0)
+u2 = dict(ts.arm.drives())
+check('a swap on the arm scene: putting the gripper down is refused while the arm is not at its pocket (%s), and done '
+      'once it is; the arm then carries %.2f kg in place of %.2f, the first joint\'s drive falls by the weight\'s torque '
+      '(%.3f N m against m g lever = %.3f), and the joint moves at most %.4f rad while its loop takes up the change; the '
+      'driver is taken at its own pocket and the arm carries %.2f kg'
+      % (n1['why'], k1, k0, u0['a'] - u1['a'], 0.35 * G * 0.5, max(trace), ts.carried_kg()),
+      n1['ok'] is False and 'rad from station' in n1['why'] and r1['ok'] and abs(k0 - 0.45) < 1e-12 and abs(k1 - 0.10) < 1e-12
+      and abs((u0['a'] - u1['a']) - 0.35 * G * 0.5) < 0.02 and max(trace) < 0.02 and trace[-1] < 1e-4
+      and n2['ok'] is False and r2['ok'] and abs(ts.carried_kg() - 0.35) < 1e-12 and abs((u2['a'] - u1['a']) - 0.25 * G * 0.5) < 0.02
+      and ts.changer.on_arm == 'drv' and ts.changer.seated == dict(rack_g='grip', rack_d=None, dock=None), (n1, r1, r2, u0, u1, u2))
+
+# ---- a job at the dock, the arm lets go and moves away while the spindle runs
+go(ts, 'dock')
+w.screw = True
+wk = ts.work('dock', 0.6, 30.0, let_go=True)
+qb = []
+ts.run(ts.arm.now() + 0.3, lambda s: qb.append(abs(w.on_arm_nm)))
+fast = ts.spindle_now()
+mv = go(ts, 'away', 0.5, 2.5)
+done = ts.spindle_now()
+n3 = ts.finish('dock')
+go(ts, 'dock')
+fin = ts.finish('dock')
+check('a job at the dock with the arm letting go: the spindle turns (%.1f rad/s after 0.3 s toward 30), the dock takes the '
+      'torque and none of it reaches the arm\'s joints (%.1g N m); the arm, carrying only the coupling\'s half '
+      '(%.2f kg), moves away while the screw is driven; the screw seats, the spindle stops at the job\'s torque limit '
+      '(%.2f N m of 0.6, %.3f rad/s); finishing is refused while the arm is away and done when it is back: the head is '
+      'on the arm again and the dock is empty'
+      % (fast['speed_rad_s'], max(qb), 0.10, done['torque_nm'], done['speed_rad_s']),
+      wk['ok'] and wk['spindle'] == 'applied' and fast['speed_rad_s'] > 5.0 and fast['taken_by'] == 'dock' and max(qb) == 0.0
+      and mv == 'applied' and w.taken == ['dock'] and done['at_limit'] and abs(done['torque_nm'] - 0.6) < 1e-9
+      and abs(done['speed_rad_s']) < 0.05 and n3['ok'] is False and fin['ok']
+      and fin['done'] == ['drv stopped', 'at dock', 'coupling locked onto drv', 'station dock unlocked', 'left dock']
+      and ts.changer.on_arm == 'drv' and w.su == 0.0 and abs(ts.carried_kg() - 0.35) < 1e-12, (wk, fast, done, n3, fin))
+
+# ---- the arm stays on the head: it may not move away
+ts, w = scene(2, on_arm='drv')
+go(ts, 'dock')
+wk2 = ts.work('dock', 0.6, 30.0, let_go=False)
+n4 = ts.move(POSE['away'], 1.0)
+ts.run(ts.arm.now() + 0.2)
+check('with the arm staying on the head, a move away is refused while the dock holds the head; the dock still takes the '
+      'torque; a torque above what the dock holds (0.9 N m x 1.25 > 1.0) does not start',
+      wk2['ok'] and "holds the head the arm is locked onto" in n4 and ts.spindle_now()['taken_by'] == 'dock'
+      and abs(w.q['a'] - POSE['dock']['a']) < 0.02
+      and scene(2, on_arm='drv')[0].work('dock', 0.9, 30.0, let_go=True)['why'].startswith('the arm is'), (wk2, n4))
+ts3, w3 = scene(2, on_arm='drv')
+go(ts3, 'dock')
+n5 = ts3.work('dock', 0.9, 30.0, let_go=True)
+check('the same refusal with the arm at the dock: the dock would have to hold 1.125 N m and holds 1.0, so the spindle '
+      'does not start, and the head stays seated and locked with the arm free of it (it can be taken back)',
+      n5['ok'] is False and '1.125' in n5['why'] and ts3.changer.running is None and ts3.changer.station_locked['dock']
+      and ts3.finish('dock')['ok'] and ts3.changer.on_arm == 'drv', n5)
+
+# ---- a free run on the arm
+ts, w = scene(3, free=0.5, on_arm='drv', in_head=True)
+ts.run(1.0)
+kg_in = ts.carried_kg()
+n6 = ts.free_run(0.5, 30.0)
+dev = []
+w.screw = True
+fr = ts.free_run(0.3, 30.0)
+ts.run(ts.arm.now() + 3.0, lambda s: dev.append(abs(w.q['b'])))
+st = ts.spindle_now()
+check('a spindle run on the arm with no dock, for a driver whose engine is in the head and fed through the coupling (the '
+      'arm then carries %.2f kg, 0.25 more): allowed only up to the torque the arm and coupling were shown to hold (0.5 N m '
+      'x 1.25 > 0.5: refused; 0.3: runs); the arm takes the torque, its joint moves %.4f rad at most and is back within '
+      '%.1e rad once the screw has seated at %.2f N m' % (kg_in, max(dev), dev[-1], st['torque_nm']),
+      abs(kg_in - 0.60) < 1e-12 and n6['ok'] is False and fr['ok'] and max(dev) > 1e-4 and dev[-1] < 1e-3 and st['taken_by'] == 'arm'
+      and st['at_limit'] and w.taken == ['arm'], (n6, fr, st))
+ts, w = scene(3, free=0.5, on_arm='drv')
+fr2 = ts.free_run(0.3, 30.0)
+check('the driver whose engine is fixed to the dock cannot run off the dock at all: nothing feeds it there',
+      fr2['ok'] is False and 'nothing feeds' in fr2['why'] and ts.changer.running is None, fr2)
+
+# ---- timing draws
+def one(seed):
+    ts, w = scene(seed, on_arm='drv')
+    go(ts, 'dock')
+    w.screw = True
+    ts.work('dock', 0.6, 30.0, let_go=True)
+    ts.run(ts.arm.now() + 2.0)
+    return round(w.sa, 9), ts.spindle_now()['at_limit']
+
+
+A, A2, Bv = one(5), one(5), one(6)
+check('the spindle\'s loop is a timed loop like a joint\'s: a run replays exactly from its seed (the screw turned %.6f rad) '
+      'and the screw seats under either seed. Its step delay (under half a millisecond in the kept profile) is shorter '
+      'than this world\'s 1 ms step, so the draw does not show in the angle here: %s' % (A[0], 'the two seeds agree' if A[0] == Bv[0] else 'the two seeds differ'),
+      A == A2 and A[1] and Bv[1] and abs(A[0] - Bv[0]) < 0.5, (A, Bv))
+
+# ---- refusals at construction
+def build(**k):
+    w = World()
+    loops = {j: TD.TimedLoop(KEPT, jdesign(j, j + '-f'), jdesign(j, j + '-c'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'),
+                             (PID_STEP, 'compiled'), 10, i, next(x for x in SET['joints'] if x['name'] == j)['effort_nm'])
+             for i, j in enumerate(sorted(PHYS))}
+    arm = AS.ArmScene(SET, loops, lambda: w.t, lambda j: w.q[j], lambda j, v: None, w.step)
+    a = dict(heads=HEADS, poses={'dock': POSE['dock']}, spindles={'drv': {}}, tol=0.002)
+    a.update(k)
+    return TS.ToolScene(arm, TH.Changer(CP, a['heads'], STATIONS, {'rack_g': 'grip', 'rack_d': 'drv'}), {}, a['poses'], a['tol'],
+                        w.set_carried, a['spindles'])
+
+
+check('refused before anything runs: a head whose mass is not stated (what the arm carries would be unknown), a head '
+      'with an engine and no spindle loop, a station pose outside the arm\'s travel, no tolerance',
+      'the mass of head grip' in bad(lambda: build(heads=[dict(HEADS[0], mass_kg=None), HEADS[1]]))
+      and 'one spindle for every head' in bad(lambda: build(spindles={}))
+      and 'outside the arm\'s travel' in bad(lambda: build(poses={'dock': dict(a=5.0, b=0.0)}))
+      and 'pose_tol_rad' in bad(lambda: build(tol=0)))
+
+print('%d/%d checks passed' % (sum(ok), len(ok)))
+sys.exit(0 if all(ok) else 1)

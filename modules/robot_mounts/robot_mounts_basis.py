@@ -7,8 +7,9 @@ The INDEX of robot_mounts rows.
 """
 from robot_mounts.objects.mounts import (RoboticJointMount, JointMechanicalDriveMount,  # noqa: F401
                                          RoboticCableBoxJointMount, RoboticSwitchedJointMount, RoboticArmState,
-                                         SwitchedJointSleeveMechanism, RoboticArmController)
+                                         SwitchedJointSleeveMechanism, RoboticArmController,
+                                         RoboticToolCoupling, RoboticToolHead, RoboticToolStation)
 
 ROBOT_MOUNTS_CLASSES = [RoboticJointMount, JointMechanicalDriveMount, RoboticCableBoxJointMount, RoboticSwitchedJointMount,
                         RoboticArmState, SwitchedJointSleeveMechanism,
-                        RoboticArmController]
+                        RoboticArmController, RoboticToolCoupling, RoboticToolHead, RoboticToolStation]

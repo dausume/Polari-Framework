@@ -40,6 +40,9 @@
    "objects/mounts/RoboticCableBoxJointMount",
    "objects/mounts/RoboticJointMount",
    "objects/mounts/RoboticSwitchedJointMount",
+   "objects/mounts/RoboticToolCoupling",
+   "objects/mounts/RoboticToolHead",
+   "objects/mounts/RoboticToolStation",
    "objects/mounts/SwitchedJointSleeveMechanism"
   ],
   "basis": [
@@ -53,14 +56,19 @@
    "mount_control_selftest",
    "arm_state_selftest",
    "sleeve_mechanism_selftest",
-   "arm_controllers_selftest"
+   "arm_controllers_selftest",
+   "tool_heads_selftest",
+   "tool_scene_selftest",
+   "tool_scene_mujoco_selftest"
   ],
   "custom": [
    "custom/arm_controllers",
    "custom/arm_state",
    "custom/mount_control",
    "custom/mount_map",
-   "custom/sleeve_mechanism"
+   "custom/sleeve_mechanism",
+   "custom/tool_heads",
+   "custom/tool_scene"
   ]
  },
  "classes": [
@@ -70,6 +78,9 @@
   "RoboticCableBoxJointMount",
   "RoboticJointMount",
   "RoboticSwitchedJointMount",
+  "RoboticToolCoupling",
+  "RoboticToolHead",
+  "RoboticToolStation",
   "SwitchedJointSleeveMechanism"
  ],
  "imports": [
@@ -83,6 +94,9 @@
     "RoboticArmState",
     "SwitchedJointSleeveMechanism",
     "RoboticArmController",
+    "RoboticToolCoupling",
+    "RoboticToolHead",
+    "RoboticToolStation",
     "ROBOT_MOUNTS_CLASSES"
    ]
   ],

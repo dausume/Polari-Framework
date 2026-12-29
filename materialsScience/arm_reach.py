@@ -145,10 +145,12 @@ class Arm:
         r = max(float(np.linalg.norm(self.fk(rng.uniform(self.lo, self.hi))[0] - c)) for _ in range(n))
         return c, r + off + 0.005
 
-    def holding_torque(self, q, payload_kg=None):
+    def holding_torque(self, q, payload_kg=None, carried=None):
         """Joint torques (N m, arm joints in order) that hold pose q at rest: the model's own gravity load
         (qfrc_bias with zero velocity) plus a point payload at the TCP (J^T of its weight). payload_kg None = the
-        payload is unknown: only the arm's own load is returned, and the caller must report it so."""
+        payload is unknown: only the arm's own load is returned, and the caller must report it so.
+        carried: further point masses fixed to bodies of the model, [{'body': name, 'at_m': [x, y, z] in that body's
+        frame, 'mass_kg': ...}] (a tool head and its coupling, say); each adds J^T of its weight at its own place."""
         m, d = self.m, self.d
         d.qpos[:] = m.qpos0
         d.qpos[self.qadr] = q
@@ -159,6 +161,16 @@ class Arm:
             jp = np.zeros((3, m.nv))
             self.mj.mj_jacSite(m, d, jp, np.zeros((3, m.nv)), self.site)
             tau -= jp[:, self.dadr].T @ (payload_kg * np.asarray(m.opt.gravity))
+        for c in carried or ():
+            b = self.mj.mj_name2id(m, self.mj.mjtObj.mjOBJ_BODY, c['body'])
+            if b < 0:
+                raise ValueError('holding_torque: no body %r in the model' % (c['body'],))
+            if c.get('mass_kg') is None or c['mass_kg'] < 0 or c.get('at_m') is None:
+                raise ValueError('holding_torque: a carried mass states mass_kg and at_m; an unknown one is not taken as 0')
+            p = d.xpos[b] + d.xmat[b].reshape(3, 3) @ np.asarray(c['at_m'], float)
+            jp = np.zeros((3, m.nv))
+            self.mj.mj_jac(m, d, jp, np.zeros((3, m.nv)), p, b)
+            tau -= jp[:, self.dadr].T @ (c['mass_kg'] * np.asarray(m.opt.gravity))
         return tau
 
     def floor_contact(self, q):

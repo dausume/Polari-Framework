@@ -1,0 +1,296 @@
+"""Selftest: a swappable driver head on a real arm model in MuJoCo: the OpenArm v2 right arm on its pedestal with the
+maker's torque motors (the model of controlspace.control_arm_scene_mujoco_selftest), seven timed loops, and the tool
+scene on top. Needs mujoco and the downloaded model, which is NOT in this repository:
+
+    ARM_MODEL_ROOT=<dir holding openarm_mujoco>  PYTHONPATH=.:.. python3 -m robot_mounts.tool_scene_mujoco_selftest
+
+What is the model's and what is this selftest's choice:
+  the arm, its motors, its sample set                       the maker's model (materialsScience.arm_models)
+  the head: 0.31 kg, 5 N m at the bit                       the shelving plan's benchmark compact driver ("Tools at jigs":
+                                                            0.31 kg; 5 N m is a third-party figure for one such driver)
+  where the head sits                                       a choice: its centre of mass at the hand's tool point. The maker's
+                                                            model does not separate the hand from the wrist link, so the hand
+                                                            stays on and the head is taken AT the hand; no coupling part is added
+  the spindle's inertia and friction, the screw, the dock   choices of this selftest
+The head is its weight at one point (no inertia of its own), like the payload of the arm scene's selftest."""
+import inspect
+import json
+import os
+import sys
+from types import SimpleNamespace
+
+import mujoco
+import numpy as np
+
+import controlspace
+from controlspace.custom import control_arm_scene as AS
+from controlspace.custom import control_timed as TD
+from controlspace.custom import control_timing as TM
+from materialsScience import arm_models, arm_samples
+from robot_mounts import robot_mounts_basis as B
+from robot_mounts.custom import tool_heads as TH
+from robot_mounts.custom import tool_scene as TS
+
+ok = []
+
+
+def check(label, cond, extra=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', label, '' if cond else '  -> %s' % (extra,)))
+
+
+CSDIR = os.path.dirname(os.path.abspath(controlspace.__file__))
+ROOT = os.environ.get('ARM_MODEL_ROOT', '')
+KEY, EFFORT_XML = 'openarm-right-v2', 'v2/pedestal/pedestal_effort.xml'
+if not ROOT or not os.path.exists(os.path.join(ROOT, arm_models.ARMS[KEY]['fetched'], EFFORT_XML)):
+    print('SKIPPED the arm model is not here: state ARM_MODEL_ROOT (the directory that holds %s)' % arm_models.ARMS[KEY]['fetched'])
+    sys.exit(1)
+KEPT = TM.load_file(os.path.join(CSDIR, 'custom', 'timing_profiles', 'atmega328p-bench-loop.json'))
+SET = json.load(open(os.path.join(CSDIR, '..', '..', 'materialsScience', 'arm_sample_sets', 'openarm_right_v2_mujoco_reachable_1kg.json')))
+PID_STEP = 'pid, 16 fraction bits'
+OMEGA = 12.0
+JOINTS = [j['name'] for j in SET['joints']]
+EFFORT = np.array([j['effort_nm'] for j in SET['joints']])
+HEAD_KG, BIT_NM = 0.31, 5.0
+SP = dict(J=2e-4, b=1e-3, w=40.0, period=0.005, screw_nm_per_rad=0.5, speed=30.0)
+PERIODS = (0.01, 0.005, 0.002, 0.001)
+
+
+class Sim:
+    """The model with torque motors. What rides on the hand's link is put there as weights at their places; the
+    spindle is one inertia beside the model, and its reaction is a torque on the hand's link when the arm takes it."""
+
+    def __init__(self):
+        self.arm = arm_models.load(KEY, ROOT, path=EFFORT_XML)
+        self.m, self.d = self.arm.m, self.arm.d
+        m = self.m
+        self.act = {mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_JOINT, int(m.actuator_trnid[a][0])): a for a in range(m.nu)}
+        self.qadr = {j: int(m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, j)]) for j in JOINTS}
+        self.others = [(a, int(m.jnt_dofadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, jn)])) for jn, a in self.act.items()
+                       if jn not in JOINTS and m.actuator_gainprm[a][0] == 1.0 and m.actuator_biastype[a] == mujoco.mjtBias.mjBIAS_NONE]
+        self.body = int(m.site_bodyid[self.arm.site])
+        self.link = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, self.body)
+        self.tcp = [float(v) for v in m.site_pos[self.arm.site]]
+        self.damping = {j: float(m.dof_damping[self.arm.dadr[k]]) for k, j in enumerate(JOINTS)}
+        self.loads, self.axis_link, self.react = [], None, 0.0
+        self.sw = self.sa = self.su = 0.0
+        self.screw = False
+        mujoco.mj_resetData(m, self.d)
+        mujoco.mj_forward(m, self.d)
+
+    def now(self):
+        return float(self.d.time)
+
+    def read(self, j):
+        return float(self.d.qpos[self.qadr[j]])
+
+    def drive(self, j, v):
+        self.d.ctrl[self.act[j]] = v
+
+    def set_carried(self, loads):
+        self.loads = [(ld['mass_kg'], np.asarray(ld['on_link_m'])) for ld in loads if ld['mass_kg'] > 0]
+
+    def reaction(self, by, nm):
+        self.react = -nm if by == 'arm' else 0.0
+
+    def step(self):
+        m, d = self.m, self.d
+        for a, dof in self.others:
+            lo, hi = m.actuator_ctrlrange[a]
+            d.ctrl[a] = min(max(float(d.qfrc_bias[dof]), lo), hi)
+        d.qfrc_applied[:] = 0
+        R = d.xmat[self.body].reshape(3, 3)
+        for kg, at in self.loads:
+            mujoco.mj_applyFT(m, d, kg * np.asarray(m.opt.gravity), np.zeros(3), d.xpos[self.body] + R @ at, self.body, d.qfrc_applied)
+        if self.react:
+            mujoco.mj_applyFT(m, d, np.zeros(3), self.react * (R @ self.axis_link), d.xpos[self.body], self.body, d.qfrc_applied)
+        mujoco.mj_step(m, d)
+        res = min(SP['screw_nm_per_rad'] * max(self.sa, 0.0), abs(self.su)) if self.screw else 0.0
+        self.sw += m.opt.timestep * (self.su - res - SP['b'] * self.sw) / SP['J']
+        self.sa += m.opt.timestep * self.sw
+
+    def inertia_range(self):
+        d = mujoco.MjData(self.m)
+        rows = []
+        for q in [[0.0] * len(JOINTS)] + SET['poses']:
+            d.qpos[:] = self.m.qpos0
+            for j, v in zip(JOINTS, q):
+                d.qpos[self.qadr[j]] = v
+            mujoco.mj_forward(self.m, d)
+            row = []
+            for k in range(len(JOINTS)):
+                e, res = np.zeros(self.m.nv), np.zeros(self.m.nv)
+                e[self.arm.dadr[k]] = 1.0
+                mujoco.mj_mulM(self.m, d, res, e)
+                row.append(float(res[self.arm.dadr[k]]))
+            rows.append(row)
+        return {j: (min(r[k] for r in rows), max(r[k] for r in rows)) for k, j in enumerate(JOINTS)}
+
+    def about_axis(self, pose, nm):
+        """What a torque of nm about the spindle axis puts on each joint at a pose (N m, joint order)."""
+        d = mujoco.MjData(self.m)
+        d.qpos[:] = self.m.qpos0
+        for j in JOINTS:
+            d.qpos[self.qadr[j]] = pose[j]
+        mujoco.mj_forward(self.m, d)
+        q = np.zeros(self.m.nv)
+        mujoco.mj_applyFT(self.m, d, np.zeros(3), nm * (d.xmat[self.body].reshape(3, 3) @ self.axis_link), d.xpos[self.body], self.body, q)
+        return q[self.arm.dadr]
+
+
+_R = {}
+
+
+def designs(sim, tag):
+    R = _R.setdefault('r', sim.inertia_range())
+    out = {}
+    for j in SET['joints']:
+        n = j['name']
+        g = AS.gains(R[n][1], sim.damping[n], OMEGA)
+        period = next(p for p in PERIODS if AS.derivative_ratio(g['kd'], R[n][0], p) <= 1.0)
+        out[n] = AS.joint_design('%s-%s' % (n[-6:], tag), lower_rad=j['lower_rad'], upper_rad=j['upper_rad'], effort=j['effort_nm'],
+                                 period_s=period, **{k: v for k, v in g.items() if k != 'form'})
+    return out
+
+
+# ---- the rows: the head taken at the hand's tool point; the spindle along the line from the wrist to that point
+probe = Sim()
+z = np.asarray(probe.tcp) / np.linalg.norm(probe.tcp)
+x = np.cross(z, [1.0, 0.0, 0.0] if abs(z[0]) < 0.9 else [0.0, 1.0, 0.0])
+x /= np.linalg.norm(x)
+M = SimpleNamespace(objectTables={c.__name__: {} for c in B.ROBOT_MOUNTS_CLASSES})
+
+
+def row(cls, **k):
+    d = {p.name: p.default for p in inspect.signature(getattr(cls.__init__, '__wrapped__', cls.__init__)).parameters.values()
+         if p.name not in ('self', 'manager')}
+    assert not set(k) - set(d), set(k) - set(d)
+    d.update(k)
+    M.objectTables[cls.__name__][d['name']] = SimpleNamespace(**d)
+
+
+SRC = 'selftest choice (see the head of this file)'
+row(B.RoboticToolCoupling, name='hand', arm_ref=KEY, on_link=probe.link,
+    face_json=json.dumps(dict(at_m=probe.tcp, axis=[float(v) for v in z], x_axis=[float(v) for v in x])), arm_half_mass_kg=0.0,
+    head_half_mass_kg=0.0, seat='held at the hand', lock_kind='spring-latch', lock_holds_without_power='yes', lock_torque_nm='not stated',
+    lock_axial_n='not stated', lock_moment_nm='not stated', repeat_m='not stated', lines_json=json.dumps([dict(name='p', kind='power')]), source=SRC)
+row(B.RoboticToolHead, name='driver', coupling_ref='hand', kind='driver', mass_kg=HEAD_KG, com_json='[0, 0, 0]', tool_point_json='[0, 0, 0]',
+    spindle_axis_json='[0, 0, 1]', engine_place='in-head', drive_unit_ref='its own motor', engine_at_json='[0, 0, 0]', spindle_ratio=1.0,
+    spindle_efficiency='not stated', spindle_torque_nm=str(BIT_NM), spindle_speed_rad_s='not stated',
+    source='shelving MICROFACTORY_CONFIG_PLAN "Tools at jigs": 0.31 kg benchmark driver; 5 N m third-party figure')
+row(B.RoboticToolStation, name='rack', kind='rack-pocket', coupling_ref='hand', lock_kind='detent', lock_holds_without_power='yes',
+    hold_torque_nm='not stated', hold_axial_n='not stated', hold_moment_nm='not stated', senses_seated='yes', feeds_head='no', source=SRC)
+row(B.RoboticToolStation, name='dock', kind='jig-dock', coupling_ref='hand', lock_kind='vice', lock_holds_without_power='yes',
+    hold_torque_nm=str(BIT_NM * 1.25), hold_axial_n='not stated', hold_moment_nm='not stated', senses_seated='yes', feeds_head='yes', source=SRC)
+CP, HEAD = TH.read_coupling(M, 'hand'), TH.read_head(M, 'driver')
+STATIONS = [TH.read_station(M, 'rack'), TH.read_station(M, 'dock')]
+UNITS = {'its own motor': dict(mass_kg=0.0)}        # the benchmark's 0.31 kg is the whole driver, motor included
+CAR = TH.carried(CP, HEAD, UNITS['its own motor'])
+probe.axis_link = np.asarray(CP['frame'][2])
+
+# ---- can the arm carry it: the sample set made again with the head on
+plain = arm_samples.from_mujoco(probe.arm, KEY, SET['poses'], SET['payload_kg'], {}, False)
+loads = [dict(what=ld['what'], body=CAR['on_link'], at_m=ld['on_link_m'], mass_kg=ld['mass_kg']) for ld in CAR['loads']]
+with_head = arm_samples.from_mujoco(probe.arm, KEY, SET['poses'], SET['payload_kg'], {}, False, carried=loads)
+only_head = arm_samples.from_mujoco(probe.arm, KEY, SET['poses'], 0.0, {}, False, carried=loads)
+use = lambda s: np.abs(np.asarray(s['torques'])) / EFFORT
+u0, u1, u2 = use(plain).max(axis=0), use(with_head).max(axis=0), use(only_head).max(axis=0)
+check('CAN THE ARM CARRY THE HEAD. The sample set made again from the same model with the %.2f kg driver at the hand (its '
+      'weight added at its place): without the head the torques are the kept set\'s (largest difference %.1e N m). Largest '
+      'share of each joint\'s effort over the %d poses, with the %g kg payload: %s without the head, %s with it; the head '
+      'and no payload: %s. No joint passes its effort'
+      % (HEAD_KG, np.abs(np.asarray(plain['torques']) - np.asarray(SET['torques'])).max(), len(SET['poses']), SET['payload_kg'],
+         ' / '.join('%.2f' % v for v in u0), ' / '.join('%.2f' % v for v in u1), ' / '.join('%.2f' % v for v in u2)),
+      np.abs(np.asarray(plain['torques']) - np.asarray(SET['torques'])).max() < 1e-4 and u1.max() < 1.0 and np.all(u1 >= u0 - 1e-9)
+      and len(with_head['carried']) == len(loads) and abs(CAR['total_kg'] - HEAD_KG) < 1e-12, (u0, u1, u2))
+
+# ---- the poses of the two stations: two samples of the set (the one that loads the shoulder most, and the one after)
+order = sorted(range(len(SET['poses'])), key=lambda i: -abs(SET['torques'][i][1]))
+POSE = dict(rack=dict(zip(JOINTS, SET['poses'][order[0]])), dock=dict(zip(JOINTS, SET['poses'][order[1]])))
+on_joints = probe.about_axis(POSE['dock'], BIT_NM * 1.25)
+hold = -probe.arm.holding_torque(np.array([POSE['dock'][j] for j in JOINTS]), 0.0, loads)
+left = EFFORT - np.abs(hold)
+share = np.abs(on_joints) / left
+check('WHO CAN TAKE THE SPINDLE\'S TORQUE. %.1f N m at the bit x 1.25 = %.2f N m about the spindle axis puts %s N m on the '
+      'joints at the dock\'s pose; what each has left after holding the arm and the head is %s N m. Worst joint: %s at %.0f %% '
+      'of what it has left. %s' % (BIT_NM, BIT_NM * 1.25, ' / '.join('%+.2f' % v for v in on_joints), ' / '.join('%.1f' % v for v in left),
+                                   JOINTS[int(share.argmax())][-6:], share.max() * 100,
+                                   'The arm could take it at this pose' if share.max() < 1 else 'The arm cannot take it: the dock must'),
+      abs(np.linalg.norm(on_joints)) > 0.1 and np.all(left > 0), (on_joints, left))
+ARM_CAN = bool(share.max() < 1.0)
+
+
+def scene(seed, free):
+    sim = Sim()
+    sim.axis_link = np.asarray(CP['frame'][2])
+    first, core = designs(sim, 'first'), designs(sim, 'core')
+    loops = {j['name']: TD.TimedLoop(KEPT, first[j['name']], core[j['name']], 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'),
+                                     10, seed * 100 + i, j['effort_nm']) for i, j in enumerate(SET['joints'])}
+    arm = AS.ArmScene(SET, loops, sim.now, sim.read, sim.drive, sim.step)
+    sd = TS.spindle_design('spin', 2 * SP['J'] * SP['w'] - SP['b'], SP['J'] * SP['w'] ** 2, 60.0, BIT_NM, SP['period'])
+    sl = TD.TimedLoop(KEPT, sd, sd, 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'), 10, seed * 100 + 9, BIT_NM)
+    ch = TH.Changer(CP, [HEAD], STATIONS, {'rack': 'driver'}, free_run_torque_nm=free)
+    ts = TS.ToolScene(arm, ch, UNITS, POSE, 0.003, sim.set_carried,
+                      dict(driver=dict(loop=sl, read=lambda: sim.sw, drive=lambda v: setattr(sim, 'su', v), reaction=sim.reaction)))
+    arm.enable(True)
+    return ts, sim
+
+
+def off(sim, pose):
+    return max(abs(sim.read(j) - pose[j]) for j in JOINTS)
+
+
+ts, sim = scene(1, BIT_NM * 1.25 if ARM_CAN else None)
+ts.run(1.0)
+ts.move(POSE['rack'], 3.0)
+ts.run(6.0)
+d0 = dict(ts.arm.drives())
+n1 = ts.take('dock')
+tk = ts.take('rack')
+dip = []
+ts.run(8.0, lambda s: dip.append(off(sim, POSE['rack'])))
+d1 = dict(ts.arm.drives())
+want = -(np.asarray(only_head['torques'][order[0]]) - np.asarray(arm_samples.from_mujoco(probe.arm, KEY, [SET['poses'][order[0]]], 0.0, {}, False)['torques'][0]))
+got = np.array([d1[j] - d0[j] for j in JOINTS])
+fr = np.array([float(sim.m.dof_frictionloss[sim.arm.dadr[k]]) for k in range(len(JOINTS))])
+check('TAKING THE HEAD. The arm moves empty to the rack\'s pose and takes the driver there (taking it at the dock, where it is '
+      'not, is refused): %.2f kg comes onto the hand at once. The arm moves at most %.4f rad and is %.5f rad from the pose '
+      '2 s later; each joint\'s drive changes by what the head\'s weight costs there, within the joint\'s dry friction (changes %s '
+      'N m, by the model %s)' % (ts.carried_kg(), max(dip), dip[-1], ' / '.join('%+.2f' % v for v in got), ' / '.join('%+.2f' % v for v in want)),
+      n1['ok'] is False and tk['ok'] and ts.changer.on_arm == 'driver' and max(dip) < 0.02 and dip[-1] < 2e-3
+      and np.all(np.abs(got - want) <= 2 * fr + 0.03), (tk, max(dip), got, want))
+
+# ---- the job at the dock: the dock takes the torque and feeds the head; the arm lets go
+ts.move(POSE['dock'], 3.0)
+ts.run(ts.arm.now() + 5.0)
+sim.screw = True
+wk = ts.work('dock', BIT_NM, SP['speed'], let_go=True)
+t0, seen = sim.now(), []
+ts.run(t0 + 3.0, lambda s: seen.append((abs(sim.react), off(sim, POSE['dock']))))
+st = ts.spindle_now()
+fin = ts.finish('dock')
+check('THE JOB AT THE DOCK, the arm letting go (ruling D-mfc-8): the dock is locked, the coupling lets go, the spindle drives '
+      'the screw until it seats at the job\'s %.1f N m (speed then %.3f rad/s); none of that torque reaches the arm (%.1g N m) '
+      'and the arm, now without the head\'s weight, stays within %.4f rad of the pose; afterwards the arm takes the head back '
+      'and the dock lets go' % (BIT_NM, st['speed_rad_s'], max(s[0] for s in seen), max(s[1] for s in seen)),
+      wk['ok'] and wk['spindle'] == 'applied' and st['at_limit'] and abs(st['speed_rad_s']) < 0.05 and st['taken_by'] == 'dock'
+      and max(s[0] for s in seen) == 0.0 and max(s[1] for s in seen) < 0.02 and fin['ok'] and ts.changer.on_arm == 'driver', (wk, st, fin))
+
+# ---- the same screw driven with no dock
+ts.run(ts.arm.now() + 2.0)
+sim.sa = sim.sw = 0.0
+fr_ = ts.free_run(BIT_NM, SP['speed'])
+if ARM_CAN:
+    seen2 = []
+    ts.run(ts.arm.now() + 3.0, lambda s: seen2.append((off(sim, POSE['dock']), max(abs(s.arm.loops[j].output) / s.arm.spec[j]['effort_nm'] for j in JOINTS))))
+    st2 = ts.spindle_now()
+    check('THE SAME SCREW WITH NO DOCK, the arm taking the torque (allowed here because the joints were shown to have room): '
+          'the screw seats at %.1f N m, the arm is pushed %.4f rad at most and ends %.5f rad from the pose, and its hardest-'
+          'worked joint reaches %.0f %% of its effort' % (st2['torque_nm'], max(s[0] for s in seen2), seen2[-1][0], max(s[1] for s in seen2) * 100),
+          fr_['ok'] and st2['taken_by'] == 'arm' and st2['at_limit'] and seen2[-1][0] < 3e-3 and max(s[1] for s in seen2) < 1.0, (fr_, st2))
+else:
+    check('THE SAME SCREW WITH NO DOCK is refused: nothing was shown to take %.1f N m on the arm' % BIT_NM,
+          fr_['ok'] is False and 'nothing is shown' in fr_['why'], fr_)
+
+print('%d/%d checks passed' % (sum(ok), len(ok)))
+sys.exit(0 if all(ok) else 1)

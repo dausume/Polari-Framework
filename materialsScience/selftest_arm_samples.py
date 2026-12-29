@@ -109,6 +109,20 @@ else:
           and s0['joints'][1]['axis_base'] == [0.0, 1.0, 0.0] and s0['joints'][1]['anchor_base_m'] == [L1, 0.0, 0.0]
           and s0['gravity_base'] == [0.0, 0.0, -9.81] and s0['model']['kind'] == 'mujoco' and s0['model']['base_body'] == 'base'
           and s0['torque_meaning'] == S.TORQUE_MEANING, (t0, w1, w2, s0['joints']))
+    # a head carried on the second link: 0.3 kg at 0.05 m beyond the tool point, 0.1 kg at the tool point
+    CAR = [dict(what='head', body='l2', at_m=[L2 + 0.05, 0.0, 0.0], mass_kg=0.3), dict(what='coupling', body='l2', at_m=[L2, 0.0, 0.0], mass_kg=0.1)]
+    s1 = S.from_mujoco(arm, 'two-link', [[0.0, 0.0]], PAY, {}, False, carried=CAR)
+    e2 = 0.3 * G * (L2 + 0.05) + 0.1 * G * L2
+    e1 = 0.3 * G * (L1 + L2 + 0.05) + 0.1 * G * (L1 + L2)
+    check('masses carried on a link besides the payload (a tool head and its coupling): each adds its weight at its own '
+          'place, +%.4f and +%.4f N m by hand, and the set keeps the list; a carried mass that is not stated is refused, '
+          'not taken as 0; a set made without any has no such key' % (e1, e2),
+          abs(s1['torques'][0][0] - w1 - e1) < 1e-5 and abs(s1['torques'][0][1] - w2 - e2) < 1e-5 and len(s1['carried']) == 2
+          and s1['carried'][0]['mass_kg'] == 0.3 and 'carried' not in s0
+          and 'not taken as 0' in bad(lambda: S.from_mujoco(arm, 'two-link', [[0.0, 0.0]], PAY, {}, False,
+                                                             carried=[dict(body='l2', at_m=[0, 0, 0], mass_kg=None)]))
+          and 'no body' in bad(lambda: arm.holding_torque(np.zeros(2), PAY, [dict(body='nope', at_m=[0, 0, 0], mass_kg=1.0)])),
+          (s1['torques'], e1, e2))
     # the second link reaches the post when the first is level and the second points down
     PP = [[0.0, 0.0], [0.0, 1.5], [0.5, -0.5], [-1.0, 0.3]]
     keep = S.from_mujoco(arm, 'two-link', PP, 0.0, {}, False)

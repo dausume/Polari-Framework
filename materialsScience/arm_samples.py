@@ -87,14 +87,17 @@ def base_frame(arm):
     return d.xmat[b].reshape(3, 3).copy(), d.xpos[b].copy(), mj.mj_id2name(m, mj.mjtObj.mjOBJ_BODY, b) or 'world'
 
 
-def from_mujoco(arm, name, pose_list, payload_kg, model, drop_collisions, velocity_rad_s=None):
+def from_mujoco(arm, name, pose_list, payload_kg, model, drop_collisions, velocity_rad_s=None, carried=None):
     """A sample set from arm_reach.Arm at the given poses.
     payload_kg: the point payload at the tool point (None is refused: a set states its payload, 0.0 for none).
     model: dict saying where the model came from (repo, path, commit, licence, ...), stored as given.
     drop_collisions: True = poses where bodies of the model touch are left out (pairs that already touch at the
         model's reference pose are the model's own and do not count); False = every pose is kept, and counted.
     velocity_rad_s: per-joint speed limits if the caller holds them (MJCF carries none); None -> each joint's
-        velocity_rad_s is None, which is 'not stated', never 0."""
+        velocity_rad_s is None, which is 'not stated', never 0.
+    carried: point masses fixed to bodies of the model besides the payload (a tool head and its coupling):
+        [{'what', 'body', 'at_m', 'mass_kg'}], kept in the set under 'carried'. Their weight is in the torques; they
+        have no shape here, so they touch nothing in the collision filter."""
     if payload_kg is None or payload_kg < 0:
         raise ValueError('from_mujoco: state payload_kg (0.0 for none)')
     if not isinstance(drop_collisions, bool):
@@ -129,8 +132,10 @@ def from_mujoco(arm, name, pose_list, payload_kg, model, drop_collisions, veloci
             if drop_collisions:
                 continue
         kept_q.append([float(v) for v in q])
-        kept_t.append([round(float(-v), 6) for v in arm.holding_torque(q, payload_kg)])
-    return dict(arm=name, joints=joints, poses=kept_q, torques=kept_t, payload_kg=float(payload_kg), torque_meaning=TORQUE_MEANING,
+        kept_t.append([round(float(-v), 6) for v in arm.holding_torque(q, payload_kg, carried)])
+    extra = {} if not carried else dict(carried=[dict(what=c.get('what'), body=c['body'], at_m=[float(v) for v in c['at_m']],
+                                                     mass_kg=float(c['mass_kg'])) for c in carried])
+    return dict(extra, arm=name, joints=joints, poses=kept_q, torques=kept_t, payload_kg=float(payload_kg), torque_meaning=TORQUE_MEANING,
                 model=dict(model, kind='mujoco', statics='qfrc_bias at zero velocity + J^T of the payload\'s weight at the tool point',
                            tool_point=arm.tcp_basis, base_body=base),
                 gravity_base=[round(float(v), 6) for v in R.T @ np.asarray(m.opt.gravity)],

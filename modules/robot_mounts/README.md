@@ -100,9 +100,54 @@ is every axis and that offers every action is the single large controller the sw
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.arm_controllers_selftest
 
+## Swappable heads (`RoboticToolCoupling`, `RoboticToolHead`, `RoboticToolStation`, `custom/tool_heads.py`)
+
+The head of an arm is swapped for a compact screwdriver or a drill, and used docked into a jig (Dustin 2026-12-29).
+It builds on the shelving plan's "Tools at jigs": the arm carries, the jig's dock holds, a vice presses (D-mfc-7); the
+arm lets go during the press and heads are swapped whole from a rack on a kinematic coupling (D-mfc-8).
+
+| Row | What it is |
+|---|---|
+| `RoboticToolCoupling` | the place on the arm where a head is taken and let go: the link and face, the two halves' masses, the lock (kind, does it hold without power, what it holds), the lines that pass to the head |
+| `RoboticToolHead` | one head: kind, mass and centre of mass from the face, the working point, the spindle axis, WHERE ITS ENGINE IS (`in-head`, `at-station`, `none`), the drive unit by name, the ratio to the bit, what the work asks at the bit, what it needs fed to it (`electrical_json`) |
+| `RoboticToolStation` | where a head sits without the arm: a rack pocket or a jig's dock; its lock and what it holds, whether it reports a seated head, whether it has a drive unit or feeds a seated head |
+
+A drive unit is named, never described: its mass, torque and speed are given by hand, as for a mount.
+
+- `carried(coupling, head, unit)`: every mass that rides on the coupling's link and where. A mass not stated makes the
+  total unknown, never lighter. `materialsScience.arm_samples.from_mujoco(..., carried=...)` puts those weights into
+  an arm's sample set, so "can this arm carry this head" is the sample set made again.
+- `spindle(head, station, unit)`: torque and speed at the bit from the unit that turns it, against what the work asks.
+- `reaction(torque, coupling, station, ...)`: who takes the running spindle's torque (x 1.25, shelving's declared
+  factor): the dock's lock, or with no dock the coupling's lock and the arm's joints.
+- `hazards(...)`: in words. Among them: **a head whose engine is in the head and fed only through the coupling cannot
+  be let go of while it runs**, which D-mfc-8 asks for. Either the dock feeds the seated head, or the engine is fixed
+  to the dock and the head is a bare spindle (`at-station`: the arm then carries no engine and no line for one).
+- `Changer`: the state of one coupling and its stations and the only order allowed. A head is at every moment held by
+  the locked coupling or by a station; the spindle runs only where its torque is taken and its engine is fed;
+  `power_lost()` says what would fall.
+
+`custom/tool_scene.py` puts a `Changer` on controlspace's `ArmScene`: a station is a pose of the arm, the arm does not
+leave while a station and the coupling both hold a head, the world is told what rides on the arm after every change,
+and each head with an engine has a spindle loop that is a timed loop like a joint's.
+
+On the OpenArm v2 model with the plan's benchmark driver (0.31 kg, 5 N m; `tool_scene_mujoco_selftest`): the arm
+carries it at every pose of its sample set (no joint above 46 % of its effort with the 1 kg payload as well); taking
+it moves the arm 0.015 rad for a moment; at the dock none of the spindle's torque reaches the arm; with no dock the
+arm at that pose could take 5 N m (worst joint at 86 % of what it has left) but is pushed 0.083 rad while the screw
+seats, which is the case for the dock. The maker's model does not separate the hand from the wrist link, so there the
+head is taken at the hand and no coupling part is added.
+
+Not modelled: the approach into a seat (contact), the time a lock takes, a head's own inertia, the coupling's and the
+dock's stiffness, wear and dirt on the seat. No coupling, head or station is seeded: none is designed yet.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_heads_selftest
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_scene_selftest
+    cd modules && ARM_MODEL_ROOT=<dir holding openarm_mujoco> PYTHONPATH=.:.. python3 -m robot_mounts.tool_scene_mujoco_selftest
+
 ## Doors
 
-`robot-mounts-check` (one mount; with the unit's torque and speed at its shaft, those at the axis),
+`robot-mounts-tool-head` (one swappable head: carried, engine, reaction, hazards), `robot-mounts-check` (one mount; with the unit's torque and speed at its shaft, those at the axis),
 `robot-mounts-arm` (every mount of an arm; shafts for axes, or axes for shafts) and `robot-mounts-shared-unit`
 (the joints of one shared unit: locks, hazards, the steps and time of a list of moves). All read-only.
 

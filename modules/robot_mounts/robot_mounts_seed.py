@@ -8,7 +8,8 @@ import json
 
 from robot_mounts.robot_mounts_basis import (RoboticJointMount, JointMechanicalDriveMount, RoboticCableBoxJointMount,
                                              RoboticSwitchedJointMount, RoboticArmState,
-                                             SwitchedJointSleeveMechanism, RoboticArmController)
+                                             SwitchedJointSleeveMechanism, RoboticArmController,
+                                             RoboticToolCoupling, RoboticToolHead, RoboticToolStation)
 
 PROV = 'rm-1'
 _A = (
@@ -59,6 +60,19 @@ _A = (
      'loop design on each, its rates, the actions it offers (each a stated linear map from its parameters to changes '
      'of the axes\' desired places, with the range where it holds) and the state that is its own; whether it is a '
      'whole-arm controller. A row that does not hold together is listed with the reason.'),
+    ('robot-mounts-tool-head', 'tool_heads:tool_head_check',
+     {'head_name': 'a RoboticToolHead name',
+      'station_name': 'optional: the RoboticToolStation (a jig\'s dock) the head works in',
+      'unit_mass_kg': 'optional: the mass of the head\'s drive unit, kg (an engine in the head rides on the arm)',
+      'unit_torque_nm': 'optional: the torque at the output shaft of the drive unit that turns the spindle, N m',
+      'unit_speed_rad_s': 'optional: that drive unit\'s speed at its output shaft, rad/s',
+      'arm_about_axis_nm': 'optional: the torque the arm holds about the spindle axis at the working pose, N m'},
+     'One swappable head of an arm (a screwdriver, a drill): what the arm carries with it on and with none, each '
+     'mass and where; what turns its bit (a drive unit in the head, or one fixed to the jig\'s dock) and the torque '
+     'and speed that gives at the bit against what the work asks; who takes the running spindle\'s torque (the '
+     'dock, or the coupling and the arm) and whether it can; and what is unsafe or not stated about the coupling, '
+     'its heads and its stations (a coupling that lets go without power, a station with no lock, a head the arm '
+     'cannot let go of while it runs).'),
 )
 SEED_ROBOT_MOUNT_ANALYSES = [dict(name=n, domain='robot_mounts', callable_ref='robot_mounts.custom.' + (fn if ':' in fn else 'mount_map:' + fn),
                                   description=d, params_json=json.dumps(p), enabled=True, is_prior=True,
@@ -96,6 +110,9 @@ ROBOT_MOUNTS_SEED_PAIRS = [
     ('RoboticArmState', RoboticArmState, []),
     ('SwitchedJointSleeveMechanism', SwitchedJointSleeveMechanism, []),
     ('RoboticArmController', RoboticArmController, []),
+    ('RoboticToolCoupling', RoboticToolCoupling, []),
+    ('RoboticToolHead', RoboticToolHead, []),
+    ('RoboticToolStation', RoboticToolStation, []),
 ]
 
 

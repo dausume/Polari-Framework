@@ -986,6 +986,7 @@ FEATURE_IMPORT_BLOCKS = (
         ('robot_mounts.robot_mounts_basis', ('RoboticJointMount', 'JointMechanicalDriveMount',
                                              'RoboticCableBoxJointMount', 'RoboticSwitchedJointMount',
                                              'RoboticArmState', 'SwitchedJointSleeveMechanism', 'RoboticArmController',
+                                             'RoboticToolCoupling', 'RoboticToolHead', 'RoboticToolStation',
                                              'ROBOT_MOUNTS_CLASSES')),
         ('robot_mounts.robot_mounts_seed', ('ROBOT_MOUNTS_SEED_PAIRS',)),
     )),
