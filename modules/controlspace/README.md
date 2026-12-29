@@ -458,3 +458,37 @@ Not there yet: the selector's and locks' real wire; a request to change joint in
 on the gateway); a twin in which one unit physically moves both joints and a lock holds a shaft.
 
     PYTHONPATH=.:.. python3 -m controlspace.control_shared_selftest
+
+## cs-17: a controller per region of the workspace (`custom/control_regions.py`)
+
+The inertia a joint turns changes with the pose of the joints after it: the first joint of OpenArm v2 turns 0.020 to
+0.470 kg m^2 over its sample set, 23 times. One controller for the whole range needs the gains of the largest inertia
+and a period short enough for the smallest, which is 1 ms there while the other joints run at 5 and 10 ms.
+
+- `regions(value_min, value_max, damping, omega, period_s, overlap)`: the fewest regions that cover the range at a
+  stated period, borders in equal ratio, each with gains by formula for its largest covered inertia. Neighbours overlap
+  by a stated share.
+- `Scheduler`: which region a value is in; the running region is kept while the value is inside what its controller
+  covers, so an arm resting at a border does not swap back and forth.
+- `ArmScene.schedule(joint, scheduler)`: each step the value is worked out from the pose the arm is COMMANDED to (the
+  orchestrator knows it, the board does not), and when it leaves the running region the next region's controller is
+  selected from the board's kept library, through the core. The core is the whole-range controller at the short
+  period: it is what runs during every swap, so it must hold everywhere.
+
+On the OpenArm model (`control_regions_mujoco_selftest`), a move from the first joint's lightest sample pose to its
+heaviest and back, 3 s each way:
+
+| How the first joint is run | Off the line at most | Control periods | End |
+|---|---|---|---|
+| whole range, 1 ms | 0.039 rad | 9000 | at the pose |
+| the same gains at 5 ms | 0.139 rad | 1800 | 0.017 rad off, the arm still shaking |
+| three regions at 5 ms | 0.057 rad | 1913 | at the pose, at rest |
+
+So the regions buy a period five times longer, at the price of about 0.02 rad more lag while a swap is under way (a
+swap in mid-move starts the next controller from rest). Limits: the regions are of ONE value (the joint's own
+inertia), not of space; that value comes from the model at the commanded pose; gains are by formula, not tuned; the
+swap is not timed to avoid the busiest part of a move; a real board must hold every region's design in its kept
+library (the simulated bench chip keeps a library, its size against three designs per joint was not checked).
+
+    cd modules && PYTHONPATH=.:.. python3 -m controlspace.control_regions_selftest
+    cd modules && ARM_MODEL_ROOT=<dir holding openarm_mujoco> PYTHONPATH=.:.. python3 -m controlspace.control_regions_mujoco_selftest

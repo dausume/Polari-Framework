@@ -92,6 +92,7 @@ class ArmScene:
                 raise ValueError("joint '%s': its loop drives up to %g, the sample set allows %g" % (j, loops[j].drive_full, eff))
         self.loops, self.now, self.read, self.drive, self._step = loops, now, read, drive, step
         self.ramp = None                    # (t0, t1, from pose, to pose) of a move under way
+        self.scheduled = {}                 # joint -> dict(scheduler, region, log) (control_regions)
         self.stopped = ''                   # why the last move stopped before its end, or ''
 
     # ---- targets
@@ -145,6 +146,36 @@ class ArmScene:
     def restart(self, joint):
         return self.loops[joint].restart(self.now())
 
+    def schedule(self, joint, scheduler, via='select'):
+        """Run this joint on a controller per region (control_regions.Scheduler): from now on, each step, the value is
+        worked out from the pose the arm is COMMANDED to, and when it leaves the region whose controller is running
+        the next region's is swapped in through the core. The joint's loop must be running the design of the region
+        the commanded pose is in now. -> that region's name."""
+        if joint not in self.loops:
+            raise ValueError("schedule: no joint '%s'" % joint)
+        v = scheduler.value_of({j: self.loops[j].setpoint for j in self.joints})
+        r = scheduler.home(v)
+        if r is None:
+            raise ValueError("schedule: joint '%s' is at %g, outside every region" % (joint, v))
+        if self.loops[joint].design is not scheduler.designs[r]:
+            raise ValueError("schedule: joint '%s' is in region '%s' and does not run that region's design" % (joint, r))
+        self.scheduled[joint] = dict(scheduler=scheduler, region=r, via=via, log=[(self.now(), r, v)], outside=0)
+        return r
+
+    def _reschedule(self, t):
+        for j, s in self.scheduled.items():
+            lp = self.loops[j]
+            if lp.swapping or lp.down_until is not None or lp.source != 'program':
+                continue                            # a swap under way finishes first; a board that is down has no region
+            v = s['scheduler'].value_of({k: self.loops[k].setpoint for k in self.joints})
+            want = s['scheduler'].pick(v, s['region'])
+            if want is None:
+                s['outside'] += 1                   # outside every region: the running controller stays, and it is counted
+            elif want != s['region']:
+                lp.swap(t, s['scheduler'].designs[want], s['via'])
+                s['region'] = want
+                s['log'].append((t, want, v))
+
     # ---- time
     def step(self):
         t = self.now()
@@ -156,6 +187,8 @@ class ArmScene:
                 self.ramp, self.stopped = None, why
             elif f >= 1.0:
                 self.ramp = None
+        if self.scheduled:
+            self._reschedule(t)
         for j in self.joints:
             self.drive(j, self.loops[j].advance(t, self.read(j)))
         self._step()
