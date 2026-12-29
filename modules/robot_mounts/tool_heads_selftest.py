@@ -334,7 +334,7 @@ check('a wire feed (Dustin 2026-12-29): the guide is always fitted and first, th
       'it; one feed is: feed through the guide, strip briefly, cut. A 1 mm covered wire with a 5 mm least bend radius '
       'passes every way through (bores 3 and 2 mm, lips 10 and 8 mm). A wire with no cover uses guide and cutter only',
       wf['ok'] is True and wf['order'] == ['guide', 'strip', 'cut'] and wf['sequence'] == ['feed through the guide to the length wanted', 'strip briefly', 'cut']
-      and wf2['ok'] is True and wf2['sequence'][-1] == 'cut' and len(wf2['sequence']) == 2 and len(wf['not_ruled']) == 1, (wf, wf2))
+      and wf2['ok'] is True and wf2['sequence'][-1] == 'cut' and len(wf2['sequence']) == 2 and wf['cut'] is None, (wf, wf2))
 check('refused with the words: a wire thicker than a bore (2.5 mm through the 2 mm of the guide), a lip tighter than the '
       'wire allows (12 mm), a covered wire with no stripper, a stripper for a wire with no cover, the cutter before the '
       'stripper, a coupling with no way through; a wire whose bend radius is not stated is unknown, not a pass; the '
@@ -348,6 +348,23 @@ check('refused with the words: a wire thicker than a bore (2.5 mm through the 2 
       and 'no way through' in TH.wire_feed(cp, [dict(h, coupling='cp') for h in (gd, sr, ct)], COVERED)['why']
       and TH.wire_feed(fc, [gd, sr, ct], dict(kind='cnt rope', diameter_m=0.001, stripped=True))['ok'] is None
       and 'always fitted' in TH.Changer(fc, [gd], [], {}, on_arm='guide').unlock_coupling()['why'])
+
+wc = TH.wire_feed(fc, [gd, sr, ct], COVERED, cut=dict(strip_length_m=0.012, cut_from_strip_start_m=0.006))
+check('the cut falls INSIDE the bared length: the stripper bares 12 mm, its face is 30 mm before the cutter\'s, the cut is '
+      'asked 6 mm in: the wire is fed on 24 mm between strip and cut, and the laid piece ends with 6 mm bare, the next '
+      'starts with 6 mm bare; the sequence says so. A cut place outside the bared length is refused; one the wire would '
+      'have to be drawn back for is refused with the words',
+      wc['ok'] is True and abs(wc['cut']['feed_between_strip_and_cut_m'] - 0.024) < 1e-12 and abs(wc['cut']['laid_end_bare_m'] - 0.006) < 1e-12
+      and abs(wc['cut']['next_start_bare_m'] - 0.006) < 1e-12 and wc['cut']['both_bare'] and len(wc['sequence']) == 4 and '0.024 m' in wc['sequence'][2]
+      and 'within the bared length' in bad(lambda: TH.cut_place(0.012, 0.02, 0.03))
+      and 'drawn back' in TH.wire_feed(fc, [gd, sr, ct], COVERED, cut=dict(strip_length_m=0.05, cut_from_strip_start_m=0.04))['why'], wc)
+both = TH.sampler_loads(TH.carried(cp, h_st), cs)
+check('two couplings on one arm, the hand\'s head on the wrist and the wire feed on link6 by its own coupling (joint 7 is '
+      'not crossed): their loads go to the arm sampler as one list, each on its own link (0.35 kg on wrist, 0.46 kg on '
+      'link6); an unknown mass is refused, never dropped',
+      abs(sum(l['mass_kg'] for l in both if l['body'] == 'wrist') - 0.35) < 1e-12
+      and abs(sum(l['mass_kg'] for l in both if l['body'] == 'link6') - 0.46) < 1e-12
+      and 'is not known' in bad(lambda: TH.sampler_loads(TH.carried(cp, h_in))), both)
 
 row(B.RoboticToolHead, name='laser', coupling_ref='cp', kind='other', mass_kg=0.05, com_json='[0, 0, 0.02]',
     engine_place='none', electrical_json=json.dumps(dict(supply_v=5.0, continuous_w=0.5)), source=SRC)

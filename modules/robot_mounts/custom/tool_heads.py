@@ -328,11 +328,44 @@ def carried_stack(coupling, heads, units=None):
                 note='each head carries one coupling half at its own face; the working point is the outermost stated one')
 
 
-def wire_feed(coupling, heads, wire):
+def sampler_loads(*carried_sets):
+    """Several couplings of one arm together (the hand's head, and a wire feed on its own coupling on another link):
+    the carried() / carried_stack() answers -> one list in the shape materialsScience.arm_samples.from_mujoco takes
+    as `carried` ([{what, body, at_m, mass_kg}], each place in its own link's frame). An unknown mass or place is
+    refused, never dropped."""
+    out = []
+    for c in carried_sets:
+        if c['unknown']:
+            raise ValueError('what rides on %s is not known: %s' % (c['on_link'], '; '.join(c['unknown'])))
+        out += [dict(what=ld['what'], body=c['on_link'], at_m=ld['on_link_m'], mass_kg=ld['mass_kg']) for ld in c['loads']]
+    return out
+
+
+def cut_place(strip_length_m, cut_from_strip_start_m, strip_to_cut_m):
+    """Where the cut falls against the stripped length. The stripper bares strip_length_m of the wire; the wire is
+    then fed on until the place cut_from_strip_start_m into the bared length (measured from its leading end, the one
+    that goes out first) is at the cutter, which is strip_to_cut_m further along the wire than the stripper.
+    The cut is INSIDE the bared length (Dustin 2026-12-29, the recommendation taken), so the laid piece ends bare and
+    the next piece starts bare. -> how far to feed between strip and cut, and the bare length each side of the cut."""
+    for k, v in (('strip_length_m', strip_length_m), ('strip_to_cut_m', strip_to_cut_m)):
+        if v is None or isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+            raise ValueError('cut_place: %s is a length above 0' % k)
+    c = cut_from_strip_start_m
+    if c is None or isinstance(c, bool) or not isinstance(c, (int, float)) or c < 0 or c > strip_length_m:
+        raise ValueError('cut_place: the cut falls within the bared length (0 to %g m from its leading end)' % strip_length_m)
+    back = strip_to_cut_m < c
+    return dict(feed_between_strip_and_cut_m=None if back else strip_to_cut_m - c,
+                why='the cut place is already past the cutter when the strip ends: the wire would have to be drawn back' if back else None,
+                laid_end_bare_m=c, next_start_bare_m=strip_length_m - c, both_bare=0 < c < strip_length_m)
+
+
+def wire_feed(coupling, heads, wire, cut=None):
     """A wire fed through heads in series (Dustin 2026-12-29: the guide is always there, the stripper and the cutter
     in series with it; "you guide it and then at the end of guiding it gets stripped briefly and then cut").
     wire: {'kind', 'diameter_m', 'least_bend_radius_m', 'stripped': True/False (has it a cover to strip)}; a figure
-    left out is not stated. -> the order the wire meets the heads, the sequence of one feed, and whether the wire
+    left out is not stated. cut: {'strip_length_m', 'cut_from_strip_start_m'} for a wire that is stripped (see
+    cut_place; the distance from stripper to cutter along the wire is taken between their faces in the stack); left
+    out: not stated. -> the order the wire meets the heads, the sequence of one feed, and whether the wire
     passes every way through (bore wider than the wire, lip no tighter than the wire's least bend radius): ok True,
     False, or None where a figure is not stated."""
     if not isinstance(wire.get('stripped'), bool):
@@ -371,10 +404,21 @@ def wire_feed(coupling, heads, wire):
             unknown.append('whether the lip of %s bends the wire tighter than it allows' % what)
         elif p['lip_radius_m'] < rb:
             why.append('%s: lip radius %.4g m, the wire\'s least bend radius is %.4g m' % (what, p['lip_radius_m'], rb))
-    seq = ['feed through the guide to the length wanted'] + (['strip briefly'] if 'strip' in ops else []) + (['cut'] if 'cut' in ops else [])
+    place = None
+    if cut is not None and not why and 'strip' in ops:
+        faces = carried_stack(coupling, heads, {h['drive_unit']: dict(mass_kg=0.0) for h in order if h['drive_unit']})['faces']
+        fs, fc_ = faces[order[ops.index('strip')]['name']], faces[order[ops.index('cut')]['name']]
+        place = cut_place(cut.get('strip_length_m'), cut.get('cut_from_strip_start_m'), math.sqrt(sum((a - b) ** 2 for a, b in zip(fs, fc_))))
+        if place['why']:
+            why.append(place['why'])
+    seq = ['feed through the guide to the length wanted'] + (['strip briefly'] if 'strip' in ops else [])
+    if place and place['feed_between_strip_and_cut_m'] is not None:
+        seq.append('feed on %.4g m, so the cut falls %.4g m into the bared length' % (place['feed_between_strip_and_cut_m'], place['laid_end_bare_m']))
+    seq += ['cut'] if 'cut' in ops else []
     return dict(wire=wire.get('kind'), order=[h['name'] for h in order], operations=ops, sequence=seq,
                 ok=False if why else (None if unknown else True), why='; '.join(why) or None, unknown=unknown,
-                not_ruled=['whether the cut falls inside the stripped length, so that both the laid end and the next start are bare'])
+                cut=place, cut_note='the cut is placed inside the bared length, so the laid piece ends bare and the next starts bare; '
+                                    'where in it is stated per feed' if 'strip' in ops else 'a wire with no cover: nothing to place')
 
 
 # ---------------------------------------------------------------- the engine of a head

@@ -204,6 +204,31 @@ check('CAN THE ARM CARRY THE HEAD. The sample set made again from the same model
       np.abs(np.asarray(plain['torques']) - np.asarray(SET['torques'])).max() < 1e-4 and u1.max() < 1.0 and np.all(u1 >= u0 - 1e-9)
       and len(with_head['carried']) == len(loads) and abs(CAR['total_kg'] - HEAD_KG) < 1e-12, (u0, u1, u2))
 
+# ---- a wire feed on link 6 by its own coupling, beside the head at the hand (joint 7 is not crossed)
+LINK6 = mujoco.mj_id2name(probe.m, mujoco.mjtObj.mjOBJ_BODY, int(probe.m.body_parentid[probe.body]))
+row(B.RoboticToolCoupling, name='feed', arm_ref=KEY, on_link=LINK6, face_json=json.dumps(dict(at_m=[0, 0, 0], axis=[0, 0, 1], x_axis=[1, 0, 0])),
+    arm_half_mass_kg=0.10, head_half_mass_kg=0.05, seat='balls on grooves', lock_kind='screw-lock', lock_holds_without_power='yes',
+    lock_torque_nm='not stated', lock_axial_n='not stated', lock_moment_nm='not stated', repeat_m='not stated',
+    lines_json=json.dumps([dict(name='w', kind='passage')]), source=SRC)
+SF = lambda zz: json.dumps(dict(at_m=[0, 0, zz], axis=[0, 0, 1], x_axis=[1, 0, 0]))
+row(B.RoboticToolHead, name='guide', coupling_ref='feed', kind='other', mass_kg=0.08, com_json='[0, 0, 0.02]', engine_place='none',
+    always_fitted='yes', operation='guide', stack_face_json=SF(0.04), passage_json='{}', source=SRC)
+row(B.RoboticToolHead, name='strip', coupling_ref='feed', kind='other', mass_kg=0.06, com_json='[0, 0, 0.01]', engine_place='none',
+    stacks_on_ref='guide', operation='strip', stack_face_json=SF(0.03), source=SRC)
+row(B.RoboticToolHead, name='cut', coupling_ref='feed', kind='other', mass_kg=0.07, com_json='[0, 0, 0.01]', engine_place='none',
+    stacks_on_ref='strip', operation='cut', source=SRC)
+FEED = TH.carried_stack(TH.read_coupling(M, 'feed'), [TH.read_head(M, n) for n in ('guide', 'strip', 'cut')])
+both = arm_samples.from_mujoco(probe.arm, KEY, SET['poses'], SET['payload_kg'], {}, False, carried=TH.sampler_loads(CAR, FEED))
+u3 = use(both).max(axis=0)
+check('THE DRIVER AT THE HAND AND A WIRE FEED ON LINK 6 TOGETHER (the feed on its own coupling on %s, so the wire does not '
+      'cross joint 7 and the hand stays free): a made-up stack of guide, stripper and cutter, %.2f kg with its coupling '
+      'halves, at the link\'s origin (no feed head is designed, and the place is this selftest\'s). With the %g kg payload '
+      'as well, the largest share of each joint\'s effort over the %d poses is %s; no joint passes its effort (the shoulder joints carry more; a wrist joint can carry less, the feed '
+      'sitting on the other side of its axis from the hand)'
+      % (LINK6, FEED['total_kg'], SET['payload_kg'], len(SET['poses']), ' / '.join('%.2f' % v for v in u3)),
+      LINK6.endswith('link6') and abs(FEED['total_kg'] - 0.46) < 1e-12 and u3.max() < 1.0 and u3[0] > u1[0] and u3[1] > u1[1]
+      and {c['body'] for c in both['carried']} == {probe.link, LINK6}, (u3, LINK6))
+
 # ---- the poses of the two stations: two samples of the set (the one that loads the shoulder most, and the one after)
 order = sorted(range(len(SET['poses'])), key=lambda i: -abs(SET['torques'][i][1]))
 POSE = dict(rack=dict(zip(JOINTS, SET['poses'][order[0]])), dock=dict(zip(JOINTS, SET['poses'][order[1]])))
