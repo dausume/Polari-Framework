@@ -158,6 +158,33 @@ longer; `keep` is not measured (the simulated chip writes its storage at once); 
 selftest's designs, alone, without the loop around them; no profile is bound to an arm or to a pose set yet, and
 nothing on the MuJoCo side reads a profile yet.
 
+### The timed loop: the simplified side, with the real setup's delays (cs-14)
+
+`custom/control_timed.TimedLoop` is the loop the simplified simulation side runs per joint. Its controllers are the
+plain reference ones; only its timing is the board's, read from a timing profile and drawn once per simulation
+(`control_timing.draw`, a seed per simulation):
+
+- every period's output takes effect one `step` time after the period began; a step that does not fit its period
+  is an overrun and that output is not applied;
+- `swap(t, design, via)` goes through the core: the running program goes on for the `use-core` time, the core holds
+  for the `load` (or `select`) and `use-program` times, then the new program starts from rest, holding;
+- `restart(t)` drives nothing for the `restart-hold` time, then holds on the core or stays off, as the profiled
+  build states.
+
+The caller owns time (`advance(t, measurement)` at every step of its world), so a delay takes effect at the next
+step of the world: at MuJoCo's 2 ms step a 0.3 to 0.9 ms step time shows as one step.
+
+What the selftests show (the bench profile, a 0.3 m arm with a 0.5 kg payload, in MuJoCo): the timed and the untimed
+loop both hold the arm level, at most 0.0011 rad apart on the way; a swap over the link held by the core for about
+120 ms lets the arm sag 0.047 rad, because this core is proportional only; after a swap the program holds where the
+arm stood, so whoever asked for the swap sends the setpoint again; over thirty simulations with different draws a
+swap out of the kept library took 38.7 to 65.1 ms and every run ended at its target; the same seed replays the same
+world.
+
+Limits, stated: commands, the sensor's conversion and the reports are not timed; one loop per joint, no arm scene
+yet; the step timing a design is taken to cost like is the caller's statement (the profile times the designs that
+were profiled, not this one); the profile is the simulated bench chip's, not an arm's.
+
 ### The kept library: more controllers than RAM holds (cs-12c)
 
 A board keeps several programs in storage that survives a restart (on the ATmega328P its EEPROM), in numbered slots,
