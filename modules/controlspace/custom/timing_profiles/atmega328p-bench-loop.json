@@ -1,0 +1,157 @@
+{
+ "arm": null,
+ "binding_name": null,
+ "board": "atmega328p",
+ "implementation": {
+  "at_restart": "hold",
+  "baud": 115200,
+  "caps": {
+   "image": 256,
+   "io": 2,
+   "nodes": 16,
+   "ss": 2,
+   "state": 16
+  },
+  "core_design": "hold",
+  "f_cpu_hz": 16000000,
+  "frac_bits": 12,
+  "name_max": 32,
+  "project_sha256": "6805e0ad8de6d3a46974b55e9a494b24207503a80943e10045be59dd61863ecf",
+  "tick_hz": 1000
+ },
+ "joint": null,
+ "measured_on": "simavr ATmega328P at 16000000 Hz, cycle counts",
+ "name": "atmega328p-bench-loop",
+ "notes": "the selftest's bench build; not bound to an arm. The step timings are of the selftest's own designs. One run each: an answer that has to wait for a report leaving takes longer than these. The hash names the build that holds at restart (use-core, use-program, part, load, restart-hold); select was measured on the same files built to come up off, the steps on the interpreter and the compiled design alone.",
+ "pose_set": null,
+ "timings": [
+  {
+   "action": "step",
+   "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the interpreter alone, without the loop around it",
+   "cycles": 7272,
+   "design": "pid, 16 fraction bits",
+   "form": "interpreted",
+   "seconds": 0.0004545
+  },
+  {
+   "action": "step",
+   "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the same design compiled, alone",
+   "cycles": 2968,
+   "design": "pid, 16 fraction bits",
+   "form": "compiled",
+   "seconds": 0.0001855
+  },
+  {
+   "action": "step",
+   "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the interpreter alone, without the loop around it",
+   "cycles": 15168,
+   "design": "every, 16 fraction bits",
+   "form": "interpreted",
+   "seconds": 0.000948
+  },
+  {
+   "action": "step",
+   "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the same design compiled, alone",
+   "cycles": 5400,
+   "design": "every, 16 fraction bits",
+   "form": "compiled",
+   "seconds": 0.0003375
+  },
+  {
+   "action": "step",
+   "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the interpreter alone, without the loop around it",
+   "cycles": 14904,
+   "design": "every, 24 fraction bits",
+   "form": "interpreted",
+   "seconds": 0.0009315
+  },
+  {
+   "action": "step",
+   "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the same design compiled, alone",
+   "cycles": 5424,
+   "design": "every, 24 fraction bits",
+   "form": "compiled",
+   "seconds": 0.000339
+  },
+  {
+   "action": "step",
+   "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the interpreter alone, without the loop around it",
+   "cycles": 14728,
+   "design": "ss2, 16 fraction bits",
+   "form": "interpreted",
+   "seconds": 0.0009205
+  },
+  {
+   "action": "step",
+   "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the same design compiled, alone",
+   "cycles": 6256,
+   "design": "ss2, 16 fraction bits",
+   "form": "compiled",
+   "seconds": 0.000391
+  },
+  {
+   "action": "part",
+   "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 10 in the run",
+   "cycles": 445035,
+   "design": "",
+   "form": "",
+   "seconds": 0.0278146875
+  },
+  {
+   "action": "load",
+   "basis": "the 5 parts of this program, each from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud, one sent when the last was answered (a sum of measured parts, not one measured load)",
+   "cycles": 1365499,
+   "design": "boom",
+   "form": "",
+   "seconds": 0.0853436875
+  },
+  {
+   "action": "load",
+   "basis": "the 5 parts of this program, each from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud, one sent when the last was answered (a sum of measured parts, not one measured load)",
+   "cycles": 1401384,
+   "design": "general",
+   "form": "",
+   "seconds": 0.0875865
+  },
+  {
+   "action": "select",
+   "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 2 in the run",
+   "cycles": 448399,
+   "design": "",
+   "form": "",
+   "seconds": 0.0280249375
+  },
+  {
+   "action": "use-core",
+   "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 1 in the run",
+   "cycles": 172996,
+   "design": "",
+   "form": "",
+   "seconds": 0.01081225
+  },
+  {
+   "action": "use-program",
+   "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 2 in the run",
+   "cycles": 173827,
+   "design": "",
+   "form": "",
+   "seconds": 0.0108641875
+  },
+  {
+   "action": "restart-hold",
+   "basis": "from the reset to the last byte of the first report leaving (a build that holds at restart; the loop holds from before that report), on simavr ATmega328P at 16000000 Hz, cycle counts",
+   "cycles": 1797529,
+   "design": "",
+   "form": "",
+   "seconds": 0.1123455625
+  },
+  {
+   "action": "keep",
+   "basis": "not measured: the simulated chip finishes a write to its kept storage at once, a real one does not",
+   "cycles": null,
+   "design": "",
+   "form": "",
+   "seconds": null
+  }
+ ]
+}

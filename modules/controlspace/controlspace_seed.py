@@ -6,7 +6,7 @@ those has a source yet: they come from a control-plant on a bench (cs-4) or from
 """
 import json
 
-from controlspace.controlspace_basis import ControlDesign, ControlNode, ControlLoopState, ControlPlant, ControlRun, ControlBinding, ControlProgramPart
+from controlspace.controlspace_basis import ControlDesign, ControlNode, ControlLoopState, ControlPlant, ControlRun, ControlBinding, ControlProgramPart, ControlTimingProfile
 from controlspace.custom.control_state import ENUMS
 
 SEED_CONTROL_DESIGNS = []
@@ -61,6 +61,8 @@ CONTROLSPACE_SEED_PAIRS = [
     # cs-4b: no binding is seeded (a pot's travel and a drive's full scale are facts of one bench)
     ('ControlBinding', ControlBinding, []),
     ('ControlProgramPart', ControlProgramPart, []),
+    # cs-13: no timing profile is seeded (a profile is a measurement of one build; see custom/timing_profiles)
+    ('ControlTimingProfile', ControlTimingProfile, []),
 ]
 
 # The firmware compiler registers through the core's graph-compiler seam: a row of the core's own class.

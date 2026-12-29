@@ -193,6 +193,7 @@ def interpreter_alone(tmp):
         bad = next(((i, g, w) for i, (g, w) in enumerate(zip(got['outs'], want)) if g != w), None)
         ti, tc = got['ticks'][1] * PRESCALE, comp['ticks'][1] * PRESCALE
         cost.append((label, ti, tc))
+        MEASURED['step'].append(('%s, %d fraction bits' % (dsg['name'], F), ti, tc))
         check('%s (%d-byte program): loaded as bytes into the interpreter built for the ATmega328P (-Os -Wall -Wextra -Werror) '
               'and run on simavr, all %d periods equal the integer reference bit for bit (%d distinct outputs, overflow reached), '
               'and equal the same design COMPILED to C on the same chip. Worst period: interpreted %d CPU cycles = %.2f ms, '
@@ -202,6 +203,28 @@ def interpreter_alone(tmp):
               and any(w[-1] for w in want) and len({tuple(w) for w in want}) > 50 and got['ticks'][1] < 65000
               and ti / F_CPU < dsg['period_s'], (got['commit'], len(got['outs']), bad, got['raw']))
     return cost
+
+
+# ---------------------------------------------------------------- what the runs below measure, for the timing profile (cs-13)
+MEASURED = dict(step=[], turn={}, load={}, restart=None, sha=None)
+
+
+def answer_ends(frames, cycles):
+    """-> ({command number: the cycle the last byte of its first answer left the chip}, [(end cycle, kind) per frame])."""
+    ends, every, at = {}, [], 0
+    for f in frames:
+        at += len(f)
+        end = cycles[at - 1]
+        for kind, vals in LK.Reader(device_id=H.DEV_ID).feed(f):
+            every.append((end, kind))
+            if kind == 'answer':
+                ends.setdefault(vals['command_id'], end)
+    return ends, every
+
+
+def turnaround(ends, at_ms, cid):
+    """Cycles from the frame being given to the chip's serial input to the last byte of its answer leaving."""
+    return ends[cid] - at_ms * MS
 
 
 # ---------------------------------------------------------------- 2. the generated project on the twin
@@ -464,15 +487,20 @@ def core_scenario():
     ev, tags = [], {}
     cmd = lambda t, **k: ev.append((t, 'rx', H.DV.command_frame(H.SSPEC, next(seqs), dict(command_id=next(ids), **k), device_id=H.DEV_ID)))
 
+    at, loads = {}, {}
+
     def part(t, tag, **k):
         tags[tag] = next(ids)
+        at[tags[tag]] = t
         ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(dict(command_id=tags[tag], design='', design_rev=0), **k), H.DEV_ID)))
 
     def load(t, name, gap=45):
         ps = VM.parts(H.IMG[name], '', H.DESIGNS[name]['name'], 3, next(ids))
         for _ in ps[1:]:
             next(ids)
+        loads[name] = [p['command_id'] for p in ps]
         for p in ps:
+            at[p['command_id']] = t
             ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), p, H.DEV_ID)))
             t += gap
         return t
@@ -491,6 +519,7 @@ def core_scenario():
     ev.append((t + 650, 'adc', 4000))
     ev.append((t + 850, 'reset', None))             # the board restarts with the axis somewhere else
     cmd(t + 1300, setpoint=0.25)
+    tags['at'], tags['loads'], tags['reset_ms'] = at, loads, t + 850
     return ev, t + 1700, tags
 
 
@@ -507,6 +536,14 @@ def whole_core(tmp):
     ex = explain(frames, ev, P, got['first_adc'])
     cut = ex['cut'][0] if ex['cut'] else b''
     free = sc['min_sp'] - got['bss_end'] if got['bss_end'] else None
+    ends, every = answer_ends(frames, got['cycles'])
+    MEASURED['sha'] = P['sha256']
+    for tag, action in (('to_program', 'use-program'), ('to_core', 'use-core'), ('to_boom', 'use-program')):
+        MEASURED['turn'].setdefault(action, []).append(turnaround(ends, tags['at'][tags[tag]], tags[tag]))
+    for name, cids in tags['loads'].items():
+        MEASURED['load'][H.DESIGNS[name]['name']] = [turnaround(ends, tags['at'][c], c) for c in cids]
+    after_reset = [e for e, _k in every if e > tags['reset_ms'] * MS]
+    MEASURED['restart'] = (after_reset[0] - tags['reset_ms'] * MS) if after_reset else None
     check('the CORE CONTROLLER on the simulated chip, in the build that holds at restart: over %.1f s, with a program '
           'arriving while the loop runs, two changes of controller, a program that faults and a restart, every one of the '
           '%d whole frames the chip sent is EXACTLY the model\'s, byte for byte; what was left over (%d bytes) is the '
@@ -548,6 +585,9 @@ def whole_core(tmp):
 CUT_AT = 40                              # the power goes as the chip begins its 40th byte write into slot 2
 
 
+LIB_AT = {}                              # when each single part of the library scenario is sent, by its number
+
+
 def library_scenario():
     """-> (events, end ms, ids {tag: command number}, the storage before the run). Proportional designs only (see scenario())."""
     ids, seqs = iter(range(1, 60000)), iter(range(1, 60000))
@@ -556,6 +596,7 @@ def library_scenario():
 
     def part(t, tag, **k):
         ID[tag] = next(ids)
+        LIB_AT[ID[tag]] = t
         ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(command_id=ID[tag], **k), H.DEV_ID)))
 
     def keep(t, tag, name, slot, gap=45):
@@ -652,6 +693,8 @@ def library_read_back(got, pre, n_cut, post, ev, ID, sc, reset_cycle):
         for f in part_:
             for kind, vals in rd.feed(f):
                 timed.append((got['cycles'][at], kind, vals))
+                if kind == 'answer' and vals['command_id'] in (ID['sel0'], ID['sel1']) and vals['result'] == 'ok':
+                    MEASURED['turn'].setdefault('select', []).append(got['cycles'][at + len(f) - 1] - LIB_AT[vals['command_id']] * MS)
             at += len(f)
         at += skip
     ans = {}
@@ -695,6 +738,64 @@ def library_read_back(got, pre, n_cut, post, ev, ID, sc, reset_cycle):
           and sc['watches'][1]['final'] == 0, (n2, ee.hex(), sc['watches']))
 
 
+PROFILE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'timing_profiles', 'atmega328p-bench-loop.json')
+
+
+def timing_profile():
+    """The runs above, as the build's TIMING PROFILE (cs-13), held against the one kept in the repository."""
+    from controlspace.custom import control_timing as TM
+    M = MEASURED
+    sec = lambda cyc: cyc / float(F_CPU)
+    on = 'simavr ATmega328P at %d Hz, cycle counts' % F_CPU
+    turn = ('from the frame being given to the chip\'s serial input to the last byte of its answer leaving, at %d baud; '
+            'the worst of %%d in the run' % H.KNOBS['baud'])
+    T = []
+    for name, ti, tc in M['step']:
+        T.append(TM.entry('step', sec(ti), 'worst period of the run on %s; the interpreter alone, without the loop around it' % on, name, 'interpreted', ti))
+        T.append(TM.entry('step', sec(tc), 'worst period of the run on %s; the same design compiled, alone' % on, name, 'compiled', tc))
+    parts = [c for cs in M['load'].values() for c in cs]
+    if parts:
+        T.append(TM.entry('part', sec(max(parts)), turn % len(parts), cycles=max(parts)))
+    for d in sorted(M['load']):
+        T.append(TM.entry('load', sec(sum(M['load'][d])), 'the %d parts of this program, each %s, one sent when the last was answered '
+                          '(a sum of measured parts, not one measured load)' % (len(M['load'][d]), (turn % 1).split(';')[0]), d, cycles=sum(M['load'][d])))
+    for a in ('select', 'use-core', 'use-program'):
+        if M['turn'].get(a):
+            T.append(TM.entry(a, sec(max(M['turn'][a])), turn % len(M['turn'][a]), cycles=max(M['turn'][a])))
+    if M['restart']:
+        T.append(TM.entry('restart-hold', sec(M['restart']), 'from the reset to the last byte of the first report leaving (a build that holds at '
+                          'restart; the loop holds from before that report), on %s' % on, cycles=M['restart']))
+    T.append(TM.entry('keep', None, 'not measured: the simulated chip finishes a write to its kept storage at once, a real one does not'))
+    P = H.project(at_restart='hold')
+    prof = TM.profile('atmega328p-bench-loop', None, None, None, 'atmega328p',
+                      dict(f_cpu_hz=F_CPU, tick_hz=H.KNOBS['tick_hz'], baud=H.KNOBS['baud'], frac_bits=H.KNOBS['frac_bits'], caps=H.CAPS,
+                           name_max=H.LINK['name_max'], core_design=H.CORE['design']['name'], at_restart='hold', project_sha256=P['sha256']),
+                      T, None, on,
+                      'the selftest\'s bench build; not bound to an arm. The step timings are of the selftest\'s own designs. One run each: '
+                      'an answer that has to wait for a report leaving takes longer than these. The hash names the build that holds at '
+                      'restart (use-core, use-program, part, load, restart-hold); select was measured on the same files built to '
+                      'come up off, the steps on the interpreter and the compiled design alone.')
+    out = os.environ.get('CONTROL_TIMING_OUT')
+    if out:
+        with open(out, 'w') as f:
+            json.dump(prof, f, indent=1, sort_keys=True)
+    try:
+        kept = TM.load_file(PROFILE_FILE)
+    except (OSError, ValueError) as e:
+        kept = dict(error=str(e))
+    acts = sorted({t['action'] for t in T if t['seconds'] is not None})
+    swp = TM.swap(prof, H.DESIGNS['general']['name'], 'load')
+    check('THE TIMING PROFILE of this build (cs-13), from the runs above: %d timings over the actions %s; e.g. a swap to the '
+          'general controller over the link takes %.1f ms, %.1f of them held by the core, one out of the kept library %.1f ms, '
+          'and a restart is reported holding after %.1f ms; a keep is listed as NOT measured. It equals, number for number, the '
+          'profile kept in the repository (custom/timing_profiles/atmega328p-bench-loop.json), which names this build by the '
+          'hash of its files: a change to the firmware fails here until the profile is measured again (CONTROL_TIMING_OUT=<file>)'
+          % (len(T), ', '.join(acts), swp['total_s'] * 1e3, swp['hold_s'] * 1e3, TM.swap(prof, '', 'select')['total_s'] * 1e3,
+             TM.seconds(prof, 'restart-hold') * 1e3),
+          kept == prof and len(M['step']) == 4 and set(acts) == set(TM.ACTIONS) - {'keep'} and TM.find(prof, 'keep')['seconds'] is None,
+          'kept profile differs' if 'error' not in kept else kept['error'])
+
+
 have = shutil.which('avr-gcc') and shutil.which('simavr') and shutil.which('polari-avr-twin')
 if not have:
     print('SKIPPED no avr-gcc / simavr / polari-avr-twin here: run this in the board engines image (see the top of this file)')
@@ -705,6 +806,7 @@ else:
         whole_firmware(tmp)
         whole_core(tmp)
         whole_library(tmp)
+        timing_profile()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

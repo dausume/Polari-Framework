@@ -41,6 +41,7 @@
    "objects/control/ControlNode",
    "objects/control/ControlPlant",
    "objects/control/ControlProgramPart",
+   "objects/control/ControlTimingProfile",
    "objects/control/ControlRun"
   ],
   "basis": [
@@ -68,6 +69,7 @@
    "control_optimal_selftest",
    "control_shared_selftest",
    "control_srm_selftest",
+   "control_timing_selftest",
    "control_tune_selftest",
    "control_vcan_selftest",
    "control_vm_firmware_avr_selftest",
@@ -95,6 +97,7 @@
    "custom/control_srm",
    "custom/control_state",
    "custom/control_synthesis",
+   "custom/control_timing",
    "custom/control_tune",
    "custom/control_vm",
    "custom/control_vm_cases",
@@ -110,7 +113,8 @@
   "ControlNode",
   "ControlPlant",
   "ControlProgramPart",
-  "ControlRun"
+  "ControlRun",
+  "ControlTimingProfile"
  ],
  "imports": [
   [
@@ -123,6 +127,7 @@
     "ControlRun",
     "ControlBinding",
     "ControlProgramPart",
+    "ControlTimingProfile",
     "CONTROLSPACE_CLASSES"
    ]
   ],

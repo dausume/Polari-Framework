@@ -76,11 +76,11 @@ check('rows shaped as the classes run in the reference evaluator: a PI loop brin
 PAIRS = {}
 for _n, _c, _r in S.CONTROLSPACE_SEED_PAIRS:
     PAIRS.setdefault(_n, []).extend(_r)
-check('the seven classes register with no seeded rows: a seeded design, control-plant or binding would carry numbers with no '
-      'source, and runs are made by trials',
-      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:7]]
+check('the eight classes register with no seeded rows: a seeded design, control-plant or binding would carry numbers with no '
+      'source, runs are made by trials, and a timing profile is a measurement of one build',
+      [(n, c.__name__, len(r)) for n, c, r in S.CONTROLSPACE_SEED_PAIRS[:8]]
       == [(c, c, 0) for c in ('ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun',
-                              'ControlBinding', 'ControlProgramPart')])
+                              'ControlBinding', 'ControlProgramPart', 'ControlTimingProfile')])
 from grpcbridge.custom import wire_contract as WC
 from controlspace.custom import control_device as DV
 erows = [SimpleNamespace(**r) for r in S.SEED_CONTROL_ENUM_MAPPINGS]
@@ -90,7 +90,7 @@ check('what IS seeded are rows of other modules\' classes that describe ours: th
       'one-call solution, the board module\'s firmware variant for a loop, and the two word-to-byte mappings; a server reading the mappings builds the same wire '
       '(same hash) as the code-held labels',
       sorted(PAIRS) == sorted(['ControlDesign', 'ControlNode', 'ControlLoopState', 'ControlPlant', 'ControlRun', 'ControlBinding',
-                               'ControlProgramPart', 'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping',
+                               'ControlProgramPart', 'ControlTimingProfile', 'GraphCompilerDefinition', 'AnalysisDefinition', 'SolutionDefinition', 'EnumMapping',
                                'FirmwareVariant'])
       and [v['app'] for v in PAIRS['FirmwareVariant']] == ['control_loop']
       and len(PAIRS['AnalysisDefinition']) >= 4 and len(PAIRS['SolutionDefinition']) == len(PAIRS['AnalysisDefinition'])

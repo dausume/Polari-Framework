@@ -116,6 +116,40 @@ wire). At 32 bytes the simulated ATmega328P build went from 1,705 to 1,484 B of 
   outgoing frame (162 B).
   The stack's own depth in these runs was 254 B, most of it the interpreter's 64-bit step; not reduced.
 
+### The timing profile: the real setup's timing, as simple numbers (cs-13)
+
+The detailed side profiles the real microcontroller setup; the simplified simulation side then runs the same simple
+controllers, limited in timing the way the real arm is. What travels between them is a **`ControlTimingProfile`** row
+(`custom/control_timing`): which arm and joint (empty until bound), which board and build, and a list of timings in
+seconds, each with its basis.
+
+| Action | What is timed |
+|---|---|
+| `step` | one period's computation, per design and form (`compiled` or `interpreted`) |
+| `part`, `load` | one program part, and a whole program over the link |
+| `select` | running a program out of the kept library |
+| `use-core`, `use-program` | going onto the compiled core and back |
+| `restart-hold` | from a restart to the first report |
+| `keep` | storing a program in the kept library |
+
+- A timing that was not measured has seconds null and is refused when asked for; it is never read as 0.
+- `rate()` gives the share of its period a step takes; `swap()` gives how long a change of program takes with the
+  loop on and how long of that the core holds; `plan()` is that swap as the simplified side plays it;
+  `simplified()` is the whole hand-over, with what was not measured listed.
+- `pose_set` names the arm sample set that limits the poses (`materialsScience/arm_samples`).
+
+As measured (`custom/timing_profiles/atmega328p-bench-loop.json`, simulated ATmega328P at 16 MHz, 115200 baud, the
+selftest's bench build, not bound to an arm): interpreted step 0.45 to 0.95 ms against 0.19 to 0.39 ms compiled; one
+part 27.8 ms; a load of the general controller 87.6 ms; a select 28.0 ms; use-core and use-program 10.8 and 10.9 ms; a
+swap over the link 109.3 ms in all, out of the kept library 49.7 ms; a restart reported holding after 112.3 ms. The
+AVR selftest holds the file to a fresh measurement, and the file names the build by the hash of its files, so a
+firmware change fails there until the profile is measured again.
+
+Limits, stated: one run each on a simulated chip, not a real board; an answer that waits for a report leaving takes
+longer; `keep` is not measured (the simulated chip writes its storage at once); the step timings are of the
+selftest's designs, alone, without the loop around them; no profile is bound to an arm or to a pose set yet, and
+nothing on the MuJoCo side reads a profile yet.
+
 ### The kept library: more controllers than RAM holds (cs-12c)
 
 A board keeps several programs in storage that survives a restart (on the ATmega328P its EEPROM), in numbered slots,
