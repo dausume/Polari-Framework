@@ -180,7 +180,8 @@ SEED_BAY_LAYOUTS = [dict(
     description="For an arm whose first joint is a twist and second a bend. On the gantry behind the arm: the first "
                 "joint's unit, lying along the joint's axis but above it, turning the joint through a final gear pair "
                 "onto a hollow joint shaft, so the axis stays free for the cords; and the cord units, lying across "
-                "the arm with their drums at the middle, one reaching out each side. Riding on the first link: the "
+                "the arm with their drums at the middle, one reaching out each side, or a cord drive as two equal "
+                "units either side of its drums, one drive behind another. Riding on the first link: the "
                 "second joint's drive as two equal units, one each side of the joint, balanced about the first "
                 "joint's axis. Paired units are ONE part used twice: the second is the first turned end for end, "
                 "running the other way, so a unit used in a pair must have a mounting that is the same seen from "
@@ -191,6 +192,8 @@ SEED_BAY_LAYOUTS = [dict(
         'box_clearance_mm': _knob(10.0, 'least gap between two units, and between a unit and the swept disc', 'KNOB'),
         'drum_to_box_mm': _knob(10.0, 'from the outer drum of a cord unit to the end of its box', 'KNOB: room for a '
                                                                                                 'bearing on the stub'),
+        'cord_to_shaft_mm': _knob(3.0, 'least gap between a cord and a shaft it passes', 'KNOB: the cord\'s own '
+                                                                                         'thickness and its sway; no cord chosen yet'),
         'joint1_front_gap_mm': _knob(20.0, "from the first joint to the front of its unit", 'KNOB: the final gear '
                                                                                          'pair and a bearing; not designed'),
         'joint2_half_gap_mm': _knob(30.0, 'from the middle of the second joint to the shaft end of each half',
@@ -205,6 +208,90 @@ SEED_BAY_LAYOUTS = [dict(
     basis='Dustin 2026-12-29: shoulder joints stay directly mounted; the second joint split into two balanced halves; '
           'everything else on one gantry assembly',
     is_prior=True, provenance_id='mpl-3')]
+
+
+def _axis(name, label, text, level, values, drags, status, basis):
+    return dict(name=name, label=label, description=text, level=level, values_json=json.dumps(values),
+                drags_json=json.dumps([dict(redo=a, why=b) for a, b in drags]), status=status, basis=basis,
+                is_prior=True, provenance_id='mpl-5')
+
+
+_D29 = 'Dustin 2026-12-29: "By having paired and single-box variants and joint-mounted vs gantry-mounted-pulley ' \
+       'variants, we can start trying to narrow down ways we can optimize our arms per scenario"'
+_UNITS = ('motors-own-drive-unit-solve of every unit touched', 'each unit is sized for its own duty')
+_BAY = ('mech-drive-bay', 'the units\' sizes and places change the room they take and what swings')
+SEED_VARIATION_AXES = [
+    _axis('mva-joint-mounting', 'Where a joint\'s drive sits',
+          'On the base beside the joint, in the joint carried by the arm, or away from the arm with cords carrying '
+          'the motion. In the joint the unit\'s weight loads every joint before it; by cord its weight is off the arm '
+          'but its cords load the bends they pass and need a routing that stays valid at every pose.', 'joint',
+          [dict(value='on-base', meaning='the joint rests on the base or gantry, which carries the unit',
+                rides_on_arm=False, request_mounting='mdm-joint-on-base'),
+           dict(value='on-joint', meaning='the unit is in the joint, riding on the link before it',
+                rides_on_arm=True, request_mounting='mdm-joint-mounted'),
+           dict(value='by-cord', meaning='the unit is on the gantry; two cords run to a pulley on the joint',
+                rides_on_arm=False, request_mounting='mdm-cord-connected')],
+          [('mech-arm-arrangement-loads', 'a unit in a joint adds weight to every joint before it'),
+           ('mech-pulley-search, mech-pulley-route, mech-pulley-fit (by-cord joints)',
+            'the cords need a layout valid at every pose, and a share of their joint\'s torque lands on each bend passed'),
+           ('motors-own-drive-unit-solve, from the far end of the arm to the base, with carried_loads and '
+            'passed_cord_loads', 'each unit\'s mass is needed before the units of the joints that carry it'), _BAY],
+          'built', _D29),
+    _axis('mva-units-on-joint', 'How many equal units share a joint',
+          'One unit to one side of the joint, or two equal units one each side: balanced about the joint before, '
+          'each solved for half the duty, and one part used twice turned end for end.', 'joint',
+          [dict(value=1, meaning='one unit'), dict(value=2, meaning='two equal units, one each side')],
+          [('motors-own-drive-unit-solve with units_on_joint', 'each unit carries its share of the duty'),
+           ('mech-arm-arrangement-loads (units in a joint)', 'two halves balance; one unit hangs to a side'), _BAY],
+          'built', _D29 + '; "Split into two balanced halves"'),
+    _axis('mva-motors-per-unit', 'How many motors a unit gangs',
+          'Identical motors on one shaft. More motors hold more torque and make the unit longer and heavier; end '
+          'units of a gang cool better than middle ones, so two gangs of two hold more than one gang of four.', 'unit',
+          dict(**{'from': 1, 'to': 12, 'unit': 'motors', 'basis': 'gangs simulated so far'}),
+          [_UNITS, ('mech-arm-arrangement-loads (units in a joint)', 'the unit\'s mass changes'), _BAY],
+          'built', 'Dustin 2026-12-17 (ganging as peer production), 2026-12-29 ("Instead of 5 motor 6 may be more '
+                   'balancable?")'),
+    _axis('mva-box-sharing', 'Which joints share one box design',
+          'One unit design used on several joints, sized for the heaviest of them, instead of one design per joint: '
+          'fewer different parts to make against some unused capacity. A cord-driven joint can be fitted to a shared '
+          'box by its drum radius.', 'arm',
+          [dict(value='per-joint', meaning='every joint its own design'),
+           dict(value='shared', meaning='joints of like duty use one design')],
+          [('motors-own-drive-unit-solve of the shared box at every joint it serves',
+            'the box is sized by the heaviest duty and must still reach the speed of the fastest'),
+           ('mech-pulley-route (by-cord joints, with the drum radius chosen)', 'the drum radius fits the joint to the box'),
+           _BAY], 'built',
+          'Dustin 2026-12-29: "use the same 2 6-sided motor boxes on both of those joints ... so we don\'t have to be '
+          'making as many different variations"'),
+    _axis('mva-drum-ratio', 'Drum turns per joint turn of a cord drive',
+          'The joint pulley radius over the drum radius: the gear the cord itself gives. A larger drum asks more '
+          'torque and less speed of the unit.', 'joint',
+          dict(**{'from': 1.0, 'to': 2.0, 'unit': 'drum turns per joint turn', 'basis': 'values tried so far'}),
+          [('mech-pulley-route', 'drum turns and the cord\'s path to its eyelet change'), _UNITS, _BAY], 'built',
+          'mpl-4: the wrist fitted to the elbow\'s box by a 32 mm drum'),
+    _axis('mva-payload', 'What the arm carries at its tip',
+          'The load at the tip and the hand\'s own mass. The duty of every joint so far is the fitted actuator\'s '
+          'rating, not derived from the payload: the payload only enters the weight samples.', 'arm',
+          dict(**{'from': 0.0, 'to': 2.0, 'unit': 'kg', 'basis': 'values sampled so far'}),
+          [('mech-arm-samples', 'the weight torque on every joint'),
+           ('a duty per joint derived from the samples (NOT BUILT: requests hold the fitted actuator\'s rating)',
+            'a lighter or heavier task should ask less or more of every unit')], 'partly',
+          'Dustin 2026-12-29: "modulating these arms in terms of size and motors and capability to suit particular needs"'),
+    _axis('mva-arm-size', 'The arm\'s size: link lengths and reach',
+          'The same chain of joints with longer or shorter links. Weight torques grow with length, link masses with '
+          'it, and every cord route and bay follows.', 'arm',
+          dict(**{'from': None, 'to': None, 'unit': 'scale of the link lengths', 'basis': 'not tried'}),
+          [('a scaled MechArmDefinition (NOT BUILT: link mass against length needs a link model)', 'the arm itself'),
+           ('everything above, in the order of mva-joint-mounting', 'every load and route follows the lengths')],
+          'proposed',
+          'Dustin 2026-12-29: "modulating these arms in terms of size and motors and capability to suit particular needs"'),
+    _axis('mva-motor-and-supply', 'Which motor design and supply voltage the units use',
+          'The motor the gangs are made of and the voltage step of our own driver. Each pair needs its own gang '
+          'simulation before any unit can be solved from it.', 'arm',
+          [dict(value='srx6-srm-axial-torque-s1 @ 36 V', meaning='the only pair simulated as a spaced gang so far')],
+          [('the gang simulation of the motor at that voltage (over an hour)', 'the torque a gang holds comes from it'),
+           ('everything above', 'every unit is made of it')], 'partly', 'the srx voltage ladder; 48 V not started'),
+]
 
 _A = [
     ('mech-arm-samples', 'mech_pulleys.custom.arm_samples:arm_samples',
@@ -252,11 +339,21 @@ _A = [
       'layout': 'MechDriveBayLayout (default the default row)',
       'units': 'JSON: {joint1 {name, length_mm, across_mm, mass_kg, count 1|2}, joint2_half {same}, cords [{name, joint, '
                'lane_mm, length_mm, across_mm, mass_kg, cord_offset_mm, pulley_width_mm, guide_setback_mm, '
-               'drum_setback_mm, drum_radius_mm}]}',
+               'drum_setback_mm, drum_radius_mm, count 1|2, shaft_d_mm (with count 2)}]}',
       'knobs': 'JSON of layout knobs to change',
       'save_as': 'write the placed bay as the MechDriveBay row of this name'},
      'The drive units of an arm placed round its shoulder: the room the gantry units take, what rides on the arm '
      'and the disc it sweeps, what that adds to the joint carrying it, clashes, and a drawing in three views.'),
+    ('mech-arm-arrangement-loads', 'mech_pulleys.custom.arm_arrangement:arrangement_loads',
+     {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
+      'joints': 'JSON: the arrangement, [{joint, mounting (a value of mva-joint-mounting), units 1|2, box (design '
+                'name), motors (per unit), mass_kg, length_mm, across_mm, shaft_end_from_joint_mm (unit in the joint)}]',
+      'payload_kg': 'load at the tip, kg (default the arm row\'s)',
+      'sampling': 'MechArmSampling (default the default row)',
+      'save_as': 'keep it as the MechArmDriveArrangement row of this name'},
+     'One way of driving a whole arm, and what its riding units weigh on every joint before them: the arm sampled '
+     'bare and with the units, per joint the worst weight torque of each and the most the units add (carried_nm, '
+     'for the unit solve\'s carried_loads); motors, units and box designs counted. STATICS.'),
     ('mech-pulley-fit', 'mech_pulleys.custom.pulley_system:pulley_fit',
      {'systems': 'MechPulleySystem rows, comma-separated: cord drives of one arm',
       'clearance_mm': 'least gap asked between two pulleys (default 1)'},
@@ -287,7 +384,7 @@ SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 #: seed rows by class, for the analyses when no manager holds them
 SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'MechPulleyRouting': SEED_ROUTINGS,
-         'MechDriveBayLayout': SEED_BAY_LAYOUTS}
+         'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES}
 
 
 def _all(rows):
@@ -302,6 +399,7 @@ def _pairs():
             ('MechArmSampling', b.MechArmSampling, _all(SEED_SAMPLINGS)),
             ('MechPulleyRouting', b.MechPulleyRouting, _all(SEED_ROUTINGS)),
             ('MechDriveBayLayout', b.MechDriveBayLayout, _all(SEED_BAY_LAYOUTS)),
+            ('MechArmVariationAxis', b.MechArmVariationAxis, _all(SEED_VARIATION_AXES)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_SOLUTIONS)]
 

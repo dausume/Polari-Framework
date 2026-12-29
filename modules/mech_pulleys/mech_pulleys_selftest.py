@@ -218,6 +218,48 @@ check('two equal units on the first joint stand above and below the axis; the ba
       two['status'] == 'clear' and len(tb) == 2 and near(tb[0]['center_mm'][2], -tb[1]['center_mm'][2])
       and near(two['gantry_envelope_mm']['up'], 2 * 127 + 117) and not B.drive_bay(None, units=json.dumps(
           dict(Ub, joint1=dict(Ub['joint1'], count=3))))['ok'], two.get('clashes'))
+Pc = dict(Cc, length_mm=152.0, mass_kg=2.5, count=2, shaft_d_mm=10.0)
+pair = B.drive_bay(None, units=json.dumps(dict(Ub, cords=[
+    dict(Pc, name='elbow', joint='joint4', lane_mm=-5.5),
+    dict(Pc, name='wrist', joint='joint6', lane_mm=5.5, drum_setback_mm=187, drum_radius_mm=32)])))
+pb = {x['name']: x for x in pair.get('boxes', [])}
+ps = (pair.get('cords_passing_shafts') or [{}])[0]
+tight = B.drive_bay(None, units=json.dumps(dict(Ub, cords=[
+    dict(Pc, name='elbow', joint='joint4', lane_mm=-5.5),
+    dict(Pc, name='wrist', joint='joint6', lane_mm=5.5, drum_setback_mm=187)])))
+check('a paired cord drive is two equal units either side of its drums, placed alike; a drive behind it passes its '
+      'shaft at drum radius x the share of the way from the eyelet, and too near is found',
+      pair['ok'] and pair['status'] == 'clear' and near(pb['elbow-a']['center_mm'][0], -pb['elbow-b']['center_mm'][0])
+      and near(pb['elbow-b']['center_mm'][0], 5.5 + 2.5 + 2 + 10 + 76) and pb['wrist-a']['center_mm'][1] == 232.0
+      and near(ps.get('cord_off_axis_mm'), 32 * 60 / 187, 1e-2) and near(ps.get('apart_mm'), 32 * 60 / 187 - 5, 1e-2)
+      and tight['status'] == 'clash' and any('shaft' in c['what'] for c in tight['clashes'])
+      and not B.drive_bay(None, units=json.dumps(dict(Ub, cords=[dict(Pc, name='e', joint='joint4', lane_mm=-5.5,
+                                                                      shaft_d_mm=None)])))['ok'], pair.get('clashes'))
+from mech_pulleys.custom import arm_arrangement as AR  # noqa: E402
+_E = [dict(joint='joint4', mounting='on-joint', units=2, box='b2', motors=2, mass_kg=2.5, length_mm=150.0, across_mm=117,
+           shaft_end_from_joint_mm=30.0),
+      dict(joint='joint6', mounting='by-cord', units=1, box='b2', motors=2, mass_kg=2.5, length_mm=150.0, across_mm=117),
+      dict(joint='joint1', mounting='on-base', units=2, box='b6', motors=6, mass_kg=7.5, length_mm=360.0, across_mm=117)]
+ar = AR.arrangement_loads(None, joints=json.dumps(_E))
+ld = {x['joint']: x for x in ar.get('loads', [])}
+one_side = AR.arrangement_loads(None, joints=json.dumps([dict(_E[0], units=1)]))
+l1 = {x['joint']: x for x in one_side['loads']}
+check('an arrangement: only units in a joint ride on the arm; they load the joints before theirs and no other; '
+      'motors and box designs are counted',
+      ar['ok'] and near(ar['totals']['riding_mass_kg'], 5.0) and ar['totals']['motors'] == 2 * 2 + 2 + 12
+      and ar['totals']['box_designs'] == ['b2', 'b6'] and near(ar['totals']['off_arm_mass_kg'], 2.5 + 15.0)
+      and ld['joint2']['carried_nm'] > 1.0 and near(ld['joint4']['carried_nm'], 0.0, 1e-9)
+      and near(ld['joint6']['carried_nm'], 0.0, 1e-9) and ld['joint2']['carries'] == ['joint4'], ar.get('refusal'))
+check('two halves on a joint weigh on the joints before as one mass at the joint; one unit to a side hangs off the '
+      'axis, and half the mass is half the load',
+      near(l1['joint2']['carried_nm'] , ld['joint2']['carried_nm'] / 2, 0.15 * ld['joint2']['carried_nm'])
+      and l1['joint3']['carried_nm'] > ld['joint3']['carried_nm'] + 0.5
+      and not AR.arrangement_loads(None, joints=json.dumps([dict(_E[0], mounting='nope')]))['ok']
+      and not AR.arrangement_loads(None, joints=json.dumps([dict(_E[0], shaft_end_from_joint_mm=None)]))['ok']
+      and not AR.arrangement_loads(None)['ok'], (l1['joint2'], ld['joint2'], l1['joint3'], ld['joint3']))
+check('every variation axis says what it drags along, and the mountings name which ride on the arm',
+      all(A._j(r['drags_json']) and r['status'] in ('built', 'partly', 'proposed') for r in S.SEED_VARIATION_AXES)
+      and sum(bool(v.get('rides_on_arm')) for v in A._j(S.SEED_VARIATION_AXES[0]['values_json'])) == 1)
 check('the drawing names every unit', bay['svg'].startswith('<svg') and all(n in bay['svg'] for n in by))
 
 n_ok = sum(1 for _, ok in CHECKS if ok)

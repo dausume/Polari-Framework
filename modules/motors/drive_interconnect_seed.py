@@ -691,6 +691,23 @@ SEED_DRIVE_REQUESTS += [_by_cord('elbow', 'mdr-openarm-elbow-joint', 'joints 3, 
                         _by_cord('wrist', 'mdr-openarm-wrist-joint', 'joints 5, 6, 7')]
 
 
+def _on_joint(key, source, joints):
+    src = next(r for r in SEED_DRIVE_REQUESTS if r['name'] == source)
+    return dict(
+        src, name='mdr-own-arm-%s-on-joint' % key,
+        display_name='%s joint with our own drive in the joint (duty of OpenArm 2.0 %s)' % (key.capitalize(), joints),
+        description='A drive unit of our own motors at the joint itself, carried by the arm: the other way to the '
+                    'cord drive of the same joint. The duty, the range and the ROOM are the fitted actuator\'s; the '
+                    'unit\'s weight loads every joint before it (mech-arm-arrangement-loads gives what to add to '
+                    'their units as carried_loads).',
+        supply_json=_OWN_SHOULDER_ON_BASE['supply_json'], limits_json=_OWN_SHOULDER_ON_BASE['limits_json'],
+        material_policy='abundant-only')
+
+
+SEED_DRIVE_REQUESTS += [_on_joint('elbow', 'mdr-openarm-elbow-joint', 'joints 3, 4'),
+                        _on_joint('wrist', 'mdr-openarm-wrist-joint', 'joints 5, 6, 7')]
+
+
 def _knob(default, meaning, basis):
     return {'default': default, 'meaning': meaning, 'basis': basis}
 
@@ -764,6 +781,8 @@ DRIVE_ANALYSES = [
                     '(it also follows the bends the cords pass)',
       'units_on_joint': 'how many equal units drive this joint together, each from its own side (default 1); this '
                         'unit is solved for its share',
+      'carried_loads': 'JSON [{"name": ..., "torque_nm": ...}]: weight this joint carries beyond its request (drive '
+                       'units riding on the arm past it), added to every duty point (mech-arm-arrangement-loads)',
       'passed_cord_loads': 'JSON [{"request": ..., "share": ...}]: cord drives that pass this joint; each adds share '
                            'x its own joint torque to this duty (share from mech-pulley-search)',
       'save_as': 'write the unit as the MechanicalDriveUnitDefinition row of this name, with its interconnect rows'},

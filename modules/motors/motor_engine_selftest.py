@@ -305,6 +305,12 @@ check('one of two equal units on a joint is solved for half of every duty torque
       and json.loads(_Rh['duty_json'])[0]['output_speed_rad_s'] == json.loads(_Rp['duty_json'])[0]['output_speed_rad_s']
       and _DS.one_of_several(_Rp)[1] is None)
 
+_Rc, _cc = _DS.with_carried(_Rp, '[{"name": "elbow unit", "torque_nm": 5.0}, {"name": "wrist unit", "torque_nm": -1.5}]')
+check('weight carried beyond the request is added to every duty point, whatever its sign; none given changes nothing',
+      all(abs(a['output_torque_nm'] - b['output_torque_nm'] - 6.5) < 1e-9
+          for a, b in zip(json.loads(_Rc['duty_json']), json.loads(_Rp['duty_json'])))
+      and _DS.with_carried(_Rp)[1] is None and isinstance(_DS.with_carried(_Rp, '[{"name": "x"}]')[1], str))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

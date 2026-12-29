@@ -63,3 +63,23 @@ place of the static one: same poses-and-torques shape, origin named on the `Mech
 OpenArm 2.0 skeleton: enactic/openarm_description, Apache-2.0 (commit on the arm row).
 
 Selftest: `PYTHONPATH=.:modules:polariApiServer python3 modules/mech_pulleys/mech_pulleys_selftest.py`
+
+## mpl-3 / mpl-4: the drive bay
+
+`MechDriveBayLayout` rows hold layout rules (`layout_ref`, knobs); `mech-drive-bay` places the units of an arm by
+one and checks the result (room on the gantry, the disc the riding units sweep, clashes, cords against units and
+shafts, what the riding units add to the joint carrying them), with a three-view drawing; `save_as` keeps it as a
+`MechDriveBay` row. Rule `mdb-shoulder-direct`: first joint's unit(s) on the gantry beside the axis (`count` 1 or 2),
+second joint's drive as two balanced halves riding on the first link, cord drives across the arm behind the joint,
+each one unit or a pair either side of its drums (`count` 2 with `shaft_d_mm`), one drive behind another by its own
+`drum_setback_mm`. A paired unit is one part used twice, turned end for end. MODEL: frames, bearings, the final
+gear pair of the first joint and torque sharing between paired units are not designed.
+
+## mpl-5: ways of varying an arm, whole arrangements
+
+`MechArmVariationAxis` rows name each coherent way of varying an arm (where a joint's drive sits, units per joint,
+motors per unit, shared boxes, drum ratio, payload, arm size, motor and supply) with what it drags along: the
+analyses to run again, in order. `mech-arm-arrangement-loads` takes one arrangement of a whole arm, folds the units
+that ride on the arm into the links carrying them, samples the arm bare and with them and gives per joint what the
+units add (`carried_nm`, for the motors solve's `carried_loads`); `save_as` keeps it as a `MechArmDriveArrangement`
+row. Solve an arrangement from the far end of the arm to the base. STATICS.

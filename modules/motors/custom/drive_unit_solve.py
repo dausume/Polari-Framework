@@ -220,6 +220,25 @@ def with_passed_cords(manager, R, loads=''):
                                                      'drive at the same duty point at once, loads adding')
 
 
+def with_carried(R, loads=''):
+    """weight the joint carries beyond what its request counted (drive units riding on the arm past it): each load's
+    torque is added to EVERY duty point, since weight is there at rest and in motion alike. loads: JSON [{name,
+    torque_nm}], the torque from the arm sampled with those masses (mech-arm-arrangement-loads): the most the added
+    weight puts on this joint at any pose, taken together with the request's own worst. -> like with_passed_cords"""
+    if loads in ('', None):
+        return R, None
+    rows = S._j(loads) if isinstance(loads, str) else loads
+    if any(L.get('torque_nm') is None for L in rows):
+        return R, 'carried_loads: every load needs torque_nm'
+    more = sum(abs(float(L['torque_nm'])) for L in rows)
+    duty = [dict(p, output_torque_nm=None if p.get('output_torque_nm') is None else p['output_torque_nm'] + more,
+                 basis='%s; PLUS weight carried beyond the request: +%.3g N m' % (p.get('basis', ''), more))
+            for p in S._j(R['duty_json'])]
+    return dict(R, duty_json=json.dumps(duty)), dict(added=rows, added_nm=more, duty=duty,
+                                                     basis='worst case: the added weight at its worst pose, on top '
+                                                           'of every duty point')
+
+
 def one_of_several(R, n=''):
     """n equal units drive the one joint, each from its own side (two halves balanced about the joint before it):
     this unit is solved for 1 / n of every duty torque at the joint's own speed and range. Equal sharing is ASSUMED:
@@ -240,7 +259,7 @@ def one_of_several(R, n=''):
 
 def solve(manager=None, request='', motor_design='', motor_count='', gang_cooling='', bus_v='', generator='',
           reduction='', gang_gap_mm='', fatigue_margin='', save_as='', drum_turns_per_joint_turn='', drum_turns='',
-          passed_cord_loads='', units_on_joint='', **_):
+          passed_cord_loads='', units_on_joint='', carried_loads='', **_):
     """analysis motors-own-drive-unit-solve"""
     R = S.named(manager, 'MechanicalDriveRequest', request or 'mdr-own-arm-shoulder-on-base')
     if R is None:
@@ -251,6 +270,9 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
     R, passed = with_passed_cords(manager, R, passed_cord_loads)
     if isinstance(passed, str):
         return dict(ok=False, refusal=passed)
+    R, carried = with_carried(R, carried_loads)
+    if isinstance(carried, str):
+        return dict(ok=False, refusal=carried)
     R, shared = one_of_several(R, units_on_joint)
     if isinstance(shared, str):
         return dict(ok=False, refusal=shared)
@@ -273,6 +295,8 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
         out['cord'] = cord
     if passed:
         out['passed_cord_loads'] = passed
+    if carried:
+        out['carried_loads'] = carried
     if shared:
         out['units_on_joint'] = shared
     if save_as and out.get('ok'):

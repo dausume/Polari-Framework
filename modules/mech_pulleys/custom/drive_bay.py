@@ -59,8 +59,10 @@ def bay_shoulder_direct(arm, units, K):
       second joint  two equal units ride on the first link, one each side of the joint on its axis, shafts toward
                     each other: balanced about the first joint's axis.
       cords         each cord unit lies along a with its two drums on its shaft at the bay's middle, the units of
-                    lanes on the - side reaching out to -a and the others to +a, all on the line the routing rule
-                    puts the drums on."""
+                    lanes on the - side reaching out to -a and the others to +a, on the line the routing rule puts
+                    its drums on (its own guide and drum setbacks). With count 2 a cord drive is two equal units,
+                    one each side of its drums on one shaft through them; their inner ends stand outside EVERY
+                    cord's lane, so the two are placed alike, and cords of a drive further back pass that shaft."""
     joints, _links = A.chain(arm)
     kinds = PS.joint_kinds(arm, dict(twist_angle_deg=K['twist_angle_deg']))
     if len(joints) < 2 or kinds[0]['kind'] != 'twist' or kinds[1]['kind'] != 'bend':
@@ -83,17 +85,29 @@ def bay_shoulder_direct(arm, units, K):
     # cord units
     cords = sorted(units['cords'], key=lambda c: c['lane_mm'])
     sides = {}
+    edge = lambda c: abs(c['lane_mm']) + c['cord_offset_mm'] + c['pulley_width_mm'] / 2          # noqa: E731
+    outside = max([edge(c) for c in cords] or [0.0]) + K['drum_to_box_mm']
     for c in cords:
-        side = -1.0 if c['lane_mm'] < 0 or (c['lane_mm'] == 0 and -1.0 not in sides.values()) else 1.0
-        if side in sides.values():
-            return None, 'two cord units on the %s side: this rule places one each side' % ('-' if side < 0 else '+')
-        sides[c['name']] = side
         back = c['guide_setback_mm'] + c['drum_setback_mm']
-        inner = abs(c['lane_mm']) + c['cord_offset_mm'] + c['pulley_width_mm'] / 2 + K['drum_to_box_mm']
+        note = 'two drums of %.0f mm radius on its shaft, %.0f mm behind the first joint' % (c['drum_radius_mm'], back)
+        n = int(c.get('count') or 1)
+        if n == 2:
+            if c.get('shaft_d_mm') is None:
+                return None, 'a paired cord unit needs its shaft diameter (shaft_d_mm): other cords may pass it'
+            for side, tag in ((-1.0, 'a'), (1.0, 'b')):
+                boxes.append(_box('%s-%s' % (c['name'], tag), 'gantry', [side * (outside + c['length_mm'] / 2), back, 0.0],
+                                  'a', c['length_mm'], c['across_mm'], c.get('mass_kg'), c['joint'],
+                                  note + '; one of two equal units on that shaft'))
+            continue
+        if n != 1:
+            return None, 'a cord drive is one unit or two (count 1 or 2)'
+        side = -1.0 if c['lane_mm'] < 0 or (c['lane_mm'] == 0 and (-1.0, back) not in sides.values()) else 1.0
+        if (side, back) in sides.values():
+            return None, 'two cord units on the %s side: this rule places one each side' % ('-' if side < 0 else '+')
+        sides[c['name']] = (side, back)
+        inner = edge(c) + K['drum_to_box_mm']
         boxes.append(_box(c['name'], 'gantry', [side * (inner + c['length_mm'] / 2), back, 0.0], 'a', c['length_mm'],
-                          c['across_mm'], c.get('mass_kg'), c['joint'],
-                          'two drums of %.0f mm radius on its shaft, %.0f mm behind the first joint'
-                          % (c['drum_radius_mm'], back)))
+                          c['across_mm'], c.get('mass_kg'), c['joint'], note))
     tall = max([c['across_mm'] for c in cords] or [0.0])
     j1 = units['joint1']
     lift = tall / 2 + j1['across_mm'] / 2 + K['box_clearance_mm']
@@ -143,6 +157,7 @@ def check(lay, K):
                 if near < r + gap:
                     clashes.append(dict(a=p['name'], b='the swing of the riding units', apart_mm=round(
                         _apart(_range(p, 1), along), 2), asked_mm=gap, what='a unit inside the swept disc'))
+    passes = []
     # the corridor of the cords: from each drum to its eyelet, as wide as the lanes and as tall as the drums
     for c in lay['cords']:
         lo = c['lane_mm'] - c['cord_offset_mm'] - c['pulley_width_mm'] / 2
@@ -150,12 +165,25 @@ def check(lay, K):
         cor = ((lo, hi), (c['guide_setback_mm'], c['guide_setback_mm'] + c['drum_setback_mm']),
                (-c['drum_radius_mm'], c['drum_radius_mm']))
         for p in gantry:
-            if p['name'] == c['name']:
+            if p['drives'] == c['joint']:
                 continue
             d = max(_apart(_range(p, k), cor[k]) for k in range(3))
             if d < 0:
                 clashes.append(dict(a=p['name'], b='the cords of %s' % c['name'], apart_mm=round(d, 2), asked_mm=0.0,
                                     what='a unit in the cords\' way'))
+        # the shaft of a paired drive nearer the joint lies across these cords: each cord runs from the rim of its
+        # drum to its eyelet on the axis, so where it passes that shaft it stands off the axis in proportion
+        for q in lay['cords']:
+            at = q['guide_setback_mm'] + q['drum_setback_mm']
+            if q is c or int(q.get('count') or 1) != 2 or not cor[1][0] < at < cor[1][1]:
+                continue
+            off = c['drum_radius_mm'] * (at - cor[1][0]) / c['drum_setback_mm']
+            d = off - q['shaft_d_mm'] / 2
+            passes.append(dict(cords_of=c['name'], shaft_of=q['name'], cord_off_axis_mm=round(off, 2),
+                               shaft_d_mm=q['shaft_d_mm'], apart_mm=round(d, 2), asked_mm=K['cord_to_shaft_mm']))
+            if d < K['cord_to_shaft_mm'] - 1e-9:
+                clashes.append(dict(a='the shaft of %s' % q['name'], b='the cords of %s' % c['name'],
+                                    apart_mm=round(d, 2), asked_mm=K['cord_to_shaft_mm'], what='a shaft in the cords\' way'))
     added = None
     if riding and all(x.get('mass_kg') is not None for x in riding):
         m = sum(x['mass_kg'] for x in riding)
@@ -176,6 +204,7 @@ def check(lay, K):
                 gantry_envelope_mm=dict(across=env[0][1] - env[0][0], back=env[1][1] - env[1][0],
                                         up=env[2][1] - env[2][0], ranges=[list(e) for e in env]),
                 gantry_mass_kg=None if any(v is None for v in masses) else sum(masses), swing=swing,
+                cords_passing_shafts=passes,
                 added_to_joints=added)
 
 
