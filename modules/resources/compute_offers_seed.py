@@ -171,6 +171,11 @@ SEED_TRAINING_PLANS = [
          params=1e8, tokens=0.0, tokens_per_param=20.0, substrate_kind='offer', substrate='featherless-mi325x-runjob',
          stack='tuned', buffer=1.2, is_prior=True,
          notes='An example to copy: change the model, the size and the substrate, then run resources-training-plan.'),
+    dict(name='example-1b-four-used-3090s', model_name='a 1B dense transformer, from scratch, on four used 3090s',
+         params=1e9, tokens=0.0, tokens_per_param=20.0, substrate_kind='offer', substrate='buy-rtx-3090-used',
+         count=4, link_gbps=10.0, sync_every=8, stack='tuned', buffer=1.2, is_prior=True,
+         notes='The trade-off example (2026-12-28): just past the 14-day line, so practical-slow; evaluate it to see '
+               'what is faster, cheaper, or both (two R9700s are a little faster for under half the cost).'),
 ] + [dict(name=n, model_name=m, params=pp, tokens=0.0, tokens_per_param=20.0, substrate_kind=k, substrate=sub,
           stack='tuned', buffer=1.2, practical_days=pd, is_prior=True, notes='STANDARD TIER (the user, 2026-12-28): ' + nt)
      for n, m, pp, k, sub, pd, nt in (
@@ -228,13 +233,18 @@ _PLAN_ANALYSES = (
       'step_tokens': '524288', 'micro_tokens': '16384', 'sync_every': '1 (> 1 = local SGD)'},
      'THE MEMORY LADDER: per GPU memory rung (6 to 96 GB), what can be trained from scratch, fine-tuned and run, as three '
      'feasible / practical verdicts per model size, and the cards on record at that rung. Reads only.'),
+    ('resources-training-plan-evaluate', 'evaluate_plan', {'plan': 'A saved TrainingPlan name'},
+     'Evaluate a saved plan and KEEP the answer as rows for the page: its TrainingPlanEvaluation (train / fine-tune / '
+     'run verdicts, time, cost, the trade-off in words) and, when it is not plainly practical, one TrainingPlanOption '
+     'per point of its time-cost trade-off.'),
     ('resources-training-plan-record', 'record_training_plan', dict({'name': 'The plan\'s name'}, **_PLAN_FIELDS),
      'Save (or update) a TrainingPlan row, then estimate it.'),
 )
 
 
 def _plan_analysis(name, fn, params, description):
-    return dict(name=name, domain='resources', callable_ref='resources.custom.training_plan:' + fn,
+    mod = 'plan_evaluation' if fn.startswith('evaluate_') else 'training_plan'
+    return dict(name=name, domain='resources', callable_ref='resources.custom.%s:%s' % (mod, fn),
                 description=description, params_json=json.dumps(params), enabled=True, is_prior=False,
                 provenance_id='resources-training-plan-v1', notes='aic-6')
 

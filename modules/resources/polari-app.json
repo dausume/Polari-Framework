@@ -35,7 +35,9 @@
    "objects/inventory/NodeComputeReading",
    "objects/inventory/ComputeOffer",
    "objects/inventory/TrainingPlan",
-   "objects/inventory/AcceleratorBenchmark"
+   "objects/inventory/AcceleratorBenchmark",
+   "objects/inventory/TrainingPlanEvaluation",
+   "objects/inventory/TrainingPlanOption"
   ],
   "basis": [
    "profile_basis",
@@ -52,7 +54,8 @@
    "tools_seed",
    "compute_seed",
    "compute_offers_seed",
-   "benchmark_seed"
+   "benchmark_seed",
+   "resources_page"
   ],
   "selftests": [
    "admission_selftest",
@@ -64,7 +67,8 @@
    "ai_capacity_selftest",
    "compute_offers_selftest",
    "training_plan_selftest",
-   "benchmarks_selftest"
+   "benchmarks_selftest",
+   "plan_evaluation_selftest"
   ],
   "custom": [
    "custom/admission_advisor",
@@ -78,7 +82,8 @@
    "custom/profile_measure",
    "custom/cost_meter",
    "custom/installed_tools",
-   "custom/tool_lookup"
+   "custom/tool_lookup",
+   "custom/plan_evaluation"
   ]
  },
  "classes": [
@@ -91,7 +96,9 @@
  "imports": [],
  "endpoints": null,
  "seedPairs": null,
- "pages": [],
+ "pages": [
+  "resources.resources_page:SEED_RESOURCES_PAGE_DISPLAYS"
+ ],
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
@@ -104,7 +111,8 @@
   "ai_capacity_selftest",
   "compute_offers_selftest",
   "training_plan_selftest",
-  "benchmarks_selftest"
+  "benchmarks_selftest",
+  "plan_evaluation_selftest"
  ],
  "security": {
   "profile": "web-app",

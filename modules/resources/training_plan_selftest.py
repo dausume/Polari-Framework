@@ -365,8 +365,11 @@ mgr = types.SimpleNamespace(objectTables={
     'NodeComputeReading': {r['node_name']: dict(r) for r in READ},
     'AnalysisDefinition': {a['name']: types.SimpleNamespace(**a) for a in SEED_RESOURCES_PLAN_ANALYSES},
     'SolutionDefinition': {x['name']: types.SimpleNamespace(**x) for x in SEED_RESOURCES_PLAN_SOLUTIONS}}, idList=[])
-check('seed: four analyses pointing at functions that exist',
-      all(callable(getattr(tp, a['callable_ref'].split(':')[1])) for a in SEED_RESOURCES_PLAN_ANALYSES))
+import importlib
+check('seed: five analyses pointing at functions that exist (evaluate lives in plan_evaluation)',
+      len(SEED_RESOURCES_PLAN_ANALYSES) == 5
+      and all(callable(getattr(importlib.import_module(a['callable_ref'].split(':')[0]), a['callable_ref'].split(':')[1]))
+              for a in SEED_RESOURCES_PLAN_ANALYSES))
 
 
 def run(solution, params):
@@ -387,7 +390,7 @@ ret = run('resources-run-memory-rungs', {'rungs': '12,16'})
 check('solution: the memory ladder', isinstance(ret, dict) and ret.get('ok') and len(ret['rungs']) == 2
       and ret['rungs'][0]['cards_on_record'][0]['name'] == 'buy-rtx-3060-12gb-used', str(ret)[:300])
 ret = run('resources-run-training-plans', {})
-check('solution: every saved plan estimated (the example, the 8 standard tiers, the one recorded)', isinstance(ret, dict) and ret.get('count') == 10, str(ret)[:300])
+check('solution: every saved plan estimated (the 2 examples, the 8 standard tiers, the one recorded)', isinstance(ret, dict) and ret.get('count') == 11, str(ret)[:300])
 
 print('%d/%d checks passed' % (sum(_results), len(_results)))
 raise SystemExit(0 if all(_results) else 1)

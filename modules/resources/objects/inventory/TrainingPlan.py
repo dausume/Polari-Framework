@@ -31,6 +31,7 @@ class TrainingPlan(treeObject):
                  usd_per_eur: float = 1.10, run_substrate_kind: str = '', run_substrate: str = '',
                  min_tokens_per_s: float = 5.0, finetune_tokens: float = 1e8, count: float = 1.0,
                  link_gbps: float = 1.0, step_tokens: float = 524288.0, micro_tokens: float = 16384.0, sync_every: float = 1.0, link_efficiency: float = 0.9,
+                 slow_factor: float = 2.0, usd_per_day: float = 0.0,
                  is_prior: bool = False,
                  notes: str = '', manager=None):
         self.name = name
@@ -81,5 +82,9 @@ class TrainingPlan(treeObject):
         self.sync_every = sync_every
         #: The share of the link a collective gets (0.9 by rule; the worker's /collective measures it).
         self.link_efficiency = link_efficiency
+        #: Practical-slow up to slow_factor x practical_days (2; 1 = a hard line).
+        self.slow_factor = slow_factor
+        #: What a day sooner is worth, USD: weighs cost against time in the trade-off (0 = not weighed).
+        self.usd_per_day = usd_per_day
         self.is_prior = is_prior
         self.notes = notes

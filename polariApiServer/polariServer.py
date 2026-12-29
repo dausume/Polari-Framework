@@ -226,7 +226,9 @@ from resources.tools_seed import (
 )
 # AI capacity (aic-1): a compute reading per device, read there by the
 # CLI; the core AI maximum and the cluster equivalent come from the rows.
-from resources.compute_basis import NodeComputeReading, ComputeOffer, TrainingPlan, AcceleratorBenchmark
+from resources.compute_basis import (NodeComputeReading, ComputeOffer, TrainingPlan, AcceleratorBenchmark,
+                                     TrainingPlanEvaluation, TrainingPlanOption)
+from resources.resources_page import SEED_RESOURCES_PAGE_DISPLAYS, SEED_RESOURCES_GRAPHS
 # Measured rates (aic-8): a device's torch-engines /benchmark, kept as a row.
 from resources.benchmark_seed import (
     SEED_RESOURCES_BENCHMARK_ANALYSES, SEED_RESOURCES_BENCHMARK_SOLUTIONS,
@@ -1310,6 +1312,8 @@ class polariServer(treeObject):
             ComputeOffer,
             TrainingPlan,
             AcceleratorBenchmark,
+            TrainingPlanEvaluation,
+            TrainingPlanOption,
             # XR settings cascade + interface variants (xr-1).
             XrGlobalSettings, XrTypeDefault, XrInterfaceVariant,
             # Schema stabilization (freeze/oops/adapt).
@@ -3754,6 +3758,12 @@ class polariServer(treeObject):
             # Measured rates (aic-8): the table registers empty (a row is a
             # measurement); record / list as solutions.
             ('AcceleratorBenchmark', AcceleratorBenchmark, []),
+            # The training-plans page (aic-9): its answers are rows (empty until
+            # a plan is evaluated), its graph and its page are seeded.
+            ('TrainingPlanEvaluation', TrainingPlanEvaluation, []),
+            ('TrainingPlanOption', TrainingPlanOption, []),
+            ('GraphDefinition', GraphDefinition, SEED_RESOURCES_GRAPHS),
+            ('DisplayDefinition', DisplayDefinition, SEED_RESOURCES_PAGE_DISPLAYS),
             ('AnalysisDefinition', AnalysisDefinition,
              SEED_RESOURCES_BENCHMARK_ANALYSES),
             ('SolutionDefinition', SolutionDefinition,

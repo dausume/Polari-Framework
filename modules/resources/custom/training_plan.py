@@ -516,7 +516,8 @@ def estimate(plan, offers=(), readings=(), benchmarks=(), _weigh=True):
     out['limits'] = lim
     out['running'] = _running(p, offers, readings, benchmarks)
     out['finetune'] = _finetune(p, units, offer, offers, readings)
-    if _weigh and out['practical']['verdict'] in ('practical-slow', 'impractical', 'over-limit') and len(offers) > 1:
+    if (_weigh == 'always' and out['practical']['verdict'] != 'n/a' or _weigh and out['practical']['verdict'] in
+            ('practical-slow', 'impractical', 'over-limit')) and len(offers) > 1:
         out['trade_off'] = trade_offs(p, offers, (hours, cost, _label(p)))
     return out
 
@@ -561,7 +562,8 @@ def trade_offs(plan, offers, this=None, counts=(1, 2, 4)):
             x['weighed_usd'] = round(x['usd'] + x['hours'] / 24.0 * p['usd_per_day'], 2)
     opts.sort(key=lambda x: (x.get('weighed_usd', x['usd']), x['hours']))
     front = [x for x in opts if x['frontier']]
-    out = {'ok': True, 'options': len(opts), 'frontier': sorted(front, key=lambda x: x['hours']),
+    out = {'ok': True, 'options': len(opts), 'options_list': sorted(opts, key=lambda x: x['hours']),
+           'frontier': sorted(front, key=lambda x: x['hours']),
            'frontier_to_own': sorted([x for x in opts if x['frontier_to_own']], key=lambda x: x['hours']),
            'usd_per_day': p['usd_per_day'] or None,
            'note': 'cost and time are not weighed unless usd_per_day says what a day sooner is worth; options with an '
@@ -729,7 +731,7 @@ def _rows(manager, cls):
     return co._rows(manager, cls)
 
 
-def plan_training(manager, plan='', **fields):
+def plan_training(manager, plan='', _weigh=True, **fields):
     if plan:
         row = next((r for r in _rows(manager, ROW) if _g(r, 'name') == plan), None)
         if row is None:
@@ -737,7 +739,8 @@ def plan_training(manager, plan='', **fields):
         base = {f: _g(row, f) for f in FIELDS}
         base.update({k: v for k, v in fields.items() if v not in (None, '')})
         fields = base
-    return estimate(fields, _rows(manager, co.ROW), _rows(manager, 'NodeComputeReading'), _rows(manager, bm.ROW))
+    return estimate(fields, _rows(manager, co.ROW), _rows(manager, 'NodeComputeReading'), _rows(manager, bm.ROW),
+                    _weigh=_weigh)
 
 
 def training_plans(manager):
@@ -764,7 +767,10 @@ def record_training_plan(manager, **fields):
             TrainingPlan(manager=manager, **keep)
     else:
         for k, v in keep.items():
-            row[k] = v if isinstance(row, dict) else setattr(row, k, v)
+            if isinstance(row, dict):
+                row[k] = v
+            else:                                  # a live row: setattr (row[k] = setattr(...) indexed the row)
+                setattr(row, k, v)
     ac._persist(manager, 'training-plan')
     return dict(plan_training(manager, plan=keep['name']), saved=keep['name'])
 
