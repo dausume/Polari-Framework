@@ -41,7 +41,8 @@
    "objects/bay/MechDriveBayLayout",
    "objects/bay/MechDriveBay",
    "objects/variation/MechArmVariationAxis",
-   "objects/variation/MechArmDriveArrangement"
+   "objects/variation/MechArmDriveArrangement",
+   "objects/variation/MechArmSupplyRule"
   ],
   "basis": [
    "mech_pulleys_basis"
@@ -57,7 +58,8 @@
    "custom/cord_path",
    "custom/pulley_system",
    "custom/drive_bay",
-   "custom/arm_arrangement"
+   "custom/arm_arrangement",
+   "custom/arm_supply"
   ]
  },
  "classes": [
@@ -69,7 +71,8 @@
   "MechDriveBayLayout",
   "MechDriveBay",
   "MechArmVariationAxis",
-  "MechArmDriveArrangement"
+  "MechArmDriveArrangement",
+  "MechArmSupplyRule"
  ],
  "imports": [
   [
@@ -84,6 +87,7 @@
     "MechDriveBay",
     "MechArmVariationAxis",
     "MechArmDriveArrangement",
+    "MechArmSupplyRule",
     "MECH_PULLEYS_CLASSES"
    ]
   ],

@@ -105,6 +105,15 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
         if pick is None:
             break
         eff = pick['efficiency']
+    heat = [(p['speed_rad_s'], p['heat_w']) for p in motor['curve'] if p.get('heat_w') is not None]
+    heat_there = _interp(heat, w_m) if len(heat) == len(motor['curve']) and heat else None
+    electrical = dict(
+        supply_v=bus, rated_shaft_w=need_w / eff if pick is not None else None, gang_heat_at_rating_w=heat_there,
+        most_continuous_input_w=None if heat_there is None else have_w + heat_there,
+        basis='rated_shaft_w = the rated point\'s power over the gear efficiency: what the motors must put out, no '
+              'motor or driver loss, so the LEAST the unit draws there. most_continuous_input_w = the gang\'s shaft '
+              'power at its continuous rating at that speed + the heat the simulation gives there: the MOST it can '
+              'take continuously. Peak draw and driver loss are not modelled')
     summary = dict(reduction_asked=ratio, motor_speed_rad_s=best['speed_rad_s'],
                    gang_torque_there_nm=best['continuous_torque_nm'], rated_power_needed_w=need_w,
                    gang_power_there_w=have_w, power_margin_ideal=have_w / need_w,
@@ -147,6 +156,7 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
     if not res.get('ok'):
         return dict(res, motor=motor, reduction=summary)
     return dict(ok=True, status=res['status'], unit=U, box=box, interconnect_rows=links, reduction=summary,
+                electrical=electrical,
                 gearbox=dict({k: pick.get(k) for k in ('ratio', 'ratio_error', 'outer_d_mm', 'length_mm', 'mass_kg',
                                                        'efficiency', 'min_bending_margin', 'weakest')},
                              stages=pick['stages'], candidates=sz['counts'], gaps=sz['gaps']),

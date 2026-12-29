@@ -15,7 +15,7 @@ class MechArmDriveArrangement(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', display_name='', description='', arm_ref='', payload_kg=None, joints_json='[]',
-                 loads_json='[]', totals_json='{}', sample_ref='', status='', is_prior=False, provenance_id='',
+                 loads_json='[]', totals_json='{}', supply_json='{}', carried_json='[]', sample_ref='', status='', is_prior=False, provenance_id='',
                  notes='', manager=None):
         self.name = name
         self.display_name = display_name
@@ -28,6 +28,10 @@ class MechArmDriveArrangement(treeObject):
         self.loads_json = loads_json
         #: {motors, box_designs, riding_mass_kg, off_arm_mass_kg}.
         self.totals_json = totals_json
+        #: the electricity the arm needs, as mech-arm-supply counted it.
+        self.supply_json = supply_json
+        #: what else rides on the arm (an attachment's masses): [{what, link, at_m, mass_kg}].
+        self.carried_json = carried_json
         self.sample_ref = sample_ref
         #: 'loads-known' (the weights are worked out; the units still have to be solved against them).
         self.status = status

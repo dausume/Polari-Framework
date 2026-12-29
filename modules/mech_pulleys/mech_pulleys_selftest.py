@@ -260,6 +260,29 @@ check('two halves on a joint weigh on the joints before as one mass at the joint
 check('every variation axis says what it drags along, and the mountings name which ride on the arm',
       all(A._j(r['drags_json']) and r['status'] in ('built', 'partly', 'proposed') for r in S.SEED_VARIATION_AXES)
       and sum(bool(v.get('rides_on_arm')) for v in A._j(S.SEED_VARIATION_AXES[0]['values_json'])) == 1)
+from mech_pulleys.custom import arm_supply as SU  # noqa: E402
+drv = AR.arrangement_loads(None, joints=json.dumps(_E), carried=json.dumps(
+    dict(on_link='link7', loads=[dict(what='driver', mass_kg=0.31, on_link_m=[0.0, 0.0, -0.1])])))
+dl = {x['joint']: x for x in drv.get('loads', [])}
+check('an attachment\'s masses ride on the last link and load every joint before it; one with no mass is refused',
+      drv['ok'] and near(drv['totals']['carried_mass_kg'], 0.31) and dl['joint2']['carried_nm'] > ld['joint2']['carried_nm']
+      and dl['joint6']['carried_nm'] > 0.01 and not AR.arrangement_loads(None, joints=json.dumps(_E), carried=json.dumps(
+          [dict(what='x', link='link7', at_m=[0, 0, 0])]))['ok'], drv.get('refusal'))
+_Es = [dict(_E[0], rated_shaft_w=20.0, most_continuous_input_w=72.0), dict(_E[1], rated_shaft_w=10.0, most_continuous_input_w=50.0),
+       dict(_E[2], rated_shaft_w=40.0, most_continuous_input_w=200.0)]
+su = SU.arm_supply(None, joints=json.dumps(_Es), attachment='{"supply_v": 36.0, "continuous_w": 18.0, "peak_w": 72.0}')
+lm = {x['to']: x for x in su.get('loom', [])}
+none = SU.arm_supply(None, joints=json.dumps(_Es), attachment='{"signals": 2}')
+check('the supply of an arm: units x each drive between least and most, plus the attachment; a supply pair to each '
+      'unit riding on the arm and to the attachment, sized by current density or voltage drop',
+      su['ok'] and near(su['arm_at_least_w'], 2 * 20 + 10 + 2 * 40 + 18) and near(su['arm_at_most_continuous_w'], 2 * 72 + 50 + 400 + 18)
+      and su['complete'] and len(su['loom']) == 3 and near(lm['attachment']['amps'], 2.0)
+      and near(lm['attachment']['area_mm2'], max(2.0 / 4.0, 1.7241e-8 * 2 * lm['attachment']['length_m'] * 2.0 / (0.02 * 36) * 1e6))
+      and near(lm['unit of joint4']['amps'], 2.0), su.get('refusal'))
+check('an attachment that states no power is not counted and the total says so; drives without figures stay unknown',
+      none['ok'] and not none['complete'] and none['loom'][-1]['area_mm2'] is None and near(none['arm_at_least_w'], 130.0)
+      and SU.arm_supply(None, joints=json.dumps(_E))['arm_at_least_w'] is None and not SU.arm_supply(None)['ok']
+      and not SU.arm_supply(None, joints=json.dumps(_Es), knobs='{"nope": 1}')['ok'])
 check('the drawing names every unit', bay['svg'].startswith('<svg') and all(n in bay['svg'] for n in by))
 
 n_ok = sum(1 for _, ok in CHECKS if ok)

@@ -309,6 +309,38 @@ SEED_VARIATION_AXES = [
            ('everything above', 'every unit is made of it')], 'partly', 'the srx voltage ladder; 48 V not started'),
 ]
 
+
+SEED_SUPPLY_RULES = [dict(
+    name='msr-drives-attachment-loom', label='Drive units, attachment and the loom along the arm',
+    description='Counts what an arm draws: every drive unit between the least it must draw at its rated point and the '
+                'most its gang can take continuously, the attachment as its own row states it, and a supply pair '
+                'along the arm to every unit that rides on it and to the attachment, each sized by current density '
+                'and by voltage drop, whichever asks more copper.',
+    model_ref='mech_pulleys.custom.arm_supply:count_supply',
+    parameters_json=json.dumps({
+        'supply_v': _knob(36.0, 'the supply the drive units run on', 'the voltage the units were solved at; no bus '
+                                                                     'limit is stated on the control side (isle 2026-12-29)'),
+        'current_density_a_mm2': _knob(4.0, 'most current per copper area in a loom conductor',
+                                       'KNOB, PROVISIONAL, not from a source: to be replaced by a heat check of the '
+                                       'bundled loom (thermal_schematics) or a cited public-domain derating table'),
+        'voltage_drop_share': _knob(0.02, 'share of the supply that may be lost along a pair, out and back',
+                                    'KNOB, PROVISIONAL'),
+        'loom_slack': _knob(1.3, 'loom length over the straight way along the arm', 'KNOB, PROVISIONAL: loops at the '
+                                                                                    'joints; no loom is laid out'),
+        'copper_resistivity_ohm_m': _knob(1.7241e-8, 'annealed copper at 20 C', 'the International Annealed Copper '
+                                          'Standard (1913), 100 % IACS; replace by the conductor material row'),
+        'copper_density_kg_m3': _knob(8890.0, 'annealed copper', 'the International Annealed Copper Standard: '
+                                                                 '8.89 g/cm3; replace by the conductor material row')}),
+    status='built', is_default=True,
+    not_modelled_json=json.dumps(['peak draw of the drive units', 'driver loss and where the drivers sit (phase '
+                                  'conductors instead of a supply pair if they are off the arm)', 'signal and sensor '
+                                  'lines of the drive units', 'insulation and sleeve mass', 'heating of the bundled loom',
+                                  'how the loom passes the twist joints', 'the loom\'s own weight in the pose samples',
+                                  'recovered energy when a joint is driven back']),
+    basis='Dustin 2026-12-29: "We should also be counting weight and power in electricity needed per attachment as '
+          'well"; attachment rows are robot_mounts\' (isle), this counts the loom and the supply',
+    is_prior=True, provenance_id='mpl-6')]
+
 _A = [
     ('mech-arm-samples', 'mech_pulleys.custom.arm_samples:arm_samples',
      {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
@@ -366,10 +398,24 @@ _A = [
                 'name), motors (per unit), mass_kg, length_mm, across_mm, shaft_end_from_joint_mm (unit in the joint)}]',
       'payload_kg': 'load at the tip, kg (default the arm row\'s)',
       'sampling': 'MechArmSampling (default the default row)',
+      'carried': 'JSON: what else rides on the arm, an attachment\'s masses as robot_mounts tool_heads.carried gives '
+                 'them ({on_link, loads [{what, mass_kg, on_link_m}]}) or [{what, link, at_m, mass_kg}]',
       'save_as': 'keep it as the MechArmDriveArrangement row of this name'},
      'One way of driving a whole arm, and what its riding units weigh on every joint before them: the arm sampled '
      'bare and with the units, per joint the worst weight torque of each and the most the units add (carried_nm, '
      'for the unit solve\'s carried_loads); motors, units and box designs counted. STATICS.'),
+    ('mech-arm-supply', 'mech_pulleys.custom.arm_supply:arm_supply',
+     {'arrangement': 'MechArmDriveArrangement row (its entries are used, and the count is kept on it)',
+      'joints': 'JSON: arrangement entries instead of a row; each with rated_shaft_w and most_continuous_input_w '
+                '(the electrical block of its unit solve)',
+      'arm': 'MechArmDefinition (default the arrangement\'s)',
+      'attachment': 'JSON: the electrical need of what is fitted at the end, as its row states it (robot_mounts '
+                    'RoboticToolHead electrical_json: supply_v, continuous_w, peak_w, peak_s, duty, signals); a key '
+                    'left out is not stated',
+      'rule': 'MechArmSupplyRule (default the default row)',
+      'knobs': 'JSON of rule knobs to change'},
+     'The electricity one arm needs: the drive units between the least and the most they draw continuously, the '
+     'attachment, the total and its current, and the supply pairs along the arm with their copper. MODEL.'),
     ('mech-pulley-fit', 'mech_pulleys.custom.pulley_system:pulley_fit',
      {'systems': 'MechPulleySystem rows, comma-separated: cord drives of one arm',
       'clearance_mm': 'least gap asked between two pulleys (default 1)'},
@@ -400,7 +446,8 @@ SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 #: seed rows by class, for the analyses when no manager holds them
 SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'MechPulleyRouting': SEED_ROUTINGS,
-         'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES}
+         'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES,
+         'MechArmSupplyRule': SEED_SUPPLY_RULES}
 
 
 def _all(rows):
@@ -416,6 +463,7 @@ def _pairs():
             ('MechPulleyRouting', b.MechPulleyRouting, _all(SEED_ROUTINGS)),
             ('MechDriveBayLayout', b.MechDriveBayLayout, _all(SEED_BAY_LAYOUTS)),
             ('MechArmVariationAxis', b.MechArmVariationAxis, _all(SEED_VARIATION_AXES)),
+            ('MechArmSupplyRule', b.MechArmSupplyRule, _all(SEED_SUPPLY_RULES)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_SOLUTIONS)]
 
