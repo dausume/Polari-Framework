@@ -299,6 +299,12 @@ check('cords passing a joint add their share of the torque they carry to its dut
       and isinstance(_DS.with_passed_cords(None, _Rs, '[{"request": "nope", "share": 1}]')[1], str)
       and _DS.with_passed_cords(None, _Rs)[1] is None)
 
+_Rh, _sh = _DS.one_of_several(_Rp, '2')
+check('one of two equal units on a joint is solved for half of every duty torque, at the same speed',
+      abs(json.loads(_Rh['duty_json'])[1]['output_torque_nm'] - 24.05) < 1e-9 and _sh['units'] == 2
+      and json.loads(_Rh['duty_json'])[0]['output_speed_rad_s'] == json.loads(_Rp['duty_json'])[0]['output_speed_rad_s']
+      and _DS.one_of_several(_Rp)[1] is None)
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

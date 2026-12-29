@@ -175,6 +175,37 @@ SEED_ROUTINGS.append(dict(
     driven_kind='twist', serves='a driven joint whose axis lies along the arm (a twist) and that is not the first joint',
     is_default=False))
 
+SEED_BAY_LAYOUTS = [dict(
+    name='mdb-shoulder-direct', label='Shoulder units direct, the rest by cord from behind the shoulder',
+    description="For an arm whose first joint is a twist and second a bend. On the gantry behind the arm: the first "
+                "joint's unit, lying along the joint's axis but above it, turning the joint through a final gear pair "
+                "onto a hollow joint shaft, so the axis stays free for the cords; and the cord units, lying across "
+                "the arm with their drums at the middle, one reaching out each side. Riding on the first link: the "
+                "second joint's drive as two equal units, one each side of the joint, balanced about the first "
+                "joint's axis. Paired units are ONE part used twice: the second is the first turned end for end, "
+                "running the other way, so a unit used in a pair must have a mounting that is the same seen from "
+                "either side of its shaft; with two units on the first joint as well, one unit design serves both "
+                "shoulder joints.",
+    layout_ref='mech_pulleys.custom.drive_bay:bay_shoulder_direct',
+    parameters_json=json.dumps({
+        'box_clearance_mm': _knob(10.0, 'least gap between two units, and between a unit and the swept disc', 'KNOB'),
+        'drum_to_box_mm': _knob(10.0, 'from the outer drum of a cord unit to the end of its box', 'KNOB: room for a '
+                                                                                                'bearing on the stub'),
+        'joint1_front_gap_mm': _knob(20.0, "from the first joint to the front of its unit", 'KNOB: the final gear '
+                                                                                         'pair and a bearing; not designed'),
+        'joint2_half_gap_mm': _knob(30.0, 'from the middle of the second joint to the shaft end of each half',
+                                    'KNOB: half the width of the link, the cord idlers and a flange; not designed'),
+        'twist_angle_deg': _knob(30.0, "a joint whose axis is within this of the arm's run is a twist", 'KNOB')}),
+    status='built', is_default=True,
+    not_modelled_json=json.dumps(['the gantry and the frames the units stand in', 'bearings, the hollow joint shaft and '
+                                  'the final gear pair of the first joint', 'the joint structure between the two halves',
+                                  'drivers and wiring (one driver per motor)', "the arm's own links against the units",
+                                  'cooling of units standing near each other', 'the riding units\' inertia in the first '
+                                  'joint\'s duty (statics only): reported, not judged']),
+    basis='Dustin 2026-12-29: shoulder joints stay directly mounted; the second joint split into two balanced halves; '
+          'everything else on one gantry assembly',
+    is_prior=True, provenance_id='mpl-3')]
+
 _A = [
     ('mech-arm-samples', 'mech_pulleys.custom.arm_samples:arm_samples',
      {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
@@ -216,6 +247,16 @@ _A = [
       'sample_set': 'a kept outside MechArmSampleSet for the full check, in place of the static one'},
      'Every combination of the candidate sizes laid out and checked: screened on fewer poses, the valid ones at '
      'every pose, then ranked by the routing row\'s order. Minutes. MODEL.'),
+    ('mech-drive-bay', 'mech_pulleys.custom.drive_bay:drive_bay',
+     {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
+      'layout': 'MechDriveBayLayout (default the default row)',
+      'units': 'JSON: {joint1 {name, length_mm, across_mm, mass_kg, count 1|2}, joint2_half {same}, cords [{name, joint, '
+               'lane_mm, length_mm, across_mm, mass_kg, cord_offset_mm, pulley_width_mm, guide_setback_mm, '
+               'drum_setback_mm, drum_radius_mm}]}',
+      'knobs': 'JSON of layout knobs to change',
+      'save_as': 'write the placed bay as the MechDriveBay row of this name'},
+     'The drive units of an arm placed round its shoulder: the room the gantry units take, what rides on the arm '
+     'and the disc it sweeps, what that adds to the joint carrying it, clashes, and a drawing in three views.'),
     ('mech-pulley-fit', 'mech_pulleys.custom.pulley_system:pulley_fit',
      {'systems': 'MechPulleySystem rows, comma-separated: cord drives of one arm',
       'clearance_mm': 'least gap asked between two pulleys (default 1)'},
@@ -245,7 +286,8 @@ SEED_ANALYSES = [dict(name=n, domain='mech_pulleys', callable_ref=fn, descriptio
 SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 #: seed rows by class, for the analyses when no manager holds them
-SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'MechPulleyRouting': SEED_ROUTINGS}
+SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'MechPulleyRouting': SEED_ROUTINGS,
+         'MechDriveBayLayout': SEED_BAY_LAYOUTS}
 
 
 def _all(rows):
@@ -259,6 +301,7 @@ def _pairs():
     return [('MechArmDefinition', b.MechArmDefinition, _all(SEED_ARMS)),
             ('MechArmSampling', b.MechArmSampling, _all(SEED_SAMPLINGS)),
             ('MechPulleyRouting', b.MechPulleyRouting, _all(SEED_ROUTINGS)),
+            ('MechDriveBayLayout', b.MechDriveBayLayout, _all(SEED_BAY_LAYOUTS)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_SOLUTIONS)]
 

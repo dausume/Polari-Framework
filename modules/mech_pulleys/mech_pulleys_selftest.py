@@ -178,6 +178,48 @@ check('the search tries every combination, ranks the valid ones by load on the p
       and near(sr['best']['load_share_on_passed_joints'], 12 / 25, 1e-3)
       and near(sr['best']['tension_at_peak_n'], 20 + 27 / 0.025, 0.5) and sr['not_valid'][0]['inside_drum_turns'] is False, sr)
 
+# ---- the drive bay
+from mech_pulleys.custom import drive_bay as B  # noqa: E402
+Cc = dict(cord_offset_mm=2.5, pulley_width_mm=4, guide_setback_mm=45, drum_setback_mm=60, drum_radius_mm=20, across_mm=117)
+Ub = dict(joint1=dict(name='j1', length_mm=465.0, across_mm=117, mass_kg=10.0),
+          joint2_half=dict(name='j2 half', length_mm=311.0, across_mm=117, mass_kg=6.0),
+          cords=[dict(Cc, name='elbow', joint='joint4', lane_mm=-5.5, length_mm=255.0, mass_kg=5.0),
+                 dict(Cc, name='wrist', joint='joint6', lane_mm=5.5, length_mm=248.0, mass_kg=5.0)])
+bay = B.drive_bay(None, units=json.dumps(Ub))
+by = {x['name']: x for x in bay['boxes']}
+check('the bay: three units on the gantry, two riding; nothing meets; up is against gravity',
+      bay['ok'] and bay['status'] == 'clear' and sum(x['rests_on'] == 'gantry' for x in bay['boxes']) == 3
+      and bay['frame']['u'][2] > 0.99 and by['j1']['center_mm'][2] > 0, bay.get('clashes'))
+check('the cord units lie across the arm on the drum line, one each side; the first joint\'s unit stands a unit\'s '
+      'height above the axis', by['elbow']['center_mm'][0] < 0 < by['wrist']['center_mm'][0]
+      and by['elbow']['center_mm'][1] == 105.0 and near(by['j1']['center_mm'][2], 127.0)
+      and near(bay['final_pair_centres_mm'], 127.0))
+ad = bay['added_to_joints']
+check('two equal halves balance about the first joint: no weight torque, inertia = 2 m (L^2/12 + w^2/12 + c^2)',
+      near(ad['weight_torque_worst_nm'], 0.0, 1e-9) and near(ad['inertia_kg_m2'], 2 * 6.0 * (
+          (0.311 ** 2 + 0.117 ** 2) / 12 + (0.030 + 0.1555) ** 2), 1e-6), ad)
+check('the riding units sweep a disc in front of the gantry: radius to their far corner',
+      near(bay['swing']['radius_mm'], math.hypot(30 + 311, 58.5), 1e-6) and bay['swing']['along_axis_mm'][1] < 20
+      and bay['gantry_envelope_mm']['ranges'][1][0] == 20.0)
+one = B.bay_shoulder_direct(arm, dict(Ub, joint2_half=dict(Ub['joint2_half'])), {k: v['default'] for k, v in A._j(
+    S.SEED_BAY_LAYOUTS[0]['parameters_json']).items()})[0]
+one['boxes'] = [x for x in one['boxes'] if not x['name'].endswith('-b')]
+lone = B.check(one, dict(box_clearance_mm=10.0))['added_to_joints']
+check('one half alone is not balanced: its weight torque on the first joint is m g x its offset',
+      near(lone['weight_torque_worst_nm'], 6.0 * 9.80665 * (0.030 + 0.1555), 1e-6))
+close = B.drive_bay(None, units=json.dumps(Ub), knobs='{"joint1_front_gap_mm": -150}')
+check('a unit pushed into the swept disc is found; an unknown knob and missing units are refused',
+      close['status'] == 'clash' and any('swing' in c['b'] for c in close['clashes'])
+      and not B.drive_bay(None, units=json.dumps(Ub), knobs='{"nope": 1}')['ok'] and not B.drive_bay(None)['ok']
+      and not B.drive_bay(None, units=json.dumps(dict(joint1=Ub['joint1'])))['ok'])
+two = B.drive_bay(None, units=json.dumps(dict(Ub, joint1=dict(Ub['joint2_half'], name='same box', count=2))))
+tb = [x for x in two['boxes'] if x['drives'] == 'joint1']
+check('two equal units on the first joint stand above and below the axis; the bay stays clear and grows upward only',
+      two['status'] == 'clear' and len(tb) == 2 and near(tb[0]['center_mm'][2], -tb[1]['center_mm'][2])
+      and near(two['gantry_envelope_mm']['up'], 2 * 127 + 117) and not B.drive_bay(None, units=json.dumps(
+          dict(Ub, joint1=dict(Ub['joint1'], count=3))))['ok'], two.get('clashes'))
+check('the drawing names every unit', bay['svg'].startswith('<svg') and all(n in bay['svg'] for n in by))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

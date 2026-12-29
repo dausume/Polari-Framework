@@ -220,9 +220,27 @@ def with_passed_cords(manager, R, loads=''):
                                                      'drive at the same duty point at once, loads adding')
 
 
+def one_of_several(R, n=''):
+    """n equal units drive the one joint, each from its own side (two halves balanced about the joint before it):
+    this unit is solved for 1 / n of every duty torque at the joint's own speed and range. Equal sharing is ASSUMED:
+    it needs the units' drivers to share torque, and two gear trains of unequal stiffness do not share evenly."""
+    if n in ('', None) or int(n) == 1:
+        return R, None
+    n = int(n)
+    if n < 1:
+        return R, 'units_on_joint must be 1 or more'
+    duty = [dict(p, output_torque_nm=None if p.get('output_torque_nm') is None else p['output_torque_nm'] / n,
+                 basis='%s; ONE OF %d equal units on the joint: torque / %d' % (p.get('basis', ''), n, n))
+            for p in S._j(R['duty_json'])]
+    return dict(R, duty_json=json.dumps(duty)), dict(
+        units=n, duty=duty, assumed='equal sharing between the units',
+        not_modelled=['how the units\' drivers share torque', 'unequal stiffness of the gear trains',
+                      'the joint\'s structure between the units'])
+
+
 def solve(manager=None, request='', motor_design='', motor_count='', gang_cooling='', bus_v='', generator='',
           reduction='', gang_gap_mm='', fatigue_margin='', save_as='', drum_turns_per_joint_turn='', drum_turns='',
-          passed_cord_loads='', **_):
+          passed_cord_loads='', units_on_joint='', **_):
     """analysis motors-own-drive-unit-solve"""
     R = S.named(manager, 'MechanicalDriveRequest', request or 'mdr-own-arm-shoulder-on-base')
     if R is None:
@@ -233,6 +251,9 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
     R, passed = with_passed_cords(manager, R, passed_cord_loads)
     if isinstance(passed, str):
         return dict(ok=False, refusal=passed)
+    R, shared = one_of_several(R, units_on_joint)
+    if isinstance(shared, str):
+        return dict(ok=False, refusal=shared)
     G = S.named(manager, 'MechanicalDriveUnitGenerator', generator or 'mdug-gang-planetary-vernier')
     if G is None or G['status'] != 'built':
         return dict(ok=False, refusal='no built MechanicalDriveUnitGenerator %r' % generator)
@@ -252,6 +273,8 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
         out['cord'] = cord
     if passed:
         out['passed_cord_loads'] = passed
+    if shared:
+        out['units_on_joint'] = shared
     if save_as and out.get('ok'):
         if manager is None:
             return dict(ok=False, refusal='nowhere to save %r: no manager' % save_as)

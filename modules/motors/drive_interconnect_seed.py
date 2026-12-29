@@ -762,6 +762,8 @@ DRIVE_ANALYSES = [
                                    "request's)",
       'drum_turns': 'cord-connected requests only: the turns the drum makes over every pose, from mech-pulley-route '
                     '(it also follows the bends the cords pass)',
+      'units_on_joint': 'how many equal units drive this joint together, each from its own side (default 1); this '
+                        'unit is solved for its share',
       'passed_cord_loads': 'JSON [{"request": ..., "share": ...}]: cord drives that pass this joint; each adds share '
                            'x its own joint torque to this duty (share from mech-pulley-search)',
       'save_as': 'write the unit as the MechanicalDriveUnitDefinition row of this name, with its interconnect rows'},
