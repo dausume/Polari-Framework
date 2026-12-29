@@ -30,6 +30,7 @@ from materialsScience import arm_models, arm_samples
 from robot_mounts import robot_mounts_basis as B
 from robot_mounts.custom import tool_heads as TH
 from robot_mounts.custom import tool_scene as TS
+from robot_mounts.custom import tool_task as TT
 
 ok = []
 
@@ -316,6 +317,24 @@ if ARM_CAN:
 else:
     check('THE SAME SCREW WITH NO DOCK is refused: nothing was shown to take %.1f N m on the arm' % BIT_NM,
           fr_['ok'] is False and 'nothing is shown' in fr_['why'], fr_)
+
+# ---- the whole task, measured: the figures the physics side builds duty and heat on
+ts, sim = scene(3, None)
+ts.run(1.0)
+sim.screw = True
+T = TT.run(ts, [('move', 'rack', 3.0), ('take', 'rack'), ('move', 'dock', 3.0), ('work', 'dock', BIT_NM, SP['speed'], True), ('finish', 'dock'),
+                ('move', 'rack', 3.0), ('put_down', 'rack')], POSE, {}, moving_rad_s=0.01, settle_s=3.0, settled_rad=0.003, work_timeout_s=5.0)
+tj = [T['joints'][j] for j in JOINTS]
+check('THE TASK MEASURED (empty to the rack, take the driver, to the dock, drive the screw with the arm let go, take the head '
+      'back, to the rack, put it down), moves of 3 s each: %.2f s, a lower bound (locks and seating have no duration: %d '
+      'named). Per joint 1..7: moving %s s; peak speed %s rad/s; rms drive %s N m; peak drive %s N m. Spindle: %.2f s '
+      'running, rms %.2f N m, peak %.1f rad/s, %.1f rad turned'
+      % (T['time_s'], len(T['not_stated']), ' / '.join('%.2f' % x['moving_s'] for x in tj), ' / '.join('%.2f' % x['peak_speed_rad_s'] for x in tj),
+         ' / '.join('%.2f' % x['rms_torque_nm'] for x in tj), ' / '.join('%.2f' % x['peak_torque_nm'] for x in tj),
+         T['spindle']['running_s'], T['spindle']['rms_torque_nm'], T['spindle']['peak_speed_rad_s'], T['spindle']['turned_rad']),
+      all((r['answer'] == 'applied' and r['settled']) if r['step'][0] == 'move' else r['answer']['ok'] for r in T['steps'])
+      and next(r for r in T['steps'] if r['step'][0] == 'work')['seated'] and T['lower_bound'] and ts.changer.seated['rack'] == 'driver'
+      and all(x['peak_torque_nm'] <= e + 1e-9 for x, e in zip(tj, EFFORT)), [(r['step'][0], r['answer'], r.get('settled'), r.get('off_rad')) for r in T['steps']])
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

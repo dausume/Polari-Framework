@@ -16,6 +16,7 @@ from controlspace.custom import control_timing as TM
 from robot_mounts import robot_mounts_basis as B
 from robot_mounts.custom import tool_heads as TH
 from robot_mounts.custom import tool_scene as TS
+from robot_mounts.custom import tool_task as TT
 
 ok = []
 
@@ -244,6 +245,49 @@ check('the spindle\'s loop is a timed loop like a joint\'s: a run replays exactl
       'and the screw seats under either seed. Its step delay (under half a millisecond in the kept profile) is shorter '
       'than this world\'s 1 ms step, so the draw does not show in the angle here: %s' % (A[0], 'the two seeds agree' if A[0] == Bv[0] else 'the two seeds differ'),
       A == A2 and A[1] and Bv[1] and abs(A[0] - Bv[0]) < 0.5, (A, Bv))
+
+# ---- a task, measured
+STEPS = [('move', 'rack_g', 1.0), ('put_down', 'rack_g'), ('move', 'rack_d', 1.0), ('take', 'rack_d'), ('move', 'dock', 1.0),
+         ('work', 'dock', 0.6, 30.0, True), ('finish', 'dock'), ('move', 'away', 1.0)]
+KW = dict(moving_rad_s=0.01, settle_s=2.0, settled_rad=0.002, work_timeout_s=5.0)
+
+
+def task(dwell):
+    ts, w = scene(7)
+    ts.run(1.0)
+    w.screw = True
+    return TT.run(ts, STEPS, POSE, dwell, **KW), ts
+
+
+T0, ts0 = task({})
+T1, _ = task(dict(lock=0.2, unlock=0.2, seat=0.3))
+ja = T0['joints']['a']
+mv = [r for r in T0['steps'] if r['step'][0] == 'move']
+wk_ = next(r for r in T0['steps'] if r['step'][0] == 'work')
+check('a whole task measured (gripper down, driver up, to the dock, drive the screw with the arm let go, take the head '
+      'back, move away): every step answered and every move settled; the task took %.2f s, a LOWER BOUND because the '
+      'locks and the seating have no stated duration (%d such, named); joint a moved for %.2f s and held for %.2f s, peak '
+      '%.2f rad/s, rms drive %.2f N m; the spindle ran %.2f s to a peak of %.1f rad/s and seated the screw'
+      % (T0['time_s'], len(T0['not_stated']), ja['moving_s'], ja['holding_s'], ja['peak_speed_rad_s'], ja['rms_torque_nm'],
+         T0['spindle']['running_s'], T0['spindle']['peak_speed_rad_s']),
+      all((r['answer'] == 'applied') if r['step'][0] == 'move' else r['answer']['ok'] for r in T0['steps']) and all(r['settled'] for r in mv)
+      and T0['lower_bound'] and any('lock' in m for m in T0['not_stated']) and wk_['seated'] and ts0.changer.on_arm == 'drv'
+      and abs(ja['moving_s'] + ja['holding_s'] - T0['time_s']) < 1e-9 and 3.0 < ja['moving_s'] < 6.0 and ja['peak_speed_rad_s'] > 0.3
+      and 4.0 < ja['rms_torque_nm'] < 9.0 and abs(sum(r['seconds'] for r in T0['steps']) - T0['time_s']) < 1e-9
+      and T0['spindle']['peak_torque_nm'] == 0.6, (T0['time_s'], T0['not_stated'], ja))
+n_lock = 8                # put_down, take, work with the arm letting go, finish: a lock and an unlock each
+check('with the dwells stated (lock 0.2 s, unlock 0.2 s, seat 0.3 s) nothing is left unstated, the time is no longer a '
+      'lower bound, and the task is longer by exactly those holds, 8 x 0.2 + 2 x 0.3 = 2.2 s (%.2f s against %.2f s): the arm '
+      'holds while a lock closes, and the spindle starts only after the dock has locked'
+      % (T1['time_s'], T0['time_s']),
+      not T1['lower_bound'] and T1['not_stated'] == [] and abs(T1['time_s'] - T0['time_s'] - (n_lock * 0.2 + 2 * 0.3)) < 0.02, (T1['time_s'], T0['time_s']))
+fa = dict(operations=['guide', 'strip', 'cut'], cut=dict(feed_between_strip_and_cut_m=0.024))
+f1 = TT.feed_steps(fa, 0.30, 0.05, dict(strip=0.5, cut=0.2))
+f2 = TT.feed_steps(fa, 0.30, None, dict(cut=0.2))
+check('one feed of a wire as timed steps: 0.30 m at 0.05 m/s is 6.0 s, strip 0.5 s, feed on 0.024 m (0.48 s), cut 0.2 s: '
+      '7.18 s; with the feed drive\'s speed and the strip\'s time not stated the total is unknown and both are named',
+      abs(f1['seconds'] - 7.18) < 1e-9 and [r['step'] for r in f1['steps']] == ['feed through the guide', 'strip', 'feed on to the cut place', 'cut']
+      and f2['seconds'] is None and len(f2['not_stated']) == 2, (f1, f2))
 
 # ---- refusals at construction
 def build(**k):

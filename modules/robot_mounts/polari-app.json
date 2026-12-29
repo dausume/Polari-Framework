@@ -68,7 +68,8 @@
    "custom/mount_map",
    "custom/sleeve_mechanism",
    "custom/tool_heads",
-   "custom/tool_scene"
+   "custom/tool_scene",
+   "custom/tool_task"
   ]
  },
  "classes": [

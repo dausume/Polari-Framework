@@ -146,6 +146,12 @@ A drive unit is named, never described: its mass, torque and speed are given by 
 leave while a station and the coupling both hold a head, the world is told what rides on the arm after every change,
 and each head with an engine has a spindle loop that is a timed loop like a joint's.
 
+`custom/tool_task.py` runs a task on the tool scene step by step and measures it: each step's time, and per joint
+the time moving, the peak speed and the rms and peak drive torque; the spindle's running time, torque and turns.
+These are the orchestration's figures the physics side builds duty, heat and supply on (division of work, Dustin
+2026-12-29). A lock closing or a head seating has no duration unless the caller states one (`dwell`): a missing one
+is named and the task's time is then a lower bound. `feed_steps` gives one feed of a wire as timed steps.
+
 On the OpenArm v2 model with the plan's benchmark driver (0.31 kg, 5 N m; `tool_scene_mujoco_selftest`): the arm
 carries it at every pose of its sample set (no joint above 46 % of its effort with the 1 kg payload as well); taking
 it moves the arm 0.015 rad for a moment; at the dock none of the spindle's torque reaches the arm; with no dock the
