@@ -2,13 +2,16 @@
  * C-atom run-control-loop, isotope `interpreted` (cs-12, controlspace): ONE control loop whose controller is a PROGRAM
  * (the image of a no-code ControlDesign, controlspace.custom.control_vm) that can be replaced while the firmware runs.
  *
- * PLAIN C99, integers only. It names no register and uses no interrupt syntax: everything the chip does is asked of
- * the generated HAL header by ROLE (HAL_TICK_*, HAL_ADC_*, HAL_DRIVE_*, HAL_DIR_*, HAL_UART_*), so this text is the
+ * PLAIN C99, integers only. It names no register and has no interrupt syntax of its own: everything the chip does is asked
+ * of the generated HAL header by ROLE (HAL_TICK_*, HAL_ADC_*, HAL_DRIVE_*, HAL_DIR_*, HAL_UART_*, HAL_CPU_*), so this text is the
  * same on every chip the HAL answers for. Every number that depends on the board (division factors, rates, full-scale
  * counts, what the interpreter may hold) is in the generated ctl_app_cfg.h, stated by the build.
  *
- * The period is kept by POLLING the tick's flag and bytes are taken by POLLING the receiver. Limit, stated: a period's
- * work must finish within one tick, or ticks are lost (counted in ctl_app.lost only where the chip can tell; here not).
+ * The tick and the receiver are INTERRUPTS, but their syntax is the HAL's: HAL_TICK_HANDLER and HAL_UART_RX_HANDLER are the
+ * function headers of the two handlers in the chip's own form. The tick's handler only counts; the receiver's only puts the
+ * byte in a ring. Everything else runs from ctl_app_poll(), so no tick is lost while a period is computed (up to 255 behind)
+ * and no byte is lost while the ring has room (CTL_APP_RX_RING bytes; a byte with no room is counted in rx_lost and the
+ * frame it belonged to fails its checksum).
  *
  * What it does every control period: one conversion of the sensor, to a count; the program's step; the drive.
  * With no program, with the loop off, or after a fault, the drive is 0.
@@ -17,8 +20,8 @@
  * this build can run it: one setpoint and one measurement in, one output, the build's fraction bits, a period that
  * is a whole number of ticks.
  *
- * The link's framing (which bytes are a command, a program part, a report) is the generated codec's and is not in this
- * file: bytes received are handed to ctl_link_rx(), and ctl_app_tx() sends one.
+ * The link (ctl_link.h, included below) is the standing generated codec: commands and program parts in, reports and
+ * answers out. Sending never waits: bytes leave from ctl_app_poll() as the transmitter takes them.
  */
 #include <stdint.h>
 
@@ -41,22 +44,49 @@ typedef struct {
     uint32_t periods, ticks_per_period, tick;
     uint16_t code, duty;
     uint8_t enable, fault, saturated, refusal, sp_slot, y_slot;
+    uint8_t ticks_seen, rx_tail, behind;        /* behind: the most ticks ever found waiting at one poll */
 } ctl_app_t;
 
 static ctl_app_t ctl_app;
 
-void ctl_link_rx(uint8_t byte);     /* the generated link: one received byte */
+/* what the two handlers write (one byte each, so reading them needs no guard on any chip) */
+static volatile uint8_t ctl_ticks, ctl_rx_head, ctl_rx_lost;
+static uint8_t ctl_rx_ring[CTL_APP_RX_RING];
+typedef char ctl_app_rx_ring_is_a_power_of_two_up_to_256[
+    (CTL_APP_RX_RING >= 2 && CTL_APP_RX_RING <= 256 && (CTL_APP_RX_RING & (CTL_APP_RX_RING - 1)) == 0) ? 1 : -1];
+
+HAL_TICK_HANDLER
+{
+    ctl_ticks++;
+}
+
+HAL_UART_RX_HANDLER
+{
+    const uint8_t byte = HAL_UART_READ();
+    const uint8_t next = (uint8_t)((ctl_rx_head + 1u) & (CTL_APP_RX_RING - 1u));
+    if (next == ctl_app.rx_tail) { if (ctl_rx_lost != 255u) ctl_rx_lost++; return; }
+    ctl_rx_ring[ctl_rx_head] = byte;
+    ctl_rx_head = next;
+}
 
 static int64_t ctl_app_div(int64_t num, int64_t den)   /* rounded half away from zero; den > 0 */
 {
     return (num >= 0) ? (num + den / 2) / den : -((-num + den / 2) / den);
 }
 
-void ctl_app_tx(uint8_t byte)
+/* one byte to the line if the transmitter can take it now -> 1 sent, 0 not */
+static uint8_t ctl_app_tx_try(uint8_t byte)
 {
-    while (!HAL_UART_TX_READY()) { }
+    if (!HAL_UART_TX_READY()) return 0;
     HAL_UART_WRITE(byte);
+    return 1;
 }
+
+static void ctl_link_init(void);
+static void ctl_link_rx(uint8_t byte);      /* one received byte */
+static void ctl_link_period(void);          /* a control period has run */
+static void ctl_link_idle_tick(void);       /* a tick with no program loaded */
+static void ctl_link_send(void);            /* bytes waiting to leave */
 
 void ctl_app_init(void)
 {
@@ -73,11 +103,17 @@ void ctl_app_init(void)
     HAL_UART_FRAME_8N1();
     HAL_UART_TX_ENABLE();
     HAL_UART_RX_ENABLE();
+    ctl_ticks = 0; ctl_rx_head = 0; ctl_rx_lost = 0;
+    ctl_app.ticks_seen = 0; ctl_app.rx_tail = 0; ctl_app.behind = 0;
     ctl_load_init(&ctl_app.load);
     ctl_app.setpoint = 0; ctl_app.measurement = 0; ctl_app.output = 0; ctl_app.error = 0;
     ctl_app.periods = 0; ctl_app.ticks_per_period = 0; ctl_app.tick = 0; ctl_app.code = 0; ctl_app.duty = 0;
     ctl_app.enable = 0; ctl_app.fault = 0; ctl_app.saturated = 0; ctl_app.refusal = CTL_APP_R_NONE;
     ctl_app.sp_slot = 0; ctl_app.y_slot = 1;
+    ctl_link_init();
+    HAL_UART_RX_IRQ_ENABLE();
+    HAL_TICK_IRQ_ENABLE();
+    HAL_CPU_IRQ_ENABLE_ALL();
 }
 
 static void ctl_app_drive(int32_t count)
@@ -122,17 +158,6 @@ static void ctl_app_period(void)
     }
     ctl_app_drive(ctl_app.output);
     ctl_app.periods++;
-}
-
-/* called as often as possible: bytes in, and the period when its tick has come */
-void ctl_app_poll(void)
-{
-    while (HAL_UART_RX_READY()) ctl_link_rx(HAL_UART_READ());
-    if (HAL_TICK_ELAPSED()) {
-        HAL_TICK_ELAPSED_CLEAR();
-        if (ctl_app.ticks_per_period == 0UL) return;        /* no program yet: nothing to time */
-        if (++ctl_app.tick >= ctl_app.ticks_per_period) { ctl_app.tick = 0; ctl_app_period(); }
-    }
 }
 
 /* a command: a setpoint (a count) and / or enable. -> applied | rejected-invalid | rejected-busy */
@@ -185,8 +210,30 @@ uint8_t ctl_app_commit(void)
         ctl_app.tick = 0;
         ctl_app_sense();
         ctl_app.setpoint = ctl_app.measurement;              /* nothing is commanded yet: hold where it stands */
+        ctl_app.error = 0; ctl_app.output = 0; ctl_app.saturated = 0;
     }
     return r;
+}
+
+#include "ctl_link.h"               /* the link: the standing generated codec around the functions above */
+
+/* called as often as possible: the bytes that arrived, one tick if one is due, the bytes waiting to leave */
+void ctl_app_poll(void)
+{
+    uint8_t due;
+    while (ctl_app.rx_tail != ctl_rx_head) {
+        const uint8_t byte = ctl_rx_ring[ctl_app.rx_tail];
+        ctl_app.rx_tail = (uint8_t)((ctl_app.rx_tail + 1u) & (CTL_APP_RX_RING - 1u));
+        ctl_link_rx(byte);
+    }
+    due = (uint8_t)(ctl_ticks - ctl_app.ticks_seen);
+    if (due) {
+        if (due > ctl_app.behind) ctl_app.behind = due;
+        ctl_app.ticks_seen++;
+        if (ctl_app.ticks_per_period == 0UL) ctl_link_idle_tick();          /* no program yet: nothing to time */
+        else if (++ctl_app.tick >= ctl_app.ticks_per_period) { ctl_app.tick = 0; ctl_app_period(); ctl_link_period(); }
+    }
+    ctl_link_send();
 }
 
 #ifndef CTL_APP_NO_MAIN

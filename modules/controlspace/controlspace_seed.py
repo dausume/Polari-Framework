@@ -29,13 +29,23 @@ SEED_CONTROL_ENUM_MAPPINGS = [
      'labels_json': json.dumps(labels), 'unknown_label': 'unknown', 'wire_type': 'u8', 'origin': 'seeded',
      'notes': _ENUM_NOTES[f]}
     for f, labels in sorted(ENUMS.items())]
-# cs-12: the one word field of ControlProgramPart, the same way
+# cs-12: the word fields of ControlProgramPart, the same way
 from controlspace.custom.control_vm import PART_ENUMS as _PART_ENUMS  # noqa: E402
+_PART_NOTES = {
+    'step': 'cs-12: begin (the program\'s whole length follows) | data (bytes at an offset) | commit (run it, if '
+            'complete, checked and the loop is off). Wire: 1 byte (0 = unknown).',
+    'result': 'cs-12: a device\'s answer to one part, by its command number: the loader\'s results in their order '
+              '(controlspace.custom.control_vm.RESULTS), then malformed (a part without what its step needs). '
+              'Wire: 1 byte (0 = unknown).',
+    'reason': 'cs-12: with result program, why the device cannot run the program: none, then the interpreter\'s '
+              'checks in their order (control_vm.ERRORS), then the loop\'s own (its shape, its fraction bits, its '
+              'period against this board\'s tick). Wire: 1 byte (0 = unknown).',
+}
 SEED_CONTROL_ENUM_MAPPINGS += [
-    {'name': 'ControlProgramPart.step', 'object_class': 'ControlProgramPart', 'field': 'step',
-     'labels_json': json.dumps(_PART_ENUMS['step']), 'unknown_label': 'unknown', 'wire_type': 'u8', 'origin': 'seeded',
-     'notes': 'cs-12: begin (the program\'s whole length follows) | data (bytes at an offset) | commit (run it, if '
-              'complete, checked and the loop is off). Wire: 1 byte (0 = unknown).'}]
+    {'name': 'ControlProgramPart.%s' % f, 'object_class': 'ControlProgramPart', 'field': f,
+     'labels_json': json.dumps(labels), 'unknown_label': 'unknown', 'wire_type': 'u8', 'origin': 'seeded',
+     'notes': _PART_NOTES[f]}
+    for f, labels in sorted(_PART_ENUMS.items())]
 
 CONTROLSPACE_SEED_PAIRS = [
     ('ControlDesign', ControlDesign, SEED_CONTROL_DESIGNS),

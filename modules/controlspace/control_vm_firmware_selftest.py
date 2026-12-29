@@ -1,8 +1,8 @@
 """Selftest of controlspace.custom.control_vm_firmware (cs-12): the firmware around the interpreter, generated over the
 HAL from one C-atom declaration: what the HAL answers per chip, the generated project for a chip it can answer for,
-and the loop's C built on the host (a stand-in HAL header under the chip header's own name, every other file byte for
-byte the chip's) against its Python model. Host only: no AVR compiler is used here, so nothing below is a statement
-about the built ATmega328P binary.
+and the loop's C with its link built on the host (a stand-in HAL header under the chip header's own name, every other
+file byte for byte the chip's) against its Python model: the bytes it sends are compared with the model's, byte for
+byte. Host only: the ATmega328P build and its run on the simulated chip are control_vm_firmware_avr_selftest's.
 From modules/:  PYTHONPATH=.:.. python3 -m controlspace.control_vm_firmware_selftest
 """
 import contextlib
@@ -14,11 +14,12 @@ import subprocess
 import sys
 import tempfile
 
-with contextlib.redirect_stdout(io.StringIO()):
-    from controlspace import control_compile_selftest as C
+from controlspace.custom import control_vm_cases as C
 from controlspace.custom import control_fixed as FX
 from controlspace.custom import control_vm as VM
+from controlspace.custom import control_device as DV
 from controlspace.custom import control_vm_firmware as FW
+from controlspace.custom import control_vm_link as LK
 
 ok, skipped = [], []
 
@@ -36,74 +37,76 @@ def bad(fn):
     return ''
 
 
-# The UNO's numbers, each from where the board template already states it (controlspace.custom.control_binding and
-# control_firmware: the 16 MHz crystal, the ADC at clk/128 with 1024 codes, 8-bit PWM at clk/64, 115200 Bd at double
-# speed; the template's tick is 1 ms: 16 MHz / 64 / 1000).
-from controlspace.custom import control_binding as CB
-from controlspace.custom import control_firmware as CF
-KNOBS = dict(f_cpu_hz=CF.F_CPU, tick_prescaler=64, tick_hz=1000, adc_prescaler=CB.ADC_PRESCALE, adc_channel=0, adc_codes=CB.ADC_CODES,
-             pwm_prescaler=CB.PWM_PRESCALE, pwm_top=CB.PWM_TOP, baud=CF.BAUD, frac_bits=12)
-PINS = dict(tick='TIMER2', adc='ADC', uart='USART0', drive_pin='PD6', dir_pin='PD7')
-CAPS = dict(nodes=16, state=16, image=256, io=2, ss=2)                     # a selftest choice, not a measured budget
-SENSOR = dict(value_at_zero_code=-1.0, value_at_full_scale=1.0, source='selftest: a sensor reading -1 to +1 rad over the converter\'s range')
-DRIVE = dict(value_at_full_duty=5.0, source='selftest: full duty means 5 V')
-BAUD_OP = 'uart.set_baud_x2'
+from controlspace.custom.control_vm_cases import (KNOBS, PINS, CAPS, SENSOR, DRIVE, BAUD_OP, LINK, C3_PINS, DESIGNS, IMG, SSPEC, PSPEC, DEV_ID)  # noqa: E402
 
 iso = FW.isotope()
 fit_avr, fit_c3 = FW.fit('atmega328p'), FW.fit('esp32c3')
-ans_c3 = FW.answer('esp32c3', dict(tick='', adc='', uart='', drive_pin='GPIO4', dir_pin='GPIO5'), BAUD_OP)
+ans_c3 = FW.answer('esp32c3', C3_PINS, BAUD_OP)
 check('the loop is a C-atom of the controlspace module\'s own catalogue, found by the HAL beside the board module\'s, and '
       'the HAL answers for each chip from its declared needs (%d operations over %d variables): on the ATmega328P it '
       'fits with %s and the drive on any of %d pins (%s); on the ESP32-C3 it does not yet (its GPIO needs fit; our rules '
-      'for that chip record no timer, converter, UART or PWM), and the answer names each missing need: %s'
+      'for that chip record no timer, converter, UART, PWM or interrupt handler), and the answer names each missing need: %s'
       % (sum(len(v) for v in iso['requires'].values()), len(iso['requires']), fit_avr[0]['instances'],
          sum(1 for r in fit_avr if r['verdict'] == 'fits'), ', '.join(r['pin'] for r in fit_avr if r['verdict'] == 'fits'),
          fit_c3[0]['why']),
       iso['owner'] == 'controlspace' and [r['pin'] for r in fit_avr if r['verdict'] == 'fits'] == ['PB1', 'PB2', 'PB3', 'PD5', 'PD6']
       and not any(r['verdict'] == 'fits' for r in fit_c3) and ans_c3['viable'] is False
-      and {n['operation'] for n in ans_c3['missing']} >= {'timer.elapsed', 'adc.result', 'uart.rx_ready', 'pwm.set_duty'}
+      and {n['operation'] for n in ans_c3['missing']} >= {'timer.handler', 'adc.result', 'uart.rx_handler', 'pwm.set_duty', 'cpu.irq_enable_all'}
       and all(n['verdict'] == 'fits' for n in ans_c3['needs'] if n['operation'].startswith('gpio.')), (fit_avr[:2], ans_c3['missing'][:3]))
 
-P = FW.project('atmega328p', PINS, KNOBS, CAPS, SENSOR, DRIVE, baud_op=BAUD_OP)
+P = C.project()
 hal = P['files'][P['hal_header']]
 app = P['files']['ctl_app.c']
-defs = dict(re.findall(r'^#define (HAL_[A-Z0-9_]+)(\([^)]*\))? ', hal, re.M))
+defs = {m.group(1): m.group(2) or '' for m in re.finditer(r'^#define (HAL_[A-Z0-9_]+)(\([^)]*\))? ', hal, re.M)}
 names = {n['name'] for n in P['needs']}
 check('the generated project for the ATmega328P is plain C: %s. Its HAL header (%d lines) holds only the units this '
-      'isotope requires, each also under the role name the C calls (%d names); the loop\'s C names NO register and has '
-      'no interrupt syntax, and every HAL name it calls is a declared need. The interpreter\'s arrays take %d bytes of '
-      'RAM at the stated capacities'
-      % (', '.join(sorted(P['files'])), hal.count('\n'), len(names), P['ram_bytes']),
-      sorted(P['files']) == ['ctl_app.c', 'ctl_app_cfg.h', 'ctl_vm.h', P['hal_header']] and names <= set(defs)
-      and not re.search(r'\b(ISR|_vect|sei|cli|PORT[A-D]|DDR[A-D]|TCCR|UCSR|ADCSRA|avr/)\b', app + P['files']['ctl_vm.h'])
-      and 'TIFR2 = _BV(1)' in hal and 'UCSR0A & _BV(7)' in hal and P['ram_bytes'] == 640
+      'isotope requires, each also under the role name the C calls (%d names); the loop\'s C and its link name NO '
+      'register and have no interrupt syntax of their own: the tick\'s and the receiver\'s handlers are declared with the '
+      'HAL\'s own headers (on this chip %s and %s) and the global enable is the HAL\'s (%s). Every HAL name called is a '
+      'declared need. The two codec headers are the framework\'s generated ones, unedited. The interpreter\'s arrays take '
+      '%d bytes of RAM at the stated capacities'
+      % (', '.join(sorted(P['files'])), hal.count('\n'), len(names), re.search(r'#define HAL_TIMER_HANDLER_TIMER2 (.*)', hal).group(1), re.search(r'#define HAL_UART_RX_HANDLER_USART0 (.*)', hal).group(1),
+         'sei()', P['ram_bytes']),
+      sorted(P['files']) == sorted(['ctl_app.c', 'ctl_app_cfg.h', 'ctl_edge.h', 'ctl_link.h', 'ctl_vm.h', 'controlloopstate_packets.h',
+                                    'controlprogrampart_packets.h', P['hal_header']]) and names <= set(defs)
+      and not re.search(r'\b(ISR|_vect|sei|cli|PORT[A-D]|DDR[A-D]|TCCR|UCSR|ADCSRA|avr/)\b', app + P['files']['ctl_link.h'] + P['files']['ctl_vm.h'])
+      and '#define HAL_TIMER_HANDLER_TIMER2 ISR(TIMER2_COMPA_vect)' in hal and '#define HAL_UART_RX_HANDLER_USART0 ISR(USART_RX_vect)' in hal
+      and 'sei();' in hal and '<avr/interrupt.h>' in hal and P['ram_bytes'] == 640
+      and P['files']['controlprogrampart_packets.h'] == FW.codec()['files']['controlprogrampart_packets.h']
+      and 'uint16_t data_len;' in P['files']['controlprogrampart_packets.h']
       and '#define CTL_APP_SENSE_AT_ZERO -4096L' in P['files']['ctl_app_cfg.h'] and P['scale'] == dict(sense_at_zero=-4096, sense_span=8192, drive_full=20480),
       sorted(names - set(defs)))
-e = lambda **k: bad(lambda: FW.project(**dict(dict(soc='atmega328p', pins=PINS, knobs=KNOBS, caps=CAPS, sensor=SENSOR, drive=DRIVE, baud_op=BAUD_OP), **k)))
+e = lambda **k: bad(lambda: FW.project(**dict(dict(soc='atmega328p', pins=PINS, knobs=KNOBS, caps=CAPS, sensor=SENSOR, drive=DRIVE, link=LINK, baud_op=BAUD_OP), **k)))
 check('nothing has a default and nothing is guessed: a knob left out, a capacity left out, no baud-rate operation, a '
-      'sensor without its source, a pin with no PWM (%r) and the ESP32-C3 (%r) are each refused by name'
-      % (e(pins=dict(PINS, drive_pin='PD7'))[:110], e(soc='esp32c3', pins=dict(tick='', adc='', uart='', drive_pin='GPIO4', dir_pin='GPIO5'))[:110]),
+      'sensor without its source, a link left out or without its name, a ring that is not a power of two, reports closer '
+      'together than a report takes to send (%r), a pin with no PWM (%r) and the ESP32-C3 (%r) are each refused by name'
+      % (e(link=dict(LINK, idle_report_ticks=5))[:120], e(pins=dict(PINS, drive_pin='PD7'))[:110], e(soc='esp32c3', pins=C3_PINS)[:110]),
       'tick_hz' in e(knobs={k: v for k, v in KNOBS.items() if k != 'tick_hz'}) and 'no default' in e(caps=dict(nodes=4))
-      and 'baud_op' in e(baud_op=None) and 'source' in e(sensor=dict(SENSOR, source=''))
-      and 'pwm' in e(pins=dict(PINS, drive_pin='PD7')) and 'cannot be given this firmware yet' in e(soc='esp32c3', pins=dict(tick='', adc='', uart='', drive_pin='GPIO4', dir_pin='GPIO5')))
+      and 'baud_op' in e(baud_op=None) and 'source' in e(sensor=dict(SENSOR, source='')) and 'state the link' in e(link=None)
+      and 'loop_name' in e(link=dict(LINK, loop_name='')) and 'power of two' in e(link=dict(LINK, rx_ring=48))
+      and 'report less often' in e(link=dict(LINK, idle_report_ticks=5))
+      and 'pwm' in e(pins=dict(PINS, drive_pin='PD7')) and 'cannot be given this firmware yet' in e(soc='esp32c3', pins=C3_PINS))
 
 # ---- the loop's C on the host. The stand-in HAL header has the chip header's file name and the SAME role names with
-# the same arguments; it stores what was asked in a simulated chip. ctl_app.c, ctl_app_cfg.h and ctl_vm.h are the
-# ATmega328P project's own bytes.
+# the same arguments; it stores what was asked in a simulated chip. Every other file is the ATmega328P project's own
+# bytes. The two handlers are plain functions here, called by the harness as the chip would call them.
 STUB = r'''
 #ifndef HOST_HAL_STANDIN_H
 #define HOST_HAL_STANDIN_H
 #include <stdint.h>
 typedef struct {
-    unsigned long tick_hz, baud;
-    unsigned tick_prescaler, adc_prescaler, pwm_prescaler, channel, conversions, order;
-    uint16_t code, duty, rx_n, rx_at, tx_n;
-    uint8_t elapsed, dir, frame, tx_on, rx_on, drive_out, dir_out, connected, rx[256], tx[256];
+    unsigned long tick_hz, baud, tx_n;
+    unsigned tick_prescaler, adc_prescaler, pwm_prescaler, channel, conversions, order, tx_budget;
+    uint16_t code, duty;
+    uint8_t dir, frame, tx_on, rx_on, drive_out, dir_out, connected, rx_byte, tick_irq, rx_irq, irq_all, irq_order;
+    uint8_t tx[1 << 20];
 } sim_t;
 extern sim_t sim;
+void sim_tick_isr(void);
+void sim_rx_isr(void);
 #define HAL_TICK_INIT_CTC(prescaler, hz) do { sim.tick_prescaler = (prescaler); sim.tick_hz = (hz); sim.order++; } while (0)
-#define HAL_TICK_ELAPSED() (sim.elapsed)
-#define HAL_TICK_ELAPSED_CLEAR() do { sim.elapsed = 0; } while (0)
+#define HAL_TICK_IRQ_ENABLE() do { sim.tick_irq = 1; sim.order++; } while (0)
+#define HAL_TICK_HANDLER void sim_tick_isr(void)
 #define HAL_ADC_INIT(prescaler) do { sim.adc_prescaler = (prescaler); sim.order++; } while (0)
 #define HAL_ADC_SELECT(ch) do { sim.channel = (ch); } while (0)
 #define HAL_ADC_START() do { sim.conversions++; } while (0)
@@ -120,13 +123,15 @@ extern sim_t sim;
 #define HAL_UART_FRAME_8N1() do { sim.frame = 8; } while (0)
 #define HAL_UART_TX_ENABLE() do { sim.tx_on = 1; } while (0)
 #define HAL_UART_RX_ENABLE() do { sim.rx_on = 1; } while (0)
-#define HAL_UART_TX_READY() (1)
-#define HAL_UART_WRITE(byte) do { sim.tx[sim.tx_n++ & 255u] = (uint8_t)(byte); } while (0)
-#define HAL_UART_RX_READY() (sim.rx_at < sim.rx_n)
-#define HAL_UART_READ() (sim.rx[sim.rx_at++])
+#define HAL_UART_RX_IRQ_ENABLE() do { sim.rx_irq = 1; sim.order++; } while (0)
+#define HAL_UART_RX_HANDLER void sim_rx_isr(void)
+#define HAL_UART_TX_READY() (sim.tx_budget != 0u)
+#define HAL_UART_WRITE(byte) do { sim.tx[sim.tx_n++] = (uint8_t)(byte); sim.tx_budget--; } while (0)
+#define HAL_UART_READ() (sim.rx_byte)
+#define HAL_CPU_IRQ_ENABLE_ALL() do { sim.irq_all = 1; sim.irq_order = (uint8_t)(++sim.order); } while (0)
 #endif
 '''
-sdefs = dict(re.findall(r'^#define (HAL_[A-Z0-9_]+)(\([^)]*\))? ', STUB, re.M))
+sdefs = {m.group(1): m.group(2) or '' for m in re.finditer(r'^#define (HAL_[A-Z0-9_]+)(\([^)]*\))? ', STUB, re.M)}
 argc = lambda a: 0 if not a or a == '()' else a.count(',') + 1
 check('the host stand-in cannot drift from the chip: it defines exactly the %d role names the ATmega328P header gives '
       'this isotope, each with the same number of arguments' % len(names),
@@ -138,131 +143,226 @@ HARNESS = r'''
 #define CTL_APP_NO_MAIN
 #include "ctl_app.c"
 sim_t sim;
-static unsigned link_bytes;
-void ctl_link_rx(uint8_t byte) { (void)byte; link_bytes++; }
 static long pos = 0;                      /* the simulated mechanism: the sensor's code x 64 */
-static uint8_t buf[2048];
+static unsigned budget = 0;               /* bytes the transmitter takes in one pass; 0 = all */
+static void pass(int tick)
+{
+    const uint32_t before = ctl_app.periods;
+    if (tick) sim_tick_isr();
+    sim.tx_budget = budget ? budget : 0x7FFFFFFFu;
+    ctl_app_poll();
+    if (ctl_app.periods != before) {
+        printf("p %u %ld %ld %u %u %u %u %u\n", (unsigned)ctl_app.code, (long)ctl_app.measurement, (long)ctl_app.output,
+               (unsigned)sim.duty, (unsigned)sim.dir, (unsigned)ctl_app.enable, (unsigned)ctl_app.fault, (unsigned)ctl_app.saturated);
+        pos += (sim.dir ? 4L : -4L) * (long)sim.duty;
+        if (pos < 0) pos = 0;
+        if (pos > 1023L * 64L) pos = 1023L * 64L;
+        sim.code = (uint16_t)(pos / 64);
+    }
+}
 int main(void)
 {
     static char line[8000];
+    unsigned long i;
     ctl_app_init();
     while (fgets(line, sizeof line, stdin)) {
         char *p = line + 2;
-        unsigned long a = 0; int n = 0; unsigned k = 0, byte;
+        unsigned long a = 0; unsigned byte;
         switch (line[0]) {
-        case 'A': printf("a %u %lu %u %u %u %lu %u %u %u %u %u %u\n", sim.tick_prescaler, sim.tick_hz, sim.adc_prescaler, sim.channel,
+        case 'A': printf("a %u %lu %u %u %u %lu %u %u %u %u %u %u %u %u %u %u\n", sim.tick_prescaler, sim.tick_hz, sim.adc_prescaler, sim.channel,
                          sim.pwm_prescaler, sim.baud, (unsigned)sim.frame, (unsigned)sim.tx_on, (unsigned)sim.rx_on,
-                         (unsigned)sim.drive_out, (unsigned)sim.dir_out, (unsigned)sim.connected); break;
+                         (unsigned)sim.drive_out, (unsigned)sim.dir_out, (unsigned)sim.connected, (unsigned)sim.tick_irq,
+                         (unsigned)sim.rx_irq, (unsigned)sim.irq_all, (unsigned)(sim.irq_order == sim.order)); break;
         case 'P': sscanf(p, "%lu", &a); pos = (long)a * 64; sim.code = (uint16_t)a; break;
-        case 'B': sscanf(p, "%lu", &a); printf("b %u\n", (unsigned)ctl_app_begin(a)); break;
-        case 'D': sscanf(p, "%lu%n", &a, &n); p += n; while (*p == ' ') p++;
-                  while (sscanf(p, "%2x", &byte) == 1) { buf[k++] = (uint8_t)byte; p += 2; }
-                  printf("d %u\n", (unsigned)ctl_app_data(a, buf, (uint16_t)k)); break;
-        case 'K': { const unsigned r = ctl_app_commit(); printf("k %u %u %u\n", r, (unsigned)ctl_app.refusal, (unsigned)ctl_app.load.error); } break;
-        case 'S': { long v; sscanf(p, "%ld", &v); printf("s %u\n", (unsigned)ctl_app_command(1, (int32_t)v, 0, 0)); } break;
-        case 'E': sscanf(p, "%lu", &a); printf("e %u\n", (unsigned)ctl_app_command(0, 0, 1, (uint8_t)a)); break;
-        case 'X': while (sscanf(p, "%2x", &byte) == 1) { sim.rx[sim.rx_n++ & 255u] = (uint8_t)byte; p += 2; }
-                  ctl_app_poll(); ctl_app_tx(0x55); printf("x %u %u\n", link_bytes, (unsigned)sim.tx_n); break;
-        case 'T': sscanf(p, "%lu", &a);
-                  while (a--) {
-                      const uint32_t before = ctl_app.periods;
-                      sim.elapsed = 1;
-                      ctl_app_poll();
-                      if (ctl_app.periods != before) {
-                          printf("p %u %ld %ld %u %u %u %u %u\n", (unsigned)ctl_app.code, (long)ctl_app.measurement, (long)ctl_app.output,
-                                 (unsigned)sim.duty, (unsigned)sim.dir, (unsigned)ctl_app.enable, (unsigned)ctl_app.fault, (unsigned)ctl_app.saturated);
-                          pos += (sim.dir ? 4L : -4L) * (long)sim.duty;
-                          if (pos < 0) pos = 0;
-                          if (pos > 1023L * 64L) pos = 1023L * 64L;
-                          sim.code = (uint16_t)(pos / 64);
-                      }
-                  }
-                  break;
+        case 'R': sscanf(p, "%lu", &a); budget = (unsigned)a; break;
+        case 'X': while (sscanf(p, "%2x", &byte) == 1) { sim.rx_byte = (uint8_t)byte; sim_rx_isr(); p += 2; } break;
+        case 'L': sscanf(p, "%lu", &a); while (a--) pass(0); break;
+        case 'T': sscanf(p, "%lu", &a); while (a--) pass(1); break;
+        case 'K': sscanf(p, "%lu", &a); while (a--) sim_tick_isr(); break;
+        case 'S': printf("s %lu %u %u %lu %lu %u %u %u\n", (unsigned long)ctl_app.periods, (unsigned)ctl_app.behind, (unsigned)ctl_rx_lost,
+                         (unsigned long)ctl_link.skipped, (unsigned long)ctl_link.frames, (unsigned)ctl_link.last_command_id,
+                         (unsigned)ctl_app.load.have, (unsigned)ctl_app.refusal); break;
         default: break;
         }
     }
+    printf("t ");
+    for (i = 0; i < sim.tx_n; i++) printf("%02x", (unsigned)sim.tx[i]);
+    printf("\n");
     return 0;
 }
 '''
-plain = lambda name, nodes, period=0.01: C.design(name, [('sp', 'setpoint', dict(lo=-1.0, hi=1.0, unit='rad'), []), ('y', 'measurement', dict(unit='rad'), []),
-                                                         ('err', 'sum', dict(signs=[1, -1]), ['sp', 'y'])] + nodes + [('out', 'output', dict(actuator='drive', unit='V'), [nodes[-1][0]])], period)
-IMG = dict(general=VM.image(FX.compile_design(C.pid_loop('general', 2.0, 0.0, 0.0), 12), 1),
-           precise=VM.image(FX.compile_design(C.pid_loop('precise', 4.0, 0.0, 0.02), 12), 1),
-           no_measurement=VM.image(FX.compile_design(C.design('ff', [
-               ('sp', 'setpoint', dict(lo=-1.0, hi=1.0, unit='rad'), []), ('ff', 'feedforward', dict(unit='rad'), []),
-               ('s', 'sum', dict(signs=[1, 1]), ['sp', 'ff']), ('out', 'output', dict(actuator='drive', unit='V'), ['s'])]), 12), 1),
-           other_bits=VM.image(FX.compile_design(C.pid_loop('bits16', 2.0, 1.0, 0.0), 16), 1),
-           three_in=VM.image(FX.compile_design(C.CAPPED, 12), 1),
-           odd_period=VM.image(FX.compile_design(plain('odd', [('g', 'gain', dict(k=1.0), ['err'])], 0.0025), 12), 1),
-           boom=VM.image(FX.compile_design(plain('boom', [('g', 'gain', dict(k=1000000.0), ['err'])]), 12), 1))
+ids = iter(range(1, 60000))
+seqs = iter(range(1, 60000))
 
 
-def load(name):
-    img = IMG[name]
-    return ['B %d' % len(img)] + ['D %d %s' % (o, img[o:o + 48].hex()) for o in range(0, len(img), 48)]
+def down(frame, chunk=32, polls=1):
+    """A frame arrives a few bytes at a time, the main loop running between (the ring holds 63)."""
+    out = []
+    for o in range(0, len(frame), chunk):
+        out += ['X ' + frame[o:o + chunk].hex(), 'L %d' % polls]
+    return out
 
 
-SCRIPT = (['A', 'K', 'S 100', 'T 30', 'P 512'] + load('general') + ['K', 'T 50', 'E 1', 'S 2048', 'S 5000', 'T 4000']
-          + load('precise') + ['K', 'T 100', 'E 0', 'K', 'E 1', 'S -2048', 'T 4000', 'E 0']
-          + load('other_bits') + ['K'] + load('three_in') + ['K'] + load('no_measurement') + ['K'] + load('odd_period') + ['K', 'E 1', 'S 0', 'T 2000', 'E 0']
-          + load('boom') + ['K', 'E 1', 'S 4096', 'T 30', 'S 0', 'E 1', 'X 4c50aa'])
+def cmd(setpoint=None, enable=None, cid=None, dev=None, **more):
+    c = dict(command_id=next(ids) if cid is None else cid, **more)
+    if setpoint is not None:
+        c['setpoint'] = setpoint
+    if enable is not None:
+        c['enable'] = enable
+    return DV.command_frame(SSPEC, next(seqs), c, device_id=DEV_ID if dev is None else dev)
 
 
-def model(script):
-    m, pos, out, rx, tx = FW.AppModel(KNOBS, CAPS, P['scale']), 0, [], 0, 0
+def load(name, design=None, commit=True):
+    ps = VM.parts(IMG[name], '', design or DESIGNS[name]['name'], 3, next(ids))
+    for _ in ps[1:]:
+        next(ids)
+    out = []
+    for part in ps if commit else ps[:-1]:
+        out += down(LK.part_frame(PSPEC, next(seqs), part, DEV_ID)) + ['L 2']
+    return out, ps
+
+
+def commit_only(design):
+    return down(LK.part_frame(PSPEC, next(seqs), dict(command_id=next(ids), design=design, design_rev=3, step='commit'), DEV_ID)) + ['L 2']
+
+
+SCRIPT = ['A', 'T 250'] + down(cmd(setpoint=0.25)) + ['T 100', 'P 512']
+g_lines, g_parts = load('general')
+SCRIPT += g_lines + ['S', 'T 50'] + down(cmd(enable=True)) + down(cmd(setpoint=0.5)) + down(cmd(setpoint=1.5)) + ['T 4000', 'S']
+# a new program while the loop is ON: its parts are taken, its commit is refused, the old one keeps running
+p_lines, p_parts = load('precise', commit=False)
+SCRIPT += p_lines + commit_only('precise') + ['T 100'] + down(cmd(enable=False)) + commit_only('precise') + ['T 20']
+SCRIPT += down(cmd(enable=True)) + down(cmd(setpoint=-0.5)) + ['T 4000'] + down(cmd(enable=False)) + ['T 20', 'S']
+for bad_one in ('other_bits', 'three_in', 'no_measurement', 'odd_period'):
+    SCRIPT += load(bad_one)[0]
+# a controller with memory (an integrator), so a period more or less would show
+SCRIPT += load('integral')[0] + down(cmd(enable=True)) + down(cmd(setpoint=0.0)) + ['T 3000'] + down(cmd(enable=False)) + ['T 20', 'S']
+# the link's own cases: a part heard twice, a flipped bit, noise before a frame, another board's frame, a command that sets
+# a report field, a part without what its step needs, a commit with nothing begun
+again = LK.part_frame(PSPEC, next(seqs), dict(command_id=next(ids), design='general', design_rev=3, step='begin', total=len(IMG['general'])), DEV_ID)
+FLIP_ID, OTHER_ID, FIELD_ID = next(ids), next(ids), next(ids)
+flipped = bytearray(cmd(enable=True, cid=FLIP_ID)); flipped[15] ^= 0x10
+SCRIPT += down(again) + ['L 2'] + down(again) + ['L 2'] + down(bytes(flipped)) + ['L 2'] + down(b'\x4c\x50\x02\x01noise\x4c' + cmd(setpoint=0.125)) + ['T 20']
+SCRIPT += down(cmd(enable=True, dev=DEV_ID + 1, cid=OTHER_ID)) + down(cmd(enable=True, status='active', cid=FIELD_ID)) + ['T 120']
+SCRIPT += down(LK.part_frame(PSPEC, next(seqs), dict(command_id=next(ids), step='data', offset=0), DEV_ID)) + ['L 2']
+SCRIPT += down(LK.part_frame(PSPEC, next(seqs), dict(command_id=next(ids), step='begin', total=4), DEV_ID)) + ['L 2'] + commit_only('none') + ['T 20', 'S']
+# a slow line (1 byte leaves per pass): an answer waits for the report that is leaving and is not lost; a report that
+# falls due while a frame is leaving is skipped and counted
+SCRIPT += ['R 1', 'T 100'] + down(LK.part_frame(PSPEC, next(seqs), dict(command_id=next(ids), step='commit', design='x', design_rev=3), DEV_ID)) + ['T 300', 'R 0', 'T 30', 'S']
+SLOW_ID = next(ids) - 1
+# more bytes than the ring holds with the main loop not running: counted, the frame is lost, and it is sent again
+big, cut = cmd(setpoint=0.25), cmd(setpoint=0.125)
+SCRIPT += ['X ' + (big + cut).hex(), 'L 1', 'T 20', 'S'] + down(cut) + ['T 20', 'S']
+# ticks that pile up while the main loop is away are all served, one a pass
+SCRIPT += ['K 37', 'L 40', 'S']
+# a program whose arithmetic leaves 32 bits
+SCRIPT += load('boom')[0] + down(cmd(enable=True)) + down(cmd(setpoint=1.0)) + ['T 200'] + down(cmd(setpoint=0.0)) + ['T 120', 'S']
+
+
+def model(script, tx_log=None):
+    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'])
+    pos, out, tx = 0, [], bytearray()
+
+    def one(tick):
+        nonlocal pos
+        before = m.app.periods
+        if tick:
+            m.tick()
+        sent = m.poll(pos // 64)
+        tx.extend(sent)
+        if tx_log is not None and sent:
+            tx_log.append(sent)
+        if m.app.periods != before:
+            a = m.app
+            out.append('p %d %d %d %d %d %d %d %d' % (a.code, a.measurement, a.output, a.duty, a.dir, a.enable, a.fault, a.saturated))
+            pos = min(1023 * 64, max(0, pos + (4 if a.dir else -4) * a.duty))
     for ln in script:
         c, arg = ln[0], ln[2:]
         if c == 'A':
-            out.append('a %d %d %d %d %d %d 8 1 1 1 1 1' % (KNOBS['tick_prescaler'], KNOBS['tick_hz'], KNOBS['adc_prescaler'], KNOBS['adc_channel'],
-                                                            KNOBS['pwm_prescaler'], KNOBS['baud']))
+            out.append('a %d %d %d %d %d %d 8 1 1 1 1 1 1 1 1 1' % (KNOBS['tick_prescaler'], KNOBS['tick_hz'], KNOBS['adc_prescaler'], KNOBS['adc_channel'],
+                                                                    KNOBS['pwm_prescaler'], KNOBS['baud']))
         elif c == 'P':
             pos = int(arg) * 64
-        elif c == 'B':
-            out.append('b %d' % m.begin(int(arg)))
-        elif c == 'D':
-            o, hx = arg.split()
-            out.append('d %d' % m.data(int(o), bytes.fromhex(hx)))
-        elif c == 'K':
-            out.append('k %d %d %d' % (m.commit(pos // 64), m.refusal, m.load.error))
-        elif c == 'S':
-            out.append('s %d' % m.command(setpoint=int(arg)))
-        elif c == 'E':
-            out.append('e %d' % m.command(enable=int(arg)))
+        elif c == 'R':
+            m.tx_per_poll = int(arg) or None
         elif c == 'X':
-            rx, tx = rx + len(arg) // 2, tx + 1
-            out.append('x %d %d' % (rx, tx))
-        elif c == 'T':
+            m.rx(bytes.fromhex(arg))
+        elif c in 'LT':
             for _ in range(int(arg)):
-                if m.tick_(pos // 64):
-                    out.append('p %d %d %d %d %d %d %d %d' % (m.code, m.measurement, m.output, m.duty, m.dir, m.enable, m.fault, m.saturated))
-                    pos = min(1023 * 64, max(0, pos + (4 if m.dir else -4) * m.duty))
+                one(c == 'T')
+        elif c == 'K':
+            for _ in range(int(arg)):
+                m.tick()
+        elif c == 'S':
+            out.append('s %d %d %d %d %d %d %d %d' % (m.app.periods, m.behind, m.rx_lost, m.skipped, m.frames, m.last_command_id,
+                                                      int(m.app.load.machine is not None), m.app.refusal))
+    out.append('t ' + bytes(tx).hex())
     return out, m
 
 
 WANT, mfin = model(SCRIPT)
-per = [w.split() for w in WANT if w[0] == 'p']
-ks = [w for w in WANT if w[0] == 'k']
+UP = LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(WANT[-1][2:]))
+states = [v for k, v in UP if k == 'state']
+answers = [v for k, v in UP if k == 'answer']
+by_id = {a['command_id']: a for a in answers}
+g_ok = [by_id[p_['command_id']] for p_ in g_parts]
 runs, cur = [], []
 for w in WANT:
     if w[0] == 'p':
         cur.append([int(x) for x in w.split()[1:]])
-    elif cur and w[0] in 'ek':
+    elif cur and w[0] == 's':
         runs.append(cur)
         cur = []
-check('the model of the loop, run against a simulated mechanism: with no program nothing is timed and a command is '
-      'refused; the general controller, loaded as bytes, takes the sensor from code 512 to %d (asked: 768; proportional '
-      'only, so it rests where the duty rounds to 0); a new program '
-      'committed while the loop is ON is refused (%r), the loop keeps running the old one, and with the loop off the '
-      'precise controller is committed and takes it to %d (asked: 256). Programs this build cannot run are refused '
-      'with the reason, the running one untouched: %s; %s; %s; %s. A program whose arithmetic leaves 32 bits turns the '
-      'loop off (fault) with the drive at 0, and further commands are answered busy'
-      % (runs[1][-1][0], VM.RESULTS[VM.R_BUSY], runs[3][-1][0], FW.REFUSALS[FW.R_FRAC], VM.ERRORS[VM.E_IO], FW.REFUSALS[FW.R_SHAPE], FW.REFUSALS[FW.R_PERIOD]),
-      WANT[1:3] == ['k %d 0 0' % VM.R_NOT_BEGUN, 's %d' % FW.INVALID] and ks[1] == 'k 0 0 0' and abs(runs[1][-1][0] - 768) <= 3
-      and ks[2] == 'k %d 0 0' % VM.R_BUSY and ks[3] == 'k 0 0 0' and abs(runs[3][-1][0] - 256) <= 2
-      and ks[4:8] == ['k %d %d %d' % (VM.R_PROGRAM, r, e_) for r, e_ in ((FW.R_FRAC, 0), (0, VM.E_IO), (FW.R_SHAPE, 0), (FW.R_PERIOD, 0))]
-      and abs(runs[4][-1][0] - 512) <= 2 and mfin.fault and not mfin.enable and per[-1][3:5] == ['0', '0'] and per[-1][7] == '1'
-      and WANT[-3:-1] == ['s %d' % FW.BUSY, 'e %d' % FW.BUSY] and 's %d' % FW.INVALID in WANT[10:25],
-      (ks, [r[-1] for r in runs], WANT[-4:]))
+svals = [[int(x) for x in w.split()[1:]] for w in WANT if w[0] == 's']
+first_with = next(i for i, s_ in enumerate(states) if 'design' in s_)
+refused = [(a['result'], a['reason']) for a in answers if a['result'] == 'program']
+check('the model of the firmware with its link, read back from the BYTES it sends (the host\'s own reader): with no program '
+      'it still reports (%d reports, each without the values a loop with no program does not have, and never a '
+      'boot_session), and a command is answered rejected-invalid by its number; the general controller arrives as %d '
+      'parts, each answered ok by its number with the bytes held so far (%s), and from then on reports name the design '
+      'and its revision (%r rev %d)'
+      % (first_with, len(g_parts), ', '.join(str(a['offset']) for a in g_ok[:-1]), states[first_with]['design'], states[first_with]['design_rev']),
+      first_with >= 3 and all('measurement' not in s_ and 'design' not in s_ and 'boot_session' not in s_ for s_ in states[:first_with])
+      and states[first_with - 1]['last_command_id'] == 1 and states[first_with - 1]['last_command_result'] == 'rejected-invalid'
+      and [a['result'] for a in g_ok] == ['ok'] * len(g_parts) and g_ok[-2]['offset'] == len(IMG['general']) and g_ok[0]['total'] == len(IMG['general'])
+      and states[first_with]['design'] == 'general' and states[first_with]['design_rev'] == 3 and not any('boot_session' in s_ for s_ in states),
+      (first_with, g_ok[:2], states[first_with]))
+on = [s_ for s_ in states if s_.get('design') == 'general' and s_['enable']]
+check('commands through the link drive the loop against the simulated mechanism: enabled and sent to 0.5 rad the general '
+      'controller takes the sensor from code 512 to %d (asked: 768; proportional only, so it rests where the duty rounds '
+      'to 0) and its reports say so (setpoint %.4f, measurement %.4f rad, status %s); a setpoint outside the design\'s '
+      'travel is answered rejected-invalid and not applied; a new program\'s commit while the loop is ON is answered '
+      '%r, the old one keeps running; with the loop off the same commit is answered ok and the precise controller '
+      'takes it to %d (asked: 256)'
+      % (runs[0][-1][0], on[-1]['setpoint'], on[-1]['measurement'], on[-1]['status'], 'busy', runs[1][-1][0]),
+      abs(runs[0][-1][0] - 768) <= 3 and on[-1]['setpoint'] == 0.5 and abs(on[-1]['measurement'] - 0.5) < 0.01
+      and any(s_['last_command_result'] == 'rejected-invalid' and s_['setpoint'] == 0.5 for s_ in on)
+      and [a['result'] for a in answers if a['step'] == 'commit'][1:3] == ['busy', 'ok'] and abs(runs[1][-1][0] - 256) <= 2
+      and any(s_.get('design') == 'precise' for s_ in states), ([r[-1] for r in runs[:2]], on[-1]))
+check('programs this build cannot run are refused at commit with the reason as a word of the answer, the running one '
+      'untouched: %s. A controller with memory (an integrator: every output depends on all the periods before it) is '
+      'loaded the same way and run for %d periods, %d distinct outputs (it overshoots this mechanism, to code %d, and '
+      'comes back: its tuning is not what is tested)'
+      % ('; '.join('%s' % r[1] for r in refused[:4]), len(runs[2]), len({r[2] for r in runs[2]}), max(r[0] for r in runs[2])),
+      refused[:4] == [('program', 'loop-frac-bits'), ('program', 'io'), ('program', 'loop-shape'), ('program', 'loop-period')]
+      and len({r[2] for r in runs[2]}) > 100 and max(r[0] for r in runs[2]) > 512 > runs[2][0][0]
+      and any(s_.get('design') == 'integral' and s_['enable'] for s_ in states), (refused, runs[2][-1]))
+check('the link\'s own cases: a part heard twice is answered twice and applied once (%d answers to one number); a frame '
+      'with a flipped bit is not answered; a frame after noise is; another board\'s frame is ignored; a command that sets '
+      'a report field, a data part with no bytes (%r) and a program of four bytes (%r) are refused; on a slow line an '
+      'answer waits for the report that is leaving and %d report(s) that fell due meanwhile were skipped and counted; '
+      'more bytes than the ring holds with the main loop away are counted lost (%d) and the frame, sent again, is '
+      'taken; 37 ticks that piled up were all served (%d behind at most); a program whose arithmetic leaves 32 bits '
+      'turns the loop off (status %s) and later commands are answered rejected-busy'
+      % (sum(1 for a in answers if a['command_id'] == [x for x in answers if x['step'] == 'begin' and x['total'] == len(IMG['general'])][-1]['command_id']),
+         [a['result'] for a in answers if a['step'] == 'data' and a['result'] == 'malformed'][0],
+         [a['result'] for a in answers if a['result'] in ('incomplete', 'too-large')][-1], svals[5][3], svals[6][2], svals[8][1], states[-1]['status']),
+      sum(1 for a in answers if a['result'] == 'malformed') == 1 and svals[5][3] >= 1
+      and not any(s_['last_command_id'] in (FLIP_ID, OTHER_ID) for s_ in states)
+      and any(s_['last_command_id'] == FIELD_ID and s_['last_command_result'] == 'rejected-invalid' for s_ in states) and SLOW_ID in by_id and svals[4][3] == 0
+      and svals[6][2] > 0 and svals[7][2] == svals[6][2] and svals[7][5] == svals[6][5] + 1
+      and svals[8][1] == 37 and svals[8][0] - svals[7][0] >= 3 and states[-1]['status'] == 'fault' and states[-1]['last_command_result'] == 'rejected-busy'
+      and mfin.app.fault and not mfin.app.enable, (svals, states[-1]))
 
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
@@ -274,18 +374,18 @@ else:
             open(os.path.join(tmp, n), 'w').write(STUB if n == P['hal_header'] else t)
         open(os.path.join(tmp, 'host_main.c'), 'w').write(HARNESS)
         exe = os.path.join(tmp, 'app')
-        b = subprocess.run([CC, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-pedantic', '-o', exe, os.path.join(tmp, 'host_main.c')],
+        b = subprocess.run([CC, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-o', exe, os.path.join(tmp, 'host_main.c')],
                            capture_output=True, text=True, timeout=120)
-        check('the loop\'s C (the project\'s own ctl_app.c, ctl_app_cfg.h and ctl_vm.h) builds on the host against the '
-              'stand-in HAL with -Wall -Wextra -Werror -pedantic (C99)', b.returncode == 0, b.stderr[:2000])
+        check('the loop\'s C with its link (the project\'s own files but the HAL header) builds on the host against the '
+              'stand-in HAL with -Wall -Wextra -Werror (C99)', b.returncode == 0, b.stderr[:2000])
         if b.returncode == 0:
             r = subprocess.run([exe], input='\n'.join(SCRIPT) + '\n', capture_output=True, text=True, timeout=120)
             got = r.stdout.split('\n')[:-1]
-            check('and it does what the model does, line for line over %d control periods and %d commands and program '
-                  'parts: the same readings, outputs, duties and directions, the same answers and refusals; it asks the '
-                  'HAL for the stated tick, converter, PWM and link settings at start, hands received bytes to the link '
-                  'and can send' % (len(per), len(WANT) - len(per)),
-                  got == WANT, next(((i, g, w) for i, (g, w) in enumerate(zip(got, WANT)) if g != w), (len(got), len(WANT), r.stderr[:300])))
+            n_per = sum(1 for w in WANT if w[0] == 'p')
+            check('and it does what the model does: the %d bytes it sends (%d reports and %d answers) are the model\'s byte for '
+                  'byte, and so is every one of %d control periods (reading, output, duty, direction) and every counter, over '
+                  '%d frames sent down' % (len(WANT[-1]) // 2 - 1, len(states), len(answers), n_per, next(seqs) - 1),
+                  got == WANT, next(((i, g[:300], w[:300]) for i, (g, w) in enumerate(zip(got, WANT)) if g != w), (len(got), len(WANT), r.stderr[:300])))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

@@ -471,7 +471,21 @@ PART_CLASS = 'ControlProgramPart'
 PART_MSG_TYPE = 2
 PART_DATA_MAX = 48                    # bytes of program in one part (the standing codec's byte field holds 64)
 PART_STEPS = ('begin', 'data', 'commit')
-PART_ENUMS = {'step': list(PART_STEPS)}
+#: a device's answer to a part: the Loader's RESULTS in their order, then what only the link can say
+PART_RESULTS = ('ok', 'repeat', 'busy', 'not-begun', 'too-large', 'gap', 'past', 'incomplete', 'program', 'malformed')
+R_MALFORMED = len(RESULTS)
+#: why a program was refused (result 'program'): none, then ERRORS[1:] in their order, then the loop's own reasons
+ERROR_LABELS = ('too-short', 'magic', 'length', 'image-too-large', 'checksum', 'nodes', 'state', 'io', 'record', 'operation',
+                'order', 'arity', 'slot', 'coefficient', 'state-space', 'state-total', 'frac-bits', 'cycle')
+LOOP_REASONS = ('loop-shape', 'loop-frac-bits', 'loop-period')
+PART_REASONS = ('none',) + ERROR_LABELS + LOOP_REASONS
+assert len(PART_RESULTS) == len(RESULTS) + 1 and len(ERROR_LABELS) == len(ERRORS) - 1
+PART_ENUMS = {'step': list(PART_STEPS), 'result': list(PART_RESULTS), 'reason': list(PART_REASONS)}
+
+
+def reason_label(error, loop_reason=0):
+    """The `reason` word of an interpreter error code (ERRORS) or a loop's own refusal (1..len(LOOP_REASONS))."""
+    return PART_REASONS[error] if error else PART_REASONS[len(ERRORS) - 1 + loop_reason] if loop_reason else PART_REASONS[0]
 #: (field, type, meaning): the fields of the ControlProgramPart class, exactly
 PART_FIELDS = (
     ('name', 'str', 'the loop\'s name on its device (the Push match key)'),
@@ -482,6 +496,8 @@ PART_FIELDS = (
     ('total', 'int', 'begin: the length of the whole program in bytes'),
     ('offset', 'int', 'data: where these bytes go in the program'),
     ('data', 'bytes', 'data: the bytes'),
+    ('result', 'str', 'UP only, the device\'s answer to the part numbered command_id: ' + ' | '.join(PART_RESULTS)),
+    ('reason', 'str', 'UP only, with result program: why this device cannot run it (' + ' | '.join(PART_REASONS) + ')'),
 )
 
 

@@ -122,6 +122,10 @@ RULES = {
             'uart_frame_error': {'registers': ['UCSR{u}A'], 'match': 'name', 'field': 'FE{u}', 'cite': '§20.11.2 UCSRnA p.201 (FEn: valid until UDRn is read)'},
             'uart_overrun': {'registers': ['UCSR{u}A'], 'match': 'name', 'field': 'DOR{u}', 'cite': '§20.11.2 UCSRnA p.201 (DORn: valid until UDRn is read)'},
             'uart_rx_vector': {'vector': 'USART_RX_vect', 'cite': 'avr-libc <avr/io.h> vector table (the ATmega328P\'s one USART: USART_RX_vect, no number)'},
+            # cs-12: the handler's function header in this chip's form (avr-libc ISR(vector)), so firmware text needs no interrupt syntax
+            'uart_rx_handler': {'vector': 'USART_RX_vect', 'handler': {'form': 'ISR({vector})', 'include': '<avr/interrupt.h>'},
+                                'cite': 'avr-libc 2.2.1 include/avr/interrupt.h ISR(vector): "void vector (void) __attribute__ ((__signal__, ...)); '
+                                        'void vector (void)", the function run for that vector; the vector from the <avr/io.h> table'},
             # tick (timer family, peripheral TIMER{t}): the same WGM composite as pwm_mode, the CTC top in OCRnA
             'timer_mode': {'fields': [{'register': 'TCCR{t}A', 'field': 'WGM{t}_10', 'lo': 0},
                                       {'register': 'TCCR{t}B', 'field': ['WGM{t}2', 'WGM{t}_32'], 'lo': 2}],
@@ -135,6 +139,13 @@ RULES = {
             'timer_irq_enable': {'registers': ['TIMSK{t}'], 'match': 'name', 'field': 'OCIE{t}A', 'cite': '§18.11.6 TIMSK2 p.166-167 (OCIE2A)'},
             'timer_flag': {'registers': ['TIFR{t}'], 'match': 'name', 'field': 'OCF{t}A', 'cite': '§18.11.7 TIFR2 p.167 (OCF2A: set on a compare match, cleared by writing one)'},
             'timer_vector': {'vector': 'TIMER{t}_COMPA_vect', 'cite': 'avr-libc <avr/io.h> vector table (TIMER2_COMPA_vect)'},
+            'timer_handler': {'vector': 'TIMER{t}_COMPA_vect', 'handler': {'form': 'ISR({vector})', 'include': '<avr/interrupt.h>'},
+                              'cite': 'avr-libc 2.2.1 include/avr/interrupt.h ISR(vector); the vector from the <avr/io.h> table (TIMER2_COMPA_vect)'},
+            # cpu family (peripheral CPU): the global interrupt enable
+            'irq_enable_all': {'call': {'library': 'avr-libc', 'include': '<avr/interrupt.h>', 'function': 'sei', 'args': [],
+                                        'why': 'the sei instruction sets the I bit of SREG', 'isr_safe_basis': 'one instruction (sei): nothing to split'},
+                               'cite': 'DS40002061B §7.3.1 SREG p.20 (bit 7, I: Global Interrupt Enable); avr-libc 2.2.1 include/avr/interrupt.h '
+                                       'sei() = the "sei" instruction'},
             # adc family (peripheral ADC)
             'adc_reference': {'registers': ['ADMUX'], 'match': 'name', 'field': 'REFS', 'values': {'supply': 1},
                               'cite': '§24.9.1 ADMUX Table 24-3 p.257: REFS1:0 = 01 AVCC with external capacitor at AREF'},
@@ -174,6 +185,7 @@ RULES = {
             'TIMER2': {'families': ['timer'], 'vars': {'t': '2'}, 'signals': ['OC2A', 'OC2B'], 'cite': 'DS40002061B §18 8-bit Timer/Counter2 with PWM and Asynchronous Operation'},
             'ADC': {'families': ['adc'], 'vars': {}, 'signals': ['ADC0', 'ADC1', 'ADC2', 'ADC3', 'ADC4', 'ADC5'], 'cite': 'DS40002061B §24 Analog-to-Digital Converter'},
             'WDT': {'families': ['wdt'], 'vars': {}, 'signals': [], 'cite': 'DS40002061B §11.8 Watchdog Timer (reset mode; WDTCSR + MCUSR)'},
+            'CPU': {'families': ['cpu'], 'vars': {}, 'signals': [], 'cite': 'DS40002061B §7 AVR CPU Core (SREG §7.3.1 p.20)'},
         },
         'signal_vars': [(r'^OC(\d)([AB])$', {'t': 1, 'ch': 2})],   # a compare output names its timer and channel (OC0A: Timer0, channel A)
         'facts': {'f_cpu': 'F_CPU'},

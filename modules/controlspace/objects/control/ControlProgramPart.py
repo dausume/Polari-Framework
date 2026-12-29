@@ -20,13 +20,18 @@ class ControlProgramPart(treeObject):
     `design` and `design_rev` say which ControlDesign the program was compiled from. `step` is begin | data | commit.
     `total` (begin) is the program's length in bytes; `offset` and `data` (data) are the bytes and where they go.
 
+    Coming UP from a device the same object is its ANSWER to the part numbered `command_id`: `result` (ok | repeat |
+    busy: the loop is on | not-begun | too-large | gap | past | incomplete | program | malformed), with `reason` when
+    the program itself was refused (what the interpreter or this loop cannot run), `total` the length being loaded
+    and `offset` how many of its bytes the device now holds.
+
     Related concepts: ControlDesign (what is compiled); ControlLoopState (the loop's commands and reports, which say
     which design now runs).
     """
 
     @treeObjectInit
     def __init__(self, name: str = '', command_id: int = 0, design: str = '', design_rev: int = 0, step: str = '',
-                 total: int = 0, offset: int = 0, data: bytes = b'', manager=None):
+                 total: int = 0, offset: int = 0, data: bytes = b'', result: str = '', reason: str = '', manager=None):
         self.name = name  # the loop's name on its device (the Push match key)
         self.command_id = command_id  # the number of this part as a command (1..65535)
         self.design = design  # the ControlDesign the program was compiled from
@@ -35,3 +40,5 @@ class ControlProgramPart(treeObject):
         self.total = total  # begin: the length of the whole program in bytes
         self.offset = offset  # data: where these bytes go in the program
         self.data = data  # data: the bytes
+        self.result = result  # UP only: the device's answer to the part numbered command_id
+        self.reason = reason  # UP only, with result program: why this device cannot run it

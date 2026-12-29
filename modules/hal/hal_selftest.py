@@ -102,8 +102,8 @@ def main():
         for r in rows:
             cls(**r, manager=m)
     check('seven classes (+ HalIsotopeNeed, hal-iso); two seeded (operations, mechanisms)', len(HAL_CLASSES) == 7 and [p[0] for p in HAL_SEED_PAIRS] == ['HalOperation', 'HalAccessMechanism'])
-    check('55 operations (10 GPIO + 12 interrupt incl. the two level triggers, hal-iso + 5 pwm, hal-3b; 14 uart + 5 timer + 5 adc + 4 wdt, hal-3b step 1 and the polled tick and receive of cs-12; gpio.pull_none + gpio.digital_input_off for the analog isotope), every part\'s role and action in the vocabulary',
-          len(OPS.OPERATIONS) == 55 and all(p['role'] in OPS.ROLES and p['action'] in OPS.ACTIONS for o in OPS.OPERATIONS for p in OPS.parts(o))
+    check('58 operations (10 GPIO + 12 interrupt incl. the two level triggers, hal-iso + 5 pwm, hal-3b; 15 uart + 6 timer + 5 adc + 4 wdt + 1 cpu, hal-3b step 1, the polled tick and receive of cs-12 and its handler headers and global enable; gpio.pull_none + gpio.digital_input_off for the analog isotope), every part\'s role and action in the vocabulary',
+          len(OPS.OPERATIONS) == 58 and all(p['role'] in OPS.ROLES and p['action'] in OPS.ACTIONS for o in OPS.OPERATIONS for p in OPS.parts(o))
           and all(o['basis'] for o in OPS.OPERATIONS))
     check('every implemented access mechanism has templates for its actions and a cite',
           all(mm['cite'] and (mm['kind'] == 'setup' or not mm.get('implemented', True) or mm['templates']) for mm in MX.MECHANISMS))
@@ -241,9 +241,9 @@ def main():
     print('-- doors + page')
     api = HalAPI(polServer=None, manager=m)
     rs = _Resp(); api.on_get_units(_Req(), rs, 'atmega328p')
-    check('/api/hal/socs/atmega328p/units: one row per pin op x pin (27 x 23) + one per peripheral op x its own instance (28: USART0 14, TIMER2 5, ADC 5, WDT 4), '
-          '8 x 23 + 6 gpio + 106 interrupt + 29 pwm + 28 peripheral resolved',
-          rs.media['ok'] and rs.media['count'] == 27 * 23 + 28 and rs.media['resolved'] == 8 * 23 + 6 + 106 + 29 + 28, (rs.media['count'], rs.media['resolved']))
+    check('/api/hal/socs/atmega328p/units: one row per pin op x pin (27 x 23) + one per peripheral op x its own instance (31: USART0 15, TIMER2 6, ADC 5, WDT 4, CPU 1), '
+          '8 x 23 + 6 gpio + 106 interrupt + 29 pwm + 31 peripheral resolved',
+          rs.media['ok'] and rs.media['count'] == 27 * 23 + 31 and rs.media['resolved'] == 8 * 23 + 6 + 106 + 29 + 31, (rs.media['count'], rs.media['resolved']))
     rs = _Resp(); api.on_get_units(_Req({'board': 'arduino-uno-r3', 'pins': 'D13,D2'}), rs, 'atmega328p')
     check('?board=&pins= reads board pins (2 pins x 27 pin ops)', rs.media['count'] == 54 and rs.media['rows'][0]['board_pin'] == 'D13')
     for view in ('steps', 'levels', 'bindings', 'checks'):
@@ -262,7 +262,7 @@ def main():
     check('/api/hal/socs/esp32c3/header?pins=GPIO8 previews just that pin: the file + its lines',
           rs.media['ok'] and 0 < rs.media['units'] < 30 and rs.media['rows'][0]['line'] == 1, rs.media.get('units'))
     rs = _Resp(); api.on_get_operations(_Req(), rs)
-    check('/api/hal/operations reads the loaded rows', rs.media['from'] == 'rows' and rs.media['count'] == 55)
+    check('/api/hal/operations reads the loaded rows', rs.media['from'] == 'rows' and rs.media['count'] == 58)
     page = SEED_HAL_PAGE_DISPLAYS[0]
     import json as _j
     blob = page['definition']

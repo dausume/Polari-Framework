@@ -161,17 +161,25 @@ def load_design(manager, link, design_name, twin_unit=None, twin=None):
     """Put ANOTHER design on one loop while it runs (a controller swapped for a task). The loop's state object stays
     the same; its `design` and `design_rev` say what now runs, and its travel is the new design's setpoint lo / hi.
 
-    Where the design is actually loaded is the DEVICE's side. Built so far: the twin (`twin_unit`, a SimDriveUnit, with
-    the binding's `twin` entry): its controller is replaced by the new design's, starting with empty state (no
-    integrator is carried over: under a standing load the output steps; a transfer without that step is not built).
-    A real drive unit runs its maker's firmware and has no loader yet, so without `twin_unit` this is refused rather
-    than relabel a loop that still runs something else.
-    Refused too: a design with no stated travel, a loop that is on with its setpoint outside the new travel, a design
-    of another period than the unit's (its rate is fixed), a design without the twin's torque node."""
+    Where the design is actually loaded is the DEVICE's side:
+      - a BOARD that runs the interpreted loop firmware (`link` is a control_vm_link.BoardLoop): the design is compiled
+        to a program at the board's fraction bits, checked against what the board holds and can time, and sent part
+        by part over its line; the board commits it only with its loop off and answers each part by number. Refused,
+        with the board's own reason, when it cannot run it.
+      - the twin's drive unit (`twin_unit`, a SimDriveUnit, with the binding's `twin` entry): its controller is replaced
+        by the new design's, starting with empty state (no integrator is carried over: under a standing load the
+        output steps; a transfer without that step is not built).
+      - a real drive unit that runs its MAKER'S firmware has no loader, so without `twin_unit` it is refused rather
+        than relabel a loop that still runs something else.
+    Refused too, for a drive unit: a design with no stated travel, a loop that is on with its setpoint outside the new
+    travel, a design of another period than the unit's (its rate is fixed), a design without the twin's torque node."""
     from controlspace.custom import control_analyses as A
     from controlspace.custom import control_sim as CS
     from controlspace.custom import control_state as ST
     design = CS.design_specs(manager, design_name)
+    if hasattr(link, 'load') and hasattr(link, 'fits'):          # a board that runs the interpreted loop firmware
+        done = link.load(design)
+        return dict(done, loop=link.name, design=design['name'], design_rev=design['revision'], limits=link.limits)
     lo, hi = ST.setpoint_limits(design)
     if lo is None or hi is None:
         raise ValueError("design '%s': its setpoint states no lo / hi; a drive unit's travel must be stated there" % design_name)
@@ -180,8 +188,9 @@ def load_design(manager, link, design_name, twin_unit=None, twin=None):
     if isinstance(at, (int, float)) and not lo <= at <= hi:
         raise ValueError("loop '%s' stands at %g, outside the travel %g to %g of design '%s'" % (s['name'], at, lo, hi, design_name))
     if twin_unit is None:
-        raise ValueError("loop '%s': there is no way yet to load a design into a real drive unit (the firmware's interpreter "
-                         "is not built); only the twin's unit can take one" % s['name'])
+        raise ValueError("loop '%s': a drive unit that runs its maker's firmware has no loader for a design; the twin's "
+                         "unit can take one, and so can a board built with the interpreted loop firmware "
+                         "(control_vm_link.BoardLoop)" % s['name'])
     if twin is None:
         raise ValueError('the binding\'s twin entry is needed to load a design into the simulated unit')
     sp, y, act, more = A._single(design, twin['measurements'])

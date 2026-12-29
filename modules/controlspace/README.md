@@ -52,25 +52,47 @@ A no-code design is one integer program with two forms that do the same operatio
   `render_c()`: `ctl_vm.h`, C99 with integers only, no register and no library call. Capacities
   (`CTL_VM_MAX_NODES`, `_STATE`, `_IMAGE`, `_IO`, `_SS`) are stated by the build; none has a default.
 - **`ControlProgramPart`**: the Polari object that carries a program to a device in parts, in the standing generated
-  wire format (the word field `step` as one byte, an `EnumMapping` row).
+  wire format. Coming up from a device the same object is its answer to one part, by number: `result` (ok, repeat,
+  busy, ...) and, when the program itself was refused, `reason` (the interpreter's check that failed, or the loop's
+  own: its shape, its fraction bits, its period). Its three word fields are `EnumMapping` rows.
 - **Door `controlspace-program`**: a design as its program bytes, what a device must hold, how many parts carry it.
 - **`custom/control_vm_firmware`** and the C-atom **`custom/catoms/run-control-loop`** (isotope `interpreted`): the
-  firmware around the interpreter. `ctl_app.c` calls the HAL by role only (a polled tick, a polled receive, no
-  interrupt syntax), and its `isotope.json` declares the HAL operations it requires, so the HAL answers for every chip:
-  `fit(soc)`, `answer(soc, pins, baud_op)`, and `project(...)`, the plain-C files for a chip it can answer for. The
-  board's numbers (clock, division factors, rates, full-scale counts), the interpreter's capacities and the sensor
-  and drive scales are stated, each with its source.
+  firmware around the interpreter, generated over the HAL. `ctl_app.c` (the loop) and `ctl_link.h` (the link) name no
+  register and have no interrupt syntax of their own: the tick's and the receiver's handlers are declared with the
+  HAL's handler headers (`timer.handler`, `uart.rx_handler`) and enabled through `cpu.irq_enable_all`. `isotope.json`
+  declares the HAL operations required, so the HAL answers for every chip: `fit(soc)`, `answer(soc, pins, baud_op)`,
+  and `project(...)`, the plain-C files for a chip it can answer for. The board's numbers (clock, division factors,
+  rates, full-scale counts), the interpreter's capacities, the sensor and drive scales and the link (loop name,
+  device id, report intervals, receive ring) are stated, each with its source; nothing has a default.
+- **The link** is the standing generated codec and nothing else (`controlloopstate_packets.h`,
+  `controlprogrampart_packets.h`, rendered by `grpcbridge.custom.c_twin`). Down: commands and program parts, each
+  answered by number and applied once. Up: a `ControlLoopState` report every stated number of periods, and the answer
+  to each part. Sending never waits. `boot_session` is not sent: the firmware keeps nothing across a restart yet.
+- **`custom/control_vm_link`**: `DeviceModel` (the firmware's side, operation for operation), and the host's side:
+  `ProgramSender` (one part at a time; an unanswered part is sent again, a refusal ends the load with the device's
+  reason), `BoardLoop` (the host's handle of such a loop), which `control_gateway.load_design` uses to put a design
+  on a board from `ControlDesign` rows.
 
-As built: the ATmega328P fits (drive on PB1, PB2, PB3, PD5 or PD6). The ESP32-C3 does not yet: the HAL's rules for it
-record GPIO only, so its timer, converter, UART and PWM needs are answered as missing, by name. The project for the
-ATmega328P has NOT been built with an AVR compiler or run on the simulated chip here; the loop's C is built on the
-host against a stand-in HAL header of the same role names and compared with its model. The link's framing (the
-generated codec turning bytes into commands and program parts, and reports back) is not in the project yet. The
-gateway's `load_design` still loads only the twin's unit.
+As built and tested:
+
+- **ATmega328P**: fits (drive on PB1, PB2, PB3, PD5 or PD6). The generated project builds with avr-gcc
+  (`-Os -Wall -Wextra -Werror`): 19,554 B of flash, 1,601 B of static RAM at the selftest's capacities. On the
+  simulated chip every frame it sends equals the model's byte for byte, and the interpreter equals the integer
+  reference bit for bit. One interpreted period costs 0.45 to 0.95 ms at 16 MHz, 2.4 to 2.8 times the same design
+  compiled. The stack reached within 209 B of the static data in that run; that is a measurement of one run, not a
+  bound.
+- **ESP32-C3**: does not fit yet. The HAL's rules for it record GPIO only, so its timer, converter, UART, PWM and
+  handler needs are answered as missing, by name.
+- **Not built**: a real board on a real serial port; `boot_session`; more than one sensor and one drive per loop;
+  `robot_mounts`' arm controllers switching a board loop (they switch the twin's units).
 
 ```
 PYTHONPATH=.:.. python3 -m controlspace.control_vm_selftest
 PYTHONPATH=.:.. python3 -m controlspace.control_vm_firmware_selftest
+PYTHONPATH=.:.. python3 -m controlspace.control_vm_link_selftest
+# on the simulated chip (the board engines image), from the repo root:
+docker run --rm --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD":/src:ro -w /src/modules \
+  prf-board-engines:trixie sh -c 'PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:.. python3 -m controlspace.control_vm_firmware_avr_selftest'
 ```
 
 ## Optimal control, layers and control-plants from the bench (cs-5 to cs-7)

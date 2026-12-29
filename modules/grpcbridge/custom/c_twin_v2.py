@@ -236,7 +236,15 @@ def _field_code(cls, upper, f, avr):
     elif ptype == 'bool':
         enc = f'    if (present & {bit}) {{ *p++ = s->{name} ? 1u : 0u; }}'
         dec = (f'    if (m & {bit}) {{\n        if (end - p < 1) return -1;\n        s->{name} = (*p++ != 0u);\n    }}')
-    else:  # string / bytes: u16 length prefix, bounded on the MCU
+    elif ptype == 'bytes':  # cs-12: BINARY data keeps its length (a zero byte is data, not an end); the struct gains <name>_len
+        avail = '(uint16_t)(end - p)' if avr else 'end - p'
+        struct += f'\n    uint16_t {name}_len;  /* how many bytes of {name} are data (0..{C_STR_MAX}) */'
+        enc = (f'    if (present & {bit}) {{\n        n = (uint16_t)(s->{name}_len < {C_STR_MAX}u ? s->{name}_len : {C_STR_MAX}u);\n'
+               f'        polari_put_u16(p, n); p += 2;\n        memcpy(p, s->{name}, n); p += n;\n    }}')
+        dec = (f'    if (m & {bit}) {{\n        if (end - p < 2) return -1;\n        n = polari_get_u16(p); p += 2;\n'
+               f'        if ({avail} < n || n > {C_STR_MAX}u) return -1;  /* more than the buffer holds is refused, never cut */\n'
+               f'        memcpy(s->{name}, p, n); s->{name}_len = n; p += n;\n    }}')
+    else:  # string: u16 length prefix, bounded on the MCU
         avail = '(uint16_t)(end - p)' if avr else 'end - p'
         enc = (f'    if (present & {bit}) {{\n        n = (uint16_t)strlen(s->{name});\n'
                f'        polari_put_u16(p, n); p += 2;\n        memcpy(p, s->{name}, n); p += n;\n    }}')

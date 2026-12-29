@@ -226,7 +226,7 @@ q = Rig(94)
 check('nothing is guessed: a design is not loaded into a real drive unit (no loader exists; it is refused, not '
       'relabelled); a settle not stated for a commanded axis, an arm with no controller and an unknown controller are '
       'refused or answered',
-      'no way yet to load a design into a real drive unit' in R.bad(lambda: GW.load_design(M, q.link['shoulder'], 'jm1-precise'))
+      "maker's firmware has no loader" in R.bad(lambda: GW.load_design(M, q.link['shoulder'], 'jm1-precise'))
       and q.link['shoulder'].state['design'] == 'jm1-position'
       and "settle of axis 'elbow'" in R.bad(lambda: AC.ArmControllers(M, ARM, q.gw, dict(shoulder=0.001), None))
       and 'no RoboticArmController' in R.bad(lambda: AC.ArmControllers(M, 'arm-none', q.gw, SETTLE, None))
