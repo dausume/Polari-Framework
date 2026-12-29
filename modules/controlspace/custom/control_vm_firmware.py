@@ -32,6 +32,8 @@ import hashlib
 import math
 import os
 import re
+import struct
+import zlib
 
 from controlspace.custom import control_fixed as FX
 from controlspace.custom import control_vm as VM
@@ -41,6 +43,11 @@ KNOBS = ('f_cpu_hz', 'tick_prescaler', 'tick_hz', 'adc_prescaler', 'adc_channel'
          'baud', 'frac_bits')
 BAUD_OPS = ('uart.set_baud', 'uart.set_baud_x2')
 LINK = ('loop_name', 'device_id', 'report_every', 'idle_report_ticks', 'rx_ring')
+#: cs-12c, the kept library: how many bytes the chip's kept storage has (with where that is stated), how many slots, the
+#: bytes of each, and the longest design name a slot keeps
+STORE = ('bytes', 'slots', 'slot_bytes', 'name_max', 'source')
+STORE_MARK, STORE_ERASED = 0xA5, 0xFF
+(P_IDLE, P_COMPARE, P_UNMARK, P_WRITE, P_VERIFY, P_MARK, P_CONFIRM) = range(7)
 APPLIED, INVALID, BUSY = 0, 1, 2
 R_NONE, R_SHAPE, R_FRAC, R_PERIOD = 0, 1, 2, 3
 REFUSALS = ('', 'not one setpoint and one measurement in and one output', 'another fraction-bit count than this build is scaled for',
@@ -153,14 +160,47 @@ def link_checked(link, knobs):
     return dict(link)
 
 
+def store_checked(store, caps):
+    """The kept library's stated layout, checked. Nothing has a default."""
+    missing = [k for k in STORE if not isinstance(store, dict) or store.get(k) in (None, '')]
+    if missing:
+        raise ValueError('state the kept storage: %s (no default)' % ', '.join(missing))
+    for k in ('bytes', 'slots', 'slot_bytes', 'name_max'):
+        _whole('store %s' % k, store[k])
+    if store['bytes'] > 65536 or store['slots'] > 255:
+        raise ValueError('store: at most 65536 bytes and 255 slots (addresses are 16 bits, a slot number one byte)')
+    if store['slots'] * store['slot_bytes'] > store['bytes']:
+        raise ValueError('store: %d slots of %d bytes are more than the %d bytes of kept storage' % (store['slots'], store['slot_bytes'], store['bytes']))
+    if store['name_max'] > codec()['name_max']:
+        raise ValueError('store name_max %d: a name on the wire has at most %d bytes' % (store['name_max'], codec()['name_max']))
+    if store['slot_bytes'] < 8 + VM.HEADER + 4:
+        raise ValueError('store slot_bytes %d: the smallest program with its slot header takes %d' % (store['slot_bytes'], 8 + VM.HEADER + 4))
+    return dict(store)
+
+
+def slot_body(name, img):
+    """What a slot holds after its mark: the program's length, the design's name, their crc32, the program."""
+    nb = name.encode()
+    head = struct.pack('<HB', len(img), len(nb)) + nb
+    return head + struct.pack('<I', zlib.crc32(head) & 0xFFFFFFFF) + bytes(img)
+
+
+def slot_fits(store, name, img):
+    """Does `img` under `name` fit a slot? -> '' or why not, in words."""
+    if len(name.encode()) > store['name_max']:
+        return 'its name (%d bytes) is longer than a slot keeps (%d)' % (len(name.encode()), store['name_max'])
+    need = 1 + len(slot_body(name, img))
+    return '' if need <= store['slot_bytes'] else 'it takes %d bytes of a slot that has %d' % (need, store['slot_bytes'])
+
+
 def report_bytes_max():
     """The longest frame this firmware sends (a report with every field and the longest names)."""
     from grpcbridge.custom import c_twin_v2
     return 12 + c_twin_v2.payload_max(codec()['state']) + 4
 
 
-def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None):
-    """-> dict(files {name: text}, needs [records], requires, hal_header, ram_bytes, sha256, link, codec)."""
+def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, store=None):
+    """-> dict(files {name: text}, needs [records], requires, hal_header, ram_bytes, sha256, link, codec, store)."""
     from hal.custom import needs as N
     missing = [k for k in KNOBS if k not in knobs]
     if missing:
@@ -171,6 +211,7 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None):
         raise ValueError('frac_bits %r: 1 to 30' % knobs['frac_bits'])
     VM._caps(caps)
     link = link_checked(link, knobs)
+    store = store_checked(store, caps)
     cd = codec()
     sc = scale(knobs['frac_bits'], sensor, drive)
     reqs = requires(baud_op)
@@ -179,8 +220,8 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None):
     except N.NeedsRefused as exc:
         raise ValueError('chip %s cannot be given this firmware yet: %s' % (soc, exc))
     names = {n['operation'] + '@' + n['variable']: n['name'] for n in h['needs']}
-    app, lnk = app_text(), app_text('ctl_link.h')
-    used = set(re.findall(r'\bHAL_[A-Z0-9_]+\b', re.sub(r'/\*.*?\*/', '', app + lnk, flags=re.S)))
+    app, lnk, sto = app_text(), app_text('ctl_link.h'), app_text('ctl_store.h')
+    used = set(re.findall(r'\bHAL_[A-Z0-9_]+\b', re.sub(r'/\*.*?\*/', '', app + lnk + sto, flags=re.S)))
     declared = set(names.values())
     baud_name = names[baud_op + '@uart']
     undeclared, unused = sorted(used - declared), sorted(declared - used - {baud_name})
@@ -206,14 +247,17 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None):
             '/* the link */',
             '#define CTL_LINK_LOOP_NAME "%s"' % link['loop_name'], '#define CTL_LINK_DEVICE_ID %du' % link['device_id'],
             '#define CTL_LINK_REPORT_EVERY %dUL' % link['report_every'], '#define CTL_LINK_IDLE_REPORT_TICKS %dUL' % link['idle_report_ticks'],
+            '/* the kept library: %s */' % store['source'],
+            '#define CTL_STORE_BYTES %dUL' % store['bytes'], '#define CTL_STORE_SLOTS %du' % store['slots'],
+            '#define CTL_STORE_SLOT_BYTES %du' % store['slot_bytes'], '#define CTL_STORE_NAME_MAX %du' % store['name_max'],
             '/* the codec: the longest payload either class carries, and its 4-byte float as `float` on every chip (the',
             ' * macro\'s name is the codec\'s own, from its host test; here it is the build\'s choice of type) */',
             '#define POLARI_RX_PAYLOAD_MAX %du' % cd['rx_payload_max'], '#define POLARI_AVR_DOUBLE_TEST 1',
             '#endif', '']
-    files = {h['name']: h['text'], 'ctl_vm.h': VM.render_c(), 'ctl_app.c': app, 'ctl_link.h': lnk, 'ctl_edge.h': FX.render_edge_c(),
+    files = {h['name']: h['text'], 'ctl_vm.h': VM.render_c(), 'ctl_app.c': app, 'ctl_link.h': lnk, 'ctl_store.h': sto, 'ctl_edge.h': FX.render_edge_c(),
              'ctl_app_cfg.h': '\n'.join(cfg)}
     files.update(cd['files'])
-    return dict(files=files, needs=h['needs'], requires=reqs, hal_header=h['name'], scale=sc, link=link, codec=cd,
+    return dict(files=files, needs=h['needs'], requires=reqs, hal_header=h['name'], scale=sc, link=link, codec=cd, store=store,
                 # the interpreter's own arrays: the running and the arriving program, each node's value, the blocks' state
                 ram_bytes=2 * caps['image'] + 4 * caps['nodes'] + 4 * caps['state'],
                 sha256=hashlib.sha256('\n'.join('%s\n%s' % (n, files[n]) for n in sorted(files)).encode()).hexdigest())
@@ -278,30 +322,38 @@ class AppModel:
     def data(self, offset, data):
         return self.load.chunk(offset, data)
 
+    def check(self):
+        """The program that arrived: is it complete, and can this loop run it? Changes nothing. -> (result, machine, e6)."""
+        L, self.refusal = self.load, R_NONE
+        if not L.total:
+            return VM.R_NOT_BEGUN, None, 0
+        if len(L.staging) != L.total:
+            return VM.R_INCOMPLETE, None, 0
+        img = bytes(L.staging)
+        L.error = VM._read(img, L.caps)[0]
+        if L.error:
+            return VM.R_PROGRAM, None, 0
+        m = VM.Machine(img, L.caps)
+        if m.n_in != 2 or m.n_out != 1 or sorted(m.input_kinds) != ['measurement', 'setpoint']:
+            self.refusal = R_SHAPE
+            return VM.R_PROGRAM, None, 0
+        if m.frac_bits != self.k['frac_bits']:
+            self.refusal = R_FRAC
+            return VM.R_PROGRAM, None, 0
+        e6 = m.head['period_us'] * self.k['tick_hz']
+        if e6 == 0 or e6 % 1000000:
+            self.refusal = R_PERIOD
+            return VM.R_PROGRAM, None, 0
+        return VM.R_OK, m, e6
+
     def commit(self, code):
         """code: what the converter reads now (a commit takes one reading to hold the loop where it stands)."""
         L, self.refusal = self.load, R_NONE
         if self.enable:
             return VM.R_BUSY
-        if not L.total:
-            return VM.R_NOT_BEGUN
-        if len(L.staging) != L.total:
-            return VM.R_INCOMPLETE
-        img = bytes(L.staging)
-        L.error = VM._read(img, L.caps)[0]
-        if L.error:
-            return VM.R_PROGRAM
-        m = VM.Machine(img, L.caps)
-        if m.n_in != 2 or m.n_out != 1 or sorted(m.input_kinds) != ['measurement', 'setpoint']:
-            self.refusal = R_SHAPE
-            return VM.R_PROGRAM
-        if m.frac_bits != self.k['frac_bits']:
-            self.refusal = R_FRAC
-            return VM.R_PROGRAM
-        e6 = m.head['period_us'] * self.k['tick_hz']
-        if e6 == 0 or e6 % 1000000:
-            self.refusal = R_PERIOD
-            return VM.R_PROGRAM
+        r, m, e6 = self.check()
+        if r != VM.R_OK:
+            return r
         r = L.commit(False)
         if r == VM.R_OK:
             self.sp_slot = m.input_kinds.index('setpoint')
@@ -311,3 +363,165 @@ class AppModel:
             self.setpoint = self.measurement
             self.error, self.output, self.saturated = 0, 0, False
         return r
+
+
+class StoreModel:
+    """ctl_store.h in Python, operation for operation: the kept library of an AppModel.
+
+      mem           the kept storage's bytes (erased storage reads 0xFF); it outlives the AppModel, as it does a restart
+      write_polls   after a write, how many times `ready` is asked and answers no (the host stand-in's writing time)
+      held          a store makes no step until finish() (a chip's writing time is not the model's to know: whoever
+                    compares with a chip decides when the store has ended)
+      stuck         addresses whose cell no longer takes a write
+      writes        bytes written since restart"""
+
+    def __init__(self, store, mem=None, write_polls=0, held=False):
+        self.cfg, self.write_polls, self.held = store, write_polls, held
+        self.mem = mem if mem is not None else bytearray(b'\xff' * store['bytes'])
+        self.stuck, self.all_writes = set(), 0
+        self.restart()
+
+    def restart(self):
+        self.phase, self.ended, self.result, self.writes, self.put, self.n, self.wait = P_IDLE, False, 0, 0, 0, 0, 0
+        self.base = self.at = self.hn = self.id = self.slot = 0
+        self.body = b''
+
+    def ready(self):
+        if self.wait:
+            self.wait -= 1
+            return False
+        return True
+
+    def _write(self, addr, value):
+        if addr not in self.stuck:
+            self.mem[addr] = value
+        self.writes = min(0xFFFF, self.writes + 1)
+        self.all_writes += 1
+        self.wait = self.write_polls
+
+    def _slot(self, slot):
+        return slot is not None and 0 <= slot < self.cfg['slots']
+
+    def _end(self, app, result):
+        self.phase, self.result, self.ended = P_IDLE, result, True
+        if result == VM.R_OK:
+            self.put = self.n
+            app.load.staging, app.load.total = bytearray(), 0
+
+    def keep(self, app, slot, name, cid):
+        """-> VM.R_OK: the store has begun | why not."""
+        if self.phase:
+            return VM.R_STORE_BUSY
+        if not self._slot(slot):
+            return VM.R_NO_SLOT
+        r, _m, _e6 = app.check()
+        if r != VM.R_OK:
+            return r
+        nb = name.encode()
+        if len(nb) > self.cfg['name_max']:
+            return VM.R_NAME_LONG
+        if 8 + len(nb) + app.load.total > self.cfg['slot_bytes']:
+            return VM.R_TOO_LARGE
+        self.body = slot_body(name, bytes(app.load.staging))
+        self.hn, self.n = 7 + len(nb), len(self.body)
+        self.base, self.slot, self.id, self.at, self.put, self.ended = slot * self.cfg['slot_bytes'], slot, cid, 0, 0, False
+        self.phase = P_COMPARE
+        return VM.R_OK
+
+    def poll(self, app):
+        if not self.phase or self.held or not self.ready():
+            return
+        a, m = self.base + 1 + self.at, self.mem
+        if self.phase == P_COMPARE:
+            if self.at < self.n:
+                if m[a] != self.body[self.at]:
+                    self.phase = P_UNMARK
+                else:
+                    self.at += 1
+                    self.put = self.at
+            elif m[self.base] == STORE_MARK:
+                self._end(app, VM.R_OK)
+            else:
+                self.phase = P_MARK
+        elif self.phase == P_UNMARK:
+            if m[self.base] != STORE_ERASED:
+                self._write(self.base, STORE_ERASED)
+            self.phase = P_WRITE
+        elif self.phase == P_WRITE:
+            if self.at < self.n:
+                if m[a] != self.body[self.at]:
+                    self._write(a, self.body[self.at])
+                self.at += 1
+                self.put = self.at
+            else:
+                self.at, self.phase = 0, P_VERIFY
+        elif self.phase == P_VERIFY:
+            if self.at < self.n:
+                if m[a] != self.body[self.at]:
+                    self._end(app, VM.R_STORE_FAILED)
+                else:
+                    self.at += 1
+            else:
+                self.phase = P_MARK
+        elif self.phase == P_MARK:
+            self._write(self.base, STORE_MARK)
+            self.phase = P_CONFIRM
+        else:
+            self._end(app, VM.R_OK if m[self.base] == STORE_MARK else VM.R_STORE_FAILED)
+
+    def finish(self, app):
+        """A held store runs to its end now."""
+        held, wp, self.held, self.write_polls, self.wait = self.held, self.write_polls, False, 0, 0
+        while self.phase:
+            self.poll(app)
+        self.held, self.write_polls = held, wp
+
+    def header(self, base):
+        """-> (result, program length, name bytes, header bytes)."""
+        m, cfg = self.mem, self.cfg
+        if m[base] != STORE_MARK:
+            return VM.R_EMPTY, 0, b'', 0
+        ln, nl = struct.unpack_from('<HB', m, base + 1)
+        if nl > cfg['name_max'] or ln < VM.HEADER + 4 or ln > VM._caps(self.caps)['image'] or 8 + nl + ln > cfg['slot_bytes']:
+            return VM.R_DAMAGED, ln, b'', 0
+        head = bytes(m[base + 1:base + 4 + nl])
+        if struct.unpack_from('<I', m, base + 4 + nl)[0] != (zlib.crc32(head) & 0xFFFFFFFF):
+            return VM.R_DAMAGED, ln, b'', 0
+        return VM.R_OK, ln, bytes(m[base + 4:base + 4 + nl]), 7 + nl
+
+    def select(self, app, slot, code):
+        """-> (result, the kept name)."""
+        self.caps = app.load.caps
+        if self.phase:
+            return VM.R_STORE_BUSY, ''
+        if not self._slot(slot):
+            return VM.R_NO_SLOT, ''
+        if app.enable:
+            return VM.R_BUSY, ''
+        base = slot * self.cfg['slot_bytes']
+        r, ln, nb, hn = self.header(base)
+        if r != VM.R_OK:
+            return r, ''
+        L = app.load
+        L.begin(ln)
+        L.staging = bytearray(self.mem[base + 1 + hn:base + 1 + hn + ln])
+        r = app.commit(code)
+        if r != VM.R_OK:
+            L.staging, L.total = bytearray(), 0
+            if r == VM.R_PROGRAM:
+                r = VM.R_DAMAGED
+        return r, nb.decode('utf-8', 'replace')
+
+    def ask(self, app, slot):
+        """-> (result, program length, the kept name, the design's revision)."""
+        self.caps = app.load.caps
+        if self.phase:
+            return VM.R_STORE_BUSY, 0, '', 0
+        if not self._slot(slot):
+            return VM.R_NO_SLOT, 0, '', 0
+        base = slot * self.cfg['slot_bytes']
+        r, ln, nb, hn = self.header(base)
+        if r != VM.R_OK:
+            # the C leaves in *len whatever it had read before it stopped: the length field once the mark was found
+            return r, ln, '', 0
+        return VM.R_OK, ln, nb.decode('utf-8', 'replace'), struct.unpack_from('<H', self.mem, base + 1 + hn + 16)[0]

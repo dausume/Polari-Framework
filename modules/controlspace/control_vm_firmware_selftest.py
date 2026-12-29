@@ -37,7 +37,7 @@ def bad(fn):
     return ''
 
 
-from controlspace.custom.control_vm_cases import (KNOBS, PINS, CAPS, SENSOR, DRIVE, BAUD_OP, LINK, C3_PINS, DESIGNS, IMG, SSPEC, PSPEC, DEV_ID)  # noqa: E402
+from controlspace.custom.control_vm_cases import (KNOBS, PINS, CAPS, SENSOR, DRIVE, BAUD_OP, LINK, C3_PINS, DESIGNS, IMG, SSPEC, PSPEC, DEV_ID, STORE)  # noqa: E402
 
 iso = FW.isotope()
 fit_avr, fit_c3 = FW.fit('atmega328p'), FW.fit('esp32c3')
@@ -67,16 +67,16 @@ check('the generated project for the ATmega328P is plain C: %s. Its HAL header (
       '%d bytes of RAM at the stated capacities'
       % (', '.join(sorted(P['files'])), hal.count('\n'), len(names), re.search(r'#define HAL_TIMER_HANDLER_TIMER2 (.*)', hal).group(1), re.search(r'#define HAL_UART_RX_HANDLER_USART0 (.*)', hal).group(1),
          'sei()', P['ram_bytes']),
-      sorted(P['files']) == sorted(['ctl_app.c', 'ctl_app_cfg.h', 'ctl_edge.h', 'ctl_link.h', 'ctl_vm.h', 'controlloopstate_packets.h',
+      sorted(P['files']) == sorted(['ctl_app.c', 'ctl_app_cfg.h', 'ctl_edge.h', 'ctl_link.h', 'ctl_store.h', 'ctl_vm.h', 'controlloopstate_packets.h',
                                     'controlprogrampart_packets.h', P['hal_header']]) and names <= set(defs)
-      and not re.search(r'\b(ISR|_vect|sei|cli|PORT[A-D]|DDR[A-D]|TCCR|UCSR|ADCSRA|avr/)\b', app + P['files']['ctl_link.h'] + P['files']['ctl_vm.h'])
+      and not re.search(r'\b(ISR|_vect|sei|cli|PORT[A-D]|DDR[A-D]|TCCR|UCSR|ADCSRA|EECR|EEAR|EEDR|eeprom|avr/)\b', app + P['files']['ctl_link.h'] + P['files']['ctl_store.h'] + P['files']['ctl_vm.h'])
       and '#define HAL_TIMER_HANDLER_TIMER2 ISR(TIMER2_COMPA_vect)' in hal and '#define HAL_UART_RX_HANDLER_USART0 ISR(USART_RX_vect)' in hal
       and 'sei();' in hal and '<avr/interrupt.h>' in hal and P['ram_bytes'] == 640
       and P['files']['controlprogrampart_packets.h'] == FW.codec()['files']['controlprogrampart_packets.h']
       and 'uint16_t data_len;' in P['files']['controlprogrampart_packets.h']
       and '#define CTL_APP_SENSE_AT_ZERO -4096L' in P['files']['ctl_app_cfg.h'] and P['scale'] == dict(sense_at_zero=-4096, sense_span=8192, drive_full=20480),
       sorted(names - set(defs)))
-e = lambda **k: bad(lambda: FW.project(**dict(dict(soc='atmega328p', pins=PINS, knobs=KNOBS, caps=CAPS, sensor=SENSOR, drive=DRIVE, link=LINK, baud_op=BAUD_OP), **k)))
+e = lambda **k: bad(lambda: FW.project(**dict(dict(soc='atmega328p', pins=PINS, knobs=KNOBS, caps=CAPS, sensor=SENSOR, drive=DRIVE, link=LINK, baud_op=BAUD_OP, store=STORE), **k)))
 check('nothing has a default and nothing is guessed: a knob left out, a capacity left out, no baud-rate operation, a '
       'sensor without its source, a link left out or without its name, a ring that is not a power of two, reports closer '
       'together than a report takes to send (%r), a pin with no PWM (%r) and the ESP32-C3 (%r) are each refused by name'
@@ -85,7 +85,9 @@ check('nothing has a default and nothing is guessed: a knob left out, a capacity
       and 'baud_op' in e(baud_op=None) and 'source' in e(sensor=dict(SENSOR, source='')) and 'state the link' in e(link=None)
       and 'loop_name' in e(link=dict(LINK, loop_name='')) and 'power of two' in e(link=dict(LINK, rx_ring=48))
       and 'report less often' in e(link=dict(LINK, idle_report_ticks=5))
-      and 'pwm' in e(pins=dict(PINS, drive_pin='PD7')) and 'cannot be given this firmware yet' in e(soc='esp32c3', pins=C3_PINS))
+      and 'pwm' in e(pins=dict(PINS, drive_pin='PD7')) and 'cannot be given this firmware yet' in e(soc='esp32c3', pins=C3_PINS)
+      and 'state the kept storage' in e(store=None) and 'source' in e(store=dict(STORE, source=''))
+      and 'more than the 1024 bytes' in e(store=dict(STORE, slots=5)) and 'smallest program' in e(store=dict(STORE, slot_bytes=16)))
 
 # ---- the loop's C on the host. The stand-in HAL header has the chip header's file name and the SAME role names with
 # the same arguments; it stores what was asked in a simulated chip. Every other file is the ATmega328P project's own
@@ -100,6 +102,9 @@ typedef struct {
     uint16_t code, duty;
     uint8_t dir, frame, tx_on, rx_on, drive_out, dir_out, connected, rx_byte, tick_irq, rx_irq, irq_all, irq_order;
     uint8_t tx[1 << 20];
+    uint8_t nv[1024];                       /* the kept storage: erased bytes read 0xFF */
+    unsigned nv_wait, nv_write_polls;       /* after a write, `ready` answers no this many times */
+    unsigned long nv_writes, nv_stuck;      /* writes asked for; an address whose cell no longer takes one */
 } sim_t;
 extern sim_t sim;
 void sim_tick_isr(void);
@@ -129,6 +134,9 @@ void sim_rx_isr(void);
 #define HAL_UART_WRITE(byte) do { sim.tx[sim.tx_n++] = (uint8_t)(byte); sim.tx_budget--; } while (0)
 #define HAL_UART_READ() (sim.rx_byte)
 #define HAL_CPU_IRQ_ENABLE_ALL() do { sim.irq_all = 1; sim.irq_order = (uint8_t)(++sim.order); } while (0)
+#define HAL_STORE_READY() (sim.nv_wait ? (sim.nv_wait--, 0) : 1)
+#define HAL_STORE_READ(addr) (sim.nv[(addr)])
+#define HAL_STORE_WRITE(addr, value) do { if ((unsigned long)(addr) != sim.nv_stuck) sim.nv[(addr)] = (uint8_t)(value); sim.nv_writes++; sim.nv_wait = sim.nv_write_polls; } while (0)
 #endif
 '''
 sdefs = {m.group(1): m.group(2) or '' for m in re.finditer(r'^#define (HAL_[A-Z0-9_]+)(\([^)]*\))? ', STUB, re.M)}
@@ -164,6 +172,8 @@ int main(void)
 {
     static char line[8000];
     unsigned long i;
+    memset(sim.nv, 0xFF, sizeof sim.nv);
+    sim.nv_stuck = 0xFFFFFFFFUL;
     ctl_app_init();
     while (fgets(line, sizeof line, stdin)) {
         char *p = line + 2;
@@ -182,6 +192,13 @@ int main(void)
         case 'S': printf("s %lu %u %u %lu %lu %u %u %u\n", (unsigned long)ctl_app.periods, (unsigned)ctl_app.behind, (unsigned)ctl_rx_lost,
                          (unsigned long)ctl_link.skipped, (unsigned long)ctl_link.frames, (unsigned)ctl_link.last_command_id,
                          (unsigned)ctl_app.load.have, (unsigned)ctl_app.refusal); break;
+        case 'W': sscanf(p, "%lu", &a); sim.nv_write_polls = (unsigned)a; break;
+        case 'U': sscanf(p, "%lu", &a); sim.nv_stuck = a; break;
+        case 'F': sscanf(p, "%lu", &a); sim.nv[a] ^= 1u; break;
+        case 'Z': sim.nv_wait = 0; ctl_app_init(); break;       /* a restart: RAM starts over, the kept storage stays */
+        case 'D': printf("d %lu %u %u ", sim.nv_writes, (unsigned)ctl_store.writes, (unsigned)ctl_store.phase);
+                  for (i = 0; i < sizeof sim.nv; i++) printf("%02x", (unsigned)sim.nv[i]);
+                  printf("\n"); break;
         default: break;
         }
     }
@@ -260,7 +277,7 @@ SCRIPT += load('boom')[0] + down(cmd(enable=True)) + down(cmd(setpoint=1.0)) + [
 
 
 def model(script, tx_log=None):
-    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'])
+    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], store=P['store'])
     pos, out, tx = 0, [], bytearray()
 
     def one(tick):
@@ -293,6 +310,19 @@ def model(script, tx_log=None):
         elif c == 'K':
             for _ in range(int(arg)):
                 m.tick()
+        elif c == 'W':
+            m.store.write_polls = int(arg)
+        elif c == 'U':
+            m.store.stuck = {int(arg)}
+        elif c == 'F':
+            m.store.mem[int(arg)] ^= 1
+        elif c == 'Z':                                     # a restart: RAM starts over, the kept storage stays
+            old = m
+            m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], tx_per_poll=old.tx_per_poll, store=P['store'], mem=old.store.mem,
+                               write_polls=old.store.write_polls)
+            m.store.stuck, m.store.all_writes = old.store.stuck, old.store.all_writes
+        elif c == 'D':
+            out.append('d %d %d %d %s' % (m.store.all_writes, m.store.writes, m.store.phase, bytes(m.store.mem).hex()))
         elif c == 'S':
             out.append('s %d %d %d %d %d %d %d %d' % (m.app.periods, m.behind, m.rx_lost, m.skipped, m.frames, m.last_command_id,
                                                       int(m.app.load.machine is not None), m.app.refusal))
@@ -364,6 +394,136 @@ check('the link\'s own cases: a part heard twice is answered twice and applied o
       and svals[8][1] == 37 and svals[8][0] - svals[7][0] >= 3 and states[-1]['status'] == 'fault' and states[-1]['last_command_result'] == 'rejected-busy'
       and mfin.app.fault and not mfin.app.enable, (svals, states[-1]))
 
+# ---------------------------------------------------------------- the kept library (cs-12c)
+ID = {}
+
+
+def part(tag=None, **k):
+    cid = next(ids)
+    if tag:
+        ID[tag] = cid
+    return down(LK.part_frame(PSPEC, next(seqs), dict(command_id=cid, **k), DEV_ID)) + ['L 2']
+
+
+def keep(tag, name, slot, design=None):
+    """-> (the lines that send `name` to `slot`, the keep part's frame again: the same number, to ask how it is getting on)."""
+    ps = VM.parts(IMG[name], '', design or DESIGNS[name]['name'], 3, next(ids), slot=slot)
+    for _ in ps[1:]:
+        next(ids)
+    ID[tag] = ps[-1]['command_id']
+    lines = []
+    for p_ in ps:
+        lines += down(LK.part_frame(PSPEC, next(seqs), p_, DEV_ID)) + ['L 2']
+    return lines, down(LK.part_frame(PSPEC, next(seqs), ps[-1], DEV_ID)) + ['L 2']
+
+
+body = lambda name, design=None: FW.slot_body(design or DESIGNS[name]['name'], IMG[name])
+SB = STORE['slot_bytes']
+S2 = ['W 3', 'P 512', 'T 120']
+k0, k0_again = keep('k0', 'general', 0)
+S2 += k0 + ['T 40'] + k0_again + ['T 40'] + k0_again + ['T 3000'] + k0_again + ['D']
+S2 += part('ask0', step='slot', slot=0) + part('ask1', step='slot', slot=1) + part('ask9', step='slot', slot=9)
+S2 += part('sel0', step='select', slot=0) + ['T 30'] + down(cmd(enable=True)) + down(cmd(setpoint=0.5)) + ['T 1500', 'S']
+# a second program is kept WHILE the loop runs the first; a begin meanwhile is refused (the store reads the arrived bytes)
+k1, _ = keep('k1', 'integral', 1)
+S2 += k1 + ['T 20'] + part('busy_begin', step='begin', total=len(IMG['firm'])) + ['T 4000', 'S', 'D']
+S2 += part('sel1_on', step='select', slot=1) + down(cmd(enable=False)) + ['T 20'] + part('sel1', step='select', slot=1) + ['T 30']
+S2 += down(cmd(enable=True)) + down(cmd(setpoint=0.0)) + ['T 1000'] + down(cmd(enable=False)) + ['T 20', 'S']
+# the same program into the same slot: nothing is written. Another over it: only the bytes that differ
+k0b, _ = keep('k0b', 'general', 0)
+S2 += k0b + ['T 1500', 'D']
+k0c, _ = keep('k0c', 'firm', 0)
+S2 += k0c + ['T 3000', 'D']
+# refused before a byte is written
+S2 += part('keep_none', step='keep', slot=2)
+S2 += keep('k_odd', 'odd_period', 2)[0] + keep('k_name', 'general', 2, design='a-name-longer-than-a-slot-keeps')[0] + keep('k_slot', 'general', 7)[0]
+S2 += part('sel_none', step='select') + ['T 50', 'D']
+# a cell that no longer takes a write (the staged program is still the general one)
+STUCK = 2 * SB + 1 + 60
+S2 += ['U %d' % STUCK] + part('k_stuck', step='keep', slot=2, design='general', design_rev=3) + ['T 3000', 'U 4000000000'] + part('ask2', step='slot', slot=2) + ['D']
+# the power is lost while a program is being kept
+k3, _ = keep('k3', 'general', 3)
+S2 += k3 + ['T 60', 'D', 'Z', 'T 250'] + part('ask3', step='slot', slot=3) + part('ask1b', step='slot', slot=1)
+S2 += part('sel1b', step='select', slot=1) + ['T 30'] + down(cmd(enable=True)) + down(cmd(setpoint=0.25)) + ['T 600'] + down(cmd(enable=False)) + ['T 20', 'S']
+# a kept byte that has changed: one bit of slot 0's program, then one bit of its name
+S2 += ['F %d' % (0 * SB + 1 + 7 + len('firm') + 30)] + part('sel0_bad', step='select', slot=0) + ['T 120']
+S2 += ['F %d' % (0 * SB + 1 + 3)] + part('ask0_bad', step='slot', slot=0) + part('sel0_bad2', step='select', slot=0) + ['T 20']
+# a question that arrives while a frame is leaving waits for the line
+S2 += ['R 1', 'T 100'] + part('ask_unheard', step='slot', slot=1) + ['T 300', 'R 0', 'T 30'] + part('ask_heard', step='slot', slot=1) + ['T 20', 'S', 'D']
+
+WANT2, m2 = model(S2)
+UP2 = LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(WANT2[-1][2:]))
+st2 = [v for k, v in UP2 if k == 'state']
+an2 = {}
+for k, v in UP2:
+    if k == 'answer':
+        an2.setdefault(v['command_id'], []).append(v)
+A = lambda tag: an2.get(ID[tag], [])
+R = lambda tag: [a['result'] for a in A(tag)]
+D2 = [(int(w.split()[1]), int(w.split()[2]), int(w.split()[3]), bytes.fromhex(w.split()[4])) for w in WANT2 if w[0] == 'd']
+s2 = [[int(x) for x in w.split()[1:]] for w in WANT2 if w[0] == 's']
+bg, bi, bf = body('general'), body('integral'), body('firm')
+n_ff = lambda b: sum(1 for x in b if x != 0xFF)
+k0a = A('k0')
+check('a program is KEPT in storage that survives a restart (slot 0 of %d, each %d bytes): the general controller is sent '
+      'as usual, with keep in place of commit; the board answers %r at once, and each time the keep is asked again says '
+      'how many of the %d bytes are in place (%s), then %r, and %r again when asked after the end. The slot then holds '
+      'the mark, the length, the name and their checksum, and the program (%d writes: one per byte that differed from '
+      'the erased storage, and the mark, written last); asked what its slots hold it answers %r rev %d (%d bytes), %r and %r'
+      % (STORE['slots'], SB, k0a[0]['result'], len(bg), ', '.join(str(a['offset']) for a in k0a[:3]), k0a[3]['result'], k0a[4]['result'],
+         D2[0][0], A('ask0')[0].get('design'), A('ask0')[0].get('design_rev'), A('ask0')[0]['total'], R('ask1')[0], R('ask9')[0]),
+      [a['result'] for a in k0a] == ['storing', 'storing', 'storing', 'ok', 'ok'] and k0a[0]['offset'] == 0 < k0a[1]['offset'] < k0a[2]['offset'] < len(bg)
+      and k0a[3]['offset'] == k0a[3]['total'] == len(bg) and all(a['slot'] == 0 for a in k0a)
+      and D2[0][0] == n_ff(bg) + 1 and D2[0][3][0] == FW.STORE_MARK and D2[0][3][1:1 + len(bg)] == bg and set(D2[0][3][SB:]) == {0xFF}
+      and (A('ask0')[0].get('design'), A('ask0')[0].get('design_rev'), A('ask0')[0]['total']) == ('general', 3, len(IMG['general']))
+      and R('ask1') == ['empty'] and R('ask9') == ['no-slot'] and 'design' not in A('ask1')[0], (k0a, D2[0][:3], A('ask0')))
+on2 = [s_ for s_ in st2 if s_.get('design') == 'general' and s_['enable']]
+check('SELECTING a slot runs what it holds, with no program crossing the link and NOTHING written (%d writes before, %d '
+      'after the second keep began): the general controller runs from slot 0 (reports name it; sent to 0.5 rad it reads '
+      '%.4f); while it RUNS a second program is kept in slot 1 (%d control periods ran during the store, none missed: '
+      'the most ticks ever waiting was %d), a begin meanwhile is answered %r, a select with the loop on %r; with the loop '
+      'off slot 1 is selected and the integral controller runs'
+      % (D2[0][0], D2[0][0], on2[-1]['measurement'], s2[1][0] - s2[0][0], s2[1][1], R('busy_begin')[0], R('sel1_on')[0]),
+      R('sel0') == ['ok'] and abs(on2[-1]['measurement'] - 0.5) < 0.01 and R('k1') == ['storing', 'ok'] and R('busy_begin') == ['store-busy']
+      and s2[1][0] - s2[0][0] == 402 and s2[1][1] <= 1 and D2[1][0] == D2[0][0] + n_ff(bi) + 1 and D2[1][3][SB + 1:SB + 1 + len(bi)] == bi
+      and R('sel1_on') == ['busy'] and R('sel1') == ['ok'] and any(s_.get('design') == 'integral' and s_['enable'] for s_ in st2),
+      (R('sel0'), R('k1'), R('busy_begin'), s2[:2], D2[1][:3]))
+differ = sum(1 for i_, x in enumerate(bf) if D2[2][3][1 + i_] != x)      # against what the slot held; bytes past the new end are left
+check('writes are spent only where needed: the same program kept again in the same slot is answered ok with %d writes (it '
+      'is compared first); another program kept over it (firm over general, %d bytes) costs %d writes: the %d bytes that '
+      'differ and the mark twice (cleared before the first byte changes, set after the last was read back). A keep that '
+      'cannot be done costs none: nothing begun (%r), a program this loop cannot time (%r: %s), a name longer than a slot '
+      'keeps (%r), a slot the board does not have (%r), a select that names no slot (%r)'
+      % (D2[2][0] - D2[1][0], len(bf), D2[3][0] - D2[2][0], differ, R('keep_none')[0], R('k_odd')[0], A('k_odd')[0]['reason'], R('k_name')[0],
+         R('k_slot')[0], R('sel_none')[0]),
+      R('k0b') == ['storing', 'ok'] and D2[2][0] == D2[1][0] and D2[2][3] == D2[1][3]
+      and R('k0c') == ['storing', 'ok'] and D2[3][0] - D2[2][0] == differ + 2 and D2[3][3][1:1 + len(bf)] == bf and D2[3][3][0] == FW.STORE_MARK
+      and R('keep_none') == ['not-begun'] and (R('k_odd'), A('k_odd')[0]['reason']) == (['program'], 'loop-period')
+      and R('k_name') == ['name-too-long'] and R('k_slot') == ['no-slot'] and R('sel_none') == ['no-slot'] and D2[4][0] == D2[3][0]
+      and D2[4][3] == D2[3][3], (R('k0b'), R('k0c'), [d[0] for d in D2], differ))
+check('a slot never counts as kept unless every byte read back: with one cell that no longer takes a write (address %d) '
+      'the keep ends %r and the slot reads %r (its mark was never set); and with the power lost part-way through a keep '
+      '(%d writes into slot 3) the board restarts with NO program (its reports name no design), slot 3 reads %r, slot 1 '
+      'still reads %r, and selecting it runs the integral controller without one byte of program sent since the restart'
+      % (STUCK, R('k_stuck')[-1], R('ask2')[0], D2[6][0] - D2[5][0], R('ask3')[0], A('ask1b')[0].get('design')),
+      R('k_stuck') == ['storing', 'store-failed'] and R('ask2') == ['empty'] and D2[5][3][2 * SB] == 0xFF and D2[5][3][STUCK] == 0xFF
+      and D2[6][2] != 0 and 0 < D2[6][0] - D2[5][0] < n_ff(bg) and D2[6][3][3 * SB] == 0xFF
+      and R('ask3') == ['empty'] and (A('ask1b')[0].get('design'), A('ask1b')[0].get('design_rev')) == ('integral', 3) and R('sel1b') == ['ok']
+      and any('design' not in s_ and s_['seq'] <= 3 for s_ in st2[len(st2) // 2:])
+      and any(s_.get('design') == 'integral' and s_['enable'] and s_['setpoint'] == 0.25 for s_ in st2[-40:]),
+      (R('k_stuck'), R('ask2'), R('ask3'), A('ask1b'), R('sel1b'), [d[:3] for d in D2[5:7]]))
+last2 = st2[-1]
+check('a slot that no longer reads as it was kept is refused and the running program stays: with ONE BIT of slot 0\'s '
+      'program changed a select is answered %r (%s: the program\'s own checksum) and the board goes on reporting %r; with '
+      'one bit of its name changed the slot reads %r (the header\'s checksum) and a select is refused the same way. A '
+      'question that arrives while a frame is leaving waits for the line and is then answered (%d answer, %r), like one asked later (%r). '
+      'Over the whole scenario the board wrote %d bytes'
+      % (R('sel0_bad')[0], A('sel0_bad')[0]['reason'], last2.get('design'), R('ask0_bad')[0], len(A('ask_unheard')), R('ask_unheard')[0], R('ask_heard')[0], D2[-1][0]),
+      R('sel0_bad') == ['damaged'] and A('sel0_bad')[0]['reason'] == 'checksum' and R('ask0_bad') == ['damaged'] and R('sel0_bad2') == ['damaged']
+      and A('sel0_bad2')[0]['reason'] == 'none' and last2.get('design') == 'integral' and R('ask_unheard') == ['ok'] and R('ask_heard') == ['ok']
+      and D2[-1][0] == D2[6][0] and m2.app.load.loads == 1, (R('sel0_bad'), A('sel0_bad'), R('ask0_bad'), A('ask_unheard'), R('ask_heard'), last2))
+
+
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
     skipped.append('no C compiler on this host: the loop\'s C was NOT compared with its model')
@@ -379,6 +539,12 @@ else:
         check('the loop\'s C with its link (the project\'s own files but the HAL header) builds on the host against the '
               'stand-in HAL with -Wall -Wextra -Werror (C99)', b.returncode == 0, b.stderr[:2000])
         if b.returncode == 0:
+            r2 = subprocess.run([exe], input='\n'.join(S2) + '\n', capture_output=True, text=True, timeout=120)
+            got2 = r2.stdout.split('\n')[:-1]
+            check('the kept library\'s C does what its model does over that whole scenario: the %d bytes it sends are the model\'s '
+                  'byte for byte, and so are the storage\'s %d bytes and the count of writes at each of %d looks, every control '
+                  'period and every counter' % (len(WANT2[-1]) // 2 - 1, STORE['bytes'], len(D2)),
+                  got2 == WANT2, next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got2, WANT2)) if g != w), (len(got2), len(WANT2), r2.stderr[:300])))
             r = subprocess.run([exe], input='\n'.join(SCRIPT) + '\n', capture_output=True, text=True, timeout=120)
             got = r.stdout.split('\n')[:-1]
             n_per = sum(1 for w in WANT if w[0] == 'p')

@@ -648,6 +648,9 @@ def unit(soc, operation, pin, board=''):
     params = '(%s)' % ', '.join(args)
     if symbols:
         text = '#define %s %s' % (name, symbols[0])
+    elif op['returns'] != 'void' and bindings and not reads and bindings[-1]['mechanism'] == 'library-call':
+        # cs-12c: a library call that RETURNS a value is an expression, not a statement
+        text = '#define %s%s (%s)' % (name, params, bindings[-1]['c_text'].rstrip(';'))
     elif op['returns'] != 'void':
         text = '#define %s%s %s' % (name, params, (reads[-1] if reads else bindings[-1])['c_text'] if bindings else '0')
     elif not bindings:   # every part inherent on this chip: the macro is the empty statement, and the trace said why

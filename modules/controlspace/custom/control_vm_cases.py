@@ -45,19 +45,22 @@ from controlspace.custom import control_binding as CB  # noqa: E402
 from controlspace.custom import control_firmware as CF  # noqa: E402
 KNOBS = dict(f_cpu_hz=CF.F_CPU, tick_prescaler=64, tick_hz=1000, adc_prescaler=CB.ADC_PRESCALE, adc_channel=0, adc_codes=CB.ADC_CODES,
              pwm_prescaler=CB.PWM_PRESCALE, pwm_top=CB.PWM_TOP, baud=CF.BAUD, frac_bits=12)
-PINS = dict(tick='TIMER2', adc='ADC', uart='USART0', cpu='CPU', drive_pin='PD6', dir_pin='PD7')
+PINS = dict(tick='TIMER2', adc='ADC', uart='USART0', cpu='CPU', store='EEPROM', drive_pin='PD6', dir_pin='PD7')
 CAPS = dict(nodes=16, state=16, image=256, io=2, ss=2)                     # a selftest choice, not a measured budget
 SENSOR = dict(value_at_zero_code=-1.0, value_at_full_scale=1.0, source='selftest: a sensor reading -1 to +1 rad over the converter\'s range')
 DRIVE = dict(value_at_full_duty=5.0, source='selftest: full duty means 5 V')
 BAUD_OP = 'uart.set_baud_x2'
 # the link: a selftest's choices (a report every 10 control periods; with no program, every 100 ticks; a 64-byte ring)
 LINK = dict(loop_name='bench-loop', device_id=7, report_every=10, idle_report_ticks=100, rx_ring=64)
-C3_PINS = dict(tick='', adc='', uart='', cpu='', drive_pin='GPIO4', dir_pin='GPIO5')
+C3_PINS = dict(tick='', adc='', uart='', cpu='', store='', drive_pin='GPIO4', dir_pin='GPIO5')
+# the kept library (cs-12c): the chip's 1024 bytes of EEPROM as 4 slots of 256 bytes (a selftest's choice of layout)
+STORE = dict(bytes=1024, slots=4, slot_bytes=256, name_max=24,
+             source='ATmega328P EEPROM: avr-libc 2.2.1 include/avr/iom328p.h E2END 0x3FF (addresses 0 to 1023)')
 
 
 
 def project():
-    return FW.project('atmega328p', PINS, KNOBS, CAPS, SENSOR, DRIVE, link=LINK, baud_op=BAUD_OP)
+    return FW.project('atmega328p', PINS, KNOBS, CAPS, SENSOR, DRIVE, link=LINK, baud_op=BAUD_OP, store=STORE)
 
 
 plain = lambda name, nodes, period=0.01: design(name, [('sp', 'setpoint', dict(lo=-1.0, hi=1.0, unit='rad'), []), ('y', 'measurement', dict(unit='rad'), []),

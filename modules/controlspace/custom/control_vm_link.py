@@ -17,9 +17,14 @@ Nothing about the format is defined here.
   BoardLoop              the host's handle of such a loop (the peer of a DriveUnitLink for a board that runs this
                          firmware): its latest report, its commands, and load(): what control_gateway.load_design calls
 
+cs-12c, THE KEPT LIBRARY: a board keeps several programs in storage that survives a restart, in numbered slots.
+BoardLoop.keep() sends a program to a slot (the board checks it, writes only the bytes that differ, reads them back);
+.kept() asks what a slot holds; .select() runs it; .run_kept() does what is needed and no more. Selecting writes
+nothing on the board.
+
 Limits, stated: the device answers ONE part at a time (a sender that sends a second part before the first is answered
-can lose the first answer); boot_session is not reported (the firmware keeps nothing across a restart yet), so a
-restart shows as a report with no design, not as a new session number.
+can lose the first answer); boot_session is not reported, so a restart shows as a report with no design, not as a new
+session number; nothing is selected at restart (the host asks what the slots hold and selects).
 """
 import struct
 
@@ -75,9 +80,10 @@ class DeviceModel:
                      leave. code: what the converter reads now. -> the bytes that left in this pass
       tx_per_poll    how many bytes the transmitter takes in one pass (None: all of them)"""
 
-    def __init__(self, knobs, caps, sc, link, tx_per_poll=None):
+    def __init__(self, knobs, caps, sc, link, tx_per_poll=None, store=None, mem=None, write_polls=0, held=False):
         self.k, self.link, self.tx_per_poll = knobs, link, tx_per_poll
         self.app = FW.AppModel(knobs, caps, sc)
+        self.store = FW.StoreModel(FW.store_checked(store, caps), mem, write_polls, held)
         cd = FW.codec()
         self.state_spec, self.part_spec = cd['state'], cd['part']
         from board.custom.packet_ref import StreamParser
@@ -85,7 +91,7 @@ class DeviceModel:
         self.ring, self.rx_lost, self.waiting, self.behind = bytearray(), 0, 0, 0
         self.tx, self.frames, self.count, self.skipped = bytearray(), 0, 0, 0
         self.last_command_id, self.last_result, self.design = 0, '', ''
-        self.answer, self.answer_due = None, False
+        self.answer, self.answer_due, self.ask = None, False, None
 
     # ---- the two handlers
     def rx(self, data):
@@ -115,9 +121,22 @@ class DeviceModel:
                 self._due(self.link['idle_report_ticks'])
             elif self.app.tick_(code):
                 self._due(self.link['report_every'])
+        S = self.store
+        S.poll(self.app)
+        if S.ended and not self.answer_due:                # a store has ended: its answer, by the keep's number
+            S.ended = False
+            self.answer = self._ans(S.id, 'keep', S.result, VM.PART_REASONS[0], S.n, S.put, S.slot)
+            self.answer_due = True
         if not self.tx and self.answer_due:
             self._frame(VM.PART_MSG_TYPE, self.part_spec, self.answer)
             self.answer_due = False
+        elif not self.tx and self.ask is not None:          # the question that was waiting: what its slot holds now
+            (cid, slot), self.ask = self.ask, None
+            res, ln, name, rev = S.ask(self.app, slot)
+            self.last_command_id = cid
+            self.answer = self._ans(cid, 'slot', res, VM.PART_REASONS[0], ln, 0, slot, name if res == VM.R_OK else None, rev)
+            self.last_result = self._result(res)
+            self._frame(VM.PART_MSG_TYPE, self.part_spec, self.answer)
         n = len(self.tx) if self.tx_per_poll is None else min(len(self.tx), self.tx_per_poll)
         out = bytes(self.tx[:n])
         del self.tx[:n]
@@ -189,47 +208,76 @@ class DeviceModel:
         r = self.app.command(setpoint=c, enable=vals.get('enable'))
         self.last_result = ST.ENUMS['last_command_result'][r]
 
+    def _ans(self, cid, step, res, reason, total, offset, slot=None, design=None, rev=None):
+        ans = dict(name=self.link['loop_name'], command_id=cid, step=step or '', result=VM.PART_RESULTS[res], reason=reason,
+                   total=total, offset=offset)
+        if slot is not None and 0 <= slot <= 255:
+            ans['slot'] = slot
+        if design is not None:
+            ans.update(design=design, design_rev=rev)
+        return ans
+
+    @staticmethod
+    def _result(res):
+        return ('applied' if res in (VM.R_OK, VM.R_REPEAT, VM.R_STORING) else 'rejected-busy' if res in (VM.R_BUSY, VM.R_STORE_BUSY)
+                else 'rejected-invalid')
+
     def _part(self, payload, ver, code):
         got = self._decode(self.part_spec, payload, ver)
         if got is None:
             return
         _present, vals, cid = got
+        a, L, S = self.app, self.app.load, self.store
+        step, slot = vals.get('step'), vals.get('slot')
+        if step == 'slot':                                  # a question: answered afresh each time, when the line is free
+            self.ask = (cid, slot if slot is not None and 0 <= slot <= 255 else None)
+            return
         if cid == self.last_command_id:
             if self.answer is not None and self.answer['command_id'] == cid:
+                if S.phase and self.answer['result'] == 'storing':
+                    self.answer['offset'] = S.put
                 self.answer_due = True
             return
         self.last_command_id = cid
-        a, L = self.app, self.app.load
         a.refusal, L.error = FW.R_NONE, 0
-        step, res = vals.get('step'), VM.R_MALFORMED
-        if step == 'begin' and 'total' in vals and 0 <= vals['total'] <= 0xFFFFFFFF:
+        res, kept = VM.R_MALFORMED, False
+        name = (vals.get('design') or '').encode()[:FW.codec()['name_max']].decode('utf-8', 'replace')
+        if S.phase:
+            res = VM.R_STORE_BUSY                           # the arriving program's bytes are the store's source
+        elif step == 'keep':
+            res = S.keep(a, slot, name, cid)
+            if res == VM.R_OK:
+                res, kept = VM.R_STORING, True
+        elif step == 'select':
+            res, kept_name = S.select(a, slot, code)
+            if res == VM.R_OK:
+                self.design, self.count = kept_name, 0
+        elif step == 'begin' and 'total' in vals and 0 <= vals['total'] <= 0xFFFFFFFF:
             res = a.begin(vals['total'])
         elif step == 'data' and 'offset' in vals and 'data' in vals and 0 <= vals['offset'] <= 0xFFFFFFFF:
             res = a.data(vals['offset'], vals['data'])
         elif step == 'commit':
             res = a.commit(code)
             if res == VM.R_OK:
-                self.design = (vals.get('design') or '').encode()[:FW.codec()['name_max']].decode('utf-8', 'replace')
-                self.count = 0
-        self.answer = dict(name=self.link['loop_name'], command_id=cid, step=step or '', result=VM.PART_RESULTS[res],
-                           reason=VM.reason_label(L.error, a.refusal) if res == VM.R_PROGRAM else VM.PART_REASONS[0],
-                           total=L.total, offset=len(L.staging))
+                self.design, self.count = name, 0
+        self.answer = self._ans(cid, step, res, VM.reason_label(L.error, a.refusal) if res in (VM.R_PROGRAM, VM.R_DAMAGED) else VM.PART_REASONS[0],
+                                S.n if kept else L.total, 0 if kept else len(L.staging), slot if step in ('keep', 'select') else None)
         self.answer_due = True
-        self.last_result = ('applied' if res in (VM.R_OK, VM.R_REPEAT) else 'rejected-busy' if res == VM.R_BUSY else 'rejected-invalid')
+        self.last_result = self._result(res)
 
 
 # ---------------------------------------------------------------- the host's side
 
 REASONS = dict(zip(VM.ERROR_LABELS, VM.ERRORS[1:]))
 REASONS.update(zip(VM.LOOP_REASONS, FW.REFUSALS[1:]))
-RESULT_WORDS = dict(zip(VM.PART_RESULTS, tuple(VM.RESULTS) + ('refused: the part lacks what its step needs',)))
+RESULT_WORDS = dict(zip(VM.PART_RESULTS, tuple(VM.RESULTS) + ('refused: the part lacks what its step needs',) + VM.STORE_WORDS))
 
 
 def why(answer):
     """A device's refusal of a part, in words."""
     r = answer.get('result') or 'unknown'
     text = RESULT_WORDS.get(r, 'an answer this host does not know (%r)' % r)
-    if r == 'program':
+    if r == 'program' or (r == 'damaged' and answer.get('reason') not in (None, '', 'none')):
         text += ': ' + REASONS.get(answer.get('reason'), 'reason %r' % answer.get('reason'))
     return text
 
@@ -240,12 +288,17 @@ class ProgramSender:
       frame()            the bytes to send now (the part awaiting its answer), or b'' when there is nothing to send
       answered(answer)   a ControlProgramPart that came up: if it answers the awaited part, move on or stop
       unanswered()       the wait for an answer ran out: the same part goes again, at most `retries` times
-      state              'sending' | 'done' | 'refused' | 'silent';  why: the device's reason, in words"""
+      state              'sending' | 'done' | 'refused' | 'silent';  why: the device's reason, in words
+    With `slot` the last part is a keep (cs-12c): the device answers it `storing` while it writes, and the keep is asked
+    again (the same part) until it ends; each answer must show more bytes in place than the last, or the wait runs out.
+    `parts`: these parts instead of a program's (one question, one select)."""
 
-    def __init__(self, img, design, design_rev, first_command_id, device_id=0, retries=3, part_bytes=VM.PART_DATA_MAX, spec=None):
-        self.parts = VM.parts(bytes(img), '', design, design_rev, first_command_id, part_bytes)
+    def __init__(self, img, design, design_rev, first_command_id, device_id=0, retries=3, part_bytes=VM.PART_DATA_MAX, spec=None,
+                 slot=None, parts=None):
+        self.parts = list(parts) if parts is not None else VM.parts(bytes(img), '', design, design_rev, first_command_id, part_bytes, slot)
         self.spec, self.device_id, self.retries = spec or VM.part_spec(), device_id, retries
         self.at, self.tries, self.sent, self.state, self.why, self.seq = 0, 0, 0, 'sending', '', 0
+        self.put, self.of, self.last = None, 0, None          # a keep's progress; the last answer taken
         self.last_command_id = self.parts[-1]['command_id']
 
     def frame(self):
@@ -258,6 +311,13 @@ class ProgramSender:
     def answered(self, answer):
         if self.state != 'sending' or answer.get('command_id') != self.parts[self.at]['command_id']:
             return self.state
+        self.last = answer
+        if answer.get('result') == 'storing' and self.parts[self.at]['step'] == 'keep':
+            put = answer.get('offset') or 0
+            if self.put is None or put > self.put:            # it is getting on: the wait starts again
+                self.put, self.tries = put, 0
+            self.of = answer.get('total') or 0
+            return self.state
         if answer.get('result') in ('ok', 'repeat'):
             self.at, self.tries = self.at + 1, 0
             if self.at == len(self.parts):
@@ -269,7 +329,10 @@ class ProgramSender:
     def unanswered(self):
         if self.state == 'sending':
             self.tries += 1
-            if self.tries > self.retries:
+            if self.tries > self.retries and self.put is not None:
+                self.state, self.why = 'silent', 'the keep numbered %d stopped at byte %d of %d: no more in place after %d askings' % (
+                    self.parts[self.at]['command_id'], self.put, self.of, self.tries)
+            elif self.tries > self.retries:
                 self.state, self.why = 'silent', 'no answer to the %s part numbered %d after %d sendings' % (
                     self.parts[self.at]['step'], self.parts[self.at]['command_id'], self.tries)
         return self.state
@@ -283,8 +346,9 @@ class BoardLoop:
     frac_bits, caps and tick_hz are the BUILD's (control_vm_firmware.project's knobs and caps): what the board was built
     with, so a program it cannot run is refused here, with the reason, before a byte is sent."""
 
-    def __init__(self, loop_name, device_id, frac_bits, caps, tick_hz, exchange, first_command_id=1, answer_periods=20):
+    def __init__(self, loop_name, device_id, frac_bits, caps, tick_hz, exchange, first_command_id=1, answer_periods=20, store=None):
         self.name, self.device_id, self.frac_bits, self.caps, self.tick_hz = loop_name, device_id, frac_bits, VM._caps(caps), tick_hz
+        self.store = FW.store_checked(store, caps) if store is not None else None      # the build's kept library, if stated
         self.exchange, self.answer_periods = exchange, answer_periods
         self.reader = Reader(device_id=device_id)
         self.spec = self.reader.state_spec
@@ -346,7 +410,14 @@ class BoardLoop:
         if self.state is not None and self.state.get('enable'):
             raise ValueError("loop '%s' is on: a program is changed with the loop off" % self.name)
         n_parts = 2 + -(-len(img) // VM.PART_DATA_MAX)
-        ps = ProgramSender(img, design['name'], design['revision'] % 65536, self._number(n_parts), self.device_id)
+        ps = self._run(ProgramSender(img, design['name'], design['revision'] % 65536, self._number(n_parts), self.device_id))
+        if ps.state != 'done':
+            raise ValueError("loop '%s' did not take design '%s': %s" % (self.name, design['name'], ps.why))
+        self.limits = ST.setpoint_limits(design)
+        return dict(parts=len(ps.parts), sent=ps.sent, bytes=len(img))
+
+    def _run(self, ps):
+        """Send a sender's parts, one at a time, each until it is answered or the wait runs out. -> the sender."""
         while ps.state == 'sending':
             at, waited = ps.at, 0
             self.answers = []
@@ -362,7 +433,79 @@ class BoardLoop:
                     break
                 waited += 1
                 self.poll()
+        return ps
+
+    # ---- the kept library (cs-12c)
+    def _slot(self, slot):
+        if self.store is None:
+            raise ValueError("loop '%s': state the board's kept storage (store=...) to use its slots" % self.name)
+        if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot < self.store['slots']:
+            raise ValueError("loop '%s' has slots 0 to %d; got %r" % (self.name, self.store['slots'] - 1, slot))
+
+    def _one(self, **part):
+        ps = self._run(ProgramSender(None, '', 0, 0, self.device_id, parts=[dict(part, command_id=self._number())]))
+        if ps.state == 'silent':
+            raise ValueError("loop '%s': %s" % (self.name, ps.why))
+        return ps.last
+
+    def kept(self, slot):
+        """What the board says `slot` holds -> dict(slot, state 'kept' | 'empty' | 'damaged', design, design_rev, bytes)."""
+        self._slot(slot)
+        a = self._one(step='slot', slot=slot)
+        r = a.get('result')
+        if r not in ('ok', 'empty', 'damaged'):
+            raise ValueError("loop '%s' did not say what slot %d holds: %s" % (self.name, slot, why(a)))
+        return dict(slot=slot, state='kept' if r == 'ok' else r, design=a.get('design') if r == 'ok' else None,
+                    design_rev=a.get('design_rev') if r == 'ok' else None, bytes=a.get('total') if r == 'ok' else None)
+
+    def library(self):
+        """Every slot, as the board reports it now."""
+        self._slot(0)
+        return [self.kept(i) for i in range(self.store['slots'])]
+
+    def keep(self, design, slot):
+        """Keep `design` in `slot` of the board's library (the loop may be on: it keeps running what it runs).
+        -> dict(slot, parts, sent, bytes, stored: the bytes the slot takes). Raises ValueError with the board's reason."""
+        self._slot(slot)
+        _prog, img = self.fits(design)
+        no = FW.slot_fits(self.store, design['name'], img)
+        if no:
+            raise ValueError("design '%s' cannot be kept on loop '%s': %s" % (design['name'], self.name, no))
+        n_parts = 2 + -(-len(img) // VM.PART_DATA_MAX)
+        ps = self._run(ProgramSender(img, design['name'], design['revision'] % 65536, self._number(n_parts), self.device_id, slot=slot))
         if ps.state != 'done':
-            raise ValueError("loop '%s' did not take design '%s': %s" % (self.name, design['name'], ps.why))
+            raise ValueError("loop '%s' did not keep design '%s' in slot %d: %s" % (self.name, design['name'], slot, ps.why))
+        return dict(slot=slot, parts=len(ps.parts), sent=ps.sent, bytes=len(img), stored=(ps.last or {}).get('total'))
+
+    def select(self, slot, design):
+        """Run what `slot` holds, which must be `design` at its revision (asked of the board first). The loop must be off.
+        Nothing is written on the board. -> dict(slot, design, design_rev)."""
+        self._slot(slot)
+        self.fits(design)
+        if self.state is not None and self.state.get('enable'):
+            raise ValueError("loop '%s' is on: a program is changed with the loop off" % self.name)
+        k = self.kept(slot)
+        rev = design['revision'] % 65536
+        if k['state'] != 'kept' or (k['design'], k['design_rev']) != (design['name'], rev):
+            raise ValueError("loop '%s': slot %d %s, not design '%s' revision %d" % (
+                self.name, slot, "holds '%s' revision %s" % (k['design'], k['design_rev']) if k['state'] == 'kept' else 'is ' + k['state'],
+                design['name'], rev))
+        a = self._one(step='select', slot=slot)
+        if a.get('result') != 'ok':
+            raise ValueError("loop '%s' did not run slot %d: %s" % (self.name, slot, why(a)))
         self.limits = ST.setpoint_limits(design)
-        return dict(parts=len(ps.parts), sent=ps.sent, bytes=len(img))
+        return dict(slot=slot, design=design['name'], design_rev=rev)
+
+    def run_kept(self, design, slot):
+        """Run `design` from `slot`: kept there first only if the slot does not already hold it at this revision.
+        -> dict(slot, kept: whether a program had to be sent and stored, parts, sent, bytes)."""
+        self._slot(slot)
+        _prog, img = self.fits(design)
+        if self.state is not None and self.state.get('enable'):
+            raise ValueError("loop '%s' is on: a program is changed with the loop off" % self.name)
+        k = self.kept(slot)
+        done = dict(slot=slot, kept=False, parts=0, sent=0, bytes=len(img))
+        if k['state'] != 'kept' or (k['design'], k['design_rev']) != (design['name'], design['revision'] % 65536):
+            done.update(self.keep(design, slot), kept=True)
+        self.select(slot, design)
+        return done

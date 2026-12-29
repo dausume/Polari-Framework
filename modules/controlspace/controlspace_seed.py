@@ -33,9 +33,11 @@ SEED_CONTROL_ENUM_MAPPINGS = [
 from controlspace.custom.control_vm import PART_ENUMS as _PART_ENUMS  # noqa: E402
 _PART_NOTES = {
     'step': 'cs-12: begin (the program\'s whole length follows) | data (bytes at an offset) | commit (run it, if '
-            'complete, checked and the loop is off). Wire: 1 byte (0 = unknown).',
+            'complete, checked and the loop is off). cs-12c, the kept library: keep (store it in a slot) | select '
+            '(run what a slot holds) | slot (what does it hold?). Wire: 1 byte (0 = unknown).',
     'result': 'cs-12: a device\'s answer to one part, by its command number: the loader\'s results in their order '
-              '(controlspace.custom.control_vm.RESULTS), then malformed (a part without what its step needs). '
+              '(controlspace.custom.control_vm.RESULTS), then malformed (a part without what its step needs), then '
+              'the kept library\'s (cs-12c): storing, store-busy, no-slot, empty, damaged, store-failed, name-too-long. '
               'Wire: 1 byte (0 = unknown).',
     'reason': 'cs-12: with result program, why the device cannot run the program: none, then the interpreter\'s '
               'checks in their order (control_vm.ERRORS), then the loop\'s own (its shape, its fraction bits, its '

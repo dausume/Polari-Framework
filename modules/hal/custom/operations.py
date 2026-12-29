@@ -295,12 +295,31 @@ OPERATIONS += [
          'optiboot: MCUSR = 0 early in boot, API shape only'),
 ]
 
+# cs-12c: KEPT STORAGE (family nv): bytes that survive a restart, one at a time. Polled: nv.ready is asked first, so the code
+# that calls it never waits inside the library, and a write is started and left to finish by itself.
+_ZN = 'Zephyr include/zephyr/drivers/eeprom.h (Apache-2.0): eeprom_read / eeprom_write / eeprom_get_size, API shape only'
+OPERATIONS += [
+    dict(_P, name='nv.ready', family='nv', title='Can the kept storage be read or written now?', parts=[{'role': 'nv_ready', 'action': 'call'}],
+         returns='flag', c_name='HAL_NV_READY', intent='nonzero when no write is under way: asked before every read and write, so neither '
+         'ever waits', basis='%s (no Zephyr call: a driver there blocks; this is the chip\'s own busy flag)' % _ZN),
+    dict(_P, name='nv.read', family='nv', title='Read one kept byte',
+         args=[{'name': 'addr', 'ctype': 'uint16_t', 'meaning': 'the byte\'s place in the kept storage, from 0'}],
+         parts=[{'role': 'nv_read', 'action': 'call'}], returns='byte', c_name='HAL_NV_READ',
+         intent='the byte kept at that place (call only when nv.ready)', basis='%s (eeprom_read)' % _ZN),
+    dict(_P, name='nv.write', family='nv', title='Start writing one kept byte',
+         args=[{'name': 'addr', 'ctype': 'uint16_t', 'meaning': 'the byte\'s place in the kept storage, from 0'},
+               {'name': 'value', 'ctype': 'uint8_t', 'meaning': 'the byte to keep'}],
+         parts=[{'role': 'nv_write', 'action': 'call'}], returns='void', c_name='HAL_NV_WRITE',
+         intent='the write is started and finishes by itself (call only when nv.ready; nv.ready turns nonzero again when it is done). '
+                'Every write wears the cell: the caller writes only a byte that differs', basis='%s (eeprom_write)' % _ZN),
+]
+
 ROLES = ('direction', 'output', 'input', 'pull_up', 'pull_down', 'digital_input_disable', 'pcint_mask', 'pcint_flag', 'pcint_bank', 'pcint_vector',
          'edge_sense', 'level_sense', 'edge_flag', 'edge_mask', 'edge_vector',
          'pwm_output', 'pwm_duty', 'pwm_mode', 'pwm_clock', 'pwm_update', 'route_out', 'route_in', 'io_mux_func',
          'uart_baud', 'uart_baud_x2', 'uart_double_speed', 'uart_frame_bits', 'uart_parity', 'uart_stop_bits', 'uart_tx_enable',
          'uart_rx_enable', 'uart_rx_irq', 'uart_rx_ready', 'uart_tx_ready', 'uart_data', 'uart_frame_error', 'uart_overrun', 'uart_rx_vector',
-         'uart_rx_handler', 'timer_mode', 'timer_clock', 'timer_top', 'timer_irq_enable', 'timer_flag', 'timer_vector', 'timer_handler', 'irq_enable_all',
+         'uart_rx_handler', 'timer_mode', 'timer_clock', 'timer_top', 'timer_irq_enable', 'timer_flag', 'timer_vector', 'timer_handler', 'irq_enable_all', 'nv_ready', 'nv_read', 'nv_write',
          'adc_reference', 'adc_enable', 'adc_prescaler', 'adc_channel', 'adc_start', 'adc_busy', 'adc_result',
          'wdt_enable', 'wdt_kick', 'wdt_disable', 'wdt_reset_flag', 'wdt_reset_flags')
 ACTIONS = ('set', 'clear', 'toggle', 'read', 'lookup', 'symbol', 'write', 'read_value', 'strobe', 'wait', 'call')

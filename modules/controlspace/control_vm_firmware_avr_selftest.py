@@ -28,6 +28,7 @@ from controlspace.custom import control_vm_cases as H                   # the bo
 from controlspace.custom import control_fixed as FX
 from controlspace.custom import control_vm as VM
 from controlspace.custom import control_vm_link as LK
+from controlspace.custom import control_vm_firmware as FW
 
 ok = []
 F_CPU = H.KNOBS['f_cpu_hz']
@@ -270,8 +271,8 @@ def scenario():
     return ev, t + 800, struct.unpack_from('<q', again, 12 + 2)[0]
 
 
-def twin(tmp, P, ev, end_ms):
-    d = os.path.join(tmp, 'fw')
+def twin(tmp, P, ev, end_ms, tag='fw', extra=()):
+    d = os.path.join(tmp, tag)
     os.makedirs(d)
     for n, t in P['files'].items():
         open(os.path.join(d, n), 'w').write(t)
@@ -286,11 +287,14 @@ def twin(tmp, P, ev, end_ms):
     first_adc = 2500
     argv = ['polari-avr-twin', '--hex', 'fw.hex', '--mcu', 'atmega328p', '--freq', str(F_CPU), '--free', '--seconds', '%g' % (end_ms / 1000.0),
             '--status-ms', '0', '--adc0-mv', str(first_adc), '--uart-out', 'uart.bin', '--uart-tx-log', 'tx.bin', '--sp-watch',
-            '--watch', '0x%x/1=rx_lost' % sym['ctl_rx_lost']]
+            '--watch', '0x%x/1=rx_lost' % sym['ctl_rx_lost'],
+            '--watch', '0x%x/2=store_writes' % (sym['ctl_store'] + 12)] + list(extra)      # ctl_store_t.writes: after six 16-bit fields
     for i, (t, kind, v) in enumerate(ev):
         if kind == 'rx':
             open(os.path.join(d, 'f%d.bin' % i), 'wb').write(v)
             argv += ['--inject', 'f%d.bin@%d' % (i, t * MS)]
+        elif kind == 'reset':                           # v: (a function, n): the chip is reset as it enters it the n-th time
+            argv += ['--reset-at', 'pc=0x%x,nth=%d' % (sym[v[0]], v[1])]
         else:
             argv += ['--adc-at', 'cycle=%d,ch=0,mv=%d' % (t * MS, v)]
     r = subprocess.run(argv, capture_output=True, text=True, timeout=600, cwd=d)
@@ -316,12 +320,16 @@ def code_of(mv):
     return mv * 1023 // 5000
 
 
-def explain(frames, ev, P, first_adc):
+def explain(frames, ev, P, first_adc, mem=None):
     """Walk the chip's frames in order; each must be EXACTLY what the model sends, with the scenario's events applied in
-    their order (an event is applied when the next frame cannot be explained without it).
-    -> dict(matched, why, used, model)"""
-    m = LK.DeviceModel(H.KNOBS, H.CAPS, P['scale'], P['link'])
-    code, used = code_of(first_adc), 0
+    their order (an event is applied when the next frame cannot be explained without it). A store's writing time is the
+    chip's, not the model's: the model's store is held, and is taken to have ended when the next frame is the one a
+    finished store sends. `mem`: what the kept storage held before the run. A 'reset' event restarts the model with the
+    storage it has.
+    -> dict(matched, why, used, model, stores: how many stores ended)"""
+    new = lambda mem_: LK.DeviceModel(H.KNOBS, H.CAPS, P['scale'], P['link'], store=P['store'], mem=mem_, held=True)
+    m = new(mem)
+    code, used, stores, cut = code_of(first_adc), 0, 0, []
 
     def next_frames(mm, cd, ticks, tick_first):
         if tick_first:                  # a tick was already waiting when the main loop came round
@@ -343,21 +351,32 @@ def explain(frames, ev, P, first_adc):
                 if next_frames(trial, code, longest, tick_first) == f:
                     hit = trial
                     break
+            if hit is None and m.store.phase:           # has the store under way ended on the chip?
+                done = copy.deepcopy(m)
+                done.store.finish(done.app)
+                for tick_first in (False, True):
+                    trial = copy.deepcopy(done)
+                    if next_frames(trial, code, longest, tick_first) == f:
+                        hit, stores = trial, stores + 1
+                        break
             if hit is not None:
                 m = hit
                 break
             if used == len(ev):
-                return dict(matched=i, why='frame %d is not what the model sends with every event applied' % i, used=used, model=m)
+                return dict(matched=i, why='frame %d is not what the model sends with every event applied' % i, used=used, model=m, stores=stores, cut=cut)
             _t, kind, v = ev[used]
             used += 1
-            if kind == 'rx':
+            if kind == 'reset':                         # what the model was about to send is what a reset may have cut short
+                cut.append(next_frames(copy.deepcopy(m), code, longest, False))
+                m = new(m.store.mem)
+            elif kind == 'rx':
                 for o in range(0, len(v), 32):          # as on the chip: the main loop runs while a frame arrives
                     m.rx(v[o:o + 32])
                     if o + 32 < len(v):
                         m.poll(code)                    # mid-frame: nothing can leave because of it
             else:
                 code = code_of(v)
-    return dict(matched=len(frames), why='', used=used, model=m)
+    return dict(matched=len(frames), why='', used=used, model=m, stores=stores, cut=cut)
 
 
 def whole_firmware(tmp):
@@ -434,6 +453,157 @@ def whole_firmware(tmp):
           len(steady) >= 30 and max(abs(o) for o in off) < 12.0, (sorted(gaps)[:3], sorted(gaps)[-3:], skipped))
 
 
+# ---------------------------------------------------------------- 3. the kept library on the twin (cs-12c)
+CUT_AT = 40                              # the power goes as the chip begins its 40th byte write into slot 2
+
+
+def library_scenario():
+    """-> (events, end ms, ids {tag: command number}, the storage before the run). Proportional designs only (see scenario())."""
+    ids, seqs = iter(range(1, 60000)), iter(range(1, 60000))
+    ev, ID = [], {}
+    cmd = lambda t, **k: ev.append((t, 'rx', H.DV.command_frame(H.SSPEC, next(seqs), dict(command_id=next(ids), **k), device_id=H.DEV_ID)))
+
+    def part(t, tag, **k):
+        ID[tag] = next(ids)
+        ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(command_id=ID[tag], **k), H.DEV_ID)))
+
+    def keep(t, tag, name, slot, gap=45):
+        ps = VM.parts(H.IMG[name], '', H.DESIGNS[name]['name'], 3, next(ids), slot=slot)
+        for _ in ps[1:]:
+            next(ids)
+        ID[tag] = ps[-1]['command_id']
+        for p in ps:
+            ev.append((t, 'rx', LK.part_frame(H.PSPEC, next(seqs), p, H.DEV_ID)))
+            t += gap
+        return t - gap                                   # when the keep part goes
+
+    SB = H.STORE['slot_bytes']
+    mem = bytearray(b'\xff' * H.STORE['bytes'])
+    worn = bytearray(bytes([FW.STORE_MARK]) + FW.slot_body('firm', H.IMG['firm']))
+    worn[1 + 7 + len('firm') + 30] ^= 0x04               # slot 3 as if kept long ago, one bit of its program since changed
+    mem[3 * SB:3 * SB + len(worn)] = worn
+    n_w = lambda name: sum(1 for x in FW.slot_body(H.DESIGNS[name]['name'], H.IMG[name]) if x != 0xFF) + 1
+    part(300, 'ask0', step='slot', slot=0)               # a report is leaving at this very moment: the question waits for the line
+    part(450, 'ask3', step='slot', slot=3)
+    part(550, 'sel3', step='select', slot=3)             # damaged: refused
+    keep(700, 'k0', 'general', 0)
+    part(1850, 'ask0b', step='slot', slot=0)
+    part(1950, 'sel0', step='select', slot=0)
+    cmd(2050, enable=True)
+    cmd(2150, setpoint=0.5)
+    ev.append((2300, 'adc', 3750))
+    keep(2500, 'k1', 'firm', 1)                          # kept while the loop runs
+    keep(3400, 'k0same', 'general', 0)                   # what the slot already holds
+    part(3750, 'sel1_on', step='select', slot=1)
+    cmd(3850, enable=False)
+    part(3950, 'sel1', step='select', slot=1)
+    cmd(4150, enable=True)
+    cmd(4250, setpoint=-0.5)
+    cmd(4550, enable=False)
+    t = keep(4700, 'k2', 'general', 2)
+    # the power goes while slot 2 is being written: as the chip begins the CUT_AT-th byte write of that store. The count
+    # is of EVERY byte write since the start, so it also holds that the stores before it wrote exactly what the model says
+    # (keeping again what slot 0 held: none)
+    ev.append((t, 'reset', ('eeprom_write_byte', n_w('general') + n_w('firm') + CUT_AT)))
+    part(t + 350, 'ask2', step='slot', slot=2)
+    part(t + 450, 'ask1', step='slot', slot=1)
+    part(t + 550, 'sel1r', step='select', slot=1)
+    cmd(t + 650, enable=True)
+    cmd(t + 850, setpoint=0.25)
+    return ev, t + 1250, ID, mem
+
+
+def whole_library(tmp):
+    P = H.project()
+    ev, end_ms, ID, mem0 = library_scenario()
+    SB, DUMP = H.STORE['slot_bytes'], 64                 # the twin presets and reads out at most 64 bytes at a time, one read-out a run
+    extra = ['--eeprom-dump', '0x%x:%d' % (2 * SB, DUMP)]
+    for o in range(3 * SB, 3 * SB + 192, 64):
+        extra += ['--eeprom-set', '0x%x=%s' % (o, bytes(mem0[o:o + 64]).hex())]
+    got = twin(tmp, P, ev, end_ms, tag='lib', extra=extra)
+    if 'error' in got:
+        check('the kept library runs on the twin', False, got['error'])
+        return
+    sc = got['scen']
+    resets = (sc.get('resets') or {}).get('list') or []
+    if len(resets) != 1:
+        check('the kept library on the twin: the chip was reset once, part-way through a store', False, resets)
+        return
+    # what left the chip before the reset and after it: the reset may have cut one frame short
+    n_pre = sum(1 for c in got['cycles'] if c < resets[0]['cycle'])
+    pre, cut = split(got['uart'][:n_pre])
+    post, rest = split(got['uart'][n_pre:])
+    frames = pre + post
+    ex = explain(frames, ev, P, got['first_adc'], mem=bytearray(mem0))
+    n_rx = sum(1 for e in ev if e[1] == 'rx')
+    free = sc['min_sp'] - got['bss_end'] if got['bss_end'] else None
+    was_sending = ex['cut'][0] if ex['cut'] else b''
+    check('the kept library on the simulated chip (its EEPROM, written through the HAL\'s kept-storage operations): fed %d '
+          'frames over %.1f s, with the power cut once while a slot was being written, every one of the %d whole frames the '
+          'chip sent is EXACTLY the model\'s, byte for byte, with the events in their order and each of %d stores ending '
+          'where the chip\'s did; the %d bytes the reset cut off are the start of the frame the model was sending then; no '
+          'received byte was lost (%d), and the stack reached down to %d, leaving %s B above the static data in this run'
+          % (n_rx, end_ms / 1000.0, len(frames), ex['stores'], len(cut), sc['watches'][0]['final'], sc['min_sp'], free),
+          ex['matched'] == len(frames) and ex['used'] == len(ev) and not rest and sc['watches'][0]['final'] == 0
+          and ex['stores'] == 3 and bytes(was_sending).startswith(bytes(cut)) and len(cut) < len(was_sending)
+          and free is not None and free > 64,
+          (ex['matched'], len(frames), ex['why'], ex['used'], len(ev), len(rest), len(cut), len(was_sending), free))
+    try:
+        library_read_back(got, pre, len(cut), post, ev, ID, sc, resets[0]['cycle'])
+    except (IndexError, KeyError, ValueError, TypeError, ZeroDivisionError) as exc:    # an answer the checks below read is not there
+        check('the kept library, read back from the chip\'s bytes', False, repr(exc))
+
+
+def library_read_back(got, pre, n_cut, post, ev, ID, sc, reset_cycle):
+    at, timed = 0, []
+    rd = LK.Reader(device_id=H.DEV_ID)
+    for part_, skip in ((pre, n_cut), (post, 0)):
+        for f in part_:
+            for kind, vals in rd.feed(f):
+                timed.append((got['cycles'][at], kind, vals))
+            at += len(f)
+        at += skip
+    ans = {}
+    for t, kind, v in timed:
+        if kind == 'answer':
+            ans.setdefault(v['command_id'], []).append(v)
+    A = lambda tag: ans.get(ID[tag], [])
+    R = lambda tag: [v['result'] for v in A(tag)]
+    states = [(t, v) for t, kind, v in timed if kind == 'state']
+    after = [v for t, v in states if t > reset_cycle]
+    ee = bytes.fromhex(sc['eeprom']['at_exit'])
+    bg = FW.slot_body('general', H.IMG['general'])
+    part2 = ee[1:]
+    n2 = sum(1 for x in part2 if x != 0xFF)
+    check('read back from those bytes: an empty slot reads %r (asked while a report was leaving: answered once the line was '
+          'free); the slot preset as kept long ago with one bit of its program since changed still names its design (%r) '
+          'but a select of it is answered %r (%s) and nothing runs; the general controller is kept in slot 0 (%s) and read '
+          'back from it (%r rev %d); selected, enabled and sent to 0.5 rad it drives; the firm one is kept in slot 1 WHILE '
+          'the loop runs; keeping again what slot 0 holds is answered %s; a select with the loop on is %r, off %r. After '
+          'the power is cut the chip restarts with no program, slot 2 reads %r, slot 1 reads %r, and selecting it runs the '
+          'firm controller (setpoint %.2f) with no program sent since the restart'
+          % (R('ask0')[0], A('ask3')[0].get('design'), R('sel3')[0], A('sel3')[0]['reason'], ' then '.join(R('k0')), A('ask0b')[0].get('design'),
+             A('ask0b')[0].get('design_rev'), ' then '.join(R('k0same')), R('sel1_on')[0], R('sel1')[0], R('ask2')[0], A('ask1')[0].get('design'),
+             after[-1]['setpoint']),
+          R('ask0') == ['empty'] and A('ask3')[0].get('design') == 'firm' and R('sel3') == ['damaged'] and A('sel3')[0]['reason'] == 'checksum'
+          and R('k0') == ['storing', 'ok'] and (A('ask0b')[0].get('design'), A('ask0b')[0].get('design_rev')) == ('general', 3) and R('sel0') == ['ok']
+          and R('k1') == ['storing', 'ok'] and R('k0same') == ['storing', 'ok'] and R('sel1_on') == ['busy'] and R('sel1') == ['ok']
+          and R('k2') == [] and 'design' not in after[0] and after[0]['seq'] == 1 and R('ask2') == ['empty']
+          and A('ask1')[0].get('design') == 'firm' and R('sel1r') == ['ok'] and after[-1].get('design') == 'firm' and after[-1]['enable']
+          and after[-1]['setpoint'] == 0.25 and any(v.get('design') == 'general' and v['enable'] and v['output'] > 0 for _t, v in states),
+          (R('ask0'), A('ask3'), A('sel3'), R('k0'), R('k1'), R('k0same'), R('sel1'), R('k2'), after[:1], R('ask2'), A('ask1'), after[-1]))
+    check('the slot whose writing was cut short, read out of the simulated chip\'s EEPROM at the end (its first %d bytes; the '
+          'twin reads out no more in a run): %d bytes of it had been written, each the right one, the rest still erased, '
+          'and its MARK IS NOT SET, so it can never be taken for a program. That count is exactly one less than the write '
+          'the reset was set to fall on (the %dth of that store, counted from the first byte write of the run), so the '
+          'stores before it wrote exactly the bytes the model says: one a byte that differed from the erased storage, and '
+          'NONE for keeping again what a slot already held. After the restart the chip wrote nothing (its count reads %d): '
+          'asking and selecting cost the storage no wear'
+          % (len(ee), n2, CUT_AT, sc['watches'][1]['final']),
+          len(ee) == 64 and ee[0] == 0xFF and n2 == CUT_AT - 1 and all(x in (0xFF, y) for x, y in zip(part2, bg))
+          and sc['watches'][1]['final'] == 0, (n2, ee.hex(), sc['watches']))
+
+
 have = shutil.which('avr-gcc') and shutil.which('simavr') and shutil.which('polari-avr-twin')
 if not have:
     print('SKIPPED no avr-gcc / simavr / polari-avr-twin here: run this in the board engines image (see the top of this file)')
@@ -442,6 +612,7 @@ else:
     try:
         interpreter_alone(tmp)
         whole_firmware(tmp)
+        whole_library(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

@@ -73,18 +73,54 @@ A no-code design is one integer program with two forms that do the same operatio
   reason), `BoardLoop` (the host's handle of such a loop), which `control_gateway.load_design` uses to put a design
   on a board from `ControlDesign` rows.
 
+### The kept library: more controllers than RAM holds (cs-12c)
+
+A board keeps several programs in storage that survives a restart (on the ATmega328P its EEPROM), in numbered slots,
+and changes between them without the program crossing the link again. Changing controller is a change of mode, so it
+may be slow; what matters is that the storage lasts and that a bad slot can never be run.
+
+| Step (`ControlProgramPart.step`) | What the board does |
+|---|---|
+| `keep` (in place of `commit`) | checks the program that arrived, stores it in `slot`, answers `storing` and then `ok` |
+| `select` | reads `slot`, checks it again, and runs it (loop off). Writes nothing |
+| `slot` | says what `slot` holds: the design's name and revision, the program's length |
+
+- **Wear is spent only where needed.** A program is checked in RAM before it is kept, so one the board cannot run
+  costs no write. A byte is written only where the slot holds another value: keeping again what a slot already holds
+  writes nothing. Selecting and asking write nothing.
+- **A slot counts as kept only after every byte read back.** Its mark is cleared before its first byte changes and
+  set after its last was read back, so a slot whose writing was cut short reads as empty.
+- **A slot is checked again every time it is selected**: its header's checksum, the program's own checksum, and
+  everything the interpreter and the loop check at a commit. A slot that no longer reads as it was kept is answered
+  `damaged` and the running program stays.
+- **Writing never waits.** One byte per pass of the main loop, only when the storage is ready
+  (HAL `nv.ready` / `nv.read` / `nv.write`), so the control loop keeps its periods while a program is kept.
+- **Nothing is selected at restart.** The board starts with no program and its drive at 0 until the host selects a
+  slot. A slot to run at power-up is not built.
+
+Host side (`custom/control_vm_link.BoardLoop`): `keep(design, slot)`, `kept(slot)`, `library()`,
+`select(slot, design)`, and `run_kept(design, slot)`, which keeps only if the slot does not already hold that design
+at that revision. `control_gateway.load_design(..., slot=n)` calls `run_kept`.
+
+The layout is stated by the build (`store`: the storage's bytes with its source, slots, bytes per slot, longest
+name); the selftests use 4 slots of 256 bytes.
+
 As built and tested:
 
 - **ATmega328P**: fits (drive on PB1, PB2, PB3, PD5 or PD6). The generated project builds with avr-gcc
-  (`-Os -Wall -Wextra -Werror`): 19,554 B of flash, 1,601 B of static RAM at the selftest's capacities. On the
-  simulated chip every frame it sends equals the model's byte for byte, and the interpreter equals the integer
-  reference bit for bit. One interpreted period costs 0.45 to 0.95 ms at 16 MHz, 2.4 to 2.8 times the same design
-  compiled. The stack reached within 209 B of the static data in that run; that is a measurement of one run, not a
-  bound.
-- **ESP32-C3**: does not fit yet. The HAL's rules for it record GPIO only, so its timer, converter, UART, PWM and
-  handler needs are answered as missing, by name.
-- **Not built**: a real board on a real serial port; `boot_session`; more than one sensor and one drive per loop;
-  `robot_mounts`' arm controllers switching a board loop (they switch the twin's units).
+  (`-Os -Wall -Wextra -Werror`): 22,642 B of flash, 1,676 B of static RAM at the selftest's capacities. On the
+  simulated chip every frame it sends equals the model's byte for byte, through keeps, selects, a damaged slot and a
+  reset part-way through a store; the interpreter equals the integer reference bit for bit. One interpreted period
+  costs 0.45 to 0.95 ms at 16 MHz, 2.4 to 2.8 times the same design compiled. The stack reached within 115 B of the
+  static data in those runs; that is a measurement of two runs, not a bound, and it is the tightest number here.
+- **Not measured**: how long a keep takes on a real chip. The simulated chip finishes an EEPROM write at once, so
+  the firmware's behaviour while the storage is slow is shown only on the host build (writes that take several
+  passes: the loop's periods all ran). How many writes a real cell lasts is the chip maker's figure, not checked here.
+- **ESP32-C3**: does not fit yet. The HAL's rules for it record GPIO only, so its timer, converter, UART, PWM,
+  handler and kept-storage needs are answered as missing, by name.
+- **Not built**: a real board on a real serial port; `boot_session`; a slot to run at power-up; removing a slot;
+  more than one sensor and one drive per loop; `robot_mounts`' arm controllers switching a board loop (they switch
+  the twin's units).
 
 ```
 PYTHONPATH=.:.. python3 -m controlspace.control_vm_selftest

@@ -12,11 +12,16 @@
  *   ControlProgramPart  one part of a new program: begin (the whole length), data (bytes at an offset), commit. Answered at
  *                       once, by number, with a ControlProgramPart going UP. A part heard twice is answered again and not
  *                       applied again, so a sender that missed the answer may repeat it.
+ *                       cs-12c: `keep` in place of commit stores the program in a slot of the kept library (answered
+ *                       `storing` at once, and again with the bytes in place each time the keep is repeated; answered
+ *                       ok or store-failed when it ends); `select` runs what a slot holds; `slot` asks what it holds
+ *                       (a question changes nothing, so it is answered afresh every time it is asked; it waits for
+ *                       the line like any answer). While a store is under way every other part is answered store-busy.
  * UP:
  *   ControlLoopState    a report every CTL_LINK_REPORT_EVERY control periods (with no program: every
  *                       CTL_LINK_IDLE_REPORT_TICKS ticks, and then without the values a loop with no program does not have).
- *                       `seq` counts the frames this board has sent. boot_session is NOT sent: this firmware keeps nothing
- *                       across a restart yet, and a value it does not know is left out, never sent as 0.
+ *                       `seq` counts the frames this board has sent. boot_session is NOT sent: this firmware keeps no
+ *                       count of its restarts, and a value it does not know is left out, never sent as 0.
  *   ControlProgramPart  the answer to a part: result, reason (when the program itself was refused), the length being loaded
  *                       and how many of its bytes are held.
  *
@@ -36,6 +41,10 @@
 typedef char ctl_link_results_in_the_loaders_order[
     (CONTROLPROGRAMPART_RESULT_OK == CTL_LOAD_OK + 1 && CONTROLPROGRAMPART_RESULT_PROGRAM == CTL_LOAD_PROGRAM + 1
      && CONTROLPROGRAMPART_RESULT_MALFORMED == CTL_LOAD_PROGRAM + 2
+     && CONTROLPROGRAMPART_RESULT_STORING == CTL_STORE_STORING + 1 && CONTROLPROGRAMPART_RESULT_STORE_BUSY == CTL_STORE_BUSY + 1
+     && CONTROLPROGRAMPART_RESULT_NO_SLOT == CTL_STORE_NO_SLOT + 1 && CONTROLPROGRAMPART_RESULT_EMPTY == CTL_STORE_EMPTY + 1
+     && CONTROLPROGRAMPART_RESULT_DAMAGED == CTL_STORE_DAMAGED + 1 && CONTROLPROGRAMPART_RESULT_STORE_FAILED == CTL_STORE_FAILED + 1
+     && CONTROLPROGRAMPART_RESULT_NAME_TOO_LONG == CTL_STORE_NAME_LONG + 1
      && CONTROLPROGRAMPART_REASON_LOOP_SHAPE == CONTROLPROGRAMPART_REASON_CYCLE + (int)CTL_APP_R_SHAPE
      && CONTROLPROGRAMPART_REASON_LOOP_PERIOD == CONTROLPROGRAMPART_REASON_CYCLE + (int)CTL_APP_R_PERIOD) ? 1 : -1];
 typedef char ctl_link_a_frame_fits_the_send_buffer[
@@ -50,7 +59,10 @@ typedef struct {
     uint32_t count;                     /* periods (or idle ticks) since the last report fell due */
     uint32_t skipped;                   /* reports not sent because a frame was still leaving */
     uint32_t held, total;               /* an answer's: bytes held and the length being loaded, as they were when it was made */
-    uint16_t last_command_id, answer_id;
+    uint16_t last_command_id, answer_id, answer_rev;
+    uint8_t answer_slot, answer_has_slot, answer_named;     /* cs-12c: the slot a part named; the answer carries the kept name */
+    uint16_t ask_id;                                        /* a question waiting for the line: its number and its slot */
+    uint8_t ask_due, ask_slot, ask_has_slot;
     uint8_t last_result;                /* ControlLoopState's last_command_result on the wire; 0 = none answered yet */
     uint8_t answer_due, answer_result, answer_reason, answer_step;
     char design[64];                    /* the design the running program was compiled from */
@@ -124,8 +136,17 @@ static void ctl_link_report(void)
 static void ctl_link_answer(void)
 {
     ControlProgramPart_t *p = &ctl_link.u.part;
+    ControlProgramPart_mask_t m = (ControlProgramPart_mask_t)(
+        CONTROLPROGRAMPART_F_NAME | CONTROLPROGRAMPART_F_COMMAND_ID | CONTROLPROGRAMPART_F_STEP | CONTROLPROGRAMPART_F_RESULT
+        | CONTROLPROGRAMPART_F_REASON | CONTROLPROGRAMPART_F_TOTAL | CONTROLPROGRAMPART_F_OFFSET);
     memset(p, 0, sizeof *p);
     strcpy(p->name, CTL_LINK_LOOP_NAME);
+    if (ctl_link.answer_has_slot) { m |= CONTROLPROGRAMPART_F_SLOT; p->slot = (int64_t)ctl_link.answer_slot; }
+    if (ctl_link.answer_named) {            /* what a slot holds: the name is still in the store's header buffer */
+        m |= (ControlProgramPart_mask_t)(CONTROLPROGRAMPART_F_DESIGN | CONTROLPROGRAMPART_F_DESIGN_REV);
+        memcpy(p->design, ctl_store.hdr + 3, ctl_store.hdr[2]);
+        p->design_rev = (int64_t)ctl_link.answer_rev;
+    }
     p->command_id = (int64_t)ctl_link.answer_id;
     p->step = ctl_link.answer_step;
     p->result = ctl_link.answer_result;
@@ -133,10 +154,31 @@ static void ctl_link_answer(void)
     p->total = (int64_t)ctl_link.total;
     p->offset = (int64_t)ctl_link.held;
     ctl_link_frame((uint8_t)CONTROLPROGRAMPART_WIRE_VERSION, (uint8_t)CONTROLPROGRAMPART_MSG_TYPE,
-                   ControlProgramPart_encode(p, ctl_link.tx + POLARI_HEADER_LEN, (ControlProgramPart_mask_t)(
-                       CONTROLPROGRAMPART_F_NAME | CONTROLPROGRAMPART_F_COMMAND_ID | CONTROLPROGRAMPART_F_STEP | CONTROLPROGRAMPART_F_RESULT
-                       | CONTROLPROGRAMPART_F_REASON | CONTROLPROGRAMPART_F_TOTAL | CONTROLPROGRAMPART_F_OFFSET)));
+                   ControlProgramPart_encode(p, ctl_link.tx + POLARI_HEADER_LEN, m));
     ctl_link.answer_due = 0;
+    ctl_link.answer_named = 0;
+}
+
+static uint8_t ctl_link_result(uint8_t res)     /* a part's result as ControlLoopState's last_command_result */
+{
+    return (res == CTL_LOAD_OK || res == CTL_LOAD_REPEAT || res == CTL_STORE_STORING) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_APPLIED
+        : (res == CTL_LOAD_BUSY || res == CTL_STORE_BUSY) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_BUSY
+        : CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_INVALID;
+}
+
+/* a store has ended: its answer, by the keep's number, once no other answer is waiting */
+static void ctl_link_stored(void)
+{
+    if (!ctl_store.ended || ctl_link.answer_due) return;
+    ctl_store.ended = 0;
+    ctl_link.answer_id = ctl_store.id;
+    ctl_link.answer_step = CONTROLPROGRAMPART_STEP_KEEP;
+    ctl_link.answer_result = (uint8_t)(ctl_store.result + 1u);
+    ctl_link.answer_reason = CONTROLPROGRAMPART_REASON_NONE;
+    ctl_link.answer_slot = ctl_store.slot; ctl_link.answer_has_slot = 1; ctl_link.answer_named = 0;
+    ctl_link.held = ctl_store.put;
+    ctl_link.total = ctl_store.n;
+    ctl_link.answer_due = 1;
 }
 
 /* a command's number: 1..65535, or 0 when the frame carries none that can be answered */
@@ -182,20 +224,44 @@ static void ctl_link_part(const polari_rx_t *r)
     ControlProgramPart_mask_t m = 0;
     uint16_t id;
     uint8_t res = (uint8_t)(CTL_LOAD_PROGRAM + 1u);             /* malformed, until the step says otherwise */
+    uint8_t has_slot, kept = 0;
     memset(p, 0, sizeof *p);
     if (ControlProgramPart_decode_rx(r, p, &m) != 0
         || (id = ctl_link_number((uint8_t)((m & CONTROLPROGRAMPART_F_COMMAND_ID) != 0), p->command_id)) == 0u) {
         ctl_link.last_result = CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_INVALID;
         return;
     }
+    has_slot = (uint8_t)((m & CONTROLPROGRAMPART_F_SLOT) != 0);
+    if (p->step == CONTROLPROGRAMPART_STEP_SLOT) {              /* a question: answered afresh each time, when the line is free */
+        ctl_link.ask_id = id;
+        ctl_link.ask_has_slot = (uint8_t)(has_slot && p->slot >= 0 && p->slot <= 255);
+        ctl_link.ask_slot = (uint8_t)p->slot;
+        ctl_link.ask_due = 1;
+        return;
+    }
     if (id == ctl_link.last_command_id) {                       /* heard twice: the answer again, nothing applied again */
-        if (id == ctl_link.answer_id) ctl_link.answer_due = 1;
+        if (id == ctl_link.answer_id) {
+            if (ctl_store.phase && ctl_link.answer_result == CONTROLPROGRAMPART_RESULT_STORING) ctl_link.held = ctl_store.put;
+            ctl_link.answer_due = 1;
+        }
         return;
     }
     ctl_link.last_command_id = id;
     ctl_app.refusal = CTL_APP_R_NONE;
     ctl_app.load.error = 0;
-    if (p->step == CONTROLPROGRAMPART_STEP_BEGIN && (m & CONTROLPROGRAMPART_F_TOTAL) && p->total >= 0 && p->total <= 0xFFFFFFFFLL) {
+    if (ctl_store.phase) {
+        res = CTL_STORE_BUSY;                                   /* the arriving program's bytes are the store's source */
+    } else if (p->step == CONTROLPROGRAMPART_STEP_KEEP) {
+        res = ctl_store_keep(has_slot, p->slot, p->design, id);
+        if (res == CTL_LOAD_OK) { res = CTL_STORE_STORING; kept = 1; }
+    } else if (p->step == CONTROLPROGRAMPART_STEP_SELECT) {
+        res = ctl_store_select(has_slot, p->slot);
+        if (res == CTL_LOAD_OK) {                               /* reports now name the kept design and count its periods */
+            memset(ctl_link.design, 0, sizeof ctl_link.design);
+            memcpy(ctl_link.design, ctl_store.hdr + 3, ctl_store.hdr[2]);
+            ctl_link.count = 0;
+        }
+    } else if (p->step == CONTROLPROGRAMPART_STEP_BEGIN && (m & CONTROLPROGRAMPART_F_TOTAL) && p->total >= 0 && p->total <= 0xFFFFFFFFLL) {
         res = ctl_app_begin((uint32_t)p->total);
     } else if (p->step == CONTROLPROGRAMPART_STEP_DATA && (m & CONTROLPROGRAMPART_F_OFFSET) && (m & CONTROLPROGRAMPART_F_DATA)
                && p->offset >= 0 && p->offset <= 0xFFFFFFFFLL) {
@@ -210,15 +276,19 @@ static void ctl_link_part(const polari_rx_t *r)
     ctl_link.answer_id = id;
     ctl_link.answer_step = p->step;
     ctl_link.answer_result = (uint8_t)(res + 1u);
-    ctl_link.answer_reason = (res != CTL_LOAD_PROGRAM) ? CONTROLPROGRAMPART_REASON_NONE
+    /* why a program was refused, or what no longer checks in a damaged slot */
+    ctl_link.answer_reason = (res != CTL_LOAD_PROGRAM && res != CTL_STORE_DAMAGED) ? CONTROLPROGRAMPART_REASON_NONE
         : ctl_app.load.error ? (uint8_t)(ctl_app.load.error + 1u)
-        : (uint8_t)(CONTROLPROGRAMPART_REASON_CYCLE + ctl_app.refusal);
-    ctl_link.held = ctl_app.load.got;
-    ctl_link.total = ctl_app.load.total;
+        : ctl_app.refusal ? (uint8_t)(CONTROLPROGRAMPART_REASON_CYCLE + ctl_app.refusal)
+        : CONTROLPROGRAMPART_REASON_NONE;
+    ctl_link.answer_has_slot = (uint8_t)((p->step == CONTROLPROGRAMPART_STEP_KEEP || p->step == CONTROLPROGRAMPART_STEP_SELECT)
+                                         && has_slot && p->slot >= 0 && p->slot <= 255);
+    ctl_link.answer_slot = (uint8_t)p->slot;
+    ctl_link.answer_named = 0;
+    ctl_link.held = kept ? 0u : ctl_app.load.got;
+    ctl_link.total = kept ? ctl_store.n : ctl_app.load.total;
     ctl_link.answer_due = 1;
-    ctl_link.last_result = (res == CTL_LOAD_OK || res == CTL_LOAD_REPEAT) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_APPLIED
-        : (res == CTL_LOAD_BUSY) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_BUSY
-        : CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_INVALID;
+    ctl_link.last_result = ctl_link_result(res);
 }
 
 static void ctl_link_rx(uint8_t byte)
@@ -239,9 +309,32 @@ static void ctl_link_idle_tick(void)
     if (++ctl_link.count >= (uint32_t)CTL_LINK_IDLE_REPORT_TICKS) { ctl_link.count = 0; ctl_link_report(); }
 }
 
+/* the question that was waiting: what its slot holds NOW, framed at once (the kept name is read into the store's header
+ * buffer, which nothing else may use before the frame is built) */
+static void ctl_link_ask(void)
+{
+    uint16_t len = 0, rev = 0;
+    const uint8_t res = ctl_store_ask(ctl_link.ask_has_slot, (int64_t)ctl_link.ask_slot, &len, &rev);
+    ctl_link.ask_due = 0;
+    ctl_link.last_command_id = ctl_link.ask_id;
+    ctl_link.answer_id = ctl_link.ask_id;
+    ctl_link.answer_step = CONTROLPROGRAMPART_STEP_SLOT;
+    ctl_link.answer_result = (uint8_t)(res + 1u);
+    ctl_link.answer_reason = CONTROLPROGRAMPART_REASON_NONE;
+    ctl_link.answer_has_slot = ctl_link.ask_has_slot;
+    ctl_link.answer_slot = ctl_link.ask_slot;
+    ctl_link.answer_named = (uint8_t)(res == CTL_LOAD_OK);
+    ctl_link.answer_rev = rev;
+    ctl_link.held = 0;
+    ctl_link.total = len;
+    ctl_link.last_result = ctl_link_result(res);
+    ctl_link_answer();
+}
+
 static void ctl_link_send(void)
 {
     if (!ctl_link_busy() && ctl_link.answer_due) ctl_link_answer();
+    else if (!ctl_link_busy() && ctl_link.ask_due) ctl_link_ask();
     while (ctl_link_busy() && ctl_app_tx_try(ctl_link.tx[ctl_link.tx_at])) ctl_link.tx_at++;
 }
 

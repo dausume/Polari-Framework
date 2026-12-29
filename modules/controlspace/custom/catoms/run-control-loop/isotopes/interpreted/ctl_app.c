@@ -3,7 +3,7 @@
  * (the image of a no-code ControlDesign, controlspace.custom.control_vm) that can be replaced while the firmware runs.
  *
  * PLAIN C99, integers only. It names no register and has no interrupt syntax of its own: everything the chip does is asked
- * of the generated HAL header by ROLE (HAL_TICK_*, HAL_ADC_*, HAL_DRIVE_*, HAL_DIR_*, HAL_UART_*, HAL_CPU_*), so this text is the
+ * of the generated HAL header by ROLE (HAL_TICK_*, HAL_ADC_*, HAL_DRIVE_*, HAL_DIR_*, HAL_UART_*, HAL_CPU_*, HAL_STORE_*), so this text is the
  * same on every chip the HAL answers for. Every number that depends on the board (division factors, rates, full-scale
  * counts, what the interpreter may hold) is in the generated ctl_app_cfg.h, stated by the build.
  *
@@ -19,6 +19,10 @@
  * A new program is taken in parts and replaces the running one only at commit, only while the loop is OFF, and only if
  * this build can run it: one setpoint and one measurement in, one output, the build's fraction bits, a period that
  * is a whole number of ticks.
+ *
+ * KEPT PROGRAMS (ctl_store.h, included below; cs-12c): a program that arrived can be kept in storage that survives a
+ * restart, in a numbered slot, and run later by selecting the slot. Nothing is selected at restart: the board starts
+ * with no program and its drive at 0 until it is told which slot to run.
  *
  * The link (ctl_link.h, included below) is the standing generated codec: commands and program parts in, reports and
  * answers out. Sending never waits: bytes leave from ctl_app_poll() as the transmitter takes them.
@@ -87,6 +91,9 @@ static void ctl_link_rx(uint8_t byte);      /* one received byte */
 static void ctl_link_period(void);          /* a control period has run */
 static void ctl_link_idle_tick(void);       /* a tick with no program loaded */
 static void ctl_link_send(void);            /* bytes waiting to leave */
+static void ctl_link_stored(void);          /* a store has ended: its answer */
+static void ctl_store_init(void);
+static void ctl_store_poll(void);           /* one step of a store under way */
 
 void ctl_app_init(void)
 {
@@ -110,6 +117,7 @@ void ctl_app_init(void)
     ctl_app.periods = 0; ctl_app.ticks_per_period = 0; ctl_app.tick = 0; ctl_app.code = 0; ctl_app.duty = 0;
     ctl_app.enable = 0; ctl_app.fault = 0; ctl_app.saturated = 0; ctl_app.refusal = CTL_APP_R_NONE;
     ctl_app.sp_slot = 0; ctl_app.y_slot = 1;
+    ctl_store_init();
     ctl_link_init();
     HAL_UART_RX_IRQ_ENABLE();
     HAL_TICK_IRQ_ENABLE();
@@ -183,14 +191,15 @@ uint8_t ctl_app_command(uint8_t has_setpoint, int32_t setpoint, uint8_t has_enab
 uint8_t ctl_app_begin(uint32_t total) { return ctl_load_begin(&ctl_app.load, total); }
 uint8_t ctl_app_data(uint32_t offset, const uint8_t *data, uint16_t n) { return ctl_load_chunk(&ctl_app.load, offset, data, n); }
 
-uint8_t ctl_app_commit(void)
+/* the program that arrived: is it complete, and can THIS loop run it? Changes nothing.
+ * -> CTL_LOAD_OK (*sp_slot: which input is the setpoint; *ticks: its period in ticks) | why not */
+static uint8_t ctl_app_check(uint8_t *sp_slot, uint32_t *ticks)
 {
     ctl_load_t *L = &ctl_app.load;
-    uint8_t k0 = 0, k1 = 0, hl = 0, hh = 0, r;
+    uint8_t k0 = 0, k1 = 0, hl = 0, hh = 0;
     int32_t lo = 0, hi = 0;
     uint64_t ticks_e6;
     ctl_app.refusal = CTL_APP_R_NONE;
-    if (ctl_app.enable) return CTL_LOAD_BUSY;
     if (!L->total) return CTL_LOAD_NOT_BEGUN;
     if (L->got != L->total) return CTL_LOAD_INCOMPLETE;
     L->error = ctl_vm_check(L->staging, L->total);
@@ -202,11 +211,25 @@ uint8_t ctl_app_commit(void)
     if (L->staging[6] != (uint8_t)CTL_APP_FRAC_BITS) { ctl_app.refusal = CTL_APP_R_FRAC; return CTL_LOAD_PROGRAM; }
     ticks_e6 = (uint64_t)ctl_vm_u32(L->staging + 12) * (uint64_t)CTL_APP_TICK_HZ;
     if (ticks_e6 == 0u || (ticks_e6 % 1000000UL) != 0u) { ctl_app.refusal = CTL_APP_R_PERIOD; return CTL_LOAD_PROGRAM; }
+    *sp_slot = (uint8_t)((k0 == 0u) ? 0u : 1u);
+    *ticks = (uint32_t)(ticks_e6 / 1000000UL);
+    return CTL_LOAD_OK;
+}
+
+uint8_t ctl_app_commit(void)
+{
+    ctl_load_t *L = &ctl_app.load;
+    uint8_t sp = 0, r;
+    uint32_t ticks = 0;
+    ctl_app.refusal = CTL_APP_R_NONE;
+    if (ctl_app.enable) return CTL_LOAD_BUSY;
+    r = ctl_app_check(&sp, &ticks);
+    if (r != CTL_LOAD_OK) return r;
     r = ctl_load_commit(L, 0);
     if (r == CTL_LOAD_OK) {
-        ctl_app.sp_slot = (uint8_t)((k0 == 0u) ? 0u : 1u);
+        ctl_app.sp_slot = sp;
         ctl_app.y_slot = (uint8_t)(1u - ctl_app.sp_slot);
-        ctl_app.ticks_per_period = (uint32_t)(ticks_e6 / 1000000UL);
+        ctl_app.ticks_per_period = ticks;
         ctl_app.tick = 0;
         ctl_app_sense();
         ctl_app.setpoint = ctl_app.measurement;              /* nothing is commanded yet: hold where it stands */
@@ -215,9 +238,10 @@ uint8_t ctl_app_commit(void)
     return r;
 }
 
+#include "ctl_store.h"              /* the kept library: programs in storage that survives a restart */
 #include "ctl_link.h"               /* the link: the standing generated codec around the functions above */
 
-/* called as often as possible: the bytes that arrived, one tick if one is due, the bytes waiting to leave */
+/* called as often as possible: the bytes that arrived, one tick if one is due, one step of a store, the bytes waiting to leave */
 void ctl_app_poll(void)
 {
     uint8_t due;
@@ -233,6 +257,8 @@ void ctl_app_poll(void)
         if (ctl_app.ticks_per_period == 0UL) ctl_link_idle_tick();          /* no program yet: nothing to time */
         else if (++ctl_app.tick >= ctl_app.ticks_per_period) { ctl_app.tick = 0; ctl_app_period(); ctl_link_period(); }
     }
+    ctl_store_poll();
+    ctl_link_stored();
     ctl_link_send();
 }
 

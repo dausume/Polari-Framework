@@ -25,20 +25,28 @@ class ControlProgramPart(treeObject):
     the program itself was refused (what the interpreter or this loop cannot run), `total` the length being loaded
     and `offset` how many of its bytes the device now holds.
 
+    THE KEPT LIBRARY (cs-12c). A device with storage that survives a restart keeps several programs in numbered slots.
+    `keep` in place of commit stores the program just sent in `slot` (checked first, written only where a byte differs,
+    read back before it counts as kept); the device answers `storing` at once and `ok` when it is done. `select` runs
+    what `slot` holds, with the loop off, after checking it again; `slot` asks what a slot holds (the answer's `design`,
+    `design_rev` and `total`). Selecting writes nothing, so it costs the storage no wear.
+
     Related concepts: ControlDesign (what is compiled); ControlLoopState (the loop's commands and reports, which say
     which design now runs).
     """
 
     @treeObjectInit
     def __init__(self, name: str = '', command_id: int = 0, design: str = '', design_rev: int = 0, step: str = '',
-                 total: int = 0, offset: int = 0, data: bytes = b'', result: str = '', reason: str = '', manager=None):
+                 total: int = 0, offset: int = 0, data: bytes = b'', result: str = '', reason: str = '', slot: int = 0,
+                 manager=None):
         self.name = name  # the loop's name on its device (the Push match key)
         self.command_id = command_id  # the number of this part as a command (1..65535)
         self.design = design  # the ControlDesign the program was compiled from
         self.design_rev = design_rev  # that design's revision
-        self.step = step  # begin | data | commit
+        self.step = step  # begin | data | commit | keep | select | slot
         self.total = total  # begin: the length of the whole program in bytes
         self.offset = offset  # data: where these bytes go in the program
         self.data = data  # data: the bytes
         self.result = result  # UP only: the device's answer to the part numbered command_id
         self.reason = reason  # UP only, with result program: why this device cannot run it
+        self.slot = slot  # keep | select | slot: which slot of the device's kept library (from 0)

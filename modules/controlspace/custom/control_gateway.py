@@ -157,7 +157,7 @@ def twin_drive_unit(manager, b):
     return unit
 
 
-def load_design(manager, link, design_name, twin_unit=None, twin=None):
+def load_design(manager, link, design_name, twin_unit=None, twin=None, slot=None):
     """Put ANOTHER design on one loop while it runs (a controller swapped for a task). The loop's state object stays
     the same; its `design` and `design_rev` say what now runs, and its travel is the new design's setpoint lo / hi.
 
@@ -166,6 +166,9 @@ def load_design(manager, link, design_name, twin_unit=None, twin=None):
         to a program at the board's fraction bits, checked against what the board holds and can time, and sent part
         by part over its line; the board commits it only with its loop off and answers each part by number. Refused,
         with the board's own reason, when it cannot run it.
+        With `slot` (cs-12c) the design is run FROM THE BOARD'S KEPT LIBRARY: if that slot already holds this design
+        at this revision it is only selected (no program crosses the line and nothing is written to the board's
+        storage); otherwise it is kept there first (written once, read back), then selected.
       - the twin's drive unit (`twin_unit`, a SimDriveUnit, with the binding's `twin` entry): its controller is replaced
         by the new design's, starting with empty state (no integrator is carried over: under a standing load the
         output steps; a transfer without that step is not built).
@@ -177,8 +180,10 @@ def load_design(manager, link, design_name, twin_unit=None, twin=None):
     from controlspace.custom import control_sim as CS
     from controlspace.custom import control_state as ST
     design = CS.design_specs(manager, design_name)
+    if slot is not None and not hasattr(link, 'run_kept'):
+        raise ValueError("loop '%s' has no kept library: a slot is a board's (control_vm_link.BoardLoop)" % getattr(link, 'name', '?'))
     if hasattr(link, 'load') and hasattr(link, 'fits'):          # a board that runs the interpreted loop firmware
-        done = link.load(design)
+        done = link.load(design) if slot is None else link.run_kept(design, slot)
         return dict(done, loop=link.name, design=design['name'], design_rev=design['revision'], limits=link.limits)
     lo, hi = ST.setpoint_limits(design)
     if lo is None or hi is None:

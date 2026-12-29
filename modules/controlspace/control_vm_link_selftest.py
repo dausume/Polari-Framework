@@ -15,6 +15,8 @@ from controlspace.custom import control_vm as VM
 from controlspace.custom import control_vm_firmware as FW
 from controlspace.custom import control_vm_link as LK
 
+pid_named = lambda name: K.pid_loop(name, 2.0, 0.0, 0.0)
+
 ok = []
 
 
@@ -39,10 +41,17 @@ class Line:
     exchange(down): the bytes go down (a few at a time, the board's main loop running), 20 ticks pass, what the board
     sent comes back. lose_down / lose_up: which frames (counted from 1) never arrive."""
 
-    def __init__(self, lose_down=(), lose_up=(), dead=False):
-        self.dev = LK.DeviceModel(K.KNOBS, K.CAPS, P['scale'], P['link'])
+    def __init__(self, lose_down=(), lose_up=(), dead=False, store=None, write_polls=2, held=False):
+        self.store = store or P['store']
+        self.dev = LK.DeviceModel(K.KNOBS, K.CAPS, P['scale'], P['link'], store=self.store, write_polls=write_polls, held=held)
         self.code, self.down, self.up, self.bytes_down = 512, 0, 0, 0
         self.lose_down, self.lose_up, self.dead = set(lose_down), set(lose_up), dead
+
+    def restart(self):
+        """The board loses power and starts again: its RAM starts over, its kept storage stays."""
+        old = self.dev.store
+        self.dev = LK.DeviceModel(K.KNOBS, K.CAPS, P['scale'], P['link'], store=self.store, mem=old.mem, write_polls=old.write_polls)
+        self.dev.store.all_writes = old.all_writes
 
     def exchange(self, data):
         out = bytearray()
@@ -77,7 +86,8 @@ def split(data):
 
 
 def loop_on(line, **k):
-    return LK.BoardLoop(K.LINK['loop_name'], K.DEV_ID, K.KNOBS['frac_bits'], K.CAPS, K.KNOBS['tick_hz'], line.exchange, **k)
+    return LK.BoardLoop(K.LINK['loop_name'], K.DEV_ID, K.KNOBS['frac_bits'], K.CAPS, K.KNOBS['tick_hz'], line.exchange,
+                        **dict(dict(store=K.STORE), **k))
 
 
 D = K.DESIGNS
@@ -148,7 +158,7 @@ check('a board that does not answer is not waited for without end: %r' % e_dead[
 # ---- designs the board cannot run: refused here, with the reason, before a byte is sent
 ln4 = Line()
 b4 = loop_on(ln4)
-small = LK.BoardLoop('small', K.DEV_ID, K.KNOBS['frac_bits'], dict(K.CAPS, image=96), K.KNOBS['tick_hz'], ln4.exchange)
+small = LK.BoardLoop('small', K.DEV_ID, K.KNOBS['frac_bits'], dict(K.CAPS, image=96), K.KNOBS['tick_hz'], ln4.exchange)       # no store stated
 es = [bad(lambda: b4.load(D['three_in'])), bad(lambda: b4.load(D['no_measurement'])), bad(lambda: b4.load(D['odd_period'])),
       bad(lambda: small.load(D['general']))]
 check('a design the board cannot run is refused on the host with the reason before a byte is sent: three inputs (%r), no '
@@ -204,6 +214,129 @@ ps.answered(dict(command_id=100, result='program', reason='loop-period'))
 check('the sender moves on only for the answer to the part it is waiting for (an answer to another number changes '
       'nothing) and a refusal ends the load with the board\'s reason in words: %r' % ps.why,
       first and stale == 0 and ps.state == 'refused' and FW.REFUSALS[FW.R_PERIOD] in ps.why and ps.frame() == b'', (stale, ps.state, ps.why))
+
+
+# ---------------------------------------------------------------- the kept library (cs-12c)
+def settle(b, n=8):
+    for _ in range(n):
+        b.poll()
+
+
+W = lambda line: line.dev.store.all_writes
+ln6 = Line()
+b6 = loop_on(ln6)
+settle(b6)
+empty = b6.library()
+k_g = b6.keep(D['general'], 0)
+k_f = b6.keep(D['firm'], 1)
+lib = b6.library()
+w_kept, down_kept = W(ln6), ln6.bytes_down
+sel = b6.select(1, D['firm'])
+settle(b6)
+st_f = dict(b6.state)
+check('a board\'s library from the host: all %d slots read empty at first; the general and the firm controller are kept in '
+      'slots 0 and 1 (%d and %d sendings: the keep is asked again while the board writes, %d and %d bytes stored); the '
+      'board then lists %s; selecting slot 1 sends %d bytes, writes nothing on the board (%d writes before and after) and '
+      'the board reports %r rev %d, with the host holding that design\'s travel'
+      % (len(empty), k_g['sent'], k_f['sent'], k_g['stored'], k_f['stored'],
+         ', '.join('%s: %s' % (x['slot'], x['design'] or x['state']) for x in lib), ln6.bytes_down - down_kept, w_kept, st_f['design'], st_f['design_rev']),
+      [x['state'] for x in empty] == ['empty'] * 4 and k_g['sent'] > k_g['parts'] and k_g['stored'] == len(FW.slot_body('general', b6.fits(D['general'])[1]))
+      and [(x['state'], x['design'], x['design_rev']) for x in lib] == [('kept', 'general', 0), ('kept', 'firm', 0), ('empty', None, None), ('empty', None, None)]
+      and lib[0]['bytes'] == k_g['bytes'] and W(ln6) == w_kept and ln6.bytes_down - down_kept < 80 and st_f['design'] == 'firm'
+      and b6.limits == (-1.0, 1.0) and ln6.dev.app.load.loads == 1, (empty, k_g, k_f, lib, st_f))
+b6.command(enable=True)
+b6.command(setpoint=0.25)
+settle(b6, 12)
+e_sel_on = bad(lambda: b6.select(0, D['general']))
+k_i = b6.keep(D['integral'], 2)                     # kept while the loop runs
+settle(b6)
+ran = dict(b6.state)
+b6.command(enable=False)
+settle(b6)
+e_wrong = bad(lambda: b6.select(2, D['general']))
+e_empty = bad(lambda: b6.select(3, D['general']))
+e_range = bad(lambda: b6.keep(D['general'], 4))
+down0 = ln6.bytes_down
+tight = loop_on(ln6, store=dict(K.STORE, slots=8, slot_bytes=128))
+e_big = bad(lambda: tight.keep(D['integral'], 0))
+e_none = bad(lambda: small.kept(0))
+check('the host refuses what it can see is wrong, before a byte is sent: a select while the board reports its loop on (%r), '
+      'a slot that holds another design than the one asked for (%r), an empty slot (%r), a slot the board does not have '
+      '(%r), a program larger than a slot (%r), a library on a loop whose storage was not stated (%r). A keep does not '
+      'need the loop off: the integral controller was kept in slot 2 while the firm one ran (still %r, enabled, after it)'
+      % (e_sel_on[:50], e_wrong[22:80], e_empty[22:50], e_range[:44], e_big[-52:], e_none[:60], ran['design']),
+      'is on' in e_sel_on and "holds 'integral' revision 0, not design 'general'" in e_wrong and 'slot 3 is empty' in e_empty
+      and 'has slots 0 to 3' in e_range and 'it takes' in e_big and 'state the board\'s kept storage' in e_none
+      and ran['design'] == 'firm' and ran['enable'] and k_i['slot'] == 2 and ln6.dev.app.load.loads == 1,
+      (e_sel_on, e_wrong, e_empty, e_range, e_big, e_none, ran))
+# the board loses power: nothing is selected at restart; the host asks, and selects without sending a program
+ln6.restart()
+b6r = loop_on(ln6, first_command_id=200)
+settle(b6r)
+cold = dict(b6r.state)
+w0, d0 = W(ln6), ln6.bytes_down
+lib_r = b6r.library()
+r_run = b6r.run_kept(D['integral'], 2)
+settle(b6r)
+check('after the board loses power its kept programs are still there: it restarts with no program (its report names no '
+      'design), the host asks and is told %s, and run_kept for the integral controller finds it in slot 2 and only '
+      'selects it: kept %s, %d program bytes sent, %d writes on the board; it then reports %r'
+      % (', '.join(x['design'] or x['state'] for x in lib_r), r_run['kept'], r_run['sent'], W(ln6) - w0, b6r.state['design']),
+      'design' not in cold and [x['design'] for x in lib_r] == ['general', 'firm', 'integral', None] and r_run['kept'] is False and r_run['sent'] == 0
+      and W(ln6) == w0 and b6r.state['design'] == 'integral' and ln6.dev.app.load.loads == 1 and ln6.bytes_down - d0 < 400,
+      (cold, lib_r, r_run, b6r.state))
+# run_kept when the slot holds something else: kept first, then selected; and the same again costs nothing
+w1 = W(ln6)
+r_new = b6r.run_kept(D['firm'], 0)                  # slot 0 holds general
+w2 = W(ln6)
+r_same = b6r.run_kept(D['firm'], 0)
+settle(b6r)
+check('run_kept does what is needed and no more: slot 0 held the general controller, so the firm one is kept there (%d '
+      'parts, %d writes: only the bytes that differ) and then selected; asked again it is only selected (%d writes), and '
+      'the board reports %r' % (r_new['parts'], w2 - w1, W(ln6) - w2, b6r.state['design']),
+      r_new['kept'] is True and 0 < w2 - w1 < r_new['stored'] and r_same['kept'] is False and W(ln6) == w2 and b6r.state['design'] == 'firm',
+      (r_new, r_same, w1, w2, W(ln6)))
+# a line that loses frames while a program is kept; a board whose storage stops taking bytes
+ln7 = Line(lose_down={2, 6}, lose_up=set(range(2, 60, 3)))
+b7 = loop_on(ln7)
+k7 = b7.keep(D['integral'], 0)
+img_i = b7.fits(D['integral'])[1]
+body_i = FW.slot_body('integral', img_i)
+ln8 = Line(held=True)
+e_stall = bad(lambda: loop_on(ln8, answer_periods=3).keep(D['general'], 1))
+check('on a line that loses frames both ways the keep still completes (%d sendings for %d parts) and the program is stored '
+      'ONCE: %d writes for its %d bytes and the mark, and the slot holds exactly what was sent; a board that stops '
+      'writing is not waited for without end: %r'
+      % (k7['sent'], k7['parts'], W(ln7), len(body_i), e_stall[-75:]),
+      k7['sent'] > k7['parts'] and W(ln7) == sum(1 for x in body_i if x != 0xFF) + 1 and bytes(ln7.dev.store.mem[1:1 + len(body_i)]) == body_i
+      and ln7.dev.store.mem[0] == FW.STORE_MARK and 'stopped at byte 0 of' in e_stall and 'no more in place after 4 askings' in e_stall and W(ln8) == 0,
+      (k7, W(ln7), e_stall))
+# the board's own answer when the host is told another layout than it was built with
+ln9 = Line(store=dict(K.STORE, slots=8, slot_bytes=128))
+e_lay = bad(lambda: loop_on(ln9).keep(D['integral'], 0))                 # the host believes 4 slots of 256
+e_lay2 = bad(lambda: loop_on(ln9, store=dict(K.STORE, slots=8, slot_bytes=128)).keep(pid_named('a-name-of-twenty-five-chr'), 0))
+check('when the host is told another layout than the board was built with, the board\'s own answer is the refusal (%r), and '
+      'nothing was written (%d writes); a design whose name is longer than a slot keeps is refused on the host (%r)'
+      % (e_lay[-58:], W(ln9), e_lay2[-52:]),
+      VM.RESULTS[VM.R_TOO_LARGE] in e_lay and W(ln9) == 0 and 'longer than a slot keeps' in e_lay2, (e_lay, e_lay2))
+# the gateway, from rows
+ln10 = Line()
+b10 = loop_on(ln10)
+g_a = GW.load_design(M, b10, 'general', slot=0)
+w_a = W(ln10)
+GW.load_design(M, b10, 'firm', slot=1)
+w_b = W(ln10)
+g_c = GW.load_design(M, b10, 'general', slot=0)
+settle(b10)
+e_gw_slot = bad(lambda: GW.load_design(M, SimpleNamespace(name='jm1', state=dict(name='jm1', enable=False, setpoint=0.0, measurement=0.0)), 'general', slot=0))
+check('control_gateway.load_design with a slot runs a design from the board\'s library: the first time it is kept and '
+      'selected (kept %s, %d writes), a second design likewise in another slot, and going BACK to the first sends no '
+      'program and writes nothing (kept %s, %d writes): the board reports %r revision %d. A slot asked of a loop that has '
+      'no library is refused (%r)'
+      % (g_a['kept'], w_a, g_c['kept'], W(ln10) - w_b, b10.state['design'], b10.state['design_rev'], e_gw_slot[:44]),
+      g_a['kept'] is True and g_a['design_rev'] == 4 and g_c['kept'] is False and g_c['sent'] == 0 and W(ln10) == w_b and w_b > w_a > 0
+      and b10.state['design'] == 'general' and b10.state['design_rev'] == 4 and g_c['limits'] == (-1.0, 1.0) and 'has no kept library' in e_gw_slot
+      and ln10.dev.app.load.loads == 3, (g_a, g_c, w_a, w_b, W(ln10), e_gw_slot))
 
 
 def main():
