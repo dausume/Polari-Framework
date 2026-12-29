@@ -277,6 +277,22 @@ SEED_VARIATION_AXES = [
            ('a duty per joint derived from the samples (NOT BUILT: requests hold the fitted actuator\'s rating)',
             'a lighter or heavier task should ask less or more of every unit')], 'partly',
           'Dustin 2026-12-29: "modulating these arms in terms of size and motors and capability to suit particular needs"'),
+    _axis('mva-attachment', 'What is fitted at the end of the arm',
+          'The tool the arm works with: a gripper, a screwdriver, a low-power alignment laser, others assembly needs. '
+          'Each counts by its WEIGHT (mass and where its mass centre sits), by the ELECTRICITY it needs (voltage, '
+          'continuous and peak power, the conductors that must run the length of the arm) and by what it pushes '
+          'back into the arm while working (a screwdriver\'s tightening torque and push).', 'arm',
+          dict(**{'from': None, 'to': None, 'unit': 'attachment rows', 'basis': 'none held yet: who owns the rows '
+                                                                               '(robot model or mech) is being agreed with isle'}),
+          [('mech-arm-samples / an outside sample set with the attachment on the last link (NOT BUILT: the tip load '
+            'is one mass at one point today)', 'its weight loads every joint'),
+           ('reaction loads at working poses (NOT BUILT)', 'working tools push back'),
+           ('a supply budget per arm: drive units plus attachment, and the loom through the arm (NOT BUILT)',
+            'the gantry feeds both, and the conductors add mass and must pass the twist joints'),
+           ('everything mva-payload drags', 'an attachment is a payload with a shape and a plug')], 'proposed',
+          'Dustin 2026-12-29: "We should also be counting weight and power in electricity needed per attachment as '
+          'well, since some will have screwdrivers, others may have low power alignment lasers attached, among other '
+          'attachements needed for assembly, discuss this with isle"'),
     _axis('mva-arm-size', 'The arm\'s size: link lengths and reach',
           'The same chain of joints with longer or shorter links. Weight torques grow with length, link masses with '
           'it, and every cord route and bay follows.', 'arm',
