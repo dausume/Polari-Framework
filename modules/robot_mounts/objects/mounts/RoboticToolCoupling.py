@@ -21,7 +21,8 @@ class RoboticToolCoupling(treeObject):
     `lock_moment_nm` (bending across the face) are what the locked coupling holds, each a number or the words
     `not stated`. `repeat_m` is how closely a head comes back to the same place (a number or `not stated`).
     `lines_json` lists what passes through the coupling to the head: [{"name", "kind": "power"|"signal",
-    "rating": ...}]; an empty list means a head on this coupling gets nothing from the arm, so an engine in the head
+    "rating": ...}], or a way through for a wire that is fed to the head: {"name", "kind": "passage", "bore_m",
+    "lip_radius_m"}; an empty list means a head on this coupling gets nothing from the arm, so an engine in the head
     cannot be fed through it. Every number is stated with its `source`; none has a default.
 
     Related concepts: RoboticToolHead (what is taken), RoboticToolStation (where a head waits or works);

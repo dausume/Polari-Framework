@@ -25,6 +25,12 @@ class RoboticToolHead(treeObject):
     unit's centre of mass sits, in the coupling's frame. `spindle_ratio` is how many turns the drive unit's output
     shaft makes per turn of the spindle (through whatever the head holds between its input and the bit) and
     `spindle_efficiency` what that passes on (a number, or `not stated`).
+    Heads in series (a wire feed: guide, then stripper, then cutter): `stacks_on_ref` names the head this one is fitted
+    onto (empty: it sits on the coupling itself), and its own places are then measured from THAT head's
+    `stack_face_json` {"at_m", "axis", "x_axis"} (given in that head's frame: where the next head's face is).
+    `always_fitted` is `yes` or `no` (empty = no): a head that is never put down (the guide of a wire feed).
+    `operation` is what it does to what passes through it, one of tool_heads.OPERATIONS or empty.
+    `passage_json` {"bore_m", "lip_radius_m"} is the way through the head for a wire (empty: it has none).
     `electrical_json` is what the head needs fed to it while it works: {"supply_v", "continuous_w", "peak_w",
     "peak_s", "duty", "signals": [...]}; a key left out is not stated, never 0, and an empty object says nothing
     is known (a head whose engine is at the station, or a passive one, states {"continuous_w": 0.0} when that is so).
@@ -39,7 +45,8 @@ class RoboticToolHead(treeObject):
     def __init__(self, name: str = '', display_name: str = '', coupling_ref: str = '', kind: str = '',
                  mass_kg: float = None, com_json: str = '[]', tool_point_json: str = '[]',
                  spindle_axis_json: str = '[]', engine_place: str = '', drive_unit_ref: str = '', engine_at_json: str = '[]',
-                 spindle_ratio: float = None, spindle_efficiency: str = '', electrical_json: str = '{}',
+                 spindle_ratio: float = None, spindle_efficiency: str = '', electrical_json: str = '{}', stacks_on_ref: str = '',
+                 stack_face_json: str = '{}', always_fitted: str = '', operation: str = '', passage_json: str = '{}',
                  spindle_torque_nm: str = '', spindle_speed_rad_s: str = '', dock_feature: str = '',
                  source: str = '', notes: str = '', is_prior: bool = False, provenance_id: str = '', manager=None):
         self.name = name
@@ -56,6 +63,11 @@ class RoboticToolHead(treeObject):
         self.spindle_ratio = spindle_ratio
         self.spindle_efficiency = spindle_efficiency
         self.electrical_json = electrical_json
+        self.stacks_on_ref = stacks_on_ref
+        self.stack_face_json = stack_face_json
+        self.always_fitted = always_fitted
+        self.operation = operation
+        self.passage_json = passage_json
         self.spindle_torque_nm = spindle_torque_nm
         self.spindle_speed_rad_s = spindle_speed_rad_s
         self.dock_feature = dock_feature

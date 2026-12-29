@@ -29,6 +29,8 @@ from robot_mounts.custom.mount_map import _g, _rows, _answer, _opt, _number_or_w
 HEAD_KINDS = ('driver', 'drill', 'gripper', 'other')
 ENGINE_PLACES = ('in-head', 'at-station', 'none')
 STATION_KINDS = ('rack-pocket', 'jig-dock')
+#: what a head of a wire feed does to the wire, in the order the wire meets them (Dustin 2026-12-29: guide, strip, cut)
+OPERATIONS = ('guide', 'strip', 'cut')
 #: coupling lock kind -> what it cannot do, in words ('' = nothing to say)
 COUPLING_LOCKS = {'spring-ball-lock': '', 'spring-latch': '', 'screw-lock': '',
                   'magnet': 'lets go above its pull-off force, whatever the controller wants',
@@ -73,6 +75,28 @@ def _unit(what, v):
     return [c / n for c in v]
 
 
+def _passage(what, p):
+    """{'bore_m', 'lip_radius_m'}: each a number above 0, or left out (not stated) -> dict with None for those."""
+    out = {}
+    for k in ('bore_m', 'lip_radius_m'):
+        v = p.get(k)
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0):
+            raise ValueError('%s: %s is a number above 0, or left out (not stated)' % (what, k))
+        out[k] = None if v is None else float(v)
+    return out
+
+
+def _frame(what, face):
+    """{'at_m', 'axis', 'x_axis'} -> (at, [x, y, z]) with z the axis; refused when not at right angles."""
+    if not isinstance(face, dict) or not {'at_m', 'axis', 'x_axis'} <= set(face):
+        raise ValueError('%s states at_m, axis and x_axis (a second direction, across the axis)' % what)
+    z = _unit(what + ' axis', _vec(what + ' axis', face['axis']))
+    x = _unit(what + ' x_axis', _vec(what + ' x_axis', face['x_axis']))
+    if abs(sum(a * b for a, b in zip(x, z))) > 1e-6:
+        raise ValueError('%s: x_axis is not at a right angle to axis' % what)
+    return _vec(what + ' at_m', face['at_m']), [x, [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], z]
+
+
 def _find(manager, cls, name):
     r = next((r for r in _rows(manager, cls) if _g(r, 'name') == name), None)
     if r is None or not name:
@@ -103,9 +127,12 @@ def read_coupling(manager, name):
         lines = json.loads(_g(r, 'lines_json') or '[]')
     except ValueError:
         raise ValueError('%s: lines_json is not JSON' % w)
-    if not isinstance(lines, list) or any(not isinstance(ln, dict) or ln.get('kind') not in ('power', 'signal')
+    if not isinstance(lines, list) or any(not isinstance(ln, dict) or ln.get('kind') not in ('power', 'signal', 'passage')
                                            for ln in lines):
-        raise ValueError('%s: lines_json is a list of {"name", "kind": "power" or "signal", ...}' % w)
+        raise ValueError('%s: lines_json is a list of {"name", "kind": "power", "signal" or "passage", ...}' % w)
+    for ln in lines:
+        if ln['kind'] == 'passage':
+            _passage(w + " passage '%s'" % ln.get('name'), ln)
     if not _g(r, 'on_link'):
         raise ValueError('%s: on_link is not stated' % w)
     return dict(name=name, arm=_g(r, 'arm_ref'), on_link=_g(r, 'on_link'), at_m=_vec(w + ' at_m', face['at_m']),
@@ -145,7 +172,23 @@ def read_head(manager, name):
         raise ValueError('%s: electrical_json holds numbers, 0 or more (supply_v, continuous_w, peak_w, peak_s, duty)' % w)
     electrical = {k: (float(el[k]) if k in el else None) for k in ('supply_v', 'continuous_w', 'peak_w', 'peak_s', 'duty')}
     electrical['signals'] = el.get('signals')
-    return dict(name=name, coupling=_g(r, 'coupling_ref'), kind=_g(r, 'kind'), electrical=electrical, mass_kg=_mass(w + ' mass_kg', _g(r, 'mass_kg')),
+    def js(key):
+        try:
+            v = json.loads(_g(r, key, None) or '{}')
+        except ValueError:
+            raise ValueError('%s: %s is not JSON' % (w, key))
+        if not isinstance(v, dict):
+            raise ValueError('%s: %s is a JSON object' % (w, key))
+        return v
+    sf, pj = js('stack_face_json'), js('passage_json')
+    op = _g(r, 'operation', '') or ''
+    if op and op not in OPERATIONS:
+        raise ValueError('%s: operation is one of %s, or empty' % (w, ', '.join(OPERATIONS)))
+    af = _g(r, 'always_fitted', '') or 'no'
+    return dict(name=name, coupling=_g(r, 'coupling_ref'), kind=_g(r, 'kind'), electrical=electrical,
+                stacks_on=_g(r, 'stacks_on_ref', '') or None, stack_face=_frame(w + ' stack_face_json', sf) if sf else None,
+                always_fitted=_yes_no(w + ' always_fitted', af), operation=op or None,
+                passage=_passage(w + ' passage_json', pj) if pj else None, mass_kg=_mass(w + ' mass_kg', _g(r, 'mass_kg')),
                 com_m=_vec(w + ' com_json', _g(r, 'com_json'), allow_empty=True),
                 tool_point_m=_vec(w + ' tool_point_json', _g(r, 'tool_point_json'), allow_empty=True),
                 spindle_axis=None if axis is None else _unit(w + ' spindle axis', axis), engine_place=place,
@@ -219,6 +262,119 @@ def carried(coupling, head=None, unit=None):
                 tool_point_on_link_m=None if head is None or head['tool_point_m'] is None else _to_link(coupling, head['tool_point_m']),
                 unknown=unknown,
                 note='the two coupling halves are taken at the face; a head\'s places are measured from the face')
+
+
+# ---------------------------------------------------------------- heads in series
+def stack_order(heads):
+    """Heads of one coupling fitted in series -> them in order from the coupling outward. Exactly one sits on the
+    coupling itself; each of the others is fitted onto one of them, one head per face; a head something is fitted
+    onto states its stack face."""
+    names = {h['name']: h for h in heads}
+    base = [h for h in heads if h.get('stacks_on') is None]
+    if len(base) != 1:
+        raise ValueError('a stack has exactly one head on the coupling itself; here: %s' % (', '.join(h['name'] for h in base) or 'none'))
+    order = [base[0]]
+    while len(order) < len(heads):
+        nxt = [h for h in heads if h.get('stacks_on') == order[-1]['name']]
+        if len(nxt) != 1:
+            left = sorted(set(names) - {h['name'] for h in order})
+            raise ValueError("after head '%s': %s" % (order[-1]['name'], 'two heads on one face' if len(nxt) > 1 else
+                                                      'nothing is fitted onto it, and %s are not in the stack' % ', '.join(left)))
+        if order[-1].get('stack_face') is None:
+            raise ValueError("head '%s' has a head fitted onto it and states no stack face" % order[-1]['name'])
+        order.append(nxt[0])
+    return order
+
+
+def carried_stack(coupling, heads, units=None):
+    """carried() for heads in series: each head's places are measured from the stack face of the head before it.
+    units: {drive unit name: {'mass_kg': ...}}. -> the same shape as carried(), every place in the coupling's frame
+    and on the link; `faces` gives where each head's own face is."""
+    units = units or {}
+    order = stack_order(heads)
+    at, R = [0.0, 0.0, 0.0], [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]      # this head's frame in the coupling's: rows x, y, z
+    place = lambda p: [at[k] + p[0] * R[0][k] + p[1] * R[1][k] + p[2] * R[2][k] for k in range(3)]
+    parts, faces = [('the coupling\'s arm half', coupling['arm_half_mass_kg'], [0.0, 0.0, 0.0])], {}
+    tool = None
+    for h in order:
+        if h['coupling'] != coupling['name']:
+            raise ValueError("head '%s' fits coupling '%s', not '%s'" % (h['name'], h['coupling'], coupling['name']))
+        faces[h['name']] = list(at)
+        parts.append(('the coupling half of head %s' % h['name'], coupling['head_half_mass_kg'], list(at)))
+        parts.append(('head %s' % h['name'], h['mass_kg'], None if h['com_m'] is None else place(h['com_m'])))
+        if h['engine_place'] == 'in-head':
+            parts.append(('drive unit %s in head %s' % (h['drive_unit'], h['name']), _mass('the drive unit\'s mass', (units.get(h['drive_unit']) or {}).get('mass_kg')),
+                          None if h['engine_at_m'] is None else place(h['engine_at_m'])))
+        if h['tool_point_m'] is not None:
+            tool = place(h['tool_point_m'])
+        if h is not order[-1]:
+            fa, fR = h['stack_face']
+            at, R = place(fa), [[sum(fR[i][j] * R[j][k] for j in range(3)) for k in range(3)] for i in range(3)]
+    loads, unknown = [], []
+    for what, m, p in parts:
+        if m is None:
+            unknown.append('the mass of %s' % what)
+        if p is None:
+            unknown.append('where the centre of mass of %s is' % what)
+        loads.append(dict(what=what, mass_kg=m, at_m=p, on_link_m=None if p is None else _to_link(coupling, p)))
+    total = com = None
+    if not unknown:
+        total = sum(ld['mass_kg'] for ld in loads)
+        if total > 0:
+            com = [sum(ld['mass_kg'] * ld['at_m'][k] for ld in loads) / total for k in range(3)]
+    return dict(on_link=coupling['on_link'], order=[h['name'] for h in order], faces=faces, loads=loads, total_kg=total, com_m=com,
+                com_on_link_m=None if com is None else _to_link(coupling, com),
+                tool_point_on_link_m=None if tool is None else _to_link(coupling, tool), unknown=unknown,
+                note='each head carries one coupling half at its own face; the working point is the outermost stated one')
+
+
+def wire_feed(coupling, heads, wire):
+    """A wire fed through heads in series (Dustin 2026-12-29: the guide is always there, the stripper and the cutter
+    in series with it; "you guide it and then at the end of guiding it gets stripped briefly and then cut").
+    wire: {'kind', 'diameter_m', 'least_bend_radius_m', 'stripped': True/False (has it a cover to strip)}; a figure
+    left out is not stated. -> the order the wire meets the heads, the sequence of one feed, and whether the wire
+    passes every way through (bore wider than the wire, lip no tighter than the wire's least bend radius): ok True,
+    False, or None where a figure is not stated."""
+    if not isinstance(wire.get('stripped'), bool):
+        raise ValueError('wire_feed: the wire states stripped (True: it has a cover that is stripped; False: it has none)')
+    order = stack_order(heads)
+    ops = [h['operation'] for h in order]
+    why, unknown = [], []
+    if not order[0]['always_fitted'] or ops[0] != 'guide':
+        why.append("the head on the coupling is the guide and is always fitted; here it is '%s' (operation %s, always fitted %s)"
+                   % (order[0]['name'], ops[0], 'yes' if order[0]['always_fitted'] else 'no'))
+    if None in ops or [OPERATIONS.index(o) for o in ops if o] != sorted(OPERATIONS.index(o) for o in ops if o) or len(set(ops)) != len(ops):
+        why.append('the wire meets the heads in the order guide, strip, cut, each once; here: %s' % ', '.join(str(o) for o in ops))
+    if 'cut' not in ops:
+        why.append('no head cuts the wire')
+    if wire['stripped'] and 'strip' not in ops:
+        why.append('the wire has a cover and no head strips it')
+    if not wire['stripped'] and 'strip' in ops:
+        why.append('the wire has no cover, and a stripper is in the stack')
+    ways = [("coupling '%s' passage '%s'" % (coupling['name'], ln.get('name')), _passage('passage', ln)) for ln in coupling['lines'] if ln['kind'] == 'passage']
+    if not ways:
+        why.append("coupling '%s' has no way through for a wire" % coupling['name'])
+    for h in order:
+        if h is order[-1] and h['operation'] == 'cut' and h['passage'] is None:
+            continue                                   # the wire ends in the cutter
+        if h['passage'] is None:
+            why.append("head '%s' has no way through for the wire" % h['name'])
+        else:
+            ways.append(("head '%s'" % h['name'], h['passage']))
+    d, rb = wire.get('diameter_m'), wire.get('least_bend_radius_m')
+    for what, p in ways:
+        if d is None or p['bore_m'] is None:
+            unknown.append('whether the wire passes the bore of %s' % what)
+        elif p['bore_m'] <= d:
+            why.append('%s: bore %.4g m, the wire is %.4g m' % (what, p['bore_m'], d))
+        if rb is None or p['lip_radius_m'] is None:
+            unknown.append('whether the lip of %s bends the wire tighter than it allows' % what)
+        elif p['lip_radius_m'] < rb:
+            why.append('%s: lip radius %.4g m, the wire\'s least bend radius is %.4g m' % (what, p['lip_radius_m'], rb))
+    seq = ['feed through the guide to the length wanted'] + (['strip briefly'] if 'strip' in ops else []) + (['cut'] if 'cut' in ops else [])
+    return dict(wire=wire.get('kind'), order=[h['name'] for h in order], operations=ops, sequence=seq,
+                ok=False if why else (None if unknown else True), why='; '.join(why) or None, unknown=unknown,
+                not_ruled=['whether the cut falls inside the stripped length, so that both the laid end and the next start are bare'])
 
 
 # ---------------------------------------------------------------- the engine of a head
@@ -493,6 +649,8 @@ class Changer:
         h = self.on_arm
         if h is None:
             return self._no('no head is on the coupling')
+        if self.heads[h].get('always_fitted'):
+            return self._no("head '%s' is always fitted: it is not put down" % h)
         if self.mated is None or self.seated[self.mated] != h:
             return self._no("head '%s' is in no station: it would fall" % h)
         s = self.stations[self.mated]

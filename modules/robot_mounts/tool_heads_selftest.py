@@ -296,6 +296,59 @@ check('a scenario says everything it rests on: one with no word on whether the a
       'arm_lets_go' in bad(lambda: TH.engine_choice(cp, [h_in], dock, dict(torque_nm=1.0, arm_about_axis_nm=None), UN))
       and 'cannot let go' in bad(lambda: TH.engine_choice(cp, [h_in], None, dict(torque_nm=1.0, arm_lets_go=True, arm_about_axis_nm=1.0), UN)))
 
+# ---- heads in series: a wire feed (guide always there, stripper and cutter stacked on it)
+FEED = json.dumps([dict(name='w', kind='passage', bore_m=0.003, lip_radius_m=0.010)])
+row(B.RoboticToolCoupling, name='fc', arm_ref='arm-a', on_link='link6', face_json=FACE, arm_half_mass_kg=0.10,
+    head_half_mass_kg=0.05, seat='balls on grooves', lock_kind='screw-lock', lock_holds_without_power='yes',
+    lock_torque_nm='not stated', lock_axial_n='not stated', lock_moment_nm='not stated', repeat_m='not stated', lines_json=FEED, source=SRC)
+SF = lambda z: json.dumps(dict(at_m=[0, 0, z], axis=[0, 0, 1], x_axis=[1, 0, 0]))
+PJ = json.dumps(dict(bore_m=0.002, lip_radius_m=0.008))
+row(B.RoboticToolHead, name='guide', coupling_ref='fc', kind='other', mass_kg=0.08, com_json='[0, 0, 0.02]', engine_place='none',
+    always_fitted='yes', operation='guide', stack_face_json=SF(0.04), passage_json=PJ, source=SRC)
+row(B.RoboticToolHead, name='strip', coupling_ref='fc', kind='other', mass_kg=0.06, com_json='[0, 0, 0.01]', engine_place='none',
+    stacks_on_ref='guide', operation='strip', stack_face_json=SF(0.03), passage_json=PJ, source=SRC)
+row(B.RoboticToolHead, name='cut', coupling_ref='fc', kind='other', mass_kg=0.07, com_json='[0, 0.01, 0.01]', tool_point_json='[0, 0, 0.02]',
+    engine_place='none', stacks_on_ref='strip', operation='cut', source=SRC)
+fc = TH.read_coupling(M, 'fc')
+gd, sr, ct = (TH.read_head(M, n) for n in ('guide', 'strip', 'cut'))
+cs = TH.carried_stack(fc, [ct, gd, sr])
+# by hand: 0.10 at the face; guide 0.05 at z 0 + 0.08 at 0.02; stripper's face at 0.04: 0.05 there + 0.06 at 0.05;
+# cutter's face at 0.07: 0.05 there + 0.07 at (y 0.01, z 0.08); total 0.46 kg
+mz = 0.08 * 0.02 + 0.05 * 0.04 + 0.06 * 0.05 + 0.05 * 0.07 + 0.07 * 0.08
+check('heads in series: given in any order they are put in order from the coupling outward (guide, stripper, cutter); '
+      'each is measured from the stack face of the one before, so the cutter\'s face is 0.07 m out; the stack weighs '
+      '0.46 kg on the arm with its centre of mass by hand, and the working point is the cutter\'s, 0.09 m out (0.14 m '
+      'along the link\'s x)',
+      cs['order'] == ['guide', 'strip', 'cut'] and abs(cs['faces']['cut'][2] - 0.07) < 1e-12 and abs(cs['total_kg'] - 0.46) < 1e-12
+      and abs(cs['com_m'][2] - mz / 0.46) < 1e-12 and abs(cs['com_m'][1] - 0.07 * 0.01 / 0.46) < 1e-12
+      and abs(cs['tool_point_on_link_m'][0] - 0.14) < 1e-12 and cs['unknown'] == [], cs)
+check('a stack that does not hold together is refused: two heads on the coupling itself, two on one face, a head '
+      'fitted onto one that states no stack face',
+      'exactly one head on the coupling' in bad(lambda: TH.stack_order([gd, dict(sr, stacks_on=None)]))
+      and 'two heads on one face' in bad(lambda: TH.stack_order([gd, sr, dict(ct, stacks_on='guide')]))
+      and 'states no stack face' in bad(lambda: TH.stack_order([dict(gd, stack_face=None), sr])))
+COVERED = dict(kind='insulated copper', diameter_m=0.001, least_bend_radius_m=0.005, stripped=True)
+wf = TH.wire_feed(fc, [gd, sr, ct], COVERED)
+wf2 = TH.wire_feed(fc, [gd, dict(ct, stacks_on='guide')], dict(kind='glass fibre', diameter_m=0.001, least_bend_radius_m=0.005, stripped=False))
+check('a wire feed (Dustin 2026-12-29): the guide is always fitted and first, the stripper and the cutter in series after '
+      'it; one feed is: feed through the guide, strip briefly, cut. A 1 mm covered wire with a 5 mm least bend radius '
+      'passes every way through (bores 3 and 2 mm, lips 10 and 8 mm). A wire with no cover uses guide and cutter only',
+      wf['ok'] is True and wf['order'] == ['guide', 'strip', 'cut'] and wf['sequence'] == ['feed through the guide to the length wanted', 'strip briefly', 'cut']
+      and wf2['ok'] is True and wf2['sequence'][-1] == 'cut' and len(wf2['sequence']) == 2 and len(wf['not_ruled']) == 1, (wf, wf2))
+check('refused with the words: a wire thicker than a bore (2.5 mm through the 2 mm of the guide), a lip tighter than the '
+      'wire allows (12 mm), a covered wire with no stripper, a stripper for a wire with no cover, the cutter before the '
+      'stripper, a coupling with no way through; a wire whose bend radius is not stated is unknown, not a pass; the '
+      'guide is never put down',
+      'bore 0.002' in TH.wire_feed(fc, [gd, sr, ct], dict(COVERED, diameter_m=0.0025))['why']
+      and 'lip radius' in TH.wire_feed(fc, [gd, sr, ct], dict(COVERED, least_bend_radius_m=0.012))['why']
+      and 'no head strips it' in TH.wire_feed(fc, [gd, dict(ct, stacks_on='guide')], COVERED)['why']
+      and 'has no cover' in TH.wire_feed(fc, [gd, sr, ct], dict(COVERED, stripped=False))['why']
+      and 'order guide, strip, cut' in TH.wire_feed(fc, [gd, dict(ct, stacks_on='guide', stack_face=gd['stack_face'], passage=gd['passage']),
+                                                         dict(sr, stacks_on='cut')], COVERED)['why']
+      and 'no way through' in TH.wire_feed(cp, [dict(h, coupling='cp') for h in (gd, sr, ct)], COVERED)['why']
+      and TH.wire_feed(fc, [gd, sr, ct], dict(kind='cnt rope', diameter_m=0.001, stripped=True))['ok'] is None
+      and 'always fitted' in TH.Changer(fc, [gd], [], {}, on_arm='guide').unlock_coupling()['why'])
+
 row(B.RoboticToolHead, name='laser', coupling_ref='cp', kind='other', mass_kg=0.05, com_json='[0, 0, 0.02]',
     engine_place='none', electrical_json=json.dumps(dict(supply_v=5.0, continuous_w=0.5)), source=SRC)
 el = TH.read_head(M, 'laser')['electrical']

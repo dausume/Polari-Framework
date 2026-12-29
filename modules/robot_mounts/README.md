@@ -126,6 +126,14 @@ A drive unit is named, never described: its mass, torque and speed are given by 
 - `engine_choice(coupling, variants, station, scenario, units)`: the engine's place is chosen per scenario (Dustin
   2026-12-29), with both kept as variants of one tool: each variant's result for that dock, torque and whether the arm
   lets go, and the pick, which is the passing variant the arm carries least with. Nothing is picked from an unknown.
+- **Heads in series** (a wire feed; Dustin 2026-12-29: the guide is always there, the stripper and cutter in series
+  with it): a head names the head it is fitted onto (`stacks_on_ref`) and is measured from that head's stack face.
+  `carried_stack` gives the whole stack's masses on the link. `wire_feed(coupling, heads, wire)` checks the order
+  (guide, strip, cut), gives the sequence of one feed (feed through the guide, strip briefly, cut) and whether the
+  wire passes every way through: the coupling's `passage` line and each head's `passage_json` (bore wider than the
+  wire, lip no tighter than its least bend radius). A head marked `always_fitted` is never put down. Not built: the
+  `Changer` taking one head of a stack off and putting another on; not ruled: whether the cut falls inside the
+  stripped length.
 - `Changer`: the state of one coupling and its stations and the only order allowed. A head is at every moment held by
   the locked coupling or by a station; the spindle runs only where its torque is taken and its engine is fed;
   `power_lost()` says what would fall.
