@@ -349,3 +349,53 @@ def arm_drive_plan(manager=None, arm='', task='', rule='', arrangement='', joint
         out['written'] = dict(arrangement=w.get('written') if w.get('ok') else 'not written: %s' % w.get('refusal'),
                               joint_drives=write_joint_drives(manager, drives))
     return out
+
+
+def move_time(torque_nm, speed_limit_rad_s, own_inertia_kg_m2, angle_rad, load_torque_nm, load_inertia_kg_m2):
+    """the least time one joint takes over an angle against a load, speeding up and slowing down at what its torque
+    leaves after the load (the load taken as opposing all the way: the slow side), never above its speed limit.
+    -> dict(seconds, speeding_up_rad_s2, top_speed_rad_s, reaches_speed_limit) | dict(refusal)"""
+    spare = torque_nm - abs(load_torque_nm)
+    if spare <= 0:
+        return dict(refusal='the load %.4g N m leaves nothing of %.4g N m to speed up with' % (load_torque_nm, torque_nm))
+    a = spare / (own_inertia_kg_m2 + load_inertia_kg_m2)
+    ang = abs(angle_rad)
+    v_tri = (a * ang) ** 0.5                     # top speed of a move that never cruises
+    if speed_limit_rad_s is None or v_tri <= speed_limit_rad_s:
+        return dict(seconds=2.0 * (ang / a) ** 0.5, speeding_up_rad_s2=a, top_speed_rad_s=v_tri,
+                    reaches_speed_limit=False)
+    v = speed_limit_rad_s
+    return dict(seconds=ang / v + v / a, speeding_up_rad_s2=a, top_speed_rad_s=v, reaches_speed_limit=True)
+
+
+def joint_move_time(manager=None, drive='', angle_rad='', load_torque_nm='', load_inertia_kg_m2='', seconds_wanted='',
+                    **_):
+    """analysis mech-arm-joint-move-time: can a planned joint drive (MechArmJointDrive row) make a move in time?
+    Uses the row's hold torque (what its motors give without end at rest and at low speed: the low side), its speed
+    limit and its own inertia at the joint. load_torque_nm: the most the load puts on the joint during the move;
+    load_inertia_kg_m2: what the joint turns beyond its own drive."""
+    d = A.row(manager, 'MechArmJointDrive', drive)
+    if d is None:
+        return dict(ok=False, refusal='no MechArmJointDrive %r' % drive)
+    need = dict(angle_rad=angle_rad, load_torque_nm=load_torque_nm, load_inertia_kg_m2=load_inertia_kg_m2)
+    missing = sorted(k for k, v in need.items() if v in ('', None))
+    if missing:
+        return dict(ok=False, refusal='not stated: %s' % missing)
+    unknown = [k for k in ('hold_torque_nm', 'reflected_inertia_kg_m2') if d.get(k) in (None, '')]
+    if unknown:
+        return dict(ok=False, refusal='%s holds no %s: %s' % (drive, unknown, A._j(d.get('not_stated_json')) or {}))
+    lim = d.get('speed_limit_rad_s')
+    m = move_time(float(d['hold_torque_nm']), None if lim in (None, '') else float(lim),
+                  float(d['reflected_inertia_kg_m2']), float(angle_rad), float(load_torque_nm),
+                  float(load_inertia_kg_m2))
+    if m.get('refusal'):
+        return dict(ok=False, refusal=m['refusal'])
+    want = None if seconds_wanted in ('', None) else float(seconds_wanted)
+    return dict(ok=True, drive=drive, joint=d.get('joint_ref'), **m,
+                in_time=None if want is None else m['seconds'] <= want, seconds_wanted=want,
+                own_share_of_inertia=float(d['reflected_inertia_kg_m2']) / (
+                    float(d['reflected_inertia_kg_m2']) + float(load_inertia_kg_m2)),
+                basis='MODEL: a speed-up, a cruise at the speed limit if reached, a slow-down, all at the hold '
+                      'torque less the load; the load opposing all the way. SIMULATED motors behind the row',
+                not_modelled=['torque above the continuous figure for a short time', 'the other joints\' moves '
+                              'changing the load on the way', 'jerk limits and the controller\'s lag'])

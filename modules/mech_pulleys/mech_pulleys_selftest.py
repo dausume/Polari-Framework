@@ -430,6 +430,13 @@ check('a unit must speed up its own rotors and gears too: (motors x rotor + gear
       and _o1['motors'] > _o0['motors'] and _o1['met']
       and near(_o1['duty_solved'][2]['output_torque_nm'], 6.0 + _o1['own_inertia_torque_nm']),
       (_o0['motors'], _o1['motors'], _o1['own_inertia_torque_nm'], _t1))
+_mt = DP.move_time(30.0, None, 8.0, 1.0, 10.0, 2.0)
+_mc = DP.move_time(30.0, 0.5, 8.0, 1.0, 10.0, 2.0)
+check('a joint\'s least time over an angle: (30 - 10) N m on 8 + 2 kg m2 is 2 rad/s2, one radian in 2 sqrt(1 / 2) s '
+      'never cruising; held to 0.5 rad/s it is 1 / 0.5 + 0.5 / 2 s; a load above the torque is refused',
+      near(_mt['seconds'], 2 * (1 / 2.0) ** 0.5) and not _mt['reaches_speed_limit']
+      and near(_mc['seconds'], 2.25) and _mc['reaches_speed_limit']
+      and DP.move_time(30.0, None, 8.0, 1.0, 31.0, 2.0).get('refusal'), (_mt, _mc))
 check('a reduction as two whole numbers: (10 + 90) / 10 twice is 100 to 1; a cord drum adds its own turns',
       DP.whole_ratio([dict(sun_teeth=10, ring_teeth=90)] * 2) == [100, 1]
       and DP.whole_ratio([dict(sun_teeth=22, ring_teeth=114), dict(sun_teeth=16, ring_teeth=56)]) == [306, 11])
