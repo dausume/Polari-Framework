@@ -390,7 +390,7 @@ def _fake_solve(manager, request='', motor_count=1, units_on_joint=1, duty='', g
                                                        needed=1.0)])]))
 
 
-_Kp = dict(motor_design='x', supply_v=36.0, gang_cooling='c', motor_counts=[1, 2, 3, 4, 6, 8], least_margin=1.3,
+_Kp = dict(gang_rotor_stagger='alike', motor_design='x', supply_v=36.0, gang_cooling='c', motor_counts=[1, 2, 3, 4, 6, 8], least_margin=1.3,
            fatigue_margin=3.0, gear_spaces=['no-gears', 'some-gears'])
 _Ep = [dict(joint='joint1', mounting='on-base', units=1),
        dict(joint='joint2', mounting='on-joint', units=1, shaft_end_from_joint_mm=30.0),

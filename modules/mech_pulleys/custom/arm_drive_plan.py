@@ -62,16 +62,17 @@ def one_joint(manager, solve, K, E, request, duty, kept, extra):
             res = solve(manager, request=request, motor_design=K['motor_design'], motor_count=n,
                         gang_cooling=K['gang_cooling'], bus_v=K['supply_v'], fatigue_margin=K['fatigue_margin'],
                         units_on_joint=E.get('units') or 1, duty=json.dumps(duty), gear_space=space,
-                        motor_runs=kept or '', **extra)
-            if res.get('ok'):
+                        motor_runs=kept or '', gang_rotor_stagger=K.get('gang_rotor_stagger') or '', **extra)
+            if not res.get('ok'):
+                tried.append(dict(motors=n, gear_space=space, refusal=res.get('refusal')))
+                continue
+            ok, least, short = judge(res, K['least_margin'])
+            tried.append(dict(motors=n, gear_space=space, least_margin=least, short=short))
+            if ok or best is None or (least or 0.0) > (best[3] or 0.0):
+                best = (n, space, res, least, short)     # short of the margin: the closest so far is kept
+            if ok:
                 break
-            tried.append(dict(motors=n, gear_space=space, refusal=res.get('refusal')))
-        if not res.get('ok'):
-            continue
-        ok, least, short = judge(res, K['least_margin'])
-        tried.append(dict(motors=n, gear_space=space, least_margin=least, short=short))
-        best = (n, space, res, least, short)
-        if ok:
+        if best is not None and not best[4]:
             break
     if best is None:
         return None, tried

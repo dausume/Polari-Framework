@@ -131,6 +131,17 @@ def open_kept(manager, kept, design, conditions, patch):
                         driver_ok=True if within else None, speed_reachable_rad_s=0.0 if within else None,
                         heat_limited_torque_nm=cont, heat_note='held at rest, from the kept run' if cont is not None
                         else 'the kept run holds no answer at rest')
+        if w is not None and 0 < w < curve[0][0] * (1 - 1e-9) and (hold or {}).get('hold_torque_worst_nm') is not None:
+            # slower than the slowest simulated speed: no simulation there. Taken as no better than at rest at the
+            # worst rotor angle (turning slowly shares the heat between the phases, so this is the low side), and
+            # no better than the slowest simulated point
+            cont = min(hold['hold_torque_worst_nm'], curve[0][1])
+            within = None if torque is None else torque <= cont * (1 + 1e-9)
+            return dict(torque_nm=torque, speed_rad_s=w, current_a_peak=hold.get('current_a') if within else None,
+                        driver_ok=True if within else None, speed_reachable_rad_s=w if within else None,
+                        heat_limited_torque_nm=cont,
+                        heat_note='below the slowest simulated speed (%.4g rad/s): taken as what is held at rest at '
+                                  'the worst rotor angle, the low side' % curve[0][0])
         inside = w is not None and curve[0][0] * (1 - 1e-9) <= w <= curve[-1][0] * (1 + 1e-9)
         cont = _interp(curve, w) if inside else None
         within = None if torque is None or cont is None else torque <= cont * (1 + 1e-9)
@@ -238,6 +249,17 @@ def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, pat
                         driver_ok=True if within else None, speed_reachable_rad_s=0.0 if within else None,
                         heat_limited_torque_nm=cont, heat_note='held at rest: ' + res['hold']['basis'])
         caps = [(k, a(None, w)) for _pos, k, _r, a in runs]
+        if (w is not None and w > 0 and (res.get('hold') or {}).get('ok')
+                and all('below the slowest' in (c.get('heat_note') or '') for _k, c in caps)):
+            # every motor answered from its hold at rest: the gang's own hold (rotors alike or spread) stands in,
+            # never more than the units' slowest simulated points added
+            cont = min(res['hold']['hold_torque_worst_nm'], sum(k * r_['curve'][0]['continuous_torque_nm']
+                                                                for _p, k, r_, _a in runs))
+            within = None if torque is None else torque <= cont * (1 + 1e-9)
+            return dict(torque_nm=torque, speed_rad_s=w, driver_ok=True if within else None,
+                        current_a_peak=max(u['current_a'] for u in res['hold']['units']) if within else None,
+                        speed_reachable_rad_s=w if within else None, heat_limited_torque_nm=cont,
+                        heat_note=caps[0][1]['heat_note'] + '; ' + res['hold']['basis'])
         total = None if any(c.get('heat_limited_torque_nm') is None for _k, c in caps) else sum(
             k * c['heat_limited_torque_nm'] for k, c in caps)
         out = None

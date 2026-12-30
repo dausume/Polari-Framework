@@ -742,6 +742,10 @@ SEED_DRIVE_UNIT_GENERATORS = [dict(
         'ratio_scan_steps': _knob(60, 'reductions tried between the slowest and fastest simulated motor speed',
                                   'KNOB: steps of about 1 in the reduction over the simulated speeds'),
         'ratio_tol': _knob(0.02, 'how far the tooth counts may miss the reduction', 'as mech-gearbox-size'),
+        'ratio_step_down': _knob(0.8, 'when the reduction was capped at the most the gear space makes and no set '
+                                 'there is strong enough: the factor it is stepped down by', 'KNOB: coarse enough '
+                                 'that a three-stage search (minutes each) is tried a handful of times'),
+        'ratio_steps_down': _knob(8, 'how many such steps at most', 'KNOB: 0.8^8 = a sixth of the cap'),
         'gear_space': _knob('mgs-planetary-small', 'MechanicalGearboxSpace the stages are sized in', 'the one held'),
         'gear_material': _knob('grb-medium-carbon-steel-proxy', 'gear material row', 'as motors-drive-couplings'),
         'lubricant': _knob('grb-lube-50cp', 'lubricant row', 'as motors-drive-couplings'),

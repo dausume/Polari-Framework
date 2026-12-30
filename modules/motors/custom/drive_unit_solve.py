@@ -92,27 +92,40 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
         ratio, ratio_why = float(reduction), 'asked'
     else:
         ratio, ratio_why = getattr(importlib.import_module(mod), fn)(curve, duty, rated, K)
-    w_m = ratio * rated['output_speed_rad_s']
-    best = dict(speed_rad_s=w_m, continuous_torque_nm=_interp(curve, w_m) or 0.0)
-    need_w = rated['output_torque_nm'] * rated['output_speed_rad_s']
-    have_w = best['continuous_torque_nm'] * best['speed_rad_s']
-    t_big = max(p['output_torque_nm'] for p in duty if p.get('output_torque_nm'))
-    if margin:                            # one fatigue margin asked for gears and shafts alike
-        R = dict(R, limits_json=json.dumps(dict(S._j(R.get('limits_json')), min_bending_margin=margin,
-                                                basis='asked of this solve')))
-        K = dict(K, box=dict(K['box'], shaft_margin=margin))
-    margin = S._j(R.get('limits_json')).get('min_bending_margin') or 1.0
-    pick, eff, sz = None, 1.0, None
-    low = ratio * (1.0 - K['ratio_tol'])  # the gear set found may be this much under the reduction asked: sized for it
-    for _ in range(2):                    # sized once without loss, then for the torque the loss adds
-        sz = GB.size(manager, ratio, t_big / low / eff, best['speed_rad_s'], ratio_tol=K['ratio_tol'],
-                     min_margin=margin, material=K['gear_material'], lubricant=K['lubricant'], space=K['gear_space'])
-        if not sz.get('ok'):
-            return dict(ok=False, refusal=sz.get('refusal'), motor=motor)
-        pick = next((r for r in sz['rows'] if r['status'] == 'ok'), None)
-        if pick is None:
+        most, _w = GB.reach(manager, K['gear_space'])
+        if most and ratio > most * (1.0 - K['ratio_tol']):
+            # a slow task asks more reduction than the gear space's teeth make: take the most it makes. The motors
+            # then turn slower than their best speed at the rated point, and the margins are judged there
+            ratio, ratio_why = most * (1.0 - K['ratio_tol']), (
+                'the most %s makes (%.4g : 1); the rule asked more (%s)' % (K['gear_space'], most, ratio_why))
+    capped = ratio_why.startswith('the most')
+    for _step in range(1 + (int(K.get('ratio_steps_down') or 0) if capped else 0)):
+        # capped at what the teeth make: the strongest sets sit below that, so step the reduction down until
+        # one is strong enough. A reduction the rule chose or the caller asked is never stepped
+        w_m = ratio * rated['output_speed_rad_s']
+        best = dict(speed_rad_s=w_m, continuous_torque_nm=_interp(curve, w_m) or 0.0)
+        need_w = rated['output_torque_nm'] * rated['output_speed_rad_s']
+        have_w = best['continuous_torque_nm'] * best['speed_rad_s']
+        t_big = max(p['output_torque_nm'] for p in duty if p.get('output_torque_nm'))
+        if margin:                            # one fatigue margin asked for gears and shafts alike
+            R = dict(R, limits_json=json.dumps(dict(S._j(R.get('limits_json')), min_bending_margin=margin,
+                                                    basis='asked of this solve')))
+            K = dict(K, box=dict(K['box'], shaft_margin=margin))
+        margin = S._j(R.get('limits_json')).get('min_bending_margin') or 1.0
+        pick, eff, sz = None, 1.0, None
+        low = ratio * (1.0 - K['ratio_tol'])  # the gear set found may be this much under the reduction asked: sized for it
+        for _ in range(2):                    # sized once without loss, then for the torque the loss adds
+            sz = GB.size(manager, ratio, t_big / low / eff, best['speed_rad_s'], ratio_tol=K['ratio_tol'],
+                         min_margin=margin, material=K['gear_material'], lubricant=K['lubricant'], space=K['gear_space'])
+            if not sz.get('ok'):
+                return dict(ok=False, refusal=sz.get('refusal'), motor=motor)
+            pick = next((r for r in sz['rows'] if r['status'] == 'ok'), None)
+            if pick is None:
+                break
+            eff = pick['efficiency']
+        if pick is not None:
             break
-        eff = pick['efficiency']
+        ratio *= K.get('ratio_step_down') or 1.0
     heat = [(p['speed_rad_s'], p['heat_w']) for p in motor['curve'] if p.get('heat_w') is not None]
     heat_there = _interp(heat, w_m) if len(heat) == len(motor['curve']) and heat else None
     electrical = dict(

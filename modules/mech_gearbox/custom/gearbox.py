@@ -418,6 +418,21 @@ def _size_stage(o, torque_nm, modules, rules, limit, margin, max_od):
     return out
 
 
+def reach(manager, space=SPACE, generator=''):
+    """the largest reduction the gear space's tooth counts make, before strength: (ratio, None) | (None, why).
+    One stage's largest, to the power of the stages allowed"""
+    ranges, _rules, why = _space(manager, space)
+    if why:
+        return None, why
+    gen, why = tooth_generator(manager, generator)
+    if gen is None:
+        return None, why
+    good = [o['ratio'] for o in stage_options(ranges, gen) if not o['why']]
+    if not good:
+        return None, 'no stage of %s can be built' % space
+    return max(good) ** int(ranges['stages_max']), None
+
+
 def size(manager, ratio, torque_nm, w_in, ratio_tol=0.02, outer_d_mm=None, length_mm=None, min_margin=1.0,
          material=MATERIAL, lubricant=LUBRICANT, space=SPACE, generator=''):
     """-> dict(ok, rows [every candidate], counts by status)"""

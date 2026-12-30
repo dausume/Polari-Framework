@@ -373,6 +373,17 @@ check('two rotors set alike hold twice one motor\'s worst; spread half a stroke 
       and _SS.gang_hold([dict(hold_torque_worst_nm=1, hold_torque_mean_nm=1)] * 2, 'spread')[0] is None
       and _SS.gang_hold([_hd(1.0)], 'sideways')[0] is None, (_al[:2], _sp[:2]))
 
+_slow = _ka(None, 50.0)
+check('slower than a kept run\'s slowest speed there is no simulation: the answer is what is held at rest at the '
+      'worst angle (the low side), said so, never the turning figure',
+      _slow['heat_limited_torque_nm'] == 0.07 and 'below the slowest' in _slow['heat_note']
+      and _ka(0.08, 50.0)['driver_ok'] is None and _ka(0.06, 50.0)['driver_ok'] is True, _slow)
+from mech_gearbox.custom import gearbox as _GB  # noqa: E402
+_r2, _r3 = _GB.reach(None, 'mgs-planetary-small')[0], _GB.reach(None, 'mgs-planetary-small-three-stage')[0]
+check('a gear space says the most reduction its teeth make: one stage\'s most to the power of its stages; an '
+      'unknown space is refused', _r2 and _r3 and abs(_r3 - _r2 ** 1.5) < 1e-6 * _r3
+      and _GB.reach(None, 'mgs-no-such')[0] is None, (_r2, _r3))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

@@ -590,6 +590,9 @@ SEED_DRIVE_PLAN_RULES = [dict(
         'gear_spaces': _knob(['mgs-planetary-small', 'mgs-planetary-small-three-stage'],
                              'MechanicalGearboxSpace rows looked in, in turn',
                              'two stages first (fewer parts), three where the reduction is past them'),
+        'gang_rotor_stagger': _knob('alike', 'how the rotors of a gang sit on the shaft: alike | spread',
+                                    'alike asks nothing of how a gang is put together; spread (rotors set evenly '
+                                    'over one stroke) holds more at rest and needs the rotors keyed apart'),
         'motor_runs': _knob(None, '{place: MechanicalMotorCandidate} kept motor runs used in place of simulating '
                                   '(alone | end | middle)',
                             'none named: every unit simulates its motors, which takes hours; name kept runs of the '

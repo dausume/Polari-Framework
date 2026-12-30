@@ -118,6 +118,17 @@ def open_motor(manager, row, conditions, patch, gen):
                         heat_limited_torque_nm=cont,
                         heat_note='held at rest, worst rotor angle (%s)' % refs['hold_ref'] if cont is not None else
                         'no model of this kind at rest' if hold is None else 'at rest: %s' % hold.get('refusal'))
+        if w is not None and 0 < w < curve[0][0] * (1 - 1e-9) and (hold or {}).get('hold_torque_worst_nm') is not None:
+            # slower than the slowest simulated speed: no simulation there. Taken as no better than at rest at the
+            # worst rotor angle (turning slowly shares the heat between the phases, so this is the low side), and
+            # no better than the slowest simulated point
+            cont = min(hold['hold_torque_worst_nm'], curve[0][1])
+            within = None if torque is None else torque <= cont * (1 + 1e-9)
+            return dict(torque_nm=torque, speed_rad_s=w, current_a_peak=hold.get('current_a') if within else None,
+                        driver_ok=True if within else None, speed_reachable_rad_s=w if within else None,
+                        heat_limited_torque_nm=cont,
+                        heat_note='below the slowest simulated speed (%.4g rad/s): taken as what is held at rest at '
+                                  'the worst rotor angle, the low side' % curve[0][0])
         inside = w is not None and curve[0][0] * (1 - 1e-9) <= w <= curve[-1][0] * (1 + 1e-9)
         cont = _interp(curve, w) if inside else None
         note = 'the drive simulation\'s continuous curve (hot spot at its limit); peaks are not modelled'
