@@ -154,8 +154,22 @@ is named and the task's time is then a lower bound. `feed_steps` gives one feed 
 A step can be a tool path: `materialsScience/arm_path.py` turns a path of the tool point (a polyline) into joint
 poses, each solved from the one before so the arm goes along it as one motion or the path is refused where it cannot;
 `ArmScene.follow` / `ToolScene.follow` go through such a list. With `TOOL_TASK_REPORT=1` the OpenArm selftest prints
-the driver task at three move times, a long reach of the first joint, and a wire lay on a STAND-IN path (once round a
-60 mm square, then 0.3 m straight), until a jig or an assembly is named.
+the driver task at three move times, long reaches of the first two joints, and a wire laid round a made-up test
+assembly.
+
+### Wire routes (rm-wire-1)
+
+Dustin 2026-12-29: the wire is usually laid round the ASSEMBLY, "since the wire is usually something that is a part of
+the assembly and must be held in its proper place indefinitely". `custom/wire_route.py`: a route is a list of points
+ON the assembly, in its own frame: `terminal` (an end of the wire is fixed), `holder` (a named part of the assembly
+holds the wire) or `bend` (the wire only turns, round a stated radius). `check(assembly_ref, wire, points,
+max_unheld_span_m, span_source)` says whether the route is FINISHED: both ends at terminals, every holding point
+keeping the wire with no power and no tool, every bend no tighter than the wire's least bend radius, no stretch
+between holding points longer than the stated span. `tool_points` puts the route in the arm's frame for a stated pose
+of the assembly and a stated standoff; `lay_steps` gives one path per stretch and a stop at each holding point. The
+holders' mechanical design is the physics side's: here they are only named.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.wire_route_selftest
 
 On the OpenArm v2 model with the plan's benchmark driver (0.31 kg, 5 N m; `tool_scene_mujoco_selftest`): the arm
 carries it at every pose of its sample set (no joint above 46 % of its effort with the 1 kg payload as well); taking
