@@ -899,11 +899,16 @@ class Changer:
 
     def swap(self, put_in, take_from):
         """Put the head on the arm down in one station and take the head of another."""
+        before = (dict(self.seated), dict(self.station_locked), self.on_arm, list(self.stacked), self.mated, self.running, len(self.log))
         a = self.put_down(put_in)
         if not a['ok']:
             return a
         b = self.take(take_from)
-        return dict(ok=b['ok'], why=b.get('why'), done=a['done'] + b['done'])
+        if not b['ok']:                     # WHOLE or not at all, as every sequence here: the head stays on the arm
+            self.seated, self.station_locked, self.on_arm, self.stacked, self.mated, self.running = before[:6]
+            del self.log[before[6]:]
+            return dict(ok=False, why=b['why'], done=[], refused_after=a['done'] + b.get('refused_after', []))
+        return dict(ok=True, done=a['done'] + b['done'])
 
     def work(self, dock, torque_nm, let_go):
         """Seat the head on the arm in a dock and run it there. let_go: True = the arm lets go while it runs (D-mfc-8);

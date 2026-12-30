@@ -139,5 +139,27 @@ check('schedule refuses a joint that does not run the design of the region it is
       'does not run that region' in bad(lambda: short['sc'].schedule('a', reg['sched'])) and "no joint 'x'" in bad(lambda: sc.schedule('x', reg['sched']))
       and [round(t, 6) for t, _n, _v in run('regions')['log']] == [round(t, 6) for t, _n, _v in reg['log']])
 
+nan = float('nan')
+nsc = RG.Scheduler(R, {r['name']: object() for r in R}, lambda pose: pose)
+last_on_light = AS.derivative_ratio(R[-1]['gains']['kd'], JLO, LONG)   # the last region's gains on the lightest inertia
+mid2 = (R[1]['lo'] + R[1]['hi']) / 2
+
+
+def says(fn, *a):
+    try:
+        return fn(*a)
+    except Exception as e:                   # the old answer for None: a TypeError out of the comparison
+        return type(e).__name__
+
+
+nan_says = [says(nsc.home, nan), says(nsc.home, None), says(nsc.pick, nan, 'r1'), says(nsc.pick, nan, R[-1]['name']),
+            says(nsc.pick, nan, None), says(nsc.pick, None, 'r2')]
+check('a scheduled value that is not a number lies in no region: home and pick answer None for NaN and for None (%s), '
+      'never the last region, whose gains on the lightest inertia would take away %.1f times the whole speed in one period; '
+      'a number still finds its region (%.4f: %s) and below / above the range is still None'
+      % (nan_says, last_on_light, mid2, nsc.home(mid2)),
+      nan_says == [None] * 6 and last_on_light > 1.0 and nsc.home(mid2) == 'r2' and nsc.pick(R[0]['hi'] * 1.1, 'r1') == 'r1'
+      and nsc.home(0.01) is None and nsc.home(0.5) is None, (nan_says, nsc.home(mid2)))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

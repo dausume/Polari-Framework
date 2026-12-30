@@ -640,3 +640,26 @@ kept as a result:
 
 The way that remains: the host knows the profile, so it states the move's own acceleration (as a torque) with each
 setpoint, and the loop adds it. That needs a field in the command the board takes; it is not built.
+
+## cs-26: what two more reviews found in the drive-unit link, the gateway, the shared unit and the regions
+
+- **A drive unit that restarts is another board start.** After a restart the link came back ready with the loop
+  off, but its report still named the last command as applied under the same `boot_session`: `confirmed()` was True
+  for a command the unit no longer ran, and the same number sent again was swallowed as a repeat. A link that starts
+  again now moves `boot_session` on and forgets the last answer, so the reader gets "not known, send again".
+- **A restart the link could not see.** A unit that restarts while its loop is off still answers feedback, so nothing
+  goes silent; it is merely no longer in position mode and drops every position command. Its status frame says so:
+  while ready, a status whose mode is not `position` is taken for a restart (event `restarted`).
+- **The shared drive unit is unloaded when it SAYS so.** `unload-unit` counted as done when the DISABLE was queued;
+  the selector disengaged before the answer, and with that frame lost the unit went to the next joint with its bridge
+  closed. The link keeps `disable_acked`; without the answer the change ends in a fault, the unit still on the old joint.
+- **One short frame of another protocol** whose id happened to match a node raised out of the gateway's tick and,
+  through `run()`, stopped every unit on the bus. Such an id is not read at all; a short frame of this protocol is
+  counted (`bad_frames`) and the frames behind it are read.
+- **A value that is not a number lies in no region** (it picked the last one: the heaviest configuration's gains).
+- **A host that starts again must not number from 1.** The board answers a repeat of its last number the same way
+  and does not apply it; `boot_session` is the board's start, not the host's. `control_state.next_command_id(report)`
+  gives the first number to send; `BoardLoop` takes it as `first_command_id`.
+- Left as it is, on purpose: a payload that cannot be decoded is answered `rejected-invalid` on the link it was
+  addressed to while `last_command_id` still names the command before it. A reviewer argued this reads as "that
+  earlier command was refused"; an existing check states the present behaviour, so it stands until decided.

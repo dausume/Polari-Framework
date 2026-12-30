@@ -412,5 +412,22 @@ check('what a head needs fed to it: stated keys are kept (5 V, 0.5 W), a key lef
       and all(v is None for v in h_in['electrical'].values()) and d1['electrical'] == h_in['electrical']
       and 'electrical_json holds numbers' in bad(lambda: TH.read_head(M, with_row(B.RoboticToolHead, 'laser', electrical_json='{"peak_w": -1}'))))
 
+cw = changer()                                   # 'grip' on the arm, 'rest' empty
+snap = lambda c_: (dict(c_.seated), dict(c_.station_locked), c_.on_arm, list(c_.stacked), c_.mated, c_.running, len(c_.log))
+before = snap(cw)
+sw_no = cw.swap('p3', 'rest')                    # put grip down in p3, then take from the EMPTY rest: the take is refused
+after = snap(cw)
+sw_again = cw.swap('p3', 'rest')
+sw_ok = cw.swap('p3', 'p2')
+check('a swap is whole or not at all: with the take refused (%r) the head is NOT left put down; the gripper is still on '
+      'the arm (%r), every station, lock and the log as before, done is empty and what would have been done is named '
+      '(%d steps, %s). The same swap asked again answers the same; a swap that can be done still is (%r on the arm)'
+      % (sw_no['why'], after[2], len(sw_no.get('refused_after') or []), ' > '.join(sw_no.get('refused_after') or [])
+         or 'nothing', cw.on_arm),
+      sw_no['ok'] is False and after == before and sw_no['done'] == [] and sw_no.get('refused_after', [])[:4]
+      == ['at p3', 'station p3 locked', 'coupling unlocked', 'left p3'] and cw.rides_on_arm() == 'drv-st'
+      and sw_again['ok'] is False and sw_again['why'] == sw_no['why'] and sw_ok['ok'] and cw.on_arm == 'drv-st'
+      and cw.seated['p3'] == 'grip', (sw_no, before, after, sw_again, sw_ok))
+
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

@@ -285,3 +285,10 @@ an arm whose shoulder is where its mount puts it) and `compare()` screens one as
 kept with its verdict.
 
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_surfaces_selftest
+
+**Bolt loads, corrected 2026-12-30.** The tension of each bolt is a plane over the pattern, `t = Fn / N + beta a +
+gamma b`, in balance with the moment on the mount. The first form left out the pattern's product sum(a b): right
+for a pattern symmetric about the grid's two directions, wrong otherwise (an L pattern read 87.5 N where 97.1 N is
+in balance, and bolts on one slanted line read "ok" with no load under a moment they cannot carry). A pattern that
+cannot carry the moment is `cannot`; a force, moment, allowance or dimension that is not a finite number is refused
+or `unknown`, never `ok`; two surfaces or two mounts under one name are refused.

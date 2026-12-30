@@ -236,6 +236,44 @@ check('a joint is never left unlocked with nothing holding it: when the loop of 
       and abs(r7.pos('shoulder') - 0.1) <= 2e-4 and r7.su.facts()['shifts'] == 1, (g7, c7, a7, r7.su.facts()))
 
 
+def unload(boot, lose):
+    """Shoulder loaded and moved, then a change to the elbow; lose=True: the shoulder unit never hears its DISABLE.
+    -> what the selector did while the shoulder unit's bridge was closed or its DISABLE not yet answered, the facts."""
+    r = Rig(boot)
+    r.gw.select('box', 'shoulder')
+    r.spin(0.3)
+    r.cmd('shoulder', setpoint=0.4, enable=True)
+    r.spin(0.5)
+    u5, ln = r.unit[5], r.link['shoulder']
+    if lose:
+        hear = u5.send
+        u5.send = lambda f, h=hear: [] if (f[0] == GW.CAN.ID_MGMT + 5 and f[1][0] == GW.CAN.CMD_DISABLE) else h(f)
+    n, k = len(r.sel.log), len(ln.acks)
+    r.gw.select('box', 'elbow')
+    early, moves = [], []
+    for _ in range(60):                      # 0.3 s in 5 ms periods: a selftest choice, the change takes about 15
+        r.spin(G.SEND)
+        acked = any(a['command'] == GW.CAN.CMD_DISABLE and a['result'] == 'ok' for a in ln.acks[k:])       # an answer to THIS change's DISABLE
+        for a in r.sel.log[n:]:
+            moves.append(a[0])
+            if a[0] in ('disengage', 'align', 'engage') and (u5.bridge or not acked):
+                early.append((a[0], a[1], u5.bridge, acked))
+        n = len(r.sel.log)
+    return early, moves, r.su.facts(), u5.bridge
+
+
+early0, moves0, h0, _b0 = unload(48, False)
+early1, moves1, h1, bridge1 = unload(49, True)
+check('the drive unit is unloaded only when it SAYS so: changing from the shoulder to the elbow, the selector disengages '
+      'only after the shoulder unit has answered its DISABLE ok (%d selector moves done before that, of %s), and the change '
+      'ends on the elbow (%r). With that DISABLE lost the unit is never disengaged with its bridge closed (%d early moves, '
+      'selector: %s): the change ends in a fault with the unit still on the shoulder (%r, %r)'
+      % (len(early0), ' > '.join(moves0), h0['on'], len(early1), ' > '.join(moves1) or 'nothing', h1['on'], h1['why']),
+      early0 == [] and 'disengage' in moves0 and h0['on'] == 'elbow' and h0['phase'] == 'steady'
+      and early1 == [] and 'disengage' not in moves1 and h1['phase'] == 'fault' and h1['on'] == 'shoulder'
+      and h1['engaged'] == 'shoulder', (early0, moves0, h0, early1, moves1, h1, bridge1))
+
+
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
     return 0 if all(ok) else 1

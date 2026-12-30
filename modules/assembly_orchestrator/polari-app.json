@@ -37,6 +37,7 @@
    "ao_bridge_selftest",
    "ao_loops_selftest",
    "ao_plan_selftest",
+   "ao_bridge_host_selftest",
    "ao_clear_selftest",
    "ao_envelope_selftest",
    "ao_clear_mujoco_selftest",
