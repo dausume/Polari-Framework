@@ -77,6 +77,7 @@ class Sim:
         self.payload_kg = 0.0           # a part held at the tool point besides the head (0.0: none)
         self.sw = self.sa = self.su = 0.0
         self.screw = False
+        self.wall, self.wall_n = None, 0.0      # (unit direction, how far along it the thing begins (m), N per m): it presses back on the tool point
         mujoco.mj_resetData(m, self.d)
         mujoco.mj_forward(m, self.d)
 
@@ -108,6 +109,13 @@ class Sim:
             mujoco.mj_applyFT(m, d, self.payload_kg * np.asarray(m.opt.gravity), np.zeros(3), d.site_xpos[self.arm.site], self.body, d.qfrc_applied)
         if self.react:
             mujoco.mj_applyFT(m, d, np.zeros(3), self.react * (R @ self.axis_link), d.xpos[self.body], self.body, d.qfrc_applied)
+        self.wall_n = 0.0
+        if self.wall is not None:
+            n_, at_, k_ = self.wall
+            deep = float(n_ @ d.site_xpos[self.arm.site]) - at_
+            if deep > 0:
+                self.wall_n = k_ * deep
+                mujoco.mj_applyFT(m, d, -self.wall_n * n_, np.zeros(3), d.site_xpos[self.arm.site], self.body, d.qfrc_applied)
         mujoco.mj_step(m, d)
         res = min(SP['screw_nm_per_rad'] * max(self.sa, 0.0), abs(self.su)) if self.screw else 0.0
         self.sw += m.opt.timestep * (self.su - res - SP['b'] * self.sw) / SP['J']
@@ -643,6 +651,63 @@ check('A JOINT\'S BOARD RESTARTS on this arm (joint 2, the one that carries most
       RS['fell'] > 0 and RS['drop'] > 0 and RS['down_drop'] is not None and RS['down_drop'] <= RS['drop'] and rk and list(rk[0].values())[0].startswith("fault: joint '%s'" % J2)
       and 0 < RV['rounds'][0]['waited_s'] <= RP['up'] + 0.01 and RV['result'] == 'complete' and len(RV['rounds']) == 2
       and tsr.changer.on_arm is None, (RS, RP, RV['result'], rk, [r_.get('safe') for r_ in RV['rounds']]))
+
+# ---- something in the way of this arm that gives (ao_tools.ContactWatch): how hard the tool point presses on it
+def tool_at(pose):
+    d_ = mujoco.MjData(probe.m)
+    d_.qpos[:] = probe.m.qpos0
+    for j in JOINTS:
+        d_.qpos[probe.qadr[j]] = pose[j]
+    mujoco.mj_forward(probe.m, d_)
+    return np.array(d_.site_xpos[probe.arm.site])
+
+
+X0, X1 = tool_at(POSE['dock']), tool_at(POSE['rack'])
+WALL_DIR = (X1 - X0) / float(np.linalg.norm(X1 - X0))
+WALL_AT, WALL_K = float(WALL_DIR @ (X0 + X1)) / 2, 2000.0      # selftest choices: it begins half way to the rack and gives 2000 N a metre
+C_QUIET, C_FOR = 0.3, 0.05                                      # selftest choices, as on the made-up cell
+
+
+def contact_run(seed, tol, wall):
+    ts_, sim_ = prepared(seed)
+    ts_.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S, None)
+    if wall:
+        sim_.wall = (WALL_DIR, WALL_AT, WALL_K)
+    cw_ = AT.ContactWatch(ts_, 'arm', hold_of, tol, C_QUIET, C_FOR) if tol else None
+    seen = dict(peak=0.0, touched=None, deep=0.0)
+
+    def adv():
+        ts_.step()
+        if sim_.wall_n > 0:
+            seen['touched'] = seen['touched'] if seen['touched'] is not None else sim_.now()
+            seen['peak'], seen['deep'] = max(seen['peak'], sim_.wall_n), max(seen['deep'], sim_.wall_n / WALL_K)
+    R = AT.run_plan(PL.Orchestrator(PLAN[:1], 'halt_all'), {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 60.0,
+                    events=cw_.poll if cw_ else None,
+                    on_event=dict(new_object='stop', object_update='stop', camera_moved='pass', force_mismatch='stop', alignment_mismatch='stop'),
+                    whose=lambda e: 'arm')
+    ts_.run(sim_.now() + 1.0)
+    return R, cw_, seen, ts_, sim_
+
+
+K0, kw0, _s0, _t0, _m0 = contact_run(15, dict(zip(JOINTS, EFFORT)), False)          # the widest watch: this run only MEASURES
+K_TOL = {j: 3.0 * max(kw0.worst[j], 0.05) for j in JOINTS}                         # three times the ordinary difference (0.05 N m at least)
+K1, kw1, _s1, _t1, _m1 = contact_run(16, K_TOL, False)
+K2, _kw2, s2, t2, m2 = contact_run(17, None, True)
+K3, kw3, s3, t3, m3 = contact_run(17, K_TOL, True)
+e3 = K3['events']
+check('SOMETHING IN THE WAY of this arm that gives (%.0f N a metre, met half way to the rack; selftest choices). In the ordinary '
+      'move the drives of joints 1..7 differ from what holds the arm at the pose it passes by at most %s N m; the contact watch '
+      'is three times that at each joint and says nothing in an ordinary move. With the guard alone the arm %s: the tool point '
+      'presses %.0f N into the thing, %.0f mm deep (stopped: %s). With the contact watch the move is stopped %.3f s after '
+      'touching ("%s"), the most it pressed %.0f N, %.0f mm deep, and it holds there pressing %.0f N'
+      % (WALL_K, ' / '.join('%.2f' % kw0.worst[j] for j in JOINTS),
+         'arrives' if K2['outcome']['complete'] else 'does not arrive', s2['peak'], s2['deep'] * 1e3,
+         '; '.join(K2['outcome']['stopped'].values())[:70] or 'no', (e3[0]['time_s'] - s3['touched']) if e3 and s3['touched'] else float('nan'),
+         e3[0]['subject'] if e3 else '', s3['peak'], s3['deep'] * 1e3, m3.wall_n),
+      K0['outcome']['complete'] and kw0.looks > 500 and K1['outcome']['complete'] and not K1['events']
+      and s2['peak'] > 0 and e3 and e3[0]['kind'] == 'force_mismatch' and s3['peak'] < s2['peak']
+      and list(K3['outcome']['stopped'].values())[0].startswith('event: force_mismatch'),
+      (kw0.worst, K_TOL, K1['events'], s2, K2['outcome'], s3, e3[:1]))
 
 # ---- on request: the task at several move times, as figures for the physics side (TOOL_TASK_REPORT=1; not a check)
 if os.environ.get('TOOL_TASK_REPORT'):
