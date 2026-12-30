@@ -82,7 +82,7 @@ FIRST_SCREW = dict(crush=(0.6, 0.6, 2.0, 2.5), d=6, length=18, tighten_nm=0.15, 
 
 #: a shelf of three by two drawers with framed fronts, modelled after photographs of an old box but no copy of it (Dustin 2026-12-30: "just guess on measurements and/or adjust it to a size
 #: just large enough to where it is realistic for the printers"). Same construction as FIRST; shallower, so that the top may stand out over the fronts
-FRAMED = dict(FIRST, columns=3, inside_d=60, foot=30, foot_lap=84, sole_at=(12, 50, 76))
+FRAMED = dict(FIRST, columns=3, inside_d=60, foot=32, foot_lap=84, sole_at=(12, 50, 76))
 #: its fronts: separate plates that slide sideways onto a dovetail rail on the drawer, so that handle, label and looks can be changed (mm). The bar has the
 #: room behind it and the length that maker_kits.custom.handles asks for people, and the height a jaw closes on (20)
 FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, rail_out=5, rail_mouth=12, rail_wide=20, rail_play=0.3, clear=32, bar_long=65, post=8, bar_t=8, bar_h=20,
@@ -92,6 +92,9 @@ FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, r
 FRONTS = {'full bar': FRONT, 'slim bar': dict(FRONT, clear=20, bar_long=50, post=6, bar_t=6, bar_h=10)}
 
 #: its screws: the rear one sits further forward than in the first unit, or its nut's slot would break into the channel of the back
+#: one of its front plates, full bar: kg from its solid (custom/freecad/printed_unit_parts.py, 2026-12-30), and how far its middle stands before the drawer, reckoned from
+#: plate and bar; see tipping()
+FRAMED_FRONT = (0.0752, 14.0)
 FRAMED_SCREW = dict(FIRST_SCREW, sole_screws=[[-12, 'front'], [-50, 'front'], [-76, 'front'], [-91.3, 'rear']])
 
 def unit(**u):
@@ -155,12 +158,16 @@ def sizes(u):
 
 def masses(u, share=None):
     """share: {part: what is left of its solid weight when it is printed with a hollow fill}, by the slicer; a part not named is solid. The unit's own weight is what keeps it
-    from tipping (tipping()), so a hollow fill is never only a question of strength. kg of plastic, plates taken solid and grooves not subtracted from the sides (flange volume is about what they lose)."""
+    from tipping (tipping()), so a hollow fill is never only a question of strength. kg of plastic, printed solid, for one column."""
     s, k = sizes(u), PLA_KG_M3 * 1e-9
-    drawer = k * (s['box_w'] * s['box_l'] * u['drawer_floor'] + 2 * u['drawer_wall'] * u['inside_h'] * s['drawer_l']
-                  + s['box_w'] * u['inside_h'] * (u['drawer_front'] + u['drawer_wall']) + u['fin_t'] * u['fin_h'] * u['tail'])
-    side_h = s['side_h']
-    out = dict(drawer=drawer, sides=2 * k * u['side_t'] * side_h * s['depth'], top=k * s['width'] * s['depth'] * u['top_t'],
+    side_h, out_ = s['side_h'], u['flange_out']
+    # as custom/freecad/printed_unit_parts.py draws them, screw holes and nut slots left out: within 7 % of its solids, each part (selftest)
+    drawer = k * (s['box_w'] * s['box_l'] * u['drawer_floor'] + 2 * u['drawer_wall'] * u['inside_h'] * s['box_l']
+                  + (s['box_w'] - 2 * u['drawer_wall']) * u['inside_h'] * (u['drawer_front'] + u['drawer_wall']) + u['fin_t'] * u['fin_h'] * u['tail']
+                  + 2 * u['drawer_wall'] * s['box_h'] * u['tail'] + 2 * out_ * u['flange_t'] * s['drawer_l'] + 2 * out_ * u['step'] * (u['tail'] - u['mouth']))
+    groove = u['flange_t'] + u['step'] + 2 * u['play_up']
+    cut = out_ * (u['drawers'] * (groove * s['depth'] - u['step'] * u['mouth']) + (u['back_t'] + u['back_play']) * (side_h - u['drawers'] * groove))
+    out = dict(drawer=drawer, sides=2 * k * (u['side_t'] * side_h * s['depth'] - cut), top=k * s['width'] * s['depth'] * u['top_t'],
                 front_sole=k * s['width'] * (u['foot'] + u['foot_lap']) * u['sole_t'],
                 rear_sole=k * s['width'] * (s['depth'] - u['foot_lap']) * u['sole_t'],
                 back=k * u['back_t'] * (s['box_w'] + 2 * u['flange_out']) * side_h)
@@ -189,7 +196,7 @@ def loads(u):
     return dict(contents_kg=kg, contents_n=w, drawer_n=wo, centre_mm=c, moment_nmm=moment, rear_n=rear, front_n=rear + w + wo)
 
 
-def tipping(u, out_at_once, share=None):
+def tipping(u, out_at_once, share=None, front=None):
     """About the front edge of the foot, `out_at_once` drawers of EVERY column full and right out at the same time, the others empty and shut (one column alone: tipping_with()). The contents may lie heaped to the front: with a
     share f of the drawer filled from the front, the pull forward is f * (reach - f*d/2 - foot), worst at f = (reach - foot)/d.
     -> dict(need_kg_mm, have_kg_mm, stands, margin, worst_fill, foot_for_any_weight: a foot this long stands with no help)"""
@@ -207,6 +214,9 @@ def tipping(u, out_at_once, share=None):
             + m['rear_sole'] * (foot + (s['depth'] + u['foot_lap']) / 2.0)
             + m['back'] * (s['depth'] - u['back_rim'] - u['back_play'] / 2.0 - u['back_t'] / 2.0 + foot)
             + m['drawer'] * (out_at_once * (foot - out) + (u['drawers'] - out_at_once) * (foot - shut)))
+    if front:                                                     # separate front plates: (kg of one, how far its middle stands before the drawer), out over the foot with it
+        kg, ahead = front
+        have += kg * (out_at_once * (foot - s['box_l'] - ahead) + (u['drawers'] - out_at_once) * (foot - ahead))
     return dict(need_kg_mm=need, have_kg_mm=have, stands=have > need, margin=(have / need) if need > 0 else math.inf,
                 worst_fill=f, foot_for_any_weight=reach)
 
@@ -225,7 +235,7 @@ def tipping_with(u, body, out):
     return dict(need_kg_mm=n * one['need_kg_mm'], have_kg_mm=have, margin=have / (n * one['need_kg_mm']), body_kg=sum(kg for _, kg, _ in body))
 
 
-def solve_foot(given, w, want, longest_mm, step_mm, sag_max_mm, plan, body=None):
+def solve_foot(given, w, want, longest_mm, step_mm, sag_max_mm, plan, body=None, front=None):
     """The shortest foot with which THIS solution stands at least `want` times over with every drawer full and right out, or None if there is none. given: as for unit(), its
     foot, foot_lap and sole_at are found here; w: its screws. longest_mm: the front sole's length that still is one print: what the foot gains, the lap behind the face loses.
     body: None for the printed one, else a function of the unit that gives tipping_with() its pieces (boards); then the soles and their screws are not looked at.
@@ -243,7 +253,7 @@ def solve_foot(given, w, want, longest_mm, step_mm, sag_max_mm, plan, body=None)
         at = (12, round((12 + lap - 8) / 2.0), lap - 8)
         u = unit(**dict(given, foot=foot, foot_lap=lap, sole_at=at))
         screws = [[-x, 'front'] for x in at] + rear
-        all_out = tipping_with(u, body(u), (u['drawers'],) * int(u['columns'])) if body else tipping(u, u['drawers'])
+        all_out = tipping_with(u, body(u), (u['drawers'],) * int(u['columns'])) if body else tipping(u, u['drawers'], front=front)
         bad = [] if body else [k for k, c in checks(u, sag_max_mm, plan).items() if c['verdict'] not in ('ok', 'within plan', 'open')] + slots_clear(u, dict(w, sole_screws=screws), 0.7)
         if all_out['margin'] >= want and not bad:
             return dict(foot=foot, foot_lap=lap, sole_at=at, sole_screws=screws, margin=all_out['margin'])

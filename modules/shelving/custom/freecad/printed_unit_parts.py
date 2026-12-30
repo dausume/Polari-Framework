@@ -11,6 +11,7 @@ part, laid as it is printed, the assembly as STEP, and report.json. Threads are 
 """
 import json
 import math
+import os
 import sys
 
 import FreeCAD as App
@@ -182,6 +183,7 @@ def lay(name, s):
 
 
 def main(sizes, out):
+    os.makedirs(out, exist_ok=True)
     with open(sizes) as f:
         given = json.load(f)
     u, w, room = given['unit'], given['screw'], given['room_mm']
