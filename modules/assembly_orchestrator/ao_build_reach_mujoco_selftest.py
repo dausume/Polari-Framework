@@ -1,5 +1,5 @@
 """Selftest of assembly_orchestrator.custom.ao_build_reach: OpenArm v2 (two arms on a pedestal, enactic/openarm_mujoco, Apache-2.0, not copied here) over the plan by which
-the printed unit is built. NEEDS MUJOCO and the model at $ARM_MODEL_ROOT/openarm_mujoco (skipped, and said so, without them). About two minutes.
+the printed unit is built. NEEDS MUJOCO and the model at $ARM_MODEL_ROOT/openarm_mujoco (skipped, and said so, without them). About three minutes.
 From modules/: PYTHONPATH=.:.. ARM_MODEL_ROOT=... python3 -m assembly_orchestrator.ao_build_reach_mujoco_selftest"""
 import os
 import sys
@@ -114,6 +114,59 @@ worst = max(done, key=lambda k: done[k][2])
 check('EVERY PART, PUSH AND SCREW WITHOUT TOUCHING ANYTHING: %d of %d ways, with econ\'s finger tips and driver head, both arms and a turntable (turns: %s); in the way are the parts already there, the fixture, '
       'the table, the pedestal and the other arm hanging' % (len(done), len(plan), turns), not missed and len(plan) == 41, missed)
 check('THE JOINTS HOLD IT: at most %.0f %% of a continuous rating (%s), the arm\'s own weight and a %g kg head included; tips (56 g) not weighed' % (100 * done[worst][2], worst, HEAD_KG), done[worst][2] < 1.0)
+RACK = {'right': np.array([0.12, -0.52, 0.42]), 'left': np.array([0.12, 0.52, 0.42])}      # where a part is held when it hangs ready beside the robot: chosen here
+rng, DOWN = np.random.default_rng(7), np.array([0, 0, -1.0])
+
+
+def bring(q, there):
+    """The arm with the part in its jaw from the rack to its place, the part itself a thing that can meet others. -> (yaw, arm) or what stopped it"""
+    met = ''
+    for yaw in YAWS:
+        way = BR.ways([dict(q, head_kg=HEAD_KG)], at(yaw), 2, 15)[0]
+        _, c, half, R = box(q['part'], yaw)
+        c = c - turn(yaw) @ np.array(B.to_build(q['way']), float) * q.get('short_mm', 0.0) / 1000.0
+        for side, a in ARMS.items():
+            ar, h = a['around'], a['jaw']
+            ar.holds(None)
+            ar.boxes([box(p, yaw) for p in there] + ground(yaw))
+            ar.carries(h, BR.finger_bars(q['grip_mm'], q.get('by') == 'holes'))
+            for _ in range(3):
+                path = h.follow(way, 40, ar.clear)
+                if path is None:
+                    met = h.met
+                    break
+                ar.holds(h, path[-1], c, half, R, False)              # on the last stretch the solids were checked against one another in the CAD container
+                hit = next((x for x in map(ar.clear, path) if x), '')
+                ar.holds(h, path[-1], c, half, R, True)
+                along, jaw = way['points'][0][1:]
+                for t in range(12) if not hit else ():
+                    pick = (RACK[side], along, jaw) if not q.get('level') else (RACK[side], DOWN, np.array([[1.0, 0, 0], [0, 1.0, 0]][t % 2]))
+                    q0 = h.solve(pick, h.rng.uniform(h.lo, h.hi))
+                    if q0 is not None and not ar.clear(q0) and BR.carry(h, ar, q0, path[0], rng):
+                        ar.holds(None)
+                        return yaw, side
+                met = hit or 'no way found from the rack'
+                ar.holds(None)
+    return met
+
+
+there, brought = [], {}
+for q in plan:
+    if q['kind'] == 'place':
+        brought[q['part']] = bring(q, there)
+        there.append(q['part'])
+come = [p for p, r in brought.items() if isinstance(r, tuple)]
+check('EVERY PART IS CARRIED IN: %d of 15 from a rack beside the robot to their places, arm, finger tips and the part itself clear of the robot, the table and what stands there' % len(come), len(come) == 15,
+      {p: r for p, r in brought.items() if p not in come})
+a = ARMS['right']
+q0 = (a['jaw'].lo + a['jaw'].hi) / 2
+a['around'].boxes([])
+a['around'].carries(a['jaw'], [])
+free = a['around'].clear(q0)
+a['around'].holds(a['jaw'], q0, [0, 0, 0.6], [0.05, 0.05, 0.05], np.eye(3))
+through = a['around'].clear(q0)
+a['around'].holds(None)
+check('and a part that is held through the pedestal is noticed (%s)' % through, not free and 'the part it holds meets' in through, (free, through))
 print('not here:', BR.__doc__.split('NOT here: ')[1].split('\n')[0])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

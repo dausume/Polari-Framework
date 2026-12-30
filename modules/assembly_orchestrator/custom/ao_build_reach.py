@@ -12,8 +12,9 @@ their limits. Then the torque that holds the part is compared with what the join
   Around(arm, bodies)                  what the arm may not touch: boxes set for each step (placed parts, fixture, table) and its own other links; clear(q) -> '' or the
                                        pair that meets, the jaw standing open by `open_rad`
 
-NOT here: the two arms working at once; what the held part or tool runs into on its way with the arm (printed_unit_steps.py checks the part alone); how a head
-is changed; how a part is gripped without slipping.
+  carry(hand, around, q_from, q_to, rng)   a way for the arm with its part from one pose to another, clear of everything, or None
+
+NOT here: the two arms working at once; how a head is changed; how a part is gripped without slipping; time, speed and what swings.
 """
 import math
 
@@ -146,7 +147,7 @@ class Around:
     def boxes(self, items):
         """items: [(label, centre m, half sizes m, 3 x 3 turn)]"""
         m, d = self.a.m, self.a.d
-        if len(items) > len(self.spare):
+        if len(items) > len(self.spare) - 2:
             raise ValueError('Around: %d boxes, room for %d' % (len(items), len(self.spare)))
         self.used, self.label = self.spare[:len(items)], {}
         for g, (label, c, half, R) in zip(self.spare, items):
@@ -162,6 +163,33 @@ class Around:
         thick_mm; off_mm: how far off the middle the way the jaw closes; aside_mm)]. hand: whose working point. [] = nothing."""
         self.bars = (hand, [(np.array([w, t, b - a]) / 2000.0, (a + b) / 2000.0, off / 1000.0, side / 1000.0) for a, b, w, t, off, side in bars])
 
+    def holds(self, hand, q=None, centre=None, half=None, turn=None, against_boxes=True):
+        """The part in the jaw, as a box that moves with the hand: given where it is (centre m, half sizes, 3 x 3 turn) when the arm stands at q. It may touch neither the
+        robot (this arm's own jaw apart) nor, if against_boxes, what is set around. holds(None) = empty hand."""
+        self.part = None
+        if hand is not None:
+            x, z, y = hand._state(q)
+            R = np.stack([np.cross(y, z), y, z], axis=1)
+            m = self.a.m
+            jaw = [g for g in self.own if '_ee_' in self.name(m.geom_bodyid[g])]
+            robot = [g for g in range(m.ngeom) if g not in jaw and g not in self.spare and g != self.a.floor and (m.geom_contype[g] or m.geom_conaffinity[g])]
+            self.part = (hand, R.T @ (np.asarray(centre, float) - x), R.T @ np.asarray(turn, float), np.asarray(half, float), robot, against_boxes)
+
+    def _part_meets(self, q, margin):
+        hand, c, T, half, robot, boxes = self.part
+        a, m, d = self.a, self.a.m, self.a.d
+        x, z, y = hand._state(q)
+        R = np.stack([np.cross(y, z), y, z], axis=1)
+        quat, g = np.zeros(4), self.spare[-2]
+        a.mj.mju_mat2Quat(quat, (R @ T).ravel())
+        m.geom_pos[g], m.geom_quat[g], m.geom_size[g], m.geom_rbound[g] = x + R @ c, quat, half, float(np.linalg.norm(half))
+        m.geom_aabb[g] = np.concatenate([np.zeros(3), half])
+        a.mj.mj_kinematics(m, d)
+        for b in robot + (self.used if boxes else []):
+            if np.linalg.norm(d.geom_xpos[g] - d.geom_xpos[b]) < m.geom_rbound[g] + m.geom_rbound[b] + margin and a.mj.mj_geomDistance(m, d, g, b, 0.05, None) < margin:
+                return 'the part it holds meets %s' % (self.label.get(b) or self.name(m.geom_bodyid[b]) or 'the pedestal')
+        return ''
+
     def clear(self, q, margin=0.0):
         a, m, d = self.a, self.a.m, self.a.d
         d.qpos[:] = m.qpos0
@@ -174,6 +202,10 @@ class Around:
                 if np.linalg.norm(d.geom_xpos[g] - d.geom_xpos[b]) < m.geom_rbound[g] + m.geom_rbound[b] + margin:
                     if a.mj.mj_geomDistance(m, d, g, b, 0.05, None) < margin:
                         return '%s meets %s' % (self.name(m.geom_bodyid[g]), self.label[b])
+        if getattr(self, 'part', None):
+            hit = self._part_meets(q, margin)
+            if hit:
+                return hit
         hand, bars = getattr(self, 'bars', (None, []))
         if bars:
             x, z, y = hand._state(q)
@@ -195,6 +227,53 @@ class Around:
                 if c.geom1 in self.own or c.geom2 in self.own:
                     return '%s meets %s' % (x or 'the floor', y or 'the floor')
         return ''
+
+
+def carry(hand, around, q_from, q_to, rng, step=0.12, nodes=1500):
+    """Two trees grown towards one another (RRT-connect) in the joints, every `step` rad looked at. -> [q, ...] from q_from to q_to, or None: not found within `nodes`,
+    which does not prove there is none."""
+    free = lambda q: not around.clear(q)
+
+    def toward(a, b):
+        """As far as it goes from a straight towards b. -> (last free pose, reached)"""
+        n = max(1, int(np.ceil(np.abs(b - a).max() / step)))
+        last = a
+        for k in range(1, n + 1):
+            q = a + (b - a) * k / n
+            if not free(q):
+                return last, False
+            last = q
+        return last, True
+    if not free(q_from) or not free(q_to):
+        return None
+    trees = [([np.asarray(q_from, float)], [-1]), ([np.asarray(q_to, float)], [-1])]
+    for k in range(nodes):
+        (qs, up), (other, up2) = trees[k % 2], trees[1 - k % 2]
+        goal = other[0] if k < 2 or rng.random() < 0.2 else rng.uniform(hand.lo, hand.hi)
+        i = int(np.argmin([np.abs(q - goal).max() for q in qs]))
+        reach = qs[i] + (goal - qs[i]) * min(1.0, 0.8 / max(1e-9, np.abs(goal - qs[i]).max()))
+        new, _ = toward(qs[i], reach)
+        if np.abs(new - qs[i]).max() < 1e-6:
+            continue
+        qs.append(new)
+        up.append(i)
+        j = int(np.argmin([np.abs(q - new).max() for q in other]))
+        end, met = toward(other[j], new)
+        if met:
+            half = []
+            for tree, start in (((qs, up), len(qs) - 1), ((other, up2), j)):
+                line, at = [], start
+                while at >= 0:
+                    line.append(tree[0][at])
+                    at = tree[1][at]
+                half.append(line[::-1])
+            a, b = half[0], half[1]
+            path = a + b[::-1]
+            return path if k % 2 == 0 else path[::-1]
+        if np.abs(end - other[j]).max() > 1e-6:
+            other.append(end)
+            up2.append(j)
+    return None
 
 
 #: econ's tools of 2026-12-30 for OpenArm v2, designed and computed, not made (jgn-grip-tips, jgn-driver-head)
