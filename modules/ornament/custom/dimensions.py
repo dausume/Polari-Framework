@@ -19,15 +19,28 @@ import numpy as np
 
 @functools.lru_cache(maxsize=512)
 def letters(text, cap_mm):
-    """(closed curves [n, 2] mm to be filled by the even-odd rule, width) of a line of text whose capitals are cap_mm high; DejaVu Sans Bold, which comes
+    """(closed curves [n, 2] mm to be filled by the even-odd rule, width, height) of text, one line or more, whose capitals are cap_mm high; DejaVu Sans Bold, which comes
     with matplotlib and is free to use"""
     from matplotlib.font_manager import FontProperties
     from matplotlib.textpath import TextPath
     f = FontProperties(family='DejaVu Sans', weight='bold')
     k = cap_mm / TextPath((0, 0), 'H', size=100, prop=f).get_extents().height
-    p = TextPath((0, 0), text, size=100, prop=f)
-    b = p.get_extents()
-    return tuple((np.asarray(q) - [b.x0, 0.0]) * k for q in p.to_polygons()), b.width * k
+    rows = text.split('\n')
+    paths = [TextPath((0, 0), t, size=100, prop=f) for t in rows]
+    boxes = [p.get_extents() for p in paths]
+    wide, step = max(b.width for b in boxes) * k, 1.5 * cap_mm
+    return tuple((np.asarray(q) - [b.x0, 0.0]) * k + [(wide - b.width * k) / 2.0, (len(rows) - 1 - n) * step] for n, (p, b) in enumerate(zip(paths, boxes)) for q in p.to_polygons()), wide, (
+        len(rows) - 1) * step + cap_mm
+
+
+def inches(v, off=0.005):
+    """'1/4 in' for a size that is a whole number of 64ths of an inch, else None"""
+    n = round(v / 25.4 * 64)
+    if n < 1 or abs(n * 25.4 / 64 - v) > off:
+        return None
+    whole, part = divmod(n, 64)
+    g = math.gcd(part, 64)
+    return '%s in' % ' '.join(x for x in (str(whole) if whole else '', '%d/%d' % (part // g, 64 // g) if part else '') if x)
 
 
 def say(v):
@@ -57,13 +70,16 @@ def measured(P, rows, inputs, answer):
             hit = next(((re.search(a, str(v)), t) for a, t in d['find'] if re.search(a, str(v))), None)
             if hit:
                 n = hit[0].group(1)
-                out.append(dict(sym=d['sym'], what=d['what'], kind='named', at='', value=n, main=False, text=hit[1].replace('{}', n), bare=False, z0=lo, z1=lo))
+                out.append(dict(sym=d['sym'], what=d['what'], kind='named', at='', value=n, main=bool(d.get('main')), text=hit[1].replace('{}', n), bare=False, z0=lo, z1=lo))
             continue
         try:
             v = float(v)
         except (TypeError, ValueError):
             continue                                                    # this answer does not state it: nothing is said
         q = dict(sym=d['sym'], what=d['what'], kind=d['kind'], at=d.get('at', 'low'), value=v, main=bool(d.get('main')), text=d.get('text', '{}').replace('{}', say(round(v, 1) if d['value'] == 'solid' else v)), bare='text' not in d)
+        old = inches(v) if d.get('inch') else None                      # sold and spoken of in inches: that first, then the same in mm
+        if old:
+            q.update(text='%s (%s mm)' % (old, say(v)), draw='%s\n%s mm' % (old, say(v)), bare=False)
         tol = float(d.get('off_mm', 0.02))
         if d['kind'] == 'said':                                         # goes into the name and the legend only
             q['z0'] = q['z1'] = lo
@@ -77,8 +93,9 @@ def measured(P, rows, inputs, answer):
         else:
             third = (hi - lo) / 8.0
             z = dict(low=(lo, lo + third), high=(hi - third, hi), widest=(lo, hi))[q['at']]
-            across = float(np.ptp(P[:, 0])) if d.get('flats') else wide(*z)
-            if abs(across - v) > tol:
+            there = P[(P[:, 2] >= z[0] - 1e-6) & (P[:, 2] <= z[1] + 1e-6)]
+            across = float(np.ptp(there[:, 0])) if d.get('flats') else wide(*z)
+            if abs(across - v) > tol and not (d.get('flats') and abs(wide(*z) - v) <= tol):
                 raise ValueError('%s: %s mm stated, %s mm on the solid' % (d['what'], say(v), say(across)))
             q['z0'] = q['z1'] = lo if q['at'] in ('low', 'widest') else hi
         out.append(q)
@@ -111,8 +128,8 @@ def paper(D, eye, mid, k, view, line, cap, box):
             a, b = c - u * half * k, c + u * half * k
             reach = abs(n) @ box
             side = 'across' + ('' if end_on else d['at'].replace('widest', 'low'))
-        w = letters(d['say'], cap)[1]
-        deep = abs(n) @ np.array([w, cap])                              # how far the text goes outward
+        _c, w, tall = letters(d['say'], cap)
+        deep = abs(n) @ np.array([w, tall])                              # how far the text goes outward
         r0 = used.get(side, reach) + off
         used[side] = r0 + 1.5 * line + deep
         pa, pb = a + n * (r0 - a @ n), b + n * (r0 - b @ n)
@@ -135,8 +152,8 @@ def bounds(L, A, T, cap, line, box):
     """(least, most) corner of the part and everything round it"""
     p = [-box, box] + [q for s in L for q in s] + [q for t in A for q in t]
     for s, x, y in T:
-        w = letters(s, cap)[1]
-        p += [np.array([x - w / 2.0, y - cap / 2.0]), np.array([x + w / 2.0, y + cap / 2.0])]
+        _c, w, tall = letters(s, cap)
+        p += [np.array([x - w / 2.0, y - tall / 2.0]), np.array([x + w / 2.0, y + tall / 2.0])]
     p = np.array(p)
     return p.min(0) - line / 2.0, p.max(0) + line / 2.0
 
@@ -154,11 +171,11 @@ def put(Z, L, A, T, cap, line, px, x, y):
     for t in A:
         dr.polygon([at(p) for p in t], fill=1)
     for s, tx, ty in T:
-        curves, w = letters(s, cap)
+        curves, w, tall = letters(s, cap)
         one = Image.new('1', im.size, 0)
         for c in curves:
             q = Image.new('1', im.size, 0)
-            ImageDraw.Draw(q).polygon([at((p[0] + tx - w / 2.0, p[1] + ty - cap / 2.0)) for p in c], fill=1)
+            ImageDraw.Draw(q).polygon([at((p[0] + tx - w / 2.0, p[1] + ty - tall / 2.0)) for p in c], fill=1)
             one = ImageChops.logical_xor(one, q)
         im = ImageChops.logical_or(im, one)
         dr = ImageDraw.Draw(im)

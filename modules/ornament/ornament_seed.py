@@ -36,20 +36,24 @@ def _dims(name, display, analysis, call_it, dims, notes=''):
 
 
 _ALONG, _ACROSS = 'along', 'across'
+_PITCH = dict(sym='P', what='Pitch', kind='named', value='size', find=[['x([0-9.]+)$', '{} mm']], main=True)
 SEED_PART_DIMENSIONS = [
     _dims('opd-printed-screw', 'Printed screw', 'mech-printed-screw', '{d} x {L}', [
-        dict(sym='d', what='thread', kind=_ACROSS, at='high', value='inputs.d_mm', text='M{}', main=True, off_mm=0.35), dict(sym='L', what='length under the head', kind=_ALONG, at='high', value='inputs.length_mm', main=True),
-        dict(sym='dk', what='head across', kind=_ACROSS, at='low', value='head_d_mm'), dict(sym='k', what='head height', kind=_ALONG, at='low', value='head_h_mm')],
-        'The thread is drawn half the printing gap under its nominal size: 0.35 allows for it.'),
+        dict(sym='d', what='Thread Size', kind=_ACROSS, at='high', value='inputs.d_mm', text='M{}', main=True, off_mm=0.35), dict(_PITCH),
+        dict(sym='L', what='Thread Length', kind=_ALONG, at='high', value='inputs.length_mm', main=True),
+        dict(sym='dk', what='Head Width', kind=_ACROSS, at='low', value='head_d_mm'), dict(sym='k', what='Head Height', kind=_ALONG, at='low', value='head_h_mm')],
+        'Threaded right up to the head. The thread is drawn half the printing gap under its nominal size: 0.35 allows for it.'),
     _dims('opd-screw', 'Catalogue screw', 'mech-screw-render', '{d} x {L}', [
-        dict(sym='d', what='thread', kind=_ACROSS, at='high', value='parameters.d', text='M{}', main=True, off_mm=0.05), dict(sym='L', what='length', kind=_ALONG, at='high', value='parameters.L', main=True),
-        dict(sym='dk', what='head across', kind=_ACROSS, at='low', value='parameters.head.dk', off_mm=0.05), dict(sym='k', what='head height', kind=_ALONG, at='low', value='parameters.head.k')]),
-    _dims('opd-printed-nut', 'Printed nut', 'mech-printed-nut', '{d}', [
-        dict(sym='s', what='across flats', kind=_ACROSS, at='low', value='across_flats_mm', flats=True, main=True), dict(sym='m', what='height', kind=_ALONG, at='low', value='height_mm', main=True),
-        dict(sym='d', what='thread', kind='said', value='inputs.d_mm', text='M{}')]),
-    _dims('opd-bit', 'Tool bit', 'mech-bit-render', '{}', [dict(sym='', what='tip', kind='named', value='name', find=[
+        dict(sym='d', what='Thread Size', kind=_ACROSS, at='high', value='parameters.d', text='M{}', main=True, off_mm=0.05), dict(sym='P', what='Pitch', kind='said', value='parameters.P', main=True),
+        dict(sym='L', what='Length', kind=_ALONG, at='high', value='parameters.L', main=True), dict(sym='b', what='Thread Length', kind='said', value='parameters.thread_length'),
+        dict(sym='dk', what='Head Width', kind=_ACROSS, at='low', value='parameters.head.dk', off_mm=0.05), dict(sym='k', what='Head Height', kind=_ALONG, at='low', value='parameters.head.k')]),
+    _dims('opd-printed-nut', 'Printed nut', 'mech-printed-nut', '{d} nut', [
+        dict(sym='d', what='Thread Size', kind='said', value='inputs.d_mm', text='M{}', main=True), dict(_PITCH),
+        dict(sym='s', what='Wrench Size', kind=_ACROSS, at='low', value='across_flats_mm', flats=True, main=True), dict(sym='m', what='Height', kind=_ALONG, at='low', value='height_mm', main=True)]),
+    _dims('opd-bit', 'Tool bit', 'mech-bit-render', '{}', [dict(sym='', what='Tip', kind='named', value='name', main=True, find=[
         ['phillips-([0-9.]+)', 'Phillips {}'], ['six-lobe-([0-9.]+)', 'Six-lobe {}'], ['end-mill-([0-9.]+)', 'End mill {} mm'], ['drill-([0-9.]+)', 'Drill {} mm'], ['hex-([0-9.]+)', 'Hexagon {} mm']]),
-        dict(sym='L', what='whole length', kind=_ALONG, at='low', value='solid', main=True)])]
+        dict(sym='h', what='Shank', kind=_ACROSS, at='low', value='parameters.shank.size_mm', flats=True, inch=True, main=True),
+        dict(sym='L', what='Length', kind=_ALONG, at='low', value='solid', main=True)], 'Shanks are sold in inches where they are a whole fraction of one: both are given.')]
 
 SEEDS = {'OrnamentPartDimensions': SEED_PART_DIMENSIONS, 'OrnamentLicence': SEED_LICENCES, 'OrnamentSource': SEED_SOURCES, 'OrnamentTheme': SEED_THEMES, 'OrnamentPattern': SEED_PATTERNS}
 
@@ -59,7 +63,7 @@ _PART = {'analysis': 'the generator that draws the part, e.g. mech-printed-screw
          'spin_deg': 'turned about its own axis (20)', 'roll_deg': 'laid over in the picture: 90 = on its side (blank with no view = chosen)', **_SIZE, 'cell_mm': 'fineness (blank = an eighth of the line, at most 0.1)', 'line_mm': 'width of line (0.8)',
          'margin_mm': 'kept free round it (1.5)', 'also': 'JSON list of more parts beside it: [{"analysis", "inputs", "piece", "view"}]', 'same_scale': 'yes (default): all at one scale | no: each as large as it goes',
          'gap_mm': 'between pictures (three lines)', 'dims': 'yes (default): the main dimensions on the drawing | all | no. An input given as [from, to] is a range: its '
-         'smallest and largest are shown, with letters. A longer list, or one of names, is a set: one typical part is shown and the legend says what is in it', 'show': 'of a range or set: one | ends | all', 'letter_mm': 'height of capitals (four lines, at least 3.2)', 'legend': 'yes: the list of dimensions is drawn too (blank = only answered)'}
+         'smallest and largest are shown, with the names of the dimensions. A longer list, or one of names, is a set: one typical part is shown and the legend says what is in it', 'show': 'of a range or set: one | ends | all', 'letter_mm': 'height of capitals (four lines, at least 3.2)', 'legend': 'yes: the dimensions that are not on the drawing, such as the pitch, are listed beside it (blank = only answered)'}
 _A = [
     ('orn-catalogue', 'catalogue', {'theme': 'OrnamentTheme (blank = all)'}, 'The ornaments by theme, each with its proven origin, licence and what to mind; and those that may not be used, with why.'),
     ('orn-design-grey', 'grey', {'pattern': 'OrnamentPattern', **_SIZE, 'cell_mm': 'fineness (0.2)', 'line_mm': 'width of line (blank = the pattern\'s)', 'repeat_mm': 'size of one repeat (blank = the pattern\'s)'},

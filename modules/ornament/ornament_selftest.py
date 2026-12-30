@@ -95,11 +95,12 @@ else:
     check('refused: an unknown view in the list, more than eight pictures, a list that is none', not any(r['ok'] for r in (P('mech-printed-nut', dict(d_mm=6), view='side, inside'), P(
         'mech-printed-nut', dict(d_mm=6), view=['side'] * 9), P('mech-printed-nut', dict(d_mm=6), also='nut'))))
     ex = P('mech-printed-screw', dict(d_mm=6, length_mm=18), dims='yes', width_mm=86, height_mm=47)
-    check('exact figures by default: M6 and 18 on the drawing, the name M6 x 18, and on the legend; head and height only when all are asked', ex['ok'] and ex['pictures'][0]['dimensions'] == ['M6', '18'] and ex['name'] == 'M6 x 18'
-          and ex['legend'] == ['d  M6', 'L  18 mm'] and 'dk  12 mm' in P('mech-printed-screw', dict(d_mm=6, length_mm=18), dims='all', width_mm=86, height_mm=47)['legend'], (ex.get('refusal'), ex.get('legend')))
+    check('exact figures by default: M6 and 18 on the drawing, the name M6 x 18, in the list only what the drawing does not say; head and height only when all are asked', ex['ok'] and ex['pictures'][0]['dimensions'] == ['M6', '18'] and ex['name'] == 'M6 x 18'
+          and ex['legend'] == ['Pitch: 1 mm'] and [q['what'] for q in ex['dimensions']] == ['Thread Size', 'Pitch', 'Thread Length', 'Head Width', 'Head Height'] and P(
+              'mech-printed-screw', dict(d_mm=6, length_mm=18), dims='all', width_mm=86, height_mm=47)['pictures'][0]['dimensions'] == ['M6', '18', '12', '6.6'], (ex.get('refusal'), ex.get('legend')))
     rg = P('mech-printed-screw', dict(d_mm=[6, 8], length_mm=[10, 30]), dims='yes', width_mm=86, height_mm=47)
-    check('a range: letters on the drawing, their ranges in words; both ends when they stay clear, else one typical part', rg['ok'] and rg['pictures'][-1]['dimensions'] == ['d', 'L'] and rg['name'] == 'M6 to M8 x 10 to 30'
-          and rg['legend'] == ['d  M6 to M8', 'L  10 to 30 mm'] and rg['clear'] and P('mech-printed-screw', dict(d_mm=[6, 8], length_mm=[10, 30]), dims='yes', width_mm=86, height_mm=47, view='side', legend='yes')['clear'] and len(P('mech-printed-screw', dict(d_mm=[10, 12], length_mm=[16, 20]), width_mm=86, height_mm=47)['pictures']) == 2, (rg.get('refusal'), rg.get('legend')))
+    check('a range: names and ranges on the drawing; both ends when they stay clear, else one typical part', rg['ok'] and rg['pictures'][-1]['dimensions'] == ['Thread Size M6 to M8', 'Thread Length 10 to 30 mm'] and rg['name'] == 'M6 to M8 x 10 to 30'
+          and rg['legend'] == ['Pitch: 1, 1.25 mm'] and rg['clear'] and P('mech-printed-screw', dict(d_mm=[6, 8], length_mm=[10, 30]), dims='yes', width_mm=86, height_mm=47, view='side', legend='yes')['clear'] and len(P('mech-printed-screw', dict(d_mm=[10, 12], length_mm=[16, 20]), width_mm=86, height_mm=47)['pictures']) == 2, (rg.get('refusal'), rg.get('legend')))
     st = P('mech-bit-render', dict(bit=['mbit-phillips-1', 'mbit-phillips-2', 'mbit-hex-4']), dims='yes', width_mm=86, height_mm=47)
     check('a set: one typical bit, and what is in the set', st['ok'] and len(st['pictures']) == 1 and st['name'] == 'Phillips 1, 2; Hexagon 4 mm', (st.get('refusal'), st.get('name')))
     check('a casual shelf never gets part engravings: no theme but the workshop\'s speaks of parts, and it has no faces', all('orn-part' not in t['what'] or t['name'] == 'workshop' for t in S.SEED_THEMES)
@@ -107,6 +108,10 @@ else:
     check('of a set all may be shown; two sets at once are refused', len(P('mech-bit-render', dict(bit=['mbit-phillips-1', 'mbit-phillips-2', 'mbit-hex-4']), show='all')['pictures']) == 3 and not P(
         'mech-printed-screw', dict(d_mm=[6, 8, 10], length_mm=[10, 20, 30]))['ok'])
     from ornament.custom import dimensions as DM
+    bt = P('mech-bit-render', dict(bit='mbit-phillips-2'), dims='yes', view='side', width_mm=86, height_mm=47)
+    check('a quarter inch shank is given in inches and in mm, on the drawing and in words', bt['ok'] and any(q['says'] == '1/4 in (6.35 mm)' for q in bt['dimensions']) and bt['legend'] == ['Phillips 2'] and '1/4 in 6.35 mm' in bt['pictures'][0]['dimensions'], (
+        bt.get('refusal'), bt.get('legend')))
+    check('inches only where they are exact: 6.35, 12.7, 9.525 and 28.575 are, 6 and 10 are not', [DM.inches(v) for v in (6.35, 12.7, 9.525, 28.575, 6, 10)] == ['1/4 in', '1/2 in', '3/8 in', '1 1/8 in', None, None])
     cube = np.array([(x, y, z) for x in (-5, 5) for y in (-5, 5) for z in (0, 4)], float)
     def says(v):
         try:

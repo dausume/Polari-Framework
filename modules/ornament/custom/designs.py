@@ -325,12 +325,15 @@ def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_
             for d in D:
                 all_ = [x for q in every for x in q if x['sym'] == d['sym']]
                 call[d['sym']] = _together(all_, kind)
-                d['say'] = d['sym'] if span else d['text']
+                d['say'] = '%s\n%s' % (d['what'], call[d['sym']] + (' mm' if d['bare'] else '')) if span else d.get('draw') or d['text']
                 words.append(dict(part=_g(row, 'display_name'), sym=d['sym'], what=d['what'], says=call[d['sym']] + (' mm' if d['bare'] else ''), least=min(x['value'] for x in all_), most=max(x['value'] for x in all_), main=d['main']))
             try:
                 name = call.get('') or '' if _g(row, 'call_it') == '{}' else _g(row, 'call_it', '').format(**call)
             except (KeyError, IndexError):
                 name = ''
+        on = []
+        for q in words[len(words) - len(D):]:
+            q['on'] = on
         what = name or r.get('name') or ' '.join(x for x in (p.get('piece') or a.replace('mech-', '').replace('-', ' '), str(r.get('size') or '')) if x)
         names.append(what)
         shown = [d for d in D if dims != 'no' and d['kind'] in ('along', 'across') and (d['main'] or dims == 'all')]
@@ -346,6 +349,7 @@ def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_
             if D_ and v in ('side', 'cut', 'above', 'below'):           # each figure once, on the first view that shows it straight on
                 put = [d for d in left if d['kind'] == 'across' or v in ('side', 'cut')]
                 left = [d for d in left if d not in put]
+                on += [d['sym'] for d in put]
             spin = _num(p.get('spin_deg')) if _num(p.get('spin_deg')) is not None else _facing(m_[0], rule if row is not None else [], v) if put or v in ('side', 'cut') and D else 20.0
             items.append(dict(P=m_[0], T=m_[1], view=v, spin=spin, roll=roll or 0.0, dims=put))
             each.append(dict(part=what, view=v, roll_deg=roll or 0.0, dimensions=[d['say'] for d in put]))
@@ -353,9 +357,11 @@ def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_
                             proof='drawn on request from the generator\'s own solid; no picture by anyone else is in it', needs_credit=False, share_alike=False, credit=''))
     listed = []
     for q in words:
-        if not (q['main'] or not q['sym'] or dims == 'all'):
+        q['shown'] = q['sym'] in q.pop('on')
+    for q in words:                                                     # only what the drawing itself does not say already
+        if q['shown'] or not (q['main'] or not q['sym'] or dims == 'all'):
             continue
-        t = '%s  %s' % (q['sym'], q['says']) if q['sym'] else q['says']
+        t = '%s: %s' % (q['what'], q['says']) if q['sym'] else q['says']
         if t not in listed:
             listed.append(t)
     try:
@@ -366,6 +372,7 @@ def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_
         return _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm, also, same_scale, gap_mm, dims, letter_mm, legend, 'first' if show else 'one')
     for e, q in zip(each, g['each']):
         e.update(scale=q['scale'], clear=q['ok'])
+        e['dimensions'] = [t.replace('\n', ' ') for t in e['dimensions']]
     return dict(g, w=w, h=h, cell=cell, line=line, view=', '.join(e['view'] for e in each), roll=each[0]['roll_deg'], what=', '.join(dict.fromkeys(names)), origin=own, pictures=each, legend=listed,
                 dimensions=words, generator=made[0] if len(made) == 1 else made), None
 

@@ -16,9 +16,10 @@ class OrnamentPartDimensions(treeObject):
         self.display_name = display_name
         #: the generator: an AnalysisDefinition
         self.analysis = analysis
-        #: how the part is called, from its letters: '{d} x {L}'
+        #: how the part is called, from its figures' keys: '{d} x {L}'
         self.call_it = call_it
-        #: [{sym, what, kind: along | across, at: low | high | widest, value: path into the answer, or inputs.x, or solid, text, main, flats, off_mm}]
+        #: [{sym, what, kind: along | across, at: low | high | widest, value: path into the answer, or inputs.x, or solid, text, main, flats, off_mm,
+        #: inch}]: `what` is the name people read (Thread Length), sym only a key; inch: say it in inches first where it is a whole fraction of one
         self.dims_json = dims_json
         self.is_prior = is_prior
         self.provenance_id = provenance_id
