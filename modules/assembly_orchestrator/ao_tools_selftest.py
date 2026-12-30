@@ -636,5 +636,44 @@ check('a joint JAMS 0.8 s into the first move. With no guard the plan learns of 
       and len([x for x in scr_no['not_stated'] if 'following-error guard' in x]) == 2
       and not [x for x in scr_yes['not_stated'] if 'following-error guard' in x], (stop0, push_no, stop1, push_yes, J1['time_s'], scr_no['not_stated']))
 
+# ---- the twin against the drives: the arm carries something else than the plan says
+def watched(seed, each=None, steps=None):
+    ts_, w_, _d = C.cell(seed)
+    ts_.run(0.5)
+    w_.screw = True
+    fw = AT.ForceWatch(ts_, 'arm', hold_of, dict(a=0.5, b=0.15), 1.0, 0.2)
+    orch = PL.Orchestrator(steps or STEPS, 'halt_all')
+    r = AT.run_plan(orch, {'arm': AT.ToolStepper(ts_, **ARGS)}, lambda: (ts_.step(), each(ts_, w_) if each else None), ts_.arm.now, 120.0,
+                    events=fw.poll, on_event=ON_EVENT, whose=lambda e: 'arm')
+    return r, fw, ts_, w_
+
+
+wt = lambda n, after: dict(name=n, device='arm', kind='wait', goal=dict(seconds=3.0), after=after)
+CALM = [to('to away', 'away', []), wt('stand with the driver', ['to away']), to('to driver pocket', 'rack_d', ['stand with the driver']),
+        at('put driver', 'put_down', 'rack_d', ['to driver pocket']), wt('stand empty', ['put driver']), to('to nut pocket', 'rack_n', ['stand empty']),
+        at('take nut runner', 'take', 'rack_n', ['to nut pocket']), wt('stand with the nut runner', ['take nut runner'])]
+W0, fw0, _t, _w = watched(111, steps=CALM)
+WF, fwf, _tf, _wf = watched(114)
+HOLD = [to('to away', 'away', []), dict(name='hold', device='arm', kind='wait', goal=dict(seconds=4.0), after=['to away']), to('to dock', 'dock', ['hold'])]
+W1, fw1, tw1, ww1 = watched(112, lambda ts_, w_: setattr(w_, 'kg', 0.0) if w_.t >= 4.0 else None, HOLD)          # the head falls off the arm
+W2, fw2, _t2, _w2 = watched(113, lambda ts_, w_: setattr(w_, 'kg', ts_.carried_kg() + 0.3) if 4.0 <= w_.t else None, HOLD)   # 0.3 kg more than stated
+e1, e2 = W1['events'], W2['events']
+check('THE TWIN AGAINST THE DRIVES (force_mismatch, the classical way: while an arm stands, what each joint\'s loop commands against '
+      'what the twin says it holds there with what the scene believes it carries). A plan that stands three times, with the '
+      'driver, empty and with the nut runner, is looked at for %.1f s and nothing is raised: the two never differ by more than '
+      '%.3f N m at joint a (%.1f allowed, a selftest choice); the ten-step work plan raises nothing either (it never stands a '
+      'second with its load unchanged: looked at for %.1f s). The head FALLS OFF while the arm waits: %.2f s later joint a reports %.2f N m less than the twin expects ("%s"), '
+      'the wait is stopped as an event and the move after it never starts. A load 0.3 kg HEAVIER than stated is found the same '
+      'way (%.2f N m more). Not looked at while the arm moves, while a spindle runs, or in the first second after a load change'
+      % (fw0.looks * C.DT, fw0.worst['a'], 0.5, fwf.looks * C.DT, e1[0]['time_s'] - 4.0 if e1 else float('nan'), -e1[0]['magnitude'] if e1 else float('nan'),
+         e1[0]['evidence'][:72] if e1 else '', e2[0]['magnitude'] if e2 else float('nan')),
+      W0['outcome']['complete'] and W0['events'] == [] and fw0.looks * C.DT > 5.0 and fw0.worst['a'] < 0.25 and fw0.not_watched == []
+      and WF['outcome']['complete'] and WF['events'] == []
+      and e1 and e1[0]['kind'] == 'force_mismatch' and e1[0]['subject'] == "arm joint 'a'" and 0.2 <= e1[0]['time_s'] - 4.0 < 1.5
+      and abs(-e1[0]['magnitude'] - tw1.carried_kg() * C.G * 0.5) < 0.3 and W1['outcome']['stopped'].get('hold', '').startswith('event: force_mismatch')
+      and 'to dock' in W1['outcome']['blocked'] and e2 and abs(e2[0]['magnitude'] - 0.3 * C.G * 0.5) < 0.3
+      and 'quiet_s' in bad(lambda: AT.ForceWatch(tw1, 'arm', hold_of, dict(a=0.5), None, 0.2))
+      and 'joint' in bad(lambda: AT.ForceWatch(tw1, 'arm', hold_of, dict(z=0.5), 1.0, 0.2)), (W0['outcome'], W0['events'], fw0.worst, e1, e2, W1['outcome']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

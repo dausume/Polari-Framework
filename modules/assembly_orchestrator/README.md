@@ -111,6 +111,10 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
 - **Events**: `run_plan(..., events, on_event, whose)` takes the divergence monitor's events (`ao_composite.event`)
   while a plan runs. `on_event` states `stop` or `pass` for every event kind (found by experiment, so a table, not a
   rule built in). A stop ends that device's step as `event` and bars the device until somebody has looked.
+- **`ForceWatch`**: a source of `force_mismatch` events, the classical way. While an arm stands, what each joint's loop
+  commands is held against what the twin says the joint holds there with what the scene believes it carries (the same
+  `hold_of` the standstill check takes). A head or part that fell off, or a load heavier than stated, shows within
+  the stated time. Not looked at while the arm moves, while a spindle runs, or right after a load change.
 - **Runs kept**: `record` makes a run plain data (JSON), a stopped run exactly as a completed one; `tally` counts many
   records by step: done, stopped by kind, tried again, seconds.
 

@@ -484,6 +484,64 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
             return dict(result='rounds used up', rounds=rounds, left=left, time_s=now() - t0)
 
 
+# ---------------------------------------------------------------- the twin against the drives: force_mismatch
+
+class ForceWatch:
+    """A source of `force_mismatch` events (ao_composite.EVENT_KINDS) for run_plan's `events`: while an arm STANDS, what
+    each joint's loop in fact commands against what the twin says the joint must hold there with what the scene
+    believes it carries. They differ when the arm carries something else than the plan says: a part heavier or
+    lighter than stated, a head or a part that fell off, something leaning on the arm. Classical: one subtraction a
+    joint, no model learned.
+
+    ts: the tool scene (the real one). device: its name in the plan. hold_of(device, pose, carried_kg) -> {joint: N m}
+    (the same function the paper screen's standstill check takes). tol_nm: {joint: N m} how far the command may be
+    from that; a joint left out is not watched and is named (`not_watched`). quiet_s: how long the arm must have
+    stood, with its load unchanged, before it is looked at (the loops take a load change up over some time: right
+    after a take or a release the command is still the old load's). for_s: how long a difference must last.
+    Not looked at: while the arm moves, while a spindle runs (its reaction is on the arm or the dock, not in hold_of),
+    and before quiet_s. One event a standstill and joint: it is said once, not every step."""
+
+    def __init__(self, ts, device, hold_of, tol_nm, quiet_s, for_s):
+        for k, v in (('quiet_s', quiet_s), ('for_s', for_s)):
+            if v is None or not v > 0:
+                raise ValueError('ForceWatch: state %s (above 0)' % k)
+        for j, v in tol_nm.items():
+            if j not in ts.arm.joints or v is None or not v > 0:
+                raise ValueError("ForceWatch: tol_nm for joint '%s': a joint of the arm, above 0" % j)
+        self.ts, self.device, self.hold_of, self.tol, self.quiet_s, self.for_s = ts, device, hold_of, dict(tol_nm), quiet_s, for_s
+        self.not_watched = [j for j in ts.arm.joints if j not in self.tol]
+        self.still_since, self.kg, self.over, self.said, self.worst = None, None, {}, set(), {j: 0.0 for j in self.tol}
+        self.looks = 0                      # world steps at which the arm was in fact looked at
+
+    def poll(self):
+        """Called once a world step (run_plan's `events`). -> the events that arose since the last call."""
+        ts, arm = self.ts, self.ts.arm
+        t, kg = arm.now(), ts.carried_kg()
+        if arm.ramp is not None or ts.changer.running is not None or kg != self.kg:
+            self.still_since, self.kg, self.over, self.said = (None if arm.ramp is not None or ts.changer.running is not None else t), kg, {}, set()
+            return []
+        if self.still_since is None:
+            self.still_since = t
+        if t - self.still_since < self.quiet_s - 1e-12:
+            return []
+        want, out = self.hold_of(self.device, arm.pose(), kg), []
+        self.looks += 1
+        for j, tol in self.tol.items():
+            if want is None or want.get(j) is None:
+                continue
+            d = arm.loops[j].output - want[j]
+            if abs(d) <= tol:
+                self.worst[j] = max(self.worst[j], abs(d))
+                self.over.pop(j, None)
+                continue
+            if t - self.over.setdefault(j, t) >= self.for_s - 1e-12 and j not in self.said:
+                self.said.add(j)
+                out.append(CO.event('force_mismatch', "%s joint '%s'" % (self.device, j), t,
+                                    'standing, its loop commands %.4g N m where the twin says %.4g N m holds what the scene believes it carries '
+                                    '(%.3g kg); %.4g N m is allowed between them' % (arm.loops[j].output, want[j], kg, tol), magnitude=d))
+        return out
+
+
 # ---------------------------------------------------------------- the orchestrator itself may die
 
 def checkpoint_to(path):
