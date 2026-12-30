@@ -590,6 +590,9 @@ SEED_DRIVE_PLAN_RULES = [dict(
         'gear_spaces': _knob(['mgs-planetary-small', 'mgs-planetary-small-three-stage'],
                              'MechanicalGearboxSpace rows looked in, in turn',
                              'two stages first (fewer parts), three where the reduction is past them'),
+        'own_inertia_rounds': _knob(3, 'how many times a unit is solved again with the torque to speed up its own '
+                                    'rotors and gears added to the peak', 'KNOB: the two agree within 2 % in two '
+                                    'or three rounds; 0 leaves the unit\'s own inertia out'),
         'gang_rotor_stagger': _knob('alike', 'how the rotors of a gang sit on the shaft: alike | spread',
                                     'alike asks nothing of how a gang is put together; spread (rotors set evenly '
                                     'over one stroke) holds more at rest and needs the rotors keyed apart'),

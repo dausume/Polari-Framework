@@ -390,7 +390,7 @@ def _fake_solve(manager, request='', motor_count=1, units_on_joint=1, duty='', g
                                                        needed=1.0)])]))
 
 
-_Kp = dict(gang_rotor_stagger='alike', motor_design='x', supply_v=36.0, gang_cooling='c', motor_counts=[1, 2, 3, 4, 6, 8], least_margin=1.3,
+_Kp = dict(own_inertia_rounds=3, gang_rotor_stagger='alike', motor_design='x', supply_v=36.0, gang_cooling='c', motor_counts=[1, 2, 3, 4, 6, 8], least_margin=1.3,
            fatigue_margin=3.0, gear_spaces=['no-gears', 'some-gears'])
 _Ep = [dict(joint='joint1', mounting='on-base', units=1),
        dict(joint='joint2', mounting='on-joint', units=1, shaft_end_from_joint_mm=30.0),
@@ -416,6 +416,20 @@ check('an arm\'s drives planned from the far end to the base: each joint gets th
       and _pj['joint2']['tried'][0].get('refusal') == 'no gearbox'
       and (_pj['joint2']['motors'] - 1) * 0.07 * 100 < 1.3 * _pj['joint2']['duty'][0]['output_torque_nm'],
       (_why, _seen, [(p_['joint'], p_.get('motors'), p_.get('least_margin')) for p_ in _per]))
+_dj = [dict(point='hold', output_torque_nm=5.0, output_speed_rad_s=0.0), dict(point='rated', output_torque_nm=5.0,
+       output_speed_rad_s=1.0), dict(point='peak', output_torque_nm=6.0, output_speed_rad_s=None)]
+_o0, _t0 = DP.one_joint(None, _fake_solve, dict(_Kp, gear_spaces=['some-gears']), dict(joint='j', units=1), 'r', _dj,
+                        None, {})
+_o1, _t1 = DP.one_joint(None, _fake_solve, dict(_Kp, gear_spaces=['some-gears']), dict(joint='j', units=1), 'r', _dj,
+                        None, {}, speed_up_rad_s2=50.0)
+check('a unit must speed up its own rotors and gears too: (motors x rotor + gears) x reduction squared x the '
+      'task\'s speeding up is added to the peak asked, and more motors are taken when that breaks the margin; '
+      'with no speeding up stated nothing is added',
+      _o0['own_inertia_torque_nm'] is None and _o0['motors'] == 1
+      and near(_o1['own_inertia_torque_nm'], (_o1['motors'] * 1e-5 + 1e-6) * 100 ** 2 * 50.0)
+      and _o1['motors'] > _o0['motors'] and _o1['met']
+      and near(_o1['duty_solved'][2]['output_torque_nm'], 6.0 + _o1['own_inertia_torque_nm']),
+      (_o0['motors'], _o1['motors'], _o1['own_inertia_torque_nm'], _t1))
 check('a reduction as two whole numbers: (10 + 90) / 10 twice is 100 to 1; a cord drum adds its own turns',
       DP.whole_ratio([dict(sun_teeth=10, ring_teeth=90)] * 2) == [100, 1]
       and DP.whole_ratio([dict(sun_teeth=22, ring_teeth=114), dict(sun_teeth=16, ring_teeth=56)]) == [306, 11])
@@ -431,7 +445,9 @@ check('a planned joint as a row for the controller: torques at the joint, hold b
       and near(_jd['reflected_inertia_kg_m2'], (_pj['joint2']['motors'] * 1e-5 + 1e-6) * 100 ** 2)
       and json.loads(_jd['com_m_json']) is not None and _jd['direction'] is None and _jd['backlash_rad'] is None
       and all(k_ in _ns for k_ in ('direction', 'command', 'encoder', 'backlash_rad', 'coulomb_nm'))
-      and json.loads(_jd['command_json'])['command_kind'] is None, _jd)
+      and json.loads(_jd['command_json'])['command_kind'] is None
+      and json.loads(_jd['rest_rule_json'])['holds_without_power'] is False
+      and json.loads(_jd['rest_rule_json'])['host_silent'] is None, _jd)
 check('the plan refuses without knowing which joints are driven, and an unknown rule or knob',
       not DP.arm_drive_plan(None)['ok'] and not DP.arm_drive_plan(None, rule='nope', joints='[]')['ok']
       and not DP.arm_drive_plan(None, joints=json.dumps(_Ep), knobs='{"nope": 1}')['ok'])

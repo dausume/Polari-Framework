@@ -54,20 +54,53 @@ def speed_limit(res, hold_nm, units):
     return max(fast) / ratio if fast else None
 
 
-def one_joint(manager, solve, K, E, request, duty, kept, extra):
-    """the fewest motors that keep the margin, gears looked for in each space in turn -> (entry of the plan, tried)"""
+def own_inertia(res, units=1):
+    """what the unit's own rotors and gears add at the joint: (motors x rotor + gears at the input) x reduction
+    squared, for every unit on the joint -> kg m2 | None when the rotor's inertia is not known"""
+    jr, n = res['motor'].get('rotor_inertia_kg_m2'), res['motor'].get('count') or res.get('motor_count')
+    if jr is None or not n:
+        return None
+    return units * (n * jr + (res['gearbox'].get('inertia_at_input_kg_m2') or 0.0)) * res['gearbox']['ratio'] ** 2
+
+
+def one_joint(manager, solve, K, E, request, duty, kept, extra, speed_up_rad_s2=None):
+    """the fewest motors that keep the margin, gears looked for in each space in turn -> (entry of the plan, tried).
+    speed_up_rad_s2: how fast the task speeds the joint up. A unit must also speed up its OWN rotors and gears,
+    which through a large reduction outweigh the arm: the peak asked is raised by that and the unit solved again
+    until the two agree (K own_inertia_rounds); the reduction may change on the way"""
     tried, best = [], None
+    units = E.get('units') or 1
     for n in K['motor_counts']:
         for space in K['gear_spaces']:
-            res = solve(manager, request=request, motor_design=K['motor_design'], motor_count=n,
-                        gang_cooling=K['gang_cooling'], bus_v=K['supply_v'], fatigue_margin=K['fatigue_margin'],
-                        units_on_joint=E.get('units') or 1, duty=json.dumps(duty), gear_space=space,
-                        motor_runs=kept or '', gang_rotor_stagger=K.get('gang_rotor_stagger') or '', **extra)
+            d, own, res = duty, None, None
+            for _round in range(1 + int(K.get('own_inertia_rounds') or 0)):
+                res = solve(manager, request=request, motor_design=K['motor_design'], motor_count=n,
+                            gang_cooling=K['gang_cooling'], bus_v=K['supply_v'], fatigue_margin=K['fatigue_margin'],
+                            units_on_joint=units, duty=json.dumps(d), gear_space=space,
+                            motor_runs=kept or '', gang_rotor_stagger=K.get('gang_rotor_stagger') or '', **extra)
+                if not res.get('ok') or speed_up_rad_s2 is None:
+                    break
+                res.setdefault('motor_count', n)
+                j_own = own_inertia(res, units)
+                if j_own is None:
+                    break
+                was, own = own, j_own * speed_up_rad_s2
+                if was is not None and abs(own - was) <= 0.02 * max(own, 1e-9):
+                    break
+                d = [dict(p, output_torque_nm=p['output_torque_nm'] + own,
+                          basis=(p.get('basis') or '') + '; + %.3g N m to speed up the unit\'s own rotors and gears '
+                                '(%.3g kg m2 at the joint) at %.3g rad/s2' % (own, j_own, speed_up_rad_s2))
+                     if p['point'] == 'peak' and p.get('output_torque_nm') is not None else p for p in duty]
             if not res.get('ok'):
                 tried.append(dict(motors=n, gear_space=space, refusal=res.get('refusal')))
                 continue
             ok, least, short = judge(res, K['least_margin'])
-            tried.append(dict(motors=n, gear_space=space, least_margin=least, short=short))
+            if speed_up_rad_s2 is not None and own is None:
+                ok = False
+                short = short + ['the torque to speed up the unit\'s own rotors: not known (no rotor inertia)']
+            res['own_inertia_torque_nm'], res['duty_solved'] = own, d
+            tried.append(dict(motors=n, gear_space=space, least_margin=least, short=short,
+                              own_inertia_torque_nm=own))
             if ok or best is None or (least or 0.0) > (best[3] or 0.0):
                 best = (n, space, res, least, short)     # short of the margin: the closest so far is kept
             if ok:
@@ -79,6 +112,7 @@ def one_joint(manager, solve, K, E, request, duty, kept, extra):
     n, space, res, least, short = best
     hold = next((p['output_torque_nm'] for p in duty if p.get('output_speed_rad_s') == 0), None)
     return dict(motors=n, gear_space=space, met=not short, least_margin=least, short=short,
+                own_inertia_torque_nm=res.get('own_inertia_torque_nm'), duty_solved=res.get('duty_solved'),
                 reduction=res['gearbox']['ratio'], reduction_whole=whole_ratio(res['gearbox']['stages']),
                 stages=[[s['sun_teeth'], s['planet_teeth'], s['ring_teeth'], s['planets']]
                         for s in res['gearbox']['stages']],
@@ -92,6 +126,7 @@ def one_joint(manager, solve, K, E, request, duty, kept, extra):
                       for i in res['couplings']['interconnects']
                       if i['kind'] not in (HEAT, GEARS, DRIVER) and i['status'] != 'ok'],
                 hold=(res['motor'].get('hold') or {}).get('hold_torque_worst_nm'),
+                hold_copper_w=(res['motor'].get('hold') or {}).get('copper_loss_w'),
                 motor_torque_given={x['quantity'].rsplit(' at ', 1)[-1]: x['given'] for i in
                                     res['couplings']['interconnects'] if i['kind'] == HEAT for x in i['items']},
                 rotor_inertia_kg_m2=res['motor'].get('rotor_inertia_kg_m2'),
@@ -111,6 +146,29 @@ NOT_STATED = dict(
     peak_seconds='the peak here is what the motors hold without end at their best speed: short-time rating not '
                  'modelled, so no time limit applies and none is gained',
     rest_rule='every torque here is held without end, so nothing makes the unit rest; a short-time rating would')
+
+
+def at_rest(p):
+    """what the physics says of a planned unit standing still: facts for whoever decides what a drive does when its
+    host goes silent, not that decision"""
+    eff = p.get('gear_efficiency')
+    runs_back = None if eff is None else eff > 0.5
+    return dict(
+        host_silent=None, host_silent_why='a safety decision, not made here',
+        brake=False, gear_efficiency=eff, runs_back=runs_back,
+        holds_without_power=None if runs_back is None else not runs_back,
+        why='a reluctance motor gives no torque without current and the unit has no brake; a gear set runs back '
+            'when its efficiency driven forward is above one half (the loss cannot hold the load), so with no '
+            'current the joint falls under its load' if runs_back else
+            'gear efficiency not known' if runs_back is None else
+            'the gear set\'s efficiency is under one half: it does not run back',
+        standing_torque_band=None if eff is None else dict(
+            least_share_of_load=eff, most_share_of_load=1.0 / eff,
+            meaning='standing still, the torque the motors are commanded (seen at the joint without loss) lies '
+                    'between the load x efficiency (the gears\' loss helps hold, after lowering) and the load / '
+                    'efficiency (after raising); tooth sliding loss only, bearings and seals not modelled'),
+        heat_holding_at_the_limit_w=p.get('hold_copper_w'),
+        heat_meaning='copper loss of all the unit\'s motors holding the most they can at rest, without end')
 
 
 def joint_drive(p, K, entry, joint, plan_name, arm):
@@ -159,7 +217,8 @@ def joint_drive(p, K, entry, joint, plan_name, arm):
         supply_w_continuous=None if p['electrical'].get('most_continuous_input_w') is None else
         p['electrical']['most_continuous_input_w'] * p['units'], supply_w_peak=None,
         mass_kg=p['mass_kg'], com_m_json=json.dumps(com),
-        box_json=json.dumps(dict(length_mm=p['length_mm'], across_mm=p['across_mm'])), rest_rule_json='null',
+        box_json=json.dumps(dict(length_mm=p['length_mm'], across_mm=p['across_mm'])),
+        rest_rule_json=json.dumps(at_rest(p)),
         asked_json=json.dumps(dict(duty=p['duty'], least_margin=p['least_margin'], wanted=K['least_margin'],
                                    cords_passing=p.get('cords_passing') or [], peak_asked_seconds=peak.get('seconds'))),
         not_stated_json=json.dumps(why), status='met' if p['met'] else 'not-met',
@@ -209,7 +268,9 @@ def plan_far_to_base(manager, arm, entries, task_duty, solve, K, requests, kept)
                    for c in e.get('cords_passing') or []]
         if passing:
             extra['carried_loads'] = json.dumps(passing)
-        got, tried = one_joint(manager, solve, K, e, req, mine['duty'], kept, extra)
+        up = (mine['accelerate_nm'] / mine['inertia_kg_m2']
+              if mine.get('accelerate_nm') is not None and mine.get('inertia_kg_m2') else None)
+        got, tried = one_joint(manager, solve, K, e, req, mine['duty'], kept, extra, speed_up_rad_s2=up)
         row = dict(joint=e['joint'], mounting=e['mounting'], units=e.get('units') or 1, request=req,
                    duty=mine['duty'], cords_passing=passing, tried=tried)
         if got is None:
