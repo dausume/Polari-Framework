@@ -19,6 +19,7 @@ SEED_LICENCES = [
     _lic('cc0', 'CC0 1.0', 'no', 'no', 'https://creativecommons.org/publicdomain/zero/1.0/'),
     _lic('pdm', 'Public Domain Mark 1.0', 'no', 'no', 'https://creativecommons.org/publicdomain/mark/1.0/', 'Said by the holder of a work whose copyright has run out.'),
     _lic('public-domain', 'Public domain', 'no', 'no', 'https://en.wikipedia.org/wiki/Public_domain', 'By age, or as a work of the US government; the source says which.'),
+    _lic('maths', 'Mathematics and facts of nature', 'no', 'no', 'https://en.wikipedia.org/wiki/Idea%E2%80%93expression_distinction', 'Copyright covers a text or a picture, not the rule it describes; the drawing is ours.'),
     _lic('cc-by', 'Creative Commons Attribution', 'yes', 'no', 'https://creativecommons.org/licenses/by/4.0/', 'The source quotes its version.'),
     _lic('cc-by-sa', 'Creative Commons Attribution-ShareAlike', 'yes', 'yes', 'https://creativecommons.org/licenses/by-sa/4.0/', 'The source quotes its version.')]
 
@@ -66,9 +67,9 @@ _PART = {'analysis': 'the generator that draws the part, e.g. mech-printed-screw
          'smallest and largest are shown, with the names of the dimensions. A longer list, or one of names, is a set: one typical part is shown and the legend says what is in it', 'show': 'of a range or set: one | ends | all', 'letter_mm': 'height of capitals (four lines, at least 3.2)', 'legend': 'yes: the dimensions that are not on the drawing, such as the pitch, are listed beside it (blank = only answered)'}
 _A = [
     ('orn-catalogue', 'catalogue', {'theme': 'OrnamentTheme (blank = all)'}, 'The ornaments by theme, each with its proven origin, licence and what to mind; and those that may not be used, with why.'),
-    ('orn-design-grey', 'grey', {'pattern': 'OrnamentPattern', **_SIZE, 'cell_mm': 'fineness (0.2)', 'line_mm': 'width of line (blank = the pattern\'s)', 'repeat_mm': 'size of one repeat (blank = the pattern\'s)'},
+    ('orn-design-grey', 'grey', {'pattern': 'OrnamentPattern', **_SIZE, 'cell_mm': 'fineness (0.2)', 'line_mm': 'width of line (blank = the pattern\'s)', 'repeat_mm': 'size of one repeat (blank = the pattern\'s)', 'finest_mm': 'the finest stroke the tool makes (0.4)'},
      'One ornament as rows of grey, 0 to 255, top row first, for a raised or sunk relief (surface_relief), with its origin and the credit it needs.'),
-    ('orn-design-svg', 'svg', {'pattern': 'OrnamentPattern', **_SIZE, 'line_mm': 'width of line', 'repeat_mm': 'size of one repeat'}, 'The same as SVG, for laser and CNC engraving.'),
+    ('orn-design-svg', 'svg', {'pattern': 'OrnamentPattern', **_SIZE, 'line_mm': 'width of line', 'repeat_mm': 'size of one repeat', 'finest_mm': 'the finest stroke the tool makes (0.1, a laser)'}, 'The same as SVG, for laser and CNC engraving.'),
     ('orn-theme-shelf', 'theme_shelf', {'theme': 'OrnamentTheme', 'faces': 'JSON: {"top": [width_mm, height_mm], "side": ..., "back": ..., "drawer": ..., "plate": ...}', 'nozzle_mm': '0.4'},
      'A theme laid over the faces of a shelf: which ornament goes where, how wide its lines are, and the credits.'),
     ('orn-part-grey', 'part_grey', dict(_PART, style='lines (default) | relief: the part pressed flat'), 'An engraving of a real part, made on request from its generator\'s own solid: rows of grey for a relief.'),

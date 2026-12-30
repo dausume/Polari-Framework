@@ -7,13 +7,14 @@ every source it names is open and proven. Nothing drawn is kept.
 """
 import inspect
 import json
+import math
 
 import numpy as np
 
 from ornament.custom import drawn, motifs
 from polariNoCode.analysis_calls import read_only
 
-MOST_CELLS = 1500000                                                    # of one answer
+MOST_CELLS = 2500000                                                    # of one answer
 
 
 def _g(r, k, d=None):
@@ -63,7 +64,8 @@ def origin(manager, pattern):
         out.append(dict(source=n, by=by, proof='%s, read %s: "%s"' % (_g(s, 'url'), _g(s, 'checked_on', ''), _g(s, 'licence_quote')), licence=_g(lic, 'display_name'), licence_text=_g(lic, 'url'), needs_credit=_g(lic, 'needs_credit') == 'yes', share_alike=_g(lic, 'share_alike') == 'yes',
                         **{k: _g(s, k, '') for k in ('title', 'culture', 'made', 'author', 'author_died', 'holder', 'ref', 'url', 'licence_quote', 'licence_url', 'kind', 'checked_on')}))
     for o in out:                                                       # one line per source, for the notice that goes with a part's files
-        o['credit'] = '%s: own drawing after %s (%s), %s %s, %s, %s' % (_g(pattern, 'display_name'), o['title'], o['by'], o['holder'], o['ref'], o['licence'], o['url'])
+        o['credit'] = '%s: ' + ('line picture made from the image of' if _g(pattern, 'picture') else 'own drawing after') + ' %s (%s), %s %s, %s, %s'
+        o['credit'] = o['credit'] % (_g(pattern, 'display_name'), o['title'], o['by'], o['holder'], o['ref'], o['licence'], o['url'])
     credit = '; '.join(o['credit'] for o in out)
     return out, credit, None
 
@@ -79,10 +81,13 @@ def drawing(manager, pattern, width_mm, height_mm, line_mm, repeat_mm):
     w, h = _num(width_mm), _num(height_mm)
     if not w or not h or w <= 0 or h <= 0:
         return None, 'state width_mm and height_mm of the face'
+    line = _num(line_mm) or float(_g(r, 'line_mm'))
+    if _g(r, 'picture'):
+        return (None, r, w, h, line, 0.0, src, credit), None
     f = motifs.MOTIFS.get(_g(r, 'motif'))
     if f is None:
         return None, 'no motif %r' % _g(r, 'motif')
-    line, rep = _num(line_mm) or float(_g(r, 'line_mm')), _num(repeat_mm) or float(_g(r, 'repeat_mm'))
+    rep = _num(repeat_mm) or float(_g(r, 'repeat_mm'))
     if line <= 0 or rep < 4 * line:
         return None, 'a repeat of %.3g mm is too small for lines of %.3g mm: at least four times' % (rep, line)
     if motifs.sort_of(_g(r, 'motif')) == 'band':
@@ -96,30 +101,60 @@ def drawing(manager, pattern, width_mm, height_mm, line_mm, repeat_mm):
     return (f(w, h, rep, **more), r, w, h, line, rep, src, credit), None
 
 
+def _holds(r, drawn_mm, finest_mm):
+    """can a tool whose finest stroke is finest_mm make this picture at this width: (yes, least width, what to do)"""
+    least = finest_mm / float(_g(r, 'picture_finest'))
+    ok = drawn_mm >= least * 0.98
+    return ok, least, '' if ok else 'the picture is drawn %.0f mm wide; its lines need %.0f mm with a tool that makes strokes of %.2g mm, or a finer tool: %.2g mm at this size' % (
+        drawn_mm, least, finest_mm, drawn_mm * float(_g(r, 'picture_finest')))
+
+
+def _pictured(r, w, h, cell):
+    import os
+    here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'pictures', os.path.basename(_g(r, 'picture')))
+    return drawn.picture(here, _g(r, 'picture_sha256'), w, h, cell)
+
+
 @read_only
-def grey(manager=None, pattern='', width_mm='', height_mm='', cell_mm='', line_mm='', repeat_mm='', **_):
+def grey(manager=None, pattern='', width_mm='', height_mm='', cell_mm='', line_mm='', repeat_mm='', finest_mm='', **_):
     """analysis orn-design-grey"""
     d, why = drawing(manager, pattern, width_mm, height_mm, line_mm, repeat_mm)
     if why:
         return dict(ok=False, refusal=why)
     D, r, w, h, line, rep, src, credit = d
-    cell = _num(cell_mm) or 0.2
-    if cell <= 0 or cell > line / 2.0 + 1e-9:
+    finest = _num(finest_mm) or 0.4
+    cell = _num(cell_mm) or max(0.2 if D is not None else 0.1, math.ceil(100 * math.sqrt(w * h / MOST_CELLS)) / 100.0)
+    if cell <= 0 or (D is not None and cell > line / 2.0 + 1e-9):
         return dict(ok=False, refusal='cells of %.3g mm are too coarse for lines of %.3g: at most half' % (cell, line))
     if w * h / cell ** 2 > MOST_CELLS:
         return dict(ok=False, refusal='%.2g cells in one answer, at most %.2g: a coarser cell or a smaller face' % (w * h / cell ** 2, MOST_CELLS))
-    Z = drawn.height_map(D, w, h, line, cell)
-    return dict(ok=True, pattern=pattern, width_mm=w, height_mm=h, cell_mm=cell, line_mm=line, repeat_mm=rep, rows=np.rint(Z[::-1] * 255).astype(int).tolist(), covered=float(Z.mean()),
+    try:
+        Z, across = (drawn.height_map(D, w, h, line, cell), None) if D is not None else _pictured(r, w, h, cell)
+    except (OSError, ValueError) as e:
+        return dict(ok=False, refusal=str(e))
+    clear, least, advice = _holds(r, across, finest) if across else (line >= finest, None, '' if line >= finest else 'lines of %.2g mm are finer than the tool makes' % line)
+    return dict(ok=True, clear=clear, advice=advice, least_width_mm=least, finest_mm=finest, pattern=pattern, width_mm=w, height_mm=h, cell_mm=cell, line_mm=line, repeat_mm=rep, rows=np.rint(Z[::-1] * 255).astype(int).tolist(), covered=float(Z.mean()),
                 suits='solid', credit=credit, origin=src, care=_g(r, 'care', ''), follows=_g(r, 'follows', ''))
 
 
 @read_only
-def svg(manager=None, pattern='', width_mm='', height_mm='', line_mm='', repeat_mm='', **_):
+def svg(manager=None, pattern='', width_mm='', height_mm='', line_mm='', repeat_mm='', finest_mm='', **_):
     """analysis orn-design-svg"""
     d, why = drawing(manager, pattern, width_mm, height_mm, line_mm, repeat_mm)
     if why:
         return dict(ok=False, refusal=why)
     D, r, w, h, line, rep, src, credit = d
+    if D is None:
+        from xml.sax.saxutils import escape
+        from ornament.custom.part_view import outlines
+        try:
+            Z, across = _pictured(r, w, h, 0.08)
+        except (OSError, ValueError) as e:
+            return dict(ok=False, refusal=str(e))
+        d = ' '.join('M' + ' L'.join('%.2f %.2f' % (x, h - y) for x, y in c) + ' Z' for c in outlines(Z, 0.08))
+        clear, least, advice = _holds(r, across, _num(finest_mm) or 0.1)
+        return dict(ok=True, clear=clear, advice=advice, least_width_mm=least, pattern=pattern, width_mm=w, height_mm=h, line_mm=line, repeat_mm=0.0, credit=credit, origin=src, note='a picture as filled curves', svg='<svg xmlns="http://www.w3.org/2000/svg" '
+                    'width="%gmm" height="%gmm" viewBox="0 0 %g %g"><title>%s</title><desc>%s</desc><path fill="#000" fill-rule="evenodd" d="%s"/></svg>\n' % (w, h, w, h, escape(_g(r, 'display_name')), escape(credit), d))
     return dict(ok=True, pattern=pattern, width_mm=w, height_mm=h, line_mm=line, repeat_mm=rep, svg=drawn.svg(D, w, h, line, _g(r, 'display_name'), credit), credit=credit, origin=src,
                 note='engrave it as it is; it is not a set of cut lines: woven and layered parts hide what is under them with white')
 
@@ -161,15 +196,27 @@ def theme_shelf(manager=None, theme='', faces='', nozzle_mm='', **_):
         if face not in pick:
             out.append(dict(face=face, pattern=None, why='this theme leaves it plain'))
             continue
-        d, why = drawing(manager, pick[face], size[0], size[1], '', '')
-        if why:
-            out.append(dict(face=face, pattern=pick[face], why=why))
-            continue
-        r, line, rep, credit = d[1], d[4], d[5], d[7]
-        out.append(dict(face=face, pattern=pick[face], display_name=_g(r, 'display_name'), line_mm=line, repeat_mm=rep, prints=line >= 2 * nozzle, why='' if line >= 2 * nozzle else 'lines of '
-                        '%.3g mm are under two widths of a %.3g nozzle' % (line, nozzle), care=_g(r, 'care', '')))
-        if credit not in credits:
-            credits.append(credit)
+        others = [_g(p, 'name') for p in _rows(manager, 'OrnamentPattern') if _g(p, 'theme_ref') == theme and _g(p, 'name') != pick[face]]
+        first, line_out = None, None
+        for n in [pick[face]] + others:                                 # a picture too fine for this face and tool gives way to the next of the theme
+            d, why = drawing(manager, n, size[0], size[1], '', '')
+            if why:
+                line_out = line_out or dict(face=face, pattern=n, why=why)
+                continue
+            r, line, rep, credit = d[1], d[4], d[5], d[7]
+            clear, advice = (line >= 2 * nozzle, 'lines of %.3g mm are under two widths of a %.3g nozzle' % (line, nozzle))
+            if d[0] is None:
+                try:
+                    clear, _least, advice = _holds(r, _pictured(r, size[0], size[1], 0.5)[1], nozzle)
+                except (OSError, ValueError) as e:
+                    clear, advice = False, str(e)
+            if clear:
+                line_out = dict(face=face, pattern=n, display_name=_g(r, 'display_name'), line_mm=line, repeat_mm=rep, prints=True, why='' if first is None else 'instead of %s: %s' % first, care=_g(r, 'care', ''))
+                if credit not in credits:
+                    credits.append(credit)
+                break
+            first = first or (_g(r, 'display_name'), advice)
+        out.append(line_out if line_out else dict(face=face, pattern=pick[face], prints=False, why='%s: %s' % first))
     return dict(ok=True, theme=theme, display_name=_g(t, 'display_name'), faces=out, credits=credits,
                 put_on_by='mathshapes.custom.surface_relief (isle): depth, places to keep free and printing direction are checked there')
 

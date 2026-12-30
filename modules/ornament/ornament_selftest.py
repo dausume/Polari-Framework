@@ -35,11 +35,35 @@ def manager(**extra):
 
 check('every seed row fits its class', all(set(r) <= set(inspect.signature(getattr(basis, k).__init__).parameters) for k, v in S.SEEDS.items() for r in v))
 check('names unique; every pattern has a theme, sources, a motif and numbers the motif knows', all(len(v) == len({r['name'] for r in v}) for v in S.SEEDS.values()) and all(
-    p['theme_ref'] in {t['name'] for t in S.SEED_THEMES} and json.loads(p['source_refs_json']) and set(json.loads(p['params_json'])) <= set(inspect.signature(motifs.MOTIFS[p['motif']]).parameters)
+    p['theme_ref'] in {t['name'] for t in S.SEED_THEMES} and json.loads(p['source_refs_json']) and bool(p['motif']) != bool(p['picture']) and (p['picture'] or set(json.loads(p['params_json'])) <= set(inspect.signature(motifs.MOTIFS[p['motif']]).parameters))
     for p in S.SEED_PATTERNS))
 check('the twenty themes and the workshop', len(S.SEED_THEMES) == 21)
 check('every analysis resolves and takes the inputs it lists', all(set(json.loads(a['params_json'])) <= set(inspect.signature(getattr(importlib.import_module(a['callable_ref'].split(':')[0]), a[
     'callable_ref'].split(':')[1])).parameters) for a in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 6)
+import os
+CAT = D.catalogue(None)
+check('the catalogue: every theme but the workshop has at least two ornaments, all of them usable, each source read and open', not CAT['not_usable'] and all(len(t['patterns']) >= 2 for t in CAT[
+    'themes'] if t['theme'] != 'workshop') and all(s['proof'] == 'confirmed' and s['licence_quote'] and s['url'].startswith('https://') for s in S.SEED_SOURCES), CAT['not_usable'])
+check('no source is under a non-commercial or no-derivatives licence', not any(w in (s['licence_ref'] + s['licence_quote']).lower() for s in S.SEED_SOURCES for w in ('-nc', '-nd', 'noncommercial', 'non-commercial')))
+fails = [(p['name'], q.get('refusal')) for p in S.SEED_PATTERNS for q in [D.grey(None, pattern=p['name'], width_mm=116, height_mm=80 if p['sort'] != 'band' else 40)] if not q['ok'] or not 0.03 < q['covered'] < 0.65]
+check('all %d draw on a shelf top, pictures too' % len(S.SEED_PATTERNS), not fails, fails)
+check('each kept picture is the very one its source was proven for; a changed one is refused', all(p['picture_sha256'] for p in S.SEED_PATTERNS if p['picture']) and not D.grey(manager(OrnamentPattern=[
+    dict(next(p for p in S.SEED_PATTERNS if p['picture']), name='x', picture_sha256='0' * 64)]), pattern='x', width_mm=100, height_mm=80)['ok'])
+dg = {w: D.grey(None, pattern='orn-fantasy-winged-dragon', width_mm=w, height_mm=w * 0.6, finest_mm=f) for w, f in ((110, 0.4), (190, 0.4))}
+fine = D.grey(None, pattern='orn-fantasy-winged-dragon', width_mm=118, height_mm=70, finest_mm=0.25)
+check('a picture is never smoothed; too small for the tool it says so and what size would do', not dg[110]['clear'] and 'mm' in dg[110]['advice'] and dg[190]['clear'] and fine['clear'] and 150 < dg[110][
+    'least_width_mm'] < 190, (dg[110]['least_width_mm'], dg[190]['clear'], fine['clear']))
+from PIL import Image
+im = Image.open(os.path.join(os.path.dirname(os.path.abspath(basis.__file__)), 'pictures', 'winged-dragon.png')).convert('L')
+W_, H_ = im.size
+same = np.array(D.grey(None, pattern='orn-fantasy-winged-dragon', width_mm=W_ / 10, height_mm=H_ / 10, cell_mm=0.1)['rows'])
+check('drawn at its own size it is the kept picture, point for point', same.shape == (H_, W_) and np.abs(same - (255 - np.asarray(im).astype(int))).max() <= 1, same.shape)
+fs = D.theme_shelf(None, theme='fantasy', faces='{"top": [116, 115]}')['faces'][0]
+check('on a small shelf top printed with a 0.4 nozzle the fantasy theme gives scales, and says why not the dragon', fs['pattern'] == 'orn-fantasy-dragon-scales' and 'Winged dragon' in fs['why'], fs)
+sh = D.theme_shelf(None, theme='norse', faces='{"top": [116, 115], "drawer": [86, 47]}')
+check('a theme gives every face an ornament and the credits it owes', sh['ok'] and all(f['pattern'] for f in sh['faces']) and sh['credits'], sh)
+sa = [p['name'] for p in S.SEED_PATTERNS if D.grey(None, pattern=p['name'], width_mm=80, height_mm=80, cell_mm=0.3)['origin'][0]['share_alike']]
+check('share-alike sources are named as such, and only those: %s' % ', '.join(sa), sorted(sa) == ['orn-bengal-alpona', 'orn-norse-borre-disc'], sa)
 bad = []
 for n, f in motifs.MOTIFS.items():
     Z = drawn.height_map(f(97, 48, 24), 97, 48, 1.0, 0.25)

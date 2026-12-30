@@ -43,6 +43,27 @@ def height_map(D, w, h, line_mm, step):
     return a.reshape(ny, OVER, nx, OVER).mean((1, 3))
 
 
+def picture(path, sha256, w, h, step):
+    """a kept line picture laid into the middle of w x h just as it is: never smoothed, thickened or thinned (Dustin, 2026-12-30: the originals look
+    amazing, a smoothed one looks wrong). -> (as height_map, width it is drawn at in mm)"""
+    import hashlib
+    import io
+    from PIL import Image
+    with open(path, 'rb') as f:
+        raw = f.read()
+    if hashlib.sha256(raw).hexdigest() != sha256:
+        raise ValueError('the picture %s is not the one its source was proven for' % path.rsplit('/', 1)[-1])
+    im = Image.open(io.BytesIO(raw)).convert('L')
+    nx, ny = max(1, int(round(w / step))), max(1, int(round(h / step)))
+    k = min(nx / im.size[0], ny / im.size[1])
+    size = (max(1, int(im.size[0] * k)), max(1, int(im.size[1] * k)))
+    a = np.clip(1.0 - np.asarray(im.resize(size, Image.LANCZOS if k < 1 else Image.BICUBIC), float) / 255.0, 0, 1)[::-1]
+    Z = np.zeros((ny, nx))
+    y0, x0 = (ny - size[1]) // 2, (nx - size[0]) // 2
+    Z[y0:y0 + size[1], x0:x0 + size[0]] = a
+    return Z, size[0] * step
+
+
 def svg(D, w, h, line_mm, title, credit):
     from xml.sax.saxutils import escape
     out = ['<svg xmlns="http://www.w3.org/2000/svg" width="%gmm" height="%gmm" viewBox="0 0 %g %g"><title>%s</title><desc>%s</desc>' % (w, h, w, h, escape(title), escape(credit)),
